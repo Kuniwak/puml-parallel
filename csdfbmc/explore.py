@@ -609,7 +609,7 @@ class Explorer:
         term that reads the part; empty when none would."""
         c = blocked(e.guard, list(e.params), set(self.d.vars[e.src]), p, path)
         return "" if c is None else (f"; the equality {show(c)} does not, as an equality before it binds by a term that reads "
-                                     f"{p}: move the equality before that one")
+                                     f"{part}: move the equality before that one")
 
     def _field_plan(self, state: State, e: Edge, ranged: set[str] | None = None) -> "_Plan":
         """The plan of e from the state state is at (_make_plan), made once

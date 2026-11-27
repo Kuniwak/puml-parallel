@@ -5,6 +5,7 @@ import unittest
 
 from csdfbmc import environment
 from csdfbmc.checks import Checks
+from csdfbmc.explore import _any_shape
 from csdfbmc.formula import PostError
 from csdfbmc.tests import fixture
 from csdfbmc.tests.fixture import atom, bound, builtin, diagram, edge, end, eq, exists, family, fld, idx, lit
@@ -319,6 +320,13 @@ class FieldTest(unittest.TestCase):
 
         # Execute / Assert
         self.assertEqual([], x.transitions(("q", (3,), ())))
+
+    def test_the_shape_of_records_of_the_type_any_goes_through_the_keys_of_the_paths_determined(self):
+        # Execute
+        got = dict(_any_shape({("a", "b"), ("a", "c", "x"), ("d",)}))
+
+        # Assert
+        self.assertEqual(({"a", "d"}, {("b", None), ("c", (("x", None),))}, None), (set(got), set(got["a"]), got["d"]))
 
     def test_a_part_of_a_part_of_an_on_demand_record_type_nothing_determines_is_refused_naming_the_part(self):
         # Setup: r["a"]["b"] is bound; r["a"]["c"], an on_demand_record, is not.
@@ -731,6 +739,42 @@ class PruningTest(unittest.TestCase):
                 # Assert
                 self.assertEqual((asks, want), (len(asked), {params["r"] for _, _, _, _, params in transitions}))
 
+    def test_a_part_of_a_part_an_entry_of_a_map_decides_is_drawn_from_its_entries_beside_one_an_equality_binds(self):
+        # Setup: r.a.c is the x of an entry of m, 3 or 7, the ∃ asked once of
+        # each; r.a.b is n, 1.
+        d = diagram({"q": ["n", "m"]}, "q", init_post=[eq("n'", "n"), eq("m'", "m")], edges=[
+            edge("q", "q", "c?r", guard=[exists("K", builtin("in", bound(0), "m"), eq(fld(fld("r", "a"), "c"), fld(idx("m", bound(0)), "x"))),
+                                         eq(fld(fld("r", "a"), "b"), "n")],
+                 post=[eq("n'", "n"), eq("m'", "m")])],
+            channels={"c": ["R"]})
+        x = fixture.explorer(d, Checks(types={"K": [1, 2], "R": record(a=record(b=[0, 1], c=list(range(10))), d=[0, 1])}))
+        asked = []
+        holds = x.ev.holds
+        x.ev.holds = lambda clause, before, *rest, **kw: asked.extend(c for c in clause if hasattr(c, "body")) or holds(clause, before, *rest, **kw)
+        m = FrozenMap({1: FrozenMap({"x": 3}), 2: FrozenMap({"x": 7})})
+
+        # Execute
+        got = {t[4]["r"] for t in x.transitions(("q", (1, m), ()))}
+
+        # Assert
+        self.assertEqual(({FrozenMap(a=FrozenMap(b=1, c=c), d=v) for c in (3, 7) for v in (0, 1)}, 2), (got, len(asked)))
+
+    def test_a_record_a_map_is_read_at_beside_a_part_of_a_part_an_equality_binds_takes_the_keys_of_the_map(self):
+        # Setup: r.a.b is n, 1; @in(r, m) keeps the records m has as keys.
+        d = diagram({"q": ["n", "m"]}, "q", init_post=[eq("n'", "n"), eq("m'", "m")], edges=[
+            edge("q", "q", "c?r", guard=[eq(fld(fld("r", "a"), "b"), "n"), builtin("in", "r", "m")],
+                 post=[eq("n'", "n"), eq("m'", "m")])],
+            channels={"c": ["R"]})
+        x = fixture.explorer(d, Checks(types={"R": record(a=record(b=[0, 1], c=[0, 1]), d=[0, 1])}))
+        kept, other = FrozenMap(a=FrozenMap(b=1, c=0), d=1), FrozenMap(a=FrozenMap(b=0, c=0), d=1)
+        m = FrozenMap({kept: 1, other: 1})
+
+        # Execute
+        got = {t[4]["r"] for t in x.transitions(("q", (1, m), ()))}
+
+        # Assert
+        self.assertEqual({kept}, got)
+
     def test_a_received_on_demand_record_no_conjunct_reads_ranges_over_its_parts(self):
         # Setup: the guard reads no part of r, so every record of R is received.
         d = dict(self.PART, edges=[dict(self.PART["edges"][0], guard=[builtin("notin", "id", "m")])])
@@ -783,8 +827,24 @@ class PruningTest(unittest.TestCase):
 
         # Execute, Assert
         with self.assertRaisesRegex(PostError, r"nothing determines the part a of the field r, .*; "
-                                               r'the equality r\["a"\] == \{"x":0\} does not, as an equality before it binds by a term that reads r: '
+                                               r'the equality r\["a"\] == \{"x":0\} does not, as an equality before it binds by a term that reads r\["a"\]: '
                                                r"move the equality before that one"):
+            x.transitions(("q", (FrozenMap(),), ()))
+
+    def test_a_part_of_a_part_an_equality_would_bind_after_a_binding_reading_it_is_refused_naming_the_part_read(self):
+        # Setup: r.k is bound by a term reading r.a.b before the equality
+        # that would bind r.a.b, an on_demand_record.
+        b = idx(idx("r", lit("a")), lit("b"))
+        d = dict(self.PART, edges=[dict(self.PART["edges"][0], guard=[eq(idx("r", lit("k")), idx(b, lit("x"))),
+                                                                     eq(idx(idx("r", lit("a")), lit("y")), lit(0)),
+                                                                     eq(b, lit({"x": 0}))])])
+        r = on_demand_record(k=[0, 1], a=on_demand_record(b=on_demand_record(x=[0, 1]), y=[0]))
+        x = fixture.explorer(d, Checks(types=dict(self.PART_TYPES, R=r)))
+
+        # Execute, Assert
+        with self.assertRaisesRegex(PostError, r'nothing determines the part b of the field r\["a"\], .*; '
+                                               r'the equality r\["a"\]\["b"\] == \{"x":0\} does not, as an equality before it binds by a term '
+                                               r'that reads r\["a"\]\["b"\]: move the equality before that one'):
             x.transitions(("q", (FrozenMap(),), ()))
 
     def test_a_part_no_equality_would_bind_is_refused_without_naming_one(self):

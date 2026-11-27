@@ -77,6 +77,9 @@ class DetermineTest(unittest.TestCase):
             "a part of a part after the part": ([eq(part("v", "x"), N), eq(part2("v", "x", "y"), N)], {0: Bind("v", ("x",), N)}),
             "a part of a part a binding read before": ([eq(part("v", "u"), part2("v", "x", "y")), eq(part2("v", "x", "y"), N)],
                                                        {0: Bind("v", ("u",), part2("v", "x", "y"))}),
+            "a part of a part a binding before reads the part of": ([eq(part("v", "u"), part("v", "x")), eq(part2("v", "x", "y"), N)],
+                                                                   {0: Bind("v", ("u",), part("v", "x"))}),
+            "three keys deep": ([eq(Index(part2("v", "x", "y"), Lit(json.dumps("z"))), N)], {0: Bind("v", ("x", "y", "z"), N)}),
             "a part of a part with a key not literal": ([eq(Index(part("v", "x"), N), N)], {}),
         }
         for name, (guard, want) in tests.items():
@@ -105,12 +108,14 @@ class BlockedTest(unittest.TestCase):
             "an equality that binds": ([eq(part("v", "x"), N), other("v")], None),
             "another key": ([by_x, eq(part("v", "z"), N)], None),
             "no equality": ([by_x], None),
+            "a part of a part": ([eq(part("v", "u"), part2("v", "x", "y")), eq(part2("v", "x", "y"), N)], eq(part2("v", "x", "y"), N)),
             "a term no order lets bind": ([by_x, eq(part("v", "x"), Free("n", primed=True))], None),
         }
         for name, (guard, want) in tests.items():
             with self.subTest(name):
                 # Execute
-                got = blocked(tuple(guard), ["v"], {"n"}, "v", ("x",))
+                path = ("x", "y") if name == "a part of a part" else ("x",)
+                got = blocked(tuple(guard), ["v"], {"n"}, "v", path)
 
                 # Assert
                 self.assertEqual(want, got)
@@ -197,7 +202,7 @@ class DrawsTest(unittest.TestCase):
     def test_a_level_a_leading_membership_decides_is_drawn_from_the_map(self):
         M = Free("m")
         k = Field(Free("r"), "k")
-        levels = ["v", ("r", "k"), ("r", "a")]
+        levels = ["v", ("r", "k"), ("r", "a"), ("r", "a", "c")]
         tests = {
             "a field": ([Builtin("in", (V, M))], {0: M}),
             "a part read as a field": ([Builtin("in", (k, M))], {1: M}),
@@ -209,6 +214,7 @@ class DrawsTest(unittest.TestCase):
             "not a level": ([Builtin("in", (N, M))], {}),
             "a part of a part": ([Builtin("in", (Field(k, "z"), M))], {}),
             "a non-membership": ([Builtin("notin", (V, M))], {}),
+            "a part of a part that is a level": ([Builtin("in", (Field(Field(Free("r"), "a"), "c"), M))], {3: M}),
             "after a conjunct reading the level": ([other_of(k), Builtin("in", (k, M))], {1: M}),
             "after a conjunct reading the whole record": ([other("r"), Builtin("in", (k, M))], {1: M}),
             "after a conjunct reading a later level": ([other_of(Field(Free("r"), "a")), Builtin("in", (k, M))], {1: M}),
@@ -224,7 +230,7 @@ class WitnessTest(unittest.TestCase):
         M, J = Free("m"), Bound(0)
         k, a, b = Field(Free("r"), "k"), Field(Free("r"), "a"), Field(Free("r"), "b")
         idk, x = Field(Index(M, J), "id"), Field(Index(M, J), "x")
-        levels = ["v", ("r", "k"), ("r", "a"), ("r", "b")]
+        levels = ["v", ("r", "k"), ("r", "a"), ("r", "b"), ("r", "c", "d")]
 
         def some(*body):
             return Exists("K", (Builtin("in", (J, M)),) + body)
@@ -251,6 +257,7 @@ class WitnessTest(unittest.TestCase):
             "no equality": ([some()], None),
             "after a conjunct reading a level it binds": ([other_of(k), some(eq(k, idk))], Witness(1, (1,), M, "K", (idk,))),
             "after a conjunct reading a later level": ([other_of(b), some(eq(k, idk))], Witness(1, (1,), M, "K", (idk,))),
+            "a part of a part": ([some(eq(Field(Field(Free("r"), "c"), "d"), x))], Witness(0, (4,), M, "K", (x,))),
         }
         for name, (guard, want) in tests.items():
             with self.subTest(name):
