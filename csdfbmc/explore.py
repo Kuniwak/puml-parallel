@@ -187,15 +187,17 @@ class Result:
 @dataclass(frozen=True)
 class _Plan:
     """How the fields an event receives take their values
-    (Explorer._field_plan). levels: (the field, or (field, key) for a part
-    of one, the values it ranges over), in the event's order. steps: (the
+    (Explorer._field_plan). levels: (the field, or (field, key, …) for a
+    part of one, the values it ranges over), in the event's order. steps: (the
     depth of the levels it reads, the place of its conjunct in the guard,
     the Bind it makes or None), in the guard's order. inside: how many
-    leading steps the product asks. keys: the keys of the records of each
-    field equalities bind parts of. last_part: the place of the last
+    leading steps the product asks. keys: the shape of the records of
+    each field equalities bind parts of, a tuple of (key, the shape of the
+    part when it is a record whose parts range or are bound one by one,
+    None otherwise), in the order of the keys. last_part: the place of the last
     equality binding a part of each such field. ranged: each field that
     ranges, as ?name. records: for each field whose parts range though no
-    equality binds one, its keys, of which its record is made from the
+    equality binds one, its shape, of which its record is made from the
     values its parts take. draws: the map term each level a leading
     membership decides is drawn from, by its place in levels (draws).
     witness: the ∃ that draws levels from the entries of a map, or None
@@ -215,6 +217,23 @@ class _Plan:
     def size(self, depth: int) -> int:
         """How many values the levels from depth on give in all."""
         return math.prod(len(vs) for _, vs in self.levels[depth:])
+
+
+def _assemble(name: tuple, shape: tuple, ranging: dict, bound: dict) -> FrozenMap:
+    """The record at name, (field, key, …), of its parts in shape that
+    range, in ranging, or are bound, in bound, by their names, in the
+    order of the keys of shape; a part whose shape is a record is
+    assembled the same way, and left out when it holds no part yet."""
+    items = []
+    for k, sub in shape:
+        n = name + (k,)
+        if sub is not None:
+            record = _assemble(n, sub, ranging, bound)
+            if record:
+                items.append((k, record))
+        elif n in ranging or n in bound:
+            items.append((k, ranging[n] if n in ranging else bound[n]))
+    return FrozenMap(items)
 
 
 @dataclass
@@ -517,33 +536,40 @@ class Explorer:
         t = self.d.field_type(e, p)
         return t in self.checks.types and not listable(self.checks.types[t])
 
-    def _record_parts(self, e: Edge, p: str, determined: dict) -> tuple[list, dict] | None:
-        """The keys of the records the field p ranges over, in order, and
-        the values each key no equality determines ranges over; None when
-        its type does not say them. A type record(…) says the values of each
-        part; a list of records that all have the keys determined, or the
-        type any, says those keys, all determined."""
+    def _record_parts(self, e: Edge, p: str, determined) -> tuple[tuple, dict] | None:
+        """The shape of the records the field p ranges over (_Plan), and
+        the values each part at a path no equality determines ranges over,
+        by its path; None when its type does not say them. determined: the
+        paths of the parts equalities determine."""
         t = self.d.field_type(e, p)
         if t == ANY:
-            return list(determined), {}
-        values = self.checks.types.get(t)
+            return tuple((path[0], None) for path in determined), {}
+        return self._shape(e, p, t, self.checks.types.get(t), set(determined))
+
+    def _shape(self, e: Edge, p: str, t: str, values, determined: set) -> tuple[tuple, dict] | None:
+        """The shape of the records of values, the type t of the field p,
+        and the values each part at a path not in determined ranges over;
+        None when the type does not say them. A type record(…) says the
+        values of each part; a list of records that all have the keys
+        determined says those keys, all determined."""
+        heads = [path[0] for path in determined]
         parts = record_parts(values)
         if parts is not None:
-            if not set(determined) <= set(parts):
+            if not set(heads) <= set(parts):
                 if not listable(values):
-                    z = next(k for k in determined if k not in parts)
+                    z = next(k for k in heads if k not in parts)
                     raise PostError(f"{e.describe()}: the guard determines the part {z} of the field {p}, which its type {t}, "
                                     f"an on_demand_record of the parts {', '.join(map(str, parts))}, has not; "
                                     "determine a part the type has, or add the part to the type")
                 return None
             for k, v in parts.items():
-                if k not in determined and not listable(v):
+                if k not in heads and not listable(v):
                     raise PostError(f"{e.describe()}: nothing determines the part {k} of the field {p}, of the type {t}, whose values are "
                                     f"an on_demand_record; let an equality of the guard determine it, @eq({p}[\"{k}\"], …), or give the "
                                     f"part a type that lists its values, such as record(…){self._blocked_hint(e, p, k)}")
-            return list(parts), {k: list(v) for k, v in parts.items() if k not in determined}
-        if values and all(isinstance(v, FrozenMap) and set(v) == set(determined) for v in values):
-            return list(values[0]), {}
+            return tuple((k, None) for k in parts), {(k,): list(v) for k, v in parts.items() if k not in heads}
+        if values and all(isinstance(v, FrozenMap) and set(v) == set(heads) for v in values):
+            return tuple((k, None) for k in values[0]), {}
         return None
 
     def _blocked_hint(self, e: Edge, p: str, k) -> str:
@@ -585,7 +611,7 @@ class Explorer:
             parts: dict = {}
             for b in binds.values():
                 if b.path:
-                    parts.setdefault(b.field, {})[b.path[0]] = b.term
+                    parts.setdefault(b.field, {})[b.path] = b.term
             shapes = {f: self._record_parts(e, f, ks) for f, ks in parts.items()}
             unshaped = {f for f, shape in shapes.items() if shape is None}
             if not unshaped:
@@ -596,7 +622,7 @@ class Explorer:
         for p in e.params:
             if p not in whole and p not in shapes:
                 shape = self._record_parts(e, p, {})
-                if shape and shape[1] and (self._on_demand(e, p) or any(isinstance(n, tuple) for n in part_reads(e.guard, {(p, k) for k in shape[1]}))):
+                if shape and shape[1] and (self._on_demand(e, p) or any(isinstance(n, tuple) for n in part_reads(e.guard, {(p,) + path for path in shape[1]}))):
                     split[p] = shape
 
         def levels_of(shapes: dict) -> tuple[list, set]:
@@ -606,7 +632,7 @@ class Explorer:
                 if p in whole:
                     continue
                 if p in shapes:
-                    levels += [((p, k), list(vs)) for k, vs in shapes[p][1].items()]
+                    levels += [((p,) + path, list(vs)) for path, vs in shapes[p][1].items()]
                     ranges = bool(shapes[p][1])
                 else:
                     levels.append((p, self._field_values(e, p)))
@@ -639,8 +665,8 @@ class Explorer:
         steps have bound, in the event's order."""
         ranging = {name: v for (name, _), v in zip(plan.levels, prefix)}
         if plan.records:
-            for f, keys in plan.records.items():
-                ranging[f] = FrozenMap((k, ranging[(f, k)]) for k in keys if (f, k) in ranging)
+            for f, shape in plan.records.items():
+                ranging[f] = _assemble((f,), shape, ranging, {})
         return {p: ranging[p] if p in ranging else bound[p] for p in e.params if p in ranging or p in bound}
 
     def _step(self, e: Edge, plan: "_Plan", i: int, b, prefix: tuple, bound: dict, before: dict) -> bool:
@@ -701,8 +727,7 @@ class Explorer:
         """The record f holds of the parts that range in the prefix,
         ranging, and those the steps have bound, in the order of its keys,
         so that a step reads a part bound before the record is whole."""
-        return FrozenMap((k, ranging[(f, k)] if (f, k) in ranging else bound[(f, k)])
-                         for k in plan.keys[f] if (f, k) in ranging or (f, k) in bound)
+        return _assemble((f,), plan.keys[f], ranging, bound)
 
     def _guarded_offers(self, state: State, e: Edge, plan: "_Plan", tally: GuardTally):
         """The values of the fields e receives, each with the number of the
