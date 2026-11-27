@@ -400,7 +400,7 @@ result:
 | Q2 | Whether a clause is invariant under permutation of IDs | symmetry reduction (O10) |
 | Q3 | The maps a clause depends on | restriction (O9), O17 |
 | Q4 | Narrowed types for values | approximating the environment and bounded checking (O7) |
-| Q5 | The fields, and the parts of a record field, an equality builtin determines: `f = t`, or `f[k] = t` or `f.k = t` where f is a field of the event, k a literal key and t a term over the state and the other fields, wherever a conjunct that reads f is; t is computed before a conjunct reads f, and a value outside f's type, or the part's, makes the equality false, which agrees with evaluating the guard over the full product of the fields' types when the clauses are pure and raise nothing (below) | computing f, or its part k, instead of enumerating it (O7) |
+| Q5 | The fields, and the parts of a record field, an equality builtin determines: `f = t`, or `f[k1]…[kn] = t` or `f.k1….kn = t` where f is a field of the event, k1 … kn literal keys and t a term over the state and the other fields, wherever a conjunct that reads f is; t is computed before a conjunct reads f, the record f is assembled from the parts bound and those that range, level by level, and a value outside f's type, or the part's at any level, makes the equality false, which agrees with evaluating the guard over the full product of the fields' types when the clauses are pure and raise nothing (below) | computing f, or its part, instead of enumerating it (O7) |
 
 Q1 and Q3 follow from P2 without asking a glue.
 

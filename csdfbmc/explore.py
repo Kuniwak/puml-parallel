@@ -219,6 +219,19 @@ class _Plan:
         return math.prod(len(vs) for _, vs in self.levels[depth:])
 
 
+def _any_shape(determined: set) -> tuple:
+    """The shape of records of the type any whose parts at the paths
+    determined are determined: the keys those paths go through, in their
+    order."""
+    shape: dict = {}
+    for path in sorted(determined, key=len):
+        if len(path) == 1:
+            shape[path[0]] = None
+        else:
+            shape.setdefault(path[0], set()).add(path[1:])
+    return tuple((k, None if below is None else _any_shape(below)) for k, below in shape.items())
+
+
 def _assemble(name: tuple, shape: tuple, ranging: dict, bound: dict) -> FrozenMap:
     """The record at name, (field, key, …), of its parts in shape that
     range, in ranging, or are bound, in bound, by their names, in the
@@ -543,40 +556,56 @@ class Explorer:
         paths of the parts equalities determine."""
         t = self.d.field_type(e, p)
         if t == ANY:
-            return tuple((path[0], None) for path in determined), {}
-        return self._shape(e, p, t, self.checks.types.get(t), set(determined))
+            return _any_shape(set(determined)), {}
+        return self._shape(e, p, t, self.checks.types.get(t), set(determined), ())
 
-    def _shape(self, e: Edge, p: str, t: str, values, determined: set) -> tuple[tuple, dict] | None:
-        """The shape of the records of values, the type t of the field p,
-        and the values each part at a path not in determined ranges over;
-        None when the type does not say them. A type record(…) says the
-        values of each part; a list of records that all have the keys
-        determined says those keys, all determined."""
+    def _shape(self, e: Edge, p: str, t: str, values, determined: set, at: tuple) -> tuple[tuple, dict] | None:
+        """The shape of the records of values, the type t of the field p
+        or of its part at the path at, and the values each part at a path
+        not in determined ranges over, by its path; None when the type does
+        not say them. A type record(…) says the values of each part, and the
+        shape of a part some path in determined goes below; a list of
+        records that all have the keys determined, each one key long, says
+        those keys, all determined."""
         heads = [path[0] for path in determined]
+        where = p + "".join(f'["{k}"]' for k in at)
         parts = record_parts(values)
         if parts is not None:
             if not set(heads) <= set(parts):
                 if not listable(values):
                     z = next(k for k in heads if k not in parts)
-                    raise PostError(f"{e.describe()}: the guard determines the part {z} of the field {p}, which its type {t}, "
+                    raise PostError(f"{e.describe()}: the guard determines the part {z} of the field {where}, which its type {t}, "
                                     f"an on_demand_record of the parts {', '.join(map(str, parts))}, has not; "
                                     "determine a part the type has, or add the part to the type")
                 return None
+            shape, ranging = [], {}
             for k, v in parts.items():
-                if k not in heads and not listable(v):
-                    raise PostError(f"{e.describe()}: nothing determines the part {k} of the field {p}, of the type {t}, whose values are "
-                                    f"an on_demand_record; let an equality of the guard determine it, @eq({p}[\"{k}\"], …), or give the "
-                                    f"part a type that lists its values, such as record(…){self._blocked_hint(e, p, k)}")
-            return tuple((k, None) for k in parts), {(k,): list(v) for k, v in parts.items() if k not in heads}
-        if values and all(isinstance(v, FrozenMap) and set(v) == set(heads) for v in values):
+                below = {path[1:] for path in determined if path[0] == k and len(path) > 1}
+                if below:
+                    found = self._shape(e, p, t, v, below, at + (k,))
+                    if found is None:
+                        return None
+                    shape.append((k, found[0]))
+                    ranging.update(((k,) + path, vs) for path, vs in found[1].items())
+                    continue
+                shape.append((k, None))
+                if k in heads:
+                    continue
+                if not listable(v):
+                    raise PostError(f"{e.describe()}: nothing determines the part {k} of the field {where}, of the type {t}, whose values are "
+                                    f"an on_demand_record; let an equality of the guard determine it, @eq({where}[\"{k}\"], …), or give the "
+                                    f"part a type that lists its values, such as record(…){self._blocked_hint(e, p, at + (k,))}")
+                ranging[(k,)] = list(v)
+            return tuple(shape), ranging
+        if values and all(len(path) == 1 for path in determined) and all(isinstance(v, FrozenMap) and set(v) == set(heads) for v in values):
             return tuple((k, None) for k in values[0]), {}
         return None
 
-    def _blocked_hint(self, e: Edge, p: str, k) -> str:
-        """The hint that an equality of e's guard would bind the part k of
-        p but for an equality before it binding by a term that reads the
-        part; empty when none would."""
-        c = blocked(e.guard, list(e.params), set(self.d.vars[e.src]), p, (k,))
+    def _blocked_hint(self, e: Edge, p: str, path: tuple) -> str:
+        """The hint that an equality of e's guard would bind the part at
+        path of p but for an equality before it binding by a term that
+        reads the part; empty when none would."""
+        c = blocked(e.guard, list(e.params), set(self.d.vars[e.src]), p, path)
         return "" if c is None else (f"; the equality {show(c)} does not, as an equality before it binds by a term that reads "
                                      f"{p}: move the equality before that one")
 

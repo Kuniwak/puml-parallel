@@ -25,6 +25,10 @@ def part(f, k):
     return Index(Free(f), Lit(json.dumps(k)))
 
 
+def part2(f, k, j):
+    return Index(part(f, k), Lit(json.dumps(j)))
+
+
 V, W, N = Free("v"), Free("w"), Free("n")
 
 
@@ -62,6 +66,18 @@ class DetermineTest(unittest.TestCase):
                                              {0: Bind("v", ("y",), part("v", "x"))}),
             "the whole after a conjunct that reads a part": ([reads(part("v", "x")), eq(V, N)], {1: Bind("v", (), N)}),
             "a field a binding read before": ([eq(W, V), eq(V, N)], {0: Bind("w", (), V)}),
+            "a part of a part": ([eq(part2("v", "x", "y"), N)], {0: Bind("v", ("x", "y"), N)}),
+            "a part of a part written as fields": ([eq(Field(Field(V, "x"), "y"), N)], {0: Bind("v", ("x", "y"), N)}),
+            "parts of a part": ([eq(part2("v", "x", "y"), N), eq(part2("v", "x", "z"), N), eq(part("v", "u"), N)],
+                                {0: Bind("v", ("x", "y"), N), 1: Bind("v", ("x", "z"), N), 2: Bind("v", ("u",), N)}),
+            "a part of a part over another": ([eq(part2("v", "x", "y"), part2("v", "x", "z"))],
+                                              {0: Bind("v", ("x", "y"), part2("v", "x", "z"))}),
+            "a part of a part over the part": ([eq(part2("v", "x", "y"), Index(N, part("v", "x")))], {}),
+            "a part after a part of it": ([eq(part2("v", "x", "y"), N), eq(part("v", "x"), N)], {0: Bind("v", ("x", "y"), N)}),
+            "a part of a part after the part": ([eq(part("v", "x"), N), eq(part2("v", "x", "y"), N)], {0: Bind("v", ("x",), N)}),
+            "a part of a part a binding read before": ([eq(part("v", "u"), part2("v", "x", "y")), eq(part2("v", "x", "y"), N)],
+                                                       {0: Bind("v", ("u",), part2("v", "x", "y"))}),
+            "a part of a part with a key not literal": ([eq(Index(part("v", "x"), N), N)], {}),
         }
         for name, (guard, want) in tests.items():
             with self.subTest(name):
@@ -268,6 +284,10 @@ class KeyedTest(unittest.TestCase):
             with self.subTest(name):
                 # Execute / Assert
                 self.assertEqual(want, keyed(tuple(guard), levels, {"m", "n"}))
+
+    def test_the_parts_of_a_record_some_part_of_a_part_of_which_ranges_are_not_drawn(self):
+        # Execute / Assert
+        self.assertIsNone(keyed((Builtin("in", (Free("r"), Free("m"))),), ["v", ("r", "a", "c"), ("r", "d")], {"m"}))
 
 
 if __name__ == "__main__":

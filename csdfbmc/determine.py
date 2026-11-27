@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from csdfbmc.model import App, Bound, Builtin, Exists, Field, Free, Index, Lit, free_names, literal_parts, names_of
+from csdfbmc.model import App, Bound, Builtin, Exists, Field, Free, Index, Lit, free_names, literal_parts, literal_path, names_of
 
 
 @dataclass(frozen=True)
@@ -28,16 +28,18 @@ def overlaps(p: tuple, q: tuple) -> bool:
 def determine(guard: tuple, fields: list[str], known: set[str], ranged: frozenset) -> dict[int, Bind]:
     """The equalities of guard that bind a field, by their places in it.
 
-    An equality builtin binds a field f, f = t, or its part f.k or f[k]
-    for a literal key k, when t reads no value after the step, not f, and only
+    An equality builtin binds a field f, f = t, or its part at any depth,
+    f.k1.k2… or f[k1][k2]… for literal keys, when t reads no value after the step, not f, and only
     the names known and the fields; a field it reads that nothing has bound
-    yet ranges then. A part f[k] may be bound to a term over other parts of
-    f, read f.j or f["j"]; a part the term of an equality before reads
-    ranges, and reading a part alone does not read the field. A conjunct
+    yet ranges then. A part may be bound to a term over other parts of f
+    that share no part with it, read by literal keys; a part the term of an
+    equality before reads ranges, and so does every part it holds or is
+    held in, and reading a part alone does not read the field. A conjunct
     that binds nothing does not keep a field from binding, wherever it is:
     the conjuncts being pure and raising nothing (README), it is asked
     after the equalities binding what it reads (place). One equality binds
-    a key, the first, and none binds a field whose parts one binds before.
+    a key, the first, none binds a part that holds or is held in a part one binds
+    before, and none binds a field whose parts one binds before.
     A field in ranged, or one the term of an equality before reads, ranges.
     Of the two sides of an equality, the one whose term reads only fields
     before it in fields is bound first."""
@@ -213,26 +215,22 @@ def draws(guard: tuple, levels: list, known: set[str]) -> dict[int, object]:
 
 def _level_of(t, levels: list, names: set) -> int | None:
     """The place in levels of the level t is, a field or a part of one with
-    a literal key; None when t is no level."""
-    read = part_reads(t, names)
-    return levels.index(next(iter(read))) if _is_level(t) and len(read) == 1 and read <= names else None
+    literal keys; None when t is no level."""
+    found = _level(t)
+    if found is None:
+        return None
+    name = (found[0],) + found[1] if found[1] else found[0]
+    return levels.index(name) if name in names else None
 
 
 def _level(t) -> tuple[str, tuple] | None:
-    """(f, ()) when t is a variable f before the step, (f, (k,)) when it is
-    a part of one by a literal key, f.k or f[k]; None otherwise."""
-    if isinstance(t, Free) and not t.primed:
-        return t.name, ()
-    if isinstance(t, Field) and isinstance(t.of, Free) and not t.of.primed:
-        return t.of.name, (t.name,)
-    if isinstance(t, Index) and isinstance(t.map, Free) and not t.map.primed and isinstance(t.key, Lit):
-        return t.map.name, (t.key.value,)
-    return None
-
-
-def _is_level(t) -> bool:
-    """Whether t is a field, or a part of one by a literal key."""
-    return _level(t) is not None
+    """(f, ()) when t is a variable f before the step, (f, (k1, k2, …))
+    when it is a part of one at any depth by literal keys, f.k1.k2… or
+    f["k1"]["k2"]…; None otherwise."""
+    if isinstance(t, Free):
+        return None if t.primed else (t.name, ())
+    found = literal_path(t)
+    return None if found is None or found[0].primed else (found[0].name, found[1])
 
 
 @dataclass(frozen=True)
@@ -256,12 +254,13 @@ def keyed(guard: tuple, levels: list, known: set[str]) -> Keyed | None:
     parts no key of m gives make the guard false, and drawing them from
     m's keys drops only values evaluating the guard in full would reject;
     the conjuncts being pure and raising nothing (README), the order they
-    are asked in does not matter."""
+    are asked in does not matter. A field a part of a part of which ranges
+    is not drawn."""
     for i, c in enumerate(guard):
         if not isinstance(c, Exists):
             for f, m in _keyings(c):
                 places = tuple(d for d, name in enumerate(levels) if isinstance(name, tuple) and name[0] == f)
-                if places and _over(m, known, set()):
+                if places and all(len(levels[d]) == 2 for d in places) and _over(m, known, set()):
                     return Keyed(i, f, places, tuple(levels[d][1] for d in places), m)
     return None
 

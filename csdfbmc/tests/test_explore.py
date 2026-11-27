@@ -282,6 +282,67 @@ class FieldTest(unittest.TestCase):
         # Assert
         self.assertEqual(["warn(w={'to': 'p', 'count': 1})", "warn(w={'to': 'q', 'count': 1})"], labels)
 
+    def test_a_part_of_a_part_an_equality_binds_is_computed_and_the_record_assembled_around_it(self):
+        # Setup
+        b = eq(idx(idx("r", lit("a")), lit("b")), "n")
+        guards = {
+            "alone": [b],
+            "written as fields": [eq(fld(fld("r", "a"), "b"), "n")],
+            "before a conjunct reading the part": [b, builtin("notin", idx("r", lit("a")), "s")],
+            "after a conjunct reading the part": [builtin("notin", idx("r", lit("a")), "s"), b],
+            "after a conjunct reading the field": [builtin("notin", "r", "s"), b],
+        }
+        types = {
+            "a record": record(a=record(b=[0, 1, 2], c=[0, 1]), d=["p", "q"]),
+            "an on_demand_record": on_demand_record(a=on_demand_record(b=[0, 1, 2], c=[0, 1]), d=["p", "q"]),
+        }
+        for (gname, guard), (tname, r) in itertools.product(guards.items(), types.items()):
+            with self.subTest(guard=gname, type=tname):
+                d = diagram({"q": ["n", "s"]}, "q", init_post=[eq("n'", lit(1)), eq("s'", lit({}))], edges=[
+                    edge("q", "q", "c?r", guard=guard, post=[eq("n'", "n"), eq("s'", "s")])],
+                    types={"n": "N", "s": "S"}, channels={"c": ["R"]})
+                x = fixture.explorer(d, Checks(types={"N": [0, 1, 2, 3], "S": [FrozenMap()], "R": r}), stats=True)
+
+                # Execute
+                got = [t[4]["r"] for t in x.transitions(("q", (1, FrozenMap()), ()))]
+
+                # Assert
+                self.assertEqual(([FrozenMap(a=FrozenMap(b=1, c=c), d=v) for c in (0, 1) for v in ("p", "q")], 4),
+                                 (got, x.stats[0].tried))
+
+    def test_a_part_of_a_part_bound_outside_its_type_takes_no_step(self):
+        # Setup: n holds 3, which the part b of the part a of R has not.
+        d = diagram({"q": ["n"]}, "q", init_post=[eq("n'", lit(3))], edges=[
+            edge("q", "q", "c?r", guard=[eq(idx(idx("r", lit("a")), lit("b")), "n")], post=[eq("n'", "n")])],
+            types={"n": "N"}, channels={"c": ["R"]})
+        x = fixture.explorer(d, Checks(types={"N": [0, 1, 2, 3], "R": record(a=record(b=[0, 1, 2], c=[0, 1]), d=["p"])}))
+
+        # Execute / Assert
+        self.assertEqual([], x.transitions(("q", (3,), ())))
+
+    def test_a_part_of_a_part_of_an_on_demand_record_type_nothing_determines_is_refused_naming_the_part(self):
+        # Setup: r["a"]["b"] is bound; r["a"]["c"], an on_demand_record, is not.
+        d = diagram({"q": ["n"]}, "q", init_post=[eq("n'", lit(1))], edges=[
+            edge("q", "q", "c?r", guard=[eq(idx(idx("r", lit("a")), lit("b")), "n")], post=[eq("n'", "n")])],
+            types={"n": "N"}, channels={"c": ["R"]})
+        r = on_demand_record(a=on_demand_record(b=[0, 1], c=on_demand_record(x=[0])), d=["p"])
+        x = fixture.explorer(d, Checks(types={"N": [1], "R": r}))
+
+        # Execute / Assert
+        with self.assertRaisesRegex(PostError, r'nothing determines the part c of the field r\["a"\]'):
+            x.transitions(("q", (1,), ()))
+
+    def test_the_parts_of_a_part_of_a_field_of_the_type_any_are_assembled(self):
+        # Setup
+        d = diagram({"q": ["n"]}, "q", init_post=[eq("n'", lit(1))], edges=[
+            edge("q", "q", "c?r", guard=[eq(idx(idx("r", lit("a")), lit("b")), "n"), eq(idx(idx("r", lit("a")), lit("c")), "n"),
+                                         eq(idx("r", lit("d")), lit("p"))], post=[eq("n'", "n")])],
+            types={"n": "N"}, channels={"c": ["any"]})
+        x = fixture.explorer(d, Checks(types={"N": [1]}))
+
+        # Execute / Assert
+        self.assertEqual([FrozenMap(a=FrozenMap(b=1, c=1), d="p")], [t[4]["r"] for t in x.transitions(("q", (1,), ()))])
+
     def test_a_list_of_records_some_part_of_which_no_equality_determines_is_enumerated(self):
         # Setup
         d = diagram({"a": ["n"]}, "a", init_post=[eq("n'", lit(8))], edges=[

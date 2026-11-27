@@ -1056,10 +1056,14 @@ an event receives ranges over its type, except one an equality of the guard
 binds (`@eq(x, n)`) to a term over the state and the fields, wherever a
 conjunct that reads the field is: it is computed before a conjunct reads
 it, and a value outside its type makes the guard false. So are the parts of a record field equalities of
-the guard bind (`@eq(w.count, n)` or `@eq(w["count"], n)`, a literal key):
+the guard bind (`@eq(w.count, n)` or `@eq(w["count"], n)`, a literal key),
+at any depth (`@eq(r.a.b, n)` or `@eq(r["a"]["b"], n)`, every key
+literal), the record assembled from the parts bound and those that range,
+level by level, and each level checked against its part of the type:
 the term may read other parts of the same field
-(`@eq(r["parent"], m[r.src].parent)`), and a part the term of an equality
-before reads ranges, which keeps a later equality from binding it, so write
+(`@eq(r["parent"], m[r.src].parent)`) that neither hold nor are held in
+the part it binds, and a part the term of an equality before reads
+ranges, with every part it holds or is held in, which keeps a later equality from binding it, so write
 that equality first; a part no type lists the values of is then refused
 naming the equality to move. The other parts range over their values in a type `record(…)` or
 `on_demand_record(…)`; a list of
@@ -1136,15 +1140,15 @@ keys. `csdfbmc.values.on_demand_record(field=domain, …)` gives the
 same records as `record(…)` without listing them, for a record type too
 large to list whose parts the guards determine. A received field of the
 type is made from its parts: a part an equality of the guard binds
-(`@eq(r["k"], t)`, a literal key) is computed, and the others range over
+(`@eq(r["k"], t)` or `@eq(r["k"]["j"], t)`, literal keys) is computed, and the others range over
 their values one by one, whether or not a conjunct reads them. Whether a
 value is one of its records is told from its parts. The walk is refused,
 exit 2, naming the type, where a value of it would have to range over the
 whole type, and where it cannot be read by its parts:
 
 - a variable the post leaves free, or a variable an ∃ binds, of the type;
-- a part of a received record that is itself an `on_demand_record` and
-  that no equality binds;
+- a part of a received record, at any depth, that is itself an
+  `on_demand_record` and that no equality binds, nor any part of it;
 - an equality binding a part the type has not;
 - the type named in `SYMMETRIC`, which lists IDs;
 - the type given as a part of `record(…)` or `partial_map(…)`, which list
