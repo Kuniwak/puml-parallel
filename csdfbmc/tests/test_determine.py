@@ -147,6 +147,19 @@ class PartReadsTest(unittest.TestCase):
                 # Execute / Assert
                 self.assertEqual(want, part_reads(t, parts))
 
+    def test_a_part_of_a_part_among_the_parts_is_read_as_that_part(self):
+        parts = {("r", "a", "c"), ("r", "a", "d")}
+        tests = {
+            "as fields": (Field(Field(Free("r"), "a"), "c"), {("r", "a", "c")}),
+            "as entries": (Index(part("r", "a"), Lit(json.dumps("c"))), {("r", "a", "c")}),
+            "a part of it": (Field(Field(Field(Free("r"), "a"), "c"), "e"), {("r", "a", "c")}),
+            "the outer part, not among them": (Field(Free("r"), "a"), {"r"}),
+        }
+        for name, (t, want) in tests.items():
+            with self.subTest(name):
+                # Execute / Assert
+                self.assertEqual(want, part_reads(t, parts))
+
 
 class DecidesEarlyTest(unittest.TestCase):
     def test_a_field_s_parts_range_one_by_one_only_when_a_step_reads_one_before_the_last(self):
