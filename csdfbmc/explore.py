@@ -191,7 +191,7 @@ class _Plan:
     part of one, the values it ranges over), in the event's order. steps: (the
     depth of the levels it reads, the place of its conjunct in the guard,
     the Bind it makes or None), in the guard's order. inside: how many
-    leading steps the product asks. keys: the shape of the records of
+    leading steps the product asks. shapes: the shape of the records of
     each field equalities bind parts of, a tuple of (key, the shape of the
     part when it is a record whose parts range or are bound one by one,
     None otherwise), in the order of the keys. last_part: the place of the last
@@ -206,7 +206,7 @@ class _Plan:
     levels: list
     steps: list
     inside: int
-    keys: dict
+    shapes: dict
     last_part: dict
     ranged: frozenset
     records: dict
@@ -232,17 +232,19 @@ def _any_shape(determined: set) -> tuple:
     return tuple((k, None if below is None else _any_shape(below)) for k, below in shape.items())
 
 
-def _assemble(name: tuple, shape: tuple, ranging: dict, bound: dict) -> FrozenMap:
+def _assemble(name: tuple, shape: tuple, ranging: dict, bound: dict, so_far: bool = False) -> FrozenMap:
     """The record at name, (field, key, …), of its parts in shape that
     range, in ranging, or are bound, in bound, by their names, in the
     order of the keys of shape; a part whose shape is a record is
-    assembled the same way, and left out when it holds no part yet."""
+    assembled the same way. so_far: whether the steps are still binding
+    the parts, so that a part whose shape is a record and that holds no
+    part yet is left out."""
     items = []
     for k, sub in shape:
         n = name + (k,)
         if sub is not None:
-            record = _assemble(n, sub, ranging, bound)
-            if record:
+            record = _assemble(n, sub, ranging, bound, so_far)
+            if record or not so_far:
                 items.append((k, record))
         elif n in ranging or n in bound:
             items.append((k, ranging[n] if n in ranging else bound[n]))
@@ -594,17 +596,17 @@ class Explorer:
                 if not listable(v):
                     raise PostError(f"{e.describe()}: nothing determines the part {k} of the field {where}, of the type {t}, whose values are "
                                     f"an on_demand_record; let an equality of the guard determine it, @eq({where}[\"{k}\"], …), or give the "
-                                    f"part a type that lists its values, such as record(…){self._blocked_hint(e, p, at + (k,))}")
+                                    f"part a type that lists its values, such as record(…){self._blocked_hint(e, p, at + (k,), f'{where}[\"{k}\"]')}")
                 ranging[(k,)] = list(v)
             return tuple(shape), ranging
         if values and all(len(path) == 1 for path in determined) and all(isinstance(v, FrozenMap) and set(v) == set(heads) for v in values):
             return tuple((k, None) for k in values[0]), {}
         return None
 
-    def _blocked_hint(self, e: Edge, p: str, path: tuple) -> str:
+    def _blocked_hint(self, e: Edge, p: str, path: tuple, part: str) -> str:
         """The hint that an equality of e's guard would bind the part at
-        path of p but for an equality before it binding by a term that
-        reads the part; empty when none would."""
+        path of p, written part, but for an equality before it binding by a
+        term that reads the part; empty when none would."""
         c = blocked(e.guard, list(e.params), set(self.d.vars[e.src]), p, path)
         return "" if c is None else (f"; the equality {show(c)} does not, as an equality before it binds by a term that reads "
                                      f"{p}: move the equality before that one")
@@ -756,7 +758,7 @@ class Explorer:
         """The record f holds of the parts that range in the prefix,
         ranging, and those the steps have bound, in the order of its keys,
         so that a step reads a part bound before the record is whole."""
-        return _assemble((f,), plan.keys[f], ranging, bound)
+        return _assemble((f,), plan.shapes[f], ranging, bound, so_far=True)
 
     def _guarded_offers(self, state: State, e: Edge, plan: "_Plan", tally: GuardTally):
         """The values of the fields e receives, each with the number of the

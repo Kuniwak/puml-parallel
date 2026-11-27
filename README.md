@@ -1058,13 +1058,14 @@ conjunct that reads the field is: it is computed before a conjunct reads
 it, and a value outside its type makes the guard false. So are the parts of a record field equalities of
 the guard bind (`@eq(w.count, n)` or `@eq(w["count"], n)`, a literal key),
 at any depth (`@eq(r.a.b, n)` or `@eq(r["a"]["b"], n)`, every key
-literal), the record assembled from the parts bound and those that range,
-level by level, and each level checked against its part of the type:
-the term may read other parts of the same field
-(`@eq(r["parent"], m[r.src].parent)`) that neither hold nor are held in
-the part it binds, and a part the term of an equality before reads
-ranges, with every part it holds or is held in, which keeps a later equality from binding it, so write
-that equality first; a part no type lists the values of is then refused
+literal). The record is assembled from the parts bound and those that
+range, level by level, and each level is checked against its part of the
+type. The term may read other parts of the same field
+(`@eq(r["parent"], m[r.src].parent)`), but not the part it binds, a part
+that holds it, or a part it holds. A part the term of an equality before
+reads ranges, and so do the parts that hold it and the parts it holds;
+this keeps a later equality from binding any of them, so write that
+equality first. A part no type lists the values of is then refused
 naming the equality to move. The other parts range over their values in a type `record(…)` or
 `on_demand_record(…)`; a list of
 records, or the type `any`, gives no parts to range over, so the field is

@@ -61,7 +61,7 @@ def determine(guard: tuple, fields: list[str], known: set[str], ranged: frozense
     def read(names: set) -> None:
         for n in names:
             if isinstance(n, tuple) and n[0] in order:
-                read_parts.setdefault(n[0], set()).add(n[1:])
+                read_parts.setdefault(n[0], set()).add(_path(n))
         for g in names & order.keys():
             if g in parts:
                 closed.add(g)
@@ -94,7 +94,7 @@ def blocked(guard: tuple, fields: list[str], known: set[str], f: str, path: tupl
 
 
 def _literal_reads(t, primed: bool | None) -> set:
-    """free_names of t, each part with a literal key as (f, k)."""
+    """free_names of t, each part by literal keys as (f, k, …)."""
     return free_names(t, primed=primed, parts=literal_parts(t))
 
 
@@ -120,7 +120,13 @@ def _bind(c, order: dict[str, int], known: set[str], bindable) -> Bind | None:
 def _reads_part(reads: set, f: str, path: tuple) -> bool:
     """Whether reads, as free_names gives them, read a part of the field f
     that shares a part with the one at path."""
-    return any(isinstance(n, tuple) and n[0] == f and overlaps(n[1:], path) for n in reads)
+    return any(isinstance(n, tuple) and n[0] == f and overlaps(_path(n), path) for n in reads)
+
+
+def _path(name: tuple) -> tuple:
+    """The path of the part name names, (field, key, …), from the field
+    down."""
+    return name[1:]
 
 
 def place(guard: tuple, binds: dict[int, Bind], levels: list) -> tuple[list, int]:
@@ -178,9 +184,9 @@ def _bound_first(guard: tuple, binds: dict[int, Bind], last_part: dict[str, int]
 
 
 def part_reads(t, parts) -> set:
-    """What t reads before the step: free_names, with a part f.k or
-    f["k"] of f, k a literal, as (f, k) when (f, k) is in parts; a part of
-    a part reads the outer part."""
+    """What t reads before the step: free_names, with a part of f at any
+    depth by literal keys, f.k1.k2… or f["k1"]["k2"]…, as (f, k1, k2, …)
+    when that is in parts; a part of such a part reads it."""
     return free_names(t, primed=False, parts=parts)
 
 
@@ -196,7 +202,7 @@ def decides_early(guard: tuple, levels: list, steps: list, f: str) -> bool:
 def draws(guard: tuple, levels: list, known: set[str]) -> dict[int, object]:
     """The levels a membership of guard decides, by their places in
     levels, each with the map term m of the first @in(t, m) where t is the
-    level, a field or a part of one with a literal key, and m reads only
+    level, a field or a part of one at any depth by literal keys, and m reads only
     the names known before the step. The values of such a level outside m
     make the guard false, so drawing the level from m drops only values
     evaluating the guard in full would reject; the conjuncts being pure
@@ -260,7 +266,7 @@ def keyed(guard: tuple, levels: list, known: set[str]) -> Keyed | None:
         if not isinstance(c, Exists):
             for f, m in _keyings(c):
                 places = tuple(d for d, name in enumerate(levels) if isinstance(name, tuple) and name[0] == f)
-                if places and all(len(levels[d]) == 2 for d in places) and _over(m, known, set()):
+                if places and all(len(_path(levels[d])) == 1 for d in places) and _over(m, known, set()):
                     return Keyed(i, f, places, tuple(levels[d][1] for d in places), m)
     return None
 
@@ -307,7 +313,7 @@ def witness(guard: tuple, levels: list, known: set[str]) -> Witness | None:
     its body is @in(j, m), j its bound name and m a term over the names
     known before the step, which may apply environment functions, as an
     equality that binds may (determine), then equalities, each of a level not bound before in
-    it, a field or a part of one with a literal key, and a term over j
+    it, a field or a part of one at any depth by literal keys, and a term over j
     and the names known, which may apply environment functions too; and the levels it binds are
     next to each other in levels. The values of those levels no entry
     gives make the ∃, and so the guard, false, so drawing them from the
