@@ -550,7 +550,7 @@ class Explorer:
         """The hint that an equality of e's guard would bind the part k of
         p but for an equality before it binding by a term that reads the
         part; empty when none would."""
-        c = blocked(e.guard, list(e.params), set(self.d.vars[e.src]), p, k)
+        c = blocked(e.guard, list(e.params), set(self.d.vars[e.src]), p, (k,))
         return "" if c is None else (f"; the equality {show(c)} does not, as an equality before it binds by a term that reads "
                                      f"{p}: move the equality before that one")
 
@@ -584,14 +584,14 @@ class Explorer:
             binds = determine(e.guard, list(e.params), known, forced)
             parts: dict = {}
             for b in binds.values():
-                if b.key is not None:
-                    parts.setdefault(b.field, {})[b.key] = b.term
+                if b.path:
+                    parts.setdefault(b.field, {})[b.path[0]] = b.term
             shapes = {f: self._record_parts(e, f, ks) for f, ks in parts.items()}
             unshaped = {f for f, shape in shapes.items() if shape is None}
             if not unshaped:
                 break
             forced |= unshaped
-        whole = {b.field for b in binds.values() if b.key is None}
+        whole = {b.field for b in binds.values() if not b.path}
         split = {}
         for p in e.params:
             if p not in whole and p not in shapes:
@@ -629,7 +629,7 @@ class Explorer:
             names = [name for name, _ in levels]
             steps, inside = place(e.guard, binds, names)
         shapes = shapes | split
-        last_part = {b.field: i for i, b in binds.items() if b.key is not None}
+        last_part = {b.field: i for i, b in binds.items() if b.path}
         records = {f: shape[0] for f, shape in split.items()}
         return _Plan(levels, steps, inside, {f: shape[0] for f, shape in shapes.items()}, last_part, frozenset(ranged), records,
                      draws(e.guard, names, known), witness(e.guard, names, known), keyed(e.guard, names, known))
@@ -657,12 +657,12 @@ class Explorer:
             value = self.ev.value(b.term, before, {}, ())
         except Missing:
             return False  # the guard reads an entry its map does not have: false
-        if not self._in_type(e, b.field, value, b.key):
+        if not self._in_type(e, b.field, value, b.path):
             return False
-        if b.key is None:
+        if not b.path:
             bound[b.field] = before[b.field] = value
             return True
-        bound[(b.field, b.key)] = value
+        bound[(b.field,) + b.path] = value
         ranging = {name: v for (name, _), v in zip(plan.levels, prefix)}
         before[b.field] = self._parts_so_far(plan, b.field, ranging, bound)
         if plan.last_part[b.field] == i:
@@ -671,9 +671,9 @@ class Explorer:
             bound[b.field] = before[b.field]
         return True
 
-    def _in_type(self, e: Edge, f: str, value, key=None) -> bool:
+    def _in_type(self, e: Edge, f: str, value, path: tuple = ()) -> bool:
         """Whether value is one of the type e's channel declares of the
-        field f, or, given key, of the part key of that type; an
+        field f, or, given a path, of the part at path of that type; an
         on_demand_record tells it by its parts, unlisted (is_value_of).
         True when the type has no values to tell it by: any, or, for a
         part, a type that does not say its parts, whose record is told whole
@@ -689,10 +689,12 @@ class Explorer:
             except KeyError as err:
                 raise PostError(f"{e.describe()}: an equality of the guard binds the field {f}, of the type {t}: {err.args[0]}") from None
         values = self.checks.types[t]
-        if key is None:
-            return is_value_of(values, value)
-        parts = record_parts(values)
-        return parts is None or is_value_of(parts[key], value)
+        for k in path:
+            parts = record_parts(values)
+            if parts is None:
+                return True
+            values = parts[k]
+        return is_value_of(values, value)
 
     @staticmethod
     def _parts_so_far(plan: "_Plan", f: str, ranging: dict, bound: dict) -> FrozenMap:
