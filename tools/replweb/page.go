@@ -26,7 +26,7 @@ var assets embed.FS
 // page runs them: each puts what it defines in globalThis.CSDFREPL, which
 // those after it read.
 var appScripts = []string{
-	"assets/words.js", "assets/transport.js", "assets/session.js",
+	"assets/words.js", "assets/transport.js", "assets/session.js", "assets/targets.js",
 	"assets/dom.js", "assets/values.js", "assets/clauses.js", "assets/editors.js",
 	"assets/controls.js", "assets/history.js", "assets/drawing.js",
 	"assets/app.js", "assets/page.js",

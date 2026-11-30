@@ -42,7 +42,7 @@
 
     // ---- The drawing ----
 
-    const marks = ["csdf-occupied", "csdf-current", "csdf-pending", "csdf-choosable", "csdf-visited", "csdf-visited-state", "csdf-filtered"];
+    const marks = ["csdf-occupied", "csdf-current", "csdf-pending", "csdf-choosable", "csdf-visited", "csdf-visited-state", "csdf-filtered", "csdf-emphasis"];
 
     // svgElement is the element of the drawing whose ID is id, or null.
     function svgElement(id) {
@@ -157,10 +157,22 @@
       applyDrawing();
     }
 
+    // elementsOf are the elements of the drawing that draw targets, what
+    // resolveTargets answers.
+    function elementsOf(targets) {
+      return [
+        ...targets.states.map((id) => svgElement(highlights.states[id])),
+        ...targets.edges.map(linkOf),
+        ...targets.localStates.map((s) => svgElement(families[s.map] && families[s.map].states[s.state])),
+        ...targets.localEdges.map((e) => localLinkOf({ map: e.map, local_edge: e.edge })),
+      ].filter(Boolean);
+    }
+
     function renderDiagram() {
       for (const mark of marks) {
         for (const node of part("diagram").querySelectorAll("." + mark)) node.classList.remove(mark);
       }
+      for (const node of elementsOf(app.emphasis)) node.classList.add("csdf-emphasis");
       const v = sess.view;
       if (!v) return;
       for (const entry of sess.entries) {
@@ -499,7 +511,16 @@
       select.addEventListener("change", () => showBlocks(select.value ? [select.value] : []));
     }
 
-    return { renderLegend, svgElement, linkOf, localLinkOf, linksOf, markHovered, pieceColour, drawPiece, renderPieces, renderDiagram, onDiagramClick, setupDiagram, focusOf, movedTo, localInitOf, emptyInits, possible, occupiedStates, centreOn, centreOnStep, showCurrent, viewBoxOf, shownArea, viewWidth, applyDrawing, slackOf, showBlocks, setupBlockChooser };
+    // focusOn shows targets in the middle of the pane: in the blocks of
+    // the families of the local ones, else in the whole drawing.
+    function focusOn(targets) {
+      const maps = [...targets.localStates, ...targets.localEdges].map((x) => x.map);
+      showBlocks([...new Set(maps)]);
+      const nodes = elementsOf(targets);
+      if (nodes.length > 0) centreOn(nodes);
+    }
+
+    return { elementsOf, focusOn, renderLegend, svgElement, linkOf, localLinkOf, linksOf, markHovered, pieceColour, drawPiece, renderPieces, renderDiagram, onDiagramClick, setupDiagram, focusOf, movedTo, localInitOf, emptyInits, possible, occupiedStates, centreOn, centreOnStep, showCurrent, viewBoxOf, shownArea, viewWidth, applyDrawing, slackOf, showBlocks, setupBlockChooser };
   }
 
   ns.createDrawing = createDrawing;

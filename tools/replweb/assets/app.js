@@ -79,6 +79,8 @@
       // ui is what setUI was told: the names of the parts hidden and of
       // those disabled.
       ui: { hide: new Set(), disable: new Set() },
+      // emphasis is what emphasize was told, as resolveTargets answers it.
+      emphasis: ns.resolveTargets(config.index, {}),
     };
 
     // ctx is what the parts of the animator reach one another through.
@@ -280,6 +282,19 @@
       done();
     }
 
+    // emphasize marks on the drawing what refs name (resolveTargets), in
+    // place of what it marked before, until told otherwise.
+    function emphasize(refs) {
+      app.emphasis = ns.resolveTargets(config.index, refs);
+      renderDiagram();
+    }
+
+    // focus brings what refs name (resolveTargets) into the middle of the
+    // drawing.
+    function focus(refs) {
+      ctx.focusOn(ns.resolveTargets(config.index, refs));
+    }
+
     async function start(connect) {
       render();
       part("controls").replaceChildren(el("p", { class: "hint", text: t("app.loading") }));
@@ -307,7 +322,7 @@
       }
     }
 
-    return { app, session, render, start, setLanguage, ready, on, view: () => sess.view, enter, choose: chooseEvent, back, toStart, reset, setUI };
+    return { app, session, render, start, setLanguage, ready, on, view: () => sess.view, enter, choose: chooseEvent, back, toStart, reset, setUI, emphasize, focus };
   }
 
   ns.createRepl = createRepl;

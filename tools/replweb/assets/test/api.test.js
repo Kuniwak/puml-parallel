@@ -157,3 +157,43 @@ test("setUI refuses a part it does not know, naming those it does", () => {
     message: 'no part "histroy" to hide: history, back, toStart, save, zoom, showCurrent, blocks, legend, controls, tabs, diagram',
   }));
 });
+
+// emphasized are the qualified names of the entities, and the number of
+// the links, the drawing emphasizes.
+function emphasized(doc) {
+  return {
+    states: [...doc.querySelectorAll("#diagram g.entity.csdf-emphasis")].map((n) => n.getAttribute("data-qualified-name")),
+    links: doc.querySelectorAll("#diagram g.link.csdf-emphasis").length,
+  };
+}
+
+test("emphasize marks the states and edges named, which stay marked as the session goes on", async () => {
+  const { repl, doc } = await opened();
+  repl.emphasize({ states: ["vmDropping"], edges: [{ src: "vmIdle", event: "insert" }] });
+  assert.deepEqual(emphasized(doc), { states: ["vmDropping"], links: 1 });
+  await repl.enter([["cola"]]);
+  assert.deepEqual(emphasized(doc), { states: ["vmDropping"], links: 1 });
+  repl.emphasize({});
+  assert.deepEqual(emphasized(doc), { states: [], links: 0 });
+});
+
+test("emphasize refuses what the diagram does not have, keeping what it marked", async () => {
+  const { repl, doc } = await opened();
+  repl.emphasize({ states: ["vmIdle"] });
+  assert.throws(() => repl.emphasize({ states: ["vmBroken"] }), { message: /^no state "vmBroken": vmIdle, / });
+  assert.deepEqual(emphasized(doc).states, ["vmIdle"]);
+});
+
+test("emphasize marks the local states and edges of a promotion", async () => {
+  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg");
+  repl.emphasize({ states: [{ map: "users", state: "usrOpened" }], edges: [{ map: "users", src: "usrClosed", event: "OPEN" }] });
+  assert.deepEqual(emphasized(doc), { states: ["running.runningUsers.usrOpened"], links: 1 });
+});
+
+test("focus on a local state shows the block of its family", async () => {
+  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg");
+  repl.focus({ states: [{ map: "users", state: "usrOpened" }] });
+  assert.equal(doc.getElementById("view-block").value, "users");
+  repl.focus({ states: ["running"] });
+  assert.equal(doc.getElementById("view-block").value, "");
+});

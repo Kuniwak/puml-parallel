@@ -202,6 +202,11 @@ details { margin: .5rem; }
 [data-part="diagram"] g.csdf-hovered > path,
 [data-part="diagram"] g.csdf-hovered > line { stroke: #e8590c !important; stroke-width: 5 !important; }
 [data-part="diagram"] g.csdf-hovered > polygon { fill: #e8590c !important; stroke: #e8590c !important; }
+[data-part="diagram"] g.csdf-emphasis > rect { stroke: #ae3ec9 !important; stroke-width: 4 !important; }
+[data-part="diagram"] g.csdf-emphasis > path,
+[data-part="diagram"] g.csdf-emphasis > line { stroke: #ae3ec9 !important; stroke-width: 4.5 !important; }
+[data-part="diagram"] g.csdf-emphasis > polygon { fill: #ae3ec9 !important; stroke: #ae3ec9 !important; }
+[data-part="diagram"] g.csdf-emphasis > text { fill: #ae3ec9 !important; font-weight: bold; }
 [data-part="diagram"] g.csdf-piece > rect { stroke: #ffffff; stroke-width: 1.5; filter: drop-shadow(0 0 .6px #333333); }
 [data-part="diagram"] g.csdf-piece > text { font: bold 10px ui-monospace, SFMono-Regular, Menlo, monospace; }
 [data-part="diagram"] g.csdf-piece-whole > rect { stroke-width: 2; filter: drop-shadow(0 0 1px #0b57d0); }
