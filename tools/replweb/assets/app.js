@@ -1,11 +1,12 @@
 // The spec animator. An animator (createRepl) drives one exploration
 // session through a transport, an object whose send(request) answers a
-// proto.Response as a Promise; the engine compiled to WebAssembly is one, a
-// server would be another. The page of csdfreplweb is one animator.
+// proto.Response as a Promise; the engine compiled to WebAssembly is one
+// (transport.js), a server would be another.
 (function (ns) {
   "use strict";
 
-  const MESSAGES = window.CSDFREPL_MESSAGES;
+  const MESSAGES = globalThis.CSDFREPL_MESSAGES;
+  const { translate } = ns;
   // A list longer than this starts with its groups closed.
   const OPEN_LIMIT = 20;
   // A local state with more instances than this shows the first of them
@@ -21,90 +22,6 @@
   ];
   const WHOLE_COLOUR = { fill: "#0b57d0", text: "#ffffff" };
   const MORE_COLOUR = { fill: "#ffffff", text: "#333333" };
-
-  // ---- Words ----
-
-  function chooseLanguage() {
-    // A link names the language as ?lang=ja; the tester's choice saved on
-    // the page comes next.
-    const asked = new URLSearchParams(window.location.search).get("lang");
-    if (asked && MESSAGES[asked]) return asked;
-    try {
-      const saved = window.localStorage.getItem("csdfrepl.language");
-      if (saved && MESSAGES[saved]) return saved;
-    } catch (e) { /* storage may be blocked */ }
-    const wanted = navigator.languages || [navigator.language || "en"];
-    for (const tag of wanted) {
-      const base = String(tag).toLowerCase().split("-")[0];
-      if (MESSAGES[base]) return base;
-    }
-    return "en";
-  }
-  // translate is the message id in language, its {name} slots filled by
-  // args.
-  function translate(language, id, args) {
-    const text = (MESSAGES[language] && MESSAGES[language][id]) || MESSAGES.en[id] || id;
-    return text.replace(/\{(\w+)\}/g, (whole, name) =>
-      args && Object.prototype.hasOwnProperty.call(args, name) ? String(args[name]) : whole);
-  }
-
-
-  // ---- Transports ----
-
-  async function wasmTransport() {
-    const encoded = document.getElementById("csdfrepl-engine").textContent.trim();
-    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    const wasm = await new Response(stream).arrayBuffer();
-    const go = new window.Go();
-    const { instance } = await WebAssembly.instantiate(wasm, go.importObject);
-    go.run(instance);
-    const engine = window.csdfreplEngine;
-    return { send: async (request) => JSON.parse(engine.handle(JSON.stringify(request))) };
-  }
-
-  const transports = { wasm: wasmTransport };
-
-  // ---- Python ----
-
-  // loadPython loads Pyodide from python.url, keeps python.files in it and
-  // sets globalThis.csdfreplPython, the host the engine asks csdfbmc next
-  // through (pyhost.Global).
-  async function loadPython(python) {
-    await new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = python.url + "pyodide.js";
-      script.onload = resolve;
-      script.onerror = () => reject(new Error("cannot load " + script.src));
-      document.head.appendChild(script);
-    });
-    const py = await window.loadPyodide({ indexURL: python.url });
-    const writeFile = (path, text) => {
-      const dir = path.slice(0, path.lastIndexOf("/"));
-      if (dir) py.FS.mkdirTree(dir);
-      py.FS.writeFile(path, text);
-    };
-    for (const [path, text] of Object.entries(python.files)) writeFile(path, text);
-    py.FS.mkdirTree(python.work);
-    py.FS.chdir(python.work);
-    const sys = py.pyimport("sys");
-    sys.path.insert(0, python.lib);
-    sys.path.insert(0, python.work);
-    const inprocess = py.pyimport("csdfbmc.inprocess");
-    const sessions = inprocess.Sessions(py.pyimport("csdfbmc.next").explorer_of);
-    const run = (args) => inprocess.run(args, sessions);
-    window.csdfreplPython = {
-      checker: JSON.stringify(python.checker),
-      writeFile,
-      remove: (path) => py.FS.unlink(path),
-      run: (args) => {
-        const result = run(py.toPy(args));
-        const [code, stdout, stderr] = result.toJs();
-        result.destroy();
-        return JSON.stringify({ code, stdout, stderr });
-      },
-    };
-  }
 
   let helpCount = 0;
 
@@ -1980,58 +1897,5 @@
     return { app, session, render, start, setLanguage };
   }
 
-  // ---- The page of one animator ----
-
-  // connectPage starts the engine the page carries and, when the page
-  // suggests values, the Python it asks, telling the animator what it is
-  // doing through tell; it answers the transport.
-  async function connectPage(config, tell) {
-    const engine = transports[config.transport || "wasm"]();
-    if (config.python) {
-      tell.hint("app.loadingChecker");
-      try {
-        const started = performance.now();
-        await loadPython(config.python);
-        tell.suggesting(performance.now() - started);
-      } catch (e) {
-        tell.notice("suggest.unavailable", { message: String(e && e.message ? e.message : e) });
-      }
-    }
-    return engine;
-  }
-
-  // startPage starts the page of one animator: its header, in the language
-  // chosen, and the animator, the rest of the page.
-  function startPage() {
-    const config = JSON.parse(document.getElementById("csdfrepl-config").textContent);
-    let language = chooseLanguage();
-    const repl = createRepl({ root: document.body, config, language });
-    const renderHeader = () => {
-      document.documentElement.lang = language;
-      const title = translate(language, "app.title", { name: config.title });
-      document.querySelector('[data-part="title"]').textContent = title;
-      document.title = title;
-      for (const node of document.querySelectorAll("header [data-msg]")) node.textContent = translate(language, node.dataset.msg);
-    };
-    const select = document.querySelector('[data-part="language"]');
-    for (const code of Object.keys(MESSAGES)) {
-      const option = document.createElement("option");
-      option.value = code;
-      option.textContent = MESSAGES[code]["language.name"];
-      if (code === language) option.selected = true;
-      select.appendChild(option);
-    }
-    select.addEventListener("change", () => {
-      language = select.value;
-      try { window.localStorage.setItem("csdfrepl.language", language); } catch (e) { /* storage may be blocked */ }
-      renderHeader();
-      repl.setLanguage(language);
-    });
-    renderHeader();
-    window.csdfrepl = repl;
-    repl.start((tell) => connectPage(config, tell));
-  }
-
   ns.createRepl = createRepl;
-  startPage();
 })(globalThis.CSDFREPL = globalThis.CSDFREPL || {});
