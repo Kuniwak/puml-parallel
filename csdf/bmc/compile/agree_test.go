@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os/exec"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -83,5 +84,43 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExampleInPython(t *testing.T) {
 	t.Logf("%d states, %d deadlocks, %d violations", got.States, len(got.Deadlocks), len(got.Violations))
 	if d := cmp.Diff(want, got); d != "" {
 		t.Errorf("(-csdfbmc +the executable):\n%s", d)
+	}
+}
+
+// supportedLines are the lines of csdfbmc's text the executable prints:
+// every line but those saying why a deadlock is stuck.
+func supportedLines(text string) string {
+	var out []string
+	for _, l := range strings.SplitAfter(text, "\n") {
+		if !strings.HasPrefix(l, "  stuck: ") {
+			out = append(out, l)
+		}
+	}
+	return strings.Join(out, "")
+}
+
+func TestTheExecutablePrintsWhatCsdfbmcPrintsOfTheExampleInPython(t *testing.T) {
+	for name, args := range map[string][]string{"by shape": nil, "every finding": {"--all"}} {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			python, err := exec.LookPath("python3")
+			if err != nil {
+				t.Skip("python3 is not on the PATH")
+			}
+			exe := exampleExecutable(t)
+			checks := "examples/bmc/printer_retry_formal_checks.py"
+			py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", "examples/bmc/printer_retry_formal.json", checks,
+				"--evaluator-module", "csdfbmc.python_glue " + checks}, args...)...)
+			py.Dir = "../../.."
+			want, _ := py.Output() // a finding exits 1
+
+			// Execute
+			got, _ := exec.Command(exe, append([]string{exampleDiagram}, args...)...).Output()
+
+			// Assert
+			if d := cmp.Diff(supportedLines(string(want)), string(got)); d != "" {
+				t.Errorf("(-csdfbmc +the executable):\n%s", d)
+			}
+		})
 	}
 }
