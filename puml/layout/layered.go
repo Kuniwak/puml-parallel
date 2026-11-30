@@ -23,6 +23,9 @@ const (
 	// two lines.
 	nodeSep = 18.0
 	lineSep = 8.0
+	// labelSep is the gap after a label, wider than nodeSep, so that a
+	// label stands nearer its own line than the next one.
+	labelSep = 28.0
 	// labelGap is the gap between a line and its label.
 	labelGap = 5.0
 )
@@ -458,8 +461,11 @@ func (g *layeredGraph) crossings(pos []int) int {
 // boxes.
 func (g *layeredGraph) gap(a, b int) float64 {
 	va, vb := g.vs[a], g.vs[b]
-	if va.node < 0 && vb.node < 0 && !va.label && !vb.label {
+	switch {
+	case va.node < 0 && vb.node < 0 && !va.label && !vb.label:
 		return va.w + lineSep
+	case va.label:
+		return va.w + labelSep
 	}
 	return va.w + nodeSep
 }
