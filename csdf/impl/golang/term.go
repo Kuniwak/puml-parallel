@@ -16,7 +16,7 @@ import (
 // recording which of those a translation used. Line is the line of the
 // edge, which names the stubs of its atoms.
 type scope struct {
-	g        *generator
+	g        *process
 	line     int
 	vars     map[string]bool
 	received map[string]types.Type
@@ -25,7 +25,7 @@ type scope struct {
 
 // newScope is the scope of the edge of line from src on ev; the start edge
 // has no src and no ev.
-func (g *generator) newScope(line int, src string, ev *core.Event) *scope {
+func (g *process) newScope(line int, src string, ev *core.Event) *scope {
 	sc := &scope{g: g, line: line, vars: map[string]bool{}, received: map[string]types.Type{}, used: map[string]bool{}}
 	for _, v := range g.d.Vars[src] {
 		sc.vars[v] = true

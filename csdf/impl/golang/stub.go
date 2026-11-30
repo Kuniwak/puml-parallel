@@ -26,8 +26,14 @@ type stub struct {
 	// body is the body of the function, the atom in Go when the clauses
 	// are written in Go, else empty.
 	body string
-	// lines are the lines of the edges whose clauses call it, each once.
-	lines []int
+	// calls are the edges whose clauses call it, each once.
+	calls []call
+}
+
+// call is an edge calling a stub: its process and its line.
+type call struct {
+	p    *process
+	line int
 }
 
 type param struct {
@@ -67,7 +73,7 @@ func (sc *scope) guardStub(a clause.Atom) (string, error) {
 	if sc.g.goAtoms {
 		want.body = "return " + goText(a, fn.Args, names)
 	}
-	st, err := sc.g.stubs.of(fn.Name, sc.line, a, want)
+	st, err := sc.g.stubs.of(fn.Name, call{p: sc.g, line: sc.line}, a, want)
 	if err != nil {
 		return "", err
 	}
@@ -111,7 +117,7 @@ func (sc *scope) postStub(a clause.Atom) (string, []result, error) {
 			want.body = "return " + e
 		}
 	}
-	st, err := sc.g.stubs.of(fn.Name, sc.line, a, want)
+	st, err := sc.g.stubs.of(fn.Name, call{p: sc.g, line: sc.line}, a, want)
 	if err != nil {
 		return "", nil, err
 	}
@@ -121,15 +127,16 @@ func (sc *scope) postStub(a clause.Atom) (string, []result, error) {
 // of is the stub of the function fn, the atom a of the edge of line, of
 // the shape want: the one already made of that shape, or want, named
 // after its role and line.
-func (ss *stubs) of(fn string, line int, a clause.Atom, want *stub) (*stub, error) {
+func (ss *stubs) of(fn string, c call, a clause.Atom, want *stub) (*stub, error) {
+	line := c.line
 	key := fn + "\x00" + want.signature()
 	if st, ok := ss.byKey[key]; ok {
-		if !slices.Contains(st.lines, line) {
-			st.lines = append(st.lines, line)
+		if !slices.Contains(st.calls, c) {
+			st.calls = append(st.calls, c)
 		}
 		return st, nil
 	}
-	want.lines = []int{line}
+	want.calls = []call{c}
 	text, err := clause.Print(a)
 	if err != nil {
 		return nil, err
@@ -175,23 +182,23 @@ func paramName(t clause.Term, i int) string {
 	return fmt.Sprintf("arg%d", i)
 }
 
-func (ss *stubs) write(b *strings.Builder, others []version) {
+func (ss *stubs) write(b *strings.Builder) {
 	for _, st := range ss.list {
-		st.write(b, others)
+		st.write(b)
 	}
 }
 
-func (st *stub) write(b *strings.Builder, others []version) {
+func (st *stub) write(b *strings.Builder) {
 	role := "post"
 	if st.guard {
 		role = "guard"
 	}
 	fmt.Fprintf(b, "// %s is the %s atom\n//\n//\t%s\n//\n// and every %s atom written as it.", st.name, role, st.text, role)
-	if st.body == "" && len(others) > 0 {
+	if st.body == "" && st.hasOthers() {
 		fmt.Fprintf(b, " The %ss of its edges in the\n// formal twins:\n//\n", role)
-		for _, line := range st.lines {
-			for _, o := range others {
-				fmt.Fprintf(b, "//\tline %d, %s: %s\n", line, o.lang, o.clause(line, st.guard))
+		for _, c := range st.calls {
+			for _, o := range c.p.others {
+				fmt.Fprintf(b, "//\tline %d, %s: %s\n", c.line, o.lang, o.clause(c.line, st.guard))
 			}
 		}
 	} else {
@@ -287,4 +294,15 @@ func (v version) clause(line int, guard bool) string {
 		}
 	}
 	return ""
+}
+
+// hasOthers says whether a process calling st has a formal twin in another
+// language than Go.
+func (st *stub) hasOthers() bool {
+	for _, c := range st.calls {
+		if len(c.p.others) > 0 {
+			return true
+		}
+	}
+	return false
 }
