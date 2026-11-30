@@ -15,13 +15,15 @@ const (
 	KindFloat
 	KindString
 	KindLeftOut
+	KindTuple
 )
 
 // Value is an immutable value of the checker's model.
 type Value struct {
-	kind Kind
-	num  uint64
-	str  string
+	kind  Kind
+	num   uint64
+	str   string
+	elems []*Value
 }
 
 // Null is the value null.
@@ -59,7 +61,18 @@ func Float(f float64) *Value { return &Value{kind: KindFloat, num: math.Float64b
 // String is the string s.
 func String(s string) *Value { return &Value{kind: KindString, str: s} }
 
+// Tuple is the tuple of elems, in order.
+func Tuple(elems ...*Value) *Value { return &Value{kind: KindTuple, elems: elems} }
+
 // Equal says whether a and b are one value: of one kind, with equal parts.
 func Equal(a, b *Value) bool {
-	return a.kind == b.kind && a.num == b.num && a.str == b.str
+	if a.kind != b.kind || a.num != b.num || a.str != b.str || len(a.elems) != len(b.elems) {
+		return false
+	}
+	for i, e := range a.elems {
+		if !Equal(e, b.elems[i]) {
+			return false
+		}
+	}
+	return true
 }

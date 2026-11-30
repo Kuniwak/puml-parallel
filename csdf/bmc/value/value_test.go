@@ -54,3 +54,15 @@ func TestEqualComparesIntegersBeyondAMachineWordByTheirValue(t *testing.T) {
 		t.Error("integers beyond a machine word are not compared by their value")
 	}
 }
+
+func TestEqualComparesTuplesElementByElementInOrder(t *testing.T) {
+	ab := Tuple(Int(1), String("b"))
+	if !Equal(ab, Tuple(Int(1), String("b"))) {
+		t.Error("equal tuples are two values")
+	}
+	for _, other := range []*Value{Tuple(String("b"), Int(1)), Tuple(Bool(true), String("b")), Tuple(Int(1)), Int(1)} {
+		if Equal(ab, other) {
+			t.Errorf("Equal(%v, %v) = true", ab, other)
+		}
+	}
+}
