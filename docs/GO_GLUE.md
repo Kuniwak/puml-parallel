@@ -193,7 +193,7 @@ type Module struct {
 ```
 
 `Module.Check` refuses what csdfbmc.checks refuses: a sample with no value
-beyond it or with a value of it beyond it, a record or a partial map built
+beyond it, with a value of it beyond it or with an on_demand_record beyond it, a record or a partial map built
 of an on_demand_record, the type `any` in `Types`, a symmetric type
 `Types` has not, an update, an invariant or a given function with nothing
 to give it, an update or an invariant that does not say what it reads.
@@ -206,7 +206,7 @@ them:
 | Python | Go |
 | --- | --- |
 | `("a", "b")` | `checks.Listed(Str("a"), Str("b"))` |
-| `sample(values, beyond)` | `checks.Sample(checks.Listed(...), checks.Listed(...))` |
+| `sample(values, beyond)` | `checks.Sample(values, beyond)`, beyond any domain but an on_demand_record, e.g. `checks.Listed(...)` or `checks.Record(...)` |
 | `record(x=XS, y=YS)`, its fields in the order of their names | `checks.Record(checks.Fields{"x": xs, "y": ys})` |
 | `on_demand_record(x=XS, y=YS)` | `checks.OnDemandRecord(checks.Fields{"x": xs, "y": ys})` |
 | `partial_map(KS, VS, n)` | `checks.PartialMap(ks, vs, n)`, n `-1` for every size |

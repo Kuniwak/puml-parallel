@@ -47,6 +47,10 @@ func TestCheckRefusesWhatCsdfbmcRefuses(t *testing.T) {
 	}{
 		{"a sample with nothing beyond", func(m *Module) { m.Types["N"] = Sample(ids(), Listed()) }, "beyond"},
 		{"a sample with a value of it beyond", func(m *Module) { m.Types["N"] = Sample(ids(), Listed(value.String("a"))) }, "beyond"},
+		{"a sample of records with a record of it beyond", func(m *Module) {
+			m.Types["N"] = Sample(Record(Fields{"id": ids()}), Record(Fields{"id": Listed(value.String("b"), value.String("c"))}))
+		}, "beyond"},
+		{"a sample with an on_demand_record beyond", func(m *Module) { m.Types["N"] = Sample(ids(), OnDemandRecord(Fields{"id": ids()})) }, "on_demand_record"},
 		{"a record of an on_demand_record", func(m *Module) { m.Types["R"] = Record(Fields{"x": OnDemandRecord(Fields{})}) }, "on_demand_record"},
 		{"a partial map of an on_demand_record", func(m *Module) { m.Types["M"] = PartialMap(OnDemandRecord(Fields{}), ids(), -1) }, "on_demand_record"},
 		{"the type any", func(m *Module) { m.Types["any"] = ids() }, "any"},

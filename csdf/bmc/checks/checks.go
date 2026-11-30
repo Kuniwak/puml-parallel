@@ -57,7 +57,8 @@ func Listed(values ...*value.Value) Domain {
 }
 
 // Sample is sample(values, beyond): values, a sample of the type, and
-// values of it beyond the sample.
+// values of it beyond the sample, any domain that lists its values (not
+// an OnDemandRecord).
 func Sample(values, beyond Domain) Domain {
 	return Domain{shape: sample, parts: []Domain{values, beyond}}
 }
@@ -191,12 +192,20 @@ func (d Domain) check() error {
 	switch d.shape {
 	case sample:
 		values, beyond := d.parts[0], d.parts[1]
-		if beyond.shape != listed || len(beyond.values) == 0 {
-			return fmt.Errorf("a sample needs at least one value listed beyond it")
+		if beyond.shape == onDemandRecord {
+			return fmt.Errorf("a sample is given an on_demand_record beyond it, whose records are never listed; give it a listed type")
 		}
-		if values.shape == listed {
-			for _, b := range beyond.values {
-				if slices.ContainsFunc(values.values, func(v *value.Value) bool { return value.Equal(v, b) }) {
+		if err := beyond.check(); err != nil {
+			return err
+		}
+		bs := beyond.list()
+		if len(bs) == 0 {
+			return fmt.Errorf("a sample needs at least one value beyond it")
+		}
+		if values.shape != onDemandRecord {
+			vs := values.list()
+			for _, b := range bs {
+				if slices.ContainsFunc(vs, func(v *value.Value) bool { return value.Equal(v, b) }) {
 					return fmt.Errorf("a sample is given %v beyond it, which is a value of it", b)
 				}
 			}

@@ -35,6 +35,14 @@ func TestGlueTypesListTheValuesOfEachTypeAsTheChecksRequestDoes(t *testing.T) {
 			Domain: glue.Domain{Values: vs(rec("id", a, "n", zero), rec("id", a, "n", one)),
 				Record: map[string]glue.Domain{"id": {Values: vs(a)}, "n": {Values: vs(zero, one)}}, Parts: []string{"id", "n"}},
 		}},
+		"a sample of records, records beyond it": {domain: Sample(Record(Fields{"n": Listed(zero)}), Record(Fields{"n": Listed(one, two)})), want: glue.Type{
+			Domain: glue.Domain{Values: vs(rec("n", zero)), Beyond: []*value.Value{rec("n", one), rec("n", two)}},
+			Wider:  &glue.Domain{Values: vs(rec("n", zero), rec("n", one), rec("n", two))},
+		}},
+		"a sample beyond by a partial map": {domain: Sample(Listed(rec("a", one)), PartialMap(Listed(a), Listed(zero), 1)), want: glue.Type{
+			Domain: glue.Domain{Values: vs(rec("a", one)), Beyond: []*value.Value{rec(), rec("a", zero)}},
+			Wider:  &glue.Domain{Values: vs(rec("a", one), rec(), rec("a", zero))},
+		}},
 		"an on_demand_record": {domain: OnDemandRecord(Fields{"id": Listed(a)}), want: glue.Type{
 			Domain: glue.Domain{OnDemandRecord: map[string]glue.Domain{"id": {Values: vs(a)}}, Parts: []string{"id"}},
 		}},
