@@ -1,0 +1,10 @@
+@startuml
+!define PROMOTED
+state "Running" as running {
+  running : members ; MemberId ⇸ Member
+  state "members : (id : MemberId) ⇸ Member" as runningMembers <<promote>> {
+    !include local/MEMBER.puml
+  }
+}
+[*] --> running
+@enduml

@@ -802,3 +802,61 @@ func main() {
 		t.Errorf("want %q, got %q", want, got)
 	}
 }
+
+const library = `@startuml Library
+!define PROMOTED
+state "Running" as running {
+  running : members ; MemberId ⇸ Member
+  state "members : (id : MemberId) ⇸ Member" as runningMembers <<promote>> {
+    !include MEMBER.puml
+  }
+}
+[*] --> running
+@enduml
+`
+
+const member = `@startuml MEMBER
+state "none" as memNone
+state "active" as memActive
+memActive : checkouts ; Nat
+state "suspended" as memSuspended
+memSuspended : checkouts ; Nat
+memSuspended : reason ; Reason
+[*] --> memNone
+memNone --> memActive : OPEN ; ; @eq(checkouts', 0)
+memActive --> memSuspended : SUSPEND?r ; ; @eq(reason', r)
+memSuspended --> memSuspended : WHY!reason
+memSuspended --> memActive : RESUME
+memActive --> memNone : CLOSE ; @eq(checkouts, 0)
+
+note as memberChannels
+  channel SUSPEND : Reason
+  channel WHY : Reason
+end note
+@enduml
+`
+
+func TestAnInstanceHoldsTheVariablesOfItsStateGivenOrKept(t *testing.T) {
+	out := runPromoted(t, "Library", library, map[string]string{"MEMBER.puml": member}, `package main
+
+import "fmt"
+
+type MemberId = int
+type Nat = int
+type Reason = string
+
+func main() {
+	env := StartLibrary()
+	env.Choose(Offer{Channel: "OPEN", Fields: []Field{Is(1)}})
+	env.Choose(Offer{Channel: "SUSPEND", Fields: []Field{Is(1), Is("late")}})
+	_, vs := env.Choose(Offer{Channel: "WHY", Fields: []Field{Is(1), Any}})
+	fmt.Println(vs[1])
+	env.Choose(Offer{Channel: "RESUME", Fields: []Field{Is(1)}})
+	i, _ := env.Choose(Offer{Channel: "WHY", Fields: []Field{Is(1), Any}}, Offer{Channel: "CLOSE", Fields: []Field{Is(1)}})
+	fmt.Println(i)
+}
+`)
+	if got, want := strings.TrimSpace(out), "late\n1"; got != want {
+		t.Errorf("want %q, got %q", want, got)
+	}
+}

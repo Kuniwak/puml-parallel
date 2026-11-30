@@ -3,6 +3,7 @@ package csdfimplcmd
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,23 +34,41 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			_, err = inout.Stdout.Write(src)
 			return err
 		}
-		diagram, err := coreio.ReadBytes(opts.Bytes)
+		diagram, err := readDiagram(opts.Bytes, opts.Base, inout.Stderr)
 		if err != nil {
 			return fmt.Errorf("csdfimplcmd.NewMainFunc: %w", err)
 		}
 		formal := map[string]*core.Diagram{}
 		for lang, file := range opts.Formal {
-			if formal[lang], err = coreio.Load(file); err != nil {
+			bs, err := os.ReadFile(file)
+			if err == nil {
+				formal[lang], err = readDiagram(bs, csdf.BaseDirOf(file), inout.Stderr)
+			}
+			if err != nil {
 				return fmt.Errorf("csdfimplcmd.NewMainFunc: -formal %s: %w", lang, err)
 			}
 		}
-		src, err := golang.Generate(diagram, golang.Options{Package: opts.Package, Formal: formal})
+		src, err := golang.Generate(diagram, golang.Options{Package: opts.Package, Name: treeName(opts.Path), Formal: formal})
 		if err != nil {
 			return fmt.Errorf("csdfimplcmd.NewMainFunc: %w", err)
 		}
 		_, err = inout.Stdout.Write(src)
 		return err
 	}
+}
+
+// readDiagram reads the diagram raw holds, the expansion of a promoted
+// one, whose !include lines name files under base, writing the warnings of
+// the promotion on stderr.
+func readDiagram(raw []byte, base string, stderr io.Writer) (*core.Diagram, error) {
+	d, warnings, err := coreio.ReadExpandedBytes(raw, coreio.FileIncluder(base))
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range warnings {
+		fmt.Fprintln(stderr, w)
+	}
+	return d, nil
 }
 
 // isTree says whether the input is a composition tree, JSON, rather than

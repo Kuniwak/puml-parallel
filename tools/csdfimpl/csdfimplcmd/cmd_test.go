@@ -96,3 +96,19 @@ func TestMainPrintsTheProgramOfACompositionTreeNamedAfterItsFile(t *testing.T) {
 		}
 	}
 }
+
+func TestMainPrintsTheProgramOfAPromotedDiagramNamedAfterItsFile(t *testing.T) {
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	exitStatus := cmdFunc([]string{"-lang", "go", "testdata/library.puml"}, spy.New())
+
+	if exitStatus != 0 {
+		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+	}
+	for _, want := range []string{"func StartLibrary() *Party {", "type Member = map[string]any"} {
+		if !strings.Contains(spy.Stdout.String(), want) {
+			t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+		}
+	}
+}

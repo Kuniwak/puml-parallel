@@ -1,0 +1,8 @@
+@startuml MEMBER
+state "none" as memNone
+state "active" as memActive
+memActive : checkouts ; Nat
+[*] --> memNone
+memNone --> memActive : OPEN ; ; @eq(checkouts', 0)
+memActive --> memNone : CLOSE ; @eq(checkouts, 0)
+@enduml
