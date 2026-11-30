@@ -6,13 +6,7 @@ import "slices"
 type State []*Value
 
 // Hash is a hash of s, equal for Equal states.
-func (s State) Hash() uint64 {
-	h := mix(uint64(len(s)))
-	for _, v := range s {
-		h = mix(h ^ v.hash)
-	}
-	return h
-}
+func (s State) Hash() uint64 { return HashOf(s...) }
 
 // HashOf is a hash of vs in order, equal for values Equal in order: a key
 // of what is keyed by values, as a state is.
