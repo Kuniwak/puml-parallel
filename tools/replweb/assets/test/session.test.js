@@ -84,3 +84,20 @@ test("values the engine refuses are kept as the error, told as a change", async 
   assert.equal(told.changed, before + 1);
   assert.equal(session.state.view.mode, "values");
 });
+
+test("a session of a diagram whose page suggests values names the checker it suggests with", async () => {
+  const sent = [];
+  const transport = { send: async (req) => { sent.push(req); return { ok: false, error: "no engine" }; } };
+  const session = createSession({ describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} });
+  const checker = { checks: "c.py", evaluator_module: "csdfbmc.python_glue c.py" };
+  await session.open(transport, { ...diagramConfig("examples/valid/vending_machine.puml"), python: { checker } });
+  assert.deepEqual(sent[0].checker, checker);
+});
+
+test("a session of a diagram whose page suggests nothing names no checker", async () => {
+  const sent = [];
+  const transport = { send: async (req) => { sent.push(req); return { ok: false, error: "no engine" }; } };
+  const session = createSession({ describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} });
+  await session.open(transport, diagramConfig("examples/valid/vending_machine.puml"));
+  assert.equal(sent[0].checker, undefined);
+});
