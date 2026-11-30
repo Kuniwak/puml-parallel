@@ -778,17 +778,50 @@
           },
           "diagram": "request",
           "view": "table",
+          "actions": [
+            {
+              "op": "reset"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
           "emphasis": {
             "states": [
-              "idle",
-              "succeeded",
-              "failed"
+              "waiting"
             ]
           }
         },
         {
           "text": {
             "ja": "steps/ja/6-3.md"
+          },
+          "diagram": "request",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "succeeded",
+                "event": "通信成功"
+              },
+              {
+                "src": "failed",
+                "event": "通信失敗"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/6-4.md"
           },
           "diagram": "request",
           "emphasis": {
@@ -808,7 +841,7 @@
         },
         {
           "text": {
-            "ja": "steps/ja/6-4.md"
+            "ja": "steps/ja/6-5.md"
           },
           "diagram": "request"
         }
