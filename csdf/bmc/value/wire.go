@@ -202,19 +202,11 @@ func writeWire(b *bytes.Buffer, v *Value) error {
 	case KindSet:
 		return writeTagged(b, "set", v.elems, func(e *Value) error { return writeWire(b, e) })
 	case KindMap:
-		return writeTagged(b, "map", v.elems, func(k *Value) error {
-			b.WriteByte('[')
-			if err := writeWire(b, k); err != nil {
-				return err
-			}
-			val, _ := v.Get(k)
-			b.WriteByte(',')
-			if err := writeWire(b, val); err != nil {
-				return err
-			}
-			b.WriteByte(']')
-			return nil
-		})
+		b.WriteString(`{"map":`)
+		if err := writeEntries(b, v); err != nil {
+			return err
+		}
+		b.WriteByte('}')
 	default:
 		return fmt.Errorf("%v is not a value the protocol carries", v)
 	}
@@ -266,4 +258,26 @@ func writeString(b *bytes.Buffer, s string) {
 		}
 	}
 	b.WriteByte('"')
+}
+
+// writeEntries writes the entries of the map m as a list of [key, value]
+// pairs.
+func writeEntries(b *bytes.Buffer, m *Value) error {
+	b.WriteByte('[')
+	for i, k := range m.elems {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteByte('[')
+		if err := writeWire(b, k); err != nil {
+			return err
+		}
+		b.WriteByte(',')
+		if err := writeWire(b, m.vals[i]); err != nil {
+			return err
+		}
+		b.WriteByte(']')
+	}
+	b.WriteByte(']')
+	return nil
 }
