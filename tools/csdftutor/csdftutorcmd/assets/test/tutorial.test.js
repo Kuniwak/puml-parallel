@@ -54,6 +54,13 @@ test("the first step shows its text in the language of the reader, and its anima
   assert.equal(part(doc, "tutorial-prev").disabled, true);
 });
 
+test("a reader asking no language is shown a tutorial written only in Japanese in Japanese, the words around its texts included", async () => {
+  const w = open(tutorialOf("tools/csdftutor/csdftutorcmd/testdata/scenario_ja.json", RENDER), { url: "http://localhost/tutorial.html" });
+  await shown(w, 0);
+  assert.equal(w.document.documentElement.lang, "ja");
+  assert.equal(part(w.document, "tutorial-next").textContent, "次へ");
+});
+
 test("a text not written in the language of the reader is shown in the source language", async () => {
   const { w, doc } = await opened();
   part(doc, "tutorial-next").click();

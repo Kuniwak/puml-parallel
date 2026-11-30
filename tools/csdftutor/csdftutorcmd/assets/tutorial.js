@@ -40,7 +40,10 @@
     const steps = [];
     scenario.chapters.forEach((ch, c) => ch.steps.forEach((step, i) => steps.push({ chapter: c, index: i, step })));
     const part = (name) => document.querySelector('[data-part="' + name + '"]');
-    let language = chooseLanguage();
+    // A reader who asks for no language is shown the tutorial in one its
+    // texts are written in: the browser's, else the source language.
+    const written = Object.keys(MESSAGES).filter((code) => steps.some((s) => s.step.html[code] !== undefined));
+    let language = chooseLanguage(written, MESSAGES[scenario.source_lang] ? scenario.source_lang : "en");
     const t = (id, args) => translate(language, id, args);
     // shown is the text of texts in the language shown, else in English,
     // else in the language the tutorial is written in.

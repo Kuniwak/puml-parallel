@@ -1,0 +1,108 @@
+{
+  "title": {
+    "ja": "試しのチュートリアル"
+  },
+  "source_lang": "ja",
+  "diagrams": {
+    "vm": "../../../../examples/valid/vending_machine.puml",
+    "choice": "../../../replweb/testdata/choice.puml"
+  },
+  "chapters": [
+    {
+      "title": {
+        "ja": "自動販売機"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/1-1.ja.md"
+          },
+          "diagram": "vm",
+          "ui": {
+            "hide": [
+              "save"
+            ]
+          },
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                [
+                  "cola"
+                ]
+              ]
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "vmIdle"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/1-2.ja.md"
+          },
+          "diagram": "vm",
+          "view": "source",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "insert"
+            },
+            {
+              "op": "enter",
+              "values": [
+                [
+                  "cola"
+                ],
+                [
+                  "c1"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "内部選択"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/2-1.ja.md"
+          },
+          "diagram": "choice",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "coin"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ]
+        },
+        {
+          "text": {
+            "ja": "steps/2-2.ja.md"
+          },
+          "diagram": "choice",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "drop"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

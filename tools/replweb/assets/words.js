@@ -6,9 +6,10 @@
   const MESSAGES = globalThis.CSDFREPL_MESSAGES;
 
   // chooseLanguage is the language a page opens in: the one its link asks
-  // for, else the one the tester chose last, else the browser's, else
-  // English.
-  function chooseLanguage() {
+  // for, else the one the tester chose last, else the browser's among
+  // those offered, else fallback. A page offers every language by default,
+  // and falls back to English.
+  function chooseLanguage(offered = Object.keys(MESSAGES), fallback = "en") {
     const asked = new URLSearchParams(window.location.search).get("lang");
     if (asked && MESSAGES[asked]) return asked;
     try {
@@ -18,9 +19,9 @@
     const wanted = navigator.languages || [navigator.language || "en"];
     for (const tag of wanted) {
       const base = String(tag).toLowerCase().split("-")[0];
-      if (MESSAGES[base]) return base;
+      if (MESSAGES[base] && offered.includes(base)) return base;
     }
-    return "en";
+    return fallback;
   }
   // translate is the message id in language, its {name} slots filled by
   // args.
