@@ -16,7 +16,7 @@
 </header>
 <div id="warnings" data-part="warnings"></div>
 <main>
-  <section class="pane diagram-pane">
+  <section class="pane diagram-pane" data-part="diagram-pane">
     <div class="diagram-tools">
       <select id="view-block" data-part="view-block" hidden></select>
       <button type="button" id="zoom-out" data-part="zoom-out" data-msg="diagram.zoomOut"></button>
@@ -29,7 +29,7 @@
     <div id="diagram-loading" data-part="diagram-loading" role="status"><span class="spinner" aria-hidden="true"></span><span data-msg="app.loading"></span></div>
   </section>
   <div class="side">
-    <section class="pane" aria-labelledby="history-title">
+    <section class="pane" data-part="history-pane" aria-labelledby="history-title">
       <div class="row">
         <h2 id="history-title" data-msg="history.title"></h2>
       </div>

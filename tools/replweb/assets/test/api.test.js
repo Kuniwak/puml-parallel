@@ -121,3 +121,39 @@ test("reset starts the session again, with no path", async () => {
   assert.equal(doc.querySelectorAll("#diagram .csdf-visited, #diagram .csdf-visited-state").length, 0);
   assert.equal(doc.querySelectorAll("#history > li:not(.pending)").length, 0);
 });
+
+test("setUI hides the parts named, and shows them again when no longer named", async () => {
+  const { repl, doc } = await opened();
+  repl.setUI({ hide: ["history", "save", "zoom", "tabs"] });
+  await repl.enter([["cola"]]);
+  assert.equal(doc.querySelector('[data-part="history-pane"]').hidden, true);
+  assert.equal(doc.getElementById("save").hidden, true);
+  assert.equal(doc.getElementById("zoom-in").hidden, true);
+  assert.equal(doc.querySelector("#controls .tabs"), null);
+  assert.equal(doc.getElementById("back").hidden, false);
+  repl.setUI({});
+  assert.equal(doc.querySelector('[data-part="history-pane"]').hidden, false);
+  assert.ok(doc.querySelector("#controls .tabs"));
+});
+
+test("setUI disables the parts named, whatever the session allows", async () => {
+  const { repl, doc } = await opened();
+  await repl.enter([["cola"]]);
+  await repl.choose({ event: "insert" });
+  await repl.enter([["cola"], ["c1"]]);
+  repl.setUI({ disable: ["back", "controls", "diagram"] });
+  assert.equal(doc.getElementById("back").disabled, true);
+  assert.equal(doc.getElementById("controls").hasAttribute("inert"), true);
+  doc.querySelector("#diagram g.link.csdf-choosable").dispatchEvent(new doc.defaultView.MouseEvent("click", { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.equal(repl.view().mode, "command");
+  repl.setUI({});
+  assert.equal(doc.getElementById("back").disabled, false);
+  assert.equal(doc.getElementById("controls").hasAttribute("inert"), false);
+});
+
+test("setUI refuses a part it does not know, naming those it does", () => {
+  return opened().then(({ repl }) => assert.throws(() => repl.setUI({ hide: ["histroy"] }), {
+    message: 'no part "histroy" to hide: history, back, toStart, save, zoom, showCurrent, blocks, legend, controls, tabs, diagram',
+  }));
+});

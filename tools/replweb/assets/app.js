@@ -76,6 +76,9 @@
       // hovered is the transition whose button the pointer is over.
       hovered: null,
       tab: ns.chooseTab(),
+      // ui is what setUI was told: the names of the parts hidden and of
+      // those disabled.
+      ui: { hide: new Set(), disable: new Set() },
     };
 
     // ctx is what the parts of the animator reach one another through.
@@ -116,15 +119,53 @@
     function render() {
       for (const node of root.querySelectorAll("[data-msg]")) node.textContent = t(node.dataset.msg);
       renderLegend();
-      part("back").disabled = !canGoBack();
-      part("to-start").disabled = !canGoToStart();
-      part("save").disabled = sess.current < 0;
+      part("back").disabled = !canGoBack() || app.ui.disable.has("back");
+      part("to-start").disabled = !canGoToStart() || app.ui.disable.has("toStart");
+      part("save").disabled = sess.current < 0 || app.ui.disable.has("save");
       part("save").title = t("history.saveHint", { file: savedName(), diagram: (config.path || "").split(/[\\/]/).pop() });
       renderHistory();
       renderControls();
       if (app.refillBlockChooser) app.refillBlockChooser();
       renderDiagram();
+      applyUI();
       centreOnStep();
+    }
+
+    // UI_PARTS are the parts setUI hides and disables, by their names, each
+    // the elements it is; tabs and diagram, the tabs of the controls and
+    // choosing by clicking the drawing, are drawn as the animator renders.
+    const UI_PARTS = {
+      history: ["history-pane"], back: ["back"], toStart: ["to-start"], save: ["save"],
+      zoom: ["zoom-out", "zoom-reset", "zoom-in"], showCurrent: ["show-current"], blocks: ["view-block"],
+      legend: ["legend"], controls: ["controls"], tabs: [], diagram: ["diagram-pane"],
+    };
+
+    // setUI hides the parts named in hide and disables those in disable,
+    // and shows and enables again every other part: the names are the keys
+    // of UI_PARTS.
+    function setUI({ hide = [], disable = [] } = {}) {
+      for (const [verb, names] of [["hide", hide], ["disable", disable]]) {
+        for (const name of names) {
+          if (!Object.prototype.hasOwnProperty.call(UI_PARTS, name)) {
+            throw new Error("no part " + JSON.stringify(name) + " to " + verb + ": " + Object.keys(UI_PARTS).join(", "));
+          }
+        }
+      }
+      app.ui = { hide: new Set(hide), disable: new Set(disable) };
+      render();
+    }
+
+    // applyUI shows the parts as setUI was told: hidden or not, and those
+    // whose being enabled the session does not decide, enabled or not.
+    function applyUI() {
+      for (const [name, parts] of Object.entries(UI_PARTS)) {
+        for (const id of parts) part(id).hidden = app.ui.hide.has(name);
+      }
+      if (Object.keys(families).length === 0) part("view-block").hidden = true;
+      for (const name of ["zoom", "showCurrent", "blocks"]) {
+        for (const id of UI_PARTS[name]) part(id).disabled = app.ui.disable.has(name);
+      }
+      part("controls").toggleAttribute("inert", app.ui.disable.has("controls"));
     }
 
     function showWarnings(warnings) {
@@ -266,7 +307,7 @@
       }
     }
 
-    return { app, session, render, start, setLanguage, ready, on, view: () => sess.view, enter, choose: chooseEvent, back, toStart, reset };
+    return { app, session, render, start, setLanguage, ready, on, view: () => sess.view, enter, choose: chooseEvent, back, toStart, reset, setUI };
   }
 
   ns.createRepl = createRepl;

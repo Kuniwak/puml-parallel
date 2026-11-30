@@ -211,7 +211,7 @@
 
     function onDiagramClick(e) {
       const v = sess.view;
-      if (!v || v.mode !== "command") return;
+      if (!v || v.mode !== "command" || app.ui.disable.has("diagram")) return;
       const more = e.target.closest("g.csdf-piece-more");
       if (more) {
         const key = more.dataset.key;

@@ -85,7 +85,8 @@
       if (!v) return;
       // The tabs are the top of the panel they switch.
       const root = el("div", { class: "tab-panel", role: "tabpanel", "aria-labelledby": "tab-" + app.tab });
-      pane.append(tabBar(), root);
+      if (!app.ui.hide.has("tabs")) pane.append(tabBar());
+      pane.append(root);
       if (v.mode === "values") { renderValueForm(root, v.pending); return; }
       const state = v.state;
       if (v.mode === "ended") {
@@ -124,6 +125,7 @@
       return el("div", { class: "tabs", role: "tablist" }, TABS.map((tab) => el("button", {
         type: "button", role: "tab", id: "tab-" + tab, class: tab === app.tab ? "tab selected" : "tab",
         "aria-selected": String(tab === app.tab), text: t("tabs." + tab), onclick: () => setTab(tab),
+        ...(app.ui.disable.has("tabs") ? { disabled: "" } : {}),
       })));
     }
 
