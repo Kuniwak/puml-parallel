@@ -57,3 +57,45 @@ func TestMainSaysWhichDiagramItCannotRead(t *testing.T) {
 		t.Errorf("err = %v, want one naming the diagram vm", err)
 	}
 }
+
+const twinScenario = `{
+  "title": {"ja": "はじめて"},
+  "source_lang": "ja",
+  "diagrams": {"vm": {"formal": "vm_formal.puml", "prose": "vm_ja.puml"}},
+  "chapters": [{"title": {"ja": "状態"}, "steps": [{"text": {"ja": "1.md"}, "diagram": "vm"}]}]
+}`
+
+const (
+	vmFormal = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\npaid : x ; Nat\n[*] --> idle\nidle --> paid : coin ; ; $x' == 1\n@enduml\n"
+	vmProse  = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\npaid : x ; Nat\n[*] --> idle\nidle --> paid : coin ; ; $x' は 1\n@enduml\n"
+)
+
+func TestMainDrawsTheProseOfATwinAndExploresItsFormalVersionShowingTheProseClauses(t *testing.T) {
+	// Setup
+	path := writeScenario(t, map[string]string{"scenario.json": twinScenario, "1.md": "", "vm_formal.puml": vmFormal, "vm_ja.puml": vmProse})
+	spy := cli.SpyProcInout()
+	var gotSource string
+	render := func(_ []string, _ string, source []byte) ([]byte, error) {
+		gotSource = string(source)
+		return []byte(`<svg id="drawn"></svg>`), nil
+	}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja"}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotSource != vmProse {
+		t.Errorf("rendered %q, want the prose", gotSource)
+	}
+	out := spy.Stdout.String()
+	if !strings.Contains(out, `"path":"vm_formal.puml"`) {
+		t.Error("the animator does not explore the formal version")
+	}
+	if !strings.Contains(out, `"prose":{"ja":`) || !strings.Contains(out, `$x' は 1`) {
+		t.Error("the animator does not show the clauses of the prose")
+	}
+}

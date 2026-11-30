@@ -50,8 +50,8 @@ func TestReadScenarioReadsTheStepsAndTheirTextsRelativeToIt(t *testing.T) {
 	if step.Diagram != "vm" || step.View != "source" || len(step.Actions) != 2 || string(step.Emphasis) != `{"states": ["idle"]}` {
 		t.Errorf("step = %+v", step)
 	}
-	if got := s.Diagrams["vm"]; got != filepath.Join(filepath.Dir(path), "vm.puml") {
-		t.Errorf("diagram vm = %q", got)
+	if got := s.Diagrams["vm"]; got != (DiagramFiles{Formal: filepath.Join(filepath.Dir(path), "vm.puml")}) {
+		t.Errorf("diagram vm = %+v", got)
 	}
 	if got := s.Texts[TextKey{0, 0, "ja"}]; got != "# 状態とは\n" {
 		t.Errorf("text = %q", got)
@@ -118,5 +118,37 @@ func TestReadScenarioRefusesWhatItCannotTake(t *testing.T) {
 				t.Errorf("err = %v, want one saying %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestReadScenarioReadsATwinRelativeToIt(t *testing.T) {
+	// Setup
+	scenario := strings.Replace(oneStep, `"diagrams": {"vm": "vm.puml"}`, `"diagrams": {"vm": {"formal": "vm_formal.puml", "prose": "vm_ja.puml"}}`, 1)
+	path := writeScenario(t, map[string]string{"scenario.json": scenario, "1.md": ""})
+
+	// Execute
+	s, err := ReadScenario(path)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Dir(path)
+	if got, want := s.Diagrams["vm"], (DiagramFiles{Formal: filepath.Join(dir, "vm_formal.puml"), Prose: filepath.Join(dir, "vm_ja.puml")}); got != want {
+		t.Errorf("diagram vm = %+v, want %+v", got, want)
+	}
+}
+
+func TestReadScenarioRefusesATwinWithoutItsFormalFile(t *testing.T) {
+	// Setup
+	scenario := strings.Replace(oneStep, `"diagrams": {"vm": "vm.puml"}`, `"diagrams": {"vm": {"prose": "vm_ja.puml"}}`, 1)
+	path := writeScenario(t, map[string]string{"scenario.json": scenario, "1.md": ""})
+
+	// Execute
+	_, err := ReadScenario(path)
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "formal") {
+		t.Errorf("err = %v, want one asking for the formal file", err)
 	}
 }

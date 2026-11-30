@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v9/cli"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v9/tools"
 	"github.com/Kuniwak/puml-parallel/v9/tools/csdfreplweb/csdfreplwebcmd"
 )
@@ -25,6 +26,11 @@ type Options struct {
 	Engine string
 	// Language is the language the tutorial is written in, en or ja.
 	Language string
+	// Checker is what the animators' Python reads to suggest values, as
+	// csdfreplweb -checks does, one for every diagram; Pyodide is where
+	// the page loads Python from.
+	Checker bmc.Checker
+	Pyodide string
 }
 
 // CommonOptions returns the parsed common options.
@@ -82,7 +88,15 @@ a local one, an edge by {src, event, dst}, with map for a local one.
 None of these is carried over from the step before.
 
 Each diagram is drawn as csdfreplweb draws it, by -puml-exec; the page
-carries one engine, as csdfreplweb's does, for every diagram.
+carries one engine, as csdfreplweb's does, for every diagram. A diagram is
+its path, or a twin, {"formal": ..., "prose": ...}: the animator explores
+the formal file and draws the prose one, the same diagram line for line
+with its clauses written for people in the language of the tutorial,
+whose clauses it shows, as csdfreplweb -prose does.
+
+With -checks and -evaluator-module, every animator suggests the values
+the clauses admit, as csdfreplweb's page does with the same flags: one
+checks module and glue for every diagram, the formal ones of the twins.
 
 Options:
 `)
@@ -99,6 +113,9 @@ Examples:
 		engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
 		pumlExec := flags.String("puml-exec", csdfreplwebcmd.DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
+		var checker bmc.Checker
+		tools.DeclareCheckerOptions(flags, &checker)
+		pyodide := flags.String("pyodide", csdfreplwebcmd.DefaultPyodide, "with -checks, URL of the directory holding pyodide.js, which the page loads to run csdfbmc")
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -120,9 +137,15 @@ Examples:
 		if flags.NArg() != 1 {
 			return nil, errors.New("csdftutorcmd.NewParseOptionsFunc: exactly one scenario file is required")
 		}
+		if err := tools.ValidateCheckerOptions(checker); err != nil {
+			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: %w", err)
+		}
+		if checker.Evaluator != "" {
+			return nil, errors.New("csdftutorcmd.NewParseOptionsFunc: -evaluator starts a command, which a browser cannot; give the glue as a Python module with -evaluator-module")
+		}
 		if _, ok := animation.PhrasesOf(*lang); !ok {
 			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
 		}
-		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, Engine: *engine, Language: *lang}, nil
+		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, Engine: *engine, Language: *lang, Checker: checker, Pyodide: *pyodide}, nil
 	}
 }

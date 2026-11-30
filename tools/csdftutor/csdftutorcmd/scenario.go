@@ -16,18 +16,49 @@ import (
 // Scenario is a tutorial as its scenario file writes it: its title, the
 // language its texts are first written in (SourceLang), the diagrams its
 // steps show by their names, and its chapters. Every text is given by the
-// language it is written in. Diagrams holds the path of each diagram read
+// language it is written in. Diagrams holds the files of each diagram read
 // relative to the scenario file, and Texts the Markdown of each step.
 type Scenario struct {
-	Title      Texts              `json:"title"`
-	SourceLang string             `json:"source_lang"`
-	Diagrams   map[string]string  `json:"diagrams"`
-	Chapters   []Chapter          `json:"chapters"`
-	Texts      map[TextKey]string `json:"-"`
+	Title      Texts                   `json:"title"`
+	SourceLang string                  `json:"source_lang"`
+	Diagrams   map[string]DiagramFiles `json:"diagrams"`
+	Chapters   []Chapter               `json:"chapters"`
+	Texts      map[TextKey]string      `json:"-"`
 }
 
 // Texts are a text by the language it is written in.
 type Texts map[string]string
+
+// DiagramFiles are the files of a diagram: Formal, the diagram the
+// animator explores, and Prose, when the diagram is a twin, the same
+// diagram with its clauses written for people, line for line, which the
+// animator draws and whose clauses it shows. A scenario writes the path of
+// a diagram alone, or {"formal": ..., "prose": ...}.
+type DiagramFiles struct {
+	Formal string `json:"formal"`
+	Prose  string `json:"prose,omitempty"`
+}
+
+// UnmarshalJSON reads the files of a diagram from a path or an object.
+func (f *DiagramFiles) UnmarshalJSON(bs []byte) error {
+	var path string
+	if err := json.Unmarshal(bs, &path); err == nil {
+		*f = DiagramFiles{Formal: path}
+		return nil
+	}
+	type plain DiagramFiles
+	dec := json.NewDecoder(bytes.NewReader(bs))
+	dec.DisallowUnknownFields()
+	var p plain
+	if err := dec.Decode(&p); err != nil {
+		return err
+	}
+	if p.Formal == "" {
+		return fmt.Errorf("a diagram needs its formal file")
+	}
+	*f = DiagramFiles(p)
+	return nil
+}
 
 // Chapter is a chapter of the tutorial: its title and its steps.
 type Chapter struct {
@@ -91,8 +122,12 @@ func ReadScenario(path string) (*Scenario, error) {
 	if err := s.check(); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	for name, file := range s.Diagrams {
-		s.Diagrams[name] = filepath.Join(dir, file)
+	for name, files := range s.Diagrams {
+		files.Formal = filepath.Join(dir, files.Formal)
+		if files.Prose != "" {
+			files.Prose = filepath.Join(dir, files.Prose)
+		}
+		s.Diagrams[name] = files
 	}
 	s.Texts = map[TextKey]string{}
 	for c, ch := range s.Chapters {

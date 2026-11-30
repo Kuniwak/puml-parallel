@@ -3,6 +3,7 @@ package csdftutorcmd
 import (
 	"fmt"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 
@@ -30,20 +31,18 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		if err != nil {
 			return fmt.Errorf("csdftutorcmd: %w", err)
 		}
+		python, err := csdfreplwebcmd.PythonOf(opts.Checker, opts.Pyodide)
+		if err != nil {
+			return err
+		}
 		pages := map[string]replweb.Page{}
 		for _, name := range slices.Sorted(maps.Keys(s.Diagrams)) {
-			file := s.Diagrams[name]
-			page, d, err := replweb.ReadPage(file)
+			page, err := pageOf(s.Diagrams[name], opts, render)
 			if err != nil {
 				return fmt.Errorf("csdftutorcmd: diagram %s: %w", name, err)
 			}
-			svg, err := render(opts.PumlExec, filepath.Dir(file), page.Diagram)
-			if err != nil {
-				return fmt.Errorf("csdftutorcmd: diagram %s: %w", name, err)
-			}
-			if pages[name], err = page.Drawn(svg, d); err != nil {
-				return fmt.Errorf("csdftutorcmd: diagram %s: %w", name, err)
-			}
+			page.Python = python
+			pages[name] = page
 		}
 		engine, err := csdfreplwebcmd.LoadEngine(chooseEngine(opts))
 		if err != nil {
@@ -55,4 +54,32 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		}
 		return WriteTutorial(inout.Stdout, s, opts.Language, pages, kit)
 	}
+}
+
+// pageOf is the page of the animator of the diagram of files: its formal
+// file explored, drawn by render, of its prose when it is a twin, whose
+// clauses, in the language of the tutorial, it shows too.
+func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG) (replweb.Page, error) {
+	page, d, err := replweb.ReadPage(files.Formal)
+	if err != nil {
+		return replweb.Page{}, err
+	}
+	drawn, source := files.Formal, page.Diagram
+	if files.Prose != "" {
+		prose, err := csdfreplwebcmd.ProseOf(map[string]string{opts.Language: files.Prose}, d)
+		if err != nil {
+			return replweb.Page{}, err
+		}
+		page.Prose = prose
+		raw, err := os.ReadFile(files.Prose)
+		if err != nil {
+			return replweb.Page{}, err
+		}
+		drawn, source = files.Prose, raw
+	}
+	svg, err := render(opts.PumlExec, filepath.Dir(drawn), source)
+	if err != nil {
+		return replweb.Page{}, err
+	}
+	return page.Drawn(svg, d)
 }
