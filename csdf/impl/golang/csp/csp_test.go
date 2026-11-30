@@ -157,3 +157,30 @@ func waitUntilWaiting(t *testing.T, n *Network, k int) {
 		runtime.Gosched()
 	}
 }
+
+func TestAFieldFromOthersTakesTheValueItComputesOfThem(t *testing.T) {
+	a, b := NewParty(), NewParty()
+	NewNetwork(Parallel([]string{"c"}, a, b))
+	tens := From([]int{0}, func(vs []any) (any, bool) { return vs[0].(int) * 10, true })
+
+	go a.Choose(Offer{Channel: "c", Fields: []Field{Any, tens}})
+	_, vs := b.Choose(Offer{Channel: "c", Fields: []Field{Is(2), Any}})
+
+	if diff := cmp.Diff([]any{2, 20}, vs); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestAFieldFromOthersRefusesTheEventWhenItHasNoValue(t *testing.T) {
+	a, b := NewParty(), NewParty()
+	n := NewNetwork(Parallel([]string{"c"}, a, b))
+	none := From([]int{0}, func(vs []any) (any, bool) { return nil, false })
+
+	go a.Choose(Offer{Channel: "c", Fields: []Field{Any, none}})
+	waitUntilWaiting(t, n, 1)
+	i, _ := b.Choose(Offer{Channel: "c", Fields: []Field{Is(2), Any}}, Offer{Channel: Tau})
+
+	if i != 1 {
+		t.Errorf("want tau, since c has no value of its field 1, got the offer %d", i)
+	}
+}

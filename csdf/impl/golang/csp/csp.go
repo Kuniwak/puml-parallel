@@ -20,6 +20,7 @@ package csp
 import (
 	"maps"
 	"reflect"
+	"slices"
 	"sync"
 )
 
@@ -31,10 +32,22 @@ const Tau = "tau"
 type Field struct {
 	fixed bool
 	value any
+	// deps and derive are of a field From others.
+	deps   []int
+	derive func(values []any) (any, bool)
 }
 
 // Is is a field sending v.
 func Is(v any) Field { return Field{fixed: true, value: v} }
+
+// From is a field sending the value derive computes of the values of the
+// fields deps, once the event has them: a field received that the guard of
+// its offer equates to a value of the others, which CSP has the process
+// send. derive is false when there is no such value, as when it reads an
+// entry a map has not, and the event does not happen.
+func From(deps []int, derive func(values []any) (any, bool)) Field {
+	return Field{deps: deps, derive: derive}
+}
 
 // Any is a field received: the offer takes the value another fixes.
 var Any = Field{}
@@ -275,20 +288,23 @@ func agree(o Offer, combo []choice) ([]any, bool) {
 		}
 	}
 	values := make([]any, len(o.Fields))
+	fixed := make([]bool, len(o.Fields))
+	fix := func(f int, v any) bool {
+		if fixed[f] {
+			return Equal(values[f], v)
+		}
+		values[f], fixed[f] = v, true
+		return true
+	}
 	for f := range o.Fields {
-		fixed := false
 		for _, a := range all {
-			if !a.Fields[f].fixed {
-				continue
-			}
-			if fixed && !Equal(values[f], a.Fields[f].value) {
+			if a.Fields[f].fixed && !fix(f, a.Fields[f].value) {
 				return nil, false
 			}
-			values[f], fixed = a.Fields[f].value, true
 		}
-		if !fixed {
-			return nil, false
-		}
+	}
+	if !derive(all, values, fixed, fix) || slices.Contains(fixed, false) {
+		return nil, false
 	}
 	for _, a := range all {
 		if a.Guard != nil && !a.Guard(values) {
@@ -296,6 +312,29 @@ func agree(o Offer, combo []choice) ([]any, bool) {
 		}
 	}
 	return values, true
+}
+
+// derive fixes the fields From others of the offers all, each once the
+// fields it depends on are fixed, until no more is: false when one has no
+// value or one that disagrees.
+func derive(all []Offer, values []any, fixed []bool, fix func(int, any) bool) bool {
+	done := map[[2]int]bool{}
+	for progress := true; progress; {
+		progress = false
+		for i, a := range all {
+			for f, fd := range a.Fields {
+				if fd.derive == nil || done[[2]int{i, f}] || slices.ContainsFunc(fd.deps, func(d int) bool { return !fixed[d] }) {
+					continue
+				}
+				done[[2]int{i, f}], progress = true, true
+				v, ok := fd.derive(values)
+				if !ok || !fix(f, v) {
+					return false
+				}
+			}
+		}
+	}
+	return true
 }
 
 // Equal says whether a and b are one value: deeply equal, as maps and
