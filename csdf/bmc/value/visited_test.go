@@ -51,3 +51,12 @@ func TestAtOfVisitedIsTheStateWithItsPartsInterned(t *testing.T) {
 		t.Error("the state's part is not the one the interner kept")
 	}
 }
+
+func TestAtOfVisitedIsNotChangedByAChangeToAStateItGave(t *testing.T) {
+	v := NewVisited(NewInterner())
+	id, _ := v.Add(State{Int(1)})
+	v.At(id)[0] = Int(2)
+	if s := v.At(id); !s.Equal(State{Int(1)}) {
+		t.Errorf("At = %v, want (1)", s)
+	}
+}

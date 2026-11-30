@@ -15,7 +15,7 @@ func TestInternKeepsThePartsOfAValueOnceAllTheWayDown(t *testing.T) {
 	in := NewInterner()
 	whole := in.Intern(Tuple(Rec("s", Map(Entry{String("k"), Set(Int(1))}))))
 	part := in.Intern(Set(Int(1)))
-	got, _ := whole.Elems()[0].Fields().Get(String("k"))
+	got, _ := whole.Elem(0).Fields().Get(String("k"))
 	if got != part {
 		t.Error("the set inside the tuple is not the set kept")
 	}

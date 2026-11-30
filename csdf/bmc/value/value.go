@@ -205,8 +205,11 @@ func (v *Value) Float64() float64 { return math.Float64frombits(v.num) }
 func (v *Value) Str() string { return v.str }
 
 // Elems are the elements of a tuple, in order, or of a set, in their order
-// (Compare). They are v's own: the caller must not change them.
-func (v *Value) Elems() []*Value { return v.elems }
+// (Compare).
+func (v *Value) Elems() iter.Seq[*Value] { return slices.Values(v.elems) }
+
+// Elem is the element of the tuple v at index i.
+func (v *Value) Elem(i int) *Value { return v.elems[i] }
 
 // Len is the number of elements of a tuple or a set, or of entries of a
 // map.

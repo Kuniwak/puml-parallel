@@ -51,8 +51,8 @@ func (v *Visited) Add(s State) (int, bool) {
 	return id, true
 }
 
-// At is the state numbered id.
-func (v *Visited) At(id int) State { return v.states[id] }
+// At is the state numbered id, a copy of the caller's own.
+func (v *Visited) At(id int) State { return slices.Clone(v.states[id]) }
 
 // Len is the number of states seen.
 func (v *Visited) Len() int { return len(v.states) }

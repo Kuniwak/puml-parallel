@@ -287,3 +287,23 @@ func TestTupleIsNotChangedByAChangeToTheSliceItWasGiven(t *testing.T) {
 		t.Errorf("tuple = %v, want %v", v, want)
 	}
 }
+
+func TestElemsAreTheElementsOfATupleInOrder(t *testing.T) {
+	got := slices.Collect(Tuple(str("b"), str("a")).Elems())
+	if !slices.EqualFunc(got, []*Value{str("b"), str("a")}, Equal) {
+		t.Errorf("Elems = %v, want [b a]", got)
+	}
+}
+
+func TestElemsAreTheElementsOfASetInTheirOrder(t *testing.T) {
+	got := slices.Collect(Set(str("b"), str("a")).Elems())
+	if !slices.EqualFunc(got, []*Value{str("a"), str("b")}, Equal) {
+		t.Errorf("Elems = %v, want [a b]", got)
+	}
+}
+
+func TestElemIsTheElementOfATupleAtAnIndex(t *testing.T) {
+	if got := Tuple(str("b"), str("a")).Elem(1); !Equal(got, str("a")) {
+		t.Errorf("Elem(1) = %v, want a", got)
+	}
+}
