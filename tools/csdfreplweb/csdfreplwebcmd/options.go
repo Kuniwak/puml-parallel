@@ -65,7 +65,10 @@ but a browser: open it from disk or put it on any static web host. It draws
 the diagram, highlights where the run is and what can happen next, takes
 the values of each state in a form, shows the history and lets one jump
 back to any step of it, and saves the path explored as a file csdfrepl
--replay walks. Its words are in English and Japanese.
+-replay walks. Beside the drawing it shows the source of the diagram,
+its lines marked as the drawing is, and its transition table, as
+csdftranstable -conditions enabling spells it. Its words are in English
+and Japanese.
 
 The drawing is the SVG PlantUML renders of the diagram: csdfreplweb runs
 the command -puml-exec gives, in the diagram's directory, with the source
