@@ -110,17 +110,7 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 	if err := m.checkExists(); err != nil {
 		return nil, err
 	}
-	updated := map[string]bool{}
-	for _, g := range checks.Ghosts {
-		for e := range g.Updates {
-			updated[e] = true
-		}
-	}
-	w := &walk{
-		m: m, side: side, checks: checks, max: opts.MaxStates, updated: updated, env: opts.Env,
-		visited: value.NewVisited(value.NewInterner()),
-	}
-	w.setTypes(typeSet{types: checks.Types})
+	w := walkOver(m, checks, side, opts, typeSet{types: checks.Types})
 	if err := w.checkLiterals(); err != nil {
 		return nil, err
 	}
@@ -130,11 +120,19 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 	return w, nil
 }
 
-// setTypes has the walk range over the values of ts.
-func (w *walk) setTypes(ts typeSet) {
-	w.types = ts
-	w.ev = &evaluator{lits: w.m.lits, atoms: newAsked(w.side, w.checks.Environment, w.env, ts.carrier, w.m.seen), carrier: ts.carrier, familyAt: w.m.familyAt}
-	w.planner = newPlanner(w.m, ts, w.ev)
+// walkOver is the walk of m over the values of ts, unchecked.
+func walkOver(m *Model, checks glue.Checks, side Side, opts Options, ts typeSet) *walk {
+	updated := map[string]bool{}
+	for _, g := range checks.Ghosts {
+		for e := range g.Updates {
+			updated[e] = true
+		}
+	}
+	ev := &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, opts.Env, ts.carrier, m.seen), carrier: ts.carrier, familyAt: m.familyAt}
+	return &walk{
+		m: m, side: side, checks: checks, max: opts.MaxStates, updated: updated, env: opts.Env, types: ts, ev: ev,
+		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()),
+	}
 }
 
 // UndeclaredError is Options.Env giving functions the checks module's
@@ -373,7 +371,10 @@ func (w *walk) enabling(s value.State, e *edge) (string, error) {
 		label = w.label(e, before)
 		return false, nil
 	})
-	return label, err
+	if err != nil {
+		return "", err
+	}
+	return label, nil
 }
 
 func (w *walk) ghostsAfter(event string, before map[string]*value.Value, ghosts []*value.Value) ([]*value.Value, error) {
@@ -451,18 +452,23 @@ func (w *walk) boundWitness(s value.State) (string, error) {
 		return "", nil
 	}
 	if w.wider == nil {
-		w.wider = &walk{m: w.m, side: w.side, checks: w.checks, max: w.max, updated: w.updated, env: w.env}
-		w.wider.setTypes(typeSet{types: w.checks.Types, wide: true})
+		w.wider = walkOver(w.m, w.checks, w.side, Options{MaxStates: w.max, Env: w.env}, typeSet{types: w.checks.Types, wide: true})
 	}
 	ends, err := w.wider.canEnd(s)
-	if err != nil || ends {
-		return "the end edge", err
+	if err != nil {
+		return "", err
+	}
+	if ends {
+		return "the end edge", nil
 	}
 	sid, _, _ := w.parts(s)
 	for _, i := range w.m.out[sid] {
 		label, err := w.wider.enabling(s, &w.m.edges[i])
-		if err != nil || label != "" {
-			return label, err
+		if err != nil {
+			return "", err
+		}
+		if label != "" {
+			return label, nil
 		}
 	}
 	return "", nil
