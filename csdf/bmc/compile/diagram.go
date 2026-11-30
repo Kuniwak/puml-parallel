@@ -24,7 +24,11 @@ func AtomsOf(data []byte, file string) ([]Atom, error) {
 			if err != nil {
 				return fmt.Errorf("compile.AtomsOf: %s:%d: %w", file, line, err)
 			}
-			out = append(out, Atom{Wire: w, File: file, Line: line})
+			fn, err := clause.FunctionOf(a)
+			if err != nil {
+				return fmt.Errorf("compile.AtomsOf: %s:%d: %w", file, line, err)
+			}
+			out = append(out, Atom{Wire: w, Function: fn.Name, File: file, Line: line})
 			return nil
 		})
 	}

@@ -156,7 +156,8 @@ func (b Builder) sources() ([]genFile, error) {
 }
 
 // generated are the files of gen/ but go.mod: the definitions and the
-// checks module, each from the line of its own file, the atoms, and main.go.
+// checks module, each from the line of its own file, the atoms but those
+// ENVIRONMENT declares (EnvironmentOf), and main.go.
 func (b Builder) generated(in Inputs) ([]genFile, error) {
 	file, err := filepath.Abs(in.File)
 	if err != nil {
@@ -166,6 +167,11 @@ func (b Builder) generated(in Inputs) ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
+	environment, err := EnvironmentOf(in.Module)
+	if err != nil {
+		return nil, err
+	}
+	atoms = slices.DeleteFunc(atoms, func(a Atom) bool { return slices.Contains(environment, a.Function) })
 	atomsSrc, err := GenerateAtoms(atoms)
 	if err != nil {
 		return nil, err

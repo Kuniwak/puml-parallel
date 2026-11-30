@@ -237,7 +237,9 @@ Invariants: []checks.Invariant{{
 `Reads` is the READS of the protocol's `checks` answer. `ReadsAll: true`,
 with no `Reads`, reads every name, as a Python function taking any
 keyword does; one of the two is given. Ghosts and invariants are in the
-order of the slices.
+order of the slices. An invariant of `ReadsAll` is asked of every state;
+csdfbmc asks a Python invariant taking any keyword only of a state that
+binds the name of that keyword parameter.
 
 ### ENVIRONMENT
 
@@ -253,6 +255,14 @@ A `checks.Given` gives a function of the environment
 
 keyed, as in Python, by the function's name (`clause.FunctionOf`: the
 atom's text with each hole written `$_N`).
+
+The compiler reads these keys from the source of the checks module
+(`compile.EnvironmentOf`): `Module`'s last statement returns a
+`checks.Module` literal, and its `Environment` field, when given, is a map
+literal whose keys are string literals. Any other form is a compile error
+at its position. An atom whose function is such a key is not compiled as
+Go; the module's environment answers it, so its text may be in any
+language.
 
 ### SYMMETRIC
 
@@ -270,8 +280,8 @@ The compiler (package csdf/bmc/compile) reads:
   with its source position: the file the diagram is written in and the
   line of its clause's edge, unknown for an end edge. An atom is a post
   atom when it has an argument after the step, a guard atom when it has
-  none. An atom ENVIRONMENT declares is compiled too, and so is a Go
-  expression;
+  none. An atom ENVIRONMENT declares (ENVIRONMENT above) is not
+  compiled;
 - the directory of the definitions and the directory of the checks module,
   the Go files of each but its tests.
 

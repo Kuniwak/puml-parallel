@@ -16,12 +16,14 @@ import (
 )
 
 // Atom is an atom of a diagram as the compiler reads it: as a glue
-// receives it, and where it is written, the file and the line of its
-// clause (0 when unknown).
+// receives it, the function of the environment it denotes
+// (clause.FunctionOf), and where it is written, the file and the line of
+// its clause (0 when unknown).
 type Atom struct {
-	Wire clause.AtomWire
-	File string
-	Line int
+	Wire     clause.AtomWire
+	Function string
+	File     string
+	Line     int
 }
 
 // where is the source position of a.

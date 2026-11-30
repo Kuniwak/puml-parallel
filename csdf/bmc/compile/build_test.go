@@ -77,3 +77,37 @@ func TestBuildReportsACompileErrorOfAnAtomWhereTheAtomIsWritten(t *testing.T) {
 		t.Errorf("a failed build left %s", e.Name())
 	}
 }
+
+func TestBuildLeavesAnAtomENVIRONMENTDeclaresToTheEnvironment(t *testing.T) {
+	// Setup: the guard of 補充 is no Go, and the module gives it.
+	b := builder(t)
+	in := exampleInputs(t)
+	in.Diagram = []byte(strings.NewReplacer(`", REFILLS)"`, `", REFILLS))"`, `"Lt($_0, REFILLS)"`, `"Lt($_0, REFILLS))"`).Replace(string(in.Diagram)))
+	src, err := os.ReadFile(filepath.Join(in.Module, "module.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	module := t.TempDir()
+	given := strings.Replace(string(src), "\t\tGhosts: []checks.Ghost{",
+		"\t\tEnvironment: map[string]checks.Given{\"Lt($_0, REFILLS))\": checks.Decide(func(args ...*value.Value) bool { return Lt(args[0], REFILLS) })},\n\t\tGhosts: []checks.Ghost{", 1)
+	if err := os.WriteFile(filepath.Join(module, "module.go"), []byte(given), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	in.Module = module
+	diagram := filepath.Join(t.TempDir(), "d.json")
+	if err := os.WriteFile(diagram, in.Diagram, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	exe, err := b.Build(in)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _ := exec.Command(exe, diagram).Output()
+	if !strings.HasPrefix(string(out), "states: 2616\n") {
+		t.Errorf("the executable printed %q", out)
+	}
+}
