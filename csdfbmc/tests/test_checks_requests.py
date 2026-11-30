@@ -107,5 +107,62 @@ class ChecksTest(unittest.TestCase):
         self.assertEqual({"$_0 holds": True, "$_0 fits": "function", "$_0 waits": None}, answer["environment"])
 
 
+class EnvironmentTest(unittest.TestCase):
+    def test_decide_gives_the_value_of_a_function_per_list_of_values_and_null_where_it_is_left_to_env(self):
+        # Setup
+        handle = greeted(Checks(types={}, environment={"$_0 fits": lambda x: x > 0, "$_0 waits": None}))
+
+        # Execute
+        fits = handle({"op": "decide", "function": "$_0 fits", "values": [[1], [0]]})
+        waits = handle({"op": "decide", "function": "$_0 waits", "values": [[1]]})
+
+        # Assert
+        self.assertEqual(({"results": [True, False]}, {"results": [None]}), (fits, waits))
+
+    def test_decide_refuses_a_function_that_gives_no_truth_value(self):
+        # Setup
+        handle = greeted(Checks(types={}, environment={"$_0 fits": lambda x: x}))
+
+        # Execute
+        answer = handle({"op": "decide", "function": "$_0 fits", "values": [[1]]})
+
+        # Assert
+        self.assertIn("gives True or False", answer["error"])
+
+    def test_apply_gives_the_value_of_a_function_a_term_applies_frozen(self):
+        # Setup
+        handle = greeted(Checks(types={}, environment={"pair": lambda x: [x, x]}))
+
+        # Execute
+        answer = handle({"op": "apply", "function": "pair", "values": [[1], [2]]})
+
+        # Assert
+        self.assertEqual({"results": [(1, 1), (2, 2)]}, answer)
+
+
+class GhostsTest(unittest.TestCase):
+    def test_ghosts_gives_the_ghosts_after_an_event_per_binding(self):
+        # Setup
+        handle = greeted(Checks(types={}, ghosts={"total": (0, {"add": lambda total, n: total + n}), "count": (0, {})}))
+
+        # Execute
+        answer = handle({"op": "ghosts", "event": "add", "envs": [{"total": 1, "count": 3, "n": 2}, {"total": 0, "count": 0, "n": 5}]})
+
+        # Assert
+        self.assertEqual({"results": [[3, 3], [5, 0]]}, answer)
+
+
+class InvariantsTest(unittest.TestCase):
+    def test_invariants_gives_the_broken_invariants_per_binding_skipping_those_it_does_not_bind(self):
+        # Setup
+        handle = greeted(Checks(types={}, invariants={"low": lambda x: x < 2, "pos": lambda y: y > 0}))
+
+        # Execute
+        answer = handle({"op": "invariants", "envs": [{"x": 1}, {"x": 3, "y": 0}]})
+
+        # Assert
+        self.assertEqual({"results": [[], ["low", "pos"]]}, answer)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -7,7 +7,9 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from csdfbmc.checks import Checks, reads
+from csdfbmc.checks import Checks, broken_invariants, ghosts_after, reads
+from csdfbmc.environment import over
+from csdfbmc.meaning import applied_value
 from csdfbmc.protocol import Handle
 from csdfbmc.values import OnDemandRecord, Sample, beyond_samples, freeze, listable, record_parts, samples_in
 
@@ -60,6 +62,9 @@ def describe(checks: Checks) -> dict:
 def checks_handler(glue: Handle, checks: Checks) -> Handle:
     """The Handle of glue that also answers the requests about checks."""
     greeted: list[bool] = []
+    # What ENVIRONMENT gives; a function it leaves to --env is decided by
+    # nothing here, and the walk gives it.
+    decide = over(checks.environment, {}).decide
 
     def handle(request: dict) -> dict:
         op = request.get("op")
@@ -74,6 +79,14 @@ def checks_handler(glue: Handle, checks: Checks) -> Handle:
         try:
             if op == "checks":
                 return describe(checks)
+            if op == "decide":
+                return {"results": [decide(request["function"], tuple(vs)) for vs in request["values"]]}
+            if op == "apply":
+                return {"results": [applied_value(checks.environment, request["function"], tuple(vs)) for vs in request["values"]]}
+            if op == "ghosts":
+                return {"results": [list(ghosts_after(checks, request["event"], env)) for env in request["envs"]]}
+            if op == "invariants":
+                return {"results": [broken_invariants(checks, env) for env in request["envs"]]}
         except Exception as e:  # what the checks module raised is the answer, reported with it
             return {"error": f"{type(e).__name__}: {e}"}
         return {"error": f"no request {op!r}"}
