@@ -253,7 +253,7 @@ func Compare(a, b *Value) int {
 	case KindInt:
 		return compareInts(a, b)
 	case KindFloat:
-		return cmp.Compare(math.Float64frombits(a.num), math.Float64frombits(b.num))
+		return cmp.Compare(a.Float64(), b.Float64())
 	case KindBool:
 		return cmp.Compare(a.num, b.num)
 	case KindString:
@@ -296,11 +296,11 @@ func (v *Value) String() string {
 	case KindLeftOut:
 		return "left out"
 	case KindBool:
-		return strconv.FormatBool(v.num == 1)
+		return strconv.FormatBool(v.Truth())
 	case KindInt:
 		return v.BigInt().String()
 	case KindFloat:
-		return floatText(math.Float64frombits(v.num))
+		return floatText(v.Float64())
 	case KindString:
 		return strconv.Quote(v.str)
 	case KindTuple:

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"math"
 	"math/big"
 	"strconv"
 	"strings"
@@ -167,11 +166,11 @@ func writeWire(b *bytes.Buffer, v *Value) error {
 	case KindNull:
 		b.WriteString("null")
 	case KindBool:
-		b.WriteString(strconv.FormatBool(v.num == 1))
+		b.WriteString(strconv.FormatBool(v.Truth()))
 	case KindInt:
 		b.WriteString(v.BigInt().String())
 	case KindFloat:
-		b.WriteString(floatText(math.Float64frombits(v.num)))
+		b.WriteString(floatText(v.Float64()))
 	case KindString:
 		s, _ := json.Marshal(v.str)
 		b.Write(s)
