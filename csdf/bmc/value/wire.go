@@ -168,9 +168,16 @@ func isViews(w any) bool {
 // UTF-8, a rec and the value left out are no values the protocol carries,
 // and are refused.
 func ToWire(v *Value) ([]byte, error) {
-	var b bytes.Buffer
-	if err := writeWire(&b, v); err != nil {
-		return nil, fmt.Errorf("value.ToWire: %w", err)
+	return AppendWire(nil, v)
+}
+
+// AppendWire is dst with v appended in the tagged JSON encoding (ToWire),
+// so that a value is written into the JSON it is a part of. Refusing v, it
+// gives dst back as it was given.
+func AppendWire(dst []byte, v *Value) ([]byte, error) {
+	b := bytes.NewBuffer(dst)
+	if err := writeWire(b, v); err != nil {
+		return dst, fmt.Errorf("value.AppendWire: %w", err)
 	}
 	return b.Bytes(), nil
 }

@@ -116,3 +116,17 @@ func TestToWireRefusesWhatTheProtocolDoesNotCarry(t *testing.T) {
 		})
 	}
 }
+
+func TestAppendWireAppendsTheWireOfAValueToWhatIsGiven(t *testing.T) {
+	got, err := AppendWire([]byte(`{"values":[`), Tuple(Int(1)))
+	if want := `{"values":[{"tuple":[1]}`; err != nil || string(got) != want {
+		t.Errorf("AppendWire = %s, %v; want %s", got, err, want)
+	}
+}
+
+func TestAppendWireGivesBackWhatIsGivenOnRefusing(t *testing.T) {
+	got, err := AppendWire([]byte(`[`), LeftOut)
+	if err == nil || string(got) != `[` {
+		t.Errorf("AppendWire = %s, %v; want [ and an error", got, err)
+	}
+}
