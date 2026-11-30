@@ -663,3 +663,36 @@ func main() {
 		t.Errorf("want %q, got %q", want, got)
 	}
 }
+
+func TestAnAtomReadingAnEntryIsAStubOfItsValueCalledOnlyWhenTheMapHasIt(t *testing.T) {
+	d, err := coreio.Read(`@startuml Scores
+state "r" as r
+r : m ; Key ⇸ Score
+[*] --> r : @empty(m')
+r --> r : pass?k ; ${m[k]} is enough ; @frame(m', m)
+
+note as channels
+  channel pass : Key
+end note
+@enduml
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src, err := Generate(d, Options{Package: "scores"})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"return Has(s.m, k) && guardL5(s.m[k])",
+		`func guardL5(arg0 Score) bool {
+	panic("unimplemented: ${m[k]} is enough")
+}`,
+	} {
+		if !strings.Contains(string(src), want) {
+			t.Errorf("want\n%s\nin\n%s", want, src)
+		}
+	}
+}
