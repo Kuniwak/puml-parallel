@@ -39,8 +39,13 @@ func TestGoBuildsWithTheGoCommandNamedByTheOptionOrCSDFBMC_GO(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			// Setup
 			c.env["CSDFBMC_CACHE"] = t.TempDir()
+
+			// Execute
 			status, spy := run(t, c.env, c.args...)
+
+			// Assert
 			if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/go") {
 				t.Errorf("status = %d, stderr %q; want 2 and the go command named", status, spy.Stderr.String())
 			}
