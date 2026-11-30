@@ -325,7 +325,9 @@ arguments (`inprocess.Allowed`). It recovers every panic of the call
 back as an error naming the atom and its source position.
 
 `main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table and
-`module.Module()`. It walks by `explore.Run` with `module.Glue()`, the
+`module.Module()`, which reads the arguments and prints what
+`inprocess.Walk` found. `inprocess.Walk` walks by `explore.Run` with
+`module.Glue()`, the
 `glue.Checks` the protocol's `checks` answer would give, and the
 `inprocess.Side` of the table and the module:
 

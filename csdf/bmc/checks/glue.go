@@ -205,3 +205,12 @@ func (d Domain) widened() Domain {
 	}
 	return d
 }
+
+// GhostNames are the names of the ghosts, in order.
+func (m Module) GhostNames() []string {
+	out := make([]string, len(m.Ghosts))
+	for i, g := range m.Ghosts {
+		out[i] = g.Name
+	}
+	return out
+}

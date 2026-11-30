@@ -77,15 +77,17 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
 		return 2
 	}
-	r, err := walk(o, atoms, module)
+	data, err := os.ReadFile(o.diagram)
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
 		return 2
 	}
-	rep := Report{Bound: o.maxStates, All: o.all}
-	for _, g := range module.Ghosts {
-		rep.Ghosts = append(rep.Ghosts, g.Name)
+	r, err := inprocess.Walk(data, atoms, module, explore.Options{MaxStates: o.maxStates, Env: o.env})
+	if err != nil {
+		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
+		return 2
 	}
+	rep := Report{Ghosts: module.GhostNames(), Bound: o.maxStates, All: o.all}
 	if o.json {
 		WriteJSON(stdout, r, rep)
 	} else {
@@ -95,20 +97,4 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 		return 1
 	}
 	return 0
-}
-
-func walk(o *options, atoms inprocess.Atoms, module checks.Module) (*explore.Result, error) {
-	data, err := os.ReadFile(o.diagram)
-	if err != nil {
-		return nil, err
-	}
-	m, err := explore.Load(data)
-	if err != nil {
-		return nil, err
-	}
-	c, err := module.Glue()
-	if err != nil {
-		return nil, fmt.Errorf("the checks module: %w", err)
-	}
-	return explore.Run(m, c, explore.Cached(inprocess.New(atoms, module)), explore.Options{MaxStates: o.maxStates, Env: o.env})
 }
