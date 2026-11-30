@@ -337,21 +337,34 @@ func TestATwinOfAnotherDiagramIsRefused(t *testing.T) {
 	}
 }
 
-func TestAnEndEdgeIsRefusedAsNotImplemented(t *testing.T) {
-	d, err := coreio.Read(`@startuml Once
+func TestAnEndEdgeWhoseGuardHoldsTerminatesTheProcessByTick(t *testing.T) {
+	out := run(t, `@startuml Job
 state "a" as a
-[*] --> a
-a --> [*]
+a : n ; Nat
+[*] --> a : @eq(n', 0)
+a --> a : set?m ; ; @eq(n', m)
+a --> [*] : @eq(n, 2)
+
+note as channels
+  channel set : Nat
+end note
 @enduml
+`, `package main
+
+import "fmt"
+
+type Nat = int
+
+func main() {
+	env := StartJob()
+	i, _ := env.Choose(Offer{Channel: Tick}, Offer{Channel: "set", Fields: []Field{Is(2)}})
+	fmt.Println(i)
+	i, _ = env.Choose(Offer{Channel: Tick})
+	fmt.Println(i)
+}
 `)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	_, err = Generate(d, Options{Package: "once"})
-
-	if want := "the end edge from a: termination is not implemented yet"; err == nil || !strings.Contains(err.Error(), want) {
-		t.Errorf("err = %v, want one saying %q", err, want)
+	if got, want := strings.TrimSpace(out), "1\n0"; got != want {
+		t.Errorf("want %q, got %q", want, got)
 	}
 }
 

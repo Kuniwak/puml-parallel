@@ -240,3 +240,94 @@ func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testi
 		t.Errorf("want some WHY in 5 runs, got none")
 	}
 }
+
+const job = `@startuml Job
+state "a" as a
+a : n ; Nat
+[*] --> a : @eq(n', 0)
+a --> a : set?m ; ; @eq(n', m)
+a --> [*] : @eq(n, 2)
+
+note as channels
+  channel set : Nat
+end note
+@enduml
+`
+
+// randomJob offers, at each step, ✓ and every set in a random order, and
+// prints the event that happens, until none happens for a while.
+const randomJob = `package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"strings"
+	"time"
+)
+
+type Nat = int
+
+func main() {
+	env := StartJob()
+	offers := []Offer{
+		{Channel: Tick},
+		{Channel: "set", Fields: []Field{Is(0)}},
+		{Channel: "set", Fields: []Field{Is(1)}},
+		{Channel: "set", Fields: []Field{Is(2)}},
+	}
+	for range 40 {
+		rand.Shuffle(len(offers), func(i, j int) { offers[i], offers[j] = offers[j], offers[i] })
+		done := make(chan string, 1)
+		go func() {
+			i, vs := env.Choose(offers...)
+			parts := []string{offers[i].Channel}
+			for _, v := range vs {
+				parts = append(parts, fmt.Sprint(v))
+			}
+			done <- strings.Join(parts, ".")
+		}()
+		select {
+		case label := <-done:
+			fmt.Println(label)
+		case <-time.After(50 * time.Millisecond):
+			return
+		}
+	}
+}
+`
+
+func TestTheTracesOfTheProgramOfADiagramThatTerminatesAreTracesOfIt(t *testing.T) {
+	d, err := coreio.Read(job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec, err := core.Expand(d, core.Env{Types: map[string][]core.Value{"Nat": {0, 1, 2}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := isTrace(spec, []string{"set.1", lts.Tick}); err == nil {
+		t.Fatalf("want ✓ refused after set.1, but it is a trace of the diagram")
+	}
+
+	ticks := 0
+	for run := range 5 {
+		out := runWith(t, job, nil, randomJob)
+
+		trace := strings.Fields(out)
+		if err := isTrace(spec, trace); err != nil {
+			t.Errorf("run %d: %v", run, err)
+		}
+		for i, label := range trace {
+			if label == lts.Tick {
+				ticks++
+				if i != len(trace)-1 {
+					t.Errorf("run %d: want nothing after ✓, got %v", run, trace[i+1:])
+				}
+			}
+		}
+	}
+	if ticks == 0 {
+		t.Errorf("want ✓ in some of 5 runs, got none")
+	}
+}
