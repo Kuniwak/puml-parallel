@@ -251,9 +251,11 @@ func (g *layeredGraph) neighbours() (up, down [][]int) {
 	return up, down
 }
 
-// order orders the vertices of each rank to cross few segments: by the
-// median of their neighbours, sweeping down and up, then by swapping
-// neighbours, keeping the best order met.
+// order orders the vertices of each rank to cross few segments: from each
+// of a few first orders, by the median of their neighbours, sweeping down
+// and up, then by swapping neighbours, keeping the best order met. The
+// first orders are the order the vertices are made in, the order a
+// depth-first walk down from the nodes meets them, and each mirrored.
 func (g *layeredGraph) order() {
 	up, down := g.neighbours()
 	pos := make([]int, len(g.vs))
@@ -264,31 +266,117 @@ func (g *layeredGraph) order() {
 			}
 		}
 	}
-	setPos()
-	best := cloneLayers(g.layers)
-	bestCross := g.crossings(pos)
-	for iter := range 24 {
-		if iter%2 == 0 {
-			for r := 1; r < len(g.layers); r++ {
-				g.sortByMedian(r, up, pos)
-				setPos()
+	made := cloneLayers(g.layers)
+	walked := g.walkOrder(down)
+	var best [][]int
+	bestCross := -1
+	for _, first := range [][][]int{made, walked, mirrored(made), mirrored(walked)} {
+		g.layers = cloneLayers(first)
+		setPos()
+		for iter := range 24 {
+			if c := g.crossings(pos); bestCross < 0 || c < bestCross {
+				bestCross = c
+				best = cloneLayers(g.layers)
 			}
-		} else {
-			for r := len(g.layers) - 2; r >= 0; r-- {
-				g.sortByMedian(r, down, pos)
-				setPos()
+			if bestCross == 0 {
+				break
 			}
-		}
-		g.transpose(pos, setPos)
-		if c := g.crossings(pos); c < bestCross {
-			bestCross = c
-			best = cloneLayers(g.layers)
+			if iter%2 == 0 {
+				for r := 1; r < len(g.layers); r++ {
+					g.sortByMedian(r, up, pos)
+					setPos()
+				}
+			} else {
+				for r := len(g.layers) - 2; r >= 0; r-- {
+					g.sortByMedian(r, down, pos)
+					setPos()
+				}
+			}
+			g.transpose(pos, setPos)
 		}
 		if bestCross == 0 {
 			break
 		}
 	}
 	g.layers = best
+	setPos()
+	g.siftChains(pos, setPos)
+}
+
+// siftChains moves the dummies of an edge, all of them at once, to the
+// left or the right end of their ranks while that crosses fewer segments:
+// a back edge then goes round the others, which no move of one vertex at a
+// time finds.
+func (g *layeredGraph) siftChains(pos []int, setPos func()) {
+	current := g.crossings(pos)
+	for improved := true; improved && current > 0; {
+		improved = false
+		for _, chain := range g.chains {
+			dummies := chain[1 : len(chain)-1]
+			if len(dummies) == 0 {
+				continue
+			}
+			for _, left := range []bool{true, false} {
+				saved := cloneLayers(g.layers)
+				for _, d := range dummies {
+					r := g.vs[d].rank
+					rest := slices.DeleteFunc(slices.Clone(g.layers[r]), func(v int) bool { return v == d })
+					if left {
+						g.layers[r] = append([]int{d}, rest...)
+					} else {
+						g.layers[r] = append(rest, d)
+					}
+				}
+				setPos()
+				if c := g.crossings(pos); c < current {
+					current = c
+					improved = true
+					continue
+				}
+				g.layers = saved
+				setPos()
+			}
+		}
+	}
+}
+
+// walkOrder is each rank in the order a depth-first walk down the segments
+// meets its vertices, starting from the nodes in order.
+func (g *layeredGraph) walkOrder(down [][]int) [][]int {
+	layers := make([][]int, len(g.layers))
+	seen := make([]bool, len(g.vs))
+	var visit func(v int)
+	visit = func(v int) {
+		if seen[v] {
+			return
+		}
+		seen[v] = true
+		layers[g.vs[v].rank] = append(layers[g.vs[v].rank], v)
+		for _, w := range down[v] {
+			visit(w)
+		}
+	}
+	for _, layer := range g.layers {
+		for _, v := range layer {
+			if g.vs[v].node >= 0 {
+				visit(v)
+			}
+		}
+	}
+	for _, layer := range g.layers {
+		for _, v := range layer {
+			visit(v)
+		}
+	}
+	return layers
+}
+
+func mirrored(layers [][]int) [][]int {
+	out := cloneLayers(layers)
+	for _, l := range out {
+		slices.Reverse(l)
+	}
+	return out
 }
 
 func cloneLayers(layers [][]int) [][]int {

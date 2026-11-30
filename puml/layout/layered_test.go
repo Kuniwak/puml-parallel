@@ -114,3 +114,32 @@ func TestLayeredKeepsBoxesAndLabelsApart(t *testing.T) {
 		}
 	})
 }
+
+// TestLayeredFindsAnOrderWithoutCrossingsForAForkWithBackEdges lays out the
+// request of the tutorial: idle, sending, two outcomes, each back to idle.
+// It can be drawn without a crossing, each back edge on its own side.
+func TestLayeredFindsAnOrderWithoutCrossingsForAForkWithBackEdges(t *testing.T) {
+	label := &Point{X: 40, Y: 16}
+	nodes := []lNode{box(18, 18), box(60, 30), box(60, 30), box(60, 30), box(60, 30)}
+	edges := []lEdge{
+		{from: 0, to: 1},
+		{from: 1, to: 2, label: label},
+		{from: 2, to: 3, label: label},
+		{from: 2, to: 4, label: label},
+		{from: 3, to: 1, label: label},
+		{from: 4, to: 1, label: label},
+	}
+	g := &layeredGraph{nodes: nodes, edges: edges}
+	g.breakCycles()
+	g.makeVertices(g.rank())
+	g.order()
+	pos := make([]int, len(g.vs))
+	for _, layer := range g.layers {
+		for i, v := range layer {
+			pos[v] = i
+		}
+	}
+	if c := g.crossings(pos); c != 0 {
+		t.Errorf("want no crossing, got %d: %v", c, g.layers)
+	}
+}
