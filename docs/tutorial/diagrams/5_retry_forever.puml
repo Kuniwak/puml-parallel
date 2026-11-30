@@ -1,0 +1,13 @@
+@startuml 限りなく再送するクライアント
+' 4_request.puml の失敗を、利用者に知らせずに再送することに変えたもの。
+' 失敗し続けると tau だけがいつまでも続く（ライブロック）。
+state "待機中" as idle
+state "通信中" as waiting
+state "成功" as succeeded
+
+[*] --> idle
+idle --> waiting : 送信
+waiting --> succeeded : tau
+waiting --> waiting : tau
+succeeded --> idle : 通信成功
+@enduml

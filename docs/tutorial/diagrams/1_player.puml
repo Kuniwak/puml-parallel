@@ -1,0 +1,15 @@
+@startuml 音楽プレイヤー
+' 状態変数のない音楽プレイヤー。再生、一時停止、停止のボタンがあり、
+' 曲が終わると止まる。
+state "停止中" as stopped
+state "再生中" as playing
+state "一時停止中" as paused
+
+[*] --> stopped
+stopped --> playing : 再生
+playing --> paused : 一時停止
+playing --> stopped : 停止
+playing --> stopped : 曲の終わり
+paused --> playing : 再生
+paused --> stopped : 停止
+@enduml

@@ -1,0 +1,16 @@
+@startuml デッドロックするクライアント
+' 4_request.puml の失敗を、閉じるボタンのないエラー画面に変えたもの。
+' エラー画面ではどのイベントも起こせない（デッドロック）。
+state "待機中" as idle
+state "通信中" as waiting
+state "成功" as succeeded
+state "失敗" as failed
+state "エラー画面" as error
+
+[*] --> idle
+idle --> waiting : 送信
+waiting --> succeeded : tau
+waiting --> failed : tau
+succeeded --> idle : 通信成功
+failed --> error : 通信失敗
+@enduml

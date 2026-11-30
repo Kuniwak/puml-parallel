@@ -1,0 +1,16 @@
+@startuml カウンター（状態変数なし）
+' 状態変数を使わずに書いたカウンター。押した回数ごとに状態が要るので、
+' 図はどこまでも続く。ここでは 3 回までを書く。
+state "0 回" as s0
+state "1 回" as s1
+state "2 回" as s2
+state "3 回" as s3
+
+[*] --> s0
+s0 --> s1 : カウント
+s1 --> s2 : カウント
+s2 --> s3 : カウント
+' CSDF-IGNORE-BEGIN
+note right of s3 : これが延々と続く
+' CSDF-IGNORE-END
+@enduml

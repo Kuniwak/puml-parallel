@@ -1,31 +1,34 @@
 {
   "title": {
-    "ja": "状態遷移図で仕様を読む",
-    "en": "Reading specifications as state diagrams"
+    "ja": "状態遷移図で仕様を書く",
+    "en": "Writing specifications as state diagrams"
   },
   "source_lang": "ja",
   "diagrams": {
-    "vending": "diagrams/1_vending.puml",
-    "folded": "diagrams/2_vending_folded.puml",
+    "player": "diagrams/1_player.puml",
+    "counter_unfolded": "diagrams/2_counter_unfolded.puml",
+    "counter": "diagrams/2_counter.puml",
+    "counter_max": "diagrams/2_counter_max.puml",
+    "door": "../../examples/promote/local/USER.puml",
+    "expanded": "../../examples/promote/OPENCLOSE.expanded.puml",
     "openclose": "../../examples/promote/OPENCLOSE.puml",
-    "members": "../../examples/promote/MEMBERS.puml",
-    "external": "diagrams/4_external_choice.puml",
-    "internal": "diagrams/4_internal_choice.puml",
+    "request": "diagrams/4_request.puml",
+    "deadlock": "diagrams/5_deadlock.puml",
     "forever": "diagrams/5_retry_forever.puml",
     "bounded": "diagrams/5_retry_bounded.puml"
   },
   "chapters": [
     {
       "title": {
-        "ja": "状態変数のない状態機械",
-        "en": "State machines without state variables"
+        "ja": "状態遷移図",
+        "en": "State diagrams"
       },
       "steps": [
         {
           "text": {
             "ja": "steps/ja/1-1.md"
           },
-          "diagram": "vending",
+          "diagram": "player",
           "actions": [
             {
               "op": "enter",
@@ -34,7 +37,7 @@
           ],
           "emphasis": {
             "states": [
-              "idle"
+              "stopped"
             ]
           }
         },
@@ -42,11 +45,11 @@
           "text": {
             "ja": "steps/ja/1-2.md"
           },
-          "diagram": "vending",
+          "diagram": "player",
           "actions": [
             {
               "op": "choose",
-              "event": "coin"
+              "event": "再生"
             },
             {
               "op": "enter",
@@ -54,10 +57,13 @@
             }
           ],
           "emphasis": {
+            "states": [
+              "playing"
+            ],
             "edges": [
               {
-                "src": "idle",
-                "event": "coin"
+                "src": "stopped",
+                "event": "再生"
               }
             ]
           }
@@ -66,47 +72,74 @@
           "text": {
             "ja": "steps/ja/1-3.md"
           },
-          "diagram": "vending",
-          "view": "source",
-          "actions": [
-            {
-              "op": "choose",
-              "event": "coin"
-            },
-            {
-              "op": "enter",
-              "values": []
-            },
-            {
-              "op": "choose",
-              "event": "push"
-            },
-            {
-              "op": "enter",
-              "values": []
-            }
-          ]
+          "diagram": "player",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "playing",
+                "event": "一時停止"
+              },
+              {
+                "src": "playing",
+                "event": "停止"
+              },
+              {
+                "src": "playing",
+                "event": "曲の終わり"
+              }
+            ]
+          }
         },
         {
           "text": {
             "ja": "steps/ja/1-4.md"
           },
-          "diagram": "vending",
-          "view": "table"
+          "diagram": "player",
+          "view": "table",
+          "emphasis": {
+            "states": [
+              "playing"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/1-5.md"
+          },
+          "diagram": "player"
+        },
+        {
+          "text": {
+            "ja": "steps/ja/1-6.md"
+          },
+          "diagram": "player",
+          "view": "source",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "stopped",
+                "event": "再生"
+              },
+              {
+                "src": "paused",
+                "event": "再生"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "title": {
-        "ja": "状態変数で状態を畳む",
-        "en": "Folding states into one with state variables"
+        "ja": "状態変数",
+        "en": "State variables"
       },
       "steps": [
         {
           "text": {
             "ja": "steps/ja/2-1.md"
           },
-          "diagram": "vending",
+          "diagram": "counter_unfolded",
           "actions": [
             {
               "op": "enter",
@@ -115,8 +148,10 @@
           ],
           "emphasis": {
             "states": [
-              "paid50",
-              "paid100"
+              "s0",
+              "s1",
+              "s2",
+              "s3"
             ]
           }
         },
@@ -124,16 +159,19 @@
           "text": {
             "ja": "steps/ja/2-2.md"
           },
-          "diagram": "folded",
+          "diagram": "counter",
+          "view": "source",
           "actions": [
             {
               "op": "enter",
-              "values": []
+              "values": [
+                0
+              ]
             }
           ],
           "emphasis": {
             "states": [
-              "paying"
+              "s"
             ]
           }
         },
@@ -141,22 +179,37 @@
           "text": {
             "ja": "steps/ja/2-3.md"
           },
-          "diagram": "folded",
+          "diagram": "counter",
           "actions": [
             {
               "op": "choose",
-              "event": "coin"
+              "event": "カウント"
             },
             {
               "op": "enter",
               "values": [
                 1
               ]
-            },
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "s",
+                "event": "カウント"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/2-4.md"
+          },
+          "diagram": "counter",
+          "actions": [
             {
               "op": "choose",
-              "event": "coin",
-              "src": "paying"
+              "event": "カウント"
             },
             {
               "op": "enter",
@@ -168,39 +221,179 @@
         },
         {
           "text": {
-            "ja": "steps/ja/2-4.md"
+            "ja": "steps/ja/2-5.md"
           },
-          "diagram": "folded",
-          "view": "table"
+          "diagram": "counter_max",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                0
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                1
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                2
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                3
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                4
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                5
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                6
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                7
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                8
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                9
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                10
+              ]
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "s",
+                "event": "カウント"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/2-6.md"
+          },
+          "diagram": "counter_max",
+          "view": "source",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "s",
+                "event": "カウント"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "title": {
-        "ja": "promotion：1 つの entry に注目した図",
-        "en": "Promotion: a diagram of one entry"
+        "ja": "プロモーション",
+        "en": "Promotion"
       },
       "steps": [
         {
           "text": {
             "ja": "steps/ja/3-1.md"
           },
-          "diagram": "openclose",
+          "diagram": "door",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "usrClosed",
+              "usrOpened"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/3-2.md"
+          },
+          "diagram": "expanded",
           "actions": [
             {
               "op": "enter",
               "values": [
                 {}
               ]
-            }
-          ]
-        },
-        {
-          "text": {
-            "ja": "steps/ja/3-2.md"
-          },
-          "diagram": "openclose",
-          "actions": [
+            },
             {
               "op": "choose",
               "event": "JOIN"
@@ -219,9 +412,85 @@
           ],
           "emphasis": {
             "states": [
+              "running"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/3-3.md"
+          },
+          "diagram": "openclose",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                {}
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "JOIN"
+            },
+            {
+              "op": "enter",
+              "values": [
+                {
+                  "u1": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  }
+                }
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "JOIN"
+            },
+            {
+              "op": "enter",
+              "values": [
+                {
+                  "u1": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  },
+                  "u2": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  }
+                }
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "OPEN"
+            },
+            {
+              "op": "enter",
+              "values": [
+                {
+                  "u1": {
+                    "at": "usrOpened",
+                    "fields": {}
+                  },
+                  "u2": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  }
+                }
+              ]
+            }
+          ],
+          "emphasis": {
+            "states": [
               {
                 "map": "users",
                 "state": "usrClosed"
+              },
+              {
+                "map": "users",
+                "state": "usrOpened"
               }
             ]
           },
@@ -236,31 +505,23 @@
         },
         {
           "text": {
-            "ja": "steps/ja/3-3.md"
+            "ja": "steps/ja/3-4.md"
           },
-          "diagram": "members",
-          "actions": [
-            {
-              "op": "enter",
-              "values": [
-                {}
-              ]
-            }
-          ]
+          "diagram": "openclose"
         }
       ]
     },
     {
       "title": {
-        "ja": "内部イベント tau による非決定性",
-        "en": "Nondeterminism by the internal event tau"
+        "ja": "非決定性",
+        "en": "Nondeterminism"
       },
       "steps": [
         {
           "text": {
             "ja": "steps/ja/4-1.md"
           },
-          "diagram": "external",
+          "diagram": "request",
           "actions": [
             {
               "op": "enter",
@@ -268,70 +529,7 @@
             },
             {
               "op": "choose",
-              "event": "coin"
-            },
-            {
-              "op": "enter",
-              "values": []
-            }
-          ],
-          "emphasis": {
-            "edges": [
-              {
-                "src": "paid",
-                "event": "tea"
-              },
-              {
-                "src": "paid",
-                "event": "coffee"
-              }
-            ]
-          }
-        },
-        {
-          "text": {
-            "ja": "steps/ja/4-2.md"
-          },
-          "diagram": "internal",
-          "actions": [
-            {
-              "op": "enter",
-              "values": []
-            },
-            {
-              "op": "choose",
-              "event": "coin"
-            },
-            {
-              "op": "enter",
-              "values": []
-            }
-          ],
-          "emphasis": {
-            "edges": [
-              {
-                "src": "paid",
-                "event": "tau",
-                "dst": "onlyTea"
-              },
-              {
-                "src": "paid",
-                "event": "tau",
-                "dst": "onlyCoffee"
-              }
-            ]
-          }
-        },
-        {
-          "text": {
-            "ja": "steps/ja/4-3.md"
-          },
-          "diagram": "internal",
-          "actions": [
-            {
-              "op": "choose",
-              "event": "tau",
-              "dst": "onlyTea"
+              "event": "送信"
             },
             {
               "op": "enter",
@@ -340,7 +538,53 @@
           ],
           "emphasis": {
             "states": [
-              "onlyTea"
+              "succeeded",
+              "failed"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/4-2.md"
+          },
+          "diagram": "request",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "succeeded"
+              },
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "failed"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/4-3.md"
+          },
+          "diagram": "request",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "succeeded"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "succeeded",
+                "event": "通信成功"
+              }
             ]
           }
         },
@@ -348,34 +592,61 @@
           "text": {
             "ja": "steps/ja/4-4.md"
           },
-          "diagram": "internal",
-          "view": "table"
+          "diagram": "request",
+          "view": "table",
+          "emphasis": {
+            "states": [
+              "waiting"
+            ]
+          }
         }
       ]
     },
     {
       "title": {
-        "ja": "仕様が livelock しないことの証明",
-        "en": "Proving that a specification is livelock-free"
+        "ja": "デッドロックとライブロック",
+        "en": "Deadlocks and livelocks"
       },
       "steps": [
         {
           "text": {
             "ja": "steps/ja/5-1.md"
           },
-          "diagram": "forever",
+          "diagram": "deadlock",
           "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "failed"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "通信失敗"
+            },
             {
               "op": "enter",
               "values": []
             }
           ],
           "emphasis": {
-            "edges": [
-              {
-                "src": "sending",
-                "event": "tau"
-              }
+            "states": [
+              "error"
             ]
           }
         },
@@ -383,37 +654,70 @@
           "text": {
             "ja": "steps/ja/5-2.md"
           },
-          "diagram": "forever",
-          "view": "table"
+          "diagram": "deadlock",
+          "view": "table",
+          "emphasis": {
+            "states": [
+              "error"
+            ]
+          }
         },
         {
           "text": {
             "ja": "steps/ja/5-3.md"
           },
+          "diagram": "forever",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "waiting"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/5-4.md"
+          },
           "diagram": "bounded",
           "actions": [
             {
               "op": "enter",
-              "values": [
-                3
-              ]
+              "values": []
             },
             {
               "op": "choose",
-              "event": "tau"
+              "event": "送信"
             },
             {
               "op": "enter",
               "values": [
-                2
+                3
               ]
             }
           ],
           "emphasis": {
             "edges": [
               {
-                "src": "sending",
-                "event": "tau"
+                "src": "waiting",
+                "event": "tau",
+                "dst": "waiting"
               }
             ]
           }
@@ -422,50 +726,91 @@
     },
     {
       "title": {
-        "ja": "グラフベースの E2E テスト",
-        "en": "Graph-based end-to-end tests"
+        "ja": "E2E テスト",
+        "en": "End-to-end tests"
       },
       "steps": [
         {
           "text": {
             "ja": "steps/ja/6-1.md"
           },
-          "diagram": "vending",
-          "view": "table",
+          "diagram": "request",
           "actions": [
             {
               "op": "enter",
               "values": []
-            }
-          ]
-        },
-        {
-          "text": {
-            "ja": "steps/ja/6-2.md"
-          },
-          "diagram": "vending",
-          "actions": [
+            },
             {
               "op": "choose",
-              "event": "coin"
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "succeeded"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "通信成功"
             },
             {
               "op": "enter",
               "values": []
             }
           ],
+          "ui": {
+            "hide": [
+              "save"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/6-2.md"
+          },
+          "diagram": "request",
+          "view": "table",
+          "emphasis": {
+            "states": [
+              "idle",
+              "succeeded",
+              "failed"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/6-3.md"
+          },
+          "diagram": "request",
           "emphasis": {
             "edges": [
               {
-                "src": "paid50",
-                "event": "coin"
+                "src": "waiting",
+                "event": "tau",
+                "dst": "succeeded"
               },
               {
-                "src": "paid50",
-                "event": "refund"
+                "src": "waiting",
+                "event": "tau",
+                "dst": "failed"
               }
             ]
           }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/6-4.md"
+          },
+          "diagram": "request"
         }
       ]
     }
