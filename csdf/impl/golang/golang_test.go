@@ -37,7 +37,7 @@ func runWith(t *testing.T, source string, formal map[string]string, driver strin
 			t.Fatal(err)
 		}
 	}
-	src, err := Generate(d, Options{Package: "main", Formal: twins})
+	src, err := Generate(d, Options{Package: "main", Name: d.Name, Formal: twins})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestAnAtomIsAStubThatPanicsWithItsText(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{Package: "vending"})
+	src, err := Generate(d, Options{Package: "vending", Name: d.Name})
 
 	if err != nil {
 		t.Fatal(err)
@@ -207,7 +207,7 @@ func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := Generate(d, Options{Package: "main"})
+	src, err := Generate(d, Options{Package: "main", Name: d.Name})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -299,7 +299,7 @@ func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{Package: "counter", Formal: map[string]*core.Diagram{"python": python}})
+	src, err := Generate(d, Options{Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": python}})
 
 	if err != nil {
 		t.Fatal(err)
@@ -330,7 +330,7 @@ func TestATwinOfAnotherDiagramIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = Generate(d, Options{Package: "counter", Formal: map[string]*core.Diagram{"python": other}})
+	_, err = Generate(d, Options{Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": other}})
 
 	if want := "the python twin version is not the same diagram: the diagram has 2 edges, the python twin 1"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %v, want one saying %q", err, want)
@@ -666,7 +666,7 @@ end note
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{Package: "scores"})
+	src, err := Generate(d, Options{Package: "scores", Name: d.Name})
 
 	if err != nil {
 		t.Fatal(err)
@@ -979,7 +979,7 @@ end note
 		t.Fatal(err)
 	}
 
-	_, err = Generate(d, Options{Package: "pick"})
+	_, err = Generate(d, Options{Package: "pick", Name: d.Name})
 
 	if want := "line 4: @exists(y : any) (@eq(x, y)) ranges over any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("want %q, got %v", want, err)
