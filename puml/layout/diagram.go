@@ -214,7 +214,7 @@ func pseudoName(s *state.Scope, kind string) string {
 // placed is a part of a drawing laid out, its groups relative to its top
 // left.
 type placed struct {
-	w, h                               float64
+	w, h                             float64
 	clusters, entities, links, notes []Group
 }
 
