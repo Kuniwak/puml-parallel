@@ -48,7 +48,7 @@
 
     const session = ns.createSession({
       describe: errorText,
-      changed: () => render(),
+      changed: () => { render(); emit("changed", change()); },
       refreshing: () => { app.valueForm = null; },
       moving: () => { app.edgeFilter = null; app.hovered = null; },
       admitted: () => { renderControls(); renderDiagram(); },
@@ -152,6 +152,34 @@
       part("controls").replaceChildren(el("p", { class: "error", role: "alert", text: t("app.failed", { message }) }));
     }
 
+    // listeners are the functions on(event) was given, by the event.
+    const listeners = new Map();
+
+    // on calls listener with what happened each time event happens:
+    // "changed", after every change of the session, with change().
+    function on(event, listener) {
+      if (!listeners.has(event)) listeners.set(event, []);
+      listeners.get(event).push(listener);
+    }
+
+    function emit(event, value) {
+      for (const listener of listeners.get(event) || []) listener(value);
+    }
+
+    // change is what the session is now: the engine's view, the visible
+    // events of the path to the current entry, and the error of the last
+    // step, or null.
+    function change() {
+      const entry = sess.history[sess.current];
+      return { view: sess.view, trace: entry ? entry.trace : [], error: sess.error };
+    }
+
+    // ready settles once the session has started: it resolves, or rejects
+    // saying why the animator could not start.
+    let started;
+    const ready = new Promise((resolve, reject) => { started = { resolve, reject }; });
+    ready.catch(() => { /* the animator says so itself */ });
+
     async function start(connect) {
       render();
       part("controls").replaceChildren(el("p", { class: "hint", text: t("app.loading") }));
@@ -168,16 +196,18 @@
           suggesting: (ms) => { sess.suggesting = true; app.pythonLoadMs = ms; },
         });
         const created = await session.open(transport, config);
-        if (!created.ok) { fail(created.error); return; }
+        if (!created.ok) { fail(created.error); started.reject(new Error(created.error)); return; }
         showWarnings(created.warnings);
         await refresh();
         reveal();
+        started.resolve();
       } catch (e) {
         fail(String(e && e.message ? e.message : e));
+        started.reject(e);
       }
     }
 
-    return { app, session, render, start, setLanguage };
+    return { app, session, render, start, setLanguage, ready, on, view: () => sess.view };
   }
 
   ns.createRepl = createRepl;
