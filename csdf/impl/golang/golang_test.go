@@ -908,3 +908,55 @@ memNone --> memActive : OPEN ; ; @ne(checkouts', 1)
 		t.Errorf("want %q in %q", want, err.Error())
 	}
 }
+
+func TestAnExistentialRangesOverTheValuesTheProgramGivesOfItsType(t *testing.T) {
+	out := run(t, `@startuml Pick
+state "a" as a
+[*] --> a
+a --> a : c?x ; @exists(y : Small) (@eq(x, y))
+
+note as channels
+  channel c : Nat
+end note
+@enduml
+`, `package main
+
+import "fmt"
+
+type Nat = int
+type Small = int
+
+func ValuesOfSmall() []Small { return []Small{1, 2} }
+
+func main() {
+	env := StartPick()
+	i, _ := env.Choose(Offer{Channel: "c", Fields: []Field{Is(3)}}, Offer{Channel: "c", Fields: []Field{Is(2)}})
+	fmt.Println(i)
+}
+`)
+	if got, want := strings.TrimSpace(out), "1"; got != want {
+		t.Errorf("want %q, got %q", want, got)
+	}
+}
+
+func TestAnExistentialOverAnyIsRefused(t *testing.T) {
+	d, err := coreio.Read(`@startuml Pick
+state "a" as a
+[*] --> a
+a --> a : c?x ; @exists(y : any) (@eq(x, y))
+
+note as channels
+  channel c : Nat
+end note
+@enduml
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = Generate(d, Options{Package: "pick"})
+
+	if want := "line 4: @exists(y : any) (@eq(x, y)) ranges over any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("want %q, got %v", want, err)
+	}
+}

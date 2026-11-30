@@ -24,9 +24,18 @@ type scope struct {
 	vars     map[string]bool
 	received map[string]types.Type
 	used     map[string]bool
+	// bound are the variables bound by the ∃s around the clause translated,
+	// the nearest last.
+	bound []boundVar
 	// ats are the @at conjuncts of the guard of the edge, which say what
 	// the instances it reads hold before the step.
 	ats []clause.Builtin
+}
+
+// boundVar is a variable bound by ∃: its Go name and its type.
+type boundVar struct {
+	name string
+	typ  types.Type
 }
 
 // newScope is the scope of the edge of line from src on ev; the start edge
@@ -50,6 +59,9 @@ func (g *process) newScope(at site, src string, ev *core.Event) *scope {
 // that of the values of the map an entry is of, that of a variable of the
 // family an instance is of, else any.
 func (sc *scope) typeOf(t clause.Term) types.Type {
+	if b, ok := t.(clause.Bound); ok && b.Index < len(sc.bound) {
+		return sc.bound[len(sc.bound)-1-b.Index].typ
+	}
 	if ix, ok := t.(clause.Index); ok {
 		if mt := sc.typeOf(ix.Map); mt.IsMap() {
 			return mt.Val()
@@ -88,6 +100,11 @@ func (sc *scope) term(t clause.Term) (string, error) {
 			return "s." + memberName(t.Name), nil
 		}
 		return "", fmt.Errorf("%s is neither a state variable of the source nor a field received", t.Name)
+	case clause.Bound:
+		if t.Index >= len(sc.bound) {
+			return "", fmt.Errorf("the index %d is unbound", t.Index)
+		}
+		return sc.bound[len(sc.bound)-1-t.Index].name, nil
 	case clause.Index:
 		m, err := sc.term(t.Map)
 		if err != nil {
@@ -132,6 +149,46 @@ func (sc *scope) presentField(fd clause.Field) ([]string, error) {
 	return append(out, fmt.Sprintf("Has(%s, %q)", inst, fd.Name)), nil
 }
 
+// exists is the ∃ ex as a Go boolean expression: whether its body holds of
+// one of the values of its type, which the function ValuesOf<Type> of the
+// package gives, as another file of it declares the type. Only a type the
+// program can list the values of, finitely, is ranged over.
+func (sc *scope) exists(ex clause.Exists) (string, error) {
+	t := types.Named(ex.Type)
+	if strings.Contains(ex.Type, "⇸") || t.IsAny() {
+		return "", fmt.Errorf("%s ranges over %s, whose values the program is not given; it is not translated", printed(ex), ex.Type)
+	}
+	name := sc.boundName(ex.Hint)
+	sc.bound = append(sc.bound, boundVar{name: name, typ: t})
+	body, err := sc.guard(ex.Body)
+	sc.bound = sc.bound[:len(sc.bound)-1]
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("slices.ContainsFunc(ValuesOf%s(), func(%s %s) bool {\nreturn %s\n})", exportedName(ex.Type), name, goType(t), body), nil
+}
+
+// boundName is the Go name of a variable bound by ∃ with the hint hint,
+// apart from the fields received and the variables bound around it.
+func (sc *scope) boundName(hint string) string {
+	if hint == "" {
+		hint = "x"
+	}
+	taken := func(n string) bool {
+		for r := range sc.received {
+			if localName(r) == n {
+				return true
+			}
+		}
+		return slices.ContainsFunc(sc.bound, func(b boundVar) bool { return b.name == n })
+	}
+	name := localName(hint)
+	for i := 2; taken(name); i++ {
+		name = fmt.Sprintf("%s%d", localName(hint), i)
+	}
+	return name
+}
+
 // terms are ts as Go expressions over the values before the step.
 func (sc *scope) terms(ts []clause.Term) ([]string, error) {
 	out := make([]string, len(ts))
@@ -149,6 +206,9 @@ func (sc *scope) terms(ts []clause.Term) ([]string, error) {
 // in their maps, as Go boolean expressions: a clause reading an entry its
 // map has not is false (docs/CLAUSE_DESIGN.md).
 func (sc *scope) reads(f clause.Formula) ([]string, error) {
+	if _, ok := f.(clause.Exists); ok {
+		return nil, nil
+	}
 	var out []string
 	var err error
 	clause.EachTerm(f, func(t clause.Term) {
@@ -256,6 +316,9 @@ func (sc *scope) condition(f clause.Formula) (string, error) {
 func (sc *scope) bareCondition(f clause.Formula) (string, error) {
 	if a, ok := f.(clause.Atom); ok {
 		return sc.guardStub(a)
+	}
+	if ex, ok := f.(clause.Exists); ok {
+		return sc.exists(ex)
 	}
 	b, ok := f.(clause.Builtin)
 	if !ok {
