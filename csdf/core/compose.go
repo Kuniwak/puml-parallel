@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/lts"
 )
 
 // Compose is the interface parallel of l and r synchronised on the channels
@@ -113,7 +114,7 @@ func terminating(d *Diagram) (*Diagram, string) {
 	if out.Labels == nil {
 		out.Labels = map[string]string{}
 	}
-	out.Labels[done] = "✓"
+	out.Labels[done] = lts.Tick
 	out.Edges = slices.Clone(d.Edges)
 	for _, e := range d.Ends {
 		out.Edges = append(out.Edges, Edge{Src: e.Src, Dst: done, Event: Event{Channel: Tau}, Guard: e.Guard})
