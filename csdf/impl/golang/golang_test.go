@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v9/csdf"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/coreio"
 )
@@ -39,6 +40,13 @@ func runWith(t *testing.T, source string, formal map[string]string, driver strin
 	if err != nil {
 		t.Fatal(err)
 	}
+	return build(t, src, driver)
+}
+
+// build builds the program src with the file main.go holding driver, and
+// is what it prints.
+func build(t *testing.T, src []byte, driver string) string {
+	t.Helper()
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "go.mod"), "module generated\n\ngo 1.23\n")
 	write(t, filepath.Join(dir, "process.go"), string(src))
@@ -343,5 +351,89 @@ a --> [*]
 
 	if want := "the end edge from a: termination is not implemented yet"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %v, want one saying %q", err, want)
+	}
+}
+
+// runTree generates the program of the composition tree tree whose REFER
+// paths name diagrams, in the package main, builds it with driver, and is
+// what it prints.
+func runTree(t *testing.T, tree string, diagrams map[string]string, driver string) string {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("builds a Go program")
+	}
+	expr, err := csdf.ParseExpr([]byte(tree))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := GenerateTree(expr, sourcesLoader(t, diagrams), TreeOptions{Package: "main", Name: "System"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return build(t, src, driver)
+}
+
+func sourcesLoader(t *testing.T, diagrams map[string]string) coreio.Loader {
+	return func(path string) (*core.Diagram, error) {
+		src, ok := diagrams[path]
+		if !ok {
+			t.Fatalf("no diagram %s", path)
+		}
+		return coreio.Read(src)
+	}
+}
+
+const client = `@startuml Client
+state "start" as start
+start : n ; Nat
+state "wait" as wait
+wait : n ; Nat
+state "done" as done
+done : n ; Nat
+[*] --> start : @eq(n', 1)
+start --> wait : req!n
+wait --> done : res?m ; ; @eq(n', m)
+done --> done : show!n
+
+note as channels
+  channel req : Nat
+  channel res : Nat
+  channel show : Nat
+end note
+@enduml
+`
+
+const server = `@startuml Server
+state "ready" as ready
+ready : v ; Nat
+state "busy" as busy
+busy : v ; Nat
+[*] --> ready : @eq(v', 5)
+ready --> busy : req?k
+busy --> ready : res!v
+
+note as channels
+  channel req : Nat
+  channel res : Nat
+end note
+@enduml
+`
+
+func TestTheProcessesOfATreeSynchroniseOnTheirHiddenChannelsWithoutTheEnvironment(t *testing.T) {
+	out := runTree(t, `{"op": "HIDE", "channels": ["req", "res"], "proc": {"op": "INTERFACE_PARALLEL", "sync": ["req", "res"], "procs": [{"op": "REFER", "path": "client.puml"}, {"op": "REFER", "path": "server.puml"}]}}`,
+		map[string]string{"client.puml": client, "server.puml": server}, `package main
+
+import "fmt"
+
+type Nat = int
+
+func main() {
+	env := StartSystem()
+	_, vs := env.Choose(Offer{Channel: "show", Fields: []Field{Any}})
+	fmt.Println(vs[0])
+}
+`)
+	if got, want := strings.TrimSpace(out), "5"; got != want {
+		t.Errorf("want %q, got %q", want, got)
 	}
 }

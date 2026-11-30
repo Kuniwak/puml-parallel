@@ -86,7 +86,7 @@ type process struct {
 // process is the process of d, of the formal twins formal by their
 // languages, in pr.
 func (pr *program) process(d *core.Diagram, formal map[string]*core.Diagram) (*process, error) {
-	g := &process{d: d, name: exportedName(d.Name), stubs: pr.stubs}
+	g := &process{d: d, name: pr.uniqueName(exportedName(d.Name)), stubs: pr.stubs}
 	for _, lang := range slices.Sorted(maps.Keys(formal)) {
 		f, err := clausesOf(d, formal[lang], lang)
 		if err != nil {
@@ -100,6 +100,19 @@ func (pr *program) process(d *core.Diagram, formal map[string]*core.Diagram) (*p
 	}
 	pr.procs = append(pr.procs, g)
 	return g, nil
+}
+
+// uniqueName is name, with a number after it when a process of pr is
+// already named so.
+func (pr *program) uniqueName(name string) string {
+	taken := func(n string) bool {
+		return slices.ContainsFunc(pr.procs, func(g *process) bool { return g.name == n })
+	}
+	out := name
+	for i := 2; taken(out); i++ {
+		out = fmt.Sprintf("%s%d", name, i)
+	}
+	return out
 }
 
 // version is a formal twin: its language, and the diagram with its clauses
@@ -164,19 +177,36 @@ func (g *process) title() string {
 	return g.d.Name
 }
 
-// alphabet are the channels of the edges of d but tau, each once, quoted.
-func (g *process) alphabet() string {
+// channels are the channels of the edges of d but tau, each once.
+func (g *process) channels() []string {
 	var chs []string
-	seen := map[string]bool{}
 	for _, e := range g.d.Edges {
-		c := e.Event.Channel
-		if c == core.Tau || seen[c] {
-			continue
+		if c := e.Event.Channel; c != core.Tau && !slices.Contains(chs, c) {
+			chs = append(chs, c)
 		}
-		seen[c] = true
-		chs = append(chs, fmt.Sprintf("%q", c))
 	}
-	return strings.Join(chs, ", ")
+	return chs
+}
+
+// alphabet are the channels of the processes of pr, each once, quoted.
+func (pr *program) alphabet() string {
+	var chs []string
+	for _, g := range pr.procs {
+		for _, c := range g.channels() {
+			if !slices.Contains(chs, c) {
+				chs = append(chs, c)
+			}
+		}
+	}
+	return strings.Join(quotedEach(chs), ", ")
+}
+
+func quotedEach(chs []string) []string {
+	qs := make([]string, len(chs))
+	for i, c := range chs {
+		qs[i] = fmt.Sprintf("%q", c)
+	}
+	return qs
 }
 
 func (g *process) start(b *strings.Builder) {
@@ -189,7 +219,7 @@ func Start%[1]s() *Party {
 	return env
 }
 
-`, g.name, g.title(), g.alphabet())
+`, g.name, g.title(), strings.Join(quotedEach(g.channels()), ", "))
 }
 
 // vars are the state variables of d, each once, in the order its states
