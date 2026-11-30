@@ -41,14 +41,29 @@ func RunPlantUML(argv []string, dir string, source []byte) ([]byte, error) {
 type ChooseEngine func(opts *Options) engineload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source {
-		builder := engineload.Builder{Go: engineload.ExecGo{}, Module: engineload.ThisModule()}
-		builder.WorkDir, _ = os.Getwd()
-		if dir, err := os.UserCacheDir(); err == nil {
-			builder.CacheDir = filepath.Join(dir, "csdfreplweb")
-		}
-		return engineload.Choose(opts.Engine, engineload.Embedded(), builder.Source())
-	})
+	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) })
+}
+
+// EngineOf is the Source of the engine a page carries: the file engine,
+// gzipped or not, else the one the binary embeds, else the one the go
+// command builds, kept under the user cache directory (csdfreplweb).
+func EngineOf(engine string) engineload.Source {
+	builder := engineload.Builder{Go: engineload.ExecGo{}, Module: engineload.ThisModule()}
+	builder.WorkDir, _ = os.Getwd()
+	if dir, err := os.UserCacheDir(); err == nil {
+		builder.CacheDir = filepath.Join(dir, "csdfreplweb")
+	}
+	return engineload.Choose(engine, engineload.Embedded(), builder.Source())
+}
+
+// LoadEngine is the engine source answers, saying what to do when it
+// cannot be built for want of Go.
+func LoadEngine(source engineload.Source) (replweb.Engine, error) {
+	engine, err := source()
+	if errors.Is(err, engineload.ErrNoGo) {
+		return replweb.Engine{}, noGoError{err}
+	}
+	return engine, err
 }
 
 // noGoError says what to do when the engine cannot be built for want of Go.
@@ -84,10 +99,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
-		engine, err := chooseEngine(opts)()
-		if errors.Is(err, engineload.ErrNoGo) {
-			return noGoError{err}
-		}
+		engine, err := LoadEngine(chooseEngine(opts))
 		if err != nil {
 			return err
 		}
