@@ -1,0 +1,114 @@
+package gocheck
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/inprocess"
+)
+
+// options are the arguments of csdfbmc the executable takes.
+type options struct {
+	diagram   string
+	maxStates int
+	env       map[string]bool
+	json, all bool
+}
+
+// envFlag is --env NAME=true|false, repeatable.
+type envFlag map[string]bool
+
+func (e envFlag) String() string { return "" }
+
+func (e envFlag) Set(s string) error {
+	name, b, ok := strings.Cut(s, "=")
+	if !ok || name == "" || (b != "true" && b != "false") {
+		return fmt.Errorf("%q is not NAME=true|false", s)
+	}
+	e[name] = b == "true"
+	return nil
+}
+
+func parse(args []string, stderr io.Writer) (*options, error) {
+	o := &options{env: map[string]bool{}}
+	fs := flag.NewFlagSet("csdfbmc", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, "Usage: csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json]")
+	}
+	fs.IntVar(&o.maxStates, "max-states", explore.DefaultMaxStates, "stop after this many states")
+	fs.Var(envFlag(o.env), "env", "give the declared function NAME the value true or false (repeatable)")
+	fs.BoolVar(&o.json, "json", false, "print the result as JSON")
+	fs.BoolVar(&o.all, "all", false, "list every finding instead of one per shape with a count")
+	var positional []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		if fs.NArg() == 0 {
+			break
+		}
+		positional = append(positional, fs.Arg(0))
+		args = fs.Args()[1:]
+	}
+	switch len(positional) {
+	case 0:
+		return nil, fmt.Errorf("give the diagram, as csdfpromote -format json prints it")
+	case 1:
+		o.diagram = positional[0]
+	default:
+		return nil, fmt.Errorf("one diagram is walked, not also %s", strings.Join(positional[1:], " "))
+	}
+	return o, nil
+}
+
+// Main is csdfbmc on args with the side atoms and module answer by, its
+// output written to stdout and stderr; the exit status: 0 when the walk
+// found nothing, 1 when it found a deadlock or a broken invariant, 2 when
+// it could not walk.
+func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module checks.Module) int {
+	o, err := parse(args, stderr)
+	if err != nil {
+		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
+		return 2
+	}
+	r, err := walk(o, atoms, module)
+	if err != nil {
+		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
+		return 2
+	}
+	rep := Report{Bound: o.maxStates, All: o.all}
+	for _, g := range module.Ghosts {
+		rep.Ghosts = append(rep.Ghosts, g.Name)
+	}
+	if o.json {
+		WriteJSON(stdout, r, rep)
+	} else {
+		WriteText(stdout, r, rep)
+	}
+	if len(r.Deadlocks) > 0 || len(r.Violations) > 0 {
+		return 1
+	}
+	return 0
+}
+
+func walk(o *options, atoms inprocess.Atoms, module checks.Module) (*explore.Result, error) {
+	data, err := os.ReadFile(o.diagram)
+	if err != nil {
+		return nil, err
+	}
+	m, err := explore.Load(data)
+	if err != nil {
+		return nil, err
+	}
+	c, err := module.Glue()
+	if err != nil {
+		return nil, fmt.Errorf("the checks module: %w", err)
+	}
+	return explore.Run(m, c, explore.Cached(inprocess.New(atoms, module)), explore.Options{MaxStates: o.maxStates, Env: o.env})
+}
