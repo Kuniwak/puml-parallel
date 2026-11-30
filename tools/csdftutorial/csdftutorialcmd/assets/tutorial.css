@@ -25,3 +25,5 @@
 .tutorial-progress { color: var(--muted); font-size: .9rem; }
 .tutorial-stage { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .tutorial-stage > .animator[hidden] { display: none; }
+.tutorial-body .footnotes { font-size: .85rem; color: var(--muted); }
+.tutorial-body .footnotes hr { border: 0; border-top: 1px solid var(--border); }

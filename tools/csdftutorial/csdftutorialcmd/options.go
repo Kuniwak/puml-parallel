@@ -62,7 +62,7 @@ Every path is read relative to the scenario. A title or a text is given
 by the language it is written in (en or ja), and in source_lang at
 least; the page shows it in the language chosen, else in English, else
 in source_lang. A text is a Markdown file (CommonMark with GitHub's
-tables), whose HTML is left out.
+tables and footnotes), whose HTML is left out.
 
 Entering a step starts the session of its diagram again and walks it by
 the actions of every step of the chapter from the first in a row showing

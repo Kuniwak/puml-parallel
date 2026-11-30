@@ -8,9 +8,9 @@ import (
 )
 
 // markdown is the Markdown of the texts: CommonMark with GitHub's tables,
-// strikethrough, task lists and links written bare. HTML written in a text
-// is left out, so a text shows only what Markdown writes.
-var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM))
+// strikethrough, task lists, links written bare and footnotes. HTML written
+// in a text is left out, so a text shows only what Markdown writes.
+var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM, extension.Footnote))
 
 // renderMarkdown is the HTML of the Markdown src.
 func renderMarkdown(src string) (string, error) {

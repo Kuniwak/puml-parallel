@@ -40,3 +40,16 @@ func TestRenderMarkdownOfNothingIsNothing(t *testing.T) {
 		t.Errorf("html = %q, err = %v", got, err)
 	}
 }
+
+func TestRenderMarkdownWritesAFootnoteAtTheEnd(t *testing.T) {
+	// Execute
+	got, err := renderMarkdown("安定失敗モデル[^m]です。\n\n[^m]: CSP の意味論の一つです。\n")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, `class="footnotes"`) || !strings.Contains(got, "CSP の意味論の一つです。") || strings.Contains(got, "[^m]") {
+		t.Errorf("html = %s", got)
+	}
+}
