@@ -45,12 +45,19 @@ def apply_given(given: Mapping[str, object], seen: Mapping, answers: Answers) ->
     def apply(fn: str, args: tuple):
         key = (fn, kind_key(args))
         if key not in applied:
-            g = given.get(fn)
-            if not callable(g):
-                raise ValueError(f"no environment function {fn}, which a term applies, is given in ENVIRONMENT")
-            applied[key] = forget_views(freeze(g(*(visible(a, seen) for a in args))))
+            applied[key] = applied_value(given, fn, tuple(visible(a, seen) for a in args))
         return applied[key]
     return apply
+
+
+def applied_value(given: Mapping[str, object], fn: str, args: tuple):
+    """The value of the environment function of a term named fn, as the
+    checks module's ENVIRONMENT gives it, at args, the values of its
+    arguments as a glue sees them."""
+    g = given.get(fn)
+    if not callable(g):
+        raise ValueError(f"no environment function {fn}, which a term applies, is given in ENVIRONMENT")
+    return forget_views(freeze(g(*args)))
 
 
 class AtomMeaning:
