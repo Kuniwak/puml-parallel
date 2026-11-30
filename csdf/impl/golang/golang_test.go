@@ -1,6 +1,7 @@
 package golang
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -502,5 +503,81 @@ func TestAHiddenFieldNoProcessSendsIsRefusedAsNotImplemented(t *testing.T) {
 
 	if want := "the hidden channel pick: no process under its hiding sends its field 1"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %v, want one saying %q", err, want)
+	}
+}
+
+func TestATreeTakesTheAtomsOfItsTwinTreeInGo(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a Go program")
+	}
+	tree := `{"op": "HIDE", "channels": ["req", "res"], "proc": {"op": "INTERFACE_PARALLEL", "sync": ["req", "res"], "procs": [{"op": "REFER", "path": "%s"}, {"op": "REFER", "path": "server.puml"}]}}`
+	expr, err := csdf.ParseExpr([]byte(fmt.Sprintf(tree, "client.puml")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	twin, err := csdf.ParseExpr([]byte(fmt.Sprintf(tree, "client_go.puml")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	prose := strings.Replace(client, "[*] --> start : @eq(n', 1)", "[*] --> start : $n' is one", 1)
+	inGo := strings.Replace(client, "[*] --> start : @eq(n', 1)", "[*] --> start : $n' == 1", 1)
+	load := sourcesLoader(t, map[string]string{"client.puml": prose, "client_go.puml": inGo, "server.puml": server})
+
+	src, err := GenerateTree(expr, load, TreeOptions{Package: "main", Name: "System", Formal: map[string]FormalTree{"go": {Expr: twin, Load: load}}})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "return 1"; !strings.Contains(string(src), want) {
+		t.Errorf("want %q in\n%s", want, src)
+	}
+}
+
+func TestATwinTreeOfAnotherShapeIsRefused(t *testing.T) {
+	expr, err := csdf.ParseExpr([]byte(`{"op": "INTERFACE_PARALLEL", "sync": ["tick"], "procs": [{"op": "REFER", "path": "clock.puml"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	twin, err := csdf.ParseExpr([]byte(`{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "clock.puml"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	load := sourcesLoader(t, map[string]string{"clock.puml": clock})
+
+	_, err = GenerateTree(expr, load, TreeOptions{Package: "main", Name: "System", Formal: map[string]FormalTree{"python": {Expr: twin, Load: load}}})
+
+	if want := "the python twin tree is not the same tree: an INTERFACE_PARALLEL synchronises on tick here, on nothing in the python twin tree"; err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("err = %v, want one saying %q", err, want)
+	}
+}
+
+func TestAStubOfATreeSaysTheProcessOfEachLineInTheFormalTwins(t *testing.T) {
+	tree := `{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "a%[1]s.puml"}, {"op": "REFER", "path": "b%[1]s.puml"}]}`
+	expr, err := csdf.ParseExpr([]byte(fmt.Sprintf(tree, "")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	twin, err := csdf.ParseExpr([]byte(fmt.Sprintf(tree, "_py")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	diagram := func(name, guard string) string {
+		return "@startuml " + name + "\nstate \"s\" as s\n[*] --> s\ns --> s : go ; " + guard + "\n@enduml\n"
+	}
+	load := sourcesLoader(t, map[string]string{
+		"a.puml": diagram("Alice", "the light is green"), "b.puml": diagram("Bob", "the light is green"),
+		"a_py.puml": diagram("Alice", "LIGHT == GREEN"), "b_py.puml": diagram("Bob", "light() == GREEN"),
+	})
+
+	src, err := GenerateTree(expr, load, TreeOptions{Package: "lights", Name: "Lights", Formal: map[string]FormalTree{"python": {Expr: twin, Load: load}}})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `//	line 4 of Alice, python: LIGHT == GREEN
+//	line 4 of Bob, python: light() == GREEN
+`
+	if !strings.Contains(string(src), want) {
+		t.Errorf("want\n%s\nin\n%s", want, src)
 	}
 }

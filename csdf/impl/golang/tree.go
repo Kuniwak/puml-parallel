@@ -2,9 +2,12 @@ package golang
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/coreio"
 )
 
@@ -14,6 +17,17 @@ import (
 type TreeOptions struct {
 	Package string
 	Name    string
+	// Formal are the formal twins of the tree by their languages: trees
+	// of the same shape whose REFERs name the formal twins of the
+	// diagrams (Options.Formal).
+	Formal map[string]FormalTree
+}
+
+// FormalTree is a formal twin of a composition tree, and what reads its
+// REFER paths.
+type FormalTree struct {
+	Expr csdf.Expr
+	Load coreio.Loader
 }
 
 // GenerateTree is the Go program of the composition tree expr, whose REFER
@@ -23,8 +37,12 @@ type TreeOptions struct {
 // in every event the tree does not hide. A diagram referred to twice is one
 // process function run by two goroutines.
 func GenerateTree(expr csdf.Expr, load coreio.Loader, opts TreeOptions) ([]byte, error) {
-	t := &treeBuilder{pr: &program{stubs: &stubs{}}, load: load, byPath: map[string]*process{}}
-	net, err := t.node(expr)
+	t := &treeBuilder{pr: &program{stubs: &stubs{}}, load: load, formal: opts.Formal, byPath: map[string]*process{}}
+	twins := map[string]csdf.Expr{}
+	for lang, f := range opts.Formal {
+		twins[lang] = f.Expr
+	}
+	net, err := t.node(expr, twins)
 	if err != nil {
 		return nil, fmt.Errorf("golang.GenerateTree: %w", err)
 	}
@@ -38,17 +56,26 @@ func GenerateTree(expr csdf.Expr, load coreio.Loader, opts TreeOptions) ([]byte,
 type treeBuilder struct {
 	pr     *program
 	load   coreio.Loader
+	formal map[string]FormalTree
 	byPath map[string]*process
 	// parties are the process of each party, in the order of the tree.
 	parties []*process
 }
 
 // node is the Go expression of the process tree of expr, its parties named
-// p and their index.
-func (t *treeBuilder) node(expr csdf.Expr) (string, error) {
+// p and their index; twins are the same node of each formal twin tree, by
+// its language.
+func (t *treeBuilder) node(expr csdf.Expr, twins map[string]csdf.Expr) (string, error) {
+	if err := sameNode(expr, twins); err != nil {
+		return "", err
+	}
 	switch e := expr.(type) {
 	case *csdf.ReferExpr:
-		g, err := t.process(e.Path)
+		paths := map[string]string{}
+		for lang, tw := range twins {
+			paths[lang] = tw.(*csdf.ReferExpr).Path
+		}
+		g, err := t.process(e.Path, paths)
 		if err != nil {
 			return "", err
 		}
@@ -56,7 +83,11 @@ func (t *treeBuilder) node(expr csdf.Expr) (string, error) {
 		return fmt.Sprintf("p%d", len(t.parties)-1), nil
 	case *csdf.HideExpr:
 		first := len(t.parties)
-		proc, err := t.node(e.Proc)
+		sub := map[string]csdf.Expr{}
+		for lang, tw := range twins {
+			sub[lang] = tw.(*csdf.HideExpr).Proc
+		}
+		proc, err := t.node(e.Proc, sub)
 		if err != nil {
 			return "", err
 		}
@@ -67,7 +98,11 @@ func (t *treeBuilder) node(expr csdf.Expr) (string, error) {
 	case *csdf.InterfaceParallelExpr:
 		procs := make([]string, len(e.Procs))
 		for i, p := range e.Procs {
-			proc, err := t.node(p)
+			sub := map[string]csdf.Expr{}
+			for lang, tw := range twins {
+				sub[lang] = tw.(*csdf.InterfaceParallelExpr).Procs[i]
+			}
+			proc, err := t.node(p, sub)
 			if err != nil {
 				return "", err
 			}
@@ -78,8 +113,63 @@ func (t *treeBuilder) node(expr csdf.Expr) (string, error) {
 	return "", fmt.Errorf("unknown process expression: %T", expr)
 }
 
-// process is the process of the diagram at path, made once.
-func (t *treeBuilder) process(path string) (*process, error) {
+// TreeMismatchError says how a formal twin tree, Other, differs from the
+// tree in shape.
+type TreeMismatchError struct{ Other, Difference string }
+
+func (e TreeMismatchError) Error() string {
+	return e.Other + " is not the same tree: " + e.Difference
+}
+func (TreeMismatchError) UserFacing() {}
+
+// sameNode refuses a node of a twin tree of another shape than expr: of
+// another op, hiding or synchronising on other channels, or of another
+// number of processes.
+func sameNode(expr csdf.Expr, twins map[string]csdf.Expr) error {
+	for _, lang := range slices.Sorted(maps.Keys(twins)) {
+		other := "the " + lang + " twin tree"
+		mismatch := func(format string, args ...any) error {
+			return TreeMismatchError{Other: other, Difference: fmt.Sprintf(format, append(args, other)...)}
+		}
+		switch e := expr.(type) {
+		case *csdf.ReferExpr:
+			if _, ok := twins[lang].(*csdf.ReferExpr); !ok {
+				return mismatch("a %s of %s here is another node in %s", csdf.OpRefer, e.Path)
+			}
+		case *csdf.HideExpr:
+			tw, ok := twins[lang].(*csdf.HideExpr)
+			if !ok {
+				return mismatch("a %s here is another node in %s", csdf.OpHide)
+			}
+			if !slices.Equal(e.Channels, tw.Channels) {
+				return mismatch("a %s hides %s here, %s in %s", csdf.OpHide, channelsText(e.Channels), channelsText(tw.Channels))
+			}
+		case *csdf.InterfaceParallelExpr:
+			tw, ok := twins[lang].(*csdf.InterfaceParallelExpr)
+			if !ok {
+				return mismatch("an %s here is another node in %s", csdf.OpInterfaceParallel)
+			}
+			if !slices.Equal(e.Sync, tw.Sync) {
+				return mismatch("an %s synchronises on %s here, on %s in %s", csdf.OpInterfaceParallel, channelsText(e.Sync), channelsText(tw.Sync))
+			}
+			if len(e.Procs) != len(tw.Procs) {
+				return mismatch("an %s has %d processes here, %d in %s", csdf.OpInterfaceParallel, len(e.Procs), len(tw.Procs))
+			}
+		}
+	}
+	return nil
+}
+
+func channelsText(chs []string) string {
+	if len(chs) == 0 {
+		return "nothing"
+	}
+	return strings.Join(chs, ", ")
+}
+
+// process is the process of the diagram at path, of the formal twins at
+// twins by their languages, made once.
+func (t *treeBuilder) process(path string, twins map[string]string) (*process, error) {
 	if g, ok := t.byPath[path]; ok {
 		return g, nil
 	}
@@ -87,7 +177,13 @@ func (t *treeBuilder) process(path string) (*process, error) {
 	if err != nil {
 		return nil, fmt.Errorf("in a %s expression of %q: %w", csdf.OpRefer, path, err)
 	}
-	g, err := t.pr.process(d, nil)
+	formal := map[string]*core.Diagram{}
+	for lang, p := range twins {
+		if formal[lang], err = t.formal[lang].Load(p); err != nil {
+			return nil, fmt.Errorf("in a %s expression of %q of the %s twin tree: %w", csdf.OpRefer, p, lang, err)
+		}
+	}
+	g, err := t.pr.process(d, formal)
 	if err != nil {
 		return nil, fmt.Errorf("in a %s expression of %q: %w", csdf.OpRefer, path, err)
 	}

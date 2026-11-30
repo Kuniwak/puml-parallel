@@ -190,11 +190,13 @@ func paramName(t clause.Term, i int) string {
 
 func (ss *stubs) write(b *strings.Builder) {
 	for _, st := range ss.list {
-		st.write(b)
+		st.write(b, ss.qualified)
 	}
 }
 
-func (st *stub) write(b *strings.Builder) {
+// write writes st, saying the process of each line its comment names when
+// qualified.
+func (st *stub) write(b *strings.Builder, qualified bool) {
 	role := "post"
 	if st.guard {
 		role = "guard"
@@ -204,7 +206,11 @@ func (st *stub) write(b *strings.Builder) {
 		fmt.Fprintf(b, " The %ss of its edges in the\n// formal twins:\n//\n", role)
 		for _, c := range st.calls {
 			for _, o := range c.p.others {
-				fmt.Fprintf(b, "//\tline %d, %s: %s\n", c.line, o.lang, o.clause(c.line, st.guard))
+				where := fmt.Sprintf("line %d", c.line)
+				if qualified {
+					where += " of " + c.p.name
+				}
+				fmt.Fprintf(b, "//\t%s, %s: %s\n", where, o.lang, o.clause(c.line, st.guard))
 			}
 		}
 	} else {
