@@ -55,7 +55,7 @@ func entries(c *value.Value, what string) *value.Value {
 	switch c.Kind() {
 	case value.KindMap:
 		return c
-	case value.KindRec:
+	case value.KindRec, value.KindInstance:
 		return c.Fields()
 	}
 	throw(TypeError, "%s reads a map or an instance, not the %v %v", what, c.Kind(), c)

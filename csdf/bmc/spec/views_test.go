@@ -6,16 +6,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
 )
 
-func someViews() *Views {
-	return NewViews(map[string]Place{
-		"idle": {At: []string{"READY"}, Of: []string{"READY", "BUSY"}},
-		"run":  {At: []string{"BUSY"}, Of: []string{"READY", "BUSY"}},
-	})
+func idleInstance() *value.Value {
+	return value.Instance(Dict(Str("n"), Int(1)), []string{"READY"}, []string{"READY", "BUSY"})
 }
 
 func TestAtSaysWhetherAnInstanceIsAtOneOfViews(t *testing.T) {
-	vs := someViews()
-	idle := value.Rec("idle", Dict())
+	idle := idleInstance()
 	cases := []struct {
 		name  string
 		views []string
@@ -28,34 +24,34 @@ func TestAtSaysWhetherAnInstanceIsAtOneOfViews(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := vs.At(idle, c.views...); got != c.want {
+			if got := At(idle, c.views...); got != c.want {
 				t.Errorf("At(%v, %v) = %v, want %v", idle, c.views, got, c.want)
 			}
 		})
 	}
 }
 
-func TestAtRaisesOfWhatIsNoInstance(t *testing.T) {
-	if err := raised(func() { someViews().At(Dict(), "READY") }); !IsKind(err, TypeError) {
-		t.Errorf("At of a map raised %v, want a TypeError", err)
-	}
-}
-
-func TestAtRaisesWhatIsNoViewOfAnInstance(t *testing.T) {
-	vs := someViews()
+func TestAtRaisesOfWhatIsNoInstanceOrNoViewOfIt(t *testing.T) {
 	cases := []struct {
 		name string
 		r    *value.Value
 		view string
 	}{
-		{"an instance at a state with no views", value.Rec("gone", Dict()), "READY"},
-		{"a view of no family of the instance", value.Rec("idle", Dict()), "OTHER"},
+		{"a map", Dict(), "READY"},
+		{"a view of no family of the instance", idleInstance(), "OTHER"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if err := raised(func() { vs.At(c.r, c.view) }); !IsKind(err, ValueError) {
+			if err := raised(func() { At(c.r, c.view) }); !IsKind(err, ValueError) {
 				t.Errorf("At(%v, %s) raised %v, want a ValueError", c.r, c.view, err)
 			}
 		})
+	}
+}
+
+func TestAnInstanceIsReadAsTheMapOfItsFields(t *testing.T) {
+	idle := idleInstance()
+	if !IsInstance(idle) || !In(Str("n"), idle) || !value.Equal(Field(idle, "n"), Int(1)) || !value.Equal(Keys(idle), Tup(Str("n"))) {
+		t.Errorf("the instance %v is not read as the map of its fields", idle)
 	}
 }

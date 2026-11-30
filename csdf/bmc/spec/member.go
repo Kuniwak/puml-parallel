@@ -12,7 +12,7 @@ import (
 // of a string, each a string. Any other c is a TypeError.
 func Iter(c *value.Value) []*value.Value {
 	switch c.Kind() {
-	case value.KindMap, value.KindRec:
+	case value.KindMap, value.KindRec, value.KindInstance:
 		m := entries(c, "Iter")
 		out := make([]*value.Value, 0, m.Len())
 		for k := range m.InOrder() {
@@ -38,7 +38,7 @@ func Iter(c *value.Value) []*value.Value {
 // TypeError.
 func In(x, c *value.Value) bool {
 	switch c.Kind() {
-	case value.KindMap, value.KindRec:
+	case value.KindMap, value.KindRec, value.KindInstance:
 		_, ok := entries(c, "In").Get(x)
 		return ok
 	case value.KindString:

@@ -36,11 +36,12 @@ A Go `bool` is what a guard, a predicate of `spec.Any` and the like, and a
 comparison give; a Go `int` is what `spec.Len` and `spec.Count` give, and
 what indexes a `spec.Slice`. Everything else is a `*value.Value`.
 
-An instance of a family reaches an atom as the rec (`value.Rec`) of the
-fields its family observes at its local state (docs/PROMOTION.md,
+An instance of a family reaches an atom as the instance
+(`value.Instance`) of the fields its family observes at its local state,
+with the views it is at and every view of its family (docs/PROMOTION.md,
 Observations); it is read as the map of its fields by every function that
 reads a map, and `at(r, VIEW, ...)` reads where it is. The walk makes that
-rec of the instance it holds, in the one place that also makes what
+instance of the rec it holds, in the one place that also makes what
 csdfbmc.python_glue is sent (csdfbmc.values.visible); an atom's compiled
 function receives its values already in that form.
 
@@ -60,8 +61,8 @@ The expression is read with these names in scope, and no other:
 - `value`, the package csdf/bmc/value;
 - every exported name of the definitions, unqualified;
 - `at`, the function `func(r *value.Value, views ...string) bool` that
-  says whether the instance r is at one of views of its family (`Views.At`
-  of csdf/bmc/spec, over the places of the diagram's local states).
+  says whether the instance r is at one of views of its family (`At` of
+  csdf/bmc/spec).
 
 A name of the definitions that is also a name of csdf/bmc/spec is a
 compile error, reported as such.
@@ -117,8 +118,8 @@ A function of csdf/bmc/spec that cannot give a value panics with a
 | kind | Python | raised by |
 | --- | --- | --- |
 | `KeyError` | `KeyError` | `Index` or `Field` of a key a map, or an instance, does not have |
-| `TypeError` | `TypeError` | an operation on a value of a kind it does not read: `Add` of an int and a string, `Cmp` of two sets, `Index` of an int, `at` of what is no instance, `Truthy` of a value left out |
-| `ValueError` | `ValueError`, `ZeroDivisionError`, `IndexError` | a division by zero, an index out of a tuple, `Min` of nothing, `at` of a view the instance has not |
+| `TypeError` | `TypeError` | an operation on a value of a kind it does not read: `Add` of an int and a string, `Cmp` of two sets, `Index` of an int, `Truthy` of a value left out |
+| `ValueError` | `ValueError`, `ZeroDivisionError`, `IndexError` | a division by zero, an index out of a tuple, `Min` of nothing, `at` of what is no instance or of a view the instance has not |
 
 The adapter of an atom's function recovers every panic of a call, an
 `*spec.Error` or a panic of Go itself (a nil map, an index out of a Go
