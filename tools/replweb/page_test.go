@@ -240,7 +240,7 @@ func TestWriteStaticPageCarriesTheProse(t *testing.T) {
 
 func TestWriteStaticPageCarriesTheIndex(t *testing.T) {
 	// Setup
-	index := Index{Edges: []IndexedEdge{{Src: "a", Dst: "b", Event: "go", Channel: "go", Line: 3}}}
+	index := Index{States: []string{"a", "b"}, Edges: []IndexedEdge{{Src: "a", Dst: "b", Event: "go", Channel: "go", Line: 3}}}
 
 	// Execute
 	html := writeTestPage(t, Page{Title: "t", SVG: []byte("<svg></svg>"), Index: index})

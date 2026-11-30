@@ -6,13 +6,16 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
 )
 
-// Index is what the page reads of a diagram to find an edge by what it
-// is, its ends and its event, rather than by where it is drawn: Edges, the
-// edges the diagram's own source writes, and Local, for a promoted diagram,
-// the local edges of each family by its map.
+// Index is what the page reads of a diagram to find a state or an edge by
+// what it is, an edge by its ends and its event, rather than by where it
+// is drawn: States, the states of the diagram; Edges, the edges its own
+// source writes; and, for a promoted diagram, LocalStates and Local, the
+// local states and edges of each family by its map.
 type Index struct {
-	Edges []IndexedEdge                 `json:"edges"`
-	Local map[string][]IndexedLocalEdge `json:"local,omitempty"`
+	States      []string                      `json:"states"`
+	Edges       []IndexedEdge                 `json:"edges"`
+	LocalStates map[string][]string           `json:"local_states,omitempty"`
+	Local       map[string][]IndexedLocalEdge `json:"local,omitempty"`
 }
 
 // IndexedEdge is an edge the diagram's source writes on Line: its ends,
@@ -35,10 +38,17 @@ type IndexedLocalEdge struct {
 	Parallel int    `json:"parallel,omitempty"`
 }
 
-// IndexOf is the index of d: its edges read from a line, in order, and
-// each local edge an edge of d moves, once, in the order d first moves it.
+// IndexOf is the index of d: its states, its edges read from a line, in
+// order, the local states of its families, and each local edge an edge of
+// d moves, once, in the order d first moves it.
 func IndexOf(d *core.Diagram) Index {
-	idx := Index{Edges: []IndexedEdge{}}
+	idx := Index{States: d.States, Edges: []IndexedEdge{}}
+	for _, f := range d.Families {
+		if idx.LocalStates == nil {
+			idx.LocalStates = map[string][]string{}
+		}
+		idx.LocalStates[f.Map] = f.States
+	}
 	for _, e := range d.Edges {
 		if e.Line > 0 {
 			idx.Edges = append(idx.Edges, IndexedEdge{Src: e.Src, Dst: e.Dst, Event: e.Event.Label(), Channel: e.Event.Channel, Line: e.Line})

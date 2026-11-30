@@ -23,7 +23,7 @@ func TestIndexOfListsTheEdgesWithWhatTheyAreAndTheirLines(t *testing.T) {
 	got := IndexOf(d)
 
 	// Assert
-	want := Index{Edges: []IndexedEdge{
+	want := Index{States: []string{"idle", "busy"}, Edges: []IndexedEdge{
 		{Src: "idle", Dst: "busy", Event: "insert?coin", Channel: "insert", Line: 5},
 		{Src: "busy", Dst: "idle", Event: "tau", Channel: "tau", Line: 6},
 	}}
@@ -36,8 +36,9 @@ func TestIndexOfListsEachLocalEdgeOnceByItsFamily(t *testing.T) {
 	// Setup
 	open := core.Event{Channel: "OPEN", Fields: []core.Field{{Name: "id"}}}
 	d := &core.Diagram{
-		States: []string{"running"},
-		Init:   "running",
+		States:   []string{"running"},
+		Init:     "running",
+		Families: []core.FamilyStates{{Map: "users", States: []string{"none", "closed", "opened"}}},
 		Edges: []core.Edge{
 			{Src: "running", Dst: "running", Event: open, Moves: []core.Move{{Map: "users", Edge: 1, Src: "closed", Dst: "opened"}}},
 			{Src: "running", Dst: "running", Event: open, Moves: []core.Move{{Map: "users", Edge: 1, Src: "closed", Dst: "opened"}}},
@@ -50,7 +51,9 @@ func TestIndexOfListsEachLocalEdgeOnceByItsFamily(t *testing.T) {
 
 	// Assert
 	want := Index{
-		Edges: []IndexedEdge{},
+		States:      []string{"running"},
+		Edges:       []IndexedEdge{},
+		LocalStates: map[string][]string{"users": {"none", "closed", "opened"}},
 		Local: map[string][]IndexedLocalEdge{"users": {
 			{Edge: 1, Src: "closed", Dst: "opened", Channel: "OPEN"},
 			{Edge: 2, Src: "opened", Dst: "closed", Channel: "CLOSE", Parallel: 1},
