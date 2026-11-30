@@ -238,29 +238,8 @@ func isMap(b builtin, vs ...*value.Value) error {
 
 // show is a term as a message names it.
 func show(t clause.Term) string {
-	switch t := t.(type) {
-	case clause.Free:
-		if t.Primed {
-			return t.Name + "'"
-		}
-		return t.Name
-	case clause.Bound:
-		return fmt.Sprintf("_%d", t.Index)
-	case clause.Index:
-		return show(t.Map) + "[" + show(t.Key) + "]"
-	case clause.Field:
-		return show(t.Of) + "." + t.Name
-	case clause.Lit:
-		return t.Text
-	case clause.App:
-		s := t.Fn + "("
-		for i, a := range t.Args {
-			if i > 0 {
-				s += ", "
-			}
-			s += show(a)
-		}
-		return s + ")"
+	if s, err := clause.PrintTerm(t); err == nil {
+		return s
 	}
 	return fmt.Sprintf("%#v", t)
 }

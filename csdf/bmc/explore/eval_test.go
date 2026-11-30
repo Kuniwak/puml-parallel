@@ -34,7 +34,7 @@ func (noAtoms) apply(string, []*value.Value) (*value.Value, error) {
 func evaluatorOf(lits ...string) *evaluator {
 	ls := map[string]*value.Value{}
 	for _, l := range lits {
-		v, err := literalValue(l)
+		v, err := value.FromLiteral(clause.Lit{Text: l})
 		if err != nil {
 			panic(err)
 		}

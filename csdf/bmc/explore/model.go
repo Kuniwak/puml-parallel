@@ -179,7 +179,7 @@ func (m *Model) literals(ts []clause.Term) error {
 			if _, ok := m.lits[t.Text]; ok {
 				continue
 			}
-			v, err := literalValue(t.Text)
+			v, err := value.FromLiteral(t)
 			if err != nil {
 				return err
 			}
