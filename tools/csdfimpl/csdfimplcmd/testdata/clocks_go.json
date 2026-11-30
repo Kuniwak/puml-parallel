@@ -1,0 +1,1 @@
+{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "clock.puml"}, {"op": "REFER", "path": "counter_go.puml"}]}

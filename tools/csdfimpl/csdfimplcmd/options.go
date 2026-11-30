@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v9/cli"
+	"github.com/Kuniwak/puml-parallel/v9/csdf"
 	"github.com/Kuniwak/puml-parallel/v9/tools"
 )
 
@@ -21,7 +22,12 @@ type Options struct {
 	// Formal are the files of the formal twins of the diagram, by their
 	// languages.
 	Formal map[string]string
-	Bytes  []byte
+	// Path is the file the diagram or tree is read from, "" for standard
+	// input, and Base the directory the REFER paths of a tree are resolved
+	// against.
+	Path  string
+	Base  string
+	Bytes []byte
 }
 
 // CommonOptions returns the parsed common options.
@@ -73,6 +79,19 @@ the program is generated from, and each of its atoms is the body of its
 stub: in Go, a guard atom is an expression and a post atom $x' == e. The
 twins in other languages are shown on the stubs.
 
+The input may be a composition tree (docs/COMPOSITION_TREE.md) instead,
+read as one when it is JSON: each REFER is a process of its own, run in a
+goroutine, and its parallels and hidings decide which processes take part
+in an event, as csdfcomp composes them. Start<Name> is named after the
+tree's file (System for standard input), and gives the party of the
+environment, which takes part in every event the tree does not hide. The
+REFER paths are resolved as csdfcomp resolves them; -base overrides it. A
+formal twin of a tree is a tree of the same shape whose REFERs name the
+formal twins of the diagrams, its paths resolved against its own
+directory. A hidden channel with a field no process under the hiding sends
+is refused: the hiding would choose its value, which is not implemented
+yet.
+
 A file argument, a "-" argument, and standard input are all equivalent.
 
 Options:
@@ -82,6 +101,7 @@ Options:
 Examples:
   $ csdfimpl -lang go -package clock clock.puml > clock.go
   $ csdfimpl -lang go -formal go=counter_go.puml -formal python=counter_formal.puml counter.puml > counter.go
+  $ csdfimpl -lang go -package system -formal go=system_go.json system.json > system.go
 `)
 		}
 
@@ -89,6 +109,7 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		lang := flags.String("lang", "", "the language of the program: go")
 		pkg := flags.String("package", "main", "the name of the package of the program")
+		baseFlag := flags.String("base", "", `directory the REFER paths of a composition tree are resolved against (default: the directory of the tree file, or "." for standard input)`)
 		formal := formalFiles{}
 		flags.Var(formal, "formal", "LANG=FILE: a formal twin of the diagram, the same but for its clauses, written in LANG, such as go or python; repeat it for each language")
 
@@ -111,12 +132,16 @@ Examples:
 			return nil, languageError{lang: *lang}
 		}
 
-		bs, err := tools.ValidateArgsAsFilePath(flags.Args(), inout)
+		path, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfimplcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
+		base := *baseFlag
+		if base == "" {
+			base = csdf.BaseDirOf(path)
+		}
 
-		return &Options{Common: commonOpts, Lang: *lang, Package: *pkg, Formal: formal, Bytes: bs}, nil
+		return &Options{Common: commonOpts, Lang: *lang, Package: *pkg, Formal: formal, Path: path, Base: base, Bytes: bs}, nil
 	}
 }
 

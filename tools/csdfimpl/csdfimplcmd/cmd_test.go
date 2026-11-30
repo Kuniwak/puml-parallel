@@ -80,3 +80,19 @@ func TestMainSaysTheLineOfAClauseItTranslatesNoProgramOf(t *testing.T) {
 		t.Errorf("want %q in %q", want, spy.Stderr.String())
 	}
 }
+
+func TestMainPrintsTheProgramOfACompositionTreeNamedAfterItsFile(t *testing.T) {
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	exitStatus := cmdFunc([]string{"-lang", "go", "-formal", "go=testdata/clocks_go.json", "testdata/clocks.json"}, spy.New())
+
+	if exitStatus != 0 {
+		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+	}
+	for _, want := range []string{"func StartClocks() *Party {", "go runClock(p0)", "go runCounter(p1)", "return count < 2"} {
+		if !strings.Contains(spy.Stdout.String(), want) {
+			t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+		}
+	}
+}
