@@ -3,7 +3,9 @@ package value
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"math/big"
 	"strconv"
 
@@ -19,6 +21,9 @@ func FromWire(data []byte) (*Value, error) {
 	var w any
 	if err := d.Decode(&w); err != nil {
 		return nil, fmt.Errorf("value.FromWire: %w", err)
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return nil, errors.New("value.FromWire: more than space follows the value")
 	}
 	v, err := fromJSON(w)
 	if err != nil {

@@ -39,6 +39,8 @@ func TestFromWireRefusesWhatIsNotInTheTaggedEncoding(t *testing.T) {
 		text string
 	}{
 		{"a float beyond the largest", `1e400`},
+		{"a value followed by another", `1 2`},
+		{"a value followed by a stray bracket", `1]`},
 		{"an array", `[1]`},
 		{"an object of no tag", `{"a": 1}`},
 		{"a tag of no list", `{"tuple": 1}`},
