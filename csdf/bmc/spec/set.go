@@ -7,11 +7,11 @@ func Union(a, b *value.Value) *value.Value {
 	return value.Set(append(set(a, "Union"), set(b, "Union")...)...)
 }
 
-// Intersect is a & b of two sets: the elements of a that b has, told
-// apart by kind.
+// Intersect is a & b of two sets: the elements of b that a has, told
+// apart by kind, in b's order, as Python builds it.
 func Intersect(a, b *value.Value) *value.Value {
-	set(b, "Intersect")
-	return value.Set(filter(set(a, "Intersect"), func(x *value.Value) bool { return In(x, b) })...)
+	set(a, "Intersect")
+	return value.Set(filter(set(b, "Intersect"), func(x *value.Value) bool { return In(x, a) })...)
 }
 
 // Minus is a - b of two sets: the elements of a that b has not.

@@ -1,6 +1,7 @@
 package spec
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
@@ -57,5 +58,25 @@ func TestSetAlgebraReadsSetsAlone(t *testing.T) {
 		if err := raised(f); !IsKind(err, TypeError) {
 			t.Errorf("%s raised %v, want a TypeError", name, err)
 		}
+	}
+}
+
+func TestTheSetAlgebraBuildsSetsInPythonsOrder(t *testing.T) {
+	a, b := SetOf(Int(3), Int(1), Int(2)), SetOf(Int(2), Int(4), Int(3))
+	cases := []struct {
+		name string
+		got  *value.Value
+		want []*value.Value
+	}{
+		{"a | b: a's, then b's", Union(a, b), []*value.Value{Int(3), Int(1), Int(2), Int(4)}},
+		{"a & b: in b's order", Intersect(a, b), []*value.Value{Int(2), Int(3)}},
+		{"a - b: in a's order", Minus(a, b), []*value.Value{Int(1)}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := Iter(c.got); !slices.EqualFunc(got, c.want, value.Equal) {
+				t.Errorf("got %v, want %v", got, c.want)
+			}
+		})
 	}
 }

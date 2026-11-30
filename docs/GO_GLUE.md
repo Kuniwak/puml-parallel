@@ -475,8 +475,10 @@ and its kin order numbers by value, an int against a float too.
 
 A collection is iterated as Python iterates it: a map and an instance by
 their keys, in the order the map was built (as csdfbmc's FrozenMap
-keeps it), a tuple by its elements in order, a set by its elements in the
-order of value.Compare, a string by its characters. What makes a sequence gives a tuple.
+keeps it), a tuple by its elements in order, a set by its elements in
+the order it was built (as csdfbmc's FrozenSet keeps it), a string by its
+characters. `Union` builds a's elements then b's, `Intersect` b's that a
+has, `Minus` a's that b has not, as Python does. What makes a sequence gives a tuple.
 
 ### Sets
 
