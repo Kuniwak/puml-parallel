@@ -30,6 +30,11 @@
   const WHOLE_COLOUR = { fill: "#0b57d0", text: "#ffffff" };
   const MORE_COLOUR = { fill: "#ffffff", text: "#333333" };
 
+  // part is the element of the page that plays the part name.
+  function part(name) {
+    return document.querySelector('[data-part="' + name + '"]');
+  }
+
   // ---- Words ----
 
   function chooseLanguage() {
@@ -623,7 +628,7 @@
   // renderLegend shows what each mark on the drawing means, by a small
   // sample of the mark.
   function renderLegend() {
-    const legend = document.getElementById("legend");
+    const legend = part("legend");
     if (!config.highlighted) { legend.replaceChildren(el("span", { text: t("diagram.noHighlights") })); return; }
     const items = [["whole", "legend.current"]];
     if (Object.keys(families).length > 0) items.push(["piece", "legend.piece"]);
@@ -634,14 +639,14 @@
 
   function render() {
     document.documentElement.lang = language;
-    document.getElementById("title").textContent = t("app.title", { name: config.title });
+    part("title").textContent = t("app.title", { name: config.title });
     document.title = t("app.title", { name: config.title });
     for (const node of document.querySelectorAll("[data-msg]")) node.textContent = t(node.dataset.msg);
     renderLegend();
-    document.getElementById("back").disabled = !canGoBack();
-    document.getElementById("to-start").disabled = !canGoToStart();
-    document.getElementById("save").disabled = app.current < 0;
-    document.getElementById("save").title = t("history.saveHint", { file: savedName(), diagram: (config.path || "").split(/[\\/]/).pop() });
+    part("back").disabled = !canGoBack();
+    part("to-start").disabled = !canGoToStart();
+    part("save").disabled = app.current < 0;
+    part("save").title = t("history.saveHint", { file: savedName(), diagram: (config.path || "").split(/[\\/]/).pop() });
     renderHistory();
     renderControls();
     if (app.refillBlockChooser) app.refillBlockChooser();
@@ -691,7 +696,7 @@
 
   // renderHistory lists the path to the current entry, one step each.
   function renderHistory() {
-    const list = document.getElementById("history");
+    const list = part("history");
     list.replaceChildren();
     const awaiting = app.view && app.view.mode === "values";
     if (app.history.length === 0 && !awaiting) list.appendChild(el("li", { class: "hint", text: t("history.empty") }));
@@ -762,7 +767,7 @@
   }
 
   function renderControls() {
-    const pane = document.getElementById("controls");
+    const pane = part("controls");
     pane.replaceChildren();
     const v = app.view;
     if (!v) return;
@@ -1625,8 +1630,11 @@
 
   const marks = ["csdf-occupied", "csdf-current", "csdf-pending", "csdf-choosable", "csdf-visited", "csdf-visited-state", "csdf-filtered"];
 
+  // svgElement is the element of the drawing whose ID is id, or null.
   function svgElement(id) {
-    return id ? document.getElementById(id) : null;
+    if (!id) return null;
+    if (!app.svgIds) app.svgIds = new Map([...part("diagram").querySelectorAll("svg [id]")].map((n) => [n.id, n]));
+    return app.svgIds.get(id) || null;
   }
 
   function linkOf(line) {
@@ -1651,7 +1659,7 @@
   }
 
   function markHovered() {
-    for (const node of document.querySelectorAll("#diagram .csdf-hovered")) node.classList.remove("csdf-hovered");
+    for (const node of part("diagram").querySelectorAll(".csdf-hovered")) node.classList.remove("csdf-hovered");
     if (app.hovered) for (const link of linksOf(app.hovered)) link.classList.add("csdf-hovered");
   }
 
@@ -1698,7 +1706,7 @@
   // state one piece per instance there, in the instance's colour, side by
   // side along the top edge of the box. A state with no box gets no piece.
   function renderPieces(v, whole) {
-    const svg = document.querySelector("#diagram svg");
+    const svg = part("diagram").querySelector("svg");
     if (!svg) return;
     const old = svg.querySelector("#csdf-overlay");
     if (old) old.remove();
@@ -1737,7 +1745,7 @@
 
   function renderDiagram() {
     for (const mark of marks) {
-      for (const node of document.querySelectorAll("#diagram ." + mark)) node.classList.remove(mark);
+      for (const node of part("diagram").querySelectorAll("." + mark)) node.classList.remove(mark);
     }
     const v = app.view;
     if (!v) return;
@@ -1813,7 +1821,7 @@
 
   // Zoom by scaling the drawing; pan by dragging or scrolling.
   function setupDiagram() {
-    const box = document.getElementById("diagram");
+    const box = part("diagram");
     const svg = box.querySelector("svg");
     box.addEventListener("click", onDiagramClick);
     if (!svg) return;
@@ -1834,9 +1842,9 @@
       box.scrollTop = cy * scale + ny - box.clientHeight / 2;
     };
     setupBlockChooser();
-    document.getElementById("zoom-in").addEventListener("click", () => zoomTo(app.scale * 1.25));
-    document.getElementById("zoom-out").addEventListener("click", () => zoomTo(app.scale / 1.25));
-    document.getElementById("zoom-reset").addEventListener("click", () => zoomTo(1));
+    part("zoom-in").addEventListener("click", () => zoomTo(app.scale * 1.25));
+    part("zoom-out").addEventListener("click", () => zoomTo(app.scale / 1.25));
+    part("zoom-reset").addEventListener("click", () => zoomTo(1));
     let drag = null;
     box.addEventListener("pointerdown", (e) => {
       if (e.target.closest("g.csdf-choosable, g.csdf-piece-more")) return;
@@ -1872,13 +1880,13 @@
       if (occupied.length > 0) return occupied;
       return app.block.map(localInitOf).filter(Boolean);
     }
-    const whole = document.querySelector("#csdf-overlay .csdf-piece-whole");
+    const whole = part("diagram").querySelector("#csdf-overlay .csdf-piece-whole");
     if (whole) return [whole];
     if (last && last.kind === "step") {
       const links = [linkOf(last.line), ...(last.moves || []).map(localLinkOf)].filter(Boolean);
       if (links.length > 0) return links;
     }
-    const box = document.getElementById("diagram");
+    const box = part("diagram");
     const id = v.mode === "values" ? v.pending.group.state_id : v.state && v.state.state_id;
     const state = svgElement(highlights.states[id]);
     if (state) {
@@ -1895,7 +1903,7 @@
     return (last.moves || []).map((m) => ({
       map: m.map,
       node: svgElement(families[m.map] && families[m.map].states[m.dst]),
-      pieces: [...document.querySelectorAll("#csdf-overlay .csdf-piece")].filter((p) => p.dataset.map === m.map && p.dataset.state === m.dst),
+      pieces: [...part("diagram").querySelectorAll("#csdf-overlay .csdf-piece")].filter((p) => p.dataset.map === m.map && p.dataset.state === m.dst),
     })).filter((o) => o.node);
   }
 
@@ -1942,7 +1950,7 @@
   // centreOn scrolls the pane so that the box around nodes is in its
   // middle, as far as the edges of the drawing allow.
   function centreOn(nodes) {
-    const box = document.getElementById("diagram");
+    const box = part("diagram");
     if (nodes.length === 0) { box.scrollLeft = 0; box.scrollTop = 0; return; }
     const rects = nodes.map((n) => n.getBoundingClientRect());
     const left = Math.min(...rects.map((r) => r.left));
@@ -1995,7 +2003,7 @@
   function viewBoxOf() {
     const [x, y, w, h] = shownArea();
     let x0 = x, y0 = y, x1 = x + w, y1 = y + h;
-    for (const piece of document.querySelectorAll("#csdf-overlay .csdf-piece")) {
+    for (const piece of part("diagram").querySelectorAll("#csdf-overlay .csdf-piece")) {
       const b = piece.getBBox();
       if (b.x > x1 || b.x + b.width < x0 || b.y > y1 || b.y + b.height < y0) continue;
       x0 = Math.min(x0, b.x - PIECE_MARGIN); y0 = Math.min(y0, b.y - PIECE_MARGIN);
@@ -2040,7 +2048,7 @@
     d.svg.style.height = h * app.scale + "px";
     // Room around the drawing of half the pane lets any part of it be
     // scrolled to the middle of the pane.
-    const box = document.getElementById("diagram");
+    const box = part("diagram");
     d.svg.style.margin = `${Math.round(box.clientHeight / 2)}px ${Math.round(box.clientWidth / 2)}px`;
   }
 
@@ -2057,7 +2065,7 @@
   function showBlocks(maps) {
     const known = (maps || []).filter((m) => families[m]);
     app.block = known.length > 0 ? known : null;
-    const select = document.getElementById("view-block");
+    const select = part("view-block");
     if (select) select.value = app.block ? app.block[0] : "";
     applyDrawing();
     const v = app.view;
@@ -2065,7 +2073,7 @@
   }
 
   function setupBlockChooser() {
-    const select = document.getElementById("view-block");
+    const select = part("view-block");
     const maps = Object.keys(families).sort();
     if (!select || maps.length === 0) return;
     select.hidden = false;
@@ -2081,7 +2089,7 @@
   }
 
   function setupLanguages() {
-    const select = document.getElementById("language");
+    const select = part("language");
     for (const code of Object.keys(MESSAGES)) {
       const option = el("option", { value: code, text: MESSAGES[code]["language.name"] });
       if (code === language) option.selected = true;
@@ -2096,7 +2104,7 @@
 
   function showWarnings(warnings) {
     if (!warnings || warnings.length === 0) return;
-    const box = document.getElementById("warnings");
+    const box = part("warnings");
     box.appendChild(el("details", null, [
       el("summary", { text: t("app.warnings") }),
       el("pre", { text: warnings.join("\n") }),
@@ -2106,7 +2114,7 @@
   // reveal takes the loading cover off the drawing once what the first
   // render scrolled to has been painted; it is safe to call twice.
   function reveal() {
-    const cover = document.getElementById("diagram-loading");
+    const cover = part("diagram-loading");
     if (!cover) return;
     requestAnimationFrame(() => requestAnimationFrame(() => cover.remove()));
   }
@@ -2116,31 +2124,31 @@
 
   function fail(message) {
     reveal();
-    const root = document.getElementById("controls");
+    const root = part("controls");
     root.replaceChildren(el("p", { class: "error", role: "alert", text: t("app.failed", { message }) }));
   }
 
   async function start() {
     setupLanguages();
     render();
-    document.getElementById("controls").replaceChildren(el("p", { class: "hint", text: t("app.loading") }));
-    document.getElementById("back").addEventListener("click", goBack);
-    document.getElementById("to-start").addEventListener("click", goToStart);
-    document.getElementById("save").addEventListener("click", save);
-    document.getElementById("show-current").addEventListener("click", showCurrent);
+    part("controls").replaceChildren(el("p", { class: "hint", text: t("app.loading") }));
+    part("back").addEventListener("click", goBack);
+    part("to-start").addEventListener("click", goToStart);
+    part("save").addEventListener("click", save);
+    part("show-current").addEventListener("click", showCurrent);
     setupDiagram();
     setTimeout(reveal, REVEAL_TIMEOUT_MS);
     try {
       const engine = transports[config.transport || "wasm"]();
       if (config.python) {
-        document.getElementById("controls").replaceChildren(el("p", { class: "hint", text: t("app.loadingChecker") }));
+        part("controls").replaceChildren(el("p", { class: "hint", text: t("app.loadingChecker") }));
         try {
           const started = performance.now();
           await loadPython(config.python);
           app.suggesting = true;
           app.pythonLoadMs = performance.now() - started;
         } catch (e) {
-          document.getElementById("warnings").appendChild(el("p", {
+          part("warnings").appendChild(el("p", {
             class: "notice", role: "status", text: t("suggest.unavailable", { message: String(e && e.message ? e.message : e) }),
           }));
         }
