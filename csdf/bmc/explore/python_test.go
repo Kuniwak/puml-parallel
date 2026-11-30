@@ -1,3 +1,5 @@
+//go:generate sh testdata/generate.sh
+
 package explore_test
 
 import (
@@ -7,39 +9,34 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/cli"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v9/tools"
-	"github.com/Kuniwak/puml-parallel/v9/tools/csdfinclude/csdfincludecmd"
-	"github.com/Kuniwak/puml-parallel/v9/tools/csdfparse/csdfparsecmd"
-	"github.com/Kuniwak/puml-parallel/v9/tools/csdfpromote/csdfpromotecmd"
 	"github.com/google/go-cmp/cmp"
 )
 
 // root is the repository root, where python3 -m finds csdfbmc.
 const root = "../../.."
 
-// example is a worked example of examples/bmc that needs no families: its
-// diagram, its checks module, and the bound on the states.
+// example is a worked example of examples/bmc that needs no families: the
+// name of its diagram in testdata, its checks module, and the bound on the
+// states.
 type example struct {
-	puml, checks string
-	maxStates    int
+	diagram, checks string
+	maxStates       int
 }
 
 var examples = map[string]example{
-	"printer":         {puml: "examples/bmc/printer_formal.puml", checks: "examples/bmc/printer_formal_defs.py"},
-	"printer_retry":   {puml: "examples/bmc/printer_retry_formal.puml", checks: "examples/bmc/printer_retry_formal_checks.py"},
-	"client_server":   {puml: "examples/bmc/client_server_formal.puml", checks: "examples/bmc/client_server_formal_defs.py"},
-	"vending_machine": {puml: "examples/bmc/vending_machine_formal.puml", checks: "examples/bmc/vending_machine_formal_defs.py"},
+	"printer":         {diagram: "printer_formal", checks: "examples/bmc/printer_formal_defs.py"},
+	"printer_retry":   {diagram: "printer_retry_formal", checks: "examples/bmc/printer_retry_formal_checks.py"},
+	"client_server":   {diagram: "client_server_formal", checks: "examples/bmc/client_server_formal_defs.py"},
+	"vending_machine": {diagram: "vending_machine_formal", checks: "examples/bmc/vending_machine_formal_defs.py"},
 	// The vending machines with stock have more states than a test walks:
 	// the bound cuts them where both walks must agree on the order too.
-	"vending_stock":    {puml: "examples/bmc/vending_stock_formal.puml", checks: "examples/bmc/vending_stock_formal_defs.py", maxStates: 3000},
-	"vending_stock_ja": {puml: "examples/bmc/vending_stock_ja_formal.puml", checks: "examples/bmc/vending_stock_ja_formal_defs.py", maxStates: 3000},
+	"vending_stock":    {diagram: "vending_stock_formal", checks: "examples/bmc/vending_stock_formal_defs.py", maxStates: 3000},
+	"vending_stock_ja": {diagram: "vending_stock_ja_formal", checks: "examples/bmc/vending_stock_ja_formal_defs.py", maxStates: 3000},
 }
 
 // bound is the bound on the states of the example.
@@ -59,23 +56,15 @@ func python(t testing.TB) string {
 	return path
 }
 
-// diagramJSON is what csdfparse | csdfinclude | csdfpromote -format json
-// print of the diagram puml, a path from the repository root.
-func diagramJSON(t testing.TB, puml string) []byte {
+// diagramJSON is the diagram of the example name as csdfparse | csdfinclude
+// | csdfpromote -format json print it, kept in testdata by generate.sh.
+func diagramJSON(t testing.TB, name string) []byte {
 	t.Helper()
-	tree := pipe(t, tools.NewCommandFunc(csdfparsecmd.NewParseOptionsFunc(), csdfparsecmd.NewMainFunc()), []string{filepath.Join(root, puml)}, "")
-	resolved := pipe(t, tools.NewCommandFunc(csdfincludecmd.NewParseOptionsFunc(), csdfincludecmd.NewMainFunc()), nil, tree)
-	return []byte(pipe(t, tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()), []string{"-format", "json"}, resolved))
-}
-
-func pipe(t testing.TB, run func([]string, *cli.ProcInout) int, args []string, stdin string) string {
-	t.Helper()
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(stdin)
-	if exit := run(args, spy.New()); exit != 0 {
-		t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
+	data, err := os.ReadFile(filepath.Join("testdata", name+".json"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	return spy.Stdout.String()
+	return data
 }
 
 // sideProcess is csdfbmc.serve answering the atoms by the reference glue
@@ -263,7 +252,7 @@ func TestRunFindsWhatCsdfbmcFinds(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			python(t)
-			diagram := diagramJSON(t, ex.puml)
+			diagram := diagramJSON(t, ex.diagram)
 			want := pythonOutcome(t, diagram, ex)
 
 			// Execute

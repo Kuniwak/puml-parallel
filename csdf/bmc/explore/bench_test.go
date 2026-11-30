@@ -10,7 +10,7 @@ import (
 // asks it again, as a walk keeps the answers it was given for itself.
 func benchmarkRun(b *testing.B, name string) {
 	ex := examples[name]
-	m, err := explore.Load(diagramJSON(b, ex.puml))
+	m, err := explore.Load(diagramJSON(b, ex.diagram))
 	if err != nil {
 		b.Fatal(err)
 	}
