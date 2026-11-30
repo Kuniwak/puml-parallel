@@ -53,3 +53,23 @@ func TestFromWireRefusesWhatIsNotInTheTaggedEncoding(t *testing.T) {
 		}
 	}
 }
+
+func TestFromWireReadsAnInstanceAsTheMapOfItsFields(t *testing.T) {
+	got, err := FromWire([]byte(`{"instance": {"fields": [["n", 1]], "at": ["v1"], "views": ["v1", "v2"]}}`))
+	if want := Map(Entry{String("n"), Int(1)}); err != nil || !Equal(got, want) {
+		t.Errorf("FromWire = %v, %v; want %v", got, err, want)
+	}
+}
+
+func TestFromWireRefusesAnInstanceNotOfItsShape(t *testing.T) {
+	for _, text := range []string{
+		`{"instance": {"fields": [["n", 1]], "at": ["v1"]}}`,
+		`{"instance": {"fields": [["n"]], "at": [], "views": []}}`,
+		`{"instance": {"fields": [], "at": [1], "views": []}}`,
+		`{"instance": []}`,
+	} {
+		if v, err := FromWire([]byte(text)); err == nil {
+			t.Errorf("FromWire(%s) = %v, want an error", text, v)
+		}
+	}
+}

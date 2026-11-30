@@ -37,6 +37,9 @@ func fromJSON(w any) (*Value, error) {
 	case json.Number:
 		return number(string(w))
 	case map[string]any:
+		if r, ok := w["instance"].(map[string]any); ok && len(w) == 1 {
+			return instance(r)
+		}
 		if len(w) == 1 {
 			for tag, items := range w {
 				if items, ok := items.([]any); ok {
@@ -114,4 +117,33 @@ func entriesFromJSON(items []any) ([]Entry, error) {
 		entries[i] = Entry{pair[0], pair[1]}
 	}
 	return entries, nil
+}
+
+// instance is the map of the fields of the instance r, {"fields": [[key,
+// value], ...], "at": [VIEW, ...], "views": [VIEW, ...]}. A state holds an
+// instance's fields alone, so its views are read and dropped.
+func instance(r map[string]any) (*Value, error) {
+	fields, ok := r["fields"].([]any)
+	if !ok || len(r) != 3 || !isViews(r["at"]) || !isViews(r["views"]) {
+		return nil, fmt.Errorf("%v is not an instance: fields, at and views", r)
+	}
+	entries, err := entriesFromJSON(fields)
+	if err != nil {
+		return nil, err
+	}
+	return Map(entries...), nil
+}
+
+// isViews says whether w is a list of views, each a string.
+func isViews(w any) bool {
+	vs, ok := w.([]any)
+	if !ok {
+		return false
+	}
+	for _, v := range vs {
+		if _, ok := v.(string); !ok {
+			return false
+		}
+	}
+	return true
 }
