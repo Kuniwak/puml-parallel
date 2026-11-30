@@ -42,8 +42,9 @@ its own beside any glue (csdfbmc.serve --checks CHECKS), whose hello names
 no language, since it reads no atom (csdfbmc.checks_requests). The hello
 of either lists them all. They carry no atom. A BINDING is {NAME: VALUE, ...}: the ghosts
 by name and the state variables before the step, and on a step the
-event's parameters too, each instance of a family as the map of all its
-fields.
+event's parameters too, each instance of a family as the plain map of
+all its fields, without its views, as csdfbmc.values.visible gives it with
+nothing observed.
 
 - {"op": "checks"} -> {"types": {TYPE: {"domain": DOMAIN, "wider":
   DOMAIN}, ...}, "symmetric": [TYPE, ...], "ghosts": [{"name": NAME,
@@ -58,13 +59,17 @@ fields.
   is its domain with each sample extended by the values beyond it. The
   ghosts and the invariants come in the order of the module; READS is the
   names an update or an invariant reads, sorted, or null when it takes any
-  keyword. "environment" says how ENVIRONMENT gives each function it
+  keyword, which may read every name: the walk sends it every name it binds,
+  and an analysis of what the properties read (csdfbmc.checks.property_reads)
+  refuses it. "environment" says how ENVIRONMENT gives each function it
   declares: a truth value, a function of its arguments, or nothing, which
   leaves it to --env.
 - {"op": "decide", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
   {"results": [true | false | null, ...]}: per list of values of its
   arguments, as a glue sees them, the value ENVIRONMENT gives the function,
-  null where it leaves it to --env.
+  null where it leaves it to --env; a function ENVIRONMENT does not declare
+  is an error. The handler never sees --env: the walk gives --env's value
+  to each function decide answers null for.
 - {"op": "apply", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
   {"results": [VALUE, ...]}: per list of values, the value of the function a
   term applies, each instance in it as the map of its fields.
