@@ -6,31 +6,40 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from csdfbmc.model import App, Bound, Builtin, Exists, Field, Free, Index, Lit, free_names, literal_parts, names_of
+from csdfbmc.model import App, Bound, Builtin, Exists, Field, Free, Index, Lit, free_names, literal_parts, literal_path, names_of
 
 
 @dataclass(frozen=True)
 class Bind:
     """The equality at its place in the guard binds the field, or its part
-    key when key is not None, to the value of term."""
+    at path, the keys from the field down, when path is not empty, to the
+    value of term."""
     field: str
-    key: object
+    path: tuple
     term: object
+
+
+def overlaps(p: tuple, q: tuple) -> bool:
+    """Whether the parts at the paths p and q share a part: one path
+    begins the other."""
+    return p[:len(q)] == q[:len(p)]
 
 
 def determine(guard: tuple, fields: list[str], known: set[str], ranged: frozenset) -> dict[int, Bind]:
     """The equalities of guard that bind a field, by their places in it.
 
-    An equality builtin binds a field f, f = t, or its part f.k or f[k]
-    for a literal key k, when t reads no value after the step, not f, and only
+    An equality builtin binds a field f, f = t, or its part at any depth,
+    f.k1.k2… or f[k1][k2]… for literal keys, when t reads no value after the step, not f, and only
     the names known and the fields; a field it reads that nothing has bound
-    yet ranges then. A part f[k] may be bound to a term over other parts of
-    f, read f.j or f["j"]; a part the term of an equality before reads
-    ranges, and reading a part alone does not read the field. A conjunct
+    yet ranges then. A part may be bound to a term over other parts of f
+    that share no part with it, read by literal keys; a part the term of an
+    equality before reads ranges, and so does every part it holds or is
+    held in, and reading a part alone does not read the field. A conjunct
     that binds nothing does not keep a field from binding, wherever it is:
     the conjuncts being pure and raising nothing (README), it is asked
     after the equalities binding what it reads (place). One equality binds
-    a key, the first, and none binds a field whose parts one binds before.
+    a key, the first, none binds a part that holds or is held in a part one binds
+    before, and none binds a field whose parts one binds before.
     A field in ranged, or one the term of an equality before reads, ranges.
     Of the two sides of an equality, the one whose term reads only fields
     before it in fields is bound first."""
@@ -42,17 +51,17 @@ def determine(guard: tuple, fields: list[str], known: set[str], ranged: frozense
     closed: set[str] = set()
     binds: dict[int, Bind] = {}
 
-    def bindable(f: str, key) -> bool:
+    def bindable(f: str, path: tuple) -> bool:
         if f not in order or f in read_by_terms or f in whole or f in closed:
             return False
-        if key is None:
+        if not path:
             return f not in parts and f not in read_parts
-        return key not in parts.get(f, []) and key not in read_parts.get(f, set())
+        return not any(overlaps(path, q) for q in parts.get(f, []) + list(read_parts.get(f, ())))
 
     def read(names: set) -> None:
         for n in names:
             if isinstance(n, tuple) and n[0] in order:
-                read_parts.setdefault(n[0], set()).add(n[1])
+                read_parts.setdefault(n[0], set()).add(_path(n))
         for g in names & order.keys():
             if g in parts:
                 closed.add(g)
@@ -64,28 +73,28 @@ def determine(guard: tuple, fields: list[str], known: set[str], ranged: frozense
         if bind is None:
             continue
         binds[i] = bind
-        if bind.key is None:
-            whole.add(bind.field)
+        if bind.path:
+            parts.setdefault(bind.field, []).append(bind.path)
         else:
-            parts.setdefault(bind.field, []).append(bind.key)
+            whole.add(bind.field)
         read(_literal_reads(bind.term, primed=None))
     return binds
 
 
-def blocked(guard: tuple, fields: list[str], known: set[str], f: str, key) -> object | None:
-    """The first equality of guard that would bind the part key of the
+def blocked(guard: tuple, fields: list[str], known: set[str], f: str, path: tuple) -> object | None:
+    """The first equality of guard that would bind the part at path of the
     field f were it the guard alone, when the guard binds no such part, so
     that an equality before it, binding by a term that reads the part,
     keeps it from binding; None otherwise. No field ranges but those the term of an equality reads before it binds them."""
     def binds(g: tuple) -> bool:
-        return any((b.field, b.key) == (f, key) for b in determine(g, fields, known, frozenset()).values())
+        return any((b.field, b.path) == (f, path) for b in determine(g, fields, known, frozenset()).values())
     if binds(guard):
         return None
     return next((c for c in guard if binds((c,))), None)
 
 
 def _literal_reads(t, primed: bool | None) -> set:
-    """free_names of t, each part with a literal key as (f, k)."""
+    """free_names of t, each part by literal keys as (f, k, …)."""
     return free_names(t, primed=primed, parts=literal_parts(t))
 
 
@@ -99,20 +108,32 @@ def _bind(c, order: dict[str, int], known: set[str], bindable) -> Bind | None:
         level = _level(x)
         if level is None:
             continue
-        f, key = level
+        f, path = level
         reads = _literal_reads(y, primed=False)
         names = names_of(reads)
-        if free_names(y, primed=True) or f in reads or (f, key) in reads or not names <= known | order.keys() or not bindable(f, key):
+        if free_names(y, primed=True) or f in reads or _reads_part(reads, f, path) or not names <= known | order.keys() or not bindable(f, path):
             continue
-        found.append((not all(order[g] < order[f] for g in names & order.keys()), Bind(f, key, y)))
+        found.append((not all(order[g] < order[f] for g in names & order.keys()), Bind(f, path, y)))
     return min(found, key=lambda t: t[0])[1] if found else None
+
+
+def _reads_part(reads: set, f: str, path: tuple) -> bool:
+    """Whether reads, as free_names gives them, read a part of the field f
+    that shares a part with the one at path."""
+    return any(isinstance(n, tuple) and n[0] == f and overlaps(_path(n), path) for n in reads)
+
+
+def _path(name: tuple) -> tuple:
+    """The path of the part name names, (field, key, …), from the field
+    down."""
+    return name[1:]
 
 
 def place(guard: tuple, binds: dict[int, Bind], levels: list) -> tuple[list, int]:
     """(the steps of guard, the number of leading steps the product asks).
 
     levels names the levels of the product in order: a field that ranges,
-    or (field, key) for a part of one that ranges. A step is (the depth of
+    or (field, key, …) for a part of one that ranges. A step is (the depth of
     the levels it reads, its place in guard, its Bind or None), in guard's
     order but for a conjunct that binds nothing and reads what a later
     equality binds, which follows that equality (_bound_first); the depth never decreases, and the last equality binding a part
@@ -125,7 +146,7 @@ def place(guard: tuple, binds: dict[int, Bind], levels: list) -> tuple[list, int
     for d, name in enumerate(levels):
         if isinstance(name, tuple):
             depth[name[0]] = d + 1
-    last_part = {b.field: i for i, b in binds.items() if b.key is not None}
+    last_part = {b.field: i for i, b in binds.items() if b.path}
     steps, at = [], 0
     for i in _bound_first(guard, binds, last_part):
         c, b = guard[i], binds.get(i)
@@ -144,17 +165,14 @@ def _bound_first(guard: tuple, binds: dict[int, Bind], last_part: dict[str, int]
     such equality, so that it reads them bound; the conjuncts being pure
     and raising nothing (README), the order they are asked in does not
     matter."""
-    at: dict = {}
-    for j, b in binds.items():
-        at[(b.field, b.key)] = j
-        if b.key is None:
-            at[b.field] = j
+    whole = {b.field: j for j, b in binds.items() if not b.path}
     after: dict[int, list] = {}
     order = []
     for i, c in enumerate(guard):
         if i not in binds:
             reads = _literal_reads(c, primed=False)
-            places = [at[n] for n in reads | names_of(reads) if n in at]
+            places = [whole[f] for f in names_of(reads) if f in whole]
+            places += [j for j, b in binds.items() if b.path and _reads_part(reads, b.field, b.path)]
             places += [last_part[f] for f in reads if f in last_part]
             j = max(places, default=-1)
             if j > i:
@@ -166,9 +184,9 @@ def _bound_first(guard: tuple, binds: dict[int, Bind], last_part: dict[str, int]
 
 
 def part_reads(t, parts) -> set:
-    """What t reads before the step: free_names, with a part f.k or
-    f["k"] of f, k a literal, as (f, k) when (f, k) is in parts; a part of
-    a part reads the outer part."""
+    """What t reads before the step: free_names, with a part of f at any
+    depth by literal keys, f.k1.k2… or f["k1"]["k2"]…, as (f, k1, k2, …)
+    when that is in parts; a part of such a part reads it."""
     return free_names(t, primed=False, parts=parts)
 
 
@@ -184,7 +202,7 @@ def decides_early(guard: tuple, levels: list, steps: list, f: str) -> bool:
 def draws(guard: tuple, levels: list, known: set[str]) -> dict[int, object]:
     """The levels a membership of guard decides, by their places in
     levels, each with the map term m of the first @in(t, m) where t is the
-    level, a field or a part of one with a literal key, and m reads only
+    level, a field or a part of one at any depth by literal keys, and m reads only
     the names known before the step. The values of such a level outside m
     make the guard false, so drawing the level from m drops only values
     evaluating the guard in full would reject; the conjuncts being pure
@@ -203,26 +221,22 @@ def draws(guard: tuple, levels: list, known: set[str]) -> dict[int, object]:
 
 def _level_of(t, levels: list, names: set) -> int | None:
     """The place in levels of the level t is, a field or a part of one with
-    a literal key; None when t is no level."""
-    read = part_reads(t, names)
-    return levels.index(next(iter(read))) if _is_level(t) and len(read) == 1 and read <= names else None
+    literal keys; None when t is no level."""
+    found = _level(t)
+    if found is None:
+        return None
+    name = (found[0],) + found[1] if found[1] else found[0]
+    return levels.index(name) if name in names else None
 
 
-def _level(t) -> tuple[str, object] | None:
-    """(f, None) when t is a variable f before the step, (f, k) when it is
-    a part of one by a literal key, f.k or f[k]; None otherwise."""
-    if isinstance(t, Free) and not t.primed:
-        return t.name, None
-    if isinstance(t, Field) and isinstance(t.of, Free) and not t.of.primed:
-        return t.of.name, t.name
-    if isinstance(t, Index) and isinstance(t.map, Free) and not t.map.primed and isinstance(t.key, Lit):
-        return t.map.name, t.key.value
-    return None
-
-
-def _is_level(t) -> bool:
-    """Whether t is a field, or a part of one by a literal key."""
-    return _level(t) is not None
+def _level(t) -> tuple[str, tuple] | None:
+    """(f, ()) when t is a variable f before the step, (f, (k1, k2, …))
+    when it is a part of one at any depth by literal keys, f.k1.k2… or
+    f["k1"]["k2"]…; None otherwise."""
+    if isinstance(t, Free):
+        return None if t.primed else (t.name, ())
+    found = literal_path(t)
+    return None if found is None or found[0].primed else (found[0].name, found[1])
 
 
 @dataclass(frozen=True)
@@ -246,12 +260,13 @@ def keyed(guard: tuple, levels: list, known: set[str]) -> Keyed | None:
     parts no key of m gives make the guard false, and drawing them from
     m's keys drops only values evaluating the guard in full would reject;
     the conjuncts being pure and raising nothing (README), the order they
-    are asked in does not matter."""
+    are asked in does not matter. A field a part of a part of which ranges
+    is not drawn."""
     for i, c in enumerate(guard):
         if not isinstance(c, Exists):
             for f, m in _keyings(c):
                 places = tuple(d for d, name in enumerate(levels) if isinstance(name, tuple) and name[0] == f)
-                if places and _over(m, known, set()):
+                if places and all(len(_path(levels[d])) == 1 for d in places) and _over(m, known, set()):
                     return Keyed(i, f, places, tuple(levels[d][1] for d in places), m)
     return None
 
@@ -298,7 +313,7 @@ def witness(guard: tuple, levels: list, known: set[str]) -> Witness | None:
     its body is @in(j, m), j its bound name and m a term over the names
     known before the step, which may apply environment functions, as an
     equality that binds may (determine), then equalities, each of a level not bound before in
-    it, a field or a part of one with a literal key, and a term over j
+    it, a field or a part of one at any depth by literal keys, and a term over j
     and the names known, which may apply environment functions too; and the levels it binds are
     next to each other in levels. The values of those levels no entry
     gives make the ∃, and so the guard, false, so drawing them from the

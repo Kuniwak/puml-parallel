@@ -189,17 +189,16 @@ def is_primed(t: Term) -> bool:
 
 def free_names(t, primed: bool | None = None, parts=frozenset()) -> set:
     """The free variables of a term or formula, those primed or not when
-    primed says which; a part of a variable, f.k or f["k"] with k a
-    literal, as (f, k) instead when (f, k) is in parts, and a part of that
-    part as it."""
+    primed says which; a part of a variable at any depth, f.k1.k2… or
+    f["k1"]["k2"]… with every key a literal, as (f, k1, k2, …) instead when
+    that is in parts, and a part of that part as it."""
     out: set = set()
 
     def walk(x):
         if parts and isinstance(x, (Field, Index)):
-            f = x.of if isinstance(x, Field) else x.map
-            key = x.name if isinstance(x, Field) else x.key.value if isinstance(x.key, Lit) else None
-            if isinstance(f, Free) and (primed is None or f.primed == primed) and (f.name, key) in parts:
-                out.add((f.name, key))
+            name = literal_path(x)
+            if name is not None and (primed is None or name[0].primed == primed) and (name[0].name,) + name[1] in parts:
+                out.add((name[0].name,) + name[1])
                 return
         if isinstance(x, Free):
             if primed is None or x.primed == primed:
@@ -223,10 +222,28 @@ def free_names(t, primed: bool | None = None, parts=frozenset()) -> set:
 
 
 def literal_parts(t) -> set:
-    """The parts with a literal key t reads, f.k or f["k"] of a variable f,
-    as (f, k): the parts free_names may read as parts."""
-    out = {(x.of.name, x.name) for x in terms(t) if isinstance(x, Field) and isinstance(x.of, Free)}
-    return out | {(x.map.name, x.key.value) for x in terms(t) if isinstance(x, Index) and isinstance(x.map, Free) and isinstance(x.key, Lit)}
+    """The parts with literal keys t reads, f.k1.k2… or f["k1"]["k2"]… of a
+    variable f at any depth, as (f, k1, k2, …): the parts free_names may
+    read as parts."""
+    paths = (literal_path(x) for x in terms(t) if isinstance(x, (Field, Index)))
+    return {(p[0].name,) + p[1] for p in paths if p is not None}
+
+
+def literal_path(t) -> tuple | None:
+    """(the variable, the keys from it down) when t is a part of a variable
+    at any depth with every key a literal, f.k1.k2… or f["k1"]["k2"]…;
+    None otherwise."""
+    keys: list = []
+    while isinstance(t, (Field, Index)):
+        if isinstance(t, Field):
+            keys.append(t.name)
+            t = t.of
+        elif isinstance(t.key, Lit):
+            keys.append(t.key.value)
+            t = t.map
+        else:
+            return None
+    return (t, tuple(reversed(keys))) if isinstance(t, Free) and keys else None
 
 
 def names_of(reads: set) -> set:

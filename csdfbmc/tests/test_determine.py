@@ -25,43 +25,62 @@ def part(f, k):
     return Index(Free(f), Lit(json.dumps(k)))
 
 
+def part2(f, k, j):
+    return Index(part(f, k), Lit(json.dumps(j)))
+
+
 V, W, N = Free("v"), Free("w"), Free("n")
 
 
 class DetermineTest(unittest.TestCase):
     def test_the_equalities_that_bind_a_field_by_their_places(self):
         tests = {
-            "an equality over the state": ([eq(V, N)], {0: Bind("v", None, N)}),
-            "either side": ([eq(N, V)], {0: Bind("v", None, N)}),
-            "after a conjunct over the state": ([other("n"), eq(V, N)], {1: Bind("v", None, N)}),
-            "after a conjunct over a later field": ([other("w"), eq(V, N)], {1: Bind("v", None, N)}),
-            "after a conjunct that reads the field": ([other("v"), eq(V, N)], {1: Bind("v", None, N)}),
-            "a field read before, bound": ([other("w"), eq(V, W)], {1: Bind("w", None, V)}),
+            "an equality over the state": ([eq(V, N)], {0: Bind("v", (), N)}),
+            "either side": ([eq(N, V)], {0: Bind("v", (), N)}),
+            "after a conjunct over the state": ([other("n"), eq(V, N)], {1: Bind("v", (), N)}),
+            "after a conjunct over a later field": ([other("w"), eq(V, N)], {1: Bind("v", (), N)}),
+            "after a conjunct that reads the field": ([other("v"), eq(V, N)], {1: Bind("v", (), N)}),
+            "a field read before, bound": ([other("w"), eq(V, W)], {1: Bind("w", (), V)}),
             "a term over the field itself": ([eq(V, Index(V, N))], {}),
             "a term over a value after the step": ([eq(V, Free("n", primed=True))], {}),
             "a term over an unknown name": ([eq(V, Free("z"))], {}),
-            "two fields, the later bound to the earlier": ([eq(V, W)], {0: Bind("w", None, V)}),
-            "the first equality of a field": ([eq(V, N), eq(V, W)], {0: Bind("v", None, N), 1: Bind("w", None, V)}),
-            "a field bound reads as bound": ([eq(V, N), eq(W, V)], {0: Bind("v", None, N), 1: Bind("w", None, V)}),
+            "two fields, the later bound to the earlier": ([eq(V, W)], {0: Bind("w", (), V)}),
+            "the first equality of a field": ([eq(V, N), eq(V, W)], {0: Bind("v", (), N), 1: Bind("w", (), V)}),
+            "a field bound reads as bound": ([eq(V, N), eq(W, V)], {0: Bind("v", (), N), 1: Bind("w", (), V)}),
             "parts": ([eq(part("v", "x"), N), eq(part("v", "y"), N)],
-                      {0: Bind("v", "x", N), 1: Bind("v", "y", N)}),
+                      {0: Bind("v", ("x",), N), 1: Bind("v", ("y",), N)}),
             "parts apart by a conjunct over others": ([eq(part("v", "x"), N), other("n", "w"), eq(part("v", "y"), N)],
-                                                      {0: Bind("v", "x", N), 2: Bind("v", "y", N)}),
+                                                      {0: Bind("v", ("x",), N), 2: Bind("v", ("y",), N)}),
             "a part after a conjunct that reads the field": ([eq(part("v", "x"), N), other("v"), eq(part("v", "y"), N)],
-                                                             {0: Bind("v", "x", N), 2: Bind("v", "y", N)}),
+                                                             {0: Bind("v", ("x",), N), 2: Bind("v", ("y",), N)}),
             "parts written as fields": ([eq(Field(V, "x"), N), eq(part("v", "y"), N)],
-                                        {0: Bind("v", "x", N), 1: Bind("v", "y", N)}),
-            "a key bound once": ([eq(part("v", "x"), N), eq(part("v", "x"), N)], {0: Bind("v", "x", N)}),
-            "the whole after its parts": ([eq(part("v", "x"), N), eq(V, N)], {0: Bind("v", "x", N)}),
-            "a part over another part": ([eq(part("v", "y"), Index(N, part("v", "x")))], {0: Bind("v", "y", Index(N, part("v", "x")))}),
+                                        {0: Bind("v", ("x",), N), 1: Bind("v", ("y",), N)}),
+            "a key bound once": ([eq(part("v", "x"), N), eq(part("v", "x"), N)], {0: Bind("v", ("x",), N)}),
+            "the whole after its parts": ([eq(part("v", "x"), N), eq(V, N)], {0: Bind("v", ("x",), N)}),
+            "a part over another part": ([eq(part("v", "y"), Index(N, part("v", "x")))], {0: Bind("v", ("y",), Index(N, part("v", "x")))}),
             "a part over itself": ([eq(part("v", "x"), Index(N, part("v", "x")))], {}),
             "a part after a conjunct that reads another part": ([reads(part("v", "x")), eq(part("v", "y"), N)],
-                                                                 {1: Bind("v", "y", N)}),
-            "a part after a conjunct that reads it": ([reads(part("v", "x")), eq(part("v", "x"), N)], {1: Bind("v", "x", N)}),
+                                                                 {1: Bind("v", ("y",), N)}),
+            "a part after a conjunct that reads it": ([reads(part("v", "x")), eq(part("v", "x"), N)], {1: Bind("v", ("x",), N)}),
             "a part a binding read before": ([eq(part("v", "y"), part("v", "x")), eq(part("v", "x"), N)],
-                                             {0: Bind("v", "y", part("v", "x"))}),
-            "the whole after a conjunct that reads a part": ([reads(part("v", "x")), eq(V, N)], {1: Bind("v", None, N)}),
-            "a field a binding read before": ([eq(W, V), eq(V, N)], {0: Bind("w", None, V)}),
+                                             {0: Bind("v", ("y",), part("v", "x"))}),
+            "the whole after a conjunct that reads a part": ([reads(part("v", "x")), eq(V, N)], {1: Bind("v", (), N)}),
+            "a field a binding read before": ([eq(W, V), eq(V, N)], {0: Bind("w", (), V)}),
+            "a part of a part": ([eq(part2("v", "x", "y"), N)], {0: Bind("v", ("x", "y"), N)}),
+            "a part of a part written as fields": ([eq(Field(Field(V, "x"), "y"), N)], {0: Bind("v", ("x", "y"), N)}),
+            "parts of a part": ([eq(part2("v", "x", "y"), N), eq(part2("v", "x", "z"), N), eq(part("v", "u"), N)],
+                                {0: Bind("v", ("x", "y"), N), 1: Bind("v", ("x", "z"), N), 2: Bind("v", ("u",), N)}),
+            "a part of a part over another": ([eq(part2("v", "x", "y"), part2("v", "x", "z"))],
+                                              {0: Bind("v", ("x", "y"), part2("v", "x", "z"))}),
+            "a part of a part over the part": ([eq(part2("v", "x", "y"), Index(N, part("v", "x")))], {}),
+            "a part after a part of it": ([eq(part2("v", "x", "y"), N), eq(part("v", "x"), N)], {0: Bind("v", ("x", "y"), N)}),
+            "a part of a part after the part": ([eq(part("v", "x"), N), eq(part2("v", "x", "y"), N)], {0: Bind("v", ("x",), N)}),
+            "a part of a part a binding read before": ([eq(part("v", "u"), part2("v", "x", "y")), eq(part2("v", "x", "y"), N)],
+                                                       {0: Bind("v", ("u",), part2("v", "x", "y"))}),
+            "a part of a part a binding before reads the part of": ([eq(part("v", "u"), part("v", "x")), eq(part2("v", "x", "y"), N)],
+                                                                   {0: Bind("v", ("u",), part("v", "x"))}),
+            "three keys deep": ([eq(Index(part2("v", "x", "y"), Lit(json.dumps("z"))), N)], {0: Bind("v", ("x", "y", "z"), N)}),
+            "a part of a part with a key not literal": ([eq(Index(part("v", "x"), N), N)], {}),
         }
         for name, (guard, want) in tests.items():
             with self.subTest(name):
@@ -89,12 +108,14 @@ class BlockedTest(unittest.TestCase):
             "an equality that binds": ([eq(part("v", "x"), N), other("v")], None),
             "another key": ([by_x, eq(part("v", "z"), N)], None),
             "no equality": ([by_x], None),
+            "a part of a part": ([eq(part("v", "u"), part2("v", "x", "y")), eq(part2("v", "x", "y"), N)], eq(part2("v", "x", "y"), N)),
             "a term no order lets bind": ([by_x, eq(part("v", "x"), Free("n", primed=True))], None),
         }
         for name, (guard, want) in tests.items():
             with self.subTest(name):
                 # Execute
-                got = blocked(tuple(guard), ["v"], {"n"}, "v", "x")
+                path = ("x", "y") if name == "a part of a part" else ("x",)
+                got = blocked(tuple(guard), ["v"], {"n"}, "v", path)
 
                 # Assert
                 self.assertEqual(want, got)
@@ -102,21 +123,21 @@ class BlockedTest(unittest.TestCase):
 
 class PlaceTest(unittest.TestCase):
     def test_each_conjunct_is_a_step_at_the_depth_of_what_it_reads_in_the_guard_s_order(self):
-        x, y = Bind("v", "x", N), Bind("v", "y", W)
+        x, y = Bind("v", ("x",), N), Bind("v", ("y",), W)
         tests = {
             "no levels, so the caller's": ([other("n")], {}, [], [(0, 0, None)], 0),
             "the depth of the field read": ([other("n"), other("w")], {}, ["v", "w"], [(0, 0, None), (2, 1, None)], 1),
             "never shallower than the step before": ([other("w"), other("v")], {}, ["v", "w"],
                                                      [(2, 0, None), (2, 1, None)], 0),
-            "a binding at the last depth is asked": ([other("w"), eq(V, W), other("v")], {1: Bind("v", None, W)}, ["w"],
-                                                     [(1, 0, None), (1, 1, Bind("v", None, W)), (1, 2, None)], 2),
-            "a term over a field bound before": ([eq(V, N), eq(W, V)], {0: Bind("v", None, N), 1: Bind("w", None, V)}, [],
-                                                 [(0, 0, Bind("v", None, N)), (0, 1, Bind("w", None, V))], 2),
-            "a conjunct reading a field bound later, after the binding": ([other("v"), eq(V, N)], {1: Bind("v", None, N)}, [],
-                                                                          [(0, 1, Bind("v", None, N)), (0, 0, None)], 1),
+            "a binding at the last depth is asked": ([other("w"), eq(V, W), other("v")], {1: Bind("v", (), W)}, ["w"],
+                                                     [(1, 0, None), (1, 1, Bind("v", (), W)), (1, 2, None)], 2),
+            "a term over a field bound before": ([eq(V, N), eq(W, V)], {0: Bind("v", (), N), 1: Bind("w", (), V)}, [],
+                                                 [(0, 0, Bind("v", (), N)), (0, 1, Bind("w", (), V))], 2),
+            "a conjunct reading a field bound later, after the binding": ([other("v"), eq(V, N)], {1: Bind("v", (), N)}, [],
+                                                                          [(0, 1, Bind("v", (), N)), (0, 0, None)], 1),
             "a conjunct reading a part bound later, after the binding": ([reads(part("v", "x")), other("n"), eq(part("v", "x"), N)],
-                                                                         {2: Bind("v", "x", N)}, [("v", "z")],
-                                                                         [(0, 1, None), (1, 2, Bind("v", "x", N)), (1, 0, None)], 2),
+                                                                         {2: Bind("v", ("x",), N)}, [("v", "z")],
+                                                                         [(0, 1, None), (1, 2, Bind("v", ("x",), N)), (1, 0, None)], 2),
             "the last part reads the parts that range": ([eq(part("v", "x"), N), eq(part("v", "y"), W)], {0: x, 1: y},
                                                          ["w", ("v", "z")], [(0, 0, x), (2, 1, y)], 2),
         }
@@ -147,6 +168,19 @@ class PartReadsTest(unittest.TestCase):
                 # Execute / Assert
                 self.assertEqual(want, part_reads(t, parts))
 
+    def test_a_part_of_a_part_among_the_parts_is_read_as_that_part(self):
+        parts = {("r", "a", "c"), ("r", "a", "d")}
+        tests = {
+            "as fields": (Field(Field(Free("r"), "a"), "c"), {("r", "a", "c")}),
+            "as entries": (Index(part("r", "a"), Lit(json.dumps("c"))), {("r", "a", "c")}),
+            "a part of it": (Field(Field(Field(Free("r"), "a"), "c"), "e"), {("r", "a", "c")}),
+            "the outer part, not among them": (Field(Free("r"), "a"), {"r"}),
+        }
+        for name, (t, want) in tests.items():
+            with self.subTest(name):
+                # Execute / Assert
+                self.assertEqual(want, part_reads(t, parts))
+
 
 class DecidesEarlyTest(unittest.TestCase):
     def test_a_field_s_parts_range_one_by_one_only_when_a_step_reads_one_before_the_last(self):
@@ -168,7 +202,7 @@ class DrawsTest(unittest.TestCase):
     def test_a_level_a_leading_membership_decides_is_drawn_from_the_map(self):
         M = Free("m")
         k = Field(Free("r"), "k")
-        levels = ["v", ("r", "k"), ("r", "a")]
+        levels = ["v", ("r", "k"), ("r", "a"), ("r", "a", "c")]
         tests = {
             "a field": ([Builtin("in", (V, M))], {0: M}),
             "a part read as a field": ([Builtin("in", (k, M))], {1: M}),
@@ -180,6 +214,7 @@ class DrawsTest(unittest.TestCase):
             "not a level": ([Builtin("in", (N, M))], {}),
             "a part of a part": ([Builtin("in", (Field(k, "z"), M))], {}),
             "a non-membership": ([Builtin("notin", (V, M))], {}),
+            "a part of a part that is a level": ([Builtin("in", (Field(Field(Free("r"), "a"), "c"), M))], {3: M}),
             "after a conjunct reading the level": ([other_of(k), Builtin("in", (k, M))], {1: M}),
             "after a conjunct reading the whole record": ([other("r"), Builtin("in", (k, M))], {1: M}),
             "after a conjunct reading a later level": ([other_of(Field(Free("r"), "a")), Builtin("in", (k, M))], {1: M}),
@@ -195,7 +230,7 @@ class WitnessTest(unittest.TestCase):
         M, J = Free("m"), Bound(0)
         k, a, b = Field(Free("r"), "k"), Field(Free("r"), "a"), Field(Free("r"), "b")
         idk, x = Field(Index(M, J), "id"), Field(Index(M, J), "x")
-        levels = ["v", ("r", "k"), ("r", "a"), ("r", "b")]
+        levels = ["v", ("r", "k"), ("r", "a"), ("r", "b"), ("r", "c", "d")]
 
         def some(*body):
             return Exists("K", (Builtin("in", (J, M)),) + body)
@@ -222,6 +257,7 @@ class WitnessTest(unittest.TestCase):
             "no equality": ([some()], None),
             "after a conjunct reading a level it binds": ([other_of(k), some(eq(k, idk))], Witness(1, (1,), M, "K", (idk,))),
             "after a conjunct reading a later level": ([other_of(b), some(eq(k, idk))], Witness(1, (1,), M, "K", (idk,))),
+            "a part of a part": ([some(eq(Field(Field(Free("r"), "c"), "d"), x))], Witness(0, (4,), M, "K", (x,))),
         }
         for name, (guard, want) in tests.items():
             with self.subTest(name):
@@ -255,6 +291,10 @@ class KeyedTest(unittest.TestCase):
             with self.subTest(name):
                 # Execute / Assert
                 self.assertEqual(want, keyed(tuple(guard), levels, {"m", "n"}))
+
+    def test_the_parts_of_a_record_some_part_of_a_part_of_which_ranges_are_not_drawn(self):
+        # Execute / Assert
+        self.assertIsNone(keyed((Builtin("in", (Free("r"), Free("m"))),), ["v", ("r", "a", "c"), ("r", "d")], {"m"}))
 
 
 if __name__ == "__main__":
