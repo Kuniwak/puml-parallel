@@ -1,0 +1,121 @@
+package layout
+
+import (
+	"fmt"
+	"math"
+	"testing"
+
+	"pgregory.net/rapid"
+)
+
+func overlaps(a, b Rect) bool {
+	const eps = 1e-6
+	return a.X < b.X+b.W-eps && b.X < a.X+a.W-eps && a.Y < b.Y+b.H-eps && b.Y < a.Y+a.H-eps
+}
+
+func onBorder(p Point, r Rect) bool {
+	const eps = 1e-6
+	inX := p.X >= r.X-eps && p.X <= r.X+r.W+eps
+	inY := p.Y >= r.Y-eps && p.Y <= r.Y+r.H+eps
+	onX := math.Abs(p.X-r.X) < eps || math.Abs(p.X-r.X-r.W) < eps
+	onY := math.Abs(p.Y-r.Y) < eps || math.Abs(p.Y-r.Y-r.H) < eps
+	return inX && inY && (onX || onY)
+}
+
+func boxes(nodes []lNode, res lResult) (ext, core []Rect) {
+	for i, n := range nodes {
+		p := res.nodes[i]
+		ext = append(ext, Rect{X: p.X, Y: p.Y, W: n.w, H: n.h})
+		core = append(core, Rect{X: p.X + n.core.X, Y: p.Y + n.core.Y, W: n.core.W, H: n.core.H})
+	}
+	return ext, core
+}
+
+func TestLayeredPutsALabelBetweenTheEndsOfItsEdge(t *testing.T) {
+	nodes := []lNode{box(60, 30), box(60, 30)}
+	edges := []lEdge{{from: 0, to: 1, label: &Point{X: 40, Y: 20}}}
+	res := layered(nodes, edges)
+	ext, _ := boxes(nodes, res)
+	label := res.routes[0].label
+	if !(ext[0].Y+ext[0].H <= label.Y && label.Y+label.H <= ext[1].Y) {
+		t.Errorf("label %v is not between %v and %v", label, ext[0], ext[1])
+	}
+}
+
+func TestLayeredRoutesABackEdgeUpwards(t *testing.T) {
+	nodes := []lNode{box(60, 30), box(60, 30)}
+	edges := []lEdge{{from: 0, to: 1}, {from: 1, to: 0}}
+	res := layered(nodes, edges)
+	back := res.routes[1]
+	if back.tip.Y >= back.d[0].Pts[0].Y {
+		t.Errorf("the back edge goes from %v down to %v", back.d[0].Pts[0], back.tip)
+	}
+}
+
+func box(w, h float64) lNode {
+	return lNode{w: w, h: h, core: Rect{W: w, H: h}}
+}
+
+// TestLayeredKeepsBoxesAndLabelsApart is the promise a drawing's reader
+// relies on: no box or label of a laid-out graph covers another, and every
+// edge runs from the box of its source to the box of its target.
+func TestLayeredKeepsBoxesAndLabelsApart(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		n := rapid.IntRange(1, 7).Draw(t, "n")
+		var nodes []lNode
+		for i := range n {
+			w := rapid.Float64Range(10, 120).Draw(t, fmt.Sprintf("w%d", i))
+			h := rapid.Float64Range(10, 80).Draw(t, fmt.Sprintf("h%d", i))
+			// The core is a part of the box, as a state with self-loops
+			// beside it is.
+			cw := rapid.Float64Range(5, w).Draw(t, fmt.Sprintf("cw%d", i))
+			nodes = append(nodes, lNode{w: w, h: h, core: Rect{X: 0, Y: 0, W: cw, H: h}})
+		}
+		m := rapid.IntRange(0, 10).Draw(t, "m")
+		var edges []lEdge
+		for i := range m {
+			from := rapid.IntRange(0, n-1).Draw(t, fmt.Sprintf("from%d", i))
+			to := rapid.IntRange(0, n-1).Draw(t, fmt.Sprintf("to%d", i))
+			if from == to {
+				continue
+			}
+			e := lEdge{from: from, to: to, hidden: rapid.Bool().Draw(t, fmt.Sprintf("hidden%d", i))}
+			if !e.hidden && rapid.Bool().Draw(t, fmt.Sprintf("labelled%d", i)) {
+				e.label = &Point{X: rapid.Float64Range(5, 150).Draw(t, fmt.Sprintf("lw%d", i)), Y: rapid.Float64Range(5, 60).Draw(t, fmt.Sprintf("lh%d", i))}
+			}
+			edges = append(edges, e)
+		}
+
+		res := layered(nodes, edges)
+
+		ext, core := boxes(nodes, res)
+		things := append([]Rect{}, ext...)
+		for i, e := range edges {
+			r := res.routes[i]
+			if e.hidden {
+				continue
+			}
+			if e.label != nil {
+				things = append(things, r.label)
+			}
+			if start := r.d[0].Pts[0]; !onBorder(start, core[e.from]) {
+				t.Fatalf("edge %d starts at %v, off the box %v", i, start, core[e.from])
+			}
+			if !onBorder(r.tip, core[e.to]) {
+				t.Fatalf("edge %d ends at %v, off the box %v", i, r.tip, core[e.to])
+			}
+		}
+		for i := range things {
+			for j := range i {
+				if overlaps(things[i], things[j]) {
+					t.Fatalf("%v and %v overlap", things[j], things[i])
+				}
+			}
+		}
+		for _, r := range things {
+			if r.X < -1e-6 || r.Y < -1e-6 || r.X+r.W > res.w+1e-6 || r.Y+r.H > res.h+1e-6 {
+				t.Fatalf("%v is outside the drawing %vx%v", r, res.w, res.h)
+			}
+		}
+	})
+}
