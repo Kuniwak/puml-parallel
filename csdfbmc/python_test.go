@@ -31,10 +31,14 @@ func python(t *testing.T) string {
 // pythonCommand runs the interpreter with args, as PythonArgs gives them,
 // watched: a run still going a minute before the test binary's deadline
 // writes every thread's traceback to its standard error and exits, so a hang
-// names where it waits instead of being killed silently.
+// names where it waits instead of being killed silently. Its pool workers,
+// watched too, write theirs a few seconds before, and how each ends.
 func pythonCommand(t *testing.T, args []string) *exec.Cmd {
 	t.Helper()
-	cmd := exec.Command(python(t), watched(secondsLeft(t), args)...)
+	seconds := secondsLeft(t)
+	cmd := exec.Command(python(t), watched(seconds, args)...)
+	workerDeadline := time.Now().Add(time.Duration(seconds*float64(time.Second)) - 5*time.Second)
+	cmd.Env = append(os.Environ(), "CSDFBMC_WORKER_DEADLINE="+strconv.FormatFloat(float64(workerDeadline.UnixNano())/1e9, 'f', 3, 64))
 	// A process python3 leaves behind holding its output, such as a pool
 	// worker in a session of its own, would keep the output open, and
 	// hide the watchdog's tracebacks with it, until the test binary's

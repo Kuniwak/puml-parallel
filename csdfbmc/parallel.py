@@ -13,10 +13,12 @@ from __future__ import annotations
 import argparse
 import collections
 import contextlib
+import faulthandler
 import multiprocessing
 import multiprocessing.pool
 import os
 import signal
+import time
 from collections.abc import Callable, Iterable, Iterator
 
 from csdfbmc import cli, protocol
@@ -31,6 +33,8 @@ _explorer = None
 _failed: Exception | None = None
 _index: dict[int, int] = {}
 _stack = contextlib.ExitStack()
+# Whether this worker writes how it ends (_watch).
+_watched = False
 
 # The states a task expands, and the tasks given out ahead of the walk per
 # worker: small enough that the walk soon has the first of them, enough to
@@ -43,8 +47,30 @@ def _ended(signum, _frame):
     first, running no more of its code. An exception raised here could
     land in the worker's own exit, whose cleanup swallows it, and leave
     the pool waiting for the worker forever."""
+    _said("SIGTERM")
     protocol.kill_commands()
+    _said("exiting")
     os._exit(128 + signum)
+
+
+def _watch() -> None:
+    """Under the deadline CSDFBMC_WORKER_DEADLINE gives, a time.time(), as
+    the tests give it: a worker still running then writes every thread's
+    traceback to its standard error, and it writes how it ends (_ended)."""
+    global _watched
+    deadline = os.environ.get("CSDFBMC_WORKER_DEADLINE")
+    if deadline is None:
+        return
+    _watched = True
+    # One started past the deadline is not what the tests wait for.
+    if (left := float(deadline) - time.time()) > 0:
+        faulthandler.dump_traceback_later(left)
+
+
+def _said(what: str) -> None:
+    """Writes what this worker does to its standard error, if watched."""
+    if _watched:
+        os.write(2, f"csdfbmc worker {os.getpid()}: {what}\n".encode())
 
 
 def _start(a: argparse.Namespace) -> None:
@@ -59,6 +85,7 @@ def _start(a: argparse.Namespace) -> None:
     os.setsid()
     # The pool stops a worker with SIGTERM: it ends at once (_ended).
     signal.signal(signal.SIGTERM, _ended)
+    _watch()
     try:
         _explorer = cli.explorer(a, *_stack.enter_context(cli.opened(a)))
         _index = {id(e): i for i, e in enumerate(_explorer.d.edges)}
