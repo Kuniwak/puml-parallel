@@ -762,3 +762,43 @@ func main() {
 		t.Errorf("want %q, got %q", want, got)
 	}
 }
+
+func TestAFieldReceivedThatTheGuardEquatesToAValueIsSent(t *testing.T) {
+	out := run(t, `@startuml Peek
+state "a" as a
+a : v ; Nat
+[*] --> a : @eq(v', 3)
+a --> a : peek?x ; @eq(x, v)
+
+note as channels
+  channel peek : Nat
+end note
+@enduml
+`, `package main
+
+import (
+	"fmt"
+	"time"
+)
+
+type Nat = int
+
+func main() {
+	env := StartPeek()
+	done := make(chan any)
+	go func() {
+		_, vs := env.Choose(Offer{Channel: "peek", Fields: []Field{Any}})
+		done <- vs[0]
+	}()
+	select {
+	case v := <-done:
+		fmt.Println(v)
+	case <-time.After(2 * time.Second):
+		fmt.Println("deadlock")
+	}
+}
+`)
+	if got, want := strings.TrimSpace(out), "3"; got != want {
+		t.Errorf("want %q, got %q", want, got)
+	}
+}

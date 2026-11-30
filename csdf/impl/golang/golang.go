@@ -321,7 +321,7 @@ func (g *process) edge(e core.Edge) (offer, step string, err error) {
 	fields := make([]string, len(e.Event.Fields))
 	for i, f := range e.Event.Fields {
 		if !f.Send {
-			fields[i] = "Any"
+			fields[i] = g.received(e, f.Name, append(slices.Clone(e.Guard.Conjuncts), conds.Conjuncts...))
 			continue
 		}
 		if !slices.Contains(g.d.Vars[e.Src], f.Name) {
@@ -331,7 +331,7 @@ func (g *process) edge(e core.Edge) (offer, step string, err error) {
 	}
 	var o strings.Builder
 	fmt.Fprintf(&o, "Offer{Channel: %q, Fields: []Field{%s}", e.Event.Channel, strings.Join(fields, ", "))
-	if checks := g.checkedBindings(e, gsc.used); checks != "" || cond != "true" {
+	if checks := g.checkedBindings(e, gsc.used, "false", true); checks != "" || cond != "true" {
 		fmt.Fprintf(&o, ", Guard: func(vs []any) bool {\n%sreturn %s\n}", checks, cond)
 	}
 	o.WriteString("},\n")
@@ -350,9 +350,10 @@ func (g *process) edge(e core.Edge) (offer, step string, err error) {
 }
 
 // checkedBindings declare the fields of e that used holds, from the values
-// vs, and return false from the guard when a value received is not of the
-// type of its field, which the process does not offer.
-func (g *process) checkedBindings(e core.Edge, used map[string]bool) string {
+// vs, and return fail when a value received is not of the type of its
+// field, which the process does not offer; every field received is checked
+// when all.
+func (g *process) checkedBindings(e core.Edge, used map[string]bool, fail string, all bool) string {
 	var b strings.Builder
 	for i, f := range e.Event.Fields {
 		if f.Send {
@@ -364,12 +365,60 @@ func (g *process) checkedBindings(e core.Edge, used map[string]bool) string {
 			fmt.Fprintf(&b, "%s := vs[%d]\n", localName(f.Name), i)
 		case t.IsAny():
 		case used[f.Name]:
-			fmt.Fprintf(&b, "%s, ok := vs[%d].(%s)\nif !ok {\nreturn false\n}\n", localName(f.Name), i, goType(t))
-		default:
-			fmt.Fprintf(&b, "if _, ok := vs[%d].(%s); !ok {\nreturn false\n}\n", i, goType(t))
+			fmt.Fprintf(&b, "%s, ok := vs[%d].(%s)\nif !ok {\nreturn %s\n}\n", localName(f.Name), i, goType(t), fail)
+		case all:
+			fmt.Fprintf(&b, "if _, ok := vs[%d].(%s); !ok {\nreturn %s\n}\n", i, goType(t), fail)
 		}
 	}
 	return b.String()
+}
+
+// received is the field of e received as name: From the value a conjunct
+// of guard equates it to, of the values before the step and the other
+// fields, which CSP has the process send; else Any.
+func (g *process) received(e core.Edge, name string, guard []clause.Formula) string {
+	for _, c := range guard {
+		b, ok := c.(clause.Builtin)
+		if !ok || b.Op != clause.OpEq {
+			continue
+		}
+		for i, a := range b.Args {
+			if a != (clause.Free{Name: name}) {
+				continue
+			}
+			if from, ok := g.from(e, name, b.Args[1-i]); ok {
+				return from
+			}
+		}
+	}
+	return "Any"
+}
+
+// from is the field received as name From the value of t, if t reads
+// neither it nor a value after the step.
+func (g *process) from(e core.Edge, name string, t clause.Term) (string, bool) {
+	sc := g.newScope(e.Line, e.Src, &e.Event)
+	v, err := sc.term(t)
+	if err != nil || sc.used[name] {
+		return "", false
+	}
+	checks, err := sc.present(t)
+	if err != nil {
+		return "", false
+	}
+	var deps []string
+	for i, f := range e.Event.Fields {
+		if !f.Send && sc.used[f.Name] {
+			deps = append(deps, fmt.Sprint(i))
+		}
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "From([]int{%s}, func(vs []any) (any, bool) {\n%s", strings.Join(deps, ", "), g.checkedBindings(e, sc.used, "nil, false", false))
+	if len(checks) > 0 {
+		fmt.Fprintf(&b, "if !(%s) {\nreturn nil, false\n}\n", conjoin(checks))
+	}
+	fmt.Fprintf(&b, "return %s, true\n})", v)
+	return b.String(), true
 }
 
 // bindings declare the fields of e that used holds, from the values vs.
