@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/glue"
 	"github.com/google/go-cmp/cmp"
@@ -216,5 +217,46 @@ func TestCloseReadsWhatTheGlueStillWritesAndSaysHowItEnded(t *testing.T) {
 				t.Fatal("Close did not return")
 			}
 		})
+	}
+}
+
+func TestGuardAsksTheGlueWhetherAnAtomHoldsOfEachListOfValues(t *testing.T) {
+	// Setup
+	c, err := glue.Start(pythonGlue(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	// Execute
+	got, err := c.Guard(wire(t, "$n > 0"), [][]*value.Value{{value.Int(1)}, {value.Int(0)}})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := cmp.Diff([]bool{true, false}, got); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
+func TestPostAsksTheGlueForTheValuesAfterTheStepOfEachListOfValues(t *testing.T) {
+	// Setup
+	c, err := glue.Start(pythonGlue(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	// Execute
+	got, err := c.Post(wire(t, "$n' == $n + 1"), [][]*value.Value{{value.Int(1)}, {value.Int(5)}})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [][][]*value.Value{{{value.Int(2)}}, {{value.Int(6)}}}
+	if d := cmp.Diff(want, got, cmp.Comparer(value.Equal)); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
 	}
 }

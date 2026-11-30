@@ -1,7 +1,8 @@
 // Package glue speaks the evaluator protocol (csdfbmc/protocol.py) to a glue
 // run as a command: one JSON request per line on its standard input, one
-// JSON answer per line on its standard output. It asks only what needs no
-// values, the lint request; the checker that walks states is csdfbmc.
+// JSON answer per line on its standard output: the lint request, which needs
+// no values, and the guard and post requests, values crossing in the
+// protocol's tagged encoding (csdf/bmc/value).
 package glue
 
 import (
