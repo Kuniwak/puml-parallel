@@ -1,0 +1,17 @@
+// Package pumlparallel holds the Go sources of the checker the compiler of
+// the Go glue builds an executable of (docs/GO_GLUE.md, Compilation).
+package pumlparallel
+
+import "embed"
+
+// CheckerSources are the packages of csdf/bmc/gocheck and of the packages
+// an atom, a definition or a checks module imports, with every package of
+// this module they import, by their paths in the module.
+//
+//go:embed csdf/ident/*.go csdf/types/*.go csdf/clause/*.go csdf/lts/*.go csdf/core/*.go csdf/glue/*.go
+//go:embed csdf/bmc/value/*.go csdf/bmc/spec/*.go csdf/bmc/checks/*.go csdf/bmc/explore/*.go csdf/bmc/inprocess/*.go csdf/bmc/gocheck/*.go
+var CheckerSources embed.FS
+
+// ModulePath is the path of this module, which the sources import each
+// other by.
+const ModulePath = "github.com/Kuniwak/puml-parallel/v9"
