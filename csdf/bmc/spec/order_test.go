@@ -13,8 +13,9 @@ func TestSortedOrdersByAKeyStably(t *testing.T) {
 		name      string
 		got, want *value.Value
 	}{
-		{"by the elements", Sorted(SetOf(Int(3), Int(1), Int(2)), nil, false), Tup(Int(1), Int(2), Int(3))},
-		{"the keys of a map", Sorted(Dict(Str("b"), Int(0), Str("a"), Int(0)), nil, false), Tup(Str("a"), Str("b"))},
+		{"by the elements", Sort(SetOf(Int(3), Int(1), Int(2)), false), Tup(Int(1), Int(2), Int(3))},
+		{"the keys of a map", Sort(Dict(Str("b"), Int(0), Str("a"), Int(0)), false), Tup(Str("a"), Str("b"))},
+		{"reversed", Sort(Tup(Int(1), Int(3), Int(2)), true), Tup(Int(3), Int(2), Int(1))},
 		{"by a key, equals in order", Sorted(pairs, second, false), Tup(Tup(Str("b"), Int(1)), Tup(Str("a"), Int(2)), Tup(Str("c"), Int(2)))},
 		{"reversed, equals in order", Sorted(pairs, second, true), Tup(Tup(Str("a"), Int(2)), Tup(Str("c"), Int(2)), Tup(Str("b"), Int(1)))},
 		{"by a tuple key", Sorted(pairs, func(x *value.Value) *value.Value { return Tup(Neg(second(x)), Index(x, Int(0))) }, false),
@@ -27,8 +28,13 @@ func TestSortedOrdersByAKeyStably(t *testing.T) {
 			}
 		})
 	}
-	if err := raised(func() { Sorted(Tup(Int(1), Str("a")), nil, false) }); !IsKind(err, TypeError) {
-		t.Errorf("Sorted of an int and a string raised %v, want a TypeError", err)
+	for name, f := range map[string]func(){
+		"Sort of an int and a string": func() { Sort(Tup(Int(1), Str("a")), false) },
+		"Sorted by no key":            func() { Sorted(Tup(Int(1)), nil, false) },
+	} {
+		if err := raised(f); !IsKind(err, TypeError) {
+			t.Errorf("%s raised %v, want a TypeError", name, err)
+		}
 	}
 }
 

@@ -8,15 +8,27 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
 )
 
+// Sort is tuple(sorted(c, reverse=reverse)): the elements of the
+// collection c ordered by Cmp, from the greatest when reverse; equals stay
+// in the order of c either way.
+func Sort(c *value.Value, reverse bool) *value.Value {
+	return sorted(Iter(c), func(x *value.Value) *value.Value { return x }, reverse)
+}
+
 // Sorted is tuple(sorted(c, key=key, reverse=reverse)): the elements of
-// the collection c ordered by Cmp of key of each, or of each itself when
-// key is nil, from the greatest when reverse; equals stay in the order of
-// c either way.
+// the collection c ordered by Cmp of key of each, from the greatest when
+// reverse; equals stay in the order of c either way. A nil key is a
+// TypeError: Sort orders by the elements themselves.
 func Sorted(c *value.Value, key func(x *value.Value) *value.Value, reverse bool) *value.Value {
 	if key == nil {
-		key = func(x *value.Value) *value.Value { return x }
+		throw(TypeError, "Sorted is given no key; Sort orders by the elements themselves")
 	}
-	xs := Iter(c)
+	return sorted(Iter(c), key, reverse)
+}
+
+// sorted is the tuple of xs ordered by Cmp of key of each, reversed when
+// reverse, equals in the order of xs.
+func sorted(xs []*value.Value, key func(x *value.Value) *value.Value, reverse bool) *value.Value {
 	type keyed struct{ x, k *value.Value }
 	ks := make([]keyed, len(xs))
 	for i, x := range xs {
