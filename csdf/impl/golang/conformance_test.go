@@ -46,10 +46,12 @@ end note
 
 const buffers = `{"op": "HIDE", "channels": ["mid"], "proc": {"op": "INTERFACE_PARALLEL", "sync": ["mid"], "procs": [{"op": "REFER", "path": "in.puml"}, {"op": "REFER", "path": "out.puml"}]}}`
 
-// randomEnvironment offers, at each step, every visible event of the
-// buffers in a random order, and prints the event that happens, until none
-// happens for a while.
-const randomEnvironment = `package main
+// randomDriver is a program that starts the process by the function start
+// and offers it, at each step, every one of offers, Go expressions of type
+// Offer, in a random order, printing the event that happens, until none
+// happens for a while; decls declare the types the process names.
+func randomDriver(start, decls string, offers ...string) string {
+	return `package main
 
 import (
 	"fmt"
@@ -58,16 +60,12 @@ import (
 	"time"
 )
 
-type Nat = int
+` + decls + `
 
 func main() {
-	env := StartSystem()
+	env := ` + start + `()
 	offers := []Offer{
-		{Channel: "put", Fields: []Field{Is(0)}},
-		{Channel: "put", Fields: []Field{Is(1)}},
-		{Channel: "put", Fields: []Field{Is(2)}},
-		{Channel: "get", Fields: []Field{Any}},
-		{Channel: "peek", Fields: []Field{Any}},
+		` + strings.Join(offers, ",\n\t\t") + `,
 	}
 	for range 40 {
 		rand.Shuffle(len(offers), func(i, j int) { offers[i], offers[j] = offers[j], offers[i] })
@@ -89,8 +87,36 @@ func main() {
 	}
 }
 `
+}
+
+// assertRunsAreTracesOf runs a program 5 times by run and asserts that what
+// each prints is a trace of spec, refused being no trace of it, so that a
+// spec that takes everything fails, and that some run takes an event whose
+// label starts with seen, so that one that takes nothing does.
+func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen string, run func() string) {
+	t.Helper()
+	if err := lts.HasTrace(spec, refused); err == nil {
+		t.Fatalf("want %v refused, but it is a trace of the specification", refused)
+	}
+	seens := 0
+	for k := range 5 {
+		trace := strings.Fields(run())
+		if err := lts.HasTrace(spec, trace); err != nil {
+			t.Errorf("run %d: %v", k, err)
+		}
+		for _, label := range trace {
+			if strings.HasPrefix(label, seen) {
+				seens++
+			}
+		}
+	}
+	if seens == 0 {
+		t.Errorf("want some %s in 5 runs, got none", seen)
+	}
+}
 
 func TestTheTracesOfTheProgramOfATreeAreTracesOfItsComposition(t *testing.T) {
+	// Setup: the specification, as csdf/core means the diagram.
 	diagrams := map[string]string{"in.puml": bufferIn, "out.puml": bufferOut}
 	expr, err := csdf.ParseExpr([]byte(buffers))
 	if err != nil {
@@ -105,91 +131,21 @@ func TestTheTracesOfTheProgramOfATreeAreTracesOfItsComposition(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := isTrace(spec, []string{"put.2", "get.2"}); err == nil {
-		t.Fatalf("want put.2 get.2 refused, since Out refuses 2, but it is a trace of the composition")
-	}
-
-	gets := 0
-	for run := range 5 {
-		out := runTree(t, buffers, diagrams, randomEnvironment)
-
-		trace := strings.Fields(out)
-		if err := isTrace(spec, trace); err != nil {
-			t.Errorf("run %d: %v", run, err)
-		}
-		for _, label := range trace {
-			if strings.HasPrefix(label, "get.") {
-				gets++
-			}
-		}
-	}
-	if gets == 0 {
-		t.Errorf("want some get through the hidden mid in 5 runs, got none")
-	}
+	// Execute and assert
+	// Out refuses 2, so put.2 is never got.
+	driver := randomDriver("StartSystem", "type Nat = int",
+		`{Channel: "put", Fields: []Field{Is(0)}}`,
+		`{Channel: "put", Fields: []Field{Is(1)}}`,
+		`{Channel: "put", Fields: []Field{Is(2)}}`,
+		`{Channel: "get", Fields: []Field{Any}}`,
+		`{Channel: "peek", Fields: []Field{Any}}`)
+	assertRunsAreTracesOf(t, spec, []string{"put.2", "get.2"}, "get.", func() string {
+		return runTree(t, buffers, diagrams, driver)
+	})
 }
-
-// isTrace says how trace is not a trace of l, or nil when it is.
-func isTrace(l *lts.LTS, trace []string) error {
-	s := l.TauClosure(lts.Set{l.Init: true})
-	for i, label := range trace {
-		s = l.After(s, label)
-		if len(s) == 0 {
-			return fmt.Errorf("%s, after %v, is no event of the composition", label, trace[:i])
-		}
-	}
-	return nil
-}
-
-// randomMembers offers, at each step, every event of the library of two
-// members in a random order, and prints the event that happens, until none
-// happens for a while.
-const randomMembers = `package main
-
-import (
-	"fmt"
-	"math/rand/v2"
-	"strings"
-	"time"
-)
-
-type MemberId = int
-type Nat = int
-type Reason = string
-
-func main() {
-	env := StartLibrary()
-	var offers []Offer
-	for _, id := range []int{1, 2} {
-		offers = append(offers,
-			Offer{Channel: "OPEN", Fields: []Field{Is(id)}},
-			Offer{Channel: "SUSPEND", Fields: []Field{Is(id), Is("late")}},
-			Offer{Channel: "WHY", Fields: []Field{Is(id), Any}},
-			Offer{Channel: "RESUME", Fields: []Field{Is(id)}},
-			Offer{Channel: "CLOSE", Fields: []Field{Is(id)}},
-		)
-	}
-	for range 40 {
-		rand.Shuffle(len(offers), func(i, j int) { offers[i], offers[j] = offers[j], offers[i] })
-		done := make(chan string, 1)
-		go func() {
-			i, vs := env.Choose(offers...)
-			parts := []string{offers[i].Channel}
-			for _, v := range vs {
-				parts = append(parts, fmt.Sprint(v))
-			}
-			done <- strings.Join(parts, ".")
-		}()
-		select {
-		case label := <-done:
-			fmt.Println(label)
-		case <-time.After(50 * time.Millisecond):
-			return
-		}
-	}
-}
-`
 
 func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testing.T) {
+	// Setup: the specification, as csdf/core means the diagram.
 	includes := map[string]string{"MEMBER.puml": member}
 	parsed, err := csdf.Parse("", library)
 	if err != nil {
@@ -218,27 +174,21 @@ func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testi
 		t.Fatal(err)
 	}
 
-	if err := isTrace(spec, []string{"OPEN.1", "WHY.1.late"}); err == nil {
-		t.Fatalf("want WHY.1.late refused before SUSPEND.1.late, but it is a trace of the expansion")
+	// Execute and assert
+	var offers []string
+	for _, id := range []int{1, 2} {
+		offers = append(offers,
+			fmt.Sprintf(`{Channel: "OPEN", Fields: []Field{Is(%d)}}`, id),
+			fmt.Sprintf(`{Channel: "SUSPEND", Fields: []Field{Is(%d), Is("late")}}`, id),
+			fmt.Sprintf(`{Channel: "WHY", Fields: []Field{Is(%d), Any}}`, id),
+			fmt.Sprintf(`{Channel: "RESUME", Fields: []Field{Is(%d)}}`, id),
+			fmt.Sprintf(`{Channel: "CLOSE", Fields: []Field{Is(%d)}}`, id))
 	}
-
-	whys := 0
-	for run := range 5 {
-		out := runPromoted(t, "Library", library, includes, randomMembers)
-
-		trace := strings.Fields(out)
-		if err := isTrace(spec, trace); err != nil {
-			t.Errorf("run %d: %v", run, err)
-		}
-		for _, label := range trace {
-			if strings.HasPrefix(label, "WHY.") {
-				whys++
-			}
-		}
-	}
-	if whys == 0 {
-		t.Errorf("want some WHY in 5 runs, got none")
-	}
+	driver := randomDriver("StartLibrary", "type MemberId = int\ntype Nat = int\ntype Reason = string", offers...)
+	// WHY says the reason of a suspension, so none before it.
+	assertRunsAreTracesOf(t, spec, []string{"OPEN.1", "WHY.1.late"}, "WHY.", func() string {
+		return runPromoted(t, "Library", library, includes, driver)
+	})
 }
 
 const job = `@startuml Job
@@ -254,49 +204,8 @@ end note
 @enduml
 `
 
-// randomJob offers, at each step, ✓ and every set in a random order, and
-// prints the event that happens, until none happens for a while.
-const randomJob = `package main
-
-import (
-	"fmt"
-	"math/rand/v2"
-	"strings"
-	"time"
-)
-
-type Nat = int
-
-func main() {
-	env := StartJob()
-	offers := []Offer{
-		{Channel: Tick},
-		{Channel: "set", Fields: []Field{Is(0)}},
-		{Channel: "set", Fields: []Field{Is(1)}},
-		{Channel: "set", Fields: []Field{Is(2)}},
-	}
-	for range 40 {
-		rand.Shuffle(len(offers), func(i, j int) { offers[i], offers[j] = offers[j], offers[i] })
-		done := make(chan string, 1)
-		go func() {
-			i, vs := env.Choose(offers...)
-			parts := []string{offers[i].Channel}
-			for _, v := range vs {
-				parts = append(parts, fmt.Sprint(v))
-			}
-			done <- strings.Join(parts, ".")
-		}()
-		select {
-		case label := <-done:
-			fmt.Println(label)
-		case <-time.After(50 * time.Millisecond):
-			return
-		}
-	}
-}
-`
-
 func TestTheTracesOfTheProgramOfADiagramThatTerminatesAreTracesOfIt(t *testing.T) {
+	// Setup: the specification, as csdf/core means the diagram.
 	d, err := coreio.Read(job)
 	if err != nil {
 		t.Fatal(err)
@@ -306,28 +215,14 @@ func TestTheTracesOfTheProgramOfADiagramThatTerminatesAreTracesOfIt(t *testing.T
 		t.Fatal(err)
 	}
 
-	if err := isTrace(spec, []string{"set.1", lts.Tick}); err == nil {
-		t.Fatalf("want ✓ refused after set.1, but it is a trace of the diagram")
-	}
-
-	ticks := 0
-	for run := range 5 {
-		out := runWith(t, job, nil, randomJob)
-
-		trace := strings.Fields(out)
-		if err := isTrace(spec, trace); err != nil {
-			t.Errorf("run %d: %v", run, err)
-		}
-		for i, label := range trace {
-			if label == lts.Tick {
-				ticks++
-				if i != len(trace)-1 {
-					t.Errorf("run %d: want nothing after ✓, got %v", run, trace[i+1:])
-				}
-			}
-		}
-	}
-	if ticks == 0 {
-		t.Errorf("want ✓ in some of 5 runs, got none")
-	}
+	// Execute and assert
+	// Nothing happens after ✓, which is a trace of no run where it is not last.
+	driver := randomDriver("StartJob", "type Nat = int",
+		`{Channel: Tick}`,
+		`{Channel: "set", Fields: []Field{Is(0)}}`,
+		`{Channel: "set", Fields: []Field{Is(1)}}`,
+		`{Channel: "set", Fields: []Field{Is(2)}}`)
+	assertRunsAreTracesOf(t, spec, []string{"set.1", lts.Tick}, lts.Tick, func() string {
+		return runWith(t, job, nil, driver)
+	})
 }
