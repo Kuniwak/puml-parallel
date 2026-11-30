@@ -53,8 +53,9 @@ written yet.
 
 The Go program is one file. The function Start<Name>, Name the diagram's
 name (its file's when it has none, System for standard input) as an
-exported Go identifier, starts the process in a goroutine and gives the party of its
-environment, which takes part in every event of the process but tau. Events
+exported Go identifier, starts the process in a goroutine and gives the
+party of its environment, which takes part in every event of the process
+but tau. Events
 happen through the runtime the file carries (Network, Party, Offer): a party
 offers a choice of events and blocks until one happens, and an event happens
 when every party of its channel offers it with values every one of them
@@ -64,15 +65,27 @@ types the diagram names (a state variable's, a field's) are the Go types of
 those names, which another file of the package declares; any is any, and
 K ⇸ V is map[K]V.
 
-A guard and a post are translated when they are formal: @eq and @ne, and in
-a post an equality giving a variable after the step its value. A variable a
-post leaves free keeps its value, and a conjunct of a post that reads no
-value after the step is checked with the guard. Every other conjunct is an
-atom, and calls a function of its holes, its stub: a predicate for a guard
-atom, and for a post atom a function from the values before the step it
-reads to those after it. Atoms written alike call one stub, named after
+A guard and a post are translated when they are formal: @eq, @ne, @in,
+@notin, @empty, @exists and entries m[k], and in a post an equality giving a
+variable or an entry after the step its value, @update, @empty, @frame and
+@notin of a map after the step. A conjunct reading an entry its map has not
+is false. An @exists ranges over the values ValuesOf<Type> gives, as another
+file of the package declares it. A variable a post leaves free keeps its
+value, and a conjunct of a post that reads no value after the step is
+checked with the guard. Every other conjunct is an atom, and calls a
+function of its holes, its stub: a predicate for a guard atom, and for a
+post atom a function from the values before the step it reads to those
+after it. Atoms written alike call one stub, named after
 the line of the first. A stub panics with the text of its atom, and says
 the clauses of its edges in the formal twins, until its body is written.
+
+A promoted diagram is read as csdfpromote expands it. An end edge whose
+guard holds offers Tick, and the process returns once it happens; a tree
+terminates once all its processes do.
+
+The environment of the program sends each value as a value of the Go type
+of its field, and only values of the type the diagram means; on a channel
+it does not hide, it fixes a field no process sends.
 
 -formal LANG=FILE gives a formal twin of the diagram: the same diagram but
 for its clauses, written in LANG, the same states, variables, channels and
@@ -84,9 +97,9 @@ stub: in Go, a guard atom is an expression and a post atom $x' == e. The
 twins in other languages are shown on the stubs.
 
 With -tree, the input is a composition tree (docs/COMPOSITION_TREE.md)
-instead: each REFER is a process of its own, run in a
-goroutine, and its parallels and hidings decide which processes take part
-in an event, as csdfcomp composes them. Start<Name> is named after the
+instead: each REFER is a process of its own, run in a goroutine, and its
+parallels and hidings decide which processes take part in an event, as
+csdfcomp composes them. Start<Name> is named after the
 tree's file (System for standard input), and gives the party of the
 environment, which takes part in every event the tree does not hide. The
 REFER paths are resolved as csdfcomp resolves them; -base overrides it. A
