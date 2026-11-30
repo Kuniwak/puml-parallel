@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"math/big"
 	"strconv"
-	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
 )
 
 // FromWire is the value that data, a value in the evaluator protocol's
@@ -53,7 +54,7 @@ func fromJSON(w any) (*Value, error) {
 
 // number is the integer or the float the JSON number text spells.
 func number(text string) (*Value, error) {
-	if strings.ContainsAny(text, ".eE") {
+	if clause.IsFloatText(text) {
 		f, err := strconv.ParseFloat(text, 64)
 		if err != nil {
 			return nil, fmt.Errorf("%s is not a finite float", text)
@@ -170,7 +171,7 @@ func writeWire(b *bytes.Buffer, v *Value) error {
 	case KindInt:
 		b.WriteString(v.BigInt().String())
 	case KindFloat:
-		b.WriteString(floatText(v.Float64()))
+		b.WriteString(clause.CanonicalFloat(v.Float64()))
 	case KindString:
 		s, _ := json.Marshal(v.str)
 		b.Write(s)
@@ -212,14 +213,4 @@ func writeTagged(b *bytes.Buffer, tag string, elems []*Value, write func(*Value)
 	}
 	b.WriteString("]}")
 	return nil
-}
-
-// floatText is f spelled as JSON spells a float: with a point or an
-// exponent, so that it is not read as an integer.
-func floatText(f float64) string {
-	s := strconv.FormatFloat(f, 'g', -1, 64)
-	if !strings.ContainsAny(s, ".eE") {
-		s += ".0"
-	}
-	return s
 }

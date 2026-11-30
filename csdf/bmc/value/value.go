@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
 )
 
 // Kind is the kind of a value: values of two kinds are never equal.
@@ -306,7 +308,7 @@ func (v *Value) String() string {
 	case KindInt:
 		return v.BigInt().String()
 	case KindFloat:
-		return floatText(v.Float64())
+		return clause.CanonicalFloat(v.Float64())
 	case KindString:
 		return strconv.Quote(v.str)
 	case KindTuple:

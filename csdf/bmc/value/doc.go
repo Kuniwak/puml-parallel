@@ -13,4 +13,7 @@
 // An Interner keeps each value once, all the way down, and a Visited keeps
 // the states a walk has seen. FromWire and ToWire read and write values in
 // the evaluator protocol's tagged JSON encoding (csdfbmc/protocol.py).
+//
+// This is the checker's value model. The model of csdf/core (core.Value,
+// values as encoding/json decodes them, keyed by core.Key) is separate.
 package value
