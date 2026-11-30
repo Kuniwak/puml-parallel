@@ -28,9 +28,9 @@ func pyRepr(v *Value) string {
 	case KindInt:
 		return v.String()
 	case KindFloat:
-		return pyFloat(v.Float64())
+		return PythonFloat(v.Float64())
 	case KindString:
-		return pyString(v.Str())
+		return PythonQuote(v.Str())
 	case KindTuple, KindSet:
 		var parts []string
 		for e := range v.Elems() {
@@ -40,16 +40,16 @@ func pyRepr(v *Value) string {
 	case KindMap:
 		var parts []string
 		for k, x := range v.Entries() {
-			parts = append(parts, pyString(PythonStr(k))+": "+pyRepr(x))
+			parts = append(parts, PythonQuote(PythonStr(k))+": "+pyRepr(x))
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
 	}
 	return v.String()
 }
 
-// pyFloat is Python's repr of f: its shortest digits, in positional
+// PythonFloat is Python's repr of f: its shortest digits, in positional
 // notation from 1e-4 up to 1e16 and in scientific notation beyond.
-func pyFloat(f float64) string {
+func PythonFloat(f float64) string {
 	e := strconv.FormatFloat(f, 'e', -1, 64)
 	mant, exp, _ := strings.Cut(e, "e")
 	x, _ := strconv.Atoi(exp)
@@ -67,9 +67,9 @@ func pyFloat(f float64) string {
 	return s
 }
 
-// pyString is Python's repr of s: in single quotes, or in double quotes
+// PythonQuote is Python's repr of s: in single quotes, or in double quotes
 // when s holds a single quote and no double quote.
-func pyString(s string) string {
+func PythonQuote(s string) string {
 	q := byte('\'')
 	if strings.Contains(s, "'") && !strings.Contains(s, `"`) {
 		q = '"'
