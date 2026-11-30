@@ -1,6 +1,9 @@
 package explore
 
 import (
+	"errors"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,7 +23,7 @@ func ints(vs []*value.Value) []int64 {
 
 // printerSide answers the atoms of examples/bmc/printer_formal.puml as its
 // glue does, by their text, with its TYPES.
-func printerSide() *fakeSide {
+func printerSide() (glue.Checks, *fakeSide) {
 	guards := map[string]func(a []int64) bool{
 		"$ <= LIMIT":     func(a []int64) bool { return a[0] <= 3 },
 		"$ >= $":         func(a []int64) bool { return a[0] >= a[1] },
@@ -39,11 +42,11 @@ func printerSide() *fakeSide {
 		}
 		return &out
 	}
-	return &fakeSide{
-		checks: glue.Checks{Types: map[string]glue.Type{
-			"JobSize":    {Domain: glue.Domain{Values: values(1, 2, 3)}},
-			"RefillSize": {Domain: glue.Domain{Values: values(1, 2)}},
-		}},
+	checks := glue.Checks{Types: map[string]glue.Type{
+		"JobSize":    {Domain: glue.Domain{Values: values(1, 2, 3)}},
+		"RefillSize": {Domain: glue.Domain{Values: values(1, 2)}},
+	}}
+	return checks, &fakeSide{
 		guard: func(a clause.AtomWire, vs []*value.Value) bool { return guards[strings.Join(a.Text, "$")](ints(vs)) },
 		post: func(a clause.AtomWire, vs []*value.Value) [][]*value.Value {
 			return [][]*value.Value{{value.Int(posts[strings.Join(a.Text, "$")](ints(vs)))}}
@@ -56,7 +59,8 @@ func TestRunFindsTheStatesAndTheDeadlocksOfTheDiagram(t *testing.T) {
 	m := load(t, "../../../examples/bmc/printer_formal.json")
 
 	// Execute
-	got, err := Run(m, printerSide(), Options{})
+	checks, side := printerSide()
+	got, err := Run(m, checks, side, Options{MaxStates: DefaultMaxStates})
 
 	// Assert
 	if err != nil {
@@ -84,7 +88,8 @@ func TestRunStopsAddingStatesAtTheBound(t *testing.T) {
 	m := load(t, "../../../examples/bmc/printer_formal.json")
 
 	// Execute
-	got, err := Run(m, printerSide(), Options{MaxStates: 5})
+	checks, side := printerSide()
+	got, err := Run(m, checks, side, Options{MaxStates: 5})
 
 	// Assert
 	if err != nil {
@@ -92,5 +97,58 @@ func TestRunStopsAddingStatesAtTheBound(t *testing.T) {
 	}
 	if got.States != 5 || !got.Truncated {
 		t.Errorf("want 5 states, truncated, got %d, %v", got.States, got.Truncated)
+	}
+}
+
+func TestRunRefusesABoundThatIsNotPositive(t *testing.T) {
+	// Setup
+	m := load(t, "../../../examples/bmc/printer_formal.json")
+	checks, side := printerSide()
+
+	// Execute
+	_, err := Run(m, checks, side, Options{})
+
+	// Assert
+	if err == nil {
+		t.Error("want an error")
+	}
+}
+
+func TestRunRefusesAnEnvironmentItCannotDecide(t *testing.T) {
+	testCases := map[string]struct {
+		Declared  map[string]glue.Given
+		Env       map[string]bool
+		Want      error
+		Functions []string
+	}{
+		"Env naming an undeclared function": {Env: map[string]bool{"g": true}, Want: &UndeclaredError{}, Functions: []string{"g"}},
+		"a declared function nothing gives": {Declared: map[string]glue.Given{"f": {}, "e": {}}, Want: &UndecidedError{}, Functions: []string{"e", "f"}},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			m := load(t, "../../../examples/bmc/printer_formal.json")
+			checks, side := printerSide()
+			checks.Environment = tc.Declared
+
+			// Execute
+			_, err := Run(m, checks, side, Options{MaxStates: DefaultMaxStates, Env: tc.Env})
+
+			// Assert
+			var functions []string
+			var undeclared *UndeclaredError
+			var undecided *UndecidedError
+			switch {
+			case errors.As(err, &undeclared):
+				functions = undeclared.Functions
+			case errors.As(err, &undecided):
+				functions = undecided.Functions
+			default:
+				t.Fatalf("want %T, got %v", tc.Want, err)
+			}
+			if reflect.TypeOf(tc.Want) != reflect.TypeOf(errors.Unwrap(err)) || !slices.Equal(functions, tc.Functions) {
+				t.Errorf("want %T of %v, got %v", tc.Want, tc.Functions, err)
+			}
+		})
 	}
 }

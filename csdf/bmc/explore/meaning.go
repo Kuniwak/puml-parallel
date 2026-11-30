@@ -10,10 +10,10 @@ import (
 )
 
 // Side is the side process the walk asks, through the evaluator protocol
-// (csdfbmc/protocol.py), about the atoms and the checks module; a
+// (csdfbmc/protocol.py), about the atoms and the checks module, but for
+// the checks request, which the caller asks before the walk; a
 // glue.Client started on csdfbmc.serve --checks is one.
 type Side interface {
-	Checks() (glue.Checks, error)
 	Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, error)
 	Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error)
 	Decide(function string, values [][]*value.Value) ([]*bool, error)
@@ -24,7 +24,7 @@ type Side interface {
 
 // asked is the meaning of the atoms a Side gives: the environment decides
 // the functions environment declares, each as ENVIRONMENT gives it or, when
-// it gives nothing, as env does; the glue reads every other atom. carrier
+// it gives nothing, as env does (Options.Env); the glue reads every other atom. carrier
 // gives the values of a type. The side is asked once per list of values,
 // which a pure atom allows.
 type asked struct {
@@ -67,7 +67,7 @@ func (m *asked) decide(fn string, args []*value.Value) (bool, error) {
 	if b, ok := m.env[fn]; ok {
 		return b, nil
 	}
-	return false, fmt.Errorf("the environment decides nothing for %q; give it in ENVIRONMENT or with --env", fn)
+	return false, fmt.Errorf("internal error: nothing decides %q, which the walk checked before it started", fn)
 }
 
 func (m *asked) guard(a *atom, args []*value.Value) (bool, error) {

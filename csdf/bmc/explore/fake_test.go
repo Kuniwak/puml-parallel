@@ -9,7 +9,6 @@ import (
 // fakeSide is a side process whose answers are functions, counting what it
 // is asked.
 type fakeSide struct {
-	checks     glue.Checks
 	guard      func(atom clause.AtomWire, vs []*value.Value) bool
 	post       func(atom clause.AtomWire, vs []*value.Value) [][]*value.Value
 	decide     func(fn string, vs []*value.Value) *bool
@@ -18,8 +17,6 @@ type fakeSide struct {
 	invariants func(env glue.Binding) []string
 	asked      int
 }
-
-func (f *fakeSide) Checks() (glue.Checks, error) { return f.checks, nil }
 
 func each[T any](f *fakeSide, n int, at func(int) T) []T {
 	f.asked++

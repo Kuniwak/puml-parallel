@@ -12,13 +12,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/csdf/glue"
 )
 
-// DefaultMaxStates is the bound on the states a walk adds when Options
-// gives none, csdfbmc's default.
+// DefaultMaxStates is csdfbmc's bound on the states a walk adds.
 const DefaultMaxStates = 100_000
 
-// Options are how a walk goes: MaxStates bounds the states it adds (0 for
-// DefaultMaxStates), and Env gives each function the checks module's
-// ENVIRONMENT declares and leaves to --env its truth value.
+// Options are how a walk goes: MaxStates, positive, bounds the states it
+// adds, and Env gives the truth value of each function the checks module's
+// ENVIRONMENT declares and gives nothing.
 type Options struct {
 	MaxStates int
 	Env       map[string]bool
@@ -57,11 +56,11 @@ type Violation struct {
 // in the order csdfbmc walks them: the edges out of a state in the
 // diagram's order, the values of the fields each receives in the order of
 // the product of their types, the first field outermost. side is asked
-// about the atoms and the checks module. A diagram whose types hold a
+// about the atoms and the checks module, which gave checks. A diagram whose types hold a
 // sample, whose bound is told from a deadlock by values beyond it, is
 // refused.
-func Run(m *Model, side Side, opts Options) (*Result, error) {
-	w, err := newWalk(m, side, opts)
+func Run(m *Model, checks glue.Checks, side Side, opts Options) (*Result, error) {
+	w, err := newWalk(m, checks, side, opts)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Run: %w", err)
 	}
@@ -89,10 +88,9 @@ type walk struct {
 	result  Result
 }
 
-func newWalk(m *Model, side Side, opts Options) (*walk, error) {
-	checks, err := side.Checks()
-	if err != nil {
-		return nil, err
+func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, error) {
+	if opts.MaxStates <= 0 {
+		return nil, fmt.Errorf("the bound on the states is %d, not positive", opts.MaxStates)
 	}
 	for name, t := range checks.Types {
 		if t.Wider != nil || t.Domain.Beyond != nil {
@@ -116,9 +114,6 @@ func newWalk(m *Model, side Side, opts Options) (*walk, error) {
 		return *t.Domain.Values, nil
 	}
 	max := opts.MaxStates
-	if max == 0 {
-		max = DefaultMaxStates
-	}
 	updated := map[string]bool{}
 	for _, g := range checks.Ghosts {
 		for e := range g.Updates {
@@ -132,27 +127,51 @@ func newWalk(m *Model, side Side, opts Options) (*walk, error) {
 	}, nil
 }
 
-// checkEnvironment refuses env naming a function ENVIRONMENT does not
-// declare, and a declared function nothing gives, listing every one.
+// UndeclaredError is Options.Env giving functions the checks module's
+// ENVIRONMENT does not declare.
+type UndeclaredError struct{ Functions []string }
+
+func (e *UndeclaredError) Error() string {
+	return fmt.Sprintf("the environment gives %s, which the checks module's ENVIRONMENT does not declare", quoted(e.Functions))
+}
+
+// UndecidedError is functions the checks module's ENVIRONMENT declares and
+// neither it nor Options.Env gives.
+type UndecidedError struct{ Functions []string }
+
+func (e *UndecidedError) Error() string {
+	return fmt.Sprintf("nothing decides the environment's functions %s", quoted(e.Functions))
+}
+
+func quoted(names []string) string {
+	qs := make([]string, len(names))
+	for i, n := range names {
+		qs[i] = fmt.Sprintf("%q", n)
+	}
+	return strings.Join(qs, ", ")
+}
+
+// checkEnvironment refuses env giving a function ENVIRONMENT does not
+// declare, and a declared function nothing gives, naming every one.
 func checkEnvironment(declared map[string]glue.Given, env map[string]bool) error {
 	var undeclared, undecided []string
 	for n := range env {
 		if _, ok := declared[n]; !ok {
-			undeclared = append(undeclared, fmt.Sprintf("%q", n))
+			undeclared = append(undeclared, n)
 		}
 	}
 	for n, g := range declared {
 		if _, ok := env[n]; !ok && g.Truth == nil && !g.Function {
-			undecided = append(undecided, fmt.Sprintf("%q", n))
+			undecided = append(undecided, n)
 		}
 	}
-	sort.Strings(undeclared)
-	sort.Strings(undecided)
 	if len(undeclared) > 0 {
-		return fmt.Errorf("--env names %s, which the checks module's ENVIRONMENT does not declare", strings.Join(undeclared, ", "))
+		sort.Strings(undeclared)
+		return &UndeclaredError{Functions: undeclared}
 	}
 	if len(undecided) > 0 {
-		return fmt.Errorf("nothing decides the environment's functions %s; give each in ENVIRONMENT or with --env NAME=true|false", strings.Join(undecided, ", "))
+		sort.Strings(undecided)
+		return &UndecidedError{Functions: undecided}
 	}
 	return nil
 }

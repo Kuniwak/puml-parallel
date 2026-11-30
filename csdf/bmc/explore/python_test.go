@@ -42,6 +42,14 @@ var examples = map[string]example{
 	"vending_stock_ja": {puml: "examples/bmc/vending_stock_ja_formal.puml", checks: "examples/bmc/vending_stock_ja_formal_defs.py", maxStates: 3000},
 }
 
+// bound is the bound on the states of the example.
+func (ex example) bound() int {
+	if ex.maxStates > 0 {
+		return ex.maxStates
+	}
+	return explore.DefaultMaxStates
+}
+
 func python(t testing.TB) string {
 	t.Helper()
 	path, err := exec.LookPath("python3")
@@ -110,10 +118,8 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example) outcome {
 	if err := os.WriteFile(path, diagram, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	args := []string{"-E", "-s", "-B", "-m", "csdfbmc", path, ex.checks, "--evaluator-module", "csdfbmc.python_glue " + ex.checks, "--json"}
-	if ex.maxStates > 0 {
-		args = append(args, "--max-states", strconv.Itoa(ex.maxStates))
-	}
+	args := []string{"-E", "-s", "-B", "-m", "csdfbmc", path, ex.checks, "--evaluator-module", "csdfbmc.python_glue " + ex.checks, "--json",
+		"--max-states", strconv.Itoa(ex.bound())}
 	cmd := exec.Command(python(t), args...)
 	cmd.Dir = root
 	var stderr bytes.Buffer
@@ -223,7 +229,7 @@ func goOutcome(t *testing.T, diagram []byte, ex example) outcome {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := explore.Run(m, side, explore.Options{MaxStates: ex.maxStates})
+	r, err := explore.Run(m, checks, side, explore.Options{MaxStates: ex.bound()})
 	if err != nil {
 		t.Fatal(err)
 	}

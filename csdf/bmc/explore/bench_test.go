@@ -15,8 +15,12 @@ func benchmarkRun(b *testing.B, name string) {
 		b.Fatal(err)
 	}
 	side := sideProcess(b, ex.checks)
+	checks, err := side.Checks()
+	if err != nil {
+		b.Fatal(err)
+	}
 	for b.Loop() {
-		if _, err := explore.Run(m, side, explore.Options{MaxStates: ex.maxStates}); err != nil {
+		if _, err := explore.Run(m, checks, side, explore.Options{MaxStates: ex.bound()}); err != nil {
 			b.Fatal(err)
 		}
 	}
