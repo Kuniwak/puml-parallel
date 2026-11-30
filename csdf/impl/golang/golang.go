@@ -23,8 +23,9 @@ import (
 //go:embed csp/csp.go
 var runtimeSource string
 
-// errNoName says a program was asked for with no name.
-var errNoName = errors.New("no name to name the program after")
+// ErrNoName says a program was asked for with no name (Options.Name,
+// TreeOptions.Name).
+var ErrNoName = errors.New("no name to name the program after")
 
 // Options are how a program is generated: Package is the name of its
 // package, and Name what its process is named after, as an exported Go
@@ -43,7 +44,7 @@ type Options struct {
 // event of d but tau with it.
 func Generate(d *core.Diagram, opts Options) ([]byte, error) {
 	if opts.Name == "" {
-		return nil, fmt.Errorf("golang.Generate: %w", errNoName)
+		return nil, fmt.Errorf("golang.Generate: %w", ErrNoName)
 	}
 	named := *d
 	named.Name = opts.Name

@@ -1865,8 +1865,9 @@ process to offer ✓ at once, which is a refinement of the CSP meaning.
 A field of a hidden channel that no process under the hiding is sure to
 fix, by sending it on every edge of the channel while it takes part in
 every event on it, takes, as CSP's hiding chooses it, a value of its type
-that every guard admits, of those `ValuesOf<Type>` gives; one of `any` or a
-map type is refused as not implemented yet.
+that every guard admits, of those `ValuesOf<Type>` gives, trying them in
+turn while no other event happens, so a type of few values; one of `any`
+or a map type is refused as not implemented yet.
 
 The program refines the diagram with the environment as one of its
 processes, which is the caller's part to play as CSP has it: it sends each

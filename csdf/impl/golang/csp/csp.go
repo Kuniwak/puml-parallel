@@ -347,7 +347,9 @@ func agree(o Offer, combo []choice, domains map[int]func() []any) ([]any, bool) 
 
 // settle is values, with the fields From others derived and those that
 // still have none chosen of their domains, if the guards of all hold of
-// them; values and fixed are left as they are.
+// them; values and fixed are left as they are. It tries every value of
+// each domain in turn, all of them in the worst case, and holds the
+// network meanwhile, so a domain is a type of few values.
 func settle(all []Offer, values []any, fixed []bool, domains map[int]func() []any) ([]any, bool) {
 	values, fixed = slices.Clone(values), slices.Clone(fixed)
 	fix := func(f int, v any) bool {

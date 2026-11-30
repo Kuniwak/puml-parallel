@@ -16,7 +16,8 @@ const Tau = "τ"
 // Tick is the label of termination, ✓, after which nothing happens.
 const Tick = "✓"
 
-// State names a state of an LTS.
+// State names a state of an LTS, a number not below zero; Parallel names
+// a process that has terminated by a negative one.
 type State = int
 
 // LTS is a finite labelled transition system.

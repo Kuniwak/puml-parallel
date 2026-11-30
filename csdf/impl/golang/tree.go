@@ -39,7 +39,7 @@ type FormalTree struct {
 // process function run by two goroutines.
 func GenerateTree(expr csdf.Expr, load coreio.Loader, opts TreeOptions) ([]byte, error) {
 	if opts.Name == "" {
-		return nil, fmt.Errorf("golang.GenerateTree: %w", errNoName)
+		return nil, fmt.Errorf("golang.GenerateTree: %w", ErrNoName)
 	}
 	t := &treeBuilder{pr: &program{stubs: &stubs{}}, load: load, formal: opts.Formal, byPath: map[string]*process{}, refers: map[*csdf.ReferExpr]*process{}}
 	twins := map[string]csdf.Expr{}
