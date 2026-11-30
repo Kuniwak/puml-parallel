@@ -25,7 +25,12 @@ var assets embed.FS
 // appScripts are the scripts of the page's animator, in the order the
 // page runs them: each puts what it defines in globalThis.CSDFREPL, which
 // those after it read.
-var appScripts = []string{"assets/words.js", "assets/transport.js", "assets/session.js", "assets/app.js", "assets/page.js"}
+var appScripts = []string{
+	"assets/words.js", "assets/transport.js", "assets/session.js",
+	"assets/dom.js", "assets/values.js", "assets/clauses.js", "assets/editors.js",
+	"assets/controls.js", "assets/history.js", "assets/drawing.js",
+	"assets/app.js", "assets/page.js",
+}
 
 // Engine is the exploration engine a page carries: the gzipped WebAssembly
 // of ./engine (WasmGz) and the wasm_exec.js of the Go toolchain that built
