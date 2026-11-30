@@ -327,3 +327,25 @@ textarea.json-text.bad { border-color: var(--error-text); }
 .editor.fixed .row-add, .editor.fixed button.row-remove { display: none; }
 .editor [hidden], .editor[hidden] { display: none !important; }
 .instance-editor { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; }
+
+/* The views of the diagram pane besides the drawing. */
+.diagram-tools .views { display: inline-flex; gap: 0; margin-right: .5rem; }
+.diagram-tools .views button.view { border-radius: 0; }
+.diagram-tools .views button.view:first-child { border-radius: 6px 0 0 6px; }
+.diagram-tools .views button.view:last-child { border-radius: 0 6px 6px 0; }
+.diagram-tools .views button.view.selected { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+[data-part="source"], [data-part="table"] { flex: 1; overflow: auto; padding: .5rem 1rem; }
+.source-file h3 { font-size: .85rem; color: var(--muted); margin: .75rem 0 .25rem; }
+.source-file pre { margin: 0; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.source-line { display: block; white-space: pre; border-left: 3px solid transparent; }
+.source-line .line-number { display: inline-block; min-width: 3em; padding-right: .75em; text-align: right; color: var(--muted); user-select: none; }
+.source-line.csdf-visited { border-left-color: var(--visited); }
+.source-line.csdf-occupied, .source-line.csdf-current { background: var(--current-soft); border-left-color: var(--current); }
+.source-line.csdf-pending { border-left-color: #0b63ce; border-left-style: dashed; }
+.source-line.csdf-choosable { background: var(--accent-soft); border-left-color: #0b63ce; }
+.source-line.csdf-emphasis { outline: 2px solid #ae3ec9; outline-offset: -2px; }
+table.transtable { border-collapse: collapse; font-size: .85rem; }
+table.transtable th, table.transtable td { border: 1px solid var(--border); padding: .25rem .5rem; vertical-align: top; text-align: left; }
+table.transtable td.refuse { color: var(--muted); }
+table.transtable tr.csdf-current > * { background: var(--current-soft); }
+table.transtable tr.csdf-emphasis > th { outline: 2px solid #ae3ec9; outline-offset: -2px; }

@@ -28,7 +28,7 @@ var assets embed.FS
 var appScripts = []string{
 	"assets/words.js", "assets/transport.js", "assets/session.js", "assets/targets.js",
 	"assets/dom.js", "assets/values.js", "assets/clauses.js", "assets/editors.js",
-	"assets/controls.js", "assets/history.js", "assets/drawing.js",
+	"assets/controls.js", "assets/history.js", "assets/drawing.js", "assets/views.js",
 	"assets/app.js", "assets/page.js",
 }
 

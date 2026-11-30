@@ -18,6 +18,7 @@
 <main>
   <section class="pane diagram-pane" data-part="diagram-pane">
     <div class="diagram-tools">
+      <span class="views" data-part="views" role="group"></span>
       <select id="view-block" data-part="view-block" hidden></select>
       <button type="button" id="zoom-out" data-part="zoom-out" data-msg="diagram.zoomOut"></button>
       <button type="button" id="zoom-reset" data-part="zoom-reset" data-msg="diagram.zoomReset"></button>
@@ -26,6 +27,8 @@
       <span class="legend" id="legend" data-part="legend"></span>
     </div>
     <div id="diagram" data-part="diagram">{{.SVG}}</div>
+    <div class="source-view" data-part="source" hidden></div>
+    <div class="table-view" data-part="table" hidden></div>
     <div id="diagram-loading" data-part="diagram-loading" role="status"><span class="spinner" aria-hidden="true"></span><span data-msg="app.loading"></span></div>
   </section>
   <div class="side">

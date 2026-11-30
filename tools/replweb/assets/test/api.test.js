@@ -124,12 +124,13 @@ test("reset starts the session again, with no path", async () => {
 
 test("setUI hides the parts named, and shows them again when no longer named", async () => {
   const { repl, doc } = await opened();
-  repl.setUI({ hide: ["history", "save", "zoom", "tabs"] });
+  repl.setUI({ hide: ["history", "save", "zoom", "tabs", "views"] });
   await repl.enter([["cola"]]);
   assert.equal(doc.querySelector('[data-part="history-pane"]').hidden, true);
   assert.equal(doc.getElementById("save").hidden, true);
   assert.equal(doc.getElementById("zoom-in").hidden, true);
   assert.equal(doc.querySelector("#controls .tabs"), null);
+  assert.equal(doc.querySelector('[data-part="views"]').hidden, true);
   assert.equal(doc.getElementById("back").hidden, false);
   repl.setUI({});
   assert.equal(doc.querySelector('[data-part="history-pane"]').hidden, false);
@@ -154,7 +155,7 @@ test("setUI disables the parts named, whatever the session allows", async () => 
 
 test("setUI refuses a part it does not know, naming those it does", () => {
   return opened().then(({ repl }) => assert.throws(() => repl.setUI({ hide: ["histroy"] }), {
-    message: 'no part "histroy" to hide: history, back, toStart, save, zoom, showCurrent, blocks, legend, controls, tabs, diagram',
+    message: 'no part "histroy" to hide: history, back, toStart, save, zoom, showCurrent, blocks, legend, controls, tabs, diagram, views',
   }));
 });
 

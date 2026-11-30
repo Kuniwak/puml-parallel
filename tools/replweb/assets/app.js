@@ -79,6 +79,8 @@
       // ui is what setUI was told: the names of the parts hidden and of
       // those disabled.
       ui: { hide: new Set(), disable: new Set() },
+      // diagramView is the view of the diagram pane shown (views.js).
+      diagramView: "diagram",
       // emphasis is what emphasize was told, as resolveTargets answers it.
       emphasis: ns.resolveTargets(config.index, {}),
     };
@@ -89,7 +91,7 @@
       language: () => language,
       refresh, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart, canGoToStart, canGoBack, chainOf, originOf, pathReport,
     };
-    for (const make of [ns.createDom, ns.createValues, ns.createClauses, ns.createEditors, ns.createControls, ns.createHistory, ns.createDrawing]) {
+    for (const make of [ns.createDom, ns.createValues, ns.createClauses, ns.createEditors, ns.createControls, ns.createHistory, ns.createDrawing, ns.createViews]) {
       Object.assign(ctx, make(ctx));
     }
     const centreOnStep = (...args) => ctx.centreOnStep(...args);
@@ -129,6 +131,7 @@
       renderControls();
       if (app.refillBlockChooser) app.refillBlockChooser();
       renderDiagram();
+      ctx.renderViews();
       applyUI();
       centreOnStep();
     }
@@ -139,7 +142,7 @@
     const UI_PARTS = {
       history: ["history-pane"], back: ["back"], toStart: ["to-start"], save: ["save"],
       zoom: ["zoom-out", "zoom-reset", "zoom-in"], showCurrent: ["show-current"], blocks: ["view-block"],
-      legend: ["legend"], controls: ["controls"], tabs: [], diagram: ["diagram-pane"],
+      legend: ["legend"], controls: ["controls"], tabs: [], diagram: ["diagram-pane"], views: ["views"],
     };
 
     // setUI hides the parts named in hide and disables those in disable,
@@ -157,11 +160,16 @@
       render();
     }
 
+    // DRAWING_ONLY are the parts of UI_PARTS shown only with the drawing.
+    const DRAWING_ONLY = ["zoom", "showCurrent", "blocks", "legend"];
+
     // applyUI shows the parts as setUI was told: hidden or not, and those
-    // whose being enabled the session does not decide, enabled or not.
+    // whose being enabled the session does not decide, enabled or not. The
+    // tools of the drawing are hidden while another view is shown.
     function applyUI() {
       for (const [name, parts] of Object.entries(UI_PARTS)) {
-        for (const id of parts) part(id).hidden = app.ui.hide.has(name);
+        const hidden = app.ui.hide.has(name) || (DRAWING_ONLY.includes(name) && app.diagramView !== "diagram");
+        for (const id of parts) part(id).hidden = hidden;
       }
       if (Object.keys(families).length === 0) part("view-block").hidden = true;
       for (const name of ["zoom", "showCurrent", "blocks"]) {
@@ -286,13 +294,21 @@
     // place of what it marked before, until told otherwise.
     function emphasize(refs) {
       app.emphasis = ns.resolveTargets(config.index, refs);
-      renderDiagram();
+      render();
     }
 
     // focus brings what refs name (resolveTargets) into the middle of the
     // drawing.
     function focus(refs) {
-      ctx.focusOn(ns.resolveTargets(config.index, refs));
+      const targets = ns.resolveTargets(config.index, refs);
+      if (app.diagramView === "diagram") ctx.focusOn(targets); else ctx.focusLines(targets);
+    }
+
+    // setView shows the view name of the diagram pane: diagram, source or
+    // table.
+    function setView(name) {
+      ctx.setView(name);
+      render();
     }
 
     async function start(connect) {
@@ -322,7 +338,7 @@
       }
     }
 
-    return { app, session, render, start, setLanguage, ready, on, view: () => sess.view, enter, choose: chooseEvent, back, toStart, reset, setUI, emphasize, focus };
+    return { app, session, render, start, setLanguage, ready, on, view: () => sess.view, enter, choose: chooseEvent, back, toStart, reset, setUI, emphasize, focus, setView };
   }
 
   ns.createRepl = createRepl;
