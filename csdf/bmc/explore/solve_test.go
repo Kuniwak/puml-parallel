@@ -78,7 +78,7 @@ func TestSolveRefusesAPostThatLeavesAValueItCannotEnumerate(t *testing.T) {
 			WantErr: "only in part"},
 		"an entry @frame leaves open": {Post: []formula{builtin{op: clause.OpFrame, args: []clause.Term{primed("m"), free("m"), free("k")}}},
 			Names: []string{"m"}, WantErr: "unconstrained"},
-		"a variable of no state after": {Post: []formula{eq(primed("z"), lit("2"))}, Names: []string{"m"}, WantErr: "no variable of the state after"},
+		"a variable of no state after":          {Post: []formula{eq(primed("z"), lit("2"))}, Names: []string{"m"}, WantErr: "no variable of the state after"},
 		"a map of a family holding no instance": {Post: []formula{eq(primed("m"), free("m"))}, Names: []string{"m"}, WantErr: "which no instance of m is"},
 	}
 	for name, tc := range testCases {

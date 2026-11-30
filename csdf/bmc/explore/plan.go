@@ -67,17 +67,30 @@ func (p *plan) names() []read {
 	return out
 }
 
+// planner plans the fields of the edges of m over the values of types,
+// evaluating terms by ev, each plan made once per state and edge.
+type planner struct {
+	m     *Model
+	types typeSet
+	ev    *evaluator
+	plans map[planKey]*plan
+}
+
+func newPlanner(m *Model, types typeSet, ev *evaluator) *planner {
+	return &planner{m: m, types: types, ev: ev, plans: map[planKey]*plan{}}
+}
+
 // planOf is the plan of e from the state sid, made once for each.
-func (w *walk) planOf(sid string, e *edge) (*plan, error) {
+func (pl *planner) planOf(sid string, e *edge) (*plan, error) {
 	key := planKey{sid, e}
-	if p, ok := w.plans[key]; ok {
+	if p, ok := pl.plans[key]; ok {
 		return p, nil
 	}
-	p, err := w.makePlan(sid, e)
+	p, err := pl.makePlan(sid, e)
 	if err != nil {
 		return nil, err
 	}
-	w.plans[key] = p
+	pl.plans[key] = p
 	return p, nil
 }
 
@@ -86,9 +99,9 @@ type planKey struct {
 	edge *edge
 }
 
-func (w *walk) known(sid string) map[string]bool {
+func (pl *planner) known(sid string) map[string]bool {
 	out := map[string]bool{}
-	for _, v := range w.m.vars[sid] {
+	for _, v := range pl.m.vars[sid] {
 		out[v] = true
 	}
 	return out
@@ -96,10 +109,10 @@ func (w *walk) known(sid string) map[string]bool {
 
 // makePlan is how the fields e receives take their values
 // (csdfbmc/explore.py, _make_plan).
-func (w *walk) makePlan(sid string, e *edge) (*plan, error) {
-	lits := w.m.lits
+func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
+	lits := pl.m.lits
 	params := e.received()
-	known := w.known(sid)
+	known := pl.known(sid)
 	forced := map[string]bool{}
 	var binds []*bind
 	var partFields []string
@@ -121,7 +134,7 @@ func (w *walk) makePlan(sid string, e *edge) (*plan, error) {
 		shapes = map[string]*recordShape{}
 		unshaped := false
 		for _, f := range partFields {
-			s, err := w.recordParts(e, f, determined[f])
+			s, err := pl.recordParts(e, f, determined[f])
 			if err != nil {
 				return nil, err
 			}
@@ -146,7 +159,7 @@ func (w *walk) makePlan(sid string, e *edge) (*plan, error) {
 		if whole[p] || shapes[p] != nil {
 			continue
 		}
-		s, err := w.recordParts(e, p, nil)
+		s, err := pl.recordParts(e, p, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -161,7 +174,7 @@ func (w *walk) makePlan(sid string, e *edge) (*plan, error) {
 		for _, r := range partReads(e.guard, parts, lits) {
 			readsPart = readsPart || r.isPart()
 		}
-		if w.onDemand(e, p) || readsPart {
+		if pl.onDemand(e, p) || readsPart {
 			split[p] = s
 		}
 	}
@@ -181,7 +194,7 @@ func (w *walk) makePlan(sid string, e *edge) (*plan, error) {
 				}
 				continue
 			}
-			vs, err := w.fieldValues(e, p)
+			vs, err := pl.fieldValues(e, p)
 			if err != nil {
 				return nil, err
 			}
@@ -189,13 +202,13 @@ func (w *walk) makePlan(sid string, e *edge) (*plan, error) {
 		}
 		return levels, nil
 	}
-	pl := &plan{binds: binds}
+	out := &plan{binds: binds}
 	var err error
-	if pl.levels, err = levelsOf(split); err != nil {
+	if out.levels, err = levelsOf(split); err != nil {
 		return nil, err
 	}
-	names := pl.names()
-	pl.steps, pl.inside = place(e.guard, binds, names, lits)
+	names := out.names()
+	out.steps, out.inside = place(e.guard, binds, names, lits)
 	drawn := map[string]bool{}
 	if c := witness(e.guard, names, known, lits); c != nil {
 		for _, d := range c.levels {
@@ -206,45 +219,45 @@ func (w *walk) makePlan(sid string, e *edge) (*plan, error) {
 	}
 	useful := map[string]*recordShape{}
 	for f, s := range split {
-		if w.onDemand(e, f) || drawn[f] || decidesEarly(e.guard, names, pl.steps[:pl.inside], f, lits) {
+		if pl.onDemand(e, f) || drawn[f] || decidesEarly(e.guard, names, out.steps[:out.inside], f, lits) {
 			useful[f] = s
 		}
 	}
 	if len(useful) != len(split) {
 		split = useful
-		if pl.levels, err = levelsOf(split); err != nil {
+		if out.levels, err = levelsOf(split); err != nil {
 			return nil, err
 		}
-		names = pl.names()
-		pl.steps, pl.inside = place(e.guard, binds, names, lits)
+		names = out.names()
+		out.steps, out.inside = place(e.guard, binds, names, lits)
 	}
-	pl.shapes = map[string][]shapeEntry{}
+	out.shapes = map[string][]shapeEntry{}
 	for f, s := range shapes {
-		pl.shapes[f] = s.shape
+		out.shapes[f] = s.shape
 	}
-	pl.records = map[string][]shapeEntry{}
+	out.records = map[string][]shapeEntry{}
 	for f, s := range split {
-		pl.shapes[f] = s.shape
-		pl.records[f] = s.shape
+		out.shapes[f] = s.shape
+		out.records[f] = s.shape
 	}
-	pl.lastPart = lastParts(binds)
-	pl.draws = draws(e.guard, names, known, lits)
-	pl.witness = witness(e.guard, names, known, lits)
-	pl.keyed = keyed(e.guard, names, known)
-	return pl, nil
+	out.lastPart = lastParts(binds)
+	out.draws = draws(e.guard, names, known, lits)
+	out.witness = witness(e.guard, names, known, lits)
+	out.keyed = keyed(e.guard, names, known)
+	return out, nil
 }
 
 // onDemand says whether the type of the field p of e is an
 // on_demand_record.
-func (w *walk) onDemand(e *edge, p string) bool {
-	d, ok := w.types.domain(e.fieldType(p))
+func (pl *planner) onDemand(e *edge, p string) bool {
+	d, ok := pl.types.domain(e.fieldType(p))
 	return ok && !listable(d)
 }
 
 // fieldValues are the values the field p of e ranges over.
-func (w *walk) fieldValues(e *edge, p string) ([]*value.Value, error) {
+func (pl *planner) fieldValues(e *edge, p string) ([]*value.Value, error) {
 	t := e.fieldType(p)
-	vs, err := w.types.carrier(t)
+	vs, err := pl.types.carrier(t)
 	if err != nil {
 		return nil, fmt.Errorf("%s: nothing determines the field %s, so it ranges over its type %s: %w", e.describe(), p, t, err)
 	}
@@ -255,16 +268,16 @@ func (w *walk) fieldValues(e *edge, p string) ([]*value.Value, error) {
 // values each part at a path no equality determines ranges over; nil when
 // its type does not say them. determined are the paths of the parts
 // equalities determine.
-func (w *walk) recordParts(e *edge, p string, determined []path) (*recordShape, error) {
+func (pl *planner) recordParts(e *edge, p string, determined []path) (*recordShape, error) {
 	t := e.fieldType(p)
 	if t == anyType {
 		return &recordShape{shape: anyShape(determined)}, nil
 	}
-	d, ok := w.types.domain(t)
+	d, ok := pl.types.domain(t)
 	if !ok {
 		return nil, nil
 	}
-	return w.shapeOf(e, p, t, d, determined, nil)
+	return pl.shapeOf(e, p, t, d, determined, nil)
 }
 
 // anyShape is the shape of records of the type any whose parts at the
@@ -300,7 +313,7 @@ func anyShape(determined []path) []shapeEntry {
 // shapeOf is the shape of the records of d, the type t of the field p or of
 // its part at the path at, and the values each part at a path not in
 // determined ranges over; nil when the type does not say them.
-func (w *walk) shapeOf(e *edge, p, t string, d glue.Domain, determined []path, at path) (*recordShape, error) {
+func (pl *planner) shapeOf(e *edge, p, t string, d glue.Domain, determined []path, at path) (*recordShape, error) {
 	where := p
 	for _, k := range at {
 		where += fmt.Sprintf("[%q]", k.Str())
@@ -333,7 +346,7 @@ func (w *walk) shapeOf(e *edge, p, t string, d glue.Domain, determined []path, a
 				}
 			}
 			if len(below) > 0 {
-				found, err := w.shapeOf(e, p, t, parts[n], below, append(slices.Clip(at), k))
+				found, err := pl.shapeOf(e, p, t, parts[n], below, append(slices.Clip(at), k))
 				if err != nil || found == nil {
 					return nil, err
 				}
@@ -452,12 +465,12 @@ func (p *plan) partsSoFar(f string, rngs, bound map[string]*value.Value) *value.
 
 // inType says whether v is one of the type e's channel declares of the
 // field f, or, given a path, of the part at path of that type.
-func (w *walk) inType(e *edge, f string, v *value.Value, at path) (bool, error) {
+func (pl *planner) inType(e *edge, f string, v *value.Value, at path) (bool, error) {
 	t := e.fieldType(f)
 	if t == anyType {
 		return true, nil
 	}
-	d, ok := w.types.domain(t)
+	d, ok := pl.types.domain(t)
 	if !ok {
 		return false, fmt.Errorf("%s: an equality of the guard binds the field %s, of the type %s: %w", e.describe(), f, t, errNoType(t))
 	}
@@ -478,22 +491,22 @@ func (w *walk) inType(e *edge, f string, v *value.Value, at path) (bool, error) 
 // the state with the fields the prefix and the steps before bound: an
 // equality that binds computes its term and adds what it binds to bound,
 // and the field to before (csdfbmc/explore.py, _step).
-func (w *walk) stepHolds(e *edge, p *plan, i int, b *bind, prefix []*value.Value, bound, before map[string]*value.Value) (bool, error) {
+func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, prefix []*value.Value, bound, before map[string]*value.Value) (bool, error) {
 	if b == nil {
-		ok, err := w.ev.holds(e.guard[i:i+1], scope{before: before})
+		ok, err := pl.ev.holds(e.guard[i:i+1], scope{before: before})
 		if err != nil {
 			return false, fmt.Errorf("%s: %w", e.describe(), err)
 		}
 		return ok, nil
 	}
-	v, err := w.ev.value(b.term, scope{before: before})
+	v, err := pl.ev.value(b.term, scope{before: before})
 	if errors.Is(err, errMissing) {
 		return false, nil
 	}
 	if err != nil {
 		return false, fmt.Errorf("%s: %w", e.describe(), err)
 	}
-	if ok, err := w.inType(e, b.field, v, b.path); err != nil || !ok {
+	if ok, err := pl.inType(e, b.field, v, b.path); err != nil || !ok {
 		return false, err
 	}
 	if len(b.path) == 0 {
@@ -504,7 +517,7 @@ func (w *walk) stepHolds(e *edge, p *plan, i int, b *bind, prefix []*value.Value
 	bound[read{name: b.field, path: b.path}.key()] = v
 	before[b.field] = p.partsSoFar(b.field, p.rangingOf(prefix), bound)
 	if p.lastPart[b.field] == i {
-		if ok, err := w.inType(e, b.field, before[b.field], nil); err != nil || !ok {
+		if ok, err := pl.inType(e, b.field, before[b.field], nil); err != nil || !ok {
 			return false, err
 		}
 		bound[read{name: b.field}.key()] = before[b.field]
@@ -517,7 +530,7 @@ func (w *walk) stepHolds(e *edge, p *plan, i int, b *bind, prefix []*value.Value
 // range over, those the leading steps of the guard reject dropped
 // (csdfbmc/explore.py, _guarded_offers); the guard from the place
 // p.inside on is the caller's.
-func (w *walk) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(params map[string]*value.Value) (bool, error)) error {
+func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(params map[string]*value.Value) (bool, error)) error {
 	groups := map[int][][2]int{}
 	for j, s := range p.steps[:p.inside] {
 		groups[s.depth] = append(groups[s.depth], [2]int{s.place, j})
@@ -531,10 +544,10 @@ func (w *walk) offers(sid string, vars []*value.Value, e *edge, p *plan, yield f
 					params[f] = p.partsSoFar(f, rngs, bound)
 				}
 			}
-			before := w.before(sid, vars, params)
+			before := pl.m.before(sid, vars, params)
 			for _, g := range group {
 				s := p.steps[g[1]]
-				ok, err := w.stepHolds(e, p, s.place, s.b, prefix, bound, before)
+				ok, err := pl.stepHolds(e, p, s.place, s.b, prefix, bound, before)
 				if err != nil || !ok {
 					return nil, err
 				}
@@ -548,15 +561,15 @@ func (w *walk) offers(sid string, vars []*value.Value, e *edge, p *plan, yield f
 		levels[d] = func([]*value.Value) []*value.Value { return vs }
 	}
 	if p.keyed != nil {
-		for d, l := range w.keyedLevels(sid, vars, p, p.keyed) {
+		for d, l := range pl.keyedLevels(sid, vars, p, p.keyed) {
 			levels[d] = l
 		}
 	}
 	for _, dr := range p.draws {
-		levels[dr.level] = w.drawn(sid, vars, p, dr)
+		levels[dr.level] = pl.drawn(sid, vars, p, dr)
 	}
 	if p.witness != nil {
-		for d, l := range w.witnessed(sid, vars, p, p.witness) {
+		for d, l := range pl.witnessed(sid, vars, p, p.witness) {
 			levels[d] = l
 		}
 	}
@@ -573,8 +586,8 @@ func (w *walk) offers(sid string, vars []*value.Value, e *edge, p *plan, yield f
 
 // mapAt is the value of the term m over the state when it is a map; nil
 // when it is not one or reading it fails.
-func (w *walk) mapAt(sid string, vars []*value.Value, m clause.Term) *value.Value {
-	v, err := w.ev.value(m, scope{before: w.before(sid, vars, nil)})
+func (pl *planner) mapAt(sid string, vars []*value.Value, m clause.Term) *value.Value {
+	v, err := pl.ev.value(m, scope{before: pl.m.before(sid, vars, nil)})
 	if err != nil || v.Kind() != value.KindMap {
 		return nil
 	}
@@ -584,9 +597,9 @@ func (w *walk) mapAt(sid string, vars []*value.Value, m clause.Term) *value.Valu
 // drawn is the level dr.level drawn from the map dr.m is at: its values
 // the map has as keys, in their order; the whole level when the term is no
 // map.
-func (w *walk) drawn(sid string, vars []*value.Value, p *plan, dr draw) levelFn {
+func (pl *planner) drawn(sid string, vars []*value.Value, p *plan, dr draw) levelFn {
 	vs := p.levels[dr.level].values
-	mv := w.mapAt(sid, vars, dr.m)
+	mv := pl.mapAt(sid, vars, dr.m)
 	if mv == nil {
 		return func([]*value.Value) []*value.Value { return vs }
 	}
@@ -596,8 +609,8 @@ func (w *walk) drawn(sid string, vars []*value.Value, p *plan, dr draw) levelFn 
 
 // keyedLevels are the levels of the parts of k's field drawn from the keys
 // of its map; none when the term is no map.
-func (w *walk) keyedLevels(sid string, vars []*value.Value, p *plan, k *keyedDraw) map[int]levelFn {
-	mv := w.mapAt(sid, vars, k.m)
+func (pl *planner) keyedLevels(sid string, vars []*value.Value, p *plan, k *keyedDraw) map[int]levelFn {
+	mv := pl.mapAt(sid, vars, k.m)
 	if mv == nil {
 		return nil
 	}
@@ -630,13 +643,13 @@ func (w *walk) keyedLevels(sid string, vars []*value.Value, p *plan, k *keyedDra
 // witnessed are the levels wd binds drawn from the entries of its map;
 // none when the term is no map, the type has no carrier, or a term fails
 // other than by reading an entry its map does not have.
-func (w *walk) witnessed(sid string, vars []*value.Value, p *plan, wd *witnessDraw) map[int]levelFn {
-	before := w.before(sid, vars, nil)
-	mv := w.mapAt(sid, vars, wd.m)
+func (pl *planner) witnessed(sid string, vars []*value.Value, p *plan, wd *witnessDraw) map[int]levelFn {
+	before := pl.m.before(sid, vars, nil)
+	mv := pl.mapAt(sid, vars, wd.m)
 	if mv == nil {
 		return nil
 	}
-	js, err := w.ev.carrier(wd.typ)
+	js, err := pl.ev.carrier(wd.typ)
 	if err != nil {
 		return nil
 	}
@@ -648,7 +661,7 @@ func (w *walk) witnessed(sid string, vars []*value.Value, p *plan, wd *witnessDr
 		e := map[int]*value.Value{}
 		missing := false
 		for i, t := range wd.terms {
-			v, err := w.ev.value(t, scope{before: before, bound: []*value.Value{j}})
+			v, err := pl.ev.value(t, scope{before: before, bound: []*value.Value{j}})
 			if errors.Is(err, errMissing) {
 				missing = true
 				break

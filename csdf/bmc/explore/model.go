@@ -2,6 +2,7 @@ package explore
 
 import (
 	"fmt"
+	"maps"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
@@ -225,4 +226,15 @@ func (m *Model) literals(ts []clause.Term) error {
 		}
 	}
 	return nil
+}
+
+// before is the values a clause reads before a step from the state sid
+// holding vars: its variables, and the fields of the event, params.
+func (m *Model) before(sid string, vars []*value.Value, params map[string]*value.Value) map[string]*value.Value {
+	out := make(map[string]*value.Value, len(vars)+len(params))
+	for i, n := range m.vars[sid] {
+		out[n] = vars[i]
+	}
+	maps.Copy(out, params)
+	return out
 }

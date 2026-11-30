@@ -2,7 +2,6 @@ package explore
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -95,7 +94,7 @@ type walk struct {
 	env     map[string]bool
 	types   typeSet
 	wider   *walk // the walk over the values beyond the samples, made at the first state with no way out
-	plans   map[planKey]*plan
+	planner *planner
 	visited *value.Visited
 	parents []parent
 	result  Result
@@ -134,8 +133,8 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 // setTypes has the walk range over the values of ts.
 func (w *walk) setTypes(ts typeSet) {
 	w.types = ts
-	w.plans = map[planKey]*plan{}
 	w.ev = &evaluator{lits: w.m.lits, atoms: newAsked(w.side, w.checks.Environment, w.env, ts.carrier, w.m.seen), carrier: ts.carrier, familyAt: w.m.familyAt}
+	w.planner = newPlanner(w.m, ts, w.ev)
 }
 
 // UndeclaredError is Options.Env giving functions the checks module's
@@ -286,15 +285,8 @@ func (w *walk) finding(id int) Finding {
 	return Finding{State: sid, Values: vars, Ghosts: ghosts, Trace: trace}
 }
 
-// before is the values a clause reads before a step from the state sid
-// holding vars: its variables, and the fields of the event, params.
 func (w *walk) before(sid string, vars []*value.Value, params map[string]*value.Value) map[string]*value.Value {
-	out := make(map[string]*value.Value, len(vars)+len(params))
-	for i, n := range w.m.vars[sid] {
-		out[n] = vars[i]
-	}
-	maps.Copy(out, params)
-	return out
+	return w.m.before(sid, vars, params)
 }
 
 // binding is what a ghost update or an invariant reads: the ghosts by name
@@ -348,11 +340,11 @@ func (w *walk) transitions(s value.State) ([]transition, error) {
 // step and those of the variables of e.dst its post allows, until yield
 // says to stop.
 func (w *walk) steps(sid string, vars []*value.Value, e *edge, yield func(before map[string]*value.Value, afters [][]*value.Value) (bool, error)) error {
-	p, err := w.planOf(sid, e)
+	p, err := w.planner.planOf(sid, e)
 	if err != nil {
 		return err
 	}
-	return w.offers(sid, vars, e, p, func(params map[string]*value.Value) (bool, error) {
+	return w.planner.offers(sid, vars, e, p, func(params map[string]*value.Value) (bool, error) {
 		before := w.before(sid, vars, params)
 		ok, err := w.ev.holds(e.guard[min(p.inside, len(e.guard)):], scope{before: before})
 		if err != nil {
