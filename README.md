@@ -1000,10 +1000,10 @@ obligations, by walking the reachable states of a diagram over *finite*
 types. The checker is a Python package (standard library only, Python 3.11
 or later); the `csdfbmc` binary of a release carries its sources and runs them
 with the `python3` on the PATH (or the one named by `-python` or
-`$CSDFBMC_PYTHON`), unpacking them once per version under `$CSDFBMC_CACHE` or
+`$CSDFBMC_PYTHON`, a path or a name on the PATH such as `python3.12`), unpacking them once per version under `$CSDFBMC_CACHE` or
 the user cache directory, so nothing has to be checked out. `csdfbmc go`
 (docs/GO_GLUE.md) builds with the `go` on the PATH, or the one named by
-`-go` or `$CSDFBMC_GO`. The Go tools own
+`-go` or `$CSDFBMC_GO` in the same way. The Go tools own
 the structure: `csdfpromote -format json` prints a diagram as JSON with its
 clauses as formulas.
 The checker owns the values: it evaluates the builtins and `∃` itself, reads

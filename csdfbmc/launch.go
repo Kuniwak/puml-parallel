@@ -7,54 +7,54 @@ import (
 )
 
 // Interpreter is the python3 to run: named (a -python option), then
-// $CSDFBMC_PYTHON, then the first python3 on the PATH. env reads the
-// environment.
+// $CSDFBMC_PYTHON, then python3, looked up as Command looks them up. env
+// reads the environment.
 func Interpreter(named string, env func(string) string) (string, error) {
-	if named == "" {
-		named = env("CSDFBMC_PYTHON")
-	}
-	if named != "" {
-		if _, err := os.Stat(named); err != nil {
-			return "", fmt.Errorf("the interpreter %s cannot be used: %v", named, err)
-		}
-		return named, nil
-	}
-	path, err := exec.LookPath("python3")
-	if err != nil {
-		return "", fmt.Errorf("python3 is not on the PATH; install Python 3.11 or later, or name an interpreter with -python or $CSDFBMC_PYTHON")
-	}
-	return path, nil
+	return Command(Choice{Named: named, Option: "-python", Variable: "CSDFBMC_PYTHON", Default: "python3"}, env)
 }
 
 // GoCommand is the go command that builds the Go glue: named (a -go
-// option), then $CSDFBMC_GO, then the first go on the PATH, each looked up
-// as exec.LookPath looks up a command. env reads the environment.
+// option), then $CSDFBMC_GO, then go, looked up as Command looks them up.
+// env reads the environment.
 func GoCommand(named string, env func(string) string) (string, error) {
+	return Command(Choice{Named: named, Option: "-go", Variable: "CSDFBMC_GO", Default: "go"}, env)
+}
+
+// Choice is how a user chooses a command a tool runs: Named by the
+// option Option, else by the environment variable Variable, else Default.
+type Choice struct {
+	Named, Option, Variable, Default string
+}
+
+// Command is the command c chooses, a path or a name exec.LookPath finds
+// on the PATH, or a CommandNotFoundError. env reads the environment.
+func Command(c Choice, env func(string) string) (string, error) {
+	named := c.Named
 	if named == "" {
-		named = env("CSDFBMC_GO")
+		named = env(c.Variable)
 	}
 	if named == "" {
-		named = "go"
+		named = c.Default
 	}
 	path, err := exec.LookPath(named)
 	if err != nil {
-		return "", &GoNotFoundError{Command: named, Err: err}
+		return "", &CommandNotFoundError{Command: named, Option: c.Option, Variable: c.Variable, Err: err}
 	}
 	return path, nil
 }
 
-// GoNotFoundError is a go command GoCommand cannot find: Command, as named
-// by -go or $CSDFBMC_GO, or go of the PATH.
-type GoNotFoundError struct {
-	Command string
-	Err     error
+// CommandNotFoundError is a command Command cannot find: Command, as
+// named by Option or Variable, or by default.
+type CommandNotFoundError struct {
+	Command, Option, Variable string
+	Err                       error
 }
 
-func (e *GoNotFoundError) Error() string {
-	return fmt.Sprintf("the go command %s cannot be found (%v); install Go, or name a go command with -go or $CSDFBMC_GO", e.Command, e.Err)
+func (e *CommandNotFoundError) Error() string {
+	return fmt.Sprintf("the command %s cannot be found (%v); install it, or name another with %s or $%s", e.Command, e.Err, e.Option, e.Variable)
 }
 
-func (e *GoNotFoundError) Unwrap() error { return e.Err }
+func (e *CommandNotFoundError) Unwrap() error { return e.Err }
 
 // CacheRoot is where the sources are unpacked (Materialize): $CSDFBMC_CACHE,
 // else the user cache directory, else a temporary directory.
