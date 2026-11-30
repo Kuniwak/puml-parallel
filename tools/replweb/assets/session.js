@@ -15,6 +15,8 @@
   function createSession(hooks) {
     const state = {
       transport: null,
+      // config describes the diagram the session explores.
+      config: null,
       session: "",
       view: null,
       history: [],
@@ -218,6 +220,7 @@
     // transport, answering the engine's response.
     async function open(transport, config) {
       state.transport = transport;
+      state.config = config;
       const created = await transport.send({
         command: "session_new", path: config.path, content: config.diagram, includes: config.includes || undefined,
       });
@@ -225,8 +228,21 @@
       return created;
     }
 
+    // reset starts the session again on the transport it was opened on,
+    // forgetting the path, and reads the engine.
+    async function reset() {
+      const { transport, config } = state;
+      const old = state.session;
+      Object.assign(state, { view: null, history: [], entries: [], current: -1, choice: null, error: null });
+      hooks.moving();
+      await transport.send({ command: "session_rm", session: old });
+      const created = await open(transport, config);
+      if (!created.ok) { failed(created); return; }
+      await refresh();
+    }
+
     return {
-      state, open, refresh, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
+      state, open, reset, refresh, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
       canGoToStart, canGoBack, chainOf, originOf, pathReport, fail,
     };
   }

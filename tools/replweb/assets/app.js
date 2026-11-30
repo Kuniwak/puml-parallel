@@ -219,6 +219,26 @@
       done();
     }
 
+    // back and toStart go back as the buttons of the history pane do.
+    async function back() {
+      await ready;
+      await goBack();
+      done();
+    }
+
+    async function toStart() {
+      await ready;
+      await goToStart();
+      done();
+    }
+
+    // reset starts the session again, with no path.
+    async function reset() {
+      await ready;
+      await session.reset();
+      done();
+    }
+
     async function start(connect) {
       render();
       part("controls").replaceChildren(el("p", { class: "hint", text: t("app.loading") }));
@@ -246,7 +266,7 @@
       }
     }
 
-    return { app, session, render, start, setLanguage, ready, on, view: () => sess.view, enter, choose: chooseEvent };
+    return { app, session, render, start, setLanguage, ready, on, view: () => sess.view, enter, choose: chooseEvent, back, toStart, reset };
   }
 
   ns.createRepl = createRepl;

@@ -96,3 +96,28 @@ test("choose refuses while the animator awaits values", async () => {
   const { repl } = await opened();
   await assert.rejects(repl.choose({ event: "insert" }), { message: "the animator awaits the values of vmIdle: enter them first" });
 });
+
+test("back and toStart go back along the path as their buttons do", async () => {
+  const { repl } = await opened();
+  await repl.enter([["cola"]]);
+  await repl.choose({ event: "insert" });
+  await repl.enter([["cola"], ["c1"]]);
+  await repl.choose({ event: "showPurchasable" });
+  await repl.enter([["cola"], ["c1"]]);
+  await repl.back();
+  assert.equal(repl.view().state.state_id, "vmCoinsInserted");
+  await repl.toStart();
+  assert.equal(repl.view().state.state_id, "vmIdle");
+});
+
+test("reset starts the session again, with no path", async () => {
+  const { repl, doc } = await opened();
+  await repl.enter([["cola"]]);
+  await repl.choose({ event: "insert" });
+  await repl.enter([["cola"], ["c1"]]);
+  await repl.reset();
+  assert.equal(repl.view().mode, "values");
+  assert.equal(repl.view().pending.group.state_id, "vmIdle");
+  assert.equal(doc.querySelectorAll("#diagram .csdf-visited, #diagram .csdf-visited-state").length, 0);
+  assert.equal(doc.querySelectorAll("#history > li:not(.pending)").length, 0);
+});
