@@ -7,12 +7,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -197,11 +200,11 @@ func (b Builder) generated(in Inputs) ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	defs, err := packageFiles(in.Defs, "defs")
+	defs, err := packageFiles(in.Defs, "defs", b.importable)
 	if err != nil {
 		return nil, err
 	}
-	module, err := packageFiles(in.Module, "module")
+	module, err := packageFiles(in.Module, "module", b.importable)
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +240,7 @@ func (e *FileError) Error() string { return e.Dir + ": " + e.Reason }
 // packageFiles are the Go files of dir but its tests, each under pkg/ by
 // its name, preceded by a //line directive naming it, so that a compile
 // error names the file as written.
-func packageFiles(dir, pkg string) ([]genFile, error) {
+func packageFiles(dir, pkg string, importable func(string) bool) ([]genFile, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return nil, err
@@ -257,6 +260,9 @@ func packageFiles(dir, pkg string) ([]genFile, error) {
 		}
 		bs, err := os.ReadFile(filepath.Join(abs, name))
 		if err != nil {
+			return nil, err
+		}
+		if err := checkImports(filepath.Join(abs, name), bs, importable); err != nil {
 			return nil, err
 		}
 		content := slices.Concat([]byte(fmt.Sprintf("//line %s:1\n", filepath.Join(abs, name))), bs)
@@ -315,4 +321,53 @@ func placeholderVersion(p string) string {
 		return major + ".0.0"
 	}
 	return "v0.0.0"
+}
+
+// ImportError is an import of Path, at File:Line, of a package the build
+// has not: the build reads no module proxy, and has the standard library,
+// the checker's sources and the definitions alone.
+type ImportError struct {
+	File string
+	Line int
+	Path string
+}
+
+func (e *ImportError) Error() string {
+	return fmt.Sprintf("%s:%d: %s is no package of the standard library, of the checker or of the definitions; the Go glue builds with these alone", e.File, e.Line, e.Path)
+}
+
+// importable says whether the build has the package of the import path p:
+// a package of the standard library, csdfgo's, or one of the checker's
+// sources.
+func (b Builder) importable(p string) bool {
+	first, _, _ := strings.Cut(p, "/")
+	if !strings.Contains(first, ".") {
+		return true
+	}
+	rel, ok := strings.CutPrefix(p, b.ModulePath+"/")
+	if !ok {
+		return false
+	}
+	entries, err := fs.ReadDir(b.Sources, rel)
+	return err == nil && slices.ContainsFunc(entries, func(e fs.DirEntry) bool { return strings.HasSuffix(e.Name(), ".go") })
+}
+
+// checkImports refuses an import of the Go source src, of the file file,
+// that importable says the build has not.
+func checkImports(file string, src []byte, importable func(string) bool) error {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, file, src, parser.ImportsOnly)
+	if err != nil {
+		return err
+	}
+	for _, spec := range f.Imports {
+		p, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			return err
+		}
+		if !importable(p) {
+			return &ImportError{File: file, Line: fset.Position(spec.Pos()).Line, Path: p}
+		}
+	}
+	return nil
 }

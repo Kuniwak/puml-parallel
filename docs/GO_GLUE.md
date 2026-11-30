@@ -303,7 +303,10 @@ compiler writes a directory of two parts:
 ```
 
 so that the build reads no module proxy and no network: every package it
-needs is in the directory, or in Go's standard library.
+needs is in the directory, or in Go's standard library. An import in the
+definitions or the checks module of any other package, of a third-party
+module or of a package of the checker's module not embedded, is refused
+before the build (`compile.ImportError`, at its position).
 
 `defs/csdf_atoms.go`, in the package of the definitions so that their
 names are in scope, holds `at` and, per atom, its function as above, the
