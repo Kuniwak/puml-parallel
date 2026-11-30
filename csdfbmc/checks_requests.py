@@ -59,7 +59,12 @@ def checks_handle(checks: Checks) -> Handle:
     names no language, since it reads no atom."""
     # What ENVIRONMENT gives; a function it leaves to --env is decided by
     # nothing here, and the walk gives it.
-    decide = over(checks.environment, {}).decide
+    environment = over(checks.environment, {})
+
+    def decide(name: str, args: tuple) -> bool | None:
+        if name not in environment.declared:
+            raise ValueError(f"the checks module's ENVIRONMENT does not declare {name!r}, so the glue reads its atoms")
+        return environment.decide(name, args)
     requests = {
         "checks": lambda r: describe(checks),
         "decide": lambda r: {"results": [decide(r["function"], tuple(vs)) for vs in r["values"]]},

@@ -132,15 +132,25 @@ class RequestsTest(unittest.TestCase):
                 # Assert
                 self.assertEqual({"results": expected}, answer)
 
-    def test_decide_refuses_a_function_that_gives_no_truth_value(self):
-        # Setup
-        handle = greeted(Checks(types={}, environment={"$_0 fits": lambda x: x}))
+    def test_a_request_the_checks_module_cannot_answer_is_refused(self):
+        tests = {
+            "decide of a function that gives no truth value": (
+                Checks(types={}, environment={"$_0 fits": lambda x: x}),
+                {"op": "decide", "function": "$_0 fits", "values": [[1]]}, "gives True or False"),
+            "decide of a function ENVIRONMENT does not declare": (
+                Checks(types={}, environment={}),
+                {"op": "decide", "function": "$_0 fits", "values": [[1]]}, "does not declare"),
+        }
+        for name, (checks, request, said) in tests.items():
+            with self.subTest(name):
+                # Setup
+                handle = greeted(checks)
 
-        # Execute
-        answer = handle({"op": "decide", "function": "$_0 fits", "values": [[1]]})
+                # Execute
+                answer = handle(request)
 
-        # Assert
-        self.assertIn("gives True or False", answer["error"])
+                # Assert
+                self.assertIn(said, answer["error"])
 
 
 def over_lines(checks: Checks, requests: list[dict]) -> list[dict]:
