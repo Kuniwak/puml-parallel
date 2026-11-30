@@ -16,23 +16,23 @@ import (
 
 // scope is what the clauses of one edge read: the state variables of its
 // source, as fields of s, and the fields its event receives, as locals,
-// recording which of those a translation used. Line is the line of the
-// edge, which names the stubs of its atoms.
+// recording which of those a translation used. At is the edge, which names
+// the stubs of its atoms.
 type scope struct {
 	g        *process
-	line     int
+	at       site
 	vars     map[string]bool
 	received map[string]types.Type
 	used     map[string]bool
-	// at are the @at conjuncts of the guard of the edge, which say what
+	// ats are the @at conjuncts of the guard of the edge, which say what
 	// the instances it reads hold before the step.
-	at []clause.Builtin
+	ats []clause.Builtin
 }
 
 // newScope is the scope of the edge of line from src on ev; the start edge
 // has no src and no ev.
-func (g *process) newScope(line int, src string, ev *core.Event) *scope {
-	sc := &scope{g: g, line: line, vars: map[string]bool{}, received: map[string]types.Type{}, used: map[string]bool{}}
+func (g *process) newScope(at site, src string, ev *core.Event) *scope {
+	sc := &scope{g: g, at: at, vars: map[string]bool{}, received: map[string]types.Type{}, used: map[string]bool{}}
 	for _, v := range g.d.Vars[src] {
 		sc.vars[v] = true
 	}
@@ -618,7 +618,7 @@ func (sc *scope) instanceValue(v string, e mapEntry) (string, error) {
 // kept is the value of the field name of the instance of the map v at key
 // before the step, when the guard puts it at states that all hold name.
 func (sc *scope) kept(v string, key clause.Term, fam *core.FamilyStates, name string) (string, error) {
-	for _, at := range sc.at {
+	for _, at := range sc.ats {
 		ix, ok := at.Args[0].(clause.Index)
 		if !ok || !reflect.DeepEqual(ix.Map, clause.Free{Name: v}) || !reflect.DeepEqual(ix.Key, key) {
 			continue

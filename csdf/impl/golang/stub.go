@@ -30,10 +30,10 @@ type stub struct {
 	calls []call
 }
 
-// call is an edge calling a stub: its process and its line.
+// call is an edge calling a stub: its process and the edge.
 type call struct {
-	p    *process
-	line int
+	p  *process
+	at site
 }
 
 type param struct {
@@ -79,7 +79,7 @@ func (sc *scope) guardStub(a clause.Atom) (string, error) {
 	if sc.g.goAtoms {
 		want.body = "return " + goText(a, fn.Args, names)
 	}
-	st, err := sc.g.stubs.of(fn.Name, call{p: sc.g, line: sc.line}, a, want)
+	st, err := sc.g.stubs.of(fn.Name, call{p: sc.g, at: sc.at}, a, want)
 	if err != nil {
 		return "", err
 	}
@@ -131,18 +131,17 @@ func (sc *scope) postStub(a clause.Atom) (string, []result, error) {
 			want.body = "return " + e
 		}
 	}
-	st, err := sc.g.stubs.of(fn.Name, call{p: sc.g, line: sc.line}, a, want)
+	st, err := sc.g.stubs.of(fn.Name, call{p: sc.g, at: sc.at}, a, want)
 	if err != nil {
 		return "", nil, err
 	}
 	return fmt.Sprintf("%s := %s(%s)\n", strings.Join(locals, ", "), st.name, strings.Join(args, ", ")), results, nil
 }
 
-// of is the stub of the function fn, the atom a of the edge of line, of
+// of is the stub of the function fn, the atom a of the edge of c, of
 // the shape want: the one already made of that shape, or want, named
 // after its role and line.
 func (ss *stubs) of(fn string, c call, a clause.Atom, want *stub) (*stub, error) {
-	line := c.line
 	key := fn + "\x00" + want.signature()
 	if st, ok := ss.byKey[key]; ok {
 		if !slices.Contains(st.calls, c) {
@@ -163,9 +162,9 @@ func (ss *stubs) of(fn string, c call, a clause.Atom, want *stub) (*stub, error)
 	if ss.qualified {
 		role += c.p.name
 	}
-	want.name = fmt.Sprintf("%sL%d", role, line)
+	want.name = role + c.at.tag()
 	for n := 2; ss.names[want.name]; n++ {
-		want.name = fmt.Sprintf("%sL%d_%d", role, line, n)
+		want.name = fmt.Sprintf("%s%s_%d", role, c.at.tag(), n)
 	}
 	if ss.byKey == nil {
 		ss.byKey, ss.names = map[string]*stub{}, map[string]bool{}
@@ -217,11 +216,11 @@ func (st *stub) write(b *strings.Builder, qualified bool) {
 		fmt.Fprintf(b, " The %ss of its edges in the\n// formal twins:\n//\n", role)
 		for _, c := range st.calls {
 			for _, o := range c.p.others {
-				where := fmt.Sprintf("line %d", c.line)
+				where := c.at.String()
 				if qualified {
 					where += " of " + c.p.name
 				}
-				fmt.Fprintf(b, "//\t%s, %s: %s\n", where, o.lang, o.clause(c.line, st.guard))
+				fmt.Fprintf(b, "//\t%s, %s: %s\n", where, o.lang, o.clause(c.at, st.guard))
 			}
 		}
 	} else {
@@ -302,21 +301,17 @@ func goPostValue(a clause.Atom, args []clause.Term, names []string) (string, boo
 	return strings.TrimSpace(e), true
 }
 
-// clause is the guard, or else the post, of the edge of v on line, as the
-// twin writes it.
-func (v version) clause(line int, guard bool) string {
-	if line == v.d.InitLine {
+// clause is the guard, or else the post, of the edge of v at, as the twin
+// writes it.
+func (v version) clause(at site, guard bool) string {
+	if at.edge < 0 {
 		return printed(v.d.InitPost)
 	}
-	for _, e := range v.d.Edges {
-		if e.Line == line {
-			if guard {
-				return printed(e.Guard)
-			}
-			return printed(e.Post)
-		}
+	e := v.d.Edges[at.edge]
+	if guard {
+		return printed(e.Guard)
 	}
-	return ""
+	return printed(e.Post)
 }
 
 // hasOthers says whether a process calling st has a formal twin in another

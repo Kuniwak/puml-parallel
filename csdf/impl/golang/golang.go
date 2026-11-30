@@ -55,6 +55,15 @@ func Generate(d *core.Diagram, opts Options) ([]byte, error) {
 	return src, nil
 }
 
+// site is the edge a clause is on: its index among the edges of the
+// diagram, -1 for the start edge, and its line.
+type site struct{ edge, line int }
+
+func (s site) String() string { return fmt.Sprintf("line %d", s.line) }
+
+// tag is what the stubs of the atoms of the edge are named after.
+func (s site) tag() string { return fmt.Sprintf("L%d", s.line) }
+
 // NotImplementedError says a diagram uses what no program is generated of
 // yet.
 type NotImplementedError struct{ What string }
@@ -64,11 +73,11 @@ func (NotImplementedError) UserFacing()     {}
 
 // lineError is an error in the clauses of the edge of a line.
 type lineError struct {
-	line int
-	err  error
+	at  site
+	err error
 }
 
-func (e lineError) Error() string { return fmt.Sprintf("line %d: %v", e.line, e.err) }
+func (e lineError) Error() string { return fmt.Sprintf("%s: %v", e.at, e.err) }
 func (e lineError) Unwrap() error { return e.err }
 func (lineError) UserFacing()     {}
 
@@ -261,14 +270,15 @@ type state%[1]s struct {
 }
 
 func (g *process) run(b *strings.Builder) error {
-	sc := g.newScope(g.d.InitLine, "", nil)
+	start := site{edge: -1, line: g.d.InitLine}
+	sc := g.newScope(start, "", nil)
 	conds, effects := splitPost(g.d.InitPost)
 	if len(conds.Conjuncts) > 0 {
-		return lineError{line: g.d.InitLine, err: fmt.Errorf("the post of the start edge says %s of no value after the step", printed(conds))}
+		return lineError{at: start, err: fmt.Errorf("the post of the start edge says %s of no value after the step", printed(conds))}
 	}
 	stmts, init, err := g.next(sc, g.d.Init, effects)
 	if err != nil {
-		return lineError{line: g.d.InitLine, err: err}
+		return lineError{at: start, err: err}
 	}
 	fmt.Fprintf(b, "func run%s(p *Party) {\n", g.name)
 	fmt.Fprintf(b, "%s\ts := %s\n", stmts, init)
@@ -277,13 +287,14 @@ func (g *process) run(b *strings.Builder) error {
 		fmt.Fprintf(b, "\t\tcase %q:\n", st)
 		var offers, cases []string
 		readsValues := false
-		for _, e := range g.d.Edges {
+		for i, e := range g.d.Edges {
 			if e.Src != st {
 				continue
 			}
-			offer, step, err := g.edge(e)
+			at := site{edge: i, line: e.Line}
+			offer, step, err := g.edge(at, e)
 			if err != nil {
-				return lineError{line: e.Line, err: err}
+				return lineError{at: at, err: err}
 			}
 			readsValues = readsValues || strings.Contains(step, "vs[")
 			offers = append(offers, offer)
@@ -306,9 +317,9 @@ func (g *process) run(b *strings.Builder) error {
 
 // edge is the offer of e, and the step that takes it once it happens with
 // the values vs.
-func (g *process) edge(e core.Edge) (offer, step string, err error) {
+func (g *process) edge(at site, e core.Edge) (offer, step string, err error) {
 	conds, effects := splitPost(e.Post)
-	gsc := g.newScope(e.Line, e.Src, &e.Event)
+	gsc := g.newScope(at, e.Src, &e.Event)
 	cond, err := gsc.guard(clause.And{Conjuncts: append(slices.Clone(e.Guard.Conjuncts), conds.Conjuncts...)})
 	if err != nil {
 		return "", "", err
@@ -321,7 +332,7 @@ func (g *process) edge(e core.Edge) (offer, step string, err error) {
 	fields := make([]string, len(e.Event.Fields))
 	for i, f := range e.Event.Fields {
 		if !f.Send {
-			fields[i] = g.received(e, f.Name, append(slices.Clone(e.Guard.Conjuncts), conds.Conjuncts...))
+			fields[i] = g.received(at, e, f.Name, append(slices.Clone(e.Guard.Conjuncts), conds.Conjuncts...))
 			continue
 		}
 		if !slices.Contains(g.d.Vars[e.Src], f.Name) {
@@ -336,10 +347,10 @@ func (g *process) edge(e core.Edge) (offer, step string, err error) {
 	}
 	o.WriteString("},\n")
 
-	psc := g.newScope(e.Line, e.Src, &e.Event)
+	psc := g.newScope(at, e.Src, &e.Event)
 	for _, c := range append(slices.Clone(e.Guard.Conjuncts), conds.Conjuncts...) {
 		if b, ok := c.(clause.Builtin); ok && b.Op == clause.OpAt {
-			psc.at = append(psc.at, b)
+			psc.ats = append(psc.ats, b)
 		}
 	}
 	stmts, next, err := g.next(psc, e.Dst, effects)
@@ -376,7 +387,7 @@ func (g *process) checkedBindings(e core.Edge, used map[string]bool, fail string
 // received is the field of e received as name: From the value a conjunct
 // of guard equates it to, of the values before the step and the other
 // fields, which CSP has the process send; else Any.
-func (g *process) received(e core.Edge, name string, guard []clause.Formula) string {
+func (g *process) received(at site, e core.Edge, name string, guard []clause.Formula) string {
 	for _, c := range guard {
 		b, ok := c.(clause.Builtin)
 		if !ok || b.Op != clause.OpEq {
@@ -386,7 +397,7 @@ func (g *process) received(e core.Edge, name string, guard []clause.Formula) str
 			if a != (clause.Free{Name: name}) {
 				continue
 			}
-			if from, ok := g.from(e, name, b.Args[1-i]); ok {
+			if from, ok := g.from(at, e, name, b.Args[1-i]); ok {
 				return from
 			}
 		}
@@ -396,8 +407,8 @@ func (g *process) received(e core.Edge, name string, guard []clause.Formula) str
 
 // from is the field received as name From the value of t, if t reads
 // neither it nor a value after the step.
-func (g *process) from(e core.Edge, name string, t clause.Term) (string, bool) {
-	sc := g.newScope(e.Line, e.Src, &e.Event)
+func (g *process) from(at site, e core.Edge, name string, t clause.Term) (string, bool) {
+	sc := g.newScope(at, e.Src, &e.Event)
 	v, err := sc.term(t)
 	if err != nil || sc.used[name] {
 		return "", false
