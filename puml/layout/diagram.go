@@ -251,16 +251,18 @@ type attached struct {
 }
 
 func (b *builder) scope(s *state.Scope) placed {
+	// The start comes first, so that the cycles are broken from it and the
+	// state it leads to is laid out first.
 	var nodes []*node
-	index := map[*state.State]int{}
-	for _, st := range s.States {
-		index[st] = len(nodes)
-		nodes = append(nodes, b.stateNode(st))
-	}
 	start, end := -1, -1
 	if id := b.starts[s]; id != "" {
 		start = len(nodes)
 		nodes = append(nodes, b.pseudoNode(s, "start", id))
+	}
+	index := map[*state.State]int{}
+	for _, st := range s.States {
+		index[st] = len(nodes)
+		nodes = append(nodes, b.stateNode(st))
 	}
 	if id := b.ends[s]; id != "" {
 		end = len(nodes)

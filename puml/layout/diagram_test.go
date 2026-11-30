@@ -224,3 +224,25 @@ func TestLayoutDrawsTheTitleAboveAll(t *testing.T) {
 		}
 	}
 }
+
+// TestLayoutPutsTheStartFirst draws the start of a diagram before every
+// state, whichever state the diagram writes first: the cycles are broken
+// from the start, so the state it leads to comes first.
+func TestLayoutPutsTheStartFirst(t *testing.T) {
+	src := "@startuml\nstate \"B\" as b\nstate \"A\" as a\n[*] --> a\na --> b : x\nb --> a : y\n@enduml\n"
+	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
+		t.Run(string(dir), func(t *testing.T) {
+			doc := Layout(parse(t, src, nil), Options{Direction: dir})
+			start, a, b := byName(doc, ".start.").Box, byName(doc, "a").Box, byName(doc, "b").Box
+			before := func(x, y Rect) bool {
+				if dir == state.LeftToRight {
+					return x.X+x.W <= y.X
+				}
+				return x.Y+x.H <= y.Y
+			}
+			if !before(start, a) || !before(a, b) {
+				t.Errorf("want start, a, b in order: %v %v %v", start, a, b)
+			}
+		})
+	}
+}
