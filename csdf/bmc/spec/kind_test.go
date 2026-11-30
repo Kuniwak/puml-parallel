@@ -35,6 +35,7 @@ func TestTruthyIsPythonsTruth(t *testing.T) {
 		{None, false}, {False, false}, {True, true}, {Int(0), false}, {Int(-1), true}, {Float(0), false},
 		{Str(""), false}, {Str("a"), true}, {Tup(), false}, {Tup(None), true}, {SetOf(), false},
 		{Dict(), false}, {Dict(Int(1), Int(1)), true}, {value.Rec("s0", Dict()), false},
+		{value.Rec("s0", Dict(Str("n"), Int(0))), true},
 	}
 	for _, c := range cases {
 		if got := Truthy(c.v); got != c.want {
