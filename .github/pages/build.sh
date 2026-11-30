@@ -1,8 +1,8 @@
 #!/bin/sh
-# Writes the examples' web animator pages, the tutorial and their index into the
-# directory given, from the root of the work tree. Needs go, plantuml and
-# Graphviz on the PATH. index.html, next to this script, links to every
-# page written here, each once in English and once in Japanese.
+# Writes the tutorial of docs/tutorial, as the index, and the web animator
+# pages of the examples its last step links to into the directory given,
+# from the root of the work tree. Needs go, plantuml and Graphviz on the
+# PATH.
 set -eu
 
 site="$1"
@@ -34,11 +34,7 @@ checked() {
   "$bin/csdfreplweb" ${4:+-prose "ja=$4"} -shapes "$bin/shapes.json" -checks "$3" -evaluator-module "csdfbmc.python_glue $3" "$2" > "$site/$1.html"
 }
 
-checked ATTEMPTS examples/bmc/attempts/ATTEMPTS.puml examples/bmc/attempts/checks.py examples/promote/ATTEMPTS.puml
-checked MEMBERS examples/bmc/promote/MEMBERS.puml examples/bmc/promote/members_checks.py examples/promote/MEMBERS.puml
-checked MODES examples/bmc/promote/MODES.puml examples/bmc/promote/modes_checks.py examples/promote/MODES.puml
 checked RECEIPTS examples/bmc/promote/RECEIPTS.puml examples/bmc/promote/receipts_checks.py examples/promote/RECEIPTS.puml
-checked OPENCLOSE examples/promote/OPENCLOSE.puml examples/bmc/openclose_checks.py
 
 # twin PAGE LANG PROSE FORMAL DEFS writes PAGE.html of the diagram FORMAL,
 # whose clauses are in Python: its drawing is PROSE decorated in LANG, its
@@ -52,14 +48,8 @@ twin() {
     "$4" > "$site/$1.html"
 }
 
-bmc=examples/bmc
-twin vending_stock_en en "$bmc/vending_stock_en.puml" "$bmc/vending_stock_formal.puml" "$bmc/vending_stock_formal_defs.py"
-twin vending_machine en examples/valid/vending_machine.puml "$bmc/vending_machine_formal.puml" "$bmc/vending_machine_formal_defs.py"
-twin user_vending_machine en examples/compose/user_vending_machine.puml "$bmc/user_vending_machine_formal.puml" "$bmc/vending_machine_formal_defs.py"
-twin client_server en examples/valid/client_server.puml "$bmc/client_server_formal.puml" "$bmc/client_server_formal_defs.py"
-twin vending_stock_ja ja "$bmc/vending_stock_ja.puml" "$bmc/vending_stock_ja_formal.puml" "$bmc/vending_stock_ja_formal_defs.py"
+twin vending_stock_ja ja examples/bmc/vending_stock_ja.puml examples/bmc/vending_stock_ja_formal.puml examples/bmc/vending_stock_ja_formal_defs.py
 
-# The tutorial of docs/tutorial.
-"$bin/csdftutor" docs/tutorial/scenario.json > "$site/tutorial.html"
-
-cp "$(dirname "$0")/index.html" "$site/index.html"
+# The tutorial of docs/tutorial, the index of the site: its last step links
+# to the pages above.
+CSDFDECORATE="$bin/csdfdecorate" "$bin/csdftutor" -puml-exec "sh $PWD/docs/tutorial/render.sh" docs/tutorial/scenario.json > "$site/index.html"

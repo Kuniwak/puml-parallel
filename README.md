@@ -1677,8 +1677,8 @@ asking, the history saying so. The history lists every step with its
 values, the changed ones marked; click a step to go on from there. "Save this
 path" downloads the path to the current step as a file that
 `csdfrepl -replay FILE -finding 0 diagram.puml` walks. The page speaks English
-and Japanese. The pages of the examples are published on
-[GitHub Pages](https://kuniwak.github.io/puml-parallel/).
+and Japanese. The tutorial below, with a few pages of the examples, is
+published on [GitHub Pages](https://kuniwak.github.io/puml-parallel/).
 
 The drawing is the SVG PlantUML renders: `csdfreplweb` runs the command
 `-puml-exec` gives (`plantuml -pipe -tsvg` by default) in the diagram's
@@ -1781,7 +1781,9 @@ again and walks the actions of every step of its chapter from the first in
 a row showing the same diagram, so a step shows the same whatever the
 reader did on the step before. `csdftutor -help` gives the whole
 format. The tutorial of this repository is in
-[docs/tutorial](docs/tutorial).
+[docs/tutorial](docs/tutorial), published on
+[GitHub Pages](https://kuniwak.github.io/puml-parallel/) with its drawings
+decorated by `csdfdecorate`.
 
 ## Headless exploration for agents
 
