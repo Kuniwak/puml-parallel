@@ -2,13 +2,13 @@ package golang
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/twin"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
 )
 
@@ -67,7 +67,7 @@ type treeBuilder struct {
 // p and their index; twins are the same node of each formal twin tree, by
 // its language.
 func (t *treeBuilder) node(expr csdf.Expr, twins map[string]csdf.Expr) (string, error) {
-	if err := sameNode(expr, twins); err != nil {
+	if err := twin.SameNode(expr, twins); err != nil {
 		return "", err
 	}
 	switch e := expr.(type) {
@@ -113,60 +113,6 @@ func (t *treeBuilder) node(expr csdf.Expr, twins map[string]csdf.Expr) (string, 
 		return fmt.Sprintf("Parallel([]string{%s}, %s)", strings.Join(quotedEach(e.Sync), ", "), strings.Join(procs, ", ")), nil
 	}
 	return "", fmt.Errorf("unknown process expression: %T", expr)
-}
-
-// TreeMismatchError says how a formal twin tree, Other, differs from the
-// tree in shape.
-type TreeMismatchError struct{ Other, Difference string }
-
-func (e TreeMismatchError) Error() string {
-	return e.Other + " is not the same tree: " + e.Difference
-}
-func (TreeMismatchError) UserFacing() {}
-
-// sameNode refuses a node of a twin tree of another shape than expr: of
-// another op, hiding or synchronising on other channels, or of another
-// number of processes.
-func sameNode(expr csdf.Expr, twins map[string]csdf.Expr) error {
-	for _, lang := range slices.Sorted(maps.Keys(twins)) {
-		other := "the " + lang + " twin tree"
-		mismatch := func(format string, args ...any) error {
-			return TreeMismatchError{Other: other, Difference: fmt.Sprintf(format, append(args, other)...)}
-		}
-		switch e := expr.(type) {
-		case *csdf.ReferExpr:
-			if _, ok := twins[lang].(*csdf.ReferExpr); !ok {
-				return mismatch("a %s of %s here is another node in %s", csdf.OpRefer, e.Path)
-			}
-		case *csdf.HideExpr:
-			tw, ok := twins[lang].(*csdf.HideExpr)
-			if !ok {
-				return mismatch("a %s here is another node in %s", csdf.OpHide)
-			}
-			if !slices.Equal(e.Channels, tw.Channels) {
-				return mismatch("a %s hides %s here, %s in %s", csdf.OpHide, channelsText(e.Channels), channelsText(tw.Channels))
-			}
-		case *csdf.InterfaceParallelExpr:
-			tw, ok := twins[lang].(*csdf.InterfaceParallelExpr)
-			if !ok {
-				return mismatch("an %s here is another node in %s", csdf.OpInterfaceParallel)
-			}
-			if !slices.Equal(e.Sync, tw.Sync) {
-				return mismatch("an %s synchronises on %s here, on %s in %s", csdf.OpInterfaceParallel, channelsText(e.Sync), channelsText(tw.Sync))
-			}
-			if len(e.Procs) != len(tw.Procs) {
-				return mismatch("an %s has %d processes here, %d in %s", csdf.OpInterfaceParallel, len(e.Procs), len(tw.Procs))
-			}
-		}
-	}
-	return nil
-}
-
-func channelsText(chs []string) string {
-	if len(chs) == 0 {
-		return "nothing"
-	}
-	return strings.Join(chs, ", ")
 }
 
 // process is the process of the diagram at path, of the formal twins at

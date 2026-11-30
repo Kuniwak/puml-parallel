@@ -1,6 +1,7 @@
 // Package twin pairs a diagram with another version of it, the same
 // diagram but for its clauses: a version in other, or a formal twin whose
-// clauses are written in a language.
+// clauses are written in a language; and a composition tree with a twin
+// tree, of the same shape, whose REFERs name the twins of its diagrams.
 package twin
 
 import (
@@ -9,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v9/csdf"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
 )
@@ -131,4 +133,79 @@ func ordinal(n int) string {
 		suffix = "rd"
 	}
 	return fmt.Sprintf("%d%s", n, suffix)
+}
+
+// WithClauses is d with the clauses of other, another version of d called
+// name in an error (Pair), on the lines of d.
+func WithClauses(d, other *core.Diagram, name string) (*core.Diagram, error) {
+	pairs, err := Pair(d, other, name)
+	if err != nil {
+		return nil, err
+	}
+	out := *d
+	out.InitPost = other.InitPost
+	out.Edges = slices.Clone(d.Edges)
+	for i := range out.Edges {
+		out.Edges[i].Guard, out.Edges[i].Post = other.Edges[pairs[i]].Guard, other.Edges[pairs[i]].Post
+	}
+	out.Ends = slices.Clone(d.Ends)
+	for i := range out.Ends {
+		out.Ends[i].Guard = other.Ends[i].Guard
+	}
+	return &out, nil
+}
+
+// TreeMismatchError says how a formal twin tree, Other, differs from the
+// tree in shape.
+type TreeMismatchError struct{ Other, Difference string }
+
+func (e TreeMismatchError) Error() string {
+	return e.Other + " is not the same tree: " + e.Difference
+}
+func (TreeMismatchError) UserFacing() {}
+
+// SameNode refuses a node of a twin tree of another shape than expr, a node
+// of a composition tree, others being the same node of each twin tree by
+// its language: of another op, hiding or synchronising on other channels,
+// or of another number of processes.
+func SameNode(expr csdf.Expr, others map[string]csdf.Expr) error {
+	for _, lang := range slices.Sorted(maps.Keys(others)) {
+		other := "the " + lang + " twin tree"
+		mismatch := func(format string, args ...any) error {
+			return TreeMismatchError{Other: other, Difference: fmt.Sprintf(format, append(args, other)...)}
+		}
+		switch e := expr.(type) {
+		case *csdf.ReferExpr:
+			if _, ok := others[lang].(*csdf.ReferExpr); !ok {
+				return mismatch("a %s of %s here is another node in %s", csdf.OpRefer, e.Path)
+			}
+		case *csdf.HideExpr:
+			tw, ok := others[lang].(*csdf.HideExpr)
+			if !ok {
+				return mismatch("a %s here is another node in %s", csdf.OpHide)
+			}
+			if !slices.Equal(e.Channels, tw.Channels) {
+				return mismatch("a %s hides %s here, %s in %s", csdf.OpHide, channelsText(e.Channels), channelsText(tw.Channels))
+			}
+		case *csdf.InterfaceParallelExpr:
+			tw, ok := others[lang].(*csdf.InterfaceParallelExpr)
+			if !ok {
+				return mismatch("an %s here is another node in %s", csdf.OpInterfaceParallel)
+			}
+			if !slices.Equal(e.Sync, tw.Sync) {
+				return mismatch("an %s synchronises on %s here, on %s in %s", csdf.OpInterfaceParallel, channelsText(e.Sync), channelsText(tw.Sync))
+			}
+			if len(e.Procs) != len(tw.Procs) {
+				return mismatch("an %s has %d processes here, %d in %s", csdf.OpInterfaceParallel, len(e.Procs), len(tw.Procs))
+			}
+		}
+	}
+	return nil
+}
+
+func channelsText(chs []string) string {
+	if len(chs) == 0 {
+		return "nothing"
+	}
+	return strings.Join(chs, ", ")
 }

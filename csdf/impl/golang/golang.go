@@ -132,7 +132,7 @@ type process struct {
 func (pr *program) process(d *core.Diagram, formal map[string]*core.Diagram) (*process, error) {
 	g := &process{d: d, name: pr.uniqueName(exportedName(d.Name)), stubs: pr.stubs}
 	for _, lang := range slices.Sorted(maps.Keys(formal)) {
-		f, err := clausesOf(d, formal[lang], lang)
+		f, err := twin.WithClauses(d, formal[lang], "the "+lang+" twin")
 		if err != nil {
 			return nil, err
 		}
@@ -164,26 +164,6 @@ func (pr *program) uniqueName(name string) string {
 type version struct {
 	lang string
 	d    *core.Diagram
-}
-
-// clausesOf is d with the clauses of tw, a formal twin of it in lang, on
-// the lines of d.
-func clausesOf(d, tw *core.Diagram, lang string) (*core.Diagram, error) {
-	pairs, err := twin.Pair(d, tw, "the "+lang+" twin")
-	if err != nil {
-		return nil, err
-	}
-	out := *d
-	out.InitPost = tw.InitPost
-	out.Edges = slices.Clone(d.Edges)
-	for i := range out.Edges {
-		out.Edges[i].Guard, out.Edges[i].Post = tw.Edges[pairs[i]].Guard, tw.Edges[pairs[i]].Post
-	}
-	out.Ends = slices.Clone(d.Ends)
-	for i := range out.Ends {
-		out.Ends[i].Guard = tw.Ends[i].Guard
-	}
-	return &out, nil
 }
 
 // source is the Go source of pr in the package pkg, generated from title,
