@@ -51,6 +51,9 @@ func TestCatchAllGivesBackEveryPanicAsAnErrorNamingWhere(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCatchAllLeavesTheErrorOfNoPanicNil(t *testing.T) {
 	if err := raisedAt("d.puml:3", func() {}); err != nil {
 		t.Errorf("raised %v of no panic", err)
 	}
