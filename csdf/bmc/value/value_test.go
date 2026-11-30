@@ -1,6 +1,9 @@
 package value
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestEqualTellsOneTrueAndOnePointZeroApart(t *testing.T) {
 	vs := []*Value{Int(1), Bool(true), Float(1.0)}
@@ -10,5 +13,11 @@ func TestEqualTellsOneTrueAndOnePointZeroApart(t *testing.T) {
 				t.Errorf("Equal(%v, %v) = %v, want %v", a, b, !(i == j), i == j)
 			}
 		}
+	}
+}
+
+func TestEqualReadsNegativeZeroAsZero(t *testing.T) {
+	if !Equal(Float(math.Copysign(0, -1)), Float(0)) {
+		t.Error("-0.0 and 0.0 are two values, want one")
 	}
 }

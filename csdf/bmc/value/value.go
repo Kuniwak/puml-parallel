@@ -28,8 +28,9 @@ func Bool(b bool) *Value {
 // Int is the integer i.
 func Int(i int64) *Value { return &Value{kind: KindInt, num: uint64(i)} }
 
-// Float is the float f.
-func Float(f float64) *Value { return &Value{kind: KindFloat, num: math.Float64bits(f)} }
+// Float is the float f, its zero unsigned: negative zero is zero
+// (docs/CLAUSE_DESIGN.md, Literals).
+func Float(f float64) *Value { return &Value{kind: KindFloat, num: math.Float64bits(f + 0.0)} }
 
 // Equal says whether a and b are one value: of one kind, with equal parts.
 func Equal(a, b *Value) bool {
