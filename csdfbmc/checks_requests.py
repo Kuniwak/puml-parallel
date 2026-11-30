@@ -9,7 +9,7 @@ from typing import Iterable
 from csdfbmc.checks import Checks, broken_invariants, ghosts_after, reads
 from csdfbmc.environment import over
 from csdfbmc.meaning import applied_value
-from csdfbmc.protocol import PROTOCOL, Handle, field, request_handler
+from csdfbmc.protocol import PROTOCOL, Handle, MalformedRequest, field, request_handler
 from csdfbmc.values import OnDemandRecord, Sample, beyond_samples, freeze, listable, record_parts, samples_in
 
 def domain(values: Iterable) -> dict:
@@ -54,6 +54,16 @@ def describe(checks: Checks) -> dict:
     }
 
 
+def ghost_reads(checks: Checks, event: str) -> set[str]:
+    """The names a binding of a step of event gives the ghosts: every ghost,
+    and what each update of event reads, as far as its signature says."""
+    names = set(checks.ghosts)
+    for _, updates in checks.ghosts.values():
+        if event in updates:
+            names |= reads(updates[event]) or set()
+    return names
+
+
 def checks_handle(checks: Checks) -> Handle:
     """The Handle that answers the requests about checks alone; its hello
     names no language, since it reads no atom."""
@@ -65,11 +75,20 @@ def checks_handle(checks: Checks) -> Handle:
         if name not in environment.declared:
             raise ValueError(f"the checks module's ENVIRONMENT does not declare {name!r}, so the glue reads its atoms")
         return environment.decide(name, args)
+    def ghosts(r: dict) -> dict:
+        event, envs = field(r, "event"), field(r, "envs")
+        needed = ghost_reads(checks, event)
+        for i, env in enumerate(envs):
+            missing = sorted(needed - set(env))
+            if missing:
+                raise MalformedRequest(f"binding {i} of ghosts binds no {', '.join(map(repr, missing))}")
+        return {"results": [list(ghosts_after(checks, event, env)) for env in envs]}
+
     requests = {
         "checks": lambda r: describe(checks),
         "decide": lambda r: {"results": [decide(field(r, "function"), tuple(vs)) for vs in field(r, "values")]},
         "apply": lambda r: {"results": [applied_value(checks.environment, field(r, "function"), tuple(vs)) for vs in field(r, "values")]},
-        "ghosts": lambda r: {"results": [list(ghosts_after(checks, field(r, "event"), env)) for env in field(r, "envs")]},
+        "ghosts": ghosts,
         "invariants": lambda r: {"results": [broken_invariants(checks, env) for env in field(r, "envs")]},
     }
     return request_handler(None, requests, list(requests),

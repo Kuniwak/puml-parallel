@@ -142,6 +142,12 @@ class RequestsTest(unittest.TestCase):
                 {"op": "decide", "function": "$_0 fits", "values": [[1]]}, "does not declare"),
             "a request without a field its op needs": (
                 Checks(types={}), {"op": "ghosts", "envs": [{}]}, "malformed request: a request 'ghosts' carries 'event'"),
+            "ghosts of a binding without a name an update reads": (
+                Checks(types={}, ghosts={"total": (0, {"add": lambda total, n: total + n})}),
+                {"op": "ghosts", "event": "add", "envs": [{"total": 0}]}, "malformed request: binding 0 of ghosts binds no 'n'"),
+            "ghosts of a binding without a ghost an event keeps": (
+                Checks(types={}, ghosts={"count": (0, {})}),
+                {"op": "ghosts", "event": "add", "envs": [{}]}, "malformed request: binding 0 of ghosts binds no 'count'"),
         }
         for name, (checks, request, said) in tests.items():
             with self.subTest(name):

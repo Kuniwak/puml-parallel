@@ -75,7 +75,8 @@ nothing observed.
   term applies, each instance in it as the map of its fields.
 - {"op": "ghosts", "event": EVENT, "envs": [BINDING, ...]} -> {"results":
   [[VALUE, ...], ...]}: per binding of a step of the event, the value of
-  every ghost after it, in order.
+  every ghost after it, in order. A binding without a ghost, or without a
+  name an update of the event reads, is malformed.
 - {"op": "invariants", "envs": [BINDING, ...]} -> {"results": [[NAME, ...],
   ...]}: per binding of a state, the invariants it breaks among those whose
   every name it binds, in order.
