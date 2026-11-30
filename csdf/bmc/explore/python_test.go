@@ -229,7 +229,7 @@ func goOutcome(t *testing.T, diagram []byte, ex example) outcome {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := explore.Run(m, checks, side, explore.Options{MaxStates: ex.bound()})
+	r, err := explore.Run(m, checks, explore.Cached(side), explore.Options{MaxStates: ex.bound()})
 	if err != nil {
 		t.Fatal(err)
 	}

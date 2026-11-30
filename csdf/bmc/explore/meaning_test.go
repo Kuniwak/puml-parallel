@@ -13,23 +13,22 @@ func truth(b bool) *bool { return &b }
 
 var bits = func(string) ([]*value.Value, error) { return []*value.Value{value.Int(0), value.Int(1)}, nil }
 
-func TestGuardAsksTheGlueOncePerListOfValues(t *testing.T) {
+func TestGuardAsksTheGlueWhetherAnAtomHolds(t *testing.T) {
 	// Setup
 	side := &fakeSide{guard: func(_ clause.AtomWire, vs []*value.Value) bool { return value.Equal(vs[0], value.Int(1)) }}
 	m := newAsked(side, nil, nil, bits)
 	a := &atom{id: 0, function: "$_0 > 0"}
 
 	// Execute
-	first, _ := m.guard(a, []*value.Value{value.Int(1)})
-	again, _ := m.guard(a, []*value.Value{value.Int(1)})
-	other, err := m.guard(a, []*value.Value{value.Int(0)})
+	one, _ := m.guard(a, []*value.Value{value.Int(1)})
+	zero, err := m.guard(a, []*value.Value{value.Int(0)})
 
 	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !first || !again || other || side.asked != 2 {
-		t.Errorf("want true, true, false in 2 requests, got %v, %v, %v in %d", first, again, other, side.asked)
+	if !one || zero {
+		t.Errorf("want true, false, got %v, %v", one, zero)
 	}
 }
 
@@ -98,7 +97,7 @@ func TestPostHoldsOfTheGlueWhenThePostAllowsTheValuesAfterTheStep(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !same || other || side.asked != 1 {
-		t.Errorf("want true, false in 1 request, got %v, %v in %d", same, other, side.asked)
+	if !same || other {
+		t.Errorf("want true, false, got %v, %v", same, other)
 	}
 }

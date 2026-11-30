@@ -20,7 +20,7 @@ func benchmarkRun(b *testing.B, name string) {
 		b.Fatal(err)
 	}
 	for b.Loop() {
-		if _, err := explore.Run(m, checks, side, explore.Options{MaxStates: ex.bound()}); err != nil {
+		if _, err := explore.Run(m, checks, explore.Cached(side), explore.Options{MaxStates: ex.bound()}); err != nil {
 			b.Fatal(err)
 		}
 	}

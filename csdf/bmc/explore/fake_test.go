@@ -6,7 +6,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/csdf/glue"
 )
 
-// fakeSide is a side process whose answers are functions, counting what it
+// fakeSide is a side process whose answers are functions, telling onAsk what it
 // is asked.
 type fakeSide struct {
 	guard      func(atom clause.AtomWire, vs []*value.Value) bool
@@ -15,12 +15,10 @@ type fakeSide struct {
 	apply      func(fn string, vs []*value.Value) *value.Value
 	ghosts     func(event string, env glue.Binding) []*value.Value
 	invariants func(env glue.Binding) []string
-	asked      int
 	onAsk      func(n int) // told the number of lists of values of each request, when given
 }
 
 func each[T any](f *fakeSide, n int, at func(int) T) []T {
-	f.asked++
 	if f.onAsk != nil {
 		f.onAsk(n)
 	}
