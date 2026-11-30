@@ -2,6 +2,13 @@ package spec
 
 import "github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
 
+// None, True and False are null and the truth values.
+var (
+	None  = value.Null
+	True  = value.Bool(true)
+	False = value.Bool(false)
+)
+
 // Int is the integer i.
 func Int(i int64) *value.Value { return value.Int(i) }
 
