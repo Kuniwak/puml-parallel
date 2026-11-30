@@ -23,6 +23,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
+		if len(opts.Args) > 0 && opts.Args[0] == "go" {
+			return runGo(opts.Args[1:], inout)
+		}
 
 		python, err := csdfbmc.Interpreter(opts.Python, inout.Env)
 		if err != nil {

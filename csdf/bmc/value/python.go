@@ -1,6 +1,7 @@
 package value
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -12,11 +13,40 @@ func PythonStr(v *Value) string {
 	if v.Kind() == KindString {
 		return v.Str()
 	}
-	return PythonRepr(v)
+	return pyRepr(v)
 }
 
-// PythonRepr is Python's repr of v as JSON would carry it.
+// PythonRepr is Python's repr of v as csdfbmc.values holds it: a tuple in
+// parentheses, a set as a frozenset, a map with its keys as they are, a
+// rec as the map of its fields. PythonStr, which writes a value as JSON
+// would carry it, writes a tuple and a set as a list and a key as a
+// string instead.
 func PythonRepr(v *Value) string {
+	switch v.Kind() {
+	case KindTuple:
+		if v.Len() == 1 {
+			return "(" + PythonRepr(v.Elem(0)) + ",)"
+		}
+		return "(" + joined(v.elems, PythonRepr) + ")"
+	case KindSet:
+		if v.Len() == 0 {
+			return "frozenset()"
+		}
+		return "frozenset({" + joined(slices.Collect(v.Members()), PythonRepr) + "})"
+	case KindRec:
+		return PythonRepr(v.Fields())
+	case KindMap:
+		var parts []string
+		for k, x := range v.InOrder() {
+			parts = append(parts, PythonRepr(k)+": "+PythonRepr(x))
+		}
+		return "{" + strings.Join(parts, ", ") + "}"
+	}
+	return pyRepr(v)
+}
+
+// pyRepr is Python's repr of v as JSON would carry it.
+func pyRepr(v *Value) string {
 	switch v.Kind() {
 	case KindNull:
 		return "None"
@@ -28,30 +58,30 @@ func PythonRepr(v *Value) string {
 	case KindInt:
 		return v.String()
 	case KindFloat:
-		return pyFloat(v.Float64())
+		return PythonFloat(v.Float64())
 	case KindString:
-		return pyString(v.Str())
+		return PythonQuote(v.Str())
 	case KindTuple, KindSet:
 		var parts []string
 		for e := range v.Elems() {
-			parts = append(parts, PythonRepr(e))
+			parts = append(parts, pyRepr(e))
 		}
 		return "[" + strings.Join(parts, ", ") + "]"
 	case KindMap:
 		var parts []string
 		for k, x := range v.InOrder() {
-			parts = append(parts, pyString(PythonStr(k))+": "+PythonRepr(x))
+			parts = append(parts, PythonQuote(PythonStr(k))+": "+pyRepr(x))
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
 	case KindRec:
-		return "{'at': " + pyString(v.State()) + ", 'fields': " + PythonRepr(v.Fields()) + "}"
+		return "{'at': " + PythonQuote(v.State()) + ", 'fields': " + pyRepr(v.Fields()) + "}"
 	}
 	return v.String()
 }
 
-// pyFloat is Python's repr of f: its shortest digits, in positional
+// PythonFloat is Python's repr of f: its shortest digits, in positional
 // notation from 1e-4 up to 1e16 and in scientific notation beyond.
-func pyFloat(f float64) string {
+func PythonFloat(f float64) string {
 	e := strconv.FormatFloat(f, 'e', -1, 64)
 	mant, exp, _ := strings.Cut(e, "e")
 	x, _ := strconv.Atoi(exp)
@@ -69,9 +99,9 @@ func pyFloat(f float64) string {
 	return s
 }
 
-// pyString is Python's repr of s: in single quotes, or in double quotes
+// PythonQuote is Python's repr of s: in single quotes, or in double quotes
 // when s holds a single quote and no double quote.
-func pyString(s string) string {
+func PythonQuote(s string) string {
 	q := byte('\'')
 	if strings.Contains(s, "'") && !strings.Contains(s, `"`) {
 		q = '"'

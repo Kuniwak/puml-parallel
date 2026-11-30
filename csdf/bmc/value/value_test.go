@@ -431,3 +431,25 @@ func TestEqualTakesMapsBuiltInOtherOrdersAsOne(t *testing.T) {
 		t.Error("maps of one content built in other orders are not equal")
 	}
 }
+
+func TestMembersAreTheElementsOfASetInTheOrderItWasBuiltAsCsdfbmcsFrozenSetKeepsThem(t *testing.T) {
+	tests := map[string]struct {
+		s    *Value
+		want []*Value
+	}{
+		"in the order given":           {s: Set(Int(3), Int(1), Int(2)), want: []*Value{Int(3), Int(1), Int(2)}},
+		"an element given again stays": {s: Set(Int(2), Int(1), Int(2)), want: []*Value{Int(2), Int(1)}},
+		"a tuple in order":             {s: Tuple(Int(2), Int(1)), want: []*Value{Int(2), Int(1)}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			got := slices.Collect(tc.s.Members())
+			if !slices.EqualFunc(got, tc.want, Equal) {
+				t.Errorf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+	if a, b := Set(Int(1), Int(2)), Set(Int(2), Int(1)); !Equal(a, b) || a.Hash() != b.Hash() || Compare(a, b) != 0 {
+		t.Errorf("the order of a set is part of it")
+	}
+}

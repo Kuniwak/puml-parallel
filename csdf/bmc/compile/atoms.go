@@ -1,0 +1,284 @@
+package compile
+
+import (
+	"bytes"
+	"fmt"
+	"go/ast"
+	"go/format"
+	"go/parser"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
+)
+
+// Atom is an atom of a diagram as the compiler reads it: as a glue
+// receives it, the function of the environment it denotes
+// (clause.FunctionOf), and where it is written, the file and the line of
+// its clause (0 when unknown).
+type Atom struct {
+	Wire     clause.AtomWire
+	Function string
+	File     string
+	Line     int
+}
+
+// where is the source position of a.
+func (a Atom) where() string { return fmt.Sprintf("%s:%d", a.File, a.Line) }
+
+// AtomError is an atom that is no atom of the Go glue: Atom, its key,
+// written at File:Line, and why.
+type AtomError struct {
+	File   string
+	Line   int
+	Atom   string
+	Reason string
+}
+
+func (e *AtomError) Error() string {
+	return fmt.Sprintf("%s:%d: the atom %s %s", e.File, e.Line, e.Atom, e.Reason)
+}
+
+// postShapes is the shapes of a post atom of the glue.
+const postShapes = "is no post atom of the Go glue: Eq($x', e), In($x', e), Eq(Tup($x', $y'), e) or In(Tup($x', $y'), e), the left naming every value after the step once and e none"
+
+// holeName is a name an atom's own text may not use.
+var holeName = regexp.MustCompile(`\b_[0-9]+\b`)
+
+// source is the Go expression a is, its hole of argument N read as _N.
+func source(a clause.AtomWire) string {
+	var b strings.Builder
+	b.WriteString(a.Text[0])
+	for i, h := range a.Holes {
+		b.WriteString("_" + strconv.Itoa(h))
+		b.WriteString(a.Text[i+1])
+	}
+	return b.String()
+}
+
+// compiled is an atom as the generated source holds it: its parameters,
+// and the expression it returns; for a post, whether it allows each
+// element (In) and the places of its primed arguments in the tuple of the
+// left, nil for one value.
+type compiled struct {
+	atom   Atom
+	params []int
+	expr   string
+	post   bool
+	in     bool
+	places []int
+}
+
+func compileAtom(a Atom) (compiled, error) {
+	fail := func(reason string) (compiled, error) {
+		return compiled{}, &AtomError{File: a.File, Line: a.Line, Atom: strconv.Quote(inprocess.Key(a.Wire)), Reason: reason}
+	}
+	for _, t := range a.Wire.Text {
+		if holeName.MatchString(t) {
+			return fail("uses a name _N, which stands for a hole")
+		}
+	}
+	src := source(a.Wire)
+	e, err := parser.ParseExpr(src)
+	if err != nil {
+		return fail(fmt.Sprintf("is no Go expression: %v", err))
+	}
+	c := compiled{atom: a, expr: src}
+	var primed []int
+	for i, p := range a.Wire.Primed {
+		if p {
+			primed = append(primed, i)
+		} else {
+			c.params = append(c.params, i)
+		}
+	}
+	if len(primed) == 0 {
+		return c, nil
+	}
+	c.post = true
+	call, ok := e.(*ast.CallExpr)
+	if !ok || len(call.Args) != 2 {
+		return fail(postShapes)
+	}
+	fn, ok := call.Fun.(*ast.Ident)
+	if !ok || (fn.Name != "Eq" && fn.Name != "In") {
+		return fail(postShapes)
+	}
+	c.in = fn.Name == "In"
+	targets, tuple := targetsOf(call.Args[0])
+	if targets == nil || !slices.Equal(slices.Sorted(slices.Values(targets)), primed) {
+		return fail(postShapes)
+	}
+	right := call.Args[1]
+	reads := false
+	ast.Inspect(right, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok && slices.Contains(primed, holeIndex(id.Name)) {
+			reads = true
+		}
+		return true
+	})
+	if reads {
+		return fail(postShapes)
+	}
+	if tuple {
+		for _, p := range primed {
+			c.places = append(c.places, slices.Index(targets, p))
+		}
+	}
+	c.expr = src[right.Pos()-1 : right.End()-1]
+	return c, nil
+}
+
+// targetsOf are the arguments the left of a post atom names, _N or
+// Tup(_N, ...), each once, and whether it is a tuple; nil for another
+// left.
+func targetsOf(e ast.Expr) ([]int, bool) {
+	if id, ok := e.(*ast.Ident); ok {
+		if i := holeIndex(id.Name); i >= 0 {
+			return []int{i}, false
+		}
+		return nil, false
+	}
+	call, ok := e.(*ast.CallExpr)
+	if !ok {
+		return nil, false
+	}
+	if fn, ok := call.Fun.(*ast.Ident); !ok || fn.Name != "Tup" {
+		return nil, false
+	}
+	var out []int
+	for _, a := range call.Args {
+		id, ok := a.(*ast.Ident)
+		if !ok || holeIndex(id.Name) < 0 || slices.Contains(out, holeIndex(id.Name)) {
+			return nil, false
+		}
+		out = append(out, holeIndex(id.Name))
+	}
+	return out, true
+}
+
+// holeIndex is N of the name _N, or -1.
+func holeIndex(name string) int {
+	if !strings.HasPrefix(name, "_") {
+		return -1
+	}
+	n, err := strconv.Atoi(name[1:])
+	if err != nil || n < 0 {
+		return -1
+	}
+	return n
+}
+
+// lineWriter writes Go source and counts its lines, so that a //line
+// directive can name the place in the file itself again.
+type lineWriter struct {
+	b     bytes.Buffer
+	lines int
+	file  string
+}
+
+func (w *lineWriter) printf(format string, args ...any) {
+	s := fmt.Sprintf(format, args...)
+	w.lines += strings.Count(s, "\n")
+	w.b.WriteString(s)
+}
+
+// back is a //line directive naming the next line in the file itself.
+func (w *lineWriter) back() { w.printf("//line %s:%d\n", w.file, w.lines+2) }
+
+// AtomsFile is the name of the file GenerateAtoms writes, in the package
+// of the definitions.
+const AtomsFile = "csdf_atoms.go"
+
+// GenerateAtoms is the Go source of atoms in the package of the
+// definitions: a function per atom, preceded by a //line directive naming
+// where it is written when its line is known, and CsdfAtoms, its tables of adapters, each
+// recovering any panic of its atom as an error naming the atom and where
+// it is written. Two atoms of one key are compiled once.
+func GenerateAtoms(atoms []Atom) ([]byte, error) {
+	var cs []compiled
+	seen := map[string]bool{}
+	for _, a := range atoms {
+		k := inprocess.Key(a.Wire)
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		c, err := compileAtom(a)
+		if err != nil {
+			return nil, err
+		}
+		cs = append(cs, c)
+	}
+	w := &lineWriter{file: AtomsFile}
+	w.printf(`// Code generated by the compiler of the Go glue. DO NOT EDIT.
+
+package defs
+
+import (
+	. "github.com/Kuniwak/puml-parallel/v9/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
+)
+
+// at says whether the instance r is at one of views.
+func at(r *value.Value, views ...string) bool { return At(r, views...) }
+`)
+	for i, c := range cs {
+		params := make([]string, len(c.params))
+		for j, p := range c.params {
+			params[j] = "_" + strconv.Itoa(p)
+		}
+		sig := ""
+		if len(params) > 0 {
+			sig = strings.Join(params, ", ") + " *value.Value"
+		}
+		result := "bool"
+		if c.post {
+			result = "*value.Value"
+		}
+		w.printf("\nfunc csdfAtom%d(%s) %s {\n", i, sig, result)
+		if c.atom.Line > 0 {
+			w.printf("//line %s\n\treturn %s\n", c.atom.where(), c.expr)
+			w.back()
+		} else {
+			w.printf("\treturn %s\n", c.expr)
+		}
+		w.printf("}\n")
+	}
+	w.printf("\n// CsdfAtoms are the atoms compiled, by their key.\nfunc CsdfAtoms() inprocess.Atoms {\n\tguards := map[string]inprocess.Guard{}\n\tposts := map[string]inprocess.Post{}\n")
+	for i, c := range cs {
+		args := make([]string, len(c.params))
+		name := "args"
+		if c.post {
+			name = "before"
+		}
+		for j := range c.params {
+			args[j] = fmt.Sprintf("%s[%d]", name, j)
+		}
+		where := strconv.Quote(fmt.Sprintf("%s: the atom %s", c.atom.where(), inprocess.Key(c.atom.Wire)))
+		key := strconv.Quote(inprocess.Key(c.atom.Wire))
+		call := fmt.Sprintf("csdfAtom%d(%s)", i, strings.Join(args, ", "))
+		if !c.post {
+			w.printf("\tguards[%s] = func(args []*value.Value) (ok bool, err error) {\n\t\tdefer CatchAll(&err, %s)\n\t\treturn %s, nil\n\t}\n", key, where, call)
+			continue
+		}
+		places := "nil"
+		if c.places != nil {
+			ps := make([]string, len(c.places))
+			for j, p := range c.places {
+				ps[j] = strconv.Itoa(p)
+			}
+			places = "[]int{" + strings.Join(ps, ", ") + "}"
+		}
+		w.printf("\tposts[%s] = func(before []*value.Value) (out [][]*value.Value, err error) {\n\t\tdefer CatchAll(&err, %s)\n\t\treturn inprocess.Allowed(%s, %t, %s), nil\n\t}\n", key, where, call, c.in, places)
+	}
+	w.printf("\treturn inprocess.Atoms{Guards: guards, Posts: posts}\n}\n")
+	if _, err := format.Source(w.b.Bytes()); err != nil {
+		return nil, fmt.Errorf("compile.GenerateAtoms: internal error: %w", err)
+	}
+	return w.b.Bytes(), nil
+}

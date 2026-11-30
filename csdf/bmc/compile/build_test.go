@@ -1,0 +1,147 @@
+package compile
+
+import (
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+
+	pumlparallel "github.com/Kuniwak/puml-parallel/v9"
+)
+
+// example is the Go glue's version of examples/bmc/printer_retry_formal.
+const example = "../../../examples/bmc/printer_retry_go"
+
+// exampleDiagram is the diagram of the example.
+var exampleDiagram = filepath.Join(example, "printer_retry_go.json")
+
+// cacheRoot is the directory the tests of this package build in, removed
+// after them.
+var cacheRoot string
+
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "compile-test-")
+	if err != nil {
+		panic(err)
+	}
+	cacheRoot = dir
+	code := m.Run()
+	os.RemoveAll(dir)
+	os.Exit(code)
+}
+
+// builder is a Builder of the go on the PATH caching in the directory
+// cache; a test under -short, which builds nothing, is skipped.
+func builder(t testing.TB, cache string) Builder {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("go build is slow; skipped under -short")
+	}
+	goCmd, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go is not on the PATH")
+	}
+	return Builder{Go: goCmd, Cache: cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
+}
+
+// inputs are the Inputs of the diagram JSON diagram with the example's
+// source, definitions and checks module, the module that of module when
+// not "".
+func inputs(t testing.TB, diagram, module string) Inputs {
+	t.Helper()
+	data, err := os.ReadFile(diagram)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if module == "" {
+		module = filepath.Join(example, "module")
+	}
+	return Inputs{Diagram: data, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: module}
+}
+
+// shared is the executable of the example, built once for every test
+// that runs it.
+var shared struct {
+	once sync.Once
+	exe  string
+	err  error
+}
+
+func exampleExecutable(t testing.TB) string {
+	t.Helper()
+	b := builder(t, filepath.Join(cacheRoot, "shared"))
+	shared.once.Do(func() { shared.exe, shared.err = b.Build(inputs(t, exampleDiagram, "")) })
+	if shared.err != nil {
+		t.Fatal(shared.err)
+	}
+	return shared.exe
+}
+
+func TestBuildCompilesAnExecutableThatWalksTheDiagram(t *testing.T) {
+	// Execute
+	exe := exampleExecutable(t)
+
+	// Assert
+	out, _ := exec.Command(exe, exampleDiagram).Output()
+	if !strings.HasPrefix(string(out), "states: 2616\n") {
+		t.Errorf("the executable printed %q", out)
+	}
+}
+
+func TestBuildFindsTheExecutableBuiltOfTheSameInputs(t *testing.T) {
+	// Setup
+	exe := exampleExecutable(t)
+	b := builder(t, filepath.Join(cacheRoot, "shared"))
+
+	// Execute
+	again, err := b.Build(inputs(t, exampleDiagram, ""))
+
+	// Assert
+	if err != nil || again != exe {
+		t.Errorf("a second Build gave %q, %v; want the executable built, %q", again, err, exe)
+	}
+}
+
+func TestBuildReportsACompileErrorOfAnAtomWhereTheAtomIsWritten(t *testing.T) {
+	// Setup
+	b := builder(t, t.TempDir())
+	in := inputs(t, "testdata/undefined/diagram.json", "")
+
+	// Execute
+	_, err := b.Build(in)
+
+	// Assert
+	var be *BuildError
+	if !errors.As(err, &be) {
+		t.Fatalf("err = %v, want a BuildError", err)
+	}
+	abs, _ := filepath.Abs(in.File)
+	if !strings.Contains(be.Output, abs+":19:") || !strings.Contains(be.Output, "NO_SUCH_NAME") {
+		t.Errorf("want the error at %s:19, got:\n%s", abs, be.Output)
+	}
+	entries, _ := os.ReadDir(b.Cache)
+	for _, e := range entries {
+		t.Errorf("a failed build left %s", e.Name())
+	}
+}
+
+func TestBuildLeavesAnAtomENVIRONMENTDeclaresToTheEnvironment(t *testing.T) {
+	// Setup: the guard of 補充 is no Go, and the module gives it.
+	b := builder(t, filepath.Join(cacheRoot, "environment"))
+	diagram := "testdata/environment/diagram.json"
+
+	// Execute
+	exe, err := b.Build(inputs(t, diagram, "testdata/environment/module"))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _ := exec.Command(exe, diagram).Output()
+	if !strings.HasPrefix(string(out), "states: 2616\n") {
+		t.Errorf("the executable printed %q", out)
+	}
+}

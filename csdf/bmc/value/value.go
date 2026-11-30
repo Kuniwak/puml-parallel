@@ -41,7 +41,7 @@ type Value struct {
 	elems []*Value // a tuple's or a set's elements, a map's keys; an instance's set of views it is at and set of views
 	vals  []*Value // a map's values, vals[i] that of elems[i]
 	rec   *Value   // a rec's or an instance's fields
-	order []int    // a map's keys in the order it was built, as indices into elems; nil for the order of elems
+	order []int    // a map's keys or a set's elements in the order it was built, as indices into elems; nil for the order of elems
 }
 
 // Null is the value null.
@@ -94,11 +94,35 @@ func Tuple(elems ...*Value) *Value {
 	return hashed(&Value{kind: KindTuple, elems: slices.Clone(elems)})
 }
 
-// Set is the set of elems, each kept once.
+// Set is the set of elems, each kept once, in the place it was first
+// given (Members). Its elements are told apart by kind, as values are
+// (Equal).
 func Set(elems ...*Value) *Value {
-	es := slices.Clone(elems)
-	slices.SortFunc(es, Compare)
-	return hashed(&Value{kind: KindSet, elems: slices.CompactFunc(es, Equal)})
+	type placed struct {
+		v  *Value
+		at int
+	}
+	es := make([]placed, len(elems))
+	for i, e := range elems {
+		es[i] = placed{e, i}
+	}
+	slices.SortStableFunc(es, func(a, b placed) int { return Compare(a.v, b.v) })
+	s := &Value{kind: KindSet, elems: make([]*Value, 0, len(es))}
+	var firsts []int
+	for i, e := range es {
+		if i > 0 && Equal(e.v, es[i-1].v) {
+			continue
+		}
+		s.elems = append(s.elems, e.v)
+		firsts = append(firsts, e.at)
+	}
+	order := make([]int, len(firsts))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortFunc(order, func(a, b int) int { return firsts[a] - firsts[b] })
+	s.order = ordered(order)
+	return hashed(s)
 }
 
 // Entry is an entry of a map: a key and its value.
@@ -153,7 +177,7 @@ func ordered(order []int) []int {
 	return nil
 }
 
-// orderOf is the order the map m was built in.
+// orderOf is the order the map or set m was built in.
 func (m *Value) orderOf() []int {
 	if m.order != nil {
 		return m.order
@@ -333,6 +357,20 @@ func (v *Value) Str() string {
 func (v *Value) Elems() iter.Seq[*Value] {
 	must(v, "Elems", KindTuple, KindSet)
 	return slices.Values(v.elems)
+}
+
+// Members are the elements of a tuple, in order, or of a set, in the
+// order it was built: each in the place it was first given, as csdfbmc's
+// FrozenSet keeps them. The order is no part of the value (Equal).
+func (v *Value) Members() iter.Seq[*Value] {
+	must(v, "Members", KindTuple, KindSet)
+	return func(yield func(*Value) bool) {
+		for _, i := range v.orderOf() {
+			if !yield(v.elems[i]) {
+				return
+			}
+		}
+	}
 }
 
 // Elem is the element of the tuple v at index i.

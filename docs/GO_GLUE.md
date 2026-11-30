@@ -1,0 +1,624 @@
+The Go glue
+===========
+
+The Go glue reads an atom as a Go expression. The atoms of a diagram, the
+definitions they share and the checks module are compiled, with the walk of
+csdf/bmc/explore, into one executable: an atom is a Go function the walk
+calls, with no process beside it and no request on a pipe.
+
+It answers the same questions as any glue of the evaluator protocol
+(csdfbmc/protocol.py): a guard atom says whether it holds of its arguments,
+a post atom gives the values after the step it allows, and the checks
+module gives `TYPES`, `GHOSTS`, `INVARIANTS`, `ENVIRONMENT` and
+`SYMMETRIC`. csdfbmc.python_glue is the reference implementation of those
+answers; an atom written in either glue means the same.
+
+The language is named `go`.
+
+
+Values
+------
+
+Every value an atom reads or gives is a `*value.Value` of csdf/bmc/value,
+the checker's own value, and every operation on it is a function of the
+package csdf/bmc/spec. A value is null, a truth value, an integer of any
+size, a float, a string, a tuple, a set, a map, or an instance of a family.
+
+Values keep their kinds, as the language's literals do
+(docs/CLAUSE_DESIGN.md, Literals): `1`, `true` and `1.0` are three values,
+three keys of a map and three elements of a set. A Go `int`, `bool` and
+`float64` would lose that, a Go map could not be keyed by a tuple or a set,
+and a Go zero value could not be told from a key that is not there. With
+`*value.Value`, a value an atom computes is the value the walk keeps, with
+no conversion between them.
+
+A Go `bool` is what a guard, a predicate of `spec.Any` and the like, and a
+comparison give; a Go `int` is what `spec.Len` and `spec.Count` give, and
+what indexes a `spec.Slice`. Everything else is a `*value.Value`.
+
+An instance of a family reaches an atom as the instance
+(`value.Instance`) of the fields its family observes at its local state,
+with the views it is at and every view of its family (docs/PROMOTION.md,
+Observations); it is read as the map of its fields by every function that
+reads a map, and `at(r, VIEW, ...)` reads where it is. The walk makes that
+instance of the rec it holds, in the one place that also makes what
+csdfbmc.python_glue is sent (csdfbmc.values.visible); an atom's compiled
+function receives its values already in that form.
+
+
+Atoms
+-----
+
+An atom is one Go expression. A hole is written in the diagram as in any
+glue (`$x`, `$x'`, `${m[k].f}`); the Go glue reads the hole of argument N
+as the Go identifier `_N`, a parameter of the function the atom is
+compiled to. An atom's own text may not use the names `_N`.
+
+The expression is read with these names in scope, and no other:
+
+- every exported name of csdf/bmc/spec, unqualified (`Field`, `In`,
+  `Any`, ...);
+- `value`, the package csdf/bmc/value;
+- every name of the definitions, unqualified;
+- `at`, the function `func(r *value.Value, views ...string) bool` that
+  says whether the instance r is at one of views of its family (`At` of
+  csdf/bmc/spec).
+
+A name of the definitions that is also a name of csdf/bmc/spec, or is
+`at`, `CsdfAtoms` or `csdfAtomN`, is a compile error, reported as such.
+
+### Guard atoms
+
+A guard atom is a Go expression of type `bool`. The atom
+
+```
+In($k, $pool) && Ge(Field(Index($pool, $k), "count"), $n)
+```
+
+of the arguments `pool`, `k` and `n` is compiled to
+
+```go
+func(_0, _1, _2 *value.Value) bool {
+	return In(_1, _0) && Ge(Field(Index(_0, _1), "count"), _2)
+}
+```
+
+### Post atoms
+
+A post atom has one of the shapes of csdfbmc.python_glue, written as a
+call:
+
+| Python glue | Go glue | allows |
+| --- | --- | --- |
+| `$x' == e` | `Eq($x', e)` | the one value e |
+| `$x' in e` | `In($x', e)` | each element of the collection e (`Iter`) |
+| `($x', $y') == e` | `Eq(Tup($x', $y'), e)` | the values of the tuple e |
+| `($x', $y') in e` | `In(Tup($x', $y'), e)` | the values of each tuple of e |
+
+The left names every value after the step of the atom, once each, and no
+value before it; e reads none of them. Any other shape is not a post atom
+of the glue. e is compiled to a function of the values before the step:
+
+```go
+func(_1 *value.Value) *value.Value {
+	return Add(_1, Int(1)) // Eq($n', $n + 1)
+}
+```
+
+whose result is the one value (`Eq`) or the collection of values (`In`)
+the atom allows, a tuple of the values after the step in the order the
+left names them, reordered by the compiler into the order of the
+arguments.
+
+### Errors
+
+A function of csdf/bmc/spec that cannot give a value panics with a
+`*spec.Error` of one of three kinds, as Python raises:
+
+| kind | Python | raised by |
+| --- | --- | --- |
+| `KeyError` | `KeyError` | `Index` or `Field` of a key a map, or an instance, does not have |
+| `TypeError` | `TypeError` | an operation on a value of a kind it does not read: `Add` of an int and a string, `Cmp` of two sets, `Index` of an int, `Truthy` of a value left out |
+| `ValueError` | `ValueError`, `ZeroDivisionError`, `IndexError` | a division by zero, an index out of a tuple, `Min` of nothing, `at` of what is no instance or of a view the instance has not |
+
+The adapter of an atom's function recovers every panic of a call, an
+`*spec.Error` or a panic of Go itself (a nil map, an index out of a Go
+slice), and gives it back as an error naming the atom and its source
+position (`spec.CatchAll`), as csdfbmc.python_glue answers what an atom
+raised: the check stops with the error.
+
+A `KeyError` in an atom stops the check. It is not the Missing of a
+clause (docs/CLAUSE_DESIGN.md), where a term that reads an entry its map
+does not have makes its clause false. It is told apart from null: a key
+whose value is null is there (`Lookup` gives it and true). `Lookup`,
+`Get` and `In` read a key that may not be there without raising.
+
+An atom must be pure and deterministic, as in any glue: the checker may
+answer an atom again from what it answered before for the same values. It
+may not keep state between calls, read the clock or the outside world.
+
+
+Definitions
+-----------
+
+The definitions are the functions and constants every atom may use, as the
+modules given to csdfbmc.python_glue are. They are Go source files of one
+package, `defs`, that may import the standard library, csdf/bmc/spec and
+csdf/bmc/value, and nothing else:
+
+```go
+package defs
+
+import (
+	. "github.com/Kuniwak/puml-parallel/v9/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
+)
+
+// Pending is the sum of the sizes of the open jobs of k.
+func Pending(jobs, k *value.Value) *value.Value {
+	return Sum(Each(Where(Values(jobs), func(j *value.Value) bool {
+		return Eq(Field(j, "key"), k) && Eq(Field(j, "status"), Str("open"))
+	}), func(j *value.Value) *value.Value { return Field(j, "size") }))
+}
+```
+
+A definition may loop, branch and assign to its own variables; what it may
+not do is what an atom may not: keep state between calls (a package-level
+variable written after it is set), or read the clock or the outside world.
+
+
+The checks module
+-----------------
+
+The checks module is Go source files of one package, `module`, with the
+imports of the definitions, the packages csdf/bmc/checks and csdf/glue, and the
+definitions themselves, as `csdfgo/defs`. It defines
+
+```go
+func Module() checks.Module
+```
+
+which gives the tables of a checks module of csdfbmc.checks as one value
+of csdf/bmc/checks, built anew at each call. `checks.Module` has a field
+per table:
+
+```go
+type Module struct {
+	Types       map[string]Domain
+	Ghosts      []Ghost
+	Invariants  []Invariant
+	Environment map[string]Given
+	Symmetric   []string
+}
+```
+
+`Module.Check` refuses what csdfbmc.checks refuses: a sample with no value
+beyond it or with a value of it beyond it, a record or a partial map built
+of an on_demand_record, the type `any` in `Types`, a symmetric type
+`Types` has not, an update, an invariant or a given function with nothing
+to give it, an update or an invariant that does not say what it reads.
+
+### TYPES
+
+A `checks.Domain` is the values of a type, built as csdfbmc.values builds
+them:
+
+| Python | Go |
+| --- | --- |
+| `("a", "b")` | `checks.Listed(Str("a"), Str("b"))` |
+| `sample(values, beyond)` | `checks.Sample(checks.Listed(...), checks.Listed(...))` |
+| `record(x=XS, y=YS)`, its fields in the order of their names | `checks.Record(checks.Fields{"x": xs, "y": ys})` |
+| `on_demand_record(x=XS, y=YS)` | `checks.OnDemandRecord(checks.Fields{"x": xs, "y": ys})` |
+| `partial_map(KS, VS, n)` | `checks.PartialMap(ks, vs, n)`, n `-1` for every size |
+
+### GHOSTS and INVARIANTS
+
+A Go function does not name its parameters to the caller, so what an
+update or an invariant reads is listed beside it, and it reads them from
+the binding, a `glue.Binding`:
+
+```go
+Ghosts: []checks.Ghost{{
+	Name:    "served",
+	Initial: Int(0),
+	Updates: map[string]checks.Update{
+		"serve": {Reads: []string{"served"}, Fn: func(b glue.Binding) *value.Value {
+			return Add(b["served"], Int(1))
+		}},
+	},
+}},
+Invariants: []checks.Invariant{{
+	Name:  "bounded",
+	Reads: []string{"served", "limit"},
+	Holds: func(b glue.Binding) bool { return Le(b["served"], b["limit"]) },
+}},
+```
+
+`Reads` is the READS of the protocol's `checks` answer. `ReadsAll: true`,
+with no `Reads`, reads every name, as a Python function taking any
+keyword does; one of the two is given. Ghosts and invariants are in the
+order of the slices. An invariant of `ReadsAll` is asked of every state;
+csdfbmc asks a Python invariant taking any keyword only of a state that
+binds the name of that keyword parameter.
+
+### ENVIRONMENT
+
+A `checks.Given` gives a function of the environment
+(csdfbmc.environment) as one of
+
+| Python | Go |
+| --- | --- |
+| `True`, `False` | `checks.Truth(true)`, `checks.Truth(false)` |
+| `lambda a, b: ...`, an atom | `checks.Decide(func(args ...*value.Value) bool { ... })` |
+| `lambda a, b: ...`, a term | `checks.Apply(func(args ...*value.Value) *value.Value { ... })` |
+| `None` | `checks.Leave()`, given by `--env` |
+
+keyed, as in Python, by the function's name (`clause.FunctionOf`: the
+atom's text with each hole written `$_N`).
+
+The compiler reads these keys from the source of the checks module
+(`compile.EnvironmentOf`): `Module` is declared once, its last statement
+returns a `checks.Module` literal naming its fields, and its `Environment`
+field, when given, is a map
+literal whose keys are string literals. Any other form is a compile error
+at its position. An atom whose function is such a key is not compiled as
+Go; the module's environment answers it, so its text may be in any
+language.
+
+### SYMMETRIC
+
+`Symmetric` lists the types whose values symmetry reduction may rename.
+A walk with the Go glue refuses symmetry reduction, whatever `Symmetric`
+lists; it comes with the symmetry of the Go checker.
+
+
+Compilation
+-----------
+
+The compiler (package csdf/bmc/compile) reads:
+
+- every atom of the diagram (`compile.AtomsOf`), each a `clause.AtomWire`
+  with its source position: the file the diagram is written in and the
+  line of its clause's edge, unknown for an end edge. An atom is a post
+  atom when it has an argument after the step, a guard atom when it has
+  none. An atom ENVIRONMENT declares (ENVIRONMENT above) is not
+  compiled;
+- the directory of the definitions and the directory of the checks module,
+  the Go files of each but its tests.
+
+The checker holds its own Go sources, csdf/bmc/gocheck, csdf/bmc/spec,
+csdf/bmc/checks, csdf/glue and every package of the module they import,
+embedded in it (`CheckerSources` of the module's root package). The
+compiler writes a directory of two parts:
+
+```
+<cache>/<key>/
+  checker/            the embedded sources of the checker but their tests, with a go.mod requiring nothing
+  gen/
+    go.mod            module csdfgo; replaces github.com/Kuniwak/puml-parallel/v9 by ../checker
+    defs/*.go         the definitions, each from a //line directive naming its file
+    defs/csdf_atoms.go  one function per atom, and the table of them
+    module/*.go       the checks module, each from a //line directive naming its file
+    main.go           the entry of the executable
+```
+
+so that the build reads no module proxy and no network: every package it
+needs is in the directory, or in Go's standard library. An import in the
+definitions or the checks module of any other package, of a third-party
+module or of a package of the checker's module not embedded, is refused
+before the build (`compile.ImportError`, at its position).
+
+`defs/csdf_atoms.go`, in the package of the definitions so that their
+names are in scope, holds `at` and, per atom, its function as above, the
+line it returns at preceded by a `//line` directive naming its source
+position, so that a compile error in an atom is reported where the atom is
+written. `CsdfAtoms` gives its table, an `inprocess.Atoms` of
+csdf/bmc/inprocess: per role, a map from an atom's key (`inprocess.Key`:
+its text with each hole written `$_N`, followed by `'` for an argument
+after the step) to an adapter of its function:
+
+```go
+type Guard func(args []*value.Value) (bool, error)
+type Post func(before []*value.Value) ([][]*value.Value, error)
+```
+
+An adapter calls the atom's function with the slice of arguments, and,
+for a post, lists the values it allows in the order of the primed
+arguments (`inprocess.Allowed`). It recovers every panic of the call
+(`spec.CatchAll`), an `*spec.Error` or a panic of Go itself, and gives it
+back as an error naming the atom and its source position.
+
+`main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table and
+`module.Module()`, which reads the arguments and prints what
+`inprocess.Walk` found. `inprocess.Walk` walks by `explore.Run` with
+`module.Glue()`, the
+`glue.Checks` the protocol's `checks` answer would give, and the
+`inprocess.Side` of the table and the module:
+
+| `Side` | answered by |
+| --- | --- |
+| `Guard(atom, values)` | the guard adapter of the atom's key, of each list of values |
+| `Post(atom, values)` | the post adapter of the atom's key, of each list of values |
+| `Decide(fn, values)` | `Module.Decide`: `Environment[fn]`'s truth, its `Decide` of the values, or nil for `Leave` |
+| `Apply(fn, values)` | `Module.Apply`: `Environment[fn]`'s `Apply` of the values |
+| `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
+| `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |
+
+An atom with no entry in its table is an error
+(`inprocess.MissingAtomError`): the executable was compiled from other
+atoms. `explore.Cached` keeps what the side answered, as for any side.
+
+`go build` runs in `gen/` with the environment
+
+```
+GOFLAGS=  GOPROXY=off  GOTOOLCHAIN=local  CGO_ENABLED=0  GOEXPERIMENT=  GOFIPS140=off
+GOAMD64=v1  GOARM=7  GOARM64=v8.0  GO386=sse2  GOMIPS=hardfloat  GOMIPS64=hardfloat
+GOPPC64=power8  GORISCV64=rva20u64  GOWASM=
+```
+
+set over the caller's, GOOS and GOARCH left out of it so that the
+executable is built for the machine it is built on, and writes the executable
+`<cache>/<key>/csdfbmc-go`. A compile error is a `compile.BuildError`
+holding what go build said.
+
+The key is the SHA-256 of, in order and each with its length:
+
+- each embedded source of the checker but its tests, by its path, with
+  its content;
+- `go env -json`'s GOVERSION, GOOS, GOARCH and GOROOT, and, for a
+  development version (GOVERSION holding `devel`), the SHA-256 of the
+  compiler and the linker in GOTOOLDIR;
+- the build environment above;
+- each generated file of `gen/` but go.mod, by its path, with its
+  content: the definitions and the checks module, each with the path of
+  the file it is from, the atoms with their keys and source positions,
+  and main.go.
+
+An executable already at `<cache>/<key>/` is used as it is; otherwise the
+directory is written to a temporary directory beside it, built, and
+renamed into place, so that a build stopped half-way leaves nothing that
+looks built. `compile.Builder.Build` gives the executable's path.
+
+### The executable
+
+The executable takes the arguments of csdfbmc it supports:
+
+```
+csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json]
+```
+
+and walks with the compiled side. It prints the states, the deadlocks,
+the states the bound was reached at and the broken invariants as csdfbmc
+prints them, one per shape with a count, or each with `--all`; with
+`--json`, csdfbmc's JSON of them: `states`, `truncated`, `bound`,
+`deadlocks`, `bound_reached`, `violations`, each finding with its `at` and
+`trace`, and `reductions`, none. It does not say why a deadlock is stuck,
+nor give the replay of a finding. Its exit status is csdfbmc's: 0, 1 when
+it found a deadlock or a broken invariant, 2 when it could not walk.
+
+`csdfbmc go`, experimental, compiles (or finds) the executable and runs it:
+
+```
+csdfbmc go [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
+```
+
+with the diagram and the checker options, its standard streams and its
+exit status passed through. The cache directory is `csdfbmc-go` under
+`$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another;
+`-source` names the file the diagram is written in, which a compile error
+of an atom names. examples/bmc/printer_retry_go is
+examples/bmc/printer_retry_formal in the Go glue.
+
+
+Python and Go
+-------------
+
+Every form below is written as csdfbmc.python_glue reads it, and as the
+Go glue reads it. `m`, `r`, `s`, `t` and `k` stand for values.
+
+### Reading values
+
+| Python | Go |
+| --- | --- |
+| `r["f"]`, `r.f` | `Field(r, "f")` |
+| `m[k]`, a map or an instance | `Index(m, k)`, a `KeyError` when m has not k |
+| `t[0]`, `t[-1]` | `Index(t, Int(0))`, `Index(t, Int(-1))` |
+| `m[(a, b)]` | `Index(m, Tup(a, b))` |
+| `m.get(k)` | `Get(m, k, None)` |
+| `m.get(k, d)` | `Get(m, k, d)` |
+| `m[k] if k in m else ...`, told from null | `v, ok := Lookup(m, k)`, in a definition |
+| `m.keys()`, `list(m)` | `Keys(m)` |
+| `m.values()` | `Values(m)` |
+| `m.items()` | `Items(m)`, a tuple of pairs `(k, v)` |
+| `at(r, VIEW)`, `at(r, A, B)` | `at(r, "VIEW")`, `at(r, "A", "B")` |
+
+### Literals and constructors
+
+| Python | Go |
+| --- | --- |
+| `None`, `True`, `False` | `None`, `True`, `False` |
+| `3`, `1.5`, `"s"` | `Int(3)`, `Float(1.5)`, `Str("s")` |
+| `(a, b)` | `Tup(a, b)` |
+| `{"k": v, "j": w}` | `Dict(Str("k"), v, Str("j"), w)` |
+| `frozenset({a, b})`, `{a, b}` | `SetOf(a, b)` |
+| `frozenset(t)`, `set(t)` | `SetOf(Iter(t)...)` |
+| `tuple(s)` | `Tup(Iter(s)...)` |
+| `range(a, b)` | `Range(a, b)`, a tuple; a and b are Go `int64`s |
+
+### Comparisons and logic
+
+| Python | Go |
+| --- | --- |
+| `a == b`, `a != b` | `Eq(a, b)`, `Ne(a, b)`, by kind |
+| `a < b`, `a <= b`, `a > b`, `a >= b` | `Lt(a, b)`, `Le(a, b)`, `Gt(a, b)`, `Ge(a, b)` |
+| `(a, b) < (c, d)` | `Lt(Tup(a, b), Tup(c, d))` |
+| `p and q`, `p or q`, `not p` | `p && q`, `p \|\| q`, `!p` |
+| `x is None`, `x is not None` | `IsNone(x)`, `!IsNone(x)` |
+| `if x` | `Truthy(x)`, a Go bool |
+| `bool(x)`, as a value | `Bool(Truthy(x))` |
+| `a if c else b` | `Cond(c, func() *value.Value { return a }, func() *value.Value { return b })` |
+
+`Eq` compares by kind, as the walk does, and so differs from Python:
+`Eq(Int(1), Float(1))` is false where Python's `1 == 1.0` is true. `Lt`
+and its kin order numbers by value, an int against a float too.
+
+### Membership
+
+| Python | Go |
+| --- | --- |
+| `k in m`, a map's or an instance's keys | `In(k, m)` |
+| `x in s`, a set or a tuple | `In(x, s)` |
+| `"ab" in s`, a substring | `In(Str("ab"), s)` |
+| `x not in s` | `!In(x, s)` |
+| `a <= b`, sets | `Subset(a, b)` |
+| `a < b`, sets | `Subset(a, b) && Ne(a, b)` |
+
+### Aggregations and comprehensions
+
+| Python | Go |
+| --- | --- |
+| `any(p(x) for x in s)` | `Any(s, func(x *value.Value) bool { return p(x) })` |
+| `all(p(x) for x in s)` | `All(s, func(x *value.Value) bool { return p(x) })` |
+| `sum(f(x) for x in s)` | `Sum(Each(s, func(x *value.Value) *value.Value { return f(x) }))` |
+| `sum(f(x) for x in s if p(x))` | `Sum(Each(Where(s, p), f))` |
+| `sum(1 for x in s if p(x))` | `Count(s, p)`, a Go int |
+| `min(s)`, `max(s)` | `Min(s)`, `Max(s)` |
+| `min(a, b)` | `Min(Tup(a, b))` |
+| `min(f(x) for x in s)` | `Min(Each(s, f))` |
+| `len(s)` | `Len(s)`, a Go int; `Int(int64(Len(s)))` as a value |
+| `[f(x) for x in s]`, `tuple(...)` | `Each(s, f)` |
+| `[x for x in s if p(x)]` | `Where(s, p)` |
+| `{f(x) for x in s}` | `SetOf(Iter(Each(s, f))...)` |
+| `{k(x): v(x) for x in s}` | `DictOf(s, func(x *value.Value) (*value.Value, *value.Value) { return k(x), v(x) })` |
+| `for k, v in m.items()` | `for _, kv := range Iter(Items(m))`, in a definition |
+| `sorted(s)`, `sorted(s, reverse=True)` | `Sort(s, false)`, `Sort(s, true)` |
+| `sorted(s, key=f, reverse=True)` | `Sorted(s, f, true)` |
+| `sorted(s, key=lambda x: (a(x), b(x)))[:3]` | `Slice(Sorted(s, func(x *value.Value) *value.Value { return Tup(a(x), b(x)) }, false), 0, 3)` |
+
+A collection is iterated as Python iterates it: a map and an instance by
+their keys, in the order the map was built (as csdfbmc's FrozenMap
+keeps it), a tuple by its elements in order, a set by its elements in
+the order it was built (as csdfbmc's FrozenSet keeps it), a string by its
+characters. `Union` builds a's elements then b's, `Intersect` b's that a
+has, `Minus` a's that b has not, as Python does. What makes a sequence gives a tuple.
+
+### Sets
+
+| Python | Go |
+| --- | --- |
+| `a \| b`, `a & b`, `a - b` | `Union(a, b)`, `Intersect(a, b)`, `Minus(a, b)` |
+
+### Kinds
+
+| Python | Go |
+| --- | --- |
+| `isinstance(x, (set, frozenset))` | `IsSet(x)` |
+| `isinstance(x, tuple)` | `IsTuple(x)` |
+| `isinstance(x, str)` | `IsStr(x)` |
+| `isinstance(x, dict)` | `IsMap(x)`, or `IsInstance(x)` for an instance |
+| `isinstance(x, bool)`, `int`, `float` | `IsBool(x)`, `IsInt(x)`, `IsFloat(x)` |
+
+`IsInt(True)` is false, and so differs from Python, where
+`isinstance(True, int)` is true: a truth value and an int are two kinds.
+
+### Arithmetic and strings
+
+| Python | Go |
+| --- | --- |
+| `a + b`, numbers, strings or tuples | `Add(a, b)` |
+| `a - b`, `a * b` | `Sub(a, b)`, `Mul(a, b)` |
+| `a / b` | `Div(a, b)`, a float |
+| `a // b`, `a % b` | `FloorDiv(a, b)`, `Mod(a, b)`, rounding down |
+| `-a`, `abs(a)` | `Neg(a)`, `Abs(a)` |
+| `t[1:3]`, `t[:3]`, `t[-2:]`, `s[1:-1]` | `Slice(t, 1, 3)`, `Slice(t, 0, 3)`, `Slice(t, -2, End)`, `Slice(s, 1, -1)` |
+| `str(x)`, `f"{x}"` | `Text(x)`, a Go string; `Str(fmt.Sprintf("%s-%s", Text(a), Text(b)))` |
+
+`End`, as the end of a `Slice`, is the end of what is sliced, as an
+omitted end is in Python. Integers are of any size; a truth value is read
+as 0 or 1 by arithmetic and by order, as in Python.
+
+The methods of a Python string have no function in csdf/bmc/spec. A
+definition writes them with Go's `strings` over `s.Str()`, and makes a
+value again by `Str`:
+
+| Python | Go, in a definition |
+| --- | --- |
+| `s.startswith(p)`, `s.endswith(p)` | `Bool(strings.HasPrefix(s.Str(), p.Str()))`, `strings.HasSuffix` |
+| `sep.join(xs)` | `Str(strings.Join(texts, sep.Str()))`, texts the `Text` of each element of `Iter(xs)` |
+| `s.split(sep)` | `Tup(...)` of `Str` of each part of `strings.Split(s.Str(), sep.Str())` |
+| `s.upper()`, `s.lower()`, `s.strip()` | `Str(strings.ToUpper(s.Str()))`, `strings.ToLower`, `strings.TrimSpace` |
+| `s.replace(a, b)` | `Str(strings.ReplaceAll(s.Str(), a.Str(), b.Str()))` |
+
+### Records
+
+| Python | Go |
+| --- | --- |
+| `{**r, "k": v}` | `With(r, Str("k"), v)` |
+| `{**a, **b}` | `Merge(a, b)` |
+| `{k: v for k, v in r.items() if k != "x"}` | `Without(r, Str("x"))` |
+
+### Lambdas and helpers
+
+| Python | Go |
+| --- | --- |
+| `lambda x: e` | `func(x *value.Value) *value.Value { return e }` |
+| `def f(a, b): ...` in a definitions module | `func F(a, b *value.Value) *value.Value { ... }` in package `defs` |
+
+### Examples
+
+A set computed by the kind of a value:
+
+```python
+frozenset(v) if isinstance(v, (set, tuple)) else frozenset({v})
+```
+
+```go
+Cond(IsSet(v) || IsTuple(v),
+	func() *value.Value { return SetOf(Iter(v)...) },
+	func() *value.Value { return SetOf(v) })
+```
+
+A sum over one map of a helper that scans another:
+
+```python
+sum(pending(jobs, k) for k in pool if pool[k]["active"])
+```
+
+```go
+Sum(Each(Where(pool, func(k *value.Value) bool { return Truthy(Field(Index(pool, k), "active")) }),
+	func(k *value.Value) *value.Value { return Pending(jobs, k) }))
+```
+
+The three first entries by a tuple key, greatest first:
+
+```python
+sorted(m.items(), key=lambda kv: (kv[1]["rank"], kv[0]), reverse=True)[:3]
+```
+
+```go
+Slice(Sorted(Items(m), func(kv *value.Value) *value.Value {
+	return Tup(Field(Index(kv, Int(1)), "rank"), Index(kv, Int(0)))
+}, true), 0, 3)
+```
+
+A field that is a tuple or a string:
+
+```python
+r["tag"][0] if isinstance(r["tag"], tuple) else r["tag"]
+```
+
+```go
+Cond(IsTuple(Field(r, "tag")),
+	func() *value.Value { return Index(Field(r, "tag"), Int(0)) },
+	func() *value.Value { return Field(r, "tag") })
+```
+
+A record updated by spread, as a post:
+
+```python
+$r' == {**$r, "count": $r["count"] + 1}
+```
+
+```go
+Eq($r', With($r, Str("count"), Add(Field($r, "count"), Int(1))))
+```

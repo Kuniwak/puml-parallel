@@ -1,0 +1,29 @@
+package csdfbmccmd
+
+import (
+	"os/exec"
+	"strings"
+	"testing"
+)
+
+func TestGoCompilesTheGoGlueAndWalksWithIt(t *testing.T) {
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("go is not on the PATH")
+	}
+	ex := "../../../examples/bmc/printer_retry_go/"
+	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
+		"go", "-source", ex+"printer_retry_go.puml", ex+"printer_retry_go.json", ex+"defs", ex+"module", "--max-states", "100000")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
+	}
+	if out := spy.Stdout.String(); !strings.HasPrefix(out, "states: 2616\n") {
+		t.Errorf("stdout: %s", out)
+	}
+}
+
+func TestGoNeedsTheDiagramTheDefinitionsAndTheChecksModule(t *testing.T) {
+	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "go", "a.json", "defs")
+	if status != 2 || !strings.Contains(spy.Stderr.String(), "<module-dir>") {
+		t.Errorf("status = %d, stderr %q; want 2 and the usage", status, spy.Stderr.String())
+	}
+}
