@@ -113,6 +113,9 @@ func solve(ev *evaluator, post []formula, names []string, before map[string]*val
 			if !ok {
 				continue
 			}
+			if err := checkInstances(after, m, where); err != nil {
+				return nil, err
+			}
 			key := make(value.State, len(names))
 			for i, n := range names {
 				key[i] = after[n]
@@ -580,6 +583,63 @@ func framedChoices(ev *evaluator, a assignment, x string, fs []frame, mentioned 
 		}
 	}
 	return choices, nil
+}
+
+// checkInstances refuses a valuation in which the map of a family holds
+// what no instance of it is: the value is the post's, not the
+// environment's, so it is refused rather than taken for no successor.
+func checkInstances(after map[string]*value.Value, m *Model, where string) error {
+	names := slices.Sorted(maps.Keys(m.families))
+	for _, x := range names {
+		v, ok := after[x]
+		if !ok {
+			continue
+		}
+		if v.Kind() != value.KindMap {
+			return fmt.Errorf("%s: the post gives %s' the value %v, which is no map", where, x, v)
+		}
+		for k, e := range v.Entries() {
+			if why := notAnInstance(m.families[x], e); why != "" {
+				return fmt.Errorf("%s: the post gives %s' the entry %v = %v, which no instance of %s is: %s", where, x, k, e, x, why)
+			}
+		}
+	}
+	return nil
+}
+
+// notAnInstance is why v is no instance of f, empty when it is one.
+func notAnInstance(f *family, v *value.Value) string {
+	if v.Kind() != value.KindRec {
+		return "it is no instance at all"
+	}
+	s := v.State()
+	if !slices.Contains(f.states, s) {
+		return s + " is no state of its family"
+	}
+	if s == f.init {
+		return s + " is the start state, which is absence"
+	}
+	own := f.vars[s]
+	var held []string
+	for k := range v.Fields().Entries() {
+		held = append(held, k.Str())
+	}
+	if !sameNames(own, held) {
+		return fmt.Sprintf("at %s it holds %s, not %s", s, orNone(own), orNone(held))
+	}
+	return ""
+}
+
+func sameNames(a, b []string) bool {
+	a, b = slices.Sorted(slices.Values(a)), slices.Sorted(slices.Values(b))
+	return slices.Equal(slices.Compact(a), slices.Compact(b))
+}
+
+func orNone(names []string) string {
+	if len(names) == 0 {
+		return "no field"
+	}
+	return strings.Join(names, ", ")
 }
 
 // ownFields are the variables an instance of the map x holds at state.

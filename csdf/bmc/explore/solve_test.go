@@ -79,6 +79,7 @@ func TestSolveRefusesAPostThatLeavesAValueItCannotEnumerate(t *testing.T) {
 		"an entry @frame leaves open": {Post: []formula{builtin{op: clause.OpFrame, args: []clause.Term{primed("m"), free("m"), free("k")}}},
 			Names: []string{"m"}, WantErr: "unconstrained"},
 		"a variable of no state after": {Post: []formula{eq(primed("z"), lit("2"))}, Names: []string{"m"}, WantErr: "no variable of the state after"},
+		"a map of a family holding no instance": {Post: []formula{eq(primed("m"), free("m"))}, Names: []string{"m"}, WantErr: "which no instance of m is"},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
@@ -92,7 +93,8 @@ func TestSolveRefusesAPostThatLeavesAValueItCannotEnumerate(t *testing.T) {
 			}
 
 			// Execute
-			_, err := solve(ev, tc.Post, tc.Names, before, &Model{types: map[string]string{"y": "Big", "m": "Map"}}, "here")
+			fam := &family{init: "none", states: []string{"none", "open"}, vars: map[string][]string{"none": nil, "open": {"c"}}, types: map[string]string{"c": "Bit"}}
+			_, err := solve(ev, tc.Post, tc.Names, before, &Model{types: map[string]string{"y": "Big", "m": "Map"}, families: map[string]*family{"m": fam}}, "here")
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
