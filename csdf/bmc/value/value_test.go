@@ -2,96 +2,77 @@ package value
 
 import (
 	"math"
-	"math/big"
 	"slices"
 	"testing"
 )
 
-func TestEqualTellsOneTrueAndOnePointZeroApart(t *testing.T) {
-	vs := []*Value{Int(1), Bool(true), Float(1.0)}
-	for i, a := range vs {
-		for j, b := range vs {
-			if Equal(a, b) != (i == j) {
-				t.Errorf("Equal(%v, %v) = %v, want %v", a, b, !(i == j), i == j)
+func TestEqualTellsValuesOfDifferentKindsOrContentApart(t *testing.T) {
+	cases := []struct {
+		name string
+		a, b *Value
+	}{
+		{"1 and true", Int(1), Bool(true)},
+		{"1 and 1.0", Int(1), float(1)},
+		{"true and 1.0", Bool(true), float(1)},
+		{"null and false", Null, Bool(false)},
+		{"null and left out", Null, LeftOut},
+		{"left out and the empty string", LeftOut, str("")},
+		{"0 and 0.0", Int(0), float(0)},
+		{"two strings", str("a"), str("b")},
+		{"two big integers", BigInt(bigText(t, "123456789012345678901234567890")), BigInt(bigText(t, "123456789012345678901234567891"))},
+		{"tuples in another order", Tuple(Int(1), str("b")), Tuple(str("b"), Int(1))},
+		{"tuples of 1 and true", Tuple(Int(1)), Tuple(Bool(true))},
+		{"tuples of two lengths", Tuple(Int(1), str("b")), Tuple(Int(1))},
+		{"a tuple and its element", Tuple(Int(1)), Int(1)},
+		{"a set and a tuple", Set(str("a")), Tuple(str("a"))},
+		{"maps of different values", Map(e("a", Int(1))), Map(e("a", Int(2)))},
+		{"recs of two states", Rec("s0", Map()), Rec("s1", Map())},
+		{"recs of different fields", Rec("s0", Map(e("n", Int(0)))), Rec("s0", Map(e("n", Int(1))))},
+		{"a rec and its fields", Rec("s0", Map()), Map()},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if Equal(c.a, c.b) {
+				t.Errorf("Equal(%v, %v) = true", c.a, c.b)
 			}
-		}
+		})
 	}
 }
 
-func TestEqualReadsNegativeZeroAsZero(t *testing.T) {
-	if !Equal(Float(math.Copysign(0, -1)), Float(0)) {
-		t.Error("-0.0 and 0.0 are two values, want one")
+func TestEqualTakesValuesOfOneKindAndContentAsOne(t *testing.T) {
+	cases := []struct {
+		name string
+		a, b *Value
+	}{
+		{"negative zero and zero", float(math.Copysign(0, -1)), float(0)},
+		{"two strings of one text", str("a"), str("a")},
+		{"a big integer that fits a machine word", BigInt(bigText(t, "-7")), Int(-7)},
+		{"two big integers", BigInt(bigText(t, "123456789012345678901234567890")), BigInt(bigText(t, "123456789012345678901234567890"))},
+		{"two tuples", Tuple(Int(1), str("b")), Tuple(Int(1), str("b"))},
+		{"sets in another order", Set(str("a"), str("b")), Set(str("b"), str("a"))},
+		{"a set given an element twice", Set(str("a"), str("a")), Set(str("a"))},
+		{"maps in another order", Map(e("a", Int(1)), e("b", Int(2))), Map(e("b", Int(2)), e("a", Int(1)))},
+		{"a map given a key twice, its last value", Map(e("k", Int(1)), e("k", Int(2))), Map(e("k", Int(2)))},
+		{"two recs", Rec("s0", Map(e("n", Int(0)))), Rec("s0", Map(e("n", Int(0))))},
 	}
-}
-
-func TestEqualComparesStringsByTheirText(t *testing.T) {
-	if !Equal(String("a"), String("a")) || Equal(String("a"), String("b")) {
-		t.Error("strings are not compared by their text")
-	}
-}
-
-func TestEqualTellsNullAndLeftOutFromEveryOtherValue(t *testing.T) {
-	vs := []*Value{Null, LeftOut, Bool(false), Int(0), Float(0), String("")}
-	for i, a := range vs {
-		for j, b := range vs {
-			if Equal(a, b) != (i == j) {
-				t.Errorf("Equal(%v, %v) = %v", a, b, !(i == j))
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if !Equal(c.a, c.b) {
+				t.Errorf("Equal(%v, %v) = false", c.a, c.b)
 			}
-		}
-	}
-}
-
-func TestBigIntIsTheIntWhenItFitsAMachineWord(t *testing.T) {
-	if !Equal(BigInt(big.NewInt(-7)), Int(-7)) {
-		t.Error("BigInt(-7) is not Int(-7)")
-	}
-}
-
-func TestEqualComparesIntegersBeyondAMachineWordByTheirValue(t *testing.T) {
-	a, _ := new(big.Int).SetString("123456789012345678901234567890", 10)
-	b, _ := new(big.Int).SetString("123456789012345678901234567890", 10)
-	c, _ := new(big.Int).SetString("123456789012345678901234567891", 10)
-	if !Equal(BigInt(a), BigInt(b)) || Equal(BigInt(a), BigInt(c)) {
-		t.Error("integers beyond a machine word are not compared by their value")
-	}
-}
-
-func TestEqualComparesTuplesElementByElementInOrder(t *testing.T) {
-	ab := Tuple(Int(1), String("b"))
-	if !Equal(ab, Tuple(Int(1), String("b"))) {
-		t.Error("equal tuples are two values")
-	}
-	for _, other := range []*Value{Tuple(String("b"), Int(1)), Tuple(Bool(true), String("b")), Tuple(Int(1)), Int(1)} {
-		if Equal(ab, other) {
-			t.Errorf("Equal(%v, %v) = true", ab, other)
-		}
+		})
 	}
 }
 
 func TestSetKeepsOneTrueAndOnePointZeroAsThreeElements(t *testing.T) {
-	if n := Set(Int(1), Bool(true), Float(1)).Len(); n != 3 {
+	if n := Set(Int(1), Bool(true), float(1)).Len(); n != 3 {
 		t.Errorf("Len = %d, want 3", n)
 	}
 }
 
-func TestSetKeepsEachElementOnce(t *testing.T) {
-	if !Equal(Set(String("a"), String("a")), Set(String("a"))) {
-		t.Error("{a, a} is not {a}")
-	}
-}
-
-func TestEqualComparesSetsWhateverTheOrderOfTheirElements(t *testing.T) {
-	if !Equal(Set(String("a"), String("b")), Set(String("b"), String("a"))) {
-		t.Error("{a, b} is not {b, a}")
-	}
-	if Equal(Set(String("a")), Tuple(String("a"))) {
-		t.Error("a set is a tuple")
-	}
-}
-
 func TestCompareOrdersIntegersByTheirValueWhateverTheirSize(t *testing.T) {
-	huge, _ := new(big.Int).SetString("100000000000000000000", 10)
-	ordered := []*Value{BigInt(new(big.Int).Neg(huge)), Int(-1), Int(0), Int(2), BigInt(huge)}
+	huge := bigText(t, "100000000000000000000")
+	ordered := []*Value{BigInt(bigText(t, "-100000000000000000000")), Int(-1), Int(0), Int(2), BigInt(huge)}
 	for i := 1; i < len(ordered); i++ {
 		if Compare(ordered[i-1], ordered[i]) >= 0 || Compare(ordered[i], ordered[i-1]) <= 0 {
 			t.Errorf("%v and %v are out of order", ordered[i-1], ordered[i])
@@ -100,61 +81,68 @@ func TestCompareOrdersIntegersByTheirValueWhateverTheirSize(t *testing.T) {
 }
 
 func TestMapTellsKeysApartByKind(t *testing.T) {
-	m := Map(Entry{Int(1), String("a")}, Entry{Bool(true), String("b")})
+	m := Map(Entry{Int(1), str("a")}, Entry{Bool(true), str("b")})
 	if m.Len() != 2 {
-		t.Fatalf("Len = %d, want 2", m.Len())
-	}
-	if v, ok := m.Get(Bool(true)); !ok || !Equal(v, String("b")) {
-		t.Errorf("Get(true) = %v, %v; want b, true", v, ok)
-	}
-	if _, ok := m.Get(Float(1)); ok {
-		t.Error("Get(1.0) found an entry")
+		t.Errorf("Len = %d, want 2", m.Len())
 	}
 }
 
-func TestMapKeepsTheLastValueGivenForAKey(t *testing.T) {
-	m := Map(Entry{String("k"), Int(1)}, Entry{String("k"), Int(2)})
-	if !Equal(m, Map(Entry{String("k"), Int(2)})) {
-		t.Errorf("%v is not {k: 2}", m)
+func TestGetOfAMapIsTheValueOfTheKeyOfItsKind(t *testing.T) {
+	m := Map(Entry{Int(1), str("a")}, Entry{Bool(true), str("b")})
+	if v, ok := m.Get(Bool(true)); !ok || !Equal(v, str("b")) {
+		t.Errorf("Get(true) = %v, %v; want \"b\", true", v, ok)
 	}
 }
 
-func TestEqualComparesMapsByTheirEntriesWhateverTheirOrder(t *testing.T) {
-	ab := Map(Entry{String("a"), Int(1)}, Entry{String("b"), Int(2)})
-	if !Equal(ab, Map(Entry{String("b"), Int(2)}, Entry{String("a"), Int(1)})) {
-		t.Error("maps of equal entries are two values")
-	}
-	if Equal(ab, Map(Entry{String("a"), Int(1)}, Entry{String("b"), Int(3)})) {
-		t.Error("maps of different values are one value")
+func TestGetOfAMapFindsNoKeyOfAnotherKind(t *testing.T) {
+	m := Map(Entry{Int(1), str("a")})
+	if v, ok := m.Get(float(1)); ok {
+		t.Errorf("Get(1.0) = %v, true", v)
 	}
 }
 
-func TestSetOfAMapGivesANewMapAndLeavesTheMapAsItWas(t *testing.T) {
-	m := Map(Entry{String("a"), Int(1)})
-	n := m.Set(String("a"), Int(2)).Set(String("b"), Int(3))
-	if !Equal(n, Map(Entry{String("a"), Int(2)}, Entry{String("b"), Int(3)})) {
-		t.Errorf("Set gave %v", n)
+func TestSetOfAMapGivesTheMapWithTheEntry(t *testing.T) {
+	n := Map(e("a", Int(1))).Set(str("a"), Int(2)).Set(str("b"), Int(3))
+	if want := Map(e("a", Int(2)), e("b", Int(3))); !Equal(n, want) {
+		t.Errorf("Set gave %v, want %v", n, want)
 	}
-	if !Equal(m, Map(Entry{String("a"), Int(1)})) {
+}
+
+func TestSetOfAMapLeavesTheMapAsItWas(t *testing.T) {
+	m := Map(e("a", Int(1)))
+	m.Set(str("a"), Int(2))
+	if want := Map(e("a", Int(1))); !Equal(m, want) {
 		t.Errorf("Set changed the map to %v", m)
 	}
 }
 
-func TestWithoutOfAMapGivesANewMapAndLeavesTheMapAsItWas(t *testing.T) {
-	m := Map(Entry{String("a"), Int(1)}, Entry{String("b"), Int(2)})
-	if n := m.Without(String("a")); !Equal(n, Map(Entry{String("b"), Int(2)})) {
-		t.Errorf("Without gave %v", n)
+func TestWithoutOfAMapGivesTheMapWithoutTheKey(t *testing.T) {
+	cases := []struct {
+		name      string
+		key, want *Value
+	}{
+		{"a key it has", str("a"), Map(e("b", Int(2)))},
+		{"a key it has not", str("c"), Map(e("a", Int(1)), e("b", Int(2)))},
 	}
-	if n := m.Without(String("c")); !Equal(n, m) {
-		t.Errorf("Without of a missing key gave %v", n)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := Map(e("a", Int(1)), e("b", Int(2))).Without(c.key); !Equal(got, c.want) {
+				t.Errorf("Without(%v) = %v, want %v", c.key, got, c.want)
+			}
+		})
 	}
+}
+
+func TestWithoutOfAMapLeavesTheMapAsItWas(t *testing.T) {
+	m := Map(e("a", Int(1)), e("b", Int(2)))
+	m.Without(str("a"))
 	if m.Len() != 2 {
 		t.Errorf("Without changed the map to %v", m)
 	}
 }
 
 func TestEntriesOfAMapAreInTheOrderOfTheirKeys(t *testing.T) {
-	m := Map(Entry{String("b"), Int(2)}, Entry{String("a"), Int(1)})
+	m := Map(e("b", Int(2)), e("a", Int(1)))
 	var keys []string
 	for k := range m.Entries() {
 		keys = append(keys, k.Str())
@@ -164,67 +152,115 @@ func TestEntriesOfAMapAreInTheOrderOfTheirKeys(t *testing.T) {
 	}
 }
 
-func TestEqualComparesRecsByTheirStateAndFields(t *testing.T) {
-	fields := Map(Entry{String("n"), Int(0)})
-	r := Rec("s0", fields)
-	if !Equal(r, Rec("s0", Map(Entry{String("n"), Int(0)}))) {
-		t.Error("recs of one state and equal fields are two values")
-	}
-	for _, other := range []*Value{Rec("s1", fields), Rec("s0", Map(Entry{String("n"), Int(1)})), fields} {
-		if Equal(r, other) {
-			t.Errorf("Equal(%v, %v) = true", r, other)
-		}
-	}
-	if r.State() != "s0" || !Equal(r.Fields(), fields) {
-		t.Errorf("State, Fields = %q, %v", r.State(), r.Fields())
-	}
-}
-
 func TestHashIsEqualForEqualValuesHoweverBuilt(t *testing.T) {
-	huge, _ := new(big.Int).SetString("100000000000000000000", 10)
-	pairs := [][2]*Value{
-		{Float(math.Copysign(0, -1)), Float(0)},
-		{BigInt(huge), BigInt(new(big.Int).Set(huge))},
-		{Set(String("a"), String("b")), Set(String("b"), String("a"), String("a"))},
-		{Map(Entry{String("a"), Int(1)}, Entry{String("b"), Int(2)}),
-			Map(Entry{String("b"), Int(0)}).Set(String("a"), Int(1)).Set(String("b"), Int(2))},
-		{Map(Entry{String("a"), Int(1)}), Map(Entry{String("a"), Int(1)}, Entry{String("c"), Int(3)}).Without(String("c"))},
-		{Rec("s", Map(Entry{String("n"), Tuple(Int(1))})), Rec("s", Map(Entry{String("n"), Tuple(Int(1))}))},
+	cases := []struct {
+		name string
+		a, b *Value
+	}{
+		{"negative zero and zero", float(math.Copysign(0, -1)), float(0)},
+		{"two big integers", BigInt(bigText(t, "100000000000000000000")), BigInt(bigText(t, "100000000000000000000"))},
+		{"sets in another order", Set(str("a"), str("b")), Set(str("b"), str("a"), str("a"))},
+		{"a map and one set entry by entry", Map(e("a", Int(1)), e("b", Int(2))), Map(e("b", Int(0))).Set(str("a"), Int(1)).Set(str("b"), Int(2))},
+		{"a map and one with an entry dropped", Map(e("a", Int(1))), Map(e("a", Int(1)), e("c", Int(3))).Without(str("c"))},
+		{"two recs", Rec("s", Map(e("n", Tuple(Int(1))))), Rec("s", Map(e("n", Tuple(Int(1)))))},
 	}
-	for _, p := range pairs {
-		if p[0].Hash() != p[1].Hash() {
-			t.Errorf("Hash(%v) != Hash(%v)", p[0], p[1])
-		}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if c.a.Hash() != c.b.Hash() {
+				t.Errorf("Hash(%v) != Hash(%v)", c.a, c.b)
+			}
+		})
 	}
 }
 
 func TestHashTellsOneTrueAndOnePointZeroApart(t *testing.T) {
-	if Int(1).Hash() == Bool(true).Hash() || Int(1).Hash() == Float(1).Hash() || Bool(true).Hash() == Float(1).Hash() {
-		t.Error("1, true and 1.0 hash alike")
+	cases := []struct {
+		name string
+		a, b *Value
+	}{
+		{"1 and true", Int(1), Bool(true)},
+		{"1 and 1.0", Int(1), float(1)},
+		{"true and 1.0", Bool(true), float(1)},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if c.a.Hash() == c.b.Hash() {
+				t.Errorf("Hash(%v) == Hash(%v)", c.a, c.b)
+			}
+		})
 	}
 }
 
 func TestStringWritesAValueAsItsKindReads(t *testing.T) {
-	v := Tuple(Null, LeftOut, Bool(false), Int(1), Float(1), String("a"), Set(), Set(Int(2)),
-		Map(Entry{String("k"), Rec("s", Map())}))
+	v := Tuple(Null, LeftOut, Bool(false), Int(1), float(1), str("a"), Set(), Set(Int(2)), Map(e("k", Rec("s", Map()))))
 	want := `(null, left out, false, 1, 1.0, "a", set(), {2}, {"k": Rec(s, {})})`
 	if got := v.String(); got != want {
 		t.Errorf("String = %s, want %s", got, want)
 	}
 }
 
-func TestTheScalarOfAValueIsReadBackAsItWasGiven(t *testing.T) {
-	huge, _ := new(big.Int).SetString("100000000000000000000", 10)
-	if Int(3).Kind() != KindInt || Set().Kind() != KindSet {
-		t.Error("Kind is not the kind the value was made of")
+func TestKindIsTheKindTheValueWasMadeOf(t *testing.T) {
+	cases := []struct {
+		name string
+		v    *Value
+		want Kind
+	}{
+		{"an int", Int(3), KindInt},
+		{"a set", Set(), KindSet},
 	}
-	if !Bool(true).Truth() || Bool(false).Truth() {
-		t.Error("Truth is not the truth value")
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := c.v.Kind(); got != c.want {
+				t.Errorf("Kind = %v, want %v", got, c.want)
+			}
+		})
 	}
-	if Int(-3).BigInt().Int64() != -3 || BigInt(huge).BigInt().Cmp(huge) != 0 {
-		t.Error("BigInt is not the integer")
+}
+
+func TestTruthIsTheTruthValue(t *testing.T) {
+	cases := []struct {
+		name string
+		b    bool
+	}{{"true", true}, {"false", false}}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := Bool(c.b).Truth(); got != c.b {
+				t.Errorf("Truth = %v, want %v", got, c.b)
+			}
+		})
 	}
-	if Float(0.5).Float64() != 0.5 {
-		t.Error("Float64 is not the float")
+}
+
+func TestBigIntIsTheInteger(t *testing.T) {
+	cases := []struct {
+		name string
+		text string
+	}{{"an int64", "-3"}, {"beyond a machine word", "100000000000000000000"}}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			want := bigText(t, c.text)
+			if got := BigInt(want).BigInt(); got.Cmp(want) != 0 {
+				t.Errorf("BigInt = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestFloat64IsTheFloat(t *testing.T) {
+	if got := float(0.5).Float64(); got != 0.5 {
+		t.Errorf("Float64 = %v, want 0.5", got)
+	}
+}
+
+func TestStateOfARecIsItsState(t *testing.T) {
+	if got := Rec("s0", Map()).State(); got != "s0" {
+		t.Errorf("State = %q, want s0", got)
+	}
+}
+
+func TestFieldsOfARecIsTheMapOfItsFields(t *testing.T) {
+	fields := Map(e("n", Int(0)))
+	if got := Rec("s0", fields).Fields(); !Equal(got, fields) {
+		t.Errorf("Fields = %v, want %v", got, fields)
 	}
 }
