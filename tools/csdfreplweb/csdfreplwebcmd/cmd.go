@@ -14,6 +14,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v9/cli"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v9/tools/replweb"
 	"github.com/Kuniwak/puml-parallel/v9/tools/replweb/engineload"
@@ -103,7 +104,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return err
 		}
-		python, err := pythonOf(opts)
+		python, err := PythonOf(opts.Checker, opts.Pyodide)
 		if err != nil {
 			return err
 		}
@@ -111,7 +112,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return err
 		}
-		prose, err := proseOf(opts, d)
+		prose, err := ProseOf(opts.Prose, d)
 		if err != nil {
 			return err
 		}
@@ -120,15 +121,16 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 	}
 }
 
-// proseOf is the clauses of the files -prose names, other versions of d,
-// by the language -prose gives each in; nil when none is.
-func proseOf(opts *Options, d *core.Diagram) (map[string]*replweb.Prose, error) {
-	if len(opts.Prose) == 0 {
+// ProseOf is the clauses of the files prose names, other versions of d,
+// by the language each is written in, as -prose gives them; nil when none
+// is.
+func ProseOf(prose map[string]string, d *core.Diagram) (map[string]*replweb.Prose, error) {
+	if len(prose) == 0 {
 		return nil, nil
 	}
 	out := map[string]*replweb.Prose{}
-	for _, lang := range slices.Sorted(maps.Keys(opts.Prose)) {
-		file := opts.Prose[lang]
+	for _, lang := range slices.Sorted(maps.Keys(prose)) {
+		file := prose[lang]
 		_, _, prose, err := replweb.ReadDiagram(file)
 		if err != nil {
 			return nil, fmt.Errorf("csdfreplwebcmd: %w", err)
@@ -171,20 +173,20 @@ func shapesOf(opts *Options) (json.RawMessage, error) {
 	return bs, nil
 }
 
-// pythonOf is what the page's Python reads to suggest values, or nil when
-// opts give no checker: the checks module, and every word after the module
-// of -evaluator-module that names a file, such as the definitions
-// csdfbmc.python_glue reads.
-func pythonOf(opts *Options) (*replweb.Python, error) {
-	if !opts.Checker.Asks() {
+// PythonOf is what the page's Python, Pyodide from pyodide, reads to
+// suggest values with checker, or nil when checker asks nothing: the
+// checks module, and every word after the module of -evaluator-module that
+// names a file, such as the definitions csdfbmc.python_glue reads.
+func PythonOf(checker bmc.Checker, pyodide string) (*replweb.Python, error) {
+	if !checker.Asks() {
 		return nil, nil
 	}
-	checks, err := os.ReadFile(opts.Checker.Checks)
+	checks, err := os.ReadFile(checker.Checks)
 	if err != nil {
 		return nil, fmt.Errorf("csdfreplwebcmd: cannot read the checks module: %w", err)
 	}
-	files := map[string][]byte{opts.Checker.Checks: checks}
-	words, err := SplitCommandLine(opts.Checker.EvaluatorModule)
+	files := map[string][]byte{checker.Checks: checks}
+	words, err := SplitCommandLine(checker.EvaluatorModule)
 	if err != nil {
 		return nil, fmt.Errorf("csdfreplwebcmd: -evaluator-module: %w", err)
 	}
@@ -198,5 +200,5 @@ func pythonOf(opts *Options) (*replweb.Python, error) {
 		}
 		files[word] = bs
 	}
-	return &replweb.Python{URL: opts.Pyodide, Checker: opts.Checker, Files: files}, nil
+	return &replweb.Python{URL: pyodide, Checker: checker, Files: files}, nil
 }
