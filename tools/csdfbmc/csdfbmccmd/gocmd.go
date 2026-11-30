@@ -78,10 +78,6 @@ func runGo(args []string, inout *cli.ProcInout) error {
 	b := compile.Builder{Go: goCmd, Cache: o.cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
 	exe, err := b.Build(compile.Inputs{Diagram: data, File: o.source, Defs: o.defs, Module: o.module})
 	if err != nil {
-		var be *compile.BuildError
-		if errors.As(err, &be) {
-			return &tools.ExitStatusError{Status: 2, Message: be.Error()}
-		}
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	cmd := exec.Command(exe, append([]string{o.diagram}, o.rest...)...)
