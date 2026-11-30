@@ -1,0 +1,36 @@
+package csdfsvgcmd
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v9/cli"
+	"github.com/Kuniwak/puml-parallel/v9/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v9/puml/svg"
+	"github.com/Kuniwak/puml-parallel/v9/version"
+)
+
+func NewMainFunc() cli.MainFunc[*Options] {
+	return func(opts *Options, inout *cli.ProcInout) error {
+		if opts.Common.Help {
+			return nil
+		}
+		if opts.Common.Version {
+			fmt.Fprintln(inout.Stdout, version.Version)
+			return nil
+		}
+
+		var doc layout.Doc
+		if err := json.Unmarshal(opts.Bytes, &doc); err != nil {
+			return fmt.Errorf("the input is no JSON csdflayout writes: %v", err)
+		}
+		if doc.Kind != layout.DocKind {
+			return fmt.Errorf("the input is of the kind %q, not %q", doc.Kind, layout.DocKind)
+		}
+		if doc.Version != layout.DocVersion {
+			return fmt.Errorf("the input is of version %d, and this csdfsvg reads version %d", doc.Version, layout.DocVersion)
+		}
+		fmt.Fprint(inout.Stdout, svg.Render(doc))
+		return nil
+	}
+}

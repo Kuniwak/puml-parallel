@@ -1,0 +1,5 @@
+@startuml USER
+state "None" as none
+[*] --> none
+none --> none : JOIN
+@enduml
