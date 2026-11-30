@@ -50,6 +50,9 @@ func TestCheckRefusesWhatCsdfbmcRefuses(t *testing.T) {
 		{"a sample of records with a record of it beyond", func(m *Module) {
 			m.Types["N"] = Sample(Record(Field{Name: "id", Domain: ids()}), Record(Field{Name: "id", Domain: Listed(value.String("b"), value.String("c"))}))
 		}, "beyond"},
+		{"a sample of an on_demand_record", func(m *Module) {
+			m.Types["N"] = Sample(OnDemandRecord(Field{Name: "id", Domain: ids()}), Listed(value.Int(9)))
+		}, "on_demand_record"},
 		{"a sample with an on_demand_record beyond", func(m *Module) { m.Types["N"] = Sample(ids(), OnDemandRecord(Field{Name: "id", Domain: ids()})) }, "on_demand_record"},
 		{"a record with a field given twice", func(m *Module) {
 			m.Types["R"] = Record(Field{Name: "id", Domain: ids()}, Field{Name: "id", Domain: ids()})

@@ -137,11 +137,11 @@ func Leave() Given { return Given{leave: true} }
 const anyType = "any"
 
 // Check says why m is not a checks module csdfbmc.checks would load, or
-// nil: a sample needs values beyond it, none of them of it; a record
-// names each field once; a record or a partial map is not built of an
-// on_demand_record; TYPES does not declare
-// any; SYMMETRIC names types of TYPES; each update, invariant and given
-// function has what gives it, and says what it reads.
+// nil: a sample lists its values and values beyond it, none of them of it;
+// a record names each field once; a record or a partial map is not built
+// of an on_demand_record; TYPES does not declare any; SYMMETRIC names
+// types of TYPES; each update, invariant and given function has what gives
+// it, and says what it reads.
 func (m Module) Check() error {
 	for _, name := range sortedKeys(m.Types) {
 		if name == anyType {
@@ -200,8 +200,13 @@ func (d Domain) check() error {
 	switch d.shape {
 	case sample:
 		values, beyond := d.parts[0], d.parts[1]
-		if beyond.shape == onDemandRecord {
-			return fmt.Errorf("a sample is given an on_demand_record beyond it, whose records are never listed; give it a listed type")
+		for _, p := range []struct {
+			d    Domain
+			what string
+		}{{values, "for its values"}, {beyond, "beyond it"}} {
+			if p.d.shape == onDemandRecord {
+				return fmt.Errorf("a sample is given an on_demand_record %s, whose records are never listed; give it a listed type", p.what)
+			}
 		}
 		if err := beyond.check(); err != nil {
 			return err
@@ -210,12 +215,10 @@ func (d Domain) check() error {
 		if len(bs) == 0 {
 			return fmt.Errorf("a sample needs at least one value beyond it")
 		}
-		if values.shape != onDemandRecord {
-			vs := values.list()
-			for _, b := range bs {
-				if slices.ContainsFunc(vs, func(v *value.Value) bool { return value.Equal(v, b) }) {
-					return fmt.Errorf("a sample is given %v beyond it, which is a value of it", b)
-				}
+		vs := values.list()
+		for _, b := range bs {
+			if slices.ContainsFunc(vs, func(v *value.Value) bool { return value.Equal(v, b) }) {
+				return fmt.Errorf("a sample is given %v beyond it, which is a value of it", b)
 			}
 		}
 		return values.check()
