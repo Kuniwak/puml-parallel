@@ -19,7 +19,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/version"
 )
 
-//go:embed assets/page.html.tmpl assets/style.css assets/*.js
+//go:embed assets/*.html.tmpl assets/style.css assets/*.js
 var assets embed.FS
 
 // appScripts are the scripts of the page's animator, in the order the
@@ -232,7 +232,7 @@ func writePage(w io.Writer, page Page, transport string, engine Engine) error {
 		app = append(app, string(bs))
 	}
 	data.App = strings.Join(app, "\n")
-	tmpl, err := template.ParseFS(assets, "assets/page.html.tmpl")
+	tmpl, err := template.ParseFS(assets, "assets/page.html.tmpl", "assets/animator.html.tmpl")
 	if err != nil {
 		return err
 	}

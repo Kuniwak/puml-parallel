@@ -18,23 +18,23 @@ async function opened(file = "examples/valid/vending_machine.puml", svg = "vendi
 // linesMarked are the numbers of the lines of the source file i marked
 // with the class mark.
 function linesMarked(doc, mark, i = 0) {
-  const file = doc.querySelectorAll('[data-part="source"] .source-file')[i];
+  const file = doc.querySelectorAll('[data-part=source] .source-file')[i];
   return [...file.querySelectorAll(".source-line." + mark)].map((l) => Number(l.dataset.line));
 }
 
 test("the drawing is shown first, the other views hidden", async () => {
   const { doc } = await opened();
-  assert.equal(doc.querySelector('[data-part="diagram"]').hidden, false);
-  assert.equal(doc.querySelector('[data-part="source"]').hidden, true);
-  assert.equal(doc.querySelector('[data-part="table"]').hidden, true);
-  assert.deepEqual([...doc.querySelectorAll('[data-part="views"] button')].map((b) => b.textContent), ["Drawing", "Source", "Table"]);
+  assert.equal(doc.querySelector('[data-part=diagram]').hidden, false);
+  assert.equal(doc.querySelector('[data-part=source]').hidden, true);
+  assert.equal(doc.querySelector('[data-part=table]').hidden, true);
+  assert.deepEqual([...doc.querySelectorAll('[data-part=views] button')].map((b) => b.textContent), ["Drawing", "Source", "Table"]);
 });
 
 test("the source shows every line of the diagram, numbered", async () => {
   const { repl, doc } = await opened();
   repl.setView("source");
-  assert.equal(doc.querySelector('[data-part="diagram"]').hidden, true);
-  const lines = doc.querySelectorAll('[data-part="source"] .source-line');
+  assert.equal(doc.querySelector('[data-part=diagram]').hidden, true);
+  const lines = doc.querySelectorAll('[data-part=source] .source-line');
   assert.equal(lines[2].querySelector(".line-number").textContent, "3");
   assert.equal(lines[2].querySelector(".line-text").textContent, 'state "vmIdle" as vmIdle');
 });
@@ -58,7 +58,7 @@ test("the source of a promotion marks the local states holding instances in the 
   const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg");
   await repl.enter([{}]);
   repl.setView("source");
-  assert.equal(doc.querySelectorAll('[data-part="source"] .source-file h3')[1].textContent, "local/USER.puml");
+  assert.equal(doc.querySelectorAll('[data-part=source] .source-file h3')[1].textContent, "local/USER.puml");
   await repl.choose({ event: "JOIN" });
   await repl.enter([{ u1: { at: "usrClosed", fields: {} } }]);
   assert.deepEqual(linesMarked(doc, "csdf-occupied", 1), [11]);
@@ -69,7 +69,7 @@ test("the table has a row a state, marking the current one and the events it ref
   const { repl, doc } = await opened();
   await repl.enter([["cola"]]);
   repl.setView("table");
-  const table = doc.querySelector('[data-part="table"] table');
+  const table = doc.querySelector('[data-part=table] table');
   const rows = [...table.querySelectorAll("tbody tr")];
   assert.equal(rows.length, 4);
   assert.ok(rows[0].classList.contains("csdf-current"));
@@ -78,15 +78,15 @@ test("the table has a row a state, marking the current one and the events it ref
 
 test("clicking a view's button shows it", async () => {
   const { doc } = await opened();
-  [...doc.querySelectorAll('[data-part="views"] button')].find((b) => b.textContent === "Table").click();
-  assert.equal(doc.querySelector('[data-part="table"]').hidden, false);
-  assert.equal(doc.querySelector('[data-part="diagram"]').hidden, true);
+  [...doc.querySelectorAll('[data-part=views] button')].find((b) => b.textContent === "Table").click();
+  assert.equal(doc.querySelector('[data-part=table]').hidden, false);
+  assert.equal(doc.querySelector('[data-part=diagram]').hidden, true);
 });
 
 test("a diagram with no table says why", async () => {
   const { repl, doc } = await opened("examples/livelock.puml", "choice.svg");
   repl.setView("table");
-  assert.match(doc.querySelector('[data-part="table"]').textContent, /No table of this diagram:.*tau/);
+  assert.match(doc.querySelector('[data-part=table]').textContent, /No table of this diagram:.*tau/);
 });
 
 test("setView refuses a view it does not have", async () => {

@@ -14,38 +14,8 @@
   <h1 id="title" data-part="title">{{.Title}}</h1>
   <label><span data-msg="language.label"></span> <select id="language" data-part="language"></select></label>
 </header>
-<div id="warnings" data-part="warnings"></div>
 <main>
-  <section class="pane diagram-pane" data-part="diagram-pane">
-    <div class="diagram-tools">
-      <span class="views" data-part="views" role="group"></span>
-      <select id="view-block" data-part="view-block" hidden></select>
-      <button type="button" id="zoom-out" data-part="zoom-out" data-msg="diagram.zoomOut"></button>
-      <button type="button" id="zoom-reset" data-part="zoom-reset" data-msg="diagram.zoomReset"></button>
-      <button type="button" id="zoom-in" data-part="zoom-in" data-msg="diagram.zoomIn"></button>
-      <button type="button" id="show-current" data-part="show-current" data-msg="diagram.showCurrent"></button>
-      <span class="legend" id="legend" data-part="legend"></span>
-    </div>
-    <div id="diagram" data-part="diagram">{{.SVG}}</div>
-    <div class="source-view" data-part="source" hidden></div>
-    <div class="table-view" data-part="table" hidden></div>
-    <div id="diagram-loading" data-part="diagram-loading" role="status"><span class="spinner" aria-hidden="true"></span><span data-msg="app.loading"></span></div>
-  </section>
-  <div class="side">
-    <section class="pane" data-part="history-pane" aria-labelledby="history-title">
-      <div class="row">
-        <h2 id="history-title" data-msg="history.title"></h2>
-      </div>
-      <div class="row">
-        <button type="button" id="back" data-part="back" data-msg="history.back"></button>
-        <button type="button" id="to-start" data-part="to-start" data-msg="history.toStart"></button>
-        <button type="button" id="save" data-part="save" data-msg="history.save"></button>
-      </div>
-      <ol id="history" data-part="history"></ol>
-    </section>
-    <section class="pane" id="controls" data-part="controls" aria-live="polite"></section>
-  </div>
-</main>
+{{template "animator" .}}</main>
 <script type="application/json" id="csdfrepl-config">{{.Config}}</script>
 <script type="application/octet-stream" id="csdfrepl-engine">{{.Engine}}</script>
 <script>

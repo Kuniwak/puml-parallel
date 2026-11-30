@@ -28,16 +28,17 @@ class Page {
   // started says whether the page has started, failing when it says it
   // could not.
   started() {
-    const failed = this.doc.querySelector("#controls > p.error[role=alert]");
+    const failed = this.doc.querySelector("[data-part=controls] > p.error[role=alert]");
     if (failed) throw new Error(failed.textContent);
-    return !!this.doc.querySelector("#controls .tabs");
+    return !!this.doc.querySelector("[data-part=controls] .tabs");
   }
 
-  byId(id) { return this.doc.getElementById(id); }
+  // byId is the element of the ID id, else the part id plays.
+  byId(id) { return this.doc.getElementById(id) || this.doc.querySelector('[data-part="' + id + '"]'); }
 
-  labels() { return [...this.doc.querySelectorAll("#controls label")].map((l) => l.firstChild.textContent); }
+  labels() { return [...this.doc.querySelectorAll("[data-part=controls] label")].map((l) => l.firstChild.textContent); }
 
-  choices() { return [...this.doc.querySelectorAll("#controls button.choice")]; }
+  choices() { return [...this.doc.querySelectorAll("[data-part=controls] button.choice")]; }
 
   choice(event) {
     const found = this.choices().find((b) => b.querySelector(".event-channel").textContent === event);
@@ -47,11 +48,11 @@ class Page {
 
   // marked are the qualified names of the entities of the drawing marked
   // with the class mark.
-  marked(mark) { return [...this.doc.querySelectorAll("#diagram g.entity." + mark)].map((n) => n.getAttribute("data-qualified-name")); }
+  marked(mark) { return [...this.doc.querySelectorAll("[data-part=diagram] g.entity." + mark)].map((n) => n.getAttribute("data-qualified-name")); }
 
-  markedLinks(mark) { return this.doc.querySelectorAll("#diagram g.link." + mark).length; }
+  markedLinks(mark) { return this.doc.querySelectorAll("[data-part=diagram] g.link." + mark).length; }
 
-  historyHeads() { return [...this.doc.querySelectorAll("#history > li .history-head")].map((h) => h.textContent); }
+  historyHeads() { return [...this.doc.querySelectorAll("[data-part=history] > li .history-head")].map((h) => h.textContent); }
 
   async click(node) { node.click(); await settle(); }
 
@@ -67,7 +68,7 @@ class Page {
       json.value = text;
       json.dispatchEvent(new this.window.Event("input"));
     });
-    await this.click(this.doc.querySelector("#controls form button[type=submit]"));
+    await this.click(this.doc.querySelector("[data-part=controls] form button[type=submit]"));
   }
 }
 
@@ -128,7 +129,7 @@ test("choosing something else drops the transition chosen", async () => {
   await page.details();
   await page.enter('["cola"]');
   await page.click(page.choice("insert"));
-  await page.click([...page.doc.querySelectorAll("#controls button")].find((b) => b.textContent === "Choose something else"));
+  await page.click([...page.doc.querySelectorAll("[data-part=controls] button")].find((b) => b.textContent === "Choose something else"));
   assert.deepEqual(page.marked("csdf-current"), ["vmIdle"]);
   assert.equal(page.choices().length, 2);
 });
@@ -139,7 +140,7 @@ test("clicking a step of the history jumps back to it", async () => {
   await page.enter('["cola"]');
   await page.click(page.choice("insert"));
   await page.enter('["cola"]', '["c1"]');
-  await page.click(page.doc.querySelector("#history > li"));
+  await page.click(page.doc.querySelector("[data-part=history] > li"));
   assert.deepEqual(page.marked("csdf-current"), ["vmIdle"]);
   assert.deepEqual(page.marked("csdf-visited-state"), ["vmIdle", "vmCoinsInserted"]);
 });
@@ -148,7 +149,7 @@ test("values that are not JSON are refused, naming the box", async () => {
   const page = await Page.open(...VENDING);
   await page.details();
   await page.enter("[cola");
-  assert.match(page.doc.querySelector("#controls .error").textContent, /“availableProducts” cannot be read as a value/);
+  assert.match(page.doc.querySelector("[data-part=controls] .error").textContent, /“availableProducts” cannot be read as a value/);
 });
 
 test("a link asking for Japanese shows the page in Japanese", async () => {
@@ -172,7 +173,7 @@ test("a promoted diagram offers its blocks and groups the transitions by family"
   assert.deepEqual([...select.options].map((o) => o.value), ["", "users"]);
   await page.details();
   await page.enter("{}");
-  assert.deepEqual([...page.doc.querySelectorAll("#controls .groups > details.group > summary")].map((s) => s.firstChild.textContent), ["users"]);
+  assert.deepEqual([...page.doc.querySelectorAll("[data-part=controls] .groups > details.group > summary")].map((s) => s.firstChild.textContent), ["users"]);
 });
 
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
@@ -182,9 +183,9 @@ const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg",
 test("the clauses of the prose version are shown, the formal ones folded under them", async () => {
   const page = await Page.open(...TWIN);
   await page.details();
-  const clauses = page.doc.querySelector("#controls dl.clauses");
+  const clauses = page.doc.querySelector("[data-part=controls] dl.clauses");
   assert.match(clauses.textContent, /are products initially in the vending machine/);
-  const formal = page.doc.querySelector("#controls details.formal");
+  const formal = page.doc.querySelector("[data-part=controls] details.formal");
   assert.equal(formal.querySelector("summary").textContent, "Formal clause");
   assert.match(formal.textContent, /INITIAL/);
 });

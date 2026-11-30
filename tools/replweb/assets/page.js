@@ -29,7 +29,7 @@
   function startPage() {
     const config = JSON.parse(document.getElementById("csdfrepl-config").textContent);
     let language = chooseLanguage();
-    const repl = createRepl({ root: document.body, config, language });
+    const repl = createRepl({ root: document.querySelector('[data-part="animator"]'), config, language });
     const renderHeader = () => {
       document.documentElement.lang = language;
       const title = translate(language, "app.title", { name: config.title });

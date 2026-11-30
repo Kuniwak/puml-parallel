@@ -58,7 +58,7 @@ func TestWriteStaticPageCarriesTheDiagramAndItsDrawing(t *testing.T) {
 	html := writeTestPage(t, page)
 
 	// Assert
-	if !strings.Contains(html, `<div id="diagram" data-part="diagram"><svg id="drawing"></svg></div>`) {
+	if !strings.Contains(html, `<div data-part="diagram"><svg id="drawing"></svg></div>`) {
 		t.Error("the page does not hold the drawing")
 	}
 	if !strings.Contains(html, "<title>vending &lt;machine&gt;</title>") {
