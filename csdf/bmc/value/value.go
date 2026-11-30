@@ -30,7 +30,7 @@ const (
 // Value is an immutable value of the checker's model.
 type Value struct {
 	kind  Kind
-	kept  uint32 // the Interner that kept v, by its number; 0 for none
+	kept  *Interner // the Interner that kept v; nil for none
 	hash  uint64
 	num   uint64   // a truth value's 0 or 1, an int64's bits, a float's bits
 	str   string   // a string's text, a big integer's decimal text, a rec's state
@@ -81,6 +81,12 @@ func String(s string) *Value { return hashed(&Value{kind: KindString, str: s}) }
 
 // Tuple is the tuple of elems, in order.
 func Tuple(elems ...*Value) *Value { return hashed(&Value{kind: KindTuple, elems: elems}) }
+
+// tupleOfHash is the tuple of elems with the hash h instead of its own: a
+// seam for telling values of one hash apart.
+func tupleOfHash(h uint64, elems ...*Value) *Value {
+	return &Value{kind: KindTuple, elems: elems, hash: h}
+}
 
 // Set is the set of elems, each kept once.
 func Set(elems ...*Value) *Value {

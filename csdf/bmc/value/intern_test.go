@@ -23,8 +23,7 @@ func TestInternKeepsThePartsOfAValueOnceAllTheWayDown(t *testing.T) {
 
 func TestInternKeepsValuesOfOneHashButUnequalApart(t *testing.T) {
 	in := NewInterner()
-	a, b := Tuple(Int(1)), Tuple(Int(2))
-	b.hash = a.hash
+	a, b := tupleOfHash(7, Int(1)), tupleOfHash(7, Int(2))
 	if Equal(in.Intern(a), in.Intern(b)) {
 		t.Error("unequal tuples of one hash are kept as one")
 	}
