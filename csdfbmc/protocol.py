@@ -269,14 +269,28 @@ def NO_LINT(atom: dict, role: str) -> str | None:
     raise EvaluatorError("this glue does not answer lint")
 
 
-def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Callable[[dict, list], list[list]],
-                 symmetric: AtomSymmetric, lint: AtomLint) -> Handle:
-    """The Handle of a glue: guard(atom, values) and post(atom, values)
-    evaluate an atom under one list of values of its arguments,
-    symmetric(atom, params, maps, groups) answers what symmetry reduction
-    asks, or is NO_SYMMETRIC, and lint(atom, role) says why the atom is not
-    of the language in the role, None when it is, or is NO_LINT. hello comes
-    first, and a request before it is refused."""
+# Request: one request a Handle answers, from the request to its answer.
+Request = Callable[[dict], dict]
+
+
+class MalformedRequest(Exception):
+    """A request lacks a field its op needs, or holds one of another shape."""
+
+
+def field(request: dict, name: str):
+    """The field name of request, or MalformedRequest when it has none."""
+    if name not in request:
+        raise MalformedRequest(f"a request {request.get('op')!r} carries {name!r}")
+    return request[name]
+
+
+def request_handler(language: str | None, requests: Mapping[str, Request], supports: list[str],
+                    unknown: Request) -> Handle:
+    """The Handle that answers hello and then each op of requests by its
+    Request, and any other op by unknown. hello names language, unless it
+    is None, and lists supports, unless it is empty; a request before it is
+    refused. What a Request raises is its answer: a MalformedRequest as the
+    request's fault, anything else as what evaluating it raised."""
     greeted: list[bool] = []
 
     def handle(request: dict) -> dict:
@@ -286,27 +300,52 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
                 if request.get("protocol") != PROTOCOL:
                     return {"error": f"this glue speaks protocol {PROTOCOL}, not {request.get('protocol', 1)!r}"}
                 greeted[:] = [True]
-                hello = {"language": language, "protocol": PROTOCOL}
-                supports = [op for op, f, none in (("symmetric", symmetric, NO_SYMMETRIC), ("lint", lint, NO_LINT)) if f is not none]
-                return dict(hello, supports=supports) if supports else hello
+                hello = ({} if language is None else {"language": language}) | {"protocol": PROTOCOL}
+                return dict(hello, supports=list(supports)) if supports else hello
             if not greeted:
                 return {"error": "say hello first: the protocol is agreed on by hello"}
-            if "atom" not in request:
-                return {"error": f"a request of protocol {PROTOCOL} carries an atom; {op!r} names none"}
-            if op == "guard":
-                return {"results": [guard(request["atom"], vs) for vs in request["values"]]}
-            if op == "post":
-                return {"results": [post(request["atom"], vs) for vs in request["values"]]}
-            if op == "symmetric" and symmetric is not NO_SYMMETRIC:
-                why = symmetric(request["atom"], request["params"], request["maps"], request["groups"])
-                return {"symmetric": True} if why is None else {"symmetric": False, "why": why}
-            if op == "lint" and lint is not NO_LINT:
-                why = lint(request["atom"], request["role"])
-                return {"ok": True} if why is None else {"ok": False, "why": why}
-        except Exception as e:  # what the atom raised is the answer, reported with it
+            return requests.get(op, unknown)(request)
+        except MalformedRequest as e:
+            return {"error": f"malformed request: {e}"}
+        except Exception as e:  # what evaluating raised is the answer, reported with it
             return {"error": f"{type(e).__name__}: {e}"}
-        return {"error": f"protocol {PROTOCOL} has no request {op!r}"}
     return handle
+
+
+def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Callable[[dict, list], list[list]],
+                 symmetric: AtomSymmetric, lint: AtomLint) -> Handle:
+    """The Handle of a glue: guard(atom, values) and post(atom, values)
+    evaluate an atom under one list of values of its arguments,
+    symmetric(atom, params, maps, groups) answers what symmetry reduction
+    asks, or is NO_SYMMETRIC, and lint(atom, role) says why the atom is not
+    of the language in the role, None when it is, or is NO_LINT. hello comes
+    first, and a request before it is refused."""
+    def with_atom(answer: Request) -> Request:
+        def checked(request: dict) -> dict:
+            if "atom" not in request:
+                return {"error": f"a request of protocol {PROTOCOL} carries an atom; {request.get('op')!r} names none"}
+            return answer(request)
+        return checked
+
+    def symmetric_request(r: dict) -> dict:
+        why = symmetric(r["atom"], r["params"], r["maps"], r["groups"])
+        return {"symmetric": True} if why is None else {"symmetric": False, "why": why}
+
+    def lint_request(r: dict) -> dict:
+        why = lint(r["atom"], r["role"])
+        return {"ok": True} if why is None else {"ok": False, "why": why}
+
+    requests: dict[str, Request] = {
+        "guard": lambda r: {"results": [guard(r["atom"], vs) for vs in r["values"]]},
+        "post": lambda r: {"results": [post(r["atom"], vs) for vs in r["values"]]},
+    }
+    supports = []
+    for op, request, given, none in (("symmetric", symmetric_request, symmetric, NO_SYMMETRIC), ("lint", lint_request, lint, NO_LINT)):
+        if given is not none:
+            requests[op] = request
+            supports.append(op)
+    return request_handler(language, {op: with_atom(r) for op, r in requests.items()}, supports,
+                           with_atom(lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r}"}))
 
 
 def serve(handle: Handle, stdin, stdout) -> None:
