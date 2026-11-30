@@ -164,23 +164,64 @@ func (e TreeMismatchError) Error() string {
 }
 func (TreeMismatchError) UserFacing() {}
 
-// SameNode refuses a node of a twin tree of another shape than expr, a node
-// of a composition tree, others being the same node of each twin tree by
-// its language: of another op, hiding or synchronising on other channels,
-// or of another number of processes.
-func SameNode(expr csdf.Expr, others map[string]csdf.Expr) error {
-	for _, lang := range slices.Sorted(maps.Keys(others)) {
-		other := "the " + lang + " twin tree"
+// PairTree is, for each REFER of the composition tree expr, the path the
+// same REFER of each other tree of others names, by the key of the tree;
+// each other tree, called name(key) in an error, must have the shape of
+// expr: the same ops, hiding and synchronising on the same channels, with
+// as many processes. It is an error naming the first difference otherwise.
+func PairTree(expr csdf.Expr, others map[string]csdf.Expr, name func(key string) string) (map[*csdf.ReferExpr]map[string]string, error) {
+	out := map[*csdf.ReferExpr]map[string]string{}
+	var walk func(expr csdf.Expr, others map[string]csdf.Expr) error
+	walk = func(expr csdf.Expr, others map[string]csdf.Expr) error {
+		if err := sameNode(expr, others, name); err != nil {
+			return err
+		}
+		sub := func(child func(csdf.Expr) csdf.Expr) map[string]csdf.Expr {
+			out := map[string]csdf.Expr{}
+			for key, o := range others {
+				out[key] = child(o)
+			}
+			return out
+		}
+		switch e := expr.(type) {
+		case *csdf.ReferExpr:
+			out[e] = map[string]string{}
+			for key, o := range others {
+				out[e][key] = o.(*csdf.ReferExpr).Path
+			}
+		case *csdf.HideExpr:
+			return walk(e.Proc, sub(func(o csdf.Expr) csdf.Expr { return o.(*csdf.HideExpr).Proc }))
+		case *csdf.InterfaceParallelExpr:
+			for i, p := range e.Procs {
+				if err := walk(p, sub(func(o csdf.Expr) csdf.Expr { return o.(*csdf.InterfaceParallelExpr).Procs[i] })); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	if err := walk(expr, others); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// sameNode refuses a node of an other tree of another shape than expr, a
+// node of a composition tree, others being the same node of each other tree
+// by its key, called name(key).
+func sameNode(expr csdf.Expr, others map[string]csdf.Expr, name func(string) string) error {
+	for _, key := range slices.Sorted(maps.Keys(others)) {
+		other := name(key)
 		mismatch := func(format string, args ...any) error {
 			return TreeMismatchError{Other: other, Difference: fmt.Sprintf(format, append(args, other)...)}
 		}
 		switch e := expr.(type) {
 		case *csdf.ReferExpr:
-			if _, ok := others[lang].(*csdf.ReferExpr); !ok {
+			if _, ok := others[key].(*csdf.ReferExpr); !ok {
 				return mismatch("a %s of %s here is another node in %s", csdf.OpRefer, e.Path)
 			}
 		case *csdf.HideExpr:
-			tw, ok := others[lang].(*csdf.HideExpr)
+			tw, ok := others[key].(*csdf.HideExpr)
 			if !ok {
 				return mismatch("a %s here is another node in %s", csdf.OpHide)
 			}
@@ -188,7 +229,7 @@ func SameNode(expr csdf.Expr, others map[string]csdf.Expr) error {
 				return mismatch("a %s hides %s here, %s in %s", csdf.OpHide, channelsText(e.Channels), channelsText(tw.Channels))
 			}
 		case *csdf.InterfaceParallelExpr:
-			tw, ok := others[lang].(*csdf.InterfaceParallelExpr)
+			tw, ok := others[key].(*csdf.InterfaceParallelExpr)
 			if !ok {
 				return mismatch("an %s here is another node in %s", csdf.OpInterfaceParallel)
 			}

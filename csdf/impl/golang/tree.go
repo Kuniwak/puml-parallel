@@ -46,7 +46,11 @@ func GenerateTree(expr csdf.Expr, load coreio.Loader, opts TreeOptions) ([]byte,
 	for lang, f := range opts.Formal {
 		twins[lang] = f.Expr
 	}
-	net, err := t.node(expr, twins)
+	var err error
+	if t.twins, err = twin.PairTree(expr, twins, func(lang string) string { return "the " + lang + " twin tree" }); err != nil {
+		return nil, fmt.Errorf("golang.GenerateTree: %w", err)
+	}
+	net, err := t.node(expr)
 	if err != nil {
 		return nil, fmt.Errorf("golang.GenerateTree: %w", err)
 	}
@@ -66,22 +70,17 @@ type treeBuilder struct {
 	// refers the process of each REFER.
 	parties []*process
 	refers  map[*csdf.ReferExpr]*process
+	// twins are the paths of the formal twins of each REFER, by their
+	// languages.
+	twins map[*csdf.ReferExpr]map[string]string
 }
 
 // node is the Go expression of the process tree of expr, its parties named
-// p and their index; twins are the same node of each formal twin tree, by
-// its language.
-func (t *treeBuilder) node(expr csdf.Expr, twins map[string]csdf.Expr) (string, error) {
-	if err := twin.SameNode(expr, twins); err != nil {
-		return "", err
-	}
+// p and their index.
+func (t *treeBuilder) node(expr csdf.Expr) (string, error) {
 	switch e := expr.(type) {
 	case *csdf.ReferExpr:
-		paths := map[string]string{}
-		for lang, tw := range twins {
-			paths[lang] = tw.(*csdf.ReferExpr).Path
-		}
-		g, err := t.process(e.Path, paths)
+		g, err := t.process(e.Path, t.twins[e])
 		if err != nil {
 			return "", err
 		}
@@ -90,11 +89,7 @@ func (t *treeBuilder) node(expr csdf.Expr, twins map[string]csdf.Expr) (string, 
 		return fmt.Sprintf("p%d", len(t.parties)-1), nil
 	case *csdf.HideExpr:
 		first := len(t.parties)
-		sub := map[string]csdf.Expr{}
-		for lang, tw := range twins {
-			sub[lang] = tw.(*csdf.HideExpr).Proc
-		}
-		proc, err := t.node(e.Proc, sub)
+		proc, err := t.node(e.Proc)
 		if err != nil {
 			return "", err
 		}
@@ -106,11 +101,7 @@ func (t *treeBuilder) node(expr csdf.Expr, twins map[string]csdf.Expr) (string, 
 	case *csdf.InterfaceParallelExpr:
 		procs := make([]string, len(e.Procs))
 		for i, p := range e.Procs {
-			sub := map[string]csdf.Expr{}
-			for lang, tw := range twins {
-				sub[lang] = tw.(*csdf.InterfaceParallelExpr).Procs[i]
-			}
-			proc, err := t.node(p, sub)
+			proc, err := t.node(p)
 			if err != nil {
 				return "", err
 			}
