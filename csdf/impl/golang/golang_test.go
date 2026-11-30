@@ -130,3 +130,77 @@ func main() {
 		t.Errorf("want %q, got %q", want, got)
 	}
 }
+
+const vending = `@startuml Vending
+state "idle" as idle
+idle : stock ; Stock
+state "dropping" as dropping
+dropping : stock ; Stock
+dropping : item ; Item
+[*] --> idle : $stock' is full
+idle --> dropping : choose?product ; $product is in $stock ; @eq(item', product) ∧ $stock' is $stock without $product
+dropping --> idle : drop!item ; ; @eq(stock', stock)
+
+note as channels
+  channel choose : Item
+  channel drop : Item
+end note
+@enduml
+`
+
+func TestAnAtomIsAStubThatPanicsWithItsText(t *testing.T) {
+	d, err := coreio.Read(vending)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src, err := Generate(d, Options{Package: "vending"})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`func postL8(stock Stock, product Item) (stockNext Stock) {
+	panic("unimplemented: $stock' is $stock without $product")
+}`,
+		`func guardL8(product Item, stock Stock) bool {
+	panic("unimplemented: $product is in $stock")
+}`,
+		`func postL7() (stockNext Stock) {
+	panic("unimplemented: $stock' is full")
+}`,
+	} {
+		if !strings.Contains(string(src), want) {
+			t.Errorf("want\n%s\nin\n%s", want, src)
+		}
+	}
+}
+
+func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a Go program")
+	}
+	d, err := coreio.Read(vending)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := Generate(d, Options{Package: "main"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "go.mod"), "module generated\n\ngo 1.23\n")
+	write(t, filepath.Join(dir, "process.go"), string(src))
+	write(t, filepath.Join(dir, "main.go"), "package main\n\ntype Stock map[Item]int\ntype Item string\n\nfunc main() {\n\tStartVending().Choose(Offer{Channel: \"drop\", Fields: []Field{Any}})\n}\n")
+	cmd := exec.Command("go", "run", ".")
+	cmd.Dir = dir
+
+	out, err := cmd.CombinedOutput()
+
+	if err == nil {
+		t.Fatalf("want a panic, got\n%s", out)
+	}
+	if !strings.Contains(string(out), "panic: unimplemented: $stock' is full") {
+		t.Errorf("want the panic of the start edge's atom, got\n%s", out)
+	}
+}

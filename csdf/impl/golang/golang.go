@@ -36,8 +36,9 @@ func Generate(d *core.Diagram, opts Options) ([]byte, error) {
 }
 
 type generator struct {
-	d    *core.Diagram
-	name string
+	d     *core.Diagram
+	name  string
+	stubs stubs
 }
 
 func (g *generator) program(opts Options) ([]byte, error) {
@@ -54,6 +55,7 @@ func (g *generator) program(opts Options) ([]byte, error) {
 	if err := g.run(&b); err != nil {
 		return nil, err
 	}
+	g.stubs.write(&b)
 	b.WriteString(decls)
 	src, err := format.Source([]byte(b.String()))
 	if err != nil {
@@ -127,12 +129,17 @@ type state%[1]s struct {
 }
 
 func (g *generator) run(b *strings.Builder) error {
-	init, err := g.next(newScope(nil, nil), g.d.Init, g.d.InitPost)
+	sc := g.newScope(g.d.InitLine, "", nil)
+	conds, effects := splitPost(g.d.InitPost)
+	if len(conds.Conjuncts) > 0 {
+		return fmt.Errorf("line %d: the post of the start edge says %s of no value after the step", g.d.InitLine, printed(conds))
+	}
+	stmts, init, err := g.next(sc, g.d.Init, effects)
 	if err != nil {
 		return fmt.Errorf("line %d: %w", g.d.InitLine, err)
 	}
 	fmt.Fprintf(b, "func run%s(p *Party) {\n", g.name)
-	fmt.Fprintf(b, "\ts := %s\n", init)
+	fmt.Fprintf(b, "%s\ts := %s\n", stmts, init)
 	b.WriteString("\tfor {\n\t\tswitch s.at {\n")
 	for _, st := range g.d.States {
 		fmt.Fprintf(b, "\t\tcase %q:\n", st)
@@ -168,9 +175,9 @@ func (g *generator) run(b *strings.Builder) error {
 // edge is the offer of e, and the step that takes it once it happens with
 // the values vs.
 func (g *generator) edge(e core.Edge) (offer, step string, err error) {
-	received := e.Event.Received()
-	gsc := newScope(g.d.Vars[e.Src], received)
-	cond, err := gsc.guard(e.Guard)
+	conds, effects := splitPost(e.Post)
+	gsc := g.newScope(e.Line, e.Src, &e.Event)
+	cond, err := gsc.guard(clause.And{Conjuncts: append(slices.Clone(e.Guard.Conjuncts), conds.Conjuncts...)})
 	if err != nil {
 		return "", "", err
 	}
@@ -187,17 +194,17 @@ func (g *generator) edge(e core.Edge) (offer, step string, err error) {
 	}
 	var o strings.Builder
 	fmt.Fprintf(&o, "Offer{Channel: %q, Fields: []Field{%s}", e.Event.Channel, strings.Join(fields, ", "))
-	if checks := g.checkedBindings(e, gsc.used); checks != "" || len(e.Guard.Conjuncts) > 0 {
+	if checks := g.checkedBindings(e, gsc.used); checks != "" || cond != "true" {
 		fmt.Fprintf(&o, ", Guard: func(vs []any) bool {\n%sreturn %s\n}", checks, cond)
 	}
 	o.WriteString("},\n")
 
-	psc := newScope(g.d.Vars[e.Src], received)
-	next, err := g.next(psc, e.Dst, e.Post)
+	psc := g.newScope(e.Line, e.Src, &e.Event)
+	stmts, next, err := g.next(psc, e.Dst, effects)
 	if err != nil {
 		return "", "", err
 	}
-	return o.String(), g.bindings(e, psc.used) + "s = " + next + "\n", nil
+	return o.String(), g.bindings(e, psc.used) + stmts + "s = " + next + "\n", nil
 }
 
 // checkedBindings declare the fields of e that used holds, from the values
@@ -239,15 +246,15 @@ func (g *generator) bindings(e core.Edge, used map[string]bool) string {
 	return b.String()
 }
 
-// next is the state after a step to dst whose post is post, as a Go
-// composite literal: each variable dst holds has the value the post gives
-// it, else the value it has before the step, if the source holds it. A
-// variable the post leaves free may take any value, so keeping it refines
-// the diagram.
-func (g *generator) next(sc *scope, dst string, post clause.And) (string, error) {
-	given, err := sc.assignments(post)
+// next is the state after a step to dst whose post is post, as Go
+// statements computing the values a stub gives and a composite literal:
+// each variable dst holds has the value the post gives it, else the value
+// it has before the step, if the source holds it. A variable the post
+// leaves free may take any value, so keeping it refines the diagram.
+func (g *generator) next(sc *scope, dst string, post clause.And) (stmts, next string, err error) {
+	stmts, given, err := sc.effects(post)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	parts := []string{fmt.Sprintf("at: %q", dst)}
 	for _, v := range g.d.Vars[dst] {
@@ -261,9 +268,23 @@ func (g *generator) next(sc *scope, dst string, post clause.And) (string, error)
 		}
 	}
 	for v := range given {
-		return "", fmt.Errorf("%s' is given and %s does not hold %s", v, dst, v)
+		return "", "", fmt.Errorf("%s' is given and %s does not hold %s", v, dst, v)
 	}
-	return fmt.Sprintf("state%s{%s}", g.name, strings.Join(parts, ", ")), nil
+	return stmts, fmt.Sprintf("state%s{%s}", g.name, strings.Join(parts, ", ")), nil
+}
+
+// splitPost is the conjuncts of post that read no value after the step,
+// which are conditions of the step like its guard, and the others, its
+// effects.
+func splitPost(post clause.And) (conds, effects clause.And) {
+	for _, c := range post.Conjuncts {
+		if len(clause.PrimedNames(c)) == 0 {
+			conds.Conjuncts = append(conds.Conjuncts, c)
+		} else {
+			effects.Conjuncts = append(effects.Conjuncts, c)
+		}
+	}
+	return conds, effects
 }
 
 // splitRuntime is the import declaration of the runtime and the rest of it

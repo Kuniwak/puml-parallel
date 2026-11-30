@@ -7,27 +7,51 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
 )
 
 // scope is what the clauses of one edge read: the state variables of its
 // source, as fields of s, and the fields its event receives, as locals,
-// recording which of those a translation used.
+// recording which of those a translation used. Line is the line of the
+// edge, which names the stubs of its atoms.
 type scope struct {
+	g        *generator
+	line     int
 	vars     map[string]bool
-	received map[string]bool
+	received map[string]types.Type
 	used     map[string]bool
 }
 
-func newScope(vars []string, received []string) *scope {
-	sc := &scope{vars: map[string]bool{}, received: map[string]bool{}, used: map[string]bool{}}
-	for _, v := range vars {
+// newScope is the scope of the edge of line from src on ev; the start edge
+// has no src and no ev.
+func (g *generator) newScope(line int, src string, ev *core.Event) *scope {
+	sc := &scope{g: g, line: line, vars: map[string]bool{}, received: map[string]types.Type{}, used: map[string]bool{}}
+	for _, v := range g.d.Vars[src] {
 		sc.vars[v] = true
 	}
-	for _, f := range received {
-		sc.received[f] = true
+	if ev != nil {
+		for i, f := range ev.Fields {
+			if !f.Send {
+				sc.received[f.Name] = g.d.Channels[ev.Channel][i]
+			}
+		}
 	}
 	return sc
+}
+
+// typeOf is the type of t: that of a state variable or a field received,
+// else any.
+func (sc *scope) typeOf(t clause.Term) types.Type {
+	if f, ok := t.(clause.Free); ok {
+		if ft, ok := sc.received[f.Name]; ok && !f.Primed {
+			return ft
+		}
+		if vt, ok := sc.g.d.Types[f.Name]; ok {
+			return vt
+		}
+	}
+	return types.Named(types.AnyName)
 }
 
 // term is t as a Go expression over the values before the step.
@@ -37,7 +61,7 @@ func (sc *scope) term(t clause.Term) (string, error) {
 		if t.Primed {
 			return "", fmt.Errorf("%s' is read before the step is taken", t.Name)
 		}
-		if sc.received[t.Name] {
+		if _, ok := sc.received[t.Name]; ok {
 			sc.used[t.Name] = true
 			return localName(t.Name), nil
 		}
@@ -86,6 +110,9 @@ func (sc *scope) guard(g clause.And) (string, error) {
 }
 
 func (sc *scope) condition(f clause.Formula) (string, error) {
+	if a, ok := f.(clause.Atom); ok {
+		return sc.guardStub(a)
+	}
 	b, ok := f.(clause.Builtin)
 	if !ok {
 		return "", fmt.Errorf("the conjunct %s is not translated yet", printed(f))
@@ -108,30 +135,51 @@ func (sc *scope) condition(f clause.Formula) (string, error) {
 	return "", fmt.Errorf("the builtin %s is not translated yet", printed(f))
 }
 
-// assignments are the values post gives the state variables after the
-// step, by name: each conjunct an equality of a primed variable and a term
-// over the values before it.
-func (sc *scope) assignments(post clause.And) (map[string]string, error) {
+// effects are the values post gives the state variables after the step,
+// by name, and the statements that compute those a stub gives: each
+// conjunct is an equality of a primed variable and a term over the values
+// before the step, or an atom.
+func (sc *scope) effects(post clause.And) (string, map[string]string, error) {
+	var stmts strings.Builder
 	out := map[string]string{}
+	give := func(v, e string) error {
+		if _, twice := out[v]; twice {
+			return fmt.Errorf("%s' is given twice", v)
+		}
+		out[v] = e
+		return nil
+	}
 	for _, c := range post.Conjuncts {
+		if a, ok := c.(clause.Atom); ok {
+			stmt, results, err := sc.postStub(a)
+			if err != nil {
+				return "", nil, err
+			}
+			stmts.WriteString(stmt)
+			for _, r := range results {
+				if err := give(r.name, r.local); err != nil {
+					return "", nil, err
+				}
+			}
+			continue
+		}
 		b, ok := c.(clause.Builtin)
 		if !ok || b.Op != clause.OpEq {
-			return nil, fmt.Errorf("the conjunct %s is not translated yet", printed(c))
+			return "", nil, fmt.Errorf("the conjunct %s is not translated yet", printed(c))
 		}
 		v, rhs, ok := assigned(b)
 		if !ok {
-			return nil, fmt.Errorf("the conjunct %s is not translated yet", printed(c))
-		}
-		if _, twice := out[v]; twice {
-			return nil, fmt.Errorf("%s' is given twice", v)
+			return "", nil, fmt.Errorf("the conjunct %s is not translated yet", printed(c))
 		}
 		e, err := sc.term(rhs)
 		if err != nil {
-			return nil, err
+			return "", nil, err
 		}
-		out[v] = e
+		if err := give(v, e); err != nil {
+			return "", nil, err
+		}
 	}
-	return out, nil
+	return stmts.String(), out, nil
 }
 
 // assigned is the variable an equality gives a value after the step, and
