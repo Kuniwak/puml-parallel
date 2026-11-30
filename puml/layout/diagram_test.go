@@ -1,0 +1,226 @@
+package layout
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v9/puml/state"
+	"github.com/google/go-cmp/cmp"
+)
+
+func parse(t *testing.T, src string, includes map[string]string) *state.Diagram {
+	t.Helper()
+	inc := func(from, path string) (string, []byte, error) { return path, []byte(includes[path]), nil }
+	d, err := state.Parse("", []byte(src), inc)
+	if err != nil {
+		t.Fatalf("Parse() error = %v", err)
+	}
+	return d
+}
+
+func groupsOf(doc Doc, class string) []Group {
+	var out []Group
+	for _, g := range doc.Groups {
+		if g.Class == class {
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
+func byName(doc Doc, name string) Group {
+	for _, g := range doc.Groups {
+		if g.Name == name {
+			return g
+		}
+	}
+	return Group{}
+}
+
+func textOf(g Group) string {
+	var sb strings.Builder
+	for _, s := range g.Shapes {
+		if s.Kind != "text" {
+			continue
+		}
+		for _, sp := range s.Spans {
+			sb.WriteString(sp.Text)
+		}
+		sb.WriteString("|")
+	}
+	return sb.String()
+}
+
+const counter = `@startuml
+state "Idle" as idle
+idle : n ; Nat
+[*] --> idle : init
+idle --> busy : go
+busy --> idle : done
+idle --> idle : tick
+idle --> idle : tock\nand more
+busy --> [*]
+@enduml
+`
+
+func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
+	doc := Layout(parse(t, counter, nil), Options{})
+
+	if doc.Kind != DocKind || doc.Version != DocVersion {
+		t.Errorf("kind %q version %d", doc.Kind, doc.Version)
+	}
+	var entities []string
+	for _, g := range doc.Groups {
+		if g.Class != "link" {
+			entities = append(entities, g.Class+" "+g.Name)
+		}
+	}
+	slices.Sort(entities)
+	want := []string{"end_entity .end.", "entity busy", "entity idle", "start_entity .start."}
+	if diff := cmp.Diff(want, entities); diff != "" {
+		t.Errorf("entities mismatch (-want +got):\n%s", diff)
+	}
+	ids := map[string]string{}
+	for _, g := range doc.Groups {
+		ids[g.ID] = g.Name
+	}
+	var links []string
+	for _, g := range groupsOf(doc, "link") {
+		links = append(links, ids[g.From]+" -> "+ids[g.To]+" "+textOf(g))
+		if g.Line == 0 {
+			t.Errorf("link %s has no line", g.ID)
+		}
+	}
+	wantLinks := []string{
+		".start. -> idle init|", "idle -> busy go|", "busy -> idle done|",
+		"idle -> idle tick|", "idle -> idle tock|and more|", "busy -> .end. ",
+	}
+	if diff := cmp.Diff(wantLinks, links); diff != "" {
+		t.Errorf("links mismatch (-want +got):\n%s", diff)
+	}
+	if problems := Check(doc); len(problems) > 0 {
+		t.Errorf("Check() = %v", problems)
+	}
+}
+
+func TestLayoutWritesAStateVariableAsOne(t *testing.T) {
+	doc := Layout(parse(t, counter, nil), Options{})
+	idle := byName(doc, "idle")
+	if got := textOf(idle); got != "Idle|n| : Nat|" {
+		t.Errorf("idle reads %q", got)
+	}
+	for _, s := range idle.Shapes {
+		if s.Kind == "text" && s.Spans[0].Text == "n" && s.Spans[0].Color != VarColour {
+			t.Errorf("the variable is in %q, want %q", s.Spans[0].Color, VarColour)
+		}
+	}
+}
+
+func TestLayoutGoesAsTheDiagramSaysOrAsTold(t *testing.T) {
+	src := "@startuml\nleft to right direction\n[*] --> a\na --> b\n@enduml\n"
+	tests := map[string]struct {
+		opts Options
+		lr   bool
+	}{
+		"as the diagram says":       {lr: true},
+		"as told, top to bottom":    {opts: Options{Direction: state.TopToBottom}},
+		"as told, left to right":    {opts: Options{Direction: state.LeftToRight}, lr: true},
+		"as the diagram says again": {opts: Options{}, lr: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			doc := Layout(parse(t, src, nil), tt.opts)
+			a, b := byName(doc, "a").Box, byName(doc, "b").Box
+			if gotLR := b.X >= a.X+a.W; gotLR != tt.lr {
+				t.Errorf("a %v, b %v: want left to right %v", a, b, tt.lr)
+			}
+			if problems := Check(doc); len(problems) > 0 {
+				t.Errorf("Check() = %v", problems)
+			}
+		})
+	}
+}
+
+func TestLayoutDrawsACompositeStateAroundWhatItHolds(t *testing.T) {
+	src := `@startuml
+state "Running" as running {
+  running : users ; UserId ⇸ User
+  state "users" as runningUsers <<promote>> {
+    !include USER.puml
+  }
+}
+[*] --> running
+running --> running : TICK
+note bottom of runningUsers
+  constrain JOIN?id ; ok
+end note
+note as channels
+  channel TICK
+end note
+@enduml
+`
+	user := "@startuml\nstate \"None\" as none\n[*] --> none\nnone --> none : JOIN\n@enduml\n"
+	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
+		t.Run(string(dir), func(t *testing.T) {
+			doc := Layout(parse(t, src, map[string]string{"USER.puml": user}), Options{Direction: dir})
+			running, users, none := byName(doc, "running"), byName(doc, "running.runningUsers"), byName(doc, "running.runningUsers.none")
+			if running.Class != "cluster" || users.Class != "cluster" {
+				t.Fatalf("classes %q %q", running.Class, users.Class)
+			}
+			if !inside(users.Box, running.Box) || !inside(none.Box, users.Box) {
+				t.Errorf("not nested: %v %v %v", running.Box, users.Box, none.Box)
+			}
+			if !strings.Contains(textOf(users), "«promote»") {
+				t.Errorf("users reads %q", textOf(users))
+			}
+			start := byName(doc, "running.runningUsers..start.runningUsers")
+			if start.Class != "start_entity" || !inside(start.Box, users.Box) {
+				t.Errorf("the start of users is %v", start)
+			}
+			if n := len(groupsOf(doc, "note")); n != 2 {
+				t.Errorf("want 2 notes, got %d", n)
+			}
+			if problems := Check(doc); len(problems) > 0 {
+				t.Errorf("Check() = %v", problems)
+			}
+		})
+	}
+}
+
+func TestLayoutPutsAnAnchoredNoteOnItsSide(t *testing.T) {
+	for _, side := range []string{"left", "right", "top", "bottom"} {
+		for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
+			t.Run(side+" "+string(dir), func(t *testing.T) {
+				src := "@startuml\n[*] --> a\na --> b : go\nnote " + side + " of a : note\n@enduml\n"
+				doc := Layout(parse(t, src, nil), Options{Direction: dir})
+				a, note := byName(doc, "a").Box, groupsOf(doc, "note")[0].Box
+				ok := map[string]bool{
+					"left":   note.X+note.W <= a.X,
+					"right":  note.X >= a.X+a.W,
+					"top":    note.Y+note.H <= a.Y,
+					"bottom": note.Y >= a.Y+a.H,
+				}[side]
+				if !ok {
+					t.Errorf("note %v is not %s of a %v", note, side, a)
+				}
+				if problems := Check(doc); len(problems) > 0 {
+					t.Errorf("Check() = %v", problems)
+				}
+			})
+		}
+	}
+}
+
+func TestLayoutDrawsTheTitleAboveAll(t *testing.T) {
+	doc := Layout(parse(t, "@startuml\ntitle T\n[*] --> a\n@enduml\n", nil), Options{})
+	titles := groupsOf(doc, "title")
+	if len(titles) != 1 || textOf(titles[0]) != "T|" {
+		t.Fatalf("titles %v", titles)
+	}
+	for _, g := range doc.Groups {
+		if g.Class != "title" && g.Box.Y < titles[0].Box.Y+titles[0].Box.H {
+			t.Errorf("%s at %v is not below the title %v", g.ID, g.Box, titles[0].Box)
+		}
+	}
+}

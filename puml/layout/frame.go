@@ -85,6 +85,10 @@ func translateShape(s Shape, dx, dy float64) Shape {
 // translateGroup is g moved by dx, dy.
 func translateGroup(g Group, dx, dy float64) Group {
 	g.Box = translateRect(g.Box, dx, dy)
+	if g.Label != nil {
+		l := translateRect(*g.Label, dx, dy)
+		g.Label = &l
+	}
 	shapes := make([]Shape, len(g.Shapes))
 	for i, s := range g.Shapes {
 		shapes[i] = translateShape(s, dx, dy)

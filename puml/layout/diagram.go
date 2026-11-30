@@ -1,0 +1,839 @@
+package layout
+
+import (
+	"fmt"
+	"math"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v9/puml/creole"
+	"github.com/Kuniwak/puml-parallel/v9/puml/state"
+)
+
+// Options are how to lay a diagram out.
+type Options struct {
+	// Direction is the way the ranks go, or "" for the way the diagram
+	// says (top to bottom unless it says left to right direction).
+	Direction state.Direction
+}
+
+const (
+	// VarColour is the colour of a state variable, as csdfdecorate
+	// colours one in a label, so that a reader tells a variable by its
+	// colour in a state and in a label alike.
+	VarColour  = "#0b57d0"
+	typeColour = "#555555"
+	ink        = "#181818"
+	stateFill  = "#F1F1F1"
+	blockFill  = "#FFFFFF"
+	noteFill   = "#FEFFDD"
+
+	labelSize  = 13.0
+	nameSize   = 14.0
+	descSize   = 12.0
+	stereoSize = 11.0
+
+	margin     = 12.0
+	padX       = 10.0
+	padY       = 6.0
+	notePad    = 6.0
+	noteFold   = 8.0
+	clusterPad = 14.0
+	cornerR    = 10.0
+	minStateW  = 50.0
+	minStateH  = 30.0
+	startD     = 18.0
+	endD       = 20.0
+	// loopReach is how far a self-loop goes out of its state, loopSep how
+	// far apart its labels are and loopSpacing how far apart its ends are.
+	loopReach   = 22.0
+	loopSep     = 8.0
+	loopSpacing = 8.0
+	noteGap     = 16.0
+	arrowLen    = 9.0
+	arrowHalf   = 3.5
+)
+
+// variable is a description of a state that declares a state variable,
+// as CSDF writes one: its name, then its type after a ";".
+var variable = regexp.MustCompile(`^([\p{L}\p{N}_]+)\s*;\s*(.+)$`)
+
+// Layout lays d out.
+func Layout(d *state.Diagram, opts Options) Doc {
+	dir := d.Direction
+	if opts.Direction != "" {
+		dir = opts.Direction
+	}
+	b := newBuilder(d, frameOf(dir))
+	body := b.scope(d.Root)
+	doc := Doc{Kind: DocKind, Version: DocVersion, Font: Font{Family: FontFamily, Mono: MonoFamily, Size: labelSize}}
+	top := margin
+	var title *Group
+	width := body.w
+	if d.Title != "" {
+		tb := measureText(d.Title, nameSize, creole.Style{Bold: true})
+		title = &Group{Class: "title", ID: "title", Box: Rect{X: margin, Y: margin, W: tb.w, H: tb.h}}
+		width = max(width, tb.w)
+		title.Box.X = margin + (width-tb.w)/2
+		title.Shapes = tb.place(title.Box.X, title.Box.Y, tb.w)
+		top += tb.h + padY*2
+	}
+	for _, list := range [][]Group{body.clusters, body.entities, body.links, body.notes} {
+		// IDs are given in the order the diagram writes things, the
+		// composite states around a state before it.
+		slices.SortStableFunc(list, func(a, b Group) int { return strings.Compare(a.ID, b.ID) })
+		for _, g := range list {
+			doc.Groups = append(doc.Groups, translateGroup(g, margin, top))
+		}
+	}
+	if title != nil {
+		doc.Groups = append(doc.Groups, *title)
+	}
+	doc.Width = width + 2*margin
+	doc.Height = top + body.h + margin
+	return roundDoc(doc)
+}
+
+// builder lays out the scopes of one diagram.
+type builder struct {
+	f        frame
+	ids      map[*state.State]string
+	starts   map[*state.Scope]string
+	ends     map[*state.Scope]string
+	edgesOf  map[*state.Scope][]*state.Edge
+	linkIDs  map[*state.Edge]string
+	notesOf  map[*state.Scope][]*state.Note
+	noteIDs  map[*state.Note]string
+	entities int
+}
+
+func newBuilder(d *state.Diagram, f frame) *builder {
+	b := &builder{
+		f: f, ids: map[*state.State]string{}, starts: map[*state.Scope]string{}, ends: map[*state.Scope]string{},
+		edgesOf: map[*state.Scope][]*state.Edge{}, linkIDs: map[*state.Edge]string{},
+		notesOf: map[*state.Scope][]*state.Note{}, noteIDs: map[*state.Note]string{},
+	}
+	var scopes []*state.Scope
+	var walk func(s *state.Scope)
+	walk = func(s *state.Scope) {
+		scopes = append(scopes, s)
+		for _, st := range s.States {
+			b.ids[st] = b.entityID()
+			if st.Inner != nil {
+				walk(st.Inner)
+			}
+		}
+	}
+	walk(d.Root)
+	links, notes := 0, 0
+	for _, s := range scopes {
+		for _, e := range s.Edges {
+			links++
+			b.linkIDs[e] = fmt.Sprintf("lnk%04d", links)
+			lca := commonOf(endScope(e, e.Src), endScope(e, e.Dst))
+			b.edgesOf[lca] = append(b.edgesOf[lca], e)
+			if e.Src.Pseudo() && b.starts[e.Scope] == "" {
+				b.starts[e.Scope] = b.entityID()
+			}
+			if e.Dst.Pseudo() && b.ends[e.Scope] == "" {
+				b.ends[e.Scope] = b.entityID()
+			}
+		}
+		for _, n := range s.Notes {
+			notes++
+			b.noteIDs[n] = fmt.Sprintf("note%04d", notes)
+			at := n.Scope
+			if n.Of != nil {
+				at = n.Of.Scope
+			}
+			b.notesOf[at] = append(b.notesOf[at], n)
+		}
+	}
+	return b
+}
+
+func (b *builder) entityID() string {
+	b.entities++
+	return fmt.Sprintf("ent%04d", b.entities)
+}
+
+// endScope is the scope the end of e is in: its state's, or, for [*], the
+// scope e is written in.
+func endScope(e *state.Edge, end state.End) *state.Scope {
+	if end.Pseudo() {
+		return e.Scope
+	}
+	return end.State.Scope
+}
+
+// chain is s and the scopes around it, innermost first.
+func chain(s *state.Scope) []*state.Scope {
+	var out []*state.Scope
+	for ; s != nil; s = parentScope(s) {
+		out = append(out, s)
+	}
+	return out
+}
+
+func parentScope(s *state.Scope) *state.Scope {
+	if s.Owner == nil {
+		return nil
+	}
+	return s.Owner.Scope
+}
+
+// commonOf is the innermost scope holding a and b.
+func commonOf(a, b *state.Scope) *state.Scope {
+	inB := map[*state.Scope]bool{}
+	for _, s := range chain(b) {
+		inB[s] = true
+	}
+	for _, s := range chain(a) {
+		if inB[s] {
+			return s
+		}
+	}
+	return nil
+}
+
+func scopeName(s *state.Scope) string {
+	if s.Owner == nil {
+		return ""
+	}
+	return s.Owner.QName()
+}
+
+func pseudoName(s *state.Scope, kind string) string {
+	if s.Owner == nil {
+		return "." + kind + "."
+	}
+	return s.Owner.QName() + ".." + kind + "." + s.Owner.ID
+}
+
+// placed is a part of a drawing laid out, its groups relative to its top
+// left.
+type placed struct {
+	w, h                               float64
+	clusters, entities, links, notes []Group
+}
+
+func (p *placed) add(q placed, dx, dy float64) {
+	for _, pair := range []struct {
+		into *[]Group
+		from []Group
+	}{{&p.clusters, q.clusters}, {&p.entities, q.entities}, {&p.links, q.links}, {&p.notes, q.notes}} {
+		for _, g := range pair.from {
+			*pair.into = append(*pair.into, translateGroup(g, dx, dy))
+		}
+	}
+}
+
+// node is a thing a scope lays out: a state or a pseudo-state, the size of
+// its box, how to draw it in its box, and what is drawn beside it.
+type node struct {
+	w, h  float64
+	draw  func(box Rect) placed
+	loops []*state.Edge
+	// before and after are the notes on the sides of the node along its
+	// rank, rankBefore and rankAfter those above and below it across the
+	// ranks.
+	before, after, rankBefore, rankAfter []*state.Note
+}
+
+// attached is where the things beside a node go, relative to the top left
+// of its extended box, in the coordinates of the layered layout.
+type attached struct {
+	core   Rect
+	loops  []lRoute
+	before []Rect
+	after  []Rect
+}
+
+func (b *builder) scope(s *state.Scope) placed {
+	var nodes []*node
+	index := map[*state.State]int{}
+	for _, st := range s.States {
+		index[st] = len(nodes)
+		nodes = append(nodes, b.stateNode(st))
+	}
+	start, end := -1, -1
+	if id := b.starts[s]; id != "" {
+		start = len(nodes)
+		nodes = append(nodes, b.pseudoNode(s, "start", id))
+	}
+	if id := b.ends[s]; id != "" {
+		end = len(nodes)
+		nodes = append(nodes, b.pseudoNode(s, "end", id))
+	}
+	lift := func(e *state.Edge, at state.End, pseudo int) int {
+		var st *state.State
+		if at.Pseudo() {
+			if e.Scope == s {
+				return pseudo
+			}
+			st = e.Scope.Owner
+		} else {
+			st = at.State
+		}
+		for st.Scope != s {
+			st = st.Scope.Owner
+		}
+		return index[st]
+	}
+	var edges []*state.Edge
+	var lEdges []lEdge
+	for _, e := range b.edgesOf[s] {
+		u, v := lift(e, e.Src, start), lift(e, e.Dst, end)
+		if u == v {
+			nodes[u].loops = append(nodes[u].loops, e)
+			continue
+		}
+		le := lEdge{from: u, to: v}
+		if e.Label != "" {
+			lb := measureText(e.Label, labelSize, creole.Style{})
+			w, h := b.f.size(lb.w, lb.h)
+			le.label = &Point{X: w, Y: h}
+		}
+		edges = append(edges, e)
+		lEdges = append(lEdges, le)
+	}
+	var floating []*state.Note
+	for _, n := range b.notesOf[s] {
+		if n.Of == nil {
+			floating = append(floating, n)
+			continue
+		}
+		nd := nodes[index[n.Of]]
+		switch b.sideOf(n.Side) {
+		case "before":
+			nd.before = append(nd.before, n)
+		case "after":
+			nd.after = append(nd.after, n)
+		case "rankBefore":
+			nd.rankBefore = append(nd.rankBefore, n)
+		default:
+			nd.rankAfter = append(nd.rankAfter, n)
+		}
+	}
+
+	var lNodes []lNode
+	var atts []attached
+	for _, nd := range nodes {
+		ln, att := b.extend(nd)
+		lNodes = append(lNodes, ln)
+		atts = append(atts, att)
+	}
+	type rankNote struct {
+		note *state.Note
+		of   int
+	}
+	var rankNotes []rankNote
+	for i, nd := range nodes {
+		for _, n := range nd.rankBefore {
+			rankNotes = append(rankNotes, rankNote{n, i})
+			lEdges = append(lEdges, lEdge{from: len(lNodes), to: i, hidden: true})
+			lNodes = append(lNodes, b.noteNode(n))
+		}
+		for _, n := range nd.rankAfter {
+			rankNotes = append(rankNotes, rankNote{n, i})
+			lEdges = append(lEdges, lEdge{from: i, to: len(lNodes), hidden: true})
+			lNodes = append(lNodes, b.noteNode(n))
+		}
+	}
+
+	res := layered(lNodes, lEdges)
+
+	var out placed
+	cores := make([]Rect, len(nodes))
+	for i, nd := range nodes {
+		p := res.nodes[i]
+		att := atts[i]
+		cores[i] = b.f.rect(translateRect(att.core, p.X, p.Y))
+		out.add(nd.draw(cores[i]), 0, 0)
+		for j, e := range nd.loops {
+			r := att.loops[j]
+			out.links = append(out.links, b.link(e, lRoute{
+				d: translateSegs(r.d, p.X, p.Y), tip: translatePoint(r.tip, p.X, p.Y),
+				from: translatePoint(r.from, p.X, p.Y), label: translateRect(r.label, p.X, p.Y),
+			}))
+		}
+		for j, n := range nd.before {
+			out.notes = append(out.notes, b.note(n, b.f.rect(translateRect(att.before[j], p.X, p.Y)), &cores[i]))
+		}
+		for j, n := range nd.after {
+			out.notes = append(out.notes, b.note(n, b.f.rect(translateRect(att.after[j], p.X, p.Y)), &cores[i]))
+		}
+	}
+	for j, e := range edges {
+		out.links = append(out.links, b.link(e, res.routes[j]))
+	}
+	for j, rn := range rankNotes {
+		ln := lNodes[len(nodes)+j]
+		p := res.nodes[len(nodes)+j]
+		box := b.f.rect(Rect{X: p.X, Y: p.Y, W: ln.w, H: ln.h})
+		out.notes = append(out.notes, b.note(rn.note, box, &cores[rn.of]))
+	}
+	out.w, out.h = res.w, res.h
+	if b.f.lr {
+		out.w, out.h = res.h, res.w
+	}
+	b.placeFloating(&out, floating)
+	return out
+}
+
+// sideOf is where along or across the ranks a note on side of its state
+// goes.
+func (b *builder) sideOf(side string) string {
+	if b.f.lr {
+		return map[string]string{"top": "before", "bottom": "after", "left": "rankBefore", "right": "rankAfter"}[side]
+	}
+	return map[string]string{"left": "before", "right": "after", "top": "rankBefore", "bottom": "rankAfter"}[side]
+}
+
+// placeFloating puts the floating notes beside what out draws: to its
+// right when the ranks go down, below it when they go right.
+func (b *builder) placeFloating(out *placed, notes []*state.Note) {
+	if len(notes) == 0 {
+		return
+	}
+	x, y := 0.0, 0.0
+	if b.f.lr {
+		if out.h > 0 {
+			y = out.h + noteGap
+		}
+	} else if out.w > 0 {
+		x = out.w + noteGap
+	}
+	for _, n := range notes {
+		tb := noteText(n)
+		box := Rect{X: x, Y: y, W: tb.w + 2*notePad + noteFold, H: tb.h + 2*notePad}
+		out.notes = append(out.notes, b.note(n, box, nil))
+		out.w, out.h = max(out.w, box.X+box.W), max(out.h, box.Y+box.H)
+		if b.f.lr {
+			x += box.W + noteGap
+		} else {
+			y += box.H + noteGap
+		}
+	}
+}
+
+// extend is the box the layered layout places for nd, its core and the
+// things beside it, and where they go in it.
+func (b *builder) extend(nd *node) (lNode, attached) {
+	cb, cd := b.f.size(nd.w, nd.h)
+	k := len(nd.loops)
+	cd = max(cd, float64(2*k+1)*loopSpacing)
+	nd.w, nd.h = b.f.size(cb, cd)
+
+	var att attached
+	x := 0.0
+	depth := cd
+	var beforeSizes []Point
+	for _, n := range nd.before {
+		w, h := b.noteSize(n)
+		beforeSizes = append(beforeSizes, Point{X: w, Y: h})
+		x += w + noteGap
+		depth = max(depth, h)
+	}
+	coreX := x
+	x += cb
+	var labels []Point
+	stack := 0.0
+	for i, e := range nd.loops {
+		lb := measureText(e.Label, labelSize, creole.Style{})
+		w, h := b.f.size(lb.w, lb.h)
+		labels = append(labels, Point{X: w, Y: h})
+		stack += h
+		if i > 0 {
+			stack += loopSep
+		}
+	}
+	depth = max(depth, stack)
+	if k > 0 {
+		widest := 0.0
+		for _, l := range labels {
+			widest = max(widest, l.X)
+		}
+		x += loopReach + labelGap + widest
+	}
+	var afterSizes []Point
+	for _, n := range nd.after {
+		w, h := b.noteSize(n)
+		afterSizes = append(afterSizes, Point{X: w, Y: h})
+		x += noteGap + w
+		depth = max(depth, h)
+	}
+	att.core = Rect{X: coreX, Y: (depth - cd) / 2, W: cb, H: cd}
+	bx := 0.0
+	for _, s := range beforeSizes {
+		att.before = append(att.before, Rect{X: bx, Y: (depth - s.Y) / 2, W: s.X, H: s.Y})
+		bx += s.X + noteGap
+	}
+	ax := coreX + cb
+	if k > 0 {
+		ax += loopReach + labelGap
+		for _, l := range labels {
+			ax = max(ax, coreX+cb+loopReach+labelGap+l.X)
+		}
+	}
+	for _, s := range afterSizes {
+		att.after = append(att.after, Rect{X: ax + noteGap, Y: (depth - s.Y) / 2, W: s.X, H: s.Y})
+		ax += noteGap + s.X
+	}
+	att.loops = selfLoops(att.core, labels, (depth-stack)/2)
+	return lNode{w: x, h: depth, core: att.core}, att
+}
+
+// selfLoops routes the self-loops of the core box, their labels of the
+// sizes given stacked from top across the ranks beside it: each loop a
+// bracket from the side of the box to its label and back, its ends taken
+// in the order of the labels, so no two loops cross.
+func selfLoops(core Rect, labels []Point, top float64) []lRoute {
+	k := len(labels)
+	right := core.X + core.W
+	bracket := right + loopReach
+	var out []lRoute
+	t := top
+	for i, l := range labels {
+		out1 := core.Y + core.H*float64(2*i+1)/float64(2*k+1)
+		in1 := core.Y + core.H*float64(2*i+2)/float64(2*k+1)
+		r := min(4, l.Y/4)
+		p0 := Point{X: right, Y: out1}
+		p1 := Point{X: bracket, Y: t + r}
+		p2 := Point{X: bracket, Y: t + l.Y - r}
+		p3 := Point{X: right, Y: in1}
+		k1 := Point{X: bracket, Y: out1}
+		k2 := Point{X: bracket, Y: in1}
+		out = append(out, lRoute{
+			d: []Seg{
+				{Op: "M", Pts: []Point{p0}},
+				{Op: "C", Pts: []Point{k1, k1, p1}},
+				{Op: "L", Pts: []Point{p2}},
+				{Op: "C", Pts: []Point{k2, k2, p3}},
+			},
+			tip:   p3,
+			from:  k2,
+			label: Rect{X: bracket + labelGap, Y: t, W: l.X, H: l.Y},
+		})
+		t += l.Y + loopSep
+	}
+	return out
+}
+
+func noteText(n *state.Note) block {
+	var lines []creole.Line
+	for _, l := range n.Lines {
+		for _, cl := range creole.Parse(l) {
+			if cl.Align == creole.Center {
+				cl.Align = creole.Left
+			}
+			lines = append(lines, cl)
+		}
+	}
+	return measure(lines, labelSize, creole.Style{})
+}
+
+// noteSize is the size of the box of n along and across the ranks.
+func (b *builder) noteSize(n *state.Note) (float64, float64) {
+	tb := noteText(n)
+	return b.f.size(tb.w+2*notePad+noteFold, tb.h+2*notePad)
+}
+
+func (b *builder) noteNode(n *state.Note) lNode {
+	w, h := b.noteSize(n)
+	return lNode{w: w, h: h, core: Rect{W: w, H: h}}
+}
+
+// note draws n in box, joined to the box of its state by a dashed line
+// when it is anchored.
+func (b *builder) note(n *state.Note, box Rect, of *Rect) Group {
+	tb := noteText(n)
+	x, y, w, h := box.X, box.Y, box.W, box.H
+	g := Group{Class: "note", ID: b.noteIDs[n], Name: scopeName(n.Scope), File: n.Pos.File, Line: n.Pos.Line, Box: box}
+	if n.Of != nil {
+		g.Name = scopeName(n.Of.Scope)
+	}
+	g.Shapes = append(g.Shapes,
+		Shape{Kind: "polygon", Points: []Point{{x, y}, {x + w - noteFold, y}, {x + w, y + noteFold}, {x + w, y + h}, {x, y + h}},
+			Fill: noteFill, Stroke: ink, StrokeWidth: 0.5},
+		Shape{Kind: "path", D: []Seg{
+			{Op: "M", Pts: []Point{{x + w - noteFold, y}}}, {Op: "L", Pts: []Point{{x + w - noteFold, y + noteFold}}},
+			{Op: "L", Pts: []Point{{x + w, y + noteFold}}},
+		}, Stroke: ink, StrokeWidth: 0.5},
+	)
+	g.Shapes = append(g.Shapes, tb.place(x+notePad, y+notePad, tb.w)...)
+	if of != nil {
+		a, c := centre(box), centre(*of)
+		p, q := clip(box, a, c), clip(*of, c, a)
+		g.Shapes = append(g.Shapes, Shape{Kind: "line", X1: p.X, Y1: p.Y, X2: q.X, Y2: q.Y, Stroke: ink, StrokeWidth: 0.5, Dash: "4 3"})
+	}
+	return g
+}
+
+func centre(r Rect) Point { return Point{X: r.X + r.W/2, Y: r.Y + r.H/2} }
+
+// clip is where the line from c, the centre of r, to p leaves r.
+func clip(r Rect, c, p Point) Point {
+	dx, dy := p.X-c.X, p.Y-c.Y
+	if dx == 0 && dy == 0 {
+		return c
+	}
+	t := math.Inf(1)
+	if dx != 0 {
+		t = min(t, r.W/2/math.Abs(dx))
+	}
+	if dy != 0 {
+		t = min(t, r.H/2/math.Abs(dy))
+	}
+	return Point{X: c.X + dx*t, Y: c.Y + dy*t}
+}
+
+// link draws the edge e along route.
+func (b *builder) link(e *state.Edge, route lRoute) Group {
+	g := Group{
+		Class: "link", ID: b.linkIDs[e], From: b.endID(e, e.Src, b.starts), To: b.endID(e, e.Dst, b.ends),
+		File: e.Pos.File, Line: e.Pos.Line,
+	}
+	d := b.f.segs(route.d)
+	tip, from := b.f.point(route.tip), b.f.point(route.from)
+	dx, dy := tip.X-from.X, tip.Y-from.Y
+	l := math.Hypot(dx, dy)
+	if l == 0 {
+		dx, dy, l = 0, 1, 1
+	}
+	ux, uy := dx/l, dy/l
+	base := Point{X: tip.X - ux*arrowLen, Y: tip.Y - uy*arrowLen}
+	last := &d[len(d)-1]
+	last.Pts[len(last.Pts)-1] = base
+	g.Shapes = append(g.Shapes,
+		Shape{Kind: "path", D: d, Stroke: ink, StrokeWidth: 1},
+		Shape{Kind: "polygon", Points: []Point{tip, {base.X - uy*arrowHalf, base.Y + ux*arrowHalf}, {base.X + uy*arrowHalf, base.Y - ux*arrowHalf}}, Fill: ink, Stroke: ink, StrokeWidth: 1},
+	)
+	g.Box = bounds(d)
+	if e.Label != "" {
+		lr := b.f.rect(route.label)
+		lb := measureText(e.Label, labelSize, creole.Style{})
+		g.Shapes = append(g.Shapes, lb.place(lr.X, lr.Y, lr.W)...)
+		g.Label = &lr
+		g.Box = union(g.Box, lr)
+	}
+	return g
+}
+
+func (b *builder) endID(e *state.Edge, end state.End, pseudo map[*state.Scope]string) string {
+	if end.Pseudo() {
+		return pseudo[e.Scope]
+	}
+	return b.ids[end.State]
+}
+
+func bounds(d []Seg) Rect {
+	minX, minY, maxX, maxY := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
+	for _, s := range d {
+		for _, p := range s.Pts {
+			minX, minY, maxX, maxY = min(minX, p.X), min(minY, p.Y), max(maxX, p.X), max(maxY, p.Y)
+		}
+	}
+	return Rect{X: minX, Y: minY, W: maxX - minX, H: maxY - minY}
+}
+
+func union(a, b Rect) Rect {
+	x, y := min(a.X, b.X), min(a.Y, b.Y)
+	return Rect{X: x, Y: y, W: max(a.X+a.W, b.X+b.W) - x, H: max(a.Y+a.H, b.Y+b.H) - y}
+}
+
+// pseudoNode is the pseudo-state [*] of s, its start or its end.
+func (b *builder) pseudoNode(s *state.Scope, kind, id string) *node {
+	d := startD
+	class := "start_entity"
+	if kind == "end" {
+		d, class = endD, "end_entity"
+	}
+	return &node{w: d, h: d, draw: func(box Rect) placed {
+		c := centre(box)
+		g := Group{Class: class, ID: id, Name: pseudoName(s, kind), Box: box}
+		if kind == "end" {
+			g.Shapes = []Shape{
+				{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d / 2, RY: d / 2, Fill: blockFill, Stroke: ink, StrokeWidth: 1},
+				{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d/2 - 4, RY: d/2 - 4, Fill: ink},
+			}
+		} else {
+			g.Shapes = []Shape{{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d / 2, RY: d / 2, Fill: ink}}
+		}
+		return placed{entities: []Group{g}}
+	}}
+}
+
+// header is what a state writes at its top: its stereotype, its name, and
+// its descriptions, a state variable as one.
+type header struct {
+	stereo, name block
+	descs        []descItem
+	descW, descH float64
+}
+
+// descItem is a description: a state variable, its name and type, or text.
+type descItem struct {
+	name, typ string
+	text      block
+	h         float64
+}
+
+func (h header) width() float64 {
+	return max(h.stereo.w, h.name.w, h.descW) + 2*padX
+}
+
+func (h header) height() float64 {
+	out := padY + h.stereo.h + h.name.h + padY
+	if len(h.descs) > 0 {
+		out += padY + h.descH + padY
+	}
+	return out
+}
+
+func headerOf(st *state.State) header {
+	var h header
+	if st.Stereotype != "" {
+		h.stereo = measureText("«"+st.Stereotype+"»", stereoSize, creole.Style{Italic: true})
+	}
+	h.name = measureText(st.Label, nameSize, creole.Style{})
+	nameCol := 0.0
+	for _, desc := range st.Descriptions {
+		if m := variable.FindStringSubmatch(desc); m != nil {
+			nameCol = max(nameCol, textWidth(m[1], descSize, false, false))
+		}
+	}
+	for _, desc := range st.Descriptions {
+		var it descItem
+		if m := variable.FindStringSubmatch(desc); m != nil {
+			it.name, it.typ = m[1], m[2]
+			it.h = descSize * lineSpacing
+			h.descW = max(h.descW, nameCol+textWidth(" : "+it.typ, descSize, false, false))
+		} else {
+			lines := creole.Parse(desc)
+			for i := range lines {
+				if lines[i].Align == creole.Center {
+					lines[i].Align = creole.Left
+				}
+			}
+			it.text = measure(lines, descSize, creole.Style{})
+			it.h = it.text.h
+			h.descW = max(h.descW, it.text.w)
+		}
+		h.descH += it.h
+		h.descs = append(h.descs, it)
+	}
+	return h
+}
+
+// draw draws h at the top of box, and answers how deep it goes.
+func (h header) draw(box Rect) ([]Shape, float64) {
+	var out []Shape
+	y := box.Y + padY
+	if h.stereo.h > 0 {
+		out = append(out, h.stereo.place(box.X, y, box.W)...)
+		y += h.stereo.h
+	}
+	out = append(out, h.name.place(box.X, y, box.W)...)
+	y += h.name.h + padY
+	if len(h.descs) == 0 {
+		return out, y
+	}
+	out = append(out, Shape{Kind: "line", X1: box.X, Y1: y, X2: box.X + box.W, Y2: y, Stroke: ink, StrokeWidth: 0.5})
+	y += padY
+	nameCol := 0.0
+	for _, it := range h.descs {
+		if it.name != "" {
+			nameCol = max(nameCol, textWidth(it.name, descSize, false, false))
+		}
+	}
+	x := box.X + padX
+	for _, it := range h.descs {
+		if it.name != "" {
+			base := y + descSize*ascent
+			nw := textWidth(it.name, descSize, false, false)
+			tw := textWidth(" : "+it.typ, descSize, false, false)
+			out = append(out,
+				Shape{Kind: "text", X: x, Y: base, W: nw, Size: descSize, Spans: []TextSpan{{Text: it.name, Color: VarColour}}},
+				Shape{Kind: "text", X: x + nameCol, Y: base, W: tw, Size: descSize, Spans: []TextSpan{{Text: " : " + it.typ, Color: typeColour}}},
+			)
+		} else {
+			out = append(out, it.text.place(x, y, it.text.w)...)
+		}
+		y += it.h
+	}
+	return out, y + padY
+}
+
+// stateNode is the node of st: a box of its header, around the scope it
+// holds when it is a composite state.
+func (b *builder) stateNode(st *state.State) *node {
+	h := headerOf(st)
+	id := b.ids[st]
+	if st.Inner == nil {
+		w, ht := max(minStateW, h.width()), max(minStateH, h.height())
+		return &node{w: w, h: ht, draw: func(box Rect) placed {
+			g := Group{Class: "entity", ID: id, Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line, Box: box}
+			g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Fill: stateFill, Stroke: ink, StrokeWidth: 0.5})
+			texts, _ := h.draw(box)
+			g.Shapes = append(g.Shapes, texts...)
+			return placed{entities: []Group{g}}
+		}}
+	}
+	inner := b.scope(st.Inner)
+	headH := h.height()
+	w := max(minStateW, h.width(), inner.w+2*clusterPad)
+	ht := headH + inner.h + 2*clusterPad
+	return &node{w: w, h: ht, draw: func(box Rect) placed {
+		g := Group{Class: "cluster", ID: id, Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line, Box: box}
+		g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Fill: blockFill, Stroke: ink, StrokeWidth: 1})
+		texts, y := h.draw(box)
+		g.Shapes = append(g.Shapes, texts...)
+		if len(h.descs) == 0 {
+			g.Shapes = append(g.Shapes, Shape{Kind: "line", X1: box.X, Y1: y, X2: box.X + box.W, Y2: y, Stroke: ink, StrokeWidth: 0.5})
+		}
+		out := placed{clusters: []Group{g}}
+		top := box.Y + headH + clusterPad + (box.H-ht)/2
+		out.add(inner, box.X+(box.W-inner.w)/2, top)
+		return out
+	}}
+}
+
+// roundDoc is doc with every number rounded to a hundredth, so that every
+// renderer writes the same numbers.
+func roundDoc(doc Doc) Doc {
+	r := func(v float64) float64 {
+		out := math.Round(v*100) / 100
+		if out == 0 {
+			return 0
+		}
+		return out
+	}
+	rp := func(p Point) Point { return Point{X: r(p.X), Y: r(p.Y)} }
+	rr := func(x Rect) Rect { return Rect{X: r(x.X), Y: r(x.Y), W: r(x.W), H: r(x.H)} }
+	doc.Width, doc.Height = r(doc.Width), r(doc.Height)
+	for i := range doc.Groups {
+		g := &doc.Groups[i]
+		g.Box = rr(g.Box)
+		if g.Label != nil {
+			l := rr(*g.Label)
+			g.Label = &l
+		}
+		for j := range g.Shapes {
+			s := &g.Shapes[j]
+			s.X, s.Y, s.W, s.H, s.R = r(s.X), r(s.Y), r(s.W), r(s.H), r(s.R)
+			s.CX, s.CY, s.RX, s.RY = r(s.CX), r(s.CY), r(s.RX), r(s.RY)
+			s.X1, s.Y1, s.X2, s.Y2 = r(s.X1), r(s.Y1), r(s.X2), r(s.Y2)
+			for k := range s.D {
+				for m := range s.D[k].Pts {
+					s.D[k].Pts[m] = rp(s.D[k].Pts[m])
+				}
+			}
+			for k := range s.Points {
+				s.Points[k] = rp(s.Points[k])
+			}
+		}
+	}
+	return doc
+}
