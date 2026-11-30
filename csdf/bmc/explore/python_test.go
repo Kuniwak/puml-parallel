@@ -98,6 +98,7 @@ type outcome struct {
 	Truncated  bool
 	Deadlocks  []found
 	Violations []found
+	EmptyPosts int
 }
 
 // pythonOutcome is what csdfbmc --json reports of the diagram.
@@ -119,13 +120,14 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example) outcome {
 		Truncated  bool `json:"truncated"`
 		Deadlocks  []pyFinding
 		Violations []pyFinding
+		EmptyPosts []json.RawMessage `json:"empty_posts"`
 	}
 	d := json.NewDecoder(bytes.NewReader(out))
 	d.UseNumber()
 	if err := d.Decode(&doc); err != nil {
 		t.Fatalf("csdfbmc printed no JSON: %v\n%s", err, stderr.String())
 	}
-	o := outcome{States: doc.States, Truncated: doc.Truncated}
+	o := outcome{States: doc.States, Truncated: doc.Truncated, EmptyPosts: len(doc.EmptyPosts)}
 	for _, f := range doc.Deadlocks {
 		o.Deadlocks = append(o.Deadlocks, f.found(t))
 	}
@@ -222,7 +224,7 @@ func goOutcome(t *testing.T, diagram []byte, ex example) outcome {
 	if err != nil {
 		t.Fatal(err)
 	}
-	o := outcome{States: r.States, Truncated: r.Truncated}
+	o := outcome{States: r.States, Truncated: r.Truncated, EmptyPosts: r.EmptyPosts}
 	convert := func(invariant string, f explore.Finding) found {
 		values := make([]any, len(f.Values))
 		for i, v := range f.Values {
@@ -259,7 +261,7 @@ func TestRunFindsWhatCsdfbmcFinds(t *testing.T) {
 			got := goOutcome(t, diagram, ex)
 
 			// Assert
-			t.Logf("%d states, %d deadlocks, %d violations", got.States, len(got.Deadlocks), len(got.Violations))
+			t.Logf("%d states, %d deadlocks, %d violations, %d empty posts", got.States, len(got.Deadlocks), len(got.Violations), got.EmptyPosts)
 			if d := cmp.Diff(want, got); d != "" {
 				t.Errorf("(-csdfbmc +explore):\n%s", d)
 			}
