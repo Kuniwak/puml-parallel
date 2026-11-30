@@ -7,6 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/tools/csdfdecorate/csdfdecoratecmd"
 	"github.com/Kuniwak/puml-parallel/v9/tools/csdfevents/csdfeventscmd"
 	"github.com/Kuniwak/puml-parallel/v9/tools/csdfhide/csdfhidecmd"
+	"github.com/Kuniwak/puml-parallel/v9/tools/csdfimpl/csdfimplcmd"
 	"github.com/Kuniwak/puml-parallel/v9/tools/csdfinclude/csdfincludecmd"
 	"github.com/Kuniwak/puml-parallel/v9/tools/csdflint/csdflintcmd"
 	"github.com/Kuniwak/puml-parallel/v9/tools/csdflivelockfree/csdflivelockfreecmd"
@@ -68,6 +69,11 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdfcomp",
 			Summary: "Composes the Composable State Diagrams referred to by a composition tree.",
 			Run:     tools.NewCommandFunc(csdfcompcmd.NewParseOptionsFunc(), csdfcompcmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdfimpl",
+			Summary: "Prints a program, in Go, whose process takes the events of a Composable State Diagram, its formal clauses translated and the others left as stubs.",
+			Run:     tools.NewCommandFunc(csdfimplcmd.NewParseOptionsFunc(), csdfimplcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfsort",

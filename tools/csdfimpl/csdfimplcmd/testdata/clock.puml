@@ -1,0 +1,7 @@
+@startuml Clock
+state "a" as a
+state "b" as b
+[*] --> a
+a --> b : tick
+b --> a : tock
+@enduml
