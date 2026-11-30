@@ -7,6 +7,7 @@ import (
 	"math"
 	"math/big"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -274,4 +275,45 @@ func (v *Value) bigInt() *big.Int {
 	}
 	i, _ := new(big.Int).SetString(v.str, 10)
 	return i
+}
+
+// String is v as its kind reads: a float with a point, a string quoted, a
+// tuple in parentheses, a set and a map in braces (the empty set as
+// set()), a rec as Rec(state, fields).
+func (v *Value) String() string {
+	switch v.kind {
+	case KindNull:
+		return "null"
+	case KindLeftOut:
+		return "left out"
+	case KindBool:
+		return strconv.FormatBool(v.num == 1)
+	case KindInt:
+		return v.bigInt().String()
+	case KindFloat:
+		return floatText(math.Float64frombits(v.num))
+	case KindString:
+		return strconv.Quote(v.str)
+	case KindTuple:
+		return "(" + joined(v.elems, (*Value).String) + ")"
+	case KindSet:
+		if len(v.elems) == 0 {
+			return "set()"
+		}
+		return "{" + joined(v.elems, (*Value).String) + "}"
+	case KindMap:
+		return "{" + joined(v.elems, func(k *Value) string {
+			val, _ := v.Get(k)
+			return k.String() + ": " + val.String()
+		}) + "}"
+	}
+	return "Rec(" + v.str + ", " + v.rec.String() + ")"
+}
+
+func joined(vs []*Value, text func(*Value) string) string {
+	parts := make([]string, len(vs))
+	for i, x := range vs {
+		parts[i] = text(x)
+	}
+	return strings.Join(parts, ", ")
 }

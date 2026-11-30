@@ -203,3 +203,12 @@ func TestHashTellsOneTrueAndOnePointZeroApart(t *testing.T) {
 		t.Error("1, true and 1.0 hash alike")
 	}
 }
+
+func TestStringWritesAValueAsItsKindReads(t *testing.T) {
+	v := Tuple(Null, LeftOut, Bool(false), Int(1), Float(1), String("a"), Set(), Set(Int(2)),
+		Map(Entry{String("k"), Rec("s", Map())}))
+	want := `(null, left out, false, 1, 1.0, "a", set(), {2}, {"k": Rec(s, {})})`
+	if got := v.String(); got != want {
+		t.Errorf("String = %s, want %s", got, want)
+	}
+}
