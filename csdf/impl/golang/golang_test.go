@@ -490,3 +490,17 @@ func guardAliceL4() bool {`
 		t.Errorf("want\n%s\nin\n%s", want, src)
 	}
 }
+
+func TestAHiddenFieldNoProcessSendsIsRefusedAsNotImplemented(t *testing.T) {
+	expr, err := csdf.ParseExpr([]byte(`{"op": "HIDE", "channels": ["pick"], "proc": {"op": "REFER", "path": "a.puml"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := "@startuml A\nstate \"s\" as s\n[*] --> s\ns --> s : pick?n\n\nnote as channels\n  channel pick : Nat\nend note\n@enduml\n"
+
+	_, err = GenerateTree(expr, sourcesLoader(t, map[string]string{"a.puml": a}), TreeOptions{Package: "a", Name: "A"})
+
+	if want := "the hidden channel pick: no process under its hiding sends its field 1"; err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("err = %v, want one saying %q", err, want)
+	}
+}

@@ -55,8 +55,12 @@ func (t *treeBuilder) node(expr csdf.Expr) (string, error) {
 		t.parties = append(t.parties, g)
 		return fmt.Sprintf("p%d", len(t.parties)-1), nil
 	case *csdf.HideExpr:
+		first := len(t.parties)
 		proc, err := t.node(e.Proc)
 		if err != nil {
+			return "", err
+		}
+		if err := chosenFields(e.Channels, t.parties[first:]); err != nil {
 			return "", err
 		}
 		return fmt.Sprintf("Hide([]string{%s}, %s)", strings.Join(quotedEach(e.Channels), ", "), proc), nil
@@ -110,4 +114,31 @@ func Start%[1]s() *Party {
 	}
 	b.WriteString("\treturn env\n}\n\n")
 	return b.String()
+}
+
+// chosenFields refuses a channel of hidden whose field no edge of parties
+// sends: an event on it hidden would choose the field's value, which no
+// party is generated to do yet, so it would never happen.
+func chosenFields(hidden []string, parties []*process) error {
+	for _, c := range hidden {
+		sent := map[int]bool{}
+		width := 0
+		for _, g := range parties {
+			for _, e := range g.d.Edges {
+				if e.Event.Channel != c {
+					continue
+				}
+				width = max(width, len(e.Event.Fields))
+				for k, f := range e.Event.Fields {
+					sent[k] = sent[k] || f.Send
+				}
+			}
+		}
+		for k := range width {
+			if !sent[k] {
+				return NotImplementedError{fmt.Sprintf("the hidden channel %s: no process under its hiding sends its field %d, whose value the hiding would choose; choosing it is not implemented yet", c, k+1)}
+			}
+		}
+	}
+	return nil
 }
