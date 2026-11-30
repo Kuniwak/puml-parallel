@@ -21,17 +21,30 @@
 
   // ---- Python ----
 
-  // loadPython loads Pyodide from python.url, keeps python.files in it and
-  // sets globalThis.csdfreplPython, the host the engine asks csdfbmc next
-  // through (pyhost.Global).
+  // pyodides are the Pyodides started, by the URL each was loaded from:
+  // the animators of a page share one.
+  const pyodides = new Map();
+
+  // loadPython keeps python.files in the Pyodide of python.url, which it
+  // starts the first time it is asked, setting globalThis.csdfreplPython,
+  // the host the engine asks csdfbmc next through (pyhost.Global), with
+  // python's checker as the page's own.
   async function loadPython(python) {
-    await new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = python.url + "pyodide.js";
-      script.onload = resolve;
-      script.onerror = () => reject(new Error("cannot load " + script.src));
-      document.head.appendChild(script);
-    });
+    if (!pyodides.has(python.url)) pyodides.set(python.url, startPyodide(python));
+    const { writeFile } = await pyodides.get(python.url);
+    for (const [path, text] of Object.entries(python.files)) writeFile(path, text);
+  }
+
+  async function startPyodide(python) {
+    if (!window.loadPyodide) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = python.url + "pyodide.js";
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("cannot load " + script.src));
+        document.head.appendChild(script);
+      });
+    }
     const py = await window.loadPyodide({ indexURL: python.url });
     const writeFile = (path, text) => {
       const dir = path.slice(0, path.lastIndexOf("/"));
@@ -58,6 +71,7 @@
         return JSON.stringify({ code, stdout, stderr });
       },
     };
+    return { writeFile };
   }
 
   // connect starts the engine engine() answers and, when config asks the

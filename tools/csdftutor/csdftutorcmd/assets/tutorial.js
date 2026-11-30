@@ -44,11 +44,9 @@
     const t = (id, args) => translate(language, id, args);
 
     // The animators share one engine and, when they suggest values, one
-    // Python, each loaded once.
+    // Python (loadPython), each with its own checker.
     let transport = null;
     const engine = () => transport || (transport = transports.wasm());
-    let python = null;
-    const pythonOf = (config) => python || (python = loadPython(config));
     // animators are the animators made so far, by the name of their
     // diagram: {root, repl}.
     const animators = new Map();
@@ -59,7 +57,7 @@
       const root = template.content.firstElementChild.cloneNode(true);
       part("tutorial-stage").appendChild(root);
       const repl = createRepl({ root, config, language });
-      repl.start((tell) => connect(config, tell, engine, pythonOf));
+      repl.start((tell) => connect(config, tell, engine, loadPython));
       const made = { root, repl };
       animators.set(name, made);
       return made;
