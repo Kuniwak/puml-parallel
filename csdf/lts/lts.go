@@ -4,6 +4,7 @@
 package lts
 
 import (
+	"fmt"
 	"sort"
 	"strconv"
 	"strings"
@@ -94,6 +95,17 @@ func (l *LTS) After(s Set, label string) Set {
 		}
 	}
 	return l.TauClosure(next)
+}
+
+// HasTrace says how trace is not a trace of l, or nil when it is.
+func HasTrace(l *LTS, trace []string) error {
+	s := l.TauClosure(Set{l.Init: true})
+	for i, label := range trace {
+		if s = l.After(s, label); len(s) == 0 {
+			return fmt.Errorf("%s, after %v, is no event of the process", label, trace[:i])
+		}
+	}
+	return nil
 }
 
 // Initials are the visible labels some state of s can take.
