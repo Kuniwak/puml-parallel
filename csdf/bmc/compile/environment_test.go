@@ -51,9 +51,9 @@ func TestEnvironmentOfRefusesKeysItCannotRead(t *testing.T) {
 		line int
 		want string
 	}{
-		"a key that is no literal": {body: "k := \"a\"\n\treturn checks.Module{Environment: map[string]checks.Given{k: checks.Leave()}}", line: 7, want: "string literal"},
+		"a key that is no literal":          {body: "k := \"a\"\n\treturn checks.Module{Environment: map[string]checks.Given{k: checks.Leave()}}", line: 7, want: "string literal"},
 		"an environment that is no literal": {body: "return checks.Module{Environment: env()}", line: 6, want: "map literal"},
-		"a module that is no literal": {body: "var m checks.Module\n\treturn m", line: 7, want: "checks.Module literal"},
+		"a module that is no literal":       {body: "var m checks.Module\n\treturn m", line: 7, want: "checks.Module literal"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
