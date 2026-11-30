@@ -1777,6 +1777,50 @@ version from the module cache, kept under the user cache directory
 tree. `-engine FILE` takes the engine from a file instead, gzipped or not, such
 as the `csdfreplweb-engine_<version>.wasm.gz` attached to every release.
 
+## Generating a program
+
+`csdfimpl` prints a program that implements a diagram: a process taking the
+events of the diagram, in the language `-lang` gives. Only `go` is written
+yet.
+
+```console
+$ csdfimpl -lang go -package counter counter.puml > counter.go
+$ csdfimpl -lang go -formal go=counter_go.puml -formal python=counter_formal.puml counter.puml > counter.go
+```
+
+The Go program is one file. `Start<Name>`, `Name` the diagram's name,
+starts the process in a goroutine and gives the party of its environment,
+which takes part in every event of the process but `tau`. Events happen
+through the runtime the file carries (`Network`, `Party`, `Offer`): a party
+offers a choice of events and blocks until one of them happens, and an event
+happens when every party of its channel offers it, with values every one of
+them admits. One arbiter commits an event to all its parties at once and
+withdraws their other offers, so a guard reading a field received refuses
+the values it does not admit, as CSP does, and a value outside the type of
+a field is refused too. A Go channel could not do either: it commits before
+the receiver sees the value. The types the diagram names are the Go types
+of those names, which another file of the package declares; `any` is `any`
+and `K ⇸ V` is `map[K]V`.
+
+A clause is translated where it is formal: `@eq` and `@ne`, and in a post an
+equality giving a variable after the step its value. A variable a post
+leaves free keeps its value, which refines the diagram, and a conjunct of a
+post that reads no value after the step is checked with the guard, since an
+edge whose post nothing satisfies is not taken. Every atom calls a function
+of its holes, its stub: a predicate for a guard atom, and for a post atom a
+function from the values before the step it reads to those after it. Atoms
+written alike call one stub (docs/CLAUSE_DESIGN.md, P15). A stub panics
+with the text of its atom until its body is written.
+
+`-formal LANG=FILE` gives a formal twin of the diagram, as `csdfreplweb
+-prose` gives a prose one: the same diagram but for its clauses, refused
+with the first difference otherwise. The program is generated from the
+clauses of the twin in its own language, whose atoms are the bodies of
+their stubs (in Go, a guard atom is an expression and a post atom
+`$x' == e`); a stub that is still empty shows the clauses of its edges in
+the twins of the other languages. End edges, the map builtins, `∃` and
+promoted diagrams are refused as not implemented yet.
+
 ## A tutorial of diagrams
 
 `csdftutor` writes a tutorial, one HTML file as `csdfreplweb` writes: a
