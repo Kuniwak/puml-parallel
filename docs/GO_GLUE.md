@@ -348,10 +348,13 @@ atoms. `explore.Cached` keeps what the side answered, as for any side.
 `go build` runs in `gen/` with the environment
 
 ```
-GOFLAGS=  GOPROXY=off  GOTOOLCHAIN=local  CGO_ENABLED=0
+GOFLAGS=  GOPROXY=off  GOTOOLCHAIN=local  CGO_ENABLED=0  GOEXPERIMENT=  GOFIPS140=off
+GOAMD64=v1  GOARM=7  GOARM64=v8.0  GO386=sse2  GOMIPS=hardfloat  GOMIPS64=hardfloat
+GOPPC64=power8  GORISCV64=rva20u64  GOWASM=
 ```
 
-set over the caller's, and writes the executable
+set over the caller's, GOOS and GOARCH left out of it so that the
+executable is built for the machine it is built on, and writes the executable
 `<cache>/<key>/csdfbmc-go`. A compile error is a `compile.BuildError`
 holding what go build said.
 
@@ -359,7 +362,9 @@ The key is the SHA-256 of, in order and each with its length:
 
 - each embedded source of the checker but its tests, by its path, with
   its content;
-- `go env`'s Go version, GOOS and GOARCH;
+- `go env -json`'s GOVERSION, GOOS, GOARCH and GOROOT, and, for a
+  development version (GOVERSION holding `devel`), the SHA-256 of the
+  compiler and the linker in GOTOOLDIR;
 - the build environment above;
 - each generated file of `gen/` but go.mod, by its path, with its
   content: the definitions and the checks module, each with the path of

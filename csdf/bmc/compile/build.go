@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -40,8 +41,14 @@ type Inputs struct {
 }
 
 // BuildEnv is the environment go build runs in, set over the caller's:
-// no module proxy, no other toolchain, no C.
-var BuildEnv = []string{"GOFLAGS=", "GOPROXY=off", "GOTOOLCHAIN=local", "CGO_ENABLED=0"}
+// no module proxy, no other toolchain, no C, no experiment, and each
+// variable that tunes the code for an architecture at a fixed value.
+var BuildEnv = []string{"GOFLAGS=", "GOPROXY=off", "GOTOOLCHAIN=local", "CGO_ENABLED=0", "GOEXPERIMENT=", "GOFIPS140=off",
+	"GOAMD64=v1", "GOARM=7", "GOARM64=v8.0", "GO386=sse2", "GOMIPS=hardfloat", "GOMIPS64=hardfloat", "GOPPC64=power8", "GORISCV64=rva20u64", "GOWASM="}
+
+// unset are the variables the build environment leaves out of the
+// caller's: the executable is built for the machine it is built on.
+var unset = []string{"GOOS", "GOARCH"}
 
 // Executable is the name of the executable in its directory of the cache.
 const Executable = "csdfbmc-go"
@@ -112,33 +119,47 @@ func (b Builder) Build(in Inputs) (string, error) {
 	return exe, nil
 }
 
-// environ is b.Environ with BuildEnv set over it.
+// environ is b.Environ without unset and with BuildEnv set over it.
 func (b Builder) environ() []string {
 	var out []string
 	for _, kv := range b.Environ {
 		name, _, _ := strings.Cut(kv, "=")
-		if !slices.ContainsFunc(BuildEnv, func(s string) bool { return strings.HasPrefix(s, name+"=") }) {
+		if !slices.Contains(unset, name) && !slices.ContainsFunc(BuildEnv, func(s string) bool { return strings.HasPrefix(s, name+"=") }) {
 			out = append(out, kv)
 		}
 	}
 	return append(out, BuildEnv...)
 }
 
-// goVersion is the Go version, GOOS and GOARCH of the go command.
-type goVersion struct{ version, goos, goarch string }
+// goVersion is the toolchain of the go command: its Go version, GOOS,
+// GOARCH and GOROOT, and, for a development version, which one version
+// names many builds of, the SHA-256 of its compiler and linker.
+type goVersion struct{ version, goos, goarch, root, tools string }
 
 func (b Builder) goEnv() (goVersion, error) {
-	cmd := exec.Command(b.Go, "env", "GOVERSION", "GOOS", "GOARCH")
+	cmd := exec.Command(b.Go, "env", "-json", "GOVERSION", "GOOS", "GOARCH", "GOROOT", "GOTOOLDIR")
 	cmd.Env = b.environ()
 	out, err := cmd.Output()
 	if err != nil {
 		return goVersion{}, fmt.Errorf("%s env: %w", b.Go, err)
 	}
-	f := strings.Fields(string(out))
-	if len(f) != 3 {
-		return goVersion{}, fmt.Errorf("%s env said %q, not the version, GOOS and GOARCH", b.Go, out)
+	var env struct{ GOVERSION, GOOS, GOARCH, GOROOT, GOTOOLDIR string }
+	if err := json.Unmarshal(out, &env); err != nil {
+		return goVersion{}, fmt.Errorf("%s env -json: %w", b.Go, err)
 	}
-	return goVersion{f[0], f[1], f[2]}, nil
+	v := goVersion{version: env.GOVERSION, goos: env.GOOS, goarch: env.GOARCH, root: env.GOROOT}
+	if strings.Contains(env.GOVERSION, "devel") {
+		h := sha256.New()
+		for _, tool := range []string{"compile", "link"} {
+			bs, err := os.ReadFile(filepath.Join(env.GOTOOLDIR, tool))
+			if err != nil {
+				return goVersion{}, err
+			}
+			h.Write(bs)
+		}
+		v.tools = hex.EncodeToString(h.Sum(nil))
+	}
+	return v, nil
 }
 
 // sources are the checker's sources but its tests, by path, sorted.
@@ -248,7 +269,7 @@ func packageFiles(dir, pkg string) ([]genFile, error) {
 }
 
 // key is the key of an executable in the cache: the SHA-256 of the
-// checker's sources, the Go version, GOOS and GOARCH, the build
+// checker's sources, the toolchain (goVersion), the build
 // environment and the generated files, each with its length.
 func key(sources []genFile, v goVersion, files []genFile) string {
 	h := sha256.New()
@@ -257,7 +278,7 @@ func key(sources []genFile, v goVersion, files []genFile) string {
 		field([]byte(f.path))
 		field(f.content)
 	}
-	field([]byte(v.version + " " + v.goos + " " + v.goarch))
+	field([]byte(v.version + " " + v.goos + " " + v.goarch + " " + v.root + " " + v.tools))
 	field([]byte(strings.Join(BuildEnv, " ")))
 	for _, f := range files {
 		field([]byte(f.path))
