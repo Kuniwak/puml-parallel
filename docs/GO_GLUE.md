@@ -257,8 +257,9 @@ keyed, as in Python, by the function's name (`clause.FunctionOf`: the
 atom's text with each hole written `$_N`).
 
 The compiler reads these keys from the source of the checks module
-(`compile.EnvironmentOf`): `Module`'s last statement returns a
-`checks.Module` literal, and its `Environment` field, when given, is a map
+(`compile.EnvironmentOf`): `Module` is declared once, its last statement
+returns a `checks.Module` literal naming its fields, and its `Environment`
+field, when given, is a map
 literal whose keys are string literals. Any other form is a compile error
 at its position. An atom whose function is such a key is not compiled as
 Go; the module's environment answers it, so its text may be in any

@@ -25,8 +25,9 @@ func (e *EnvironmentError) Error() string {
 
 // EnvironmentOf are the keys of ENVIRONMENT of the checks module in dir,
 // sorted, read from its source: the function Module returns, as its last
-// statement, a checks.Module literal, whose Environment field, if any, is
-// a map literal keyed by string literals.
+// statement, a checks.Module literal naming its fields, whose Environment
+// field, if any, is a map literal keyed by string literals. Module is
+// declared once.
 func EnvironmentOf(dir string) ([]string, error) {
 	fset := token.NewFileSet()
 	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
@@ -44,6 +45,10 @@ func EnvironmentOf(dir string) ([]string, error) {
 		}
 		for _, d := range file.Decls {
 			if d, ok := d.(*ast.FuncDecl); ok && d.Recv == nil && d.Name.Name == "Module" {
+				if fn != nil {
+					p := fset.Position(d.Pos())
+					return nil, &EnvironmentError{File: p.Filename, Line: p.Line, Reason: fmt.Sprintf("Module is declared again; it is declared at %s", fset.Position(fn.Pos()))}
+				}
 				fn = d
 			}
 		}
@@ -72,7 +77,7 @@ func EnvironmentOf(dir string) ([]string, error) {
 	for _, elt := range lit.Elts {
 		kv, ok := elt.(*ast.KeyValueExpr)
 		if !ok {
-			continue
+			return nil, fail(elt, "the checks.Module literal Module returns must name its fields, for the compiler to find Environment")
 		}
 		if id, ok := kv.Key.(*ast.Ident); !ok || id.Name != "Environment" {
 			continue

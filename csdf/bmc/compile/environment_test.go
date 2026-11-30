@@ -53,6 +53,7 @@ func TestEnvironmentOfRefusesKeysItCannotRead(t *testing.T) {
 	}{
 		"a key that is no literal":          {body: "k := \"a\"\n\treturn checks.Module{Environment: map[string]checks.Given{k: checks.Leave()}}", line: 7, want: "string literal"},
 		"an environment that is no literal": {body: "return checks.Module{Environment: env()}", line: 6, want: "map literal"},
+		"a literal without field names":     {body: "return checks.Module{nil, nil, nil, nil, nil}", line: 6, want: "name its fields"},
 		"a module that is no literal":       {body: "var m checks.Module\n\treturn m", line: 7, want: "checks.Module literal"},
 	}
 	for name, tc := range tests {
@@ -64,5 +65,22 @@ func TestEnvironmentOfRefusesKeysItCannotRead(t *testing.T) {
 				t.Errorf("err = %v, want an EnvironmentError at line %d saying %q", err, tc.line, tc.want)
 			}
 		})
+	}
+}
+
+func TestEnvironmentOfRefusesTwoModuleFunctions(t *testing.T) {
+	// Setup
+	dir := moduleDir(t, "return checks.Module{}")
+	if err := os.WriteFile(filepath.Join(dir, "other.go"), []byte("package module\n\nfunc Module() int { return 0 }\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	_, err := EnvironmentOf(dir)
+
+	// Assert
+	var ee *EnvironmentError
+	if !errors.As(err, &ee) || !strings.Contains(err.Error(), "other.go:3") || !strings.Contains(err.Error(), "module.go:5") {
+		t.Errorf("err = %v, want an EnvironmentError naming both functions", err)
 	}
 }
