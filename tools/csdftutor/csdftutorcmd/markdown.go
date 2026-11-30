@@ -1,4 +1,4 @@
-package csdftutorialcmd
+package csdftutorcmd
 
 import (
 	"bytes"

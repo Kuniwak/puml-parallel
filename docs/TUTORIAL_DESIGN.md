@@ -25,7 +25,7 @@
 
 ```
 scenario.json ──┐
-steps/*.md ─────┼─> csdftutorial ──> tutorial.html（ブラウザだけで動く）
+steps/*.md ─────┼─> csdftutor ──> tutorial.html（ブラウザだけで動く）
 diagrams/*.puml ┘   ├ Markdown → HTML（goldmark、生成時）
                     ├ 図ごとに SVG・highlights・遷移表を作る（csdfreplweb と同じ Go コード）
                     └ 部品の JS とエンジンを 1 つずつ同梱する
@@ -224,7 +224,7 @@ csdfreplweb の `-prose` と同じく、誤りは場所を挙げて拒否する�
 
 - step は宣言形にする（§3.2）。
 - 言語は step ごとに指定でき、表示言語 → en → 原文言語の順に探す。日本語版を先に作り、英語版はそこから翻訳する。
-- 殻は新コマンド `tools/csdftutorial` にし、他のツールと同じ流儀で作る（options、help、csdfhelp への登録）。
+- 殻は新コマンド `tools/csdftutor` にし、他のツールと同じ流儀で作る（options、help、csdfhelp への登録）。
 - 完成したチュートリアルは GitHub Pages で公開する（`build.sh` に生成を足す）。
 
 - 図の状態名やイベント名は日本語で書く。英語版の図は別に用意する（2026-11-30）。

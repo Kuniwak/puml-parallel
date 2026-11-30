@@ -1,4 +1,4 @@
-package csdftutorialcmd
+package csdftutorcmd
 
 import (
 	"errors"
@@ -28,11 +28,11 @@ func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
 
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
-		flags := flag.NewFlagSet("csdftutorial", flag.ContinueOnError)
+		flags := flag.NewFlagSet("csdftutor", flag.ContinueOnError)
 		flags.SetOutput(inout.Stderr)
 		flags.Usage = func() {
 			w := flags.Output()
-			fmt.Fprintf(w, `Usage: csdftutorial [options] <scenario.json>
+			fmt.Fprintf(w, `Usage: csdftutor [options] <scenario.json>
 
 Writes a tutorial, a web page that walks through Composable State
 Diagrams one step at a time, to the standard output. The page is one HTML
@@ -84,8 +84,8 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdftutorial docs/tutorial/scenario.json > tutorial.html
-  $ csdftutorial -engine csdfreplweb-engine_9.0.0.wasm.gz docs/tutorial/scenario.json > tutorial.html
+  $ csdftutor docs/tutorial/scenario.json > tutorial.html
+  $ csdftutor -engine csdfreplweb-engine_9.0.0.wasm.gz docs/tutorial/scenario.json > tutorial.html
 `)
 		}
 
@@ -98,21 +98,21 @@ Examples:
 			if errors.Is(err, flag.ErrHelp) {
 				return &Options{Common: tools.CommonOptionsHelp}, nil
 			}
-			return nil, fmt.Errorf("csdftutorialcmd.NewParseOptionsFunc: parse failed: %w", err)
+			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: parse failed: %w", err)
 		}
 		commonOpts, err := tools.ValidateCommonOptions(&commonRawOpts)
 		if err != nil {
-			return nil, fmt.Errorf("csdftutorialcmd.NewParseOptionsFunc: validate common options failed: %w", err)
+			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: validate common options failed: %w", err)
 		}
 		if commonOpts.Version {
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 		argv, err := csdfreplwebcmd.SplitCommandLine(*pumlExec)
 		if err != nil {
-			return nil, fmt.Errorf("csdftutorialcmd.NewParseOptionsFunc: -puml-exec: %w", err)
+			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -puml-exec: %w", err)
 		}
 		if flags.NArg() != 1 {
-			return nil, errors.New("csdftutorialcmd.NewParseOptionsFunc: exactly one scenario file is required")
+			return nil, errors.New("csdftutorcmd.NewParseOptionsFunc: exactly one scenario file is required")
 		}
 		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, Engine: *engine}, nil
 	}

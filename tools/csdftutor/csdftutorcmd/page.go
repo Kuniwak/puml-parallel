@@ -1,4 +1,4 @@
-package csdftutorialcmd
+package csdftutorcmd
 
 import (
 	"embed"
@@ -62,29 +62,29 @@ type pageData struct {
 func WriteTutorial(w io.Writer, s *Scenario, pages map[string]replweb.Page, kit replweb.Kit) error {
 	shown, err := shownOf(s)
 	if err != nil {
-		return fmt.Errorf("csdftutorialcmd.WriteTutorial: %w", err)
+		return fmt.Errorf("csdftutorcmd.WriteTutorial: %w", err)
 	}
 	// json.Marshal writes <, > and & as \u escapes, so no </script> ends
 	// the scenario early.
 	encoded, err := json.Marshal(shown)
 	if err != nil {
-		return fmt.Errorf("csdftutorialcmd.WriteTutorial: %w", err)
+		return fmt.Errorf("csdftutorcmd.WriteTutorial: %w", err)
 	}
 	data := pageData{
 		Kit:       kit,
 		Lang:      html.EscapeString(s.SourceLang),
-		Generator: html.EscapeString("csdftutorial " + version.Version),
+		Generator: html.EscapeString("csdftutor " + version.Version),
 		Title:     html.EscapeString(s.Title[s.SourceLang]),
 		Scenario:  string(encoded),
 	}
 	for _, name := range slices.Sorted(maps.Keys(pages)) {
 		config, err := replweb.ConfigOf(pages[name])
 		if err != nil {
-			return fmt.Errorf("csdftutorialcmd.WriteTutorial: %s: %w", name, err)
+			return fmt.Errorf("csdftutorcmd.WriteTutorial: %s: %w", name, err)
 		}
 		var parts strings.Builder
 		if err := replweb.WriteAnimator(&parts, pages[name]); err != nil {
-			return fmt.Errorf("csdftutorialcmd.WriteTutorial: %s: %w", name, err)
+			return fmt.Errorf("csdftutorcmd.WriteTutorial: %s: %w", name, err)
 		}
 		data.Animators = append(data.Animators, animatorData{Name: html.EscapeString(name), HTML: parts.String(), Config: string(config)})
 	}
@@ -95,13 +95,13 @@ func WriteTutorial(w io.Writer, s *Scenario, pages map[string]replweb.Page, kit 
 	} {
 		bs, err := assets.ReadFile(path)
 		if err != nil {
-			return fmt.Errorf("csdftutorialcmd.WriteTutorial: %w", err)
+			return fmt.Errorf("csdftutorcmd.WriteTutorial: %w", err)
 		}
 		*field = string(bs)
 	}
 	tmpl, err := template.ParseFS(assets, "assets/tutorial.html.tmpl")
 	if err != nil {
-		return fmt.Errorf("csdftutorialcmd.WriteTutorial: %w", err)
+		return fmt.Errorf("csdftutorcmd.WriteTutorial: %w", err)
 	}
 	return tmpl.Execute(w, data)
 }

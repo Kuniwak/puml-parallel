@@ -36,7 +36,7 @@
   }
 
   function startTutorial() {
-    const scenario = JSON.parse(document.getElementById("csdftutorial-scenario").textContent);
+    const scenario = JSON.parse(document.getElementById("csdftutor-scenario").textContent);
     const steps = [];
     scenario.chapters.forEach((ch, c) => ch.steps.forEach((step, i) => steps.push({ chapter: c, index: i, step })));
     const part = (name) => document.querySelector('[data-part="' + name + '"]');
@@ -173,7 +173,7 @@
       const k = stepOfHash(steps, window.location.hash);
       if (k >= 0 && k !== current) enter(k);
     });
-    window.csdftutorial = { enter, steps, animators, current: () => current };
+    window.csdftutor = { enter, steps, animators, current: () => current };
     if (steps.length > 0) enter(Math.max(0, stepOfHash(steps, window.location.hash)));
   }
 

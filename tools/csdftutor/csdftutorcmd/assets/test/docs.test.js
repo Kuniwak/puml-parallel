@@ -16,7 +16,7 @@ test("every step of the tutorial of the repository can be shown", async () => {
   const stage = doc.querySelector("[data-part=tutorial-stage]");
   await waitFor(() => stage.dataset.shown === "0", "the first step", { window: w, timeout: 20000 });
   const failed = [];
-  for (let k = 0; k < w.csdftutorial.steps.length; k++) {
+  for (let k = 0; k < w.csdftutor.steps.length; k++) {
     if (k > 0) {
       doc.querySelector("[data-part=tutorial-next]").click();
       await waitFor(() => stage.dataset.shown === String(k), "the step " + k, { window: w, timeout: 20000 });

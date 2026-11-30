@@ -9,7 +9,7 @@ site="$1"
 bin="$(mktemp -d)"
 trap 'rm -rf "$bin"' EXIT
 go build -o "$bin/csdfreplweb" ./tools/csdfreplweb
-go build -o "$bin/csdftutorial" ./tools/csdftutorial
+go build -o "$bin/csdftutor" ./tools/csdftutor
 go build -o "$bin/csdfdecorate" ./tools/csdfdecorate
 go build -o "$bin/csdfparse" ./tools/csdfparse
 go build -o "$bin/csdfinclude" ./tools/csdfinclude
@@ -60,6 +60,6 @@ twin client_server en examples/valid/client_server.puml "$bmc/client_server_form
 twin vending_stock_ja ja "$bmc/vending_stock_ja.puml" "$bmc/vending_stock_ja_formal.puml" "$bmc/vending_stock_ja_formal_defs.py"
 
 # The tutorial of docs/tutorial.
-"$bin/csdftutorial" docs/tutorial/scenario.json > "$site/tutorial.html"
+"$bin/csdftutor" docs/tutorial/scenario.json > "$site/tutorial.html"
 
 cp "$(dirname "$0")/index.html" "$site/index.html"

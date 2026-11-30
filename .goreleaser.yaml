@@ -264,9 +264,9 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v9/version.Version={{ .Version }}
 
-  - id: csdftutorial
-    main: ./tools/csdftutorial/main.go
-    binary: csdftutorial
+  - id: csdftutor
+    main: ./tools/csdftutor/main.go
+    binary: csdftutor
     flags:
       - -tags=embedengine
     goos:
@@ -380,7 +380,7 @@ archives:
       - csdftranstable
       - csdfrefinement
       - csdfreplweb
-      - csdftutorial
+      - csdftutor
       - csdfrepld
       - csdfreplcmd
       - obligationirc

@@ -1,7 +1,7 @@
 # The tutorial
 
-`csdftutorial scenario.json > tutorial.html` writes the tutorial of this
-directory; `csdftutorial -help` gives the format of the scenario.
+`csdftutor scenario.json > tutorial.html` writes the tutorial of this
+directory; `csdftutor -help` gives the format of the scenario.
 
 - `scenario.json` lists the chapters and their steps: the text of each, the
   diagram it shows and what the animator of the diagram is put into.

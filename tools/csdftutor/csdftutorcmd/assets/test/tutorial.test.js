@@ -1,4 +1,4 @@
-// The page csdftutorial writes, opened as a reader opens it.
+// The page csdftutor writes, opened as a reader opens it.
 "use strict";
 
 const test = require("node:test");
@@ -9,8 +9,8 @@ const { runStart } = require("../tutorial.js");
 
 test.afterEach(closeAll);
 
-const SCENARIO = "tools/csdftutorial/csdftutorialcmd/testdata/scenario.json";
-const RENDER = path.join(ROOT, "tools/csdftutorial/csdftutorialcmd/testdata/render.sh");
+const SCENARIO = "tools/csdftutor/csdftutorcmd/testdata/scenario.json";
+const RENDER = path.join(ROOT, "tools/csdftutor/csdftutorcmd/testdata/render.sh");
 
 const part = (doc, name) => doc.querySelector("[data-part=" + name + "]");
 
@@ -30,8 +30,8 @@ function shown(w, k) {
 // animator is the animator shown, and the root of its parts.
 function animator(w) {
   const root = [...w.document.querySelectorAll("[data-part=tutorial-stage] > .animator")].find((r) => !r.hidden);
-  const [name] = [...w.csdftutorial.animators].find(([, a]) => a.root === root);
-  return { name, root, repl: w.csdftutorial.animators.get(name).repl };
+  const [name] = [...w.csdftutor.animators].find(([, a]) => a.root === root);
+  return { name, root, repl: w.csdftutor.animators.get(name).repl };
 }
 
 test("a row of steps starts at the first step of its chapter showing the same diagram", () => {

@@ -1,4 +1,4 @@
-package csdftutorialcmd
+package csdftutorcmd
 
 import (
 	"bytes"
@@ -37,7 +37,7 @@ func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered
 	if !strings.Contains(html, "<title>はじめて</title>") || !strings.Contains(html, `<html lang="ja">`) {
 		t.Error("the page is not titled in the source language")
 	}
-	m := regexp.MustCompile(`(?s)<script type="application/json" id="csdftutorial-scenario">(.*?)</script>`).FindStringSubmatch(html)
+	m := regexp.MustCompile(`(?s)<script type="application/json" id="csdftutor-scenario">(.*?)</script>`).FindStringSubmatch(html)
 	if m == nil {
 		t.Fatal("the page holds no scenario")
 	}

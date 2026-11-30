@@ -1,5 +1,5 @@
 // The global setup of the tests of the pages' JavaScript: it builds, once
-// a run, csdfreplweb, csdftutorial and the engine from the work tree into
+// a run, csdfreplweb, csdftutor and the engine from the work tree into
 // BUILD_DIR, from which the tests write the pages they open.
 "use strict";
 
@@ -14,7 +14,7 @@ function globalSetup() {
   fs.mkdirSync(BUILD_DIR, { recursive: true });
   const go = (args, env) => execFileSync("go", args, { cwd: ROOT, stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, ...env } });
   go(["build", "-o", path.join(BUILD_DIR, "csdfreplweb"), "./tools/csdfreplweb"]);
-  go(["build", "-o", path.join(BUILD_DIR, "csdftutorial"), "./tools/csdftutorial"]);
+  go(["build", "-o", path.join(BUILD_DIR, "csdftutor"), "./tools/csdftutor"]);
   go(["run", "./tools/replweb/internal/buildengine", "-o", BUILD_DIR]);
 }
 

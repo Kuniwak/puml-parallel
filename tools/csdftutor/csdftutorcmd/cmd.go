@@ -1,4 +1,4 @@
-package csdftutorialcmd
+package csdftutorcmd
 
 import (
 	"fmt"
@@ -28,21 +28,21 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		}
 		s, err := ReadScenario(opts.Scenario)
 		if err != nil {
-			return fmt.Errorf("csdftutorialcmd: %w", err)
+			return fmt.Errorf("csdftutorcmd: %w", err)
 		}
 		pages := map[string]replweb.Page{}
 		for _, name := range slices.Sorted(maps.Keys(s.Diagrams)) {
 			file := s.Diagrams[name]
 			page, d, err := replweb.ReadPage(file)
 			if err != nil {
-				return fmt.Errorf("csdftutorialcmd: diagram %s: %w", name, err)
+				return fmt.Errorf("csdftutorcmd: diagram %s: %w", name, err)
 			}
 			svg, err := render(opts.PumlExec, filepath.Dir(file), page.Diagram)
 			if err != nil {
-				return fmt.Errorf("csdftutorialcmd: diagram %s: %w", name, err)
+				return fmt.Errorf("csdftutorcmd: diagram %s: %w", name, err)
 			}
 			if pages[name], err = page.Drawn(svg, d); err != nil {
-				return fmt.Errorf("csdftutorialcmd: diagram %s: %w", name, err)
+				return fmt.Errorf("csdftutorcmd: diagram %s: %w", name, err)
 			}
 		}
 		engine, err := csdfreplwebcmd.LoadEngine(chooseEngine(opts))
@@ -51,7 +51,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		}
 		kit, err := replweb.KitOf(engine)
 		if err != nil {
-			return fmt.Errorf("csdftutorialcmd: %w", err)
+			return fmt.Errorf("csdftutorcmd: %w", err)
 		}
 		return WriteTutorial(inout.Stdout, s, pages, kit)
 	}

@@ -1763,12 +1763,12 @@ as the `csdfreplweb-engine_<version>.wasm.gz` attached to every release.
 
 ## A tutorial of diagrams
 
-`csdftutorial` writes a tutorial, one HTML file as `csdfreplweb` writes: a
+`csdftutor` writes a tutorial, one HTML file as `csdfreplweb` writes: a
 text at a time, written in Markdown, beside an animator of a diagram that
 the step puts into what it explains. Back and Next go from step to step.
 
 ```console
-$ csdftutorial docs/tutorial/scenario.json > tutorial.html
+$ csdftutor docs/tutorial/scenario.json > tutorial.html
 ```
 
 The scenario, a JSON file, names the diagrams and lists the chapters and
@@ -1779,7 +1779,7 @@ diagram it shows and, on entering it, the actions that walk the animator
 and edges emphasized and focused on. Entering a step starts the session
 again and walks the actions of every step of its chapter from the first in
 a row showing the same diagram, so a step shows the same whatever the
-reader did on the step before. `csdftutorial -help` gives the whole
+reader did on the step before. `csdftutor -help` gives the whole
 format. The tutorial of this repository is in
 [docs/tutorial](docs/tutorial).
 
