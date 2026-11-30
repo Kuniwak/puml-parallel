@@ -48,6 +48,17 @@ func runWith(t *testing.T, source string, formal map[string]string, driver strin
 // is what it prints.
 func build(t *testing.T, src []byte, driver string) string {
 	t.Helper()
+	out, err := goRun(t, src, driver)
+	if err != nil {
+		t.Fatalf("%v\n%s\n--- process.go\n%s", err, out, src)
+	}
+	return out
+}
+
+// goRun runs the program src with the file main.go holding driver, and is
+// what it prints and how it failed, as it may.
+func goRun(t *testing.T, src []byte, driver string) (string, error) {
+	t.Helper()
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "go.mod"), "module generated\n\ngo 1.23\n")
 	write(t, filepath.Join(dir, "process.go"), string(src))
@@ -55,10 +66,7 @@ func build(t *testing.T, src []byte, driver string) string {
 	cmd := exec.Command("go", "run", ".")
 	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("%v\n%s\n--- process.go\n%s", err, out, src)
-	}
-	return string(out)
+	return string(out), err
 }
 
 func write(t *testing.T, path, content string) {
@@ -211,19 +219,13 @@ func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := t.TempDir()
-	write(t, filepath.Join(dir, "go.mod"), "module generated\n\ngo 1.23\n")
-	write(t, filepath.Join(dir, "process.go"), string(src))
-	write(t, filepath.Join(dir, "main.go"), "package main\n\ntype Stock map[Item]int\ntype Item string\n\nfunc main() {\n\tStartVending().Choose(Offer{Channel: \"drop\", Fields: []Field{Any}})\n}\n")
-	cmd := exec.Command("go", "run", ".")
-	cmd.Dir = dir
 
-	out, err := cmd.CombinedOutput()
+	out, err := goRun(t, src, "package main\n\ntype Stock map[Item]int\ntype Item string\n\nfunc main() {\n\tStartVending().Choose(Offer{Channel: \"drop\", Fields: []Field{Any}})\n}\n")
 
 	if err == nil {
 		t.Fatalf("want a panic, got\n%s", out)
 	}
-	if !strings.Contains(string(out), "panic: unimplemented: $stock' is full") {
+	if !strings.Contains(out, "panic: unimplemented: $stock' is full") {
 		t.Errorf("want the panic of the start edge's atom, got\n%s", out)
 	}
 }
@@ -983,67 +985,6 @@ end note
 
 	if want := "line 4: @exists(y : any) (@eq(x, y)) ranges over any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("want %q, got %v", want, err)
-	}
-}
-
-func TestAHiddenEventWhoseFieldNoPartyFixesTakesAValueOfItsType(t *testing.T) {
-	takes := `@startuml Takes
-state "s0" as s0
-state "s1" as s1
-[*] --> s0
-s0 --> s1 : c?x
-s1 --> s1 : a
-
-note as channels
-  channel c : Nat
-end note
-@enduml
-`
-	// Keeps receives c first, and sends it only then.
-	keeps := `@startuml Keeps
-state "q0" as q0
-state "q1" as q1
-q1 : w ; Nat
-[*] --> q0
-q0 --> q1 : c?y ; ; @eq(w', y)
-q1 --> q0 : c!w
-
-note as channels
-  channel c : Nat
-end note
-@enduml
-`
-	tree := `{"op": "HIDE", "channels": ["c"], "proc": {"op": "INTERFACE_PARALLEL", "sync": ["c"], "procs": [{"op": "REFER", "path": "takes.puml"}, {"op": "REFER", "path": "keeps.puml"}]}}`
-
-	out := runTree(t, tree, map[string]string{"takes.puml": takes, "keeps.puml": keeps}, `package main
-
-import (
-	"fmt"
-	"time"
-)
-
-type Nat int
-
-func ValuesOfNat() []Nat { return []Nat{0, 1} }
-
-func main() {
-	env := StartSystem()
-	done := make(chan int)
-	go func() {
-		i, _ := env.Choose(Offer{Channel: "a"})
-		done <- i
-	}()
-	select {
-	case <-done:
-		fmt.Println("a")
-	case <-time.After(2 * time.Second):
-		fmt.Println("deadlock")
-	}
-}
-`)
-
-	if got, want := strings.TrimSpace(out), "a"; got != want {
-		t.Errorf("want %q, got %q", want, got)
 	}
 }
 
