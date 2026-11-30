@@ -163,7 +163,7 @@ func agree(o Offer, others []*Party, chosen []int) ([]any, bool) {
 			if !a.Fields[f].fixed {
 				continue
 			}
-			if fixed && !reflect.DeepEqual(values[f], a.Fields[f].value) {
+			if fixed && !Equal(values[f], a.Fields[f].value) {
 				return nil, false
 			}
 			values[f], fixed = a.Fields[f].value, true
@@ -179,3 +179,7 @@ func agree(o Offer, others []*Party, chosen []int) ([]any, bool) {
 	}
 	return values, true
 }
+
+// Equal says whether a and b are one value: deeply equal, as maps and
+// records are compared by what they hold. Events agree on a field by it.
+func Equal[T any](a, b T) bool { return reflect.DeepEqual(a, b) }
