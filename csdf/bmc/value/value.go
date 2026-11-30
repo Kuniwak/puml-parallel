@@ -29,6 +29,7 @@ const (
 // Value is an immutable value of the checker's model.
 type Value struct {
 	kind  Kind
+	kept  uint32 // the Interner that kept v, by its number; 0 for none
 	hash  uint64
 	num   uint64   // a truth value's 0 or 1, an int64's bits, a float's bits
 	str   string   // a string's text, a big integer's decimal text, a rec's state
@@ -176,6 +177,10 @@ func (r *Value) Fields() *Value { return r.rec }
 
 // Str is the text of the string v.
 func (v *Value) Str() string { return v.str }
+
+// Elems are the elements of a tuple, in order, or of a set, in their order
+// (Compare). They are v's own: the caller must not change them.
+func (v *Value) Elems() []*Value { return v.elems }
 
 // Len is the number of elements of a tuple or a set, or of entries of a
 // map.
