@@ -111,9 +111,13 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return err
 		}
+		sourceOf, err := replweb.SourceOf(name, source, includes, d)
+		if err != nil {
+			return fmt.Errorf("csdfreplwebcmd: %w", err)
+		}
 		return replweb.WriteStaticPage(inout.Stdout, replweb.Page{
 			Title: title, Path: name, Diagram: []byte(source), Includes: includes, SVG: svg, Highlights: highlights,
-			Python: python, Shapes: shapes, Prose: prose, Index: replweb.IndexOf(d), Table: replweb.TableOf(d),
+			Python: python, Shapes: shapes, Prose: prose, Index: replweb.IndexOf(d), Table: replweb.TableOf(d), Source: sourceOf,
 		}, engine)
 	}
 }

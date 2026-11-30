@@ -80,7 +80,7 @@ func TestMainHighlightsTheLocalDiagramsOfAPromotion(t *testing.T) {
 	}
 }
 
-func TestMainCarriesTheIndexAndTheTableOfTheDiagram(t *testing.T) {
+func TestMainCarriesTheIndexTheTableAndTheSourceOfTheDiagram(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
@@ -98,6 +98,9 @@ func TestMainCarriesTheIndexAndTheTableOfTheDiagram(t *testing.T) {
 	}
 	if !strings.Contains(spy.Stdout.String(), `"text":"→ vmCoinsInserted","goto":"vmCoinsInserted"`) {
 		t.Error("the page does not hold the table of the diagram")
+	}
+	if !strings.Contains(spy.Stdout.String(), `"source":{"files":[{"path":"vending_machine.puml","text":"@startuml`) {
+		t.Error("the page does not hold the source of the diagram")
 	}
 }
 

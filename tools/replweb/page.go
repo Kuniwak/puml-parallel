@@ -67,6 +67,9 @@ type Page struct {
 	// Table is TableOf the diagram, which the page shows beside the
 	// drawing; nil shows none.
 	Table *Table
+	// Source is SourceOf the diagram, which the page shows beside the
+	// drawing.
+	Source Source
 }
 
 // Python is what the page's Python reads to suggest values: Pyodide from
@@ -150,6 +153,8 @@ type config struct {
 	Index Index `json:"index"`
 	// Table is the page's Table.
 	Table *Table `json:"table,omitempty"`
+	// Source is the page's Source.
+	Source Source `json:"source"`
 }
 
 // pageData fills page.html.tmpl; every field is put in as it is, so each
@@ -186,6 +191,7 @@ func writePage(w io.Writer, page Page, transport string, engine Engine) error {
 		Prose:       page.Prose,
 		Index:       page.Index,
 		Table:       page.Table,
+		Source:      page.Source,
 	})
 	if err != nil {
 		return err

@@ -275,3 +275,22 @@ func TestWriteStaticPageCarriesTheTable(t *testing.T) {
 		t.Errorf("table mismatch (-want +got):\n%s", diff)
 	}
 }
+
+func TestWriteStaticPageCarriesTheSource(t *testing.T) {
+	// Setup
+	source := Source{Files: []SourceFile{{Path: "a.puml", Text: "@startuml\n@enduml\n", States: map[string][]int{"s": {2}}}}}
+
+	// Execute
+	html := writeTestPage(t, Page{Title: "t", SVG: []byte("<svg></svg>"), Source: source})
+
+	// Assert
+	var config struct {
+		Source Source `json:"source"`
+	}
+	if err := json.Unmarshal([]byte(scriptOf(t, html, "csdfrepl-config")), &config); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(source, config.Source); diff != "" {
+		t.Errorf("source mismatch (-want +got):\n%s", diff)
+	}
+}
