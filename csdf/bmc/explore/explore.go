@@ -347,7 +347,7 @@ func (w *walk) label(e *edge, before map[string]*value.Value) string {
 	}
 	parts := make([]string, len(e.fields))
 	for i, f := range e.fields {
-		parts[i] = f.Name + "=" + shownValue(before[f.Name])
+		parts[i] = f.Name + "=" + value.PythonStr(before[f.Name])
 	}
 	return e.channel + "(" + strings.Join(parts, ", ") + ")"
 }
