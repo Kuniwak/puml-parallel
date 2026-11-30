@@ -12,6 +12,32 @@ var (
 // Int is the integer i.
 func Int(i int64) *value.Value { return value.Int(i) }
 
+// Bool is the truth value b.
+func Bool(b bool) *value.Value { return value.Bool(b) }
+
+// Float is the float f; NaN and the infinities are no values, a
+// ValueError.
+func Float(f float64) *value.Value {
+	v, err := value.Float(f)
+	if err != nil {
+		throw(ValueError, "%v", err)
+	}
+	return v
+}
+
+// SetOf is the set of elems, each kept once (frozenset of them).
+func SetOf(elems ...*value.Value) *value.Value { return value.Set(elems...) }
+
+// Range is range(lo, hi): the tuple of the integers from lo up to hi, hi
+// left out.
+func Range(lo, hi int64) *value.Value {
+	var elems []*value.Value
+	for i := lo; i < hi; i++ {
+		elems = append(elems, value.Int(i))
+	}
+	return value.Tuple(elems...)
+}
+
 // Str is the string s.
 func Str(s string) *value.Value { return value.String(s) }
 
