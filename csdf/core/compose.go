@@ -18,11 +18,15 @@ import (
 // it, and two sent fields are equal, a builtin @eq. A substitution that
 // would capture a name of that side is refused, as is a state variable both
 // sides hold.
+//
+// The composite terminates as CSP's does, once both sides have (Roscoe's
+// distributed termination): an end edge of a side is a τ step of the
+// composite to a state where that side has terminated, and the composite
+// has one end edge, from the state where both have.
 func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
-	if len(l.Ends) > 0 || len(r.Ends) > 0 {
-		return nil, fmt.Errorf("core.Compose: a diagram with end edges is not composed yet")
-	}
 	r = renamedApart(l, r)
+	l, lt := terminating(l)
+	r, rt := terminating(r)
 	channels, err := sharedChannels(l.Channels, r.Channels)
 	if err != nil {
 		return nil, fmt.Errorf("core.Compose: %w", err)
@@ -85,7 +89,37 @@ func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
 			out.Edges = append(out.Edges, e)
 		}
 	}
+	if lt != "" && rt != "" {
+		out.Ends = []End{{Src: pair(lt, rt)}}
+	}
 	return out, nil
+}
+
+// terminating is d with each end edge a τ edge to a state where d has
+// terminated, which holds no variable and has no edge out, and that state;
+// d itself and "" when d has no end edge.
+func terminating(d *Diagram) (*Diagram, string) {
+	if len(d.Ends) == 0 {
+		return d, ""
+	}
+	taken := map[string]bool{}
+	for _, s := range d.States {
+		taken[s] = true
+	}
+	done := clause.Fresh(taken, "terminated")
+	out := *d
+	out.States = append(slices.Clone(d.States), done)
+	out.Labels = maps.Clone(d.Labels)
+	if out.Labels == nil {
+		out.Labels = map[string]string{}
+	}
+	out.Labels[done] = "✓"
+	out.Edges = slices.Clone(d.Edges)
+	for _, e := range d.Ends {
+		out.Edges = append(out.Edges, Edge{Src: e.Src, Dst: done, Event: Event{Channel: Tau}, Guard: e.Guard})
+	}
+	out.Ends = nil
+	return &out, done
 }
 
 // renamedApart is r with each state variable that l also holds renamed to
@@ -171,6 +205,11 @@ func renamedApart(l, r *Diagram) *Diagram {
 	for i, e := range r.Edges {
 		e.Guard, e.Post = in(e.Guard, e.Event.Fields), in(e.Post, e.Event.Fields)
 		out.Edges[i] = e
+	}
+	out.Ends = make([]End, len(r.Ends))
+	for i, e := range r.Ends {
+		e.Guard = in(e.Guard, nil)
+		out.Ends[i] = e
 	}
 	return &out
 }
