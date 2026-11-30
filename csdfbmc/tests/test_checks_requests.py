@@ -1,9 +1,12 @@
 """csdfbmc.checks_requests answers what a walk asks of the checks module,
 besides the glue's atoms, as the walk itself computes it."""
+import io
+import json
 import unittest
 
 from csdfbmc.checks import Checks
 from csdfbmc.checks_requests import checks_handler
+from csdfbmc.protocol import serve
 from csdfbmc.python_glue import evaluator
 from csdfbmc.values import on_demand_record, record, sample
 
@@ -162,6 +165,47 @@ class InvariantsTest(unittest.TestCase):
 
         # Assert
         self.assertEqual({"results": [[], ["low", "pos"]]}, answer)
+
+
+def over_lines(checks: Checks, requests: list[dict]) -> list[dict]:
+    stdin = io.StringIO("".join(json.dumps(r) + "\n" for r in [HELLO] + requests))
+    stdout = io.StringIO()
+    serve(checks_handler(evaluator([]), checks), stdin, stdout)
+    return [json.loads(line) for line in stdout.getvalue().splitlines()][1:]
+
+
+class WireTest(unittest.TestCase):
+    def test_the_values_of_checks_cross_in_the_tagged_encoding(self):
+        # Setup
+        checks = Checks(types={"P": sample([(1, 2)], beyond=[(2, 1)]), "R": record(k=[1])}, ghosts={"seen": (set(), {})})
+
+        # Execute
+        answer, = over_lines(checks, [{"op": "checks"}])
+
+        # Assert
+        self.assertEqual(({"domain": {"values": [{"tuple": [1, 2]}], "beyond": [{"tuple": [2, 1]}]},
+                           "wider": {"values": [{"tuple": [1, 2]}, {"tuple": [2, 1]}]}},
+                          {"domain": {"values": [{"map": [["k", 1]]}], "record": {"k": {"values": [1]}}}},
+                          {"set": []}),
+                         (answer["types"]["P"], answer["types"]["R"], answer["ghosts"][0]["initial"]))
+
+    def test_the_bindings_and_the_values_of_ghosts_and_apply_cross_in_the_tagged_encoding(self):
+        # Setup
+        checks = Checks(types={}, environment={"pair": lambda x: (x, x)},
+                        ghosts={"seen": (set(), {"add": lambda seen, n: seen | {n}})}, invariants={"few": lambda seen: len(seen) < 2})
+
+        # Execute
+        applied, ghosts, broken = over_lines(checks, [
+            {"op": "apply", "function": "pair", "values": [[{"tuple": [1]}]]},
+            {"op": "ghosts", "event": "add", "envs": [{"seen": {"set": [1]}, "n": {"tuple": [2]}}]},
+            {"op": "invariants", "envs": [{"seen": {"set": [1, 2]}}]},
+        ])
+
+        # Assert
+        self.assertEqual(({"results": [{"tuple": [{"tuple": [1]}, {"tuple": [1]}]}]},
+                          {"results": [[{"set": [1, {"tuple": [2]}]}]]},
+                          {"results": [["few"]]}),
+                         (applied, ghosts, broken))
 
 
 if __name__ == "__main__":

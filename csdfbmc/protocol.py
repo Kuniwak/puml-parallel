@@ -34,6 +34,45 @@ without walking any state (csdflint, given a glue):
   {"ok": false, "why": MESSAGE}: whether the atom is one of the glue's
   language in that role, as far as the glue can tell without values.
 
+Five more are optional, for a walk run outside Python, which asks the
+checks module (csdfbmc.checks) what it asks the glue, over the same
+session; a glue started with a checks module answers them
+(csdfbmc.checks_requests, csdfbmc.serve --checks), and its hello lists
+them all. They carry no atom. A BINDING is {NAME: VALUE, ...}: the ghosts
+by name and the state variables before the step, and on a step the
+event's parameters too, each instance of a family as the map of all its
+fields.
+
+- {"op": "checks"} -> {"types": {TYPE: {"domain": DOMAIN, "wider":
+  DOMAIN}, ...}, "symmetric": [TYPE, ...], "ghosts": [{"name": NAME,
+  "initial": VALUE, "updates": {EVENT: READS, ...}}, ...], "invariants":
+  [{"name": NAME, "reads": READS}, ...], "environment": {FUNCTION: true |
+  false | "function" | null, ...}}, once, before the walk. A DOMAIN is the
+  values of a type of TYPES: {"values": [VALUE, ...]} when it lists them,
+  with "beyond": [VALUE, ...] when they are a sample (csdfbmc.values.sample),
+  with "record": {FIELD: DOMAIN, ...} when they are the records of those
+  parts, and {"on_demand_record": {FIELD: DOMAIN, ...}} alone when they are
+  never listed. "wider", only for a type that is or is built of a sample,
+  is its domain with each sample extended by the values beyond it. The
+  ghosts and the invariants come in the order of the module; READS is the
+  names an update or an invariant reads, sorted, or null when it takes any
+  keyword. "environment" says how ENVIRONMENT gives each function it
+  declares: a truth value, a function of its arguments, or nothing, which
+  leaves it to --env.
+- {"op": "decide", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
+  {"results": [true | false | null, ...]}: per list of values of its
+  arguments, as a glue sees them, the value ENVIRONMENT gives the function,
+  null where it leaves it to --env.
+- {"op": "apply", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
+  {"results": [VALUE, ...]}: per list of values, the value of the function a
+  term applies, each instance in it as the map of its fields.
+- {"op": "ghosts", "event": EVENT, "envs": [BINDING, ...]} -> {"results":
+  [[VALUE, ...], ...]}: per binding of a step of the event, the value of
+  every ghost after it, in order.
+- {"op": "invariants", "envs": [BINDING, ...]} -> {"results": [[NAME, ...],
+  ...]}: per binding of a state, the invariants it breaks among those whose
+  every name it binds, in order.
+
 What an atom reads is its holes, which the tools know themselves, so the
 protocol asks nothing about it. Which atoms are functions of the environment
 is the checks module's to say (csdfbmc.environment); every other atom is
@@ -143,30 +182,69 @@ def _values_from_wire(values: list[list]) -> list[list]:
     return [[from_wire(v) for v in vs] for vs in values]
 
 
+def _envs(request: dict, value: Callable) -> dict:
+    """request with the values of each binding of "envs" mapped by value."""
+    if "envs" in request:
+        return dict(request, envs=[{n: value(v) for n, v in env.items()} for env in request["envs"]])
+    return request
+
+
 def request_to_wire(request: dict) -> dict:
     if "values" in request:
-        return dict(request, values=_values_to_wire(request["values"]))
-    return request
+        request = dict(request, values=_values_to_wire(request["values"]))
+    return _envs(request, to_wire)
 
 
 def request_from_wire(request: dict) -> dict:
     if "values" in request:
-        return dict(request, values=_values_from_wire(request["values"]))
-    return request
+        request = dict(request, values=_values_from_wire(request["values"]))
+    return _envs(request, from_wire)
+
+
+def _domain(domain: dict, value: Callable) -> dict:
+    """A domain of the checks request with its values mapped by value."""
+    out = dict(domain)
+    for key in ("values", "beyond"):
+        if key in out:
+            out[key] = [value(v) for v in out[key]]
+    for key in ("record", "on_demand_record"):
+        if key in out:
+            out[key] = {k: _domain(d, value) for k, d in out[key].items()}
+    return out
+
+
+def _checks(answer: dict, value: Callable) -> dict:
+    """An answer to checks with its values mapped by value."""
+    types = {t: {k: _domain(d, value) for k, d in entry.items()} for t, entry in answer["types"].items()}
+    ghosts = [dict(g, initial=value(g["initial"])) for g in answer["ghosts"]]
+    return dict(answer, types=types, ghosts=ghosts)
+
+
+def _answer(request: dict, answer: dict, value: Callable) -> dict:
+    """answer to request with its values mapped by value: the results of a
+    post and of ghosts are lists of values, those of apply values, and an
+    answer to checks holds values in its types and ghosts."""
+    op = request.get("op")
+    if "error" in answer:
+        return answer
+    if op == "post" and "results" in answer:
+        return dict(answer, results=[[[value(v) for v in vs] for vs in r] for r in answer["results"]])
+    if op == "ghosts" and "results" in answer:
+        return dict(answer, results=[[value(v) for v in vs] for vs in answer["results"]])
+    if op == "apply" and "results" in answer:
+        return dict(answer, results=[value(v) for v in answer["results"]])
+    if op == "checks" and "types" in answer:
+        return _checks(answer, value)
+    return answer
 
 
 def answer_to_wire(request: dict, answer: dict) -> dict:
-    """answer to request in the tagged encoding: the results of a post are
-    lists of values."""
-    if request.get("op") == "post" and "results" in answer:
-        return dict(answer, results=[_values_to_wire(r) for r in answer["results"]])
-    return answer
+    """answer to request in the tagged encoding."""
+    return _answer(request, answer, to_wire)
 
 
 def answer_from_wire(request: dict, answer: dict) -> dict:
-    if request.get("op") == "post" and "results" in answer:
-        return dict(answer, results=[_values_from_wire(r) for r in answer["results"]])
-    return answer
+    return _answer(request, answer, from_wire)
 
 
 # Handle: what a glue is to the checker, a function from a request to its
