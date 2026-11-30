@@ -3,8 +3,7 @@
 (function (ns) {
   "use strict";
 
-  const MESSAGES = globalThis.CSDFREPL_MESSAGES;
-  const { chooseLanguage, translate, transports, createRepl } = ns;
+  const { translate, transports, createRepl } = ns;
 
   // runStart is the first step of the row of steps that k is in, of one
   // chapter and showing one diagram: entering k walks the actions of each
@@ -40,14 +39,9 @@
     const steps = [];
     scenario.chapters.forEach((ch, c) => ch.steps.forEach((step, i) => steps.push({ chapter: c, index: i, step })));
     const part = (name) => document.querySelector('[data-part="' + name + '"]');
-    // A reader who asks for no language is shown the tutorial in one its
-    // texts are written in: the browser's, else the source language.
-    const written = Object.keys(MESSAGES).filter((code) => steps.some((s) => s.step.html[code] !== undefined));
-    let language = chooseLanguage(written, MESSAGES[scenario.source_lang] ? scenario.source_lang : "en");
+    // The tutorial is written in one language, its texts chosen in it.
+    const language = scenario.language;
     const t = (id, args) => translate(language, id, args);
-    // shown is the text of texts in the language shown, else in English,
-    // else in the language the tutorial is written in.
-    const shown = (texts) => texts[language] !== undefined ? texts[language] : texts.en !== undefined ? texts.en : texts[scenario.source_lang] || "";
 
     let transport = null;
     const engine = () => transport || (transport = transports.wasm());
@@ -121,16 +115,15 @@
     }
 
     // render shows the header, the text of the current step and the way
-    // on, in the language shown.
+    // on.
     function render() {
-      document.documentElement.lang = language;
-      const title = shown(scenario.title);
+      const title = scenario.title;
       part("tutorial-title").textContent = title;
       document.title = title;
       for (const node of document.querySelectorAll("header [data-msg], .tutorial-nav [data-msg]")) node.textContent = t(node.dataset.msg);
       const contents = part("tutorial-contents");
       contents.replaceChildren(...scenario.chapters.map((ch, c) => {
-        const group = el("optgroup", { label: t("tutorial.chapter", { n: c + 1, title: shown(ch.title) }) });
+        const group = el("optgroup", { label: t("tutorial.chapter", { n: c + 1, title: ch.title }) });
         ch.steps.forEach((s, i) => {
           const k = steps.findIndex((x) => x.chapter === c && x.index === i);
           const option = el("option", { value: String(k), text: t("tutorial.step", { chapter: c + 1, step: i + 1 }) });
@@ -142,33 +135,17 @@
       if (current < 0) return;
       const { chapter, step } = steps[current];
       const text = part("tutorial-text");
-      text.replaceChildren(el("p", { class: "tutorial-chapter", text: t("tutorial.chapter", { n: chapter + 1, title: shown(scenario.chapters[chapter].title) }) }));
+      text.replaceChildren(el("p", { class: "tutorial-chapter", text: t("tutorial.chapter", { n: chapter + 1, title: scenario.chapters[chapter].title }) }));
       const body = el("div", { class: "tutorial-body" });
       // The HTML is goldmark's of the step's Markdown, which leaves out any
       // HTML written in it.
-      body.innerHTML = shown(step.html);
+      body.innerHTML = step.html;
       text.appendChild(body);
       part("tutorial-prev").disabled = current === 0;
       part("tutorial-next").disabled = current === steps.length - 1;
       part("tutorial-progress").textContent = t("tutorial.progress", { n: current + 1, total: steps.length });
     }
 
-    function setupLanguages() {
-      const select = part("language");
-      for (const code of Object.keys(MESSAGES)) {
-        const option = el("option", { value: code, text: MESSAGES[code]["language.name"] });
-        if (code === language) option.selected = true;
-        select.appendChild(option);
-      }
-      select.addEventListener("change", () => {
-        language = select.value;
-        try { window.localStorage.setItem("csdfrepl.language", language); } catch (e) { /* storage may be blocked */ }
-        for (const a of animators.values()) a.repl.setLanguage(language);
-        render();
-      });
-    }
-
-    setupLanguages();
     part("tutorial-prev").addEventListener("click", () => { if (current > 0) enter(current - 1); });
     part("tutorial-next").addEventListener("click", () => { if (current < steps.length - 1) enter(current + 1); });
     part("tutorial-contents").addEventListener("change", (e) => enter(Number(e.target.value)));

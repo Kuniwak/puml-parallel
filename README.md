@@ -1790,7 +1790,9 @@ diagram it shows and, on entering it, the actions that walk the animator
 and edges emphasized and focused on. Entering a step starts the session
 again and walks the actions of every step of its chapter from the first in
 a row showing the same diagram, so a step shows the same whatever the
-reader did on the step before. `csdftutor -help` gives the whole
+reader did on the step before. The page is written in the language
+`-lang` gives (English unless told otherwise), each text in it, else in
+English, else in the source language. `csdftutor -help` gives the whole
 format. The tutorial of this repository is in
 [docs/tutorial](docs/tutorial), published on
 [GitHub Pages](https://kuniwak.github.io/puml-parallel/) with its drawings

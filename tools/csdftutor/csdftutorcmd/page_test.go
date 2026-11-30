@@ -21,7 +21,7 @@ func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered
 	var buf bytes.Buffer
 
 	// Execute
-	err = WriteTutorial(&buf, s, pages, replweb.Kit{Engine: "ENGINE"})
+	err = WriteTutorial(&buf, s, "ja", pages, replweb.Kit{Engine: "ENGINE"})
 
 	// Assert
 	if err != nil {
@@ -35,17 +35,17 @@ func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered
 		t.Error("the page holds no config of vm")
 	}
 	if !strings.Contains(html, "<title>はじめて</title>") || !strings.Contains(html, `<html lang="ja">`) {
-		t.Error("the page is not titled in the source language")
+		t.Error("the page is not titled in its language")
 	}
 	m := regexp.MustCompile(`(?s)<script type="application/json" id="csdftutor-scenario">(.*?)</script>`).FindStringSubmatch(html)
 	if m == nil {
 		t.Fatal("the page holds no scenario")
 	}
 	var got struct {
-		SourceLang string `json:"source_lang"`
-		Chapters   []struct {
+		Language string `json:"language"`
+		Chapters []struct {
 			Steps []struct {
-				HTML    map[string]string `json:"html"`
+				HTML    string            `json:"html"`
 				Diagram string            `json:"diagram"`
 				Actions []json.RawMessage `json:"actions"`
 			} `json:"steps"`
@@ -55,7 +55,30 @@ func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered
 		t.Fatal(err)
 	}
 	step := got.Chapters[0].Steps[0]
-	if got.SourceLang != "ja" || step.HTML["ja"] != "<h1>状態とは</h1>\n" || step.Diagram != "vm" || len(step.Actions) != 2 {
+	if got.Language != "ja" || step.HTML != "<h1>状態とは</h1>\n" || step.Diagram != "vm" || len(step.Actions) != 2 {
 		t.Errorf("scenario = %+v", got)
+	}
+}
+
+func TestShownTextIsInTheLanguageOfThePageElseInEnglishElseInTheSourceLanguage(t *testing.T) {
+	tests := map[string]struct {
+		texts Texts
+		lang  string
+		want  string
+	}{
+		"in the language":     {texts: Texts{"ja": "a", "en": "b"}, lang: "ja", want: "ja"},
+		"in English":          {texts: Texts{"ja": "a", "en": "b"}, lang: "fr", want: "en"},
+		"in the source alone": {texts: Texts{"ja": "a"}, lang: "en", want: "ja"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := shownText(tc.texts, tc.lang, "ja")
+
+			// Assert
+			if got != tc.want {
+				t.Errorf("shownText = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

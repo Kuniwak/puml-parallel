@@ -4,8 +4,6 @@
 // diagram writes them.
 window.CSDFREPL_MESSAGES = {
   en: {
-    "language.name": "English",
-    "language.label": "Language",
     "app.title": "Try out {name}",
     "app.loading": "Starting…",
     "event.tag": "event",
@@ -136,8 +134,6 @@ window.CSDFREPL_MESSAGES = {
     "error.generic": "Something went wrong: {message}"
   },
   ja: {
-    "language.name": "日本語",
-    "language.label": "言語",
     "app.title": "{name} を動かしてみる",
     "app.loading": "起動しています…",
     "event.tag": "イベント",

@@ -36,12 +36,13 @@ function writePage(file, svg, args) {
 }
 
 // tutorialOf is the page csdftutor writes of the scenario file
-// (relative to the root of the work tree), drawn by the command render.
-function tutorialOf(file, render) {
-  const key = JSON.stringify(["tutorial", file, render]);
+// (relative to the root of the work tree), drawn by the command render,
+// given the options args.
+function tutorialOf(file, render, args = []) {
+  const key = JSON.stringify(["tutorial", file, render, args]);
   if (!pages.has(key)) {
     pages.set(key, execFileSync(path.join(BUILD_DIR, "csdftutor"), [
-      "-engine", path.join(BUILD_DIR, "engine.wasm.gz"), "-puml-exec", render, path.join(ROOT, file),
+      "-engine", path.join(BUILD_DIR, "engine.wasm.gz"), "-puml-exec", render, ...args, path.join(ROOT, file),
     ], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 }));
   }
   return pages.get(key);

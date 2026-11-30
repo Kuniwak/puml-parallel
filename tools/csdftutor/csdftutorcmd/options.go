@@ -4,8 +4,10 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v9/cli"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v9/tools"
 	"github.com/Kuniwak/puml-parallel/v9/tools/csdfreplweb/csdfreplwebcmd"
 )
@@ -21,6 +23,8 @@ type Options struct {
 	// Engine is the WebAssembly file of the engine the page carries, or ""
 	// for the one the binary embeds or builds, as csdfreplweb -engine.
 	Engine string
+	// Language is the language the tutorial is written in, en or ja.
+	Language string
 }
 
 // CommonOptions returns the parsed common options.
@@ -60,8 +64,9 @@ The scenario is a JSON file:
 
 Every path is read relative to the scenario. A title or a text is given
 by the language it is written in (en or ja), and in source_lang at
-least; the page shows it in the language chosen, else in English, else
-in source_lang. A text is a Markdown file (CommonMark with GitHub's
+least. The page is written in the language -lang gives, English unless
+told otherwise, and offers no other: it shows each title and text in that
+language, else in English, else in source_lang. A text is a Markdown file (CommonMark with GitHub's
 tables and footnotes), whose HTML is left out.
 
 Entering a step starts the session of its diagram again and walks it by
@@ -93,6 +98,7 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
 		pumlExec := flags.String("puml-exec", csdfreplwebcmd.DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
+		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -114,6 +120,9 @@ Examples:
 		if flags.NArg() != 1 {
 			return nil, errors.New("csdftutorcmd.NewParseOptionsFunc: exactly one scenario file is required")
 		}
-		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, Engine: *engine}, nil
+		if _, ok := animation.PhrasesOf(*lang); !ok {
+			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
+		}
+		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, Engine: *engine, Language: *lang}, nil
 	}
 }

@@ -53,6 +53,6 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		if err != nil {
 			return fmt.Errorf("csdftutorcmd: %w", err)
 		}
-		return WriteTutorial(inout.Stdout, s, pages, kit)
+		return WriteTutorial(inout.Stdout, s, opts.Language, pages, kit)
 	}
 }

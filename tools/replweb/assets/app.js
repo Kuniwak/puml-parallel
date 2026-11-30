@@ -8,10 +8,10 @@
   const MESSAGES = globalThis.CSDFREPL_MESSAGES;
   const { translate } = ns;
   // createRepl makes an animator of the diagram config describes in root,
-  // which holds its parts (data-part), shown in initialLanguage. Its start
+  // which holds its parts (data-part), shown in language. Its start
   // takes connect, which answers the transport it talks to the engine
   // through.
-  function createRepl({ root, config, language: initialLanguage }) {
+  function createRepl({ root, config, language }) {
     const highlights = config.highlights || { states: {}, links: {} };
 
     const families = highlights.families || {};
@@ -28,8 +28,6 @@
       return root.querySelector('[data-part="' + name + '"]');
     }
 
-    let language = initialLanguage;
-
     function t(id, args) {
       return translate(language, id, args);
     }
@@ -37,11 +35,6 @@
     function errorText(resp) {
       if (resp.code && MESSAGES.en["error." + resp.code]) return t("error." + resp.code, resp.args || {});
       return t("error.generic", { message: resp.error || "" });
-    }
-
-    function setLanguage(chosen) {
-      language = chosen;
-      render();
     }
 
     // ---- State ----
@@ -350,7 +343,7 @@
       }
     }
 
-    return { app, session, render, start, setLanguage, ready, on, view: () => sess.view, enter, choose: chooseEvent, back, toStart, reset, setUI, emphasize, focus, setView };
+    return { app, session, render, start, ready, on, view: () => sess.view, enter, choose: chooseEvent, back, toStart, reset, setUI, emphasize, focus, setView };
   }
 
   ns.createRepl = createRepl;

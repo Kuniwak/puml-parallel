@@ -54,14 +54,7 @@ test("the first step shows its text in the language of the reader, and its anima
   assert.equal(part(doc, "tutorial-prev").disabled, true);
 });
 
-test("a reader asking no language is shown a tutorial written only in Japanese in Japanese, the words around its texts included", async () => {
-  const w = open(tutorialOf("tools/csdftutor/csdftutorcmd/testdata/scenario_ja.json", RENDER), { url: "http://localhost/tutorial.html" });
-  await shown(w, 0);
-  assert.equal(w.document.documentElement.lang, "ja");
-  assert.equal(part(w.document, "tutorial-next").textContent, "次へ");
-});
-
-test("a text not written in the language of the reader is shown in the source language", async () => {
+test("a text not written in the language of the tutorial, nor in English, is shown in the source language", async () => {
   const { w, doc } = await opened();
   part(doc, "tutorial-next").click();
   await shown(w, 1);
@@ -113,12 +106,13 @@ test("choosing a step in the contents shows it", async () => {
   assert.equal(animator(w).name, "choice");
 });
 
-test("choosing Japanese shows the texts and the animator in Japanese", async () => {
-  const { w, doc } = await opened();
-  const select = part(doc, "language");
-  select.value = "ja";
-  select.dispatchEvent(new w.Event("change"));
+test("a tutorial written in Japanese shows its texts and its animators in Japanese, with no language to choose", async () => {
+  const w = open(tutorialOf(SCENARIO, RENDER, ["-lang", "ja"]), { url: "http://localhost/tutorial.html?lang=en" });
+  const doc = w.document;
+  await shown(w, 0);
+  assert.equal(doc.documentElement.lang, "ja");
   assert.equal(part(doc, "tutorial-text").querySelector("h1").textContent, "自動販売機");
   assert.equal(part(doc, "tutorial-next").textContent, "次へ");
   assert.equal(animator(w).root.querySelector("[data-part=back]").textContent, "一つ戻る");
+  assert.equal(part(doc, "language"), null);
 });
