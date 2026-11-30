@@ -105,7 +105,10 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 	if opts.MaxStates <= 0 {
 		return nil, fmt.Errorf("the bound on the states is %d, not positive", opts.MaxStates)
 	}
-	if err := checkEnvironment(checks.Environment, opts.Env); err != nil {
+	if err := m.checkFields(); err != nil {
+		return nil, err
+	}
+	if err := m.checkExists(); err != nil {
 		return nil, err
 	}
 	updated := map[string]bool{}
@@ -119,6 +122,12 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 		visited: value.NewVisited(value.NewInterner()),
 	}
 	w.setTypes(typeSet{types: checks.Types})
+	if err := w.checkLiterals(); err != nil {
+		return nil, err
+	}
+	if err := checkEnvironment(checks.Environment, opts.Env); err != nil {
+		return nil, err
+	}
 	return w, nil
 }
 
