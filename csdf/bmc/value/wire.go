@@ -205,7 +205,9 @@ func AppendInstanceWire(dst []byte, fields *Value, at, views []string) ([]byte, 
 			if i > 0 {
 				b.WriteByte(',')
 			}
-			writeString(b, v)
+			if err := writeString(b, v); err != nil {
+				return dst, fmt.Errorf("value.AppendInstanceWire: %w", err)
+			}
 		}
 		b.WriteByte(']')
 	}
@@ -224,10 +226,7 @@ func writeWire(b *bytes.Buffer, v *Value) error {
 	case KindFloat:
 		b.WriteString(clause.CanonicalFloat(v.Float64()))
 	case KindString:
-		if !utf8.ValidString(v.str) {
-			return fmt.Errorf("%q is not UTF-8", v.str)
-		}
-		writeString(b, v.str)
+		return writeString(b, v.str)
 	case KindTuple:
 		return writeTagged(b, "tuple", v.elems, func(e *Value) error { return writeWire(b, e) })
 	case KindSet:
@@ -261,8 +260,12 @@ func writeTagged(b *bytes.Buffer, tag string, elems []*Value, write func(*Value)
 }
 
 // writeString writes s as a JSON string as csdfbmc writes one: escaped
-// where JSON must escape, every other character as it is.
-func writeString(b *bytes.Buffer, s string) {
+// where JSON must escape, every other character as it is. A string that
+// is not UTF-8 is no string of JSON, and is refused.
+func writeString(b *bytes.Buffer, s string) error {
+	if !utf8.ValidString(s) {
+		return fmt.Errorf("%q is not UTF-8", s)
+	}
 	b.WriteByte('"')
 	for _, r := range s {
 		switch r {
@@ -289,6 +292,7 @@ func writeString(b *bytes.Buffer, s string) {
 		}
 	}
 	b.WriteByte('"')
+	return nil
 }
 
 // writeEntries writes the entries of the map m as a list of [key, value]

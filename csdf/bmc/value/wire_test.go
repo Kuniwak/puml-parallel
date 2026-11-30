@@ -149,6 +149,12 @@ func TestAnAppendRefusingGivesBackWhatIsGiven(t *testing.T) {
 		{"AppendInstanceWire of a field left out", func(dst []byte) ([]byte, error) {
 			return AppendInstanceWire(dst, Map(e("n", LeftOut)), nil, nil)
 		}},
+		{"AppendInstanceWire at a view not UTF-8", func(dst []byte) ([]byte, error) {
+			return AppendInstanceWire(dst, Map(), []string{"\xff"}, []string{"\xff"})
+		}},
+		{"AppendInstanceWire of a view not UTF-8", func(dst []byte) ([]byte, error) {
+			return AppendInstanceWire(dst, Map(), nil, []string{"\xff"})
+		}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
