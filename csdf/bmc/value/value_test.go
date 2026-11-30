@@ -360,3 +360,17 @@ func TestHashOfIsEqualExactlyForEqualValuesInOrder(t *testing.T) {
 		})
 	}
 }
+
+func TestEqualTellsInstancesAtOtherViewsApart(t *testing.T) {
+	fields := Map(e("n", Int(1)))
+	if Equal(Instance(fields, []string{"v1"}, []string{"v1", "v2"}), Instance(fields, []string{"v2"}, []string{"v1", "v2"})) {
+		t.Error("instances at other views are equal")
+	}
+}
+
+func TestFieldsOfAnInstanceIsTheMapOfItsFields(t *testing.T) {
+	fields := Map(e("n", Int(1)))
+	if got := Instance(fields, nil, nil).Fields(); !Equal(got, fields) {
+		t.Errorf("Fields = %v; want %v", got, fields)
+	}
+}

@@ -165,9 +165,9 @@ func isViews(w any) bool {
 // HTML's <, > and &, as csdfbmc writes it), and the elements of a set and
 // the entries of a map in their order (Compare). That order is not the
 // order of csdfbmc's to_wire, which sorts a set by the JSON text of its
-// elements: a glue reads a set whatever its order. A string that is not
-// UTF-8, a rec and the value left out are no values the protocol carries,
-// and are refused.
+// elements: a glue reads a set whatever its order. An instance is written
+// as AppendInstanceWire writes it. A string that is not UTF-8, a rec and
+// the value left out are no values the protocol carries, and are refused.
 func ToWire(v *Value) ([]byte, error) {
 	return AppendWire(nil, v)
 }
@@ -237,6 +237,13 @@ func writeWire(b *bytes.Buffer, v *Value) error {
 			return err
 		}
 		b.WriteByte('}')
+	case KindInstance:
+		at, views := v.Views()
+		got, err := AppendInstanceWire(nil, v.rec, at, views)
+		if err != nil {
+			return err
+		}
+		b.Write(got)
 	default:
 		return fmt.Errorf("%v is not a value the protocol carries", v)
 	}

@@ -28,6 +28,7 @@ const (
 	KindSet
 	KindMap
 	KindRec
+	KindInstance
 )
 
 // Value is an immutable value of the checker's model.
@@ -37,9 +38,9 @@ type Value struct {
 	hash  uint64
 	num   uint64   // a truth value's 0 or 1, an int64's bits, a float's bits
 	str   string   // a string's text, a big integer's decimal text, a rec's state
-	elems []*Value // a tuple's or a set's elements, a map's keys
+	elems []*Value // a tuple's or a set's elements, a map's keys; an instance's set of views it is at and set of views
 	vals  []*Value // a map's values, vals[i] that of elems[i]
-	rec   *Value   // a rec's fields
+	rec   *Value   // a rec's or an instance's fields
 }
 
 // Null is the value null.
@@ -185,15 +186,47 @@ func Rec(state string, fields *Value) *Value {
 	return hashed(&Value{kind: KindRec, str: state, rec: fields})
 }
 
+// Instance is an instance of a family as a glue sees it: the map of the
+// fields it observes, the views it is at, at, and every view of its family,
+// views (docs/PROMOTION.md, Observations).
+func Instance(fields *Value, at, views []string) *Value {
+	if fields == nil || fields.kind != KindMap {
+		panic(fmt.Sprintf("value.Instance: the fields of an instance are a map, not %v", fields))
+	}
+	return hashed(&Value{kind: KindInstance, rec: fields, elems: []*Value{stringSet(at), stringSet(views)}})
+}
+
+func stringSet(ss []string) *Value {
+	vs := make([]*Value, len(ss))
+	for i, s := range ss {
+		vs[i] = String(s)
+	}
+	return Set(vs...)
+}
+
+// Views are the views the instance v is at, and every view of its family,
+// each sorted.
+func (v *Value) Views() (at, views []string) {
+	must(v, "Views", KindInstance)
+	strs := func(set *Value) []string {
+		var out []string
+		for e := range set.Elems() {
+			out = append(out, e.Str())
+		}
+		return out
+	}
+	return strs(v.elems[0]), strs(v.elems[1])
+}
+
 // State is the state of the rec v.
 func (v *Value) State() string {
 	must(v, "State", KindRec)
 	return v.str
 }
 
-// Fields is the map of the fields of the rec v.
+// Fields is the map of the fields of the rec or the instance v.
 func (v *Value) Fields() *Value {
-	must(v, "Fields", KindRec)
+	must(v, "Fields", KindRec, KindInstance)
 	return v.rec
 }
 
@@ -305,6 +338,10 @@ func Compare(a, b *Value) int {
 			return c
 		}
 		return Compare(a.rec, b.rec)
+	case KindInstance:
+		if c := Compare(a.rec, b.rec); c != 0 {
+			return c
+		}
 	}
 	if c := slices.CompareFunc(a.elems, b.elems, Compare); c != 0 {
 		return c
@@ -358,6 +395,9 @@ func (v *Value) String() string {
 			val, _ := v.Get(k)
 			return k.String() + ": " + val.String()
 		}) + "}"
+	case KindInstance:
+		at, _ := v.Views()
+		return "Instance(" + v.rec.String() + ", at=" + strings.Join(at, ", ") + ")"
 	}
 	return "Rec(" + v.str + ", " + v.rec.String() + ")"
 }
@@ -380,7 +420,7 @@ func must(v *Value, what string, kinds ...Kind) {
 
 var kindNames = [...]string{
 	KindNull: "null", KindBool: "bool", KindInt: "int", KindFloat: "float", KindString: "string",
-	KindLeftOut: "left out", KindTuple: "tuple", KindSet: "set", KindMap: "map", KindRec: "rec",
+	KindLeftOut: "left out", KindTuple: "tuple", KindSet: "set", KindMap: "map", KindRec: "rec", KindInstance: "instance",
 }
 
 // String is the name of the kind k.

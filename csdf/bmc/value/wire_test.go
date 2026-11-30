@@ -165,3 +165,11 @@ func TestAnAppendRefusingGivesBackWhatIsGiven(t *testing.T) {
 		})
 	}
 }
+
+func TestToWireWritesAnInstanceAsAppendInstanceWireDoes(t *testing.T) {
+	fields := Map(e("n", Int(1)))
+	want, _ := AppendInstanceWire(nil, fields, []string{"v1"}, []string{"v2", "v1"})
+	if got, err := ToWire(Instance(fields, []string{"v1"}, []string{"v2", "v1"})); err != nil || string(got) != string(want) {
+		t.Errorf("ToWire = %s, %v; want %s", got, err, want)
+	}
+}
