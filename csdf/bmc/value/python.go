@@ -1,6 +1,7 @@
 package value
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -31,7 +32,7 @@ func PythonRepr(v *Value) string {
 		if v.Len() == 0 {
 			return "frozenset()"
 		}
-		return "frozenset({" + joined(v.elems, PythonRepr) + "})"
+		return "frozenset({" + joined(slices.Collect(v.Members()), PythonRepr) + "})"
 	case KindRec:
 		return PythonRepr(v.Fields())
 	case KindMap:

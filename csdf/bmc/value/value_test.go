@@ -437,7 +437,7 @@ func TestMembersAreTheElementsOfASetInTheOrderItWasBuiltAsCsdfbmcsFrozenSetKeeps
 		s    *Value
 		want []*Value
 	}{
-		"in the order given":            {s: Set(Int(3), Int(1), Int(2)), want: []*Value{Int(3), Int(1), Int(2)}},
+		"in the order given":           {s: Set(Int(3), Int(1), Int(2)), want: []*Value{Int(3), Int(1), Int(2)}},
 		"an element given again stays": {s: Set(Int(2), Int(1), Int(2)), want: []*Value{Int(2), Int(1)}},
 		"a tuple in order":             {s: Tuple(Int(2), Int(1)), want: []*Value{Int(2), Int(1)}},
 	}

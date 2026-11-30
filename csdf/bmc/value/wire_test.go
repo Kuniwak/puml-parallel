@@ -78,7 +78,7 @@ func TestToWireWritesAValueInTheTaggedEncoding(t *testing.T) {
 		{"a string", str("a"), `"a"`},
 		{"a string of characters HTML escapes", str("<a>&"), `"<a>&"`},
 		{"a string of escapes", str("\"\\\n\t\x01\u2028é"), `"\"\\\n\t\u0001` + "\u2028é" + `"`},
-		{"nested containers", Map(Entry{Int(1), Tuple(str("a"), Set(float(2), Int(2)))}), `{"map":[[1,{"tuple":["a",{"set":[2,2.0]}]}]]}`},
+		{"nested containers", Map(Entry{Int(1), Tuple(str("a"), Set(float(2), Int(2)))}), `{"map":[[1,{"tuple":["a",{"set":[2.0,2]}]}]]}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
