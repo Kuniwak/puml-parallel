@@ -256,3 +256,22 @@ func TestWriteStaticPageCarriesTheIndex(t *testing.T) {
 		t.Errorf("index mismatch (-want +got):\n%s", diff)
 	}
 }
+
+func TestWriteStaticPageCarriesTheTable(t *testing.T) {
+	// Setup
+	table := &Table{Columns: []string{"go"}, Rows: []TableRow{{State: "a", Name: "A", Cells: [][]TableOutcome{{{Text: "×", Refuse: true}}}}}}
+
+	// Execute
+	html := writeTestPage(t, Page{Title: "t", SVG: []byte("<svg></svg>"), Table: table})
+
+	// Assert
+	var config struct {
+		Table *Table `json:"table"`
+	}
+	if err := json.Unmarshal([]byte(scriptOf(t, html, "csdfrepl-config")), &config); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(table, config.Table); diff != "" {
+		t.Errorf("table mismatch (-want +got):\n%s", diff)
+	}
+}

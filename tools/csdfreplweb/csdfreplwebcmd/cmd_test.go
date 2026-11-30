@@ -80,7 +80,7 @@ func TestMainHighlightsTheLocalDiagramsOfAPromotion(t *testing.T) {
 	}
 }
 
-func TestMainCarriesTheIndexOfTheDiagram(t *testing.T) {
+func TestMainCarriesTheIndexAndTheTableOfTheDiagram(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
@@ -95,6 +95,9 @@ func TestMainCarriesTheIndexOfTheDiagram(t *testing.T) {
 	}
 	if !strings.Contains(spy.Stdout.String(), `{"src":"vmIdle","dst":"vmCoinsInserted","event":"insert?coin","channel":"insert","line":17}`) {
 		t.Error("the page does not index the edge insert?coin")
+	}
+	if !strings.Contains(spy.Stdout.String(), `"text":"→ vmCoinsInserted","goto":"vmCoinsInserted"`) {
+		t.Error("the page does not hold the table of the diagram")
 	}
 }
 

@@ -64,6 +64,9 @@ type Page struct {
 	// Index is IndexOf the diagram, by which the page finds an edge it is
 	// told of by what it is.
 	Index Index
+	// Table is TableOf the diagram, which the page shows beside the
+	// drawing; nil shows none.
+	Table *Table
 }
 
 // Python is what the page's Python reads to suggest values: Pyodide from
@@ -145,6 +148,8 @@ type config struct {
 	Prose map[string]*Prose `json:"prose,omitempty"`
 	// Index is the page's Index.
 	Index Index `json:"index"`
+	// Table is the page's Table.
+	Table *Table `json:"table,omitempty"`
 }
 
 // pageData fills page.html.tmpl; every field is put in as it is, so each
@@ -180,6 +185,7 @@ func writePage(w io.Writer, page Page, transport string, engine Engine) error {
 		Shapes:      page.Shapes,
 		Prose:       page.Prose,
 		Index:       page.Index,
+		Table:       page.Table,
 	})
 	if err != nil {
 		return err
