@@ -9,7 +9,7 @@ from typing import Iterable
 from csdfbmc.checks import Checks, broken_invariants, ghosts_after, reads
 from csdfbmc.environment import over
 from csdfbmc.meaning import applied_value
-from csdfbmc.protocol import PROTOCOL, Handle, request_handler
+from csdfbmc.protocol import PROTOCOL, Handle, field, request_handler
 from csdfbmc.values import OnDemandRecord, Sample, beyond_samples, freeze, listable, record_parts, samples_in
 
 def domain(values: Iterable) -> dict:
@@ -67,10 +67,10 @@ def checks_handle(checks: Checks) -> Handle:
         return environment.decide(name, args)
     requests = {
         "checks": lambda r: describe(checks),
-        "decide": lambda r: {"results": [decide(r["function"], tuple(vs)) for vs in r["values"]]},
-        "apply": lambda r: {"results": [applied_value(checks.environment, r["function"], tuple(vs)) for vs in r["values"]]},
-        "ghosts": lambda r: {"results": [list(ghosts_after(checks, r["event"], env)) for env in r["envs"]]},
-        "invariants": lambda r: {"results": [broken_invariants(checks, env) for env in r["envs"]]},
+        "decide": lambda r: {"results": [decide(field(r, "function"), tuple(vs)) for vs in field(r, "values")]},
+        "apply": lambda r: {"results": [applied_value(checks.environment, field(r, "function"), tuple(vs)) for vs in field(r, "values")]},
+        "ghosts": lambda r: {"results": [list(ghosts_after(checks, field(r, "event"), env)) for env in field(r, "envs")]},
+        "invariants": lambda r: {"results": [broken_invariants(checks, env) for env in field(r, "envs")]},
     }
     return request_handler(None, requests, list(requests),
                            lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r} about the checks module"})

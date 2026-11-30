@@ -140,6 +140,8 @@ class RequestsTest(unittest.TestCase):
             "decide of a function ENVIRONMENT does not declare": (
                 Checks(types={}, environment={}),
                 {"op": "decide", "function": "$_0 fits", "values": [[1]]}, "does not declare"),
+            "a request without a field its op needs": (
+                Checks(types={}), {"op": "ghosts", "envs": [{}]}, "malformed request: a request 'ghosts' carries 'event'"),
         }
         for name, (checks, request, said) in tests.items():
             with self.subTest(name):
