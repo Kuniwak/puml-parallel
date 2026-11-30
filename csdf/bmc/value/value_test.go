@@ -66,3 +66,24 @@ func TestEqualComparesTuplesElementByElementInOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestSetKeepsOneTrueAndOnePointZeroAsThreeElements(t *testing.T) {
+	if n := Set(Int(1), Bool(true), Float(1)).Len(); n != 3 {
+		t.Errorf("Len = %d, want 3", n)
+	}
+}
+
+func TestSetKeepsEachElementOnce(t *testing.T) {
+	if !Equal(Set(String("a"), String("a")), Set(String("a"))) {
+		t.Error("{a, a} is not {a}")
+	}
+}
+
+func TestEqualComparesSetsWhateverTheOrderOfTheirElements(t *testing.T) {
+	if !Equal(Set(String("a"), String("b")), Set(String("b"), String("a"))) {
+		t.Error("{a, b} is not {b, a}")
+	}
+	if Equal(Set(String("a")), Tuple(String("a"))) {
+		t.Error("a set is a tuple")
+	}
+}
