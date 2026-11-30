@@ -13,7 +13,7 @@ func TestIterGivesWhatPythonIteratesACollectionBy(t *testing.T) {
 		c    *value.Value
 		want []*value.Value
 	}{
-		{"a map by its keys", Dict(Str("b"), Int(1), Str("a"), Int(2)), []*value.Value{Str("a"), Str("b")}},
+		{"a map by its keys, in the order it was built", Dict(Str("b"), Int(1), Str("a"), Int(2)), []*value.Value{Str("b"), Str("a")}},
 		{"an instance by the keys of its fields", value.Rec("s0", Dict(Str("n"), Int(1))), []*value.Value{Str("n")}},
 		{"a set by its elements", SetOf(Int(2), Int(1)), []*value.Value{Int(1), Int(2)}},
 		{"a tuple in order", Tup(Int(2), Int(1)), []*value.Value{Int(2), Int(1)}},

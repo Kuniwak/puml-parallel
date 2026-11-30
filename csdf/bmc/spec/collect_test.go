@@ -93,10 +93,10 @@ func TestKeysValuesAndItemsOfAMap(t *testing.T) {
 		name      string
 		got, want *value.Value
 	}{
-		{"Keys", Keys(m), Tup(Str("a"), Str("b"))},
-		{"Values", Values(m), Tup(Int(1), Int(2))},
-		{"Items", Items(m), Tup(Tup(Str("a"), Int(1)), Tup(Str("b"), Int(2)))},
-		{"Values of an instance", Values(r), Tup(Int(1), Int(2))},
+		{"Keys", Keys(m), Tup(Str("b"), Str("a"))},
+		{"Values", Values(m), Tup(Int(2), Int(1))},
+		{"Items", Items(m), Tup(Tup(Str("b"), Int(2)), Tup(Str("a"), Int(1)))},
+		{"Values of an instance", Values(r), Tup(Int(2), Int(1))},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

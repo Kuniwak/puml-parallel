@@ -95,27 +95,28 @@ func Len(c *value.Value) int {
 	return len(Iter(c))
 }
 
-// Keys is tuple(m): the keys of the map or instance m, in their order.
+// Keys is tuple(m): the keys of the map or instance m, in the order the
+// map was built.
 func Keys(m *value.Value) *value.Value {
 	entries(m, "Keys")
 	return value.Tuple(Iter(m)...)
 }
 
 // Values is tuple(m.values()): the values of the map or instance m, in the
-// order of their keys.
+// order the map was built.
 func Values(m *value.Value) *value.Value {
 	var out []*value.Value
-	for _, v := range entries(m, "Values").Entries() {
+	for _, v := range entries(m, "Values").InOrder() {
 		out = append(out, v)
 	}
 	return value.Tuple(out...)
 }
 
 // Items is tuple(m.items()): the pairs (key, value) of the map or instance
-// m, in the order of their keys.
+// m, in the order the map was built.
 func Items(m *value.Value) *value.Value {
 	var out []*value.Value
-	for k, v := range entries(m, "Items").Entries() {
+	for k, v := range entries(m, "Items").InOrder() {
 		out = append(out, value.Tuple(k, v))
 	}
 	return value.Tuple(out...)

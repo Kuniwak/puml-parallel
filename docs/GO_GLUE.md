@@ -449,8 +449,9 @@ and its kin order numbers by value, an int against a float too.
 | `sorted(s, key=lambda x: (a(x), b(x)))[:3]` | `Slice(Sorted(s, func(x *value.Value) *value.Value { return Tup(a(x), b(x)) }, false), 0, 3)` |
 
 A collection is iterated as Python iterates it: a map and an instance by
-their keys, a set and a tuple by their elements, a string by its
-characters. What makes a sequence gives a tuple.
+their keys, in the order the map was built (as csdfbmc's FrozenMap
+keeps it), a tuple by its elements in order, a set by its elements in the
+order of value.Compare, a string by its characters. What makes a sequence gives a tuple.
 
 ### Sets
 

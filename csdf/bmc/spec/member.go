@@ -7,7 +7,7 @@ import (
 )
 
 // Iter is what Python iterates the collection c by: the keys of a map, or
-// of the fields of an instance, in their order (value.Compare); the
+// of the fields of an instance, in the order the map was built; the
 // elements of a set, in their order; of a tuple, in order; the characters
 // of a string, each a string. Any other c is a TypeError.
 func Iter(c *value.Value) []*value.Value {
@@ -15,7 +15,7 @@ func Iter(c *value.Value) []*value.Value {
 	case value.KindMap, value.KindRec:
 		m := entries(c, "Iter")
 		out := make([]*value.Value, 0, m.Len())
-		for k := range m.Entries() {
+		for k := range m.InOrder() {
 			out = append(out, k)
 		}
 		return out

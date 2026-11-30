@@ -13,7 +13,7 @@ func With(m *value.Value, kvs ...*value.Value) *value.Value {
 // key's value b's when both have it.
 func Merge(a, b *value.Value) *value.Value {
 	out := entries(a, "Merge")
-	for k, v := range entries(b, "Merge").Entries() {
+	for k, v := range entries(b, "Merge").InOrder() {
 		out = out.Set(k, v)
 	}
 	return out
