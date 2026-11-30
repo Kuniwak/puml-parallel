@@ -47,9 +47,9 @@ const (
 	endD       = 20.0
 	// loopReach is how far a self-loop goes out of its state, loopSep how
 	// far apart its labels are and loopSpacing how far apart its ends are.
-	loopReach   = 22.0
+	loopReach   = 30.0
 	loopSep     = 8.0
-	loopSpacing = 8.0
+	loopSpacing = 11.0
 	noteGap     = 16.0
 	arrowLen    = 9.0
 	arrowHalf   = 3.5
