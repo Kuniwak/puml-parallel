@@ -41,7 +41,7 @@ func GenerateTree(expr csdf.Expr, load coreio.Loader, opts TreeOptions) ([]byte,
 	if opts.Name == "" {
 		return nil, fmt.Errorf("golang.GenerateTree: %w", errNoName)
 	}
-	t := &treeBuilder{pr: &program{stubs: &stubs{}}, load: load, formal: opts.Formal, byPath: map[string]*process{}}
+	t := &treeBuilder{pr: &program{stubs: &stubs{}}, load: load, formal: opts.Formal, byPath: map[string]*process{}, refers: map[*csdf.ReferExpr]*process{}}
 	twins := map[string]csdf.Expr{}
 	for lang, f := range opts.Formal {
 		twins[lang] = f.Expr
@@ -62,8 +62,10 @@ type treeBuilder struct {
 	load   coreio.Loader
 	formal map[string]FormalTree
 	byPath map[string]*process
-	// parties are the process of each party, in the order of the tree.
+	// parties are the process of each party, in the order of the tree, and
+	// refers the process of each REFER.
 	parties []*process
+	refers  map[*csdf.ReferExpr]*process
 }
 
 // node is the Go expression of the process tree of expr, its parties named
@@ -84,6 +86,7 @@ func (t *treeBuilder) node(expr csdf.Expr, twins map[string]csdf.Expr) (string, 
 			return "", err
 		}
 		t.parties = append(t.parties, g)
+		t.refers[e] = g
 		return fmt.Sprintf("p%d", len(t.parties)-1), nil
 	case *csdf.HideExpr:
 		first := len(t.parties)
@@ -95,7 +98,7 @@ func (t *treeBuilder) node(expr csdf.Expr, twins map[string]csdf.Expr) (string, 
 		if err != nil {
 			return "", err
 		}
-		domains, err := domains(e, t.parties[first:])
+		domains, err := domains(e, t.parties[first:], t.refers)
 		if err != nil {
 			return "", err
 		}
@@ -163,18 +166,19 @@ func Start%[1]s() *Party {
 	return b.String()
 }
 
-// domains are the Domains of the hiding h, whose parties are parties in
-// the order of the tree: one of each field of a hidden channel that no
-// process under h is sure to fix, whose value h then chooses among those
-// of its type, as ValuesOf<Type> gives them; a field of a type whose values
-// the program is not given is refused. A field is sure to be fixed when a
-// party that takes part in every event on the channel sends it on every
-// edge of it.
-func domains(h *csdf.HideExpr, parties []*process) ([]string, error) {
+// domains are the Domains of the hiding h, whose parties are parties and
+// the process of each REFER refers: one of each field of a hidden channel
+// that no process under h is sure to fix, whose value h then chooses among
+// those of its type, as ValuesOf<Type> gives them; a field of a type whose
+// values the program is not given is refused. A field is sure to be fixed
+// when a party that takes part in every event on the channel
+// (csdf.EveryEvent) sends it on every edge of it.
+func domains(h *csdf.HideExpr, parties []*process, refers map[*csdf.ReferExpr]*process) ([]string, error) {
 	var out []string
 	for _, c := range h.Channels {
-		next := 0
-		every, _ := everyEvent(h.Proc, c, parties, &next)
+		every, _ := csdf.EveryEvent(h.Proc, c, func(r *csdf.ReferExpr) bool { return refers[r].uses(c) })
+		// Composition refuses a channel its diagrams declare apart, so
+		// one declaration of it is that of every party.
 		var fields []types.Type
 		for _, g := range parties {
 			if ts, ok := g.d.Channels[c]; ok {
@@ -182,7 +186,7 @@ func domains(h *csdf.HideExpr, parties []*process) ([]string, error) {
 			}
 		}
 		for k, t := range fields {
-			if slices.ContainsFunc(every, func(i int) bool { return sends(parties[i], c, k) }) {
+			if slices.ContainsFunc(every, func(r *csdf.ReferExpr) bool { return sends(refers[r], c, k) }) {
 				continue
 			}
 			if t.IsAny() || t.IsMap() {
@@ -194,45 +198,14 @@ func domains(h *csdf.HideExpr, parties []*process) ([]string, error) {
 	return out, nil
 }
 
-// everyEvent is the indices, among parties, of the parties of expr that
-// take part in every event on c it does, and whether it does any; next is
-// the index of its first party, and is moved past its last.
-func everyEvent(expr csdf.Expr, c string, parties []*process, next *int) ([]int, bool) {
-	switch e := expr.(type) {
-	case *csdf.ReferExpr:
-		i := *next
-		*next++
-		_, uses := parties[i].d.Channels[c]
-		uses = uses || slices.ContainsFunc(parties[i].d.Edges, func(e core.Edge) bool { return e.Event.Channel == c })
-		return []int{i}, uses
-	case *csdf.HideExpr:
-		every, uses := everyEvent(e.Proc, c, parties, next)
-		if slices.Contains(e.Channels, c) {
-			return nil, false
-		}
-		return every, uses
-	case *csdf.InterfaceParallelExpr:
-		var every []int
-		users := 0
-		synced := slices.Contains(e.Sync, c)
-		for _, p := range e.Procs {
-			sub, uses := everyEvent(p, c, parties, next)
-			if synced || uses {
-				every = append(every, sub...)
-			}
-			if uses {
-				users++
-			}
-		}
-		if !synced && users > 1 {
-			return nil, true
-		}
-		return every, users > 0
-	}
-	return nil, false
+// uses says whether g has the channel c, declared or on an edge.
+func (g *process) uses(c string) bool {
+	_, declared := g.d.Channels[c]
+	return declared || slices.ContainsFunc(g.d.Edges, func(e core.Edge) bool { return e.Event.Channel == c })
 }
 
-// sends says whether every edge of g on c sends its field k.
+// sends says whether every edge of g on c sends its field k; an edge on c
+// has the fields c is declared with (core.TypesDeclared).
 func sends(g *process, c string, k int) bool {
 	for _, e := range g.d.Edges {
 		if e.Event.Channel == c && !e.Event.Fields[k].Send {
