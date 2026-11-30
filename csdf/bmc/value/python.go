@@ -39,10 +39,12 @@ func PythonRepr(v *Value) string {
 		return "[" + strings.Join(parts, ", ") + "]"
 	case KindMap:
 		var parts []string
-		for k, x := range v.Entries() {
+		for k, x := range v.InOrder() {
 			parts = append(parts, pyString(PythonStr(k))+": "+PythonRepr(x))
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
+	case KindRec:
+		return "{'at': " + pyString(v.State()) + ", 'fields': " + PythonRepr(v.Fields()) + "}"
 	}
 	return v.String()
 }

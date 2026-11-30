@@ -41,6 +41,7 @@ type Value struct {
 	elems []*Value // a tuple's or a set's elements, a map's keys; an instance's set of views it is at and set of views
 	vals  []*Value // a map's values, vals[i] that of elems[i]
 	rec   *Value   // a rec's or an instance's fields
+	order []int    // a map's keys in the order it was built, as indices into elems; nil for the order of elems
 }
 
 // Null is the value null.
@@ -105,20 +106,63 @@ type Entry struct {
 	Key, Val *Value
 }
 
-// Map is the map of entries, a key's value the last given for it. Its keys
-// are told apart by kind, as values are (Equal).
+// Map is the map of entries, a key's value the last given for it, a key
+// in the place it was first given (InOrder). Its keys are told apart by
+// kind, as values are (Equal).
 func Map(entries ...Entry) *Value {
-	es := slices.Clone(entries)
-	slices.SortStableFunc(es, func(a, b Entry) int { return Compare(a.Key, b.Key) })
+	type placed struct {
+		Entry
+		at int
+	}
+	es := make([]placed, len(entries))
+	for i, e := range entries {
+		es[i] = placed{e, i}
+	}
+	slices.SortStableFunc(es, func(a, b placed) int { return Compare(a.Key, b.Key) })
 	m := &Value{kind: KindMap, elems: make([]*Value, 0, len(es)), vals: make([]*Value, 0, len(es))}
+	var firsts []int
+	first := -1
 	for i, e := range es {
+		if first < 0 {
+			first = e.at
+		}
 		if i+1 < len(es) && Equal(e.Key, es[i+1].Key) {
 			continue
 		}
 		m.elems = append(m.elems, e.Key)
 		m.vals = append(m.vals, e.Val)
+		firsts = append(firsts, first)
+		first = -1
 	}
+	order := make([]int, len(firsts))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortFunc(order, func(a, b int) int { return firsts[a] - firsts[b] })
+	m.order = ordered(order)
 	return hashed(m)
+}
+
+// ordered is order, or nil when it is the order of the keys.
+func ordered(order []int) []int {
+	for i, j := range order {
+		if i != j {
+			return order
+		}
+	}
+	return nil
+}
+
+// orderOf is the order the map m was built in.
+func (m *Value) orderOf() []int {
+	if m.order != nil {
+		return m.order
+	}
+	out := make([]int, len(m.elems))
+	for i := range out {
+		out[i] = i
+	}
+	return out
 }
 
 // Get is the value of key in the map m, and whether m has key.
@@ -138,10 +182,19 @@ func (m *Value) Set(key, val *Value) *Value {
 		n.elems = m.elems
 		n.vals = slices.Clone(m.vals)
 		n.vals[i] = val
+		n.order = m.order
 		return hashed(n)
 	}
 	n.elems = slices.Insert(slices.Clone(m.elems), i, key)
 	n.vals = slices.Insert(slices.Clone(m.vals), i, val)
+	order := make([]int, 0, len(n.elems))
+	for _, j := range m.orderOf() {
+		if j >= i {
+			j++
+		}
+		order = append(order, j)
+	}
+	n.order = ordered(append(order, i))
 	return hashed(n)
 }
 
@@ -151,9 +204,33 @@ func (m *Value) Without(key *Value) *Value {
 	if !ok {
 		return m
 	}
+	order := make([]int, 0, len(m.elems)-1)
+	for _, j := range m.orderOf() {
+		switch {
+		case j > i:
+			order = append(order, j-1)
+		case j < i:
+			order = append(order, j)
+		}
+	}
 	return hashed(&Value{kind: KindMap,
 		elems: slices.Delete(slices.Clone(m.elems), i, i+1),
-		vals:  slices.Delete(slices.Clone(m.vals), i, i+1)})
+		vals:  slices.Delete(slices.Clone(m.vals), i, i+1),
+		order: ordered(order)})
+}
+
+// InOrder are the entries of the map m in the order it was built: each key
+// in the place it was first given, a key set anew last, as csdfbmc's
+// FrozenMap keeps them. The order is no part of the value (Equal).
+func (m *Value) InOrder() iter.Seq2[*Value, *Value] {
+	must(m, "InOrder", KindMap)
+	return func(yield func(*Value, *Value) bool) {
+		for _, i := range m.orderOf() {
+			if !yield(m.elems[i], m.vals[i]) {
+				return
+			}
+		}
+	}
 }
 
 // Entries are the entries of the map m, in the order of their keys

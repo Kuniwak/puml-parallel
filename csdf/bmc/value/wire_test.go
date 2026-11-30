@@ -179,3 +179,17 @@ func TestToWireWritesAnInstanceAsAppendInstanceWireDoes(t *testing.T) {
 		t.Errorf("ToWire = %s, %v; want %s", got, err, want)
 	}
 }
+
+func TestWireCarriesTheOrderAMapWasBuiltIn(t *testing.T) {
+	// Setup
+	text := `{"map":[["b",1],["a",2]]}`
+
+	// Execute
+	v, err := FromWire([]byte(text))
+	got, _ := ToWire(v)
+
+	// Assert
+	if err != nil || string(got) != text {
+		t.Errorf("got %s, %v; want %s", got, err, text)
+	}
+}

@@ -35,3 +35,24 @@ func TestPythonStrWritesAValueAsCsdfbmcWritesItInAnEventAsTaken(t *testing.T) {
 		})
 	}
 }
+
+func TestPythonReprWritesAMapInTheOrderItWasBuiltAndARecAsCsdfbmcEncodesIt(t *testing.T) {
+	tests := map[string]struct {
+		v    *Value
+		want string
+	}{
+		"a map": {v: Map(e("b", Int(1)), e("a", Int(2))), want: `{'b': 1, 'a': 2}`},
+		"a rec": {v: Rec("open", Map(e("n", Int(1)))), want: `{'at': 'open', 'fields': {'n': 1}}`},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := PythonRepr(tc.v)
+
+			// Assert
+			if got != tc.want {
+				t.Errorf("got %s, want %s", got, tc.want)
+			}
+		})
+	}
+}

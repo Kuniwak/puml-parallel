@@ -386,3 +386,48 @@ func TestFieldsOfAnInstanceIsTheMapOfItsFields(t *testing.T) {
 		t.Errorf("Fields = %v; want %v", got, fields)
 	}
 }
+
+// keysInOrder are the keys of the map m in the order it was built.
+func keysInOrder(m *Value) []string {
+	var out []string
+	for k := range m.InOrder() {
+		out = append(out, k.String())
+	}
+	return out
+}
+
+func TestInOrderIsTheOrderAMapWasBuiltInAsCsdfbmcBuildsIt(t *testing.T) {
+	a, b, c := String("a"), String("b"), String("c")
+	tests := map[string]struct {
+		m    *Value
+		want []string
+	}{
+		"the entries given":                       {m: Map(e("b", Int(1)), e("a", Int(2))), want: []string{`"b"`, `"a"`}},
+		"a key given twice keeps its first place": {m: Map(e("b", Int(1)), e("a", Int(2)), e("b", Int(3))), want: []string{`"b"`, `"a"`}},
+		"a key set anew goes last":                {m: Map(e("b", Int(1))).Set(a, Int(2)), want: []string{`"b"`, `"a"`}},
+		"a key set again keeps its place":         {m: Map(e("b", Int(1)), e("a", Int(2))).Set(b, Int(3)), want: []string{`"b"`, `"a"`}},
+		"a key taken out":                         {m: Map(e("c", Int(1)), e("a", Int(2)), e("b", Int(3))).Without(a), want: []string{`"c"`, `"b"`}},
+		"a key set anew after one taken out":      {m: Map(e("c", Int(1)), e("a", Int(2))).Without(c).Set(c, Int(1)), want: []string{`"a"`, `"c"`}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := keysInOrder(tc.m)
+
+			// Assert
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestEqualTakesMapsBuiltInOtherOrdersAsOne(t *testing.T) {
+	// Execute
+	got := Equal(Map(e("b", Int(1)), e("a", Int(2))), Map(e("a", Int(2)), e("b", Int(1))))
+
+	// Assert
+	if !got {
+		t.Error("maps of one content built in other orders are not equal")
+	}
+}
