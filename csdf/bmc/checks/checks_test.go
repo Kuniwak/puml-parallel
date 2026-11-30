@@ -22,7 +22,7 @@ func aModule() Module {
 		Ghosts: []Ghost{{Name: "served", Initial: value.Int(0), Updates: map[string]Update{
 			"serve": {Reads: []string{"served"}, Fn: func(b glue.Binding) *value.Value { return b["served"] }},
 		}}},
-		Invariants: []Invariant{{Name: "ok", Reads: nil, Holds: func(glue.Binding) bool { return true }}},
+		Invariants: []Invariant{{Name: "ok", ReadsAll: true, Holds: func(glue.Binding) bool { return true }}},
 		Environment: map[string]Given{
 			"$_0 holds": Decide(func(...*value.Value) bool { return true }),
 			"f($_0)":    Apply(func(args ...*value.Value) *value.Value { return args[0] }),
@@ -52,6 +52,17 @@ func TestCheckRefusesWhatCsdfbmcRefuses(t *testing.T) {
 		{"the type any", func(m *Module) { m.Types["any"] = ids() }, "any"},
 		{"a symmetric type TYPES has not", func(m *Module) { m.Symmetric = []string{"Nope"} }, "Nope"},
 		{"a ghost update with no function", func(m *Module) { m.Ghosts[0].Updates["serve"] = Update{} }, "served"},
+		{"an update that says not what it reads", func(m *Module) {
+			u := m.Ghosts[0].Updates["serve"]
+			u.Reads = nil
+			m.Ghosts[0].Updates["serve"] = u
+		}, "served"},
+		{"an update that reads names and every name", func(m *Module) {
+			u := m.Ghosts[0].Updates["serve"]
+			u.ReadsAll = true
+			m.Ghosts[0].Updates["serve"] = u
+		}, "served"},
+		{"an invariant that says not what it reads", func(m *Module) { m.Invariants[0].ReadsAll = false }, "ok"},
 		{"an invariant with no function", func(m *Module) { m.Invariants[0].Holds = nil }, "ok"},
 		{"a function given by nothing", func(m *Module) { m.Environment["x"] = Given{} }, "x"},
 	}

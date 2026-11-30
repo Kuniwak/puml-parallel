@@ -85,18 +85,22 @@ type Ghost struct {
 }
 
 // Update is the value of a ghost after a step: Fn of the binding, which
-// binds the names Reads lists, every name when Reads is nil.
+// binds the names Reads lists, or every name when ReadsAll; one of the two
+// says what it reads.
 type Update struct {
-	Reads []string
-	Fn    func(b glue.Binding) *value.Value
+	Reads    []string
+	ReadsAll bool
+	Fn       func(b glue.Binding) *value.Value
 }
 
 // Invariant is a predicate over a state: Holds of the binding, which binds
-// the names Reads lists, every name when Reads is nil.
+// the names Reads lists, or every name when ReadsAll; one of the two says
+// what it reads.
 type Invariant struct {
-	Name  string
-	Reads []string
-	Holds func(b glue.Binding) bool
+	Name     string
+	Reads    []string
+	ReadsAll bool
+	Holds    func(b glue.Binding) bool
 }
 
 // Given is how ENVIRONMENT gives a function; build it by Truth, Decide,
@@ -128,7 +132,7 @@ const anyType = "any"
 // nil: a sample needs values beyond it, none of them of it; a record or a
 // partial map is not built of an on_demand_record; TYPES does not declare
 // any; SYMMETRIC names types of TYPES; each update, invariant and given
-// function has what gives it.
+// function has what gives it, and says what it reads.
 func (m Module) Check() error {
 	for _, name := range sortedKeys(m.Types) {
 		if name == anyType {
@@ -145,8 +149,12 @@ func (m Module) Check() error {
 	}
 	for _, g := range m.Ghosts {
 		for _, ev := range sortedKeys(g.Updates) {
-			if g.Updates[ev].Fn == nil {
+			u := g.Updates[ev]
+			if u.Fn == nil {
 				return fmt.Errorf("the update of ghost %s on %s has no function", g.Name, ev)
+			}
+			if err := checkReads(u.Reads, u.ReadsAll); err != nil {
+				return fmt.Errorf("the update of ghost %s on %s: %w", g.Name, ev, err)
 			}
 		}
 	}
@@ -154,12 +162,27 @@ func (m Module) Check() error {
 		if inv.Holds == nil {
 			return fmt.Errorf("the invariant %s has no function", inv.Name)
 		}
+		if err := checkReads(inv.Reads, inv.ReadsAll); err != nil {
+			return fmt.Errorf("the invariant %s: %w", inv.Name, err)
+		}
 	}
 	for _, fn := range sortedKeys(m.Environment) {
 		g := m.Environment[fn]
 		if g.truth == nil && g.decide == nil && g.apply == nil && !g.leave {
 			return fmt.Errorf("ENVIRONMENT gives %s by nothing; give it by Truth, Decide, Apply or Leave", fn)
 		}
+	}
+	return nil
+}
+
+// checkReads says why reads and all do not say what a function reads: by
+// the names reads lists, or by all for every name, one of the two.
+func checkReads(reads []string, all bool) error {
+	switch {
+	case reads == nil && !all:
+		return fmt.Errorf("it says not what it reads; list the names in Reads, or set ReadsAll")
+	case reads != nil && all:
+		return fmt.Errorf("it lists names in Reads and sets ReadsAll; say one of the two")
 	}
 	return nil
 }

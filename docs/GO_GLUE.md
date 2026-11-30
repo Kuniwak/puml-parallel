@@ -195,7 +195,7 @@ type Module struct {
 beyond it or with a value of it beyond it, a record or a partial map built
 of an on_demand_record, the type `any` in `Types`, a symmetric type
 `Types` has not, an update, an invariant or a given function with nothing
-to give it.
+to give it, an update or an invariant that does not say what it reads.
 
 ### TYPES
 
@@ -233,9 +233,10 @@ Invariants: []checks.Invariant{{
 }},
 ```
 
-`Reads` is the READS of the protocol's `checks` answer; nil reads every
-name, as a Python function taking any keyword does. Ghosts and invariants
-are in the order of the slices.
+`Reads` is the READS of the protocol's `checks` answer. `ReadsAll: true`,
+with no `Reads`, reads every name, as a Python function taking any
+keyword does; one of the two is given. Ghosts and invariants are in the
+order of the slices.
 
 ### ENVIRONMENT
 
@@ -320,8 +321,10 @@ naming the atom's text and its source position.
 | `Invariants(envs)` | the names of the invariants whose reads a binding binds and that do not hold of it |
 
 and `glue.Checks` from the module, as the protocol's `checks` answer
-would give it; turning a `checks.Module` into a `glue.Checks` and a `Side`
-is the compiler's, and is not yet written. An atom with no entry in its
+would give it. A conversion in package csdf/bmc/checks turns a `Module`
+into what the walk takes, the `glue.Checks` and the environment, ghosts
+and invariants the `Side` answers by; it is written in the compiler
+step. An atom with no entry in its
 table is an error: the executable was compiled from other atoms.
 `explore.Cached` keeps what the side answered, as for any side.
 
