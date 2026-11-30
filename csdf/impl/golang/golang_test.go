@@ -69,6 +69,16 @@ func goRun(t *testing.T, src []byte, driver string) (string, error) {
 	return string(out), err
 }
 
+// testdata is what the file name under testdata holds, which the tests of
+// csdfimpl read too.
+func testdata(name string) string {
+	bs, err := os.ReadFile(filepath.Join("testdata", name))
+	if err != nil {
+		panic(err)
+	}
+	return string(bs)
+}
+
 func write(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
@@ -230,31 +240,9 @@ func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
 	}
 }
 
-const counterProse = `@startuml Counter
-state "Counting" as s
-s : count ; Nat
-[*] --> s : $count' is 0
-s --> s : tap ; $count is below 2 ; $count' is $count plus 1
-s --> s : show!count
+var counterProse = testdata("counter.puml")
 
-note as channels
-  channel show : Nat
-end note
-@enduml
-`
-
-const counterGo = `@startuml Counter
-state "Counting" as s
-s : count ; Nat
-[*] --> s : $count' == 0
-s --> s : tap ; $count < 2 ; $count' == $count + 1
-s --> s : show!count
-
-note as channels
-  channel show : Nat
-end note
-@enduml
-`
+var counterGo = testdata("counter_go.puml")
 
 func TestTheAtomsOfAFormalTwinInGoAreTheBodiesOfTheirFunctions(t *testing.T) {
 	out := runWith(t, counterProse, map[string]string{"go": counterGo}, `package main
@@ -454,14 +442,7 @@ func main() {
 	}
 }
 
-const clock = `@startuml Clock
-state "a" as a
-state "b" as b
-[*] --> a
-a --> b : tick
-b --> a : tock
-@enduml
-`
+var clock = testdata("clock.puml")
 
 func TestTwoProcessesOfOneDiagramInterleaveOutsideTheSynchronisationSet(t *testing.T) {
 	out := runTree(t, `{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "clock.puml"}, {"op": "REFER", "path": "clock.puml"}]}`,
@@ -830,38 +811,9 @@ func main() {
 	}
 }
 
-const library = `@startuml Library
-!define PROMOTED
-state "Running" as running {
-  running : members ; MemberId ⇸ Member
-  state "members : (id : MemberId) ⇸ Member" as runningMembers <<promote>> {
-    !include MEMBER.puml
-  }
-}
-[*] --> running
-@enduml
-`
+var library = testdata("library.puml")
 
-const member = `@startuml MEMBER
-state "none" as memNone
-state "active" as memActive
-memActive : checkouts ; Nat
-state "suspended" as memSuspended
-memSuspended : checkouts ; Nat
-memSuspended : reason ; Reason
-[*] --> memNone
-memNone --> memActive : OPEN ; ; @eq(checkouts', 0)
-memActive --> memSuspended : SUSPEND?r ; ; @eq(reason', r)
-memSuspended --> memSuspended : WHY!reason
-memSuspended --> memActive : RESUME
-memActive --> memNone : CLOSE ; @eq(checkouts, 0)
-
-note as memberChannels
-  channel SUSPEND : Reason
-  channel WHY : Reason
-end note
-@enduml
-`
+var member = testdata("MEMBER.puml")
 
 func TestAnInstanceHoldsTheVariablesOfItsStateGivenOrKept(t *testing.T) {
 	out := runPromoted(t, "Library", library, map[string]string{"MEMBER.puml": member}, `package main

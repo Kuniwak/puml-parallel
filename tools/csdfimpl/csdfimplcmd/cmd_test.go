@@ -8,25 +8,29 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/tools"
 )
 
+// shared is the directory of the diagrams the tests of the Go generator
+// read too.
+const shared = "../../../csdf/impl/golang/testdata/"
+
 func TestMainPrintsTheProgram(t *testing.T) {
 	cases := map[string]struct {
 		args []string
 		want []string
 	}{
 		"of the diagram in the package given": {
-			args: []string{"-lang", "go", "-package", "clock", "testdata/clock.puml"},
+			args: []string{"-lang", "go", "-package", "clock", shared + "clock.puml"},
 			want: []string{"package clock\n", "func StartClock() *Party {"},
 		},
 		"taking the atoms of the formal twin in the language of the program": {
-			args: []string{"-lang", "go", "-formal", "go=testdata/counter_go.puml", "testdata/counter.puml"},
+			args: []string{"-lang", "go", "-formal", "go=" + shared + "counter_go.puml", shared + "counter.puml"},
 			want: []string{"return count < 2"},
 		},
 		"of a composition tree -tree gives, named after its file": {
-			args: []string{"-lang", "go", "-tree", "-formal", "go=testdata/clocks_go.json", "testdata/clocks.json"},
+			args: []string{"-lang", "go", "-tree", "-formal", "go=" + shared + "clocks_go.json", shared + "clocks.json"},
 			want: []string{"func StartClocks() *Party {", "go runClock(p0)", "go runCounter(p1)", "return count < 2"},
 		},
 		"of a promoted diagram named after its file": {
-			args: []string{"-lang", "go", "testdata/library.puml"},
+			args: []string{"-lang", "go", shared + "library.puml"},
 			want: []string{"func StartLibrary() *Party {", "type Member = map[string]any"},
 		},
 	}
@@ -58,12 +62,12 @@ func TestMainRefuses(t *testing.T) {
 		want string
 	}{
 		"a language it does not generate": {
-			args: []string{"-lang", "occam", "testdata/clock.puml"},
+			args: []string{"-lang", "occam", shared + "clock.puml"},
 			want: "occam",
 		},
 		"two formal twins in one language": {
-			args: []string{"-lang", "go", "-formal", "go=testdata/counter_go.puml", "-formal", "go=testdata/counter.puml", "testdata/counter.puml"},
-			want: "testdata/counter_go.puml is already the formal twin in go",
+			args: []string{"-lang", "go", "-formal", "go=" + shared + "counter_go.puml", "-formal", "go=" + shared + "counter.puml", shared + "counter.puml"},
+			want: shared + "counter_go.puml is already the formal twin in go",
 		},
 		"a clause it translates no program of, saying its line": {
 			args: []string{"-lang", "go", "testdata/member.puml"},
