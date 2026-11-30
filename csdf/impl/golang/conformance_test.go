@@ -2,7 +2,6 @@ package golang
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -48,16 +47,10 @@ end note
 
 const buffers = `{"op": "HIDE", "channels": ["mid"], "proc": {"op": "INTERFACE_PARALLEL", "sync": ["mid"], "procs": [{"op": "REFER", "path": "in.puml"}, {"op": "REFER", "path": "out.puml"}]}}`
 
-// isRefusal says how the labels that patterns match are not a refusal of
-// spec after trace, or nil when they are: no stable state spec may be in
-// after it refuses them all. A pattern is a label whose fields may be *,
-// which matches any value.
-func isRefusal(spec *lts.LTS, trace, patterns []string) error {
-	s := spec.TauClosure(lts.Set{spec.Init: true})
-	for _, label := range trace {
-		s = spec.After(s, label)
-	}
-	matches := func(label string) bool {
+// matching is whether a label is one of those patterns match: a pattern is
+// a label whose fields may be *, which matches any value.
+func matching(patterns []string) func(string) bool {
+	return func(label string) bool {
 		return slices.ContainsFunc(patterns, func(p string) bool {
 			ls, ps := strings.Split(label, "."), strings.Split(p, ".")
 			if len(ls) != len(ps) {
@@ -71,12 +64,6 @@ func isRefusal(spec *lts.LTS, trace, patterns []string) error {
 			return true
 		})
 	}
-	for _, accepted := range spec.Acceptances(s) {
-		if !slices.ContainsFunc(slices.Collect(maps.Keys(accepted)), matches) {
-			return nil
-		}
-	}
-	return fmt.Errorf("after %v, the program refuses %v, which no stable state of the specification does", trace, patterns)
 }
 
 // randomDriver is a program that starts the process by the function start
@@ -160,7 +147,7 @@ func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen s
 		}
 		if err := spec.CheckTrace(trace); err != nil {
 			t.Errorf("run %d: %v", k, err)
-		} else if err := isRefusal(spec, trace, refusal); err != nil {
+		} else if err := spec.CheckRefusal(trace, matching(refusal)); err != nil {
 			t.Errorf("run %d: %v", k, err)
 		}
 		for _, label := range trace {
