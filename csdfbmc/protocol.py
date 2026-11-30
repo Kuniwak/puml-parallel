@@ -329,22 +329,21 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
     first, and a request before it is refused."""
     def with_atom(answer: Request) -> Request:
         def checked(request: dict) -> dict:
-            if "atom" not in request:
-                return {"error": f"a request of protocol {PROTOCOL} carries an atom; {request.get('op')!r} names none"}
+            field(request, "atom")
             return answer(request)
         return checked
 
     def symmetric_request(r: dict) -> dict:
-        why = symmetric(r["atom"], r["params"], r["maps"], r["groups"])
+        why = symmetric(field(r, "atom"), field(r, "params"), field(r, "maps"), field(r, "groups"))
         return {"symmetric": True} if why is None else {"symmetric": False, "why": why}
 
     def lint_request(r: dict) -> dict:
-        why = lint(r["atom"], r["role"])
+        why = lint(field(r, "atom"), field(r, "role"))
         return {"ok": True} if why is None else {"ok": False, "why": why}
 
     requests: dict[str, Request] = {
-        "guard": lambda r: {"results": [guard(r["atom"], vs) for vs in r["values"]]},
-        "post": lambda r: {"results": [post(r["atom"], vs) for vs in r["values"]]},
+        "guard": lambda r: {"results": [guard(field(r, "atom"), vs) for vs in field(r, "values")]},
+        "post": lambda r: {"results": [post(field(r, "atom"), vs) for vs in field(r, "values")]},
     }
     supports = []
     for op, request, given, none in (("symmetric", symmetric_request, symmetric, NO_SYMMETRIC), ("lint", lint_request, lint, NO_LINT)):
