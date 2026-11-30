@@ -224,8 +224,8 @@ them:
 | --- | --- |
 | `("a", "b")` | `checks.Listed(Str("a"), Str("b"))` |
 | `sample(values, beyond)` | `checks.Sample(values, beyond)`, beyond any domain but an on_demand_record, e.g. `checks.Listed(...)` or `checks.Record(...)` |
-| `record(x=XS, y=YS)`, its fields in the order of their names | `checks.Record(checks.Fields{"x": xs, "y": ys})` |
-| `on_demand_record(x=XS, y=YS)` | `checks.OnDemandRecord(checks.Fields{"x": xs, "y": ys})` |
+| `record(x=XS, y=YS)`, its fields in the order of their names | `checks.Record(checks.Field{Name: "x", Domain: xs}, checks.Field{Name: "y", Domain: ys})` |
+| `on_demand_record(x=XS, y=YS)` | `checks.OnDemandRecord(checks.Field{Name: "x", Domain: xs}, checks.Field{Name: "y", Domain: ys})` |
 | `partial_map(KS, VS, n)` | `checks.PartialMap(ks, vs, n)`, n `-1` for every size |
 
 ### GHOSTS and INVARIANTS

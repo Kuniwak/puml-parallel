@@ -31,11 +31,11 @@ func TestGlueTypesListTheValuesOfEachTypeAsTheChecksRequestDoes(t *testing.T) {
 			Domain: glue.Domain{Values: vs(zero), Beyond: []*value.Value{one}},
 			Wider:  &glue.Domain{Values: vs(zero, one)},
 		}},
-		"a record, its fields in the order of their names": {domain: Record(Fields{"n": Listed(zero, one), "id": Listed(a)}), want: glue.Type{
+		"a record, its fields in the order of their names": {domain: Record(Field{Name: "n", Domain: Listed(zero, one)}, Field{Name: "id", Domain: Listed(a)}), want: glue.Type{
 			Domain: glue.Domain{Values: vs(rec("id", a, "n", zero), rec("id", a, "n", one)),
 				Record: map[string]glue.Domain{"id": {Values: vs(a)}, "n": {Values: vs(zero, one)}}, Parts: []string{"id", "n"}},
 		}},
-		"a sample of records, records beyond it": {domain: Sample(Record(Fields{"n": Listed(zero)}), Record(Fields{"n": Listed(one, two)})), want: glue.Type{
+		"a sample of records, records beyond it": {domain: Sample(Record(Field{Name: "n", Domain: Listed(zero)}), Record(Field{Name: "n", Domain: Listed(one, two)})), want: glue.Type{
 			Domain: glue.Domain{Values: vs(rec("n", zero)), Beyond: []*value.Value{rec("n", one), rec("n", two)}},
 			Wider:  &glue.Domain{Values: vs(rec("n", zero), rec("n", one), rec("n", two))},
 		}},
@@ -43,13 +43,13 @@ func TestGlueTypesListTheValuesOfEachTypeAsTheChecksRequestDoes(t *testing.T) {
 			Domain: glue.Domain{Values: vs(rec("a", one)), Beyond: []*value.Value{rec(), rec("a", zero)}},
 			Wider:  &glue.Domain{Values: vs(rec("a", one), rec(), rec("a", zero))},
 		}},
-		"an on_demand_record": {domain: OnDemandRecord(Fields{"id": Listed(a)}), want: glue.Type{
+		"an on_demand_record": {domain: OnDemandRecord(Field{Name: "id", Domain: Listed(a)}), want: glue.Type{
 			Domain: glue.Domain{OnDemandRecord: map[string]glue.Domain{"id": {Values: vs(a)}}, Parts: []string{"id"}},
 		}},
 		"a partial map, by size, then keys, then values": {domain: PartialMap(Listed(a, b), Listed(zero, one), 1), want: glue.Type{
 			Domain: glue.Domain{Values: vs(rec(), rec("a", zero), rec("a", one), rec("b", zero), rec("b", one))},
 		}},
-		"a record of a sample, wider by the values beyond it": {domain: Record(Fields{"n": Sample(Listed(zero), Listed(two))}), want: glue.Type{
+		"a record of a sample, wider by the values beyond it": {domain: Record(Field{Name: "n", Domain: Sample(Listed(zero), Listed(two))}), want: glue.Type{
 			Domain: glue.Domain{Values: vs(rec("n", zero)), Record: map[string]glue.Domain{"n": {Values: vs(zero), Beyond: []*value.Value{two}}}, Parts: []string{"n"}},
 			Wider:  &glue.Domain{Values: vs(rec("n", zero), rec("n", two)), Record: map[string]glue.Domain{"n": {Values: vs(zero, two)}}, Parts: []string{"n"}},
 		}},

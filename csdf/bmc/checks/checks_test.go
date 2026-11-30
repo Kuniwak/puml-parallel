@@ -15,8 +15,8 @@ func aModule() Module {
 		Types: map[string]Domain{
 			"ID":   ids(),
 			"N":    Sample(Listed(value.Int(0), value.Int(1)), Listed(value.Int(2))),
-			"R":    Record(Fields{"id": ids(), "n": Listed(value.Int(0))}),
-			"Big":  OnDemandRecord(Fields{"id": ids()}),
+			"R":    Record(Field{Name: "id", Domain: ids()}, Field{Name: "n", Domain: Listed(value.Int(0))}),
+			"Big":  OnDemandRecord(Field{Name: "id", Domain: ids()}),
 			"ID⇸N": PartialMap(ids(), Listed(value.Int(0)), -1),
 		},
 		Ghosts: []Ghost{{Name: "served", Initial: value.Int(0), Updates: map[string]Update{
@@ -48,11 +48,11 @@ func TestCheckRefusesWhatCsdfbmcRefuses(t *testing.T) {
 		{"a sample with nothing beyond", func(m *Module) { m.Types["N"] = Sample(ids(), Listed()) }, "beyond"},
 		{"a sample with a value of it beyond", func(m *Module) { m.Types["N"] = Sample(ids(), Listed(value.String("a"))) }, "beyond"},
 		{"a sample of records with a record of it beyond", func(m *Module) {
-			m.Types["N"] = Sample(Record(Fields{"id": ids()}), Record(Fields{"id": Listed(value.String("b"), value.String("c"))}))
+			m.Types["N"] = Sample(Record(Field{Name: "id", Domain: ids()}), Record(Field{Name: "id", Domain: Listed(value.String("b"), value.String("c"))}))
 		}, "beyond"},
-		{"a sample with an on_demand_record beyond", func(m *Module) { m.Types["N"] = Sample(ids(), OnDemandRecord(Fields{"id": ids()})) }, "on_demand_record"},
-		{"a record of an on_demand_record", func(m *Module) { m.Types["R"] = Record(Fields{"x": OnDemandRecord(Fields{})}) }, "on_demand_record"},
-		{"a partial map of an on_demand_record", func(m *Module) { m.Types["M"] = PartialMap(OnDemandRecord(Fields{}), ids(), -1) }, "on_demand_record"},
+		{"a sample with an on_demand_record beyond", func(m *Module) { m.Types["N"] = Sample(ids(), OnDemandRecord(Field{Name: "id", Domain: ids()})) }, "on_demand_record"},
+		{"a record of an on_demand_record", func(m *Module) { m.Types["R"] = Record(Field{Name: "x", Domain: OnDemandRecord()}) }, "on_demand_record"},
+		{"a partial map of an on_demand_record", func(m *Module) { m.Types["M"] = PartialMap(OnDemandRecord(), ids(), -1) }, "on_demand_record"},
 		{"the type any", func(m *Module) { m.Types["any"] = ids() }, "any"},
 		{"a symmetric type TYPES has not", func(m *Module) { m.Symmetric = []string{"Nope"} }, "Nope"},
 		{"a ghost update with no function", func(m *Module) { m.Ghosts[0].Updates["serve"] = Update{} }, "served"},

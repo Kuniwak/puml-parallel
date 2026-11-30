@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/glue"
@@ -44,12 +45,15 @@ type Domain struct {
 	shape   shape
 	values  []*value.Value // listed
 	parts   []Domain       // sample: values, beyond; partialMap: keys, values
-	fields  Fields         // record, onDemandRecord
+	fields  []Field        // record, onDemandRecord
 	maxSize int            // partialMap; -1 for every size
 }
 
-// Fields are the domains of the fields of a record, by name.
-type Fields map[string]Domain
+// Field is a field of a record: its name and the domain it ranges over.
+type Field struct {
+	Name   string
+	Domain Domain
+}
 
 // Listed is the values listed, a tuple of csdfbmc.values.
 func Listed(values ...*value.Value) Domain {
@@ -65,11 +69,15 @@ func Sample(values, beyond Domain) Domain {
 
 // Record is record(**fields): every record whose fields range over their
 // domains.
-func Record(fields Fields) Domain { return Domain{shape: record, fields: fields} }
+func Record(fields ...Field) Domain {
+	return Domain{shape: record, fields: slices.Clone(fields)}
+}
 
 // OnDemandRecord is on_demand_record(**fields): the records of Record,
 // never listed.
-func OnDemandRecord(fields Fields) Domain { return Domain{shape: onDemandRecord, fields: fields} }
+func OnDemandRecord(fields ...Field) Domain {
+	return Domain{shape: onDemandRecord, fields: slices.Clone(fields)}
+}
 
 // PartialMap is partial_map(keys, values, maxSize): every partial function
 // from keys to values of at most maxSize entries, -1 for every size.
@@ -212,17 +220,17 @@ func (d Domain) check() error {
 		}
 		return values.check()
 	case record:
-		for _, n := range sortedKeys(d.fields) {
-			if d.fields[n].shape == onDemandRecord {
-				return fmt.Errorf("a record is given an on_demand_record for %s; build it by OnDemandRecord instead", n)
+		for _, f := range sortedFields(d.fields) {
+			if f.Domain.shape == onDemandRecord {
+				return fmt.Errorf("a record is given an on_demand_record for %s; build it by OnDemandRecord instead", f.Name)
 			}
-			if err := d.fields[n].check(); err != nil {
+			if err := f.Domain.check(); err != nil {
 				return err
 			}
 		}
 	case onDemandRecord:
-		for _, n := range sortedKeys(d.fields) {
-			if err := d.fields[n].check(); err != nil {
+		for _, f := range sortedFields(d.fields) {
+			if err := f.Domain.check(); err != nil {
 				return err
 			}
 		}
@@ -246,4 +254,9 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+// sortedFields are fields in the order of their names.
+func sortedFields(fields []Field) []Field {
+	return slices.SortedStableFunc(slices.Values(fields), func(a, b Field) int { return strings.Compare(a.Name, b.Name) })
 }
