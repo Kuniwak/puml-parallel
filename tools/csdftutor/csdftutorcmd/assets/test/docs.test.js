@@ -1,5 +1,6 @@
-// The tutorial of this repository, docs/tutorial: every step of it can be
-// shown. The drawings are left blank, for the tests run without PlantUML.
+// The tutorial of this repository, docs/tutorial: every step of it, in each
+// language, can be shown. The drawings are left blank, for the tests run
+// without PlantUML.
 "use strict";
 
 const test = require("node:test");
@@ -10,8 +11,8 @@ test.afterEach(closeAll);
 
 const BLANK = `printf '<svg xmlns="http://www.w3.org/2000/svg"></svg>'`;
 
-test("every step of the tutorial of the repository can be shown", async () => {
-  const w = open(tutorialOf("docs/tutorial/scenario.json", BLANK));
+for (const lang of ["ja"]) test("every step of the tutorial of the repository in " + lang + " can be shown", async () => {
+  const w = open(tutorialOf("docs/tutorial/" + lang + "/scenario.json", BLANK, ["-lang", lang]));
   const doc = w.document;
   const stage = doc.querySelector("[data-part=tutorial-stage]");
   await waitFor(() => stage.dataset.shown === "0", "the first step", { window: w, timeout: 20000 });

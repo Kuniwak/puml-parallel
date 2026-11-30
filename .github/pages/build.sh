@@ -52,4 +52,4 @@ twin vending_stock_ja ja examples/bmc/vending_stock_ja.puml examples/bmc/vending
 
 # The tutorial of docs/tutorial, the index of the site: its last step links
 # to the pages above.
-CSDFDECORATE="$bin/csdfdecorate" "$bin/csdftutor" -puml-exec "sh $PWD/docs/tutorial/render.sh" docs/tutorial/scenario.json > "$site/index.html"
+CSDFDECORATE="$bin/csdfdecorate" "$bin/csdftutor" -lang ja -puml-exec "sh $PWD/docs/tutorial/render.sh ja" docs/tutorial/ja/scenario.json > "$site/index.html"

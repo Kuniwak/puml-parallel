@@ -99,8 +99,8 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdftutor docs/tutorial/scenario.json > tutorial.html
-  $ csdftutor -engine csdfreplweb-engine_9.0.0.wasm.gz docs/tutorial/scenario.json > tutorial.html
+  $ csdftutor -lang ja docs/tutorial/ja/scenario.json > tutorial.html
+  $ csdftutor -engine csdfreplweb-engine_9.0.0.wasm.gz docs/tutorial/en/scenario.json > tutorial.html
 `)
 		}
 

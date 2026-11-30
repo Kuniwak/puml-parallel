@@ -1779,7 +1779,7 @@ text at a time, written in Markdown, beside an animator of a diagram that
 the step puts into what it explains. Back and Next go from step to step.
 
 ```console
-$ csdftutor docs/tutorial/scenario.json > tutorial.html
+$ csdftutor -lang ja docs/tutorial/ja/scenario.json > tutorial.html
 ```
 
 The scenario, a JSON file, names the diagrams and lists the chapters and

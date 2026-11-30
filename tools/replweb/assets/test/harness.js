@@ -78,6 +78,8 @@ function open(html, { url = "http://localhost/page.html", beforeParse } = {}) {
     runScripts: "dangerously", pretendToBeVisual: true, url, virtualConsole,
     beforeParse(w) {
       stubLayout(w);
+      // No Pyodide loads here: a page that suggests values is told so.
+      w.loadPyodide = () => Promise.reject(new Error("no Pyodide in the tests"));
       Object.defineProperty(w.navigator, "languages", { value: ["en-US"] });
       if (beforeParse) beforeParse(w);
     },
