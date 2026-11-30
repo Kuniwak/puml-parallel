@@ -6,8 +6,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 
 	"github.com/Kuniwak/puml-parallel/v9/cli"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v9/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/Kuniwak/puml-parallel/v9/tools/replweb"
 	"github.com/Kuniwak/puml-parallel/v9/tools/replweb/engineload"
@@ -31,17 +33,12 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		if err != nil {
 			return fmt.Errorf("csdftutorcmd: %w", err)
 		}
-		python, err := csdfreplwebcmd.PythonOf(opts.Checker, opts.Pyodide)
-		if err != nil {
-			return err
-		}
 		pages := map[string]replweb.Page{}
 		for _, name := range slices.Sorted(maps.Keys(s.Diagrams)) {
 			page, err := pageOf(s.Diagrams[name], opts, render)
 			if err != nil {
 				return fmt.Errorf("csdftutorcmd: diagram %s: %w", name, err)
 			}
-			page.Python = python
 			pages[name] = page
 		}
 		engine, err := csdfreplwebcmd.LoadEngine(chooseEngine(opts))
@@ -76,6 +73,12 @@ func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG) 
 			return replweb.Page{}, err
 		}
 		drawn, source = files.Prose, raw
+	}
+	if files.Checks != "" {
+		checker := bmc.Checker{Checks: files.Checks, EvaluatorModule: "csdfbmc.python_glue " + strconv.Quote(files.Checks)}
+		if page.Python, err = csdfreplwebcmd.PythonOf(checker, opts.Pyodide); err != nil {
+			return replweb.Page{}, err
+		}
 	}
 	svg, err := render(opts.PumlExec, filepath.Dir(drawn), source)
 	if err != nil {

@@ -1,6 +1,8 @@
 package csdftutorcmd
 
 import (
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -97,5 +99,27 @@ func TestMainDrawsTheProseOfATwinAndExploresItsFormalVersionShowingTheProseClaus
 	}
 	if !strings.Contains(out, `"prose":{"ja":`) || !strings.Contains(out, `$x' は 1`) {
 		t.Error("the animator does not show the clauses of the prose")
+	}
+}
+
+func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
+	// Setup
+	scenario := strings.Replace(twinScenario, `"prose": "vm_ja.puml"}`, `"prose": "vm_ja.puml", "checks": "checks.py"}`, 1)
+	path := writeScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": vmFormal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
+	spy := cli.SpyProcInout()
+	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja", Pyodide: "https://pyodide/"}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	checks := filepath.Join(filepath.Dir(path), "checks.py")
+	want := `"checker":{"checks":` + strconv.Quote(checks) + `,"evaluator_module":` + strconv.Quote("csdfbmc.python_glue "+strconv.Quote(checks)) + `}`
+	if out := spy.Stdout.String(); !strings.Contains(out, want) || !strings.Contains(out, `"url":"https://pyodide/"`) {
+		t.Errorf("the animator does not carry the checker %s", want)
 	}
 }

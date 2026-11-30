@@ -123,7 +123,7 @@ func TestReadScenarioRefusesWhatItCannotTake(t *testing.T) {
 
 func TestReadScenarioReadsATwinRelativeToIt(t *testing.T) {
 	// Setup
-	scenario := strings.Replace(oneStep, `"diagrams": {"vm": "vm.puml"}`, `"diagrams": {"vm": {"formal": "vm_formal.puml", "prose": "vm_ja.puml"}}`, 1)
+	scenario := strings.Replace(oneStep, `"diagrams": {"vm": "vm.puml"}`, `"diagrams": {"vm": {"formal": "vm_formal.puml", "prose": "vm_ja.puml", "checks": "checks.py"}}`, 1)
 	path := writeScenario(t, map[string]string{"scenario.json": scenario, "1.md": ""})
 
 	// Execute
@@ -134,7 +134,7 @@ func TestReadScenarioReadsATwinRelativeToIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := filepath.Dir(path)
-	if got, want := s.Diagrams["vm"], (DiagramFiles{Formal: filepath.Join(dir, "vm_formal.puml"), Prose: filepath.Join(dir, "vm_ja.puml")}); got != want {
+	if got, want := s.Diagrams["vm"], (DiagramFiles{Formal: filepath.Join(dir, "vm_formal.puml"), Prose: filepath.Join(dir, "vm_ja.puml"), Checks: filepath.Join(dir, "checks.py")}); got != want {
 		t.Errorf("diagram vm = %+v, want %+v", got, want)
 	}
 }

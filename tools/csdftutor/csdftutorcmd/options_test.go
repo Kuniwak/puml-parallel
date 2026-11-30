@@ -53,26 +53,3 @@ func TestNewParseOptionsFunc(t *testing.T) {
 		})
 	}
 }
-
-func TestNewParseOptionsFuncTakesTheCheckerOfTheAnimators(t *testing.T) {
-	// Execute
-	opts, err := NewParseOptionsFunc()([]string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue c.py", "s.json"}, cli.SpyProcInout().New())
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if opts.Checker.Checks != "c.py" || opts.Checker.EvaluatorModule != "csdfbmc.python_glue c.py" || opts.Pyodide == "" {
-		t.Errorf("opts = %+v", opts)
-	}
-}
-
-func TestNewParseOptionsFuncRefusesChecksWithoutAGlue(t *testing.T) {
-	// Execute
-	_, err := NewParseOptionsFunc()([]string{"-checks", "c.py", "s.json"}, cli.SpyProcInout().New())
-
-	// Assert
-	if err == nil {
-		t.Error("err = nil, want a refusal")
-	}
-}

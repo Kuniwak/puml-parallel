@@ -30,13 +30,16 @@ type Scenario struct {
 type Texts map[string]string
 
 // DiagramFiles are the files of a diagram: Formal, the diagram the
-// animator explores, and Prose, when the diagram is a twin, the same
-// diagram with its clauses written for people, line for line, which the
-// animator draws and whose clauses it shows. A scenario writes the path of
-// a diagram alone, or {"formal": ..., "prose": ...}.
+// animator explores; Prose, when the diagram is a twin, the same diagram
+// with its clauses written for people, line for line, which the animator
+// draws and whose clauses it shows; and Checks, the checks module the
+// animator suggests values with, csdfbmc.python_glue reading the clauses
+// of Formal with it. A scenario writes the path of a diagram alone, or
+// {"formal": ..., "prose": ..., "checks": ...}.
 type DiagramFiles struct {
 	Formal string `json:"formal"`
 	Prose  string `json:"prose,omitempty"`
+	Checks string `json:"checks,omitempty"`
 }
 
 // UnmarshalJSON reads the files of a diagram from a path or an object.
@@ -126,6 +129,9 @@ func ReadScenario(path string) (*Scenario, error) {
 		files.Formal = filepath.Join(dir, files.Formal)
 		if files.Prose != "" {
 			files.Prose = filepath.Join(dir, files.Prose)
+		}
+		if files.Checks != "" {
+			files.Checks = filepath.Join(dir, files.Checks)
 		}
 		s.Diagrams[name] = files
 	}
