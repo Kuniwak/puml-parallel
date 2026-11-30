@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"os/exec"
-	"path/filepath"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -70,10 +69,7 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExampleInPython(t *testing.T) {
 	if err != nil {
 		t.Skip("python3 is not on the PATH")
 	}
-	exe, err := builder(t).Build(exampleInputs(t))
-	if err != nil {
-		t.Fatal(err)
-	}
+	exe := exampleExecutable(t)
 	checks := "examples/bmc/printer_retry_formal_checks.py"
 	py := exec.Command(python, "-E", "-s", "-B", "-m", "csdfbmc", "examples/bmc/printer_retry_formal.json", checks,
 		"--evaluator-module", "csdfbmc.python_glue "+checks, "--json")
@@ -81,7 +77,7 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExampleInPython(t *testing.T) {
 	want := verdictOf(t, py).compacted(t)
 
 	// Execute
-	got := verdictOf(t, exec.Command(exe, filepath.Join(example, "printer_retry_go.json"), "--json")).compacted(t)
+	got := verdictOf(t, exec.Command(exe, exampleDiagram, "--json")).compacted(t)
 
 	// Assert
 	t.Logf("%d states, %d deadlocks, %d violations", got.States, len(got.Deadlocks), len(got.Violations))

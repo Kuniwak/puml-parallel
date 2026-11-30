@@ -23,8 +23,13 @@ func TestMainRefusesWhatItCannotWalk(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			var stdout, stderr bytes.Buffer
+
+			// Execute
 			status := Main(tc.args, &stdout, &stderr, inprocess.Atoms{}, checks.Module{})
+
+			// Assert
 			if status != 2 || !strings.Contains(stderr.String(), tc.want) {
 				t.Errorf("status %d, stderr %q; want 2 and %q", status, stderr.String(), tc.want)
 			}

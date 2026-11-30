@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v9"
@@ -14,41 +15,91 @@ import (
 // example is the Go glue's version of examples/bmc/printer_retry_formal.
 const example = "../../../examples/bmc/printer_retry_go"
 
-func builder(t *testing.T) Builder {
+// exampleDiagram is the diagram of the example.
+var exampleDiagram = filepath.Join(example, "printer_retry_go.json")
+
+// cacheRoot is the directory the tests of this package build in, removed
+// after them.
+var cacheRoot string
+
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "compile-test-")
+	if err != nil {
+		panic(err)
+	}
+	cacheRoot = dir
+	code := m.Run()
+	os.RemoveAll(dir)
+	os.Exit(code)
+}
+
+// builder is a Builder of the go on the PATH caching in the directory
+// cache; a test under -short, which builds nothing, is skipped.
+func builder(t testing.TB, cache string) Builder {
 	t.Helper()
+	if testing.Short() {
+		t.Skip("go build is slow; skipped under -short")
+	}
 	goCmd, err := exec.LookPath("go")
 	if err != nil {
 		t.Skip("go is not on the PATH")
 	}
-	return Builder{Go: goCmd, Cache: t.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
+	return Builder{Go: goCmd, Cache: cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
 }
 
-func exampleInputs(t *testing.T) Inputs {
+// inputs are the Inputs of the diagram JSON diagram with the example's
+// source, definitions and checks module, the module that of module when
+// not "".
+func inputs(t testing.TB, diagram, module string) Inputs {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(example, "printer_retry_go.json"))
+	data, err := os.ReadFile(diagram)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Inputs{Diagram: data, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: filepath.Join(example, "module")}
+	if module == "" {
+		module = filepath.Join(example, "module")
+	}
+	return Inputs{Diagram: data, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: module}
+}
+
+// shared is the executable of the example, built once for every test
+// that runs it.
+var shared struct {
+	once sync.Once
+	exe  string
+	err  error
+}
+
+func exampleExecutable(t testing.TB) string {
+	t.Helper()
+	b := builder(t, filepath.Join(cacheRoot, "shared"))
+	shared.once.Do(func() { shared.exe, shared.err = b.Build(inputs(t, exampleDiagram, "")) })
+	if shared.err != nil {
+		t.Fatal(shared.err)
+	}
+	return shared.exe
 }
 
 func TestBuildCompilesAnExecutableThatWalksTheDiagram(t *testing.T) {
-	// Setup
-	b := builder(t)
-	in := exampleInputs(t)
-
 	// Execute
-	exe, err := b.Build(in)
+	exe := exampleExecutable(t)
 
 	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	out, _ := exec.Command(exe, filepath.Join(example, "printer_retry_go.json")).Output()
+	out, _ := exec.Command(exe, exampleDiagram).Output()
 	if !strings.HasPrefix(string(out), "states: 2616\n") {
 		t.Errorf("the executable printed %q", out)
 	}
-	again, err := b.Build(in)
+}
+
+func TestBuildFindsTheExecutableBuiltOfTheSameInputs(t *testing.T) {
+	// Setup
+	exe := exampleExecutable(t)
+	b := builder(t, filepath.Join(cacheRoot, "shared"))
+
+	// Execute
+	again, err := b.Build(inputs(t, exampleDiagram, ""))
+
+	// Assert
 	if err != nil || again != exe {
 		t.Errorf("a second Build gave %q, %v; want the executable built, %q", again, err, exe)
 	}
@@ -56,9 +107,8 @@ func TestBuildCompilesAnExecutableThatWalksTheDiagram(t *testing.T) {
 
 func TestBuildReportsACompileErrorOfAnAtomWhereTheAtomIsWritten(t *testing.T) {
 	// Setup
-	b := builder(t)
-	in := exampleInputs(t)
-	in.Diagram = []byte(strings.Replace(string(in.Diagram), "REFILLS", "NO_SUCH_NAME", -1))
+	b := builder(t, t.TempDir())
+	in := inputs(t, "testdata/undefined/diagram.json", "")
 
 	// Execute
 	_, err := b.Build(in)
@@ -80,27 +130,11 @@ func TestBuildReportsACompileErrorOfAnAtomWhereTheAtomIsWritten(t *testing.T) {
 
 func TestBuildLeavesAnAtomENVIRONMENTDeclaresToTheEnvironment(t *testing.T) {
 	// Setup: the guard of 補充 is no Go, and the module gives it.
-	b := builder(t)
-	in := exampleInputs(t)
-	in.Diagram = []byte(strings.NewReplacer(`", REFILLS)"`, `", REFILLS))"`, `"Lt($_0, REFILLS)"`, `"Lt($_0, REFILLS))"`).Replace(string(in.Diagram)))
-	src, err := os.ReadFile(filepath.Join(in.Module, "module.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	module := t.TempDir()
-	given := strings.Replace(string(src), "\t\tGhosts: []checks.Ghost{",
-		"\t\tEnvironment: map[string]checks.Given{\"Lt($_0, REFILLS))\": checks.Decide(func(args ...*value.Value) bool { return Lt(args[0], REFILLS) })},\n\t\tGhosts: []checks.Ghost{", 1)
-	if err := os.WriteFile(filepath.Join(module, "module.go"), []byte(given), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	in.Module = module
-	diagram := filepath.Join(t.TempDir(), "d.json")
-	if err := os.WriteFile(diagram, in.Diagram, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	b := builder(t, filepath.Join(cacheRoot, "environment"))
+	diagram := "testdata/environment/diagram.json"
 
 	// Execute
-	exe, err := b.Build(in)
+	exe, err := b.Build(inputs(t, diagram, "testdata/environment/module"))
 
 	// Assert
 	if err != nil {
