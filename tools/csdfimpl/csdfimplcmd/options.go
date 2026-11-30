@@ -19,6 +19,8 @@ type Options struct {
 	Common  *tools.CommonOptions
 	Lang    string
 	Package string
+	// Tree is whether the input is a composition tree, not a diagram.
+	Tree bool
 	// Formal are the files of the formal twins of the diagram, by their
 	// languages.
 	Formal map[string]string
@@ -43,6 +45,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.Usage = func() {
 			w := flags.Output()
 			fmt.Fprintf(w, `Usage: csdfimpl -lang go [options] [file.puml|file.png]
+       csdfimpl -lang go -tree [options] [tree.json]
 
 Prints a program that implements a Composable State Diagram: a process
 taking the events of the diagram, in the language -lang gives. Only go is
@@ -79,8 +82,8 @@ the program is generated from, and each of its atoms is the body of its
 stub: in Go, a guard atom is an expression and a post atom $x' == e. The
 twins in other languages are shown on the stubs.
 
-The input may be a composition tree (docs/COMPOSITION_TREE.md) instead,
-read as one when it is JSON: each REFER is a process of its own, run in a
+With -tree, the input is a composition tree (docs/COMPOSITION_TREE.md)
+instead: each REFER is a process of its own, run in a
 goroutine, and its parallels and hidings decide which processes take part
 in an event, as csdfcomp composes them. Start<Name> is named after the
 tree's file (System for standard input), and gives the party of the
@@ -88,9 +91,9 @@ environment, which takes part in every event the tree does not hide. The
 REFER paths are resolved as csdfcomp resolves them; -base overrides it. A
 formal twin of a tree is a tree of the same shape whose REFERs name the
 formal twins of the diagrams, its paths resolved against its own
-directory. A hidden channel with a field no process under the hiding sends
-is refused: the hiding would choose its value, which is not implemented
-yet.
+directory. A field of a hidden channel that no process under the hiding
+is sure to send takes a value of its type, of those ValuesOf<Type> gives,
+that every guard admits.
 
 A file argument, a "-" argument, and standard input are all equivalent.
 
@@ -101,7 +104,7 @@ Options:
 Examples:
   $ csdfimpl -lang go -package clock clock.puml > clock.go
   $ csdfimpl -lang go -formal go=counter_go.puml -formal python=counter_formal.puml counter.puml > counter.go
-  $ csdfimpl -lang go -package system -formal go=system_go.json system.json > system.go
+  $ csdfimpl -lang go -tree -package system -formal go=system_go.json system.json > system.go
 `)
 		}
 
@@ -109,6 +112,7 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		lang := flags.String("lang", "", "the language of the program: go")
 		pkg := flags.String("package", "main", "the name of the package of the program")
+		tree := flags.Bool("tree", false, "read the input as a composition tree (docs/COMPOSITION_TREE.md), not a diagram")
 		baseFlag := flags.String("base", "", `directory the REFER paths of a composition tree are resolved against (default: the directory of the tree file, or "." for standard input)`)
 		formal := formalFiles{}
 		flags.Var(formal, "formal", "LANG=FILE: a formal twin of the diagram, the same but for its clauses, written in LANG, such as go or python; repeat it for each language")
@@ -141,7 +145,7 @@ Examples:
 			base = csdf.BaseDirOf(path)
 		}
 
-		return &Options{Common: commonOpts, Lang: *lang, Package: *pkg, Formal: formal, Path: path, Base: base, Bytes: bs}, nil
+		return &Options{Common: commonOpts, Lang: *lang, Package: *pkg, Tree: *tree, Formal: formal, Path: path, Base: base, Bytes: bs}, nil
 	}
 }
 

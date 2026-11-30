@@ -21,8 +21,8 @@ func TestMainPrintsTheProgram(t *testing.T) {
 			args: []string{"-lang", "go", "-formal", "go=testdata/counter_go.puml", "testdata/counter.puml"},
 			want: []string{"return count < 2"},
 		},
-		"of a composition tree named after its file": {
-			args: []string{"-lang", "go", "-formal", "go=testdata/clocks_go.json", "testdata/clocks.json"},
+		"of a composition tree -tree gives, named after its file": {
+			args: []string{"-lang", "go", "-tree", "-formal", "go=testdata/clocks_go.json", "testdata/clocks.json"},
 			want: []string{"func StartClocks() *Party {", "go runClock(p0)", "go runCounter(p1)", "return count < 2"},
 		},
 		"of a promoted diagram named after its file": {

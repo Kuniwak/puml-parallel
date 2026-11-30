@@ -1,7 +1,6 @@
 package csdfimplcmd
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -26,7 +25,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		if isTree(opts.Bytes) {
+		if opts.Tree {
 			src, err := generateTree(opts)
 			if err != nil {
 				return fmt.Errorf("csdfimplcmd.NewMainFunc: %w", err)
@@ -69,13 +68,6 @@ func readDiagram(raw []byte, base string, stderr io.Writer) (*core.Diagram, erro
 		fmt.Fprintln(stderr, w)
 	}
 	return d, nil
-}
-
-// isTree says whether the input is a composition tree, JSON, rather than
-// a diagram.
-func isTree(bs []byte) bool {
-	trimmed := bytes.TrimSpace(bs)
-	return len(trimmed) > 0 && trimmed[0] == '{'
 }
 
 // generateTree is the program of the composition tree opts gives.

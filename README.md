@@ -1786,7 +1786,7 @@ yet.
 ```console
 $ csdfimpl -lang go -package counter counter.puml > counter.go
 $ csdfimpl -lang go -formal go=counter_go.puml -formal python=counter_formal.puml counter.puml > counter.go
-$ csdfimpl -lang go -package system -formal go=system_go.json system.json > system.go
+$ csdfimpl -lang go -tree -package system -formal go=system_go.json system.json > system.go
 ```
 
 The Go program is one file. `Start<Name>`, `Name` the diagram's name,
@@ -1827,8 +1827,7 @@ their stubs (in Go, a guard atom is an expression and a post atom
 `$x' == e`); a stub that is still empty shows the clauses of its edges in
 the twins of the other languages.
 
-The input may be a composition tree instead (read as one when it is JSON):
-each `REFER` is a process of its own in a goroutine, and the parallels and
+With `-tree`, the input is a composition tree instead: each `REFER` is a process of its own in a goroutine, and the parallels and
 hidings of the tree are the tree the runtime matches events by, so an event
 outside a synchronisation set interleaves and a hidden one happens below
 its hiding with no party above it, as `csdfcomp` composes the diagrams.
