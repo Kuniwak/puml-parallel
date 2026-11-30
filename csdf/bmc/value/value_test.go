@@ -87,3 +87,13 @@ func TestEqualComparesSetsWhateverTheOrderOfTheirElements(t *testing.T) {
 		t.Error("a set is a tuple")
 	}
 }
+
+func TestCompareOrdersIntegersByTheirValueWhateverTheirSize(t *testing.T) {
+	huge, _ := new(big.Int).SetString("100000000000000000000", 10)
+	ordered := []*Value{BigInt(new(big.Int).Neg(huge)), Int(-1), Int(0), Int(2), BigInt(huge)}
+	for i := 1; i < len(ordered); i++ {
+		if Compare(ordered[i-1], ordered[i]) >= 0 || Compare(ordered[i], ordered[i-1]) <= 0 {
+			t.Errorf("%v and %v are out of order", ordered[i-1], ordered[i])
+		}
+	}
+}
