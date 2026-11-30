@@ -18,7 +18,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/tools"
 )
 
-const goUsage = `Usage: csdfbmc go [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
+const goUsage = `Usage: csdfbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
 
 Experimental. Compiles the atoms of the diagram, written in Go
 (docs/GO_GLUE.md), the definitions (package defs) and the checks module
@@ -26,6 +26,8 @@ Experimental. Compiles the atoms of the diagram, written in Go
 built, and runs it on the diagram with the checker options it takes:
 --max-states N, --env NAME=true|false, --all and --json.
 
+  -go CMD       the go command that builds it (default: $CSDFBMC_GO, else
+                go on the PATH)
   -cache DIR    where the executables are kept (default: csdfbmc-go under
                 $CSDFBMC_CACHE, else the user cache directory)
   -source FILE  where the diagram is written, which a compile error of an
@@ -34,7 +36,7 @@ built, and runs it on the diagram with the checker options it takes:
 
 // goOptions are the arguments of csdfbmc go.
 type goOptions struct {
-	cache, source         string
+	goCmd, cache, source  string
 	diagram, defs, module string
 	rest                  []string
 }
@@ -43,6 +45,7 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 	o := &goOptions{}
 	fs := flag.NewFlagSet("csdfbmc go", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
+	fs.StringVar(&o.goCmd, "go", "", "")
 	fs.StringVar(&o.cache, "cache", filepath.Join(csdfbmc.CacheRoot(env), "csdfbmc-go"), "")
 	fs.StringVar(&o.source, "source", "", "")
 	if err := fs.Parse(args); err != nil {
@@ -67,9 +70,9 @@ func runGo(args []string, inout *cli.ProcInout) error {
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
-	goCmd, err := exec.LookPath("go")
+	goCmd, err := csdfbmc.GoCommand(o.goCmd, inout.Env)
 	if err != nil {
-		return &tools.ExitStatusError{Status: 2, Message: "go is not on the PATH; csdfbmc go builds with it"}
+		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	data, err := os.ReadFile(o.diagram)
 	if err != nil {

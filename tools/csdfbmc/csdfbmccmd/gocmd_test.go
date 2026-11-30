@@ -27,3 +27,23 @@ func TestGoNeedsTheDiagramTheDefinitionsAndTheChecksModule(t *testing.T) {
 		t.Errorf("status = %d, stderr %q; want 2 and the usage", status, spy.Stderr.String())
 	}
 }
+
+func TestGoBuildsWithTheGoCommandNamedByTheOptionOrCSDFBMC_GO(t *testing.T) {
+	cases := []struct {
+		name string
+		env  map[string]string
+		args []string
+	}{
+		{"-go", map[string]string{}, []string{"go", "-go", "/no/such/go", "a.json", "defs", "module"}},
+		{"$CSDFBMC_GO", map[string]string{"CSDFBMC_GO": "/no/such/go"}, []string{"go", "a.json", "defs", "module"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			c.env["CSDFBMC_CACHE"] = t.TempDir()
+			status, spy := run(t, c.env, c.args...)
+			if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/go") {
+				t.Errorf("status = %d, stderr %q; want 2 and the go command named", status, spy.Stderr.String())
+			}
+		})
+	}
+}

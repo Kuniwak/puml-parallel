@@ -26,6 +26,36 @@ func Interpreter(named string, env func(string) string) (string, error) {
 	return path, nil
 }
 
+// GoCommand is the go command that builds the Go glue: named (a -go
+// option), then $CSDFBMC_GO, then the first go on the PATH, each looked up
+// as exec.LookPath looks up a command. env reads the environment.
+func GoCommand(named string, env func(string) string) (string, error) {
+	if named == "" {
+		named = env("CSDFBMC_GO")
+	}
+	if named == "" {
+		named = "go"
+	}
+	path, err := exec.LookPath(named)
+	if err != nil {
+		return "", &GoNotFoundError{Command: named, Err: err}
+	}
+	return path, nil
+}
+
+// GoNotFoundError is a go command GoCommand cannot find: Command, as named
+// by -go or $CSDFBMC_GO, or go of the PATH.
+type GoNotFoundError struct {
+	Command string
+	Err     error
+}
+
+func (e *GoNotFoundError) Error() string {
+	return fmt.Sprintf("the go command %s cannot be found (%v); install Go, or name a go command with -go or $CSDFBMC_GO", e.Command, e.Err)
+}
+
+func (e *GoNotFoundError) Unwrap() error { return e.Err }
+
 // CacheRoot is where the sources are unpacked (Materialize): $CSDFBMC_CACHE,
 // else the user cache directory, else a temporary directory.
 func CacheRoot(env func(string) string) string {

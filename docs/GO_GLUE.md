@@ -418,11 +418,12 @@ it found a deadlock or a broken invariant, 2 when it could not walk.
 `csdfbmc go`, experimental, compiles (or finds) the executable and runs it:
 
 ```
-csdfbmc go [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
+csdfbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
 ```
 
 with the diagram and the checker options, its standard streams and its
-exit status passed through. The cache directory is `csdfbmc-go` under
+exit status passed through. It builds with the go command `-go` names,
+else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfbmc-go` under
 `$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another;
 `-source` names the file the diagram is written in, which a compile error
 of an atom names. examples/bmc/printer_retry_go is
