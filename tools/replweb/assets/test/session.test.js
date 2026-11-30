@@ -1,0 +1,86 @@
+// The session of an animator, driven on the engine without a page.
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createSession } = require("../session.js");
+const { engine, diagramConfig } = require("./engine.js");
+
+// opened is a session of the vending machine, its hooks counting what
+// they are told.
+async function opened() {
+  const told = { changed: 0, refreshing: 0, moving: 0, admitted: 0 };
+  const session = createSession({
+    describe: (resp) => "error: " + (resp.code || resp.error),
+    changed: () => told.changed++,
+    refreshing: () => told.refreshing++,
+    moving: () => told.moving++,
+    admitted: () => told.admitted++,
+  });
+  const created = await session.open(await engine(), diagramConfig("examples/valid/vending_machine.puml"));
+  assert.ok(created.ok, created.error);
+  await session.refresh();
+  return { session, told };
+}
+
+const eventsOf = (session) => session.state.view.transitions.map((tr) => tr.event);
+const transition = (session, event) => session.state.view.transitions.find((tr) => tr.event === event);
+
+test("a session opened asks the values to start with", async () => {
+  const { session } = await opened();
+  assert.equal(session.state.view.mode, "values");
+  assert.equal(session.state.view.pending.group.state_id, "vmIdle");
+  assert.equal(session.canGoBack(), false);
+});
+
+test("the start values are the first entry of the path", async () => {
+  const { session } = await opened();
+  await session.enterValues(['["cola"]']);
+  assert.equal(session.state.view.mode, "command");
+  assert.deepEqual(eventsOf(session), ["showAvailable!availableProducts", "insert?coin"]);
+  assert.deepEqual(session.state.entries, [{ kind: "initial", parent: null, path: { initial: '[["cola"]]', steps: [] } }]);
+  assert.equal(session.state.current, 0);
+});
+
+test("choosing a transition tells of the move and awaits the values it leads to", async () => {
+  const { session, told } = await opened();
+  await session.enterValues(['["cola"]']);
+  await session.choose(transition(session, "insert?coin"));
+  assert.equal(told.moving, 1);
+  assert.equal(session.state.view.mode, "values");
+  assert.equal(session.state.choice.src, "vmIdle");
+});
+
+test("the path to the current entry is the file csdfrepl -replay walks", async () => {
+  const { session } = await opened();
+  await session.enterValues(['["cola"]']);
+  await session.choose(transition(session, "insert?coin"));
+  await session.enterValues(['["cola"]', '["c1"]']);
+  assert.deepEqual(JSON.parse(session.pathReport()), {
+    paths: [{
+      trace: ["insert?coin"],
+      replay: { initial: [["cola"]], steps: [{ event: "insert?coin", src: "vmIdle", dst: "vmCoinsInserted", line: 17, values: [["cola"], ["c1"]] }] },
+    }],
+  });
+});
+
+test("going back jumps to the entry before, which the path then ends at", async () => {
+  const { session } = await opened();
+  await session.enterValues(['["cola"]']);
+  await session.choose(transition(session, "insert?coin"));
+  await session.enterValues(['["cola"]', '["c1"]']);
+  await session.goBack();
+  assert.equal(session.state.view.state.state_id, "vmIdle");
+  assert.deepEqual(session.chainOf(session.state.current), [2]);
+  assert.equal(session.originOf(session.state.current), 0);
+  assert.equal(session.canGoToStart(), false);
+});
+
+test("values the engine refuses are kept as the error, told as a change", async () => {
+  const { session, told } = await opened();
+  const before = told.changed;
+  await session.enterValues(["[1"]);
+  assert.match(session.state.error, /^error: /);
+  assert.equal(told.changed, before + 1);
+  assert.equal(session.state.view.mode, "values");
+});

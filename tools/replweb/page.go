@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"path"
 	"path/filepath"
+	"strings"
 	"text/template"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/animation/bmc"
@@ -18,8 +19,13 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/version"
 )
 
-//go:embed assets/page.html.tmpl assets/style.css assets/app.js assets/messages.js assets/wasm_exec.js
+//go:embed assets/page.html.tmpl assets/style.css assets/*.js
 var assets embed.FS
+
+// appScripts are the scripts of the page's animator, in the order the
+// page runs them: each puts what it defines in globalThis.CSDFREPL, which
+// those after it read.
+var appScripts = []string{"assets/session.js", "assets/app.js"}
 
 // Engine is the exploration engine a page carries: the gzipped WebAssembly
 // of ./engine (WasmGz) and the wasm_exec.js of the Go toolchain that built
@@ -187,7 +193,6 @@ func writePage(w io.Writer, page Page, transport string, engine Engine) error {
 	for path, field := range map[string]*string{
 		"assets/style.css":   &data.CSS,
 		"assets/messages.js": &data.Messages,
-		"assets/app.js":      &data.App,
 	} {
 		bs, err := assets.ReadFile(path)
 		if err != nil {
@@ -195,6 +200,15 @@ func writePage(w io.Writer, page Page, transport string, engine Engine) error {
 		}
 		*field = string(bs)
 	}
+	var app []string
+	for _, path := range appScripts {
+		bs, err := assets.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		app = append(app, string(bs))
+	}
+	data.App = strings.Join(app, "\n")
 	tmpl, err := template.ParseFS(assets, "assets/page.html.tmpl")
 	if err != nil {
 		return err

@@ -2,7 +2,7 @@
 // session through a transport, an object whose send(request) answers a
 // proto.Response as a Promise; the engine compiled to WebAssembly is one, a
 // server would be another. The page of csdfreplweb is one animator.
-(function () {
+(function (ns) {
   "use strict";
 
   const MESSAGES = window.CSDFREPL_MESSAGES;
@@ -159,18 +159,18 @@
       return "choose";
     }
 
+    const session = ns.createSession({
+      describe: errorText,
+      changed: () => render(),
+      refreshing: () => { app.valueForm = null; },
+      moving: () => { app.edgeFilter = null; app.hovered = null; },
+      admitted: () => { renderControls(); renderDiagram(); },
+    });
+    const sess = session.state;
+    const { refresh, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart, canGoToStart, canGoBack, chainOf, originOf, pathReport } = session;
+
+    // app is what the animator shows apart from the session.
     const app = {
-      transport: null,
-      session: "",
-      view: null,
-      history: [],
-      // entries[i] says how the engine's history entry i came about, and the
-      // path that leads to it: {kind, event, line, parent, path}.
-      entries: [],
-      current: -1,
-      // choice is the transition chosen whose values are awaited.
-      choice: null,
-      error: null,
       scale: 1,
       // What narrows the list of transitions: the words in the filter box,
       // and a local edge clicked in the drawing, {map, edge}.
@@ -186,70 +186,13 @@
       colours: new Map(),
       // hovered is the transition whose button the pointer is over.
       hovered: null,
-      // suggesting says the page's Python is ready to suggest values.
-      suggesting: false,
-      // admits says, by the state and the index of a transition out of it
-      // (admitsKey), whether the checker admits any values after it: "none"
-      // or "some"; a transition not asked yet, or whose asking failed, is
-      // not there.
-      admits: new Map(),
       tab: chooseTab(),
-      // familyLabels are the labels of the local states of each family, by
-      // map, as the views give them.
-      familyLabels: new Map(),
     };
 
     function setTab(tab) {
       app.tab = tab;
       try { window.localStorage.setItem("csdfrepl.tab", tab); } catch (e) { /* storage may be blocked */ }
       renderControls();
-    }
-
-    async function send(request) {
-      request.session = app.session;
-      return app.transport.send(request);
-    }
-
-    async function refresh() {
-      app.valueForm = null;
-      const read = await send({ command: "read" });
-      if (!read.ok) { app.error = errorText(read); render(); return; }
-      app.view = read.data;
-      for (const fv of read.data.families || []) app.familyLabels.set(fv.map, fv.labels || {});
-      const history = await send({ command: "history" });
-      app.history = history.ok ? history.data.history || [] : [];
-      render();
-      checkAdmits();
-    }
-
-    function admitsKey(state, index) {
-      return JSON.stringify(state) + "#" + index;
-    }
-
-    // checkAdmits asks the checker, one transition at a time and after the
-    // choices are shown, whether any values satisfy each transition out of
-    // the current state, and shows again those it says none do.
-    async function checkAdmits() {
-      const v = app.view;
-      if (!app.suggesting || !v || v.mode !== "command") return;
-      for (const tr of v.transitions || []) {
-        const key = admitsKey(v.state, tr.index);
-        if (app.admits.has(key)) continue;
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        if (app.view !== v) return;
-        const resp = await send({ command: "suggest", index: tr.index });
-        if (app.view !== v) return;
-        if (!resp.ok || !resp.data || !Array.isArray(resp.data.suggestions)) continue;
-        const admits = resp.data.suggestions.length > 0 ? "some" : "none";
-        app.admits.set(key, admits);
-        if (admits === "none") { renderControls(); renderDiagram(); }
-      }
-    }
-
-    // admitsNone says whether the checker said no values satisfy tr from the
-    // current state.
-    function admitsNone(tr) {
-      return app.admits.get(admitsKey(app.view.state, tr.index)) === "none";
     }
 
     // determinedValue is the value the post determines of name, undefined
@@ -259,117 +202,13 @@
       return d ? d.value : undefined;
     }
 
-    async function choose(transition) {
-      app.error = null;
-      const resp = await send({ command: "select", index: transition.index });
-      if (!resp.ok) { app.error = errorText(resp); render(); return; }
-      app.choice = { transition, src: app.view.state.state_id };
-      app.edgeFilter = null;
-      app.hovered = null;
-      await refresh();
-    }
-
-    // enterValues enters the values texts, which the event's fields took
-    // the values params of, when known.
-    async function enterValues(texts, params) {
-      const values = "[" + texts.join(", ") + "]";
-      const resp = await send({ command: "statevar", values });
-      if (!resp.ok) { app.error = errorText(resp); render(); return; }
-      app.error = null;
-      const c = app.choice;
-      if (!c) {
-        app.entries.push({ kind: "initial", parent: null, path: { initial: values, steps: [] } });
-      } else {
-        const parent = app.entries[app.current];
-        const step = { event: c.transition.event, src: c.src, dst: c.transition.dst, line: c.transition.line || 0, values };
-        app.entries.push({
-          kind: "step", event: c.transition.event, channel: c.transition.channel, fields: c.transition.fields || [], params: params || null, line: c.transition.line || 0, moves: c.transition.moves || [], parent: app.current,
-          path: { initial: parent.path.initial, steps: parent.path.steps.concat([step]) },
-        });
-      }
-      app.current = app.entries.length - 1;
-      app.choice = null;
-      await refresh();
-    }
-
-    async function cancelChoice() {
-      app.error = null;
-      const resp = await send({ command: "back" });
-      if (!resp.ok) { app.error = errorText(resp); render(); return; }
-      app.choice = null;
-      await refresh();
-    }
-
-    async function finish(end) {
-      app.error = null;
-      const resp = await send({ command: "end", index: end.index });
-      if (!resp.ok) { app.error = errorText(resp); render(); return; }
-      await refresh();
-    }
-
-    async function jump(index) {
-      app.error = null;
-      if (app.view && app.view.mode === "values") {
-        const back = await send({ command: "back" });
-        if (!back.ok) { app.error = errorText(back); render(); return; }
-        app.choice = null;
-      }
-      app.edgeFilter = null;
-      app.hovered = null;
-      const resp = await send({ command: "jump", index });
-      if (!resp.ok) { app.error = errorText(resp); render(); return; }
-      const from = app.entries[index];
-      app.entries.push({ kind: "jump", from: index, parent: from.parent, path: from.path });
-      app.current = app.entries.length - 1;
-      await refresh();
-    }
-
-    async function goBack() {
-      const mode = app.view && app.view.mode;
-      if (mode === "values" || mode === "ended") { await cancelChoice(); return; }
-      const entry = app.entries[app.current];
-      if (entry && entry.parent !== null && entry.parent !== undefined) await jump(entry.parent);
-    }
-
-    // goToStart goes back to the first entry of the path to the current one,
-    // as clicking it in the history pane does.
-    async function goToStart() {
-      if (canGoToStart()) await jump(chainOf(app.current)[0]);
-    }
-
-    function canGoToStart() {
-      const v = app.view;
-      if (!v || app.current < 0) return false;
-      return v.mode === "values" || v.mode === "ended" || chainOf(app.current).length > 1;
-    }
-
-    function canGoBack() {
-      const v = app.view;
-      if (!v) return false;
-      if (v.mode === "values" || v.mode === "ended") return app.history.length > 0;
-      const entry = app.entries[app.current];
-      return !!entry && entry.parent !== null && entry.parent !== undefined;
-    }
-
-    // ---- Saving the path ----
-
-    function pathReport() {
-      const entry = app.entries[app.current];
-      const trace = app.history[app.current] ? app.history[app.current].trace : [];
-      const steps = entry.path.steps.map((s) =>
-        '{"event":' + JSON.stringify(s.event) + ',"src":' + JSON.stringify(s.src) + ',"dst":' + JSON.stringify(s.dst) +
-        ',"line":' + s.line + ',"values":' + s.values + "}");
-      return '{"paths":[{"trace":' + JSON.stringify(trace) + ',"replay":{"initial":' + entry.path.initial +
-        ',"steps":[' + steps.join(",") + "]}}]}\n";
-    }
-
     function savedName() {
       const base = (config.path || "diagram").split(/[\\/]/).pop().replace(/\.[^.]*$/, "");
       return base + ".path.json";
     }
 
     function save() {
-      if (app.current < 0) return;
+      if (sess.current < 0) return;
       const blob = new Blob([pathReport()], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -476,7 +315,7 @@
     }
 
     function isFamily(name) {
-      return app.familyLabels.has(name) || Object.prototype.hasOwnProperty.call(families, name);
+      return sess.familyLabels.has(name) || Object.prototype.hasOwnProperty.call(families, name);
     }
 
     // isInstance says whether value is an instance of a family as the
@@ -518,7 +357,7 @@
 
     // localStateLabel is the label of the local state id of the diagram map.
     function localStateLabel(map, id) {
-      return (app.familyLabels.get(map) || {})[id] || id;
+      return (sess.familyLabels.get(map) || {})[id] || id;
     }
 
     function clause(text, noneId) {
@@ -662,7 +501,7 @@
       renderLegend();
       part("back").disabled = !canGoBack();
       part("to-start").disabled = !canGoToStart();
-      part("save").disabled = app.current < 0;
+      part("save").disabled = sess.current < 0;
       part("save").title = t("history.saveHint", { file: savedName(), diagram: (config.path || "").split(/[\\/]/).pop() });
       renderHistory();
       renderControls();
@@ -691,38 +530,22 @@
     // beside the boxes of the value form, as the values from before, and so
     // are not repeated in the history.
     function shownBeside(i) {
-      const v = app.view;
-      return i === app.current && app.tab === "details" && v && v.mode === "values" && !!v.pending.previous;
-    }
-
-    // chainOf is the path to the engine's history entry i, as the indices of
-    // the entries along it: a jump is a clone of the entry it jumps to, so it
-    // stands in that entry's place.
-    function chainOf(i) {
-      const entry = app.entries[i];
-      if (!entry || entry.kind === "initial") return [i];
-      if (entry.kind === "jump") return chainOf(entry.from).slice(0, -1).concat([i]);
-      return chainOf(entry.parent).concat([i]);
-    }
-
-    // originOf is the entry, not a jump, that the entry i is a clone of.
-    function originOf(i) {
-      const entry = app.entries[i];
-      return entry && entry.kind === "jump" ? originOf(entry.from) : i;
+      const v = sess.view;
+      return i === sess.current && app.tab === "details" && v && v.mode === "values" && !!v.pending.previous;
     }
 
     // renderHistory lists the path to the current entry, one step each.
     function renderHistory() {
       const list = part("history");
       list.replaceChildren();
-      const awaiting = app.view && app.view.mode === "values";
-      if (app.history.length === 0 && !awaiting) list.appendChild(el("li", { class: "hint", text: t("history.empty") }));
-      const chain = app.current >= 0 ? chainOf(app.current) : [];
+      const awaiting = sess.view && sess.view.mode === "values";
+      if (sess.history.length === 0 && !awaiting) list.appendChild(el("li", { class: "hint", text: t("history.empty") }));
+      const chain = sess.current >= 0 ? chainOf(sess.current) : [];
       chain.forEach((i, k) => {
-        const h = app.history[i];
+        const h = sess.history[i];
         if (!h) return;
-        const entry = app.entries[originOf(i)] || { kind: "initial", parent: null };
-        const parent = k > 0 ? app.history[chain[k - 1]] : null;
+        const entry = sess.entries[originOf(i)] || { kind: "initial", parent: null };
+        const parent = k > 0 ? sess.history[chain[k - 1]] : null;
         // An event is named alone; the state it led to only when it is not
         // the one before, which under a promotion it always is.
         const moved = parent && parent.state.state_id !== h.state.state_id;
@@ -732,10 +555,10 @@
           : [el("span", { class: "step-number", text: t("history.start") }), stateChip(h.state.state_name)];
         const head = el("div", { class: "history-head" }, [
           ...label,
-          i === app.current ? el("span", { class: "here", text: t("history.current") }) : null,
+          i === sess.current ? el("span", { class: "here", text: t("history.current") }) : null,
         ]);
         const item = el("li", {
-          class: i === app.current ? "current" : "",
+          class: i === sess.current ? "current" : "",
           tabindex: "0",
           onclick: () => jump(i),
           onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); jump(i); } },
@@ -744,7 +567,7 @@
           shownBeside(i) ? el("p", { class: "hint", text: t("history.valuesBeside") }) : valuesList(h.state.values, parent ? parent.state.values : null)]);
         list.appendChild(item);
       });
-      if (awaiting) list.appendChild(pendingEntry(app.choice, chain.length, app.view.pending));
+      if (awaiting) list.appendChild(pendingEntry(sess.choice, chain.length, sess.view.pending));
       const current = list.querySelector("li.current");
       if (current) current.scrollIntoView({ block: "nearest" });
     }
@@ -780,13 +603,13 @@
     }
 
     function errorBox() {
-      return app.error ? el("div", { class: "error", role: "alert", text: app.error }) : document.createTextNode("");
+      return sess.error ? el("div", { class: "error", role: "alert", text: sess.error }) : document.createTextNode("");
     }
 
     function renderControls() {
       const pane = part("controls");
       pane.replaceChildren();
-      const v = app.view;
+      const v = sess.view;
       if (!v) return;
       // The tabs are the top of the panel they switch.
       const root = el("div", { class: "tab-panel", role: "tabpanel", "aria-labelledby": "tab-" + app.tab });
@@ -836,11 +659,11 @@
     // clauses.
     function choiceButton(tr) {
       const details = app.tab === "details";
-      const written = proseOfEdge(app.view.state.state_id, tr.index);
-      const names = namesOf(stateVars(app.view.state), tr.event);
+      const written = proseOfEdge(sess.view.state.state_id, tr.index);
+      const names = namesOf(stateVars(sess.view.state), tr.event);
       const blocked = admitsNone(tr);
       // Where it goes is said only when it leaves the current state.
-      const goesTo = tr.dst !== app.view.state.state_id ? [[t("controls.goesTo"), tr.dst_name]] : [];
+      const goesTo = tr.dst !== sess.view.state.state_id ? [[t("controls.goesTo"), tr.dst_name]] : [];
       const rows = details
         ? [...clauseRows(["guard", "post"], tr, written, names), ...goesTo]
         : [...(blocked ? clauseRows(["guard"], tr, written, names) : []), ...goesTo];
@@ -872,14 +695,14 @@
 
     function matchesText(tr, words) {
       if (words.length === 0) return true;
-      const written = proseOfEdge(app.view.state.state_id, tr.index) || {};
+      const written = proseOfEdge(sess.view.state.state_id, tr.index) || {};
       const text = [tr.event, tr.guard, tr.post, written.guard, written.post, tr.dst_name].join(" ").toLowerCase();
       return words.every((w) => text.includes(w));
     }
 
     // localLabel is the label the local diagram of map gives its state id.
     function localLabel(map, id) {
-      return (app.familyLabels.get(map) || {})[id] || id;
+      return (sess.familyLabels.get(map) || {})[id] || id;
     }
 
     function moveName(m) {
@@ -991,7 +814,7 @@
     function renderValueForm(root, pending) {
       const group = pending.group;
       const promoted = (pending.families || []).length > 0;
-      if (app.choice) {
+      if (sess.choice) {
         root.appendChild(stepBar(2));
       }
       if (app.tab === "details") {
@@ -1001,7 +824,7 @@
         ]));
         renderValueDetails(root, pending);
       } else {
-        if (!app.choice) root.appendChild(el("h2", null, [el("span", { text: t("suggest.titleInitial") }), helpButton(t("suggest.hintInitial"))]));
+        if (!sess.choice) root.appendChild(el("h2", null, [el("span", { text: t("suggest.titleInitial") }), helpButton(t("suggest.hintInitial"))]));
         renderValueChoices(root, pending);
       }
     }
@@ -1085,10 +908,10 @@
       root.appendChild(errorBox());
       const previous = pending.previous ? pending.previous.values || [] : [];
       const suggestions = pending.suggestions || [];
-      if (app.suggesting && !pending.suggest_error && suggestions.length > 0) {
+      if (sess.suggesting && !pending.suggest_error && suggestions.length > 0) {
         renderSuggestions(root, vars, previous, suggestions);
       } else {
-        const why = !app.suggesting ? "choose.noChecker" : pending.suggest_error ? "choose.failed" : "choose.none";
+        const why = !sess.suggesting ? "choose.noChecker" : pending.suggest_error ? "choose.failed" : "choose.none";
         root.appendChild(el("p", { class: "notice", text: t(why) }));
         if (pending.suggest_error) {
           root.appendChild(el("details", null, [el("summary", { text: t("suggest.why") }), el("pre", { class: "error", text: pending.suggest_error })]));
@@ -1466,7 +1289,7 @@
       const keys = pending.previous ? ["guard", "post"] : ["post"];
       const written = proseOfPending(pending);
       const before = pending.previous ? stateVars(pending.previous) : [];
-      rows.push(...clauseRows(keys, pending, written, namesOf(before.concat(vars), app.choice ? app.choice.transition.event : null)));
+      rows.push(...clauseRows(keys, pending, written, namesOf(before.concat(vars), sess.choice ? sess.choice.transition.event : null)));
       root.appendChild(clausesList(rows));
       const formal = formalClauses(keys, pending, written);
       if (formal) root.appendChild(formal);
@@ -1482,7 +1305,7 @@
           e.preventDefault();
           const read = fields.map((f) => f.read());
           const problem = read.find((r) => r.problem);
-          if (problem) { app.error = problem.problem; render(); return; }
+          if (problem) { session.fail(problem.problem); return; }
           enterValues(read.map((r) => r.text));
         },
       });
@@ -1540,7 +1363,7 @@
       });
       form.appendChild(el("div", { class: "row" }, [
         el("button", { type: "submit", class: "primary", text: t("values.continue") }),
-        app.choice ? el("button", { type: "button", text: t("values.cancel"), onclick: cancelChoice }) : null,
+        sess.choice ? el("button", { type: "button", text: t("values.cancel"), onclick: cancelChoice }) : null,
       ]));
       root.appendChild(form);
       const open = vars.map((name) => determinedValue(pending, name) === undefined);
@@ -1556,7 +1379,7 @@
       suggestions.forEach((s, i) => {
         const lines = [];
         const params = Object.entries(s.params || {});
-        if (params.length > 0) lines.push(paramsView(s.params, app.choice && app.choice.transition));
+        if (params.length > 0) lines.push(paramsView(s.params, sess.choice && sess.choice.transition));
         const changes = changesOf(vars, previous, s.values);
         const shown = changes.slice(0, CHANGE_LIMIT);
         if (changes.length === 0) lines.push(t("suggest.nothingChanges"));
@@ -1763,9 +1586,9 @@
       for (const mark of marks) {
         for (const node of part("diagram").querySelectorAll("." + mark)) node.classList.remove(mark);
       }
-      const v = app.view;
+      const v = sess.view;
       if (!v) return;
-      for (const entry of app.entries) {
+      for (const entry of sess.entries) {
         if (entry.kind !== "step") continue;
         const link = linkOf(entry.line);
         if (link) link.classList.add("csdf-visited");
@@ -1776,11 +1599,11 @@
       }
       for (const o of [...occupiedStates(v), ...emptyInits(v)]) o.node.classList.add("csdf-occupied");
       markHovered();
-      for (const h of app.history) {
+      for (const h of sess.history) {
         const node = svgElement(highlights.states[h.state.state_id]);
         if (node) node.classList.add("csdf-visited-state");
       }
-      if (app.entries.length > 0) {
+      if (sess.entries.length > 0) {
         const start = svgElement(highlights.start);
         if (start) start.classList.add("csdf-visited");
       }
@@ -1792,7 +1615,7 @@
           if (from) from.classList.add("csdf-current");
           renderPieces(v, from);
         } else renderPieces(v, null);
-        const links = app.choice ? linksOf(app.choice.transition) : [svgElement(highlights.start)];
+        const links = sess.choice ? linksOf(sess.choice.transition) : [svgElement(highlights.start)];
         for (const link of links) if (link) link.classList.add("csdf-choosable");
         return;
       }
@@ -1812,7 +1635,7 @@
     }
 
     function onDiagramClick(e) {
-      const v = app.view;
+      const v = sess.view;
       if (!v || v.mode !== "command") return;
       const more = e.target.closest("g.csdf-piece-more");
       if (more) {
@@ -1882,10 +1705,10 @@
     // entered or the current one, unless that state is larger than the pane
     // (the mode of a promotion), then the start edge.
     function focusOf(v) {
-      const last = app.entries.length > 0 ? app.entries[app.entries.length - 1] : null;
+      const last = sess.entries.length > 0 ? sess.entries[sess.entries.length - 1] : null;
       if (app.block) {
         const inBlock = (m) => app.block.includes(m.map);
-        const chosen = app.choice ? (app.choice.transition.moves || []).filter(inBlock) : [];
+        const chosen = sess.choice ? (sess.choice.transition.moves || []).filter(inBlock) : [];
         if (chosen.length > 0) {
           const links = chosen.map(localLinkOf).filter(Boolean);
           if (links.length > 0) return links;
@@ -1990,9 +1813,9 @@
     // On a promotion it first shows the blocks of the families the last
     // step moved, or, before any, of the first family that can move.
     function centreOnStep() {
-      const v = app.view;
+      const v = sess.view;
       if (!v) return;
-      const key = app.entries.length + ":" + v.mode;
+      const key = sess.entries.length + ":" + v.mode;
       if (app.centredAt === key) return;
       app.centredAt = key;
       showCurrent();
@@ -2003,10 +1826,10 @@
     // the last step moved, each in its block; else the whole's piece, in the
     // whole drawing.
     function showCurrent() {
-      const v = app.view;
+      const v = sess.view;
       if (!v) return;
-      const last = app.entries.length > 0 ? app.entries[app.entries.length - 1] : null;
-      const chosen = app.choice ? (app.choice.transition.moves || []).map((m) => m.map) : [];
+      const last = sess.entries.length > 0 ? sess.entries[sess.entries.length - 1] : null;
+      const chosen = sess.choice ? (sess.choice.transition.moves || []).map((m) => m.map) : [];
       const moved = movedTo(last).map((o) => o.map);
       showBlocks([...new Set([...chosen, ...moved])].filter((m) => families[m]));
     }
@@ -2084,7 +1907,7 @@
       const select = part("view-block");
       if (select) select.value = app.block ? app.block[0] : "";
       applyDrawing();
-      const v = app.view;
+      const v = sess.view;
       if (v) centreOn(focusOf(v));
     }
 
@@ -2139,16 +1962,13 @@
       setupDiagram();
       setTimeout(reveal, REVEAL_TIMEOUT_MS);
       try {
-        app.transport = await connect({
+        const transport = await connect({
           hint: (id) => part("controls").replaceChildren(el("p", { class: "hint", text: t(id) })),
           notice: (id, args) => part("warnings").appendChild(el("p", { class: "notice", role: "status", text: t(id, args) })),
-          suggesting: (ms) => { app.suggesting = true; app.pythonLoadMs = ms; },
+          suggesting: (ms) => { sess.suggesting = true; app.pythonLoadMs = ms; },
         });
-        const created = await app.transport.send({
-          command: "session_new", path: config.path, content: config.diagram, includes: config.includes || undefined,
-        });
+        const created = await session.open(transport, config);
         if (!created.ok) { fail(created.error); return; }
-        app.session = created.session;
         showWarnings(created.warnings);
         await refresh();
         reveal();
@@ -2157,7 +1977,7 @@
       }
     }
 
-    return { app, render, start, setLanguage };
+    return { app, session, render, start, setLanguage };
   }
 
   // ---- The page of one animator ----
@@ -2212,6 +2032,6 @@
     repl.start((tell) => connectPage(config, tell));
   }
 
-  window.CSDFREPL = Object.assign(window.CSDFREPL || {}, { createRepl });
+  ns.createRepl = createRepl;
   startPage();
-})();
+})(globalThis.CSDFREPL = globalThis.CSDFREPL || {});

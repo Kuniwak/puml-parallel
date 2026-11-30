@@ -1,0 +1,236 @@
+// The session of an animator, apart from what shows it: what the engine
+// says of the session, the path the tester took through it, and the steps
+// that move along it, each a request to the engine through a transport.
+(function (ns) {
+  "use strict";
+
+  // createSession makes the session state of an animator, whose steps
+  // tell hooks what they do:
+  //   describe(resp) is the text of the error a response answers;
+  //   changed() follows every change but those refreshing announces;
+  //   refreshing() comes before the engine is read again, after a step;
+  //   moving() comes before a step that leaves the current state;
+  //   admitted() follows the checker saying of a transition that no
+  //   values satisfy it.
+  function createSession(hooks) {
+    const state = {
+      transport: null,
+      session: "",
+      view: null,
+      history: [],
+      // entries[i] says how the engine's history entry i came about, and
+      // the path that leads to it: {kind, event, line, parent, path}.
+      entries: [],
+      current: -1,
+      // choice is the transition chosen whose values are awaited.
+      choice: null,
+      error: null,
+      // suggesting says the page's Python is ready to suggest values.
+      suggesting: false,
+      // admits says, by the state and the index of a transition out of it
+      // (admitsKey), whether the checker admits any values after it:
+      // "none" or "some"; a transition not asked yet, or whose asking
+      // failed, is not there.
+      admits: new Map(),
+      // familyLabels are the labels of the local states of each family, by
+      // map, as the views give them.
+      familyLabels: new Map(),
+    };
+
+    async function send(request) {
+      request.session = state.session;
+      return state.transport.send(request);
+    }
+
+    // failed keeps the error resp answers and tells of it.
+    function failed(resp) {
+      state.error = hooks.describe(resp);
+      hooks.changed();
+    }
+
+    async function refresh() {
+      hooks.refreshing();
+      const read = await send({ command: "read" });
+      if (!read.ok) { failed(read); return; }
+      state.view = read.data;
+      for (const fv of read.data.families || []) state.familyLabels.set(fv.map, fv.labels || {});
+      const history = await send({ command: "history" });
+      state.history = history.ok ? history.data.history || [] : [];
+      hooks.changed();
+      checkAdmits();
+    }
+
+    function admitsKey(s, index) {
+      return JSON.stringify(s) + "#" + index;
+    }
+
+    // checkAdmits asks the checker, one transition at a time and after the
+    // choices are shown, whether any values satisfy each transition out of
+    // the current state, and tells of those it says none do.
+    async function checkAdmits() {
+      const v = state.view;
+      if (!state.suggesting || !v || v.mode !== "command") return;
+      for (const tr of v.transitions || []) {
+        const key = admitsKey(v.state, tr.index);
+        if (state.admits.has(key)) continue;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (state.view !== v) return;
+        const resp = await send({ command: "suggest", index: tr.index });
+        if (state.view !== v) return;
+        if (!resp.ok || !resp.data || !Array.isArray(resp.data.suggestions)) continue;
+        const admits = resp.data.suggestions.length > 0 ? "some" : "none";
+        state.admits.set(key, admits);
+        if (admits === "none") hooks.admitted();
+      }
+    }
+
+    // admitsNone says whether the checker said no values satisfy tr from
+    // the current state.
+    function admitsNone(tr) {
+      return state.admits.get(admitsKey(state.view.state, tr.index)) === "none";
+    }
+
+    async function choose(transition) {
+      state.error = null;
+      const resp = await send({ command: "select", index: transition.index });
+      if (!resp.ok) { failed(resp); return; }
+      state.choice = { transition, src: state.view.state.state_id };
+      hooks.moving();
+      await refresh();
+    }
+
+    // enterValues enters the values texts, which the event's fields took
+    // the values params of, when known.
+    async function enterValues(texts, params) {
+      const values = "[" + texts.join(", ") + "]";
+      const resp = await send({ command: "statevar", values });
+      if (!resp.ok) { failed(resp); return; }
+      state.error = null;
+      const c = state.choice;
+      if (!c) {
+        state.entries.push({ kind: "initial", parent: null, path: { initial: values, steps: [] } });
+      } else {
+        const parent = state.entries[state.current];
+        const step = { event: c.transition.event, src: c.src, dst: c.transition.dst, line: c.transition.line || 0, values };
+        state.entries.push({
+          kind: "step", event: c.transition.event, channel: c.transition.channel, fields: c.transition.fields || [], params: params || null, line: c.transition.line || 0, moves: c.transition.moves || [], parent: state.current,
+          path: { initial: parent.path.initial, steps: parent.path.steps.concat([step]) },
+        });
+      }
+      state.current = state.entries.length - 1;
+      state.choice = null;
+      await refresh();
+    }
+
+    async function cancelChoice() {
+      state.error = null;
+      const resp = await send({ command: "back" });
+      if (!resp.ok) { failed(resp); return; }
+      state.choice = null;
+      await refresh();
+    }
+
+    async function finish(end) {
+      state.error = null;
+      const resp = await send({ command: "end", index: end.index });
+      if (!resp.ok) { failed(resp); return; }
+      await refresh();
+    }
+
+    async function jump(index) {
+      state.error = null;
+      if (state.view && state.view.mode === "values") {
+        const back = await send({ command: "back" });
+        if (!back.ok) { failed(back); return; }
+        state.choice = null;
+      }
+      hooks.moving();
+      const resp = await send({ command: "jump", index });
+      if (!resp.ok) { failed(resp); return; }
+      const from = state.entries[index];
+      state.entries.push({ kind: "jump", from: index, parent: from.parent, path: from.path });
+      state.current = state.entries.length - 1;
+      await refresh();
+    }
+
+    async function goBack() {
+      const mode = state.view && state.view.mode;
+      if (mode === "values" || mode === "ended") { await cancelChoice(); return; }
+      const entry = state.entries[state.current];
+      if (entry && entry.parent !== null && entry.parent !== undefined) await jump(entry.parent);
+    }
+
+    // goToStart goes back to the first entry of the path to the current
+    // one, as clicking it in the history pane does.
+    async function goToStart() {
+      if (canGoToStart()) await jump(chainOf(state.current)[0]);
+    }
+
+    function canGoToStart() {
+      const v = state.view;
+      if (!v || state.current < 0) return false;
+      return v.mode === "values" || v.mode === "ended" || chainOf(state.current).length > 1;
+    }
+
+    function canGoBack() {
+      const v = state.view;
+      if (!v) return false;
+      if (v.mode === "values" || v.mode === "ended") return state.history.length > 0;
+      const entry = state.entries[state.current];
+      return !!entry && entry.parent !== null && entry.parent !== undefined;
+    }
+
+    // chainOf is the path to the engine's history entry i, as the indices
+    // of the entries along it: a jump is a clone of the entry it jumps to,
+    // so it stands in that entry's place.
+    function chainOf(i) {
+      const entry = state.entries[i];
+      if (!entry || entry.kind === "initial") return [i];
+      if (entry.kind === "jump") return chainOf(entry.from).slice(0, -1).concat([i]);
+      return chainOf(entry.parent).concat([i]);
+    }
+
+    // originOf is the entry, not a jump, that the entry i is a clone of.
+    function originOf(i) {
+      const entry = state.entries[i];
+      return entry && entry.kind === "jump" ? originOf(entry.from) : i;
+    }
+
+    // pathReport is the path to the current entry as the file csdfrepl
+    // -replay walks.
+    function pathReport() {
+      const entry = state.entries[state.current];
+      const trace = state.history[state.current] ? state.history[state.current].trace : [];
+      const steps = entry.path.steps.map((s) =>
+        '{"event":' + JSON.stringify(s.event) + ',"src":' + JSON.stringify(s.src) + ',"dst":' + JSON.stringify(s.dst) +
+        ',"line":' + s.line + ',"values":' + s.values + "}");
+      return '{"paths":[{"trace":' + JSON.stringify(trace) + ',"replay":{"initial":' + entry.path.initial +
+        ',"steps":[' + steps.join(",") + "]}}]}\n";
+    }
+
+    // fail keeps text as the error, as a step failing does.
+    function fail(text) {
+      state.error = text;
+      hooks.changed();
+    }
+
+    // open starts the session of the diagram config describes on
+    // transport, answering the engine's response.
+    async function open(transport, config) {
+      state.transport = transport;
+      const created = await transport.send({
+        command: "session_new", path: config.path, content: config.diagram, includes: config.includes || undefined,
+      });
+      if (created.ok) state.session = created.session;
+      return created;
+    }
+
+    return {
+      state, open, refresh, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
+      canGoToStart, canGoBack, chainOf, originOf, pathReport, fail,
+    };
+  }
+
+  ns.createSession = createSession;
+  if (typeof module === "object" && module.exports) module.exports = { createSession };
+})(globalThis.CSDFREPL = globalThis.CSDFREPL || {});
