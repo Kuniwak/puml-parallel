@@ -23,6 +23,9 @@ var runtimeSource string
 // package.
 type Options struct {
 	Package string
+	// Name is what the process is named after when d has no name, as the
+	// expansion of a promoted diagram has none.
+	Name string
 	// Formal are the formal twins of the diagram by their languages: the
 	// same diagram but for its clauses, written in the language. The
 	// atoms of the twin in Go are the bodies of their functions.
@@ -33,6 +36,11 @@ type Options struct {
 // process of d and gives the party of its environment, which takes every
 // event of d but tau with it.
 func Generate(d *core.Diagram, opts Options) ([]byte, error) {
+	if d.Name == "" && opts.Name != "" {
+		named := *d
+		named.Name = opts.Name
+		d = &named
+	}
 	pr := &program{stubs: &stubs{}}
 	g, err := pr.process(d, opts.Formal)
 	if err != nil {
@@ -156,6 +164,7 @@ func (pr *program) source(pkg, title, start string) ([]byte, error) {
 	fmt.Fprintf(&b, "package %s\n\n", pkg)
 	b.WriteString(imports)
 	b.WriteString(start)
+	pr.instanceTypes(&b)
 	for _, g := range pr.procs {
 		g.state(&b)
 		if err := g.run(&b); err != nil {
@@ -328,6 +337,11 @@ func (g *process) edge(e core.Edge) (offer, step string, err error) {
 	o.WriteString("},\n")
 
 	psc := g.newScope(e.Line, e.Src, &e.Event)
+	for _, c := range append(slices.Clone(e.Guard.Conjuncts), conds.Conjuncts...) {
+		if b, ok := c.(clause.Builtin); ok && b.Op == clause.OpAt {
+			psc.at = append(psc.at, b)
+		}
+	}
 	stmts, next, err := g.next(psc, e.Dst, effects)
 	if err != nil {
 		return "", "", err
@@ -434,4 +448,46 @@ func splitRuntime() (imports, decls string, err error) {
 	}
 	end += start + len("\n)\n")
 	return runtimeSource[start+1:end] + "\n", runtimeSource[end:], nil
+}
+
+// family is the family whose instances the promoted map m holds, nil when
+// m is no promoted map.
+func (g *process) family(m string) *core.FamilyStates {
+	for i := range g.d.Families {
+		if g.d.Families[i].Map == m {
+			return &g.d.Families[i]
+		}
+	}
+	return nil
+}
+
+// familyOf is the family of the instance t is, an entry of a promoted
+// map, nil when t is none.
+func (g *process) familyOf(t clause.Term) *core.FamilyStates {
+	ix, ok := t.(clause.Index)
+	if !ok {
+		return nil
+	}
+	m, ok := ix.Map.(clause.Free)
+	if !ok {
+		return nil
+	}
+	return g.family(m.Name)
+}
+
+// instanceTypes declare the types of the instances of the promoted maps of
+// pr, each a map of its state and its variables (csp.StateKey): the
+// promotion says what they hold, so no other file declares them.
+func (pr *program) instanceTypes(b *strings.Builder) {
+	declared := map[string]bool{}
+	for _, g := range pr.procs {
+		for _, f := range g.d.Families {
+			t := g.d.Types[f.Map]
+			if !t.IsMap() || t.Val().IsAny() || declared[t.Val().Name()] {
+				continue
+			}
+			declared[t.Val().Name()] = true
+			fmt.Fprintf(b, "// %[1]s is an instance of the promoted map %[2]s: its state, by\n// StateKey, and the variables of its state, by their names.\ntype %[1]s = map[string]any\n\n", t.Val().Name(), f.Map)
+		}
+	}
 }

@@ -329,3 +329,18 @@ func Without[K comparable, V any](m map[K]V, k K) map[K]V {
 	delete(n, k)
 	return n
 }
+
+// StateKey is the key of an instance of a promoted diagram that holds its
+// state: an instance is a map of the variables of its state, by their
+// names, and of its state by this key, which no name is.
+const StateKey = "@at"
+
+// At says whether the instance inst is at one of states.
+func At(inst map[string]any, states ...string) bool {
+	for _, s := range states {
+		if inst[StateKey] == s {
+			return true
+		}
+	}
+	return false
+}

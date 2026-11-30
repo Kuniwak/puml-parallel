@@ -696,3 +696,69 @@ end note
 		}
 	}
 }
+
+// runPromoted is run of the source of a promoted diagram, named name,
+// whose !include lines read includes.
+func runPromoted(t *testing.T, name, source string, includes map[string]string, driver string) string {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("builds a Go program")
+	}
+	d, _, err := coreio.ReadExpandedBytes([]byte(source), coreio.SourcesIncluder(includes))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := Generate(d, Options{Package: "main", Name: name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return build(t, src, driver)
+}
+
+const doors = `@startuml Doors
+!define PROMOTED
+state "Running" as running {
+  running : users ; UserId ⇸ User
+  state "users : (userId : UserId) ⇸ User" as runningUsers <<promote>> {
+    !include USER.puml
+  }
+}
+[*] --> running
+@enduml
+`
+
+const user = `@startuml USER
+state "Not arrived" as usrNone
+state "Closed" as usrClosed
+state "Open" as usrOpened
+[*] --> usrNone
+usrNone --> usrClosed : JOIN
+usrClosed --> usrOpened : OPEN
+usrOpened --> usrClosed : CLOSE
+@enduml
+`
+
+func TestAnInstanceOfAPromotedDiagramTakesTheEventsOfItsState(t *testing.T) {
+	out := runPromoted(t, "Doors", doors, map[string]string{"USER.puml": user}, `package main
+
+import "fmt"
+
+type UserId = int
+
+func main() {
+	env := StartDoors()
+	env.Choose(Offer{Channel: "JOIN", Fields: []Field{Is(1)}})
+	i, _ := env.Choose(
+		Offer{Channel: "OPEN", Fields: []Field{Is(2)}},
+		Offer{Channel: "CLOSE", Fields: []Field{Is(1)}},
+		Offer{Channel: "OPEN", Fields: []Field{Is(1)}},
+	)
+	fmt.Println(i)
+	i, _ = env.Choose(Offer{Channel: "OPEN", Fields: []Field{Is(1)}}, Offer{Channel: "CLOSE", Fields: []Field{Is(1)}})
+	fmt.Println(i)
+}
+`)
+	if got, want := strings.TrimSpace(out), "2\n1"; got != want {
+		t.Errorf("want %q, got %q", want, got)
+	}
+}

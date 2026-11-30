@@ -52,8 +52,11 @@ type stubs struct {
 }
 
 // result is a value a post stub gives: the variable name after the step,
-// in the local holding it.
-type result struct{ name, local string }
+// or the field of an instance after it, in the local holding it.
+type result struct {
+	name, local string
+	field       *entryField
+}
 
 // guardStub is the call of the stub of the guard atom a.
 func (sc *scope) guardStub(a clause.Atom) (string, error) {
@@ -101,6 +104,14 @@ func (sc *scope) postStub(a clause.Atom) (string, []result, error) {
 			rs = append(rs, param{name: local, typ: sc.typeOf(f)})
 			locals = append(locals, local)
 			results = append(results, result{name: f.Name, local: local})
+			continue
+		}
+		if ef, ok := afterField(t); ok {
+			local := localName(ef.name + "Next")
+			names = append(names, local)
+			rs = append(rs, param{name: local, typ: sc.typeOf(t)})
+			locals = append(locals, local)
+			results = append(results, result{local: local, field: &ef})
 			continue
 		}
 		if readsAfter(t) {

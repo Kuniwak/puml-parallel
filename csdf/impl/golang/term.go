@@ -24,6 +24,9 @@ type scope struct {
 	vars     map[string]bool
 	received map[string]types.Type
 	used     map[string]bool
+	// at are the @at conjuncts of the guard of the edge, which say what
+	// the instances it reads hold before the step.
+	at []clause.Builtin
 }
 
 // newScope is the scope of the edge of line from src on ev; the start edge
@@ -44,11 +47,19 @@ func (g *process) newScope(line int, src string, ev *core.Event) *scope {
 }
 
 // typeOf is the type of t: that of a state variable or a field received,
-// that of the values of the map an entry is of, else any.
+// that of the values of the map an entry is of, that of a variable of the
+// family an instance is of, else any.
 func (sc *scope) typeOf(t clause.Term) types.Type {
 	if ix, ok := t.(clause.Index); ok {
 		if mt := sc.typeOf(ix.Map); mt.IsMap() {
 			return mt.Val()
+		}
+	}
+	if fd, ok := t.(clause.Field); ok {
+		if fam := sc.g.familyOf(fd.Of); fam != nil {
+			if ft, ok := fam.Types[fd.Name]; ok {
+				return ft
+			}
 		}
 	}
 	if f, ok := t.(clause.Free); ok {
@@ -87,10 +98,38 @@ func (sc *scope) term(t clause.Term) (string, error) {
 			return "", err
 		}
 		return m + "[" + k + "]", nil
+	case clause.Field:
+		inst, err := sc.term(t.Of)
+		if err != nil {
+			return "", err
+		}
+		e := fmt.Sprintf("%s[%q]", inst, t.Name)
+		if ft := sc.typeOf(t); !ft.IsAny() {
+			e += ".(" + goType(ft) + ")"
+		}
+		return e, nil
 	case clause.Lit:
 		return literal(t)
 	}
 	return "", fmt.Errorf("the term %#v is not translated yet", t)
+}
+
+// presentField are the conditions that the instance fd reads a field of is
+// in its map, and that its state holds the field: a field the state of an
+// instance does not observe reads as an entry a map has not.
+func (sc *scope) presentField(fd clause.Field) ([]string, error) {
+	out, err := sc.present(fd.Of)
+	if err != nil {
+		return nil, err
+	}
+	if f, ok := clause.Root(fd.Of).(clause.Free); ok && f.Primed {
+		return out, nil
+	}
+	inst, err := sc.term(fd.Of)
+	if err != nil {
+		return nil, err
+	}
+	return append(out, fmt.Sprintf("Has(%s, %q)", inst, fd.Name)), nil
 }
 
 // terms are ts as Go expressions over the values before the step.
@@ -127,6 +166,9 @@ func (sc *scope) reads(f clause.Formula) ([]string, error) {
 // in their maps, those of the map and the key of an entry before its own.
 // An entry of a map after the step is written, not read.
 func (sc *scope) present(t clause.Term) ([]string, error) {
+	if fd, ok := t.(clause.Field); ok {
+		return sc.presentField(fd)
+	}
 	ix, ok := t.(clause.Index)
 	if !ok {
 		return nil, nil
@@ -234,6 +276,8 @@ func (sc *scope) bareCondition(f clause.Formula) (string, error) {
 		return fmt.Sprintf("!Has(%s, %s)", args[1], args[0]), nil
 	case clause.OpEmpty:
 		return fmt.Sprintf("len(%s) == 0", args[0]), nil
+	case clause.OpAt:
+		return fmt.Sprintf("At(%s, %s)", args[0], strings.Join(quotedEach(b.States), ", ")), nil
 	}
 	return "", fmt.Errorf("the builtin %s is not translated yet", printed(f))
 }
@@ -261,6 +305,12 @@ func (sc *scope) effects(post clause.And) (string, map[string]string, error) {
 			}
 			stmts.WriteString(stmt)
 			for _, r := range results {
+				if r.field != nil {
+					if err := w.setField(*r.field, r.local); err != nil {
+						return "", nil, err
+					}
+					continue
+				}
 				if err := give(r.name, r.local); err != nil {
 					return "", nil, err
 				}
@@ -308,8 +358,26 @@ func (sc *scope) effect(b clause.Builtin, w writes) (string, string, error) {
 			}
 			if ix, ok := a.(clause.Index); ok {
 				if f, ok := ix.Map.(clause.Free); ok && f.Primed {
-					return "", "", w.entry(f.Name, mapEntry{key: ix.Key, value: rhs}, err)
+					if err != nil {
+						return "", "", err
+					}
+					return "", "", w.setValue(f.Name, ix.Key, rhs)
 				}
+			}
+			if ef, ok := afterField(a); ok {
+				if err != nil {
+					return "", "", err
+				}
+				return "", "", w.setField(ef, rhs)
+			}
+		}
+	case clause.OpAt:
+		if ix, ok := b.Args[0].(clause.Index); ok {
+			if f, ok := ix.Map.(clause.Free); ok && f.Primed {
+				if len(b.States) != 1 {
+					return "", "", fmt.Errorf("%s puts an instance at one of several states, which is not translated yet", printed(b))
+				}
+				return "", "", w.setState(f.Name, ix.Key, b.States[0])
 			}
 		}
 	case clause.OpUpdate:
@@ -326,7 +394,7 @@ func (sc *scope) effect(b clause.Builtin, w writes) (string, string, error) {
 		}
 	case clause.OpNotIn:
 		if f, ok := b.Args[1].(clause.Free); ok && f.Primed {
-			return "", "", w.entry(f.Name, mapEntry{key: b.Args[0], remove: true}, nil)
+			return "", "", w.remove(f.Name, b.Args[0])
 		}
 	case clause.OpFrame:
 		if f, ok := b.Args[0].(clause.Free); ok && f.Primed {
@@ -360,12 +428,45 @@ type mapFrame struct {
 	keys []clause.Term
 }
 
-// mapEntry is an entry of a map after the step: key mapped to value, or
-// not in the map when remove.
+// mapEntry is an entry of a map after the step at key: mapped to value,
+// to an instance, or not in the map when remove.
 type mapEntry struct {
 	key    clause.Term
 	value  string
+	inst   *instance
 	remove bool
+}
+
+// instance is an instance of a promoted diagram after the step: at state,
+// with the values of fields by their names.
+type instance struct {
+	state  string
+	fields map[string]string
+}
+
+// entryField is the field name of the instance of the map m at key after
+// the step, m'[key].name.
+type entryField struct {
+	m    string
+	key  clause.Term
+	name string
+}
+
+// afterField is the field of an instance after the step that t is.
+func afterField(t clause.Term) (entryField, bool) {
+	fd, ok := t.(clause.Field)
+	if !ok {
+		return entryField{}, false
+	}
+	ix, ok := fd.Of.(clause.Index)
+	if !ok {
+		return entryField{}, false
+	}
+	f, ok := ix.Map.(clause.Free)
+	if !ok || !f.Primed {
+		return entryField{}, false
+	}
+	return entryField{m: f.Name, key: ix.Key, name: fd.Name}, true
 }
 
 func (w writes) of(v string) *mapWrites {
@@ -375,11 +476,69 @@ func (w writes) of(v string) *mapWrites {
 	return w[v]
 }
 
-func (w writes) entry(v string, e mapEntry, err error) error {
+// at is the entry of the map v after the step at key, the one the post
+// already writes there, if any.
+func (w writes) at(v string, key clause.Term) *mapEntry {
+	mw := w.of(v)
+	for i := range mw.entries {
+		if reflect.DeepEqual(mw.entries[i].key, key) {
+			return &mw.entries[i]
+		}
+	}
+	mw.entries = append(mw.entries, mapEntry{key: key})
+	return &mw.entries[len(mw.entries)-1]
+}
+
+func (w writes) setValue(v string, key clause.Term, value string) error {
+	e := w.at(v, key)
+	if e.value != "" || e.inst != nil || e.remove {
+		return fmt.Errorf("an entry of %s' is given twice", v)
+	}
+	e.value = value
+	return nil
+}
+
+func (w writes) remove(v string, key clause.Term) error {
+	e := w.at(v, key)
+	if e.value != "" || e.inst != nil {
+		return fmt.Errorf("an entry of %s' is given and removed", v)
+	}
+	e.remove = true
+	return nil
+}
+
+func (w writes) instance(v string, key clause.Term) (*instance, error) {
+	e := w.at(v, key)
+	if e.value != "" || e.remove {
+		return nil, fmt.Errorf("an entry of %s' is given twice", v)
+	}
+	if e.inst == nil {
+		e.inst = &instance{fields: map[string]string{}}
+	}
+	return e.inst, nil
+}
+
+func (w writes) setState(v string, key clause.Term, state string) error {
+	inst, err := w.instance(v, key)
 	if err != nil {
 		return err
 	}
-	w.of(v).entries = append(w.of(v).entries, e)
+	if inst.state != "" {
+		return fmt.Errorf("the state of an instance of %s' is given twice", v)
+	}
+	inst.state = state
+	return nil
+}
+
+func (w writes) setField(f entryField, value string) error {
+	inst, err := w.instance(f.m, f.key)
+	if err != nil {
+		return err
+	}
+	if _, twice := inst.fields[f.name]; twice {
+		return fmt.Errorf("the field %s of an instance of %s' is given twice", f.name, f.m)
+	}
+	inst.fields[f.name] = value
 	return nil
 }
 
@@ -409,10 +568,66 @@ func (sc *scope) written(v string, mw *mapWrites) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if e.remove {
+	switch {
+	case e.remove:
 		return fmt.Sprintf("Without(%s, %s)", base, k), nil
+	case e.inst != nil:
+		inst, err := sc.instanceValue(v, e)
+		if err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("With(%s, %s, %s)", base, k, inst), nil
 	}
 	return fmt.Sprintf("With(%s, %s, %s)", base, k, e.value), nil
+}
+
+// instanceValue is the instance e writes into the map v after the step, as
+// a Go map: its state, and each variable of it the post gives or, when the
+// guard puts the instance before the step at states that all hold the
+// variable, keeps. A variable neither given nor kept could take any value,
+// which nothing chooses.
+func (sc *scope) instanceValue(v string, e mapEntry) (string, error) {
+	fam := sc.g.family(v)
+	if fam == nil {
+		return "", fmt.Errorf("%s' is written an instance and is no promoted map", v)
+	}
+	if e.inst.state == "" {
+		return "", fmt.Errorf("an instance of %s' is given fields and no state", v)
+	}
+	vars := fam.Vars[e.inst.state]
+	for name := range e.inst.fields {
+		if !slices.Contains(vars, name) {
+			return "", fmt.Errorf("an instance of %s' at %s is given %s, which %s does not hold", v, e.inst.state, name, e.inst.state)
+		}
+	}
+	parts := []string{fmt.Sprintf("StateKey: %q", e.inst.state)}
+	for _, name := range vars {
+		val, ok := e.inst.fields[name]
+		if !ok {
+			kept, err := sc.kept(v, e.key, fam, name)
+			if err != nil {
+				return "", err
+			}
+			val = kept
+		}
+		parts = append(parts, fmt.Sprintf("%q: %s", name, val))
+	}
+	return "map[string]any{" + strings.Join(parts, ", ") + "}", nil
+}
+
+// kept is the value of the field name of the instance of the map v at key
+// before the step, when the guard puts it at states that all hold name.
+func (sc *scope) kept(v string, key clause.Term, fam *core.FamilyStates, name string) (string, error) {
+	for _, at := range sc.at {
+		ix, ok := at.Args[0].(clause.Index)
+		if !ok || !reflect.DeepEqual(ix.Map, clause.Free{Name: v}) || !reflect.DeepEqual(ix.Key, key) {
+			continue
+		}
+		if !slices.ContainsFunc(at.States, func(st string) bool { return !slices.Contains(fam.Vars[st], name) }) {
+			return sc.term(clause.Field{Of: ix, Name: name})
+		}
+	}
+	return "", fmt.Errorf("the variable %s of an instance of %s' is given no value, and the guard does not say the instance holds it before the step; choosing one is not implemented yet", name, v)
 }
 
 func printed(f clause.Formula) string {
