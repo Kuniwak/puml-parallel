@@ -43,9 +43,12 @@ type param struct {
 
 // stubs are the stubs of a program in the order they are first called.
 type stubs struct {
-	list  []*stub
-	byKey map[string]*stub
-	names map[string]bool
+	// qualified says whether a stub is named after the process of its
+	// first call too, for a program of several processes.
+	qualified bool
+	list      []*stub
+	byKey     map[string]*stub
+	names     map[string]bool
 }
 
 // result is a value a post stub gives: the variable name after the step,
@@ -145,6 +148,9 @@ func (ss *stubs) of(fn string, c call, a clause.Atom, want *stub) (*stub, error)
 	role := "post"
 	if want.guard {
 		role = "guard"
+	}
+	if ss.qualified {
+		role += c.p.name
 	}
 	want.name = fmt.Sprintf("%sL%d", role, line)
 	for n := 2; ss.names[want.name]; n++ {

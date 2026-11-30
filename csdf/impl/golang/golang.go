@@ -146,6 +146,7 @@ func (pr *program) source(pkg, title, start string) ([]byte, error) {
 			return nil, NotImplementedError{fmt.Sprintf("the end edge from %s: termination is not implemented yet", e.Src)}
 		}
 	}
+	pr.stubs.qualified = len(pr.procs) > 1
 	imports, decls, err := splitRuntime()
 	if err != nil {
 		return nil, err

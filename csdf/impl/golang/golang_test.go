@@ -437,3 +437,56 @@ func main() {
 		t.Errorf("want %q, got %q", want, got)
 	}
 }
+
+const clock = `@startuml Clock
+state "a" as a
+state "b" as b
+[*] --> a
+a --> b : tick
+b --> a : tock
+@enduml
+`
+
+func TestTwoProcessesOfOneDiagramInterleaveOutsideTheSynchronisationSet(t *testing.T) {
+	out := runTree(t, `{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "clock.puml"}, {"op": "REFER", "path": "clock.puml"}]}`,
+		map[string]string{"clock.puml": clock}, `package main
+
+import "fmt"
+
+func main() {
+	env := StartSystem()
+	tick := Offer{Channel: "tick"}
+	env.Choose(tick)
+	env.Choose(tick)
+	fmt.Println("two ticks")
+}
+`)
+	if got, want := strings.TrimSpace(out), "two ticks"; got != want {
+		t.Errorf("want %q, got %q", want, got)
+	}
+}
+
+func TestTheStubsOfATreeOfSeveralDiagramsAreNamedAfterTheirProcesses(t *testing.T) {
+	expr, err := csdf.ParseExpr([]byte(`{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "a.puml"}, {"op": "REFER", "path": "b.puml"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	diagram := func(name string) string {
+		return "@startuml " + name + "\nstate \"s\" as s\n[*] --> s\ns --> s : go ; the light is green\n@enduml\n"
+	}
+
+	src, err := GenerateTree(expr, sourcesLoader(t, map[string]string{"a.puml": diagram("Alice"), "b.puml": diagram("Bob")}), TreeOptions{Package: "lights", Name: "Lights"})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `// guardAliceL4 is the guard atom
+//
+//	the light is green
+//
+// and every guard atom written as it.
+func guardAliceL4() bool {`
+	if !strings.Contains(string(src), want) {
+		t.Errorf("want\n%s\nin\n%s", want, src)
+	}
+}
