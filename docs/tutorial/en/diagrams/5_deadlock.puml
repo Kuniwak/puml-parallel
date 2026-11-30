@@ -1,0 +1,16 @@
+@startuml Client that deadlocks
+' 4_request.puml with the failure leading to an error screen that has no
+' close button: no event can happen there (a deadlock).
+state "Idle" as idle
+state "Waiting" as waiting
+state "Succeeded" as succeeded
+state "Failed" as failed
+state "Error screen" as error
+
+[*] --> idle
+idle --> waiting : send
+waiting --> succeeded : tau
+waiting --> failed : tau
+succeeded --> idle : showSuccess
+failed --> error : showFailure
+@enduml

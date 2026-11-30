@@ -1,0 +1,9 @@
+@startuml Counter with a maximum
+' 2_counter.puml with a guard that refuses tap once count reaches 10: the
+' guard reads count before the step.
+state "Counting" as s
+s : count ; Nat
+
+[*] --> s : $count' is 0
+s --> s : tap ; $count is less than 10 ; $count' is $count plus 1
+@enduml

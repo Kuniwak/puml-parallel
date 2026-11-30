@@ -1794,7 +1794,7 @@ reader did on the step before. The page is written in the language
 `-lang` gives (English unless told otherwise), each text in it, else in
 English, else in the source language. `csdftutor -help` gives the whole
 format. The tutorial of this repository is in
-[docs/tutorial](docs/tutorial), published on
+[docs/tutorial](docs/tutorial), in Japanese and in English, published on
 [GitHub Pages](https://kuniwak.github.io/puml-parallel/) with its drawings
 decorated by `csdfdecorate`.
 

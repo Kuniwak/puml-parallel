@@ -1,0 +1,17 @@
+@startuml Client retrying 3 times at most
+' diagrams/5_retry_bounded.puml with its clauses in Python (its formal
+' twin).
+state "Idle" as idle
+state "Waiting" as waiting
+waiting : retries ; Nat
+state "Succeeded" as succeeded
+state "Failed" as failed
+
+[*] --> idle
+idle --> waiting : send ; ; $retries' == 3
+waiting --> succeeded : tau
+waiting --> waiting : tau ; $retries > 0 ; $retries' == $retries - 1
+waiting --> failed : tau ; $retries == 0
+succeeded --> idle : showSuccess
+failed --> idle : showFailure
+@enduml

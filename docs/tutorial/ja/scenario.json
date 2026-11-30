@@ -1,7 +1,6 @@
 {
   "title": {
-    "ja": "状態遷移図で仕様を書く",
-    "en": "Writing specifications as state diagrams"
+    "ja": "状態遷移図で仕様を書く"
   },
   "source_lang": "ja",
   "diagrams": {
@@ -10,12 +9,12 @@
     "counter": {
       "formal": "formal/2_counter.puml",
       "prose": "diagrams/2_counter.puml",
-      "checks": "checks.py"
+      "checks": "../checks.py"
     },
     "counter_max": {
       "formal": "formal/2_counter_max.puml",
       "prose": "diagrams/2_counter_max.puml",
-      "checks": "checks.py"
+      "checks": "../checks.py"
     },
     "door": "../../../examples/promote/local/USER.puml",
     "expanded": {
@@ -32,7 +31,7 @@
     "bounded": {
       "formal": "formal/5_retry_bounded.puml",
       "prose": "diagrams/5_retry_bounded.puml",
-      "checks": "checks.py"
+      "checks": "../checks.py"
     },
     "vending_stock": {
       "formal": "../../../examples/bmc/vending_stock_ja_formal.puml",
@@ -43,8 +42,7 @@
   "chapters": [
     {
       "title": {
-        "ja": "状態遷移図",
-        "en": "State diagrams"
+        "ja": "状態遷移図"
       },
       "steps": [
         {
@@ -154,8 +152,7 @@
     },
     {
       "title": {
-        "ja": "状態変数",
-        "en": "State variables"
+        "ja": "状態変数"
       },
       "steps": [
         {
@@ -383,8 +380,7 @@
     },
     {
       "title": {
-        "ja": "プロモーション",
-        "en": "Promotion"
+        "ja": "プロモーション"
       },
       "steps": [
         {
@@ -536,8 +532,7 @@
     },
     {
       "title": {
-        "ja": "非決定性",
-        "en": "Nondeterminism"
+        "ja": "非決定性"
       },
       "steps": [
         {
@@ -627,8 +622,7 @@
     },
     {
       "title": {
-        "ja": "デッドロックとライブロック",
-        "en": "Deadlocks and livelocks"
+        "ja": "デッドロックとライブロック"
       },
       "steps": [
         {
@@ -749,8 +743,7 @@
     },
     {
       "title": {
-        "ja": "E2E テスト",
-        "en": "End-to-end tests"
+        "ja": "E2E テスト"
       },
       "steps": [
         {
@@ -872,8 +865,7 @@
     },
     {
       "title": {
-        "ja": "ほかの例",
-        "en": "More examples"
+        "ja": "ほかの例"
       },
       "steps": [
         {

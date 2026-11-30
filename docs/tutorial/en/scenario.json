@@ -1,0 +1,880 @@
+{
+  "title": {
+    "en": "Writing specifications as state diagrams"
+  },
+  "source_lang": "en",
+  "diagrams": {
+    "player": "diagrams/1_player.puml",
+    "counter_unfolded": "diagrams/2_counter_unfolded.puml",
+    "counter": {
+      "formal": "formal/2_counter.puml",
+      "prose": "diagrams/2_counter.puml",
+      "checks": "../checks.py"
+    },
+    "counter_max": {
+      "formal": "formal/2_counter_max.puml",
+      "prose": "diagrams/2_counter_max.puml",
+      "checks": "../checks.py"
+    },
+    "door": "diagrams/local/USER.puml",
+    "expanded": {
+      "formal": "diagrams/3_doors_expanded.puml",
+      "checks": "../../../examples/bmc/openclose_checks.py"
+    },
+    "openclose": {
+      "formal": "diagrams/3_doors.puml",
+      "checks": "../../../examples/bmc/openclose_checks.py"
+    },
+    "request": "diagrams/4_request.puml",
+    "deadlock": "diagrams/5_deadlock.puml",
+    "forever": "diagrams/5_retry_forever.puml",
+    "bounded": {
+      "formal": "formal/5_retry_bounded.puml",
+      "prose": "diagrams/5_retry_bounded.puml",
+      "checks": "../checks.py"
+    },
+    "vending_stock": {
+      "formal": "../../../examples/bmc/vending_stock_formal.puml",
+      "prose": "../../../examples/bmc/vending_stock_en.puml",
+      "checks": "../../../examples/bmc/vending_stock_formal_defs.py"
+    }
+  },
+  "chapters": [
+    {
+      "title": {
+        "en": "State diagrams"
+      },
+      "steps": [
+        {
+          "text": {
+            "en": "steps/1-1.md"
+          },
+          "diagram": "player",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "stopped"
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/1-2.md"
+          },
+          "diagram": "player",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "play"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "playing"
+            ],
+            "edges": [
+              {
+                "src": "stopped",
+                "event": "play"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/1-3.md"
+          },
+          "diagram": "player",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "playing",
+                "event": "pause"
+              },
+              {
+                "src": "playing",
+                "event": "stop"
+              },
+              {
+                "src": "playing",
+                "event": "songEnds"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/1-4.md"
+          },
+          "diagram": "player",
+          "view": "table",
+          "emphasis": {
+            "states": [
+              "playing"
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/1-5.md"
+          },
+          "diagram": "player"
+        },
+        {
+          "text": {
+            "en": "steps/1-6.md"
+          },
+          "diagram": "player",
+          "view": "source",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "stopped",
+                "event": "play"
+              },
+              {
+                "src": "paused",
+                "event": "play"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "State variables"
+      },
+      "steps": [
+        {
+          "text": {
+            "en": "steps/2-1.md"
+          },
+          "diagram": "counter_unfolded",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "s0",
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/2-2.md"
+          },
+          "diagram": "counter",
+          "view": "source",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                0
+              ]
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "s"
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/2-3.md"
+          },
+          "diagram": "counter",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "tap"
+            },
+            {
+              "op": "enter",
+              "values": [
+                1
+              ]
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "s",
+                "event": "tap"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/2-4.md"
+          },
+          "diagram": "counter",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "tap"
+            },
+            {
+              "op": "enter",
+              "values": [
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "text": {
+            "en": "steps/2-5.md"
+          },
+          "diagram": "counter_max",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                0
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "tap"
+            },
+            {
+              "op": "enter",
+              "values": [
+                1
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "tap"
+            },
+            {
+              "op": "enter",
+              "values": [
+                2
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "tap"
+            },
+            {
+              "op": "enter",
+              "values": [
+                3
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "tap"
+            },
+            {
+              "op": "enter",
+              "values": [
+                4
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "tap"
+            },
+            {
+              "op": "enter",
+              "values": [
+                5
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "tap"
+            },
+            {
+              "op": "enter",
+              "values": [
+                6
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "tap"
+            },
+            {
+              "op": "enter",
+              "values": [
+                7
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "tap"
+            },
+            {
+              "op": "enter",
+              "values": [
+                8
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "tap"
+            },
+            {
+              "op": "enter",
+              "values": [
+                9
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "tap"
+            },
+            {
+              "op": "enter",
+              "values": [
+                10
+              ]
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "s",
+                "event": "tap"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/2-6.md"
+          },
+          "diagram": "counter_max",
+          "view": "source",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "s",
+                "event": "tap"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Promotion"
+      },
+      "steps": [
+        {
+          "text": {
+            "en": "steps/3-1.md"
+          },
+          "diagram": "door",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "usrClosed",
+              "usrOpened"
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/3-2.md"
+          },
+          "diagram": "expanded",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                {}
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "JOIN"
+            },
+            {
+              "op": "enter",
+              "values": [
+                {
+                  "u1": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  }
+                }
+              ]
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "running"
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/3-3.md"
+          },
+          "diagram": "openclose",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                {}
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "JOIN"
+            },
+            {
+              "op": "enter",
+              "values": [
+                {
+                  "u1": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  }
+                }
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "JOIN"
+            },
+            {
+              "op": "enter",
+              "values": [
+                {
+                  "u1": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  },
+                  "u2": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  }
+                }
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "OPEN"
+            },
+            {
+              "op": "enter",
+              "values": [
+                {
+                  "u1": {
+                    "at": "usrOpened",
+                    "fields": {}
+                  },
+                  "u2": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  }
+                }
+              ]
+            }
+          ],
+          "emphasis": {
+            "states": [
+              {
+                "map": "users",
+                "state": "usrClosed"
+              },
+              {
+                "map": "users",
+                "state": "usrOpened"
+              }
+            ]
+          },
+          "focus": {
+            "states": [
+              {
+                "map": "users",
+                "state": "usrClosed"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/3-4.md"
+          },
+          "diagram": "openclose"
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Nondeterminism"
+      },
+      "steps": [
+        {
+          "text": {
+            "en": "steps/4-1.md"
+          },
+          "diagram": "request",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "send"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "succeeded",
+              "failed"
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/4-2.md"
+          },
+          "diagram": "request",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "succeeded"
+              },
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "failed"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/4-3.md"
+          },
+          "diagram": "request",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "succeeded"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "succeeded",
+                "event": "showSuccess"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/4-4.md"
+          },
+          "diagram": "request",
+          "view": "table",
+          "emphasis": {
+            "states": [
+              "waiting"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Deadlocks and livelocks"
+      },
+      "steps": [
+        {
+          "text": {
+            "en": "steps/5-1.md"
+          },
+          "diagram": "deadlock",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "send"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "failed"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "showFailure"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "error"
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/5-2.md"
+          },
+          "diagram": "deadlock",
+          "view": "table",
+          "emphasis": {
+            "states": [
+              "error"
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/5-3.md"
+          },
+          "diagram": "forever",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "send"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "waiting"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/5-4.md"
+          },
+          "diagram": "bounded",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "send"
+            },
+            {
+              "op": "enter",
+              "values": [
+                3
+              ]
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "waiting"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "End-to-end tests"
+      },
+      "steps": [
+        {
+          "text": {
+            "en": "steps/6-1.md"
+          },
+          "diagram": "request",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "send"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "succeeded"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "showSuccess"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "ui": {
+            "hide": [
+              "save"
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/6-2.md"
+          },
+          "diagram": "request",
+          "view": "table",
+          "actions": [
+            {
+              "op": "reset"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "send"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "waiting"
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/6-3.md"
+          },
+          "diagram": "request",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "succeeded",
+                "event": "showSuccess"
+              },
+              {
+                "src": "failed",
+                "event": "showFailure"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/6-4.md"
+          },
+          "diagram": "request",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "succeeded"
+              },
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "failed"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "en": "steps/6-5.md"
+          },
+          "diagram": "request"
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "More examples"
+      },
+      "steps": [
+        {
+          "text": {
+            "en": "steps/7-1.md"
+          },
+          "diagram": "vending_stock"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+@startuml USER
+' One user opening and closing their door. The start state means that no
+' such user has arrived: JOIN brings one in, closed; then OPEN and CLOSE
+' alternate.
+' CSDF-IGNORE-BEGIN
+!ifndef PROMOTED
+title One user opening and closing
+!endif
+' CSDF-IGNORE-END
+
+state "Not arrived" as usrNone
+state "Closed" as usrClosed
+state "Open" as usrOpened
+
+[*] --> usrNone
+
+usrNone --> usrClosed : JOIN
+usrClosed --> usrOpened : OPEN
+usrOpened --> usrClosed : CLOSE
+@enduml

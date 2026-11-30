@@ -1,0 +1,15 @@
+@startuml Doors
+' Opening and closing for any number of users: every user opens and closes
+' their own door. Each JOIN?userId with a new ID brings one more user in.
+!define PROMOTED
+
+state "Running" as running {
+  running : users ; UserId ⇸ User
+
+  state "users : (userId : UserId) ⇸ User" as runningUsers <<promote>> {
+    !include local/USER.puml
+  }
+}
+
+[*] --> running
+@enduml
