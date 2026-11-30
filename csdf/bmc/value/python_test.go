@@ -4,6 +4,23 @@ import (
 	"testing"
 )
 
+func TestPythonReprWritesAValueAsPythonsRepr(t *testing.T) {
+	cases := []struct {
+		v    *Value
+		want string
+	}{
+		{Null, "None"}, {Bool(true), "True"}, {Int(-3), "-3"}, {float(1), "1.0"}, {float(1e20), "1e+20"},
+		{str("a'b"), `"a'b"`}, {Tuple(Int(1), str("x")), "(1, 'x')"}, {Tuple(Int(1)), "(1,)"},
+		{Set(), "frozenset()"}, {Set(Int(1)), "frozenset({1})"}, {Map(Entry{Int(1), Null}), "{1: None}"},
+		{Rec("s0", Map(e("k", Int(1)))), "{'k': 1}"}, {Tuple(str(`a"'`)), `('a"\'',)`},
+	}
+	for _, c := range cases {
+		if got := PythonRepr(c.v); got != c.want {
+			t.Errorf("PythonRepr(%v) = %s, want %s", c.v, got, c.want)
+		}
+	}
+}
+
 func TestPythonStrWritesAValueAsCsdfbmcWritesItInAnEventAsTaken(t *testing.T) {
 	testCases := map[string]struct {
 		V    *Value
@@ -36,7 +53,7 @@ func TestPythonStrWritesAValueAsCsdfbmcWritesItInAnEventAsTaken(t *testing.T) {
 	}
 }
 
-func TestPythonReprWritesAMapInTheOrderItWasBuiltAndARecAsCsdfbmcEncodesIt(t *testing.T) {
+func TestPythonStrWritesAMapInTheOrderItWasBuiltAndARecAsCsdfbmcEncodesIt(t *testing.T) {
 	tests := map[string]struct {
 		v    *Value
 		want string
@@ -47,7 +64,7 @@ func TestPythonReprWritesAMapInTheOrderItWasBuiltAndARecAsCsdfbmcEncodesIt(t *te
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := PythonRepr(tc.v)
+			got := PythonStr(tc.v)
 
 			// Assert
 			if got != tc.want {
