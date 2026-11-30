@@ -5,6 +5,7 @@ package golang
 
 import (
 	_ "embed"
+	"errors"
 	"fmt"
 	"go/format"
 	"maps"
@@ -19,13 +20,15 @@ import (
 //go:embed csp/csp.go
 var runtimeSource string
 
+// errNoName says a program was asked for with no name.
+var errNoName = errors.New("no name to name the program after")
+
 // Options are how a program is generated: Package is the name of its
-// package.
+// package, and Name what its process is named after, as an exported Go
+// identifier (exportedName); it is required.
 type Options struct {
 	Package string
-	// Name is what the process is named after when d has no name, as the
-	// expansion of a promoted diagram has none.
-	Name string
+	Name    string
 	// Formal are the formal twins of the diagram by their languages: the
 	// same diagram but for its clauses, written in the language. The
 	// atoms of the twin in Go are the bodies of their functions.
@@ -36,11 +39,12 @@ type Options struct {
 // process of d and gives the party of its environment, which takes every
 // event of d but tau with it.
 func Generate(d *core.Diagram, opts Options) ([]byte, error) {
-	if d.Name == "" && opts.Name != "" {
-		named := *d
-		named.Name = opts.Name
-		d = &named
+	if opts.Name == "" {
+		return nil, fmt.Errorf("golang.Generate: %w", errNoName)
 	}
+	named := *d
+	named.Name = opts.Name
+	d = &named
 	pr := &program{stubs: &stubs{}}
 	g, err := pr.process(d, opts.Formal)
 	if err != nil {

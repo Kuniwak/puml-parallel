@@ -1789,8 +1789,10 @@ $ csdfimpl -lang go -formal go=counter_go.puml -formal python=counter_formal.pum
 $ csdfimpl -lang go -tree -package system -formal go=system_go.json system.json > system.go
 ```
 
-The Go program is one file. `Start<Name>`, `Name` the diagram's name,
-starts the process in a goroutine and gives the party of its environment,
+The Go program is one file. `Start<Name>`, `Name` the diagram's name (or
+its file's, without the extension, when it has none, `System` for standard
+input) made an exported Go identifier, its letters, digits and underscores,
+the first in upper case and after `Process` if it has none, starts the process in a goroutine and gives the party of its environment,
 which takes part in every event of the process but `tau`. Events happen
 through the runtime the file carries (`Network`, `Party`, `Offer`): a party
 offers a choice of events and blocks until one of them happens, and an event
@@ -1831,7 +1833,8 @@ With `-tree`, the input is a composition tree instead: each `REFER` is a process
 hidings of the tree are the tree the runtime matches events by, so an event
 outside a synchronisation set interleaves and a hidden one happens below
 its hiding with no party above it, as `csdfcomp` composes the diagrams.
-`Start<Name>` is named after the tree's file. A formal twin of a tree is a
+`Start<Name>` is named after the tree's file, and two diagrams of one name
+are numbered apart (`runClock`, `runClock2`). A formal twin of a tree is a
 tree of the same shape whose `REFER`s name the twins of the diagrams.
 
 A field received that the guard equates to a value, `c?x ; @eq(x, v)`,

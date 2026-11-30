@@ -52,7 +52,8 @@ taking the events of the diagram, in the language -lang gives. Only go is
 written yet.
 
 The Go program is one file. The function Start<Name>, Name the diagram's
-name, starts the process in a goroutine and gives the party of its
+name (its file's when it has none, System for standard input) as an
+exported Go identifier, starts the process in a goroutine and gives the party of its
 environment, which takes part in every event of the process but tau. Events
 happen through the runtime the file carries (Network, Party, Offer): a party
 offers a choice of events and blocks until one happens, and an event happens

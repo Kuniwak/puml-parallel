@@ -14,7 +14,7 @@ import (
 
 // TreeOptions are how the program of a composition tree is generated:
 // Package is the name of its package, and Name what its start function is
-// named after.
+// named after, as an exported Go identifier (exportedName); it is required.
 type TreeOptions struct {
 	Package string
 	Name    string
@@ -38,6 +38,9 @@ type FormalTree struct {
 // in every event the tree does not hide. A diagram referred to twice is one
 // process function run by two goroutines.
 func GenerateTree(expr csdf.Expr, load coreio.Loader, opts TreeOptions) ([]byte, error) {
+	if opts.Name == "" {
+		return nil, fmt.Errorf("golang.GenerateTree: %w", errNoName)
+	}
 	t := &treeBuilder{pr: &program{stubs: &stubs{}}, load: load, formal: opts.Formal, byPath: map[string]*process{}}
 	twins := map[string]csdf.Expr{}
 	for lang, f := range opts.Formal {

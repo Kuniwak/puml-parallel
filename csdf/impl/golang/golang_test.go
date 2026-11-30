@@ -1046,3 +1046,39 @@ func main() {
 		t.Errorf("want %q, got %q", want, got)
 	}
 }
+
+func TestTheProgramIsNamedAsTheOptionsSayWhateverTheDiagramIsNamed(t *testing.T) {
+	d, err := coreio.Read("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n@enduml\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src, err := Generate(d, Options{Package: "clock", Name: "wall clock"})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "func StartWallclock() *Party {"; !strings.Contains(string(src), want) {
+		t.Errorf("want %q in\n%s", want, src)
+	}
+}
+
+func TestAProgramWithNoNameIsRefused(t *testing.T) {
+	d, err := coreio.Read("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n@enduml\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	expr, err := csdf.ParseExpr([]byte(`{"op": "REFER", "path": "a.puml"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, errDiagram := Generate(d, Options{Package: "clock"})
+	_, errTree := GenerateTree(expr, sourcesLoader(t, map[string]string{}), TreeOptions{Package: "clock"})
+
+	for _, err := range []error{errDiagram, errTree} {
+		if want := "no name to name the program after"; err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("err = %v, want one saying %q", err, want)
+		}
+	}
+}

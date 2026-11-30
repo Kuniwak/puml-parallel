@@ -47,7 +47,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				return fmt.Errorf("csdfimplcmd.NewMainFunc: -formal %s: %w", lang, err)
 			}
 		}
-		src, err := golang.Generate(diagram, golang.Options{Package: opts.Package, Name: treeName(opts.Path), Formal: formal})
+		name := diagram.Name
+		if name == "" {
+			name = fileName(opts.Path)
+		}
+		src, err := golang.Generate(diagram, golang.Options{Package: opts.Package, Name: name, Formal: formal})
 		if err != nil {
 			return fmt.Errorf("csdfimplcmd.NewMainFunc: %w", err)
 		}
@@ -88,12 +92,13 @@ func generateTree(opts *Options) ([]byte, error) {
 		}
 		formal[lang] = golang.FormalTree{Expr: tw, Load: coreio.FileLoader(csdf.BaseDirOf(file))}
 	}
-	return golang.GenerateTree(expr, coreio.FileLoader(opts.Base), golang.TreeOptions{Package: opts.Package, Name: treeName(opts.Path), Formal: formal})
+	return golang.GenerateTree(expr, coreio.FileLoader(opts.Base), golang.TreeOptions{Package: opts.Package, Name: fileName(opts.Path), Formal: formal})
 }
 
-// treeName is the name of the tree read from path: its file name without
-// its extension, System for standard input.
-func treeName(path string) string {
+// fileName is the name of the input read from path, a tree or a diagram
+// that has none: its file name without its extension, System for standard
+// input.
+func fileName(path string) string {
 	if path == "" || path == "-" {
 		return "System"
 	}
