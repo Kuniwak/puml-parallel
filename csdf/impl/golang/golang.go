@@ -473,6 +473,13 @@ func (g *process) from(at site, e core.Edge, name string, t clause.Term) (string
 		if !f.Send && sc.used[f.Name] {
 			deps = append(deps, fmt.Sprint(i))
 		}
+		// The value is of the field's type, as a value sent is, though
+		// it is a literal, whose default type a named type is not.
+		if f.Name == name {
+			if t := g.d.Channels[e.Event.Channel][i]; !t.IsAny() {
+				v = goType(t) + "(" + v + ")"
+			}
+		}
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "From([]int{%s}, func(vs []any) (any, bool) {\n%s", strings.Join(deps, ", "), g.checkedBindings(e, sc.used, "nil, false", false))

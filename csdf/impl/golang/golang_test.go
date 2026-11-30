@@ -816,6 +816,45 @@ func main() {
 	}
 }
 
+func TestAFieldReceivedThatTheGuardEquatesToALiteralIsSentOfTheFieldsType(t *testing.T) {
+	out := run(t, `@startuml Pin
+state "a" as a
+[*] --> a
+a --> a : c?x ; @eq(x, 1)
+
+note as channels
+  channel c : Nat
+end note
+@enduml
+`, `package main
+
+import (
+	"fmt"
+	"time"
+)
+
+type Nat int
+
+func main() {
+	env := StartPin()
+	done := make(chan any)
+	go func() {
+		_, vs := env.Choose(Offer{Channel: "c", Fields: []Field{Any}})
+		done <- vs[0]
+	}()
+	select {
+	case v := <-done:
+		fmt.Printf("%T %v\n", v, v)
+	case <-time.After(2 * time.Second):
+		fmt.Println("deadlock")
+	}
+}
+`)
+	if got, want := strings.TrimSpace(out), "main.Nat 1"; got != want {
+		t.Errorf("want %q, got %q", want, got)
+	}
+}
+
 const library = `@startuml Library
 !define PROMOTED
 state "Running" as running {
