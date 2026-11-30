@@ -108,6 +108,34 @@ func (l *LTS) CheckTrace(trace []string) error {
 	return nil
 }
 
+// CheckRefusal says how refusing every label refuses holds, after trace, of
+// no stable state of l, or nil when some stable state refuses them all:
+// how (trace, refuses) is not a stable failure of l. trace is one of l.
+func (l *LTS) CheckRefusal(trace []string, refuses func(string) bool) error {
+	s := l.TauClosure(Set{l.Init: true})
+	for _, label := range trace {
+		s = l.After(s, label)
+	}
+	refused := map[string]bool{}
+	for _, accepted := range l.Acceptances(s) {
+		some := false
+		for label := range accepted {
+			if refuses(label) {
+				refused[label], some = true, true
+			}
+		}
+		if !some {
+			return nil
+		}
+	}
+	labels := make([]string, 0, len(refused))
+	for label := range refused {
+		labels = append(labels, label)
+	}
+	sort.Strings(labels)
+	return fmt.Errorf("after %v, the process refuses no set that refuses all of %s", trace, strings.Join(labels, ", "))
+}
+
 // Initials are the visible labels some state of s can take.
 func (l *LTS) Initials(s Set) map[string]bool {
 	out := map[string]bool{}
