@@ -141,11 +141,11 @@ func (b Builder) goEnv() (goVersion, error) {
 	return goVersion{f[0], f[1], f[2]}, nil
 }
 
-// sources are the checker's sources, by path, sorted.
+// sources are the checker's sources but its tests, by path, sorted.
 func (b Builder) sources() ([]genFile, error) {
 	var out []genFile
 	err := fs.WalkDir(b.Sources, ".", func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+		if err != nil || d.IsDir() || strings.HasSuffix(p, "_test.go") {
 			return err
 		}
 		bs, err := fs.ReadFile(b.Sources, p)

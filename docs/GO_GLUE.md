@@ -293,7 +293,7 @@ compiler writes a directory of two parts:
 
 ```
 <cache>/<key>/
-  checker/            the embedded sources of the checker, with a go.mod requiring nothing
+  checker/            the embedded sources of the checker but their tests, with a go.mod requiring nothing
   gen/
     go.mod            module csdfgo; replaces github.com/Kuniwak/puml-parallel/v9 by ../checker
     defs/*.go         the definitions, each from a //line directive naming its file
@@ -357,7 +357,8 @@ holding what go build said.
 
 The key is the SHA-256 of, in order and each with its length:
 
-- each embedded source of the checker, by its path, with its content;
+- each embedded source of the checker but its tests, by its path, with
+  its content;
 - `go env`'s Go version, GOOS and GOARCH;
 - the build environment above;
 - each generated file of `gen/` but go.mod, by its path, with its

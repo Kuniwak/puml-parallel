@@ -50,3 +50,24 @@ func TestTheCheckerSourcesHoldEveryPackageTheyImport(t *testing.T) {
 		t.Errorf("csdf/bmc/gocheck is not embedded")
 	}
 }
+
+func TestTheSourcesWrittenOutLeaveTheTestsOut(t *testing.T) {
+	// Setup
+	b := Builder{Sources: pumlparallel.CheckerSources}
+
+	// Execute
+	got, err := b.sources()
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range got {
+		if strings.HasSuffix(f.path, "_test.go") {
+			t.Errorf("%s is written out", f.path)
+		}
+	}
+	if len(got) == 0 {
+		t.Errorf("no source is written out")
+	}
+}
