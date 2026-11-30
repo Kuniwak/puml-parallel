@@ -76,7 +76,7 @@ func TestMainSaysTheLineOfAClauseItTranslatesNoProgramOf(t *testing.T) {
 	if exitStatus == 0 {
 		t.Fatalf("want a failure, got 0")
 	}
-	if want := "line 4: the conjunct @empty(members') is not translated yet"; !strings.Contains(spy.Stderr.String(), want) {
+	if want := "line 5: the conjunct @in(id, members') is not translated yet"; !strings.Contains(spy.Stderr.String(), want) {
 		t.Errorf("want %q in %q", want, spy.Stderr.String())
 	}
 }

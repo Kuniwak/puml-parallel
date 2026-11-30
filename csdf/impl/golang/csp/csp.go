@@ -18,6 +18,7 @@
 package csp
 
 import (
+	"maps"
 	"reflect"
 	"sync"
 )
@@ -300,3 +301,31 @@ func agree(o Offer, combo []choice) ([]any, bool) {
 // Equal says whether a and b are one value: deeply equal, as maps and
 // records are compared by what they hold. Events agree on a field by it.
 func Equal[T any](a, b T) bool { return reflect.DeepEqual(a, b) }
+
+// Has says whether the map m has the key k. A clause reading an entry m has
+// not is false.
+func Has[K comparable, V any](m map[K]V, k K) bool {
+	_, ok := m[k]
+	return ok
+}
+
+// With is a map like m but with k mapped to v; m is left as it is, since
+// the states of a process share their maps.
+func With[K comparable, V any](m map[K]V, k K, v V) map[K]V {
+	n := maps.Clone(m)
+	if n == nil {
+		n = map[K]V{}
+	}
+	n[k] = v
+	return n
+}
+
+// Without is a map like m but without k; m is left as it is.
+func Without[K comparable, V any](m map[K]V, k K) map[K]V {
+	n := maps.Clone(m)
+	if n == nil {
+		n = map[K]V{}
+	}
+	delete(n, k)
+	return n
+}

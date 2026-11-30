@@ -2,7 +2,7 @@
 state "open" as open
 open : members ; ID ⇸ Nat
 [*] --> open : @empty(members')
-open --> open : leave?id ; @in(id, members)
+open --> open : leave?id ; @in(id, members) ; @frame(members', members, id) ∧ @in(id, members')
 
 note as channels
   channel leave : ID

@@ -304,6 +304,11 @@ func (g *process) edge(e core.Edge) (offer, step string, err error) {
 	if err != nil {
 		return "", "", err
 	}
+	reads, err := gsc.reads(effects)
+	if err != nil {
+		return "", "", err
+	}
+	cond = conjoin(append(reads, cond))
 	fields := make([]string, len(e.Event.Fields))
 	for i, f := range e.Event.Fields {
 		if !f.Send {
@@ -372,8 +377,10 @@ func (g *process) bindings(e core.Edge, used map[string]bool) string {
 // next is the state after a step to dst whose post is post, as Go
 // statements computing the values a stub gives and a composite literal:
 // each variable dst holds has the value the post gives it, else the value
-// it has before the step, if the source holds it. A variable the post
-// leaves free may take any value, so keeping it refines the diagram.
+// it has before the step, if the source holds it, else, of a map, no
+// entry. A variable the post leaves free may take any value, so keeping
+// it, or a map empty, refines the diagram; a map is never nil, which Equal
+// would tell apart from an empty one.
 func (g *process) next(sc *scope, dst string, post clause.And) (stmts, next string, err error) {
 	stmts, given, err := sc.effects(post)
 	if err != nil {
@@ -388,6 +395,10 @@ func (g *process) next(sc *scope, dst string, post clause.And) (stmts, next stri
 		}
 		if sc.vars[v] {
 			parts = append(parts, memberName(v)+": s."+memberName(v))
+			continue
+		}
+		if t := g.d.Types[v]; t.IsMap() {
+			parts = append(parts, memberName(v)+": "+goType(t)+"{}")
 		}
 	}
 	for v := range given {

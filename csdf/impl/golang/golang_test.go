@@ -581,3 +581,85 @@ func TestAStubOfATreeSaysTheProcessOfEachLineInTheFormalTwins(t *testing.T) {
 		t.Errorf("want\n%s\nin\n%s", want, src)
 	}
 }
+
+const registry = `@startuml Registry
+state "ready" as ready
+ready : m ; Key ⇸ Val
+state "answering" as answering
+answering : m ; Key ⇸ Val
+answering : x ; Val
+[*] --> ready : @empty(m')
+ready --> ready : put?k?v ; @notin(k, m) ; @update(m', m, k, v)
+ready --> answering : ask?k ; ; @eq(x', m[k])
+answering --> ready : ans!x
+
+note as channels
+  channel put : Key.Val
+  channel ask : Key
+  channel ans : Val
+end note
+@enduml
+`
+
+func TestTheProcessKeepsAMapByTheBuiltinsAndRefusesToReadAKeyItHasNot(t *testing.T) {
+	out := run(t, registry, `package main
+
+import "fmt"
+
+type Key = int
+type Val = string
+
+func main() {
+	env := StartRegistry()
+	env.Choose(Offer{Channel: "put", Fields: []Field{Is(1), Is("a")}})
+	i, _ := env.Choose(Offer{Channel: "put", Fields: []Field{Is(1), Is("b")}}, Offer{Channel: "ask", Fields: []Field{Is(2)}}, Offer{Channel: "ask", Fields: []Field{Is(1)}})
+	fmt.Println(i)
+	_, vs := env.Choose(Offer{Channel: "ans", Fields: []Field{Any}})
+	fmt.Println(vs[0])
+}
+`)
+	if got, want := strings.TrimSpace(out), "2\na"; got != want {
+		t.Errorf("want %q, got %q", want, got)
+	}
+}
+
+func TestTheProcessWritesAndRemovesTheEntriesAFrameLeavesFree(t *testing.T) {
+	out := run(t, `@startuml Table
+state "r" as r
+r : m ; Key ⇸ Val
+[*] --> r : @empty(m')
+r --> r : set?k?v ; ; @frame(m', m, k) ∧ @eq(m'[k], v)
+r --> r : del?k ; @in(k, m) ; @frame(m', m, k) ∧ @notin(k, m')
+r --> r : is?k?v ; @eq(m[k], v) ; @frame(m', m)
+
+note as channels
+  channel set : Key.Val
+  channel del : Key
+  channel is : Key.Val
+end note
+@enduml
+`, `package main
+
+import "fmt"
+
+type Key = int
+type Val = string
+
+func main() {
+	env := StartTable()
+	env.Choose(Offer{Channel: "set", Fields: []Field{Is(1), Is("a")}})
+	env.Choose(Offer{Channel: "set", Fields: []Field{Is(2), Is("b")}})
+	env.Choose(Offer{Channel: "set", Fields: []Field{Is(2), Is("c")}})
+	env.Choose(Offer{Channel: "del", Fields: []Field{Is(1)}})
+	i, _ := env.Choose(
+		Offer{Channel: "is", Fields: []Field{Is(1), Is("a")}},
+		Offer{Channel: "is", Fields: []Field{Is(2), Is("b")}},
+		Offer{Channel: "is", Fields: []Field{Is(2), Is("c")}},
+	)
+	fmt.Println(i)
+}
+`)
+	if got, want := strings.TrimSpace(out), "2"; got != want {
+		t.Errorf("want %q, got %q", want, got)
+	}
+}
