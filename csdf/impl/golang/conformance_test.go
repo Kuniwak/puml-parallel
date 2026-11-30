@@ -2,6 +2,8 @@ package golang
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -46,10 +48,42 @@ end note
 
 const buffers = `{"op": "HIDE", "channels": ["mid"], "proc": {"op": "INTERFACE_PARALLEL", "sync": ["mid"], "procs": [{"op": "REFER", "path": "in.puml"}, {"op": "REFER", "path": "out.puml"}]}}`
 
+// isRefusal says how the labels that patterns match are not a refusal of
+// spec after trace, or nil when they are: no stable state spec may be in
+// after it refuses them all. A pattern is a label whose fields may be *,
+// which matches any value.
+func isRefusal(spec *lts.LTS, trace, patterns []string) error {
+	s := spec.TauClosure(lts.Set{spec.Init: true})
+	for _, label := range trace {
+		s = spec.After(s, label)
+	}
+	matches := func(label string) bool {
+		return slices.ContainsFunc(patterns, func(p string) bool {
+			ls, ps := strings.Split(label, "."), strings.Split(p, ".")
+			if len(ls) != len(ps) {
+				return false
+			}
+			for i := range ls {
+				if ps[i] != "*" && ps[i] != ls[i] {
+					return false
+				}
+			}
+			return true
+		})
+	}
+	for _, accepted := range spec.Acceptances(s) {
+		if !slices.ContainsFunc(slices.Collect(maps.Keys(accepted)), matches) {
+			return nil
+		}
+	}
+	return fmt.Errorf("after %v, the program refuses %v, which no stable state of the specification does", trace, patterns)
+}
+
 // randomDriver is a program that starts the process by the function start
 // and offers it, at each step, every one of offers, Go expressions of type
 // Offer, in a random order, printing the event that happens, until none
-// happens for a while; decls declare the types the process names.
+// happens for a while, when it prints that the process refuses them;
+// decls declare the types the process names.
 func randomDriver(start, decls string, offers ...string) string {
 	return `package main
 
@@ -82,17 +116,36 @@ func main() {
 		case label := <-done:
 			fmt.Println(label)
 		case <-time.After(50 * time.Millisecond):
+			fmt.Println(refused(offers))
 			return
 		}
 	}
 }
+
+// refused is the line saying the process refuses offers, each a label
+// whose field a value is sent of, or * for one received.
+func refused(offers []Offer) string {
+	line := "refused"
+	for _, o := range offers {
+		line += " " + o.Channel
+		for _, f := range o.Fields {
+			if f.fixed {
+				line += "." + fmt.Sprint(f.value)
+			} else {
+				line += ".*"
+			}
+		}
+	}
+	return line
+}
 `
 }
 
-// assertRunsAreTracesOf runs a program 5 times by run and asserts that what
-// each prints is a trace of spec, refused being no trace of it, so that a
-// spec that takes everything fails, and that some run takes an event whose
-// label starts with seen, so that one that takes nothing does.
+// assertRunsAreTracesOf runs a program of randomDriver 5 times by run and
+// asserts that what each prints is a trace of spec, and what it refuses at
+// its end a refusal of spec after it, refused being no trace of spec, so
+// that a spec that takes everything fails, and that some run takes an event
+// whose label starts with seen, so that one that takes nothing does.
 func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen string, run func() string) {
 	t.Helper()
 	if err := lts.HasTrace(spec, refused); err == nil {
@@ -100,8 +153,14 @@ func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen s
 	}
 	seens := 0
 	for k := range 5 {
-		trace := strings.Fields(run())
+		trace := strings.Split(strings.TrimSpace(run()), "\n")
+		var refusal []string
+		if last := trace[len(trace)-1]; strings.HasPrefix(last, "refused") {
+			trace, refusal = trace[:len(trace)-1], strings.Fields(last)[1:]
+		}
 		if err := lts.HasTrace(spec, trace); err != nil {
+			t.Errorf("run %d: %v", k, err)
+		} else if err := isRefusal(spec, trace, refusal); err != nil {
 			t.Errorf("run %d: %v", k, err)
 		}
 		for _, label := range trace {
@@ -224,5 +283,60 @@ func TestTheTracesOfTheProgramOfADiagramThatTerminatesAreTracesOfIt(t *testing.T
 		`{Channel: "set", Fields: []Field{Is(2)}}`)
 	assertRunsAreTracesOf(t, spec, []string{"set.1", lts.Tick}, lts.Tick, func() string {
 		return runWith(t, job, nil, driver)
+	})
+}
+
+// takes receives c and then only takes a.
+const takes = `@startuml Takes
+state "s0" as s0
+state "s1" as s1
+[*] --> s0
+s0 --> s1 : c?x
+s1 --> s1 : a
+
+note as channels
+  channel c : Nat
+end note
+@enduml
+`
+
+// keeps receives c first, and sends it only then.
+const keeps = `@startuml Keeps
+state "q0" as q0
+state "q1" as q1
+q1 : w ; Nat
+[*] --> q0
+q0 --> q1 : c?y ; ; @eq(w', y)
+q1 --> q0 : c!w
+
+note as channels
+  channel c : Nat
+end note
+@enduml
+`
+
+const takesKeeps = `{"op": "HIDE", "channels": ["c"], "proc": {"op": "INTERFACE_PARALLEL", "sync": ["c"], "procs": [{"op": "REFER", "path": "takes.puml"}, {"op": "REFER", "path": "keeps.puml"}]}}`
+
+func TestTheProgramOfATreeWhoseHiddenFieldNoProcessSendsRefusesWhatItsCompositionDoes(t *testing.T) {
+	// Setup: the specification, as csdf/core means the diagram.
+	diagrams := map[string]string{"takes.puml": takes, "keeps.puml": keeps}
+	expr, err := csdf.ParseExpr([]byte(takesKeeps))
+	if err != nil {
+		t.Fatal(err)
+	}
+	composed, err := coreio.ComposeTree(expr, sourcesLoader(t, diagrams))
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec, err := core.Expand(composed, core.Env{Types: map[string][]core.Value{"Nat": {0, 1}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute and assert: a happens only once the hidden c has chosen its
+	// value, which no process sends.
+	driver := randomDriver("StartSystem", "type Nat int\n\nfunc ValuesOfNat() []Nat { return []Nat{0, 1} }", `{Channel: "a"}`)
+	assertRunsAreTracesOf(t, spec, []string{"c.0"}, "a", func() string {
+		return runTree(t, takesKeeps, diagrams, driver)
 	})
 }
