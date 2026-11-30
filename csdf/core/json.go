@@ -775,7 +775,7 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !reflect.DeepEqual(w.Holes, doc.Atom.Holes) || !reflect.DeepEqual(terms, args) {
+		if !slices.Equal(w.Holes, doc.Atom.Holes) || !slices.EqualFunc(terms, args, func(a, b clause.Term) bool { return reflect.DeepEqual(a, b) }) {
 			return nil, fmt.Errorf("the atom %s: its holes and arguments are not those it reads", fn.Name)
 		}
 		if !slices.Equal(w.Text, doc.Atom.Text) || !slices.Equal(w.Primed, doc.Atom.Primed) || fn.Name != doc.Atom.Function {
