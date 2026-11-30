@@ -1855,7 +1855,10 @@ An end edge whose guard holds offers `Tick`, ✓, and the process returns
 once it happens, as `SKIP` does. Every parallel synchronises on ✓, whatever
 its set, and no hiding hides it, so a tree terminates once all its
 processes do, and the environment takes part in it too: it waits for the
-end with `env.Choose(Offer{Channel: Tick})`.
+end with `env.Choose(Offer{Channel: Tick})`. In CSP a process may also
+terminate alone, by an internal step, and leave the others blocked on an
+event they share; the program never takes that step, but waits for every
+process to offer ✓ at once, which is a refinement of the CSP meaning.
 
 A hidden channel with a field no process under its hiding sends, whose
 value the hiding would choose, is refused as not implemented yet.
