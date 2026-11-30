@@ -1,0 +1,12 @@
+{
+  "name": "csdf-web-tests",
+  "private": true,
+  "description": "Tests of the JavaScript of the web pages (tools/replweb/assets), run with node --test.",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test --test-global-setup=tools/replweb/assets/test/setup.js \"tools/**/*.test.js\""
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1"
+  }
+}
