@@ -1,0 +1,15 @@
+@startuml 再要求を待つサーバー
+' 7_server.puml の失敗応答を、クライアントからの再要求を待つ遷移に変えたもの。
+' 単独ではデッドロックしないが、7_client.puml と合成するとデッドロックする。
+state "受付中" as ready
+state "処理中" as working
+state "完了" as ok
+state "異常" as ng
+
+[*] --> ready
+ready --> working : 要求
+working --> ok : tau
+working --> ng : tau
+ok --> ready : 成功応答
+ng --> working : 再要求
+@enduml

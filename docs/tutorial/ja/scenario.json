@@ -37,7 +37,16 @@
       "formal": "../../../examples/bmc/vending_stock_ja_formal.puml",
       "prose": "../../../examples/bmc/vending_stock_ja.puml",
       "checks": "../../../examples/bmc/vending_stock_ja_formal_defs.py"
-    }
+    },
+    "client7": "diagrams/7_client.puml",
+    "server7": "diagrams/7_server.puml",
+    "composed7": "diagrams/7_composed.puml",
+    "server_retry": "diagrams/7_server_retry.puml",
+    "deadlock7": "diagrams/7_deadlock.puml",
+    "always_succeeds": "diagrams/8_always_succeeds.puml",
+    "hidden8": "diagrams/8_hidden.puml",
+    "deadlock_hidden": "diagrams/8_deadlock_hidden.puml",
+    "livelock_hidden": "diagrams/8_livelock_hidden.puml"
   },
   "chapters": [
     {
@@ -860,6 +869,602 @@
             "ja": "steps/6-5.md"
           },
           "diagram": "request"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "並行合成"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/7-1.md"
+          },
+          "diagram": "client7",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "要求"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "成功応答"
+              },
+              {
+                "src": "waiting",
+                "event": "失敗応答"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/7-2.md"
+          },
+          "diagram": "server7",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "要求"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "working",
+                "event": "tau",
+                "dst": "ok"
+              },
+              {
+                "src": "working",
+                "event": "tau",
+                "dst": "ng"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/7-3.md"
+          },
+          "diagram": "composed7",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "requesting_ready",
+                "event": "要求"
+              },
+              {
+                "src": "waiting_ok",
+                "event": "成功応答"
+              },
+              {
+                "src": "waiting_ng",
+                "event": "失敗応答"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/7-4.md"
+          },
+          "diagram": "composed7",
+          "actions": [
+            {
+              "op": "reset"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "要求"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting_ok",
+                "event": "成功応答"
+              },
+              {
+                "src": "waiting_ng",
+                "event": "失敗応答"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/7-5.md"
+          },
+          "diagram": "server_retry",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "ng",
+                "event": "再要求"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/7-6.md"
+          },
+          "diagram": "deadlock7",
+          "view": "table",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "要求"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "waiting_ng"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "waiting_ng"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "設計の検証"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/8-1.md"
+          },
+          "diagram": "always_succeeds",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "succeeded"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/8-2.md"
+          },
+          "diagram": "request",
+          "view": "table",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "waiting"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/8-3.md"
+          },
+          "diagram": "request",
+          "actions": [
+            {
+              "op": "reset"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ]
+        },
+        {
+          "text": {
+            "ja": "steps/8-4.md"
+          },
+          "diagram": "hidden8",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "requesting_ready",
+                "event": "tau",
+                "dst": "waiting_working"
+              },
+              {
+                "src": "waiting_ok",
+                "event": "tau",
+                "dst": "succeeded_ready"
+              },
+              {
+                "src": "waiting_ng",
+                "event": "tau",
+                "dst": "failed_ready"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/8-5.md"
+          },
+          "diagram": "hidden8",
+          "actions": [
+            {
+              "op": "reset"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "waiting_working"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "waiting_ok"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "succeeded_ready"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "succeeded_ready",
+              "failed_ready"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/8-6.md"
+          },
+          "diagram": "deadlock_hidden",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "waiting_working"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "waiting_ng"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "waiting_ng"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/8-7.md"
+          },
+          "diagram": "livelock_hidden",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "requesting_ready",
+                "event": "tau",
+                "dst": "waiting_working"
+              },
+              {
+                "src": "waiting_working",
+                "event": "tau",
+                "dst": "waiting_ng"
+              },
+              {
+                "src": "waiting_ng",
+                "event": "tau",
+                "dst": "requesting_ready"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/8-8.md"
+          },
+          "diagram": "hidden8",
+          "actions": [
+            {
+              "op": "reset"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "Go 言語で実装する"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/9-1.md"
+          },
+          "diagram": "composed7",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ]
+        },
+        {
+          "text": {
+            "ja": "steps/9-2.md"
+          },
+          "diagram": "server7",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "working",
+                "event": "tau",
+                "dst": "ok"
+              },
+              {
+                "src": "working",
+                "event": "tau",
+                "dst": "ng"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/9-3.md"
+          },
+          "diagram": "client7",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "成功応答"
+              },
+              {
+                "src": "waiting",
+                "event": "失敗応答"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/9-4.md"
+          },
+          "diagram": "hidden8",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ]
+        },
+        {
+          "text": {
+            "ja": "steps/9-5.md"
+          },
+          "diagram": "counter_max",
+          "view": "source",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "text": {
+            "ja": "steps/9-6.md"
+          },
+          "diagram": "composed7",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ]
+        },
+        {
+          "text": {
+            "ja": "steps/9-7.md"
+          },
+          "diagram": "server7",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ]
         }
       ]
     },

@@ -1,0 +1,12 @@
+@startuml Client that always succeeds
+' 4_request.puml without the branch to a failure. It stays within what
+' 4_request.puml allows.
+state "Idle" as idle
+state "Waiting" as waiting
+state "Succeeded" as succeeded
+
+[*] --> idle
+idle --> waiting : send
+waiting --> succeeded : tau
+succeeded --> idle : showSuccess
+@enduml

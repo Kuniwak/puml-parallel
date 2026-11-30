@@ -1,0 +1,16 @@
+@startuml auto-generated-by: csdfparallel -sync 'request;successReply;failureReply' 8_client_retry.puml 7_server.puml
+state "(Idle, Ready)" as idle_ready
+state "(Requesting, Ready)" as requesting_ready
+state "(Succeeded, Ready)" as succeeded_ready
+state "(Awaiting reply, Broken)" as waiting_ng
+state "(Awaiting reply, Done)" as waiting_ok
+state "(Awaiting reply, Working)" as waiting_working
+[*] --> idle_ready
+idle_ready --> requesting_ready : send
+requesting_ready --> waiting_working : tau
+succeeded_ready --> idle_ready : showSuccess
+waiting_ng --> requesting_ready : tau
+waiting_ok --> succeeded_ready : tau
+waiting_working --> waiting_ng : tau
+waiting_working --> waiting_ok : tau
+@enduml

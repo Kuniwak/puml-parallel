@@ -21,6 +21,11 @@ In each language:
   Python, and `checks.py` the checks module the animator suggests their
   values with.
 
+`compose.sh LANG` writes the diagrams of chapters 7 and 8 that are made of
+others, `7_composed.puml`, `7_deadlock.puml` and the `8_*_hidden.puml`
+ones, by `csdfparallel` and `csdfhide`; run it again after changing a
+diagram they are made of.
+
 `render.sh LANG` draws a diagram decorated by `csdfdecorate` in LANG, the
 local diagrams of a promotion included.
 

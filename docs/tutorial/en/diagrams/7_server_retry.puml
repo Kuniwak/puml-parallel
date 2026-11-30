@@ -1,0 +1,16 @@
+@startuml Server waiting for a retry
+' 7_server.puml with its failureReply turned into waiting for the client to
+' retry. It does not deadlock alone, but it does composed with
+' 7_client.puml.
+state "Ready" as ready
+state "Working" as working
+state "Done" as ok
+state "Broken" as ng
+
+[*] --> ready
+ready --> working : request
+working --> ok : tau
+working --> ng : tau
+ok --> ready : successReply
+ng --> working : retry
+@enduml
