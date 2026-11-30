@@ -3,6 +3,7 @@ package proto
 import (
 	"bytes"
 	"encoding/csv"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -36,9 +37,24 @@ type Service struct {
 	// suggesters builds, per new session, what its value prompts ask;
 	// animation.NoSuggesters when the daemon has no checker.
 	suggesters animation.SuggesterFactory
+	// checkers builds the suggesters of a session that names its own
+	// checker; nil when the service takes none.
+	checkers CheckerSuggesters
 	// environmentCheck refuses a replay whose report was made in an
 	// environment the suggesters do not walk.
 	environmentCheck EnvironmentCheck
+}
+
+// CheckerSuggesters builds the suggesters of a session from the checker it
+// names (Request.Checker), as JSON.
+type CheckerSuggesters func(checker json.RawMessage) (animation.SuggesterFactory, error)
+
+// WithCheckers makes s take the checker a new session names, its
+// suggesters built by of; a session naming none suggests with s's own.
+// It answers s.
+func (s *Service) WithCheckers(of CheckerSuggesters) *Service {
+	s.checkers = of
+	return s
 }
 
 // EnvironmentCheck refuses, before a replay walks, a path whose report's
@@ -112,7 +128,16 @@ func (s *Service) handleSessionNew(req Request) Response {
 	if err != nil {
 		return s.errorFromErr(err)
 	}
-	sg, cleanup, err := s.suggesters(diagram)
+	suggesters := s.suggesters
+	if len(req.Checker) > 0 {
+		if s.checkers == nil {
+			return errorResponse("this service takes no checker of a session; it suggests with its own")
+		}
+		if suggesters, err = s.checkers(req.Checker); err != nil {
+			return s.errorFromErr(err)
+		}
+	}
+	sg, cleanup, err := suggesters(diagram)
 	if err != nil {
 		return s.errorFromErr(err)
 	}

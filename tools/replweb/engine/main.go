@@ -5,7 +5,8 @@
 // requests as proto.HandleJSON does. It sets globalThis.csdfreplEngine to
 // an object whose handle(requestJSON) returns the response JSON. A session
 // suggests values when the page has set globalThis.csdfreplPython, Python
-// running csdfbmc (pyhost.Global), by the time it starts.
+// running csdfbmc (pyhost.Global), by the time it starts: with the checker
+// its session_new names, else with the one csdfreplPython holds.
 package main
 
 import (
@@ -17,7 +18,8 @@ import (
 )
 
 func main() {
-	service := proto.NewService(version.Version, false, proto.AnyEnvironment, pyhost.Suggesters(pyhost.Global("csdfreplPython")))
+	python := pyhost.Global("csdfreplPython")
+	service := proto.NewService(version.Version, false, proto.AnyEnvironment, pyhost.Suggesters(python)).WithCheckers(pyhost.CheckerSuggesters(python))
 	handle := js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) != 1 {
 			return `{"ok":false,"error":"handle takes one request"}`

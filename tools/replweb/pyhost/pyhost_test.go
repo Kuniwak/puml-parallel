@@ -146,3 +146,39 @@ func TestAFailedRunIsWhatItSaidOnTheStandardError(t *testing.T) {
 		})
 	}
 }
+
+func TestSuggestersOfACheckerAskTheHostWithThatChecker(t *testing.T) {
+	// Setup
+	host := newFakeHost(pyhost.Result{Stdout: `{"candidates":[{"params":{},"values":[3]}]}`})
+	own := bmc.Checker{Checks: "d.py", EvaluatorModule: "csdfbmc.python_glue d.py"}
+	of := pyhost.CheckerSuggesters(func() (pyhost.Host, bmc.Checker, bool) { return host, testChecker, true })
+
+	// Execute
+	factory, err := of([]byte(`{"checks":"d.py","evaluator_module":"csdfbmc.python_glue d.py"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, _, err := factory(testDiagram())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.Initial()
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := append(own.NextArgs(host.ran[0][1]), "--initial"); !cmp.Equal(want, host.ran[0]) {
+		t.Errorf("args = %v, want %v", host.ran[0], want)
+	}
+}
+
+func TestSuggestersOfACheckerRefuseOneThatIsNotJSON(t *testing.T) {
+	// Execute
+	_, err := pyhost.CheckerSuggesters(func() (pyhost.Host, bmc.Checker, bool) { return nil, bmc.Checker{}, false })([]byte(`not JSON`))
+
+	// Assert
+	if err == nil {
+		t.Error("err = nil, want a refusal")
+	}
+}
