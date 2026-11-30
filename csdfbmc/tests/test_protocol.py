@@ -185,8 +185,9 @@ class HandlerTest(unittest.TestCase):
     def test_a_request_it_does_not_speak_is_refused(self):
         tests = {
             "a request before hello": (False, {"op": "guard", "atom": GREATER, "values": [[1, 2]]}, "hello"),
-            "a clause of protocol 1": (True, {"op": "guard", "clause": "n > 0", "bindings": [{"n": 1}]}, "carries an atom"),
-            "analyse of protocol 1": (True, {"op": "analyse", "clause": "n > 0", "role": "guard"}, "carries an atom"),
+            "a clause of protocol 1": (True, {"op": "guard", "clause": "n > 0", "bindings": [{"n": 1}]}, "malformed request: a request 'guard' carries 'atom'"),
+            "analyse of protocol 1": (True, {"op": "analyse", "clause": "n > 0", "role": "guard"}, "malformed request: a request 'analyse' carries 'atom'"),
+            "a guard without values": (True, {"op": "guard", "atom": GREATER}, "malformed request: a request 'guard' carries 'values'"),
             "symmetric of a glue that does not answer it": (True, {"op": "symmetric", "atom": GREATER, "params": [0], "maps": [], "groups": [["a", "b"]]}, "no request"),
         }
         for name, (greet, request, said) in tests.items():

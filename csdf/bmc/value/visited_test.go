@@ -62,3 +62,15 @@ func TestAtOfVisitedIsNotChangedByAChangeToAStateItGave(t *testing.T) {
 		t.Errorf("At = %v, want (1)", s)
 	}
 }
+
+func TestFindOfVisitedGivesTheNumberOfAStateSeenWithoutAddingOne(t *testing.T) {
+	v := NewVisited(NewInterner())
+	v.Add(State{Int(1)})
+	v.Add(State{Int(2)})
+	if id, ok := v.Find(State{Int(2)}); id != 1 || !ok {
+		t.Errorf("Find of a state seen = %d, %v; want 1, true", id, ok)
+	}
+	if _, ok := v.Find(State{Bool(true)}); ok || v.Len() != 2 {
+		t.Errorf("Find of a state not seen = _, %v with %d states; want false with 2", ok, v.Len())
+	}
+}

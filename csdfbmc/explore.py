@@ -10,7 +10,7 @@ import sys
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 
-from csdfbmc.checks import ANY, Checks, apply
+from csdfbmc.checks import ANY, Checks, broken_invariants, ghosts_after
 from csdfbmc.environment import Environment
 from csdfbmc.formula import Evaluator, GuardTally, Missing, PostError, Tally, solve
 from csdfbmc.meaning import Answers, AtomMeaning, apply_given
@@ -515,19 +515,10 @@ class Explorer:
         return env
 
     def _ghosts_after(self, state: State, name: str, params: dict) -> tuple:
-        env = self._ghost_env(state, params)
-        out = []
-        for ghost, (_, updates) in self.checks.ghosts.items():
-            if name in updates:
-                out.append(freeze(apply(updates[name], env, what=f"the update of ghost {ghost!r} on {name}")))
-            else:
-                out.append(env[ghost])
-        return tuple(out)
+        return ghosts_after(self.checks, name, self._ghost_env(state, params))
 
     def check_invariants(self, state: State) -> list[str]:
-        env = self._ghost_env(state)
-        return [name for name, fn in self.checks.invariants.items()
-                if self.checks.binds(fn, env) and not apply(fn, env, what=f"the invariant {name!r}")]
+        return broken_invariants(self.checks, self._ghost_env(state))
 
     # -- transitions ------------------------------------------------------------
 

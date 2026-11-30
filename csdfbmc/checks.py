@@ -32,7 +32,7 @@ import inspect
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Callable, Iterable
 
-from csdfbmc.values import UnlistableType, listable, samples_in
+from csdfbmc.values import UnlistableType, freeze, listable, samples_in
 
 if TYPE_CHECKING:
     from csdfbmc.environment import Given
@@ -160,6 +160,26 @@ def apply(fn: Callable, env: dict, *, what: str):
     if missing:
         raise KeyError(f"{what} reads {missing}, which this step does not bind; it may read {sorted(env)}")
     return fn(**{p: env[p] for p in params})
+
+
+def ghosts_after(checks: Checks, event: str, env: dict) -> tuple:
+    """The values of the ghosts after a step of event, in order, from env:
+    the ghosts, the event's parameters and the state variables before the
+    step, as an update sees them."""
+    out = []
+    for ghost, (_, updates) in checks.ghosts.items():
+        if event in updates:
+            out.append(freeze(apply(updates[event], env, what=f"the update of ghost {ghost!r} on {event}")))
+        else:
+            out.append(env[ghost])
+    return tuple(out)
+
+
+def broken_invariants(checks: Checks, env: dict) -> list[str]:
+    """The names of the invariants env, the ghosts and the state variables
+    of a state, binds every name of and breaks, in order."""
+    return [name for name, fn in checks.invariants.items()
+            if checks.binds(fn, env) and not apply(fn, env, what=f"the invariant {name!r}")]
 
 
 def load_checks(path: str) -> Checks:

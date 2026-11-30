@@ -1,0 +1,240 @@
+package explore
+
+import (
+	"fmt"
+	"maps"
+
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
+)
+
+// Model is a diagram as the walk reads it: its clauses with each atom as a
+// glue receives it, and its literals as values.
+type Model struct {
+	init     string
+	initPost []formula
+	vars     map[string][]string // state -> its variables, in declaration order
+	types    map[string]string   // state variable -> the name of its type
+	edges    []edge
+	out      map[string][]int // state -> the indices of the edges out of it, in order
+	ends     []end
+	atoms    []*atom                 // every atom, by its id
+	lits     map[string]*value.Value // literal text -> its value
+	families map[string]*family      // map -> its family
+	familyAt map[string]*family      // local state -> its family
+	seen     map[string]seen         // local state -> what a clause sees of an instance there
+}
+
+// formula is a conjunct of a clause: *atom, builtin or exists.
+type formula interface{ isFormula() }
+
+// atom is an atom: id numbers it in the model, wire is what a glue
+// receives, function the environment function it denotes and args the terms
+// its arguments stand for.
+type atom struct {
+	id       int
+	wire     clause.AtomWire
+	function string
+	args     []clause.Term
+}
+
+type builtin struct {
+	op     clause.Op
+	args   []clause.Term
+	states []string
+}
+
+// exists is ∃ over the values of typ, binding the bound index 0 in body.
+type exists struct {
+	typ  string
+	body []formula
+}
+
+func (*atom) isFormula()   {}
+func (builtin) isFormula() {}
+func (exists) isFormula()  {}
+
+type edge struct {
+	src, dst, channel string
+	fields            []core.Field
+	fieldTypes        []string // the type of each field, in order
+	guard, post       []formula
+	line              int
+	event             string // the label, channel?x!y
+}
+
+// received are the fields e receives, in order.
+func (e *edge) received() []string {
+	var out []string
+	for _, f := range e.fields {
+		if !f.Send {
+			out = append(out, f.Name)
+		}
+	}
+	return out
+}
+
+// fieldType is the type of the field n of e.
+func (e *edge) fieldType(n string) string {
+	for i, f := range e.fields {
+		if f.Name == n {
+			return e.fieldTypes[i]
+		}
+	}
+	return ""
+}
+
+// describe is the edge as a message names it.
+func (e *edge) describe() string {
+	return fmt.Sprintf("%s --> %s : %s (line %d)", e.src, e.dst, e.event, e.line)
+}
+
+type end struct {
+	src   string
+	guard []formula
+}
+
+// Load reads a diagram as csdfpromote -format json prints it.
+func Load(data []byte) (*Model, error) {
+	d, err := core.UnmarshalDiagram(data)
+	if err != nil {
+		return nil, fmt.Errorf("explore.Load: %w", err)
+	}
+	m, err := modelOf(d)
+	if err != nil {
+		return nil, fmt.Errorf("explore.Load: %w", err)
+	}
+	return m, nil
+}
+
+func modelOf(d *core.Diagram) (*Model, error) {
+	m := &Model{init: d.Init, vars: map[string][]string{}, types: map[string]string{}, out: map[string][]int{},
+		lits: map[string]*value.Value{}, families: map[string]*family{}, familyAt: map[string]*family{}}
+	for _, f := range d.Families {
+		fam := familyOf(f)
+		m.families[f.Map] = fam
+		for _, s := range f.States {
+			m.familyAt[s] = fam
+		}
+	}
+	m.seen = seenByState(m.families)
+	for s, vs := range d.Vars {
+		m.vars[s] = vs
+	}
+	for v, t := range d.Types {
+		m.types[v] = t.String()
+	}
+	var err error
+	if m.initPost, err = m.clause(d.InitPost); err != nil {
+		return nil, fmt.Errorf("the start edge: %w", err)
+	}
+	for _, de := range d.Edges {
+		e := edge{src: de.Src, dst: de.Dst, channel: de.Event.Channel, fields: de.Event.Fields, line: de.Line, event: de.Event.Label()}
+		for i := range de.Event.Fields {
+			e.fieldTypes = append(e.fieldTypes, d.Channels[de.Event.Channel][i].String())
+		}
+		if e.guard, err = m.clause(de.Guard); err != nil {
+			return nil, fmt.Errorf("%s: %w", e.describe(), err)
+		}
+		if e.post, err = m.clause(de.Post); err != nil {
+			return nil, fmt.Errorf("%s: %w", e.describe(), err)
+		}
+		m.out[e.src] = append(m.out[e.src], len(m.edges))
+		m.edges = append(m.edges, e)
+	}
+	for _, de := range d.Ends {
+		guard, err := m.clause(de.Guard)
+		if err != nil {
+			return nil, fmt.Errorf("the end edge from %s: %w", de.Src, err)
+		}
+		m.ends = append(m.ends, end{src: de.Src, guard: guard})
+	}
+	return m, nil
+}
+
+// clause is f as the walk reads it, its atoms numbered and its literals
+// read.
+func (m *Model) clause(f clause.And) ([]formula, error) {
+	out := make([]formula, 0, len(f.Conjuncts))
+	for _, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case clause.Atom:
+			w, args, err := clause.Wire(c)
+			if err != nil {
+				return nil, err
+			}
+			fn, err := clause.FunctionOf(c)
+			if err != nil {
+				return nil, err
+			}
+			if err := m.literals(args); err != nil {
+				return nil, err
+			}
+			a := &atom{id: len(m.atoms), wire: w, function: fn.Name, args: args}
+			m.atoms = append(m.atoms, a)
+			out = append(out, a)
+		case clause.Builtin:
+			if err := m.literals(c.Args); err != nil {
+				return nil, err
+			}
+			out = append(out, builtin{op: c.Op, args: c.Args, states: c.States})
+		case clause.Exists:
+			body, err := m.clause(c.Body)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, exists{typ: c.Type, body: body})
+		case clause.And:
+			inner, err := m.clause(c)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, inner...)
+		default:
+			return nil, fmt.Errorf("%#v is no conjunct", c)
+		}
+	}
+	return out, nil
+}
+
+// literals reads the value of each literal ts hold at any depth.
+func (m *Model) literals(ts []clause.Term) error {
+	for _, t := range ts {
+		switch t := t.(type) {
+		case clause.Lit:
+			if _, ok := m.lits[t.Text]; ok {
+				continue
+			}
+			v, err := value.FromLiteral(t)
+			if err != nil {
+				return err
+			}
+			m.lits[t.Text] = v
+		case clause.Index:
+			if err := m.literals([]clause.Term{t.Map, t.Key}); err != nil {
+				return err
+			}
+		case clause.Field:
+			if err := m.literals([]clause.Term{t.Of}); err != nil {
+				return err
+			}
+		case clause.App:
+			if err := m.literals(t.Args); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// before is the values a clause reads before a step from the state sid
+// holding vars: its variables, and the fields of the event, params.
+func (m *Model) before(sid string, vars []*value.Value, params map[string]*value.Value) map[string]*value.Value {
+	out := make(map[string]*value.Value, len(vars)+len(params))
+	for i, n := range m.vars[sid] {
+		out[n] = vars[i]
+	}
+	maps.Copy(out, params)
+	return out
+}

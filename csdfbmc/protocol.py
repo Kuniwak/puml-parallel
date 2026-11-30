@@ -34,6 +34,53 @@ without walking any state (csdflint, given a glue):
   {"ok": false, "why": MESSAGE}: whether the atom is one of the glue's
   language in that role, as far as the glue can tell without values.
 
+Five more are optional, for a walk run outside Python, which asks the
+checks module (csdfbmc.checks) with the same requests either way: over the
+glue's session, when the glue is started with the checks module
+(csdfbmc.serve --checks CHECKS MODULE), or over a session of a process of
+its own beside any glue (csdfbmc.serve --checks CHECKS), whose hello names
+no language, since it reads no atom (csdfbmc.checks_requests). The hello
+of either lists them all. They carry no atom. A BINDING is {NAME: VALUE, ...}: the ghosts
+by name and the state variables before the step, and on a step the
+event's parameters too, each instance of a family as the plain map of
+all its fields, without its views, as csdfbmc.values.visible gives it with
+nothing observed.
+
+- {"op": "checks"} -> {"types": {TYPE: {"domain": DOMAIN, "wider":
+  DOMAIN}, ...}, "symmetric": [TYPE, ...], "ghosts": [{"name": NAME,
+  "initial": VALUE, "updates": {EVENT: READS, ...}}, ...], "invariants":
+  [{"name": NAME, "reads": READS}, ...], "environment": {FUNCTION: true |
+  false | "function" | null, ...}}, once, before the walk. A DOMAIN is the
+  values of a type of TYPES: {"values": [VALUE, ...]} when it lists them,
+  with "beyond": [VALUE, ...] when they are a sample (csdfbmc.values.sample),
+  with "record": {FIELD: DOMAIN, ...} when they are the records of those
+  parts, and {"on_demand_record": {FIELD: DOMAIN, ...}} alone when they are
+  never listed. "wider", only for a type that is or is built of a sample,
+  is its domain with each sample extended by the values beyond it. The
+  ghosts and the invariants come in the order of the module; READS is the
+  names an update or an invariant reads, sorted, or null when it takes any
+  keyword, which may read every name: the walk sends it every name it binds,
+  and an analysis of what the properties read (csdfbmc.checks.property_reads)
+  refuses it. "environment" says how ENVIRONMENT gives each function it
+  declares: a truth value, a function of its arguments, or nothing, which
+  leaves it to --env.
+- {"op": "decide", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
+  {"results": [true | false | null, ...]}: per list of values of its
+  arguments, as a glue sees them, the value ENVIRONMENT gives the function,
+  null where it leaves it to --env; a function ENVIRONMENT does not declare
+  is an error. The handler never sees --env: the walk gives --env's value
+  to each function decide answers null for.
+- {"op": "apply", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
+  {"results": [VALUE, ...]}: per list of values, the value of the function a
+  term applies, each instance in it as the map of its fields.
+- {"op": "ghosts", "event": EVENT, "envs": [BINDING, ...]} -> {"results":
+  [[VALUE, ...], ...]}: per binding of a step of the event, the value of
+  every ghost after it, in order. A binding without a ghost, or without a
+  name an update of the event reads, is malformed.
+- {"op": "invariants", "envs": [BINDING, ...]} -> {"results": [[NAME, ...],
+  ...]}: per binding of a state, the invariants it breaks among those whose
+  every name it binds, in order.
+
 What an atom reads is its holes, which the tools know themselves, so the
 protocol asks nothing about it. Which atoms are functions of the environment
 is the checks module's to say (csdfbmc.environment); every other atom is
@@ -143,30 +190,69 @@ def _values_from_wire(values: list[list]) -> list[list]:
     return [[from_wire(v) for v in vs] for vs in values]
 
 
+def _envs(request: dict, value: Callable) -> dict:
+    """request with the values of each binding of "envs" mapped by value."""
+    if "envs" in request:
+        return dict(request, envs=[{n: value(v) for n, v in env.items()} for env in request["envs"]])
+    return request
+
+
 def request_to_wire(request: dict) -> dict:
     if "values" in request:
-        return dict(request, values=_values_to_wire(request["values"]))
-    return request
+        request = dict(request, values=_values_to_wire(request["values"]))
+    return _envs(request, to_wire)
 
 
 def request_from_wire(request: dict) -> dict:
     if "values" in request:
-        return dict(request, values=_values_from_wire(request["values"]))
-    return request
+        request = dict(request, values=_values_from_wire(request["values"]))
+    return _envs(request, from_wire)
+
+
+def _domain(domain: dict, value: Callable) -> dict:
+    """A domain of the checks request with its values mapped by value."""
+    out = dict(domain)
+    for key in ("values", "beyond"):
+        if key in out:
+            out[key] = [value(v) for v in out[key]]
+    for key in ("record", "on_demand_record"):
+        if key in out:
+            out[key] = {k: _domain(d, value) for k, d in out[key].items()}
+    return out
+
+
+def _checks(answer: dict, value: Callable) -> dict:
+    """An answer to checks with its values mapped by value."""
+    types = {t: {k: _domain(d, value) for k, d in entry.items()} for t, entry in answer["types"].items()}
+    ghosts = [dict(g, initial=value(g["initial"])) for g in answer["ghosts"]]
+    return dict(answer, types=types, ghosts=ghosts)
+
+
+def _answer(request: dict, answer: dict, value: Callable) -> dict:
+    """answer to request with its values mapped by value: the results of a
+    post and of ghosts are lists of values, those of apply values, and an
+    answer to checks holds values in its types and ghosts."""
+    op = request.get("op")
+    if "error" in answer:
+        return answer
+    if op == "post" and "results" in answer:
+        return dict(answer, results=[[[value(v) for v in vs] for vs in r] for r in answer["results"]])
+    if op == "ghosts" and "results" in answer:
+        return dict(answer, results=[[value(v) for v in vs] for vs in answer["results"]])
+    if op == "apply" and "results" in answer:
+        return dict(answer, results=[value(v) for v in answer["results"]])
+    if op == "checks" and "types" in answer:
+        return _checks(answer, value)
+    return answer
 
 
 def answer_to_wire(request: dict, answer: dict) -> dict:
-    """answer to request in the tagged encoding: the results of a post are
-    lists of values."""
-    if request.get("op") == "post" and "results" in answer:
-        return dict(answer, results=[_values_to_wire(r) for r in answer["results"]])
-    return answer
+    """answer to request in the tagged encoding."""
+    return _answer(request, answer, to_wire)
 
 
 def answer_from_wire(request: dict, answer: dict) -> dict:
-    if request.get("op") == "post" and "results" in answer:
-        return dict(answer, results=[_values_from_wire(r) for r in answer["results"]])
-    return answer
+    return _answer(request, answer, from_wire)
 
 
 # Handle: what a glue is to the checker, a function from a request to its
@@ -191,14 +277,28 @@ def NO_LINT(atom: dict, role: str) -> str | None:
     raise EvaluatorError("this glue does not answer lint")
 
 
-def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Callable[[dict, list], list[list]],
-                 symmetric: AtomSymmetric, lint: AtomLint) -> Handle:
-    """The Handle of a glue: guard(atom, values) and post(atom, values)
-    evaluate an atom under one list of values of its arguments,
-    symmetric(atom, params, maps, groups) answers what symmetry reduction
-    asks, or is NO_SYMMETRIC, and lint(atom, role) says why the atom is not
-    of the language in the role, None when it is, or is NO_LINT. hello comes
-    first, and a request before it is refused."""
+# Request: one request a Handle answers, from the request to its answer.
+Request = Callable[[dict], dict]
+
+
+class MalformedRequest(Exception):
+    """A request lacks a field its op needs, or holds one of another shape."""
+
+
+def field(request: dict, name: str):
+    """The field name of request, or MalformedRequest when it has none."""
+    if name not in request:
+        raise MalformedRequest(f"a request {request.get('op')!r} carries {name!r}")
+    return request[name]
+
+
+def request_handler(language: str | None, requests: Mapping[str, Request], supports: list[str],
+                    unknown: Request) -> Handle:
+    """The Handle that answers hello and then each op of requests by its
+    Request, and any other op by unknown. hello names language, unless it
+    is None, and lists supports, unless it is empty; a request before it is
+    refused. What a Request raises is its answer: a MalformedRequest as the
+    request's fault, anything else as what evaluating it raised."""
     greeted: list[bool] = []
 
     def handle(request: dict) -> dict:
@@ -208,26 +308,76 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
                 if request.get("protocol") != PROTOCOL:
                     return {"error": f"this glue speaks protocol {PROTOCOL}, not {request.get('protocol', 1)!r}"}
                 greeted[:] = [True]
-                hello = {"language": language, "protocol": PROTOCOL}
-                supports = [op for op, f, none in (("symmetric", symmetric, NO_SYMMETRIC), ("lint", lint, NO_LINT)) if f is not none]
-                return dict(hello, supports=supports) if supports else hello
+                hello = ({} if language is None else {"language": language}) | {"protocol": PROTOCOL}
+                return dict(hello, supports=list(supports)) if supports else hello
             if not greeted:
                 return {"error": "say hello first: the protocol is agreed on by hello"}
-            if "atom" not in request:
-                return {"error": f"a request of protocol {PROTOCOL} carries an atom; {op!r} names none"}
-            if op == "guard":
-                return {"results": [guard(request["atom"], vs) for vs in request["values"]]}
-            if op == "post":
-                return {"results": [post(request["atom"], vs) for vs in request["values"]]}
-            if op == "symmetric" and symmetric is not NO_SYMMETRIC:
-                why = symmetric(request["atom"], request["params"], request["maps"], request["groups"])
-                return {"symmetric": True} if why is None else {"symmetric": False, "why": why}
-            if op == "lint" and lint is not NO_LINT:
-                why = lint(request["atom"], request["role"])
-                return {"ok": True} if why is None else {"ok": False, "why": why}
-        except Exception as e:  # what the atom raised is the answer, reported with it
+            return requests.get(op, unknown)(request)
+        except MalformedRequest as e:
+            return {"error": f"malformed request: {e}"}
+        except Exception as e:  # what evaluating raised is the answer, reported with it
             return {"error": f"{type(e).__name__}: {e}"}
-        return {"error": f"protocol {PROTOCOL} has no request {op!r}"}
+    return handle
+
+
+def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Callable[[dict, list], list[list]],
+                 symmetric: AtomSymmetric, lint: AtomLint) -> Handle:
+    """The Handle of a glue: guard(atom, values) and post(atom, values)
+    evaluate an atom under one list of values of its arguments,
+    symmetric(atom, params, maps, groups) answers what symmetry reduction
+    asks, or is NO_SYMMETRIC, and lint(atom, role) says why the atom is not
+    of the language in the role, None when it is, or is NO_LINT. hello comes
+    first, and a request before it is refused."""
+    def with_atom(answer: Request) -> Request:
+        def checked(request: dict) -> dict:
+            field(request, "atom")
+            return answer(request)
+        return checked
+
+    def symmetric_request(r: dict) -> dict:
+        why = symmetric(field(r, "atom"), field(r, "params"), field(r, "maps"), field(r, "groups"))
+        return {"symmetric": True} if why is None else {"symmetric": False, "why": why}
+
+    def lint_request(r: dict) -> dict:
+        why = lint(field(r, "atom"), field(r, "role"))
+        return {"ok": True} if why is None else {"ok": False, "why": why}
+
+    requests: dict[str, Request] = {
+        "guard": lambda r: {"results": [guard(field(r, "atom"), vs) for vs in field(r, "values")]},
+        "post": lambda r: {"results": [post(field(r, "atom"), vs) for vs in field(r, "values")]},
+    }
+    supports = []
+    for op, request, given, none in (("symmetric", symmetric_request, symmetric, NO_SYMMETRIC), ("lint", lint_request, lint, NO_LINT)):
+        if given is not none:
+            requests[op] = request
+            supports.append(op)
+    return request_handler(language, {op: with_atom(r) for op, r in requests.items()}, supports,
+                           with_atom(lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r}"}))
+
+
+def combined(first: Handle, second: Handle) -> Handle:
+    """The Handle of two that answer one session together: hello goes to
+    both, and names the language of first, listing what each supports; a
+    request goes to second when its hello lists the op, else to first,
+    and is refused unless both hellos succeeded."""
+    routed: set[str] = set()
+    greeted: list[bool] = []
+
+    def handle(request: dict) -> dict:
+        if request.get("op") != "hello":
+            if not greeted:
+                return {"error": "say hello first: the protocol is agreed on by hello"}
+            return (second if request.get("op") in routed else first)(request)
+        greeted.clear()
+        answers = [first(request), second(request)]
+        for answer in answers:
+            if "error" in answer:
+                return answer
+        greeted[:] = [True]
+        routed.clear()
+        routed.update(answers[1].get("supports", []))
+        supports = list(answers[0].get("supports", [])) + list(answers[1].get("supports", []))
+        return dict(answers[0], supports=supports) if supports else answers[0]
     return handle
 
 

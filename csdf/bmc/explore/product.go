@@ -1,0 +1,189 @@
+package explore
+
+import (
+	"iter"
+	"maps"
+	"slices"
+
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
+)
+
+// product is every choice of one value of each of levels, the first level
+// outermost, as itertools.product gives them; the slice it yields is
+// reused, so a caller keeping a choice clones it.
+func product(levels [][]*value.Value) iter.Seq[[]*value.Value] {
+	return func(yield func([]*value.Value) bool) {
+		for _, l := range levels {
+			if len(l) == 0 {
+				return
+			}
+		}
+		at := make([]int, len(levels))
+		choice := make([]*value.Value, len(levels))
+		for {
+			for i, j := range at {
+				choice[i] = levels[i][j]
+			}
+			if !yield(choice) {
+				return
+			}
+			i := len(levels) - 1
+			for ; i >= 0; i-- {
+				at[i]++
+				if at[i] < len(levels[i]) {
+					break
+				}
+				at[i] = 0
+			}
+			if i < 0 {
+				return
+			}
+		}
+	}
+}
+
+// levelFn gives the values of a level after the prefix so far.
+type levelFn func(prefix []*value.Value) []*value.Value
+
+// stepFn is a step of the prefixes of one length: given the prefix and
+// what the steps of the shorter prefixes bound, a copy of its own, what it
+// binds, nil when it rejects the prefix.
+type stepFn func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, error)
+
+// prunedProduct gives yield the tuples of the product levels give, in
+// order, each with what the steps bound of it, until yield says to stop
+// (csdfbmc/product.py, pruned_product). steps[d], when not nil, is asked of
+// the prefixes of length d, once, at the first complete tuple below it,
+// the shallowest first, and never of a prefix no complete tuple extends;
+// nothing below a prefix it rejects is enumerated further.
+func prunedProduct(levels []levelFn, steps []stepFn, yield func(prefix []*value.Value, bound map[string]*value.Value) (bool, error)) error {
+	n := len(levels)
+	type verdict struct {
+		asked, rejected bool
+		bound           map[string]*value.Value
+	}
+	verdicts := make([]verdict, n+1)
+	rejectedUpTo := func(d int) bool {
+		for _, v := range verdicts[:d+1] {
+			if v.rejected {
+				return true
+			}
+		}
+		return false
+	}
+	prefix := make([]*value.Value, 0, n)
+	boundAt := func() (bool, map[string]*value.Value, error) {
+		bound := map[string]*value.Value{}
+		for d := 0; d <= n; d++ {
+			if steps[d] == nil {
+				continue
+			}
+			if !verdicts[d].asked {
+				got, err := steps[d](slices.Clone(prefix[:d]), maps.Clone(bound))
+				if err != nil {
+					return false, nil, err
+				}
+				verdicts[d] = verdict{asked: true, rejected: got == nil, bound: got}
+			}
+			if verdicts[d].rejected {
+				return false, nil, nil
+			}
+			maps.Copy(bound, verdicts[d].bound)
+		}
+		return true, bound, nil
+	}
+	var grow func(d int) (bool, error)
+	grow = func(d int) (bool, error) {
+		if d == n {
+			ok, bound, err := boundAt()
+			if err != nil || !ok {
+				return err == nil, err
+			}
+			return yield(slices.Clone(prefix), bound)
+		}
+		for _, v := range levels[d](slices.Clone(prefix)) {
+			prefix = append(prefix, v)
+			verdicts[d+1] = verdict{}
+			more, err := grow(d + 1)
+			prefix = prefix[:len(prefix)-1]
+			if err != nil || !more {
+				return false, err
+			}
+			if rejectedUpTo(d) {
+				return true, nil
+			}
+		}
+		return true, nil
+	}
+	_, err := grow(0)
+	return err
+}
+
+// keysAmong are the values m has as keys, in values' order; the first of
+// values when it has none, so that a step reading the level still meets
+// one value and can reject it.
+func keysAmong(values []*value.Value, m *value.Value) []*value.Value {
+	var out []*value.Value
+	for _, v := range values {
+		if _, ok := m.Get(v); ok {
+			out = append(out, v)
+		}
+	}
+	if len(out) == 0 && len(values) > 0 {
+		return values[:1]
+	}
+	return out
+}
+
+// entryLevels are the levels values names, by their depths, drawn from
+// entries: each entry gives a value at every one of those depths, and the
+// level at a depth gives, after a prefix, the values of its list that the
+// entries agreeing with the prefix at the shallower of those depths give,
+// in the list's order; the first of its list when none does. A value an
+// entry gives outside the list of its depth makes the entry give none.
+func entryLevels(values map[int][]*value.Value, entries []map[int]*value.Value) map[int]levelFn {
+	ordered := slices.Sorted(maps.Keys(values))
+	index := func(d int, v *value.Value) int {
+		return slices.IndexFunc(values[d], func(x *value.Value) bool { return value.Equal(x, v) })
+	}
+	var places [][]int
+	for _, got := range entries {
+		p := make([]int, len(ordered))
+		ok := true
+		for s, d := range ordered {
+			if p[s] = index(d, got[d]); p[s] < 0 {
+				ok = false
+				break
+			}
+		}
+		if ok && !slices.ContainsFunc(places, func(q []int) bool { return slices.Equal(p, q) }) {
+			places = append(places, p)
+		}
+	}
+	out := map[int]levelFn{}
+	for s, d := range ordered {
+		vs := values[d]
+		out[d] = func(prefix []*value.Value) []*value.Value {
+			head := make([]int, s)
+			for t, e := range ordered[:s] {
+				head[t] = index(e, prefix[e])
+			}
+			var at []int
+			for _, p := range places {
+				if slices.Equal(p[:s], head) && !slices.Contains(at, p[s]) {
+					at = append(at, p[s])
+				}
+			}
+			slices.Sort(at)
+			if len(at) == 0 {
+				return vs[:min(1, len(vs))]
+			}
+			got := make([]*value.Value, len(at))
+			for i, n := range at {
+				got[i] = vs[n]
+			}
+			return got
+		}
+	}
+	return out
+}

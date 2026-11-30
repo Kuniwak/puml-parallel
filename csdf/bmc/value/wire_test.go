@@ -165,3 +165,31 @@ func TestAnAppendRefusingGivesBackWhatIsGiven(t *testing.T) {
 		})
 	}
 }
+
+func TestToWireWritesAnInstanceAsAppendInstanceWireDoes(t *testing.T) {
+	// Setup
+	fields := Map(e("n", Int(1)))
+	want, _ := AppendInstanceWire(nil, fields, []string{"v1"}, []string{"v2", "v1"})
+
+	// Execute
+	got, err := ToWire(Instance(fields, []string{"v1"}, []string{"v2", "v1"}))
+
+	// Assert
+	if err != nil || string(got) != string(want) {
+		t.Errorf("ToWire = %s, %v; want %s", got, err, want)
+	}
+}
+
+func TestWireCarriesTheOrderAMapWasBuiltIn(t *testing.T) {
+	// Setup
+	text := `{"map":[["b",1],["a",2]]}`
+
+	// Execute
+	v, err := FromWire([]byte(text))
+	got, _ := ToWire(v)
+
+	// Assert
+	if err != nil || string(got) != text {
+		t.Errorf("got %s, %v; want %s", got, err, text)
+	}
+}

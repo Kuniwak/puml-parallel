@@ -271,7 +271,7 @@ func (doc BuiltinDoc) states() ([]string, error) {
 
 // ExistsDoc is ∃: the type it ranges over, and its body, where the variable
 // it binds is the bound index 0. A hint carries no meaning and is not
-// written.
+// written, and one read has none.
 type ExistsDoc struct {
 	Type string       `json:"type"`
 	Body []FormulaDoc `json:"body"`
@@ -775,7 +775,7 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !reflect.DeepEqual(w.Holes, doc.Atom.Holes) || !reflect.DeepEqual(terms, args) {
+		if !slices.Equal(w.Holes, doc.Atom.Holes) || !slices.EqualFunc(terms, args, func(a, b clause.Term) bool { return reflect.DeepEqual(a, b) }) {
 			return nil, fmt.Errorf("the atom %s: its holes and arguments are not those it reads", fn.Name)
 		}
 		if !slices.Equal(w.Text, doc.Atom.Text) || !slices.Equal(w.Primed, doc.Atom.Primed) || fn.Name != doc.Atom.Function {

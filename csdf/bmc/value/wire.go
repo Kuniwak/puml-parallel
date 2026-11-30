@@ -162,12 +162,13 @@ func isViews(w any) bool {
 // ToWire is v in the evaluator protocol's tagged JSON encoding, the
 // inverse of FromWire: a float spelled with a point or an exponent, an
 // integer without, a string escaped only where JSON must escape (not
-// HTML's <, > and &, as csdfbmc writes it), and the elements of a set and
-// the entries of a map in their order (Compare). That order is not the
+// HTML's <, > and &, as csdfbmc writes it), the elements of a set in their
+// order (Compare) and the entries of a map in the order it was built
+// (InOrder). That order is not the
 // order of csdfbmc's to_wire, which sorts a set by the JSON text of its
-// elements: a glue reads a set whatever its order. A string that is not
-// UTF-8, a rec and the value left out are no values the protocol carries,
-// and are refused.
+// elements: a glue reads a set whatever its order. An instance is written
+// as AppendInstanceWire writes it. A string that is not UTF-8, a rec and
+// the value left out are no values the protocol carries, and are refused.
 func ToWire(v *Value) ([]byte, error) {
 	return AppendWire(nil, v)
 }
@@ -237,6 +238,13 @@ func writeWire(b *bytes.Buffer, v *Value) error {
 			return err
 		}
 		b.WriteByte('}')
+	case KindInstance:
+		at, views := v.Views()
+		got, err := AppendInstanceWire(nil, v.rec, at, views)
+		if err != nil {
+			return err
+		}
+		b.Write(got)
 	default:
 		return fmt.Errorf("%v is not a value the protocol carries", v)
 	}
@@ -296,15 +304,15 @@ func writeString(b *bytes.Buffer, s string) error {
 }
 
 // writeEntries writes the entries of the map m as a list of [key, value]
-// pairs.
+// pairs, in the order it was built (InOrder).
 func writeEntries(b *bytes.Buffer, m *Value) error {
 	b.WriteByte('[')
-	for i, k := range m.elems {
-		if i > 0 {
+	for n, i := range m.orderOf() {
+		if n > 0 {
 			b.WriteByte(',')
 		}
 		b.WriteByte('[')
-		if err := writeWire(b, k); err != nil {
+		if err := writeWire(b, m.elems[i]); err != nil {
 			return err
 		}
 		b.WriteByte(',')
