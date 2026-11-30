@@ -59,13 +59,13 @@ The expression is read with these names in scope, and no other:
 - every exported name of csdf/bmc/spec, unqualified (`Field`, `In`,
   `Any`, ...);
 - `value`, the package csdf/bmc/value;
-- every exported name of the definitions, unqualified;
+- every name of the definitions, unqualified;
 - `at`, the function `func(r *value.Value, views ...string) bool` that
   says whether the instance r is at one of views of its family (`At` of
   csdf/bmc/spec).
 
-A name of the definitions that is also a name of csdf/bmc/spec is a
-compile error, reported as such.
+A name of the definitions that is also a name of csdf/bmc/spec, or is
+`at`, `CsdfAtoms` or `csdfAtomN`, is a compile error, reported as such.
 
 ### Guard atoms
 
@@ -78,7 +78,7 @@ In($k, $pool) && Ge(Field(Index($pool, $k), "count"), $n)
 of the arguments `pool`, `k` and `n` is compiled to
 
 ```go
-func(at func(*value.Value, ...string) bool, _0, _1, _2 *value.Value) bool {
+func(_0, _1, _2 *value.Value) bool {
 	return In(_1, _0) && Ge(Field(Index(_0, _1), "count"), _2)
 }
 ```
@@ -100,7 +100,7 @@ value before it; e reads none of them. Any other shape is not a post atom
 of the glue. e is compiled to a function of the values before the step:
 
 ```go
-func(at func(*value.Value, ...string) bool, _1 *value.Value) *value.Value {
+func(_1 *value.Value) *value.Value {
 	return Add(_1, Int(1)) // Eq($n', $n + 1)
 }
 ```
@@ -172,7 +172,7 @@ The checks module
 
 The checks module is Go source files of one package, `module`, with the
 imports of the definitions, the packages csdf/bmc/checks and csdf/glue, and the
-definitions themselves. It defines
+definitions themselves, as `csdfgo/defs`. It defines
 
 ```go
 func Module() checks.Module
@@ -207,7 +207,7 @@ them:
 | --- | --- |
 | `("a", "b")` | `checks.Listed(Str("a"), Str("b"))` |
 | `sample(values, beyond)` | `checks.Sample(checks.Listed(...), checks.Listed(...))` |
-| `record(x=XS, y=YS)` | `checks.Record(checks.Fields{"x": xs, "y": ys})` |
+| `record(x=XS, y=YS)`, its fields in the order of their names | `checks.Record(checks.Fields{"x": xs, "y": ys})` |
 | `on_demand_record(x=XS, y=YS)` | `checks.OnDemandRecord(checks.Fields{"x": xs, "y": ys})` |
 | `partial_map(KS, VS, n)` | `checks.PartialMap(ks, vs, n)`, n `-1` for every size |
 
@@ -264,70 +264,73 @@ lists; it comes with the symmetry of the Go checker.
 Compilation
 -----------
 
-The compiler reads:
+The compiler (package csdf/bmc/compile) reads:
 
-- the atoms of the diagram whose language is `go`, each a
-  `clause.AtomWire` with its role, guard or post, and its source position,
-  the diagram's file and the line of its clause;
-- the places of the diagram's local states (`spec.Place`), which `at`
-  reads;
-- the directory of the definitions and the directory of the checks module.
+- every atom of the diagram (`compile.AtomsOf`), each a `clause.AtomWire`
+  with its source position: the file the diagram is written in and the
+  line of its clause's edge, unknown for an end edge. An atom is a post
+  atom when it has an argument after the step, a guard atom when it has
+  none. An atom ENVIRONMENT declares is compiled too, and so is a Go
+  expression;
+- the directory of the definitions and the directory of the checks module,
+  the Go files of each but its tests.
 
-The checker holds its own Go sources, csdf/bmc/value, csdf/bmc/spec,
-csdf/bmc/checks, csdf/bmc/explore, csdf/glue and every package of the
-module they import, embedded in it (`go:embed`). The compiler writes a
-directory of two parts:
+The checker holds its own Go sources, csdf/bmc/gocheck, csdf/bmc/spec,
+csdf/bmc/checks, csdf/glue and every package of the module they import,
+embedded in it (`CheckerSources` of the module's root package). The
+compiler writes a directory of two parts:
 
 ```
 <cache>/<key>/
-  checker/            the embedded sources of the checker, with their go.mod
+  checker/            the embedded sources of the checker, with a go.mod requiring nothing
   gen/
     go.mod            module csdfgo; replaces github.com/Kuniwak/puml-parallel/v9 by ../checker
-    defs/*.go         the definitions, as given
-    module/*.go       the checks module, as given
-    atoms/atoms.go    one function per atom, and the tables of them
-    main.go           the side of the walk, and the entry of the CLI
+    defs/*.go         the definitions, each from a //line directive naming its file
+    defs/csdf_atoms.go  one function per atom, and the table of them
+    module/*.go       the checks module, each from a //line directive naming its file
+    main.go           the entry of the executable
 ```
 
 so that the build reads no module proxy and no network: every package it
 needs is in the directory, or in Go's standard library.
 
-`atoms/atoms.go` holds, per atom, its function as above, preceded by a
-`//line` directive naming its source position, so that a compile error in
-an atom is reported where the atom is written. The tables map an atom's
-key, `clause.FunctionOf` of it with its role, to an adapter of its
-function:
+`defs/csdf_atoms.go`, in the package of the definitions so that their
+names are in scope, holds `at` and, per atom, its function as above, the
+line it returns at preceded by a `//line` directive naming its source
+position, so that a compile error in an atom is reported where the atom is
+written. `CsdfAtoms` gives its table, an `inprocess.Atoms` of
+csdf/bmc/inprocess: per role, a map from an atom's key (`inprocess.Key`:
+its text with each hole written `$_N`, followed by `'` for an argument
+after the step) to an adapter of its function:
 
 ```go
-var Guards = map[string]func(at func(*value.Value, ...string) bool, args []*value.Value) (bool, error){...}
-var Posts  = map[string]func(at func(*value.Value, ...string) bool, before []*value.Value) ([][]*value.Value, error){...}
+type Guard func(args []*value.Value) (bool, error)
+type Post func(before []*value.Value) ([][]*value.Value, error)
 ```
 
 An adapter calls the atom's function with the slice of arguments, and,
 for a post, lists the values it allows in the order of the primed
-arguments. It recovers every panic of the call (`spec.CatchAll`), an
-`*spec.Error` or a panic of Go itself, and gives it back as an error
-naming the atom's text and its source position.
+arguments (`inprocess.Allowed`). It recovers every panic of the call
+(`spec.CatchAll`), an `*spec.Error` or a panic of Go itself, and gives it
+back as an error naming the atom and its source position.
 
-`main.go` builds the `Side` of csdf/bmc/explore from the tables and
-`module.Module()`:
+`main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table and
+`module.Module()`. It walks by `explore.Run` with `module.Glue()`, the
+`glue.Checks` the protocol's `checks` answer would give, and the
+`inprocess.Side` of the table and the module:
 
 | `Side` | answered by |
 | --- | --- |
-| `Guard(atom, values)` | `Guards[key(atom)]` of each list of values |
-| `Post(atom, values)` | `Posts[key(atom)]` of each list of values |
-| `Decide(fn, values)` | `Environment[fn]`: its truth, its `Decide` of the values, or nil for `Leave` |
-| `Apply(fn, values)` | `Environment[fn]`'s `Apply` of the values |
-| `Ghosts(event, envs)` | each ghost's update of the event, or its value in the binding when it has none |
-| `Invariants(envs)` | the names of the invariants whose reads a binding binds and that do not hold of it |
+| `Guard(atom, values)` | the guard adapter of the atom's key, of each list of values |
+| `Post(atom, values)` | the post adapter of the atom's key, of each list of values |
+| `Decide(fn, values)` | `Module.Decide`: `Environment[fn]`'s truth, its `Decide` of the values, or nil for `Leave` |
+| `Apply(fn, values)` | `Module.Apply`: `Environment[fn]`'s `Apply` of the values |
+| `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
+| `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |
 
-and `glue.Checks` from the module, as the protocol's `checks` answer
-would give it. A conversion in package csdf/bmc/checks turns a `Module`
-into what the walk takes, the `glue.Checks` and the environment, ghosts
-and invariants the `Side` answers by; it is written in the compiler
-step. An atom with no entry in its
-table is an error: the executable was compiled from other atoms.
-`explore.Cached` keeps what the side answered, as for any side.
+An atom with no entry in its table is an error
+(`inprocess.MissingAtomError`): the executable was compiled from other
+atoms. `explore.Cached` keeps what the side answered, as for any side.
 
 `go build` runs in `gen/` with the environment
 
@@ -335,33 +338,54 @@ table is an error: the executable was compiled from other atoms.
 GOFLAGS=  GOPROXY=off  GOTOOLCHAIN=local  CGO_ENABLED=0
 ```
 
-set explicitly, whatever the caller's, and writes the executable
-`<cache>/<key>/csdfbmc-go`.
+set over the caller's, and writes the executable
+`<cache>/<key>/csdfbmc-go`. A compile error is a `compile.BuildError`
+holding what go build said.
 
 The key is the SHA-256 of, in order and each with its length:
 
-- the SHA-256 of the embedded sources of the checker;
-- `go version`'s Go version, GOOS and GOARCH;
+- each embedded source of the checker, by its path, with its content;
+- `go env`'s Go version, GOOS and GOARCH;
 - the build environment above;
-- each atom's role, key and source position, sorted;
-- the places of the local states, sorted by state;
-- each file of the definitions and of the checks module, by its path
-  relative to its directory, sorted, with its content.
+- each generated file of `gen/` but go.mod, by its path, with its
+  content: the definitions and the checks module, each with the path of
+  the file it is from, the atoms with their keys and source positions,
+  and main.go.
 
 An executable already at `<cache>/<key>/` is used as it is; otherwise the
 directory is written to a temporary directory beside it, built, and
 renamed into place, so that a build stopped half-way leaves nothing that
-looks built. The cache directory is `csdfbmc-go` under
-`os.UserCacheDir`, unless the CLI is given another.
+looks built. `compile.Builder.Build` gives the executable's path.
 
 ### The executable
 
-The executable is csdfbmc's CLI with its side compiled in: it takes the
-arguments csdfbmc takes and walks with the compiled side instead of
-starting a glue. csdfbmc, given the Go glue, compiles (or finds) the
-executable and runs it with its own arguments, its standard streams and
-its exit status passed through; the executable, which has its side,
-compiles nothing.
+The executable takes the arguments of csdfbmc it supports:
+
+```
+csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json]
+```
+
+and walks with the compiled side. It prints the states, the deadlocks,
+the states the bound was reached at and the broken invariants as csdfbmc
+prints them, one per shape with a count, or each with `--all`; with
+`--json`, csdfbmc's JSON of them: `states`, `truncated`, `bound`,
+`deadlocks`, `bound_reached`, `violations`, each finding with its `at` and
+`trace`, and `reductions`, none. It does not say why a deadlock is stuck,
+nor give the replay of a finding. Its exit status is csdfbmc's: 0, 1 when
+it found a deadlock or a broken invariant, 2 when it could not walk.
+
+`csdfbmc go`, experimental, compiles (or finds) the executable and runs it:
+
+```
+csdfbmc go [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
+```
+
+with the diagram and the checker options, its standard streams and its
+exit status passed through. The cache directory is `csdfbmc-go` under
+`$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another;
+`-source` names the file the diagram is written in, which a compile error
+of an atom names. examples/bmc/printer_retry_go is
+examples/bmc/printer_retry_formal in the Go glue.
 
 
 Python and Go
