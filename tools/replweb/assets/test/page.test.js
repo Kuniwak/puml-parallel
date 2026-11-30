@@ -16,13 +16,21 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 class Page {
   static async open(file, svg, options = {}) {
     const page = new Page(open(pageOf(file, svg, options.args), options));
-    await waitFor(() => page.doc.querySelector("#controls .tabs"), "the page to start");
+    await waitFor(() => page.started(), "the page to start", { window: page.window });
     return page;
   }
 
   constructor(window) {
     this.window = window;
     this.doc = window.document;
+  }
+
+  // started says whether the page has started, failing when it says it
+  // could not.
+  started() {
+    const failed = this.doc.querySelector("#controls > p.error[role=alert]");
+    if (failed) throw new Error(failed.textContent);
+    return !!this.doc.querySelector("#controls .tabs");
   }
 
   byId(id) { return this.doc.getElementById(id); }
@@ -49,9 +57,16 @@ class Page {
 
   async details() { await this.click(this.byId("tab-details")); }
 
-  // enter types texts into the boxes of the value form and continues.
+  // enter types texts into the boxes of the value form and continues: into
+  // a box of text, or as JSON into the editor of a known shape.
   async enter(...texts) {
-    texts.forEach((text, i) => { this.byId("value-" + i).value = text; });
+    texts.forEach((text, i) => {
+      const box = this.byId("value-" + i);
+      if (box.matches("input")) { box.value = text; return; }
+      const json = box.querySelector("textarea.json-text");
+      json.value = text;
+      json.dispatchEvent(new this.window.Event("input"));
+    });
     await this.click(this.doc.querySelector("#controls form button[type=submit]"));
   }
 }
@@ -158,4 +173,32 @@ test("a promoted diagram offers its blocks and groups the transitions by family"
   await page.details();
   await page.enter("{}");
   assert.deepEqual([...page.doc.querySelectorAll("#controls .groups > details.group > summary")].map((s) => s.firstChild.textContent), ["users"]);
+});
+
+const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
+  args: ["-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
+}];
+
+test("the clauses of the prose version are shown, the formal ones folded under them", async () => {
+  const page = await Page.open(...TWIN);
+  await page.details();
+  const clauses = page.doc.querySelector("#controls dl.clauses");
+  assert.match(clauses.textContent, /are products initially in the vending machine/);
+  const formal = page.doc.querySelector("#controls details.formal");
+  assert.equal(formal.querySelector("summary").textContent, "Formal clause");
+  assert.match(formal.textContent, /INITIAL/);
+});
+
+test("a value of a type whose values are known is picked from a list", async () => {
+  const page = await Page.open(...TWIN);
+  await page.details();
+  await page.enter('["cola"]');
+  await page.click(page.choice("insert"));
+  await page.enter('["cola"]', "[50]");
+  await page.click(page.choice("showPurchasable"));
+  await page.enter('["cola"]', "[50]");
+  await page.click(page.choice("choose"));
+  assert.deepEqual(page.labels(), ["availableProducts", "dispensing"]);
+  const pick = page.byId("value-1").querySelector("select.leaf");
+  assert.deepEqual([...pick.options].map((o) => o.textContent), ["—", "cola", "tea", "water", "Other…"]);
 });
