@@ -80,6 +80,24 @@ func TestMainHighlightsTheLocalDiagramsOfAPromotion(t *testing.T) {
 	}
 }
 
+func TestMainCarriesTheIndexOfTheDiagram(t *testing.T) {
+	// Setup
+	spy := cli.SpyProcInout()
+	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
+	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(spy.Stdout.String(), `{"src":"vmIdle","dst":"vmCoinsInserted","event":"insert?coin","channel":"insert","line":17}`) {
+		t.Error("the page does not index the edge insert?coin")
+	}
+}
+
 func TestMainRefusesADiagramItCannotRead(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()

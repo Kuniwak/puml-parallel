@@ -237,3 +237,22 @@ func TestWriteStaticPageCarriesTheProse(t *testing.T) {
 		t.Errorf("prose mismatch (-want +got):\n%s", diff)
 	}
 }
+
+func TestWriteStaticPageCarriesTheIndex(t *testing.T) {
+	// Setup
+	index := Index{Edges: []IndexedEdge{{Src: "a", Dst: "b", Event: "go", Channel: "go", Line: 3}}}
+
+	// Execute
+	html := writeTestPage(t, Page{Title: "t", SVG: []byte("<svg></svg>"), Index: index})
+
+	// Assert
+	var config struct {
+		Index Index `json:"index"`
+	}
+	if err := json.Unmarshal([]byte(scriptOf(t, html, "csdfrepl-config")), &config); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(index, config.Index); diff != "" {
+		t.Errorf("index mismatch (-want +got):\n%s", diff)
+	}
+}
