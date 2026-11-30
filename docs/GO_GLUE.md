@@ -66,6 +66,11 @@ A key written with holes `$_N` (ENVIRONMENT below) numbers them the same
 way: `$_1 > $_0` is refused (`clause.AtomOf`: hole 0 reads argument 1
 before argument 0); write `$_0 > $_1`.
 
+A definition is called by its name: `Small($n)` calls the definition
+`Small` with the argument `$n`. `$Small($n)` is the hole `$Small`, an
+argument named `Small`, followed by the text `(`, the hole `$n` and the
+text `)`, as csdfparse reads it; it calls no definition.
+
 The expression is read with these names in scope, and no other:
 
 - every exported name of csdf/bmc/spec, unqualified (`Field`, `In`,
