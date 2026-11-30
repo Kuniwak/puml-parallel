@@ -1,0 +1,14 @@
+@startuml
+' An internal choice: the coin is taken, then either a tea or a coffee is
+' given, as the machine decides.
+state "Ready" as ready
+state "Paid" as paid
+state "Tea" as tea
+state "Coffee" as coffee
+[*] --> ready
+ready --> paid : coin
+paid --> tea : tau
+paid --> coffee : tau
+tea --> ready : takeTea
+coffee --> ready : takeCoffee
+@enduml

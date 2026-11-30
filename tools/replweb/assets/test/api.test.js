@@ -36,3 +36,63 @@ test("a listener of changed is told the view after every change", async () => {
   await waitFor(() => told.length > 0, "a change");
   assert.deepEqual(told, ["command"]);
 });
+
+test("enter takes the values to start with", async () => {
+  const { repl, doc } = await opened();
+  await repl.enter([["cola"]]);
+  assert.equal(repl.view().mode, "command");
+  assert.equal(doc.querySelector("#diagram g.entity.csdf-current").getAttribute("data-qualified-name"), "vmIdle");
+});
+
+test("choose takes the transition of the event named, by its channel or as written", async () => {
+  const { repl } = await opened();
+  await repl.enter([["cola"]]);
+  await repl.choose({ event: "insert" });
+  assert.equal(repl.view().pending.group.state_id, "vmCoinsInserted");
+  await repl.enter([["cola"], ["c1"]]);
+  await repl.choose({ event: "showPurchasable?purchasableProducts" });
+  assert.equal(repl.view().pending.group.state_id, "vmWaitingChoosing");
+});
+
+test("choose refuses an event no transition out of the current state takes, naming those that do", async () => {
+  const { repl } = await opened();
+  await repl.enter([["cola"]]);
+  await assert.rejects(repl.choose({ event: "drop" }), {
+    message: 'no transition of the event "drop" leads out of vmIdle: showAvailable!availableProducts, insert?coin',
+  });
+});
+
+test("choose refuses a transition from a state the animator is not in", async () => {
+  const { repl } = await opened();
+  await repl.enter([["cola"]]);
+  await assert.rejects(repl.choose({ event: "insert", src: "vmWaitingChoosing" }), {
+    message: 'the animator is in vmIdle, not vmWaitingChoosing',
+  });
+});
+
+const CHOICE = ["tools/replweb/testdata/choice.puml", "choice.svg"];
+
+test("choose tells transitions of the same event apart by where they go", async () => {
+  const { repl } = await opened(...CHOICE);
+  await repl.enter([]);
+  await repl.choose({ event: "coin" });
+  await repl.enter([]);
+  await repl.choose({ event: "tau", dst: "coffee" });
+  await repl.enter([]);
+  assert.equal(repl.view().state.state_id, "coffee");
+});
+
+test("choose refuses an event of more than one transition unless told where it goes", async () => {
+  const { repl } = await opened(...CHOICE);
+  await repl.enter([]);
+  await repl.choose({ event: "coin" });
+  await repl.enter([]);
+  await assert.rejects(repl.choose({ event: "tau" }), {
+    message: 'more than one transition of the event "tau" leads out of paid: give dst, one of tea, coffee',
+  });
+});
+
+test("choose refuses while the animator awaits values", async () => {
+  const { repl } = await opened();
+  await assert.rejects(repl.choose({ event: "insert" }), { message: "the animator awaits the values of vmIdle: enter them first" });
+});

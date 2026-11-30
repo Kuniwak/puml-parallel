@@ -180,6 +180,45 @@
     const ready = new Promise((resolve, reject) => { started = { resolve, reject }; });
     ready.catch(() => { /* the animator says so itself */ });
 
+    // ---- What the page around the animator does with it ----
+
+    // done is what a step of the API answers: it rejects with the error
+    // the step left, else resolves.
+    function done() {
+      if (sess.error) throw new Error(sess.error);
+    }
+
+    // enter enters values, the value of each variable the values asked
+    // for, in order, as JSON values.
+    async function enter(values) {
+      await ready;
+      await enterValues(values.map((v) => JSON.stringify(v)));
+      done();
+    }
+
+    // choose chooses the transition out of the current state of the event
+    // named, by its channel or as the diagram writes it (insert or
+    // insert?coin).
+    // A transition is told by its event and, given dst, where it goes;
+    // given src, the animator must be there.
+    async function chooseEvent(which) {
+      await ready;
+      const v = sess.view;
+      if (v.mode === "values") throw new Error("the animator awaits the values of " + v.pending.group.state_id + ": enter them first");
+      const here = v.state.state_id;
+      if (which.src !== undefined && which.src !== here) throw new Error("the animator is in " + here + ", not " + which.src);
+      const all = v.transitions || [];
+      const found = all.filter((tr) => (tr.event === which.event || tr.channel === which.event) && (which.dst === undefined || tr.dst === which.dst));
+      if (found.length === 0) {
+        throw new Error("no transition of the event " + JSON.stringify(which.event) + " leads out of " + here + ": " + all.map((tr) => tr.event).join(", "));
+      }
+      if (found.length > 1) {
+        throw new Error("more than one transition of the event " + JSON.stringify(which.event) + " leads out of " + here + ": give dst, one of " + found.map((tr) => tr.dst).join(", "));
+      }
+      await session.choose(found[0]);
+      done();
+    }
+
     async function start(connect) {
       render();
       part("controls").replaceChildren(el("p", { class: "hint", text: t("app.loading") }));
@@ -207,7 +246,7 @@
       }
     }
 
-    return { app, session, render, start, setLanguage, ready, on, view: () => sess.view };
+    return { app, session, render, start, setLanguage, ready, on, view: () => sess.view, enter, choose: chooseEvent };
   }
 
   ns.createRepl = createRepl;
