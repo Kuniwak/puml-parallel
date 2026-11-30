@@ -43,6 +43,12 @@ func TestTruthyIsPythonsTruth(t *testing.T) {
 	}
 }
 
+func TestTruthyRaisesOfAValueLeftOut(t *testing.T) {
+	if err := raised(func() { Truthy(value.LeftOut) }); !IsKind(err, TypeError) {
+		t.Errorf("Truthy(left out) raised %v, want a TypeError", err)
+	}
+}
+
 func TestCondEvaluatesOnlyTheBranchItTakes(t *testing.T) {
 	m := Dict(Str("a"), Int(1))
 	read := func(k string) func() *value.Value { return func() *value.Value { return Field(m, k) } }

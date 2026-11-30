@@ -32,7 +32,8 @@ func IsMap(v *value.Value) bool { return v.Kind() == value.KindMap }
 func IsInstance(v *value.Value) bool { return v.Kind() == value.KindRec }
 
 // Truthy is bool(v): false for null, false, a zero, and an empty string,
-// tuple, set, map or instance; true for any other value.
+// tuple, set, map or instance; true for any other value. A value left out
+// by the cone of influence is a TypeError.
 func Truthy(v *value.Value) bool {
 	switch v.Kind() {
 	case value.KindNull:
@@ -44,7 +45,7 @@ func Truthy(v *value.Value) bool {
 	case value.KindString:
 		return v.Str() != ""
 	case value.KindLeftOut:
-		return true
+		throw(TypeError, "Truthy reads a value, not one the cone of influence left out")
 	}
 	return Len(v) > 0
 }
