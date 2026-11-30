@@ -92,12 +92,6 @@ func Tuple(elems ...*Value) *Value {
 	return hashed(&Value{kind: KindTuple, elems: slices.Clone(elems)})
 }
 
-// tupleOfHash is the tuple of elems with the hash h instead of its own: a
-// seam for telling values of one hash apart.
-func tupleOfHash(h uint64, elems ...*Value) *Value {
-	return &Value{kind: KindTuple, elems: elems, hash: h}
-}
-
 // Set is the set of elems, each kept once.
 func Set(elems ...*Value) *Value {
 	es := slices.Clone(elems)

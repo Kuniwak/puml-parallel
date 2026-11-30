@@ -27,3 +27,9 @@ func bigText(t *testing.T, text string) *big.Int {
 // str is a string value; e is a map entry of a string key.
 func str(s string) *Value        { return String(s) }
 func e(k string, v *Value) Entry { return Entry{String(k), v} }
+
+// tupleOfHash is the tuple of elems with the hash h instead of its own: a
+// seam for telling values of one hash apart.
+func tupleOfHash(h uint64, elems ...*Value) *Value {
+	return &Value{kind: KindTuple, elems: elems, hash: h}
+}
