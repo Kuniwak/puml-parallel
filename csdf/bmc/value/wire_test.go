@@ -1,6 +1,9 @@
 package value
 
-import "testing"
+import (
+	"math/big"
+	"testing"
+)
 
 func TestFromWireReadsANumberWithAPointOrAnExponentAsAFloat(t *testing.T) {
 	cases := map[string]*Value{
@@ -10,6 +13,43 @@ func TestFromWireReadsANumberWithAPointOrAnExponentAsAFloat(t *testing.T) {
 		got, err := FromWire([]byte(text))
 		if err != nil || !Equal(got, want) {
 			t.Errorf("FromWire(%s) = %v, %v; want %v", text, got, err, want)
+		}
+	}
+}
+
+func TestFromWireRefusesAFloatBeyondTheLargest(t *testing.T) {
+	if v, err := FromWire([]byte(`1e400`)); err == nil {
+		t.Errorf("FromWire(1e400) = %v, want an error", v)
+	}
+}
+
+func TestFromWireReadsAnIntegerBeyondAMachineWord(t *testing.T) {
+	text := "123456789012345678901234567890"
+	want, _ := new(big.Int).SetString(text, 10)
+	if got, err := FromWire([]byte(text)); err != nil || !Equal(got, BigInt(want)) {
+		t.Errorf("FromWire(%s) = %v, %v", text, got, err)
+	}
+}
+
+func TestFromWireReadsTheTaggedContainers(t *testing.T) {
+	cases := map[string]*Value{
+		`{"tuple": [1, "a"]}`:                     Tuple(Int(1), String("a")),
+		`{"set": [1, true, 1.0, 1]}`:              Set(Int(1), Bool(true), Float(1)),
+		`{"map": [[1, "a"], [true, "b"]]}`:        Map(Entry{Int(1), String("a")}, Entry{Bool(true), String("b")}),
+		`{"map": [[{"tuple": []}, {"set": []}]]}`: Map(Entry{Tuple(), Set()}),
+	}
+	for text, want := range cases {
+		got, err := FromWire([]byte(text))
+		if err != nil || !Equal(got, want) {
+			t.Errorf("FromWire(%s) = %v, %v; want %v", text, got, err, want)
+		}
+	}
+}
+
+func TestFromWireRefusesWhatIsNotInTheTaggedEncoding(t *testing.T) {
+	for _, text := range []string{`[1]`, `{"a": 1}`, `{"tuple": 1}`, `{"tuple": [], "set": []}`, `{"map": [[1]]}`, `{"map": [1]}`} {
+		if v, err := FromWire([]byte(text)); err == nil {
+			t.Errorf("FromWire(%s) = %v, want an error", text, v)
 		}
 	}
 }

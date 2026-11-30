@@ -36,6 +36,14 @@ func fromJSON(w any) (*Value, error) {
 		return String(w), nil
 	case json.Number:
 		return number(string(w))
+	case map[string]any:
+		if len(w) == 1 {
+			for tag, items := range w {
+				if items, ok := items.([]any); ok {
+					return tagged(tag, items)
+				}
+			}
+		}
 	}
 	return nil, fmt.Errorf("%v is not a value in the tagged encoding", w)
 }
@@ -54,4 +62,56 @@ func number(text string) (*Value, error) {
 		return nil, fmt.Errorf("%s is not an integer", text)
 	}
 	return BigInt(i), nil
+}
+
+// tagged is the container of the tag whose items are items.
+func tagged(tag string, items []any) (*Value, error) {
+	switch tag {
+	case "tuple", "set":
+		elems, err := allFromJSON(items)
+		if err != nil {
+			return nil, err
+		}
+		if tag == "tuple" {
+			return Tuple(elems...), nil
+		}
+		return Set(elems...), nil
+	case "map":
+		entries, err := entriesFromJSON(items)
+		if err != nil {
+			return nil, err
+		}
+		return Map(entries...), nil
+	}
+	return nil, fmt.Errorf("%q is no tag of the tagged encoding", tag)
+}
+
+func allFromJSON(ws []any) ([]*Value, error) {
+	vs := make([]*Value, len(ws))
+	for i, w := range ws {
+		v, err := fromJSON(w)
+		if err != nil {
+			return nil, err
+		}
+		vs[i] = v
+	}
+	return vs, nil
+}
+
+// entriesFromJSON are the entries of a map whose items are [key, value]
+// pairs.
+func entriesFromJSON(items []any) ([]Entry, error) {
+	entries := make([]Entry, len(items))
+	for i, item := range items {
+		kv, ok := item.([]any)
+		if !ok || len(kv) != 2 {
+			return nil, fmt.Errorf("%v is not an entry of a map, a [key, value] pair", item)
+		}
+		pair, err := allFromJSON(kv)
+		if err != nil {
+			return nil, err
+		}
+		entries[i] = Entry{pair[0], pair[1]}
+	}
+	return entries, nil
 }
