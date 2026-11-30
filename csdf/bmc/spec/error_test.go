@@ -22,6 +22,40 @@ func TestCatchLeavesOtherPanicsToGoOn(t *testing.T) {
 	t.Error("a panic with no Error was caught")
 }
 
+// raisedAt is what CatchAll at where makes of what f panics with, or nil.
+func raisedAt(where string, f func()) (err error) {
+	defer CatchAll(&err, where)
+	f()
+	return nil
+}
+
+func TestCatchAllGivesBackEveryPanicAsAnErrorNamingWhere(t *testing.T) {
+	cases := []struct {
+		name string
+		f    func()
+		want string
+		kind bool
+	}{
+		{"an Error", func() { throw(TypeError, "bad") }, "d.puml:3: TypeError: bad", true},
+		{"a panic of Go", func() { var m map[string]int; m["a"] = 1 }, "d.puml:3: assignment to entry in nil map", false},
+		{"a panic of a value", func() { panic(42) }, "d.puml:3: 42", false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			err := raisedAt("d.puml:3", c.f)
+			if err == nil || err.Error() != c.want {
+				t.Fatalf("raised %v, want %s", err, c.want)
+			}
+			if got := IsKind(err, TypeError); got != c.kind {
+				t.Errorf("IsKind(%v, TypeError) = %v, want %v", err, got, c.kind)
+			}
+		})
+	}
+	if err := raisedAt("d.puml:3", func() {}); err != nil {
+		t.Errorf("raised %v of no panic", err)
+	}
+}
+
 func TestIsKindTellsTheKindOfAnError(t *testing.T) {
 	missing := raised(func() { throw(KeyError, "k") })
 	cases := []struct {

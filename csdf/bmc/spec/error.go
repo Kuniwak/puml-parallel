@@ -57,6 +57,22 @@ func Catch(err *error) {
 	panic(r)
 }
 
+// CatchAll, deferred, turns any panic into *err, an error saying where it
+// happened and what panicked: the compiled adapter of an atom calls the
+// atom so, where naming the atom and its source position. An Error stays
+// an Error underneath (IsKind).
+func CatchAll(err *error, where string) {
+	r := recover()
+	if r == nil {
+		return
+	}
+	if re, ok := r.(error); ok {
+		*err = fmt.Errorf("%s: %w", where, re)
+		return
+	}
+	*err = fmt.Errorf("%s: %v", where, r)
+}
+
 // IsKind says whether err is an Error of kind k.
 func IsKind(err error, k Kind) bool {
 	var e *Error
