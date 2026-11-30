@@ -139,3 +139,104 @@ func isTrace(l *lts.LTS, trace []string) error {
 	}
 	return nil
 }
+
+// randomMembers offers, at each step, every event of the library of two
+// members in a random order, and prints the event that happens, until none
+// happens for a while.
+const randomMembers = `package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"strings"
+	"time"
+)
+
+type MemberId = int
+type Nat = int
+type Reason = string
+
+func main() {
+	env := StartLibrary()
+	var offers []Offer
+	for _, id := range []int{1, 2} {
+		offers = append(offers,
+			Offer{Channel: "OPEN", Fields: []Field{Is(id)}},
+			Offer{Channel: "SUSPEND", Fields: []Field{Is(id), Is("late")}},
+			Offer{Channel: "WHY", Fields: []Field{Is(id), Any}},
+			Offer{Channel: "RESUME", Fields: []Field{Is(id)}},
+			Offer{Channel: "CLOSE", Fields: []Field{Is(id)}},
+		)
+	}
+	for range 40 {
+		rand.Shuffle(len(offers), func(i, j int) { offers[i], offers[j] = offers[j], offers[i] })
+		done := make(chan string, 1)
+		go func() {
+			i, vs := env.Choose(offers...)
+			parts := []string{offers[i].Channel}
+			for _, v := range vs {
+				parts = append(parts, fmt.Sprint(v))
+			}
+			done <- strings.Join(parts, ".")
+		}()
+		select {
+		case label := <-done:
+			fmt.Println(label)
+		case <-time.After(50 * time.Millisecond):
+			return
+		}
+	}
+}
+`
+
+func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testing.T) {
+	includes := map[string]string{"MEMBER.puml": member}
+	parsed, err := csdf.Parse("", library)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree, err := coreio.ResolveIncludes(parsed, coreio.SourcesIncluder(includes))
+	if err != nil {
+		t.Fatal(err)
+	}
+	prom, err := coreio.ReadPromotionTree(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expanded, _, err := coreio.Expand(prom, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := core.Env{Types: map[string][]core.Value{"MemberId": {1, 2}, "Nat": {0}, "Reason": {"late"}}}
+	members, err := core.MapType(prom.Families[0], env.Types["MemberId"], env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env.Types[expanded.Types["members"].String()] = members
+	spec, err := core.Expand(expanded, env)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := isTrace(spec, []string{"OPEN.1", "WHY.1.late"}); err == nil {
+		t.Fatalf("want WHY.1.late refused before SUSPEND.1.late, but it is a trace of the expansion")
+	}
+
+	whys := 0
+	for run := range 5 {
+		out := runPromoted(t, "Library", library, includes, randomMembers)
+
+		trace := strings.Fields(out)
+		if err := isTrace(spec, trace); err != nil {
+			t.Errorf("run %d: %v", run, err)
+		}
+		for _, label := range trace {
+			if strings.HasPrefix(label, "WHY.") {
+				whys++
+			}
+		}
+	}
+	if whys == 0 {
+		t.Errorf("want some WHY in 5 runs, got none")
+	}
+}
