@@ -85,11 +85,23 @@
       emphasis: ns.resolveTargets(config.index, {}),
     };
 
+    // takesNoValues says whether the view v asks the values of a state that
+    // holds none: it has one valuation, which needs no checker to suggest.
+    const takesNoValues = (v) => !!v && v.mode === "values" && (v.pending.group.vars || []).length === 0 && (v.pending.families || []).length === 0;
+
+    // chooseByHand chooses tr as a click does: in the choose tab, a state
+    // that holds no values is gone into at once.
+    async function chooseByHand(tr) {
+      await choose(tr);
+      if (app.tab !== "details" && takesNoValues(sess.view)) await enterValues([]);
+    }
+
     // ctx is what the parts of the animator reach one another through.
     const ctx = {
       config, app, sess, session, families, highlights, localLinks, part, t, errorText, render, save, savedName,
       language: () => language,
       refresh, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart, canGoToStart, canGoBack, chainOf, originOf, pathReport,
+      takesNoValues, chooseByHand,
     };
     for (const make of [ns.createDom, ns.createValues, ns.createClauses, ns.createEditors, ns.createControls, ns.createHistory, ns.createDrawing, ns.createViews]) {
       Object.assign(ctx, make(ctx));

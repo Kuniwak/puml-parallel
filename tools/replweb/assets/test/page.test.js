@@ -203,3 +203,14 @@ test("a value of a type whose values are known is picked from a list", async () 
   const pick = page.byId("value-1").querySelector("select.leaf");
   assert.deepEqual([...pick.options].map((o) => o.textContent), ["—", "cola", "tea", "water", "Other…"]);
 });
+
+const CHOICE = ["tools/replweb/testdata/choice.puml", "choice.svg"];
+
+test("in the choose tab, a state without values is gone into by a click, with no checker", async () => {
+  const page = await Page.open(...CHOICE);
+  await page.click(page.doc.querySelector("[data-part=controls] button.go-on"));
+  assert.deepEqual(page.marked("csdf-current"), ["ready"]);
+  await page.click(page.choice("coin"));
+  assert.deepEqual(page.marked("csdf-current"), ["paid"]);
+  assert.deepEqual(page.historyHeads().slice(-1), ["#1eventcoin→ statePaidYou are here"]);
+});

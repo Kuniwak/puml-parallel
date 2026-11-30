@@ -22,7 +22,7 @@
   function createDrawing(ctx) {
     const { config, app, sess, families, highlights, localLinks } = ctx;
     const admitsNone = (...args) => ctx.admitsNone(...args);
-    const choose = (...args) => ctx.choose(...args);
+    const chooseByHand = (...args) => ctx.chooseByHand(...args);
     const el = (...args) => ctx.el(...args);
     const part = (...args) => ctx.part(...args);
     const renderControls = (...args) => ctx.renderControls(...args);
@@ -242,7 +242,7 @@
         return;
       }
       const tr = (v.transitions || []).find((x) => x.line && highlights.links[String(x.line)] === group.id);
-      if (tr) choose(tr);
+      if (tr) chooseByHand(tr);
     }
 
     // Zoom by scaling the drawing; pan by dragging or scrolling.

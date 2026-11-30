@@ -30,7 +30,8 @@
     const cancelChoice = (...args) => ctx.cancelChoice(...args);
     const changesOf = (...args) => ctx.changesOf(...args);
     const changesTable = (...args) => ctx.changesTable(...args);
-    const choose = (...args) => ctx.choose(...args);
+    const chooseByHand = (...args) => ctx.chooseByHand(...args);
+    const takesNoValues = (...args) => ctx.takesNoValues(...args);
     const clauseRows = (...args) => ctx.clauseRows(...args);
     const clausesList = (...args) => ctx.clausesList(...args);
     const edited = (...args) => ctx.edited(...args);
@@ -142,7 +143,7 @@
         ? [...clauseRows(["guard", "post"], tr, written, names), ...goesTo]
         : [...(blocked ? clauseRows(["guard"], tr, written, names) : []), ...goesTo];
       const button = el("button", {
-        type: "button", class: blocked ? "choice blocked" : "choice", onclick: () => choose(tr),
+        type: "button", class: blocked ? "choice blocked" : "choice", onclick: () => chooseByHand(tr),
         onmouseenter: () => hover(tr), onmouseleave: () => hover(null),
         onfocus: () => hover(tr), onblur: () => hover(null),
       }, [
@@ -314,7 +315,11 @@
       root.appendChild(errorBox());
       const previous = pending.previous ? pending.previous.values || [] : [];
       const suggestions = pending.suggestions || [];
-      if (sess.suggesting && !pending.suggest_error && suggestions.length > 0) {
+      if (takesNoValues(sess.view)) {
+        root.appendChild(el("div", { class: "row" }, [
+          el("button", { type: "button", class: "primary go-on", text: t("values.goOn"), onclick: () => enterValues([]) }),
+        ]));
+      } else if (sess.suggesting && !pending.suggest_error && suggestions.length > 0) {
         renderSuggestions(root, vars, previous, suggestions);
       } else {
         const why = !sess.suggesting ? "choose.noChecker" : pending.suggest_error ? "choose.failed" : "choose.none";
