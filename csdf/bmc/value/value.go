@@ -2,6 +2,7 @@ package value
 
 import (
 	"cmp"
+	"iter"
 	"math"
 	"math/big"
 	"slices"
@@ -20,6 +21,7 @@ const (
 	KindLeftOut
 	KindTuple
 	KindSet
+	KindMap
 )
 
 // Value is an immutable value of the checker's model.
@@ -27,7 +29,8 @@ type Value struct {
 	kind  Kind
 	num   uint64
 	str   string
-	elems []*Value
+	elems []*Value // a tuple's or a set's elements, a map's keys
+	vals  []*Value // a map's values, vals[i] that of elems[i]
 }
 
 // Null is the value null.
@@ -75,20 +78,91 @@ func Set(elems ...*Value) *Value {
 	return &Value{kind: KindSet, elems: slices.CompactFunc(es, Equal)}
 }
 
-// Len is the number of elements of a tuple or a set.
+// Entry is an entry of a map: a key and its value.
+type Entry struct {
+	Key, Val *Value
+}
+
+// Map is the map of entries, a key's value the last given for it. Its keys
+// are told apart by kind, as values are (Equal).
+func Map(entries ...Entry) *Value {
+	es := slices.Clone(entries)
+	slices.SortStableFunc(es, func(a, b Entry) int { return Compare(a.Key, b.Key) })
+	m := &Value{kind: KindMap, elems: make([]*Value, 0, len(es)), vals: make([]*Value, 0, len(es))}
+	for i, e := range es {
+		if i+1 < len(es) && Equal(e.Key, es[i+1].Key) {
+			continue
+		}
+		m.elems = append(m.elems, e.Key)
+		m.vals = append(m.vals, e.Val)
+	}
+	return m
+}
+
+// Get is the value of key in the map m, and whether m has key.
+func (m *Value) Get(key *Value) (*Value, bool) {
+	i, ok := m.find(key)
+	if !ok {
+		return nil, false
+	}
+	return m.vals[i], true
+}
+
+// Set is the map m with key's value val; m is left as it is.
+func (m *Value) Set(key, val *Value) *Value {
+	i, ok := m.find(key)
+	n := &Value{kind: KindMap}
+	if ok {
+		n.elems = m.elems
+		n.vals = slices.Clone(m.vals)
+		n.vals[i] = val
+		return n
+	}
+	n.elems = slices.Insert(slices.Clone(m.elems), i, key)
+	n.vals = slices.Insert(slices.Clone(m.vals), i, val)
+	return n
+}
+
+// Without is the map m without key; m is left as it is.
+func (m *Value) Without(key *Value) *Value {
+	i, ok := m.find(key)
+	if !ok {
+		return m
+	}
+	return &Value{kind: KindMap,
+		elems: slices.Delete(slices.Clone(m.elems), i, i+1),
+		vals:  slices.Delete(slices.Clone(m.vals), i, i+1)}
+}
+
+// Entries are the entries of the map m, in the order of their keys
+// (Compare).
+func (m *Value) Entries() iter.Seq2[*Value, *Value] {
+	return func(yield func(*Value, *Value) bool) {
+		for i, k := range m.elems {
+			if !yield(k, m.vals[i]) {
+				return
+			}
+		}
+	}
+}
+
+// find is the index of key among the keys of m, or where it would go, and
+// whether m has it.
+func (m *Value) find(key *Value) (int, bool) {
+	return slices.BinarySearchFunc(m.elems, key, Compare)
+}
+
+// Str is the text of the string v.
+func (v *Value) Str() string { return v.str }
+
+// Len is the number of elements of a tuple or a set, or of entries of a
+// map.
 func (v *Value) Len() int { return len(v.elems) }
 
 // Equal says whether a and b are one value: of one kind, with equal parts.
 func Equal(a, b *Value) bool {
-	if a.kind != b.kind || a.num != b.num || a.str != b.str || len(a.elems) != len(b.elems) {
-		return false
-	}
-	for i, e := range a.elems {
-		if !Equal(e, b.elems[i]) {
-			return false
-		}
-	}
-	return true
+	return a.kind == b.kind && a.num == b.num && a.str == b.str &&
+		slices.EqualFunc(a.elems, b.elems, Equal) && slices.EqualFunc(a.vals, b.vals, Equal)
 }
 
 // Compare orders values totally, in an order that is the same in every
@@ -108,7 +182,10 @@ func Compare(a, b *Value) int {
 	case KindString:
 		return strings.Compare(a.str, b.str)
 	}
-	return slices.CompareFunc(a.elems, b.elems, Compare)
+	if c := slices.CompareFunc(a.elems, b.elems, Compare); c != 0 {
+		return c
+	}
+	return slices.CompareFunc(a.vals, b.vals, Compare)
 }
 
 func compareInts(a, b *Value) int {

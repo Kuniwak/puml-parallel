@@ -3,6 +3,7 @@ package value
 import (
 	"math"
 	"math/big"
+	"slices"
 	"testing"
 )
 
@@ -95,5 +96,70 @@ func TestCompareOrdersIntegersByTheirValueWhateverTheirSize(t *testing.T) {
 		if Compare(ordered[i-1], ordered[i]) >= 0 || Compare(ordered[i], ordered[i-1]) <= 0 {
 			t.Errorf("%v and %v are out of order", ordered[i-1], ordered[i])
 		}
+	}
+}
+
+func TestMapTellsKeysApartByKind(t *testing.T) {
+	m := Map(Entry{Int(1), String("a")}, Entry{Bool(true), String("b")})
+	if m.Len() != 2 {
+		t.Fatalf("Len = %d, want 2", m.Len())
+	}
+	if v, ok := m.Get(Bool(true)); !ok || !Equal(v, String("b")) {
+		t.Errorf("Get(true) = %v, %v; want b, true", v, ok)
+	}
+	if _, ok := m.Get(Float(1)); ok {
+		t.Error("Get(1.0) found an entry")
+	}
+}
+
+func TestMapKeepsTheLastValueGivenForAKey(t *testing.T) {
+	m := Map(Entry{String("k"), Int(1)}, Entry{String("k"), Int(2)})
+	if !Equal(m, Map(Entry{String("k"), Int(2)})) {
+		t.Errorf("%v is not {k: 2}", m)
+	}
+}
+
+func TestEqualComparesMapsByTheirEntriesWhateverTheirOrder(t *testing.T) {
+	ab := Map(Entry{String("a"), Int(1)}, Entry{String("b"), Int(2)})
+	if !Equal(ab, Map(Entry{String("b"), Int(2)}, Entry{String("a"), Int(1)})) {
+		t.Error("maps of equal entries are two values")
+	}
+	if Equal(ab, Map(Entry{String("a"), Int(1)}, Entry{String("b"), Int(3)})) {
+		t.Error("maps of different values are one value")
+	}
+}
+
+func TestSetOfAMapGivesANewMapAndLeavesTheMapAsItWas(t *testing.T) {
+	m := Map(Entry{String("a"), Int(1)})
+	n := m.Set(String("a"), Int(2)).Set(String("b"), Int(3))
+	if !Equal(n, Map(Entry{String("a"), Int(2)}, Entry{String("b"), Int(3)})) {
+		t.Errorf("Set gave %v", n)
+	}
+	if !Equal(m, Map(Entry{String("a"), Int(1)})) {
+		t.Errorf("Set changed the map to %v", m)
+	}
+}
+
+func TestWithoutOfAMapGivesANewMapAndLeavesTheMapAsItWas(t *testing.T) {
+	m := Map(Entry{String("a"), Int(1)}, Entry{String("b"), Int(2)})
+	if n := m.Without(String("a")); !Equal(n, Map(Entry{String("b"), Int(2)})) {
+		t.Errorf("Without gave %v", n)
+	}
+	if n := m.Without(String("c")); !Equal(n, m) {
+		t.Errorf("Without of a missing key gave %v", n)
+	}
+	if m.Len() != 2 {
+		t.Errorf("Without changed the map to %v", m)
+	}
+}
+
+func TestEntriesOfAMapAreInTheOrderOfTheirKeys(t *testing.T) {
+	m := Map(Entry{String("b"), Int(2)}, Entry{String("a"), Int(1)})
+	var keys []string
+	for k := range m.Entries() {
+		keys = append(keys, k.Str())
+	}
+	if !slices.Equal(keys, []string{"a", "b"}) {
+		t.Errorf("keys = %v, want [a b]", keys)
 	}
 }
