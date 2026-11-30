@@ -7,11 +7,13 @@ import (
 	_ "embed"
 	"fmt"
 	"go/format"
+	"maps"
 	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/twin"
 )
 
 //go:embed csp/csp.go
@@ -21,6 +23,10 @@ var runtimeSource string
 // package.
 type Options struct {
 	Package string
+	// Formal are the formal twins of the diagram by their languages: the
+	// same diagram but for its clauses, written in the language. The
+	// atoms of the twin in Go are the bodies of their functions.
+	Formal map[string]*core.Diagram
 }
 
 // Generate is the Go program of d: a function Start<Name> that starts the
@@ -28,6 +34,17 @@ type Options struct {
 // event of d but tau with it.
 func Generate(d *core.Diagram, opts Options) ([]byte, error) {
 	g := &generator{d: d, name: exportedName(d.Name)}
+	for _, lang := range slices.Sorted(maps.Keys(opts.Formal)) {
+		formal, err := clausesOf(d, opts.Formal[lang], lang)
+		if err != nil {
+			return nil, fmt.Errorf("golang.Generate: %w", err)
+		}
+		if lang == "go" {
+			g.d, g.goAtoms = formal, true
+			continue
+		}
+		g.others = append(g.others, version{lang: lang, d: formal})
+	}
 	src, err := g.program(opts)
 	if err != nil {
 		return nil, fmt.Errorf("golang.Generate: %w", err)
@@ -39,6 +56,34 @@ type generator struct {
 	d     *core.Diagram
 	name  string
 	stubs stubs
+	// goAtoms says whether the atoms of d are written in Go.
+	goAtoms bool
+	// others are the formal twins in other languages than Go, whose
+	// clauses a stub shows.
+	others []version
+}
+
+// version is a formal twin: its language, and the diagram with its clauses
+// on the lines of the diagram.
+type version struct {
+	lang string
+	d    *core.Diagram
+}
+
+// clausesOf is d with the clauses of tw, a formal twin of it in lang, on
+// the lines of d.
+func clausesOf(d, tw *core.Diagram, lang string) (*core.Diagram, error) {
+	pairs, err := twin.Pair(d, tw, "the "+lang+" twin")
+	if err != nil {
+		return nil, err
+	}
+	out := *d
+	out.InitPost = tw.InitPost
+	out.Edges = slices.Clone(d.Edges)
+	for i := range out.Edges {
+		out.Edges[i].Guard, out.Edges[i].Post = tw.Edges[pairs[i]].Guard, tw.Edges[pairs[i]].Post
+	}
+	return &out, nil
 }
 
 func (g *generator) program(opts Options) ([]byte, error) {
@@ -55,7 +100,7 @@ func (g *generator) program(opts Options) ([]byte, error) {
 	if err := g.run(&b); err != nil {
 		return nil, err
 	}
-	g.stubs.write(&b)
+	g.stubs.write(&b, g.others)
 	b.WriteString(decls)
 	src, err := format.Source([]byte(b.String()))
 	if err != nil {

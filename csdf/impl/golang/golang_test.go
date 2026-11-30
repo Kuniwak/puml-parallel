@@ -7,12 +7,20 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/coreio"
 )
 
 // run generates the program of the diagram source in the package main,
 // builds it with the file main.go holding driver, and is what it prints.
 func run(t *testing.T, source, driver string) string {
+	t.Helper()
+	return runWith(t, source, nil, driver)
+}
+
+// runWith is run with the formal twins of source, their sources by their
+// languages.
+func runWith(t *testing.T, source string, formal map[string]string, driver string) string {
 	t.Helper()
 	if testing.Short() {
 		t.Skip("builds a Go program")
@@ -21,7 +29,13 @@ func run(t *testing.T, source, driver string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := Generate(d, Options{Package: "main"})
+	twins := map[string]*core.Diagram{}
+	for lang, src := range formal {
+		if twins[lang], err = coreio.Read(src); err != nil {
+			t.Fatal(err)
+		}
+	}
+	src, err := Generate(d, Options{Package: "main", Formal: twins})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,5 +216,114 @@ func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
 	}
 	if !strings.Contains(string(out), "panic: unimplemented: $stock' is full") {
 		t.Errorf("want the panic of the start edge's atom, got\n%s", out)
+	}
+}
+
+const counterProse = `@startuml Counter
+state "Counting" as s
+s : count ; Nat
+[*] --> s : $count' is 0
+s --> s : tap ; $count is below 2 ; $count' is $count plus 1
+s --> s : show!count
+
+note as channels
+  channel show : Nat
+end note
+@enduml
+`
+
+const counterGo = `@startuml Counter
+state "Counting" as s
+s : count ; Nat
+[*] --> s : $count' == 0
+s --> s : tap ; $count < 2 ; $count' == $count + 1
+s --> s : show!count
+
+note as channels
+  channel show : Nat
+end note
+@enduml
+`
+
+func TestTheAtomsOfAFormalTwinInGoAreTheBodiesOfTheirFunctions(t *testing.T) {
+	out := runWith(t, counterProse, map[string]string{"go": counterGo}, `package main
+
+import "fmt"
+
+type Nat = int
+
+func main() {
+	env := StartCounter()
+	tap := Offer{Channel: "tap"}
+	show := Offer{Channel: "show", Fields: []Field{Any}}
+	env.Choose(tap)
+	env.Choose(tap)
+	i, vs := env.Choose(tap, show)
+	fmt.Println(i, vs[0])
+}
+`)
+	if got, want := strings.TrimSpace(out), "1 2"; got != want {
+		t.Errorf("want %q, got %q", want, got)
+	}
+}
+
+const counterPython = `@startuml Counter
+state "Counting" as s
+s : count ; Nat
+[*] --> s : $count' == 0
+s --> s : tap ; $count < 2 ; $count' == $count + 1
+s --> s : show!count
+
+note as channels
+  channel show : Nat
+end note
+@enduml
+`
+
+func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
+	d, err := coreio.Read(counterProse)
+	if err != nil {
+		t.Fatal(err)
+	}
+	python, err := coreio.Read(counterPython)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src, err := Generate(d, Options{Package: "counter", Formal: map[string]*core.Diagram{"python": python}})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `// guardL5 is the guard atom
+//
+//	$count is below 2
+//
+// and every guard atom written as it. The guards of its edges in the
+// formal twins:
+//
+//	line 5, python: $count < 2
+func guardL5(count Nat) bool {
+	panic("unimplemented: $count is below 2")
+}`
+	if !strings.Contains(string(src), want) {
+		t.Errorf("want\n%s\nin\n%s", want, src)
+	}
+}
+
+func TestATwinOfAnotherDiagramIsRefused(t *testing.T) {
+	d, err := coreio.Read(counterProse)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := coreio.Read(strings.Replace(counterPython, "s --> s : show!count\n", "", 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = Generate(d, Options{Package: "counter", Formal: map[string]*core.Diagram{"python": other}})
+
+	if want := "the python twin version is not the same diagram: the diagram has 2 edges, the python twin 1"; err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("err = %v, want one saying %q", err, want)
 	}
 }
