@@ -8,107 +8,84 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/tools"
 )
 
-func TestMainPrintsTheGoProgramOfTheDiagramInThePackageGiven(t *testing.T) {
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
-
-	exitStatus := cmdFunc([]string{"-lang", "go", "-package", "clock", "testdata/clock.puml"}, spy.New())
-
-	if exitStatus != 0 {
-		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+func TestMainPrintsTheProgram(t *testing.T) {
+	cases := map[string]struct {
+		args []string
+		want []string
+	}{
+		"of the diagram in the package given": {
+			args: []string{"-lang", "go", "-package", "clock", "testdata/clock.puml"},
+			want: []string{"package clock\n", "func StartClock() *Party {"},
+		},
+		"taking the atoms of the formal twin in the language of the program": {
+			args: []string{"-lang", "go", "-formal", "go=testdata/counter_go.puml", "testdata/counter.puml"},
+			want: []string{"return count < 2"},
+		},
+		"of a composition tree named after its file": {
+			args: []string{"-lang", "go", "-formal", "go=testdata/clocks_go.json", "testdata/clocks.json"},
+			want: []string{"func StartClocks() *Party {", "go runClock(p0)", "go runCounter(p1)", "return count < 2"},
+		},
+		"of a promoted diagram named after its file": {
+			args: []string{"-lang", "go", "testdata/library.puml"},
+			want: []string{"func StartLibrary() *Party {", "type Member = map[string]any"},
+		},
 	}
-	out := spy.Stdout.String()
-	for _, want := range []string{"package clock\n", "func StartClock() *Party {"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("want %q in\n%s", want, out)
-		}
-	}
-}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+			spy := cli.SpyProcInout()
 
-func TestMainRefusesALanguageItDoesNotGenerate(t *testing.T) {
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
+			// Execute
+			exitStatus := cmdFunc(c.args, spy.New())
 
-	exitStatus := cmdFunc([]string{"-lang", "occam", "testdata/clock.puml"}, spy.New())
-
-	if exitStatus == 0 {
-		t.Fatalf("want a failure, got 0")
-	}
-	if !strings.Contains(spy.Stderr.String(), "occam") {
-		t.Errorf("want the language named in %q", spy.Stderr.String())
-	}
-}
-
-func TestMainTakesTheAtomsOfTheFormalTwinInTheLanguageOfTheProgram(t *testing.T) {
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
-
-	exitStatus := cmdFunc([]string{"-lang", "go", "-formal", "go=testdata/counter_go.puml", "testdata/counter.puml"}, spy.New())
-
-	if exitStatus != 0 {
-		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
-	}
-	if want := "return count < 2"; !strings.Contains(spy.Stdout.String(), want) {
-		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
-	}
-}
-
-func TestMainRefusesTwoFormalTwinsInOneLanguage(t *testing.T) {
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
-
-	exitStatus := cmdFunc([]string{"-lang", "go", "-formal", "go=testdata/counter_go.puml", "-formal", "go=testdata/counter.puml", "testdata/counter.puml"}, spy.New())
-
-	if exitStatus == 0 {
-		t.Fatalf("want a failure, got 0")
-	}
-	if want := "testdata/counter_go.puml is already the formal twin in go"; !strings.Contains(spy.Stderr.String(), want) {
-		t.Errorf("want %q in %q", want, spy.Stderr.String())
+			// Assert
+			if exitStatus != 0 {
+				t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+			}
+			for _, want := range c.want {
+				if !strings.Contains(spy.Stdout.String(), want) {
+					t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+				}
+			}
+		})
 	}
 }
 
-func TestMainSaysTheLineOfAClauseItTranslatesNoProgramOf(t *testing.T) {
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
-
-	exitStatus := cmdFunc([]string{"-lang", "go", "testdata/member.puml"}, spy.New())
-
-	if exitStatus == 0 {
-		t.Fatalf("want a failure, got 0")
+func TestMainRefuses(t *testing.T) {
+	cases := map[string]struct {
+		args []string
+		want string
+	}{
+		"a language it does not generate": {
+			args: []string{"-lang", "occam", "testdata/clock.puml"},
+			want: "occam",
+		},
+		"two formal twins in one language": {
+			args: []string{"-lang", "go", "-formal", "go=testdata/counter_go.puml", "-formal", "go=testdata/counter.puml", "testdata/counter.puml"},
+			want: "testdata/counter_go.puml is already the formal twin in go",
+		},
+		"a clause it translates no program of, saying its line": {
+			args: []string{"-lang", "go", "testdata/member.puml"},
+			want: "line 5: the conjunct @in(id, members') is not translated yet",
+		},
 	}
-	if want := "line 5: the conjunct @in(id, members') is not translated yet"; !strings.Contains(spy.Stderr.String(), want) {
-		t.Errorf("want %q in %q", want, spy.Stderr.String())
-	}
-}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+			spy := cli.SpyProcInout()
 
-func TestMainPrintsTheProgramOfACompositionTreeNamedAfterItsFile(t *testing.T) {
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
+			// Execute
+			exitStatus := cmdFunc(c.args, spy.New())
 
-	exitStatus := cmdFunc([]string{"-lang", "go", "-formal", "go=testdata/clocks_go.json", "testdata/clocks.json"}, spy.New())
-
-	if exitStatus != 0 {
-		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
-	}
-	for _, want := range []string{"func StartClocks() *Party {", "go runClock(p0)", "go runCounter(p1)", "return count < 2"} {
-		if !strings.Contains(spy.Stdout.String(), want) {
-			t.Errorf("want %q in\n%s", want, spy.Stdout.String())
-		}
-	}
-}
-
-func TestMainPrintsTheProgramOfAPromotedDiagramNamedAfterItsFile(t *testing.T) {
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
-
-	exitStatus := cmdFunc([]string{"-lang", "go", "testdata/library.puml"}, spy.New())
-
-	if exitStatus != 0 {
-		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
-	}
-	for _, want := range []string{"func StartLibrary() *Party {", "type Member = map[string]any"} {
-		if !strings.Contains(spy.Stdout.String(), want) {
-			t.Errorf("want %q in\n%s", want, spy.Stdout.String())
-		}
+			// Assert
+			if exitStatus == 0 {
+				t.Fatalf("want a failure, got 0")
+			}
+			if !strings.Contains(spy.Stderr.String(), c.want) {
+				t.Errorf("want %q in %q", c.want, spy.Stderr.String())
+			}
+		})
 	}
 }
