@@ -124,13 +124,6 @@ func TestAppendWireAppendsTheWireOfAValueToWhatIsGiven(t *testing.T) {
 	}
 }
 
-func TestAppendWireGivesBackWhatIsGivenOnRefusing(t *testing.T) {
-	got, err := AppendWire([]byte(`[`), LeftOut)
-	if err == nil || string(got) != `[` {
-		t.Errorf("AppendWire = %s, %v; want [ and an error", got, err)
-	}
-}
-
 func TestAppendInstanceWireWritesAnInstanceOfItsFieldsAndViewsSorted(t *testing.T) {
 	got, err := AppendInstanceWire(nil, Map(e("n", Int(1))), []string{"v2", "v1"}, []string{"v3", "v1", "v2"})
 	want := `{"instance":{"fields":[["n",1]],"at":["v1","v2"],"views":["v1","v2","v3"]}}`
@@ -147,9 +140,22 @@ func TestFromWireReadsAnInstanceAppendInstanceWireWrites(t *testing.T) {
 	}
 }
 
-func TestAppendInstanceWireRefusesFieldsTheProtocolDoesNotCarry(t *testing.T) {
-	got, err := AppendInstanceWire([]byte(`[`), Map(e("n", LeftOut)), nil, nil)
-	if err == nil || string(got) != `[` {
-		t.Errorf("AppendInstanceWire = %s, %v; want [ and an error", got, err)
+func TestAnAppendRefusingGivesBackWhatIsGiven(t *testing.T) {
+	cases := []struct {
+		name   string
+		append func([]byte) ([]byte, error)
+	}{
+		{"AppendWire of the value left out", func(dst []byte) ([]byte, error) { return AppendWire(dst, LeftOut) }},
+		{"AppendInstanceWire of a field left out", func(dst []byte) ([]byte, error) {
+			return AppendInstanceWire(dst, Map(e("n", LeftOut)), nil, nil)
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := c.append([]byte(`[`))
+			if err == nil || string(got) != `[` {
+				t.Errorf("got %s, %v; want [ and an error", got, err)
+			}
+		})
 	}
 }

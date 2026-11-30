@@ -2,26 +2,28 @@ package value
 
 import "testing"
 
-func TestAddOfVisitedTellsANewState(t *testing.T) {
-	v := NewVisited(NewInterner())
-	if id, added := v.Add(State{Int(1), Set(str("a"), str("b"))}); !added || id != 0 {
-		t.Errorf("Add = %d, %v; want 0, true", id, added)
+func TestAddOfVisitedGivesTheNumberOfAStateAndWhetherItIsNew(t *testing.T) {
+	cases := []struct {
+		name      string
+		before    []State
+		add       State
+		wantID    int
+		wantAdded bool
+	}{
+		{"a new state", nil, State{Int(1), Set(str("a"), str("b"))}, 0, true},
+		{"a state seen before", []State{{Int(1), Set(str("a"), str("b"))}}, State{Int(1), Set(str("b"), str("a"))}, 0, false},
+		{"a state holding true after one holding 1", []State{{Int(1)}}, State{Bool(true)}, 1, true},
 	}
-}
-
-func TestAddOfVisitedGivesAStateSeenBeforeItsNumber(t *testing.T) {
-	v := NewVisited(NewInterner())
-	v.Add(State{Int(1), Set(str("a"), str("b"))})
-	if id, added := v.Add(State{Int(1), Set(str("b"), str("a"))}); added || id != 0 {
-		t.Errorf("Add of an equal state = %d, %v; want 0, false", id, added)
-	}
-}
-
-func TestAddOfVisitedTellsAStateHoldingTrueFromOneHolding1(t *testing.T) {
-	v := NewVisited(NewInterner())
-	v.Add(State{Int(1)})
-	if id, added := v.Add(State{Bool(true)}); !added || id != 1 {
-		t.Errorf("Add = %d, %v; want 1, true", id, added)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			v := NewVisited(NewInterner())
+			for _, s := range c.before {
+				v.Add(s)
+			}
+			if id, added := v.Add(c.add); id != c.wantID || added != c.wantAdded {
+				t.Errorf("Add = %d, %v; want %d, %v", id, added, c.wantID, c.wantAdded)
+			}
+		})
 	}
 }
 

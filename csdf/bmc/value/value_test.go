@@ -343,14 +343,20 @@ func TestAReaderOfAnotherKindPanics(t *testing.T) {
 	}
 }
 
-func TestHashOfIsEqualForEqualValuesInOrder(t *testing.T) {
-	if HashOf(Set(str("a"), str("b")), Int(1)) != HashOf(Set(str("b"), str("a")), Int(1)) {
-		t.Error("HashOf differs for equal values")
+func TestHashOfIsEqualExactlyForEqualValuesInOrder(t *testing.T) {
+	cases := []struct {
+		name      string
+		a, b      []*Value
+		wantEqual bool
+	}{
+		{"equal values in order", []*Value{Set(str("a"), str("b")), Int(1)}, []*Value{Set(str("b"), str("a")), Int(1)}, true},
+		{"values in another order", []*Value{str("a"), str("b")}, []*Value{str("b"), str("a")}, false},
 	}
-}
-
-func TestHashOfTellsValuesInAnotherOrderApart(t *testing.T) {
-	if HashOf(str("a"), str("b")) == HashOf(str("b"), str("a")) {
-		t.Error("HashOf is equal for values in another order")
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := HashOf(c.a...) == HashOf(c.b...); got != c.wantEqual {
+				t.Errorf("HashOf(%v) == HashOf(%v) is %v, want %v", c.a, c.b, got, c.wantEqual)
+			}
+		})
 	}
 }
