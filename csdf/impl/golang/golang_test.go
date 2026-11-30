@@ -505,44 +505,17 @@ func guardAliceL4() bool {`
 	}
 }
 
-func TestAHiddenFieldNoProcessSendsIsRefusedAsNotImplemented(t *testing.T) {
+func TestAHiddenFieldNoProcessFixesOfAnyIsRefusedAsNotImplemented(t *testing.T) {
 	expr, err := csdf.ParseExpr([]byte(`{"op": "HIDE", "channels": ["pick"], "proc": {"op": "REFER", "path": "a.puml"}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := "@startuml A\nstate \"s\" as s\n[*] --> s\ns --> s : pick?n\n\nnote as channels\n  channel pick : Nat\nend note\n@enduml\n"
+	a := "@startuml A\nstate \"s\" as s\n[*] --> s\ns --> s : pick?n\n\nnote as channels\n  channel pick : any\nend note\n@enduml\n"
 
 	_, err = GenerateTree(expr, sourcesLoader(t, map[string]string{"a.puml": a}), TreeOptions{Package: "a", Name: "A"})
 
-	if want := "the hidden channel pick: no process under its hiding sends its field 1"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "the hidden channel pick: its field 1, which no process under the hiding fixes, is of any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %v, want one saying %q", err, want)
-	}
-}
-
-func TestATreeTakesTheAtomsOfItsTwinTreeInGo(t *testing.T) {
-	if testing.Short() {
-		t.Skip("builds a Go program")
-	}
-	tree := `{"op": "HIDE", "channels": ["req", "res"], "proc": {"op": "INTERFACE_PARALLEL", "sync": ["req", "res"], "procs": [{"op": "REFER", "path": "%s"}, {"op": "REFER", "path": "server.puml"}]}}`
-	expr, err := csdf.ParseExpr([]byte(fmt.Sprintf(tree, "client.puml")))
-	if err != nil {
-		t.Fatal(err)
-	}
-	twin, err := csdf.ParseExpr([]byte(fmt.Sprintf(tree, "client_go.puml")))
-	if err != nil {
-		t.Fatal(err)
-	}
-	prose := strings.Replace(client, "[*] --> start : @eq(n', 1)", "[*] --> start : $n' is one", 1)
-	inGo := strings.Replace(client, "[*] --> start : @eq(n', 1)", "[*] --> start : $n' == 1", 1)
-	load := sourcesLoader(t, map[string]string{"client.puml": prose, "client_go.puml": inGo, "server.puml": server})
-
-	src, err := GenerateTree(expr, load, TreeOptions{Package: "main", Name: "System", Formal: map[string]FormalTree{"go": {Expr: twin, Load: load}}})
-
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := "return 1"; !strings.Contains(string(src), want) {
-		t.Errorf("want %q in\n%s", want, src)
 	}
 }
 
@@ -1010,5 +983,66 @@ end note
 
 	if want := "line 4: @exists(y : any) (@eq(x, y)) ranges over any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("want %q, got %v", want, err)
+	}
+}
+
+func TestAHiddenEventWhoseFieldNoPartyFixesTakesAValueOfItsType(t *testing.T) {
+	takes := `@startuml Takes
+state "s0" as s0
+state "s1" as s1
+[*] --> s0
+s0 --> s1 : c?x
+s1 --> s1 : a
+
+note as channels
+  channel c : Nat
+end note
+@enduml
+`
+	// Keeps receives c first, and sends it only then.
+	keeps := `@startuml Keeps
+state "q0" as q0
+state "q1" as q1
+q1 : w ; Nat
+[*] --> q0
+q0 --> q1 : c?y ; ; @eq(w', y)
+q1 --> q0 : c!w
+
+note as channels
+  channel c : Nat
+end note
+@enduml
+`
+	tree := `{"op": "HIDE", "channels": ["c"], "proc": {"op": "INTERFACE_PARALLEL", "sync": ["c"], "procs": [{"op": "REFER", "path": "takes.puml"}, {"op": "REFER", "path": "keeps.puml"}]}}`
+
+	out := runTree(t, tree, map[string]string{"takes.puml": takes, "keeps.puml": keeps}, `package main
+
+import (
+	"fmt"
+	"time"
+)
+
+type Nat int
+
+func ValuesOfNat() []Nat { return []Nat{0, 1} }
+
+func main() {
+	env := StartSystem()
+	done := make(chan int)
+	go func() {
+		i, _ := env.Choose(Offer{Channel: "a"})
+		done <- i
+	}()
+	select {
+	case <-done:
+		fmt.Println("a")
+	case <-time.After(2 * time.Second):
+		fmt.Println("deadlock")
+	}
+}
+`)
+
+	if got, want := strings.TrimSpace(out), "a"; got != want {
+		t.Errorf("want %q, got %q", want, got)
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/csdf"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
 )
 
 // TreeOptions are how the program of a composition tree is generated:
@@ -91,10 +92,11 @@ func (t *treeBuilder) node(expr csdf.Expr, twins map[string]csdf.Expr) (string, 
 		if err != nil {
 			return "", err
 		}
-		if err := chosenFields(e.Channels, t.parties[first:]); err != nil {
+		domains, err := domains(e, t.parties[first:])
+		if err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("Hide([]string{%s}, %s)", strings.Join(quotedEach(e.Channels), ", "), proc), nil
+		return fmt.Sprintf("Hide([]string{%s}, %s)", strings.Join(quotedEach(e.Channels), ", "), strings.Join(append([]string{proc}, domains...), ", ")), nil
 	case *csdf.InterfaceParallelExpr:
 		procs := make([]string, len(e.Procs))
 		for i, p := range e.Procs {
@@ -212,29 +214,81 @@ func Start%[1]s() *Party {
 	return b.String()
 }
 
-// chosenFields refuses a channel of hidden whose field no edge of parties
-// sends: an event on it hidden would choose the field's value, which no
-// party is generated to do yet, so it would never happen.
-func chosenFields(hidden []string, parties []*process) error {
-	for _, c := range hidden {
-		sent := map[int]bool{}
-		width := 0
+// domains are the Domains of the hiding h, whose parties are parties in
+// the order of the tree: one of each field of a hidden channel that no
+// process under h is sure to fix, whose value h then chooses among those
+// of its type, as ValuesOf<Type> gives them; a field of a type whose values
+// the program is not given is refused. A field is sure to be fixed when a
+// party that takes part in every event on the channel sends it on every
+// edge of it.
+func domains(h *csdf.HideExpr, parties []*process) ([]string, error) {
+	var out []string
+	for _, c := range h.Channels {
+		next := 0
+		every, _ := everyEvent(h.Proc, c, parties, &next)
+		var fields []types.Type
 		for _, g := range parties {
-			for _, e := range g.d.Edges {
-				if e.Event.Channel != c {
-					continue
-				}
-				width = max(width, len(e.Event.Fields))
-				for k, f := range e.Event.Fields {
-					sent[k] = sent[k] || f.Send
-				}
+			if ts, ok := g.d.Channels[c]; ok {
+				fields = ts
 			}
 		}
-		for k := range width {
-			if !sent[k] {
-				return NotImplementedError{fmt.Sprintf("the hidden channel %s: no process under its hiding sends its field %d, whose value the hiding would choose; choosing it is not implemented yet", c, k+1)}
+		for k, t := range fields {
+			if slices.ContainsFunc(every, func(i int) bool { return sends(parties[i], c, k) }) {
+				continue
 			}
+			if t.IsAny() || t.IsMap() {
+				return nil, NotImplementedError{fmt.Sprintf("the hidden channel %s: its field %d, which no process under the hiding fixes, is of %s, whose values the program is not given; choosing it is not implemented", c, k+1, t)}
+			}
+			out = append(out, fmt.Sprintf("Domain{Channel: %q, Field: %d, Values: Values(ValuesOf%s)}", c, k, exportedName(t.Name())))
 		}
 	}
-	return nil
+	return out, nil
+}
+
+// everyEvent is the indices, among parties, of the parties of expr that
+// take part in every event on c it does, and whether it does any; next is
+// the index of its first party, and is moved past its last.
+func everyEvent(expr csdf.Expr, c string, parties []*process, next *int) ([]int, bool) {
+	switch e := expr.(type) {
+	case *csdf.ReferExpr:
+		i := *next
+		*next++
+		_, uses := parties[i].d.Channels[c]
+		uses = uses || slices.ContainsFunc(parties[i].d.Edges, func(e core.Edge) bool { return e.Event.Channel == c })
+		return []int{i}, uses
+	case *csdf.HideExpr:
+		every, uses := everyEvent(e.Proc, c, parties, next)
+		if slices.Contains(e.Channels, c) {
+			return nil, false
+		}
+		return every, uses
+	case *csdf.InterfaceParallelExpr:
+		var every []int
+		users := 0
+		synced := slices.Contains(e.Sync, c)
+		for _, p := range e.Procs {
+			sub, uses := everyEvent(p, c, parties, next)
+			if synced || uses {
+				every = append(every, sub...)
+			}
+			if uses {
+				users++
+			}
+		}
+		if !synced && users > 1 {
+			return nil, true
+		}
+		return every, users > 0
+	}
+	return nil, false
+}
+
+// sends says whether every edge of g on c sends its field k.
+func sends(g *process, c string, k int) bool {
+	for _, e := range g.d.Edges {
+		if e.Event.Channel == c && !e.Event.Fields[k].Send {
+			return false
+		}
+	}
+	return true
 }

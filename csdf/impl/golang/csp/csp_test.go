@@ -214,3 +214,43 @@ func TestTickHappensWhenEveryPartyOffersIt(t *testing.T) {
 		t.Errorf("want a to take tick, got the offer %d", i)
 	}
 }
+
+func TestAHidingChoosesAValueOfAFieldNoPartyFixesThatEveryGuardAdmits(t *testing.T) {
+	// Arrange
+	a, b := NewParty(), NewParty()
+	small := Values(func() []int { return []int{0, 1, 2} })
+	NewNetwork(Hide([]string{"c"}, Parallel([]string{"c"}, a, b), Domain{Channel: "c", Field: 0, Values: small}))
+	done := make(chan []any)
+	go func() {
+		_, vs := a.Choose(Offer{Channel: "c", Fields: []Field{Any}, Guard: func(vs []any) bool { return vs[0].(int) > 0 }})
+		done <- vs
+	}()
+
+	// Act
+	_, vs := b.Choose(Offer{Channel: "c", Fields: []Field{Any}, Guard: func(vs []any) bool { return vs[0].(int) != 1 }})
+
+	// Assert
+	if diff := cmp.Diff([]any{2}, vs); diff != "" {
+		t.Error(diff)
+	}
+	if diff := cmp.Diff([]any{2}, <-done); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestAHidingRefusesAnEventNoValueOfWhoseUnfixedFieldEveryGuardAdmits(t *testing.T) {
+	// Arrange
+	a, b := NewParty(), NewParty()
+	small := Values(func() []int { return []int{0, 1} })
+	n := NewNetwork(Hide([]string{"c"}, Parallel([]string{"c"}, a, b), Domain{Channel: "c", Field: 0, Values: small}))
+	go a.Choose(Offer{Channel: "c", Fields: []Field{Any}, Guard: func(vs []any) bool { return vs[0].(int) == 0 }})
+	waitUntilWaiting(t, n, 1)
+
+	// Act
+	i, _ := b.Choose(Offer{Channel: "c", Fields: []Field{Any}, Guard: func(vs []any) bool { return vs[0].(int) == 1 }}, Offer{Channel: Tau})
+
+	// Assert
+	if i != 1 {
+		t.Errorf("want tau, since no value of c's field is admitted by both, got the offer %d", i)
+	}
+}

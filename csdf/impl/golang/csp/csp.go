@@ -10,7 +10,9 @@
 // party above. An event happens when the parties so chosen all offer it at
 // once, with values for its fields that every offer admits: a field an
 // offer fixes (Is) is the value it sends, and the fixed values must agree;
-// a field no offer fixes has no value, so no event happens on it. Every
+// a field no offer fixes takes, at a hiding that gives the values of its
+// type (Domain), one of them, as the hiding chooses it in CSP, and elsewhere
+// has no value, so no event happens on it. Every
 // party's guard must hold of the values. Matching is done by one arbiter,
 // so an event is committed to all its parties at once and every other offer
 // of theirs is withdrawn: this is the CSP synchronisation of any number of
@@ -74,6 +76,7 @@ type node struct {
 	party    *Party
 	sync     map[string]bool
 	hidden   map[string]bool
+	domains  []Domain
 	children []*node
 }
 
@@ -96,11 +99,31 @@ func Parallel(sync []string, procs ...Process) Process {
 }
 
 // Hide is proc with the channels chs hidden (CSP P \ chs): an event on one of
-// them happens within proc alone.
-func Hide(chs []string, proc Process) Process {
+// them happens within proc alone. A field of a hidden event that no offer
+// fixes takes a value of the domain given of it that every guard admits.
+func Hide(chs []string, proc Process, domains ...Domain) Process {
 	hidden := setOf(chs)
 	delete(hidden, Tick)
-	return &node{hidden: hidden, children: []*node{proc.node()}}
+	return &node{hidden: hidden, domains: domains, children: []*node{proc.node()}}
+}
+
+// Domain is the values of the field Field, from 0, of the hidden channel
+// Channel, of which a hiding chooses one when no offer fixes it.
+type Domain struct {
+	Channel string
+	Field   int
+	Values  func() []any
+}
+
+// Values is the function of the values f gives, as values of any type.
+func Values[T any](f func() []T) func() []any {
+	return func() []any {
+		var out []any
+		for _, v := range f() {
+			out = append(out, v)
+		}
+		return out
+	}
 }
 
 func (n *node) node() *node { return n }
@@ -193,8 +216,17 @@ type choice struct {
 // parties the tree synchronises it with that are waiting, if their values
 // agree and their guards hold; it says whether it did.
 func (n *Network) commit(p *Party, i int, o Offer) bool {
-	for _, combo := range n.candidates(closing(p.leaf, o.Channel), o.Channel, p, i, o) {
-		values, ok := agree(o, combo)
+	at := closing(p.leaf, o.Channel)
+	domains := map[int]func() []any{}
+	if h := at.parent; h != nil && h.hidden[o.Channel] {
+		for _, d := range h.domains {
+			if d.Channel == o.Channel {
+				domains[d.Field] = d.Values
+			}
+		}
+	}
+	for _, combo := range n.candidates(at, o.Channel, p, i, o) {
+		values, ok := agree(o, combo, domains)
 		if !ok {
 			continue
 		}
@@ -285,9 +317,9 @@ func (n *Network) candidates(nd *node, c string, p *Party, i int, o Offer) [][]c
 }
 
 // agree is the values of the fields the offer o and the offers chosen of
-// others fix, if every field is fixed, the fixed values agree and every
-// guard holds of them.
-func agree(o Offer, combo []choice) ([]any, bool) {
+// others fix, or, of a field none fixes, one of its domain chosen, if every
+// field has a value, the fixed values agree and every guard holds of them.
+func agree(o Offer, combo []choice, domains map[int]func() []any) ([]any, bool) {
 	all := []Offer{o}
 	for _, ch := range combo {
 		if ch.party.waiting {
@@ -310,7 +342,34 @@ func agree(o Offer, combo []choice) ([]any, bool) {
 			}
 		}
 	}
-	if !derive(all, values, fixed, fix) || slices.Contains(fixed, false) {
+	return settle(all, values, fixed, domains)
+}
+
+// settle is values, with the fields From others derived and those that
+// still have none chosen of their domains, if the guards of all hold of
+// them; values and fixed are left as they are.
+func settle(all []Offer, values []any, fixed []bool, domains map[int]func() []any) ([]any, bool) {
+	values, fixed = slices.Clone(values), slices.Clone(fixed)
+	fix := func(f int, v any) bool {
+		if fixed[f] {
+			return Equal(values[f], v)
+		}
+		values[f], fixed[f] = v, true
+		return true
+	}
+	if !derive(all, values, fixed, fix) {
+		return nil, false
+	}
+	if f := slices.Index(fixed, false); f >= 0 {
+		if domains[f] == nil {
+			return nil, false
+		}
+		for _, v := range domains[f]() {
+			values[f], fixed[f] = v, true
+			if out, ok := settle(all, values, fixed, domains); ok {
+				return out, true
+			}
+		}
 		return nil, false
 	}
 	for _, a := range all {
