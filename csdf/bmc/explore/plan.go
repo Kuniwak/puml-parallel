@@ -1,0 +1,670 @@
+package explore
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/glue"
+)
+
+// shapeEntry is a part of the records of a shape: its key, and, when the
+// part is a record whose parts range or are bound one by one, its shape.
+type shapeEntry struct {
+	key    *value.Value
+	sub    []shapeEntry
+	record bool
+}
+
+// ranging is the values the part at path ranges over.
+type ranging struct {
+	path   path
+	values []*value.Value
+}
+
+// recordShape is the shape of the records a field ranges over, and the
+// values each part no equality determines ranges over, in order.
+type recordShape struct {
+	shape   []shapeEntry
+	ranging []ranging
+}
+
+// level is a level of the product: a field that ranges, or a part of one,
+// and its values.
+type level struct {
+	name   read
+	values []*value.Value
+}
+
+// plan is how the fields an event receives take their values
+// (csdfbmc/explore.py, _Plan): the levels of the product, in the event's
+// order; the steps of the guard and how many leading ones the product
+// asks; the shape of the records of each field whose parts are bound or
+// range one by one; the place of the last equality binding a part of each
+// field; each field whose record is made of the parts that range, with its
+// shape; and what draws levels from a map.
+type plan struct {
+	levels   []level
+	steps    []step
+	inside   int
+	binds    []*bind
+	shapes   map[string][]shapeEntry
+	lastPart map[string]int
+	records  map[string][]shapeEntry
+	draws    []draw
+	witness  *witnessDraw
+	keyed    *keyedDraw
+}
+
+func (p *plan) names() []read {
+	out := make([]read, len(p.levels))
+	for i, l := range p.levels {
+		out[i] = l.name
+	}
+	return out
+}
+
+// planOf is the plan of e from the state sid, made once for each.
+func (w *walk) planOf(sid string, e *edge) (*plan, error) {
+	key := planKey{sid, e}
+	if p, ok := w.plans[key]; ok {
+		return p, nil
+	}
+	p, err := w.makePlan(sid, e)
+	if err != nil {
+		return nil, err
+	}
+	w.plans[key] = p
+	return p, nil
+}
+
+type planKey struct {
+	sid  string
+	edge *edge
+}
+
+func (w *walk) known(sid string) map[string]bool {
+	out := map[string]bool{}
+	for _, v := range w.m.vars[sid] {
+		out[v] = true
+	}
+	return out
+}
+
+// makePlan is how the fields e receives take their values
+// (csdfbmc/explore.py, _make_plan).
+func (w *walk) makePlan(sid string, e *edge) (*plan, error) {
+	lits := w.m.lits
+	params := e.received()
+	known := w.known(sid)
+	forced := map[string]bool{}
+	var binds []*bind
+	var partFields []string
+	shapes := map[string]*recordShape{}
+	for {
+		binds = determine(e.guard, params, known, forced, lits)
+		partFields = nil
+		determined := map[string][]path{}
+		for _, b := range binds {
+			if b != nil && len(b.path) > 0 {
+				if !slices.Contains(partFields, b.field) {
+					partFields = append(partFields, b.field)
+				}
+				if !slices.ContainsFunc(determined[b.field], b.path.equal) {
+					determined[b.field] = append(determined[b.field], b.path)
+				}
+			}
+		}
+		shapes = map[string]*recordShape{}
+		unshaped := false
+		for _, f := range partFields {
+			s, err := w.recordParts(e, f, determined[f])
+			if err != nil {
+				return nil, err
+			}
+			shapes[f] = s
+			if s == nil {
+				forced[f] = true
+				unshaped = true
+			}
+		}
+		if !unshaped {
+			break
+		}
+	}
+	whole := map[string]bool{}
+	for _, b := range binds {
+		if b != nil && len(b.path) == 0 {
+			whole[b.field] = true
+		}
+	}
+	split := map[string]*recordShape{}
+	for _, p := range params {
+		if whole[p] || shapes[p] != nil {
+			continue
+		}
+		s, err := w.recordParts(e, p, nil)
+		if err != nil {
+			return nil, err
+		}
+		if s == nil || len(s.ranging) == 0 {
+			continue
+		}
+		parts := readSet{}
+		for _, r := range s.ranging {
+			parts.add(read{name: p, path: r.path})
+		}
+		readsPart := false
+		for _, r := range partReads(e.guard, parts, lits) {
+			readsPart = readsPart || r.isPart()
+		}
+		if w.onDemand(e, p) || readsPart {
+			split[p] = s
+		}
+	}
+	levelsOf := func(split map[string]*recordShape) ([]level, error) {
+		var levels []level
+		for _, p := range params {
+			if whole[p] {
+				continue
+			}
+			s := shapes[p]
+			if s == nil {
+				s = split[p]
+			}
+			if s != nil {
+				for _, r := range s.ranging {
+					levels = append(levels, level{name: read{name: p, path: r.path}, values: r.values})
+				}
+				continue
+			}
+			vs, err := w.fieldValues(e, p)
+			if err != nil {
+				return nil, err
+			}
+			levels = append(levels, level{name: read{name: p}, values: vs})
+		}
+		return levels, nil
+	}
+	pl := &plan{binds: binds}
+	var err error
+	if pl.levels, err = levelsOf(split); err != nil {
+		return nil, err
+	}
+	names := pl.names()
+	pl.steps, pl.inside = place(e.guard, binds, names, lits)
+	drawn := map[string]bool{}
+	if c := witness(e.guard, names, known, lits); c != nil {
+		for _, d := range c.levels {
+			if names[d].isPart() {
+				drawn[names[d].name] = true
+			}
+		}
+	}
+	useful := map[string]*recordShape{}
+	for f, s := range split {
+		if w.onDemand(e, f) || drawn[f] || decidesEarly(e.guard, names, pl.steps[:pl.inside], f, lits) {
+			useful[f] = s
+		}
+	}
+	if len(useful) != len(split) {
+		split = useful
+		if pl.levels, err = levelsOf(split); err != nil {
+			return nil, err
+		}
+		names = pl.names()
+		pl.steps, pl.inside = place(e.guard, binds, names, lits)
+	}
+	pl.shapes = map[string][]shapeEntry{}
+	for f, s := range shapes {
+		pl.shapes[f] = s.shape
+	}
+	pl.records = map[string][]shapeEntry{}
+	for f, s := range split {
+		pl.shapes[f] = s.shape
+		pl.records[f] = s.shape
+	}
+	pl.lastPart = lastParts(binds)
+	pl.draws = draws(e.guard, names, known, lits)
+	pl.witness = witness(e.guard, names, known, lits)
+	pl.keyed = keyed(e.guard, names, known)
+	return pl, nil
+}
+
+// onDemand says whether the type of the field p of e is an
+// on_demand_record.
+func (w *walk) onDemand(e *edge, p string) bool {
+	d, ok := w.types.domain(e.fieldType(p))
+	return ok && !listable(d)
+}
+
+// fieldValues are the values the field p of e ranges over.
+func (w *walk) fieldValues(e *edge, p string) ([]*value.Value, error) {
+	t := e.fieldType(p)
+	vs, err := w.types.carrier(t)
+	if err != nil {
+		return nil, fmt.Errorf("%s: nothing determines the field %s, so it ranges over its type %s: %w", e.describe(), p, t, err)
+	}
+	return vs, nil
+}
+
+// recordParts is the shape of the records the field p ranges over, and the
+// values each part at a path no equality determines ranges over; nil when
+// its type does not say them. determined are the paths of the parts
+// equalities determine.
+func (w *walk) recordParts(e *edge, p string, determined []path) (*recordShape, error) {
+	t := e.fieldType(p)
+	if t == anyType {
+		return &recordShape{shape: anyShape(determined)}, nil
+	}
+	d, ok := w.types.domain(t)
+	if !ok {
+		return nil, nil
+	}
+	return w.shapeOf(e, p, t, d, determined, nil)
+}
+
+// anyShape is the shape of records of the type any whose parts at the
+// paths determined are determined.
+func anyShape(determined []path) []shapeEntry {
+	sorted := slices.Clone(determined)
+	slices.SortStableFunc(sorted, func(a, b path) int { return len(a) - len(b) })
+	var keys []*value.Value
+	below := map[int][]path{}
+	leaf := map[int]bool{}
+	for _, p := range sorted {
+		i := slices.IndexFunc(keys, func(k *value.Value) bool { return value.Equal(k, p[0]) })
+		if i < 0 {
+			i = len(keys)
+			keys = append(keys, p[0])
+		}
+		if len(p) == 1 {
+			leaf[i] = true
+		} else {
+			below[i] = append(below[i], p[1:])
+		}
+	}
+	out := make([]shapeEntry, len(keys))
+	for i, k := range keys {
+		out[i] = shapeEntry{key: k}
+		if !leaf[i] {
+			out[i].sub, out[i].record = anyShape(below[i]), true
+		}
+	}
+	return out
+}
+
+// shapeOf is the shape of the records of d, the type t of the field p or of
+// its part at the path at, and the values each part at a path not in
+// determined ranges over; nil when the type does not say them.
+func (w *walk) shapeOf(e *edge, p, t string, d glue.Domain, determined []path, at path) (*recordShape, error) {
+	where := p
+	for _, k := range at {
+		where += fmt.Sprintf("[%q]", k.Str())
+	}
+	var heads []*value.Value
+	for _, q := range determined {
+		heads = append(heads, q[0])
+	}
+	names, parts, ok := recordParts(d)
+	if ok {
+		has := func(k *value.Value) bool {
+			return k.Kind() == value.KindString && slices.Contains(names, k.Str())
+		}
+		for _, k := range heads {
+			if !has(k) {
+				if !listable(d) {
+					return nil, fmt.Errorf("%s: the guard determines the part %s of the field %s, which its type %s, an on_demand_record of the parts %s, has not; determine a part the type has, or add the part to the type",
+						e.describe(), value.PythonStr(k), where, t, strings.Join(names, ", "))
+				}
+				return nil, nil
+			}
+		}
+		out := &recordShape{}
+		for _, n := range names {
+			k := value.String(n)
+			var below []path
+			for _, q := range determined {
+				if value.Equal(q[0], k) && len(q) > 1 {
+					below = append(below, q[1:])
+				}
+			}
+			if len(below) > 0 {
+				found, err := w.shapeOf(e, p, t, parts[n], below, append(slices.Clip(at), k))
+				if err != nil || found == nil {
+					return nil, err
+				}
+				out.shape = append(out.shape, shapeEntry{key: k, sub: found.shape, record: true})
+				for _, r := range found.ranging {
+					out.ranging = append(out.ranging, ranging{path: append(path{k}, r.path...), values: r.values})
+				}
+				continue
+			}
+			out.shape = append(out.shape, shapeEntry{key: k})
+			if slices.ContainsFunc(heads, func(h *value.Value) bool { return value.Equal(h, k) }) {
+				continue
+			}
+			if !listable(parts[n]) {
+				return nil, fmt.Errorf("%s: nothing determines the part %s of the field %s, of the type %s, whose values are an on_demand_record; let an equality of the guard determine it, @eq(%s[\"%s\"], …), or give the part a type that lists its values, such as record(…)",
+					e.describe(), n, where, t, where, n)
+			}
+			out.ranging = append(out.ranging, ranging{path: path{k}, values: *parts[n].Values})
+		}
+		return out, nil
+	}
+	if d.Values == nil || len(*d.Values) == 0 {
+		return nil, nil
+	}
+	for _, q := range determined {
+		if len(q) != 1 {
+			return nil, nil
+		}
+	}
+	for _, v := range *d.Values {
+		if v.Kind() != value.KindMap || !sameKeys(v, heads) {
+			return nil, nil
+		}
+	}
+	out := &recordShape{}
+	for k := range (*d.Values)[0].Entries() {
+		out.shape = append(out.shape, shapeEntry{key: k})
+	}
+	return out, nil
+}
+
+// sameKeys says whether the keys of the map m are keys, as sets.
+func sameKeys(m *value.Value, keys []*value.Value) bool {
+	for _, k := range keys {
+		if _, ok := m.Get(k); !ok {
+			return false
+		}
+	}
+	for k := range m.Entries() {
+		if !slices.ContainsFunc(keys, func(j *value.Value) bool { return value.Equal(j, k) }) {
+			return false
+		}
+	}
+	return true
+}
+
+// rangingOf is the values of the levels of p a prefix gives, by their
+// names' keys.
+func (p *plan) rangingOf(prefix []*value.Value) map[string]*value.Value {
+	out := make(map[string]*value.Value, len(prefix))
+	for i, v := range prefix {
+		out[p.levels[i].name.key()] = v
+	}
+	return out
+}
+
+// params are the values of the fields of e the prefix of the levels and
+// the steps have bound.
+func (p *plan) params(e *edge, prefix []*value.Value, bound map[string]*value.Value) map[string]*value.Value {
+	r := p.rangingOf(prefix)
+	for f, s := range p.records {
+		r[read{name: f}.key()] = assembleRecord(read{name: f}, s, r, nil, false)
+	}
+	out := map[string]*value.Value{}
+	for _, f := range e.received() {
+		k := read{name: f}.key()
+		if v, ok := r[k]; ok {
+			out[f] = v
+		} else if v, ok := bound[k]; ok {
+			out[f] = v
+		}
+	}
+	return out
+}
+
+// assembleRecord is the record at name of its parts in shape that range,
+// in rngs, or are bound, in bound, in the order of the keys of shape; a
+// part whose shape is a record is assembled the same way. soFar: whether
+// the steps are still binding the parts, so that a part whose shape is a
+// record and that holds no part yet is left out.
+func assembleRecord(name read, shape []shapeEntry, rngs, bound map[string]*value.Value, soFar bool) *value.Value {
+	var entries []value.Entry
+	for _, s := range shape {
+		n := name.with(s.key)
+		if s.record {
+			r := assembleRecord(n, s.sub, rngs, bound, soFar)
+			if r.Len() > 0 || !soFar {
+				entries = append(entries, value.Entry{Key: s.key, Val: r})
+			}
+			continue
+		}
+		if v, ok := rngs[n.key()]; ok {
+			entries = append(entries, value.Entry{Key: s.key, Val: v})
+		} else if v, ok := bound[n.key()]; ok {
+			entries = append(entries, value.Entry{Key: s.key, Val: v})
+		}
+	}
+	return value.Map(entries...)
+}
+
+// partsSoFar is the record f holds of the parts that range in the prefix
+// and those the steps have bound.
+func (p *plan) partsSoFar(f string, rngs, bound map[string]*value.Value) *value.Value {
+	return assembleRecord(read{name: f}, p.shapes[f], rngs, bound, true)
+}
+
+// inType says whether v is one of the type e's channel declares of the
+// field f, or, given a path, of the part at path of that type.
+func (w *walk) inType(e *edge, f string, v *value.Value, at path) (bool, error) {
+	t := e.fieldType(f)
+	if t == anyType {
+		return true, nil
+	}
+	d, ok := w.types.domain(t)
+	if !ok {
+		return false, fmt.Errorf("%s: an equality of the guard binds the field %s, of the type %s: %w", e.describe(), f, t, errNoType(t))
+	}
+	for _, k := range at {
+		names, parts, ok := recordParts(d)
+		if !ok {
+			return true, nil
+		}
+		if k.Kind() != value.KindString || !slices.Contains(names, k.Str()) {
+			return false, nil
+		}
+		d = parts[k.Str()]
+	}
+	return isValueOf(d, v), nil
+}
+
+// stepHolds says whether the i-th conjunct of e's guard holds of before,
+// the state with the fields the prefix and the steps before bound: an
+// equality that binds computes its term and adds what it binds to bound,
+// and the field to before (csdfbmc/explore.py, _step).
+func (w *walk) stepHolds(e *edge, p *plan, i int, b *bind, prefix []*value.Value, bound, before map[string]*value.Value) (bool, error) {
+	if b == nil {
+		ok, err := w.ev.holds(e.guard[i:i+1], scope{before: before})
+		if err != nil {
+			return false, fmt.Errorf("%s: %w", e.describe(), err)
+		}
+		return ok, nil
+	}
+	v, err := w.ev.value(b.term, scope{before: before})
+	if errors.Is(err, errMissing) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", e.describe(), err)
+	}
+	if ok, err := w.inType(e, b.field, v, b.path); err != nil || !ok {
+		return false, err
+	}
+	if len(b.path) == 0 {
+		bound[read{name: b.field}.key()] = v
+		before[b.field] = v
+		return true, nil
+	}
+	bound[read{name: b.field, path: b.path}.key()] = v
+	before[b.field] = p.partsSoFar(b.field, p.rangingOf(prefix), bound)
+	if p.lastPart[b.field] == i {
+		if ok, err := w.inType(e, b.field, before[b.field], nil); err != nil || !ok {
+			return false, err
+		}
+		bound[read{name: b.field}.key()] = before[b.field]
+	}
+	return true, nil
+}
+
+// offers gives yield the values of the fields e receives from the state
+// sid holding vars, in the order of the product of the values the fields
+// range over, those the leading steps of the guard reject dropped
+// (csdfbmc/explore.py, _guarded_offers); the guard from the place
+// p.inside on is the caller's.
+func (w *walk) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(params map[string]*value.Value) (bool, error)) error {
+	groups := map[int][][2]int{}
+	for j, s := range p.steps[:p.inside] {
+		groups[s.depth] = append(groups[s.depth], [2]int{s.place, j})
+	}
+	stepAt := func(group [][2]int) stepFn {
+		return func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, error) {
+			params := p.params(e, prefix, bound)
+			rngs := p.rangingOf(prefix)
+			for f := range p.lastPart {
+				if _, ok := params[f]; !ok {
+					params[f] = p.partsSoFar(f, rngs, bound)
+				}
+			}
+			before := w.before(sid, vars, params)
+			for _, g := range group {
+				s := p.steps[g[1]]
+				ok, err := w.stepHolds(e, p, s.place, s.b, prefix, bound, before)
+				if err != nil || !ok {
+					return nil, err
+				}
+			}
+			return bound, nil
+		}
+	}
+	levels := make([]levelFn, len(p.levels))
+	for d, l := range p.levels {
+		vs := l.values
+		levels[d] = func([]*value.Value) []*value.Value { return vs }
+	}
+	if p.keyed != nil {
+		for d, l := range w.keyedLevels(sid, vars, p, p.keyed) {
+			levels[d] = l
+		}
+	}
+	for _, dr := range p.draws {
+		levels[dr.level] = w.drawn(sid, vars, p, dr)
+	}
+	if p.witness != nil {
+		for d, l := range w.witnessed(sid, vars, p, p.witness) {
+			levels[d] = l
+		}
+	}
+	steps := make([]stepFn, len(levels)+1)
+	for d := range steps {
+		if g, ok := groups[d]; ok {
+			steps[d] = stepAt(g)
+		}
+	}
+	return prunedProduct(levels, steps, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
+		return yield(p.params(e, prefix, bound))
+	})
+}
+
+// mapAt is the value of the term m over the state when it is a map; nil
+// when it is not one or reading it fails.
+func (w *walk) mapAt(sid string, vars []*value.Value, m clause.Term) *value.Value {
+	v, err := w.ev.value(m, scope{before: w.before(sid, vars, nil)})
+	if err != nil || v.Kind() != value.KindMap {
+		return nil
+	}
+	return v
+}
+
+// drawn is the level dr.level drawn from the map dr.m is at: its values
+// the map has as keys, in their order; the whole level when the term is no
+// map.
+func (w *walk) drawn(sid string, vars []*value.Value, p *plan, dr draw) levelFn {
+	vs := p.levels[dr.level].values
+	mv := w.mapAt(sid, vars, dr.m)
+	if mv == nil {
+		return func([]*value.Value) []*value.Value { return vs }
+	}
+	kept := keysAmong(vs, mv)
+	return func([]*value.Value) []*value.Value { return kept }
+}
+
+// keyedLevels are the levels of the parts of k's field drawn from the keys
+// of its map; none when the term is no map.
+func (w *walk) keyedLevels(sid string, vars []*value.Value, p *plan, k *keyedDraw) map[int]levelFn {
+	mv := w.mapAt(sid, vars, k.m)
+	if mv == nil {
+		return nil
+	}
+	var entries []map[int]*value.Value
+	for key := range mv.Entries() {
+		if key.Kind() != value.KindMap {
+			continue
+		}
+		e := map[int]*value.Value{}
+		ok := true
+		for i, d := range k.levels {
+			v, has := key.Get(k.keys[i])
+			if !has {
+				ok = false
+				break
+			}
+			e[d] = v
+		}
+		if ok {
+			entries = append(entries, e)
+		}
+	}
+	values := map[int][]*value.Value{}
+	for _, d := range k.levels {
+		values[d] = p.levels[d].values
+	}
+	return entryLevels(values, entries)
+}
+
+// witnessed are the levels wd binds drawn from the entries of its map;
+// none when the term is no map, the type has no carrier, or a term fails
+// other than by reading an entry its map does not have.
+func (w *walk) witnessed(sid string, vars []*value.Value, p *plan, wd *witnessDraw) map[int]levelFn {
+	before := w.before(sid, vars, nil)
+	mv := w.mapAt(sid, vars, wd.m)
+	if mv == nil {
+		return nil
+	}
+	js, err := w.ev.carrier(wd.typ)
+	if err != nil {
+		return nil
+	}
+	var entries []map[int]*value.Value
+	for _, j := range js {
+		if _, ok := mv.Get(j); !ok {
+			continue
+		}
+		e := map[int]*value.Value{}
+		missing := false
+		for i, t := range wd.terms {
+			v, err := w.ev.value(t, scope{before: before, bound: []*value.Value{j}})
+			if errors.Is(err, errMissing) {
+				missing = true
+				break
+			}
+			if err != nil {
+				return nil
+			}
+			e[wd.levels[i]] = v
+		}
+		if !missing {
+			entries = append(entries, e)
+		}
+	}
+	values := map[int][]*value.Value{}
+	for _, d := range wd.levels {
+		values[d] = p.levels[d].values
+	}
+	return entryLevels(values, entries)
+}

@@ -95,6 +95,7 @@ type walk struct {
 	env     map[string]bool
 	types   typeSet
 	wider   *walk // the walk over the values beyond the samples, made at the first state with no way out
+	plans   map[planKey]*plan
 	visited *value.Visited
 	parents []parent
 	result  Result
@@ -124,6 +125,7 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 // setTypes has the walk range over the values of ts.
 func (w *walk) setTypes(ts typeSet) {
 	w.types = ts
+	w.plans = map[planKey]*plan{}
 	w.ev = &evaluator{lits: w.m.lits, atoms: newAsked(w.side, w.checks.Environment, w.env, ts.carrier, w.m.seen), carrier: ts.carrier, familyAt: w.m.familyAt}
 }
 
@@ -337,38 +339,25 @@ func (w *walk) transitions(s value.State) ([]transition, error) {
 // step and those of the variables of e.dst its post allows, until yield
 // says to stop.
 func (w *walk) steps(sid string, vars []*value.Value, e *edge, yield func(before map[string]*value.Value, afters [][]*value.Value) (bool, error)) error {
-	var params []string
-	var levels [][]*value.Value
-	for _, p := range e.received() {
-		vs, err := w.ev.carrier(e.fieldType(p))
-		if err != nil {
-			return fmt.Errorf("%s: nothing determines the field %s, so it ranges over its type %s: %w", e.describe(), p, e.fieldType(p), err)
-		}
-		params = append(params, p)
-		levels = append(levels, vs)
+	p, err := w.planOf(sid, e)
+	if err != nil {
+		return err
 	}
-	for choice := range product(levels) {
-		given := make(map[string]*value.Value, len(params))
-		for j, p := range params {
-			given[p] = choice[j]
-		}
-		before := w.before(sid, vars, given)
-		ok, err := w.ev.holds(e.guard, scope{before: before})
+	return w.offers(sid, vars, e, p, func(params map[string]*value.Value) (bool, error) {
+		before := w.before(sid, vars, params)
+		ok, err := w.ev.holds(e.guard[min(p.inside, len(e.guard)):], scope{before: before})
 		if err != nil {
-			return fmt.Errorf("%s: %w", e.describe(), err)
+			return false, fmt.Errorf("%s: %w", e.describe(), err)
 		}
 		if !ok {
-			continue
+			return true, nil
 		}
 		afters, err := w.successorValues(e.post, before, e.dst, e.describe())
 		if err != nil {
-			return err
+			return false, err
 		}
-		if more, err := yield(before, afters); err != nil || !more {
-			return err
-		}
-	}
-	return nil
+		return yield(before, afters)
+	})
 }
 
 // enabling is the first step of e from s, as taken; empty when it has
