@@ -70,6 +70,10 @@ func (pr *printer) conjunct(f Formula, after rune) (string, error) {
 	return "", fmt.Errorf("clause.Print: unknown conjunct %#v", f)
 }
 
+// unhinted is the name an ∃ with no hint prints its variable with, the
+// first of v, v2, v3, … its scope leaves free (Fresh).
+const unhinted = "v"
+
 func (pr *printer) exists(e Exists) (string, error) {
 	taken := map[string]bool{}
 	for n := range pr.avoid {
@@ -78,7 +82,11 @@ func (pr *printer) exists(e Exists) (string, error) {
 	for _, n := range pr.scope {
 		taken[n] = true
 	}
-	name := Fresh(taken, e.Hint)
+	hint := e.Hint
+	if hint == "" {
+		hint = unhinted
+	}
+	name := Fresh(taken, hint)
 	pr.scope = append(pr.scope, name)
 	pr.body++
 	body, err := pr.and(e.Body, ')')

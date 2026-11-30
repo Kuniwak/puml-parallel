@@ -29,8 +29,10 @@ func wellFormed(f Formula) error {
 		}
 		return nil
 	case Exists:
-		if err := ident.Check(f.Hint); err != nil {
-			return fmt.Errorf("the hint of an ∃: %w", err)
+		if f.Hint != "" {
+			if err := ident.Check(f.Hint); err != nil {
+				return fmt.Errorf("the hint of an ∃: %w", err)
+			}
 		}
 		if _, err := types.Parse(f.Type); err != nil {
 			return fmt.Errorf("the type of the ∃ %s: %w", f.Hint, err)
