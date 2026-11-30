@@ -103,3 +103,30 @@ func main() {
 		t.Errorf("want %q, got %q", want, got)
 	}
 }
+
+func TestTheProcessRefusesAValueOutsideTheTypeOfAField(t *testing.T) {
+	out := run(t, `@startuml Sink
+state "a" as a
+[*] --> a
+a --> a : in?m
+
+note as channels
+  channel in : Msg
+end note
+@enduml
+`, `package main
+
+import "fmt"
+
+type Msg int
+
+func main() {
+	env := StartSink()
+	i, _ := env.Choose(Offer{Channel: "in", Fields: []Field{Is(7)}}, Offer{Channel: "in", Fields: []Field{Is(Msg(7))}})
+	fmt.Println(i)
+}
+`)
+	if got, want := strings.TrimSpace(out), "1"; got != want {
+		t.Errorf("want %q, got %q", want, got)
+	}
+}

@@ -187,8 +187,8 @@ func (g *generator) edge(e core.Edge) (offer, step string, err error) {
 	}
 	var o strings.Builder
 	fmt.Fprintf(&o, "Offer{Channel: %q, Fields: []Field{%s}", e.Event.Channel, strings.Join(fields, ", "))
-	if len(e.Guard.Conjuncts) > 0 {
-		fmt.Fprintf(&o, ", Guard: func(vs []any) bool {\n%sreturn %s\n}", g.bindings(e, gsc.used), cond)
+	if checks := g.checkedBindings(e, gsc.used); checks != "" || len(e.Guard.Conjuncts) > 0 {
+		fmt.Fprintf(&o, ", Guard: func(vs []any) bool {\n%sreturn %s\n}", checks, cond)
 	}
 	o.WriteString("},\n")
 
@@ -198,6 +198,29 @@ func (g *generator) edge(e core.Edge) (offer, step string, err error) {
 		return "", "", err
 	}
 	return o.String(), g.bindings(e, psc.used) + "s = " + next + "\n", nil
+}
+
+// checkedBindings declare the fields of e that used holds, from the values
+// vs, and return false from the guard when a value received is not of the
+// type of its field, which the process does not offer.
+func (g *generator) checkedBindings(e core.Edge, used map[string]bool) string {
+	var b strings.Builder
+	for i, f := range e.Event.Fields {
+		if f.Send {
+			continue
+		}
+		t := g.d.Channels[e.Event.Channel][i]
+		switch {
+		case t.IsAny() && used[f.Name]:
+			fmt.Fprintf(&b, "%s := vs[%d]\n", localName(f.Name), i)
+		case t.IsAny():
+		case used[f.Name]:
+			fmt.Fprintf(&b, "%s, ok := vs[%d].(%s)\nif !ok {\nreturn false\n}\n", localName(f.Name), i, goType(t))
+		default:
+			fmt.Fprintf(&b, "if _, ok := vs[%d].(%s); !ok {\nreturn false\n}\n", i, goType(t))
+		}
+	}
+	return b.String()
 }
 
 // bindings declare the fields of e that used holds, from the values vs.

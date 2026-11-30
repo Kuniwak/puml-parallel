@@ -36,7 +36,7 @@ func memberName(name string) string {
 
 // generatedLocals are the local variables generated code declares itself,
 // which a field of an event is named apart from.
-var generatedLocals = map[string]bool{"s": true, "p": true, "i": true, "vs": true}
+var generatedLocals = map[string]bool{"s": true, "p": true, "i": true, "vs": true, "ok": true}
 
 // localName is the name of a diagram, a field of an event, as a local Go
 // variable: the name, with _ after a Go keyword, a predeclared identifier
