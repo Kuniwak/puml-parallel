@@ -20,7 +20,7 @@ import (
 type MismatchError struct{ Other, Difference string }
 
 func (e MismatchError) Error() string {
-	return e.Other + " version is not the same diagram: " + e.Difference
+	return e.Other + " is not the same diagram: " + e.Difference
 }
 func (MismatchError) UserFacing() {}
 

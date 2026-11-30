@@ -29,7 +29,7 @@ type Clauses struct {
 // ProseOf is the clauses of prose, another version of d, by the edges of d
 // they belong to, spelled in phrases, those of the language prose is in.
 func ProseOf(d, prose *core.Diagram, phrases animation.Phrases) (*Prose, error) {
-	pairs, err := twin.Pair(d, prose, "the prose")
+	pairs, err := twin.Pair(d, prose, "the prose version")
 	if err != nil {
 		return nil, err
 	}

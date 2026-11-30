@@ -332,7 +332,7 @@ func TestATwinOfAnotherDiagramIsRefused(t *testing.T) {
 
 	_, err = Generate(d, Options{Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": other}})
 
-	if want := "the python twin version is not the same diagram: the diagram has 2 edges, the python twin 1"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "the python twin is not the same diagram: the diagram has 2 edges, the python twin 1"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %v, want one saying %q", err, want)
 	}
 }
