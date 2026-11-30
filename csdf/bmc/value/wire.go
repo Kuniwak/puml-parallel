@@ -175,37 +175,43 @@ func writeWire(b *bytes.Buffer, v *Value) error {
 	case KindString:
 		s, _ := json.Marshal(v.str)
 		b.Write(s)
-	case KindTuple, KindSet:
-		b.WriteString(`{"` + map[Kind]string{KindTuple: "tuple", KindSet: "set"}[v.kind] + `":[`)
-		for i, e := range v.elems {
-			if i > 0 {
-				b.WriteByte(',')
-			}
-			if err := writeWire(b, e); err != nil {
-				return err
-			}
-		}
-		b.WriteString("]}")
+	case KindTuple:
+		return writeTagged(b, "tuple", v.elems, func(e *Value) error { return writeWire(b, e) })
+	case KindSet:
+		return writeTagged(b, "set", v.elems, func(e *Value) error { return writeWire(b, e) })
 	case KindMap:
-		b.WriteString(`{"map":[`)
-		for i, k := range v.elems {
-			if i > 0 {
-				b.WriteByte(',')
-			}
+		return writeTagged(b, "map", v.elems, func(k *Value) error {
 			b.WriteByte('[')
 			if err := writeWire(b, k); err != nil {
 				return err
 			}
+			val, _ := v.Get(k)
 			b.WriteByte(',')
-			if err := writeWire(b, v.vals[i]); err != nil {
+			if err := writeWire(b, val); err != nil {
 				return err
 			}
 			b.WriteByte(']')
-		}
-		b.WriteString("]}")
+			return nil
+		})
 	default:
 		return fmt.Errorf("%v is not a value the protocol carries", v)
 	}
+	return nil
+}
+
+// writeTagged writes {"tag":[...]}, its items written by write, one for
+// each of elems.
+func writeTagged(b *bytes.Buffer, tag string, elems []*Value, write func(*Value) error) error {
+	b.WriteString(`{"` + tag + `":[`)
+	for i, e := range elems {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		if err := write(e); err != nil {
+			return err
+		}
+	}
+	b.WriteString("]}")
 	return nil
 }
 
