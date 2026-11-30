@@ -130,7 +130,6 @@ func mustNumber(v *value.Value, what string) *value.Value {
 	return v
 }
 
-
 // float is the number v as a float, for the operation what.
 func float(v *value.Value, what string) float64 {
 	f, _ := value.AsBigFloat(mustNumber(v, what)).Float64()

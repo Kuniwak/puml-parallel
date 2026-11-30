@@ -47,4 +47,3 @@ func Gt(a, b *value.Value) bool { return Cmp(a, b) > 0 }
 
 // Ge is a >= b by Cmp.
 func Ge(a, b *value.Value) bool { return Cmp(a, b) >= 0 }
-
