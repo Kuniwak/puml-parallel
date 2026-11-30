@@ -51,6 +51,12 @@ func TestCheckRefusesWhatCsdfbmcRefuses(t *testing.T) {
 			m.Types["N"] = Sample(Record(Field{Name: "id", Domain: ids()}), Record(Field{Name: "id", Domain: Listed(value.String("b"), value.String("c"))}))
 		}, "beyond"},
 		{"a sample with an on_demand_record beyond", func(m *Module) { m.Types["N"] = Sample(ids(), OnDemandRecord(Field{Name: "id", Domain: ids()})) }, "on_demand_record"},
+		{"a record with a field given twice", func(m *Module) {
+			m.Types["R"] = Record(Field{Name: "id", Domain: ids()}, Field{Name: "id", Domain: ids()})
+		}, "id"},
+		{"an on_demand_record with a field given twice", func(m *Module) {
+			m.Types["Big"] = OnDemandRecord(Field{Name: "id", Domain: ids()}, Field{Name: "id", Domain: ids()})
+		}, "id"},
 		{"a record of an on_demand_record", func(m *Module) { m.Types["R"] = Record(Field{Name: "x", Domain: OnDemandRecord()}) }, "on_demand_record"},
 		{"a partial map of an on_demand_record", func(m *Module) { m.Types["M"] = PartialMap(OnDemandRecord(), ids(), -1) }, "on_demand_record"},
 		{"the type any", func(m *Module) { m.Types["any"] = ids() }, "any"},

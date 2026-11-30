@@ -137,8 +137,9 @@ func Leave() Given { return Given{leave: true} }
 const anyType = "any"
 
 // Check says why m is not a checks module csdfbmc.checks would load, or
-// nil: a sample needs values beyond it, none of them of it; a record or a
-// partial map is not built of an on_demand_record; TYPES does not declare
+// nil: a sample needs values beyond it, none of them of it; a record
+// names each field once; a record or a partial map is not built of an
+// on_demand_record; TYPES does not declare
 // any; SYMMETRIC names types of TYPES; each update, invariant and given
 // function has what gives it, and says what it reads.
 func (m Module) Check() error {
@@ -219,6 +220,9 @@ func (d Domain) check() error {
 		}
 		return values.check()
 	case record:
+		if err := checkFieldNames(d.fields); err != nil {
+			return err
+		}
 		for _, f := range d.fields {
 			if f.Domain.shape == onDemandRecord {
 				return fmt.Errorf("a record is given an on_demand_record for %s; build it by OnDemandRecord instead", f.Name)
@@ -228,6 +232,9 @@ func (d Domain) check() error {
 			}
 		}
 	case onDemandRecord:
+		if err := checkFieldNames(d.fields); err != nil {
+			return err
+		}
 		for _, f := range d.fields {
 			if err := f.Domain.check(); err != nil {
 				return err
@@ -253,4 +260,15 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+// checkFieldNames says why fields are not the fields of a record: a name
+// given twice.
+func checkFieldNames(fields []Field) error {
+	for i, f := range fields {
+		if slices.ContainsFunc(fields[:i], func(g Field) bool { return g.Name == f.Name }) {
+			return fmt.Errorf("a record is given the field %s twice", f.Name)
+		}
+	}
+	return nil
 }

@@ -210,10 +210,12 @@ type Module struct {
 ```
 
 `Module.Check` refuses what csdfbmc.checks refuses: a sample with no value
-beyond it, with a value of it beyond it or with an on_demand_record beyond it, a record or a partial map built
-of an on_demand_record, the type `any` in `Types`, a symmetric type
-`Types` has not, an update, an invariant or a given function with nothing
-to give it, an update or an invariant that does not say what it reads.
+beyond it, with a value of it beyond it or with an on_demand_record beyond
+it, a record or a partial map built of an on_demand_record, the type `any`
+in `Types`, a symmetric type `Types` has not, an update, an invariant or a
+given function with nothing to give it, an update or an invariant that
+does not say what it reads; and a record with a field given twice, which
+keyword arguments cannot write.
 
 ### TYPES
 
