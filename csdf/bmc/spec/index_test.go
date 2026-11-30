@@ -6,35 +6,30 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
 )
 
-func TestIndexReadsTheEntryOfAKey(t *testing.T) {
+// fieldOf is Field of the name the string k is, read as Index is.
+func fieldOf(c, k *value.Value) *value.Value { return Field(c, k.Str()) }
+
+func TestIndexAndFieldReadTheEntryOfAKey(t *testing.T) {
 	cases := []struct {
 		name string
+		read func(c, k *value.Value) *value.Value
 		c, k *value.Value
 		want *value.Value
 	}{
-		{"a map's entry", Dict(Str("a"), Int(1)), Str("a"), Int(1)},
-		{"a map keyed by a tuple", Dict(Tup(Int(1), Str("x")), Int(2)), Tup(Int(1), Str("x")), Int(2)},
-		{"a field of an instance", value.Rec("s0", Dict(Str("n"), Int(3))), Str("n"), Int(3)},
-		{"an element of a tuple", Tup(Str("a"), Str("b")), Int(1), Str("b")},
-		{"an element of a tuple from its end", Tup(Str("a"), Str("b")), Int(-1), Str("b")},
-		{"a character of a string", Str("añb"), Int(1), Str("ñ")},
+		{"a map's entry", Index, Dict(Str("a"), Int(1)), Str("a"), Int(1)},
+		{"a map keyed by a tuple", Index, Dict(Tup(Int(1), Str("x")), Int(2)), Tup(Int(1), Str("x")), Int(2)},
+		{"a field of an instance", Index, value.Rec("s0", Dict(Str("n"), Int(3))), Str("n"), Int(3)},
+		{"an element of a tuple", Index, Tup(Str("a"), Str("b")), Int(1), Str("b")},
+		{"an element of a tuple from its end", Index, Tup(Str("a"), Str("b")), Int(-1), Str("b")},
+		{"a character of a string", Index, Str("añb"), Int(1), Str("ñ")},
+		{"a field by its name", fieldOf, value.Rec("s0", Dict(Str("n"), Int(3))), Str("n"), Int(3)},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := Index(c.c, c.k); !value.Equal(got, c.want) {
-				t.Errorf("Index(%v, %v) = %v, want %v", c.c, c.k, got, c.want)
+			if got := c.read(c.c, c.k); !value.Equal(got, c.want) {
+				t.Errorf("read(%v, %v) = %v, want %v", c.c, c.k, got, c.want)
 			}
 		})
-	}
-}
-
-func TestFieldReadsTheEntryOfAName(t *testing.T) {
-	r := value.Rec("s0", Dict(Str("n"), Int(3)))
-	if got := Field(r, "n"); !value.Equal(got, Int(3)) {
-		t.Errorf("Field(%v, n) = %v, want 3", r, got)
-	}
-	if err := raised(func() { Field(r, "m") }); !IsKind(err, Missing) {
-		t.Errorf("Field(%v, m) raised %v, want a Missing", r, err)
 	}
 }
 
@@ -78,25 +73,27 @@ func TestGetReadsAKeyOrGivesTheDefault(t *testing.T) {
 	}
 }
 
-func TestIndexRaisesWhatItCannotRead(t *testing.T) {
+func TestIndexAndFieldRaiseWhatTheyCannotRead(t *testing.T) {
 	cases := []struct {
 		name string
+		read func(c, k *value.Value) *value.Value
 		c, k *value.Value
 		want Kind
 	}{
-		{"a key a map does not have", Dict(Str("a"), Int(1)), Str("b"), Missing},
-		{"a key of another kind", Dict(Int(1), Int(1)), value.Bool(true), Missing},
-		{"an int", Int(1), Int(0), TypeError},
-		{"an index out of a tuple", Tup(Int(1)), Int(1), ValueError},
-		{"an index out of a tuple from its end", Tup(Int(1)), Int(-2), ValueError},
-		{"a tuple read by a string", Tup(Int(1)), Str("a"), TypeError},
-		{"a field an instance has not", value.Rec("s0", Dict()), Str("n"), Missing},
+		{"a key a map does not have", Index, Dict(Str("a"), Int(1)), Str("b"), Missing},
+		{"a key of another kind", Index, Dict(Int(1), Int(1)), value.Bool(true), Missing},
+		{"an int", Index, Int(1), Int(0), TypeError},
+		{"an index out of a tuple", Index, Tup(Int(1)), Int(1), ValueError},
+		{"an index out of a tuple from its end", Index, Tup(Int(1)), Int(-2), ValueError},
+		{"a tuple read by a string", Index, Tup(Int(1)), Str("a"), TypeError},
+		{"a field an instance has not", Index, value.Rec("s0", Dict()), Str("n"), Missing},
+		{"a field by a name it has not", fieldOf, value.Rec("s0", Dict(Str("n"), Int(3))), Str("m"), Missing},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			err := raised(func() { Index(c.c, c.k) })
+			err := raised(func() { c.read(c.c, c.k) })
 			if !IsKind(err, c.want) {
-				t.Errorf("Index(%v, %v) raised %v, want a %v", c.c, c.k, err, c.want)
+				t.Errorf("read(%v, %v) raised %v, want a %v", c.c, c.k, err, c.want)
 			}
 		})
 	}
