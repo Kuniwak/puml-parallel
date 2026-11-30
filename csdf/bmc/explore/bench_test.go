@@ -28,3 +28,12 @@ func benchmarkRun(b *testing.B, name string) {
 
 func BenchmarkRunPrinter(b *testing.B)      { benchmarkRun(b, "printer") }
 func BenchmarkRunPrinterRetry(b *testing.B) { benchmarkRun(b, "printer_retry") }
+func BenchmarkRunUser(b *testing.B)         { benchmarkRun(b, "user") }
+func BenchmarkRunUserVendingMachine(b *testing.B) {
+	benchmarkRun(b, "user_vending_machine")
+}
+func BenchmarkRunAttempts(b *testing.B) { benchmarkRun(b, "attempts") }
+func BenchmarkRunFields(b *testing.B)   { benchmarkRun(b, "fields") }
+func BenchmarkRunMembers(b *testing.B)  { benchmarkRun(b, "members") }
+func BenchmarkRunModes(b *testing.B)    { benchmarkRun(b, "modes") }
+func BenchmarkRunReceipts(b *testing.B) { benchmarkRun(b, "receipts") }
