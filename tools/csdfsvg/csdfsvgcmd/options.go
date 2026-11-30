@@ -25,7 +25,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 			w := flags.Output()
 			fmt.Fprintf(w, `Usage: csdfsvg [options] [layout.json]
 
-Writes the drawing csdflayout lays out as SVG, each shape as it is laid
+(beta) Writes the drawing csdflayout lays out as SVG, each shape as it is laid
 out. A state and an edge carry what PlantUML marks its own with
 (data-qualified-name, data-entity-1, data-entity-2, data-source-line), so a
 page that reads PlantUML's SVG, such as csdfreplweb's, reads this too.

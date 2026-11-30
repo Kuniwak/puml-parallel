@@ -83,12 +83,12 @@ func Registry() []toolsdoc.Entry {
 		},
 		{
 			Name:    "csdflayout",
-			Summary: "Lays out a state diagram written in the subset of PlantUML the diagrams are drawn in, and prints the drawing laid out as JSON.",
+			Summary: "(beta) Lays out a state diagram written in the subset of PlantUML the diagrams are drawn in, and prints the drawing laid out as JSON.",
 			Run:     tools.NewCommandFunc(csdflayoutcmd.NewParseOptionsFunc(), csdflayoutcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfsvg",
-			Summary: "Writes the drawing csdflayout lays out as SVG.",
+			Summary: "(beta) Writes the drawing csdflayout lays out as SVG.",
 			Run:     tools.NewCommandFunc(csdfsvgcmd.NewParseOptionsFunc(), csdfsvgcmd.NewMainFunc()),
 		},
 		{

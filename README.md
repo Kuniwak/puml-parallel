@@ -410,7 +410,11 @@ $ csdfreplweb -puml-exec "sh -c 'csdfdecorate examples/bmc/vending_stock_en.puml
 
 The output is for drawing only: its labels are no longer clauses.
 
-### Drawing a diagram without PlantUML
+### Drawing a diagram without PlantUML (beta)
+
+`csdflayout` and `csdfsvg` are in beta: what they draw and the JSON
+between them may change, and the tools still draw with PlantUML unless
+told otherwise (`-puml-exec`).
 
 `csdflayout` lays a diagram out and prints the drawing as JSON
 (`"kind": "csdf-layout"`, version 1): each state, edge, note and the title
