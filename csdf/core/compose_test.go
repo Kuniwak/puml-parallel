@@ -278,9 +278,11 @@ func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			// Execute
+			// Setup: the right side's n is renamed n2, of n's type.
 			env := bits()
 			env.Types["n2"] = env.Types["n"]
+
+			// Execute
 			composite, err := Compose(c.l, c.r, []string{"a"})
 			if err != nil {
 				t.Fatal(err)
