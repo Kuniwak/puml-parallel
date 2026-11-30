@@ -163,3 +163,19 @@ func TestEntriesOfAMapAreInTheOrderOfTheirKeys(t *testing.T) {
 		t.Errorf("keys = %v, want [a b]", keys)
 	}
 }
+
+func TestEqualComparesRecsByTheirStateAndFields(t *testing.T) {
+	fields := Map(Entry{String("n"), Int(0)})
+	r := Rec("s0", fields)
+	if !Equal(r, Rec("s0", Map(Entry{String("n"), Int(0)}))) {
+		t.Error("recs of one state and equal fields are two values")
+	}
+	for _, other := range []*Value{Rec("s1", fields), Rec("s0", Map(Entry{String("n"), Int(1)})), fields} {
+		if Equal(r, other) {
+			t.Errorf("Equal(%v, %v) = true", r, other)
+		}
+	}
+	if r.State() != "s0" || !Equal(r.Fields(), fields) {
+		t.Errorf("State, Fields = %q, %v", r.State(), r.Fields())
+	}
+}

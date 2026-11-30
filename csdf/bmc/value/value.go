@@ -22,6 +22,7 @@ const (
 	KindTuple
 	KindSet
 	KindMap
+	KindRec
 )
 
 // Value is an immutable value of the checker's model.
@@ -31,6 +32,7 @@ type Value struct {
 	str   string
 	elems []*Value // a tuple's or a set's elements, a map's keys
 	vals  []*Value // a map's values, vals[i] that of elems[i]
+	rec   *Value   // a rec's fields
 }
 
 // Null is the value null.
@@ -152,6 +154,19 @@ func (m *Value) find(key *Value) (int, bool) {
 	return slices.BinarySearchFunc(m.elems, key, Compare)
 }
 
+// Rec is an instance of a family: the state of its local diagram and the
+// map of its fields. The state is a position, not a value
+// (docs/CLAUSE_DESIGN.md, control state).
+func Rec(state string, fields *Value) *Value {
+	return &Value{kind: KindRec, str: state, rec: fields}
+}
+
+// State is the state of the rec r.
+func (r *Value) State() string { return r.str }
+
+// Fields is the map of the fields of the rec r.
+func (r *Value) Fields() *Value { return r.rec }
+
 // Str is the text of the string v.
 func (v *Value) Str() string { return v.str }
 
@@ -162,7 +177,8 @@ func (v *Value) Len() int { return len(v.elems) }
 // Equal says whether a and b are one value: of one kind, with equal parts.
 func Equal(a, b *Value) bool {
 	return a.kind == b.kind && a.num == b.num && a.str == b.str &&
-		slices.EqualFunc(a.elems, b.elems, Equal) && slices.EqualFunc(a.vals, b.vals, Equal)
+		slices.EqualFunc(a.elems, b.elems, Equal) && slices.EqualFunc(a.vals, b.vals, Equal) &&
+		(a.rec == nil) == (b.rec == nil) && (a.rec == nil || Equal(a.rec, b.rec))
 }
 
 // Compare orders values totally, in an order that is the same in every
@@ -181,6 +197,11 @@ func Compare(a, b *Value) int {
 		return cmp.Compare(a.num, b.num)
 	case KindString:
 		return strings.Compare(a.str, b.str)
+	case KindRec:
+		if c := strings.Compare(a.str, b.str); c != 0 {
+			return c
+		}
+		return Compare(a.rec, b.rec)
 	}
 	if c := slices.CompareFunc(a.elems, b.elems, Compare); c != 0 {
 		return c
