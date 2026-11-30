@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="214" height="465.5" viewBox="0 0 214 465.5" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
+<g class="entity" id="ent0001" data-qualified-name="s0" data-source-line="3">
+<rect x="12" y="66" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="24.16" y="86" font-size="14" textLength="25.68" lengthAdjust="spacing" xml:space="preserve"><tspan>0 回</tspan></text>
+</g>
+<g class="entity" id="ent0002" data-qualified-name="s1" data-source-line="4">
+<rect x="12" y="185.1" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="24.16" y="205.1" font-size="14" textLength="25.68" lengthAdjust="spacing" xml:space="preserve"><tspan>1 回</tspan></text>
+</g>
+<g class="entity" id="ent0003" data-qualified-name="s2" data-source-line="5">
+<rect x="12" y="304.2" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="24.16" y="324.2" font-size="14" textLength="25.68" lengthAdjust="spacing" xml:space="preserve"><tspan>2 回</tspan></text>
+</g>
+<g class="entity" id="ent0004" data-qualified-name="s3" data-source-line="6">
+<rect x="12" y="423.3" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="24.16" y="443.3" font-size="14" textLength="25.68" lengthAdjust="spacing" xml:space="preserve"><tspan>3 回</tspan></text>
+</g>
+<g class="start_entity" id="ent0005" data-qualified-name=".start.">
+<ellipse cx="37" cy="21" rx="9" ry="9" fill="#181818"/>
+</g>
+<g class="link" id="lnk0001" data-entity-1="ent0005" data-entity-2="ent0001" data-source-line="8">
+<path d="M37 30L37 57" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="37,66 33.5,57 40.5,57" fill="#181818" stroke="#181818" stroke-width="1"/>
+</g>
+<g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0002" data-source-line="9">
+<path d="M37 96.2L37 132.2L37 149.1L37 176.1" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="37,185.1 33.5,176.1 40.5,176.1" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="42" y="145.2" font-size="13" textLength="52" lengthAdjust="spacing" xml:space="preserve"><tspan>カウント</tspan></text>
+</g>
+<g class="link" id="lnk0003" data-entity-1="ent0002" data-entity-2="ent0003" data-source-line="10">
+<path d="M37 215.3L37 251.3L37 268.2L37 295.2" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="37,304.2 33.5,295.2 40.5,295.2" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="42" y="264.3" font-size="13" textLength="52" lengthAdjust="spacing" xml:space="preserve"><tspan>カウント</tspan></text>
+</g>
+<g class="link" id="lnk0004" data-entity-1="ent0003" data-entity-2="ent0004" data-source-line="11">
+<path d="M37 334.4L37 370.4L37 387.3L37 414.3" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="37,423.3 33.5,414.3 40.5,414.3" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="42" y="383.4" font-size="13" textLength="52" lengthAdjust="spacing" xml:space="preserve"><tspan>カウント</tspan></text>
+</g>
+<g class="note" id="note0001" data-source-line="13">
+<polygon points="78,423.95 194,423.95 202,431.95 202,452.85 78,452.85" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
+<path d="M194 423.95L194 431.95L202 431.95" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="84" y="442.95" font-size="13" textLength="104" lengthAdjust="spacing" xml:space="preserve"><tspan>これが延々と続く</tspan></text>
+<line x1="78" y1="438.4" x2="62" y2="438.4" fill="none" stroke="#181818" stroke-width="0.5" stroke-dasharray="4 3"/>
+</g>
+</svg>

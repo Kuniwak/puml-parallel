@@ -1,0 +1,531 @@
+{
+ "kind": "csdf-layout",
+ "version": 1,
+ "width": 275.91,
+ "height": 444.7,
+ "font": {
+  "family": "Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif",
+  "mono": "Menlo, Consolas, 'Courier New', monospace",
+  "size": 13
+ },
+ "groups": [
+  {
+   "class": "entity",
+   "id": "ent0001",
+   "name": "a",
+   "line": 3,
+   "box": {
+    "x": 12,
+    "y": 166,
+    "w": 194.35,
+    "h": 91.6
+   },
+   "shapes": [
+    {
+     "kind": "rect",
+     "x": 12,
+     "y": 166,
+     "w": 194.35,
+     "h": 91.6,
+     "r": 10,
+     "fill": "#F1F1F1",
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "text",
+     "x": 84.75,
+     "y": 186,
+     "w": 48.85,
+     "size": 14,
+     "spans": [
+      {
+       "text": "Say \"hi\""
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 73.77,
+     "y": 204.2,
+     "w": 70.81,
+     "size": 14,
+     "spans": [
+      {
+       "text": "second line"
+      }
+     ]
+    },
+    {
+     "kind": "line",
+     "x1": 12,
+     "y1": 214.4,
+     "x2": 206.35,
+     "y2": 214.4,
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "text",
+     "x": 22,
+     "y": 232.4,
+     "w": 6,
+     "size": 12,
+     "spans": [
+      {
+       "text": "x",
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 28,
+     "y": 232.4,
+     "w": 28.68,
+     "size": 12,
+     "spans": [
+      {
+       "text": " : Nat",
+       "color": "#555555"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 22,
+     "y": 248,
+     "w": 174.35,
+     "size": 12,
+     "spans": [
+      {
+       "text": "a free description, "
+      },
+      {
+       "text": "bold",
+       "bold": true
+      },
+      {
+       "text": " and "
+      },
+      {
+       "text": "italic",
+       "italic": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "entity",
+   "id": "ent0002",
+   "name": "b",
+   "line": 6,
+   "box": {
+    "x": 84.17,
+    "y": 346.5,
+    "w": 50,
+    "h": 30.2
+   },
+   "shapes": [
+    {
+     "kind": "rect",
+     "x": 84.17,
+     "y": 346.5,
+     "w": 50,
+     "h": 30.2,
+     "r": 10,
+     "fill": "#F1F1F1",
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "text",
+     "x": 105.28,
+     "y": 366.5,
+     "w": 7.78,
+     "size": 14,
+     "spans": [
+      {
+       "text": "b"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "start_entity",
+   "id": "ent0003",
+   "name": ".start.",
+   "box": {
+    "x": 100.17,
+    "y": 42.2,
+    "w": 18,
+    "h": 18
+   },
+   "shapes": [
+    {
+     "kind": "ellipse",
+     "cx": 109.17,
+     "cy": 51.2,
+     "rx": 9,
+     "ry": 9,
+     "fill": "#181818"
+    }
+   ]
+  },
+  {
+   "class": "end_entity",
+   "id": "ent0004",
+   "name": ".end.",
+   "box": {
+    "x": 99.17,
+    "y": 412.7,
+    "w": 20,
+    "h": 20
+   },
+   "shapes": [
+    {
+     "kind": "ellipse",
+     "cx": 109.17,
+     "cy": 422.7,
+     "rx": 10,
+     "ry": 10,
+     "fill": "#FFFFFF",
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "ellipse",
+     "cx": 109.17,
+     "cy": 422.7,
+     "rx": 6,
+     "ry": 6,
+     "fill": "#181818"
+    }
+   ]
+  },
+  {
+   "class": "link",
+   "id": "lnk0001",
+   "from": "ent0003",
+   "to": "ent0001",
+   "line": 7,
+   "box": {
+    "x": 109.17,
+    "y": 60.2,
+    "w": 154.74,
+    "h": 96.8
+   },
+   "label": {
+    "x": 114.17,
+    "y": 96.2,
+    "w": 149.74,
+    "h": 33.8
+   },
+   "shapes": [
+    {
+     "kind": "path",
+     "d": [
+      {
+       "op": "M",
+       "pts": [
+        {
+         "x": 109.17,
+         "y": 60.2
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 109.17,
+         "y": 96.2
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 109.17,
+         "y": 130
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 109.17,
+         "y": 157
+        }
+       ]
+      }
+     ],
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 109.17,
+       "y": 166
+      },
+      {
+       "x": 105.67,
+       "y": 157
+      },
+      {
+       "x": 112.67,
+       "y": 157
+      }
+     ],
+     "fill": "#181818",
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "text",
+     "x": 114.17,
+     "y": 109.2,
+     "w": 149.74,
+     "size": 13,
+     "spans": [
+      {
+       "text": "mono",
+       "mono": true
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "under",
+       "underline": true
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "strike",
+       "strike": true
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "small",
+       "size": 9
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "red",
+       "color": "Red"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 197.43,
+     "y": 126.1,
+     "w": 66.48,
+     "size": 13,
+     "spans": [
+      {
+       "text": "**not bold**"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "link",
+   "id": "lnk0002",
+   "from": "ent0001",
+   "to": "ent0002",
+   "line": 8,
+   "box": {
+    "x": 109.17,
+    "y": 257.6,
+    "w": 78.72,
+    "h": 79.9
+   },
+   "label": {
+    "x": 114.17,
+    "y": 293.6,
+    "w": 73.72,
+    "h": 16.9
+   },
+   "shapes": [
+    {
+     "kind": "path",
+     "d": [
+      {
+       "op": "M",
+       "pts": [
+        {
+         "x": 109.17,
+         "y": 257.6
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 109.17,
+         "y": 293.6
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 109.17,
+         "y": 310.5
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 109.17,
+         "y": 337.5
+        }
+       ]
+      }
+     ],
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 109.17,
+       "y": 346.5
+      },
+      {
+       "x": 105.67,
+       "y": 337.5
+      },
+      {
+       "x": 112.67,
+       "y": 337.5
+      }
+     ],
+     "fill": "#181818",
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "text",
+     "x": 114.17,
+     "y": 306.6,
+     "w": 73.72,
+     "size": 13,
+     "spans": [
+      {
+       "text": "a \u003c b \u0026 c \u003e d"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "link",
+   "id": "lnk0003",
+   "from": "ent0002",
+   "to": "ent0004",
+   "line": 9,
+   "box": {
+    "x": 109.17,
+    "y": 376.7,
+    "w": 0,
+    "h": 27
+   },
+   "shapes": [
+    {
+     "kind": "path",
+     "d": [
+      {
+       "op": "M",
+       "pts": [
+        {
+         "x": 109.17,
+         "y": 376.7
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 109.17,
+         "y": 403.7
+        }
+       ]
+      }
+     ],
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 109.17,
+       "y": 412.7
+      },
+      {
+       "x": 105.67,
+       "y": 403.7
+      },
+      {
+       "x": 112.67,
+       "y": 403.7
+      }
+     ],
+     "fill": "#181818",
+     "stroke": "#181818",
+     "strokeWidth": 1
+    }
+   ]
+  },
+  {
+   "class": "title",
+   "id": "title",
+   "box": {
+    "x": 44.57,
+    "y": 12,
+    "w": 186.77,
+    "h": 18.2
+   },
+   "shapes": [
+    {
+     "kind": "text",
+     "x": 44.57,
+     "y": 26,
+     "w": 186.77,
+     "size": 14,
+     "spans": [
+      {
+       "text": "Every",
+       "bold": true
+      },
+      {
+       "text": " mark \u0026 \"quote\" \u003cit's\u003e",
+       "bold": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
