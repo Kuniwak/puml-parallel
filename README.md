@@ -1803,8 +1803,14 @@ the receiver sees the value. The types the diagram names are the Go types
 of those names, which another file of the package declares; `any` is `any`
 and `K ⇸ V` is `map[K]V`.
 
-A clause is translated where it is formal: `@eq` and `@ne`, and in a post an
-equality giving a variable after the step its value. A variable a post
+A clause is translated where it is formal: `@eq`, `@ne`, `@in`, `@notin`,
+`@empty` and entries `m[k]`, and in a post an equality giving a variable or
+an entry after the step its value, `@update`, `@empty` and `@frame` of a
+map after the step, and `@notin` removing one of its entries. A conjunct
+reading an entry its map has not is false (docs/CLAUSE_DESIGN.md),
+and a map is never changed in place. One entry of a map is written in a
+step at most; a key a `@frame` leaves free and no conjunct writes keeps its
+value, and a map no clause gives starts empty. A variable a post
 leaves free keeps its value, which refines the diagram, and a conjunct of a
 post that reads no value after the step is checked with the guard, since an
 edge whose post nothing satisfies is not taken. Every atom calls a function
@@ -1829,7 +1835,7 @@ its hiding with no party above it, as `csdfcomp` composes the diagrams.
 `Start<Name>` is named after the tree's file. A formal twin of a tree is a
 tree of the same shape whose `REFER`s name the twins of the diagrams.
 
-End edges, the map builtins, `∃` and promoted diagrams are refused as not
+End edges, `@at`, `∃` and promoted diagrams are refused as not
 implemented yet, and so is a hidden channel with a field no process under
 its hiding sends, whose value the hiding would choose.
 
