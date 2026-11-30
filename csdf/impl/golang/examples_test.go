@@ -1,0 +1,175 @@
+package golang
+
+import (
+	"fmt"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v9/csdf"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/lts"
+)
+
+// The classic CSP programs under examples/impl, whose diagrams write their
+// atoms in Go and are so their own formal twins in Go.
+
+// exampleTree is the composition tree tree.json under examples/impl/dir,
+// and what reads its REFER paths.
+func exampleTree(t *testing.T, dir string) (csdf.Expr, coreio.Loader) {
+	t.Helper()
+	path := filepath.Join("..", "..", "..", "examples", "impl", dir, dir+".json")
+	expr, err := csdf.ParseExpr([]byte(example(filepath.Join(dir, dir+".json"))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return expr, coreio.FileLoader(filepath.Dir(path))
+}
+
+// runExample generates the program of the tree of examples/impl/dir, its
+// own twin in Go, in the package main, builds it with driver, and is what
+// it prints.
+func runExample(t *testing.T, dir, driver string) string {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("builds a Go program")
+	}
+	expr, load := exampleTree(t, dir)
+	src, err := GenerateTree(expr, load, TreeOptions{Package: "main", Name: "System", Formal: map[string]FormalTree{"go": {Expr: expr, Load: load}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return build(t, src, driver)
+}
+
+// exampleSpec is the meaning of the tree of examples/impl/dir, as csdf/core
+// composes and expands it with env.
+func exampleSpec(t *testing.T, dir string, env core.Env) *lts.LTS {
+	t.Helper()
+	expr, load := exampleTree(t, dir)
+	composed, err := coreio.ComposeTree(expr, load)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec, err := core.Expand(composed, env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return spec
+}
+
+// nats are the values of Nat from lo to hi.
+func nats(lo, hi int) []core.Value {
+	var out []core.Value
+	for n := lo; n <= hi; n++ {
+		out = append(out, n)
+	}
+	return out
+}
+
+func TestTheSieveSaysThePrimesOfTheNumbersItIsGivenInOrder(t *testing.T) {
+	// Execute: 2 to 30 into a sieve of four cells, which says the first
+	// four primes and drops what passes its last cell.
+	out := runExample(t, "sieve", `package main
+
+import "fmt"
+
+type Nat = int
+
+func main() {
+	env := StartSystem()
+	next, primes := 2, []any{}
+	for len(primes) < 4 {
+		offers := []Offer{{Channel: "prime", Fields: []Field{Any}}}
+		if next <= 30 {
+			offers = append(offers, Offer{Channel: "c1", Fields: []Field{Is(next)}})
+		}
+		i, vs := env.Choose(offers...)
+		if i == 0 {
+			primes = append(primes, vs[0])
+		} else {
+			next++
+		}
+	}
+	fmt.Println(primes...)
+}
+`)
+
+	// Assert
+	if got, want := strings.TrimSpace(out), "2 3 5 7"; got != want {
+		t.Errorf("want %q, got %q", want, got)
+	}
+}
+
+func TestTheSieveRefinesItsDiagrams(t *testing.T) {
+	// Setup: the specification, as csdf/core means the diagrams.
+	spec := exampleSpec(t, "sieve", core.Env{
+		Types: map[string][]core.Value{"Nat": nats(2, 5)},
+		Atoms: map[string]func([]core.Value) bool{
+			"#0 % #1 == 0": func(a []core.Value) bool { return a[0].(int)%a[1].(int) == 0 },
+			"#0 % #1 != 0": func(a []core.Value) bool { return a[0].(int)%a[1].(int) != 0 },
+		},
+	})
+
+	// Execute and assert: once 2 is said a prime, 4 is dropped.
+	var offers []string
+	for _, n := range nats(2, 5) {
+		offers = append(offers, `{Channel: "c1", Fields: []Field{Is(`+fmt.Sprint(n)+`)}}`)
+	}
+	driver := randomDriver("StartSystem", "type Nat = int", append(offers, `{Channel: "prime", Fields: []Field{Any}}`)...)
+	assertRunsAreTracesOf(t, spec, []string{"c1.2", "prime.2", "c1.4", "prime.4"}, "prime.", func() string {
+		return runExample(t, "sieve", driver)
+	})
+}
+
+func TestTheSortingPipelineSaysTheNumbersItIsGivenLargestFirstAndTerminates(t *testing.T) {
+	// Execute: three numbers into a pipeline of three cells, then a flush.
+	out := runExample(t, "sort", `package main
+
+import "fmt"
+
+type Nat = int
+
+func main() {
+	env := StartSystem()
+	for _, n := range []int{5, 9, 3} {
+		env.Choose(Offer{Channel: "s1", Fields: []Field{Is(n)}})
+	}
+	env.Choose(Offer{Channel: "f1"})
+	for range 3 {
+		_, vs := env.Choose(Offer{Channel: "out", Fields: []Field{Any}})
+		fmt.Print(vs[0], " ")
+	}
+	env.Choose(Offer{Channel: Tick})
+	fmt.Println(Tick)
+}
+`)
+
+	// Assert
+	if got, want := strings.TrimSpace(out), "9 5 3 ✓"; got != want {
+		t.Errorf("want %q, got %q", want, got)
+	}
+}
+
+func TestTheSortingPipelineRefinesItsDiagrams(t *testing.T) {
+	// Setup: the specification, as csdf/core means the diagrams.
+	spec := exampleSpec(t, "sort", core.Env{
+		Types: map[string][]core.Value{"Nat": nats(0, 2)},
+		Atoms: map[string]func([]core.Value) bool{
+			"#0 > #1":  func(a []core.Value) bool { return a[0].(int) > a[1].(int) },
+			"#0 <= #1": func(a []core.Value) bool { return a[0].(int) <= a[1].(int) },
+		},
+	})
+
+	// Execute and assert: the largest number given is said first.
+	var offers []string
+	for _, n := range nats(0, 2) {
+		offers = append(offers, `{Channel: "s1", Fields: []Field{Is(`+fmt.Sprint(n)+`)}}`)
+	}
+	driver := randomDriver("StartSystem", "type Nat = int", append(offers,
+		`{Channel: "f1"}`, `{Channel: "out", Fields: []Field{Any}}`, `{Channel: Tick}`)...)
+	assertRunsAreTracesOf(t, spec, []string{"s1.0", "s1.2", "f1", "out.0"}, "out.", func() string {
+		return runExample(t, "sort", driver)
+	})
+}
