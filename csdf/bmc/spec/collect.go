@@ -49,13 +49,7 @@ func Each(c *value.Value, f func(x *value.Value) *value.Value) *value.Value {
 // Where is tuple(x for x in c if p(x)): the tuple of the elements of the
 // collection c p holds of, in order.
 func Where(c *value.Value, p func(x *value.Value) bool) *value.Value {
-	var out []*value.Value
-	for _, x := range Iter(c) {
-		if p(x) {
-			out = append(out, x)
-		}
-	}
-	return value.Tuple(out...)
+	return value.Tuple(filter(Iter(c), p)...)
 }
 
 // Sum is sum(c): the sum of the elements of the collection c by Add, from
