@@ -35,10 +35,12 @@ without walking any state (csdflint, given a glue):
   language in that role, as far as the glue can tell without values.
 
 Five more are optional, for a walk run outside Python, which asks the
-checks module (csdfbmc.checks) what it asks the glue, over the same
-session; a glue started with a checks module answers them
-(csdfbmc.checks_requests, csdfbmc.serve --checks), and its hello lists
-them all. They carry no atom. A BINDING is {NAME: VALUE, ...}: the ghosts
+checks module (csdfbmc.checks) with the same requests either way: over the
+glue's session, when the glue is started with the checks module
+(csdfbmc.serve --checks CHECKS MODULE), or over a session of a process of
+its own beside any glue (csdfbmc.serve --checks CHECKS), whose hello names
+no language, since it reads no atom (csdfbmc.checks_requests). The hello
+of either lists them all. They carry no atom. A BINDING is {NAME: VALUE, ...}: the ghosts
 by name and the state variables before the step, and on a step the
 event's parameters too, each instance of a family as the map of all its
 fields.
@@ -346,6 +348,26 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
             supports.append(op)
     return request_handler(language, {op: with_atom(r) for op, r in requests.items()}, supports,
                            with_atom(lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r}"}))
+
+
+def combined(first: Handle, second: Handle) -> Handle:
+    """The Handle of two that answer one session together: hello goes to
+    both, and names the language of first, listing what each supports; a
+    request goes to second when its hello lists the op, else to first."""
+    routed: set[str] = set()
+
+    def handle(request: dict) -> dict:
+        if request.get("op") != "hello":
+            return (second if request.get("op") in routed else first)(request)
+        answers = [first(request), second(request)]
+        for answer in answers:
+            if "error" in answer:
+                return answer
+        routed.clear()
+        routed.update(answers[1].get("supports", []))
+        supports = list(answers[0].get("supports", [])) + list(answers[1].get("supports", []))
+        return dict(answers[0], supports=supports) if supports else answers[0]
+    return handle
 
 
 def serve(handle: Handle, stdin, stdout) -> None:

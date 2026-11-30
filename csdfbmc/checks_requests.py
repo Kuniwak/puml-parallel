@@ -1,7 +1,6 @@
 """The requests of the evaluator protocol about the checks module
-(csdfbmc.protocol): a glue's handler and a checks module together answer
-what a walk run outside Python asks of both, as the walk in Python
-computes it (csdfbmc.explore).
+(csdfbmc.protocol), answered as the walk in Python computes them
+(csdfbmc.explore), alone or combined with a glue (csdfbmc.protocol.combined).
 """
 from __future__ import annotations
 
@@ -10,12 +9,8 @@ from typing import Iterable
 from csdfbmc.checks import Checks, broken_invariants, ghosts_after, reads
 from csdfbmc.environment import over
 from csdfbmc.meaning import applied_value
-from csdfbmc.protocol import Handle
+from csdfbmc.protocol import PROTOCOL, Handle, request_handler
 from csdfbmc.values import OnDemandRecord, Sample, beyond_samples, freeze, listable, record_parts, samples_in
-
-# The requests about the checks module, in the order hello lists them.
-REQUESTS = ("checks", "decide", "apply", "ghosts", "invariants")
-
 
 def domain(values: Iterable) -> dict:
     """The values of a type of TYPES as the checks request describes them:
@@ -59,35 +54,18 @@ def describe(checks: Checks) -> dict:
     }
 
 
-def checks_handler(glue: Handle, checks: Checks) -> Handle:
-    """The Handle of glue that also answers the requests about checks."""
-    greeted: list[bool] = []
+def checks_handle(checks: Checks) -> Handle:
+    """The Handle that answers the requests about checks alone; its hello
+    names no language, since it reads no atom."""
     # What ENVIRONMENT gives; a function it leaves to --env is decided by
     # nothing here, and the walk gives it.
     decide = over(checks.environment, {}).decide
-
-    def handle(request: dict) -> dict:
-        op = request.get("op")
-        if op not in REQUESTS:
-            answer = glue(request)
-            if op == "hello" and "error" not in answer:
-                greeted[:] = [True]
-                return dict(answer, supports=list(answer.get("supports", [])) + list(REQUESTS))
-            return answer
-        if not greeted:
-            return {"error": "say hello first: the protocol is agreed on by hello"}
-        try:
-            if op == "checks":
-                return describe(checks)
-            if op == "decide":
-                return {"results": [decide(request["function"], tuple(vs)) for vs in request["values"]]}
-            if op == "apply":
-                return {"results": [applied_value(checks.environment, request["function"], tuple(vs)) for vs in request["values"]]}
-            if op == "ghosts":
-                return {"results": [list(ghosts_after(checks, request["event"], env)) for env in request["envs"]]}
-            if op == "invariants":
-                return {"results": [broken_invariants(checks, env) for env in request["envs"]]}
-        except Exception as e:  # what the checks module raised is the answer, reported with it
-            return {"error": f"{type(e).__name__}: {e}"}
-        return {"error": f"no request {op!r}"}
-    return handle
+    requests = {
+        "checks": lambda r: describe(checks),
+        "decide": lambda r: {"results": [decide(r["function"], tuple(vs)) for vs in r["values"]]},
+        "apply": lambda r: {"results": [applied_value(checks.environment, r["function"], tuple(vs)) for vs in r["values"]]},
+        "ghosts": lambda r: {"results": [list(ghosts_after(checks, r["event"], env)) for env in r["envs"]]},
+        "invariants": lambda r: {"results": [broken_invariants(checks, env) for env in r["envs"]]},
+    }
+    return request_handler(None, requests, list(requests),
+                           lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r} about the checks module"})

@@ -11,8 +11,8 @@ also answers the requests about the checks module CHECKS
 import sys
 
 from csdfbmc.checks import load_checks
-from csdfbmc.checks_requests import checks_handler
-from csdfbmc.protocol import module_handle, serve
+from csdfbmc.checks_requests import checks_handle
+from csdfbmc.protocol import combined, module_handle, serve
 
 USAGE = "usage: python -m csdfbmc.serve [--checks CHECKS] MODULE [ARGS...]"
 
@@ -25,7 +25,7 @@ def main(argv: list[str], stdin, stdout) -> None:
         raise SystemExit(USAGE)
     checks = None if path is None else load_checks(path)
     handle = module_handle(argv[0], argv[1:])
-    serve(handle if checks is None else checks_handler(handle, checks), stdin, stdout)
+    serve(handle if checks is None else combined(handle, checks_handle(checks)), stdin, stdout)
 
 
 if __name__ == "__main__":

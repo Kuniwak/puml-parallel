@@ -5,8 +5,8 @@ import json
 import unittest
 
 from csdfbmc.checks import Checks
-from csdfbmc.checks_requests import checks_handler
-from csdfbmc.protocol import serve
+from csdfbmc.checks_requests import checks_handle
+from csdfbmc.protocol import combined, serve
 from csdfbmc.python_glue import evaluator
 from csdfbmc.values import on_demand_record, record, sample
 
@@ -14,15 +14,25 @@ HELLO = {"op": "hello", "protocol": 3}
 
 
 def greeted(checks: Checks):
-    handle = checks_handler(evaluator([]), checks)
+    handle = checks_handle(checks)
     handle(HELLO)
     return handle
 
 
 class HelloTest(unittest.TestCase):
-    def test_hello_adds_the_requests_of_the_checks_to_those_of_the_glue(self):
+    def test_hello_of_the_checks_alone_lists_their_requests_and_names_no_language(self):
         # Setup
-        handle = checks_handler(evaluator([]), Checks(types={}))
+        handle = checks_handle(Checks(types={}))
+
+        # Execute
+        answer = handle(HELLO)
+
+        # Assert
+        self.assertEqual({"protocol": 3, "supports": ["checks", "decide", "apply", "ghosts", "invariants"]}, answer)
+
+    def test_hello_of_a_glue_combined_with_the_checks_names_the_glue_and_lists_both(self):
+        # Setup
+        handle = combined(evaluator([]), checks_handle(Checks(types={})))
 
         # Execute
         answer = handle(HELLO)
@@ -31,9 +41,21 @@ class HelloTest(unittest.TestCase):
         self.assertEqual({"language": "python", "protocol": 3,
                           "supports": ["symmetric", "lint", "checks", "decide", "apply", "ghosts", "invariants"]}, answer)
 
+    def test_a_combined_handle_routes_each_request_to_the_handle_that_answers_it(self):
+        # Setup
+        handle = combined(evaluator([]), checks_handle(Checks(types={"T": [1]})))
+        handle(HELLO)
+
+        # Execute
+        guard = handle({"op": "guard", "atom": {"text": ["", " > 0"], "holes": [0], "primed": [False]}, "values": [[1]]})
+        checks = handle({"op": "checks"})
+
+        # Assert
+        self.assertEqual(({"results": [True]}, {"T": {"domain": {"values": [1]}}}), (guard, checks["types"]))
+
     def test_a_request_before_hello_is_refused(self):
         # Setup
-        handle = checks_handler(evaluator([]), Checks(types={}))
+        handle = checks_handle(Checks(types={}))
 
         # Execute
         answer = handle({"op": "checks"})
@@ -124,7 +146,7 @@ class RequestsTest(unittest.TestCase):
 def over_lines(checks: Checks, requests: list[dict]) -> list[dict]:
     stdin = io.StringIO("".join(json.dumps(r) + "\n" for r in [HELLO] + requests))
     stdout = io.StringIO()
-    serve(checks_handler(evaluator([]), checks), stdin, stdout)
+    serve(combined(evaluator([]), checks_handle(checks)), stdin, stdout)
     return [json.loads(line) for line in stdout.getvalue().splitlines()][1:]
 
 
