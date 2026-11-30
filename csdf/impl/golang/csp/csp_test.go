@@ -184,3 +184,33 @@ func TestAFieldFromOthersRefusesTheEventWhenItHasNoValue(t *testing.T) {
 		t.Errorf("want tau, since c has no value of its field 1, got the offer %d", i)
 	}
 }
+
+func TestTickHappensOnlyWhenEveryPartyOffersItWhateverTheSynchronisationSet(t *testing.T) {
+	a, b := NewParty(), NewParty()
+	n := NewNetwork(Parallel(nil, a, b))
+
+	go a.Choose()
+	waitUntilWaiting(t, n, 1)
+	i, _ := b.Choose(Offer{Channel: Tick}, Offer{Channel: Tau})
+
+	if i != 1 {
+		t.Errorf("want tau, since a does not terminate, got the offer %d", i)
+	}
+}
+
+func TestTickHappensWhenEveryPartyOffersIt(t *testing.T) {
+	a, b := NewParty(), NewParty()
+	n := NewNetwork(Parallel(nil, a, b))
+
+	done := make(chan int)
+	go func() {
+		i, _ := a.Choose(Offer{Channel: Tick})
+		done <- i
+	}()
+	waitUntilWaiting(t, n, 1)
+	b.Choose(Offer{Channel: Tick})
+
+	if i := <-done; i != 0 {
+		t.Errorf("want a to take tick, got the offer %d", i)
+	}
+}

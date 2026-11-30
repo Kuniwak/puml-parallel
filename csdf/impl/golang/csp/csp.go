@@ -27,6 +27,11 @@ import (
 // Tau is the channel of the internal event, which its party takes alone.
 const Tau = "tau"
 
+// Tick is the channel of termination, ✓: every parallel synchronises on it,
+// whatever its set, so a process terminates once all its parties do, and no
+// hiding hides it. A party returns once it has taken it.
+const Tick = "✓"
+
 // Field is a field of an offer: one it sends, of the value Is gives, or one
 // it receives, Any.
 type Field struct {
@@ -93,7 +98,9 @@ func Parallel(sync []string, procs ...Process) Process {
 // Hide is proc with the channels chs hidden (CSP P \ chs): an event on one of
 // them happens within proc alone.
 func Hide(chs []string, proc Process) Process {
-	return &node{hidden: setOf(chs), children: []*node{proc.node()}}
+	hidden := setOf(chs)
+	delete(hidden, Tick)
+	return &node{hidden: hidden, children: []*node{proc.node()}}
 }
 
 func (n *node) node() *node { return n }
@@ -245,7 +252,7 @@ func (n *Network) candidates(nd *node, c string, p *Party, i int, o Offer) [][]c
 				return nil
 			}
 			return walk(nd.children[0])
-		case nd.sync[c]:
+		case nd.sync[c] || c == Tick:
 			out := [][]choice{nil}
 			for _, child := range nd.children {
 				sides := walk(child)
