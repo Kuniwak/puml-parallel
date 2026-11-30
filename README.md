@@ -1835,9 +1835,25 @@ its hiding with no party above it, as `csdfcomp` composes the diagrams.
 `Start<Name>` is named after the tree's file. A formal twin of a tree is a
 tree of the same shape whose `REFER`s name the twins of the diagrams.
 
-End edges, `@at`, `∃` and promoted diagrams are refused as not
-implemented yet, and so is a hidden channel with a field no process under
-its hiding sends, whose value the hiding would choose.
+A field received that the guard equates to a value, `c?x ; @eq(x, v)`,
+is sent by the process, as CSP has it, so a party receiving it takes the
+event too. An `∃` of a guard ranges over the values of its type that the
+function `ValuesOf<Type>` of the package gives, which another file declares
+as it declares the type; one over `any` or a map type is refused.
+
+A promoted diagram is read as `csdfpromote` expands it, its `!include`
+lines resolved under its directory, and named after its file, since the
+expansion has no name. An instance of a family is a `map[string]any` of the
+variables of its state by their names and of the state by the key
+`StateKey`, and the program declares the type of the instances so. An
+instance after a step holds each variable of its state the post gives, or
+keeps the value the guard says it holds before; one neither given nor
+kept is refused, since nothing chooses its value. The stubs of an edge the
+expansion made, which has no line, are named after its channel.
+
+End edges are refused as not implemented yet, and so is a hidden channel
+with a field no process under its hiding sends, whose value the hiding
+would choose.
 
 ## A tutorial of diagrams
 
