@@ -56,13 +56,34 @@ func Generate(d *core.Diagram, opts Options) ([]byte, error) {
 }
 
 // site is the edge a clause is on: its index among the edges of the
-// diagram, -1 for the start edge, and its line.
-type site struct{ edge, line int }
+// diagram, -1 for the start edge, its line, and its event and source. An
+// edge a promotion made has no line, 0, so it is said by its event.
+type site struct {
+	edge, line          int
+	event, channel, src string
+}
 
-func (s site) String() string { return fmt.Sprintf("line %d", s.line) }
+func (s site) String() string {
+	switch {
+	case s.line > 0:
+		return fmt.Sprintf("line %d", s.line)
+	case s.edge < 0:
+		return "the start edge"
+	}
+	return fmt.Sprintf("the edge %s from %s", s.event, s.src)
+}
 
-// tag is what the stubs of the atoms of the edge are named after.
-func (s site) tag() string { return fmt.Sprintf("L%d", s.line) }
+// tag is what the stubs of the atoms of the edge are named after: its
+// line, or else its channel.
+func (s site) tag() string {
+	switch {
+	case s.line > 0:
+		return fmt.Sprintf("L%d", s.line)
+	case s.edge < 0:
+		return "Start"
+	}
+	return exportedName(s.channel)
+}
 
 // NotImplementedError says a diagram uses what no program is generated of
 // yet.
@@ -291,7 +312,7 @@ func (g *process) run(b *strings.Builder) error {
 			if e.Src != st {
 				continue
 			}
-			at := site{edge: i, line: e.Line}
+			at := site{edge: i, line: e.Line, event: e.Event.Label(), channel: e.Event.Channel, src: e.Src}
 			offer, step, err := g.edge(at, e)
 			if err != nil {
 				return lineError{at: at, err: err}

@@ -860,3 +860,51 @@ func main() {
 		t.Errorf("want %q, got %q", want, got)
 	}
 }
+
+// generatePromoted is the program of the source of a promoted diagram,
+// whose !include lines read includes.
+func generatePromoted(t *testing.T, source string, includes map[string]string) ([]byte, error) {
+	t.Helper()
+	d, _, err := coreio.ReadExpandedBytes([]byte(source), coreio.SourcesIncluder(includes))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Generate(d, Options{Package: "library", Name: "Library"})
+}
+
+func TestTheStubsOfAnEdgeAPromotionMadeAreNamedAfterItsChannel(t *testing.T) {
+	src, err := generatePromoted(t, library, map[string]string{"MEMBER.puml": `@startuml MEMBER
+state "none" as memNone
+state "active" as memActive
+memActive : checkouts ; Nat
+[*] --> memNone
+memNone --> memActive : OPEN ; ; @eq(checkouts', 0)
+memActive --> memNone : CLOSE ; $checkouts is none
+@enduml
+`})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "func guardCLOSE("; !strings.Contains(string(src), want) {
+		t.Errorf("want %q in\n%s", want, src)
+	}
+}
+
+func TestAnEdgeAPromotionMadeIsSaidByItsEventAndSource(t *testing.T) {
+	_, err := generatePromoted(t, library, map[string]string{"MEMBER.puml": `@startuml MEMBER
+state "none" as memNone
+state "active" as memActive
+memActive : checkouts ; Nat
+[*] --> memNone
+memNone --> memActive : OPEN ; ; @ne(checkouts', 1)
+@enduml
+`})
+
+	if err == nil {
+		t.Fatal("want an error, got none")
+	}
+	if want := "the edge OPEN?id from running: "; !strings.Contains(err.Error(), want) {
+		t.Errorf("want %q in %q", want, err.Error())
+	}
+}
