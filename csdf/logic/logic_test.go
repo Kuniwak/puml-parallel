@@ -416,6 +416,20 @@ func TestRenameRenamesTheFreeVariablesOnly(t *testing.T) {
 	}
 }
 
+func TestRenameKeepsALiteral(t *testing.T) {
+	// Setup
+	n := mustNotation(t, logic.Connectives{And: " ∧ ", Or: " ∨ ", Not: "¬", Implies: " → ", Exists: "∃", Forall: "∀", True: "true", False: "false"})
+	x := logic.Var("x")
+
+	// Execute
+	got := logic.Rename(logic.Eq(x, logic.Literal("1")), map[logic.Var]logic.Var{x: "x@1"})
+
+	// Assert
+	if diff := cmp.Diff("x@1 = 1", n.Spell(got)); diff != "" {
+		t.Error(diff)
+	}
+}
+
 func TestRenameAvoidsCapture(t *testing.T) {
 	// Setup
 	n := mustNotation(t, logic.Connectives{And: " ∧ ", Or: " ∨ ", Not: "¬", Implies: " → ", Exists: "∃", Forall: "∀", True: "true", False: "false"})

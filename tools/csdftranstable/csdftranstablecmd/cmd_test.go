@@ -42,6 +42,20 @@ end note
 				"a\ta\t\"[\"\"g\"\"] → b\n[¬\"\"g\"\"] ×\"\n" +
 				"b\tb\t×\n",
 		},
+		"a post naming a literal": {
+			Stdin: `@startuml
+state "a" as a
+state "b" as b
+b : n ; Nat
+[*] --> a
+a --> b : go ; ; @eq(n', 1)
+@enduml
+`,
+			Args: []string{"-conditions", "enabling"},
+			WantStdout: "state\tname\tgo\n" +
+				"a\ta\t→ b\n" +
+				"b\tb\t×\n",
+		},
 		"-conditions enabling leaves out the postconditions nothing reads": {
 			Args: []string{"-conditions", "enabling", filepath.Join("testdata", "a.puml")},
 			WantStdout: "state\tname\tinsert?coin\treset\n" +
