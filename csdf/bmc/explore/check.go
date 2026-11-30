@@ -11,6 +11,40 @@ import (
 // (csdfbmc/explore.py, Explorer._check_fields, _check_exists and
 // _check_literals).
 
+// FieldError is a field of the event of Edge the walk cannot give values:
+// Reason says why, and Err, when not nil, what failed.
+type FieldError struct {
+	Edge, Field, Reason string
+	Err                 error
+}
+
+func (e *FieldError) Error() string {
+	msg := fmt.Sprintf("%s: the field %s %s", e.Edge, e.Field, e.Reason)
+	if e.Err != nil {
+		msg += ": " + e.Err.Error()
+	}
+	return msg
+}
+
+func (e *FieldError) Unwrap() error { return e.Err }
+
+// ExistsError is an ∃ over the type any, whose values the walk would have
+// to enumerate, in the clause Where names.
+type ExistsError struct{ Where string }
+
+func (e *ExistsError) Error() string {
+	return fmt.Sprintf("%s: an ∃ ranges over the type any, which constrains nothing and has no values to range over; bind it over a type TYPES gives", e.Where)
+}
+
+// LiteralError is @eq or @ne, Op, comparing Name with Literal, which no
+// value of its type Type is, in the clause Where names.
+type LiteralError struct{ Where, Op, Name, Literal, Type string }
+
+func (e *LiteralError) Error() string {
+	return fmt.Sprintf("%s: @%s compares %s with the literal %s, which no value of its type %q in TYPES is; write a value of the type, or add the value to it",
+		e.Where, e.Op, e.Name, e.Literal, e.Type)
+}
+
 // checkFields refuses an edge that receives a field named like a variable
 // of its states, over which it would bind, and one that sends a name its
 // step does not bind.
@@ -18,14 +52,14 @@ func (m *Model) checkFields() error {
 	for _, e := range m.edges {
 		for _, n := range e.received() {
 			if slices.Contains(m.vars[e.src], n) || slices.Contains(m.vars[e.dst], n) {
-				return fmt.Errorf("%s at line %d receives %q, which names a state variable of %s or %s", e.event, e.line, n, e.src, e.dst)
+				return &FieldError{Edge: e.describe(), Field: n, Reason: fmt.Sprintf("is received, but it names a state variable of %s or %s", e.src, e.dst)}
 			}
 		}
 		bound := slices.Concat(m.vars[e.src], e.received())
 		for _, f := range e.fields {
 			if f.Send && !slices.Contains(bound, f.Name) {
 				slices.Sort(bound)
-				return fmt.Errorf("%s at line %d sends %q, which the step does not bind; it may send %q", e.event, e.line, f.Name, bound)
+				return &FieldError{Edge: e.describe(), Field: f.Name, Reason: fmt.Sprintf("is sent, but the step does not bind it; it may send %q", bound)}
 			}
 		}
 	}
@@ -79,7 +113,7 @@ func (m *Model) checkExists() error {
 	for _, pc := range m.clauses() {
 		err := conjunctsIn(pc.clause, nil, func(_ formula, types []string) error {
 			if slices.Contains(types, anyType) {
-				return fmt.Errorf("%s: an ∃ ranges over the type any, which constrains nothing and has no values to range over; bind it over a type TYPES gives", pc.where)
+				return &ExistsError{Where: pc.where}
 			}
 			return nil
 		})
@@ -129,8 +163,7 @@ func (w *walk) checkLiterals() error {
 					continue
 				}
 				if !isValueOf(d, w.m.lits[lit.Text]) {
-					return fmt.Errorf("%s: @%s compares %s with the literal %s, which no value of its type %q in TYPES is; write a value of the type, or add the value to it",
-						pc.where, b.op, name, lit.Text, t)
+					return &LiteralError{Where: pc.where, Op: string(b.op), Name: name, Literal: lit.Text, Type: t}
 				}
 			}
 			return nil

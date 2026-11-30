@@ -259,7 +259,7 @@ func (pl *planner) fieldValues(e *edge, p string) ([]*value.Value, error) {
 	t := e.fieldType(p)
 	vs, err := pl.types.carrier(t)
 	if err != nil {
-		return nil, fmt.Errorf("%s: nothing determines the field %s, so it ranges over its type %s: %w", e.describe(), p, t, err)
+		return nil, &FieldError{Edge: e.describe(), Field: p, Reason: "is determined by nothing, so it ranges over its type " + t, Err: err}
 	}
 	return vs, nil
 }
@@ -330,8 +330,8 @@ func (pl *planner) shapeOf(e *edge, p, t string, d glue.Domain, determined []pat
 		for _, k := range heads {
 			if !has(k) {
 				if !listable(d) {
-					return nil, fmt.Errorf("%s: the guard determines the part %s of the field %s, which its type %s, an on_demand_record of the parts %s, has not; determine a part the type has, or add the part to the type",
-						e.describe(), value.PythonStr(k), where, t, strings.Join(names, ", "))
+					return nil, &FieldError{Edge: e.describe(), Field: where, Reason: fmt.Sprintf("has the part %s determined by the guard, which its type %s, an on_demand_record of the parts %s, has not; determine a part the type has, or add the part to the type",
+						value.PythonStr(k), t, strings.Join(names, ", "))}
 				}
 				return nil, nil
 			}
@@ -361,8 +361,8 @@ func (pl *planner) shapeOf(e *edge, p, t string, d glue.Domain, determined []pat
 				continue
 			}
 			if !listable(parts[n]) {
-				return nil, fmt.Errorf("%s: nothing determines the part %s of the field %s, of the type %s, whose values are an on_demand_record; let an equality of the guard determine it, @eq(%s[\"%s\"], …), or give the part a type that lists its values, such as record(…)",
-					e.describe(), n, where, t, where, n)
+				return nil, &FieldError{Edge: e.describe(), Field: where, Reason: fmt.Sprintf("has the part %s determined by nothing, though its type %s is an on_demand_record; let an equality of the guard determine it, @eq(%s[\"%s\"], …), or give the part a type that lists its values, such as record(…)",
+					n, t, where, n)}
 			}
 			out.ranging = append(out.ranging, ranging{path: path{k}, values: *parts[n].Values})
 		}
@@ -472,7 +472,7 @@ func (pl *planner) inType(e *edge, f string, v *value.Value, at path) (bool, err
 	}
 	d, ok := pl.types.domain(t)
 	if !ok {
-		return false, fmt.Errorf("%s: an equality of the guard binds the field %s, of the type %s: %w", e.describe(), f, t, errNoType(t))
+		return false, &FieldError{Edge: e.describe(), Field: f, Reason: "is bound by an equality of the guard, of the type " + t, Err: errNoType(t)}
 	}
 	for _, k := range at {
 		names, parts, ok := recordParts(d)

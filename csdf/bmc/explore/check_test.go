@@ -1,7 +1,8 @@
 package explore
 
 import (
-	"strings"
+	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
@@ -48,31 +49,40 @@ func TestRunRefusesBeforeTheWalkWhatCsdfbmcRefuses(t *testing.T) {
 	tests := map[string]struct {
 		fields      []core.Field
 		guard, post string
-		want        string
+		noTypes     bool
+		want        error
 	}{
-		"a field named like a state variable":      {fields: []core.Field{{Name: "n"}}, post: "@eq(n', 0)", want: "names a state variable"},
-		"a field sent that the step does not bind": {fields: []core.Field{{Name: "y", Send: true}}, post: "@eq(n', 0)", want: "which the step does not bind"},
-		"an ∃ over any":                            {guard: "@exists(v : any) (@eq(v, n))", post: "@eq(n', 0)", want: "an ∃ ranges over the type any"},
-		"a literal its type cannot hold":           {guard: "@eq(n, 5)", post: "@eq(n', 0)", want: "which no value of its type"},
+		"a field of a type TYPES has not":          {fields: []core.Field{{Name: "x"}}, post: "@eq(n', 0)", noTypes: true, want: &FieldError{}},
+		"a field named like a state variable":      {fields: []core.Field{{Name: "n"}}, post: "@eq(n', 0)", want: &FieldError{}},
+		"a field sent that the step does not bind": {fields: []core.Field{{Name: "y", Send: true}}, post: "@eq(n', 0)", want: &FieldError{}},
+		"an ∃ over any":                            {guard: "@exists(v : any) (@eq(v, n))", post: "@eq(n', 0)", want: &ExistsError{}},
+		"a literal its type cannot hold":           {guard: "@eq(n, 5)", post: "@eq(n', 0)", want: &LiteralError{}},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m, err := Load(oneEdge(t, tc.fields, tc.guard, tc.post))
-			if err != nil {
-				if strings.Contains(err.Error(), tc.want) {
-					return
-				}
-				t.Fatalf("Load: %v", err)
+			m := loaded(t, oneEdge(t, tc.fields, tc.guard, tc.post))
+			given := checks
+			if tc.noTypes {
+				given = glue.Checks{}
 			}
 
 			// Execute
-			_, err = Run(m, checks, &fakeSide{}, Options{MaxStates: DefaultMaxStates})
+			_, err := Run(m, given, &fakeSide{}, Options{MaxStates: DefaultMaxStates})
 
 			// Assert
-			if err == nil || !strings.Contains(err.Error(), tc.want) {
-				t.Errorf("got %v, want an error saying %q", err, tc.want)
+			if !errors.As(err, reflect.New(reflect.TypeOf(tc.want)).Interface()) {
+				t.Errorf("got %v, want a %T", err, tc.want)
 			}
 		})
 	}
+}
+
+func loaded(t *testing.T, data []byte) *Model {
+	t.Helper()
+	m, err := Load(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
 }

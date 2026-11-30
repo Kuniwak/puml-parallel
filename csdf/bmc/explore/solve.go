@@ -646,7 +646,7 @@ func orNone(names []string) string {
 func ownFields(m *Model, x string, k *value.Value, state, where string) ([]string, error) {
 	f, ok := m.families[x]
 	if !ok {
-		return nil, fmt.Errorf("%s: the post puts %s'[%v] at %s, but %s is the map of no family, so nothing says what an instance there holds; check the expansion csdfpromote -format json writes", where, x, k, state, x)
+		return nil, fmt.Errorf("%s: the post puts %s'[%v] at %s, but %s is the map of no family, so nothing says what an instance there holds", where, x, k, state, x)
 	}
 	if _, ok := f.vars[state]; !ok || state == f.init {
 		return nil, fmt.Errorf("%s: the post puts %s'[%v] at %s, which is no state an instance of %s may be at", where, x, k, state, x)
