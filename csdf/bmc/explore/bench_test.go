@@ -1,0 +1,26 @@
+package explore_test
+
+import (
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/explore"
+)
+
+// benchmarkRun walks the example, its side process started once; each walk
+// asks it again, as a walk keeps the answers it was given for itself.
+func benchmarkRun(b *testing.B, name string) {
+	ex := examples[name]
+	m, err := explore.Load(diagramJSON(b, ex.puml))
+	if err != nil {
+		b.Fatal(err)
+	}
+	side := sideProcess(b, ex.checks)
+	for b.Loop() {
+		if _, err := explore.Run(m, side, explore.Options{MaxStates: ex.maxStates}); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkRunPrinter(b *testing.B)      { benchmarkRun(b, "printer") }
+func BenchmarkRunPrinterRetry(b *testing.B) { benchmarkRun(b, "printer_retry") }
