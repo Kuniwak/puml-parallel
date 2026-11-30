@@ -30,8 +30,8 @@ const (
 type Value struct {
 	kind  Kind
 	hash  uint64
-	num   uint64
-	str   string
+	num   uint64   // a truth value's 0 or 1, an int64's bits, a float's bits
+	str   string   // a string's text, a big integer's decimal text, a rec's state
 	elems []*Value // a tuple's or a set's elements, a map's keys
 	vals  []*Value // a map's values, vals[i] that of elems[i]
 	rec   *Value   // a rec's fields
