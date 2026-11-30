@@ -130,3 +130,26 @@ func TestAppendWireGivesBackWhatIsGivenOnRefusing(t *testing.T) {
 		t.Errorf("AppendWire = %s, %v; want [ and an error", got, err)
 	}
 }
+
+func TestAppendInstanceWireWritesAnInstanceOfItsFieldsAndViewsSorted(t *testing.T) {
+	got, err := AppendInstanceWire(nil, Map(e("n", Int(1))), []string{"v2", "v1"}, []string{"v3", "v1", "v2"})
+	want := `{"instance":{"fields":[["n",1]],"at":["v1","v2"],"views":["v1","v2","v3"]}}`
+	if err != nil || string(got) != want {
+		t.Errorf("AppendInstanceWire = %s, %v; want %s", got, err, want)
+	}
+}
+
+func TestFromWireReadsAnInstanceAppendInstanceWireWrites(t *testing.T) {
+	fields := Map(e("n", Tuple(Int(1))))
+	text, _ := AppendInstanceWire(nil, fields, []string{"v1"}, []string{"v1"})
+	if got, err := FromWire(text); err != nil || !Equal(got, fields) {
+		t.Errorf("FromWire = %v, %v; want %v", got, err, fields)
+	}
+}
+
+func TestAppendInstanceWireRefusesFieldsTheProtocolDoesNotCarry(t *testing.T) {
+	got, err := AppendInstanceWire([]byte(`[`), Map(e("n", LeftOut)), nil, nil)
+	if err == nil || string(got) != `[` {
+		t.Errorf("AppendInstanceWire = %s, %v; want [ and an error", got, err)
+	}
+}

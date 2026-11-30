@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math/big"
+	"slices"
 	"strconv"
 	"unicode/utf8"
 
@@ -179,6 +180,36 @@ func AppendWire(dst []byte, v *Value) ([]byte, error) {
 	if err := writeWire(b, v); err != nil {
 		return dst, fmt.Errorf("value.AppendWire: %w", err)
 	}
+	return b.Bytes(), nil
+}
+
+// AppendInstanceWire is dst with an instance of a family appended as
+// csdfbmc's to_wire writes one: {"instance": {"fields": [[key, value],
+// ...], "at": [VIEW, ...], "views": [VIEW, ...]}}, fields the map of the
+// fields it observes, at the views it is at and views every view of its
+// family, each sorted (docs/PROMOTION.md, Observations). Refusing a field,
+// it gives dst back as it was given.
+func AppendInstanceWire(dst []byte, fields *Value, at, views []string) ([]byte, error) {
+	must(fields, "AppendInstanceWire", KindMap)
+	b := bytes.NewBuffer(dst)
+	b.WriteString(`{"instance":{"fields":`)
+	if err := writeEntries(b, fields); err != nil {
+		return dst, fmt.Errorf("value.AppendInstanceWire: %w", err)
+	}
+	for _, part := range []struct {
+		name  string
+		views []string
+	}{{"at", at}, {"views", views}} {
+		b.WriteString(`,"` + part.name + `":[`)
+		for i, v := range slices.Sorted(slices.Values(part.views)) {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			writeString(b, v)
+		}
+		b.WriteByte(']')
+	}
+	b.WriteString("}}")
 	return b.Bytes(), nil
 }
 
