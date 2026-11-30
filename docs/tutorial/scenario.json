@@ -15,7 +15,8 @@
     "request": "diagrams/4_request.puml",
     "deadlock": "diagrams/5_deadlock.puml",
     "forever": "diagrams/5_retry_forever.puml",
-    "bounded": "diagrams/5_retry_bounded.puml"
+    "bounded": "diagrams/5_retry_bounded.puml",
+    "vending_stock": "../../examples/bmc/vending_stock_ja.puml"
   },
   "chapters": [
     {
@@ -844,6 +845,20 @@
             "ja": "steps/ja/6-5.md"
           },
           "diagram": "request"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "ほかの例",
+        "en": "More examples"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/ja/7-1.md"
+          },
+          "diagram": "vending_stock"
         }
       ]
     }
