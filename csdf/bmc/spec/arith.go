@@ -76,13 +76,13 @@ func arith(what string, a, b *value.Value, onInts func(z, x, y *big.Int) *big.In
 	if a.Kind() == value.KindFloat || b.Kind() == value.KindFloat {
 		return Float(onFloats(float(a, what), float(b, what)))
 	}
-	return value.BigInt(onInts(new(big.Int), integer(a), integer(b)))
+	return value.BigInt(onInts(new(big.Int), value.AsBigInt(a), value.AsBigInt(b)))
 }
 
 // divmod is arith for a division, b zero a ValueError.
 func divmod(what string, a, b *value.Value, onInts func(x, y *big.Int) *big.Int, onFloats func(x, y float64) float64) *value.Value {
 	mustNumber(a, what)
-	if number(mustNumber(b, what)).Sign() == 0 {
+	if value.AsBigFloat(mustNumber(b, what)).Sign() == 0 {
 		throw(ValueError, "%s: %v by %v divides by zero", what, a, b)
 	}
 	return arith(what, a, b, func(_, x, y *big.Int) *big.Int { return onInts(x, y) }, onFloats)
@@ -124,25 +124,15 @@ func floatDivMod(x, y float64) (float64, float64) {
 // mustNumber is v, a number, for the operation what; any other v is a
 // TypeError.
 func mustNumber(v *value.Value, what string) *value.Value {
-	if !isNumber(v) {
+	if !value.IsNumber(v) {
 		throw(TypeError, "%s reads numbers, not the %v %v", what, v.Kind(), v)
 	}
 	return v
 }
 
-// integer is the int or truth value v as an integer.
-func integer(v *value.Value) *big.Int {
-	if v.Kind() == value.KindBool {
-		if v.Truth() {
-			return big.NewInt(1)
-		}
-		return big.NewInt(0)
-	}
-	return v.BigInt()
-}
 
 // float is the number v as a float, for the operation what.
 func float(v *value.Value, what string) float64 {
-	f, _ := number(mustNumber(v, what)).Float64()
+	f, _ := value.AsBigFloat(mustNumber(v, what)).Float64()
 	return f
 }

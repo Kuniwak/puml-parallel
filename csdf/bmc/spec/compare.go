@@ -1,7 +1,6 @@
 package spec
 
 import (
-	"math/big"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
@@ -19,8 +18,8 @@ func Ne(a, b *value.Value) bool { return !value.Equal(a, b) }
 // their code points; tuples element by element, a prefix before the
 // longer. Any other pair is a TypeError, as Python does not order it.
 func Cmp(a, b *value.Value) int {
-	if isNumber(a) && isNumber(b) {
-		return number(a).Cmp(number(b))
+	if value.IsNumber(a) && value.IsNumber(b) {
+		return value.AsBigFloat(a).Cmp(value.AsBigFloat(b))
 	}
 	switch {
 	case a.Kind() == value.KindString && b.Kind() == value.KindString:
@@ -49,26 +48,3 @@ func Gt(a, b *value.Value) bool { return Cmp(a, b) > 0 }
 // Ge is a >= b by Cmp.
 func Ge(a, b *value.Value) bool { return Cmp(a, b) >= 0 }
 
-// isNumber says whether v is an int, a float or a truth value, which
-// Python takes for a number.
-func isNumber(v *value.Value) bool {
-	switch v.Kind() {
-	case value.KindInt, value.KindFloat, value.KindBool:
-		return true
-	}
-	return false
-}
-
-// number is the number v exactly, a truth value as 0 or 1.
-func number(v *value.Value) *big.Float {
-	switch v.Kind() {
-	case value.KindFloat:
-		return big.NewFloat(v.Float64())
-	case value.KindBool:
-		if v.Truth() {
-			return big.NewFloat(1)
-		}
-		return big.NewFloat(0)
-	}
-	return new(big.Float).SetInt(v.BigInt())
-}

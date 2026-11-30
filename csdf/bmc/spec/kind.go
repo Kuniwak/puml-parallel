@@ -40,7 +40,7 @@ func Truthy(v *value.Value) bool {
 	case value.KindBool:
 		return v.Truth()
 	case value.KindInt, value.KindFloat:
-		return number(v).Sign() != 0
+		return value.AsBigFloat(v).Sign() != 0
 	case value.KindString:
 		return v.Str() != ""
 	case value.KindLeftOut:

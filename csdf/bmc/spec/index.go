@@ -89,9 +89,9 @@ func goInt(v *value.Value, what string) int {
 	if v.Kind() != value.KindInt {
 		throw(TypeError, "%s reads an int, not the %v %v", what, v.Kind(), v)
 	}
-	b := v.BigInt()
-	if !b.IsInt64() || int64(int(b.Int64())) != b.Int64() {
+	i, ok := value.AsInt(v)
+	if !ok {
 		throw(ValueError, "%s: %v is too large", what, v)
 	}
-	return int(b.Int64())
+	return i
 }
