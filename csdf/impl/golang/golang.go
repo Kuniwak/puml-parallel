@@ -155,9 +155,8 @@ func (g *generator) start(b *strings.Builder) {
 	fmt.Fprintf(b, `// Start%[1]s starts the process of the diagram %[2]s and is the party of
 // its environment, which takes part in every event of the process but tau.
 func Start%[1]s() *Party {
-	net := NewNetwork()
-	p := net.Party(%[3]s)
-	env := net.Party(%[3]s)
+	p, env := NewParty(), NewParty()
+	NewNetwork(Parallel([]string{%[3]s}, env, p))
 	go run%[1]s(p)
 	return env
 }
