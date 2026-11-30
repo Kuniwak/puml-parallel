@@ -58,7 +58,7 @@ func TestWriteStaticPageCarriesTheDiagramAndItsDrawing(t *testing.T) {
 	html := writeTestPage(t, page)
 
 	// Assert
-	if !strings.Contains(html, `<div id="diagram"><svg id="drawing"></svg></div>`) {
+	if !strings.Contains(html, `<div data-part="diagram"><svg id="drawing"></svg></div>`) {
 		t.Error("the page does not hold the drawing")
 	}
 	if !strings.Contains(html, "<title>vending &lt;machine&gt;</title>") {
@@ -235,5 +235,62 @@ func TestWriteStaticPageCarriesTheProse(t *testing.T) {
 	}
 	if diff := cmp.Diff(map[string]*Prose{"ja": prose}, config.Prose); diff != "" {
 		t.Errorf("prose mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestWriteStaticPageCarriesTheIndex(t *testing.T) {
+	// Setup
+	index := Index{States: []string{"a", "b"}, Edges: []IndexedEdge{{Src: "a", Dst: "b", Event: "go", Channel: "go", Line: 3}}}
+
+	// Execute
+	html := writeTestPage(t, Page{Title: "t", SVG: []byte("<svg></svg>"), Index: index})
+
+	// Assert
+	var config struct {
+		Index Index `json:"index"`
+	}
+	if err := json.Unmarshal([]byte(scriptOf(t, html, "csdfrepl-config")), &config); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(index, config.Index); diff != "" {
+		t.Errorf("index mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestWriteStaticPageCarriesTheTable(t *testing.T) {
+	// Setup
+	table := &Table{Columns: []string{"go"}, Rows: []TableRow{{State: "a", Name: "A", Cells: [][]TableOutcome{{{Text: "×", Refuse: true}}}}}}
+
+	// Execute
+	html := writeTestPage(t, Page{Title: "t", SVG: []byte("<svg></svg>"), Table: table})
+
+	// Assert
+	var config struct {
+		Table *Table `json:"table"`
+	}
+	if err := json.Unmarshal([]byte(scriptOf(t, html, "csdfrepl-config")), &config); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(table, config.Table); diff != "" {
+		t.Errorf("table mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestWriteStaticPageCarriesTheSource(t *testing.T) {
+	// Setup
+	source := Source{Files: []SourceFile{{Path: "a.puml", Text: "@startuml\n@enduml\n", States: map[string][]int{"s": {2}}}}}
+
+	// Execute
+	html := writeTestPage(t, Page{Title: "t", SVG: []byte("<svg></svg>"), Source: source})
+
+	// Assert
+	var config struct {
+		Source Source `json:"source"`
+	}
+	if err := json.Unmarshal([]byte(scriptOf(t, html, "csdfrepl-config")), &config); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(source, config.Source); diff != "" {
+		t.Errorf("source mismatch (-want +got):\n%s", diff)
 	}
 }

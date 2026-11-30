@@ -1,0 +1,17 @@
+@startuml 再送を 3 回までにしたクライアント
+' diagrams/5_retry_bounded.puml の節を Python で書いたもの（formal twin）。
+'
+state "待機中" as idle
+state "通信中" as waiting
+waiting : 残り回数 ; Nat
+state "成功" as succeeded
+state "失敗" as failed
+
+[*] --> idle
+idle --> waiting : 送信 ; ; $残り回数' == 3
+waiting --> succeeded : tau
+waiting --> waiting : tau ; $残り回数 > 0 ; $残り回数' == $残り回数 - 1
+waiting --> failed : tau ; $残り回数 == 0
+succeeded --> idle : 通信成功
+failed --> idle : 通信失敗
+@enduml

@@ -1,0 +1,93 @@
+package csdftutorcmd
+
+import (
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+
+	"github.com/Kuniwak/puml-parallel/v9/cli"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v9/tools/csdfreplweb/csdfreplwebcmd"
+	"github.com/Kuniwak/puml-parallel/v9/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v9/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v9/version"
+)
+
+func NewMainFunc() cli.MainFunc[*Options] {
+	return newMainFunc(csdfreplwebcmd.RunPlantUML, func(opts *Options) engineload.Source { return csdfreplwebcmd.EngineOf(opts.Engine) })
+}
+
+func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) engineload.Source) cli.MainFunc[*Options] {
+	return func(opts *Options, inout *cli.ProcInout) error {
+		if opts.Common.Help {
+			return nil
+		}
+		if opts.Common.Version {
+			fmt.Fprintln(inout.Stdout, version.Version)
+			return nil
+		}
+		s, err := ReadScenario(opts.Scenario)
+		if err != nil {
+			return fmt.Errorf("csdftutorcmd: %w", err)
+		}
+		pages := map[string]replweb.Page{}
+		for _, name := range slices.Sorted(maps.Keys(s.Diagrams)) {
+			page, err := pageOf(s.Diagrams[name], opts, render)
+			if err != nil {
+				return fmt.Errorf("csdftutorcmd: diagram %s: %w", name, err)
+			}
+			pages[name] = page
+		}
+		engine, err := csdfreplwebcmd.LoadEngine(chooseEngine(opts))
+		if err != nil {
+			return err
+		}
+		kit, err := replweb.KitOf(engine)
+		if err != nil {
+			return fmt.Errorf("csdftutorcmd: %w", err)
+		}
+		return WriteTutorial(inout.Stdout, s, opts.Language, pages, kit)
+	}
+}
+
+// pageOf is the page of the animator of the diagram of files: its formal
+// file explored, drawn by render, of its prose when it is a twin, whose
+// source and clauses, in the language of the tutorial, it shows too.
+func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG) (replweb.Page, error) {
+	page, d, err := replweb.ReadPage(files.Formal)
+	if err != nil {
+		return replweb.Page{}, err
+	}
+	drawn, source := files.Formal, page.Diagram
+	if files.Prose != "" {
+		prose, err := csdfreplwebcmd.ProseOf(map[string]string{opts.Language: files.Prose}, d)
+		if err != nil {
+			return replweb.Page{}, err
+		}
+		page.Prose = prose
+		raw, err := os.ReadFile(files.Prose)
+		if err != nil {
+			return replweb.Page{}, err
+		}
+		// The prose is the formal file line for line: its source shows
+		// where the formal diagram is as the formal source does.
+		if page.Source, err = replweb.SourceOf(filepath.Base(files.Prose), string(raw), page.Includes, d); err != nil {
+			return replweb.Page{}, err
+		}
+		drawn, source = files.Prose, raw
+	}
+	if files.Checks != "" {
+		checker := bmc.Checker{Checks: files.Checks, EvaluatorModule: "csdfbmc.python_glue " + strconv.Quote(files.Checks)}
+		if page.Python, err = csdfreplwebcmd.PythonOf(checker, opts.Pyodide); err != nil {
+			return replweb.Page{}, err
+		}
+	}
+	svg, err := render(opts.PumlExec, filepath.Dir(drawn), source)
+	if err != nil {
+		return replweb.Page{}, err
+	}
+	return page.Drawn(svg, d)
+}

@@ -1,0 +1,16 @@
+@startuml Counter without state variables
+' A counter written without state variables. Each number of taps needs a
+' state of its own, so the diagram goes on and on. This one stops at 3.
+state "0 taps" as s0
+state "1 tap" as s1
+state "2 taps" as s2
+state "3 taps" as s3
+
+[*] --> s0
+s0 --> s1 : tap
+s1 --> s2 : tap
+s2 --> s3 : tap
+' CSDF-IGNORE-BEGIN
+note right of s3 : and so on, forever
+' CSDF-IGNORE-END
+@enduml

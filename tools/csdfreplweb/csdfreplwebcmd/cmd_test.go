@@ -80,6 +80,30 @@ func TestMainHighlightsTheLocalDiagramsOfAPromotion(t *testing.T) {
 	}
 }
 
+func TestMainCarriesTheIndexTheTableAndTheSourceOfTheDiagram(t *testing.T) {
+	// Setup
+	spy := cli.SpyProcInout()
+	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
+	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(spy.Stdout.String(), `{"src":"vmIdle","dst":"vmCoinsInserted","event":"insert?coin","channel":"insert","line":17}`) {
+		t.Error("the page does not index the edge insert?coin")
+	}
+	if !strings.Contains(spy.Stdout.String(), `"text":"→ vmCoinsInserted","goto":"vmCoinsInserted"`) {
+		t.Error("the page does not hold the table of the diagram")
+	}
+	if !strings.Contains(spy.Stdout.String(), `"source":{"files":[{"path":"vending_machine.puml","text":"@startuml`) {
+		t.Error("the page does not hold the source of the diagram")
+	}
+}
+
 func TestMainRefusesADiagramItCannotRead(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()

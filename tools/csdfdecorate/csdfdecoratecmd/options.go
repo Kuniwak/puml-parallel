@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"path/filepath"
 
 	"github.com/Kuniwak/puml-parallel/v9/cli"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/decorate"
@@ -14,6 +15,12 @@ type Options struct {
 	Common *tools.CommonOptions
 	Bytes  []byte
 	Words  decorate.Words
+	// Dir is the directory the !include lines are read relative to: the
+	// file's, else the current one.
+	Dir string
+	// Includes is the directory the local diagrams of a promoted diagram
+	// are written into decorated, or "" to leave them as they are.
+	Includes string
 }
 
 // CommonOptions returns the parsed common options.
@@ -36,6 +43,14 @@ x', or a field of the event. Every line stays where it was, so a drawing
 of the output maps to the diagram as a drawing of the diagram does.
 A file argument, a "-" argument, and standard input are all equivalent.
 
+A diagram holding promotion directives has the edges it writes itself
+decorated, and its !include lines left as they are, so its local diagrams
+are drawn as written. With -includes, each local diagram it includes,
+read relative to the file (to the current directory for standard input),
+is written decorated into that directory at the path its !include writes,
+and the !include reads it there: the drawing of the output then shows the
+local diagrams decorated too, while the directory is there.
+
 Options:
 `)
 			flags.PrintDefaults()
@@ -43,12 +58,14 @@ Options:
 Examples:
   $ csdfdecorate -lang ja diagram_ja.puml | plantuml -pipe -tsvg > diagram.svg
   $ csdfreplweb -puml-exec "sh -c 'csdfdecorate diagram_en.puml | plantuml -pipe -tsvg'" diagram_formal.puml > diagram.html
+  $ csdfdecorate -lang ja -includes "$(mktemp -d)" OPENCLOSE.puml | plantuml -pipe -tsvg > OPENCLOSE.svg
 `)
 		}
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		lang := flags.String("lang", "en", "the language of the headings and origins: en or ja")
+		includes := flags.String("includes", "", "directory to write the local diagrams a promoted diagram includes into, decorated")
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -73,6 +90,10 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdfdecoratecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Bytes: bs, Words: words}, nil
+		dir := "."
+		if args := flags.Args(); len(args) > 0 && args[0] != "-" {
+			dir = filepath.Dir(args[0])
+		}
+		return &Options{Common: commonOpts, Bytes: bs, Words: words, Dir: dir, Includes: *includes}, nil
 	}
 }

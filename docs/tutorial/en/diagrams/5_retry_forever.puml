@@ -1,0 +1,13 @@
+@startuml Client retrying forever
+' 4_request.puml with a failure resent without telling the user. If it
+' keeps failing, tau alone goes on forever (a livelock).
+state "Idle" as idle
+state "Waiting" as waiting
+state "Succeeded" as succeeded
+
+[*] --> idle
+idle --> waiting : send
+waiting --> succeeded : tau
+waiting --> waiting : tau
+succeeded --> idle : showSuccess
+@enduml

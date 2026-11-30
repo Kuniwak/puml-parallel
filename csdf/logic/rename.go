@@ -80,6 +80,8 @@ func renameTerm(t Term, m map[Var]Var) Term {
 		return field{of: renameTerm(t.of, m), name: t.name}
 	case apply:
 		return apply{fn: t.fn, args: renameTerms(t.args, m)}
+	case lit:
+		return t
 	}
 	panic("logic.Rename: no term")
 }

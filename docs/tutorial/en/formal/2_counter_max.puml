@@ -1,0 +1,9 @@
+@startuml Counter with a maximum
+' diagrams/2_counter_max.puml with its clauses in Python (its formal
+' twin).
+state "Counting" as s
+s : count ; Nat
+
+[*] --> s : $count' == 0
+s --> s : tap ; $count < 10 ; $count' == $count + 1
+@enduml

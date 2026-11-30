@@ -1,7 +1,8 @@
 name: Pages
 
-# Publishes the web animator pages csdfreplweb writes of the examples to
-# GitHub Pages. The pages are built here and are not committed.
+# Publishes the tutorial csdftutor writes of docs/tutorial, and the web
+# animator pages csdfreplweb writes of the examples it links to, to GitHub
+# Pages. The pages are built here and are not committed.
 on:
   push:
     branches: master

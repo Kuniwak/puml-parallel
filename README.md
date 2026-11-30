@@ -391,6 +391,17 @@ default) or `ja`. Every line stays where it was, so a drawing of the output
 maps to the diagram as a drawing of the diagram does, and `csdfreplweb`
 can draw with it.
 
+A diagram holding promotion directives has the edges it writes itself
+decorated and its `!include` lines left. `-includes DIR` writes each local
+diagram it includes there, decorated, and points the `!include` at it, so
+the drawing shows the local diagrams decorated too; a local edge is told
+by the states at its ends, not by its line, so the drawing still maps.
+
+```console
+$ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)\" | plantuml -pipe -tsvg'" \
+    examples/promote/OPENCLOSE.puml > OPENCLOSE.html
+```
+
 ```console
 $ csdfdecorate -lang ja examples/bmc/vending_stock_ja.puml | plantuml -pipe -tsvg > vending_stock_ja.svg
 $ csdfreplweb -puml-exec "sh -c 'csdfdecorate examples/bmc/vending_stock_en.puml | plantuml -pipe -tsvg'" \
@@ -1664,6 +1675,11 @@ $ csdfreplweb examples/valid/vending_machine.puml > vending_machine.html
 $ csdfreplweb -puml-exec 'java -jar "/opt/plant uml/plantuml.jar" -pipe -tsvg' diagram.puml > diagram.html
 ```
 
+Beside the drawing, the page shows the source of the diagram, its lines
+numbered and marked as the drawing marks the states and edges they write,
+and its transition table, as `csdftranstable -conditions enabling` spells
+it in words (a diagram that may diverge has none, and the page says why).
+
 The page draws the diagram, puts the whole's piece on the current state, and colors the
 transitions that can be taken next; click one, in the drawing or in the list,
 then give the values of the state it leads to. The controls have two tabs:
@@ -1676,9 +1692,9 @@ filled in, and a prompt whose values the post fixes all is passed without
 asking, the history saying so. The history lists every step with its
 values, the changed ones marked; click a step to go on from there. "Save this
 path" downloads the path to the current step as a file that
-`csdfrepl -replay FILE -finding 0 diagram.puml` walks. The page speaks English
-and Japanese. The pages of the examples are published on
-[GitHub Pages](https://kuniwak.github.io/puml-parallel/).
+`csdfrepl -replay FILE -finding 0 diagram.puml` walks. The page speaks the
+language `-lang` gives when it is written, English (the default) or Japanese. The tutorial below, with a few pages of the examples, is
+published on [GitHub Pages](https://kuniwak.github.io/puml-parallel/).
 
 The drawing is the SVG PlantUML renders: `csdfreplweb` runs the command
 `-puml-exec` gives (`plantuml -pipe -tsvg` by default) in the diagram's
@@ -1760,6 +1776,32 @@ version from the module cache, kept under the user cache directory
 (`csdfreplweb/<version>`), and for a build from a work tree from that work
 tree. `-engine FILE` takes the engine from a file instead, gzipped or not, such
 as the `csdfreplweb-engine_<version>.wasm.gz` attached to every release.
+
+## A tutorial of diagrams
+
+`csdftutor` writes a tutorial, one HTML file as `csdfreplweb` writes: a
+text at a time, written in Markdown, beside an animator of a diagram that
+the step puts into what it explains. Back and Next go from step to step.
+
+```console
+$ csdftutor -lang ja docs/tutorial/ja/scenario.json > tutorial.html
+```
+
+The scenario, a JSON file, names the diagrams and lists the chapters and
+their steps: the Markdown file of each step's text by language, the
+diagram it shows and, on entering it, the actions that walk the animator
+(enter values, choose an event, back, to the start, reset), the view
+(drawing, source or table), the parts hidden or disabled, and the states
+and edges emphasized and focused on. Entering a step starts the session
+again and walks the actions of every step of its chapter from the first in
+a row showing the same diagram, so a step shows the same whatever the
+reader did on the step before. The page is written in the language
+`-lang` gives (English unless told otherwise), each text in it, else in
+English, else in the source language. `csdftutor -help` gives the whole
+format. The tutorial of this repository is in
+[docs/tutorial](docs/tutorial), in Japanese and in English, published on
+[GitHub Pages](https://kuniwak.github.io/puml-parallel/) with its drawings
+decorated by `csdfdecorate`.
 
 ## Headless exploration for agents
 

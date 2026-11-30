@@ -264,6 +264,23 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v9/version.Version={{ .Version }}
 
+  - id: csdftutor
+    main: ./tools/csdftutor/main.go
+    binary: csdftutor
+    flags:
+      - -tags=embedengine
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v9/version.Version={{ .Version }}
+
   - id: csdfrepld
     main: ./tools/csdfrepld/main.go
     binary: csdfrepld
@@ -363,6 +380,7 @@ archives:
       - csdftranstable
       - csdfrefinement
       - csdfreplweb
+      - csdftutor
       - csdfrepld
       - csdfreplcmd
       - obligationirc

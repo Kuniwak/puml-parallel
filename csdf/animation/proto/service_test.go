@@ -825,3 +825,45 @@ func TestThePromptNamesTheEdgeItFollows(t *testing.T) {
 		})
 	}
 }
+
+func TestASessionNamingItsCheckerSuggestsWithIt(t *testing.T) {
+	var asked string
+	service := NewService("dev", false, AnyEnvironment, animation.NoSuggesters).WithCheckers(func(checker json.RawMessage) (animation.SuggesterFactory, error) {
+		asked = string(checker)
+		return func(*core.Diagram) (animation.Suggester, func(), error) {
+			return fakeSuggester{values: `[7]`}, func() {}, nil
+		}, nil
+	})
+	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram), Checker: json.RawMessage(`{"checks":"c.py"}`)})
+	if !resp.OK {
+		t.Fatalf("session_new failed: %s", resp.Error)
+	}
+	if asked != `{"checks":"c.py"}` {
+		t.Errorf("checker asked = %q", asked)
+	}
+	view := decodeView(t, service.Handle(Request{Command: CommandRead, Session: resp.Session}))
+	if view.Pending == nil || len(view.Pending.Suggestions) != 1 || string(view.Pending.Suggestions[0].Values) != `[7]` {
+		t.Errorf("view = %+v, want the suggestion of the session's checker", view.Pending)
+	}
+}
+
+func TestASessionNamingNoCheckerSuggestsWithTheServices(t *testing.T) {
+	service := NewService("dev", false, AnyEnvironment, func(*core.Diagram) (animation.Suggester, func(), error) {
+		return fakeSuggester{values: `[0]`}, func() {}, nil
+	}).WithCheckers(func(json.RawMessage) (animation.SuggesterFactory, error) {
+		t.Error("a session naming no checker asked for one")
+		return animation.NoSuggesters, nil
+	})
+	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram)})
+	if !resp.OK {
+		t.Fatalf("session_new failed: %s", resp.Error)
+	}
+}
+
+func TestAServiceTakingNoCheckerOfASessionRefusesOne(t *testing.T) {
+	service := NewService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram), Checker: json.RawMessage(`{"checks":"c.py"}`)})
+	if resp.OK || !strings.Contains(resp.Error, "checker") {
+		t.Errorf("session_new = %+v, want a refusal of the checker", resp)
+	}
+}

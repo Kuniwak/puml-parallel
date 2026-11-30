@@ -5,6 +5,7 @@
 package pyhost
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"sync/atomic"
@@ -49,6 +50,25 @@ func Suggesters(find Find) animation.SuggesterFactory {
 			return animation.NoSuggesters(d)
 		}
 		return checker.SuggestersIn(Store(host), Runner(host))(d)
+	}
+}
+
+// CheckerSuggesters is how a session that names its own checker
+// (proto.Request.Checker) suggests: asking the host find gives with that
+// checker, or nothing when the page has no host.
+func CheckerSuggesters(find Find) func(checker json.RawMessage) (animation.SuggesterFactory, error) {
+	return func(raw json.RawMessage) (animation.SuggesterFactory, error) {
+		var checker bmc.Checker
+		if err := json.Unmarshal(raw, &checker); err != nil {
+			return nil, fmt.Errorf("pyhost.CheckerSuggesters: the checker of the session: %w", err)
+		}
+		return func(d *core.Diagram) (animation.Suggester, func(), error) {
+			host, _, ok := find()
+			if !ok {
+				return animation.NoSuggesters(d)
+			}
+			return checker.SuggestersIn(Store(host), Runner(host))(d)
+		}, nil
 	}
 }
 

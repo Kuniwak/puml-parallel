@@ -200,3 +200,35 @@ func TestNewParseOptionsFuncRefusesAProseOfNoKnownLanguage(t *testing.T) {
 		})
 	}
 }
+
+func TestNewParseOptionsFuncTakesTheLanguageOfThePage(t *testing.T) {
+	tests := map[string]struct {
+		args    []string
+		want    string
+		wantErr bool
+	}{
+		"none":     {args: []string{"d.puml"}, want: "en"},
+		"Japanese": {args: []string{"-lang", "ja", "d.puml"}, want: "ja"},
+		"unknown":  {args: []string{"-lang", "fr", "d.puml"}, wantErr: true},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			opts, err := NewParseOptionsFunc()(tc.args, cli.SpyProcInout().New())
+
+			// Assert
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("err = nil, want a refusal")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if opts.Language != tc.want {
+				t.Errorf("Language = %q, want %q", opts.Language, tc.want)
+			}
+		})
+	}
+}

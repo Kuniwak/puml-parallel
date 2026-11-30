@@ -1,0 +1,15 @@
+@startuml Doors, expanded
+' 3_doors.puml expanded by csdfpromote: the state of every user's door is
+' an entry of the state variable users.
+state "Running" as running
+running : users ; UserId ⇸ User
+[*] --> running : @empty(users')
+running --> running : CLOSE?userId ; @at(users[userId], usrOpened) ; @frame(users', users, userId) ∧ @at(users'[userId], usrClosed)
+running --> running : JOIN?userId ; @notin(userId, users) ; @frame(users', users, userId) ∧ @at(users'[userId], usrClosed)
+running --> running : OPEN?userId ; @at(users[userId], usrClosed) ; @frame(users', users, userId) ∧ @at(users'[userId], usrOpened)
+note as channels
+  channel CLOSE : UserId
+  channel JOIN : UserId
+  channel OPEN : UserId
+end note
+@enduml

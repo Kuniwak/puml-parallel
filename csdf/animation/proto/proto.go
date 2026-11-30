@@ -43,6 +43,11 @@ type Request struct {
 	// Content includes, by the path its !include writes; the daemon reads
 	// no file of its own.
 	Includes map[string]string `json:"includes,omitempty"`
+	// Checker (session_new) is the checker the session's value prompts
+	// suggest with, as the service that takes one reads it
+	// (Service.WithCheckers), for a front end whose sessions suggest
+	// apart; nil suggests with the service's own.
+	Checker json.RawMessage `json:"checker,omitempty"`
 	// Replay walks a fresh session along a path csdfbmc recorded under a
 	// finding (replay).
 	Replay *animation.Replay `json:"replay,omitempty"`

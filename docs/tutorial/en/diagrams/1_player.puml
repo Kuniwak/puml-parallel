@@ -1,0 +1,15 @@
+@startuml Music player
+' A music player without state variables. It has a play, a pause and a
+' stop button, and stops when the song ends.
+state "Stopped" as stopped
+state "Playing" as playing
+state "Paused" as paused
+
+[*] --> stopped
+stopped --> playing : play
+playing --> paused : pause
+playing --> stopped : stop
+playing --> stopped : songEnds
+paused --> playing : play
+paused --> stopped : stop
+@enduml

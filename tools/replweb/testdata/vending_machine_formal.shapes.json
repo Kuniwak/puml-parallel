@@ -1,0 +1,37 @@
+{
+  "types": {
+    "ProductSet": {
+      "kind": "scalar"
+    },
+    "CoinSet": {
+      "kind": "scalar"
+    },
+    "Coin": {
+      "kind": "scalar",
+      "values": [
+        50,
+        100
+      ],
+      "numeric": true
+    },
+    "Product": {
+      "kind": "scalar",
+      "values": [
+        "cola",
+        "tea",
+        "water"
+      ]
+    }
+  },
+  "vars": {
+    "availableProducts": "ProductSet",
+    "coins": "CoinSet",
+    "dispensing": "Product"
+  },
+  "declared": [
+    "Coin",
+    "CoinSet",
+    "Product",
+    "ProductSet"
+  ]
+}

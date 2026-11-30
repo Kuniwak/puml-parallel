@@ -1,0 +1,8 @@
+@startuml Counter
+' diagrams/2_counter.puml with its clauses in Python (its formal twin).
+state "Counting" as s
+s : count ; Nat
+
+[*] --> s : $count' == 0
+s --> s : tap ; ; $count' == $count + 1
+@enduml

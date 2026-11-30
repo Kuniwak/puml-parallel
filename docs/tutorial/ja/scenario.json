@@ -1,0 +1,880 @@
+{
+  "title": {
+    "ja": "状態遷移図で仕様を書く"
+  },
+  "source_lang": "ja",
+  "diagrams": {
+    "player": "diagrams/1_player.puml",
+    "counter_unfolded": "diagrams/2_counter_unfolded.puml",
+    "counter": {
+      "formal": "formal/2_counter.puml",
+      "prose": "diagrams/2_counter.puml",
+      "checks": "../checks.py"
+    },
+    "counter_max": {
+      "formal": "formal/2_counter_max.puml",
+      "prose": "diagrams/2_counter_max.puml",
+      "checks": "../checks.py"
+    },
+    "door": "../../../examples/promote/local/USER.puml",
+    "expanded": {
+      "formal": "../../../examples/promote/OPENCLOSE.expanded.puml",
+      "checks": "../../../examples/bmc/openclose_checks.py"
+    },
+    "openclose": {
+      "formal": "../../../examples/promote/OPENCLOSE.puml",
+      "checks": "../../../examples/bmc/openclose_checks.py"
+    },
+    "request": "diagrams/4_request.puml",
+    "deadlock": "diagrams/5_deadlock.puml",
+    "forever": "diagrams/5_retry_forever.puml",
+    "bounded": {
+      "formal": "formal/5_retry_bounded.puml",
+      "prose": "diagrams/5_retry_bounded.puml",
+      "checks": "../checks.py"
+    },
+    "vending_stock": {
+      "formal": "../../../examples/bmc/vending_stock_ja_formal.puml",
+      "prose": "../../../examples/bmc/vending_stock_ja.puml",
+      "checks": "../../../examples/bmc/vending_stock_ja_formal_defs.py"
+    }
+  },
+  "chapters": [
+    {
+      "title": {
+        "ja": "状態遷移図"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/1-1.md"
+          },
+          "diagram": "player",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "stopped"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/1-2.md"
+          },
+          "diagram": "player",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "再生"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "playing"
+            ],
+            "edges": [
+              {
+                "src": "stopped",
+                "event": "再生"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/1-3.md"
+          },
+          "diagram": "player",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "playing",
+                "event": "一時停止"
+              },
+              {
+                "src": "playing",
+                "event": "停止"
+              },
+              {
+                "src": "playing",
+                "event": "曲の終わり"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/1-4.md"
+          },
+          "diagram": "player",
+          "view": "table",
+          "emphasis": {
+            "states": [
+              "playing"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/1-5.md"
+          },
+          "diagram": "player"
+        },
+        {
+          "text": {
+            "ja": "steps/1-6.md"
+          },
+          "diagram": "player",
+          "view": "source",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "stopped",
+                "event": "再生"
+              },
+              {
+                "src": "paused",
+                "event": "再生"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "状態変数"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/2-1.md"
+          },
+          "diagram": "counter_unfolded",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "s0",
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/2-2.md"
+          },
+          "diagram": "counter",
+          "view": "source",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                0
+              ]
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "s"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/2-3.md"
+          },
+          "diagram": "counter",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                1
+              ]
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "s",
+                "event": "カウント"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/2-4.md"
+          },
+          "diagram": "counter",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "text": {
+            "ja": "steps/2-5.md"
+          },
+          "diagram": "counter_max",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                0
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                1
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                2
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                3
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                4
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                5
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                6
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                7
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                8
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                9
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "カウント"
+            },
+            {
+              "op": "enter",
+              "values": [
+                10
+              ]
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "s",
+                "event": "カウント"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/2-6.md"
+          },
+          "diagram": "counter_max",
+          "view": "source",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "s",
+                "event": "カウント"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "プロモーション"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/3-1.md"
+          },
+          "diagram": "door",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "usrClosed",
+              "usrOpened"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/3-2.md"
+          },
+          "diagram": "expanded",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                {}
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "JOIN"
+            },
+            {
+              "op": "enter",
+              "values": [
+                {
+                  "u1": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  }
+                }
+              ]
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "running"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/3-3.md"
+          },
+          "diagram": "openclose",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                {}
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "JOIN"
+            },
+            {
+              "op": "enter",
+              "values": [
+                {
+                  "u1": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  }
+                }
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "JOIN"
+            },
+            {
+              "op": "enter",
+              "values": [
+                {
+                  "u1": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  },
+                  "u2": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  }
+                }
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "OPEN"
+            },
+            {
+              "op": "enter",
+              "values": [
+                {
+                  "u1": {
+                    "at": "usrOpened",
+                    "fields": {}
+                  },
+                  "u2": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  }
+                }
+              ]
+            }
+          ],
+          "emphasis": {
+            "states": [
+              {
+                "map": "users",
+                "state": "usrClosed"
+              },
+              {
+                "map": "users",
+                "state": "usrOpened"
+              }
+            ]
+          },
+          "focus": {
+            "states": [
+              {
+                "map": "users",
+                "state": "usrClosed"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/3-4.md"
+          },
+          "diagram": "openclose"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "非決定性"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/4-1.md"
+          },
+          "diagram": "request",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "succeeded",
+              "failed"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/4-2.md"
+          },
+          "diagram": "request",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "succeeded"
+              },
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "failed"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/4-3.md"
+          },
+          "diagram": "request",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "succeeded"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "succeeded",
+                "event": "通信成功"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/4-4.md"
+          },
+          "diagram": "request",
+          "view": "table",
+          "emphasis": {
+            "states": [
+              "waiting"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "デッドロックとライブロック"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/5-1.md"
+          },
+          "diagram": "deadlock",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "failed"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "通信失敗"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "error"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/5-2.md"
+          },
+          "diagram": "deadlock",
+          "view": "table",
+          "emphasis": {
+            "states": [
+              "error"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/5-3.md"
+          },
+          "diagram": "forever",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "waiting"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/5-4.md"
+          },
+          "diagram": "bounded",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": [
+                3
+              ]
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "waiting"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "E2E テスト"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/6-1.md"
+          },
+          "diagram": "request",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "succeeded"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "通信成功"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "ui": {
+            "hide": [
+              "save"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/6-2.md"
+          },
+          "diagram": "request",
+          "view": "table",
+          "actions": [
+            {
+              "op": "reset"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "送信"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "waiting"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/6-3.md"
+          },
+          "diagram": "request",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "succeeded",
+                "event": "通信成功"
+              },
+              {
+                "src": "failed",
+                "event": "通信失敗"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/6-4.md"
+          },
+          "diagram": "request",
+          "emphasis": {
+            "edges": [
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "succeeded"
+              },
+              {
+                "src": "waiting",
+                "event": "tau",
+                "dst": "failed"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/6-5.md"
+          },
+          "diagram": "request"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "ほかの例"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/7-1.md"
+          },
+          "diagram": "vending_stock"
+        }
+      ]
+    }
+  ]
+}

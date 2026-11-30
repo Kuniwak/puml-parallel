@@ -1,0 +1,28 @@
+# The tutorial
+
+The tutorial is written once per language, each in a directory of its own:
+`ja/` in Japanese, the language it is written in first, and `en/` in
+English, translated from it. A language has its own diagrams, since their
+events and their clauses are written in it, and so its own scenario, whose
+actions name them. `csdftutor -help` gives the format of a scenario.
+
+```console
+$ csdftutor -lang ja -puml-exec "sh $PWD/docs/tutorial/render.sh ja" docs/tutorial/ja/scenario.json > tutorial.html
+```
+
+In each language:
+
+- `scenario.json` lists the chapters and their steps: the text of each, the
+  diagram it shows and what the animator of the diagram is put into.
+- `steps/C-S.md` is the text of the step S of the chapter C.
+- `diagrams/` holds the diagrams the chapters show, but for those of
+  `examples`; `formal/` the formal twins of those whose clauses the
+  animator reads, the same diagrams line for line with their clauses in
+  Python, and `checks.py` the checks module the animator suggests their
+  values with.
+
+`render.sh LANG` draws a diagram decorated by `csdfdecorate` in LANG, the
+local diagrams of a promotion included.
+
+`npm test`, at the root of the work tree, shows every step and fails on one
+the animator cannot be put into.

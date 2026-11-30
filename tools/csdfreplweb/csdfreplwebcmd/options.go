@@ -46,6 +46,8 @@ type Options struct {
 	// for people, which the page shows in place of the diagram's own, by
 	// the language -prose gives each in; none shows the diagram's own.
 	Prose map[string]string
+	// Language is the language the page shows its words in, en or ja.
+	Language string
 }
 
 // CommonOptions returns the parsed common options.
@@ -65,7 +67,11 @@ but a browser: open it from disk or put it on any static web host. It draws
 the diagram, highlights where the run is and what can happen next, takes
 the values of each state in a form, shows the history and lets one jump
 back to any step of it, and saves the path explored as a file csdfrepl
--replay walks. Its words are in English and Japanese.
+-replay walks. Beside the drawing it shows the source of the diagram,
+its lines marked as the drawing is, and its transition table, as
+csdftranstable -conditions enabling spells it. Its words are in the
+language -lang gives, English (en) or Japanese (ja), and the page offers no
+other.
 
 The drawing is the SVG PlantUML renders of the diagram: csdfreplweb runs
 the command -puml-exec gives, in the diagram's directory, with the source
@@ -135,6 +141,7 @@ Examples:
 		var checker bmc.Checker
 		tools.DeclareCheckerOptions(flags, &checker)
 		shapes := flags.String("shapes", "", "JSON file csdfbmc shapes prints of the diagram, whose shapes of the types the page shows by the inputs")
+		lang := flags.String("lang", "en", "the language the page shows its words in: en or ja")
 		prose := proseFiles{}
 		flags.Var(prose, "prose", "LANG=FILE: another version of the diagram, the same but for its clauses, written in LANG (en or ja), whose guards and posts the page shows in place of the diagram's; repeat it for each language")
 		pyodide := flags.String("pyodide", DefaultPyodide, "with -checks, URL of the directory holding pyodide.js, which the page loads to run csdfbmc")
@@ -169,7 +176,10 @@ Examples:
 			return nil, errors.New("csdfreplwebcmd.NewParseOptionsFunc: exactly one CSDF file is required")
 		}
 
-		return &Options{Common: commonOpts, File: flags.Arg(0), PumlExec: argv, Engine: *engine, Checker: checker, Pyodide: *pyodide, Shapes: *shapes, Prose: prose}, nil
+		if _, ok := animation.PhrasesOf(*lang); !ok {
+			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
+		}
+		return &Options{Common: commonOpts, File: flags.Arg(0), PumlExec: argv, Engine: *engine, Checker: checker, Pyodide: *pyodide, Shapes: *shapes, Prose: prose, Language: *lang}, nil
 	}
 }
 

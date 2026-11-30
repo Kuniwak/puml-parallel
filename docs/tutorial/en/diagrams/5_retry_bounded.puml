@@ -1,0 +1,17 @@
+@startuml Client retrying 3 times at most
+' 5_retry_forever.puml with at most 3 retries. The retries left keep
+' going down, so tau alone cannot go on forever.
+state "Idle" as idle
+state "Waiting" as waiting
+waiting : retries ; Nat
+state "Succeeded" as succeeded
+state "Failed" as failed
+
+[*] --> idle
+idle --> waiting : send ; ; $retries' is 3
+waiting --> succeeded : tau
+waiting --> waiting : tau ; $retries is more than 0 ; $retries' is $retries minus 1
+waiting --> failed : tau ; $retries is 0
+succeeded --> idle : showSuccess
+failed --> idle : showFailure
+@enduml

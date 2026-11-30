@@ -1,0 +1,37 @@
+{{/* The parts of an animator (createRepl), the drawing .SVG in it: what
+the script finds by data-part. */}}
+{{define "animator"}}<div class="animator" data-part="animator">
+<div data-part="warnings"></div>
+<div class="animator-main">
+  <section class="pane diagram-pane" data-part="diagram-pane">
+    <div class="diagram-tools">
+      <span class="views" data-part="views" role="group"></span>
+      <select data-part="view-block" hidden></select>
+      <button type="button" data-part="zoom-out" data-msg="diagram.zoomOut"></button>
+      <button type="button" data-part="zoom-reset" data-msg="diagram.zoomReset"></button>
+      <button type="button" data-part="zoom-in" data-msg="diagram.zoomIn"></button>
+      <button type="button" data-part="show-current" data-msg="diagram.showCurrent"></button>
+      <span class="legend" data-part="legend"></span>
+    </div>
+    <div data-part="diagram">{{.SVG}}</div>
+    <div class="source-view" data-part="source" hidden></div>
+    <div class="table-view" data-part="table" hidden></div>
+    <div data-part="diagram-loading" role="status"><span class="spinner" aria-hidden="true"></span><span data-msg="app.loading"></span></div>
+  </section>
+  <div class="side">
+    <section class="pane" data-part="history-pane">
+      <div class="row">
+        <h2 data-msg="history.title"></h2>
+      </div>
+      <div class="row">
+        <button type="button" data-part="back" data-msg="history.back"></button>
+        <button type="button" data-part="to-start" data-msg="history.toStart"></button>
+        <button type="button" data-part="save" data-msg="history.save"></button>
+      </div>
+      <ol data-part="history"></ol>
+    </section>
+    <section class="pane" data-part="controls" aria-live="polite"></section>
+  </div>
+</div>
+</div>
+{{end}}

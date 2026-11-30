@@ -1,0 +1,15 @@
+@startuml 通信するクライアント
+' 送信した要求が成功するか失敗するかは、利用者には選べない。
+' それを内部イベント tau による分岐で書く。
+state "待機中" as idle
+state "通信中" as waiting
+state "成功" as succeeded
+state "失敗" as failed
+
+[*] --> idle
+idle --> waiting : 送信
+waiting --> succeeded : tau
+waiting --> failed : tau
+succeeded --> idle : 通信成功
+failed --> idle : 通信失敗
+@enduml

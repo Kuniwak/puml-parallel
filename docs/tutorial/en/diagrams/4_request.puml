@@ -1,0 +1,15 @@
+@startuml Client sending a request
+' Whether a request sent succeeds or fails is not the user's to choose. It
+' is written as a branch by the internal event tau.
+state "Idle" as idle
+state "Waiting" as waiting
+state "Succeeded" as succeeded
+state "Failed" as failed
+
+[*] --> idle
+idle --> waiting : send
+waiting --> succeeded : tau
+waiting --> failed : tau
+succeeded --> idle : showSuccess
+failed --> idle : showFailure
+@enduml
