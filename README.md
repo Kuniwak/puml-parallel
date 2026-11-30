@@ -1851,9 +1851,14 @@ keeps the value the guard says it holds before; one neither given nor
 kept is refused, since nothing chooses its value. The stubs of an edge the
 expansion made, which has no line, are named after its channel.
 
-End edges are refused as not implemented yet, and so is a hidden channel
-with a field no process under its hiding sends, whose value the hiding
-would choose.
+An end edge whose guard holds offers `Tick`, ✓, and the process returns
+once it happens, as `SKIP` does. Every parallel synchronises on ✓, whatever
+its set, and no hiding hides it, so a tree terminates once all its
+processes do, and the environment takes part in it too: it waits for the
+end with `env.Choose(Offer{Channel: Tick})`.
+
+A hidden channel with a field no process under its hiding sends, whose
+value the hiding would choose, is refused as not implemented yet.
 
 ## A tutorial of diagrams
 
