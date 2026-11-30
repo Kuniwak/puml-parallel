@@ -1,0 +1,15 @@
+@startuml 再要求し続けるクライアント
+' 7_client.puml の失敗応答を、もう一度要求する遷移に変えたもの。
+' 7_server.puml と合成して隠蔽すると、τの閉路ができる。
+state "待機中" as idle
+state "要求中" as requesting
+state "応答待ち" as waiting
+state "成功" as succeeded
+
+[*] --> idle
+idle --> requesting : 送信
+requesting --> waiting : 要求
+waiting --> succeeded : 成功応答
+waiting --> requesting : 失敗応答
+succeeded --> idle : 通信成功
+@enduml

@@ -1,0 +1,15 @@
+@startuml auto-generated-by: csdfparallel -sync '要求;成功応答;失敗応答;再要求' 7_client.puml 7_server_retry.puml
+state "(待機中, 受付中)" as idle_ready
+state "(要求中, 受付中)" as requesting_ready
+state "(成功, 受付中)" as succeeded_ready
+state "(応答待ち, 異常)" as waiting_ng
+state "(応答待ち, 完了)" as waiting_ok
+state "(応答待ち, 処理中)" as waiting_working
+[*] --> idle_ready
+idle_ready --> requesting_ready : 送信
+requesting_ready --> waiting_working : tau
+succeeded_ready --> idle_ready : 通信成功
+waiting_ok --> succeeded_ready : tau
+waiting_working --> waiting_ng : tau
+waiting_working --> waiting_ok : tau
+@enduml

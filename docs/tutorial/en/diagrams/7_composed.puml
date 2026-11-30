@@ -1,0 +1,18 @@
+@startuml auto-generated-by: csdfparallel -sync 'request;successReply;failureReply' 7_client.puml 7_server.puml
+state "(Failed, Ready)" as failed_ready
+state "(Idle, Ready)" as idle_ready
+state "(Requesting, Ready)" as requesting_ready
+state "(Succeeded, Ready)" as succeeded_ready
+state "(Awaiting reply, Broken)" as waiting_ng
+state "(Awaiting reply, Done)" as waiting_ok
+state "(Awaiting reply, Working)" as waiting_working
+[*] --> idle_ready
+failed_ready --> idle_ready : showFailure
+idle_ready --> requesting_ready : send
+requesting_ready --> waiting_working : request
+succeeded_ready --> idle_ready : showSuccess
+waiting_ng --> failed_ready : failureReply
+waiting_ok --> succeeded_ready : successReply
+waiting_working --> waiting_ng : tau
+waiting_working --> waiting_ok : tau
+@enduml

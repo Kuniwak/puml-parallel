@@ -1,0 +1,18 @@
+@startuml Client talking to a server
+' The client of 4_request.puml, written down to its request to the server
+' and the server's replies. The server decides whether it succeeds, so the
+' client has no tau.
+state "Idle" as idle
+state "Requesting" as requesting
+state "Awaiting reply" as waiting
+state "Succeeded" as succeeded
+state "Failed" as failed
+
+[*] --> idle
+idle --> requesting : send
+requesting --> waiting : request
+waiting --> succeeded : successReply
+waiting --> failed : failureReply
+succeeded --> idle : showSuccess
+failed --> idle : showFailure
+@enduml

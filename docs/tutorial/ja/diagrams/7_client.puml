@@ -1,0 +1,17 @@
+@startuml サーバーと通信するクライアント
+' 4_request.puml のクライアントを、サーバーへの要求と応答まで書いたもの。
+' 成功か失敗かはサーバーが決めるので、クライアントの図にτはない。
+state "待機中" as idle
+state "要求中" as requesting
+state "応答待ち" as waiting
+state "成功" as succeeded
+state "失敗" as failed
+
+[*] --> idle
+idle --> requesting : 送信
+requesting --> waiting : 要求
+waiting --> succeeded : 成功応答
+waiting --> failed : 失敗応答
+succeeded --> idle : 通信成功
+failed --> idle : 通信失敗
+@enduml

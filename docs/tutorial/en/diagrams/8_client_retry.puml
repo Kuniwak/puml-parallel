@@ -1,0 +1,15 @@
+@startuml Client that keeps retrying
+' 7_client.puml with its failureReply turned into requesting again.
+' Composed with 7_server.puml and hidden, it has a cycle of tau.
+state "Idle" as idle
+state "Requesting" as requesting
+state "Awaiting reply" as waiting
+state "Succeeded" as succeeded
+
+[*] --> idle
+idle --> requesting : send
+requesting --> waiting : request
+waiting --> succeeded : successReply
+waiting --> requesting : failureReply
+succeeded --> idle : showSuccess
+@enduml
