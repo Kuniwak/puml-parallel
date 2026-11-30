@@ -1,7 +1,10 @@
 package glue_test
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -258,5 +261,120 @@ func TestPostAsksTheGlueForTheValuesAfterTheStepOfEachListOfValues(t *testing.T)
 	want := [][][]*value.Value{{{value.Int(2)}}, {{value.Int(6)}}}
 	if d := cmp.Diff(want, got, cmp.Comparer(value.Equal)); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
+// checksServe is csdfbmc.serve answering the requests about the checks
+// module checks, a path from the repository root, alone.
+func checksServe(t *testing.T, checks string) *exec.Cmd {
+	t.Helper()
+	cmd := pythonGlue(t)
+	cmd.Args = append(cmd.Args[:len(cmd.Args)-1], "csdfbmc.serve", "--checks", checks)
+	return cmd
+}
+
+func TestChecksGivesTheTypesGhostsInvariantsAndEnvironmentOfTheChecksModule(t *testing.T) {
+	// Setup
+	c, err := glue.Start(checksServe(t, "examples/bmc/printer_retry_formal_checks.py"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	// Execute
+	got, err := c.Checks()
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	refill := []*value.Value{value.Int(1), value.Int(2)}
+	if d := cmp.Diff(refill, *got.Types["RefillSize"].Domain.Values, cmp.Comparer(value.Equal)); d != "" {
+		t.Errorf("RefillSize (-want +got):\n%s", d)
+	}
+	if len(got.Ghosts) != 4 || got.Ghosts[0].Name != "総補充" || !value.Equal(got.Ghosts[0].Initial, value.Int(0)) {
+		t.Errorf("want 4 ghosts, 総補充 first from 0, got %+v", got.Ghosts)
+	}
+	if d := cmp.Diff([]string{"総補充", "補充数"}, *got.Ghosts[0].Updates["補充"]); d != "" {
+		t.Errorf("the update of 総補充 on 補充 reads (-want +got):\n%s", d)
+	}
+	if len(got.Invariants) != 3 || !slices.Equal(*got.Invariants[2].Reads, []string{"印刷枚数"}) {
+		t.Errorf("want 3 invariants, the last reading 印刷枚数, got %+v", got.Invariants)
+	}
+}
+
+func TestGhostsAndInvariantsAskTheChecksModuleOfEachBinding(t *testing.T) {
+	// Setup
+	c, err := glue.Start(checksServe(t, "examples/bmc/printer_retry_formal_checks.py"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	zero := value.Int(0)
+	ghosts := map[string]*value.Value{"総補充": zero, "総印刷": zero, "総損紙": zero, "回収済み損紙": zero}
+	step := map[string]*value.Value{"補充数": value.Int(2), "用紙": value.Int(4)}
+	for k, v := range ghosts {
+		step[k] = v
+	}
+	state := map[string]*value.Value{"用紙": value.Int(5), "未回収損紙": zero}
+	for k, v := range ghosts {
+		state[k] = v
+	}
+
+	// Execute
+	after, err := c.Ghosts("補充", []glue.Binding{step})
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken, err := c.Invariants([]glue.Binding{state})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := cmp.Diff([][]*value.Value{{value.Int(2), zero, zero, zero}}, after, cmp.Comparer(value.Equal)); d != "" {
+		t.Errorf("ghosts (-want +got):\n%s", d)
+	}
+	if len(broken) != 1 || len(broken[0]) != 2 {
+		t.Errorf("want the two invariants on 用紙 broken, got %v", broken)
+	}
+}
+
+func TestDecideAndApplyAskWhatEnvironmentGivesEachFunction(t *testing.T) {
+	// Setup
+	checks := filepath.Join(t.TempDir(), "checks.py")
+	source := "TYPES = {}\nENVIRONMENT = {\"$_0 is big\": lambda n: n > 1, \"open\": None, \"double\": lambda n: 2 * n}\n"
+	if err := os.WriteFile(checks, []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c, err := glue.Start(checksServe(t, checks))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	// Execute
+	big, err := c.Decide("$_0 is big", [][]*value.Value{{value.Int(1)}, {value.Int(2)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	open, err := c.Decide("open", [][]*value.Value{{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doubled, err := c.Apply("double", [][]*value.Value{{value.Int(3)}})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(big) != 2 || big[0] == nil || *big[0] || big[1] == nil || !*big[1] {
+		t.Errorf("want false and true, got %v", big)
+	}
+	if len(open) != 1 || open[0] != nil {
+		t.Errorf("want nothing decided, got %v", open)
+	}
+	if len(doubled) != 1 || !value.Equal(doubled[0], value.Int(6)) {
+		t.Errorf("want 6, got %v", doubled)
 	}
 }
