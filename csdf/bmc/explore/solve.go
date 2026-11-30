@@ -569,12 +569,24 @@ func framedChoices(ev *evaluator, a assignment, x string, fs []frame, mentioned 
 				}
 				records = grown
 			}
+			var givenOrder []string
+			for _, b := range a {
+				if b.at.kind == locField && b.at.name == x && value.Equal(b.at.key, k) {
+					givenOrder = append(givenOrder, b.at.field)
+				}
+			}
+			var names []string
+			for _, n := range slices.Concat(givenOrder, own) {
+				if !slices.Contains(names, n) {
+					names = append(names, n)
+				}
+			}
 			var next []*value.Value
 			for _, c := range choices {
 				for _, r := range records {
 					entries := make([]value.Entry, 0, len(r))
-					for n, v := range r {
-						entries = append(entries, value.Entry{Key: value.String(n), Val: v})
+					for _, n := range names {
+						entries = append(entries, value.Entry{Key: value.String(n), Val: r[n]})
 					}
 					next = append(next, c.Set(k, value.Rec(st.state, value.Map(entries...))))
 				}
@@ -669,7 +681,7 @@ func allFrames(fs []frame, k *value.Value) bool {
 func keptOf(fs []frame) (*value.Value, bool) {
 	kept := value.Map()
 	for _, f := range fs {
-		for k := range f.base.Entries() {
+		for k := range f.base.InOrder() {
 			var fixing []*value.Value
 			for _, g := range fs {
 				if !among(k, g.keys) {

@@ -108,7 +108,7 @@ func visible(v *value.Value, byState map[string]seen) *value.Value {
 	case value.KindRec:
 		var entries []value.Entry
 		s, ok := byState[v.State()]
-		for k, x := range v.Fields().Entries() {
+		for k, x := range v.Fields().InOrder() {
 			if ok && s.fields != nil && !s.fields[k.Str()] {
 				continue
 			}
@@ -123,7 +123,7 @@ func visible(v *value.Value, byState map[string]seen) *value.Value {
 			return v
 		}
 		var entries []value.Entry
-		for k, x := range v.Entries() {
+		for k, x := range v.InOrder() {
 			entries = append(entries, value.Entry{Key: visible(k, byState), Val: visible(x, byState)})
 		}
 		return value.Map(entries...)
@@ -149,7 +149,7 @@ func holdsRec(v *value.Value) bool {
 	case value.KindRec:
 		return true
 	case value.KindMap:
-		for k, x := range v.Entries() {
+		for k, x := range v.InOrder() {
 			if holdsRec(k) || holdsRec(x) {
 				return true
 			}
@@ -172,7 +172,7 @@ func forgetViews(v *value.Value) *value.Value {
 		return forgetViews(v.Fields())
 	case value.KindMap:
 		var entries []value.Entry
-		for k, x := range v.Entries() {
+		for k, x := range v.InOrder() {
 			entries = append(entries, value.Entry{Key: forgetViews(k), Val: forgetViews(x)})
 		}
 		return value.Map(entries...)

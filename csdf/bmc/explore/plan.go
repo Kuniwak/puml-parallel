@@ -281,7 +281,11 @@ func (pl *planner) recordParts(e *edge, p string, determined []path) (*recordSha
 }
 
 // anyShape is the shape of records of the type any whose parts at the
-// paths determined are determined.
+// paths determined are determined: the keys those paths go through, the
+// shorter paths first, in the order the guard determines them. csdfbmc
+// orders paths of one length as its set of them iterates, which Python's
+// hashing of strings varies from run to run, so no order agrees with it
+// in every run.
 func anyShape(determined []path) []shapeEntry {
 	sorted := slices.Clone(determined)
 	slices.SortStableFunc(sorted, func(a, b path) int { return len(a) - len(b) })
@@ -382,7 +386,7 @@ func (pl *planner) shapeOf(e *edge, p, t string, d glue.Domain, determined []pat
 		}
 	}
 	out := &recordShape{}
-	for k := range (*d.Values)[0].Entries() {
+	for k := range (*d.Values)[0].InOrder() {
 		out.shape = append(out.shape, shapeEntry{key: k})
 	}
 	return out, nil

@@ -389,39 +389,16 @@ func (w *walk) ghostsAfter(event string, before map[string]*value.Value, ghosts 
 }
 
 // label is the event of e as taken: each field, in the event's order,
-// with the value received or sent, a record's parts in the order its type
-// gives them, as csdfbmc builds a record.
+// with the value received or sent, as csdfbmc writes it.
 func (w *walk) label(e *edge, before map[string]*value.Value) string {
 	if len(e.fields) == 0 {
 		return e.channel
 	}
 	parts := make([]string, len(e.fields))
 	for i, f := range e.fields {
-		d, _ := w.types.domain(e.fieldType(f.Name))
-		parts[i] = f.Name + "=" + pythonText(before[f.Name], d, true)
+		parts[i] = f.Name + "=" + value.PythonStr(before[f.Name])
 	}
 	return e.channel + "(" + strings.Join(parts, ", ") + ")"
-}
-
-// pythonText is v as Python's str (top) or repr of it writes it, a record
-// of d, a type of records, with its parts in d's order.
-func pythonText(v *value.Value, d glue.Domain, top bool) string {
-	names, parts, ok := recordParts(d)
-	if !ok || v.Kind() != value.KindMap || v.Len() != len(names) {
-		if top {
-			return value.PythonStr(v)
-		}
-		return value.PythonRepr(v)
-	}
-	texts := make([]string, len(names))
-	for i, n := range names {
-		x, ok := v.Get(value.String(n))
-		if !ok {
-			return value.PythonRepr(v)
-		}
-		texts[i] = value.PythonRepr(value.String(n)) + ": " + pythonText(x, parts[n], false)
-	}
-	return "{" + strings.Join(texts, ", ") + "}"
 }
 
 // successorValues are the values of the variables of dst, in declaration
