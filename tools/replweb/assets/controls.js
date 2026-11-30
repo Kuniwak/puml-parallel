@@ -41,6 +41,7 @@
     const formalClauses = (...args) => ctx.formalClauses(...args);
     const helpButton = (...args) => ctx.helpButton(...args);
     const instancesEditor = (...args) => ctx.instancesEditor(...args);
+    const localStateLabel = (...args) => ctx.localStateLabel(...args);
     const markHovered = (...args) => ctx.markHovered(...args);
     const namesOf = (...args) => ctx.namesOf(...args);
     const paramsView = (...args) => ctx.paramsView(...args);
@@ -171,13 +172,8 @@
       return words.every((w) => text.includes(w));
     }
 
-    // localLabel is the label the local diagram of map gives its state id.
-    function localLabel(map, id) {
-      return (sess.familyLabels.get(map) || {})[id] || id;
-    }
-
     function moveName(m) {
-      const src = stateChip(localLabel(m.map, m.src)), dst = stateChip(localLabel(m.map, m.dst));
+      const src = stateChip(localStateLabel(m.map, m.src)), dst = stateChip(localStateLabel(m.map, m.dst));
       return m.parallel > 0 ? tNodes("moves.edgeParallel", { src, dst, n: m.parallel + 1 }) : tNodes("moves.edge", { src, dst });
     }
 
@@ -263,7 +259,7 @@
             // A group is named by where it leaves from, and by where it goes
             // only when another group leaves from there too.
             const shared = sources.filter((src) => src === group.move.src).length > 1;
-            const name = shared ? moveName(group.move) : tNodes("moves.from", { src: stateChip(localLabel(map, group.move.src)) });
+            const name = shared ? moveName(group.move) : tNodes("moves.from", { src: stateChip(localStateLabel(map, group.move.src)) });
             body.appendChild(groupBox("edge:" + map + "/" + edge, name, group.transitions.length, (inner) => {
               for (const tr of group.transitions) inner.appendChild(choiceButton(tr));
             }, narrowed && edges.size === 1, count));
@@ -457,7 +453,7 @@
       root.appendChild(list);
     }
 
-    return { setTab, determinedValue, errorBox, renderControls, tabBar, choiceButton, hover, takesMove, matchesText, localLabel, moveName, groupTransitions, renderGroupedTransitions, groupBox, renderTransitionGroups, renderValueForm, stepBar, renderValueChoices, valueProblem, varLabel, renderValueDetails, renderSuggestions };
+    return { setTab, determinedValue, errorBox, renderControls, tabBar, choiceButton, hover, takesMove, matchesText, moveName, groupTransitions, renderGroupedTransitions, groupBox, renderTransitionGroups, renderValueForm, stepBar, renderValueChoices, valueProblem, varLabel, renderValueDetails, renderSuggestions };
   }
 
   ns.createControls = createControls;
