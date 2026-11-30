@@ -327,3 +327,21 @@ func TestATwinOfAnotherDiagramIsRefused(t *testing.T) {
 		t.Errorf("err = %v, want one saying %q", err, want)
 	}
 }
+
+func TestAnEndEdgeIsRefusedAsNotImplemented(t *testing.T) {
+	d, err := coreio.Read(`@startuml Once
+state "a" as a
+[*] --> a
+a --> [*]
+@enduml
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = Generate(d, Options{Package: "once"})
+
+	if want := "the end edge from a: termination is not implemented yet"; err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("err = %v, want one saying %q", err, want)
+	}
+}

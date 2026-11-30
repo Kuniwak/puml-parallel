@@ -1,0 +1,10 @@
+@startuml Members
+state "open" as open
+open : members ; ID ⇸ Nat
+[*] --> open : @empty(members')
+open --> open : leave?id ; @in(id, members)
+
+note as channels
+  channel leave : ID
+end note
+@enduml

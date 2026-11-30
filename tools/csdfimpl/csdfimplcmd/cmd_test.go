@@ -66,3 +66,17 @@ func TestMainRefusesTwoFormalTwinsInOneLanguage(t *testing.T) {
 		t.Errorf("want %q in %q", want, spy.Stderr.String())
 	}
 }
+
+func TestMainSaysTheLineOfAClauseItTranslatesNoProgramOf(t *testing.T) {
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	exitStatus := cmdFunc([]string{"-lang", "go", "testdata/member.puml"}, spy.New())
+
+	if exitStatus == 0 {
+		t.Fatalf("want a failure, got 0")
+	}
+	if want := "line 4: the conjunct @empty(members') is not translated yet"; !strings.Contains(spy.Stderr.String(), want) {
+		t.Errorf("want %q in %q", want, spy.Stderr.String())
+	}
+}

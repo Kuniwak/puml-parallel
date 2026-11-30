@@ -52,6 +52,23 @@ func Generate(d *core.Diagram, opts Options) ([]byte, error) {
 	return src, nil
 }
 
+// NotImplementedError says a diagram uses what no program is generated of
+// yet.
+type NotImplementedError struct{ What string }
+
+func (e NotImplementedError) Error() string { return e.What }
+func (NotImplementedError) UserFacing()     {}
+
+// lineError is an error in the clauses of the edge of a line.
+type lineError struct {
+	line int
+	err  error
+}
+
+func (e lineError) Error() string { return fmt.Sprintf("line %d: %v", e.line, e.err) }
+func (e lineError) Unwrap() error { return e.err }
+func (lineError) UserFacing()     {}
+
 type generator struct {
 	d     *core.Diagram
 	name  string
@@ -87,6 +104,9 @@ func clausesOf(d, tw *core.Diagram, lang string) (*core.Diagram, error) {
 }
 
 func (g *generator) program(opts Options) ([]byte, error) {
+	for _, e := range g.d.Ends {
+		return nil, NotImplementedError{fmt.Sprintf("the end edge from %s: termination is not implemented yet", e.Src)}
+	}
 	imports, decls, err := splitRuntime()
 	if err != nil {
 		return nil, err
@@ -177,11 +197,11 @@ func (g *generator) run(b *strings.Builder) error {
 	sc := g.newScope(g.d.InitLine, "", nil)
 	conds, effects := splitPost(g.d.InitPost)
 	if len(conds.Conjuncts) > 0 {
-		return fmt.Errorf("line %d: the post of the start edge says %s of no value after the step", g.d.InitLine, printed(conds))
+		return lineError{line: g.d.InitLine, err: fmt.Errorf("the post of the start edge says %s of no value after the step", printed(conds))}
 	}
 	stmts, init, err := g.next(sc, g.d.Init, effects)
 	if err != nil {
-		return fmt.Errorf("line %d: %w", g.d.InitLine, err)
+		return lineError{line: g.d.InitLine, err: err}
 	}
 	fmt.Fprintf(b, "func run%s(p *Party) {\n", g.name)
 	fmt.Fprintf(b, "%s\ts := %s\n", stmts, init)
@@ -196,7 +216,7 @@ func (g *generator) run(b *strings.Builder) error {
 			}
 			offer, step, err := g.edge(e)
 			if err != nil {
-				return fmt.Errorf("line %d: %w", e.Line, err)
+				return lineError{line: e.Line, err: err}
 			}
 			readsValues = readsValues || strings.Contains(step, "vs[")
 			offers = append(offers, offer)
