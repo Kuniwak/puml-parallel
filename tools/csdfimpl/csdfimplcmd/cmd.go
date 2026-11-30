@@ -25,39 +25,37 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
+		generate := generateDiagram
 		if opts.Tree {
-			src, err := generateTree(opts)
-			if err != nil {
-				return fmt.Errorf("csdfimplcmd.NewMainFunc: %w", err)
-			}
-			_, err = inout.Stdout.Write(src)
-			return err
+			generate = generateTree
 		}
-		diagram, err := readDiagram(opts.Bytes, opts.Base, inout.Stderr)
-		if err != nil {
-			return fmt.Errorf("csdfimplcmd.NewMainFunc: %w", err)
-		}
-		formal := map[string]*core.Diagram{}
-		for lang, file := range opts.Formal {
-			bs, err := os.ReadFile(file)
-			if err == nil {
-				formal[lang], err = readDiagram(bs, csdf.BaseDirOf(file), inout.Stderr)
-			}
-			if err != nil {
-				return fmt.Errorf("csdfimplcmd.NewMainFunc: -formal %s: %w", lang, err)
-			}
-		}
-		name := diagram.Name
-		if name == "" {
-			name = fileName(opts.Path)
-		}
-		src, err := golang.Generate(diagram, golang.Options{Package: opts.Package, Name: name, Formal: formal})
+		src, err := generate(opts, inout.Stderr)
 		if err != nil {
 			return fmt.Errorf("csdfimplcmd.NewMainFunc: %w", err)
 		}
 		_, err = inout.Stdout.Write(src)
 		return err
 	}
+}
+
+// generateDiagram is the program of the diagram opts gives, named after
+// it, else after its file, writing the warnings of its promotion and its
+// twins' on stderr.
+func generateDiagram(opts *Options, stderr io.Writer) ([]byte, error) {
+	read := func(raw []byte, base string) (*core.Diagram, error) { return readDiagram(raw, base, stderr) }
+	diagram, err := read(opts.Bytes, opts.Base)
+	if err != nil {
+		return nil, err
+	}
+	formal, err := readFormal(opts.Formal, read)
+	if err != nil {
+		return nil, err
+	}
+	name := diagram.Name
+	if name == "" {
+		name = fileName(opts.Path)
+	}
+	return golang.Generate(diagram, golang.Options{Package: opts.Package, Name: name, Formal: formal})
 }
 
 // readDiagram reads the diagram raw holds, the expansion of a promoted
@@ -74,25 +72,37 @@ func readDiagram(raw []byte, base string, stderr io.Writer) (*core.Diagram, erro
 	return d, nil
 }
 
-// generateTree is the program of the composition tree opts gives.
-func generateTree(opts *Options) ([]byte, error) {
+// generateTree is the program of the composition tree opts gives, named
+// after its file.
+func generateTree(opts *Options, _ io.Writer) ([]byte, error) {
 	expr, err := csdf.ParseExpr(opts.Bytes)
 	if err != nil {
 		return nil, err
 	}
-	formal := map[string]golang.FormalTree{}
-	for lang, file := range opts.Formal {
-		bs, err := os.ReadFile(file)
-		if err != nil {
-			return nil, fmt.Errorf("-formal %s: %w", lang, err)
-		}
-		tw, err := csdf.ParseExpr(bs)
-		if err != nil {
-			return nil, fmt.Errorf("-formal %s: %w", lang, err)
-		}
-		formal[lang] = golang.FormalTree{Expr: tw, Load: coreio.FileLoader(csdf.BaseDirOf(file))}
+	formal, err := readFormal(opts.Formal, func(raw []byte, base string) (golang.FormalTree, error) {
+		tw, err := csdf.ParseExpr(raw)
+		return golang.FormalTree{Expr: tw, Load: coreio.FileLoader(base)}, err
+	})
+	if err != nil {
+		return nil, err
 	}
 	return golang.GenerateTree(expr, coreio.FileLoader(opts.Base), golang.TreeOptions{Package: opts.Package, Name: fileName(opts.Path), Formal: formal})
+}
+
+// readFormal is the formal twins in the files files, by their languages,
+// each read by read from its bytes and its directory.
+func readFormal[T any](files map[string]string, read func(raw []byte, base string) (T, error)) (map[string]T, error) {
+	out := map[string]T{}
+	for lang, file := range files {
+		raw, err := os.ReadFile(file)
+		if err == nil {
+			out[lang], err = read(raw, csdf.BaseDirOf(file))
+		}
+		if err != nil {
+			return nil, fmt.Errorf("-formal %s: %w", lang, err)
+		}
+	}
+	return out, nil
 }
 
 // fileName is the name of the input read from path, a tree or a diagram
