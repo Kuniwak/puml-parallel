@@ -212,3 +212,19 @@ func TestStringWritesAValueAsItsKindReads(t *testing.T) {
 		t.Errorf("String = %s, want %s", got, want)
 	}
 }
+
+func TestTheScalarOfAValueIsReadBackAsItWasGiven(t *testing.T) {
+	huge, _ := new(big.Int).SetString("100000000000000000000", 10)
+	if Int(3).Kind() != KindInt || Set().Kind() != KindSet {
+		t.Error("Kind is not the kind the value was made of")
+	}
+	if !Bool(true).Truth() || Bool(false).Truth() {
+		t.Error("Truth is not the truth value")
+	}
+	if Int(-3).BigInt().Int64() != -3 || BigInt(huge).BigInt().Cmp(huge) != 0 {
+		t.Error("BigInt is not the integer")
+	}
+	if Float(0.5).Float64() != 0.5 {
+		t.Error("Float64 is not the float")
+	}
+}

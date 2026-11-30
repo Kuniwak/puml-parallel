@@ -176,6 +176,15 @@ func (r *Value) State() string { return r.str }
 // Fields is the map of the fields of the rec r.
 func (r *Value) Fields() *Value { return r.rec }
 
+// Kind is the kind of v.
+func (v *Value) Kind() Kind { return v.kind }
+
+// Truth is the truth value v.
+func (v *Value) Truth() bool { return v.num == 1 }
+
+// Float64 is the float v.
+func (v *Value) Float64() float64 { return math.Float64frombits(v.num) }
+
 // Str is the text of the string v.
 func (v *Value) Str() string { return v.str }
 
@@ -265,11 +274,11 @@ func compareInts(a, b *Value) int {
 	if a.str == "" && b.str == "" {
 		return cmp.Compare(int64(a.num), int64(b.num))
 	}
-	return a.bigInt().Cmp(b.bigInt())
+	return a.BigInt().Cmp(b.BigInt())
 }
 
-// bigInt is the integer v as a big.Int.
-func (v *Value) bigInt() *big.Int {
+// BigInt is the integer v as a big.Int of its own.
+func (v *Value) BigInt() *big.Int {
 	if v.str == "" {
 		return big.NewInt(int64(v.num))
 	}
@@ -289,7 +298,7 @@ func (v *Value) String() string {
 	case KindBool:
 		return strconv.FormatBool(v.num == 1)
 	case KindInt:
-		return v.bigInt().String()
+		return v.BigInt().String()
 	case KindFloat:
 		return floatText(math.Float64frombits(v.num))
 	case KindString:

@@ -169,7 +169,7 @@ func writeWire(b *bytes.Buffer, v *Value) error {
 	case KindBool:
 		b.WriteString(strconv.FormatBool(v.num == 1))
 	case KindInt:
-		b.WriteString(v.bigInt().String())
+		b.WriteString(v.BigInt().String())
 	case KindFloat:
 		b.WriteString(floatText(math.Float64frombits(v.num)))
 	case KindString:
