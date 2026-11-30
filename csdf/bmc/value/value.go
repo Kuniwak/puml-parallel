@@ -88,7 +88,9 @@ func Float(f float64) (*Value, error) {
 func String(s string) *Value { return hashed(&Value{kind: KindString, str: s}) }
 
 // Tuple is the tuple of elems, in order.
-func Tuple(elems ...*Value) *Value { return hashed(&Value{kind: KindTuple, elems: elems}) }
+func Tuple(elems ...*Value) *Value {
+	return hashed(&Value{kind: KindTuple, elems: slices.Clone(elems)})
+}
 
 // tupleOfHash is the tuple of elems with the hash h instead of its own: a
 // seam for telling values of one hash apart.

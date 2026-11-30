@@ -278,3 +278,12 @@ func TestFloatRefusesWhatIsNotFinite(t *testing.T) {
 		})
 	}
 }
+
+func TestTupleIsNotChangedByAChangeToTheSliceItWasGiven(t *testing.T) {
+	elems := []*Value{Int(1)}
+	v := Tuple(elems...)
+	elems[0] = Int(2)
+	if want := Tuple(Int(1)); !Equal(v, want) {
+		t.Errorf("tuple = %v, want %v", v, want)
+	}
+}
