@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="{{.Generator}}">
+<title>{{.Title}}</title>
+<style>
+{{.CSS}}
+</style>
+<style>
+{{.TutorialCSS}}
+</style>
+</head>
+<body class="tutorial">
+<header>
+  <h1 data-part="tutorial-title">{{.Title}}</h1>
+  <select data-part="tutorial-contents"></select>
+  <label><span data-msg="language.label"></span> <select data-part="language"></select></label>
+</header>
+<main class="tutorial-main">
+  <div class="tutorial-side">
+    <article class="pane tutorial-text" data-part="tutorial-text" aria-live="polite"></article>
+    <nav class="tutorial-nav">
+      <button type="button" data-part="tutorial-prev" data-msg="tutorial.prev"></button>
+      <span class="tutorial-progress" data-part="tutorial-progress"></span>
+      <button type="button" class="primary" data-part="tutorial-next" data-msg="tutorial.next"></button>
+    </nav>
+  </div>
+  <div class="tutorial-stage" data-part="tutorial-stage"></div>
+</main>
+{{range .Animators}}<template data-animator="{{.Name}}">
+{{.HTML}}</template>
+<script type="application/json" data-config="{{.Name}}">{{.Config}}</script>
+{{end}}<script type="application/json" id="csdftutorial-scenario">{{.Scenario}}</script>
+<script type="application/octet-stream" id="csdfrepl-engine">{{.Engine}}</script>
+<script>
+{{.WasmExec}}
+</script>
+<script>
+{{.Messages}}
+</script>
+<script>
+{{.TutorialMessages}}
+</script>
+<script>
+{{.Scripts}}
+</script>
+<script>
+{{.TutorialScript}}
+</script>
+</body>
+</html>

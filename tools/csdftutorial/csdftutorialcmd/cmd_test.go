@@ -1,0 +1,59 @@
+package csdftutorialcmd
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v9/cli"
+	"github.com/Kuniwak/puml-parallel/v9/tools"
+	"github.com/Kuniwak/puml-parallel/v9/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v9/tools/replweb/engineload"
+)
+
+const vmSource = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\n[*] --> idle\nidle --> paid : coin\n@enduml\n"
+
+func fakeEngine(*Options) engineload.Source {
+	return func() (replweb.Engine, error) { return replweb.Engine{WasmGz: []byte("engine")}, nil }
+}
+
+func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
+	// Setup
+	path := writeScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": vmSource})
+	spy := cli.SpyProcInout()
+	var gotDir, gotSource string
+	render := func(_ []string, dir string, source []byte) ([]byte, error) {
+		gotDir, gotSource = dir, string(source)
+		return []byte(`<svg id="drawn"></svg>`), nil
+	}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(path, "/scenario.json") || gotDir+"/scenario.json" != path || gotSource != vmSource {
+		t.Errorf("rendered %q in %q", gotSource, gotDir)
+	}
+	out := spy.Stdout.String()
+	if !strings.Contains(out, `<svg id="drawn"></svg>`) || !strings.Contains(out, `"index":{"states":["idle","paid"]`) {
+		t.Error("the tutorial does not hold the animator of the diagram")
+	}
+}
+
+func TestMainSaysWhichDiagramItCannotRead(t *testing.T) {
+	// Setup
+	path := writeScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": "@startuml\nnot a diagram\n@enduml\n"})
+	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine)(opts, cli.SpyProcInout().New())
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "diagram vm") {
+		t.Errorf("err = %v, want one naming the diagram vm", err)
+	}
+}

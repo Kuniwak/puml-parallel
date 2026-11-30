@@ -22,6 +22,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/tools/csdfsort/csdfsortcmd"
 	"github.com/Kuniwak/puml-parallel/v9/tools/csdftracechk/csdftracechkcmd"
 	"github.com/Kuniwak/puml-parallel/v9/tools/csdftranstable/csdftranstablecmd"
+	"github.com/Kuniwak/puml-parallel/v9/tools/csdftutorial/csdftutorialcmd"
 	"github.com/Kuniwak/puml-parallel/v9/tools/obligationirc/obligationirccmd"
 	"github.com/Kuniwak/puml-parallel/v9/tools/toolsdoc"
 )
@@ -127,6 +128,11 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdfreplweb",
 			Summary: "Writes a web page, one HTML file, that explores a Composable State Diagram graphically in the browser.",
 			Run:     tools.NewCommandFunc(csdfreplwebcmd.NewParseOptionsFunc(), csdfreplwebcmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdftutorial",
+			Summary: "Writes a tutorial, one HTML file, that walks through Composable State Diagrams step by step beside an animator of each.",
+			Run:     tools.NewCommandFunc(csdftutorialcmd.NewParseOptionsFunc(), csdftutorialcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfrepld",

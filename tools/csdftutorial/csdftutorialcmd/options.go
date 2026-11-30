@@ -1,0 +1,119 @@
+package csdftutorialcmd
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v9/cli"
+	"github.com/Kuniwak/puml-parallel/v9/tools"
+	"github.com/Kuniwak/puml-parallel/v9/tools/csdfreplweb/csdfreplwebcmd"
+)
+
+type Options struct {
+	Common *tools.CommonOptions
+	// Scenario is the scenario file of the tutorial.
+	Scenario string
+	// PumlExec is the command, split into words, that reads PlantUML source
+	// on its standard input and writes the SVG of it, as csdfreplweb
+	// -puml-exec takes it.
+	PumlExec []string
+	// Engine is the WebAssembly file of the engine the page carries, or ""
+	// for the one the binary embeds or builds, as csdfreplweb -engine.
+	Engine string
+}
+
+// CommonOptions returns the parsed common options.
+func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
+
+func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
+	return func(args []string, inout *cli.ProcInout) (*Options, error) {
+		flags := flag.NewFlagSet("csdftutorial", flag.ContinueOnError)
+		flags.SetOutput(inout.Stderr)
+		flags.Usage = func() {
+			w := flags.Output()
+			fmt.Fprintf(w, `Usage: csdftutorial [options] <scenario.json>
+
+Writes a tutorial, a web page that walks through Composable State
+Diagrams one step at a time, to the standard output. The page is one HTML
+file that needs nothing but a browser, as csdfreplweb writes. Each step
+shows its text beside an animator of a diagram, as csdfreplweb's page
+explores it, put into what the step says: Back and Next go from step to
+step.
+
+The scenario is a JSON file:
+
+  {
+    "title": {"ja": "...", "en": "..."},
+    "source_lang": "ja",
+    "diagrams": {"vm": "diagrams/vm.puml"},
+    "chapters": [{"title": {"ja": "..."}, "steps": [{
+      "text": {"ja": "steps/ja/1-1.md"},
+      "diagram": "vm",
+      "view": "diagram",
+      "ui": {"hide": ["save"], "disable": []},
+      "actions": [{"op": "enter", "values": [["cola"]]}, {"op": "choose", "event": "insert"}],
+      "emphasis": {"states": ["vmIdle"], "edges": [{"src": "vmIdle", "event": "insert"}]},
+      "focus": {"states": ["vmIdle"]}
+    }]}]
+  }
+
+Every path is read relative to the scenario. A title or a text is given
+by the language it is written in (en or ja), and in source_lang at
+least; the page shows it in the language chosen, else in English, else
+in source_lang. A text is a Markdown file (CommonMark with GitHub's
+tables), whose HTML is left out.
+
+Entering a step starts the session of its diagram again and walks it by
+the actions of every step of the chapter from the first in a row showing
+the same diagram up to it: enter (values, the value of each variable
+asked for), choose (event, by its channel or as written, with src and
+dst to tell it apart), back, toStart and reset. Then it shows the view
+(diagram, source or table), hides and disables the parts ui names
+(history, back, toStart, save, zoom, showCurrent, blocks, legend,
+controls, tabs, diagram, views), emphasizes the states and edges named
+and focuses on those focus names: a state by its ID, or {map, state} for
+a local one, an edge by {src, event, dst}, with map for a local one.
+None of these is carried over from the step before.
+
+Each diagram is drawn as csdfreplweb draws it, by -puml-exec; the page
+carries one engine, as csdfreplweb's does, for every diagram.
+
+Options:
+`)
+			flags.PrintDefaults()
+			fmt.Fprintf(w, `
+Examples:
+  $ csdftutorial docs/tutorial/scenario.json > tutorial.html
+  $ csdftutorial -engine csdfreplweb-engine_9.0.0.wasm.gz docs/tutorial/scenario.json > tutorial.html
+`)
+		}
+
+		var commonRawOpts tools.CommonRawOptions
+		tools.DeclareCommonOptions(flags, &commonRawOpts)
+		engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
+		pumlExec := flags.String("puml-exec", csdfreplwebcmd.DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
+
+		if err := flags.Parse(args); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return &Options{Common: tools.CommonOptionsHelp}, nil
+			}
+			return nil, fmt.Errorf("csdftutorialcmd.NewParseOptionsFunc: parse failed: %w", err)
+		}
+		commonOpts, err := tools.ValidateCommonOptions(&commonRawOpts)
+		if err != nil {
+			return nil, fmt.Errorf("csdftutorialcmd.NewParseOptionsFunc: validate common options failed: %w", err)
+		}
+		if commonOpts.Version {
+			return &Options{Common: tools.CommonOptionsVersion}, nil
+		}
+		argv, err := csdfreplwebcmd.SplitCommandLine(*pumlExec)
+		if err != nil {
+			return nil, fmt.Errorf("csdftutorialcmd.NewParseOptionsFunc: -puml-exec: %w", err)
+		}
+		if flags.NArg() != 1 {
+			return nil, errors.New("csdftutorialcmd.NewParseOptionsFunc: exactly one scenario file is required")
+		}
+		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, Engine: *engine}, nil
+	}
+}

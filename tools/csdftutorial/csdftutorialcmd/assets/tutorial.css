@@ -1,0 +1,27 @@
+/* The tutorial: the text of a step and the way on at the left, the
+   animator of its diagram at the right. The animators' own style sheet
+   comes first. */
+.tutorial-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(280px, 2fr) minmax(0, 5fr);
+  min-height: 0;
+}
+@media (max-width: 900px) {
+  .tutorial-main { grid-template-columns: 1fr; grid-template-rows: auto minmax(70vh, 1fr); }
+}
+.tutorial-side { display: flex; flex-direction: column; min-height: 0; }
+.tutorial-text { flex: 1; line-height: 1.7; }
+.tutorial-text .tutorial-chapter { color: var(--muted); font-size: .85rem; margin: 0 0 .5rem; }
+.tutorial-body h1 { font-size: 1.3rem; margin: .25rem 0 .75rem; }
+.tutorial-body h2 { font-size: 1.1rem; margin: 1rem 0 .5rem; }
+.tutorial-body code { font: .9em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--state-bg); padding: 0 .2em; border-radius: 3px; }
+.tutorial-body pre { background: var(--state-bg); padding: .5rem .75rem; border-radius: 6px; overflow: auto; }
+.tutorial-body pre code { background: none; padding: 0; }
+.tutorial-body table { border-collapse: collapse; }
+.tutorial-body th, .tutorial-body td { border: 1px solid var(--border); padding: .2rem .5rem; }
+.tutorial-body blockquote { margin: .5rem 0; padding: 0 .75rem; border-left: 3px solid var(--border); color: var(--muted); }
+.tutorial-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0 .5rem .5rem; }
+.tutorial-progress { color: var(--muted); font-size: .9rem; }
+.tutorial-stage { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.tutorial-stage > .animator[hidden] { display: none; }
