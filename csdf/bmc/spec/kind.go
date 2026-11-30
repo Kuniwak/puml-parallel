@@ -29,7 +29,9 @@ func IsSet(v *value.Value) bool { return v.Kind() == value.KindSet }
 func IsMap(v *value.Value) bool { return v.Kind() == value.KindMap }
 
 // IsInstance says whether v is an instance of a family.
-func IsInstance(v *value.Value) bool { return v.Kind() == value.KindRec || v.Kind() == value.KindInstance }
+func IsInstance(v *value.Value) bool {
+	return v.Kind() == value.KindRec || v.Kind() == value.KindInstance
+}
 
 // Truthy is bool(v): false for null, false, a zero, and an empty string,
 // tuple, set, map or instance; true for any other value. A value left out

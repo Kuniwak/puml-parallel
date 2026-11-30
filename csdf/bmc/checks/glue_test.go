@@ -100,7 +100,9 @@ func TestTheModuleAnswersTheGhostsAndInvariantsOfABinding(t *testing.T) {
 	m := Module{
 		Ghosts: []Ghost{
 			{Name: "total", Initial: value.Int(0), Updates: map[string]Update{
-				"add": {Reads: []string{"total", "n"}, Fn: func(b glue.Binding) *value.Value { return value.Int(b["total"].BigInt().Int64() + b["n"].BigInt().Int64()) }},
+				"add": {Reads: []string{"total", "n"}, Fn: func(b glue.Binding) *value.Value {
+					return value.Int(b["total"].BigInt().Int64() + b["n"].BigInt().Int64())
+				}},
 			}},
 			{Name: "count", Initial: value.Int(0)},
 		},
