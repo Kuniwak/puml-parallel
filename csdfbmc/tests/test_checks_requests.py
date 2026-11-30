@@ -31,8 +31,6 @@ class HelloTest(unittest.TestCase):
         self.assertEqual({"language": "python", "protocol": 3,
                           "supports": ["symmetric", "lint", "checks", "decide", "apply", "ghosts", "invariants"]}, answer)
 
-
-class ChecksTest(unittest.TestCase):
     def test_a_request_before_hello_is_refused(self):
         # Setup
         handle = checks_handler(evaluator([]), Checks(types={}))
@@ -43,84 +41,74 @@ class ChecksTest(unittest.TestCase):
         # Assert
         self.assertIn("hello", answer["error"])
 
-    def test_a_listed_type_gives_its_values_and_a_sample_the_values_beyond_it(self):
-        # Setup
-        handle = greeted(Checks(types={"T": [1, 2], "S": sample(["a"], beyond=["b"])}))
 
-        # Execute
-        answer = handle({"op": "checks"})
+class ChecksTest(unittest.TestCase):
+    def test_checks_describes_the_module(self):
+        tests = {
+            "a listed type gives its values and a sample the values beyond it": (
+                Checks(types={"T": [1, 2], "S": sample(["a"], beyond=["b"])}), "types",
+                {"T": {"domain": {"values": [1, 2]}},
+                 "S": {"domain": {"values": ["a"], "beyond": ["b"]}, "wider": {"values": ["a", "b"]}}}),
+            "a record gives its parts and an on_demand_record no values": (
+                Checks(types={"R": record(k=[1]), "O": on_demand_record(k=sample([1], beyond=[2]))}), "types",
+                {"R": {"domain": {"values": [{"k": 1}], "record": {"k": {"values": [1]}}}},
+                 "O": {"domain": {"on_demand_record": {"k": {"values": [1], "beyond": [2]}}},
+                       "wider": {"on_demand_record": {"k": {"values": [1, 2]}}}}}),
+            "the symmetric types are listed": (
+                Checks(types={"ID": ["a", "b"]}, symmetric=("ID",)), "symmetric", ["ID"]),
+            "the ghosts give their initial values and what each update reads": (
+                Checks(types={}, ghosts={"total": ([], {"add": lambda total, n: total + [n]}), "count": (0, {})}), "ghosts",
+                [{"name": "total", "initial": (), "updates": {"add": ["n", "total"]}},
+                 {"name": "count", "initial": 0, "updates": {}}]),
+            "the invariants give what they read or null for any keyword": (
+                Checks(types={}, invariants={"low": lambda x, total: x < total, "any": lambda **kw: True}), "invariants",
+                [{"name": "low", "reads": ["total", "x"]}, {"name": "any", "reads": None}]),
+            "the environment gives each function as a truth value, a function or null": (
+                Checks(types={}, environment={"$_0 holds": True, "$_0 fits": lambda x: x > 0, "$_0 waits": None}), "environment",
+                {"$_0 holds": True, "$_0 fits": "function", "$_0 waits": None}),
+        }
+        for name, (checks, key, expected) in tests.items():
+            with self.subTest(name):
+                # Setup
+                handle = greeted(checks)
 
-        # Assert
-        self.assertEqual({"T": {"domain": {"values": [1, 2]}},
-                          "S": {"domain": {"values": ["a"], "beyond": ["b"]}, "wider": {"values": ["a", "b"]}}},
-                         answer["types"])
+                # Execute
+                answer = handle({"op": "checks"})
 
-    def test_a_record_gives_its_parts_and_an_on_demand_record_no_values(self):
-        # Setup
-        handle = greeted(Checks(types={"R": record(k=[1]), "O": on_demand_record(k=sample([1], beyond=[2]))}))
-
-        # Execute
-        answer = handle({"op": "checks"})
-
-        # Assert
-        self.assertEqual({"R": {"domain": {"values": [{"k": 1}], "record": {"k": {"values": [1]}}}},
-                          "O": {"domain": {"on_demand_record": {"k": {"values": [1], "beyond": [2]}}},
-                                "wider": {"on_demand_record": {"k": {"values": [1, 2]}}}}},
-                         answer["types"])
-
-    def test_the_symmetric_types_are_listed(self):
-        # Setup
-        handle = greeted(Checks(types={"ID": ["a", "b"]}, symmetric=("ID",)))
-
-        # Execute
-        answer = handle({"op": "checks"})
-
-        # Assert
-        self.assertEqual(["ID"], answer["symmetric"])
-
-    def test_the_ghosts_give_their_initial_values_and_what_each_update_reads(self):
-        # Setup
-        handle = greeted(Checks(types={}, ghosts={"total": ([], {"add": lambda total, n: total + [n]}), "count": (0, {})}))
-
-        # Execute
-        answer = handle({"op": "checks"})
-
-        # Assert
-        self.assertEqual([{"name": "total", "initial": (), "updates": {"add": ["n", "total"]}},
-                          {"name": "count", "initial": 0, "updates": {}}], answer["ghosts"])
-
-    def test_the_invariants_give_what_they_read_or_null_for_any_keyword(self):
-        # Setup
-        handle = greeted(Checks(types={}, invariants={"low": lambda x, total: x < total, "any": lambda **kw: True}))
-
-        # Execute
-        answer = handle({"op": "checks"})
-
-        # Assert
-        self.assertEqual([{"name": "low", "reads": ["total", "x"]}, {"name": "any", "reads": None}], answer["invariants"])
-
-    def test_the_environment_gives_each_function_as_a_truth_value_a_function_or_null(self):
-        # Setup
-        handle = greeted(Checks(types={}, environment={"$_0 holds": True, "$_0 fits": lambda x: x > 0, "$_0 waits": None}))
-
-        # Execute
-        answer = handle({"op": "checks"})
-
-        # Assert
-        self.assertEqual({"$_0 holds": True, "$_0 fits": "function", "$_0 waits": None}, answer["environment"])
+                # Assert
+                self.assertEqual(expected, answer[key])
 
 
-class EnvironmentTest(unittest.TestCase):
-    def test_decide_gives_the_value_of_a_function_per_list_of_values_and_null_where_it_is_left_to_env(self):
-        # Setup
-        handle = greeted(Checks(types={}, environment={"$_0 fits": lambda x: x > 0, "$_0 waits": None}))
+class RequestsTest(unittest.TestCase):
+    def test_a_request_is_answered_as_the_walk_computes_it(self):
+        tests = {
+            "decide gives the value of a function per list of values": (
+                Checks(types={}, environment={"$_0 fits": lambda x: x > 0}),
+                {"op": "decide", "function": "$_0 fits", "values": [[1], [0]]}, [True, False]),
+            "decide gives null for a function left to --env": (
+                Checks(types={}, environment={"$_0 waits": None}),
+                {"op": "decide", "function": "$_0 waits", "values": [[1]]}, [None]),
+            "apply gives the value of a function a term applies, frozen": (
+                Checks(types={}, environment={"pair": lambda x: [x, x]}),
+                {"op": "apply", "function": "pair", "values": [[1], [2]]}, [(1, 1), (2, 2)]),
+            "ghosts gives the ghosts after an event per binding": (
+                Checks(types={}, ghosts={"total": (0, {"add": lambda total, n: total + n}), "count": (0, {})}),
+                {"op": "ghosts", "event": "add", "envs": [{"total": 1, "count": 3, "n": 2}, {"total": 0, "count": 0, "n": 5}]},
+                [[3, 3], [5, 0]]),
+            "invariants gives the broken invariants per binding, skipping those it does not bind": (
+                Checks(types={}, invariants={"low": lambda x: x < 2, "pos": lambda y: y > 0}),
+                {"op": "invariants", "envs": [{"x": 1}, {"x": 3, "y": 0}]}, [[], ["low", "pos"]]),
+        }
+        for name, (checks, request, expected) in tests.items():
+            with self.subTest(name):
+                # Setup
+                handle = greeted(checks)
 
-        # Execute
-        fits = handle({"op": "decide", "function": "$_0 fits", "values": [[1], [0]]})
-        waits = handle({"op": "decide", "function": "$_0 waits", "values": [[1]]})
+                # Execute
+                answer = handle(request)
 
-        # Assert
-        self.assertEqual(({"results": [True, False]}, {"results": [None]}), (fits, waits))
+                # Assert
+                self.assertEqual({"results": expected}, answer)
 
     def test_decide_refuses_a_function_that_gives_no_truth_value(self):
         # Setup
@@ -131,40 +119,6 @@ class EnvironmentTest(unittest.TestCase):
 
         # Assert
         self.assertIn("gives True or False", answer["error"])
-
-    def test_apply_gives_the_value_of_a_function_a_term_applies_frozen(self):
-        # Setup
-        handle = greeted(Checks(types={}, environment={"pair": lambda x: [x, x]}))
-
-        # Execute
-        answer = handle({"op": "apply", "function": "pair", "values": [[1], [2]]})
-
-        # Assert
-        self.assertEqual({"results": [(1, 1), (2, 2)]}, answer)
-
-
-class GhostsTest(unittest.TestCase):
-    def test_ghosts_gives_the_ghosts_after_an_event_per_binding(self):
-        # Setup
-        handle = greeted(Checks(types={}, ghosts={"total": (0, {"add": lambda total, n: total + n}), "count": (0, {})}))
-
-        # Execute
-        answer = handle({"op": "ghosts", "event": "add", "envs": [{"total": 1, "count": 3, "n": 2}, {"total": 0, "count": 0, "n": 5}]})
-
-        # Assert
-        self.assertEqual({"results": [[3, 3], [5, 0]]}, answer)
-
-
-class InvariantsTest(unittest.TestCase):
-    def test_invariants_gives_the_broken_invariants_per_binding_skipping_those_it_does_not_bind(self):
-        # Setup
-        handle = greeted(Checks(types={}, invariants={"low": lambda x: x < 2, "pos": lambda y: y > 0}))
-
-        # Execute
-        answer = handle({"op": "invariants", "envs": [{"x": 1}, {"x": 3, "y": 0}]})
-
-        # Assert
-        self.assertEqual({"results": [[], ["low", "pos"]]}, answer)
 
 
 def over_lines(checks: Checks, requests: list[dict]) -> list[dict]:

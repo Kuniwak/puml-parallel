@@ -28,7 +28,9 @@ class ServeTest(unittest.TestCase):
 
     def test_a_checks_module_answers_beside_the_glue(self):
         # Setup
-        path = os.path.join(tempfile.mkdtemp(), "checks.py")
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        path = os.path.join(d.name, "checks.py")
         with open(path, "w", encoding="utf-8") as f:
             f.write("TYPES = {'T': [1, 2]}\n")
         lines = [{"op": "hello", "protocol": 3}, {"op": "checks"}]
