@@ -2,16 +2,19 @@ package lts
 
 import (
 	"fmt"
+	"math"
+	"slices"
 	"strconv"
 	"strings"
 )
 
-// Hide is l \ C, where hidden says which labels are in C.
+// Hide is l \ C, where hidden says which labels are in C; ✓ is never
+// hidden, as CSP's hiding hides events of Σ only.
 func Hide(l *LTS, hidden func(string) bool) *LTS {
 	out := New(l.Init)
 	for src, byLabel := range l.Trans {
 		for label, dsts := range byLabel {
-			if hidden(label) {
+			if label != Tick && hidden(label) {
 				label = Tau
 			}
 			for _, d := range dsts {
@@ -46,9 +49,16 @@ func Rename(l *LTS, to func(string) []string) (*LTS, error) {
 	return out, nil
 }
 
+// terminated is the state of a process of a parallel once it has taken ✓,
+// where it takes nothing more; no state of an LTS is numbered so.
+const terminated State = math.MinInt
+
 // Parallel is the alphabetised parallel of ps, where alphabets[i] says which
 // labels ps[i] takes part in: a label happens when every process whose
-// alphabet holds it takes it together, and τ is each process's own.
+// alphabet holds it takes it together, and τ is each process's own. It
+// terminates as CSP's does, once every process has (distributed
+// termination): a process taking ✓, whatever the alphabets, takes it alone
+// as τ, and the parallel takes ✓ once all have.
 func Parallel(ps []*LTS, alphabets []func(string) bool) *LTS {
 	ids := map[string]State{}
 	var states [][]State
@@ -81,8 +91,21 @@ func Parallel(ps []*LTS, alphabets []func(string) bool) *LTS {
 			}
 		}
 		labels := map[string]bool{}
+		done := true
 		for i, p := range ps {
+			done = done && s[i] == terminated
+			if s[i] == terminated {
+				continue
+			}
+			if len(p.Trans[s[i]][Tick]) > 0 {
+				next := append([]State{}, s...)
+				next[i] = terminated
+				add(Tau, next)
+			}
 			for label, dsts := range p.Trans[s[i]] {
+				if label == Tick {
+					continue
+				}
 				if label == Tau {
 					for _, d := range dsts {
 						next := append([]State{}, s...)
@@ -98,6 +121,12 @@ func Parallel(ps []*LTS, alphabets []func(string) bool) *LTS {
 			for _, next := range joint(ps, alphabets, s, label) {
 				add(label, next)
 			}
+		}
+		if done {
+			// After ✓ nothing happens: a state of its own, whose key no
+			// tuple of the processes' states has.
+			end, _ := id(append(slices.Clone(s), terminated))
+			out.Add(cur, Tick, end)
 		}
 	}
 	return out
