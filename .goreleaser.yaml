@@ -157,6 +157,36 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v9/version.Version={{ .Version }}
 
+  - id: csdflayout
+    main: ./tools/csdflayout/main.go
+    binary: csdflayout
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v9/version.Version={{ .Version }}
+
+  - id: csdfsvg
+    main: ./tools/csdfsvg/main.go
+    binary: csdfsvg
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v9/version.Version={{ .Version }}
+
   - id: csdfslice
     main: ./tools/csdfslice/main.go
     binary: csdfslice
@@ -373,6 +403,8 @@ archives:
       - csdfrepl
       - csdfsort
       - csdfdecorate
+      - csdflayout
+      - csdfsvg
       - csdfslice
       - csdflint
       - csdflivelockfree
