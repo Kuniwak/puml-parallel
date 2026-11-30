@@ -12,6 +12,9 @@ import (
 // Tau is the label of an internal step.
 const Tau = "τ"
 
+// Tick is the label of termination, ✓, after which nothing happens.
+const Tick = "✓"
+
 // State names a state of an LTS.
 type State = int
 
