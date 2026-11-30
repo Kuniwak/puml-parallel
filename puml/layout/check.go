@@ -128,6 +128,12 @@ func commonScope(a, b string) string {
 	return strings.Join(out, ".")
 }
 
+// overlaps tells whether a and b share more than a border.
+func overlaps(a, b Rect) bool {
+	const eps = 1e-6
+	return a.X < b.X+b.W-eps && b.X < a.X+a.W-eps && a.Y < b.Y+b.H-eps && b.Y < a.Y+a.H-eps
+}
+
 func inside(a, b Rect) bool {
 	const eps = 1e-6
 	return a.X >= b.X-eps && a.Y >= b.Y-eps && a.X+a.W <= b.X+b.W+eps && a.Y+a.H <= b.Y+b.H+eps

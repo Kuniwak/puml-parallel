@@ -8,11 +8,6 @@ import (
 	"pgregory.net/rapid"
 )
 
-func overlaps(a, b Rect) bool {
-	const eps = 1e-6
-	return a.X < b.X+b.W-eps && b.X < a.X+a.W-eps && a.Y < b.Y+b.H-eps && b.Y < a.Y+a.H-eps
-}
-
 func onBorder(p Point, r Rect) bool {
 	const eps = 1e-6
 	inX := p.X >= r.X-eps && p.X <= r.X+r.W+eps
