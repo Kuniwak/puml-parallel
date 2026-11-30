@@ -126,8 +126,9 @@ func terminating(d *Diagram) (*Diagram, string) {
 // renamedApart is r with each state variable that l also holds renamed to
 // a fresh name made from its own, which neither side uses
 // (docs/CLAUSE_DESIGN.md): the two are separate processes, so the two
-// variables are two. A field of an edge named like the variable is that
-// field, not the variable, and is left alone there.
+// variables are two. A field an edge receives named like the variable is
+// that field, not the variable, and is left alone there; a field it sends
+// is the variable, and is renamed with it.
 func renamedApart(l, r *Diagram) *Diagram {
 	held := func(d *Diagram) map[string]bool {
 		m := map[string]bool{}
@@ -168,7 +169,7 @@ func renamedApart(l, r *Diagram) *Diagram {
 	}
 	in := func(f clause.And, fields []Field) clause.And {
 		field := func(name string) bool {
-			return slices.ContainsFunc(fields, func(x Field) bool { return x.Name == name })
+			return slices.ContainsFunc(fields, func(x Field) bool { return !x.Send && x.Name == name })
 		}
 		return clause.MapFormula(f, 0, func(t clause.Term, _ int) clause.Term {
 			v, ok := t.(clause.Free)
@@ -205,6 +206,12 @@ func renamedApart(l, r *Diagram) *Diagram {
 	out.Edges = make([]Edge, len(r.Edges))
 	for i, e := range r.Edges {
 		e.Guard, e.Post = in(e.Guard, e.Event.Fields), in(e.Post, e.Event.Fields)
+		e.Event.Fields = slices.Clone(e.Event.Fields)
+		for k, f := range e.Event.Fields {
+			if to, ok := rename[f.Name]; ok && f.Send {
+				e.Event.Fields[k].Name = to
+			}
+		}
 		out.Edges[i] = e
 	}
 	out.Ends = make([]End, len(r.Ends))

@@ -96,12 +96,18 @@ func TestComposeIsTheParallelOfTheMeanings(t *testing.T) {
 		{"two receives agree on one value", consumer, listener, handLTS(tr{0, "put.0", 0}, tr{0, "put.1", 0})},
 		{"two sends agree on their values", producer, echo, handLTS(tr{0, "put.0", 1}, tr{0, "idle", 0}, tr{1, "idle", 1})},
 		{"a state variable both sides hold is two variables", switchA, switchB, handLTS(tr{0, "onA", 1}, tr{0, "onB", 2}, tr{1, "onB", 3}, tr{2, "onA", 3})},
+		// The right side sends its own y, renamed apart from the left side's.
+		{"a variable a side sends is its own when both sides hold one of its name",
+			oneState(t, "a", []string{"y"}, "$y' = 0"),
+			oneState(t, "b", []string{"y"}, "$y' = 1", loop(t, "b", ev("say", send("y")), "", "$y' = $y")),
+			handLTS(tr{0, "say.1", 0})},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup: the right side's n is renamed n2, of n's type.
 			env := bits()
 			env.Types["n2"] = env.Types["n"]
+			env.Types["y2"] = env.Types["n"]
 
 			// Execute
 			composite, err := Compose(c.l, c.r, []string{"put"})
