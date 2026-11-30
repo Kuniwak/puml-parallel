@@ -13,6 +13,17 @@ import (
 // conjunct reading it is false.
 var errMissing = errors.New("an entry its map does not have")
 
+// TermError is a term that cannot be read of the values it is given: a
+// name with no value, a map that is none, a field a value has not; what
+// csdfbmc raises as a ValueError.
+type TermError struct{ Msg string }
+
+func (e *TermError) Error() string { return e.Msg }
+
+func termErrorf(format string, args ...any) error {
+	return &TermError{Msg: fmt.Sprintf(format, args...)}
+}
+
 // scope is what a term reads: the values before the step by name, those
 // after it, and the values the enclosing ∃s bound, the innermost last.
 type scope struct {
@@ -63,12 +74,12 @@ func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
 		}
 		v, ok := values[t.Name]
 		if !ok {
-			return nil, fmt.Errorf("%s has no value here", show(t))
+			return nil, termErrorf("%s has no value here", show(t))
 		}
 		return v, nil
 	case clause.Bound:
 		if t.Index >= len(s.bound) {
-			return nil, fmt.Errorf("the bound index %d is bound by no ∃", t.Index)
+			return nil, termErrorf("the bound index %d is bound by no ∃", t.Index)
 		}
 		return s.bound[len(s.bound)-1-t.Index], nil
 	case clause.Index:
@@ -81,7 +92,7 @@ func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
 			return nil, err
 		}
 		if m.Kind() != value.KindMap {
-			return nil, fmt.Errorf("%v is not a map, which an entry is read of", m)
+			return nil, termErrorf("%v is not a map, which an entry is read of", m)
 		}
 		v, ok := m.Get(k)
 		if !ok {
@@ -103,7 +114,7 @@ func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
 	case clause.Lit:
 		return ev.lits[t.Text], nil
 	}
-	return nil, fmt.Errorf("unknown term %#v", t)
+	return nil, termErrorf("unknown term %#v", t)
 }
 
 // field is the field name of the record or instance r. A field an
@@ -118,15 +129,15 @@ func (ev *evaluator) field(r *value.Value, name string) (*value.Value, error) {
 			if slices.ContainsFunc(fam.states, func(s string) bool { return fam.observedAt(s, name) }) {
 				return nil, errMissing
 			}
-			return nil, fmt.Errorf("%v has no field %s: no state of its family observes it", r, name)
+			return nil, termErrorf("%v has no field %s: no state of its family observes it", r, name)
 		}
 	}
 	if fields.Kind() != value.KindMap {
-		return nil, fmt.Errorf("%v has no field %s", r, name)
+		return nil, termErrorf("%v has no field %s", r, name)
 	}
 	v, ok := fields.Get(value.String(name))
 	if !ok {
-		return nil, fmt.Errorf("%v has no field %s", r, name)
+		return nil, termErrorf("%v has no field %s", r, name)
 	}
 	return v, nil
 }

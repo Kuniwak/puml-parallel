@@ -451,8 +451,11 @@ func assemble(ev *evaluator, a assignment, names []string, frames map[string][]f
 		} else if fs, ok := frames[x]; ok {
 			var err error
 			values, err = framedChoices(ev, a, x, fs, mentioned, m, where)
-			if err != nil || values == nil {
+			if err != nil {
 				return nil, err
+			}
+			if values == nil {
+				return nil, nil
 			}
 		} else {
 			if slices.ContainsFunc(slices.Concat(locsOf(a), mentioned), func(l loc) bool { return l.kind != locVar && l.name == x }) {

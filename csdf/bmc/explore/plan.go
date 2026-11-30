@@ -351,8 +351,11 @@ func (pl *planner) shapeOf(e *edge, p, t string, d glue.Domain, determined []pat
 			}
 			if len(below) > 0 {
 				found, err := pl.shapeOf(e, p, t, parts[n], below, append(slices.Clip(at), k))
-				if err != nil || found == nil {
+				if err != nil {
 					return nil, err
+				}
+				if found == nil {
+					return nil, nil
 				}
 				out.shape = append(out.shape, shapeEntry{key: k, sub: found.shape, record: true})
 				for _, r := range found.ranging {
@@ -565,15 +568,27 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		levels[d] = func([]*value.Value) []*value.Value { return vs }
 	}
 	if p.keyed != nil {
-		for d, l := range pl.keyedLevels(sid, vars, p, p.keyed) {
+		drawn, err := pl.keyedLevels(sid, vars, p, p.keyed)
+		if err != nil {
+			return err
+		}
+		for d, l := range drawn {
 			levels[d] = l
 		}
 	}
 	for _, dr := range p.draws {
-		levels[dr.level] = pl.drawn(sid, vars, p, dr)
+		l, err := pl.drawn(sid, vars, p, dr)
+		if err != nil {
+			return err
+		}
+		levels[dr.level] = l
 	}
 	if p.witness != nil {
-		for d, l := range pl.witnessed(sid, vars, p, p.witness) {
+		drawn, err := pl.witnessed(sid, vars, p, p.witness)
+		if err != nil {
+			return err
+		}
+		for d, l := range drawn {
 			levels[d] = l
 		}
 	}
@@ -589,34 +604,48 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 }
 
 // mapAt is the value of the term m over the state when it is a map; nil
-// when it is not one or reading it fails.
-func (pl *planner) mapAt(sid string, vars []*value.Value, m clause.Term) *value.Value {
+// when it is not one, or reading it reads an entry its map has not or
+// fails as a term (TermError); any other error is the caller's.
+func (pl *planner) mapAt(sid string, vars []*value.Value, m clause.Term) (*value.Value, error) {
 	v, err := pl.ev.value(m, scope{before: pl.m.before(sid, vars, nil)})
-	if err != nil || v.Kind() != value.KindMap {
-		return nil
+	var te *TermError
+	if errors.Is(err, errMissing) || errors.As(err, &te) {
+		return nil, nil
 	}
-	return v
+	if err != nil {
+		return nil, err
+	}
+	if v.Kind() != value.KindMap {
+		return nil, nil
+	}
+	return v, nil
 }
 
 // drawn is the level dr.level drawn from the map dr.m is at: its values
 // the map has as keys, in their order; the whole level when the term is no
 // map.
-func (pl *planner) drawn(sid string, vars []*value.Value, p *plan, dr draw) levelFn {
+func (pl *planner) drawn(sid string, vars []*value.Value, p *plan, dr draw) (levelFn, error) {
 	vs := p.levels[dr.level].values
-	mv := pl.mapAt(sid, vars, dr.m)
+	mv, err := pl.mapAt(sid, vars, dr.m)
+	if err != nil {
+		return nil, err
+	}
 	if mv == nil {
-		return func([]*value.Value) []*value.Value { return vs }
+		return func([]*value.Value) []*value.Value { return vs }, nil
 	}
 	kept := keysAmong(vs, mv)
-	return func([]*value.Value) []*value.Value { return kept }
+	return func([]*value.Value) []*value.Value { return kept }, nil
 }
 
 // keyedLevels are the levels of the parts of k's field drawn from the keys
 // of its map; none when the term is no map.
-func (pl *planner) keyedLevels(sid string, vars []*value.Value, p *plan, k *keyedDraw) map[int]levelFn {
-	mv := pl.mapAt(sid, vars, k.m)
+func (pl *planner) keyedLevels(sid string, vars []*value.Value, p *plan, k *keyedDraw) (map[int]levelFn, error) {
+	mv, err := pl.mapAt(sid, vars, k.m)
+	if err != nil {
+		return nil, err
+	}
 	if mv == nil {
-		return nil
+		return nil, nil
 	}
 	var entries []map[int]*value.Value
 	for key := range mv.Entries() {
@@ -641,21 +670,29 @@ func (pl *planner) keyedLevels(sid string, vars []*value.Value, p *plan, k *keye
 	for _, d := range k.levels {
 		values[d] = p.levels[d].values
 	}
-	return entryLevels(values, entries)
+	return entryLevels(values, entries), nil
 }
 
 // witnessed are the levels wd binds drawn from the entries of its map;
 // none when the term is no map, the type has no carrier, or a term fails
-// other than by reading an entry its map does not have.
-func (pl *planner) witnessed(sid string, vars []*value.Value, p *plan, wd *witnessDraw) map[int]levelFn {
+// as a term (TermError); an unlistable type and any other error are the
+// caller's.
+func (pl *planner) witnessed(sid string, vars []*value.Value, p *plan, wd *witnessDraw) (map[int]levelFn, error) {
 	before := pl.m.before(sid, vars, nil)
-	mv := pl.mapAt(sid, vars, wd.m)
+	mv, err := pl.mapAt(sid, vars, wd.m)
+	if err != nil {
+		return nil, err
+	}
 	if mv == nil {
-		return nil
+		return nil, nil
 	}
 	js, err := pl.ev.carrier(wd.typ)
+	var unlistable *UnlistableError
+	if errors.As(err, &unlistable) {
+		return nil, err
+	}
 	if err != nil {
-		return nil
+		return nil, nil
 	}
 	var entries []map[int]*value.Value
 	for _, j := range js {
@@ -670,8 +707,12 @@ func (pl *planner) witnessed(sid string, vars []*value.Value, p *plan, wd *witne
 				missing = true
 				break
 			}
+			var te *TermError
+			if errors.As(err, &te) {
+				return nil, nil
+			}
 			if err != nil {
-				return nil
+				return nil, err
 			}
 			e[wd.levels[i]] = v
 		}
@@ -683,5 +724,5 @@ func (pl *planner) witnessed(sid string, vars []*value.Value, p *plan, wd *witne
 	for _, d := range wd.levels {
 		values[d] = p.levels[d].values
 	}
-	return entryLevels(values, entries)
+	return entryLevels(values, entries), nil
 }
