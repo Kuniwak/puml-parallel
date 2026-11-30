@@ -128,7 +128,7 @@ func Map(entries ...Entry) *Value {
 
 // Get is the value of key in the map m, and whether m has key.
 func (m *Value) Get(key *Value) (*Value, bool) {
-	i, ok := m.find(key)
+	i, ok := m.find("Get", key)
 	if !ok {
 		return nil, false
 	}
@@ -137,7 +137,7 @@ func (m *Value) Get(key *Value) (*Value, bool) {
 
 // Set is the map m with key's value val; m is left as it is.
 func (m *Value) Set(key, val *Value) *Value {
-	i, ok := m.find(key)
+	i, ok := m.find("Set", key)
 	n := &Value{kind: KindMap}
 	if ok {
 		n.elems = m.elems
@@ -152,7 +152,7 @@ func (m *Value) Set(key, val *Value) *Value {
 
 // Without is the map m without key; m is left as it is.
 func (m *Value) Without(key *Value) *Value {
-	i, ok := m.find(key)
+	i, ok := m.find("Without", key)
 	if !ok {
 		return m
 	}
@@ -164,6 +164,7 @@ func (m *Value) Without(key *Value) *Value {
 // Entries are the entries of the map m, in the order of their keys
 // (Compare).
 func (m *Value) Entries() iter.Seq2[*Value, *Value] {
+	must(m, "Entries", KindMap)
 	return func(yield func(*Value, *Value) bool) {
 		for i, k := range m.elems {
 			if !yield(k, m.vals[i]) {
@@ -173,9 +174,10 @@ func (m *Value) Entries() iter.Seq2[*Value, *Value] {
 	}
 }
 
-// find is the index of key among the keys of m, or where it would go, and
-// whether m has it.
-func (m *Value) find(key *Value) (int, bool) {
+// find is the index of key among the keys of the map m, or where it would
+// go, and whether m has it, for the reader what.
+func (m *Value) find(what string, key *Value) (int, bool) {
+	must(m, what, KindMap)
 	return slices.BinarySearchFunc(m.elems, key, Compare)
 }
 
@@ -183,37 +185,64 @@ func (m *Value) find(key *Value) (int, bool) {
 // map of its fields. The state is a position, not a value
 // (docs/CLAUSE_DESIGN.md, control state).
 func Rec(state string, fields *Value) *Value {
+	if fields == nil || fields.kind != KindMap {
+		panic(fmt.Sprintf("value.Rec: the fields of a rec are a map, not %v", fields))
+	}
 	return hashed(&Value{kind: KindRec, str: state, rec: fields})
 }
 
-// State is the state of the rec r.
-func (r *Value) State() string { return r.str }
+// State is the state of the rec v.
+func (v *Value) State() string {
+	must(v, "State", KindRec)
+	return v.str
+}
 
-// Fields is the map of the fields of the rec r.
-func (r *Value) Fields() *Value { return r.rec }
+// Fields is the map of the fields of the rec v.
+func (v *Value) Fields() *Value {
+	must(v, "Fields", KindRec)
+	return v.rec
+}
 
 // Kind is the kind of v.
 func (v *Value) Kind() Kind { return v.kind }
 
 // Truth is the truth value v.
-func (v *Value) Truth() bool { return v.num == 1 }
+func (v *Value) Truth() bool {
+	must(v, "Truth", KindBool)
+	return v.num == 1
+}
 
 // Float64 is the float v.
-func (v *Value) Float64() float64 { return math.Float64frombits(v.num) }
+func (v *Value) Float64() float64 {
+	must(v, "Float64", KindFloat)
+	return math.Float64frombits(v.num)
+}
 
 // Str is the text of the string v.
-func (v *Value) Str() string { return v.str }
+func (v *Value) Str() string {
+	must(v, "Str", KindString)
+	return v.str
+}
 
 // Elems are the elements of a tuple, in order, or of a set, in their order
 // (Compare).
-func (v *Value) Elems() iter.Seq[*Value] { return slices.Values(v.elems) }
+func (v *Value) Elems() iter.Seq[*Value] {
+	must(v, "Elems", KindTuple, KindSet)
+	return slices.Values(v.elems)
+}
 
 // Elem is the element of the tuple v at index i.
-func (v *Value) Elem(i int) *Value { return v.elems[i] }
+func (v *Value) Elem(i int) *Value {
+	must(v, "Elem", KindTuple)
+	return v.elems[i]
+}
 
 // Len is the number of elements of a tuple or a set, or of entries of a
 // map.
-func (v *Value) Len() int { return len(v.elems) }
+func (v *Value) Len() int {
+	must(v, "Len", KindTuple, KindSet, KindMap)
+	return len(v.elems)
+}
 
 // Hash is a hash of v, equal for Equal values and the same in every run.
 func (v *Value) Hash() uint64 { return v.hash }
@@ -298,6 +327,7 @@ func compareInts(a, b *Value) int {
 
 // BigInt is the integer v as a big.Int of its own.
 func (v *Value) BigInt() *big.Int {
+	must(v, "BigInt", KindInt)
 	if v.str == "" {
 		return big.NewInt(int64(v.num))
 	}
@@ -345,3 +375,19 @@ func joined(vs []*Value, text func(*Value) string) string {
 	}
 	return strings.Join(parts, ", ")
 }
+
+// must panics unless v is of one of kinds: what reads a value of those
+// kinds alone, and reading another is a mistake of the caller.
+func must(v *Value, what string, kinds ...Kind) {
+	if !slices.Contains(kinds, v.kind) {
+		panic(fmt.Sprintf("value: %s reads a value of kind %v, not %v", what, kinds, v.kind))
+	}
+}
+
+var kindNames = [...]string{
+	KindNull: "null", KindBool: "bool", KindInt: "int", KindFloat: "float", KindString: "string",
+	KindLeftOut: "left out", KindTuple: "tuple", KindSet: "set", KindMap: "map", KindRec: "rec",
+}
+
+// String is the name of the kind k.
+func (k Kind) String() string { return kindNames[k] }

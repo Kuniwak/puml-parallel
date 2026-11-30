@@ -307,3 +307,38 @@ func TestElemIsTheElementOfATupleAtAnIndex(t *testing.T) {
 		t.Errorf("Elem(1) = %v, want a", got)
 	}
 }
+
+func TestAReaderOfAnotherKindPanics(t *testing.T) {
+	huge := BigInt(bigText(t, "100000000000000000000"))
+	cases := []struct {
+		name string
+		use  func()
+	}{
+		{"Truth of an int", func() { Int(1).Truth() }},
+		{"BigInt of a string", func() { str("1").BigInt() }},
+		{"Float64 of an int", func() { Int(1).Float64() }},
+		{"Str of a big integer", func() { huge.Str() }},
+		{"Str of a rec", func() { Rec("s", Map()).Str() }},
+		{"Elems of a map", func() { Map().Elems() }},
+		{"Elem of a set", func() { Set(Int(1)).Elem(0) }},
+		{"Len of an int", func() { Int(1).Len() }},
+		{"Get of a set", func() { Set().Get(Int(1)) }},
+		{"Set of a set", func() { Set().Set(Int(1), Int(2)) }},
+		{"Without of a set", func() { Set().Without(Int(1)) }},
+		{"Entries of a set", func() { Set().Entries() }},
+		{"State of a map", func() { Map().State() }},
+		{"Fields of a map", func() { Map().Fields() }},
+		{"Rec of no fields", func() { Rec("s", nil) }},
+		{"Rec of a set for fields", func() { Rec("s", Set()) }},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			defer func() {
+				if recover() == nil {
+					t.Error("did not panic")
+				}
+			}()
+			c.use()
+		})
+	}
+}
