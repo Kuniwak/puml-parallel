@@ -12,11 +12,11 @@ func PythonStr(v *Value) string {
 	if v.Kind() == KindString {
 		return v.Str()
 	}
-	return pyRepr(v)
+	return PythonRepr(v)
 }
 
-// pyRepr is Python's repr of v as JSON would carry it.
-func pyRepr(v *Value) string {
+// PythonRepr is Python's repr of v as JSON would carry it.
+func PythonRepr(v *Value) string {
 	switch v.Kind() {
 	case KindNull:
 		return "None"
@@ -34,13 +34,13 @@ func pyRepr(v *Value) string {
 	case KindTuple, KindSet:
 		var parts []string
 		for e := range v.Elems() {
-			parts = append(parts, pyRepr(e))
+			parts = append(parts, PythonRepr(e))
 		}
 		return "[" + strings.Join(parts, ", ") + "]"
 	case KindMap:
 		var parts []string
 		for k, x := range v.Entries() {
-			parts = append(parts, pyString(PythonStr(k))+": "+pyRepr(x))
+			parts = append(parts, pyString(PythonStr(k))+": "+PythonRepr(x))
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
 	}
