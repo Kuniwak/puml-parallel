@@ -15,8 +15,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/cli"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v9/pngsrc"
 	"github.com/Kuniwak/puml-parallel/v9/tools/replweb"
 	"github.com/Kuniwak/puml-parallel/v9/tools/replweb/engineload"
 	"github.com/Kuniwak/puml-parallel/v9/version"
@@ -74,23 +72,17 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 			return nil
 		}
 
-		source, includes, d, err := readDiagram(opts.File)
-		if err != nil {
-			return err
-		}
-		dir := filepath.Dir(opts.File)
-		svg, err := render(opts.PumlExec, dir, []byte(source))
-		if err != nil {
-			return err
-		}
-		highlights, err := replweb.MapSVG(svg, d)
+		page, d, err := replweb.ReadPage(opts.File)
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
-		name := filepath.Base(opts.File)
-		title := d.Name
-		if title == "" {
-			title = strings.TrimSuffix(name, filepath.Ext(name))
+		svg, err := render(opts.PumlExec, filepath.Dir(opts.File), page.Diagram)
+		if err != nil {
+			return err
+		}
+		page, err = page.Drawn(svg, d)
+		if err != nil {
+			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
 		engine, err := chooseEngine(opts)()
 		if errors.Is(err, engineload.ErrNoGo) {
@@ -111,36 +103,9 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return err
 		}
-		sourceOf, err := replweb.SourceOf(name, source, includes, d)
-		if err != nil {
-			return fmt.Errorf("csdfreplwebcmd: %w", err)
-		}
-		return replweb.WriteStaticPage(inout.Stdout, replweb.Page{
-			Title: title, Path: name, Diagram: []byte(source), Includes: includes, SVG: svg, Highlights: highlights,
-			Python: python, Shapes: shapes, Prose: prose, Index: replweb.IndexOf(d), Table: replweb.TableOf(d), Source: sourceOf,
-		}, engine)
+		page.Python, page.Shapes, page.Prose = python, shapes, prose
+		return replweb.WriteStaticPage(inout.Stdout, page, engine)
 	}
-}
-
-// readDiagram reads the diagram file is, a .puml text or a .png, as the
-// session explores it: its source, the source of every file a promotion in
-// it includes, by the path its !include writes, read relative to file, and
-// the diagram.
-func readDiagram(file string) (string, map[string]string, *core.Diagram, error) {
-	raw, err := os.ReadFile(file)
-	if err != nil {
-		return "", nil, nil, fmt.Errorf("csdfreplwebcmd: cannot read the diagram: %w", err)
-	}
-	source, err := pngsrc.Extract(raw)
-	if err != nil {
-		return "", nil, nil, fmt.Errorf("csdfreplwebcmd: %q: %w", file, err)
-	}
-	includes := map[string]string{}
-	d, _, err := animation.ReadDiagram([]byte(source), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(file)), includes))
-	if err != nil {
-		return "", nil, nil, fmt.Errorf("csdfreplwebcmd: %q: %w", file, err)
-	}
-	return source, includes, d, nil
 }
 
 // proseOf is the clauses of the files -prose names, other versions of d,
@@ -152,9 +117,9 @@ func proseOf(opts *Options, d *core.Diagram) (map[string]*replweb.Prose, error) 
 	out := map[string]*replweb.Prose{}
 	for _, lang := range slices.Sorted(maps.Keys(opts.Prose)) {
 		file := opts.Prose[lang]
-		_, _, prose, err := readDiagram(file)
+		_, _, prose, err := replweb.ReadDiagram(file)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
 		phrases, ok := animation.PhrasesOf(lang)
 		if !ok {
