@@ -271,7 +271,7 @@ func (doc BuiltinDoc) states() ([]string, error) {
 
 // ExistsDoc is ∃: the type it ranges over, and its body, where the variable
 // it binds is the bound index 0. A hint carries no meaning and is not
-// written.
+// written; one read is readHint.
 type ExistsDoc struct {
 	Type string       `json:"type"`
 	Body []FormulaDoc `json:"body"`
@@ -798,9 +798,12 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 		if err != nil {
 			return nil, err
 		}
-		return clause.Exists{Type: doc.Exists.Type, Body: body}, nil
+		return clause.Exists{Hint: readHint, Type: doc.Exists.Type, Body: body}, nil
 	}
 }
+
+// readHint is the hint of an ∃ read from JSON, which writes none.
+const readHint = "x"
 
 func termDocs(ts []clause.Term) []TermDoc {
 	out := make([]TermDoc, len(ts))

@@ -180,6 +180,12 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 "init": "s0", "init_post": [{"kind": "builtin", "op": "empty", "args": [{"kind": "free", "name": "m", "primed": true}]}], "init_line": 0,
 "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
+		"a start edge with an ∃": {
+			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0", InitPost: mustParse(t, "@exists(v : N) (@eq(n', v))")},
+			want: `{"version": 3, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
+"init": "s0", "init_post": [{"kind": "exists", "type": "N", "body": [{"kind": "builtin", "op": "eq", "args": [{"kind": "free", "name": "n", "primed": true}, {"kind": "bound", "index": 0}]}]}], "init_line": 0,
+"edges": [], "ends": [], "assumes": [], "families": []}`,
+		},
 		"an end edge with a guard": {
 			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0", InitPost: clause.And{},
 				Ends: []End{{Src: "s0", Guard: mustParse(t, "$n == 0")}}},
