@@ -152,18 +152,17 @@ test("values that are not JSON are refused, naming the box", async () => {
   assert.match(page.doc.querySelector("[data-part=controls] .error").textContent, /“availableProducts” cannot be read as a value/);
 });
 
-test("a link asking for Japanese shows the page in Japanese", async () => {
-  const page = await Page.open(...VENDING, { url: "http://localhost/page.html?lang=ja" });
+test("a page written in Japanese shows its words in Japanese, whatever the link or the browser asks", async () => {
+  const page = await Page.open(...VENDING, { url: "http://localhost/page.html?lang=en", args: ["-lang", "ja"] });
   assert.equal(page.doc.documentElement.lang, "ja");
   assert.equal(page.byId("back").textContent, "一つ戻る");
+  assert.equal(page.doc.querySelector("[data-part=language]"), null);
 });
 
-test("choosing a language shows the page in it", async () => {
-  const page = await Page.open(...VENDING);
-  const select = page.byId("language");
-  select.value = "ja";
-  select.dispatchEvent(new page.window.Event("change"));
-  assert.equal(page.byId("back").textContent, "一つ戻る");
+test("a page is written in English unless told otherwise", async () => {
+  const page = await Page.open(...VENDING, { url: "http://localhost/page.html?lang=ja" });
+  assert.equal(page.doc.documentElement.lang, "en");
+  assert.equal(page.byId("back").textContent, "Back");
 });
 
 test("a promoted diagram offers its blocks and groups the transitions by family", async () => {

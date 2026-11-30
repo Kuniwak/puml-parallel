@@ -45,7 +45,9 @@ type Engine struct {
 // includes, by the path its !include writes), named Path, the drawing
 // PlantUML renders of it, and which of its elements draw what.
 type Page struct {
-	Title      string
+	Title string
+	// Language is the language the page shows its words in, en or ja.
+	Language   string
 	Path       string
 	Diagram    []byte
 	Includes   map[string]string
@@ -135,6 +137,7 @@ func hostPath(name string) string {
 // config is what the page's script reads.
 type config struct {
 	Title       string            `json:"title"`
+	Language    string            `json:"language"`
 	Path        string            `json:"path"`
 	Diagram     []byte            `json:"diagram"`
 	Includes    map[string]string `json:"includes,omitempty"`
@@ -161,7 +164,7 @@ type config struct {
 // is HTML already or text a <script> or <style> holds.
 type pageData struct {
 	Kit
-	Generator, Title, SVG, Config, App string
+	Lang, Generator, Title, SVG, Config, App string
 }
 
 // Kit is what a page holding animators carries once, whatever animators
@@ -213,6 +216,7 @@ func ConfigOf(page Page) ([]byte, error) {
 	}
 	return json.Marshal(config{
 		Title:       page.Title,
+		Language:    page.Language,
 		Path:        page.Path,
 		Diagram:     page.Diagram,
 		Includes:    page.Includes,
@@ -273,6 +277,7 @@ func writePage(w io.Writer, page Page, engine Engine) error {
 	data := pageData{
 		Kit:       kit,
 		Generator: html.EscapeString("csdfreplweb " + version.Version),
+		Lang:      html.EscapeString(page.Language),
 		Title:     html.EscapeString(page.Title),
 		SVG:       string(page.SVG),
 		Config:    string(encoded),

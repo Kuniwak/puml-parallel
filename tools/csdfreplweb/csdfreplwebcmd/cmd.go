@@ -115,7 +115,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return err
 		}
-		page.Python, page.Shapes, page.Prose = python, shapes, prose
+		page.Python, page.Shapes, page.Prose, page.Language = python, shapes, prose, opts.Language
 		return replweb.WriteStaticPage(inout.Stdout, page, engine)
 	}
 }

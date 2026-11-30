@@ -1,10 +1,9 @@
 // The page csdfreplweb writes: one animator in its body, under a header
-// holding the title and the language chosen.
+// holding the title.
 (function (ns) {
   "use strict";
 
-  const MESSAGES = globalThis.CSDFREPL_MESSAGES;
-  const { chooseLanguage, translate, transports, loadPython, createRepl } = ns;
+  const { translate, transports, loadPython, createRepl } = ns;
 
   // connectPage starts the engine the page carries and, when the page
   // suggests values, the Python it asks, telling the animator what it is
@@ -24,34 +23,15 @@
     return engine;
   }
 
-  // startPage starts the page of one animator: its header, in the language
-  // chosen, and the animator, the rest of the page.
+  // startPage starts the page of one animator: its header and the
+  // animator, the rest of the page, in the language it was written in.
   function startPage() {
     const config = JSON.parse(document.getElementById("csdfrepl-config").textContent);
-    let language = chooseLanguage();
+    const language = config.language || "en";
     const repl = createRepl({ root: document.querySelector('[data-part="animator"]'), config, language });
-    const renderHeader = () => {
-      document.documentElement.lang = language;
-      const title = translate(language, "app.title", { name: config.title });
-      document.querySelector('[data-part="title"]').textContent = title;
-      document.title = title;
-      for (const node of document.querySelectorAll("header [data-msg]")) node.textContent = translate(language, node.dataset.msg);
-    };
-    const select = document.querySelector('[data-part="language"]');
-    for (const code of Object.keys(MESSAGES)) {
-      const option = document.createElement("option");
-      option.value = code;
-      option.textContent = MESSAGES[code]["language.name"];
-      if (code === language) option.selected = true;
-      select.appendChild(option);
-    }
-    select.addEventListener("change", () => {
-      language = select.value;
-      try { window.localStorage.setItem("csdfrepl.language", language); } catch (e) { /* storage may be blocked */ }
-      renderHeader();
-      repl.setLanguage(language);
-    });
-    renderHeader();
+    const title = translate(language, "app.title", { name: config.title });
+    document.querySelector('[data-part="title"]').textContent = title;
+    document.title = title;
     window.csdfrepl = repl;
     repl.start((tell) => connectPage(config, tell));
   }

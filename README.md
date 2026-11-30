@@ -1687,8 +1687,8 @@ filled in, and a prompt whose values the post fixes all is passed without
 asking, the history saying so. The history lists every step with its
 values, the changed ones marked; click a step to go on from there. "Save this
 path" downloads the path to the current step as a file that
-`csdfrepl -replay FILE -finding 0 diagram.puml` walks. The page speaks English
-and Japanese. The tutorial below, with a few pages of the examples, is
+`csdfrepl -replay FILE -finding 0 diagram.puml` walks. The page speaks the
+language `-lang` gives when it is written, English (the default) or Japanese. The tutorial below, with a few pages of the examples, is
 published on [GitHub Pages](https://kuniwak.github.io/puml-parallel/).
 
 The drawing is the SVG PlantUML renders: `csdfreplweb` runs the command
