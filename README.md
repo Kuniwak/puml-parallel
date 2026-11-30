@@ -1797,8 +1797,8 @@ offers a choice of events and blocks until one of them happens, and an event
 happens when every party of its channel offers it, with values every one of
 them admits. One arbiter commits an event to all its parties at once and
 withdraws their other offers, so a guard reading a field received refuses
-the values it does not admit, as CSP does, and a value outside the type of
-a field is refused too. A Go channel could not do either: it commits before
+the values it does not admit, as CSP does, and a value outside the Go type
+of a field is refused too. A Go channel could not do either: it commits before
 the receiver sees the value. The types the diagram names are the Go types
 of those names, which another file of the package declares; `any` is `any`
 and `K ⇸ V` is `map[K]V`.
@@ -1860,8 +1860,20 @@ terminate alone, by an internal step, and leave the others blocked on an
 event they share; the program never takes that step, but waits for every
 process to offer ✓ at once, which is a refinement of the CSP meaning.
 
-A hidden channel with a field no process under its hiding sends, whose
-value the hiding would choose, is refused as not implemented yet.
+A field of a hidden channel that no process under the hiding is sure to
+fix, by sending it on every edge of the channel while it takes part in
+every event on it, takes, as CSP's hiding chooses it, a value of its type
+that every guard admits, of those `ValuesOf<Type>` gives; one of `any` or a
+map type is refused as not implemented yet.
+
+The program refines the diagram with the environment as one of its
+processes, which is the caller's part to play as CSP has it: it sends each
+value as a value of the Go type of its field, and only values of the type
+the diagram means, since the Go type may hold more (an `int` for `Nat`);
+on a channel it does not hide, it fixes a field no process sends, since no
+hiding is there to choose it. A variable a step neither gives nor had
+before is the zero value of its Go type, and a stub of a post atom is
+taken to have a value for every value it reads.
 
 ## A tutorial of diagrams
 
