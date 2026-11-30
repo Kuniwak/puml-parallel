@@ -1,0 +1,291 @@
+package compile
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+// Builder builds the executable of a diagram whose atoms are in the Go
+// glue: Go is the go command, Cache the directory the executables are
+// kept in by the key of what they are built of, Sources the checker's
+// sources by their paths in the module ModulePath, and Environ the
+// environment the build environment (BuildEnv) is set over.
+type Builder struct {
+	Go         string
+	Cache      string
+	Sources    fs.FS
+	ModulePath string
+	Environ    []string
+}
+
+// Inputs are what an executable is built of: the diagram, as
+// csdfpromote -format json prints it; File, where it is written, which a
+// compile error of an atom names; and the directories of the definitions
+// (package defs) and of the checks module (package module).
+type Inputs struct {
+	Diagram []byte
+	File    string
+	Defs    string
+	Module  string
+}
+
+// BuildEnv is the environment go build runs in, set over the caller's:
+// no module proxy, no other toolchain, no C.
+var BuildEnv = []string{"GOFLAGS=", "GOPROXY=off", "GOTOOLCHAIN=local", "CGO_ENABLED=0"}
+
+// Executable is the name of the executable in its directory of the cache.
+const Executable = "csdfbmc-go"
+
+// BuildError is go build refusing the sources: Output is what it said, an
+// error of an atom at the line of the diagram it is written at, an error
+// of a definition or of the checks module at its own file.
+type BuildError struct{ Output string }
+
+func (e *BuildError) Error() string { return "the Go glue does not compile:\n" + e.Output }
+
+// genFile is a file of the generated module: its path in gen/ and its
+// content.
+type genFile struct {
+	path    string
+	content []byte
+}
+
+// Build is the path of the executable of in: the one in the cache under
+// the key of in, or one built there. A build goes in a temporary
+// directory beside it, renamed into place once built.
+func (b Builder) Build(in Inputs) (string, error) {
+	files, err := b.generated(in)
+	if err != nil {
+		return "", fmt.Errorf("compile.Build: %w", err)
+	}
+	version, err := b.goEnv()
+	if err != nil {
+		return "", fmt.Errorf("compile.Build: %w", err)
+	}
+	sources, err := b.sources()
+	if err != nil {
+		return "", fmt.Errorf("compile.Build: %w", err)
+	}
+	dir := filepath.Join(b.Cache, key(sources, version, files))
+	exe := filepath.Join(dir, Executable)
+	if _, err := os.Stat(exe); err == nil {
+		return exe, nil
+	}
+	if err := os.MkdirAll(b.Cache, 0o755); err != nil {
+		return "", fmt.Errorf("compile.Build: %w", err)
+	}
+	tmp, err := os.MkdirTemp(b.Cache, ".tmp-")
+	if err != nil {
+		return "", fmt.Errorf("compile.Build: %w", err)
+	}
+	defer os.RemoveAll(tmp)
+	if err := b.write(tmp, sources, version, files); err != nil {
+		return "", fmt.Errorf("compile.Build: %w", err)
+	}
+	cmd := exec.Command(b.Go, "build", "-trimpath", "-o", filepath.Join("..", Executable), ".")
+	cmd.Dir = filepath.Join(tmp, "gen")
+	cmd.Env = b.environ()
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	if err := cmd.Run(); err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return "", fmt.Errorf("compile.Build: %w", &BuildError{Output: out.String()})
+		}
+		return "", fmt.Errorf("compile.Build: %w", err)
+	}
+	if err := os.Rename(tmp, dir); err != nil {
+		if _, statErr := os.Stat(exe); statErr != nil {
+			return "", fmt.Errorf("compile.Build: %w", err)
+		}
+	}
+	return exe, nil
+}
+
+// environ is b.Environ with BuildEnv set over it.
+func (b Builder) environ() []string {
+	var out []string
+	for _, kv := range b.Environ {
+		name, _, _ := strings.Cut(kv, "=")
+		if !slices.ContainsFunc(BuildEnv, func(s string) bool { return strings.HasPrefix(s, name+"=") }) {
+			out = append(out, kv)
+		}
+	}
+	return append(out, BuildEnv...)
+}
+
+// goVersion is the Go version, GOOS and GOARCH of the go command.
+type goVersion struct{ version, goos, goarch string }
+
+func (b Builder) goEnv() (goVersion, error) {
+	cmd := exec.Command(b.Go, "env", "GOVERSION", "GOOS", "GOARCH")
+	cmd.Env = b.environ()
+	out, err := cmd.Output()
+	if err != nil {
+		return goVersion{}, fmt.Errorf("%s env: %w", b.Go, err)
+	}
+	f := strings.Fields(string(out))
+	if len(f) != 3 {
+		return goVersion{}, fmt.Errorf("%s env said %q, not the version, GOOS and GOARCH", b.Go, out)
+	}
+	return goVersion{f[0], f[1], f[2]}, nil
+}
+
+// sources are the checker's sources, by path, sorted.
+func (b Builder) sources() ([]genFile, error) {
+	var out []genFile
+	err := fs.WalkDir(b.Sources, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		bs, err := fs.ReadFile(b.Sources, p)
+		out = append(out, genFile{p, bs})
+		return err
+	})
+	return out, err
+}
+
+// generated are the files of gen/ but go.mod: the definitions and the
+// checks module, each from the line of its own file, the atoms, and main.go.
+func (b Builder) generated(in Inputs) ([]genFile, error) {
+	file, err := filepath.Abs(in.File)
+	if err != nil {
+		return nil, err
+	}
+	atoms, err := AtomsOf(in.Diagram, file)
+	if err != nil {
+		return nil, err
+	}
+	atomsSrc, err := GenerateAtoms(atoms)
+	if err != nil {
+		return nil, err
+	}
+	defs, err := packageFiles(in.Defs, "defs")
+	if err != nil {
+		return nil, err
+	}
+	module, err := packageFiles(in.Module, "module")
+	if err != nil {
+		return nil, err
+	}
+	out := slices.Concat(defs, []genFile{{path.Join("defs", AtomsFile), atomsSrc}}, module)
+	return append(out, genFile{"main.go", []byte(fmt.Sprintf(mainSource, b.ModulePath))}), nil
+}
+
+// mainSource is main.go, of the module path of the checker.
+const mainSource = `// Code generated by the compiler of the Go glue. DO NOT EDIT.
+
+package main
+
+import (
+	"os"
+
+	"csdfgo/defs"
+	"csdfgo/module"
+
+	"%s/csdf/bmc/gocheck"
+)
+
+func main() {
+	os.Exit(gocheck.Main(os.Args[1:], os.Stdout, os.Stderr, defs.CsdfAtoms(), module.Module()))
+}
+`
+
+// FileError is a directory of Go sources the compiler cannot take: Dir
+// and why.
+type FileError struct{ Dir, Reason string }
+
+func (e *FileError) Error() string { return e.Dir + ": " + e.Reason }
+
+// packageFiles are the Go files of dir but its tests, each under pkg/ by
+// its name, preceded by a //line directive naming it, so that a compile
+// error names the file as written.
+func packageFiles(dir, pkg string) ([]genFile, error) {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(abs)
+	if err != nil {
+		return nil, err
+	}
+	var out []genFile
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		if name == AtomsFile {
+			return nil, &FileError{Dir: dir, Reason: fmt.Sprintf("%s is the name of the file of the atoms; rename it", name)}
+		}
+		bs, err := os.ReadFile(filepath.Join(abs, name))
+		if err != nil {
+			return nil, err
+		}
+		content := slices.Concat([]byte(fmt.Sprintf("//line %s:1\n", filepath.Join(abs, name))), bs)
+		out = append(out, genFile{path.Join(pkg, name), content})
+	}
+	if len(out) == 0 {
+		return nil, &FileError{Dir: dir, Reason: fmt.Sprintf("no Go file of the package %s", pkg)}
+	}
+	return out, nil
+}
+
+// key is the key of an executable in the cache: the SHA-256 of the
+// checker's sources, the Go version, GOOS and GOARCH, the build
+// environment and the generated files, each with its length.
+func key(sources []genFile, v goVersion, files []genFile) string {
+	h := sha256.New()
+	field := func(s []byte) { fmt.Fprintf(h, "%d:", len(s)); h.Write(s) }
+	for _, f := range sources {
+		field([]byte(f.path))
+		field(f.content)
+	}
+	field([]byte(v.version + " " + v.goos + " " + v.goarch))
+	field([]byte(strings.Join(BuildEnv, " ")))
+	for _, f := range files {
+		field([]byte(f.path))
+		field(f.content)
+	}
+	return hex.EncodeToString(h.Sum(nil))[:32]
+}
+
+// write writes the sources into dir/checker, with their go.mod, and the
+// generated module into dir/gen.
+func (b Builder) write(dir string, sources []genFile, v goVersion, files []genFile) error {
+	goLine := strings.TrimPrefix(v.version, "go")
+	checker := slices.Concat(sources, []genFile{{"go.mod", []byte(fmt.Sprintf("module %s\n\ngo %s\n", b.ModulePath, goLine))}})
+	gen := slices.Concat(files, []genFile{{"go.mod", []byte(fmt.Sprintf("module csdfgo\n\ngo %s\n\nrequire %s %s\n\nreplace %s => ../checker\n", goLine, b.ModulePath, placeholderVersion(b.ModulePath), b.ModulePath))}})
+	for sub, fs := range map[string][]genFile{"checker": checker, "gen": gen} {
+		for _, f := range fs {
+			p := filepath.Join(dir, sub, filepath.FromSlash(f.path))
+			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+				return err
+			}
+			if err := os.WriteFile(p, f.content, 0o644); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// placeholderVersion is a version of the module path p, whose directory
+// replaces it: v0.0.0, or vN.0.0 of a path ending in its major version vN.
+func placeholderVersion(p string) string {
+	major := path.Base(p)
+	if len(major) > 1 && major[0] == 'v' && strings.Trim(major[1:], "0123456789") == "" {
+		return major + ".0.0"
+	}
+	return "v0.0.0"
+}

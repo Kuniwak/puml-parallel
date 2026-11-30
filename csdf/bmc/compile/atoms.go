@@ -193,7 +193,7 @@ const AtomsFile = "csdf_atoms.go"
 
 // GenerateAtoms is the Go source of atoms in the package of the
 // definitions: a function per atom, preceded by a //line directive naming
-// where it is written, and CsdfAtoms, its tables of adapters, each
+// where it is written when its line is known, and CsdfAtoms, its tables of adapters, each
 // recovering any panic of its atom as an error naming the atom and where
 // it is written. Two atoms of one key are compiled once.
 func GenerateAtoms(atoms []Atom) ([]byte, error) {
@@ -239,8 +239,12 @@ func at(r *value.Value, views ...string) bool { return At(r, views...) }
 			result = "*value.Value"
 		}
 		w.printf("\nfunc csdfAtom%d(%s) %s {\n", i, sig, result)
-		w.printf("//line %s\n\treturn %s\n", c.atom.where(), c.expr)
-		w.back()
+		if c.atom.Line > 0 {
+			w.printf("//line %s\n\treturn %s\n", c.atom.where(), c.expr)
+			w.back()
+		} else {
+			w.printf("\treturn %s\n", c.expr)
+		}
 		w.printf("}\n")
 	}
 	w.printf("\n// CsdfAtoms are the atoms compiled, by their key.\nfunc CsdfAtoms() inprocess.Atoms {\n\tguards := map[string]inprocess.Guard{}\n\tposts := map[string]inprocess.Post{}\n")
