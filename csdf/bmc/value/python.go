@@ -15,6 +15,35 @@ func PythonStr(v *Value) string {
 	return pyRepr(v)
 }
 
+// PythonRepr is Python's repr of v as csdfbmc.values holds it: a tuple in
+// parentheses, a set as a frozenset, a map with its keys as they are, a
+// rec as the map of its fields. PythonStr, which writes a value as JSON
+// would carry it, writes a tuple and a set as a list and a key as a
+// string instead.
+func PythonRepr(v *Value) string {
+	switch v.Kind() {
+	case KindTuple:
+		if v.Len() == 1 {
+			return "(" + PythonRepr(v.Elem(0)) + ",)"
+		}
+		return "(" + joined(v.elems, PythonRepr) + ")"
+	case KindSet:
+		if v.Len() == 0 {
+			return "frozenset()"
+		}
+		return "frozenset({" + joined(v.elems, PythonRepr) + "})"
+	case KindRec:
+		return PythonRepr(v.Fields())
+	case KindMap:
+		var parts []string
+		for k, x := range v.Entries() {
+			parts = append(parts, PythonRepr(k)+": "+PythonRepr(x))
+		}
+		return "{" + strings.Join(parts, ", ") + "}"
+	}
+	return pyRepr(v)
+}
+
 // pyRepr is Python's repr of v as JSON would carry it.
 func pyRepr(v *Value) string {
 	switch v.Kind() {

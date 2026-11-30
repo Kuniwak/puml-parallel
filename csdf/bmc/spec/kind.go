@@ -1,8 +1,6 @@
 package spec
 
 import (
-	"strings"
-
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
 )
 
@@ -61,53 +59,10 @@ func Cond(c bool, then, otherwise func() *value.Value) *value.Value {
 }
 
 // Text is str(v): a string as its text; any other value as Python's repr
-// of it, a set as a frozenset and an instance as the map of its fields.
+// of it (value.PythonRepr).
 func Text(v *value.Value) string {
 	if v.Kind() == value.KindString {
 		return v.Str()
 	}
-	return repr(v)
-}
-
-// repr is Python's repr of v.
-func repr(v *value.Value) string {
-	switch v.Kind() {
-	case value.KindNull:
-		return "None"
-	case value.KindBool:
-		if v.Truth() {
-			return "True"
-		}
-		return "False"
-	case value.KindFloat:
-		return value.PythonFloat(v.Float64())
-	case value.KindString:
-		return value.PythonQuote(v.Str())
-	case value.KindTuple:
-		if v.Len() == 1 {
-			return "(" + repr(v.Elem(0)) + ",)"
-		}
-		return "(" + joined(Iter(v)) + ")"
-	case value.KindSet:
-		if v.Len() == 0 {
-			return "frozenset()"
-		}
-		return "frozenset({" + joined(Iter(v)) + "})"
-	case value.KindMap, value.KindRec:
-		var parts []string
-		for k, x := range entries(v, "Text").Entries() {
-			parts = append(parts, repr(k)+": "+repr(x))
-		}
-		return "{" + strings.Join(parts, ", ") + "}"
-	}
-	return v.String()
-}
-
-// joined is the reprs of vs, joined by commas.
-func joined(vs []*value.Value) string {
-	parts := make([]string, len(vs))
-	for i, x := range vs {
-		parts[i] = repr(x)
-	}
-	return strings.Join(parts, ", ")
+	return value.PythonRepr(v)
 }
