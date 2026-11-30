@@ -391,6 +391,17 @@ default) or `ja`. Every line stays where it was, so a drawing of the output
 maps to the diagram as a drawing of the diagram does, and `csdfreplweb`
 can draw with it.
 
+A diagram holding promotion directives has the edges it writes itself
+decorated and its `!include` lines left. `-includes DIR` writes each local
+diagram it includes there, decorated, and points the `!include` at it, so
+the drawing shows the local diagrams decorated too; a local edge is told
+by the states at its ends, not by its line, so the drawing still maps.
+
+```console
+$ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)\" | plantuml -pipe -tsvg'" \
+    examples/promote/OPENCLOSE.puml > OPENCLOSE.html
+```
+
 ```console
 $ csdfdecorate -lang ja examples/bmc/vending_stock_ja.puml | plantuml -pipe -tsvg > vending_stock_ja.svg
 $ csdfreplweb -puml-exec "sh -c 'csdfdecorate examples/bmc/vending_stock_en.puml | plantuml -pipe -tsvg'" \
