@@ -22,14 +22,14 @@ import (
 //go:embed assets/*.html.tmpl assets/style.css assets/*.js
 var assets embed.FS
 
-// appScripts are the scripts of the page's animator, in the order the
-// page runs them: each puts what it defines in globalThis.CSDFREPL, which
-// those after it read.
+// appScripts are the scripts of an animator, in the order a page runs
+// them: each puts what it defines in globalThis.CSDFREPL, which those
+// after it read. The page of csdfreplweb runs page.js after them.
 var appScripts = []string{
 	"assets/words.js", "assets/transport.js", "assets/session.js", "assets/targets.js",
 	"assets/dom.js", "assets/values.js", "assets/clauses.js", "assets/editors.js",
 	"assets/controls.js", "assets/history.js", "assets/drawing.js", "assets/views.js",
-	"assets/app.js", "assets/page.js",
+	"assets/app.js",
 }
 
 // Engine is the exploration engine a page carries: the gzipped WebAssembly
@@ -160,32 +160,65 @@ type config struct {
 // pageData fills page.html.tmpl; every field is put in as it is, so each
 // is HTML already or text a <script> or <style> holds.
 type pageData struct {
-	Generator, Title, CSS, SVG, Config, Engine, WasmExec, Messages, App string
+	Kit
+	Generator, Title, SVG, Config, App string
 }
 
-// WriteStaticPage writes the page as one HTML file that needs nothing but a
-// browser: it carries the engine, compiled to WebAssembly, which holds the
-// session in the browser.
-func WriteStaticPage(w io.Writer, page Page, engine Engine) error {
-	if err := writePage(w, page, "wasm", engine); err != nil {
-		return fmt.Errorf("replweb.WriteStaticPage: %w", err)
+// Kit is what a page holding animators carries once, whatever animators
+// it holds: the style sheet, the messages, the scripts of an animator
+// (createRepl) in the order they run, the engine gzipped in base64, and
+// the wasm_exec.js that runs it.
+type Kit struct {
+	CSS, Messages, Scripts, Engine, WasmExec string
+}
+
+// KitOf is the kit of a page carrying engine.
+func KitOf(engine Engine) (Kit, error) {
+	kit := Kit{Engine: base64.StdEncoding.EncodeToString(engine.WasmGz), WasmExec: string(engine.Glue)}
+	if engine.Glue == nil {
+		glue, err := assets.ReadFile("assets/wasm_exec.js")
+		if err != nil {
+			return Kit{}, err
+		}
+		kit.WasmExec = string(glue)
 	}
-	return nil
+	for path, field := range map[string]*string{
+		"assets/style.css":   &kit.CSS,
+		"assets/messages.js": &kit.Messages,
+	} {
+		bs, err := assets.ReadFile(path)
+		if err != nil {
+			return Kit{}, err
+		}
+		*field = string(bs)
+	}
+	var scripts []string
+	for _, path := range appScripts {
+		bs, err := assets.ReadFile(path)
+		if err != nil {
+			return Kit{}, err
+		}
+		scripts = append(scripts, string(bs))
+	}
+	kit.Scripts = strings.Join(scripts, "\n")
+	return kit, nil
 }
 
-func writePage(w io.Writer, page Page, transport string, engine Engine) error {
+// ConfigOf is the config an animator of page reads, as JSON: json.Marshal
+// writes <, > and & as \u escapes, so no </script> holding it ends early.
+func ConfigOf(page Page) ([]byte, error) {
 	python, err := page.Python.config()
 	if err != nil {
-		return err
+		return nil, err
 	}
-	encoded, err := json.Marshal(config{
+	return json.Marshal(config{
 		Title:       page.Title,
 		Path:        page.Path,
 		Diagram:     page.Diagram,
 		Includes:    page.Includes,
 		Highlights:  page.Highlights,
 		Highlighted: len(page.Highlights.States) > 0 || len(page.Highlights.Families) > 0,
-		Transport:   transport,
+		Transport:   "wasm",
 		Python:      python,
 		Shapes:      page.Shapes,
 		Prose:       page.Prose,
@@ -193,46 +226,59 @@ func writePage(w io.Writer, page Page, transport string, engine Engine) error {
 		Table:       page.Table,
 		Source:      page.Source,
 	})
+}
+
+// templates are the templates of the pages: page.html.tmpl, the page of
+// one animator, and "animator", the parts of an animator.
+func templates() (*template.Template, error) {
+	return template.ParseFS(assets, "assets/page.html.tmpl", "assets/animator.html.tmpl")
+}
+
+// WriteAnimator writes the parts of an animator of page, its drawing in
+// them, for a page holding animators to start one on (createRepl).
+func WriteAnimator(w io.Writer, page Page) error {
+	tmpl, err := templates()
+	if err != nil {
+		return fmt.Errorf("replweb.WriteAnimator: %w", err)
+	}
+	if err := tmpl.ExecuteTemplate(w, "animator", pageData{SVG: string(page.SVG)}); err != nil {
+		return fmt.Errorf("replweb.WriteAnimator: %w", err)
+	}
+	return nil
+}
+
+// WriteStaticPage writes the page as one HTML file that needs nothing but a
+// browser: it carries the engine, compiled to WebAssembly, which holds the
+// session in the browser.
+func WriteStaticPage(w io.Writer, page Page, engine Engine) error {
+	if err := writePage(w, page, engine); err != nil {
+		return fmt.Errorf("replweb.WriteStaticPage: %w", err)
+	}
+	return nil
+}
+
+func writePage(w io.Writer, page Page, engine Engine) error {
+	encoded, err := ConfigOf(page)
+	if err != nil {
+		return err
+	}
+	kit, err := KitOf(engine)
+	if err != nil {
+		return err
+	}
+	pageScript, err := assets.ReadFile("assets/page.js")
 	if err != nil {
 		return err
 	}
 	data := pageData{
+		Kit:       kit,
 		Generator: html.EscapeString("csdfreplweb " + version.Version),
 		Title:     html.EscapeString(page.Title),
 		SVG:       string(page.SVG),
-		// json.Marshal writes <, > and & as \u escapes, so no </script> ends
-		// the config early.
-		Config:   string(encoded),
-		Engine:   base64.StdEncoding.EncodeToString(engine.WasmGz),
-		WasmExec: string(engine.Glue),
+		Config:    string(encoded),
+		App:       kit.Scripts + "\n" + string(pageScript),
 	}
-	if engine.Glue == nil {
-		glue, err := assets.ReadFile("assets/wasm_exec.js")
-		if err != nil {
-			return err
-		}
-		data.WasmExec = string(glue)
-	}
-	for path, field := range map[string]*string{
-		"assets/style.css":   &data.CSS,
-		"assets/messages.js": &data.Messages,
-	} {
-		bs, err := assets.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		*field = string(bs)
-	}
-	var app []string
-	for _, path := range appScripts {
-		bs, err := assets.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		app = append(app, string(bs))
-	}
-	data.App = strings.Join(app, "\n")
-	tmpl, err := template.ParseFS(assets, "assets/page.html.tmpl", "assets/animator.html.tmpl")
+	tmpl, err := templates()
 	if err != nil {
 		return err
 	}
