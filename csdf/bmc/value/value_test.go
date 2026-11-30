@@ -2,6 +2,7 @@ package value
 
 import (
 	"math"
+	"math/big"
 	"testing"
 )
 
@@ -36,5 +37,20 @@ func TestEqualTellsNullAndLeftOutFromEveryOtherValue(t *testing.T) {
 				t.Errorf("Equal(%v, %v) = %v", a, b, !(i == j))
 			}
 		}
+	}
+}
+
+func TestBigIntIsTheIntWhenItFitsAMachineWord(t *testing.T) {
+	if !Equal(BigInt(big.NewInt(-7)), Int(-7)) {
+		t.Error("BigInt(-7) is not Int(-7)")
+	}
+}
+
+func TestEqualComparesIntegersBeyondAMachineWordByTheirValue(t *testing.T) {
+	a, _ := new(big.Int).SetString("123456789012345678901234567890", 10)
+	b, _ := new(big.Int).SetString("123456789012345678901234567890", 10)
+	c, _ := new(big.Int).SetString("123456789012345678901234567891", 10)
+	if !Equal(BigInt(a), BigInt(b)) || Equal(BigInt(a), BigInt(c)) {
+		t.Error("integers beyond a machine word are not compared by their value")
 	}
 }

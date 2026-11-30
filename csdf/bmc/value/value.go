@@ -1,6 +1,9 @@
 package value
 
-import "math"
+import (
+	"math"
+	"math/big"
+)
 
 // Kind is the kind of a value: values of two kinds are never equal.
 type Kind uint8
@@ -38,6 +41,16 @@ func Bool(b bool) *Value {
 
 // Int is the integer i.
 func Int(i int64) *Value { return &Value{kind: KindInt, num: uint64(i)} }
+
+// BigInt is the integer i, of any size. One that fits an int64 is Int of
+// it; a larger one is held as its decimal text, so that equal integers
+// have equal parts.
+func BigInt(i *big.Int) *Value {
+	if i.IsInt64() {
+		return Int(i.Int64())
+	}
+	return &Value{kind: KindInt, str: i.String()}
+}
 
 // Float is the float f, its zero unsigned: negative zero is zero
 // (docs/CLAUSE_DESIGN.md, Literals).
