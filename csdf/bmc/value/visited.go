@@ -27,43 +27,32 @@ func (s State) Equal(t State) bool { return slices.EqualFunc(s, t, Equal) }
 type Visited struct {
 	in     *Interner
 	states []State
-	ids    map[uint64][]int
+	ids    Table[int]
 }
 
 // NewVisited is a Visited that has seen no state, interning by in.
 func NewVisited(in *Interner) *Visited {
-	return &Visited{in: in, ids: map[uint64][]int{}}
+	return &Visited{in: in}
 }
 
 // Add adds s, and gives its number and whether it is new; a state seen
 // before keeps the number it was given.
 func (v *Visited) Add(s State) (int, bool) {
-	h := s.Hash()
-	if id, ok := v.find(h, s); ok {
+	if id, ok := v.ids.Get(s); ok {
 		return id, false
 	}
-	bucket := v.ids[h]
 	kept := make(State, len(s))
 	for i, x := range s {
 		kept[i] = v.in.Intern(x)
 	}
 	id := len(v.states)
 	v.states = append(v.states, kept)
-	v.ids[h] = append(bucket, id)
+	v.ids.Put(kept, id)
 	return id, true
 }
 
 // Find gives the number of s and whether it was seen, adding nothing.
-func (v *Visited) Find(s State) (int, bool) { return v.find(s.Hash(), s) }
-
-func (v *Visited) find(h uint64, s State) (int, bool) {
-	for _, id := range v.ids[h] {
-		if v.states[id].Equal(s) {
-			return id, true
-		}
-	}
-	return 0, false
-}
+func (v *Visited) Find(s State) (int, bool) { return v.ids.Get(s) }
 
 // At is the state numbered id, a copy of the caller's own.
 func (v *Visited) At(id int) State { return slices.Clone(v.states[id]) }
