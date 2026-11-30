@@ -264,3 +264,17 @@ func TestFieldsOfARecIsTheMapOfItsFields(t *testing.T) {
 		t.Errorf("Fields = %v, want %v", got, fields)
 	}
 }
+
+func TestFloatRefusesWhatIsNotFinite(t *testing.T) {
+	cases := []struct {
+		name string
+		f    float64
+	}{{"NaN", math.NaN()}, {"infinity", math.Inf(1)}, {"negative infinity", math.Inf(-1)}}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if v, err := Float(c.f); err == nil {
+				t.Errorf("Float(%v) = %v, want an error", c.f, v)
+			}
+		})
+	}
+}

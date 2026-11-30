@@ -2,6 +2,7 @@ package value
 
 import (
 	"cmp"
+	"fmt"
 	"hash/fnv"
 	"iter"
 	"math"
@@ -75,8 +76,13 @@ func BigInt(i *big.Int) *Value {
 }
 
 // Float is the float f, its zero unsigned: negative zero is zero
-// (docs/CLAUSE_DESIGN.md, Literals).
-func Float(f float64) *Value { return hashed(&Value{kind: KindFloat, num: math.Float64bits(f + 0.0)}) }
+// (docs/CLAUSE_DESIGN.md, Literals). NaN and the infinities are no values.
+func Float(f float64) (*Value, error) {
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return nil, fmt.Errorf("value.Float: %v is no value: a float is finite", f)
+	}
+	return hashed(&Value{kind: KindFloat, num: math.Float64bits(f + 0.0)}), nil
+}
 
 // String is the string s.
 func String(s string) *Value { return hashed(&Value{kind: KindString, str: s}) }

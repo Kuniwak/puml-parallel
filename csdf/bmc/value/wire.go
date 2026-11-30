@@ -59,7 +59,7 @@ func number(text string) (*Value, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s is not a finite float", text)
 		}
-		return Float(f), nil
+		return Float(f)
 	}
 	i, ok := new(big.Int).SetString(text, 10)
 	if !ok {

@@ -6,7 +6,13 @@ import (
 )
 
 // float is the float f, for a test that gives a finite one.
-func float(f float64) *Value { return Float(f) }
+func float(f float64) *Value {
+	v, err := Float(f)
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
 
 // bigText is the integer the decimal text spells.
 func bigText(t *testing.T, text string) *big.Int {

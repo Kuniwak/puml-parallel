@@ -16,7 +16,7 @@ func nestedStates(n int) []State {
 			fields := Map(
 				Entry{String("n"), Int(int64((i >> j) & 3))},
 				Entry{String("s"), Set(String("a"), Int(int64(j)))},
-				Entry{String("t"), Tuple(Bool(j%2 == 0), Float(0.5))},
+				Entry{String("t"), Tuple(Bool(j%2 == 0), float(0.5))},
 			)
 			entries[j] = Entry{String(fmt.Sprintf("k%d", j+1)), Rec(fmt.Sprintf("s%d", (i>>j)&1), fields)}
 		}
