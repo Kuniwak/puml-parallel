@@ -1,0 +1,12 @@
+@startuml 選べる自動販売機
+' 利用者が紅茶かコーヒーかを選ぶ（外部選択）。
+state "待機中" as ready
+state "支払い済み" as paid
+state "提供済み" as served
+
+[*] --> ready
+ready --> paid : coin
+paid --> served : tea
+paid --> served : coffee
+served --> ready : take
+@enduml

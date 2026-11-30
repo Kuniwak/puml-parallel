@@ -1,5 +1,5 @@
 #!/bin/sh
-# Writes the examples' web animator pages and their index into the
+# Writes the examples' web animator pages, the tutorial and their index into the
 # directory given, from the root of the work tree. Needs go, plantuml and
 # Graphviz on the PATH. index.html, next to this script, links to every
 # page written here, each once in English and once in Japanese.
@@ -9,6 +9,7 @@ site="$1"
 bin="$(mktemp -d)"
 trap 'rm -rf "$bin"' EXIT
 go build -o "$bin/csdfreplweb" ./tools/csdfreplweb
+go build -o "$bin/csdftutorial" ./tools/csdftutorial
 go build -o "$bin/csdfdecorate" ./tools/csdfdecorate
 go build -o "$bin/csdfparse" ./tools/csdfparse
 go build -o "$bin/csdfinclude" ./tools/csdfinclude
@@ -57,5 +58,8 @@ twin vending_machine en examples/valid/vending_machine.puml "$bmc/vending_machin
 twin user_vending_machine en examples/compose/user_vending_machine.puml "$bmc/user_vending_machine_formal.puml" "$bmc/vending_machine_formal_defs.py"
 twin client_server en examples/valid/client_server.puml "$bmc/client_server_formal.puml" "$bmc/client_server_formal_defs.py"
 twin vending_stock_ja ja "$bmc/vending_stock_ja.puml" "$bmc/vending_stock_ja_formal.puml" "$bmc/vending_stock_ja_formal_defs.py"
+
+# The tutorial of docs/tutorial.
+"$bin/csdftutorial" docs/tutorial/scenario.json > "$site/tutorial.html"
 
 cp "$(dirname "$0")/index.html" "$site/index.html"

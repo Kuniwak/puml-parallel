@@ -1,0 +1,473 @@
+{
+  "title": {
+    "ja": "状態遷移図で仕様を読む",
+    "en": "Reading specifications as state diagrams"
+  },
+  "source_lang": "ja",
+  "diagrams": {
+    "vending": "diagrams/1_vending.puml",
+    "folded": "diagrams/2_vending_folded.puml",
+    "openclose": "../../examples/promote/OPENCLOSE.puml",
+    "members": "../../examples/promote/MEMBERS.puml",
+    "external": "diagrams/4_external_choice.puml",
+    "internal": "diagrams/4_internal_choice.puml",
+    "forever": "diagrams/5_retry_forever.puml",
+    "bounded": "diagrams/5_retry_bounded.puml"
+  },
+  "chapters": [
+    {
+      "title": {
+        "ja": "状態変数のない状態機械",
+        "en": "State machines without state variables"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/ja/1-1.md"
+          },
+          "diagram": "vending",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "idle"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/1-2.md"
+          },
+          "diagram": "vending",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "coin"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "idle",
+                "event": "coin"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/1-3.md"
+          },
+          "diagram": "vending",
+          "view": "source",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "coin"
+            },
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "push"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ]
+        },
+        {
+          "text": {
+            "ja": "steps/ja/1-4.md"
+          },
+          "diagram": "vending",
+          "view": "table"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "状態変数で状態を畳む",
+        "en": "Folding states into one with state variables"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/ja/2-1.md"
+          },
+          "diagram": "vending",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "paid50",
+              "paid100"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/2-2.md"
+          },
+          "diagram": "folded",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "paying"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/2-3.md"
+          },
+          "diagram": "folded",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "coin"
+            },
+            {
+              "op": "enter",
+              "values": [
+                1
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "coin",
+              "src": "paying"
+            },
+            {
+              "op": "enter",
+              "values": [
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "text": {
+            "ja": "steps/ja/2-4.md"
+          },
+          "diagram": "folded",
+          "view": "table"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "promotion：1 つの entry に注目した図",
+        "en": "Promotion: a diagram of one entry"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/ja/3-1.md"
+          },
+          "diagram": "openclose",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                {}
+              ]
+            }
+          ]
+        },
+        {
+          "text": {
+            "ja": "steps/ja/3-2.md"
+          },
+          "diagram": "openclose",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "JOIN"
+            },
+            {
+              "op": "enter",
+              "values": [
+                {
+                  "u1": {
+                    "at": "usrClosed",
+                    "fields": {}
+                  }
+                }
+              ]
+            }
+          ],
+          "emphasis": {
+            "states": [
+              {
+                "map": "users",
+                "state": "usrClosed"
+              }
+            ]
+          },
+          "focus": {
+            "states": [
+              {
+                "map": "users",
+                "state": "usrClosed"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/3-3.md"
+          },
+          "diagram": "members",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                {}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "内部イベント tau による非決定性",
+        "en": "Nondeterminism by the internal event tau"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/ja/4-1.md"
+          },
+          "diagram": "external",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "coin"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "paid",
+                "event": "tea"
+              },
+              {
+                "src": "paid",
+                "event": "coffee"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/4-2.md"
+          },
+          "diagram": "internal",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            },
+            {
+              "op": "choose",
+              "event": "coin"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "paid",
+                "event": "tau",
+                "dst": "onlyTea"
+              },
+              {
+                "src": "paid",
+                "event": "tau",
+                "dst": "onlyCoffee"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/4-3.md"
+          },
+          "diagram": "internal",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "tau",
+              "dst": "onlyTea"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "states": [
+              "onlyTea"
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/4-4.md"
+          },
+          "diagram": "internal",
+          "view": "table"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "仕様が livelock しないことの証明",
+        "en": "Proving that a specification is livelock-free"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/ja/5-1.md"
+          },
+          "diagram": "forever",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "sending",
+                "event": "tau"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "ja": "steps/ja/5-2.md"
+          },
+          "diagram": "forever",
+          "view": "table"
+        },
+        {
+          "text": {
+            "ja": "steps/ja/5-3.md"
+          },
+          "diagram": "bounded",
+          "actions": [
+            {
+              "op": "enter",
+              "values": [
+                3
+              ]
+            },
+            {
+              "op": "choose",
+              "event": "tau"
+            },
+            {
+              "op": "enter",
+              "values": [
+                2
+              ]
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "sending",
+                "event": "tau"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
+        "ja": "グラフベースの E2E テスト",
+        "en": "Graph-based end-to-end tests"
+      },
+      "steps": [
+        {
+          "text": {
+            "ja": "steps/ja/6-1.md"
+          },
+          "diagram": "vending",
+          "view": "table",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ]
+        },
+        {
+          "text": {
+            "ja": "steps/ja/6-2.md"
+          },
+          "diagram": "vending",
+          "actions": [
+            {
+              "op": "choose",
+              "event": "coin"
+            },
+            {
+              "op": "enter",
+              "values": []
+            }
+          ],
+          "emphasis": {
+            "edges": [
+              {
+                "src": "paid50",
+                "event": "coin"
+              },
+              {
+                "src": "paid50",
+                "event": "refund"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

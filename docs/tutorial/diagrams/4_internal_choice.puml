@@ -1,0 +1,17 @@
+@startuml 選べない自動販売機
+' 機械が紅茶かコーヒーかを決める（内部選択）。トレースは
+' 4_external_choice.puml と同じだが、失敗は異なる。
+state "待機中" as ready
+state "支払い済み" as paid
+state "紅茶のみ" as onlyTea
+state "コーヒーのみ" as onlyCoffee
+state "提供済み" as served
+
+[*] --> ready
+ready --> paid : coin
+paid --> onlyTea : tau
+paid --> onlyCoffee : tau
+onlyTea --> served : tea
+onlyCoffee --> served : coffee
+served --> ready : take
+@enduml

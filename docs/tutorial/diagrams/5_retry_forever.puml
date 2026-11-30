@@ -1,0 +1,10 @@
+@startuml 限りのない再送
+' 5_retry_bounded.puml から回数の限りを除いたもの。ack が来なければ、
+' 内部イベントの再送だけがいつまでも続きうる（livelock）。
+state "送信中" as sending
+state "完了" as done
+
+[*] --> sending
+sending --> sending : tau
+sending --> done : ack
+@enduml
