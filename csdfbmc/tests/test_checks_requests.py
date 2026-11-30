@@ -53,6 +53,19 @@ class HelloTest(unittest.TestCase):
         # Assert
         self.assertEqual(({"results": [True]}, {"T": {"domain": {"values": [1]}}}), (guard, checks["types"]))
 
+    def test_a_combined_handle_refuses_requests_when_a_hello_failed(self):
+        # Setup
+        def refusing(request: dict) -> dict:
+            return {"error": "no hello"} if request.get("op") == "hello" else {"results": []}
+        handle = combined(evaluator([]), refusing)
+        handle(HELLO)
+
+        # Execute
+        answer = handle({"op": "guard", "atom": {"text": ["", " > 0"], "holes": [0], "primed": [False]}, "values": [[1]]})
+
+        # Assert
+        self.assertIn("hello", answer["error"])
+
     def test_a_request_before_hello_is_refused(self):
         # Setup
         handle = checks_handle(Checks(types={}))

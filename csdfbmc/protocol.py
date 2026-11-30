@@ -358,16 +358,22 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
 def combined(first: Handle, second: Handle) -> Handle:
     """The Handle of two that answer one session together: hello goes to
     both, and names the language of first, listing what each supports; a
-    request goes to second when its hello lists the op, else to first."""
+    request goes to second when its hello lists the op, else to first,
+    and is refused unless both hellos succeeded."""
     routed: set[str] = set()
+    greeted: list[bool] = []
 
     def handle(request: dict) -> dict:
         if request.get("op") != "hello":
+            if not greeted:
+                return {"error": "say hello first: the protocol is agreed on by hello"}
             return (second if request.get("op") in routed else first)(request)
+        greeted.clear()
         answers = [first(request), second(request)]
         for answer in answers:
             if "error" in answer:
                 return answer
+        greeted[:] = [True]
         routed.clear()
         routed.update(answers[1].get("supports", []))
         supports = list(answers[0].get("supports", [])) + list(answers[1].get("supports", []))
