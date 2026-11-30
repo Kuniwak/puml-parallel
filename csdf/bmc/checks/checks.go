@@ -44,12 +44,15 @@ type Domain struct {
 	shape   shape
 	values  []*value.Value // listed
 	parts   []Domain       // sample: values, beyond; partialMap: keys, values
-	fields  Fields         // record, onDemandRecord
+	fields  []Field        // record, onDemandRecord
 	maxSize int            // partialMap; -1 for every size
 }
 
-// Fields are the domains of the fields of a record, by name.
-type Fields map[string]Domain
+// Field is a field of a record: its name and the domain it ranges over.
+type Field struct {
+	Name   string
+	Domain Domain
+}
 
 // Listed is the values listed, a tuple of csdfbmc.values.
 func Listed(values ...*value.Value) Domain {
@@ -57,18 +60,23 @@ func Listed(values ...*value.Value) Domain {
 }
 
 // Sample is sample(values, beyond): values, a sample of the type, and
-// values of it beyond the sample.
+// values of it beyond the sample, any domain that lists its values (not
+// an OnDemandRecord).
 func Sample(values, beyond Domain) Domain {
 	return Domain{shape: sample, parts: []Domain{values, beyond}}
 }
 
 // Record is record(**fields): every record whose fields range over their
-// domains.
-func Record(fields Fields) Domain { return Domain{shape: record, fields: fields} }
+// domains, its fields in the order they are given.
+func Record(fields ...Field) Domain {
+	return Domain{shape: record, fields: slices.Clone(fields)}
+}
 
 // OnDemandRecord is on_demand_record(**fields): the records of Record,
 // never listed.
-func OnDemandRecord(fields Fields) Domain { return Domain{shape: onDemandRecord, fields: fields} }
+func OnDemandRecord(fields ...Field) Domain {
+	return Domain{shape: onDemandRecord, fields: slices.Clone(fields)}
+}
 
 // PartialMap is partial_map(keys, values, maxSize): every partial function
 // from keys to values of at most maxSize entries, -1 for every size.
@@ -129,10 +137,11 @@ func Leave() Given { return Given{leave: true} }
 const anyType = "any"
 
 // Check says why m is not a checks module csdfbmc.checks would load, or
-// nil: a sample needs values beyond it, none of them of it; a record or a
-// partial map is not built of an on_demand_record; TYPES does not declare
-// any; SYMMETRIC names types of TYPES; each update, invariant and given
-// function has what gives it, and says what it reads.
+// nil: a sample lists its values and values beyond it, none of them of it;
+// a record names each field once; a record or a partial map is not built
+// of an on_demand_record; TYPES does not declare any; SYMMETRIC names
+// types of TYPES; each update, invariant and given function has what gives
+// it, and says what it reads.
 func (m Module) Check() error {
 	for _, name := range sortedKeys(m.Types) {
 		if name == anyType {
@@ -191,29 +200,46 @@ func (d Domain) check() error {
 	switch d.shape {
 	case sample:
 		values, beyond := d.parts[0], d.parts[1]
-		if beyond.shape != listed || len(beyond.values) == 0 {
-			return fmt.Errorf("a sample needs at least one value listed beyond it")
+		for _, p := range []struct {
+			d    Domain
+			what string
+		}{{values, "for its values"}, {beyond, "beyond it"}} {
+			if p.d.shape == onDemandRecord {
+				return fmt.Errorf("a sample is given an on_demand_record %s, whose records are never listed; give it a listed type", p.what)
+			}
 		}
-		if values.shape == listed {
-			for _, b := range beyond.values {
-				if slices.ContainsFunc(values.values, func(v *value.Value) bool { return value.Equal(v, b) }) {
-					return fmt.Errorf("a sample is given %v beyond it, which is a value of it", b)
-				}
+		if err := beyond.check(); err != nil {
+			return err
+		}
+		bs := beyond.list()
+		if len(bs) == 0 {
+			return fmt.Errorf("a sample needs at least one value beyond it")
+		}
+		vs := values.list()
+		for _, b := range bs {
+			if slices.ContainsFunc(vs, func(v *value.Value) bool { return value.Equal(v, b) }) {
+				return fmt.Errorf("a sample is given %v beyond it, which is a value of it", b)
 			}
 		}
 		return values.check()
 	case record:
-		for _, n := range sortedKeys(d.fields) {
-			if d.fields[n].shape == onDemandRecord {
-				return fmt.Errorf("a record is given an on_demand_record for %s; build it by OnDemandRecord instead", n)
+		if err := checkFieldNames(d.fields); err != nil {
+			return err
+		}
+		for _, f := range d.fields {
+			if f.Domain.shape == onDemandRecord {
+				return fmt.Errorf("a record is given an on_demand_record for %s; build it by OnDemandRecord instead", f.Name)
 			}
-			if err := d.fields[n].check(); err != nil {
+			if err := f.Domain.check(); err != nil {
 				return err
 			}
 		}
 	case onDemandRecord:
-		for _, n := range sortedKeys(d.fields) {
-			if err := d.fields[n].check(); err != nil {
+		if err := checkFieldNames(d.fields); err != nil {
+			return err
+		}
+		for _, f := range d.fields {
+			if err := f.Domain.check(); err != nil {
 				return err
 			}
 		}
@@ -237,4 +263,15 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+// checkFieldNames says why fields are not the fields of a record: a name
+// given twice.
+func checkFieldNames(fields []Field) error {
+	for i, f := range fields {
+		if slices.ContainsFunc(fields[:i], func(g Field) bool { return g.Name == f.Name }) {
+			return fmt.Errorf("a record is given the field %s twice", f.Name)
+		}
+	}
+	return nil
 }

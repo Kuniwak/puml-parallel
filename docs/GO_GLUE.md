@@ -54,6 +54,23 @@ glue (`$x`, `$x'`, `${m[k].f}`); the Go glue reads the hole of argument N
 as the Go identifier `_N`, a parameter of the function the atom is
 compiled to. An atom's own text may not use the names `_N`.
 
+The arguments are numbered in the order their holes first appear in the
+atom, from 0; a hole written again reads the same argument:
+
+| Atom | Go |
+| --- | --- |
+| `Gt($y, $x)` | `Gt(_0, _1)` |
+| `Eq($n', Add($n, $n))` | `Eq(_0, Add(_1, _1))` |
+
+A key written with holes `$_N` (ENVIRONMENT below) numbers them the same
+way: `$_1 > $_0` is refused (`clause.AtomOf`: hole 0 reads argument 1
+before argument 0); write `$_0 > $_1`.
+
+A definition is called by its name: `Small($n)` calls the definition
+`Small` with the argument `$n`. `$Small($n)` is the hole `$Small`, an
+argument named `Small`, followed by the text `(`, the hole `$n` and the
+text `)`, as csdfparse reads it; it calls no definition.
+
 The expression is read with these names in scope, and no other:
 
 - every exported name of csdf/bmc/spec, unqualified (`Field`, `In`,
@@ -193,10 +210,14 @@ type Module struct {
 ```
 
 `Module.Check` refuses what csdfbmc.checks refuses: a sample with no value
-beyond it or with a value of it beyond it, a record or a partial map built
-of an on_demand_record, the type `any` in `Types`, a symmetric type
-`Types` has not, an update, an invariant or a given function with nothing
-to give it, an update or an invariant that does not say what it reads.
+beyond it or with a value of it beyond it (`ValueError`), a sample with an
+on_demand_record for its values or beyond it (`TypeError`: it is not
+iterable), a record or a partial map built of an on_demand_record
+(`UnlistableType`), the type `any` in `Types`, a symmetric type `Types`
+has not, an update, an invariant or a given function with nothing to give
+it, an update or an invariant that does not say what it reads. It also
+refuses a record with a field given twice, which keyword arguments cannot
+write.
 
 ### TYPES
 
@@ -206,9 +227,9 @@ them:
 | Python | Go |
 | --- | --- |
 | `("a", "b")` | `checks.Listed(Str("a"), Str("b"))` |
-| `sample(values, beyond)` | `checks.Sample(checks.Listed(...), checks.Listed(...))` |
-| `record(x=XS, y=YS)`, its fields in the order of their names | `checks.Record(checks.Fields{"x": xs, "y": ys})` |
-| `on_demand_record(x=XS, y=YS)` | `checks.OnDemandRecord(checks.Fields{"x": xs, "y": ys})` |
+| `sample(values, beyond)` | `checks.Sample(values, beyond)`, beyond any domain but an on_demand_record, e.g. `checks.Listed(...)` or `checks.Record(...)` |
+| `record(x=XS, y=YS)`, its fields in the order they are written | `checks.Record(checks.Field{Name: "x", Domain: xs}, checks.Field{Name: "y", Domain: ys})` |
+| `on_demand_record(x=XS, y=YS)` | `checks.OnDemandRecord(checks.Field{Name: "x", Domain: xs}, checks.Field{Name: "y", Domain: ys})` |
 | `partial_map(KS, VS, n)` | `checks.PartialMap(ks, vs, n)`, n `-1` for every size |
 
 ### GHOSTS and INVARIANTS
@@ -399,11 +420,12 @@ it found a deadlock or a broken invariant, 2 when it could not walk.
 `csdfbmc go`, experimental, compiles (or finds) the executable and runs it:
 
 ```
-csdfbmc go [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
+csdfbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
 ```
 
 with the diagram and the checker options, its standard streams and its
-exit status passed through. The cache directory is `csdfbmc-go` under
+exit status passed through. It builds with the go command `-go` names,
+else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfbmc-go` under
 `$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another;
 `-source` names the file the diagram is written in, which a compile error
 of an atom names. examples/bmc/printer_retry_go is

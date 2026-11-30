@@ -66,10 +66,10 @@ func (d Domain) described() glue.Domain {
 		out.Beyond = d.parts[1].list()
 	case record, onDemandRecord:
 		parts := map[string]glue.Domain{}
-		for n, f := range d.fields {
-			parts[n] = f.described()
+		for _, f := range d.fields {
+			parts[f.Name] = f.Domain.described()
+			out.Parts = append(out.Parts, f.Name)
 		}
-		out.Parts = sortedKeys(d.fields)
 		if d.shape == record {
 			out.Record = parts
 		} else {
@@ -81,7 +81,7 @@ func (d Domain) described() glue.Domain {
 
 // list is the values of d, which is no on_demand_record, in the order
 // csdfbmc.values builds them: a record's by the product of its fields in
-// the order of their names, the first outermost; a partial map's by size,
+// the order they are given, the first outermost; a partial map's by size,
 // then by the combination of keys, then by the product of their values.
 func (d Domain) list() []*value.Value {
 	switch d.shape {
@@ -90,16 +90,16 @@ func (d Domain) list() []*value.Value {
 	case sample:
 		return d.parts[0].list()
 	case record:
-		names := sortedKeys(d.fields)
-		lists := make([][]*value.Value, len(names))
-		for i, n := range names {
-			lists[i] = d.fields[n].list()
+		fields := d.fields
+		lists := make([][]*value.Value, len(fields))
+		for i, f := range fields {
+			lists[i] = f.Domain.list()
 		}
 		var out []*value.Value
 		product(lists, func(combo []*value.Value) {
-			es := make([]value.Entry, len(names))
-			for i, n := range names {
-				es[i] = value.Entry{Key: value.String(n), Val: combo[i]}
+			es := make([]value.Entry, len(fields))
+			for i, f := range fields {
+				es[i] = value.Entry{Key: value.String(f.Name), Val: combo[i]}
 			}
 			out = append(out, value.Map(es...))
 		})
@@ -175,7 +175,7 @@ func (d Domain) hasSample() bool {
 		return true
 	case record, onDemandRecord:
 		for _, f := range d.fields {
-			if f.hasSample() {
+			if f.Domain.hasSample() {
 				return true
 			}
 		}
@@ -195,9 +195,9 @@ func (d Domain) widened() Domain {
 	case sample:
 		return Listed(append(d.parts[0].list(), d.parts[1].list()...)...)
 	case record, onDemandRecord:
-		fields := Fields{}
-		for n, f := range d.fields {
-			fields[n] = f.widened()
+		fields := make([]Field, len(d.fields))
+		for i, f := range d.fields {
+			fields[i] = Field{Name: f.Name, Domain: f.Domain.widened()}
 		}
 		return Domain{shape: d.shape, fields: fields}
 	case partialMap:

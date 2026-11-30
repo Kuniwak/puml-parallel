@@ -37,7 +37,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		var evaluator, evaluatorModule, python string
 		flags.StringVar(&evaluator, "evaluator", "", "the command line of a glue of the evaluator protocol, asked whether it reads each atom (rule atom-not-in-language)")
 		flags.StringVar(&evaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of a glue asked whether it reads each atom, as csdfbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
-		flags.StringVar(&python, "python", "", "with -evaluator-module, the interpreter to run (default: $CSDFBMC_PYTHON, else python3 on the PATH)")
+		flags.StringVar(&python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
 
 		flags.Usage = func() {
 			w := flags.Output()

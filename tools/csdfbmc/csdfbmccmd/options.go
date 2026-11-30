@@ -32,7 +32,7 @@ launcher reads its own options first and hands every argument after them to
 the checker as it is.
 
 Launcher options:
-  -python PATH  the interpreter to run (default: $CSDFBMC_PYTHON, else python3 on the PATH)
+  -python CMD   the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)
   -v, -version  show version
   -h            show this help
   -debug        debug mode
@@ -146,7 +146,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 				raw.Silent = true
 			case a == "-python":
 				if i+1 >= len(args) {
-					return nil, fmt.Errorf("csdfbmccmd.NewParseOptionsFunc: -python needs a path")
+					return nil, fmt.Errorf("csdfbmccmd.NewParseOptionsFunc: -python needs an interpreter")
 				}
 				i++
 				opts.Python = args[i]
