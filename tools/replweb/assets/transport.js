@@ -60,6 +60,26 @@
     };
   }
 
+  // connect starts the engine engine() answers and, when config asks the
+  // page to suggest values, the Python python(config.python) loads,
+  // telling the animator what it is doing through tell; it answers the
+  // transport.
+  async function connect(config, tell, engine, python) {
+    const transport = engine();
+    if (config.python) {
+      tell.hint("app.loadingChecker");
+      try {
+        const started = performance.now();
+        await python(config.python);
+        tell.suggesting(performance.now() - started);
+      } catch (e) {
+        tell.notice("suggest.unavailable", { message: String(e && e.message ? e.message : e) });
+      }
+    }
+    return transport;
+  }
+
   ns.transports = transports;
   ns.loadPython = loadPython;
+  ns.connect = connect;
 })(globalThis.CSDFREPL = globalThis.CSDFREPL || {});
