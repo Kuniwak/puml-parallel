@@ -7,7 +7,10 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"go/ast"
 	"go/format"
+	"go/parser"
+	"go/token"
 	"maps"
 	"slices"
 	"strings"
@@ -540,16 +543,18 @@ func splitPost(post clause.And) (conds, effects clause.And) {
 // splitRuntime is the import declaration of the runtime and the rest of it
 // after that, its package clause and comment left out.
 func splitRuntime() (imports, decls string, err error) {
-	start := strings.Index(runtimeSource, "\nimport (")
-	if start < 0 {
-		return "", "", fmt.Errorf("the runtime has no import declaration")
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "csp.go", runtimeSource, parser.ImportsOnly)
+	if err != nil {
+		return "", "", fmt.Errorf("the runtime: %w", err)
 	}
-	end := strings.Index(runtimeSource[start:], "\n)\n")
-	if end < 0 {
-		return "", "", fmt.Errorf("the runtime's import declaration is not closed")
+	for _, d := range f.Decls {
+		if gd, ok := d.(*ast.GenDecl); ok && gd.Tok == token.IMPORT {
+			start, end := fset.Position(gd.Pos()).Offset, fset.Position(gd.End()).Offset
+			return runtimeSource[start:end] + "\n\n", strings.TrimPrefix(runtimeSource[end:], "\n"), nil
+		}
 	}
-	end += start + len("\n)\n")
-	return runtimeSource[start+1:end] + "\n", runtimeSource[end:], nil
+	return "", "", fmt.Errorf("the runtime has no import declaration")
 }
 
 // family is the family whose instances the promoted map m holds, nil when
