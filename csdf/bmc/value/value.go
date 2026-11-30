@@ -6,16 +6,27 @@ import "math"
 type Kind uint8
 
 const (
-	KindBool Kind = iota
+	KindNull Kind = iota
+	KindBool
 	KindInt
 	KindFloat
+	KindString
+	KindLeftOut
 )
 
 // Value is an immutable value of the checker's model.
 type Value struct {
 	kind Kind
 	num  uint64
+	str  string
 }
+
+// Null is the value null.
+var Null = &Value{kind: KindNull}
+
+// LeftOut is the value the walk keeps for a variable the cone of influence
+// leaves out: one value, whatever the variable held.
+var LeftOut = &Value{kind: KindLeftOut}
 
 // Bool is the truth value b.
 func Bool(b bool) *Value {
@@ -32,7 +43,10 @@ func Int(i int64) *Value { return &Value{kind: KindInt, num: uint64(i)} }
 // (docs/CLAUSE_DESIGN.md, Literals).
 func Float(f float64) *Value { return &Value{kind: KindFloat, num: math.Float64bits(f + 0.0)} }
 
+// String is the string s.
+func String(s string) *Value { return &Value{kind: KindString, str: s} }
+
 // Equal says whether a and b are one value: of one kind, with equal parts.
 func Equal(a, b *Value) bool {
-	return a.kind == b.kind && a.num == b.num
+	return a.kind == b.kind && a.num == b.num && a.str == b.str
 }
