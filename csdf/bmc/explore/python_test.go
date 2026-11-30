@@ -35,8 +35,10 @@ var examples = map[string]example{
 	"vending_machine": {diagram: "vending_machine_formal", checks: "examples/bmc/vending_machine_formal_defs.py"},
 	// The vending machines with stock have more states than a test walks:
 	// the bound cuts them where both walks must agree on the order too.
-	"vending_stock":    {diagram: "vending_stock_formal", checks: "examples/bmc/vending_stock_formal_defs.py", maxStates: 3000},
-	"vending_stock_ja": {diagram: "vending_stock_ja_formal", checks: "examples/bmc/vending_stock_ja_formal_defs.py", maxStates: 3000},
+	"vending_stock":        {diagram: "vending_stock_formal", checks: "examples/bmc/vending_stock_formal_defs.py", maxStates: 3000},
+	"vending_stock_ja":     {diagram: "vending_stock_ja_formal", checks: "examples/bmc/vending_stock_ja_formal_defs.py", maxStates: 3000},
+	"user":                 {diagram: "user_formal", checks: "examples/bmc/vending_machine_formal_defs.py"},
+	"user_vending_machine": {diagram: "user_vending_machine_formal", checks: "examples/bmc/vending_machine_formal_defs.py"},
 }
 
 // bound is the bound on the states of the example.
