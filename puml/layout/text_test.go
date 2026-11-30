@@ -16,9 +16,9 @@ func TestTextWidth(t *testing.T) {
 		bold, mono bool
 		want       float64
 	}{
-		"ASCII by Helvetica's widths": {text: "Wi", size: 10, want: 9.44 + 2.22},
-		"a wide character is an em":   {text: "あ字", size: 10, want: 20},
-		"bold is wider":               {text: "a", size: 10, bold: true, want: 5.56 * boldFactor},
+		"ASCII by Helvetica's widths":                       {text: "Wi", size: 10, want: 9.44 + 2.22},
+		"a wide character is an em":                         {text: "あ字", size: 10, want: 20},
+		"bold is wider":                                     {text: "a", size: 10, bold: true, want: 5.56 * boldFactor},
 		"monospace is 0.6 em a character, a wide one an em": {text: "ab字", size: 10, mono: true, want: 6 + 6 + 10},
 	}
 	for name, tt := range tests {

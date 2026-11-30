@@ -47,9 +47,11 @@ type Group struct {
 	To   string `json:"to,omitempty"`
 	// File and Line are where the thing is written: the file, "" for the
 	// diagram itself, and the 1-based line.
-	File   string  `json:"file,omitempty"`
-	Line   int     `json:"line,omitempty"`
-	Box    Rect    `json:"box"`
+	File string `json:"file,omitempty"`
+	Line int    `json:"line,omitempty"`
+	Box  Rect   `json:"box"`
+	// Label is the box of the label of a link, if it has one.
+	Label  *Rect   `json:"label,omitempty"`
 	Shapes []Shape `json:"shapes"`
 }
 
