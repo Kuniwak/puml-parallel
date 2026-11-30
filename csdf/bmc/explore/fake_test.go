@@ -16,10 +16,14 @@ type fakeSide struct {
 	ghosts     func(event string, env glue.Binding) []*value.Value
 	invariants func(env glue.Binding) []string
 	asked      int
+	onAsk      func(n int) // told the number of lists of values of each request, when given
 }
 
 func each[T any](f *fakeSide, n int, at func(int) T) []T {
 	f.asked++
+	if f.onAsk != nil {
+		f.onAsk(n)
+	}
 	out := make([]T, n)
 	for i := range out {
 		out[i] = at(i)
