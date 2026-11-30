@@ -69,10 +69,10 @@ func goRun(t *testing.T, src []byte, driver string) (string, error) {
 	return string(out), err
 }
 
-// testdata is what the file name under testdata holds, which the tests of
-// csdfimpl read too.
-func testdata(name string) string {
-	bs, err := os.ReadFile(filepath.Join("testdata", name))
+// example is what the file name under examples/impl holds, which the tests
+// of csdfimpl read too.
+func example(name string) string {
+	bs, err := os.ReadFile(filepath.Join("..", "..", "..", "examples", "impl", name))
 	if err != nil {
 		panic(err)
 	}
@@ -240,9 +240,9 @@ func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
 	}
 }
 
-var counterProse = testdata("counter.puml")
+var counterProse = example("counter.puml")
 
-var counterGo = testdata("counter_go.puml")
+var counterGo = example("counter_go.puml")
 
 func TestTheAtomsOfAFormalTwinInGoAreTheBodiesOfTheirFunctions(t *testing.T) {
 	out := runWith(t, counterProse, map[string]string{"go": counterGo}, `package main
@@ -442,7 +442,7 @@ func main() {
 	}
 }
 
-var clock = testdata("clock.puml")
+var clock = example("clock.puml")
 
 func TestTwoProcessesOfOneDiagramInterleaveOutsideTheSynchronisationSet(t *testing.T) {
 	out := runTree(t, `{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "clock.puml"}, {"op": "REFER", "path": "clock.puml"}]}`,
@@ -811,9 +811,9 @@ func main() {
 	}
 }
 
-var library = testdata("library.puml")
+var library = example("library.puml")
 
-var member = testdata("MEMBER.puml")
+var member = example("MEMBER.puml")
 
 func TestAnInstanceHoldsTheVariablesOfItsStateGivenOrKept(t *testing.T) {
 	out := runPromoted(t, "Library", library, map[string]string{"MEMBER.puml": member}, `package main

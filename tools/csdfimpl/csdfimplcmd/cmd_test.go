@@ -10,7 +10,7 @@ import (
 
 // shared is the directory of the diagrams the tests of the Go generator
 // read too.
-const shared = "../../../csdf/impl/golang/testdata/"
+const shared = "../../../examples/impl/"
 
 func TestMainPrintsTheProgram(t *testing.T) {
 	cases := map[string]struct {
