@@ -40,6 +40,7 @@ func TestFromWireRefusesWhatIsNotInTheTaggedEncoding(t *testing.T) {
 	}{
 		{"a float beyond the largest", `1e400`},
 		{"a value followed by another", `1 2`},
+		{"a string not UTF-8", "\"\xff\""},
 		{"a value followed by a stray bracket", `1]`},
 		{"an array", `[1]`},
 		{"an object of no tag", `{"a": 1}`},
@@ -75,6 +76,8 @@ func TestToWireWritesAValueInTheTaggedEncoding(t *testing.T) {
 		{"true", Bool(true), `true`},
 		{"null", Null, `null`},
 		{"a string", str("a"), `"a"`},
+		{"a string of characters HTML escapes", str("<a>&"), `"<a>&"`},
+		{"a string of escapes", str("\"\\\n\t\x01\u2028é"), `"\"\\\n\t\u0001` + "\u2028é" + `"`},
 		{"nested containers", Map(Entry{Int(1), Tuple(str("a"), Set(float(2), Int(2)))}), `{"map":[[1,{"tuple":["a",{"set":[2,2.0]}]}]]}`},
 	}
 	for _, c := range cases {
@@ -103,6 +106,7 @@ func TestToWireRefusesWhatTheProtocolDoesNotCarry(t *testing.T) {
 		{"the value left out", LeftOut},
 		{"a rec", Rec("s", Map())},
 		{"a tuple of the value left out", Tuple(LeftOut)},
+		{"a string not UTF-8", str("\xff")},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

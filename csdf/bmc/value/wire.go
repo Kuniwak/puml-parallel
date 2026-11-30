@@ -8,6 +8,7 @@ import (
 	"io"
 	"math/big"
 	"strconv"
+	"unicode/utf8"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
 )
@@ -16,6 +17,9 @@ import (
 // tagged JSON encoding (csdfbmc/protocol.py), encodes. A number with a
 // point or an exponent is a float and any other an integer, of any size.
 func FromWire(data []byte) (*Value, error) {
+	if !utf8.Valid(data) {
+		return nil, errors.New("value.FromWire: the text is not UTF-8")
+	}
 	d := json.NewDecoder(bytes.NewReader(data))
 	d.UseNumber()
 	var w any
@@ -156,9 +160,13 @@ func isViews(w any) bool {
 
 // ToWire is v in the evaluator protocol's tagged JSON encoding, the
 // inverse of FromWire: a float spelled with a point or an exponent, an
-// integer without, and the elements of a set and the entries of a map in
-// their order (Compare). A rec and the value left out cross the protocol
-// as no value of their own, and are refused.
+// integer without, a string escaped only where JSON must escape (not
+// HTML's <, > and &, as csdfbmc writes it), and the elements of a set and
+// the entries of a map in their order (Compare). That order is not the
+// order of csdfbmc's to_wire, which sorts a set by the JSON text of its
+// elements: a glue reads a set whatever its order. A string that is not
+// UTF-8, a rec and the value left out are no values the protocol carries,
+// and are refused.
 func ToWire(v *Value) ([]byte, error) {
 	var b bytes.Buffer
 	if err := writeWire(&b, v); err != nil {
@@ -178,8 +186,10 @@ func writeWire(b *bytes.Buffer, v *Value) error {
 	case KindFloat:
 		b.WriteString(clause.CanonicalFloat(v.Float64()))
 	case KindString:
-		s, _ := json.Marshal(v.str)
-		b.Write(s)
+		if !utf8.ValidString(v.str) {
+			return fmt.Errorf("%q is not UTF-8", v.str)
+		}
+		writeString(b, v.str)
 	case KindTuple:
 		return writeTagged(b, "tuple", v.elems, func(e *Value) error { return writeWire(b, e) })
 	case KindSet:
@@ -218,4 +228,35 @@ func writeTagged(b *bytes.Buffer, tag string, elems []*Value, write func(*Value)
 	}
 	b.WriteString("]}")
 	return nil
+}
+
+// writeString writes s as a JSON string as csdfbmc writes one: escaped
+// where JSON must escape, every other character as it is.
+func writeString(b *bytes.Buffer, s string) {
+	b.WriteByte('"')
+	for _, r := range s {
+		switch r {
+		case '"':
+			b.WriteString(`\"`)
+		case '\\':
+			b.WriteString(`\\`)
+		case '\n':
+			b.WriteString(`\n`)
+		case '\r':
+			b.WriteString(`\r`)
+		case '\t':
+			b.WriteString(`\t`)
+		case '\b':
+			b.WriteString(`\b`)
+		case '\f':
+			b.WriteString(`\f`)
+		default:
+			if r < 0x20 {
+				fmt.Fprintf(b, `\u%04x`, r)
+			} else {
+				b.WriteRune(r)
+			}
+		}
+	}
+	b.WriteByte('"')
 }
