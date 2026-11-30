@@ -148,7 +148,7 @@ func refused(offers []Offer) string {
 // whose label starts with seen, so that one that takes nothing does.
 func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen string, run func() string) {
 	t.Helper()
-	if err := lts.HasTrace(spec, refused); err == nil {
+	if err := spec.CheckTrace(refused); err == nil {
 		t.Fatalf("want %v refused, but it is a trace of the specification", refused)
 	}
 	seens := 0
@@ -158,7 +158,7 @@ func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen s
 		if last := trace[len(trace)-1]; strings.HasPrefix(last, "refused") {
 			trace, refusal = trace[:len(trace)-1], strings.Fields(last)[1:]
 		}
-		if err := lts.HasTrace(spec, trace); err != nil {
+		if err := spec.CheckTrace(trace); err != nil {
 			t.Errorf("run %d: %v", k, err)
 		} else if err := isRefusal(spec, trace, refusal); err != nil {
 			t.Errorf("run %d: %v", k, err)

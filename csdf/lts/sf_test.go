@@ -141,7 +141,7 @@ func TestRefines(t *testing.T) {
 	}
 }
 
-func TestHasTrace(t *testing.T) {
+func TestCheckTrace(t *testing.T) {
 	// a → (τ → b → STOP)
 	l := New(0)
 	l.Add(0, "a", 1)
@@ -159,7 +159,7 @@ func TestHasTrace(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			err := HasTrace(l, c.trace)
+			err := l.CheckTrace(c.trace)
 
 			// Assert
 			if c.want == "" && err != nil || c.want != "" && (err == nil || err.Error() != c.want) {
