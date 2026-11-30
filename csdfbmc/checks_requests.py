@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from csdfbmc.checks import Checks
+from csdfbmc.checks import Checks, reads
 from csdfbmc.protocol import Handle
 from csdfbmc.values import OnDemandRecord, Sample, beyond_samples, freeze, listable, record_parts, samples_in
 
@@ -37,6 +37,26 @@ def describe_types(types: dict[str, Iterable]) -> dict:
     return {t: {"domain": domain(vs), **({"wider": domain(wider[t])} if samples_in(vs) else {})} for t, vs in types.items()}
 
 
+def _sorted_reads(fn) -> list[str] | None:
+    names = reads(fn)
+    return None if names is None else sorted(names)
+
+
+def describe(checks: Checks) -> dict:
+    """The answer to checks: the types, the symmetric types, the ghosts in
+    order with their initial values and what each update reads, the
+    invariants in order with what each reads, and how ENVIRONMENT gives each
+    function it declares."""
+    return {
+        "types": describe_types(checks.types),
+        "symmetric": list(checks.symmetric),
+        "ghosts": [{"name": g, "initial": freeze(init), "updates": {e: _sorted_reads(fn) for e, fn in updates.items()}}
+                   for g, (init, updates) in checks.ghosts.items()],
+        "invariants": [{"name": n, "reads": _sorted_reads(fn)} for n, fn in checks.invariants.items()],
+        "environment": {n: "function" if callable(g) else g for n, g in checks.environment.items()},
+    }
+
+
 def checks_handler(glue: Handle, checks: Checks) -> Handle:
     """The Handle of glue that also answers the requests about checks."""
     greeted: list[bool] = []
@@ -53,7 +73,7 @@ def checks_handler(glue: Handle, checks: Checks) -> Handle:
             return {"error": "say hello first: the protocol is agreed on by hello"}
         try:
             if op == "checks":
-                return {"types": describe_types(checks.types), "symmetric": list(checks.symmetric)}
+                return describe(checks)
         except Exception as e:  # what the checks module raised is the answer, reported with it
             return {"error": f"{type(e).__name__}: {e}"}
         return {"error": f"no request {op!r}"}
