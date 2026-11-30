@@ -1,0 +1,207 @@
+package checks
+
+import (
+	"slices"
+
+	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/glue"
+)
+
+// Glue is what the protocol's checks answer gives of m
+// (csdfbmc/checks_requests.py, describe): each type by its domain and,
+// when it is or is built of a sample, its wider domain; the ghosts and the
+// invariants in order with the names they read, sorted, nil for every
+// name; how ENVIRONMENT gives each function; the symmetric types. m that
+// Check refuses is refused.
+func (m Module) Glue() (glue.Checks, error) {
+	if err := m.Check(); err != nil {
+		return glue.Checks{}, err
+	}
+	out := glue.Checks{Types: map[string]glue.Type{}, Symmetric: append([]string{}, m.Symmetric...)}
+	for name, d := range m.Types {
+		ty := glue.Type{Domain: d.described()}
+		if d.hasSample() {
+			w := d.widened().described()
+			ty.Wider = &w
+		}
+		out.Types[name] = ty
+	}
+	for _, g := range m.Ghosts {
+		updates := map[string]*[]string{}
+		for ev, u := range g.Updates {
+			updates[ev] = sortedReads(u.Reads, u.ReadsAll)
+		}
+		out.Ghosts = append(out.Ghosts, glue.Ghost{Name: g.Name, Initial: g.Initial, Updates: updates})
+	}
+	for _, inv := range m.Invariants {
+		out.Invariants = append(out.Invariants, glue.Invariant{Name: inv.Name, Reads: sortedReads(inv.Reads, inv.ReadsAll)})
+	}
+	out.Environment = map[string]glue.Given{}
+	for fn, g := range m.Environment {
+		out.Environment[fn] = glue.Given{Truth: g.truth, Function: g.decide != nil || g.apply != nil}
+	}
+	return out, nil
+}
+
+// sortedReads are the names reads lists, sorted, or nil when all.
+func sortedReads(reads []string, all bool) *[]string {
+	if all {
+		return nil
+	}
+	out := slices.Sorted(slices.Values(reads))
+	return &out
+}
+
+// described is d as the checks answer describes a domain: the values it
+// lists, those beyond a sample, and the domains of the parts of a type of
+// records.
+func (d Domain) described() glue.Domain {
+	var out glue.Domain
+	if d.shape != onDemandRecord {
+		vs := d.list()
+		out.Values = &vs
+	}
+	switch d.shape {
+	case sample:
+		out.Beyond = d.parts[1].list()
+	case record, onDemandRecord:
+		parts := map[string]glue.Domain{}
+		for n, f := range d.fields {
+			parts[n] = f.described()
+		}
+		out.Parts = sortedKeys(d.fields)
+		if d.shape == record {
+			out.Record = parts
+		} else {
+			out.OnDemandRecord = parts
+		}
+	}
+	return out
+}
+
+// list is the values of d, which is no on_demand_record, in the order
+// csdfbmc.values builds them: a record's by the product of its fields in
+// the order of their names, the first outermost; a partial map's by size,
+// then by the combination of keys, then by the product of their values.
+func (d Domain) list() []*value.Value {
+	switch d.shape {
+	case listed:
+		return append([]*value.Value{}, d.values...)
+	case sample:
+		return d.parts[0].list()
+	case record:
+		names := sortedKeys(d.fields)
+		lists := make([][]*value.Value, len(names))
+		for i, n := range names {
+			lists[i] = d.fields[n].list()
+		}
+		var out []*value.Value
+		product(lists, func(combo []*value.Value) {
+			es := make([]value.Entry, len(names))
+			for i, n := range names {
+				es[i] = value.Entry{Key: value.String(n), Val: combo[i]}
+			}
+			out = append(out, value.Map(es...))
+		})
+		return out
+	case partialMap:
+		keys, vals := d.parts[0].list(), d.parts[1].list()
+		limit := len(keys)
+		if d.maxSize >= 0 && d.maxSize < limit {
+			limit = d.maxSize
+		}
+		var out []*value.Value
+		for size := 0; size <= limit; size++ {
+			combinations(keys, size, func(chosen []*value.Value) {
+				lists := make([][]*value.Value, size)
+				for i := range lists {
+					lists[i] = vals
+				}
+				product(lists, func(combo []*value.Value) {
+					es := make([]value.Entry, size)
+					for i := range chosen {
+						es[i] = value.Entry{Key: chosen[i], Val: combo[i]}
+					}
+					out = append(out, value.Map(es...))
+				})
+			})
+		}
+		return out
+	}
+	return nil
+}
+
+// product gives yield each combination of an element of each list, the
+// first list outermost, as itertools.product.
+func product(lists [][]*value.Value, yield func([]*value.Value)) {
+	combo := make([]*value.Value, len(lists))
+	var rec func(i int)
+	rec = func(i int) {
+		if i == len(lists) {
+			yield(append([]*value.Value{}, combo...))
+			return
+		}
+		for _, v := range lists[i] {
+			combo[i] = v
+			rec(i + 1)
+		}
+	}
+	rec(0)
+}
+
+// combinations gives yield each choice of size elements of xs in their
+// order, as itertools.combinations.
+func combinations(xs []*value.Value, size int, yield func([]*value.Value)) {
+	chosen := make([]*value.Value, 0, size)
+	var rec func(from int)
+	rec = func(from int) {
+		if len(chosen) == size {
+			yield(append([]*value.Value{}, chosen...))
+			return
+		}
+		for i := from; i < len(xs); i++ {
+			chosen = append(chosen, xs[i])
+			rec(i + 1)
+			chosen = chosen[:len(chosen)-1]
+		}
+	}
+	rec(0)
+}
+
+// hasSample says whether d is or is built of a sample.
+func (d Domain) hasSample() bool {
+	switch d.shape {
+	case sample:
+		return true
+	case record, onDemandRecord:
+		for _, f := range d.fields {
+			if f.hasSample() {
+				return true
+			}
+		}
+	case partialMap:
+		return d.parts[0].hasSample() || d.parts[1].hasSample()
+	}
+	return false
+}
+
+// widened is d with each sample it is or is built of extended by the
+// values beyond it, and built again (csdfbmc.values._widened).
+func (d Domain) widened() Domain {
+	if !d.hasSample() {
+		return d
+	}
+	switch d.shape {
+	case sample:
+		return Listed(append(d.parts[0].list(), d.parts[1].list()...)...)
+	case record, onDemandRecord:
+		fields := Fields{}
+		for n, f := range d.fields {
+			fields[n] = f.widened()
+		}
+		return Domain{shape: d.shape, fields: fields}
+	case partialMap:
+		return PartialMap(d.parts[0].widened(), d.parts[1].widened(), d.maxSize)
+	}
+	return d
+}
