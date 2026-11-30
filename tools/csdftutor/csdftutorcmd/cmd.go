@@ -55,7 +55,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 
 // pageOf is the page of the animator of the diagram of files: its formal
 // file explored, drawn by render, of its prose when it is a twin, whose
-// clauses, in the language of the tutorial, it shows too.
+// source and clauses, in the language of the tutorial, it shows too.
 func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG) (replweb.Page, error) {
 	page, d, err := replweb.ReadPage(files.Formal)
 	if err != nil {
@@ -70,6 +70,11 @@ func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG) 
 		page.Prose = prose
 		raw, err := os.ReadFile(files.Prose)
 		if err != nil {
+			return replweb.Page{}, err
+		}
+		// The prose is the formal file line for line: its source shows
+		// where the formal diagram is as the formal source does.
+		if page.Source, err = replweb.SourceOf(filepath.Base(files.Prose), string(raw), page.Includes, d); err != nil {
 			return replweb.Page{}, err
 		}
 		drawn, source = files.Prose, raw

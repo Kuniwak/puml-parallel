@@ -89,7 +89,8 @@ carries one engine, as csdfreplweb's does, for every diagram. A diagram is
 its path, or {"formal": ..., "prose": ..., "checks": ...}: the animator
 explores the formal file; a twin draws the prose one, the same diagram
 line for line with its clauses written for people in the language of the
-tutorial, and shows its clauses, as csdfreplweb -prose does; and with a
+tutorial, and shows its source and its clauses, as csdfreplweb -prose
+shows the clauses; and with a
 checks module the animator suggests the values the clauses admit, as
 csdfreplweb's page does given -checks FILE and -evaluator-module
 "csdfbmc.python_glue FILE". The page loads Python from -pyodide for them.

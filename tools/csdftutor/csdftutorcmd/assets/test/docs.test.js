@@ -11,7 +11,7 @@ test.afterEach(closeAll);
 
 const BLANK = `printf '<svg xmlns="http://www.w3.org/2000/svg"></svg>'`;
 
-for (const lang of ["ja"]) test("every step of the tutorial of the repository in " + lang + " can be shown", async () => {
+for (const lang of ["ja", "en"]) test("every step of the tutorial of the repository in " + lang + " can be shown", async () => {
   const w = open(tutorialOf("docs/tutorial/" + lang + "/scenario.json", BLANK, ["-lang", lang]));
   const doc = w.document;
   const stage = doc.querySelector("[data-part=tutorial-stage]");

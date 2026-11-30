@@ -100,6 +100,9 @@ func TestMainDrawsTheProseOfATwinAndExploresItsFormalVersionShowingTheProseClaus
 	if !strings.Contains(out, `"prose":{"ja":`) || !strings.Contains(out, `$x' は 1`) {
 		t.Error("the animator does not show the clauses of the prose")
 	}
+	if !strings.Contains(out, `"files":[{"path":"vm_ja.puml"`) || strings.Contains(out, `"path":"vm_formal.puml","text"`) {
+		t.Error("the source the animator shows is not the prose")
+	}
 }
 
 func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
