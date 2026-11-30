@@ -25,17 +25,28 @@ type Side interface {
 // asked is the meaning of the atoms a Side gives: the environment decides
 // the functions environment declares, each as ENVIRONMENT gives it or, when
 // it gives nothing, as env does (Options.Env); the glue reads every other
-// atom. carrier gives the values of a type. Each question goes to the side;
-// Cached keeps what it answered.
+// atom. carrier gives the values of a type, and seen what a clause sees of
+// an instance at each local state: each value is asked about as a glue sees
+// it (visible). Each question goes to the side; Cached keeps what it
+// answered.
 type asked struct {
 	side        Side
 	environment map[string]glue.Given
 	env         map[string]bool
 	carrier     func(typ string) ([]*value.Value, error)
+	seen        map[string]seen
 }
 
-func newAsked(side Side, environment map[string]glue.Given, env map[string]bool, carrier func(string) ([]*value.Value, error)) *asked {
-	return &asked{side: side, environment: environment, env: env, carrier: carrier}
+func newAsked(side Side, environment map[string]glue.Given, env map[string]bool, carrier func(string) ([]*value.Value, error), seen map[string]seen) *asked {
+	return &asked{side: side, environment: environment, env: env, carrier: carrier, seen: seen}
+}
+
+func (m *asked) visible(vs []*value.Value) []*value.Value {
+	out := make([]*value.Value, len(vs))
+	for i, v := range vs {
+		out[i] = visible(v, m.seen)
+	}
+	return out
 }
 
 func (m *asked) ofEnvironment(a *atom) bool {
@@ -44,6 +55,7 @@ func (m *asked) ofEnvironment(a *atom) bool {
 }
 
 func (m *asked) decide(fn string, args []*value.Value) (bool, error) {
+	args = m.visible(args)
 	g := m.environment[fn]
 	switch {
 	case g.Truth != nil:
@@ -68,7 +80,7 @@ func (m *asked) guard(a *atom, args []*value.Value) (bool, error) {
 	if m.ofEnvironment(a) {
 		return m.decide(a.function, args)
 	}
-	got, err := m.side.Guard(a.wire, [][]*value.Value{args})
+	got, err := m.side.Guard(a.wire, [][]*value.Value{m.visible(args)})
 	if err != nil {
 		return false, err
 	}
@@ -77,7 +89,7 @@ func (m *asked) guard(a *atom, args []*value.Value) (bool, error) {
 
 func (m *asked) post(a *atom, before []*value.Value, types []string) ([][]*value.Value, error) {
 	if !m.ofEnvironment(a) {
-		got, err := m.side.Post(a.wire, [][]*value.Value{before})
+		got, err := m.side.Post(a.wire, [][]*value.Value{m.visible(before)})
 		if err != nil {
 			return nil, err
 		}
@@ -111,7 +123,7 @@ func (m *asked) postHolds(a *atom, args []*value.Value) (bool, error) {
 	var before, after []*value.Value
 	for i, p := range a.wire.Primed {
 		if p {
-			after = append(after, args[i])
+			after = append(after, forgetViews(visible(args[i], m.seen)))
 		} else {
 			before = append(before, args[i])
 		}
@@ -124,7 +136,7 @@ func (m *asked) postHolds(a *atom, args []*value.Value) (bool, error) {
 }
 
 func (m *asked) apply(fn string, args []*value.Value) (*value.Value, error) {
-	got, err := m.side.Apply(fn, [][]*value.Value{args})
+	got, err := m.side.Apply(fn, [][]*value.Value{m.visible(args)})
 	if err != nil {
 		return nil, err
 	}

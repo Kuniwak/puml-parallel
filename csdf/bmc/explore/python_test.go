@@ -39,6 +39,10 @@ var examples = map[string]example{
 	"vending_stock_ja":     {diagram: "vending_stock_ja_formal", checks: "examples/bmc/vending_stock_ja_formal_defs.py", maxStates: 3000},
 	"user":                 {diagram: "user_formal", checks: "examples/bmc/vending_machine_formal_defs.py"},
 	"user_vending_machine": {diagram: "user_vending_machine_formal", checks: "examples/bmc/vending_machine_formal_defs.py"},
+	"attempts":             {diagram: "ATTEMPTS", checks: "examples/bmc/attempts/checks.py"},
+	"members":              {diagram: "MEMBERS", checks: "examples/bmc/promote/members_checks.py"},
+	"modes":                {diagram: "MODES", checks: "examples/bmc/promote/modes_checks.py"},
+	"receipts":             {diagram: "RECEIPTS", checks: "examples/bmc/promote/receipts_checks.py", maxStates: 3000},
 }
 
 // bound is the bound on the states of the example.
@@ -89,6 +93,7 @@ func sideProcess(t testing.TB, checks string) *glue.Client {
 // trace.
 type found struct {
 	Invariant string
+	Witness   string
 	State     string
 	Values    string
 	Ghosts    string
@@ -96,11 +101,12 @@ type found struct {
 }
 
 type outcome struct {
-	States     int
-	Truncated  bool
-	Deadlocks  []found
-	Violations []found
-	EmptyPosts int
+	States       int
+	Truncated    bool
+	Deadlocks    []found
+	BoundReached []found
+	Violations   []found
+	EmptyPosts   int
 }
 
 // pythonOutcome is what csdfbmc --json reports of the diagram.
@@ -118,11 +124,12 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example) outcome {
 	cmd.Stderr = &stderr
 	out, _ := cmd.Output() // a finding exits nonzero
 	var doc struct {
-		States     int  `json:"states"`
-		Truncated  bool `json:"truncated"`
-		Deadlocks  []pyFinding
-		Violations []pyFinding
-		EmptyPosts []json.RawMessage `json:"empty_posts"`
+		States       int  `json:"states"`
+		Truncated    bool `json:"truncated"`
+		Deadlocks    []pyFinding
+		BoundReached []pyFinding `json:"bound_reached"`
+		Violations   []pyFinding
+		EmptyPosts   []json.RawMessage `json:"empty_posts"`
 	}
 	d := json.NewDecoder(bytes.NewReader(out))
 	d.UseNumber()
@@ -133,6 +140,9 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example) outcome {
 	for _, f := range doc.Deadlocks {
 		o.Deadlocks = append(o.Deadlocks, f.found(t))
 	}
+	for _, f := range doc.BoundReached {
+		o.BoundReached = append(o.BoundReached, f.found(t))
+	}
 	for _, f := range doc.Violations {
 		o.Violations = append(o.Violations, f.found(t))
 	}
@@ -141,6 +151,7 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example) outcome {
 
 type pyFinding struct {
 	Invariant string `json:"invariant"`
+	Witness   string `json:"witness"`
 	At        struct {
 		State  string                     `json:"state"`
 		Values []any                      `json:"values"`
@@ -150,7 +161,7 @@ type pyFinding struct {
 }
 
 func (f pyFinding) found(t *testing.T) found {
-	return found{Invariant: f.Invariant, State: f.At.State, Values: canonical(t, f.At.Values), Ghosts: ghostsText(t, f.At.Ghosts), Trace: f.Trace}
+	return found{Invariant: f.Invariant, Witness: f.Witness, State: f.At.State, Values: canonical(t, f.At.Values), Ghosts: ghostsText(t, f.At.Ghosts), Trace: f.Trace}
 }
 
 // ghostsText is the ghosts by name as canonical JSON.
@@ -197,6 +208,8 @@ func encoded(v *value.Value) any {
 			out = append(out, encoded(e))
 		}
 		return out
+	case value.KindRec:
+		return map[string]any{"at": v.State(), "fields": encoded(v.Fields())}
 	case value.KindMap:
 		out := map[string]any{}
 		for k, x := range v.Entries() {
@@ -244,6 +257,11 @@ func goOutcome(t *testing.T, diagram []byte, ex example) outcome {
 	}
 	for _, f := range r.Deadlocks {
 		o.Deadlocks = append(o.Deadlocks, convert("", f))
+	}
+	for _, b := range r.BoundReached {
+		f := convert("", b.Finding)
+		f.Witness = b.Witness
+		o.BoundReached = append(o.BoundReached, f)
 	}
 	for _, v := range r.Violations {
 		o.Violations = append(o.Violations, convert(v.Invariant, v.Finding))

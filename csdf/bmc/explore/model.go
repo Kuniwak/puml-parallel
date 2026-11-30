@@ -1,7 +1,6 @@
 package explore
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
@@ -21,6 +20,9 @@ type Model struct {
 	ends     []end
 	atoms    []*atom                 // every atom, by its id
 	lits     map[string]*value.Value // literal text -> its value
+	families map[string]*family      // map -> its family
+	familyAt map[string]*family      // local state -> its family
+	seen     map[string]seen         // local state -> what a clause sees of an instance there
 }
 
 // formula is a conjunct of a clause: *atom, builtin or exists.
@@ -61,6 +63,27 @@ type edge struct {
 	event             string // the label, channel?x!y
 }
 
+// received are the fields e receives, in order.
+func (e *edge) received() []string {
+	var out []string
+	for _, f := range e.fields {
+		if !f.Send {
+			out = append(out, f.Name)
+		}
+	}
+	return out
+}
+
+// fieldType is the type of the field n of e.
+func (e *edge) fieldType(n string) string {
+	for i, f := range e.fields {
+		if f.Name == n {
+			return e.fieldTypes[i]
+		}
+	}
+	return ""
+}
+
 // describe is the edge as a message names it.
 func (e *edge) describe() string {
 	return fmt.Sprintf("%s --> %s : %s (line %d)", e.src, e.dst, e.event, e.line)
@@ -71,9 +94,7 @@ type end struct {
 	guard []formula
 }
 
-// Load reads a diagram as csdfpromote -format json prints it. A promoted
-// diagram, whose maps hold instances of families, is refused: the walk
-// does not take families.
+// Load reads a diagram as csdfpromote -format json prints it.
 func Load(data []byte) (*Model, error) {
 	d, err := core.UnmarshalDiagram(data)
 	if err != nil {
@@ -87,11 +108,16 @@ func Load(data []byte) (*Model, error) {
 }
 
 func modelOf(d *core.Diagram) (*Model, error) {
-	if len(d.Families) > 0 {
-		return nil, errors.New("the diagram holds families, which this walk does not take")
-	}
 	m := &Model{init: d.Init, vars: map[string][]string{}, types: map[string]string{}, out: map[string][]int{},
-		lits: map[string]*value.Value{}}
+		lits: map[string]*value.Value{}, families: map[string]*family{}, familyAt: map[string]*family{}}
+	for _, f := range d.Families {
+		fam := familyOf(f)
+		m.families[f.Map] = fam
+		for _, s := range f.States {
+			m.familyAt[s] = fam
+		}
+	}
+	m.seen = seenByState(m.families)
 	for s, vs := range d.Vars {
 		m.vars[s] = vs
 	}

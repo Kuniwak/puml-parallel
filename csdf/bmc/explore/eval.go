@@ -44,11 +44,14 @@ type meaning interface {
 }
 
 // evaluator evaluates clauses: lits gives the value of each literal, atoms
-// the meaning of the atoms and carrier the values of a type.
+// the meaning of the atoms, carrier the values of a type and familyAt the
+// family of each local state, which says what fields an instance there may
+// have.
 type evaluator struct {
-	lits    map[string]*value.Value
-	atoms   meaning
-	carrier func(typ string) ([]*value.Value, error)
+	lits     map[string]*value.Value
+	atoms    meaning
+	carrier  func(typ string) ([]*value.Value, error)
+	familyAt map[string]*family
 }
 
 func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
@@ -90,14 +93,7 @@ func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
 		if err != nil {
 			return nil, err
 		}
-		if r.Kind() != value.KindMap {
-			return nil, fmt.Errorf("%v has no field %s", r, t.Name)
-		}
-		v, ok := r.Get(value.String(t.Name))
-		if !ok {
-			return nil, fmt.Errorf("%v has no field %s", r, t.Name)
-		}
-		return v, nil
+		return ev.field(r, t.Name)
 	case clause.App:
 		args, err := ev.values(t.Args, s)
 		if err != nil {
@@ -108,6 +104,31 @@ func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
 		return ev.lits[t.Text], nil
 	}
 	return nil, fmt.Errorf("unknown term %#v", t)
+}
+
+// field is the field name of the record or instance r. A field an
+// instance does not observe at its state, which another state of its
+// family observes, reads as an entry a map has not (errMissing); one no
+// state of its family observes is an error.
+func (ev *evaluator) field(r *value.Value, name string) (*value.Value, error) {
+	fields := r
+	if r.Kind() == value.KindRec {
+		fields = r.Fields()
+		if fam, ok := ev.familyAt[r.State()]; ok && !fam.observedAt(r.State(), name) {
+			if slices.ContainsFunc(fam.states, func(s string) bool { return fam.observedAt(s, name) }) {
+				return nil, errMissing
+			}
+			return nil, fmt.Errorf("%v has no field %s: no state of its family observes it", r, name)
+		}
+	}
+	if fields.Kind() != value.KindMap {
+		return nil, fmt.Errorf("%v has no field %s", r, name)
+	}
+	v, ok := fields.Get(value.String(name))
+	if !ok {
+		return nil, fmt.Errorf("%v has no field %s", r, name)
+	}
+	return v, nil
 }
 
 func (ev *evaluator) values(ts []clause.Term, s scope) ([]*value.Value, error) {

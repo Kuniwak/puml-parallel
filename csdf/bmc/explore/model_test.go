@@ -40,19 +40,3 @@ func TestLoadReadsTheEdgesOfEachStateWithTheTypesOfTheirFields(t *testing.T) {
 		t.Errorf("want 7 atoms, the first $_0 == INITIAL, got %d, %+v", len(m.atoms), m.atoms[0])
 	}
 }
-
-func TestLoadRefusesADiagramOfFamilies(t *testing.T) {
-	// Setup
-	data, err := os.ReadFile("../../../examples/bmc/attempts/attempts.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Execute
-	_, err = Load(data)
-
-	// Assert
-	if err == nil {
-		t.Error("want an error")
-	}
-}

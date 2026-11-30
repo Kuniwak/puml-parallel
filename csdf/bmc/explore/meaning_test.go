@@ -16,7 +16,7 @@ var bits = func(string) ([]*value.Value, error) { return []*value.Value{value.In
 func TestGuardAsksTheGlueWhetherAnAtomHolds(t *testing.T) {
 	// Setup
 	side := &fakeSide{guard: func(_ clause.AtomWire, vs []*value.Value) bool { return value.Equal(vs[0], value.Int(1)) }}
-	m := newAsked(side, nil, nil, bits)
+	m := newAsked(side, nil, nil, bits, nil)
 	a := &atom{id: 0, function: "$_0 > 0"}
 
 	// Execute
@@ -46,7 +46,7 @@ func TestTheEnvironmentDecidesTheFunctionsItDeclares(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			side := &fakeSide{decide: func(string, []*value.Value) *bool { return truth(false) }}
-			m := newAsked(side, map[string]glue.Given{"f": tc.Given}, tc.Env, bits)
+			m := newAsked(side, map[string]glue.Given{"f": tc.Given}, tc.Env, bits, nil)
 			a := &atom{function: "f"}
 
 			// Execute
@@ -66,7 +66,7 @@ func TestTheEnvironmentDecidesTheFunctionsItDeclares(t *testing.T) {
 func TestPostOfTheEnvironmentRangesOverTheTypesOfTheValuesAfterTheStep(t *testing.T) {
 	// Setup
 	side := &fakeSide{decide: func(_ string, vs []*value.Value) *bool { return truth(!value.Equal(vs[0], vs[1])) }}
-	m := newAsked(side, map[string]glue.Given{"f": {Function: true}}, nil, bits)
+	m := newAsked(side, map[string]glue.Given{"f": {Function: true}}, nil, bits, nil)
 	a := &atom{function: "f", wire: clause.AtomWire{Primed: []bool{false, true}}}
 
 	// Execute
@@ -86,7 +86,7 @@ func TestPostHoldsOfTheGlueWhenThePostAllowsTheValuesAfterTheStep(t *testing.T) 
 	side := &fakeSide{post: func(_ clause.AtomWire, vs []*value.Value) [][]*value.Value {
 		return [][]*value.Value{{vs[0]}}
 	}}
-	m := newAsked(side, nil, nil, bits)
+	m := newAsked(side, nil, nil, bits, nil)
 	a := &atom{function: "$_0 == $_1", wire: clause.AtomWire{Primed: []bool{true, false}}}
 
 	// Execute

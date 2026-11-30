@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
@@ -92,7 +93,7 @@ type frame struct {
 // over its type, types giving the type of each variable. Every valuation
 // found is checked against the whole post. where names the edge in an
 // error.
-func solve(ev *evaluator, post []formula, names []string, before map[string]*value.Value, types map[string]string, where string) ([]map[string]*value.Value, error) {
+func solve(ev *evaluator, post []formula, names []string, before map[string]*value.Value, m *Model, where string) ([]map[string]*value.Value, error) {
 	brs, err := branches(ev, post, nil)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", where, err)
@@ -100,7 +101,7 @@ func solve(ev *evaluator, post []formula, names []string, before map[string]*val
 	var out []map[string]*value.Value
 	seen := map[uint64][]value.State{}
 	for _, br := range brs {
-		afters, err := solveBranch(ev, br, names, before, types, where)
+		afters, err := solveBranch(ev, br, names, before, m, where)
 		if err != nil {
 			return nil, err
 		}
@@ -170,7 +171,7 @@ func branches(ev *evaluator, post []formula, bound []*value.Value) ([][]conj, er
 	return out, nil
 }
 
-func solveBranch(ev *evaluator, br []conj, names []string, before map[string]*value.Value, types map[string]string, where string) ([]map[string]*value.Value, error) {
+func solveBranch(ev *evaluator, br []conj, names []string, before map[string]*value.Value, m *Model, where string) ([]map[string]*value.Value, error) {
 	var options [][]assignment
 	frames := map[string][]frame{}
 	var mentioned []loc
@@ -192,7 +193,7 @@ func solveBranch(ev *evaluator, br []conj, names []string, before map[string]*va
 				}
 			}
 		}
-		got, err := determines(ev, c, before, frames, types, where)
+		got, err := determines(ev, c, before, frames, m, where)
 		if errors.Is(err, errMissing) {
 			return nil, nil
 		}
@@ -217,7 +218,7 @@ func solveBranch(ev *evaluator, br []conj, names []string, before map[string]*va
 	}
 	var out []map[string]*value.Value
 	for _, a := range joined {
-		afters, err := assemble(ev, a, names, frames, mentioned, types, where, pruning(ev, br, before))
+		afters, err := assemble(ev, a, names, frames, mentioned, m, where, pruning(ev, br, before))
 		if err != nil {
 			return nil, err
 		}
@@ -293,7 +294,7 @@ func allChosen(names []string, chosen map[string]bool) bool {
 	return true
 }
 
-func determines(ev *evaluator, c conj, before map[string]*value.Value, frames map[string][]frame, types map[string]string, where string) ([]assignment, error) {
+func determines(ev *evaluator, c conj, before map[string]*value.Value, frames map[string][]frame, m *Model, where string) ([]assignment, error) {
 	s := scope{before: before, bound: c.bound}
 	val := func(t clause.Term) (*value.Value, error) { return ev.value(t, s) }
 	switch f := c.f.(type) {
@@ -389,7 +390,7 @@ func determines(ev *evaluator, c conj, before map[string]*value.Value, frames ma
 			if env && l.kind == locEntry {
 				return nil, fmt.Errorf("%s: the environment decides %q over the types of its values after the step, but %s'[%v], an entry, has no type; give its state with @at and its fields instead", where, f.function, l.name, l.key)
 			}
-			t, err := locType(l, types)
+			t, err := locType(l, m)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", where, err)
 			}
@@ -415,13 +416,19 @@ func determines(ev *evaluator, c conj, before map[string]*value.Value, frames ma
 	return nil, nil
 }
 
-// locType is the type of the location l, a variable.
-func locType(l loc, types map[string]string) (string, error) {
+// locType is the type of the location l, a variable or a field of an
+// instance.
+func locType(l loc, m *Model) (string, error) {
 	if l.kind == locVar {
-		if t, ok := types[l.name]; ok {
+		if t, ok := m.types[l.name]; ok {
 			return t, nil
 		}
 		return "", fmt.Errorf("%s has no declared type", l.name)
+	}
+	if f, ok := m.families[l.name]; ok {
+		if t, ok := f.types[l.field]; ok {
+			return t, nil
+		}
 	}
 	return "", fmt.Errorf("%s.%s has no declared type", l.name, l.field)
 }
@@ -429,7 +436,7 @@ func locType(l loc, types map[string]string) (string, error) {
 // assemble gives the valuations after the step the assignment a makes:
 // none when a contradicts itself, and one per value of its type for a
 // variable nothing determines.
-func assemble(ev *evaluator, a assignment, names []string, frames map[string][]frame, mentioned []loc, types map[string]string, where string,
+func assemble(ev *evaluator, a assignment, names []string, frames map[string][]frame, mentioned []loc, m *Model, where string,
 	prune func([]map[string]*value.Value, map[string]bool) ([]map[string]*value.Value, error)) ([]map[string]*value.Value, error) {
 	afters := []map[string]*value.Value{{}}
 	chosen := map[string]bool{}
@@ -440,7 +447,7 @@ func assemble(ev *evaluator, a assignment, names []string, frames map[string][]f
 			values = []*value.Value{v.v}
 		} else if fs, ok := frames[x]; ok {
 			var err error
-			values, err = framedChoices(a, x, fs, mentioned, where)
+			values, err = framedChoices(ev, a, x, fs, mentioned, m, where)
 			if err != nil || values == nil {
 				return nil, err
 			}
@@ -448,7 +455,7 @@ func assemble(ev *evaluator, a assignment, names []string, frames map[string][]f
 			if slices.ContainsFunc(slices.Concat(locsOf(a), mentioned), func(l loc) bool { return l.kind != locVar && l.name == x }) {
 				return nil, fmt.Errorf("%s: the post gives %s' only in part; say what the rest is with @frame or @update", where, x)
 			}
-			t, err := locType(loc{kind: locVar, name: x}, types)
+			t, err := locType(loc{kind: locVar, name: x}, m)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", where, err)
 			}
@@ -483,7 +490,7 @@ func locsOf(a assignment) []loc {
 // framedChoices are the values of the map x the frames fs and the entries
 // a gives make; nil, without an error, when the frames disagree or an
 // entry contradicts itself.
-func framedChoices(a assignment, x string, fs []frame, mentioned []loc, where string) ([]*value.Value, error) {
+func framedChoices(ev *evaluator, a assignment, x string, fs []frame, mentioned []loc, m *Model, where string) ([]*value.Value, error) {
 	kept, ok := keptOf(fs)
 	if !ok {
 		return nil, nil
@@ -494,10 +501,23 @@ func framedChoices(a assignment, x string, fs []frame, mentioned []loc, where st
 			continue
 		}
 		e, hasEntry := a.get(loc{kind: locEntry, name: x, key: k})
-		_, hasState := a.get(loc{kind: locState, name: x, key: k})
-		hasFields := slices.ContainsFunc(slices.Concat(locsOf(a), mentioned), func(l loc) bool {
-			return l.kind == locField && l.name == x && value.Equal(l.key, k)
-		})
+		st, hasState := a.get(loc{kind: locState, name: x, key: k})
+		given := map[string]*value.Value{}
+		var fields []string
+		for _, b := range a {
+			if b.at.kind == locField && b.at.name == x && value.Equal(b.at.key, k) {
+				given[b.at.field] = b.val.v
+				if !slices.Contains(fields, b.at.field) {
+					fields = append(fields, b.at.field)
+				}
+			}
+		}
+		for _, l := range mentioned {
+			if l.kind == locField && l.name == x && value.Equal(l.key, k) && !slices.Contains(fields, l.field) {
+				fields = append(fields, l.field)
+			}
+		}
+		hasFields := len(fields) > 0
 		switch {
 		case hasEntry && e.absent:
 			if hasState || hasFields {
@@ -512,10 +532,66 @@ func framedChoices(a assignment, x string, fs []frame, mentioned []loc, where st
 		case !hasState:
 			return nil, fmt.Errorf("%s: the post leaves %s'[%v] unconstrained; say @notin(…, %s') or @at(%s'[…], STATE)", where, x, k, x, x)
 		default:
-			return nil, fmt.Errorf("%s: the post puts %s'[%v] at a state, but %s is the map of no family, so nothing says what an instance there holds", where, x, k, x)
+			own, err := ownFields(m, x, k, st.state, where)
+			if err != nil {
+				return nil, err
+			}
+			slices.Sort(fields)
+			for _, n := range fields {
+				if !slices.Contains(own, n) {
+					held := strings.Join(own, ", ")
+					if held == "" {
+						held = "no field"
+					}
+					return nil, fmt.Errorf("%s: the post gives %s'[%v].%s, but an instance at %s holds only %s", where, x, k, n, st.state, held)
+				}
+			}
+			records := []map[string]*value.Value{maps.Clone(given)}
+			for _, n := range own {
+				if _, ok := given[n]; ok {
+					continue
+				}
+				t := m.families[x].types[n]
+				vs, err := ev.carrier(t)
+				if err != nil {
+					return nil, fmt.Errorf("%s: nothing in the post determines %s'[%v].%s, so it ranges over its type %s: %w", where, x, k, n, t, err)
+				}
+				var grown []map[string]*value.Value
+				for _, r := range records {
+					for _, v := range vs {
+						g := maps.Clone(r)
+						g[n] = v
+						grown = append(grown, g)
+					}
+				}
+				records = grown
+			}
+			var next []*value.Value
+			for _, c := range choices {
+				for _, r := range records {
+					entries := make([]value.Entry, 0, len(r))
+					for n, v := range r {
+						entries = append(entries, value.Entry{Key: value.String(n), Val: v})
+					}
+					next = append(next, c.Set(k, value.Rec(st.state, value.Map(entries...))))
+				}
+			}
+			choices = next
 		}
 	}
 	return choices, nil
+}
+
+// ownFields are the variables an instance of the map x holds at state.
+func ownFields(m *Model, x string, k *value.Value, state, where string) ([]string, error) {
+	f, ok := m.families[x]
+	if !ok {
+		return nil, fmt.Errorf("%s: the post puts %s'[%v] at %s, but %s is the map of no family, so nothing says what an instance there holds; check the expansion csdfpromote -format json writes", where, x, k, state, x)
+	}
+	if _, ok := f.vars[state]; !ok || state == f.init {
+		return nil, fmt.Errorf("%s: the post puts %s'[%v] at %s, which is no state an instance of %s may be at", where, x, k, state, x)
+	}
+	return f.vars[state], nil
 }
 
 func allFrames(fs []frame, k *value.Value) bool {

@@ -1,7 +1,6 @@
 package explore
 
 import (
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -26,14 +25,24 @@ type Options struct {
 // Result is what a walk found: the number of states it added, whether the
 // bound stopped it adding more, the states with no way out that cannot
 // end, the invariants broken at a state, each state at most once per
-// invariant, and the steps whose guard held but whose post admitted no
+// invariant, the states with no way out that a value beyond a sample
+// gives one, and the steps whose guard held but whose post admitted no
 // successor.
 type Result struct {
-	States     int
-	Truncated  bool
-	Deadlocks  []Finding
-	Violations []Violation
-	EmptyPosts int
+	States       int
+	Truncated    bool
+	Deadlocks    []Finding
+	BoundReached []BoundReached
+	Violations   []Violation
+	EmptyPosts   int
+}
+
+// BoundReached is a state with no way out that a value beyond a sample
+// gives one: Witness is the step those values enable, as taken, or "the
+// end edge".
+type BoundReached struct {
+	Witness string
+	Finding
 }
 
 // Finding is a state the walk found: its control state, the values of its
@@ -83,6 +92,9 @@ type walk struct {
 	ev      *evaluator
 	max     int
 	updated map[string]bool // the events that update a ghost
+	env     map[string]bool
+	types   typeSet
+	wider   *walk // the walk over the values beyond the samples, made at the first state with no way out
 	visited *value.Visited
 	parents []parent
 	result  Result
@@ -92,39 +104,27 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 	if opts.MaxStates <= 0 {
 		return nil, fmt.Errorf("the bound on the states is %d, not positive", opts.MaxStates)
 	}
-	for name, t := range checks.Types {
-		if t.Wider != nil || t.Domain.Beyond != nil {
-			return nil, fmt.Errorf("the type %s is a sample, which this walk does not take", name)
-		}
-	}
 	if err := checkEnvironment(checks.Environment, opts.Env); err != nil {
 		return nil, err
 	}
-	carrier := func(typ string) ([]*value.Value, error) {
-		if typ == "any" {
-			return nil, errors.New("the type any constrains nothing and has no values to range over; let a clause give the value (@eq(n', 0)), or declare a type that TYPES gives")
-		}
-		t, ok := checks.Types[typ]
-		if !ok {
-			return nil, errNoType(typ)
-		}
-		if t.Domain.Values == nil {
-			return nil, fmt.Errorf("%s is an on_demand_record, whose records are made from their parts and never listed; let an equality of the guard or of the post determine the value, or each of its parts", typ)
-		}
-		return *t.Domain.Values, nil
-	}
-	max := opts.MaxStates
 	updated := map[string]bool{}
 	for _, g := range checks.Ghosts {
 		for e := range g.Updates {
 			updated[e] = true
 		}
 	}
-	return &walk{
-		m: m, side: side, checks: checks, max: max, updated: updated,
-		ev:      &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, opts.Env, carrier), carrier: carrier},
+	w := &walk{
+		m: m, side: side, checks: checks, max: opts.MaxStates, updated: updated, env: opts.Env,
 		visited: value.NewVisited(value.NewInterner()),
-	}, nil
+	}
+	w.setTypes(typeSet{types: checks.Types})
+	return w, nil
+}
+
+// setTypes has the walk range over the values of ts.
+func (w *walk) setTypes(ts typeSet) {
+	w.types = ts
+	w.ev = &evaluator{lits: w.m.lits, atoms: newAsked(w.side, w.checks.Environment, w.env, ts.carrier, w.m.seen), carrier: ts.carrier, familyAt: w.m.familyAt}
 }
 
 // UndeclaredError is Options.Env giving functions the checks module's
@@ -215,7 +215,15 @@ func (w *walk) run() (*Result, error) {
 				return nil, err
 			}
 			if !ends {
-				w.result.Deadlocks = append(w.result.Deadlocks, w.finding(id))
+				witness, err := w.boundWitness(s)
+				if err != nil {
+					return nil, err
+				}
+				if witness == "" {
+					w.result.Deadlocks = append(w.result.Deadlocks, w.finding(id))
+				} else {
+					w.result.BoundReached = append(w.result.BoundReached, BoundReached{Witness: witness, Finding: w.finding(id)})
+				}
 			}
 		}
 		for _, t := range nexts {
@@ -285,7 +293,9 @@ func (w *walk) binding(before map[string]*value.Value, ghosts []*value.Value) gl
 	for i, g := range w.checks.Ghosts {
 		b[g.Name] = ghosts[i]
 	}
-	maps.Copy(b, before)
+	for n, v := range before {
+		b[n] = visible(v, nil)
+	}
 	return b
 }
 
@@ -300,51 +310,80 @@ func (w *walk) transitions(s value.State) ([]transition, error) {
 	var out []transition
 	for _, i := range w.m.out[sid] {
 		e := &w.m.edges[i]
-		var params []string
-		var levels [][]*value.Value
-		for j, f := range e.fields {
-			if f.Send {
-				continue
-			}
-			vs, err := w.ev.carrier(e.fieldTypes[j])
-			if err != nil {
-				return nil, fmt.Errorf("%s: nothing determines the field %s, so it ranges over its type %s: %w", e.describe(), f.Name, e.fieldTypes[j], err)
-			}
-			params = append(params, f.Name)
-			levels = append(levels, vs)
-		}
-		for choice := range product(levels) {
-			given := make(map[string]*value.Value, len(params))
-			for j, p := range params {
-				given[p] = choice[j]
-			}
-			before := w.before(sid, vars, given)
-			ok, err := w.ev.holds(e.guard, scope{before: before})
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", e.describe(), err)
-			}
-			if !ok {
-				continue
-			}
-			afters, err := w.successorValues(e.post, before, e.dst, e.describe())
-			if err != nil {
-				return nil, err
-			}
+		err := w.steps(sid, vars, e, func(before map[string]*value.Value, afters [][]*value.Value) (bool, error) {
 			if len(afters) == 0 {
 				w.result.EmptyPosts++
-				continue
+				return true, nil
 			}
 			next, err := w.ghostsAfter(e.channel, before, ghosts)
 			if err != nil {
-				return nil, err
+				return false, err
 			}
 			label := w.label(e, before)
 			for _, a := range afters {
 				out = append(out, transition{label: label, state: w.stateOf(e.dst, a, next)})
 			}
+			return true, nil
+		})
+		if err != nil {
+			return nil, err
 		}
 	}
 	return out, nil
+}
+
+// steps gives yield, for each value of the fields e receives from the
+// state sid holding vars whose guard holds, in order, the values before the
+// step and those of the variables of e.dst its post allows, until yield
+// says to stop.
+func (w *walk) steps(sid string, vars []*value.Value, e *edge, yield func(before map[string]*value.Value, afters [][]*value.Value) (bool, error)) error {
+	var params []string
+	var levels [][]*value.Value
+	for _, p := range e.received() {
+		vs, err := w.ev.carrier(e.fieldType(p))
+		if err != nil {
+			return fmt.Errorf("%s: nothing determines the field %s, so it ranges over its type %s: %w", e.describe(), p, e.fieldType(p), err)
+		}
+		params = append(params, p)
+		levels = append(levels, vs)
+	}
+	for choice := range product(levels) {
+		given := make(map[string]*value.Value, len(params))
+		for j, p := range params {
+			given[p] = choice[j]
+		}
+		before := w.before(sid, vars, given)
+		ok, err := w.ev.holds(e.guard, scope{before: before})
+		if err != nil {
+			return fmt.Errorf("%s: %w", e.describe(), err)
+		}
+		if !ok {
+			continue
+		}
+		afters, err := w.successorValues(e.post, before, e.dst, e.describe())
+		if err != nil {
+			return err
+		}
+		if more, err := yield(before, afters); err != nil || !more {
+			return err
+		}
+	}
+	return nil
+}
+
+// enabling is the first step of e from s, as taken; empty when it has
+// none.
+func (w *walk) enabling(s value.State, e *edge) (string, error) {
+	sid, vars, _ := w.parts(s)
+	label := ""
+	err := w.steps(sid, vars, e, func(before map[string]*value.Value, afters [][]*value.Value) (bool, error) {
+		if len(afters) == 0 {
+			return true, nil
+		}
+		label = w.label(e, before)
+		return false, nil
+	})
+	return label, err
 }
 
 func (w *walk) ghostsAfter(event string, before map[string]*value.Value, ghosts []*value.Value) ([]*value.Value, error) {
@@ -359,23 +398,46 @@ func (w *walk) ghostsAfter(event string, before map[string]*value.Value, ghosts 
 }
 
 // label is the event of e as taken: each field, in the event's order,
-// with the value received or sent.
+// with the value received or sent, a record's parts in the order its type
+// gives them, as csdfbmc builds a record.
 func (w *walk) label(e *edge, before map[string]*value.Value) string {
 	if len(e.fields) == 0 {
 		return e.channel
 	}
 	parts := make([]string, len(e.fields))
 	for i, f := range e.fields {
-		parts[i] = f.Name + "=" + value.PythonStr(before[f.Name])
+		d, _ := w.types.domain(e.fieldType(f.Name))
+		parts[i] = f.Name + "=" + pythonText(before[f.Name], d, true)
 	}
 	return e.channel + "(" + strings.Join(parts, ", ") + ")"
+}
+
+// pythonText is v as Python's str (top) or repr of it writes it, a record
+// of d, a type of records, with its parts in d's order.
+func pythonText(v *value.Value, d glue.Domain, top bool) string {
+	names, parts, ok := recordParts(d)
+	if !ok || v.Kind() != value.KindMap || v.Len() != len(names) {
+		if top {
+			return value.PythonStr(v)
+		}
+		return value.PythonRepr(v)
+	}
+	texts := make([]string, len(names))
+	for i, n := range names {
+		x, ok := v.Get(value.String(n))
+		if !ok {
+			return value.PythonRepr(v)
+		}
+		texts[i] = value.PythonRepr(value.String(n)) + ": " + pythonText(x, parts[n], false)
+	}
+	return "{" + strings.Join(texts, ", ") + "}"
 }
 
 // successorValues are the values of the variables of dst, in declaration
 // order, that post allows from before.
 func (w *walk) successorValues(post []formula, before map[string]*value.Value, dst, where string) ([][]*value.Value, error) {
 	names := w.m.vars[dst]
-	afters, err := solve(w.ev, post, names, before, w.m.types, where)
+	afters, err := solve(w.ev, post, names, before, w.m, where)
 	if err != nil {
 		return nil, err
 	}
@@ -388,6 +450,32 @@ func (w *walk) successorValues(post []formula, before map[string]*value.Value, d
 		out[i] = vs
 	}
 	return out, nil
+}
+
+// boundWitness is, for the state s with no way out, the first step the
+// values beyond the samples enable, as taken, or "the end edge" when they
+// enable it: the bound ends s, not the diagram. Empty when they enable
+// nothing, and s is a deadlock. No state is added for them.
+func (w *walk) boundWitness(s value.State) (string, error) {
+	if !w.types.hasSamples() {
+		return "", nil
+	}
+	if w.wider == nil {
+		w.wider = &walk{m: w.m, side: w.side, checks: w.checks, max: w.max, updated: w.updated, env: w.env}
+		w.wider.setTypes(typeSet{types: w.checks.Types, wide: true})
+	}
+	ends, err := w.wider.canEnd(s)
+	if err != nil || ends {
+		return "the end edge", err
+	}
+	sid, _, _ := w.parts(s)
+	for _, i := range w.m.out[sid] {
+		label, err := w.wider.enabling(s, &w.m.edges[i])
+		if err != nil || label != "" {
+			return label, err
+		}
+	}
+	return "", nil
 }
 
 func (w *walk) canEnd(s value.State) (bool, error) {
