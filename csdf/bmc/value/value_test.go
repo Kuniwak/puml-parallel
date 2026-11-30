@@ -179,3 +179,27 @@ func TestEqualComparesRecsByTheirStateAndFields(t *testing.T) {
 		t.Errorf("State, Fields = %q, %v", r.State(), r.Fields())
 	}
 }
+
+func TestHashIsEqualForEqualValuesHoweverBuilt(t *testing.T) {
+	huge, _ := new(big.Int).SetString("100000000000000000000", 10)
+	pairs := [][2]*Value{
+		{Float(math.Copysign(0, -1)), Float(0)},
+		{BigInt(huge), BigInt(new(big.Int).Set(huge))},
+		{Set(String("a"), String("b")), Set(String("b"), String("a"), String("a"))},
+		{Map(Entry{String("a"), Int(1)}, Entry{String("b"), Int(2)}),
+			Map(Entry{String("b"), Int(0)}).Set(String("a"), Int(1)).Set(String("b"), Int(2))},
+		{Map(Entry{String("a"), Int(1)}), Map(Entry{String("a"), Int(1)}, Entry{String("c"), Int(3)}).Without(String("c"))},
+		{Rec("s", Map(Entry{String("n"), Tuple(Int(1))})), Rec("s", Map(Entry{String("n"), Tuple(Int(1))}))},
+	}
+	for _, p := range pairs {
+		if p[0].Hash() != p[1].Hash() {
+			t.Errorf("Hash(%v) != Hash(%v)", p[0], p[1])
+		}
+	}
+}
+
+func TestHashTellsOneTrueAndOnePointZeroApart(t *testing.T) {
+	if Int(1).Hash() == Bool(true).Hash() || Int(1).Hash() == Float(1).Hash() || Bool(true).Hash() == Float(1).Hash() {
+		t.Error("1, true and 1.0 hash alike")
+	}
+}

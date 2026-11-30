@@ -2,6 +2,7 @@ package value
 
 import (
 	"cmp"
+	"hash/fnv"
 	"iter"
 	"math"
 	"math/big"
@@ -28,6 +29,7 @@ const (
 // Value is an immutable value of the checker's model.
 type Value struct {
 	kind  Kind
+	hash  uint64
 	num   uint64
 	str   string
 	elems []*Value // a tuple's or a set's elements, a map's keys
@@ -36,22 +38,27 @@ type Value struct {
 }
 
 // Null is the value null.
-var Null = &Value{kind: KindNull}
+var Null = hashed(&Value{kind: KindNull})
 
 // LeftOut is the value the walk keeps for a variable the cone of influence
 // leaves out: one value, whatever the variable held.
-var LeftOut = &Value{kind: KindLeftOut}
+var LeftOut = hashed(&Value{kind: KindLeftOut})
 
 // Bool is the truth value b.
 func Bool(b bool) *Value {
 	if b {
-		return &Value{kind: KindBool, num: 1}
+		return trueValue
 	}
-	return &Value{kind: KindBool}
+	return falseValue
 }
 
+var (
+	trueValue  = hashed(&Value{kind: KindBool, num: 1})
+	falseValue = hashed(&Value{kind: KindBool})
+)
+
 // Int is the integer i.
-func Int(i int64) *Value { return &Value{kind: KindInt, num: uint64(i)} }
+func Int(i int64) *Value { return hashed(&Value{kind: KindInt, num: uint64(i)}) }
 
 // BigInt is the integer i, of any size. One that fits an int64 is Int of
 // it; a larger one is held as its decimal text, so that equal integers
@@ -60,24 +67,24 @@ func BigInt(i *big.Int) *Value {
 	if i.IsInt64() {
 		return Int(i.Int64())
 	}
-	return &Value{kind: KindInt, str: i.String()}
+	return hashed(&Value{kind: KindInt, str: i.String()})
 }
 
 // Float is the float f, its zero unsigned: negative zero is zero
 // (docs/CLAUSE_DESIGN.md, Literals).
-func Float(f float64) *Value { return &Value{kind: KindFloat, num: math.Float64bits(f + 0.0)} }
+func Float(f float64) *Value { return hashed(&Value{kind: KindFloat, num: math.Float64bits(f + 0.0)}) }
 
 // String is the string s.
-func String(s string) *Value { return &Value{kind: KindString, str: s} }
+func String(s string) *Value { return hashed(&Value{kind: KindString, str: s}) }
 
 // Tuple is the tuple of elems, in order.
-func Tuple(elems ...*Value) *Value { return &Value{kind: KindTuple, elems: elems} }
+func Tuple(elems ...*Value) *Value { return hashed(&Value{kind: KindTuple, elems: elems}) }
 
 // Set is the set of elems, each kept once.
 func Set(elems ...*Value) *Value {
 	es := slices.Clone(elems)
 	slices.SortFunc(es, Compare)
-	return &Value{kind: KindSet, elems: slices.CompactFunc(es, Equal)}
+	return hashed(&Value{kind: KindSet, elems: slices.CompactFunc(es, Equal)})
 }
 
 // Entry is an entry of a map: a key and its value.
@@ -98,7 +105,7 @@ func Map(entries ...Entry) *Value {
 		m.elems = append(m.elems, e.Key)
 		m.vals = append(m.vals, e.Val)
 	}
-	return m
+	return hashed(m)
 }
 
 // Get is the value of key in the map m, and whether m has key.
@@ -118,11 +125,11 @@ func (m *Value) Set(key, val *Value) *Value {
 		n.elems = m.elems
 		n.vals = slices.Clone(m.vals)
 		n.vals[i] = val
-		return n
+		return hashed(n)
 	}
 	n.elems = slices.Insert(slices.Clone(m.elems), i, key)
 	n.vals = slices.Insert(slices.Clone(m.vals), i, val)
-	return n
+	return hashed(n)
 }
 
 // Without is the map m without key; m is left as it is.
@@ -131,9 +138,9 @@ func (m *Value) Without(key *Value) *Value {
 	if !ok {
 		return m
 	}
-	return &Value{kind: KindMap,
+	return hashed(&Value{kind: KindMap,
 		elems: slices.Delete(slices.Clone(m.elems), i, i+1),
-		vals:  slices.Delete(slices.Clone(m.vals), i, i+1)}
+		vals:  slices.Delete(slices.Clone(m.vals), i, i+1)})
 }
 
 // Entries are the entries of the map m, in the order of their keys
@@ -158,7 +165,7 @@ func (m *Value) find(key *Value) (int, bool) {
 // map of its fields. The state is a position, not a value
 // (docs/CLAUSE_DESIGN.md, control state).
 func Rec(state string, fields *Value) *Value {
-	return &Value{kind: KindRec, str: state, rec: fields}
+	return hashed(&Value{kind: KindRec, str: state, rec: fields})
 }
 
 // State is the state of the rec r.
@@ -174,8 +181,47 @@ func (v *Value) Str() string { return v.str }
 // map.
 func (v *Value) Len() int { return len(v.elems) }
 
+// Hash is a hash of v, equal for Equal values and the same in every run.
+func (v *Value) Hash() uint64 { return v.hash }
+
+// hashed is v with its hash, computed from its parts, which have theirs.
+func hashed(v *Value) *Value {
+	h := mix(uint64(v.kind)+1) ^ mix(v.num)
+	if v.str != "" {
+		f := fnv.New64a()
+		f.Write([]byte(v.str))
+		h = mix(h ^ f.Sum64())
+	}
+	for i, e := range v.elems {
+		h = mix(h ^ e.hash)
+		if v.vals != nil {
+			h = mix(h ^ v.vals[i].hash)
+		}
+	}
+	if v.rec != nil {
+		h = mix(h ^ v.rec.hash)
+	}
+	v.hash = h
+	return v
+}
+
+// mix scrambles the bits of x (the finalizer of SplitMix64).
+func mix(x uint64) uint64 {
+	x ^= x >> 30
+	x *= 0xbf58476d1ce4e5b9
+	x ^= x >> 27
+	x *= 0x94d049bb133111eb
+	return x ^ x>>31
+}
+
 // Equal says whether a and b are one value: of one kind, with equal parts.
 func Equal(a, b *Value) bool {
+	if a == b {
+		return true
+	}
+	if a.hash != b.hash {
+		return false
+	}
 	return a.kind == b.kind && a.num == b.num && a.str == b.str &&
 		slices.EqualFunc(a.elems, b.elems, Equal) && slices.EqualFunc(a.vals, b.vals, Equal) &&
 		(a.rec == nil) == (b.rec == nil) && (a.rec == nil || Equal(a.rec, b.rec))
