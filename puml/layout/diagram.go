@@ -421,106 +421,169 @@ func (b *builder) placeFloating(out *placed, notes []*state.Note) {
 }
 
 // extend is the box the layered layout places for nd, its core and the
-// things beside it, and where they go in it.
+// things beside it, and where they go in it. They are placed in the
+// coordinates of the drawing, around the core, and turned into those of
+// the layered layout.
 func (b *builder) extend(nd *node) (lNode, attached) {
-	cb, cd := b.f.size(nd.w, nd.h)
-	k := len(nd.loops)
-	cd = max(cd, float64(2*k+1)*loopSpacing)
-	nd.w, nd.h = b.f.size(cb, cd)
-
-	var att attached
-	x := 0.0
-	depth := cd
-	var beforeSizes []Point
-	for _, n := range nd.before {
-		w, h := b.noteSize(n)
-		beforeSizes = append(beforeSizes, Point{X: w, Y: h})
-		x += w + noteGap
-		depth = max(depth, h)
-	}
-	coreX := x
-	x += cb
 	var labels []Point
-	stack := 0.0
-	for i, e := range nd.loops {
+	for _, e := range nd.loops {
 		lb := measureText(e.Label, labelSize, creole.Style{})
-		w, h := b.f.size(lb.w, lb.h)
-		labels = append(labels, Point{X: w, Y: h})
-		stack += h
+		labels = append(labels, Point{X: lb.w, Y: lb.h})
+	}
+	if k := len(labels); k > 0 {
+		// The ends of the loops are loopSpacing apart along the side they
+		// leave.
+		if b.f.lr {
+			nd.w = max(nd.w, float64(2*k+1)*loopSpacing)
+		} else {
+			nd.h = max(nd.h, float64(2*k+1)*loopSpacing)
+		}
+	}
+	core := Rect{W: nd.w, H: nd.h}
+	var loops []lRoute
+	if b.f.lr {
+		loops = loopsBelow(core, labels)
+	} else {
+		loops = loopsBeside(core, labels)
+	}
+	ext := core
+	for _, l := range loops {
+		ext = union(union(ext, bounds(l.d)), l.label)
+	}
+	c := centre(core)
+	var before, after []Rect
+	for _, n := range nd.before {
+		w, h := notePhysicalSize(n)
+		r := Rect{X: ext.X - noteGap - w, Y: c.Y - h/2, W: w, H: h}
+		if b.f.lr {
+			r = Rect{X: c.X - w/2, Y: ext.Y - noteGap - h, W: w, H: h}
+		}
+		before = append(before, r)
+		ext = union(ext, r)
+	}
+	for _, n := range nd.after {
+		w, h := notePhysicalSize(n)
+		r := Rect{X: ext.X + ext.W + noteGap, Y: c.Y - h/2, W: w, H: h}
+		if b.f.lr {
+			r = Rect{X: c.X - w/2, Y: ext.Y + ext.H + noteGap, W: w, H: h}
+		}
+		after = append(after, r)
+		ext = union(ext, r)
+	}
+	dx, dy := -ext.X, -ext.Y
+	att := attached{core: b.f.rect(translateRect(core, dx, dy))}
+	for _, l := range loops {
+		att.loops = append(att.loops, lRoute{
+			d:     b.f.segs(translateSegs(l.d, dx, dy)),
+			tip:   b.f.point(translatePoint(l.tip, dx, dy)),
+			from:  b.f.point(translatePoint(l.from, dx, dy)),
+			label: b.f.rect(translateRect(l.label, dx, dy)),
+		})
+	}
+	for _, r := range before {
+		att.before = append(att.before, b.f.rect(translateRect(r, dx, dy)))
+	}
+	for _, r := range after {
+		att.after = append(att.after, b.f.rect(translateRect(r, dx, dy)))
+	}
+	w, h := b.f.size(ext.W, ext.H)
+	return lNode{w: w, h: h, core: att.core}, att
+}
+
+// firstLine is the height of the first line of a label, which the bracket
+// of a self-loop spans, so that the brackets of a state's loops stand apart
+// by the rest of their labels.
+const firstLine = labelSize * lineSpacing
+
+// loopsBeside routes the self-loops of the box core when the ranks go down:
+// beside its right side, their labels, of the sizes given, stacked down
+// from level with its middle. Each loop is a bracket from the side of the
+// box to the first line of its label and back, its ends taken down the
+// side in the order of the labels, so no two loops cross; it reaches
+// further out the more loops there are, so that their curves stand apart.
+func loopsBeside(core Rect, labels []Point) []lRoute {
+	k := len(labels)
+	right := core.X + core.W
+	reach := loopReach + 8*float64(k-1)
+	bracket := right + reach
+	stack := 0.0
+	for i, l := range labels {
+		stack += l.Y
 		if i > 0 {
 			stack += loopSep
 		}
 	}
-	depth = max(depth, stack)
-	if k > 0 {
-		widest := 0.0
-		for _, l := range labels {
-			widest = max(widest, l.X)
-		}
-		x += loopReach + labelGap + widest
-	}
-	var afterSizes []Point
-	for _, n := range nd.after {
-		w, h := b.noteSize(n)
-		afterSizes = append(afterSizes, Point{X: w, Y: h})
-		x += noteGap + w
-		depth = max(depth, h)
-	}
-	att.core = Rect{X: coreX, Y: (depth - cd) / 2, W: cb, H: cd}
-	bx := 0.0
-	for _, s := range beforeSizes {
-		att.before = append(att.before, Rect{X: bx, Y: (depth - s.Y) / 2, W: s.X, H: s.Y})
-		bx += s.X + noteGap
-	}
-	ax := coreX + cb
-	if k > 0 {
-		ax += loopReach + labelGap
-		for _, l := range labels {
-			ax = max(ax, coreX+cb+loopReach+labelGap+l.X)
-		}
-	}
-	for _, s := range afterSizes {
-		att.after = append(att.after, Rect{X: ax + noteGap, Y: (depth - s.Y) / 2, W: s.X, H: s.Y})
-		ax += noteGap + s.X
-	}
-	att.loops = selfLoops(att.core, labels, (depth-stack)/2)
-	return lNode{w: x, h: depth, core: att.core}, att
-}
-
-// selfLoops routes the self-loops of the core box, their labels of the
-// sizes given stacked from top across the ranks beside it: each loop a
-// bracket from the side of the box to its label and back, its ends taken
-// in the order of the labels, so no two loops cross.
-func selfLoops(core Rect, labels []Point, top float64) []lRoute {
-	k := len(labels)
-	right := core.X + core.W
-	bracket := right + loopReach
 	var out []lRoute
-	t := top
+	t := core.Y + core.H/2 - stack/2
 	for i, l := range labels {
 		out1 := core.Y + core.H*float64(2*i+1)/float64(2*k+1)
 		in1 := core.Y + core.H*float64(2*i+2)/float64(2*k+1)
-		r := min(4, l.Y/4)
 		p0 := Point{X: right, Y: out1}
-		p1 := Point{X: bracket, Y: t + r}
-		p2 := Point{X: bracket, Y: t + l.Y - r}
+		p1 := Point{X: bracket, Y: t + 3}
+		p2 := Point{X: bracket, Y: t + min(l.Y, firstLine) - 3}
 		p3 := Point{X: right, Y: in1}
-		k1 := Point{X: bracket, Y: out1}
-		k2 := Point{X: bracket, Y: in1}
+		mid := right + reach/2
+		from := Point{X: mid, Y: in1}
 		out = append(out, lRoute{
 			d: []Seg{
 				{Op: "M", Pts: []Point{p0}},
-				{Op: "C", Pts: []Point{k1, k1, p1}},
+				{Op: "C", Pts: []Point{{X: mid, Y: out1}, {X: mid, Y: p1.Y}, p1}},
 				{Op: "L", Pts: []Point{p2}},
-				{Op: "C", Pts: []Point{k2, k2, p3}},
+				{Op: "C", Pts: []Point{{X: mid, Y: p2.Y}, from, p3}},
 			},
 			tip:   p3,
-			from:  k2,
+			from:  from,
 			label: Rect{X: bracket + labelGap, Y: t, W: l.X, H: l.Y},
 		})
 		t += l.Y + loopSep
 	}
 	return out
+}
+
+// loopsBelow routes the self-loops of the box core when the ranks go
+// right: their labels, of the sizes given, stacked down below it, right of
+// its right side. Each loop leaves the bottom of the box, turns right to a
+// bracket by the first line of its label and comes back, the loop of a
+// lower label outside that of a higher one, so no two loops cross.
+func loopsBelow(core Rect, labels []Point) []lRoute {
+	const r = 3.0
+	k := len(labels)
+	bottom := core.Y + core.H
+	bracket := core.X + core.W + loopReach
+	var out []lRoute
+	t := bottom + loopReach
+	for i, l := range labels {
+		in1 := core.X + core.W*float64(2*(k-1-i)+1)/float64(2*k+1)
+		out1 := core.X + core.W*float64(2*(k-1-i)+2)/float64(2*k+1)
+		yb := t + 3
+		ya := t + min(l.Y, firstLine) - 3
+		corner := func(at, to Point) Seg { return Seg{Op: "C", Pts: []Point{at, at, to}} }
+		out = append(out, lRoute{
+			d: []Seg{
+				{Op: "M", Pts: []Point{{X: out1, Y: bottom}}},
+				{Op: "L", Pts: []Point{{X: out1, Y: yb - r}}},
+				corner(Point{X: out1, Y: yb}, Point{X: out1 + r, Y: yb}),
+				{Op: "L", Pts: []Point{{X: bracket - r, Y: yb}}},
+				corner(Point{X: bracket, Y: yb}, Point{X: bracket, Y: yb + r}),
+				{Op: "L", Pts: []Point{{X: bracket, Y: ya - r}}},
+				corner(Point{X: bracket, Y: ya}, Point{X: bracket - r, Y: ya}),
+				{Op: "L", Pts: []Point{{X: in1 + r, Y: ya}}},
+				corner(Point{X: in1, Y: ya}, Point{X: in1, Y: ya - r}),
+				{Op: "L", Pts: []Point{{X: in1, Y: bottom}}},
+			},
+			tip:   Point{X: in1, Y: bottom},
+			from:  Point{X: in1, Y: ya - r},
+			label: Rect{X: bracket + labelGap, Y: t, W: l.X, H: l.Y},
+		})
+		t += l.Y + loopSep
+	}
+	return out
+}
+
+// notePhysicalSize is the width and the height of the box of n.
+func notePhysicalSize(n *state.Note) (float64, float64) {
+	tb := noteText(n)
+	return tb.w + 2*notePad + noteFold, tb.h + 2*notePad
 }
 
 func noteText(n *state.Note) block {
@@ -538,8 +601,7 @@ func noteText(n *state.Note) block {
 
 // noteSize is the size of the box of n along and across the ranks.
 func (b *builder) noteSize(n *state.Note) (float64, float64) {
-	tb := noteText(n)
-	return b.f.size(tb.w+2*notePad+noteFold, tb.h+2*notePad)
+	return b.f.size(notePhysicalSize(n))
 }
 
 func (b *builder) noteNode(n *state.Note) lNode {

@@ -42,7 +42,7 @@
 <text x="459.12" y="79" font-size="13" textLength="429.13" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> are products initially in the vending machine</tspan></text>
 </g>
 <g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="15">
-<path d="M546.16 138.17C576.16 138.17 576.16 138.17 576.16 134.9L576.16 160.7C576.16 157.43 576.16 157.43 555.16 157.43" fill="none" stroke="#181818" stroke-width="1"/>
+<path d="M546.16 138.17C561.16 138.17 561.16 133.9 576.16 133.9L576.16 144.8C561.16 144.8 561.16 157.43 555.16 157.43" fill="none" stroke="#181818" stroke-width="1"/>
 <polygon points="546.16,157.43 555.16,153.93 555.16,160.93" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="581.16" y="143.9" font-size="13" textLength="248.69" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">showAvailable!</tspan><tspan font-weight="bold" fill="#0b57d0">availableProducts</tspan></text>
 <text x="581.16" y="160.8" font-size="13" textLength="314.58" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">event</tspan></text>

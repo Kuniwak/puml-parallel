@@ -98,7 +98,7 @@
 <text x="727.18" y="345.1" font-size="13" textLength="166.49" lengthAdjust="spacing" xml:space="preserve"><tspan>LOG?数量 ; ; $total&apos; は $数量</tspan></text>
 </g>
 <g class="link" id="lnk0008" data-entity-1="ent0008" data-entity-2="ent0008" data-source-line="18">
-<path d="M672.35 404.27C702.35 404.27 702.35 404.27 702.35 409.45L702.35 418.35C702.35 423.53 702.35 423.53 681.35 423.53" fill="none" stroke="#181818" stroke-width="1"/>
+<path d="M672.35 404.27C687.35 404.27 687.35 408.45 702.35 408.45L702.35 419.35C687.35 419.35 687.35 423.53 681.35 423.53" fill="none" stroke="#181818" stroke-width="1"/>
 <polygon points="672.35,423.53 681.35,420.03 681.35,427.03" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="707.35" y="418.45" font-size="13" textLength="207.7" lengthAdjust="spacing" xml:space="preserve"><tspan>LOG?数量 ; ; $total&apos; = $total + $数量</tspan></text>
 </g>
