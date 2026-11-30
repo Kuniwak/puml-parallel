@@ -54,6 +54,18 @@ glue (`$x`, `$x'`, `${m[k].f}`); the Go glue reads the hole of argument N
 as the Go identifier `_N`, a parameter of the function the atom is
 compiled to. An atom's own text may not use the names `_N`.
 
+The arguments are numbered in the order their holes first appear in the
+atom, from 0; a hole written again reads the same argument:
+
+| Atom | Go |
+| --- | --- |
+| `Gt($y, $x)` | `Gt(_0, _1)` |
+| `Eq($n', Add($n, $n))` | `Eq(_0, Add(_1, _1))` |
+
+A key written with holes `$_N` (ENVIRONMENT below) numbers them the same
+way: `$_1 > $_0` is refused (`clause.AtomOf`: hole 0 reads argument 1
+before argument 0); write `$_0 > $_1`.
+
 The expression is read with these names in scope, and no other:
 
 - every exported name of csdf/bmc/spec, unqualified (`Field`, `In`,
