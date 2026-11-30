@@ -1,6 +1,7 @@
 package glue
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 
@@ -33,12 +34,14 @@ type Type struct {
 // Domain is the values of a type. Values are the values it lists, nil for
 // one never listed; Beyond the values beyond a sample; Record the domains of
 // the parts of a type of records; OnDemandRecord those of a type of records
-// never listed.
+// never listed; Parts the parts of either, in the order the checks module
+// gives them.
 type Domain struct {
 	Values         *[]*value.Value
 	Beyond         []*value.Value
 	Record         map[string]Domain
 	OnDemandRecord map[string]Domain
+	Parts          []string
 }
 
 func (d *Domain) UnmarshalJSON(b []byte) error {
@@ -59,7 +62,46 @@ func (d *Domain) UnmarshalJSON(b []byte) error {
 		d.Beyond = unwired(doc.Beyond)
 	}
 	d.Record, d.OnDemandRecord = doc.Record, doc.OnDemandRecord
+	if d.Record != nil || d.OnDemandRecord != nil {
+		var keyed struct {
+			Record         json.RawMessage `json:"record"`
+			OnDemandRecord json.RawMessage `json:"on_demand_record"`
+		}
+		if err := json.Unmarshal(b, &keyed); err != nil {
+			return err
+		}
+		raw := keyed.Record
+		if d.Record == nil {
+			raw = keyed.OnDemandRecord
+		}
+		parts, err := keysInOrder(raw)
+		if err != nil {
+			return err
+		}
+		d.Parts = parts
+	}
 	return nil
+}
+
+// keysInOrder are the keys of the JSON object raw, in their order.
+func keysInOrder(raw json.RawMessage) ([]string, error) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if _, err := dec.Token(); err != nil {
+		return nil, err
+	}
+	var keys []string
+	for dec.More() {
+		tok, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		keys = append(keys, tok.(string))
+		var skip json.RawMessage
+		if err := dec.Decode(&skip); err != nil {
+			return nil, err
+		}
+	}
+	return keys, nil
 }
 
 // Ghost is a ghost: its name, its initial value, and, per event that
