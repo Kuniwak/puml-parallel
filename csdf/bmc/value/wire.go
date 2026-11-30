@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"math/big"
 	"strconv"
 	"strings"
@@ -146,4 +147,74 @@ func isViews(w any) bool {
 		}
 	}
 	return true
+}
+
+// ToWire is v in the evaluator protocol's tagged JSON encoding, the
+// inverse of FromWire: a float spelled with a point or an exponent, an
+// integer without, and the elements of a set and the entries of a map in
+// their order (Compare). A rec and the value left out cross the protocol
+// as no value of their own, and are refused.
+func ToWire(v *Value) ([]byte, error) {
+	var b bytes.Buffer
+	if err := writeWire(&b, v); err != nil {
+		return nil, fmt.Errorf("value.ToWire: %w", err)
+	}
+	return b.Bytes(), nil
+}
+
+func writeWire(b *bytes.Buffer, v *Value) error {
+	switch v.kind {
+	case KindNull:
+		b.WriteString("null")
+	case KindBool:
+		b.WriteString(strconv.FormatBool(v.num == 1))
+	case KindInt:
+		b.WriteString(v.bigInt().String())
+	case KindFloat:
+		b.WriteString(floatText(math.Float64frombits(v.num)))
+	case KindString:
+		s, _ := json.Marshal(v.str)
+		b.Write(s)
+	case KindTuple, KindSet:
+		b.WriteString(`{"` + map[Kind]string{KindTuple: "tuple", KindSet: "set"}[v.kind] + `":[`)
+		for i, e := range v.elems {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			if err := writeWire(b, e); err != nil {
+				return err
+			}
+		}
+		b.WriteString("]}")
+	case KindMap:
+		b.WriteString(`{"map":[`)
+		for i, k := range v.elems {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			b.WriteByte('[')
+			if err := writeWire(b, k); err != nil {
+				return err
+			}
+			b.WriteByte(',')
+			if err := writeWire(b, v.vals[i]); err != nil {
+				return err
+			}
+			b.WriteByte(']')
+		}
+		b.WriteString("]}")
+	default:
+		return fmt.Errorf("%v is not a value the protocol carries", v)
+	}
+	return nil
+}
+
+// floatText is f spelled as JSON spells a float: with a point or an
+// exponent, so that it is not read as an integer.
+func floatText(f float64) string {
+	s := strconv.FormatFloat(f, 'g', -1, 64)
+	if !strings.ContainsAny(s, ".eE") {
+		s += ".0"
+	}
+	return s
 }

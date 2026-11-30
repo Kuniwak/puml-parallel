@@ -73,3 +73,34 @@ func TestFromWireRefusesAnInstanceNotOfItsShape(t *testing.T) {
 		}
 	}
 }
+
+func TestToWireSpellsAFloatWithAPointAndAnIntegerWithout(t *testing.T) {
+	huge, _ := new(big.Int).SetString("-123456789012345678901234567890", 10)
+	cases := map[string]*Value{`1.0`: Float(1), `1e+16`: Float(1e16), `0.5`: Float(0.5), `1`: Int(1), huge.String(): BigInt(huge), `true`: Bool(true), `null`: Null, `"a"`: String("a")}
+	for want, v := range cases {
+		got, err := ToWire(v)
+		if err != nil || string(got) != want {
+			t.Errorf("ToWire(%v) = %s, %v; want %s", v, got, err, want)
+		}
+	}
+}
+
+func TestToWireTagsTheContainers(t *testing.T) {
+	v := Map(Entry{Int(1), Tuple(String("a"), Set(Float(2), Int(2)))})
+	got, err := ToWire(v)
+	if want := `{"map":[[1,{"tuple":["a",{"set":[2,2.0]}]}]]}`; err != nil || string(got) != want {
+		t.Errorf("ToWire = %s, %v; want %s", got, err, want)
+	}
+	back, err := FromWire(got)
+	if err != nil || !Equal(back, v) {
+		t.Errorf("FromWire(ToWire(v)) = %v, %v; want %v", back, err, v)
+	}
+}
+
+func TestToWireRefusesWhatTheProtocolDoesNotCarry(t *testing.T) {
+	for _, v := range []*Value{LeftOut, Rec("s", Map()), Tuple(LeftOut)} {
+		if got, err := ToWire(v); err == nil {
+			t.Errorf("ToWire(%v) = %s, want an error", v, got)
+		}
+	}
+}
