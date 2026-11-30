@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"slices"
 	"sort"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/glue"
@@ -68,7 +67,7 @@ func Sample(values, beyond Domain) Domain {
 }
 
 // Record is record(**fields): every record whose fields range over their
-// domains.
+// domains, its fields in the order they are given.
 func Record(fields ...Field) Domain {
 	return Domain{shape: record, fields: slices.Clone(fields)}
 }
@@ -220,7 +219,7 @@ func (d Domain) check() error {
 		}
 		return values.check()
 	case record:
-		for _, f := range sortedFields(d.fields) {
+		for _, f := range d.fields {
 			if f.Domain.shape == onDemandRecord {
 				return fmt.Errorf("a record is given an on_demand_record for %s; build it by OnDemandRecord instead", f.Name)
 			}
@@ -229,7 +228,7 @@ func (d Domain) check() error {
 			}
 		}
 	case onDemandRecord:
-		for _, f := range sortedFields(d.fields) {
+		for _, f := range d.fields {
 			if err := f.Domain.check(); err != nil {
 				return err
 			}
@@ -254,9 +253,4 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	sort.Strings(keys)
 	return keys
-}
-
-// sortedFields are fields in the order of their names.
-func sortedFields(fields []Field) []Field {
-	return slices.SortedStableFunc(slices.Values(fields), func(a, b Field) int { return strings.Compare(a.Name, b.Name) })
 }

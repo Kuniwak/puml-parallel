@@ -31,9 +31,9 @@ func TestGlueTypesListTheValuesOfEachTypeAsTheChecksRequestDoes(t *testing.T) {
 			Domain: glue.Domain{Values: vs(zero), Beyond: []*value.Value{one}},
 			Wider:  &glue.Domain{Values: vs(zero, one)},
 		}},
-		"a record, its fields in the order of their names": {domain: Record(Field{Name: "n", Domain: Listed(zero, one)}, Field{Name: "id", Domain: Listed(a)}), want: glue.Type{
-			Domain: glue.Domain{Values: vs(rec("id", a, "n", zero), rec("id", a, "n", one)),
-				Record: map[string]glue.Domain{"id": {Values: vs(a)}, "n": {Values: vs(zero, one)}}, Parts: []string{"id", "n"}},
+		"a record, its fields in the order they are given": {domain: Record(Field{Name: "n", Domain: Listed(zero, one)}, Field{Name: "id", Domain: Listed(a)}), want: glue.Type{
+			Domain: glue.Domain{Values: vs(rec("n", zero, "id", a), rec("n", one, "id", a)),
+				Record: map[string]glue.Domain{"id": {Values: vs(a)}, "n": {Values: vs(zero, one)}}, Parts: []string{"n", "id"}},
 		}},
 		"a sample of records, records beyond it": {domain: Sample(Record(Field{Name: "n", Domain: Listed(zero)}), Record(Field{Name: "n", Domain: Listed(one, two)})), want: glue.Type{
 			Domain: glue.Domain{Values: vs(rec("n", zero)), Beyond: []*value.Value{rec("n", one), rec("n", two)}},

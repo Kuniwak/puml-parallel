@@ -66,7 +66,7 @@ func (d Domain) described() glue.Domain {
 		out.Beyond = d.parts[1].list()
 	case record, onDemandRecord:
 		parts := map[string]glue.Domain{}
-		for _, f := range sortedFields(d.fields) {
+		for _, f := range d.fields {
 			parts[f.Name] = f.Domain.described()
 			out.Parts = append(out.Parts, f.Name)
 		}
@@ -81,7 +81,7 @@ func (d Domain) described() glue.Domain {
 
 // list is the values of d, which is no on_demand_record, in the order
 // csdfbmc.values builds them: a record's by the product of its fields in
-// the order of their names, the first outermost; a partial map's by size,
+// the order they are given, the first outermost; a partial map's by size,
 // then by the combination of keys, then by the product of their values.
 func (d Domain) list() []*value.Value {
 	switch d.shape {
@@ -90,7 +90,7 @@ func (d Domain) list() []*value.Value {
 	case sample:
 		return d.parts[0].list()
 	case record:
-		fields := sortedFields(d.fields)
+		fields := d.fields
 		lists := make([][]*value.Value, len(fields))
 		for i, f := range fields {
 			lists[i] = f.Domain.list()
