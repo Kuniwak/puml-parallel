@@ -4,8 +4,8 @@
 // (csdf/bmc/value).
 //
 // Values keep their kinds: 1, true and 1.0 are three values, and a key a
-// map does not have is Missing, apart from a key whose value is null. A
-// function that cannot give a value panics with an *Error, Missing, a
+// map does not have is a KeyError, apart from a key whose value is null. A
+// function that cannot give a value panics with an *Error, a KeyError, a
 // TypeError or a ValueError, as Python raises KeyError, TypeError and
 // ValueError; Catch, deferred, gives it back as an error.
 //

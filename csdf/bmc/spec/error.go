@@ -9,9 +9,10 @@ import (
 type Kind uint8
 
 const (
-	// Missing is a read of an entry a map does not have, or of a field an
-	// instance does not have (Python's KeyError).
-	Missing Kind = iota
+	// KeyError is a read of an entry a map does not have, or of a field an
+	// instance does not have, which stops the check: unlike the Missing of a
+	// clause (docs/CLAUSE_DESIGN.md), it does not make anything false.
+	KeyError Kind = iota
 	// TypeError is an operation on a value of a kind it does not read.
 	TypeError
 	// ValueError is an operation on a value of the right kind that it is
@@ -20,7 +21,7 @@ const (
 	ValueError
 )
 
-var kindNames = [...]string{Missing: "Missing", TypeError: "TypeError", ValueError: "ValueError"}
+var kindNames = [...]string{KeyError: "KeyError", TypeError: "TypeError", ValueError: "ValueError"}
 
 // String is the name of the kind k.
 func (k Kind) String() string { return kindNames[k] }

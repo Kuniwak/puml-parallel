@@ -5,7 +5,7 @@ import (
 )
 
 // Index is c[k]: the value of the key k in the map c, or in the fields of
-// the instance c, a key c does not have, told apart by kind, Missing; the
+// the instance c, a key c does not have, told apart by kind, a KeyError; the
 // element of the tuple c, or the character of the string c, at the integer
 // k, counted from the end when negative, an index out of it a ValueError.
 // Any other c or k is a TypeError.
@@ -25,7 +25,7 @@ func Index(c, k *value.Value) *value.Value {
 	m := entries(c, "Index")
 	v, ok := m.Get(k)
 	if !ok {
-		throw(Missing, "%v has no key %v", c, k)
+		throw(KeyError, "%v has no key %v", c, k)
 	}
 	return v
 }

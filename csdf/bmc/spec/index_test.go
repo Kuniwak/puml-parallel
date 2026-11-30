@@ -80,14 +80,14 @@ func TestIndexAndFieldRaiseWhatTheyCannotRead(t *testing.T) {
 		c, k *value.Value
 		want Kind
 	}{
-		{"a key a map does not have", Index, Dict(Str("a"), Int(1)), Str("b"), Missing},
-		{"a key of another kind", Index, Dict(Int(1), Int(1)), value.Bool(true), Missing},
+		{"a key a map does not have", Index, Dict(Str("a"), Int(1)), Str("b"), KeyError},
+		{"a key of another kind", Index, Dict(Int(1), Int(1)), value.Bool(true), KeyError},
 		{"an int", Index, Int(1), Int(0), TypeError},
 		{"an index out of a tuple", Index, Tup(Int(1)), Int(1), ValueError},
 		{"an index out of a tuple from its end", Index, Tup(Int(1)), Int(-2), ValueError},
 		{"a tuple read by a string", Index, Tup(Int(1)), Str("a"), TypeError},
-		{"a field an instance has not", Index, value.Rec("s0", Dict()), Str("n"), Missing},
-		{"a field by a name it has not", fieldOf, value.Rec("s0", Dict(Str("n"), Int(3))), Str("m"), Missing},
+		{"a field an instance has not", Index, value.Rec("s0", Dict()), Str("n"), KeyError},
+		{"a field by a name it has not", fieldOf, value.Rec("s0", Dict(Str("n"), Int(3))), Str("m"), KeyError},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

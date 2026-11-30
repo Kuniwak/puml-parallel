@@ -23,16 +23,16 @@ func TestCatchLeavesOtherPanicsToGoOn(t *testing.T) {
 }
 
 func TestIsKindTellsTheKindOfAnError(t *testing.T) {
-	missing := raised(func() { throw(Missing, "k") })
+	missing := raised(func() { throw(KeyError, "k") })
 	cases := []struct {
 		name string
 		err  error
 		k    Kind
 		want bool
 	}{
-		{"its kind", missing, Missing, true},
+		{"its kind", missing, KeyError, true},
 		{"another kind", missing, TypeError, false},
-		{"an error of no kind", errors.New("Missing: k"), Missing, false},
+		{"an error of no kind", errors.New("KeyError: k"), KeyError, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
