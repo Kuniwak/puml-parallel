@@ -4,7 +4,9 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v9/cli"
 	"github.com/Kuniwak/puml-parallel/v9/tools"
@@ -16,7 +18,10 @@ type Options struct {
 	Common  *tools.CommonOptions
 	Lang    string
 	Package string
-	Bytes   []byte
+	// Formal are the files of the formal twins of the diagram, by their
+	// languages.
+	Formal map[string]string
+	Bytes  []byte
 }
 
 // CommonOptions returns the parsed common options.
@@ -49,9 +54,24 @@ types the diagram names (a state variable's, a field's) are the Go types of
 those names, which another file of the package declares; any is any, and
 K ⇸ V is map[K]V.
 
-A guard and a post are translated when they are formal: @eq and @ne, a post
-each of whose conjuncts gives a variable after the step its value. A
-variable a post leaves free keeps its value.
+A guard and a post are translated when they are formal: @eq and @ne, and in
+a post an equality giving a variable after the step its value. A variable a
+post leaves free keeps its value, and a conjunct of a post that reads no
+value after the step is checked with the guard. Every other conjunct is an
+atom, and calls a function of its holes, its stub: a predicate for a guard
+atom, and for a post atom a function from the values before the step it
+reads to those after it. Atoms written alike call one stub, named after
+the line of the first. A stub panics with the text of its atom, and says
+the clauses of its edges in the formal twins, until its body is written.
+
+-formal LANG=FILE gives a formal twin of the diagram: the same diagram but
+for its clauses, written in LANG, the same states, variables, channels and
+start state, and the same edges and end edges in the same order; csdfimpl
+refuses it, naming the first difference, otherwise. Give it once per
+language. The clauses of the twin in the language of the program are those
+the program is generated from, and each of its atoms is the body of its
+stub: in Go, a guard atom is an expression and a post atom $x' == e. The
+twins in other languages are shown on the stubs.
 
 A file argument, a "-" argument, and standard input are all equivalent.
 
@@ -61,6 +81,7 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ csdfimpl -lang go -package clock clock.puml > clock.go
+  $ csdfimpl -lang go -formal go=counter_go.puml -formal python=counter_formal.puml counter.puml > counter.go
 `)
 		}
 
@@ -68,6 +89,8 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		lang := flags.String("lang", "", "the language of the program: go")
 		pkg := flags.String("package", "main", "the name of the package of the program")
+		formal := formalFiles{}
+		flags.Var(formal, "formal", "LANG=FILE: a formal twin of the diagram, the same but for its clauses, written in LANG, such as go or python; repeat it for each language")
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -93,7 +116,7 @@ Examples:
 			return nil, fmt.Errorf("csdfimplcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 
-		return &Options{Common: commonOpts, Lang: *lang, Package: *pkg, Bytes: bs}, nil
+		return &Options{Common: commonOpts, Lang: *lang, Package: *pkg, Formal: formal, Bytes: bs}, nil
 	}
 }
 
@@ -107,3 +130,27 @@ func (e languageError) Error() string {
 	return fmt.Sprintf("-lang %s: csdfimpl writes no program in %s yet (only go)", e.lang, e.lang)
 }
 func (languageError) UserFacing() {}
+
+// formalFiles are the values of -formal, LANG=FILE, the file by its
+// language.
+type formalFiles map[string]string
+
+func (f formalFiles) String() string {
+	var parts []string
+	for _, lang := range slices.Sorted(maps.Keys(f)) {
+		parts = append(parts, lang+"="+f[lang])
+	}
+	return strings.Join(parts, " ")
+}
+
+func (f formalFiles) Set(v string) error {
+	lang, file, ok := strings.Cut(v, "=")
+	if !ok || lang == "" || file == "" {
+		return fmt.Errorf("want LANG=FILE, such as go=diagram_go.puml, not %q", v)
+	}
+	if seen, ok := f[lang]; ok {
+		return fmt.Errorf("%s is already the formal twin in %s", seen, lang)
+	}
+	f[lang] = file
+	return nil
+}

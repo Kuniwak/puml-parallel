@@ -38,3 +38,31 @@ func TestMainRefusesALanguageItDoesNotGenerate(t *testing.T) {
 		t.Errorf("want the language named in %q", spy.Stderr.String())
 	}
 }
+
+func TestMainTakesTheAtomsOfTheFormalTwinInTheLanguageOfTheProgram(t *testing.T) {
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	exitStatus := cmdFunc([]string{"-lang", "go", "-formal", "go=testdata/counter_go.puml", "testdata/counter.puml"}, spy.New())
+
+	if exitStatus != 0 {
+		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+	}
+	if want := "return count < 2"; !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+	}
+}
+
+func TestMainRefusesTwoFormalTwinsInOneLanguage(t *testing.T) {
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	exitStatus := cmdFunc([]string{"-lang", "go", "-formal", "go=testdata/counter_go.puml", "-formal", "go=testdata/counter.puml", "testdata/counter.puml"}, spy.New())
+
+	if exitStatus == 0 {
+		t.Fatalf("want a failure, got 0")
+	}
+	if want := "testdata/counter_go.puml is already the formal twin in go"; !strings.Contains(spy.Stderr.String(), want) {
+		t.Errorf("want %q in %q", want, spy.Stderr.String())
+	}
+}

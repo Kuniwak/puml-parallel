@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v9/cli"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/impl/golang"
 	"github.com/Kuniwak/puml-parallel/v9/version"
@@ -23,7 +24,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("csdfimplcmd.NewMainFunc: %w", err)
 		}
-		src, err := golang.Generate(diagram, golang.Options{Package: opts.Package})
+		formal := map[string]*core.Diagram{}
+		for lang, file := range opts.Formal {
+			if formal[lang], err = coreio.Load(file); err != nil {
+				return fmt.Errorf("csdfimplcmd.NewMainFunc: -formal %s: %w", lang, err)
+			}
+		}
+		src, err := golang.Generate(diagram, golang.Options{Package: opts.Package, Formal: formal})
 		if err != nil {
 			return fmt.Errorf("csdfimplcmd.NewMainFunc: %w", err)
 		}
