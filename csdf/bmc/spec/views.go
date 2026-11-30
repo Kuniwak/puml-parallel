@@ -26,11 +26,11 @@ func NewViews(places map[string]Place) *Views {
 }
 
 // At is at(r, VIEW, ...): whether the instance r is at one of views. r
-// that is no instance, at a state of no place, or a view that is not of
-// its family, is a ValueError.
+// that is no instance is a TypeError; r at a state of no place, or a view
+// that is not of its family, a ValueError.
 func (vs *Views) At(r *value.Value, views ...string) bool {
 	if r.Kind() != value.KindRec {
-		throw(ValueError, "at reads an instance of a family, not the %v %v", r.Kind(), r)
+		throw(TypeError, "at reads an instance of a family, not the %v %v", r.Kind(), r)
 	}
 	p, ok := vs.places[r.State()]
 	if !ok {

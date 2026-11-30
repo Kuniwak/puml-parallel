@@ -35,6 +35,12 @@ func TestAtSaysWhetherAnInstanceIsAtOneOfViews(t *testing.T) {
 	}
 }
 
+func TestAtRaisesOfWhatIsNoInstance(t *testing.T) {
+	if err := raised(func() { someViews().At(Dict(), "READY") }); !IsKind(err, TypeError) {
+		t.Errorf("At of a map raised %v, want a TypeError", err)
+	}
+}
+
 func TestAtRaisesWhatIsNoViewOfAnInstance(t *testing.T) {
 	vs := someViews()
 	cases := []struct {
@@ -42,7 +48,6 @@ func TestAtRaisesWhatIsNoViewOfAnInstance(t *testing.T) {
 		r    *value.Value
 		view string
 	}{
-		{"a map", Dict(), "READY"},
 		{"an instance at a state with no views", value.Rec("gone", Dict()), "READY"},
 		{"a view of no family of the instance", value.Rec("idle", Dict()), "OTHER"},
 	}
