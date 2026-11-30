@@ -14,6 +14,16 @@ func (s State) Hash() uint64 {
 	return h
 }
 
+// HashOf is a hash of vs in order, equal for values Equal in order: a key
+// of what is keyed by values, as a state is.
+func HashOf(vs ...*Value) uint64 {
+	h := mix(uint64(len(vs)))
+	for _, v := range vs {
+		h = mix(h ^ v.hash)
+	}
+	return h
+}
+
 // Equal says whether s and t hold one value each, in order (Equal), so
 // that states holding 1 and true are two states.
 func (s State) Equal(t State) bool { return slices.EqualFunc(s, t, Equal) }

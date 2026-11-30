@@ -342,3 +342,15 @@ func TestAReaderOfAnotherKindPanics(t *testing.T) {
 		})
 	}
 }
+
+func TestHashOfIsEqualForEqualValuesInOrder(t *testing.T) {
+	if HashOf(Set(str("a"), str("b")), Int(1)) != HashOf(Set(str("b"), str("a")), Int(1)) {
+		t.Error("HashOf differs for equal values")
+	}
+}
+
+func TestHashOfTellsValuesInAnotherOrderApart(t *testing.T) {
+	if HashOf(str("a"), str("b")) == HashOf(str("b"), str("a")) {
+		t.Error("HashOf is equal for values in another order")
+	}
+}
