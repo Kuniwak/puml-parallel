@@ -110,10 +110,16 @@ func (l *LTS) Initials(s Set) map[string]bool {
 }
 
 // Acceptances are the initials of the stable states of s: a stable state
-// refuses exactly what it cannot do.
+// refuses exactly what it cannot do. A state that can terminate, stable or
+// not, also accepts ✓ alone, since ✓ happens without the environment and
+// so the process can refuse every other event (axiom F4 of Roscoe's stable
+// failures).
 func (l *LTS) Acceptances(s Set) []map[string]bool {
 	var out []map[string]bool
 	for id := range s {
+		if len(l.Trans[id][Tick]) > 0 {
+			out = append(out, map[string]bool{Tick: true})
+		}
 		if len(l.Trans[id][Tau]) > 0 {
 			continue
 		}

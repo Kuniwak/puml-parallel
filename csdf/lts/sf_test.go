@@ -48,6 +48,23 @@ func TestStableFailuresEqual(t *testing.T) {
 		l.Add(1, "b", 2)
 		return l
 	}
+	// a → STOP □ SKIP
+	orSkip := func() *LTS {
+		l := New(0)
+		l.Add(0, "a", 1)
+		l.Add(0, Tick, 2)
+		return l
+	}
+	// (a → STOP □ SKIP) ⊓ SKIP
+	orSkipOrSkip := func() *LTS {
+		l := New(0)
+		l.Add(0, Tau, 1)
+		l.Add(0, Tau, 2)
+		l.Add(1, "a", 3)
+		l.Add(1, Tick, 4)
+		l.Add(2, Tick, 5)
+		return l
+	}
 	cases := []struct {
 		name string
 		a, b *LTS
@@ -58,6 +75,7 @@ func TestStableFailuresEqual(t *testing.T) {
 		{"different traces differ", external(), onlyB(), false},
 		{"a state that only diverges has no stable failure", diverging(), onlyB(), false},
 		{"a process equals itself", external(), external(), true},
+		{"a state that can terminate refuses every event but ✓ (F4)", orSkip(), orSkipOrSkip(), true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
