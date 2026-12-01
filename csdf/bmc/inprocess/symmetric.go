@@ -84,11 +84,7 @@ func (m Module) EnvironmentTellsApart(fn string, kinds []explore.Kind, fields, s
 	if body == nil {
 		return "", false, nil
 	}
-	ks := make([]gosymmetry.Kind, len(kinds))
-	for i, k := range kinds {
-		ks[i] = gosymmetry.Kind(k)
-	}
-	return gosymmetry.FuncTellsApart(body, ks, setOrNil(fields), setOrNil(scalarFields), groups, functions), true, nil
+	return gosymmetry.FuncTellsApart(body, kinds, setOrNil(fields), setOrNil(scalarFields), groups, functions), true, nil
 }
 
 // givenBody is the function the files give fn by, a *ast.FuncLit or a

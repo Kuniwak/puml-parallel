@@ -2,6 +2,7 @@ package explore
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gosymmetry"
 	"slices"
 	"sort"
 	"strings"
@@ -55,23 +56,8 @@ type Holding[A comparable] = glue.Holding[A]
 // instead.
 type EnvironmentTellsApart func(fn string, kinds []Kind, fields, scalarFields []string, groups [][]string) (why string, read bool, err error)
 
-// Kind is what an argument may hold: an ID itself (HoldsID), IDs inside a
-// collection or a record (HoldsIDs), records holding IDs (HoldsRecords),
-// IDs as the keys of a map whose values hold none (KeyedByIDs), whose
-// values may be an ID (KeyedHoldingIDs), or whose values are records
-// holding IDs (KeyedHoldingRecords), as gosymmetry.Kind and
-// csdfbmc.formal say.
-type Kind int
-
-const (
-	HoldsNone Kind = iota
-	HoldsID
-	HoldsIDs
-	KeyedByIDs
-	KeyedHoldingIDs
-	HoldsRecords
-	KeyedHoldingRecords
-)
+// Kind is what an argument may hold an ID as (gosymmetry.Kind).
+type Kind = gosymmetry.Kind
 
 // Symmetry is what symmetry reduction asks of the glue's language;
 // EnvironmentTellsApart may be nil, and every function of the environment

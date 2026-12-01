@@ -2,6 +2,7 @@ package explore
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gosymmetry"
 	"slices"
 	"sort"
 	"strconv"
@@ -381,7 +382,7 @@ func (sy *symmetry) scalar(t clause.Term, types []string, checks glue.Checks, na
 		return sy.scalarFields[t.Name]
 	case clause.Index:
 		if fr, ok := t.Map.(clause.Free); ok && sy.maps[fr.Name] {
-			return sy.mapKind(fr.Name, checks, nameTypes) == KeyedHoldingIDs
+			return sy.mapKind(fr.Name, checks, nameTypes) == gosymmetry.Valued
 		}
 		return true
 	default:
@@ -412,17 +413,17 @@ func (sy *symmetry) kind(t clause.Term, types []string, checks glue.Checks, name
 		return sy.mapKind(fr.Name, checks, nameTypes)
 	}
 	if !sy.carries(t, types, sy.ids, sy.fields) {
-		return HoldsNone
+		return gosymmetry.None
 	}
 	if sy.scalar(t, types, checks, nameTypes) {
-		return HoldsID
+		return gosymmetry.Scalar
 	}
-	return HoldsIDs
+	return gosymmetry.Carry
 }
 
 // mapKind is what a value of the map m, keyed by IDs, may hold: none
-// (KeyedByIDs), an ID itself (KeyedHoldingIDs), or IDs in a record or a
-// collection (KeyedHoldingRecords). An instance of a family is a record
+// (gosymmetry.Map), an ID itself (gosymmetry.Valued), or IDs in a record or a
+// collection (gosymmetry.RecordValued). An instance of a family is a record
 // holding one when a field of it may; a value of a map declared K ⇸ V is
 // of V; a value of any other map may be an ID. Keep in step with
 // _map_kind of csdfbmc/symmetry.py.
@@ -430,29 +431,29 @@ func (sy *symmetry) mapKind(m string, checks glue.Checks, nameTypes map[string][
 	if f, ok := sy.m.families[m]; ok {
 		for _, vs := range f.vars {
 			if slices.ContainsFunc(vs, func(v string) bool { return sy.fields[v] }) {
-				return KeyedHoldingRecords
+				return gosymmetry.RecordValued
 			}
 		}
-		return KeyedByIDs
+		return gosymmetry.Map
 	}
 	declared := nameTypes[m]
 	if len(declared) == 0 {
-		return KeyedHoldingIDs
+		return gosymmetry.Valued
 	}
 	records := false
 	for _, t := range declared {
 		ty, ok := checks.Types[valueType(t)]
 		if !ok || sy.mayBeID(ty.Domain) {
-			return KeyedHoldingIDs
+			return gosymmetry.Valued
 		}
 		if sy.mayHold(ty.Domain) {
 			records = true
 		}
 	}
 	if records {
-		return KeyedHoldingRecords
+		return gosymmetry.RecordValued
 	}
-	return KeyedByIDs
+	return gosymmetry.Map
 }
 
 // holdingOf is what a symmetric request says of the maps and the params
@@ -468,9 +469,9 @@ func holdingOf[A comparable](sy *symmetry, maps, params []A, kind func(A) Kind, 
 	h := Holding[A]{Fields: sy.sortedFields(), ScalarFields: scalarFields, Valued: []A{}, Records: []A{}, Scalars: []A{}}
 	for _, m := range maps {
 		switch kind(m) {
-		case KeyedHoldingRecords:
+		case gosymmetry.RecordValued:
 			h.Valued, h.Records = append(h.Valued, m), append(h.Records, m)
-		case KeyedHoldingIDs:
+		case gosymmetry.Valued:
 			h.Valued = append(h.Valued, m)
 		}
 	}
