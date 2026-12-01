@@ -138,7 +138,7 @@ func (r *promotionReader) element(e csdf.Element) error {
 	case *csdf.CommentSyntax, *csdf.IgnoreSyntax, *csdf.ObserveSyntax:
 		return nil
 	case *csdf.InputsSyntax:
-		return fmt.Errorf("a CSDF-INPUTS line of a global diagram is not supported yet")
+		return r.inputs(e)
 	case *csdf.PostModeSyntax:
 		return fmt.Errorf("a CSDF-POST-MODE line of a global diagram is not supported yet")
 	case *csdf.PragmaSyntax:
@@ -195,6 +195,18 @@ func (r *promotionReader) pragma(p *csdf.PragmaSyntax) error {
 		return fmt.Errorf("!%s is not read: a <<promote>> block includes its local diagram with !include", p.Name)
 	}
 	return nil // for the picture
+}
+
+// inputs reads a CSDF-INPUTS line of the global diagram; a second line for
+// one channel is refused.
+func (r *promotionReader) inputs(in *csdf.InputsSyntax) error {
+	for _, prev := range r.p.Inputs {
+		if prev.Channel == in.Channel {
+			return fmt.Errorf("the CSDF-INPUTS of %s at line %d: the channel %s has one at line %d already", in.Channel, in.Line, in.Channel, prev.Line)
+		}
+	}
+	r.p.Inputs = append(r.p.Inputs, core.InputFunction{Channel: in.Channel, Function: in.Function, Positions: slices.Clone(in.Positions), Line: in.Line})
+	return nil
 }
 
 // state reads a state: a mode, plain or composite, or a <<promote>> block

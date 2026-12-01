@@ -97,6 +97,18 @@ type Promotion struct {
 	Families   []Family
 	Syncs      []Sync
 	Constrains []Constrain
+	Inputs     []InputFunction
+}
+
+// InputFunction is a CSDF-INPUTS line of a global diagram, at Line: on
+// every edge of the promoted diagram on Channel, the received fields at
+// Positions, from 1 in the order of the promoted event's fields, are among
+// the valuations Function returns of the state variables of the edge's
+// source (docs/NEXT_STATE_FUNCTIONS.md, A global input function).
+type InputFunction struct {
+	Channel, Function string
+	Positions         []int
+	Line              int
 }
 
 // Promote is the global diagram of p (docs/CLAUSE_DESIGN.md, a constructor):
@@ -219,6 +231,9 @@ func Promote(p Promotion) (*Diagram, []Warning, error) {
 		return nil, nil, fmt.Errorf("core.Promote: %w", err)
 	}
 	out.Edges = append(out.Edges, switches...)
+	if err := withGlobalInputs(p, out); err != nil {
+		return nil, nil, fmt.Errorf("core.Promote: %w", err)
+	}
 	if len(ch) > 0 {
 		out.Channels = ch
 	}
@@ -872,6 +887,60 @@ func promoteSync(p Promotion, s Sync, mode string, ch channelTypes) ([]Edge, err
 		})
 	}
 	return out, nil
+}
+
+// withGlobalInputs conjoins each input function of p onto every edge of
+// out on its channel, generated or hand-written, as
+// @inputs(F | the state variables of the edge's source | the fields at its
+// positions) (docs/NEXT_STATE_FUNCTIONS.md, A global input function).
+// Refused: a position listed twice, a channel no edge carries, a position
+// that is not a received field of every edge on the channel, and a field a
+// move of the edge sends, which an instance gives, not the environment.
+func withGlobalInputs(p Promotion, out *Diagram) error {
+	for _, in := range p.Inputs {
+		for i, pos := range in.Positions {
+			if slices.Contains(in.Positions[:i], pos) {
+				return fmt.Errorf("the CSDF-INPUTS of %s at line %d lists the position %d twice", in.Channel, in.Line, pos)
+			}
+		}
+		carried := false
+		for i, e := range out.Edges {
+			if e.Event.Channel != in.Channel {
+				continue
+			}
+			carried = true
+			b := clause.Builtin{Op: clause.OpInputs, Function: in.Function, Inputs: len(out.Vars[e.Src])}
+			for _, v := range out.Vars[e.Src] {
+				b.Args = append(b.Args, clause.Free{Name: v})
+			}
+			for _, pos := range in.Positions {
+				if pos > len(e.Event.Fields) || e.Event.Fields[pos-1].Send {
+					return fmt.Errorf("the CSDF-INPUTS of %s at line %d: the edge %s --> %s : %s has no received field at position %d", in.Channel, in.Line, e.Src, e.Dst, e.Event.Label(), pos)
+				}
+				b.Args = append(b.Args, clause.Free{Name: e.Event.Fields[pos-1].Name})
+			}
+			if err := NoInputOnSentField(e.Event, b, func(f string) bool { return movesSend(p, e.Moves, f) }); err != nil {
+				return err
+			}
+			out.Edges[i].Guard = Conj(e.Guard, clause.And{Conjuncts: []clause.Formula{b}})
+		}
+		if !carried {
+			return fmt.Errorf("the CSDF-INPUTS of %s at line %d: no edge of the promoted diagram is on %s", in.Channel, in.Line, in.Channel)
+		}
+	}
+	return nil
+}
+
+// movesSend says whether the local edge of a move of moves sends the field
+// f.
+func movesSend(p Promotion, moves []Move, f string) bool {
+	for _, m := range moves {
+		fam, err := familyOf(p, m.Map)
+		if err == nil && slices.Contains(fam.Local.Edges[m.Edge].Event.Fields, Field{Send: true, Name: f}) {
+			return true
+		}
+	}
+	return false
 }
 
 // noSentInputAmong refuses an @inputs of a move of c giving a field

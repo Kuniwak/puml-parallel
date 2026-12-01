@@ -1,0 +1,9 @@
+@startuml GLOBAL
+' CSDF-INPUTS make = Keys; 1
+state "running" as running {
+  state "cs : (k : K) ⇸ Counter" as runningCs <<promote>> {
+    !include local/COUNTER.puml
+  }
+}
+[*] --> running
+@enduml
