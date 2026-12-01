@@ -3,12 +3,14 @@ package compile
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"slices"
 	"strconv"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/google/go-cmp/cmp"
 )
@@ -20,16 +22,27 @@ type candidate struct {
 	Values []any          `json:"values"`
 }
 
-// candidatesOf are the candidates cmd prints, each as its canonical text
-// (clause.CanonicalJSONValue, as csdfrepl compares a value with them),
-// sorted: csdfbmc next does not say in what order it lists them.
-func candidatesOf(t *testing.T, cmd *exec.Cmd) ([]string, []candidate) {
+// answer is what csdfbmc next answers: its exit status and, on 0, the
+// candidates, each as its canonical text (clause.CanonicalJSONValue, as
+// csdfrepl compares a value with them), sorted, since neither the order
+// of the candidates nor of the keys of an object is specified.
+type answer struct {
+	Status     int
+	Candidates []string
+}
+
+// answerOf is what cmd answers, and the candidates it prints as they are.
+func answerOf(t *testing.T, cmd *exec.Cmd) (answer, []candidate) {
 	t.Helper()
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		return answer{Status: exit.ExitCode()}, nil
+	}
 	if err != nil {
-		t.Fatalf("%v: %v\n%s", cmd.Args, err, stderr.String())
+		t.Fatalf("%v: %v", cmd.Args, err)
 	}
 	d := json.NewDecoder(bytes.NewReader(out))
 	d.UseNumber()
@@ -48,30 +61,69 @@ func candidatesOf(t *testing.T, cmd *exec.Cmd) ([]string, []candidate) {
 		texts[i] = text
 	}
 	slices.Sort(texts)
-	return texts, got.Candidates
+	return answer{Candidates: texts}, got.Candidates
 }
 
-// diagramVar is a variable of a state of a diagram as JSON.
-type diagramVar struct {
-	Name string `json:"name"`
-}
-
-// runtimeState is a state as csdfrepl prints it.
-func runtimeState(t *testing.T, sid string, vars []diagramVar, values []any) string {
+// runtimeState is the state sid holding values as csdfrepl prints it.
+func runtimeState(t *testing.T, sid string, names []string, values []any) string {
 	t.Helper()
 	type named struct {
 		Name  string `json:"name"`
 		Value any    `json:"value"`
 	}
-	vs := make([]named, len(vars))
-	for i, v := range vars {
-		vs[i] = named{v.Name, values[i]}
+	vs := make([]named, len(names))
+	for i, n := range names {
+		vs[i] = named{n, values[i]}
 	}
 	data, err := json.Marshal(map[string]any{"state_id": sid, "values": vs})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return string(data)
+}
+
+// nextQueries are the arguments of csdfbmc next the agreement test asks
+// with, by name: --initial, the bad inputs and, breadth first from the
+// start state, every outgoing edge of each state the candidates csdfbmc
+// next gives lead to, until limit questions.
+func nextQueries(t *testing.T, m *explore.Model, csdfbmcNext func(...string) *exec.Cmd, limit int) map[string][]string {
+	t.Helper()
+	idle := runtimeState(t, "idle", m.Vars("idle"), []any{4, 0, 0})
+	queries := map[string][]string{
+		"--initial":                           {"--initial"},
+		"--env of a function not declared":    {"--initial", "--env", "nothing=true"},
+		"an edge past the last":               {"--state", idle, "--edge", "3"},
+		"too many values":                     {"--state", runtimeState(t, "printing", m.Vars("idle"), []any{4, 0, 0}), "--edge", "0"},
+		"too many values, past the last edge": {"--state", runtimeState(t, "idle", m.Vars("printing"), []any{4, 0, 0, 1, 0}), "--edge", "3"},
+	}
+	_, starts := answerOf(t, csdfbmcNext("--initial"))
+	type at struct {
+		sid    string
+		values []any
+	}
+	var queue []at
+	for _, c := range starts {
+		queue = append(queue, at{"idle", c.Values})
+	}
+	seen := map[string]bool{}
+	for len(queue) > 0 && len(queries) < limit {
+		q := queue[0]
+		queue = queue[1:]
+		state := runtimeState(t, q.sid, m.Vars(q.sid), q.values)
+		if seen[state] {
+			continue
+		}
+		seen[state] = true
+		for edge, dst := range m.OutDsts(q.sid) {
+			args := []string{"--state", state, "--edge", strconv.Itoa(edge)}
+			queries[state+" --edge "+strconv.Itoa(edge)] = args
+			_, nexts := answerOf(t, csdfbmcNext(args...))
+			for _, c := range nexts {
+				queue = append(queue, at{dst, c.Values})
+			}
+		}
+	}
+	return queries
 }
 
 func TestTheExecutableAdmitsAtAValuePromptWhatCsdfbmcNextAdmitsOfTheExampleInPython(t *testing.T) {
@@ -88,90 +140,29 @@ func TestTheExecutableAdmitsAtAValuePromptWhatCsdfbmcNextAdmitsOfTheExampleInPyt
 		py.Dir = "../../.."
 		return py
 	}
-	var d struct {
-		Vars  map[string][]diagramVar `json:"vars"`
-		Edges []struct {
-			Src string `json:"src"`
-		} `json:"edges"`
-	}
 	data, err := os.ReadFile(exampleDiagram)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal(data, &d); err != nil {
+	m, err := explore.Load(data)
+	if err != nil {
 		t.Fatal(err)
 	}
-	outEdges := func(sid string) int {
-		n := 0
-		for _, e := range d.Edges {
-			if e.Src == sid {
-				n++
-			}
-		}
-		return n
-	}
-	type query struct {
-		sid    string
-		values []any
-	}
+	queries := nextQueries(t, m, csdfbmcNext, 45)
 
-	// Execute and assert: the start state, then the states the candidates
-	// lead to, breadth first, every outgoing edge of each, until 40 questions.
-	want, starts := candidatesOf(t, csdfbmcNext("--initial"))
-	got, _ := candidatesOf(t, exec.Command(exe, "next", exampleDiagram, "--initial"))
-	if d := cmp.Diff(want, got); d != "" {
-		t.Errorf("--initial (-csdfbmc next +the executable):\n%s", d)
-	}
-	var queue []query
-	for _, c := range starts {
-		queue = append(queue, query{"idle", c.Values})
-	}
-	asked, seen := 0, map[string]bool{}
-	for len(queue) > 0 && asked < 40 {
-		q := queue[0]
-		queue = queue[1:]
-		state := runtimeState(t, q.sid, d.Vars[q.sid], q.values)
-		if seen[state] {
-			continue
-		}
-		seen[state] = true
-		for edge := range outEdges(q.sid) {
-			asked++
-			n := strconv.Itoa(edge)
-			want, nexts := candidatesOf(t, csdfbmcNext("--state", state, "--edge", n))
-			got, _ := candidatesOf(t, exec.Command(exe, "next", exampleDiagram, "--state", state, "--edge", n))
+	for name, args := range queries {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			want, _ := answerOf(t, csdfbmcNext(args...))
+
+			// Execute
+			got, _ := answerOf(t, exec.Command(exe, append([]string{"next", exampleDiagram}, args...)...))
+
+			// Assert
+			t.Logf("status %d, %d candidates", want.Status, len(want.Candidates))
 			if d := cmp.Diff(want, got); d != "" {
-				t.Errorf("--state %s --edge %s (-csdfbmc next +the executable):\n%s", state, n, d)
+				t.Errorf("(-csdfbmc next +the executable):\n%s", d)
 			}
-			t.Logf("--state %s --edge %s: %d candidates", state, n, len(want))
-			for _, c := range nexts {
-				queue = append(queue, query{dstOf(t, data, q.sid, edge), c.Values})
-			}
-		}
+		})
 	}
-}
-
-// dstOf is the destination of the edge-th outgoing edge of sid in the
-// diagram data.
-func dstOf(t *testing.T, data []byte, sid string, edge int) string {
-	t.Helper()
-	var d struct {
-		Edges []struct {
-			Src string `json:"src"`
-			Dst string `json:"dst"`
-		} `json:"edges"`
-	}
-	if err := json.Unmarshal(data, &d); err != nil {
-		t.Fatal(err)
-	}
-	for _, e := range d.Edges {
-		if e.Src == sid {
-			if edge == 0 {
-				return e.Dst
-			}
-			edge--
-		}
-	}
-	t.Fatalf("%s has no edge %d", sid, edge)
-	return ""
 }
