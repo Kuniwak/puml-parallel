@@ -5,6 +5,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core/coretest"
 )
 
 func load(t *testing.T, path string) *Model {
@@ -41,33 +45,24 @@ func TestLoadReadsTheEdgesOfEachStateWithTheTypesOfTheirFields(t *testing.T) {
 	}
 }
 
-// inputsDiagram is a diagram of one edge of the event label, its fields
-// fields, whose guard is guard, JSON conjuncts, from a state holding n.
-func inputsDiagram(label, fields, types, guard string) []byte {
-	return []byte(`{"version":3,"name":"D","states":["a"],"labels":{},"vars":{"a":[{"name":"n","type":"N"}]},"channels":{"start":[` + types + `]},"init":"a","init_post":[],"init_line":3,` +
-		`"edges":[{"src":"a","dst":"a","channel":"start","fields":[` + fields + `],"label":"` + label + `","guard":[` + guard + `],"post":[],"line":7}],"ends":[],"assumes":[],"families":[]}`)
-}
-
-// inputsOf is the JSON of @inputs(fn | n | outs).
-func inputsOf(fn string, outs ...string) string {
-	args := `{"kind":"free","name":"n"}`
-	for _, o := range outs {
-		args += `,{"kind":"free","name":"` + o + `"}`
-	}
-	return `{"kind":"builtin","op":"inputs","function":"` + fn + `","inputs":1,"args":[` + args + `]}`
+// inputsDiagram is a diagram of one edge from a, holding n, to a, of the
+// fields fields of the types fieldTypes, under guard, at line 7.
+func inputsDiagram(t *testing.T, fields []core.Field, fieldTypes []string, guard ...clause.Formula) []byte {
+	return coretest.JSON(t, map[string][]string{"a": {"n"}}, []string{"a"}, fieldTypes, coretest.Edge{Src: "a", Dst: "a", Fields: fields, Guard: guard, Line: 7})
 }
 
 func TestLoadRefusesAnInputFunctionGivingWhatIsNoInputFromTheEnvironment(t *testing.T) {
+	job, prio := coretest.Recv("job"), coretest.Recv("prio")
 	tests := map[string]struct {
 		diagram []byte
 		want    string
 	}{
-		"a field the edge sends": {inputsDiagram("start!job", `{"dir":"!","name":"job"}`, `"Job"`, inputsOf("Jobs", "job")),
+		"a field the edge sends": {inputsDiagram(t, []core.Field{coretest.Send("job")}, []string{"Job"}, coretest.Inputs("Jobs", []string{"n"}, "job")),
 			"a --> a : start!job (line 7): the input function Jobs gives the field job of the channel start, which another process sends; an input function gives only an input from the environment"},
-		"no field of the event": {inputsDiagram("start?job", `{"dir":"?","name":"job"}`, `"Job"`, `{"kind":"builtin","op":"inputs","function":"Jobs","inputs":0,"args":[{"kind":"free","name":"n"}]}`),
+		"no field of the event": {inputsDiagram(t, []core.Field{job}, []string{"Job"}, coretest.Inputs("Jobs", nil, "n")),
 			"a --> a : start?job (line 7): the input function Jobs gives n, which is no field of the event"},
-		"a field the inputs of another read": {inputsDiagram("start?job?prio", `{"dir":"?","name":"job"},{"dir":"?","name":"prio"}`, `"Job","Prio"`,
-			inputsOf("Jobs", "job")+`,{"kind":"builtin","op":"inputs","function":"More","inputs":1,"args":[{"kind":"free","name":"job"},{"kind":"free","name":"prio"}]}`),
+		"a field the inputs of another read": {inputsDiagram(t, []core.Field{job, prio}, []string{"Job", "Prio"},
+			coretest.Inputs("Jobs", []string{"n"}, "job"), coretest.Inputs("More", []string{"job"}, "prio")),
 			"a --> a : start?job?prio (line 7): the inputs of the input function More read job, which the input function Jobs gives; an input function is asked per value of the fields its inputs read"},
 	}
 	for name, tc := range tests {

@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 )
 
@@ -29,7 +31,7 @@ func TestRunStopsAtAValuationAnInputFunctionMayNotReturn(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m := loaded(t, inputsDiagram("start?job", `{"dir":"?","name":"job"}`, `"Job"`, inputsOf("Jobs", "job")))
+			m := loaded(t, inputsDiagram(t, []core.Field{coretest.Recv("job")}, []string{"Job"}, coretest.Inputs("Jobs", []string{"n"}, "job")))
 			m.initPost = nil
 			side := &fakeSide{inputs: func(string, []*value.Value) [][]*value.Value { return tc.returned }}
 

@@ -4,9 +4,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core/coretest"
 )
 
 func TestGoCompilesTheGoGlueAndWalksWithIt(t *testing.T) {
@@ -83,15 +84,9 @@ func TestGoRefusesAnInputFunctionOfTwoNumbersOfInputsBeforeBuilding(t *testing.T
 		t.Skip("go is not on the PATH")
 	}
 	// Setup: Jobs is given n from a, and n and m from b.
-	edge := func(src, dst, ins string, n, line int) string {
-		return `{"src":"` + src + `","dst":"` + dst + `","channel":"start","fields":[{"dir":"?","name":"job"}],"label":"start?job","guard":[` +
-			`{"kind":"builtin","op":"inputs","function":"Jobs","inputs":` + strconv.Itoa(n) + `,"args":[` + ins + `{"kind":"free","name":"job"}]}],"post":[],"line":` + strconv.Itoa(line) + `}`
-	}
 	path := filepath.Join(t.TempDir(), "d.json")
-	diagram := `{"version":3,"name":"D","states":["a","b"],"labels":{},"vars":{"a":[{"name":"n","type":"N"}],"b":[{"name":"n","type":"N"},{"name":"m","type":"N"}]},` +
-		`"channels":{"start":["Job"]},"init":"a","init_post":[],"init_line":3,"edges":[` +
-		edge("a", "b", `{"kind":"free","name":"n"},`, 1, 7) + "," + edge("b", "a", `{"kind":"free","name":"n"},{"kind":"free","name":"m"},`, 2, 8) + `],"ends":[],"assumes":[],"families":[]}`
-	if err := os.WriteFile(path, []byte(diagram), 0o600); err != nil {
+	diagram := coretest.TwoArities(t, "n", "m")
+	if err := os.WriteFile(path, diagram, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
