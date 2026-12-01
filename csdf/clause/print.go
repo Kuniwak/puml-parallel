@@ -113,7 +113,7 @@ func (pr *printer) builtin(b Builtin) (string, error) {
 	return string(toolPrefix) + string(b.Op) + "(" + strings.Join(args, ", ") + ")", nil
 }
 
-// inputs prints @inputs(F; a, …; f, …).
+// inputs prints @inputs(F | a, … | f, …).
 func (pr *printer) inputs(b Builtin) (string, error) {
 	parts := make([]string, 0, 2)
 	for _, ts := range [][]Term{b.Args[:b.Inputs], b.Args[b.Inputs:]} {
@@ -127,7 +127,11 @@ func (pr *printer) inputs(b Builtin) (string, error) {
 		}
 		parts = append(parts, strings.Join(printed, ", "))
 	}
-	return string(toolPrefix) + string(b.Op) + "(" + b.Function + inputsSep + parts[0] + inputsSep + parts[1] + ")", nil
+	ins := ""
+	if parts[0] != "" {
+		ins = " " + parts[0]
+	}
+	return string(toolPrefix) + string(b.Op) + "(" + b.Function + inputsSep + ins + inputsSep + " " + parts[1] + ")", nil
 }
 
 // atom prints the parts of a from the last to the first, since how a part

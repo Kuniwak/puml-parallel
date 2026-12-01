@@ -14,8 +14,9 @@ const (
 	holeSigil  = '$'
 	escape     = '\\'
 	conjSep    = " ∧ "
-	// inputsSep separates the parts of @inputs.
-	inputsSep = "; "
+	// inputsSep separates the parts of @inputs, after a part that may be
+	// empty (docs/NEXT_STATE_FUNCTIONS.md).
+	inputsSep = " |"
 	// escapable are the characters a backslash makes text; before anything
 	// else a backslash is itself.
 	escapable = `$∧;@\()`
@@ -270,7 +271,7 @@ func (p *parser) builtinEnd(op Op, start int) error {
 	return nil
 }
 
-// inputs reads the body of @inputs, "F; a, …; f, …", into b: the
+// inputs reads the body of @inputs, "F | a, … | f, …", into b: the
 // function, its inputs, none or more, and the fields it gives, one or more.
 func (p *parser) inputs(b *SynBuiltin) error {
 	at := p.pos
@@ -285,12 +286,15 @@ func (p *parser) inputs(b *SynBuiltin) error {
 		return err
 	}
 	if !p.hasPrefix(inputsSep) {
+		if err := p.expect(" "); err != nil {
+			return err
+		}
 		if err := p.terms(b); err != nil {
 			return err
 		}
 	}
 	b.Inputs = len(b.Args)
-	if err := p.expect(inputsSep); err != nil {
+	if err := p.expect(inputsSep + " "); err != nil {
 		return err
 	}
 	return p.terms(b)

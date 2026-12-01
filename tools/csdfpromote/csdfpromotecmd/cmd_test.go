@@ -286,7 +286,7 @@ end note
 			stdinSourceAt: "../../../examples/valid/skip.puml",
 			wantStdout:    []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"prio"},{"kind":"free","name":"job"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`, `{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"level"},{"kind":"free","name":"task"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`},
 		},
-		"a diagram with an input function is not printed as a CSDF yet": {
+		"a diagram with an input function is printed with its @inputs": {
 			stdin: `@startuml
 state "Idle" as idle
 idle : n ; Count
@@ -298,10 +298,8 @@ note as channels
 end note
 @enduml
 `,
-			stdinSourceAt:   "../../../examples/valid/skip.puml",
-			wantExit:        1,
-			wantStdoutEmpty: true,
-			wantStderr:      "the input function Jobs is not written into a CSDF yet",
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantStdout:    []string{"idle --> idle : start?job ; @inputs(Jobs | n | job)"},
 		},
 		"a CSDF-INPUTS line naming a channel no edge carries is refused": {
 			args: []string{"-format", "json"},
@@ -419,7 +417,7 @@ end note
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of start at line 8: the channel start has one at line 7 already",
 		},
-		"an @inputs an author writes is refused": {
+		"an @inputs a tool wrote is read back": {
 			args: []string{"-format", "json"},
 			stdin: `@startuml
 state "Idle" as idle
@@ -427,16 +425,14 @@ idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
 [*] --> idle : @eq(n', 0)
-idle --> busy : start?job ; ; @inputs(Jobs; n; job)
+idle --> busy : start?job ; @inputs(Jobs | n | job)
 note as channels
   channel start : Job
 end note
 @enduml
 `,
-			stdinSourceAt:   "../../../examples/valid/skip.puml",
-			wantExit:        1,
-			wantStdoutEmpty: true,
-			wantStderr:      "@inputs is written by the tools, from a CSDF-INPUTS line",
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantStdout:    []string{`"function":"Jobs","inputs":1`},
 		},
 		"a warning is printed at its level": {
 			stdinResolvedOf: "../../../examples/promote/MODES.puml",

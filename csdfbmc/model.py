@@ -130,7 +130,7 @@ def show(t) -> str:
         if t.op in _INFIX:
             return f"{show(t.args[0])} {_INFIX[t.op]} {show(t.args[1])}"
         if t.op == "inputs":
-            return f"@inputs({t.function}; {', '.join(map(show, t.ins))}; {', '.join(map(show, t.outs))})"
+            return f"@inputs({t.function} | {', '.join(map(show, t.ins))} | {', '.join(map(show, t.outs))})"
         return f"@{t.op}({', '.join([*(show(a) for a in t.args), *t.states])})"
     if isinstance(t, Exists):
         return f"@exists({t.type}) ({', '.join(show(c) for c in t.body)})"
