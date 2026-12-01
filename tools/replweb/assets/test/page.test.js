@@ -201,6 +201,28 @@ test("a group of the list stays as the user left it while the checker refuses it
   assert.equal(shown.classList.contains("refused"), true);
 });
 
+test("a group and its transitions the checker has not answered for yet say they are being checked, not whether they can be taken", async () => {
+  // Setup
+  const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg", {
+    args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"], beforeParse: SAYING_NONE,
+  });
+  await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
+
+  // Execute
+  // Clicked without settling, so that the list is read before the checker
+  // has answered for its transitions.
+  page.byId("suggestion-0").click();
+  const group = () => page.doc.querySelector("[data-part=controls] .groups > details.group");
+  await waitFor(() => group(), "the list of transitions", { window: page.window });
+
+  // Assert
+  assert.match(group().querySelector("summary .count").textContent, /^…\/[1-9]\d*$/);
+  assert.equal(group().classList.contains("checking"), true);
+  assert.equal(group().classList.contains("refused"), false);
+  const unanswered = [...group().querySelectorAll("button.choice")].filter((b) => !b.classList.contains("blocked"));
+  assert.ok(unanswered.length > 0 && unanswered.every((b) => b.classList.contains("checking") && b.getAttribute("aria-busy") === "true"));
+});
+
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
   args: ["-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
 }];

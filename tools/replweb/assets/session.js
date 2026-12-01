@@ -31,8 +31,8 @@
       suggesting: false,
       // admits says, by the state and the index of a transition out of it
       // (admitsKey), whether the checker admits any values after it:
-      // "none" or "some"; a transition not asked yet, or whose asking
-      // failed, is not there.
+      // "none" or "some", or "unknown" when the asking failed; a transition
+      // not answered for yet is not there.
       admits: new Map(),
       // familyLabels are the labels of the local states of each family, by
       // map, as the views give them.
@@ -79,10 +79,9 @@
         if (state.view !== v) return;
         const resp = await send({ command: "suggest", index: tr.index });
         if (state.view !== v) return;
-        if (!resp.ok || !resp.data || !Array.isArray(resp.data.suggestions)) continue;
-        const admits = resp.data.suggestions.length > 0 ? "some" : "none";
-        state.admits.set(key, admits);
-        if (admits === "none") hooks.admitted(tr);
+        const answered = resp.ok && resp.data && Array.isArray(resp.data.suggestions);
+        state.admits.set(key, !answered ? "unknown" : resp.data.suggestions.length > 0 ? "some" : "none");
+        hooks.admitted(tr);
       }
     }
 
@@ -90,6 +89,13 @@
     // the current state.
     function admitsNone(tr) {
       return state.admits.get(admitsKey(state.view.state, tr.index)) === "none";
+    }
+
+    // admitsChecking says whether the checker is still to answer whether
+    // any values satisfy tr from the current state.
+    function admitsChecking(tr) {
+      const v = state.view;
+      return state.suggesting && !!v && v.mode === "command" && !state.admits.has(admitsKey(v.state, tr.index));
     }
 
     async function choose(transition) {
@@ -243,7 +249,7 @@
     }
 
     return {
-      state, open, reset, refresh, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
+      state, open, reset, refresh, admitsNone, admitsChecking, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
       canGoToStart, canGoBack, chainOf, originOf, pathReport, fail,
     };
   }
