@@ -16,9 +16,10 @@ type Phrases struct {
 	// Builtins spell each builtin, its terms in order as the phrase's
 	// operands.
 	Builtins map[clause.Op]string
-	// Exists spells an ∃ of its name, its type and its body; And joins
-	// conjuncts; Separator lists the keys of @frame and the states of @at.
-	Exists, And, Separator string
+	// ExistsHead spells the head of an ∃ of its name and its type, which
+	// its body follows after a space; And joins conjuncts; Separator lists
+	// the keys of @frame and the states of @at.
+	ExistsHead, And, Separator string
 }
 
 // English and Japanese are the phrases of those languages.
@@ -32,7 +33,7 @@ var (
 		clause.OpUpdate: "%[1]s is %[2]s with %[3]s set to %[4]s",
 		clause.OpFrame:  "%[1]s is %[2]s except at %[3]s",
 		clause.OpAt:     "%[1]s is at %[2]s",
-	}, Exists: "for some %[1]s of %[2]s, %[3]s", And: " and ", Separator: ", "}
+	}, ExistsHead: "for some %[1]s of %[2]s,", And: " and ", Separator: ", "}
 	Japanese = Phrases{Builtins: map[clause.Op]string{
 		clause.OpEq:     "%[1]s は %[2]s",
 		clause.OpNe:     "%[1]s は %[2]s でない",
@@ -42,7 +43,7 @@ var (
 		clause.OpUpdate: "%[1]s は %[2]s の %[3]s を %[4]s にしたもの",
 		clause.OpFrame:  "%[1]s は %[3]s のほか %[2]s と同じ",
 		clause.OpAt:     "%[1]s は %[2]s にある",
-	}, Exists: "ある %[2]s の %[1]s について %[3]s", And: " かつ ", Separator: "・"}
+	}, ExistsHead: "ある %[2]s の %[1]s について", And: " かつ ", Separator: "・"}
 )
 
 var byLanguage = map[string]Phrases{"en": English, "ja": Japanese}
@@ -184,11 +185,8 @@ func opened(e clause.Exists, w Phrases, avoid map[string]bool) (Conjunct, error)
 		// read as a part of it.
 		text = "(" + text + ")"
 	}
-	return Conjunct{
-		Text:   fmt.Sprintf(w.Exists, name, e.Type, text),
-		Exists: strings.TrimSpace(fmt.Sprintf(w.Exists, name, e.Type, "")),
-		Body:   conjuncts,
-	}, nil
+	head := fmt.Sprintf(w.ExistsHead, name, e.Type)
+	return Conjunct{Text: head + " " + text, Exists: head, Body: conjuncts}, nil
 }
 
 // holed is a with each hole written $ and its term, without braces or
