@@ -280,6 +280,26 @@ test("a closed group the user opens while the checker answers says in its summar
   }
 });
 
+test("a closed group the user opens has its transitions asked of before the others not answered for yet", async () => {
+  // Setup
+  const asked = [];
+  const { page, inner } = await openedMany({ next: [], delayMs: 20, asked });
+  const group = inner[inner.length - 1];
+  const index = () => Number(group.querySelector("[data-transition]").dataset.transition);
+
+  // Execute
+  group.open = true;
+  await waitFor(() => group.querySelector("[data-transition]"), "the transitions of the group", { window: page.window });
+  const before = asked.length;
+  await waitFor(() => asked.includes(index()), "the group's transition asked of", { window: page.window });
+
+  // Assert
+  // The checker may be past choosing what it asks next when the group is
+  // opened: then that one comes first.
+  assert.ok(asked.indexOf(index()) <= before + 1, "asked " + asked.join(",") + " of " + index() + ", " + before + " asked before");
+  assert.ok(before + 1 < inner.length - 1, "too few asked after the group opened to tell the order: " + before);
+});
+
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
   args: ["-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
 }];
