@@ -1492,19 +1492,24 @@ renaming them; an atom the glue says does, asked of every atom with the
 arguments that may hold an ID and the maps an ID indexes (the evaluator
 protocol's `symmetric` request; a glue that does not answer it is refused);
 a function of the environment reading an ID that nothing gives, or
-given as Python that does not commute with renaming (tried at load for
-every renaming and every value of its arguments' types: renaming the
-arguments must rename the result, and leave a truth value as it is); or
-the checks module's source naming an ID as a constant (a literal listing
-all of a group, as a type does, names none), or ordering (`<`, `sorted`,
-`min`, `max`), reading by its spelling, code or hash (`ord`, `hash`,
-`str`, `int`, a format), or giving to a function that is neither a
-definition nor a builtin that keeps the IDs, what may hold one: an ID, a
-map keyed by them, an element or entry of either, and what is built of
-them without a call. A definition the source calls (of the definitions
-modules for an atom, of the checks module for itself) is read by the same
-rules, and gives an ID only when what it returns may, so `min((r["n"],
-spare(m, k)))` orders a count, not an ID. The builtins and `∃`
+given by a body that tells them apart (a function or a lambda of the
+checks module, read as an atom is), or given otherwise as Python that
+does not commute with renaming (tried at load for every renaming and
+every value of its arguments' types: renaming the arguments must rename
+the result, and leave a truth value as it is); or the checks module's
+source naming an ID as a constant (a literal listing all of a group, as a
+type does, names none). What may hold an ID admits only `==`, `!=`,
+membership, use as a map key, and being passed and built into a
+collection: ordering it (`<`, `sorted`, `min`, `max`), computing with it,
+reading it by its spelling, code or hash (`ord`, `hash`, `str`, `int`, a
+format, `len` of an ID itself), or giving it to a function that is neither
+a definition nor a builtin that keeps the IDs is refused. What may hold
+one is told from `TYPES`: an ID, a map keyed by them, an element of
+either, a field whose type holds one, a value of a map whose values may,
+and what is built of them. A definition the source calls (of the
+definitions modules for an atom, of the checks module for itself) is read
+by the same rules, and gives an ID only when what it returns may, so
+`min((r["n"], spare(m, k)))` orders a count, not an ID. The builtins and `∃`
 never tell IDs apart. What may hold an ID is read from the types and the
 builtins: a family's map is keyed by IDs exactly when the type of its IDs
 (`key_type` in the diagram JSON, the `<Key>` of its promote title) is

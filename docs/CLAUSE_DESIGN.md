@@ -423,16 +423,30 @@ Q1 and Q3 follow from P2 without asking a glue.
 
 Q2 is asked of a glue for its atoms, and answered by reading their source
 (csdfbmc.formal.tells_apart for Python, gosymmetry.TellsApart for Go,
-which agree). A clause is invariant when it names no ID as a constant and
-does not order, nor read by its spelling, code or hash, nor give to a
-function it cannot read, what may hold an ID: an argument that may, a map
-keyed by IDs, an element or entry of either, and what is built of them
-without a call. A value a map holds and a field read by its name do not.
-A call of a definition holds an ID when what it returns may, given which
-of its arguments may, and its body is read by the same rules, a recursion
-to a fixed point; so ordering what a definition computes of an ID, a
-count, keeps the clause invariant, by induction on the calls. A builtin
-that counts (len, sum, abs) gives no ID.
+which agree), as a scalarset is: what may hold an ID admits equality,
+membership, use as a map key, and being passed and built into a
+collection; anything else tells the IDs apart: naming one as a constant,
+ordering, arithmetic (set algebra and concatenation of collections keep
+the IDs), reading by its spelling, code or hash (len of an ID itself,
+`in` or indexing or iterating an ID itself), and giving it to a function
+the glue cannot read.
+
+What may hold an ID is told from the types: the checker computes from
+TYPES which fields of the records and of the families' instances may hold
+an ID, which maps' values may, and which arguments may be an ID itself
+rather than a collection or a record of them, and sends them with the
+request; what it cannot tell is taken to hold one. A field read by its
+name, or a value a map holds, may then hold an ID only as the table says,
+so ordering a number field of a record that also holds an ID keeps the
+clause invariant.
+
+A call of a definition holds an ID when what it returns may, given what
+its arguments may hold, and its body is read by the same rules, a
+recursion to a fixed point; so ordering what a definition computes of an
+ID, a count, keeps the clause invariant, by induction on the calls. A
+function of the environment the checks module gives by a body is read the
+same way, its arguments holding what their terms may; one given otherwise
+is tried on every value of its arguments' types.
 
 Q5, Q6 and the drawing of values from a map (`@in(t, m)`, or an ∃ whose body
 starts with `@in(j, m)`, m a term over the state that may apply

@@ -17,17 +17,20 @@ The declaration is refused when anything could tell two IDs apart:
   (the evaluator protocol's symmetric request); a glue that does not answer
   it is refused;
 - a function of the environment one of whose arguments may hold an ID,
-  unless it is given a constant, or as Python that commutes with renaming:
-  for every renaming of the IDs and every value of its arguments' types,
-  renaming the arguments renames the result, and leaves a truth value as
-  it is (tried at load; an argument with no type to list is refused);
+  unless it is given a constant, by a body of the checks module (a
+  function or a lambda) that tells no IDs apart, read as an atom is, or
+  otherwise as Python that commutes with renaming: for every renaming of
+  the IDs and every value of its arguments' types, renaming the arguments
+  renames the result, and leaves a truth value as it is (tried at load; an
+  argument with no type to list is refused);
 - a literal of a clause holding an ID, which names it as a constant;
 - the checks module's source, the ghosts, the invariants and the functions
   it gives, naming an ID as a constant (a literal listing every ID of its
-  group, as a type does, names none), or ordering, reading by its
-  spelling, code or hash, or giving to a function it cannot read, what may
-  hold an ID; a function of the module it calls is read by the same rules
-  (csdfbmc.formal.tells_apart).
+  group, as a type does, names none), or doing anything but compare, look
+  up, key by and pass what may hold an ID; a function of the module it
+  calls is read by the same rules (csdfbmc.formal.tells_apart). Which
+  fields, which maps' values and which arguments may hold an ID, or be
+  one, is told from the types and sent with the requests.
 
 The builtins and ∃ are the checker's and never tell IDs apart: @eq and @ne
 compare, @in, @notin, @at, @frame and @update look up, and ∃ ranges over a

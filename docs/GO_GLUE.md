@@ -298,10 +298,12 @@ the checks module, as Go, with the definitions, as csdfbmc.formal.tells_apart
 reads Python (`gosymmetry.TellsApart`; its tests judge the same expressions
 in both languages and check that the two readers agree). What may hold an
 ID is an argument that may, a name the module reads (`b["x"]`) that may, a
-map an ID indexes, an element or entry of what may, and what csdf/bmc/spec
-builds of them (`Tup`, `Keys`, `Add`, `Each`, ...); a value a map holds
-(`Index(m, k)`, `Values(m)`) and a field read by its name (`Field(r, "x")`)
-do not. Then:
+map an ID indexes, an element of what may, a field (`Field(r, "x")`) the
+walk's table of fields says may, a value of a map (`Index(m, k)`,
+`Values(m)`) whose values the table says may, and what csdf/bmc/spec
+builds of them (`Tup`, `Keys`, `Each`, ...). What may hold an ID admits
+`Eq`, `Ne`, `In`, use as a key, and being passed and built into a
+collection; anything else tells the IDs apart:
 
 - a string constant naming an ID, a string literal or `Str` or `String`
   of one, tells them apart, unless it is an argument of `Tup`, `SetOf` or
@@ -309,10 +311,12 @@ do not. Then:
   group, as a domain does (`checks.Listed(Str("a"), Str("b"))`);
 - so does what may hold an ID ordered by `Lt`, `Le`, `Gt`, `Ge` or `Cmp`,
   by `<`, `<=`, `>`, `>=`, or by `Sort`, `Sorted`, `Min` or `Max`;
+- computed with: `Mul`, `Div`, `FloorDiv`, `Mod`, `Neg`, Go's operators,
+  and `Add` or `Sub` of an ID itself (of collections, they keep the IDs);
 - read by what tells an ID by its spelling, code or hash: `Text`, a
   `string` conversion, the methods `Str`, `String`, `Hash`, `Float64` or
-  `BigInt`, a function of `fmt`, `strconv` or `strings`, or `+` with a
-  string constant;
+  `BigInt`, a function of `fmt`, `strconv` or `strings`; or `Len`, `In`,
+  indexing or iterating of an ID itself;
 - or given to a function that is neither a definition nor one of
   csdf/bmc/spec that keeps the IDs.
 
@@ -321,9 +325,15 @@ module, gives what may hold an ID when what it returns may, given which of
 its arguments may; its body is read by the same rules, a recursion to a
 fixed point, and tells the IDs apart when it does. So
 `Min(Tup(Field(r, "n"), Spare(m, k)))` orders a count `Spare` computes,
-not an ID. `Len`, `Sum`, `Abs`, `Count` and the like give no ID. A function `Environment` gives
-as `checks.Decide` or `checks.Apply` is checked by trying it on every
-value of its arguments' types, as csdfbmc tries a Python function.
+not an ID. `Len`, `Sum`, `Abs`, `Count` and the like give no ID.
+
+A function `Environment` gives as `checks.Decide` or `checks.Apply` of a
+function literal, or of a function of the definitions or the module, is
+read by the same rules (`inprocess.Module.EnvironmentTellsApart`,
+`gosymmetry.FuncTellsApart`), its arguments `args[i]` holding what the
+terms the atom passes may; a function given otherwise is checked by
+trying it on every value of its arguments' types, as csdfbmc tries a
+Python function it cannot read.
 
 
 Compilation
