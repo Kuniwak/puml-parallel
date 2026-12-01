@@ -2,8 +2,10 @@ package replweb
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v10/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v10/csdf/twin"
 )
@@ -12,18 +14,35 @@ import (
 // which the page shows in place of the diagram's own: the post of the start
 // edge, and the clauses of the edges and the guards of the end edges of
 // each state, by the ID of the state, in the order the engine numbers its
-// outgoing ones. Each is spelled in the language of the prose
-// (animation.SpellText).
+// outgoing ones. Each is spelled in the language of the prose both as one
+// text (animation.SpellText) and as its conjuncts, its lines
+// (animation.SpellConjuncts); the page shows a line each, each after the
+// first led by And, the language's word for "and".
 type Prose struct {
-	InitPost string               `json:"init_post"`
-	Edges    map[string][]Clauses `json:"edges,omitempty"`
-	Ends     map[string][]string  `json:"ends,omitempty"`
+	InitPost      string                            `json:"init_post"`
+	InitPostLines []animation.Conjunct              `json:"init_post_lines,omitempty"`
+	Edges         map[string][]Clauses              `json:"edges,omitempty"`
+	Ends          map[string][]string               `json:"ends,omitempty"`
+	EndsLines     map[string][][]animation.Conjunct `json:"ends_lines,omitempty"`
+	And           string                            `json:"and"`
 }
 
-// Clauses are the guard and the post of an edge.
+// Clauses are the guard and the post of an edge, each also as its lines.
 type Clauses struct {
-	Guard string `json:"guard"`
-	Post  string `json:"post"`
+	Guard      string               `json:"guard"`
+	Post       string               `json:"post"`
+	GuardLines []animation.Conjunct `json:"guard_lines,omitempty"`
+	PostLines  []animation.Conjunct `json:"post_lines,omitempty"`
+}
+
+// spelled is c spelled in phrases as one text and as its conjuncts.
+func spelled(c clause.And, phrases animation.Phrases, avoid map[string]bool) (string, []animation.Conjunct, error) {
+	text, err := animation.SpellText(c, phrases, avoid)
+	if err != nil {
+		return "", nil, err
+	}
+	conjuncts, err := animation.SpellConjuncts(c, phrases, avoid)
+	return text, conjuncts, err
 }
 
 // ProseOf is the clauses of prose, another version of d, by the edges of d
@@ -33,36 +52,38 @@ func ProseOf(d, prose *core.Diagram, phrases animation.Phrases) (*Prose, error) 
 	if err != nil {
 		return nil, err
 	}
-	init, err := animation.SpellText(prose.InitPost, phrases, namesOf(prose, nil, prose.Init))
+	init, initLines, err := spelled(prose.InitPost, phrases, namesOf(prose, nil, prose.Init))
 	if err != nil {
 		return nil, fmt.Errorf("the start edge: %w", err)
 	}
-	out := &Prose{InitPost: init}
+	out := &Prose{And: strings.TrimSpace(phrases.And), InitPost: init, InitPostLines: initLines}
 	for i, e := range d.Edges {
 		if out.Edges == nil {
 			out.Edges = map[string][]Clauses{}
 		}
 		p := prose.Edges[pairs[i]]
 		avoid := namesOf(prose, &p.Event, p.Src, p.Dst)
-		guard, err := animation.SpellText(p.Guard, phrases, avoid)
+		guard, guardLines, err := spelled(p.Guard, phrases, avoid)
 		if err != nil {
 			return nil, fmt.Errorf("line %d: %w", p.Line, err)
 		}
-		post, err := animation.SpellText(p.Post, phrases, avoid)
+		post, postLines, err := spelled(p.Post, phrases, avoid)
 		if err != nil {
 			return nil, fmt.Errorf("line %d: %w", p.Line, err)
 		}
-		out.Edges[e.Src] = append(out.Edges[e.Src], Clauses{Guard: guard, Post: post})
+		out.Edges[e.Src] = append(out.Edges[e.Src], Clauses{Guard: guard, Post: post, GuardLines: guardLines, PostLines: postLines})
 	}
 	for _, e := range prose.Ends {
 		if out.Ends == nil {
 			out.Ends = map[string][]string{}
+			out.EndsLines = map[string][][]animation.Conjunct{}
 		}
-		guard, err := animation.SpellText(e.Guard, phrases, namesOf(prose, nil, e.Src))
+		guard, guardLines, err := spelled(e.Guard, phrases, namesOf(prose, nil, e.Src))
 		if err != nil {
 			return nil, fmt.Errorf("the end edge from %s: %w", e.Src, err)
 		}
 		out.Ends[e.Src] = append(out.Ends[e.Src], guard)
+		out.EndsLines[e.Src] = append(out.EndsLines[e.Src], guardLines)
 	}
 	return out, nil
 }

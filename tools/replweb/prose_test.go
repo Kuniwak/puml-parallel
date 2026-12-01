@@ -70,13 +70,22 @@ func TestProseOfGivesTheClausesOfTheOtherVersionByEdge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	tray := []animation.Conjunct{{Text: "the tray is empty"}}
 	want := &Prose{
-		InitPost: "the tray is empty",
+		And:           "and",
+		InitPost:      "the tray is empty",
+		InitPostLines: tray,
 		Edges: map[string][]Clauses{
-			"idle": {{Guard: "enough paper for n sheets", Post: "n sheets fewer and none jammed"}, {Guard: "(none)", Post: "one sheet more"}},
+			"idle": {
+				{Guard: "enough paper for n sheets", Post: "n sheets fewer and none jammed",
+					GuardLines: []animation.Conjunct{{Text: "enough paper for n sheets"}},
+					PostLines:  []animation.Conjunct{{Text: "n sheets fewer"}, {Text: "none jammed"}}},
+				{Guard: "(none)", Post: "one sheet more", PostLines: []animation.Conjunct{{Text: "one sheet more"}}},
+			},
 			"busy": {{Guard: "(none)", Post: "(none)"}},
 		},
-		Ends: map[string][]string{"busy": {"the tray is empty"}},
+		Ends:      map[string][]string{"busy": {"the tray is empty"}},
+		EndsLines: map[string][][]animation.Conjunct{"busy": {tray}},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("ProseOf mismatch (-want +got):\n%s", diff)
@@ -95,7 +104,7 @@ func TestProseOfSpellsTheBuiltinsInTheLanguageOfTheProse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (Clauses{Guard: "paper は 9 でない", Post: "一枚増える"}); got.Edges["idle"][1] != want {
+	if want := (Clauses{Guard: "paper は 9 でない", Post: "一枚増える"}); got.Edges["idle"][1].Guard != want.Guard || got.Edges["idle"][1].Post != want.Post {
 		t.Errorf("ProseOf() refill = %+v, want %+v", got.Edges["idle"][1], want)
 	}
 }
@@ -241,7 +250,10 @@ func TestProseOfPairsTheEdgesOfAPromotionByTheirMovesWhateverTheirOrder(t *testi
 	if err != nil {
 		t.Fatalf("ProseOf() error = %v", err)
 	}
-	want := []Clauses{{Guard: "first", Post: "(none)"}, {Guard: "second", Post: "(none)"}}
+	want := []Clauses{
+		{Guard: "first", Post: "(none)", GuardLines: []animation.Conjunct{{Text: "first"}}},
+		{Guard: "second", Post: "(none)", GuardLines: []animation.Conjunct{{Text: "second"}}},
+	}
 	if diff := cmp.Diff(want, got.Edges["run"]); diff != "" {
 		t.Errorf("Edges[run] mismatch (-want +got):\n%s", diff)
 	}
