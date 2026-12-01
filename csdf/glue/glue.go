@@ -121,6 +121,60 @@ func (c *Client) Lint(atom clause.AtomWire, role string) (string, error) {
 	return answer.Why, nil
 }
 
+// Symmetric returns how atom tells apart two IDs of a group of groups,
+// which its arguments params range over and its arguments maps are keyed
+// by, or "" when it does not; an error is a glue whose hello does not
+// list symmetric, or that answered with one.
+func (c *Client) Symmetric(atom clause.AtomWire, params, maps []int, groups [][]string) (string, error) {
+	if !c.Supports("symmetric") {
+		return "", fmt.Errorf("glue.Client.Symmetric: the %s glue does not answer symmetric", c.language)
+	}
+	why, err := c.symmetric(map[string]any{"op": "symmetric", "atom": atom, "params": params, "maps": maps, "groups": groups})
+	if err != nil {
+		return "", fmt.Errorf("glue.Client.Symmetric: %w", err)
+	}
+	return why, nil
+}
+
+// ModuleSymmetric returns how the checks module tells apart two IDs of a
+// group of groups, which names range over and maps are keyed by, or ""
+// when it does not; an error is a glue whose hello does not list
+// module_symmetric, or that answered with one.
+func (c *Client) ModuleSymmetric(names, maps []string, groups [][]string) (string, error) {
+	if !c.Supports("module_symmetric") {
+		return "", errors.New("glue.Client.ModuleSymmetric: the glue does not answer module_symmetric")
+	}
+	why, err := c.symmetric(map[string]any{"op": "module_symmetric", "names": names, "maps": maps, "groups": groups})
+	if err != nil {
+		return "", fmt.Errorf("glue.Client.ModuleSymmetric: %w", err)
+	}
+	return why, nil
+}
+
+// symmetric is the answer to request, symmetric or module_symmetric: ""
+// when it is symmetric, or why not.
+func (c *Client) symmetric(request map[string]any) (string, error) {
+	var answer struct {
+		Symmetric *bool   `json:"symmetric"`
+		Why       string  `json:"why"`
+		Error     *string `json:"error"`
+	}
+	if err := c.request(request, &answer); err != nil {
+		return "", err
+	}
+	switch {
+	case answer.Error != nil:
+		return "", fmt.Errorf("an error: %s", *answer.Error)
+	case answer.Symmetric == nil:
+		return "", fmt.Errorf("the answer to %s says neither symmetric nor an error", request["op"])
+	case *answer.Symmetric:
+		return "", nil
+	case answer.Why == "":
+		return "", fmt.Errorf("the answer to %s is not symmetric but says no why", request["op"])
+	}
+	return answer.Why, nil
+}
+
 // Close ends the glue's input, which ends the glue, reads what it still
 // writes, so that it is not left blocked on a full pipe, and waits for it;
 // an error is a glue that did not end well.

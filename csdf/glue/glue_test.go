@@ -378,3 +378,90 @@ func TestDecideAndApplyAskWhatEnvironmentGivesEachFunction(t *testing.T) {
 		t.Errorf("want 6, got %v", doubled)
 	}
 }
+
+func TestSymmetricAsksTheGlueWhetherAnAtomTellsTheIDsApart(t *testing.T) {
+	type testCase struct {
+		Atom    string
+		WantWhy string
+	}
+	testCases := map[string]testCase{
+		"an atom comparing IDs":  {Atom: "$i == $j", WantWhy: ""},
+		"an atom ordering an ID": {Atom: "$i < $j", WantWhy: "argument 0 is ordered"},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			c, err := glue.Start(pythonGlue(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+
+			// Execute
+			why, err := c.Symmetric(wire(t, tc.Atom), []int{0, 1}, []int{}, [][]string{{"a", "b"}})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.WantWhy == "" && why != "" || !strings.Contains(why, tc.WantWhy) {
+				t.Errorf("want why holding %q, got %q", tc.WantWhy, why)
+			}
+		})
+	}
+}
+
+func TestSymmetricIsAnErrorOfAGlueThatDoesNotAnswerIt(t *testing.T) {
+	// Setup
+	c, err := glue.Start(checksServe(t, "examples/bmc/attempts/checks.py"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	// Execute
+	_, err = c.Symmetric(wire(t, "$i == $j"), []int{0, 1}, []int{}, [][]string{{"a", "b"}})
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "does not answer symmetric") {
+		t.Errorf("want an error saying the glue does not answer symmetric, got %v", err)
+	}
+}
+
+func TestModuleSymmetricAsksTheChecksModuleWhetherItTellsTheIDsApart(t *testing.T) {
+	type testCase struct {
+		Source  string
+		WantWhy string
+	}
+	testCases := map[string]testCase{
+		"a module counting IDs":   {Source: "TYPES = {\"ID\": [\"a\", \"b\"]}\nSYMMETRIC = [\"ID\"]\nINVARIANTS = {\"few\": lambda ids: len(ids) < 2}\n", WantWhy: ""},
+		"a module ordering an ID": {Source: "TYPES = {\"ID\": [\"a\", \"b\"]}\nSYMMETRIC = [\"ID\"]\nINVARIANTS = {\"low\": lambda ids: ids < 'c'}\n", WantWhy: "checks.py:3: ids is ordered"},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			checks := filepath.Join(t.TempDir(), "checks.py")
+			if err := os.WriteFile(checks, []byte(tc.Source), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			c, err := glue.Start(checksServe(t, checks))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+
+			// Execute
+			why, err := c.ModuleSymmetric([]string{"ids"}, []string{}, [][]string{{"a", "b"}})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.WantWhy == "" && why != "" || !strings.Contains(why, tc.WantWhy) {
+				t.Errorf("want why holding %q, got %q", tc.WantWhy, why)
+			}
+		})
+	}
+}
