@@ -80,7 +80,11 @@ edge. A start edge's function receives no state and no field and returns
 the initial states. An edge of a process with state variables and no post is refused in
 next-state-func mode, naming the edge: in predicate mode an omitted post
 lets every variable range over its type, and a next-state function has
-no such default (no frame rule), so the author names a function. The
+no such default (no frame rule), so the author names a function. An edge
+of a process with no state variables needs no post: it has no state to
+return, and when its event has no sent field to give it is the one
+successor; a post naming a function there is allowed, for a sent field
+the function gives. The
 parser elaborates `Begin` on the first edge above to
 
 ```
@@ -90,34 +94,55 @@ parser elaborates `Begin` on the first edge above to
 with v₁ … vₙ the process's state variables in declaration order. The
 sent fields the function gives are not declared: they are exactly the
 sent fields of the event that name no state variable (Fields), in the
-order of the event. A composing tool writes only the `@apply(…)` form,
-and reads either.
-
-**An edge naming an input function.** An input function is written in
-the guard, as the conjunct its meaning is (Input functions):
+order of the event. A composing tool writes only the `@apply(…)` form.
+An author writes only the name: an `@apply` written by hand in a
+diagram is refused, so an author has one spelling and the tools read
+their own form only in a CSDF a tool wrote. The full form a tool writes
+carries the declarations of the function (below):
 
 ```
-idle --> busy : start?job?prio ; @inputs(Jobs; job, prio) ∧ ${prio} > 0 ; Begin
+@apply(F; a₁, …, aₙ; o₁, …, oₖ; unchanged x, …; copies x ← y, …)
 ```
 
-`@inputs(G; f₁, …, fₖ)` says that the received fields f₁ … fₖ, in that
-order, are among the valuations G returns from the state before the
-step; G is given every state variable in declaration order, as for
-`transform`. It is one builtin of the clause language (docs/CLAUSE_DESIGN.md,
-Sketch of the syntax), like `@at`: the tools read its function name and
-its fields as free names (P2), rename the fields like any name (P3), and
-never read G. It is allowed in both post modes. On one edge:
+with the last two parts left out when empty.
 
-- each fᵢ is a received field of the event; a sent field, a state
-  variable or a name given twice is refused;
-- it is a top-level conjunct of the guard, not under ¬, ∨ or ∃, since
-  only there does it restrict what the checker enumerates;
-- two `@inputs` conjuncts give disjoint fields. Composition may conjoin
-  `@inputs` of two sides that share a field; the two are then joined on
-  it (Input functions).
+**A channel's input function.** An input function is declared per
+channel by a directive line of the `CSDF-OBSERVE` family:
 
-The `@inputs` builtin is the tools', not a predicate of a glue, so it is
-not among the builtins to be deprecated, as `@at` is not.
+```
+' CSDF-INPUTS start = Jobs; job, prio
+idle --> busy : start?job?prio ; ${prio} > 0 ; Begin
+```
+
+```
+inputs_line = inputs_marker channel *(HTAB / SP) "=" *(HTAB / SP) name *(HTAB / SP) ";" *(HTAB / SP) field *(*(HTAB / SP) "," *(HTAB / SP) field) *(HTAB / SP) LF
+inputs_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-INPUTS" 1*(HTAB / SP)
+```
+
+`CSDF-INPUTS c = G; f₁, …, fₖ` says that on every edge of the diagram
+whose event is on channel c, the received fields f₁ … fₖ, in that order,
+are among the valuations G returns from the state before the step; G is
+given every state variable in declaration order, as for `transform`. An
+edge that should allow fewer says so in its guard, which still filters.
+The line is matched as `observe_line` is. Refused, naming the line: a
+channel no edge of the diagram carries; a field that is not a received
+field of every edge on the channel; a field listed twice; two lines for
+one channel. It is allowed in both post modes.
+
+The parser attaches the declaration to every edge of the diagram on c as
+the guard conjunct `@inputs(G; f₁, …, fₖ)`, its meaning (Input
+functions). As with `@apply`, an author writes the directive, never
+`@inputs`, which is refused in a diagram; a composing tool writes the
+`@inputs` form into the guards of the CSDF it outputs and reads it back.
+The tools read its function name and its fields as free names (P2) and
+rename the fields with the edge like any name (P3), as a renaming apart,
+a field renaming of a sync and hiding do; they never read G. Composition
+conjoins the guards, so a synchronised step may carry `@inputs` of both
+sides on one field; the two are then joined on it (Input functions). A
+hidden field leaves its `@inputs`: the field is then a value the `tau`
+chooses from G's valuations. `@inputs` and `@apply` are the tools'
+builtins, not predicates of a glue, and are not among the builtins to be
+deprecated, as `@at` is not.
 
 **`unchanged` and `copies`.** Declarations are directive lines of the
 diagram whose edges name the function, keyed by the function, in the
@@ -144,9 +169,12 @@ followed by a tab or a space, outside an ignore region, and only tabs and
 spaces separate. A name declared twice for one function, a variable that
 is no state variable of the diagram, a function no edge of the diagram
 names, and a variable both unchanged and a copy target are refused. Each
-directive applies to every edge of the diagram naming the function. A
-composing tool renames the variables with the process and carries the
-lines into its output, as it carries `CSDF-OBSERVE`.
+directive applies to every edge of the diagram naming the function. The
+parser moves the declarations into each `@apply` it elaborates, as its
+`unchanged` and `copies` parts, and a composing tool writes them only
+there, renamed with the term's names, never as directive lines. A
+declaration is thus a property of one term, and two diagrams naming
+their functions alike cannot mix their declarations.
 
 ### Next-state functions
 
@@ -398,11 +426,11 @@ false.
 ### Protocol
 
 A next-state function is asked with one optional request of protocol 3, answered
-by a glue whose hello supports it. `edge` is the name of the function the
-edge names, `Begin` in `idle --> busy : start?job ; true ; Begin`:
+by a glue whose hello supports it. `function` is the name of the
+function, `Begin` in `idle --> busy : start?job ; true ; Begin`:
 
 ```
-{"op": "transform", "edge": NAME, "values": [[VALUE, ...], ...]}
+{"op": "transform", "function": NAME, "values": [[VALUE, ...], ...]}
 -> {"results": [[[VALUE, ...], ...], ...]}
 ```
 
@@ -412,7 +440,7 @@ result is, per call, the list of complete states after the step, each
 the state variables in that order, then the sent fields the next-state function
 gives in order. The Go glue compiles next-state functions in process and makes no
 request (docs/GO_GLUE.md, Compilation). An optional request
-`{"op": "analysis", "edge": NAME}` → `{"reads": [INDEX, ...],
+`{"op": "analysis", "function": NAME}` → `{"reads": [INDEX, ...],
 "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}` gives the
 result of the glue's pass; the Go glue answers it at compile time.
 
@@ -455,12 +483,13 @@ step to the list of valuations of some of the edge's received fields:
     G : x ↦ [f₁, f₂, …]
 
 - An input function may be given only for a received field no other process
-  sends: an input from the environment. The condition is checked on the
-  composed model, the one the checker walks, since whether another process
-  sends a field is known only after composition. A field another process
-  sends takes the sender's value, and the receiver's guard filters it;
+  sends: an input from the environment. A field another process sends
+  takes the sender's value, and the receiver's guard filters it;
   restricting it would block a sync and report a deadlock that does not
-  exist.
+  exist. Whether another process sends a field is known only after
+  composition, so the rule is checked there: a composing tool, and the
+  checker on the model it walks, refuse an `@inputs` on a field another
+  side sends with exit 2, naming the channel, the field and the function.
 - The guard still filters: a step is taken for a valuation G returns for
   which the guard holds. What G returns is part of the model's meaning,
   not an optimisation: returning fewer valuations than the guard allows is
@@ -480,7 +509,7 @@ step to the list of valuations of some of the edge's received fields:
   valuation the guard allows: returning fewer is the author's abstraction,
   not a fault.
 - It is asked with an optional request of protocol 3 of its own,
-  `{"op": "inputs", "edge": NAME, "values": [[VALUE, ...], ...]}` →
+  `{"op": "inputs", "function": NAME, "values": [[VALUE, ...], ...]}` →
   `{"results": [[[VALUE, ...], ...], ...]}`: per state before the step,
   given as for `transform`, the valuations of the fields it gives, in the
   order of the event. The Go glue compiles it in process.
@@ -542,7 +571,8 @@ uses include:
   or writing anything;
 - returning a value outside its variable's or field's type;
 - an `unchanged` or `copies` declaration the function does not keep;
-- narrowing with an input function a field another process sends.
+- a SYMMETRIC type whose IDs a function tells apart where no check
+  caught it: the result of the check is then implementation-defined.
 
 The tools check only what they cheaply can (Lint) and never forbid a use
 by design: a check that finds nothing is no proof that the precondition
@@ -558,26 +588,25 @@ A lint is in three layers, by who can see the fault.
 
 Language-neutral, reading the diagrams and the names only:
 
-- an `@inputs` field another process sends in the composed model (the
-  diagrams given together, or a CSDF a composing tool wrote), which would
-  block a sync;
+- an input function on a field another process sends in the composed
+  model (the diagrams given together, or a CSDF a composing tool wrote),
+  reported as the composing tool refuses it (Input functions);
 - mixed modes: two diagrams, or a diagram and the option, recording
   different post modes; a post that is not a name in next-state-func
-  mode; an `@apply` in predicate mode;
-- the names of a next-state function against the diagram: `CSDF-UNCHANGED`
-  and `CSDF-COPIES` naming a variable the diagram has not or a function
-  no edge names; `@inputs` naming a field the event does not receive, or
-  not at the top level of the guard; and, when the glue's pass is at hand
-  (`analysis`), its reads, unchanged and copies against the diagram's
-  variables, and its declarations contradicting it.
+  mode; an `@apply` or `@inputs` written by hand;
+- the names against the diagram: `CSDF-UNCHANGED` and `CSDF-COPIES`
+  naming a variable the diagram has not or a function no edge names;
+  `CSDF-INPUTS` naming a channel no edge carries or a field an edge of
+  the channel does not receive.
 
 ### Delegated to the glue
 
-The optional `lint` request of protocol 3 is extended to functions, with
-the role saying which kind:
+A separate optional request of protocol 3, `lint_function`, listed on
+its own in the hello's `supports`, lints a function; the atom `lint` is
+unchanged:
 
 ```
-{"op": "lint", "function": NAME, "role": "next-state" | "inputs",
+{"op": "lint_function", "function": NAME, "kind": "next-state" | "inputs",
  "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}
 -> {"ok": true}, or {"ok": false, "why": MESSAGE}
 ```
@@ -594,9 +623,10 @@ The glue answers as far as it can tell without values:
 - the declared `unchanged` and `copies` against the variables the
   function writes.
 
-A glue whose hello does not support `lint` is not asked, and these
-checks are skipped, as for atoms. The answer is advice, like the atom
-lint: `ok` is no proof.
+Where the glue answers `analysis`, csdflint also checks its reads,
+unchanged and copies against the diagram's variables and the declarations.
+A glue whose hello supports neither is not asked, and these checks are
+skipped. The answer is advice: `ok` is no proof.
 
 ### At run time
 
@@ -607,12 +637,3 @@ stops with the violation:
 - a returned state breaking an `unchanged` or `copies` declaration;
 - a function telling IDs apart, tested by renaming sample inputs when
   the check starts (Symmetry); a sample is no proof.
-
-
-Open questions
---------------
-
-1. **Names across diagrams.** A function name is the glue's, one name
-   space for the model. Whether two diagrams composed together may name
-   two different functions alike, and so whether a composing tool
-   renames function names apart, is left until a model needs it.

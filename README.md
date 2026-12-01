@@ -1185,8 +1185,8 @@ The checker relies on a precondition: a clause, an atom or environment
 function of a glue, and the arguments of a builtin are pure and raise
 nothing. A model that breaks it has no defined result. Next-state and
 input functions are under it too, and so are the uses of them that break
-the semantics, such as telling IDs apart, reading beyond their inputs or
-narrowing a field another process sends; the tools check what they
+the semantics, such as telling IDs apart or reading beyond their inputs;
+the tools check what they
 cheaply can and forbid none of them (docs/NEXT_STATE_FUNCTIONS.md,
 Precondition). A step is then
 taken for exactly the values evaluating the guard in full holds of, but
