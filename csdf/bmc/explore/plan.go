@@ -428,19 +428,16 @@ func (p *plan) rangingOf(prefix []*value.Value) map[string]*value.Value {
 	return out
 }
 
-// params are the values of the fields of e the prefix of the levels and
-// the steps have bound.
-func (p *plan) params(e *edge, prefix []*value.Value, bound map[string]*value.Value) map[string]*value.Value {
-	r := p.rangingOf(prefix)
-	for f, s := range p.records {
-		r[read{name: f}.key()] = assembleRecord(s, r, nil, false)
-	}
+// params are the values of the fields of e the levels, by rngs as
+// rangingOf gives them, and the steps have bound.
+func (p *plan) params(e *edge, rngs, bound map[string]*value.Value) map[string]*value.Value {
 	out := map[string]*value.Value{}
 	for _, f := range e.received() {
-		k := read{name: f}.key()
-		if v, ok := r[k]; ok {
+		if s, ok := p.records[f]; ok {
+			out[f] = assembleRecord(s, rngs, nil, false)
+		} else if v, ok := rngs[f]; ok {
 			out[f] = v
-		} else if v, ok := bound[k]; ok {
+		} else if v, ok := bound[f]; ok {
 			out[f] = v
 		}
 	}
@@ -516,10 +513,10 @@ func (pl *planner) inType(e *edge, f string, v *value.Value, at path) (bool, err
 }
 
 // stepHolds says whether the i-th conjunct of e's guard holds of before,
-// the state with the fields the prefix and the steps before bound: an
-// equality that binds computes its term and adds what it binds to bound,
-// and the field to before (csdfbmc/explore.py, _step).
-func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, prefix []*value.Value, bound, before map[string]*value.Value) (bool, error) {
+// the state with the fields the levels, by rngs, and the steps before
+// bound: an equality that binds computes its term and adds what it binds
+// to bound, and the field to before (csdfbmc/explore.py, _step).
+func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs, bound, before map[string]*value.Value) (bool, error) {
 	if b == nil {
 		ok, err := pl.ev.holds(e.guard[i:i+1], scope{before: before})
 		if err != nil {
@@ -543,7 +540,7 @@ func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, prefix []*value.V
 		return true, nil
 	}
 	bound[b.key] = v
-	before[b.field] = p.partsSoFar(b.field, p.rangingOf(prefix), bound)
+	before[b.field] = p.partsSoFar(b.field, rngs, bound)
 	if p.lastPart[b.field] == i {
 		if ok, err := pl.inType(e, b.field, before[b.field], nil); err != nil || !ok {
 			return false, err
@@ -565,8 +562,8 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	}
 	stepAt := func(group [][2]int) stepFn {
 		return func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, error) {
-			params := p.params(e, prefix, bound)
 			rngs := p.rangingOf(prefix)
+			params := p.params(e, rngs, bound)
 			for f := range p.lastPart {
 				if _, ok := params[f]; !ok {
 					params[f] = p.partsSoFar(f, rngs, bound)
@@ -575,7 +572,7 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			before := pl.m.before(sid, vars, params)
 			for _, g := range group {
 				s := p.steps[g[1]]
-				ok, err := pl.stepHolds(e, p, s.place, s.b, prefix, bound, before)
+				ok, err := pl.stepHolds(e, p, s.place, s.b, rngs, bound, before)
 				if err != nil || !ok {
 					return nil, err
 				}
@@ -620,7 +617,7 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		}
 	}
 	return prunedProduct(levels, steps, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
-		return yield(p.params(e, prefix, bound))
+		return yield(p.params(e, p.rangingOf(prefix), bound))
 	})
 }
 
