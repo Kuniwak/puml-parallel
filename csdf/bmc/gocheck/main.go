@@ -61,16 +61,9 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 	fs.BoolVar(&o.all, "all", false, "list every finding instead of one per shape with a count")
 	fs.BoolVar(&o.cone, "cone", false, "leave out the variables outside the cone of influence: fewer states, the same findings")
 	fs.BoolVar(&o.por, "por", false, "take the transitions of an instance that moves independently alone: fewer states, the same findings")
-	var positional []string
-	for {
-		if err := fs.Parse(args); err != nil {
-			return nil, err
-		}
-		if fs.NArg() == 0 {
-			break
-		}
-		positional = append(positional, fs.Arg(0))
-		args = fs.Args()[1:]
+	positional, err := parseInterspersed(fs, args)
+	if err != nil {
+		return nil, err
 	}
 	switch len(positional) {
 	case 0:
@@ -83,11 +76,31 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 	return o, nil
 }
 
+// parseInterspersed parses args by fs, the flags before, between and
+// after the positional arguments, which it gives in order.
+func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
+	var positional []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		if fs.NArg() == 0 {
+			return positional, nil
+		}
+		positional = append(positional, fs.Arg(0))
+		args = fs.Args()[1:]
+	}
+}
+
 // Main is csdfbmc on args with the side atoms and module answer by, its
 // output written to stdout and stderr; the exit status: 0 when the walk
 // found nothing, 1 when it found a deadlock or a broken invariant, 2 when
-// it could not walk.
+// it could not walk. With the first argument next, it is csdfbmc next on
+// the rest (mainNext).
 func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module checks.Module) int {
+	if len(args) > 0 && args[0] == "next" {
+		return mainNext(args[1:], stdout, stderr, atoms, module)
+	}
 	o, err := parse(args, stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)

@@ -4,8 +4,8 @@ What a REPL asks the checker at a value prompt: with --initial, the values of
 the start state the clauses admit; with --state and --edge, the values after
 the N-th outgoing edge (in the diagram's order) of the given state, per
 parameter valuation. The state is a runtime state as csdfrepl and csdfreplcmd
-print it ({"state_id": ..., "values": [{"name": ..., "value": ...}, ...]}),
-or just the array of values in declaration order. Prints
+print it ({"state_id": ..., "values": [{"name": ..., "value": ...}, ...]}).
+Prints
 {"candidates": [{"params": {...}, "values": [...]}, ...]} and exits 0; exits
 2 when the inputs cannot be read.
 """
@@ -33,7 +33,7 @@ def main(argv=None, explorers: Callable[[argparse.Namespace], AbstractContextMan
     ap = argparse.ArgumentParser(prog="csdfbmc next", description=__doc__.split("\n\n")[1])
     add_inputs(ap)
     ap.add_argument("--initial", action="store_true", help="the values of the start state")
-    ap.add_argument("--state", metavar="JSON", help="the current state, as a runtime state or an array of values")
+    ap.add_argument("--state", metavar="JSON", help="the current state, as a runtime state")
     ap.add_argument("--edge", metavar="N", type=int, help="the outgoing edge taken, numbered from 0 in the diagram's order")
     a = ap.parse_args(argv)
     if a.initial == (a.state is not None or a.edge is not None) or (a.state is None) != (a.edge is None):

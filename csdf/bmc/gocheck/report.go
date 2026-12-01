@@ -7,7 +7,6 @@ package gocheck
 import (
 	"fmt"
 	"io"
-	"strconv"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
@@ -185,14 +184,14 @@ func WriteJSON(w io.Writer, r *explore.Result, rep Report) {
 	b.WriteString(`], "bound_reached": [`)
 	for i, x := range r.BoundReached {
 		sep(&b, i)
-		b.WriteString(`{"witness": ` + jsonString(x.Witness) + ", ")
+		b.WriteString(`{"witness": ` + value.QuoteJSON(x.Witness) + ", ")
 		writeAt(&b, x.Finding, rep)
 		b.WriteString("}")
 	}
 	b.WriteString(`], "violations": [`)
 	for i, v := range r.Violations {
 		sep(&b, i)
-		b.WriteString(`{"invariant": ` + jsonString(v.Invariant) + ", ")
+		b.WriteString(`{"invariant": ` + value.QuoteJSON(v.Invariant) + ", ")
 		writeAt(&b, v.Finding, rep)
 		b.WriteString("}")
 	}
@@ -209,7 +208,7 @@ func writeStrings(b *strings.Builder, ss []string) {
 	b.WriteString("[")
 	for i, s := range ss {
 		sep(b, i)
-		b.WriteString(jsonString(s))
+		b.WriteString(value.QuoteJSON(s))
 	}
 	b.WriteString("]")
 }
@@ -222,104 +221,25 @@ func sep(b *strings.Builder, i int) {
 
 // writeAt writes the "at" and "trace" of f.
 func writeAt(b *strings.Builder, f explore.Finding, rep Report) {
-	b.WriteString(`"at": {"state": ` + jsonString(f.State) + `, "values": [`)
+	b.WriteString(`"at": {"state": ` + value.QuoteJSON(f.State) + `, "values": [`)
 	for i, v := range f.Values {
 		sep(b, i)
-		writeValue(b, v)
+		value.WriteJSON(b, v)
 	}
 	b.WriteString("]")
 	if len(rep.Ghosts) > 0 {
 		b.WriteString(`, "ghosts": {`)
 		for i, n := range rep.Ghosts {
 			sep(b, i)
-			b.WriteString(jsonString(n) + ": ")
-			writeValue(b, f.Ghosts[i])
+			b.WriteString(value.QuoteJSON(n) + ": ")
+			value.WriteJSON(b, f.Ghosts[i])
 		}
 		b.WriteString("}")
 	}
 	b.WriteString(`}, "trace": [`)
 	for i, e := range f.Trace {
 		sep(b, i)
-		b.WriteString(jsonString(e))
+		b.WriteString(value.QuoteJSON(e))
 	}
 	b.WriteString("]")
-}
-
-// writeValue writes v as csdfbmc.values.encode carries it in JSON: a map
-// as an object keyed by Python's str of each key, in the order it was
-// built; a tuple and a set as an array; a rec as {"at", "fields"}; a
-// value left out as {"left_out": true}.
-func writeValue(b *strings.Builder, v *value.Value) {
-	switch v.Kind() {
-	case value.KindNull:
-		b.WriteString("null")
-	case value.KindLeftOut:
-		b.WriteString(`{"left_out": true}`)
-	case value.KindBool:
-		b.WriteString(strconv.FormatBool(v.Truth()))
-	case value.KindInt:
-		b.WriteString(v.String())
-	case value.KindFloat:
-		b.WriteString(value.PythonFloat(v.Float64()))
-	case value.KindString:
-		b.WriteString(jsonString(v.Str()))
-	case value.KindTuple, value.KindSet:
-		b.WriteString("[")
-		i := 0
-		for e := range v.Elems() {
-			sep(b, i)
-			writeValue(b, e)
-			i++
-		}
-		b.WriteString("]")
-	case value.KindRec:
-		b.WriteString(`{"at": ` + jsonString(v.State()) + `, "fields": `)
-		writeValue(b, v.Fields())
-		b.WriteString("}")
-	case value.KindMap:
-		b.WriteString("{")
-		i := 0
-		for k, x := range v.InOrder() {
-			sep(b, i)
-			b.WriteString(jsonString(value.PythonStr(k)) + ": ")
-			writeValue(b, x)
-			i++
-		}
-		b.WriteString("}")
-	default:
-		b.WriteString(jsonString(v.String()))
-	}
-}
-
-// jsonString is s as Python's json.dumps writes it with ensure_ascii
-// false.
-func jsonString(s string) string {
-	var b strings.Builder
-	b.WriteByte('"')
-	for _, r := range s {
-		switch r {
-		case '"':
-			b.WriteString(`\"`)
-		case '\\':
-			b.WriteString(`\\`)
-		case '\n':
-			b.WriteString(`\n`)
-		case '\r':
-			b.WriteString(`\r`)
-		case '\t':
-			b.WriteString(`\t`)
-		case '\b':
-			b.WriteString(`\b`)
-		case '\f':
-			b.WriteString(`\f`)
-		default:
-			if r < 0x20 {
-				fmt.Fprintf(&b, `\u%04x`, r)
-			} else {
-				b.WriteRune(r)
-			}
-		}
-	}
-	b.WriteByte('"')
-	return b.String()
 }

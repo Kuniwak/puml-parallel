@@ -3,6 +3,7 @@ package explore
 import (
 	"fmt"
 	"maps"
+	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
@@ -238,5 +239,19 @@ func (m *Model) before(sid string, vars []*value.Value, params map[string]*value
 		out[n] = vars[i]
 	}
 	maps.Copy(out, params)
+	return out
+}
+
+// Vars are the variables of the state sid, in declaration order: the
+// order of the values Next takes and gives.
+func (m *Model) Vars(sid string) []string { return slices.Clone(m.vars[sid]) }
+
+// OutDsts are the destinations of the outgoing edges of the state sid, in
+// the diagram's order: the edges Next numbers.
+func (m *Model) OutDsts(sid string) []string {
+	out := make([]string, len(m.out[sid]))
+	for i, e := range m.out[sid] {
+		out[i] = m.edges[e].dst
+	}
 	return out
 }

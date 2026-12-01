@@ -420,14 +420,39 @@ of them: `states`, `truncated`, `bound`, `deadlocks`, `bound_reached`,
 nor give the replay of a finding. Its exit status is csdfbmc's: 0, 1 when
 it found a deadlock or a broken invariant, 2 when it could not walk.
 
+It also answers what a REPL asks at a value prompt, as `csdfbmc next`
+does:
+
+```
+csdfbmc-go next <diagram.json> (--initial | --state JSON --edge N) [--env NAME=true|false]...
+```
+
+With `--initial`, the values of the start state the start post admits;
+with `--state` and `--edge`, the values after the N-th outgoing edge (in
+the diagram's order) of the runtime state as csdfrepl prints it
+(`{"state_id": ..., "values": [{"name": ..., "value": ...}, ...]}`), per
+value of the fields of its event. A value of the state is read back as
+the value of its type `TYPES` lists with the same JSON, so that an array
+is read as the set it encodes. The ghosts are not read and their updates
+not evaluated, since the candidates do not show them. It prints
+`{"candidates": [{"params": {...}, "values": [...]}, ...]}`, each value as
+csdfbmc encodes it, the order of the candidates and of the keys of an
+object unspecified, and exits 0; it exits 2 when the inputs
+cannot be read. The answer is the function `inprocess.Candidates`, of the
+diagram's bytes, the table, the module and an `inprocess.Query`, which
+reads no file and starts no process (`explore.Initial`, `explore.Next`);
+`inprocess.ParseRuntimeState` reads a runtime state and
+`inprocess.WriteCandidates` writes the answer.
+
 `csdfbmc go`, experimental, compiles (or finds) the executable and runs it:
 
 ```
-csdfbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
+csdfbmc go [-go CMD] [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir> <module-dir> [checker options]
 ```
 
-with the diagram and the checker options, its standard streams and its
-exit status passed through. It builds with the go command `-go` names,
+with `next` when given, the diagram and the checker options, its standard
+streams and its exit status passed through: `csdfbmc go ... next ...`
+answers what `csdfbmc next` answers, as `csdfbmc next` follows `csdfbmc`. It builds with the go command `-go` names,
 else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfbmc-go` under
 `$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another;
 `-source` names the file the diagram is written in, which a compile error
