@@ -32,19 +32,28 @@ func python(t *testing.T) string {
 // watched: a run still going a minute before the test binary's deadline
 // writes every thread's traceback to its standard error and exits, so a hang
 // names where it waits instead of being killed silently. Its pool workers,
-// watched too, write theirs a few seconds before, and how each ends.
+// watched too, write theirs workersAhead before, and how each ends.
 func pythonCommand(t *testing.T, args []string) *exec.Cmd {
 	t.Helper()
 	seconds := secondsLeft(t)
 	cmd := exec.Command(python(t), watched(seconds, args)...)
-	workerDeadline := time.Now().Add(time.Duration(seconds*float64(time.Second)) - 5*time.Second)
-	cmd.Env = append(os.Environ(), "CSDFBMC_WORKER_DEADLINE="+strconv.FormatFloat(float64(workerDeadline.UnixNano())/1e9, 'f', 3, 64))
+	workers := time.Now().Add(time.Duration(seconds*float64(time.Second)) - workersAhead)
+	cmd.Env = append(os.Environ(), "CSDFBMC_WORKER_DEADLINE="+unixSeconds(workers))
 	// A process python3 leaves behind holding its output, such as a pool
 	// worker in a session of its own, would keep the output open, and
 	// hide the watchdog's tracebacks with it, until the test binary's
 	// deadline.
 	cmd.WaitDelay = 10 * time.Second
 	return cmd
+}
+
+// workersAhead is how long before python3 its pool workers write their
+// tracebacks, so that python3 is still there to wait for them.
+const workersAhead = 5 * time.Second
+
+// unixSeconds is t as Python's time.time() gives it.
+func unixSeconds(t time.Time) string {
+	return strconv.FormatFloat(float64(t.UnixMicro())/1e6, 'f', 6, 64)
 }
 
 // secondsLeft is how long a run may take: until a minute before the test

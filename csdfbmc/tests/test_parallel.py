@@ -118,47 +118,34 @@ class EndedTest(unittest.TestCase):
         self.assertNotIn("Exception ignored", done.stderr)
 
 
-# A worker past the deadline the tests give it (CSDFBMC_WORKER_DEADLINE),
-# then stopped by the pool's SIGTERM.
-_PAST_ITS_DEADLINE = """
-import os, signal, time
+# A worker watched until the deadline in argv[1], "" for none, then stopped
+# by the pool's SIGTERM.
+_WATCHED = """
+import os, signal, sys, time
 from csdfbmc import parallel
-parallel._watch()
-signal.signal(signal.SIGTERM, parallel._ended)
-time.sleep(2)
+parallel._watch(float(sys.argv[1]) if sys.argv[1] else None)
+time.sleep(1)
 os.kill(os.getpid(), signal.SIGTERM)
 time.sleep(5)
 """
 
 
 class WatchTest(unittest.TestCase):
-    def run_past_its_deadline(self, env):
+    def test_a_worker_watched_writes_where_it_waits_and_how_it_ends(self):
         import subprocess
         import sys
         repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        return subprocess.run([sys.executable, "-E", "-s", "-B", "-c", _PAST_ITS_DEADLINE], cwd=repo, env=env,
-                              capture_output=True, text=True, timeout=30)
+        tests = {
+            "past its deadline": ("0", r"most recent call first(.|\n)*"
+                                       r"csdfbmc worker \d+: SIGTERM\ncsdfbmc worker \d+: glue killed\n$"),
+            "not watched": ("", r"^$"),
+        }
+        for name, (by, expected) in tests.items():
+            with self.subTest(name):
+                # Execute
+                done = subprocess.run([sys.executable, "-E", "-s", "-B", "-c", _WATCHED, by], cwd=repo,
+                                      capture_output=True, text=True, timeout=30)
 
-    def test_a_watched_worker_writes_where_it_waits_and_how_it_ends(self):
-        # Setup
-        import time
-        env = {**os.environ, "CSDFBMC_WORKER_DEADLINE": str(time.time() + 1)}
-
-        # Execute
-        done = self.run_past_its_deadline(env)
-
-        # Assert
-        self.assertEqual(128 + 15, done.returncode, done.stderr)
-        self.assertIn("most recent call first", done.stderr)
-        self.assertRegex(done.stderr, r"csdfbmc worker \d+: SIGTERM\ncsdfbmc worker \d+: exiting\n")
-
-    def test_a_worker_not_watched_writes_nothing(self):
-        # Setup
-        env = {k: v for k, v in os.environ.items() if k != "CSDFBMC_WORKER_DEADLINE"}
-
-        # Execute
-        done = self.run_past_its_deadline(env)
-
-        # Assert
-        self.assertEqual(128 + 15, done.returncode, done.stderr)
-        self.assertEqual("", done.stderr)
+                # Assert
+                self.assertEqual(128 + 15, done.returncode, done.stderr)
+                self.assertRegex(done.stderr, expected)
