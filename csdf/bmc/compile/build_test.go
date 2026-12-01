@@ -170,3 +170,24 @@ func TestBuildCompilesWebAssemblyWhenAskedApartFromTheExecutable(t *testing.T) {
 		t.Errorf("%s is no WebAssembly module", wasm)
 	}
 }
+
+func TestWasmExecIsTheGlueOfTheGoCommandUnderLibWasm(t *testing.T) {
+	// Setup
+	b := builder(t, t.TempDir())
+	root, err := exec.Command(b.Go, "env", "GOROOT").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(root)), "lib", "wasm", "wasm_exec.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := b.WasmExec()
+
+	// Assert
+	if err != nil || string(got) != string(want) {
+		t.Errorf("WasmExec() = %d bytes, %v; want the %d of lib/wasm/wasm_exec.js", len(got), err, len(want))
+	}
+}

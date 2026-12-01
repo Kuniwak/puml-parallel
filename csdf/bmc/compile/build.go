@@ -193,6 +193,21 @@ func (b Builder) goEnv() (goVersion, error) {
 	return v, nil
 }
 
+// WasmExec is the wasm_exec.js of b's go command, which runs what it
+// builds for WebAssembly: lib/wasm/wasm_exec.js of its GOROOT, where Go
+// keeps it since 1.24, older than the Go go.mod requires.
+func (b Builder) WasmExec() ([]byte, error) {
+	v, err := b.goEnv()
+	if err != nil {
+		return nil, fmt.Errorf("compile.WasmExec: %w", err)
+	}
+	bs, err := os.ReadFile(filepath.Join(v.root, "lib", "wasm", "wasm_exec.js"))
+	if err != nil {
+		return nil, fmt.Errorf("compile.WasmExec: %w", err)
+	}
+	return bs, nil
+}
+
 // sources are the checker's sources but its tests, by path, sorted.
 func (b Builder) sources() ([]genFile, error) {
 	var out []genFile
