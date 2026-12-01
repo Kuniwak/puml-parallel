@@ -177,7 +177,7 @@ test("a promoted diagram offers its blocks and groups the transitions by family"
 
 // A checker that suggests {} to start with and, 20 ms after it is asked,
 // no values after any transition.
-const SAYING_NONE = fakeChecker({ initial: [{ params: {}, values: [{}] }], next: [], delayMs: 20 });
+const SAYING_NONE = fakeChecker({ initial: [{ params: {}, values: [{}] }], next: [], delayMs: 20, record: () => {} });
 
 test("a group of the list stays as the user left it while the checker refuses its transitions, counting those not refused among all it holds, faint when none is left", async () => {
   // Setup
@@ -212,7 +212,7 @@ for (const [name, checker, settled, count, group, button] of [
     // Setup
     const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg", {
       args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"],
-      beforeParse: fakeChecker({ initial: [{ params: {}, values: [{}] }], ...checker }),
+      beforeParse: fakeChecker({ initial: [{ params: {}, values: [{}] }], record: () => {}, ...checker }),
     });
     await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
 
@@ -246,7 +246,7 @@ const MANY_START = [{ params: {}, values: [{ i1: { at: "itemB", fields: {} }, i2
 async function openedMany(checker) {
   const page = await Page.open(...MANY, {
     args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"],
-    beforeParse: fakeChecker({ initial: MANY_START, ...checker }),
+    beforeParse: fakeChecker({ initial: MANY_START, record: () => {}, ...checker }),
   });
   await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
   page.byId("suggestion-0").click();
@@ -283,7 +283,7 @@ test("a closed group the user opens while the checker answers says in its summar
 test("a closed group the user opens has its transitions asked of before the others not answered for yet", async () => {
   // Setup
   const asked = [];
-  const { page, inner } = await openedMany({ next: [], delayMs: 20, asked });
+  const { page, inner } = await openedMany({ next: [], delayMs: 20, record: (edge) => asked.push(edge) });
   const group = inner[inner.length - 1];
   const index = () => Number(group.querySelector("[data-transition]").dataset.transition);
 
