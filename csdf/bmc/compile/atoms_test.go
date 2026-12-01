@@ -62,7 +62,7 @@ func TestGenerateAtomsWritesGoOfEachAtomAtItsSourceLine(t *testing.T) {
 
 func TestGenerateAtomsCallsEachInputFunctionOfItsInputsAtItsSourceLine(t *testing.T) {
 	// Setup
-	inputs := []Input{{Function: "Jobs", Inputs: 2, File: "d.puml", Line: 9}, {Function: "Start", File: "d.puml", Line: 12}}
+	inputs := []Input{{Function: "Jobs", Inputs: 2, File: "d.puml", Line: 9}, {Function: "Start", File: "d.puml", Line: 12}, {Function: "Promoted", Inputs: 1, File: "d.puml"}}
 
 	// Execute
 	src, err := GenerateAtoms(nil, inputs)
@@ -77,6 +77,7 @@ func TestGenerateAtomsCallsEachInputFunctionOfItsInputsAtItsSourceLine(t *testin
 	for _, want := range []string{
 		"func csdfInput0(_0, _1 *value.Value) *value.Value {\n//line d.puml:9\n\treturn Jobs(_0, _1)",
 		"func csdfInput1() *value.Value {\n//line d.puml:12\n\treturn Start()",
+		"func csdfInput2(_0 *value.Value) *value.Value {\n\treturn Promoted(_0)",
 		`inputs["Jobs"] = func(ins []*value.Value) (out [][]*value.Value, err error) {`,
 		`defer CatchAll(&err, "d.puml:9: the input function Jobs")`,
 		"return inprocess.Valuations(csdfInput0(ins[0], ins[1])), nil",

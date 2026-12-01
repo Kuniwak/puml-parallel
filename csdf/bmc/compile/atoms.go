@@ -264,8 +264,13 @@ func at(r *value.Value, views ...string) bool { return At(r, views...) }
 			sig = strings.Join(params, ", ") + " *value.Value"
 		}
 		w.printf("\nfunc csdfInput%d(%s) *value.Value {\n", i, sig)
-		w.printf("//line %s\n\treturn %s(%s)\n", in.where(), in.Function, strings.Join(params, ", "))
-		w.back()
+		call := fmt.Sprintf("%s(%s)", in.Function, strings.Join(params, ", "))
+		if in.Line > 0 {
+			w.printf("//line %s\n\treturn %s\n", in.where(), call)
+			w.back()
+		} else {
+			w.printf("\treturn %s\n", call)
+		}
 		w.printf("}\n")
 	}
 	w.printf("\n// CsdfAtoms are the atoms compiled, by their key.\nfunc CsdfAtoms() inprocess.Atoms {\n\tguards := map[string]inprocess.Guard{}\n\tposts := map[string]inprocess.Post{}\n\tinputs := map[string]inprocess.Input{}\n")

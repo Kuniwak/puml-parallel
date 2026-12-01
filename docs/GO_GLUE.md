@@ -188,8 +188,10 @@ variable written after it is set), or read the clock or the outside world.
 
 An input function (docs/NEXT_STATE_FUNCTIONS.md, Input functions), named
 by a `CSDF-INPUTS` line, is a function of the definitions of that name,
-as in csdfbmc.python_glue. It takes the state variables of the edge's
-source, in declaration order, and returns the collection of its
+as in csdfbmc.python_glue. It takes the values of the inputs of its
+`@inputs`, each term evaluated: the state variables of the edge's
+source, in declaration order, or, promoted, the variables of the instance
+the received ID names (`m[k].n`). It returns the collection of its
 valuations, each a collection of the values of the fields it gives, in
 the order the line lists them:
 

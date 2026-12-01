@@ -105,36 +105,43 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExampleInPython(t *testing.T) {
 }
 
 func TestTheExecutableFindsWhatCsdfbmcFindsOfAnInputFunctionInPython(t *testing.T) {
-	// Setup: testdata/lanes is csdf/bmc/explore/testdata/lanes in the Go glue.
+	// Each of testdata is an example of csdf/bmc/explore/testdata in the
+	// Go glue: its source, and the example's diagram and checks module.
+	examples := map[string]struct{ source, diagram, checks string }{
+		"lanes":    {"LANES.puml", "csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py"},
+		"promoted": {"INPUTS.puml", "csdf/bmc/explore/testdata/INPUTS.json", "examples/bmc/inputs/checks.py"},
+	}
 	python, err := exec.LookPath("python3")
 	if err != nil {
 		t.Skip("python3 is not on the PATH")
 	}
-	in := Inputs{File: "testdata/lanes/LANES.puml", Defs: "testdata/lanes/defs", Module: "testdata/lanes/module"}
-	if in.Diagram, err = os.ReadFile("testdata/lanes/diagram.json"); err != nil {
-		t.Fatal(err)
-	}
-	exe, err := builder(t, filepath.Join(cacheRoot, "lanes")).Build(in)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for name, flags := range reductionArgs {
-		t.Run(name, func(t *testing.T) {
-			checks := "csdf/bmc/explore/testdata/lanes/lanes_checks.py"
-			py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", "csdf/bmc/explore/testdata/LANES.json", checks,
-				"--evaluator-module", "csdfbmc.python_glue " + checks, "--json"}, flags...)...)
-			py.Dir = "../../.."
-			want := verdictOf(t, py).compacted(t)
+	for example, ex := range examples {
+		dir := filepath.Join("testdata", example)
+		in := Inputs{File: filepath.Join(dir, ex.source), Defs: filepath.Join(dir, "defs"), Module: filepath.Join(dir, "module")}
+		if in.Diagram, err = os.ReadFile(filepath.Join(dir, "diagram.json")); err != nil {
+			t.Fatal(err)
+		}
+		exe, err := builder(t, filepath.Join(cacheRoot, example)).Build(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, flags := range reductionArgs {
+			t.Run(example+" "+name, func(t *testing.T) {
+				py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", ex.diagram, ex.checks,
+					"--evaluator-module", "csdfbmc.python_glue " + ex.checks, "--json"}, flags...)...)
+				py.Dir = "../../.."
+				want := verdictOf(t, py).compacted(t)
 
-			// Execute
-			got := verdictOf(t, exec.Command(exe, append([]string{"testdata/lanes/diagram.json", "--json"}, flags...)...)).compacted(t)
+				// Execute
+				got := verdictOf(t, exec.Command(exe, append([]string{filepath.Join(dir, "diagram.json"), "--json"}, flags...)...)).compacted(t)
 
-			// Assert
-			t.Logf("%d states, %d deadlocks, %d violations", got.States, len(got.Deadlocks), len(got.Violations))
-			if d := cmp.Diff(want, got); d != "" {
-				t.Errorf("(-csdfbmc +the executable):\n%s", d)
-			}
-		})
+				// Assert
+				t.Logf("%d states, %d deadlocks, %d violations", got.States, len(got.Deadlocks), len(got.Violations))
+				if d := cmp.Diff(want, got); d != "" {
+					t.Errorf("(-csdfbmc +the executable):\n%s", d)
+				}
+			})
+		}
 	}
 }
 
