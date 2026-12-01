@@ -29,6 +29,10 @@ type Report struct {
 // out, then the findings, one per shape with a count, or each when
 // rep.All.
 func WriteText(w io.Writer, r *explore.Result, rep Report) {
+	writeFindings(w, r, rep)
+}
+
+func writeFindings(w io.Writer, r *explore.Result, rep Report) {
 	head := fmt.Sprintf("states: %d", r.States)
 	if r.Truncated {
 		head += " (truncated at the bound)"
