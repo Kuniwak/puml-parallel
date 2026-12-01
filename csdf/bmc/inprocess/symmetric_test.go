@@ -8,6 +8,16 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 )
 
+// parse is m parsed, failing t when it cannot be.
+func parse(t *testing.T, m Module) Parsed {
+	t.Helper()
+	p, err := m.Parse()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
 // known and knownNames say that no field and no value of a map holds an
 // ID, and that every param may be one.
 var (
@@ -45,7 +55,7 @@ func TestAtomTellsApartReadsTheAtomAsGo(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			// Execute
-			why, err := Module{}.AtomTellsApart(tc.atom, tc.params, tc.maps, known, [][]string{{"a", "b"}})
+			why, err := parse(t, Module{}).AtomTellsApart(tc.atom, tc.params, tc.maps, known, [][]string{{"a", "b"}})
 
 			// Assert
 			if err != nil {
@@ -81,7 +91,7 @@ var first = Str("a")
 			m := Module{Sources: []Source{{Path: "m.go", Text: tc.source}}}
 
 			// Execute
-			why, err := m.TellsApart([]string{"i"}, nil, knownNames, [][]string{{"a", "b"}})
+			why, err := parse(t, m).TellsApart([]string{"i"}, nil, knownNames, [][]string{{"a", "b"}})
 
 			// Assert
 			if err != nil {
@@ -109,19 +119,19 @@ func Code(i *value.Value) *value.Value { return Int(int64(i.Str()[0])) }
 	}{
 		"an atom ordering what a definition counts": {
 			tellsApart: func() (string, error) {
-				return m.AtomTellsApart(guard("Lt(Spare(", "), Int(3))"), []int{0}, nil, known, [][]string{{"a", "b"}})
+				return parse(t, m).AtomTellsApart(guard("Lt(Spare(", "), Int(3))"), []int{0}, nil, known, [][]string{{"a", "b"}})
 			},
 		},
 		"an atom calling a definition that reads the code of an ID": {
 			tellsApart: func() (string, error) {
-				return m.AtomTellsApart(guard("Eq(Code(", "), Int(97))"), []int{0}, nil, known, [][]string{{"a", "b"}})
+				return parse(t, m).AtomTellsApart(guard("Eq(Code(", "), Int(97))"), []int{0}, nil, known, [][]string{{"a", "b"}})
 			},
 			want: strings.Replace(told, "%s", "i", 1),
 		},
 		"a module calling a definition that reads the code of an ID": {
 			tellsApart: func() (string, error) {
 				src := "package module\n\nvar low = func(b glue.Binding) bool { return Eq(defs.Code(b[\"i\"]), Int(97)) }\n"
-				return Module{Sources: []Source{{Path: "m.go", Text: src}}, Defs: m.Defs}.TellsApart([]string{"i"}, nil, knownNames, [][]string{{"a", "b"}})
+				return parse(t, Module{Sources: []Source{{Path: "m.go", Text: src}}, Defs: m.Defs}).TellsApart([]string{"i"}, nil, knownNames, [][]string{{"a", "b"}})
 			},
 			want: "m.go:3: " + strings.Replace(told, "%s", "i", 1),
 		},
@@ -147,7 +157,7 @@ func TestModuleTellsApartRefusesAModuleOfNoFile(t *testing.T) {
 	m := Module{}
 
 	// Execute
-	_, err := m.TellsApart(nil, nil, knownNames, [][]string{{"a", "b"}})
+	_, err := parse(t, m).TellsApart(nil, nil, knownNames, [][]string{{"a", "b"}})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "it was given none") {

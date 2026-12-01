@@ -117,7 +117,12 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 	}
 	opts := explore.Options{MaxStates: o.maxStates, Env: o.env, Cone: o.cone, POR: o.por}
 	if o.symmetry {
-		opts.Symmetry = &explore.Symmetry{TellsApart: module.AtomTellsApart, ModuleTellsApart: module.TellsApart, EnvironmentTellsApart: module.EnvironmentTellsApart}
+		p, err := module.Parse()
+		if err != nil {
+			fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
+			return 2
+		}
+		opts.Symmetry = &explore.Symmetry{TellsApart: p.AtomTellsApart, ModuleTellsApart: p.TellsApart, EnvironmentTellsApart: p.EnvironmentTellsApart}
 	}
 	r, err := inprocess.Walk(data, atoms, module, opts)
 	if err != nil {

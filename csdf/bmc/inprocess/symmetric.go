@@ -16,47 +16,59 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 )
 
+// Parsed is a Module read for symmetry reduction: its files and those of
+// the definitions, parsed once, and the functions an expression may call.
+type Parsed struct {
+	sources []Source
+	files   []*ast.File
+	fset    *token.FileSet
+	// defs are the definitions, which an atom may call; functions those
+	// and the functions of the module, which the module may call.
+	defs, functions gosymmetry.Defs
+}
+
+// Parse is m read for symmetry reduction.
+func (m Module) Parse() (Parsed, error) {
+	files, fset, err := parsed(m.Sources)
+	if err != nil {
+		return Parsed{}, fmt.Errorf("inprocess.Module.Parse: %w", err)
+	}
+	defs, _, err := parsed(m.Defs)
+	if err != nil {
+		return Parsed{}, fmt.Errorf("inprocess.Module.Parse: %w", err)
+	}
+	return Parsed{sources: m.Sources, files: files, fset: fset, defs: gosymmetry.DefsOf(defs...),
+		functions: gosymmetry.DefsOf(slices.Concat(defs, files)...)}, nil
+}
+
 // AtomTellsApart is how atom tells apart two IDs of a group of groups, its
 // arguments params ranging over them and its arguments maps keyed by
-// them, read as Go with the definitions of m (gosymmetry.TellsApart), or
+// them, read as Go with the definitions of p (gosymmetry.TellsApart), or
 // "": explore.TellsApart of the Go glue.
-func (m Module) AtomTellsApart(atom clause.AtomWire, params, maps []int, h explore.Holding[int], groups [][]string) (string, error) {
+func (p Parsed) AtomTellsApart(atom clause.AtomWire, params, maps []int, h explore.Holding[int], groups [][]string) (string, error) {
 	expr, err := parser.ParseExpr(goSource(atom))
 	if err != nil {
 		return "", fmt.Errorf("inprocess.AtomTellsApart: the atom %q is no Go expression: %w", Key(atom), err)
 	}
-	defs, _, err := parsed(m.Defs)
-	if err != nil {
-		return "", fmt.Errorf("inprocess.AtomTellsApart: %w", err)
-	}
-	_, how, found := gosymmetry.TellsApart(expr, holding(hole, params, maps, h), groups, gosymmetry.DefsOf(defs...))
+	_, how, found := gosymmetry.TellsApart(expr, holding(hole, params, maps, h), groups, p.defs)
 	if !found {
 		return "", nil
 	}
 	return holeName.ReplaceAllString(how, "argument $1") + ", so the IDs are not interchangeable", nil
 }
 
-// TellsApart is where and how a file of m tells apart two IDs of a group
-// of groups, the names it reads ranging over them and the maps keyed by
-// them, read as Go with the definitions and the functions of the module
-// (gosymmetry.TellsApart), or "": explore.ModuleTellsApart of the Go glue.
-// A module of no file is refused: nothing could be read of it.
-func (m Module) TellsApart(names, maps []string, h explore.Holding[string], groups [][]string) (string, error) {
-	if len(m.Sources) == 0 {
-		return "", errors.New("inprocess.Module.TellsApart: symmetry reduction reads the files of the checks module to check SYMMETRIC, and it was given none")
+// TellsApart is where and how a file of the module tells apart two IDs of
+// a group of groups, the names it reads ranging over them and the maps
+// keyed by them, read as Go with the definitions and the functions of the
+// module (gosymmetry.TellsApart), or "": explore.ModuleTellsApart of the
+// Go glue. A module of no file is refused: nothing could be read of it.
+func (p Parsed) TellsApart(names, maps []string, h explore.Holding[string], groups [][]string) (string, error) {
+	if len(p.files) == 0 {
+		return "", errors.New("inprocess.Parsed.TellsApart: symmetry reduction reads the files of the checks module to check SYMMETRIC, and it was given none")
 	}
-	files, fset, err := parsed(m.Sources)
-	if err != nil {
-		return "", fmt.Errorf("inprocess.Module.TellsApart: %w", err)
-	}
-	defs, _, err := parsed(m.Defs)
-	if err != nil {
-		return "", fmt.Errorf("inprocess.Module.TellsApart: %w", err)
-	}
-	functions := gosymmetry.DefsOf(slices.Concat(defs, files)...)
-	for i, f := range files {
-		if pos, how, found := gosymmetry.TellsApart(f, holding(func(n string) string { return n }, names, maps, h), groups, functions); found {
-			return fmt.Sprintf("%s:%d: %s, so the IDs are not interchangeable", m.Sources[i].Path, fset.Position(pos).Line, how), nil
+	for i, f := range p.files {
+		if pos, how, found := gosymmetry.TellsApart(f, holding(func(n string) string { return n }, names, maps, h), groups, p.functions); found {
+			return fmt.Sprintf("%s:%d: %s, so the IDs are not interchangeable", p.sources[i].Path, p.fset.Position(pos).Line, how), nil
 		}
 	}
 	return "", nil
@@ -70,21 +82,12 @@ func (m Module) TellsApart(names, maps []string, h explore.Holding[string], grou
 // key fn of a composite literal whose value is checks.Decide or
 // checks.Apply of a function literal or of a function the definitions or
 // the module declare.
-func (m Module) EnvironmentTellsApart(fn string, kinds []explore.Kind, fields, scalarFields []string, groups [][]string) (why string, read bool, err error) {
-	files, _, err := parsed(m.Sources)
-	if err != nil {
-		return "", false, fmt.Errorf("inprocess.Module.EnvironmentTellsApart: %w", err)
-	}
-	defs, _, err := parsed(m.Defs)
-	if err != nil {
-		return "", false, fmt.Errorf("inprocess.Module.EnvironmentTellsApart: %w", err)
-	}
-	functions := gosymmetry.DefsOf(slices.Concat(defs, files)...)
-	body := givenBody(files, fn, functions)
+func (p Parsed) EnvironmentTellsApart(fn string, kinds []explore.Kind, fields, scalarFields []string, groups [][]string) (why string, read bool, err error) {
+	body := givenBody(p.files, fn, p.functions)
 	if body == nil {
 		return "", false, nil
 	}
-	return gosymmetry.FuncTellsApart(body, kinds, setOrNil(fields), setOrNil(scalarFields), groups, functions), true, nil
+	return gosymmetry.FuncTellsApart(body, kinds, setOrNil(fields), setOrNil(scalarFields), groups, p.functions), true, nil
 }
 
 // givenBody is the function the files give fn by, a *ast.FuncLit or a

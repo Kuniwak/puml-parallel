@@ -330,7 +330,7 @@ not an ID. `Len`, `Sum`, `Abs`, `Count` and the like give no ID.
 
 A function `Environment` gives as `checks.Decide` or `checks.Apply` of a
 function literal, or of a function of the definitions or the module, is
-read by the same rules (`inprocess.Module.EnvironmentTellsApart`,
+read by the same rules (`inprocess.Parsed.EnvironmentTellsApart`,
 `gosymmetry.FuncTellsApart`), its arguments `args[i]` holding what the
 terms the atom passes may; a function given otherwise is checked by
 trying it on every value of its arguments' types, as csdfbmc tries a
@@ -411,8 +411,8 @@ which reads the arguments and prints what
 | `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
 | `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |
 
-With `--symmetry`, the walk asks `inprocess.Module.AtomTellsApart` of the atoms
-and `inprocess.Module.TellsApart` of the files of the checks module (SYMMETRIC
+With `--symmetry`, the walk asks `inprocess.Parsed.AtomTellsApart` (of `inprocess.Module.Parse`, which parses the files once) of the atoms
+and `inprocess.Parsed.TellsApart` of the files of the checks module (SYMMETRIC
 above), as `explore.Symmetry`.
 
 An atom with no entry in its table is an error
