@@ -52,6 +52,17 @@ func AtomsOf(data []byte, file string) ([]Atom, error) {
 	return out, nil
 }
 
+// Check refuses what the compiler refuses of the diagram data, written in
+// file, before it builds: an atom AtomsOf cannot read, an input function
+// InputsOf refuses.
+func Check(data []byte, file string) error {
+	if _, err := AtomsOf(data, file); err != nil {
+		return err
+	}
+	_, err := InputsOf(data, file)
+	return err
+}
+
 // Input is an input function of a diagram as the compiler reads it: its
 // name, how many inputs it is given, and where the first edge it is on is
 // written, the file and the line.
