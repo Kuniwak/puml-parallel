@@ -129,7 +129,7 @@ variable it binds is the term `{"kind": "bound", "index": 0}`. A term is
 `free` (`name`, `primed`), `bound`, `index` (`map`, `key`), `field` (`of`,
 `name`), `app` (`fn`, `args`) or `lit` (`value`, the JSON value of a literal
 in its canonical form: a number with a point or an exponent is a float, any
-other an integer of any size, no value is null, and negative zero is written as zero;
+other an integer of any size, no literal is null, and negative zero is written as zero;
 docs/SYNTAX.md). An edge's `label` and an atom's `text`,
 `primed` and `function` (the name of the environment function it denotes)
 are derived from the rest, for a program that hands atoms to a glue.
@@ -1652,7 +1652,8 @@ builtin of the guard or the post (`@eq`, `@ne`, `@in`, `@notin`, `@empty`,
 a builtin reading an event's field or an environment function is left
 alone, and atoms are not evaluated, for only a glue reads them. With
 `-checks` (below), the values must be ones `csdfbmc next` admits for the
-pending transition. JSON `null` is not accepted. A map of a
+pending transition. A value may be JSON `null`, as a glue's may, though no
+literal is. A map of a
 family's instances (in an expansion) is a JSON object from IDs to
 `{"at": <state>, "fields": {...}}`, as `csdfbmc` writes it: `at` is a state of
 the family other than its start state (absence, written by leaving the entry

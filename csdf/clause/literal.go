@@ -467,6 +467,13 @@ func CanonicalValue(v any) (string, error) {
 	return canonical(v, false)
 }
 
+// CanonicalJSONValue is the canonical text of v, a value a glue gives or a
+// checker suggests, as CanonicalValue writes it, but that null, which a
+// value may hold though no literal is, is written null.
+func CanonicalJSONValue(v any) (string, error) {
+	return canonical(v, true)
+}
+
 // canonical is CanonicalValue, but that null, anywhere in v, is written
 // null when withNull says so.
 func canonical(v any, withNull bool) (string, error) {

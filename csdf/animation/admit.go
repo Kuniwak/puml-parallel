@@ -79,14 +79,15 @@ func coreValue(d *core.Diagram, v Value) core.Value {
 
 // AmongSuggestions refuses values unless they are, as JSON values, those
 // of one of suggestions: what a checker admits. Values are compared as
-// literals are (clause.CanonicalValue): a number is told from a truth
-// value and an integer from a float; negative zero is zero.
+// literals are (clause.CanonicalJSONValue), null aside, which a value may
+// hold: a number is told from a truth value and an integer from a float;
+// negative zero is zero.
 func AmongSuggestions(suggestions []Suggestion, values []Value) error {
 	entered := make([]any, len(values))
 	for i, v := range values {
 		entered[i] = v.Value
 	}
-	got, err := clause.CanonicalValue(entered)
+	got, err := clause.CanonicalJSONValue(entered)
 	if err != nil {
 		return refused("the values cannot be compared with the checker's: %v", err)
 	}
@@ -97,7 +98,7 @@ func AmongSuggestions(suggestions []Suggestion, values []Value) error {
 		if err := dec.Decode(&want); err != nil {
 			return fmt.Errorf("animation.AmongSuggestions: a suggestion is no JSON: %w", err)
 		}
-		w, err := clause.CanonicalValue(want)
+		w, err := clause.CanonicalJSONValue(want)
 		if err != nil {
 			return fmt.Errorf("animation.AmongSuggestions: a suggestion is no value: %w", err)
 		}
