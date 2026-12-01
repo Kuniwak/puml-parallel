@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -244,5 +245,39 @@ func TestLayoutPutsTheStartFirst(t *testing.T) {
 				t.Errorf("want start, a, b in order: %v %v %v", start, a, b)
 			}
 		})
+	}
+}
+
+// TestLayoutDrawsASelfLoopAsAnEarBesideItsLabel draws each self-loop, when
+// the ranks go down, as a small ear on the right of its state, level with
+// the first line of its own label, the state as tall as its labels.
+func TestLayoutDrawsASelfLoopAsAnEarBesideItsLabel(t *testing.T) {
+	src := "@startuml\n[*] --> s\ns --> s : a\\nmore\\nand more\ns --> s : b\\nmore\\nand more\ns --> s : c\n@enduml\n"
+	doc := Layout(parse(t, src, nil), Options{})
+	s := byName(doc, "s").Box
+	right := s.X + s.W
+	n := 0
+	for _, g := range groupsOf(doc, "link") {
+		if g.From != g.To {
+			continue
+		}
+		n++
+		b := bounds(g.Shapes[0].D)
+		if b.X < right-1e-6 || b.X+b.W > right+loopReach {
+			t.Errorf("%s reaches from %v to %v, beyond an ear of the state ending at %v", g.ID, b.X, b.X+b.W, right)
+		}
+		first := g.Label.Y + firstLine/2
+		if mid := b.Y + b.H/2; math.Abs(mid-first) > 1 {
+			t.Errorf("%s is level with %v, its label's first line with %v", g.ID, mid, first)
+		}
+		if g.Label.Y < s.Y-1e-6 || g.Label.Y+g.Label.H > s.Y+s.H+1e-6 {
+			t.Errorf("%s's label %v is beyond the state %v", g.ID, *g.Label, s)
+		}
+	}
+	if n != 3 {
+		t.Fatalf("want 3 self-loops, got %d", n)
+	}
+	if problems := Check(doc); len(problems) > 0 {
+		t.Errorf("Check() = %v", problems)
 	}
 }

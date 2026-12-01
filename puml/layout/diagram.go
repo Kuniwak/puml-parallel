@@ -47,7 +47,10 @@ const (
 	endD       = 20.0
 	// loopReach is how far a self-loop goes out of its state, loopSep how
 	// far apart its labels are and loopSpacing how far apart its ends are.
-	loopReach   = 30.0
+	loopReach = 30.0
+	// earReach is how far the control points of a self-loop's ear reach out
+	// of its state; the ear itself reaches three quarters of it.
+	earReach    = 24.0
 	loopSep     = 8.0
 	loopSpacing = 11.0
 	noteGap     = 16.0
@@ -431,12 +434,13 @@ func (b *builder) extend(nd *node) (lNode, attached) {
 		labels = append(labels, Point{X: lb.w, Y: lb.h})
 	}
 	if k := len(labels); k > 0 {
-		// The ends of the loops are loopSpacing apart along the side they
-		// leave.
+		// When the ranks go right, the ends of the loops are loopSpacing
+		// apart along the bottom; when they go down, the state is as tall
+		// as the labels of its loops, each loop beside its own.
 		if b.f.lr {
 			nd.w = max(nd.w, float64(2*k+1)*loopSpacing)
 		} else {
-			nd.h = max(nd.h, float64(2*k+1)*loopSpacing)
+			nd.h = max(nd.h, stackHeight(labels))
 		}
 	}
 	core := Rect{W: nd.w, H: nd.h}
@@ -495,45 +499,43 @@ func (b *builder) extend(nd *node) (lNode, attached) {
 // by the rest of their labels.
 const firstLine = labelSize * lineSpacing
 
-// loopsBeside routes the self-loops of the box core when the ranks go down:
-// beside its right side, their labels, of the sizes given, stacked down
-// from level with its middle. Each loop is a bracket from the side of the
-// box to the first line of its label and back, its ends taken down the
-// side in the order of the labels, so no two loops cross; it reaches
-// further out the more loops there are, so that their curves stand apart.
-func loopsBeside(core Rect, labels []Point) []lRoute {
-	k := len(labels)
-	right := core.X + core.W
-	reach := loopReach + 8*float64(k-1)
-	bracket := right + reach
-	stack := 0.0
+// stackHeight is how tall labels of the sizes given are, stacked loopSep
+// apart.
+func stackHeight(labels []Point) float64 {
+	h := 0.0
 	for i, l := range labels {
-		stack += l.Y
+		h += l.Y
 		if i > 0 {
-			stack += loopSep
+			h += loopSep
 		}
 	}
+	return h
+}
+
+// loopsBeside routes the self-loops of the box core when the ranks go down:
+// their labels, of the sizes given, stacked down its right side, which is
+// as tall as them, and each loop a small ear out of the side and back,
+// level with the first line of its own label, the label right of it. The
+// ears of two labels are apart as their first lines are, so no two touch.
+func loopsBeside(core Rect, labels []Point) []lRoute {
+	const half, swell = 4.0, 7.0
+	right := core.X + core.W
+	apex := right + earReach*0.75
 	var out []lRoute
-	t := core.Y + core.H/2 - stack/2
-	for i, l := range labels {
-		out1 := core.Y + core.H*float64(2*i+1)/float64(2*k+1)
-		in1 := core.Y + core.H*float64(2*i+2)/float64(2*k+1)
-		p0 := Point{X: right, Y: out1}
-		p1 := Point{X: bracket, Y: t + 3}
-		p2 := Point{X: bracket, Y: t + min(l.Y, firstLine) - 3}
-		p3 := Point{X: right, Y: in1}
-		mid := right + reach/2
-		from := Point{X: mid, Y: in1}
+	t := core.Y + (core.H-stackHeight(labels))/2
+	for _, l := range labels {
+		c := t + min(l.Y, firstLine)/2
+		p0 := Point{X: right, Y: c - half}
+		p3 := Point{X: right, Y: c + half}
+		c2 := Point{X: right + earReach, Y: c + half + swell}
 		out = append(out, lRoute{
 			d: []Seg{
 				{Op: "M", Pts: []Point{p0}},
-				{Op: "C", Pts: []Point{{X: mid, Y: out1}, {X: mid, Y: p1.Y}, p1}},
-				{Op: "L", Pts: []Point{p2}},
-				{Op: "C", Pts: []Point{{X: mid, Y: p2.Y}, from, p3}},
+				{Op: "C", Pts: []Point{{X: right + earReach, Y: c - half - swell}, c2, p3}},
 			},
 			tip:   p3,
-			from:  from,
-			label: Rect{X: bracket + labelGap, Y: t, W: l.X, H: l.Y},
+			from:  c2,
+			label: Rect{X: apex + labelGap, Y: t, W: l.X, H: l.Y},
 		})
 		t += l.Y + loopSep
 	}

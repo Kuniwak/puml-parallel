@@ -42,10 +42,10 @@
 <text x="472.46" y="79" font-size="13" textLength="429.13" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> are products initially in the vending machine</tspan></text>
 </g>
 <g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="15">
-<path d="M559.5 138.17C574.5 138.17 574.5 133.9 589.5 133.9L589.5 144.8C574.5 144.8 574.5 157.43 568.5 157.43" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="559.5,157.43 568.5,153.93 568.5,160.93" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="594.5" y="143.9" font-size="13" textLength="248.69" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">showAvailable!</tspan><tspan font-weight="bold" fill="#0b57d0">availableProducts</tspan></text>
-<text x="594.5" y="160.8" font-size="13" textLength="314.58" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">event</tspan></text>
+<path d="M559.5 135.35C583.5 128.35 583.5 150.35 568.14 145.87" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="559.5,143.35 569.12,142.51 567.16,149.23" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="582.5" y="143.9" font-size="13" textLength="248.69" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">showAvailable!</tspan><tspan font-weight="bold" fill="#0b57d0">availableProducts</tspan></text>
+<text x="582.5" y="160.8" font-size="13" textLength="314.58" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">event</tspan></text>
 </g>
 <g class="link" id="lnk0003" data-entity-1="ent0001" data-entity-2="ent0002" data-source-line="16">
 <path d="M383.42 176.7C383.42 215.8 311.06 215.8 311.06 254.9L311.06 305.6L311.06 332.6" fill="none" stroke="#181818" stroke-width="1"/>

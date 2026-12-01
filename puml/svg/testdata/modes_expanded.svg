@@ -1,104 +1,104 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2357.22" height="613.1" viewBox="0 0 2357.22 613.1" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="2297.22" height="615.9" viewBox="0 0 2297.22 615.9" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
 <g class="entity" id="ent0001" data-qualified-name="degraded" data-source-line="1">
-<rect x="125.59" y="502.1" width="194.3" height="99" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="201.74" y="522.1" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>縮退中</tspan></text>
-<line x1="125.59" y1="532.3" x2="319.89" y2="532.3" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="135.59" y="550.3" font-size="12" textLength="50" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">members</tspan></text>
-<text x="185.59" y="550.3" font-size="12" textLength="124.3" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : MemberId ⇸ Member</tspan></text>
-<text x="135.59" y="565.9" font-size="12" textLength="40.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">reviews</tspan></text>
-<text x="185.59" y="565.9" font-size="12" textLength="114.96" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ReviewId ⇸ Review</tspan></text>
+<rect x="125.59" y="509.75" width="194.3" height="91.6" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="201.74" y="529.75" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>縮退中</tspan></text>
+<line x1="125.59" y1="539.95" x2="319.89" y2="539.95" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="135.59" y="557.95" font-size="12" textLength="50" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">members</tspan></text>
+<text x="185.59" y="557.95" font-size="12" textLength="124.3" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : MemberId ⇸ Member</tspan></text>
+<text x="135.59" y="573.55" font-size="12" textLength="40.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">reviews</tspan></text>
+<text x="185.59" y="573.55" font-size="12" textLength="114.96" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ReviewId ⇸ Review</tspan></text>
 </g>
 <g class="entity" id="ent0002" data-qualified-name="running" data-source-line="4">
-<rect x="125.59" y="119.55" width="194.3" height="165" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="201.74" y="139.55" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>稼働中</tspan></text>
-<line x1="125.59" y1="149.75" x2="319.89" y2="149.75" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="135.59" y="167.75" font-size="12" textLength="50" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">members</tspan></text>
-<text x="185.59" y="167.75" font-size="12" textLength="124.3" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : MemberId ⇸ Member</tspan></text>
-<text x="135.59" y="183.35" font-size="12" textLength="40.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">reviews</tspan></text>
-<text x="185.59" y="183.35" font-size="12" textLength="114.96" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ReviewId ⇸ Review</tspan></text>
+<rect x="125.59" y="121.45" width="194.3" height="166.3" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="201.74" y="141.45" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>稼働中</tspan></text>
+<line x1="125.59" y1="151.65" x2="319.89" y2="151.65" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="135.59" y="169.65" font-size="12" textLength="50" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">members</tspan></text>
+<text x="185.59" y="169.65" font-size="12" textLength="124.3" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : MemberId ⇸ Member</tspan></text>
+<text x="135.59" y="185.25" font-size="12" textLength="40.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">reviews</tspan></text>
+<text x="185.59" y="185.25" font-size="12" textLength="114.96" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ReviewId ⇸ Review</tspan></text>
 </g>
 <g class="start_entity" id="ent0003" data-qualified-name=".start.">
 <ellipse cx="222.74" cy="21" rx="9" ry="9" fill="#181818"/>
 </g>
 <g class="link" id="lnk0001" data-entity-1="ent0003" data-entity-2="ent0002" data-source-line="7">
-<path d="M222.74 30L222.74 66L222.74 82.9L222.74 118.9L222.74 110.55" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="222.74,119.55 219.24,110.55 226.24,110.55" fill="#181818" stroke="#181818" stroke-width="1"/>
+<path d="M222.74 30L222.74 66L222.74 82.9L222.74 118.9L222.74 112.45" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="222.74,121.45 219.24,112.45 226.24,112.45" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="227.74" y="79" font-size="13" textLength="235.33" lengthAdjust="spacing" xml:space="preserve"><tspan>@empty(members&apos;) ∧ @empty(reviews&apos;)</tspan></text>
 </g>
 <g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="8">
-<path d="M319.89 513.1C346.89 513.1 346.89 508.8 373.89 508.8L373.89 519.7C346.89 519.7 346.89 524.1 328.89 524.1" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="319.89,524.1 328.89,520.6 328.89,527.6" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="378.89" y="518.8" font-size="13" textLength="1081.79" lengthAdjust="spacing" xml:space="preserve"><tspan>CLOSE?会員ID ; @at(members[会員ID], memActive) ∧ ${members[会員ID].checkouts} が 0 ; @frame(members&apos;, members, 会員ID) ∧ @notin(会員ID, members&apos;) ∧ @eq(reviews&apos;, reviews)</tspan></text>
+<path d="M319.89 514.2C343.89 507.2 343.89 529.2 328.53 524.72" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="319.89,522.2 329.51,521.36 327.55,528.08" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="342.89" y="522.75" font-size="13" textLength="1081.79" lengthAdjust="spacing" xml:space="preserve"><tspan>CLOSE?会員ID ; @at(members[会員ID], memActive) ∧ ${members[会員ID].checkouts} が 0 ; @frame(members&apos;, members, 会員ID) ∧ @notin(会員ID, members&apos;) ∧ @eq(reviews&apos;, reviews)</tspan></text>
 </g>
 <g class="link" id="lnk0003" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="9">
-<path d="M319.89 535.1C346.89 535.1 346.89 533.7 373.89 533.7L373.89 544.6C346.89 544.6 346.89 546.1 328.89 546.1" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="319.89,546.1 328.89,542.6 328.89,549.6" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="378.89" y="543.7" font-size="13" textLength="1077.05" lengthAdjust="spacing" xml:space="preserve"><tspan>OPEN?会員ID ; @notin(会員ID, members) ; @frame(members&apos;, members, 会員ID) ∧ @at(members&apos;[会員ID], memActive) ∧ ${members&apos;[会員ID].checkouts} は 0 ∧ @eq(reviews&apos;, reviews)</tspan></text>
+<path d="M319.89 539.1C343.89 532.1 343.89 554.1 328.53 549.62" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="319.89,547.1 329.51,546.26 327.55,552.98" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="342.89" y="547.65" font-size="13" textLength="1077.05" lengthAdjust="spacing" xml:space="preserve"><tspan>OPEN?会員ID ; @notin(会員ID, members) ; @frame(members&apos;, members, 会員ID) ∧ @at(members&apos;[会員ID], memActive) ∧ ${members&apos;[会員ID].checkouts} は 0 ∧ @eq(reviews&apos;, reviews)</tspan></text>
 </g>
 <g class="link" id="lnk0004" data-entity-1="ent0001" data-entity-2="ent0002" data-source-line="10">
-<path d="M133.59 502.1C133.59 452.1 12 452.1 12 402.1L12 385.2C12 335.2 133.59 335.2 133.59 285.2L133.59 293.55" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="133.59,284.55 137.09,293.55 130.09,293.55" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="17" y="398.2" font-size="13" textLength="388.48" lengthAdjust="spacing" xml:space="preserve"><tspan>RECOVER ; ; @eq(members&apos;, members) ∧ @eq(reviews&apos;, reviews)</tspan></text>
+<path d="M133.59 509.75L133.59 507.2C133.59 457.2 12 457.2 12 407.2L12 390.3C12 340.3 133.59 340.3 133.59 290.3L133.59 296.75" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="133.59,287.75 137.09,296.75 130.09,296.75" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="17" y="403.3" font-size="13" textLength="388.48" lengthAdjust="spacing" xml:space="preserve"><tspan>RECOVER ; ; @eq(members&apos;, members) ∧ @eq(reviews&apos;, reviews)</tspan></text>
 </g>
 <g class="link" id="lnk0005" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="11">
-<path d="M319.89 557.1C346.89 557.1 346.89 558.6 373.89 558.6L373.89 569.5C346.89 569.5 346.89 568.1 328.89 568.1" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="319.89,568.1 328.89,564.6 328.89,571.6" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="378.89" y="568.6" font-size="13" textLength="1351.58" lengthAdjust="spacing" xml:space="preserve"><tspan>RESUME?会員ID ; @at(members[会員ID], memSuspended) ; @frame(members&apos;, members, 会員ID) ∧ @at(members&apos;[会員ID], memActive) ∧ ${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts} ∧ @eq(reviews&apos;, reviews)</tspan></text>
+<path d="M319.89 564C343.89 557 343.89 579 328.53 574.52" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="319.89,572 329.51,571.16 327.55,577.88" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="342.89" y="572.55" font-size="13" textLength="1351.58" lengthAdjust="spacing" xml:space="preserve"><tspan>RESUME?会員ID ; @at(members[会員ID], memSuspended) ; @frame(members&apos;, members, 会員ID) ∧ @at(members&apos;[会員ID], memActive) ∧ ${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts} ∧ @eq(reviews&apos;, reviews)</tspan></text>
 </g>
 <g class="link" id="lnk0006" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="12">
-<path d="M319.89 579.1C346.89 579.1 346.89 583.5 373.89 583.5L373.89 594.4C346.89 594.4 346.89 590.1 328.89 590.1" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="319.89,590.1 328.89,586.6 328.89,593.6" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="378.89" y="593.5" font-size="13" textLength="1625.27" lengthAdjust="spacing" xml:space="preserve"><tspan>SUSPEND?会員ID?理由 ; @at(members[会員ID], memActive) ; @frame(members&apos;, members, 会員ID) ∧ @at(members&apos;[会員ID], memSuspended) ∧ ${members&apos;[会員ID].reason} は $理由 ∧ ${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts} ∧ @eq(reviews&apos;, reviews)</tspan></text>
+<path d="M319.89 588.9C343.89 581.9 343.89 603.9 328.53 599.42" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="319.89,596.9 329.51,596.06 327.55,602.78" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="342.89" y="597.45" font-size="13" textLength="1625.27" lengthAdjust="spacing" xml:space="preserve"><tspan>SUSPEND?会員ID?理由 ; @at(members[会員ID], memActive) ; @frame(members&apos;, members, 会員ID) ∧ @at(members&apos;[会員ID], memSuspended) ∧ ${members&apos;[会員ID].reason} は $理由 ∧ ${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts} ∧ @eq(reviews&apos;, reviews)</tspan></text>
 </g>
 <g class="link" id="lnk0007" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="13">
-<path d="M319.89 130.55C358.89 130.55 358.89 121.9 397.89 121.9L397.89 132.8C358.89 132.8 358.89 141.55 328.89 141.55" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="319.89,141.55 328.89,138.05 328.89,145.05" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="402.89" y="131.9" font-size="13" textLength="1081.79" lengthAdjust="spacing" xml:space="preserve"><tspan>CLOSE?会員ID ; @at(members[会員ID], memActive) ∧ ${members[会員ID].checkouts} が 0 ; @frame(members&apos;, members, 会員ID) ∧ @notin(会員ID, members&apos;) ∧ @eq(reviews&apos;, reviews)</tspan></text>
+<path d="M319.89 125.9C343.89 118.9 343.89 140.9 328.53 136.42" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="319.89,133.9 329.51,133.06 327.55,139.78" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="342.89" y="134.45" font-size="13" textLength="1081.79" lengthAdjust="spacing" xml:space="preserve"><tspan>CLOSE?会員ID ; @at(members[会員ID], memActive) ∧ ${members[会員ID].checkouts} が 0 ; @frame(members&apos;, members, 会員ID) ∧ @notin(会員ID, members&apos;) ∧ @eq(reviews&apos;, reviews)</tspan></text>
 </g>
 <g class="link" id="lnk0008" data-entity-1="ent0002" data-entity-2="ent0001" data-source-line="14">
-<path d="M311.89 284.55L311.89 285.2C311.89 335.2 433.48 335.2 433.48 385.2L433.48 402.1C433.48 452.1 311.89 452.1 311.89 493.1" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="311.89,502.1 308.39,493.1 315.39,493.1" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="438.48" y="398.2" font-size="13" textLength="388.48" lengthAdjust="spacing" xml:space="preserve"><tspan>DEGRADE ; ; @eq(members&apos;, members) ∧ @eq(reviews&apos;, reviews)</tspan></text>
+<path d="M311.89 287.75L311.89 290.3C311.89 340.3 433.48 340.3 433.48 390.3L433.48 407.2C433.48 457.2 311.89 457.2 311.89 507.2L311.89 500.75" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="311.89,509.75 308.39,500.75 315.39,500.75" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="438.48" y="403.3" font-size="13" textLength="388.48" lengthAdjust="spacing" xml:space="preserve"><tspan>DEGRADE ; ; @eq(members&apos;, members) ∧ @eq(reviews&apos;, reviews)</tspan></text>
 </g>
 <g class="link" id="lnk0009" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="15">
-<path d="M319.89 152.55C358.89 152.55 358.89 146.8 397.89 146.8L397.89 157.7C358.89 157.7 358.89 163.55 328.89 163.55" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="319.89,163.55 328.89,160.05 328.89,167.05" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="402.89" y="156.8" font-size="13" textLength="1077.05" lengthAdjust="spacing" xml:space="preserve"><tspan>OPEN?会員ID ; @notin(会員ID, members) ; @frame(members&apos;, members, 会員ID) ∧ @at(members&apos;[会員ID], memActive) ∧ ${members&apos;[会員ID].checkouts} は 0 ∧ @eq(reviews&apos;, reviews)</tspan></text>
+<path d="M319.89 150.8C343.89 143.8 343.89 165.8 328.53 161.32" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="319.89,158.8 329.51,157.96 327.55,164.68" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="342.89" y="159.35" font-size="13" textLength="1077.05" lengthAdjust="spacing" xml:space="preserve"><tspan>OPEN?会員ID ; @notin(会員ID, members) ; @frame(members&apos;, members, 会員ID) ∧ @at(members&apos;[会員ID], memActive) ∧ ${members&apos;[会員ID].checkouts} は 0 ∧ @eq(reviews&apos;, reviews)</tspan></text>
 </g>
 <g class="link" id="lnk0010" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="16">
-<path d="M319.89 174.55C358.89 174.55 358.89 171.7 397.89 171.7L397.89 182.6C358.89 182.6 358.89 185.55 328.89 185.55" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="319.89,185.55 328.89,182.05 328.89,189.05" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="402.89" y="181.7" font-size="13" textLength="1351.58" lengthAdjust="spacing" xml:space="preserve"><tspan>RESUME?会員ID ; @at(members[会員ID], memSuspended) ; @frame(members&apos;, members, 会員ID) ∧ @at(members&apos;[会員ID], memActive) ∧ ${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts} ∧ @eq(reviews&apos;, reviews)</tspan></text>
+<path d="M319.89 175.7C343.89 168.7 343.89 190.7 328.53 186.22" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="319.89,183.7 329.51,182.86 327.55,189.58" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="342.89" y="184.25" font-size="13" textLength="1351.58" lengthAdjust="spacing" xml:space="preserve"><tspan>RESUME?会員ID ; @at(members[会員ID], memSuspended) ; @frame(members&apos;, members, 会員ID) ∧ @at(members&apos;[会員ID], memActive) ∧ ${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts} ∧ @eq(reviews&apos;, reviews)</tspan></text>
 </g>
 <g class="link" id="lnk0011" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="17">
-<path d="M319.89 196.55C358.89 196.55 358.89 196.6 397.89 196.6L397.89 207.5C358.89 207.5 358.89 207.55 328.89 207.55" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="319.89,207.55 328.89,204.05 328.89,211.05" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="402.89" y="206.6" font-size="13" textLength="895.1" lengthAdjust="spacing" xml:space="preserve"><tspan>REVIEW_ARCHIVE?審査ID ; @at(reviews[審査ID], revDone) ; @eq(members&apos;, members) ∧ @frame(reviews&apos;, reviews, 審査ID) ∧ @notin(審査ID, reviews&apos;)</tspan></text>
+<path d="M319.89 200.6C343.89 193.6 343.89 215.6 328.53 211.12" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="319.89,208.6 329.51,207.76 327.55,214.48" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="342.89" y="209.15" font-size="13" textLength="895.1" lengthAdjust="spacing" xml:space="preserve"><tspan>REVIEW_ARCHIVE?審査ID ; @at(reviews[審査ID], revDone) ; @eq(members&apos;, members) ∧ @frame(reviews&apos;, reviews, 審査ID) ∧ @notin(審査ID, reviews&apos;)</tspan></text>
 </g>
 <g class="link" id="lnk0012" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="18">
-<path d="M319.89 218.55C358.89 218.55 358.89 221.5 397.89 221.5L397.89 232.4C358.89 232.4 358.89 229.55 328.89 229.55" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="319.89,229.55 328.89,226.05 328.89,233.05" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="402.89" y="231.5" font-size="13" textLength="1394.44" lengthAdjust="spacing" xml:space="preserve"><tspan>REVIEW_BEGIN?審査ID?会員ID ; @notin(審査ID, reviews) ∧ $会員ID は $members の定義域にある ; @eq(members&apos;, members) ∧ @frame(reviews&apos;, reviews, 審査ID) ∧ @at(reviews&apos;[審査ID], revOpen) ∧ ${reviews&apos;[審査ID].target} は $会員ID</tspan></text>
+<path d="M319.89 225.5C343.89 218.5 343.89 240.5 328.53 236.02" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="319.89,233.5 329.51,232.66 327.55,239.38" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="342.89" y="234.05" font-size="13" textLength="1394.44" lengthAdjust="spacing" xml:space="preserve"><tspan>REVIEW_BEGIN?審査ID?会員ID ; @notin(審査ID, reviews) ∧ $会員ID は $members の定義域にある ; @eq(members&apos;, members) ∧ @frame(reviews&apos;, reviews, 審査ID) ∧ @at(reviews&apos;[審査ID], revOpen) ∧ ${reviews&apos;[審査ID].target} は $会員ID</tspan></text>
 </g>
 <g class="link" id="lnk0013" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="19">
-<path d="M319.89 240.55C358.89 240.55 358.89 246.4 397.89 246.4L397.89 257.3C358.89 257.3 358.89 251.55 328.89 251.55" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="319.89,251.55 328.89,248.05 328.89,255.05" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="402.89" y="256.4" font-size="13" textLength="1257.67" lengthAdjust="spacing" xml:space="preserve"><tspan>REVIEW_REPORT?審査ID ; @at(reviews[審査ID], revOpen) ; @eq(members&apos;, members) ∧ @frame(reviews&apos;, reviews, 審査ID) ∧ @at(reviews&apos;[審査ID], revDone) ∧ ${reviews&apos;[審査ID].target} は ${reviews[審査ID].target}</tspan></text>
+<path d="M319.89 250.4C343.89 243.4 343.89 265.4 328.53 260.92" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="319.89,258.4 329.51,257.56 327.55,264.28" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="342.89" y="258.95" font-size="13" textLength="1257.67" lengthAdjust="spacing" xml:space="preserve"><tspan>REVIEW_REPORT?審査ID ; @at(reviews[審査ID], revOpen) ; @eq(members&apos;, members) ∧ @frame(reviews&apos;, reviews, 審査ID) ∧ @at(reviews&apos;[審査ID], revDone) ∧ ${reviews&apos;[審査ID].target} は ${reviews[審査ID].target}</tspan></text>
 </g>
 <g class="link" id="lnk0014" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="20">
-<path d="M319.89 262.55C358.89 262.55 358.89 271.3 397.89 271.3L397.89 282.2C358.89 282.2 358.89 273.55 328.89 273.55" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="319.89,273.55 328.89,270.05 328.89,277.05" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="402.89" y="281.3" font-size="13" textLength="1625.27" lengthAdjust="spacing" xml:space="preserve"><tspan>SUSPEND?会員ID?理由 ; @at(members[会員ID], memActive) ; @frame(members&apos;, members, 会員ID) ∧ @at(members&apos;[会員ID], memSuspended) ∧ ${members&apos;[会員ID].reason} は $理由 ∧ ${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts} ∧ @eq(reviews&apos;, reviews)</tspan></text>
+<path d="M319.89 275.3C343.89 268.3 343.89 290.3 328.53 285.82" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="319.89,283.3 329.51,282.46 327.55,289.18" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="342.89" y="283.85" font-size="13" textLength="1625.27" lengthAdjust="spacing" xml:space="preserve"><tspan>SUSPEND?会員ID?理由 ; @at(members[会員ID], memActive) ; @frame(members&apos;, members, 会員ID) ∧ @at(members&apos;[会員ID], memSuspended) ∧ ${members&apos;[会員ID].reason} は $理由 ∧ ${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts} ∧ @eq(reviews&apos;, reviews)</tspan></text>
 </g>
 <g class="note" id="note0001" data-source-line="21">
-<polygon points="2044.16,12 2337.22,12 2345.22,20 2345.22,142.3 2044.16,142.3" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
-<path d="M2337.22 12L2337.22 20L2345.22 20" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="2050.16" y="31" font-size="13" textLength="162.57" lengthAdjust="spacing" xml:space="preserve"><tspan>channel CLOSE : MemberId</tspan></text>
-<text x="2050.16" y="47.9" font-size="13" textLength="155.34" lengthAdjust="spacing" xml:space="preserve"><tspan>channel OPEN : MemberId</tspan></text>
-<text x="2050.16" y="64.8" font-size="13" textLength="174.11" lengthAdjust="spacing" xml:space="preserve"><tspan>channel RESUME : MemberId</tspan></text>
-<text x="2050.16" y="81.7" font-size="13" textLength="229.74" lengthAdjust="spacing" xml:space="preserve"><tspan>channel REVIEW_ARCHIVE : ReviewId</tspan></text>
-<text x="2050.16" y="98.6" font-size="13" textLength="274.53" lengthAdjust="spacing" xml:space="preserve"><tspan>channel REVIEW_BEGIN : ReviewId.MemberId</tspan></text>
-<text x="2050.16" y="115.5" font-size="13" textLength="226.12" lengthAdjust="spacing" xml:space="preserve"><tspan>channel REVIEW_REPORT : ReviewId</tspan></text>
-<text x="2050.16" y="132.4" font-size="13" textLength="281.06" lengthAdjust="spacing" xml:space="preserve"><tspan>channel SUSPEND : MemberId.SuspendReason</tspan></text>
+<polygon points="1984.16,12 2277.22,12 2285.22,20 2285.22,142.3 1984.16,142.3" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
+<path d="M2277.22 12L2277.22 20L2285.22 20" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="1990.16" y="31" font-size="13" textLength="162.57" lengthAdjust="spacing" xml:space="preserve"><tspan>channel CLOSE : MemberId</tspan></text>
+<text x="1990.16" y="47.9" font-size="13" textLength="155.34" lengthAdjust="spacing" xml:space="preserve"><tspan>channel OPEN : MemberId</tspan></text>
+<text x="1990.16" y="64.8" font-size="13" textLength="174.11" lengthAdjust="spacing" xml:space="preserve"><tspan>channel RESUME : MemberId</tspan></text>
+<text x="1990.16" y="81.7" font-size="13" textLength="229.74" lengthAdjust="spacing" xml:space="preserve"><tspan>channel REVIEW_ARCHIVE : ReviewId</tspan></text>
+<text x="1990.16" y="98.6" font-size="13" textLength="274.53" lengthAdjust="spacing" xml:space="preserve"><tspan>channel REVIEW_BEGIN : ReviewId.MemberId</tspan></text>
+<text x="1990.16" y="115.5" font-size="13" textLength="226.12" lengthAdjust="spacing" xml:space="preserve"><tspan>channel REVIEW_REPORT : ReviewId</tspan></text>
+<text x="1990.16" y="132.4" font-size="13" textLength="281.06" lengthAdjust="spacing" xml:space="preserve"><tspan>channel SUSPEND : MemberId.SuspendReason</tspan></text>
 </g>
 </svg>
