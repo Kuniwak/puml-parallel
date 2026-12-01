@@ -240,7 +240,9 @@ Per entity, R and TEXT are:
 | `function` | `val` (Isabelle), `Val` (Lean) | a value over the arguments |
 | `type` | `bool` (Isabelle), `Prop` (Lean) | a truth over one value, holding exactly of the type's members |
 
-The skeleton defines a type from a body of TYPES when it is given one;
+The skeleton defines a type from a body of TYPES when the tool gives it
+one, which the tool does when an evaluation glue's checks module is given
+alongside;
 every other type constant is asked through `define`, and the proof glue
 answers from its own module, as an evaluation glue's TYPES come from its
 checks module.
@@ -262,15 +264,15 @@ with atoms in the proof glue's, and pairs:
 - functions by name, each declared in both diagrams with the same arity,
   their texts free to differ;
 - types by name;
-- next-state functions by the position of the edge whose `@apply` names
-  them.
+- next-state functions by name, each compared once however many edges
+  name it.
 
 Equality is checked on the parsed diagram the checker reads (the JSON
 model), ignoring the texts of atoms only. Two diagrams are equal but for
 the texts of their atoms when, after each atom's text is set aside:
 
 - their structure is equal: the same states, transitions, events,
-  variables, clauses, builtins, functions' names and arities, and
+  variables, clauses, builtins, and
   directives, in the same order;
 - each pair of atoms at the same position has the same role, the same
   `holes` and the same `primed`.
@@ -278,6 +280,8 @@ the texts of their atoms when, after each atom's text is set aside:
 The test refuses two diagrams that differ otherwise, naming the first
 position where they differ, and refuses a function or type named in one
 diagram and not the other, or a function whose arities differ, naming it.
+Functions are equal when they have the same names and arities; their
+order does not matter, since they are paired by name.
 
 For each pair, the tool takes values of its arguments' kinds (the
 samples of TYPES, docs/GO_GLUE.md), writes each as a term of `val` by a
@@ -291,8 +295,9 @@ defines, and compares:
   definition allows;
 - of a function, `apply` of the evaluation glue with `value` or `#eval`
   of the definition applied to the same values;
-- of a type, membership of each sample by the evaluation glue's TYPES
-  with the truth of the definition of the sample;
+- of a type, membership by the evaluation glue's TYPES with the truth of
+  the definition, on the type's own samples and on the samples of the
+  other types as candidates for non-members;
 - of a next-state function, per list of values before the step, the list
   the evaluation glue returns with the set the definition allows
   (docs/NEXT_STATE_FUNCTIONS.md, Proofs).
