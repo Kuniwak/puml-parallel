@@ -7,12 +7,12 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"go/ast"
 	"go/format"
 	"go/parser"
 	"go/token"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
@@ -178,7 +178,7 @@ type version struct {
 // with the declarations start of its start function.
 func (pr *program) source(pkg, title, start string) ([]byte, error) {
 	pr.stubs.qualified = len(pr.procs) > 1
-	imports, decls, err := splitRuntime()
+	imports, decls, err := joinRuntime([]string{runtimeSource})
 	if err != nil {
 		return nil, err
 	}
@@ -541,21 +541,42 @@ func splitPost(post clause.And) (conds, effects clause.And) {
 	return conds, effects
 }
 
-// splitRuntime is the import declaration of the runtime and the rest of it
-// after that, its package clause and comment left out.
-func splitRuntime() (imports, decls string, err error) {
-	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, "csp.go", runtimeSource, parser.ImportsOnly)
-	if err != nil {
-		return "", "", fmt.Errorf("the runtime: %w", err)
-	}
-	for _, d := range f.Decls {
-		if gd, ok := d.(*ast.GenDecl); ok && gd.Tok == token.IMPORT {
-			start, end := fset.Position(gd.Pos()).Offset, fset.Position(gd.End()).Offset
-			return runtimeSource[start:end] + "\n\n", strings.TrimPrefix(runtimeSource[end:], "\n"), nil
+// joinRuntime is one import declaration of the imports of the files of the
+// runtime sources and of more, and the rest of the files after theirs,
+// their package clauses and comments left out.
+func joinRuntime(sources []string, more ...string) (imports, decls string, err error) {
+	paths := slices.Clone(more)
+	var rest strings.Builder
+	for _, src := range sources {
+		fset := token.NewFileSet()
+		f, err := parser.ParseFile(fset, "runtime.go", src, parser.ImportsOnly)
+		if err != nil {
+			return "", "", fmt.Errorf("the runtime: %w", err)
 		}
+		for _, spec := range f.Imports {
+			path, err := strconv.Unquote(spec.Path.Value)
+			if err != nil {
+				return "", "", fmt.Errorf("the runtime: %w", err)
+			}
+			paths = append(paths, path)
+		}
+		// Parsed for its imports only, the file has no declaration but
+		// them, the rest after the last.
+		last := f.Name.End()
+		if len(f.Decls) > 0 {
+			last = f.Decls[len(f.Decls)-1].End()
+		}
+		end := fset.Position(last).Offset
+		rest.WriteString(strings.TrimPrefix(src[end:], "\n"))
 	}
-	return "", "", fmt.Errorf("the runtime has no import declaration")
+	slices.Sort(paths)
+	var b strings.Builder
+	b.WriteString("import (\n")
+	for _, path := range slices.Compact(paths) {
+		fmt.Fprintf(&b, "\t%q\n", path)
+	}
+	b.WriteString(")\n\n")
+	return b.String(), rest.String(), nil
 }
 
 // family is the family whose instances the promoted map m holds, nil when
