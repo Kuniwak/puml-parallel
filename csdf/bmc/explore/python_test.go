@@ -47,6 +47,7 @@ var examples = map[string]example{
 	"waits":                {diagram: "WAITS", checks: "csdf/bmc/explore/testdata/waits/waits_checks.py"},
 	"tickets":              {diagram: "TICKETS", checks: "csdf/bmc/explore/testdata/tickets/tickets_checks.py"},
 	"tickets_watched":      {diagram: "TICKETS", checks: "csdf/bmc/explore/testdata/tickets/tickets_watched_checks.py"},
+	"bound":                {diagram: "BOUND", checks: "csdf/bmc/explore/testdata/bound/bound_checks.py"},
 }
 
 // bound is the bound on the states of the example.

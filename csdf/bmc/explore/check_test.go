@@ -86,3 +86,22 @@ func loaded(t *testing.T, data []byte) *Model {
 	}
 	return m
 }
+
+func TestRunAsksAConjunctBeforeTheEqualityBindingTheFieldItReads(t *testing.T) {
+	// Setup: n holds 0, so the equality binds x to 0, which $x > 0 rejects.
+	small := &[]*value.Value{value.Int(0), value.Int(1)}
+	checks := glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}}
+	m := loaded(t, oneEdge(t, []core.Field{{Name: "x"}}, "$x > 0 ∧ @eq(x, n)", "@eq(n', n)"))
+	side := &fakeSide{guard: func(_ clause.AtomWire, vs []*value.Value) bool { return vs[0].BigInt().Sign() > 0 }}
+
+	// Execute
+	got, err := Run(m, checks, side, Options{MaxStates: DefaultMaxStates})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Deadlocks) != 1 {
+		t.Errorf("want the deadlock at s, got %v", got.Deadlocks)
+	}
+}

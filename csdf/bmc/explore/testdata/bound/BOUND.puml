@@ -1,0 +1,18 @@
+@startuml BOUND
+' A conjunct written before the equality that binds the field it reads:
+' the equality binds x to n, 0, which $x > 0 rejects, so the walk never
+' reaches b, where it would deadlock.
+
+state "a" as a
+a : n ; Small
+state "b" as b
+
+[*] --> a : @eq(n', 0)
+
+a --> a : idle ; ; @eq(n', n)
+a --> b : c?x ; $x > 0 ∧ @eq(x, n)
+
+note as channels
+  channel c : Small
+end note
+@enduml
