@@ -37,3 +37,31 @@ func BenchmarkRunFields(b *testing.B)   { benchmarkRun(b, "fields") }
 func BenchmarkRunMembers(b *testing.B)  { benchmarkRun(b, "members") }
 func BenchmarkRunModes(b *testing.B)    { benchmarkRun(b, "modes") }
 func BenchmarkRunReceipts(b *testing.B) { benchmarkRun(b, "receipts") }
+
+// benchmarkRunKept walks the example with the answers of its side kept
+// across the walks, so that after the first walk no atom is asked again
+// and the walk itself is what is measured.
+func benchmarkRunKept(b *testing.B, name string) {
+	ex := examples[name]
+	m, err := explore.Load(diagramJSON(b, ex.diagram))
+	if err != nil {
+		b.Fatal(err)
+	}
+	side := sideProcess(b, ex.checks)
+	checks, err := side.Checks()
+	if err != nil {
+		b.Fatal(err)
+	}
+	kept := explore.Cached(side)
+	for b.Loop() {
+		if _, err := explore.Run(m, checks, kept, explore.Options{MaxStates: ex.bound()}); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkRunKeptPrinterRetry(b *testing.B) { benchmarkRunKept(b, "printer_retry") }
+func BenchmarkRunKeptFields(b *testing.B)       { benchmarkRunKept(b, "fields") }
+func BenchmarkRunKeptMembers(b *testing.B)      { benchmarkRunKept(b, "members") }
+func BenchmarkRunKeptModes(b *testing.B)        { benchmarkRunKept(b, "modes") }
+func BenchmarkRunKeptReceipts(b *testing.B)     { benchmarkRunKept(b, "receipts") }
