@@ -110,6 +110,7 @@ type outcome struct {
 	BoundReached []found
 	Violations   []found
 	EmptyPosts   int
+	LeftOut      []string
 }
 
 // pythonOutcome is what csdfbmc --json reports of the diagram, with the
@@ -135,6 +136,7 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example, flags ...string) ou
 		BoundReached []pyFinding `json:"bound_reached"`
 		Violations   []pyFinding
 		EmptyPosts   []json.RawMessage `json:"empty_posts"`
+		LeftOut      []string          `json:"left_out"`
 	}
 	d := json.NewDecoder(bytes.NewReader(out))
 	d.UseNumber()
@@ -142,6 +144,9 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example, flags ...string) ou
 		t.Fatalf("csdfbmc printed no JSON: %v\n%s", err, stderr.String())
 	}
 	o := outcome{States: doc.States, Truncated: doc.Truncated, EmptyPosts: len(doc.EmptyPosts)}
+	if len(doc.LeftOut) > 0 {
+		o.LeftOut = doc.LeftOut
+	}
 	for _, f := range doc.Deadlocks {
 		o.Deadlocks = append(o.Deadlocks, f.found(t))
 	}
@@ -200,6 +205,8 @@ func encoded(v *value.Value) any {
 	switch v.Kind() {
 	case value.KindNull:
 		return nil
+	case value.KindLeftOut:
+		return map[string]any{"left_out": true}
 	case value.KindBool:
 		return v.Truth()
 	case value.KindInt, value.KindFloat:
@@ -247,7 +254,7 @@ func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options) o
 	if err != nil {
 		t.Fatal(err)
 	}
-	o := outcome{States: r.States, Truncated: r.Truncated, EmptyPosts: r.EmptyPosts}
+	o := outcome{States: r.States, Truncated: r.Truncated, EmptyPosts: r.EmptyPosts, LeftOut: r.LeftOut}
 	convert := func(invariant string, f explore.Finding) found {
 		values := make([]any, len(f.Values))
 		for i, v := range f.Values {
@@ -294,5 +301,35 @@ func TestRunFindsWhatCsdfbmcFinds(t *testing.T) {
 				t.Errorf("(-csdfbmc +explore):\n%s", d)
 			}
 		})
+	}
+}
+
+// reductions are the reductions both walks take, by csdfbmc's arguments.
+var reductions = map[string]struct {
+	flags []string
+	opts  explore.Options
+}{
+	"cone": {flags: []string{"--cone"}, opts: explore.Options{Cone: true}},
+}
+
+func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {
+	for name, ex := range examples {
+		for reduced, r := range reductions {
+			t.Run(name+" "+reduced, func(t *testing.T) {
+				// Setup
+				python(t)
+				diagram := diagramJSON(t, ex.diagram)
+				want := pythonOutcome(t, diagram, ex, r.flags...)
+
+				// Execute
+				got := goOutcome(t, diagram, ex, r.opts)
+
+				// Assert
+				t.Logf("%d states, left out %v", got.States, got.LeftOut)
+				if d := cmp.Diff(want, got); d != "" {
+					t.Errorf("(-csdfbmc +explore):\n%s", d)
+				}
+			})
+		}
 	}
 }

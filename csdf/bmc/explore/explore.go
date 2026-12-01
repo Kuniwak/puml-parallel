@@ -14,11 +14,13 @@ import (
 const DefaultMaxStates = 100_000
 
 // Options are how a walk goes: MaxStates, positive, bounds the states it
-// adds, and Env gives the truth value of each function the checks module's
-// ENVIRONMENT declares and gives nothing.
+// adds; Env gives the truth value of each function the checks module's
+// ENVIRONMENT declares and gives nothing; Cone leaves out the variables
+// outside the cone of influence, each kept at value.LeftOut.
 type Options struct {
 	MaxStates int
 	Env       map[string]bool
+	Cone      bool
 }
 
 // Result is what a walk found: the number of states it added, whether the
@@ -26,7 +28,7 @@ type Options struct {
 // end, the invariants broken at a state, each state at most once per
 // invariant, the states with no way out that a value beyond a sample
 // gives one, and the steps whose guard held but whose post admitted no
-// successor.
+// successor; and the variables the cone of influence left out, in order.
 type Result struct {
 	States       int
 	Truncated    bool
@@ -34,6 +36,7 @@ type Result struct {
 	BoundReached []BoundReached
 	Violations   []Violation
 	EmptyPosts   int
+	LeftOut      []string
 }
 
 // BoundReached is a state with no way out that a value beyond a sample
@@ -93,7 +96,8 @@ type walk struct {
 	updated map[string]bool // the events that update a ghost
 	env     map[string]bool
 	types   typeSet
-	wider   *walk // the walk over the values beyond the samples, made at the first state with no way out
+	leftOut map[string]bool // the variables the cone of influence leaves out
+	wider   *walk           // the walk over the values beyond the samples, made at the first state with no way out
 	planner *planner
 	visited *value.Visited
 	parents []parent
@@ -117,6 +121,16 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 	if err := checkEnvironment(checks.Environment, opts.Env); err != nil {
 		return nil, err
 	}
+	if opts.Cone {
+		out, err := leftOut(m, checks)
+		if err != nil {
+			return nil, err
+		}
+		w.result.LeftOut = out
+		for _, x := range out {
+			w.leftOut[x] = true
+		}
+	}
 	return w, nil
 }
 
@@ -131,7 +145,7 @@ func walkOver(m *Model, checks glue.Checks, side Side, opts Options, ts typeSet)
 	ev := &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, opts.Env, ts.carrier, m.seen), carrier: ts.carrier, familyAt: m.familyAt}
 	return &walk{
 		m: m, side: side, checks: checks, max: opts.MaxStates, updated: updated, env: opts.Env, types: ts, ev: ev,
-		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()),
+		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()), leftOut: map[string]bool{},
 	}
 }
 
@@ -402,20 +416,33 @@ func (w *walk) label(e *edge, before map[string]*value.Value) string {
 }
 
 // successorValues are the values of the variables of dst, in declaration
-// order, that post allows from before.
+// order, that post allows from before, each variable left out at
+// value.LeftOut, each once.
 func (w *walk) successorValues(post []formula, before map[string]*value.Value, dst, where string) ([][]*value.Value, error) {
 	names := w.m.vars[dst]
-	afters, err := solve(w.ev, post, names, before, w.m, where)
+	afters, err := solve(w.ev, post, names, before, w.m, w.leftOut, where)
 	if err != nil {
 		return nil, err
 	}
-	out := make([][]*value.Value, len(afters))
-	for i, a := range afters {
-		vs := make([]*value.Value, len(names))
+	out := make([][]*value.Value, 0, len(afters))
+	seen := map[uint64][]value.State{}
+	for _, a := range afters {
+		vs := make(value.State, len(names))
 		for j, n := range names {
-			vs[j] = a[n]
+			if w.leftOut[n] {
+				vs[j] = value.LeftOut
+			} else {
+				vs[j] = a[n]
+			}
 		}
-		out[i] = vs
+		if len(w.leftOut) > 0 {
+			h := vs.Hash()
+			if slices.ContainsFunc(seen[h], vs.Equal) {
+				continue
+			}
+			seen[h] = append(seen[h], vs)
+		}
+		out = append(out, vs)
 	}
 	return out, nil
 }
@@ -430,6 +457,7 @@ func (w *walk) boundWitness(s value.State) (string, error) {
 	}
 	if w.wider == nil {
 		w.wider = walkOver(w.m, w.checks, w.side, Options{MaxStates: w.max, Env: w.env}, typeSet{types: w.checks.Types, wide: true})
+		w.wider.leftOut = w.leftOut
 	}
 	ends, err := w.wider.canEnd(s)
 	if err != nil {
