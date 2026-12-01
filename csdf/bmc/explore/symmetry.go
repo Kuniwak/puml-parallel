@@ -644,4 +644,3 @@ func (sy *symmetry) canonical(sid string, vars, ghosts []*value.Value) ([]*value
 	}
 	return least, nil
 }
-
