@@ -60,14 +60,21 @@ func Languages() []string { return slices.Sorted(maps.Keys(byLanguage)) }
 // SpellText is c spelled in w as one text, its conjuncts joined by w's
 // And, or "(none)", as ClauseText writes it, for a clause of no conjunct.
 func SpellText(c clause.And, w Phrases, avoid map[string]bool) (string, error) {
-	parts, err := Spell(c, w, avoid)
+	conjuncts, err := SpellConjuncts(c, w, avoid)
 	if err != nil {
 		return "", err
 	}
-	if len(parts) == 0 {
-		return ClauseText(c), nil
+	return TextOf(c, conjuncts, w), nil
+}
+
+// TextOf is c, whose conjuncts SpellConjuncts spells in w as conjuncts, as
+// one text: those joined by w's And, or "(none)", as ClauseText writes it,
+// for a clause of no conjunct.
+func TextOf(c clause.And, conjuncts []Conjunct, w Phrases) string {
+	if len(conjuncts) == 0 {
+		return ClauseText(c)
 	}
-	return strings.Join(parts, w.And), nil
+	return strings.Join(texts(conjuncts), w.And)
 }
 
 // Spell is the conjuncts of c, those of nested ∧ in their place, each

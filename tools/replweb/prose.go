@@ -37,12 +37,11 @@ type Clauses struct {
 
 // spelled is c spelled in phrases as one text and as its conjuncts.
 func spelled(c clause.And, phrases animation.Phrases, avoid map[string]bool) (string, []animation.Conjunct, error) {
-	text, err := animation.SpellText(c, phrases, avoid)
+	conjuncts, err := animation.SpellConjuncts(c, phrases, avoid)
 	if err != nil {
 		return "", nil, err
 	}
-	conjuncts, err := animation.SpellConjuncts(c, phrases, avoid)
-	return text, conjuncts, err
+	return animation.TextOf(c, conjuncts, phrases), conjuncts, nil
 }
 
 // ProseOf is the clauses of prose, another version of d, by the edges of d
