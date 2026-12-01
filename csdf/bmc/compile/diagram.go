@@ -17,6 +17,9 @@ func AtomsOf(data []byte, file string) ([]Atom, error) {
 	if err != nil {
 		return nil, fmt.Errorf("compile.AtomsOf: %w", err)
 	}
+	if err := core.NoGoInputFunctions(d); err != nil {
+		return nil, fmt.Errorf("compile.AtomsOf: %w", err)
+	}
 	var out []Atom
 	add := func(f clause.And, line int) error {
 		return eachAtom(f, func(a clause.Atom) error {

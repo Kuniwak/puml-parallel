@@ -104,6 +104,9 @@ func Load(data []byte) (*Model, error) {
 	if err != nil {
 		return nil, fmt.Errorf("explore.Load: %w", err)
 	}
+	if err := core.NoGoInputFunctions(d); err != nil {
+		return nil, fmt.Errorf("explore.Load: %w", err)
+	}
 	m, err := modelOf(d)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Load: %w", err)
