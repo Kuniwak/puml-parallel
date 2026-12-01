@@ -29,7 +29,7 @@ type Param struct {
 // order the walk takes them; env gives the functions of the environment
 // as Options.Env does.
 func Initial(m *Model, checks glue.Checks, side Side, env map[string]bool) ([]Candidate, error) {
-	w, err := newWalk(m, checks, side, Options{MaxStates: DefaultMaxStates, Env: env})
+	w, err := newUnbounded(m, checks, side, Options{Env: env})
 	if err != nil {
 		return nil, fmt.Errorf("explore.Initial: %w", err)
 	}
@@ -61,7 +61,7 @@ func Next(m *Model, checks glue.Checks, side Side, env map[string]bool, sid stri
 	if len(vars) != len(names) {
 		return nil, fmt.Errorf("explore.Next: state %q has %d variable(s), got %d value(s)", sid, len(names), len(vars))
 	}
-	w, err := newWalk(m, checks, side, Options{MaxStates: DefaultMaxStates, Env: env})
+	w, err := newUnbounded(m, checks, side, Options{Env: env})
 	if err != nil {
 		return nil, fmt.Errorf("explore.Next: %w", err)
 	}

@@ -112,6 +112,12 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 	if opts.MaxStates <= 0 {
 		return nil, fmt.Errorf("the bound on the states is %d, not positive", opts.MaxStates)
 	}
+	return newUnbounded(m, checks, side, opts)
+}
+
+// newUnbounded is the walk of m newWalk makes, its bound, opts.MaxStates,
+// unchecked: for what asks of the steps of a state and adds no state.
+func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk, error) {
 	if err := m.checkFields(); err != nil {
 		return nil, err
 	}
