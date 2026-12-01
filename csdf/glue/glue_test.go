@@ -138,6 +138,40 @@ func TestSupportsSaysWhatTheHelloListed(t *testing.T) {
 	}
 }
 
+func TestProvidesSaysTheServicesTheHelloListed(t *testing.T) {
+	type testCase struct {
+		Line string
+		Want map[string]bool
+	}
+	testCases := map[string]testCase{
+		"no provides is evaluation": {
+			Line: `sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3}"; cat > /dev/null'`,
+			Want: map[string]bool{"evaluation": true, "proof": false},
+		},
+		"a proof glue": {
+			Line: gluetest.ProofGlue(t, "lean"),
+			Want: map[string]bool{"evaluation": false, "proof": true},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			c, err := glue.StartCommandLine(tc.Line, io.Discard)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+
+			// Execute, Assert
+			for service, want := range tc.Want {
+				if got := c.Provides(service); got != want {
+					t.Errorf("Provides(%q) = %v, want %v", service, got, want)
+				}
+			}
+		})
+	}
+}
+
 func TestSplitCommandReadsWordsAsAShellDoes(t *testing.T) {
 	type testCase struct {
 		Line string
