@@ -35,7 +35,19 @@ func (b *SynBuiltin) MarshalJSON() ([]byte, error) {
 		Op     Op        `json:"op"`
 		Args   []SynTerm `json:"args"`
 		States []string  `json:"states,omitempty"`
-	}{"builtin", b.Pos, b.Op, b.Args, b.States})
+		// Function and Inputs are written for @inputs only.
+		Function string `json:"function,omitempty"`
+		Inputs   *int   `json:"inputs,omitempty"`
+	}{"builtin", b.Pos, b.Op, b.Args, b.States, b.Function, inputsOf(b)})
+}
+
+// inputsOf is how many of b's terms are inputs, for @inputs only.
+func inputsOf(b *SynBuiltin) *int {
+	if b.Op != OpInputs {
+		return nil
+	}
+	n := b.Inputs
+	return &n
 }
 
 func (t *SynText) MarshalJSON() ([]byte, error) {

@@ -26,12 +26,15 @@ type SynExists struct {
 	Pos  int
 }
 
-// SynBuiltin is @Op(Args, States).
+// SynBuiltin is @Op(Args, States), or, for OpInputs,
+// @inputs(Function; Args[:Inputs]; Args[Inputs:]).
 type SynBuiltin struct {
-	Op     Op
-	Args   []SynTerm
-	States []string
-	Pos    int
+	Op       Op
+	Args     []SynTerm
+	States   []string
+	Function string
+	Inputs   int
+	Pos      int
 }
 
 func (*SynAtom) synConjunct()    {}

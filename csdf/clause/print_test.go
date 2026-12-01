@@ -85,6 +85,8 @@ func TestParseOfPrintIsTheFormula(t *testing.T) {
 		"a binder whose hint is a free name inside":                    Exists{Hint: "x", Type: "T", Body: and(Exists{Hint: "x2", Type: "T", Body: and(eq(Bound{1}, pre("x")), eq(Bound{0}, pre("x2")))})},
 		"an environment function":                                      and(atom(hole(App{Fn: "f", Args: []Term{pre("x"), post("y")}}), Text(" > 0"))),
 		"a hole after a hole":                                          and(atom(hole(pre("x")), hole(pre("y")))),
+		"an input function":                                            and(Builtin{Op: OpInputs, Function: "Jobs", Inputs: 1, Args: []Term{pre("n"), pre("job"), pre("prio")}}),
+		"an input function of no state":                                and(Builtin{Op: OpInputs, Function: "Jobs", Args: []Term{pre("job")}}),
 	}
 	for name, f := range tests {
 		t.Run(name, func(t *testing.T) {

@@ -22,7 +22,7 @@ func normalConjuncts(f Formula, out []Formula) []Formula {
 	case Atom:
 		return append(out, normalAtom(f))
 	case Builtin:
-		return append(out, Builtin{Op: f.Op, Args: normalTerms(f.Args), States: f.States})
+		return append(out, Builtin{Op: f.Op, Args: normalTerms(f.Args), States: f.States, Function: f.Function, Inputs: f.Inputs})
 	}
 	panic("clause.Normalize: unknown formula")
 }

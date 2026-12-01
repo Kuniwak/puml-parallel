@@ -88,7 +88,7 @@ func (l *lowerer) exists(e *SynExists) (Formula, error) {
 }
 
 func (l *lowerer) builtin(b *SynBuiltin) (Formula, error) {
-	out := Builtin{Op: b.Op, Args: []Term{}, States: b.States}
+	out := Builtin{Op: b.Op, Args: []Term{}, States: b.States, Function: b.Function, Inputs: b.Inputs}
 	for _, a := range b.Args {
 		t, err := l.term(a)
 		if err != nil {
