@@ -264,6 +264,36 @@ func TestPostAsksTheGlueForTheValuesAfterTheStepOfEachListOfValues(t *testing.T)
 	}
 }
 
+func TestInputsAsksTheGlueForTheValuationsAnInputFunctionReturnsOfEachListOfValues(t *testing.T) {
+	// Setup
+	defs := filepath.Join(t.TempDir(), "defs.py")
+	if err := os.WriteFile(defs, []byte("def Jobs(n):\n    return [(n + 1, 'a'), (n + 2, 'b')]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := pythonGlue(t)
+	cmd.Args = append(cmd.Args, defs)
+	c, err := glue.Start(cmd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	// Execute
+	got, err := c.Inputs("Jobs", [][]*value.Value{{value.Int(1)}, {value.Int(5)}})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [][][]*value.Value{
+		{{value.Int(2), value.String("a")}, {value.Int(3), value.String("b")}},
+		{{value.Int(6), value.String("a")}, {value.Int(7), value.String("b")}},
+	}
+	if d := cmp.Diff(want, got, cmp.Comparer(value.Equal)); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
 // checksServe is csdfbmc.serve answering the requests about the checks
 // module checks, a path from the repository root, alone.
 func checksServe(t *testing.T, checks string) *exec.Cmd {

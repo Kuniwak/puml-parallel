@@ -91,3 +91,30 @@ func (c *Client) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*val
 	}
 	return out, nil
 }
+
+// Inputs gives, per list of values of the state before the step, the
+// valuations the input function returns of the fields it gives, each a
+// list of values in the order it gives them (docs/NEXT_STATE_FUNCTIONS.md,
+// Input functions); a glue whose hello does not list inputs is not asked.
+func (c *Client) Inputs(function string, values [][]*value.Value) ([][][]*value.Value, error) {
+	if !c.Supports("inputs") {
+		return nil, fmt.Errorf("glue.Client.Inputs: the %s glue does not answer inputs, which the input function %s needs", c.language, function)
+	}
+	got, err := results[[][]wire](c, "glue.Client.Inputs", map[string]any{"op": "inputs", "function": function, "values": wireLists(values)}, len(values))
+	if err != nil {
+		return nil, err
+	}
+	return unwiredLists(got), nil
+}
+
+// unwiredLists are the values of each list of lists of wires.
+func unwiredLists(got [][][]wire) [][][]*value.Value {
+	out := make([][][]*value.Value, len(got))
+	for i, lists := range got {
+		out[i] = make([][]*value.Value, len(lists))
+		for j, l := range lists {
+			out[i][j] = unwired(l)
+		}
+	}
+	return out
+}
