@@ -41,7 +41,7 @@
   // engine in it, the WebAssembly gzipped in base64 kit.engine: it
   // answers the transport, whose send(request) answers the engine's
   // response and loadChecker(config) loads the checker config names, its
-  // python, in the worker.
+  // python or its go, in the worker.
   async function workerTransport(start, kit) {
     const worker = start(kit.source);
     const waiting = new Map();
@@ -59,7 +59,7 @@
     await call("engine", kit.engine);
     return {
       send: async (request) => JSON.parse(await call("send", JSON.stringify(request))),
-      loadChecker: (config) => call("python", config.python),
+      loadChecker: (config) => (config.go ? call("go", config.go) : call("python", config.python)),
     };
   }
 
@@ -78,7 +78,7 @@
   // doing through tell; it answers the transport.
   async function connect(config, tell, engine) {
     const transport = await engine();
-    if (config.python) {
+    if (config.python || config.go) {
       tell.hint("app.loadingChecker");
       try {
         const started = performance.now();

@@ -34,6 +34,10 @@
   //     first time, and sets globalThis.csdfreplChecker, the host the
   //     engine asks csdfbmc next through (pyhost.Global), with body's
   //     checker as the page's own.
+  //   go: runs the Go glue compiled to WebAssembly (body.wasm, gzipped in
+  //     base64) with its own wasm_exec.js (body.glue), and sets
+  //     globalThis.csdfreplChecker to the host it sets (gocheck.Serve), with
+  //     body.checker as the page's own.
   // The wasm_exec.js of the engine is run before serveWorker, its Go the
   // engine's.
   function serveWorker(scope) {
@@ -79,6 +83,14 @@
         if (!pyodides.has(python.url)) pyodides.set(python.url, startPyodide(python));
         const { writeFile } = await pyodides.get(python.url);
         for (const [path, text] of Object.entries(python.files)) writeFile(path, text);
+      },
+      go: async (go) => {
+        await scope.loadScript(go.glue);
+        const GlueGo = globalThis.Go;
+        globalThis.Go = EngineGo;
+        const host = await runGo(GlueGo, await gunzipBase64(go.wasm), "csdfbmcGo");
+        const { writeFile, remove, run } = host;
+        globalThis.csdfreplChecker = { checker: JSON.stringify(go.checker), writeFile, remove, run };
       },
     };
 

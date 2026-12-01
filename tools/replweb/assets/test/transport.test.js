@@ -103,3 +103,65 @@ test("a worker answers a kind of message it does not know with an error", async 
   assert.equal(answer.ok, false);
   assert.match(answer.error, /nothing/);
 });
+
+test("a worker runs the Go glue with its own wasm_exec.js, and the engine asks the host it sets with the page's checker", async () => {
+  // Setup: the glue's Go runs an empty WebAssembly module and sets the host.
+  const zlib = require("node:zlib");
+  const empty = zlib.gzipSync(Buffer.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0])).toString("base64");
+  const ran = [];
+  globalThis.Go = class EngineGo {};
+  globalThis.fakeHost = { writeFile() {}, remove() {}, run: (args) => { ran.push(args); return '{"code":0,"stdout":"","stderr":""}'; } };
+  const glue = "globalThis.Go = class { constructor() { this.importObject = {}; } run() { globalThis.csdfbmcGo = globalThis.fakeHost; } };";
+  const answers = new Map();
+  const scope = { postMessage: (data) => answers.get(data.id)(data), loadURL: async () => {}, loadScript: async (text) => (0, eval)(text) };
+  serveWorker(scope);
+
+  // Execute
+  const answer = await new Promise((resolve) => {
+    answers.set(0, resolve);
+    scope.onmessage({ data: { id: 0, kind: "go", body: { wasm: empty, glue, checker: { checks: "module", go: true } } } });
+  });
+  const result = globalThis.csdfreplChecker.run(["next", "d.json", "--initial"]);
+
+  // Assert
+  assert.equal(answer.ok, true, answer.error);
+  assert.deepEqual(ran, [["next", "d.json", "--initial"]]);
+  assert.equal(JSON.parse(result).code, 0);
+  assert.deepEqual(JSON.parse(globalThis.csdfreplChecker.checker), { checks: "module", go: true });
+  assert.equal(globalThis.Go.name, "EngineGo", "the engine's Go is the worker's Go again");
+  for (const name of ["Go", "fakeHost", "csdfbmcGo", "csdfreplChecker"]) delete globalThis[name];
+});
+
+test("a transport loads the checker of the page's Go glue through the worker", async () => {
+  // Setup
+  const sent = [];
+  const start = () => {
+    const port = { postMessage: (m) => { sent.push(m); setTimeout(() => port.onmessage({ data: { id: m.id, ok: true } }), 0); } };
+    return port;
+  };
+  const transport = await workerTransport(start, { source: "", engine: "" });
+  const go = { wasm: "w", glue: "g", checker: { checks: "module", go: true } };
+
+  // Execute
+  await transport.loadChecker({ go });
+
+  // Assert
+  assert.deepEqual(sent.map((m) => [m.kind, m.body]), [["engine", ""], ["go", go]]);
+});
+
+test("connect loads the checker of a page suggesting with the Go glue", async () => {
+  // Setup
+  const told = [];
+  const loaded = [];
+  const tell = { hint: (id) => told.push(id), suggesting: () => told.push("suggesting"), notice: (id) => told.push(id) };
+  const transport = { loadChecker: async (config) => loaded.push(config) };
+  const config = { go: { checker: { checks: "module", go: true } } };
+
+  // Execute
+  const got = await globalThis.CSDFREPL.connect(config, tell, async () => transport);
+
+  // Assert
+  assert.equal(got, transport);
+  assert.deepEqual(loaded, [config]);
+  assert.deepEqual(told, ["app.loadingChecker", "suggesting"]);
+});

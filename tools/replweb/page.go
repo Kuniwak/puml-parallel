@@ -56,6 +56,9 @@ type Page struct {
 	// Python, when set, makes the page suggest values as csdfrepl -checks
 	// does: it loads Python and runs csdfbmc next in it.
 	Python *Python
+	// Go, when set in place of Python, makes the page suggest values with
+	// the Go glue compiled to WebAssembly.
+	Go *GoGlue
 	// Shapes, when set, is what csdfbmc shapes prints of the diagram: the
 	// page shows by each input what the values of its type look like.
 	Shapes json.RawMessage
@@ -82,6 +85,30 @@ type Python struct {
 	URL     string
 	Checker bmc.Checker
 	Files   map[string][]byte
+}
+
+// GoGlue is the Go glue a page suggests values with: compiled to
+// WebAssembly (compile.Builder.WebAssembly), gzipped (WasmGz), the
+// wasm_exec.js of the Go toolchain that built it (Glue), and the checker
+// the engine asks it with (Checker, whose Go is set).
+type GoGlue struct {
+	WasmGz  []byte
+	Glue    []byte
+	Checker bmc.Checker
+}
+
+// goConfig is GoGlue as the page's script reads it.
+type goConfig struct {
+	Wasm    []byte      `json:"wasm"`
+	Glue    string      `json:"glue"`
+	Checker bmc.Checker `json:"checker"`
+}
+
+func (g *GoGlue) config() *goConfig {
+	if g == nil {
+		return nil
+	}
+	return &goConfig{Wasm: g.WasmGz, Glue: string(g.Glue), Checker: g.Checker}
 }
 
 // WorkDir is the directory of the page's Python that the checker's
@@ -148,6 +175,8 @@ type config struct {
 	Transport string `json:"transport"`
 	// Python is what the page's Python reads, when it suggests values.
 	Python *pythonConfig `json:"python,omitempty"`
+	// Go is the page's Go glue, when it suggests values with it.
+	Go *goConfig `json:"go,omitempty"`
 	// Shapes is the page's Shapes.
 	Shapes json.RawMessage `json:"shapes,omitempty"`
 	// Prose is the page's Prose.
@@ -230,6 +259,7 @@ func ConfigOf(page Page) ([]byte, error) {
 		Highlighted: len(page.Highlights.States) > 0 || len(page.Highlights.Families) > 0,
 		Transport:   "wasm",
 		Python:      python,
+		Go:          page.Go.config(),
 		Shapes:      page.Shapes,
 		Prose:       page.Prose,
 		Index:       page.Index,
