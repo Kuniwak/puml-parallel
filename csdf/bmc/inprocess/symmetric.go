@@ -83,7 +83,10 @@ func (p Parsed) TellsApart(names, maps []string, h explore.Holding[string], grou
 // checks.Apply of a function literal or of a function the definitions or
 // the module declare.
 func (p Parsed) EnvironmentTellsApart(fn string, kinds []explore.Kind, fields, scalarFields []string, groups [][]string) (why string, read bool, err error) {
-	body := givenBody(p.files, fn, p.functions)
+	body, err := givenBody(p.files, fn, p.functions)
+	if err != nil {
+		return "", false, err
+	}
 	if body == nil {
 		return "", false, nil
 	}
@@ -91,8 +94,9 @@ func (p Parsed) EnvironmentTellsApart(fn string, kinds []explore.Kind, fields, s
 }
 
 // givenBody is the function the files give fn by, a *ast.FuncLit or a
-// *ast.FuncDecl of functions, or nil.
-func givenBody(files []*ast.File, fn string, functions gosymmetry.Defs) ast.Node {
+// *ast.FuncDecl of functions, or nil; more than one is an error, since
+// which the module gives cannot be told.
+func givenBody(files []*ast.File, fn string, functions gosymmetry.Defs) (ast.Node, error) {
 	var found []ast.Node
 	for _, f := range files {
 		ast.Inspect(f, func(n ast.Node) bool {
@@ -123,10 +127,13 @@ func givenBody(files []*ast.File, fn string, functions gosymmetry.Defs) ast.Node
 			return true
 		})
 	}
-	if len(found) != 1 {
-		return nil
+	switch len(found) {
+	case 0:
+		return nil, nil
+	case 1:
+		return found[0], nil
 	}
-	return found[0]
+	return nil, fmt.Errorf("inprocess.Parsed.EnvironmentTellsApart: the checks module gives the function of the environment %q by %d bodies, and symmetry reduction cannot tell which it reads; give it once", fn, len(found))
 }
 
 // calledName is the name e names: f of f or of pkg.f.

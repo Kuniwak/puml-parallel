@@ -243,6 +243,20 @@ class ReductionCommandTest(unittest.TestCase):
         self.assertEqual(2, code)
         self.assertIn("'$_0 が早い' given in ENVIRONMENT tells the symmetric IDs apart: k is ordered", err)
 
+    def test_symmetry_refuses_an_environment_function_whose_lambda_shares_its_line(self):
+        # Setup
+        from csdfbmc.tests.test_por import CLOSE, OPEN, ONE_WAY
+        close = dict(CLOSE, guard=CLOSE["guard"] + [atom("$m が混んでいない")])
+        checks = ('TYPES = {"k": ["a", "b", "c"]}\nSYMMETRIC = ["k"]\n'
+                  'ENVIRONMENT = {"$_0 が混んでいない": lambda m: len(m) < 3, "未使用": lambda m: True}\n')
+
+        # Execute
+        code, _, err = walk(self, "--evaluator-module", "csdfbmc.python_glue", "--symmetry", d=dict(ONE_WAY, edges=[OPEN, close]), checks=checks)
+
+        # Assert
+        self.assertEqual(2, code)
+        self.assertIn("2 lambdas share its line", err)
+
     def test_symmetry_refused_during_the_walk_reports_no_finding(self):
         # Setup: only an atom puts an ID in last, which the walk meets.
         from csdfbmc.tests.test_por import CLOSE, OPEN, ONE_WAY

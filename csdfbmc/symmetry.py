@@ -439,8 +439,8 @@ def module_tells_apart(checks: Checks, params: set[str], maps: set[str], groups:
 def _body(given, checks: Checks):
     """The source of the function given, a function of the checks module
     or a lambda in it, and the functions of the module, or None when it
-    has none to read (a function defined elsewhere, or a lambda that shares
-    its line with another)."""
+    has none to read (a function defined elsewhere). A lambda that shares
+    its line with another is refused: which it is cannot be told."""
     code = getattr(given, "__code__", None)
     if code is None:
         return None
@@ -453,7 +453,10 @@ def _body(given, checks: Checks):
             return defs[given.__name__], defs
         if given.__name__ == "<lambda>":
             lambdas = [n for n in ast.walk(tree) if isinstance(n, ast.Lambda) and n.lineno == code.co_firstlineno]
-            if len(lambdas) == 1:
+            if len(lambdas) > 1:
+                raise ValueError(f"{path}:{code.co_firstlineno}: --symmetry reads the body of a function of the environment, and "
+                                 f"{len(lambdas)} lambdas share its line, so which it is cannot be told; write it on a line of its own")
+            if lambdas:
                 return lambdas[0], defs
     return None
 

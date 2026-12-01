@@ -164,3 +164,21 @@ func TestModuleTellsApartRefusesAModuleOfNoFile(t *testing.T) {
 		t.Errorf("want an error saying no source was given, got %v", err)
 	}
 }
+
+func TestEnvironmentTellsApartRefusesAFunctionGivenByTwoBodies(t *testing.T) {
+	// Setup
+	src := `package module
+
+var a = map[string]checks.Given{"f": checks.Decide(func(args ...*value.Value) bool { return true })}
+var b = map[string]checks.Given{"f": checks.Decide(func(args ...*value.Value) bool { return false })}
+`
+	p := parse(t, Module{Sources: []Source{{Path: "m.go", Text: src}}})
+
+	// Execute
+	_, _, err := p.EnvironmentTellsApart("f", nil, []string{}, []string{}, [][]string{{"a", "b"}})
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "by 2 bodies") {
+		t.Errorf("want an error saying f is given by 2 bodies, got %v", err)
+	}
+}
