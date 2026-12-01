@@ -3,7 +3,7 @@
 (function (ns) {
   "use strict";
 
-  const { translate, transports, loadPython, connect, createRepl } = ns;
+  const { translate, transports, connect, createRepl } = ns;
 
   // runStart is the first step of the row of steps that k is in, of one
   // chapter and showing one diagram: entering k walks the actions of each
@@ -44,7 +44,7 @@
     const t = (id, args) => translate(language, id, args);
 
     // The animators share one engine and, when they suggest values, one
-    // Python (loadPython), each with its own checker.
+    // Python, each with its own checker, in one worker.
     let transport = null;
     const engine = () => transport || (transport = transports.wasm());
     // animators are the animators made so far, by the name of their
@@ -57,7 +57,7 @@
       const root = template.content.firstElementChild.cloneNode(true);
       part("tutorial-stage").appendChild(root);
       const repl = createRepl({ root, config, language });
-      repl.start((tell) => connect(config, tell, engine, loadPython));
+      repl.start((tell) => connect(config, tell, engine));
       const made = { root, repl };
       animators.set(name, made);
       return made;

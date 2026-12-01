@@ -170,21 +170,27 @@ type pageData struct {
 // Kit is what a page holding animators carries once, whatever animators
 // it holds: the style sheet, the messages, the scripts of an animator
 // (createRepl) in the order they run, the engine gzipped in base64, and
-// the wasm_exec.js that runs it.
+// the script of the worker that runs it (Worker): the wasm_exec.js that
+// runs the engine, then worker.js.
 type Kit struct {
-	CSS, Messages, Scripts, Engine, WasmExec string
+	CSS, Messages, Scripts, Engine, Worker string
 }
 
 // KitOf is the kit of a page carrying engine.
 func KitOf(engine Engine) (Kit, error) {
-	kit := Kit{Engine: base64.StdEncoding.EncodeToString(engine.WasmGz), WasmExec: string(engine.Glue)}
-	if engine.Glue == nil {
-		glue, err := assets.ReadFile("assets/wasm_exec.js")
-		if err != nil {
+	kit := Kit{Engine: base64.StdEncoding.EncodeToString(engine.WasmGz)}
+	glue := engine.Glue
+	if glue == nil {
+		var err error
+		if glue, err = assets.ReadFile("assets/wasm_exec.js"); err != nil {
 			return Kit{}, err
 		}
-		kit.WasmExec = string(glue)
 	}
+	worker, err := assets.ReadFile("assets/worker.js")
+	if err != nil {
+		return Kit{}, err
+	}
+	kit.Worker = string(glue) + "\n" + string(worker)
 	for path, field := range map[string]*string{
 		"assets/style.css":   &kit.CSS,
 		"assets/messages.js": &kit.Messages,

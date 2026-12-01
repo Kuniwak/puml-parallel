@@ -108,8 +108,9 @@ func TestWriteStaticPageCarriesTheEngine(t *testing.T) {
 	if string(head) != "\x00asm" {
 		t.Errorf("the engine starts with %q, want the WebAssembly magic", head)
 	}
-	if !strings.Contains(html, "class Go") && !strings.Contains(html, "globalThis.Go") {
-		t.Error("the page does not hold wasm_exec.js")
+	worker := regexp.MustCompile(`(?s)<script type="text/plain" id="csdfrepl-worker">(.*?)</script>`).FindStringSubmatch(html)
+	if worker == nil || !strings.Contains(worker[1], "globalThis.Go") || !strings.Contains(worker[1], "serveWorker") {
+		t.Error("the page carries no worker holding wasm_exec.js and serveWorker")
 	}
 }
 
