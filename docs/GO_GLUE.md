@@ -341,6 +341,7 @@ compiler writes a directory of two parts:
     defs/*.go         the definitions, each from a //line directive naming its file
     defs/csdf_atoms.go  one function per atom, and the table of them
     module/*.go       the checks module, each from a //line directive naming its file
+    module/csdf_sources.go  CsdfSources, the files of the checks module, which symmetry reduction reads
     main.go           the entry of the executable
 ```
 
@@ -371,8 +372,8 @@ arguments (`inprocess.Allowed`). It recovers every panic of the call
 back as an error naming the atom and its source position.
 
 `main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table,
-an `inprocess.Module` of `module.Module()` and the files of the checks
-module, which reads the arguments and prints what
+an `inprocess.Module` of `module.Module()` and `module.CsdfSources()`,
+which reads the arguments and prints what
 `inprocess.Walk` found. `inprocess.Walk` walks by `explore.Run` with
 `module.Glue()`, the
 `glue.Checks` the protocol's `checks` answer would give, and the
