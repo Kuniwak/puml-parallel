@@ -464,6 +464,12 @@ func quote(s string) string {
 // is v. null, a float that is not finite and a string that is not UTF-8
 // are no values.
 func CanonicalValue(v any) (string, error) {
+	return canonical(v, false)
+}
+
+// canonical is CanonicalValue, but that null, anywhere in v, is written
+// null when withNull says so.
+func canonical(v any, withNull bool) (string, error) {
 	switch v := v.(type) {
 	case json.Number:
 		lit, err := ParseLiteral(string(v))
@@ -488,7 +494,7 @@ func CanonicalValue(v any) (string, error) {
 	case []any:
 		items := make([]string, len(v))
 		for i, x := range v {
-			s, err := CanonicalValue(x)
+			s, err := canonical(x, withNull)
 			if err != nil {
 				return "", err
 			}
@@ -501,7 +507,7 @@ func CanonicalValue(v any) (string, error) {
 			if !utf8.ValidString(k) {
 				return "", fmt.Errorf("clause.CanonicalValue: the key %q is not UTF-8", k)
 			}
-			s, err := CanonicalValue(x)
+			s, err := canonical(x, withNull)
 			if err != nil {
 				return "", err
 			}
@@ -509,6 +515,9 @@ func CanonicalValue(v any) (string, error) {
 		}
 		return object(fields), nil
 	case nil:
+		if withNull {
+			return "null", nil
+		}
 		return "", fmt.Errorf("clause.CanonicalValue: null is no value")
 	}
 	return "", fmt.Errorf("clause.CanonicalValue: %#v is no JSON value", v)
