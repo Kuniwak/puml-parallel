@@ -18,33 +18,48 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// workerAsker runs, in Node, the worker of a page (worker.js) on the go of
-// the page's config read from the file argv[2], keeps the diagram JSON of
-// argv[3] in the checker as the engine keeps a session's, and asks it
-// csdfbmc next with every list of arguments of the JSON file argv[4], after
-// those of the page's checker (bmc.Checker.NextArgs), printing the
-// results, each as the host answers it, as a JSON array, and the
-// milliseconds each took.
-const workerAsker = `
-const fs = require("node:fs");
-const [config, diagram, queries] = process.argv.slice(2).map((f) => fs.readFileSync(f, "utf8"));
-require(process.env.WORKER_JS);
-const scope = { loadURL: async () => {}, loadScript: async (text) => (0, eval)(text) };
-scope.postMessage = ({ ok, error }) => {
-  if (!ok) { console.error(error); process.exit(1); }
-  const checker = globalThis.csdfreplChecker;
-  checker.writeFile("/csdfrepl/diagram-1.json", diagram);
-  const out = JSON.parse(queries).map((args) => {
-    const started = performance.now();
-    const result = JSON.parse(checker.run(["next", "/csdfrepl/diagram-1.json", ...args]));
-    return { ...result, ms: performance.now() - started };
-  });
-  console.log(JSON.stringify(out));
-  process.exit(0);
-};
-globalThis.CSDFREPL.serveWorker(scope);
-scope.onmessage({ data: { id: 0, kind: "go", body: JSON.parse(config).go } });
-`
+// workerResult is what the host of the page's worker answers a run with.
+type workerResult struct {
+	Code   int    `json:"code"`
+	Stdout string `json:"stdout"`
+	Stderr string `json:"stderr"`
+}
+
+// askWorker is what the page's worker, run in node on the go of the page's
+// config, answers csdfbmc next of diagram, the JSON the engine keeps,
+// with each of queries (testdata/ask_worker.js).
+func askWorker(t *testing.T, node string, config, diagram []byte, queries [][]string) []workerResult {
+	t.Helper()
+	dir := t.TempDir()
+	write := func(name string, data []byte) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	qs, err := json.Marshal(queries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	workerJS, err := filepath.Abs("../../replweb/assets/worker.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(node, "testdata/ask_worker.js", write("config.json", config), write("diagram.json", diagram), write("queries.json", qs))
+	cmd.Env = append(os.Environ(), "WORKER_JS="+workerJS)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("node: %v\n%s", err, stderr.String())
+	}
+	var results []workerResult
+	if err := json.Unmarshal(out, &results); err != nil {
+		t.Fatal(err)
+	}
+	return results
+}
 
 // answer is what csdfbmc next answers: its exit status and, on 0, the
 // candidates, each as its canonical text, sorted.
@@ -195,55 +210,18 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 		t.Fatal(err)
 	}
 	qs := queries(t, python, m, 30)
-	dir := t.TempDir()
-	write := func(name string, v any) string {
-		bs, err := json.Marshal(v)
-		if err != nil {
-			t.Fatal(err)
-		}
-		p := filepath.Join(dir, name)
-		if err := os.WriteFile(p, bs, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		return p
-	}
 	diagram, err := core.MarshalDiagram(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	script := filepath.Join(dir, "ask.js")
-	if err := os.WriteFile(script, []byte(workerAsker), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	cmd := exec.Command(node, script, write("config.json", json.RawMessage(config)), write("diagram.json", json.RawMessage(diagram)), write("queries.json", qs))
-	workerJS, err := filepath.Abs("../../replweb/assets/worker.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	cmd.Env = append(os.Environ(), "WORKER_JS="+workerJS)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
 
 	// Execute
-	out, err := cmd.Output()
+	results := askWorker(t, node, config, diagram, qs)
 
 	// Assert
-	if err != nil {
-		t.Fatalf("node: %v\n%s", err, stderr.String())
-	}
-	var results []struct {
-		Code   int     `json:"code"`
-		Stdout string  `json:"stdout"`
-		Stderr string  `json:"stderr"`
-		Ms     float64 `json:"ms"`
-	}
-	if err := json.Unmarshal(out, &results); err != nil {
-		t.Fatal(err)
-	}
 	for i, args := range qs {
 		want, _ := pythonNext(t, python, args)
 		got, _ := answerOf(t, results[i].Code, []byte(results[i].Stdout))
-		t.Logf("%v: status %d, %d candidates, %.1f ms in WebAssembly", args, got.Status, len(got.Candidates), results[i].Ms)
 		if d := cmp.Diff(want, got); d != "" {
 			t.Errorf("%v (-csdfbmc next +the page's Go glue):\n%s\n%s", args, d, results[i].Stderr)
 		}
