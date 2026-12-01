@@ -2,10 +2,13 @@ Next-state functions
 ====================
 
 Status: decided. This is a design record. Implemented: a channel's input
-function, read from a `CSDF-INPUTS` line of a plain diagram and walked by
-csdfbmc with csdfbmc.python_glue. Not yet: the post modes, next-state
-functions, the input functions of the composing tools, of promotion, of the
-Go walk and the Go glue, and the lint.
+function, read from a `CSDF-INPUTS` line of a plain diagram, carried by
+the tools that write a CSDF, and walked by csdfbmc with
+csdfbmc.python_glue; the `CSDF-POST-MODE` line in predicate mode, which a
+tool writes only when its output holds `@inputs`. Not yet: next-state-func
+mode and `-post-mode`, next-state functions, the join of input functions
+in a composition, their promotion, the Go walk and the Go glue, and the
+lint.
 
 
 Context
