@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
 )
@@ -248,6 +249,13 @@ func TestWriteRefuses(t *testing.T) {
 			d: &core.Diagram{States: []string{"a"}, Init: "a",
 				Ends: []core.End{{Src: "a"}, {Src: "a"}}},
 			want: "one end edge",
+		},
+		{
+			name: "an input function, whose form the edge syntax cannot write yet",
+			d: &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Init: "a",
+				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "x"}}},
+					Guard: clause.And{Conjuncts: []clause.Formula{clause.Builtin{Op: clause.OpInputs, Function: "Jobs", Inputs: 1, Args: []clause.Term{clause.Free{Name: "n"}, clause.Free{Name: "x"}}}}}}}},
+			want: "a --> a : c: the input function Jobs is not written into a CSDF yet",
 		},
 	}
 	for _, c := range cases {

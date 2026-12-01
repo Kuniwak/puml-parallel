@@ -83,7 +83,23 @@ func lowerIncluded(p *csdf.PragmaSyntax) (*core.Diagram, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", p.Arg, err)
 	}
+	if err := noInputsPromoted(d); err != nil {
+		return nil, fmt.Errorf("%s: %w", p.Arg, err)
+	}
 	return d, nil
+}
+
+// noInputsPromoted refuses a local diagram d an input function gives a
+// field of: promoting it (@promote_inputs) is not supported yet.
+func noInputsPromoted(d *core.Diagram) error {
+	for _, e := range d.Edges {
+		for _, c := range e.Guard.Conjuncts {
+			if b, ok := c.(clause.Builtin); ok && b.Op == clause.OpInputs {
+				return fmt.Errorf("the input function %s of %s is not promoted yet", b.Function, e.Event.Channel)
+			}
+		}
+	}
+	return nil
 }
 
 // leaveUnread reads no local diagram, for a promotion read as written.
@@ -137,6 +153,8 @@ func (r *promotionReader) element(e csdf.Element) error {
 	switch e := e.(type) {
 	case *csdf.CommentSyntax, *csdf.IgnoreSyntax, *csdf.ObserveSyntax:
 		return nil
+	case *csdf.InputsSyntax:
+		return fmt.Errorf("a CSDF-INPUTS line of a global diagram is not supported yet")
 	case *csdf.PragmaSyntax:
 		return r.pragma(e)
 	case *csdf.StateSyntax:

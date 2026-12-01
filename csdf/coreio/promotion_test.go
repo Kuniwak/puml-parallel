@@ -411,6 +411,8 @@ func TestReadPromotionRefuses(t *testing.T) {
 			promoting("running : 件数 ; 件数\n[*] --> running : @eq(件数', 0)\nrunning --> running : a ; ; @exists(件数 : 件数) (@eq(件数, 0))\n"), "@exists binds 件数, which is a state variable of the global diagram; give it another name"},
 		{"a global start edge whose ∃ binds a controller variable",
 			promoting("running : 件数 ; 件数\n[*] --> running : @exists(件数 : 件数) (@eq(件数, 0))\n"), "@exists binds 件数, which is a state variable of the global diagram; give it another name"},
+		{"an input function of the global diagram",
+			promoting("' CSDF-INPUTS a = Jobs; 1\n[*] --> running\nrunning --> running : a?x\n"), "line 7: a CSDF-INPUTS line of a global diagram is not supported yet"},
 		{"a missing include",
 			strings.Replace(promoting("[*] --> running\n"), "S.puml", "T.puml", 1), "no file T.puml"},
 	}
@@ -424,6 +426,20 @@ func TestReadPromotionRefuses(t *testing.T) {
 				t.Errorf("ReadPromotion: got %v, want an error containing %q", err, c.want)
 			}
 		})
+	}
+}
+
+func TestReadPromotionRefusesAnInputFunctionOfALocalDiagram(t *testing.T) {
+	// Setup
+	local := strings.Replace(shipment, "[*] --> none\nnone --> waiting : ORDER\n", "' CSDF-INPUTS ORDER = Orders; 1\n[*] --> none\nnone --> waiting : ORDER?x\nnote as channels\n  channel ORDER : Order\nend note\n", 1)
+
+	// Execute
+	_, err := ReadPromotion(promoting("[*] --> running\n"), files(map[string]string{"S.puml": local}))
+
+	// Assert
+	want := "S.puml: the input function Orders of ORDER is not promoted yet"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("ReadPromotion: got %v, want an error containing %q", err, want)
 	}
 }
 

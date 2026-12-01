@@ -45,6 +45,19 @@ type Diagram struct {
 	// order they are written; nil when there is none, and the diagram
 	// observes everything (docs/PROMOTION.md, Observations).
 	Observes []Observe `json:"observes,omitempty"`
+	// Inputs are the input functions the CSDF-INPUTS lines declare, in the
+	// order they are written; nil when there is none.
+	Inputs []Inputs `json:"inputs,omitempty"`
+}
+
+// Inputs is one CSDF-INPUTS line: the input function Function of the
+// received fields at Positions, from 1, of every edge on Channel
+// (docs/NEXT_STATE_FUNCTIONS.md, A channel's input function).
+type Inputs struct {
+	Channel   string `json:"channel"`
+	Function  string `json:"function"`
+	Positions []int  `json:"positions"`
+	Line      int    `json:"line"` // 1-based source line of the CSDF-INPUTS line.
 }
 
 // Observe is one CSDF-OBSERVE line: a view Name of the local states States,

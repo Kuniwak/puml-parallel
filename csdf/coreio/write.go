@@ -54,6 +54,9 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(core.Edge) (strin
 		if g != "" {
 			b.WriteString("' " + g + "\n")
 		}
+		if err := inputsUnwritten(e); err != nil {
+			return fmt.Errorf("coreio.Write: %s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
+		}
 		if err := writeEdge(b, e); err != nil {
 			return fmt.Errorf("coreio.Write: %w", err)
 		}
@@ -69,6 +72,19 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(core.Edge) (strin
 		fmt.Fprintf(b, "note as %s\n  assume %s\nend note\n", a.ID, a.Text)
 	}
 	writeChannels(b, d.Channels)
+	return nil
+}
+
+// inputsUnwritten refuses an edge an input function gives a field of: its
+// internal form @inputs holds the ";" that ends a guard in an edge line,
+// and is read only in a CSDF carrying CSDF-POST-MODE, which no tool writes
+// yet (docs/NEXT_STATE_FUNCTIONS.md).
+func inputsUnwritten(e core.Edge) error {
+	for _, c := range e.Guard.Conjuncts {
+		if b, ok := c.(clause.Builtin); ok && b.Op == clause.OpInputs {
+			return fmt.Errorf("the input function %s is not written into a CSDF yet", b.Function)
+		}
+	}
 	return nil
 }
 

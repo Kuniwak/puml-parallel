@@ -4,6 +4,7 @@ package coreio
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
@@ -131,6 +132,7 @@ func lowerTree(tree *csdf.SyntaxTree, formula formulaOf) (*core.Diagram, error) 
 				return nil, fmt.Errorf("line %d: the edge %s -> %s receives %s, which names a state variable of %s or %s, over which it would bind", e.Line, edge.Src, edge.Dst, f, edge.Src, edge.Dst)
 			}
 		}
+		edge.Guard = withInputs(edge, d.Vars[edge.Src], src.Inputs)
 		d.Edges = append(d.Edges, edge)
 	}
 	for _, a := range src.Assumptions {
@@ -160,10 +162,54 @@ func formulaAt(c *csdf.ClauseSyntax, line int, which string, formula formulaOf) 
 		return clause.And{}, nil
 	}
 	f, err := formula(c.Syntax)
+	if err == nil {
+		err = noInputs(f)
+	}
 	if err != nil {
 		return clause.And{}, csdf.NewParseError(line, 0, fmt.Errorf("line %d, the %s: %q: %w", line, which, c.Text, err))
 	}
 	return f, nil
+}
+
+// noInputs refuses an @inputs in f, a clause as written: the tools write it
+// from a CSDF-INPUTS line, and read it only in a CSDF carrying
+// CSDF-POST-MODE (docs/NEXT_STATE_FUNCTIONS.md), which no tool writes yet.
+func noInputs(f clause.And) error {
+	for _, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case clause.Builtin:
+			if c.Op == clause.OpInputs {
+				return fmt.Errorf("@inputs is written by the tools, from a CSDF-INPUTS line; declare the input function of %s by \"' CSDF-INPUTS <channel> = %s; <position>, …\"", c.Function, c.Function)
+			}
+		case clause.Exists:
+			if err := noInputs(c.Body); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// withInputs is the guard of e conjoined with the input function the line
+// in declares of e's channel, if any, given vars, the state variables of
+// e's source in declaration order (docs/NEXT_STATE_FUNCTIONS.md, A
+// channel's input function).
+func withInputs(e core.Edge, vars []string, ins []csdf.Inputs) clause.And {
+	for _, in := range ins {
+		if in.Channel != e.Event.Channel {
+			continue
+		}
+		args := make([]clause.Term, 0, len(vars)+len(in.Positions))
+		for _, v := range vars {
+			args = append(args, clause.Free{Name: v})
+		}
+		for _, p := range in.Positions {
+			args = append(args, clause.Free{Name: e.Event.Fields[p-1].Name})
+		}
+		b := clause.Builtin{Op: clause.OpInputs, Function: in.Function, Inputs: len(vars), Args: args}
+		return clause.And{Conjuncts: append(slices.Clone(e.Guard.Conjuncts), b)}
+	}
+	return e.Guard
 }
 
 // edgeOf lowers e, each clause turned into a formula by formula.
