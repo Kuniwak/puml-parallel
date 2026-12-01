@@ -4,7 +4,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { pageOf, open, closeAll, waitFor } = require("./harness.js");
+const { pageOf, open, closeAll, waitFor, fakeChecker } = require("./harness.js");
 
 test.afterEach(closeAll);
 
@@ -175,56 +175,30 @@ test("a promoted diagram offers its blocks and groups the transitions by family"
   assert.deepEqual([...page.doc.querySelectorAll("[data-part=controls] .groups > details.group > summary")].map((s) => s.firstChild.textContent), ["users"]);
 });
 
-// checkerSayingNone is a Pyodide whose csdfbmc next suggests {} to start
-// with and, after a while, no values after any transition.
-function checkerSayingNone(w) {
-  w.loadPyodide = async () => ({
-    FS: { mkdirTree() {}, writeFile() {}, chdir() {}, unlink() {} },
-    pyimport(name) {
-      if (name === "sys") return { path: { insert() {} } };
-      if (name === "csdfbmc.inprocess") {
-        return { Sessions: () => ({}), run: (args) => {
-          const initial = args.includes("--initial");
-          const until = Date.now() + (initial ? 0 : 20);
-          while (Date.now() < until);
-          const candidates = initial ? [{ params: {}, values: [{}] }] : [];
-          return { toJs: () => [0, JSON.stringify({ candidates }), ""], destroy() {} };
-        } };
-      }
-      return { explorer_of: null };
-    },
-    toPy: (x) => x,
-  });
-}
+// A checker that suggests {} to start with and, 20 ms after it is asked,
+// no values after any transition.
+const SAYING_NONE = fakeChecker({ initial: [{ params: {}, values: [{}] }], next: [], delayMs: 20 });
 
-test("a group of the list the user opened stays as it is while the checker tells which transitions admit no values", async () => {
-  const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg", {
-    args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"], beforeParse: checkerSayingNone,
-  });
-  await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
-  page.byId("suggestion-0").click();
-  const groups = "[data-part=controls] .groups > details.group > summary";
-  await waitFor(() => page.doc.querySelector(groups), "the list of transitions", { window: page.window });
-  const summary = page.doc.querySelector(groups);
-  await waitFor(() => page.doc.querySelector("[data-part=controls] button.choice.blocked"), "a transition told to admit no values", { window: page.window });
-  assert.equal(summary.isConnected, true);
-});
-
-test("a group of the list counts the transitions the checker has not refused among all it holds, faint when it refused them all", async () => {
+test("a group of the list stays as the user left it while the checker refuses its transitions, counting those not refused among all it holds, faint when none is left", async () => {
   // Setup
   const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg", {
-    args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"], beforeParse: checkerSayingNone,
+    args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"], beforeParse: SAYING_NONE,
   });
   await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
 
   // Execute
-  await page.click(page.byId("suggestion-0"));
+  // Clicked without settling, so that the group is taken before the checker
+  // has answered for its transitions.
+  page.byId("suggestion-0").click();
   const group = () => page.doc.querySelector("[data-part=controls] .groups > details.group");
-  await waitFor(() => group() && /^0\//.test(group().querySelector("summary .count").textContent), "every transition refused", { window: page.window });
+  await waitFor(() => group(), "the list of transitions", { window: page.window });
+  const shown = group();
+  await waitFor(() => /^0\//.test(group().querySelector("summary .count").textContent), "every transition refused", { window: page.window });
 
   // Assert
-  assert.match(group().querySelector("summary .count").textContent, /^0\/[1-9]\d*$/);
-  assert.equal(group().classList.contains("refused"), true);
+  assert.equal(shown.isConnected, true);
+  assert.match(shown.querySelector("summary .count").textContent, /^0\/[1-9]\d*$/);
+  assert.equal(shown.classList.contains("refused"), true);
 });
 
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
