@@ -77,11 +77,16 @@ func Spell(c clause.And, w Phrases, avoid map[string]bool) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	return texts(conjuncts), nil
+}
+
+// texts are the texts of conjuncts.
+func texts(conjuncts []Conjunct) []string {
 	out := make([]string, len(conjuncts))
 	for i, cj := range conjuncts {
 		out[i] = cj.Text
 	}
-	return out, nil
+	return out
 }
 
 // Conjunct is a conjunct spelled in some words: its text, and for an ∃
@@ -164,10 +169,7 @@ func opened(e clause.Exists, w Phrases, avoid map[string]bool) (Conjunct, error)
 	if err != nil {
 		return Conjunct{}, err
 	}
-	parts := make([]string, len(conjuncts))
-	for i, cj := range conjuncts {
-		parts[i] = cj.Text
-	}
+	parts := texts(conjuncts)
 	text := strings.Join(parts, w.And)
 	if len(parts) > 1 {
 		// The body in parentheses, so that a conjunct after the ∃ is not
