@@ -445,10 +445,13 @@ warned of; a line PlantUML would refuse is refused.
   left to right, whatever the diagram says.
 
 The SVG marks a state and an edge as PlantUML does, so `csdfreplweb` and
-`csdftutor` draw with it in place of PlantUML:
+`csdftutor` draw with it in place of PlantUML: `-renderer csdfsvg` draws
+each diagram so without running any command, and `-puml-exec` runs the two
+after another tool, such as `csdfdecorate`:
 
 ```console
 $ csdflayout examples/promote/RECEIPTS.puml | csdfsvg > RECEIPTS.svg
+$ csdfreplweb -renderer csdfsvg examples/promote/OPENCLOSE.puml > OPENCLOSE.html
 $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)\" | csdflayout | csdfsvg'" \
     examples/promote/OPENCLOSE.puml > OPENCLOSE.html
 ```
@@ -1755,7 +1758,9 @@ published on [GitHub Pages](https://kuniwak.github.io/puml-parallel/).
 
 The drawing is the SVG PlantUML renders: `csdfreplweb` runs the command
 `-puml-exec` gives (`plantuml -pipe -tsvg` by default) in the diagram's
-directory, split into words as a shell splits them but without a shell. A
+directory, split into words as a shell splits them but without a shell;
+`-renderer csdfsvg` (beta) draws it as `csdflayout | csdfsvg` does instead,
+with no PlantUML. A
 promotion is explored as its expansion, and the page marks the local
 diagrams its `<<promote>>` blocks draw: on each local state, a piece for
 every instance there, labelled by its ID in a colour of its own that the
