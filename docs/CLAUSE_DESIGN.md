@@ -399,6 +399,10 @@ Each property names the operators that need it.
 | P15 | Every operator is defined on a diagram whose atoms are not all formalised; such an atom is an uninterpreted function of its arguments | O7, O8, O11 |
 | P16 | The environment consists of types and typed constants, given from outside through one channel; a counterexample is reported with its environment so that it can be reproduced; a function not given is refused, never chosen (no seed) | O7 |
 
+What a glue answers beyond the meaning of an atom (lifting an atom into
+builtins, displaying it, defining it for a prover) is in
+docs/GLUE_CAPABILITIES.md.
+
 Optimisations need information but not meaning; they must never change a
 result:
 

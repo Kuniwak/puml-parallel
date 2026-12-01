@@ -1,0 +1,261 @@
+Glue capabilities
+=================
+
+A glue gives the meaning of the atoms of one clause language
+(docs/CLAUSE_DESIGN.md, P8). A glue is partial: it provides one or more
+services and declares them, and the tools ask it only what it provides.
+The tools translate the structure of a clause (∧, ∃, the builtins)
+themselves; a glue handles atoms only, and a tool never parses an atom's
+text.
+
+The requests below extend the evaluator protocol 3 (csdfbmc/protocol.py):
+one JSON request per line, one JSON answer per line, ATOM and VALUE as
+there, any request answerable with {"error": MESSAGE}.
+
+
+Services
+--------
+
+| Service | Requests | Example glues |
+|---|---|---|
+| `evaluation` | `guard`, `post`, optionally `lift`, `term` | Python (the reference), Go |
+| `display` | `display` | English and Japanese for Python atoms |
+| `proof` | `define` | Isabelle, Lean |
+
+A glue declares the services it provides in the answer to hello:
+
+```
+{"op": "hello", "protocol": 3}
+-> {"language": NAME, "protocol": 3,
+    "provides": ["evaluation", ...],
+    "locales": [LOCALE, ...],
+    "supports": [OP, ...]}
+```
+
+`language` is the clause language whose atoms the glue reads. `provides`
+absent means `["evaluation"]`. `locales` lists the locales a display glue
+renders in; it is required with `display` and absent otherwise. `supports`
+lists the optional requests the glue answers (csdfbmc/protocol.py). A tool
+needing a service the glue does not provide refuses to start, naming the
+service.
+
+The field `role` of a request (`"guard"` or `"post"`) tells which kind of
+atom the request is about, as in protocol 3.
+
+
+Lifting atoms
+-------------
+
+An evaluation glue may lift an atom: tell the tools a form built of
+builtins, smaller atoms and glue terms that is equivalent to it. A lifted
+atom is transparent to the tools as far as its form goes; an atom not
+lifted stays opaque, as an uninterpreted function of its arguments (P15).
+
+### Requests
+
+```
+{"op": "lift", "atom": ATOM, "role": "guard" | "post"}
+-> {"lifted": FORM} | {"lifted": null}
+```
+
+`null` means the glue keeps the atom opaque. A FORM is one of:
+
+| FORM | Means |
+|---|---|
+| `{"and": [FORM, ...]}` | the conjunction of the forms |
+| `{"eq": [TERM, TERM]}` | `@eq` of the two terms (docs/CLAUSE_DESIGN.md) |
+| `{"in": [TERM, TERM]}` | `@in` of the two terms: membership in a set, or a key of a map |
+| `{"ne": [TERM, TERM]}` | `@ne` of the two terms, only as a guard (below) |
+| `{"notin": [TERM, TERM]}` | `@notin` of the two terms, only as a guard (below) |
+| `{"atom": ATOM}` | a smaller atom of the same language, itself liftable |
+
+`eq`, `in`, `ne` and `notin` mean exactly the builtins of their names and
+compare values with their kinds (docs/CLAUSE_DESIGN.md, Literals). A FORM
+has no ∃.
+
+A TERM is one of:
+
+| TERM | Means |
+|---|---|
+| `{"arg": INDEX}` | the lifted atom's argument INDEX |
+| `{"value": VALUE}` | a literal, kinds kept |
+| `{"term": ATOM}` | a term of the glue's language over the lifted atom's arguments |
+
+An ATOM is that of protocol 3: `{"text", "holes", "primed"}`, `holes` the
+argument each hole reads and `primed`, per argument, whether it is a value
+after the step. `{"arg": INDEX}` is the lifted atom's argument INDEX,
+primed exactly when the lifted atom's `primed[INDEX]` is true. An inner
+ATOM, of a `{"atom": ...}` or of a `{"term": ...}`, ranges over the same
+arguments: its `holes` are argument indices of the lifted atom, and its
+`primed` equals the lifted atom's. The arguments an inner ATOM reads are
+those its `holes` list; the tools never infer them from its text.
+
+The value of a `{"term": ATOM}` is asked with:
+
+```
+{"op": "term", "atom": ATOM, "values": [[VALUE, ...], ...]}
+-> {"results": [VALUE, ...]}
+```
+
+`values` gives, per evaluation, the values of the lifted atom's
+arguments by argument index, as `guard` does. A glue that answers `lift` with any `{"term": ...}`
+supports `term`.
+
+### Soundness
+
+A lift is sound when, for every list of values of the kinds of the atom's
+arguments:
+
+- of a guard atom, the lifted form holds exactly when the atom holds;
+- of a post atom, the set of values after the step, over all the atom's
+  primed arguments, that the lifted form allows equals the set the atom
+  allows, for every list of values before the step.
+
+The lifted form of a post atom states every primed argument the atom
+constrains; a primed argument that the form does not mention ranges over
+its type, so it is left unconstrained only where the atom leaves it so.
+`{"ne": ...}` and `{"notin": ...}` take part only as conditions: they
+determine no argument, so a primed argument they mention is also stated by
+an `eq` or `in` of the form. A `{"term": ATOM}` is pure, deterministic and
+total on those values.
+
+Values are compared with their kinds: `1`, `true` and `1.0` are three
+values, so a lift of `x == 1` to `{"eq": [{"arg": 0}, {"value": 1}]}` is
+sound only where the glue's `==` tells `1` from `1.0` and `true`.
+
+### Checking a lift
+
+A tool uses a lift only after testing it, when the checker starts, in the shape of the agreement
+test of definitions (Proving with atoms): for each lifted atom, it takes
+values of its arguments' kinds (the samples of TYPES, docs/GO_GLUE.md) and
+compares, per sample, the lifted form, evaluated by the tool with `term`
+and `guard` for the atoms and terms left in it, with the original atom:
+
+- of a guard atom, the truth of the form with `guard` of the atom;
+- of a post atom, per list of values before the step, the set of values
+  after the step the form allows with the set `post` of the atom gives.
+  The values after the step are drawn from the samples of TYPES too, and
+  the two sets are compared within that range: both are cut to the lists
+  of sampled values of the primed arguments.
+
+A lift that disagrees on any sample is disregarded, the atom stays opaque,
+and the tool reports the atom and the sample. Agreement on samples is a
+test, not a proof: a lift unsound outside the samples makes the checker's
+answer wrong.
+
+### Use by the checker
+
+The checker reads a lifted form as the clause it spells:
+
+- An `eq` of a primed argument and a TERM reading no primed argument
+  determines that argument: the checker binds it to the term's value
+  instead of enumerating its type.
+- An `in` of a primed argument and such a TERM draws that argument from the
+  term's value: the elements of a set or the keys of a map.
+- Any other form, and every `{"atom": ...}` left in it, is evaluated as a
+  guard after the determined arguments are bound.
+
+A form without a determining `eq` or `in` changes no result and only lets
+the tools read the atom's structure.
+
+### The Go glue
+
+The Go glue answers `lift` and `term` at compile time
+(docs/GO_GLUE.md, Compilation): the compiler asks them of each atom, writes
+the lifted form and a function per `{"term": ...}` into the generated
+code, and the walk reads them from there, with no request at run time.
+The answer depends only on the atom's text and role, so it is part of the
+generated files and joins the key of the compile cache with them. The
+compiled checker tests each lift when it starts (Checking a lift), with the
+samples of the compiled checks module's TYPES.
+
+
+Displaying atoms
+----------------
+
+A display glue reads the atoms of one clause language, its `language`,
+and renders them in each of its `locales`:
+
+```
+{"op": "display", "atom": ATOM, "role": "guard" | "post",
+ "args": [TEXT, ...], "locale": LOCALE}
+-> {"text": TEXT, "form": "sentence" | "phrase"}
+```
+
+`args` are the texts the tool renders for the atom's arguments, in order;
+the glue places them. `form` tells the tool how the text joins its own
+rendering of ∧, ∃ and the builtins: `sentence` for a sentence, `phrase`
+for a noun phrase. The tool owns the connectives, so a locale renders
+every clause language's structure alike.
+
+
+Proving with atoms
+------------------
+
+The obligation skeletons (csdf/obligationir/isabelle, csdf/obligationir/lean)
+declare each atom, function and type by its name and arity only, as an
+uninterpreted constant under a `TODO(csdf)` marker, and define the type of
+values (`val` in Isabelle, `Val` in Lean). A type the skeleton already
+defines from a body of TYPES is not asked. A proof glue fills the other
+constants:
+
+```
+{"op": "define", "target": "isabelle" | "lean",
+ "atom": ATOM | "function": FUNCTION | "type": TYPE,
+ "name": NAME, "params": [NAME, ...]}
+-> {"definition": TEXT} | {"definition": null}
+```
+
+A request holds exactly one of `atom`, `function` and `type`, naming the
+entity defined. FUNCTION is the function's text as written in the
+diagram, the same FUNCTION as in `decide` and `apply`. `name` is the
+constant the skeleton declares. `params` are names the tool gives to its
+parameters, as many as its arity, each of the type of values. TEXT is the
+body in the target's syntax over `params`, and the tool writes the
+definition in place of the declaration; for a constant `f` of arity n and
+result R:
+
+| Target | Declaration | Definition |
+|---|---|---|
+| Isabelle | `consts f :: "val ⇒ … ⇒ R"` | `definition f :: "val ⇒ … ⇒ R" where "f p1 … pn ≡ TEXT"` |
+| Lean | `opaque f : Val → … → R` | `def f (p1 … pn : Val) : R := TEXT` |
+
+Per entity, R and TEXT are:
+
+| Entity | R | TEXT |
+|---|---|---|
+| `atom` | `bool` (Isabelle), `Prop` (Lean) | a truth over the arguments, a post atom's primed ones included |
+| `function` | `val` (Isabelle), `Val` (Lean) | a value over the arguments |
+| `type` | `bool` (Isabelle), `Prop` (Lean) | a truth over one value, holding exactly of the type's members |
+
+`null` leaves the constant uninterpreted.
+
+### Agreement with evaluation
+
+A definition is checked against the evaluation glue on sample values: for
+each atom, the tool takes values of its arguments' kinds (the samples of
+TYPES, docs/GO_GLUE.md), writes each as a term of `val` by a fixed mapping
+of the tool from VALUE to the constructors the skeleton defines, and
+compares:
+
+- of a guard atom, `guard` of the evaluation glue with `value` (Isabelle)
+  or `#eval` (Lean) of the definition applied to the same values;
+- of a post atom, per list of values before the step, the set `post` of
+  the evaluation glue gives with the set of values after the step the
+  definition allows.
+
+The values after the step are drawn from the samples of TYPES too, and the
+two sets are compared within that range. A sample whose definition the
+target cannot evaluate is skipped and reported, not an error. The two must
+agree on every other sample. Agreement on samples is a test, not a
+proof.
+
+
+Versioning
+----------
+
+Every request here is optional and every hello field added has a default,
+`locales` being required only of a glue that provides `display`:
+a glue answering none of them answers protocol 3 unchanged, and a tool not
+sending them works with any glue. The protocol stays 3, and the release
+adding them is minor.
