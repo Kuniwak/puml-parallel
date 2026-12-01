@@ -153,7 +153,16 @@
       ]);
       if (blocked) button.disabled = true;
       const formal = details ? formalClauses(["guard", "post"], tr, written) : null;
-      return formal ? el("div", { class: "choice-item" }, [button, formal]) : button;
+      const item = formal ? el("div", { class: "choice-item" }, [button, formal]) : button;
+      item.dataset.transition = String(tr.index);
+      return item;
+    }
+
+    // redrawChoice draws again where the list shows tr, leaving the rest of
+    // the list, and the groups the user opened or closed, as they are.
+    function redrawChoice(tr) {
+      for (const item of part("controls").querySelectorAll('[data-transition="' + tr.index + '"]')) item.replaceWith(choiceButton(tr));
+      for (const box of part("controls").querySelectorAll("details.group")) countGroup(box);
     }
 
     function hover(tr) {
@@ -213,17 +222,20 @@
       renderTransitionGroups(list, transitions);
     }
 
-    // groupBox is a group of the list, open when the filters narrow the list
-    // to it (forceOpen), else as the user left it, else when what holds it
-    // lists no more than OPEN_LIMIT transitions (outer).
-    function groupBox(key, summary, count, fill, forceOpen, outer, onOpen) {
+    // groupBox is a group of the list holding transitions, open when the
+    // filters narrow the list to it (forceOpen), else as the user left it,
+    // else when what holds it lists no more than OPEN_LIMIT transitions
+    // (outer).
+    function groupBox(key, summary, transitions, fill, forceOpen, outer, onOpen) {
       const remembered = app.openGroups.get(key);
       const open = forceOpen || (remembered !== undefined ? remembered : outer <= OPEN_LIMIT);
       const body = el("div", { class: "group-body" });
       const box = el("details", { class: "group" }, [
-        el("summary", null, [typeof summary === "string" ? el("span", { text: summary }) : summary, el("span", { class: "count", text: t("controls.count", { n: count }) })]),
+        el("summary", null, [typeof summary === "string" ? el("span", { text: summary }) : summary, el("span", { class: "count" })]),
         body,
       ]);
+      held.set(box, transitions);
+      countGroup(box);
       let filled = false;
       const fillOnce = () => { if (!filled) { filled = true; fill(body); } };
       // Opening the group here fires a toggle too, later: that one is not
@@ -237,6 +249,22 @@
         if (box.open && onOpen) onOpen();
       });
       return box;
+    }
+
+    // held are the transitions each group of the list holds.
+    const held = new WeakMap();
+
+    // countGroup says in box's summary how many transitions it holds and,
+    // when the page suggests values, how many of them the checker has not
+    // refused; a group whose every transition is refused is marked so.
+    function countGroup(box) {
+      const transitions = held.get(box);
+      const open = transitions.filter((tr) => !admitsNone(tr)).length;
+      const count = box.querySelector(":scope > summary > .count");
+      count.textContent = sess.suggesting
+        ? t("controls.countAdmitted", { n: open, total: transitions.length })
+        : t("controls.count", { n: transitions.length });
+      box.classList.toggle("refused", sess.suggesting && open === 0);
     }
 
     function renderTransitionGroups(list, transitions) {
@@ -255,22 +283,22 @@
       if (shown.length === 0) { list.appendChild(el("p", { class: "hint", text: t("controls.noMatch") })); return; }
       const { byMap, own } = groupTransitions(shown);
       for (const [map, edges] of byMap) {
-        const count = new Set([...edges.values()].flatMap((g) => g.transitions)).size;
-        list.appendChild(groupBox("map:" + map, map, count, (body) => {
+        const inMap = [...new Set([...edges.values()].flatMap((g) => g.transitions))];
+        list.appendChild(groupBox("map:" + map, map, inMap, (body) => {
           const sources = [...edges.values()].map((g) => g.move.src);
           for (const [edge, group] of edges) {
             // A group is named by where it leaves from, and by where it goes
             // only when another group leaves from there too.
             const shared = sources.filter((src) => src === group.move.src).length > 1;
             const name = shared ? moveName(group.move) : tNodes("moves.from", { src: stateChip(localStateLabel(map, group.move.src)) });
-            body.appendChild(groupBox("edge:" + map + "/" + edge, name, group.transitions.length, (inner) => {
+            body.appendChild(groupBox("edge:" + map + "/" + edge, name, group.transitions, (inner) => {
               for (const tr of group.transitions) inner.appendChild(choiceButton(tr));
-            }, narrowed && edges.size === 1, count));
+            }, narrowed && edges.size === 1, inMap.length));
           }
         }, narrowed, transitions.length, () => showBlocks([map])));
       }
       if (own.length > 0) {
-        list.appendChild(groupBox("own", t("controls.own"), own.length, (body) => {
+        list.appendChild(groupBox("own", t("controls.own"), own, (body) => {
           for (const tr of own) body.appendChild(choiceButton(tr));
         }, narrowed, transitions.length));
       }
@@ -460,7 +488,7 @@
       root.appendChild(list);
     }
 
-    return { setTab, determinedValue, errorBox, renderControls, tabBar, choiceButton, hover, takesMove, matchesText, moveName, groupTransitions, renderGroupedTransitions, groupBox, renderTransitionGroups, renderValueForm, stepBar, renderValueChoices, valueProblem, varLabel, renderValueDetails, renderSuggestions };
+    return { setTab, determinedValue, errorBox, renderControls, tabBar, choiceButton, redrawChoice, hover, takesMove, matchesText, moveName, groupTransitions, renderGroupedTransitions, groupBox, renderTransitionGroups, renderValueForm, stepBar, renderValueChoices, valueProblem, varLabel, renderValueDetails, renderSuggestions };
   }
 
   ns.createControls = createControls;

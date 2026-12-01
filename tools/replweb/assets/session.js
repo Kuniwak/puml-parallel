@@ -82,7 +82,7 @@
         if (!resp.ok || !resp.data || !Array.isArray(resp.data.suggestions)) continue;
         const admits = resp.data.suggestions.length > 0 ? "some" : "none";
         state.admits.set(key, admits);
-        if (admits === "none") hooks.admitted();
+        if (admits === "none") hooks.admitted(tr);
       }
     }
 

@@ -225,6 +225,7 @@ input.filter {
 .group { margin: 0 0 .35rem; }
 .group > summary { cursor: pointer; }
 .group > summary .count { color: var(--muted); font-size: .8rem; float: right; }
+.group.refused > summary { opacity: .45; }
 .group-body { padding-left: .75rem; margin-top: .25rem; }
 .edge-filter { display: flex; gap: .5rem; align-items: center; padding: .35rem .6rem; margin-bottom: .5rem; border-radius: 6px; background: var(--current-soft); }
 

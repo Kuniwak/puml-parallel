@@ -89,6 +89,32 @@ function open(html, { url = "http://localhost/page.html", beforeParse } = {}) {
   return dom.window;
 }
 
+// fakeChecker is what a page's beforeParse takes to load, in place of
+// Pyodide, a csdfbmc whose next answers the candidates initial when asked
+// for the start values and next otherwise, the latter after delayMs: the
+// page calls it synchronously, so the delay holds up the page as a slow
+// checker does.
+function fakeChecker({ initial, next, delayMs = 0 }) {
+  const run = (args) => {
+    const start = args.includes("--initial");
+    const until = Date.now() + (start ? 0 : delayMs);
+    while (Date.now() < until);
+    const candidates = start ? initial : next;
+    return { toJs: () => [0, JSON.stringify({ candidates }), ""], destroy() {} };
+  };
+  return (w) => {
+    w.loadPyodide = async () => ({
+      FS: { mkdirTree() {}, writeFile() {}, chdir() {}, unlink() {} },
+      pyimport(name) {
+        if (name === "sys") return { path: { insert() {} } };
+        if (name === "csdfbmc.inprocess") return { Sessions: () => ({}), run };
+        return { explorer_of: null };
+      },
+      toPy: (x) => x,
+    });
+  };
+}
+
 // waitFor resolves once ok() holds, checking after every turn of the event
 // loop, and fails after timeout ms saying what it waited for.
 // Given window, it fails as soon as a script of the window throws.
@@ -102,4 +128,4 @@ async function waitFor(ok, what, { timeout = 10000, window } = {}) {
   }
 }
 
-module.exports = { pageOf, tutorialOf, open, closeAll, waitFor, ROOT };
+module.exports = { pageOf, tutorialOf, open, closeAll, waitFor, fakeChecker, ROOT };

@@ -44,7 +44,7 @@
       changed: () => { render(); emit("changed", change()); },
       refreshing: () => { app.valueForm = null; },
       moving: () => { app.edgeFilter = null; app.hovered = null; },
-      admitted: () => { renderControls(); renderDiagram(); },
+      admitted: (tr) => { redrawChoice(tr); renderDiagram(); },
     });
 
     const sess = session.state;
@@ -102,6 +102,7 @@
     const centreOnStep = (...args) => ctx.centreOnStep(...args);
     const el = (...args) => ctx.el(...args);
     const renderControls = (...args) => ctx.renderControls(...args);
+    const redrawChoice = (...args) => ctx.redrawChoice(...args);
     const renderDiagram = (...args) => ctx.renderDiagram(...args);
     const renderHistory = (...args) => ctx.renderHistory(...args);
     const renderLegend = (...args) => ctx.renderLegend(...args);

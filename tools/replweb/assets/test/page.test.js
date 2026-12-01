@@ -4,7 +4,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { pageOf, open, closeAll, waitFor } = require("./harness.js");
+const { pageOf, open, closeAll, waitFor, fakeChecker } = require("./harness.js");
 
 test.afterEach(closeAll);
 
@@ -173,6 +173,32 @@ test("a promoted diagram offers its blocks and groups the transitions by family"
   await page.details();
   await page.enter("{}");
   assert.deepEqual([...page.doc.querySelectorAll("[data-part=controls] .groups > details.group > summary")].map((s) => s.firstChild.textContent), ["users"]);
+});
+
+// A checker that suggests {} to start with and, 20 ms after it is asked,
+// no values after any transition.
+const SAYING_NONE = fakeChecker({ initial: [{ params: {}, values: [{}] }], next: [], delayMs: 20 });
+
+test("a group of the list stays as the user left it while the checker refuses its transitions, counting those not refused among all it holds, faint when none is left", async () => {
+  // Setup
+  const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg", {
+    args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"], beforeParse: SAYING_NONE,
+  });
+  await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
+
+  // Execute
+  // Clicked without settling, so that the group is taken before the checker
+  // has answered for its transitions.
+  page.byId("suggestion-0").click();
+  const group = () => page.doc.querySelector("[data-part=controls] .groups > details.group");
+  await waitFor(() => group(), "the list of transitions", { window: page.window });
+  const shown = group();
+  await waitFor(() => /^0\//.test(group().querySelector("summary .count").textContent), "every transition refused", { window: page.window });
+
+  // Assert
+  assert.equal(shown.isConnected, true);
+  assert.match(shown.querySelector("summary .count").textContent, /^0\/[1-9]\d*$/);
+  assert.equal(shown.classList.contains("refused"), true);
 });
 
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
