@@ -254,3 +254,47 @@ func TestAHidingRefusesAnEventNoValueOfWhoseUnfixedFieldEveryGuardAdmits(t *test
 		t.Errorf("want tau, since no value of c's field is admitted by both, got the offer %d", i)
 	}
 }
+
+func TestChooseOrWithdrawsTheOffersOnceCancelled(t *testing.T) {
+	// Setup
+	a, b := NewParty(), NewParty()
+	n := NewNetwork(Parallel([]string{"c"}, a, b))
+	cancel := make(chan struct{})
+	done := make(chan int)
+	go func() {
+		i, _ := a.ChooseOr(cancel, Offer{Channel: "c"})
+		done <- i
+	}()
+	waitUntilWaiting(t, n, 1)
+
+	// Execute
+	close(cancel)
+	withdrawn := <-done
+	i, _ := b.Choose(Offer{Channel: "c"}, Offer{Channel: Tau})
+
+	// Assert
+	if withdrawn != -1 {
+		t.Errorf("want -1 for the offers withdrawn, got %d", withdrawn)
+	}
+	if i != 1 {
+		t.Errorf("want tau, since a withdrew c, got the offer %d", i)
+	}
+}
+
+func TestChooseOrIsChooseUntilCancelled(t *testing.T) {
+	// Setup
+	a, b := NewParty(), NewParty()
+	NewNetwork(Parallel([]string{"c"}, a, b))
+	go b.Choose(Offer{Channel: "c", Fields: []Field{Is(1)}})
+
+	// Execute
+	i, vs := a.ChooseOr(make(chan struct{}), Offer{Channel: "c", Fields: []Field{Any}})
+
+	// Assert
+	if i != 0 {
+		t.Errorf("want c, got the offer %d", i)
+	}
+	if diff := cmp.Diff([]any{1}, vs); diff != "" {
+		t.Error(diff)
+	}
+}

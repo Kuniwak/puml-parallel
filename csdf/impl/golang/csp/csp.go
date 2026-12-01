@@ -183,6 +183,13 @@ type outcome struct {
 // Choose blocks until one of offers happens, and is its index and the
 // values of its fields.
 func (p *Party) Choose(offers ...Offer) (int, []any) {
+	return p.ChooseOr(nil, offers...)
+}
+
+// ChooseOr is Choose, but withdraws offers once cancel is closed, if none
+// of them has happened yet, and is then -1: the environment changing its
+// mind, as it may.
+func (p *Party) ChooseOr(cancel <-chan struct{}, offers ...Offer) (int, []any) {
 	n := p.net
 	n.mu.Lock()
 	p.result = make(chan outcome, 1)
@@ -191,8 +198,20 @@ func (p *Party) Choose(offers ...Offer) (int, []any) {
 		p.waiting = true
 	}
 	n.mu.Unlock()
-	r := <-p.result
-	return r.index, r.values
+	select {
+	case r := <-p.result:
+		return r.index, r.values
+	case <-cancel:
+		n.mu.Lock()
+		withdrawn := p.waiting
+		p.waiting, p.offers = false, nil
+		n.mu.Unlock()
+		if withdrawn {
+			return -1, nil
+		}
+		r := <-p.result
+		return r.index, r.values
+	}
 }
 
 // commitAny makes the first of offers of p that can happen now happen, and
