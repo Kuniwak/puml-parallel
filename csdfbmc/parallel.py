@@ -93,15 +93,26 @@ def deadline() -> float | None:
 
 
 def _watch(by: float | None) -> None:
-    """Has the pool's SIGTERM end this worker (_ended). With a deadline by,
-    a time.time(), a worker still running then says its pid and writes
-    every thread's traceback to its standard error (_past), and it writes
-    how it ends (_said_ended)."""
-    if by is None:
-        signal.signal(signal.SIGTERM, _ended)
-        return
-    _past(by)
-    signal.signal(signal.SIGTERM, _said_ended)
+    """Has the pool's SIGTERM end this worker (_ended), taken by a thread
+    of its own that waits for it (_waited) and blocked in every other. A
+    handler would run in the main thread only between its bytecodes: a
+    SIGTERM landing just before the thread blocks in SemLock.acquire, past
+    sem_trywait, would leave it asleep in sem_wait, and the pool waiting
+    for it, forever. A worker starts its glue before (_start), so that
+    the glue does not start with SIGTERM blocked.
+
+    With a deadline by, a time.time(), a worker still running then says
+    its pid and writes every thread's traceback to its standard error
+    (_past), and it writes how it ends (_said_ended)."""
+    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+    threading.Thread(target=_waited, args=(_ended if by is None else _said_ended,), daemon=True).start()
+    if by is not None:
+        _past(by)
+
+
+def _waited(end: Callable[[int, object], None]) -> None:
+    """Waits for SIGTERM, then ends the worker by end."""
+    end(signal.sigwait({signal.SIGTERM}), None)
 
 
 def _start(a: argparse.Namespace, by: float | None) -> None:
@@ -114,13 +125,15 @@ def _start(a: argparse.Namespace, by: float | None) -> None:
     # it (csdfbmc.stopping), and leaving it stops the workers. One killed
     # before this holds no lock: it takes one only for its first task.
     os.setsid()
-    # The pool stops a worker with SIGTERM: it ends at once (_ended).
-    _watch(by)
     try:
         _explorer = cli.explorer(a, *_stack.enter_context(cli.opened(a)))
         _index = {id(e): i for i, e in enumerate(_explorer.d.edges)}
     except Exception as e:  # noqa: BLE001 - passed on to the walk
         _failed = e
+    # The pool stops a worker with SIGTERM: it ends at once (_watch). Its
+    # glue started first, with SIGTERM as without workers; one stopped
+    # before ends by SIGTERM's default, its glue with its input.
+    _watch(by)
 
 
 def _in_worker(work: Callable, arg):

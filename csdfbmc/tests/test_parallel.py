@@ -8,7 +8,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from csdfbmc.tests import fixture
 from csdfbmc.tests.fixture import atom, diagram, edge
 
-ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "examples", "bmc")
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.join(REPO, "examples", "bmc")
 
 
 def walk(name, *args):
@@ -118,39 +119,93 @@ class EndedTest(unittest.TestCase):
         self.assertNotIn("Exception ignored", done.stderr)
 
 
-# A worker watched until the deadline in argv[1], "" for none, then stopped
-# by the pool's SIGTERM.
+def run_script(script, *argv):
+    """What python3 gives for the code script run with argv, from the repository."""
+    import subprocess
+    import sys
+    return subprocess.run([sys.executable, "-E", "-s", "-B", "-c", script, *argv], cwd=REPO,
+                          capture_output=True, text=True, timeout=30)
+
+
+# A worker watched until the deadline in argv[1], "" for none, stopped by the pool's SIGTERM while
+# it waits for a lock its pool keeps, as _terminate_pool keeps it.
 _WATCHED = """
-import os, signal, sys, time
+import multiprocessing, os, signal, sys, threading, time
 from csdfbmc import parallel
+lock = multiprocessing.get_context("fork").Lock()  # unlinked at once: no resource tracker
+lock.acquire()
 parallel._watch(float(sys.argv[1]) if sys.argv[1] else None)
 time.sleep(1)
-os.kill(os.getpid(), signal.SIGTERM)
-time.sleep(5)
+threading.Timer(0.5, os.kill, (os.getpid(), signal.SIGTERM)).start()
+lock.acquire()
 """
 
 
 class WatchTest(unittest.TestCase):
-    def test_a_worker_watched_writes_where_it_waits_and_how_it_ends(self):
-        import subprocess
-        import sys
-        repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    def test_a_worker_ends_on_sigterm_writing_where_it_waits_and_how_it_ends_if_watched(self):
         tests = {
-            "past its deadline": ("0", r"^[\d.]+ csdfbmc worker (\d+): past its deadline\n"
-                                       r"(.|\n)*most recent call first(.|\n)*"
-                                       r"[\d.]+ csdfbmc worker \1: SIGTERM\n[\d.]+ csdfbmc worker \1: glue killed\n$", 2),
-            "not watched": ("", r"^$", 0),
+            "watched past its deadline": ("0", r"^[\d.]+ csdfbmc worker (\d+): past its deadline\n"
+                                               r"(.|\n)*most recent call first(.|\n)*"
+                                               r"[\d.]+ csdfbmc worker \1: SIGTERM\n[\d.]+ csdfbmc worker \1: glue killed\n$", True),
+            "not watched": ("", r"^$", False),
         }
-        for name, (by, expected, threads) in tests.items():
+        for name, (by, expected, dumped) in tests.items():
             with self.subTest(name):
                 # Execute
-                done = subprocess.run([sys.executable, "-E", "-s", "-B", "-c", _WATCHED, by], cwd=repo,
-                                      capture_output=True, text=True, timeout=30)
+                done = run_script(_WATCHED, by)
 
                 # Assert
                 self.assertEqual(128 + 15, done.returncode, done.stderr)
                 self.assertRegex(done.stderr, expected)
-                self.assertEqual(threads, done.stderr.count("most recent call first"))
+                self.assertEqual(int(dumped), done.stderr.count("in <module>"), "the main thread's traceback, once")
+
+
+# Whether the main thread of a worker watched until the deadline in argv[1],
+# "" for none, blocks SIGTERM.
+_MAIN_BLOCKS = """
+import signal, sys
+from csdfbmc import parallel
+parallel._watch(float(sys.argv[1]) if sys.argv[1] else None)
+print(signal.SIGTERM in signal.pthread_sigmask(signal.SIG_BLOCK, []))
+"""
+
+# A glue command that adds to the file argv[1] whether it blocks SIGTERM,
+# then runs the reference glue of the repository argv[2] with the rest of argv.
+_GLUE_SAYS_ITS_MASK = (
+    "import runpy, signal, sys; "
+    "open(sys.argv.pop(1), 'a').write(f'{signal.SIGTERM in signal.pthread_sigmask(signal.SIG_BLOCK, [])}\\n'); "
+    "sys.path.insert(0, sys.argv.pop(1)); "
+    "runpy.run_module('csdfbmc.python_glue', run_name='__main__', alter_sys=True)"
+)
+
+
+class SigwaitTest(unittest.TestCase):
+    def test_the_main_thread_of_a_worker_never_gets_sigterm(self):
+        for name, by in {"watched": "0", "not watched": ""}.items():
+            with self.subTest(name):
+                # Execute
+                done = run_script(_MAIN_BLOCKS, by)
+
+                # Assert
+                self.assertEqual("True\n", done.stdout, done.stderr)
+
+    def test_the_glue_of_a_worker_starts_with_sigterm_as_without_workers(self):
+        # Setup
+        import shlex
+        import sys
+        import tempfile
+        from csdfbmc.__main__ import main
+        path, checks = (os.path.join(ROOT, p) for p in fixture.EXAMPLES["printer"])
+        said = os.path.join(tempfile.mkdtemp(), "said")
+        glue = shlex.join([sys.executable, "-E", "-s", "-B", "-c", _GLUE_SAYS_ITS_MASK, said, REPO, checks])
+
+        # Execute
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            main([path, checks, "--evaluator", glue, "--jobs", "2"])
+
+        # Assert
+        with open(said, encoding="utf-8") as f:
+            self.assertEqual(["False"] * 3, f.read().splitlines())
 
 
 # A pool of workers 11 and 12 left, watched until the deadline in argv[1],
@@ -167,9 +222,6 @@ with parallel._leaving_watched(pool, float(sys.argv[1]) if sys.argv[1] else None
 
 class LeavingTest(unittest.TestCase):
     def test_a_pool_left_watched_says_each_worker_and_its_exit_code(self):
-        import subprocess
-        import sys
-        repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         tests = {
             "watched": ("0", r"^[\d.]+ csdfbmc walk \d+: leaving the pool: worker 11 exit code 0, worker 12 exit code None\n$"),
             "not watched": ("", r"^$"),
@@ -177,8 +229,7 @@ class LeavingTest(unittest.TestCase):
         for name, (by, expected) in tests.items():
             with self.subTest(name):
                 # Execute
-                done = subprocess.run([sys.executable, "-E", "-s", "-B", "-c", _LEFT, by], cwd=repo,
-                                      capture_output=True, text=True, timeout=30)
+                done = run_script(_LEFT, by)
 
                 # Assert
                 self.assertEqual(0, done.returncode, done.stderr)
