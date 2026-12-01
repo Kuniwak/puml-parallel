@@ -149,3 +149,29 @@ func TestCanonicalValueRefusesAFloatThatIsNotFinite(t *testing.T) {
 		})
 	}
 }
+
+func TestCanonicalJSONValueWritesNullWhereCanonicalValueRefusesIt(t *testing.T) {
+	tests := map[string]struct {
+		value any
+		want  string
+	}{
+		"null":                {value: nil, want: "null"},
+		"a null in an array":  {value: []any{nil, true}, want: "[null,true]"},
+		"a null in an object": {value: map[string]any{"a": nil}, want: `{"a":null}`},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := CanonicalJSONValue(tt.value)
+			_, refused := CanonicalValue(tt.value)
+
+			// Assert
+			if err != nil || got != tt.want {
+				t.Errorf("CanonicalJSONValue(%#v) = %q, %v, want %q", tt.value, got, err, tt.want)
+			}
+			if refused == nil {
+				t.Errorf("CanonicalValue(%#v) took null, want it refused", tt.value)
+			}
+		})
+	}
+}
