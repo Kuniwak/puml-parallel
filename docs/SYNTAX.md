@@ -587,7 +587,7 @@ a `kind` and its `offset` into `text`, in code points:
 | `atom`    | `parts`                    | Text and holes; a part is `{"kind": "text", "text"}` or a `hole`.          |
 | `hole`    | `braced`, `term`           | `$name` or `$name'` (`braced` false), or `${term}`.                        |
 | `exists`  | `name`, `type`, `body`     | `@exists(name : type) (body)`, the name and type as written.               |
-| `builtin` | `op`, `args`, `states`, `function`, `inputs` | `@op(args, states)`; for `@inputs(function; inputs; fields)`, `function`, and `inputs` how many of `args`, from the first, are its inputs. |
+| `builtin` | `op`, `args`, `states`, `function`, `inputs` | `@op(args, states)`; for `@inputs(function | inputs | fields)`, `function`, and `inputs` how many of `args`, from the first, are its inputs. |
 | `var`     | `name`, `primed`           | A variable by the name written, primed when a prime follows the name.     |
 | `lit`     | `text`                     | A literal as written.                                                     |
 | `index`   | `map`, `key`               | `map[key]`.                                                               |
