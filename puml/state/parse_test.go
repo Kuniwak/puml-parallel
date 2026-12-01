@@ -32,9 +32,14 @@ func summary(d *Diagram) []string {
 			out = append(out, indent+"edge "+e.Src.String()+" -> "+e.Dst.String()+" : "+e.Label)
 		}
 		for _, n := range s.Notes {
-			head := indent + "note " + n.ID
-			if n.Of != nil {
-				head = indent + "note " + n.Side + " of " + n.Of.ID
+			var head string
+			switch n.Kind() {
+			case NoteNamed:
+				head = indent + "note " + n.ID
+			case NoteAtDiagramSide:
+				head = indent + "note " + string(n.Side)
+			case NoteOfState:
+				head = indent + "note " + string(n.Side) + " of " + n.Of.ID
 			}
 			out = append(out, head+" "+strings.Join(n.Lines, "|"))
 		}
@@ -178,6 +183,26 @@ title no
 				"title yes", "direction TB",
 				"state c c",
 				"edge [*] -> c : ",
+			},
+		},
+		"a note at a side of the diagram, attached to nothing": {
+			src: `@startuml
+[*] --> a
+note bottom
+  one
+  two
+end note
+note left
+  three
+end note
+@enduml
+`,
+			want: []string{
+				"title ", "direction TB",
+				"state a a",
+				"edge [*] -> a : ",
+				"note bottom one|two",
+				"note left three",
 			},
 		},
 		"arrows of any length and direction hint, and an escaped quote in a name": {

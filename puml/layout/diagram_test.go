@@ -189,6 +189,14 @@ end note
 	}
 }
 
+// isOnSide tells, by side, whether a box is wholly on that side of another.
+var isOnSide = map[string]func(box, of Rect) bool{
+	"left":   func(box, of Rect) bool { return box.X+box.W <= of.X },
+	"right":  func(box, of Rect) bool { return box.X >= of.X+of.W },
+	"top":    func(box, of Rect) bool { return box.Y+box.H <= of.Y },
+	"bottom": func(box, of Rect) bool { return box.Y >= of.Y+of.H },
+}
+
 func TestLayoutPutsAnAnchoredNoteOnItsSide(t *testing.T) {
 	for _, side := range []string{"left", "right", "top", "bottom"} {
 		for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
@@ -196,14 +204,31 @@ func TestLayoutPutsAnAnchoredNoteOnItsSide(t *testing.T) {
 				src := "@startuml\n[*] --> a\na --> b : go\nnote " + side + " of a : note\n@enduml\n"
 				doc := Layout(parse(t, src, nil), Options{Direction: dir})
 				a, note := byName(doc, "a").Box, groupsOf(doc, "note")[0].Box
-				ok := map[string]bool{
-					"left":   note.X+note.W <= a.X,
-					"right":  note.X >= a.X+a.W,
-					"top":    note.Y+note.H <= a.Y,
-					"bottom": note.Y >= a.Y+a.H,
-				}[side]
-				if !ok {
+				if !isOnSide[side](note, a) {
 					t.Errorf("note %v is not %s of a %v", note, side, a)
+				}
+				if problems := Check(doc); len(problems) > 0 {
+					t.Errorf("Check() = %v", problems)
+				}
+			})
+		}
+	}
+}
+
+func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
+	for _, side := range []string{"left", "right", "top", "bottom"} {
+		for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
+			t.Run(side+" "+string(dir), func(t *testing.T) {
+				src := "@startuml\ntitle T\n[*] --> a\na --> b : go\nnote " + side + "\n  a long line of the note\nend note\n@enduml\n"
+				doc := Layout(parse(t, src, nil), Options{Direction: dir})
+				note := groupsOf(doc, "note")[0].Box
+				for _, g := range doc.Groups {
+					if g.Class == "note" || g.Class == "title" {
+						continue
+					}
+					if !isOnSide[side](note, g.Box) {
+						t.Errorf("note %v is not %s of %s %v", note, side, g.Name, g.Box)
+					}
 				}
 				if problems := Check(doc); len(problems) > 0 {
 					t.Errorf("Check() = %v", problems)

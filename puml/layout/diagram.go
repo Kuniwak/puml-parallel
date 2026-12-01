@@ -147,7 +147,7 @@ func newBuilder(d *state.Diagram, f frame) *builder {
 			notes++
 			b.noteIDs[n] = fmt.Sprintf("note%04d", notes)
 			at := n.Scope
-			if n.Of != nil {
+			if n.Kind() == state.NoteOfState {
 				at = n.Of.Scope
 			}
 			b.notesOf[at] = append(b.notesOf[at], n)
@@ -219,6 +219,15 @@ func pseudoName(s *state.Scope, kind string) string {
 type placed struct {
 	w, h                             float64
 	clusters, entities, links, notes []Group
+}
+
+// growLeadingBy makes room of dx on the left of p and dy above it, moving
+// what p draws right and down. dx and dy are not negative.
+func (p *placed) growLeadingBy(dx, dy float64) {
+	var q placed
+	q.add(*p, dx, dy)
+	q.w, q.h = p.w+dx, p.h+dy
+	*p = q
 }
 
 func (p *placed) add(q placed, dx, dy float64) {
@@ -303,9 +312,13 @@ func (b *builder) scope(s *state.Scope) placed {
 		edges = append(edges, e)
 		lEdges = append(lEdges, le)
 	}
-	var floating []*state.Note
+	var floating, sided []*state.Note
 	for _, n := range b.notesOf[s] {
-		if n.Of == nil {
+		switch n.Kind() {
+		case state.NoteAtDiagramSide:
+			sided = append(sided, n)
+			continue
+		case state.NoteNamed:
 			floating = append(floating, n)
 			continue
 		}
@@ -384,16 +397,19 @@ func (b *builder) scope(s *state.Scope) placed {
 		out.w, out.h = res.h, res.w
 	}
 	b.placeFloating(&out, floating)
+	for _, n := range sided {
+		b.placeAtSide(&out, n)
+	}
 	return out
 }
 
 // sideOf is where along or across the ranks a note on side of its state
 // goes.
-func (b *builder) sideOf(side string) string {
+func (b *builder) sideOf(side state.Side) string {
 	if b.f.lr {
-		return map[string]string{"top": "before", "bottom": "after", "left": "rankBefore", "right": "rankAfter"}[side]
+		return map[state.Side]string{state.SideTop: "before", state.SideBottom: "after", state.SideLeft: "rankBefore", state.SideRight: "rankAfter"}[side]
 	}
-	return map[string]string{"left": "before", "right": "after", "top": "rankBefore", "bottom": "rankAfter"}[side]
+	return map[state.Side]string{state.SideLeft: "before", state.SideRight: "after", state.SideTop: "rankBefore", state.SideBottom: "rankAfter"}[side]
 }
 
 // placeFloating puts the floating notes beside what out draws: to its
@@ -421,6 +437,29 @@ func (b *builder) placeFloating(out *placed, notes []*state.Note) {
 			y += box.H + noteGap
 		}
 	}
+}
+
+// placeAtSide puts n on its side of what out draws, centred along that
+// side, moving what out draws to make room on the left or the top.
+func (b *builder) placeAtSide(out *placed, n *state.Note) {
+	w, h := notePhysicalSize(n)
+	box := Rect{X: max(0, (out.w-w)/2), Y: max(0, (out.h-h)/2), W: w, H: h}
+	switch n.Side {
+	case state.SideLeft:
+		out.growLeadingBy(w+noteGap, 0)
+		box.X = 0
+	case state.SideRight:
+		box.X = out.w + noteGap
+	case state.SideTop:
+		out.growLeadingBy(0, h+noteGap)
+		box.Y = 0
+	case state.SideBottom:
+		box.Y = out.h + noteGap
+	default:
+		panic(fmt.Sprintf("a note on no side: %q", n.Side))
+	}
+	out.notes = append(out.notes, b.note(n, box, nil))
+	out.w, out.h = max(out.w, box.X+box.W), max(out.h, box.Y+box.H)
 }
 
 // extend is the box the layered layout places for nd, its core and the
