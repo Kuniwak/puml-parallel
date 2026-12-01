@@ -18,17 +18,16 @@ import (
 // invariants requests go to side as they are. The Side Cached gives is for
 // one goroutine at a time.
 func Cached(side Side) Side {
-	return &cached{side: side, atomNames: map[wireID]*value.Value{}, fnNames: map[string]*value.Value{}}
+	return &cached{side: side, fnNames: map[string]*value.Value{}}
 }
 
 type cached struct {
-	side      Side
-	atomNames map[wireID]*value.Value
-	fnNames   map[string]*value.Value
-	guards    value.Table[bool]
-	posts     value.Table[[][]*value.Value]
-	decided   value.Table[*bool]
-	applied   value.Table[*value.Value]
+	side    Side
+	fnNames map[string]*value.Value
+	guards  value.Table[bool]
+	posts   value.Table[[][]*value.Value]
+	decided value.Table[*bool]
+	applied value.Table[*value.Value]
 }
 
 // remembered gives the answer of each of values, asked under name: those
@@ -68,42 +67,6 @@ func remembered[T any](table *value.Table[T], name *value.Value, values [][]*val
 	return out, nil
 }
 
-// wireID tells apart the atoms whose wires share their slices, which
-// atoms of the same content mostly do: the atoms of a model are made once.
-type wireID struct {
-	text          *string
-	holes         *int
-	primed        *bool
-	nText, nHoles int
-	nPrimed       int
-}
-
-func idOf(a clause.AtomWire) wireID {
-	id := wireID{nText: len(a.Text), nHoles: len(a.Holes), nPrimed: len(a.Primed)}
-	if len(a.Text) > 0 {
-		id.text = &a.Text[0]
-	}
-	if len(a.Holes) > 0 {
-		id.holes = &a.Holes[0]
-	}
-	if len(a.Primed) > 0 {
-		id.primed = &a.Primed[0]
-	}
-	return id
-}
-
-// atomName is the name of a, by which its answers are kept, made once for
-// the atoms that share its slices.
-func (c *cached) atomName(a clause.AtomWire) *value.Value {
-	id := idOf(a)
-	if n, ok := c.atomNames[id]; ok {
-		return n
-	}
-	n := value.String(atomName(a))
-	c.atomNames[id] = n
-	return n
-}
-
 // fnName is the name of the function, by which its answers are kept.
 func (c *cached) fnName(function string) *value.Value {
 	if n, ok := c.fnNames[function]; ok {
@@ -122,12 +85,27 @@ func atomName(a clause.AtomWire) string {
 	return name
 }
 
+// named is a Side that keeps answers by the name of an atom, which the
+// walk gives as the atom's name made once when the model is loaded.
+type named interface {
+	guardNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([]bool, error)
+	postNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error)
+}
+
 func (c *cached) Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, error) {
-	return remembered(&c.guards, c.atomName(atom), values, func(vs [][]*value.Value) ([]bool, error) { return c.side.Guard(atom, vs) })
+	return c.guardNamed(value.String(atomName(atom)), atom, values)
+}
+
+func (c *cached) guardNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([]bool, error) {
+	return remembered(&c.guards, name, values, func(vs [][]*value.Value) ([]bool, error) { return c.side.Guard(atom, vs) })
 }
 
 func (c *cached) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error) {
-	return remembered(&c.posts, c.atomName(atom), values, func(vs [][]*value.Value) ([][][]*value.Value, error) { return c.side.Post(atom, vs) })
+	return c.postNamed(value.String(atomName(atom)), atom, values)
+}
+
+func (c *cached) postNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error) {
+	return remembered(&c.posts, name, values, func(vs [][]*value.Value) ([][][]*value.Value, error) { return c.side.Post(atom, vs) })
 }
 
 func (c *cached) Decide(function string, values [][]*value.Value) ([]*bool, error) {
