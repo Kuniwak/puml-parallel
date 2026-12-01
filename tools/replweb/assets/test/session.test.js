@@ -101,3 +101,28 @@ test("a session of a diagram whose page suggests nothing names no checker", asyn
   await session.open(transport, diagramConfig("examples/valid/vending_machine.puml"));
   assert.equal(sent[0].checker, undefined);
 });
+
+test("the checker is asked first of the transitions the user is shown, then of the rest in their order", async () => {
+  // Setup
+  const asked = [];
+  const real = await engine();
+  const transport = {
+    send: async (request) => {
+      if (request.command !== "suggest") return real.send(request);
+      asked.push(request.index);
+      return { ok: true, data: { suggestions: [] } };
+    },
+  };
+  const session = createSession({ describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} });
+  assert.ok((await session.open(transport, diagramConfig("examples/valid/vending_machine.puml"))).ok);
+  session.state.suggesting = true;
+  await session.refresh();
+  await session.enterValues(['["cola"]']);
+
+  // Execute
+  session.askFirst([transition(session, "insert?coin")]);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  // Assert
+  assert.deepEqual(asked, [transition(session, "insert?coin").index, transition(session, "showAvailable!availableProducts").index]);
+});

@@ -34,6 +34,10 @@
       // "none" or "some", or "unknown" when the asking failed; a transition
       // not answered for yet is not there.
       admits: new Map(),
+      // first are the indices of the transitions out of the current state
+      // the user is shown, which the checker is asked of before the rest
+      // (askFirst).
+      first: [],
       // familyLabels are the labels of the local states of each family, by
       // map, as the views give them.
       familyLabels: new Map(),
@@ -55,6 +59,7 @@
       const read = await send({ command: "read" });
       if (!read.ok) { failed(read); return; }
       state.view = read.data;
+      state.first = [];
       for (const fv of read.data.families || []) state.familyLabels.set(fv.map, fv.labels || {});
       const history = await send({ command: "history" });
       state.history = history.ok ? history.data.history || [] : [];
@@ -72,11 +77,12 @@
     async function checkAdmits() {
       const v = state.view;
       if (!asksAdmits(v)) return;
-      for (const tr of v.transitions || []) {
-        const key = admitsKey(v.state, tr.index);
-        if (state.admits.has(key)) continue;
+      for (;;) {
         await new Promise((resolve) => setTimeout(resolve, 0));
         if (state.view !== v) return;
+        const tr = nextToAsk(v);
+        if (!tr) return;
+        const key = admitsKey(v.state, tr.index);
         const resp = await send({ command: "suggest", index: tr.index });
         if (state.view !== v) return;
         const answered = resp.ok && resp.data && Array.isArray(resp.data.suggestions);
@@ -84,6 +90,23 @@
         state.admits.set(key, admits);
         hooks.admitted(tr, admits);
       }
+    }
+
+    // nextToAsk is the transition out of the state the view v is at that
+    // the checker is to be asked of next: the first the user is shown not
+    // answered for yet, else the first in their order; none when every one
+    // is answered for.
+    function nextToAsk(v) {
+      const unanswered = (v.transitions || []).filter((tr) => !state.admits.has(admitsKey(v.state, tr.index)));
+      const shown = state.first.map((i) => unanswered.find((tr) => tr.index === i)).find((tr) => tr);
+      return shown || unanswered[0];
+    }
+
+    // askFirst has the checker asked of transitions, which the user is
+    // shown, before those it has not asked of yet, the latest shown first.
+    function askFirst(transitions) {
+      const indices = transitions.map((tr) => tr.index);
+      state.first = [...indices, ...state.first.filter((i) => !indices.includes(i))];
     }
 
     // asksAdmits says whether the checker is asked of the transitions out
@@ -259,7 +282,7 @@
     }
 
     return {
-      state, open, reset, refresh, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
+      state, open, reset, refresh, askFirst, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
       canGoToStart, canGoBack, chainOf, originOf, pathReport, fail,
     };
   }

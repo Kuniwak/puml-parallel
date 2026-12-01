@@ -49,7 +49,7 @@
 
     const sess = session.state;
 
-    const { refresh, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart, canGoToStart, canGoBack, chainOf, originOf, pathReport } = session;
+    const { refresh, askFirst, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart, canGoToStart, canGoBack, chainOf, originOf, pathReport } = session;
 
     // app is what the animator shows apart from the session.
     const app = {
@@ -93,7 +93,7 @@
     const ctx = {
       config, app, sess, session, families, highlights, localLinks, part, t, errorText, render, save, savedName,
       language: () => language,
-      refresh, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart, canGoToStart, canGoBack, chainOf, originOf, pathReport,
+      refresh, askFirst, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart, canGoToStart, canGoBack, chainOf, originOf, pathReport,
       takesNoValues, chooseByHand,
     };
     for (const make of [ns.createDom, ns.createValues, ns.createClauses, ns.createEditors, ns.createControls, ns.createHistory, ns.createDrawing, ns.createViews]) {
