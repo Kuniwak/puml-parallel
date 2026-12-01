@@ -92,5 +92,6 @@
 
   ns.transports = transports;
   ns.workerTransport = workerTransport;
+  ns.startInThread = startInThread;
   ns.connect = connect;
 })(globalThis.CSDFREPL = globalThis.CSDFREPL || {});

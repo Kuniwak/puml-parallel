@@ -367,3 +367,18 @@ test("in the choose tab, a state without values is gone into by a click, with no
   assert.deepEqual(page.marked("csdf-current"), ["paid"]);
   assert.deepEqual(page.historyHeads().slice(-1), ["#1eventcoin→ statePaidYou are here"]);
 });
+
+test("a transport in the page, running the worker script the page carries, answers the engine", async () => {
+  // Setup
+  const page = await Page.open("examples/valid/vending_machine.puml", "vending_machine.svg");
+  const w = page.window;
+  const text = (id) => w.document.getElementById(id).textContent;
+  const config = JSON.parse(text("csdfrepl-config"));
+
+  // Execute
+  const transport = await w.CSDFREPL.workerTransport(w.CSDFREPL.startInThread, { source: text("csdfrepl-worker"), engine: text("csdfrepl-engine") });
+  const created = await transport.send({ command: "session_new", path: config.path, content: config.diagram });
+
+  // Assert
+  assert.equal(created.ok, true, created.error);
+});

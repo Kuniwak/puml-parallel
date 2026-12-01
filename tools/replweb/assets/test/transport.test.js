@@ -206,3 +206,23 @@ test("connect loads the checker of a page suggesting with the Go glue", async ()
   assert.deepEqual(loaded, [config]);
   assert.deepEqual(told, ["app.loadingChecker", "suggesting"]);
 });
+
+test("the scope of a Web Worker passes on to the worker's global what serveWorker does with it", async () => {
+  const tests = {
+    "postMessage posts": { act: (scope) => scope.postMessage("a"), want: [["postMessage", "a"]] },
+    "onmessage is the global's": { act: (scope, self, calls) => { scope.onmessage = (m) => calls.push(["onmessage", m]); self.onmessage("m"); }, want: [["onmessage", "m"]] },
+    "loadURL imports the script": { act: (scope) => scope.loadURL("https://x/pyodide.js"), want: [["importScripts", "https://x/pyodide.js"]] },
+  };
+  for (const [name, { act, want }] of Object.entries(tests)) {
+    // Setup
+    const calls = [];
+    const self = { postMessage: (d) => calls.push(["postMessage", d]), importScripts: (u) => calls.push(["importScripts", u]) };
+    const scope = globalThis.CSDFREPL.workerScope(self);
+
+    // Execute
+    await act(scope, self, calls);
+
+    // Assert
+    assert.deepEqual(calls, want, name);
+  }
+});
