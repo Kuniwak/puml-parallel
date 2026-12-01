@@ -47,13 +47,16 @@ func newMemberSymmetry(t *testing.T, checks glue.Checks, answers Symmetry) (*sym
 func TestNewSymmetryRefusesWhatTellsTheIDsApart(t *testing.T) {
 	refusing := errors.New("the glue does not answer symmetric")
 	tests := map[string]struct {
-		symmetric bool
-		answers   Symmetry
-		want      string
+		symmetric   bool
+		environment map[string]glue.Given
+		answers     Symmetry
+		want        string
 	}{
-		"no type declared symmetric": {answers: symmetric, want: "SYMMETRIC"},
+		"no type declared symmetric": {answers: symmetric, want: "--symmetry needs the checks module to declare SYMMETRIC, the types whose values may be renamed"},
+		"a function nothing decides": {symmetric: true, environment: map[string]glue.Given{"f": {}}, answers: symmetric,
+			want: "nothing decides the environment's functions 'f'; give each in ENVIRONMENT or with --env NAME=true|false"},
 		"an atom ordering an ID": {symmetric: true, answers: Symmetry{TellsApart: telling("argument 0 is ordered"), ModuleTellsApart: moduleTelling("")},
-			want: `the atom "$_0 == 0" tells the symmetric IDs apart: argument 0 is ordered; drop its type from SYMMETRIC or change the atom`},
+			want: `the atom '$_0 == 0' tells the symmetric IDs apart: argument 0 is ordered; drop its type from SYMMETRIC or change the atom`},
 		"a checks module ordering an ID": {symmetric: true, answers: Symmetry{TellsApart: telling(""), ModuleTellsApart: moduleTelling("m.py:3: i is ordered")},
 			want: "m.py:3: i is ordered; drop its type from SYMMETRIC or change the checks module"},
 		"a glue that does not answer": {symmetric: true,
@@ -63,7 +66,9 @@ func TestNewSymmetryRefusesWhatTellsTheIDsApart(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := newMemberSymmetry(t, memberChecks(tc.symmetric), tc.answers)
+			checks := memberChecks(tc.symmetric)
+			checks.Environment = tc.environment
+			_, err := newMemberSymmetry(t, checks, tc.answers)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.want) {

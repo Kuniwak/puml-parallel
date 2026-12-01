@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
@@ -45,21 +46,21 @@ func symmetryErrorf(format string, args ...any) error {
 // answers what only the glue's language answers.
 func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts typeSet, env map[string]bool) (*symmetry, error) {
 	if len(checks.Symmetric) == 0 {
-		return nil, symmetryErrorf("symmetry reduction needs the checks module to declare SYMMETRIC, the types whose values may be renamed")
+		return nil, symmetryErrorf("--symmetry needs the checks module to declare SYMMETRIC, the types whose values may be renamed")
 	}
 	sy := &symmetry{m: m, values: map[string]bool{}}
 	for _, t := range checks.Symmetric {
 		ty, ok := checks.Types[t]
 		if !ok {
-			return nil, symmetryErrorf("SYMMETRIC names %q, which TYPES does not declare", t)
+			return nil, symmetryErrorf("SYMMETRIC names %s, which TYPES does not declare", repr(t))
 		}
 		if !listable(ty.Domain) {
-			return nil, symmetryErrorf("SYMMETRIC names %q, an on_demand_record; a symmetric type lists its IDs, strings: name the type of the record's ID part in SYMMETRIC instead", t)
+			return nil, symmetryErrorf("SYMMETRIC names %s, an on_demand_record; a symmetric type lists its IDs, strings (TYPES = {\"ID\": [\"a\", \"b\"]}): name the type of the record's ID part in SYMMETRIC instead", repr(t))
 		}
 		var group []string
 		for _, v := range *ty.Domain.Values {
 			if v.Kind() != value.KindString {
-				return nil, symmetryErrorf("SYMMETRIC names %q, whose values are not all strings; an ID that is a number cannot be told from a count", t)
+				return nil, symmetryErrorf("SYMMETRIC names %s, whose values are not all strings; an ID that is a number cannot be told from a count", repr(t))
 			}
 			if !slices.Contains(group, v.Str()) {
 				group = append(group, v.Str())
@@ -71,7 +72,7 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 			if slices.Equal(g, group) {
 				known = true
 			} else if shareAnID(g, group) {
-				return nil, symmetryErrorf("the values of %q overlap those of another symmetric type without being the same", t)
+				return nil, symmetryErrorf("the values of %s overlap those of another symmetric type without being the same", repr(t))
 			}
 		}
 		if !known {
@@ -91,6 +92,9 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 		return nil, err
 	}
 	sy.ids, sy.fields, sy.maps = sy.holding(checks)
+	if err := sy.checkDecided(checks, env); err != nil {
+		return nil, err
+	}
 	if err := sy.checkAtoms(checks, side, answers.TellsApart, ts, env); err != nil {
 		return nil, err
 	}
@@ -345,7 +349,7 @@ func (sy *symmetry) checkLiterals() error {
 			for _, t := range conjunctTerms(f) {
 				if lit, ok := t.(clause.Lit); ok {
 					if id := sy.named(sy.m.lits[lit.Text]); id != "" {
-						return symmetryErrorf("the literal %s names the symmetric ID %q, which tells the IDs apart; drop its type from SYMMETRIC or change the clause", lit.Text, id)
+						return symmetryErrorf("the literal %s names the symmetric ID %s, which tells the IDs apart; drop its type from SYMMETRIC or change the clause", lit.Text, repr(id))
 					}
 				}
 			}
@@ -368,7 +372,7 @@ func (sy *symmetry) checkTypes(checks glue.Checks) error {
 	sort.Strings(names)
 	for _, t := range names {
 		if !sy.closed(checks.Types[t].Domain) {
-			return symmetryErrorf("the values of %q are not closed under renaming the symmetric IDs, so they are not interchangeable", t)
+			return symmetryErrorf("the values of %s are not closed under renaming the symmetric IDs, so they are not interchangeable", repr(t))
 		}
 	}
 	return nil
@@ -397,6 +401,67 @@ func (sy *symmetry) closed(d glue.Domain) bool {
 		}
 	}
 	return true
+}
+
+// checkDecided refuses a function nothing gives, listing every one: a
+// function ENVIRONMENT declares, or one a term applies, that neither
+// ENVIRONMENT nor env gives; then a function a term applies given a truth
+// value, which a term cannot take: csdfbmc.environment.check_decided.
+func (sy *symmetry) checkDecided(checks glue.Checks, env map[string]bool) error {
+	applied := map[string]bool{}
+	for _, pc := range sy.m.clauses() {
+		_ = conjunctsIn(pc.clause, nil, func(f formula, _ []string) error {
+			for _, t := range conjunctTerms(f) {
+				if app, ok := t.(clause.App); ok {
+					applied[app.Fn] = true
+				}
+			}
+			return nil
+		})
+	}
+	truth := func(n string) (bool, bool) {
+		g := checks.Environment[n]
+		if g.Truth != nil {
+			return *g.Truth, true
+		}
+		b, ok := env[n]
+		return b, ok
+	}
+	given := func(n string) bool {
+		_, isTruth := truth(n)
+		return isTruth || checks.Environment[n].Function
+	}
+	var undecided []string
+	for n := range checks.Environment {
+		if !given(n) {
+			undecided = append(undecided, n)
+		}
+	}
+	for n := range applied {
+		if _, declared := checks.Environment[n]; !declared {
+			undecided = append(undecided, n)
+		}
+	}
+	if len(undecided) > 0 {
+		sort.Strings(undecided)
+		names := make([]string, len(undecided))
+		for i, n := range undecided {
+			names[i] = repr(n)
+		}
+		return symmetryErrorf("nothing decides the environment's functions %s; give each in ENVIRONMENT or with --env NAME=true|false", strings.Join(names, ", "))
+	}
+	var terms []string
+	for n := range applied {
+		terms = append(terms, n)
+	}
+	sort.Strings(terms)
+	for _, n := range terms {
+		if b, isTruth := truth(n); isTruth && !checks.Environment[n].Function {
+			return symmetryErrorf("the environment function %s is applied in a term, so it needs a function of its arguments, not %s; give it as a function in ENVIRONMENT",
+				repr(n), map[bool]string{true: "True", false: "False"}[b])
+		}
+	}
+	return nil
 }
 
 // checkAtoms asks tellsApart of each atom an argument of which may hold an ID,
@@ -449,7 +514,7 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsAp
 				return err
 			}
 			if why != "" {
-				return symmetryErrorf("the atom %q tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the atom", a.function, why)
+				return symmetryErrorf("the atom %s tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the atom", repr(a.function), why)
 			}
 			return nil
 		})
@@ -484,7 +549,7 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 	for i, a := range args {
 		vs, err := sy.argumentValues(a, types, ts, nameTypes)
 		if err != nil {
-			return symmetryErrorf("the function of the environment %q reads a symmetric ID, and symmetry reduction checks a function given by trying every value of its arguments, but an argument has no type to list them (it is of any, or of a type TYPES does not give); give it a constant, pass it a typed name, or drop its type from SYMMETRIC", name)
+			return symmetryErrorf("the function of the environment %s reads a symmetric ID, and --symmetry checks a function given by trying every value of its arguments, but an argument has no type to list them (it is of any, or of a type TYPES does not give); give it a constant, pass it a typed name, or drop its type from SYMMETRIC", repr(name))
 		}
 		domains[i] = vs
 	}
@@ -508,8 +573,8 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 		for j, p := range sy.perms {
 			want := value.Rename(outs[i], p)
 			if got := outs[i+1+j]; !value.Equal(got, want) {
-				return symmetryErrorf("the function of the environment %q given in ENVIRONMENT tells the symmetric IDs apart: of %s it gives %s, of %s not %s; drop its type from SYMMETRIC or change the function",
-					name, shownList(lists[i]), outs[i], shownList(lists[i+1+j]), want)
+				return symmetryErrorf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: of %s it gives %s, of %s not %s; drop its type from SYMMETRIC or change the function",
+					repr(name), shownList(lists[i]), outs[i], shownList(lists[i+1+j]), want)
 			}
 		}
 	}
@@ -644,4 +709,13 @@ func (sy *symmetry) canonical(sid string, vars, ghosts []*value.Value) ([]*value
 		}
 	}
 	return least, nil
+}
+
+// repr is s as Python's repr writes a string of no quote or backslash,
+// as csdfbmc's messages name it; quoted as Go quotes it otherwise.
+func repr(s string) string {
+	if strings.ContainsAny(s, "'\\") || !strconv.CanBackquote(s) {
+		return strconv.Quote(s)
+	}
+	return "'" + s + "'"
 }

@@ -5,6 +5,7 @@ package explore_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -375,5 +376,45 @@ func TestRunFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestRunRefusesSymmetryAsCsdfbmcRefusesIt(t *testing.T) {
+	for name, ex := range examples {
+		if ex.symmetric {
+			continue
+		}
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			path := filepath.Join(t.TempDir(), "diagram.json")
+			diagram := diagramJSON(t, ex.diagram)
+			if err := os.WriteFile(path, diagram, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command(python(t), "-E", "-s", "-B", "-m", "csdfbmc", path, ex.checks, "--evaluator-module", "csdfbmc.python_glue "+ex.checks, "--symmetry")
+			cmd.Dir = root
+			var stderr bytes.Buffer
+			cmd.Stderr = &stderr
+			_ = cmd.Run()
+			m, err := explore.Load(diagram)
+			if err != nil {
+				t.Fatal(err)
+			}
+			side := sideProcess(t, ex.checks)
+			checks, err := side.Checks()
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			_, err = explore.Run(m, checks, explore.Cached(side), explore.Options{MaxStates: ex.bound(),
+				Symmetry: &explore.Symmetry{TellsApart: side.Symmetric, ModuleTellsApart: side.ModuleSymmetric}})
+
+			// Assert
+			var se *explore.SymmetryError
+			if !errors.As(err, &se) || "csdfbmc: "+se.Why+"\n" != stderr.String() {
+				t.Errorf("explore refused with %v, csdfbmc with %q", err, stderr.String())
+			}
+		})
 	}
 }
