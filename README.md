@@ -1115,7 +1115,8 @@ an error. The glue's arguments are modules whose public names every atom
 may use, checked against the same pure subset. Their functions, input
 functions among them, may call `at(r, view, …)`, which says whether the
 instance r is at one of the views of its family, as an atom may and as a
-Go function calls `spec.At`.
+Go function calls `spec.At`. `at` is the one name the glue gives a module
+of definitions; a module that defines `at` itself is refused.
 
 A post is solved, not searched. The values after the step come from what
 determines them: an equality builtin with a value after the step on one side

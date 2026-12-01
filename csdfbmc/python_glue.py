@@ -183,6 +183,8 @@ def _load_defs(path: str) -> dict:
     # function does by spec.At (docs/GO_GLUE.md).
     module.at = at
     spec.loader.exec_module(module)
+    if module.at is not at:
+        raise ValueError(f"{path} defines at, which the glue gives its functions; give it another name")
     return {k: v for k, v in vars(module).items() if not k.startswith("_")}
 
 

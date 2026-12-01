@@ -215,6 +215,21 @@ class InputsTest(unittest.TestCase):
         # Assert
         self.assertEqual([["a"]], got)
 
+    def test_a_definitions_module_defining_at_is_refused(self):
+        # Setup
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        path = os.path.join(d.name, "defs.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("def at(r, v):\n    return True\n")
+
+        # Execute
+        with self.assertRaises(ValueError) as caught:
+            Glue([path])
+
+        # Assert
+        self.assertIn("defines at, which the glue gives its functions; give it another name", str(caught.exception))
+
     def test_a_name_that_is_no_function_of_the_definitions_is_an_error(self):
         tests = {
             "a name nothing defines": ("Jobs", "no input function Jobs among the definitions"),
