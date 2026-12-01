@@ -221,7 +221,11 @@ A request holds exactly one of `atom`, `function` and `type`, naming the
 entity defined. FUNCTION is the function's text as written in the
 diagram, the same FUNCTION as in `decide` and `apply`. `name` is the
 constant the skeleton declares. `params` are names the tool gives to its
-parameters, as many as its arity, each of the type of values. TEXT is the
+parameters, as many as its arity, each of the type of values. One atom
+text is one constant however many clauses read it; when they disagree on
+which of its arguments are after the step, no one ATOM says the atom, and
+a tool given a proof glue refuses it, naming the atom, as it refuses one
+read with two arities. TEXT is the
 entity's own text with each hole replaced by the name in `params` of the
 argument the hole reads; the glue checks the text is a term of its
 language and returns it, and the tool writes the definition in place of

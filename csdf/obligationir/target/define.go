@@ -46,6 +46,9 @@ func defineRequest(s obligationir.Symbol, name Name) (glue.DefineRequest, error)
 	r := glue.DefineRequest{Target: string(name), Name: s.Name, Params: params}
 	switch s.Kind {
 	case obligationir.KindAtom:
+		if s.MixedPrimed {
+			return glue.DefineRequest{}, fmt.Errorf("target.defineRequest: the atom %s is read with an argument after the step in one clause and before it in another, which one define request cannot say; write the two with different texts", s.Text)
+		}
 		text, holes, err := clause.FunctionPieces(s.Text)
 		if err != nil {
 			return glue.DefineRequest{}, fmt.Errorf("target.defineRequest: %w", err)

@@ -86,8 +86,10 @@ type Symbol struct {
 	// a map, a type or a csdf_* predicate, as the Kind* constants say.
 	Kind SymbolKind
 	// Primed says, of an atom, which of its arguments are values after the
-	// step: those that are in any formula reading it.
-	Primed []bool
+	// step, as the formula last reading it says; MixedPrimed is that two
+	// formulas reading it disagree, which a glue's ATOM cannot say.
+	Primed      []bool
+	MixedPrimed bool
 }
 
 // SymbolKind is what a Symbol is.
@@ -119,10 +121,8 @@ func Symbols(types []string, fs ...logic.Tree) ([]Symbol, error) {
 		if t, ok := found[s.Name]; ok && (t.Arity != s.Arity || t.Kind != s.Kind || t.Pred != s.Pred) && conflict == nil {
 			conflict = fmt.Errorf("obligationir.Symbols: %s is read with %d and with %d arguments", s.Name, t.Arity, s.Arity)
 		}
-		if t, ok := found[s.Name]; ok && len(t.Primed) == len(s.Primed) {
-			for i, p := range t.Primed {
-				s.Primed[i] = s.Primed[i] || p
-			}
+		if t, ok := found[s.Name]; ok {
+			s.MixedPrimed = t.MixedPrimed || !slices.Equal(t.Primed, s.Primed)
 		}
 		found[s.Name] = s
 	}

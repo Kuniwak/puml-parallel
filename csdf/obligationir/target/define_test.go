@@ -105,6 +105,42 @@ func TestCompileFailsWhenTheDefinerFails(t *testing.T) {
 	}
 }
 
+func TestCompileRefusesToDefineAnAtomReadBeforeAndAfterTheStep(t *testing.T) {
+	// Setup: the guard and the post are one atom text, read before the step
+	// and after it.
+	src := "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n"
+	var s spy
+	var sb strings.Builder
+
+	// Execute
+	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.AskEach(s.define))
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another") {
+		t.Errorf("want the atom refused, got %v", err)
+	}
+	if sb.Len() != 0 {
+		t.Errorf("want nothing written, got %q", sb.String())
+	}
+}
+
+func TestCompileKeepsAnAtomReadBeforeAndAfterTheStepWithNoDefinitions(t *testing.T) {
+	// Setup
+	src := "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n"
+	var sb strings.Builder
+
+	// Execute
+	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.NoDefinitions)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(sb.String(), "consts atom__u24u__0_u20u_u3eu_u20u0 :: ") {
+		t.Errorf("want the atom declared, got\n%s", sb.String())
+	}
+}
+
 func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
 	// Setup
 	var s spy

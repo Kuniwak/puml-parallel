@@ -165,11 +165,9 @@ func TestTheIdentifiersOfTwoKindsNeverMeet(t *testing.T) {
 
 func TestSymbolsSayWhichArgumentsOfAnAtomAreValuesAfterTheStep(t *testing.T) {
 	// Setup: an atom of a value after the step, one of a path from it, one
-	// before it, and a literal; and the same atom read where the last is
-	// after the step too.
-	f := logic.TreeOf(logic.And(
-		logic.Pred("$_0 $_1 $_2 $_3", true, logic.Var("x'"), logic.Field(logic.Var("r'"), "a"), logic.Var("x"), logic.Literal("1")),
-		logic.Pred("$_0 $_1 $_2 $_3", true, logic.Var("x"), logic.Var("y"), logic.Var("x"), logic.Var("z'"))))
+	// before it, and a literal, read twice alike.
+	atom := logic.Pred("$_0 $_1 $_2 $_3", true, logic.Var("x'"), logic.Field(logic.Var("r'"), "a"), logic.Var("x"), logic.Literal("1"))
+	f := logic.TreeOf(logic.And(atom, atom))
 
 	// Execute
 	syms, err := obligationir.Symbols(nil, f)
@@ -178,8 +176,26 @@ func TestSymbolsSayWhichArgumentsOfAnAtomAreValuesAfterTheStep(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff([]bool{true, true, false, true}, syms[0].Primed); diff != "" {
+	if diff := cmp.Diff([]bool{true, true, false, false}, syms[0].Primed); diff != "" {
 		t.Errorf("primed mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestSymbolsSayWhenAnAtomIsReadBeforeAndAfterTheStep(t *testing.T) {
+	// Setup: one atom text whose argument is after the step in one reading
+	// and before it in another.
+	after := logic.TreeOf(logic.Pred("p", true, logic.Var("x'")))
+	before := logic.TreeOf(logic.Pred("p", true, logic.Var("x")))
+
+	// Execute
+	syms, err := obligationir.Symbols(nil, after, before)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !syms[0].MixedPrimed {
+		t.Error("want the readings told mixed")
 	}
 }
 
