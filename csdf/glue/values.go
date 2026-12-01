@@ -82,14 +82,7 @@ func (c *Client) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*val
 	if err != nil {
 		return nil, err
 	}
-	out := make([][][]*value.Value, len(got))
-	for i, afters := range got {
-		out[i] = make([][]*value.Value, len(afters))
-		for j, after := range afters {
-			out[i][j] = unwired(after)
-		}
-	}
-	return out, nil
+	return unwiredLists(got), nil
 }
 
 // Inputs gives, per list of values of the state before the step, the
