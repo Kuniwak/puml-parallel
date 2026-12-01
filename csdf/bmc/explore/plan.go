@@ -17,6 +17,7 @@ type shapeEntry struct {
 	key    *value.Value
 	sub    []shapeEntry
 	record bool
+	read   string // the key of the part's read, set by withReads
 }
 
 // ranging is the values the part at path ranges over.
@@ -36,6 +37,7 @@ type recordShape struct {
 // and its values.
 type level struct {
 	name   read
+	key    string // name's key
 	values []*value.Value
 }
 
@@ -190,7 +192,8 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 			}
 			if s != nil {
 				for _, r := range s.ranging {
-					levels = append(levels, level{name: read{name: p, path: r.path}, values: r.values})
+					n := read{name: p, path: r.path}
+					levels = append(levels, level{name: n, key: n.key(), values: r.values})
 				}
 				continue
 			}
@@ -198,7 +201,7 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 			if err != nil {
 				return nil, err
 			}
-			levels = append(levels, level{name: read{name: p}, values: vs})
+			levels = append(levels, level{name: read{name: p}, key: p, values: vs})
 		}
 		return levels, nil
 	}
@@ -231,14 +234,19 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 		names = out.names()
 		out.steps, out.inside = place(e.guard, binds, names, lits)
 	}
+	for _, b := range binds {
+		if b != nil {
+			b.key = read{name: b.field, path: b.path}.key()
+		}
+	}
 	out.shapes = map[string][]shapeEntry{}
 	for f, s := range shapes {
-		out.shapes[f] = s.shape
+		out.shapes[f] = withReads(read{name: f}, s.shape)
 	}
 	out.records = map[string][]shapeEntry{}
 	for f, s := range split {
-		out.shapes[f] = s.shape
-		out.records[f] = s.shape
+		out.shapes[f] = withReads(read{name: f}, s.shape)
+		out.records[f] = out.shapes[f]
 	}
 	out.lastPart = lastParts(binds)
 	out.draws = draws(e.guard, names, known, lits)
@@ -415,7 +423,7 @@ func sameKeys(m *value.Value, keys []*value.Value) bool {
 func (p *plan) rangingOf(prefix []*value.Value) map[string]*value.Value {
 	out := make(map[string]*value.Value, len(prefix))
 	for i, v := range prefix {
-		out[p.levels[i].name.key()] = v
+		out[p.levels[i].key] = v
 	}
 	return out
 }
@@ -425,7 +433,7 @@ func (p *plan) rangingOf(prefix []*value.Value) map[string]*value.Value {
 func (p *plan) params(e *edge, prefix []*value.Value, bound map[string]*value.Value) map[string]*value.Value {
 	r := p.rangingOf(prefix)
 	for f, s := range p.records {
-		r[read{name: f}.key()] = assembleRecord(read{name: f}, s, r, nil, false)
+		r[read{name: f}.key()] = assembleRecord(s, r, nil, false)
 	}
 	out := map[string]*value.Value{}
 	for _, f := range e.received() {
@@ -439,25 +447,38 @@ func (p *plan) params(e *edge, prefix []*value.Value, bound map[string]*value.Va
 	return out
 }
 
-// assembleRecord is the record at name of its parts in shape that range,
-// in rngs, or are bound, in bound, in the order of the keys of shape; a
-// part whose shape is a record is assembled the same way. soFar: whether
-// the steps are still binding the parts, so that a part whose shape is a
-// record and that holds no part yet is left out.
-func assembleRecord(name read, shape []shapeEntry, rngs, bound map[string]*value.Value, soFar bool) *value.Value {
+// withReads is shape, the shape of the record at name, with the key of
+// the read of each part.
+func withReads(name read, shape []shapeEntry) []shapeEntry {
+	out := slices.Clone(shape)
+	for i, s := range out {
+		n := name.with(s.key)
+		out[i].read = n.key()
+		if s.record {
+			out[i].sub = withReads(n, s.sub)
+		}
+	}
+	return out
+}
+
+// assembleRecord is the record of its parts in shape, a shape withReads
+// gives, that range, in rngs, or are bound, in bound, in the order of the
+// keys of shape; a part whose shape is a record is assembled the same way.
+// soFar: whether the steps are still binding the parts, so that a part
+// whose shape is a record and that holds no part yet is left out.
+func assembleRecord(shape []shapeEntry, rngs, bound map[string]*value.Value, soFar bool) *value.Value {
 	var entries []value.Entry
 	for _, s := range shape {
-		n := name.with(s.key)
 		if s.record {
-			r := assembleRecord(n, s.sub, rngs, bound, soFar)
+			r := assembleRecord(s.sub, rngs, bound, soFar)
 			if r.Len() > 0 || !soFar {
 				entries = append(entries, value.Entry{Key: s.key, Val: r})
 			}
 			continue
 		}
-		if v, ok := rngs[n.key()]; ok {
+		if v, ok := rngs[s.read]; ok {
 			entries = append(entries, value.Entry{Key: s.key, Val: v})
-		} else if v, ok := bound[n.key()]; ok {
+		} else if v, ok := bound[s.read]; ok {
 			entries = append(entries, value.Entry{Key: s.key, Val: v})
 		}
 	}
@@ -467,7 +488,7 @@ func assembleRecord(name read, shape []shapeEntry, rngs, bound map[string]*value
 // partsSoFar is the record f holds of the parts that range in the prefix
 // and those the steps have bound.
 func (p *plan) partsSoFar(f string, rngs, bound map[string]*value.Value) *value.Value {
-	return assembleRecord(read{name: f}, p.shapes[f], rngs, bound, true)
+	return assembleRecord(p.shapes[f], rngs, bound, true)
 }
 
 // inType says whether v is one of the type e's channel declares of the
@@ -517,11 +538,11 @@ func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, prefix []*value.V
 		return false, err
 	}
 	if len(b.path) == 0 {
-		bound[read{name: b.field}.key()] = v
+		bound[b.key] = v
 		before[b.field] = v
 		return true, nil
 	}
-	bound[read{name: b.field, path: b.path}.key()] = v
+	bound[b.key] = v
 	before[b.field] = p.partsSoFar(b.field, p.rangingOf(prefix), bound)
 	if p.lastPart[b.field] == i {
 		if ok, err := pl.inType(e, b.field, before[b.field], nil); err != nil || !ok {
