@@ -719,7 +719,7 @@ func (p *sourceParser) skipTrivia() error {
 				}
 				continue
 			}
-			if body, ok := p.observeBody(); ok {
+			if body, ok := p.markerBody(observeMarker); ok {
 				if err := p.readObserve(body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
 				}
@@ -753,17 +753,16 @@ func (p *sourceParser) lineCommentBody() string {
 	return strings.TrimSpace(p.input[p.pos+1 : end])
 }
 
-// observeBody is the text after the observe marker of the line comment at
-// the current position, the marker being "CSDF-OBSERVE" followed by a tab or
-// a space; ok is false for a line comment the marker does not start, which
-// is a plain one. The Parser is not advanced.
-func (p *sourceParser) observeBody() (body string, ok bool) {
+// markerBody is the text after the marker of the line comment at the
+// current position, the marker followed by a tab or a space; ok is false
+// for a line comment the marker does not start. The Parser is not advanced.
+func (p *sourceParser) markerBody(marker string) (body string, ok bool) {
 	end := p.pos + 1
 	for end < len(p.input) && p.input[end] != '\n' {
 		end++
 	}
 	rest := strings.TrimLeft(p.input[p.pos+1:end], " \t")
-	rest, ok = strings.CutPrefix(rest, observeMarker)
+	rest, ok = strings.CutPrefix(rest, marker)
 	if !ok || rest == "" || (rest[0] != ' ' && rest[0] != '\t') {
 		return "", false
 	}
