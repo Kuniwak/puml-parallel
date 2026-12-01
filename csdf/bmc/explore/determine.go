@@ -389,7 +389,9 @@ type step struct {
 
 // place gives the steps of guard and the number of leading steps the
 // product asks (csdfbmc/determine.py, place). levels names the levels of
-// the product in order.
+// the product in order. Each step takes the shallowest depth the levels it
+// reads and the equalities binding what it reads allow, and the steps go
+// in the order of their depths, in boundFirst's order within one.
 func place(guard []formula, binds []*bind, levels []read, lits map[string]*value.Value) ([]step, int) {
 	depth := map[string]int{}
 	parts := readSet{}
@@ -403,7 +405,7 @@ func place(guard []formula, binds []*bind, levels []read, lits map[string]*value
 	}
 	last := lastParts(binds)
 	var steps []step
-	at := 0
+	at := map[int]int{}
 	for _, i := range boundFirst(guard, binds, last, lits) {
 		var n node = guard[i]
 		b := binds[i]
@@ -411,20 +413,34 @@ func place(guard []formula, binds []*bind, levels []read, lits map[string]*value
 			n = b.term
 		}
 		reads := freeNames(n, unprimed, parts, lits)
+		after := binders(n, binds, last, lits)
 		if b != nil && last[b.field] == i && len(b.path) > 0 {
 			for _, l := range levels {
 				if l.isPart() && l.name == b.field {
 					reads.add(l)
 				}
 			}
-		}
-		for k := range reads {
-			if d, ok := depth[k]; ok && d > at {
-				at = d
+			for j, o := range binds {
+				if o != nil && len(o.path) > 0 && o.field == b.field && j != i {
+					after = append(after, j)
+				}
 			}
 		}
-		steps = append(steps, step{depth: at, place: i, b: b})
+		d := 0
+		for k := range reads {
+			if e, ok := depth[k]; ok {
+				d = max(d, e)
+			}
+		}
+		for _, j := range after {
+			if e, ok := at[j]; ok {
+				d = max(d, e)
+			}
+		}
+		at[i] = d
+		steps = append(steps, step{depth: d, place: i, b: b})
 	}
+	slices.SortStableFunc(steps, func(s, t step) int { return s.depth - t.depth })
 	inside := 0
 	for _, s := range steps {
 		if s.depth < len(levels) {

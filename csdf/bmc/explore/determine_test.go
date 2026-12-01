@@ -215,12 +215,16 @@ func stepsText(steps []step) []string {
 	return out
 }
 
-func TestPlaceMakesEachConjunctAStepAtTheDepthOfWhatItReadsInTheGuardsOrder(t *testing.T) {
+func TestPlaceMakesEachConjunctAStepAtTheShallowestDepthWhatItReadsAllows(t *testing.T) {
 	x := &bind{field: "v", path: lv("v", "x").path, term: tn}
 	y := &bind{field: "v", path: lv("v", "y").path, term: tw}
 	vw := &bind{field: "v", term: tw}
 	vn := &bind{field: "v", term: tn}
 	wv := &bind{field: "w", term: tv}
+	tk := free("k")
+	kv := &bind{field: "k", term: tv}
+	xw := &bind{field: "v", path: lv("v", "x").path, term: tw}
+	yn := &bind{field: "v", path: lv("v", "y").path, term: tn}
 	tests := map[string]struct {
 		guard  []formula
 		binds  map[int]*bind
@@ -228,9 +232,15 @@ func TestPlaceMakesEachConjunctAStepAtTheDepthOfWhatItReadsInTheGuardsOrder(t *t
 		want   []string
 		inside int
 	}{
-		"no levels, so the caller's":           {[]formula{other(tn)}, nil, nil, []string{"0 0 -"}, 0},
-		"the depth of the field read":          {[]formula{other(tn), other(tw)}, nil, []read{lv("v"), lv("w")}, []string{"0 0 -", "2 1 -"}, 1},
-		"never shallower than the step before": {[]formula{other(tw), other(tv)}, nil, []read{lv("v"), lv("w")}, []string{"2 0 -", "2 1 -"}, 0},
+		"no levels, so the caller's":               {[]formula{other(tn)}, nil, nil, []string{"0 0 -"}, 0},
+		"the depth of the field read":              {[]formula{other(tn), other(tw)}, nil, []read{lv("v"), lv("w")}, []string{"0 0 -", "2 1 -"}, 1},
+		"a shallower conjunct before a deeper one": {[]formula{other(tw), other(tv)}, nil, []read{lv("v"), lv("w")}, []string{"1 1 -", "2 0 -"}, 1},
+		"a binding from a shallow field before a deeper conjunct": {[]formula{other(tw), eq(tk, tv), other(tk)}, map[int]*bind{1: kv}, []read{lv("v"), lv("w")},
+			[]string{"1 1 " + bindText(kv), "1 2 -", "2 0 -"}, 2},
+		"a term over a field a deeper binding binds, after it": {[]formula{eq(tv, tw), eq(tk, tv)}, map[int]*bind{0: vw, 1: kv}, []read{lv("n"), lv("w")},
+			[]string{"2 0 " + bindText(vw), "2 1 " + bindText(kv)}, 2},
+		"the last part after a deeper part": {[]formula{eq(part("v", "x"), tw), eq(part("v", "y"), tn)}, map[int]*bind{0: xw, 1: yn}, []read{lv("w")},
+			[]string{"1 0 " + bindText(xw), "1 1 " + bindText(yn)}, 2},
 		"a binding at the last depth is asked": {[]formula{other(tw), eq(tv, tw), other(tv)}, map[int]*bind{1: vw}, []read{lv("w")},
 			[]string{"1 0 -", "1 1 " + bindText(vw), "1 2 -"}, 2},
 		"a term over a field bound before": {[]formula{eq(tv, tn), eq(tw, tv)}, map[int]*bind{0: vn, 1: wv}, nil,
