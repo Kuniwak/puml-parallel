@@ -131,7 +131,6 @@ func TestEnterValuesRefusesValuesThatDoNotFitTheTarget(t *testing.T) {
 	}{
 		"not JSON":        {encoded: "[", want: "invalid JSON array: unexpected EOF"},
 		"not an array":    {encoded: "{}", want: "invalid JSON array: top-level value must be an array"},
-		"a null":          {encoded: "[null]", want: "null is not a valid state variable value"},
 		"too few values":  {encoded: "[]", want: "expected 1 value(s) for [count], got 0"},
 		"too many values": {encoded: "[1, 2]", want: "expected 1 value(s) for [count], got 2"},
 		"trailing data":   {encoded: "[1] [2]", want: "unexpected trailing data after JSON array"},
@@ -151,6 +150,29 @@ func TestEnterValuesRefusesValuesThatDoNotFitTheTarget(t *testing.T) {
 			}
 			if session.Mode() != ModeValues || len(session.History()) != 0 {
 				t.Errorf("the session moved: mode %v, %d history entries", session.Mode(), len(session.History()))
+			}
+		})
+	}
+}
+
+func TestEnterValuesTakesNullAsAValue(t *testing.T) {
+	for name, encoded := range map[string]string{
+		"a null":             "[null]",
+		"a null in a record": `[{"a": null}]`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			session := newSession(t, twoStateDiagram)
+
+			// Execute
+			_, err := session.EnterValues(encoded)
+
+			// Assert
+			if err != nil {
+				t.Fatalf("EnterValues(%s) error = %v, want none", encoded, err)
+			}
+			if session.Mode() != ModeCommand {
+				t.Errorf("Mode() = %v, want ModeCommand", session.Mode())
 			}
 		})
 	}

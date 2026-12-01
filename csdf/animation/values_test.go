@@ -320,6 +320,9 @@ func TestAmongSuggestionsComparesValuesAsLiterals(t *testing.T) {
 		"a float written otherwise":     {suggested: `[1.5]`, entered: "15e-1", admitted: true},
 		"an integer beyond the floats":  {suggested: `[12345678901234567890]`, entered: "12345678901234567891", admitted: false},
 		"an object of the same entries": {suggested: `[{"a": 1, "b": 2}]`, entered: `{"b": 2, "a": 1}`, admitted: true},
+		"null is null":                  {suggested: `[null]`, entered: "null", admitted: true},
+		"a null in an object":           {suggested: `[{"a": null}]`, entered: `{"a": null}`, admitted: true},
+		"null is not false":             {suggested: `[false]`, entered: "null", admitted: false},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
