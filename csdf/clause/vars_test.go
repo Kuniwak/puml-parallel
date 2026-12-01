@@ -101,3 +101,17 @@ func TestPrimedNamesAreTheVariablesNamedAfterTheStep(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+func TestInputFunctionsAreTheInputsOfAFormulaUnderAnyExists(t *testing.T) {
+	// Setup
+	in := Builtin{Op: OpInputs, Function: "G", Args: []Term{pre("x")}}
+	f := and(eq(pre("x"), pre("y")), in, Exists{Hint: "v", Type: "T", Body: and(in)})
+
+	// Execute
+	got := InputFunctions(f)
+
+	// Assert
+	if len(got) != 2 || got[0].Function != "G" || got[1].Function != "G" {
+		t.Errorf("InputFunctions = %#v, want the two @inputs", got)
+	}
+}

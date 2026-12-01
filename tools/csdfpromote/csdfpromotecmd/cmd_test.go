@@ -265,6 +265,195 @@ end note
 			wantStdoutEmpty: true,
 			wantStderr:      "run csdfparse on the diagram first",
 		},
+		"a CSDF-INPUTS line gives every edge of its channel the input function on the fields at its positions": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+state "Idle" as idle
+idle : n ; Count
+state "Busy" as busy
+busy : n ; Count
+[*] --> idle : @eq(n', 0)
+' CSDF-INPUTS start = Jobs; 2, 1
+idle --> busy : start?job?prio ; $prio > 0
+busy --> idle : start?task?level
+busy --> idle : stop!n
+note as channels
+  channel start : Job.Prio
+  channel stop : Count
+end note
+@enduml
+`,
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantStdout:    []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"prio"},{"kind":"free","name":"job"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`, `{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"level"},{"kind":"free","name":"task"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`},
+		},
+		"a diagram with an input function is printed with its @inputs": {
+			stdin: `@startuml
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : @eq(n', 0)
+' CSDF-INPUTS start = Jobs; 1
+idle --> idle : start?job
+note as channels
+  channel start : Job
+end note
+@enduml
+`,
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantStdout:    []string{"idle --> idle : start?job ; @inputs(Jobs | n | job)"},
+		},
+		"a CSDF-INPUTS line naming a channel no edge carries is refused": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+state "Idle" as idle
+idle : n ; Count
+state "Busy" as busy
+busy : n ; Count
+[*] --> idle : @eq(n', 0)
+' CSDF-INPUTS begin = Jobs; 1
+idle --> busy : start?job?prio ; $prio > 0
+busy --> idle : start?task?level
+busy --> idle : stop!n
+note as channels
+  channel start : Job.Prio
+  channel stop : Count
+end note
+@enduml
+`,
+			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "the CSDF-INPUTS of begin at line 7: no edge of the diagram is on begin",
+		},
+		"a CSDF-INPUTS line at a position no field is at is refused": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+state "Idle" as idle
+idle : n ; Count
+state "Busy" as busy
+busy : n ; Count
+[*] --> idle : @eq(n', 0)
+' CSDF-INPUTS start = Jobs; 3
+idle --> busy : start?job?prio ; $prio > 0
+busy --> idle : start?task?level
+busy --> idle : stop!n
+note as channels
+  channel start : Job.Prio
+  channel stop : Count
+end note
+@enduml
+`,
+			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "the CSDF-INPUTS of start at line 7: the edge idle --> busy at line 8 has no received field at position 3",
+		},
+		"a CSDF-INPUTS line at the position of a sent field is refused": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+state "Idle" as idle
+idle : n ; Count
+state "Busy" as busy
+busy : n ; Count
+[*] --> idle : @eq(n', 0)
+' CSDF-INPUTS stop = Jobs; 1
+idle --> busy : start?job?prio ; $prio > 0
+busy --> idle : start?task?level
+busy --> idle : stop!n
+note as channels
+  channel start : Job.Prio
+  channel stop : Count
+end note
+@enduml
+`,
+			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "the CSDF-INPUTS of stop at line 7: the edge busy --> idle at line 10 has no received field at position 1",
+		},
+		"a CSDF-INPUTS line listing a position twice is refused": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+state "Idle" as idle
+idle : n ; Count
+state "Busy" as busy
+busy : n ; Count
+[*] --> idle : @eq(n', 0)
+' CSDF-INPUTS start = Jobs; 1, 1
+idle --> busy : start?job?prio ; $prio > 0
+busy --> idle : start?task?level
+busy --> idle : stop!n
+note as channels
+  channel start : Job.Prio
+  channel stop : Count
+end note
+@enduml
+`,
+			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "the CSDF-INPUTS of start at line 7 lists the position 1 twice",
+		},
+		"two CSDF-INPUTS lines for one channel are refused": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+state "Idle" as idle
+idle : n ; Count
+state "Busy" as busy
+busy : n ; Count
+[*] --> idle : @eq(n', 0)
+' CSDF-INPUTS start = Jobs; 1
+' CSDF-INPUTS start = Tasks; 2
+idle --> busy : start?job?prio ; $prio > 0
+busy --> idle : start?task?level
+busy --> idle : stop!n
+note as channels
+  channel start : Job.Prio
+  channel stop : Count
+end note
+@enduml
+`,
+			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "the CSDF-INPUTS of start at line 8: the channel start has one at line 7 already",
+		},
+		"an @inputs a tool wrote is read back": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+' CSDF-POST-MODE predicate
+state "Idle" as idle
+idle : n ; Count
+state "Busy" as busy
+busy : n ; Count
+[*] --> idle : @eq(n', 0)
+idle --> busy : start?job ; @inputs(Jobs | n | job)
+note as channels
+  channel start : Job
+end note
+@enduml
+`,
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantStdout:    []string{`"function":"Jobs","inputs":1`},
+		},
+		"an @inputs in a CSDF recording no post mode is refused": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+state "Idle" as idle
+idle : n ; Count
+state "Busy" as busy
+busy : n ; Count
+[*] --> idle : @eq(n', 0)
+idle --> busy : start?job ; @inputs(Jobs | n | job)
+note as channels
+  channel start : Job
+end note
+@enduml
+`,
+			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "@inputs is written by the tools",
+		},
 		"a warning is printed at its level": {
 			stdinResolvedOf: "../../../examples/promote/MODES.puml",
 			wantStderr:      "info: reviews: frozen in degraded",

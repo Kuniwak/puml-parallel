@@ -72,6 +72,9 @@ func wellFormedBuiltin(b Builtin) error {
 	if len(b.Args) < spec.Terms || (!spec.Variadic && len(b.Args) > spec.Terms) {
 		return fmt.Errorf("@%s takes %d terms, not %d", b.Op, spec.Terms, len(b.Args))
 	}
+	if err := wellFormedInputs(b); err != nil {
+		return err
+	}
 	if !spec.State && len(b.States) > 0 {
 		return fmt.Errorf("@%s: the states %s, but it takes none", b.Op, strings.Join(b.States, ", "))
 	}
@@ -89,6 +92,24 @@ func wellFormedBuiltin(b Builtin) error {
 		if err := wellFormedTerm(t); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// wellFormedInputs refuses an @inputs whose function is no name or that
+// gives no field, and a function or inputs on another builtin.
+func wellFormedInputs(b Builtin) error {
+	if b.Op != OpInputs {
+		if b.Function != "" || b.Inputs != 0 {
+			return fmt.Errorf("@%s: the function %s, but it takes none", b.Op, b.Function)
+		}
+		return nil
+	}
+	if err := ident.Check(b.Function); err != nil {
+		return fmt.Errorf("@%s: the function: %w", b.Op, err)
+	}
+	if b.Inputs < 0 || b.Inputs >= len(b.Args) {
+		return fmt.Errorf("@%s of %s gives no field", b.Op, b.Function)
 	}
 	return nil
 }

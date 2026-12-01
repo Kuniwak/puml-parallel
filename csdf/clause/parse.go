@@ -14,6 +14,9 @@ const (
 	holeSigil  = '$'
 	escape     = '\\'
 	conjSep    = " ∧ "
+	// inputsSep separates the parts of @inputs, after a part that may be
+	// empty (docs/NEXT_STATE_FUNCTIONS.md).
+	inputsSep = " |"
 	// escapable are the characters a backslash makes text; before anything
 	// else a backslash is itself.
 	escapable = `$∧;@\()`
@@ -214,6 +217,12 @@ func (p *parser) builtin() (SynConjunct, error) {
 		return nil, err
 	}
 	b := &SynBuiltin{Op: op, Args: []SynTerm{}, Pos: start}
+	if op == OpInputs {
+		if err := p.inputs(b); err != nil {
+			return nil, fmt.Errorf("@%s at %d: %w", op, start, err)
+		}
+		return b, p.builtinEnd(op, start)
+	}
 	for i := 0; i < spec.Terms || (spec.Variadic && !p.hasPrefix(")")); i++ {
 		if i > 0 {
 			if err := p.expect(", "); err != nil {
@@ -247,13 +256,62 @@ func (p *parser) builtin() (SynConjunct, error) {
 			return nil, fmt.Errorf("@%s at %d: %w", op, start, err)
 		}
 	}
+	return b, p.builtinEnd(op, start)
+}
+
+// builtinEnd reads the ")" closing the builtin op at start, which ends its
+// conjunct.
+func (p *parser) builtinEnd(op Op, start int) error {
 	if err := p.expect(")"); err != nil {
-		return nil, fmt.Errorf("@%s at %d: %w", op, start, err)
+		return fmt.Errorf("@%s at %d: %w", op, start, err)
 	}
 	if !p.atEnd() && !p.hasPrefix(conjSep) && !p.closesBody() {
-		return nil, fmt.Errorf("@%s at %d: expected %q or the end at %d", op, start, conjSep, p.pos)
+		return fmt.Errorf("@%s at %d: expected %q or the end at %d", op, start, conjSep, p.pos)
 	}
-	return b, nil
+	return nil
+}
+
+// inputs reads the body of @inputs, "F | a, … | f, …", into b: the
+// function, its inputs, none or more, and the fields it gives, one or more.
+func (p *parser) inputs(b *SynBuiltin) error {
+	at := p.pos
+	b.Function = p.name()
+	if b.Function == "" {
+		return fmt.Errorf("expected a function at %d", at)
+	}
+	if err := ident.CheckName(b.Function); err != nil {
+		return fmt.Errorf("the function: %w", err)
+	}
+	if err := p.expect(inputsSep); err != nil {
+		return err
+	}
+	if !p.hasPrefix(inputsSep) {
+		if err := p.expect(" "); err != nil {
+			return err
+		}
+		if err := p.terms(b); err != nil {
+			return err
+		}
+	}
+	b.Inputs = len(b.Args)
+	if err := p.expect(inputsSep + " "); err != nil {
+		return err
+	}
+	return p.terms(b)
+}
+
+// terms reads one or more terms separated by ", " into b's terms.
+func (p *parser) terms(b *SynBuiltin) error {
+	for {
+		t, err := p.term()
+		if err != nil {
+			return err
+		}
+		b.Args = append(b.Args, t)
+		if p.expect(", ") != nil {
+			return nil
+		}
+	}
 }
 
 // atom reads text and holes up to an unescaped " ∧ ", the end, or, in an ∃

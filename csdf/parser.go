@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -16,6 +17,8 @@ const (
 	ignoreBeginMarker = "CSDF-IGNORE-BEGIN"
 	ignoreEndMarker   = "CSDF-IGNORE-END"
 	observeMarker     = "CSDF-OBSERVE"
+	inputsMarker      = "CSDF-INPUTS"
+	postModeMarker    = "CSDF-POST-MODE"
 )
 
 // sourceParser reads the concrete syntax tree of a diagram.
@@ -719,8 +722,20 @@ func (p *sourceParser) skipTrivia() error {
 				}
 				continue
 			}
-			if body, ok := p.observeBody(); ok {
+			if body, ok := p.markerBody(observeMarker); ok {
 				if err := p.readObserve(body); err != nil {
+					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
+				}
+				continue
+			}
+			if body, ok := p.markerBody(postModeMarker); ok {
+				if err := p.readPostMode(body); err != nil {
+					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
+				}
+				continue
+			}
+			if body, ok := p.markerBody(inputsMarker); ok {
+				if err := p.readInputs(body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
 				}
 				continue
@@ -753,17 +768,16 @@ func (p *sourceParser) lineCommentBody() string {
 	return strings.TrimSpace(p.input[p.pos+1 : end])
 }
 
-// observeBody is the text after the observe marker of the line comment at
-// the current position, the marker being "CSDF-OBSERVE" followed by a tab or
-// a space; ok is false for a line comment the marker does not start, which
-// is a plain one. The Parser is not advanced.
-func (p *sourceParser) observeBody() (body string, ok bool) {
+// markerBody is the text after the marker of the line comment at the
+// current position, the marker followed by a tab or a space; ok is false
+// for a line comment the marker does not start. The Parser is not advanced.
+func (p *sourceParser) markerBody(marker string) (body string, ok bool) {
 	end := p.pos + 1
 	for end < len(p.input) && p.input[end] != '\n' {
 		end++
 	}
 	rest := strings.TrimLeft(p.input[p.pos+1:end], " \t")
-	rest, ok = strings.CutPrefix(rest, observeMarker)
+	rest, ok = strings.CutPrefix(rest, marker)
 	if !ok || rest == "" || (rest[0] != ' ' && rest[0] != '\t') {
 		return "", false
 	}
@@ -808,6 +822,71 @@ func parseObserve(body string, pos Pos) (*ObserveSyntax, error) {
 		o.States = append(o.States, s)
 	}
 	return o, nil
+}
+
+// readPostMode reads body, the rest of a post mode line at the current
+// position: predicate or next-state-func.
+func (p *sourceParser) readPostMode(body string) error {
+	at := p.here()
+	mode := strings.Trim(body, " \t\r")
+	if mode != PostModePredicate && mode != PostModeNextStateFunc {
+		return fmt.Errorf("the CSDF-POST-MODE line at line %d: expected %s or %s, not %q", at.Line, PostModePredicate, PostModeNextStateFunc, mode)
+	}
+	*p.sink = append(*p.sink, &PostModeSyntax{Pos: at, Mode: mode})
+	p.skipLine()
+	return nil
+}
+
+// readInputs reads body, the rest of an inputs line at the current
+// position, and consumes the line.
+func (p *sourceParser) readInputs(body string) error {
+	at := p.here()
+	i, err := parseInputs(strings.TrimRight(body, " \t\r"), at)
+	if err != nil {
+		return err
+	}
+	*p.sink = append(*p.sink, i)
+	p.skipLine()
+	return nil
+}
+
+// parseInputs reads the body of an inputs line, written at pos:
+// "<channel> = <function>; <position>, …", separated by tabs and spaces only.
+func parseInputs(body string, pos Pos) (*InputsSyntax, error) {
+	const want = "expected \"<channel> = <function>; <position>, …\""
+	channel, rest, ok := strings.Cut(body, "=")
+	if !ok {
+		return nil, fmt.Errorf("the CSDF-INPUTS line at line %d: %s", pos.Line, want)
+	}
+	function, positions, ok := strings.Cut(rest, ";")
+	if !ok {
+		return nil, fmt.Errorf("the CSDF-INPUTS line at line %d: %s", pos.Line, want)
+	}
+	i := &InputsSyntax{Pos: pos, Channel: strings.Trim(channel, " \t"), Function: strings.Trim(function, " \t")}
+	if err := ident.Check(i.Channel); err != nil {
+		return nil, fmt.Errorf("the CSDF-INPUTS line at line %d: the channel: %w", pos.Line, err)
+	}
+	if err := ident.Check(i.Function); err != nil {
+		return nil, fmt.Errorf("the CSDF-INPUTS line at line %d: the function: %w", pos.Line, err)
+	}
+	for _, s := range strings.Split(positions, ",") {
+		s = strings.Trim(s, " \t")
+		n, err := position(s)
+		if err != nil {
+			return nil, fmt.Errorf("the CSDF-INPUTS line at line %d: expected a position, a number from 1, not %q", pos.Line, s)
+		}
+		i.Positions = append(i.Positions, n)
+	}
+	return i, nil
+}
+
+// position reads s as a position: a decimal number from 1, with no sign
+// and no leading zero.
+func position(s string) (int, error) {
+	if s == "" || s[0] < '1' || s[0] > '9' {
+		return 0, fmt.Errorf("no position")
+	}
+	return strconv.Atoi(s)
 }
 
 // skipIgnoreRegion reads the lines from the "' CSDF-IGNORE-BEGIN" marker

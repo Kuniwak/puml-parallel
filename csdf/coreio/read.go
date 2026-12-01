@@ -4,6 +4,7 @@ package coreio
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
@@ -76,6 +77,9 @@ func lowerTree(tree *csdf.SyntaxTree, formula formulaOf) (*core.Diagram, error) 
 	if err != nil {
 		return nil, err
 	}
+	if src.PostMode == "" {
+		formula = refusingInputs(formula)
+	}
 	initPost, err := formulaAt(src.StartEdge.Post, src.StartEdge.Line, "post", formula)
 	if err != nil {
 		return nil, err
@@ -131,6 +135,7 @@ func lowerTree(tree *csdf.SyntaxTree, formula formulaOf) (*core.Diagram, error) 
 				return nil, fmt.Errorf("line %d: the edge %s -> %s receives %s, which names a state variable of %s or %s, over which it would bind", e.Line, edge.Src, edge.Dst, f, edge.Src, edge.Dst)
 			}
 		}
+		edge.Guard = withInputs(edge, d.Vars[edge.Src], src.Inputs)
 		d.Edges = append(d.Edges, edge)
 	}
 	for _, a := range src.Assumptions {
@@ -164,6 +169,47 @@ func formulaAt(c *csdf.ClauseSyntax, line int, which string, formula formulaOf) 
 		return clause.And{}, csdf.NewParseError(line, 0, fmt.Errorf("line %d, the %s: %q: %w", line, which, c.Text, err))
 	}
 	return f, nil
+}
+
+// refusingInputs is formula refusing an @inputs (noInputs).
+func refusingInputs(formula formulaOf) formulaOf {
+	return func(s clause.Syntax) (clause.And, error) {
+		f, err := formula(s)
+		if err != nil {
+			return clause.And{}, err
+		}
+		return f, noInputs(f)
+	}
+}
+
+// noInputs refuses an @inputs in f, a clause of a CSDF recording no post
+// mode, which an author wrote: the tools write it from a CSDF-INPUTS line,
+// and record the post mode in the CSDF they write
+// (docs/NEXT_STATE_FUNCTIONS.md).
+func noInputs(f clause.And) error {
+	for _, c := range clause.InputFunctions(f) {
+		return fmt.Errorf("@inputs is written by the tools, from a CSDF-INPUTS line; declare the input function of %s by \"' CSDF-INPUTS <channel> = %s; <position>, …\"", c.Function, c.Function)
+	}
+	return nil
+}
+
+// withInputs is the guard of e conjoined with the input function the line
+// in declares of e's channel, if any, given vars, the state variables of
+// e's source in declaration order (docs/NEXT_STATE_FUNCTIONS.md, A
+// channel's input function).
+func withInputs(e core.Edge, vars []string, ins map[string]csdf.Inputs) clause.And {
+	if in, ok := ins[e.Event.Channel]; ok {
+		args := make([]clause.Term, 0, len(vars)+len(in.Positions))
+		for _, v := range vars {
+			args = append(args, clause.Free{Name: v})
+		}
+		for _, p := range in.Positions {
+			args = append(args, clause.Free{Name: e.Event.Fields[p-1].Name})
+		}
+		b := clause.Builtin{Op: clause.OpInputs, Function: in.Function, Inputs: len(vars), Args: args}
+		return clause.And{Conjuncts: append(slices.Clone(e.Guard.Conjuncts), b)}
+	}
+	return e.Guard
 }
 
 // edgeOf lowers e, each clause turned into a formula by formula.

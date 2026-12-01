@@ -168,6 +168,45 @@ class DiagramTest(unittest.TestCase):
                     Diagram.from_json(doc)
 
 
+class InputsTest(unittest.TestCase):
+    """@inputs(F; a…; f…): the input function F gives the received fields f
+    from the inputs a (docs/NEXT_STATE_FUNCTIONS.md, Input functions)."""
+
+    def test_reads_the_function_its_inputs_and_its_fields(self):
+        # Setup
+        doc = diagram({"s0": ["n"]}, "s0", edges=[edge("s0", "s0", "c?x?y", guard=[fixture.inputs("F", ["n"], ["y", "x"])])],
+                      types={"n": "N"}, channels={"c": ["X", "Y"]})
+
+        # Execute
+        d = Diagram.from_json(doc)
+
+        # Assert
+        b = d.edges[0].guard[0]
+        self.assertEqual(Builtin("inputs", (Free("n"), Free("y"), Free("x")), function="F", inputs=1), b)
+        self.assertEqual(((Free("n"),), (Free("y"), Free("x"))), (b.ins, b.outs))
+
+    def test_refuses_what_an_input_function_cannot_give(self):
+        tests = {
+            "a field the edge sends": ("c!x", fixture.inputs("F", ["n"], ["x"]),
+                                       "the input function F gives the field x of the channel c, which another process sends"),
+            "a name no field of the event": ("c?x", fixture.inputs("F", ["n"], ["z"]),
+                                             "the input function F gives z, which is no field of the event"),
+            "no field": ("c?x", dict(fixture.inputs("F", ["n"], []), inputs=1), "@inputs of F gives no field"),
+            "a field two input functions give": ("c?x", [fixture.inputs("F", ["n"], ["x"]), fixture.inputs("G", [], ["x"])],
+                                                 "the input functions F and G both give x, which is not supported yet"),
+            "a function on another builtin": ("c?x", dict(builtin("eq", "x", "n"), function="F"), "@eq takes no function"),
+        }
+        for name, (event, conjuncts, said) in tests.items():
+            with self.subTest(name):
+                # Setup
+                conjuncts = conjuncts if isinstance(conjuncts, list) else [conjuncts]
+                doc = diagram({"s0": ["n"]}, "s0", edges=[edge("s0", "s0", event, guard=conjuncts)], types={"n": "N"}, channels={"c": ["X"]})
+
+                # Execute, Assert
+                with self.assertRaisesRegex(ValueError, re.escape(said)):
+                    Diagram.from_json(doc)
+
+
 class FixtureTest(unittest.TestCase):
     """The diagrams the tests write by hand are those csdfpromote -format json prints."""
 

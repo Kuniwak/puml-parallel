@@ -30,6 +30,11 @@ const (
 	// diagram. A state is a position, not a value, so it is a name and never
 	// a term.
 	OpAt Op = "at"
+	// OpInputs says the fields Args[Inputs:] take one of the valuations the
+	// input function Function returns of Args[:Inputs], the state before the
+	// step (docs/NEXT_STATE_FUNCTIONS.md, Input functions). Only tools write
+	// it, from a CSDF-INPUTS line.
+	OpInputs Op = "inputs"
 )
 
 // Builtin is a fact a tool states without any clause language
@@ -38,6 +43,10 @@ type Builtin struct {
 	Op     Op
 	Args   []Term
 	States []string // OpAt only
+	// Function is the input function, and Inputs how many of Args, from the
+	// first, are its inputs; the rest are the fields it gives. OpInputs only.
+	Function string
+	Inputs   int
 }
 
 func (Builtin) isFormula() {}
@@ -59,6 +68,7 @@ var builtins = map[Op]BuiltinSpec{
 	OpUpdate: {Terms: 4},
 	OpFrame:  {Terms: 2, Variadic: true},
 	OpAt:     {Terms: 1, State: true},
+	OpInputs: {Terms: 1, Variadic: true},
 }
 
 // Spec is the shape of the builtin o; ok is false for a word that names no

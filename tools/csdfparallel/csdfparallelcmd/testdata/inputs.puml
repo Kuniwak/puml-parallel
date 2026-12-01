@@ -1,0 +1,10 @@
+@startuml
+state "a" as a
+a : n ; N
+[*] --> a : @eq(n', 0)
+' CSDF-INPUTS start = Jobs; 1
+a --> a : start?job ; ; @eq(n', job)
+note as channels
+  channel start : Job
+end note
+@enduml

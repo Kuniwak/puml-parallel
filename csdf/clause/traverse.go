@@ -50,7 +50,7 @@ func MapFormula(f Formula, depth int, leaf func(v Term, depth int) Term) Formula
 		}
 		return Atom{Parts: parts}
 	case Builtin:
-		return Builtin{Op: f.Op, Args: mapTermList(f.Args, depth, leaf), States: f.States}
+		return Builtin{Op: f.Op, Args: mapTermList(f.Args, depth, leaf), States: f.States, Function: f.Function, Inputs: f.Inputs}
 	}
 	panic("clause.MapFormula: unknown formula")
 }
@@ -188,4 +188,22 @@ func FunctionNames(f Formula) []string {
 	}
 	EachTerm(f, term)
 	return names
+}
+
+// InputFunctions are the @inputs of f, in order, under any ∃.
+func InputFunctions(f Formula) []Builtin {
+	var out []Builtin
+	switch f := f.(type) {
+	case And:
+		for _, c := range f.Conjuncts {
+			out = append(out, InputFunctions(c)...)
+		}
+	case Exists:
+		out = InputFunctions(f.Body)
+	case Builtin:
+		if f.Op == OpInputs {
+			out = []Builtin{f}
+		}
+	}
+	return out
 }

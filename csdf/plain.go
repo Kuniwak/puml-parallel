@@ -2,6 +2,8 @@ package csdf
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -29,6 +31,24 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 			continue
 		case *ObserveSyntax:
 			d.Observes = append(d.Observes, observeOf(e))
+			continue
+		case *PostModeSyntax:
+			if d.PostMode != "" {
+				return nil, r.refuse(e, e.Pos, "the CSDF-POST-MODE at line %d: the diagram records its post mode at line %d already", e.Line, d.PostModeLine)
+			}
+			if e.Mode != PostModePredicate {
+				return nil, r.refuse(e, e.Pos, "the CSDF-POST-MODE %s at line %d is not supported yet", e.Mode, e.Line)
+			}
+			d.PostMode, d.PostModeLine = e.Mode, e.Line
+			continue
+		case *InputsSyntax:
+			if in, ok := d.Inputs[e.Channel]; ok {
+				return nil, r.refuse(e, e.Pos, "the CSDF-INPUTS of %s at line %d: the channel %s has one at line %d already", e.Channel, e.Line, e.Channel, in.Line)
+			}
+			if d.Inputs == nil {
+				d.Inputs = map[string]Inputs{}
+			}
+			d.Inputs[e.Channel] = Inputs{Channel: e.Channel, Function: e.Function, Positions: e.Positions, Line: e.Line}
 			continue
 		}
 		if _, ok := e.(*NoteSyntax); ended && !ok {
@@ -67,6 +87,9 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 		current = next
 	}
 	if err := observesWellFormed(d); err != nil {
+		return nil, fmt.Errorf("csdf.Plain: %w", err)
+	}
+	if err := inputsWellFormed(d); err != nil {
 		return nil, fmt.Errorf("csdf.Plain: %w", err)
 	}
 	return d, nil
@@ -202,6 +225,38 @@ func HoldsDirectives(body []Element) bool {
 		}
 	}
 	return false
+}
+
+// inputsWellFormed refuses an input function of d that
+// docs/NEXT_STATE_FUNCTIONS.md refuses: one listing a position twice, one
+// on a channel no edge carries, and one at a position that is not a
+// received field of every edge on its channel; channels in order.
+func inputsWellFormed(d *Diagram) error {
+	for _, c := range slices.Sorted(maps.Keys(d.Inputs)) {
+		in := d.Inputs[c]
+		for i, p := range in.Positions {
+			if slices.Contains(in.Positions[:i], p) {
+				return fmt.Errorf("the CSDF-INPUTS of %s at line %d lists the position %d twice", in.Channel, in.Line, p)
+			}
+		}
+		carried := false
+		for _, e := range d.Edges {
+			if e.Event.Channel() != in.Channel {
+				continue
+			}
+			carried = true
+			fields := e.Event.Fields()
+			for _, p := range in.Positions {
+				if p > len(fields) || fields[p-1].Dir != Received {
+					return fmt.Errorf("the CSDF-INPUTS of %s at line %d: the edge %s --> %s at line %d has no received field at position %d", in.Channel, in.Line, e.Src, e.Dst, e.Line, p)
+				}
+			}
+		}
+		if !carried {
+			return fmt.Errorf("the CSDF-INPUTS of %s at line %d: no edge of the diagram is on %s", in.Channel, in.Line, in.Channel)
+		}
+	}
+	return nil
 }
 
 // observesWellFormed refuses an observation of d that docs/SYNTAX.md

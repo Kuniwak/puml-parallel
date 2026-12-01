@@ -800,3 +800,14 @@ func (e Edge) NotKept(vars []string) []string {
 	}
 	return loose
 }
+
+// NoGoInputFunctions refuses d when a guard of it holds @inputs, which the
+// Go walk does not support yet, naming the edge, the function and the line.
+func NoGoInputFunctions(d *Diagram) error {
+	for _, e := range d.Edges {
+		for _, b := range clause.InputFunctions(e.Guard) {
+			return fmt.Errorf("%s --> %s : %s (line %d): the input function %s is not supported by the Go walk yet", e.Src, e.Dst, e.Event.Label(), e.Line, b.Function)
+		}
+	}
+	return nil
+}

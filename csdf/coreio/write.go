@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v11/csdf"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
@@ -37,6 +38,9 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(core.Edge) (strin
 		return fmt.Errorf("coreio.Write: %d end edges; the syntax holds one end edge", len(d.Ends))
 	}
 	b.WriteString("@startuml" + titled(d.Name) + "\n")
+	if holdsInputs(d) {
+		b.WriteString("' CSDF-POST-MODE " + csdf.PostModePredicate + "\n")
+	}
 	writeObserves(b, d.Observes)
 	for _, s := range d.States {
 		writeState(b, d, s)
@@ -70,6 +74,17 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(core.Edge) (strin
 	}
 	writeChannels(b, d.Channels)
 	return nil
+}
+
+// holdsInputs says whether a guard of d holds @inputs, an internal form,
+// which a CSDF carries only beside its post mode (docs/NEXT_STATE_FUNCTIONS.md).
+func holdsInputs(d *core.Diagram) bool {
+	for _, e := range d.Edges {
+		if len(clause.InputFunctions(e.Guard)) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // writeObserves writes the CSDF-OBSERVE lines of o, in the order it

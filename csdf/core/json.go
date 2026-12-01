@@ -237,10 +237,17 @@ type BuiltinDoc struct {
 	Args   []TermDoc `json:"args"`
 	State  *string   `json:"state,omitempty"`
 	States []string  `json:"states,omitempty"`
+	// Function and Inputs, of @inputs only: the input function and how
+	// many of Args, from the first, are its inputs.
+	Function string `json:"function,omitempty"`
+	Inputs   *int   `json:"inputs,omitempty"`
 }
 
 func builtinDoc(b clause.Builtin) *BuiltinDoc {
-	doc := &BuiltinDoc{Op: string(b.Op), Args: termDocs(b.Args)}
+	doc := &BuiltinDoc{Op: string(b.Op), Args: termDocs(b.Args), Function: b.Function}
+	if b.Op == clause.OpInputs {
+		doc.Inputs = &b.Inputs
+	}
 	switch len(b.States) {
 	case 0:
 	case 1:
@@ -792,7 +799,11 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 		if err != nil {
 			return nil, err
 		}
-		return clause.Builtin{Op: clause.Op(doc.Builtin.Op), Args: args, States: states}, nil
+		b := clause.Builtin{Op: clause.Op(doc.Builtin.Op), Args: args, States: states, Function: doc.Builtin.Function}
+		if doc.Builtin.Inputs != nil {
+			b.Inputs = *doc.Builtin.Inputs
+		}
+		return b, nil
 	default:
 		body, err := formulaOfDocs(doc.Exists.Body)
 		if err != nil {

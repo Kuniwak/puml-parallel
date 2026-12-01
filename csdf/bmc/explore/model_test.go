@@ -40,3 +40,14 @@ func TestLoadReadsTheEdgesOfEachStateWithTheTypesOfTheirFields(t *testing.T) {
 		t.Errorf("want 7 atoms, the first $_0 == INITIAL, got %d, %+v", len(m.atoms), m.atoms[0])
 	}
 }
+
+func TestLoadRefusesAnInputFunction(t *testing.T) {
+	// Execute
+	_, err := Load([]byte(`{"version":3,"name":"D","states":["a"],"labels":{},"vars":{"a":[{"name":"n","type":"N"}]},"channels":{"start":["Job"]},"init":"a","init_post":[],"init_line":3,"edges":[{"src":"a","dst":"a","channel":"start","fields":[{"dir":"?","name":"job"}],"label":"start?job","guard":[{"kind":"builtin","op":"inputs","function":"Jobs","inputs":1,"args":[{"kind":"free","name":"n"},{"kind":"free","name":"job"}]}],"post":[],"line":7}],"ends":[],"assumes":[],"families":[]}`))
+
+	// Assert
+	want := "a --> a : start?job (line 7): the input function Jobs is not supported by the Go walk yet"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("Load: got %v, want %q", err, want)
+	}
+}

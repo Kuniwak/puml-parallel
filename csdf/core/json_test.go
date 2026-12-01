@@ -62,6 +62,14 @@ func TestFormulaDocOf(t *testing.T) {
 {"kind":"builtin","op":"ne","args":[{"kind":"free","name":"x"},{"kind":"lit","value":-2.5}]},
 {"kind":"builtin","op":"eq","args":[{"kind":"free","name":"r"},{"kind":"lit","value":{"a":"x;y","b":[1.5,true]}}]}]`,
 		},
+		"an input function, its inputs counted from the first of its terms": {
+			text: "@inputs(Jobs | n | job, prio)",
+			want: `[{"kind":"builtin","op":"inputs","function":"Jobs","inputs":1,"args":[{"kind":"free","name":"n"},{"kind":"free","name":"job"},{"kind":"free","name":"prio"}]}]`,
+		},
+		"an input function of no input": {
+			text: "@inputs(Jobs | | job)",
+			want: `[{"kind":"builtin","op":"inputs","function":"Jobs","inputs":0,"args":[{"kind":"free","name":"job"}]}]`,
+		},
 		"an atom with no hole": {
 			text: "a < b",
 			want: `[{"kind":"atom","pieces":["a < b"],"holes":[],"args":[],"text":["a < b"],"primed":[],"function":"a < b"}]`,

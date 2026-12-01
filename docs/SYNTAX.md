@@ -36,7 +36,7 @@ post = *textElement
 textElement = unicode_char_except_semicolon / block_comment
 name = id ; not starting with a digit, not true, false, null or any
 id = 1*(unicode_letter / unicode_digit / "_")
-trivia = *(LF / HTAB / SP / block_comment / observe_line / inputs_line / unchanged_line / copies_line / line_comment / ignore_region)
+trivia = *(LF / HTAB / SP / block_comment / observe_line / inputs_line / post_mode_line / unchanged_line / copies_line / line_comment / ignore_region)
 inlineTrivia = *(HTAB / SP / block_comment)
 inlineSeparator = 1*(HTAB / SP / block_comment)
 line_comment = "'" *unicode_char LF
@@ -48,6 +48,7 @@ observe_line = observe_marker (observe_view / var) *(HTAB / SP) LF
 observe_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-OBSERVE" 1*(HTAB / SP)
 observe_view = name *(HTAB / SP) "=" [*(HTAB / SP) stateID *(*(HTAB / SP) "," *(HTAB / SP) stateID)]
 inputs_line = inputs_marker channel *(HTAB / SP) "=" *(HTAB / SP) name *(HTAB / SP) ";" *(HTAB / SP) position *(*(HTAB / SP) "," *(HTAB / SP) position) *(HTAB / SP) LF
+post_mode_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-POST-MODE" 1*(HTAB / SP) ("predicate" / "next-state-func") *(HTAB / SP) LF
 inputs_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-INPUTS" 1*(HTAB / SP)
 position = %x31-39 *DIGIT
 unchanged_line = unchanged_marker name *(HTAB / SP) "=" [*(HTAB / SP) var *(*(HTAB / SP) "," *(HTAB / SP) var)] *(HTAB / SP) LF
@@ -568,6 +569,8 @@ is the list of elements. Each element has a `kind`:
 | `pragma`     | `name`, `arg`, `tree`                    | `!name arg`, such as `!include local/A.puml` (`arg` is the path as written) or `!define PROMOTED`. `tree` is left out until `csdfinclude` resolves the `!include`: then it is the syntax tree of the file named, an object of this same shape whose `path` is the file read. |
 | `ignore`     | `lines`                                  | A CSDF-IGNORE region: the lines between its markers, as written.                                        |
 | `observe`    | `name`, `view`, `states`                 | A CSDF-OBSERVE line: a view of `states` when `view` is true, else a state variable.                      |
+| `inputs`     | `channel`, `function`, `positions`       | A CSDF-INPUTS line: the input function `function` of the received fields at `positions`, from 1, of the edges on `channel`. |
+| `post_mode`  | `mode`                                   | A CSDF-POST-MODE line: the post mode a tool recorded (docs/NEXT_STATE_FUNCTIONS.md). |
 | `state`      | `id`, `label`, `stereotype`, `body`      | `state "label" as id`, with `<<stereotype>>` if written, and `body`, the elements of its `{ … }` block, if it has one. |
 | `state_var`  | `state`, `name`, `type`                  | `state : name ; type`; `type` is left out when not written.                                              |
 | `start_edge` | `dst`, `post`                            | `[*] --> dst : post`.                                                                                    |
@@ -586,7 +589,7 @@ a `kind` and its `offset` into `text`, in code points:
 | `atom`    | `parts`                    | Text and holes; a part is `{"kind": "text", "text"}` or a `hole`.          |
 | `hole`    | `braced`, `term`           | `$name` or `$name'` (`braced` false), or `${term}`.                        |
 | `exists`  | `name`, `type`, `body`     | `@exists(name : type) (body)`, the name and type as written.               |
-| `builtin` | `op`, `args`, `states`     | `@op(args, states)`.                                                       |
+| `builtin` | `op`, `args`, `states`, `function`, `inputs` | `@op(args, states)`; for `@inputs(function | inputs | fields)`, `function`, and `inputs` how many of `args`, from the first, are its inputs. |
 | `var`     | `name`, `primed`           | A variable by the name written, primed when a prime follows the name.     |
 | `lit`     | `text`                     | A literal as written.                                                     |
 | `index`   | `map`, `key`               | `map[key]`.                                                               |

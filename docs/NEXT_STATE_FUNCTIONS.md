@@ -1,7 +1,14 @@
 Next-state functions
 ====================
 
-Status: decided. This is a design record; nothing here is implemented.
+Status: decided. This is a design record. Implemented: a channel's input
+function, read from a `CSDF-INPUTS` line of a plain diagram, carried by
+the tools that write a CSDF, and walked by csdfbmc with
+csdfbmc.python_glue; the `CSDF-POST-MODE` line in predicate mode, which a
+tool writes only when its output holds `@inputs`. Not yet: next-state-func
+mode and `-post-mode`, next-state functions, the join of input functions
+in a composition, their promotion, the Go walk and the Go glue, and the
+lint.
 
 
 Context
@@ -88,7 +95,7 @@ the function gives. The
 parser elaborates `Begin` on the first edge above to
 
 ```
-@apply(Begin; v₁, …, vₙ, job; v₁', …, vₙ')
+@apply(Begin | v₁, …, vₙ, job | v₁', …, vₙ')
 ```
 
 with v₁ … vₙ the process's state variables in declaration order. The
@@ -105,10 +112,12 @@ whether a file holds the internal forms is told by a directive (P12). The full f
 carries the declarations of the function (below):
 
 ```
-@apply(F; a₁, …, aₙ; o₁, …, oₖ; unchanged x, …; copies x ← y, …)
+@apply(F | a₁, …, aₙ | o₁, …, oₖ | unchanged x, … | copies x ← y, …)
 ```
 
-with the last two parts left out when empty.
+with the last two parts left out when empty. The parts of an internal form are separated by `|`, never by `;`,
+which ends a guard in an edge line; they hold names only, so `|` cannot
+clash with them.
 
 **A channel's input function.** An input function is declared per
 channel by a directive line of the `CSDF-OBSERVE` family:
@@ -139,7 +148,7 @@ received field on every edge of the channel; a position listed twice;
 two lines for one channel. It is allowed in both post modes.
 
 The parser attaches the declaration to every edge of the diagram on c as
-the guard conjunct `@inputs(G; a₁, …, aₙ; f₁, …, fₖ)`, a₁ … aₙ the
+the guard conjunct `@inputs(G | a₁, …, aₙ | f₁, …, fₖ)`, a₁ … aₙ the
 state variables in declaration order and fᵢ the edge's name of the
 field at position pᵢ, its meaning (Input
 functions). As with `@apply`, an author writes the directive, never
@@ -258,13 +267,13 @@ the step and a valuation s of the sent fields the term gives.
 
 | Term | Written by | Inputs | Results |
 |---|---|---|---|
-| `@apply(F; a₁, …, aₙ; o₁, …, oₖ; unchanged u₁, …; copies x₁ ← y₁, …)` | the parser, from an edge naming F, with the `CSDF-UNCHANGED` and `CSDF-COPIES` of F; the last two parts left out when empty | the values of the names aᵢ before the step: the process's state variables in declaration order, then its received fields | the lists F returns, the i-th component bound to oᵢ: the primed state variables in declaration order, then the sent fields F gives; each result holds uᵢ′ = uᵢ and xᵢ′ = yᵢ, and a result breaking a declaration is a precondition breach the checker stops at, not a result dropped |
-| `@inputs(G; a₁, …, aₙ; f₁, …, fₖ)` | the parser, from a `CSDF-INPUTS` line, as a guard conjunct | the values of the aᵢ before the step: the process's state variables in declaration order | true of a step when the valuation of f₁ … fₖ is among the lists G returns |
-| `@promote_inputs(I; m, k)` | csdfpromote, for an `@inputs` I of a local edge | the local state variables of instance k, read from m[k], by I's names | I evaluated on m[k]'s local variables, as `@promote` gives them to an `@apply`; false when k ∉ dom m or m[k] is not at the edge's source |
+| `@apply(F | a₁, …, aₙ | o₁, …, oₖ | unchanged u₁, … | copies x₁ ← y₁, …)` | the parser, from an edge naming F, with the `CSDF-UNCHANGED` and `CSDF-COPIES` of F; the last two parts left out when empty | the values of the names aᵢ before the step: the process's state variables in declaration order, then its received fields | the lists F returns, the i-th component bound to oᵢ: the primed state variables in declaration order, then the sent fields F gives; each result holds uᵢ′ = uᵢ and xᵢ′ = yᵢ, and a result breaking a declaration is a precondition breach the checker stops at, not a result dropped |
+| `@inputs(G | a₁, …, aₙ | f₁, …, fₖ)` | the parser, from a `CSDF-INPUTS` line, as a guard conjunct | the values of the aᵢ before the step: the process's state variables in declaration order | true of a step when the valuation of f₁ … fₖ is among the lists G returns |
+| `@promote_inputs(I | m, k)` | csdfpromote, for an `@inputs` I of a local edge | the local state variables of instance k, read from m[k], by I's names | I evaluated on m[k]'s local variables, as `@promote` gives them to an `@apply`; false when k ∉ dom m or m[k] is not at the edge's source |
 | `@join(T₁, T₂)` | csdfparallel, csdfpromote for a sync | the inputs of both, but a received field the other term gives | the pairs of a result of T₁ and a result of T₂ that agree, by the equality below, on every sent field both give; a field one gives and the other receives is the other's input, so T₂ is applied per result of T₁ that gives it; terms each receiving a field the other gives are refused |
-| `@hide(T; f)` | csdfhide | T's inputs but f | f given by T: T's results with f removed; f received by T: the union of T's results over every value of f's type; f neither given nor received by T, a sent field naming a state variable: T unchanged, the field leaving only the event, as the ∃ of hiding binds nothing the clauses read in predicate mode |
-| `@promote(T; m, k)` | csdfpromote | the local state variables of instance k, read from m[k], by T's names, and T's other inputs | per result (x′, s) of T, the map m′ that is m with m′[k] := 〈target, x′〉, and s; the empty list when k ∉ dom m or m[k] is not at the edge's source |
-| `@create(T; m, k)` | csdfpromote, for a creation edge | T's inputs, none of them local state | per result, m′ = m ∪ {k ↦ 〈target, x′〉}; the empty list when k ∈ dom m |
+| `@hide(T | f)` | csdfhide | T's inputs but f | f given by T: T's results with f removed; f received by T: the union of T's results over every value of f's type; f neither given nor received by T, a sent field naming a state variable: T unchanged, the field leaving only the event, as the ∃ of hiding binds nothing the clauses read in predicate mode |
+| `@promote(T | m, k)` | csdfpromote | the local state variables of instance k, read from m[k], by T's names, and T's other inputs | per result (x′, s) of T, the map m′ that is m with m′[k] := 〈target, x′〉, and s; the empty list when k ∉ dom m or m[k] is not at the edge's source |
+| `@create(T | m, k)` | csdfpromote, for a creation edge | T's inputs, none of them local state | per result, m′ = m ∪ {k ↦ 〈target, x′〉}; the empty list when k ∈ dom m |
 | `@remove(m, k)` | csdfpromote, for a deletion edge | none | the one result m′ = m ⩤ {k}; the empty list when k ∉ dom m or m[k] is not at the edge's source |
 
 An `@inputs` on a field that `@hide` hides stays in the guard: the `tau`

@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
 )
@@ -260,5 +261,41 @@ func TestWriteRefuses(t *testing.T) {
 				t.Errorf("Write: got %v, want an error containing %q", err, c.want)
 			}
 		})
+	}
+}
+
+func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
+	// Setup
+	d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Init: "a",
+		Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "x"}}},
+			Guard: clause.And{Conjuncts: []clause.Formula{clause.Builtin{Op: clause.OpInputs, Function: "Jobs", Inputs: 1, Args: []clause.Term{clause.Free{Name: "n"}, clause.Free{Name: "x"}}}}}}},
+		Channels: map[string][]types.Type{"c": {types.Named("X")}}, Types: map[string]types.Type{"n": types.Named("N")}}
+
+	// Execute
+	text, err := Write(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Read(text)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Read(%q): %v", text, err)
+	}
+	if !strings.Contains(text, "@startuml\n' CSDF-POST-MODE predicate\n") || !strings.Contains(text, "a --> a : c?x ; @inputs(Jobs | n | x)") {
+		t.Errorf("Write = %q, want the @inputs in the guard", text)
+	}
+	if diff := cmp.Diff(d.Edges[0].Guard, got.Edges[0].Guard); diff != "" {
+		t.Errorf("Read(Write(d)) guard mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestReadRefusesAnInputFunctionInACSDFRecordingNoPostMode(t *testing.T) {
+	// Execute
+	_, err := Read("@startuml\nstate \"A\" as a\na : n\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "@inputs is written by the tools") {
+		t.Errorf("Read: got %v, want the @inputs refused", err)
 	}
 }

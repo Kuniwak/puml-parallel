@@ -55,6 +55,22 @@ a_b --> a_b : tau ; @exists(y : y) ($y < 2) ; @exists(y : y) ($y < 2 ∧ $x' = $
 `,
 		},
 		{
+			name: "an input function, its @inputs written in the guard",
+			args: []string{"testdata/inputs.puml", "testdata/other.puml"},
+			want: `@startuml
+' CSDF-POST-MODE predicate
+state "(a, b)" as a_b
+a_b : n ; N
+[*] --> a_b : @eq(n', 0)
+a_b --> a_b : go ; ; @eq(n', n)
+a_b --> a_b : start?job ; @inputs(Jobs | n | job) ; @eq(n', job)
+note as channels
+  channel start : Job
+end note
+@enduml
+`,
+		},
+		{
 			name: "the vending machine and its user, as examples/compose records them",
 			args: []string{"-sync", "insert;showAvailable;showPurchasable;choose;drop",
 				"../../../examples/valid/user.puml", "../../../examples/valid/vending_machine.puml"},
