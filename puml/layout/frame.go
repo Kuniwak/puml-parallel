@@ -100,13 +100,13 @@ func translateGroup(g Group, dx, dy float64) Group {
 	return g
 }
 
-// labelSide is the side of its line the label b asks to stand on in the
+// sideOfLabel is the side of its line the label b asks to stand on in the
 // layered layout: when the ranks go down, the side its ragged lines are
-// aligned to, 1 right for those aligned left and -1 left for those aligned
-// right, so that each of them starts next to the line; else 0, either.
-func (f frame) labelSide(b block) int {
+// aligned to, right for those aligned left and left for those aligned
+// right, so that each of them starts next to the line; else either.
+func (f frame) sideOfLabel(b block) labelSide {
 	if f.lr {
-		return 0
+		return eitherSide
 	}
 	for _, l := range b.lines {
 		if l.w >= b.w {
@@ -114,10 +114,10 @@ func (f frame) labelSide(b block) int {
 		}
 		switch l.align {
 		case creole.Left:
-			return 1
+			return rightSide
 		case creole.Right:
-			return -1
+			return leftSide
 		}
 	}
-	return 0
+	return eitherSide
 }

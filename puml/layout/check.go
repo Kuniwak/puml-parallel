@@ -173,7 +173,7 @@ func nearestBeside(r Rect, g Group) (Point, bool) {
 			if p.Y <= r.Y || p.Y >= r.Y+r.H || (p.X > r.X && p.X < r.X+r.W) {
 				continue
 			}
-			if dp := distanceToPoint(r, p); dp <= d {
+			if dp := r.DistanceTo(p); dp <= d {
 				best, ok, d = p, true, dp
 			}
 		}
@@ -181,10 +181,21 @@ func nearestBeside(r Rect, g Group) (Point, bool) {
 	return best, ok
 }
 
-func distanceToPoint(r Rect, p Point) float64 {
+// DistanceTo is how far r is from p, 0 if p is in r.
+func (r Rect) DistanceTo(p Point) float64 {
 	dx := max(r.X-p.X, 0, p.X-r.X-r.W)
 	dy := max(r.Y-p.Y, 0, p.Y-r.Y-r.H)
 	return math.Hypot(dx, dy)
+}
+
+// DistanceToPath is how far r is from the nearest point of the path d,
+// infinite if it draws nothing.
+func (r Rect) DistanceToPath(d []Seg) float64 {
+	out := math.Inf(1)
+	for _, p := range sample(d) {
+		out = min(out, r.DistanceTo(p))
+	}
+	return out
 }
 
 // distanceTo is how far r is from the nearest point of a line of the link
@@ -192,11 +203,8 @@ func distanceToPoint(r Rect, p Point) float64 {
 func distanceTo(r Rect, g Group) float64 {
 	d := math.Inf(1)
 	for _, s := range g.Shapes {
-		if s.Kind != "path" {
-			continue
-		}
-		for _, p := range sample(s.D) {
-			d = min(d, distanceToPoint(r, p))
+		if s.Kind == "path" {
+			d = min(d, r.DistanceToPath(s.D))
 		}
 	}
 	return d

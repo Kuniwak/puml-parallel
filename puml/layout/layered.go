@@ -45,13 +45,22 @@ type lNode struct {
 	core Rect
 }
 
+// labelSide is the side of its line a label asks to stand on.
+type labelSide int
+
+const (
+	eitherSide labelSide = iota
+	leftSide
+	rightSide
+)
+
 // lEdge is an edge to lay out: its ends, the size of its label, the side
-// of its line its label asks to stand on (-1 left, 1 right, 0 either), and
+// of its line its label asks to stand on, and
 // whether it is hidden, there only to keep its ends a rank apart.
 type lEdge struct {
 	from, to int
 	label    *Point
-	side     int
+	side     labelSide
 	hidden   bool
 }
 
@@ -86,7 +95,7 @@ type vertex struct {
 	// left tells whether a label stands on the left of its line, which
 	// then runs down its right side; side is the side its edge asks for.
 	left bool
-	side int
+	side labelSide
 	// x and y are the top left of the vertex once placed.
 	x, y float64
 }
@@ -493,7 +502,7 @@ func (g *layeredGraph) sides() {
 	for _, layer := range g.layers {
 		for i, v := range layer {
 			vx := g.vs[v]
-			if vx.label && (vx.side < 0 || vx.side == 0 && 2*i+1 < len(layer)) {
+			if vx.label && (vx.side == leftSide || vx.side == eitherSide && 2*i+1 < len(layer)) {
 				g.vs[v].left = true
 				g.vs[v].anchor = g.vs[v].w
 			}

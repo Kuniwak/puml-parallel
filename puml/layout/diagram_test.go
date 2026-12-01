@@ -331,9 +331,12 @@ a --> d : a third long first line\lw\l
 @enduml
 `
 	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
-		doc := Layout(parse(t, src, nil), Options{Direction: dir})
-		if problems := Check(doc); len(problems) > 0 {
-			t.Errorf("%v: Check() = %v", dir, problems)
-		}
+		t.Run(string(dir), func(t *testing.T) {
+			doc := Layout(parse(t, src, nil), Options{Direction: dir})
+
+			if problems := Check(doc); len(problems) > 0 {
+				t.Errorf("Check() = %v", problems)
+			}
+		})
 	}
 }

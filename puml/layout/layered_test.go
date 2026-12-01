@@ -94,8 +94,7 @@ func TestLayeredKeepsBoxesAndLabelsApart(t *testing.T) {
 			}
 			if e.label != nil {
 				things = append(things, r.label)
-				line := Group{Shapes: []Shape{{Kind: "path", D: r.d}}}
-				if d := distanceTo(r.label, line); d > maxLabelDistance {
+				if d := r.label.DistanceToPath(r.d); d > maxLabelDistance {
 					t.Fatalf("edge %d has its label %v %v away from its line", i, r.label, d)
 				}
 			}
@@ -246,22 +245,39 @@ func TestPortsAlongKeepsEveryEndOnTheSide(t *testing.T) {
 // TestLayeredPutsALabelOnTheSideItAsksFor puts the label of an edge on the
 // side of its line the edge asks for, wherever in its rank the line runs.
 func TestLayeredPutsALabelOnTheSideItAsksFor(t *testing.T) {
-	label := &Point{X: 80, Y: 16}
-	nodes := []lNode{box(60, 30), box(60, 30), box(60, 30)}
-	for _, side := range []int{-1, 1} {
-		edges := []lEdge{{from: 0, to: 1, label: label, side: side}, {from: 0, to: 2, label: label, side: side}}
-		res := layered(nodes, edges)
-		for i, r := range res.routes {
-			line := math.NaN()
-			for _, p := range sample(r.d) {
-				if p.Y >= r.label.Y && p.Y <= r.label.Y+r.label.H {
-					line = p.X
+	tests := map[string]struct {
+		side  labelSide
+		right bool
+	}{
+		"left":  {side: leftSide, right: false},
+		"right": {side: rightSide, right: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			label := &Point{X: 80, Y: 16}
+			nodes := []lNode{box(60, 30), box(60, 30), box(60, 30)}
+			edges := []lEdge{{from: 0, to: 1, label: label, side: tt.side}, {from: 0, to: 2, label: label, side: tt.side}}
+
+			res := layered(nodes, edges)
+
+			for i, r := range res.routes {
+				line := lineBeside(r)
+				if right := r.label.X >= line-1e-6; right != tt.right {
+					t.Errorf("edge %d has its label %v, its line at %v", i, r.label, line)
 				}
 			}
-			right := r.label.X >= line-1e-6
-			if right != (side > 0) {
-				t.Errorf("side %d: edge %d has its label %v, its line at %v", side, i, r.label, line)
-			}
+		})
+	}
+}
+
+// lineBeside is where along the rank the line of r runs level with its
+// label, NaN if it does not.
+func lineBeside(r lRoute) float64 {
+	line := math.NaN()
+	for _, p := range sample(r.d) {
+		if p.Y >= r.label.Y && p.Y <= r.label.Y+r.label.H {
+			line = p.X
 		}
 	}
+	return line
 }
