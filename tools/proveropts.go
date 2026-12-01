@@ -3,6 +3,7 @@ package tools
 import (
 	"errors"
 	"flag"
+	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/target"
@@ -22,8 +23,8 @@ const ProverUsage = `Given -prover or -prover-module with -target isabelle or le
 that proof glue for the definition of each atom, function and type of the
 environment with the define request, and writes the definition it gives in
 place of the declaration's TODO(csdf) marker and declaration; one the glue
-answers null for, and every one when the glue does not support define, stays
-declared.
+answers null for stays declared. The glue has to provide proof and read the
+target's language.
 `
 
 // DeclareProverOptions declares -prover, -prover-module and -python on
@@ -51,21 +52,29 @@ func ValidateProverOptions(o ProverOptions, t target.Name) error {
 
 func (o ProverOptions) named() bool { return o.Line != "" || o.Module != "" }
 
-// StartProver starts the proof glue o names and returns the definer that
-// asks it, with the function that stops it. With no glue named, the
-// definer is target.NoDefinitions.
-func StartProver(o ProverOptions, inout *cli.ProcInout) (target.Definer, func() error, error) {
+// WithProver runs f with the definer of the proof glue o names, then stops
+// the glue; with no glue named, the definer is target.NoDefinitions. A glue
+// that cannot start, that does not provide proof or that reads another
+// prover than t is refused with exit status 2 before f runs, and an error
+// stopping the glue is f's too.
+func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(target.Definer) error) error {
 	if !o.named() {
-		return target.NoDefinitions, func() error { return nil }, nil
+		return f(target.NoDefinitions)
 	}
 	g := o.GlueOptions
 	g.LineFlag, g.ModuleFlag = "-prover", "-prover-module"
 	c, err := StartGlue(g, inout)
 	if err != nil {
-		return nil, nil, err
+		return &ExitStatusError{Status: 2, Message: err.Error()}
 	}
-	if !c.Supports("define") {
-		return target.NoDefinitions, c.Close, nil
+	switch {
+	case !c.Provides("proof"):
+		err = fmt.Errorf("the %s glue does not provide proof, the service of define", c.Language())
+	case c.Language() != string(t):
+		err = fmt.Errorf("the glue reads %s, not %s, the target", c.Language(), t)
 	}
-	return c.Define, c.Close, nil
+	if err != nil {
+		return &ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
+	}
+	return errors.Join(f(c.Define), c.Close())
 }

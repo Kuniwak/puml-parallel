@@ -101,100 +101,18 @@ func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
 }
 
 // TestNewMainFuncDefinesWhatTheProofGlueDefines holds -prover to writing
-// the definition the glue gives in place of each declaration, and to
-// keeping the constant the glue answers null for.
+// the definition the glue gives in place of the declaration.
 func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
-	type testCase struct {
-		Want []string
-	}
-	testCases := map[string]testCase{
-		"isabelle": {Want: []string{
-			"\n\ndefinition atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n\n",
-			"(* TODO(csdf): not formalised; this predicate is uninterpreted. *)\n(* next *)\nconsts fn_next :: \"val \\<Rightarrow> val\"\n\n",
-			"\n\ndefinition type_Nat :: \"val \\<Rightarrow> bool\"\n  where \"type_Nat p1 \\<equiv> True\"\n\n",
-		}},
-		"lean": {Want: []string{
-			"\n\ndef atom__u24u__0_u20u_u3eu_u20u0 (p1 : Val) : Prop := p1 > 0\n\n",
-			"-- TODO(csdf): not formalised; this predicate is uninterpreted.\n-- next\nopaque fn_next : Val → Val\n\n",
-			"\n\ndef type_Nat (p1 : Val) : Prop := True\n\n",
-		}},
-	}
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			exitStatus, spy := run("", []string{"-target", name, "-prover", gluetest.ProofGlue(t, name), filepath.Join("testdata", "define.puml")})
-
-			// Assert
-			if exitStatus != 0 {
-				t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
-			}
-			for _, want := range tc.Want {
-				if !strings.Contains(spy.Stdout.String(), want) {
-					t.Errorf("want %q in\n%s", want, spy.Stdout.String())
-				}
-			}
-		})
-	}
-}
-
-func TestNewMainFuncKeepsTheConstantsOfAGlueNotSupportingDefine(t *testing.T) {
-	// Setup
-	glue := `sh -c 'read line; echo "{\"language\": \"isabelle\", \"protocol\": 3}"; cat > /dev/null'`
-	path := filepath.Join("testdata", "define.puml")
-	_, plain := run("", []string{"-target", "isabelle", path})
-
 	// Execute
-	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", glue, path})
+	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", gluetest.ProofGlue(t, "isabelle"), filepath.Join("testdata", "define.puml")})
 
 	// Assert
 	if exitStatus != 0 {
 		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
 	}
-	if diff := cmp.Diff(plain.Stdout.String(), spy.Stdout.String()); diff != "" {
-		t.Error(diff)
-	}
-}
-
-func TestNewMainFuncRefusesAProverItCannotUse(t *testing.T) {
-	type testCase struct {
-		Args     []string
-		WantSaid string
-	}
-	path := filepath.Join("testdata", "define.puml")
-	testCases := map[string]testCase{
-		"a glue of another prover": {
-			Args:     []string{"-target", "lean", "-prover", gluetest.ProofGlue(t, "isabelle"), path},
-			WantSaid: "this glue reads isabelle, not lean",
-		},
-		"the target ir-json": {
-			Args:     []string{"-prover", "true", path},
-			WantSaid: "need -target isabelle or lean",
-		},
-		"both forms of a glue": {
-			Args:     []string{"-target", "lean", "-prover", "true", "-prover-module", "m", path},
-			WantSaid: "not both",
-		},
-		"a glue that ends at once": {
-			Args:     []string{"-target", "lean", "-prover", "sh -c 'exit 0'", path},
-			WantSaid: "the glue ended without answering",
-		},
-	}
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			exitStatus, spy := run("", tc.Args)
-
-			// Assert
-			if exitStatus == 0 {
-				t.Errorf("want a failure, got 0")
-			}
-			if spy.Stdout.String() != "" {
-				t.Errorf("want nothing written, got %q", spy.Stdout.String())
-			}
-			if !strings.Contains(spy.Stderr.String(), tc.WantSaid) {
-				t.Errorf("want %q said, got %q", tc.WantSaid, spy.Stderr.String())
-			}
-		})
+	want := "\ndefinition atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n"
+	if !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
 	}
 }
 

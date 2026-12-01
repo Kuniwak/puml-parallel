@@ -604,8 +604,9 @@ Given a proof glue with `-prover COMMAND` or `-prover-module MODULE`, `csdflivel
 `csdfrefinement` and `obligationirc` ask it, for `-target isabelle` or `lean`, for the
 definition of each atom, function and type of the environment (the `define` request of
 docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in place of
-`consts`/`opaque` and its `TODO(csdf)` marker; a constant the glue answers `null` for, and
-every constant when the glue does not support `define`, stays declared.
+`consts`/`opaque` and its `TODO(csdf)` marker; a constant the glue answers `null` for stays
+declared. The glue has to provide `proof` and read the target's language, or the tool
+refuses to start with exit status 2.
 
 The clauses are spelled, not left opaque. Every value is of one datatype `val`/`Val`, and
 names are encoded behind a prefix of their kind, so that no CSDF name meets a keyword or a

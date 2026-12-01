@@ -33,14 +33,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		// the refinement holds depends on the environment - the atoms, functions
 		// and types - which this tool does not interpret, so it never decides the
 		// verdict via exit status.
-		define, stop, err := tools.StartProver(opts.Prover, inout)
-		if err != nil {
-			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-		}
-		defer stop()
-		if err := target.CompileDiagrams(inout.Stdout, opts.Mode, spec, impl, opts.Target, define); err != nil {
-			return fmt.Errorf("csdfrefinementcmd.NewMainFunc: %w", err)
-		}
-		return nil
+		return tools.WithProver(opts.Prover, opts.Target, inout, func(define target.Definer) error {
+			if err := target.CompileDiagrams(inout.Stdout, opts.Mode, spec, impl, opts.Target, define); err != nil {
+				return fmt.Errorf("csdfrefinementcmd.NewMainFunc: %w", err)
+			}
+			return nil
+		})
 	}
 }

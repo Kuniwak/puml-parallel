@@ -1,9 +1,13 @@
 package tools_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue/gluetest"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 )
@@ -36,6 +40,81 @@ func TestValidateProverOptionsRefusesWhatNoToolRunsWith(t *testing.T) {
 			}
 			if err == nil || !strings.Contains(err.Error(), tc.WantSaid) {
 				t.Errorf("want an error holding %q, got %v", tc.WantSaid, err)
+			}
+		})
+	}
+}
+
+func TestWithProverRefusesAGlueItCannotUse(t *testing.T) {
+	type testCase struct {
+		Line     string
+		Target   target.Name
+		WantSaid string
+	}
+	testCases := map[string]testCase{
+		"a glue providing no proof": {
+			Line:     `sh -c 'read line; echo "{\"language\": \"isabelle\", \"protocol\": 3}"; cat > /dev/null'`,
+			Target:   target.NameIsabelle,
+			WantSaid: "the isabelle glue does not provide proof",
+		},
+		"a glue of another prover": {
+			Line:     gluetest.ProofGlue(t, "lean"),
+			Target:   target.NameIsabelle,
+			WantSaid: "the glue reads lean, not isabelle",
+		},
+		"a glue that ends at once": {
+			Line:     "sh -c 'exit 0'",
+			Target:   target.NameLean,
+			WantSaid: "the glue ended without answering",
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			ran := false
+			o := tools.ProverOptions{GlueOptions: tools.GlueOptions{Line: tc.Line}}
+
+			// Execute
+			err := tools.WithProver(o, tc.Target, cli.SpyProcInout().New(), func(target.Definer) error { ran = true; return nil })
+
+			// Assert
+			var exit *tools.ExitStatusError
+			if !errors.As(err, &exit) || exit.Status != 2 || !strings.Contains(exit.Message, tc.WantSaid) {
+				t.Errorf("want exit 2 saying %q, got %v", tc.WantSaid, err)
+			}
+			if ran {
+				t.Error("want nothing run")
+			}
+		})
+	}
+}
+
+func TestWithProverAsksTheGlueOrNothing(t *testing.T) {
+	type testCase struct {
+		Options tools.ProverOptions
+		Want    *string
+	}
+	text := "True"
+	testCases := map[string]testCase{
+		"no glue":      {Want: nil},
+		"a proof glue": {Options: tools.ProverOptions{GlueOptions: tools.GlueOptions{Line: gluetest.ProofGlue(t, "lean")}}, Want: &text},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			var got *string
+			err := tools.WithProver(tc.Options, target.NameLean, cli.SpyProcInout().New(), func(define target.Definer) error {
+				var err error
+				got, err = define(glue.DefineRequest{Type: "Nat", Name: "type_Nat", Params: []string{"p1"}})
+				return err
+			})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (got == nil) != (tc.Want == nil) || got != nil && *got != *tc.Want {
+				t.Errorf("want %v, got %v", tc.Want, got)
 			}
 		})
 	}

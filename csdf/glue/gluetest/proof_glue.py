@@ -30,7 +30,7 @@ def main():
     for line in sys.stdin:
         request = json.loads(line)
         if request["op"] == "hello":
-            answer = {"language": language, "protocol": 3, "provides": ["proof"], "supports": ["define"]}
+            answer = {"language": language, "protocol": 3, "provides": ["proof"]}
         elif request["op"] == "define":
             answer = define(language, request)
         else:

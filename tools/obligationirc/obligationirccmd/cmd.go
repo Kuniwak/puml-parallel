@@ -31,14 +31,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("obligationirccmd.NewMainFunc: invalid obligation IR JSON: %w", err)
 		}
 
-		define, stop, err := tools.StartProver(opts.Prover, inout)
-		if err != nil {
-			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-		}
-		defer stop()
-		if err := target.Compile(inout.Stdout, ir, opts.Target, define); err != nil {
-			return fmt.Errorf("obligationirccmd.NewMainFunc: %w", err)
-		}
-		return nil
+		return tools.WithProver(opts.Prover, opts.Target, inout, func(define target.Definer) error {
+			if err := target.Compile(inout.Stdout, ir, opts.Target, define); err != nil {
+				return fmt.Errorf("obligationirccmd.NewMainFunc: %w", err)
+			}
+			return nil
+		})
 	}
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/target"
 	"github.com/google/go-cmp/cmp"
 )
@@ -31,31 +32,58 @@ func (s *spy) define(r glue.DefineRequest) (*string, error) {
 }
 
 func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
-	// Setup
-	var s spy
-	var sb strings.Builder
+	type testCase struct {
+		Target target.Name
+		Said   []string
+	}
+	testCases := map[string]testCase{
+		"isabelle": {Target: target.NameIsabelle, Said: []string{
+			"definition atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n",
+			"(* TODO(csdf): not formalised; this predicate is uninterpreted. *)\n(* next *)\nconsts fn_next :: \"val \\<Rightarrow> val\"\n",
+			"consts type_Nat :: \"val \\<Rightarrow> bool\"\n",
+		}},
+		"lean": {Target: target.NameLean, Said: []string{
+			"def atom__u24u__0_u20u_u3eu_u20u0 (p1 : Val) : Prop := p1 > 0\n",
+			"-- TODO(csdf): not formalised; this predicate is uninterpreted.\n-- next\nopaque fn_next : Val → Val\n",
+			"opaque type_Nat : Val → Prop\n",
+		}},
+	}
+	compilers := map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
+		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
+			return target.CompileDiagram(w, read(t, defineSrc), n, define)
+		},
+		"refinement": func(w *strings.Builder, n target.Name, define target.Definer) error {
+			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, read(t, defineSrc), read(t, defineSrc), n, define)
+		},
+	}
+	for name, tc := range testCases {
+		for obligation, compile := range compilers {
+			t.Run(name+" "+obligation, func(t *testing.T) {
+				// Setup
+				var s spy
+				var sb strings.Builder
 
-	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIsabelle, s.define)
+				// Execute
+				err := compile(&sb, tc.Target, s.define)
 
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []glue.DefineRequest{
-		{Target: "isabelle", Atom: &clause.AtomWire{Text: []string{"", " > 0"}, Holes: []int{0}, Primed: []bool{false}}, Name: "atom__u24u__0_u20u_u3eu_u20u0", Params: []string{"p1"}},
-		{Target: "isabelle", Function: "next", Name: "fn_next", Params: []string{"p1"}},
-		{Target: "isabelle", Type: "Nat", Name: "type_Nat", Params: []string{"p1"}},
-	}
-	if diff := cmp.Diff(want, s.requests); diff != "" {
-		t.Errorf("requests mismatch (-want +got):\n%s", diff)
-	}
-	for _, said := range []string{
-		"definition atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n",
-		"consts type_Nat :: \"val \\<Rightarrow> bool\"\n",
-	} {
-		if !strings.Contains(sb.String(), said) {
-			t.Errorf("want %q in\n%s", said, sb.String())
+				// Assert
+				if err != nil {
+					t.Fatal(err)
+				}
+				want := []glue.DefineRequest{
+					{Target: string(tc.Target), Atom: &clause.AtomWire{Text: []string{"", " > 0"}, Holes: []int{0}, Primed: []bool{false}}, Name: "atom__u24u__0_u20u_u3eu_u20u0", Params: []string{"p1"}},
+					{Target: string(tc.Target), Function: "next", Name: "fn_next", Params: []string{"p1"}},
+					{Target: string(tc.Target), Type: "Nat", Name: "type_Nat", Params: []string{"p1"}},
+				}
+				if diff := cmp.Diff(want, s.requests); diff != "" {
+					t.Errorf("requests mismatch (-want +got):\n%s", diff)
+				}
+				for _, said := range tc.Said {
+					if !strings.Contains(sb.String(), said) {
+						t.Errorf("want %q in\n%s", said, sb.String())
+					}
+				}
+			})
 		}
 	}
 }
