@@ -12,6 +12,23 @@
   //   moving() comes before a step that leaves the current state;
   //   admitted(tr, admits) follows every answer of the checker for a
   //   transition tr, admits what admitsOf(tr) then says.
+  // admitsKey is the key of the transition of index out of the state s,
+  // by which the session keeps what the checker says of it.
+  function admitsKey(s, index) {
+    return JSON.stringify(s) + "#" + index;
+  }
+
+  // nextToAsk is the transition out of the state the view v is at that the
+  // checker is to be asked of next, given the answers admits and the keys
+  // first of the transitions the user is shown, latest first: the first of
+  // those not answered for yet, else the first not answered for in their
+  // order; none when every one is answered for.
+  function nextToAsk(v, admits, first) {
+    const unanswered = (v.transitions || []).filter((tr) => !admits.has(admitsKey(v.state, tr.index)));
+    const shown = first.map((k) => unanswered.find((tr) => admitsKey(v.state, tr.index) === k)).find((tr) => tr);
+    return shown || unanswered[0];
+  }
+
   function createSession(hooks) {
     const state = {
       transport: null,
@@ -34,9 +51,8 @@
       // "none" or "some", or "unknown" when the asking failed; a transition
       // not answered for yet is not there.
       admits: new Map(),
-      // first are the indices of the transitions out of the current state
-      // the user is shown, which the checker is asked of before the rest
-      // (askFirst).
+      // first are the transitions the user is shown, by their admitsKey,
+      // which the checker is asked of before the rest (askFirst).
       first: [],
       // familyLabels are the labels of the local states of each family, by
       // map, as the views give them.
@@ -67,9 +83,6 @@
       checkAdmits();
     }
 
-    function admitsKey(s, index) {
-      return JSON.stringify(s) + "#" + index;
-    }
 
     // checkAdmits asks the checker, one transition at a time and after the
     // choices are shown, whether any values satisfy each transition out of
@@ -80,7 +93,7 @@
       for (;;) {
         await new Promise((resolve) => setTimeout(resolve, 0));
         if (state.view !== v) return;
-        const tr = nextToAsk(v);
+        const tr = nextToAsk(v, state.admits, state.first);
         if (!tr) return;
         const key = admitsKey(v.state, tr.index);
         const resp = await send({ command: "suggest", index: tr.index });
@@ -92,21 +105,11 @@
       }
     }
 
-    // nextToAsk is the transition out of the state the view v is at that
-    // the checker is to be asked of next: the first the user is shown not
-    // answered for yet, else the first in their order; none when every one
-    // is answered for.
-    function nextToAsk(v) {
-      const unanswered = (v.transitions || []).filter((tr) => !state.admits.has(admitsKey(v.state, tr.index)));
-      const shown = state.first.map((i) => unanswered.find((tr) => tr.index === i)).find((tr) => tr);
-      return shown || unanswered[0];
-    }
-
     // askFirst has the checker asked of transitions, which the user is
     // shown, before those it has not asked of yet, the latest shown first.
     function askFirst(transitions) {
-      const indices = transitions.map((tr) => tr.index);
-      state.first = [...indices, ...state.first.filter((i) => !indices.includes(i))];
+      const keys = transitions.map((tr) => admitsKey(state.view.state, tr.index));
+      state.first = [...keys, ...state.first.filter((k) => !keys.includes(k))];
     }
 
     // asksAdmits says whether the checker is asked of the transitions out
@@ -288,5 +291,5 @@
   }
 
   ns.createSession = createSession;
-  if (typeof module === "object" && module.exports) module.exports = { createSession };
+  if (typeof module === "object" && module.exports) module.exports = { createSession, nextToAsk, admitsKey };
 })(globalThis.CSDFREPL = globalThis.CSDFREPL || {});
