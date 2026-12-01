@@ -19,7 +19,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 )
 
-const goUsage = `Usage: csdfbmc go [-go CMD] [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir> <module-dir> [checker options]
+const goUsage = `Usage: csdfbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
+       csdfbmc go [-go CMD] [-cache DIR] [-source FILE] next <diagram.json> <defs-dir> <module-dir> (--initial | --state JSON --edge N) [--env NAME=true|false]...
 
 Experimental. Compiles the atoms of the diagram, written in Go
 (docs/GO_GLUE.md), the definitions (package defs) and the checks module

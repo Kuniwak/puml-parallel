@@ -433,12 +433,16 @@ the diagram's order) of the runtime state as csdfrepl prints it
 (`{"state_id": ..., "values": [{"name": ..., "value": ...}, ...]}`), per
 value of the fields of its event. A value of the state is read back as
 the value of its type `TYPES` lists with the same JSON, so that an array
-is read as the set it encodes; the ghosts are taken at their initial
-values. It prints `{"candidates": [{"params": {...}, "values": [...]}, ...]}`,
-each value as csdfbmc encodes it, and exits 0; it exits 2 when the inputs
+is read as the set it encodes. The ghosts are not read and their updates
+not evaluated, since the candidates do not show them. It prints
+`{"candidates": [{"params": {...}, "values": [...]}, ...]}`, each value as
+csdfbmc encodes it, the order of the candidates and of the keys of an
+object unspecified, and exits 0; it exits 2 when the inputs
 cannot be read. The answer is the function `inprocess.Candidates`, of the
 diagram's bytes, the table, the module and an `inprocess.Query`, which
-reads no file and starts no process (`explore.Initial`, `explore.Next`).
+reads no file and starts no process (`explore.Initial`, `explore.Next`);
+`inprocess.ParseRuntimeState` reads a runtime state and
+`inprocess.WriteCandidates` writes the answer.
 
 `csdfbmc go`, experimental, compiles (or finds) the executable and runs it:
 
