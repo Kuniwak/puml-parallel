@@ -21,11 +21,14 @@ import (
 // domains, ghosts and invariants, and the glue every clause is read through,
 // as a command line (Evaluator) or a Python module and its arguments
 // (EvaluatorModule); and the environment, as csdfbmc takes it: Env (--env, in the
-// order given). The zero Checker asks nothing.
+// order given). With Go, the glue is the Go glue, compiled with the checks
+// module, the directory Checks names, into the checker that runs next
+// (csdfbmc go), which takes neither. The zero Checker asks nothing.
 type Checker struct {
 	Checks          string    `json:"checks"`
 	Evaluator       string    `json:"evaluator,omitempty"`
 	EvaluatorModule string    `json:"evaluator_module,omitempty"`
+	Go              bool      `json:"go,omitempty"`
 	Env             []Binding `json:"env,omitempty"`
 }
 
@@ -46,11 +49,13 @@ func (c Checker) Asks() bool { return c.Checks != "" }
 // NextArgs are the arguments of "csdfbmc next" for the diagram JSON at path,
 // before what next is asked.
 func (c Checker) NextArgs(diagram string) []string {
-	args := []string{"next", diagram, c.Checks}
-	if c.Evaluator != "" {
-		args = append(args, "--evaluator", c.Evaluator)
-	} else {
-		args = append(args, "--evaluator-module", c.EvaluatorModule)
+	args := []string{"next", diagram}
+	switch {
+	case c.Go: // the executable of the Go glue holds its checks module and glue
+	case c.Evaluator != "":
+		args = append(args, c.Checks, "--evaluator", c.Evaluator)
+	default:
+		args = append(args, c.Checks, "--evaluator-module", c.EvaluatorModule)
 	}
 	for _, b := range c.Env {
 		args = append(args, "--env", b.String())
