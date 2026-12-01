@@ -18,11 +18,12 @@ import (
 // invariants requests go to side as they are. The Side Cached gives is for
 // one goroutine at a time.
 func Cached(side Side) Side {
-	return &cached{side: side}
+	return &cached{side: side, fnNames: map[string]*value.Value{}}
 }
 
 type cached struct {
 	side    Side
+	fnNames map[string]*value.Value
 	guards  value.Table[bool]
 	posts   value.Table[[][]*value.Value]
 	decided value.Table[*bool]
@@ -32,14 +33,14 @@ type cached struct {
 // remembered gives the answer of each of values, asked under name: those
 // table keeps from before, and the others asked of ask at once, each
 // once, and kept.
-func remembered[T any](table *value.Table[T], name string, values [][]*value.Value, ask func([][]*value.Value) ([]T, error)) ([]T, error) {
+func remembered[T any](table *value.Table[T], name *value.Value, values [][]*value.Value, ask func([][]*value.Value) ([]T, error)) ([]T, error) {
 	out := make([]T, len(values))
 	keys := make([]value.State, len(values))
 	var missing [][]*value.Value
 	var missingKeys []value.State
 	var pending value.Table[bool]
 	for i, vs := range values {
-		keys[i] = slices.Concat(value.State{value.String(name)}, vs)
+		keys[i] = slices.Concat(value.State{name}, vs)
 		if got, ok := table.Get(keys[i]); ok {
 			out[i] = got
 			continue
@@ -66,6 +67,16 @@ func remembered[T any](table *value.Table[T], name string, values [][]*value.Val
 	return out, nil
 }
 
+// fnName is the name of the function, by which its answers are kept.
+func (c *cached) fnName(function string) *value.Value {
+	if n, ok := c.fnNames[function]; ok {
+		return n
+	}
+	n := value.String(function)
+	c.fnNames[function] = n
+	return n
+}
+
 func atomName(a clause.AtomWire) string {
 	name := core.AtomKey(a)
 	for _, p := range a.Primed {
@@ -74,20 +85,35 @@ func atomName(a clause.AtomWire) string {
 	return name
 }
 
+// named is a Side that keeps answers by the name of an atom, which the
+// walk gives as the atom's name made once when the model is loaded.
+type named interface {
+	guardNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([]bool, error)
+	postNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error)
+}
+
 func (c *cached) Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, error) {
-	return remembered(&c.guards, atomName(atom), values, func(vs [][]*value.Value) ([]bool, error) { return c.side.Guard(atom, vs) })
+	return c.guardNamed(value.String(atomName(atom)), atom, values)
+}
+
+func (c *cached) guardNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([]bool, error) {
+	return remembered(&c.guards, name, values, func(vs [][]*value.Value) ([]bool, error) { return c.side.Guard(atom, vs) })
 }
 
 func (c *cached) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error) {
-	return remembered(&c.posts, atomName(atom), values, func(vs [][]*value.Value) ([][][]*value.Value, error) { return c.side.Post(atom, vs) })
+	return c.postNamed(value.String(atomName(atom)), atom, values)
+}
+
+func (c *cached) postNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error) {
+	return remembered(&c.posts, name, values, func(vs [][]*value.Value) ([][][]*value.Value, error) { return c.side.Post(atom, vs) })
 }
 
 func (c *cached) Decide(function string, values [][]*value.Value) ([]*bool, error) {
-	return remembered(&c.decided, function, values, func(vs [][]*value.Value) ([]*bool, error) { return c.side.Decide(function, vs) })
+	return remembered(&c.decided, c.fnName(function), values, func(vs [][]*value.Value) ([]*bool, error) { return c.side.Decide(function, vs) })
 }
 
 func (c *cached) Apply(function string, values [][]*value.Value) ([]*value.Value, error) {
-	return remembered(&c.applied, function, values, func(vs [][]*value.Value) ([]*value.Value, error) { return c.side.Apply(function, vs) })
+	return remembered(&c.applied, c.fnName(function), values, func(vs [][]*value.Value) ([]*value.Value, error) { return c.side.Apply(function, vs) })
 }
 
 func (c *cached) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, error) {

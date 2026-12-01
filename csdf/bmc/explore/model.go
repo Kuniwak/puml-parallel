@@ -35,6 +35,7 @@ type formula interface{ isFormula() }
 type atom struct {
 	id       int
 	wire     clause.AtomWire
+	name     *value.Value // the name a cached side keeps its answers under
 	function string
 	args     []clause.Term
 }
@@ -171,7 +172,7 @@ func (m *Model) clause(f clause.And) ([]formula, error) {
 			if err := m.literals(args); err != nil {
 				return nil, err
 			}
-			a := &atom{id: len(m.atoms), wire: w, function: fn.Name, args: args}
+			a := &atom{id: len(m.atoms), wire: w, name: value.String(atomName(w)), function: fn.Name, args: args}
 			m.atoms = append(m.atoms, a)
 			out = append(out, a)
 		case clause.Builtin:

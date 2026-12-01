@@ -35,6 +35,9 @@ func (r read) isPart() bool { return len(r.path) > 0 }
 
 // key tells reads apart.
 func (r read) key() string {
+	if len(r.path) == 0 {
+		return r.name
+	}
 	var b strings.Builder
 	b.WriteString(r.name)
 	for _, k := range r.path {
@@ -242,6 +245,7 @@ type bind struct {
 	field string
 	path  path
 	term  clause.Term
+	key   string // the key of what it binds
 }
 
 // determine gives the equalities of guard that bind a field, by their
@@ -349,7 +353,7 @@ func bindOf(c formula, order map[string]int, known map[string]bool, bindable fun
 			}
 		}
 		if found == nil || (foundLater && !later) {
-			found, foundLater = &bind{field: lv.name, path: lv.path, term: y}, later
+			found, foundLater = &bind{field: lv.name, path: lv.path, term: y, key: lv.key()}, later
 		}
 	}
 	return found
