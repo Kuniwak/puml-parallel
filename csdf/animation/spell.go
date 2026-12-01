@@ -71,14 +71,33 @@ func SpellText(c clause.And, w Phrases, avoid map[string]bool) (string, error) {
 }
 
 // Spell is the conjuncts of c, those of nested ∧ in their place, each
-// in w's words; a variable an ∃ binds is named apart from avoid. A
+// in w's words, as SpellConjuncts gives their texts.
+func Spell(c clause.And, w Phrases, avoid map[string]bool) ([]string, error) {
+	conjuncts, err := SpellConjuncts(c, w, avoid)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, len(conjuncts))
+	for i, cj := range conjuncts {
+		out[i] = cj.Text
+	}
+	return out, nil
+}
+
+// Conjunct is a conjunct spelled in some words: its text.
+type Conjunct struct {
+	Text string `json:"text"`
+}
+
+// SpellConjuncts is the conjuncts of c, those of nested ∧ in their place,
+// each in w's words; a variable an ∃ binds is named apart from avoid. A
 // conjunct w has no phrase for, or one that cannot be printed, is an
 // error: the words never fall back on the clause syntax.
-func Spell(c clause.And, w Phrases, avoid map[string]bool) ([]string, error) {
-	var out []string
+func SpellConjuncts(c clause.And, w Phrases, avoid map[string]bool) ([]Conjunct, error) {
+	var out []Conjunct
 	for _, f := range c.Conjuncts {
 		if inner, ok := f.(clause.And); ok {
-			parts, err := Spell(inner, w, avoid)
+			parts, err := SpellConjuncts(inner, w, avoid)
 			if err != nil {
 				return nil, err
 			}
@@ -89,7 +108,7 @@ func Spell(c clause.And, w Phrases, avoid map[string]bool) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, text)
+		out = append(out, Conjunct{Text: text})
 	}
 	return out, nil
 }
