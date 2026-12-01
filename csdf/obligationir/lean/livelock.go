@@ -179,6 +179,11 @@ func writeSymbols(w io.Writer, ds []obligationir.Declaration, defs obligationir.
 			result = "Prop"
 		}
 		if def, ok := defs[d.Name]; ok {
+			for _, c := range d.Comments {
+				if c != PredicateTODO {
+					io.WriteString(w, "-- "+SanitizeComment(c)+"\n")
+				}
+			}
 			binders := ""
 			if len(def.Params) > 0 {
 				binders = " (" + strings.Join(def.Params, " ") + " : Val)"

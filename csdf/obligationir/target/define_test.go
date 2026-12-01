@@ -38,12 +38,12 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 	}
 	testCases := map[string]testCase{
 		"isabelle": {Target: target.NameIsabelle, Said: []string{
-			"definition atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n",
+			"\n\n(* $_0 > 0 *)\ndefinition atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n",
 			"(* TODO(csdf): not formalised; this predicate is uninterpreted. *)\n(* next *)\nconsts fn_next :: \"val \\<Rightarrow> val\"\n",
 			"consts type_Nat :: \"val \\<Rightarrow> bool\"\n",
 		}},
 		"lean": {Target: target.NameLean, Said: []string{
-			"def atom__u24u__0_u20u_u3eu_u20u0 (p1 : Val) : Prop := p1 > 0\n",
+			"\n\n-- $_0 > 0\ndef atom__u24u__0_u20u_u3eu_u20u0 (p1 : Val) : Prop := p1 > 0\n",
 			"-- TODO(csdf): not formalised; this predicate is uninterpreted.\n-- next\nopaque fn_next : Val → Val\n",
 			"opaque type_Nat : Val → Prop\n",
 		}},

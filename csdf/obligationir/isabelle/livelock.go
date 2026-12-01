@@ -186,6 +186,11 @@ func writeSymbols(w io.Writer, ds []obligationir.Declaration, defs obligationir.
 		}
 		typ := strings.Repeat("val \\<Rightarrow> ", d.Arity) + result
 		if def, ok := defs[d.Name]; ok {
+			for _, c := range d.Comments {
+				if c != PredicateTODO {
+					io.WriteString(w, comment(c)+"\n")
+				}
+			}
 			lhs := strings.Join(append([]string{d.Name}, def.Params...), " ")
 			fmt.Fprintf(w, "definition %s :: \"%s\"\n  where \"%s \\<equiv> %s\"\n\n", d.Name, typ, lhs, def.Text)
 			continue
