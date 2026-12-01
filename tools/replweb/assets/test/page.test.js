@@ -199,22 +199,12 @@ test("a prose clause is shown one conjunct to a line, each after the first led b
 });
 
 test("an ∃ of a prose clause is shown by its head, its body's conjuncts indented under it", async () => {
-  const page = await Page.open(...TWIN);
-  const ns = page.window.CSDFREPL;
-  const ctx = { config: {}, t: (id) => id };
-  Object.assign(ctx, ns.createDom(ctx));
-  Object.assign(ctx, ns.createClauses(ctx));
-  const shown = ctx.markedLines([
-    { text: "n は k でない" },
-    { text: "ある T の x について (n' は x かつ x は空)", exists: "ある T の x について", body: [{ text: "n' は x" }, { text: "x は空" }] },
-  ], ctx.namesOf(["n"], null), "かつ");
-  const lines = [...shown.children];
-  assert.equal(lines[0].textContent, "n は k でない");
-  assert.equal(lines[1].firstChild.textContent, "かつ");
-  assert.equal(lines[1].querySelector(".head").textContent, "ある T の x について");
-  const body = [...lines[1].querySelector(".body").children];
-  assert.deepEqual(body.map((l) => l.textContent), ["norigin.after は x", "かつx は空"]);
-  assert.equal(body[0].querySelector(".var").textContent, "n");
+  const page = await Page.open("tools/replweb/testdata/exists.puml", "exists.svg", { args: ["-prose", "en=tools/replweb/testdata/exists_prose.puml"] });
+  await page.click(page.doc.querySelector("[data-part=controls] button.go-on"));
+  await page.details();
+  const guard = page.choice("pick").querySelector(".marked > .conjunct");
+  assert.equal(guard.querySelector(".head").textContent, "for some x of Item,");
+  assert.deepEqual([...guard.querySelectorAll(".body > .conjunct")].map((l) => l.textContent), ["x is on the shelf", "andx is not taken"]);
 });
 
 test("a value of a type whose values are known is picked from a list", async () => {
