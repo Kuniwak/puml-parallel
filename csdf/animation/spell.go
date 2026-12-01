@@ -58,14 +58,28 @@ func PhrasesOf(lang string) (Phrases, bool) {
 // Languages are the names of the languages there are phrases of, sorted.
 func Languages() []string { return slices.Sorted(maps.Keys(byLanguage)) }
 
+// Spelled is a clause spelled in some words: as one text (TextOf) and as
+// its conjuncts, one to a line (SpellConjuncts).
+type Spelled struct {
+	Text  string     `json:"text"`
+	Lines []Conjunct `json:"lines"`
+}
+
+// SpellClause is c spelled in w both as one text and as its conjuncts; a
+// variable an ∃ binds is named apart from avoid.
+func SpellClause(c clause.And, w Phrases, avoid map[string]bool) (Spelled, error) {
+	conjuncts, err := SpellConjuncts(c, w, avoid)
+	if err != nil {
+		return Spelled{}, err
+	}
+	return Spelled{Text: TextOf(c, conjuncts, w), Lines: conjuncts}, nil
+}
+
 // SpellText is c spelled in w as one text, its conjuncts joined by w's
 // And, or "(none)", as ClauseText writes it, for a clause of no conjunct.
 func SpellText(c clause.And, w Phrases, avoid map[string]bool) (string, error) {
-	conjuncts, err := SpellConjuncts(c, w, avoid)
-	if err != nil {
-		return "", err
-	}
-	return TextOf(c, conjuncts, w), nil
+	spelled, err := SpellClause(c, w, avoid)
+	return spelled.Text, err
 }
 
 // TextOf is c, whose conjuncts SpellConjuncts spells in w as conjuncts, as
