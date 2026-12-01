@@ -10,9 +10,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/inprocess"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 )
 
 // nextOptions are the arguments of csdfbmc next the executable takes.
@@ -95,31 +93,6 @@ func mainNext(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, mo
 		fmt.Fprintf(stderr, "csdfbmc next: %v\n", err)
 		return 2
 	}
-	WriteCandidates(stdout, cs)
+	inprocess.WriteCandidates(stdout, cs)
 	return 0
-}
-
-// WriteCandidates writes cs as csdfbmc next prints them:
-// {"candidates": [{"params": {...}, "values": [...]}, ...]}, each value as
-// csdfbmc.values.encode carries it.
-func WriteCandidates(w io.Writer, cs []explore.Candidate) {
-	var b strings.Builder
-	b.WriteString(`{"candidates": [`)
-	for i, c := range cs {
-		sep(&b, i)
-		b.WriteString(`{"params": {`)
-		for j, p := range c.Params {
-			sep(&b, j)
-			b.WriteString(value.QuoteJSON(p.Name) + ": ")
-			value.WriteJSON(&b, p.Value)
-		}
-		b.WriteString(`}, "values": [`)
-		for j, v := range c.Values {
-			sep(&b, j)
-			value.WriteJSON(&b, v)
-		}
-		b.WriteString("]}")
-	}
-	b.WriteString("]}\n")
-	io.WriteString(w, b.String())
 }
