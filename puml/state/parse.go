@@ -104,7 +104,7 @@ func (p *parser) statement() error {
 		if !ok {
 			return errorAt(pos, "the note is anchored to %s, which no line before it writes", m[2])
 		}
-		n := &Note{Side: m[1], Of: of, Scope: p.scope(), Pos: pos}
+		n := &Note{Side: Side(m[1]), Of: of, Scope: p.scope(), Pos: pos}
 		if strings.Contains(text, ":") && m[3] != "" {
 			n.Lines = strings.Split(m[3], `\n`)
 		} else if err := p.noteBody(n); err != nil {
@@ -114,7 +114,7 @@ func (p *parser) statement() error {
 		return nil
 	}
 	if m := sideNote.FindStringSubmatch(text); m != nil {
-		n := &Note{Side: m[1], Scope: p.scope(), Pos: pos}
+		n := &Note{Side: Side(m[1]), Scope: p.scope(), Pos: pos}
 		if err := p.noteBody(n); err != nil {
 			return err
 		}

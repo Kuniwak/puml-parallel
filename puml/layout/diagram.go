@@ -404,11 +404,11 @@ func (b *builder) scope(s *state.Scope) placed {
 
 // sideOf is where along or across the ranks a note on side of its state
 // goes.
-func (b *builder) sideOf(side string) string {
+func (b *builder) sideOf(side state.Side) string {
 	if b.f.lr {
-		return map[string]string{"top": "before", "bottom": "after", "left": "rankBefore", "right": "rankAfter"}[side]
+		return map[state.Side]string{state.SideTop: "before", state.SideBottom: "after", state.SideLeft: "rankBefore", state.SideRight: "rankAfter"}[side]
 	}
-	return map[string]string{"left": "before", "right": "after", "top": "rankBefore", "bottom": "rankAfter"}[side]
+	return map[state.Side]string{state.SideLeft: "before", state.SideRight: "after", state.SideTop: "rankBefore", state.SideBottom: "rankAfter"}[side]
 }
 
 // placeFloating puts the floating notes beside what out draws: to its
@@ -444,16 +444,18 @@ func (b *builder) placeAtSide(out *placed, n *state.Note) {
 	w, h := notePhysicalSize(n)
 	box := Rect{X: max(0, (out.w-w)/2), Y: max(0, (out.h-h)/2), W: w, H: h}
 	switch n.Side {
-	case "left":
+	case state.SideLeft:
 		out.shift(w+noteGap, 0)
 		box.X = 0
-	case "right":
+	case state.SideRight:
 		box.X = out.w + noteGap
-	case "top":
+	case state.SideTop:
 		out.shift(0, h+noteGap)
 		box.Y = 0
-	default:
+	case state.SideBottom:
 		box.Y = out.h + noteGap
+	default:
+		panic(fmt.Sprintf("a note on no side: %q", n.Side))
 	}
 	out.notes = append(out.notes, b.note(n, box, nil))
 	out.w, out.h = max(out.w, box.X+box.W), max(out.h, box.Y+box.H)

@@ -34,10 +34,10 @@ func summary(d *Diagram) []string {
 		for _, n := range s.Notes {
 			head := indent + "note " + n.ID
 			if n.Side != "" {
-				head = indent + "note " + n.Side
+				head = indent + "note " + string(n.Side)
 			}
 			if n.Of != nil {
-				head = indent + "note " + n.Side + " of " + n.Of.ID
+				head = indent + "note " + string(n.Side) + " of " + n.Of.ID
 			}
 			out = append(out, head+" "+strings.Join(n.Lines, "|"))
 		}

@@ -20,6 +20,16 @@ const (
 	LeftToRight Direction = "LR"
 )
 
+// Side is a side of a state or of the diagram a note is on.
+type Side string
+
+const (
+	SideLeft   Side = "left"
+	SideRight  Side = "right"
+	SideTop    Side = "top"
+	SideBottom Side = "bottom"
+)
+
 // Diagram is a state diagram as written.
 type Diagram struct {
 	Title     string
@@ -103,7 +113,7 @@ type Edge struct {
 // anchored to the Side of a state. Its lines are Creole.
 type Note struct {
 	ID    string
-	Side  string
+	Side  Side
 	Of    *State
 	Lines []string
 	Scope *Scope
