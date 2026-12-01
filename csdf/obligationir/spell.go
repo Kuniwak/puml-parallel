@@ -85,6 +85,9 @@ type Symbol struct {
 	// Kind is what the symbol is: an atom, a function, a field, the index of
 	// a map, a type or a csdf_* predicate, as the Kind* constants say.
 	Kind SymbolKind
+	// Primed says, of an atom, which of its arguments are values after the
+	// step: those that are in any formula reading it.
+	Primed []bool
 }
 
 // SymbolKind is what a Symbol is.
@@ -116,6 +119,11 @@ func Symbols(types []string, fs ...logic.Tree) ([]Symbol, error) {
 		if t, ok := found[s.Name]; ok && (t.Arity != s.Arity || t.Kind != s.Kind || t.Pred != s.Pred) && conflict == nil {
 			conflict = fmt.Errorf("obligationir.Symbols: %s is read with %d and with %d arguments", s.Name, t.Arity, s.Arity)
 		}
+		if t, ok := found[s.Name]; ok && len(t.Primed) == len(s.Primed) {
+			for i, p := range t.Primed {
+				s.Primed[i] = s.Primed[i] || p
+			}
+		}
 		found[s.Name] = s
 	}
 	for _, typ := range types {
@@ -146,7 +154,11 @@ func Symbols(types []string, fs ...logic.Tree) ([]Symbol, error) {
 		switch t.Op {
 		case logic.OpAtom:
 			if t.Quoted {
-				add(Symbol{Name: AtomName(t.Name), Text: t.Name, Arity: len(t.Terms), Pred: true, Kind: KindAtom})
+				primed := make([]bool, len(t.Terms))
+				for i, a := range t.Terms {
+					primed[i] = isPrimed(a)
+				}
+				add(Symbol{Name: AtomName(t.Name), Text: t.Name, Arity: len(t.Terms), Pred: true, Kind: KindAtom, Primed: primed})
 			} else {
 				add(Symbol{Name: PredName(t.Name, len(t.Terms)), Arity: len(t.Terms), Pred: true, Kind: KindBuiltin})
 			}
@@ -178,6 +190,18 @@ func Symbols(types []string, fs ...logic.Tree) ([]Symbol, error) {
 		return strings.Compare(a.Name, b.Name)
 	})
 	return out, nil
+}
+
+// isPrimed reports whether t is a value after the step: a path from a
+// primed variable (obligation.Var).
+func isPrimed(t logic.TermTree) bool {
+	switch t.Op {
+	case logic.TermVar:
+		return strings.HasSuffix(t.Name, "'")
+	case logic.TermIndex, logic.TermField:
+		return isPrimed(t.Args[0])
+	}
+	return false
 }
 
 // relativized reports whether a quantifier over typ is restricted to the

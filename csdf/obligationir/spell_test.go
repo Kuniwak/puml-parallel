@@ -163,6 +163,26 @@ func TestTheIdentifiersOfTwoKindsNeverMeet(t *testing.T) {
 	}
 }
 
+func TestSymbolsSayWhichArgumentsOfAnAtomAreValuesAfterTheStep(t *testing.T) {
+	// Setup: an atom of a value after the step, one of a path from it, one
+	// before it, and a literal; and the same atom read where the last is
+	// after the step too.
+	f := logic.TreeOf(logic.And(
+		logic.Pred("$_0 $_1 $_2 $_3", true, logic.Var("x'"), logic.Field(logic.Var("r'"), "a"), logic.Var("x"), logic.Literal("1")),
+		logic.Pred("$_0 $_1 $_2 $_3", true, logic.Var("x"), logic.Var("y"), logic.Var("x"), logic.Var("z'"))))
+
+	// Execute
+	syms, err := obligationir.Symbols(nil, f)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]bool{true, true, false, true}, syms[0].Primed); diff != "" {
+		t.Errorf("primed mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func TestSymbolsRefusesOneNameOfTwoArities(t *testing.T) {
 	// Setup: one atom text read with one hole and with two.
 	one := logic.TreeOf(logic.Pred("p", true, logic.Var("x")))
