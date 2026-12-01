@@ -94,10 +94,12 @@ function open(html, { url = "http://localhost/page.html", beforeParse } = {}) {
 // for the start values and next otherwise, the latter after delayMs and
 // exiting with nextCode (a code other than 0 is a failed asking): the
 // page calls it synchronously, so the delay holds up the page as a slow
-// checker does.
-function fakeChecker({ initial, next, delayMs = 0, nextCode = 0 }) {
+// checker does. It calls record with the edge (--edge) of every next it
+// is asked for, in the order asked.
+function fakeChecker({ initial, next, delayMs = 0, nextCode = 0, record }) {
   const run = (args) => {
     const start = args.includes("--initial");
+    if (!start) record(Number(args[args.indexOf("--edge") + 1]));
     const until = Date.now() + (start ? 0 : delayMs);
     while (Date.now() < until);
     const candidates = start ? initial : next;

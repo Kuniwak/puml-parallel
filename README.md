@@ -1793,7 +1793,8 @@ faint when it refused them all; until the checker has answered for each of
 them it reads `…/123`, and a transition not answered for yet is marked as
 being checked rather than as one that can or cannot be taken. A transition the
 checker failed to answer for is counted as not refused, as one it was not
-asked of is. The page runs `csdfbmc next`
+asked of is. The checker is asked of the transitions of a group
+the user opens before the rest. The page runs `csdfbmc next`
 in Python compiled to WebAssembly ([Pyodide](https://pyodide.org)), which it
 loads when it opens from `-pyodide URL` (a pinned release on the jsDelivr CDN
 by default; give a directory of your own to serve it yourself). It carries

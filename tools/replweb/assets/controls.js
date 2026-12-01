@@ -27,6 +27,7 @@
   function createControls(ctx) {
     const { app, sess, session } = ctx;
     const admitsOf = (...args) => ctx.admitsOf(...args);
+    const askFirst = (...args) => ctx.askFirst(...args);
     const cancelChoice = (...args) => ctx.cancelChoice(...args);
     const changesOf = (...args) => ctx.changesOf(...args);
     const changesTable = (...args) => ctx.changesTable(...args);
@@ -248,6 +249,7 @@
       box.addEventListener("toggle", () => {
         if (opening) { opening = false; return; }
         app.openGroups.set(key, box.open);
+        if (box.open) askFirst(transitions);
         if (box.open) fillOnce();
         if (box.open && onOpen) onOpen();
       });

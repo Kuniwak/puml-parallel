@@ -4,6 +4,23 @@
 (function (ns) {
   "use strict";
 
+  // admitsKey is the key of the transition of index out of the state s,
+  // by which the session keeps what the checker says of it.
+  function admitsKey(s, index) {
+    return JSON.stringify(s) + "#" + index;
+  }
+
+  // nextToAsk is the transition out of the state the view v is at that the
+  // checker is to be asked of next, given the answers admits and the keys
+  // first of the transitions the user is shown, latest first: the first of
+  // those not answered for yet, else the first not answered for in their
+  // order; none when every one is answered for.
+  function nextToAsk(v, admits, first) {
+    const unanswered = (v.transitions || []).filter((tr) => !admits.has(admitsKey(v.state, tr.index)));
+    const shown = first.map((k) => unanswered.find((tr) => admitsKey(v.state, tr.index) === k)).find((tr) => tr);
+    return shown || unanswered[0];
+  }
+
   // createSession makes the session state of an animator, whose steps
   // tell hooks what they do:
   //   describe(resp) is the text of the error a response answers;
@@ -34,6 +51,9 @@
       // "none" or "some", or "unknown" when the asking failed; a transition
       // not answered for yet is not there.
       admits: new Map(),
+      // first are the transitions the user is shown, by their admitsKey,
+      // which the checker is asked of before the rest (askFirst).
+      first: [],
       // familyLabels are the labels of the local states of each family, by
       // map, as the views give them.
       familyLabels: new Map(),
@@ -55,15 +75,12 @@
       const read = await send({ command: "read" });
       if (!read.ok) { failed(read); return; }
       state.view = read.data;
+      state.first = [];
       for (const fv of read.data.families || []) state.familyLabels.set(fv.map, fv.labels || {});
       const history = await send({ command: "history" });
       state.history = history.ok ? history.data.history || [] : [];
       hooks.changed();
       checkAdmits();
-    }
-
-    function admitsKey(s, index) {
-      return JSON.stringify(s) + "#" + index;
     }
 
     // checkAdmits asks the checker, one transition at a time and after the
@@ -72,11 +89,12 @@
     async function checkAdmits() {
       const v = state.view;
       if (!asksAdmits(v)) return;
-      for (const tr of v.transitions || []) {
-        const key = admitsKey(v.state, tr.index);
-        if (state.admits.has(key)) continue;
+      for (;;) {
         await new Promise((resolve) => setTimeout(resolve, 0));
         if (state.view !== v) return;
+        const tr = nextToAsk(v, state.admits, state.first);
+        if (!tr) return;
+        const key = admitsKey(v.state, tr.index);
         const resp = await send({ command: "suggest", index: tr.index });
         if (state.view !== v) return;
         const answered = resp.ok && resp.data && Array.isArray(resp.data.suggestions);
@@ -84,6 +102,13 @@
         state.admits.set(key, admits);
         hooks.admitted(tr, admits);
       }
+    }
+
+    // askFirst has the checker asked of transitions, which the user is
+    // shown, before those it has not asked of yet, the latest shown first.
+    function askFirst(transitions) {
+      const keys = transitions.map((tr) => admitsKey(state.view.state, tr.index));
+      state.first = [...keys, ...state.first.filter((k) => !keys.includes(k))];
     }
 
     // asksAdmits says whether the checker is asked of the transitions out
@@ -259,11 +284,11 @@
     }
 
     return {
-      state, open, reset, refresh, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
+      state, open, reset, refresh, askFirst, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
       canGoToStart, canGoBack, chainOf, originOf, pathReport, fail,
     };
   }
 
   ns.createSession = createSession;
-  if (typeof module === "object" && module.exports) module.exports = { createSession };
+  if (typeof module === "object" && module.exports) module.exports = { createSession, nextToAsk, admitsKey };
 })(globalThis.CSDFREPL = globalThis.CSDFREPL || {});

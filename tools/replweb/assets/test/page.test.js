@@ -177,7 +177,7 @@ test("a promoted diagram offers its blocks and groups the transitions by family"
 
 // A checker that suggests {} to start with and, 20 ms after it is asked,
 // no values after any transition.
-const SAYING_NONE = fakeChecker({ initial: [{ params: {}, values: [{}] }], next: [], delayMs: 20 });
+const SAYING_NONE = fakeChecker({ initial: [{ params: {}, values: [{}] }], next: [], delayMs: 20, record: () => {} });
 
 test("a group of the list stays as the user left it while the checker refuses its transitions, counting those not refused among all it holds, faint when none is left", async () => {
   // Setup
@@ -212,7 +212,7 @@ for (const [name, checker, settled, count, group, button] of [
     // Setup
     const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg", {
       args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"],
-      beforeParse: fakeChecker({ initial: [{ params: {}, values: [{}] }], ...checker }),
+      beforeParse: fakeChecker({ initial: [{ params: {}, values: [{}] }], record: () => {}, ...checker }),
     });
     await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
 
@@ -234,6 +234,71 @@ for (const [name, checker, settled, count, group, button] of [
     }
   });
 }
+
+// A promoted diagram of 21 local edges, one item at each state its edges
+// leave but the first: too many transitions for its groups to start open.
+const MANY = ["tools/replweb/testdata/many.puml", "many.svg"];
+const MANY_START = [{ params: {}, values: [{ i1: { at: "itemB", fields: {} }, i2: { at: "itemC", fields: {} } }] }];
+
+// openedMany is the page of MANY after its start values, asked by
+// checker, with its outer group opened by the user, and the inner groups
+// it shows, none of them open yet.
+async function openedMany(checker) {
+  const page = await Page.open(...MANY, {
+    args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"],
+    beforeParse: fakeChecker({ initial: MANY_START, ...checker }),
+  });
+  await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
+  page.byId("suggestion-0").click();
+  const outer = () => page.doc.querySelector("[data-part=controls] .groups > details.group");
+  await waitFor(() => outer(), "the list of transitions", { window: page.window });
+  outer().open = true;
+  const inner = () => [...outer().querySelectorAll(":scope > .group-body > details.group")];
+  await waitFor(() => inner().length > 0, "the inner groups", { window: page.window });
+  return { page, inner: inner() };
+}
+
+test("a closed group the user opens while the checker answers says in its summary what its buttons say", async () => {
+  // Setup
+  const { page, inner } = await openedMany({ next: [], delayMs: 20, record: () => {} });
+  assert.equal(inner.length, 21);
+  assert.equal(inner.some((g) => g.open), false);
+  const group = inner[inner.length - 1];
+  const count = () => group.querySelector(":scope > summary .count").textContent;
+  assert.match(count(), /^…\/1$/);
+
+  // Execute
+  group.open = true;
+  await waitFor(() => group.querySelector("button.choice"), "the transitions of the group", { window: page.window });
+
+  // Assert
+  const agree = () => count().startsWith("…") === group.querySelector("button.choice").classList.contains("checking");
+  for (;;) {
+    assert.ok(agree(), count() + " " + group.querySelector("button.choice").className);
+    if (count() === "0/1") break;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+});
+
+test("a closed group the user opens has its transitions asked of before the others not answered for yet", async () => {
+  // Setup
+  const asked = [];
+  const { page, inner } = await openedMany({ next: [], delayMs: 20, record: (edge) => asked.push(edge) });
+  const group = inner[inner.length - 1];
+  const index = () => Number(group.querySelector("[data-transition]").dataset.transition);
+  const before = asked.length;
+  assert.ok(before + 1 < inner.length - 1, "too many asked of before the group opens to tell the order: " + before);
+
+  // Execute
+  group.open = true;
+  await waitFor(() => group.querySelector("[data-transition]"), "the transitions of the group", { window: page.window });
+  await waitFor(() => asked.includes(index()), "the group's transition asked of", { window: page.window });
+
+  // Assert
+  // The checker may be past choosing what it asks next when the group is
+  // opened: then that one comes first.
+  assert.ok(asked.indexOf(index()) <= before + 1, "asked " + asked.join(",") + " of " + index() + ", " + before + " asked before");
+});
 
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
   args: ["-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
