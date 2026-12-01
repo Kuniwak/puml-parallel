@@ -256,7 +256,7 @@ func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options, s
 	}
 	opts.MaxStates = ex.bound()
 	if symmetric {
-		opts.Symmetry = &explore.Symmetry{TellsApart: side.Symmetric, ModuleTellsApart: side.ModuleSymmetric}
+		opts.Symmetry = &explore.Symmetry{TellsApart: side.Symmetric, ModuleTellsApart: side.ModuleSymmetric, EnvironmentTellsApart: explore.ReadsNoBody}
 	}
 	r, err := explore.Run(m, checks, explore.Cached(side), opts)
 	if err != nil {
@@ -408,7 +408,7 @@ func TestRunRefusesSymmetryAsCsdfbmcRefusesIt(t *testing.T) {
 
 			// Execute
 			_, err = explore.Run(m, checks, explore.Cached(side), explore.Options{MaxStates: ex.bound(),
-				Symmetry: &explore.Symmetry{TellsApart: side.Symmetric, ModuleTellsApart: side.ModuleSymmetric}})
+				Symmetry: &explore.Symmetry{TellsApart: side.Symmetric, ModuleTellsApart: side.ModuleSymmetric, EnvironmentTellsApart: explore.ReadsNoBody}})
 
 			// Assert
 			var se *explore.SymmetryError

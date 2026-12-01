@@ -64,12 +64,11 @@ class Glue:
         return bool(self._eval(source, dict(zip(names, values))))
 
     def atom_symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]],
-                       holding: dict | None = None) -> str | None:
+                       holding: dict) -> str | None:
         """How the atom tells two IDs of a group apart, its arguments params
         ranging over them and maps keyed by them, holding saying more of
         what may hold one (the protocol's symmetric request), or None."""
         source, names = _atom_source(atom)
-        holding = holding or {}
 
         def named(key):
             return None if key not in holding else {names[i] for i in holding[key]}

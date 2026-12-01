@@ -288,7 +288,7 @@ Handle = Callable[[dict], dict]
 AtomSymmetric = Callable[[dict, list[int], list[int], list[list[str]], dict], "str | None"]
 
 
-def NO_SYMMETRIC(atom: dict, params: list[int], maps: list[int], groups: list[list[str]], holding: dict | None = None) -> str | None:
+def NO_SYMMETRIC(atom: dict, params: list[int], maps: list[int], groups: list[list[str]], holding: dict) -> str | None:
     """The symmetric of a glue that does not answer it: atom_handler leaves it
     out of hello's supports and refuses the request."""
     raise EvaluatorError("this glue does not answer symmetric")
@@ -539,7 +539,7 @@ class ClientLike(Protocol):
 
     def guard(self, atom: dict, values: list[list]) -> list[bool]: ...
     def post(self, atom: dict, values: list[list]) -> list[list[list]]: ...
-    def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]], holding: dict | None = None) -> str | None: ...
+    def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]], holding: dict) -> str | None: ...
     def inputs(self, function: str, values: list[list]) -> list[list[list]]: ...
     def close(self) -> None: ...
 
@@ -614,10 +614,10 @@ class Client:
             raise self._malformed({"op": "post", "atom": atom}, results, "a post is a list of lists of values per list of values")
         return results
 
-    def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]], holding: dict | None = None) -> str | None:
+    def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]], holding: dict) -> str | None:
         """How the atom tells two IDs of a group apart, or None when it does
         not; params and maps are indices of its arguments."""
-        request = {"op": "symmetric", "atom": atom, "params": params, "maps": maps, "groups": groups, **(holding or {})}
+        request = {"op": "symmetric", "atom": atom, "params": params, "maps": maps, "groups": groups, **holding}
         if "symmetric" not in self.supports:
             raise EvaluatorError(f"the {self.language} glue does not answer symmetric, which was asked of the atom {shown_atom(atom)}")
         answer = self._request(request)
@@ -704,7 +704,7 @@ class Validating:
                                          f"which does not give {want} value after the step, one per primed argument")
         return results
 
-    def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]], holding: dict | None = None) -> str | None:
+    def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]], holding: dict) -> str | None:
         return self.inner.symmetric(atom, params, maps, groups, holding)
 
     def inputs(self, function: str, values: list[list]) -> list[list[list]]:

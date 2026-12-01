@@ -734,22 +734,20 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 		return nil
 	}
 	checked[key] = true
-	if sy.environment != nil {
-		kinds := make([]Kind, len(args))
-		for i, a := range args {
-			kinds[i] = sy.kind(a, types, checks, nameTypes)
-		}
-		h := holdingOf[int](sy, nil, nil, nil, nil)
-		why, read, err := sy.environment(name, kinds, h.Fields, h.ScalarFields, sy.groups)
-		if err != nil {
-			return err
-		}
-		if why != "" {
-			return symmetryErrorf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the function", repr(name), why)
-		}
-		if read {
-			return nil
-		}
+	kinds := make([]Kind, len(args))
+	for i, a := range args {
+		kinds[i] = sy.kind(a, types, checks, nameTypes)
+	}
+	h := holdingOf[int](sy, nil, nil, nil, nil)
+	why, read, err := sy.environment(name, kinds, h.Fields, h.ScalarFields, sy.groups)
+	if err != nil {
+		return err
+	}
+	if why != "" {
+		return symmetryErrorf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the function", repr(name), why)
+	}
+	if read {
+		return nil
 	}
 	domains := make([][]*value.Value, len(args))
 	for i, a := range args {

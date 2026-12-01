@@ -312,7 +312,7 @@ from csdfbmc.formal import definitions, function_tells_apart
 out = {}
 for name, c in json.load(sys.stdin).items():
     fn = ast.parse(c["Python"]).body[0].value
-    how = function_tells_apart(fn, [k or None for k in c["Kinds"]], [frozenset(["a", "b"])], definitions([ast.parse(c["PythonDefs"])]), [])
+    how = function_tells_apart(fn, [k or None for k in c["Kinds"]], [frozenset(["a", "b"])], definitions([ast.parse(c["PythonDefs"])]), fields=[], scalar_fields=[])
     out[name] = how is not None
 json.dump(out, sys.stdout)
 `)

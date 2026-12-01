@@ -82,8 +82,7 @@ def definitions(trees) -> dict[str, ast.FunctionDef]:
 
 
 def tells_apart(tree: ast.AST, params: set[str], maps: set[str], groups: list[frozenset],
-                defs: dict[str, ast.FunctionDef] | None = None, fields=None, valued=None, scalars=None,
-                scalar_fields=None, records=None) -> tuple[int, str] | None:
+                defs: dict[str, ast.FunctionDef], *, fields, valued, scalars, scalar_fields, records) -> tuple[int, str] | None:
     """Where and how tree tells two IDs of a group apart, the params ranging
     over them and the maps keyed by them; None when it does not.
 
@@ -107,7 +106,9 @@ def tells_apart(tree: ast.AST, params: set[str], maps: set[str], groups: list[fr
     None); and what is built of them. A call of a definition, one of defs,
     gives what may hold an ID when what it returns may, given what its
     arguments may hold; its body is read by these rules, a recursion to a
-    fixed point. A refusal names the expression and why what it reads may
+    fixed point. None for fields, valued, scalars, scalar_fields or
+    records is a table the request left out, taken at its safe side. A
+    refusal names the expression and why what it reads may
     hold an ID."""
     env = {}
     for m in maps:
@@ -122,17 +123,17 @@ def tells_apart(tree: ast.AST, params: set[str], maps: set[str], groups: list[fr
             env[p] = Held(p, SCALAR, f"{p} may be an ID" + ("" if scalars is not None else ", as nothing says not"))
         else:
             env[p] = Held(p, CARRY, f"{p} may hold an ID")
-    return _Reader(groups, defs or {}, fields, scalar_fields).tells(tree, env)
+    return _Reader(groups, defs, fields, scalar_fields).tells(tree, env)
 
 
 def function_tells_apart(fn: ast.FunctionDef | ast.Lambda, kinds: list, groups: list[frozenset],
-                         defs: dict[str, ast.FunctionDef] | None = None, fields=None, scalar_fields=None) -> str | None:
+                         defs: dict[str, ast.FunctionDef], *, fields, scalar_fields) -> str | None:
     """How the function fn tells two IDs of a group apart, its parameters
     holding what kinds says in order (SCALAR, CARRY, RECORDS, MAP, VALUED,
     RECORD_VALUED or None), read by the rules of tells_apart; None when it
     does not."""
     params = [a.arg for a in fn.args.posonlyargs + fn.args.args]
-    return _Reader(groups, defs or {}, fields, scalar_fields)._summary_of(fn, tuple(zip(params, kinds)))[0]
+    return _Reader(groups, defs, fields, scalar_fields)._summary_of(fn, tuple(zip(params, kinds)))[0]
 
 
 def _join(found, name=None, why=None) -> Held | None:

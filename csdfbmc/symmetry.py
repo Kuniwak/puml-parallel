@@ -342,8 +342,8 @@ class Symmetry:
         body = _body(given, checks)
         if body is not None:
             fn, defs = body
-            how = formal.function_tells_apart(fn, [self._kind(a, types, checks) for a in args], self.groups, defs, sorted(self.fields),
-                                              sorted(self.scalar_fields & self.fields))
+            how = formal.function_tells_apart(fn, [self._kind(a, types, checks) for a in args], self.groups, defs, fields=sorted(self.fields),
+                                              scalar_fields=sorted(self.scalar_fields & self.fields))
             if how is not None:
                 raise ValueError(f"the function of the environment {name!r} given in ENVIRONMENT tells the symmetric IDs apart: {how}; "
                                  "drop its type from SYMMETRIC or change the function")
@@ -416,7 +416,7 @@ class Symmetry:
 
 
 def module_tells_apart(checks: Checks, params: set[str], maps: set[str], groups: list[frozenset],
-                       holding: dict | None = None) -> str | None:
+                       holding: dict) -> str | None:
     """Where and how the source of the checks module tells two IDs of a
     group apart, the names params holding them and the maps keyed by them,
     holding saying more of what may hold one (the protocol's
@@ -424,7 +424,6 @@ def module_tells_apart(checks: Checks, params: set[str], maps: set[str], groups:
     refused: nothing could be read of it."""
     if not checks.sources:
         raise ValueError("--symmetry reads the checks module to check SYMMETRIC, and none was given as source")
-    holding = holding or {}
     trees = [(path, ast.parse(source, filename=path)) for path, source in checks.sources]
     defs = formal.definitions(tree for _, tree in trees)
     for path, tree in trees:

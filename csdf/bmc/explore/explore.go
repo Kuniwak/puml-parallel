@@ -59,9 +59,14 @@ type EnvironmentTellsApart func(fn string, kinds []Kind, fields, scalarFields []
 // Kind is what an argument may hold an ID as (gosymmetry.Kind).
 type Kind = gosymmetry.Kind
 
-// Symmetry is what symmetry reduction asks of the glue's language;
-// EnvironmentTellsApart may be nil, and every function of the environment
-// is then tried on its values.
+// ReadsNoBody is the EnvironmentTellsApart of a glue that reads no body
+// of a function of the environment: every one is tried on its values.
+func ReadsNoBody(string, []Kind, []string, []string, [][]string) (why string, read bool, err error) {
+	return "", false, nil
+}
+
+// Symmetry is what symmetry reduction asks of the glue's language; a glue
+// that reads no body of a function of the environment gives ReadsNoBody.
 type Symmetry struct {
 	TellsApart            TellsApart
 	ModuleTellsApart      ModuleTellsApart
