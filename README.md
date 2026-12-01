@@ -1183,7 +1183,12 @@ any value. A field of a type `TYPES` has not is refused, bound or not.
 
 The checker relies on a precondition: a clause, an atom or environment
 function of a glue, and the arguments of a builtin are pure and raise
-nothing. A model that breaks it has no defined result. A step is then
+nothing. A model that breaks it has no defined result. Next-state and
+input functions are under it too, and so are the uses of them that break
+the semantics, such as telling IDs apart, reading beyond their inputs or
+narrowing a field another process sends; the tools check what they
+cheaply can and forbid none of them (docs/NEXT_STATE_FUNCTIONS.md,
+Precondition). A step is then
 taken for exactly the values evaluating the guard in full holds of, but
 which conjuncts and terms are evaluated, and in what order, is not
 guaranteed: a membership or an `∃` may draw values before a conjunct

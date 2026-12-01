@@ -55,12 +55,98 @@ A CSDF recording no mode is in predicate mode, so every existing diagram
 stays as it is. Recording the mode makes it part of the representation
 (P12): a composing tool and the checker cannot read one post in two ways.
 
-An edge names its next-state function function; the parser elaborates the name to
-`@apply` (Next-state terms), and every tool writes that expanded
-`@apply(…)` form in the CSDF it outputs, so a reader of the CSDF needs no
-declaration order to read it. The declarations `unchanged` and `copies`
-are directive lines in the style of the existing `CSDF-…` directives
-(docs/SYNTAX.md).
+The grammar of naming the functions and of the declarations is below
+(Grammar).
+
+### Grammar
+
+The tools never parse glue code. Every addition below is a name of a glue
+function in a slot the tools already have, or a directive line in the
+style of `CSDF-OBSERVE` (docs/SYNTAX.md); the edge grammar (`edgeDecl`,
+`startEdgeDecl`) is unchanged.
+
+**An edge naming its next-state function.** In next-state-func mode the
+post slot of an edge holds one name, the glue function:
+
+```
+idle --> busy : start?job ; true ; Begin
+busy --> idle : finish!result ; true ; Finish
+[*] --> idle : Init
+```
+
+`post` stays `*textElement`; the mode, not the text, says it is a name. In
+next-state-func mode a post that is not one `name` is refused, naming the
+edge. A start edge's function receives no state and no field and returns
+the initial states. An edge of a process with state variables and no post is refused in
+next-state-func mode, naming the edge: in predicate mode an omitted post
+lets every variable range over its type, and a next-state function has
+no such default (no frame rule), so the author names a function. The
+parser elaborates `Begin` on the first edge above to
+
+```
+@apply(Begin; v₁, …, vₙ, job; v₁', …, vₙ')
+```
+
+with v₁ … vₙ the process's state variables in declaration order. The
+sent fields the function gives are not declared: they are exactly the
+sent fields of the event that name no state variable (Fields), in the
+order of the event. A composing tool writes only the `@apply(…)` form,
+and reads either.
+
+**An edge naming an input function.** An input function is written in
+the guard, as the conjunct its meaning is (Input functions):
+
+```
+idle --> busy : start?job?prio ; @inputs(Jobs; job, prio) ∧ ${prio} > 0 ; Begin
+```
+
+`@inputs(G; f₁, …, fₖ)` says that the received fields f₁ … fₖ, in that
+order, are among the valuations G returns from the state before the
+step; G is given every state variable in declaration order, as for
+`transform`. It is one builtin of the clause language (docs/CLAUSE_DESIGN.md,
+Sketch of the syntax), like `@at`: the tools read its function name and
+its fields as free names (P2), rename the fields like any name (P3), and
+never read G. It is allowed in both post modes. On one edge:
+
+- each fᵢ is a received field of the event; a sent field, a state
+  variable or a name given twice is refused;
+- it is a top-level conjunct of the guard, not under ¬, ∨ or ∃, since
+  only there does it restrict what the checker enumerates;
+- two `@inputs` conjuncts give disjoint fields. Composition may conjoin
+  `@inputs` of two sides that share a field; the two are then joined on
+  it (Input functions).
+
+The `@inputs` builtin is the tools', not a predicate of a glue, so it is
+not among the builtins to be deprecated, as `@at` is not.
+
+**`unchanged` and `copies`.** Declarations are directive lines of the
+diagram whose edges name the function, keyed by the function, in the
+style of `CSDF-OBSERVE`:
+
+```
+' CSDF-UNCHANGED Begin = total, last
+' CSDF-COPIES Finish = last ← count, prev ← current
+```
+
+```
+unchanged_line = unchanged_marker name *(HTAB / SP) "=" [*(HTAB / SP) var *(*(HTAB / SP) "," *(HTAB / SP) var)] *(HTAB / SP) LF
+unchanged_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-UNCHANGED" 1*(HTAB / SP)
+copies_line = copies_marker name *(HTAB / SP) "=" [*(HTAB / SP) copy *(*(HTAB / SP) "," *(HTAB / SP) copy)] *(HTAB / SP) LF
+copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-COPIES" 1*(HTAB / SP)
+copy = var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) var
+```
+
+`CSDF-UNCHANGED F = x, y` says that every state F returns holds x and y
+as they were before the step; `CSDF-COPIES F = x ← y` that every state F
+returns holds as x the value y had before the step. `<-` is `←`, as
+`->>` is `⇸`. The lines are matched as `observe_line` is: a marker
+followed by a tab or a space, outside an ignore region, and only tabs and
+spaces separate. A name declared twice for one function, a variable that
+is no state variable of the diagram, a function no edge of the diagram
+names, and a variable both unchanged and a copy target are refused. Each
+directive applies to every edge of the diagram naming the function. A
+composing tool renames the variables with the process and carries the
+lines into its output, as it carries `CSDF-OBSERVE`.
 
 ### Next-state functions
 
@@ -312,7 +398,8 @@ false.
 ### Protocol
 
 A next-state function is asked with one optional request of protocol 3, answered
-by a glue whose hello supports it:
+by a glue whose hello supports it. `edge` is the name of the function the
+edge names, `Begin` in `idle --> busy : start?job ; true ; Begin`:
 
 ```
 {"op": "transform", "edge": NAME, "values": [[VALUE, ...], ...]}
@@ -435,10 +522,97 @@ Consequences
   are to make both short.
 
 
+Precondition
+------------
+
+A next-state function and an input function are under the README
+precondition as a clause and an atom are: pure, raising nothing, and
+meaning only what they return for their inputs. Using them in a way that
+breaks the semantics is a breach of that precondition, with an
+implementation-defined result, and is the author's responsibility. Such
+uses include:
+
+- telling the IDs of a SYMMETRIC type apart, for example through an
+  instance's ID passed to a local next-state function, by ordering,
+  comparing with a literal or sorting;
+- reading or writing anything but the inputs given, so that a local
+  next-state function depends on other instances or on the global state
+  and breaks the separation of a local diagram from its promotion;
+- an impure function: one reading time, randomness, I/O or global state,
+  or writing anything;
+- returning a value outside its variable's or field's type;
+- an `unchanged` or `copies` declaration the function does not keep;
+- narrowing with an input function a field another process sends.
+
+The tools check only what they cheaply can (Lint) and never forbid a use
+by design: a check that finds nothing is no proof that the precondition
+holds.
+
+
+Lint
+----
+
+A lint is in three layers, by who can see the fault.
+
+### csdflint, without a glue
+
+Language-neutral, reading the diagrams and the names only:
+
+- an `@inputs` field another process sends in the composed model (the
+  diagrams given together, or a CSDF a composing tool wrote), which would
+  block a sync;
+- mixed modes: two diagrams, or a diagram and the option, recording
+  different post modes; a post that is not a name in next-state-func
+  mode; an `@apply` in predicate mode;
+- the names of a next-state function against the diagram: `CSDF-UNCHANGED`
+  and `CSDF-COPIES` naming a variable the diagram has not or a function
+  no edge names; `@inputs` naming a field the event does not receive, or
+  not at the top level of the guard; and, when the glue's pass is at hand
+  (`analysis`), its reads, unchanged and copies against the diagram's
+  variables, and its declarations contradicting it.
+
+### Delegated to the glue
+
+The optional `lint` request of protocol 3 is extended to functions, with
+the role saying which kind:
+
+```
+{"op": "lint", "function": NAME, "role": "next-state" | "inputs",
+ "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}
+-> {"ok": true}, or {"ok": false, "why": MESSAGE}
+```
+
+INDEX is a position in the inputs as `transform` gives them; `unchanged`
+and `copies` are the declarations, sent for a next-state function only.
+The glue answers as far as it can tell without values:
+
+- purity: no write to a global, no randomness, no time, no I/O; for the
+  Go glue, a static analysis in the style of go vet analyzers over the
+  function and what it calls;
+- symmetry breakers: an ordering comparison of IDs, an ID literal,
+  sorting or min/max by ID, as csdfbmc.formal refuses for Python;
+- the declared `unchanged` and `copies` against the variables the
+  function writes.
+
+A glue whose hello does not support `lint` is not asked, and these
+checks are skipped, as for atoms. The answer is advice, like the atom
+lint: `ok` is no proof.
+
+### At run time
+
+What only values show, the checker checks on the calls it makes and
+stops with the violation:
+
+- a value outside its type (Types);
+- a returned state breaking an `unchanged` or `copies` declaration;
+- a function telling IDs apart, tested by renaming sample inputs when
+  the check starts (Symmetry); a sample is no proof.
+
+
 Open questions
 --------------
 
-1. **Grammar.** The exact grammar of an edge naming its next-state
-   function, of an edge naming its input function and the fields it
-   gives, and of the `unchanged` and `copies` directive lines
-   (docs/SYNTAX.md).
+1. **Names across diagrams.** A function name is the glue's, one name
+   space for the model. Whether two diagrams composed together may name
+   two different functions alike, and so whether a composing tool
+   renames function names apart, is left until a model needs it.
