@@ -742,6 +742,35 @@
       "python_defs": "def F(r):\n    return 'field' in r\n",
       "go_defs": "func F(r *value.Value) *value.Value {\n\treturn Bool(In(Str(\"field\"), r))\n}",
       "tells": false
+    },
+    {
+      "name": "a definition passing an entry of a map of records it is given to another",
+      "python": "G(a, b, c, M, x)",
+      "go": "Truthy(G(a, b, c, M, x))",
+      "params": [
+        "x"
+      ],
+      "maps": [
+        "M"
+      ],
+      "fields": [
+        "parent",
+        "owner"
+      ],
+      "scalar_fields": [
+        "parent",
+        "owner"
+      ],
+      "valued": [
+        "M"
+      ],
+      "records": [
+        "M"
+      ],
+      "scalars": [],
+      "python_defs": "def H(r):\n    return 'name' in r and r['name'] == 'x'\n\n\ndef G(a, b, c, M, x):\n    return H(M[x['parent']])\n",
+      "go_defs": "func H(r *value.Value) *value.Value {\n\treturn Bool(In(Str(\"name\"), r) && Eq(Field(r, \"name\"), Str(\"x\")))\n}\n\nfunc G(a, b, c, M, x *value.Value) *value.Value {\n\treturn H(Index(M, Field(x, \"parent\")))\n}\n",
+      "tells": false
     }
   ],
   "functions": [

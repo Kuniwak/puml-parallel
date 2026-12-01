@@ -234,11 +234,18 @@ class Symmetry:
         """What the argument t may hold, as csdfbmc.formal reads a
         parameter: a map keyed by IDs (whose values may hold one or not),
         an ID itself, a collection or a record holding one, or None."""
-        if isinstance(t, Free) and t.name in self.maps:
+        if isinstance(t, Free) and self._holding_map(t.name):
             return self._map_kind(t.name, checks)
         if not self._carries(t, types, self.ids, self.fields):
             return None
         return formal.SCALAR if self._scalar(t, types, checks) else formal.CARRY
+
+    def _holding_map(self, m: str) -> bool:
+        """Whether m is a map that may hold an ID: one keyed by IDs, or a
+        map that holds one in its keys or values, which the request names
+        as a map so that a value of it is read as what the map's values
+        are."""
+        return m in self.maps or m in self.ids and self._is_map(m)
 
     def _is_map(self, m: str) -> bool:
         """Whether m is a map: one keyed by IDs, a family's, or a name
@@ -313,7 +320,7 @@ class Symmetry:
                         self._check_given(t.fn, environment.given[t.fn], t.args, types, checks)
                 if not isinstance(c, Atom):
                     continue
-                maps = [i for i, a in enumerate(c.args) if isinstance(a, Free) and a.name in self.maps]
+                maps = [i for i, a in enumerate(c.args) if isinstance(a, Free) and self._holding_map(a.name)]
                 params = [i for i, a in enumerate(c.args) if i not in maps and self._carries(a, types, self.ids, self.fields)]
                 if c.function in environment.declared:
                     if params or maps:
@@ -379,12 +386,12 @@ class Symmetry:
                          "pass it a typed name, or drop its type from SYMMETRIC")
 
     def _check_sources(self, checks: Checks) -> None:
-        names = self.ids - self.maps
+        names = {n for n in self.ids if not self._holding_map(n)}
         holding = {"fields": sorted(self.fields), "scalar_fields": sorted(self.scalar_fields & self.fields),
-                   "valued": sorted(m for m in self.maps if self._valued(m, checks)),
-                   "records": sorted(m for m in self.maps if self._map_kind(m, checks) == formal.RECORD_VALUED),
+                   "valued": sorted(m for m in self.ids - names if self._valued(m, checks)),
+                   "records": sorted(m for m in self.ids - names if self._map_kind(m, checks) == formal.RECORD_VALUED),
                    "scalars": sorted(n for n in names if self._scalar(Free(n), (), checks))}
-        why = module_tells_apart(checks, names, self.maps, self.groups, holding)
+        why = module_tells_apart(checks, names, self.ids - names, self.groups, holding)
         if why is not None:
             raise ValueError(f"{why}; drop its type from SYMMETRIC or change the checks module")
 

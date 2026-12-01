@@ -409,7 +409,7 @@ func (sy *symmetry) scalar(t clause.Term, types []string, checks glue.Checks, na
 // kind is what the argument t may hold. Keep in step with _kind of
 // csdfbmc/symmetry.py.
 func (sy *symmetry) kind(t clause.Term, types []string, checks glue.Checks, nameTypes map[string][]string) Kind {
-	if fr, ok := t.(clause.Free); ok && sy.maps[fr.Name] {
+	if fr, ok := t.(clause.Free); ok && sy.holdingMap(fr.Name, nameTypes) {
 		return sy.mapKind(fr.Name, checks, nameTypes)
 	}
 	if !sy.carries(t, types, sy.ids, sy.fields) {
@@ -419,6 +419,14 @@ func (sy *symmetry) kind(t clause.Term, types []string, checks glue.Checks, name
 		return gosymmetry.Scalar
 	}
 	return gosymmetry.Carry
+}
+
+// holdingMap says whether m is a map that may hold an ID: one keyed by
+// IDs, or a map that holds one in its keys or values, which the request
+// names as a map so that a value of it is read as what the map's values
+// are. Keep in step with _holding_map of csdfbmc/symmetry.py.
+func (sy *symmetry) holdingMap(m string, nameTypes map[string][]string) bool {
+	return sy.maps[m] || sy.ids[m] && sy.isMap(m, nameTypes)
 }
 
 // isMap says whether m is a map: one keyed by IDs, a family's, or a name
@@ -686,7 +694,7 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsAp
 			}
 			params, maps := []int{}, []int{}
 			for i, arg := range a.args {
-				if fr, ok := arg.(clause.Free); ok && sy.maps[fr.Name] {
+				if fr, ok := arg.(clause.Free); ok && sy.holdingMap(fr.Name, nameTypes) {
 					maps = append(maps, i)
 				}
 			}
@@ -851,17 +859,16 @@ func (sy *symmetry) argumentValues(t clause.Term, types []string, ts typeSet, na
 // checkModule asks moduleTellsApart whether the checks module tells the IDs apart.
 func (sy *symmetry) checkModule(checks glue.Checks, moduleTellsApart ModuleTellsApart) error {
 	var names, maps []string
+	nameTypes := sy.m.nameTypes()
 	for n := range sy.ids {
-		if !sy.maps[n] {
+		if sy.holdingMap(n, nameTypes) {
+			maps = append(maps, n)
+		} else {
 			names = append(names, n)
 		}
 	}
-	for n := range sy.maps {
-		maps = append(maps, n)
-	}
 	sort.Strings(names)
 	sort.Strings(maps)
-	nameTypes := sy.m.nameTypes()
 	h := holdingOf(sy, maps, names,
 		func(m string) Kind { return sy.mapKind(m, checks, nameTypes) },
 		func(n string) bool { return sy.scalar(clause.Free{Name: n}, nil, checks, nameTypes) })
