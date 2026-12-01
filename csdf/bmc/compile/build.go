@@ -270,7 +270,7 @@ import (
 )
 
 func main() {
-	os.Exit(gocheck.Main(os.Args[1:], os.Stdout, os.Stderr, defs.CsdfAtoms(), module.Module()))
+	os.Exit(gocheck.Main(os.Args[1:], os.Stdout, os.Stderr, defs.CsdfAtoms(), module.Module(), nil))
 }
 `
 

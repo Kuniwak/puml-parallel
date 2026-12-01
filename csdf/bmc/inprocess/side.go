@@ -52,15 +52,20 @@ func (e *MissingAtomError) Error() string {
 	return fmt.Sprintf("the %s atom %q is none of the atoms compiled", e.Role, e.Key)
 }
 
-// Side answers the walk by atoms and module.
+// Source is a file of the checks module: its path, as a message names
+// it, and its text.
+type Source struct{ Path, Text string }
+
+// Side answers the walk by atoms and module, whose files are sources.
 type Side struct {
-	atoms  Atoms
-	module checks.Module
+	atoms   Atoms
+	module  checks.Module
+	sources []Source
 }
 
-// New is the Side of atoms and module.
-func New(atoms Atoms, module checks.Module) *Side {
-	return &Side{atoms: atoms, module: module}
+// New is the Side of atoms and module, whose files are sources.
+func New(atoms Atoms, module checks.Module, sources []Source) *Side {
+	return &Side{atoms: atoms, module: module, sources: sources}
 }
 
 func (s *Side) Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, error) {

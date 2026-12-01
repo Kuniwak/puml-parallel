@@ -54,7 +54,7 @@ func aSide() *Side {
 		Invariants:  []checks.Invariant{{Name: "small", Reads: []string{"g"}, Holds: func(b glue.Binding) bool { return b["g"].BigInt().Int64() < 1 }}},
 		Environment: map[string]checks.Given{"it rains": checks.Truth(true), "f($_0)": checks.Apply(func(args ...*value.Value) *value.Value { return args[0] })},
 	}
-	return New(atoms, module)
+	return New(atoms, module, nil)
 }
 
 func TestTheSideAnswersEachListOfValues(t *testing.T) {

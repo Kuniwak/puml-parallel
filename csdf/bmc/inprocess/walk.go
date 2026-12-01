@@ -8,8 +8,9 @@ import (
 )
 
 // Walk walks diagram, as csdfpromote -format json prints it, with the side
-// atoms and module answer by, in this process (explore.Run).
-func Walk(diagram []byte, atoms Atoms, module checks.Module, opts explore.Options) (*explore.Result, error) {
+// atoms and module, whose files are sources, answer by, in this process
+// (explore.Run).
+func Walk(diagram []byte, atoms Atoms, module checks.Module, sources []Source, opts explore.Options) (*explore.Result, error) {
 	m, err := explore.Load(diagram)
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Walk: %w", err)
@@ -18,7 +19,7 @@ func Walk(diagram []byte, atoms Atoms, module checks.Module, opts explore.Option
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Walk: the checks module: %w", err)
 	}
-	r, err := explore.Run(m, c, explore.Cached(New(atoms, module)), opts)
+	r, err := explore.Run(m, c, explore.Cached(New(atoms, module, sources)), opts)
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Walk: %w", err)
 	}

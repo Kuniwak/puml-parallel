@@ -92,12 +92,12 @@ func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
 	}
 }
 
-// Main is csdfbmc on args with the side atoms and module answer by, its
-// output written to stdout and stderr; the exit status: 0 when the walk
-// found nothing, 1 when it found a deadlock or a broken invariant, 2 when
+// Main is csdfbmc on args with the side atoms and module, whose files are
+// sources, answer by, its output written to stdout and stderr; the exit
+// status: 0 when the walk found nothing, 1 when it found a deadlock or a broken invariant, 2 when
 // it could not walk. With the first argument next, it is csdfbmc next on
 // the rest (mainNext).
-func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module checks.Module) int {
+func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module checks.Module, sources []inprocess.Source) int {
 	if len(args) > 0 && args[0] == "next" {
 		return mainNext(args[1:], stdout, stderr, atoms, module, os.ReadFile)
 	}
@@ -111,7 +111,7 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
 		return 2
 	}
-	r, err := inprocess.Walk(data, atoms, module, explore.Options{MaxStates: o.maxStates, Env: o.env, Cone: o.cone, POR: o.por})
+	r, err := inprocess.Walk(data, atoms, module, sources, explore.Options{MaxStates: o.maxStates, Env: o.env, Cone: o.cone, POR: o.por})
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
 		return 2

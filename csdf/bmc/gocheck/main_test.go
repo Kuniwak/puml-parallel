@@ -28,7 +28,7 @@ func TestMainRefusesWhatItCannotWalk(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 
 			// Execute
-			status := Main(tc.args, &stdout, &stderr, inprocess.Atoms{}, checks.Module{})
+			status := Main(tc.args, &stdout, &stderr, inprocess.Atoms{}, checks.Module{}, nil)
 
 			// Assert
 			if status != 2 || !strings.Contains(stderr.String(), tc.want) {
