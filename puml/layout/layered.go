@@ -697,38 +697,28 @@ func (g *layeredGraph) ports() (down, up map[segment]float64) {
 
 // portsAlong places the ends of segs, in order, on the side of a box from
 // left to left+width: each as near where the line to the other end runs
-// straight as the others let it, portSep apart, and inside the side.
+// straight as the others let it, portSep apart, and inside the side. The
+// i-th end of n keeps room for the i ends before it and the n-1-i after, so
+// that however far the lines pull them apart, all of them fit.
 func portsAlong(left, width float64, segs []segment, toward func(segment) float64) []float64 {
 	margin := min(portMargin, width/2)
 	lo, hi := left+margin, left+width-margin
+	n := len(segs)
 	sep := portSep
-	if n := len(segs); n > 1 {
+	if n > 1 {
 		sep = min(portSep, (hi-lo)/float64(n-1))
 	}
-	want := make([]float64, len(segs))
-	weights := make([]float64, len(segs))
-	gaps := make([]float64, max(0, len(segs)-1))
+	want := make([]float64, n)
+	weights := make([]float64, n)
+	gaps := make([]float64, max(0, n-1))
 	for i, s := range segs {
-		want[i] = min(max(toward(s), lo), hi)
+		want[i] = min(max(toward(s), lo+float64(i)*sep), hi-float64(n-1-i)*sep)
 		weights[i] = 1
 	}
 	for i := range gaps {
 		gaps[i] = sep
 	}
-	xs := placeInOrder(want, weights, gaps)
-	if len(xs) > 0 {
-		if d := lo - xs[0]; d > 0 {
-			for i := range xs {
-				xs[i] += d
-			}
-		}
-		if d := xs[len(xs)-1] - hi; d > 0 {
-			for i := range xs {
-				xs[i] -= d
-			}
-		}
-	}
-	return xs
+	return placeInOrder(want, weights, gaps)
 }
 
 func (g *layeredGraph) result() lResult {

@@ -3,6 +3,7 @@ package layout
 import (
 	"fmt"
 	"math"
+	"slices"
 	"testing"
 
 	"pgregory.net/rapid"
@@ -204,4 +205,35 @@ func TestLayeredRunsALongEdgeStraightBetweenItsEnds(t *testing.T) {
 			t.Errorf("edge %d bends %d times: %v", i, bends, r.d)
 		}
 	}
+}
+
+// TestPortsAlongKeepsEveryEndOnTheSide places the ends of lines on the side
+// of a box, in the order of where their other ends are, as ports does:
+// every one is on the side, in order, however far the others pull them.
+func TestPortsAlongKeepsEveryEndOnTheSide(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		left := rapid.Float64Range(-100, 100).Draw(t, "left")
+		width := rapid.Float64Range(1, 120).Draw(t, "width")
+		n := rapid.IntRange(1, 8).Draw(t, "n")
+		ats := make([]float64, n)
+		for i := range ats {
+			ats[i] = rapid.Float64Range(-300, 300).Draw(t, fmt.Sprintf("toward%d", i))
+		}
+		slices.Sort(ats)
+		segs := make([]segment, n)
+		toward := map[segment]float64{}
+		for i := range segs {
+			segs[i] = segment{upper: i, lower: i}
+			toward[segs[i]] = ats[i]
+		}
+		xs := portsAlong(left, width, segs, func(s segment) float64 { return toward[s] })
+		for i, x := range xs {
+			if x < left-1e-6 || x > left+width+1e-6 {
+				t.Fatalf("end %d at %v, off the side from %v to %v: %v", i, x, left, left+width, xs)
+			}
+			if i > 0 && x < xs[i-1]-1e-6 {
+				t.Fatalf("ends out of order: %v", xs)
+			}
+		}
+	})
 }
