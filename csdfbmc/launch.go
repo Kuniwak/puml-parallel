@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 )
 
 // Interpreter is the python3 to run: named (a -python option), then
@@ -66,4 +67,10 @@ func CacheRoot(env func(string) string) string {
 		return root
 	}
 	return os.TempDir()
+}
+
+// GoCache is where the Go glue is kept built (compile.Builder.Cache), by
+// csdfbmc go and csdfreplweb alike: csdfbmc-go under CacheRoot.
+func GoCache(env func(string) string) string {
+	return filepath.Join(CacheRoot(env), "csdfbmc-go")
 }
