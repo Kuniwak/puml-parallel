@@ -12,6 +12,7 @@ import (
 // Model is a diagram as the walk reads it: its clauses with each atom as a
 // glue receives it, and its literals as values.
 type Model struct {
+	states   []string // its states, in the diagram's order
 	init     string
 	initPost []formula
 	vars     map[string][]string // state -> its variables, in declaration order
@@ -110,7 +111,7 @@ func Load(data []byte) (*Model, error) {
 }
 
 func modelOf(d *core.Diagram) (*Model, error) {
-	m := &Model{init: d.Init, vars: map[string][]string{}, types: map[string]string{}, out: map[string][]int{},
+	m := &Model{states: d.States, init: d.Init, vars: map[string][]string{}, types: map[string]string{}, out: map[string][]int{},
 		lits: map[string]*value.Value{}, families: map[string]*family{}, familyAt: map[string]*family{}}
 	for _, f := range d.Families {
 		fam := familyOf(f)
