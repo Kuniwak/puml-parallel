@@ -93,3 +93,24 @@ func TestParseRefusesAnUnterminatedNote(t *testing.T) {
 		t.Errorf("Parse() error = %v, want an unterminated note at line 3", err)
 	}
 }
+
+func TestParseNamesHowARefusedNoteIsWritten(t *testing.T) {
+	cases := map[string]struct{ source, want string }{
+		"anchored":                 {"@startuml\nstate \"s0\" as s0\n[*] --> s0\nnote left of s0\n  assume x\nend note\n@enduml\n", "the note at line 4 is anchored to s0, not floating"},
+		"at a side of the diagram": {"@startuml\n[*] --> s0\nnote bottom\n  assume x\nend note\n@enduml\n", "the note at line 3 is at a side of the diagram, not floating"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Act
+			_, err := parseAccepting(c.source)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("got %v, want an error containing %q", err, c.want)
+			}
+			if err != nil && !strings.Contains(err.Error(), "note bottom") {
+				t.Errorf("got %v, want the hint to name the side form", err)
+			}
+		})
+	}
+}
