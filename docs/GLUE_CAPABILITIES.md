@@ -20,7 +20,7 @@ Services
 |---|---|---|
 | `evaluation` | `guard`, `post`, optionally `lift`, `term` | Python (the reference), Go |
 | `display` | `display` | English and Japanese for Python atoms |
-| `proof` | `define` | Isabelle, Lean |
+| `proof` | `define` | Isabelle and Lean (the reference, `csdfbmc.prover_glue`) |
 
 A glue declares the services it provides in the answer to hello:
 
@@ -256,6 +256,21 @@ TEXT is a set (docs/NEXT_STATE_FUNCTIONS.md, Proofs). `null` leaves the
 constant uninterpreted. The skeleton defines no constant beyond these and
 the builtins it already defines; it writes no lifted form of an atom
 (Lifting atoms).
+
+### The reference proof glue
+
+`csdfbmc.prover_glue PROVER [DEFINITIONS]` is a proof glue for PROVER,
+`isabelle` or `lean`, which its hello names as its `language`, providing
+`proof`. It answers `define` of an atom with the atom's text, each hole
+replaced by the name in `params` of the argument it reads, so the atoms of
+the diagram are written in PROVER's language. A function or a type is
+defined by DEFINITIONS, the path of a Python module whose
+`DEFINITIONS = {NAME: TEXT, ...}` maps the function's text or the type's
+name to its TEXT, `$_i` in it standing for the argument i; it answers
+`null` for a name the module does not map, and for every function and type
+without DEFINITIONS. It does not check a text is a term of PROVER's
+language: the prover does when it reads the skeleton. The obligation tools
+run it as `-prover-module "csdfbmc.prover_glue isabelle defs.py"`.
 
 ### Differential test
 
