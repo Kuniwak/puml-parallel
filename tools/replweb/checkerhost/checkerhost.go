@@ -63,6 +63,9 @@ func CheckerSuggesters(find Find) func(checker json.RawMessage) (animation.Sugge
 		if err := json.Unmarshal(raw, &checker); err != nil {
 			return nil, fmt.Errorf("checkerhost.CheckerSuggesters: the checker of the session: %w", err)
 		}
+		if checker.Mixed() {
+			return nil, fmt.Errorf("checkerhost.CheckerSuggesters: the checker of the session names go_module with checks or a glue")
+		}
 		return func(d *core.Diagram) (animation.Suggester, func(), error) {
 			host, _, ok := find()
 			if !ok {

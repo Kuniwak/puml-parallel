@@ -119,7 +119,7 @@ test("a worker runs the Go glue with its own wasm_exec.js, and the engine asks t
   // Execute
   const answer = await new Promise((resolve) => {
     answers.set(0, resolve);
-    scope.onmessage({ data: { id: 0, kind: "go", body: { wasm: empty, glue, checker: { checks: "module", go: true } } } });
+    scope.onmessage({ data: { id: 0, kind: "go", body: { wasm: empty, glue, checker: { go_module: "module" } } } });
   });
   const result = globalThis.csdfreplChecker.run(["next", "d.json", "--initial"]);
 
@@ -127,7 +127,7 @@ test("a worker runs the Go glue with its own wasm_exec.js, and the engine asks t
   assert.equal(answer.ok, true, answer.error);
   assert.deepEqual(ran, [["next", "d.json", "--initial"]]);
   assert.equal(JSON.parse(result).code, 0);
-  assert.deepEqual(JSON.parse(globalThis.csdfreplChecker.checker), { checks: "module", go: true });
+  assert.deepEqual(JSON.parse(globalThis.csdfreplChecker.checker), { go_module: "module" });
   assert.equal(globalThis.Go.name, "EngineGo", "the engine's Go is the worker's Go again");
   for (const name of ["Go", "fakeHost", "csdfbmcGo", "csdfreplChecker"]) delete globalThis[name];
 });
@@ -140,7 +140,7 @@ test("a transport loads the checker of the page's Go glue through the worker", a
     return port;
   };
   const transport = await workerTransport(start, { source: "", engine: "" });
-  const go = { wasm: "w", glue: "g", checker: { checks: "module", go: true } };
+  const go = { wasm: "w", glue: "g", checker: { go_module: "module" } };
 
   // Execute
   await transport.loadChecker({ go });
@@ -155,7 +155,7 @@ test("connect loads the checker of a page suggesting with the Go glue", async ()
   const loaded = [];
   const tell = { hint: (id) => told.push(id), suggesting: () => told.push("suggesting"), notice: (id) => told.push(id) };
   const transport = { loadChecker: async (config) => loaded.push(config) };
-  const config = { go: { checker: { checks: "module", go: true } } };
+  const config = { go: { checker: { go_module: "module" } } };
 
   // Execute
   const got = await globalThis.CSDFREPL.connect(config, tell, async () => transport);

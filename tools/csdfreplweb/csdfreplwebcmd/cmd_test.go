@@ -412,7 +412,7 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir(), "PATH": os.Getenv("PATH")}
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	glue := &GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "module")}
-	checker := bmc.Checker{Checks: glue.Module, Go: true}
+	checker := bmc.Checker{GoModule: glue.Module}
 	opts := &Options{Common: &tools.CommonOptions{}, File: filepath.Join(printerRetryGo, "printer_retry_go.puml"), PumlExec: []string{"x"},
 		Checker: checker, GoGlue: glue, Pyodide: DefaultPyodide}
 
@@ -427,7 +427,7 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 	if strings.Contains(out, `"python":`) {
 		t.Error("the page carries Python with the Go glue")
 	}
-	for _, want := range []string{`"go":{"wasm":"H4sI`, `"checker":{"checks":"../../../examples/bmc/printer_retry_go/module","go":true}`, `globalThis.Go`} {
+	for _, want := range []string{`"go":{"wasm":"H4sI`, `"checker":{"checks":"","go_module":"../../../examples/bmc/printer_retry_go/module"}`, `globalThis.Go`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the page does not hold %s", want)
 		}

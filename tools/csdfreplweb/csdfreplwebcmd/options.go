@@ -238,7 +238,7 @@ func goGlueOf(o GoGlueOptions, checker *bmc.Checker) (*GoGlueOptions, error) {
 	case checker.Checks != "" || checker.Evaluator != "" || checker.EvaluatorModule != "":
 		return nil, errors.New("give the Go glue (-go-defs, -go-module) or -checks with -evaluator-module, not both: -go-module is the checks module of the Go glue")
 	}
-	checker.Checks, checker.Go = o.Module, true
+	checker.GoModule = o.Module
 	return &o, nil
 }
 

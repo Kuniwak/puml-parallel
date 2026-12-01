@@ -90,7 +90,7 @@ type Python struct {
 // GoGlue is the Go glue a page suggests values with: compiled to
 // WebAssembly (compile.Builder.WebAssembly), gzipped (WasmGz), the
 // wasm_exec.js of the Go toolchain that built it (Glue), and the checker
-// the engine asks it with (Checker, whose Go is set).
+// the engine asks it with (Checker, whose GoModule is set).
 type GoGlue struct {
 	WasmGz  []byte
 	Glue    []byte

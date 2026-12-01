@@ -266,12 +266,12 @@ func TestNewParseOptionsFuncTakesTheGoGlue(t *testing.T) {
 	}{
 		"the definitions, the checks module and the environment": {
 			args:        []string{"-go-defs", "defs", "-go-module", "module", "-env", "f=true", "d.puml"},
-			wantChecker: bmc.Checker{Checks: "module", Go: true, Env: []bmc.Binding{{Name: "f", Value: true}}},
+			wantChecker: bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}},
 			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module"},
 		},
 		"the go command": {
 			args:        []string{"-go", "/opt/go/bin/go", "-go-defs", "defs", "-go-module", "module", "d.puml"},
-			wantChecker: bmc.Checker{Checks: "module", Go: true},
+			wantChecker: bmc.Checker{GoModule: "module"},
 			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Go: "/opt/go/bin/go"},
 		},
 		"the definitions alone":     {args: []string{"-go-defs", "defs", "d.puml"}, wantErr: true},

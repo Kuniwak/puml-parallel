@@ -28,7 +28,7 @@ func TestCheckerArgsOfNext(t *testing.T) {
 
 func TestCheckerArgsOfNextOfTheGoGlueAreThoseOfItsExecutable(t *testing.T) {
 	// Setup
-	checker := bmc.Checker{Checks: "module", Go: true, Env: []bmc.Binding{{Name: "f", Value: true}}}
+	checker := bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}}
 
 	// Execute
 	got := checker.NextArgs("d.json")
@@ -37,6 +37,9 @@ func TestCheckerArgsOfNextOfTheGoGlueAreThoseOfItsExecutable(t *testing.T) {
 	want := []string{"next", "d.json", "--env", "f=true"}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("NextArgs() mismatch (-want +got):\n%s", diff)
+	}
+	if !checker.Asks() {
+		t.Error("a checker of the Go glue does not ask")
 	}
 }
 

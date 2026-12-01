@@ -178,7 +178,7 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 	}
 	glue := GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "module")}
 	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
-	page, err := GoGlueOf(glue, bmc.Checker{Checks: glue.Module, Go: true}, d, filepath.Join(printerRetryGo, "printer_retry_go.puml"), func(k string) string { return env[k] })
+	page, err := GoGlueOf(glue, bmc.Checker{GoModule: glue.Module}, d, filepath.Join(printerRetryGo, "printer_retry_go.puml"), func(k string) string { return env[k] })
 	if err != nil {
 		t.Fatal(err)
 	}

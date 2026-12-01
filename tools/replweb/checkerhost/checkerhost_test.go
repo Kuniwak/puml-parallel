@@ -182,3 +182,14 @@ func TestSuggestersOfACheckerRefuseOneThatIsNotJSON(t *testing.T) {
 		t.Error("err = nil, want a refusal")
 	}
 }
+
+func TestSuggestersOfACheckerRefuseOneOfBothGlues(t *testing.T) {
+	// Execute
+	_, err := checkerhost.CheckerSuggesters(func() (checkerhost.Host, bmc.Checker, bool) { return nil, bmc.Checker{}, false })(
+		[]byte(`{"checks":"c.py","evaluator_module":"csdfbmc.python_glue","go_module":"module"}`))
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "go_module") {
+		t.Errorf("err = %v, want one naming go_module", err)
+	}
+}

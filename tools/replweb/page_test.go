@@ -203,7 +203,7 @@ func TestWriteStaticPageCarriesTheCheckerAndWhatItReads(t *testing.T) {
 
 func TestWriteStaticPageCarriesTheGoGlueAndItsChecker(t *testing.T) {
 	// Setup
-	checker := bmc.Checker{Checks: "module", Go: true, Env: []bmc.Binding{{Name: "f", Value: true}}}
+	checker := bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}}
 	glue := &GoGlue{WasmGz: []byte("gzipped"), Glue: []byte("class Go {}"), Checker: checker}
 
 	// Execute
