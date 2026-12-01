@@ -206,7 +206,8 @@ class _Plan:
     the keys of a map, or None (keyed). given: per @inputs of the guard,
     it and the levels of the fields it gives, in its order, which a state
     draws from its function's valuations (_input_levels); their levels in
-    levels are empty."""
+    levels are empty. reads: the levels of the fields the inputs of an
+    input function read, first among the levels."""
     levels: list
     steps: list
     inside: int
@@ -219,11 +220,14 @@ class _Plan:
     witness: Witness | None
     keyed: Keyed | None
     given: tuple
+    reads: tuple = ()
 
     def size(self, depth: int) -> int:
         """How many values the levels from depth on give in all, but those
-        of the fields an input function gives, which a state draws."""
-        drawn = {d for _, ds in self.given for d in ds}
+        of the fields an input function gives, which a state draws, and
+        those its inputs read, which the count of its valuations sums
+        over."""
+        drawn = {d for _, ds in self.given for d in ds} | set(self.reads)
         return math.prod(len(vs) for d, (_, vs) in enumerate(self.levels) if d >= depth and d not in drawn)
 
 
@@ -647,7 +651,11 @@ class Explorer:
         known = set(self.d.vars[sid])
         inputs = input_functions(e)
         given = {f.name for b in inputs for f in b.outs}
-        forced: frozenset = frozenset(given)
+        # The fields the inputs of an input function read range first,
+        # whole, so that it is asked per value of them.
+        read = [p for p in e.params if any(p in free_names(b.ins) for b in inputs)]
+        order = read + [p for p in e.params if p not in read]
+        forced: frozenset = frozenset(given) | frozenset(read)
         while True:
             binds = determine(e.guard, list(e.params), known, forced)
             parts: dict = {}
@@ -670,7 +678,7 @@ class Explorer:
         def levels_of(shapes: dict) -> tuple[list, set]:
             levels: list = []
             ranged = set()
-            for p in e.params:
+            for p in order:
                 if p in whole:
                     continue
                 if p in shapes:
@@ -706,7 +714,8 @@ class Explorer:
         found_draws, found_witness, found_keyed = _without_drawn(drawn, draws(e.guard, names, known), witness(e.guard, names, known),
                                                                  keyed(e.guard, names, known))
         return _Plan(levels, steps, inside, unasked(e.guard, steps[:inside]), {f: shape[0] for f, shape in shapes.items()}, last_part, frozenset(ranged), records,
-                     found_draws, found_witness, found_keyed, tuple((b, tuple(names.index(f.name) for f in b.outs)) for b in inputs))
+                     found_draws, found_witness, found_keyed, tuple((b, tuple(names.index(f.name) for f in b.outs)) for b in inputs),
+                     tuple(names.index(p) for p in read))
 
     def _params(self, e: Edge, plan: "_Plan", prefix: tuple, bound: dict) -> dict:
         """The values of the fields of e the prefix of the levels and the
@@ -888,20 +897,41 @@ class Explorer:
         """The levels of the fields the @inputs of e's guard give, drawn from
         the valuations their functions return of state, joined on the
         fields more than one gives (docs/NEXT_STATE_FUNCTIONS.md, Input
-        functions), and how many valuations the join holds."""
-        entries = joined([(depths, self._valuations(state, e, b)) for b, depths in plan.given])
-        depths = {d for _, ds in plan.given for d in ds}
-        values = {d: list({kind_key(x[d]): x[d] for x in entries}.values()) for d in depths}
-        return entry_levels(values, entries), len(entries)
+        functions), and how many valuations the join holds. An input
+        function whose inputs read received fields, as a promoted one reads
+        m[k], is asked per value of them, whose levels come first; the
+        count is then summed over their values."""
+        drawn = sorted({d for _, ds in plan.given for d in ds})
+        cache: dict = {}
 
-    def _valuations(self, state: State, e: Edge, b: Builtin) -> list[tuple]:
-        """The valuations the input function of b returns of state, each
+        def at(read: tuple) -> tuple[dict, int]:
+            key = kind_key(read)
+            if key not in cache:
+                params = {plan.levels[d][0]: v for d, v in zip(plan.reads, read)}
+                entries = joined([(depths, self._valuations(state, e, b, params)) for b, depths in plan.given])
+                values = {d: list({kind_key(x[d]): x[d] for x in entries}.values()) for d in drawn}
+                cache[key] = (entry_levels(values, entries), len(entries))
+            return cache[key]
+
+        if not plan.reads:
+            return at(())
+        levels = {d: (lambda prefix, d=d: at(tuple(prefix[r] for r in plan.reads))[0][d](prefix)) for d in drawn}
+        return levels, sum(at(read)[1] for read in itertools.product(*(plan.levels[r][1] for r in plan.reads)))
+
+    def _valuations(self, state: State, e: Edge, b: Builtin, params: dict) -> list[tuple]:
+        """The valuations the input function of b returns of state and the
+        received fields params its inputs read, none when they read what
+        is not there, as m[k] for a k not in m; each
         of a value of its field's type; a value outside it, or a valuation
         of another number of values, breaches the precondition an input
         function is under (docs/NEXT_STATE_FUNCTIONS.md, Precondition), and
         stops the walk."""
-        before = self._before(state)
-        got = self.meaning.inputs(b.function, [self.ev.value(t, before, {}, ()) for t in b.ins])
+        before = self._before(state, params)
+        try:
+            ins = [self.ev.value(t, before, {}, ()) for t in b.ins]
+        except Missing:
+            return []
+        got = self.meaning.inputs(b.function, ins)
         for v in got:
             if len(v) != len(b.outs):
                 raise PostError(f"{e.describe()}: the input function {b.function} returned {list(map(encode, v))!r}, "

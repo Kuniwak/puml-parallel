@@ -580,7 +580,14 @@ def _check_inputs(e: "Edge") -> None:
     """Refuses an @inputs of e giving a field e sends, which another process
     sends in the composition, so that restricting it would block a sync
     (docs/NEXT_STATE_FUNCTIONS.md, Input functions); one giving a name that
-    is no field of the event. Two giving one field are joined on it."""
+    is no field of the event; and one giving a field the inputs of an input
+    function read, which it is asked per value of. Two giving one field
+    are joined on it."""
+    given = {f.name: b.function for b in input_functions(e) for f in b.outs if isinstance(f, Free)}
+    for b in input_functions(e):
+        for name in sorted(free_names(b.ins) & given.keys()):
+            raise ValueError(f"{e.describe()}: the inputs of the input function {b.function} read {name}, which the input function {given[name]} gives; "
+                             "an input function is asked per value of the fields its inputs read")
     for b in input_functions(e):
         for f in b.outs:
             if not (isinstance(f, Free) and not f.primed):

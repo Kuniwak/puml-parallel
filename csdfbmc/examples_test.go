@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/tools/csdfinclude/csdfincludecmd"
@@ -22,6 +23,7 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 		"printer_retry":    {json: "../examples/bmc/printer_retry_formal.json", puml: "../examples/bmc/printer_retry_formal.puml"},
 		"attempts":         {json: "../examples/bmc/attempts/attempts.json", puml: "../examples/bmc/attempts/ATTEMPTS.puml"},
 		"printer_retry_go": {json: "../examples/bmc/printer_retry_go/printer_retry_go.json", puml: "../examples/bmc/printer_retry_go/printer_retry_go.puml"},
+		"inputs":           {json: "../examples/bmc/inputs/inputs.json", puml: "../examples/bmc/inputs/INPUTS.puml"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -51,6 +53,49 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 				t.Errorf("%s is not what the tools print; regenerate it (-want +got):\n%s", tt.json, d)
 			}
 		})
+	}
+}
+
+// The PlantUML csdfpromote prints of a promoted input function records its
+// post mode, and the tools read it back to the same expansion.
+func TestAPromotedInputFunctionIsReadBackFromThePlantUMLCsdfpromotePrints(t *testing.T) {
+	// Setup
+	parse := tools.NewCommandFunc(csdfparsecmd.NewParseOptionsFunc(), csdfparsecmd.NewMainFunc())
+	promote := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())
+	tree := pipe(t, parse, []string{"../examples/bmc/inputs/INPUTS.puml"}, "")
+	resolved := pipe(t, tools.NewCommandFunc(csdfincludecmd.NewParseOptionsFunc(), csdfincludecmd.NewMainFunc()), nil, tree)
+	printed := pipe(t, promote, nil, resolved)
+	recorded, err := os.ReadFile("../examples/bmc/inputs/inputs.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	again := pipe(t, promote, []string{"-format", "json"}, pipe(t, parse, nil, printed))
+
+	// Assert
+	if !strings.Contains(printed, "' CSDF-POST-MODE predicate\n") {
+		t.Errorf("csdfpromote printed no CSDF-POST-MODE line:\n%s", printed)
+	}
+	want, err := core.UnmarshalDiagram(recorded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := core.UnmarshalDiagram([]byte(again))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// PlantUML keeps no families and no lines; the guards are what an
+	// input function is in.
+	guards := func(d *core.Diagram) []clause.And {
+		var out []clause.And
+		for _, e := range d.Edges {
+			out = append(out, e.Guard)
+		}
+		return out
+	}
+	if d := cmp.Diff(guards(want), guards(got)); d != "" {
+		t.Errorf("read back, the guards differ (-want +got):\n%s", d)
 	}
 }
 
