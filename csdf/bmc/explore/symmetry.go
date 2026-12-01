@@ -391,6 +391,9 @@ func (sy *symmetry) scalar(t clause.Term, types []string, checks glue.Checks, na
 		return true
 	}
 	for _, u := range declared {
+		if strings.Contains(u, "⇸") {
+			continue
+		}
 		ty, ok := checks.Types[u]
 		if !ok {
 			return true

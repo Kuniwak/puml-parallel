@@ -136,11 +136,17 @@ def function_tells_apart(fn: ast.FunctionDef | ast.Lambda, kinds: list, groups: 
 
 
 def _join(found, name=None, why=None) -> Held | None:
-    """What holds an ID of found: the most an ID itself any of them is."""
+    """What holds an ID of found: a map keyed by IDs when every one of them
+    is one (its values the most any of theirs may hold), else the most an
+    ID itself any of them is."""
     found = [f for f in found if f is not None]
     if not found:
         return None
     kinds = {f.kind for f in found}
+    if kinds <= set(MAPS):
+        kind = next(k for k in (VALUED, RECORD_VALUED, MAP) if k in kinds)
+        first = next(f for f in found if f.kind == kind)
+        return Held(name or first.name, kind, why or first.why)
     kind = SCALAR if SCALAR in kinds else CARRY if kinds - {RECORDS} else RECORDS
     first = next((f for f in found if f.kind == kind), found[0])
     return Held(name or first.name, kind, why or first.why)

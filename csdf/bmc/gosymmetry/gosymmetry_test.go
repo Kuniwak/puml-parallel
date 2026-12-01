@@ -89,6 +89,16 @@ var tellsApartCases = map[string]struct {
 	"any of the letters of an ID":    {Python: "any(i)", Go: "Any(i, func(c *value.Value) bool { return Truthy(c) })", Params: []string{"i"}},
 	"any of a set of IDs":            {Python: "any(s)", Go: "Any(s, func(c *value.Value) bool { return Truthy(c) })", Params: []string{"s"}, Scalars: []string{}},
 	"iterating the letters of an ID": {Python: "any(c == 'x' for c in i)", Go: `Any(i, func(c *value.Value) bool { return Eq(c, Str("x")) })`, Params: []string{"i"}},
+	"a key in a map a conditional chooses": {
+		Python: "k in (m1 if c == 1 else m2 if c == 2 else m3)",
+		Go: `In(k, Cond(Eq(c, Int(1)), func() *value.Value { return m1 }, func() *value.Value {
+			return Cond(Eq(c, Int(2)), func() *value.Value { return m2 }, func() *value.Value { return m3 })
+		}))`,
+		Params: []string{"k"}, Maps: []string{"m1", "m2", "m3"}, Valued: []string{"m3"}, Records: []string{"m3"}, Fields: []string{}},
+	"a key in an ID or a map a conditional chooses": {
+		Python: "'x' in (i if c == 1 else m)",
+		Go:     `In(Str("x"), Cond(Eq(c, Int(1)), func() *value.Value { return i }, func() *value.Value { return m }))`,
+		Params: []string{"i"}, Maps: []string{"m"}, Fields: []string{}},
 	"the state of an entry of a map keyed by IDs": {
 		Python: "at(m[k], 's1', 's2')", Go: `at(Index(m, k), "s1", "s2")`, Params: []string{"k"}, Maps: []string{"m"}, Valued: []string{"m"}, Records: []string{"m"}, Fields: []string{}},
 	"the state of an entry, by csdf/bmc/spec": {
@@ -239,6 +249,8 @@ func TestTellsApartJudgesTheNewCasesAsDecided(t *testing.T) {
 		"any of a set of IDs":                                      false,
 		"a key in a record holding an ID":                          false,
 		"the state of an entry of a map keyed by IDs":              false,
+		"a key in a map a conditional chooses":                     false,
+		"a key in an ID or a map a conditional chooses":            true,
 		"the state of an entry, by csdf/bmc/spec":                  false,
 		"a key in a field holding IDs":                             false,
 		"a key in a field that may be an ID":                       true,

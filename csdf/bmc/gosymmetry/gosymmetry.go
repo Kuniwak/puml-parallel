@@ -260,23 +260,37 @@ func derived(h held, table map[Kind]Kind, what string) held {
 	return held{h.name, table[h.kind], what + ", where " + h.why}
 }
 
+// join is what holds an ID of hs: a map keyed by IDs when every one of
+// them is one (its values the most any of theirs may hold), else the most
+// an ID itself any of them is. Keep in step with _join of
+// csdfbmc/formal.py.
 func join(hs ...held) held {
-	out := held{}
+	var ok []held
 	for _, h := range hs {
-		switch {
-		case !h.ok():
-		case !out.ok():
-			out = h
+		if h.ok() {
+			ok = append(ok, h)
+		}
+	}
+	if len(ok) == 0 {
+		return held{}
+	}
+	if !slices.ContainsFunc(ok, func(h held) bool { return !h.kind.isMap() }) {
+		for _, k := range []Kind{Valued, RecordValued, Map} {
+			if i := slices.IndexFunc(ok, func(h held) bool { return h.kind == k }); i >= 0 {
+				return ok[i]
+			}
+		}
+	}
+	for _, k := range []Kind{Scalar, Carry, Map, Valued, RecordValued, Records} {
+		if i := slices.IndexFunc(ok, func(h held) bool { return h.kind == k }); i >= 0 {
+			out := ok[i]
 			if out.kind.isMap() {
 				out.kind = Carry
 			}
-		case h.kind == Scalar && out.kind != Scalar:
-			out = held{h.name, Scalar, h.why}
-		case h.kind != Records && out.kind == Records:
-			out = held{h.name, Carry, h.why}
+			return out
 		}
 	}
-	return out
+	return ok[0]
 }
 
 // text is e as Go writes it.
@@ -455,6 +469,18 @@ func (r *reader) callCarrier(c *ast.CallExpr, env map[string]held) held {
 			return held{h.name, Carry, h.why}
 		}
 		return held{}
+	case name == "Cond":
+		var hs []held
+		for _, a := range c.Args {
+			if f, ok := a.(*ast.FuncLit); ok {
+				hs = append(hs, r.returned(f.Body, env))
+			}
+		}
+		h := join(hs...)
+		if h.ok() && h.name == "" {
+			h.name = text(c)
+		}
+		return h
 	case slices.Contains(mapping, name):
 		for _, a := range c.Args {
 			if f, ok := a.(*ast.FuncLit); ok {
@@ -464,8 +490,8 @@ func (r *reader) callCarrier(c *ast.CallExpr, env map[string]held) held {
 				}
 				if k := r.returns(f.Body, inner); k != None {
 					h := held{r.first(c.Args, env).name, k, text(f) + " returns what may hold an ID"}
-					if name == "Cond" {
-						return h
+					if h.name == "" {
+						h.name = text(c)
 					}
 					if k == Scalar {
 						h.kind = Carry
@@ -506,6 +532,12 @@ func (r *reader) callCarrier(c *ast.CallExpr, env map[string]held) held {
 // returns is what a return statement of body, not of a closure in it,
 // gives may hold.
 func (r *reader) returns(body *ast.BlockStmt, env map[string]held) Kind {
+	return r.returned(body, env).kind
+}
+
+// returned is what holds an ID of what the return statements of body,
+// not of a closure in it, give.
+func (r *reader) returned(body *ast.BlockStmt, env map[string]held) held {
 	var hs []held
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch n := n.(type) {
@@ -518,7 +550,7 @@ func (r *reader) returns(body *ast.BlockStmt, env map[string]held) Kind {
 		}
 		return true
 	})
-	return join(hs...).kind
+	return join(hs...)
 }
 
 // -- what tells the IDs apart -------------------------------------------------

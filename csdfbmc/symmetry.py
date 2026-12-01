@@ -226,6 +226,7 @@ class Symmetry:
             return True
         if not declared:
             return True
+        declared = [u for u in declared if "⇸" not in u]
         return any(u not in checks.types or listable(checks.types[u]) and any(v in self.values for v in checks.types[u] if isinstance(v, str))
                    for u in declared)
 
