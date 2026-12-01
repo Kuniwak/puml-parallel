@@ -138,3 +138,23 @@ func TestCanonicalRefusesAStateHoldingAnIDWhereNothingForesawOne(t *testing.T) {
 		t.Errorf("want a SymmetryError saying a ghost holds an ID, got %v", err)
 	}
 }
+
+func TestAVariableAnExistsBindsCarriesAnIDWhenItsTypeHoldsOne(t *testing.T) {
+	// Setup: the type J is named like no variable.
+	checks := memberChecks(true)
+	ids := []*value.Value{value.String("m1"), value.String("m2")}
+	checks.Types["J"] = glue.Type{Domain: glue.Domain{Values: &ids}}
+	sy, err := newMemberSymmetry(t, checks, symmetric)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	ofJ := sy.carries(clause.Bound{Index: 0}, []string{"J"}, sy.ids, sy.fields)
+	ofReason := sy.carries(clause.Bound{Index: 0}, []string{"SuspendReason"}, sy.ids, sy.fields)
+
+	// Assert
+	if !ofJ || ofReason {
+		t.Errorf("want a variable of J to carry an ID and one of SuspendReason not, got %v and %v", ofJ, ofReason)
+	}
+}

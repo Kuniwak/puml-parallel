@@ -29,6 +29,8 @@ type symmetry struct {
 	ids    map[string]bool     // the names that may hold an ID
 	fields map[string]bool     // the fields that may hold an ID
 	maps   map[string]bool     // the maps an ID indexes
+	// idTypes are the types a value of which may hold an ID.
+	idTypes map[string]bool
 }
 
 // SymmetryError is a declaration of SYMMETRIC that symmetry reduction
@@ -90,6 +92,12 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 	}
 	if err := sy.checkTypes(checks); err != nil {
 		return nil, err
+	}
+	sy.idTypes = map[string]bool{}
+	for t, ty := range checks.Types {
+		if sy.mayHold(ty.Domain) {
+			sy.idTypes[t] = true
+		}
 	}
 	sy.ids, sy.fields, sy.maps = sy.holding(checks)
 	if err := sy.checkDecided(checks, env); err != nil {
@@ -260,7 +268,7 @@ func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bo
 			_ = conjunctsIn(pc.clause, nil, func(f formula, types []string) error {
 				for _, t := range conjunctTerms(f) {
 					if ix, ok := t.(clause.Index); ok {
-						if fr, ok := ix.Map.(clause.Free); ok && !keyed[fr.Name] && carries(ix.Key, types, ids, fields) {
+						if fr, ok := ix.Map.(clause.Free); ok && !keyed[fr.Name] && sy.carries(ix.Key, types, ids, fields) {
 							maps[fr.Name] = true
 						}
 					}
@@ -269,7 +277,7 @@ func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bo
 					ids[n] = true
 				}
 				b, ok := f.(builtin)
-				if !ok || !slices.ContainsFunc(b.args, func(a clause.Term) bool { return !isPrimed(a) && carries(a, types, ids, fields) }) {
+				if !ok || !slices.ContainsFunc(b.args, func(a clause.Term) bool { return !isPrimed(a) && sy.carries(a, types, ids, fields) }) {
 					return nil
 				}
 				for _, a := range b.args {
@@ -289,20 +297,21 @@ func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bo
 }
 
 // carries says whether the term t may hold an ID; types are those of the
-// enclosing ∃s, innermost last. A variable an ∃ binds carries one when
-// the name of its type is among ids, as csdfbmc.symmetry reads it.
-func carries(t clause.Term, types []string, ids, fields map[string]bool) bool {
+// enclosing ∃s, innermost last, a variable an ∃ binds holding one when a
+// value of its type does. Keep in step with _carries of
+// csdfbmc/symmetry.py.
+func (sy *symmetry) carries(t clause.Term, types []string, ids, fields map[string]bool) bool {
 	switch t := t.(type) {
 	case clause.Free:
 		return ids[t.Name]
 	case clause.Bound:
-		return ids[types[len(types)-1-t.Index]]
+		return sy.idTypes[types[len(types)-1-t.Index]]
 	case clause.Index:
-		return carries(t.Map, types, ids, fields)
+		return sy.carries(t.Map, types, ids, fields)
 	case clause.Field:
 		return fields[t.Name]
 	case clause.App:
-		return slices.ContainsFunc(t.Args, func(a clause.Term) bool { return carries(a, types, ids, fields) })
+		return slices.ContainsFunc(t.Args, func(a clause.Term) bool { return sy.carries(a, types, ids, fields) })
 	}
 	return false
 }
@@ -477,7 +486,7 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsAp
 	for _, pc := range sy.m.clauses() {
 		err := conjunctsIn(pc.clause, nil, func(f formula, types []string) error {
 			for _, t := range conjunctTerms(f) {
-				if app, ok := t.(clause.App); ok && slices.ContainsFunc(app.Args, func(a clause.Term) bool { return carries(a, types, sy.ids, sy.fields) }) {
+				if app, ok := t.(clause.App); ok && slices.ContainsFunc(app.Args, func(a clause.Term) bool { return sy.carries(a, types, sy.ids, sy.fields) }) {
 					if err := given(app.Fn, false, app.Args, types); err != nil {
 						return err
 					}
@@ -494,7 +503,7 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsAp
 				}
 			}
 			for i, arg := range a.args {
-				if !slices.Contains(maps, i) && carries(arg, types, sy.ids, sy.fields) {
+				if !slices.Contains(maps, i) && sy.carries(arg, types, sy.ids, sy.fields) {
 					params = append(params, i)
 				}
 			}
