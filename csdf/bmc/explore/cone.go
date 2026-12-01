@@ -71,6 +71,18 @@ func propertyReads(checks glue.Checks, reduction Reduction) (map[string]bool, er
 	return out, nil
 }
 
+// LeftOut are the state variables of m outside the cone of influence of
+// checks, in the order of the states that hold them and of their
+// declarations: those a walk with Options.Cone leaves out. A property
+// that reads any name is refused with an UnknownReadsError.
+func LeftOut(m *Model, checks glue.Checks) ([]string, error) {
+	out, err := leftOut(m, checks)
+	if err != nil {
+		return nil, fmt.Errorf("explore.LeftOut: %w", err)
+	}
+	return out, nil
+}
+
 // leftOut are the state variables of m outside the cone of influence, in
 // the order of the states that hold them and of their declarations.
 func leftOut(m *Model, checks glue.Checks) ([]string, error) {
