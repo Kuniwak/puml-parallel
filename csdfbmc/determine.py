@@ -172,22 +172,29 @@ def _bound_first(guard: tuple, binds: dict[int, Bind], last_part: dict[str, int]
     such equality, so that it reads them bound; the conjuncts being pure
     and raising nothing (README), the order they are asked in does not
     matter."""
-    whole = {b.field: j for j, b in binds.items() if not b.path}
     after: dict[int, list] = {}
     order = []
     for i, c in enumerate(guard):
         if i not in binds:
-            reads = _literal_reads(c, primed=False)
-            places = [whole[f] for f in names_of(reads) if f in whole]
-            places += [j for j, b in binds.items() if b.path and _reads_part(reads, b.field, b.path)]
-            places += [last_part[f] for f in reads if f in last_part]
-            j = max(places, default=-1)
+            j = max(_binders(c, binds, last_part), default=-1)
             if j > i:
                 after.setdefault(j, []).append(i)
                 continue
         order.append(i)
         order += after.pop(i, [])
     return order
+
+
+def _binders(t, binds: dict[int, Bind], last_part: dict[str, int]) -> list[int]:
+    """The places of the equalities of binds binding a field or a part t
+    reads, the last one binding a part of a field t reads whole; a place
+    may be in it more than once."""
+    reads = _literal_reads(t, primed=False)
+    names = names_of(reads)
+    places = [j for j, b in binds.items() if not b.path and b.field in names]
+    places += [j for j, b in binds.items() if b.path and _reads_part(reads, b.field, b.path)]
+    places += [last_part[f] for f in reads if f in last_part]
+    return places
 
 
 def part_reads(t, parts) -> set:
