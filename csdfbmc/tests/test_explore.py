@@ -235,6 +235,17 @@ class FieldTest(unittest.TestCase):
         self.assertEqual(["c(v=5, w=1)", "c(v=5, w=2)"], labels)
         self.assertEqual((3, ["?w"]), (x.stats[0].tried, sorted(x.stats[0].ranged)))
 
+    def test_a_conjunct_before_the_equality_binding_the_field_it_reads_is_still_asked(self):
+        # Setup: n holds 0, so the equality binds x to 0, which $x > 0 rejects.
+        d = diagram({"a": ["n"]}, "a", init_post=[eq("n'", lit(0))], edges=[
+            edge("a", "a", "c?x", guard=[atom("$x > 0"), eq("x", "n")], post=[eq("n'", "n")])], channels={"c": ["any"]})
+
+        # Execute
+        labels = [label for _, label, _, _ in fixture.explorer(d).successors(("a", (0,), ()))]
+
+        # Assert
+        self.assertEqual([], labels)
+
     def test_an_equality_binding_a_field_or_a_part_to_a_value_outside_its_type_takes_no_step(self):
         # Setup: n holds 8, which neither V nor the part count of W has, so
         # no value of the full product holds.

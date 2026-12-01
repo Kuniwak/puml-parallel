@@ -258,6 +258,19 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertEqual("states: 3\ndeadlock at b [] after ['stop']\n", out)
 
+    def test_a_step_a_conjunct_before_the_equality_binding_its_field_forbids_is_not_taken(self):
+        # Setup: the equality binds x to n, 0, which $x > 0 rejects, so the
+        # walk never reaches b, where it would deadlock.
+        d = diagram({"a": ["n"], "b": []}, "a", init_post=[eq("n'", lit(0))], edges=[
+            edge("a", "a", "idle", post=[eq("n'", "n")]),
+            edge("a", "b", "c?x", guard=[atom("$x > 0"), eq("x", "n")])], channels={"c": ["any"]})
+
+        # Execute
+        code, out, _ = walk(self, "--evaluator-module", "csdfbmc.python_glue", d=d)
+
+        # Assert
+        self.assertEqual((0, "states: 1\n"), (code, out))
+
     def test_a_post_it_cannot_enumerate_is_a_loading_error(self):
         # Setup
         d = diagram({"a": ["q"]}, "a", edges=[edge("a", "a", "go")])
