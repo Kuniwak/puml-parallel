@@ -287,7 +287,8 @@ exactly as it expands the input.
 
 The output is for diffing, not a replacement for the source: comments, notes
 for the picture, prose under a directive and preprocessor lines such as
-`!define` are left out, and an anchored note floats, under the id
+`!define` are left out, and an anchored note, or one at a side of the
+diagram, floats, under the id
 `sync_<event>` or `constrain<n>` (its place among the constrain notes); an id
 so made that names something else already is an error. Do not overwrite the
 source with it.

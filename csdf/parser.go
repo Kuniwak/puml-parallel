@@ -873,8 +873,8 @@ func (p *sourceParser) skipLine() {
 // noteSides are the sides a note may be anchored on.
 var noteSides = []string{"left", "right", "top", "bottom"}
 
-// parseNote reads a note, floating ("note as <id>") or anchored ("note
-// <side> of <state>"), and its lines up to "end note" (docs/SYNTAX.md,
+// parseNote reads a note, floating ("note as <id>"), at a side of the
+// diagram ("note <side>") or anchored ("note <side> of <state>"), and its lines up to "end note" (docs/SYNTAX.md,
 // docs/PROMOTION.md).
 func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 	at := p.here()
@@ -900,22 +900,24 @@ func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 			}
 		}
 		if note.Side == "" {
-			return nil, fmt.Errorf("csdf.Parser.parseNote: expected \"as <id>\" or \"<left|right|top|bottom> of <state>\" after note at line %d, col %d", p.line, p.col)
+			return nil, fmt.Errorf("csdf.Parser.parseNote: expected \"as <id>\", \"<left|right|top|bottom>\" or \"<left|right|top|bottom> of <state>\" after note at line %d, col %d", p.line, p.col)
 		}
 		if err := p.skipInlineTrivia(); err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 		}
-		if !p.expectString("of") {
-			return nil, fmt.Errorf("csdf.Parser.parseNote: expected 'of' at line %d, col %d", p.line, p.col)
+		if p.isAtEnd() || p.peek() != '\n' {
+			if !p.expectString("of") {
+				return nil, fmt.Errorf("csdf.Parser.parseNote: expected 'of' or a newline after the note's side at line %d, col %d", p.line, p.col)
+			}
+			if err := p.skipInlineTrivia(); err != nil {
+				return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
+			}
+			of, err := p.parseName()
+			if err != nil {
+				return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
+			}
+			note.Of = of
 		}
-		if err := p.skipInlineTrivia(); err != nil {
-			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
-		}
-		of, err := p.parseName()
-		if err != nil {
-			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
-		}
-		note.Of = of
 	}
 	if err := p.skipInlineTrivia(); err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)

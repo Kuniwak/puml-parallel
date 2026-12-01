@@ -153,7 +153,8 @@ like a predicate; `csdflivelockfree` and `csdfrefinement` carry it as a hypothes
 of the obligation, and `csdfparallel` gives a composition the assumptions of both
 sides. A note is the one PlantUML-only element the grammar admits, so that the
 picture shows the assumption next to the diagram; a note for the picture alone,
-and an anchored note (`note left of s`), still go in a `CSDF-IGNORE` region.
+a note at a side of the diagram (`note bottom`) and an anchored note
+(`note left of s`) still go in a `CSDF-IGNORE` region.
 
 A `guard` or a `post` is a *clause*: a conjunction of conjuncts joined by
 ` ∧ ` (U+2227 with one space on each side), each a builtin such as `@eq(a, b)`
@@ -419,7 +420,7 @@ end note
 - A local diagram keeps the contract of docs/PROMOTION.md: its start state
   means that the instance does not exist, an edge out of it creates an
   instance and an edge into it deletes one.
-- A note, floating or anchored to a block, whose first line is a directive
+- A note, floating, at a side of the diagram or anchored to a block, whose first line is a directive
   holds that one directive; the lines after it are prose. A note whose first
   line is no directive is for the picture and is skipped. The directive is:
   - `sync EVENT : target, … [; clause]` — the instances that take EVENT
@@ -499,10 +500,11 @@ promoteBlock    = "state" inlineSeparator promoteTitle inlineSeparator "as" inli
 promoteTitle    = DQUOTE var inlineTrivia ":" inlineTrivia "(" inlineTrivia param inlineTrivia ":" inlineTrivia type inlineTrivia ")" inlineTrivia ("⇸" / "->>") inlineTrivia type DQUOTE
 includeLine     = "!include" inlineSeparator path inlineTrivia LF
 
-noteBlock       = "note" inlineSeparator ("as" inlineSeparator noteID / noteAnchor) inlineTrivia LF
+noteBlock       = "note" inlineSeparator ("as" inlineSeparator noteID / noteAnchor / noteSide) inlineTrivia LF
                   *(noteLine LF)
                   inlineTrivia "end" inlineSeparator "note" inlineTrivia LF
-noteAnchor      = ("left" / "right" / "top" / "bottom") inlineSeparator "of" inlineSeparator stateID
+noteAnchor      = noteSide inlineSeparator "of" inlineSeparator stateID
+noteSide        = "left" / "right" / "top" / "bottom"
 noteLine        = *unicode_char_except_LF
 noteID          = name
 
@@ -524,6 +526,7 @@ eventName       = channel
 | `includeLine`      | `string`           | The local diagram of the family. Exactly one block per map carries it.                                                                                                                    |
 | `noteBlock`        | `Sync`/`Constrain` | A directive when its first non-empty line starts with `sync` or `constrain`; a note for the reader otherwise, and then discarded.                                                          |
 | `noteAnchor`       | `Anchor`           | The block the note points at, which is drawn as a line. A floating `note as <id>` points at nothing: PlantUML's state diagrams have no `<id> .. <state>` link.                              |
+| `noteSide`         | N/A                | The side the note is drawn on: of the block of a `noteAnchor`, or of the diagram for a note with no `of` (`note bottom`), which is read as an anchored note is.                          |
 | `preprocessorLine` | N/A                | A PlantUML preprocessor line such as `!define` or `!ifndef`. The syntax tree keeps it as written; `csdfpromote` discards it, and it is how a local diagram hides its PlantUML-only lines when it is included.                              |
 
 What this grammar has and the plain one does not (a preprocessor line, a

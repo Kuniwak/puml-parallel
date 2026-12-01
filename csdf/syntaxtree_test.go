@@ -64,6 +64,14 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 				}},
 			},
 		},
+		"a note at a side of the diagram": {
+			source: "@startuml\nnote top\n  for the reader\nend note\n@enduml\n",
+			want: []Element{
+				&NoteSyntax{Pos: Pos{2, 1}, Side: "top", Lines: []Element{
+					&ProseSyntax{Pos: Pos{3, 3}, Text: "for the reader"},
+				}},
+			},
+		},
 		"a column counted in code points": {
 			source: "@startuml\n状態 --> 状態 : E\n@enduml\n",
 			want: []Element{
@@ -84,6 +92,19 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 				t.Error(diff)
 			}
 		})
+	}
+}
+
+func TestParseRefusesANoteWithNeitherOfNorANewlineAfterItsSide(t *testing.T) {
+	// Act
+	_, err := Parse("", "@startuml\nnote top s\nend note\n@enduml\n")
+
+	// Assert
+	if err == nil {
+		t.Fatal("want an error")
+	}
+	if !strings.Contains(err.Error(), "line 2") {
+		t.Errorf("want the line of the error, got %q", err)
 	}
 }
 
