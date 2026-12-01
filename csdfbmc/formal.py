@@ -34,6 +34,9 @@ COUNTING = frozenset({"len", "sum", "abs", "all", "any", "bool", "at", "range"})
 # Builtins whose result is a collection holding an ID when what they are
 # given holds one.
 BUILDING = frozenset({"set", "frozenset", "tuple", "list", "dict", "FrozenMap"})
+# Builtins that iterate their first argument, which reads an ID itself by
+# its letters.
+ITERATING = frozenset({"any", "all", "set", "frozenset", "tuple", "list", "dict"})
 # Builtins that order what they are given.
 ORDERING = frozenset({"sorted", "min", "max"})
 # Builtins that tell an ID by what it is: its spelling, its code or its hash.
@@ -278,6 +281,8 @@ class _Reader:
                 return None if n is None else f"{name} orders {n}"
             if name in TELLING:
                 return None if n is None else _told(n)
+            if name in ITERATING and args and (s := self._scalar(args[0], env)) is not None:
+                return _told(s)
             if name == "len":
                 s = next((s for s in (self._scalar(a, env) for a in args) if s is not None), None)
                 return None if s is None else _told(s)

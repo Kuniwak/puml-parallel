@@ -82,6 +82,8 @@ var tellsApartCases = map[string]struct {
 	"an ID plus one":                 {Python: "i + 1 == j", Go: "Eq(Add(i, Int(1)), j)", Params: []string{"i", "j"}},
 	"the union of sets of IDs":       {Python: "s | t == t", Go: "Eq(Union(s, t), t)", Params: []string{"s", "t"}, Scalars: []string{}},
 	"an ID in an ID":                 {Python: "'x' in i", Go: `In(Str("x"), i)`, Params: []string{"i"}},
+	"any of the letters of an ID":    {Python: "any(i)", Go: "Any(i, func(c *value.Value) bool { return Truthy(c) })", Params: []string{"i"}},
+	"any of a set of IDs":            {Python: "any(s)", Go: "Any(s, func(c *value.Value) bool { return Truthy(c) })", Params: []string{"s"}, Scalars: []string{}},
 	"iterating the letters of an ID": {Python: "any(c == 'x' for c in i)", Go: `Any(i, func(c *value.Value) bool { return Eq(c, Str("x")) })`, Params: []string{"i"}},
 }
 
@@ -188,6 +190,8 @@ func TestTellsApartJudgesTheNewCasesAsDecided(t *testing.T) {
 		"the union of sets of IDs":                          false,
 		"an ID in an ID":                                    true,
 		"iterating the letters of an ID":                    true,
+		"any of the letters of an ID":                       true,
+		"any of a set of IDs":                               false,
 	}
 	judges := pythonJudges(t)
 	for name, found := range want {
