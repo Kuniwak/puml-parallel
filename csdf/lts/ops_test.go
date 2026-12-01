@@ -54,6 +54,21 @@ func TestOperatorsAgreeWithTheirCSPLaws(t *testing.T) {
 			}),
 			New(0),
 		},
+		{
+			"hiding never hides ✓: (a → SKIP) \\ {a, ✓} is τ → SKIP",
+			Hide(seq("a", Tick), func(string) bool { return true }),
+			seq(Tau, Tick),
+		},
+		{
+			"one side terminating alone may deadlock the other: (a → STOP □ SKIP) [|{a}|] a → SKIP",
+			Parallel([]*LTS{orSkip(), seq("a", Tick)}, []func(string) bool{isA, isA}),
+			fork("a", Tau),
+		},
+		{
+			"✓ happens once every side has terminated: SKIP ||| b → SKIP is b → SKIP",
+			Parallel([]*LTS{seq(Tick), seq("b", Tick)}, []func(string) bool{isA, func(l string) bool { return l == "b" }}),
+			seq("b", Tick),
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -67,6 +82,16 @@ func TestOperatorsAgreeWithTheirCSPLaws(t *testing.T) {
 		})
 	}
 }
+
+// orSkip is a → STOP □ SKIP.
+func orSkip() *LTS {
+	l := New(0)
+	l.Add(0, "a", 1)
+	l.Add(0, Tick, 2)
+	return l
+}
+
+func isA(l string) bool { return l == "a" }
 
 // fork offers each of labels once, then stops.
 func fork(labels ...string) *LTS {

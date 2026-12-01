@@ -4,6 +4,7 @@
 package lts
 
 import (
+	"fmt"
 	"sort"
 	"strconv"
 	"strings"
@@ -12,7 +13,11 @@ import (
 // Tau is the label of an internal step.
 const Tau = "τ"
 
-// State names a state of an LTS.
+// Tick is the label of termination, ✓, after which nothing happens.
+const Tick = "✓"
+
+// State names a state of an LTS, a number not below zero; Parallel names
+// a process that has terminated by a negative one.
 type State = int
 
 // LTS is a finite labelled transition system.
@@ -93,6 +98,45 @@ func (l *LTS) After(s Set, label string) Set {
 	return l.TauClosure(next)
 }
 
+// CheckTrace says how trace is not a trace of l, or nil when it is.
+func (l *LTS) CheckTrace(trace []string) error {
+	s := l.TauClosure(Set{l.Init: true})
+	for i, label := range trace {
+		if s = l.After(s, label); len(s) == 0 {
+			return fmt.Errorf("%s, after %v, is no event of the process", label, trace[:i])
+		}
+	}
+	return nil
+}
+
+// CheckRefusal says how refusing every label refuses holds, after trace, of
+// no stable state of l, or nil when some stable state refuses them all:
+// how (trace, refuses) is not a stable failure of l. trace is one of l.
+func (l *LTS) CheckRefusal(trace []string, refuses func(string) bool) error {
+	s := l.TauClosure(Set{l.Init: true})
+	for _, label := range trace {
+		s = l.After(s, label)
+	}
+	refused := map[string]bool{}
+	for _, accepted := range l.Acceptances(s) {
+		some := false
+		for label := range accepted {
+			if refuses(label) {
+				refused[label], some = true, true
+			}
+		}
+		if !some {
+			return nil
+		}
+	}
+	labels := make([]string, 0, len(refused))
+	for label := range refused {
+		labels = append(labels, label)
+	}
+	sort.Strings(labels)
+	return fmt.Errorf("after %v, the process refuses no set that refuses all of %s", trace, strings.Join(labels, ", "))
+}
+
 // Initials are the visible labels some state of s can take.
 func (l *LTS) Initials(s Set) map[string]bool {
 	out := map[string]bool{}
@@ -107,10 +151,16 @@ func (l *LTS) Initials(s Set) map[string]bool {
 }
 
 // Acceptances are the initials of the stable states of s: a stable state
-// refuses exactly what it cannot do.
+// refuses exactly what it cannot do. A state that can terminate, stable or
+// not, also accepts ✓ alone, since ✓ happens without the environment and
+// so the process can refuse every other event (axiom F4 of Roscoe's stable
+// failures).
 func (l *LTS) Acceptances(s Set) []map[string]bool {
 	var out []map[string]bool
 	for id := range s {
+		if len(l.Trans[id][Tick]) > 0 {
+			out = append(out, map[string]bool{Tick: true})
+		}
 		if len(l.Trans[id][Tau]) > 0 {
 			continue
 		}

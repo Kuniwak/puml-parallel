@@ -1,0 +1,11 @@
+@startuml Counter
+state "Counting" as s
+s : count ; Nat
+[*] --> s : $count' == 0
+s --> s : tap ; $count < 2 ; $count' == $count + 1
+s --> s : show!count
+
+note as channels
+  channel show : Nat
+end note
+@enduml

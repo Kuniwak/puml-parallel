@@ -52,6 +52,21 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v9/version.Version={{ .Version }}
 
+  - id: csdfimpl
+    main: ./tools/csdfimpl/main.go
+    binary: csdfimpl
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v9/version.Version={{ .Version }}
+
   - id: csdfcomp
     main: ./tools/csdfcomp/main.go
     binary: csdfcomp
@@ -386,6 +401,7 @@ archives:
       - obligationirc
       - csdfhelp
       - csdfbmc
+      - csdfimpl
     files:
       - README.md
       - LICENSE*

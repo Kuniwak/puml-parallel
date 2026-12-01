@@ -1,0 +1,32 @@
+@startuml Cell3
+' A cell of Hoare's sieve of Eratosthenes: the first number it is given is
+' a prime, which it says; it passes on every later number that is no
+' multiple of it, and drops the others. Once told the numbers have ended,
+' it tells the next cell so and terminates.
+state "empty" as empty
+state "announcing" as announcing
+announcing : p ; Nat
+state "sieving" as sieving
+sieving : p ; Nat
+state "passing" as passing
+passing : p ; Nat
+passing : y ; Nat
+state "ending" as ending
+state "ended" as ended
+[*] --> empty
+empty --> announcing : c3?x ; ; @eq(p', x)
+announcing --> sieving : prime!p ; ; @eq(p', p)
+sieving --> sieving : c3?x ; $x % $p == 0 ; @eq(p', p)
+sieving --> passing : c3?x ; $x % $p != 0 ; @eq(p', p) ∧ @eq(y', x)
+passing --> sieving : c4!y ; ; @eq(p', p)
+empty --> ending : e3
+sieving --> ending : e3
+ending --> ended : e4
+ended --> [*]
+
+note as channels
+  channel c3 : Nat
+  channel c4 : Nat
+  channel prime : Nat
+end note
+@enduml

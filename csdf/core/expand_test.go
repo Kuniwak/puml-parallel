@@ -151,3 +151,25 @@ func TestExpandRefusesAClauseThatIsNotWellFormed(t *testing.T) {
 		})
 	}
 }
+
+func TestExpandTerminatesByAnEndEdgeWhoseGuardHolds(t *testing.T) {
+	// Setup
+	d, env := counter(t)
+	d.Ends = []End{{Src: "s", Guard: mustParse(t, "$x < 1")}}
+	want := lts.New(0)
+	want.Add(0, "inc.0", 1)
+	want.Add(0, "reset", 0)
+	want.Add(1, "reset", 0)
+	want.Add(0, lts.Tick, 2)
+
+	// Execute
+	got, err := Expand(d, env)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !lts.StableFailuresEqual(got, want) {
+		t.Errorf("not stable-failures equivalent: %#v", got.Trans)
+	}
+}

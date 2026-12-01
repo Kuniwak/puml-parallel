@@ -68,6 +68,14 @@ create divergence that their operands did not have, so the obligation is
 proven for each diagram whose meaning is relied on, after hiding, not only
 for its parts.
 
+An end edge whose guard holds is termination, ✓, after which nothing
+happens, as `guard & SKIP` is in CSP. The model is Roscoe's stable failures
+with ✓: ✓ happens without the environment, so a state that can terminate
+can also refuse every other event (axiom F4). A parallel terminates, as
+CSP's does, once all its operands have: an operand terminating alone is an
+internal step, after which it takes no event, and the other operand may
+then be blocked on an event they share.
+
 Any representation of a clause, text or JSON, is acceptable as long as it
 determines that meaning by itself.
 
