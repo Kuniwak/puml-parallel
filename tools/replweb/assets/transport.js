@@ -26,7 +26,7 @@
   const pyodides = new Map();
 
   // loadPython keeps python.files in the Pyodide of python.url, which it
-  // starts the first time it is asked, setting globalThis.csdfreplPython,
+  // starts the first time it is asked, setting globalThis.csdfreplChecker,
   // the host the engine asks csdfbmc next through (pyhost.Global), with
   // python's checker as the page's own.
   async function loadPython(python) {
@@ -60,7 +60,7 @@
     const inprocess = py.pyimport("csdfbmc.inprocess");
     const sessions = inprocess.Sessions(py.pyimport("csdfbmc.next").explorer_of);
     const run = (args) => inprocess.run(args, sessions);
-    window.csdfreplPython = {
+    window.csdfreplChecker = {
       checker: JSON.stringify(python.checker),
       writeFile,
       remove: (path) => py.FS.unlink(path),

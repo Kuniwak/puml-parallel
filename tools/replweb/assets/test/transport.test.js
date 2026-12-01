@@ -29,5 +29,5 @@ test("animators of one page loading their Python load Pyodide once and keep the 
   await Promise.all([loadPython(pythonOf("a.py")), loadPython(pythonOf("b.py"))]);
   assert.equal(loads, 1);
   assert.deepEqual(Object.keys(files).sort(), ["/work/a.py", "/work/b.py"]);
-  assert.ok(globalThis.window.csdfreplPython);
+  assert.ok(globalThis.window.csdfreplChecker);
 });
