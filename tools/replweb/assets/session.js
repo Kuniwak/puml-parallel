@@ -10,8 +10,8 @@
   //   changed() follows every change but those refreshing announces;
   //   refreshing() comes before the engine is read again, after a step;
   //   moving() comes before a step that leaves the current state;
-  //   admitted() follows the checker saying of a transition that no
-  //   values satisfy it.
+  //   admitted(tr, admits) follows every answer of the checker for a
+  //   transition tr, admits what admitsOf(tr) then says.
   function createSession(hooks) {
     const state = {
       transport: null,
@@ -31,8 +31,8 @@
       suggesting: false,
       // admits says, by the state and the index of a transition out of it
       // (admitsKey), whether the checker admits any values after it:
-      // "none" or "some"; a transition not asked yet, or whose asking
-      // failed, is not there.
+      // "none" or "some", or "unknown" when the asking failed; a transition
+      // not answered for yet is not there.
       admits: new Map(),
       // familyLabels are the labels of the local states of each family, by
       // map, as the views give them.
@@ -71,7 +71,7 @@
     // the current state, and tells of those it says none do.
     async function checkAdmits() {
       const v = state.view;
-      if (!state.suggesting || !v || v.mode !== "command") return;
+      if (!asksAdmits(v)) return;
       for (const tr of v.transitions || []) {
         const key = admitsKey(v.state, tr.index);
         if (state.admits.has(key)) continue;
@@ -79,17 +79,33 @@
         if (state.view !== v) return;
         const resp = await send({ command: "suggest", index: tr.index });
         if (state.view !== v) return;
-        if (!resp.ok || !resp.data || !Array.isArray(resp.data.suggestions)) continue;
-        const admits = resp.data.suggestions.length > 0 ? "some" : "none";
+        const answered = resp.ok && resp.data && Array.isArray(resp.data.suggestions);
+        const admits = !answered ? "unknown" : resp.data.suggestions.length > 0 ? "some" : "none";
         state.admits.set(key, admits);
-        if (admits === "none") hooks.admitted(tr);
+        hooks.admitted(tr, admits);
       }
+    }
+
+    // asksAdmits says whether the checker is asked of the transitions out
+    // of the state the view v is at whether any values satisfy them.
+    function asksAdmits(v) {
+      return state.suggesting && !!v && v.mode === "command";
+    }
+
+    // admitsOf is what the checker says of tr from the current state:
+    // "some" or "none" values satisfy it, "unknown" when the asking failed,
+    // "checking" while it is still to answer, and "unasked" when it is not
+    // asked.
+    function admitsOf(tr) {
+      const v = state.view;
+      if (!asksAdmits(v)) return "unasked";
+      return state.admits.get(admitsKey(v.state, tr.index)) || "checking";
     }
 
     // admitsNone says whether the checker said no values satisfy tr from
     // the current state.
     function admitsNone(tr) {
-      return state.admits.get(admitsKey(state.view.state, tr.index)) === "none";
+      return admitsOf(tr) === "none";
     }
 
     async function choose(transition) {
@@ -243,7 +259,7 @@
     }
 
     return {
-      state, open, reset, refresh, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
+      state, open, reset, refresh, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
       canGoToStart, canGoBack, chainOf, originOf, pathReport, fail,
     };
   }

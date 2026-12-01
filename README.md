@@ -1777,7 +1777,11 @@ With `-checks`, `-evaluator-module` and `-env`, as `csdfrepl` takes them, every
 value prompt shows the values the clauses admit as buttons, each listing what
 changes from before, and the tester picks one in "Choose" instead of typing the values in "Details". A group of the list of a promoted diagram's transitions
 counts those the checker has not refused among all it holds (`0/123`), and is
-faint when it refused them all. The page runs `csdfbmc next`
+faint when it refused them all; until the checker has answered for each of
+them it reads `…/123`, and a transition not answered for yet is marked as
+being checked rather than as one that can or cannot be taken. A transition the
+checker failed to answer for is counted as not refused, as one it was not
+asked of is. The page runs `csdfbmc next`
 in Python compiled to WebAssembly ([Pyodide](https://pyodide.org)), which it
 loads when it opens from `-pyodide URL` (a pinned release on the jsDelivr CDN
 by default; give a directory of your own to serve it yourself). It carries

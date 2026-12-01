@@ -26,7 +26,7 @@
   // reach through ctx.
   function createControls(ctx) {
     const { app, sess, session } = ctx;
-    const admitsNone = (...args) => ctx.admitsNone(...args);
+    const admitsOf = (...args) => ctx.admitsOf(...args);
     const cancelChoice = (...args) => ctx.cancelChoice(...args);
     const changesOf = (...args) => ctx.changesOf(...args);
     const changesTable = (...args) => ctx.changesTable(...args);
@@ -136,14 +136,16 @@
       const details = app.tab === "details";
       const written = proseOfEdge(sess.view.state.state_id, tr.index);
       const names = namesOf(stateVars(sess.view.state), tr.event);
-      const blocked = admitsNone(tr);
+      const admits = admitsOf(tr);
+      const blocked = admits === "none";
+      const checking = admits === "checking";
       // Where it goes is said only when it leaves the current state.
       const goesTo = tr.dst !== sess.view.state.state_id ? [[t("controls.goesTo"), tr.dst_name]] : [];
       const rows = details
         ? [...clauseRows(["guard", "post"], tr, written, names), ...goesTo]
         : [...(blocked ? clauseRows(["guard"], tr, written, names) : []), ...goesTo];
       const button = el("button", {
-        type: "button", class: blocked ? "choice blocked" : "choice", onclick: () => chooseByHand(tr),
+        type: "button", class: blocked ? "choice blocked" : checking ? "choice checking" : "choice", onclick: () => chooseByHand(tr),
         onmouseenter: () => hover(tr), onmouseleave: () => hover(null),
         onfocus: () => hover(tr), onblur: () => hover(null),
       }, [
@@ -152,6 +154,7 @@
         clausesList(rows),
       ]);
       if (blocked) button.disabled = true;
+      if (checking) button.setAttribute("aria-busy", "true");
       const formal = details ? formalClauses(["guard", "post"], tr, written) : null;
       const item = formal ? el("div", { class: "choice-item" }, [button, formal]) : button;
       item.dataset.transition = String(tr.index);
@@ -259,12 +262,15 @@
     // refused; a group whose every transition is refused is marked so.
     function countGroup(box) {
       const transitions = held.get(box);
-      const open = transitions.filter((tr) => !admitsNone(tr)).length;
+      const said = transitions.map((tr) => admitsOf(tr));
+      const open = said.filter((a) => a !== "none").length;
+      const checking = said.includes("checking");
       const count = box.querySelector(":scope > summary > .count");
-      count.textContent = sess.suggesting
-        ? t("controls.countAdmitted", { n: open, total: transitions.length })
-        : t("controls.count", { n: transitions.length });
-      box.classList.toggle("refused", sess.suggesting && open === 0);
+      count.textContent = !sess.suggesting ? t("controls.count", { n: transitions.length })
+        : checking ? t("controls.countChecking", { total: transitions.length })
+        : t("controls.countAdmitted", { n: open, total: transitions.length });
+      box.classList.toggle("checking", sess.suggesting && checking);
+      box.classList.toggle("refused", sess.suggesting && !checking && open === 0);
     }
 
     function renderTransitionGroups(list, transitions) {

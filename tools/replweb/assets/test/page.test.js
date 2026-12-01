@@ -201,6 +201,40 @@ test("a group of the list stays as the user left it while the checker refuses it
   assert.equal(shown.classList.contains("refused"), true);
 });
 
+// What a group of the list and its transitions say, by what the checker
+// has answered for them when the list is read.
+for (const [name, checker, settled, count, group, button] of [
+  ["not yet answered for, they are being checked", { next: [], delayMs: 200 }, false, /^…\/[1-9]\d*$/, ["checking"], { checking: true, blocked: false, busy: "true" }],
+  ["refused, the group is faint and they cannot be taken", { next: [] }, true, /^0\/[1-9]\d*$/, ["refused"], { checking: false, blocked: true, busy: null }],
+  ["the asking failed, they are counted as not refused", { next: [], nextCode: 2 }, true, /^([1-9]\d*)\/\1$/, [], { checking: false, blocked: false, busy: null }],
+]) {
+  test("a group of the list whose transitions are " + name, async () => {
+    // Setup
+    const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg", {
+      args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"],
+      beforeParse: fakeChecker({ initial: [{ params: {}, values: [{}] }], ...checker }),
+    });
+    await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
+
+    // Execute
+    // Clicked without settling, so that a list not yet answered for is read
+    // before the checker answers.
+    page.byId("suggestion-0").click();
+    const box = () => page.doc.querySelector("[data-part=controls] .groups > details.group");
+    const counted = () => box() && box().querySelector("summary .count").textContent;
+    await waitFor(() => box() && (!settled || !/^…/.test(counted())), "the list of transitions", { window: page.window });
+
+    // Assert
+    assert.match(counted(), count);
+    assert.deepEqual(["checking", "refused"].filter((c) => box().classList.contains(c)), group);
+    const buttons = [...box().querySelectorAll("button.choice")];
+    assert.notEqual(buttons.length, 0);
+    for (const b of buttons) {
+      assert.deepEqual({ checking: b.classList.contains("checking"), blocked: b.classList.contains("blocked"), busy: b.getAttribute("aria-busy") }, button);
+    }
+  });
+}
+
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
   args: ["-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
 }];
