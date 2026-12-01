@@ -148,9 +148,6 @@ func spellConjunct(f clause.Formula, w Phrases, avoid map[string]bool) (string, 
 			return "", fmt.Errorf("no phrase for @%s", f.Op)
 		}
 		return phrased(phrase, f, w.Separator)
-	case clause.Exists:
-		cj, err := opened(f, w, avoid)
-		return cj.Text, err
 	case clause.Atom:
 		return holed(f)
 	}

@@ -23,7 +23,7 @@ func TestSpellConjunctShouldRefuseAPhraseOfAnUnknownBuiltin(t *testing.T) {
 
 func free(name string, primed bool) clause.Term { return clause.Free{Name: name, Primed: primed} }
 
-func TestSpellConjunctShouldSpellEachConjunct(t *testing.T) {
+func TestSpellTextShouldSpellEachConjunct(t *testing.T) {
 	m, m2, k, v := free("m", false), free("m", true), free("k", false), free("v", false)
 	// ∃ n : T. n' = n ∧ n ≠ n₀, whose hint n clashes with the free n
 	exists := clause.Exists{Hint: "n", Type: "T", Body: clause.And{Conjuncts: []clause.Formula{
@@ -71,14 +71,14 @@ func TestSpellConjunctShouldSpellEachConjunct(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := spellConjunct(tt.f, tt.words, map[string]bool{"cash": true})
+			got, err := SpellText(clause.And{Conjuncts: []clause.Formula{tt.f}}, tt.words, map[string]bool{"cash": true})
 
 			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
 			if got != tt.want {
-				t.Errorf("spellConjunct() = %q, want %q", got, tt.want)
+				t.Errorf("SpellText() = %q, want %q", got, tt.want)
 			}
 		})
 	}
