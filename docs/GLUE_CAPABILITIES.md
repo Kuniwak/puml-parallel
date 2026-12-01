@@ -32,7 +32,8 @@ A glue declares the services it provides in the answer to hello:
     "supports": [OP, ...]}
 ```
 
-`language` is the clause language whose atoms the glue reads. `provides`
+`language` is the clause language whose atoms the glue reads, spelled in
+lowercase: `"python"`, `"go"`, `"isabelle"`, `"lean"`. `provides`
 absent means `["evaluation"]`. `locales` lists the locales a display glue
 renders in; it is required with `display` and absent otherwise. `supports`
 lists the optional requests the glue answers (csdfbmc/protocol.py). A tool
@@ -46,9 +47,7 @@ atom the request is about, as in protocol 3.
 Lifting atoms
 -------------
 
-Lifting is paused: input functions take over its purpose for received
-fields, and next-state functions need no lift (docs/NEXT_STATE_FUNCTIONS.md). No tool asks `lift` yet, and the obligation skeletons
-write no lifted form. The requests below are kept as designed.
+Lifting is paused: no tool sends `lift`.
 
 An evaluation glue may lift an atom: tell the tools a form built of
 builtins, smaller atoms and glue terms that is equivalent to it. A lifted
@@ -129,10 +128,9 @@ sound only where the glue's `==` tells `1` from `1.0` and `true`.
 
 ### Checking a lift
 
-A tool uses a lift only after testing it, when the checker starts, in the shape of the differential
-test (Proving with atoms): for each lifted atom, it takes
-values of its arguments' kinds (the samples of TYPES, docs/GO_GLUE.md) and
-compares, per sample, the lifted form, evaluated by the tool with `term`
+A tool uses a lift only after testing it, when the checker starts, by the
+comparison on the samples of TYPES the differential test makes (Proving
+with atoms): for each lifted atom, it compares, per sample, the lifted form, evaluated by the tool with `term`
 and `guard` for the atoms and terms left in it, with the original atom:
 
 - of a guard atom, the truth of the form with `guard` of the atom;
@@ -205,19 +203,19 @@ in its own.
 The obligation skeletons (csdf/obligationir/isabelle, csdf/obligationir/lean)
 declare each atom, function and type by its name and arity only, as an
 uninterpreted constant under a `TODO(csdf)` marker, and define the type of
-values (`val` in Isabelle, `Val` in Lean). A type the skeleton already
-defines from a body of TYPES is not asked. A proof glue fills the other
+values (`val` in Isabelle, `Val` in Lean). A proof glue fills those
 constants:
 
 ```
-{"op": "define", "target": "isabelle" | "lean",
+{"op": "define", "target": LANGUAGE,
  "atom": ATOM | "function": FUNCTION | "type": TYPE,
  "name": NAME, "params": [NAME, ...]}
 -> {"definition": TEXT} | {"definition": null}
 ```
 
-`target` is optional; when present it equals the glue's `language`, and
-a glue refuses a request whose `target` differs.
+`target` is optional; when present it equals the glue's `language`. A
+glue answers a request whose `target` differs with protocol 3's error
+answer, `{"error": MESSAGE}`, never with `{"definition": null}`.
 
 A request holds exactly one of `atom`, `function` and `type`, naming the
 entity defined. FUNCTION is the function's text as written in the
@@ -242,10 +240,10 @@ Per entity, R and TEXT are:
 | `function` | `val` (Isabelle), `Val` (Lean) | a value over the arguments |
 | `type` | `bool` (Isabelle), `Prop` (Lean) | a truth over one value, holding exactly of the type's members |
 
-The diagram holds no type bodies: a type's TEXT comes from the proof
-glue's own module, as an evaluation glue's TYPES come from its checks
-module. The skeleton still defines a type it already defines from a body
-of TYPES, and does not ask `define` for it.
+The skeleton defines a type from a body of TYPES when it is given one;
+every other type constant is asked through `define`, and the proof glue
+answers from its own module, as an evaluation glue's TYPES come from its
+checks module.
 
 A next-state function is declared as a function to sets of states, so its
 TEXT is a set (docs/NEXT_STATE_FUNCTIONS.md, Proofs). `null` leaves the
@@ -258,7 +256,14 @@ the builtins it already defines; it writes no lifted form of an atom
 A proof glue's definitions are tested against an evaluation glue on
 sample values. The test takes two diagrams equal but for the texts of
 their atoms, one with atoms in the evaluation glue's language and one
-with atoms in the proof glue's, and pairs their atoms by position.
+with atoms in the proof glue's, and pairs:
+
+- atoms by position;
+- functions by name, each declared in both diagrams with the same arity,
+  their texts free to differ;
+- types by name;
+- next-state functions by the position of the edge whose `@apply` names
+  them.
 
 Equality is checked on the parsed diagram the checker reads (the JSON
 model), ignoring the texts of atoms only. Two diagrams are equal but for
@@ -271,9 +276,10 @@ the texts of their atoms when, after each atom's text is set aside:
   `holes` and the same `primed`.
 
 The test refuses two diagrams that differ otherwise, naming the first
-position where they differ.
+position where they differ, and refuses a function or type named in one
+diagram and not the other, or a function whose arities differ, naming it.
 
-For each pair of atoms, the tool takes values of its arguments' kinds (the
+For each pair, the tool takes values of its arguments' kinds (the
 samples of TYPES, docs/GO_GLUE.md), writes each as a term of `val` by a
 fixed mapping of the tool from VALUE to the constructors the skeleton
 defines, and compares:
@@ -282,7 +288,14 @@ defines, and compares:
   or `#eval` (Lean) of the definition applied to the same values;
 - of a post atom, per list of values before the step, the set `post` of
   the evaluation glue gives with the set of values after the step the
-  definition allows.
+  definition allows;
+- of a function, `apply` of the evaluation glue with `value` or `#eval`
+  of the definition applied to the same values;
+- of a type, membership of each sample by the evaluation glue's TYPES
+  with the truth of the definition of the sample;
+- of a next-state function, per list of values before the step, the list
+  the evaluation glue returns with the set the definition allows
+  (docs/NEXT_STATE_FUNCTIONS.md, Proofs).
 
 The values after the step are drawn from the samples of TYPES too, and the
 two sets are compared within that range. A sample the prover cannot
