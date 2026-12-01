@@ -168,6 +168,13 @@
       ].filter(Boolean);
     }
 
+    // choosableLinks are the links of the transitions out of the current
+    // state of v that can be chosen: possible and not refused by the
+    // checker.
+    function choosableLinks(v) {
+      return new Set((v.transitions || []).filter((x) => possible(v, x) && !admitsNone(x)).flatMap(linksOf));
+    }
+
     function renderDiagram() {
       for (const mark of marks) {
         for (const node of part("diagram").querySelectorAll("." + mark)) node.classList.remove(mark);
@@ -210,9 +217,7 @@
       if (current) current.classList.add("csdf-current");
       renderPieces(v, current);
       if (v.mode === "command") {
-        for (const tr of (v.transitions || []).filter((x) => possible(v, x) && !admitsNone(x))) {
-          for (const link of linksOf(tr)) link.classList.add("csdf-choosable");
-        }
+        for (const link of choosableLinks(v)) link.classList.add("csdf-choosable");
         const filter = app.edgeFilter;
         if (filter) {
           const link = localLinkOf({ map: filter.map, local_edge: filter.edge });
