@@ -1,0 +1,9 @@
+@startuml
+state "none" as none
+state "open" as open
+open : n ; N
+[*] --> none
+none --> open : open ; ; $n' == 0
+open --> open : fill ; $n < 2 ; $n' == $n + 1
+open --> open : clear ; $n > 0 ; $n' == 0
+@enduml

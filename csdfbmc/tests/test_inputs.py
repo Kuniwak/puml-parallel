@@ -128,6 +128,22 @@ class InputFunctionTest(unittest.TestCase):
         start = next(s for s in result["stats"] if "start" in s["edge"])
         self.assertEqual((30, 30), (start["tried"], start["guard_held"]))
 
+    def test_a_global_input_function_gives_the_ids_of_a_sync_from_the_maps(self):
+        # Setup: examples/bmc/candidates, as csdfpromote prints it: Pairs
+        # gives b and i of put, one pair per box with room and item made.
+        from csdfbmc.__main__ import main
+        d, checks_path, checks = fixture.example_files("candidates/candidates.json", "candidates/checks.py")
+
+        # Execute
+        code, out, err = fixture.run_main(self, main, d, "--evaluator-module", f"csdfbmc.python_glue {checks_path}",
+                                          "--stats", "--json", checks=checks)
+
+        # Assert: the states of the walk ranging b and i over their types.
+        result = json.loads(out)
+        self.assertEqual(1696, result["states"], err)
+        put = next(s for s in result["stats"] if "put" in s["edge"])
+        self.assertEqual((3250, 3250), (put["tried"], put["guard_held"]))
+
     def test_a_state_it_returns_nothing_of_is_stuck_with_no_value_to_try(self):
         # Execute
         code, out, err = walk(self, counter(inputs("Jobs", ["n"], ["job"])), NEXT_JOB)
