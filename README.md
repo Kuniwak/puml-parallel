@@ -1496,8 +1496,15 @@ given as Python that does not commute with renaming (tried at load for
 every renaming and every value of its arguments' types: renaming the
 arguments must rename the result, and leave a truth value as it is); or
 the checks module's source naming an ID as a constant (a literal listing
-all of a group, as a type does, names none), ordering one, or sorting, or
-taking the min or max of, one or a map keyed by them. The builtins and `∃`
+all of a group, as a type does, names none), or ordering (`<`, `sorted`,
+`min`, `max`), reading by its spelling, code or hash (`ord`, `hash`,
+`str`, `int`, a format), or giving to a function that is neither a
+definition nor a builtin that keeps the IDs, what may hold one: an ID, a
+map keyed by them, an element or entry of either, and what is built of
+them without a call. A definition the source calls (of the definitions
+modules for an atom, of the checks module for itself) is read by the same
+rules, and gives an ID only when what it returns may, so `min((r["n"],
+spare(m, k)))` orders a count, not an ID. The builtins and `∃`
 never tell IDs apart. What may hold an ID is read from the types and the
 builtins: a family's map is keyed by IDs exactly when the type of its IDs
 (`key_type` in the diagram JSON, the `<Key>` of its promote title) is

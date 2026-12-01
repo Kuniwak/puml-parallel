@@ -294,22 +294,34 @@ may rename, as `SYMMETRIC` does for csdfbmc.symmetry. The walk refuses the
 declaration as csdfbmc does when anything could tell two IDs apart, and
 asks the Go glue what only the language can answer (the protocol's
 `symmetric` and `module_symmetric`): it reads the atom, and every file of
-the checks module, as Go, as csdfbmc.formal.tells_apart reads Python
-(`gosymmetry.TellsApart`; its tests judge the same expressions in both
-languages and check that the two readers agree):
+the checks module, as Go, with the definitions, as csdfbmc.formal.tells_apart
+reads Python (`gosymmetry.TellsApart`; its tests judge the same expressions
+in both languages and check that the two readers agree). What may hold an
+ID is an argument that may, a name the module reads (`b["x"]`) that may, a
+map an ID indexes, an element or entry of what may, and what csdf/bmc/spec
+builds of them (`Tup`, `Keys`, `Add`, `Each`, ...); a value a map holds
+(`Index(m, k)`, `Values(m)`) and a field read by its name (`Field(r, "x")`)
+do not. Then:
 
 - a string constant naming an ID, a string literal or `Str` or `String`
   of one, tells them apart, unless it is an argument of `Tup`, `SetOf` or
   `Listed`, or an element of a composite literal, listing every ID of its
   group, as a domain does (`checks.Listed(Str("a"), Str("b"))`);
-- so does an argument that may hold an ID, or a name the module reads
-  (`b["x"]`) that may, ordered by `Lt`, `Le`, `Gt`, `Ge` or `Cmp`, or by
-  `<`, `<=`, `>`, `>=`;
-- and a `Sort`, `Sorted`, `Min` or `Max` over such an argument or name, or
-  over a map an ID indexes.
+- so does what may hold an ID ordered by `Lt`, `Le`, `Gt`, `Ge` or `Cmp`,
+  by `<`, `<=`, `>`, `>=`, or by `Sort`, `Sorted`, `Min` or `Max`;
+- read by what tells an ID by its spelling, code or hash: `Text`, a
+  `string` conversion, the methods `Str`, `String`, `Hash`, `Float64` or
+  `BigInt`, a function of `fmt`, `strconv` or `strings`, or `+` with a
+  string constant;
+- or given to a function that is neither a definition nor one of
+  csdf/bmc/spec that keeps the IDs.
 
-The check is syntactic, and does not follow a value through a helper: a
-definition of package defs is not read. A function `Environment` gives
+A call of a definition of package defs, or of a function of the checks
+module, gives what may hold an ID when what it returns may, given which of
+its arguments may; its body is read by the same rules, a recursion to a
+fixed point, and tells the IDs apart when it does. So
+`Min(Tup(Field(r, "n"), Spare(m, k)))` orders a count `Spare` computes,
+not an ID. `Len`, `Sum`, `Abs`, `Count` and the like give no ID. A function `Environment` gives
 as `checks.Decide` or `checks.Apply` is checked by trying it on every
 value of its arguments' types, as csdfbmc tries a Python function.
 
@@ -341,7 +353,7 @@ compiler writes a directory of two parts:
     defs/*.go         the definitions, each from a //line directive naming its file
     defs/csdf_atoms.go  one function per atom, and the table of them
     module/*.go       the checks module, each from a //line directive naming its file
-    module/csdf_sources.go  CsdfSources, the files of the checks module, which symmetry reduction reads
+    module/csdf_sources.go  CsdfSources and CsdfDefsSources, the files of the checks module and of the definitions, which symmetry reduction reads
     main.go           the entry of the executable
 ```
 
@@ -372,7 +384,7 @@ arguments (`inprocess.Allowed`). It recovers every panic of the call
 back as an error naming the atom and its source position.
 
 `main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table,
-an `inprocess.Module` of `module.Module()` and `module.CsdfSources()`,
+an `inprocess.Module` of `module.Module()`, `module.CsdfSources()` and `module.CsdfDefsSources()`,
 which reads the arguments and prints what
 `inprocess.Walk` found. `inprocess.Walk` walks by `explore.Run` with
 `module.Glue()`, the
@@ -388,7 +400,7 @@ which reads the arguments and prints what
 | `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
 | `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |
 
-With `--symmetry`, the walk asks `inprocess.AtomTellsApart` of the atoms
+With `--symmetry`, the walk asks `inprocess.Module.AtomTellsApart` of the atoms
 and `inprocess.Module.TellsApart` of the files of the checks module (SYMMETRIC
 above), as `explore.Symmetry`.
 

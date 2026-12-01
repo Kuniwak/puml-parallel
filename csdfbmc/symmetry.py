@@ -24,8 +24,10 @@ The declaration is refused when anything could tell two IDs apart:
 - a literal of a clause holding an ID, which names it as a constant;
 - the checks module's source, the ghosts, the invariants and the functions
   it gives, naming an ID as a constant (a literal listing every ID of its
-  group, as a type does, names none), ordering an ID, or sorting, taking
-  the min or max of an ID or of a map keyed by them (csdfbmc.formal).
+  group, as a type does, names none), or ordering, reading by its
+  spelling, code or hash, or giving to a function it cannot read, what may
+  hold an ID; a function of the module it calls is read by the same rules
+  (csdfbmc.formal.tells_apart).
 
 The builtins and ∃ are the checker's and never tell IDs apart: @eq and @ne
 compare, @in, @notin, @at, @frame and @update look up, and ∃ ranges over a
@@ -36,8 +38,7 @@ type, another map an ID indexes, and what a builtin of a post gives from any of 
 fixed point. What an atom gives is the glue's, which the tools do not read,
 so every state the walk meets is checked instead: a variable, a field of an
 instance or a ghost that holds an ID where none was foreseen is refused,
-since the atoms reading it were not asked with it. The check of the sources
-is syntactic, and does not follow a value through a helper.
+since the atoms reading it were not asked with it.
 """
 from __future__ import annotations
 
