@@ -218,6 +218,29 @@ constraint is the Go glue's own; csdfbmc.python_glue calls a Python
 function with any number of them. An
 input function is pure and deterministic, as an atom is.
 
+### TypeValues
+
+`spec.TypeValues("T")` is the tuple of the values of the type T of the
+checks module's `Types`, as the walk enumerates them (its sample, where
+`Types` gives one), as `type_values("T")` of csdfbmc.python_glue is. A
+function of the definitions, an input function or an atom, calls it to
+enumerate a type the definitions cannot import: the definitions are
+imported by the checks module, not the reverse. An input function giving
+a field each value of `Prio`:
+
+```go
+func Jobs(n, load *value.Value) *value.Value {
+	return Each(TypeValues("Prio"), func(p *value.Value) *value.Value { return Tup(Add(n, Int(1)), p) })
+}
+```
+
+The walk (`inprocess.Walk`, `inprocess.Candidates`) gives spec the types
+of the module (`spec.UseTypes` of `checks.Module.TypeValues`) before it
+calls any function of the definitions. A type `Types` has not is a
+`KeyError`, a `checks.OnDemandRecord`, whose values are not listed, a
+`TypeError`, and a call with no types given, outside a walk, a
+`ValueError`.
+
 
 The checks module
 -----------------

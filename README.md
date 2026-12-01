@@ -1115,8 +1115,14 @@ an error. The glue's arguments are modules whose public names every atom
 may use, checked against the same pure subset. Their functions, input
 functions among them, may call `at(r, view, …)`, which says whether the
 instance r is at one of the views of its family, as an atom may and as a
-Go function calls `spec.At`. `at` is the one name the glue gives a module
-of definitions; a module that defines `at` itself is refused.
+Go function calls `spec.At`, and `type_values("T")`, the values of the type
+T of `TYPES` as the checker enumerates them (its sample, where `TYPES`
+gives one), as a Go function calls `spec.TypeValues("T")`. `type_values`
+reads the `TYPES` of the glue's arguments, so the checks module is given
+among them (`--evaluator-module "csdfbmc.python_glue checks.py"`); a type
+`TYPES` has not is a `KeyError`. `at` and `type_values` are the names the
+glue gives a module of definitions; a module that defines either itself is
+refused.
 
 A post is solved, not searched. The values after the step come from what
 determines them: an equality builtin with a value after the step on one side
