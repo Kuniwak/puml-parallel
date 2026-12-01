@@ -3,13 +3,11 @@ package csdflintcmd
 import (
 	"errors"
 	"fmt"
-	"os/exec"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/lint"
-	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
 )
@@ -83,30 +81,8 @@ func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
 }
 
 func startNamedGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
-	if opts.Evaluator != "" {
-		c, err := glue.StartCommandLine(opts.Evaluator, inout.Stderr)
-		if err != nil {
-			return nil, fmt.Errorf("-evaluator: %w", err)
-		}
-		return c, nil
-	}
-	words, err := glue.SplitCommand(opts.EvaluatorModule)
-	if err != nil || len(words) == 0 {
-		return nil, fmt.Errorf("-evaluator-module expects MODULE [ARGS...], not %q", opts.EvaluatorModule)
-	}
-	python, err := csdfbmc.Interpreter(opts.Python, inout.Env)
-	if err != nil {
-		return nil, fmt.Errorf("-evaluator-module: %w", err)
-	}
-	dir, err := csdfbmc.Materialize(csdfbmc.CacheRoot(inout.Env))
-	if err != nil {
-		return nil, fmt.Errorf("-evaluator-module: %w", err)
-	}
-	cmd := exec.Command(python, csdfbmc.ModuleArgs(dir, csdfbmc.ModuleServe, words...)...)
-	cmd.Stderr = inout.Stderr
-	c, err := glue.Start(cmd)
-	if err != nil {
-		return nil, fmt.Errorf("-evaluator-module: %w", err)
-	}
-	return c, nil
+	return tools.StartGlue(tools.GlueOptions{
+		Line: opts.Evaluator, Module: opts.EvaluatorModule, Python: opts.Python,
+		LineFlag: "-evaluator", ModuleFlag: "-evaluator-module",
+	}, inout)
 }

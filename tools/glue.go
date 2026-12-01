@@ -1,0 +1,50 @@
+package tools
+
+import (
+	"fmt"
+	"os/exec"
+
+	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
+)
+
+// GlueOptions name a glue as a tool's options do: Line the command line of
+// a glue, or Module a Python module of a glue and its arguments, run from
+// the embedded sources as csdfbmc runs them, with Python as its interpreter
+// when named. LineFlag and ModuleFlag are the options' names, which the
+// errors say.
+type GlueOptions struct {
+	Line, Module, Python string
+	LineFlag, ModuleFlag string
+}
+
+// StartGlue starts the glue o names, its standard error the tool's.
+func StartGlue(o GlueOptions, inout *cli.ProcInout) (*glue.Client, error) {
+	if o.Line != "" {
+		c, err := glue.StartCommandLine(o.Line, inout.Stderr)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", o.LineFlag, err)
+		}
+		return c, nil
+	}
+	words, err := glue.SplitCommand(o.Module)
+	if err != nil || len(words) == 0 {
+		return nil, fmt.Errorf("%s expects MODULE [ARGS...], not %q", o.ModuleFlag, o.Module)
+	}
+	python, err := csdfbmc.Interpreter(o.Python, inout.Env)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
+	}
+	dir, err := csdfbmc.Materialize(csdfbmc.CacheRoot(inout.Env))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
+	}
+	cmd := exec.Command(python, csdfbmc.ModuleArgs(dir, csdfbmc.ModuleServe, words...)...)
+	cmd.Stderr = inout.Stderr
+	c, err := glue.Start(cmd)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
+	}
+	return c, nil
+}
