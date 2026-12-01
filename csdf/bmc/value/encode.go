@@ -1,16 +1,12 @@
 package value
 
 import (
-	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
 	"maps"
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 )
 
 // FromEncoded is the value data, JSON as WriteJSON writes a value, reads
@@ -20,17 +16,9 @@ import (
 // and a number with a point or an exponent as a float, any other as an
 // integer.
 func FromEncoded(data []byte) (*Value, error) {
-	if !utf8.Valid(data) {
-		return nil, errors.New("value.FromEncoded: the text is not UTF-8")
-	}
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.UseNumber()
-	var w any
-	if err := d.Decode(&w); err != nil {
+	w, err := decodeJSON(data)
+	if err != nil {
 		return nil, fmt.Errorf("value.FromEncoded: %w", err)
-	}
-	if _, err := d.Token(); err != io.EOF {
-		return nil, errors.New("value.FromEncoded: more than space follows the value")
 	}
 	v, err := fromEncoded(w)
 	if err != nil {

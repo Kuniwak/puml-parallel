@@ -18,23 +18,33 @@ import (
 // tagged JSON encoding (csdfbmc/protocol.py), encodes. A number with a
 // point or an exponent is a float and any other an integer, of any size.
 func FromWire(data []byte) (*Value, error) {
-	if !utf8.Valid(data) {
-		return nil, errors.New("value.FromWire: the text is not UTF-8")
-	}
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.UseNumber()
-	var w any
-	if err := d.Decode(&w); err != nil {
+	w, err := decodeJSON(data)
+	if err != nil {
 		return nil, fmt.Errorf("value.FromWire: %w", err)
-	}
-	if _, err := d.Token(); err != io.EOF {
-		return nil, errors.New("value.FromWire: more than space follows the value")
 	}
 	v, err := fromJSON(w)
 	if err != nil {
 		return nil, fmt.Errorf("value.FromWire: %w", err)
 	}
 	return v, nil
+}
+
+// decodeJSON is the one JSON value of data, UTF-8, its numbers as
+// json.Number.
+func decodeJSON(data []byte) (any, error) {
+	if !utf8.Valid(data) {
+		return nil, errors.New("the text is not UTF-8")
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.UseNumber()
+	var w any
+	if err := d.Decode(&w); err != nil {
+		return nil, err
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return nil, errors.New("more than space follows the value")
+	}
+	return w, nil
 }
 
 func fromJSON(w any) (*Value, error) {
