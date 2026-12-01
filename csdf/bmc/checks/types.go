@@ -9,7 +9,7 @@ import (
 // the walk enumerates them (spec.TypeValues): a KeyError when Types has
 // not the type, a TypeError when it is an on_demand_record, which is not
 // iterable.
-func (m Module) TypeValues(name string) (*value.Value, error) {
+func (m Module) TypeValues(name string) (*value.Value, *spec.Error) {
 	d, ok := m.Types[name]
 	if !ok {
 		return nil, &spec.Error{Kind: spec.KeyError, Msg: name + " is no type of TYPES"}

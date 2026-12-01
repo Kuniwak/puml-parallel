@@ -9,35 +9,37 @@ import (
 
 // Types gives the values of the type of TYPES it is given the name of, or
 // the Error saying why it cannot.
-type Types func(name string) (*value.Value, error)
+type Types func(name string) (*value.Value, *Error)
 
 var (
 	typesMu sync.RWMutex
 	types   Types
 )
 
-// UseTypes makes TypeValues read the types of TYPES by t, and gives back
-// the function that makes it read them as it did before. The checker calls
-// it with the types of the checks module before it calls any atom or
-// function of the definitions, which cannot import the checks module.
-func UseTypes(t Types) (restore func()) {
+// ErrTypesGiven is UseTypes called again in a process that was given its
+// types.
+var ErrTypesGiven = errors.New("spec.UseTypes: the types of TYPES are given once per process")
+
+// UseTypes makes TypeValues read the types of TYPES by t, once per
+// process: a process walks one checks module (docs/GO_GLUE.md,
+// TypeValues). The checker calls it before it calls any atom or function
+// of the definitions, which cannot import the checks module. A second
+// call is ErrTypesGiven.
+func UseTypes(t Types) error {
 	typesMu.Lock()
 	defer typesMu.Unlock()
-	before := types
-	types = t
-	return func() {
-		typesMu.Lock()
-		defer typesMu.Unlock()
-		types = before
+	if types != nil {
+		return ErrTypesGiven
 	}
+	types = t
+	return nil
 }
 
 // TypeValues is type_values("T") of csdfbmc.python_glue: the tuple of the
 // values of the type name of TYPES, as the checker enumerates them (its
-// sample, where TYPES gives one; docs/NEXT_STATE_FUNCTIONS.md). A type
-// TYPES has not is a KeyError; one whose values are not listed, an
-// on_demand_record, a TypeError; a call before the checker gave the types
-// a ValueError.
+// sample, where TYPES gives one; docs/NEXT_STATE_FUNCTIONS.md). It raises
+// what the types given raise of name, and a ValueError when none are
+// given.
 func TypeValues(name string) *value.Value {
 	typesMu.RLock()
 	t := types
@@ -47,11 +49,7 @@ func TypeValues(name string) *value.Value {
 	}
 	vs, err := t(name)
 	if err != nil {
-		var e *Error
-		if errors.As(err, &e) {
-			panic(e)
-		}
-		throw(ValueError, "TypeValues(%q): %v", name, err)
+		panic(err)
 	}
 	return vs
 }

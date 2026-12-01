@@ -247,6 +247,16 @@ samples of the invariant, lift, definition and symmetry tests. A
 next-state function that leaves `z` free over `T` returns one state per value of
 `TypeValues("T")`.
 
+The helper reads the TYPES of the checks module the checker walks with,
+which the checker gives the glue before it calls a function of it. In
+both glues it raises, as Python names the kinds:
+
+| case | kind |
+| --- | --- |
+| a type TYPES has not | `KeyError` |
+| an `on_demand_record`, whose values are not listed | `TypeError` |
+| a call with no TYPES given, outside a walk | `ValueError` |
+
 An author writes a next-state function as one glue function per edge, for example
 in the Go glue
 

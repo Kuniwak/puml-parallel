@@ -234,12 +234,16 @@ func Jobs(n, load *value.Value) *value.Value {
 }
 ```
 
-The walk (`inprocess.Walk`, `inprocess.Candidates`) gives spec the types
-of the module (`spec.UseTypes` of `checks.Module.TypeValues`) before it
-calls any function of the definitions. A type `Types` has not is a
-`KeyError`, a `checks.OnDemandRecord`, whose values are not listed, a
-`TypeError`, and a call with no types given, outside a walk, a
-`ValueError`.
+A process walks one checks module: the executable the compiler builds is
+compiled from one, and so is a worker running it. The walk
+(`inprocess.Walk`, `inprocess.Candidates`) gives spec the types of that
+module once per process (`spec.UseTypes` of `checks.Module.TypeValues`)
+before it calls any function of the definitions; a walk of a module of
+other `TYPES` in the same process is an error (`inprocess.ErrAnotherModule`).
+So a function of the definitions calls `TypeValues("T")` with the name
+alone, as `type_values("T")` is called in Python, and takes no argument
+carrying the types: the call reads the same in both glues. The errors
+it raises are those of docs/NEXT_STATE_FUNCTIONS.md (Decision).
 
 
 The checks module

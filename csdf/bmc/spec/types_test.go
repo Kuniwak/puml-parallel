@@ -1,6 +1,7 @@
 package spec
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -8,16 +9,31 @@ import (
 )
 
 // prios gives the type Prio and raises a KeyError of any other.
-func prios(name string) (*value.Value, error) {
+func prios(name string) (*value.Value, *Error) {
 	if name == "Prio" {
 		return Tup(Int(0), Int(1)), nil
 	}
 	return nil, &Error{Kind: KeyError, Msg: name + " is no type of TYPES"}
 }
 
-func TestTypeValuesIsTheValuesOfATypeOfTheTypesUsed(t *testing.T) {
+// givenTypes gives the test the types t, as UseTypes gives a process its
+// types, and takes them back after it.
+func givenTypes(t *testing.T, ty Types) {
+	t.Helper()
+	typesMu.Lock()
+	before := types
+	types = ty
+	typesMu.Unlock()
+	t.Cleanup(func() {
+		typesMu.Lock()
+		types = before
+		typesMu.Unlock()
+	})
+}
+
+func TestTypeValuesIsTheValuesOfATypeOfTheTypesGiven(t *testing.T) {
 	// Setup
-	t.Cleanup(UseTypes(prios))
+	givenTypes(t, prios)
 
 	// Execute
 	got := TypeValues("Prio")
@@ -28,28 +44,40 @@ func TestTypeValuesIsTheValuesOfATypeOfTheTypesUsed(t *testing.T) {
 	}
 }
 
-func TestTypeValuesRaisesWhatTheTypesUsedGiveOfAType(t *testing.T) {
-	// Setup
-	t.Cleanup(UseTypes(prios))
+func TestTypeValuesRaisesWhatItCannotGive(t *testing.T) {
+	tests := map[string]struct {
+		given Types
+		kind  Kind
+	}{
+		"a type the types given have not": {given: prios, kind: KeyError},
+		"no types given":                  {given: nil, kind: ValueError},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			givenTypes(t, tc.given)
 
-	// Execute
-	err := raised(func() { TypeValues("Lane") })
+			// Execute
+			err := raised(func() { TypeValues("Lane") })
 
-	// Assert
-	if !IsKind(err, KeyError) || !strings.Contains(err.Error(), "Lane is no type of TYPES") {
-		t.Errorf("TypeValues(Lane) raised %v, want a KeyError naming Lane", err)
+			// Assert
+			if !IsKind(err, tc.kind) || !strings.Contains(err.Error(), "Lane") {
+				t.Errorf("TypeValues(Lane) raised %v, want a %v naming Lane", err, tc.kind)
+			}
+		})
 	}
 }
 
-func TestTypeValuesRaisesAValueErrorWhenNoTypesAreUsed(t *testing.T) {
+func TestUseTypesGivesTheTypesOncePerProcess(t *testing.T) {
 	// Setup
-	t.Cleanup(UseTypes(nil))
+	givenTypes(t, nil)
+	first := UseTypes(prios)
 
 	// Execute
-	err := raised(func() { TypeValues("Prio") })
+	second := UseTypes(prios)
 
 	// Assert
-	if !IsKind(err, ValueError) || !strings.Contains(err.Error(), "Prio") {
-		t.Errorf("TypeValues(Prio) raised %v, want a ValueError naming Prio", err)
+	if first != nil || !errors.Is(second, ErrTypesGiven) {
+		t.Errorf("UseTypes, UseTypes = %v, %v, want nil, ErrTypesGiven", first, second)
 	}
 }
