@@ -213,6 +213,35 @@ func TestLayoutPutsAnAnchoredNoteOnItsSide(t *testing.T) {
 	}
 }
 
+func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
+	for _, side := range []string{"left", "right", "top", "bottom"} {
+		for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
+			t.Run(side+" "+string(dir), func(t *testing.T) {
+				src := "@startuml\ntitle T\n[*] --> a\na --> b : go\nnote " + side + "\n  a long line of the note\nend note\n@enduml\n"
+				doc := Layout(parse(t, src, nil), Options{Direction: dir})
+				note := groupsOf(doc, "note")[0].Box
+				for _, g := range doc.Groups {
+					if g.Class == "note" || g.Class == "title" {
+						continue
+					}
+					ok := map[string]bool{
+						"left":   note.X+note.W <= g.Box.X,
+						"right":  note.X >= g.Box.X+g.Box.W,
+						"top":    note.Y+note.H <= g.Box.Y,
+						"bottom": note.Y >= g.Box.Y+g.Box.H,
+					}[side]
+					if !ok {
+						t.Errorf("note %v is not %s of %s %v", note, side, g.Name, g.Box)
+					}
+				}
+				if problems := Check(doc); len(problems) > 0 {
+					t.Errorf("Check() = %v", problems)
+				}
+			})
+		}
+	}
+}
+
 func TestLayoutDrawsTheTitleAboveAll(t *testing.T) {
 	doc := Layout(parse(t, "@startuml\ntitle T\n[*] --> a\n@enduml\n", nil), Options{})
 	titles := groupsOf(doc, "title")

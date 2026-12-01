@@ -221,6 +221,14 @@ type placed struct {
 	clusters, entities, links, notes []Group
 }
 
+// shift moves what p draws by dx and dy, growing p to hold it.
+func (p *placed) shift(dx, dy float64) {
+	var q placed
+	q.add(*p, dx, dy)
+	q.w, q.h = p.w+dx, p.h+dy
+	*p = q
+}
+
 func (p *placed) add(q placed, dx, dy float64) {
 	for _, pair := range []struct {
 		into *[]Group
@@ -303,8 +311,12 @@ func (b *builder) scope(s *state.Scope) placed {
 		edges = append(edges, e)
 		lEdges = append(lEdges, le)
 	}
-	var floating []*state.Note
+	var floating, sided []*state.Note
 	for _, n := range b.notesOf[s] {
+		if n.Of == nil && n.Side != "" {
+			sided = append(sided, n)
+			continue
+		}
 		if n.Of == nil {
 			floating = append(floating, n)
 			continue
@@ -384,6 +396,9 @@ func (b *builder) scope(s *state.Scope) placed {
 		out.w, out.h = res.h, res.w
 	}
 	b.placeFloating(&out, floating)
+	for _, n := range sided {
+		b.placeAtSide(&out, n)
+	}
 	return out
 }
 
@@ -421,6 +436,27 @@ func (b *builder) placeFloating(out *placed, notes []*state.Note) {
 			y += box.H + noteGap
 		}
 	}
+}
+
+// placeAtSide puts n on its side of what out draws, centred along that
+// side, moving what out draws to make room on the left or the top.
+func (b *builder) placeAtSide(out *placed, n *state.Note) {
+	w, h := notePhysicalSize(n)
+	box := Rect{X: max(0, (out.w-w)/2), Y: max(0, (out.h-h)/2), W: w, H: h}
+	switch n.Side {
+	case "left":
+		out.shift(w+noteGap, 0)
+		box.X = 0
+	case "right":
+		box.X = out.w + noteGap
+	case "top":
+		out.shift(0, h+noteGap)
+		box.Y = 0
+	default:
+		box.Y = out.h + noteGap
+	}
+	out.notes = append(out.notes, b.note(n, box, nil))
+	out.w, out.h = max(out.w, box.X+box.W), max(out.h, box.Y+box.H)
 }
 
 // extend is the box the layered layout places for nd, its core and the
