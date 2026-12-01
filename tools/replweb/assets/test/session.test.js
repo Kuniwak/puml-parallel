@@ -140,10 +140,15 @@ for (const [name, answered, shown, next] of [
   ["every one answered for: none", [0, 1, 2], [2], undefined],
 ]) {
   test("the transition asked of next, " + name, () => {
+    // Setup
     const s = { state_id: "s" };
     const v = { state: s, transitions: [0, 1, 2].map((index) => ({ index })) };
     const admits = new Map(answered.map((i) => [admitsKey(s, i), "none"]));
+
+    // Execute
     const tr = nextToAsk(v, admits, shown.map((i) => admitsKey(s, i)));
+
+    // Assert
     assert.equal(tr && tr.index, next);
   });
 }

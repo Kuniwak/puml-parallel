@@ -4,14 +4,6 @@
 (function (ns) {
   "use strict";
 
-  // createSession makes the session state of an animator, whose steps
-  // tell hooks what they do:
-  //   describe(resp) is the text of the error a response answers;
-  //   changed() follows every change but those refreshing announces;
-  //   refreshing() comes before the engine is read again, after a step;
-  //   moving() comes before a step that leaves the current state;
-  //   admitted(tr, admits) follows every answer of the checker for a
-  //   transition tr, admits what admitsOf(tr) then says.
   // admitsKey is the key of the transition of index out of the state s,
   // by which the session keeps what the checker says of it.
   function admitsKey(s, index) {
@@ -29,6 +21,14 @@
     return shown || unanswered[0];
   }
 
+  // createSession makes the session state of an animator, whose steps
+  // tell hooks what they do:
+  //   describe(resp) is the text of the error a response answers;
+  //   changed() follows every change but those refreshing announces;
+  //   refreshing() comes before the engine is read again, after a step;
+  //   moving() comes before a step that leaves the current state;
+  //   admitted(tr, admits) follows every answer of the checker for a
+  //   transition tr, admits what admitsOf(tr) then says.
   function createSession(hooks) {
     const state = {
       transport: null,
@@ -82,7 +82,6 @@
       hooks.changed();
       checkAdmits();
     }
-
 
     // checkAdmits asks the checker, one transition at a time and after the
     // choices are shown, whether any values satisfy each transition out of

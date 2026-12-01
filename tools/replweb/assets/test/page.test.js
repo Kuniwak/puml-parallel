@@ -246,7 +246,7 @@ const MANY_START = [{ params: {}, values: [{ i1: { at: "itemB", fields: {} }, i2
 async function openedMany(checker) {
   const page = await Page.open(...MANY, {
     args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"],
-    beforeParse: fakeChecker({ initial: MANY_START, record: () => {}, ...checker }),
+    beforeParse: fakeChecker({ initial: MANY_START, ...checker }),
   });
   await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
   page.byId("suggestion-0").click();
@@ -260,7 +260,7 @@ async function openedMany(checker) {
 
 test("a closed group the user opens while the checker answers says in its summary what its buttons say", async () => {
   // Setup
-  const { page, inner } = await openedMany({ next: [], delayMs: 20 });
+  const { page, inner } = await openedMany({ next: [], delayMs: 20, record: () => {} });
   assert.equal(inner.length, 21);
   assert.equal(inner.some((g) => g.open), false);
   const group = inner[inner.length - 1];
