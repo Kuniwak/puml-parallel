@@ -31,6 +31,8 @@ type symmetry struct {
 	maps   map[string]bool     // the maps an ID indexes
 	// idTypes are the types a value of which may hold an ID.
 	idTypes map[string]bool
+	// environment reads the body of a function of the environment.
+	environment EnvironmentTellsApart
 }
 
 // SymmetryError is a declaration of SYMMETRIC that symmetry reduction
@@ -50,7 +52,7 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 	if len(checks.Symmetric) == 0 {
 		return nil, symmetryErrorf("--symmetry needs the checks module to declare SYMMETRIC, the types whose values may be renamed")
 	}
-	sy := &symmetry{m: m, values: map[string]bool{}}
+	sy := &symmetry{m: m, values: map[string]bool{}, environment: answers.EnvironmentTellsApart}
 	for _, t := range checks.Symmetric {
 		ty, ok := checks.Types[t]
 		if !ok {
@@ -352,6 +354,24 @@ func (sy *symmetry) scalar(t clause.Term, types []string, checks glue.Checks, na
 	return false
 }
 
+// kind is what the argument t may hold. Keep in step with _kind of
+// csdfbmc/symmetry.py.
+func (sy *symmetry) kind(t clause.Term, types []string, checks glue.Checks, nameTypes map[string][]string) Kind {
+	if fr, ok := t.(clause.Free); ok && sy.maps[fr.Name] {
+		if sy.valued(fr.Name) {
+			return KeyedHoldingIDs
+		}
+		return KeyedByIDs
+	}
+	if !sy.carries(t, types, sy.ids, sy.fields) {
+		return HoldsNone
+	}
+	if sy.scalar(t, types, checks, nameTypes) {
+		return HoldsID
+	}
+	return HoldsIDs
+}
+
 // valued says whether a value of the map m may hold an ID: an instance of
 // a family when a field of it may, a value of any other map always.
 func (sy *symmetry) valued(m string) bool {
@@ -626,6 +646,22 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 		return nil
 	}
 	checked[key] = true
+	if sy.environment != nil {
+		kinds := make([]Kind, len(args))
+		for i, a := range args {
+			kinds[i] = sy.kind(a, types, checks, nameTypes)
+		}
+		why, read, err := sy.environment(name, kinds, sy.sortedFields(), sy.groups)
+		if err != nil {
+			return err
+		}
+		if why != "" {
+			return symmetryErrorf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the function", repr(name), why)
+		}
+		if read {
+			return nil
+		}
+	}
 	domains := make([][]*value.Value, len(args))
 	for i, a := range args {
 		vs, err := sy.argumentValues(a, types, ts, nameTypes)

@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import ast
 import itertools
+import os
 from collections.abc import Mapping, Set as AbstractSet
 
 from csdfbmc import formal
@@ -187,6 +188,16 @@ class Symmetry:
         return any(u not in checks.types or listable(checks.types[u]) and any(v in self.values for v in checks.types[u] if isinstance(v, str))
                    for u in declared)
 
+    def _kind(self, t, types: tuple, checks: Checks):
+        """What the argument t may hold, as csdfbmc.formal reads a
+        parameter: a map keyed by IDs (whose values may hold one or not),
+        an ID itself, a collection or a record holding one, or None."""
+        if isinstance(t, Free) and t.name in self.maps:
+            return formal.VALUED if self._valued(t.name) else formal.MAP
+        if not self._carries(t, types, self.ids, self.fields):
+            return None
+        return formal.SCALAR if self._scalar(t, types, checks) else formal.CARRY
+
     def _valued(self, m: str) -> bool:
         """Whether a value of the map m may hold an ID: an instance of a
         family when a field of it may, a value of any other map always."""
@@ -267,6 +278,14 @@ class Symmetry:
         if key in self._checked:
             return
         self._checked.add(key)
+        body = _body(given, checks)
+        if body is not None:
+            fn, defs = body
+            how = formal.function_tells_apart(fn, [self._kind(a, types, checks) for a in args], self.groups, defs, sorted(self.fields))
+            if how is not None:
+                raise ValueError(f"the function of the environment {name!r} given in ENVIRONMENT tells the symmetric IDs apart: {how}; "
+                                 "drop its type from SYMMETRIC or change the function")
+            return
         domains = [self._values(name, a, types, checks) for a in args]
         for xs in itertools.product(*domains):
             out = freeze(given(*xs))
@@ -350,6 +369,28 @@ def module_tells_apart(checks: Checks, params: set[str], maps: set[str], groups:
         if found is not None:
             line, how = found
             return f"{path}:{line}: {how}, so the IDs are not interchangeable"
+    return None
+
+
+def _body(given, checks: Checks):
+    """The source of the function given, a function of the checks module
+    or a lambda in it, and the functions of the module, or None when it
+    has none to read (a function defined elsewhere, or a lambda that shares
+    its line with another)."""
+    code = getattr(given, "__code__", None)
+    if code is None:
+        return None
+    for path, source in checks.sources:
+        if os.path.realpath(code.co_filename) != os.path.realpath(path):
+            continue
+        tree = ast.parse(source, filename=path)
+        defs = formal.definitions([tree])
+        if given.__name__ in defs:
+            return defs[given.__name__], defs
+        if given.__name__ == "<lambda>":
+            lambdas = [n for n in ast.walk(tree) if isinstance(n, ast.Lambda) and n.lineno == code.co_firstlineno]
+            if len(lambdas) == 1:
+                return lambdas[0], defs
     return None
 
 

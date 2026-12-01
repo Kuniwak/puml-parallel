@@ -62,6 +62,89 @@ func (m Module) TellsApart(names, maps []string, h explore.Holding[string], grou
 	return "", nil
 }
 
+// EnvironmentTellsApart is how the function of the environment fn tells
+// apart two IDs of a group of groups, its arguments holding what kinds
+// says, read as Go with the definitions and the functions of the module
+// (gosymmetry.FuncTellsApart): explore.EnvironmentTellsApart of the Go
+// glue. read is false when the module gives fn by no body it reads: a
+// key fn of a composite literal whose value is checks.Decide or
+// checks.Apply of a function literal or of a function the definitions or
+// the module declare.
+func (m Module) EnvironmentTellsApart(fn string, kinds []explore.Kind, fields []string, groups [][]string) (why string, read bool, err error) {
+	files, _, err := parsed(m.Sources)
+	if err != nil {
+		return "", false, fmt.Errorf("inprocess.Module.EnvironmentTellsApart: %w", err)
+	}
+	defs, _, err := parsed(m.Defs)
+	if err != nil {
+		return "", false, fmt.Errorf("inprocess.Module.EnvironmentTellsApart: %w", err)
+	}
+	functions := gosymmetry.DefsOf(slices.Concat(defs, files)...)
+	body := givenBody(files, fn, functions)
+	if body == nil {
+		return "", false, nil
+	}
+	ks := make([]gosymmetry.Kind, len(kinds))
+	for i, k := range kinds {
+		ks[i] = gosymmetry.Kind(k)
+	}
+	fs := map[string]bool{}
+	for _, f := range fields {
+		fs[f] = true
+	}
+	return gosymmetry.FuncTellsApart(body, ks, fs, groups, functions), true, nil
+}
+
+// givenBody is the function the files give fn by, a *ast.FuncLit or a
+// *ast.FuncDecl of functions, or nil.
+func givenBody(files []*ast.File, fn string, functions gosymmetry.Defs) ast.Node {
+	var found []ast.Node
+	for _, f := range files {
+		ast.Inspect(f, func(n ast.Node) bool {
+			kv, ok := n.(*ast.KeyValueExpr)
+			if !ok {
+				return true
+			}
+			if key, ok := kv.Key.(*ast.BasicLit); !ok || key.Kind != token.STRING {
+				return true
+			} else if s, err := strconv.Unquote(key.Value); err != nil || s != fn {
+				return true
+			}
+			call, ok := kv.Value.(*ast.CallExpr)
+			if !ok || len(call.Args) != 1 {
+				return true
+			}
+			if name := calledName(call.Fun); name != "Decide" && name != "Apply" {
+				return true
+			}
+			switch a := call.Args[0].(type) {
+			case *ast.FuncLit:
+				found = append(found, a)
+			case *ast.Ident, *ast.SelectorExpr:
+				if d := functions[calledName(a)]; d != nil {
+					found = append(found, d)
+				}
+			}
+			return true
+		})
+	}
+	if len(found) != 1 {
+		return nil
+	}
+	return found[0]
+}
+
+// calledName is the name e names: f of f or of pkg.f.
+func calledName(e ast.Expr) string {
+	switch e := e.(type) {
+	case *ast.Ident:
+		return e.Name
+	case *ast.SelectorExpr:
+		return e.Sel.Name
+	}
+	return ""
+}
+
 // parsed are the Go files sources, by the file set of their positions.
 func parsed(sources []Source) ([]*ast.File, *token.FileSet, error) {
 	fset := token.NewFileSet()

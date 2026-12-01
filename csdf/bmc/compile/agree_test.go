@@ -213,7 +213,8 @@ func TestTheExecutableFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
 }
 
 // spareDir is a diagram whose atom takes the min of a count a definition
-// computes of an ID, in Go (diagram.json, defs/, module/) and in Python
+// computes of an ID, and whose function of the environment, given by a
+// body, reads the whole map of instances, in Go (diagram.json, defs/, module/) and in Python
 // (diagram_python.json, defs.py, checks.py).
 const spareDir = "testdata/spare"
 

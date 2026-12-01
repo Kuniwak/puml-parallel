@@ -199,3 +199,89 @@ func TestTellsApartJudgesTheNewCasesAsDecided(t *testing.T) {
 		})
 	}
 }
+
+// functionCases are functions of the environment written in Python and in
+// Go that mean the same, with what each argument holds, as
+// csdfbmc.formal names it ("scalar", "carry", "map", "valued" or ""), the
+// definitions they may call, and whether they tell the IDs apart. A Go
+// function reads its arguments as args[i], a Python one by its
+// parameters, so only whether they tell is compared.
+var functionCases = map[string]struct {
+	Python, Go         string
+	Kinds              []string
+	PythonDefs, GoDefs string
+	Tells              bool
+}{
+	"counting a map": {
+		Python: "lambda m: len(m) < 3", Go: "func(args ...*value.Value) bool { return Lt(Int(Len(args[0])), Int(3)) }", Kinds: []string{"map"}},
+	"summing a field of the values of a map": {
+		Python: "lambda m: sum(r['n'] for r in m.values()) < 3",
+		Go:     `func(args ...*value.Value) bool { return Lt(Sum(Each(Values(args[0]), func(r *value.Value) *value.Value { return Field(r, "n") })), Int(3)) }`,
+		Kinds:  []string{"map"}},
+	"looking an ID up in a map": {
+		Python: "lambda m, k: k in m", Go: "func(args ...*value.Value) bool { return In(args[1], args[0]) }", Kinds: []string{"map", "scalar"}},
+	"ordering an ID": {
+		Python: "lambda k: k < 'c'", Go: `func(args ...*value.Value) bool { return Lt(args[0], Str("c")) }`, Kinds: []string{"scalar"}, Tells: true},
+	"ordering what holds no ID": {
+		Python: "lambda n, k: n < 3", Go: "func(args ...*value.Value) bool { return Lt(args[0], Int(3)) }", Kinds: []string{"", "scalar"}},
+	"calling a definition that reads the code of an ID": {
+		Python: "lambda k: Code(k) == 97", Go: "func(args ...*value.Value) bool { return Eq(Code(args[0]), Int(97)) }", Kinds: []string{"scalar"},
+		PythonDefs: "def Code(i):\n    return ord(i)\n", GoDefs: "func Code(i *value.Value) *value.Value {\n\treturn Int(int64(i.Str()[0]))\n}", Tells: true},
+}
+
+func TestFuncTellsApartJudgesGoAsCsdfbmcJudgesPython(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	in, err := json.Marshal(functionCases)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(python, "-E", "-s", "-B", "-c", `
+import ast, json, sys
+from csdfbmc.formal import definitions, function_tells_apart
+out = {}
+for name, c in json.load(sys.stdin).items():
+    fn = ast.parse(c["Python"]).body[0].value
+    how = function_tells_apart(fn, [k or None for k in c["Kinds"]], [frozenset(["a", "b"])], definitions([ast.parse(c["PythonDefs"])]), [])
+    out[name] = how is not None
+json.dump(out, sys.stdout)
+`)
+	cmd.Dir = "../../.."
+	cmd.Stdin = bytes.NewReader(in)
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pythonTells map[string]bool
+	if err := json.Unmarshal(out, &pythonTells); err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[string]gosymmetry.Kind{"": gosymmetry.None, "scalar": gosymmetry.Scalar, "carry": gosymmetry.Carry, "map": gosymmetry.Map, "valued": gosymmetry.Valued}
+	for name, tc := range functionCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			fn, err := parser.ParseExpr(tc.Go)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defs, err := parser.ParseFile(token.NewFileSet(), "defs.go", "package defs\n"+tc.GoDefs, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ks := make([]gosymmetry.Kind, len(tc.Kinds))
+			for i, k := range tc.Kinds {
+				ks[i] = kinds[k]
+			}
+
+			// Execute
+			how := gosymmetry.FuncTellsApart(fn, ks, map[string]bool{}, groups, gosymmetry.DefsOf(defs))
+
+			// Assert
+			if (how != "") != tc.Tells || pythonTells[name] != tc.Tells {
+				t.Errorf("Go judged %q, Python tells %v, want tells %v", how, pythonTells[name], tc.Tells)
+			}
+		})
+	}
+}

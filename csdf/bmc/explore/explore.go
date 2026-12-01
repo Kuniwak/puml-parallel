@@ -47,10 +47,35 @@ type ModuleTellsApart func(names, maps []string, h Holding[string], groups [][]s
 // may hold an ID besides the params and the maps (glue.Holding).
 type Holding[A comparable] = glue.Holding[A]
 
-// Symmetry is what symmetry reduction asks of the glue's language.
+// EnvironmentTellsApart is how the function of the environment fn, given
+// in the checks module by a body the glue reads, tells apart two IDs of a
+// group of groups, its arguments holding what kinds says and fields the
+// fields that may hold one, or "" when it does not; read is false when
+// the glue has no body of fn to read, and the walk tries its values
+// instead.
+type EnvironmentTellsApart func(fn string, kinds []Kind, fields []string, groups [][]string) (why string, read bool, err error)
+
+// Kind is what an argument may hold: an ID itself (HoldsID), IDs inside a
+// collection or a record (HoldsIDs), IDs as the keys of a map whose
+// values hold none (KeyedByIDs), or IDs as its keys and in its values
+// (KeyedHoldingIDs), as gosymmetry.Kind and csdfbmc.formal say.
+type Kind int
+
+const (
+	HoldsNone Kind = iota
+	HoldsID
+	HoldsIDs
+	KeyedByIDs
+	KeyedHoldingIDs
+)
+
+// Symmetry is what symmetry reduction asks of the glue's language;
+// EnvironmentTellsApart may be nil, and every function of the environment
+// is then tried on its values.
 type Symmetry struct {
-	TellsApart       TellsApart
-	ModuleTellsApart ModuleTellsApart
+	TellsApart            TellsApart
+	ModuleTellsApart      ModuleTellsApart
+	EnvironmentTellsApart EnvironmentTellsApart
 }
 
 // Result is what a walk found: the number of states it added, whether the

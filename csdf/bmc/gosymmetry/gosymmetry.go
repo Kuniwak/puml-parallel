@@ -483,6 +483,18 @@ func (r *reader) tells(node ast.Node, env map[string]Kind) (pos token.Pos, how s
 	return pos, how, found
 }
 
+// variadicArg says whether e reads an argument of a variadic parameter,
+// args[i], which env holds by itself.
+func variadicArg(e *ast.IndexExpr, env map[string]Kind) bool {
+	x, ok := e.X.(*ast.Ident)
+	lit, isInt := e.Index.(*ast.BasicLit)
+	if !ok || !isInt || lit.Kind != token.INT {
+		return false
+	}
+	_, held := env[x.Name+"["+lit.Value+"]"]
+	return held
+}
+
 func isArithmetic(op token.Token) bool {
 	switch op {
 	case token.ADD, token.SUB, token.MUL, token.QUO, token.REM, token.AND, token.OR, token.XOR, token.SHL, token.SHR, token.AND_NOT:
@@ -515,7 +527,7 @@ func (r *reader) how(node ast.Node, env map[string]Kind) string {
 			}
 		}
 	case *ast.IndexExpr:
-		if _, ok := stringKey(n.Index); !ok {
+		if _, ok := stringKey(n.Index); !ok && !variadicArg(n, env) {
 			if s := r.scalar(n.X, env); s != "" {
 				return told(s)
 			}

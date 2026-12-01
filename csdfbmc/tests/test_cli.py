@@ -211,6 +211,38 @@ class ReductionCommandTest(unittest.TestCase):
         self.assertLess(int(reduced.splitlines()[0].split()[1]), int(full.splitlines()[0].split()[1]))
         self.assertEqual(full.splitlines()[1].split(" ×")[0], reduced.splitlines()[2].split(" ×")[0])
 
+    def test_symmetry_reads_the_body_of_an_environment_function_over_a_whole_map(self):
+        # Setup: the function reads the map, whose type lists no values to
+        # try; its body counts the instances, which tells no IDs apart.
+        from csdfbmc.tests.test_por import CLOSE, OPEN, ONE_WAY
+        close = dict(CLOSE, guard=CLOSE["guard"] + [atom("$m が混んでいない")])
+        checks = ('TYPES = {"k": ["a", "b", "c"]}\nSYMMETRIC = ["k"]\n'
+                  'ENVIRONMENT = {"$_0 が混んでいない": lambda m: len(m) < 3}\n')
+        glue = ("--evaluator-module", "csdfbmc.python_glue")
+
+        # Execute
+        _, full, _ = walk(self, *glue, d=dict(ONE_WAY, edges=[OPEN, close]), checks=checks)
+        code, reduced, err = walk(self, *glue, "--symmetry", d=dict(ONE_WAY, edges=[OPEN, close]), checks=checks)
+
+        # Assert
+        self.assertEqual(1, code, err)
+        self.assertLess(int(reduced.splitlines()[0].split()[1]), int(full.splitlines()[0].split()[1]))
+        self.assertEqual(full.splitlines()[1].split(" ×")[0], reduced.splitlines()[2].split(" ×")[0])
+
+    def test_symmetry_refuses_the_body_of_an_environment_function_ordering_an_id(self):
+        # Setup
+        from csdfbmc.tests.test_por import CLOSE, OPEN, ONE_WAY
+        close = dict(CLOSE, guard=CLOSE["guard"] + [atom("$k が早い")])
+        checks = ('TYPES = {"k": ["a", "b", "c"]}\nSYMMETRIC = ["k"]\n'
+                  'ENVIRONMENT = {"$_0 が早い": lambda k: k < "c" or k > "c"}\n')
+
+        # Execute
+        code, _, err = walk(self, "--evaluator-module", "csdfbmc.python_glue", "--symmetry", d=dict(ONE_WAY, edges=[OPEN, close]), checks=checks)
+
+        # Assert
+        self.assertEqual(2, code)
+        self.assertIn("'$_0 が早い' given in ENVIRONMENT tells the symmetric IDs apart: k is ordered", err)
+
     def test_symmetry_refused_during_the_walk_reports_no_finding(self):
         # Setup: only an atom puts an ID in last, which the walk meets.
         from csdfbmc.tests.test_por import CLOSE, OPEN, ONE_WAY

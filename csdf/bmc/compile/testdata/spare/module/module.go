@@ -1,12 +1,14 @@
 // Package module is the checks module of diagram.json, the diagram of
 // examples/bmc/promote/MEMBERS.puml with its atoms written in Go and CLOSE
 // guarded further by the least of a member's checkouts and what Spare
-// counts of it: min orders counts, not IDs.
+// counts of it, min ordering counts, not IDs; and by a function of the
+// environment over the whole map of members, which counts them.
 package module
 
 import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
 	. "github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 )
 
 // Module gives the tables of the checks module.
@@ -17,5 +19,8 @@ func Module() checks.Module {
 			"SuspendReason": checks.Listed(Str("延滞"), Str("規約違反")),
 		},
 		Symmetric: []string{"MemberId"},
+		Environment: map[string]checks.Given{
+			"$_0 が混んでいない": checks.Decide(func(args ...*value.Value) bool { return Len(args[0]) < 3 }),
+		},
 	}
 }
