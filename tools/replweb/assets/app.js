@@ -44,12 +44,12 @@
       changed: () => { render(); emit("changed", change()); },
       refreshing: () => { app.valueForm = null; },
       moving: () => { app.edgeFilter = null; app.hovered = null; },
-      admitted: (tr) => { redrawChoice(tr); renderDiagram(); },
+      admitted: (tr, admits) => { redrawChoice(tr); if (admits === "none") renderDiagram(); },
     });
 
     const sess = session.state;
 
-    const { refresh, admitsNone, admitsChecking, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart, canGoToStart, canGoBack, chainOf, originOf, pathReport } = session;
+    const { refresh, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart, canGoToStart, canGoBack, chainOf, originOf, pathReport } = session;
 
     // app is what the animator shows apart from the session.
     const app = {
@@ -93,7 +93,7 @@
     const ctx = {
       config, app, sess, session, families, highlights, localLinks, part, t, errorText, render, save, savedName,
       language: () => language,
-      refresh, admitsNone, admitsChecking, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart, canGoToStart, canGoBack, chainOf, originOf, pathReport,
+      refresh, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart, canGoToStart, canGoBack, chainOf, originOf, pathReport,
       takesNoValues, chooseByHand,
     };
     for (const make of [ns.createDom, ns.createValues, ns.createClauses, ns.createEditors, ns.createControls, ns.createHistory, ns.createDrawing, ns.createViews]) {

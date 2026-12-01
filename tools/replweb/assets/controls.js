@@ -26,8 +26,7 @@
   // reach through ctx.
   function createControls(ctx) {
     const { app, sess, session } = ctx;
-    const admitsNone = (...args) => ctx.admitsNone(...args);
-    const admitsChecking = (...args) => ctx.admitsChecking(...args);
+    const admitsOf = (...args) => ctx.admitsOf(...args);
     const cancelChoice = (...args) => ctx.cancelChoice(...args);
     const changesOf = (...args) => ctx.changesOf(...args);
     const changesTable = (...args) => ctx.changesTable(...args);
@@ -137,8 +136,9 @@
       const details = app.tab === "details";
       const written = proseOfEdge(sess.view.state.state_id, tr.index);
       const names = namesOf(stateVars(sess.view.state), tr.event);
-      const blocked = admitsNone(tr);
-      const checking = admitsChecking(tr);
+      const admits = admitsOf(tr);
+      const blocked = admits === "none";
+      const checking = admits === "checking";
       // Where it goes is said only when it leaves the current state.
       const goesTo = tr.dst !== sess.view.state.state_id ? [[t("controls.goesTo"), tr.dst_name]] : [];
       const rows = details
@@ -262,8 +262,9 @@
     // refused; a group whose every transition is refused is marked so.
     function countGroup(box) {
       const transitions = held.get(box);
-      const open = transitions.filter((tr) => !admitsNone(tr)).length;
-      const checking = transitions.some((tr) => admitsChecking(tr));
+      const said = transitions.map((tr) => admitsOf(tr));
+      const open = said.filter((a) => a !== "none").length;
+      const checking = said.includes("checking");
       const count = box.querySelector(":scope > summary > .count");
       count.textContent = !sess.suggesting ? t("controls.count", { n: transitions.length })
         : checking ? t("controls.countChecking", { total: transitions.length })

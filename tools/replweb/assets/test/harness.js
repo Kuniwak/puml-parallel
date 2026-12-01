@@ -91,16 +91,18 @@ function open(html, { url = "http://localhost/page.html", beforeParse } = {}) {
 
 // fakeChecker is what a page's beforeParse takes to load, in place of
 // Pyodide, a csdfbmc whose next answers the candidates initial when asked
-// for the start values and next otherwise, the latter after delayMs: the
+// for the start values and next otherwise, the latter after delayMs and
+// exiting with nextCode (a code other than 0 is a failed asking): the
 // page calls it synchronously, so the delay holds up the page as a slow
 // checker does.
-function fakeChecker({ initial, next, delayMs = 0 }) {
+function fakeChecker({ initial, next, delayMs = 0, nextCode = 0 }) {
   const run = (args) => {
     const start = args.includes("--initial");
     const until = Date.now() + (start ? 0 : delayMs);
     while (Date.now() < until);
     const candidates = start ? initial : next;
-    return { toJs: () => [0, JSON.stringify({ candidates }), ""], destroy() {} };
+    const code = start ? 0 : nextCode;
+    return { toJs: () => [code, code === 0 ? JSON.stringify({ candidates }) : "", code === 0 ? "" : "the checker failed"], destroy() {} };
   };
   return (w) => {
     w.loadPyodide = async () => ({
