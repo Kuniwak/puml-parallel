@@ -221,7 +221,7 @@ func TestWriteStaticPageCarriesTheShapes(t *testing.T) {
 
 func TestWriteStaticPageCarriesTheProse(t *testing.T) {
 	// Setup
-	prose := &Prose{InitPost: "empty", Edges: map[string][]Clauses{"a": {{Guard: "always", Post: "one more"}}}}
+	prose := &Prose{InitPost: spelledOf("empty", "empty"), Edges: map[string][]Clauses{"a": {{Guard: spelledOf("always", "always"), Post: spelledOf("one more", "one more")}}}, And: "and"}
 
 	// Execute
 	html := writeTestPage(t, Page{Title: "t", SVG: []byte("<svg></svg>"), Prose: map[string]*Prose{"ja": prose}})

@@ -189,6 +189,35 @@ test("the clauses of the prose version are shown, the formal ones folded under t
   assert.match(formal.textContent, /INITIAL/);
 });
 
+test("a prose clause is shown one conjunct to a line, each after the first led by the word for and", async () => {
+  // Setup
+  const page = await Page.open(...TWIN);
+  await page.details();
+
+  // Execute
+  await page.enter('["cola"]');
+
+  // Assert
+  const lines = [...page.choice("insert").querySelectorAll(".marked > .conjunct")];
+  assert.deepEqual(lines.map((l) => l.textContent), ["coinsafter is the set of coinevent", "andavailableProductsafter is availableProductsbefore"]);
+  assert.equal(lines[0].querySelector(".and"), null);
+  assert.equal(lines[1].querySelector(".and").textContent, "and");
+});
+
+test("an ∃ of a prose clause is shown by its head, its body's conjuncts indented under it", async () => {
+  // Setup
+  const page = await Page.open("tools/replweb/testdata/exists.puml", "exists.svg", { args: ["-prose", "en=tools/replweb/testdata/exists_prose.puml"] });
+
+  // Execute
+  await page.click(page.doc.querySelector("[data-part=controls] button.go-on"));
+  await page.details();
+
+  // Assert
+  const guard = page.choice("pick").querySelector(".marked > .conjunct");
+  assert.equal(guard.querySelector(".head").textContent, "for some x of Item,");
+  assert.deepEqual([...guard.querySelectorAll(".body > .conjunct")].map((l) => l.textContent), ["x is on the shelf", "andx is not taken"]);
+});
+
 test("a value of a type whose values are known is picked from a list", async () => {
   const page = await Page.open(...TWIN);
   await page.details();

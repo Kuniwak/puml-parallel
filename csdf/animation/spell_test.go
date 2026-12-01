@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
+	"github.com/google/go-cmp/cmp"
 )
 
 func TestSpellConjunctShouldRefuseAPhraseOfAnUnknownBuiltin(t *testing.T) {
@@ -22,7 +23,7 @@ func TestSpellConjunctShouldRefuseAPhraseOfAnUnknownBuiltin(t *testing.T) {
 
 func free(name string, primed bool) clause.Term { return clause.Free{Name: name, Primed: primed} }
 
-func TestSpellConjunctShouldSpellEachConjunct(t *testing.T) {
+func TestSpellTextShouldSpellEachConjunct(t *testing.T) {
 	m, m2, k, v := free("m", false), free("m", true), free("k", false), free("v", false)
 	// ∃ n : T. n' = n ∧ n ≠ n₀, whose hint n clashes with the free n
 	exists := clause.Exists{Hint: "n", Type: "T", Body: clause.And{Conjuncts: []clause.Formula{
@@ -70,14 +71,14 @@ func TestSpellConjunctShouldSpellEachConjunct(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := spellConjunct(tt.f, tt.words, map[string]bool{"cash": true})
+			got, err := SpellText(clause.And{Conjuncts: []clause.Formula{tt.f}}, tt.words, map[string]bool{"cash": true})
 
 			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
 			if got != tt.want {
-				t.Errorf("spellConjunct() = %q, want %q", got, tt.want)
+				t.Errorf("SpellText() = %q, want %q", got, tt.want)
 			}
 		})
 	}
@@ -107,5 +108,37 @@ func TestSpellTextShouldJoinTheConjunctsInTheLanguage(t *testing.T) {
 				t.Errorf("SpellText() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestSpellConjunctsShouldGiveTheHeadOfAnExistsAndItsBodysConjuncts(t *testing.T) {
+	// Setup: n ≠ k ∧ ∃ x : T. (n' = x ∧ ∃ y : U. y ≠ x)
+	inner := clause.Exists{Hint: "y", Type: "U", Body: clause.And{Conjuncts: []clause.Formula{
+		clause.Builtin{Op: clause.OpNe, Args: []clause.Term{clause.Bound{Index: 0}, clause.Bound{Index: 1}}},
+	}}}
+	c := clause.And{Conjuncts: []clause.Formula{
+		clause.Builtin{Op: clause.OpNe, Args: []clause.Term{free("n", false), free("k", false)}},
+		clause.Exists{Hint: "x", Type: "T", Body: clause.And{Conjuncts: []clause.Formula{
+			clause.Builtin{Op: clause.OpEq, Args: []clause.Term{free("n", true), clause.Bound{Index: 0}}},
+			inner,
+		}}},
+	}}
+
+	// Execute
+	got, err := SpellConjuncts(c, Japanese, nil)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Conjunct{
+		{Text: "n は k でない"},
+		{Text: "ある T の x について (n' は x かつ ある U の y について y は x でない)", Exists: "ある T の x について", Body: []Conjunct{
+			{Text: "n' は x"},
+			{Text: "ある U の y について y は x でない", Exists: "ある U の y について", Body: []Conjunct{{Text: "y は x でない"}}},
+		}},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("SpellConjuncts() mismatch (-want +got):\n%s", diff)
 	}
 }

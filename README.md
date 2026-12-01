@@ -1816,8 +1816,11 @@ it. Give `-prose` once per language: the page shows the version in the
 language it is shown in, else the English one, else the other. The language
 is the one `-prose` gives, never read from the file name. The prose's
 builtins and `@exists`, such as those `csdfpromote` writes, are spelled in
-that language as `csdfdecorate` spells them, and its conjuncts are joined
-by its word for "and"; a clause that cannot be spelled is refused.
+that language as `csdfdecorate` spells them; a clause that cannot be
+spelled is refused. The Details tab shows a clause one conjunct to a line,
+each after the first led by the language's word for "and" (an engine's
+clause by `∧`), and an `@exists` as its head ("for some x of T,") with the
+conjuncts of its body indented under it.
 
 ```console
 $ csdfreplweb -checks examples/bmc/printer_formal_defs.py \

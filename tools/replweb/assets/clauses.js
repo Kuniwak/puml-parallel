@@ -32,7 +32,8 @@
     }
 
     // proseOfEdge is the clauses the prose version writes of the index-th
-    // edge out of the state src, or null.
+    // edge out of the state src, or null. A clause of the prose version is
+    // spelled: its text, and its lines, its conjuncts, which it is shown by.
     function proseOfEdge(src, index) {
       const prose = shownProse();
       return prose ? ((prose.edges || {})[src] || [])[index] || null : null;
@@ -59,16 +60,21 @@
     // engine's.
     // The engine's post is shown as its frame: what it empties and keeps
     // apart, one row each, then the rest. Given names (namesOf), a clause is
-    // shown marked (marked); without, as written.
+    // shown marked: the engine's by its text (marked), the prose version's
+    // by its lines (markedLines); without, as written.
     function clauseRows(keys, formal, written, names) {
       const shown = (text, noneId) => {
         const plain = clause(text, noneId);
         return names && plain === text ? marked(text, names) : plain;
       };
+      const shownSpelled = (spelled, noneId) => {
+        const plain = clause(spelled.text, noneId);
+        return names && plain === spelled.text ? markedLines(spelled.lines, names, shownProse().and) : plain;
+      };
       const listed = (vars) => names ? markedNames(vars, names) : vars.join(t("list.separator"));
       return keys.flatMap((k) => {
         const frame = k === "post" && !written ? formal.post_frame : null;
-        if (!frame) return [[t(CLAUSE_LABELS[k]), shown((written || formal)[k], NONE_IDS[k])]];
+        if (!frame) return [[t(CLAUSE_LABELS[k]), written ? shownSpelled(written[k], NONE_IDS[k]) : shown(formal[k], NONE_IDS[k])]];
         const rows = [];
         if (frame.emptied) rows.push([t("clause.emptied"), listed(frame.emptied)]);
         if (frame.unchanged) rows.push([t("clause.unchanged"), listed(frame.unchanged)]);
@@ -96,23 +102,42 @@
       return dollar ? "before" : "";
     }
 
-    // marked is text with the variables and event fields it mentions in the
-    // variables' colour, each followed by its origin, small and grey, and
-    // one conjunct to a line.
+    // marked is text, the engine's, marked as markedLines marks it, its
+    // conjuncts those it writes ∧ between.
     function marked(text, names) {
-      return el("span", { class: "marked" }, text.split(" ∧ ").map((part) => {
-        const line = el("span", { class: "conjunct" });
-        let at = 0;
-        for (const m of part.matchAll(NAME)) {
-          const [whole, dollar, name, primed] = m;
-          if (!dollar && !names.vars.has(name) && !names.fields.has(name)) continue;
-          line.appendChild(document.createTextNode(part.slice(at, m.index)));
-          line.appendChild(markedName(name, origin(dollar, name, primed, names)));
-          at = m.index + whole.length;
-        }
-        line.appendChild(document.createTextNode(part.slice(at)));
+      return markedLines(text.split(" ∧ ").map((part) => ({ text: part })), names, "∧");
+    }
+
+    // markedLines is lines, the conjuncts of a clause, one to a line, each
+    // after the first led by and, an ∃'s body indented under its head, and
+    // the variables and event fields each mentions in the variables'
+    // colour, each followed by its origin, small and grey.
+    function markedLines(lines, names, and) {
+      return el("span", { class: "marked" }, conjunctLines(lines, names, and));
+    }
+
+    function conjunctLines(lines, names, and) {
+      return lines.map((cj, i) => {
+        const line = el("span", { class: "conjunct" }, i > 0 ? [el("span", { class: "and", text: and })] : []);
+        if (cj.exists === undefined) return markedText(line, cj.text, names);
+        line.appendChild(markedText(el("span", { class: "head" }), cj.exists, names));
+        line.appendChild(el("span", { class: "body" }, conjunctLines(cj.body || [], names, and)));
         return line;
-      }));
+      });
+    }
+
+    // markedText is into with text appended, the names it mentions marked.
+    function markedText(into, text, names) {
+      let at = 0;
+      for (const m of text.matchAll(NAME)) {
+        const [whole, dollar, name, primed] = m;
+        if (!dollar && !names.vars.has(name) && !names.fields.has(name)) continue;
+        into.appendChild(document.createTextNode(text.slice(at, m.index)));
+        into.appendChild(markedName(name, origin(dollar, name, primed, names)));
+        at = m.index + whole.length;
+      }
+      into.appendChild(document.createTextNode(text.slice(at)));
+      return into;
     }
 
     function markedName(name, from) {
@@ -142,7 +167,7 @@
       return (state.values || []).map((v) => v.name);
     }
 
-    return { clause, shownProse, proseOfEdge, proseOfEnd, proseOfPending, clauseRows, namesOf, origin, marked, markedName, markedNames, formalClauses, stateVars };
+    return { clause, shownProse, proseOfEdge, proseOfEnd, proseOfPending, clauseRows, namesOf, origin, marked, markedLines, markedName, markedNames, formalClauses, stateVars };
   }
 
   ns.createClauses = createClauses;

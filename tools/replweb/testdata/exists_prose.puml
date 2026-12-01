@@ -1,0 +1,7 @@
+@startuml
+' The prose version of exists.puml.
+state "Idle" as idle
+state "Done" as done
+[*] --> idle
+idle --> done : pick ; @exists(x : Item) (x is on the shelf ∧ x is not taken) ;
+@enduml

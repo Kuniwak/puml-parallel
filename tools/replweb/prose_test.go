@@ -71,12 +71,17 @@ func TestProseOfGivesTheClausesOfTheOtherVersionByEdge(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := &Prose{
-		InitPost: "the tray is empty",
+		InitPost: spelledOf("the tray is empty", "the tray is empty"),
 		Edges: map[string][]Clauses{
-			"idle": {{Guard: "enough paper for n sheets", Post: "n sheets fewer and none jammed"}, {Guard: "(none)", Post: "one sheet more"}},
-			"busy": {{Guard: "(none)", Post: "(none)"}},
+			"idle": {
+				{Guard: spelledOf("enough paper for n sheets", "enough paper for n sheets"),
+					Post: spelledOf("n sheets fewer and none jammed", "n sheets fewer", "none jammed")},
+				{Guard: spelledOf("(none)"), Post: spelledOf("one sheet more", "one sheet more")},
+			},
+			"busy": {{Guard: spelledOf("(none)"), Post: spelledOf("(none)")}},
 		},
-		Ends: map[string][]string{"busy": {"the tray is empty"}},
+		Ends: map[string][]animation.Spelled{"busy": {spelledOf("the tray is empty", "the tray is empty")}},
+		And:  "and",
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("ProseOf mismatch (-want +got):\n%s", diff)
@@ -95,8 +100,9 @@ func TestProseOfSpellsTheBuiltinsInTheLanguageOfTheProse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (Clauses{Guard: "paper は 9 でない", Post: "一枚増える"}); got.Edges["idle"][1] != want {
-		t.Errorf("ProseOf() refill = %+v, want %+v", got.Edges["idle"][1], want)
+	want := Clauses{Guard: spelledOf("paper は 9 でない", "paper は 9 でない"), Post: spelledOf("一枚増える", "一枚増える")}
+	if diff := cmp.Diff(want, got.Edges["idle"][1]); diff != "" {
+		t.Errorf("ProseOf() refill mismatch (-want +got):\n%s", diff)
 	}
 }
 
@@ -241,10 +247,23 @@ func TestProseOfPairsTheEdgesOfAPromotionByTheirMovesWhateverTheirOrder(t *testi
 	if err != nil {
 		t.Fatalf("ProseOf() error = %v", err)
 	}
-	want := []Clauses{{Guard: "first", Post: "(none)"}, {Guard: "second", Post: "(none)"}}
+	want := []Clauses{
+		{Guard: spelledOf("first", "first"), Post: spelledOf("(none)")},
+		{Guard: spelledOf("second", "second"), Post: spelledOf("(none)")},
+	}
 	if diff := cmp.Diff(want, got.Edges["run"]); diff != "" {
 		t.Errorf("Edges[run] mismatch (-want +got):\n%s", diff)
 	}
+}
+
+// spelledOf is a clause spelled as text, its conjuncts lines, none of them
+// an ∃.
+func spelledOf(text string, lines ...string) animation.Spelled {
+	conjuncts := []animation.Conjunct{}
+	for _, l := range lines {
+		conjuncts = append(conjuncts, animation.Conjunct{Text: l})
+	}
+	return animation.Spelled{Text: text, Lines: conjuncts}
 }
 
 func clauseOf(t *testing.T, text string) clause.And {
