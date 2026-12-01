@@ -150,3 +150,19 @@ func TestDecodeValuesRefusesOtherValuesThanTheStateHas(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+func TestModelGivesTheVariablesAndTheDestinationsOfTheOutgoingEdgesOfAState(t *testing.T) {
+	// Setup
+	m := load(t, "../../../examples/bmc/printer_formal.json")
+
+	// Execute
+	vars, dsts := m.Vars("printing"), m.OutDsts("idle")
+
+	// Assert
+	if d := cmp.Diff([]string{"用紙", "印刷枚数"}, vars); d != "" {
+		t.Errorf("vars (-want +got):\n%s", d)
+	}
+	if d := cmp.Diff([]string{"printing", "idle"}, dsts); d != "" {
+		t.Errorf("destinations (-want +got):\n%s", d)
+	}
+}
