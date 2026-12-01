@@ -94,6 +94,12 @@ func (s *Side) Invariants(envs []glue.Binding) ([][]string, error) {
 	return each(envs, s.module.Broken)
 }
 
+// Inputs answers no input function: compile.AtomsOf refuses a diagram
+// holding one before it is compiled.
+func (s *Side) Inputs(function string, values [][]*value.Value) ([][][]*value.Value, error) {
+	return nil, fmt.Errorf("the input function %s is not supported by the Go glue yet", function)
+}
+
 // each is f of each of xs, in order, or the first error.
 func each[X, Y any](xs []X, f func(X) (Y, error)) ([]Y, error) {
 	out := make([]Y, len(xs))

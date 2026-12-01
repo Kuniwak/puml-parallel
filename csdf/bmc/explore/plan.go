@@ -3,6 +3,7 @@ package explore
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -61,6 +62,15 @@ type plan struct {
 	draws    []draw
 	witness  *witnessDraw
 	keyed    *keyedDraw
+	given    []givenDraw
+}
+
+// givenDraw is an @inputs of the guard and the levels of the fields it
+// gives, in its order, which a state draws from its function's valuations
+// (planner.inputLevels); their levels in the plan have no values.
+type givenDraw struct {
+	b      builtin
+	levels []int
 }
 
 // unasked is the conjuncts of guard none of steps asks, in guard's order.
@@ -132,7 +142,14 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 	lits := pl.m.lits
 	params := e.received()
 	known := pl.known(sid)
-	forced := map[string]bool{}
+	inputs := e.inputFunctions()
+	given := map[string]bool{}
+	for _, b := range inputs {
+		for _, f := range b.outs() {
+			given[f.(clause.Free).Name] = true
+		}
+	}
+	forced := maps.Clone(given)
 	var binds []*bind
 	var partFields []string
 	shapes := map[string]*recordShape{}
@@ -175,7 +192,7 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 	}
 	split := map[string]*recordShape{}
 	for _, p := range params {
-		if whole[p] || shapes[p] != nil {
+		if whole[p] || shapes[p] != nil || given[p] {
 			continue
 		}
 		s, err := pl.recordParts(e, p, nil)
@@ -212,6 +229,10 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 					n := read{name: p, path: r.path}
 					levels = append(levels, level{name: n, key: n.key(), values: r.values})
 				}
+				continue
+			}
+			if given[p] {
+				levels = append(levels, level{name: read{name: p}, key: p})
 				continue
 			}
 			vs, err := pl.fieldValues(e, p)
@@ -262,9 +283,27 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 		out.records[f] = out.shapes[f]
 	}
 	out.lastPart = lastParts(binds)
-	out.draws = draws(e.guard, names, known, lits)
-	out.witness = witness(e.guard, names, known, lits)
-	out.keyed = keyed(e.guard, names, known)
+	drawnByInputs := map[int]bool{}
+	for _, b := range inputs {
+		g := givenDraw{b: b}
+		for _, f := range b.outs() {
+			d := slices.IndexFunc(names, func(n read) bool { return !n.isPart() && n.name == f.(clause.Free).Name })
+			g.levels = append(g.levels, d)
+			drawnByInputs[d] = true
+		}
+		out.given = append(out.given, g)
+	}
+	for _, dr := range draws(e.guard, names, known, lits) {
+		if !drawnByInputs[dr.level] {
+			out.draws = append(out.draws, dr)
+		}
+	}
+	if w := witness(e.guard, names, known, lits); w == nil || !slices.ContainsFunc(w.levels, func(d int) bool { return drawnByInputs[d] }) {
+		out.witness = w
+	}
+	if k := keyed(e.guard, names, known); k == nil || !slices.ContainsFunc(k.levels, func(d int) bool { return drawnByInputs[d] }) {
+		out.keyed = k
+	}
 	return out, nil
 }
 
@@ -622,6 +661,15 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			levels[d] = l
 		}
 	}
+	for _, g := range p.given {
+		drawn, err := pl.inputLevels(sid, vars, e, g)
+		if err != nil {
+			return err
+		}
+		for d, l := range drawn {
+			levels[d] = l
+		}
+	}
 	steps := make([]stepFn, len(levels)+1)
 	for d := range steps {
 		if g, ok := groups[d]; ok {
@@ -631,6 +679,86 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	return prunedProduct(levels, steps, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
 		return yield(p.params(e, p.rangingOf(prefix), bound))
 	})
+}
+
+// inputLevels are the levels of the fields g gives, drawn from the
+// valuations its function returns of the state sid holding vars, distinct
+// ones once (csdfbmc/explore.py, _input_levels).
+func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, g givenDraw) (map[int]levelFn, error) {
+	got, err := pl.valuations(sid, vars, e, g.b)
+	if err != nil {
+		return nil, err
+	}
+	var valuations [][]*value.Value
+	for _, v := range got {
+		if !slices.ContainsFunc(valuations, func(w []*value.Value) bool { return slices.EqualFunc(v, w, value.Equal) }) {
+			valuations = append(valuations, v)
+		}
+	}
+	values := map[int][]*value.Value{}
+	entries := make([]map[int]*value.Value, len(valuations))
+	for i := range entries {
+		entries[i] = map[int]*value.Value{}
+	}
+	for i, d := range g.levels {
+		for j, v := range valuations {
+			if !slices.ContainsFunc(values[d], func(x *value.Value) bool { return value.Equal(x, v[i]) }) {
+				values[d] = append(values[d], v[i])
+			}
+			entries[j][d] = v[i]
+		}
+	}
+	return entryLevels(values, entries), nil
+}
+
+// valuations are the valuations the input function of b returns of the
+// state sid holding vars, each of a value of its field's type; a value
+// outside it, or a valuation of another number of values, breaches the
+// precondition an input function is under (docs/NEXT_STATE_FUNCTIONS.md,
+// Precondition), and stops the walk (csdfbmc/explore.py, _valuations).
+func (pl *planner) valuations(sid string, vars []*value.Value, e *edge, b builtin) ([][]*value.Value, error) {
+	ins, err := pl.ev.values(b.ins(), scope{before: pl.m.before(sid, vars, nil)})
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", e.describe(), err)
+	}
+	got, err := pl.ev.atoms.inputs(b.function, ins)
+	if err != nil {
+		return nil, err
+	}
+	outs := b.outs()
+	for _, v := range got {
+		if len(v) != len(outs) {
+			names := make([]string, len(outs))
+			for i, f := range outs {
+				names[i] = f.(clause.Free).Name
+			}
+			return nil, fmt.Errorf("%s: the input function %s returned %s, %d values for the %d fields %s",
+				e.describe(), b.function, pythonList(v), len(v), len(outs), strings.Join(names, ", "))
+		}
+		for i, x := range v {
+			f := outs[i].(clause.Free).Name
+			ok, err := pl.inType(e, f, x, nil)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				return nil, fmt.Errorf("%s: the input function %s returned the value %s of the field %s, which is no value of its type %s; an input function returns values of its fields' types",
+					e.describe(), b.function, encodedRepr(x), f, e.fieldType(f))
+			}
+		}
+	}
+	return got, nil
+}
+
+// pythonList is Python's repr of the list of vs as csdfbmc encodes them.
+func pythonList(vs []*value.Value) string { return value.PythonStr(value.Tuple(vs...)) }
+
+// encodedRepr is Python's repr of v as csdfbmc encodes it.
+func encodedRepr(v *value.Value) string {
+	if v.Kind() == value.KindString {
+		return value.PythonQuote(v.Str())
+	}
+	return value.PythonStr(v)
 }
 
 // mapAt is the value of the term m over the state when it is a map; nil

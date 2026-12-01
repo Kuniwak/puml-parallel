@@ -41,13 +41,43 @@ func TestLoadReadsTheEdgesOfEachStateWithTheTypesOfTheirFields(t *testing.T) {
 	}
 }
 
-func TestLoadRefusesAnInputFunction(t *testing.T) {
-	// Execute
-	_, err := Load([]byte(`{"version":3,"name":"D","states":["a"],"labels":{},"vars":{"a":[{"name":"n","type":"N"}]},"channels":{"start":["Job"]},"init":"a","init_post":[],"init_line":3,"edges":[{"src":"a","dst":"a","channel":"start","fields":[{"dir":"?","name":"job"}],"label":"start?job","guard":[{"kind":"builtin","op":"inputs","function":"Jobs","inputs":1,"args":[{"kind":"free","name":"n"},{"kind":"free","name":"job"}]}],"post":[],"line":7}],"ends":[],"assumes":[],"families":[]}`))
+// inputsDiagram is a diagram of one edge of the event label, its fields
+// fields, whose guard is guard, JSON conjuncts, from a state holding n.
+func inputsDiagram(label, fields, types, guard string) []byte {
+	return []byte(`{"version":3,"name":"D","states":["a"],"labels":{},"vars":{"a":[{"name":"n","type":"N"}]},"channels":{"start":[` + types + `]},"init":"a","init_post":[],"init_line":3,` +
+		`"edges":[{"src":"a","dst":"a","channel":"start","fields":[` + fields + `],"label":"` + label + `","guard":[` + guard + `],"post":[],"line":7}],"ends":[],"assumes":[],"families":[]}`)
+}
 
-	// Assert
-	want := "a --> a : start?job (line 7): the input function Jobs is not supported by the Go walk yet"
-	if err == nil || !strings.Contains(err.Error(), want) {
-		t.Errorf("Load: got %v, want %q", err, want)
+// inputsOf is the JSON of @inputs(fn | n | outs).
+func inputsOf(fn string, outs ...string) string {
+	args := `{"kind":"free","name":"n"}`
+	for _, o := range outs {
+		args += `,{"kind":"free","name":"` + o + `"}`
+	}
+	return `{"kind":"builtin","op":"inputs","function":"` + fn + `","inputs":1,"args":[` + args + `]}`
+}
+
+func TestLoadRefusesAnInputFunctionGivingWhatIsNoInputFromTheEnvironment(t *testing.T) {
+	tests := map[string]struct {
+		diagram []byte
+		want    string
+	}{
+		"a field the edge sends": {inputsDiagram("start!job", `{"dir":"!","name":"job"}`, `"Job"`, inputsOf("Jobs", "job")),
+			"a --> a : start!job (line 7): the input function Jobs gives the field job of the channel start, which another process sends; an input function gives only an input from the environment"},
+		"no field of the event": {inputsDiagram("start?job", `{"dir":"?","name":"job"}`, `"Job"`, inputsOf("Jobs", "n")),
+			"a --> a : start?job (line 7): the input function Jobs gives n, which is no field of the event"},
+		"a field another gives": {inputsDiagram("start?job", `{"dir":"?","name":"job"}`, `"Job"`, inputsOf("Jobs", "job")+","+inputsOf("More", "job")),
+			"a --> a : start?job (line 7): the input functions Jobs and More both give job, which is not supported yet"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := Load(tc.diagram)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("Load: got %v, want %q", err, tc.want)
+			}
+		})
 	}
 }
