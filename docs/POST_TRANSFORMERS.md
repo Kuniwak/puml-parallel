@@ -80,7 +80,9 @@ step to the list of complete states after it:
   a variable meant to take any value of its type is enumerated by the
   transformer over that type.
 - The list is finite. The empty list allows no successor: the step is not
-  taken. A duplicate is one successor.
+  taken. A duplicate is one successor. A transformer has no symbolic
+  "any value of T": it enumerates, and a generator or a smaller sample of
+  TYPES is the remedy for a large list.
 
 Its meaning is exactly the set it returns:
 
@@ -96,8 +98,9 @@ gives a sample): `TypeValues("T")` in csdf/bmc/spec for the Go glue, and
 language, usable inside transformers and generators, not a builtin of
 CSDF. TYPES stays the one source of the values of a type: the range of a
 received field no generator gives, the range `TypeValues` returns, and the
-samples of the invariant, lift, definition and symmetry tests. A transformer that leaves `z` free
-over `T` returns one state per value of `TypeValues("T")`.
+samples of the invariant, lift, definition and symmetry tests. A
+transformer that leaves `z` free over `T` returns one state per value of
+`TypeValues("T")`.
 
 An author writes a transformer as one glue function per edge, for example
 in the Go glue
@@ -265,7 +268,9 @@ of it different from the one before the step; W is the set of variables it
 may write. W is never read off the transformer's interface, since it
 returns every variable: it is the complement of the variables found or
 declared unchanged. Without a pass or a declaration, W is every variable,
-which is sound and only reduces less.
+which is sound and only reduces less. A global term reading a whole map
+takes the whole map as read, so its step depends on every instance; a
+finer signature is added only if a measured model needs it.
 
 | Information | Used by | Source | Soundness |
 |---|---|---|---|
@@ -368,9 +373,9 @@ step to the list of valuations of some of the edge's received fields:
 
 - A generator may be given only for a received field no other process
   sends: an input from the environment. The condition is checked on the
-  composed model, the one the checker walks, since whether another
-  process sends a field is known only after composition. A field another process sends
-  takes the sender's value, and the receiver's guard filters it;
+  composed model, the one the checker walks, since whether another process
+  sends a field is known only after composition. A field another process
+  sends takes the sender's value, and the receiver's guard filters it;
   restricting it would block a sync and report a deadlock that does not
   exist.
 - The guard still filters: a step is taken for a valuation G returns for
@@ -408,8 +413,10 @@ Consequences
   with a default that keeps every existing result: a minor release. An
   older tool ignores the directive as a comment and would read a
   transformer-mode CSDF wrongly, a break of forward compatibility, which is
-  minor too. Deprecating the builtins as an author's spelling is a
-  warning, a minor release; removing them is a major one.
+  minor too. `@eq` and `@in` are deprecated as an author's spelling
+  first, since transformers replace them; the builtins the tools generate
+  (`@at`, `@update`, `@frame`, `@empty`, the transformer terms) remain.
+  Deprecating is a warning, a minor release; removing is a major one.
 - **Join cycles.** `@join` refuses two terms each receiving a field the
   other gives. Predicate mode has no such restriction, since a conjunction
   of predicates has no direction; it is a restriction of transformer mode
@@ -425,15 +432,6 @@ Consequences
 - **Cost for authors.** A transformer copies every variable it leaves
   alone, and enumerates every variable it leaves free; the glue's helpers
   are to make both short.
-
-
-Decided as recommended, and stated above or here: global terms reading a
-whole map take coarse reads, and a finer signature is added only if a
-measured model needs it; there is no symbolic "any of type T", a
-transformer enumerates and a generator or a smaller sample of TYPES is
-the remedy; `@eq` and `@in` are deprecated as an author's spelling first,
-and the builtins the tools generate (`@at`, `@update`, `@frame`,
-`@empty`, the transformer terms) remain.
 
 
 Open questions
