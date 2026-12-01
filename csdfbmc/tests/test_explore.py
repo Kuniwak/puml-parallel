@@ -480,8 +480,8 @@ class PruningTest(unittest.TestCase):
         families=[family("m", "none", {"none": [], "s": ["v"]}, key="id")], channels={"c": ["id", "OP", "R"]})
     FAMILY_TYPES = {"id": [1, 2], "OP": ["x", "y", "z"], "R": [0, 1, 2, 3], "v": [0]}
 
-    # c?id?r: the first conjunct reads r, the last field, so @at, which
-    # reads only id and would refuse m[id], no instance, is not evaluated.
+    # c?id?r: the first conjunct reads r, the last field, and is false of
+    # every value, so no step is taken whichever conjunct is asked first.
     LATE_FIRST = diagram({"q": ["m"]}, "q", init_post=[eq("m'", lit({}))], edges=[
         edge("q", "q", "c?id?r", guard=[atom("$r == 9"), builtin("at", idx("m", "id"), state="s")], post=[eq("m'", "m")])],
         channels={"c": ["id", "R"]})
@@ -491,8 +491,8 @@ class PruningTest(unittest.TestCase):
             "the leading conjunct false for every id": (self.FAMILY, self.FAMILY_TYPES, ("q", (FrozenMap(),), ()), 0, 24),
             "the leading conjunct true for one id": (self.FAMILY, self.FAMILY_TYPES,
                                                      ("q", (FrozenMap({1: inst("s", v=2)}),), ()), 3, 24),
-            "a bound-only conjunct after one reading a later field": (self.LATE_FIRST, {"id": [1, 2], "R": [0, 1]},
-                                                                      ("q", (FrozenMap({1: 5, 2: 5}),), ()), 0, 4),
+            "a conjunct over a later field false of every value": (self.LATE_FIRST, {"id": [1, 2], "R": [0, 1]},
+                                                                      ("q", (FrozenMap(),), ()), 0, 4),
         }
         for name, (d, types, state, steps, tried) in tests.items():
             with self.subTest(name):
@@ -1156,82 +1156,86 @@ class OracleTest(unittest.TestCase):
 
     def test_the_steps_errors_and_decided_functions_are_those_of_the_full_product(self):
         # e fails at 3, f holds of k = 2 only, g of j = 1 only; used: the functions a
-        # case's guard applies.
+        # case's guard applies; decided: how the functions the walk decides
+        # compare with those evaluating left to right decides, the
+        # conjuncts asked in any order (README), so that the walk may decide
+        # one evaluating left to right does not reach.
+        same, more = unittest.TestCase.assertEqual, unittest.TestCase.assertLessEqual
         fns = {"$_0 は e": refuse_three, "$_0 は f": lambda k: k == 2, "$_0 は g": lambda j: j == 1, "$_0 は h": True, "$_0 $_1 は i": True}
         family_m = [family("m", "none", {"none": [], "a": ["x"], "b": ["x", "y"]}, key="k")]
         at_b, term_y = builtin("at", idx("m", "k"), state="b"), eq("v", fld(idx("m", "k"), "y"))
         tests = {
             "conjuncts at different depths": (
-                "c?k?j", ["K", "J"], [atom("$k は f"), atom("$j は g"), atom("$k は h"), atom("$k $j は i")], [], (0,), "fghi"),
+                "c?k?j", ["K", "J"], [atom("$k は f"), atom("$j は g"), atom("$k は h"), atom("$k $j は i")], [], (0,), "fghi", same),
             "a binding whose term reads another bound field": (
-                "c?k?v?j", ["K", "V", "J"], [atom("$k は f"), eq("v", "k"), eq("j", "v"), atom("$v $j は i")], [], (0,), "fi"),
+                "c?k?v?j", ["K", "V", "J"], [atom("$k は f"), eq("v", "k"), eq("j", "v"), atom("$v $j は i")], [], (0,), "fi", same),
             "a binding after conjuncts at a deeper depth": (
-                "c?k?v?j", ["K", "V", "J"], [atom("$j は g"), atom("$k は f"), eq("v", "k"), atom("$v は h")], [], (0,), "fgh"),
+                "c?k?v?j", ["K", "V", "J"], [atom("$j は g"), atom("$k は f"), eq("v", "k"), atom("$v は h")], [], (0,), "fgh", same),
             "an empty carrier after a binding": (
-                "c?k?v?r", ["K", "V", "R"], [atom("$k は f"), eq("v", "k"), atom("$r == 0")], [], (0,), "f"),
+                "c?k?v?r", ["K", "V", "R"], [atom("$k は f"), eq("v", "k"), atom("$r == 0")], [], (0,), "f", same),
             "the #157 shape, the conjunct before false": (
-                "c?k?v", ["K", "V"], [at_b, term_y], family_m, (FrozenMap({1: inst("a", x=0)}),), ""),
+                "c?k?v", ["K", "V"], [at_b, term_y], family_m, (FrozenMap({1: inst("a", x=0)}),), "", same),
             "the #157 shape, the conjunct before true": (
-                "c?k?v", ["K", "V"], [at_b, term_y], family_m, (FrozenMap({1: inst("b", x=0, y=2)}),), ""),
+                "c?k?v", ["K", "V"], [at_b, term_y], family_m, (FrozenMap({1: inst("b", x=0, y=2)}),), "", same),
             "an error after a false conjunct": (
-                "c?k?v", ["K", "V"], [at_b, term_y], family_m, (FrozenMap({1: inst("a", x=0), 2: inst("b", x=0)}),), ""),
+                "c?k?v", ["K", "V"], [at_b, term_y], family_m, (FrozenMap({1: inst("a", x=0), 2: inst("b", x=0)}),), "", same),
             "a conjunct reading one part of a record": (
-                "c?j?p", ["J", "P"], [atom("$j は g"), atom("${} は f", fld("p", "k")), atom("${} は h", fld("p", "j"))], [], (0,), "fgh"),
+                "c?j?p", ["J", "P"], [atom("$j は g"), atom("${} は f", fld("p", "k")), atom("${} は h", fld("p", "j"))], [], (0,), "fgh", same),
             "a conjunct reading the whole record after one reading a part": (
-                "c?p?j", ["P", "J"], [atom("${} は f", fld("p", "k")), atom("$p は h"), atom("$j は g")], [], (0,), "fgh"),
+                "c?p?j", ["P", "J"], [atom("${} は f", fld("p", "k")), atom("$p は h"), atom("$j は g")], [], (0,), "fgh", same),
             "a part read as an entry": (
-                "c?j?p", ["J", "P"], [atom("$j は g"), atom("${} は f", idx("p", lit("k"))), atom("${} は h", fld("p", "j"))], [], (0,), "fgh"),
+                "c?j?p", ["J", "P"], [atom("$j は g"), atom("${} は f", idx("p", lit("k"))), atom("${} は h", fld("p", "j"))], [], (0,), "fgh", same),
             "a part read by a key that is not a literal": (
-                "c?j?p", ["J", "P"], [atom("${} は f", fld("p", "k")), atom("${} は g", idx("p", "j"))], [], (0,), "fg"),
+                "c?j?p", ["J", "P"], [atom("${} は f", fld("p", "k")), atom("${} は g", idx("p", "j"))], [], (0,), "fg", same),
             "a builtin reading the whole record after a part": (
-                "c?p?j", ["P", "J"], [atom("${} は f", fld("p", "k")), builtin("notin", "p", lit({})), atom("$j は g")], [], (0,), "fg"),
+                "c?p?j", ["P", "J"], [atom("${} は f", fld("p", "k")), builtin("notin", "p", lit({})), atom("$j は g")], [], (0,), "fg", same),
             "an equality binding a part a conjunct before reads": (
-                "c?p?j", ["P", "J"], [atom("${} は f", fld("p", "k")), eq(idx("p", lit("k")), lit(2)), atom("$j は g")], [], (0,), "fg"),
+                "c?p?j", ["P", "J"], [atom("${} は f", fld("p", "k")), eq(idx("p", lit("k")), lit(2)), atom("$j は g")], [], (0,), "fg", same),
             "an equality binding a field a conjunct before reads": (
-                "c?k?j", ["K", "J"], [atom("$k は f"), eq("k", lit(2)), atom("$j は g")], [], (0,), "fg"),
+                "c?k?j", ["K", "J"], [atom("$k は f"), eq("k", lit(2)), atom("$j は g")], [], (0,), "fg", same),
             "a record with a determined part and one whose parts range": (
                 "c?q?p", ["P", "P"], [eq(idx("q", lit("k")), lit(2)), atom("${} は f", fld("p", "k")), atom("${} は g", fld("q", "j")),
-                                      atom("${} は h", fld("p", "j"))], [], (0,), "fgh"),
+                                      atom("${} は h", fld("p", "j"))], [], (0,), "fgh", same),
             "an equality from a part": (
-                "c?p?v", ["P", "V"], [atom("${} は f", fld("p", "k")), eq("v", fld("p", "j")), atom("$v は g")], [], (0,), "fg"),
+                "c?p?v", ["P", "V"], [atom("${} は f", fld("p", "k")), eq("v", fld("p", "j")), atom("$v は g")], [], (0,), "fg", same),
             "a membership drawing a field": (
-                "c?k?j", ["K", "J"], [builtin("in", "k", "m"), atom("$k は f"), atom("$j は g")], [], (FrozenMap({2: 0, 3: 0}),), "fg"),
+                "c?k?j", ["K", "J"], [builtin("in", "k", "m"), atom("$k は f"), atom("$j は g")], [], (FrozenMap({2: 0, 3: 0}),), "fg", same),
             "a membership drawing a part": (
                 "c?j?p", ["J", "P"], [atom("$j は g"), builtin("in", fld("p", "k"), "m"), atom("${} は h", fld("p", "j"))], [],
-                (FrozenMap({1: 0}),), "gh"),
+                (FrozenMap({1: 0}),), "gh", same),
             "a membership after a conjunct reading a later field": (
-                "c?k?j", ["K", "J"], [atom("$j は g"), builtin("in", "k", "m"), atom("$k は f")], [], (FrozenMap({2: 0}),), "fg"),
+                "c?k?j", ["K", "J"], [atom("$j は g"), builtin("in", "k", "m"), atom("$k は f")], [], (FrozenMap({2: 0}),), "fg", same),
             "a membership after a conjunct reading a later field, before one reading both": (
-                "c?k?j", ["K", "J"], [atom("$j は g"), builtin("in", "k", "m"), atom("$k $j は i")], [], (FrozenMap({2: 0}),), "gi"),
+                "c?k?j", ["K", "J"], [atom("$j は g"), builtin("in", "k", "m"), atom("$k $j は i")], [], (FrozenMap({2: 0}),), "gi", same),
             "a membership of an empty map after a conjunct over an earlier field": (
-                "c?j?k", ["J", "K"], [atom("$j は g"), builtin("in", "k", "m"), atom("$k は f")], [], (FrozenMap(),), "fg"),
+                "c?j?k", ["J", "K"], [atom("$j は g"), builtin("in", "k", "m"), atom("$k は f")], [], (FrozenMap(),), "fg", same),
             "a membership of an entry the map does not have": (
-                "c?j?k", ["J", "K"], [atom("$j は f"), builtin("in", "k", idx("m", lit("z")))], [], (FrozenMap(),), "f"),
+                "c?j?k", ["J", "K"], [atom("$j は f"), builtin("in", "k", idx("m", lit("z")))], [], (FrozenMap(),), "f", same),
             "a membership of an entry of no map, after a conjunct over an earlier field": (
-                "c?j?k", ["J", "K"], [atom("$j は f"), builtin("in", "k", idx("m", lit("z")))], [], (5,), "f"),
+                "c?j?k", ["J", "K"], [atom("$j は f"), builtin("in", "k", idx("m", lit("z")))], [], (5,), "f", same),
             "a membership of no map": (
-                "c?k", ["K"], [builtin("in", "k", "m")], [], (5,), ""),
+                "c?k", ["K"], [builtin("in", "k", "m")], [], (5,), "", same),
             "parts drawn from entries": (
                 "c?p?j", ["P", "J"], [some_entry(), atom("${} は h", fld("p", "j")), atom("$j は g")], [],
-                (entries((1, 2), (3, 1), (3, 2)),), "gh"),
+                (entries((1, 2), (3, 1), (3, 2)),), "gh", same),
             "parts drawn from entries, one outside the type": (
-                "c?p", ["P"], [some_entry(), atom("${} は h", fld("p", "k"))], [], (entries((9, 1), (2, 2)),), "h"),
+                "c?p", ["P"], [some_entry(), atom("${} は h", fld("p", "k"))], [], (entries((9, 1), (2, 2)),), "h", same),
             "no entry, after a conjunct over an earlier field": (
-                "c?j?p", ["J", "P"], [atom("$j は g"), some_entry(), atom("${} は h", fld("p", "k"))], [], (FrozenMap(),), "gh"),
+                "c?j?p", ["J", "P"], [atom("$j は g"), some_entry(), atom("${} は h", fld("p", "k"))], [], (FrozenMap(),), "gh", more),
             "an entry without the field, after a false conjunct": (
-                "c?j?p", ["J", "P"], [atom("$j は f"), some_entry()], [], (FrozenMap({1: FrozenMap({"id": 1})}),), "f"),
+                "c?j?p", ["J", "P"], [atom("$j は f"), some_entry()], [], (FrozenMap({1: FrozenMap({"id": 1})}),), "f", same),
             "an entry without the field": (
-                "c?p", ["P"], [some_entry()], [], (FrozenMap({1: FrozenMap({"id": 2})}),), ""),
+                "c?p", ["P"], [some_entry()], [], (FrozenMap({1: FrozenMap({"id": 2})}),), "", same),
             "entries after a conjunct reading a later field, before one reading both": (
                 "c?p?j", ["P", "J"], [atom("$j は g"), some_entry(), atom("${} $j は i", fld("p", "k"))], [],
-                (entries((2, 1)),), "gi"),
+                (entries((2, 1)),), "gi", same),
             "entries of no map": (
-                "c?p", ["P"], [some_entry()], [], (5,), ""),
+                "c?p", ["P"], [some_entry()], [], (5,), "", same),
             "an error reading a part of a part after a false conjunct": (
-                "c?p", ["P"], [atom("${} は f", fld("p", "k")), atom("${} は g", fld(fld("p", "j"), "z"))], [], (0,), "fg"),
+                "c?p", ["P"], [atom("${} は f", fld("p", "k")), atom("${} は g", fld(fld("p", "j"), "z"))], [], (0,), "fg", same),
         }
         types = {"K": [1, 2, 3], "V": [1, 2, 3], "J": [1, 2, 3], "R": [], "P": record(k=[1, 2, 3], j=[1, 2]), "x": [0], "y": [0]}
-        for name, (event, channel, guard, families, values, used) in tests.items():
+        for name, (event, channel, guard, families, values, used, decided) in tests.items():
             with self.subTest(name):
                 # Setup
                 d = diagram({"q": ["m"]}, "q", init_post=[eq("m'", "m")], edges=[
@@ -1248,7 +1252,7 @@ class OracleTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(want, got)
-                self.assertEqual(list(full.meaning.decided), list(x.meaning.decided))
+                decided(self, set(full.meaning.decided), set(x.meaning.decided))
 
 
 class EnvironmentTest(unittest.TestCase):
