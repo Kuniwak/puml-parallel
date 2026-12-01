@@ -2,6 +2,7 @@ package golang
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -227,6 +228,50 @@ func TestAMainIsRefused(t *testing.T) {
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Errorf("err = %v, want one saying %q", err, c.want)
+			}
+		})
+	}
+}
+
+func TestTheProgramOfTheTutorialRunsOnTheConsoleAsItSays(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a Go program")
+	}
+	// Step 9-8 of the tutorial, in each language.
+	cases := map[string]struct {
+		outputs  []string
+		in, want string
+	}{
+		"ja": {outputs: []string{"通信成功", "通信失敗"}, in: "送信\n送信\n", want: "送信\n通信成功\n送信\n通信成功\n"},
+		"en": {outputs: []string{"showSuccess", "showFailure"}, in: "send\nsend\n", want: "send\nshowSuccess\nsend\nshowSuccess\n"},
+	}
+	for lang, c := range cases {
+		t.Run(lang, func(t *testing.T) {
+			// Setup
+			dir := filepath.Join("..", "..", "..", "docs", "tutorial", lang, "diagrams")
+			bs, err := os.ReadFile(filepath.Join(dir, "system.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			expr, err := csdf.ParseExpr(bs)
+			if err != nil {
+				t.Fatal(err)
+			}
+			src, err := GenerateTree(expr, coreio.FileLoader(dir), TreeOptions{Package: "main", Name: "system", Main: &Main{Outputs: c.outputs}})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute: once the input ends, nothing happens any more, and
+			// Go says the program deadlocked.
+			out, _ := goRunInput(t, src, "package main\n", c.in)
+
+			// Assert
+			if !strings.HasPrefix(out, c.want) {
+				t.Errorf("want %q first, got %q", c.want, out)
+			}
+			if !strings.Contains(out, "all goroutines are asleep - deadlock!") {
+				t.Errorf("want Go to say the program deadlocked, got %q", out)
 			}
 		})
 	}
