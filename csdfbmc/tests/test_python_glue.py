@@ -212,6 +212,7 @@ class InputsTest(unittest.TestCase):
         # Execute
         got = glue.inputs("Open", [FrozenMap({"a": instance("open"), "b": instance("shut")})])
 
+        # Assert
         self.assertEqual([["a"]], got)
 
     def test_a_name_that_is_no_function_of_the_definitions_is_an_error(self):
