@@ -251,7 +251,6 @@ s0 : value ; value
 	for _, want := range []string{
 		"invalid JSON array",
 		"expected 1 value(s) for [value], got 0",
-		"null is not a valid state variable value",
 		"required an index of transition",
 		"Not a natural number",
 		"Index out of range",

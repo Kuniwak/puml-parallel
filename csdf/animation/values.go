@@ -108,9 +108,6 @@ func decodeValues(d *core.Diagram, target Target, encoded string) ([]Value, erro
 	if !ok {
 		return nil, refused("invalid JSON array: top-level value must be an array")
 	}
-	if slices.ContainsFunc(values, containsNull) {
-		return nil, refused("null is not a valid state variable value")
-	}
 	if len(values) != len(target.Vars) {
 		return nil, refused("expected %d value(s) for [%s], got %d", len(target.Vars), strings.Join(target.Vars, ", "), len(values))
 	}
@@ -187,20 +184,4 @@ func instance(v any) (string, map[string]any, bool) {
 	at, ok1 := obj["at"].(string)
 	fields, ok2 := obj["fields"].(map[string]any)
 	return at, fields, ok1 && ok2
-}
-
-func containsNull(value any) bool {
-	switch v := value.(type) {
-	case nil:
-		return true
-	case []any:
-		return slices.ContainsFunc(v, containsNull)
-	case map[string]any:
-		for _, x := range v {
-			if containsNull(x) {
-				return true
-			}
-		}
-	}
-	return false
 }
