@@ -41,6 +41,7 @@ class Atoms(Protocol):
     def guard(self, atom: Atom, args: list) -> bool: ...
     def post(self, atom: Atom, before: list, names: list[str]) -> list[tuple]: ...
     def post_holds(self, atom: Atom, args: list) -> bool: ...
+    def inputs_hold(self, b: Builtin, args: list) -> bool: ...
 
 
 class Evaluator:
@@ -126,6 +127,8 @@ class Evaluator:
             if any(f.primed):
                 return self.atoms.post_holds(f, args)
             return self.atoms.guard(f, args)
+        if f.op == "inputs":
+            return self.atoms.inputs_hold(f, args)
         return builtin(f, args)
 
 

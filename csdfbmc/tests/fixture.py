@@ -96,6 +96,12 @@ def builtin(op, *args, state=None, states=None):
     return b
 
 
+def inputs(function, ins, fields):
+    """@inputs(function; ins; fields): the input function of the fields,
+    of the inputs ins."""
+    return {"kind": "builtin", "op": "inputs", "function": function, "inputs": len(ins), "args": [term(a) for a in [*ins, *fields]]}
+
+
 def eq(a, b):
     return builtin("eq", a, b)
 

@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from typing import Callable
 
 from csdfbmc.environment import Environment
-from csdfbmc.model import Atom
+from csdfbmc.model import Atom, Builtin
 from csdfbmc.protocol import ClientLike
 from csdfbmc.values import forget_views, freeze, kind_key, same_value, visible
 
@@ -23,12 +23,14 @@ class Answers:
     """The glue's answers about the atoms, by atom and the values of its
     arguments as the walk holds them (kind_key): guards whether it holds,
     posts the values after the step; and about the environment functions,
-    by function and the values of its arguments (applied)."""
+    by function and the values of its arguments (applied); and about the
+    input functions, by function and the values of its inputs (inputs)."""
 
     def __init__(self):
         self.guards: dict[tuple, bool] = {}
         self.posts: dict[tuple, list] = {}
         self.applied: dict[tuple, object] = {}
+        self.inputs: dict[tuple, list] = {}
 
 
 def apply_given(given: Mapping[str, object], seen: Mapping, answers: Answers) -> Callable[[str, tuple], object]:
@@ -128,6 +130,22 @@ class AtomMeaning:
         before = [a for a, p in zip(args, atom.primed) if not p]
         after = tuple(self._visible(a) for a, p in zip(args, atom.primed) if p)
         return any(same_value(after, tuple(self._visible(v) for v in t)) for t in self.post(atom, before, []))
+
+    def inputs(self, function: str, ins: list) -> list[tuple]:
+        """The valuations the input function returns of ins, the values of
+        its inputs, each a tuple of the values of the fields it gives."""
+        key = (function, kind_key(tuple(ins)))
+        if key not in self.answers.inputs:
+            got = self.client.inputs(function, [[self._visible(a) for a in ins]])[0]
+            self.answers.inputs[key] = [tuple(forget_views(freeze(v)) for v in valuation) for valuation in got]
+        return self.answers.inputs[key]
+
+    def inputs_hold(self, b: Builtin, args: list) -> bool:
+        """Whether the values of the fields an @inputs gives, after those of
+        its inputs in args, are among the valuations its function returns."""
+        given = tuple(args[b.inputs:])
+        return any(len(v) == len(given) and all(same_value(a, x) for a, x in zip(given, v))
+                   for v in self.inputs(b.function, args[:b.inputs]))
 
     @staticmethod
     def merge(atom: Atom, before: list, after: list) -> list:

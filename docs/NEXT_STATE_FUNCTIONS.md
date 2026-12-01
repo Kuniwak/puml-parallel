@@ -1,7 +1,11 @@
 Next-state functions
 ====================
 
-Status: decided. This is a design record; nothing here is implemented.
+Status: decided. This is a design record. Implemented: a channel's input
+function, read from a `CSDF-INPUTS` line of a plain diagram and walked by
+csdfbmc with csdfbmc.python_glue. Not yet: the post modes, next-state
+functions, the input functions of the composing tools, of promotion, of the
+Go walk and the Go glue, and the lint.
 
 
 Context

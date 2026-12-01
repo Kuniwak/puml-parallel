@@ -129,6 +129,8 @@ def show(t) -> str:
     if isinstance(t, Builtin):
         if t.op in _INFIX:
             return f"{show(t.args[0])} {_INFIX[t.op]} {show(t.args[1])}"
+        if t.op == "inputs":
+            return f"@inputs({t.function}; {', '.join(map(show, t.ins))}; {', '.join(map(show, t.outs))})"
         return f"@{t.op}({', '.join([*(show(a) for a in t.args), *t.states])})"
     if isinstance(t, Exists):
         return f"@exists({t.type}) ({', '.join(show(c) for c in t.body)})"
@@ -156,10 +158,25 @@ class Atom:
 @dataclass(frozen=True)
 class Builtin:
     """A fact a tool states: op is the builtin's word without @, states the
-    states of @at, one of which the instance is at."""
+    states of @at, one of which the instance is at. For @inputs, function
+    is the input function and inputs how many of args, from the first, are
+    its inputs; the rest are the received fields it gives
+    (docs/NEXT_STATE_FUNCTIONS.md, Input functions)."""
     op: str
     args: tuple
     states: tuple = ()
+    function: str = ""
+    inputs: int = 0
+
+    @property
+    def ins(self) -> tuple:
+        """The inputs of an @inputs: the state before the step."""
+        return self.args[:self.inputs]
+
+    @property
+    def outs(self) -> tuple:
+        """The fields an @inputs gives, in the order its function gives them."""
+        return self.args[self.inputs:]
 
 
 @dataclass(frozen=True)
@@ -305,7 +322,7 @@ def _fields(doc: dict, what: str, required: tuple[str, ...], optional: tuple[str
 _TERMS = {"free": (("name",), ("primed",)), "bound": (("index",), ()), "index": (("map", "key"), ()),
           "field": (("of", "name"), ()), "app": (("fn", "args"), ()), "lit": (("value",), ())}
 _CONJUNCTS = {"atom": (("pieces", "holes", "args", "text", "primed", "function"), ()),
-              "builtin": (("op", "args"), ("state", "states")), "exists": (("type", "body"), ())}
+              "builtin": (("op", "args"), ("state", "states", "function", "inputs")), "exists": (("type", "body"), ())}
 
 
 def _kind(doc: dict, kinds: dict, what: str) -> str:
@@ -343,7 +360,15 @@ def _conjunct(doc: dict) -> Formula:
         return Atom(text=tuple(doc["text"]), holes=tuple(doc["holes"]), primed=tuple(doc["primed"]),
                     function=doc["function"], args=tuple(term_of(a) for a in doc["args"]))
     if kind == "builtin":
-        return Builtin(doc["op"], tuple(term_of(a) for a in doc["args"]), _states(doc))
+        args = tuple(term_of(a) for a in doc["args"])
+        if doc["op"] != "inputs":
+            if "function" in doc or "inputs" in doc:
+                raise ValueError(f"@{doc['op']} takes no function: {doc!r}")
+            return Builtin(doc["op"], args, _states(doc))
+        function, inputs = doc.get("function"), doc.get("inputs")
+        if not isinstance(function, str) or not function or type(inputs) is not int or not 0 <= inputs < len(args):
+            raise ValueError(f"@inputs of {function} gives no field, or is not an input function of its inputs and its fields: {doc!r}")
+        return Builtin("inputs", args, function=function, inputs=inputs)
     return Exists(doc["type"], formula_of(doc["body"]))
 
 
@@ -546,6 +571,33 @@ def _check_at(clause: tuple, families: dict[str, Family], where: str) -> None:
                     raise ValueError(f"{where}: {s} is the start state of the family of {m}, which is absence; say @notin")
 
 
+def input_functions(e: "Edge") -> list[Builtin]:
+    """The @inputs of e's guard, in its order."""
+    return [c for c in e.guard if isinstance(c, Builtin) and c.op == "inputs"]
+
+
+def _check_inputs(e: "Edge") -> None:
+    """Refuses an @inputs of e giving a field e sends, which another process
+    sends in the composition, so that restricting it would block a sync
+    (docs/NEXT_STATE_FUNCTIONS.md, Input functions); one giving a name that
+    is no field of the event; and two giving one field, whose join is not
+    supported yet."""
+    given: dict[str, str] = {}
+    for b in input_functions(e):
+        for f in b.outs:
+            if not (isinstance(f, Free) and not f.primed):
+                raise ValueError(f"{e.describe()}: the input function {b.function} gives {show(f)}, which is no field of the event")
+            if f.name in e.sent:
+                raise ValueError(f"{e.describe()}: the input function {b.function} gives the field {f.name} of the channel {e.name}, "
+                                 "which another process sends; an input function gives only an input from the environment")
+            if f.name not in e.params:
+                raise ValueError(f"{e.describe()}: the input function {b.function} gives {f.name}, which is no field of the event")
+            if f.name in given:
+                raise ValueError(f"{e.describe()}: the input functions {given[f.name]} and {b.function} both give {f.name}, "
+                                 "which is not supported yet")
+            given[f.name] = b.function
+
+
 @dataclass
 class Diagram:
     name: str
@@ -590,6 +642,8 @@ class Diagram:
                 raise ValueError(f"{e.describe()}: the channel {e.name} carries fields, and the diagram declares no types of them")
             if len(channels[e.name]) != len(e.fields):
                 raise ValueError(f"{e.describe()}: {len(e.fields)} fields, but the channel {e.name} is declared with {len(channels[e.name])}")
+        for e in edges:
+            _check_inputs(e)
         held = {v for vs in vars_.values() for v in vs}
         families: dict[str, Family] = {}
         for doc in d["families"]:
