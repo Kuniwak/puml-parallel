@@ -486,7 +486,9 @@ engine, its `wasm_exec.js` in a global of its own, so that its `Go` and
 its shims leave the engine's as they are, and each glue once. The engine
 asks it as it asks `csdfbmc next` in Python, with the arguments of the
 executable, by the checker whose `go_module` names its checks module
-(`bmc.Checker.GoModule`).
+(`bmc.Checker.GoModule`): a session naming a checker the page has not
+loaded fails, saying so, and a session naming none asks the page's own,
+the checker its config gives.
 
 
 Python and Go

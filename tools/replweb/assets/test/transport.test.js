@@ -226,3 +226,13 @@ test("the scope of a Web Worker passes on to the worker's global what serveWorke
     assert.deepEqual(calls, want, name);
   }
 });
+
+test("a worker asked for a checker it has not loaded says so", async (t) => {
+  // Setup
+  withFakeGlobals(t);
+  const ask = served();
+  await ask("go", { wasm: emptyWasm, glue: fakeGlue("a"), checker: { go_module: "a" } });
+
+  // Execute, Assert
+  assert.throws(() => globalThis.csdfreplChecker.run(["next"], JSON.stringify({ go_module: "c" })), /checker .*"go_module":"c".* is not loaded/);
+});

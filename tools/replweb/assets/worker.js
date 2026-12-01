@@ -56,9 +56,10 @@
   //     own (ownGlobal), once a glue, the host it sets (gocheck.Serve) that
   //     of the checker body.checker, by its go_module.
   // Either sets globalThis.csdfreplChecker, through which the engine asks
-  // csdfbmc next (checkerhost.Global): it asks the host of the checker its
-  // methods are given last, as JSON (checkerhost.Keyed), else of the
-  // checker first loaded, which is its checker. The wasm_exec.js of the
+  // csdfbmc next: its checker is the one first loaded, the page's own, and
+  // its methods ask the host of the checker they are given last, as JSON
+  // (checkerhost.GlobalFor), and of the page's own when given none
+  // (checkerhost.Global), throwing when that checker is not loaded. The wasm_exec.js of the
   // engine is run before serveWorker, its Go the engine's.
   function serveWorker(scope) {
     const EngineGo = globalThis.Go;
@@ -70,7 +71,13 @@
     const hosts = new Map();
     const hostKey = (checker) => (checker.go_module ? "go " + checker.go_module : "python");
     let first = null;
-    const hostOf = (checker) => hosts.get(checker ? hostKey(JSON.parse(checker)) : first);
+    // hostOf is the host of the checker given as JSON, or of the page's
+    // own (first) when none is given, as a session naming no checker asks.
+    function hostOf(checker) {
+      const host = hosts.get(checker ? hostKey(JSON.parse(checker)) : first);
+      if (!host) throw new Error("the checker " + checker + " is not loaded in the page");
+      return host;
+    }
 
     // keep keeps host as the host of checker, setting csdfreplChecker the
     // first time.
