@@ -127,7 +127,7 @@ func (c *Client) Lint(atom clause.AtomWire, role string) (string, error) {
 // list symmetric, or that answered with one.
 func (c *Client) Symmetric(atom clause.AtomWire, params, maps []int, groups [][]string) (string, error) {
 	if !c.Supports("symmetric") {
-		return "", fmt.Errorf("glue.Client.Symmetric: the %s glue does not answer symmetric", c.language)
+		return "", fmt.Errorf("glue.Client.Symmetric: %s does not answer symmetric", c.named())
 	}
 	why, err := c.symmetric(map[string]any{"op": "symmetric", "atom": atom, "params": params, "maps": maps, "groups": groups})
 	if err != nil {
@@ -149,6 +149,15 @@ func (c *Client) ModuleSymmetric(names, maps []string, groups [][]string) (strin
 		return "", fmt.Errorf("glue.Client.ModuleSymmetric: %w", err)
 	}
 	return why, nil
+}
+
+// named is the glue as a message names it: by its language, if it names
+// one.
+func (c *Client) named() string {
+	if c.language == "" {
+		return "the glue, which names no language,"
+	}
+	return "the " + c.language + " glue"
 }
 
 // symmetric is the answer to request, symmetric or module_symmetric: ""

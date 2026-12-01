@@ -381,18 +381,22 @@ func TestDecideAndApplyAskWhatEnvironmentGivesEachFunction(t *testing.T) {
 
 func TestSymmetricAsksTheGlueWhetherAnAtomTellsTheIDsApart(t *testing.T) {
 	type testCase struct {
+		Glue    func(t *testing.T) *exec.Cmd
 		Atom    string
 		WantWhy string
+		WantErr string
 	}
 	testCases := map[string]testCase{
-		"an atom comparing IDs":  {Atom: "$i == $j", WantWhy: ""},
-		"an atom ordering an ID": {Atom: "$i < $j", WantWhy: "argument 0 is ordered"},
+		"an atom comparing IDs":  {Glue: pythonGlue, Atom: "$i == $j"},
+		"an atom ordering an ID": {Glue: pythonGlue, Atom: "$i < $j", WantWhy: "argument 0 is ordered, so the IDs are not interchangeable"},
+		"a glue that does not answer symmetric": {Glue: func(t *testing.T) *exec.Cmd { return checksServe(t, "examples/bmc/attempts/checks.py") },
+			Atom: "$i == $j", WantErr: "glue.Client.Symmetric: the glue, which names no language, does not answer symmetric"},
 	}
 
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(pythonGlue(t))
+			c, err := glue.Start(tc.Glue(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -402,41 +406,25 @@ func TestSymmetricAsksTheGlueWhetherAnAtomTellsTheIDsApart(t *testing.T) {
 			why, err := c.Symmetric(wire(t, tc.Atom), []int{0, 1}, []int{}, [][]string{{"a", "b"}})
 
 			// Assert
+			gotErr := ""
 			if err != nil {
-				t.Fatal(err)
+				gotErr = err.Error()
 			}
-			if tc.WantWhy == "" && why != "" || !strings.Contains(why, tc.WantWhy) {
-				t.Errorf("want why holding %q, got %q", tc.WantWhy, why)
+			if why != tc.WantWhy || gotErr != tc.WantErr {
+				t.Errorf("got (%q, %q), want (%q, %q)", why, gotErr, tc.WantWhy, tc.WantErr)
 			}
 		})
-	}
-}
-
-func TestSymmetricIsAnErrorOfAGlueThatDoesNotAnswerIt(t *testing.T) {
-	// Setup
-	c, err := glue.Start(checksServe(t, "examples/bmc/attempts/checks.py"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer c.Close()
-
-	// Execute
-	_, err = c.Symmetric(wire(t, "$i == $j"), []int{0, 1}, []int{}, [][]string{{"a", "b"}})
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "does not answer symmetric") {
-		t.Errorf("want an error saying the glue does not answer symmetric, got %v", err)
 	}
 }
 
 func TestModuleSymmetricAsksTheChecksModuleWhetherItTellsTheIDsApart(t *testing.T) {
 	type testCase struct {
 		Source  string
-		WantWhy string
+		WantWhy string // after the path of the module
 	}
 	testCases := map[string]testCase{
-		"a module counting IDs":   {Source: "TYPES = {\"ID\": [\"a\", \"b\"]}\nSYMMETRIC = [\"ID\"]\nINVARIANTS = {\"few\": lambda ids: len(ids) < 2}\n", WantWhy: ""},
-		"a module ordering an ID": {Source: "TYPES = {\"ID\": [\"a\", \"b\"]}\nSYMMETRIC = [\"ID\"]\nINVARIANTS = {\"low\": lambda ids: ids < 'c'}\n", WantWhy: "checks.py:3: ids is ordered"},
+		"a module counting IDs":   {Source: "TYPES = {\"ID\": [\"a\", \"b\"]}\nSYMMETRIC = [\"ID\"]\nINVARIANTS = {\"few\": lambda ids: len(ids) < 2}\n"},
+		"a module ordering an ID": {Source: "TYPES = {\"ID\": [\"a\", \"b\"]}\nSYMMETRIC = [\"ID\"]\nINVARIANTS = {\"low\": lambda ids: ids < 'c'}\n", WantWhy: ":3: ids is ordered, so the IDs are not interchangeable"},
 	}
 
 	for name, tc := range testCases {
@@ -459,8 +447,12 @@ func TestModuleSymmetricAsksTheChecksModuleWhetherItTellsTheIDsApart(t *testing.
 			if err != nil {
 				t.Fatal(err)
 			}
-			if tc.WantWhy == "" && why != "" || !strings.Contains(why, tc.WantWhy) {
-				t.Errorf("want why holding %q, got %q", tc.WantWhy, why)
+			want := ""
+			if tc.WantWhy != "" {
+				want = checks + tc.WantWhy
+			}
+			if why != want {
+				t.Errorf("got %q, want %q", why, want)
 			}
 		})
 	}
