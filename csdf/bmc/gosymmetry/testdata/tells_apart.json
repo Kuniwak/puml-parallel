@@ -679,6 +679,69 @@
       "records": [],
       "scalars": [],
       "tells": false
+    },
+    {
+      "name": "a definition asking an entry of a map of records for a field",
+      "python": "F(m[k])",
+      "go": "Truthy(F(Index(m, k)))",
+      "params": [
+        "k"
+      ],
+      "maps": [
+        "m"
+      ],
+      "fields": [
+        "owner"
+      ],
+      "scalar_fields": [
+        "owner"
+      ],
+      "valued": [
+        "m"
+      ],
+      "records": [
+        "m"
+      ],
+      "python_defs": "def F(r):\n    return 'field' in r\n",
+      "go_defs": "func F(r *value.Value) *value.Value {\n\treturn Bool(In(Str(\"field\"), r))\n}",
+      "tells": false
+    },
+    {
+      "name": "a definition asking an entry of a map of IDs for a letter",
+      "python": "F(m[k])",
+      "go": "Truthy(F(Index(m, k)))",
+      "params": [
+        "k"
+      ],
+      "maps": [
+        "m"
+      ],
+      "fields": [],
+      "valued": [
+        "m"
+      ],
+      "records": [],
+      "python_defs": "def F(r):\n    return 'field' in r\n",
+      "go_defs": "func F(r *value.Value) *value.Value {\n\treturn Bool(In(Str(\"field\"), r))\n}",
+      "tells": true
+    },
+    {
+      "name": "a definition asking a record argument for a field",
+      "python": "F(r)",
+      "go": "Truthy(F(r))",
+      "params": [
+        "r"
+      ],
+      "maps": [],
+      "fields": [
+        "owner"
+      ],
+      "valued": [],
+      "records": [],
+      "scalars": [],
+      "python_defs": "def F(r):\n    return 'field' in r\n",
+      "go_defs": "func F(r *value.Value) *value.Value {\n\treturn Bool(In(Str(\"field\"), r))\n}",
+      "tells": false
     }
   ],
   "functions": [

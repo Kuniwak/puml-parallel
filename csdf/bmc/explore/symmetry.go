@@ -381,7 +381,7 @@ func (sy *symmetry) scalar(t clause.Term, types []string, checks glue.Checks, na
 	case clause.Field:
 		return sy.scalarFields[t.Name]
 	case clause.Index:
-		if fr, ok := t.Map.(clause.Free); ok && sy.maps[fr.Name] {
+		if fr, ok := t.Map.(clause.Free); ok && sy.isMap(fr.Name, nameTypes) {
 			return sy.mapKind(fr.Name, checks, nameTypes) == gosymmetry.Valued
 		}
 		return true
@@ -419,6 +419,17 @@ func (sy *symmetry) kind(t clause.Term, types []string, checks glue.Checks, name
 		return gosymmetry.Scalar
 	}
 	return gosymmetry.Carry
+}
+
+// isMap says whether m is a map: one keyed by IDs, a family's, or a name
+// declared only as K ⇸ V. Keep in step with _is_map of
+// csdfbmc/symmetry.py.
+func (sy *symmetry) isMap(m string, nameTypes map[string][]string) bool {
+	if _, ok := sy.m.families[m]; ok || sy.maps[m] {
+		return true
+	}
+	declared := nameTypes[m]
+	return len(declared) > 0 && !slices.ContainsFunc(declared, func(u string) bool { return !strings.Contains(u, "⇸") })
 }
 
 // mapKind is what a value of the map m, keyed by IDs, may hold: none

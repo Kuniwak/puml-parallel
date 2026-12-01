@@ -220,7 +220,7 @@ class Symmetry:
             declared = [types[len(types) - 1 - t.index]]
         elif isinstance(t, Field):
             return t.name in self.scalar_fields
-        elif isinstance(t, Index) and isinstance(t.map, Free) and t.map.name in self.maps:
+        elif isinstance(t, Index) and isinstance(t.map, Free) and self._is_map(t.map.name):
             return self._map_kind(t.map.name, checks) == formal.VALUED
         else:
             return True
@@ -239,6 +239,12 @@ class Symmetry:
         if not self._carries(t, types, self.ids, self.fields):
             return None
         return formal.SCALAR if self._scalar(t, types, checks) else formal.CARRY
+
+    def _is_map(self, m: str) -> bool:
+        """Whether m is a map: one keyed by IDs, a family's, or a name
+        declared only as K ⇸ V."""
+        declared = self.name_types.get(m) or set()
+        return m in self.maps or m in self.d.families or bool(declared) and all("⇸" in u for u in declared)
 
     def _map_kind(self, m: str, checks: Checks) -> str:
         """What a value of the map m, keyed by IDs, may hold: none (MAP), an
