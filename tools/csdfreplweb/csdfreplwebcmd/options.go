@@ -37,6 +37,9 @@ type Options struct {
 	// Checker is what the page's Python reads to suggest values, as
 	// csdfrepl -checks does; it asks nothing when -checks is not given.
 	Checker bmc.Checker
+	// GoGlue, when set, is the Go glue the page suggests values with, in
+	// place of Python; Checker is then the checker asking it.
+	GoGlue *GoGlueOptions
 	// Pyodide is the URL of the directory holding pyodide.js, which a page
 	// suggesting values loads.
 	Pyodide string
@@ -98,6 +101,15 @@ and every word of -evaluator-module naming a file, read relative to the
 current directory as csdfbmc reads them. The glue must be a Python
 module: a browser starts no command, so -evaluator is refused.
 
+With -go-defs and -go-module instead, the page suggests values with the
+Go glue (docs/GO_GLUE.md): csdfreplweb compiles the atoms of the diagram,
+the definitions (package defs) and the checks module (package module) to
+WebAssembly, as csdfbmc go compiles them, with the go command -go gives
+(default: $CSDFBMC_GO, else go on the PATH), keeping it where csdfbmc go
+keeps its executables, and the page carries it. It loads nothing when it
+opens. -env applies to either glue. The page runs the engine and the
+checker in a Web Worker, so that a slow checker does not hold it up.
+
 With -shapes, the page shows by each input what the values of its type
 look like: the attributes and example values csdfbmc shapes reads from the
 clauses of the diagram written in Python, printed to the file given.
@@ -133,6 +145,9 @@ Examples:
   $ csdfreplweb -checks examples/bmc/printer_formal_defs.py \
       -evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py" \
       examples/bmc/printer_formal.puml > printer.html
+  $ csdfreplweb -go-defs examples/bmc/printer_retry_go/defs \
+      -go-module examples/bmc/printer_retry_go/module \
+      examples/bmc/printer_retry_go/printer_retry_go.puml > printer_retry.html
   $ csdfparse diagram.puml | csdfpromote -format json > diagram.json && csdfbmc shapes diagram.json > shapes.json
   $ csdfreplweb -shapes shapes.json diagram.puml > diagram.html
   $ csdfreplweb -prose en=diagram_en.puml -prose ja=diagram_ja.puml diagram_formal.puml > diagram.html
@@ -150,6 +165,10 @@ Examples:
 		lang := flags.String("lang", "en", "the language the page shows its words in: en or ja")
 		prose := proseFiles{}
 		flags.Var(prose, "prose", "LANG=FILE: another version of the diagram, the same but for its clauses, written in LANG (en or ja), whose guards and posts the page shows in place of the diagram's; repeat it for each language")
+		var goGlue GoGlueOptions
+		flags.StringVar(&goGlue.Defs, "go-defs", "", "with -go-module, the directory of the definitions of the Go glue (package defs), as csdfbmc go takes <defs-dir>: the page suggests values with the Go glue compiled to WebAssembly")
+		flags.StringVar(&goGlue.Module, "go-module", "", "with -go-defs, the directory of the checks module of the Go glue (package module), as csdfbmc go takes <module-dir>")
+		flags.StringVar(&goGlue.Go, "go", "", "with -go-defs and -go-module, the go command that builds the Go glue (default: $CSDFBMC_GO, else go on the PATH)")
 		pyodide := flags.String("pyodide", DefaultPyodide, "with -checks, URL of the directory holding pyodide.js, which the page loads to run csdfbmc")
 
 		if err := flags.Parse(args); err != nil {
@@ -167,8 +186,14 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		if err := tools.ValidateCheckerOptions(checker); err != nil {
+		glue, err := goGlueOf(goGlue, &checker)
+		if err != nil {
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: %w", err)
+		}
+		if glue == nil {
+			if err := tools.ValidateCheckerOptions(checker); err != nil {
+				return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: %w", err)
+			}
 		}
 		if checker.Evaluator != "" {
 			return nil, errors.New("csdfreplwebcmd.NewParseOptionsFunc: -evaluator starts a command, which a browser cannot; give the glue as a Python module with -evaluator-module")
@@ -188,8 +213,33 @@ Examples:
 		if _, ok := animation.PhrasesOf(*lang); !ok {
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
 		}
-		return &Options{Common: commonOpts, File: flags.Arg(0), PumlExec: argv, Renderer: *renderer, Engine: *engine, Checker: checker, Pyodide: *pyodide, Shapes: *shapes, Prose: prose, Language: *lang}, nil
+		return &Options{Common: commonOpts, File: flags.Arg(0), PumlExec: argv, Renderer: *renderer, Engine: *engine, Checker: checker, GoGlue: glue, Pyodide: *pyodide, Shapes: *shapes, Prose: prose, Language: *lang}, nil
 	}
+}
+
+// GoGlueOptions are the Go glue as csdfbmc go takes it: the directories
+// of the definitions (Defs, package defs) and of the checks module
+// (Module, package module), and the go command that builds them (Go, or
+// "" for $CSDFBMC_GO, else go on the PATH).
+type GoGlueOptions struct {
+	Defs, Module, Go string
+}
+
+// goGlueOf is the Go glue -go-defs, -go-module and -go give, nil when none
+// is, with checker set to ask it; it refuses a glue given in part, or with
+// a checks module or a glue of Python.
+func goGlueOf(o GoGlueOptions, checker *bmc.Checker) (*GoGlueOptions, error) {
+	if o == (GoGlueOptions{}) {
+		return nil, nil
+	}
+	switch {
+	case o.Defs == "" || o.Module == "":
+		return nil, errors.New("the Go glue needs both -go-defs and -go-module, as csdfbmc go takes <defs-dir> <module-dir>")
+	case checker.Checks != "" || checker.Evaluator != "" || checker.EvaluatorModule != "":
+		return nil, errors.New("give the Go glue (-go-defs, -go-module) or -checks with -evaluator-module, not both: -go-module is the checks module of the Go glue")
+	}
+	checker.Checks, checker.Go = o.Module, true
+	return &o, nil
 }
 
 // proseFiles are the values of -prose, LANG=FILE, the file by its language.

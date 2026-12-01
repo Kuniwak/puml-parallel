@@ -400,3 +400,36 @@ func TestMainCarriesTheProseOfEachLanguageByTheLanguageGivenNotItsFileName(t *te
 		}
 	}
 }
+
+const printerRetryGo = "../../../examples/bmc/printer_retry_go"
+
+func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
+	// Setup
+	if testing.Short() {
+		t.Skip("go build is slow; skipped under -short")
+	}
+	spy := cli.SpyProcInout()
+	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir(), "PATH": os.Getenv("PATH")}
+	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
+	glue := &GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "module")}
+	checker := bmc.Checker{Checks: glue.Module, Go: true}
+	opts := &Options{Common: &tools.CommonOptions{}, File: filepath.Join(printerRetryGo, "printer_retry_go.puml"), PumlExec: []string{"x"},
+		Checker: checker, GoGlue: glue, Pyodide: DefaultPyodide}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := spy.Stdout.String()
+	if strings.Contains(out, `"python":`) {
+		t.Error("the page carries Python with the Go glue")
+	}
+	for _, want := range []string{`"go":{"wasm":"H4sI`, `"checker":{"checks":"../../../examples/bmc/printer_retry_go/module","go":true}`, `globalThis.Go`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the page does not hold %s", want)
+		}
+	}
+}
