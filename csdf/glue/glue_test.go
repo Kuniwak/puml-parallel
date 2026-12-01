@@ -76,6 +76,62 @@ func TestLintAsksTheGlueWhetherAnAtomIsOfItsLanguage(t *testing.T) {
 	}
 }
 
+// defineGlue is the test proof glue of testdata reading language.
+func defineGlue(t *testing.T, language string) *exec.Cmd {
+	t.Helper()
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	return exec.Command(python, "-E", "-s", "-B", filepath.Join("testdata", "define_glue.py"), language)
+}
+
+func TestDefineAsksTheGlueForTheDefinitionOfAConstant(t *testing.T) {
+	text := func(s string) *string { return &s }
+	type testCase struct {
+		Request glue.DefineRequest
+		Want    *string
+		WantErr string
+	}
+	testCases := map[string]testCase{
+		"an atom": {
+			Request: glue.DefineRequest{Target: "isabelle", Atom: &clause.AtomWire{Text: []string{"", " > ", ""}, Holes: []int{1, 0}, Primed: []bool{false, false}}, Name: "atom_gt", Params: []string{"p1", "p2"}},
+			Want:    text("p2 > p1"),
+		},
+		"a type":           {Request: glue.DefineRequest{Target: "isabelle", Type: "Nat", Name: "type_Nat", Params: []string{"p1"}}, Want: text("True")},
+		"a function kept":  {Request: glue.DefineRequest{Target: "isabelle", Function: "next", Name: "fn_next", Params: []string{"p1"}}, Want: nil},
+		"no target":        {Request: glue.DefineRequest{Type: "Nat", Name: "type_Nat", Params: []string{"p1"}}, Want: text("True")},
+		"another language": {Request: glue.DefineRequest{Target: "lean", Type: "Nat", Name: "type_Nat", Params: []string{"p1"}}, WantErr: "not lean"},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			c, err := glue.Start(defineGlue(t, "isabelle"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+
+			// Execute
+			got, err := c.Define(tc.Request)
+
+			// Assert
+			if tc.WantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
+					t.Fatalf("want an error holding %q, got %v", tc.WantErr, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func TestSupportsSaysWhatTheHelloListed(t *testing.T) {
 	// Setup
 	c, err := glue.Start(pythonGlue(t))
