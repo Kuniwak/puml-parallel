@@ -133,8 +133,8 @@ func TestRunAsksAConjunctReadingAFieldBoundFromAnEarlyFieldBeforeALaterFieldRang
 	}
 }
 
-// failingSide is a fakeSide whose guards, posts and applications of
-// functions fail with err.
+// failingSide is a fakeSide whose guards, posts, applications of
+// functions, ghost updates and invariants fail with err.
 type failingSide struct {
 	fakeSide
 	err error
@@ -147,6 +147,38 @@ func (f *failingSide) Post(clause.AtomWire, [][]*value.Value) ([][][]*value.Valu
 }
 
 func (f *failingSide) Apply(string, [][]*value.Value) ([]*value.Value, error) { return nil, f.err }
+
+func (f *failingSide) Ghosts(string, []glue.Binding) ([][]*value.Value, error) { return nil, f.err }
+
+func (f *failingSide) Invariants([]glue.Binding) ([][]string, error) { return nil, f.err }
+
+func TestRunStartsWhatACheckFailsOnWithWhereItWasAsked(t *testing.T) {
+	small := &[]*value.Value{value.Int(0), value.Int(1)}
+	tests := map[string]struct {
+		checks glue.Checks
+		want   string
+	}{
+		"a ghost update": {checks: glue.Checks{Ghosts: []glue.Ghost{{Name: "g", Initial: value.Int(0), Updates: map[string]*[]string{"c": nil}}}},
+			want: "explore.Run: s --> s : c (line 0): the side failed"},
+		"an invariant": {checks: glue.Checks{Invariants: []glue.Invariant{{Name: "inv"}}}, want: "explore.Run: the state s: the side failed"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			m := loaded(t, oneEdge(t, nil, "", "@eq(n', n)"))
+			checks := tc.checks
+			checks.Types = map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}
+
+			// Execute
+			_, err := Run(m, checks, &failingSide{err: errSide}, Options{MaxStates: DefaultMaxStates})
+
+			// Assert
+			if !errors.Is(err, errSide) || err.Error() != tc.want {
+				t.Errorf("got %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
 
 func TestRunStartsWhatTheSideFailsOnWithTheEdgeItAnsweredFor(t *testing.T) {
 	small := &[]*value.Value{value.Int(0), value.Int(1)}

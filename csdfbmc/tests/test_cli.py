@@ -324,6 +324,28 @@ class GlueFailureTest(unittest.TestCase):
         self.assertTrue(err.startswith("csdfbmc: r --> r : OPEN?k (line 0): the python glue answered guard of the atom "), err)
 
 
+class CheckFailureTest(unittest.TestCase):
+    """What a ghost update raises is said as the edge's whose step it
+    updates on; what an invariant raises, as the state's it was checked
+    of, the invariant named."""
+
+    def test_what_a_check_raises_starts_with_where_it_was_asked(self):
+        tests = {
+            "a ghost update": ('TYPES = {}\nGHOSTS = {"g": (0, {"dec": lambda g: g // 0})}\n',
+                               "csdfbmc: a --> a : dec (line 0): the update of ghost 'g' on dec: ZeroDivisionError: "),
+            "an invariant": ('TYPES = {}\nINVARIANTS = {"inv": lambda n: n // 0 == 0}\n',
+                             "csdfbmc: the state a: the invariant 'inv': ZeroDivisionError: "),
+        }
+        for name, (checks, said) in tests.items():
+            with self.subTest(name):
+                # Execute
+                code, _, err = walk(self, "--evaluator-module", "csdfbmc.python_glue", checks=checks)
+
+                # Assert
+                self.assertEqual(2, code, err)
+                self.assertTrue(err.startswith(said), err)
+
+
 class SampleReportTest(unittest.TestCase):
     """Where the bound was reached is reported apart from the deadlocks, and
     is no finding for the exit status."""

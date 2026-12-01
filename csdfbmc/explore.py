@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
-from csdfbmc.checks import ANY, Checks, broken_invariants, ghosts_after
+from csdfbmc.checks import ANY, CheckError, Checks, broken_invariants, ghosts_after
 from csdfbmc.environment import Environment
 from csdfbmc.formula import Evaluator, GuardTally, Missing, PostError, Tally, solve
 from csdfbmc.meaning import Answers, AtomMeaning, apply_given
@@ -39,12 +39,12 @@ Canonical = Callable[[State], State]
 
 @contextmanager
 def answering_for(where: str):
-    """What the glue cannot answer while the walk asks of where, said as
-    where's."""
+    """What the glue or the checks module cannot answer while the walk
+    asks of where, said as where's."""
     try:
         yield
-    except EvaluatorError as err:
-        raise EvaluatorError(f"{where}: {err}") from err
+    except (EvaluatorError, CheckError) as err:
+        raise type(err)(f"{where}: {err}") from err
 
 
 def as_met(state: State) -> State:
@@ -547,7 +547,8 @@ class Explorer:
         return ghosts_after(self.checks, name, self._ghost_env(state, params))
 
     def check_invariants(self, state: State) -> list[str]:
-        return broken_invariants(self.checks, self._ghost_env(state))
+        with answering_for(f"the state {state[0]}"):
+            return broken_invariants(self.checks, self._ghost_env(state))
 
     # -- transitions ------------------------------------------------------------
 

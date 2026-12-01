@@ -14,12 +14,12 @@ from csdfbmc.symmetry import Symmetry
 from csdfbmc.model import Diagram
 from csdfbmc.formula import PostError
 from csdfbmc.protocol import EvaluatorError, checked, start_command, start_module
-from csdfbmc.checks import PurityError, Checks, load_checks
+from csdfbmc.checks import CheckError, PurityError, Checks, load_checks
 from csdfbmc import environment as environments
 from csdfbmc.environment import Environment
 
 # What reading the inputs may raise; each command reports it and exits 2.
-LOADING_ERRORS = (OSError, ValueError, KeyError, PurityError, EvaluatorError, PostError)
+LOADING_ERRORS = (OSError, ValueError, KeyError, PurityError, EvaluatorError, PostError, CheckError)
 
 
 def loading_message(e: BaseException) -> str:
