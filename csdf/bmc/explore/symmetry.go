@@ -82,7 +82,7 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, ts typeSet, env map[st
 			sy.values[id] = true
 		}
 	}
-	sy.perms = renamings(sy.groups)
+	sy.perms = value.Renamings(sy.groups)
 	if err := sy.checkLiterals(); err != nil {
 		return nil, err
 	}
@@ -104,43 +104,6 @@ func shareAnID(a, b []string) bool {
 		}
 	}
 	return false
-}
-
-// renamings are the renamings of the IDs of groups, each within its
-// group: the product of the permutations of each.
-func renamings(groups [][]string) []map[string]string {
-	out := []map[string]string{{}}
-	for _, g := range groups {
-		var next []map[string]string
-		for _, p := range permutations(g) {
-			for _, r := range out {
-				q := make(map[string]string, len(r)+len(g))
-				for k, v := range r {
-					q[k] = v
-				}
-				for i, id := range g {
-					q[id] = p[i]
-				}
-				next = append(next, q)
-			}
-		}
-		out = next
-	}
-	return out
-}
-
-func permutations(xs []string) [][]string {
-	if len(xs) <= 1 {
-		return [][]string{slices.Clone(xs)}
-	}
-	var out [][]string
-	for i := range xs {
-		rest := slices.Concat(xs[:i], xs[i+1:])
-		for _, p := range permutations(rest) {
-			out = append(out, append([]string{xs[i]}, p...))
-		}
-	}
-	return out
 }
 
 // -- what may hold an ID ------------------------------------------------------
@@ -426,7 +389,7 @@ func (sy *symmetry) closed(d glue.Domain) bool {
 	for _, p := range sy.perms {
 		renamed := make([]*value.Value, 0, held.Len())
 		for v := range held.Elems() {
-			renamed = append(renamed, rename(v, p))
+			renamed = append(renamed, value.Rename(v, p))
 		}
 		if !value.Equal(value.Set(renamed...), held) {
 			return false
@@ -530,7 +493,7 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 		for _, p := range sy.perms {
 			renamed := make([]*value.Value, len(xs))
 			for i, x := range xs {
-				renamed[i] = rename(x, p)
+				renamed[i] = value.Rename(x, p)
 			}
 			lists = append(lists, renamed)
 		}
@@ -542,7 +505,7 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 	stride := 1 + len(sy.perms)
 	for i := 0; i < len(lists); i += stride {
 		for j, p := range sy.perms {
-			want := rename(outs[i], p)
+			want := value.Rename(outs[i], p)
 			if got := outs[i+1+j]; !value.Equal(got, want) {
 				return symmetryErrorf("the function of the environment %q given in ENVIRONMENT tells the symmetric IDs apart: of %s it gives %s, of %s not %s; drop its type from SYMMETRIC or change the function",
 					name, shownList(lists[i]), outs[i], shownList(lists[i+1+j]), want)
@@ -673,7 +636,7 @@ func (sy *symmetry) canonical(sid string, vars, ghosts []*value.Value) ([]*value
 	for _, p := range sy.perms {
 		renamed := make([]*value.Value, len(vars))
 		for i, v := range vars {
-			renamed[i] = rename(v, p)
+			renamed[i] = value.Rename(v, p)
 		}
 		if least == nil || slices.CompareFunc(renamed, least, value.Compare) < 0 {
 			least = renamed
@@ -682,33 +645,3 @@ func (sy *symmetry) canonical(sid string, vars, ghosts []*value.Value) ([]*value
 	return least, nil
 }
 
-// rename is v with each ID renamed by perm.
-func rename(v *value.Value, perm map[string]string) *value.Value {
-	switch v.Kind() {
-	case value.KindString:
-		if to, ok := perm[v.Str()]; ok && to != v.Str() {
-			return value.String(to)
-		}
-	case value.KindRec:
-		return value.Rec(v.State(), rename(v.Fields(), perm))
-	case value.KindMap:
-		var entries []value.Entry
-		for k, x := range v.InOrder() {
-			entries = append(entries, value.Entry{Key: rename(k, perm), Val: rename(x, perm)})
-		}
-		return value.Map(entries...)
-	case value.KindTuple:
-		var elems []*value.Value
-		for x := range v.Elems() {
-			elems = append(elems, rename(x, perm))
-		}
-		return value.Tuple(elems...)
-	case value.KindSet:
-		var elems []*value.Value
-		for x := range v.Members() {
-			elems = append(elems, rename(x, perm))
-		}
-		return value.Set(elems...)
-	}
-	return v
-}
