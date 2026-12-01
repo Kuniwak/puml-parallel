@@ -29,9 +29,9 @@ func TestSymmetricReadsTheAtomAsGo(t *testing.T) {
 		"comparing IDs":                      {atom: guard("Eq(", ", ", ")"), params: []int{0, 1}, want: ""},
 		"ordering an ID":                     {atom: guard("Lt(", ", ", ")"), params: []int{0, 1}, want: "argument 0 is ordered, so the IDs are not interchangeable"},
 		"ordering a count":                   {atom: guard("Lt(Len(", "), ", ")"), params: []int{0}, want: ""},
-		"naming an ID":                       {atom: guard("Eq(", `, Str("a"))`), params: []int{0}, want: `the constant "a" names one symmetric ID, so the IDs are not interchangeable`},
+		"naming an ID":                       {atom: guard("Eq(", `, Str("a"))`), params: []int{0}, want: `the constant 'a' names one symmetric ID, so the IDs are not interchangeable`},
 		"listing every ID":                   {atom: guard("In(", `, SetOf(Str("a"), Str("b")))`), params: []int{0}, want: ""},
-		"taking the least key of a map":      {atom: guard("Eq(Min(Keys(", ")), ", ")"), params: []int{1}, maps: []int{0}, want: "Min orders argument 0, so the IDs are not interchangeable"},
+		"taking the least key of a map":      {atom: guard("Eq(Min(Keys(", ")), ", ")"), params: []int{1}, maps: []int{0}, want: "min orders argument 0, so the IDs are not interchangeable"},
 		"ordering what a map holds of an ID": {atom: guard("Lt(Field(Index(", ", ", `), "n"), Int(3))`), params: []int{1}, maps: []int{0}, want: ""},
 	}
 	for name, tc := range tests {
@@ -68,7 +68,7 @@ var low = func(b glue.Binding) bool { return Lt(b["i"], Str("c")) }
 `, want: "m.go:5: i is ordered, so the IDs are not interchangeable"},
 		"naming an ID": {source: listing + `
 var first = Str("a")
-`, want: `m.go:5: the constant "a" names one symmetric ID, so the IDs are not interchangeable`},
+`, want: `m.go:5: the constant 'a' names one symmetric ID, so the IDs are not interchangeable`},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

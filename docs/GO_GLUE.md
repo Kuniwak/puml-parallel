@@ -295,11 +295,13 @@ declaration as csdfbmc does when anything could tell two IDs apart, and
 asks the Go glue what only the language can answer (the protocol's
 `symmetric` and `module_symmetric`): it reads the atom, and every file of
 the checks module, as Go, as csdfbmc.formal.tells_apart reads Python
-(`inprocess.Side.Symmetric`, `inprocess.Side.ModuleSymmetric`):
+(`gosymmetry.TellsApart`; its tests judge the same expressions in both
+languages and check that the two readers agree):
 
-- a string constant naming an ID, unless it is an argument of a call or
-  an element of a composite literal listing every ID of its group, as a
-  domain does (`checks.Listed(Str("a"), Str("b"))`), tells them apart;
+- a string constant naming an ID, a string literal or `Str` or `String`
+  of one, tells them apart, unless it is an argument of `Tup`, `SetOf` or
+  `Listed`, or an element of a composite literal, listing every ID of its
+  group, as a domain does (`checks.Listed(Str("a"), Str("b"))`);
 - so does an argument that may hold an ID, or a name the module reads
   (`b["x"]`) that may, ordered by `Lt`, `Le`, `Gt`, `Ge` or `Cmp`, or by
   `<`, `<=`, `>`, `>=`;
