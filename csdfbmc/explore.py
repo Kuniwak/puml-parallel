@@ -860,7 +860,8 @@ class Explorer:
     def _first_false(self, state: State, e: Edge) -> Iterator[int | None]:
         """For every value of the full product of the fields e receives, in
         order, the place of the conjunct of its guard first false, evaluated
-        left to right; None when the guard holds."""
+        in the order the steps of its plan ask them; None when the guard
+        holds."""
         plan = self._field_plan(state, e)
         for prefix in itertools.product(*(vs for _, vs in plan.levels)):
             bound: dict = {}
