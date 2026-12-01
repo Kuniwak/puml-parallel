@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/cli"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v9/tools"
-	"github.com/Kuniwak/puml-parallel/v9/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v9/tools/replweb/engineload"
-	"github.com/Kuniwak/puml-parallel/v9/usererr"
+	"github.com/Kuniwak/puml-parallel/v10/cli"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v10/tools"
+	"github.com/Kuniwak/puml-parallel/v10/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v10/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v10/usererr"
 	"github.com/google/go-cmp/cmp"
 )
 

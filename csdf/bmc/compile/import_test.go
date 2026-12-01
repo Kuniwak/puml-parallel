@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v9"
+	pumlparallel "github.com/Kuniwak/puml-parallel/v10"
 )
 
 func TestBuildRefusesAnImportOfAModuleNotInTheBuild(t *testing.T) {

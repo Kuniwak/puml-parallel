@@ -3,7 +3,7 @@ package spec
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
 )
 
 func positive(x *value.Value) bool { return Gt(x, Int(0)) }

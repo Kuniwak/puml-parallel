@@ -3,9 +3,9 @@ package replweb
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/twin"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/twin"
 )
 
 // Prose is the clauses of another version of a diagram, written for people,

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/obligation"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/obligation"
 )
 
 // Conditions says how much of what holds along a way the condition of an

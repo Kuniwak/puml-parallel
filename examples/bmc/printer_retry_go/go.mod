@@ -4,6 +4,6 @@ module csdfgo
 
 go 1.27.3
 
-require github.com/Kuniwak/puml-parallel/v9 v9.0.0
+require github.com/Kuniwak/puml-parallel/v10 v10.0.0
 
-replace github.com/Kuniwak/puml-parallel/v9 => ../../..
+replace github.com/Kuniwak/puml-parallel/v10 => ../../..

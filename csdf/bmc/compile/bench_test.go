@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v9"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/glue"
+	pumlparallel "github.com/Kuniwak/puml-parallel/v10"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/glue"
 )
 
 // BenchmarkWalkCompiled runs the executable of printer_retry_go, a

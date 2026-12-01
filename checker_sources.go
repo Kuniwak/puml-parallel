@@ -14,4 +14,4 @@ var CheckerSources embed.FS
 
 // ModulePath is the path of this module, which the sources import each
 // other by.
-const ModulePath = "github.com/Kuniwak/puml-parallel/v9"
+const ModulePath = "github.com/Kuniwak/puml-parallel/v10"

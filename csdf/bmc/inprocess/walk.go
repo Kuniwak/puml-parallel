@@ -3,8 +3,8 @@ package inprocess
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/explore"
 )
 
 // Walk walks diagram, as csdfpromote -format json prints it, with the side
