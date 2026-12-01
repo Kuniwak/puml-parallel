@@ -179,6 +179,9 @@ def _load_defs(path: str) -> dict:
         check_pure(f.read(), path)
     spec = importlib.util.spec_from_file_location("csdf_clause_defs", path)
     module = importlib.util.module_from_spec(spec)
+    # Its functions tell where an instance is by the at atoms use, as a Go
+    # function does by spec.At (docs/GO_GLUE.md).
+    module.at = at
     spec.loader.exec_module(module)
     return {k: v for k, v in vars(module).items() if not k.startswith("_")}
 

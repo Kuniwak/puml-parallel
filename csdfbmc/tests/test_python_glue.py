@@ -4,7 +4,8 @@ import os
 import tempfile
 import unittest
 
-from csdfbmc.python_glue import evaluator
+from csdfbmc.python_glue import Glue, evaluator
+from csdfbmc.values import FrozenMap, Instance
 
 
 def atom(text: list[str], holes: list[int], primed: list[bool]) -> dict:
@@ -195,6 +196,23 @@ class InputsTest(unittest.TestCase):
         # Assert
         self.assertIn("inputs", hello["supports"])
         self.assertEqual({"results": [[[3, 0], [1, 1]], [[0, 0], [0, 1]]]}, answer)
+
+    def test_a_function_of_the_definitions_tells_where_an_instance_is_by_at(self):
+        # Setup: the entries of the map m at the view open.
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        path = os.path.join(d.name, "defs.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("def Open(m):\n    return [(k,) for k in m if at(m[k], \"open\")]\n")
+        glue = Glue([path])
+
+        def instance(view):
+            return Instance(at=[view], views=["open", "shut"])
+
+        # Execute
+        got = glue.inputs("Open", [FrozenMap({"a": instance("open"), "b": instance("shut")})])
+
+        self.assertEqual([["a"]], got)
 
     def test_a_name_that_is_no_function_of_the_definitions_is_an_error(self):
         tests = {
