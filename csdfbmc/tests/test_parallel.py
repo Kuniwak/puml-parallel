@@ -138,7 +138,7 @@ class WatchTest(unittest.TestCase):
         tests = {
             "past its deadline": ("0", r"^[\d.]+ csdfbmc worker (\d+): past its deadline\n"
                                        r"(.|\n)*most recent call first(.|\n)*"
-                                       r"[\d.]+ csdfbmc worker \1: SIGTERM\n[\d.]+ csdfbmc worker \1: glue killed\n$", 2),
+                                       r"[\d.]+ csdfbmc worker \1: SIGTERM\n[\d.]+ csdfbmc worker \1: glue killed\n$", 3),
             "not watched": ("", r"^$", 0),
         }
         for name, (by, expected, threads) in tests.items():
@@ -151,6 +151,34 @@ class WatchTest(unittest.TestCase):
                 self.assertEqual(128 + 15, done.returncode, done.stderr)
                 self.assertRegex(done.stderr, expected)
                 self.assertEqual(threads, done.stderr.count("most recent call first"))
+
+
+# Whether the main thread of a worker watched until the deadline in argv[1],
+# "" for none, blocks SIGTERM.
+_MAIN_BLOCKS = """
+import signal, sys
+from csdfbmc import parallel
+parallel._watch(float(sys.argv[1]) if sys.argv[1] else None)
+print(signal.SIGTERM in signal.pthread_sigmask(signal.SIG_BLOCK, []))
+"""
+
+
+class SigwaitTest(unittest.TestCase):
+    def test_the_main_thread_of_a_worker_never_gets_sigterm(self):
+        # A handler runs in the main thread only between its bytecodes: a
+        # SIGTERM landing just before it blocks in SemLock.acquire, past
+        # sem_trywait, would leave it asleep in sem_wait forever.
+        import subprocess
+        import sys
+        repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        for name, by in {"watched": "0", "not watched": ""}.items():
+            with self.subTest(name):
+                # Execute
+                done = subprocess.run([sys.executable, "-E", "-s", "-B", "-c", _MAIN_BLOCKS, by], cwd=repo,
+                                      capture_output=True, text=True, timeout=30)
+
+                # Assert
+                self.assertEqual("True\n", done.stdout, done.stderr)
 
 
 # A pool of workers 11 and 12 left, watched until the deadline in argv[1],
