@@ -112,8 +112,9 @@ type outcome struct {
 	EmptyPosts   int
 }
 
-// pythonOutcome is what csdfbmc --json reports of the diagram.
-func pythonOutcome(t *testing.T, diagram []byte, ex example) outcome {
+// pythonOutcome is what csdfbmc --json reports of the diagram, with the
+// arguments flags besides.
+func pythonOutcome(t *testing.T, diagram []byte, ex example, flags ...string) outcome {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "diagram.json")
 	if err := os.WriteFile(path, diagram, 0o644); err != nil {
@@ -121,6 +122,7 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example) outcome {
 	}
 	args := []string{"-E", "-s", "-B", "-m", "csdfbmc", path, ex.checks, "--evaluator-module", "csdfbmc.python_glue " + ex.checks, "--json",
 		"--max-states", strconv.Itoa(ex.bound())}
+	args = append(args, flags...)
 	cmd := exec.Command(python(t), args...)
 	cmd.Dir = root
 	var stderr bytes.Buffer
@@ -227,7 +229,9 @@ func encoded(v *value.Value) any {
 	return v.String()
 }
 
-func goOutcome(t *testing.T, diagram []byte, ex example) outcome {
+// goOutcome is what explore.Run reports of the diagram, with the options
+// opts but the bound, which ex gives.
+func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options) outcome {
 	t.Helper()
 	m, err := explore.Load(diagram)
 	if err != nil {
@@ -238,7 +242,8 @@ func goOutcome(t *testing.T, diagram []byte, ex example) outcome {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := explore.Run(m, checks, explore.Cached(side), explore.Options{MaxStates: ex.bound()})
+	opts.MaxStates = ex.bound()
+	r, err := explore.Run(m, checks, explore.Cached(side), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +286,7 @@ func TestRunFindsWhatCsdfbmcFinds(t *testing.T) {
 			want := pythonOutcome(t, diagram, ex)
 
 			// Execute
-			got := goOutcome(t, diagram, ex)
+			got := goOutcome(t, diagram, ex, explore.Options{})
 
 			// Assert
 			t.Logf("%d states, %d deadlocks, %d violations, %d empty posts", got.States, len(got.Deadlocks), len(got.Violations), got.EmptyPosts)
