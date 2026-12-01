@@ -3,8 +3,9 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createSession } = require("../session.js");
+const { createSession, nextToAsk, admitsKey } = require("../session.js");
 const { engine, diagramConfig } = require("./engine.js");
+const { waitFor } = require("./harness.js");
 
 // opened is a session of the vending machine, its hooks counting what
 // they are told.
@@ -121,8 +122,28 @@ test("the checker is asked first of the transitions the user is shown, then of t
 
   // Execute
   session.askFirst([transition(session, "insert?coin")]);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await waitFor(() => asked.length === 2, "both transitions asked of");
 
   // Assert
   assert.deepEqual(asked, [transition(session, "insert?coin").index, transition(session, "showAvailable!availableProducts").index]);
 });
+
+// The transition the checker is asked of next, by the answers and the
+// transitions shown, of a view of three transitions 0, 1 and 2.
+for (const [name, answered, shown, next] of [
+  ["none shown: the first not answered for", [], [], 0],
+  ["none shown, the first answered for: the next in order", [0], [], 1],
+  ["one shown: it", [], [2], 2],
+  ["two shown: the latest shown", [], [1, 2], 1],
+  ["the latest shown answered for: the one shown before", [1], [1, 2], 2],
+  ["every one shown answered for: the first not answered for", [1, 2], [1, 2], 0],
+  ["every one answered for: none", [0, 1, 2], [2], undefined],
+]) {
+  test("the transition asked of next, " + name, () => {
+    const s = { state_id: "s" };
+    const v = { state: s, transitions: [0, 1, 2].map((index) => ({ index })) };
+    const admits = new Map(answered.map((i) => [admitsKey(s, i), "none"]));
+    const tr = nextToAsk(v, admits, shown.map((i) => admitsKey(s, i)));
+    assert.equal(tr && tr.index, next);
+  });
+}
