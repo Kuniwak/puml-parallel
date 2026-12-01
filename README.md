@@ -1810,6 +1810,25 @@ $ csdfreplweb -checks examples/bmc/printer_formal_defs.py \
     examples/bmc/printer_formal.puml > printer.html
 ```
 
+With `-go-defs DIR` and `-go-module DIR` instead, the page suggests values
+with the Go glue ([docs/GO_GLUE.md](docs/GO_GLUE.md)): the directories of the
+definitions and of the checks module, as `csdfbmc go` takes `<defs-dir>
+<module-dir>`. `csdfreplweb` compiles the atoms of the diagram with them to
+WebAssembly, with the go command `-go` names (else `$CSDFBMC_GO`, else the go
+on the PATH), keeps it where `csdfbmc go` keeps its executables, and the page
+carries it, so it loads nothing from the network. `-checks` and
+`-evaluator-module` are refused with them, for `-go-module` is the checks
+module; `-env` applies to either glue.
+
+```console
+$ csdfreplweb -go-defs examples/bmc/printer_retry_go/defs \
+    -go-module examples/bmc/printer_retry_go/module \
+    examples/bmc/printer_retry_go/printer_retry_go.puml > printer_retry.html
+```
+
+The page runs the engine and the checker in a Web Worker, so that the page
+answers while the checker works out the values.
+
 With `-shapes FILE`, the JSON `csdfbmc shapes` prints of the diagram, the
 Details tab asks for each value whose type it knows as a form: a record, a
 map and a list as a table of a row each, a value of the values known as a

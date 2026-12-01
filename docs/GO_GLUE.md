@@ -459,6 +459,26 @@ else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfbmc-go`
 of an atom names. examples/bmc/printer_retry_go is
 examples/bmc/printer_retry_formal in the Go glue.
 
+### WebAssembly
+
+With `compile.Builder.WebAssembly`, the build is WebAssembly for a web page
+(`GOOS=js GOARCH=wasm`), `csdfbmc-go.wasm` in its directory of the cache,
+in place of the executable. Its main sets the global `csdfbmcGo` to a
+`gocheck.Host` (`gocheck.Serve`), which keeps files in memory and answers
+`next` as the executable does, reading no file and starting no process:
+
+- `writeFile(path, text)` keeps `text` at `path`, and `remove(path)`
+  forgets it;
+- `run(args)`, `args` an array of strings, answers
+  `{"code": ..., "stdout": ..., "stderr": ...}` as JSON: what
+  `csdfbmc-go next ...` exits with and prints when `args` is
+  `["next", ...]`, and exit 2 for any other command.
+
+`csdfreplweb -go-defs DIR -go-module DIR` builds it, and its page runs it
+with the `wasm_exec.js` of the go command that built it, in the Web Worker
+that runs the engine; the engine asks it as it asks `csdfbmc next` in
+Python, with the arguments of the executable.
+
 
 Python and Go
 -------------
