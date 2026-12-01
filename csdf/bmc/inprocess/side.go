@@ -55,16 +55,22 @@ func (e *MissingAtomError) Error() string {
 // it, and its text.
 type Source struct{ Path, Text string }
 
-// Side answers the walk by atoms and module, whose files are sources.
-type Side struct {
-	atoms   Atoms
-	module  checks.Module
-	sources []Source
+// Module is the checks module of a compiled Go glue: its tables, and its
+// files, which symmetry reduction reads.
+type Module struct {
+	Checks  checks.Module
+	Sources []Source
 }
 
-// New is the Side of atoms and module, whose files are sources.
-func New(atoms Atoms, module checks.Module, sources []Source) *Side {
-	return &Side{atoms: atoms, module: module, sources: sources}
+// Side answers the walk by atoms and module.
+type Side struct {
+	atoms  Atoms
+	module checks.Module
+}
+
+// New is the Side of atoms and module.
+func New(atoms Atoms, module checks.Module) *Side {
+	return &Side{atoms: atoms, module: module}
 }
 
 func (s *Side) Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, error) {

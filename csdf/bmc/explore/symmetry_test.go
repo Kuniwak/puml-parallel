@@ -25,47 +25,45 @@ func memberChecks(symmetric bool) glue.Checks {
 	return c
 }
 
-// symmetricSide is a side that says nothing tells the IDs apart.
-func symmetricSide() *fakeSide {
-	return &fakeSide{
-		symmetric: func(clause.AtomWire, []int, []int) string { return "" },
-		module:    func([]string, []string) string { return "" },
-	}
+// telling is a TellsApart that answers why of every atom, and
+// moduleTelling a ModuleTellsApart that answers why.
+func telling(why string) TellsApart {
+	return func(clause.AtomWire, []int, []int, [][]string) (string, error) { return why, nil }
+}
+
+func moduleTelling(why string) ModuleTellsApart {
+	return func([]string, []string, [][]string) (string, error) { return why, nil }
+}
+
+// symmetric are answers saying nothing tells the IDs apart.
+var symmetric = Symmetry{TellsApart: telling(""), ModuleTellsApart: moduleTelling("")}
+
+// newMemberSymmetry is the symmetry reduction of MEMBERS with answers.
+func newMemberSymmetry(t *testing.T, checks glue.Checks, answers Symmetry) (*symmetry, error) {
+	t.Helper()
+	return newSymmetry(loadTestdata(t, "MEMBERS"), checks, &fakeSide{}, answers, typeSet{types: checks.Types}, nil)
 }
 
 func TestNewSymmetryRefusesWhatTellsTheIDsApart(t *testing.T) {
+	refusing := errors.New("the glue does not answer symmetric")
 	tests := map[string]struct {
 		symmetric bool
-		side      func(*fakeSide)
+		answers   Symmetry
 		want      string
 	}{
-		"no type declared symmetric": {want: "SYMMETRIC"},
-		"an atom the side says orders an ID": {symmetric: true,
-			side: func(f *fakeSide) {
-				f.symmetric = func(clause.AtomWire, []int, []int) string { return "argument 0 is ordered" }
-			},
-			want: "argument 0 is ordered"},
-		"a checks module the side says orders an ID": {symmetric: true,
-			side: func(f *fakeSide) {
-				f.module = func([]string, []string) string { return "m.py:3: i is ordered" }
-			},
-			want: "m.py:3: i is ordered"},
-		"a side that does not answer symmetric": {symmetric: true,
-			side: func(f *fakeSide) { f.symmetric = nil },
-			want: "does not answer symmetric"},
+		"no type declared symmetric": {answers: symmetric, want: "SYMMETRIC"},
+		"an atom ordering an ID": {symmetric: true, answers: Symmetry{TellsApart: telling("argument 0 is ordered"), ModuleTellsApart: moduleTelling("")},
+			want: `the atom "$_0 == 0" tells the symmetric IDs apart: argument 0 is ordered; drop its type from SYMMETRIC or change the atom`},
+		"a checks module ordering an ID": {symmetric: true, answers: Symmetry{TellsApart: telling(""), ModuleTellsApart: moduleTelling("m.py:3: i is ordered")},
+			want: "m.py:3: i is ordered; drop its type from SYMMETRIC or change the checks module"},
+		"a glue that does not answer": {symmetric: true,
+			answers: Symmetry{TellsApart: func(clause.AtomWire, []int, []int, [][]string) (string, error) { return "", refusing }, ModuleTellsApart: moduleTelling("")},
+			want:    refusing.Error()},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Setup
-			m := loadTestdata(t, "MEMBERS")
-			checks := memberChecks(tc.symmetric)
-			side := symmetricSide()
-			if tc.side != nil {
-				tc.side(side)
-			}
-
 			// Execute
-			_, err := newSymmetry(m, checks, side, typeSet{types: checks.Types}, nil)
+			_, err := newMemberSymmetry(t, memberChecks(tc.symmetric), tc.answers)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
@@ -75,16 +73,16 @@ func TestNewSymmetryRefusesWhatTellsTheIDsApart(t *testing.T) {
 	}
 }
 
-func TestNewSymmetryAsksTheSideOfTheMembersMap(t *testing.T) {
+func TestNewSymmetryAsksOfTheMembersMap(t *testing.T) {
 	// Setup
-	m := loadTestdata(t, "MEMBERS")
-	checks := memberChecks(true)
-	side := symmetricSide()
 	var maps []string
-	side.module = func(_ []string, ms []string) string { maps = ms; return "" }
+	answers := Symmetry{TellsApart: telling(""), ModuleTellsApart: func(_ []string, ms []string, _ [][]string) (string, error) {
+		maps = ms
+		return "", nil
+	}}
 
 	// Execute
-	_, err := newSymmetry(m, checks, side, typeSet{types: checks.Types}, nil)
+	_, err := newMemberSymmetry(t, memberChecks(true), answers)
 
 	// Assert
 	if err != nil {
@@ -97,9 +95,7 @@ func TestNewSymmetryAsksTheSideOfTheMembersMap(t *testing.T) {
 
 func TestCanonicalIsOneStateForEveryRenaming(t *testing.T) {
 	// Setup
-	m := loadTestdata(t, "MEMBERS")
-	checks := memberChecks(true)
-	sy, err := newSymmetry(m, checks, symmetricSide(), typeSet{types: checks.Types}, nil)
+	sy, err := newMemberSymmetry(t, memberChecks(true), symmetric)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,9 +119,7 @@ func TestCanonicalIsOneStateForEveryRenaming(t *testing.T) {
 
 func TestCanonicalRefusesAStateHoldingAnIDWhereNothingForesawOne(t *testing.T) {
 	// Setup
-	m := loadTestdata(t, "MEMBERS")
-	checks := memberChecks(true)
-	sy, err := newSymmetry(m, checks, symmetricSide(), typeSet{types: checks.Types}, nil)
+	sy, err := newMemberSymmetry(t, memberChecks(true), symmetric)
 	if err != nil {
 		t.Fatal(err)
 	}

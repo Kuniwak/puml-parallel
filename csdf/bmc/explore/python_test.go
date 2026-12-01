@@ -240,8 +240,9 @@ func encoded(v *value.Value) any {
 }
 
 // goOutcome is what explore.Run reports of the diagram, with the options
-// opts but the bound, which ex gives.
-func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options) outcome {
+// opts but the bound, which ex gives, and with symmetry reduction asking
+// the reference glue when symmetric.
+func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options, symmetric bool) outcome {
 	t.Helper()
 	m, err := explore.Load(diagram)
 	if err != nil {
@@ -253,6 +254,9 @@ func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options) o
 		t.Fatal(err)
 	}
 	opts.MaxStates = ex.bound()
+	if symmetric {
+		opts.Symmetry = &explore.Symmetry{TellsApart: side.Symmetric, ModuleTellsApart: side.ModuleSymmetric}
+	}
 	r, err := explore.Run(m, checks, explore.Cached(side), opts)
 	if err != nil {
 		t.Fatal(err)
@@ -296,7 +300,7 @@ func TestRunFindsWhatCsdfbmcFinds(t *testing.T) {
 			want := pythonOutcome(t, diagram, ex)
 
 			// Execute
-			got := goOutcome(t, diagram, ex, explore.Options{})
+			got := goOutcome(t, diagram, ex, explore.Options{}, false)
 
 			// Assert
 			t.Logf("%d states, %d deadlocks, %d violations, %d empty posts", got.States, len(got.Deadlocks), len(got.Violations), got.EmptyPosts)
@@ -327,7 +331,7 @@ func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {
 				want := pythonOutcome(t, diagram, ex, r.flags...)
 
 				// Execute
-				got := goOutcome(t, diagram, ex, r.opts)
+				got := goOutcome(t, diagram, ex, r.opts, false)
 
 				// Assert
 				t.Logf("%d states, left out %v", got.States, got.LeftOut)
@@ -345,8 +349,8 @@ var symmetries = map[string]struct {
 	flags []string
 	opts  explore.Options
 }{
-	"symmetry":          {flags: []string{"--symmetry"}, opts: explore.Options{Symmetry: true}},
-	"cone por symmetry": {flags: []string{"--cone", "--por", "--symmetry"}, opts: explore.Options{Cone: true, POR: true, Symmetry: true}},
+	"symmetry":          {flags: []string{"--symmetry"}, opts: explore.Options{}},
+	"cone por symmetry": {flags: []string{"--cone", "--por", "--symmetry"}, opts: explore.Options{Cone: true, POR: true}},
 }
 
 func TestRunFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
@@ -362,7 +366,7 @@ func TestRunFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
 				want := pythonOutcome(t, diagram, ex, r.flags...)
 
 				// Execute
-				got := goOutcome(t, diagram, ex, r.opts)
+				got := goOutcome(t, diagram, ex, r.opts, true)
 
 				// Assert
 				t.Logf("%d states, left out %v", got.States, got.LeftOut)

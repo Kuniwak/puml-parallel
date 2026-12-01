@@ -13,13 +13,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 )
 
-// Symmetric is how atom tells apart two IDs of a group of groups, its
+// AtomTellsApart is how atom tells apart two IDs of a group of groups, its
 // arguments params ranging over them and its arguments maps keyed by
-// them, read as Go (tellsApart), or "".
-func (s *Side) Symmetric(atom clause.AtomWire, params, maps []int, groups [][]string) (string, error) {
+// them, read as Go (gosymmetry.TellsApart), or "": explore.TellsApart of
+// the Go glue.
+func AtomTellsApart(atom clause.AtomWire, params, maps []int, groups [][]string) (string, error) {
 	expr, err := parser.ParseExpr(goSource(atom))
 	if err != nil {
-		return "", fmt.Errorf("inprocess.Side.Symmetric: the atom %q is no Go expression: %w", Key(atom), err)
+		return "", fmt.Errorf("inprocess.AtomTellsApart: the atom %q is no Go expression: %w", Key(atom), err)
 	}
 	_, how, found := gosymmetry.TellsApart(expr, holes(params), holes(maps), groups)
 	if !found {
@@ -28,19 +29,20 @@ func (s *Side) Symmetric(atom clause.AtomWire, params, maps []int, groups [][]st
 	return holeName.ReplaceAllString(how, "argument $1") + ", so the IDs are not interchangeable", nil
 }
 
-// ModuleSymmetric is where and how a file of the checks module tells
-// apart two IDs of a group of groups, the names it reads ranging over them
-// and the maps keyed by them, read as Go (tellsApart), or "". A module
-// given no file is refused: nothing could be read of it.
-func (s *Side) ModuleSymmetric(names, maps []string, groups [][]string) (string, error) {
-	if len(s.sources) == 0 {
-		return "", errors.New("inprocess.Side.ModuleSymmetric: symmetry reduction reads the checks module to check SYMMETRIC, and none was given as source")
+// TellsApart is where and how a file of m tells apart two IDs of a group
+// of groups, the names it reads ranging over them and the maps keyed by
+// them, read as Go (gosymmetry.TellsApart), or "": explore.ModuleTellsApart
+// of the Go glue. A module of no file is refused: nothing could be read of
+// it.
+func (m Module) TellsApart(names, maps []string, groups [][]string) (string, error) {
+	if len(m.Sources) == 0 {
+		return "", errors.New("inprocess.Module.TellsApart: symmetry reduction reads the files of the checks module to check SYMMETRIC, and it was given none")
 	}
-	for _, src := range s.sources {
+	for _, src := range m.Sources {
 		fset := token.NewFileSet()
 		f, err := parser.ParseFile(fset, src.Path, src.Text, parser.SkipObjectResolution)
 		if err != nil {
-			return "", fmt.Errorf("inprocess.Side.ModuleSymmetric: %w", err)
+			return "", fmt.Errorf("inprocess.Module.TellsApart: %w", err)
 		}
 		if pos, how, found := gosymmetry.TellsApart(f, setOf(names), setOf(maps), groups); found {
 			return fmt.Sprintf("%s:%d: %s, so the IDs are not interchangeable", src.Path, fset.Position(pos).Line, how), nil

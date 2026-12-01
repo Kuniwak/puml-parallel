@@ -34,7 +34,7 @@ func Candidates(diagram []byte, atoms Atoms, module checks.Module, q Query) ([]e
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Candidates: the checks module: %w", err)
 	}
-	side := explore.Cached(New(atoms, module, nil))
+	side := explore.Cached(New(atoms, module))
 	var cs []explore.Candidate
 	if q.Initial {
 		cs, err = explore.Initial(m, c, side, q.Env)

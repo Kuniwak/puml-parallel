@@ -7,7 +7,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/inprocess"
 )
@@ -97,14 +96,14 @@ func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
 	}
 }
 
-// Main is csdfbmc on args with the side atoms and module, whose files are
-// sources, answer by, its output written to stdout and stderr; the exit
-// status: 0 when the walk found nothing, 1 when it found a deadlock or a broken invariant, 2 when
+// Main is csdfbmc on args with the side atoms and module answer by, its
+// output written to stdout and stderr; the exit status: 0 when the walk
+// found nothing, 1 when it found a deadlock or a broken invariant, 2 when
 // it could not walk. With the first argument next, it is csdfbmc next on
 // the rest (mainNext).
-func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module checks.Module, sources []inprocess.Source) int {
+func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module inprocess.Module) int {
 	if len(args) > 0 && args[0] == "next" {
-		return mainNext(args[1:], stdout, stderr, atoms, module, os.ReadFile)
+		return mainNext(args[1:], stdout, stderr, atoms, module.Checks, os.ReadFile)
 	}
 	o, err := parse(args, stderr)
 	if err != nil {
@@ -116,12 +115,16 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
 		return 2
 	}
-	r, err := inprocess.Walk(data, atoms, module, sources, explore.Options{MaxStates: o.maxStates, Env: o.env, Cone: o.cone, POR: o.por, Symmetry: o.symmetry})
+	opts := explore.Options{MaxStates: o.maxStates, Env: o.env, Cone: o.cone, POR: o.por}
+	if o.symmetry {
+		opts.Symmetry = &explore.Symmetry{TellsApart: inprocess.AtomTellsApart, ModuleTellsApart: module.TellsApart}
+	}
+	r, err := inprocess.Walk(data, atoms, module, opts)
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
 		return 2
 	}
-	rep := Report{Ghosts: module.GhostNames(), Bound: o.maxStates, All: o.all, Reductions: o.reductions()}
+	rep := Report{Ghosts: module.Checks.GhostNames(), Bound: o.maxStates, All: o.all, Reductions: o.reductions()}
 	if o.json {
 		WriteJSON(stdout, r, rep)
 	} else {

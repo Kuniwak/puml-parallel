@@ -1,8 +1,6 @@
 package explore
 
 import (
-	"errors"
-
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
@@ -55,18 +53,4 @@ func (f *fakeSide) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, 
 
 func (f *fakeSide) Invariants(envs []glue.Binding) ([][]string, error) {
 	return each(f, len(envs), func(i int) []string { return f.invariants(envs[i]) }), nil
-}
-
-func (f *fakeSide) Symmetric(atom clause.AtomWire, params, maps []int, groups [][]string) (string, error) {
-	if f.symmetric == nil {
-		return "", errors.New("the fake side does not answer symmetric")
-	}
-	return f.symmetric(atom, params, maps), nil
-}
-
-func (f *fakeSide) ModuleSymmetric(names, maps []string, groups [][]string) (string, error) {
-	if f.module == nil {
-		return "", errors.New("the fake side does not answer module_symmetric")
-	}
-	return f.module(names, maps), nil
 }

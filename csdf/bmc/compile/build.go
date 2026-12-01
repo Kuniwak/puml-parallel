@@ -291,7 +291,7 @@ import (
 var moduleSources = %s
 
 func main() {
-	os.Exit(gocheck.Main(os.Args[1:], os.Stdout, os.Stderr, defs.CsdfAtoms(), module.Module(), moduleSources))
+	os.Exit(gocheck.Main(os.Args[1:], os.Stdout, os.Stderr, defs.CsdfAtoms(), inprocess.Module{Checks: module.Module(), Sources: moduleSources}))
 }
 `
 

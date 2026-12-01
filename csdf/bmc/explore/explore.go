@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 )
 
@@ -20,13 +21,30 @@ const DefaultMaxStates = 100_000
 // at a state, the transitions of one instance that moves independently
 // alone (partial-order reduction); Symmetry stores a state by one
 // renaming of the IDs of the types the checks module declares SYMMETRIC
-// (symmetry reduction), and still expands and reports the state as met.
+// (symmetry reduction), asking it what only the glue's language answers,
+// and still expands and reports the state as met; nil walks without it.
 type Options struct {
 	MaxStates int
 	Env       map[string]bool
 	Cone      bool
 	POR       bool
-	Symmetry  bool
+	Symmetry  *Symmetry
+}
+
+// TellsApart is how atom tells apart two IDs of a group of groups, which
+// its arguments params range over and its arguments maps are keyed by, or
+// "" when it does not: the evaluator protocol's symmetric request.
+type TellsApart func(atom clause.AtomWire, params, maps []int, groups [][]string) (string, error)
+
+// ModuleTellsApart is how the checks module tells apart two IDs of a group
+// of groups, which names range over and maps are keyed by, or "" when it
+// does not: the evaluator protocol's module_symmetric request.
+type ModuleTellsApart func(names, maps []string, groups [][]string) (string, error)
+
+// Symmetry is what symmetry reduction asks of the glue's language.
+type Symmetry struct {
+	TellsApart       TellsApart
+	ModuleTellsApart ModuleTellsApart
 }
 
 // Result is what a walk found: the number of states it added, whether the
@@ -104,8 +122,7 @@ type walk struct {
 	types   typeSet
 	leftOut map[string]bool // the variables the cone of influence leaves out
 	por     *partialOrder   // nil without partial-order reduction
-	sym     *symmetry       // nil without symmetry reduction
-	asMet   []value.State   // with symmetry reduction, each state as the walk met it, by its number
+	kept    representatives // what a state is stored by
 	wider   *walk           // the walk over the values beyond the samples, made at the first state with no way out
 	planner *planner
 	visited *value.Visited
@@ -151,12 +168,12 @@ func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk,
 		}
 		w.por = po
 	}
-	if opts.Symmetry {
-		sy, err := newSymmetry(m, checks, side, w.types, opts.Env)
+	if opts.Symmetry != nil {
+		sy, err := newSymmetry(m, checks, side, *opts.Symmetry, w.types, opts.Env)
 		if err != nil {
 			return nil, err
 		}
-		w.sym = sy
+		w.kept = &renamed{sy: sy}
 	}
 	return w, nil
 }
@@ -168,7 +185,7 @@ func walkOver(m *Model, checks glue.Checks, side Side, opts Options, ts typeSet,
 	ev := &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, opts.Env, ts.carrier, m.seen), carrier: ts.carrier, familyAt: m.familyAt}
 	return &walk{
 		m: m, side: side, checks: checks, max: opts.MaxStates, updated: updated, env: opts.Env, types: ts, ev: ev,
-		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()), leftOut: leftOut,
+		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()), leftOut: leftOut, kept: asTheyAre{},
 	}
 }
 
@@ -329,27 +346,46 @@ func (w *walk) met(s value.State) (bool, error) {
 	return ok, nil
 }
 
-// key is what the walk stores s by: s, or with symmetry reduction the
-// representative of its renamings.
-func (w *walk) key(s value.State) (value.State, error) {
-	if w.sym == nil {
-		return s, nil
-	}
+// key is what the walk stores s by.
+func (w *walk) key(s value.State) (value.State, error) { return w.kept.key(w, s) }
+
+// state is the state numbered id, as the walk met it.
+func (w *walk) state(id int) value.State { return w.kept.met(w, id) }
+
+// representatives are what the walk stores a state by, and how it gives
+// back the state as it met it.
+type representatives interface {
+	key(w *walk, s value.State) (value.State, error)
+	added(s value.State)
+	met(w *walk, id int) value.State
+}
+
+// asTheyAre stores each state as it is: the walk without symmetry
+// reduction.
+type asTheyAre struct{}
+
+func (asTheyAre) key(_ *walk, s value.State) (value.State, error) { return s, nil }
+func (asTheyAre) added(value.State)                               {}
+func (asTheyAre) met(w *walk, id int) value.State                 { return w.visited.At(id) }
+
+// renamed stores each state by the representative of its renamings
+// (symmetry reduction), keeping each state as the walk met it.
+type renamed struct {
+	sy    *symmetry
+	asMet []value.State // by number
+}
+
+func (r *renamed) key(w *walk, s value.State) (value.State, error) {
 	sid, vars, ghosts := w.parts(s)
-	least, err := w.sym.canonical(sid, vars, ghosts)
+	least, err := r.sy.canonical(sid, vars, ghosts)
 	if err != nil {
 		return nil, err
 	}
 	return w.stateOf(sid, least, ghosts), nil
 }
 
-// state is the state numbered id, as the walk met it.
-func (w *walk) state(id int) value.State {
-	if w.sym != nil {
-		return w.asMet[id]
-	}
-	return w.visited.At(id)
-}
+func (r *renamed) added(s value.State)             { r.asMet = append(r.asMet, s) }
+func (r *renamed) met(_ *walk, id int) value.State { return r.asMet[id] }
 
 // visit adds s, new to the walk, reached from p, and checks the invariants
 // of it.
@@ -362,9 +398,7 @@ func (w *walk) visit(s value.State, p parent) error {
 	if !added {
 		return nil
 	}
-	if w.sym != nil {
-		w.asMet = append(w.asMet, s)
-	}
+	w.kept.added(s)
 	w.parents = append(w.parents, p)
 	if len(w.checks.Invariants) == 0 {
 		return nil

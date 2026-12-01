@@ -371,7 +371,8 @@ arguments (`inprocess.Allowed`). It recovers every panic of the call
 back as an error naming the atom and its source position.
 
 `main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table,
-`module.Module()` and the files of the checks module (`inprocess.Source`), which reads the arguments and prints what
+an `inprocess.Module` of `module.Module()` and the files of the checks
+module, which reads the arguments and prints what
 `inprocess.Walk` found. `inprocess.Walk` walks by `explore.Run` with
 `module.Glue()`, the
 `glue.Checks` the protocol's `checks` answer would give, and the
@@ -385,8 +386,10 @@ back as an error naming the atom and its source position.
 | `Apply(fn, values)` | `Module.Apply`: `Environment[fn]`'s `Apply` of the values |
 | `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
 | `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |
-| `Symmetric(atom, params, maps, groups)` | the atom read as Go (SYMMETRIC above) |
-| `ModuleSymmetric(names, maps, groups)` | the files of the checks module read as Go (SYMMETRIC above) |
+
+With `--symmetry`, the walk asks `inprocess.AtomTellsApart` of the atoms
+and `inprocess.Module.TellsApart` of the files of the checks module (SYMMETRIC
+above), as `explore.Symmetry`.
 
 An atom with no entry in its table is an error
 (`inprocess.MissingAtomError`): the executable was compiled from other

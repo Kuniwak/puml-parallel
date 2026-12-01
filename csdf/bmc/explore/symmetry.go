@@ -41,8 +41,9 @@ func symmetryErrorf(format string, args ...any) error {
 }
 
 // newSymmetry is the symmetry reduction of the walk of m over ts, checks
-// and side, the functions the environment leaves given env.
-func newSymmetry(m *Model, checks glue.Checks, side Side, ts typeSet, env map[string]bool) (*symmetry, error) {
+// and side, the functions the environment leaves given env, asking
+// answers what only the glue's language answers.
+func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts typeSet, env map[string]bool) (*symmetry, error) {
 	if len(checks.Symmetric) == 0 {
 		return nil, symmetryErrorf("symmetry reduction needs the checks module to declare SYMMETRIC, the types whose values may be renamed")
 	}
@@ -90,10 +91,10 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, ts typeSet, env map[st
 		return nil, err
 	}
 	sy.ids, sy.fields, sy.maps = sy.holding(checks)
-	if err := sy.checkAtoms(checks, side, ts, env); err != nil {
+	if err := sy.checkAtoms(checks, side, answers.TellsApart, ts, env); err != nil {
 		return nil, err
 	}
-	return sy, sy.checkModule(side)
+	return sy, sy.checkModule(answers.ModuleTellsApart)
 }
 
 // shareAnID says whether the groups a and b share an ID.
@@ -398,10 +399,10 @@ func (sy *symmetry) closed(d glue.Domain) bool {
 	return true
 }
 
-// checkAtoms asks side of each atom an argument of which may hold an ID,
+// checkAtoms asks tellsApart of each atom an argument of which may hold an ID,
 // or that reads a map an ID indexes, whether it tells the IDs apart, and
 // checks each function of the environment reading one.
-func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, ts typeSet, env map[string]bool) error {
+func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsApart, ts typeSet, env map[string]bool) error {
 	asked := map[string]bool{}
 	checked := map[string]bool{}
 	nameTypes := sy.m.nameTypes()
@@ -443,7 +444,7 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, ts typeSet, env ma
 				return nil
 			}
 			asked[key] = true
-			why, err := side.Symmetric(a.wire, params, maps, sy.groups)
+			why, err := tellsApart(a.wire, params, maps, sy.groups)
 			if err != nil {
 				return err
 			}
@@ -567,8 +568,8 @@ func (sy *symmetry) argumentValues(t clause.Term, types []string, ts typeSet, na
 	return nil, fmt.Errorf("no type")
 }
 
-// checkModule asks side whether the checks module tells the IDs apart.
-func (sy *symmetry) checkModule(side Side) error {
+// checkModule asks moduleTellsApart whether the checks module tells the IDs apart.
+func (sy *symmetry) checkModule(moduleTellsApart ModuleTellsApart) error {
 	var names, maps []string
 	for n := range sy.ids {
 		if !sy.maps[n] {
@@ -580,7 +581,7 @@ func (sy *symmetry) checkModule(side Side) error {
 	}
 	sort.Strings(names)
 	sort.Strings(maps)
-	why, err := side.ModuleSymmetric(names, maps, sy.groups)
+	why, err := moduleTellsApart(names, maps, sy.groups)
 	if err != nil {
 		return err
 	}

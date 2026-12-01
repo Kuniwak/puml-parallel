@@ -14,9 +14,8 @@ import (
 // as side answered it the first time, which a pure atom and a function of
 // the environment allow (csdfbmc/protocol.py): a request asks side only the
 // lists it was not asked before, each once. An atom is known by its
-// content, its text, holes and which arguments are primed. The ghosts,
-// invariants, symmetric and module_symmetric requests go to side as they
-// are. The Side Cached gives is for
+// content, its text, holes and which arguments are primed. The ghosts and
+// invariants requests go to side as they are. The Side Cached gives is for
 // one goroutine at a time.
 func Cached(side Side) Side {
 	return &cached{side: side, fnNames: map[string]*value.Value{}}
@@ -123,12 +122,4 @@ func (c *cached) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, er
 
 func (c *cached) Invariants(envs []glue.Binding) ([][]string, error) {
 	return c.side.Invariants(envs)
-}
-
-func (c *cached) Symmetric(atom clause.AtomWire, params, maps []int, groups [][]string) (string, error) {
-	return c.side.Symmetric(atom, params, maps, groups)
-}
-
-func (c *cached) ModuleSymmetric(names, maps []string, groups [][]string) (string, error) {
-	return c.side.ModuleSymmetric(names, maps, groups)
 }

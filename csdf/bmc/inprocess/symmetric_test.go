@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 )
 
@@ -19,7 +18,7 @@ func guard(pieces ...string) clause.AtomWire {
 	return clause.AtomWire{Text: pieces, Holes: holes, Primed: primed}
 }
 
-func TestSymmetricReadsTheAtomAsGo(t *testing.T) {
+func TestAtomTellsApartReadsTheAtomAsGo(t *testing.T) {
 	tests := map[string]struct {
 		atom   clause.AtomWire
 		params []int
@@ -37,10 +36,8 @@ func TestSymmetricReadsTheAtomAsGo(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := New(Atoms{}, checks.Module{}, nil)
-
 			// Execute
-			why, err := s.Symmetric(tc.atom, tc.params, tc.maps, [][]string{{"a", "b"}})
+			why, err := AtomTellsApart(tc.atom, tc.params, tc.maps, [][]string{{"a", "b"}})
 
 			// Assert
 			if err != nil {
@@ -53,7 +50,7 @@ func TestSymmetricReadsTheAtomAsGo(t *testing.T) {
 	}
 }
 
-func TestModuleSymmetricReadsTheFilesOfTheChecksModuleAsGo(t *testing.T) {
+func TestModuleTellsApartReadsItsFilesAsGo(t *testing.T) {
 	const listing = `package module
 
 var ids = checks.Listed(Str("a"), Str("b"))
@@ -73,10 +70,10 @@ var first = Str("a")
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := New(Atoms{}, checks.Module{}, []Source{{Path: "m.go", Text: tc.source}})
+			m := Module{Sources: []Source{{Path: "m.go", Text: tc.source}}}
 
 			// Execute
-			why, err := s.ModuleSymmetric([]string{"i"}, nil, [][]string{{"a", "b"}})
+			why, err := m.TellsApart([]string{"i"}, nil, [][]string{{"a", "b"}})
 
 			// Assert
 			if err != nil {
@@ -89,15 +86,15 @@ var first = Str("a")
 	}
 }
 
-func TestModuleSymmetricRefusesAModuleGivenNoFile(t *testing.T) {
+func TestModuleTellsApartRefusesAModuleOfNoFile(t *testing.T) {
 	// Setup
-	s := New(Atoms{}, checks.Module{}, nil)
+	m := Module{}
 
 	// Execute
-	_, err := s.ModuleSymmetric(nil, nil, [][]string{{"a", "b"}})
+	_, err := m.TellsApart(nil, nil, [][]string{{"a", "b"}})
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "none was given as source") {
+	if err == nil || !strings.Contains(err.Error(), "it was given none") {
 		t.Errorf("want an error saying no source was given, got %v", err)
 	}
 }
