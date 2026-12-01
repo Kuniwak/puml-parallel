@@ -12,8 +12,11 @@ import (
 type Types func(name string) (*value.Value, *Error)
 
 var (
-	typesMu sync.RWMutex
+	typesMu sync.Mutex
 	types   Types
+	// listed are the values TypeValues gave of each type, so that a type
+	// is listed once, when first asked for.
+	listed map[string]*value.Value
 )
 
 // ErrTypesGiven is UseTypes called again in a process that was given its
@@ -31,7 +34,7 @@ func UseTypes(t Types) error {
 	if types != nil {
 		return ErrTypesGiven
 	}
-	types = t
+	types, listed = t, map[string]*value.Value{}
 	return nil
 }
 
@@ -39,17 +42,20 @@ func UseTypes(t Types) error {
 // values of the type name of TYPES, as the checker enumerates them (its
 // sample, where TYPES gives one; docs/NEXT_STATE_FUNCTIONS.md). It raises
 // what the types given raise of name, and a ValueError when none are
-// given.
+// given. The types given list a type when it is first asked for, once.
 func TypeValues(name string) *value.Value {
-	typesMu.RLock()
-	t := types
-	typesMu.RUnlock()
-	if t == nil {
+	typesMu.Lock()
+	defer typesMu.Unlock()
+	if types == nil {
 		throw(ValueError, "TypeValues(%q): no types of TYPES are given; the checker gives them before it calls a function of the definitions", name)
 	}
-	vs, err := t(name)
+	if vs, ok := listed[name]; ok {
+		return vs
+	}
+	vs, err := types(name)
 	if err != nil {
 		panic(err)
 	}
+	listed[name] = vs
 	return vs
 }

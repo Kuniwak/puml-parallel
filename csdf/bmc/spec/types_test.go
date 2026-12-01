@@ -21,12 +21,12 @@ func prios(name string) (*value.Value, *Error) {
 func givenTypes(t *testing.T, ty Types) {
 	t.Helper()
 	typesMu.Lock()
-	before := types
-	types = ty
+	before, beforeListed := types, listed
+	types, listed = ty, map[string]*value.Value{}
 	typesMu.Unlock()
 	t.Cleanup(func() {
 		typesMu.Lock()
-		types = before
+		types, listed = before, beforeListed
 		typesMu.Unlock()
 	})
 }
@@ -79,5 +79,28 @@ func TestUseTypesGivesTheTypesOncePerProcess(t *testing.T) {
 	// Assert
 	if first != nil || !errors.Is(second, ErrTypesGiven) {
 		t.Errorf("UseTypes, UseTypes = %v, %v, want nil, ErrTypesGiven", first, second)
+	}
+}
+
+func TestTypeValuesListsATypeOnceWhenFirstAskedForAndNoneOnUseTypes(t *testing.T) {
+	// Setup
+	givenTypes(t, nil)
+	asked := map[string]int{}
+	counting := func(name string) (*value.Value, *Error) {
+		asked[name]++
+		return prios(name)
+	}
+	if err := UseTypes(counting); err != nil {
+		t.Fatal(err)
+	}
+	onUse := len(asked)
+
+	// Execute
+	TypeValues("Prio")
+	TypeValues("Prio")
+
+	// Assert
+	if onUse != 0 || asked["Prio"] != 1 {
+		t.Errorf("types listed %d on UseTypes and Prio %d times, want 0 and 1", onUse, asked["Prio"])
 	}
 }
