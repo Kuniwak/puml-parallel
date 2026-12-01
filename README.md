@@ -436,7 +436,9 @@ warned of; a line PlantUML would refuse is refused.
 
 - A label keeps clear of every state and every other label: it is laid out
   as a box of its own beside its edge, and a line crosses a rank of boxes
-  in a lane of its own and bends only between ranks.
+  in a lane of its own and bends only between ranks. So a label stands
+  next to its own line, nearer it than any other line, and needs no leader
+  line.
 - A state's self-loops each go out to a label of their own, stacked beside
   the state.
 - A state variable (`s : x ; T`) is written `x : T` under the state's name,

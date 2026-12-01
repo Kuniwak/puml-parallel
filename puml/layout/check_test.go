@@ -31,7 +31,9 @@ func TestCheck(t *testing.T) {
 			groups: []Group{
 				entity("a", "a", Rect{0, 0, 10, 10}),
 				entity("b", "b", Rect{0, 40, 10, 10}),
-				{Class: "link", ID: "l", From: "a", To: "b", Label: &Rect{5, 5, 10, 10}},
+				{Class: "link", ID: "l", From: "a", To: "b", Label: &Rect{5, 5, 10, 10}, Shapes: []Shape{{Kind: "path", D: []Seg{
+					{Op: "M", Pts: []Point{{5, 10}}}, {Op: "L", Pts: []Point{{5, 40}}},
+				}}}},
 			},
 			want: []Problem{{Kind: Overlap, A: "a", B: "l"}},
 		},
@@ -39,12 +41,46 @@ func TestCheck(t *testing.T) {
 			groups: []Group{
 				entity("a", "a", Rect{0, 0, 10, 10}),
 				entity("b", "b", Rect{0, 40, 10, 10}),
-				{Class: "link", ID: "l1", From: "a", To: "b", Label: &Rect{20, 20, 10, 10}},
+				{Class: "link", ID: "l1", From: "a", To: "b", Label: &Rect{20, 20, 10, 10}, Shapes: []Shape{{Kind: "path", D: []Seg{
+					{Op: "M", Pts: []Point{{20, 10}}}, {Op: "L", Pts: []Point{{20, 40}}},
+				}}}},
 				{Class: "link", ID: "l2", From: "a", To: "b", Shapes: []Shape{{Kind: "path", D: []Seg{
 					{Op: "M", Pts: []Point{{25, 10}}}, {Op: "L", Pts: []Point{{25, 40}}},
 				}}}},
 			},
 			want: []Problem{{Kind: LineThrough, A: "l2", B: "l1"}},
+		},
+		"a label beside its own line is fine": {
+			groups: []Group{
+				entity("a", "a", Rect{0, 0, 10, 10}),
+				entity("b", "b", Rect{0, 60, 10, 10}),
+				{Class: "link", ID: "l", From: "a", To: "b", Label: &Rect{10, 30, 10, 10}, Shapes: []Shape{{Kind: "path", D: []Seg{
+					{Op: "M", Pts: []Point{{5, 10}}}, {Op: "L", Pts: []Point{{5, 60}}},
+				}}}},
+			},
+		},
+		"a label far from its own line": {
+			groups: []Group{
+				entity("a", "a", Rect{0, 0, 10, 10}),
+				entity("b", "b", Rect{0, 60, 10, 10}),
+				{Class: "link", ID: "l", From: "a", To: "b", Label: &Rect{40, 30, 10, 10}, Shapes: []Shape{{Kind: "path", D: []Seg{
+					{Op: "M", Pts: []Point{{5, 10}}}, {Op: "L", Pts: []Point{{5, 60}}},
+				}}}},
+			},
+			want: []Problem{{Kind: LabelAway, A: "l"}},
+		},
+		"a label nearer another line than its own": {
+			groups: []Group{
+				entity("a", "a", Rect{0, 0, 10, 10}),
+				entity("b", "b", Rect{0, 60, 10, 10}),
+				{Class: "link", ID: "l1", From: "a", To: "b", Label: &Rect{12, 30, 10, 10}, Shapes: []Shape{{Kind: "path", D: []Seg{
+					{Op: "M", Pts: []Point{{5, 10}}}, {Op: "L", Pts: []Point{{5, 60}}},
+				}}}},
+				{Class: "link", ID: "l2", From: "a", To: "b", Shapes: []Shape{{Kind: "path", D: []Seg{
+					{Op: "M", Pts: []Point{{25, 10}}}, {Op: "L", Pts: []Point{{25, 60}}},
+				}}}},
+			},
+			want: []Problem{{Kind: LabelAway, A: "l1", B: "l2"}},
 		},
 		"a thing outside the drawing": {
 			groups: []Group{entity("a", "a", Rect{95, 0, 10, 10})},

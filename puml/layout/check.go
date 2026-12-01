@@ -25,7 +25,14 @@ const (
 	LineThrough = "line through"
 	// OutOfBounds is a thing drawn outside the drawing.
 	OutOfBounds = "out of bounds"
+	// LabelAway is a label a reader cannot tell the line of: further than
+	// maxLabelDistance from its own line, or no nearer it than another
+	// line, which is then B.
+	LabelAway = "label away"
 )
+
+// maxLabelDistance is the furthest a label stands from its own line.
+const maxLabelDistance = 2 * labelGap
 
 // item is a box Check looks at: the group, what of it the box is, and the
 // qualified name of the scope it is drawn in.
@@ -91,7 +98,52 @@ func Check(doc Doc) []Problem {
 			}
 		}
 	}
+	return append(out, labelsAway(doc)...)
+}
+
+// labelsAway finds the labels of doc a reader cannot tell the line of.
+func labelsAway(doc Doc) []Problem {
+	var links []Group
+	for _, g := range doc.Groups {
+		if g.Class == "link" {
+			links = append(links, g)
+		}
+	}
+	var out []Problem
+	for _, g := range links {
+		if g.Label == nil {
+			continue
+		}
+		own := distanceTo(*g.Label, g)
+		if own > maxLabelDistance {
+			out = append(out, Problem{Kind: LabelAway, A: g.ID})
+			continue
+		}
+		for _, h := range links {
+			if h.ID != g.ID && distanceTo(*g.Label, h) < own {
+				out = append(out, Problem{Kind: LabelAway, A: g.ID, B: h.ID})
+				break
+			}
+		}
+	}
 	return out
+}
+
+// distanceTo is how far r is from the nearest point of a line of the link
+// g, infinite if it has none.
+func distanceTo(r Rect, g Group) float64 {
+	d := math.Inf(1)
+	for _, s := range g.Shapes {
+		if s.Kind != "path" {
+			continue
+		}
+		for _, p := range sample(s.D) {
+			dx := max(r.X-p.X, 0, p.X-r.X-r.W)
+			dy := max(r.Y-p.Y, 0, p.Y-r.Y-r.H)
+			d = min(d, math.Hypot(dx, dy))
+		}
+	}
+	return d
 }
 
 // within tells whether a is drawn inside the composite state b.

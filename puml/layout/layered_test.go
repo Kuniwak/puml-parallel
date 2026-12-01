@@ -53,8 +53,9 @@ func box(w, h float64) lNode {
 }
 
 // TestLayeredKeepsBoxesAndLabelsApart is the promise a drawing's reader
-// relies on: no box or label of a laid-out graph covers another, and every
-// edge runs from the box of its source to the box of its target.
+// relies on: no box or label of a laid-out graph covers another, every
+// label stands beside its own line, and every edge runs from the box of its
+// source to the box of its target.
 func TestLayeredKeepsBoxesAndLabelsApart(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		n := rapid.IntRange(1, 7).Draw(t, "n")
@@ -93,6 +94,10 @@ func TestLayeredKeepsBoxesAndLabelsApart(t *testing.T) {
 			}
 			if e.label != nil {
 				things = append(things, r.label)
+				line := Group{Shapes: []Shape{{Kind: "path", D: r.d}}}
+				if d := distanceTo(r.label, line); d > maxLabelDistance {
+					t.Fatalf("edge %d has its label %v %v away from its line", i, r.label, d)
+				}
 			}
 			if start := r.d[0].Pts[0]; !onBorder(start, core[e.from]) {
 				t.Fatalf("edge %d starts at %v, off the box %v", i, start, core[e.from])
