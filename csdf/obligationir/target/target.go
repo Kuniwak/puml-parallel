@@ -8,7 +8,6 @@ import (
 	"io"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/irjson"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/isabelle"
@@ -40,13 +39,21 @@ func ValidateRefinement(name Name) error {
 	return Validate(name)
 }
 
-// Definer asks for the definition of the constant a request names, nil
-// keeping it declared (glue.Client.Define).
-type Definer func(glue.DefineRequest) (*string, error)
+// Definer gives the definitions of the constants of the environment among
+// the symbols of an obligation, for the prover name.
+type Definer interface {
+	Definitions(syms []obligationir.Symbol, name Name) (obligationir.Definitions, error)
+}
 
 // NoDefinitions is the definer that defines nothing: every constant stays
 // declared.
-func NoDefinitions(glue.DefineRequest) (*string, error) { return nil, nil }
+var NoDefinitions Definer = noDefinitions{}
+
+type noDefinitions struct{}
+
+func (noDefinitions) Definitions([]obligationir.Symbol, Name) (obligationir.Definitions, error) {
+	return obligationir.Definitions{}, nil
+}
 
 // CompileRefinement writes ir to w in the format named by name, asking
 // define for the definitions of the constants of the
@@ -61,7 +68,7 @@ func CompileRefinement(w io.Writer, ir obligationir.Refinement, name Name, defin
 		if err != nil {
 			return fmt.Errorf("target.CompileRefinement: %w", err)
 		}
-		defs, err := definitions(syms, name, define)
+		defs, err := define.Definitions(syms, name)
 		if err != nil {
 			return fmt.Errorf("target.CompileRefinement: %w", err)
 		}
@@ -90,7 +97,7 @@ func Compile(w io.Writer, ir obligationir.LivelockFree, name Name, define Define
 				return fmt.Errorf("target.Compile: %w", err)
 			}
 		}
-		defs, err := definitions(syms, name, define)
+		defs, err := define.Definitions(syms, name)
 		if err != nil {
 			return fmt.Errorf("target.Compile: %w", err)
 		}

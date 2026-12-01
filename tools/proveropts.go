@@ -76,5 +76,5 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(tar
 	if err != nil {
 		return &ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
 	}
-	return errors.Join(f(c.Define), c.Close())
+	return errors.Join(f(target.AskEach(c.Define)), c.Close())
 }

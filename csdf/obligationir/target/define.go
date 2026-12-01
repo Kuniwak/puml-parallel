@@ -9,11 +9,13 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
 )
 
-// definitions are the definitions define gives the constants of the
-// environment among syms, for the prover name: each atom, function and
-// type is asked once, and one define answers null for stays declared
-// (docs/GLUE_CAPABILITIES.md, Proving with atoms).
-func definitions(syms []obligationir.Symbol, name Name, define Definer) (obligationir.Definitions, error) {
+// AskEach is the definer that asks define, with the define request, of
+// each atom, function and type of the environment once; one define answers
+// null for stays declared (docs/GLUE_CAPABILITIES.md, Proving with atoms).
+type AskEach func(glue.DefineRequest) (*string, error)
+
+// Definitions are the definitions define gives the constants among syms.
+func (define AskEach) Definitions(syms []obligationir.Symbol, name Name) (obligationir.Definitions, error) {
 	defs := obligationir.Definitions{}
 	for _, s := range syms {
 		if !obligationir.Uninterpreted(s) {
@@ -25,7 +27,7 @@ func definitions(syms []obligationir.Symbol, name Name, define Definer) (obligat
 		}
 		text, err := define(r)
 		if err != nil {
-			return nil, fmt.Errorf("target.definitions: %w", err)
+			return nil, fmt.Errorf("target.AskEach.Definitions: %w", err)
 		}
 		if text != nil {
 			defs[s.Name] = obligationir.Definition{Params: r.Params, Text: *text}

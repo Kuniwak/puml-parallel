@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 )
@@ -105,7 +105,10 @@ func TestWithProverAsksTheGlueOrNothing(t *testing.T) {
 			var got *string
 			err := tools.WithProver(tc.Options, target.NameLean, cli.SpyProcInout().New(), func(define target.Definer) error {
 				var err error
-				got, err = define(glue.DefineRequest{Type: "Nat", Name: "type_Nat", Params: []string{"p1"}})
+				defs, err := define.Definitions([]obligationir.Symbol{{Name: "type_Nat", Text: "Nat", Arity: 1, Pred: true, Kind: obligationir.KindType}}, target.NameLean)
+				if def, ok := defs["type_Nat"]; ok {
+					got = &def.Text
+				}
 				return err
 			})
 
