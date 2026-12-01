@@ -9,6 +9,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/inprocess"
 )
 
+// Global is the name of the global a page reads the Host of the
+// WebAssembly of the Go glue by (Serve).
+const Global = "csdfbmcGo"
+
 // Result is what a command run in a Host exits with and prints.
 type Result struct {
 	Code   int    `json:"code"`

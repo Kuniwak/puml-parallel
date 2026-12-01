@@ -145,3 +145,28 @@ func TestBuildLeavesAnAtomENVIRONMENTDeclaresToTheEnvironment(t *testing.T) {
 		t.Errorf("the executable printed %q", out)
 	}
 }
+
+func TestBuildCompilesWebAssemblyWhenAskedApartFromTheExecutable(t *testing.T) {
+	// Setup
+	exe := exampleExecutable(t)
+	b := builder(t, filepath.Join(cacheRoot, "shared"))
+	b.WebAssembly = true
+
+	// Execute
+	wasm, err := b.Build(inputs(t, exampleDiagram, ""))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Base(wasm) != WebAssemblyFile || filepath.Dir(wasm) == filepath.Dir(exe) {
+		t.Errorf("Build() = %q, want %s in a directory apart from %q", wasm, WebAssemblyFile, exe)
+	}
+	bs, err := os.ReadFile(wasm)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(string(bs), "\x00asm") {
+		t.Errorf("%s is no WebAssembly module", wasm)
+	}
+}
