@@ -1,6 +1,7 @@
 package coreio
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -427,6 +428,40 @@ func TestReadPromotionRefuses(t *testing.T) {
 				t.Errorf("ReadPromotion: got %v, want an error containing %q", err, c.want)
 			}
 		})
+	}
+}
+
+func TestPromoteRefusesAnInputFunctionOnAFieldAnotherTargetOfASyncSends(t *testing.T) {
+	// Setup: a shipment takes ORDER?x from Orders; a sender sends ORDER!x.
+	local := "@startuml\nstate \"none\" as none\nstate \"w\" as w\nw : n ; N\n[*] --> none\nnone --> w : MAKE ; ; @eq(n', 0)\n' CSDF-INPUTS ORDER = Orders; 1\nw --> w : ORDER?x\nnote as channels\n  channel ORDER : N\nend note\n@enduml\n"
+	sender := "@startuml\nstate \"none\" as none\nstate \"r\" as r\nr : x ; N\n[*] --> none\nnone --> r : OPEN ; ; @eq(x', 0)\nr --> r : ORDER!x\nnote as channels\n  channel ORDER : N\nend note\n@enduml\n"
+	global := `@startuml
+state "稼働中" as running {
+  state "shipments : (s : 出荷ID) ⇸ Shipment" as rs <<promote>> {
+    !include S.puml
+  }
+  state "senders : (t : 送り手ID) ⇸ Sender" as rt <<promote>> {
+    !include T.puml
+  }
+}
+[*] --> running
+note as order
+  sync ORDER : shipments(s), senders(t)
+end note
+@enduml
+`
+	p, err := ReadPromotion(global, files(map[string]string{"S.puml": local, "T.puml": sender}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	_, _, err = core.Promote(p)
+
+	// Assert
+	var sent *core.SentInputError
+	if !errors.As(err, &sent) || *sent != (core.SentInputError{Event: "ORDER?s?t?x", Channel: "ORDER", Field: "x", Function: "Orders"}) {
+		t.Fatalf("Promote error = %#v, want a SentInputError of Orders on the field x of ORDER", err)
 	}
 }
 
