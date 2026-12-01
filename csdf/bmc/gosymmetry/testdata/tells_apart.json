@@ -1,0 +1,750 @@
+{
+  "expressions": [
+    {
+      "fields": [],
+      "go": "F(Str(\"a\"), Str(\"b\"))",
+      "maps": [],
+      "name": "a call of every ID",
+      "params": [],
+      "python": "f('a', 'b')",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Eq(Code(i), Int(97))",
+      "go_defs": "func Code(i *value.Value) *value.Value {\n\treturn Int(int64(i.Str()[0]))\n}",
+      "maps": [],
+      "name": "a definition reading the code of an ID",
+      "params": [
+        "i"
+      ],
+      "python": "Code(i) == 97",
+      "python_defs": "def Code(i):\n    return ord(i)\n",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [
+        "from",
+        "unsigned",
+        "t"
+      ],
+      "go": "Truthy(Done(m, k))",
+      "go_defs": "func Done(m, k *value.Value) *value.Value {\n\tfor _, e := range Iter(Values(m)) {\n\t\tv := e\n\t\tif Eq(Field(Field(v, \"t\"), \"use\"), Str(\"cancel\")) && In(Str(\"id\"), Field(v, \"unsigned\")) {\n\t\t\treturn Bool(Eq(Index(m, Field(v, \"from\")), Index(m, k)))\n\t\t}\n\t}\n\treturn Bool(false)\n}",
+      "maps": [
+        "m"
+      ],
+      "name": "a definition reading the records a map holds",
+      "params": [
+        "k"
+      ],
+      "python": "Done(m, k)",
+      "python_defs": "def Done(m, k):\n    for e in m.values():\n        v = e\n        if v['t']['use'] == 'cancel' and 'id' in v['unsigned']:\n            return m[v['from']] == m[k]\n    return False\n",
+      "records": [
+        "m"
+      ],
+      "scalar_fields": [
+        "from"
+      ],
+      "tells": false,
+      "valued": [
+        "m"
+      ]
+    },
+    {
+      "fields": [],
+      "go": "Truthy(Done(m, k))",
+      "go_defs": "func Done(m, k *value.Value) *value.Value {\n\treturn Bool(Any(Values(m), func(e *value.Value) bool { return In(Str(\"id\"), e) }))\n}",
+      "maps": [
+        "m"
+      ],
+      "name": "a definition reading the values of a map that may be IDs",
+      "params": [
+        "k"
+      ],
+      "python": "Done(m, k)",
+      "python_defs": "def Done(m, k):\n    return any('id' in e for e in m.values())\n",
+      "records": [],
+      "tells": true,
+      "valued": [
+        "m"
+      ]
+    },
+    {
+      "fields": [],
+      "go": "Eq(Ext(Int(Len(i))), Int(3))",
+      "maps": [],
+      "name": "a function no one defines given a count",
+      "params": [
+        "i"
+      ],
+      "python": "Ext(len(i)) == 3",
+      "records": [],
+      "scalars": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Eq(Ext(i), Int(3))",
+      "maps": [],
+      "name": "a function no one defines given an ID",
+      "params": [
+        "i"
+      ],
+      "python": "Ext(i) == 3",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "func(b glue.Binding) bool { return Lt(b[\"i\"], Str(\"c\")) }",
+      "maps": [],
+      "name": "a function ordering what it reads",
+      "params": [
+        "i"
+      ],
+      "python": "lambda i: i < 'c'",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [
+        "u"
+      ],
+      "go": "In(Str(\"id\"), Field(r, \"u\"))",
+      "maps": [],
+      "name": "a key in a field holding IDs",
+      "params": [
+        "r"
+      ],
+      "python": "'id' in r['u']",
+      "records": [],
+      "scalar_fields": [],
+      "scalars": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [
+        "u"
+      ],
+      "go": "In(Str(\"id\"), Field(r, \"u\"))",
+      "maps": [],
+      "name": "a key in a field that may be an ID",
+      "params": [
+        "r"
+      ],
+      "python": "'id' in r['u']",
+      "records": [],
+      "scalars": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "In(k, Cond(Eq(c, Int(1)), func() *value.Value { return m1 }, func() *value.Value {\n\t\t\treturn Cond(Eq(c, Int(2)), func() *value.Value { return m2 }, func() *value.Value { return m3 })\n\t\t}))",
+      "maps": [
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "name": "a key in a map a conditional chooses",
+      "params": [
+        "k"
+      ],
+      "python": "k in (m1 if c == 1 else m2 if c == 2 else m3)",
+      "records": [
+        "m3"
+      ],
+      "tells": false,
+      "valued": [
+        "m3"
+      ]
+    },
+    {
+      "fields": [],
+      "go": "In(Str(\"id\"), r)",
+      "maps": [],
+      "name": "a key in a record holding an ID",
+      "params": [
+        "r"
+      ],
+      "python": "'id' in r",
+      "records": [],
+      "scalars": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "In(Str(\"x\"), Cond(Eq(c, Int(1)), func() *value.Value { return i }, func() *value.Value { return m }))",
+      "maps": [
+        "m"
+      ],
+      "name": "a key in an ID or a map a conditional chooses",
+      "params": [
+        "i"
+      ],
+      "python": "'x' in (i if c == 1 else m)",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "In(i, SetOf(Str(\"b\"), Str(\"a\")))",
+      "maps": [],
+      "name": "a set listing every ID",
+      "params": [
+        "i"
+      ],
+      "python": "i in {'b', 'a'}",
+      "records": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "In(i, Tup(Str(\"a\"), Str(\"b\")))",
+      "maps": [],
+      "name": "a tuple listing every ID",
+      "params": [
+        "i"
+      ],
+      "python": "i in ('a', 'b')",
+      "records": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "In(i, Tup(Str(\"a\")))",
+      "maps": [],
+      "name": "a tuple listing some IDs",
+      "params": [
+        "i"
+      ],
+      "python": "i in ('a',)",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "In(Str(\"x\"), i)",
+      "maps": [],
+      "name": "an ID in an ID",
+      "params": [
+        "i"
+      ],
+      "python": "'x' in i",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Eq(Add(i, Int(1)), j)",
+      "maps": [],
+      "name": "an ID plus one",
+      "params": [
+        "i",
+        "j"
+      ],
+      "python": "i + 1 == j",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Any(s, func(c *value.Value) bool { return Truthy(c) })",
+      "maps": [],
+      "name": "any of a set of IDs",
+      "params": [
+        "s"
+      ],
+      "python": "any(s)",
+      "records": [],
+      "scalars": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Any(i, func(c *value.Value) bool { return Truthy(c) })",
+      "maps": [],
+      "name": "any of the letters of an ID",
+      "params": [
+        "i"
+      ],
+      "python": "any(i)",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Eq(i, j)",
+      "maps": [],
+      "name": "comparing IDs",
+      "params": [
+        "i",
+        "j"
+      ],
+      "python": "i == j",
+      "records": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Any(i, func(c *value.Value) bool { return Eq(c, Str(\"x\")) })",
+      "maps": [],
+      "name": "iterating the letters of an ID",
+      "params": [
+        "i"
+      ],
+      "python": "any(c == 'x' for c in i)",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Eq(i, Str(\"a\"))",
+      "maps": [],
+      "name": "naming an ID",
+      "params": [
+        "i"
+      ],
+      "python": "i == 'a'",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Lt(Int(Len(i)), j)",
+      "maps": [],
+      "name": "ordering a count",
+      "params": [
+        "i"
+      ],
+      "python": "len(i) < j",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [
+        "o"
+      ],
+      "go": "Lt(Field(r, \"n\"), Field(s, \"n\"))",
+      "maps": [],
+      "name": "ordering a field holding a number",
+      "params": [
+        "r",
+        "s"
+      ],
+      "python": "r['n'] < s['n']",
+      "records": [],
+      "scalars": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [
+        "o"
+      ],
+      "go": "Lt(Field(r, \"o\"), Field(s, \"o\"))",
+      "maps": [],
+      "name": "ordering a field holding an ID",
+      "params": [
+        "r",
+        "s"
+      ],
+      "python": "r['o'] < s['o']",
+      "records": [],
+      "scalars": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Lt(Index(m, i), Index(m, j))",
+      "maps": [
+        "m"
+      ],
+      "name": "ordering a value of a map whose values hold an ID",
+      "params": [
+        "i",
+        "j"
+      ],
+      "python": "m[i] < m[j]",
+      "records": [],
+      "tells": true,
+      "valued": [
+        "m"
+      ]
+    },
+    {
+      "fields": [],
+      "go": "Lt(Index(m, i), Index(m, j))",
+      "maps": [
+        "m"
+      ],
+      "name": "ordering a value of a map whose values hold none",
+      "params": [
+        "i",
+        "j"
+      ],
+      "python": "m[i] < m[j]",
+      "records": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Lt(i, j)",
+      "maps": [],
+      "name": "ordering an ID",
+      "params": [
+        "i",
+        "j"
+      ],
+      "python": "i < j",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Lt(Field(Index(m, i), \"x\"), Int(3))",
+      "maps": [
+        "m"
+      ],
+      "name": "ordering what a map holds of an ID",
+      "params": [
+        "i"
+      ],
+      "python": "m[i].x < 3",
+      "records": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Sorted(i, nil, false)",
+      "maps": [],
+      "name": "sorting the IDs",
+      "params": [
+        "i"
+      ],
+      "python": "sorted(i)",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Eq(Min(Keys(m)), i)",
+      "maps": [
+        "m"
+      ],
+      "name": "the least key of a map",
+      "params": [
+        "i"
+      ],
+      "python": "min(m) == i",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Eq(Min(Tup(Down(i, Int(2)), Int(1))), Int(0))",
+      "go_defs": "func Down(i, n *value.Value) *value.Value {\n\tif Eq(n, Int(0)) {\n\t\treturn Int(0)\n\t}\n\treturn Down(i, Sub(n, Int(1)))\n}",
+      "maps": [],
+      "name": "the least of a recursion that counts",
+      "params": [
+        "i"
+      ],
+      "python": "min((Down(i, 2), 1)) == 0",
+      "python_defs": "def Down(i, n):\n    return 0 if n == 0 else Down(i, n - 1)\n",
+      "records": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Eq(Min(Tup(Back(i, Int(2)), j)), i)",
+      "go_defs": "func Back(i, n *value.Value) *value.Value {\n\tif Eq(n, Int(0)) {\n\t\treturn i\n\t}\n\treturn Back(i, Sub(n, Int(1)))\n}",
+      "maps": [],
+      "name": "the least of a recursion that gives the ID back",
+      "params": [
+        "i",
+        "j"
+      ],
+      "python": "min((Back(i, 2), j)) == i",
+      "python_defs": "def Back(i, n):\n    return i if n == 0 else Back(i, n - 1)\n",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Eq(Min(Tup(Field(r, \"n\"), Sub(Spare(m, i), Sum(Each(Values(m), func(y *value.Value) *value.Value { return Field(y, \"n\") }))))), Int(0))",
+      "go_defs": "func Spare(m, i *value.Value) *value.Value {\n\treturn Sub(Int(3), Sum(Each(Where(Values(m), func(r *value.Value) bool { return In(i, m) }), func(r *value.Value) *value.Value { return Field(r, \"n\") })))\n}",
+      "maps": [
+        "m"
+      ],
+      "name": "the least of what a definition counts of an ID",
+      "params": [
+        "i",
+        "r"
+      ],
+      "python": "min((r['n'], Spare(m, i) - sum(y['n'] for y in m.values()))) == 0",
+      "python_defs": "def Spare(m, i):\n    return 3 - sum(r['n'] for r in m.values() if i in m)\n",
+      "records": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Tup(Int(Len(Str(\"a\"))), Int(Len(Str(\"b\"))))",
+      "maps": [],
+      "name": "the length of a constant",
+      "params": [],
+      "python": "(len('a'), len('b'))",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Lt(Int(Len(s)), Int(3))",
+      "maps": [],
+      "name": "the length of a set of IDs",
+      "params": [
+        "s"
+      ],
+      "python": "len(s) < 3",
+      "records": [],
+      "scalars": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "Lt(Int(Len(i)), Int(3))",
+      "maps": [],
+      "name": "the length of an ID",
+      "params": [
+        "i"
+      ],
+      "python": "len(i) < 3",
+      "records": [],
+      "tells": true,
+      "valued": []
+    },
+    {
+      "fields": [],
+      "go": "at(Index(m, k), \"s1\", \"s2\")",
+      "maps": [
+        "m"
+      ],
+      "name": "the state of an entry of a map keyed by IDs",
+      "params": [
+        "k"
+      ],
+      "python": "at(m[k], 's1', 's2')",
+      "records": [
+        "m"
+      ],
+      "tells": false,
+      "valued": [
+        "m"
+      ]
+    },
+    {
+      "fields": [],
+      "go": "At(Index(m, k), \"s1\")",
+      "maps": [
+        "m"
+      ],
+      "name": "the state of an entry, by csdf/bmc/spec",
+      "params": [
+        "k"
+      ],
+      "python": "at(m[k], 's1')",
+      "records": [
+        "m"
+      ],
+      "tells": false,
+      "valued": [
+        "m"
+      ]
+    },
+    {
+      "fields": [],
+      "go": "Eq(Union(s, t), t)",
+      "maps": [],
+      "name": "the union of sets of IDs",
+      "params": [
+        "s",
+        "t"
+      ],
+      "python": "s | t == t",
+      "records": [],
+      "scalars": [],
+      "tells": false,
+      "valued": []
+    },
+    {
+      "name": "ordering a field when no table of fields is given",
+      "python": "r['n'] < 3",
+      "go": "Lt(Field(r, \"n\"), Int(3))",
+      "params": [
+        "r"
+      ],
+      "maps": [],
+      "valued": [],
+      "records": [],
+      "scalars": [],
+      "tells": true
+    },
+    {
+      "name": "ordering a value of a map when nothing says which maps' values hold an ID",
+      "python": "m[i] < 3",
+      "go": "Lt(Index(m, i), Int(3))",
+      "params": [
+        "i"
+      ],
+      "maps": [
+        "m"
+      ],
+      "fields": [],
+      "records": [],
+      "tells": true
+    },
+    {
+      "name": "the length of a param when nothing says which params are IDs",
+      "python": "len(s) < 3",
+      "go": "Lt(Int(Len(s)), Int(3))",
+      "params": [
+        "s"
+      ],
+      "maps": [],
+      "fields": [],
+      "valued": [],
+      "records": [],
+      "tells": true
+    },
+    {
+      "name": "a key in a field when nothing says which fields are IDs",
+      "python": "'id' in r['u']",
+      "go": "In(Str(\"id\"), Field(r, \"u\"))",
+      "params": [
+        "r"
+      ],
+      "maps": [],
+      "fields": [
+        "u"
+      ],
+      "valued": [],
+      "records": [],
+      "scalars": [],
+      "tells": true
+    },
+    {
+      "name": "a key in a field of a table that says it holds IDs",
+      "python": "'id' in r['u']",
+      "go": "In(Str(\"id\"), Field(r, \"u\"))",
+      "params": [
+        "r"
+      ],
+      "maps": [],
+      "fields": [
+        "u"
+      ],
+      "scalar_fields": [],
+      "valued": [],
+      "records": [],
+      "scalars": [],
+      "tells": false
+    }
+  ],
+  "functions": [
+    {
+      "go": "func(args ...*value.Value) bool { return Eq(Code(args[0]), Int(97)) }",
+      "go_defs": "func Code(i *value.Value) *value.Value {\n\treturn Int(int64(i.Str()[0]))\n}",
+      "kinds": [
+        "scalar"
+      ],
+      "name": "calling a definition that reads the code of an ID",
+      "python": "lambda k: Code(k) == 97",
+      "python_defs": "def Code(i):\n    return ord(i)\n",
+      "tells": true
+    },
+    {
+      "go": "func(args ...*value.Value) bool { return Lt(Int(Len(args[0])), Int(3)) }",
+      "kinds": [
+        "map"
+      ],
+      "name": "counting a map",
+      "python": "lambda m: len(m) < 3",
+      "tells": false
+    },
+    {
+      "go": "func(args ...*value.Value) bool { return In(args[1], args[0]) }",
+      "kinds": [
+        "map",
+        "scalar"
+      ],
+      "name": "looking an ID up in a map",
+      "python": "lambda m, k: k in m",
+      "tells": false
+    },
+    {
+      "go": "func(args ...*value.Value) bool { return Lt(args[0], Str(\"c\")) }",
+      "kinds": [
+        "scalar"
+      ],
+      "name": "ordering an ID",
+      "python": "lambda k: k < 'c'",
+      "tells": true
+    },
+    {
+      "go": "func(args ...*value.Value) bool { return Lt(args[0], Int(3)) }",
+      "kinds": [
+        "",
+        "scalar"
+      ],
+      "name": "ordering what holds no ID",
+      "python": "lambda n, k: n < 3",
+      "tells": false
+    },
+    {
+      "go": "func(args ...*value.Value) bool { return Lt(Sum(Each(Values(args[0]), func(r *value.Value) *value.Value { return Field(r, \"n\") })), Int(3)) }",
+      "kinds": [
+        "map"
+      ],
+      "name": "summing a field of the values of a map",
+      "python": "lambda m: sum(r['n'] for r in m.values()) < 3",
+      "tells": false
+    }
+  ],
+  "groups": [
+    [
+      "a",
+      "b"
+    ]
+  ]
+}
