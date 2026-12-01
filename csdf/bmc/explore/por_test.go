@@ -35,13 +35,7 @@ func TestIndependentAtIsTheMapsWhoseInstancesMoveAlone(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			m := loadTestdata(t, "TICKETS")
-			updated := map[string]bool{}
-			for _, g := range tc.checks.Ghosts {
-				for e := range g.Updates {
-					updated[e] = true
-				}
-			}
-			po, err := newPartialOrder(m, tc.checks, updated)
+			po, err := newPartialOrder(m, tc.checks)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -61,7 +55,7 @@ func TestIndependentAtIsTheMapsWhoseInstancesMoveAlone(t *testing.T) {
 }
 
 func TestNewPartialOrderRefusesAPropertyThatReadsAnyName(t *testing.T) {
-	_, err := newPartialOrder(loadTestdata(t, "TICKETS"), glue.Checks{Invariants: []glue.Invariant{{Name: "i"}}}, nil)
+	_, err := newPartialOrder(loadTestdata(t, "TICKETS"), glue.Checks{Invariants: []glue.Invariant{{Name: "i"}}})
 	var unknown *UnknownReadsError
 	if !errors.As(err, &unknown) {
 		t.Errorf("got %v, want an UnknownReadsError", err)

@@ -136,7 +136,7 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 		}
 	}
 	if opts.POR {
-		po, err := newPartialOrder(m, checks, w.updated)
+		po, err := newPartialOrder(m, checks)
 		if err != nil {
 			return nil, err
 		}
@@ -147,17 +147,23 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 
 // walkOver is the walk of m over the values of ts, unchecked.
 func walkOver(m *Model, checks glue.Checks, side Side, opts Options, ts typeSet) *walk {
-	updated := map[string]bool{}
-	for _, g := range checks.Ghosts {
-		for e := range g.Updates {
-			updated[e] = true
-		}
-	}
+	updated := ghostEvents(checks)
 	ev := &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, opts.Env, ts.carrier, m.seen), carrier: ts.carrier, familyAt: m.familyAt}
 	return &walk{
 		m: m, side: side, checks: checks, max: opts.MaxStates, updated: updated, env: opts.Env, types: ts, ev: ev,
 		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()), leftOut: map[string]bool{},
 	}
+}
+
+// ghostEvents are the events on which checks updates a ghost.
+func ghostEvents(checks glue.Checks) map[string]bool {
+	out := map[string]bool{}
+	for _, g := range checks.Ghosts {
+		for e := range g.Updates {
+			out[e] = true
+		}
+	}
+	return out
 }
 
 // UndeclaredError is Options.Env giving functions the checks module's

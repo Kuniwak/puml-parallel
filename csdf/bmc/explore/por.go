@@ -30,12 +30,12 @@ type partialOrder struct {
 	independent map[string]map[string]map[int]string
 }
 
-func newPartialOrder(m *Model, checks glue.Checks, updated map[string]bool) (*partialOrder, error) {
+func newPartialOrder(m *Model, checks glue.Checks) (*partialOrder, error) {
 	reads, err := propertyReads(checks, "partial-order reduction")
 	if err != nil {
 		return nil, err
 	}
-	return &partialOrder{m: m, reads: reads, updated: updated, independent: map[string]map[string]map[int]string{}}, nil
+	return &partialOrder{m: m, reads: reads, updated: ghostEvents(checks), independent: map[string]map[string]map[int]string{}}, nil
 }
 
 // independentAt are the maps whose instances move independently in the
