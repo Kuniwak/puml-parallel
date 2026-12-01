@@ -48,6 +48,7 @@ var examples = map[string]example{
 	"tickets":              {diagram: "TICKETS", checks: "csdf/bmc/explore/testdata/tickets/tickets_checks.py"},
 	"tickets_watched":      {diagram: "TICKETS", checks: "csdf/bmc/explore/testdata/tickets/tickets_watched_checks.py"},
 	"inputs":               {diagram: "INPUTS", checks: "examples/bmc/inputs/checks.py"},
+	"candidates":           {diagram: "CANDIDATES", checks: "examples/bmc/candidates/checks.py"},
 	"bound":                {diagram: "BOUND", checks: "csdf/bmc/explore/testdata/bound/bound_checks.py"},
 	"lanes":                {diagram: "LANES", checks: "csdf/bmc/explore/testdata/lanes/lanes_checks.py"},
 	"joined":               {diagram: "JOINED", checks: "csdf/bmc/explore/testdata/joined/joined_checks.py"},

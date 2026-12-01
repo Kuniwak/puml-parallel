@@ -108,8 +108,9 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfAnInputFunctionInPython(t *testing.
 	// Each of testdata is an example of csdf/bmc/explore/testdata in the
 	// Go glue: its source, and the example's diagram and checks module.
 	examples := map[string]struct{ source, diagram, checks string }{
-		"lanes":    {"LANES.puml", "csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py"},
-		"promoted": {"INPUTS.puml", "csdf/bmc/explore/testdata/INPUTS.json", "examples/bmc/inputs/checks.py"},
+		"lanes":      {"LANES.puml", "csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py"},
+		"promoted":   {"INPUTS.puml", "csdf/bmc/explore/testdata/INPUTS.json", "examples/bmc/inputs/checks.py"},
+		"candidates": {"CANDIDATES.puml", "csdf/bmc/explore/testdata/CANDIDATES.json", "examples/bmc/candidates/checks.py"},
 	}
 	python, err := exec.LookPath("python3")
 	if err != nil {

@@ -191,7 +191,10 @@ by a `CSDF-INPUTS` line, is a function of the definitions of that name,
 as in csdfbmc.python_glue. It takes the values of the inputs of its
 `@inputs`, each term evaluated: the state variables of the edge's
 source, in declaration order, or, promoted, the variables of the instance
-the received ID names (`m[k].n`). It returns the collection of its
+the received ID names (`m[k].n`); of a global diagram, the state
+variables of the promoted model, its maps, each instance in them only as
+its observation (`value.Instance`, docs/PROMOTION.md, Observations), so
+that `At(Index(boxes, b), "empty")` tells where it is. It returns the collection of its
 valuations, each a collection of the values of the fields it gives, in
 the order the line lists them:
 
