@@ -27,6 +27,26 @@ func FromEncoded(data []byte) (*Value, error) {
 	return v, nil
 }
 
+// DecodeIn is the value data, JSON as WriteJSON writes a value, encodes
+// among values, the values of its type: the one whose encoding reads back
+// as data does, so that an array is read as the set it encodes; data as
+// FromEncoded reads it when none does (csdfbmc.values.decode). Values are
+// told apart by kind (Equal).
+func DecodeIn(values []*Value, data []byte) (*Value, error) {
+	v, err := FromEncoded(data)
+	if err != nil {
+		return nil, fmt.Errorf("value.DecodeIn: %w", err)
+	}
+	for _, x := range values {
+		var b strings.Builder
+		WriteJSON(&b, x)
+		if y, err := FromEncoded([]byte(b.String())); err == nil && Equal(y, v) {
+			return x, nil
+		}
+	}
+	return v, nil
+}
+
 func fromEncoded(w any) (*Value, error) {
 	switch w := w.(type) {
 	case nil:

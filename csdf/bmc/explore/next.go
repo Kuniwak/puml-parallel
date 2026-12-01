@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
@@ -98,27 +97,15 @@ func DecodeValues(m *Model, checks glue.Checks, sid string, values []json.RawMes
 	}
 	out := make([]*value.Value, len(values))
 	for i, data := range values {
-		v, err := value.FromEncoded(data)
+		var members []*value.Value
+		if d := checks.Types[m.types[names[i]]].Domain; d.Values != nil {
+			members = *d.Values
+		}
+		v, err := value.DecodeIn(members, data)
 		if err != nil {
 			return nil, fmt.Errorf("explore.DecodeValues: %s: %w", names[i], err)
 		}
-		out[i] = memberEncodedAs(checks.Types[m.types[names[i]]].Domain, v)
+		out[i] = v
 	}
 	return out, nil
-}
-
-// memberEncodedAs is the value of d whose encoding reads back as v, or v
-// when d lists none.
-func memberEncodedAs(d glue.Domain, v *value.Value) *value.Value {
-	if d.Values == nil {
-		return v
-	}
-	for _, x := range *d.Values {
-		var b strings.Builder
-		value.WriteJSON(&b, x)
-		if y, err := value.FromEncoded([]byte(b.String())); err == nil && value.Equal(y, v) {
-			return x
-		}
-	}
-	return v
 }

@@ -39,3 +39,25 @@ func TestFromEncodedRefusesWhatIsNoJSONValue(t *testing.T) {
 		})
 	}
 }
+
+func TestDecodeInReadsAValueAsTheMemberWithTheSameEncoding(t *testing.T) {
+	cases := []struct {
+		name   string
+		values []*Value
+		text   string
+		want   *Value
+	}{
+		{"a set, given as an array", []*Value{Set(Int(1), Int(2))}, `[1, 2]`, Set(Int(1), Int(2))},
+		{"an array no member encodes", []*Value{Set(Int(1))}, `[1, 2]`, Tuple(Int(1), Int(2))},
+		{"a float among integers", []*Value{Int(1)}, `1.0`, float(1)},
+		{"no members listed", nil, `[1]`, Tuple(Int(1))},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := DecodeIn(c.values, []byte(c.text))
+			if err != nil || !Equal(got, c.want) || got.Kind() != c.want.Kind() {
+				t.Errorf("DecodeIn(%s) = %v, %v; want %v", c.text, got, err, c.want)
+			}
+		})
+	}
+}
