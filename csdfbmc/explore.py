@@ -192,8 +192,8 @@ class _Plan:
     depth of the levels it reads, the place of its conjunct in the guard,
     the Bind it makes or None), in the guard's order. inside: how many
     leading steps the product asks. rest: the conjuncts of the guard none
-    of those steps asks, in the guard's order, the caller's. shapes: the shape of the records of
-    each field equalities bind parts of, a tuple of (key, the shape of the
+    of those steps asks, in the guard's order, the caller's. shapes: the
+    shape of the records of each field equalities bind parts of, a tuple of (key, the shape of the
     part when it is a record whose parts range or are bound one by one,
     None otherwise), in the order of the keys. last_part: the place of the last
     equality binding a part of each such field. ranged: each field that
@@ -757,8 +757,8 @@ class Explorer:
 
     def _guarded_offers(self, state: State, e: Edge, plan: "_Plan", tally: GuardTally):
         """The values of the fields e receives that the steps the product
-        asks hold of, in the order of the product of the values the fields range over (plan). The
-        steps of the conjuncts that read only the levels before the last,
+        asks hold of, in the order of the product of the values the fields
+        range over (plan). The steps of the conjuncts that read only the levels before the last,
         and those up to the last that binds, are asked as pruned_product
         asks them; values they reject are dropped with every value of the
         later levels. The rest of the guard, plan.rest, is the caller's."""

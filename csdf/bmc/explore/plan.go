@@ -45,8 +45,8 @@ type level struct {
 // (csdfbmc/explore.py, _Plan): the levels of the product, in the event's
 // order; the steps of the guard and how many leading ones the product
 // asks; the conjuncts of the guard none of those steps asks, in the
-// guard's order, which are the caller's; the shape of the records of each field whose parts are bound or
-// range one by one; the place of the last equality binding a part of each
+// guard's order, which are the caller's; the shape of the records of each
+// field whose parts are bound or range one by one; the place of the last equality binding a part of each
 // field; each field whose record is made of the parts that range, with its
 // shape; and what draws levels from a map.
 type plan struct {
@@ -566,8 +566,7 @@ func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs, bound, befo
 // offers gives yield the values of the fields e receives from the state
 // sid holding vars, in the order of the product of the values the fields
 // range over, those the leading steps of the guard reject dropped
-// (csdfbmc/explore.py, _guarded_offers); the guard from the place
-// p.rest is the caller's.
+// (csdfbmc/explore.py, _guarded_offers); p.rest is the caller's.
 func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(params map[string]*value.Value) (bool, error)) error {
 	groups := map[int][][2]int{}
 	for j, s := range p.steps[:p.inside] {
