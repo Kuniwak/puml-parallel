@@ -210,6 +210,23 @@ test("a group of the list the user opened stays as it is while the checker tells
   assert.equal(summary.isConnected, true);
 });
 
+test("a group of the list counts the transitions the checker has not refused among all it holds, faint when it refused them all", async () => {
+  // Setup
+  const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg", {
+    args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"], beforeParse: checkerSayingNone,
+  });
+  await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
+
+  // Execute
+  await page.click(page.byId("suggestion-0"));
+  const group = () => page.doc.querySelector("[data-part=controls] .groups > details.group");
+  await waitFor(() => group() && /^0\//.test(group().querySelector("summary .count").textContent), "every transition refused", { window: page.window });
+
+  // Assert
+  assert.match(group().querySelector("summary .count").textContent, /^0\/[1-9]\d*$/);
+  assert.equal(group().classList.contains("refused"), true);
+});
+
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
   args: ["-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
 }];

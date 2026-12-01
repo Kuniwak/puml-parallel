@@ -162,6 +162,7 @@
     // the list, and the groups the user opened or closed, as they are.
     function redrawChoice(tr) {
       for (const item of part("controls").querySelectorAll('[data-transition="' + tr.index + '"]')) item.replaceWith(choiceButton(tr));
+      for (const box of part("controls").querySelectorAll("details.group")) countGroup(box);
     }
 
     function hover(tr) {
@@ -230,9 +231,11 @@
       const open = forceOpen || (remembered !== undefined ? remembered : outer <= OPEN_LIMIT);
       const body = el("div", { class: "group-body" });
       const box = el("details", { class: "group" }, [
-        el("summary", null, [typeof summary === "string" ? el("span", { text: summary }) : summary, el("span", { class: "count", text: t("controls.count", { n: transitions.length }) })]),
+        el("summary", null, [typeof summary === "string" ? el("span", { text: summary }) : summary, el("span", { class: "count" })]),
         body,
       ]);
+      held.set(box, transitions);
+      countGroup(box);
       let filled = false;
       const fillOnce = () => { if (!filled) { filled = true; fill(body); } };
       // Opening the group here fires a toggle too, later: that one is not
@@ -246,6 +249,22 @@
         if (box.open && onOpen) onOpen();
       });
       return box;
+    }
+
+    // held are the transitions each group of the list holds.
+    const held = new WeakMap();
+
+    // countGroup says in box's summary how many transitions it holds and,
+    // when the page suggests values, how many of them the checker has not
+    // refused; a group whose every transition is refused is marked so.
+    function countGroup(box) {
+      const transitions = held.get(box);
+      const open = transitions.filter((tr) => !admitsNone(tr)).length;
+      const count = box.querySelector(":scope > summary > .count");
+      count.textContent = sess.suggesting
+        ? t("controls.countAdmitted", { n: open, total: transitions.length })
+        : t("controls.count", { n: transitions.length });
+      box.classList.toggle("refused", sess.suggesting && open === 0);
     }
 
     function renderTransitionGroups(list, transitions) {
@@ -264,8 +283,8 @@
       if (shown.length === 0) { list.appendChild(el("p", { class: "hint", text: t("controls.noMatch") })); return; }
       const { byMap, own } = groupTransitions(shown);
       for (const [map, edges] of byMap) {
-        const held = [...new Set([...edges.values()].flatMap((g) => g.transitions))];
-        list.appendChild(groupBox("map:" + map, map, held, (body) => {
+        const inMap = [...new Set([...edges.values()].flatMap((g) => g.transitions))];
+        list.appendChild(groupBox("map:" + map, map, inMap, (body) => {
           const sources = [...edges.values()].map((g) => g.move.src);
           for (const [edge, group] of edges) {
             // A group is named by where it leaves from, and by where it goes
@@ -274,7 +293,7 @@
             const name = shared ? moveName(group.move) : tNodes("moves.from", { src: stateChip(localStateLabel(map, group.move.src)) });
             body.appendChild(groupBox("edge:" + map + "/" + edge, name, group.transitions, (inner) => {
               for (const tr of group.transitions) inner.appendChild(choiceButton(tr));
-            }, narrowed && edges.size === 1, held.length));
+            }, narrowed && edges.size === 1, inMap.length));
           }
         }, narrowed, transitions.length, () => showBlocks([map])));
       }
