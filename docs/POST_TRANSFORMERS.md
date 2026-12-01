@@ -2,6 +2,8 @@ Post transformers
 =================
 
 Status: proposed. This is a design record; nothing here is implemented.
+The section "Received-field generators" is a proposal pending the
+maintainer's decision; the rest records decisions taken.
 
 
 Context
@@ -17,301 +19,342 @@ write a post the tools can walk efficiently: `@eq(n', $n + 1)` determines
 
 The goal is that an author writes clauses in the glue's language only. The
 builtins are to be deprecated later; removing them is a major release.
-Predicate posts stay supported. Guards stay predicates, written in the glue's
-language: they only filter.
+Predicate posts stay supported and keep their meaning exactly. Guards stay
+predicates, written in the glue's language: they only filter.
 
 A post is the place where the builtins earn their keep. They tell the tools
-which values after the step a post allows without enumerating a type
-(Q5), and their free names give the information the optimisations need
-(Q1–Q4). This record proposes how a post written as a glue function keeps
-both.
-
-One observation shapes the proposal. A post atom of protocol 3 is already
-a function: `post` sends the values of its arguments before the step and
-receives, per list, the lists of values of its primed arguments the atom
-allows (csdfbmc/protocol.py). The Go glue's post atom
-`In(Tup($x', $y'), e)` is a function from the arguments `e` reads to a list
-of pairs (docs/GO_GLUE.md, Post atoms). What is missing is not the
-mechanism but a shape an author can write without the builtins, a rule for
-the variables a post does not write, a definition of how such posts
-compose, and a way to keep the optimisations precise.
+which values after the step a post allows without enumerating a type (Q5),
+and their free names give the information the optimisations need
+(Q1–Q4). This record proposes a second kind of post, written as a glue
+function, and how it keeps both.
 
 
 Decision
 --------
 
+### Two modes
+
+A model is in one of two **post modes**, never both:
+
+- **predicate mode**, the default: every post is a predicate, as today;
+- **transformer mode**: every post is a transformer (below).
+
+Guards are predicates in both modes.
+
+The mode is chosen by a command-line option of every tool that reads or
+writes clauses (csdfparallel, csdfpromote, csdfhide, csdfbmc, the Go
+walk, the obligation generators), `-post-mode predicate|transformer`, and
+recorded in the CSDF a tool produces as a directive line,
+`' CSDF-POST-MODE transformer`. A tool reading a CSDF whose recorded mode
+differs from its option, or two operands of a composition recording
+different modes, refuses with exit 2, naming both. A CSDF recording no mode
+is in predicate mode, so every existing diagram stays as it is. Recording
+the mode makes it part of the representation (P12): a composing tool and
+the checker cannot read one post in two ways.
+
 ### Transformers
 
-A **transformer** is a post atom whose meaning is a function from the
-values it reads to the list of values it writes:
+A **transformer** is a post that is a function from the state before the
+step to the list of complete states after it:
 
-    T : (r₁, …, rₘ) ↦ [(w₁′, …, wₙ′), …]
+    T : (x, f) ↦ [x′₁, x′₂, …]
 
-- Its **reads** R = {r₁, …, rₘ} are its unprimed arguments: state variables
-  before the step, received fields, and paths into them (`${m[k]}`,
-  `${m[k].f}`), as holes are today.
-- Its **writes** W = {w₁, …, wₙ} are its primed arguments: state
-  variables after the step and sent fields.
-- It returns a finite list. The empty list allows no successor: the step is
-  not taken, as an empty post is today. A duplicate in the list is one
-  successor.
+- x is the valuation of every state variable of the process whose post it
+  is: the diagram, or the local diagram for a promoted family (below);
+  f is the valuation of the event's received fields.
+- Each x′ᵢ is a valuation of every state variable of that process, and of
+  the sent fields the transformer gives (Fields, below). Nothing is left
+  out: a variable the step leaves alone is copied by the transformer, and
+  a variable meant to take any value of its type is enumerated by the
+  transformer over that type.
+- The list is finite. The empty list allows no successor: the step is not
+  taken. A duplicate is one successor.
 
-The tools pass a transformer only its reads and keep only its writes. What
-a transformer reads and writes is thus its signature, enforced by
-construction: a transformer cannot read a variable it is not given, nor
-change one it does not return.
+Its meaning is exactly the set it returns:
 
-Its meaning, as every post's, is a set of pairs of valuations:
+    ⟦T⟧ = { ((x, f), x′) | x′ ∈ T(x, f) }
 
-    ⟦T⟧ = { (x, x′) | (x′|W) ∈ T(x|R) }
+There is no frame rule: no tool adds a value the transformer did not
+return, and no variable ranges unless the transformer enumerates it.
 
-with x|R the restriction of x to R. A transformer says nothing of the
-variables outside W; the frame rule below says what they are.
+To enumerate a type, a glue offers a helper returning the values of a type
+of TYPES, as the checker enumerates them today (its samples, where TYPES
+gives a sample): `TypeValues("T")` in csdf/bmc/spec for the Go glue, and
+`type_values("T")` in the Python glue. A transformer that leaves `z` free
+over `T` returns one state per value of `TypeValues("T")`.
 
-An author writes a transformer as one atom of the glue's language whose
-primed holes are on the left and whose body is any expression of the glue:
-`Tup($x', $y') = Step($x, $amount)` for a single successor,
-`Tup($x', $y') in Steps($x, $amount)` for several, spelt in each glue as
-that glue spells a post atom today. No builtin is needed to write one.
+An author writes a transformer as one glue function per edge, for example
+in the Go glue
 
-### The frame rule
+```go
+func Step(s State, f Fields) []State {
+	t := s.Copy()
+	t.Set("count", Add(s.Get("count"), f.Get("delta")))
+	return []State{t}
+}
+```
 
-A variable of the state that no conjunct of a post writes keeps its value
-when the post holds at least one transformer: the tools add `x′ = x` for
-it, a fact they state without a clause language (P7). A post of predicates
-only keeps today's rule, under which such a variable ranges over its type,
-so no existing diagram changes meaning.
+with the names of the Go glue's own helpers settled when it is
+implemented. No builtin is needed to write one.
 
-The frame is added to the post as a whole, after composition (below), never
-to a transformer alone: two transformers writing different variables would
-otherwise each freeze what the other writes.
+### Values and their equality
 
-### Composition
+Values are those of protocol 3 and keep their kinds
+(docs/CLAUSE_DESIGN.md, Literals). Two values are **equal** when they are
+of one kind and equal in it: `1`, `true` and `1.0` are three values; two
+tuples are equal when they are of one length and equal position by
+position; two sets, or two maps, are equal when they hold equal elements,
+or equal keys with equal entries, whatever their order; two instances are
+equal when they are at one local state with equal observed fields. This
+is the equality of csdf/bmc/value and of csdfbmc.values, the one `@eq`
+already means. Every join below, and the dropping of duplicates, uses it.
 
-Composition and promotion conjoin posts (O1). With transformers and
-predicates in one post, conjunction is defined on their meanings, sets of
-pairs, and computed as follows.
+### Composition in transformer mode
 
-- **Transformer ∧ predicate.** The predicate filters the transformer's
-  list: (x, x′) is kept when x′|W ∈ T(x|R) and the predicate holds of x
-  and x′. A predicate that writes a variable outside W (`@eq(z', 0)`)
-  contributes that variable as today; one that only reads W after the step
-  is a filter.
-- **Transformer ∧ transformer.** The natural join of their outputs on the
-  variables both write: for T₁ writing W₁ and T₂ writing W₂, a successor
-  assigns W₁ ∪ W₂ so that its restriction to W₁ is in T₁(x|R₁) and its
-  restriction to W₂ is in T₂(x|R₂). With W₁ ∩ W₂ = ∅ the join is the
-  product; with a shared variable it keeps only the pairs that agree on
-  it, which is what conjunction of the two relations means. A transformer
-  that reads a primed variable another writes is refused: R holds only
-  values before the step, so the order of evaluation never matters.
-- The result is a transformer on W₁ ∪ W₂ whose reads are R₁ ∪ R₂, so the
-  frame rule and the composition commute: framing after conjoining equals
-  conjoining with the frame as a predicate.
+- **Guard and transformer.** The guard filters: a step from (x, f) is
+  taken to x′ when the guard holds of (x, f) and x′ ∈ T(x, f). The guard
+  reads values before the step only.
+- **Parallel composition.** The two sides' variables are named apart
+  (docs/CLAUSE_DESIGN.md, P3), so a synchronised step pairs a state after
+  the step of each side. Its successors are the natural join of the two
+  lists on the fields both sides give, by the equality above: a pair is
+  kept when they agree on every shared sent field. A field one side sends
+  and the other receives is an input of the receiving side's transformer,
+  given the sender's value; the receiver is then called per value the
+  sender returns.
+- **Hiding.** A hidden field that a side sends is projected out of the
+  join's result; one that is received ranges over its type, as the ∃ of
+  hiding does in predicate mode.
 
-Conjunction stays associative and commutative, with `true` as its unit
-(P1), because each case is the intersection of the relations.
-
-A sync merges fields by name (docs/CLAUSE_DESIGN.md, promotion): a field
-sent by two moves is written by two transformers, and the join keeps the
-values on which they agree, as two moves that send a field must send equal
-values.
-
-### Annotations for the optimisations
-
-The optimisations must never change a result. Each piece of information
-they need is given by one of three sources, in this order of preference:
-
-1. **By construction**: the signature, which the tools enforce by what they
-   pass and keep.
-2. **Derived by the glue's compiler**: a pass over the glue code, as an
-   optimising compiler's analyses, emitted with the compiled atom.
-3. **Declared by the author and checked at run time**: a declaration the
-   checker tests on every call it makes, or on samples at start.
-
-A declaration that is false is a breach of the README precondition, not a
-new failure mode: the result is implementation-defined, and every check
-below catches what it can and stops with the violation.
-
-| Information | Needed by | Source | Soundness |
-|---|---|---|---|
-| Q1 reads and writes | POR, cone of influence | the signature | by construction |
-| Q1 at entry granularity: the transformer reads and writes only `m[p]` | POR, an instance moving alone | the signature, holes `${m[p]}` and `${m'[p]}` | by construction: the tools pass the entry and write the entry back |
-| Q1 unchanged: a written variable the transformer never changes | POR, cone of influence | derived (a Go pass finding the output is the input on every path) or declared `unchanged` | a declared one is checked on every call: an output differing from its input is a precondition breach |
-| Q1 copies: `x′` is `y` | cone of influence (the copy exception) | derived or declared `copies` | checked on every call as `unchanged` is; without it y is kept in the cone, which is sound and only reduces less |
-| Q2 invariance under permutation of IDs | symmetry | the `symmetric` request of protocol 3, answered by the glue; for Go, a compile pass refusing ID literals, comparisons ordering IDs, and sorting or min/max over them, as csdfbmc.formal does for Python | the derived answer is a proof over the code; a declared one is tested at start by renaming sample inputs and comparing outputs renamed |
-| Q3 the maps it depends on | restriction | the signature | by construction |
-| Q4 narrowed types | approximation, bounded checking | the declared types of W | a value outside the type of its variable is dropped from the list, as a bound value outside its type makes a guard false (Q5) |
-| Q5 determined values | computing instead of enumerating | the transformer itself: every variable of W is determined | by definition of the transformer |
-| Q6 reads of each conjunct | pruning early | the signature | by construction |
-
-Two points follow.
-
-- Q5 becomes stronger, not weaker: a transformer determines every variable
-  it writes, where a predicate post determines only what its builtins
-  bind. A post of transformers is never enumerated.
-- The coarser a transformer's signature, the less the optimisations
-  reduce, and never the less sound. A transformer that reads the whole map
-  `m` to update `m[p]` is correct and makes the edge dependent on every
-  instance; writing its signature on `${m[p]}` restores independence.
-
-An analysis derived by a compiler pass is part of the compiled code, so it
-joins the key of the compile cache, as a lift does
-(docs/GLUE_CAPABILITIES.md, The Go glue). A glue without such a pass falls
-back to declarations or to the signature alone.
+Conjunction of two transformers on one edge of one process does not
+arise: an edge has one post. Within one process the only conjunction is
+guard and transformer, a filter.
 
 ### Promotion
 
-csdfpromote stays language-neutral: it never parses glue code. It needs to
-lift a local post to the global map (O3), create and remove instances, and
-keep the control state. With a transformer each is a change of inputs and
-outputs handled by the tools, not by the glue.
+csdfpromote stays language-neutral: it never parses glue code. With a
+transformer each of its tasks is a change of the inputs and outputs the
+tools handle:
 
-- **Local view in, local state out.** A local transformer reads local
-  variables x and writes x′. Promoted, it is called on the instance's local
-  view: the tools read m[id].x for each x in R and pass those values, with
-  the event's fields and, when the transformer reads it, the instance's ID
-  as one more input. It returns local values; the tools write m′[id].x
-  from them and frame every other entry of m (`@frame(m′, m, id)`, which
-  the tools state, P7). Today O3 rewrites the holes `x` to `${m[id].x}`;
-  with a transformer the substitution is on the arguments the tools pass,
-  so the atom's text is untouched in both cases.
-- **Creation.** A creation edge's transformer reads no local state (S₀
-  holds none) and returns the initial values of the state it leads to; the
-  tools insert m′[id] with them. Its reads are the event's fields.
+- **Local view in, local state out.** A local transformer is a function of
+  the local diagram's variables and the event's fields, and returns
+  complete local states. Promoted, the tools call it on instance id's
+  entry m[id], pass the instance's ID when the transformer asks for it,
+  and write each returned local state into m′[id]. The tracker writes only
+  m[id] on that instance's step (docs/CLAUSE_DESIGN.md, the tracker), so
+  every other entry is the tracker's, not the transformer's, and no frame
+  rule is involved.
+- **Creation.** A creation edge's transformer receives no local state (S₀
+  holds none) and returns complete initial states; the tools insert
+  m′[id].
 - **Removal.** The post of a deletion is dropped, as today; the tools
   remove m′[id].
 - **Control state.** `@at` is the tools' own: the position of the instance
-  in P. A transformer never reads or writes it; a global guard reads views
-  through the glue's `at`, as now.
-- **Observation.** A global clause reads what the tracker holds, the
-  observation obs(s, v). The tools compute it from the local state the
-  transformer returns; a global transformer is passed the observed map,
-  never the instance's unobserved variables.
-- **Nesting.** A promoted diagram promoted again lifts by a path of IDs,
-  `M[j].m[k]`; the tools pass and write back the entry at the path, so one
-  rule serves every depth.
+  in P. A transformer never reads or writes it; a guard reads views with
+  the glue's `at`, as now.
+- **Observation.** A global guard reads what the tracker holds, the
+  observation obs(s, v), computed by the tools from the local state.
+- **Sync.** Each local transformer is called on its own instance; their
+  results are joined on the fields they share, as in parallel composition.
+- **Controller.** A hand-written global edge's transformer returns
+  complete states of the controller's own variables; the maps are not the
+  controller's to write (docs/CLAUSE_DESIGN.md), so it is not given them
+  to return.
+- **Nesting.** A promoted diagram promoted again is addressed by a path of
+  IDs, `M[j].m[k]`; the tools pass and write back the entry at the path.
 
-A sync of moves of two instances calls each local transformer on its own
-instance's view and joins their outputs on the fields they share, as
-Composition says.
+### Fields
+
+- A **received** field (`c?x`) is an input only. A transformer returning a
+  value for it is refused.
+- A **sent** field (`c!y`) whose y is a state variable sends the value y
+  has before the step, the state the guard reads. A transformer may
+  instead give a sent field's value as an output, beside the state; that
+  field is then determined by the transformer (Q5). A sent field is given
+  one way or the other, never both: a transformer giving a field that
+  names a state variable is refused.
+
+### What the optimisations need
+
+The optimisations must never change a result. Their information comes
+from one of three sources:
+
+1. **The guards**, which stay predicates: their free names are what they
+   read (P2), as today.
+2. **A pass of the glue's compiler** over the transformer's code, as an
+   optimising compiler's analyses: the Go glue derives which variables a
+   transformer reads, which it returns unchanged on every path, and which
+   it returns as a copy of another. The result is part of the compiled
+   code and joins the key of the compile cache, as a lift does
+   (docs/GLUE_CAPABILITIES.md, The Go glue).
+3. **Declarations of the author**, `unchanged` and `copies`, checked by
+   the checker on every call it makes: an output differing from what was
+   declared stops the check with the violation.
+
+A transformer **writes** a variable when some returned state holds a value
+of it different from the one before the step; W is the set of variables it
+may write. W is never read off the transformer's interface, since it
+returns every variable: it is the complement of the variables found or
+declared unchanged. Without a pass or a declaration, W is every variable,
+which is sound and only reduces less.
+
+| Information | Used by | Source | Soundness |
+|---|---|---|---|
+| Q1 reads of a step | POR, cone of influence | the guard's free names, and the transformer's reads from the pass; without a pass every variable | the pass is a proof over the code; the fallback is conservative |
+| Q1 writes W | POR, cone of influence | the pass, or `unchanged` declared | a declaration is checked on every call |
+| Q1 at entry granularity | POR, an instance moving alone | promotion: a local transformer is given m[id] only and its result is written to m′[id] | by construction |
+| Q1 copies (`x′` is `y`) | cone of influence (the copy exception) | the pass, or `copies` declared | a declaration is checked on every call; without one y stays in the cone |
+| Q2 invariance under permutation of IDs | symmetry | the `symmetric` request of protocol 3 for the transformer; for Go, a compile pass refusing ID literals, orderings of IDs, sorting and min/max over them, as csdfbmc.formal does for Python | see below |
+| Q3 the maps a step depends on | restriction | as Q1 reads | as Q1 |
+| Q4 the types of values | bounded checking | the declared types of the variables and fields | see below |
+| Q5 determined values | computing instead of enumerating | every value a transformer returns is determined | by definition |
+| Q6 reads of each conjunct of a guard | pruning early | the guard's free names | as today |
+
+Partial-order reduction needs the reads of the guards as well as the
+transformer's, since a guard decides whether the step is enabled: an edge
+moves an instance alone only when its guard and its transformer read and
+write no more than that instance and the fields it receives.
+
+**Types (Q4).** Every value a transformer returns must be of its
+variable's or field's type. A value outside the type is a precondition
+breach, and the checker stops with an error naming the edge, the
+transformer and the value, rather than dropping the state: dropping would
+hide a fault of the transformer as a step not taken.
+
+**Symmetry (Q2).** Declaring a type SYMMETRIC while a transformer tells two
+of its IDs apart breaches the precondition, and the result is then
+implementation-defined. The checker refuses the declaration where the
+`symmetric` answer or the compile pass shows a transformer telling IDs
+apart, and otherwise tests it when it starts, by renaming sample inputs and
+comparing the outputs renamed; that test catches what it can and is no
+proof.
+
+These follow the README precondition: a transformer is pure and raises
+nothing; a breach has an implementation-defined result, and the checks
+above catch what they can.
 
 ### Protocol
 
-No request is added for evaluation: a transformer is called with `post`
-of protocol 3, its ATOM's holes being its reads and its primed arguments
-its writes, and the answer is the list of lists of values of W. The Go
-glue compiles it in process, as it compiles post atoms now
-(docs/GO_GLUE.md, Post atoms).
+A transformer is asked with one optional request of protocol 3, answered
+by a glue whose hello supports it:
 
-Values keep their kinds (docs/CLAUSE_DESIGN.md, Literals) in both
-directions. An instance read whole reaches a transformer as
-`value.Instance`, as now; a transformer that writes a local state returns
-plain values of its variables, never an instance, since the control state
-and the views are the tools'.
+```
+{"op": "transform", "edge": NAME, "values": [[VALUE, ...], ...]}
+-> {"results": [[[VALUE, ...], ...], ...]}
+```
 
-Fields:
-
-- A **received** field (`c?x`) is an input only. A transformer whose W
-  holds a received field is refused: the environment chooses the value,
-  and a post may filter it only as a predicate does.
-- A **sent** field (`c!y`) may be in W: the transformer gives the value
-  sent, which is then determined (Q5), not enumerated. A sent field no
-  conjunct writes is the value its variable has at the step, as today.
-
-What is added to the protocol is optional, so the protocol stays 3:
-
-- `"supports": ["analysis"]` in hello, and a request
-  `{"op": "analysis", "atom": ATOM}` →
-  `{"unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}`, the
-  primed arguments the glue's pass found unchanged and the copies it found.
-  A glue not answering it gives the signature only. The Go glue answers it
-  at compile time.
-- The declarations `unchanged` and `copies`, written by the author beside
-  the atom, in the diagram's syntax for directives (docs/SYNTAX.md), with
-  the same meaning as the answer.
+`values` gives, per call, the state variables of the process in the order
+of its declaration, then the received fields of the event in order. A
+result is, per call, the list of complete states after the step, each
+the state variables in that order, then the sent fields the transformer
+gives in order. The Go glue compiles transformers in process and makes no
+request (docs/GO_GLUE.md, Compilation). An optional request
+`{"op": "analysis", "edge": NAME}` → `{"reads": [INDEX, ...],
+"unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}` gives the
+result of the glue's pass; the Go glue answers it at compile time.
 
 ### Proofs
 
 The meaning stays a set of pairs of valuations. For proofs a transformer is
-declared as a function to sets, and the atom as membership:
+declared as a function to sets of states, and the post as membership:
 
-| Target | Declaration | The atom |
+| Target | Declaration | The post |
 |---|---|---|
-| Isabelle | `consts T :: "val ⇒ … ⇒ val list set"` | `(w₁′, …, wₙ′) ∈ T r₁ … rₘ` |
-| Lean | `opaque T : Val → … → Set (List Val)` | `[w₁′, …, wₙ′] ∈ T r₁ … rₘ` |
+| Isabelle | `consts T :: "val ⇒ … ⇒ val list set"` | `[x₁′, …, xₙ′] ∈ T x₁ … xₙ f₁ … fₖ` |
+| Lean | `opaque T : Val → … → Set (List Val)` | `[x₁′, …, xₙ′] ∈ T x₁ … xₙ f₁ … fₖ` |
 
-`define` with `"atom"` and role `post` gives T's body; the set may be
-infinite, which provers handle, while the checker sees the finite list its
-glue returns. The frame rule's equalities and the joins are conjuncts the
-tools write, in the builtins of the skeleton (csdf/obligationir/isabelle,
-csdf/obligationir/lean). The agreement test of definitions compares, per
-sample before the step, the list `post` gives with the set the definition
-allows, cut to the samples of TYPES, as for any post atom
-(docs/GLUE_CAPABILITIES.md, Agreement with evaluation).
+`define` gives T's body; the set may be infinite, which provers handle,
+while the checker sees the finite list the glue returns. The agreement
+test of definitions compares, per sample before the step, the list the
+glue returns with the set the definition allows, cut to the samples of
+TYPES (docs/GLUE_CAPABILITIES.md, Agreement with evaluation). Joins of a
+composition are equalities of fields the tools write in the skeleton's
+builtins.
+
+
+Received-field generators
+-------------------------
+
+**Pending the maintainer's decision.** This section is a proposal only.
+
+Measured on a large model, almost all of the checker's work is
+enumerating the values of received fields over their types and filtering
+them by the guards; enumerating posts is under 1%. Transformers do not
+touch that cost.
+
+A **generator** is a glue function of an edge from the state before the
+step to the list of valuations of some of the edge's received fields:
+
+    G : x ↦ [f₁, f₂, …]
+
+- The guard still filters: a step is taken for a valuation G returns for
+  which the guard holds. A generator narrows nothing the guard would allow
+  only if it returns every such valuation; returning fewer is a
+  restriction of the model, which the author states by writing it.
+- A received field no generator gives ranges over its type of TYPES, as
+  today; the valuations of a generator and those ranges are combined by
+  product.
+- Two generators of one step, from two sides of a composition or two
+  instances of a sync, are joined on the fields both give, with the
+  equality above; a field one side sends and the other generates is
+  joined the same way.
+- Its meaning is a guard: the edge's guard conjoined with "f is among
+  G(x)". A prover receives it as membership in a set, as a transformer.
+- A value outside its field's type is a precondition breach, as for Q4.
+
+Questions to decide with it: whether a generator is allowed in predicate
+mode too, being a guard; whether the checker tests on samples that a
+generator returns every valuation the guard allows, to catch an accidental
+restriction; and whether it is a separate request or a part of
+`transform`.
 
 
 Consequences
 ------------
 
-- **Existing diagrams.** Unchanged in meaning: the frame rule applies only
-  to a post holding a transformer, and a post atom of today's shape already
-  is a transformer on its primed arguments. A diagram that wrote
-  `In(Tup($x', $y'), e)` and framed the rest by `@eq` keeps its meaning; the
-  `@eq` frames become redundant.
-- **Mixed diagrams.** Predicate posts and transformer posts may sit on
-  different edges, and in one post, by Composition. Promotion's generated
-  conjuncts stay builtins, stated by the tools.
-- **Version.** Every request and declaration added is optional and has a
-  default; the frame rule is new behaviour for a new shape. That is a
-  minor release. Deprecating the builtins as an author's spelling is a
+- **Existing diagrams.** Unchanged: predicate mode is the default and a
+  CSDF recording no mode is in it. Predicate posts keep their meaning
+  exactly.
+- **No mixing.** A model is all predicate posts or all transformer posts;
+  a tool refuses a mismatch between its option and a recorded mode, or
+  between operands.
+- **Version.** The option, the directive and the requests are additions
+  with a default that keeps every existing result: a minor release. An
+  older tool ignores the directive as a comment and would read a
+  transformer-mode CSDF wrongly, a break of forward compatibility, which is
+  minor too. Deprecating the builtins as an author's spelling is a
   warning, a minor release; removing them is a major one.
 - **Lift.** Lifting atoms to builtins is paused. A transformer needs no
-  lift to be determined; a lift stays useful only for a predicate post
-  whose author wants its structure read.
-- **Tools.** csdfbmc and the Go walk implement the frame rule and the join;
-  POR, cone and symmetry read the signature and the analysis instead of
-  the free names of builtins alone (O9 keeps its meaning: the free names
-  of a transformer are its signature). csdfpromote passes and writes back
-  entries; it reads no glue code.
+  lift to be determined.
+- **Tools.** Each tool gains the mode; csdfbmc and the Go walk call
+  transformers and join; POR, cone and symmetry read the guards' free names
+  and the pass or the declarations. csdfpromote passes and writes back
+  entries and reads no glue code.
 - **Proof skeletons.** Transformers become function constants to sets; the
   rest of the skeleton is unchanged.
+- **Cost for authors.** A transformer copies every variable it leaves
+  alone, and enumerates every variable it leaves free; the glue's helpers
+  are to make both short.
 
 
 Open questions
 --------------
 
-1. **Spelling of the write set.** The proposal keeps primed holes on the
-   left of the atom. Whether a glue may instead write `Step($x, $amount)`
-   returning a record, with W declared by a directive, and how that
-   directive is spelt in docs/SYNTAX.md, is not settled.
-2. **The frame rule's scope.** Framing only in posts holding a transformer
-   sets two rules side by side, against Consistency (CONTRIBUTING.md).
-   Making it the rule of every post would change existing diagrams, a
-   major release. Which, and when, is open.
-3. **Partial writes of a map entry.** A transformer writing `${m'[p].f}`
-   but not `${m'[p].g}`: whether the tools frame `g` (the frame rule at the
-   level of record parts) or the transformer must write the whole entry.
-4. **Removal written by a transformer.** Whether a local transformer may
-   say "this instance ends" by an output, instead of by an edge into S₀.
-   The proposal keeps removal an edge, which keeps the local-diagram
-   contract; an output would need a sentinel value.
-5. **Global posts reading many instances.** A global transformer reading
-   the whole map is opaque to POR; whether a signature over a quantified
-   set of entries (`${m[k]}` for every k the event names) is needed, or the
-   coarse signature is accepted.
-6. **Runtime-check cost.** Checking `unchanged` and `copies` on every call
-   compares values the walk already holds, but checking a declared
-   symmetry costs a renaming per sample. Whether it runs on every walk or
-   only under a flag is open.
-7. **Infinite or large outputs.** A transformer whose list is large, a
-   received-like choice over a type, is enumerated by the glue. Whether it
-   may return a symbolic "any of type T" for a written variable, which the
-   tools enumerate or leave to a prover, is open.
-8. **Exceptions.** A transformer that raises breaches the precondition.
-   Whether a raise of the Missing kind (an entry not there) makes the list
-   empty, as it makes a clause false, needs stating for transformers.
-9. **Order of deprecation.** Which builtins go first: `@eq`, `@in` for
-   determining values are replaced by transformers; `@at`, `@update`,
-   `@frame` and `@empty` are mostly the tools' own. Whether an author still
-   needs any of them once promotion writes them is open.
+1. **Spelling.** How an edge names its transformer in the diagram, and how
+   the declarations `unchanged` and `copies` are written
+   (docs/SYNTAX.md).
+2. **Global transformers reading many instances.** A guard or controller
+   transformer reading a whole map makes the step depend on every
+   instance; whether a finer signature is needed for POR.
+3. **Large outputs.** A transformer enumerating a large type returns a
+   large list; whether it may return a symbolic "any of type T" that the
+   tools enumerate or leave to a prover.
+4. **Missing values.** Whether a transformer reading an entry that is not
+   there returns the empty list, as such a read makes a clause false, or
+   breaches the precondition.
+5. **Sent fields after the step.** This record fixes a sent field naming a
+   state variable to its value before the step; whether predicate mode
+   means the same by "the value y has at the step" is to be confirmed, so
+   the two modes agree.
+6. **Order of deprecation.** Which builtins go first, and whether an
+   author still needs any of them once promotion writes its own.
