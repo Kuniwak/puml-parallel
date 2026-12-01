@@ -124,6 +124,7 @@ class EntryLevelsTest(unittest.TestCase):
 
 class JoinedTest(unittest.TestCase):
     def test_the_entries_agreeing_on_the_depths_both_give_by_kind(self):
+        # Setup
         tests = {
             "none": ([], [{}]),
             "one": ([((0,), [(1,), (2,)])], [{0: 1}, {0: 2}]),
@@ -134,8 +135,11 @@ class JoinedTest(unittest.TestCase):
         }
         for name, (given, want) in tests.items():
             with self.subTest(name):
-                # Execute / Assert
-                self.assertEqual(want, joined(given))
+                # Execute
+                got = joined(given)
+
+                # Assert
+                self.assertEqual(want, got)
 
 
 if __name__ == "__main__":

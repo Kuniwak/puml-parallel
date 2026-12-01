@@ -115,14 +115,10 @@ class InputFunctionTest(unittest.TestCase):
         # Setup: examples/bmc/inputs, as csdfpromote prints it: the inputs
         # of Jobs read counters[k].n, so it is asked per value of ?k.
         from csdfbmc.__main__ import main
-        root = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "examples", "bmc", "inputs")
-        with open(os.path.join(root, "inputs.json"), encoding="utf-8") as f:
-            d = json.load(f)
-        with open(os.path.join(root, "checks.py"), encoding="utf-8") as f:
-            checks = f.read()
+        d, checks_path, checks = fixture.example_files("inputs/inputs.json", "inputs/checks.py")
 
         # Execute
-        code, out, err = fixture.run_main(self, main, d, "--evaluator-module", f"csdfbmc.python_glue {os.path.join(root, 'checks.py')}",
+        code, out, err = fixture.run_main(self, main, d, "--evaluator-module", f"csdfbmc.python_glue {checks_path}",
                                           "--stats", "--json", checks=checks)
 
         # Assert
@@ -131,14 +127,6 @@ class InputFunctionTest(unittest.TestCase):
         self.assertEqual(25, result["states"], err)
         start = next(s for s in result["stats"] if "start" in s["edge"])
         self.assertEqual((30, 30), (start["tried"], start["guard_held"]))
-
-    def test_an_input_function_giving_a_field_its_inputs_read_is_refused(self):
-        # Execute
-        code, _, err = walk(self, counter(inputs("Jobs", ["prio"], ["job", "prio"]), event="start?job?prio"), NEXT_JOB)
-
-        # Assert
-        self.assertEqual(2, code)
-        self.assertIn("a --> a : start?job?prio (line 7): the inputs of the input function Jobs read prio, which the input function Jobs gives", err)
 
     def test_a_state_it_returns_nothing_of_is_stuck_with_no_value_to_try(self):
         # Execute

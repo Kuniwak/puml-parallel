@@ -431,10 +431,54 @@ func TestReadPromotionRefuses(t *testing.T) {
 	}
 }
 
+// ordering: MAKE creates it at w, counting n from 0; ORDER?x takes x from
+// the input function Orders of n and counts it.
+const ordering = `@startuml
+state "none" as none
+state "w" as w
+w : n ; N
+[*] --> none
+none --> w : MAKE ; ; @eq(n', 0)
+' CSDF-INPUTS ORDER = Orders; 1
+w --> w : ORDER?x ; ; @eq(n', x)
+note as channels
+  channel ORDER : N
+end note
+@enduml
+`
+
+// sending: OPEN creates it at r holding x; ORDER!x sends it.
+const sending = `@startuml
+state "none" as none
+state "r" as r
+r : x ; N
+[*] --> none
+none --> r : OPEN ; ; @eq(x', 0)
+r --> r : ORDER!x
+note as channels
+  channel ORDER : N
+end note
+@enduml
+`
+
+// printedInputs is every @inputs of the guards of d, printed.
+func printedInputs(t *testing.T, d *core.Diagram) []string {
+	t.Helper()
+	var got []string
+	for _, e := range d.Edges {
+		for _, b := range clause.InputFunctions(e.Guard) {
+			s, err := clause.Print(clause.And{Conjuncts: []clause.Formula{b}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, s)
+		}
+	}
+	return got
+}
+
 func TestPromoteRefusesAnInputFunctionOnAFieldAnotherTargetOfASyncSends(t *testing.T) {
 	// Setup: a shipment takes ORDER?x from Orders; a sender sends ORDER!x.
-	local := "@startuml\nstate \"none\" as none\nstate \"w\" as w\nw : n ; N\n[*] --> none\nnone --> w : MAKE ; ; @eq(n', 0)\n' CSDF-INPUTS ORDER = Orders; 1\nw --> w : ORDER?x\nnote as channels\n  channel ORDER : N\nend note\n@enduml\n"
-	sender := "@startuml\nstate \"none\" as none\nstate \"r\" as r\nr : x ; N\n[*] --> none\nnone --> r : OPEN ; ; @eq(x', 0)\nr --> r : ORDER!x\nnote as channels\n  channel ORDER : N\nend note\n@enduml\n"
 	global := `@startuml
 state "稼働中" as running {
   state "shipments : (s : 出荷ID) ⇸ Shipment" as rs <<promote>> {
@@ -450,7 +494,7 @@ note as order
 end note
 @enduml
 `
-	p, err := ReadPromotion(global, files(map[string]string{"S.puml": local, "T.puml": sender}))
+	p, err := ReadPromotion(global, files(map[string]string{"S.puml": ordering, "T.puml": sending}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -467,8 +511,7 @@ end note
 
 func TestPromoteSubstitutesTheLocalVariablesInTheInputsOfAnInputFunction(t *testing.T) {
 	// Setup
-	local := "@startuml\nstate \"none\" as none\nstate \"w\" as w\nw : n ; N\n[*] --> none\nnone --> w : MAKE ; ; @eq(n', 0)\n' CSDF-INPUTS ORDER = Orders; 1\nw --> w : ORDER?x ; ; @eq(n', x)\nnote as channels\n  channel ORDER : N\nend note\n@enduml\n"
-	p, err := ReadPromotion(promoting("[*] --> running\n"), files(map[string]string{"S.puml": local}))
+	p, err := ReadPromotion(promoting("[*] --> running\n"), files(map[string]string{"S.puml": ordering}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -480,16 +523,7 @@ func TestPromoteSubstitutesTheLocalVariablesInTheInputsOfAnInputFunction(t *test
 	}
 
 	// Assert
-	var got []string
-	for _, e := range d.Edges {
-		for _, b := range clause.InputFunctions(e.Guard) {
-			s, err := clause.Print(clause.And{Conjuncts: []clause.Formula{b}})
-			if err != nil {
-				t.Fatal(err)
-			}
-			got = append(got, s)
-		}
-	}
+	got := printedInputs(t, d)
 	if diff := cmp.Diff([]string{"@inputs(Orders | shipments[s].n | x)"}, got); diff != "" {
 		t.Error(diff)
 	}

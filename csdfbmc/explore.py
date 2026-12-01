@@ -220,7 +220,7 @@ class _Plan:
     witness: Witness | None
     keyed: Keyed | None
     given: tuple
-    reads: tuple = ()
+    reads: tuple
 
     def size(self, depth: int) -> int:
         """How many values the levels from depth on give in all, but those
