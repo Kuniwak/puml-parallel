@@ -66,8 +66,6 @@ func TestLoadRefusesAnInputFunctionGivingWhatIsNoInputFromTheEnvironment(t *test
 			"a --> a : start!job (line 7): the input function Jobs gives the field job of the channel start, which another process sends; an input function gives only an input from the environment"},
 		"no field of the event": {inputsDiagram("start?job", `{"dir":"?","name":"job"}`, `"Job"`, inputsOf("Jobs", "n")),
 			"a --> a : start?job (line 7): the input function Jobs gives n, which is no field of the event"},
-		"a field another gives": {inputsDiagram("start?job", `{"dir":"?","name":"job"}`, `"Job"`, inputsOf("Jobs", "job")+","+inputsOf("More", "job")),
-			"a --> a : start?job (line 7): the input functions Jobs and More both give job, which is not supported yet"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

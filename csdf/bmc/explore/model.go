@@ -116,10 +116,9 @@ func (e *edge) inputFunctions() []builtin {
 // checkInputs refuses an @inputs of e giving a field e sends, which
 // another process sends in the composition, so that restricting it would
 // block a sync (docs/NEXT_STATE_FUNCTIONS.md, Input functions); one giving
-// a name that is no field of the event; and two giving one field, whose
-// join is not supported yet (csdfbmc/model.py, _check_inputs).
+// a name that is no field of the event (csdfbmc/model.py, _check_inputs).
+// Two giving one field are joined on it.
 func checkInputs(e *edge) error {
-	given := map[string]string{}
 	for _, b := range e.inputFunctions() {
 		for _, t := range b.outs() {
 			f, ok := t.(clause.Free)
@@ -134,10 +133,6 @@ func checkInputs(e *edge) error {
 			if i < 0 {
 				return fmt.Errorf("%s: the input function %s gives %s, which is no field of the event", e.describe(), b.function, f.Name)
 			}
-			if g, ok := given[f.Name]; ok {
-				return fmt.Errorf("%s: the input functions %s and %s both give %s, which is not supported yet", e.describe(), g, b.function, f.Name)
-			}
-			given[f.Name] = b.function
 		}
 	}
 	return nil

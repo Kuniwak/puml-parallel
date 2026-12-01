@@ -135,6 +135,48 @@ func keysAmong(values []*value.Value, m *value.Value) []*value.Value {
 	return out
 }
 
+// givenValuations are the valuations of an input function: the depths it
+// gives and, per valuation, a value per depth.
+type givenValuations struct {
+	depths     []int
+	valuations [][]*value.Value
+}
+
+// joined is the natural join of the valuations of given
+// (csdfbmc/product.py, joined): every entry, a map of depths to values,
+// made of one valuation of each that agree, by kind, on the depths more
+// than one gives; a duplicate is one entry. With none given, the one empty
+// entry.
+func joined(given []givenValuations) []map[int]*value.Value {
+	entries := []map[int]*value.Value{{}}
+	for _, g := range given {
+		var out []map[int]*value.Value
+		for _, e := range entries {
+			for _, v := range g.valuations {
+				agree := true
+				for i, d := range g.depths {
+					if x, ok := e[d]; ok && !value.Equal(x, v[i]) {
+						agree = false
+						break
+					}
+				}
+				if !agree {
+					continue
+				}
+				entry := maps.Clone(e)
+				for i, d := range g.depths {
+					entry[d] = v[i]
+				}
+				if !slices.ContainsFunc(out, func(o map[int]*value.Value) bool { return maps.EqualFunc(o, entry, value.Equal) }) {
+					out = append(out, entry)
+				}
+			}
+		}
+		entries = out
+	}
+	return entries
+}
+
 // entryLevels are the levels values names, by their depths, drawn from
 // entries: each entry gives a value at every one of those depths, and the
 // level at a depth gives, after a prefix, the values of its list that the

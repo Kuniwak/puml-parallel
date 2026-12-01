@@ -661,8 +661,8 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			levels[d] = l
 		}
 	}
-	for _, g := range p.given {
-		drawn, err := pl.inputLevels(sid, vars, e, g)
+	if len(p.given) > 0 {
+		drawn, err := pl.inputLevels(sid, vars, e, p)
 		if err != nil {
 			return err
 		}
@@ -681,31 +681,40 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	})
 }
 
-// inputLevels are the levels of the fields g gives, drawn from the
-// valuations its function returns of the state sid holding vars, distinct
-// ones once (csdfbmc/explore.py, _input_levels).
-func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, g givenDraw) (map[int]levelFn, error) {
-	got, err := pl.valuations(sid, vars, e, g.b)
-	if err != nil {
-		return nil, err
-	}
-	var valuations [][]*value.Value
-	for _, v := range got {
-		if !slices.ContainsFunc(valuations, func(w []*value.Value) bool { return slices.EqualFunc(v, w, value.Equal) }) {
-			valuations = append(valuations, v)
+// inputLevels are the levels of the fields the @inputs of p give, drawn
+// from the valuations their functions return of the state sid holding
+// vars, joined on the fields more than one gives
+// (csdfbmc/explore.py, _input_levels).
+func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan) (map[int]levelFn, error) {
+	return pl.joinedLevels(sid, vars, e, p, nil)
+}
+
+// joinedLevels are the levels of the fields the @inputs of p give, of the
+// valuations their functions return of the state sid holding vars and the
+// received fields params, joined (joined).
+func (pl *planner) joinedLevels(sid string, vars []*value.Value, e *edge, p *plan, params map[string]*value.Value) (map[int]levelFn, error) {
+	var given []givenValuations
+	var drawn []int
+	for _, g := range p.given {
+		got, err := pl.valuations(sid, vars, e, g.b, params)
+		if err != nil {
+			return nil, err
+		}
+		given = append(given, givenValuations{depths: g.levels, valuations: got})
+		for _, d := range g.levels {
+			if !slices.Contains(drawn, d) {
+				drawn = append(drawn, d)
+			}
 		}
 	}
+	entries := joined(given)
 	values := map[int][]*value.Value{}
-	entries := make([]map[int]*value.Value, len(valuations))
-	for i := range entries {
-		entries[i] = map[int]*value.Value{}
-	}
-	for i, d := range g.levels {
-		for j, v := range valuations {
-			if !slices.ContainsFunc(values[d], func(x *value.Value) bool { return value.Equal(x, v[i]) }) {
-				values[d] = append(values[d], v[i])
+	for _, d := range drawn {
+		values[d] = []*value.Value{}
+		for _, x := range entries {
+			if !slices.ContainsFunc(values[d], func(v *value.Value) bool { return value.Equal(v, x[d]) }) {
+				values[d] = append(values[d], x[d])
 			}
-			entries[j][d] = v[i]
 		}
 	}
 	return entryLevels(values, entries), nil
@@ -716,8 +725,8 @@ func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, g given
 // outside it, or a valuation of another number of values, breaches the
 // precondition an input function is under (docs/NEXT_STATE_FUNCTIONS.md,
 // Precondition), and stops the walk (csdfbmc/explore.py, _valuations).
-func (pl *planner) valuations(sid string, vars []*value.Value, e *edge, b builtin) ([][]*value.Value, error) {
-	ins, err := pl.ev.values(b.ins(), scope{before: pl.m.before(sid, vars, nil)})
+func (pl *planner) valuations(sid string, vars []*value.Value, e *edge, b builtin, params map[string]*value.Value) ([][]*value.Value, error) {
+	ins, err := pl.ev.values(b.ins(), scope{before: pl.m.before(sid, vars, params)})
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", e.describe(), err)
 	}
