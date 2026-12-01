@@ -59,6 +59,7 @@ func TestParseRejectsANoteThatIsNotAnAssumption(t *testing.T) {
 		"prose":                       "@startuml\n[*] --> s0\nnote as n\n  for the picture\nend note\n@enduml\n",
 		"empty":                       "@startuml\n[*] --> s0\nnote as n\nend note\n@enduml\n",
 		"anchored":                    "@startuml\nstate \"s0\" as s0\n[*] --> s0\nnote left of s0\n  assume x\nend note\n@enduml\n",
+		"at a side of the diagram":    "@startuml\n[*] --> s0\nnote bottom\n  assume x\nend note\n@enduml\n",
 		"two assumptions in one note": "@startuml\n[*] --> s0\nnote as n\n  assume x\n  assume y\nend note\n@enduml\n",
 	}
 	for name, source := range cases {

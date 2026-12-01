@@ -186,3 +186,33 @@ end note
 		t.Errorf("want an error naming constrain1, got %v", err)
 	}
 }
+
+func TestWritePromotionFloatsANoteAtASideOfTheDiagram(t *testing.T) {
+	// Setup
+	p, err := ReadPromotionAsWritten(`@startuml
+state "稼働中" as running {
+  state "receipts : (r : ReceiptId) ⇸ Receipt" as rR <<promote>> {
+    !include local/RECEIPT.puml
+  }
+}
+[*] --> running
+note bottom
+  sync RECEIVE : receipts(r)
+end note
+@enduml
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := WritePromotion(p)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, "note as sync_RECEIVE\n  sync RECEIVE : receipts(r)\nend note\n") {
+		t.Errorf("want the sync in a note floating as sync_RECEIVE, got %s", got)
+	}
+}
