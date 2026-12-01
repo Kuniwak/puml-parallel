@@ -74,6 +74,11 @@ func TextOf(c clause.And, conjuncts []Conjunct, w Phrases) string {
 	if len(conjuncts) == 0 {
 		return ClauseText(c)
 	}
+	return joined(conjuncts, w)
+}
+
+// joined is the texts of conjuncts joined by w's And.
+func joined(conjuncts []Conjunct, w Phrases) string {
 	return strings.Join(texts(conjuncts), w.And)
 }
 
@@ -173,9 +178,8 @@ func opened(e clause.Exists, w Phrases, avoid map[string]bool) (Conjunct, error)
 	if err != nil {
 		return Conjunct{}, err
 	}
-	parts := texts(conjuncts)
-	text := strings.Join(parts, w.And)
-	if len(parts) > 1 {
+	text := joined(conjuncts, w)
+	if len(conjuncts) > 1 {
 		// The body in parentheses, so that a conjunct after the ∃ is not
 		// read as a part of it.
 		text = "(" + text + ")"
