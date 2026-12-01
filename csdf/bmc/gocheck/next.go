@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
@@ -62,16 +61,16 @@ func parseNext(args []string, stderr io.Writer) (*nextOptions, error) {
 	return o, nil
 }
 
-// mainNext is csdfbmc next on args: what the clauses admit at a value
-// prompt, printed as csdfbmc next prints it; the exit status: 0, or 2 when
-// the inputs cannot be read.
-func mainNext(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module checks.Module) int {
+// mainNext is csdfbmc next on args, the diagram read by readFile: what the
+// clauses admit at a value prompt, printed as csdfbmc next prints it; the
+// exit status: 0, or 2 when the inputs cannot be read.
+func mainNext(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module checks.Module, readFile func(string) ([]byte, error)) int {
 	o, err := parseNext(args, stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfbmc next: %v\n", err)
 		return 2
 	}
-	data, err := os.ReadFile(o.diagram)
+	data, err := readFile(o.diagram)
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfbmc next: %v\n", err)
 		return 2

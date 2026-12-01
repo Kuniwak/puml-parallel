@@ -99,7 +99,7 @@ func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
 // the rest (mainNext).
 func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module checks.Module) int {
 	if len(args) > 0 && args[0] == "next" {
-		return mainNext(args[1:], stdout, stderr, atoms, module)
+		return mainNext(args[1:], stdout, stderr, atoms, module, os.ReadFile)
 	}
 	o, err := parse(args, stderr)
 	if err != nil {
