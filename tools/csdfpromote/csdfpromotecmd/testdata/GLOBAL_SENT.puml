@@ -1,0 +1,9 @@
+@startuml GLOBAL_SENT
+' CSDF-INPUTS start = Jobs; 2
+state "running" as running {
+  state "senders : (j : J) ⇸ Sender" as runningSenders <<promote>> {
+    !include local/SENDER.puml
+  }
+}
+[*] --> running
+@enduml
