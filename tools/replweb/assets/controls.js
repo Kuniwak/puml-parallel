@@ -171,7 +171,7 @@
     function matchesText(tr, words) {
       if (words.length === 0) return true;
       const written = proseOfEdge(sess.view.state.state_id, tr.index) || {};
-      const text = [tr.event, tr.guard, tr.post, written.guard, written.post, tr.dst_name].join(" ").toLowerCase();
+      const text = [tr.event, tr.guard, tr.post, (written.guard || {}).text, (written.post || {}).text, tr.dst_name].join(" ").toLowerCase();
       return words.every((w) => text.includes(w));
     }
 

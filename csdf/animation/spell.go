@@ -72,6 +72,10 @@ func SpellClause(c clause.And, w Phrases, avoid map[string]bool) (Spelled, error
 	if err != nil {
 		return Spelled{}, err
 	}
+	if conjuncts == nil {
+		// No conjunct is no line, not none told.
+		conjuncts = []Conjunct{}
+	}
 	return Spelled{Text: TextOf(c, conjuncts, w), Lines: conjuncts}, nil
 }
 

@@ -317,7 +317,7 @@ func TestMainCarriesTheClausesOfTheProse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := `"prose":{"ja":{"init_post":"用紙は初期枚数"`; !strings.Contains(spy.Stdout.String(), want) {
+	if want := `"prose":{"ja":{"init_post":{"text":"用紙は初期枚数"`; !strings.Contains(spy.Stdout.String(), want) {
 		t.Errorf("the page does not hold %s", want)
 	}
 }
@@ -369,7 +369,7 @@ func TestMainCarriesTheProseOfEachLanguageByTheLanguageGivenNotItsFileName(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"en":{"init_post":"the tray holds the initial sheets"`, `"ja":{"init_post":"用紙は初期枚数"`} {
+	for _, want := range []string{`"en":{"init_post":{"text":"the tray holds the initial sheets"`, `"ja":{"init_post":{"text":"用紙は初期枚数"`} {
 		if !strings.Contains(spy.Stdout.String(), want) {
 			t.Errorf("the page does not hold %s", want)
 		}

@@ -32,7 +32,8 @@
     }
 
     // proseOfEdge is the clauses the prose version writes of the index-th
-    // edge out of the state src, or null.
+    // edge out of the state src, or null. A clause of the prose version is
+    // spelled: its text, and its lines, its conjuncts, which it is shown by.
     function proseOfEdge(src, index) {
       const prose = shownProse();
       return prose ? ((prose.edges || {})[src] || [])[index] || null : null;
@@ -43,7 +44,7 @@
     function proseOfEnd(src, index) {
       const prose = shownProse();
       const guard = prose ? ((prose.ends || {})[src] || [])[index] : undefined;
-      return guard === undefined ? null : { guard, guard_lines: ((prose.ends_lines || {})[src] || [])[index] };
+      return guard === undefined ? null : { guard };
     }
 
     // proseOfPending is the clauses the prose version writes of the edge a
@@ -51,7 +52,7 @@
     function proseOfPending(pending) {
       const prose = shownProse();
       if (!prose) return null;
-      return pending.previous ? proseOfEdge(pending.previous.state_id, pending.edge) : { post: prose.init_post, post_lines: prose.init_post_lines };
+      return pending.previous ? proseOfEdge(pending.previous.state_id, pending.edge) : { post: prose.init_post };
     }
 
     // clauseRows are the rows of the clauses keys names (guard, post) of an
@@ -59,18 +60,21 @@
     // engine's.
     // The engine's post is shown as its frame: what it empties and keeps
     // apart, one row each, then the rest. Given names (namesOf), a clause is
-    // shown marked (marked), the prose version's by its lines (markedLines);
-    // without, as written.
+    // shown marked: the engine's by its text (marked), the prose version's
+    // by its lines (markedLines); without, as written.
     function clauseRows(keys, formal, written, names) {
-      const shown = (text, noneId, lines) => {
+      const shown = (text, noneId) => {
         const plain = clause(text, noneId);
-        if (!names || plain !== text) return plain;
-        return lines && lines.length ? markedLines(lines, names, shownProse().and) : marked(text, names);
+        return names && plain === text ? marked(text, names) : plain;
+      };
+      const shownSpelled = (spelled, noneId) => {
+        const plain = clause(spelled.text, noneId);
+        return names && plain === spelled.text ? markedLines(spelled.lines, names, shownProse().and) : plain;
       };
       const listed = (vars) => names ? markedNames(vars, names) : vars.join(t("list.separator"));
       return keys.flatMap((k) => {
         const frame = k === "post" && !written ? formal.post_frame : null;
-        if (!frame) return [[t(CLAUSE_LABELS[k]), shown((written || formal)[k], NONE_IDS[k], written && written[k + "_lines"])]];
+        if (!frame) return [[t(CLAUSE_LABELS[k]), written ? shownSpelled(written[k], NONE_IDS[k]) : shown(formal[k], NONE_IDS[k])]];
         const rows = [];
         if (frame.emptied) rows.push([t("clause.emptied"), listed(frame.emptied)]);
         if (frame.unchanged) rows.push([t("clause.unchanged"), listed(frame.unchanged)]);
