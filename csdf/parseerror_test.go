@@ -48,7 +48,12 @@ func TestParseNamesTheDirectiveOfAMalformedGuard(t *testing.T) {
 
 func TestParseRefusesAMalformedNoteHead(t *testing.T) {
 	cases := map[string]string{
-		"a word after the side that is not of": "note top s",
+		"a word after the side that is not of":      "note top s",
+		"a side run into a word":                    "note topx",
+		"a side run into of":                        "note topof s",
+		"a word after the side that starts with of": "note top offset",
+		"of run into the state":                     "note top ofs",
+		"as run into the ID":                        "note asn",
 	}
 	for name, head := range cases {
 		t.Run(name, func(t *testing.T) {
