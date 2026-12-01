@@ -193,9 +193,11 @@ Proving with atoms
 ------------------
 
 The obligation skeletons (csdf/obligationir/isabelle, csdf/obligationir/lean)
-leave each atom, function and type as an uninterpreted constant under a
-`TODO(csdf)` marker, and define the type `val` of values. A proof glue
-fills the constants:
+declare each atom, function and type by its name and arity only, as an
+uninterpreted constant under a `TODO(csdf)` marker, and define the type of
+values (`val` in Isabelle, `Val` in Lean). A type the skeleton already
+defines from a body of TYPES is not asked. A proof glue fills the other
+constants:
 
 ```
 {"op": "define", "target": "isabelle" | "lean",
@@ -204,20 +206,29 @@ fills the constants:
 -> {"definition": TEXT} | {"definition": null}
 ```
 
-A request holds exactly one of `atom`, `function` (as in `decide` and
-`apply`) and `type`, naming the entity defined. `name` is the constant the
-skeleton declares and `params` its parameters, each of the skeleton's type
-of values (`val` in Isabelle, `Val` in Lean). TEXT is the body in the
-target's syntax over `params`; the tool writes it in place of the
-constant. Per entity, TEXT is:
+A request holds exactly one of `atom`, `function` and `type`, naming the
+entity defined. FUNCTION is the function's text as written in the
+diagram, the same FUNCTION as in `decide` and `apply`. `name` is the
+constant the skeleton declares. `params` are names the tool gives to its
+parameters, as many as its arity, each of the type of values. TEXT is the
+body in the target's syntax over `params`, and the tool writes the
+definition in place of the declaration; for a constant `f` of arity n and
+result R:
 
-| Entity | TEXT |
-|---|---|
-| `atom` | a truth (`bool` in Isabelle, `Prop` in Lean) over the arguments, a post atom's primed ones included |
-| `function` | a value over the arguments |
-| `type` | a truth over one value, holding exactly of the type's members |
- `null` leaves the constant
-uninterpreted.
+| Target | Declaration | Definition |
+|---|---|---|
+| Isabelle | `consts f :: "val ⇒ … ⇒ R"` | `definition f :: "val ⇒ … ⇒ R" where "f p1 … pn ≡ TEXT"` |
+| Lean | `opaque f : Val → … → R` | `def f (p1 … pn : Val) : R := TEXT` |
+
+Per entity, R and TEXT are:
+
+| Entity | R | TEXT |
+|---|---|---|
+| `atom` | `bool` (Isabelle), `Prop` (Lean) | a truth over the arguments, a post atom's primed ones included |
+| `function` | `val` (Isabelle), `Val` (Lean) | a value over the arguments |
+| `type` | `bool` (Isabelle), `Prop` (Lean) | a truth over one value, holding exactly of the type's members |
+
+`null` leaves the constant uninterpreted.
 
 ### Agreement with evaluation
 
