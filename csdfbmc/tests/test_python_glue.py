@@ -230,6 +230,48 @@ class InputsTest(unittest.TestCase):
         # Assert
         self.assertIn("defines at, which the glue gives its functions; give it another name", str(caught.exception))
 
+    def _defs(self, source: str) -> str:
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        path = os.path.join(d.name, "defs.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(source)
+        return path
+
+    def test_a_function_of_the_definitions_enumerates_a_type_of_types_by_type_values(self):
+        # Setup: TYPES gives Prio as a sample; type_values gives the sample.
+        glue = Glue([self._defs("from csdfbmc.values import sample\n"
+                                'TYPES = {"Prio": sample([0, 1], [2])}\n'
+                                'def Jobs(n):\n    return [(n + 1, p) for p in type_values("Prio")]\n')])
+
+        # Execute
+        got = glue.inputs("Jobs", [3])
+
+        # Assert
+        self.assertEqual([[4, 0], [4, 1]], got)
+
+    def test_type_values_of_a_type_types_has_not_is_a_key_error_naming_it(self):
+        # Setup
+        glue = Glue([self._defs('TYPES = {"Prio": [0, 1]}\ndef Jobs(n):\n    return [(p,) for p in type_values("Lane")]\n')])
+
+        # Execute
+        with self.assertRaises(KeyError) as caught:
+            glue.inputs("Jobs", [0])
+
+        # Assert
+        self.assertIn("Lane is no type of TYPES", str(caught.exception))
+
+    def test_a_definitions_module_defining_type_values_is_refused(self):
+        # Setup
+        path = self._defs("def type_values(t):\n    return []\n")
+
+        # Execute
+        with self.assertRaises(ValueError) as caught:
+            Glue([path])
+
+        # Assert
+        self.assertIn("defines type_values, which the glue gives its functions; give it another name", str(caught.exception))
+
     def test_a_name_that_is_no_function_of_the_definitions_is_an_error(self):
         tests = {
             "a name nothing defines": ("Jobs", "no input function Jobs among the definitions"),
