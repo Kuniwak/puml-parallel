@@ -898,34 +898,35 @@ func promoteSync(p Promotion, s Sync, mode string, ch channelTypes) ([]Edge, err
 // move of the edge sends, which an instance gives, not the environment.
 func withGlobalInputs(p Promotion, out *Diagram) error {
 	for _, in := range p.Inputs {
-		for i, pos := range in.Positions {
-			if slices.Contains(in.Positions[:i], pos) {
-				return fmt.Errorf("the CSDF-INPUTS of %s at line %d lists the position %d twice", in.Channel, in.Line, pos)
-			}
-		}
-		carried := false
+		var on []int
+		var edges []InputEdge
 		for i, e := range out.Edges {
 			if e.Event.Channel != in.Channel {
 				continue
 			}
-			carried = true
+			var received []bool
+			for _, f := range e.Event.Fields {
+				received = append(received, !f.Send)
+			}
+			on = append(on, i)
+			edges = append(edges, InputEdge{Name: fmt.Sprintf("%s --> %s : %s", e.Src, e.Dst, e.Event.Label()), Received: received})
+		}
+		if err := InputPositionsWellFormed("the promoted diagram", in.Channel, in.Line, in.Positions, edges); err != nil {
+			return err
+		}
+		for _, i := range on {
+			e := out.Edges[i]
 			b := clause.Builtin{Op: clause.OpInputs, Function: in.Function, Inputs: len(out.Vars[e.Src])}
 			for _, v := range out.Vars[e.Src] {
 				b.Args = append(b.Args, clause.Free{Name: v})
 			}
 			for _, pos := range in.Positions {
-				if pos > len(e.Event.Fields) || e.Event.Fields[pos-1].Send {
-					return fmt.Errorf("the CSDF-INPUTS of %s at line %d: the edge %s --> %s : %s has no received field at position %d", in.Channel, in.Line, e.Src, e.Dst, e.Event.Label(), pos)
-				}
 				b.Args = append(b.Args, clause.Free{Name: e.Event.Fields[pos-1].Name})
 			}
 			if err := NoInputOnSentField(e.Event, b, func(f string) bool { return movesSend(p, e.Moves, f) }); err != nil {
 				return err
 			}
 			out.Edges[i].Guard = Conj(e.Guard, clause.And{Conjuncts: []clause.Formula{b}})
-		}
-		if !carried {
-			return fmt.Errorf("the CSDF-INPUTS of %s at line %d: no edge of the promoted diagram is on %s", in.Channel, in.Line, in.Channel)
 		}
 	}
 	return nil
