@@ -8,6 +8,7 @@ import itertools
 import math
 import sys
 from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 from csdfbmc.checks import ANY, Checks, broken_invariants, ghosts_after
@@ -18,7 +19,7 @@ from csdfbmc.model import Bound, Builtin, Diagram, Edge, Free, Index, Lit, conju
 from csdfbmc.determine import Keyed, Witness, blocked, decides_early, determine, draws, keyed, part_reads, place, unasked, witness
 from csdfbmc.product import entry_levels, keys_among, pruned_product
 from csdfbmc.progress import unsaid
-from csdfbmc.protocol import ClientLike
+from csdfbmc.protocol import ClientLike, EvaluatorError
 from csdfbmc.stopping import interrupted, never
 from csdfbmc.values import LEFT_OUT, FrozenMap, UnlistableType, Interner, Strict, kind_key, samples_in, beyond_samples, decode, encode, freeze, is_value_of, listable, record_parts, same_value, visible
 
@@ -34,6 +35,16 @@ Ample = Callable[[State, list, Callable[[State], bool]], list]
 # The state a state is stored by, the same for every state the walk takes
 # as one.
 Canonical = Callable[[State], State]
+
+
+@contextmanager
+def answering_for(where: str):
+    """What the glue cannot answer while the walk asks of where, said as
+    where's."""
+    try:
+        yield
+    except EvaluatorError as err:
+        raise EvaluatorError(f"{where}: {err}") from err
 
 
 def as_met(state: State) -> State:
@@ -550,7 +561,8 @@ class Explorer:
 
     def initial(self) -> list[State]:
         ghosts = tuple(freeze(init) for init, _ in self.checks.ghosts.values())
-        vals = self._successor_values(self.d.start_post, {}, self.d.start, "the start edge")
+        with answering_for("the start edge"):
+            vals = self._successor_values(self.d.start_post, {}, self.d.start, "the start edge")
         return [Strict((self.d.start, v, ghosts)) for v in vals]
 
     def _on_demand(self, e: Edge, p: str) -> bool:
@@ -993,7 +1005,9 @@ class Explorer:
         edge whose post admits no successor is kept among the empty posts."""
         out = []
         for e in self.d.out_edges(state[0]):
-            for params, label, nexts in self._edge_successors(state, e):
+            with answering_for(e.describe()):
+                taken = self._edge_successors(state, e)
+            for params, label, nexts in taken:
                 for t in nexts:
                     out.append((e.name, label, t, e, params))
         return out
@@ -1042,7 +1056,12 @@ class Explorer:
         wider = self._wider
         if wider.can_end(state):
             return "the end edge"
-        return next(filter(None, (wider._enabling(state, e) for e in self.d.out_edges(state[0]))), None)
+        for e in self.d.out_edges(state[0]):
+            with answering_for(e.describe()):
+                taken = wider._enabling(state, e)
+            if taken:
+                return taken
+        return None
 
     def why_stuck(self, state: State) -> list[dict]:
         """Why each edge out of state takes no step, as JSON: the conjunct of
@@ -1121,7 +1140,9 @@ class Explorer:
         ghosts = tuple(freeze(init) for init, _ in self.checks.ghosts.values())
         state = Strict((state_id, tuple(self._decoded(n, v) for n, v in zip(self.d.vars[state_id], values)), ghosts))
         out = []
-        for params, _, nexts in self._edge_successors(state, edges[edge_index], record=False):
+        with answering_for(edges[edge_index].describe()):
+            taken = self._edge_successors(state, edges[edge_index], record=False)
+        for params, _, nexts in taken:
             for t in nexts:
                 out.append({"params": {k: encode(v) for k, v in params.items()}, "values": [encode(v) for v in t[1]]})
         return out

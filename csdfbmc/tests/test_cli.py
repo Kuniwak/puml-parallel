@@ -283,6 +283,47 @@ class ReportTest(unittest.TestCase):
         self.assertIn("q', so it ranges over its type q: no type 'q' in TYPES", err)
 
 
+class GlueFailureTest(unittest.TestCase):
+    """What the glue raises while answering is said as the edge's it
+    answered for, ahead of the glue's own message."""
+
+    STATE = json.dumps({"state_id": "a", "state_name": "counting", "values": [{"name": "n", "value": 1}]})
+    RAISING_GUARD = edge("a", "a", "dec", guard=[atom("$n + 'x' > 0")], line=7)
+    RAISING_POST = edge("a", "a", "dec", guard=[atom("$n > 0")], post=[atom("$n' == $n + 'x'")], line=7)
+
+    def test_what_the_glue_raises_starts_with_the_edge_it_answered_for(self):
+        tests = {
+            "a guard": (lambda: walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, edges=[self.RAISING_GUARD])),
+                        "csdfbmc: a --> a : dec (line 7): the python glue answered guard of the atom "),
+            "a post": (lambda: walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, edges=[self.RAISING_POST])),
+                       "csdfbmc: a --> a : dec (line 7): the python glue answered post of the atom "),
+            "the start edge": (lambda: walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, init_post=[atom("$n' == 'x' + 1")])),
+                               "csdfbmc: the start edge: the python glue answered post of the atom "),
+            "the step of one edge": (lambda: ask_next(self, "--state", self.STATE, "--edge", "0", d=dict(COUNTER, edges=[self.RAISING_POST])),
+                                     "csdfbmc next: a --> a : dec (line 7): the python glue answered post of the atom "),
+        }
+        for name, (run, said) in tests.items():
+            with self.subTest(name):
+                # Execute
+                code, _, err = run()
+
+                # Assert
+                self.assertEqual(2, code, err)
+                self.assertTrue(err.startswith(said), err)
+
+    def test_what_the_glue_raises_on_a_witness_starts_with_the_edge_it_answered_for(self):
+        # Setup: OPEN's guard raises on b, the value beyond the sample, which
+        # only the witness of the bound reached tries.
+        d = SampleReportTest.opening(SampleReportTest, atom("$k != 'b' or 1 // 0 == 0"))
+
+        # Execute
+        code, _, err = walk(self, "--evaluator-module", "csdfbmc.python_glue", d=d, checks=SampleReportTest.SAMPLE)
+
+        # Assert
+        self.assertEqual(2, code, err)
+        self.assertTrue(err.startswith("csdfbmc: r --> r : OPEN?k (line 0): the python glue answered guard of the atom "), err)
+
+
 class SampleReportTest(unittest.TestCase):
     """Where the bound was reached is reported apart from the deadlocks, and
     is no finding for the exit status."""

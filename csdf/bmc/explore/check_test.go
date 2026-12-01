@@ -132,3 +132,69 @@ func TestRunAsksAConjunctReadingAFieldBoundFromAnEarlyFieldBeforeALaterFieldRang
 		t.Errorf("$w >= 0 asked of %d values, want 6, those with a > 0", asked)
 	}
 }
+
+// failingSide is a fakeSide whose guards, posts and applications of
+// functions fail with err.
+type failingSide struct {
+	fakeSide
+	err error
+}
+
+func (f *failingSide) Guard(clause.AtomWire, [][]*value.Value) ([]bool, error) { return nil, f.err }
+
+func (f *failingSide) Post(clause.AtomWire, [][]*value.Value) ([][][]*value.Value, error) {
+	return nil, f.err
+}
+
+func (f *failingSide) Apply(string, [][]*value.Value) ([]*value.Value, error) { return nil, f.err }
+
+func TestRunStartsWhatTheSideFailsOnWithTheEdgeItAnsweredFor(t *testing.T) {
+	small := &[]*value.Value{value.Int(0), value.Int(1)}
+	tests := map[string]struct {
+		fields      []core.Field
+		guard, post string
+		initPost    string
+		want        string
+	}{
+		"a guard of the state": {guard: "$n > 0", post: "@eq(n', n)", want: "explore.Run: s --> s : c (line 0): the side failed"},
+		"a guard of a field":   {fields: []core.Field{{Name: "x"}}, guard: "$x > 0", post: "@eq(n', n)", want: "explore.Run: s --> s : c?x (line 0): the side failed"},
+		"a post":               {post: "$n' == $n", want: "explore.Run: s --> s : c (line 0): the side failed"},
+		"a function applied":   {post: "@eq(n', f(n))", want: "explore.Run: s --> s : c (line 0): the side failed"},
+		"the start edge":       {post: "@eq(n', n)", initPost: "$n' == 0", want: "explore.Run: the start edge: the side failed"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			data := oneEdge(t, tc.fields, tc.guard, tc.post)
+			if tc.initPost != "" {
+				data = withInitPost(t, data, tc.initPost)
+			}
+			m := loaded(t, data)
+			checks := glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}},
+				Environment: map[string]glue.Given{"f": {Function: true}}}
+
+			// Execute
+			_, err := Run(m, checks, &failingSide{err: errSide}, Options{MaxStates: DefaultMaxStates})
+
+			// Assert
+			if !errors.Is(err, errSide) || err.Error() != tc.want {
+				t.Errorf("got %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+// withInitPost is the diagram data with the start edge's post initPost.
+func withInitPost(t *testing.T, data []byte, initPost string) []byte {
+	t.Helper()
+	d, err := core.UnmarshalDiagram(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.InitPost = parsed(t, initPost)
+	out, err := core.MarshalDiagram(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
