@@ -149,10 +149,11 @@ type EndEdgeSyntax struct {
 }
 
 // NoteSyntax is a note: floating, "note as ID", at a side of the diagram,
-// "note Side" (Of empty), or anchored, "note Side of Of", and its lines up to "end note", blank ones left out, its line
-// comments among them where they are written. When its first line but the
-// comments opens a directive (assume, channel, sync, constrain), each line
-// is read as a directive or prose; otherwise every line is prose.
+// "note Side" (Of empty), or anchored, "note Side of Of", and its lines up
+// to "end note", blank ones left out, its line comments among them where
+// they are written. When its first line but the comments opens a directive
+// (assume, channel, sync, constrain), each line is read as a directive or
+// prose; otherwise every line is prose.
 type NoteSyntax struct {
 	Pos
 	ID    string

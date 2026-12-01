@@ -887,8 +887,8 @@ func (p *sourceParser) skipLine() {
 var noteSides = []string{"left", "right", "top", "bottom"}
 
 // parseNote reads a note, floating ("note as <id>"), at a side of the
-// diagram ("note <side>") or anchored ("note <side> of <state>"), and its lines up to "end note" (docs/SYNTAX.md,
-// docs/PROMOTION.md).
+// diagram ("note <side>") or anchored ("note <side> of <state>"), and its
+// lines up to "end note" (docs/SYNTAX.md, docs/PROMOTION.md).
 func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 	at := p.here()
 	p.expectString("note")

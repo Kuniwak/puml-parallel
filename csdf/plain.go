@@ -132,7 +132,7 @@ func observeOf(o *ObserveSyntax) Observe {
 // PlantUML-only line does.
 func plainNote(d *Diagram, n *NoteSyntax, r refuser) error {
 	const hint = "a note holds one assume directive (\"note as <id>\", \"assume <text>\", \"end note\") or channel declarations (\"channel <name> : <type>.<type>\"); a note for the picture goes in a CSDF-IGNORE region"
-	if n.ID == "" {
+	if n.Kind() != NoteNamed {
 		return r.refuse(n, n.Pos, "a note is floating, not anchored to a state, at line %d, col %d: %s", n.Line, n.Col, hint)
 	}
 	lines := n.Content()

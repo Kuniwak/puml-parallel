@@ -99,7 +99,7 @@ type promotionReader struct {
 	start    string
 	family   *core.Family               // the <<promote>> block being read
 	depth    int                        // how many blocks are open
-	noteID   string                     // the ID of the floating note being read, "" for an anchored one
+	curNote  *csdf.NoteSyntax           // the note being read
 	holds    map[string]map[string]bool // the maps each mode declares or has a block for
 	moves    map[string]map[string]bool // the maps each mode has a block for
 	declared map[string][]string        // the variables each mode declares, in order
@@ -290,7 +290,7 @@ func (r *promotionReader) includeLine(p *csdf.PragmaSyntax) error {
 // (docs/PROMOTION.md): a directive, a note of channel declarations, or a
 // note for the picture.
 func (r *promotionReader) note(n *csdf.NoteSyntax) error {
-	r.noteID = n.ID
+	r.curNote = n
 	lines := n.Content()
 	if len(lines) == 0 {
 		return nil
@@ -299,7 +299,7 @@ func (r *promotionReader) note(n *csdf.NoteSyntax) error {
 	case *csdf.ProseSyntax:
 		return nil // for the picture
 	case *csdf.ChannelSyntax:
-		if r.noteID == "" {
+		if r.curNote.Kind() != csdf.NoteNamed {
 			return fmt.Errorf("a note of channel declarations must float: the channels are of the whole system")
 		}
 		for _, l := range lines {
@@ -337,10 +337,10 @@ func (r *promotionReader) directive(l csdf.Element) error {
 	case *csdf.ConstrainSyntax:
 		return r.constrain(l)
 	case *csdf.AssumeSyntax:
-		if r.noteID == "" {
+		if r.curNote.Kind() != csdf.NoteNamed {
 			return fmt.Errorf("an assume note must float: an assumption is about the whole system")
 		}
-		r.p.Assumes = append(r.p.Assumes, core.Assumption{ID: r.noteID, Text: l.Text})
+		r.p.Assumes = append(r.p.Assumes, core.Assumption{ID: r.curNote.ID, Text: l.Text})
 		return nil
 	case *csdf.SyncSyntax:
 		return r.sync(l)
@@ -416,7 +416,7 @@ func (r *promotionReader) sync(d *csdf.SyncSyntax) error {
 	}
 	s.Guard = g
 	r.p.Syncs = append(r.p.Syncs, s)
-	r.syncIDs = append(r.syncIDs, r.noteID)
+	r.syncIDs = append(r.syncIDs, r.curNote.ID)
 	return nil
 }
 
@@ -434,7 +434,7 @@ func (r *promotionReader) constrain(c *csdf.ConstrainSyntax) error {
 		return fmt.Errorf("constrain %s: %w", head, err)
 	}
 	r.p.Constrains = append(r.p.Constrains, core.Constrain{Event: eventOf(csdf.PlainEdge(&csdf.EdgeSyntax{Event: c.Event}).Event), Guard: g})
-	r.constrainIDs = append(r.constrainIDs, r.noteID)
+	r.constrainIDs = append(r.constrainIDs, r.curNote.ID)
 	return nil
 }
 
