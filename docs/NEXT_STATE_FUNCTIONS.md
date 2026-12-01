@@ -491,10 +491,10 @@ The first component is the state after the step, the second the sent
 fields T gives, in the order of the `@apply` that names T.
 
 `define` gives T's body; the set may be infinite, which provers handle,
-while the checker sees the finite list the glue returns. The agreement
-test of definitions compares, per sample before the step, the list the
+while the checker sees the finite list the glue returns. The differential
+test compares, per sample before the step, the list the
 glue returns with the set the definition allows, cut to the samples of
-TYPES (docs/GLUE_CAPABILITIES.md, Agreement with evaluation). The other
+TYPES (docs/GLUE_CAPABILITIES.md, Differential test). The other
 next-state terms are defined in the skeleton as sets built from these:
 `@join` as the pairs whose second components agree on the shared sent
 fields, `sᵢ = tⱼ`, `@hide` by projection or by a union over the type,
