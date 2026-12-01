@@ -286,18 +286,18 @@ test("a closed group the user opens has its transitions asked of before the othe
   const { page, inner } = await openedMany({ next: [], delayMs: 20, record: (edge) => asked.push(edge) });
   const group = inner[inner.length - 1];
   const index = () => Number(group.querySelector("[data-transition]").dataset.transition);
+  const before = asked.length;
+  assert.ok(before + 1 < inner.length - 1, "too many asked of before the group opens to tell the order: " + before);
 
   // Execute
   group.open = true;
   await waitFor(() => group.querySelector("[data-transition]"), "the transitions of the group", { window: page.window });
-  const before = asked.length;
   await waitFor(() => asked.includes(index()), "the group's transition asked of", { window: page.window });
 
   // Assert
   // The checker may be past choosing what it asks next when the group is
   // opened: then that one comes first.
   assert.ok(asked.indexOf(index()) <= before + 1, "asked " + asked.join(",") + " of " + index() + ", " + before + " asked before");
-  assert.ok(before + 1 < inner.length - 1, "too few asked after the group opened to tell the order: " + before);
 });
 
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
