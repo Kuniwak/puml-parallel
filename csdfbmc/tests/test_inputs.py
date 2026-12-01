@@ -79,27 +79,24 @@ class InputFunctionTest(unittest.TestCase):
         self.assertEqual(1, code, err)
         self.assertIn("stuck: a --> a : start?job (line 7): no value of ?job to try\n", out)
 
-    def test_a_value_outside_the_type_of_its_field_stops_the_walk_naming_the_edge_the_function_and_the_value(self):
-        # Execute
-        code, _, err = walk(self, counter(inputs("Jobs", ["n"], ["job"])), "def Jobs(n):\n    return [(1000,)]\n")
+    def test_a_breach_or_a_field_it_may_not_give_stops_with_exit_2_naming_what(self):
+        # A field the edge sends: a composition made it another side's value.
+        tests = {
+            "a value outside its field's type": (counter(inputs("Jobs", ["n"], ["job"])), "def Jobs(n):\n    return [(1000,)]\n",
+                                                 "a --> a : start?job (line 7): the input function Jobs returned the value 1000 of the field job, "
+                                                 "which is no value of its type Job; an input function returns values of its fields' types"),
+            "a field the edge sends": (counter(inputs("Jobs", ["n"], ["job"]), event="start!job"), NEXT_JOB,
+                                       "a --> a : start!job (line 7): the input function Jobs gives the field job of the channel start, "
+                                       "which another process sends"),
+        }
+        for name, (d, defs, said) in tests.items():
+            with self.subTest(name):
+                # Execute
+                code, _, err = walk(self, d, defs)
 
-        # Assert
-        self.assertEqual(2, code)
-        self.assertIn("a --> a : start?job (line 7): the input function Jobs returned the value 1000 of the field job, "
-                      "which is no value of its type Job; an input function returns values of its fields' types", err)
-
-    def test_an_input_function_of_a_field_the_edge_sends_is_refused(self):
-        # Setup: a composition made the field sent, another side's value.
-        d = counter(inputs("Jobs", ["n"], ["job"]), event="start!job")
-
-        # Execute
-        code, _, err = walk(self, d, NEXT_JOB)
-
-        # Assert
-        self.assertEqual(2, code)
-        self.assertIn("a --> a : start!job (line 7): the input function Jobs gives the field job of the channel start, "
-                      "which another process sends", err)
-
+                # Assert
+                self.assertEqual(2, code)
+                self.assertIn(said, err)
 
 if __name__ == "__main__":
     unittest.main()

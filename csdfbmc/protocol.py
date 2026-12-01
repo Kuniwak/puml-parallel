@@ -339,7 +339,7 @@ def request_handler(language: str | None, requests: Mapping[str, Request], suppo
 
 
 def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Callable[[dict, list], list[list]],
-                 symmetric: AtomSymmetric, lint: AtomLint, inputs: InputFunction = NO_INPUTS) -> Handle:
+                 symmetric: AtomSymmetric, lint: AtomLint, inputs: InputFunction) -> Handle:
     """The Handle of a glue: guard(atom, values) and post(atom, values)
     evaluate an atom under one list of values of its arguments,
     symmetric(atom, params, maps, groups) answers what symmetry reduction

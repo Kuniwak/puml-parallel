@@ -10,7 +10,7 @@ import sys
 import unittest
 import warnings
 
-from csdfbmc.protocol import (NO_CLOSE, NO_LINT, NO_SYMMETRIC, Client, EvaluatorError, answer_from_wire, atom_handler, checked, from_wire,
+from csdfbmc.protocol import (NO_CLOSE, NO_INPUTS, NO_LINT, NO_SYMMETRIC, Client, EvaluatorError, answer_from_wire, atom_handler, checked, from_wire,
                               kill_commands, serve, start_command, start_module, to_wire)
 from csdfbmc.python_glue import evaluator
 from csdfbmc.values import FrozenMap, Instance, at, same_value
@@ -216,7 +216,7 @@ class HandlerTest(unittest.TestCase):
     """A glue speaks protocol 3 after its hello agreed on it, and only that."""
 
     def handle(self):
-        return atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=NO_LINT)
+        return atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=NO_LINT, inputs=NO_INPUTS)
 
     def test_a_request_it_does_not_speak_is_refused(self):
         tests = {
@@ -261,14 +261,14 @@ class LintHandlerTest(unittest.TestCase):
     of its language, without values."""
 
     def handle(self, lint):
-        handle = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=lint)
+        handle = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=lint, inputs=NO_INPUTS)
         handle({"op": "hello", "protocol": 3})
         return handle
 
     def test_a_glue_with_lint_supports_it(self):
         # Execute
         hello = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC,
-                             lint=lambda a, role: None)({"op": "hello", "protocol": 3})
+                             lint=lambda a, role: None, inputs=NO_INPUTS)({"op": "hello", "protocol": 3})
 
         # Assert
         self.assertEqual(dict(HELLO, supports=["lint"]), hello)

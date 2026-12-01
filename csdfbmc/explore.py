@@ -218,13 +218,23 @@ class _Plan:
     draws: dict
     witness: Witness | None
     keyed: Keyed | None
-    given: tuple = ()
+    given: tuple
 
     def size(self, depth: int) -> int:
         """How many values the levels from depth on give in all, but those
         of the fields an input function gives, which a state draws."""
         drawn = {d for _, ds in self.given for d in ds}
         return math.prod(len(vs) for d, (_, vs) in enumerate(self.levels) if d >= depth and d not in drawn)
+
+
+def _without_drawn(drawn: set[int], found_draws: dict, found_witness: Witness | None,
+                   found_keyed: Keyed | None) -> tuple[dict, Witness | None, Keyed | None]:
+    """The draws, the witness and the keyed conjunct of a plan, each left
+    out where it would draw a level in drawn, which an input function's
+    valuations draw instead."""
+    return ({d: m for d, m in found_draws.items() if d not in drawn},
+            None if found_witness is None or drawn & set(found_witness.levels) else found_witness,
+            None if found_keyed is None or drawn & set(found_keyed.levels) else found_keyed)
 
 
 def _any_shape(determined: set) -> tuple:
@@ -693,13 +703,10 @@ class Explorer:
         last_part = {b.field: i for i, b in binds.items() if b.path}
         records = {f: shape[0] for f, shape in split.items()}
         drawn = {names.index(p) for p in given}
-        found = witness(e.guard, names, known)
-        found_key = keyed(e.guard, names, known)
+        found_draws, found_witness, found_keyed = _without_drawn(drawn, draws(e.guard, names, known), witness(e.guard, names, known),
+                                                                 keyed(e.guard, names, known))
         return _Plan(levels, steps, inside, unasked(e.guard, steps[:inside]), {f: shape[0] for f, shape in shapes.items()}, last_part, frozenset(ranged), records,
-                     {d: m for d, m in draws(e.guard, names, known).items() if d not in drawn},
-                     None if found is None or drawn & set(found.levels) else found,
-                     None if found_key is None or drawn & set(found_key.levels) else found_key,
-                     tuple((b, tuple(names.index(f.name) for f in b.outs)) for b in inputs))
+                     found_draws, found_witness, found_keyed, tuple((b, tuple(names.index(f.name) for f in b.outs)) for b in inputs))
 
     def _params(self, e: Edge, plan: "_Plan", prefix: tuple, bound: dict) -> dict:
         """The values of the fields of e the prefix of the levels and the
@@ -770,13 +777,14 @@ class Explorer:
         so that a step reads a part bound before the record is whole."""
         return _assemble((f,), plan.shapes[f], ranging, bound, so_far=True)
 
-    def _guarded_offers(self, state: State, e: Edge, plan: "_Plan", tally: GuardTally):
+    def _guarded_offers(self, state: State, e: Edge, plan: "_Plan", tally: GuardTally, given: dict):
         """The values of the fields e receives that the steps the product
         asks hold of, in the order of the product of the values the fields
         range over (plan). The steps of the conjuncts that read only the levels before the last,
         and those up to the last that binds, are asked as pruned_product
         asks them; values they reject are dropped with every value of the
-        later levels. The rest of the guard, plan.rest, is the caller's."""
+        later levels. The rest of the guard, plan.rest, is the caller's.
+        given: the levels input functions draw (_input_levels)."""
         groups: dict[int, list] = {}
         for d, i, b in plan.steps[:plan.inside]:
             groups.setdefault(d, []).append((i, b))
@@ -803,7 +811,7 @@ class Explorer:
         if plan.witness is not None:
             for d, level in self._witnessed(state, plan, plan.witness).items():
                 levels[d] = level
-        for d, level in self._input_levels(state, e, plan)[0].items():
+        for d, level in given.items():
             levels[d] = level
         steps = [step(groups[d]) if d in groups else None for d in range(len(levels) + 1)]
         for prefix, bound in pruned_product(levels, steps):
@@ -946,7 +954,8 @@ class Explorer:
         tried = 0
         guards = GuardTally()
         plan = self._field_plan(state, e, stats.ranged if stats else None)
-        for params in self._guarded_offers(state, e, plan, guards):
+        given, valuations = self._input_levels(state, e, plan)
+        for params in self._guarded_offers(state, e, plan, guards, given):
             tried += 1
             before = self._before(state, params)
             if not self.ev.holds(plan.rest, before, tally=guards):
@@ -968,7 +977,7 @@ class Explorer:
             ghosts = self._ghosts_after(state, e.name, params)
             out.append((params, label, [Strict((e.dst, v, ghosts)) for v in vals]))
         # Every value of the full product is offered or dropped under a prefix the guard rejects.
-        full = plan.size(0) * self._input_levels(state, e, plan)[1]
+        full = plan.size(0) * valuations
         if record:
             self.tried += full
             self.pruned += full - tried
@@ -999,7 +1008,7 @@ class Explorer:
         aside; None when it has none."""
         where = e.describe()
         plan = self._field_plan(state, e)
-        for params in self._guarded_offers(state, e, plan, GuardTally()):
+        for params in self._guarded_offers(state, e, plan, GuardTally(), self._input_levels(state, e, plan)[0]):
             before = self._before(state, params)
             if self.ev.holds(plan.rest, before) and self._successor_values(e.post, before, e.dst, where):
                 return self._label(e, before)
