@@ -11,7 +11,9 @@ instance of a family is the map of its fields, and at(r, VIEW, ...) says
 whether it is at one of the views of its family. A guard
 atom is any expression; a post atom is $x' == expression, $x' in
 expression, or a tuple of every value after the step on the left, where
-expression reads none of them. An atom that is not Python of the pure
+expression reads none of them. An input function is a function of the
+definitions, given the values before the step and returning the
+valuations of the fields it gives, each a tuple or a list. An atom that is not Python of the pure
 subset is an error: a clause not formalised is a function of the
 environment, which the checks module declares (csdfbmc.environment).
 """
@@ -86,6 +88,14 @@ class Glue:
         if undefined:
             return f"{', '.join(undefined)} is neither a builtin nor a definition of the glue's arguments"
         return None
+
+    def inputs(self, function: str, values: list) -> list[list]:
+        """The valuations the input function of the definitions named
+        function returns of values, the state before the step."""
+        f = self.globals.get(function)
+        if not callable(f) or function in FORMAL_GLOBALS:
+            raise ValueError(f"no input function {function} among the definitions; define it in a module of the glue's arguments")
+        return [[freeze(v) for v in valuation] for valuation in f(*values)]
 
     def atom_post(self, atom: dict, values: list) -> list[list]:
         """The values after the step, of the primed arguments in order, that
@@ -175,7 +185,8 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
     """The handler of the protocol's requests; args are the paths of the
     modules of shared definitions."""
     glue = Glue(args)
-    return atom_handler(LANGUAGE, guard=glue.atom_guard, post=glue.atom_post, symmetric=glue.atom_symmetric, lint=glue.atom_lint)
+    return atom_handler(LANGUAGE, guard=glue.atom_guard, post=glue.atom_post, symmetric=glue.atom_symmetric, lint=glue.atom_lint,
+                        inputs=glue.inputs)
 
 
 if __name__ == "__main__":

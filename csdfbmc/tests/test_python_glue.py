@@ -175,6 +175,39 @@ class LintTest(unittest.TestCase):
         self.assertEqual({"ok": True}, answer)
 
 
+class InputsTest(unittest.TestCase):
+    """An input function is a function of the glue's definitions, returning
+    the valuations of the fields it gives."""
+
+    def test_an_input_function_of_the_definitions_is_called_per_list_of_values(self):
+        # Setup
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        path = os.path.join(d.name, "defs.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("def Jobs(n, m):\n    return [(n + m, 0), (n, 1)]\n")
+        handle = evaluator([path])
+        hello = handle({"op": "hello", "protocol": 3})
+
+        # Execute
+        answer = handle({"op": "inputs", "function": "Jobs", "values": [[1, 2], [0, 0]]})
+
+        # Assert
+        self.assertIn("inputs", hello["supports"])
+        self.assertEqual({"results": [[[3, 0], [1, 1]], [[0, 0], [0, 1]]]}, answer)
+
+    def test_a_name_that_is_no_function_of_the_definitions_is_an_error(self):
+        # Setup
+        handle = evaluator([])
+        handle({"op": "hello", "protocol": 3})
+
+        # Execute
+        answer = handle({"op": "inputs", "function": "Jobs", "values": [[1]]})
+
+        # Assert
+        self.assertIn("no input function Jobs among the definitions", answer.get("error", ""))
+
+
 class DefinitionsTest(unittest.TestCase):
     """The glue's arguments are modules whose public names every atom may use."""
 

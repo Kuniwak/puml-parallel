@@ -10,7 +10,7 @@ import sys
 import unittest
 import warnings
 
-from csdfbmc.protocol import (NO_CLOSE, NO_LINT, NO_SYMMETRIC, Client, EvaluatorError, atom_handler, checked, from_wire,
+from csdfbmc.protocol import (NO_CLOSE, NO_LINT, NO_SYMMETRIC, Client, EvaluatorError, answer_from_wire, atom_handler, checked, from_wire,
                               kill_commands, serve, start_command, start_module, to_wire)
 from csdfbmc.python_glue import evaluator
 from csdfbmc.values import FrozenMap, Instance, at, same_value
@@ -141,6 +141,14 @@ class ClientTest(unittest.TestCase):
             "an error answer": ({"hello": HELLO, "guard": {"error": "boom"}}, lambda c: c.guard(GREATER, [[1, 2]]), "boom"),
             "symmetric of a glue that does not answer it":
                 ({"hello": HELLO}, lambda c: c.symmetric(GREATER, [0], [], [["a1", "a2"]]), "does not answer symmetric"),
+            "inputs of a glue that does not answer it":
+                ({"hello": HELLO}, lambda c: c.inputs("Jobs", [[1]]), "the fake glue does not answer inputs, which the input function Jobs needs"),
+            "inputs that are not lists of valuations":
+                ({"hello": dict(HELLO, supports=["inputs"]), "inputs": {"results": [[1]]}}, lambda c: c.inputs("Jobs", [[1]]),
+                 "the fake glue answered inputs of the function Jobs with .*: an input function gives a list of valuations"),
+            "an error answer of inputs":
+                ({"hello": dict(HELLO, supports=["inputs"]), "inputs": {"error": "boom"}}, lambda c: c.inputs("Jobs", [[1]]),
+                 "the fake glue answered inputs of the function Jobs: boom"),
             "a post giving another number of values":
                 ({"hello": HELLO, "post": {"results": [[[1, 2]]]}}, lambda c: checked(c).post(NEXT, [[2]]), "1 value after the step"),
         }
@@ -149,6 +157,34 @@ class ClientTest(unittest.TestCase):
                 # Execute, Assert
                 with self.assertRaisesRegex(EvaluatorError, error):
                     ask(Client(fake(answers), NO_CLOSE))
+
+
+class InputsHandlerTest(unittest.TestCase):
+    """A glue given inputs lists it in its hello and answers, per list of
+    values, the valuations an input function returns."""
+
+    def test_a_glue_with_inputs_supports_it_and_answers_it(self):
+        # Setup
+        handle = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=NO_LINT,
+                              inputs=lambda function, vs: [[vs[0] + 1], [vs[0] + 2]])
+
+        # Execute
+        hello = handle({"op": "hello", "protocol": 3})
+        answer = handle({"op": "inputs", "function": "Jobs", "values": [[1], [5]]})
+
+        # Assert
+        self.assertEqual(dict(HELLO, supports=["inputs"]), hello)
+        self.assertEqual({"results": [[[2], [3]], [[6], [7]]]}, answer)
+
+    def test_its_valuations_cross_in_the_tagged_encoding(self):
+        # Setup
+        request = {"op": "inputs", "function": "Jobs", "values": [[0]]}
+
+        # Execute
+        got = answer_from_wire(request, {"results": [[[{"tuple": [1, 2]}]]]})
+
+        # Assert
+        self.assertEqual({"results": [[[(1, 2)]]]}, got)
 
 
 class CountingGlue:

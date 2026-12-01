@@ -27,6 +27,15 @@ supports it:
   false, "why": MESSAGE}: whether the atom tells apart two IDs of a group,
   which the arguments params range over and the arguments maps are keyed by.
 
+Another is optional, for input functions (docs/NEXT_STATE_FUNCTIONS.md,
+Input functions), which carry no atom:
+
+- {"op": "inputs", "function": NAME, "values": [[VALUE, ...], ...]} ->
+  {"results": [[[VALUE, ...], ...], ...]}: per list of values of the state
+  before the step, every state variable of the edge's source in
+  declaration order, the valuations of the fields the function gives, in
+  the order it gives them.
+
 Another is optional, for a lint, which reads the atoms without values and so
 without walking any state (csdflint, given a glue):
 
@@ -235,7 +244,7 @@ def _answer(request: dict, answer: dict, value: Callable) -> dict:
     op = request.get("op")
     if "error" in answer:
         return answer
-    if op == "post" and "results" in answer:
+    if op in ("post", "inputs") and "results" in answer:
         return dict(answer, results=[[[value(v) for v in vs] for vs in r] for r in answer["results"]])
     if op == "ghosts" and "results" in answer:
         return dict(answer, results=[[value(v) for v in vs] for vs in answer["results"]])
@@ -275,6 +284,15 @@ def NO_LINT(atom: dict, role: str) -> str | None:
     """The lint of a glue that does not answer it: atom_handler leaves it out
     of hello's supports and refuses the request."""
     raise EvaluatorError("this glue does not answer lint")
+
+
+InputFunction = Callable[[str, list], list[list]]
+
+
+def NO_INPUTS(function: str, values: list) -> list[list]:
+    """The inputs of a glue that does not answer it: atom_handler leaves it
+    out of hello's supports and refuses the request."""
+    raise EvaluatorError("this glue does not answer inputs")
 
 
 # Request: one request a Handle answers, from the request to its answer.
@@ -321,13 +339,15 @@ def request_handler(language: str | None, requests: Mapping[str, Request], suppo
 
 
 def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Callable[[dict, list], list[list]],
-                 symmetric: AtomSymmetric, lint: AtomLint) -> Handle:
+                 symmetric: AtomSymmetric, lint: AtomLint, inputs: InputFunction = NO_INPUTS) -> Handle:
     """The Handle of a glue: guard(atom, values) and post(atom, values)
     evaluate an atom under one list of values of its arguments,
     symmetric(atom, params, maps, groups) answers what symmetry reduction
-    asks, or is NO_SYMMETRIC, and lint(atom, role) says why the atom is not
-    of the language in the role, None when it is, or is NO_LINT. hello comes
-    first, and a request before it is refused."""
+    asks, or is NO_SYMMETRIC, lint(atom, role) says why the atom is not
+    of the language in the role, None when it is, or is NO_LINT, and
+    inputs(function, values) gives the valuations an input function
+    returns of one list of values, or is NO_INPUTS. hello comes first, and
+    a request before it is refused."""
     def with_atom(answer: Request) -> Request:
         def checked(request: dict) -> dict:
             field(request, "atom")
@@ -351,7 +371,11 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
         if given is not none:
             requests[op] = request
             supports.append(op)
-    return request_handler(language, {op: with_atom(r) for op, r in requests.items()}, supports,
+    handled = {op: with_atom(r) for op, r in requests.items()}
+    if inputs is not NO_INPUTS:
+        handled["inputs"] = lambda r: {"results": [inputs(field(r, "function"), vs) for vs in field(r, "values")]}
+        supports.append("inputs")
+    return request_handler(language, handled, supports,
                            with_atom(lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r}"}))
 
 
@@ -492,6 +516,7 @@ class ClientLike(Protocol):
     def guard(self, atom: dict, values: list[list]) -> list[bool]: ...
     def post(self, atom: dict, values: list[list]) -> list[list[list]]: ...
     def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]]) -> str | None: ...
+    def inputs(self, function: str, values: list[list]) -> list[list[list]]: ...
     def close(self) -> None: ...
 
 
@@ -537,11 +562,11 @@ class Client:
         if "error" in answer:
             if not isinstance(answer["error"], str):
                 raise self._malformed(request, answer, "an error is a message")
-            raise EvaluatorError(f"the {self.language} glue answered {request.get('op')} of the atom {shown_atom(request['atom'])}: {answer['error']}")
+            raise EvaluatorError(f"the {self.language} glue answered {request.get('op')} of {_asked_of(request)}: {answer['error']}")
         return answer
 
     def _malformed(self, request: dict, answer, why: str) -> EvaluatorError:
-        return EvaluatorError(f"the {self.language} glue answered {request.get('op')} of the atom {shown_atom(request['atom'])} with {answer!r}: {why}")
+        return EvaluatorError(f"the {self.language} glue answered {request.get('op')} of {_asked_of(request)} with {answer!r}: {why}")
 
     def _results(self, op: str, atom: dict, values: list[list]) -> list:
         request = {"op": op, "atom": atom, "values": values}
@@ -578,6 +603,20 @@ class Client:
             raise self._malformed(request, answer, "symmetric is true, or false with a why")
         return answer["why"]
 
+    def inputs(self, function: str, values: list[list]) -> list[list[list]]:
+        """Per list of values of the state before the step, the valuations
+        the input function returns of the fields it gives."""
+        if "inputs" not in self.supports:
+            raise EvaluatorError(f"the {self.language} glue does not answer inputs, which the input function {function} needs")
+        request = {"op": "inputs", "function": function, "values": values}
+        answer = self._request(request)
+        results = answer.get("results")
+        if not isinstance(results, list) or len(results) != len(values):
+            raise self._malformed(request, answer, f"want one result per list of values, {len(values)} in all")
+        if not all(isinstance(r, list) and all(isinstance(v, list) for v in r) for r in results):
+            raise self._malformed(request, answer, "an input function gives a list of valuations, each a list of values, per list of values")
+        return results
+
     def close(self) -> None:
         self._close()
 
@@ -586,6 +625,14 @@ class Client:
 
     def __exit__(self, *exc) -> None:
         self.close()
+
+
+def _asked_of(request: dict) -> str:
+    """What request asks about, as a message names it: its atom, or its
+    function."""
+    if "atom" in request:
+        return f"the atom {shown_atom(request['atom'])}"
+    return f"the function {request.get('function')}"
 
 
 def atom_text(atom: dict, hole: Callable[[int], str]) -> str:
@@ -635,6 +682,9 @@ class Validating:
 
     def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]]) -> str | None:
         return self.inner.symmetric(atom, params, maps, groups)
+
+    def inputs(self, function: str, values: list[list]) -> list[list[list]]:
+        return self.inner.inputs(function, values)
 
     def close(self) -> None:
         self.inner.close()
