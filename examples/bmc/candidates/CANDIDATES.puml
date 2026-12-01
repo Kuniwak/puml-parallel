@@ -1,7 +1,7 @@
 @startuml CANDIDATES
-' Boxes and items: put fills a box with room by an item made, which it
+' Boxes and items: put fills an empty box with an item made, which it
 ' uses up. The global input function Pairs gives the candidates of b and i
-' from the maps, one per box with room and item made, so the checker does
+' from the maps, one per empty box and item made, so the checker does
 ' not try every pair of IDs of their types.
 ' CSDF-INPUTS put = Pairs; 1, 2
 state "running" as running {
