@@ -1,7 +1,9 @@
 package inprocess
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
@@ -47,4 +49,27 @@ func Candidates(diagram []byte, atoms Atoms, module checks.Module, q Query) ([]e
 		return nil, fmt.Errorf("inprocess.Candidates: %w", err)
 	}
 	return cs, nil
+}
+
+// ParseRuntimeState is the state and the values, in declaration order, of
+// data, a runtime state as csdfrepl prints it: {"state_id": ..., "values":
+// [{"name": ..., "value": ...}, ...]}.
+func ParseRuntimeState(data []byte) (string, []json.RawMessage, error) {
+	if !bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) {
+		return "", nil, errors.New("inprocess.ParseRuntimeState: give a runtime state object with state_id and values")
+	}
+	var s struct {
+		StateID string `json:"state_id"`
+		Values  []struct {
+			Value json.RawMessage `json:"value"`
+		} `json:"values"`
+	}
+	if err := json.Unmarshal(data, &s); err != nil {
+		return "", nil, fmt.Errorf("inprocess.ParseRuntimeState: %w", err)
+	}
+	values := make([]json.RawMessage, len(s.Values))
+	for i, v := range s.Values {
+		values[i] = v.Value
+	}
+	return s.StateID, values, nil
 }

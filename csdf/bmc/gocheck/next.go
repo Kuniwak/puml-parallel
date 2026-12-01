@@ -1,7 +1,6 @@
 package gocheck
 
 import (
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -55,22 +54,11 @@ func parseNext(args []string, stderr io.Writer) (*nextOptions, error) {
 	if o.query.Initial {
 		return o, nil
 	}
-	var s struct {
-		StateID string `json:"state_id"`
-		Values  []struct {
-			Value json.RawMessage `json:"value"`
-		} `json:"values"`
-	}
-	if !strings.HasPrefix(strings.TrimSpace(state), "{") {
-		return nil, fmt.Errorf("--state must be a runtime state object with state_id and values")
-	}
-	if err := json.Unmarshal([]byte(state), &s); err != nil {
+	sid, values, err := inprocess.ParseRuntimeState([]byte(state))
+	if err != nil {
 		return nil, fmt.Errorf("--state: %w", err)
 	}
-	o.query.State, o.query.Edge = s.StateID, edge
-	for _, v := range s.Values {
-		o.query.Values = append(o.query.Values, v.Value)
-	}
+	o.query.State, o.query.Values, o.query.Edge = sid, values, edge
 	return o, nil
 }
 
