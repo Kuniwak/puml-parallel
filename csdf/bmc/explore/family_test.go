@@ -16,6 +16,11 @@ func member(observes *core.Observation) *family {
 		vars: map[string][]string{"none": nil, "open": {"c", "d"}, "shut": {"c"}}, observes: observes}
 }
 
+// modelOfMap is a model of the one family f, the map m.
+func modelOfMap(f *family) *Model {
+	return &Model{families: map[string]*family{"m": f}}
+}
+
 func TestSeenByStateIsWhatAClauseSeesOfAnInstanceAtEachState(t *testing.T) {
 	declared := &core.Observation{Observables: []core.Observable{{Name: "live", States: []string{"open", "shut"}}, {Name: "c"}}}
 	tests := map[string]struct {
@@ -124,5 +129,42 @@ func TestObservationOfAFamilyThatDeclaresNoneViewsEachStateButTheStart(t *testin
 	}
 	if want := []string{"open", "shut", "c", "d"}; !slices.Equal(names, want) {
 		t.Errorf("got %v, want %v", names, want)
+	}
+}
+
+func TestOwnFieldsOfAStateThatHoldsNoVariableAreNone(t *testing.T) {
+	// Setup: wait is a state of the family that holds no variable, which a
+	// decoded diagram leaves out of the variables of its states
+	m := modelOfMap(&family{init: "none", states: []string{"none", "open", "wait"}, vars: map[string][]string{"open": {"c"}}})
+
+	// Execute
+	got, err := ownFields(m, "m", value.String("k"), "wait", "post")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 0 {
+		t.Errorf("ownFields = %v, want none", got)
+	}
+}
+
+func TestOwnFieldsRefusesTheStartAndAStateOfNoInstance(t *testing.T) {
+	// Setup
+	m := modelOfMap(member(nil))
+	tests := map[string]string{
+		"the start is absence":   "none",
+		"no state of the family": "gone",
+	}
+	for name, state := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := ownFields(m, "m", value.String("k"), state, "post")
+
+			// Assert
+			if err == nil {
+				t.Errorf("ownFields at %s: no error, want one", state)
+			}
+		})
 	}
 }
