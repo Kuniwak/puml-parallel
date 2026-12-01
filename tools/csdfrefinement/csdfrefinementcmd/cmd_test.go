@@ -2,12 +2,12 @@ package csdfrefinementcmd
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue/gluetest"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
 	"github.com/google/go-cmp/cmp"
@@ -92,20 +92,11 @@ func mustRead(path string) string {
 	return string(b)
 }
 
-// defineGlue is the command line of the test proof glue reading language.
-func defineGlue(t *testing.T, language string) string {
-	t.Helper()
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
-	return "python3 -E -s -B " + filepath.Join("..", "..", "..", "csdf", "glue", "testdata", "define_glue.py") + " " + language
-}
-
 // TestNewMainFuncDefinesWhatTheProofGlueDefines holds -prover to writing
 // the definition the glue gives in place of the declaration.
 func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	// Execute
-	exitStatus, spy := run("", []string{"-m", "t", "-target", "lean", "-prover", defineGlue(t, "lean"), formula("map.puml"), formula("map.puml")})
+	exitStatus, spy := run("", []string{"-m", "t", "-target", "lean", "-prover", gluetest.ProofGlue(t, "lean"), formula("map.puml"), formula("map.puml")})
 
 	// Assert
 	if exitStatus != 0 {

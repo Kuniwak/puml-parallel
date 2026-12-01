@@ -1,6 +1,7 @@
 package glue_test
 
 import (
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -76,16 +78,6 @@ func TestLintAsksTheGlueWhetherAnAtomIsOfItsLanguage(t *testing.T) {
 	}
 }
 
-// defineGlue is the test proof glue of testdata reading language.
-func defineGlue(t *testing.T, language string) *exec.Cmd {
-	t.Helper()
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
-	return exec.Command(python, "-E", "-s", "-B", filepath.Join("testdata", "define_glue.py"), language)
-}
-
 func TestDefineAsksTheGlueForTheDefinitionOfAConstant(t *testing.T) {
 	text := func(s string) *string { return &s }
 	type testCase struct {
@@ -106,7 +98,7 @@ func TestDefineAsksTheGlueForTheDefinitionOfAConstant(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(defineGlue(t, "isabelle"))
+			c, err := glue.StartCommandLine(gluetest.ProofGlue(t, "isabelle"), io.Discard)
 			if err != nil {
 				t.Fatal(err)
 			}

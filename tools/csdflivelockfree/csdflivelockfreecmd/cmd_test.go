@@ -3,12 +3,12 @@ package csdflivelockfreecmd
 import (
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue/gluetest"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
@@ -100,15 +100,6 @@ func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
 	}
 }
 
-// defineGlue is the command line of the test proof glue reading language.
-func defineGlue(t *testing.T, language string) string {
-	t.Helper()
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
-	return "python3 -E -s -B " + filepath.Join("..", "..", "..", "csdf", "glue", "testdata", "define_glue.py") + " " + language
-}
-
 // TestNewMainFuncDefinesWhatTheProofGlueDefines holds -prover to writing
 // the definition the glue gives in place of each declaration, and to
 // keeping the constant the glue answers null for.
@@ -131,7 +122,7 @@ func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := run("", []string{"-target", name, "-prover", defineGlue(t, name), filepath.Join("testdata", "define.puml")})
+			exitStatus, spy := run("", []string{"-target", name, "-prover", gluetest.ProofGlue(t, name), filepath.Join("testdata", "define.puml")})
 
 			// Assert
 			if exitStatus != 0 {
@@ -172,7 +163,7 @@ func TestNewMainFuncRefusesAProverItCannotUse(t *testing.T) {
 	path := filepath.Join("testdata", "define.puml")
 	testCases := map[string]testCase{
 		"a glue of another prover": {
-			Args:     []string{"-target", "lean", "-prover", defineGlue(t, "isabelle"), path},
+			Args:     []string{"-target", "lean", "-prover", gluetest.ProofGlue(t, "isabelle"), path},
 			WantSaid: "this glue reads isabelle, not lean",
 		},
 		"the target ir-json": {

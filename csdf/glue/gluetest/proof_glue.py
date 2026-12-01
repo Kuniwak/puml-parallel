@@ -1,6 +1,6 @@
 """A proof glue for tests (docs/GLUE_CAPABILITIES.md, Proving with atoms).
 
-Run as `python3 define_glue.py LANGUAGE`. It answers define: an atom by its
+Run as `python3 proof_glue.py LANGUAGE`. It answers define: an atom by its
 text with each hole replaced by the name in params of the argument it reads,
 a type by True, and a function by null, which keeps the constant. A request
 whose target is not LANGUAGE is answered with an error.
