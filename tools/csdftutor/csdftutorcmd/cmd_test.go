@@ -16,7 +16,9 @@ import (
 const vmSource = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\n[*] --> idle\nidle --> paid : coin\n@enduml\n"
 
 func fakeEngine(*Options) engineload.Source {
-	return func() (replweb.Engine, error) { return replweb.Engine{WasmGz: []byte("engine")}, nil }
+	return func() (replweb.Engine, error) {
+		return replweb.Engine{WasmGz: []byte("engine"), Glue: []byte("globalThis.Go = class {};")}, nil
+	}
 }
 
 func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {

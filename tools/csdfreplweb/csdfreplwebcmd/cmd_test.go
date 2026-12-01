@@ -25,7 +25,9 @@ const fakeSVG = `<svg xmlns="http://www.w3.org/2000/svg"><g class="link" data-en
 
 // fakeEngine gives an engine without building one.
 func fakeEngine(*Options) engineload.Source {
-	return func() (replweb.Engine, error) { return replweb.Engine{WasmGz: []byte("engine")}, nil }
+	return func() (replweb.Engine, error) {
+		return replweb.Engine{WasmGz: []byte("engine"), Glue: []byte("globalThis.Go = class {};")}, nil
+	}
 }
 
 func TestMainWritesThePageOfTheDiagram(t *testing.T) {

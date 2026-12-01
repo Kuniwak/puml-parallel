@@ -32,7 +32,17 @@ var testEngine = Engine{WasmGz: func() []byte {
 	w.Write([]byte("\x00asm\x01\x00\x00\x00"))
 	w.Close()
 	return buf.Bytes()
-}()}
+}(), Glue: []byte("globalThis.Go = class {};")}
+
+func TestKitOfRefusesAnEngineWithoutItsWasmExec(t *testing.T) {
+	// Execute
+	_, err := KitOf(Engine{WasmGz: testEngine.WasmGz})
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "wasm_exec.js") {
+		t.Errorf("err = %v, want one naming wasm_exec.js", err)
+	}
+}
 
 func scriptOf(t *testing.T, html, id string) string {
 	t.Helper()

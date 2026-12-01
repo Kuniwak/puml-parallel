@@ -17,7 +17,7 @@ import (
 type Source func() (replweb.Engine, error)
 
 // File is the Source that reads the engine from path, a WebAssembly file
-// either gzipped or not.
+// either gzipped or not, run by the wasm_exec.js csdfreplweb bundles.
 func File(path string) Source {
 	return func() (replweb.Engine, error) {
 		bs, err := os.ReadFile(path)
@@ -28,7 +28,11 @@ func File(path string) Source {
 		if err != nil {
 			return replweb.Engine{}, fmt.Errorf("engineload.File: %w", fmt.Errorf("%s: %w", path, err))
 		}
-		return replweb.Engine{WasmGz: gz}, nil
+		glue, err := replweb.BundledWasmExec()
+		if err != nil {
+			return replweb.Engine{}, fmt.Errorf("engineload.File: %w", err)
+		}
+		return replweb.Engine{WasmGz: gz, Glue: glue}, nil
 	}
 }
 

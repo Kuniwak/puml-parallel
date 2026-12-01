@@ -4,6 +4,7 @@ import (
 	"embed"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"io"
@@ -34,7 +35,7 @@ var appScripts = []string{
 
 // Engine is the exploration engine a page carries: the gzipped WebAssembly
 // of ./engine (WasmGz) and the wasm_exec.js of the Go toolchain that built
-// it (Glue). A nil Glue is the wasm_exec.js of the Go version go.mod names.
+// it (Glue), BundledWasmExec for an engine of unknown origin.
 type Engine struct {
 	WasmGz []byte
 	Glue   []byte
@@ -205,21 +206,21 @@ type Kit struct {
 	CSS, Messages, Scripts, Engine, Worker string
 }
 
+// BundledWasmExec is the wasm_exec.js csdfreplweb carries, of the Go
+// version go.mod names.
+func BundledWasmExec() ([]byte, error) { return assets.ReadFile("assets/wasm_exec.js") }
+
 // KitOf is the kit of a page carrying engine.
 func KitOf(engine Engine) (Kit, error) {
 	kit := Kit{Engine: base64.StdEncoding.EncodeToString(engine.WasmGz)}
-	glue := engine.Glue
-	if glue == nil {
-		var err error
-		if glue, err = assets.ReadFile("assets/wasm_exec.js"); err != nil {
-			return Kit{}, err
-		}
+	if engine.Glue == nil {
+		return Kit{}, errors.New("replweb.KitOf: the engine has no wasm_exec.js to run it")
 	}
 	worker, err := assets.ReadFile("assets/worker.js")
 	if err != nil {
 		return Kit{}, err
 	}
-	kit.Worker = string(glue) + "\n" + string(worker)
+	kit.Worker = string(engine.Glue) + "\n" + string(worker)
 	for path, field := range map[string]*string{
 		"assets/style.css":   &kit.CSS,
 		"assets/messages.js": &kit.Messages,
