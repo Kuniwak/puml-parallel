@@ -13,7 +13,8 @@ module gives `TYPES`, `GHOSTS`, `INVARIANTS`, `ENVIRONMENT` and
 `SYMMETRIC`. csdfbmc.python_glue is the reference implementation of those
 answers; an atom written in either glue means the same.
 
-The language is named `go`. Its role is evaluation (docs/GLUE_CAPABILITIES.md).
+The language is named `go`. It answers evaluation, and `lift` and `term`
+at compile time (docs/GLUE_CAPABILITIES.md, The Go glue).
 
 
 Values
