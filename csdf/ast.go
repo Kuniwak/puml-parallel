@@ -45,9 +45,9 @@ type Diagram struct {
 	// order they are written; nil when there is none, and the diagram
 	// observes everything (docs/PROMOTION.md, Observations).
 	Observes []Observe `json:"observes,omitempty"`
-	// Inputs are the input functions the CSDF-INPUTS lines declare, in the
-	// order they are written; nil when there is none.
-	Inputs []Inputs `json:"inputs,omitempty"`
+	// Inputs are the input functions the CSDF-INPUTS lines declare, by
+	// channel, one each; nil when there is none.
+	Inputs map[string]Inputs `json:"inputs,omitempty"`
 	// PostMode is the post mode a CSDF-POST-MODE line records, "" when
 	// none does; PostModeLine is its line.
 	PostMode     string `json:"post_mode,omitempty"`

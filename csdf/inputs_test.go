@@ -26,18 +26,18 @@ func TestParseInputsLines(t *testing.T) {
 	tests := []struct {
 		name  string
 		extra string
-		want  []Inputs
+		want  map[string]Inputs
 	}{
 		{name: "none", extra: "", want: nil},
 		{
 			name:  "one function of two fields",
 			extra: "' CSDF-INPUTS start = Jobs; 2, 1\n",
-			want:  []Inputs{{Channel: "start", Function: "Jobs", Positions: []int{2, 1}, Line: 6}},
+			want:  map[string]Inputs{"start": {Channel: "start", Function: "Jobs", Positions: []int{2, 1}, Line: 6}},
 		},
 		{
 			name:  "tabs and no spaces around =, ; and ,",
 			extra: "\t'\tCSDF-INPUTS\tstart=Jobs;1,2\t\n",
-			want:  []Inputs{{Channel: "start", Function: "Jobs", Positions: []int{1, 2}, Line: 6}},
+			want:  map[string]Inputs{"start": {Channel: "start", Function: "Jobs", Positions: []int{1, 2}, Line: 6}},
 		},
 		{name: "INPUTS-X is a plain comment", extra: "' CSDF-INPUTS-X start = Jobs; 1\n", want: nil},
 		{name: "inside an ignore region", extra: "' CSDF-IGNORE-BEGIN\n' CSDF-INPUTS start = Jobs; 1\n' CSDF-IGNORE-END\n", want: nil},

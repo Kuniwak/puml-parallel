@@ -2,6 +2,7 @@ package csdf
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -41,7 +42,13 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 			d.PostMode, d.PostModeLine = e.Mode, e.Line
 			continue
 		case *InputsSyntax:
-			d.Inputs = append(d.Inputs, Inputs{Channel: e.Channel, Function: e.Function, Positions: e.Positions, Line: e.Line})
+			if in, ok := d.Inputs[e.Channel]; ok {
+				return nil, r.refuse(e, e.Pos, "the CSDF-INPUTS of %s at line %d: the channel %s has one at line %d already", e.Channel, e.Line, e.Channel, in.Line)
+			}
+			if d.Inputs == nil {
+				d.Inputs = map[string]Inputs{}
+			}
+			d.Inputs[e.Channel] = Inputs{Channel: e.Channel, Function: e.Function, Positions: e.Positions, Line: e.Line}
 			continue
 		}
 		if _, ok := e.(*NoteSyntax); ended && !ok {
@@ -221,16 +228,12 @@ func HoldsDirectives(body []Element) bool {
 }
 
 // inputsWellFormed refuses an input function of d that
-// docs/NEXT_STATE_FUNCTIONS.md refuses: one listing a position twice, a
-// second for a channel, one on a channel no edge carries, and one at a
-// position that is not a received field of every edge on its channel.
+// docs/NEXT_STATE_FUNCTIONS.md refuses: one listing a position twice, one
+// on a channel no edge carries, and one at a position that is not a
+// received field of every edge on its channel; channels in order.
 func inputsWellFormed(d *Diagram) error {
-	declared := map[string]int{}
-	for _, in := range d.Inputs {
-		if line, ok := declared[in.Channel]; ok {
-			return fmt.Errorf("the CSDF-INPUTS of %s at line %d: the channel %s has one at line %d already", in.Channel, in.Line, in.Channel, line)
-		}
-		declared[in.Channel] = in.Line
+	for _, c := range slices.Sorted(maps.Keys(d.Inputs)) {
+		in := d.Inputs[c]
 		for i, p := range in.Positions {
 			if slices.Contains(in.Positions[:i], p) {
 				return fmt.Errorf("the CSDF-INPUTS of %s at line %d lists the position %d twice", in.Channel, in.Line, p)

@@ -197,11 +197,8 @@ func noInputs(f clause.And) error {
 // in declares of e's channel, if any, given vars, the state variables of
 // e's source in declaration order (docs/NEXT_STATE_FUNCTIONS.md, A
 // channel's input function).
-func withInputs(e core.Edge, vars []string, ins []csdf.Inputs) clause.And {
-	for _, in := range ins {
-		if in.Channel != e.Event.Channel {
-			continue
-		}
+func withInputs(e core.Edge, vars []string, ins map[string]csdf.Inputs) clause.And {
+	if in, ok := ins[e.Event.Channel]; ok {
 		args := make([]clause.Term, 0, len(vars)+len(in.Positions))
 		for _, v := range vars {
 			args = append(args, clause.Free{Name: v})
