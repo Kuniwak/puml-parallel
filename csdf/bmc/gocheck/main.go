@@ -18,6 +18,20 @@ type options struct {
 	maxStates int
 	env       map[string]bool
 	json, all bool
+	cone, por bool
+}
+
+// reductions are the reductions o asks for, by csdfbmc's names in its
+// order.
+func (o *options) reductions() []string {
+	var out []string
+	if o.cone {
+		out = append(out, "cone")
+	}
+	if o.por {
+		out = append(out, "por")
+	}
+	return out
 }
 
 // envFlag is --env NAME=true|false, repeatable.
@@ -39,12 +53,14 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 	fs := flag.NewFlagSet("csdfbmc", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json]")
+		fmt.Fprintln(stderr, "Usage: csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por]")
 	}
 	fs.IntVar(&o.maxStates, "max-states", explore.DefaultMaxStates, "stop after this many states")
 	fs.Var(envFlag(o.env), "env", "give the declared function NAME the value true or false (repeatable)")
 	fs.BoolVar(&o.json, "json", false, "print the result as JSON")
 	fs.BoolVar(&o.all, "all", false, "list every finding instead of one per shape with a count")
+	fs.BoolVar(&o.cone, "cone", false, "leave out the variables outside the cone of influence: fewer states, the same findings")
+	fs.BoolVar(&o.por, "por", false, "take the transitions of an instance that moves independently alone: fewer states, the same findings")
 	var positional []string
 	for {
 		if err := fs.Parse(args); err != nil {
@@ -82,12 +98,12 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
 		return 2
 	}
-	r, err := inprocess.Walk(data, atoms, module, explore.Options{MaxStates: o.maxStates, Env: o.env})
+	r, err := inprocess.Walk(data, atoms, module, explore.Options{MaxStates: o.maxStates, Env: o.env, Cone: o.cone, POR: o.por})
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
 		return 2
 	}
-	rep := Report{Ghosts: module.GhostNames(), Bound: o.maxStates, All: o.all}
+	rep := Report{Ghosts: module.GhostNames(), Bound: o.maxStates, All: o.all, Reductions: o.reductions()}
 	if o.json {
 		WriteJSON(stdout, r, rep)
 	} else {
