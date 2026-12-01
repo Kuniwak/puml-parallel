@@ -27,6 +27,7 @@
     const part = (...args) => ctx.part(...args);
     const renderControls = (...args) => ctx.renderControls(...args);
     const t = (...args) => ctx.t(...args);
+    app.diagramRenders = 0;
 
     // renderLegend shows what each mark on the drawing means, by a small
     // sample of the mark.
@@ -175,7 +176,20 @@
       return new Set((v.transitions || []).filter((x) => possible(v, x) && !admitsNone(x)).flatMap(linksOf));
     }
 
+    // refused unmarks, once the checker has refused tr, the links of tr no
+    // other transition still choosable takes, leaving the rest of the
+    // drawing as it is: only those marks can change.
+    function refused(tr) {
+      const v = sess.view;
+      if (!v || v.mode !== "command") return;
+      const still = choosableLinks(v);
+      for (const link of linksOf(tr)) if (!still.has(link)) link.classList.remove("csdf-choosable");
+    }
+
+    // renderDiagram marks the whole drawing again, counting how many times
+    // in app.diagramRenders.
     function renderDiagram() {
+      app.diagramRenders++;
       for (const mark of marks) {
         for (const node of part("diagram").querySelectorAll("." + mark)) node.classList.remove(mark);
       }
@@ -525,7 +539,7 @@
       if (nodes.length > 0) centreOn(nodes);
     }
 
-    return { elementsOf, focusOn, renderLegend, svgElement, linkOf, localLinkOf, linksOf, markHovered, pieceColour, drawPiece, renderPieces, renderDiagram, onDiagramClick, setupDiagram, focusOf, movedTo, localInitOf, emptyInits, possible, occupiedStates, centreOn, centreOnStep, showCurrent, viewBoxOf, shownArea, viewWidth, applyDrawing, slackOf, showBlocks, setupBlockChooser };
+    return { elementsOf, focusOn, renderLegend, svgElement, linkOf, localLinkOf, linksOf, refused, markHovered, pieceColour, drawPiece, renderPieces, renderDiagram, onDiagramClick, setupDiagram, focusOf, movedTo, localInitOf, emptyInits, possible, occupiedStates, centreOn, centreOnStep, showCurrent, viewBoxOf, shownArea, viewWidth, applyDrawing, slackOf, showBlocks, setupBlockChooser };
   }
 
   ns.createDrawing = createDrawing;

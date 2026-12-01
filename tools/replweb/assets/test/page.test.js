@@ -382,3 +382,22 @@ test("a transport in the page, running the worker script the page carries, answe
   // Assert
   assert.equal(created.ok, true, created.error);
 });
+
+test("a transition the checker refuses unmarks its links on the drawing as a full drawing would, without drawing it all again", async () => {
+  // Setup
+  const { page } = await openedMany({ next: [], record: () => {} });
+  const repl = page.window.csdfrepl;
+  const marked = () => [...page.doc.querySelectorAll("[data-part=diagram] .csdf-choosable")].map((n) => n.id).sort();
+  const outer = page.doc.querySelector("[data-part=controls] .groups > details.group");
+  const before = repl.app.diagramRenders;
+
+  // Execute
+  await waitFor(() => /^0\//.test(outer.querySelector(":scope > summary .count").textContent), "every transition refused", { window: page.window });
+  const got = marked();
+  const renders = repl.app.diagramRenders - before;
+  repl.render();
+
+  // Assert
+  assert.deepEqual(got, marked());
+  assert.equal(renders, 0);
+});

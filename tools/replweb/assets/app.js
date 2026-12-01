@@ -44,7 +44,7 @@
       changed: () => { render(); emit("changed", change()); },
       refreshing: () => { app.valueForm = null; },
       moving: () => { app.edgeFilter = null; app.hovered = null; },
-      admitted: (tr, admits) => { redrawChoice(tr); if (admits === "none") renderDiagram(); },
+      admitted: (tr, admits) => { redrawChoice(tr); if (admits === "none") ctx.refused(tr); },
     });
 
     const sess = session.state;
