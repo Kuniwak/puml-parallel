@@ -455,32 +455,13 @@ func lastParts(binds []*bind) map[string]int {
 // binds nothing and reads a field or a part a later equality binds right
 // after the last such equality.
 func boundFirst(guard []formula, binds []*bind, last map[string]int, lits map[string]*value.Value) []int {
-	whole := map[string]int{}
-	for j, b := range binds {
-		if b != nil && len(b.path) == 0 {
-			whole[b.field] = j
-		}
-	}
 	after := map[int][]int{}
 	var order []int
 	for i, c := range guard {
 		if binds[i] == nil {
-			reads := literalReads(c, unprimed, lits)
 			j := -1
-			for f := range reads.names() {
-				if w, ok := whole[f]; ok {
-					j = max(j, w)
-				}
-			}
-			for k, b := range binds {
-				if b != nil && len(b.path) > 0 && readsPart(reads, b.field, b.path) {
-					j = max(j, k)
-				}
-			}
-			for _, r := range reads {
-				if l, ok := last[r.name]; ok && !r.isPart() {
-					j = max(j, l)
-				}
+			for _, k := range binders(c, binds, last, lits) {
+				j = max(j, k)
 			}
 			if j > i {
 				after[j] = append(after[j], i)
@@ -492,6 +473,32 @@ func boundFirst(guard []formula, binds []*bind, last map[string]int, lits map[st
 		delete(after, i)
 	}
 	return order
+}
+
+// binders are the places of the equalities of binds binding a field or a
+// part n reads, the last one binding a part of a field n reads whole
+// (csdfbmc/determine.py, _binders); a place may be in it more than once.
+func binders(n node, binds []*bind, last map[string]int, lits map[string]*value.Value) []int {
+	reads := literalReads(n, unprimed, lits)
+	names := reads.names()
+	var out []int
+	for j, b := range binds {
+		if b == nil {
+			continue
+		}
+		if _, ok := names[b.field]; ok && len(b.path) == 0 {
+			out = append(out, j)
+		}
+		if len(b.path) > 0 && readsPart(reads, b.field, b.path) {
+			out = append(out, j)
+		}
+	}
+	for _, r := range reads {
+		if l, ok := last[r.name]; ok && !r.isPart() {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 // partReads are what n reads before the step, a part as (f, k1, …) when it
