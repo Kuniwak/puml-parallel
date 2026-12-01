@@ -14,11 +14,16 @@ import (
 const DefaultMaxStates = 100_000
 
 // Options are how a walk goes: MaxStates, positive, bounds the states it
-// adds, and Env gives the truth value of each function the checks module's
-// ENVIRONMENT declares and gives nothing.
+// adds; Env gives the truth value of each function the checks module's
+// ENVIRONMENT declares and gives nothing; Cone leaves out the variables
+// outside the cone of influence, each kept at value.LeftOut; POR takes,
+// at a state, the transitions of one instance that moves independently
+// alone (partial-order reduction).
 type Options struct {
 	MaxStates int
 	Env       map[string]bool
+	Cone      bool
+	POR       bool
 }
 
 // Result is what a walk found: the number of states it added, whether the
@@ -26,7 +31,7 @@ type Options struct {
 // end, the invariants broken at a state, each state at most once per
 // invariant, the states with no way out that a value beyond a sample
 // gives one, and the steps whose guard held but whose post admitted no
-// successor.
+// successor; and the variables the cone of influence left out, in order.
 type Result struct {
 	States       int
 	Truncated    bool
@@ -34,6 +39,7 @@ type Result struct {
 	BoundReached []BoundReached
 	Violations   []Violation
 	EmptyPosts   int
+	LeftOut      []string
 }
 
 // BoundReached is a state with no way out that a value beyond a sample
@@ -93,7 +99,9 @@ type walk struct {
 	updated map[string]bool // the events that update a ghost
 	env     map[string]bool
 	types   typeSet
-	wider   *walk // the walk over the values beyond the samples, made at the first state with no way out
+	leftOut map[string]bool // the variables the cone of influence leaves out
+	por     *partialOrder   // nil without partial-order reduction
+	wider   *walk           // the walk over the values beyond the samples, made at the first state with no way out
 	planner *planner
 	visited *value.Visited
 	parents []parent
@@ -110,29 +118,59 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 	if err := m.checkExists(); err != nil {
 		return nil, err
 	}
-	w := walkOver(m, checks, side, opts, typeSet{types: checks.Types})
+	var left []string
+	if opts.Cone {
+		var err error
+		if left, err = leftOut(m, checks); err != nil {
+			return nil, err
+		}
+	}
+	w := walkOver(m, checks, side, opts, typeSet{types: checks.Types}, setOf(left))
+	w.result.LeftOut = left
 	if err := w.checkLiterals(); err != nil {
 		return nil, err
 	}
 	if err := checkEnvironment(checks.Environment, opts.Env); err != nil {
 		return nil, err
 	}
+	if opts.POR {
+		po, err := newPartialOrder(m, checks)
+		if err != nil {
+			return nil, err
+		}
+		w.por = po
+	}
 	return w, nil
 }
 
-// walkOver is the walk of m over the values of ts, unchecked.
-func walkOver(m *Model, checks glue.Checks, side Side, opts Options, ts typeSet) *walk {
-	updated := map[string]bool{}
-	for _, g := range checks.Ghosts {
-		for e := range g.Updates {
-			updated[e] = true
-		}
-	}
+// walkOver is the walk of m over the values of ts, unchecked, keeping the
+// variables of leftOut at value.LeftOut.
+func walkOver(m *Model, checks glue.Checks, side Side, opts Options, ts typeSet, leftOut map[string]bool) *walk {
+	updated := ghostEvents(checks)
 	ev := &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, opts.Env, ts.carrier, m.seen), carrier: ts.carrier, familyAt: m.familyAt}
 	return &walk{
 		m: m, side: side, checks: checks, max: opts.MaxStates, updated: updated, env: opts.Env, types: ts, ev: ev,
-		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()),
+		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()), leftOut: leftOut,
 	}
+}
+
+func setOf(names []string) map[string]bool {
+	out := make(map[string]bool, len(names))
+	for _, n := range names {
+		out[n] = true
+	}
+	return out
+}
+
+// ghostEvents are the events on which checks updates a ghost.
+func ghostEvents(checks glue.Checks) map[string]bool {
+	out := map[string]bool{}
+	for _, g := range checks.Ghosts {
+		for e := range g.Updates {
+			out[e] = true
+		}
+	}
+	return out
 }
 
 // UndeclaredError is Options.Env giving functions the checks module's
@@ -217,6 +255,9 @@ func (w *walk) run() (*Result, error) {
 		if err != nil {
 			return nil, err
 		}
+		if w.por != nil {
+			nexts = w.por.ample(s, nexts, w.met)
+		}
 		if len(nexts) == 0 {
 			ends, err := w.canEnd(s)
 			if err != nil {
@@ -249,6 +290,15 @@ func (w *walk) run() (*Result, error) {
 	}
 	w.result.States = w.visited.Len()
 	return &w.result, nil
+}
+
+// met says whether the walk met s already: the cycle proviso of
+// partial-order reduction asks it, and it must answer for the whole walk,
+// every state any expansion added, even when the states met are kept in
+// shards.
+func (w *walk) met(s value.State) bool {
+	_, ok := w.visited.Find(s)
+	return ok
 }
 
 // visit adds s, new to the walk, reached from p, and checks the invariants
@@ -288,21 +338,28 @@ func (w *walk) before(sid string, vars []*value.Value, params map[string]*value.
 }
 
 // binding is what a ghost update or an invariant reads: the ghosts by name
-// and before.
+// and before, but the variables left out, which none reads.
 func (w *walk) binding(before map[string]*value.Value, ghosts []*value.Value) glue.Binding {
 	b := make(glue.Binding, len(before)+len(ghosts))
 	for i, g := range w.checks.Ghosts {
 		b[g.Name] = ghosts[i]
 	}
 	for n, v := range before {
-		b[n] = visible(v, nil)
+		if v.Kind() != value.KindLeftOut {
+			b[n] = visible(v, nil)
+		}
 	}
 	return b
 }
 
+// transition is a step: its event as taken, the state it leads to, the
+// index of its edge and the values before it, the fields of its event
+// among them.
 type transition struct {
-	label string
-	state value.State
+	label  string
+	state  value.State
+	edge   int
+	before map[string]*value.Value
 }
 
 // transitions are the steps out of s, in order.
@@ -322,7 +379,7 @@ func (w *walk) transitions(s value.State) ([]transition, error) {
 			}
 			label := w.label(e, before)
 			for _, a := range afters {
-				out = append(out, transition{label: label, state: w.stateOf(e.dst, a, next)})
+				out = append(out, transition{label: label, state: w.stateOf(e.dst, a, next), edge: i, before: before})
 			}
 			return true, nil
 		})
@@ -402,20 +459,33 @@ func (w *walk) label(e *edge, before map[string]*value.Value) string {
 }
 
 // successorValues are the values of the variables of dst, in declaration
-// order, that post allows from before.
+// order, that post allows from before, each variable left out at
+// value.LeftOut, each once.
 func (w *walk) successorValues(post []formula, before map[string]*value.Value, dst, where string) ([][]*value.Value, error) {
 	names := w.m.vars[dst]
-	afters, err := solve(w.ev, post, names, before, w.m, where)
+	afters, err := solve(w.ev, post, names, before, w.m, w.leftOut, where)
 	if err != nil {
 		return nil, err
 	}
-	out := make([][]*value.Value, len(afters))
-	for i, a := range afters {
-		vs := make([]*value.Value, len(names))
+	out := make([][]*value.Value, 0, len(afters))
+	seen := map[uint64][]value.State{}
+	for _, a := range afters {
+		vs := make(value.State, len(names))
 		for j, n := range names {
-			vs[j] = a[n]
+			if w.leftOut[n] {
+				vs[j] = value.LeftOut
+			} else {
+				vs[j] = a[n]
+			}
 		}
-		out[i] = vs
+		if len(w.leftOut) > 0 {
+			h := vs.Hash()
+			if slices.ContainsFunc(seen[h], vs.Equal) {
+				continue
+			}
+			seen[h] = append(seen[h], vs)
+		}
+		out = append(out, vs)
 	}
 	return out, nil
 }
@@ -429,7 +499,7 @@ func (w *walk) boundWitness(s value.State) (string, error) {
 		return "", nil
 	}
 	if w.wider == nil {
-		w.wider = walkOver(w.m, w.checks, w.side, Options{MaxStates: w.max, Env: w.env}, typeSet{types: w.checks.Types, wide: true})
+		w.wider = walkOver(w.m, w.checks, w.side, Options{MaxStates: w.max, Env: w.env}, typeSet{types: w.checks.Types, wide: true}, w.leftOut)
 	}
 	ends, err := w.wider.canEnd(s)
 	if err != nil {

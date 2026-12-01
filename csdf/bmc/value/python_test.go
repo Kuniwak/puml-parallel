@@ -12,7 +12,7 @@ func TestPythonReprWritesAValueAsPythonsRepr(t *testing.T) {
 		{Null, "None"}, {Bool(true), "True"}, {Int(-3), "-3"}, {float(1), "1.0"}, {float(1e20), "1e+20"},
 		{str("a'b"), `"a'b"`}, {Tuple(Int(1), str("x")), "(1, 'x')"}, {Tuple(Int(1)), "(1,)"},
 		{Set(), "frozenset()"}, {Set(Int(1)), "frozenset({1})"}, {Set(Int(2), Int(1)), "frozenset({2, 1})"}, {Map(Entry{Int(1), Null}), "{1: None}"},
-		{Rec("s0", Map(e("k", Int(1)))), "{'k': 1}"}, {Tuple(str(`a"'`)), `('a"\'',)`},
+		{Rec("s0", Map(e("k", Int(1)))), "{'k': 1}"}, {Tuple(str(`a"'`)), `('a"\'',)`}, {LeftOut, "left out"},
 	}
 	for _, c := range cases {
 		if got := PythonRepr(c.v); got != c.want {
@@ -39,6 +39,7 @@ func TestPythonStrWritesAValueAsCsdfbmcWritesItInAnEventAsTaken(t *testing.T) {
 		"a set":              {V: Set(Int(2), Int(1)), Want: "[1, 2]"},
 		"a map":              {V: Map(e("a", Int(1))), Want: "{'a': 1}"},
 		"a quote in a tuple": {V: Tuple(str("it's")), Want: `["it's"]`},
+		"a value left out":   {V: Tuple(LeftOut), Want: "[{'left_out': True}]"},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {

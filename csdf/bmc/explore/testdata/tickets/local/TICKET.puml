@@ -1,0 +1,14 @@
+@startuml TICKET
+' One ticket: none is the start, where no such ticket exists; a ticket
+' filed is closed and stays so.
+state "none" as ticketNone
+state "filed" as ticketFiled
+ticketFiled : tries ; Small
+state "closed" as ticketClosed
+
+[*] --> ticketNone
+
+ticketNone --> ticketFiled : FILE ; ; $tries' == 0
+ticketFiled --> ticketFiled : RETRY ; $tries == 0 ; $tries' == 1
+ticketFiled --> ticketClosed : CLOSE
+@enduml

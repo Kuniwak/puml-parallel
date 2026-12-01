@@ -405,15 +405,17 @@ looks built. `compile.Builder.Build` gives the executable's path.
 The executable takes the arguments of csdfbmc it supports:
 
 ```
-csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json]
+csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por]
 ```
 
-and walks with the compiled side. It prints the states, the deadlocks,
-the states the bound was reached at and the broken invariants as csdfbmc
-prints them, one per shape with a count, or each with `--all`; with
-`--json`, csdfbmc's JSON of them: `states`, `truncated`, `bound`,
-`deadlocks`, `bound_reached`, `violations`, each finding with its `at` and
-`trace`, and `reductions`, none. It does not say why a deadlock is stuck,
+and walks with the compiled side, reduced by `--cone` and `--por` as
+csdfbmc reduces it. It prints the states, the reductions, the variables
+the cone of influence leaves out, the deadlocks, the states the bound was
+reached at and the broken invariants as csdfbmc prints them, one per
+shape with a count, or each with `--all`; with `--json`, csdfbmc's JSON
+of them: `states`, `truncated`, `bound`, `deadlocks`, `bound_reached`,
+`violations`, each finding with its `at` and `trace`, `left_out` and
+`reductions`. It does not say why a deadlock is stuck,
 nor give the replay of a finding. Its exit status is csdfbmc's: 0, 1 when
 it found a deadlock or a broken invariant, 2 when it could not walk.
 

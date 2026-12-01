@@ -35,6 +35,8 @@ func PythonRepr(v *Value) string {
 		return "frozenset({" + joined(slices.Collect(v.Members()), PythonRepr) + "})"
 	case KindRec:
 		return PythonRepr(v.Fields())
+	case KindLeftOut:
+		return v.String()
 	case KindMap:
 		var parts []string
 		for k, x := range v.InOrder() {
@@ -50,6 +52,8 @@ func pyRepr(v *Value) string {
 	switch v.Kind() {
 	case KindNull:
 		return "None"
+	case KindLeftOut:
+		return "{'left_out': True}"
 	case KindBool:
 		if v.Truth() {
 			return "True"

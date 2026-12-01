@@ -45,6 +45,8 @@ var examples = map[string]example{
 	"modes":                {diagram: "MODES", checks: "examples/bmc/promote/modes_checks.py"},
 	"receipts":             {diagram: "RECEIPTS", checks: "examples/bmc/promote/receipts_checks.py", maxStates: 3000},
 	"waits":                {diagram: "WAITS", checks: "csdf/bmc/explore/testdata/waits/waits_checks.py"},
+	"tickets":              {diagram: "TICKETS", checks: "csdf/bmc/explore/testdata/tickets/tickets_checks.py"},
+	"tickets_watched":      {diagram: "TICKETS", checks: "csdf/bmc/explore/testdata/tickets/tickets_watched_checks.py"},
 }
 
 // bound is the bound on the states of the example.
@@ -109,10 +111,12 @@ type outcome struct {
 	BoundReached []found
 	Violations   []found
 	EmptyPosts   int
+	LeftOut      []string
 }
 
-// pythonOutcome is what csdfbmc --json reports of the diagram.
-func pythonOutcome(t *testing.T, diagram []byte, ex example) outcome {
+// pythonOutcome is what csdfbmc --json reports of the diagram, with the
+// arguments flags besides.
+func pythonOutcome(t *testing.T, diagram []byte, ex example, flags ...string) outcome {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "diagram.json")
 	if err := os.WriteFile(path, diagram, 0o644); err != nil {
@@ -120,6 +124,7 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example) outcome {
 	}
 	args := []string{"-E", "-s", "-B", "-m", "csdfbmc", path, ex.checks, "--evaluator-module", "csdfbmc.python_glue " + ex.checks, "--json",
 		"--max-states", strconv.Itoa(ex.bound())}
+	args = append(args, flags...)
 	cmd := exec.Command(python(t), args...)
 	cmd.Dir = root
 	var stderr bytes.Buffer
@@ -132,6 +137,7 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example) outcome {
 		BoundReached []pyFinding `json:"bound_reached"`
 		Violations   []pyFinding
 		EmptyPosts   []json.RawMessage `json:"empty_posts"`
+		LeftOut      []string          `json:"left_out"`
 	}
 	d := json.NewDecoder(bytes.NewReader(out))
 	d.UseNumber()
@@ -139,6 +145,9 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example) outcome {
 		t.Fatalf("csdfbmc printed no JSON: %v\n%s", err, stderr.String())
 	}
 	o := outcome{States: doc.States, Truncated: doc.Truncated, EmptyPosts: len(doc.EmptyPosts)}
+	if len(doc.LeftOut) > 0 {
+		o.LeftOut = doc.LeftOut
+	}
 	for _, f := range doc.Deadlocks {
 		o.Deadlocks = append(o.Deadlocks, f.found(t))
 	}
@@ -197,6 +206,8 @@ func encoded(v *value.Value) any {
 	switch v.Kind() {
 	case value.KindNull:
 		return nil
+	case value.KindLeftOut:
+		return map[string]any{"left_out": true}
 	case value.KindBool:
 		return v.Truth()
 	case value.KindInt, value.KindFloat:
@@ -226,7 +237,9 @@ func encoded(v *value.Value) any {
 	return v.String()
 }
 
-func goOutcome(t *testing.T, diagram []byte, ex example) outcome {
+// goOutcome is what explore.Run reports of the diagram, with the options
+// opts but the bound, which ex gives.
+func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options) outcome {
 	t.Helper()
 	m, err := explore.Load(diagram)
 	if err != nil {
@@ -237,11 +250,12 @@ func goOutcome(t *testing.T, diagram []byte, ex example) outcome {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := explore.Run(m, checks, explore.Cached(side), explore.Options{MaxStates: ex.bound()})
+	opts.MaxStates = ex.bound()
+	r, err := explore.Run(m, checks, explore.Cached(side), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	o := outcome{States: r.States, Truncated: r.Truncated, EmptyPosts: r.EmptyPosts}
+	o := outcome{States: r.States, Truncated: r.Truncated, EmptyPosts: r.EmptyPosts, LeftOut: r.LeftOut}
 	convert := func(invariant string, f explore.Finding) found {
 		values := make([]any, len(f.Values))
 		for i, v := range f.Values {
@@ -280,7 +294,7 @@ func TestRunFindsWhatCsdfbmcFinds(t *testing.T) {
 			want := pythonOutcome(t, diagram, ex)
 
 			// Execute
-			got := goOutcome(t, diagram, ex)
+			got := goOutcome(t, diagram, ex, explore.Options{})
 
 			// Assert
 			t.Logf("%d states, %d deadlocks, %d violations, %d empty posts", got.States, len(got.Deadlocks), len(got.Violations), got.EmptyPosts)
@@ -288,5 +302,37 @@ func TestRunFindsWhatCsdfbmcFinds(t *testing.T) {
 				t.Errorf("(-csdfbmc +explore):\n%s", d)
 			}
 		})
+	}
+}
+
+// reductions are the reductions both walks take, by csdfbmc's arguments.
+var reductions = map[string]struct {
+	flags []string
+	opts  explore.Options
+}{
+	"cone":     {flags: []string{"--cone"}, opts: explore.Options{Cone: true}},
+	"por":      {flags: []string{"--por"}, opts: explore.Options{POR: true}},
+	"cone por": {flags: []string{"--cone", "--por"}, opts: explore.Options{Cone: true, POR: true}},
+}
+
+func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {
+	for name, ex := range examples {
+		for reduced, r := range reductions {
+			t.Run(name+" "+reduced, func(t *testing.T) {
+				// Setup
+				python(t)
+				diagram := diagramJSON(t, ex.diagram)
+				want := pythonOutcome(t, diagram, ex, r.flags...)
+
+				// Execute
+				got := goOutcome(t, diagram, ex, r.opts)
+
+				// Assert
+				t.Logf("%d states, left out %v", got.States, got.LeftOut)
+				if d := cmp.Diff(want, got); d != "" {
+					t.Errorf("(-csdfbmc +explore):\n%s", d)
+				}
+			})
+		}
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 
@@ -18,6 +19,16 @@ type verdict struct {
 	Deadlocks    []finding `json:"deadlocks"`
 	BoundReached []finding `json:"bound_reached"`
 	Violations   []finding `json:"violations"`
+	LeftOut      []string  `json:"left_out"`
+	Reductions   []string  `json:"reductions"`
+}
+
+// reductionArgs are the reductions the agreement tests take, by name.
+var reductionArgs = map[string][]string{
+	"unreduced": nil,
+	"cone":      {"--cone"},
+	"por":       {"--por"},
+	"cone por":  {"--cone", "--por"},
 }
 
 type finding struct {
@@ -65,25 +76,29 @@ func (v verdict) compacted(t *testing.T) verdict {
 }
 
 func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExampleInPython(t *testing.T) {
-	// Setup
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
-	exe := exampleExecutable(t)
-	checks := "examples/bmc/printer_retry_formal_checks.py"
-	py := exec.Command(python, "-E", "-s", "-B", "-m", "csdfbmc", "examples/bmc/printer_retry_formal.json", checks,
-		"--evaluator-module", "csdfbmc.python_glue "+checks, "--json")
-	py.Dir = "../../.."
-	want := verdictOf(t, py).compacted(t)
+	for name, flags := range reductionArgs {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			python, err := exec.LookPath("python3")
+			if err != nil {
+				t.Skip("python3 is not on the PATH")
+			}
+			exe := exampleExecutable(t)
+			checks := "examples/bmc/printer_retry_formal_checks.py"
+			py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", "examples/bmc/printer_retry_formal.json", checks,
+				"--evaluator-module", "csdfbmc.python_glue " + checks, "--json"}, flags...)...)
+			py.Dir = "../../.."
+			want := verdictOf(t, py).compacted(t)
 
-	// Execute
-	got := verdictOf(t, exec.Command(exe, exampleDiagram, "--json")).compacted(t)
+			// Execute
+			got := verdictOf(t, exec.Command(exe, append([]string{exampleDiagram, "--json"}, flags...)...)).compacted(t)
 
-	// Assert
-	t.Logf("%d states, %d deadlocks, %d violations", got.States, len(got.Deadlocks), len(got.Violations))
-	if d := cmp.Diff(want, got); d != "" {
-		t.Errorf("(-csdfbmc +the executable):\n%s", d)
+			// Assert
+			t.Logf("%d states, %d deadlocks, %d violations", got.States, len(got.Deadlocks), len(got.Violations))
+			if d := cmp.Diff(want, got); d != "" {
+				t.Errorf("(-csdfbmc +the executable):\n%s", d)
+			}
+		})
 	}
 }
 
@@ -100,27 +115,30 @@ func supportedLines(text string) string {
 }
 
 func TestTheExecutablePrintsWhatCsdfbmcPrintsOfTheExampleInPython(t *testing.T) {
-	for name, args := range map[string][]string{"by shape": nil, "every finding": {"--all"}} {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			python, err := exec.LookPath("python3")
-			if err != nil {
-				t.Skip("python3 is not on the PATH")
-			}
-			exe := exampleExecutable(t)
-			checks := "examples/bmc/printer_retry_formal_checks.py"
-			py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", "examples/bmc/printer_retry_formal.json", checks,
-				"--evaluator-module", "csdfbmc.python_glue " + checks}, args...)...)
-			py.Dir = "../../.."
-			want, _ := py.Output() // a finding exits 1
+	for name, shown := range map[string][]string{"by shape": nil, "every finding": {"--all"}} {
+		for reduced, flags := range reductionArgs {
+			args := append(slices.Clone(shown), flags...)
+			t.Run(name+" "+reduced, func(t *testing.T) {
+				// Setup
+				python, err := exec.LookPath("python3")
+				if err != nil {
+					t.Skip("python3 is not on the PATH")
+				}
+				exe := exampleExecutable(t)
+				checks := "examples/bmc/printer_retry_formal_checks.py"
+				py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", "examples/bmc/printer_retry_formal.json", checks,
+					"--evaluator-module", "csdfbmc.python_glue " + checks}, args...)...)
+				py.Dir = "../../.."
+				want, _ := py.Output() // a finding exits 1
 
-			// Execute
-			got, _ := exec.Command(exe, append([]string{exampleDiagram}, args...)...).Output()
+				// Execute
+				got, _ := exec.Command(exe, append([]string{exampleDiagram}, args...)...).Output()
 
-			// Assert
-			if d := cmp.Diff(supportedLines(string(want)), string(got)); d != "" {
-				t.Errorf("(-csdfbmc +the executable):\n%s", d)
-			}
-		})
+				// Assert
+				if d := cmp.Diff(supportedLines(string(want)), string(got)); d != "" {
+					t.Errorf("(-csdfbmc +the executable):\n%s", d)
+				}
+			})
+		}
 	}
 }

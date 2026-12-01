@@ -52,7 +52,7 @@ func TestSolveGivesTheValuationsAPostAllows(t *testing.T) {
 			ev := evaluatorOf("0", "2", "5")
 
 			// Execute
-			got, err := solve(ev, tc.Post, tc.Names, before, &Model{types: map[string]string{"x": "Bit", "m": "Map"}}, "here")
+			got, err := solve(ev, tc.Post, tc.Names, before, &Model{types: map[string]string{"x": "Bit", "m": "Map"}}, nil, "here")
 
 			// Assert
 			if err != nil {
@@ -94,7 +94,7 @@ func TestSolveRefusesAPostThatLeavesAValueItCannotEnumerate(t *testing.T) {
 
 			// Execute
 			fam := &family{init: "none", states: []string{"none", "open"}, vars: map[string][]string{"none": nil, "open": {"c"}}, types: map[string]string{"c": "Bit"}}
-			_, err := solve(ev, tc.Post, tc.Names, before, &Model{types: map[string]string{"y": "Big", "m": "Map"}, families: map[string]*family{"m": fam}}, "here")
+			_, err := solve(ev, tc.Post, tc.Names, before, &Model{types: map[string]string{"y": "Big", "m": "Map"}, families: map[string]*family{"m": fam}}, nil, "here")
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
