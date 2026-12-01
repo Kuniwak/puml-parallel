@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -25,7 +26,8 @@ func Decoder[T any]() Decode {
 // RunConsole is the environment env of a program, played on a console: it
 // takes the events the lines of in write, one at a time and in their order,
 // and at all times the events on the channels of outputs, of any values,
-// and ✓; it writes every event that happens on out, as a line of the same
+// and, once in has ended and the event of every line has happened, ✓; it
+// writes every event that happens on out, as a line of the same
 // form, and returns 0 once ✓ happens. A line is a channel and the value of
 // each of its fields in JSON, read by its Decode of channels, or _ for any
 // value, separated by spaces: `put 3`, `why 1 _`. A line it cannot read is
@@ -33,7 +35,7 @@ func Decoder[T any]() Decode {
 // as long as it takes.
 func RunConsole(env *Party, in io.Reader, out, errOut io.Writer, channels map[string][]Decode, outputs []string) int {
 	lines := newLineQueue(in)
-	base := []Offer{{Channel: Tick}}
+	var base []Offer
 	for _, c := range outputs {
 		base = append(base, Offer{Channel: c, Fields: anyFields(len(channels[c]))})
 	}
@@ -56,11 +58,15 @@ func RunConsole(env *Party, in io.Reader, out, errOut io.Writer, channels map[st
 			}
 			input = &o
 		}
-		offers := base
+		var offers []Offer
 		var cancel <-chan struct{}
-		if input != nil {
+		switch {
+		case input != nil:
 			offers = append([]Offer{*input}, base...)
-		} else if !eof {
+		case eof:
+			offers = append(slices.Clone(base), Offer{Channel: Tick})
+		default:
+			offers = base
 			cancel = lines.notify
 		}
 		i, vs := env.ChooseOr(cancel, offers...)

@@ -2,8 +2,11 @@ package csp
 
 import (
 	"bytes"
+	"io"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 // incrementer receives c?v, then sends d!(v+1), then terminates.
@@ -57,4 +60,77 @@ func TestRunConsoleTakesTheEventsOfItsLinesAndSaysEveryEventThatHappens(t *testi
 			}
 		})
 	}
+}
+
+// terminator terminates at once.
+func terminator(p *Party) {
+	p.Choose(Offer{Channel: Tick})
+}
+
+// runAgainstTerminator runs RunConsole of in against terminator, giving its
+// status once it returns and what it says.
+func runAgainstTerminator(in io.Reader) (done <-chan int, out *syncBuffer) {
+	env, prog := NewParty(), NewParty()
+	NewNetwork(Parallel([]string{"c", "d"}, env, prog))
+	go terminator(prog)
+	out = &syncBuffer{}
+	ch := make(chan int, 1)
+	go func() {
+		ch <- RunConsole(env, in, out, io.Discard, map[string][]Decode{"c": {Decoder[int]()}, "d": {Decoder[int]()}}, []string{"d"})
+	}()
+	return ch, out
+}
+
+func TestRunConsoleTakesNoTickUntilItsInputEnds(t *testing.T) {
+	// Setup
+	r, w := io.Pipe()
+	done, out := runAgainstTerminator(r)
+
+	// Execute
+	select {
+	case status := <-done:
+		t.Fatalf("want it to wait for the input to end, returned %d saying %q", status, out.String())
+	case <-time.After(100 * time.Millisecond):
+	}
+	w.Close()
+
+	// Assert
+	select {
+	case status := <-done:
+		if status != 0 || out.String() != "✓\n" {
+			t.Errorf("want 0 saying %q, got %d saying %q", "✓\n", status, out.String())
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("want it to take ✓ once the input ended")
+	}
+}
+
+func TestRunConsoleTakesNoTickWhileALineIsLeft(t *testing.T) {
+	// Setup
+	done, out := runAgainstTerminator(strings.NewReader("c 4\n"))
+
+	// Execute & Assert
+	select {
+	case status := <-done:
+		t.Errorf("want it to stop with c 4 left, returned %d saying %q", status, out.String())
+	case <-time.After(100 * time.Millisecond):
+	}
+}
+
+// syncBuffer is a bytes.Buffer safe to write and read at once.
+type syncBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuffer) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
 }

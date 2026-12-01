@@ -1956,7 +1956,10 @@ With `-main`, the program has a function `main` that plays its
 environment on the console, so that it runs as it is, given a file
 declaring its types. It takes the event each line of the standard input
 writes, one at a time, and at all times the events on the channels
-`-output` names (semicolon-separated), and ✓; it writes every event that
+`-output` names (semicolon-separated); once the input has ended and the
+event of every line has happened, it takes ✓ too, so that in CSP it is
+`C(a:s) = a → C(s) □ O` and `C(⟨⟩) = O □ SKIP`, where `O` is the outputs
+followed by the same state. It writes every event that
 happens, input or output, as a line of the same form, so that what it
 writes is a trace of the program, and exits once ✓ happens. A line is a
 channel and the value of each field in JSON, read into the Go type of the
@@ -1964,8 +1967,12 @@ field, or `_` for any value: `s1 9`, `why 1 _`. A line it cannot read is
 said on the standard error and skipped, and a line whose event does not
 happen yet is waited for, the outputs going on meanwhile. Only a channel
 no hiding hides is taken. The console does not end the program when its
-input does: a program meant to end takes an event saying so and
-terminates, as the sorting pipeline's `f1` and the sieve's `e1` do. Once
+input does: the end of its input lets the program end but does not make
+it, so a program meant to end takes an event saying so and terminates, as
+the sorting pipeline's `f1` and the sieve's `e1` do. A program that would
+terminate while a line is left is deadlocked, since the console takes no ✓
+before every line has happened, and one that terminates while the input
+is still open waits for it to end (^D on a terminal). Once
 the input has ended and nothing can happen any more, the program is
 deadlocked, STOP, and Go says so: `fatal error: all goroutines are asleep -
 deadlock!`, exit status 2. `examples/impl` holds Hoare's sieve and a
