@@ -87,7 +87,7 @@ func TestPrunedProductAsksTheChecksTheFullProductWouldWithoutDuplicates(t *testi
 			var asked []string
 			levels := make([]levelFn, len(tc.levels))
 			for d, vs := range tc.levels {
-				levels[d] = func([]*value.Value) []*value.Value { return vs }
+				levels[d] = func([]*value.Value) ([]*value.Value, error) { return vs, nil }
 			}
 			steps := make([]stepFn, len(tc.checks))
 			for d, c := range tc.checks {
@@ -141,9 +141,12 @@ func TestEntryLevelsGiveTheValuesTheEntriesAgreeingWithThePrefixGive(t *testing.
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := entryLevels(values, tc.entries)[tc.depth](tc.prefix)
+			got, err := entryLevels(values, tc.entries)[tc.depth](tc.prefix)
 
 			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
 			if !slices.EqualFunc(got, tc.want, value.Equal) {
 				t.Errorf("got %v, want %v", got, tc.want)
 			}

@@ -641,7 +641,7 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	levels := make([]levelFn, len(p.levels))
 	for d, l := range p.levels {
 		vs := l.values
-		levels[d] = func([]*value.Value) []*value.Value { return vs }
+		levels[d] = func([]*value.Value) ([]*value.Value, error) { return vs, nil }
 	}
 	if p.keyed != nil {
 		drawn, err := pl.keyedLevels(sid, vars, p, p.keyed)
@@ -668,9 +668,8 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			levels[d] = l
 		}
 	}
-	var inputErr error
 	if len(p.given) > 0 {
-		drawn, err := pl.inputLevels(sid, vars, e, p, &inputErr)
+		drawn, err := pl.inputLevels(sid, vars, e, p)
 		if err != nil {
 			return err
 		}
@@ -684,16 +683,9 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			steps[d] = stepAt(g)
 		}
 	}
-	err := prunedProduct(levels, steps, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
-		if inputErr != nil {
-			return false, nil
-		}
+	return prunedProduct(levels, steps, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
 		return yield(p.params(e, p.rangingOf(prefix), bound))
 	})
-	if inputErr != nil {
-		return inputErr
-	}
-	return err
 }
 
 // stepsHold says whether steps of e's guard hold of the state sid holding
@@ -723,9 +715,8 @@ func (pl *planner) stepsHold(sid string, vars []*value.Value, e *edge, p *plan, 
 // (csdfbmc/explore.py, _input_levels). An input function whose inputs
 // read received fields, as a promoted one reads m[k], is asked per value
 // of them, whose levels come first, and only once the steps at their
-// depths, the @at of the instance among them, held of it; what stops the
-// walk then is set in *stop, the level giving no value.
-func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan, stop *error) (map[int]levelFn, error) {
+// depths, the @at of the instance among them, held of it.
+func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan) (map[int]levelFn, error) {
 	if len(p.reads) == 0 {
 		return pl.joinedLevels(sid, vars, e, p, nil)
 	}
@@ -756,29 +747,25 @@ func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan
 		cache = append(cache, asked{read: read, levels: levels})
 		return levels, nil
 	}
-	level := func(prefix []*value.Value, d int) []*value.Value {
-		if *stop != nil {
-			return nil
+	level := func(prefix []*value.Value, d int) ([]*value.Value, error) {
+		ok, err := pl.stepsHold(sid, vars, e, p, prefix[:last+1], map[string]*value.Value{}, first)
+		if err != nil || !ok {
+			return nil, err
 		}
-		head := prefix[:last+1]
-		ok, err := pl.stepsHold(sid, vars, e, p, head, map[string]*value.Value{}, first)
-		if err == nil && ok {
-			read := make([]*value.Value, len(p.reads))
-			for i, r := range p.reads {
-				read[i] = prefix[r]
-			}
-			var levels map[int]levelFn
-			if levels, err = at(read); err == nil {
-				return levels[d](prefix)
-			}
+		read := make([]*value.Value, len(p.reads))
+		for i, r := range p.reads {
+			read[i] = prefix[r]
 		}
-		*stop = err
-		return nil
+		levels, err := at(read)
+		if err != nil {
+			return nil, err
+		}
+		return levels[d](prefix)
 	}
 	out := map[int]levelFn{}
 	for _, g := range p.given {
 		for _, d := range g.levels {
-			out[d] = func(prefix []*value.Value) []*value.Value { return level(prefix, d) }
+			out[d] = func(prefix []*value.Value) ([]*value.Value, error) { return level(prefix, d) }
 		}
 	}
 	return out, nil
@@ -893,10 +880,10 @@ func (pl *planner) drawn(sid string, vars []*value.Value, p *plan, dr draw) (lev
 		return nil, err
 	}
 	if mv == nil {
-		return func([]*value.Value) []*value.Value { return vs }, nil
+		return func([]*value.Value) ([]*value.Value, error) { return vs, nil }, nil
 	}
 	kept := keysAmong(vs, mv)
-	return func([]*value.Value) []*value.Value { return kept }, nil
+	return func([]*value.Value) ([]*value.Value, error) { return kept, nil }, nil
 }
 
 // keyedLevels are the levels of the parts of k's field drawn from the keys
