@@ -4,7 +4,7 @@ import json
 import unittest
 
 from csdfbmc.tests import fixture
-from csdfbmc.tests.fixture import atom, diagram, edge
+from csdfbmc.tests.fixture import atom, diagram, edge, eq
 
 # n counts to 2; inc forgets to keep q, which so ranges over its type.
 FORGETFUL = diagram({"a": ["n", "q"]}, "a", init_post=[atom("$n' == 0"), atom("$q' == 0")], edges=[
@@ -47,3 +47,21 @@ class StatsTest(unittest.TestCase):
         # Assert
         self.assertNotIn("stats", out)
         self.assertNotIn("stats", json.loads(js))
+
+
+class ShallowTest(unittest.TestCase):
+    def test_a_conjunct_reading_a_field_bound_from_an_early_field_is_asked_before_a_later_field_ranges(self):
+        from csdfbmc.__main__ import main
+
+        # Setup: the equality binds k to a, a field before w, which the
+        # first conjunct reads; $k > 0 rejects a = 0 before w ranges.
+        d = diagram({"a": []}, "a", edges=[
+            edge("a", "a", "c?a?w?k", guard=[atom("$w >= 0"), eq("k", "a"), atom("$k > 0")], line=3),
+        ], channels={"c": ["N", "N", "N"]})
+
+        # Execute
+        _, out, err = fixture.run_main(self, main, d, "--evaluator-module", "csdfbmc.python_glue", "--stats", "--json", checks=CHECKS)
+
+        # Assert
+        stats = json.loads(out)["stats"][0]
+        self.assertEqual((9, 3, 12), (stats["tried"], stats["pruned"], stats["guard_evaluated"]), err)

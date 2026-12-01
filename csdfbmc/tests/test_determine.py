@@ -29,7 +29,7 @@ def part2(f, k, j):
     return Index(part(f, k), Lit(json.dumps(j)))
 
 
-V, W, N = Free("v"), Free("w"), Free("n")
+V, W, N, K = Free("v"), Free("w"), Free("n"), Free("k")
 
 
 class DetermineTest(unittest.TestCase):
@@ -122,13 +122,19 @@ class BlockedTest(unittest.TestCase):
 
 
 class PlaceTest(unittest.TestCase):
-    def test_each_conjunct_is_a_step_at_the_depth_of_what_it_reads_in_the_guard_s_order(self):
+    def test_each_conjunct_is_a_step_at_the_shallowest_depth_what_it_reads_allows(self):
         x, y = Bind("v", ("x",), N), Bind("v", ("y",), W)
         tests = {
             "no levels, so the caller's": ([other("n")], {}, [], [(0, 0, None)], 0),
             "the depth of the field read": ([other("n"), other("w")], {}, ["v", "w"], [(0, 0, None), (2, 1, None)], 1),
-            "never shallower than the step before": ([other("w"), other("v")], {}, ["v", "w"],
-                                                     [(2, 0, None), (2, 1, None)], 0),
+            "a shallower conjunct before a deeper one": ([other("w"), other("v")], {}, ["v", "w"],
+                                                         [(1, 1, None), (2, 0, None)], 1),
+            "a binding from a shallow field before a deeper conjunct": ([other("w"), eq(K, V), other("k")], {1: Bind("k", (), V)}, ["v", "w"],
+                                                                        [(1, 1, Bind("k", (), V)), (1, 2, None), (2, 0, None)], 2),
+            "a term over a field a deeper binding binds, after it": ([eq(V, W), eq(K, V)], {0: Bind("v", (), W), 1: Bind("k", (), V)}, ["n", "w"],
+                                                                     [(2, 0, Bind("v", (), W)), (2, 1, Bind("k", (), V))], 2),
+            "the last part after a deeper part": ([eq(part("v", "x"), W), eq(part("v", "y"), N)], {0: Bind("v", ("x",), W), 1: Bind("v", ("y",), N)}, ["w"],
+                                                  [(1, 0, Bind("v", ("x",), W)), (1, 1, Bind("v", ("y",), N))], 2),
             "a binding at the last depth is asked": ([other("w"), eq(V, W), other("v")], {1: Bind("v", (), W)}, ["w"],
                                                      [(1, 0, None), (1, 1, Bind("v", (), W)), (1, 2, None)], 2),
             "a term over a field bound before": ([eq(V, N), eq(W, V)], {0: Bind("v", (), N), 1: Bind("w", (), V)}, [],
