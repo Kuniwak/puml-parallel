@@ -64,6 +64,22 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 				}},
 			},
 		},
+		"a note at a side of the diagram": {
+			source: "@startuml\nnote top\n  for the reader\nend note\n@enduml\n",
+			want: []Element{
+				&NoteSyntax{Pos: Pos{2, 1}, Side: "top", Lines: []Element{
+					&ProseSyntax{Pos: Pos{3, 3}, Text: "for the reader"},
+				}},
+			},
+		},
+		"a note at a side of the diagram, its head ended by CRLF": {
+			source: "@startuml\r\nnote top\r\n  for the reader\r\nend note\r\n@enduml\r\n",
+			want: []Element{
+				&NoteSyntax{Pos: Pos{2, 1}, Side: "top", Lines: []Element{
+					&ProseSyntax{Pos: Pos{3, 3}, Text: "for the reader"},
+				}},
+			},
+		},
 		"a column counted in code points": {
 			source: "@startuml\n状態 --> 状態 : E\n@enduml\n",
 			want: []Element{
@@ -277,5 +293,27 @@ func TestBaseDirOfTree(t *testing.T) {
 				t.Errorf("want %q, got %q", testCase.Expected, got)
 			}
 		})
+	}
+}
+
+func TestNoteKindIsHowTheNoteIsWritten(t *testing.T) {
+	// Arrange
+	tree, err := Parse("", "@startuml\n[*] --> a\nnote as n\n  x\nend note\nnote bottom\n  y\nend note\nnote left of a\n  z\nend note\n@enduml\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []NoteKind{NoteNamed, NoteAtDiagramSide, NoteOfState}
+
+	// Act
+	var got []NoteKind
+	for _, e := range tree.Body {
+		if n, ok := e.(*NoteSyntax); ok {
+			got = append(got, n.Kind())
+		}
+	}
+
+	// Assert
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Error(diff)
 	}
 }

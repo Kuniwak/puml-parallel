@@ -679,6 +679,19 @@ func (p *sourceParser) expectString(expected string) bool {
 	return true
 }
 
+// expectKeyword reads the word expected when it is the whole of the next
+// word: no name rune follows it.
+func (p *sourceParser) expectKeyword(expected string) bool {
+	end := p.pos + len(expected)
+	if end > len(p.input) || p.input[p.pos:end] != expected {
+		return false
+	}
+	if r, _ := utf8.DecodeRuneInString(p.input[end:]); end < len(p.input) && ident.IsRune(r) {
+		return false
+	}
+	return p.expectString(expected)
+}
+
 func (p *sourceParser) peekString(expected string) bool {
 	if p.pos+len(expected) > len(p.input) {
 		return false
@@ -873,9 +886,9 @@ func (p *sourceParser) skipLine() {
 // noteSides are the sides a note may be anchored on.
 var noteSides = []string{"left", "right", "top", "bottom"}
 
-// parseNote reads a note, floating ("note as <id>") or anchored ("note
-// <side> of <state>"), and its lines up to "end note" (docs/SYNTAX.md,
-// docs/PROMOTION.md).
+// parseNote reads a note, floating ("note as <id>"), at a side of the
+// diagram ("note <side>") or anchored ("note <side> of <state>"), and its
+// lines up to "end note" (docs/SYNTAX.md, docs/PROMOTION.md).
 func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 	at := p.here()
 	p.expectString("note")
@@ -883,7 +896,7 @@ func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 		return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 	}
 	note := &NoteSyntax{Pos: at}
-	if p.expectString("as") {
+	if p.expectKeyword("as") {
 		if err := p.skipInlineTrivia(); err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 		}
@@ -894,28 +907,30 @@ func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 		note.ID = id
 	} else {
 		for _, side := range noteSides {
-			if p.expectString(side) {
+			if p.expectKeyword(side) {
 				note.Side = side
 				break
 			}
 		}
 		if note.Side == "" {
-			return nil, fmt.Errorf("csdf.Parser.parseNote: expected \"as <id>\" or \"<left|right|top|bottom> of <state>\" after note at line %d, col %d", p.line, p.col)
+			return nil, fmt.Errorf("csdf.Parser.parseNote: expected \"as <id>\", \"<left|right|top|bottom>\" or \"<left|right|top|bottom> of <state>\" after note at line %d, col %d", p.line, p.col)
 		}
 		if err := p.skipInlineTrivia(); err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 		}
-		if !p.expectString("of") {
-			return nil, fmt.Errorf("csdf.Parser.parseNote: expected 'of' at line %d, col %d", p.line, p.col)
+		if !p.isAtEnd() && p.peek() != '\n' && p.peek() != '\r' {
+			if !p.expectKeyword("of") {
+				return nil, fmt.Errorf("csdf.Parser.parseNote: expected 'of' or a newline after the note's side at line %d, col %d", p.line, p.col)
+			}
+			if err := p.skipInlineTrivia(); err != nil {
+				return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
+			}
+			of, err := p.parseName()
+			if err != nil {
+				return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
+			}
+			note.Of = of
 		}
-		if err := p.skipInlineTrivia(); err != nil {
-			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
-		}
-		of, err := p.parseName()
-		if err != nil {
-			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
-		}
-		note.Of = of
 	}
 	if err := p.skipInlineTrivia(); err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)

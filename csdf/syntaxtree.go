@@ -148,17 +148,42 @@ type EndEdgeSyntax struct {
 	Guard *ClauseSyntax
 }
 
-// NoteSyntax is a note: floating, "note as ID", or anchored, "note Side of
-// Of", and its lines up to "end note", blank ones left out, its line
-// comments among them where they are written. When its first line but the
-// comments opens a directive (assume, channel, sync, constrain), each line
-// is read as a directive or prose; otherwise every line is prose.
+// NoteSyntax is a note: floating, "note as ID", at a side of the diagram,
+// "note Side" (Of empty), or anchored, "note Side of Of", and its lines up
+// to "end note", blank ones left out, its line comments among them where
+// they are written. When its first line but the comments opens a directive
+// (assume, channel, sync, constrain), each line is read as a directive or
+// prose; otherwise every line is prose.
 type NoteSyntax struct {
 	Pos
 	ID    string
 	Side  string
 	Of    string
 	Lines []Element
+}
+
+// NoteKind is how a note is written.
+type NoteKind int
+
+const (
+	// NoteNamed is a note named by its ID: note as X.
+	NoteNamed NoteKind = iota
+	// NoteAtDiagramSide is a note at a side of the diagram: note bottom.
+	NoteAtDiagramSide
+	// NoteOfState is a note on a side of a state: note left of X.
+	NoteOfState
+)
+
+// Kind is how n is written.
+func (n *NoteSyntax) Kind() NoteKind {
+	switch {
+	case n.Of != "":
+		return NoteOfState
+	case n.Side != "":
+		return NoteAtDiagramSide
+	default:
+		return NoteNamed
+	}
 }
 
 // Content gives the lines of the note but its comments, in order: what the

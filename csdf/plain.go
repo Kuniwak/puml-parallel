@@ -131,9 +131,12 @@ func observeOf(o *ObserveSyntax) Observe {
 // note for the picture goes in a CSDF-IGNORE region, as every other
 // PlantUML-only line does.
 func plainNote(d *Diagram, n *NoteSyntax, r refuser) error {
-	const hint = "a note holds one assume directive (\"note as <id>\", \"assume <text>\", \"end note\") or channel declarations (\"channel <name> : <type>.<type>\"); a note for the picture goes in a CSDF-IGNORE region"
-	if n.ID == "" {
-		return r.refuse(n, n.Pos, "a note is floating, not anchored to a state, at line %d, col %d: %s", n.Line, n.Col, hint)
+	const hint = "a note holds one assume directive (\"note as <id>\", \"assume <text>\", \"end note\") or channel declarations (\"channel <name> : <type>.<type>\"); a note for the picture, floating, at a side of the diagram (\"note bottom\") or of a state (\"note left of <state>\"), goes in a CSDF-IGNORE region"
+	switch n.Kind() {
+	case NoteOfState:
+		return r.refuse(n, n.Pos, "the note at line %d is anchored to %s, not floating: %s", n.Line, n.Of, hint)
+	case NoteAtDiagramSide:
+		return r.refuse(n, n.Pos, "the note at line %d is at a side of the diagram, not floating: %s", n.Line, hint)
 	}
 	lines := n.Content()
 	if len(lines) == 0 {

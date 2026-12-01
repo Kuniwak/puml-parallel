@@ -67,6 +67,13 @@ end note
   {"kind": "note", "line": 14, "col": 1, "id": "s1", "lines": [
     {"kind": "sync", "line": 15, "col": 3, "event": "LOG", "targets": [{"map": "users", "id": "利用者ID"}], "guard": null}]}]}`,
 		},
+		"a note at a side of the diagram, as written": {
+			stdin: "@startuml\n[*] --> s0\nnote bottom\n  for the reader\nend note\n@enduml\n",
+			want: `{"kind": "csdf-syntax-tree", "version": 1, "name": "", "line": 1, "col": 1, "body": [
+  {"kind": "start_edge", "line": 2, "col": 1, "dst": "s0", "post": null},
+  {"kind": "note", "line": 3, "col": 1, "side": "bottom", "lines": [
+    {"kind": "text", "line": 4, "col": 3, "text": "for the reader"}]}]}`,
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

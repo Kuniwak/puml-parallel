@@ -128,6 +128,30 @@ end note
 			},
 		},
 		{
+			name: "notes at a side of the diagram, one for the picture and one of a sync",
+			source: `@startuml
+state "稼働中" as running {
+  state "shipments : (s : 出荷ID) ⇸ Shipment" as runningShipments <<promote>> {
+    !include local/SHIPMENT.puml
+  }
+}
+[*] --> running
+note top
+  出荷は一件ずつ
+end note
+note bottom
+  sync SHIP : shipments(s)
+end note
+@enduml
+`,
+			want: core.Promotion{
+				Labels: map[string]string{"running": "稼働中"},
+				Modes:  []string{"running"}, Init: "running",
+				Families: []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, Blocks: map[string]string{"running": "runningShipments"}}},
+				Syncs:    []core.Sync{{Event: "SHIP", Targets: []core.Target{{Map: "shipments", ID: "s", Event: "SHIP"}}}},
+			},
+		},
+		{
 			name: "a bare target takes the local event named like the sync",
 			source: `@startuml
 state "稼働中" as running {
@@ -319,6 +343,8 @@ func TestReadPromotionRefuses(t *testing.T) {
 			promoting("[*] --> running\nnote as n\n  sync SHIP : shipments(s)\n  assume いつか止まる\nend note\n"), "line 10: this note holds a second directive"},
 		{"an anchored note of channel declarations",
 			promoting("[*] --> running\nnote bottom of rs\n  channel HALT\nend note\n"), "line 8: a note of channel declarations must float"},
+		{"a note of channel declarations at a side of the diagram",
+			promoting("[*] --> running\nnote bottom\n  channel HALT\nend note\n"), "line 8: a note of channel declarations must float"},
 		{"a mode holding no map of a family",
 			promoting("state \"保守\" as maintenance\n[*] --> running\n"), "maintenance holds no map shipments"},
 		{"a composite mode holding no map of a family",
@@ -327,6 +353,8 @@ func TestReadPromotionRefuses(t *testing.T) {
 			strings.Replace(promoting("[*] --> running\n"), "<<promote>> {\n    !include S.puml\n  }", "<<promote>>", 1), "no block of shipments includes its local diagram"},
 		{"an anchored assume note",
 			promoting("[*] --> running\nnote bottom of rs\n  assume いつか止まる\nend note\n"), "about the whole system"},
+		{"an assume note at a side of the diagram",
+			promoting("[*] --> running\nnote bottom\n  assume いつか止まる\nend note\n"), "about the whole system"},
 		{"a hand-written edge whose label does not parse",
 			promoting("[*] --> running\nrunning --> running : a?? ; ; \n"), "line 8"},
 		{"a hand-written edge into no state",
