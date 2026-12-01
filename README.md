@@ -426,8 +426,9 @@ without laying it out again, which is the slow part.
 It reads the subset of PlantUML the diagrams of this repository are drawn
 in, so what `csdfdecorate` prints reads as a diagram written by hand: a
 label's Creole (`<b>`, `<i>`, `<u>`, `<s>`, `<color:…>`, `<size:…>`, `**`,
-`//`, `""`, `__`, `--`, `~`, and `\n`, `\l`, `\r`), notes floating or on
-a side of a state, composite states with `<<stereotypes>>`, `title`,
+`//`, `""`, `__`, `--`, `~`, and `\n`, `\l`, `\r`), notes floating, on a
+side of the diagram (`note bottom` … `end note`) or on a side of a state,
+composite states with `<<stereotypes>>`, `title`,
 `left to right direction`, and the preprocessor lines `!include`,
 `!define`, `!ifdef`, `!ifndef`, `!else` and `!endif`. A line in a
 `CSDF-IGNORE` region is read as any other, since the region is there for
