@@ -409,10 +409,11 @@ result:
 | Q3 | The maps a clause depends on | restriction (O9), O17 |
 | Q4 | Narrowed types for values | approximating the environment and bounded checking (O7) |
 | Q5 | The fields, and the parts of a record field, an equality builtin determines: `f = t`, or `f[k1]…[kn] = t` or `f.k1….kn = t` where f is a field of the event, k1 … kn literal keys and t a term over the state and the other fields, wherever a conjunct that reads f is; t is computed before a conjunct reads f, the record f is assembled from the parts bound and those that range, level by level, and a value outside f's type, or the part's at any level, makes the equality false, which agrees with evaluating the guard over the full product of the fields' types when the clauses are pure and raise nothing (below) | computing f, or its part, instead of enumerating it (O7) |
+| Q6 | The fields, and the parts of a record field, each conjunct of a guard reads (Q1): a conjunct is asked as soon as they have values, ranged or bound by an equality (Q5), in any order of the conjuncts, which agrees with evaluating the guard over the full product of the fields' types when the clauses are pure and raise nothing (below) | pruning the product of the fields early (O7) |
 
 Q1 and Q3 follow from P2 without asking a glue.
 
-Q5 and the drawing of values from a map (`@in(t, m)`, or an ∃ whose body
+Q5, Q6 and the drawing of values from a map (`@in(t, m)`, or an ∃ whose body
 starts with `@in(j, m)`, m a term over the state that may apply
 environment functions) rest on one precondition: a clause, a glue's
 atoms and environment functions, and the arguments of a builtin are pure
