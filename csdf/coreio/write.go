@@ -80,10 +80,8 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(core.Edge) (strin
 // which a CSDF carries only beside its post mode (docs/NEXT_STATE_FUNCTIONS.md).
 func holdsInputs(d *core.Diagram) bool {
 	for _, e := range d.Edges {
-		for _, c := range e.Guard.Conjuncts {
-			if b, ok := c.(clause.Builtin); ok && b.Op == clause.OpInputs {
-				return true
-			}
+		if len(clause.InputFunctions(e.Guard)) > 0 {
+			return true
 		}
 	}
 	return false

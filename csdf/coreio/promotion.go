@@ -93,10 +93,8 @@ func lowerIncluded(p *csdf.PragmaSyntax) (*core.Diagram, error) {
 // field of: promoting it (@promote_inputs) is not supported yet.
 func noInputsPromoted(d *core.Diagram) error {
 	for _, e := range d.Edges {
-		for _, c := range e.Guard.Conjuncts {
-			if b, ok := c.(clause.Builtin); ok && b.Op == clause.OpInputs {
-				return fmt.Errorf("the input function %s of %s is not promoted yet", b.Function, e.Event.Channel)
-			}
+		for _, b := range clause.InputFunctions(e.Guard) {
+			return fmt.Errorf("the input function %s of %s is not promoted yet", b.Function, e.Event.Channel)
 		}
 	}
 	return nil

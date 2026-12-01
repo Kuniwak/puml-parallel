@@ -189,3 +189,21 @@ func FunctionNames(f Formula) []string {
 	EachTerm(f, term)
 	return names
 }
+
+// InputFunctions are the @inputs of f, in order, under any ∃.
+func InputFunctions(f Formula) []Builtin {
+	var out []Builtin
+	switch f := f.(type) {
+	case And:
+		for _, c := range f.Conjuncts {
+			out = append(out, InputFunctions(c)...)
+		}
+	case Exists:
+		out = InputFunctions(f.Body)
+	case Builtin:
+		if f.Op == OpInputs {
+			out = []Builtin{f}
+		}
+	}
+	return out
+}

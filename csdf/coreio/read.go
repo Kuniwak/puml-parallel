@@ -187,17 +187,8 @@ func refusingInputs(formula formulaOf) formulaOf {
 // and record the post mode in the CSDF they write
 // (docs/NEXT_STATE_FUNCTIONS.md).
 func noInputs(f clause.And) error {
-	for _, c := range f.Conjuncts {
-		switch c := c.(type) {
-		case clause.Builtin:
-			if c.Op == clause.OpInputs {
-				return fmt.Errorf("@inputs is written by the tools, from a CSDF-INPUTS line; declare the input function of %s by \"' CSDF-INPUTS <channel> = %s; <position>, …\"", c.Function, c.Function)
-			}
-		case clause.Exists:
-			if err := noInputs(c.Body); err != nil {
-				return err
-			}
-		}
+	for _, c := range clause.InputFunctions(f) {
+		return fmt.Errorf("@inputs is written by the tools, from a CSDF-INPUTS line; declare the input function of %s by \"' CSDF-INPUTS <channel> = %s; <position>, …\"", c.Function, c.Function)
 	}
 	return nil
 }
