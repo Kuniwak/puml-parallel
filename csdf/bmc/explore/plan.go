@@ -63,6 +63,7 @@ type plan struct {
 	witness  *witnessDraw
 	keyed    *keyedDraw
 	given    []givenDraw
+	reads    []int // the levels of the fields the inputs of an input function read, first among the levels
 }
 
 // givenDraw is an @inputs of the guard and the levels of the fields it
@@ -150,6 +151,16 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 		}
 	}
 	forced := maps.Clone(given)
+	// The fields the inputs of an input function read range first, whole,
+	// so that it is asked per value of them.
+	var reads []string
+	for _, p := range params {
+		if slices.ContainsFunc(inputs, func(b builtin) bool { return slices.Contains(b.reads(), p) }) {
+			reads = append(reads, p)
+			forced[p] = true
+		}
+	}
+	order := slices.Concat(reads, slices.DeleteFunc(slices.Clone(params), func(p string) bool { return slices.Contains(reads, p) }))
 	var binds []*bind
 	var partFields []string
 	shapes := map[string]*recordShape{}
@@ -192,7 +203,7 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 	}
 	split := map[string]*recordShape{}
 	for _, p := range params {
-		if whole[p] || shapes[p] != nil || given[p] {
+		if whole[p] || shapes[p] != nil || given[p] || slices.Contains(reads, p) {
 			continue
 		}
 		s, err := pl.recordParts(e, p, nil)
@@ -216,7 +227,7 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 	}
 	levelsOf := func(split map[string]*recordShape) ([]level, error) {
 		var levels []level
-		for _, p := range params {
+		for _, p := range order {
 			if whole[p] {
 				continue
 			}
@@ -283,6 +294,9 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 		out.records[f] = out.shapes[f]
 	}
 	out.lastPart = lastParts(binds)
+	for _, p := range reads {
+		out.reads = append(out.reads, slices.IndexFunc(names, func(n read) bool { return !n.isPart() && n.name == p }))
+	}
 	drawnByInputs := map[int]bool{}
 	for _, b := range inputs {
 		g := givenDraw{b: b}
@@ -613,20 +627,13 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	}
 	stepAt := func(group [][2]int) stepFn {
 		return func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, error) {
-			rngs := p.rangingOf(prefix)
-			params := p.params(e, rngs, bound)
-			for f := range p.lastPart {
-				if _, ok := params[f]; !ok {
-					params[f] = p.partsSoFar(f, rngs, bound)
-				}
+			steps := make([]step, len(group))
+			for i, g := range group {
+				steps[i] = p.steps[g[1]]
 			}
-			before := pl.m.before(sid, vars, params)
-			for _, g := range group {
-				s := p.steps[g[1]]
-				ok, err := pl.stepHolds(e, p, s.place, s.b, rngs, bound, before)
-				if err != nil || !ok {
-					return nil, err
-				}
+			ok, err := pl.stepsHold(sid, vars, e, p, prefix, bound, steps)
+			if err != nil || !ok {
+				return nil, err
 			}
 			return bound, nil
 		}
@@ -661,8 +668,9 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			levels[d] = l
 		}
 	}
+	var inputErr error
 	if len(p.given) > 0 {
-		drawn, err := pl.inputLevels(sid, vars, e, p)
+		drawn, err := pl.inputLevels(sid, vars, e, p, &inputErr)
 		if err != nil {
 			return err
 		}
@@ -676,17 +684,104 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			steps[d] = stepAt(g)
 		}
 	}
-	return prunedProduct(levels, steps, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
+	err := prunedProduct(levels, steps, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
+		if inputErr != nil {
+			return false, nil
+		}
 		return yield(p.params(e, p.rangingOf(prefix), bound))
 	})
+	if inputErr != nil {
+		return inputErr
+	}
+	return err
+}
+
+// stepsHold says whether steps of e's guard hold of the state sid holding
+// vars with the fields the levels give by prefix and the steps before
+// bound, adding what they bind to bound (stepHolds).
+func (pl *planner) stepsHold(sid string, vars []*value.Value, e *edge, p *plan, prefix []*value.Value, bound map[string]*value.Value, steps []step) (bool, error) {
+	rngs := p.rangingOf(prefix)
+	params := p.params(e, rngs, bound)
+	for f := range p.lastPart {
+		if _, ok := params[f]; !ok {
+			params[f] = p.partsSoFar(f, rngs, bound)
+		}
+	}
+	before := pl.m.before(sid, vars, params)
+	for _, s := range steps {
+		ok, err := pl.stepHolds(e, p, s.place, s.b, rngs, bound, before)
+		if err != nil || !ok {
+			return false, err
+		}
+	}
+	return true, nil
 }
 
 // inputLevels are the levels of the fields the @inputs of p give, drawn
 // from the valuations their functions return of the state sid holding
 // vars, joined on the fields more than one gives
-// (csdfbmc/explore.py, _input_levels).
-func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan) (map[int]levelFn, error) {
-	return pl.joinedLevels(sid, vars, e, p, nil)
+// (csdfbmc/explore.py, _input_levels). An input function whose inputs
+// read received fields, as a promoted one reads m[k], is asked per value
+// of them, whose levels come first, and only once the steps at their
+// depths, the @at of the instance among them, held of it; what stops the
+// walk then is set in *stop, the level giving no value.
+func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan, stop *error) (map[int]levelFn, error) {
+	if len(p.reads) == 0 {
+		return pl.joinedLevels(sid, vars, e, p, nil)
+	}
+	last := slices.Max(p.reads)
+	var first []step
+	for _, s := range p.steps[:p.inside] {
+		if s.depth <= last+1 {
+			first = append(first, s)
+		}
+	}
+	type asked struct {
+		read   []*value.Value
+		levels map[int]levelFn
+	}
+	var cache []asked
+	at := func(read []*value.Value) (map[int]levelFn, error) {
+		if i := slices.IndexFunc(cache, func(a asked) bool { return slices.EqualFunc(a.read, read, value.Equal) }); i >= 0 {
+			return cache[i].levels, nil
+		}
+		params := map[string]*value.Value{}
+		for i, d := range p.reads {
+			params[p.levels[d].name.name] = read[i]
+		}
+		levels, err := pl.joinedLevels(sid, vars, e, p, params)
+		if err != nil {
+			return nil, err
+		}
+		cache = append(cache, asked{read: read, levels: levels})
+		return levels, nil
+	}
+	level := func(prefix []*value.Value, d int) []*value.Value {
+		if *stop != nil {
+			return nil
+		}
+		head := prefix[:last+1]
+		ok, err := pl.stepsHold(sid, vars, e, p, head, map[string]*value.Value{}, first)
+		if err == nil && ok {
+			read := make([]*value.Value, len(p.reads))
+			for i, r := range p.reads {
+				read[i] = prefix[r]
+			}
+			var levels map[int]levelFn
+			if levels, err = at(read); err == nil {
+				return levels[d](prefix)
+			}
+		}
+		*stop = err
+		return nil
+	}
+	out := map[int]levelFn{}
+	for _, g := range p.given {
+		for _, d := range g.levels {
+			out[d] = func(prefix []*value.Value) []*value.Value { return level(prefix, d) }
+		}
+	}
+	return out, nil
 }
 
 // joinedLevels are the levels of the fields the @inputs of p give, of the

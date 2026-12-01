@@ -64,8 +64,11 @@ func TestLoadRefusesAnInputFunctionGivingWhatIsNoInputFromTheEnvironment(t *test
 	}{
 		"a field the edge sends": {inputsDiagram("start!job", `{"dir":"!","name":"job"}`, `"Job"`, inputsOf("Jobs", "job")),
 			"a --> a : start!job (line 7): the input function Jobs gives the field job of the channel start, which another process sends; an input function gives only an input from the environment"},
-		"no field of the event": {inputsDiagram("start?job", `{"dir":"?","name":"job"}`, `"Job"`, inputsOf("Jobs", "n")),
+		"no field of the event": {inputsDiagram("start?job", `{"dir":"?","name":"job"}`, `"Job"`, `{"kind":"builtin","op":"inputs","function":"Jobs","inputs":0,"args":[{"kind":"free","name":"n"}]}`),
 			"a --> a : start?job (line 7): the input function Jobs gives n, which is no field of the event"},
+		"a field the inputs of another read": {inputsDiagram("start?job?prio", `{"dir":"?","name":"job"},{"dir":"?","name":"prio"}`, `"Job","Prio"`,
+			inputsOf("Jobs", "job")+`,{"kind":"builtin","op":"inputs","function":"More","inputs":1,"args":[{"kind":"free","name":"job"},{"kind":"free","name":"prio"}]}`),
+			"a --> a : start?job?prio (line 7): the inputs of the input function More read job, which the input function Jobs gives; an input function is asked per value of the fields its inputs read"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

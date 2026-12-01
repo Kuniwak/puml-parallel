@@ -58,6 +58,17 @@ type builtin struct {
 // ins are the inputs of an @inputs: the state before the step.
 func (b builtin) ins() []clause.Term { return b.args[:b.inputs] }
 
+// reads are the names the inputs of an @inputs read, each once.
+func (b builtin) reads() []string {
+	var out []string
+	for _, v := range clause.FreeVars(clause.Builtin{Op: clause.OpEq, Args: b.ins()}) {
+		if !slices.Contains(out, v.Name) {
+			out = append(out, v.Name)
+		}
+	}
+	return out
+}
+
 // outs are the fields an @inputs gives, in the order its function gives
 // them.
 func (b builtin) outs() []clause.Term { return b.args[b.inputs:] }
@@ -116,9 +127,31 @@ func (e *edge) inputFunctions() []builtin {
 // checkInputs refuses an @inputs of e giving a field e sends, which
 // another process sends in the composition, so that restricting it would
 // block a sync (docs/NEXT_STATE_FUNCTIONS.md, Input functions); one giving
-// a name that is no field of the event (csdfbmc/model.py, _check_inputs).
-// Two giving one field are joined on it.
+// a name that is no field of the event; and one giving a field the inputs
+// of an input function read, which it is asked per value of
+// (csdfbmc/model.py, _check_inputs). Two giving one field are joined on it.
 func checkInputs(e *edge) error {
+	given := map[string]string{}
+	for _, b := range e.inputFunctions() {
+		for _, t := range b.outs() {
+			if f, ok := t.(clause.Free); ok {
+				given[f.Name] = b.function
+			}
+		}
+	}
+	for _, b := range e.inputFunctions() {
+		var read []string
+		for _, n := range b.reads() {
+			if _, ok := given[n]; ok {
+				read = append(read, n)
+			}
+		}
+		slices.Sort(read)
+		for _, n := range read {
+			return fmt.Errorf("%s: the inputs of the input function %s read %s, which the input function %s gives; an input function is asked per value of the fields its inputs read",
+				e.describe(), b.function, n, given[n])
+		}
+	}
 	for _, b := range e.inputFunctions() {
 		for _, t := range b.outs() {
 			f, ok := t.(clause.Free)
