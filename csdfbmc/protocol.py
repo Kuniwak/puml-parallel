@@ -43,7 +43,7 @@ without walking any state (csdflint, given a glue):
   {"ok": false, "why": MESSAGE}: whether the atom is one of the glue's
   language in that role, as far as the glue can tell without values.
 
-Five more are optional, for a walk run outside Python, which asks the
+Six more are optional, for a walk run outside Python, which asks the
 checks module (csdfbmc.checks) with the same requests either way: over the
 glue's session, when the glue is started with the checks module
 (csdfbmc.serve --checks CHECKS MODULE), or over a session of a process of
@@ -89,6 +89,12 @@ nothing observed.
 - {"op": "invariants", "envs": [BINDING, ...]} -> {"results": [[NAME, ...],
   ...]}: per binding of a state, the invariants it breaks among those whose
   every name it binds, in order.
+- {"op": "module_symmetric", "names": [NAME, ...], "maps": [NAME, ...],
+  "groups": [[ID, ...], ...]} -> {"symmetric": true}, or {"symmetric":
+  false, "why": MESSAGE}: whether the checks module tells apart two IDs of
+  a group, which the names range over and the maps are keyed by, as
+  --symmetry reads its source (csdfbmc.symmetry.module_tells_apart); a
+  module given no source is an error.
 
 What an atom reads is its holes, which the tools know themselves, so the
 protocol asks nothing about it. Which atoms are functions of the environment

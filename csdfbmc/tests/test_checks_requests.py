@@ -28,7 +28,7 @@ class HelloTest(unittest.TestCase):
         answer = handle(HELLO)
 
         # Assert
-        self.assertEqual({"protocol": 3, "supports": ["checks", "decide", "apply", "ghosts", "invariants"]}, answer)
+        self.assertEqual({"protocol": 3, "supports": ["checks", "decide", "apply", "ghosts", "invariants", "module_symmetric"]}, answer)
 
     def test_hello_of_a_glue_combined_with_the_checks_names_the_glue_and_lists_both(self):
         # Setup
@@ -39,7 +39,7 @@ class HelloTest(unittest.TestCase):
 
         # Assert
         self.assertEqual({"language": "python", "protocol": 3,
-                          "supports": ["symmetric", "lint", "inputs", "checks", "decide", "apply", "ghosts", "invariants"]}, answer)
+                          "supports": ["symmetric", "lint", "inputs", "checks", "decide", "apply", "ghosts", "invariants", "module_symmetric"]}, answer)
 
     def test_a_combined_handle_routes_each_request_to_the_handle_that_answers_it(self):
         # Setup
@@ -179,6 +179,38 @@ def over_lines(checks: Checks, requests: list[dict]) -> list[dict]:
     stdout = io.StringIO()
     serve(combined(evaluator([]), checks_handle(checks)), stdin, stdout)
     return [json.loads(line) for line in stdout.getvalue().splitlines()][1:]
+
+
+class ModuleSymmetricTest(unittest.TestCase):
+    def test_a_module_that_tells_no_ids_apart_is_symmetric(self):
+        # Setup
+        handle = greeted(Checks(types={"ID": ["a", "b"]}, sources=[("m.py", "INVARIANTS = {'few': lambda ids: len(ids) < 2}")]))
+
+        # Execute
+        answer = handle({"op": "module_symmetric", "names": ["ids"], "maps": [], "groups": [["a", "b"]]})
+
+        # Assert
+        self.assertEqual({"symmetric": True}, answer)
+
+    def test_a_module_that_orders_an_id_says_where_and_how(self):
+        # Setup
+        handle = greeted(Checks(types={"ID": ["a", "b"]}, sources=[("m.py", "\nINVARIANTS = {'low': lambda i: i < 'c'}")]))
+
+        # Execute
+        answer = handle({"op": "module_symmetric", "names": ["i"], "maps": [], "groups": [["a", "b"]]})
+
+        # Assert
+        self.assertEqual({"symmetric": False, "why": "m.py:2: i is ordered, so the IDs are not interchangeable"}, answer)
+
+    def test_a_module_given_no_source_is_refused(self):
+        # Setup
+        handle = greeted(Checks(types={"ID": ["a", "b"]}))
+
+        # Execute
+        answer = handle({"op": "module_symmetric", "names": [], "maps": [], "groups": [["a", "b"]]})
+
+        # Assert
+        self.assertIn("source", answer["error"])
 
 
 class WireTest(unittest.TestCase):
