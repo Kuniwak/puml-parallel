@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf"
-	"github.com/Kuniwak/puml-parallel/v9/usererr"
+	"github.com/Kuniwak/puml-parallel/v10/csdf"
+	"github.com/Kuniwak/puml-parallel/v10/usererr"
 )
 
 // includeAt is the !include reached from es by indexes, each the place of

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
 )
 
 // errNoType is the type typ, which TYPES does not give.
@@ -90,10 +90,11 @@ type frame struct {
 // values come from what determines them, an equality with a value after
 // the step on one side, @empty, @update, @frame with the entries it opens,
 // and the values a post atom allows; a variable nothing determines ranges
-// over its type, types giving the type of each variable. Every valuation
-// found is checked against the whole post. where names the edge in an
-// error.
-func solve(ev *evaluator, post []formula, names []string, before map[string]*value.Value, m *Model, where string) ([]map[string]*value.Value, error) {
+// over its type, types giving the type of each variable, but one of
+// leftOut no conjunct reads after the step, which takes value.LeftOut
+// alone. Every valuation found is checked against the whole post. where
+// names the edge in an error.
+func solve(ev *evaluator, post []formula, names []string, before map[string]*value.Value, m *Model, leftOut map[string]bool, where string) ([]map[string]*value.Value, error) {
 	brs, err := branches(ev, post, nil)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", where, err)
@@ -101,7 +102,7 @@ func solve(ev *evaluator, post []formula, names []string, before map[string]*val
 	var out []map[string]*value.Value
 	seen := map[uint64][]value.State{}
 	for _, br := range brs {
-		afters, err := solveBranch(ev, br, names, before, m, where)
+		afters, err := solveBranch(ev, br, names, before, m, leftOut, where)
 		if err != nil {
 			return nil, err
 		}
@@ -174,7 +175,7 @@ func branches(ev *evaluator, post []formula, bound []*value.Value) ([][]conj, er
 	return out, nil
 }
 
-func solveBranch(ev *evaluator, br []conj, names []string, before map[string]*value.Value, m *Model, where string) ([]map[string]*value.Value, error) {
+func solveBranch(ev *evaluator, br []conj, names []string, before map[string]*value.Value, m *Model, leftOut map[string]bool, where string) ([]map[string]*value.Value, error) {
 	var options [][]assignment
 	frames := map[string][]frame{}
 	var mentioned []loc
@@ -221,7 +222,7 @@ func solveBranch(ev *evaluator, br []conj, names []string, before map[string]*va
 	}
 	var out []map[string]*value.Value
 	for _, a := range joined {
-		afters, err := assemble(ev, a, names, frames, mentioned, m, where, pruning(ev, br, before))
+		afters, err := assemble(ev, a, names, frames, mentioned, m, leftOut, where, pruning(ev, br, before))
 		if err != nil {
 			return nil, err
 		}
@@ -439,7 +440,7 @@ func locType(l loc, m *Model) (string, error) {
 // assemble gives the valuations after the step the assignment a makes:
 // none when a contradicts itself, and one per value of its type for a
 // variable nothing determines.
-func assemble(ev *evaluator, a assignment, names []string, frames map[string][]frame, mentioned []loc, m *Model, where string,
+func assemble(ev *evaluator, a assignment, names []string, frames map[string][]frame, mentioned []loc, m *Model, leftOut map[string]bool, where string,
 	prune func([]map[string]*value.Value, map[string]bool) ([]map[string]*value.Value, error)) ([]map[string]*value.Value, error) {
 	afters := []map[string]*value.Value{{}}
 	chosen := map[string]bool{}
@@ -467,6 +468,10 @@ func assemble(ev *evaluator, a assignment, names []string, frames map[string][]f
 			}
 			if values, err = ev.carrier(t); err != nil {
 				return nil, fmt.Errorf("%s: nothing in the post determines %s', so it ranges over its type %s: %w", where, x, t, err)
+			}
+			if leftOut[x] && !slices.ContainsFunc(mentioned, loc{kind: locVar, name: x}.is) && len(values) > 0 {
+				// No conjunct reads x': its value is never looked at.
+				values = []*value.Value{value.LeftOut}
 			}
 		}
 		grown := make([]map[string]*value.Value, 0, len(afters)*len(values))
@@ -663,7 +668,7 @@ func ownFields(m *Model, x string, k *value.Value, state, where string) ([]strin
 	if !ok {
 		return nil, fmt.Errorf("%s: the post puts %s'[%v] at %s, but %s is the map of no family, so nothing says what an instance there holds", where, x, k, state, x)
 	}
-	if _, ok := f.vars[state]; !ok || state == f.init {
+	if !slices.Contains(f.states, state) || state == f.init {
 		return nil, fmt.Errorf("%s: the post puts %s'[%v] at %s, which is no state an instance of %s may be at", where, x, k, state, x)
 	}
 	return f.vars[state], nil

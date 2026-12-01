@@ -5,9 +5,10 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/types"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/lts"
 )
 
 // Compose is the interface parallel of l and r synchronised on the channels
@@ -18,11 +19,15 @@ import (
 // it, and two sent fields are equal, a builtin @eq. A substitution that
 // would capture a name of that side is refused, as is a state variable both
 // sides hold.
+//
+// The composite terminates as CSP's does, once both sides have (Roscoe's
+// distributed termination): an end edge of a side is a τ step of the
+// composite to a state where that side has terminated, and the composite
+// has one end edge, from the state where both have.
 func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
-	if len(l.Ends) > 0 || len(r.Ends) > 0 {
-		return nil, fmt.Errorf("core.Compose: a diagram with end edges is not composed yet")
-	}
 	r = renamedApart(l, r)
+	l, lt := terminating(l)
+	r, rt := terminating(r)
 	channels, err := sharedChannels(l.Channels, r.Channels)
 	if err != nil {
 		return nil, fmt.Errorf("core.Compose: %w", err)
@@ -85,14 +90,45 @@ func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
 			out.Edges = append(out.Edges, e)
 		}
 	}
+	if lt != "" && rt != "" {
+		out.Ends = []End{{Src: pair(lt, rt)}}
+	}
 	return out, nil
+}
+
+// terminating is d with each end edge a τ edge to a state where d has
+// terminated, which holds no variable and has no edge out, and that state;
+// d itself and "" when d has no end edge.
+func terminating(d *Diagram) (*Diagram, string) {
+	if len(d.Ends) == 0 {
+		return d, ""
+	}
+	taken := map[string]bool{}
+	for _, s := range d.States {
+		taken[s] = true
+	}
+	done := clause.Fresh(taken, "terminated")
+	out := *d
+	out.States = append(slices.Clone(d.States), done)
+	out.Labels = maps.Clone(d.Labels)
+	if out.Labels == nil {
+		out.Labels = map[string]string{}
+	}
+	out.Labels[done] = lts.Tick
+	out.Edges = slices.Clone(d.Edges)
+	for _, e := range d.Ends {
+		out.Edges = append(out.Edges, Edge{Src: e.Src, Dst: done, Event: Event{Channel: Tau}, Guard: e.Guard})
+	}
+	out.Ends = nil
+	return &out, done
 }
 
 // renamedApart is r with each state variable that l also holds renamed to
 // a fresh name made from its own, which neither side uses
 // (docs/CLAUSE_DESIGN.md): the two are separate processes, so the two
-// variables are two. A field of an edge named like the variable is that
-// field, not the variable, and is left alone there.
+// variables are two. A field an edge receives named like the variable is
+// that field, not the variable, and is left alone there; a field it sends
+// is the variable, and is renamed with it.
 func renamedApart(l, r *Diagram) *Diagram {
 	held := func(d *Diagram) map[string]bool {
 		m := map[string]bool{}
@@ -133,7 +169,7 @@ func renamedApart(l, r *Diagram) *Diagram {
 	}
 	in := func(f clause.And, fields []Field) clause.And {
 		field := func(name string) bool {
-			return slices.ContainsFunc(fields, func(x Field) bool { return x.Name == name })
+			return slices.ContainsFunc(fields, func(x Field) bool { return !x.Send && x.Name == name })
 		}
 		return clause.MapFormula(f, 0, func(t clause.Term, _ int) clause.Term {
 			v, ok := t.(clause.Free)
@@ -170,7 +206,18 @@ func renamedApart(l, r *Diagram) *Diagram {
 	out.Edges = make([]Edge, len(r.Edges))
 	for i, e := range r.Edges {
 		e.Guard, e.Post = in(e.Guard, e.Event.Fields), in(e.Post, e.Event.Fields)
+		e.Event.Fields = slices.Clone(e.Event.Fields)
+		for k, f := range e.Event.Fields {
+			if to, ok := rename[f.Name]; ok && f.Send {
+				e.Event.Fields[k].Name = to
+			}
+		}
 		out.Edges[i] = e
+	}
+	out.Ends = make([]End, len(r.Ends))
+	for i, e := range r.Ends {
+		e.Guard = in(e.Guard, nil)
+		out.Ends[i] = e
 	}
 	return &out
 }

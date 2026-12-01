@@ -12,9 +12,9 @@ package main
 import (
 	"syscall/js"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/animation/proto"
-	"github.com/Kuniwak/puml-parallel/v9/tools/replweb/pyhost"
-	"github.com/Kuniwak/puml-parallel/v9/version"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v10/tools/replweb/pyhost"
+	"github.com/Kuniwak/puml-parallel/v10/version"
 )
 
 func main() {

@@ -5,10 +5,10 @@ package coreio
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v10/csdf"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/types"
 )
 
 // ReadAuthored reads a diagram an author wrote: its syntax tree

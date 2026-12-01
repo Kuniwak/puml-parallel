@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/glue"
 )
 
 // Side is the side process the walk asks, through the evaluator protocol
@@ -80,7 +80,14 @@ func (m *asked) guard(a *atom, args []*value.Value) (bool, error) {
 	if m.ofEnvironment(a) {
 		return m.decide(a.function, args)
 	}
-	got, err := m.side.Guard(a.wire, [][]*value.Value{m.visible(args)})
+	vs := [][]*value.Value{m.visible(args)}
+	var got []bool
+	var err error
+	if n, ok := m.side.(named); ok {
+		got, err = n.guardNamed(a.name, a.wire, vs)
+	} else {
+		got, err = m.side.Guard(a.wire, vs)
+	}
 	if err != nil {
 		return false, err
 	}
@@ -89,7 +96,14 @@ func (m *asked) guard(a *atom, args []*value.Value) (bool, error) {
 
 func (m *asked) post(a *atom, before []*value.Value, types []string) ([][]*value.Value, error) {
 	if !m.ofEnvironment(a) {
-		got, err := m.side.Post(a.wire, [][]*value.Value{m.visible(before)})
+		vs := [][]*value.Value{m.visible(before)}
+		var got [][][]*value.Value
+		var err error
+		if n, ok := m.side.(named); ok {
+			got, err = n.postNamed(a.name, a.wire, vs)
+		} else {
+			got, err = m.side.Post(a.wire, vs)
+		}
 		if err != nil {
 			return nil, err
 		}

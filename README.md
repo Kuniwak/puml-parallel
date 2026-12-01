@@ -13,7 +13,7 @@ Download binaries from [Releases](https://github.com/Kuniwak/puml-parallel/relea
 Or build a tool with Go, for example:
 
 ```console
-$ go install github.com/Kuniwak/puml-parallel/v9/tools/csdfparallel@latest
+$ go install github.com/Kuniwak/puml-parallel/v10/tools/csdfparallel@latest
 ```
 
 The module path ends in `/v3` since 3.0.0, as Go requires of a major version 2 or later.
@@ -1830,6 +1830,141 @@ version from the module cache, kept under the user cache directory
 (`csdfreplweb/<version>`), and for a build from a work tree from that work
 tree. `-engine FILE` takes the engine from a file instead, gzipped or not, such
 as the `csdfreplweb-engine_<version>.wasm.gz` attached to every release.
+
+## Generating a program
+
+`csdfimpl` prints a program that implements a diagram: a process taking the
+events of the diagram, in the language `-lang` gives. Only `go` is written
+yet.
+
+```console
+$ csdfimpl -lang go -package counter counter.puml > counter.go
+$ csdfimpl -lang go -formal go=counter_go.puml -formal python=counter_formal.puml counter.puml > counter.go
+$ csdfimpl -lang go -tree -package system -formal go=system_go.json system.json > system.go
+$ csdfimpl -lang go -tree -main -output out -formal go=sort.json sort.json > sort.go
+```
+
+The Go program is one file. `Start<Name>`, `Name` the diagram's name (or
+its file's, without the extension, when it has none, `System` for standard
+input) made an exported Go identifier, its letters, digits and underscores,
+the first in upper case and after `Process` if it has none, starts the process in a goroutine and gives the party of its environment,
+which takes part in every event of the process but `tau`. Events happen
+through the runtime the file carries (`Network`, `Party`, `Offer`): a party
+offers a choice of events and blocks until one of them happens, and an event
+happens when every party of its channel offers it, with values every one of
+them admits. One arbiter commits an event to all its parties at once and
+withdraws their other offers, so a guard reading a field received refuses
+the values it does not admit, as CSP does, and a value outside the Go type
+of a field is refused too. A Go channel could not do either: it commits before
+the receiver sees the value. The types the diagram names are the Go types
+of those names, which another file of the package declares; `any` is `any`
+and `K ⇸ V` is `map[K]V`.
+
+A clause is translated where it is formal: `@eq`, `@ne`, `@in`, `@notin`,
+`@empty` and entries `m[k]`, and in a post an equality giving a variable or
+an entry after the step its value, `@update`, `@empty` and `@frame` of a
+map after the step, and `@notin` removing one of its entries. A conjunct
+reading an entry its map has not is false (docs/CLAUSE_DESIGN.md),
+and a map is never changed in place. One entry of a map is written in a
+step at most; a key a `@frame` leaves free and no conjunct writes keeps its
+value, and a map no clause gives starts empty. A variable a post
+leaves free keeps its value, which refines the diagram, and a conjunct of a
+post that reads no value after the step is checked with the guard, since an
+edge whose post nothing satisfies is not taken. Every atom calls a function
+of its holes, its stub: a predicate for a guard atom, and for a post atom a
+function from the values before the step it reads to those after it. Atoms
+written alike call one stub (docs/CLAUSE_DESIGN.md, P15). A stub panics
+with the text of its atom until its body is written.
+
+`-formal LANG=FILE` gives a formal twin of the diagram, as `csdfreplweb
+-prose` gives a prose one: the same diagram but for its clauses, refused
+with the first difference otherwise. The program is generated from the
+clauses of the twin in its own language, whose atoms are the bodies of
+their stubs (in Go, a guard atom is an expression and a post atom
+`$x' == e`); a stub that is still empty shows the clauses of its edges in
+the twins of the other languages.
+
+With `-tree`, the input is a composition tree instead: each `REFER` is a process of its own in a goroutine, and the parallels and
+hidings of the tree are the tree the runtime matches events by, so an event
+outside a synchronisation set interleaves and a hidden one happens below
+its hiding with no party above it, as `csdfcomp` composes the diagrams.
+`Start<Name>` is named after the tree's file, and two diagrams of one name
+are numbered apart (`runClock`, `runClock2`). A formal twin of a tree is a
+tree of the same shape whose `REFER`s name the twins of the diagrams.
+
+A field received that the guard equates to a value, `c?x ; @eq(x, v)`,
+is sent by the process, as CSP has it, so a party receiving it takes the
+event too. An `∃` of a guard ranges over the values of its type that the
+function `ValuesOf<Type>` of the package gives, which another file declares
+as it declares the type; one over `any` or a map type is refused.
+
+A promoted diagram is read as `csdfpromote` expands it, its `!include`
+lines resolved under its directory, and named after its file, since the
+expansion has no name. An instance of a family is a `map[string]any` of the
+variables of its state by their names and of the state by the key
+`StateKey`, and the program declares the type of the instances so. An
+instance after a step holds each variable of its state the post gives, or
+keeps the value the guard says it holds before; one neither given nor
+kept is refused, since nothing chooses its value. The stubs of an edge the
+expansion made, which has no line, are named after its channel.
+
+An end edge whose guard holds offers `Tick`, ✓, and the process returns
+once it happens, as `SKIP` does. Every parallel synchronises on ✓, whatever
+its set, and no hiding hides it, so a tree terminates once all its
+processes do, and the environment takes part in it too: it waits for the
+end with `env.Choose(Offer{Channel: Tick})`. In CSP a process may also
+terminate alone, by an internal step, and leave the others blocked on an
+event they share; the program never takes that step, but waits for every
+process to offer ✓ at once, which is a refinement of the CSP meaning.
+
+A field of a hidden channel that no process under the hiding is sure to
+fix, by sending it on every edge of the channel while it takes part in
+every event on it, takes, as CSP's hiding chooses it, a value of its type
+that every guard admits, of those `ValuesOf<Type>` gives, trying them in
+turn while no other event happens, so a type of few values; one of `any`
+or a map type is refused as not implemented yet.
+
+With `-main`, the program has a function `main` that plays its
+environment on the console, so that it runs as it is, given a file
+declaring its types. It takes the event each line of the standard input
+writes, one at a time, and at all times the events on the channels
+`-output` names (semicolon-separated), and ✓; it writes every event that
+happens, input or output, as a line of the same form, so that what it
+writes is a trace of the program, and exits once ✓ happens. A line is a
+channel and the value of each field in JSON, read into the Go type of the
+field, or `_` for any value: `s1 9`, `why 1 _`. A line it cannot read is
+said on the standard error and skipped, and a line whose event does not
+happen yet is waited for, the outputs going on meanwhile. Only a channel
+no hiding hides is taken. The console does not end the program when its
+input does: a program meant to end takes an event saying so and
+terminates, as the sorting pipeline's `f1` and the sieve's `e1` do. Once
+the input has ended and nothing can happen any more, the program is
+deadlocked, STOP, and Go says so: `fatal error: all goroutines are asleep -
+deadlock!`, exit status 2. `examples/impl` holds Hoare's sieve and a
+sorting pipeline, whose diagrams write their atoms in Go:
+
+```console
+$ csdfimpl -lang go -tree -main -output out -formal go=examples/impl/sort/sort.json examples/impl/sort/sort.json > sort.go
+$ printf 'package main\n\ntype Nat = int\n' > types.go
+$ printf 's1 5\ns1 9\ns1 3\nf1\n' | go run sort.go types.go
+s1 5
+s1 9
+s1 3
+f1
+out 9
+out 5
+out 3
+✓
+```
+
+The program refines the diagram with the environment as one of its
+processes, which is the caller's part to play as CSP has it: it sends each
+value as a value of the Go type of its field, and only values of the type
+the diagram means, since the Go type may hold more (an `int` for `Nat`);
+on a channel it does not hide, it fixes a field no process sends, since no
+hiding is there to choose it. A variable a step neither gives nor had
+before is the zero value of its Go type, and a stub of a post atom is
+taken to have a value for every value it reads.
 
 ## A tutorial of diagrams
 

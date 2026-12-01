@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/cli"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v10/cli"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/animation"
 	"github.com/google/go-cmp/cmp"
 )
 

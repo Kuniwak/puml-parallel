@@ -116,3 +116,70 @@ class EndedTest(unittest.TestCase):
         # Assert
         self.assertEqual(128 + 15, done.returncode, done.stderr)
         self.assertNotIn("Exception ignored", done.stderr)
+
+
+# A worker watched until the deadline in argv[1], "" for none, then stopped
+# by the pool's SIGTERM.
+_WATCHED = """
+import os, signal, sys, time
+from csdfbmc import parallel
+parallel._watch(float(sys.argv[1]) if sys.argv[1] else None)
+time.sleep(1)
+os.kill(os.getpid(), signal.SIGTERM)
+time.sleep(5)
+"""
+
+
+class WatchTest(unittest.TestCase):
+    def test_a_worker_watched_writes_where_it_waits_and_how_it_ends(self):
+        import subprocess
+        import sys
+        repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        tests = {
+            "past its deadline": ("0", r"^[\d.]+ csdfbmc worker (\d+): past its deadline\n"
+                                       r"(.|\n)*most recent call first(.|\n)*"
+                                       r"[\d.]+ csdfbmc worker \1: SIGTERM\n[\d.]+ csdfbmc worker \1: glue killed\n$", 2),
+            "not watched": ("", r"^$", 0),
+        }
+        for name, (by, expected, threads) in tests.items():
+            with self.subTest(name):
+                # Execute
+                done = subprocess.run([sys.executable, "-E", "-s", "-B", "-c", _WATCHED, by], cwd=repo,
+                                      capture_output=True, text=True, timeout=30)
+
+                # Assert
+                self.assertEqual(128 + 15, done.returncode, done.stderr)
+                self.assertRegex(done.stderr, expected)
+                self.assertEqual(threads, done.stderr.count("most recent call first"))
+
+
+# A pool of workers 11 and 12 left, watched until the deadline in argv[1],
+# "" for none.
+_LEFT = """
+import sys
+from types import SimpleNamespace
+from csdfbmc import parallel
+pool = SimpleNamespace(_pool=[SimpleNamespace(pid=11, exitcode=0), SimpleNamespace(pid=12, exitcode=None)])
+with parallel._leaving_watched(pool, float(sys.argv[1]) if sys.argv[1] else None):
+    pass
+"""
+
+
+class LeavingTest(unittest.TestCase):
+    def test_a_pool_left_watched_says_each_worker_and_its_exit_code(self):
+        import subprocess
+        import sys
+        repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        tests = {
+            "watched": ("0", r"^[\d.]+ csdfbmc walk \d+: leaving the pool: worker 11 exit code 0, worker 12 exit code None\n$"),
+            "not watched": ("", r"^$"),
+        }
+        for name, (by, expected) in tests.items():
+            with self.subTest(name):
+                # Execute
+                done = subprocess.run([sys.executable, "-E", "-s", "-B", "-c", _LEFT, by], cwd=repo,
+                                      capture_output=True, text=True, timeout=30)
+
+                # Assert
+                self.assertEqual(0, done.returncode, done.stderr)
+                self.assertRegex(done.stderr, expected)

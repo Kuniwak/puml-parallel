@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/lts"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/types"
 )
 
 func mustParse(t *testing.T, text string) clause.And {
@@ -149,5 +149,27 @@ func TestExpandRefusesAClauseThatIsNotWellFormed(t *testing.T) {
 			// Assert
 			assertErrorContains(t, err, c.want)
 		})
+	}
+}
+
+func TestExpandTerminatesByAnEndEdgeWhoseGuardHolds(t *testing.T) {
+	// Setup
+	d, env := counter(t)
+	d.Ends = []End{{Src: "s", Guard: mustParse(t, "$x < 1")}}
+	want := lts.New(0)
+	want.Add(0, "inc.0", 1)
+	want.Add(0, "reset", 0)
+	want.Add(1, "reset", 0)
+	want.Add(0, lts.Tick, 2)
+
+	// Execute
+	got, err := Expand(d, env)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !lts.StableFailuresEqual(got, want) {
+		t.Errorf("not stable-failures equivalent: %#v", got.Trans)
 	}
 }

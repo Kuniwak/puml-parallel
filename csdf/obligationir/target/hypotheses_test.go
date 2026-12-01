@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/obligationir"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/obligationir/target"
 	"github.com/google/go-cmp/cmp"
 )
 

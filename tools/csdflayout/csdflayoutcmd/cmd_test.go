@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/cli"
-	"github.com/Kuniwak/puml-parallel/v9/puml/layout"
-	"github.com/Kuniwak/puml-parallel/v9/tools"
+	"github.com/Kuniwak/puml-parallel/v10/cli"
+	"github.com/Kuniwak/puml-parallel/v10/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v10/tools"
 )
 
 func run(t *testing.T, args []string, stdin string) (int, string, string) {

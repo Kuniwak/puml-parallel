@@ -5,11 +5,11 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/types"
 )
 
 func parsed(t *testing.T, source string) clause.And {

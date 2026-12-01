@@ -1,6 +1,6 @@
 package layout
 
-import "github.com/Kuniwak/puml-parallel/v9/puml/state"
+import "github.com/Kuniwak/puml-parallel/v10/puml/state"
 
 // frame turns the coordinates the layered layout works in, x along a rank
 // and y across the ranks, into those of the drawing: the same for a drawing

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/obligationir"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/obligationir/target"
 	"github.com/google/go-cmp/cmp"
 )
 

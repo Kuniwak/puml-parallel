@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v9/cli"
-	"github.com/Kuniwak/puml-parallel/v9/tools"
+	"github.com/Kuniwak/puml-parallel/v10/cli"
+	"github.com/Kuniwak/puml-parallel/v10/tools"
 )
 
 // Options are the launcher's own; everything after them is the checker's.
@@ -102,7 +102,8 @@ to testers.
 "csdfbmc go [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir>
 [checker options]", experimental, compiles atoms written in Go
 (docs/GO_GLUE.md) with the walk into one executable and runs it; it needs
-go on the PATH and takes --max-states, --env, --all and --json.
+go on the PATH and takes --max-states, --env, --all, --json, --cone and
+--por.
 
 SIGINT or SIGTERM stops the walk where it is: it reports what it found until
 then and writes its last --checkpoint, so "timeout 2h csdfbmc ..." bounds a

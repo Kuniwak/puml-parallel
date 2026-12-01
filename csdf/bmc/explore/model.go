@@ -4,14 +4,15 @@ import (
 	"fmt"
 	"maps"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
 )
 
 // Model is a diagram as the walk reads it: its clauses with each atom as a
 // glue receives it, and its literals as values.
 type Model struct {
+	states   []string // its states, in the diagram's order
 	init     string
 	initPost []formula
 	vars     map[string][]string // state -> its variables, in declaration order
@@ -35,6 +36,7 @@ type formula interface{ isFormula() }
 type atom struct {
 	id       int
 	wire     clause.AtomWire
+	name     *value.Value // the name a cached side keeps its answers under
 	function string
 	args     []clause.Term
 }
@@ -109,7 +111,7 @@ func Load(data []byte) (*Model, error) {
 }
 
 func modelOf(d *core.Diagram) (*Model, error) {
-	m := &Model{init: d.Init, vars: map[string][]string{}, types: map[string]string{}, out: map[string][]int{},
+	m := &Model{states: d.States, init: d.Init, vars: map[string][]string{}, types: map[string]string{}, out: map[string][]int{},
 		lits: map[string]*value.Value{}, families: map[string]*family{}, familyAt: map[string]*family{}}
 	for _, f := range d.Families {
 		fam := familyOf(f)
@@ -171,7 +173,7 @@ func (m *Model) clause(f clause.And) ([]formula, error) {
 			if err := m.literals(args); err != nil {
 				return nil, err
 			}
-			a := &atom{id: len(m.atoms), wire: w, function: fn.Name, args: args}
+			a := &atom{id: len(m.atoms), wire: w, name: value.String(atomName(w)), function: fn.Name, args: args}
 			m.atoms = append(m.atoms, a)
 			out = append(out, a)
 		case clause.Builtin:

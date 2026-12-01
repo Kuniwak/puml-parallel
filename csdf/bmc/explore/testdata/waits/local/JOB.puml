@@ -1,0 +1,15 @@
+@startuml JOB
+' One job: none is the start, where no such job exists; wait holds no
+' variable.
+state "none" as jobNone
+state "ready" as jobReady
+jobReady : tries ; Small
+state "wait" as jobWait
+
+[*] --> jobNone
+
+jobNone --> jobReady : ADD ; ; $tries' == 0
+jobReady --> jobWait : PAUSE
+jobWait --> jobReady : RESUME ; ; $tries' == 1
+jobReady --> jobNone : DROP
+@enduml

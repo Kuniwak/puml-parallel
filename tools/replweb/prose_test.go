@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v9/usererr"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v10/usererr"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -108,7 +108,7 @@ func TestProseOfRefusesAnotherDiagram(t *testing.T) {
 		"another edge": {
 			old:  "busy --> idle : done",
 			new:  "busy --> busy : done",
-			want: `the 3rd edge goes busy --> idle : done here, and no edge of the prose goes so`,
+			want: `the 3rd edge goes busy --> idle : done here, and no edge of the prose version goes so`,
 		},
 		"another state": {
 			old:  "state \"Busy\" as busy\nbusy : paper ; Nat\n",
@@ -143,17 +143,17 @@ func TestProseOfRefusesAnotherDiagram(t *testing.T) {
 		"an end edge fewer": {
 			old:  "busy --> [*] : the tray is empty\n",
 			new:  "",
-			want: `the diagram has 1 end edges, the prose 0`,
+			want: `the diagram has 1 end edges, the prose version 0`,
 		},
 		"an edge fewer": {
 			old:  "busy --> idle : done\n",
 			new:  "",
-			want: `the diagram has 3 edges, the prose 2`,
+			want: `the diagram has 3 edges, the prose version 2`,
 		},
 		"an edge more": {
 			old:  "busy --> idle : done\n",
 			new:  "busy --> idle : done\nbusy --> busy : done\n",
-			want: `the diagram has 3 edges, the prose 4`,
+			want: `the diagram has 3 edges, the prose version 4`,
 		},
 	}
 	for name, tt := range tests {
@@ -190,7 +190,7 @@ func TestProseOfRefusesAnEdgeMovingOtherLocalEdges(t *testing.T) {
 	_, err := ProseOf(d, prose, animation.English)
 
 	// Assert
-	if want := "the 1st edge goes a --> a : tick moving items#0 here, and no edge of the prose goes so"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "the 1st edge goes a --> a : tick moving items#0 here, and no edge of the prose version goes so"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %v, want one saying %q", err, want)
 	}
 }

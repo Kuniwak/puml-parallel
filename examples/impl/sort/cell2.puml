@@ -1,0 +1,32 @@
+@startuml Cell2
+' A cell of a sorting pipeline: it keeps the largest number it is given and
+' passes every other one on, so that the k-th cell keeps the k-th largest.
+' Once flushed, it says the number it keeps, flushes the next cell, and
+' terminates.
+state "empty" as empty
+state "keeping" as keeping
+keeping : v ; Nat
+state "passing" as passing
+passing : v ; Nat
+passing : y ; Nat
+state "saying" as saying
+saying : v ; Nat
+state "flushing" as flushing
+state "done" as done
+[*] --> empty
+empty --> keeping : s2?x ; ; @eq(v', x)
+keeping --> passing : s2?x ; $x > $v ; @eq(v', x) ∧ @eq(y', v)
+keeping --> passing : s2?x ; $x <= $v ; @eq(v', v) ∧ @eq(y', x)
+passing --> keeping : s3!y ; ; @eq(v', v)
+keeping --> saying : f2 ; ; @eq(v', v)
+saying --> flushing : out!v
+empty --> flushing : f2
+flushing --> done : f3
+done --> [*]
+
+note as channels
+  channel s2 : Nat
+  channel s3 : Nat
+  channel out : Nat
+end note
+@enduml

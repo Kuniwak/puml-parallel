@@ -1,0 +1,19 @@
+{
+  "op": "HIDE",
+  "channels": ["s2", "s3", "s4", "f2", "f3", "f4"],
+  "proc": {
+    "op": "INTERFACE_PARALLEL",
+    "sync": ["s2", "f2"],
+    "procs": [
+      {"op": "REFER", "path": "cell1.puml"},
+      {
+        "op": "INTERFACE_PARALLEL",
+        "sync": ["s3", "f3"],
+        "procs": [
+          {"op": "REFER", "path": "cell2.puml"},
+          {"op": "REFER", "path": "cell3.puml"}
+        ]
+      }
+    ]
+  }
+}

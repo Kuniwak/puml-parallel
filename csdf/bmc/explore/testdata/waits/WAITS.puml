@@ -1,0 +1,13 @@
+@startuml WAITS
+' A family with a state that holds no variable but is not the start: a
+' post puts an instance at wait, and an instance there holds nothing.
+state "on" as on {
+  on : jobs ; JobId ⇸ Job
+
+  state "jobs : (id : JobId) ⇸ Job" as onJobs <<promote>> {
+    !include local/JOB.puml
+  }
+}
+
+[*] --> on
+@enduml

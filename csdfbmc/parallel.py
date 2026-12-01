@@ -13,10 +13,13 @@ from __future__ import annotations
 import argparse
 import collections
 import contextlib
+import faulthandler
 import multiprocessing
 import multiprocessing.pool
 import os
 import signal
+import threading
+import time
 from collections.abc import Callable, Iterable, Iterator
 
 from csdfbmc import cli, protocol
@@ -47,8 +50,62 @@ def _ended(signum, _frame):
     os._exit(128 + signum)
 
 
-def _start(a: argparse.Namespace) -> None:
-    """Builds the walk of this worker. What it raises is kept for the walk
+def _said_ended(signum, frame):
+    """_ended, writing to the standard error as it gets the signal and as
+    it has killed the glue commands."""
+    _said("worker", "SIGTERM")
+    protocol.kill_commands()
+    _said("worker", "glue killed")
+    _ended(signum, frame)
+
+
+def _said(who: str, what: str) -> None:
+    """Writes what who, the walk or a worker, does to the standard error."""
+    os.write(2, f"{time.time():.3f} csdfbmc {who} {os.getpid()}: {what}\n".encode())
+
+
+def _leaving(workers: list) -> str:
+    """What the walk says of its pool's workers as it leaves the pool."""
+    return "leaving the pool: " + ", ".join(f"worker {w.pid} exit code {w.exitcode}" for w in workers)
+
+
+def _past(by: float) -> None:
+    """Says this worker's pid and writes every thread's traceback, at by.
+    Should a thread keep the interpreter from the one that says them, the
+    tracebacks come two seconds later all the same, without the pid."""
+    left = max(by - time.time(), 0.001)
+    faulthandler.dump_traceback_later(left + 2)
+
+    def dump():
+        faulthandler.cancel_dump_traceback_later()
+        _said("worker", "past its deadline")
+        faulthandler.dump_traceback(all_threads=True)
+    timer = threading.Timer(left, dump)
+    timer.daemon = True
+    timer.start()
+
+
+def deadline() -> float | None:
+    """The time.time() by which a watched worker writes where it waits
+    (_watch): CSDFBMC_WORKER_DEADLINE, as the tests set it, or None."""
+    value = os.environ.get("CSDFBMC_WORKER_DEADLINE")
+    return None if value is None else float(value)
+
+
+def _watch(by: float | None) -> None:
+    """Has the pool's SIGTERM end this worker (_ended). With a deadline by,
+    a time.time(), a worker still running then says its pid and writes
+    every thread's traceback to its standard error (_past), and it writes
+    how it ends (_said_ended)."""
+    if by is None:
+        signal.signal(signal.SIGTERM, _ended)
+        return
+    _past(by)
+    signal.signal(signal.SIGTERM, _said_ended)
+
+
+def _start(a: argparse.Namespace, by: float | None) -> None:
+    """Builds the walk of this worker, watched until by (_watch). What it raises is kept for the walk
     to raise: a pool restarts a worker whose start fails, forever."""
     global _explorer, _failed, _index
     # A session of its own, first: a ^C, or timeout's SIGTERM, goes to the
@@ -58,7 +115,7 @@ def _start(a: argparse.Namespace) -> None:
     # before this holds no lock: it takes one only for its first task.
     os.setsid()
     # The pool stops a worker with SIGTERM: it ends at once (_ended).
-    signal.signal(signal.SIGTERM, _ended)
+    _watch(by)
     try:
         _explorer = cli.explorer(a, *_stack.enter_context(cli.opened(a)))
         _index = {id(e): i for i, e in enumerate(_explorer.d.edges)}
@@ -111,11 +168,11 @@ def _expand_chunk(states: list[State]) -> list:
 _walks = None
 
 
-def _start_walks(a: argparse.Namespace, stepped: Callable[[], None]) -> None:
+def _start_walks(a: argparse.Namespace, by: float | None, stepped: Callable[[], None]) -> None:
     """Builds the random walks of this worker, as _start its walk, telling
     stepped each step they take."""
     global _walks
-    _start(a)
+    _start(a, by)
     if _failed is None:
         _walks = cli.random_walks(a, _explorer, stepped)
 
@@ -139,6 +196,23 @@ def _in_order(pool: multiprocessing.pool.Pool, task: Callable, next_chunk: Calla
 
 
 @contextlib.contextmanager
+def _said_leaving(workers: Callable[[], list]):
+    """Says each of the workers and its exit code as the walk leaves their
+    pool (_leaving)."""
+    try:
+        yield
+    finally:
+        _said("walk", _leaving(workers()))
+
+
+def _leaving_watched(pool: multiprocessing.pool.Pool, by: float | None) -> contextlib.AbstractContextManager:
+    """What says the workers of pool as the walk leaves it (_said_leaving)
+    if they are watched until by (_watch), else what says nothing. A Pool
+    gives its workers only as its private _pool."""
+    return contextlib.nullcontext() if by is None else _said_leaving(lambda: pool._pool)
+
+
+@contextlib.contextmanager
 def walking(a: argparse.Namespace, diagram: Diagram, jobs: int, stepped: Callable[[], None]):
     """What takes the random walks in jobs workers (RandomWalks.run's take),
     in order, each worker building its walks of the arguments a and telling
@@ -147,7 +221,8 @@ def walking(a: argparse.Namespace, diagram: Diagram, jobs: int, stepped: Callabl
     if jobs == 1:
         yield None
         return
-    with multiprocessing.get_context("spawn").Pool(jobs, initializer=_start_walks, initargs=(a, stepped)) as pool:
+    by = deadline()
+    with multiprocessing.get_context("spawn").Pool(jobs, initializer=_start_walks, initargs=(a, by, stepped)) as pool, _leaving_watched(pool, by):
         def take(indices: range):
             chunks = iter(indices[i:i + CHUNK] for i in range(0, len(indices), CHUNK))
             for out in _in_order(pool, _walk_chunk, lambda: next(chunks, None), jobs):
@@ -168,7 +243,8 @@ def expanding(a: argparse.Namespace, diagram: Diagram, jobs: int) -> Iterator[Ca
     if jobs == 1:
         yield None
         return
-    with multiprocessing.get_context("spawn").Pool(jobs, initializer=_start, initargs=(a,)) as pool:
+    by = deadline()
+    with multiprocessing.get_context("spawn").Pool(jobs, initializer=_start, initargs=(a, by)) as pool, _leaving_watched(pool, by):
         def expand_all(queue: list[State], start: int) -> Iterator[Expansion]:
             given = start
 

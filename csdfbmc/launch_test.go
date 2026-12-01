@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v10/csdfbmc"
 )
 
 // fakeGo is an executable file named go in a directory of its own.

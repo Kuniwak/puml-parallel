@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v9/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v10/puml/layout"
 )
 
 // Render is doc written as SVG.

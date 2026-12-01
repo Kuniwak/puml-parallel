@@ -1,0 +1,26 @@
+{
+  "op": "HIDE",
+  "channels": ["c2", "c3", "c4", "c5", "e2", "e3", "e4", "e5"],
+  "proc": {
+    "op": "INTERFACE_PARALLEL",
+    "sync": ["c2", "e2"],
+    "procs": [
+      {"op": "REFER", "path": "cell1.puml"},
+      {
+        "op": "INTERFACE_PARALLEL",
+        "sync": ["c3", "e3"],
+        "procs": [
+          {"op": "REFER", "path": "cell2.puml"},
+          {
+            "op": "INTERFACE_PARALLEL",
+            "sync": ["c4", "e4"],
+            "procs": [
+              {"op": "REFER", "path": "cell3.puml"},
+              {"op": "REFER", "path": "cell4.puml"}
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

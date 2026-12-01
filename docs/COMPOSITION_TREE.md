@@ -67,7 +67,10 @@ name. Channels that do not occur in the process are ignored.
 Composes the given processes in parallel synchronising on the given events (CSP
 interface parallel). A single process composes to itself, and more than two
 processes are folded with the same synchronisation set. At least one process is
-required. End edges (`state --> [*]`) are not supported by parallel composition.
+required. A composition terminates once all its processes have: a process that
+takes an end edge (`state --> [*]`) moves, by `tau`, to a state labelled `✓`
+where it takes no event, and the composition has one end edge, from the state
+where every process is in its `✓`.
 
 ```json
 {

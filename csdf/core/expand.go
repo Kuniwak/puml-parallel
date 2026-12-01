@@ -4,21 +4,20 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/lts"
 )
 
 // Expand is the meaning of d (docs/CLAUSE_DESIGN.md): the graph without
 // state variables, over the values env gives. A label is the channel and
-// the values of the event's fields, joined by "."; an internal event is τ.
+// the values of the event's fields, joined by "."; an internal event is τ,
+// and an end edge whose guard holds is ✓, to a state where nothing happens
+// (SKIP).
 func Expand(d *Diagram, env Env) (*lts.LTS, error) {
 	if err := d.wellFormed(); err != nil {
 		return nil, fmt.Errorf("core.Expand: %w", err)
 	}
-	if len(d.Ends) > 0 {
-		return nil, fmt.Errorf("core.Expand: the diagram has end edges, and termination is not expanded yet")
-	}
-	x := &expander{d: d, env: env, families: familyOfState(d.Families), ids: map[string]lts.State{}}
+	x := &expander{d: d, env: env, families: familyOfState(d.Families), ids: map[string]lts.State{}, terminated: -1}
 	inits, err := x.posts(d.Init, valuation{before: map[string]Value{}}, d.InitPost)
 	if err != nil {
 		return nil, fmt.Errorf("core.Expand: the start edge: %w", err)
@@ -54,6 +53,9 @@ type expander struct {
 	nodes    []node
 	queue    []lts.State
 	next     int
+	// terminated is the state after ✓, from which nothing happens, made
+	// once an end edge is taken; -1 before.
+	terminated lts.State
 }
 
 func (x *expander) fresh() lts.State {
@@ -77,6 +79,23 @@ func (x *expander) id(state string, vars map[string]Value) (lts.State, bool) {
 
 func (x *expander) step(out *lts.LTS, cur lts.State) error {
 	n := x.nodes[cur]
+	for _, e := range x.d.Ends {
+		if e.Src != n.state {
+			continue
+		}
+		ev := evaluator{env: x.env, families: x.families, val: valuation{before: n.vars}}
+		ok, err := ev.holds(e.Guard, nil)
+		if err != nil {
+			return fmt.Errorf("%s --> [*]: the guard: %w", e.Src, err)
+		}
+		if !ok {
+			continue
+		}
+		if x.terminated < 0 {
+			x.terminated = x.fresh()
+		}
+		out.Add(cur, lts.Tick, x.terminated)
+	}
 	for _, e := range x.d.Edges {
 		if e.Src != n.state {
 			continue

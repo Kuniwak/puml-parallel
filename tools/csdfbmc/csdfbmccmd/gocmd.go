@@ -11,11 +11,11 @@ import (
 	"path/filepath"
 	"syscall"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v9"
-	"github.com/Kuniwak/puml-parallel/v9/cli"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/compile"
-	"github.com/Kuniwak/puml-parallel/v9/csdfbmc"
-	"github.com/Kuniwak/puml-parallel/v9/tools"
+	pumlparallel "github.com/Kuniwak/puml-parallel/v10"
+	"github.com/Kuniwak/puml-parallel/v10/cli"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/compile"
+	"github.com/Kuniwak/puml-parallel/v10/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v10/tools"
 )
 
 const goUsage = `Usage: csdfbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
@@ -24,7 +24,7 @@ Experimental. Compiles the atoms of the diagram, written in Go
 (docs/GO_GLUE.md), the definitions (package defs) and the checks module
 (package module) with the walk into one executable, or finds it already
 built, and runs it on the diagram with the checker options it takes:
---max-states N, --env NAME=true|false, --all and --json.
+--max-states N, --env NAME=true|false, --all, --json, --cone and --por.
 
   -go CMD       the go command that builds it (default: $CSDFBMC_GO, else
                 go on the PATH)

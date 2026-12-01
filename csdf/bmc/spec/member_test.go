@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
 )
 
 func TestIterGivesWhatPythonIteratesACollectionBy(t *testing.T) {
