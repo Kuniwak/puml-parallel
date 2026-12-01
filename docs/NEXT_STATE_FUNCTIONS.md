@@ -104,7 +104,7 @@ sent fields the function gives are not declared: they are exactly the
 sent fields of the event that name no state variable (Fields), in the
 order of the event. A composing tool writes only the `@apply(…)` form.
 An author writes only the name. The internal forms (`@apply`,
-`@inputs`, `@promote_inputs` and the other next-state terms) are
+`@inputs` and the other next-state terms) are
 accepted only in a CSDF carrying a `' CSDF-POST-MODE` directive, which
 every tool writes in its output in either mode; elsewhere they are
 refused. An author chooses the mode by the option and writes neither the
@@ -270,7 +270,6 @@ the step and a valuation s of the sent fields the term gives.
 |---|---|---|---|
 | `@apply(F | a₁, …, aₙ | o₁, …, oₖ | unchanged u₁, … | copies x₁ ← y₁, …)` | the parser, from an edge naming F, with the `CSDF-UNCHANGED` and `CSDF-COPIES` of F; the last two parts left out when empty | the values of the names aᵢ before the step: the process's state variables in declaration order, then its received fields | the lists F returns, the i-th component bound to oᵢ: the primed state variables in declaration order, then the sent fields F gives; each result holds uᵢ′ = uᵢ and xᵢ′ = yᵢ, and a result breaking a declaration is a precondition breach the checker stops at, not a result dropped |
 | `@inputs(G | a₁, …, aₙ | f₁, …, fₖ)` | the parser, from a `CSDF-INPUTS` line, as a guard conjunct | the values of the aᵢ before the step: the process's state variables in declaration order | true of a step when the valuation of f₁ … fₖ is among the lists G returns |
-| `@promote_inputs(I | m, k)` | csdfpromote, for an `@inputs` I of a local edge | the local state variables of instance k, read from m[k], by I's names | I evaluated on m[k]'s local variables, as `@promote` gives them to an `@apply`; false when k ∉ dom m or m[k] is not at the edge's source |
 | `@join(T₁, T₂)` | csdfparallel, csdfpromote for a sync | the inputs of both, but a received field the other term gives | the pairs of a result of T₁ and a result of T₂ that agree, by the equality below, on every sent field both give; a field one gives and the other receives is the other's input, so T₂ is applied per result of T₁ that gives it; terms each receiving a field the other gives are refused |
 | `@hide(T | f)` | csdfhide | T's inputs but f | f given by T: T's results with f removed; f received by T: the union of T's results over every value of f's type; f neither given nor received by T, a sent field naming a state variable: T unchanged, the field leaving only the event, as the ∃ of hiding binds nothing the clauses read in predicate mode |
 | `@promote(T | m, k)` | csdfpromote | the local state variables of instance k, read from m[k], by T's names, and T's other inputs | per result (x′, s) of T, the map m′ that is m with m′[k] := 〈target, x′〉, and s; the empty list when k ∉ dom m or m[k] is not at the edge's source |
@@ -280,6 +279,16 @@ the step and a valuation s of the sent fields the term gives.
 An `@inputs` on a field that `@hide` hides stays in the guard: the `tau`
 takes a value of the field among the valuations G returns, and the guard
 filters it as before.
+
+Promotion writes no term of its own for an `@inputs` of a local edge: as
+in every other term of a local guard, it substitutes m[k].v for each local
+state variable v in the inputs a₁ … aₙ, so the function receives m[k]'s
+local variables, and renames the fields f₁ … fₖ as the generated event
+names them. That k ∉ dom m or m[k] is not at the edge's source makes the
+step false is said by the `@at(m[k], s)` promotion conjoins to the guard.
+An input whose term reads a received field, as m[k] reads k, is asked per
+value of that field; an input function giving a field its own inputs
+read is refused.
 
 What a map holds and what reads it are those of predicate mode
 (docs/PROMOTION.md, Expansion and Observations):
@@ -626,7 +635,7 @@ Language-neutral, reading the diagrams and the names only:
   reported as the composing tool refuses it (Input functions);
 - mixed modes: two diagrams, or a diagram and the option, recording
   different post modes; a post that is not a name in next-state-func
-  mode; an internal form (`@apply`, `@inputs`, `@promote_inputs`, …)
+  mode; an internal form (`@apply`, `@inputs`, …)
   in a file carrying no `' CSDF-POST-MODE` directive (Grammar);
 - the names against the diagram: `CSDF-UNCHANGED` and `CSDF-COPIES`
   naming a variable the diagram has not or a function no edge names;
