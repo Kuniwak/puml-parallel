@@ -1,0 +1,714 @@
+package explore
+
+import (
+	"fmt"
+	"slices"
+	"sort"
+	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
+)
+
+// symmetry is symmetry reduction, as csdfbmc.symmetry takes it: a state
+// is stored by one representative of its renamings of the IDs of the
+// types the checks module declares SYMMETRIC (docs/CLAUSE_DESIGN.md, Q2
+// and O10). The declaration is refused when anything could tell two IDs
+// apart: a type not closed under renaming them, a literal naming one, an
+// atom the side says tells them apart, a function of the environment
+// reading one that renaming does not commute with, or the checks module
+// as the side reads it. A state holding an ID where nothing foresaw one
+// is refused as the walk meets it.
+type symmetry struct {
+	m      *Model
+	groups [][]string          // the IDs of each symmetric type, sorted, each group once
+	values map[string]bool     // every ID of a group
+	perms  []map[string]string // every renaming of the IDs within their groups
+	ids    map[string]bool     // the names that may hold an ID
+	fields map[string]bool     // the fields that may hold an ID
+	maps   map[string]bool     // the maps an ID indexes
+}
+
+// SymmetryError is a declaration of SYMMETRIC that symmetry reduction
+// refuses, or a state it cannot rename: why.
+type SymmetryError struct{ Why string }
+
+func (e *SymmetryError) Error() string { return e.Why }
+
+func symmetryErrorf(format string, args ...any) error {
+	return &SymmetryError{Why: fmt.Sprintf(format, args...)}
+}
+
+// newSymmetry is the symmetry reduction of the walk of m over ts, checks
+// and side, the functions the environment leaves given env.
+func newSymmetry(m *Model, checks glue.Checks, side Side, ts typeSet, env map[string]bool) (*symmetry, error) {
+	if len(checks.Symmetric) == 0 {
+		return nil, symmetryErrorf("symmetry reduction needs the checks module to declare SYMMETRIC, the types whose values may be renamed")
+	}
+	sy := &symmetry{m: m, values: map[string]bool{}}
+	for _, t := range checks.Symmetric {
+		ty, ok := checks.Types[t]
+		if !ok {
+			return nil, symmetryErrorf("SYMMETRIC names %q, which TYPES does not declare", t)
+		}
+		if !listable(ty.Domain) {
+			return nil, symmetryErrorf("SYMMETRIC names %q, an on_demand_record; a symmetric type lists its IDs, strings: name the type of the record's ID part in SYMMETRIC instead", t)
+		}
+		var group []string
+		for _, v := range *ty.Domain.Values {
+			if v.Kind() != value.KindString {
+				return nil, symmetryErrorf("SYMMETRIC names %q, whose values are not all strings; an ID that is a number cannot be told from a count", t)
+			}
+			if !slices.Contains(group, v.Str()) {
+				group = append(group, v.Str())
+			}
+		}
+		sort.Strings(group)
+		known := false
+		for _, g := range sy.groups {
+			if slices.Equal(g, group) {
+				known = true
+			} else if shareAnID(g, group) {
+				return nil, symmetryErrorf("the values of %q overlap those of another symmetric type without being the same", t)
+			}
+		}
+		if !known {
+			sy.groups = append(sy.groups, group)
+		}
+	}
+	for _, g := range sy.groups {
+		for _, id := range g {
+			sy.values[id] = true
+		}
+	}
+	sy.perms = renamings(sy.groups)
+	if err := sy.checkLiterals(); err != nil {
+		return nil, err
+	}
+	if err := sy.checkTypes(checks); err != nil {
+		return nil, err
+	}
+	sy.ids, sy.fields, sy.maps = sy.holding(checks)
+	if err := sy.checkAtoms(checks, side, ts, env); err != nil {
+		return nil, err
+	}
+	return sy, sy.checkModule(side)
+}
+
+// shareAnID says whether the groups a and b share an ID.
+func shareAnID(a, b []string) bool {
+	for _, x := range a {
+		if slices.Contains(b, x) {
+			return true
+		}
+	}
+	return false
+}
+
+// renamings are the renamings of the IDs of groups, each within its
+// group: the product of the permutations of each.
+func renamings(groups [][]string) []map[string]string {
+	out := []map[string]string{{}}
+	for _, g := range groups {
+		var next []map[string]string
+		for _, p := range permutations(g) {
+			for _, r := range out {
+				q := make(map[string]string, len(r)+len(g))
+				for k, v := range r {
+					q[k] = v
+				}
+				for i, id := range g {
+					q[id] = p[i]
+				}
+				next = append(next, q)
+			}
+		}
+		out = next
+	}
+	return out
+}
+
+func permutations(xs []string) [][]string {
+	if len(xs) <= 1 {
+		return [][]string{slices.Clone(xs)}
+	}
+	var out [][]string
+	for i := range xs {
+		rest := slices.Concat(xs[:i], xs[i+1:])
+		for _, p := range permutations(rest) {
+			out = append(out, append([]string{xs[i]}, p...))
+		}
+	}
+	return out
+}
+
+// -- what may hold an ID ------------------------------------------------------
+
+// holds says whether v holds an ID at any depth.
+func (sy *symmetry) holds(v *value.Value) bool {
+	switch v.Kind() {
+	case value.KindString:
+		return sy.values[v.Str()]
+	case value.KindRec:
+		return sy.holds(v.Fields())
+	case value.KindMap:
+		for k, x := range v.Entries() {
+			if sy.holds(k) || sy.holds(x) {
+				return true
+			}
+		}
+	case value.KindTuple, value.KindSet:
+		for x := range v.Elems() {
+			if sy.holds(x) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// named is an ID v holds, or "".
+func (sy *symmetry) named(v *value.Value) string {
+	switch v.Kind() {
+	case value.KindString:
+		if sy.values[v.Str()] {
+			return v.Str()
+		}
+	case value.KindMap:
+		for k, x := range v.InOrder() {
+			if id := sy.named(k); id != "" {
+				return id
+			}
+			if id := sy.named(x); id != "" {
+				return id
+			}
+		}
+	case value.KindTuple, value.KindSet:
+		for x := range v.Members() {
+			if id := sy.named(x); id != "" {
+				return id
+			}
+		}
+	}
+	return ""
+}
+
+// mayHold says whether a value of d may hold an ID: an on_demand_record's,
+// told by its parts.
+func (sy *symmetry) mayHold(d glue.Domain) bool {
+	if !listable(d) {
+		_, parts, _ := recordParts(d)
+		for _, p := range parts {
+			if sy.mayHold(p) {
+				return true
+			}
+		}
+		return false
+	}
+	return slices.ContainsFunc(*d.Values, sy.holds)
+}
+
+// nameTypes are the types each name of a variable or a field is declared
+// of, of the diagram or of an instance of a family.
+func (m *Model) nameTypes() map[string][]string {
+	out := map[string][]string{}
+	add := func(n, t string) {
+		if !slices.Contains(out[n], t) {
+			out[n] = append(out[n], t)
+		}
+	}
+	for n, t := range m.types {
+		add(n, t)
+	}
+	for i := range m.edges {
+		e := &m.edges[i]
+		for _, f := range e.fields {
+			add(f.Name, e.fieldType(f.Name))
+		}
+	}
+	for _, f := range m.families {
+		for n, t := range f.types {
+			add(n, t)
+		}
+	}
+	for _, ts := range out {
+		sort.Strings(ts)
+	}
+	return out
+}
+
+// holding are the names that may hold an ID, the fields that may, and the
+// maps an ID indexes: a name declared of a type a value of which holds
+// one; the map of a family whose IDs are of a symmetric type; a map that
+// a term that may hold an ID indexes, and what a builtin gives after the
+// step from a term that may hold one, to a fixed point.
+func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bool) {
+	ids, fields, maps = map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for name, types := range sy.m.nameTypes() {
+		for _, t := range types {
+			ty, ok := checks.Types[t]
+			if !ok {
+				continue
+			}
+			d := ty.Domain
+			if !listable(d) {
+				if sy.mayHold(d) {
+					ids[name] = true
+				}
+				_, parts, _ := recordParts(d)
+				for f, p := range parts {
+					if sy.mayHold(p) {
+						fields[f] = true
+					}
+				}
+				continue
+			}
+			for _, v := range *d.Values {
+				if sy.holds(v) {
+					ids[name] = true
+				}
+				if v.Kind() == value.KindMap {
+					for k, x := range v.Entries() {
+						if k.Kind() == value.KindString && sy.holds(x) {
+							fields[k.Str()] = true
+						}
+					}
+				}
+			}
+		}
+	}
+	keyed := map[string]bool{}
+	for name, f := range sy.m.families {
+		keyed[name] = true
+		if slices.Contains(checks.Symmetric, f.keyType) {
+			maps[name] = true
+			ids[name] = true
+		}
+	}
+	for grown := true; grown; {
+		before := [3]int{len(ids), len(fields), len(maps)}
+		for _, pc := range sy.m.clauses() {
+			_ = conjunctsIn(pc.clause, nil, func(f formula, types []string) error {
+				for _, t := range conjunctTerms(f) {
+					if ix, ok := t.(clause.Index); ok {
+						if fr, ok := ix.Map.(clause.Free); ok && !keyed[fr.Name] && carries(ix.Key, types, ids, fields) {
+							maps[fr.Name] = true
+						}
+					}
+				}
+				for n := range maps {
+					ids[n] = true
+				}
+				b, ok := f.(builtin)
+				if !ok || !slices.ContainsFunc(b.args, func(a clause.Term) bool { return !isPrimed(a) && carries(a, types, ids, fields) }) {
+					return nil
+				}
+				for _, a := range b.args {
+					if isPrimed(a) {
+						ids[clause.Root(a).(clause.Free).Name] = true
+						if fl, ok := a.(clause.Field); ok {
+							fields[fl.Name] = true
+						}
+					}
+				}
+				return nil
+			})
+		}
+		grown = before != [3]int{len(ids), len(fields), len(maps)}
+	}
+	return ids, fields, maps
+}
+
+// carries says whether the term t may hold an ID; types are those of the
+// enclosing ∃s, innermost last. A variable an ∃ binds carries one when
+// the name of its type is among ids, as csdfbmc.symmetry reads it.
+func carries(t clause.Term, types []string, ids, fields map[string]bool) bool {
+	switch t := t.(type) {
+	case clause.Free:
+		return ids[t.Name]
+	case clause.Bound:
+		return ids[types[len(types)-1-t.Index]]
+	case clause.Index:
+		return carries(t.Map, types, ids, fields)
+	case clause.Field:
+		return fields[t.Name]
+	case clause.App:
+		return slices.ContainsFunc(t.Args, func(a clause.Term) bool { return carries(a, types, ids, fields) })
+	}
+	return false
+}
+
+// conjunctTerms are the terms the conjunct f, an atom or a builtin, holds
+// at any depth.
+func conjunctTerms(f formula) []clause.Term {
+	var args []clause.Term
+	switch f := f.(type) {
+	case *atom:
+		args = f.args
+	case builtin:
+		args = f.args
+	}
+	var out []clause.Term
+	var walk func(t clause.Term)
+	walk = func(t clause.Term) {
+		out = append(out, t)
+		switch t := t.(type) {
+		case clause.Index:
+			walk(t.Map)
+			walk(t.Key)
+		case clause.Field:
+			walk(t.Of)
+		case clause.App:
+			for _, a := range t.Args {
+				walk(a)
+			}
+		}
+	}
+	for _, a := range args {
+		walk(a)
+	}
+	return out
+}
+
+// -- the checks ------------------------------------------------------------------
+
+// checkLiterals refuses a literal of a clause that holds an ID: it names
+// one ID as a constant, which renaming would not follow.
+func (sy *symmetry) checkLiterals() error {
+	for _, pc := range sy.m.clauses() {
+		err := conjunctsIn(pc.clause, nil, func(f formula, _ []string) error {
+			for _, t := range conjunctTerms(f) {
+				if lit, ok := t.(clause.Lit); ok {
+					if id := sy.named(sy.m.lits[lit.Text]); id != "" {
+						return symmetryErrorf("the literal %s names the symmetric ID %q, which tells the IDs apart; drop its type from SYMMETRIC or change the clause", lit.Text, id)
+					}
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkTypes refuses a type whose values renaming the IDs does not keep
+// among them.
+func (sy *symmetry) checkTypes(checks glue.Checks) error {
+	names := make([]string, 0, len(checks.Types))
+	for t := range checks.Types {
+		names = append(names, t)
+	}
+	sort.Strings(names)
+	for _, t := range names {
+		if !sy.closed(checks.Types[t].Domain) {
+			return symmetryErrorf("the values of %q are not closed under renaming the symmetric IDs, so they are not interchangeable", t)
+		}
+	}
+	return nil
+}
+
+// closed says whether renaming the IDs keeps the values of d among them:
+// an on_demand_record's when its parts' do.
+func (sy *symmetry) closed(d glue.Domain) bool {
+	if !listable(d) {
+		_, parts, _ := recordParts(d)
+		for _, p := range parts {
+			if !sy.closed(p) {
+				return false
+			}
+		}
+		return true
+	}
+	held := value.Set(*d.Values...)
+	for _, p := range sy.perms {
+		renamed := make([]*value.Value, 0, held.Len())
+		for v := range held.Elems() {
+			renamed = append(renamed, rename(v, p))
+		}
+		if !value.Equal(value.Set(renamed...), held) {
+			return false
+		}
+	}
+	return true
+}
+
+// checkAtoms asks side of each atom an argument of which may hold an ID,
+// or that reads a map an ID indexes, whether it tells the IDs apart, and
+// checks each function of the environment reading one.
+func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, ts typeSet, env map[string]bool) error {
+	asked := map[string]bool{}
+	checked := map[string]bool{}
+	nameTypes := sy.m.nameTypes()
+	given := func(name string, decide bool, args []clause.Term, types []string) error {
+		return sy.checkGiven(name, decide, args, types, checks, side, ts, env, nameTypes, checked)
+	}
+	for _, pc := range sy.m.clauses() {
+		err := conjunctsIn(pc.clause, nil, func(f formula, types []string) error {
+			for _, t := range conjunctTerms(f) {
+				if app, ok := t.(clause.App); ok && slices.ContainsFunc(app.Args, func(a clause.Term) bool { return carries(a, types, sy.ids, sy.fields) }) {
+					if err := given(app.Fn, false, app.Args, types); err != nil {
+						return err
+					}
+				}
+			}
+			a, ok := f.(*atom)
+			if !ok {
+				return nil
+			}
+			params, maps := []int{}, []int{}
+			for i, arg := range a.args {
+				if fr, ok := arg.(clause.Free); ok && sy.maps[fr.Name] {
+					maps = append(maps, i)
+				}
+			}
+			for i, arg := range a.args {
+				if !slices.Contains(maps, i) && carries(arg, types, sy.ids, sy.fields) {
+					params = append(params, i)
+				}
+			}
+			if _, declared := checks.Environment[a.function]; declared {
+				if len(params) > 0 || len(maps) > 0 {
+					return given(a.function, true, a.args, types)
+				}
+				return nil
+			}
+			key := fmt.Sprint(a.function, a.wire.Primed, params, maps)
+			if asked[key] {
+				return nil
+			}
+			asked[key] = true
+			why, err := side.Symmetric(a.wire, params, maps, sy.groups)
+			if err != nil {
+				return err
+			}
+			if why != "" {
+				return symmetryErrorf("the atom %q tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the atom", a.function, why)
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkGiven refuses a function of the environment reading an ID unless it
+// is given a truth value, left to env, or a function that renaming the IDs
+// of its arguments renames the IDs of its result: f(π x) = π f(x) for
+// every renaming π and every value x of its arguments' types. decide says
+// it is an atom, whose truth value side decides, rather than a term side
+// applies.
+func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, types []string, checks glue.Checks, side Side, ts typeSet,
+	env map[string]bool, nameTypes map[string][]string, checked map[string]bool) error {
+	g, declared := checks.Environment[name]
+	if !declared {
+		return &UndecidedError{Functions: []string{name}}
+	}
+	if !g.Function {
+		return nil
+	}
+	key := fmt.Sprint(name, args, types)
+	if checked[key] {
+		return nil
+	}
+	checked[key] = true
+	domains := make([][]*value.Value, len(args))
+	for i, a := range args {
+		vs, err := sy.argumentValues(a, types, ts, nameTypes)
+		if err != nil {
+			return symmetryErrorf("the function of the environment %q reads a symmetric ID, and symmetry reduction checks a function given by trying every value of its arguments, but an argument has no type to list them (it is of any, or of a type TYPES does not give); give it a constant, pass it a typed name, or drop its type from SYMMETRIC", name)
+		}
+		domains[i] = vs
+	}
+	var lists [][]*value.Value
+	for xs := range product(domains) {
+		lists = append(lists, slices.Clone(xs))
+		for _, p := range sy.perms {
+			renamed := make([]*value.Value, len(xs))
+			for i, x := range xs {
+				renamed[i] = rename(x, p)
+			}
+			lists = append(lists, renamed)
+		}
+	}
+	outs, err := sy.ask(name, decide, lists, side)
+	if err != nil {
+		return err
+	}
+	stride := 1 + len(sy.perms)
+	for i := 0; i < len(lists); i += stride {
+		for j, p := range sy.perms {
+			want := rename(outs[i], p)
+			if got := outs[i+1+j]; !value.Equal(got, want) {
+				return symmetryErrorf("the function of the environment %q given in ENVIRONMENT tells the symmetric IDs apart: of %s it gives %s, of %s not %s; drop its type from SYMMETRIC or change the function",
+					name, shownList(lists[i]), outs[i], shownList(lists[i+1+j]), want)
+			}
+		}
+	}
+	return nil
+}
+
+// ask is what side gives the function name of each list of values: its
+// truth value when decide, else its value.
+func (sy *symmetry) ask(name string, decide bool, lists [][]*value.Value, side Side) ([]*value.Value, error) {
+	if !decide {
+		return side.Apply(name, lists)
+	}
+	truths, err := side.Decide(name, lists)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*value.Value, len(truths))
+	for i, b := range truths {
+		if b == nil {
+			return nil, fmt.Errorf("ENVIRONMENT gives %q as a function, but it gave no truth value", name)
+		}
+		out[i] = value.Bool(*b)
+	}
+	return out, nil
+}
+
+func shownList(vs []*value.Value) string {
+	parts := make([]string, len(vs))
+	for i, v := range vs {
+		parts[i] = v.String()
+	}
+	return "[" + strings.Join(parts, ", ") + "]"
+}
+
+// argumentValues are the values the argument t of a function of the
+// environment ranges over, for checking it: those of its type.
+func (sy *symmetry) argumentValues(t clause.Term, types []string, ts typeSet, nameTypes map[string][]string) ([]*value.Value, error) {
+	switch t := t.(type) {
+	case clause.Free:
+		tys, ok := nameTypes[t.Name]
+		if !ok {
+			break
+		}
+		var out []*value.Value
+		for _, u := range tys {
+			vs, err := ts.carrier(u)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, vs...)
+		}
+		return out, nil
+	case clause.Bound:
+		return ts.carrier(types[len(types)-1-t.Index])
+	}
+	return nil, fmt.Errorf("no type")
+}
+
+// checkModule asks side whether the checks module tells the IDs apart.
+func (sy *symmetry) checkModule(side Side) error {
+	var names, maps []string
+	for n := range sy.ids {
+		if !sy.maps[n] {
+			names = append(names, n)
+		}
+	}
+	for n := range sy.maps {
+		maps = append(maps, n)
+	}
+	sort.Strings(names)
+	sort.Strings(maps)
+	why, err := side.ModuleSymmetric(names, maps, sy.groups)
+	if err != nil {
+		return err
+	}
+	if why != "" {
+		return symmetryErrorf("%s; drop its type from SYMMETRIC or change the checks module", why)
+	}
+	return nil
+}
+
+// -- the walk ----------------------------------------------------------------------
+
+// check refuses a state holding an ID where nothing foresaw one: the atoms
+// reading it were asked whether they tell IDs apart without it.
+func (sy *symmetry) check(sid string, vars, ghosts []*value.Value) error {
+	for i, name := range sy.m.vars[sid] {
+		v := vars[i]
+		if !sy.ids[name] && sy.holds(v) {
+			return sy.unforeseen(sid, fmt.Sprintf("%s holds %s", name, v))
+		}
+		if sy.maps[name] && v.Kind() == value.KindMap {
+			for _, x := range v.Entries() {
+				if x.Kind() != value.KindRec {
+					continue
+				}
+				for f, fv := range x.Fields().InOrder() {
+					if f.Kind() == value.KindString && !sy.fields[f.Str()] && sy.holds(fv) {
+						return sy.unforeseen(sid, fmt.Sprintf("the field %s of an instance in %s holds %s", f.Str(), name, fv))
+					}
+				}
+			}
+		}
+	}
+	for _, g := range ghosts {
+		if sy.holds(g) {
+			return sy.unforeseen(sid, fmt.Sprintf("a ghost holds %s", g))
+		}
+	}
+	return nil
+}
+
+func (sy *symmetry) unforeseen(sid, what string) error {
+	return symmetryErrorf("at %s, %s, an ID of a symmetric type that no type or builtin puts there, so the atoms reading it were not asked whether they tell the IDs apart; give it through a builtin or a typed name, or drop the type from SYMMETRIC", sid, what)
+}
+
+// canonical is the representative of the renamings of the variables of
+// the state sid holding vars: the least (value.Compare) of them; the
+// ghosts, which hold no ID (check), are kept as they are.
+func (sy *symmetry) canonical(sid string, vars, ghosts []*value.Value) ([]*value.Value, error) {
+	if err := sy.check(sid, vars, ghosts); err != nil {
+		return nil, err
+	}
+	var least []*value.Value
+	for _, p := range sy.perms {
+		renamed := make([]*value.Value, len(vars))
+		for i, v := range vars {
+			renamed[i] = rename(v, p)
+		}
+		if least == nil || slices.CompareFunc(renamed, least, value.Compare) < 0 {
+			least = renamed
+		}
+	}
+	return least, nil
+}
+
+// rename is v with each ID renamed by perm.
+func rename(v *value.Value, perm map[string]string) *value.Value {
+	switch v.Kind() {
+	case value.KindString:
+		if to, ok := perm[v.Str()]; ok && to != v.Str() {
+			return value.String(to)
+		}
+	case value.KindRec:
+		return value.Rec(v.State(), rename(v.Fields(), perm))
+	case value.KindMap:
+		var entries []value.Entry
+		for k, x := range v.InOrder() {
+			entries = append(entries, value.Entry{Key: rename(k, perm), Val: rename(x, perm)})
+		}
+		return value.Map(entries...)
+	case value.KindTuple:
+		var elems []*value.Value
+		for x := range v.Elems() {
+			elems = append(elems, rename(x, perm))
+		}
+		return value.Tuple(elems...)
+	case value.KindSet:
+		var elems []*value.Value
+		for x := range v.Members() {
+			elems = append(elems, rename(x, perm))
+		}
+		return value.Set(elems...)
+	}
+	return v
+}

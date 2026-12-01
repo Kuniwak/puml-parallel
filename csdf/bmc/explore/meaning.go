@@ -20,6 +20,14 @@ type Side interface {
 	Apply(function string, values [][]*value.Value) ([]*value.Value, error)
 	Ghosts(event string, envs []glue.Binding) ([][]*value.Value, error)
 	Invariants(envs []glue.Binding) ([][]string, error)
+	// Symmetric is how atom tells apart two IDs of a group of groups,
+	// which its arguments params range over and its arguments maps are
+	// keyed by, or "" when it does not: what symmetry reduction asks.
+	Symmetric(atom clause.AtomWire, params, maps []int, groups [][]string) (string, error)
+	// ModuleSymmetric is how the checks module tells apart two IDs of a
+	// group of groups, which names range over and maps are keyed by, or
+	// "" when it does not.
+	ModuleSymmetric(names, maps []string, groups [][]string) (string, error)
 }
 
 // asked is the meaning of the atoms a Side gives: the environment decides

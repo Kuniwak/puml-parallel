@@ -4,6 +4,7 @@
 package inprocess
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -92,6 +93,18 @@ func (s *Side) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, erro
 
 func (s *Side) Invariants(envs []glue.Binding) ([][]string, error) {
 	return each(envs, s.module.Broken)
+}
+
+// Symmetric refuses symmetry reduction: the Go glue does not answer
+// symmetric.
+func (s *Side) Symmetric(atom clause.AtomWire, params, maps []int, groups [][]string) (string, error) {
+	return "", errors.New("the Go glue does not answer symmetric")
+}
+
+// ModuleSymmetric refuses symmetry reduction: the Go glue does not answer
+// module_symmetric.
+func (s *Side) ModuleSymmetric(names, maps []string, groups [][]string) (string, error) {
+	return "", errors.New("the Go glue does not answer module_symmetric")
 }
 
 // each is f of each of xs, in order, or the first error.

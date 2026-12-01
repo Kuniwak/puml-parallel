@@ -22,10 +22,11 @@ const root = "../../.."
 
 // example is a worked example of examples/bmc that needs no families: the
 // name of its diagram in testdata, its checks module, and the bound on the
-// states.
+// states; and whether its checks module declares SYMMETRIC.
 type example struct {
 	diagram, checks string
 	maxStates       int
+	symmetric       bool
 }
 
 var examples = map[string]example{
@@ -39,9 +40,9 @@ var examples = map[string]example{
 	"vending_stock_ja":     {diagram: "vending_stock_ja_formal", checks: "examples/bmc/vending_stock_ja_formal_defs.py", maxStates: 3000},
 	"user":                 {diagram: "user_formal", checks: "examples/bmc/vending_machine_formal_defs.py"},
 	"user_vending_machine": {diagram: "user_vending_machine_formal", checks: "examples/bmc/vending_machine_formal_defs.py"},
-	"attempts":             {diagram: "ATTEMPTS", checks: "examples/bmc/attempts/checks.py"},
+	"attempts":             {diagram: "ATTEMPTS", checks: "examples/bmc/attempts/checks.py", symmetric: true},
 	"fields":               {diagram: "FIELDS", checks: "csdf/bmc/explore/testdata/fields/fields_checks.py"},
-	"members":              {diagram: "MEMBERS", checks: "examples/bmc/promote/members_checks.py"},
+	"members":              {diagram: "MEMBERS", checks: "examples/bmc/promote/members_checks.py", symmetric: true},
 	"modes":                {diagram: "MODES", checks: "examples/bmc/promote/modes_checks.py"},
 	"receipts":             {diagram: "RECEIPTS", checks: "examples/bmc/promote/receipts_checks.py", maxStates: 3000},
 	"waits":                {diagram: "WAITS", checks: "csdf/bmc/explore/testdata/waits/waits_checks.py"},
@@ -319,6 +320,41 @@ var reductions = map[string]struct {
 func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {
 	for name, ex := range examples {
 		for reduced, r := range reductions {
+			t.Run(name+" "+reduced, func(t *testing.T) {
+				// Setup
+				python(t)
+				diagram := diagramJSON(t, ex.diagram)
+				want := pythonOutcome(t, diagram, ex, r.flags...)
+
+				// Execute
+				got := goOutcome(t, diagram, ex, r.opts)
+
+				// Assert
+				t.Logf("%d states, left out %v", got.States, got.LeftOut)
+				if d := cmp.Diff(want, got); d != "" {
+					t.Errorf("(-csdfbmc +explore):\n%s", d)
+				}
+			})
+		}
+	}
+}
+
+// symmetries are the reductions with symmetry both walks take, by
+// csdfbmc's arguments, of the examples that declare SYMMETRIC.
+var symmetries = map[string]struct {
+	flags []string
+	opts  explore.Options
+}{
+	"symmetry":          {flags: []string{"--symmetry"}, opts: explore.Options{Symmetry: true}},
+	"cone por symmetry": {flags: []string{"--cone", "--por", "--symmetry"}, opts: explore.Options{Cone: true, POR: true, Symmetry: true}},
+}
+
+func TestRunFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
+	for name, ex := range examples {
+		if !ex.symmetric {
+			continue
+		}
+		for reduced, r := range symmetries {
 			t.Run(name+" "+reduced, func(t *testing.T) {
 				// Setup
 				python(t)

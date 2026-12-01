@@ -14,6 +14,7 @@ import (
 // nothing and everything is observed.
 type family struct {
 	init     string
+	keyType  string // the type of the IDs of the instances
 	states   []string
 	vars     map[string][]string
 	types    map[string]string
@@ -25,7 +26,7 @@ func familyOf(f core.FamilyStates) *family {
 	for v, t := range f.Types {
 		types[v] = t.String()
 	}
-	return &family{init: f.Init, states: f.States, vars: f.Vars, types: types, observes: f.Observes}
+	return &family{init: f.Init, keyType: f.KeyType.String(), states: f.States, vars: f.Vars, types: types, observes: f.Observes}
 }
 
 // observation is what a clause may read of an instance: observes, or,

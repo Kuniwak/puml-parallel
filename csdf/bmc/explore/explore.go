@@ -18,12 +18,15 @@ const DefaultMaxStates = 100_000
 // ENVIRONMENT declares and gives nothing; Cone leaves out the variables
 // outside the cone of influence, each kept at value.LeftOut; POR takes,
 // at a state, the transitions of one instance that moves independently
-// alone (partial-order reduction).
+// alone (partial-order reduction); Symmetry stores a state by one
+// renaming of the IDs of the types the checks module declares SYMMETRIC
+// (symmetry reduction), and still expands and reports the state as met.
 type Options struct {
 	MaxStates int
 	Env       map[string]bool
 	Cone      bool
 	POR       bool
+	Symmetry  bool
 }
 
 // Result is what a walk found: the number of states it added, whether the
@@ -101,6 +104,9 @@ type walk struct {
 	types   typeSet
 	leftOut map[string]bool // the variables the cone of influence leaves out
 	por     *partialOrder   // nil without partial-order reduction
+	sym     *symmetry       // nil without symmetry reduction
+	asMet   []value.State   // with symmetry reduction, each state as the walk met it, by its number
+	err     error           // the first error met asked whether a state was met
 	wider   *walk           // the walk over the values beyond the samples, made at the first state with no way out
 	planner *planner
 	visited *value.Visited
@@ -145,6 +151,13 @@ func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk,
 			return nil, err
 		}
 		w.por = po
+	}
+	if opts.Symmetry {
+		sy, err := newSymmetry(m, checks, side, w.types, opts.Env)
+		if err != nil {
+			return nil, err
+		}
+		w.sym = sy
 	}
 	return w, nil
 }
@@ -256,13 +269,16 @@ func (w *walk) run() (*Result, error) {
 		}
 	}
 	for id := 0; id < w.visited.Len(); id++ {
-		s := w.visited.At(id)
+		s := w.state(id)
 		nexts, err := w.transitions(s)
 		if err != nil {
 			return nil, err
 		}
 		if w.por != nil {
 			nexts = w.por.ample(s, nexts, w.met)
+			if w.err != nil {
+				return nil, w.err
+			}
 		}
 		if len(nexts) == 0 {
 			ends, err := w.canEnd(s)
@@ -282,7 +298,11 @@ func (w *walk) run() (*Result, error) {
 			}
 		}
 		for _, t := range nexts {
-			if _, ok := w.visited.Find(t.state); ok {
+			key, err := w.key(t.state)
+			if err != nil {
+				return nil, err
+			}
+			if _, ok := w.visited.Find(key); ok {
 				continue
 			}
 			if w.visited.Len() >= w.max {
@@ -303,16 +323,52 @@ func (w *walk) run() (*Result, error) {
 // every state any expansion added, even when the states met are kept in
 // shards.
 func (w *walk) met(s value.State) bool {
-	_, ok := w.visited.Find(s)
+	key, err := w.key(s)
+	if err != nil {
+		if w.err == nil {
+			w.err = err
+		}
+		return false
+	}
+	_, ok := w.visited.Find(key)
 	return ok
+}
+
+// key is what the walk stores s by: s, or with symmetry reduction the
+// representative of its renamings.
+func (w *walk) key(s value.State) (value.State, error) {
+	if w.sym == nil {
+		return s, nil
+	}
+	sid, vars, ghosts := w.parts(s)
+	least, err := w.sym.canonical(sid, vars, ghosts)
+	if err != nil {
+		return nil, err
+	}
+	return w.stateOf(sid, least, ghosts), nil
+}
+
+// state is the state numbered id, as the walk met it.
+func (w *walk) state(id int) value.State {
+	if w.sym != nil {
+		return w.asMet[id]
+	}
+	return w.visited.At(id)
 }
 
 // visit adds s, new to the walk, reached from p, and checks the invariants
 // of it.
 func (w *walk) visit(s value.State, p parent) error {
-	id, added := w.visited.Add(s)
+	key, err := w.key(s)
+	if err != nil {
+		return err
+	}
+	id, added := w.visited.Add(key)
 	if !added {
 		return nil
+	}
+	if w.sym != nil {
+		w.asMet = append(w.asMet, s)
 	}
 	w.parents = append(w.parents, p)
 	if len(w.checks.Invariants) == 0 {
@@ -330,7 +386,7 @@ func (w *walk) visit(s value.State, p parent) error {
 }
 
 func (w *walk) finding(id int) Finding {
-	sid, vars, ghosts := w.parts(w.visited.At(id))
+	sid, vars, ghosts := w.parts(w.state(id))
 	var trace []string
 	for p := w.parents[id]; p.prev >= 0; p = w.parents[p.prev] {
 		trace = append(trace, p.label)
