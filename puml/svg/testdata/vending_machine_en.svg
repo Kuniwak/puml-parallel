@@ -1,94 +1,94 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1390.85" height="998.97" viewBox="0 0 1390.85 998.97" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="1380.85" height="824.05" viewBox="0 0 1380.85 824.05" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
 <g class="entity" id="ent0001" data-qualified-name="vmIdle" data-source-line="2">
-<rect x="375.42" y="118.9" width="184.08" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="446.84" y="138.9" font-size="14" textLength="41.23" lengthAdjust="spacing" xml:space="preserve"><tspan>vmIdle</tspan></text>
-<line x1="375.42" y1="149.1" x2="559.5" y2="149.1" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="385.42" y="167.1" font-size="12" textLength="94.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">availableProducts</tspan></text>
-<text x="480.12" y="167.1" font-size="12" textLength="69.37" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ProductSet</tspan></text>
+<rect x="486.18" y="118.9" width="184.08" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="557.6" y="138.9" font-size="14" textLength="41.23" lengthAdjust="spacing" xml:space="preserve"><tspan>vmIdle</tspan></text>
+<line x1="486.18" y1="149.1" x2="670.25" y2="149.1" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="496.18" y="167.1" font-size="12" textLength="94.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">availableProducts</tspan></text>
+<text x="590.88" y="167.1" font-size="12" textLength="69.37" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ProductSet</tspan></text>
 </g>
 <g class="entity" id="ent0002" data-qualified-name="vmCoinsInserted" data-source-line="4">
-<rect x="219.03" y="341.6" width="184.08" height="73.4" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="258.55" y="361.6" font-size="14" textLength="105.03" lengthAdjust="spacing" xml:space="preserve"><tspan>vmCoinsInserted</tspan></text>
-<line x1="219.03" y1="371.8" x2="403.1" y2="371.8" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="229.03" y="389.8" font-size="12" textLength="94.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">availableProducts</tspan></text>
-<text x="323.73" y="389.8" font-size="12" textLength="69.37" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ProductSet</tspan></text>
-<text x="229.03" y="405.4" font-size="12" textLength="28.01" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">coins</tspan></text>
-<text x="323.73" y="405.4" font-size="12" textLength="52.69" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : CoinSet</tspan></text>
+<rect x="298.87" y="322.92" width="184.08" height="73.4" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="338.4" y="342.92" font-size="14" textLength="105.03" lengthAdjust="spacing" xml:space="preserve"><tspan>vmCoinsInserted</tspan></text>
+<line x1="298.87" y1="353.12" x2="482.95" y2="353.12" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="308.87" y="371.12" font-size="12" textLength="94.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">availableProducts</tspan></text>
+<text x="403.58" y="371.12" font-size="12" textLength="69.37" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ProductSet</tspan></text>
+<text x="308.87" y="386.72" font-size="12" textLength="28.01" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">coins</tspan></text>
+<text x="403.58" y="386.72" font-size="12" textLength="52.69" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : CoinSet</tspan></text>
 </g>
 <g class="entity" id="ent0003" data-qualified-name="vmWaitingChoosing" data-source-line="7">
-<rect x="95.5" y="653.47" width="184.08" height="73.4" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="125.3" y="673.47" font-size="14" textLength="124.47" lengthAdjust="spacing" xml:space="preserve"><tspan>vmWaitingChoosing</tspan></text>
-<line x1="95.5" y1="683.67" x2="279.58" y2="683.67" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="105.5" y="701.67" font-size="12" textLength="94.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">availableProducts</tspan></text>
-<text x="200.21" y="701.67" font-size="12" textLength="69.37" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ProductSet</tspan></text>
-<text x="105.5" y="717.27" font-size="12" textLength="28.01" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">coins</tspan></text>
-<text x="200.21" y="717.27" font-size="12" textLength="52.69" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : CoinSet</tspan></text>
+<rect x="298.87" y="519.02" width="184.08" height="73.4" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="328.67" y="539.02" font-size="14" textLength="124.47" lengthAdjust="spacing" xml:space="preserve"><tspan>vmWaitingChoosing</tspan></text>
+<line x1="298.87" y1="549.22" x2="482.95" y2="549.22" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="308.87" y="567.22" font-size="12" textLength="94.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">availableProducts</tspan></text>
+<text x="403.58" y="567.22" font-size="12" textLength="69.37" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ProductSet</tspan></text>
+<text x="308.87" y="582.82" font-size="12" textLength="28.01" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">coins</tspan></text>
+<text x="403.58" y="582.82" font-size="12" textLength="52.69" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : CoinSet</tspan></text>
 </g>
 <g class="entity" id="ent0004" data-qualified-name="vmDropping" data-source-line="10">
-<rect x="344.54" y="913.57" width="184.08" height="73.4" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="398.85" y="933.57" font-size="14" textLength="75.46" lengthAdjust="spacing" xml:space="preserve"><tspan>vmDropping</tspan></text>
-<line x1="344.54" y1="943.77" x2="528.62" y2="943.77" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="354.54" y="961.77" font-size="12" textLength="94.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">availableProducts</tspan></text>
-<text x="449.24" y="961.77" font-size="12" textLength="69.37" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ProductSet</tspan></text>
-<text x="354.54" y="977.37" font-size="12" textLength="57.36" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">dispensing</tspan></text>
-<text x="449.24" y="977.37" font-size="12" textLength="51.36" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Product</tspan></text>
+<rect x="486.18" y="738.65" width="184.08" height="73.4" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="540.48" y="758.65" font-size="14" textLength="75.46" lengthAdjust="spacing" xml:space="preserve"><tspan>vmDropping</tspan></text>
+<line x1="486.18" y1="768.85" x2="670.25" y2="768.85" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="496.18" y="786.85" font-size="12" textLength="94.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">availableProducts</tspan></text>
+<text x="590.88" y="786.85" font-size="12" textLength="69.37" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ProductSet</tspan></text>
+<text x="496.18" y="802.45" font-size="12" textLength="57.36" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">dispensing</tspan></text>
+<text x="590.88" y="802.45" font-size="12" textLength="51.36" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Product</tspan></text>
 </g>
 <g class="start_entity" id="ent0005" data-qualified-name=".start.">
-<ellipse cx="467.46" cy="21" rx="9" ry="9" fill="#181818"/>
+<ellipse cx="578.22" cy="21" rx="9" ry="9" fill="#181818"/>
 </g>
 <g class="link" id="lnk0001" data-entity-1="ent0005" data-entity-2="ent0001" data-source-line="14">
-<path d="M467.46 30L467.46 66L467.46 82.9L467.46 109.9" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="467.46,118.9 463.96,109.9 470.96,109.9" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="472.46" y="79" font-size="13" textLength="429.13" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> are products initially in the vending machine</tspan></text>
+<path d="M578.21 30L578.21 66L578.21 82.9L578.21 109.9" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="578.21,118.9 574.71,109.9 581.71,109.9" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="583.21" y="79" font-size="13" textLength="429.13" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> are products initially in the vending machine</tspan></text>
 </g>
 <g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="15">
-<path d="M559.5 135.35C583.5 128.35 583.5 150.35 568.14 145.87" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="559.5,143.35 569.12,142.51 567.16,149.23" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="582.5" y="143.9" font-size="13" textLength="248.69" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">showAvailable!</tspan><tspan font-weight="bold" fill="#0b57d0">availableProducts</tspan></text>
-<text x="582.5" y="160.8" font-size="13" textLength="314.58" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">event</tspan></text>
+<path d="M670.25 135.35C694.25 128.35 694.25 150.35 678.89 145.87" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="670.25,143.35 679.87,142.51 677.91,149.23" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="693.25" y="143.9" font-size="13" textLength="248.69" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">showAvailable!</tspan><tspan font-weight="bold" fill="#0b57d0">availableProducts</tspan></text>
+<text x="693.25" y="160.8" font-size="13" textLength="314.58" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">event</tspan></text>
 </g>
 <g class="link" id="lnk0003" data-entity-1="ent0001" data-entity-2="ent0002" data-source-line="16">
-<path d="M383.42 176.7C383.42 215.8 311.06 215.8 311.06 254.9L311.06 305.6L311.06 332.6" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="311.06,341.6 307.56,332.6 314.56,332.6" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="316.06" y="267.9" font-size="13" textLength="109.61" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">insert?</tspan><tspan font-weight="bold" fill="#0b57d0">coin</tspan></text>
-<text x="316.06" y="284.8" font-size="13" textLength="220.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">coins</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is the set of </tspan><tspan fill="#0b57d0">coin</tspan><tspan fill="#555" font-size="9">event</tspan></text>
-<text x="316.06" y="301.7" font-size="13" textLength="279.79" lengthAdjust="spacing" xml:space="preserve"><tspan>    </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">before</tspan></text>
+<path d="M494.18 176.7C494.18 201.05 484.56 201.05 484.56 225.4L484.56 276.1C484.56 299.51 474.95 299.51 474.95 313.92" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="474.95,322.92 471.45,313.92 478.45,313.92" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="199.78" y="238.4" font-size="13" textLength="109.61" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">insert?</tspan><tspan font-weight="bold" fill="#0b57d0">coin</tspan></text>
+<text x="199.78" y="255.3" font-size="13" textLength="220.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">coins</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is the set of </tspan><tspan fill="#0b57d0">coin</tspan><tspan fill="#555" font-size="9">event</tspan></text>
+<text x="199.78" y="272.2" font-size="13" textLength="279.79" lengthAdjust="spacing" xml:space="preserve"><tspan>    </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">before</tspan></text>
 </g>
 <g class="link" id="lnk0004" data-entity-1="ent0002" data-entity-2="ent0003" data-source-line="17">
-<path d="M227.03 415C227.03 465 12 465 12 515L12 565.7C12 609.58 103.5 609.58 103.5 644.47" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="103.5,653.47 100,644.47 107,644.47" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="17" y="528" font-size="13" textLength="295.6" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">showPurchasable?</tspan><tspan font-weight="bold" fill="#0b57d0">purchasableProducts</tspan></text>
-<text x="17" y="544.9" font-size="13" textLength="318.08" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">before</tspan></text>
-<text x="17" y="561.8" font-size="13" textLength="135.28" lengthAdjust="spacing" xml:space="preserve"><tspan>    </tspan><tspan fill="#0b57d0">coins</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">coins</tspan><tspan fill="#555" font-size="9">before</tspan></text>
+<path d="M335.08 396.32L335.08 432.32L335.08 483.02L335.08 510.02" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="335.08,519.02 331.58,510.02 338.58,510.02" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="12" y="445.32" font-size="13" textLength="295.6" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">showPurchasable?</tspan><tspan font-weight="bold" fill="#0b57d0">purchasableProducts</tspan></text>
+<text x="12" y="462.22" font-size="13" textLength="318.08" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">before</tspan></text>
+<text x="12" y="479.12" font-size="13" textLength="135.28" lengthAdjust="spacing" xml:space="preserve"><tspan>    </tspan><tspan fill="#0b57d0">coins</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">coins</tspan><tspan fill="#555" font-size="9">before</tspan></text>
 </g>
 <g class="link" id="lnk0005" data-entity-1="ent0003" data-entity-2="ent0002" data-source-line="18">
-<path d="M271.58 653.47C271.58 609.58 363.08 609.58 363.08 565.7L363.08 515L363.08 424" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="363.08,415 366.58,424 359.58,424" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="368.08" y="528" font-size="13" textLength="109.61" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">insert?</tspan><tspan font-weight="bold" fill="#0b57d0">coin</tspan></text>
-<text x="368.08" y="544.9" font-size="13" textLength="289.53" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">coins</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">coins</tspan><tspan fill="#555" font-size="9">before</tspan><tspan> with </tspan><tspan fill="#0b57d0">coin</tspan><tspan fill="#555" font-size="9">event</tspan><tspan> added</tspan></text>
-<text x="368.08" y="561.8" font-size="13" textLength="279.79" lengthAdjust="spacing" xml:space="preserve"><tspan>    </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">before</tspan></text>
+<path d="M353.08 519.02L353.08 483.02L353.08 432.32L353.08 405.32" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="353.08,396.32 356.58,405.32 349.58,405.32" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="358.08" y="445.32" font-size="13" textLength="109.61" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">insert?</tspan><tspan font-weight="bold" fill="#0b57d0">coin</tspan></text>
+<text x="358.08" y="462.22" font-size="13" textLength="289.53" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">coins</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">coins</tspan><tspan fill="#555" font-size="9">before</tspan><tspan> with </tspan><tspan fill="#0b57d0">coin</tspan><tspan fill="#555" font-size="9">event</tspan><tspan> added</tspan></text>
+<text x="358.08" y="479.12" font-size="13" textLength="279.79" lengthAdjust="spacing" xml:space="preserve"><tspan>    </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">before</tspan></text>
 </g>
 <g class="link" id="lnk0006" data-entity-1="ent0003" data-entity-2="ent0004" data-source-line="19">
-<path d="M187.54 726.87L187.54 762.87L187.54 813.57C187.54 863.57 352.54 863.57 352.54 904.57" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="352.54,913.57 349.04,904.57 356.04,904.57" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="192.54" y="775.87" font-size="13" textLength="142.21" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">choose?</tspan><tspan font-weight="bold" fill="#0b57d0">product</tspan></text>
-<text x="192.54" y="792.77" font-size="13" textLength="311.26" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Condition:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">before</tspan><tspan> contains </tspan><tspan fill="#0b57d0">product</tspan><tspan fill="#555" font-size="9">event</tspan></text>
-<text x="192.54" y="809.67" font-size="13" textLength="214.89" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">dispensing</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">product</tspan><tspan fill="#555" font-size="9">event</tspan></text>
+<path d="M474.95 592.42C474.95 615.84 484.56 615.84 484.56 639.25L484.56 689.95C484.56 714.3 494.18 714.3 494.18 729.65" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="494.18,738.65 490.68,729.65 497.68,729.65" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="168.3" y="652.25" font-size="13" textLength="142.21" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">choose?</tspan><tspan font-weight="bold" fill="#0b57d0">product</tspan></text>
+<text x="168.3" y="669.15" font-size="13" textLength="311.26" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Condition:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">before</tspan><tspan> contains </tspan><tspan fill="#0b57d0">product</tspan><tspan fill="#555" font-size="9">event</tspan></text>
+<text x="168.3" y="686.05" font-size="13" textLength="214.89" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">dispensing</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">product</tspan><tspan fill="#555" font-size="9">event</tspan></text>
 </g>
 <g class="link" id="lnk0007" data-entity-1="ent0004" data-entity-2="ent0001" data-source-line="20">
-<path d="M520.62 913.57C520.62 863.57 685.61 863.57 685.61 813.57L685.61 762.87L685.61 726.87L685.61 653.47L685.61 565.7L685.61 515C685.61 465 623.85 465 623.85 415L623.85 341.6L623.85 305.6L623.85 254.9C623.85 215.8 551.5 215.8 551.5 185.7" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="551.5,176.7 555,185.7 548,185.7" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="690.61" y="528" font-size="13" textLength="124.72" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">drop?</tspan><tspan font-weight="bold" fill="#0b57d0">product</tspan></text>
-<text x="690.61" y="544.9" font-size="13" textLength="231.78" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Condition:</tspan><tspan> </tspan><tspan fill="#0b57d0">product</tspan><tspan fill="#555" font-size="9">event</tspan><tspan> is </tspan><tspan fill="#0b57d0">dispensing</tspan><tspan fill="#555" font-size="9">before</tspan></text>
-<text x="690.61" y="561.8" font-size="13" textLength="425.35" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">before</tspan><tspan> minus </tspan><tspan fill="#0b57d0">product</tspan><tspan fill="#555" font-size="9">event</tspan></text>
+<path d="M662.25 738.65C662.25 714.3 675.61 714.3 675.61 689.95L675.61 639.25L675.61 592.42L675.61 519.02L675.61 483.02L675.61 432.32L675.61 396.32L675.61 322.92L675.61 276.1L675.61 225.4C675.61 201.05 662.25 201.05 662.25 185.7" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="662.25,176.7 665.75,185.7 658.75,185.7" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="680.61" y="445.32" font-size="13" textLength="124.72" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Event:</tspan><tspan> </tspan><tspan font-weight="bold">drop?</tspan><tspan font-weight="bold" fill="#0b57d0">product</tspan></text>
+<text x="680.61" y="462.22" font-size="13" textLength="231.78" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Condition:</tspan><tspan> </tspan><tspan fill="#0b57d0">product</tspan><tspan fill="#555" font-size="9">event</tspan><tspan> is </tspan><tspan fill="#0b57d0">dispensing</tspan><tspan fill="#555" font-size="9">before</tspan></text>
+<text x="680.61" y="479.12" font-size="13" textLength="425.35" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">Change:</tspan><tspan> </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">after</tspan><tspan> is </tspan><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555" font-size="9">before</tspan><tspan> minus </tspan><tspan fill="#0b57d0">product</tspan><tspan fill="#555" font-size="9">event</tspan></text>
 </g>
 <g class="note" id="note0001" data-source-line="22">
-<polygon points="1131.96,12 1370.85,12 1378.85,20 1378.85,108.5 1131.96,108.5" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
-<path d="M1370.85 12L1370.85 20L1378.85 20" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="1137.96" y="31" font-size="13" textLength="146.69" lengthAdjust="spacing" xml:space="preserve"><tspan>channel choose : Product</tspan></text>
-<text x="1137.96" y="47.9" font-size="13" textLength="130.79" lengthAdjust="spacing" xml:space="preserve"><tspan>channel drop : Product</tspan></text>
-<text x="1137.96" y="64.8" font-size="13" textLength="118.5" lengthAdjust="spacing" xml:space="preserve"><tspan>channel insert : Coin</tspan></text>
-<text x="1137.96" y="81.7" font-size="13" textLength="207.38" lengthAdjust="spacing" xml:space="preserve"><tspan>channel showAvailable : ProductSet</tspan></text>
-<text x="1137.96" y="98.6" font-size="13" textLength="226.89" lengthAdjust="spacing" xml:space="preserve"><tspan>channel showPurchasable : ProductSet</tspan></text>
+<polygon points="1121.96,12 1360.85,12 1368.85,20 1368.85,108.5 1121.96,108.5" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
+<path d="M1360.85 12L1360.85 20L1368.85 20" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="1127.96" y="31" font-size="13" textLength="146.69" lengthAdjust="spacing" xml:space="preserve"><tspan>channel choose : Product</tspan></text>
+<text x="1127.96" y="47.9" font-size="13" textLength="130.79" lengthAdjust="spacing" xml:space="preserve"><tspan>channel drop : Product</tspan></text>
+<text x="1127.96" y="64.8" font-size="13" textLength="118.5" lengthAdjust="spacing" xml:space="preserve"><tspan>channel insert : Coin</tspan></text>
+<text x="1127.96" y="81.7" font-size="13" textLength="207.38" lengthAdjust="spacing" xml:space="preserve"><tspan>channel showAvailable : ProductSet</tspan></text>
+<text x="1127.96" y="98.6" font-size="13" textLength="226.89" lengthAdjust="spacing" xml:space="preserve"><tspan>channel showPurchasable : ProductSet</tspan></text>
 </g>
 </svg>

@@ -281,3 +281,40 @@ func TestLayoutDrawsASelfLoopAsAnEarBesideItsLabel(t *testing.T) {
 		t.Errorf("Check() = %v", problems)
 	}
 }
+
+// TestLayoutBendsALongEdgeOnlyNearItsEnds draws an edge back over several
+// ranks, as the client of the tutorial has, straight between its ends but
+// for a bend as it leaves and one as it arrives, its label on whichever
+// side of its line keeps it clear of the lines beside it.
+func TestLayoutBendsALongEdgeOnlyNearItsEnds(t *testing.T) {
+	src := `@startuml
+state "Idle" as idle
+state "Requesting" as requesting
+state "Awaiting reply" as waiting
+state "Succeeded" as succeeded
+state "Failed" as failed
+[*] --> idle
+idle --> requesting : Event: send
+requesting --> waiting : Event: request
+waiting --> succeeded : Event: successReply
+waiting --> failed : Event: failureReply
+succeeded --> idle : Event: showSuccess
+failed --> idle : Event: showFailure
+@enduml
+`
+	doc := Layout(parse(t, src, nil), Options{})
+	for _, g := range groupsOf(doc, "link") {
+		bends := 0
+		for _, s := range g.Shapes[0].D {
+			if s.Op == "C" {
+				bends++
+			}
+		}
+		if bends > 2 {
+			t.Errorf("%s (%s to %s) bends %d times: %v", g.ID, g.From, g.To, bends, g.Shapes[0].D)
+		}
+	}
+	if problems := Check(doc); len(problems) > 0 {
+		t.Errorf("Check() = %v", problems)
+	}
+}

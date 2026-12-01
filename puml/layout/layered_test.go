@@ -176,3 +176,32 @@ func TestLayeredWidensTheGapAnEdgeBendsFarIn(t *testing.T) {
 		t.Errorf("the line goes %v along in a gap of %v", dx, gap)
 	}
 }
+
+// TestLayeredRunsALongEdgeStraightBetweenItsEnds lays out the request of
+// the tutorial, with labels as wide as its own: each line bends at most as
+// it leaves its source and as it meets its target.
+func TestLayeredRunsALongEdgeStraightBetweenItsEnds(t *testing.T) {
+	label := &Point{X: 130, Y: 16}
+	nodes := []lNode{box(18, 18), box(60, 30), box(80, 30), box(100, 30), box(90, 30), box(60, 30)}
+	edges := []lEdge{
+		{from: 0, to: 1},
+		{from: 1, to: 2, label: label},
+		{from: 2, to: 3, label: label},
+		{from: 3, to: 4, label: label},
+		{from: 3, to: 5, label: label},
+		{from: 4, to: 1, label: label},
+		{from: 5, to: 1, label: label},
+	}
+	res := layered(nodes, edges)
+	for i, r := range res.routes {
+		bends := 0
+		for _, s := range r.d {
+			if s.Op == "C" {
+				bends++
+			}
+		}
+		if bends > 2 {
+			t.Errorf("edge %d bends %d times: %v", i, bends, r.d)
+		}
+	}
+}

@@ -81,6 +81,9 @@ type vertex struct {
 	anchor float64
 	node   int // the node, or -1 for a dummy
 	label  bool
+	// left tells whether a label stands on the left of its line, which
+	// then runs down its right side.
+	left bool
 	// x and y are the top left of the vertex once placed.
 	x, y float64
 }
@@ -111,6 +114,7 @@ func layered(nodes []lNode, edges []lEdge) lResult {
 	ranks := g.rank()
 	g.makeVertices(ranks)
 	g.order()
+	g.sides()
 	g.placeAlong()
 	g.placeAcross()
 	return g.result()
@@ -472,10 +476,24 @@ func (g *layeredGraph) gap(a, b int) float64 {
 	switch {
 	case va.node < 0 && vb.node < 0 && !va.label && !vb.label:
 		return va.w + lineSep
-	case va.label:
+	case va.label && !va.left, vb.label && vb.left:
 		return va.w + labelSep
 	}
 	return va.w + nodeSep
+}
+
+// sides puts each label in the left half of its rank on the left of its
+// line, and the others on the right, so that a line going round the others
+// has its label on the outside, and runs straight past the labels inside.
+func (g *layeredGraph) sides() {
+	for _, layer := range g.layers {
+		for i, v := range layer {
+			if g.vs[v].label && 2*i+1 < len(layer) {
+				g.vs[v].left = true
+				g.vs[v].anchor = g.vs[v].w
+			}
+		}
+	}
 }
 
 // placeAlong places the vertices along their ranks: each, in turn, as near
@@ -496,7 +514,7 @@ func (g *layeredGraph) placeAlong() {
 		da, db := g.vs[a].node < 0, g.vs[b].node < 0
 		switch {
 		case da && db:
-			return 8
+			return 100
 		case da || db:
 			return 2
 		}
@@ -545,6 +563,14 @@ func (g *layeredGraph) placeAlong() {
 			}
 		}
 	}
+	// The sweeps one way pull every line toward one of its ends; the last
+	// sweeps, both ways, let it settle between them.
+	for range 40 {
+		for r := range g.layers {
+			sweep(r, up, down)
+		}
+	}
+	g.straighten()
 	minX := 0.0
 	for i, v := range g.vs {
 		if i == 0 || v.x < minX {
@@ -553,6 +579,46 @@ func (g *layeredGraph) placeAlong() {
 	}
 	for i := range g.vs {
 		g.vs[i].x -= minX
+	}
+}
+
+// straighten runs the line of each edge through its dummies at one place
+// along the ranks, the nearest to their mean that keeps every rank in order
+// and its gaps, if there is one: the sweeps leave a long line nearly
+// straight, a little drawn toward its ends, and a reader sees each small
+// step as a bend.
+func (g *layeredGraph) straighten() {
+	at := make([]int, len(g.vs))
+	for _, layer := range g.layers {
+		for i, v := range layer {
+			at[v] = i
+		}
+	}
+	for _, chain := range g.chains {
+		inner := chain[1 : len(chain)-1]
+		if len(inner) < 2 {
+			continue
+		}
+		mean := 0.0
+		lo, hi := math.Inf(-1), math.Inf(1)
+		for _, v := range inner {
+			vx := g.vs[v]
+			mean += vx.x + vx.anchor
+			layer, i := g.layers[vx.rank], at[v]
+			if i > 0 {
+				lo = max(lo, g.vs[layer[i-1]].x+g.gap(layer[i-1], v)+vx.anchor)
+			}
+			if i+1 < len(layer) {
+				hi = min(hi, g.vs[layer[i+1]].x-g.gap(v, layer[i+1])+vx.anchor)
+			}
+		}
+		if lo > hi+1e-9 {
+			continue
+		}
+		line := min(max(mean/float64(len(inner)), lo), hi)
+		for _, v := range inner {
+			g.vs[v].x = line - g.vs[v].anchor
+		}
 	}
 }
 
@@ -700,6 +766,9 @@ func (g *layeredGraph) result() lResult {
 				pts = append(pts, Point{X: x, Y: g.bandTop[v.rank]}, Point{X: x, Y: bandBottom})
 				if v.label {
 					route.label = Rect{X: v.x + labelGap, Y: v.y, W: v.w - labelGap, H: v.h}
+					if v.left {
+						route.label.X = v.x
+					}
 				}
 			}
 		}
