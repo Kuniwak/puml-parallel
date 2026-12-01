@@ -32,7 +32,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		// the refinement holds depends on the environment - the atoms, functions
 		// and types - which this tool does not interpret, so it never decides the
 		// verdict via exit status.
-		if err := target.CompileDiagrams(inout.Stdout, opts.Mode, spec, impl, opts.Target); err != nil {
+		if err := target.CompileDiagrams(inout.Stdout, opts.Mode, spec, impl, opts.Target, nil); err != nil {
 			return fmt.Errorf("csdfrefinementcmd.NewMainFunc: %w", err)
 		}
 		return nil

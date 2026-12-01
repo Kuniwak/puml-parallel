@@ -26,7 +26,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		// Compile the proof obligation to the selected target and exit 0. Livelock
 		// freedom depends on the environment - the atoms, functions and types - which
 		// this tool does not interpret, so it never decides the verdict via exit status.
-		if err := target.CompileDiagram(inout.Stdout, diagram, opts.Target); err != nil {
+		if err := target.CompileDiagram(inout.Stdout, diagram, opts.Target, nil); err != nil {
 			return fmt.Errorf("csdflivelockfreecmd.NewMainFunc: %w", err)
 		}
 		return nil

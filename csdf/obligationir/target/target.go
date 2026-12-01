@@ -8,6 +8,7 @@ import (
 	"io"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/irjson"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/isabelle"
@@ -39,8 +40,14 @@ func ValidateRefinement(name Name) error {
 	return Validate(name)
 }
 
-// CompileRefinement writes ir to w in the format named by name.
-func CompileRefinement(w io.Writer, ir obligationir.Refinement, name Name) error {
+// Definer asks for the definition of the constant a request names, nil
+// keeping it declared (glue.Client.Define).
+type Definer func(glue.DefineRequest) (*string, error)
+
+// CompileRefinement writes ir to w in the format named by name, asking
+// define, when given, for the definitions of the constants of the
+// environment.
+func CompileRefinement(w io.Writer, ir obligationir.Refinement, name Name, define Definer) error {
 	if err := ir.Validate(); err != nil {
 		return fmt.Errorf("target.CompileRefinement: %w", err)
 	}
@@ -56,8 +63,9 @@ func CompileRefinement(w io.Writer, ir obligationir.Refinement, name Name) error
 	}
 }
 
-// Compile writes ir to w in the format named by name.
-func Compile(w io.Writer, ir obligationir.LivelockFree, name Name) error {
+// Compile writes ir to w in the format named by name, asking define, when
+// given, for the definitions of the constants of the environment.
+func Compile(w io.Writer, ir obligationir.LivelockFree, name Name, define Definer) error {
 	if err := ir.Validate(); err != nil {
 		return fmt.Errorf("target.Compile: %w", err)
 	}
@@ -74,26 +82,26 @@ func Compile(w io.Writer, ir obligationir.LivelockFree, name Name) error {
 }
 
 // CompileDiagram states the livelock-freedom obligation of d and writes it
-// to w in the format named by name.
-func CompileDiagram(w io.Writer, d *core.Diagram, name Name) error {
+// to w in the format named by name, asking define as Compile does.
+func CompileDiagram(w io.Writer, d *core.Diagram, name Name, define Definer) error {
 	ir, err := obligationir.BuildLivelockFree(d)
 	if err != nil {
 		return fmt.Errorf("target.CompileDiagram: %w", err)
 	}
-	if err := Compile(w, ir, name); err != nil {
+	if err := Compile(w, ir, name, define); err != nil {
 		return fmt.Errorf("target.CompileDiagram: %w", err)
 	}
 	return nil
 }
 
 // CompileDiagrams states spec ⊑ impl in mode and writes it to w in the
-// format named by name.
-func CompileDiagrams(w io.Writer, mode obligationir.IRRefinementMode, spec, impl *core.Diagram, name Name) error {
+// format named by name, asking define as Compile does.
+func CompileDiagrams(w io.Writer, mode obligationir.IRRefinementMode, spec, impl *core.Diagram, name Name, define Definer) error {
 	ir, err := obligationir.BuildRefinement(mode, spec, impl)
 	if err != nil {
 		return fmt.Errorf("target.CompileDiagrams: %w", err)
 	}
-	if err := CompileRefinement(w, ir, name); err != nil {
+	if err := CompileRefinement(w, ir, name, define); err != nil {
 		return fmt.Errorf("target.CompileDiagrams: %w", err)
 	}
 	return nil

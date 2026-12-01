@@ -21,3 +21,15 @@ func TypeDefinitions(types map[string]string) Definitions {
 	}
 	return defs
 }
+
+// With are the definitions of d and of o, o's where both define a constant.
+func (d Definitions) With(o Definitions) Definitions {
+	defs := make(Definitions, len(d)+len(o))
+	for name, def := range d {
+		defs[name] = def
+	}
+	for name, def := range o {
+		defs[name] = def
+	}
+	return defs
+}

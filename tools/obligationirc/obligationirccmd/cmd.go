@@ -30,7 +30,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("obligationirccmd.NewMainFunc: invalid obligation IR JSON: %w", err)
 		}
 
-		if err := target.Compile(inout.Stdout, ir, opts.Target); err != nil {
+		if err := target.Compile(inout.Stdout, ir, opts.Target, nil); err != nil {
 			return fmt.Errorf("obligationirccmd.NewMainFunc: %w", err)
 		}
 		return nil

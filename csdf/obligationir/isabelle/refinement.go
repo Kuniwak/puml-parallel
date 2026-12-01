@@ -23,12 +23,14 @@ func WriteRefinement(w io.Writer, r obligationir.Refinement) error {
 // Edits are what a reader formalising an obligation supplies, written in
 // place of what the generator leaves open: Types gives the body of each
 // type predicate it names, over v, in place of its declaration; Proofs
-// gives the proof of each theorem it names in place of the open one; and
-// Lemmas are written before the end.
+// gives the proof of each theorem it names in place of the open one;
+// Definitions give the definition of each constant they name in place of
+// its declaration; and Lemmas are written before the end.
 type Edits struct {
-	Types  map[string]string
-	Proofs map[string]string
-	Lemmas []string
+	Types       map[string]string
+	Proofs      map[string]string
+	Definitions obligationir.Definitions
+	Lemmas      []string
 }
 
 // WriteRefinementEdited writes the refinement obligation of r as
@@ -70,7 +72,7 @@ func refinement(r obligationir.Refinement, e Edits) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	writeSymbols(&w, ds, obligationir.TypeDefinitions(e.Types))
+	writeSymbols(&w, ds, obligationir.TypeDefinitions(e.Types).With(e.Definitions))
 	builtins := obligationir.BuiltinsOf(ds)
 	if err := WriteBuiltins(&w, builtins); err != nil {
 		return "", err

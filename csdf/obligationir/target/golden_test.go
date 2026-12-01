@@ -41,12 +41,12 @@ func load(t *testing.T, name string) *core.Diagram {
 type compile func(w io.Writer, ds []*core.Diagram, n target.Name) error
 
 func livelock(w io.Writer, ds []*core.Diagram, n target.Name) error {
-	return target.CompileDiagram(w, ds[0], n)
+	return target.CompileDiagram(w, ds[0], n, nil)
 }
 
 func refinement(mode obligationir.IRRefinementMode) compile {
 	return func(w io.Writer, ds []*core.Diagram, n target.Name) error {
-		return target.CompileDiagrams(w, mode, ds[0], ds[1], n)
+		return target.CompileDiagrams(w, mode, ds[0], ds[1], n, nil)
 	}
 }
 
