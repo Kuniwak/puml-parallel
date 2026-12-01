@@ -116,3 +116,36 @@ class EndedTest(unittest.TestCase):
         # Assert
         self.assertEqual(128 + 15, done.returncode, done.stderr)
         self.assertNotIn("Exception ignored", done.stderr)
+
+
+# A worker watched until the deadline in argv[1], "" for none, then stopped
+# by the pool's SIGTERM.
+_WATCHED = """
+import os, signal, sys, time
+from csdfbmc import parallel
+parallel._watch(float(sys.argv[1]) if sys.argv[1] else None)
+time.sleep(1)
+os.kill(os.getpid(), signal.SIGTERM)
+time.sleep(5)
+"""
+
+
+class WatchTest(unittest.TestCase):
+    def test_a_worker_watched_writes_where_it_waits_and_how_it_ends(self):
+        import subprocess
+        import sys
+        repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        tests = {
+            "past its deadline": ("0", r"most recent call first(.|\n)*"
+                                       r"csdfbmc worker \d+: SIGTERM\ncsdfbmc worker \d+: glue killed\n$"),
+            "not watched": ("", r"^$"),
+        }
+        for name, (by, expected) in tests.items():
+            with self.subTest(name):
+                # Execute
+                done = subprocess.run([sys.executable, "-E", "-s", "-B", "-c", _WATCHED, by], cwd=repo,
+                                      capture_output=True, text=True, timeout=30)
+
+                # Assert
+                self.assertEqual(128 + 15, done.returncode, done.stderr)
+                self.assertRegex(done.stderr, expected)
