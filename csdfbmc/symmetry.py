@@ -263,13 +263,9 @@ class Symmetry:
                          "pass it a typed name, or drop its type from SYMMETRIC")
 
     def _check_sources(self, checks: Checks) -> None:
-        if not checks.sources:
-            raise ValueError("--symmetry reads the checks module to check SYMMETRIC, and none was given as source")
-        for path, source in checks.sources:
-            found = formal.tells_apart(ast.parse(source, filename=path), self.ids - self.maps, self.maps, self.groups)
-            if found is not None:
-                line, how = found
-                raise ValueError(f"{path}:{line}: {how}, so the IDs are not interchangeable; drop its type from SYMMETRIC or change the checks module")
+        why = module_tells_apart(checks, self.ids - self.maps, self.maps, self.groups)
+        if why is not None:
+            raise ValueError(f"{why}; drop its type from SYMMETRIC or change the checks module")
 
     # -- the walk ----------------------------------------------------------------
 
@@ -302,6 +298,21 @@ class Symmetry:
         self.check(state)
         sid, values, ghosts = state
         return min((Strict((sid, rename(values, p), ghosts)) for p in self.perms), key=lambda s: _order_key(s[1]))
+
+
+def module_tells_apart(checks: Checks, params: set[str], maps: set[str], groups: list[frozenset]) -> str | None:
+    """Where and how the source of the checks module tells two IDs of a
+    group apart, the names params holding them and the maps keyed by them
+    (csdfbmc.formal.tells_apart), or None. A module given no source is
+    refused: nothing could be read of it."""
+    if not checks.sources:
+        raise ValueError("--symmetry reads the checks module to check SYMMETRIC, and none was given as source")
+    for path, source in checks.sources:
+        found = formal.tells_apart(ast.parse(source, filename=path), params, maps, groups)
+        if found is not None:
+            line, how = found
+            return f"{path}:{line}: {how}, so the IDs are not interchangeable"
+    return None
 
 
 def rename(v, perm: dict):
