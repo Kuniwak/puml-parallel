@@ -44,21 +44,22 @@ func Initial(m *Model, checks glue.Checks, side Side, env map[string]bool) ([]Ca
 }
 
 // Next is the values the clauses admit after the edge-th outgoing edge of
-// the state sid (in the diagram's order) from vars, the values of its
-// variables in declaration order, per value of the fields of its event,
-// in the order the walk takes them. The ghosts are not read: a REPL does
-// not keep them.
-func Next(m *Model, checks glue.Checks, side Side, env map[string]bool, sid string, vars []*value.Value, edge int) ([]Candidate, error) {
-	names, ok := m.vars[sid]
-	if !ok {
+// the state sid (in the diagram's order) from values, the values of its
+// variables in declaration order as JSON (DecodeValues), per value of the
+// fields of its event, in the order the walk takes them. The edge is
+// checked before the values, as csdfbmc next checks them. The ghosts are
+// not read and their updates not evaluated: a REPL does not keep them.
+func Next(m *Model, checks glue.Checks, side Side, env map[string]bool, sid string, values []json.RawMessage, edge int) ([]Candidate, error) {
+	if _, ok := m.vars[sid]; !ok {
 		return nil, fmt.Errorf("explore.Next: the diagram has no state %q", sid)
 	}
 	out := m.out[sid]
 	if edge < 0 || edge >= len(out) {
 		return nil, fmt.Errorf("explore.Next: state %q has %d outgoing edge(s); no edge %d", sid, len(out), edge)
 	}
-	if len(vars) != len(names) {
-		return nil, fmt.Errorf("explore.Next: state %q has %d variable(s), got %d value(s)", sid, len(names), len(vars))
+	vars, err := DecodeValues(m, checks, sid, values)
+	if err != nil {
+		return nil, fmt.Errorf("explore.Next: %w", err)
 	}
 	w, err := newUnbounded(m, checks, side, Options{Env: env})
 	if err != nil {

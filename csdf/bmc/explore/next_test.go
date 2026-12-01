@@ -65,7 +65,7 @@ func TestNextIsTheValuesAfterTheEdgePerValueOfTheFields(t *testing.T) {
 			checks, side := printerSide()
 
 			// Execute
-			got, err := Next(m, checks, side, nil, "idle", []*value.Value{value.Int(3)}, tc.edge)
+			got, err := Next(m, checks, side, nil, "idle", []json.RawMessage{json.RawMessage(`3`)}, tc.edge)
 
 			// Assert
 			if err != nil {
@@ -81,14 +81,15 @@ func TestNextIsTheValuesAfterTheEdgePerValueOfTheFields(t *testing.T) {
 func TestNextRefusesAQueryOfNoEdgeOrOfOtherValues(t *testing.T) {
 	tests := map[string]struct {
 		state  string
-		values []*value.Value
+		values []json.RawMessage
 		edge   int
 		want   string
 	}{
-		"an edge past the last": {state: "idle", values: []*value.Value{value.Int(3)}, edge: 2, want: "no edge 2"},
-		"a negative edge":       {state: "idle", values: []*value.Value{value.Int(3)}, edge: -1, want: "no edge -1"},
-		"too many values":       {state: "idle", values: []*value.Value{value.Int(3), value.Int(1)}, edge: 0, want: "got 2 value(s)"},
-		"a state not there":     {state: "nowhere", edge: 0, want: "nowhere"},
+		"an edge past the last":               {state: "idle", values: []json.RawMessage{json.RawMessage(`3`)}, edge: 2, want: "no edge 2"},
+		"a negative edge":                     {state: "idle", values: []json.RawMessage{json.RawMessage(`3`)}, edge: -1, want: "no edge -1"},
+		"too many values":                     {state: "idle", values: []json.RawMessage{json.RawMessage(`3`), json.RawMessage(`1`)}, edge: 0, want: "got 2 value(s)"},
+		"too many values, past the last edge": {state: "idle", values: []json.RawMessage{json.RawMessage(`3`), json.RawMessage(`1`)}, edge: 2, want: "no edge 2"},
+		"a state not there":                   {state: "nowhere", edge: 0, want: "nowhere"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

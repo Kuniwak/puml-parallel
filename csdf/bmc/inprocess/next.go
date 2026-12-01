@@ -39,11 +39,7 @@ func Candidates(diagram []byte, atoms Atoms, module checks.Module, q Query) ([]e
 	if q.Initial {
 		cs, err = explore.Initial(m, c, side, q.Env)
 	} else {
-		vars, derr := explore.DecodeValues(m, c, q.State, q.Values)
-		if derr != nil {
-			return nil, fmt.Errorf("inprocess.Candidates: %w", derr)
-		}
-		cs, err = explore.Next(m, c, side, q.Env, q.State, vars, q.Edge)
+		cs, err = explore.Next(m, c, side, q.Env, q.State, q.Values, q.Edge)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Candidates: %w", err)
