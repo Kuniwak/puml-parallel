@@ -409,9 +409,8 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 		t.Skip("go build is slow; skipped under -short")
 	}
 	spy := cli.SpyProcInout()
-	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir(), "PATH": os.Getenv("PATH")}
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
-	glue := &GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "module")}
+	glue := &GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "module"), Cache: t.TempDir()}
 	checker := bmc.Checker{GoModule: glue.Module}
 	opts := &Options{Common: &tools.CommonOptions{}, File: filepath.Join(printerRetryGo, "printer_retry_go.puml"), PumlExec: []string{"x"},
 		Checker: checker, GoGlue: glue, Pyodide: DefaultPyodide}

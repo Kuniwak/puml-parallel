@@ -5,6 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -267,16 +268,22 @@ func TestNewParseOptionsFuncTakesTheGoGlue(t *testing.T) {
 		"the definitions, the checks module and the environment": {
 			args:        []string{"-go-defs", "defs", "-go-module", "module", "-env", "f=true", "d.puml"},
 			wantChecker: bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}},
-			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module"},
+			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Cache: csdfbmc.GoCache(func(string) string { return "" })},
+		},
+		"the cache": {
+			args:        []string{"-go-cache", "/c", "-go-defs", "defs", "-go-module", "module", "d.puml"},
+			wantChecker: bmc.Checker{GoModule: "module"},
+			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Cache: "/c"},
 		},
 		"the go command": {
 			args:        []string{"-go", "/opt/go/bin/go", "-go-defs", "defs", "-go-module", "module", "d.puml"},
 			wantChecker: bmc.Checker{GoModule: "module"},
-			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Go: "/opt/go/bin/go"},
+			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Go: "/opt/go/bin/go", Cache: csdfbmc.GoCache(func(string) string { return "" })},
 		},
 		"the definitions alone":     {args: []string{"-go-defs", "defs", "d.puml"}, wantErr: true},
 		"the checks module alone":   {args: []string{"-go-module", "module", "d.puml"}, wantErr: true},
 		"the go command alone":      {args: []string{"-go", "go", "d.puml"}, wantErr: true},
+		"the cache alone":           {args: []string{"-go-cache", "/c", "d.puml"}, wantErr: true},
 		"a checks module of Python": {args: []string{"-go-defs", "defs", "-go-module", "module", "-checks", "c.py", "d.puml"}, wantErr: true},
 		"a glue module of Python": {
 			args: []string{"-go-defs", "defs", "-go-module", "module", "-evaluator-module", "csdfbmc.python_glue", "d.puml"}, wantErr: true,

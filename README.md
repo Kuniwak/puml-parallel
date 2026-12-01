@@ -1815,8 +1815,9 @@ with the Go glue ([docs/GO_GLUE.md](docs/GO_GLUE.md)): the directories of the
 definitions and of the checks module, as `csdfbmc go` takes `<defs-dir>
 <module-dir>`. `csdfreplweb` compiles the atoms of the diagram with them to
 WebAssembly, with the go command `-go` names (else `$CSDFBMC_GO`, else the go
-on the PATH), keeps it where `csdfbmc go` keeps its executables, and the page
-carries it, so it loads nothing from the network. `-checks` and
+on the PATH), keeps it where `-go-cache DIR` says, else where `csdfbmc go`
+keeps its executables, and the page carries it, so it loads nothing from the
+network. A compile error of an atom names its line of the diagram file. `-checks` and
 `-evaluator-module` are refused with them, for `-go-module` is the checks
 module; `-env` applies to either glue.
 

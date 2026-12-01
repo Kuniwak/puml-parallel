@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 )
 
@@ -105,8 +106,9 @@ With -go-defs and -go-module instead, the page suggests values with the
 Go glue (docs/GO_GLUE.md): csdfreplweb compiles the atoms of the diagram,
 the definitions (package defs) and the checks module (package module) to
 WebAssembly, as csdfbmc go compiles them, with the go command -go gives
-(default: $CSDFBMC_GO, else go on the PATH), keeping it where csdfbmc go
-keeps its executables, and the page carries it. It loads nothing when it
+(default: $CSDFBMC_GO, else go on the PATH), keeping it where -go-cache
+says, else where csdfbmc go keeps its executables, and the page carries
+it; a compile error of an atom names the line of the diagram file. It loads nothing when it
 opens. -env applies to either glue. The page runs the engine and the
 checker in a Web Worker, so that a slow checker does not hold it up.
 
@@ -168,6 +170,7 @@ Examples:
 		var goGlue GoGlueOptions
 		flags.StringVar(&goGlue.Defs, "go-defs", "", "with -go-module, the directory of the definitions of the Go glue (package defs), as csdfbmc go takes <defs-dir>: the page suggests values with the Go glue compiled to WebAssembly")
 		flags.StringVar(&goGlue.Module, "go-module", "", "with -go-defs, the directory of the checks module of the Go glue (package module), as csdfbmc go takes <module-dir>")
+		flags.StringVar(&goGlue.Cache, "go-cache", "", "with -go-defs and -go-module, where the Go glue is kept built (default: csdfbmc-go under $CSDFBMC_CACHE, else the user cache directory, as csdfbmc go keeps it)")
 		flags.StringVar(&goGlue.Go, "go", "", "with -go-defs and -go-module, the go command that builds the Go glue (default: $CSDFBMC_GO, else go on the PATH)")
 		pyodide := flags.String("pyodide", DefaultPyodide, "with -checks, URL of the directory holding pyodide.js, which the page loads to run csdfbmc")
 
@@ -186,7 +189,7 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		glue, err := goGlueOf(goGlue, &checker)
+		glue, err := goGlueOf(goGlue, csdfbmc.GoCache(inout.Env), &checker)
 		if err != nil {
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: %w", err)
 		}
@@ -219,18 +222,23 @@ Examples:
 
 // GoGlueOptions are the Go glue as csdfbmc go takes it: the directories
 // of the definitions (Defs, package defs) and of the checks module
-// (Module, package module), and the go command that builds them (Go, or
-// "" for $CSDFBMC_GO, else go on the PATH).
+// (Module, package module), the go command that builds them (Go, or ""
+// for $CSDFBMC_GO, else go on the PATH), and where they are kept built
+// (Cache).
 type GoGlueOptions struct {
-	Defs, Module, Go string
+	Defs, Module, Go, Cache string
 }
 
-// goGlueOf is the Go glue -go-defs, -go-module and -go give, nil when none
-// is, with checker set to ask it; it refuses a glue given in part, or with
-// a checks module or a glue of Python.
-func goGlueOf(o GoGlueOptions, checker *bmc.Checker) (*GoGlueOptions, error) {
+// goGlueOf is the Go glue -go-defs, -go-module, -go and -go-cache give,
+// nil when none is, kept in defaultCache unless -go-cache says otherwise,
+// with checker set to ask it; it refuses a glue given in part, or with a
+// checks module or a glue of Python.
+func goGlueOf(o GoGlueOptions, defaultCache string, checker *bmc.Checker) (*GoGlueOptions, error) {
 	if o == (GoGlueOptions{}) {
 		return nil, nil
+	}
+	if o.Cache == "" {
+		o.Cache = defaultCache
 	}
 	switch {
 	case o.Defs == "" || o.Module == "":
