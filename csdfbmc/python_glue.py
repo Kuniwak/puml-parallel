@@ -75,7 +75,8 @@ class Glue:
             return None if key not in holding else {names[i] for i in holding[key]}
         found = tells_apart(ast.parse(source, mode="eval"), {names[i] for i in params}, {names[i] for i in maps},
                             [frozenset(g) for g in groups], self.defs, fields=holding.get("fields"),
-                            valued=named("valued"), scalars=named("scalars"))
+                            valued=named("valued"), scalars=named("scalars"), scalar_fields=holding.get("scalar_fields"),
+                            records=named("records"))
         if found is None:
             return None
         return re.sub(rf"{_HOLE}(\d+)", r"argument \1", found[1]) + ", so the IDs are not interchangeable"

@@ -53,12 +53,14 @@ type Holding[A comparable] = glue.Holding[A]
 // fields that may hold one, or "" when it does not; read is false when
 // the glue has no body of fn to read, and the walk tries its values
 // instead.
-type EnvironmentTellsApart func(fn string, kinds []Kind, fields []string, groups [][]string) (why string, read bool, err error)
+type EnvironmentTellsApart func(fn string, kinds []Kind, fields, scalarFields []string, groups [][]string) (why string, read bool, err error)
 
 // Kind is what an argument may hold: an ID itself (HoldsID), IDs inside a
-// collection or a record (HoldsIDs), IDs as the keys of a map whose
-// values hold none (KeyedByIDs), or IDs as its keys and in its values
-// (KeyedHoldingIDs), as gosymmetry.Kind and csdfbmc.formal say.
+// collection or a record (HoldsIDs), records holding IDs (HoldsRecords),
+// IDs as the keys of a map whose values hold none (KeyedByIDs), whose
+// values may be an ID (KeyedHoldingIDs), or whose values are records
+// holding IDs (KeyedHoldingRecords), as gosymmetry.Kind and
+// csdfbmc.formal say.
 type Kind int
 
 const (
@@ -67,6 +69,8 @@ const (
 	HoldsIDs
 	KeyedByIDs
 	KeyedHoldingIDs
+	HoldsRecords
+	KeyedHoldingRecords
 )
 
 // Symmetry is what symmetry reduction asks of the glue's language;

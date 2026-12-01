@@ -70,7 +70,7 @@ func (m Module) TellsApart(names, maps []string, h explore.Holding[string], grou
 // key fn of a composite literal whose value is checks.Decide or
 // checks.Apply of a function literal or of a function the definitions or
 // the module declare.
-func (m Module) EnvironmentTellsApart(fn string, kinds []explore.Kind, fields []string, groups [][]string) (why string, read bool, err error) {
+func (m Module) EnvironmentTellsApart(fn string, kinds []explore.Kind, fields, scalarFields []string, groups [][]string) (why string, read bool, err error) {
 	files, _, err := parsed(m.Sources)
 	if err != nil {
 		return "", false, fmt.Errorf("inprocess.Module.EnvironmentTellsApart: %w", err)
@@ -88,11 +88,7 @@ func (m Module) EnvironmentTellsApart(fn string, kinds []explore.Kind, fields []
 	for i, k := range kinds {
 		ks[i] = gosymmetry.Kind(k)
 	}
-	fs := map[string]bool{}
-	for _, f := range fields {
-		fs[f] = true
-	}
-	return gosymmetry.FuncTellsApart(body, ks, fs, groups, functions), true, nil
+	return gosymmetry.FuncTellsApart(body, ks, setOrNil(fields), setOrNil(scalarFields), groups, functions), true, nil
 }
 
 // givenBody is the function the files give fn by, a *ast.FuncLit or a
@@ -179,24 +175,42 @@ func hole(i int) string { return "_" + strconv.Itoa(i) }
 // lists none, a map holding one in its values when h lists it in Valued,
 // or lists none; the fields h lists, every field when it lists none.
 func holding[A comparable](name func(A) string, params, maps []A, h explore.Holding[A]) gosymmetry.Holding {
-	out := gosymmetry.Holding{Kinds: map[string]gosymmetry.Kind{}}
+	out := gosymmetry.Holding{Kinds: map[string]gosymmetry.Kind{}, Why: map[string]string{}, Fields: setOrNil(h.Fields), ScalarFields: setOrNil(h.ScalarFields)}
 	for _, a := range maps {
-		out.Kinds[name(a)] = gosymmetry.Map
-		if h.Valued == nil || slices.Contains(h.Valued, a) {
-			out.Kinds[name(a)] = gosymmetry.Valued
+		n := name(a)
+		switch {
+		case h.Valued != nil && !slices.Contains(h.Valued, a):
+			out.Kinds[n], out.Why[n] = gosymmetry.Map, n+" is a map keyed by IDs"
+		case h.Records != nil && slices.Contains(h.Records, a):
+			out.Kinds[n], out.Why[n] = gosymmetry.RecordValued, n+" is a map keyed by IDs whose values are records that may hold one"
+		case h.Valued != nil:
+			out.Kinds[n], out.Why[n] = gosymmetry.Valued, n+" is a map keyed by IDs whose values may be one"
+		default:
+			out.Kinds[n], out.Why[n] = gosymmetry.Valued, n+" is a map keyed by IDs whose values may be one, as nothing says not"
 		}
 	}
 	for _, a := range params {
-		out.Kinds[name(a)] = gosymmetry.Carry
-		if h.Scalars == nil || slices.Contains(h.Scalars, a) {
-			out.Kinds[name(a)] = gosymmetry.Scalar
+		n := name(a)
+		switch {
+		case h.Scalars == nil:
+			out.Kinds[n], out.Why[n] = gosymmetry.Scalar, n+" may be an ID, as nothing says not"
+		case slices.Contains(h.Scalars, a):
+			out.Kinds[n], out.Why[n] = gosymmetry.Scalar, n+" may be an ID"
+		default:
+			out.Kinds[n], out.Why[n] = gosymmetry.Carry, n+" may hold an ID"
 		}
 	}
-	if h.Fields != nil {
-		out.Fields = map[string]bool{}
-		for _, f := range h.Fields {
-			out.Fields[f] = true
-		}
+	return out
+}
+
+// setOrNil is the set of names, nil when names is.
+func setOrNil(names []string) map[string]bool {
+	if names == nil {
+		return nil
+	}
+	out := make(map[string]bool, len(names))
+	for _, n := range names {
+		out[n] = true
 	}
 	return out
 }

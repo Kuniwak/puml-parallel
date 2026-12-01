@@ -4,9 +4,12 @@
 package gosymmetry
 
 import (
+	"bytes"
 	"fmt"
 	"go/ast"
+	"go/printer"
 	"go/token"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,10 +27,11 @@ var (
 	counting = []string{"Len", "Sum", "Abs", "Count", "Any", "All", "Eq", "Ne", "In", "Subset", "At", "Truthy",
 		"IsNone", "IsBool", "IsInt", "IsFloat", "IsStr", "IsTuple", "IsSet", "IsMap", "IsInstance",
 		"Int", "Bool", "Float", "Range", "Str", "len", "cap", "int", "int64", "float64", "bool"}
-	// building give a collection holding an ID when what they are given
-	// holds one.
+	// building give a collection of what they are given holds; keeping
+	// those of them that give the elements of their first argument.
 	building = []string{"Tup", "SetOf", "Dict", "With", "Merge", "Without", "Union", "Intersect", "Minus", "Slice", "Iter",
 		"Keys", "Items", "Where", "Listed", "append", "Sort", "Sorted"}
+	keeping = []string{"Iter", "Where", "Slice", "Sort", "Sorted", "Union", "Intersect", "Minus"}
 	// arithmetic compute with numbers, as Python's operators do; Add and
 	// Sub of collections, which concatenate or take a difference, keep
 	// the IDs.
@@ -60,10 +64,12 @@ var (
 	constructing = []string{"Str", "String"}
 )
 
-// Kind is what a name may hold: an ID itself (Scalar), IDs inside a
-// collection or a record (Carry), IDs as the keys of a map whose values
-// hold none (Map), or IDs as its keys and in its values (Valued); None
-// holds no ID.
+// Kind is what a name may hold, as csdfbmc.formal says: an ID itself
+// (Scalar); IDs inside a collection or a record, whose element may be one
+// (Carry); records holding IDs, whose element is a record (Records); IDs
+// as the keys of a map whose values hold none (Map), whose values may be
+// an ID (Valued), or whose values are records holding IDs (RecordValued);
+// None holds no ID.
 type Kind int
 
 const (
@@ -72,13 +78,29 @@ const (
 	Carry
 	Map
 	Valued
+	Records
+	RecordValued
 )
 
-// Holding is what may hold an ID: Kinds, of the names that may, and
-// Fields, the fields that may, every field when nil.
+func (k Kind) isMap() bool { return k == Map || k == Valued || k == RecordValued }
+
+// element, value and values are what an element, a value and the values
+// of what holds a kind hold.
+var (
+	element = map[Kind]Kind{Scalar: Scalar, Carry: Scalar, Records: Carry, Map: Scalar, Valued: Scalar, RecordValued: Scalar}
+	value   = map[Kind]Kind{Scalar: Scalar, Carry: Scalar, Records: Carry, Map: None, Valued: Scalar, RecordValued: Carry}
+	values  = map[Kind]Kind{Scalar: Carry, Carry: Carry, Records: Records, Map: None, Valued: Carry, RecordValued: Records}
+)
+
+// Holding is what may hold an ID: Kinds, of the names that may, and why
+// each may, by name; Fields, the fields that may, every field when nil;
+// and ScalarFields, those of them that may be an ID itself, every field
+// of Fields when nil.
 type Holding struct {
-	Kinds  map[string]Kind
-	Fields map[string]bool
+	Kinds        map[string]Kind
+	Why          map[string]string
+	Fields       map[string]bool
+	ScalarFields map[string]bool
 }
 
 // Defs are the functions a reader follows a call into, by name: the
@@ -113,26 +135,31 @@ func DefsOf(files ...*ast.File) Defs {
 //     >=, or by Sort, Sorted, Min or Max;
 //   - computing with it (Mul, Div, FloorDiv, Mod, Neg, Go's operators, and
 //     Add and Sub of an ID itself);
-//   - reading it by its spelling, code or hash: Text, a string
+//   - reading an ID itself by its spelling, code or hash: Text, a string
 //     conversion, the methods Str, String, Hash, Float64 or BigInt, a
 //     function of fmt, strconv or strings; Len of, In, indexing or
-//     iterating an ID itself;
-//   - giving it to a function that is neither one of defs nor one of
-//     csdf/bmc/spec that keeps the IDs.
+//     iterating it;
+//   - giving what may hold one to a function that is neither one of defs
+//     nor one of csdf/bmc/spec that keeps the IDs.
 //
 // What may hold an ID is a name of h, an identifier or a string key a
-// binding is indexed by (b["x"]); an element of what may; a field of what
-// may that h names (Field(r, "x")); a value of a Valued map (Index(m, k),
-// Values(m)); and what csdf/bmc/spec builds of them. A call of one of defs
-// gives what may hold an ID when what it returns may, given what its
-// arguments may hold; its body is read by these rules, a recursion to a
-// fixed point.
+// binding is indexed by (b["x"]); an element or a value of what may, as
+// its kind says; a field of what may that h names (Field(r, "x")); and
+// what csdf/bmc/spec builds of them. A call of one of defs gives what may
+// hold an ID when what it returns may, given what its arguments may hold;
+// its body is read by these rules, a recursion to a fixed point. how names
+// the expression that tells the IDs apart and why what it reads may hold
+// one.
 func TellsApart(node ast.Node, h Holding, groups [][]string, defs Defs) (pos token.Pos, how string, found bool) {
-	r := newReader(groups, defs, h.Fields)
-	env := map[string]Kind{}
+	r := newReader(groups, defs, h.Fields, h.ScalarFields)
+	env := map[string]held{}
 	for n, k := range h.Kinds {
 		if k != None {
-			env[n] = k
+			why := h.Why[n]
+			if why == "" {
+				why = n + " may hold an ID"
+			}
+			env[n] = held{n, k, why}
 		}
 	}
 	r.list(node)
@@ -144,14 +171,14 @@ func TellsApart(node ast.Node, h Holding, groups [][]string, defs Defs) (pos tok
 // holding what kinds says in order, read by the rules of TellsApart; ""
 // when it does not. A variadic parameter is its arguments, args[i] holding
 // what the i-th of them may.
-func FuncTellsApart(fn ast.Node, kinds []Kind, fields map[string]bool, groups [][]string, defs Defs) string {
-	r := newReader(groups, defs, fields)
+func FuncTellsApart(fn ast.Node, kinds []Kind, fields, scalarFields map[string]bool, groups [][]string, defs Defs) string {
+	r := newReader(groups, defs, fields, scalarFields)
 	return r.summaryOf(fn, kinds).how
 }
 
-func newReader(groups [][]string, defs Defs, fields map[string]bool) *reader {
-	r := &reader{groups: groups, values: map[string]bool{}, defs: defs, fields: fields, summaries: map[string]summary{},
-		skip: map[ast.Node]bool{}, listed: map[ast.Node]bool{}}
+func newReader(groups [][]string, defs Defs, fields, scalarFields map[string]bool) *reader {
+	r := &reader{groups: groups, values: map[string]bool{}, defs: defs, fields: fields, scalarFields: scalarFields,
+		summaries: map[string]summary{}, skip: map[ast.Node]bool{}, listed: map[ast.Node]bool{}}
 	for _, g := range groups {
 		for _, id := range g {
 			r.values[id] = true
@@ -166,14 +193,15 @@ type summary struct {
 }
 
 type reader struct {
-	groups    [][]string
-	values    map[string]bool
-	defs      Defs
-	fields    map[string]bool
-	summaries map[string]summary
-	order     []string
-	skip      map[ast.Node]bool
-	listed    map[ast.Node]bool
+	groups       [][]string
+	values       map[string]bool
+	defs         Defs
+	fields       map[string]bool
+	scalarFields map[string]bool
+	summaries    map[string]summary
+	order        []string
+	skip         map[ast.Node]bool
+	listed       map[ast.Node]bool
 }
 
 // list skips the constants of a literal listing every ID of a group.
@@ -214,47 +242,69 @@ func (r *reader) list(node ast.Node) {
 
 // -- what may hold an ID ------------------------------------------------------
 
-// held is a name through which a value may hold an ID, and what it holds.
+// held is a name through which a value may hold an ID, what it holds, and
+// why it may hold one.
 type held struct {
 	name string
 	kind Kind
+	why  string
 }
 
 func (h held) ok() bool { return h.kind != None }
 
+// derived is what the part of h table names holds, what saying what it is.
+func derived(h held, table map[Kind]Kind, what string) held {
+	if !h.ok() || table[h.kind] == None {
+		return held{}
+	}
+	return held{h.name, table[h.kind], what + ", where " + h.why}
+}
+
 func join(hs ...held) held {
 	out := held{}
 	for _, h := range hs {
-		if !h.ok() {
-			continue
-		}
-		if !out.ok() {
-			out = held{h.name, Carry}
-		}
-		if h.kind == Scalar {
-			out.kind = Scalar
+		switch {
+		case !h.ok():
+		case !out.ok():
+			out = h
+			if out.kind.isMap() {
+				out.kind = Carry
+			}
+		case h.kind == Scalar && out.kind != Scalar:
+			out = held{h.name, Scalar, h.why}
+		case h.kind != Records && out.kind == Records:
+			out = held{h.name, Carry, h.why}
 		}
 	}
 	return out
 }
 
-// carrier is the name through which e may hold an ID, and what it holds.
-func (r *reader) carrier(e ast.Expr, env map[string]Kind) held {
+// text is e as Go writes it.
+func text(e ast.Node) string {
+	var b bytes.Buffer
+	if err := printer.Fprint(&b, token.NewFileSet(), e); err != nil {
+		return fmt.Sprintf("%T", e)
+	}
+	return b.String()
+}
+
+// carrier is what e may hold an ID through.
+func (r *reader) carrier(e ast.Expr, env map[string]held) held {
 	switch e := e.(type) {
 	case *ast.Ident:
-		return held{e.Name, env[e.Name]}
+		return env[e.Name]
 	case *ast.IndexExpr:
 		if name, ok := stringKey(e.Index); ok {
-			return held{name, env[name]}
+			return env[name]
 		}
 		if x, ok := e.X.(*ast.Ident); ok {
 			if lit, ok := e.Index.(*ast.BasicLit); ok && lit.Kind == token.INT {
-				if k, ok := env[x.Name+"["+lit.Value+"]"]; ok {
-					return held{x.Name, k}
+				if h, ok := env[x.Name+"["+lit.Value+"]"]; ok {
+					return h
 				}
 			}
 		}
-		return element(r.carrier(e.X, env))
+		return derived(r.carrier(e.X, env), value, text(e)+" is a value of "+text(e.X))
 	case *ast.ParenExpr:
 		return r.carrier(e.X, env)
 	case *ast.StarExpr:
@@ -277,56 +327,68 @@ func (r *reader) carrier(e ast.Expr, env map[string]Kind) held {
 	return held{}
 }
 
-// element is what an element or a value of what base holds may hold.
-func element(base held) held {
-	if !base.ok() || base.kind == Map {
-		return held{}
-	}
-	return held{base.name, Scalar}
-}
-
 func (r *reader) field(base held, name string) held {
-	if !base.ok() || r.fields != nil && !r.fields[name] {
+	if !base.ok() || base.kind.isMap() || r.fields != nil && !r.fields[name] {
 		return held{}
 	}
-	return held{base.name, Scalar}
+	said := " (TYPES)"
+	if r.fields == nil {
+		said = ", as nothing says which fields hold none"
+	}
+	if r.scalarFields == nil || r.scalarFields[name] {
+		return held{base.name, Scalar, base.why + ", and its field " + name + " may be an ID" + said}
+	}
+	return held{base.name, Carry, base.why + ", and its field " + name + " may hold an ID" + said}
 }
 
-func (r *reader) collection(es []ast.Expr, env map[string]Kind) held {
-	n := r.first(es, env)
-	if n == "" {
+func (r *reader) collection(es []ast.Expr, env map[string]held) held {
+	hs := make([]held, len(es))
+	for i, e := range es {
+		hs[i] = r.carrier(e, env)
+	}
+	h := join(hs...)
+	if !h.ok() {
 		return held{}
 	}
-	return held{n, Carry}
+	if h.kind == Scalar {
+		h.kind = Carry
+	} else {
+		h.kind = Records
+	}
+	return h
 }
 
-func (r *reader) first(es []ast.Expr, env map[string]Kind) string {
+func (r *reader) first(es []ast.Expr, env map[string]held) held {
 	for _, e := range es {
 		if h := r.carrier(e, env); h.ok() {
-			return h.name
+			return h
 		}
 	}
-	return ""
+	return held{}
 }
 
-func (r *reader) scalar(e ast.Expr, env map[string]Kind) string {
+func (r *reader) scalar(e ast.Expr, env map[string]held) held {
 	if h := r.carrier(e, env); h.kind == Scalar {
-		return h.name
+		return h
 	}
-	return ""
+	return held{}
 }
 
-// bound is env with the parameters of the closure f bound: each an ID
-// when the collection c, whose elements the call calls it of, may hold
-// one.
-func (r *reader) bound(f *ast.FuncLit, c ast.Expr, env map[string]Kind) map[string]Kind {
-	if c == nil || !r.carrier(c, env).ok() {
+// bound is env with the parameters of the closure f bound: each holding
+// what an element of the collection c, whose elements the call calls it
+// of, may.
+func (r *reader) bound(f *ast.FuncLit, c ast.Expr, env map[string]held) map[string]held {
+	if c == nil {
+		return env
+	}
+	h := r.carrier(c, env)
+	if !h.ok() {
 		return env
 	}
 	inner := clone(env)
 	for _, field := range f.Type.Params.List {
 		for _, n := range field.Names {
-			inner[n.Name] = Scalar
+			inner[n.Name] = held{n.Name, element[h.kind], n.Name + " is an element of " + text(c) + ", where " + h.why}
 		}
 	}
 	return inner
@@ -347,50 +409,50 @@ func callee(c *ast.CallExpr) (name, pkg string, recv ast.Expr) {
 	return "", "", nil
 }
 
-func (r *reader) callCarrier(c *ast.CallExpr, env map[string]Kind) held {
+func (r *reader) callCarrier(c *ast.CallExpr, env map[string]held) held {
 	name, pkg, recv := callee(c)
 	if recv != nil {
 		base := r.carrier(recv, env)
 		if !base.ok() {
-			base = held{r.first(c.Args, env), Carry}
-			if base.name == "" {
-				return held{}
-			}
+			return r.collection(c.Args, env)
 		}
 		switch {
 		case slices.Contains(elementMethods, name):
-			return element(base)
+			return derived(base, value, text(c)+" is a value of "+text(recv))
 		case slices.Contains(buildingMethods, name):
-			return held{base.name, Carry}
+			return held{base.name, values[base.kind], base.why}
 		}
 		return held{}
 	}
-	if name == "" || pkg == "" && env[name] != None {
+	if name == "" || pkg == "" && env[name].ok() {
 		return held{}
 	}
 	if fn, ok := r.defs[name]; ok && (pkg == "" || pkg == "defs") {
-		k := r.summaryOf(fn, r.kinds(fn, c, env)).returns
+		k := r.summaryOf(fn, r.kinds(c, env)).returns
 		if k == None {
 			return held{}
 		}
-		if n := r.first(c.Args, env); n != "" {
-			return held{n, k}
+		n := r.first(c.Args, env).name
+		if n == "" {
+			n = name
 		}
-		return held{name, k}
+		return held{n, k, name + " returns what may hold an ID"}
 	}
 	switch {
 	case name == "Field" && len(c.Args) == 2:
 		if s, ok := stringKey(c.Args[1]); ok {
 			return r.field(r.carrier(c.Args[0], env), s)
 		}
-		return element(r.carrier(c.Args[0], env))
+		return derived(r.carrier(c.Args[0], env), value, text(c)+" is a value of "+text(c.Args[0]))
 	case (name == "Index" || name == "Lookup") && len(c.Args) > 0:
-		return element(r.carrier(c.Args[0], env))
+		return derived(r.carrier(c.Args[0], env), value, text(c)+" is a value of "+text(c.Args[0]))
 	case name == "Get" && len(c.Args) == 3:
-		return join(element(r.carrier(c.Args[0], env)), r.carrier(c.Args[2], env))
+		return join(derived(r.carrier(c.Args[0], env), value, text(c)+" is a value of "+text(c.Args[0])), r.carrier(c.Args[2], env))
 	case name == "Values" && len(c.Args) == 1:
-		if base := r.carrier(c.Args[0], env); base.ok() && base.kind != Map {
-			return held{base.name, Carry}
+		return derived(r.carrier(c.Args[0], env), values, text(c)+" are the values of "+text(c.Args[0]))
+	case (name == "Keys" || name == "Items") && len(c.Args) == 1:
+		if h := r.carrier(c.Args[0], env); h.ok() {
+			return held{h.name, Carry, h.why}
 		}
 		return held{}
 	case slices.Contains(mapping, name):
@@ -401,14 +463,28 @@ func (r *reader) callCarrier(c *ast.CallExpr, env map[string]Kind) held {
 					inner = r.bound(f, c.Args[0], env)
 				}
 				if k := r.returns(f.Body, inner); k != None {
+					h := held{r.first(c.Args, env).name, k, text(f) + " returns what may hold an ID"}
 					if name == "Cond" {
-						return held{r.first(c.Args, env), k}
+						return h
 					}
-					return held{r.first(c.Args, env), Carry}
+					if k == Scalar {
+						h.kind = Carry
+					} else {
+						h.kind = Records
+					}
+					return h
 				}
 			}
 		}
 		return held{}
+	case slices.Contains(keeping, name) && len(c.Args) > 0:
+		if h := r.carrier(c.Args[0], env); h.ok() {
+			if element[h.kind] == Carry {
+				return held{h.name, Records, h.why}
+			}
+			return held{h.name, Carry, h.why}
+		}
+		return r.collection(c.Args, env)
 	case slices.Contains(building, name):
 		return r.collection(c.Args, env)
 	case slices.Contains(arithmetic, name):
@@ -418,16 +494,18 @@ func (r *reader) callCarrier(c *ast.CallExpr, env map[string]Kind) held {
 		}
 		return join(hs...)
 	case name == "Min" || name == "Max":
-		if n := r.first(c.Args, env); n != "" {
-			return held{n, Scalar}
+		hs := make([]held, len(c.Args))
+		for i, a := range c.Args {
+			hs[i] = r.carrier(a, env)
 		}
+		return derived(join(hs...), element, text(c)+" is an element of what it orders")
 	}
 	return held{}
 }
 
 // returns is what a return statement of body, not of a closure in it,
 // gives may hold.
-func (r *reader) returns(body *ast.BlockStmt, env map[string]Kind) Kind {
+func (r *reader) returns(body *ast.BlockStmt, env map[string]held) Kind {
 	var hs []held
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch n := n.(type) {
@@ -445,7 +523,7 @@ func (r *reader) returns(body *ast.BlockStmt, env map[string]Kind) Kind {
 
 // -- what tells the IDs apart -------------------------------------------------
 
-func (r *reader) tells(node ast.Node, env map[string]Kind) (pos token.Pos, how string, found bool) {
+func (r *reader) tells(node ast.Node, env map[string]held) (pos token.Pos, how string, found bool) {
 	if node == nil || r.skip[node] {
 		return 0, "", false
 	}
@@ -485,7 +563,7 @@ func (r *reader) tells(node ast.Node, env map[string]Kind) (pos token.Pos, how s
 
 // variadicArg says whether e reads an argument of a variadic parameter,
 // args[i], which env holds by itself.
-func variadicArg(e *ast.IndexExpr, env map[string]Kind) bool {
+func variadicArg(e *ast.IndexExpr, env map[string]held) bool {
 	x, ok := e.X.(*ast.Ident)
 	lit, isInt := e.Index.(*ast.BasicLit)
 	if !ok || !isInt || lit.Kind != token.INT {
@@ -503,7 +581,7 @@ func isArithmetic(op token.Token) bool {
 	return false
 }
 
-func (r *reader) how(node ast.Node, env map[string]Kind) string {
+func (r *reader) how(node ast.Node, env map[string]held) string {
 	switch n := node.(type) {
 	case *ast.BasicLit:
 		if s, ok := stringConstant(n); ok && r.values[s] {
@@ -512,29 +590,29 @@ func (r *reader) how(node ast.Node, env map[string]Kind) string {
 	case *ast.BinaryExpr:
 		switch {
 		case n.Op == token.LSS || n.Op == token.LEQ || n.Op == token.GTR || n.Op == token.GEQ:
-			if c := r.first([]ast.Expr{n.X, n.Y}, env); c != "" {
-				return c + " is ordered"
+			if h := r.first([]ast.Expr{n.X, n.Y}, env); h.ok() {
+				return ordered(h, n)
 			}
 		case isArithmetic(n.Op):
-			if c := r.first([]ast.Expr{n.X, n.Y}, env); c != "" {
-				return computed(c)
+			if h := r.first([]ast.Expr{n.X, n.Y}, env); h.ok() {
+				return computed(h, n)
 			}
 		}
 	case *ast.UnaryExpr:
 		if n.Op != token.NOT {
-			if c := r.carrier(n.X, env); c.ok() {
-				return computed(c.name)
+			if h := r.carrier(n.X, env); h.ok() {
+				return computed(h, n)
 			}
 		}
 	case *ast.IndexExpr:
 		if _, ok := stringKey(n.Index); !ok && !variadicArg(n, env) {
-			if s := r.scalar(n.X, env); s != "" {
-				return told(s)
+			if h := r.scalar(n.X, env); h.ok() {
+				return told(h, n)
 			}
 		}
 	case *ast.RangeStmt:
-		if s := r.scalar(n.X, env); s != "" {
-			return told(s)
+		if h := r.scalar(n.X, env); h.ok() {
+			return told(h, n.X)
 		}
 	case *ast.CallExpr:
 		return r.callHow(n, env)
@@ -542,48 +620,48 @@ func (r *reader) how(node ast.Node, env map[string]Kind) string {
 	return ""
 }
 
-func (r *reader) callHow(c *ast.CallExpr, env map[string]Kind) string {
+func (r *reader) callHow(c *ast.CallExpr, env map[string]held) string {
 	name, pkg, recv := callee(c)
-	n := r.first(c.Args, env)
+	h := r.first(c.Args, env)
 	if recv != nil {
 		switch {
 		case slices.Contains(tellingMethods, name):
 			if rc := r.carrier(recv, env); rc.ok() {
-				return told(rc.name)
+				return told(rc, c)
 			}
 			return ""
 		case slices.Contains(countingMethods, name), slices.Contains(buildingMethods, name), slices.Contains(elementMethods, name):
 			return ""
 		}
 		if rc := r.carrier(recv, env); rc.ok() {
-			n = rc.name
+			h = rc
 		}
-		if n == "" {
+		if !h.ok() {
 			return ""
 		}
-		return unread(n, name)
+		return unread(h, name, c)
 	}
 	if name == "" {
-		if n == "" {
+		if !h.ok() {
 			return ""
 		}
-		return unread(n, "a function")
+		return unread(h, text(c.Fun), c)
 	}
 	switch {
-	case pkg == "" && env[name] != None:
+	case pkg == "" && env[name].ok():
 	case slices.Contains(ordering, name):
-		if n != "" {
-			return n + " is ordered"
+		if h.ok() {
+			return ordered(h, c)
 		}
 		return ""
 	case sorting[name] != "":
-		if n != "" {
-			return sorting[name] + " orders " + n
+		if h.ok() {
+			return sorting[name] + " orders " + h.name + " in " + text(c) + "; " + h.why
 		}
 		return ""
 	case slices.Contains(telling, name) || slices.Contains(tellingPackage, pkg):
-		if n != "" {
-			return told(n)
+		if h.ok() {
+			return told(h, c)
 		}
 		return ""
 	case slices.Contains(arithmetic, name):
@@ -592,46 +670,46 @@ func (r *reader) callHow(c *ast.CallExpr, env map[string]Kind) string {
 			hs[i] = r.carrier(a, env)
 		}
 		if j := join(hs...); j.ok() && (!slices.Contains(collecting, name) || j.kind == Scalar) {
-			return computed(j.name)
+			return computed(j, c)
 		}
 		return ""
 	case name == "Len" && len(c.Args) == 1:
-		if s := r.scalar(c.Args[0], env); s != "" {
-			return told(s)
+		if s := r.scalar(c.Args[0], env); s.ok() {
+			return told(s, c)
 		}
 		return ""
 	case name == "In" && len(c.Args) == 2:
-		if s := r.scalar(c.Args[1], env); s != "" {
-			return told(s)
+		if s := r.scalar(c.Args[1], env); s.ok() {
+			return told(s, c)
 		}
 		return ""
 	case r.defs[name] != nil && (pkg == "" || pkg == "defs"):
-		if s := r.summaryOf(r.defs[name], r.kinds(r.defs[name], c, env)); s.how != "" {
+		if s := r.summaryOf(r.defs[name], r.kinds(c, env)); s.how != "" {
 			return name + " tells the IDs apart: " + s.how
 		}
 		return ""
 	}
 	if slices.Contains(iterating, name) && len(c.Args) > 0 {
-		if s := r.scalar(c.Args[0], env); s != "" {
-			return told(s)
+		if s := r.scalar(c.Args[0], env); s.ok() {
+			return told(s, c)
 		}
 	}
 	switch {
-	case pkg == "" && env[name] != None:
+	case pkg == "" && env[name].ok():
 	case slices.Contains(counting, name), slices.Contains(building, name), slices.Contains(mapping, name),
 		name == "Field", name == "Index", name == "Lookup", name == "Values", name == "Get":
 		return ""
 	}
-	if n == "" {
+	if !h.ok() {
 		return ""
 	}
-	return unread(n, name)
+	return unread(h, name, c)
 }
 
 // -- the definitions -------------------------------------------------------------
 
-// kinds are what each argument of the call c of fn may hold.
-func (r *reader) kinds(fn *ast.FuncDecl, c *ast.CallExpr, env map[string]Kind) []Kind {
+// kinds are what each argument of the call c may hold.
+func (r *reader) kinds(c *ast.CallExpr, env map[string]held) []Kind {
 	out := make([]Kind, len(c.Args))
 	for i, a := range c.Args {
 		out[i] = r.carrier(a, env).kind
@@ -685,27 +763,28 @@ func (r *reader) summaryOf(fn ast.Node, kinds []Kind) summary {
 	if body == nil {
 		return summary{}
 	}
+	given := func(n string, k Kind) held { return held{n, k, n + " is given what may hold an ID"} }
 	for {
-		env := map[string]Kind{}
+		env := map[string]held{}
 		for i, k := range kinds {
 			switch {
 			case i < len(params):
 				if k != None {
-					env[params[i]] = k
+					env[params[i]] = given(params[i], k)
 				}
 			case variadic != "":
-				env[fmt.Sprintf("%s[%d]", variadic, i-len(params))] = k
-				env[variadic] = join(held{variadic, env[variadic]}, held{variadic, k}).kind
+				arg := fmt.Sprintf("%s[%d]", variadic, i-len(params))
+				env[arg] = given(arg, k)
+				if j := join(env[variadic], given(variadic, k)); j.ok() {
+					env[variadic] = j
+				}
 			default:
 				if k != None {
 					for _, p := range params {
-						env[p] = Scalar
+						env[p] = given(p, Scalar)
 					}
 				}
 			}
-		}
-		if variadic != "" && env[variadic] == None {
-			delete(env, variadic)
 		}
 		read := r.read(fn, body, env)
 		if read == r.summaries[key] {
@@ -720,82 +799,86 @@ func (r *reader) summaryOf(fn ast.Node, kinds []Kind) summary {
 	}
 }
 
-func (r *reader) read(fn ast.Node, body *ast.BlockStmt, env map[string]Kind) summary {
+func (r *reader) read(fn ast.Node, body *ast.BlockStmt, env map[string]held) summary {
 	r.list(fn)
-	set := func(id *ast.Ident, k Kind) {
-		if id.Name != "_" && k != None && env[id.Name] != Scalar {
-			env[id.Name] = k
+	set := func(id *ast.Ident, h held, why string) {
+		if id.Name == "_" || !h.ok() {
+			return
 		}
+		j := join(env[id.Name], h)
+		env[id.Name] = held{id.Name, j.kind, why}
 	}
 	for grown := true; grown; {
-		before := clone(env)
+		before := kindsOf(env)
 		ast.Inspect(body, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.AssignStmt:
-				k := Kind(None)
-				for _, e := range n.Rhs {
-					k = join(held{"", k}, r.carrier(e, env)).kind
+				hs := make([]held, len(n.Rhs))
+				for i, e := range n.Rhs {
+					hs[i] = r.carrier(e, env)
 				}
+				h := join(hs...)
 				for _, l := range n.Lhs {
 					if id, ok := l.(*ast.Ident); ok {
-						set(id, k)
+						set(id, h, id.Name+" is set to "+text(n.Rhs[0])+", where "+h.why)
 					}
 				}
 			case *ast.ValueSpec:
-				k := Kind(None)
-				for _, e := range n.Values {
-					k = join(held{"", k}, r.carrier(e, env)).kind
+				hs := make([]held, len(n.Values))
+				for i, e := range n.Values {
+					hs[i] = r.carrier(e, env)
 				}
+				h := join(hs...)
 				for _, id := range n.Names {
-					set(id, k)
+					if len(n.Values) > 0 {
+						set(id, h, id.Name+" is set to "+text(n.Values[0])+", where "+h.why)
+					}
 				}
 			case *ast.RangeStmt:
-				if r.carrier(n.X, env).ok() {
-					for _, e := range []ast.Expr{n.Key, n.Value} {
-						if id, ok := e.(*ast.Ident); ok {
-							set(id, Scalar)
-						}
+				if h := r.carrier(n.X, env); h.ok() {
+					if id, ok := n.Value.(*ast.Ident); ok {
+						set(id, held{id.Name, element[h.kind], ""}, id.Name+" is an element of "+text(n.X)+", where "+h.why)
 					}
 				}
 			}
 			return true
 		})
-		grown = !equal(before, env)
+		grown = !maps.Equal(before, kindsOf(env))
 	}
 	_, how, _ := r.tells(body, env)
 	return summary{how: how, returns: r.returns(body, env)}
 }
 
-func clone(env map[string]Kind) map[string]Kind {
+func kindsOf(env map[string]held) map[string]Kind {
 	out := make(map[string]Kind, len(env))
+	for k, h := range env {
+		out[k] = h.kind
+	}
+	return out
+}
+
+func clone(env map[string]held) map[string]held {
+	out := make(map[string]held, len(env))
 	for k, v := range env {
 		out[k] = v
 	}
 	return out
 }
 
-func equal(a, b map[string]Kind) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for k, v := range a {
-		if b[k] != v {
-			return false
-		}
-	}
-	return true
+func ordered(h held, n ast.Node) string {
+	return h.name + " is ordered by " + text(n) + "; " + h.why
 }
 
-func told(name string) string {
-	return name + " is read by what tells an ID by its spelling, code or hash"
+func told(h held, n ast.Node) string {
+	return h.name + " is read by what tells an ID by its spelling, code or hash, in " + text(n) + "; " + h.why
 }
 
-func computed(name string) string {
-	return name + " is computed with, as a number is"
+func computed(h held, n ast.Node) string {
+	return h.name + " is computed with, as a number is, in " + text(n) + "; " + h.why
 }
 
-func unread(name, fn string) string {
-	return name + " is given to " + fn + ", which is neither a definition nor a builtin that keeps the IDs"
+func unread(h held, fn string, n ast.Node) string {
+	return h.name + " is given to " + fn + ", which is neither a definition nor a builtin that keeps the IDs, in " + text(n) + "; " + h.why
 }
 
 // stringKey is the string the key e is a constant of: a string literal.

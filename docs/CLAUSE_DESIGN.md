@@ -432,13 +432,17 @@ the IDs), reading by its spelling, code or hash (len of an ID itself,
 the glue cannot read.
 
 What may hold an ID is told from the types: the checker computes from
-TYPES which fields of the records and of the families' instances may hold
-an ID, which maps' values may, and which arguments may be an ID itself
-rather than a collection or a record of them, and sends them with the
-request; what it cannot tell is taken to hold one. A field read by its
-name, or a value a map holds, may then hold an ID only as the table says,
-so ordering a number field of a record that also holds an ID keeps the
-clause invariant.
+TYPES (the values of a record, the parts of an on_demand_record, the value
+type V of a map declared K ⇸ V, the types of the families' fields) which
+fields may hold an ID and which of them may be one itself, which maps'
+values may hold one and which of them are records, and which arguments
+may be an ID itself rather than a collection or a record of them, and
+sends them with the request; what it cannot tell is taken to hold one,
+and to be one. A field read by its name, or a value a map holds, may then
+hold an ID only as the table says, so ordering a number field of a record
+that also holds an ID, or asking whether a record or a set of IDs has a
+key, keeps the clause invariant. A refusal names the expression that
+tells the IDs apart and why what it reads may hold an ID.
 
 A call of a definition holds an ID when what it returns may, given what
 its arguments may hold, and its body is read by the same rules, a

@@ -26,12 +26,15 @@ supports it:
   ...], "groups": [[ID, ...], ...]} -> {"symmetric": true}, or {"symmetric":
   false, "why": MESSAGE}: whether the atom tells apart two IDs of a group,
   which the arguments params range over and the arguments maps are keyed by.
-  Three optional fields say more of what may hold an ID: "fields": [NAME,
-  ...], the fields of a record or an instance that may; "valued": [INDEX,
-  ...], the maps whose values may; "scalars": [INDEX, ...], the params that
-  may be an ID itself rather than a collection or a record holding one. A
-  field left out is taken at its safe side: every field, every map, every
-  param.
+  Optional fields say more of what may hold an ID: "fields": [NAME, ...],
+  the fields of a record or an instance that may; "scalar_fields": [NAME,
+  ...], those of them that may be an ID itself rather than a collection or
+  a record holding one; "valued": [INDEX, ...], the maps whose values may;
+  "records": [INDEX, ...], those of them whose values are records or
+  collections, never an ID itself; "scalars": [INDEX, ...], the params
+  that may be an ID itself. A field left out is taken at its safe side:
+  every field, every field an ID, every map valued, no map of records,
+  every param an ID.
 
 Another is optional, for input functions (docs/NEXT_STATE_FUNCTIONS.md,
 Input functions), which carry no atom:
@@ -99,7 +102,8 @@ nothing observed.
   "groups": [[ID, ...], ...]} -> {"symmetric": true}, or {"symmetric":
   false, "why": MESSAGE}: whether the checks module tells apart two IDs of
   a group, which the names range over and the maps are keyed by, with
-  "fields", "valued" and "scalars" as for symmetric, of names, as
+  "fields", "scalar_fields", "valued", "records" and "scalars" as for
+  symmetric, of names, as
   --symmetry reads its source (csdfbmc.symmetry.module_tells_apart); a
   module given no source is an error.
 
@@ -524,7 +528,7 @@ def module_handle(name: str, args: list[str]) -> Handle:
 # The optional fields of a symmetric or module_symmetric request that say
 # what may hold an ID: the fields that may, the maps whose values may, and
 # the params (or names) that may be an ID itself.
-HOLDING = ("fields", "valued", "scalars")
+HOLDING = ("fields", "scalar_fields", "valued", "records", "scalars")
 
 
 class ClientLike(Protocol):

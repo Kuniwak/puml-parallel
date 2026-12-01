@@ -122,20 +122,21 @@ class Symmetry:
         may hold an ID indexes."""
         ids: set[str] = set()
         fields: set[str] = set()
+        self.scalar_fields: set[str] = set()
         for name, types in d.name_types().items():
-            for values in (checks.types[t] for t in types if t in checks.types):
-                if not listable(values):
-                    if self._may_hold(values):
-                        ids.add(name)
-                    fields |= {f for f, part in record_parts(values).items() if isinstance(f, str) and self._may_hold(part)}
+            for t in types:
+                values = checks.types.get(_value_type(t), checks.types.get(t))
+                if values is None:
                     continue
-                for v in values:
-                    if self._holds(v):
-                        ids.add(name)
-                    if isinstance(v, Mapping):
-                        fields |= {f for f, x in v.items() if isinstance(f, str) and self._holds(x)}
+                if t in checks.types and self._may_hold(values):
+                    ids.add(name)
+                self._fields_of(values, fields)
         for family in d.families.values():
-            fields |= {v for v, t in family.types.items() if t in checks.types and self._may_hold(checks.types[t])}
+            for v, t in family.types.items():
+                if t in checks.types and self._may_hold(checks.types[t]):
+                    fields.add(v)
+                    if self._may_be_id(checks.types[t]):
+                        self.scalar_fields.add(v)
         keyed = {m: f.key_type in checks.symmetric for m, f in d.families.items()}
         maps: set[str] = {m for m, by_ids in keyed.items() if by_ids}
         ids |= maps
@@ -156,8 +157,41 @@ class Symmetry:
                                 ids.add(root(a).name)
                                 if isinstance(a, Field):
                                     fields.add(a.name)
+                                    self.scalar_fields.add(a.name)
             grown = (len(ids), len(fields), len(maps)) != before
         return ids, fields, maps
+
+    def _fields_of(self, values, fields: set[str]) -> None:
+        """Adds to fields the fields of the records among values, a type,
+        that may hold an ID, at any depth, and to scalar_fields those that
+        may be one: of an on_demand_record by its parts, of listed records
+        by their values."""
+        parts = record_parts(values)
+        if parts is not None:
+            for f, part in parts.items():
+                if isinstance(f, str) and self._may_hold(part):
+                    fields.add(f)
+                    if self._may_be_id(part):
+                        self.scalar_fields.add(f)
+                    self._fields_of(part, fields)
+            return
+        if not listable(values):
+            return
+        for v in values:
+            if isinstance(v, Rec):
+                v = v.fields
+            if not isinstance(v, Mapping):
+                continue
+            for f, x in v.items():
+                if isinstance(f, str) and self._holds(x):
+                    fields.add(f)
+                    if isinstance(x, str):
+                        self.scalar_fields.add(f)
+                    self._fields_of([x], fields)
+
+    def _may_be_id(self, values) -> bool:
+        """Whether a value of a type may be an ID itself."""
+        return listable(values) and any(isinstance(v, str) and v in self.values for v in values)
 
     def _carries(self, t, types: tuple, ids: set[str], fields: set[str]) -> bool:
         """Whether the term t may hold an ID; types are those of the
@@ -184,6 +218,10 @@ class Symmetry:
             declared = self.name_types.get(t.name)
         elif isinstance(t, Bound):
             declared = [types[len(types) - 1 - t.index]]
+        elif isinstance(t, Field):
+            return t.name in self.scalar_fields
+        elif isinstance(t, Index) and isinstance(t.map, Free) and t.map.name in self.maps:
+            return self._map_kind(t.map.name, checks) == formal.VALUED
         else:
             return True
         if not declared:
@@ -196,16 +234,32 @@ class Symmetry:
         parameter: a map keyed by IDs (whose values may hold one or not),
         an ID itself, a collection or a record holding one, or None."""
         if isinstance(t, Free) and t.name in self.maps:
-            return formal.VALUED if self._valued(t.name) else formal.MAP
+            return self._map_kind(t.name, checks)
         if not self._carries(t, types, self.ids, self.fields):
             return None
         return formal.SCALAR if self._scalar(t, types, checks) else formal.CARRY
 
-    def _valued(self, m: str) -> bool:
-        """Whether a value of the map m may hold an ID: an instance of a
-        family when a field of it may, a value of any other map always."""
+    def _map_kind(self, m: str, checks: Checks) -> str:
+        """What a value of the map m, keyed by IDs, may hold: none (MAP), an
+        ID itself (VALUED), or IDs in a record or a collection
+        (RECORD_VALUED). An instance of a family is a record holding one
+        when a field of it may; a value of a map declared K ⇸ V is of V;
+        a value of any other map may be an ID."""
         family = self.d.families.get(m)
-        return family is None or any(v in self.fields for vs in family.vars.values() for v in vs)
+        if family is not None:
+            return formal.RECORD_VALUED if any(v in self.fields for vs in family.vars.values() for v in vs) else formal.MAP
+        kinds = set()
+        for t in self.name_types.get(m) or [""]:
+            values = checks.types.get(_value_type(t))
+            if values is None:
+                return formal.VALUED
+            if self._may_be_id(values):
+                return formal.VALUED
+            kinds.add(formal.RECORD_VALUED if self._may_hold(values) else formal.MAP)
+        return formal.RECORD_VALUED if formal.RECORD_VALUED in kinds else formal.MAP
+
+    def _valued(self, m: str, checks: Checks) -> bool:
+        return self._map_kind(m, checks) != formal.MAP
 
     def _named(self, v):
         """An ID v holds, or None."""
@@ -258,9 +312,12 @@ class Symmetry:
                     if params or maps:
                         self._check_given(c.function, environment.given[c.function], c.args, types, checks)
                     continue
-                holding = {"fields": sorted(self.fields), "valued": [i for i in maps if self._valued(c.args[i].name)],
+                holding = {"fields": sorted(self.fields), "scalar_fields": sorted(self.scalar_fields & self.fields),
+                           "valued": [i for i in maps if self._valued(c.args[i].name, checks)],
+                           "records": [i for i in maps if self._map_kind(c.args[i].name, checks) == formal.RECORD_VALUED],
                            "scalars": [i for i in params if self._scalar(c.args[i], types, checks)]}
-                key = (c.function, tuple(c.primed), tuple(params), tuple(maps), tuple(holding["valued"]), tuple(holding["scalars"]))
+                key = (c.function, tuple(c.primed), tuple(params), tuple(maps), tuple(holding["valued"]), tuple(holding["records"]),
+                       tuple(holding["scalars"]))
                 if key in asked:
                     continue
                 asked.add(key)
@@ -284,7 +341,8 @@ class Symmetry:
         body = _body(given, checks)
         if body is not None:
             fn, defs = body
-            how = formal.function_tells_apart(fn, [self._kind(a, types, checks) for a in args], self.groups, defs, sorted(self.fields))
+            how = formal.function_tells_apart(fn, [self._kind(a, types, checks) for a in args], self.groups, defs, sorted(self.fields),
+                                              sorted(self.scalar_fields & self.fields))
             if how is not None:
                 raise ValueError(f"the function of the environment {name!r} given in ENVIRONMENT tells the symmetric IDs apart: {how}; "
                                  "drop its type from SYMMETRIC or change the function")
@@ -315,7 +373,9 @@ class Symmetry:
 
     def _check_sources(self, checks: Checks) -> None:
         names = self.ids - self.maps
-        holding = {"fields": sorted(self.fields), "valued": sorted(m for m in self.maps if self._valued(m)),
+        holding = {"fields": sorted(self.fields), "scalar_fields": sorted(self.scalar_fields & self.fields),
+                   "valued": sorted(m for m in self.maps if self._valued(m, checks)),
+                   "records": sorted(m for m in self.maps if self._map_kind(m, checks) == formal.RECORD_VALUED),
                    "scalars": sorted(n for n in names if self._scalar(Free(n), (), checks))}
         why = module_tells_apart(checks, names, self.maps, self.groups, holding)
         if why is not None:
@@ -368,7 +428,8 @@ def module_tells_apart(checks: Checks, params: set[str], maps: set[str], groups:
     defs = formal.definitions(tree for _, tree in trees)
     for path, tree in trees:
         found = formal.tells_apart(tree, params, maps, groups, defs, fields=holding.get("fields"),
-                                   valued=_set(holding.get("valued")), scalars=_set(holding.get("scalars")))
+                                   valued=_set(holding.get("valued")), scalars=_set(holding.get("scalars")),
+                                   scalar_fields=holding.get("scalar_fields"), records=_set(holding.get("records")))
         if found is not None:
             line, how = found
             return f"{path}:{line}: {how}, so the IDs are not interchangeable"
@@ -395,6 +456,11 @@ def _body(given, checks: Checks):
             if len(lambdas) == 1:
                 return lambdas[0], defs
     return None
+
+
+def _value_type(t: str) -> str:
+    """The type of the values of a map declared t, K ⇸ V, or t."""
+    return t.split("⇸", 1)[1].strip() if "⇸" in t else t
 
 
 def _set(names):

@@ -388,7 +388,7 @@ func TestSymmetricAsksTheGlueWhetherAnAtomTellsTheIDsApart(t *testing.T) {
 	}
 	testCases := map[string]testCase{
 		"an atom comparing IDs":  {Glue: pythonGlue, Atom: "$i == $j"},
-		"an atom ordering an ID": {Glue: pythonGlue, Atom: "$i < $j", WantWhy: "argument 0 is ordered, so the IDs are not interchangeable"},
+		"an atom ordering an ID": {Glue: pythonGlue, Atom: "$i < $j", WantWhy: "argument 0 is ordered by argument 0 < argument 1; argument 0 may be an ID, as nothing says not, so the IDs are not interchangeable"},
 		"a glue that does not answer symmetric": {Glue: func(t *testing.T) *exec.Cmd { return checksServe(t, "examples/bmc/attempts/checks.py") },
 			Atom: "$i == $j", WantErr: "glue.Client.Symmetric: the glue, which names no language, does not answer symmetric"},
 	}
@@ -424,7 +424,7 @@ func TestModuleSymmetricAsksTheChecksModuleWhetherItTellsTheIDsApart(t *testing.
 	}
 	testCases := map[string]testCase{
 		"a module counting IDs":   {Source: "TYPES = {\"ID\": [\"a\", \"b\"]}\nSYMMETRIC = [\"ID\"]\nINVARIANTS = {\"few\": lambda ids: len(ids) < 2}\n"},
-		"a module ordering an ID": {Source: "TYPES = {\"ID\": [\"a\", \"b\"]}\nSYMMETRIC = [\"ID\"]\nINVARIANTS = {\"low\": lambda ids: ids < 'c'}\n", WantWhy: ":3: ids is ordered, so the IDs are not interchangeable"},
+		"a module ordering an ID": {Source: "TYPES = {\"ID\": [\"a\", \"b\"]}\nSYMMETRIC = [\"ID\"]\nINVARIANTS = {\"low\": lambda ids: ids < 'c'}\n", WantWhy: ":3: ids is ordered by ids < 'c'; ids may hold an ID, so the IDs are not interchangeable"},
 	}
 
 	for name, tc := range testCases {

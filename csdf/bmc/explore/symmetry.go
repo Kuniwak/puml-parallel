@@ -28,7 +28,9 @@ type symmetry struct {
 	perms  []map[string]string // every renaming of the IDs within their groups
 	ids    map[string]bool     // the names that may hold an ID
 	fields map[string]bool     // the fields that may hold an ID
-	maps   map[string]bool     // the maps an ID indexes
+	// scalarFields are the fields that may be an ID itself.
+	scalarFields map[string]bool
+	maps         map[string]bool // the maps an ID indexes
 	// idTypes are the types a value of which may hold an ID.
 	idTypes map[string]bool
 	// environment reads the body of a function of the environment.
@@ -223,36 +225,18 @@ func (m *Model) nameTypes() map[string][]string {
 // step from a term that may hold one, to a fixed point.
 func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bool) {
 	ids, fields, maps = map[string]bool{}, map[string]bool{}, map[string]bool{}
+	sy.scalarFields = map[string]bool{}
 	for name, types := range sy.m.nameTypes() {
 		for _, t := range types {
-			ty, ok := checks.Types[t]
+			if ty, ok := checks.Types[t]; ok && sy.mayHold(ty.Domain) {
+				ids[name] = true
+			}
+			ty, ok := checks.Types[valueType(t)]
 			if !ok {
-				continue
+				ty, ok = checks.Types[t]
 			}
-			d := ty.Domain
-			if !listable(d) {
-				if sy.mayHold(d) {
-					ids[name] = true
-				}
-				_, parts, _ := recordParts(d)
-				for f, p := range parts {
-					if sy.mayHold(p) {
-						fields[f] = true
-					}
-				}
-				continue
-			}
-			for _, v := range *d.Values {
-				if sy.holds(v) {
-					ids[name] = true
-				}
-				if v.Kind() == value.KindMap {
-					for k, x := range v.Entries() {
-						if k.Kind() == value.KindString && sy.holds(x) {
-							fields[k.Str()] = true
-						}
-					}
-				}
+			if ok {
+				sy.fieldsOf(ty.Domain, fields)
 			}
 		}
 	}
@@ -260,6 +244,9 @@ func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bo
 		for v, t := range f.types {
 			if ty, ok := checks.Types[t]; ok && sy.mayHold(ty.Domain) {
 				fields[v] = true
+				if sy.mayBeID(ty.Domain) {
+					sy.scalarFields[v] = true
+				}
 			}
 		}
 	}
@@ -294,6 +281,7 @@ func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bo
 						ids[clause.Root(a).(clause.Free).Name] = true
 						if fl, ok := a.(clause.Field); ok {
 							fields[fl.Name] = true
+							sy.scalarFields[fl.Name] = true
 						}
 					}
 				}
@@ -303,6 +291,59 @@ func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bo
 		grown = before != [3]int{len(ids), len(fields), len(maps)}
 	}
 	return ids, fields, maps
+}
+
+// fieldsOf adds to fields the fields of the records among the values of
+// d that may hold an ID, at any depth, and to scalarFields those that may
+// be one: of an on_demand_record by its parts, of listed records by their
+// values. Keep in step with _fields_of of csdfbmc/symmetry.py.
+func (sy *symmetry) fieldsOf(d glue.Domain, fields map[string]bool) {
+	if _, parts, ok := recordParts(d); ok {
+		for f, p := range parts {
+			if sy.mayHold(p) {
+				fields[f] = true
+				if sy.mayBeID(p) {
+					sy.scalarFields[f] = true
+				}
+				sy.fieldsOf(p, fields)
+			}
+		}
+		return
+	}
+	if !listable(d) {
+		return
+	}
+	for _, v := range *d.Values {
+		sy.fieldsOfValue(v, fields)
+	}
+}
+
+func (sy *symmetry) fieldsOfValue(v *value.Value, fields map[string]bool) {
+	if v.Kind() != value.KindMap {
+		return
+	}
+	for k, x := range v.Entries() {
+		if k.Kind() == value.KindString && sy.holds(x) {
+			fields[k.Str()] = true
+			if x.Kind() == value.KindString {
+				sy.scalarFields[k.Str()] = true
+			}
+			sy.fieldsOfValue(x, fields)
+		}
+	}
+}
+
+// mayBeID says whether a value of d may be an ID itself.
+func (sy *symmetry) mayBeID(d glue.Domain) bool {
+	return listable(d) && slices.ContainsFunc(*d.Values, func(v *value.Value) bool { return v.Kind() == value.KindString && sy.values[v.Str()] })
+}
+
+// valueType is the type of the values of a map declared t, K ⇸ V, or t.
+func valueType(t string) string {
+	if _, v, ok := strings.Cut(t, "⇸"); ok {
+		return strings.TrimSpace(v)
+	}
+	return t
 }
 
 // carries says whether the term t may hold an ID; types are those of the
@@ -336,6 +377,13 @@ func (sy *symmetry) scalar(t clause.Term, types []string, checks glue.Checks, na
 		declared = nameTypes[t.Name]
 	case clause.Bound:
 		declared = []string{types[len(types)-1-t.Index]}
+	case clause.Field:
+		return sy.scalarFields[t.Name]
+	case clause.Index:
+		if fr, ok := t.Map.(clause.Free); ok && sy.maps[fr.Name] {
+			return sy.mapKind(fr.Name, checks, nameTypes) == KeyedHoldingIDs
+		}
+		return true
 	default:
 		return true
 	}
@@ -358,10 +406,7 @@ func (sy *symmetry) scalar(t clause.Term, types []string, checks glue.Checks, na
 // csdfbmc/symmetry.py.
 func (sy *symmetry) kind(t clause.Term, types []string, checks glue.Checks, nameTypes map[string][]string) Kind {
 	if fr, ok := t.(clause.Free); ok && sy.maps[fr.Name] {
-		if sy.valued(fr.Name) {
-			return KeyedHoldingIDs
-		}
-		return KeyedByIDs
+		return sy.mapKind(fr.Name, checks, nameTypes)
 	}
 	if !sy.carries(t, types, sy.ids, sy.fields) {
 		return HoldsNone
@@ -372,19 +417,66 @@ func (sy *symmetry) kind(t clause.Term, types []string, checks glue.Checks, name
 	return HoldsIDs
 }
 
-// valued says whether a value of the map m may hold an ID: an instance of
-// a family when a field of it may, a value of any other map always.
-func (sy *symmetry) valued(m string) bool {
-	f, ok := sy.m.families[m]
-	if !ok {
-		return true
+// mapKind is what a value of the map m, keyed by IDs, may hold: none
+// (KeyedByIDs), an ID itself (KeyedHoldingIDs), or IDs in a record or a
+// collection (KeyedHoldingRecords). An instance of a family is a record
+// holding one when a field of it may; a value of a map declared K ⇸ V is
+// of V; a value of any other map may be an ID. Keep in step with
+// _map_kind of csdfbmc/symmetry.py.
+func (sy *symmetry) mapKind(m string, checks glue.Checks, nameTypes map[string][]string) Kind {
+	if f, ok := sy.m.families[m]; ok {
+		for _, vs := range f.vars {
+			if slices.ContainsFunc(vs, func(v string) bool { return sy.fields[v] }) {
+				return KeyedHoldingRecords
+			}
+		}
+		return KeyedByIDs
 	}
-	for _, vs := range f.vars {
-		if slices.ContainsFunc(vs, func(v string) bool { return sy.fields[v] }) {
-			return true
+	declared := nameTypes[m]
+	if len(declared) == 0 {
+		return KeyedHoldingIDs
+	}
+	records := false
+	for _, t := range declared {
+		ty, ok := checks.Types[valueType(t)]
+		if !ok || sy.mayBeID(ty.Domain) {
+			return KeyedHoldingIDs
+		}
+		if sy.mayHold(ty.Domain) {
+			records = true
 		}
 	}
-	return false
+	if records {
+		return KeyedHoldingRecords
+	}
+	return KeyedByIDs
+}
+
+// holdingOf is what a symmetric request says of the maps and the params
+// besides them, each an argument a: Fields, ScalarFields, and those of
+// maps whose values may hold an ID, and of params that may be one.
+func holdingOf[A comparable](sy *symmetry, maps, params []A, kind func(A) Kind, scalar func(A) bool) Holding[A] {
+	scalarFields := []string{}
+	for _, f := range sy.sortedFields() {
+		if sy.scalarFields[f] {
+			scalarFields = append(scalarFields, f)
+		}
+	}
+	h := Holding[A]{Fields: sy.sortedFields(), ScalarFields: scalarFields, Valued: []A{}, Records: []A{}, Scalars: []A{}}
+	for _, m := range maps {
+		switch kind(m) {
+		case KeyedHoldingRecords:
+			h.Valued, h.Records = append(h.Valued, m), append(h.Records, m)
+		case KeyedHoldingIDs:
+			h.Valued = append(h.Valued, m)
+		}
+	}
+	for _, p := range params {
+		if scalar(p) {
+			h.Scalars = append(h.Scalars, p)
+		}
+	}
+	return h
 }
 
 // sortedFields are the fields that may hold an ID, in order.
@@ -594,18 +686,10 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsAp
 				}
 				return nil
 			}
-			h := Holding[int]{Fields: sy.sortedFields(), Valued: []int{}, Scalars: []int{}}
-			for _, i := range maps {
-				if sy.valued(a.args[i].(clause.Free).Name) {
-					h.Valued = append(h.Valued, i)
-				}
-			}
-			for _, i := range params {
-				if sy.scalar(a.args[i], types, checks, nameTypes) {
-					h.Scalars = append(h.Scalars, i)
-				}
-			}
-			key := fmt.Sprint(a.function, a.wire.Primed, params, maps, h.Valued, h.Scalars)
+			h := holdingOf(sy, maps, params,
+				func(i int) Kind { return sy.mapKind(a.args[i].(clause.Free).Name, checks, nameTypes) },
+				func(i int) bool { return sy.scalar(a.args[i], types, checks, nameTypes) })
+			key := fmt.Sprint(a.function, a.wire.Primed, params, maps, h.Valued, h.Records, h.Scalars)
 			if asked[key] {
 				return nil
 			}
@@ -651,7 +735,8 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 		for i, a := range args {
 			kinds[i] = sy.kind(a, types, checks, nameTypes)
 		}
-		why, read, err := sy.environment(name, kinds, sy.sortedFields(), sy.groups)
+		h := holdingOf[int](sy, nil, nil, nil, nil)
+		why, read, err := sy.environment(name, kinds, h.Fields, h.ScalarFields, sy.groups)
 		if err != nil {
 			return err
 		}
@@ -763,18 +848,10 @@ func (sy *symmetry) checkModule(checks glue.Checks, moduleTellsApart ModuleTells
 	}
 	sort.Strings(names)
 	sort.Strings(maps)
-	h := Holding[string]{Fields: sy.sortedFields(), Valued: []string{}, Scalars: []string{}}
 	nameTypes := sy.m.nameTypes()
-	for _, m := range maps {
-		if sy.valued(m) {
-			h.Valued = append(h.Valued, m)
-		}
-	}
-	for _, n := range names {
-		if sy.scalar(clause.Free{Name: n}, nil, checks, nameTypes) {
-			h.Scalars = append(h.Scalars, n)
-		}
-	}
+	h := holdingOf(sy, maps, names,
+		func(m string) Kind { return sy.mapKind(m, checks, nameTypes) },
+		func(n string) bool { return sy.scalar(clause.Free{Name: n}, nil, checks, nameTypes) })
 	why, err := moduleTellsApart(names, maps, h, sy.groups)
 	if err != nil {
 		return err

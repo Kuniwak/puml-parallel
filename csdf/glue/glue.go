@@ -123,15 +123,20 @@ func (c *Client) Lint(atom clause.AtomWire, role string) (string, error) {
 
 // Holding is what the symmetric and module_symmetric requests say of what
 // may hold an ID besides the params and the maps: Fields, the fields that
-// may; Valued, the maps whose values may; Scalars, the params that may be
-// an ID itself, not a collection or a record holding one. An argument is
+// may; ScalarFields, those of them that may be an ID itself; Valued, the
+// maps whose values may; Records, those of them whose values are records
+// or collections, never an ID itself; Scalars, the params that may be an
+// ID itself, not a collection or a record holding one. An argument is
 // named by its index (int) or its name (string); a nil list is left out
 // of the request, which the glue takes at its safe side: every field,
-// every map, every param.
+// every field an ID, every map valued, no map of records, every param an
+// ID.
 type Holding[A comparable] struct {
-	Fields  []string
-	Valued  []A
-	Scalars []A
+	Fields       []string
+	ScalarFields []string
+	Valued       []A
+	Records      []A
+	Scalars      []A
 }
 
 // into adds h to request.
@@ -139,8 +144,14 @@ func (h Holding[A]) into(request map[string]any) map[string]any {
 	if h.Fields != nil {
 		request["fields"] = h.Fields
 	}
+	if h.ScalarFields != nil {
+		request["scalar_fields"] = h.ScalarFields
+	}
 	if h.Valued != nil {
 		request["valued"] = h.Valued
+	}
+	if h.Records != nil {
+		request["records"] = h.Records
 	}
 	if h.Scalars != nil {
 		request["scalars"] = h.Scalars

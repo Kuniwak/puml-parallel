@@ -299,8 +299,9 @@ reads Python (`gosymmetry.TellsApart`; its tests judge the same expressions
 in both languages and check that the two readers agree). What may hold an
 ID is an argument that may, a name the module reads (`b["x"]`) that may, a
 map an ID indexes, an element of what may, a field (`Field(r, "x")`) the
-walk's table of fields says may, a value of a map (`Index(m, k)`,
-`Values(m)`) whose values the table says may, and what csdf/bmc/spec
+walk's table of fields says may (an ID itself, or a collection or a
+record holding one), a value of a map (`Index(m, k)`, `Values(m)`) whose
+values the table says may (IDs, or records holding them), and what csdf/bmc/spec
 builds of them (`Tup`, `Keys`, `Each`, ...). What may hold an ID admits
 `Eq`, `Ne`, `In`, use as a key, and being passed and built into a
 collection; anything else tells the IDs apart:

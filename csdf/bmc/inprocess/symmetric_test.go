@@ -34,11 +34,11 @@ func TestAtomTellsApartReadsTheAtomAsGo(t *testing.T) {
 		want   string
 	}{
 		"comparing IDs":                      {atom: guard("Eq(", ", ", ")"), params: []int{0, 1}, want: ""},
-		"ordering an ID":                     {atom: guard("Lt(", ", ", ")"), params: []int{0, 1}, want: "argument 0 is ordered, so the IDs are not interchangeable"},
+		"ordering an ID":                     {atom: guard("Lt(", ", ", ")"), params: []int{0, 1}, want: "argument 0 is ordered by Lt(argument 0, argument 1); argument 0 may be an ID, as nothing says not, so the IDs are not interchangeable"},
 		"ordering a count":                   {atom: guard("Lt(Len(SetOf(", ")), ", ")"), params: []int{0}, want: ""},
 		"naming an ID":                       {atom: guard("Eq(", `, Str("a"))`), params: []int{0}, want: `the constant 'a' names one symmetric ID, so the IDs are not interchangeable`},
 		"listing every ID":                   {atom: guard("In(", `, SetOf(Str("a"), Str("b")))`), params: []int{0}, want: ""},
-		"taking the least key of a map":      {atom: guard("Eq(Min(Keys(", ")), ", ")"), params: []int{1}, maps: []int{0}, want: "min orders argument 0, so the IDs are not interchangeable"},
+		"taking the least key of a map":      {atom: guard("Eq(Min(Keys(", ")), ", ")"), params: []int{1}, maps: []int{0}, want: "min orders argument 0 in Min(Keys(argument 0)); argument 0 is a map keyed by IDs, so the IDs are not interchangeable"},
 		"ordering what a map holds of an ID": {atom: guard("Lt(Field(Index(", ", ", `), "n"), Int(3))`), params: []int{1}, maps: []int{0}, want: ""},
 	}
 	for name, tc := range tests {
@@ -70,7 +70,7 @@ var ids = checks.Listed(Str("a"), Str("b"))
 		"listing every ID": {source: listing, want: ""},
 		"ordering a name it reads": {source: listing + `
 var low = func(b glue.Binding) bool { return Lt(b["i"], Str("c")) }
-`, want: "m.go:5: i is ordered, so the IDs are not interchangeable"},
+`, want: `m.go:5: i is ordered by Lt(b["i"], Str("c")); i may be an ID, as nothing says not, so the IDs are not interchangeable`},
 		"naming an ID": {source: listing + `
 var first = Str("a")
 `, want: `m.go:5: the constant 'a' names one symmetric ID, so the IDs are not interchangeable`},
@@ -101,7 +101,7 @@ func Spare(i *value.Value) *value.Value { return Int(int64(Len(SetOf(i)))) }
 
 func Code(i *value.Value) *value.Value { return Int(int64(i.Str()[0])) }
 `
-	const told = "Code tells the IDs apart: %s is read by what tells an ID by its spelling, code or hash, so the IDs are not interchangeable"
+	const told = "Code tells the IDs apart: %s is read by what tells an ID by its spelling, code or hash, in i.Str(); i is given what may hold an ID, so the IDs are not interchangeable"
 	m := Module{Defs: []Source{{Path: "defs.go", Text: defs}}}
 	tests := map[string]struct {
 		tellsApart func() (string, error)

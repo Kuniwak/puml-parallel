@@ -200,7 +200,7 @@ class ModuleSymmetricTest(unittest.TestCase):
         answer = handle({"op": "module_symmetric", "names": ["i"], "maps": [], "groups": [["a", "b"]]})
 
         # Assert
-        self.assertEqual({"symmetric": False, "why": "m.py:2: i is ordered, so the IDs are not interchangeable"}, answer)
+        self.assertEqual({"symmetric": False, "why": "m.py:2: i is ordered by i < 'c'; i may be an ID, as nothing says not, so the IDs are not interchangeable"}, answer)
 
     def test_a_module_given_no_source_is_refused(self):
         # Setup
