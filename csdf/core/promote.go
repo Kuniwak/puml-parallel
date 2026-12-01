@@ -923,7 +923,11 @@ func withGlobalInputs(p Promotion, out *Diagram) error {
 			for _, pos := range in.Positions {
 				b.Args = append(b.Args, clause.Free{Name: e.Event.Fields[pos-1].Name})
 			}
-			if err := NoInputOnSentField(e.Event, b, func(f string) bool { return movesSend(p, e.Moves, f) }); err != nil {
+			sent, err := sentByMoves(p, e.Moves)
+			if err != nil {
+				return err
+			}
+			if err := NoInputOnSentField(e.Event, b, func(f string) bool { return sent[f] }); err != nil {
 				return err
 			}
 			out.Edges[i].Guard = Conj(e.Guard, clause.And{Conjuncts: []clause.Formula{b}})
@@ -932,16 +936,22 @@ func withGlobalInputs(p Promotion, out *Diagram) error {
 	return nil
 }
 
-// movesSend says whether the local edge of a move of moves sends the field
-// f.
-func movesSend(p Promotion, moves []Move, f string) bool {
+// sentByMoves are the fields the local edges of moves send; a move of a
+// map no family of p lives in is an error.
+func sentByMoves(p Promotion, moves []Move) (map[string]bool, error) {
+	sent := map[string]bool{}
 	for _, m := range moves {
 		fam, err := familyOf(p, m.Map)
-		if err == nil && slices.Contains(fam.Local.Edges[m.Edge].Event.Fields, Field{Send: true, Name: f}) {
-			return true
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range fam.Local.Edges[m.Edge].Event.Fields {
+			if f.Send {
+				sent[f.Name] = true
+			}
 		}
 	}
-	return false
+	return sent, nil
 }
 
 // noSentInputAmong refuses an @inputs of a move of c giving a field
