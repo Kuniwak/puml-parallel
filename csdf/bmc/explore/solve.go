@@ -663,7 +663,7 @@ func ownFields(m *Model, x string, k *value.Value, state, where string) ([]strin
 	if !ok {
 		return nil, fmt.Errorf("%s: the post puts %s'[%v] at %s, but %s is the map of no family, so nothing says what an instance there holds", where, x, k, state, x)
 	}
-	if _, ok := f.vars[state]; !ok || state == f.init {
+	if !slices.Contains(f.states, state) || state == f.init {
 		return nil, fmt.Errorf("%s: the post puts %s'[%v] at %s, which is no state an instance of %s may be at", where, x, k, state, x)
 	}
 	return f.vars[state], nil

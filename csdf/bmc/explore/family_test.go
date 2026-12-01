@@ -126,3 +126,37 @@ func TestObservationOfAFamilyThatDeclaresNoneViewsEachStateButTheStart(t *testin
 		t.Errorf("got %v, want %v", names, want)
 	}
 }
+
+func TestOwnFieldsOfAStateThatHoldsNoVariableAreNone(t *testing.T) {
+	// Setup: wait is a state of the family that holds no variable, which a
+	// decoded diagram leaves out of the variables of its states
+	f := &family{init: "none", states: []string{"none", "open", "wait"}, vars: map[string][]string{"open": {"c"}}}
+	m := &Model{families: map[string]*family{"m": f}}
+
+	// Execute
+	got, err := ownFields(m, "m", value.String("k"), "wait", "post")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 0 {
+		t.Errorf("ownFields = %v, want none", got)
+	}
+}
+
+func TestOwnFieldsRefusesTheStartAndAStateOfNoInstance(t *testing.T) {
+	f := &family{init: "none", states: []string{"none", "open"}, vars: map[string][]string{"none": nil, "open": {"c"}}}
+	m := &Model{families: map[string]*family{"m": f}}
+	for _, state := range []string{"none", "gone"} {
+		t.Run(state, func(t *testing.T) {
+			// Execute
+			_, err := ownFields(m, "m", value.String("k"), state, "post")
+
+			// Assert
+			if err == nil {
+				t.Errorf("ownFields at %s: no error, want one", state)
+			}
+		})
+	}
+}
