@@ -47,7 +47,7 @@ func TestARefinementMeansWhatCSPSays(t *testing.T) {
 			var sb strings.Builder
 
 			// Execute
-			err := target.CompileDiagrams(&sb, obligationir.IRRefinementModeStableFailure, read(t, spec), read(t, tc.Impl), target.NameIsabelle, nil)
+			err := target.CompileDiagrams(&sb, obligationir.IRRefinementModeStableFailure, read(t, spec), read(t, tc.Impl), target.NameIsabelle, target.NoDefinitions)
 
 			// Assert
 			if err != nil {
@@ -80,7 +80,7 @@ func TestARefinementProvesALemmaBothSidesNeedOnce(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagrams(&sb, obligationir.IRRefinementModeTrace, read(t, src), read(t, src), target.NameIsabelle, nil)
+	err := target.CompileDiagrams(&sb, obligationir.IRRefinementModeTrace, read(t, src), read(t, src), target.NameIsabelle, target.NoDefinitions)
 
 	// Assert
 	if err != nil {

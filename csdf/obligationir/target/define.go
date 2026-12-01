@@ -12,13 +12,9 @@ import (
 // definitions are the definitions define gives the constants of the
 // environment among syms, for the prover name: each atom, function and
 // type is asked once, and one define answers null for stays declared
-// (docs/GLUE_CAPABILITIES.md, Proving with atoms). A nil define defines
-// nothing.
+// (docs/GLUE_CAPABILITIES.md, Proving with atoms).
 func definitions(syms []obligationir.Symbol, name Name, define Definer) (obligationir.Definitions, error) {
 	defs := obligationir.Definitions{}
-	if define == nil {
-		return defs, nil
-	}
 	for _, s := range syms {
 		if !obligationir.Uninterpreted(s) {
 			continue

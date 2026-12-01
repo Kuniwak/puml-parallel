@@ -44,8 +44,12 @@ func ValidateRefinement(name Name) error {
 // keeping it declared (glue.Client.Define).
 type Definer func(glue.DefineRequest) (*string, error)
 
+// NoDefinitions is the definer that defines nothing: every constant stays
+// declared.
+func NoDefinitions(glue.DefineRequest) (*string, error) { return nil, nil }
+
 // CompileRefinement writes ir to w in the format named by name, asking
-// define, when given, for the definitions of the constants of the
+// define for the definitions of the constants of the
 // environment.
 func CompileRefinement(w io.Writer, ir obligationir.Refinement, name Name, define Definer) error {
 	if err := ir.Validate(); err != nil {
@@ -72,8 +76,7 @@ func CompileRefinement(w io.Writer, ir obligationir.Refinement, name Name, defin
 	}
 }
 
-// Compile writes ir to w in the format named by name, asking define, when
-// given, for the definitions of the constants of the environment.
+// Compile writes ir to w in the format named by name, asking define for the definitions of the constants of the environment.
 func Compile(w io.Writer, ir obligationir.LivelockFree, name Name, define Definer) error {
 	if err := ir.Validate(); err != nil {
 		return fmt.Errorf("target.Compile: %w", err)

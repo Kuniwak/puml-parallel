@@ -78,7 +78,7 @@ func binders(vars []string) string {
 // diagram whose clauses are formulas, as the Isabelle back end does
 // (isabelle.WriteLivelockFree).
 func WriteLivelockFree(w io.Writer, ir obligationir.LivelockFree) error {
-	return WriteLivelockFreeDefined(w, ir, nil)
+	return WriteLivelockFreeDefined(w, ir, obligationir.Definitions{})
 }
 
 // WriteLivelockFreeDefined writes the livelock-freedom obligation of ir as

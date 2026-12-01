@@ -90,7 +90,7 @@ func TestEachTheoremIsStatedUnderItsOwnHypotheses(t *testing.T) {
 				var sb strings.Builder
 
 				// Execute
-				err := target.CompileDiagrams(&sb, mode, spec, impl, backEnd, nil)
+				err := target.CompileDiagrams(&sb, mode, spec, impl, backEnd, target.NoDefinitions)
 
 				// Assert
 				if err != nil {
@@ -116,7 +116,7 @@ func TestTheLeanRefinementSilencesTheNamingLinter(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagrams(&sb, obligationir.IRRefinementModeTrace, load(t, "counter"), load(t, "countdown"), target.NameLean, nil)
+	err := target.CompileDiagrams(&sb, obligationir.IRRefinementModeTrace, load(t, "counter"), load(t, "countdown"), target.NameLean, target.NoDefinitions)
 
 	// Assert
 	if err != nil {
@@ -137,7 +137,7 @@ func TestTheBuiltinsAreDefinedAndTheirMeaningProved(t *testing.T) {
 			var sb strings.Builder
 
 			// Execute
-			err := target.CompileDiagram(&sb, load(t, "map"), backEnd, nil)
+			err := target.CompileDiagram(&sb, load(t, "map"), backEnd, target.NoDefinitions)
 
 			// Assert
 			if err != nil {

@@ -78,7 +78,7 @@ func binders(vars []string) string {
 // by; the builtins are defined, what they mean proved as lemmas, and the
 // theorem is stated under the diagram's assumptions alone.
 func WriteLivelockFree(w io.Writer, ir obligationir.LivelockFree) error {
-	return WriteLivelockFreeDefined(w, ir, nil)
+	return WriteLivelockFreeDefined(w, ir, obligationir.Definitions{})
 }
 
 // WriteLivelockFreeDefined writes the livelock-freedom obligation of ir as
