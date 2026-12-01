@@ -58,6 +58,7 @@ a_b --> a_b : tau ; @exists(y : y) ($y < 2) ; @exists(y : y) ($y < 2 ∧ $x' = $
 			name: "an input function, its @inputs written in the guard",
 			args: []string{"testdata/inputs.puml", "testdata/other.puml"},
 			want: `@startuml
+' CSDF-POST-MODE predicate
 state "(a, b)" as a_b
 a_b : n ; N
 [*] --> a_b : @eq(n', 0)

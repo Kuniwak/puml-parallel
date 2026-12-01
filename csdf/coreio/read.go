@@ -57,7 +57,7 @@ func Lower(tree *csdf.SyntaxTree) (*core.Diagram, error) {
 // turned into formulas by clause.AuthoredFormulaOf, and each ∃ binds a name
 // apart from those of the diagram (core.Diagram.BindersApart).
 func LowerAuthored(tree *csdf.SyntaxTree) (*core.Diagram, error) {
-	d, err := lowerTree(tree, authoredFormulaOf)
+	d, err := lowerTree(tree, clause.AuthoredFormulaOf)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LowerAuthored: %w", err)
 	}
@@ -76,6 +76,9 @@ func lowerTree(tree *csdf.SyntaxTree, formula formulaOf) (*core.Diagram, error) 
 	src, err := csdf.Plain(tree)
 	if err != nil {
 		return nil, err
+	}
+	if src.PostMode == "" {
+		formula = refusingInputs(formula)
 	}
 	initPost, err := formulaAt(src.StartEdge.Post, src.StartEdge.Line, "post", formula)
 	if err != nil {
@@ -168,18 +171,21 @@ func formulaAt(c *csdf.ClauseSyntax, line int, which string, formula formulaOf) 
 	return f, nil
 }
 
-// authoredFormulaOf is clause.AuthoredFormulaOf refusing an @inputs.
-func authoredFormulaOf(s clause.Syntax) (clause.And, error) {
-	f, err := clause.AuthoredFormulaOf(s)
-	if err != nil {
-		return clause.And{}, err
+// refusingInputs is formula refusing an @inputs (noInputs).
+func refusingInputs(formula formulaOf) formulaOf {
+	return func(s clause.Syntax) (clause.And, error) {
+		f, err := formula(s)
+		if err != nil {
+			return clause.And{}, err
+		}
+		return f, noInputs(f)
 	}
-	return f, noInputs(f)
 }
 
-// noInputs refuses an @inputs in f, a clause an author wrote: the tools
-// write it from a CSDF-INPUTS line (docs/NEXT_STATE_FUNCTIONS.md). Until
-// CSDF-POST-MODE tells a file a tool wrote, every authored one is refused.
+// noInputs refuses an @inputs in f, a clause of a CSDF recording no post
+// mode, which an author wrote: the tools write it from a CSDF-INPUTS line,
+// and record the post mode in the CSDF they write
+// (docs/NEXT_STATE_FUNCTIONS.md).
 func noInputs(f clause.And) error {
 	for _, c := range f.Conjuncts {
 		switch c := c.(type) {

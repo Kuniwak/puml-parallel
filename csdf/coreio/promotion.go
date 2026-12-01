@@ -155,6 +155,8 @@ func (r *promotionReader) element(e csdf.Element) error {
 		return nil
 	case *csdf.InputsSyntax:
 		return fmt.Errorf("a CSDF-INPUTS line of a global diagram is not supported yet")
+	case *csdf.PostModeSyntax:
+		return fmt.Errorf("a CSDF-POST-MODE line of a global diagram is not supported yet")
 	case *csdf.PragmaSyntax:
 		return r.pragma(e)
 	case *csdf.StateSyntax:

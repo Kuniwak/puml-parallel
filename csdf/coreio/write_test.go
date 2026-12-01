@@ -282,7 +282,7 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Read(%q): %v", text, err)
 	}
-	if !strings.Contains(text, "a --> a : c?x ; @inputs(Jobs | n | x)") {
+	if !strings.Contains(text, "@startuml\n' CSDF-POST-MODE predicate\n") || !strings.Contains(text, "a --> a : c?x ; @inputs(Jobs | n | x)") {
 		t.Errorf("Write = %q, want the @inputs in the guard", text)
 	}
 	if diff := cmp.Diff(d.Edges[0].Guard, got.Edges[0].Guard); diff != "" {
@@ -290,12 +290,12 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 	}
 }
 
-func TestReadAuthoredRefusesAnInputFunctionWrittenByHand(t *testing.T) {
+func TestReadRefusesAnInputFunctionInACSDFRecordingNoPostMode(t *testing.T) {
 	// Execute
-	_, err := ReadAuthored("@startuml\nstate \"A\" as a\na : n\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
+	_, err := Read("@startuml\nstate \"A\" as a\na : n\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "@inputs is written by the tools") {
-		t.Errorf("ReadAuthored: got %v, want the @inputs refused", err)
+		t.Errorf("Read: got %v, want the @inputs refused", err)
 	}
 }

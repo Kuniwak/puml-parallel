@@ -420,6 +420,7 @@ end note
 		"an @inputs a tool wrote is read back": {
 			args: []string{"-format", "json"},
 			stdin: `@startuml
+' CSDF-POST-MODE predicate
 state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
@@ -433,6 +434,25 @@ end note
 `,
 			stdinSourceAt: "../../../examples/valid/skip.puml",
 			wantStdout:    []string{`"function":"Jobs","inputs":1`},
+		},
+		"an @inputs in a CSDF recording no post mode is refused": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+state "Idle" as idle
+idle : n ; Count
+state "Busy" as busy
+busy : n ; Count
+[*] --> idle : @eq(n', 0)
+idle --> busy : start?job ; @inputs(Jobs | n | job)
+note as channels
+  channel start : Job
+end note
+@enduml
+`,
+			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "@inputs is written by the tools",
 		},
 		"a warning is printed at its level": {
 			stdinResolvedOf: "../../../examples/promote/MODES.puml",
