@@ -77,64 +77,56 @@ func (v verdict) compacted(t *testing.T) verdict {
 	return v
 }
 
-func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExampleInPython(t *testing.T) {
-	for name, flags := range reductionArgs {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			python, err := exec.LookPath("python3")
-			if err != nil {
-				t.Skip("python3 is not on the PATH")
-			}
-			exe := exampleExecutable(t)
-			checks := "examples/bmc/printer_retry_formal_checks.py"
-			py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", "examples/bmc/printer_retry_formal.json", checks,
-				"--evaluator-module", "csdfbmc.python_glue " + checks, "--json"}, flags...)...)
-			py.Dir = "../../.."
-			want := verdictOf(t, py).compacted(t)
-
-			// Execute
-			got := verdictOf(t, exec.Command(exe, append([]string{exampleDiagram, "--json"}, flags...)...)).compacted(t)
-
-			// Assert
-			t.Logf("%d states, %d deadlocks, %d violations", got.States, len(got.Deadlocks), len(got.Violations))
-			if d := cmp.Diff(want, got); d != "" {
-				t.Errorf("(-csdfbmc +the executable):\n%s", d)
-			}
-		})
+// builtExample is the executable of the example of testdata/name, written
+// in its file source, and its diagram.
+func builtExample(t *testing.T, name, source string) (exe, diagram string) {
+	t.Helper()
+	dir := filepath.Join("testdata", name)
+	diagram = filepath.Join(dir, "diagram.json")
+	in := Inputs{File: filepath.Join(dir, source), Defs: filepath.Join(dir, "defs"), Module: filepath.Join(dir, "module")}
+	var err error
+	if in.Diagram, err = os.ReadFile(diagram); err != nil {
+		t.Fatal(err)
 	}
+	if exe, err = builder(t, filepath.Join(cacheRoot, name)).Build(in); err != nil {
+		t.Fatal(err)
+	}
+	return exe, diagram
 }
 
-func TestTheExecutableFindsWhatCsdfbmcFindsOfAnInputFunctionInPython(t *testing.T) {
-	// Each of testdata is an example of csdf/bmc/explore/testdata in the
-	// Go glue: its source, and the example's diagram and checks module.
-	examples := map[string]struct{ source, diagram, checks string }{
-		"lanes":      {"LANES.puml", "csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py"},
-		"promoted":   {"INPUTS.puml", "csdf/bmc/explore/testdata/INPUTS.json", "examples/bmc/inputs/checks.py"},
-		"candidates": {"CANDIDATES.puml", "csdf/bmc/explore/testdata/CANDIDATES.json", "examples/bmc/candidates/checks.py"},
-	}
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
+func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
+	// Each example in the Go glue, with the diagram and the checks module
+	// of the example in Python: printer_retry_go, and the examples of input
+	// functions of csdf/bmc/explore/testdata and examples/bmc in testdata.
+	examples := map[string]struct {
+		build           func(t *testing.T) (exe, diagram string)
+		diagram, checks string
+	}{
+		"printer_retry": {func(t *testing.T) (string, string) { return exampleExecutable(t), exampleDiagram },
+			"examples/bmc/printer_retry_formal.json", "examples/bmc/printer_retry_formal_checks.py"},
+		"lanes": {func(t *testing.T) (string, string) { return builtExample(t, "lanes", "LANES.puml") },
+			"csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py"},
+		"promoted": {func(t *testing.T) (string, string) { return builtExample(t, "promoted", "INPUTS.puml") },
+			"csdf/bmc/explore/testdata/INPUTS.json", "examples/bmc/inputs/checks.py"},
+		"candidates": {func(t *testing.T) (string, string) { return builtExample(t, "candidates", "CANDIDATES.puml") },
+			"csdf/bmc/explore/testdata/CANDIDATES.json", "examples/bmc/candidates/checks.py"},
 	}
 	for example, ex := range examples {
-		dir := filepath.Join("testdata", example)
-		in := Inputs{File: filepath.Join(dir, ex.source), Defs: filepath.Join(dir, "defs"), Module: filepath.Join(dir, "module")}
-		if in.Diagram, err = os.ReadFile(filepath.Join(dir, "diagram.json")); err != nil {
-			t.Fatal(err)
-		}
-		exe, err := builder(t, filepath.Join(cacheRoot, example)).Build(in)
-		if err != nil {
-			t.Fatal(err)
-		}
 		for name, flags := range reductionArgs {
 			t.Run(example+" "+name, func(t *testing.T) {
+				// Setup
+				python, err := exec.LookPath("python3")
+				if err != nil {
+					t.Skip("python3 is not on the PATH")
+				}
+				exe, diagram := ex.build(t)
 				py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", ex.diagram, ex.checks,
 					"--evaluator-module", "csdfbmc.python_glue " + ex.checks, "--json"}, flags...)...)
 				py.Dir = "../../.."
 				want := verdictOf(t, py).compacted(t)
 
 				// Execute
-				got := verdictOf(t, exec.Command(exe, append([]string{filepath.Join(dir, "diagram.json"), "--json"}, flags...)...)).compacted(t)
+				got := verdictOf(t, exec.Command(exe, append([]string{diagram, "--json"}, flags...)...)).compacted(t)
 
 				// Assert
 				t.Logf("%d states, %d deadlocks, %d violations", got.States, len(got.Deadlocks), len(got.Violations))

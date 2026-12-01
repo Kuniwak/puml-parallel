@@ -213,7 +213,9 @@ from a state holding `n` and `load`. The valuations are read by `Iter`,
 each valuation too (`inprocess.Valuations`), so a tuple, a set or any
 collection may hold them. A function given its inputs on edges from
 states of two numbers of variables is a compile error
-(`compile.InputsOf`): a Go function takes one number of arguments. An
+(`compile.InputsOf`): a Go function takes one number of arguments. This
+constraint is the Go glue's own; csdfbmc.python_glue calls a Python
+function with any number of them. An
 input function is pure and deterministic, as an atom is.
 
 
