@@ -1,9 +1,7 @@
 Next-state functions
 ====================
 
-Status: proposed. This is a design record; nothing here is implemented.
-The section "Input functions" is a proposal pending the
-maintainer's decision; the rest records decisions taken.
+Status: decided. This is a design record; nothing here is implemented.
 
 
 Context
@@ -359,19 +357,17 @@ there (@update, @frame).
 Input functions
 ---------------
 
-**Pending the maintainer's decision.** This section is a proposal only.
-
 Measured on a large model, almost all of the checker's work is
 enumerating the values of received fields over their types and filtering
 them by the guards; enumerating posts is under 1%. Next-state functions do not
-touch that cost.
+touch that cost; input functions do.
 
-A **input function** is a glue function of an edge from the state before the
+An **input function** is a glue function of an edge from the state before the
 step to the list of valuations of some of the edge's received fields:
 
     G : x ↦ [f₁, f₂, …]
 
-- A input function may be given only for a received field no other process
+- An input function may be given only for a received field no other process
   sends: an input from the environment. The condition is checked on the
   composed model, the one the checker walks, since whether another process
   sends a field is known only after composition. A field another process
@@ -387,17 +383,20 @@ step to the list of valuations of some of the edge's received fields:
   product.
 - Two input functions of one step, from two sides of a composition or two
   instances of a sync, are joined on the fields both give, with the
-  equality above; a field one side sends and the other generates is
-  joined the same way.
+  equality above.
 - Its meaning is a guard: the edge's guard conjoined with "f is among
   G(x)". A prover receives it as membership in a set, as a next-state function.
 - A value outside its field's type is a precondition breach, as for Q4.
-
-Questions to decide with it: whether an input function is allowed in predicate
-mode too, being a guard; whether the checker tests on samples that a
-input function returns every valuation the guard allows, to catch an accidental
-narrowing; and whether it is a separate request or a part of
-`transform`.
+- An input function is part of the guard side, so it is allowed in both
+  post modes.
+- The checker does not test that an input function returns every
+  valuation the guard allows: returning fewer is the author's abstraction,
+  not a fault.
+- It is asked with an optional request of protocol 3 of its own,
+  `{"op": "inputs", "edge": NAME, "values": [[VALUE, ...], ...]}` →
+  `{"results": [[[VALUE, ...], ...], ...]}`: per state before the step,
+  given as for `transform`, the valuations of the fields it gives, in the
+  order of the event. The Go glue compiles it in process.
 
 
 Consequences
@@ -421,6 +420,8 @@ Consequences
   other gives. Predicate mode has no such restriction, since a conjunction
   of predicates has no direction; it is a restriction of next-state-func mode
   only.
+- **Order of implementation.** Input functions first, since they carry
+  nearly all of the measured gain in speed; next-state functions after.
 - **Lift.** Lifting atoms to builtins is paused. A next-state function needs no
   lift to be determined.
 - **Tools.** Each tool gains the mode; csdfbmc and the Go walk call
@@ -437,7 +438,7 @@ Consequences
 Open questions
 --------------
 
-1. **Grammar.** The exact grammar of an edge naming its next-state function and of
-   the `unchanged` and `copies` directive lines (docs/SYNTAX.md).
-2. **Input functions.** The whole section is pending the
-   maintainer's decision, with the questions it lists.
+1. **Grammar.** The exact grammar of an edge naming its next-state
+   function, of an edge naming its input function and the fields it
+   gives, and of the `unchanged` and `copies` directive lines
+   (docs/SYNTAX.md).
