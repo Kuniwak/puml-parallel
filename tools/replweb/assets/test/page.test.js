@@ -189,6 +189,34 @@ test("the clauses of the prose version are shown, the formal ones folded under t
   assert.match(formal.textContent, /INITIAL/);
 });
 
+test("a prose clause is shown one conjunct to a line, each after the first led by the word for and", async () => {
+  const page = await Page.open(...TWIN);
+  await page.details();
+  await page.enter('["cola"]');
+  const lines = [...page.choice("insert").querySelectorAll(".marked > .conjunct")];
+  assert.deepEqual(lines.map((l) => l.textContent), ["coinsafter is the set of coinevent", "andavailableProductsafter is availableProductsbefore"]);
+  assert.deepEqual(lines.map((l) => (l.querySelector(".and") || {}).textContent), [undefined, "and"]);
+});
+
+test("an ∃ of a prose clause is shown by its head, its body's conjuncts indented under it", async () => {
+  const page = await Page.open(...TWIN);
+  const ns = page.window.CSDFREPL;
+  const ctx = { config: {}, t: (id) => id };
+  Object.assign(ctx, ns.createDom(ctx));
+  Object.assign(ctx, ns.createClauses(ctx));
+  const shown = ctx.markedLines([
+    { text: "n は k でない" },
+    { text: "ある T の x について (n' は x かつ x は空)", exists: "ある T の x について", body: [{ text: "n' は x" }, { text: "x は空" }] },
+  ], ctx.namesOf(["n"], null), "かつ");
+  const lines = [...shown.children];
+  assert.equal(lines[0].textContent, "n は k でない");
+  assert.equal(lines[1].firstChild.textContent, "かつ");
+  assert.equal(lines[1].querySelector(".head").textContent, "ある T の x について");
+  const body = [...lines[1].querySelector(".body").children];
+  assert.deepEqual(body.map((l) => l.textContent), ["norigin.after は x", "かつx は空"]);
+  assert.equal(body[0].querySelector(".var").textContent, "n");
+});
+
 test("a value of a type whose values are known is picked from a list", async () => {
   const page = await Page.open(...TWIN);
   await page.details();

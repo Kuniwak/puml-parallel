@@ -237,8 +237,11 @@ form input:disabled { background: var(--bg); color: var(--muted); }
 
 /* Variables in clauses, as the diagram's own pictures mark them: in the
    variables' colour, their origin small and grey right after, one conjunct
-   to a line. */
+   to a line, each after the first led by the word for "and", an ∃'s body
+   indented under its head. */
 .marked .conjunct { display: block; }
+.marked .and { margin-right: .35em; color: var(--muted); }
+.marked .body { display: block; padding-left: 1.2em; }
 .marked .var { color: var(--var); }
 .marked .origin { font-size: .7em; color: var(--muted); margin-left: .1em; }
 .steps { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem; padding: 0; margin: 0 0 .6rem; font-size: .85rem; }
