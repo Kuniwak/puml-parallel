@@ -39,6 +39,18 @@ a --> a : tau ; @exists(k : k) ($k < 2) ; @exists(k : k) ($k < 2 ∧ $x' = $k)
 @enduml
 `,
 		},
+		{
+			name: "a field an input function gives is bound by ∃ with its @inputs, in a CSDF recording its post mode",
+			args: []string{"-channels", "start", "testdata/inputs.puml"},
+			want: `@startuml
+' CSDF-POST-MODE predicate
+state "a" as a
+a : n ; N
+[*] --> a : @eq(n', 0)
+a --> a : tau ; @exists(job : Job) (@inputs(Jobs | n | job)) ; @exists(job : Job) (@inputs(Jobs | n | job) ∧ @eq(n', job))
+@enduml
+`,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
