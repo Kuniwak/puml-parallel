@@ -162,21 +162,25 @@ func writeStates(w io.Writer, side obligationir.Side, ss []obligationir.State) {
 	io.WriteString(w, "\n")
 }
 
-func writeSymbols(w io.Writer, ds []obligationir.Declaration, types map[string]string) {
+func writeSymbols(w io.Writer, ds []obligationir.Declaration, defs obligationir.Definitions) {
 	for _, d := range ds {
 		if obligationir.Defined(d.Symbol) {
 			continue
 		}
-		if body, ok := types[d.Name]; ok && d.Kind == obligationir.KindType {
-			fmt.Fprintf(w, "def %s (v : Val) : Prop := %s\n\n", d.Name, body)
+		result := "Val"
+		if d.Pred {
+			result = "Prop"
+		}
+		if def, ok := defs[d.Name]; ok {
+			binders := ""
+			if len(def.Params) > 0 {
+				binders = " (" + strings.Join(def.Params, " ") + " : Val)"
+			}
+			fmt.Fprintf(w, "def %s%s : %s := %s\n\n", d.Name, binders, result, def.Text)
 			continue
 		}
 		for _, c := range d.Comments {
 			io.WriteString(w, "-- "+SanitizeComment(c)+"\n")
-		}
-		result := "Val"
-		if d.Pred {
-			result = "Prop"
 		}
 		io.WriteString(w, "opaque "+d.Name+" : "+strings.Repeat("Val → ", d.Arity)+result+"\n\n")
 	}

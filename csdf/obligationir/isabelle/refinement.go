@@ -70,7 +70,7 @@ func refinement(r obligationir.Refinement, e Edits) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	writeSymbols(&w, ds, e.Types)
+	writeSymbols(&w, ds, obligationir.TypeDefinitions(e.Types))
 	builtins := obligationir.BuiltinsOf(ds)
 	if err := WriteBuiltins(&w, builtins); err != nil {
 		return "", err

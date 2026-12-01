@@ -84,7 +84,7 @@ deriving Inhabited
 	if err != nil {
 		return "", err
 	}
-	writeSymbols(&w, ds, e.Types)
+	writeSymbols(&w, ds, obligationir.TypeDefinitions(e.Types))
 	if err := WriteBuiltins(&w, obligationir.BuiltinsOf(ds)); err != nil {
 		return "", err
 	}

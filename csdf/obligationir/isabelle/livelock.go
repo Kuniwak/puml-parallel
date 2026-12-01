@@ -168,23 +168,25 @@ func writeStates(w io.Writer, side obligationir.Side, ss []obligationir.State) {
 	io.WriteString(w, "\n\n")
 }
 
-func writeSymbols(w io.Writer, ds []obligationir.Declaration, types map[string]string) {
+func writeSymbols(w io.Writer, ds []obligationir.Declaration, defs obligationir.Definitions) {
 	for _, d := range ds {
 		if obligationir.Defined(d.Symbol) {
 			continue
-		}
-		if body, ok := types[d.Name]; ok && d.Kind == obligationir.KindType {
-			fmt.Fprintf(w, "definition %s :: \"val \\<Rightarrow> bool\"\n  where \"%s v \\<equiv> %s\"\n\n", d.Name, d.Name, body)
-			continue
-		}
-		for _, c := range d.Comments {
-			io.WriteString(w, comment(c)+"\n")
 		}
 		result := "val"
 		if d.Pred {
 			result = "bool"
 		}
-		io.WriteString(w, "consts "+d.Name+" :: \""+strings.Repeat("val \\<Rightarrow> ", d.Arity)+result+"\"\n\n")
+		typ := strings.Repeat("val \\<Rightarrow> ", d.Arity) + result
+		if def, ok := defs[d.Name]; ok {
+			lhs := strings.Join(append([]string{d.Name}, def.Params...), " ")
+			fmt.Fprintf(w, "definition %s :: \"%s\"\n  where \"%s \\<equiv> %s\"\n\n", d.Name, typ, lhs, def.Text)
+			continue
+		}
+		for _, c := range d.Comments {
+			io.WriteString(w, comment(c)+"\n")
+		}
+		io.WriteString(w, "consts "+d.Name+" :: \""+typ+"\"\n\n")
 	}
 }
 
