@@ -110,39 +110,51 @@ with the last two parts left out when empty.
 channel by a directive line of the `CSDF-OBSERVE` family:
 
 ```
-' CSDF-INPUTS start = Jobs; job, prio
+' CSDF-INPUTS start = Jobs; 1, 2
 idle --> busy : start?job?prio ; ${prio} > 0 ; Begin
 ```
 
 ```
-inputs_line = inputs_marker channel *(HTAB / SP) "=" *(HTAB / SP) name *(HTAB / SP) ";" *(HTAB / SP) field *(*(HTAB / SP) "," *(HTAB / SP) field) *(HTAB / SP) LF
+inputs_line = inputs_marker channel *(HTAB / SP) "=" *(HTAB / SP) name *(HTAB / SP) ";" *(HTAB / SP) position *(*(HTAB / SP) "," *(HTAB / SP) position) *(HTAB / SP) LF
+position = %x31-39 *DIGIT
 inputs_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-INPUTS" 1*(HTAB / SP)
 ```
 
-`CSDF-INPUTS c = G; f₁, …, fₖ` says that on every edge of the diagram
-whose event is on channel c, the received fields f₁ … fₖ, in that order,
+A channel declaration (`channel start : Job.Prio`) gives its fields types
+but no names, and two edges of one channel may name a field differently,
+so the directive points at fields by position in the event, from 1.
+`CSDF-INPUTS c = G; p₁, …, pₖ` says that on every edge of the diagram
+whose event is on channel c, the received fields at positions p₁ … pₖ,
+in that order,
 are among the valuations G returns from the state before the step; G is
 given every state variable in declaration order, as for `transform`. An
 edge that should allow fewer says so in its guard, which still filters.
 The line is matched as `observe_line` is. Refused, naming the line: a
-channel no edge of the diagram carries; a field that is not a received
-field of every edge on the channel; a field listed twice; two lines for
-one channel. It is allowed in both post modes.
+channel no edge of the diagram carries; a position that is not a
+received field on every edge of the channel; a position listed twice;
+two lines for one channel. It is allowed in both post modes.
 
 The parser attaches the declaration to every edge of the diagram on c as
-the guard conjunct `@inputs(G; f₁, …, fₖ)`, its meaning (Input
+the guard conjunct `@inputs(G; a₁, …, aₙ; f₁, …, fₖ)`, a₁ … aₙ the
+state variables in declaration order and fᵢ the edge's name of the
+field at position pᵢ, its meaning (Input
 functions). As with `@apply`, an author writes the directive, never
 `@inputs`, which is refused in a diagram; a composing tool writes the
 `@inputs` form into the guards of the CSDF it outputs and reads it back.
-The tools read its function name and its fields as free names (P2) and
-rename the fields with the edge like any name (P3), as a renaming apart,
-a field renaming of a sync and hiding do; they never read G. Composition
+The tools read its function name, its inputs and its fields as free
+names (P2) and rename them like any name (P3), as a renaming apart, a
+field renaming of a sync, hiding and promotion do (Next-state terms);
+they never read G. Composition
 conjoins the guards, so a synchronised step may carry `@inputs` of both
 sides on one field; the two are then joined on it (Input functions). A
 hidden field leaves its `@inputs`: the field is then a value the `tau`
 chooses from G's valuations. `@inputs` and `@apply` are the tools'
 builtins, not predicates of a glue, and are not among the builtins to be
 deprecated, as `@at` is not.
+
+The lines `inputs_line`, `unchanged_line` and `copies_line` join
+`observe_line` in the `trivia` rule of docs/SYNTAX.md, which is the
+grammar of record.
 
 **`unchanged` and `copies`.** Declarations are directive lines of the
 diagram whose edges name the function, keyed by the function, in the
@@ -241,7 +253,9 @@ the step and a valuation s of the sent fields the term gives.
 
 | Term | Written by | Inputs | Results |
 |---|---|---|---|
-| `@apply(F; a₁, …, aₙ; o₁, …, oₖ)` | the parser, from an edge naming F | the values of the names aᵢ before the step: the process's state variables in declaration order, then its received fields | the lists F returns, the i-th component bound to oᵢ: the primed state variables in declaration order, then the sent fields F gives |
+| `@apply(F; a₁, …, aₙ; o₁, …, oₖ; unchanged u₁, …; copies x₁ ← y₁, …)` | the parser, from an edge naming F, with the `CSDF-UNCHANGED` and `CSDF-COPIES` of F; the last two parts left out when empty | the values of the names aᵢ before the step: the process's state variables in declaration order, then its received fields | the lists F returns, the i-th component bound to oᵢ: the primed state variables in declaration order, then the sent fields F gives; each result holds uᵢ′ = uᵢ and xᵢ′ = yᵢ, and a result breaking a declaration is a precondition breach the checker stops at, not a result dropped |
+| `@inputs(G; a₁, …, aₙ; f₁, …, fₖ)` | the parser, from a `CSDF-INPUTS` line, as a guard conjunct | the values of the aᵢ before the step: the process's state variables in declaration order | true of a step when the valuation of f₁ … fₖ is among the lists G returns |
+| `@promote_inputs(I; m, k)` | csdfpromote, for an `@inputs` I of a local edge | the local state variables of instance k, read from m[k], by I's names | I evaluated on m[k]'s local variables, as `@promote` gives them to an `@apply`; false when k ∉ dom m or m[k] is not at the edge's source |
 | `@join(T₁, T₂)` | csdfparallel, csdfpromote for a sync | the inputs of both, but a received field the other term gives | the pairs of a result of T₁ and a result of T₂ that agree, by the equality below, on every sent field both give; a field one gives and the other receives is the other's input, so T₂ is applied per result of T₁ that gives it; terms each receiving a field the other gives are refused |
 | `@hide(T; f)` | csdfhide | T's inputs but f | f given by T: T's results with f removed; f received by T: the union of T's results over every value of f's type; f neither given nor received by T, a sent field naming a state variable: T unchanged, the field leaving only the event, as the ∃ of hiding binds nothing the clauses read in predicate mode |
 | `@promote(T; m, k)` | csdfpromote | the local state variables of instance k, read from m[k], by T's names, and T's other inputs | per result (x′, s) of T, the map m′ that is m with m′[k] := 〈target, x′〉, and s; the empty list when k ∉ dom m or m[k] is not at the edge's source |
@@ -269,9 +283,10 @@ What a map holds and what reads it are those of predicate mode
   guard says.
 
 `m` may be a path of maps, `M[j].m`, for a nested promotion. The names an
-`@apply` binds are renamed by the tools like any free name (O2, P3), so a
-renaming apart and a field renaming of a sync are substitutions into these
-lists, and the glue function F is never read. Every map other than the one
+`@apply` or an `@inputs` binds, the variables of its `unchanged` and
+`copies` parts among them, are renamed by the tools like any free name
+(O2, P3), so a renaming apart, a field renaming of a sync, hiding and the
+local names promotion reads from m[k] are substitutions into these lists, and the glue function F is never read. Every map other than the one
 a `@promote`, `@create` or `@remove` writes, and every entry of it but k,
 is a result as it was before the step: that is the meaning of the tracker
 writing only m[k] (docs/CLAUSE_DESIGN.md, Semantic ground, What each kind
@@ -563,7 +578,8 @@ uses include:
 
 - telling the IDs of a SYMMETRIC type apart, for example through an
   instance's ID passed to a local next-state function, by ordering,
-  comparing with a literal or sorting;
+  comparing with a literal or sorting; where no check catches it, the
+  result is implementation-defined;
 - reading or writing anything but the inputs given, so that a local
   next-state function depends on other instances or on the global state
   and breaks the separation of a local diagram from its promotion;
@@ -571,8 +587,6 @@ uses include:
   or writing anything;
 - returning a value outside its variable's or field's type;
 - an `unchanged` or `copies` declaration the function does not keep;
-- a SYMMETRIC type whose IDs a function tells apart where no check
-  caught it: the result of the check is then implementation-defined.
 
 The tools check only what they cheaply can (Lint) and never forbid a use
 by design: a check that finds nothing is no proof that the precondition
@@ -593,11 +607,14 @@ Language-neutral, reading the diagrams and the names only:
   reported as the composing tool refuses it (Input functions);
 - mixed modes: two diagrams, or a diagram and the option, recording
   different post modes; a post that is not a name in next-state-func
-  mode; an `@apply` or `@inputs` written by hand;
+  mode; an `@apply` or `@inputs` written by hand. A diagram is
+  hand-written unless it carries the `auto-generated-by:` line every
+  composing tool writes (tools/generatedby.go); the tools read
+  `@apply` and `@inputs` only in a CSDF carrying it;
 - the names against the diagram: `CSDF-UNCHANGED` and `CSDF-COPIES`
   naming a variable the diagram has not or a function no edge names;
-  `CSDF-INPUTS` naming a channel no edge carries or a field an edge of
-  the channel does not receive.
+  `CSDF-INPUTS` naming a channel no edge carries or a position that is
+  not a received field on an edge of the channel.
 
 ### Delegated to the glue
 
