@@ -54,8 +54,36 @@ func TestWriteJSONPrintsWhatCsdfbmcJSONSaysOfTheFindings(t *testing.T) {
 		`"deadlocks": [{"at": {"state": "printing", "values": [1, "x"], "ghosts": {"b": 0, "a": 1}}, "trace": ["印刷(枚数=2)", "再試行"]}], ` +
 		`"bound_reached": [], ` +
 		`"violations": [{"invariant": "small", "at": {"state": "printing", "values": [3, "x"], "ghosts": {"b": 0, "a": 3}}, "trace": ["補充(補充数=1)"]}], ` +
-		`"reductions": []}` + "\n"
+		`"left_out": [], "reductions": []}` + "\n"
 	if out.String() != want {
 		t.Errorf("got\n%s\nwant\n%s", out.String(), want)
+	}
+}
+
+func TestTheReportSaysTheReductionsAndWhatTheConeLeftOutAsCsdfbmcDoes(t *testing.T) {
+	r := &explore.Result{States: 3, LeftOut: []string{"memo", "note"},
+		Deadlocks: []explore.Finding{{State: "open", Values: []*value.Value{value.Int(1), value.LeftOut, value.LeftOut}, Trace: []string{"FILE(id=t1)"}}}}
+	rep := Report{Bound: 10, Reductions: []string{"cone", "por"}}
+	tests := map[string]struct {
+		write func(*bytes.Buffer)
+		want  string
+	}{
+		"text": {write: func(b *bytes.Buffer) { WriteText(b, r, rep) }, want: `states: 3
+reduced by --cone, --por: the findings are those of the full walk; the counts and --all list the states of the reduced one
+cone of influence leaves out: memo, note
+deadlock at open [1, {'left_out': True}, {'left_out': True}] after ['FILE(id=t1)']
+`},
+		"JSON": {write: func(b *bytes.Buffer) { WriteJSON(b, r, rep) }, want: `{"states": 3, "truncated": false, "bound": 10, ` +
+			`"deadlocks": [{"at": {"state": "open", "values": [1, {"left_out": true}, {"left_out": true}]}, "trace": ["FILE(id=t1)"]}], ` +
+			`"bound_reached": [], "violations": [], "left_out": ["memo", "note"], "reductions": ["cone", "por"]}` + "\n"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			var out bytes.Buffer
+			tc.write(&out)
+			if out.String() != tc.want {
+				t.Errorf("got\n%s\nwant\n%s", out.String(), tc.want)
+			}
+		})
 	}
 }

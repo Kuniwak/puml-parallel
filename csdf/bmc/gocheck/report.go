@@ -15,23 +15,36 @@ import (
 )
 
 // Report is how a result is reported: the names of the ghosts in order,
-// the bound on the states, and whether every finding is listed instead of
-// one per shape.
+// the bound on the states, whether every finding is listed instead of
+// one per shape, and the reductions the walk took, by csdfbmc's names
+// ("cone", "por") in its order.
 type Report struct {
-	Ghosts []string
-	Bound  int
-	All    bool
+	Ghosts     []string
+	Bound      int
+	All        bool
+	Reductions []string
 }
 
 // WriteText writes r as csdfbmc prints it (csdfbmc/__main__.py, report):
-// the states, then the findings, one per shape with a count, or each
-// when rep.All.
+// the states, the reductions and the variables the cone of influence left
+// out, then the findings, one per shape with a count, or each when
+// rep.All.
 func WriteText(w io.Writer, r *explore.Result, rep Report) {
 	head := fmt.Sprintf("states: %d", r.States)
 	if r.Truncated {
 		head += " (truncated at the bound)"
 	}
 	fmt.Fprintln(w, head)
+	if len(rep.Reductions) > 0 {
+		used := make([]string, len(rep.Reductions))
+		for i, n := range rep.Reductions {
+			used[i] = "--" + n
+		}
+		fmt.Fprintf(w, "reduced by %s: the findings are those of the full walk; the counts and --all list the states of the reduced one\n", strings.Join(used, ", "))
+	}
+	if len(r.LeftOut) > 0 {
+		fmt.Fprintf(w, "cone of influence leaves out: %s\n", strings.Join(r.LeftOut, ", "))
+	}
 	if rep.All {
 		writeEvery(w, r, rep)
 		return
@@ -158,8 +171,8 @@ func describe(f explore.Finding, rep Report) string {
 // WriteJSON writes r as csdfbmc --json prints what it says of the
 // findings the walk makes: the states, whether the bound truncated them,
 // the bound, the deadlocks, the states the bound was reached at, the
-// broken invariants, each with its state and trace, and the reductions,
-// none.
+// broken invariants, each with its state and trace, the variables the
+// cone of influence left out and the reductions.
 func WriteJSON(w io.Writer, r *explore.Result, rep Report) {
 	var b strings.Builder
 	fmt.Fprintf(&b, `{"states": %d, "truncated": %t, "bound": %d, "deadlocks": [`, r.States, r.Truncated, rep.Bound)
@@ -183,8 +196,22 @@ func WriteJSON(w io.Writer, r *explore.Result, rep Report) {
 		writeAt(&b, v.Finding, rep)
 		b.WriteString("}")
 	}
-	b.WriteString(`], "reductions": []}` + "\n")
+	b.WriteString(`], "left_out": `)
+	writeStrings(&b, r.LeftOut)
+	b.WriteString(`, "reductions": `)
+	writeStrings(&b, rep.Reductions)
+	b.WriteString("}\n")
 	io.WriteString(w, b.String())
+}
+
+// writeStrings writes ss as a JSON array.
+func writeStrings(b *strings.Builder, ss []string) {
+	b.WriteString("[")
+	for i, s := range ss {
+		sep(b, i)
+		b.WriteString(jsonString(s))
+	}
+	b.WriteString("]")
 }
 
 func sep(b *strings.Builder, i int) {
@@ -220,11 +247,14 @@ func writeAt(b *strings.Builder, f explore.Finding, rep Report) {
 
 // writeValue writes v as csdfbmc.values.encode carries it in JSON: a map
 // as an object keyed by Python's str of each key, in the order it was
-// built; a tuple and a set as an array; a rec as {"at", "fields"}.
+// built; a tuple and a set as an array; a rec as {"at", "fields"}; a
+// value left out as {"left_out": true}.
 func writeValue(b *strings.Builder, v *value.Value) {
 	switch v.Kind() {
 	case value.KindNull:
 		b.WriteString("null")
+	case value.KindLeftOut:
+		b.WriteString(`{"left_out": true}`)
 	case value.KindBool:
 		b.WriteString(strconv.FormatBool(v.Truth()))
 	case value.KindInt:
