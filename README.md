@@ -1787,6 +1787,7 @@ yet.
 $ csdfimpl -lang go -package counter counter.puml > counter.go
 $ csdfimpl -lang go -formal go=counter_go.puml -formal python=counter_formal.puml counter.puml > counter.go
 $ csdfimpl -lang go -tree -package system -formal go=system_go.json system.json > system.go
+$ csdfimpl -lang go -tree -main -output out -formal go=sort.json sort.json > sort.go
 ```
 
 The Go program is one file. `Start<Name>`, `Name` the diagram's name (or
@@ -1868,6 +1869,34 @@ every event on it, takes, as CSP's hiding chooses it, a value of its type
 that every guard admits, of those `ValuesOf<Type>` gives, trying them in
 turn while no other event happens, so a type of few values; one of `any`
 or a map type is refused as not implemented yet.
+
+With `-main`, the program has a function `main` that plays its
+environment on the console, so that it runs as it is, given a file
+declaring its types. It takes the event each line of the standard input
+writes, one at a time, and at all times the events on the channels
+`-output` names (semicolon-separated), and ✓; it writes every event that
+happens, input or output, as a line of the same form, so that what it
+writes is a trace of the program, and exits once ✓ happens. A line is a
+channel and the value of each field in JSON, read into the Go type of the
+field, or `_` for any value: `s1 9`, `why 1 _`. A line it cannot read is
+said on the standard error and skipped, and a line whose event does not
+happen yet is waited for, the outputs going on meanwhile. Only a channel
+no hiding hides is taken. `examples/impl` holds Hoare's sieve and a
+sorting pipeline, whose diagrams write their atoms in Go:
+
+```console
+$ csdfimpl -lang go -tree -main -output out -formal go=examples/impl/sort/sort.json examples/impl/sort/sort.json > sort.go
+$ printf 'package main\n\ntype Nat = int\n' > types.go
+$ printf 's1 5\ns1 9\ns1 3\nf1\n' | go run sort.go types.go
+s1 5
+s1 9
+s1 3
+f1
+out 9
+out 5
+out 3
+✓
+```
 
 The program refines the diagram with the environment as one of its
 processes, which is the caller's part to play as CSP has it: it sends each

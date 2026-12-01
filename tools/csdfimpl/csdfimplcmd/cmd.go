@@ -55,7 +55,7 @@ func generateDiagram(opts *Options, stderr io.Writer) ([]byte, error) {
 	if name == "" {
 		name = fileName(opts.Path)
 	}
-	return golang.Generate(diagram, golang.Options{Package: opts.Package, Name: name, Formal: formal})
+	return golang.Generate(diagram, golang.Options{Package: opts.Package, Name: name, Formal: formal, Main: mainOf(opts)})
 }
 
 // readDiagram reads the diagram raw holds, the expansion of a promoted
@@ -86,7 +86,15 @@ func generateTree(opts *Options, _ io.Writer) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return golang.GenerateTree(expr, coreio.FileLoader(opts.Base), golang.TreeOptions{Package: opts.Package, Name: fileName(opts.Path), Formal: formal})
+	return golang.GenerateTree(expr, coreio.FileLoader(opts.Base), golang.TreeOptions{Package: opts.Package, Name: fileName(opts.Path), Formal: formal, Main: mainOf(opts)})
+}
+
+// mainOf is the function main opts asks for, nil when none.
+func mainOf(opts *Options) *golang.Main {
+	if !opts.Main {
+		return nil
+	}
+	return &golang.Main{Outputs: opts.Outputs}
 }
 
 // readFormal is the formal twins in the files files, by their languages,

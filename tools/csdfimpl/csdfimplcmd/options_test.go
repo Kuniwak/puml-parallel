@@ -30,10 +30,10 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			want:  &Options{Common: tools.NewCommonOptionsDefault(), Lang: "go", Package: "main", Formal: formalFiles{}, Path: "", Base: ".", Bytes: []byte(diagram)},
 		},
 		"a tree with formal twins in two languages, its paths against -base": {
-			args:  []string{"-lang", "go", "-tree", "-package", "system", "-formal", "go=a_go.json", "-formal", "python=a_py.json", "-base", "elsewhere", "-"},
+			args:  []string{"-lang", "go", "-tree", "-main", "-output", "out;why", "-formal", "go=a_go.json", "-formal", "python=a_py.json", "-base", "elsewhere", "-"},
 			stdin: diagram,
 			want: &Options{
-				Common: tools.NewCommonOptionsDefault(), Lang: "go", Package: "system", Tree: true,
+				Common: tools.NewCommonOptionsDefault(), Lang: "go", Package: "main", Tree: true, Main: true, Outputs: []string{"out", "why"},
 				Formal: formalFiles{"go": "a_go.json", "python": "a_py.json"}, Path: "", Base: "elsewhere", Bytes: []byte(diagram),
 			},
 		},
@@ -69,6 +69,7 @@ func TestNewParseOptionsFuncRefuses(t *testing.T) {
 		"a -formal that is not LANG=FILE":    {args: []string{"-lang", "go", "-formal", "go", "-"}, want: `want LANG=FILE, such as go=diagram_go.puml, not "go"`},
 		"a -formal with no file":             {args: []string{"-lang", "go", "-formal", "go=", "-"}, want: `not "go="`},
 		"two -formal in one language":        {args: []string{"-lang", "go", "-formal", "go=a", "-formal", "go=b", "-"}, want: "a is already the formal twin in go"},
+		"-output without -main":              {args: []string{"-lang", "go", "-output", "out", "-"}, want: "-output names the outputs of -main, which is not given"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

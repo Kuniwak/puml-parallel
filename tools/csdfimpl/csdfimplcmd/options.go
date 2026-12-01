@@ -21,6 +21,11 @@ type Options struct {
 	Package string
 	// Tree is whether the input is a composition tree, not a diagram.
 	Tree bool
+	// Main is whether the program has a function main that plays its
+	// environment on the console, Outputs the channels it takes at all
+	// times.
+	Main    bool
+	Outputs []string
 	// Formal are the files of the formal twins of the diagram, by their
 	// languages.
 	Formal map[string]string
@@ -109,6 +114,13 @@ directory. A field of a hidden channel that no process under the hiding
 is sure to send takes a value of its type, of those ValuesOf<Type> gives,
 that every guard admits.
 
+With -main, the program has a function main that plays its environment on
+the console: it takes the event each line of the standard input writes,
+one at a time, and at all times the events on the channels -output names,
+and ✓, and writes every event that happens as a line of the same form,
+exiting once ✓ happens. A line is a channel and the value of each field in
+JSON, or _ for any value: s1 9.
+
 A file argument, a "-" argument, and standard input are all equivalent.
 
 Options:
@@ -119,6 +131,7 @@ Examples:
   $ csdfimpl -lang go -package clock clock.puml > clock.go
   $ csdfimpl -lang go -formal go=counter_go.puml -formal python=counter_formal.puml counter.puml > counter.go
   $ csdfimpl -lang go -tree -package system -formal go=system_go.json system.json > system.go
+  $ csdfimpl -lang go -tree -main -output out -formal go=sort.json sort.json > sort.go
 `)
 		}
 
@@ -127,6 +140,8 @@ Examples:
 		lang := flags.String("lang", "", "the language of the program: go")
 		pkg := flags.String("package", "main", "the name of the package of the program")
 		tree := flags.Bool("tree", false, "read the input as a composition tree (docs/COMPOSITION_TREE.md), not a diagram")
+		main := flags.Bool("main", false, "give the program a function main that plays its environment on the console")
+		outputFlag := flags.String("output", "", "semicolon-separated list of the channels the console of -main takes at all times, and says")
 		baseFlag := flags.String("base", "", `directory the REFER paths of a composition tree are resolved against (default: the directory of the tree file, or "." for standard input)`)
 		formal := formalFiles{}
 		flags.Var(formal, "formal", "LANG=FILE: a formal twin of the diagram, the same but for its clauses, written in LANG, such as go or python; repeat it for each language")
@@ -150,6 +165,14 @@ Examples:
 			return nil, languageError{lang: *lang}
 		}
 
+		outputs, err := tools.ParseChannels(*outputFlag)
+		if err != nil {
+			return nil, fmt.Errorf("csdfimplcmd.NewParseOptionsFunc: -output: %w", err)
+		}
+		if len(outputs) > 0 && !*main {
+			return nil, outputsError{}
+		}
+
 		path, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfimplcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
@@ -159,7 +182,7 @@ Examples:
 			base = csdf.BaseDirOf(path)
 		}
 
-		return &Options{Common: commonOpts, Lang: *lang, Package: *pkg, Tree: *tree, Formal: formal, Path: path, Base: base, Bytes: bs}, nil
+		return &Options{Common: commonOpts, Lang: *lang, Package: *pkg, Tree: *tree, Main: *main, Outputs: outputs, Formal: formal, Path: path, Base: base, Bytes: bs}, nil
 	}
 }
 
@@ -173,6 +196,14 @@ func (e languageError) Error() string {
 	return fmt.Sprintf("-lang %s: csdfimpl writes no program in %s yet (only go)", e.lang, e.lang)
 }
 func (languageError) UserFacing() {}
+
+// outputsError says -output is given without -main.
+type outputsError struct{}
+
+func (outputsError) Error() string {
+	return "-output names the outputs of -main, which is not given"
+}
+func (outputsError) UserFacing() {}
 
 // formalFiles are the values of -formal, LANG=FILE, the file by its
 // language.

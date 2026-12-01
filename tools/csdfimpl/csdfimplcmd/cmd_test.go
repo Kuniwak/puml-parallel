@@ -29,6 +29,10 @@ func TestMainPrintsTheProgram(t *testing.T) {
 			args: []string{"-lang", "go", "-tree", "-formal", "go=" + shared + "clocks_go.json", shared + "clocks.json"},
 			want: []string{"func StartClocks() *Party {", "go runClock(p0)", "go runCounter(p1)", "return count < 2"},
 		},
+		"with a main playing the environment on the console, -output its outputs": {
+			args: []string{"-lang", "go", "-tree", "-main", "-output", "out", "-formal", "go=" + shared + "sort/sort.json", shared + "sort/sort.json"},
+			want: []string{"func main() {", "RunConsole(StartSort(), os.Stdin, os.Stdout, os.Stderr", "Decoder[Nat]()", `[]string{"out"}`},
+		},
 		"of a promoted diagram named after its file": {
 			args: []string{"-lang", "go", shared + "library.puml"},
 			want: []string{"func StartLibrary() *Party {", "type Member = map[string]any"},
