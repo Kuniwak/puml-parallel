@@ -29,7 +29,6 @@
         script.onerror = () => reject(new Error("cannot load " + url));
         document.head.appendChild(script);
       }),
-      loadScript: async (text) => (0, eval)(text),
     };
     ns.serveWorker(scope);
     return worker;

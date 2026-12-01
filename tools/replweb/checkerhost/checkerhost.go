@@ -33,6 +33,12 @@ type Host interface {
 	Run(args []string) (Result, error)
 }
 
+// Keyed is a Host serving many checkers, a host of its own each: For is
+// the host of the checker raw, as JSON.
+type Keyed interface {
+	For(raw json.RawMessage) Host
+}
+
 // Find gives the host and the checker it asks with, or false when the page
 // has none, so that its sessions suggest nothing.
 type Find func() (Host, bmc.Checker, bool)
@@ -70,6 +76,9 @@ func CheckerSuggesters(find Find) func(checker json.RawMessage) (animation.Sugge
 			host, _, ok := find()
 			if !ok {
 				return animation.NoSuggesters(d)
+			}
+			if k, ok := host.(Keyed); ok {
+				host = k.For(raw)
 			}
 			return checker.SuggestersIn(Store(host), Runner(host))(d)
 		}, nil

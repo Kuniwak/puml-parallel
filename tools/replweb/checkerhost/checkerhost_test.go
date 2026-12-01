@@ -1,6 +1,7 @@
 package checkerhost_test
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -191,5 +192,42 @@ func TestSuggestersOfACheckerRefuseOneOfBothGlues(t *testing.T) {
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "go_module") {
 		t.Errorf("err = %v, want one naming go_module", err)
+	}
+}
+
+// keyedHost is a fakeHost that serves each checker by a host of its own.
+type keyedHost struct {
+	*fakeHost
+	of map[string]*fakeHost
+}
+
+func (k keyedHost) For(checker json.RawMessage) checkerhost.Host {
+	h := newFakeHost(checkerhost.Result{Stdout: `{"candidates":[]}`})
+	k.of[string(checker)] = h
+	return h
+}
+
+func TestSuggestersOfACheckerAskTheHostOfThatCheckerWhenTheHostIsKeyed(t *testing.T) {
+	// Setup
+	host := keyedHost{newFakeHost(checkerhost.Result{}), map[string]*fakeHost{}}
+	raw := `{"checks":"","go_module":"module"}`
+	factory, err := checkerhost.CheckerSuggesters(func() (checkerhost.Host, bmc.Checker, bool) { return host, testChecker, true })([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	s, _, err := factory(testDiagram())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.Initial()
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(host.ran) != 0 || len(host.of[raw].ran) != 1 || len(host.of[raw].files) != 1 {
+		t.Errorf("ran %v in the page's host and %v in the checker's; want one run in the checker's", host.ran, host.of[raw])
 	}
 }

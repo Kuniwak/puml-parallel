@@ -13,7 +13,8 @@ import (
 // Global finds the host the page sets as globalThis[name] once Python is
 // ready: an object whose checker is the bmc.Checker as JSON,
 // writeFile(path, text) and remove(path) keep files, and run(args) answers
-// the Result as JSON. Without it, or before the page sets it, there is no
+// the Result as JSON, each given last the checker it is asked for, as JSON,
+// when a session names its own (Keyed). Without it, or before the page sets it, there is no
 // host.
 func Global(name string) Find {
 	return func() (Host, bmc.Checker, bool) {
@@ -25,19 +26,36 @@ func Global(name string) Find {
 		if err := json.Unmarshal([]byte(v.Get("checker").String()), &c); err != nil {
 			return nil, bmc.Checker{}, false
 		}
-		return jsHost{v}, c, true
+		return jsHost{v: v}, c, true
 	}
 }
 
-type jsHost struct{ v js.Value }
+// jsHost is the host v, asked for the checker raw, or for its own when raw
+// is empty.
+type jsHost struct {
+	v   js.Value
+	raw string
+}
+
+// For is the host v asked for the checker raw.
+func (h jsHost) For(raw json.RawMessage) Host { return jsHost{v: h.v, raw: string(raw)} }
+
+// call calls the method of h's host with args and, when it is asked for a
+// checker, the checker.
+func (h jsHost) call(method string, args ...any) (js.Value, error) {
+	if h.raw != "" {
+		args = append(args, h.raw)
+	}
+	return call(h.v, method, args...)
+}
 
 func (h jsHost) WriteFile(path string, data []byte) error {
-	_, err := call(h.v, "writeFile", path, string(data))
+	_, err := h.call("writeFile", path, string(data))
 	return err
 }
 
 func (h jsHost) Remove(path string) error {
-	_, err := call(h.v, "remove", path)
+	_, err := h.call("remove", path)
 	return err
 }
 
@@ -46,7 +64,7 @@ func (h jsHost) Run(args []string) (Result, error) {
 	for i, a := range args {
 		words[i] = a
 	}
-	out, err := call(h.v, "run", words)
+	out, err := h.call("run", words)
 	if err != nil {
 		return Result{}, err
 	}

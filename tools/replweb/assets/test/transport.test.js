@@ -28,7 +28,7 @@ const pythonOf = (file) => ({ url: "https://pyodide/", checker: { checks: file }
 // ask, which sends it a message and answers its answer.
 function served() {
   const answers = new Map();
-  const scope = { postMessage: (data) => answers.get(data.id)(data), loadURL: async () => {}, loadScript: async () => {} };
+  const scope = { postMessage: (data) => answers.get(data.id)(data), loadURL: async () => {} };
   serveWorker(scope);
   let next = 0;
   const ask = (kind, body) => new Promise((resolve) => {
@@ -104,32 +104,73 @@ test("a worker answers a kind of message it does not know with an error", async 
   assert.match(answer.error, /nothing/);
 });
 
-test("a worker runs the Go glue with its own wasm_exec.js, and the engine asks the host it sets with the page's checker", async () => {
-  // Setup: the glue's Go runs an empty WebAssembly module and sets the host.
-  const zlib = require("node:zlib");
-  const empty = zlib.gzipSync(Buffer.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0])).toString("base64");
-  const ran = [];
+// emptyWasm is a WebAssembly module of nothing, gzipped in base64.
+const emptyWasm = require("node:zlib").gzipSync(Buffer.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0])).toString("base64");
+
+// fakeGlue is a wasm_exec.js whose Go sets, as gocheck.Serve does, the
+// host globalThis.fakeHosts[name] in the global it is run in, and sets the
+// shims fs and Go of its own there.
+const fakeGlue = (name) => "globalThis.fs = 'the glue\\'s fs'; globalThis.Go = class { constructor() { this.importObject = {}; } " +
+  "run() { globalThis.fakeStarts.n++; globalThis.csdfbmcGo = globalThis.fakeHosts[" + JSON.stringify(name) + "]; } };";
+
+// fakeHost is a host answering run with its name, recording the files
+// written to it.
+function fakeHost(name) {
+  const host = { files: {}, writeFile: (path, text) => { host.files[path] = text; }, remove() {}, run: (args) => JSON.stringify({ code: 0, stdout: name + " " + args.join(" "), stderr: "" }) };
+  return host;
+}
+
+// withFakeGlobals sets the globals a fake glue reads, restored after t.
+function withFakeGlobals(t) {
+  const saved = { Go: globalThis.Go, fs: globalThis.fs };
   globalThis.Go = class EngineGo {};
-  globalThis.fakeHost = { writeFile() {}, remove() {}, run: (args) => { ran.push(args); return '{"code":0,"stdout":"","stderr":""}'; } };
-  const glue = "globalThis.Go = class { constructor() { this.importObject = {}; } run() { globalThis.csdfbmcGo = globalThis.fakeHost; } };";
-  const answers = new Map();
-  const scope = { postMessage: (data) => answers.get(data.id)(data), loadURL: async () => {}, loadScript: async (text) => (0, eval)(text) };
-  serveWorker(scope);
+  globalThis.fs = "the engine's fs";
+  globalThis.fakeHosts = { a: fakeHost("a"), b: fakeHost("b") };
+  globalThis.fakeStarts = { n: 0 };
+  t.after(() => {
+    Object.assign(globalThis, saved);
+    for (const name of ["fakeHosts", "fakeStarts", "csdfbmcGo", "csdfreplChecker"]) delete globalThis[name];
+  });
+}
+
+test("a worker runs the Go glue in a global of its own, leaving the engine's Go and shims as they are", async (t) => {
+  // Setup
+  withFakeGlobals(t);
+  const ask = served();
 
   // Execute
-  const answer = await new Promise((resolve) => {
-    answers.set(0, resolve);
-    scope.onmessage({ data: { id: 0, kind: "go", body: { wasm: empty, glue, checker: { go_module: "module" } } } });
-  });
-  const result = globalThis.csdfreplChecker.run(["next", "d.json", "--initial"]);
+  const answer = await ask("go", { wasm: emptyWasm, glue: fakeGlue("a"), checker: { go_module: "a" } });
+  const result = JSON.parse(globalThis.csdfreplChecker.run(["next", "d.json", "--initial"]));
 
   // Assert
   assert.equal(answer.ok, true, answer.error);
-  assert.deepEqual(ran, [["next", "d.json", "--initial"]]);
-  assert.equal(JSON.parse(result).code, 0);
-  assert.deepEqual(JSON.parse(globalThis.csdfreplChecker.checker), { go_module: "module" });
-  assert.equal(globalThis.Go.name, "EngineGo", "the engine's Go is the worker's Go again");
-  for (const name of ["Go", "fakeHost", "csdfbmcGo", "csdfreplChecker"]) delete globalThis[name];
+  assert.equal(result.stdout, "a next d.json --initial");
+  assert.deepEqual(JSON.parse(globalThis.csdfreplChecker.checker), { go_module: "a" });
+  assert.equal(globalThis.Go.name, "EngineGo");
+  assert.equal(globalThis.fs, "the engine's fs");
+  assert.equal(globalThis.csdfbmcGo, undefined);
+});
+
+test("a worker keeps a host per Go glue, started once, and asks the one of the checker it is asked with", async (t) => {
+  // Setup
+  withFakeGlobals(t);
+  const ask = served();
+  const a = { wasm: emptyWasm, glue: fakeGlue("a"), checker: { go_module: "a" } };
+  const b = { wasm: emptyWasm + " ", glue: fakeGlue("b"), checker: { go_module: "b" } };
+
+  // Execute
+  await ask("go", a);
+  await ask("go", b);
+  await ask("go", a);
+  const checker = globalThis.csdfreplChecker;
+  checker.writeFile("/d.json", "{}", JSON.stringify(b.checker));
+  const answers = [undefined, a.checker, b.checker].map((c) => JSON.parse(checker.run(["next"], c && JSON.stringify(c))).stdout);
+
+  // Assert
+  assert.equal(globalThis.fakeStarts.n, 2);
+  assert.deepEqual(answers, ["a next", "a next", "b next"]);
+  assert.deepEqual(globalThis.fakeHosts.b.files, { "/d.json": "{}" });
+  assert.deepEqual(globalThis.fakeHosts.a.files, {});
 });
 
 test("a transport loads the checker of the page's Go glue through the worker", async () => {

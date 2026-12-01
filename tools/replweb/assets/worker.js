@@ -14,36 +14,77 @@
   }
 
   // runGo runs the WebAssembly wasm with the wasm_exec.js class Go, and
-  // answers globalThis[name], which it sets.
-  async function runGo(Go, wasm, name) {
+  // answers global[name], which it sets in global, the global it runs in.
+  async function runGo(Go, wasm, global, name) {
     const go = new Go();
     const { instance } = await WebAssembly.instantiate(wasm, go.importObject);
     go.run(instance);
-    return globalThis[name];
+    return global[name];
+  }
+
+  // ownGlobal is a global of its own over globalThis: it reads what it was
+  // given, else globalThis's, and keeps what is set in it, so that a
+  // wasm_exec.js run in it (runInOwnGlobal) sets its Go and its shims
+  // (fs, process, ...) there and leaves the engine's as they are.
+  function ownGlobal() {
+    const own = {};
+    return new Proxy(own, {
+      get: (_, key) => (key in own ? own[key] : Reflect.get(globalThis, key)),
+      set: (_, key, value) => { own[key] = value; return true; },
+      has: (_, key) => key in own || key in globalThis,
+    });
+  }
+
+  // runInOwnGlobal runs the script text with globalThis, self and window
+  // read as global.
+  function runInOwnGlobal(text, global) {
+    new Function("globalThis", "self", "window", text)(global, global, global);
   }
 
   // serveWorker answers, in scope, the messages a page's transport
   // (workerTransport) sends: {id, kind, body}, answered {id, ok, value} or
   // {id, ok: false, error}. scope is the worker's global (workerScope) or
   // one standing in for it: its postMessage answers, it is given
-  // onmessage, and loadURL(url) and loadScript(text) run a script. The
+  // onmessage, and loadURL(url) runs the script at url. The
   // kinds are:
   //   engine: starts the engine, the WebAssembly gzipped in base64 body.
   //   send: answers the request JSON body as the engine does.
   //   python: keeps body.files in the Pyodide of body.url, started the
-  //     first time, and sets globalThis.csdfreplChecker, the host the
-  //     engine asks csdfbmc next through (checkerhost.Global), with body's
-  //     checker as the page's own.
+  //     first time, the host of the checkers of Python.
   //   go: runs the Go glue compiled to WebAssembly (body.wasm, gzipped in
-  //     base64) with its own wasm_exec.js (body.glue), and sets
-  //     globalThis.csdfreplChecker to the host it sets (gocheck.Serve), with
-  //     body.checker as the page's own.
-  // The wasm_exec.js of the engine is run before serveWorker, its Go the
-  // engine's.
+  //     base64) with its own wasm_exec.js (body.glue) in a global of its
+  //     own (ownGlobal), once a glue, the host it sets (gocheck.Serve) that
+  //     of the checker body.checker, by its go_module.
+  // Either sets globalThis.csdfreplChecker, through which the engine asks
+  // csdfbmc next (checkerhost.Global): it asks the host of the checker its
+  // methods are given last, as JSON (checkerhost.Keyed), else of the
+  // checker first loaded, which is its checker. The wasm_exec.js of the
+  // engine is run before serveWorker, its Go the engine's.
   function serveWorker(scope) {
     const EngineGo = globalThis.Go;
     let engine = null;
     const pyodides = new Map();
+    // glues are the hosts of the Go glues started, by their WebAssembly.
+    const glues = new Map();
+    // hosts are the hosts of the checkers, by hostKey.
+    const hosts = new Map();
+    const hostKey = (checker) => (checker.go_module ? "go " + checker.go_module : "python");
+    let first = null;
+    const hostOf = (checker) => hosts.get(checker ? hostKey(JSON.parse(checker)) : first);
+
+    // keep keeps host as the host of checker, setting csdfreplChecker the
+    // first time.
+    function keep(checker, host) {
+      hosts.set(hostKey(checker), host);
+      if (first !== null) return;
+      first = hostKey(checker);
+      globalThis.csdfreplChecker = {
+        checker: JSON.stringify(checker),
+        writeFile: (path, text, c) => hostOf(c).writeFile(path, text),
+        remove: (path, c) => hostOf(c).remove(path),
+        run: (args, c) => hostOf(c).run(args),
+      };
+    }
 
     async function startPyodide(python) {
       if (!globalThis.loadPyodide) await scope.loadURL(python.url + "pyodide.js");
@@ -62,8 +103,7 @@
       const inprocess = py.pyimport("csdfbmc.inprocess");
       const sessions = inprocess.Sessions(py.pyimport("csdfbmc.next").explorer_of);
       const run = (args) => inprocess.run(args, sessions);
-      globalThis.csdfreplChecker = {
-        checker: JSON.stringify(python.checker),
+      keep(python.checker, {
         writeFile,
         remove: (path) => py.FS.unlink(path),
         run: (args) => {
@@ -72,12 +112,18 @@
           result.destroy();
           return JSON.stringify({ code, stdout, stderr });
         },
-      };
+      });
       return { writeFile };
     }
 
+    async function startGlue(go) {
+      const global = ownGlobal();
+      runInOwnGlobal(go.glue, global);
+      return runGo(global.Go, await gunzipBase64(go.wasm), global, "csdfbmcGo");
+    }
+
     const kinds = {
-      engine: async (wasm) => { engine = await runGo(EngineGo, await gunzipBase64(wasm), "csdfreplEngine"); },
+      engine: async (wasm) => { engine = await runGo(EngineGo, await gunzipBase64(wasm), globalThis, "csdfreplEngine"); },
       send: (request) => engine.handle(request),
       python: async (python) => {
         if (!pyodides.has(python.url)) pyodides.set(python.url, startPyodide(python));
@@ -85,12 +131,8 @@
         for (const [path, text] of Object.entries(python.files)) writeFile(path, text);
       },
       go: async (go) => {
-        await scope.loadScript(go.glue);
-        const GlueGo = globalThis.Go;
-        globalThis.Go = EngineGo;
-        const host = await runGo(GlueGo, await gunzipBase64(go.wasm), "csdfbmcGo");
-        const { writeFile, remove, run } = host;
-        globalThis.csdfreplChecker = { checker: JSON.stringify(go.checker), writeFile, remove, run };
+        if (!glues.has(go.wasm)) glues.set(go.wasm, startGlue(go));
+        keep(go.checker, await glues.get(go.wasm));
       },
     };
 
@@ -108,12 +150,10 @@
   // workerScope is the scope serveWorker serves in a Web Worker whose
   // global is self.
   function workerScope(self) {
-    const loadURL = async (url) => self.importScripts(url);
     return {
       postMessage: (data) => self.postMessage(data),
       set onmessage(f) { self.onmessage = f; },
-      loadURL,
-      loadScript: (text) => loadURL(URL.createObjectURL(new Blob([text], { type: "text/javascript" }))),
+      loadURL: async (url) => self.importScripts(url),
     };
   }
 
