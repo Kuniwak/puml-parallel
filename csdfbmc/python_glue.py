@@ -25,7 +25,7 @@ import re
 from dataclasses import dataclass
 from typing import Callable
 
-from csdfbmc.formal import FORMAL_GLOBALS, free_names, tells_apart
+from csdfbmc.formal import FORMAL_GLOBALS, definitions, free_names, tells_apart
 from csdfbmc.protocol import atom_handler, atom_text
 from csdfbmc.checks import PurityError, check_pure
 from csdfbmc.values import at, freeze
@@ -40,8 +40,13 @@ class Glue:
 
     def __init__(self, defs: list[str]):
         self.globals = dict(FORMAL_GLOBALS, at=at)
+        trees = []
         for path in defs:
             self.globals.update(_load_defs(path))
+            with open(path, encoding="utf-8") as f:
+                trees.append(ast.parse(f.read(), filename=path))
+        # The definitions, which the symmetric request reads.
+        self.defs = definitions(trees)
         self._compiled: dict[str, object] = {}
 
     def _eval(self, source: str, binding: dict):
@@ -63,7 +68,7 @@ class Glue:
         ranging over them and maps keyed by them, or None."""
         source, names = _atom_source(atom)
         found = tells_apart(ast.parse(source, mode="eval"), {names[i] for i in params}, {names[i] for i in maps},
-                            [frozenset(g) for g in groups])
+                            [frozenset(g) for g in groups], self.defs)
         if found is None:
             return None
         return re.sub(rf"{_HOLE}(\d+)", r"argument \1", found[1]) + ", so the IDs are not interchangeable"

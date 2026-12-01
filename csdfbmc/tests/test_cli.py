@@ -5,6 +5,7 @@ import json
 import os
 import shlex
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stderr
 
@@ -187,6 +188,28 @@ class ReductionCommandTest(unittest.TestCase):
         # Assert
         self.assertEqual(2, code)
         self.assertIn("argument 0 is ordered", err)
+
+    def test_symmetry_accepts_ordering_what_a_definition_counts_of_an_id(self):
+        # Setup: the definition reads the ID but gives a count, which min
+        # orders; it is read, and tells no IDs apart.
+        from csdfbmc.tests.test_por import CLOSE, OPEN, ONE_WAY
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        defs = os.path.join(d.name, "defs.py")
+        with open(defs, "w", encoding="utf-8") as f:
+            f.write('def spare(m, k):\n    return 3 - sum(r["cnt"] for r in m.values() if k in m)\n')
+        close = dict(CLOSE, guard=CLOSE["guard"] + [atom("min((2, spare($m, $k))) >= 0")])
+        checks = 'TYPES = {"k": ["a", "b", "c"]}\nSYMMETRIC = ["k"]\n'
+        glue = ("--evaluator-module", f"csdfbmc.python_glue {shlex.quote(defs)}")
+
+        # Execute
+        _, full, _ = walk(self, *glue, d=dict(ONE_WAY, edges=[OPEN, close]), checks=checks)
+        code, reduced, err = walk(self, *glue, "--symmetry", d=dict(ONE_WAY, edges=[OPEN, close]), checks=checks)
+
+        # Assert
+        self.assertEqual(1, code, err)
+        self.assertLess(int(reduced.splitlines()[0].split()[1]), int(full.splitlines()[0].split()[1]))
+        self.assertEqual(full.splitlines()[1].split(" ×")[0], reduced.splitlines()[2].split(" ×")[0])
 
     def test_symmetry_refused_during_the_walk_reports_no_finding(self):
         # Setup: only an atom puts an ID in last, which the walk meets.

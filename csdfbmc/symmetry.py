@@ -309,8 +309,10 @@ def module_tells_apart(checks: Checks, params: set[str], maps: set[str], groups:
     refused: nothing could be read of it."""
     if not checks.sources:
         raise ValueError("--symmetry reads the checks module to check SYMMETRIC, and none was given as source")
-    for path, source in checks.sources:
-        found = formal.tells_apart(ast.parse(source, filename=path), params, maps, groups)
+    trees = [(path, ast.parse(source, filename=path)) for path, source in checks.sources]
+    defs = formal.definitions(tree for _, tree in trees)
+    for path, tree in trees:
+        found = formal.tells_apart(tree, params, maps, groups, defs)
         if found is not None:
             line, how = found
             return f"{path}:{line}: {how}, so the IDs are not interchangeable"
