@@ -68,9 +68,9 @@ func nats(lo, hi int) []core.Value {
 	return out
 }
 
-func TestTheSieveSaysThePrimesOfTheNumbersItIsGivenInOrder(t *testing.T) {
+func TestTheSieveSaysThePrimesOfTheNumbersItIsGivenInOrderAndTerminatesOnceTheyEnd(t *testing.T) {
 	// Execute: 2 to 30 into a sieve of four cells, which says the first
-	// four primes and drops what passes its last cell.
+	// four primes and drops what passes its last cell, then their end.
 	out := runExample(t, "sieve", `package main
 
 import "fmt"
@@ -80,24 +80,30 @@ type Nat = int
 func main() {
 	env := StartSystem()
 	next, primes := 2, []any{}
-	for len(primes) < 4 {
-		offers := []Offer{{Channel: "prime", Fields: []Field{Any}}}
-		if next <= 30 {
+	for {
+		offers := []Offer{{Channel: "prime", Fields: []Field{Any}}, {Channel: Tick}}
+		switch {
+		case next <= 30:
 			offers = append(offers, Offer{Channel: "c1", Fields: []Field{Is(next)}})
+		case next == 31:
+			offers = append(offers, Offer{Channel: "e1"})
 		}
 		i, vs := env.Choose(offers...)
-		if i == 0 {
+		switch i {
+		case 0:
 			primes = append(primes, vs[0])
-		} else {
+		case 1:
+			fmt.Println(append(primes, Tick)...)
+			return
+		default:
 			next++
 		}
 	}
-	fmt.Println(primes...)
 }
 `)
 
 	// Assert
-	if got, want := strings.TrimSpace(out), "2 3 5 7"; got != want {
+	if got, want := strings.TrimSpace(out), "2 3 5 7 ✓"; got != want {
 		t.Errorf("want %q, got %q", want, got)
 	}
 }
@@ -117,7 +123,8 @@ func TestTheSieveRefinesItsDiagrams(t *testing.T) {
 	for _, n := range nats(2, 5) {
 		offers = append(offers, `{Channel: "c1", Fields: []Field{Is(`+fmt.Sprint(n)+`)}}`)
 	}
-	driver := randomDriver("StartSystem", "type Nat = int", append(offers, `{Channel: "prime", Fields: []Field{Any}}`)...)
+	driver := randomDriver("StartSystem", "type Nat = int", append(offers,
+		`{Channel: "prime", Fields: []Field{Any}}`, `{Channel: "e1"}`, `{Channel: Tick}`)...)
 	assertRunsAreTracesOf(t, spec, []string{"c1.2", "prime.2", "c1.4", "prime.4"}, "prime.", func() string {
 		return runExample(t, "sieve", driver)
 	})

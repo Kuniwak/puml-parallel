@@ -1881,7 +1881,12 @@ channel and the value of each field in JSON, read into the Go type of the
 field, or `_` for any value: `s1 9`, `why 1 _`. A line it cannot read is
 said on the standard error and skipped, and a line whose event does not
 happen yet is waited for, the outputs going on meanwhile. Only a channel
-no hiding hides is taken. `examples/impl` holds Hoare's sieve and a
+no hiding hides is taken. The console does not end the program when its
+input does: a program meant to end takes an event saying so and
+terminates, as the sorting pipeline's `f1` and the sieve's `e1` do. Once
+the input has ended and nothing can happen any more, the program is
+deadlocked, STOP, and Go says so: `fatal error: all goroutines are asleep -
+deadlock!`, exit status 2. `examples/impl` holds Hoare's sieve and a
 sorting pipeline, whose diagrams write their atoms in Go:
 
 ```console
