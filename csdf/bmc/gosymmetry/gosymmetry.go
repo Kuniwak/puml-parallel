@@ -26,7 +26,7 @@ var (
 	// itself, whose length is its spelling's).
 	counting = []string{"Len", "Sum", "Abs", "Count", "Any", "All", "Eq", "Ne", "In", "Subset", "At", "Truthy",
 		"IsNone", "IsBool", "IsInt", "IsFloat", "IsStr", "IsTuple", "IsSet", "IsMap", "IsInstance",
-		"Int", "Bool", "Float", "Range", "Str", "len", "cap", "int", "int64", "float64", "bool"}
+		"Int", "Bool", "Float", "Range", "Str", "at", "len", "cap", "int", "int64", "float64", "bool"}
 	// building give a collection of what they are given holds; keeping
 	// those of them that give the elements of their first argument.
 	building = []string{"Tup", "SetOf", "Dict", "With", "Merge", "Without", "Union", "Intersect", "Minus", "Slice", "Iter",
