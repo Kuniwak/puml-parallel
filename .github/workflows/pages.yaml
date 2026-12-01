@@ -2,7 +2,8 @@ name: Pages
 
 # Publishes the tutorial csdftutor writes of docs/tutorial, and the web
 # animator pages csdfreplweb writes of the examples it links to, to GitHub
-# Pages. The pages are built here and are not committed.
+# Pages, every diagram drawn by csdflayout and csdfsvg. The pages are built
+# here and are not committed.
 on:
   push:
     branches: master
@@ -20,11 +21,6 @@ jobs:
     permissions:
       contents: read
 
-    env:
-      PLANTUML_VERSION: '1.2026.9'
-      # The digest GitHub publishes for plantuml-1.2026.9.jar in that release.
-      PLANTUML_SHA256: aa4a1d06f8911c4b842beff4828dd955be431692b631a312d04c0e9fab9581de
-
     steps:
       - name: Checkout code
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -35,42 +31,6 @@ jobs:
         uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
         with:
           go-version-file: go.mod
-
-      - name: Set up Java
-        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      # Laying out a drawing needs Graphviz, and measuring its Japanese
-      # labels a font that has their glyphs.
-      - name: Install Graphviz and a Japanese font
-        run: sudo apt-get install -y --no-install-recommends graphviz fonts-noto-cjk
-
-      - name: Cache PlantUML
-        id: plantuml-cache
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
-        with:
-          path: ~/.cache/plantuml
-          key: plantuml-${{ env.PLANTUML_VERSION }}-${{ env.PLANTUML_SHA256 }}
-
-      - name: Download PlantUML
-        if: steps.plantuml-cache.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          mkdir -p ~/.cache/plantuml
-          curl -fsSL --retry 3 --max-time 120 -o ~/.cache/plantuml/plantuml.jar \
-            "https://github.com/plantuml/plantuml/releases/download/v${PLANTUML_VERSION}/plantuml-${PLANTUML_VERSION}.jar"
-
-      - name: Verify PlantUML and put it on PATH
-        run: |
-          set -euo pipefail
-          echo "${PLANTUML_SHA256}  ${HOME}/.cache/plantuml/plantuml.jar" | sha256sum -c -
-          mkdir -p ~/.local/bin
-          printf '#!/bin/sh\nexec java -Djava.awt.headless=true -jar "%s" "$@"\n' \
-            "${HOME}/.cache/plantuml/plantuml.jar" > ~/.local/bin/plantuml
-          chmod +x ~/.local/bin/plantuml
-          echo "${HOME}/.local/bin" >> "$GITHUB_PATH"
 
       # The pages and their index; the script writes the same site locally.
       - name: Write the pages
