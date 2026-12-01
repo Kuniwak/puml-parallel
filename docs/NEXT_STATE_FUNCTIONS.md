@@ -95,9 +95,13 @@ with v₁ … vₙ the process's state variables in declaration order. The
 sent fields the function gives are not declared: they are exactly the
 sent fields of the event that name no state variable (Fields), in the
 order of the event. A composing tool writes only the `@apply(…)` form.
-An author writes only the name: an `@apply` written by hand in a
-diagram is refused, so an author has one spelling and the tools read
-their own form only in a CSDF a tool wrote. The full form a tool writes
+An author writes only the name. The internal forms (`@apply`,
+`@inputs`, `@promote_inputs` and the other next-state terms) are
+accepted only in a CSDF carrying a `' CSDF-POST-MODE` directive, which
+every tool writes in its output in either mode; elsewhere they are
+refused. An author chooses the mode by the option and writes neither the
+directive nor the internal forms, so an author has one spelling, and
+whether a file holds the internal forms is told by a directive (P12). The full form a tool writes
 carries the declarations of the function (below):
 
 ```
@@ -139,7 +143,8 @@ the guard conjunct `@inputs(G; a₁, …, aₙ; f₁, …, fₖ)`, a₁ … aₙ
 state variables in declaration order and fᵢ the edge's name of the
 field at position pᵢ, its meaning (Input
 functions). As with `@apply`, an author writes the directive, never
-`@inputs`, which is refused in a diagram; a composing tool writes the
+`@inputs`, which is refused outside a CSDF carrying `CSDF-POST-MODE`
+(above); a composing tool writes the
 `@inputs` form into the guards of the CSDF it outputs and reads it back.
 The tools read its function name, its inputs and its fields as free
 names (P2) and rename them like any name (P3), as a renaming apart, a
@@ -261,6 +266,10 @@ the step and a valuation s of the sent fields the term gives.
 | `@promote(T; m, k)` | csdfpromote | the local state variables of instance k, read from m[k], by T's names, and T's other inputs | per result (x′, s) of T, the map m′ that is m with m′[k] := 〈target, x′〉, and s; the empty list when k ∉ dom m or m[k] is not at the edge's source |
 | `@create(T; m, k)` | csdfpromote, for a creation edge | T's inputs, none of them local state | per result, m′ = m ∪ {k ↦ 〈target, x′〉}; the empty list when k ∈ dom m |
 | `@remove(m, k)` | csdfpromote, for a deletion edge | none | the one result m′ = m ⩤ {k}; the empty list when k ∉ dom m or m[k] is not at the edge's source |
+
+An `@inputs` on a field that `@hide` hides stays in the guard: the `tau`
+takes a value of the field among the valuations G returns, and the guard
+filters it as before.
 
 What a map holds and what reads it are those of predicate mode
 (docs/PROMOTION.md, Expansion and Observations):
@@ -607,10 +616,8 @@ Language-neutral, reading the diagrams and the names only:
   reported as the composing tool refuses it (Input functions);
 - mixed modes: two diagrams, or a diagram and the option, recording
   different post modes; a post that is not a name in next-state-func
-  mode; an `@apply` or `@inputs` written by hand. A diagram is
-  hand-written unless it carries the `auto-generated-by:` line every
-  composing tool writes (tools/generatedby.go); the tools read
-  `@apply` and `@inputs` only in a CSDF carrying it;
+  mode; an internal form (`@apply`, `@inputs`, `@promote_inputs`, …)
+  in a file carrying no `' CSDF-POST-MODE` directive (Grammar);
 - the names against the diagram: `CSDF-UNCHANGED` and `CSDF-COPIES`
   naming a variable the diagram has not or a function no edge names;
   `CSDF-INPUTS` naming a channel no edge carries or a position that is
