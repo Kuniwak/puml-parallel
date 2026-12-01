@@ -27,7 +27,6 @@
     const part = (...args) => ctx.part(...args);
     const renderControls = (...args) => ctx.renderControls(...args);
     const t = (...args) => ctx.t(...args);
-    app.diagramRenders = 0;
 
     // renderLegend shows what each mark on the drawing means, by a small
     // sample of the mark.
@@ -186,10 +185,7 @@
       for (const link of linksOf(tr)) if (!still.has(link)) link.classList.remove("csdf-choosable");
     }
 
-    // renderDiagram marks the whole drawing again, counting how many times
-    // in app.diagramRenders.
     function renderDiagram() {
-      app.diagramRenders++;
       for (const mark of marks) {
         for (const node of part("diagram").querySelectorAll("." + mark)) node.classList.remove(mark);
       }
