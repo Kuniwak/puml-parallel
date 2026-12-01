@@ -98,8 +98,8 @@ def _watch(by: float | None) -> None:
     handler would run in the main thread only between its bytecodes: a
     SIGTERM landing just before the thread blocks in SemLock.acquire, past
     sem_trywait, would leave it asleep in sem_wait, and the pool waiting
-    for it, forever. Glue commands started later start with it blocked
-    too; the worker ends them by SIGKILL or by closing their input.
+    for it, forever. A worker starts its glue before (_start), so that
+    the glue does not start with SIGTERM blocked.
 
     With a deadline by, a time.time(), a worker still running then says
     its pid and writes every thread's traceback to its standard error
@@ -110,7 +110,7 @@ def _watch(by: float | None) -> None:
         _past(by)
 
 
-def _waited(end: Callable) -> None:
+def _waited(end: Callable[[int, object], None]) -> None:
     """Waits for SIGTERM, then ends the worker by end."""
     end(signal.sigwait({signal.SIGTERM}), None)
 
@@ -125,13 +125,15 @@ def _start(a: argparse.Namespace, by: float | None) -> None:
     # it (csdfbmc.stopping), and leaving it stops the workers. One killed
     # before this holds no lock: it takes one only for its first task.
     os.setsid()
-    # The pool stops a worker with SIGTERM: it ends at once (_ended).
-    _watch(by)
     try:
         _explorer = cli.explorer(a, *_stack.enter_context(cli.opened(a)))
         _index = {id(e): i for i, e in enumerate(_explorer.d.edges)}
     except Exception as e:  # noqa: BLE001 - passed on to the walk
         _failed = e
+    # The pool stops a worker with SIGTERM: it ends at once (_watch). Its
+    # glue started first, with SIGTERM as without workers; one stopped
+    # before ends by SIGTERM's default, its glue with its input.
+    _watch(by)
 
 
 def _in_worker(work: Callable, arg):
