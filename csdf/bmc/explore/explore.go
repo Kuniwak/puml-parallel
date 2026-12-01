@@ -322,14 +322,16 @@ func (w *walk) before(sid string, vars []*value.Value, params map[string]*value.
 }
 
 // binding is what a ghost update or an invariant reads: the ghosts by name
-// and before.
+// and before, but the variables left out, which none reads.
 func (w *walk) binding(before map[string]*value.Value, ghosts []*value.Value) glue.Binding {
 	b := make(glue.Binding, len(before)+len(ghosts))
 	for i, g := range w.checks.Ghosts {
 		b[g.Name] = ghosts[i]
 	}
 	for n, v := range before {
-		b[n] = visible(v, nil)
+		if v.Kind() != value.KindLeftOut {
+			b[n] = visible(v, nil)
+		}
 	}
 	return b
 }
