@@ -153,7 +153,15 @@
       ]);
       if (blocked) button.disabled = true;
       const formal = details ? formalClauses(["guard", "post"], tr, written) : null;
-      return formal ? el("div", { class: "choice-item" }, [button, formal]) : button;
+      const item = formal ? el("div", { class: "choice-item" }, [button, formal]) : button;
+      item.dataset.transition = String(tr.index);
+      return item;
+    }
+
+    // redrawChoice draws again where the list shows tr, leaving the rest of
+    // the list, and the groups the user opened or closed, as they are.
+    function redrawChoice(tr) {
+      for (const item of part("controls").querySelectorAll('[data-transition="' + tr.index + '"]')) item.replaceWith(choiceButton(tr));
     }
 
     function hover(tr) {
@@ -460,7 +468,7 @@
       root.appendChild(list);
     }
 
-    return { setTab, determinedValue, errorBox, renderControls, tabBar, choiceButton, hover, takesMove, matchesText, moveName, groupTransitions, renderGroupedTransitions, groupBox, renderTransitionGroups, renderValueForm, stepBar, renderValueChoices, valueProblem, varLabel, renderValueDetails, renderSuggestions };
+    return { setTab, determinedValue, errorBox, renderControls, tabBar, choiceButton, redrawChoice, hover, takesMove, matchesText, moveName, groupTransitions, renderGroupedTransitions, groupBox, renderTransitionGroups, renderValueForm, stepBar, renderValueChoices, valueProblem, varLabel, renderValueDetails, renderSuggestions };
   }
 
   ns.createControls = createControls;

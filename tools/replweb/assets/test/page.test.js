@@ -175,6 +175,41 @@ test("a promoted diagram offers its blocks and groups the transitions by family"
   assert.deepEqual([...page.doc.querySelectorAll("[data-part=controls] .groups > details.group > summary")].map((s) => s.firstChild.textContent), ["users"]);
 });
 
+// checkerSayingNone is a Pyodide whose csdfbmc next suggests {} to start
+// with and, after a while, no values after any transition.
+function checkerSayingNone(w) {
+  w.loadPyodide = async () => ({
+    FS: { mkdirTree() {}, writeFile() {}, chdir() {}, unlink() {} },
+    pyimport(name) {
+      if (name === "sys") return { path: { insert() {} } };
+      if (name === "csdfbmc.inprocess") {
+        return { Sessions: () => ({}), run: (args) => {
+          const initial = args.includes("--initial");
+          const until = Date.now() + (initial ? 0 : 20);
+          while (Date.now() < until);
+          const candidates = initial ? [{ params: {}, values: [{}] }] : [];
+          return { toJs: () => [0, JSON.stringify({ candidates }), ""], destroy() {} };
+        } };
+      }
+      return { explorer_of: null };
+    },
+    toPy: (x) => x,
+  });
+}
+
+test("a group of the list the user opened stays as it is while the checker tells which transitions admit no values", async () => {
+  const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg", {
+    args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"], beforeParse: checkerSayingNone,
+  });
+  await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
+  page.byId("suggestion-0").click();
+  const groups = "[data-part=controls] .groups > details.group > summary";
+  await waitFor(() => page.doc.querySelector(groups), "the list of transitions", { window: page.window });
+  const summary = page.doc.querySelector(groups);
+  await waitFor(() => page.doc.querySelector("[data-part=controls] button.choice.blocked"), "a transition told to admit no values", { window: page.window });
+  assert.equal(summary.isConnected, true);
+});
+
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
   args: ["-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
 }];
