@@ -1,6 +1,6 @@
 //go:build js && wasm
 
-package pyhost
+package checkerhost
 
 import (
 	"encoding/json"

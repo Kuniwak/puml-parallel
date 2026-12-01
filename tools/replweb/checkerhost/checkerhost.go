@@ -1,8 +1,9 @@
-// Package pyhost suggests values through Python running in the page
-// (csdfreplweb -checks): the engine asks csdfbmc next, run in that
-// interpreter (csdfbmc.inprocess), as a terminal REPL asks the csdfbmc
-// process (bmc.RunCsdfbmc).
-package pyhost
+// Package checkerhost suggests values through the checker running in the
+// page (csdfreplweb -checks, or the Go glue): the engine asks csdfbmc next,
+// run in Python (csdfbmc.inprocess) or in the Go glue compiled to
+// WebAssembly (gocheck.Host), as a terminal REPL asks the csdfbmc process
+// (bmc.RunCsdfbmc).
+package checkerhost
 
 import (
 	"encoding/json"
@@ -60,7 +61,7 @@ func CheckerSuggesters(find Find) func(checker json.RawMessage) (animation.Sugge
 	return func(raw json.RawMessage) (animation.SuggesterFactory, error) {
 		var checker bmc.Checker
 		if err := json.Unmarshal(raw, &checker); err != nil {
-			return nil, fmt.Errorf("pyhost.CheckerSuggesters: the checker of the session: %w", err)
+			return nil, fmt.Errorf("checkerhost.CheckerSuggesters: the checker of the session: %w", err)
 		}
 		return func(d *core.Diagram) (animation.Suggester, func(), error) {
 			host, _, ok := find()
@@ -77,7 +78,7 @@ func Store(host Host) bmc.Store {
 	return func(raw []byte) (string, func(), error) {
 		path := fmt.Sprintf("%s/diagram-%d.json", Dir, stored.Add(1))
 		if err := host.WriteFile(path, raw); err != nil {
-			return "", nil, fmt.Errorf("pyhost.Store: %w", err)
+			return "", nil, fmt.Errorf("checkerhost.Store: %w", err)
 		}
 		return path, func() { _ = host.Remove(path) }, nil
 	}
@@ -89,14 +90,14 @@ func Runner(host Host) bmc.Runner {
 	return func(args []string) ([]byte, error) {
 		r, err := host.Run(args)
 		if err != nil {
-			return nil, fmt.Errorf("pyhost.Runner: %w", err)
+			return nil, fmt.Errorf("checkerhost.Runner: %w", err)
 		}
 		if r.Code != 0 {
 			msg := strings.TrimSpace(r.Stderr)
 			if msg == "" {
 				msg = fmt.Sprintf("csdfbmc exited %d", r.Code)
 			}
-			return nil, fmt.Errorf("pyhost.Runner: %s", msg)
+			return nil, fmt.Errorf("checkerhost.Runner: %s", msg)
 		}
 		return []byte(r.Stdout), nil
 	}

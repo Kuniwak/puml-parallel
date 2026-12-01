@@ -32,7 +32,7 @@
   //   send: answers the request JSON body as the engine does.
   //   python: keeps body.files in the Pyodide of body.url, started the
   //     first time, and sets globalThis.csdfreplChecker, the host the
-  //     engine asks csdfbmc next through (pyhost.Global), with body's
+  //     engine asks csdfbmc next through (checkerhost.Global), with body's
   //     checker as the page's own.
   //   go: runs the Go glue compiled to WebAssembly (body.wasm, gzipped in
   //     base64) with its own wasm_exec.js (body.glue), and sets
