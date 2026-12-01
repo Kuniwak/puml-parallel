@@ -76,6 +76,30 @@ func TestNewParseOptionsFunc(t *testing.T) {
 	}
 }
 
+func TestNewParseOptionsFuncTakesTheRenderer(t *testing.T) {
+	for args, want := range map[string]string{"": RendererPlantUML, "plantuml": RendererPlantUML, "csdfsvg": RendererCSDF} {
+		t.Run(args, func(t *testing.T) {
+			argv := []string{"d.puml"}
+			if args != "" {
+				argv = []string{"-renderer", args, "d.puml"}
+			}
+			opts, err := NewParseOptionsFunc()(argv, cli.SpyProcInout().New())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if opts.Renderer != want {
+				t.Errorf("Renderer = %q, want %q", opts.Renderer, want)
+			}
+		})
+	}
+}
+
+func TestNewParseOptionsFuncRefusesARendererItDoesNotKnow(t *testing.T) {
+	if _, err := NewParseOptionsFunc()([]string{"-renderer", "graphviz", "d.puml"}, cli.SpyProcInout().New()); err == nil {
+		t.Error("want an error, got nil")
+	}
+}
+
 func TestNewParseOptionsFuncTakesHelp(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()

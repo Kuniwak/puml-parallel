@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v10/cli"
+	"github.com/Kuniwak/puml-parallel/v10/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -51,5 +52,21 @@ func TestNewParseOptionsFunc(t *testing.T) {
 				t.Errorf("exec mismatch (-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestNewParseOptionsFuncTakesTheRenderer(t *testing.T) {
+	opts, err := NewParseOptionsFunc()([]string{"-renderer", "csdfsvg", "s.json"}, cli.SpyProcInout().New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opts.Renderer != csdfreplwebcmd.RendererCSDF {
+		t.Errorf("Renderer = %q", opts.Renderer)
+	}
+	if opts, _ := NewParseOptionsFunc()([]string{"s.json"}, cli.SpyProcInout().New()); opts.Renderer != csdfreplwebcmd.RendererPlantUML {
+		t.Errorf("Renderer = %q, want plantuml by default", opts.Renderer)
+	}
+	if _, err := NewParseOptionsFunc()([]string{"-renderer", "graphviz", "s.json"}, cli.SpyProcInout().New()); err == nil {
+		t.Error("want an error for an unknown renderer")
 	}
 }

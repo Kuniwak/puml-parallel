@@ -58,6 +58,31 @@ func TestMainWritesThePageOfTheDiagram(t *testing.T) {
 	}
 }
 
+func TestMainDrawsTheDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
+	// Setup
+	spy := cli.SpyProcInout()
+	render := func([]string, string, []byte) ([]byte, error) {
+		t.Error("PlantUML ran")
+		return nil, errors.New("no PlantUML")
+	}
+	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/promote/OPENCLOSE.puml", PumlExec: []string{"plantuml"}, Renderer: RendererCSDF}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := spy.Stdout.String()
+	if !strings.Contains(out, `class=\"link\"`) && !strings.Contains(out, `class="link"`) {
+		t.Error("the page holds no drawing of csdfsvg")
+	}
+	if !strings.Contains(out, `"start":"`) || !strings.Contains(out, `"families":{`) {
+		t.Error("the page does not highlight the drawing of csdfsvg")
+	}
+}
+
 // fakePromotionSVG is a drawing of MEMBERS.puml whose block draws the local
 // state memActive.
 const fakePromotionSVG = `<svg xmlns="http://www.w3.org/2000/svg"><g class="entity" data-qualified-name="running.runningMembers.memActive" id="ent0004"><rect/></g></svg>`
