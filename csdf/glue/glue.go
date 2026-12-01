@@ -181,7 +181,7 @@ func (c *Client) Symmetric(atom clause.AtomWire, params, maps []int, h Holding[i
 // whose hello does not list module_symmetric, or that answered with one.
 func (c *Client) ModuleSymmetric(names, maps []string, h Holding[string], groups [][]string) (string, error) {
 	if !c.Supports("module_symmetric") {
-		return "", errors.New("glue.Client.ModuleSymmetric: the glue does not answer module_symmetric")
+		return "", fmt.Errorf("glue.Client.ModuleSymmetric: %s does not answer module_symmetric", c.named())
 	}
 	why, err := c.symmetric(h.into(map[string]any{"op": "module_symmetric", "names": names, "maps": maps, "groups": groups}))
 	if err != nil {
