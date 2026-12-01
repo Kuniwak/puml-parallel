@@ -118,22 +118,20 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 	if err := m.checkExists(); err != nil {
 		return nil, err
 	}
-	w := walkOver(m, checks, side, opts, typeSet{types: checks.Types})
+	var left []string
+	if opts.Cone {
+		var err error
+		if left, err = leftOut(m, checks); err != nil {
+			return nil, err
+		}
+	}
+	w := walkOver(m, checks, side, opts, typeSet{types: checks.Types}, setOf(left))
+	w.result.LeftOut = left
 	if err := w.checkLiterals(); err != nil {
 		return nil, err
 	}
 	if err := checkEnvironment(checks.Environment, opts.Env); err != nil {
 		return nil, err
-	}
-	if opts.Cone {
-		out, err := leftOut(m, checks)
-		if err != nil {
-			return nil, err
-		}
-		w.result.LeftOut = out
-		for _, x := range out {
-			w.leftOut[x] = true
-		}
 	}
 	if opts.POR {
 		po, err := newPartialOrder(m, checks)
@@ -145,14 +143,23 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 	return w, nil
 }
 
-// walkOver is the walk of m over the values of ts, unchecked.
-func walkOver(m *Model, checks glue.Checks, side Side, opts Options, ts typeSet) *walk {
+// walkOver is the walk of m over the values of ts, unchecked, keeping the
+// variables of leftOut at value.LeftOut.
+func walkOver(m *Model, checks glue.Checks, side Side, opts Options, ts typeSet, leftOut map[string]bool) *walk {
 	updated := ghostEvents(checks)
 	ev := &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, opts.Env, ts.carrier, m.seen), carrier: ts.carrier, familyAt: m.familyAt}
 	return &walk{
 		m: m, side: side, checks: checks, max: opts.MaxStates, updated: updated, env: opts.Env, types: ts, ev: ev,
-		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()), leftOut: map[string]bool{},
+		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()), leftOut: leftOut,
 	}
+}
+
+func setOf(names []string) map[string]bool {
+	out := make(map[string]bool, len(names))
+	for _, n := range names {
+		out[n] = true
+	}
+	return out
 }
 
 // ghostEvents are the events on which checks updates a ghost.
@@ -489,8 +496,7 @@ func (w *walk) boundWitness(s value.State) (string, error) {
 		return "", nil
 	}
 	if w.wider == nil {
-		w.wider = walkOver(w.m, w.checks, w.side, Options{MaxStates: w.max, Env: w.env}, typeSet{types: w.checks.Types, wide: true})
-		w.wider.leftOut = w.leftOut
+		w.wider = walkOver(w.m, w.checks, w.side, Options{MaxStates: w.max, Env: w.env}, typeSet{types: w.checks.Types, wide: true}, w.leftOut)
 	}
 	ends, err := w.wider.canEnd(s)
 	if err != nil {
