@@ -54,7 +54,13 @@ func TestDecodeInReadsAValueAsTheMemberWithTheSameEncoding(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got, err := DecodeIn(c.values, []byte(c.text))
+			// Setup
+			data := []byte(c.text)
+
+			// Execute
+			got, err := DecodeIn(c.values, data)
+
+			// Assert
 			if err != nil || !Equal(got, c.want) || got.Kind() != c.want.Kind() {
 				t.Errorf("DecodeIn(%s) = %v, %v; want %v", c.text, got, err, c.want)
 			}
