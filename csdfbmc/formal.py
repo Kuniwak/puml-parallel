@@ -58,9 +58,27 @@ MAP, VALUED, RECORD_VALUED = "map", "valued", "record valued"
 MAPS = (MAP, VALUED, RECORD_VALUED)
 
 # What an element, a value and the values of what holds a kind hold.
-_ELEMENT = {SCALAR: SCALAR, CARRY: SCALAR, RECORDS: CARRY, MAP: SCALAR, VALUED: SCALAR, RECORD_VALUED: SCALAR}
-_VALUE = {SCALAR: SCALAR, CARRY: SCALAR, RECORDS: CARRY, MAP: None, VALUED: SCALAR, RECORD_VALUED: CARRY}
-_VALUES = {SCALAR: CARRY, CARRY: CARRY, RECORDS: RECORDS, MAP: None, VALUED: CARRY, RECORD_VALUED: RECORDS}
+# The items of a map keyed by IDs, a collection of pairs, and such a pair:
+# an ID and a value of the map, of its kind.
+ITEMS = {MAP: "items of a map", VALUED: "items of a valued map", RECORD_VALUED: "items of a record valued map"}
+PAIR = {MAP: "pair of a map", VALUED: "pair of a valued map", RECORD_VALUED: "pair of a record valued map"}
+_SECOND = {PAIR[MAP]: None, PAIR[VALUED]: SCALAR, PAIR[RECORD_VALUED]: CARRY}
+
+_ELEMENT = {SCALAR: SCALAR, CARRY: SCALAR, RECORDS: CARRY, MAP: SCALAR, VALUED: SCALAR, RECORD_VALUED: SCALAR,
+            **{ITEMS[m]: PAIR[m] for m in MAPS}, **{PAIR[m]: SCALAR for m in MAPS}}
+_VALUE = {SCALAR: SCALAR, CARRY: SCALAR, RECORDS: CARRY, MAP: None, VALUED: SCALAR, RECORD_VALUED: CARRY,
+          **{ITEMS[m]: PAIR[m] for m in MAPS}, **{PAIR[m]: SCALAR for m in MAPS}}
+_VALUES = {SCALAR: CARRY, CARRY: CARRY, RECORDS: RECORDS, MAP: None, VALUED: CARRY, RECORD_VALUED: RECORDS,
+           **{ITEMS[m]: CARRY for m in MAPS}, **{PAIR[m]: CARRY for m in MAPS}}
+
+
+def _at(h: "Held", i: int, what: str) -> "Held | None":
+    """What the i-th of what h holds holds: of a pair of a map, its key or
+    its value."""
+    if h.kind in _SECOND:
+        kind = SCALAR if i == 0 else _SECOND[h.kind] if i == 1 else None
+        return None if kind is None else Held(h.name, kind, f"{what}, where {h.why}")
+    return _derived(h, _VALUE, f"{what}, where {h.why}")
 
 
 class Held(tuple):
@@ -144,6 +162,8 @@ def _join(found, name=None, why=None) -> Held | None:
     if not found:
         return None
     kinds = {f.kind for f in found}
+    if len(kinds) == 1 and not kinds & ({SCALAR, CARRY, RECORDS} | set(MAPS)):
+        return Held(name or found[0].name, found[0].kind, why or found[0].why)
     if kinds <= set(MAPS):
         kind = next(k for k in (VALUED, RECORD_VALUED, MAP) if k in kinds)
         first = next(f for f in found if f.kind == kind)
@@ -191,6 +211,8 @@ class _Reader:
                 return None
             if _field_name(e.slice):
                 return self._field(base, e.slice.value)
+            if isinstance(e.slice, ast.Constant) and type(e.slice.value) is int:
+                return _at(base, e.slice.value, f"{_text(e)} is a part of {_text(e.value)}")
             return _derived(base, _VALUE, f"{_text(e)} is a value of {_text(e.value)}")
         if isinstance(e, ast.Attribute):
             base = self.carrier(e.value, env)
@@ -247,9 +269,16 @@ class _Reader:
         if h is None:
             return
         names = [n.id for n in ast.walk(target) if isinstance(n, ast.Name)]
-        kind = _ELEMENT[h.kind] if isinstance(target, ast.Name) else SCALAR
+        element = Held(h.name, _ELEMENT[h.kind], h.why)
+        if isinstance(target, ast.Name):
+            env[target.id] = Held(target.id, element.kind, f"{target.id} is an element of {_text(iterated)}, where {h.why}")
+            return
+        parts = target.elts if isinstance(target, (ast.Tuple, ast.List)) else []
+        for i, part in enumerate(parts):
+            if isinstance(part, ast.Name) and (p := _at(element, i, f"{part.id} is a part of an element of {_text(iterated)}")) is not None:
+                env[part.id] = Held(part.id, p.kind, p.why)
         for n in names:
-            env[n] = Held(n, kind, f"{n} is an element of {_text(iterated)}, where {h.why}")
+            env.setdefault(n, Held(n, SCALAR, f"{n} is in an element of {_text(iterated)}, where {h.why}"))
 
     def _call_carrier(self, e: ast.Call, env: dict) -> Held | None:
         args = [*e.args, *(k.value for k in e.keywords)]
@@ -277,9 +306,13 @@ class _Reader:
             if obj is None:
                 return self._collection(args, env)
             if method == "get":
+                if args and _field_name(args[0]):
+                    return _join([self._field(obj, args[0].value), *(self.carrier(a, env) for a in args[1:])])
                 return _derived(obj, _VALUE, f"{_text(e)} is a value of {_text(e.func.value)}")
             if method == "values":
                 return _derived(obj, _VALUES, f"{_text(e)} are the values of {_text(e.func.value)}")
+            if method == "items" and obj.kind in MAPS:
+                return Held(obj.name, ITEMS[obj.kind], f"{_text(e)} are the items of {_text(e.func.value)}, where {obj.why}")
             if method in ("keys", "items"):
                 return Held(obj.name, CARRY, obj.why)
             return obj

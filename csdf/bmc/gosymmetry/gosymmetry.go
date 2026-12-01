@@ -80,6 +80,22 @@ const (
 	Valued
 	Records
 	RecordValued
+	// The items of a map keyed by IDs whose values hold none, may be an
+	// ID, or are records holding IDs: a collection of pairs; and such a
+	// pair, an ID and a value of the map.
+	ItemsOfMap
+	ItemsOfValued
+	ItemsOfRecordValued
+	PairOfMap
+	PairOfValued
+	PairOfRecordValued
+)
+
+// items, pair and second are the items of a map of a kind, a pair of
+// them, and what the value of a pair holds.
+var (
+	items  = map[Kind]Kind{Map: ItemsOfMap, Valued: ItemsOfValued, RecordValued: ItemsOfRecordValued}
+	second = map[Kind]Kind{PairOfMap: None, PairOfValued: Scalar, PairOfRecordValued: Carry}
 )
 
 func (k Kind) isMap() bool { return k == Map || k == Valued || k == RecordValued }
@@ -87,10 +103,48 @@ func (k Kind) isMap() bool { return k == Map || k == Valued || k == RecordValued
 // element, value and values are what an element, a value and the values
 // of what holds a kind hold.
 var (
-	element = map[Kind]Kind{Scalar: Scalar, Carry: Scalar, Records: Carry, Map: Scalar, Valued: Scalar, RecordValued: Scalar}
-	value   = map[Kind]Kind{Scalar: Scalar, Carry: Scalar, Records: Carry, Map: None, Valued: Scalar, RecordValued: Carry}
-	values  = map[Kind]Kind{Scalar: Carry, Carry: Carry, Records: Records, Map: None, Valued: Carry, RecordValued: Records}
+	element = map[Kind]Kind{Scalar: Scalar, Carry: Scalar, Records: Carry, Map: Scalar, Valued: Scalar, RecordValued: Scalar,
+		ItemsOfMap: PairOfMap, ItemsOfValued: PairOfValued, ItemsOfRecordValued: PairOfRecordValued,
+		PairOfMap: Scalar, PairOfValued: Scalar, PairOfRecordValued: Scalar}
+	value = map[Kind]Kind{Scalar: Scalar, Carry: Scalar, Records: Carry, Map: None, Valued: Scalar, RecordValued: Carry,
+		ItemsOfMap: PairOfMap, ItemsOfValued: PairOfValued, ItemsOfRecordValued: PairOfRecordValued,
+		PairOfMap: Scalar, PairOfValued: Scalar, PairOfRecordValued: Scalar}
+	values = map[Kind]Kind{Scalar: Carry, Carry: Carry, Records: Records, Map: None, Valued: Carry, RecordValued: Records,
+		ItemsOfMap: Carry, ItemsOfValued: Carry, ItemsOfRecordValued: Carry, PairOfMap: Carry, PairOfValued: Carry, PairOfRecordValued: Carry}
 )
+
+// at is what the i-th of what h holds holds: of a pair of a map, its key
+// or its value.
+func at(h held, i int64, what string) held {
+	if k, ok := second[h.kind]; ok {
+		switch i {
+		case 0:
+			k = Scalar
+		case 1:
+		default:
+			k = None
+		}
+		if k == None {
+			return held{}
+		}
+		return held{h.name, k, what + ", where " + h.why}
+	}
+	return derived(h, value, what)
+}
+
+// intConstant is the integer e is a constant of: an integer literal, or
+// Int of one.
+func intConstant(e ast.Expr) (int64, bool) {
+	if c, ok := e.(*ast.CallExpr); ok && len(c.Args) == 1 && funcName(c.Fun) == "Int" {
+		e = c.Args[0]
+	}
+	lit, ok := e.(*ast.BasicLit)
+	if !ok || lit.Kind != token.INT {
+		return 0, false
+	}
+	i, err := strconv.ParseInt(lit.Value, 0, 64)
+	return i, err == nil
+}
 
 // Holding is what may hold an ID: Kinds, of the names that may, and why
 // each may, by name; Fields, the fields that may, every field when nil;
@@ -273,6 +327,9 @@ func join(hs ...held) held {
 	}
 	if len(ok) == 0 {
 		return held{}
+	}
+	if _, pair := second[ok[0].kind]; (pair || ok[0].kind >= ItemsOfMap) && !slices.ContainsFunc(ok, func(h held) bool { return h.kind != ok[0].kind }) {
+		return ok[0]
 	}
 	if !slices.ContainsFunc(ok, func(h held) bool { return !h.kind.isMap() }) {
 		for _, k := range []Kind{Valued, RecordValued, Map} {
@@ -459,11 +516,25 @@ func (r *reader) callCarrier(c *ast.CallExpr, env map[string]held) held {
 		}
 		return derived(r.carrier(c.Args[0], env), value, text(c)+" is a value of "+text(c.Args[0]))
 	case (name == "Index" || name == "Lookup") && len(c.Args) > 0:
+		if len(c.Args) == 2 {
+			if i, ok := intConstant(c.Args[1]); ok {
+				return at(r.carrier(c.Args[0], env), i, text(c)+" is a part of "+text(c.Args[0]))
+			}
+		}
 		return derived(r.carrier(c.Args[0], env), value, text(c)+" is a value of "+text(c.Args[0]))
 	case name == "Get" && len(c.Args) == 3:
+		if s, ok := stringKey(c.Args[1]); ok {
+			return join(r.field(r.carrier(c.Args[0], env), s), r.carrier(c.Args[2], env))
+		}
+		if s, ok := stringConstant(c.Args[1]); ok {
+			return join(r.field(r.carrier(c.Args[0], env), s), r.carrier(c.Args[2], env))
+		}
 		return join(derived(r.carrier(c.Args[0], env), value, text(c)+" is a value of "+text(c.Args[0])), r.carrier(c.Args[2], env))
 	case name == "Values" && len(c.Args) == 1:
 		return derived(r.carrier(c.Args[0], env), values, text(c)+" are the values of "+text(c.Args[0]))
+	case name == "Items" && len(c.Args) == 1 && items[r.carrier(c.Args[0], env).kind] != None:
+		h := r.carrier(c.Args[0], env)
+		return held{h.name, items[h.kind], text(c) + " are the items of " + text(c.Args[0]) + ", where " + h.why}
 	case (name == "Keys" || name == "Items") && len(c.Args) == 1:
 		if h := r.carrier(c.Args[0], env); h.ok() {
 			return held{h.name, Carry, h.why}
@@ -504,6 +575,9 @@ func (r *reader) callCarrier(c *ast.CallExpr, env map[string]held) held {
 		}
 		return held{}
 	case slices.Contains(keeping, name) && len(c.Args) > 0:
+		if h := r.carrier(c.Args[0], env); h.kind >= ItemsOfMap && h.kind <= ItemsOfRecordValued {
+			return h
+		}
 		if h := r.carrier(c.Args[0], env); h.ok() {
 			if element[h.kind] == Carry {
 				return held{h.name, Records, h.why}

@@ -227,7 +227,10 @@ func (m *Model) nameTypes() map[string][]string {
 func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bool) {
 	ids, fields, maps = map[string]bool{}, map[string]bool{}, map[string]bool{}
 	sy.scalarFields = map[string]bool{}
-	for name, types := range sy.m.nameTypes() {
+	// Read by scalar while they grow.
+	sy.maps, sy.fields = maps, fields
+	nameTypes := sy.m.nameTypes()
+	for name, types := range nameTypes {
 		for _, t := range types {
 			if ty, ok := checks.Types[t]; ok && sy.mayHold(ty.Domain) {
 				ids[name] = true
@@ -277,12 +280,19 @@ func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bo
 				if !ok || !slices.ContainsFunc(b.args, func(a clause.Term) bool { return !isPrimed(a) && sy.carries(a, types, ids, fields) }) {
 					return nil
 				}
+				// What a builtin puts after the step is an ID itself only
+				// when what it puts it from may be one.
+				scalar := slices.ContainsFunc(b.args, func(a clause.Term) bool {
+					return !isPrimed(a) && sy.carries(a, types, ids, fields) && sy.scalar(a, types, checks, nameTypes)
+				})
 				for _, a := range b.args {
 					if isPrimed(a) {
 						ids[clause.Root(a).(clause.Free).Name] = true
 						if fl, ok := a.(clause.Field); ok {
 							fields[fl.Name] = true
-							sy.scalarFields[fl.Name] = true
+							if scalar {
+								sy.scalarFields[fl.Name] = true
+							}
 						}
 					}
 				}

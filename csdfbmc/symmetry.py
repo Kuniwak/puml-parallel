@@ -139,6 +139,8 @@ class Symmetry:
                         self.scalar_fields.add(v)
         keyed = {m: f.key_type in checks.symmetric for m, f in d.families.items()}
         maps: set[str] = {m for m, by_ids in keyed.items() if by_ids}
+        # Read by _scalar while they grow.
+        self.maps, self.fields = maps, fields
         ids |= maps
         clauses = [d.start_post] + [c for e in d.edges for c in (e.guard, e.post)] + [x.guard for x in d.ends]
         grown = True
@@ -151,13 +153,18 @@ class Symmetry:
                                 and self._carries(t.key, types, ids, fields)):
                             maps.add(t.map.name)
                     ids |= maps
-                    if isinstance(c, Builtin) and any(self._carries(a, types, ids, fields) for a in c.args if not is_primed(a)):
+                    sources = [a for a in c.args if not is_primed(a) and self._carries(a, types, ids, fields)] if isinstance(c, Builtin) else []
+                    if sources:
+                        # What a builtin puts after the step is an ID itself
+                        # only when what it puts it from may be one.
+                        scalar = any(self._scalar(a, types, checks) for a in sources)
                         for a in c.args:
                             if is_primed(a):
                                 ids.add(root(a).name)
                                 if isinstance(a, Field):
                                     fields.add(a.name)
-                                    self.scalar_fields.add(a.name)
+                                    if scalar:
+                                        self.scalar_fields.add(a.name)
             grown = (len(ids), len(fields), len(maps)) != before
         return ids, fields, maps
 

@@ -771,6 +771,99 @@
       "python_defs": "def H(r):\n    return 'name' in r and r['name'] == 'x'\n\n\ndef G(a, b, c, M, x):\n    return H(M[x['parent']])\n",
       "go_defs": "func H(r *value.Value) *value.Value {\n\treturn Bool(In(Str(\"name\"), r) && Eq(Field(r, \"name\"), Str(\"x\")))\n}\n\nfunc G(a, b, c, M, x *value.Value) *value.Value {\n\treturn H(Index(M, Field(x, \"parent\")))\n}\n",
       "tells": false
+    },
+    {
+      "name": "a set of the IDs a field read with a default holds",
+      "python": "set(r.get('ids', ())) == s",
+      "go": "Eq(SetOf(Iter(Get(r, Str(\"ids\"), Tup()))...), s)",
+      "params": [
+        "r",
+        "s"
+      ],
+      "maps": [],
+      "fields": [
+        "ids"
+      ],
+      "scalar_fields": [],
+      "valued": [],
+      "records": [],
+      "scalars": [],
+      "tells": false
+    },
+    {
+      "name": "the letters of an ID a field read with a default holds",
+      "python": "set(r.get('id', ())) == s",
+      "go": "Eq(SetOf(Iter(Get(r, Str(\"id\"), Tup()))...), s)",
+      "params": [
+        "r",
+        "s"
+      ],
+      "maps": [],
+      "fields": [
+        "id"
+      ],
+      "scalar_fields": [
+        "id"
+      ],
+      "valued": [],
+      "records": [],
+      "scalars": [],
+      "tells": true
+    },
+    {
+      "name": "a field of the value of each item of a map of records",
+      "python": "all('f' in e[1] for e in m.items())",
+      "go": "All(Items(m), func(e *value.Value) bool { return In(Str(\"f\"), Index(e, Int(1))) })",
+      "params": [],
+      "maps": [
+        "m"
+      ],
+      "fields": [
+        "owner"
+      ],
+      "valued": [
+        "m"
+      ],
+      "records": [
+        "m"
+      ],
+      "tells": false
+    },
+    {
+      "name": "a field of the value of each item of a map of records, unpacked",
+      "python": "all('f' in v for k, v in m.items())",
+      "go": "All(Items(m), func(e *value.Value) bool { return In(Str(\"f\"), Index(e, Int(1))) })",
+      "params": [],
+      "maps": [
+        "m"
+      ],
+      "fields": [
+        "owner"
+      ],
+      "valued": [
+        "m"
+      ],
+      "records": [
+        "m"
+      ],
+      "tells": false
+    },
+    {
+      "name": "the letters of the key of each item of a map",
+      "python": "all('f' in e[0] for e in m.items())",
+      "go": "All(Items(m), func(e *value.Value) bool { return In(Str(\"f\"), Index(e, Int(0))) })",
+      "params": [],
+      "maps": [
+        "m"
+      ],
+      "fields": [],
+      "valued": [
+        "m"
+      ],
+      "records": [
+        "m"
+      ],
+      "tells": true
     }
   ],
   "functions": [
