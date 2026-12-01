@@ -309,7 +309,9 @@ var reductions = map[string]struct {
 	flags []string
 	opts  explore.Options
 }{
-	"cone": {flags: []string{"--cone"}, opts: explore.Options{Cone: true}},
+	"cone":     {flags: []string{"--cone"}, opts: explore.Options{Cone: true}},
+	"por":      {flags: []string{"--por"}, opts: explore.Options{POR: true}},
+	"cone por": {flags: []string{"--cone", "--por"}, opts: explore.Options{Cone: true, POR: true}},
 }
 
 func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {

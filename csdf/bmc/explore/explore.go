@@ -16,11 +16,14 @@ const DefaultMaxStates = 100_000
 // Options are how a walk goes: MaxStates, positive, bounds the states it
 // adds; Env gives the truth value of each function the checks module's
 // ENVIRONMENT declares and gives nothing; Cone leaves out the variables
-// outside the cone of influence, each kept at value.LeftOut.
+// outside the cone of influence, each kept at value.LeftOut; POR takes,
+// at a state, the transitions of one instance that moves independently
+// alone (partial-order reduction).
 type Options struct {
 	MaxStates int
 	Env       map[string]bool
 	Cone      bool
+	POR       bool
 }
 
 // Result is what a walk found: the number of states it added, whether the
@@ -97,6 +100,7 @@ type walk struct {
 	env     map[string]bool
 	types   typeSet
 	leftOut map[string]bool // the variables the cone of influence leaves out
+	por     *partialOrder   // nil without partial-order reduction
 	wider   *walk           // the walk over the values beyond the samples, made at the first state with no way out
 	planner *planner
 	visited *value.Visited
@@ -130,6 +134,13 @@ func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, erro
 		for _, x := range out {
 			w.leftOut[x] = true
 		}
+	}
+	if opts.POR {
+		po, err := newPartialOrder(m, checks, w.updated)
+		if err != nil {
+			return nil, err
+		}
+		w.por = po
 	}
 	return w, nil
 }
@@ -231,6 +242,9 @@ func (w *walk) run() (*Result, error) {
 		if err != nil {
 			return nil, err
 		}
+		if w.por != nil {
+			nexts = w.por.ample(s, nexts, w.met)
+		}
 		if len(nexts) == 0 {
 			ends, err := w.canEnd(s)
 			if err != nil {
@@ -263,6 +277,12 @@ func (w *walk) run() (*Result, error) {
 	}
 	w.result.States = w.visited.Len()
 	return &w.result, nil
+}
+
+// met says whether the walk met s already.
+func (w *walk) met(s value.State) bool {
+	_, ok := w.visited.Find(s)
+	return ok
 }
 
 // visit adds s, new to the walk, reached from p, and checks the invariants
@@ -314,9 +334,14 @@ func (w *walk) binding(before map[string]*value.Value, ghosts []*value.Value) gl
 	return b
 }
 
+// transition is a step: its event as taken, the state it leads to, the
+// index of its edge and the values before it, the fields of its event
+// among them.
 type transition struct {
-	label string
-	state value.State
+	label  string
+	state  value.State
+	edge   int
+	before map[string]*value.Value
 }
 
 // transitions are the steps out of s, in order.
@@ -336,7 +361,7 @@ func (w *walk) transitions(s value.State) ([]transition, error) {
 			}
 			label := w.label(e, before)
 			for _, a := range afters {
-				out = append(out, transition{label: label, state: w.stateOf(e.dst, a, next)})
+				out = append(out, transition{label: label, state: w.stateOf(e.dst, a, next), edge: i, before: before})
 			}
 			return true, nil
 		})
