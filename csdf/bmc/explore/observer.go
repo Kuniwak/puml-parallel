@@ -1,5 +1,10 @@
 package explore
 
+import (
+	"maps"
+	"slices"
+)
+
 // observer is told what a walk takes at the edges it steps by
 // (csdfbmc/explore.py, EdgeStats): between enter and leave, what it takes
 // at that edge; anything else it is told outside them is no edge's.
@@ -23,16 +28,73 @@ type observer interface {
 	// ranged is told what nothing determined, which ranged over its type,
 	// as a message names it.
 	ranged(what string)
+	// stats is what each edge took, nil when nothing was counted.
+	stats(m *Model) []EdgeStats
 }
 
 // noObserver is told everything and counts nothing.
 type noObserver struct{}
 
-func (noObserver) enter(int)     {}
-func (noObserver) leave()        {}
-func (noObserver) tried(int)     {}
-func (noObserver) offered()      {}
-func (noObserver) conjunct()     {}
-func (noObserver) held(int)      {}
-func (noObserver) checked()      {}
-func (noObserver) ranged(string) {}
+func (noObserver) enter(int)                {}
+func (noObserver) leave()                   {}
+func (noObserver) tried(int)                {}
+func (noObserver) offered()                 {}
+func (noObserver) conjunct()                {}
+func (noObserver) held(int)                 {}
+func (noObserver) checked()                 {}
+func (noObserver) ranged(string)            {}
+func (noObserver) stats(*Model) []EdgeStats { return nil }
+
+// counter counts what the walk takes at each edge, by its index; what it
+// is told outside an edge it counts aside and drops.
+type counter struct {
+	edges   map[int]*edgeTally
+	at      *edgeTally
+	outside *edgeTally
+}
+
+// edgeTally is what the walk took at an edge so far (EdgeStats).
+type edgeTally struct {
+	tried, offered, conjuncts, held, successors, checked int
+	ranged                                               map[string]bool
+}
+
+func newEdgeTally() *edgeTally { return &edgeTally{ranged: map[string]bool{}} }
+
+func newCounter() *counter {
+	outside := newEdgeTally()
+	return &counter{edges: map[int]*edgeTally{}, at: outside, outside: outside}
+}
+
+func (c *counter) enter(i int) {
+	t, ok := c.edges[i]
+	if !ok {
+		t = newEdgeTally()
+		c.edges[i] = t
+	}
+	c.at = t
+}
+
+func (c *counter) leave()             { c.at = c.outside }
+func (c *counter) tried(n int)        { c.at.tried += n }
+func (c *counter) offered()           { c.at.offered++ }
+func (c *counter) conjunct()          { c.at.conjuncts++ }
+func (c *counter) checked()           { c.at.checked++ }
+func (c *counter) ranged(what string) { c.at.ranged[what] = true }
+func (c *counter) held(successors int) {
+	c.at.held++
+	c.at.successors += successors
+}
+
+// stats is what each edge took, the most valuations checked first, then
+// in the diagram's order.
+func (c *counter) stats(m *Model) []EdgeStats {
+	out := make([]EdgeStats, 0, len(c.edges))
+	for _, i := range slices.Sorted(maps.Keys(c.edges)) {
+		t := c.edges[i]
+		out = append(out, EdgeStats{Edge: m.edges[i].describe(), Tried: t.tried, Pruned: t.tried - t.offered, GuardEvaluated: t.conjuncts,
+			GuardHeld: t.held, Checked: t.checked, Successors: t.successors, Ranged: slices.Sorted(maps.Keys(t.ranged))})
+	}
+	slices.SortStableFunc(out, func(a, b EdgeStats) int { return b.Checked - a.Checked })
+	return out
+}

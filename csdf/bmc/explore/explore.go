@@ -18,12 +18,14 @@ const DefaultMaxStates = 100_000
 // ENVIRONMENT declares and gives nothing; Cone leaves out the variables
 // outside the cone of influence, each kept at value.LeftOut; POR takes,
 // at a state, the transitions of one instance that moves independently
-// alone (partial-order reduction).
+// alone (partial-order reduction); Stats counts what each edge took
+// (EdgeStats).
 type Options struct {
 	MaxStates int
 	Env       map[string]bool
 	Cone      bool
 	POR       bool
+	Stats     bool
 }
 
 // Result is what a walk found: the number of states it added, whether the
@@ -31,7 +33,9 @@ type Options struct {
 // end, the invariants broken at a state, each state at most once per
 // invariant, the states with no way out that a value beyond a sample
 // gives one, and the steps whose guard held but whose post admitted no
-// successor; and the variables the cone of influence left out, in order.
+// successor; the variables the cone of influence left out, in order;
+// and, with Options.Stats, what each edge took, the most valuations
+// checked first, then in the diagram's order.
 type Result struct {
 	States       int
 	Truncated    bool
@@ -40,6 +44,27 @@ type Result struct {
 	Violations   []Violation
 	EmptyPosts   int
 	LeftOut      []string
+	Stats        []EdgeStats
+}
+
+// EdgeStats is what the walk took at an edge (csdfbmc/explore.py,
+// EdgeStats): Tried, the values of its fields in the full product the
+// walk ranges over; Pruned, those of them dropped without being offered;
+// GuardEvaluated, the conjuncts of its guard evaluated, each up to the
+// first false; GuardHeld, the values the whole guard held of; Checked, the
+// valuations after the step checked against its post; Successors, the
+// successors they gave; Ranged, what nothing determined, which ranged
+// over its type, a field as ?name and a value after the step as name',
+// in order.
+type EdgeStats struct {
+	Edge           string
+	Tried          int
+	Pruned         int
+	GuardEvaluated int
+	GuardHeld      int
+	Checked        int
+	Successors     int
+	Ranged         []string
 }
 
 // BoundReached is a state with no way out that a value beyond a sample
@@ -133,6 +158,9 @@ func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk,
 	}
 	w := walkOver(m, checks, side, opts, typeSet{types: checks.Types}, setOf(left))
 	w.result.LeftOut = left
+	if opts.Stats {
+		w.ev.obs = newCounter()
+	}
 	if err := w.checkLiterals(); err != nil {
 		return nil, err
 	}
@@ -295,6 +323,7 @@ func (w *walk) run() (*Result, error) {
 		}
 	}
 	w.result.States = w.visited.Len()
+	w.result.Stats = w.ev.obs.stats(w.m)
 	return &w.result, nil
 }
 
