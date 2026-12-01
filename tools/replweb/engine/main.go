@@ -20,7 +20,7 @@ import (
 
 func main() {
 	checker := checkerhost.Global("csdfreplChecker")
-	service := proto.NewService(version.Version, false, proto.AnyEnvironment, checkerhost.Suggesters(checker)).WithCheckers(checkerhost.CheckerSuggesters(checker))
+	service := proto.NewService(version.Version, false, proto.AnyEnvironment, checkerhost.Suggesters(checker)).WithCheckers(checkerhost.CheckerSuggesters(checkerhost.GlobalFor("csdfreplChecker")))
 	handle := js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) != 1 {
 			return `{"ok":false,"error":"handle takes one request"}`

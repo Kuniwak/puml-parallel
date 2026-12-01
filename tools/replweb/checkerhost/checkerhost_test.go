@@ -152,7 +152,7 @@ func TestSuggestersOfACheckerAskTheHostWithThatChecker(t *testing.T) {
 	// Setup
 	host := newFakeHost(checkerhost.Result{Stdout: `{"candidates":[{"params":{},"values":[3]}]}`})
 	own := bmc.Checker{Checks: "d.py", EvaluatorModule: "csdfbmc.python_glue d.py"}
-	of := checkerhost.CheckerSuggesters(func() (checkerhost.Host, bmc.Checker, bool) { return host, testChecker, true })
+	of := checkerhost.CheckerSuggesters(func(json.RawMessage) (checkerhost.Host, error) { return host, nil })
 
 	// Execute
 	factory, err := of([]byte(`{"checks":"d.py","evaluator_module":"csdfbmc.python_glue d.py"}`))
@@ -176,7 +176,7 @@ func TestSuggestersOfACheckerAskTheHostWithThatChecker(t *testing.T) {
 
 func TestSuggestersOfACheckerRefuseOneThatIsNotJSON(t *testing.T) {
 	// Execute
-	_, err := checkerhost.CheckerSuggesters(func() (checkerhost.Host, bmc.Checker, bool) { return nil, bmc.Checker{}, false })([]byte(`not JSON`))
+	_, err := checkerhost.CheckerSuggesters(noHostFor)([]byte(`not JSON`))
 
 	// Assert
 	if err == nil {
@@ -186,7 +186,7 @@ func TestSuggestersOfACheckerRefuseOneThatIsNotJSON(t *testing.T) {
 
 func TestSuggestersOfACheckerRefuseOneOfBothGlues(t *testing.T) {
 	// Execute
-	_, err := checkerhost.CheckerSuggesters(func() (checkerhost.Host, bmc.Checker, bool) { return nil, bmc.Checker{}, false })(
+	_, err := checkerhost.CheckerSuggesters(noHostFor)(
 		[]byte(`{"checks":"c.py","evaluator_module":"csdfbmc.python_glue","go_module":"module"}`))
 
 	// Assert
@@ -195,23 +195,21 @@ func TestSuggestersOfACheckerRefuseOneOfBothGlues(t *testing.T) {
 	}
 }
 
-// keyedHost is a fakeHost that serves each checker by a host of its own.
-type keyedHost struct {
-	*fakeHost
-	of map[string]*fakeHost
+// noHostFor is a page with no host for any checker.
+func noHostFor(raw json.RawMessage) (checkerhost.Host, error) {
+	return nil, errors.New("no host for " + string(raw))
 }
 
-func (k keyedHost) For(checker json.RawMessage) checkerhost.Host {
-	h := newFakeHost(checkerhost.Result{Stdout: `{"candidates":[]}`})
-	k.of[string(checker)] = h
-	return h
-}
-
-func TestSuggestersOfACheckerAskTheHostOfThatCheckerWhenTheHostIsKeyed(t *testing.T) {
+func TestSuggestersOfACheckerAskTheHostOfThatChecker(t *testing.T) {
 	// Setup
-	host := keyedHost{newFakeHost(checkerhost.Result{}), map[string]*fakeHost{}}
+	of := map[string]*fakeHost{}
+	hostFor := func(raw json.RawMessage) (checkerhost.Host, error) {
+		h := newFakeHost(checkerhost.Result{Stdout: `{"candidates":[]}`})
+		of[string(raw)] = h
+		return h, nil
+	}
 	raw := `{"checks":"","go_module":"module"}`
-	factory, err := checkerhost.CheckerSuggesters(func() (checkerhost.Host, bmc.Checker, bool) { return host, testChecker, true })([]byte(raw))
+	factory, err := checkerhost.CheckerSuggesters(hostFor)([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +225,23 @@ func TestSuggestersOfACheckerAskTheHostOfThatCheckerWhenTheHostIsKeyed(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(host.ran) != 0 || len(host.of[raw].ran) != 1 || len(host.of[raw].files) != 1 {
-		t.Errorf("ran %v in the page's host and %v in the checker's; want one run in the checker's", host.ran, host.of[raw])
+	if len(of) != 1 || len(of[raw].ran) != 1 || len(of[raw].files) != 1 {
+		t.Errorf("hosts asked = %v, want the checker's alone, run once", of)
+	}
+}
+
+func TestSuggestersOfACheckerWithNoHostFail(t *testing.T) {
+	// Setup
+	factory, err := checkerhost.CheckerSuggesters(noHostFor)([]byte(`{"checks":"","go_module":"module"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	_, _, err = factory(testDiagram())
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "no host for") {
+		t.Errorf("err = %v, want the host's error", err)
 	}
 }

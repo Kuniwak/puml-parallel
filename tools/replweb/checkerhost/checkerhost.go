@@ -33,11 +33,9 @@ type Host interface {
 	Run(args []string) (Result, error)
 }
 
-// Keyed is a Host serving many checkers, a host of its own each: For is
-// the host of the checker raw, as JSON.
-type Keyed interface {
-	For(raw json.RawMessage) Host
-}
+// HostFor gives the host of the checker raw, as JSON, a session names,
+// or an error when the page has none for it.
+type HostFor func(raw json.RawMessage) (Host, error)
 
 // Find gives the host and the checker it asks with, or false when the page
 // has none, so that its sessions suggest nothing.
@@ -61,9 +59,9 @@ func Suggesters(find Find) animation.SuggesterFactory {
 }
 
 // CheckerSuggesters is how a session that names its own checker
-// (proto.Request.Checker) suggests: asking the host find gives with that
-// checker, or nothing when the page has no host.
-func CheckerSuggesters(find Find) func(checker json.RawMessage) (animation.SuggesterFactory, error) {
+// (proto.Request.Checker) suggests: asking the host hostFor gives of that
+// checker, failing when it gives none.
+func CheckerSuggesters(hostFor HostFor) func(checker json.RawMessage) (animation.SuggesterFactory, error) {
 	return func(raw json.RawMessage) (animation.SuggesterFactory, error) {
 		var checker bmc.Checker
 		if err := json.Unmarshal(raw, &checker); err != nil {
@@ -73,12 +71,9 @@ func CheckerSuggesters(find Find) func(checker json.RawMessage) (animation.Sugge
 			return nil, fmt.Errorf("checkerhost.CheckerSuggesters: the checker of the session names go_module with checks or a glue")
 		}
 		return func(d *core.Diagram) (animation.Suggester, func(), error) {
-			host, _, ok := find()
-			if !ok {
-				return animation.NoSuggesters(d)
-			}
-			if k, ok := host.(Keyed); ok {
-				host = k.For(raw)
+			host, err := hostFor(raw)
+			if err != nil {
+				return nil, nil, fmt.Errorf("checkerhost.CheckerSuggesters: %w", err)
 			}
 			return checker.SuggestersIn(Store(host), Runner(host))(d)
 		}, nil
