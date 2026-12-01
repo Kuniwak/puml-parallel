@@ -10,6 +10,7 @@ from csdfbmc.checks import Checks, broken_invariants, ghosts_after, reads
 from csdfbmc.environment import over
 from csdfbmc.meaning import applied_value
 from csdfbmc.protocol import PROTOCOL, Handle, MalformedRequest, field, request_handler
+from csdfbmc.protocol import HOLDING
 from csdfbmc.symmetry import module_tells_apart
 from csdfbmc.values import OnDemandRecord, Sample, beyond_samples, freeze, listable, record_parts, samples_in
 
@@ -86,7 +87,8 @@ def checks_handle(checks: Checks) -> Handle:
         return {"results": [list(ghosts_after(checks, event, env)) for env in envs]}
 
     def module_symmetric(r: dict) -> dict:
-        why = module_tells_apart(checks, set(field(r, "names")), set(field(r, "maps")), [frozenset(g) for g in field(r, "groups")])
+        why = module_tells_apart(checks, set(field(r, "names")), set(field(r, "maps")), [frozenset(g) for g in field(r, "groups")],
+                                 {k: r[k] for k in HOLDING if k in r})
         return {"symmetric": True} if why is None else {"symmetric": False, "why": why}
 
     requests = {

@@ -121,15 +121,43 @@ func (c *Client) Lint(atom clause.AtomWire, role string) (string, error) {
 	return answer.Why, nil
 }
 
+// Holding is what the symmetric and module_symmetric requests say of what
+// may hold an ID besides the params and the maps: Fields, the fields that
+// may; Valued, the maps whose values may; Scalars, the params that may be
+// an ID itself, not a collection or a record holding one. An argument is
+// named by its index (int) or its name (string); a nil list is left out
+// of the request, which the glue takes at its safe side: every field,
+// every map, every param.
+type Holding[A comparable] struct {
+	Fields  []string
+	Valued  []A
+	Scalars []A
+}
+
+// into adds h to request.
+func (h Holding[A]) into(request map[string]any) map[string]any {
+	if h.Fields != nil {
+		request["fields"] = h.Fields
+	}
+	if h.Valued != nil {
+		request["valued"] = h.Valued
+	}
+	if h.Scalars != nil {
+		request["scalars"] = h.Scalars
+	}
+	return request
+}
+
 // Symmetric returns how atom tells apart two IDs of a group of groups,
 // which its arguments params range over and its arguments maps are keyed
-// by, or "" when it does not; an error is a glue whose hello does not
-// list symmetric, or that answered with one.
-func (c *Client) Symmetric(atom clause.AtomWire, params, maps []int, groups [][]string) (string, error) {
+// by, h saying more of what may hold one, or "" when it does not; an
+// error is a glue whose hello does not list symmetric, or that answered
+// with one.
+func (c *Client) Symmetric(atom clause.AtomWire, params, maps []int, h Holding[int], groups [][]string) (string, error) {
 	if !c.Supports("symmetric") {
 		return "", fmt.Errorf("glue.Client.Symmetric: %s does not answer symmetric", c.named())
 	}
-	why, err := c.symmetric(map[string]any{"op": "symmetric", "atom": atom, "params": params, "maps": maps, "groups": groups})
+	why, err := c.symmetric(h.into(map[string]any{"op": "symmetric", "atom": atom, "params": params, "maps": maps, "groups": groups}))
 	if err != nil {
 		return "", fmt.Errorf("glue.Client.Symmetric: %w", err)
 	}
@@ -137,14 +165,14 @@ func (c *Client) Symmetric(atom clause.AtomWire, params, maps []int, groups [][]
 }
 
 // ModuleSymmetric returns how the checks module tells apart two IDs of a
-// group of groups, which names range over and maps are keyed by, or ""
-// when it does not; an error is a glue whose hello does not list
-// module_symmetric, or that answered with one.
-func (c *Client) ModuleSymmetric(names, maps []string, groups [][]string) (string, error) {
+// group of groups, which names range over and maps are keyed by, h saying
+// more of what may hold one, or "" when it does not; an error is a glue
+// whose hello does not list module_symmetric, or that answered with one.
+func (c *Client) ModuleSymmetric(names, maps []string, h Holding[string], groups [][]string) (string, error) {
 	if !c.Supports("module_symmetric") {
 		return "", errors.New("glue.Client.ModuleSymmetric: the glue does not answer module_symmetric")
 	}
-	why, err := c.symmetric(map[string]any{"op": "module_symmetric", "names": names, "maps": maps, "groups": groups})
+	why, err := c.symmetric(h.into(map[string]any{"op": "module_symmetric", "names": names, "maps": maps, "groups": groups}))
 	if err != nil {
 		return "", fmt.Errorf("glue.Client.ModuleSymmetric: %w", err)
 	}

@@ -130,6 +130,8 @@ class Symmetry:
                         ids.add(name)
                     if isinstance(v, Mapping):
                         fields |= {f for f, x in v.items() if isinstance(f, str) and self._holds(x)}
+        for family in d.families.values():
+            fields |= {v for v, t in family.types.items() if t in checks.types and self._may_hold(checks.types[t])}
         keyed = {m: f.key_type in checks.symmetric for m, f in d.families.items()}
         maps: set[str] = {m for m, by_ids in keyed.items() if by_ids}
         ids |= maps
@@ -168,6 +170,28 @@ class Symmetry:
         if isinstance(t, App):
             return any(self._carries(a, types, ids, fields) for a in t.args)
         return False
+
+    def _scalar(self, t, types: tuple, checks: Checks) -> bool:
+        """Whether the term t may be an ID itself, not a collection or a
+        record holding one: a name or a bound variable when a value of its
+        type is one, of a type of no values to list when it is a name; any
+        other term may."""
+        if isinstance(t, Free):
+            declared = self.name_types.get(t.name)
+        elif isinstance(t, Bound):
+            declared = [types[len(types) - 1 - t.index]]
+        else:
+            return True
+        if not declared:
+            return True
+        return any(u not in checks.types or listable(checks.types[u]) and any(v in self.values for v in checks.types[u] if isinstance(v, str))
+                   for u in declared)
+
+    def _valued(self, m: str) -> bool:
+        """Whether a value of the map m may hold an ID: an instance of a
+        family when a field of it may, a value of any other map always."""
+        family = self.d.families.get(m)
+        return family is None or any(v in self.fields for vs in family.vars.values() for v in vs)
 
     def _named(self, v):
         """An ID v holds, or None."""
@@ -220,11 +244,13 @@ class Symmetry:
                     if params or maps:
                         self._check_given(c.function, environment.given[c.function], c.args, types, checks)
                     continue
-                key = (c.function, tuple(c.primed), tuple(params), tuple(maps))
+                holding = {"fields": sorted(self.fields), "valued": [i for i in maps if self._valued(c.args[i].name)],
+                           "scalars": [i for i in params if self._scalar(c.args[i], types, checks)]}
+                key = (c.function, tuple(c.primed), tuple(params), tuple(maps), tuple(holding["valued"]), tuple(holding["scalars"]))
                 if key in asked:
                     continue
                 asked.add(key)
-                why = client.symmetric(c.wire, params, maps, groups)
+                why = client.symmetric(c.wire, params, maps, groups, holding)
                 if why is not None:
                     raise ValueError(f"the atom {c.function!r} tells the symmetric IDs apart: {why}; drop its type from SYMMETRIC or change the atom")
 
@@ -266,7 +292,10 @@ class Symmetry:
                          "pass it a typed name, or drop its type from SYMMETRIC")
 
     def _check_sources(self, checks: Checks) -> None:
-        why = module_tells_apart(checks, self.ids - self.maps, self.maps, self.groups)
+        names = self.ids - self.maps
+        holding = {"fields": sorted(self.fields), "valued": sorted(m for m in self.maps if self._valued(m)),
+                   "scalars": sorted(n for n in names if self._scalar(Free(n), (), checks))}
+        why = module_tells_apart(checks, names, self.maps, self.groups, holding)
         if why is not None:
             raise ValueError(f"{why}; drop its type from SYMMETRIC or change the checks module")
 
@@ -303,21 +332,29 @@ class Symmetry:
         return min((Strict((sid, rename(values, p), ghosts)) for p in self.perms), key=lambda s: _order_key(s[1]))
 
 
-def module_tells_apart(checks: Checks, params: set[str], maps: set[str], groups: list[frozenset]) -> str | None:
+def module_tells_apart(checks: Checks, params: set[str], maps: set[str], groups: list[frozenset],
+                       holding: dict | None = None) -> str | None:
     """Where and how the source of the checks module tells two IDs of a
-    group apart, the names params holding them and the maps keyed by them
-    (csdfbmc.formal.tells_apart), or None. A module given no source is
+    group apart, the names params holding them and the maps keyed by them,
+    holding saying more of what may hold one (the protocol's
+    module_symmetric request) (csdfbmc.formal.tells_apart), or None. A module given no source is
     refused: nothing could be read of it."""
     if not checks.sources:
         raise ValueError("--symmetry reads the checks module to check SYMMETRIC, and none was given as source")
+    holding = holding or {}
     trees = [(path, ast.parse(source, filename=path)) for path, source in checks.sources]
     defs = formal.definitions(tree for _, tree in trees)
     for path, tree in trees:
-        found = formal.tells_apart(tree, params, maps, groups, defs)
+        found = formal.tells_apart(tree, params, maps, groups, defs, fields=holding.get("fields"),
+                                   valued=_set(holding.get("valued")), scalars=_set(holding.get("scalars")))
         if found is not None:
             line, how = found
             return f"{path}:{line}: {how}, so the IDs are not interchangeable"
     return None
+
+
+def _set(names):
+    return None if names is None else set(names)
 
 
 def rename(v, perm: dict):

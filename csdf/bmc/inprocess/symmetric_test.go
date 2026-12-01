@@ -4,7 +4,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+)
+
+// known and knownNames say that no field and no value of a map holds an
+// ID, and that every param may be one.
+var (
+	known      = explore.Holding[int]{Fields: []string{}, Valued: []int{}}
+	knownNames = explore.Holding[string]{Fields: []string{}, Valued: []string{}}
 )
 
 // guard is the guard atom of the text pieces around the holes of the
@@ -27,7 +35,7 @@ func TestAtomTellsApartReadsTheAtomAsGo(t *testing.T) {
 	}{
 		"comparing IDs":                      {atom: guard("Eq(", ", ", ")"), params: []int{0, 1}, want: ""},
 		"ordering an ID":                     {atom: guard("Lt(", ", ", ")"), params: []int{0, 1}, want: "argument 0 is ordered, so the IDs are not interchangeable"},
-		"ordering a count":                   {atom: guard("Lt(Len(", "), ", ")"), params: []int{0}, want: ""},
+		"ordering a count":                   {atom: guard("Lt(Len(SetOf(", ")), ", ")"), params: []int{0}, want: ""},
 		"naming an ID":                       {atom: guard("Eq(", `, Str("a"))`), params: []int{0}, want: `the constant 'a' names one symmetric ID, so the IDs are not interchangeable`},
 		"listing every ID":                   {atom: guard("In(", `, SetOf(Str("a"), Str("b")))`), params: []int{0}, want: ""},
 		"taking the least key of a map":      {atom: guard("Eq(Min(Keys(", ")), ", ")"), params: []int{1}, maps: []int{0}, want: "min orders argument 0, so the IDs are not interchangeable"},
@@ -37,7 +45,7 @@ func TestAtomTellsApartReadsTheAtomAsGo(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			// Execute
-			why, err := Module{}.AtomTellsApart(tc.atom, tc.params, tc.maps, [][]string{{"a", "b"}})
+			why, err := Module{}.AtomTellsApart(tc.atom, tc.params, tc.maps, known, [][]string{{"a", "b"}})
 
 			// Assert
 			if err != nil {
@@ -73,7 +81,7 @@ var first = Str("a")
 			m := Module{Sources: []Source{{Path: "m.go", Text: tc.source}}}
 
 			// Execute
-			why, err := m.TellsApart([]string{"i"}, nil, [][]string{{"a", "b"}})
+			why, err := m.TellsApart([]string{"i"}, nil, knownNames, [][]string{{"a", "b"}})
 
 			// Assert
 			if err != nil {
@@ -89,7 +97,7 @@ var first = Str("a")
 func TestTellsApartReadsTheDefinitionsCalled(t *testing.T) {
 	const defs = `package defs
 
-func Spare(i *value.Value) *value.Value { return Int(int64(Len(i))) }
+func Spare(i *value.Value) *value.Value { return Int(int64(Len(SetOf(i)))) }
 
 func Code(i *value.Value) *value.Value { return Int(int64(i.Str()[0])) }
 `
@@ -101,19 +109,19 @@ func Code(i *value.Value) *value.Value { return Int(int64(i.Str()[0])) }
 	}{
 		"an atom ordering what a definition counts": {
 			tellsApart: func() (string, error) {
-				return m.AtomTellsApart(guard("Lt(Spare(", "), Int(3))"), []int{0}, nil, [][]string{{"a", "b"}})
+				return m.AtomTellsApart(guard("Lt(Spare(", "), Int(3))"), []int{0}, nil, known, [][]string{{"a", "b"}})
 			},
 		},
 		"an atom calling a definition that reads the code of an ID": {
 			tellsApart: func() (string, error) {
-				return m.AtomTellsApart(guard("Eq(Code(", "), Int(97))"), []int{0}, nil, [][]string{{"a", "b"}})
+				return m.AtomTellsApart(guard("Eq(Code(", "), Int(97))"), []int{0}, nil, known, [][]string{{"a", "b"}})
 			},
 			want: strings.Replace(told, "%s", "i", 1),
 		},
 		"a module calling a definition that reads the code of an ID": {
 			tellsApart: func() (string, error) {
 				src := "package module\n\nvar low = func(b glue.Binding) bool { return Eq(defs.Code(b[\"i\"]), Int(97)) }\n"
-				return Module{Sources: []Source{{Path: "m.go", Text: src}}, Defs: m.Defs}.TellsApart([]string{"i"}, nil, [][]string{{"a", "b"}})
+				return Module{Sources: []Source{{Path: "m.go", Text: src}}, Defs: m.Defs}.TellsApart([]string{"i"}, nil, knownNames, [][]string{{"a", "b"}})
 			},
 			want: "m.go:3: " + strings.Replace(told, "%s", "i", 1),
 		},
@@ -139,7 +147,7 @@ func TestModuleTellsApartRefusesAModuleOfNoFile(t *testing.T) {
 	m := Module{}
 
 	// Execute
-	_, err := m.TellsApart(nil, nil, [][]string{{"a", "b"}})
+	_, err := m.TellsApart(nil, nil, knownNames, [][]string{{"a", "b"}})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "it was given none") {

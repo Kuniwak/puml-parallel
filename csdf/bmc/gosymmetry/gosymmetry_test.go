@@ -6,6 +6,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os/exec"
+	"slices"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gosymmetry"
@@ -20,12 +21,14 @@ type judged struct {
 
 // tellsApartCases are expressions written in Python and in Go that mean
 // the same, with the names that range over the IDs a and b and the maps
-// keyed by them, and the definitions they may call, a module of each
-// language.
+// keyed by them, the fields that may hold one, the maps whose values may,
+// the params that may be an ID itself (every param when nil), and the
+// definitions they may call, a module of each language.
 var tellsApartCases = map[string]struct {
-	Python, Go         string
-	Params, Maps       []string
-	PythonDefs, GoDefs string
+	Python, Go              string
+	Params, Maps            []string
+	Fields, Valued, Scalars []string
+	PythonDefs, GoDefs      string
 }{
 	"comparing IDs":                      {Python: "i == j", Go: "Eq(i, j)", Params: []string{"i", "j"}},
 	"ordering an ID":                     {Python: "i < j", Go: "Lt(i, j)", Params: []string{"i", "j"}},
@@ -65,7 +68,21 @@ var tellsApartCases = map[string]struct {
 		GoDefs:     "func Back(i, n *value.Value) *value.Value {\n\tif Eq(n, Int(0)) {\n\t\treturn i\n\t}\n\treturn Back(i, Sub(n, Int(1)))\n}",
 	},
 	"a function no one defines given an ID":   {Python: "Ext(i) == 3", Go: "Eq(Ext(i), Int(3))", Params: []string{"i"}},
-	"a function no one defines given a count": {Python: "Ext(len(i)) == 3", Go: "Eq(Ext(Int(Len(i))), Int(3))", Params: []string{"i"}},
+	"a function no one defines given a count": {Python: "Ext(len(i)) == 3", Go: "Eq(Ext(Int(Len(i))), Int(3))", Params: []string{"i"}, Scalars: []string{}},
+	"ordering a field holding an ID": {
+		Python: "r['o'] < s['o']", Go: `Lt(Field(r, "o"), Field(s, "o"))`, Params: []string{"r", "s"}, Scalars: []string{}, Fields: []string{"o"}},
+	"ordering a field holding a number": {
+		Python: "r['n'] < s['n']", Go: `Lt(Field(r, "n"), Field(s, "n"))`, Params: []string{"r", "s"}, Scalars: []string{}, Fields: []string{"o"}},
+	"ordering a value of a map whose values hold an ID": {
+		Python: "m[i] < m[j]", Go: "Lt(Index(m, i), Index(m, j))", Params: []string{"i", "j"}, Maps: []string{"m"}, Valued: []string{"m"}},
+	"ordering a value of a map whose values hold none": {
+		Python: "m[i] < m[j]", Go: "Lt(Index(m, i), Index(m, j))", Params: []string{"i", "j"}, Maps: []string{"m"}},
+	"the length of a set of IDs":     {Python: "len(s) < 3", Go: "Lt(Int(Len(s)), Int(3))", Params: []string{"s"}, Scalars: []string{}},
+	"the length of an ID":            {Python: "len(i) < 3", Go: "Lt(Int(Len(i)), Int(3))", Params: []string{"i"}},
+	"an ID plus one":                 {Python: "i + 1 == j", Go: "Eq(Add(i, Int(1)), j)", Params: []string{"i", "j"}},
+	"the union of sets of IDs":       {Python: "s | t == t", Go: "Eq(Union(s, t), t)", Params: []string{"s", "t"}, Scalars: []string{}},
+	"an ID in an ID":                 {Python: "'x' in i", Go: `In(Str("x"), i)`, Params: []string{"i"}},
+	"iterating the letters of an ID": {Python: "any(c == 'x' for c in i)", Go: `Any(i, func(c *value.Value) bool { return Eq(c, Str("x")) })`, Params: []string{"i"}},
 }
 
 var groups = [][]string{{"a", "b"}}
@@ -88,7 +105,9 @@ groups = [frozenset(g) for g in json.loads(sys.argv[1])]
 out = {}
 for name, c in json.load(sys.stdin).items():
     defs = definitions([ast.parse(c["PythonDefs"])])
-    found = tells_apart(ast.parse(c["Python"]), set(c["Params"] or []), set(c["Maps"] or []), groups, defs)
+    params = set(c["Params"] or [])
+    found = tells_apart(ast.parse(c["Python"]), params, set(c["Maps"] or []), groups, defs, fields=c["Fields"] or [],
+                        valued=set(c["Valued"] or []), scalars=params if c["Scalars"] is None else set(c["Scalars"]))
     out[name] = {"found": found is not None, "how": "" if found is None else found[1]}
 json.dump(out, sys.stdout)
 `, `[["a", "b"]]`)
@@ -128,7 +147,20 @@ func TestTellsApartJudgesGoAsCsdfbmcJudgesPython(t *testing.T) {
 			}
 
 			// Execute
-			_, how, found := gosymmetry.TellsApart(expr, setOf(tc.Params), setOf(tc.Maps), groups, gosymmetry.DefsOf(defs))
+			h := gosymmetry.Holding{Kinds: map[string]gosymmetry.Kind{}, Fields: setOf(tc.Fields)}
+			for _, m := range tc.Maps {
+				h.Kinds[m] = gosymmetry.Map
+			}
+			for _, m := range tc.Valued {
+				h.Kinds[m] = gosymmetry.Valued
+			}
+			for _, p := range tc.Params {
+				h.Kinds[p] = gosymmetry.Scalar
+				if tc.Scalars != nil && !slices.Contains(tc.Scalars, p) {
+					h.Kinds[p] = gosymmetry.Carry
+				}
+			}
+			_, how, found := gosymmetry.TellsApart(expr, h, groups, gosymmetry.DefsOf(defs))
 
 			// Assert
 			if got := (judged{Found: found, How: how}); got != want[name] {
@@ -140,12 +172,22 @@ func TestTellsApartJudgesGoAsCsdfbmcJudgesPython(t *testing.T) {
 
 func TestTellsApartJudgesTheNewCasesAsDecided(t *testing.T) {
 	want := map[string]bool{
-		"the least of what a definition counts of an ID":  false,
-		"a definition reading the code of an ID":          true,
-		"the least of a recursion that counts":            false,
-		"the least of a recursion that gives the ID back": true,
-		"a function no one defines given an ID":           true,
-		"a function no one defines given a count":         false,
+		"the least of what a definition counts of an ID":    false,
+		"a definition reading the code of an ID":            true,
+		"the least of a recursion that counts":              false,
+		"the least of a recursion that gives the ID back":   true,
+		"a function no one defines given an ID":             true,
+		"a function no one defines given a count":           false,
+		"ordering a field holding an ID":                    true,
+		"ordering a field holding a number":                 false,
+		"ordering a value of a map whose values hold an ID": true,
+		"ordering a value of a map whose values hold none":  false,
+		"the length of a set of IDs":                        false,
+		"the length of an ID":                               true,
+		"an ID plus one":                                    true,
+		"the union of sets of IDs":                          false,
+		"an ID in an ID":                                    true,
+		"iterating the letters of an ID":                    true,
 	}
 	judges := pythonJudges(t)
 	for name, found := range want {

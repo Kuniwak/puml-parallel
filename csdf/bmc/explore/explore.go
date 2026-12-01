@@ -32,14 +32,20 @@ type Options struct {
 }
 
 // TellsApart is how atom tells apart two IDs of a group of groups, which
-// its arguments params range over and its arguments maps are keyed by, or
-// "" when it does not: the evaluator protocol's symmetric request.
-type TellsApart func(atom clause.AtomWire, params, maps []int, groups [][]string) (string, error)
+// its arguments params range over and its arguments maps are keyed by, h
+// saying more of what may hold one, or "" when it does not: the evaluator
+// protocol's symmetric request.
+type TellsApart func(atom clause.AtomWire, params, maps []int, h Holding[int], groups [][]string) (string, error)
 
 // ModuleTellsApart is how the checks module tells apart two IDs of a group
-// of groups, which names range over and maps are keyed by, or "" when it
-// does not: the evaluator protocol's module_symmetric request.
-type ModuleTellsApart func(names, maps []string, groups [][]string) (string, error)
+// of groups, which names range over and maps are keyed by, h saying more
+// of what may hold one, or "" when it does not: the evaluator protocol's
+// module_symmetric request.
+type ModuleTellsApart func(names, maps []string, h Holding[string], groups [][]string) (string, error)
+
+// Holding is what the symmetric and module_symmetric requests say of what
+// may hold an ID besides the params and the maps (glue.Holding).
+type Holding[A comparable] = glue.Holding[A]
 
 // Symmetry is what symmetry reduction asks of the glue's language.
 type Symmetry struct {

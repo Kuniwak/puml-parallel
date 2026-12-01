@@ -63,12 +63,19 @@ class Glue:
             raise ValueError(f"the atom has {len(names)} arguments, but was given {len(values)} values")
         return bool(self._eval(source, dict(zip(names, values))))
 
-    def atom_symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]]) -> str | None:
+    def atom_symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]],
+                       holding: dict | None = None) -> str | None:
         """How the atom tells two IDs of a group apart, its arguments params
-        ranging over them and maps keyed by them, or None."""
+        ranging over them and maps keyed by them, holding saying more of
+        what may hold one (the protocol's symmetric request), or None."""
         source, names = _atom_source(atom)
+        holding = holding or {}
+
+        def named(key):
+            return None if key not in holding else {names[i] for i in holding[key]}
         found = tells_apart(ast.parse(source, mode="eval"), {names[i] for i in params}, {names[i] for i in maps},
-                            [frozenset(g) for g in groups], self.defs)
+                            [frozenset(g) for g in groups], self.defs, fields=holding.get("fields"),
+                            valued=named("valued"), scalars=named("scalars"))
         if found is None:
             return None
         return re.sub(rf"{_HOLE}(\d+)", r"argument \1", found[1]) + ", so the IDs are not interchangeable"

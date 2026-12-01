@@ -28,11 +28,11 @@ func memberChecks(symmetric bool) glue.Checks {
 // telling is a TellsApart that answers why of every atom, and
 // moduleTelling a ModuleTellsApart that answers why.
 func telling(why string) TellsApart {
-	return func(clause.AtomWire, []int, []int, [][]string) (string, error) { return why, nil }
+	return func(clause.AtomWire, []int, []int, Holding[int], [][]string) (string, error) { return why, nil }
 }
 
 func moduleTelling(why string) ModuleTellsApart {
-	return func([]string, []string, [][]string) (string, error) { return why, nil }
+	return func([]string, []string, Holding[string], [][]string) (string, error) { return why, nil }
 }
 
 // symmetric are answers saying nothing tells the IDs apart.
@@ -60,7 +60,7 @@ func TestNewSymmetryRefusesWhatTellsTheIDsApart(t *testing.T) {
 		"a checks module ordering an ID": {symmetric: true, answers: Symmetry{TellsApart: telling(""), ModuleTellsApart: moduleTelling("m.py:3: i is ordered")},
 			want: "m.py:3: i is ordered; drop its type from SYMMETRIC or change the checks module"},
 		"a glue that does not answer": {symmetric: true,
-			answers: Symmetry{TellsApart: func(clause.AtomWire, []int, []int, [][]string) (string, error) { return "", refusing }, ModuleTellsApart: moduleTelling("")},
+			answers: Symmetry{TellsApart: func(clause.AtomWire, []int, []int, Holding[int], [][]string) (string, error) { return "", refusing }, ModuleTellsApart: moduleTelling("")},
 			want:    refusing.Error()},
 	}
 	for name, tc := range tests {
@@ -81,7 +81,7 @@ func TestNewSymmetryRefusesWhatTellsTheIDsApart(t *testing.T) {
 func TestNewSymmetryAsksOfTheMembersMap(t *testing.T) {
 	// Setup
 	var maps []string
-	answers := Symmetry{TellsApart: telling(""), ModuleTellsApart: func(_ []string, ms []string, _ [][]string) (string, error) {
+	answers := Symmetry{TellsApart: telling(""), ModuleTellsApart: func(_ []string, ms []string, _ Holding[string], _ [][]string) (string, error) {
 		maps = ms
 		return "", nil
 	}}

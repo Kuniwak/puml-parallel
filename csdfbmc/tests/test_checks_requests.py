@@ -187,7 +187,7 @@ class ModuleSymmetricTest(unittest.TestCase):
         handle = greeted(Checks(types={"ID": ["a", "b"]}, sources=[("m.py", "INVARIANTS = {'few': lambda ids: len(ids) < 2}")]))
 
         # Execute
-        answer = handle({"op": "module_symmetric", "names": ["ids"], "maps": [], "groups": [["a", "b"]]})
+        answer = handle({"op": "module_symmetric", "names": ["ids"], "maps": [], "groups": [["a", "b"]], "scalars": []})
 
         # Assert
         self.assertEqual({"symmetric": True}, answer)

@@ -403,7 +403,7 @@ func TestSymmetricAsksTheGlueWhetherAnAtomTellsTheIDsApart(t *testing.T) {
 			defer c.Close()
 
 			// Execute
-			why, err := c.Symmetric(wire(t, tc.Atom), []int{0, 1}, []int{}, [][]string{{"a", "b"}})
+			why, err := c.Symmetric(wire(t, tc.Atom), []int{0, 1}, []int{}, glue.Holding[int]{}, [][]string{{"a", "b"}})
 
 			// Assert
 			gotErr := ""
@@ -441,7 +441,7 @@ func TestModuleSymmetricAsksTheChecksModuleWhetherItTellsTheIDsApart(t *testing.
 			defer c.Close()
 
 			// Execute
-			why, err := c.ModuleSymmetric([]string{"ids"}, []string{}, [][]string{{"a", "b"}})
+			why, err := c.ModuleSymmetric([]string{"ids"}, []string{}, glue.Holding[string]{Scalars: []string{}}, [][]string{{"a", "b"}})
 
 			// Assert
 			if err != nil {

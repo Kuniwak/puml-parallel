@@ -106,7 +106,7 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 	if err := sy.checkAtoms(checks, side, answers.TellsApart, ts, env); err != nil {
 		return nil, err
 	}
-	return sy, sy.checkModule(answers.ModuleTellsApart)
+	return sy, sy.checkModule(checks, answers.ModuleTellsApart)
 }
 
 // shareAnID says whether the groups a and b share an ID.
@@ -254,6 +254,13 @@ func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bo
 			}
 		}
 	}
+	for _, f := range sy.m.families {
+		for v, t := range f.types {
+			if ty, ok := checks.Types[t]; ok && sy.mayHold(ty.Domain) {
+				fields[v] = true
+			}
+		}
+	}
 	keyed := map[string]bool{}
 	for name, f := range sy.m.families {
 		keyed[name] = true
@@ -314,6 +321,60 @@ func (sy *symmetry) carries(t clause.Term, types []string, ids, fields map[strin
 		return slices.ContainsFunc(t.Args, func(a clause.Term) bool { return sy.carries(a, types, ids, fields) })
 	}
 	return false
+}
+
+// scalar says whether the term t may be an ID itself, not a collection or
+// a record holding one: a name or a variable an ∃ binds when a value of
+// its type is one, of a type TYPES does not give when it is a name; any
+// other term may. Keep in step with _scalar of csdfbmc/symmetry.py.
+func (sy *symmetry) scalar(t clause.Term, types []string, checks glue.Checks, nameTypes map[string][]string) bool {
+	var declared []string
+	switch t := t.(type) {
+	case clause.Free:
+		declared = nameTypes[t.Name]
+	case clause.Bound:
+		declared = []string{types[len(types)-1-t.Index]}
+	default:
+		return true
+	}
+	if len(declared) == 0 {
+		return true
+	}
+	for _, u := range declared {
+		ty, ok := checks.Types[u]
+		if !ok {
+			return true
+		}
+		if listable(ty.Domain) && slices.ContainsFunc(*ty.Domain.Values, func(v *value.Value) bool { return v.Kind() == value.KindString && sy.values[v.Str()] }) {
+			return true
+		}
+	}
+	return false
+}
+
+// valued says whether a value of the map m may hold an ID: an instance of
+// a family when a field of it may, a value of any other map always.
+func (sy *symmetry) valued(m string) bool {
+	f, ok := sy.m.families[m]
+	if !ok {
+		return true
+	}
+	for _, vs := range f.vars {
+		if slices.ContainsFunc(vs, func(v string) bool { return sy.fields[v] }) {
+			return true
+		}
+	}
+	return false
+}
+
+// sortedFields are the fields that may hold an ID, in order.
+func (sy *symmetry) sortedFields() []string {
+	out := make([]string, 0, len(sy.fields))
+	for f := range sy.fields {
+		out = append(out, f)
+	}
+	sort.Strings(out)
+	return out
 }
 
 // conjunctTerms are the terms the conjunct f, an atom or a builtin, holds
@@ -513,12 +574,23 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsAp
 				}
 				return nil
 			}
-			key := fmt.Sprint(a.function, a.wire.Primed, params, maps)
+			h := Holding[int]{Fields: sy.sortedFields(), Valued: []int{}, Scalars: []int{}}
+			for _, i := range maps {
+				if sy.valued(a.args[i].(clause.Free).Name) {
+					h.Valued = append(h.Valued, i)
+				}
+			}
+			for _, i := range params {
+				if sy.scalar(a.args[i], types, checks, nameTypes) {
+					h.Scalars = append(h.Scalars, i)
+				}
+			}
+			key := fmt.Sprint(a.function, a.wire.Primed, params, maps, h.Valued, h.Scalars)
 			if asked[key] {
 				return nil
 			}
 			asked[key] = true
-			why, err := tellsApart(a.wire, params, maps, sy.groups)
+			why, err := tellsApart(a.wire, params, maps, h, sy.groups)
 			if err != nil {
 				return err
 			}
@@ -643,7 +715,7 @@ func (sy *symmetry) argumentValues(t clause.Term, types []string, ts typeSet, na
 }
 
 // checkModule asks moduleTellsApart whether the checks module tells the IDs apart.
-func (sy *symmetry) checkModule(moduleTellsApart ModuleTellsApart) error {
+func (sy *symmetry) checkModule(checks glue.Checks, moduleTellsApart ModuleTellsApart) error {
 	var names, maps []string
 	for n := range sy.ids {
 		if !sy.maps[n] {
@@ -655,7 +727,19 @@ func (sy *symmetry) checkModule(moduleTellsApart ModuleTellsApart) error {
 	}
 	sort.Strings(names)
 	sort.Strings(maps)
-	why, err := moduleTellsApart(names, maps, sy.groups)
+	h := Holding[string]{Fields: sy.sortedFields(), Valued: []string{}, Scalars: []string{}}
+	nameTypes := sy.m.nameTypes()
+	for _, m := range maps {
+		if sy.valued(m) {
+			h.Valued = append(h.Valued, m)
+		}
+	}
+	for _, n := range names {
+		if sy.scalar(clause.Free{Name: n}, nil, checks, nameTypes) {
+			h.Scalars = append(h.Scalars, n)
+		}
+	}
+	why, err := moduleTellsApart(names, maps, h, sy.groups)
 	if err != nil {
 		return err
 	}
