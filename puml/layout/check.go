@@ -28,7 +28,9 @@ const (
 	// LabelAway is a label a reader cannot tell the line of: further than
 	// maxLabelDistance from its own line, a line of its text, aligned to a
 	// side, ending further than that from its own line running beside it,
-	// or no nearer its own line than another line, which is then B.
+	// or nearer another line than its own, the nearest of them (the least
+	// ID of those as near) then B. A label of a link with no line is
+	// always away.
 	LabelAway = "label away"
 )
 
@@ -120,14 +122,26 @@ func labelsAway(doc Doc) []Problem {
 			out = append(out, Problem{Kind: LabelAway, A: g.ID})
 			continue
 		}
-		for _, h := range links {
-			if h.ID != g.ID && distanceTo(*g.Label, h) < own {
-				out = append(out, Problem{Kind: LabelAway, A: g.ID, B: h.ID})
-				break
-			}
+		if h, ok := nearestOther(*g.Label, g.ID, links, own); ok {
+			out = append(out, Problem{Kind: LabelAway, A: g.ID, B: h})
 		}
 	}
 	return out
+}
+
+// nearestOther is the ID of the line of links, other than that of the link
+// id, nearest r and nearer it than within, the least ID of those as near.
+func nearestOther(r Rect, id string, links []Group, within float64) (string, bool) {
+	best, d := "", within
+	for _, h := range links {
+		if h.ID == id {
+			continue
+		}
+		if dh := distanceTo(r, h); dh < d || dh == d && best != "" && h.ID < best {
+			best, d = h.ID, dh
+		}
+	}
+	return best, best != ""
 }
 
 // raggedFrom tells whether a line of the text of the label of g, aligned

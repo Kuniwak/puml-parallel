@@ -82,6 +82,38 @@ func TestCheck(t *testing.T) {
 			},
 			want: []Problem{{Kind: LabelAway, A: "l1", B: "l2"}},
 		},
+		"a label nearer two other lines than its own, the nearest of them": {
+			groups: []Group{
+				entity("a", "a", Rect{0, 0, 10, 10}),
+				entity("b", "b", Rect{0, 60, 10, 10}),
+				{Class: "link", ID: "l1", From: "a", To: "b", Label: &Rect{12, 30, 10, 10}, Shapes: []Shape{{Kind: "path", D: []Seg{
+					{Op: "M", Pts: []Point{{5, 10}}}, {Op: "L", Pts: []Point{{5, 60}}},
+				}}}},
+				{Class: "link", ID: "l2", From: "a", To: "b", Shapes: []Shape{{Kind: "path", D: []Seg{
+					{Op: "M", Pts: []Point{{27, 10}}}, {Op: "L", Pts: []Point{{27, 60}}},
+				}}}},
+				{Class: "link", ID: "l3", From: "a", To: "b", Shapes: []Shape{{Kind: "path", D: []Seg{
+					{Op: "M", Pts: []Point{{24, 10}}}, {Op: "L", Pts: []Point{{24, 60}}},
+				}}}},
+			},
+			want: []Problem{{Kind: LabelAway, A: "l1", B: "l3"}},
+		},
+		"a label as near two other lines, the first of them by ID": {
+			groups: []Group{
+				entity("a", "a", Rect{0, 0, 10, 10}),
+				entity("b", "b", Rect{0, 60, 10, 10}),
+				{Class: "link", ID: "l1", From: "a", To: "b", Label: &Rect{12, 30, 10, 10}, Shapes: []Shape{{Kind: "path", D: []Seg{
+					{Op: "M", Pts: []Point{{5, 10}}}, {Op: "L", Pts: []Point{{5, 60}}},
+				}}}},
+				{Class: "link", ID: "l3", From: "a", To: "b", Shapes: []Shape{{Kind: "path", D: []Seg{
+					{Op: "M", Pts: []Point{{25, 10}}}, {Op: "L", Pts: []Point{{25, 60}}},
+				}}}},
+				{Class: "link", ID: "l2", From: "a", To: "b", Shapes: []Shape{{Kind: "path", D: []Seg{
+					{Op: "M", Pts: []Point{{25, 10}}}, {Op: "L", Pts: []Point{{25, 60}}},
+				}}}},
+			},
+			want: []Problem{{Kind: LabelAway, A: "l1", B: "l2"}},
+		},
 		"a short line of a label on the left of its line, far from it": {
 			groups: []Group{
 				entity("a", "a", Rect{0, 0, 10, 10}),
