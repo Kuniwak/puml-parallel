@@ -95,19 +95,6 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 	}
 }
 
-func TestParseRefusesANoteWithNeitherOfNorANewlineAfterItsSide(t *testing.T) {
-	// Act
-	_, err := Parse("", "@startuml\nnote top s\nend note\n@enduml\n")
-
-	// Assert
-	if err == nil {
-		t.Fatal("want an error")
-	}
-	if !strings.Contains(err.Error(), "line 2") {
-		t.Errorf("want the line of the error, got %q", err)
-	}
-}
-
 // The JSON of the syntax tree of every example reads back into a tree whose
 // JSON is the same.
 func TestUnmarshalSyntaxTreeReadsBackEveryExample(t *testing.T) {

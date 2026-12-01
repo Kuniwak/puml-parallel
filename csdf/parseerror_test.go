@@ -45,3 +45,27 @@ func TestParseNamesTheDirectiveOfAMalformedGuard(t *testing.T) {
 		})
 	}
 }
+
+func TestParseRefusesAMalformedNoteHead(t *testing.T) {
+	cases := map[string]string{
+		"a word after the side that is not of": "note top s",
+	}
+	for name, head := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Arrange: the note's head on the second line.
+			source := "@startuml\n" + head + "\nend note\n@enduml\n"
+
+			// Act
+			_, err := csdf.Parse("", source)
+
+			// Assert
+			var parseErr *csdf.ParseError
+			if !errors.As(err, &parseErr) {
+				t.Fatalf("want a *csdf.ParseError, got %v", err)
+			}
+			if parseErr.Line != 2 {
+				t.Errorf("want line 2, got %d: %v", parseErr.Line, err)
+			}
+		})
+	}
+}
