@@ -239,7 +239,11 @@ func (b Builder) generated(in Inputs) ([]genFile, error) {
 		return nil, err
 	}
 	atoms = slices.DeleteFunc(atoms, func(a Atom) bool { return slices.Contains(environment, a.Function) })
-	atomsSrc, err := GenerateAtoms(atoms)
+	inputs, err := InputsOf(in.Diagram, file)
+	if err != nil {
+		return nil, err
+	}
+	atomsSrc, err := GenerateAtoms(atoms, inputs)
 	if err != nil {
 		return nil, err
 	}

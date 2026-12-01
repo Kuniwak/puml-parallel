@@ -3,7 +3,9 @@ package compile
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -92,6 +94,40 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExampleInPython(t *testing.T) {
 
 			// Execute
 			got := verdictOf(t, exec.Command(exe, append([]string{exampleDiagram, "--json"}, flags...)...)).compacted(t)
+
+			// Assert
+			t.Logf("%d states, %d deadlocks, %d violations", got.States, len(got.Deadlocks), len(got.Violations))
+			if d := cmp.Diff(want, got); d != "" {
+				t.Errorf("(-csdfbmc +the executable):\n%s", d)
+			}
+		})
+	}
+}
+
+func TestTheExecutableFindsWhatCsdfbmcFindsOfAnInputFunctionInPython(t *testing.T) {
+	// Setup: testdata/inputs is csdf/bmc/explore/testdata/inputs in the Go glue.
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	in := Inputs{File: "testdata/inputs/INPUTS.puml", Defs: "testdata/inputs/defs", Module: "testdata/inputs/module"}
+	if in.Diagram, err = os.ReadFile("testdata/inputs/diagram.json"); err != nil {
+		t.Fatal(err)
+	}
+	exe, err := builder(t, filepath.Join(cacheRoot, "inputs")).Build(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, flags := range reductionArgs {
+		t.Run(name, func(t *testing.T) {
+			checks := "csdf/bmc/explore/testdata/inputs/inputs_checks.py"
+			py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", "csdf/bmc/explore/testdata/INPUTS.json", checks,
+				"--evaluator-module", "csdfbmc.python_glue " + checks, "--json"}, flags...)...)
+			py.Dir = "../../.."
+			want := verdictOf(t, py).compacted(t)
+
+			// Execute
+			got := verdictOf(t, exec.Command(exe, append([]string{"testdata/inputs/diagram.json", "--json"}, flags...)...)).compacted(t)
 
 			// Assert
 			t.Logf("%d states, %d deadlocks, %d violations", got.States, len(got.Deadlocks), len(got.Violations))

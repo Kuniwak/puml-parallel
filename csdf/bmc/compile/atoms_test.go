@@ -38,7 +38,7 @@ func TestGenerateAtomsWritesGoOfEachAtomAtItsSourceLine(t *testing.T) {
 	}
 
 	// Execute
-	src, err := GenerateAtoms(atoms)
+	src, err := GenerateAtoms(atoms, nil)
 
 	// Assert
 	if err != nil {
@@ -60,6 +60,34 @@ func TestGenerateAtomsWritesGoOfEachAtomAtItsSourceLine(t *testing.T) {
 	}
 }
 
+func TestGenerateAtomsCallsEachInputFunctionOfItsInputsAtItsSourceLine(t *testing.T) {
+	// Setup
+	inputs := []Input{{Function: "Jobs", Inputs: 2, File: "d.puml", Line: 9}, {Function: "Start", File: "d.puml", Line: 12}}
+
+	// Execute
+	src, err := GenerateAtoms(nil, inputs)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := parser.ParseFile(token.NewFileSet(), "atoms.go", src, parser.AllErrors); err != nil {
+		t.Fatalf("not Go: %v\n%s", err, src)
+	}
+	for _, want := range []string{
+		"func csdfInput0(_0, _1 *value.Value) *value.Value {\n//line d.puml:9\n\treturn Jobs(_0, _1)",
+		"func csdfInput1() *value.Value {\n//line d.puml:12\n\treturn Start()",
+		`inputs["Jobs"] = func(ins []*value.Value) (out [][]*value.Value, err error) {`,
+		`defer CatchAll(&err, "d.puml:9: the input function Jobs")`,
+		"return inprocess.Valuations(csdfInput0(ins[0], ins[1])), nil",
+		"Inputs: inputs}",
+	} {
+		if !strings.Contains(string(src), want) {
+			t.Errorf("want %q in\n%s", want, src)
+		}
+	}
+}
+
 func TestGenerateAtomsRefusesWhatIsNoAtomOfTheGlue(t *testing.T) {
 	tests := map[string]struct {
 		atom clause.AtomWire
@@ -74,7 +102,7 @@ func TestGenerateAtomsRefusesWhatIsNoAtomOfTheGlue(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := GenerateAtoms([]Atom{{Wire: tc.atom, File: "d.puml", Line: 7}})
+			_, err := GenerateAtoms([]Atom{{Wire: tc.atom, File: "d.puml", Line: 7}}, nil)
 			var ae *AtomError
 			if !errors.As(err, &ae) || ae.Line != 7 || !strings.Contains(err.Error(), tc.want) || !strings.HasPrefix(err.Error(), "d.puml:7: ") {
 				t.Errorf("err = %v, want an AtomError at d.puml:7 saying %q", err, tc.want)

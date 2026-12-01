@@ -46,6 +46,9 @@ func aSide() *Side {
 		Posts: map[string]Post{Key(next): func(before []*value.Value) ([][]*value.Value, error) {
 			return [][]*value.Value{{value.Int(before[0].BigInt().Int64() + 1)}}, nil
 		}},
+		Inputs: map[string]Input{"Jobs": func(ins []*value.Value) ([][]*value.Value, error) {
+			return Valuations(value.Tuple(value.Tuple(ins[0], value.String("a")))), nil
+		}},
 	}
 	module := checks.Module{
 		Ghosts: []checks.Ghost{{Name: "g", Initial: value.Int(0), Updates: map[string]checks.Update{
@@ -85,6 +88,17 @@ func TestTheSideAnswersEachListOfValues(t *testing.T) {
 	broken, err := s.Invariants([]glue.Binding{{"g": zero()}, {"g": one}})
 	if err != nil || !cmp.Equal(broken, [][]string{nil, {"small"}}) {
 		t.Errorf("Invariants = %v, %v", broken, err)
+	}
+	valuations, err := s.Inputs("Jobs", [][]*value.Value{{one}, {two}})
+	if err != nil || !cmp.Equal(valuations, [][][]*value.Value{{{one, value.String("a")}}, {{two, value.String("a")}}}, cmp.Comparer(value.Equal)) {
+		t.Errorf("Inputs = %v, %v", valuations, err)
+	}
+}
+
+func TestAnInputFunctionTheExecutableWasNotCompiledFromIsAnError(t *testing.T) {
+	var missing *MissingInputError
+	if _, err := aSide().Inputs("More", [][]*value.Value{{}}); !errors.As(err, &missing) || missing.Function != "More" {
+		t.Errorf("Inputs of More: %v, want a MissingInputError", err)
 	}
 }
 

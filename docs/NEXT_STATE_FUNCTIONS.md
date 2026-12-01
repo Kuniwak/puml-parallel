@@ -12,8 +12,9 @@ on a field another process sends, by csdfparallel, csdfpromote and
 csdfbmc, and of one giving a field the inputs of an input function read,
 by csdfbmc; the `CSDF-POST-MODE` line in predicate mode, which a tool writes
 only when its output holds `@inputs`. Not yet: next-state-func mode and
-`-post-mode`, next-state functions, the
-Go walk and the Go glue, and the lint.
+`-post-mode`, next-state functions, the join, the asking per instance and
+the promotion of input functions in the Go walk and the Go glue
+(docs/GO_GLUE.md, Input functions), and the lint.
 
 
 Context

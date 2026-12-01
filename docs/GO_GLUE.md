@@ -184,6 +184,33 @@ A definition may loop, branch and assign to its own variables; what it may
 not do is what an atom may not: keep state between calls (a package-level
 variable written after it is set), or read the clock or the outside world.
 
+### Input functions
+
+An input function (docs/NEXT_STATE_FUNCTIONS.md, Input functions), named
+by a `CSDF-INPUTS` line, is a function of the definitions of that name,
+as in csdfbmc.python_glue. It takes the state variables of the edge's
+source, in declaration order, and returns the collection of its
+valuations, each a collection of the values of the fields it gives, in
+the order the line lists them:
+
+```go
+// Jobs are the jobs a start may take after n, each with its lane.
+func Jobs(n, load *value.Value) *value.Value {
+	if Ge(n, Int(4)) {
+		return Tup()
+	}
+	return Tup(Tup(Add(n, Int(1)), Str("a")), Tup(Add(n, Int(2)), Str("b")))
+}
+```
+
+for `' CSDF-INPUTS start = Jobs; 1, 3` on edges `start?job?prio?lane`
+from a state holding `n` and `load`. The valuations are read by `Iter`,
+each valuation too (`inprocess.Valuations`), so a tuple, a set or any
+collection may hold them. A function given its inputs on edges from
+states of two numbers of variables is a compile error
+(`compile.InputsOf`): a Go function takes one number of arguments. An
+input function is pure and deterministic, as an atom is.
+
 
 The checks module
 -----------------
@@ -305,6 +332,9 @@ The compiler (package csdf/bmc/compile) reads:
   atom when it has an argument after the step, a guard atom when it has
   none. An atom ENVIRONMENT declares (ENVIRONMENT above) is not
   compiled;
+- every input function of the diagram (`compile.InputsOf`), once, with
+  how many inputs it is given and the source position of the first edge
+  it is on;
 - the directory of the definitions and the directory of the checks module,
   the Go files of each but its tests.
 
@@ -344,11 +374,20 @@ type Guard func(args []*value.Value) (bool, error)
 type Post func(before []*value.Value) ([][]*value.Value, error)
 ```
 
+and, by the name of each input function, an adapter of a call of it,
+preceded by a `//line` directive naming the first edge it is on:
+
+```go
+type Input func(ins []*value.Value) ([][]*value.Value, error)
+```
+
 An adapter calls the atom's function with the slice of arguments, and,
 for a post, lists the values it allows in the order of the primed
-arguments (`inprocess.Allowed`). It recovers every panic of the call
+arguments (`inprocess.Allowed`), for an input function its valuations
+(`inprocess.Valuations`). It recovers every panic of the call
 (`spec.CatchAll`), an `*spec.Error` or a panic of Go itself, and gives it
-back as an error naming the atom and its source position.
+back as an error naming the atom, or the input function, and its source
+position.
 
 `main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table and
 `module.Module()`, which reads the arguments and prints what
@@ -365,9 +404,11 @@ back as an error naming the atom and its source position.
 | `Apply(fn, values)` | `Module.Apply`: `Environment[fn]`'s `Apply` of the values |
 | `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
 | `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |
+| `Inputs(function, values)` | the input adapter of the function's name, of each list of values |
 
 An atom with no entry in its table is an error
-(`inprocess.MissingAtomError`): the executable was compiled from other
+(`inprocess.MissingAtomError`), as is an input function
+(`inprocess.MissingInputError`): the executable was compiled from other
 atoms. `explore.Cached` keeps what the side answered, as for any side.
 
 `go build` runs in `gen/` with the environment

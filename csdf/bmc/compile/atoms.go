@@ -197,8 +197,13 @@ const AtomsFile = "csdf_atoms.go"
 // definitions: a function per atom, preceded by a //line directive naming
 // where it is written when its line is known, and CsdfAtoms, its tables of adapters, each
 // recovering any panic of its atom as an error naming the atom and where
-// it is written. Two atoms of one key are compiled once.
-func GenerateAtoms(atoms []Atom) ([]byte, error) {
+// it is written. Two atoms of one key are compiled once. Each of inputs
+// is a call of the function of the definitions of its name, of its
+// inputs, whose value is the collection of its valuations
+// (inprocess.Valuations), preceded by a //line directive naming where it
+// is first written, and is in the table by its name, recovering any panic
+// as an error naming it and where it is.
+func GenerateAtoms(atoms []Atom, inputs []Input) ([]byte, error) {
 	var cs []compiled
 	seen := map[string]bool{}
 	for _, a := range atoms {
@@ -249,7 +254,30 @@ func at(r *value.Value, views ...string) bool { return At(r, views...) }
 		}
 		w.printf("}\n")
 	}
-	w.printf("\n// CsdfAtoms are the atoms compiled, by their key.\nfunc CsdfAtoms() inprocess.Atoms {\n\tguards := map[string]inprocess.Guard{}\n\tposts := map[string]inprocess.Post{}\n")
+	for i, in := range inputs {
+		params := make([]string, in.Inputs)
+		for j := range params {
+			params[j] = "_" + strconv.Itoa(j)
+		}
+		sig := ""
+		if len(params) > 0 {
+			sig = strings.Join(params, ", ") + " *value.Value"
+		}
+		w.printf("\nfunc csdfInput%d(%s) *value.Value {\n", i, sig)
+		w.printf("//line %s\n\treturn %s(%s)\n", in.where(), in.Function, strings.Join(params, ", "))
+		w.back()
+		w.printf("}\n")
+	}
+	w.printf("\n// CsdfAtoms are the atoms compiled, by their key.\nfunc CsdfAtoms() inprocess.Atoms {\n\tguards := map[string]inprocess.Guard{}\n\tposts := map[string]inprocess.Post{}\n\tinputs := map[string]inprocess.Input{}\n")
+	for i, in := range inputs {
+		args := make([]string, in.Inputs)
+		for j := range args {
+			args[j] = fmt.Sprintf("ins[%d]", j)
+		}
+		where := strconv.Quote(fmt.Sprintf("%s: the input function %s", in.where(), in.Function))
+		w.printf("\tinputs[%s] = func(ins []*value.Value) (out [][]*value.Value, err error) {\n\t\tdefer CatchAll(&err, %s)\n\t\treturn inprocess.Valuations(csdfInput%d(%s)), nil\n\t}\n",
+			strconv.Quote(in.Function), where, i, strings.Join(args, ", "))
+	}
 	for i, c := range cs {
 		args := make([]string, len(c.params))
 		name := "args"
@@ -276,7 +304,7 @@ func at(r *value.Value, views ...string) bool { return At(r, views...) }
 		}
 		w.printf("\tposts[%s] = func(before []*value.Value) (out [][]*value.Value, err error) {\n\t\tdefer CatchAll(&err, %s)\n\t\treturn inprocess.Allowed(%s, %t, %s), nil\n\t}\n", key, where, call, c.in, places)
 	}
-	w.printf("\treturn inprocess.Atoms{Guards: guards, Posts: posts}\n}\n")
+	w.printf("\treturn inprocess.Atoms{Guards: guards, Posts: posts, Inputs: inputs}\n}\n")
 	if _, err := format.Source(w.b.Bytes()); err != nil {
 		return nil, fmt.Errorf("compile.GenerateAtoms: internal error: %w", err)
 	}

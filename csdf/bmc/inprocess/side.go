@@ -21,10 +21,17 @@ type Guard func(args []*value.Value) (bool, error)
 // its primed arguments in order, it allows from the values of the others.
 type Post func(before []*value.Value) ([][]*value.Value, error)
 
-// Atoms are the compiled atoms by their Key.
+// Input is an input function compiled: the valuations it returns of the
+// values of its inputs, each the values of the fields it gives in its
+// order (docs/NEXT_STATE_FUNCTIONS.md, Input functions).
+type Input func(ins []*value.Value) ([][]*value.Value, error)
+
+// Atoms are the compiled atoms by their Key, and the input functions by
+// their names.
 type Atoms struct {
 	Guards map[string]Guard
 	Posts  map[string]Post
+	Inputs map[string]Input
 }
 
 // Key is the atom a as its table knows it: its text with each hole
@@ -49,6 +56,14 @@ type MissingAtomError struct{ Key, Role string }
 
 func (e *MissingAtomError) Error() string {
 	return fmt.Sprintf("the %s atom %q is none of the atoms compiled", e.Role, e.Key)
+}
+
+// MissingInputError is an input function a Side was asked about that its
+// table has not.
+type MissingInputError struct{ Function string }
+
+func (e *MissingInputError) Error() string {
+	return fmt.Sprintf("the input function %s is none of the input functions compiled", e.Function)
 }
 
 // Side answers the walk by atoms and module.
@@ -94,10 +109,12 @@ func (s *Side) Invariants(envs []glue.Binding) ([][]string, error) {
 	return each(envs, s.module.Broken)
 }
 
-// Inputs answers no input function: compile.AtomsOf refuses a diagram
-// holding one before it is compiled.
 func (s *Side) Inputs(function string, values [][]*value.Value) ([][][]*value.Value, error) {
-	return nil, fmt.Errorf("the input function %s is not supported by the Go glue yet", function)
+	f, ok := s.atoms.Inputs[function]
+	if !ok {
+		return nil, &MissingInputError{Function: function}
+	}
+	return each(values, f)
 }
 
 // each is f of each of xs, in order, or the first error.

@@ -2,6 +2,7 @@ package compile
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
@@ -15,9 +16,6 @@ import (
 func AtomsOf(data []byte, file string) ([]Atom, error) {
 	d, err := core.UnmarshalDiagram(data)
 	if err != nil {
-		return nil, fmt.Errorf("compile.AtomsOf: %w", err)
-	}
-	if err := core.NoGoInputFunctions(d); err != nil {
 		return nil, fmt.Errorf("compile.AtomsOf: %w", err)
 	}
 	var out []Atom
@@ -49,6 +47,46 @@ func AtomsOf(data []byte, file string) ([]Atom, error) {
 	for _, e := range d.Ends {
 		if err := add(e.Guard, 0); err != nil {
 			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// Input is an input function of a diagram as the compiler reads it: its
+// name, how many inputs it is given, and where the first edge it is on is
+// written, the file and the line.
+type Input struct {
+	Function string
+	Inputs   int
+	File     string
+	Line     int
+}
+
+// where is the source position of in.
+func (in Input) where() string { return fmt.Sprintf("%s:%d", in.File, in.Line) }
+
+// InputsOf are the input functions of the diagram data, each once, in the
+// order of the edges whose guards hold them; file is where the diagram is
+// written. An input function given two numbers of inputs, on edges from
+// states of two numbers of variables, is refused: a Go function takes one
+// number of arguments.
+func InputsOf(data []byte, file string) ([]Input, error) {
+	d, err := core.UnmarshalDiagram(data)
+	if err != nil {
+		return nil, fmt.Errorf("compile.InputsOf: %w", err)
+	}
+	var out []Input
+	for _, e := range d.Edges {
+		for _, b := range clause.InputFunctions(e.Guard) {
+			i := slices.IndexFunc(out, func(in Input) bool { return in.Function == b.Function })
+			if i < 0 {
+				out = append(out, Input{Function: b.Function, Inputs: b.Inputs, File: file, Line: e.Line})
+				continue
+			}
+			if out[i].Inputs != b.Inputs {
+				return nil, fmt.Errorf("compile.InputsOf: %s:%d: the input function %s is given %d inputs, and %d at %s; a Go function takes one number of arguments",
+					file, e.Line, b.Function, b.Inputs, out[i].Inputs, out[i].where())
+			}
 		}
 	}
 	return out, nil

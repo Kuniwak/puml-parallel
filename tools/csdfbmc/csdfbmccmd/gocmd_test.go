@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -77,21 +78,28 @@ func TestGoBuildsWithTheGoCommandNamedByTheOptionOrCSDFBMC_GO(t *testing.T) {
 	}
 }
 
-func TestGoRefusesAnInputFunctionBeforeBuilding(t *testing.T) {
+func TestGoRefusesAnInputFunctionOfTwoNumbersOfInputsBeforeBuilding(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go is not on the PATH")
 	}
-	// Setup
+	// Setup: Jobs is given n from a, and n and m from b.
+	edge := func(src, dst, ins string, n, line int) string {
+		return `{"src":"` + src + `","dst":"` + dst + `","channel":"start","fields":[{"dir":"?","name":"job"}],"label":"start?job","guard":[` +
+			`{"kind":"builtin","op":"inputs","function":"Jobs","inputs":` + strconv.Itoa(n) + `,"args":[` + ins + `{"kind":"free","name":"job"}]}],"post":[],"line":` + strconv.Itoa(line) + `}`
+	}
 	path := filepath.Join(t.TempDir(), "d.json")
-	if err := os.WriteFile(path, []byte(`{"version":3,"name":"D","states":["a"],"labels":{},"vars":{"a":[{"name":"n","type":"N"}]},"channels":{"start":["Job"]},"init":"a","init_post":[],"init_line":3,"edges":[{"src":"a","dst":"a","channel":"start","fields":[{"dir":"?","name":"job"}],"label":"start?job","guard":[{"kind":"builtin","op":"inputs","function":"Jobs","inputs":1,"args":[{"kind":"free","name":"n"},{"kind":"free","name":"job"}]}],"post":[],"line":7}],"ends":[],"assumes":[],"families":[]}`), 0o600); err != nil {
+	diagram := `{"version":3,"name":"D","states":["a","b"],"labels":{},"vars":{"a":[{"name":"n","type":"N"}],"b":[{"name":"n","type":"N"},{"name":"m","type":"N"}]},` +
+		`"channels":{"start":["Job"]},"init":"a","init_post":[],"init_line":3,"edges":[` +
+		edge("a", "b", `{"kind":"free","name":"n"},`, 1, 7) + "," + edge("b", "a", `{"kind":"free","name":"n"},{"kind":"free","name":"m"},`, 2, 8) + `],"ends":[],"assumes":[],"families":[]}`
+	if err := os.WriteFile(path, []byte(diagram), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "go", path, "defs", "module")
+	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "go", "-source", "d.puml", path, "defs", "module")
 
 	// Assert
-	want := "a --> a : start?job (line 7): the input function Jobs is not supported by the Go walk yet"
+	want := "d.puml:8: the input function Jobs is given 2 inputs, and 1 at d.puml:7; a Go function takes one number of arguments"
 	if status != 2 || !strings.Contains(spy.Stderr.String(), want) {
 		t.Errorf("status = %d, stderr %q; want 2 and %q", status, spy.Stderr.String(), want)
 	}
