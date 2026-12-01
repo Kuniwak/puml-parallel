@@ -1118,9 +1118,10 @@ instance r is at one of the views of its family, as an atom may and as a
 Go function calls `spec.At`, and `type_values("T")`, the values of the type
 T of `TYPES` as the checker enumerates them (its sample, where `TYPES`
 gives one), as a Go function calls `spec.TypeValues("T")`. `type_values`
-reads the `TYPES` of the glue's arguments, so the checks module is given
-among them (`--evaluator-module "csdfbmc.python_glue checks.py"`); a type
-`TYPES` has not is a `KeyError`. `at` and `type_values` are the names the
+reads the `TYPES` of the checks module csdfbmc walks with, in the process
+that loads the glue in-process (`--evaluator-module`, or `python -m
+csdfbmc.serve --checks`); its errors are those of
+docs/NEXT_STATE_FUNCTIONS.md. `at` and `type_values` are the names the
 glue gives a module of definitions; a module that defines either itself is
 refused.
 

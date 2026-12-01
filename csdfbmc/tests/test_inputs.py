@@ -48,6 +48,20 @@ class InputFunctionTest(unittest.TestCase):
                 self.assertEqual(4, result["states"], err)
                 self.assertEqual(tried, result["stats"][0]["tried"])
 
+    def test_an_input_function_enumerates_a_type_of_the_checks_module_by_type_values(self):
+        # Setup: the definitions have no TYPES; the checks module walked
+        # with gives Prio.
+        defs = 'def Jobs(n):\n    return [(n + 1, p) for p in type_values("Prio")] if n < 3 else []\n'
+
+        # Execute
+        code, out, err = walk(self, counter(inputs("Jobs", ["n"], ["job", "prio"]), event="start?job?prio"), defs, "--stats", "--json")
+
+        # Assert
+        self.assertEqual(1, code, err)
+        result = json.loads(out)
+        self.assertEqual(4, result["states"])
+        self.assertEqual((6, 6), (result["stats"][0]["tried"], result["stats"][0]["guard_held"]))
+
     def test_the_guard_still_filters_what_it_returns(self):
         # Setup: the function offers two jobs; the guard takes only the next.
         defs = "def Jobs(n):\n    return [(n + 1,), (n + 2,)]\n"

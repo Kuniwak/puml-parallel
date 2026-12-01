@@ -15,7 +15,8 @@ import itertools
 import math
 from collections.abc import ItemsView, Mapping, Set as AbstractSet
 from dataclasses import dataclass
-from typing import Callable, Iterable
+from contextlib import contextmanager
+from typing import Callable, Iterable, Iterator
 
 
 def kind_key(value):
@@ -570,3 +571,37 @@ def partial_map(keys: Iterable, values: Iterable, max_size: int | None = None) -
             for vals in itertools.product(values, repeat=size):
                 out.append(FrozenMap(zip(chosen, vals)))
     return Built(out, lambda keys, values: partial_map(keys, values, max_size), {"keys": keys, "values": values})
+
+
+# The TYPES of the checks module the checker walks with, which type_values
+# reads; None outside a walk.
+_given_types: dict | None = None
+
+
+@contextmanager
+def given_types(types: dict) -> Iterator[None]:
+    """Within it, type_values reads types, the TYPES of the checks module
+    the checker walks with (csdfbmc.cli.opened, csdfbmc.serve --checks)."""
+    global _given_types
+    before, _given_types = _given_types, types
+    try:
+        yield
+    finally:
+        _given_types = before
+
+
+def type_values(name: str) -> tuple:
+    """type_values("T"): the values of the type T of the TYPES given, as the
+    checker enumerates them (its sample, where TYPES gives one), as
+    spec.TypeValues of the Go glue: a KeyError of a type TYPES has not, a
+    TypeError of an on_demand_record, a ValueError outside a walk
+    (docs/NEXT_STATE_FUNCTIONS.md)."""
+    if _given_types is None:
+        raise ValueError(f"type_values({name!r}): no TYPES are given; the checker gives those of its checks module "
+                         "while it walks")
+    if name not in _given_types:
+        raise KeyError(f"{name} is no type of TYPES")
+    values = _given_types[name]
+    if isinstance(values, OnDemandRecord):
+        raise TypeError(f"{name} is an on_demand_record, whose values are not listed")
+    return tuple(freeze(v) for v in values)

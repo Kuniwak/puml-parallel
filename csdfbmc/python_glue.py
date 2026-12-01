@@ -9,9 +9,9 @@ on its standard input and output.
 An atom is a Python expression whose holes are names of their own. An
 instance of a family is the map of its fields, and at(r, VIEW, ...) says
 whether it is at one of the views of its family; type_values("T") is
-the values of the type T of TYPES, as the checker enumerates them (its
-sample, where TYPES gives one), read from the definitions, so the checks
-module is given among them. A module of the definitions is given at and
+the values of the type T of the TYPES of the checks module the checker
+walks with, as the checker enumerates them (its sample, where TYPES gives
+one). A module of the definitions is given at and
 type_values, and may not define either. A guard
 atom is any expression; a post atom is $x' == expression, $x' in
 expression, or a tuple of every value after the step on the left, where
@@ -32,7 +32,7 @@ from typing import Callable
 from csdfbmc.formal import FORMAL_GLOBALS, free_names, tells_apart
 from csdfbmc.protocol import atom_handler, atom_text
 from csdfbmc.checks import PurityError, check_pure
-from csdfbmc.values import at, freeze
+from csdfbmc.values import at, freeze, type_values
 
 LANGUAGE = "python"
 
@@ -46,21 +46,13 @@ class Glue:
         # Its functions tell where an instance is by the at atoms use, as a Go
         # function does by spec.At (docs/GO_GLUE.md).
         # They enumerate a type of TYPES by type_values, as a Go function does
-        # by spec.TypeValues, reading the TYPES of the definitions, read at
-        # the call, so that TYPES may be in any module of them.
-        given = {"at": at, "type_values": self._type_values}
+        # by spec.TypeValues: the TYPES of the checks module the checker
+        # walks with.
+        given = {"at": at, "type_values": type_values}
         self.globals = dict(FORMAL_GLOBALS, **given)
         for path in defs:
             self.globals.update(_load_defs(path, given))
         self._compiled: dict[str, object] = {}
-
-    def _type_values(self, name: str) -> tuple:
-        """The values of the type name of TYPES, as the checker enumerates
-        them: the sample, of a type given as one."""
-        types = self.globals.get("TYPES", {})
-        if name not in types:
-            raise KeyError(f"{name} is no type of TYPES; give the module defining TYPES among the glue's arguments")
-        return tuple(freeze(v) for v in types[name])
 
     def _eval(self, source: str, binding: dict):
         if source not in self._compiled:

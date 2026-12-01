@@ -14,6 +14,7 @@ import sys
 
 from csdfbmc.checks import load_checks
 from csdfbmc.checks_requests import checks_handle
+from csdfbmc.values import given_types
 from csdfbmc.protocol import combined, module_handle, serve
 
 USAGE = "usage: python -m csdfbmc.serve [--checks CHECKS] MODULE [ARGS...] | --checks CHECKS"
@@ -23,8 +24,12 @@ def main(argv: list[str], stdin, stdout) -> None:
     if argv[:1] == ["--checks"]:
         if len(argv) < 2:
             raise SystemExit(USAGE)
-        checks = checks_handle(load_checks(argv[1]))
+        loaded = load_checks(argv[1])
+        checks = checks_handle(loaded)
         handle = checks if len(argv) == 2 else combined(module_handle(argv[2], argv[3:]), checks)
+        with given_types(loaded.types):
+            serve(handle, stdin, stdout)
+        return
     elif argv:
         handle = module_handle(argv[0], argv[1:])
     else:
