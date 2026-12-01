@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/animation"
 )
 
 // Scenario is a tutorial as its scenario file writes it: its title, the

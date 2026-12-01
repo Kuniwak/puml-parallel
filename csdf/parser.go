@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/ident"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/ident"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/types"
 )
 
 const (

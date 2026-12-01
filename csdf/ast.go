@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/types"
 )
 
 type ID string

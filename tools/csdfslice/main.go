@@ -1,8 +1,8 @@
 package main
 
 import (
-	"github.com/Kuniwak/puml-parallel/v9/tools"
-	"github.com/Kuniwak/puml-parallel/v9/tools/csdfslice/csdfslicecmd"
+	"github.com/Kuniwak/puml-parallel/v10/tools"
+	"github.com/Kuniwak/puml-parallel/v10/tools/csdfslice/csdfslicecmd"
 )
 
 func main() {

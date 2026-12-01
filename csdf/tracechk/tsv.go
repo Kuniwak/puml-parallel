@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v9/usererr"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v10/usererr"
 )
 
 // TSVHeader is the only column of a trace TSV.

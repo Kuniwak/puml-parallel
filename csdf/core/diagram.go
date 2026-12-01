@@ -10,10 +10,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/types"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/ident"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/ident"
 )
 
 // Tau is the channel of an internal event.

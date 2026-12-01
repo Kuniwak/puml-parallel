@@ -3,8 +3,8 @@ package checks
 import (
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/glue"
 )
 
 // Glue is what the protocol's checks answer gives of m

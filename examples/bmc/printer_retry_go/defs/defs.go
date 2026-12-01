@@ -3,8 +3,8 @@
 package defs
 
 import (
-	. "github.com/Kuniwak/puml-parallel/v9/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
+	. "github.com/Kuniwak/puml-parallel/v10/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
 )
 
 var (

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
 )
 
 // errNoType is the type typ, which TYPES does not give.

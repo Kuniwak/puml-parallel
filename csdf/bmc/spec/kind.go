@@ -1,7 +1,7 @@
 package spec
 
 import (
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
 )
 
 // IsNone is v is None.

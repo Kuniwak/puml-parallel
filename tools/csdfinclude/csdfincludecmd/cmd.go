@@ -3,10 +3,10 @@ package csdfincludecmd
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v9/cli"
-	"github.com/Kuniwak/puml-parallel/v9/csdf"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v9/version"
+	"github.com/Kuniwak/puml-parallel/v10/cli"
+	"github.com/Kuniwak/puml-parallel/v10/csdf"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v10/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {

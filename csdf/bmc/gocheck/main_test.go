@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/inprocess"
 )
 
 func TestMainRefusesWhatItCannotWalk(t *testing.T) {

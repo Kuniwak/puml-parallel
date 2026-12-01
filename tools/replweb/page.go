@@ -13,10 +13,10 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v9/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v10/csdfbmc"
 
-	"github.com/Kuniwak/puml-parallel/v9/version"
+	"github.com/Kuniwak/puml-parallel/v10/version"
 )
 
 //go:embed assets/*.html.tmpl assets/style.css assets/*.js

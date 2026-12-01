@@ -1,8 +1,8 @@
 package replweb
 
 import (
-	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v9/csdf/transtable"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/transtable"
 )
 
 // Table is the state transition table of a diagram, as csdftranstable

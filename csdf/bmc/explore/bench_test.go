@@ -3,7 +3,7 @@ package explore_test
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/explore"
 )
 
 // benchmarkRun walks the example, its side process started once; each walk

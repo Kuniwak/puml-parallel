@@ -4,7 +4,7 @@ import (
 	"math"
 	"math/big"
 
-	"github.com/Kuniwak/puml-parallel/v9/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
 )
 
 // Add is a + b: the sum of two numbers, a float when either is one, a
