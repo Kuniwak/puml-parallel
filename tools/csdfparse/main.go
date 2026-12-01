@@ -1,8 +1,8 @@
 package main
 
 import (
-	"github.com/Kuniwak/puml-parallel/v10/tools"
-	"github.com/Kuniwak/puml-parallel/v10/tools/csdfparse/csdfparsecmd"
+	"github.com/Kuniwak/puml-parallel/v11/tools"
+	"github.com/Kuniwak/puml-parallel/v11/tools/csdfparse/csdfparsecmd"
 )
 
 func main() {

@@ -3,10 +3,10 @@ package explore
 import (
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 )
 
 // Partial-order reduction (csdfbmc/por.py): at a state, the transitions of

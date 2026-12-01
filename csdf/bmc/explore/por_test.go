@@ -3,7 +3,7 @@ package explore
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 )
 

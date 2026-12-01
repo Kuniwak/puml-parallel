@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Kuniwak/puml-parallel/v10/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v11/tools/replweb"
 )
 
 // Source gives an engine.

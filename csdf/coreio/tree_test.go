@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/google/go-cmp/cmp"
 )
 

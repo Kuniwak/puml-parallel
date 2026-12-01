@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/cli"
-	"github.com/Kuniwak/puml-parallel/v10/tools"
-	"github.com/Kuniwak/puml-parallel/v10/version"
+	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/tools"
+	"github.com/Kuniwak/puml-parallel/v11/version"
 )
 
 func run(t *testing.T, env map[string]string, args ...string) (int, *cli.ProcInoutSpy) {

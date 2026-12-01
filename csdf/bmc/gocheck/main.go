@@ -7,9 +7,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/inprocess"
 )
 
 // options are the arguments of csdfbmc the executable takes.

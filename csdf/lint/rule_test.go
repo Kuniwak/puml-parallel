@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/lint"
 )
 
 func TestRunAllKeepsTheInputsInTheOrderTheyWereGiven(t *testing.T) {

@@ -15,10 +15,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/twin"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/twin"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
 )
 
 //go:embed csp/csp.go

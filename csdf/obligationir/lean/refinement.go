@@ -5,8 +5,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v11/csdf"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
 )
 
 // WriteRefinement writes the refinement obligation of two diagrams

@@ -13,8 +13,8 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 )
 
 // Checker is what csdfbmc reads besides the diagram: the checks module of the

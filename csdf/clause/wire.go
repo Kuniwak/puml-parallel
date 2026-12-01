@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/ident"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/ident"
 )
 
 // AtomWire is an atom as a glue receives it (docs/CLAUSE_DESIGN.md, P8): the

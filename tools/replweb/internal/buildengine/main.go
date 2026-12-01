@@ -13,7 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v11/tools/replweb/engineload"
 )
 
 func main() {

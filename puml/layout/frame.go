@@ -1,8 +1,8 @@
 package layout
 
 import (
-	"github.com/Kuniwak/puml-parallel/v10/puml/creole"
-	"github.com/Kuniwak/puml-parallel/v10/puml/state"
+	"github.com/Kuniwak/puml-parallel/v11/puml/creole"
+	"github.com/Kuniwak/puml-parallel/v11/puml/state"
 )
 
 // frame turns the coordinates the layered layout works in, x along a rank

@@ -3,10 +3,10 @@ package target_test
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/obligationir"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/obligationir/isabelle"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/obligationir/lean"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/isabelle"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/lean"
 )
 
 // TestSpellFormulaParenthesisesWhatAProverWouldReadOtherwise holds both

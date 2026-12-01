@@ -3,9 +3,9 @@ package transtable
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/obligation"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/obligation"
 )
 
 // The variables a condition speaks of:

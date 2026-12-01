@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v10/tools/replweb/pyhost"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v11/tools/replweb/pyhost"
 	"github.com/google/go-cmp/cmp"
 )
 

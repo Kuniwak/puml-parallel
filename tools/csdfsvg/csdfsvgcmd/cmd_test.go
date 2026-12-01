@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/cli"
-	"github.com/Kuniwak/puml-parallel/v10/puml/layout"
-	"github.com/Kuniwak/puml-parallel/v10/puml/svg"
-	"github.com/Kuniwak/puml-parallel/v10/tools"
+	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v11/puml/svg"
+	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/google/go-cmp/cmp"
 )
 

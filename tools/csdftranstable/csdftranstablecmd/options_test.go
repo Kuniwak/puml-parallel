@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/cli"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/transtable"
-	"github.com/Kuniwak/puml-parallel/v10/tools"
+	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/transtable"
+	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/google/go-cmp/cmp"
 )
 

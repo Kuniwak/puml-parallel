@@ -168,8 +168,8 @@ csdf/bmc/value, and nothing else:
 package defs
 
 import (
-	. "github.com/Kuniwak/puml-parallel/v10/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	. "github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 )
 
 // Pending is the sum of the sizes of the open jobs of k.
@@ -317,7 +317,7 @@ compiler writes a directory of two parts:
 <cache>/<key>/
   checker/            the embedded sources of the checker but their tests, with a go.mod requiring nothing
   gen/
-    go.mod            module csdfgo; replaces github.com/Kuniwak/puml-parallel/v10 by ../checker
+    go.mod            module csdfgo; replaces github.com/Kuniwak/puml-parallel/v11 by ../checker
     defs/*.go         the definitions, each from a //line directive naming its file
     defs/csdf_atoms.go  one function per atom, and the table of them
     module/*.go       the checks module, each from a //line directive naming its file

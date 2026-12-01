@@ -3,8 +3,8 @@ package animation
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
 )
 
 // ReadDiagram reads the diagram a session explores, source, a .puml text

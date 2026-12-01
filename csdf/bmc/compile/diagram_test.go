@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/inprocess"
 	"github.com/google/go-cmp/cmp"
 )
 
