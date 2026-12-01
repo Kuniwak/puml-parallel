@@ -1,5 +1,5 @@
-@startuml INPUTS
-' An input function, Jobs of inputs_checks.py, gives the job and the lane
+@startuml LANES
+' An input function, Jobs of lanes_checks.py, gives the job and the lane
 ' of a start from the state before it; the guard filters what it gives,
 ' and the priority, which it does not give, ranges over its type.
 ' CSDF-INPUTS start = Jobs; 1, 3

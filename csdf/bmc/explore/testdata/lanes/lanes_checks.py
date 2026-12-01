@@ -1,4 +1,4 @@
-"""The checks module of INPUTS.puml here, and the input function Jobs its
+"""The checks module of LANES.puml here, and the input function Jobs its
 CSDF-INPUTS line names."""
 
 TYPES = {

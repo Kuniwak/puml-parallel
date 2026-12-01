@@ -1,4 +1,4 @@
-// Package defs gives the input function of INPUTS.puml.
+// Package defs gives the input function of LANES.puml.
 package defs
 
 import (

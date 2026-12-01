@@ -1,4 +1,4 @@
-// Package module is the checks module of INPUTS.puml.
+// Package module is the checks module of LANES.puml.
 package module
 
 import (
