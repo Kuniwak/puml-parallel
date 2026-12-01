@@ -41,10 +41,10 @@ var examples = map[string]example{
 	"user_vending_machine": {diagram: "user_vending_machine_formal", checks: "examples/bmc/vending_machine_formal_defs.py"},
 	"attempts":             {diagram: "ATTEMPTS", checks: "examples/bmc/attempts/checks.py"},
 	"fields":               {diagram: "FIELDS", checks: "csdf/bmc/explore/testdata/fields/fields_checks.py"},
-	"waits":                {diagram: "WAITS", checks: "csdf/bmc/explore/testdata/waits/waits_checks.py"},
-	"members":            {diagram: "MEMBERS", checks: "examples/bmc/promote/members_checks.py"},
+	"members":              {diagram: "MEMBERS", checks: "examples/bmc/promote/members_checks.py"},
 	"modes":                {diagram: "MODES", checks: "examples/bmc/promote/modes_checks.py"},
 	"receipts":             {diagram: "RECEIPTS", checks: "examples/bmc/promote/receipts_checks.py", maxStates: 3000},
+	"waits":                {diagram: "WAITS", checks: "csdf/bmc/explore/testdata/waits/waits_checks.py"},
 }
 
 // bound is the bound on the states of the example.
