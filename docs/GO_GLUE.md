@@ -443,11 +443,12 @@ reads no file and starts no process (`explore.Initial`, `explore.Next`).
 `csdfbmc go`, experimental, compiles (or finds) the executable and runs it:
 
 ```
-csdfbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
+csdfbmc go [-go CMD] [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir> <module-dir> [checker options]
 ```
 
-with the diagram and the checker options, its standard streams and its
-exit status passed through. It builds with the go command `-go` names,
+with `next` when given, the diagram and the checker options, its standard
+streams and its exit status passed through: `csdfbmc go ... next ...`
+answers what `csdfbmc next` answers, as `csdfbmc next` follows `csdfbmc`. It builds with the go command `-go` names,
 else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfbmc-go` under
 `$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another;
 `-source` names the file the diagram is written in, which a compile error

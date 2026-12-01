@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"syscall"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v11"
@@ -18,13 +19,15 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 )
 
-const goUsage = `Usage: csdfbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
+const goUsage = `Usage: csdfbmc go [-go CMD] [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir> <module-dir> [checker options]
 
 Experimental. Compiles the atoms of the diagram, written in Go
 (docs/GO_GLUE.md), the definitions (package defs) and the checks module
 (package module) with the walk into one executable, or finds it already
 built, and runs it on the diagram with the checker options it takes:
 --max-states N, --env NAME=true|false, --all, --json, --cone and --por.
+With next, it answers what csdfbmc next answers, taking
+(--initial | --state JSON --edge N) and --env NAME=true|false.
 
   -go CMD       the go command that builds it (default: $CSDFBMC_GO, else
                 go on the PATH)
@@ -37,6 +40,7 @@ built, and runs it on the diagram with the checker options it takes:
 // goOptions are the arguments of csdfbmc go.
 type goOptions struct {
 	goCmd, cache, source  string
+	sub                   []string // ["next"] for csdfbmc go next, else empty
 	diagram, defs, module string
 	rest                  []string
 }
@@ -52,11 +56,15 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 		fmt.Fprint(stderr, goUsage)
 		return nil, err
 	}
-	if fs.NArg() < 3 {
+	args = fs.Args()
+	if len(args) > 0 && args[0] == "next" {
+		o.sub, args = args[:1], args[1:]
+	}
+	if len(args) < 3 {
 		fmt.Fprint(stderr, goUsage)
 		return nil, fmt.Errorf("csdfbmc go needs <diagram.json> <defs-dir> <module-dir>")
 	}
-	o.diagram, o.defs, o.module, o.rest = fs.Arg(0), fs.Arg(1), fs.Arg(2), fs.Args()[3:]
+	o.diagram, o.defs, o.module, o.rest = args[0], args[1], args[2], args[3:]
 	if o.source == "" {
 		o.source = o.diagram
 	}
@@ -64,7 +72,8 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 }
 
 // runGo is csdfbmc go on args: it builds the executable and runs it with
-// the diagram and the checker options, its exit status passed through.
+// next when given, the diagram and the checker options, its exit status
+// passed through.
 func runGo(args []string, inout *cli.ProcInout) error {
 	o, err := parseGo(args, inout.Env, inout.Stderr)
 	if err != nil {
@@ -83,7 +92,7 @@ func runGo(args []string, inout *cli.ProcInout) error {
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
-	cmd := exec.Command(exe, append([]string{o.diagram}, o.rest...)...)
+	cmd := exec.Command(exe, slices.Concat(o.sub, []string{o.diagram}, o.rest)...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = inout.Stdin, inout.Stdout, inout.Stderr
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)

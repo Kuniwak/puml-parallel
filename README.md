@@ -1353,7 +1353,9 @@ that the sample is.
 MODULE) (--initial | --state JSON --edge N)` answers what a REPL asks at a
 value prompt — the values the clauses admit for the start state, or after the
 N-th outgoing edge of a runtime state — which `csdfrepl -checks` and
-`csdfrepld -checks` use. `--json` prints the same as JSON, and under every
+`csdfrepld -checks` use; `csdfbmc go [-go CMD] [-cache DIR] next <diagram.json>
+<defs-dir> <module-dir> (--initial | --state JSON --edge N) [--env NAME=true|false]`
+answers the same of atoms written in Go (docs/GO_GLUE.md). `--json` prints the same as JSON, and under every
 finding a `replay`: the initial values and, per step, the edge taken (event,
 source, destination, line) and the values of the state it leads to, which
 `csdfrepl -replay` and `csdfreplcmd replay` walk so the finding can be looked
