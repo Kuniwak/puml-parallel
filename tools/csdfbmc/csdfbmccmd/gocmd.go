@@ -92,7 +92,7 @@ func runGo(args []string, inout *cli.ProcInout) error {
 	if _, err := compile.AtomsOf(data, o.source); err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
-	b := compile.Builder{Go: goCmd, Cache: o.cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
+	b := compile.Builder{Go: goCmd, Cache: o.cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Target: compile.Native}
 	exe, err := b.Build(compile.Inputs{Diagram: data, File: o.source, Defs: o.defs, Module: o.module})
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}

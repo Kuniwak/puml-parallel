@@ -44,7 +44,7 @@ func builder(t testing.TB, cache string) Builder {
 	if err != nil {
 		t.Skip("go is not on the PATH")
 	}
-	return Builder{Go: goCmd, Cache: cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
+	return Builder{Go: goCmd, Cache: cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Target: Native}
 }
 
 // inputs are the Inputs of the diagram JSON diagram with the example's
@@ -150,7 +150,7 @@ func TestBuildCompilesWebAssemblyWhenAskedApartFromTheExecutable(t *testing.T) {
 	// Setup
 	exe := exampleExecutable(t)
 	b := builder(t, filepath.Join(cacheRoot, "shared"))
-	b.WebAssembly = true
+	b.Target = WebAssembly
 
 	// Execute
 	wasm, err := b.Build(inputs(t, exampleDiagram, ""))

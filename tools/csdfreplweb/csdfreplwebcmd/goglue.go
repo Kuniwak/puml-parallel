@@ -33,7 +33,7 @@ func GoGlueOf(o GoGlueOptions, checker bmc.Checker, d *core.Diagram, file string
 		return nil, fmt.Errorf("csdfreplwebcmd: %w", err)
 	}
 	b := compile.Builder{Go: goCmd, Cache: filepath.Join(csdfbmc.CacheRoot(env), "csdfbmc-go"), Sources: pumlparallel.CheckerSources,
-		ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), WebAssembly: true}
+		ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Target: compile.WebAssembly}
 	wasm, err := b.Build(compile.Inputs{Diagram: diagram, File: file, Defs: o.Defs, Module: o.Module})
 	if err != nil {
 		return nil, fmt.Errorf("csdfreplwebcmd: %w", err)

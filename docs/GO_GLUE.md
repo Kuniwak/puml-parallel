@@ -461,7 +461,8 @@ examples/bmc/printer_retry_formal in the Go glue.
 
 ### WebAssembly
 
-With `compile.Builder.WebAssembly`, the build is WebAssembly for a web page
+With the target `compile.WebAssembly` (`compile.Builder.Target`, `compile.Native` by
+csdfbmc go), the build is WebAssembly for a web page
 (`GOOS=js GOARCH=wasm`), `csdfbmc-go.wasm` in its directory of the cache,
 in place of the executable. Its main sets the global `csdfbmcGo` to a
 `gocheck.Host` (`gocheck.Serve`), which keeps files in memory and answers
