@@ -143,3 +143,36 @@ func TestLayeredFindsAnOrderWithoutCrossingsForAForkWithBackEdges(t *testing.T) 
 		t.Errorf("want no crossing, got %d: %v", c, g.layers)
 	}
 }
+
+// TestLayeredRunsAnEdgeStraightDownToABoxBelowIt leaves a box where the
+// line to the box below runs straight, not from a slot of its own.
+func TestLayeredRunsAnEdgeStraightDownToABoxBelowIt(t *testing.T) {
+	// a is wide; b sits under its left part, c under its right part.
+	nodes := []lNode{box(300, 30), box(40, 30), box(40, 30)}
+	edges := []lEdge{{from: 0, to: 1}, {from: 0, to: 2}}
+	res := layered(nodes, edges)
+	for i, r := range res.routes {
+		for _, s := range r.d {
+			for _, p := range s.Pts {
+				if math.Abs(p.X-r.tip.X) > 1e-6 {
+					t.Errorf("edge %d bends: %v", i, r.d)
+				}
+			}
+		}
+	}
+}
+
+// TestLayeredWidensTheGapAnEdgeBendsFarIn lets a line that goes far along
+// the rank bend gently, in a gap as deep as half the way it goes.
+func TestLayeredWidensTheGapAnEdgeBendsFarIn(t *testing.T) {
+	// a leads to a narrow b and to a wide c, so b is pushed far from a.
+	nodes := []lNode{box(40, 30), box(40, 30), box(400, 30)}
+	edges := []lEdge{{from: 0, to: 1}, {from: 0, to: 2}}
+	res := layered(nodes, edges)
+	a, b := res.nodes[0], res.nodes[1]
+	dx := math.Abs((b.X + 20) - (a.X + 20))
+	gap := b.Y - (a.Y + 30)
+	if dx > 2*rankSep && gap < dx/2-1e-6 {
+		t.Errorf("the line goes %v along in a gap of %v", dx, gap)
+	}
+}

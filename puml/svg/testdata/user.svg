@@ -24,13 +24,13 @@
 <text x="51.92" y="175.4" font-size="13" textLength="29.61" lengthAdjust="spacing" xml:space="preserve"><tspan>JOIN</tspan></text>
 </g>
 <g class="link" id="lnk0003" data-entity-1="ent0002" data-entity-2="ent0003" data-source-line="16">
-<path d="M38.59 245.5C38.59 263.5 12 263.5 12 281.5L12 298.4C12 316.4 38.59 316.4 38.59 325.4" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="38.59,334.4 35.09,325.4 42.09,325.4" fill="#181818" stroke="#181818" stroke-width="1"/>
+<path d="M29.92 245.5C29.92 263.5 12 263.5 12 281.5L12 298.4C12 316.4 29.92 316.4 29.92 325.4" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="29.92,334.4 26.42,325.4 33.42,325.4" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="17" y="294.5" font-size="13" textLength="36.84" lengthAdjust="spacing" xml:space="preserve"><tspan>OPEN</tspan></text>
 </g>
 <g class="link" id="lnk0004" data-entity-1="ent0003" data-entity-2="ent0002" data-source-line="17">
-<path d="M55.25 334.4C55.25 316.4 81.84 316.4 81.84 298.4L81.84 281.5C81.84 263.5 55.25 263.5 55.25 254.5" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="55.25,245.5 58.75,254.5 51.75,254.5" fill="#181818" stroke="#181818" stroke-width="1"/>
+<path d="M63.92 334.4C63.92 316.4 81.84 316.4 81.84 298.4L81.84 281.5C81.84 263.5 63.92 263.5 63.92 254.5" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="63.92,245.5 67.42,254.5 60.42,254.5" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="86.84" y="294.5" font-size="13" textLength="44.07" lengthAdjust="spacing" xml:space="preserve"><tspan>CLOSE</tspan></text>
 </g>
 <g class="title" id="title">

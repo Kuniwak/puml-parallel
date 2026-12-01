@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1677.71" height="694.4" viewBox="0 0 1677.71 694.4" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="1677.71" height="749.12" viewBox="0 0 1677.71 749.12" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
 <g class="cluster" id="ent0001" data-qualified-name="running" data-source-line="7">
-<rect x="12" y="66" width="1190.07" height="616.4" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
+<rect x="12" y="66" width="1190.07" height="671.12" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
 <text x="586.04" y="86" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>稼働中</tspan></text>
 <line x1="12" y1="96.2" x2="1202.07" y2="96.2" fill="none" stroke="#181818" stroke-width="0.5"/>
 <text x="22" y="114.2" font-size="12" textLength="42.01" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">receipts</tspan></text>
@@ -9,58 +9,58 @@
 <text x="64.01" y="129.8" font-size="12" textLength="81.62" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Date ⇸ Cycle</tspan></text>
 </g>
 <g class="cluster" id="ent0002" data-qualified-name="running.runningReceipts" data-source-line="11">
-<rect x="26" y="153.4" width="552.99" height="450.1" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
-<text x="276.21" y="170.4" font-size="11" textLength="52.58" lengthAdjust="spacing" xml:space="preserve"><tspan font-style="italic">«promote»</tspan></text>
-<text x="177.86" y="187.7" font-size="14" textLength="249.27" lengthAdjust="spacing" xml:space="preserve"><tspan>receipts : (入荷ID : ReceiptId) ⇸ Receipt</tspan></text>
-<line x1="26" y1="197.9" x2="578.99" y2="197.9" fill="none" stroke="#181818" stroke-width="0.5"/>
+<rect x="26" y="161.29" width="552.99" height="489.04" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
+<text x="276.21" y="178.29" font-size="11" textLength="52.58" lengthAdjust="spacing" xml:space="preserve"><tspan font-style="italic">«promote»</tspan></text>
+<text x="177.86" y="195.59" font-size="14" textLength="249.27" lengthAdjust="spacing" xml:space="preserve"><tspan>receipts : (入荷ID : ReceiptId) ⇸ Receipt</tspan></text>
+<line x1="26" y1="205.79" x2="578.99" y2="205.79" fill="none" stroke="#181818" stroke-width="0.5"/>
 </g>
 <g class="cluster" id="ent0006" data-qualified-name="running.runningCycles" data-source-line="14">
-<rect x="596.99" y="153.4" width="591.08" height="450.1" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
+<rect x="596.99" y="153.4" width="591.08" height="504.82" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
 <text x="866.24" y="170.4" font-size="11" textLength="52.58" lengthAdjust="spacing" xml:space="preserve"><tspan font-style="italic">«promote»</tspan></text>
 <text x="793.97" y="187.7" font-size="14" textLength="197.12" lengthAdjust="spacing" xml:space="preserve"><tspan>cycles : (基準日 : Date) ⇸ Cycle</tspan></text>
 <line x1="596.99" y1="197.9" x2="1188.07" y2="197.9" fill="none" stroke="#181818" stroke-width="0.5"/>
 </g>
 <g class="entity" id="ent0003" data-qualified-name="running.runningReceipts.rcvNone" data-source-line="7">
-<rect x="171.29" y="265.9" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="182.29" y="285.9" font-size="14" textLength="28" lengthAdjust="spacing" xml:space="preserve"><tspan>なし</tspan></text>
+<rect x="171.29" y="273.79" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="182.29" y="293.79" font-size="14" textLength="28" lengthAdjust="spacing" xml:space="preserve"><tspan>なし</tspan></text>
 </g>
 <g class="entity" id="ent0004" data-qualified-name="running.runningReceipts.rcvReceived" data-source-line="8">
-<rect x="40" y="385" width="90.7" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="57.35" y="405" font-size="14" textLength="56" lengthAdjust="spacing" xml:space="preserve"><tspan>入荷済み</tspan></text>
-<line x1="40" y1="415.2" x2="130.7" y2="415.2" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="50" y="433.2" font-size="12" textLength="16.01" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">qty</tspan></text>
-<text x="66.01" y="433.2" font-size="12" textLength="54.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Quantity</tspan></text>
+<rect x="40" y="412.36" width="90.7" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="57.35" y="432.36" font-size="14" textLength="56" lengthAdjust="spacing" xml:space="preserve"><tspan>入荷済み</tspan></text>
+<line x1="40" y1="442.56" x2="130.7" y2="442.56" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="50" y="460.56" font-size="12" textLength="16.01" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">qty</tspan></text>
+<text x="66.01" y="460.56" font-size="12" textLength="54.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Quantity</tspan></text>
 </g>
 <g class="entity" id="ent0005" data-qualified-name="running.runningReceipts.rcvLogged" data-source-line="10">
-<rect x="150.94" y="531.7" width="90.7" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="168.29" y="551.7" font-size="14" textLength="56" lengthAdjust="spacing" xml:space="preserve"><tspan>記録済み</tspan></text>
-<line x1="150.94" y1="561.9" x2="241.64" y2="561.9" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="160.94" y="579.9" font-size="12" textLength="16.01" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">qty</tspan></text>
-<text x="176.95" y="579.9" font-size="12" textLength="54.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Quantity</tspan></text>
+<rect x="150.94" y="578.53" width="90.7" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="168.29" y="598.53" font-size="14" textLength="56" lengthAdjust="spacing" xml:space="preserve"><tspan>記録済み</tspan></text>
+<line x1="150.94" y1="608.73" x2="241.64" y2="608.73" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="160.94" y="626.73" font-size="12" textLength="16.01" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">qty</tspan></text>
+<text x="176.95" y="626.73" font-size="12" textLength="54.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Quantity</tspan></text>
 </g>
 <g class="entity" id="ent0007" data-qualified-name="running.runningCycles.cycIdle" data-source-line="9">
 <rect x="792.93" y="265.9" width="62" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
 <text x="802.93" y="285.9" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>未開始</tspan></text>
 </g>
 <g class="entity" id="ent0008" data-qualified-name="running.runningCycles.cycCounting" data-source-line="10">
-<rect x="610.99" y="385" width="71.36" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="625.67" y="405" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>集計中</tspan></text>
-<line x1="610.99" y1="415.2" x2="682.35" y2="415.2" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="620.99" y="433.2" font-size="12" textLength="22.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">total</tspan></text>
-<text x="643.67" y="433.2" font-size="12" textLength="28.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Nat</tspan></text>
+<rect x="610.99" y="401.63" width="71.36" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="625.67" y="421.63" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>集計中</tspan></text>
+<line x1="610.99" y1="431.83" x2="682.35" y2="431.83" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="620.99" y="449.83" font-size="12" textLength="22.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">total</tspan></text>
+<text x="643.67" y="449.83" font-size="12" textLength="28.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Nat</tspan></text>
 </g>
 <g class="entity" id="ent0009" data-qualified-name="running.runningCycles.cycFixed" data-source-line="12">
-<rect x="756.86" y="531.7" width="76" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="766.86" y="551.7" font-size="14" textLength="56" lengthAdjust="spacing" xml:space="preserve"><tspan>確定済み</tspan></text>
-<line x1="756.86" y1="561.9" x2="832.86" y2="561.9" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="766.86" y="579.9" font-size="12" textLength="22.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">total</tspan></text>
-<text x="789.54" y="579.9" font-size="12" textLength="28.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Nat</tspan></text>
+<rect x="756.86" y="586.42" width="76" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="766.86" y="606.42" font-size="14" textLength="56" lengthAdjust="spacing" xml:space="preserve"><tspan>確定済み</tspan></text>
+<line x1="756.86" y1="616.62" x2="832.86" y2="616.62" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="766.86" y="634.62" font-size="12" textLength="22.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">total</tspan></text>
+<text x="789.54" y="634.62" font-size="12" textLength="28.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Nat</tspan></text>
 </g>
 <g class="start_entity" id="ent0010" data-qualified-name=".start.">
 <ellipse cx="607.04" cy="21" rx="9" ry="9" fill="#181818"/>
 </g>
 <g class="start_entity" id="ent0011" data-qualified-name="running.runningReceipts..start.runningReceipts">
-<ellipse cx="196.29" cy="220.9" rx="9" ry="9" fill="#181818"/>
+<ellipse cx="196.29" cy="228.79" rx="9" ry="9" fill="#181818"/>
 </g>
 <g class="start_entity" id="ent0012" data-qualified-name="running.runningCycles..start.runningCycles">
 <ellipse cx="823.93" cy="220.9" rx="9" ry="9" fill="#181818"/>
@@ -70,47 +70,47 @@
 <polygon points="607.04,66 603.54,57 610.54,57" fill="#181818" stroke="#181818" stroke-width="1"/>
 </g>
 <g class="link" id="lnk0002" data-entity-1="ent0011" data-entity-2="ent0003" data-source-line="13">
-<path d="M196.29 229.9L196.29 256.9" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="196.29,265.9 192.79,256.9 199.79,256.9" fill="#181818" stroke="#181818" stroke-width="1"/>
+<path d="M196.29 237.79L196.29 264.79" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="196.29,273.79 192.79,264.79 199.79,264.79" fill="#181818" stroke="#181818" stroke-width="1"/>
 </g>
 <g class="link" id="lnk0003" data-entity-1="ent0003" data-entity-2="ent0004" data-source-line="15">
-<path d="M187.96 296.1C187.96 314.1 85.35 314.1 85.35 332.1L85.35 349C85.35 367 85.35 367 85.35 376" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="85.35,385 81.85,376 88.85,376" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="90.35" y="345.1" font-size="13" textLength="188.88" lengthAdjust="spacing" xml:space="preserve"><tspan>RECEIVE?数量 ; ; $qty&apos; は $数量</tspan></text>
+<path d="M179.29 303.99C179.29 331.73 85.35 331.73 85.35 359.46L85.35 376.36L85.35 403.36" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="85.35,412.36 81.85,403.36 88.85,403.36" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="90.35" y="372.46" font-size="13" textLength="188.88" lengthAdjust="spacing" xml:space="preserve"><tspan>RECEIVE?数量 ; ; $qty&apos; は $数量</tspan></text>
 </g>
 <g class="link" id="lnk0004" data-entity-1="ent0004" data-entity-2="ent0005" data-source-line="16">
-<path d="M85.35 442.8L85.35 478.8L85.35 495.7C85.35 513.7 181.17 513.7 181.17 522.7" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="181.17,531.7 177.67,522.7 184.67,522.7" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="90.35" y="491.8" font-size="13" textLength="150.61" lengthAdjust="spacing" xml:space="preserve"><tspan>LOG?数量 ; ; $qty&apos; は $qty</tspan></text>
+<path d="M85.35 470.16L85.35 506.16L85.35 523.06C85.35 550.8 158.94 550.8 158.94 569.53" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="158.94,578.53 155.44,569.53 162.44,569.53" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="90.35" y="519.16" font-size="13" textLength="150.61" lengthAdjust="spacing" xml:space="preserve"><tspan>LOG?数量 ; ; $qty&apos; は $qty</tspan></text>
 </g>
 <g class="link" id="lnk0005" data-entity-1="ent0005" data-entity-2="ent0003" data-source-line="17">
-<path d="M211.41 531.7C211.41 513.7 307.23 513.7 307.23 495.7L307.23 478.8L307.23 442.8L307.23 385L307.23 349L307.23 332.1C307.23 314.1 204.62 314.1 204.62 305.1" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="204.62,296.1 208.12,305.1 201.12,305.1" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="312.23" y="418.45" font-size="13" textLength="51.3" lengthAdjust="spacing" xml:space="preserve"><tspan>SHELVE</tspan></text>
+<path d="M233.64 578.53C233.64 550.8 307.23 550.8 307.23 523.06L307.23 506.16L307.23 470.16L307.23 412.36L307.23 376.36L307.23 359.46C307.23 331.73 213.29 331.73 213.29 312.99" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="213.29,303.99 216.79,312.99 209.79,312.99" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="312.23" y="445.81" font-size="13" textLength="51.3" lengthAdjust="spacing" xml:space="preserve"><tspan>SHELVE</tspan></text>
 </g>
 <g class="link" id="lnk0006" data-entity-1="ent0012" data-entity-2="ent0007" data-source-line="15">
 <path d="M823.93 229.9L823.93 256.9" fill="none" stroke="#181818" stroke-width="1"/>
 <polygon points="823.93,265.9 820.43,256.9 827.43,256.9" fill="#181818" stroke="#181818" stroke-width="1"/>
 </g>
 <g class="link" id="lnk0007" data-entity-1="ent0007" data-entity-2="ent0008" data-source-line="17">
-<path d="M813.6 296.1C813.6 314.1 724.18 314.1 724.18 332.1L724.18 349C724.18 367 646.67 367 646.67 376" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="646.67,385 643.17,376 650.17,376" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="729.18" y="345.1" font-size="13" textLength="166.49" lengthAdjust="spacing" xml:space="preserve"><tspan>LOG?数量 ; ; $total&apos; は $数量</tspan></text>
+<path d="M800.93 296.1C800.93 321.04 724.18 321.04 724.18 345.97L724.18 362.87C724.18 382.25 674.35 382.25 674.35 392.63" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="674.35,401.63 670.85,392.63 677.85,392.63" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="729.18" y="358.97" font-size="13" textLength="166.49" lengthAdjust="spacing" xml:space="preserve"><tspan>LOG?数量 ; ; $total&apos; は $数量</tspan></text>
 </g>
 <g class="link" id="lnk0008" data-entity-1="ent0008" data-entity-2="ent0008" data-source-line="18">
-<path d="M682.35 404.27C697.35 404.27 697.35 408.45 712.35 408.45L712.35 419.35C697.35 419.35 697.35 423.53 691.35 423.53" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="682.35,423.53 691.35,420.03 691.35,427.03" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="717.35" y="418.45" font-size="13" textLength="207.7" lengthAdjust="spacing" xml:space="preserve"><tspan>LOG?数量 ; ; $total&apos; = $total + $数量</tspan></text>
+<path d="M682.35 420.9C697.35 420.9 697.35 425.08 712.35 425.08L712.35 435.98C697.35 435.98 697.35 440.16 691.35 440.16" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="682.35,440.16 691.35,436.66 691.35,443.66" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="717.35" y="435.08" font-size="13" textLength="207.7" lengthAdjust="spacing" xml:space="preserve"><tspan>LOG?数量 ; ; $total&apos; = $total + $数量</tspan></text>
 </g>
 <g class="link" id="lnk0009" data-entity-1="ent0008" data-entity-2="ent0009" data-source-line="19">
-<path d="M646.67 442.8C646.67 460.8 646.67 460.8 646.67 478.8L646.67 495.7C646.67 513.7 782.19 513.7 782.19 522.7" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="782.19,531.7 778.69,522.7 785.69,522.7" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="651.67" y="491.8" font-size="13" textLength="122.45" lengthAdjust="spacing" xml:space="preserve"><tspan>tau ; ; $total&apos; は $total</tspan></text>
+<path d="M646.67 459.43L646.67 495.43L646.67 512.33C646.67 549.38 764.86 549.38 764.86 577.42" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="764.86,586.42 761.36,577.42 768.36,577.42" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="651.67" y="508.43" font-size="13" textLength="122.45" lengthAdjust="spacing" xml:space="preserve"><tspan>tau ; ; $total&apos; は $total</tspan></text>
 </g>
 <g class="link" id="lnk0010" data-entity-1="ent0009" data-entity-2="ent0007" data-source-line="20">
-<path d="M807.53 531.7C807.53 513.7 943.05 513.7 943.05 495.7L943.05 478.8L943.05 442.8L943.05 385C943.05 367 923.67 367 923.67 349L923.67 332.1C923.67 314.1 834.26 314.1 834.26 305.1" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="834.26,296.1 837.76,305.1 830.76,305.1" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="948.05" y="418.45" font-size="13" textLength="54.17" lengthAdjust="spacing" xml:space="preserve"><tspan>REPORT</tspan></text>
+<path d="M824.86 586.42C824.86 549.38 943.05 549.38 943.05 512.33L943.05 495.43L943.05 459.43L943.05 401.63C943.05 382.25 923.67 382.25 923.67 362.87L923.67 345.97C923.67 321.04 846.93 321.04 846.93 305.1" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="846.93,296.1 850.43,305.1 843.43,305.1" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="948.05" y="435.08" font-size="13" textLength="54.17" lengthAdjust="spacing" xml:space="preserve"><tspan>REPORT</tspan></text>
 </g>
 <g class="note" id="note0001" data-source-line="21">
 <polygon points="1218.07,12 1482.88,12 1490.88,20 1490.88,40.9 1218.07,40.9" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
@@ -118,10 +118,10 @@
 <text x="1224.07" y="31" font-size="13" textLength="252.81" lengthAdjust="spacing" xml:space="preserve"><tspan>sync LOG : receipts(入荷ID), cycles(基準日)</tspan></text>
 </g>
 <g class="note" id="note0002" data-qualified-name="running" data-source-line="25">
-<polygon points="107.21,639.5 489.78,639.5 497.78,647.5 497.78,668.4 107.21,668.4" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
-<path d="M489.78 639.5L489.78 647.5L497.78 647.5" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="113.21" y="658.5" font-size="13" textLength="370.57" lengthAdjust="spacing" xml:space="preserve"><tspan>constrain RECEIVE?入荷ID?数量 ; $数量 は箱入数の倍数である</tspan></text>
-<line x1="302.5" y1="639.5" x2="302.5" y2="603.5" fill="none" stroke="#181818" stroke-width="0.5" stroke-dasharray="4 3"/>
+<polygon points="107.21,694.22 489.78,694.22 497.78,702.22 497.78,723.12 107.21,723.12" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
+<path d="M489.78 694.22L489.78 702.22L497.78 702.22" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="113.21" y="713.22" font-size="13" textLength="370.57" lengthAdjust="spacing" xml:space="preserve"><tspan>constrain RECEIVE?入荷ID?数量 ; $数量 は箱入数の倍数である</tspan></text>
+<line x1="302.5" y1="694.22" x2="302.5" y2="650.33" fill="none" stroke="#181818" stroke-width="0.5" stroke-dasharray="4 3"/>
 </g>
 <g class="note" id="note0003" data-source-line="29">
 <polygon points="1218.07,56.9 1657.71,56.9 1665.71,64.9 1665.71,85.8 1218.07,85.8" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
@@ -129,10 +129,10 @@
 <text x="1224.07" y="75.9" font-size="13" textLength="427.63" lengthAdjust="spacing" xml:space="preserve"><tspan>constrain LOG?入荷ID?基準日?数量 ; $基準日 は $入荷ID の入荷日である</tspan></text>
 </g>
 <g class="note" id="note0004" data-qualified-name="running.runningReceipts" data-source-line="18">
-<polygon points="379.53,211.9 556.99,211.9 564.99,219.9 564.99,257.7 379.53,257.7" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
-<path d="M556.99 211.9L556.99 219.9L564.99 219.9" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="385.53" y="230.9" font-size="13" textLength="135.85" lengthAdjust="spacing" xml:space="preserve"><tspan>channel LOG : Quantity</tspan></text>
-<text x="385.53" y="247.8" font-size="13" textLength="165.46" lengthAdjust="spacing" xml:space="preserve"><tspan>channel RECEIVE : Quantity</tspan></text>
+<polygon points="379.53,219.79 556.99,219.79 564.99,227.79 564.99,265.59 379.53,265.59" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
+<path d="M556.99 219.79L556.99 227.79L564.99 227.79" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="385.53" y="238.79" font-size="13" textLength="135.85" lengthAdjust="spacing" xml:space="preserve"><tspan>channel LOG : Quantity</tspan></text>
+<text x="385.53" y="255.69" font-size="13" textLength="165.46" lengthAdjust="spacing" xml:space="preserve"><tspan>channel RECEIVE : Quantity</tspan></text>
 </g>
 <g class="note" id="note0005" data-qualified-name="running.runningCycles" data-source-line="21">
 <polygon points="1018.22,211.9 1166.07,211.9 1174.07,219.9 1174.07,240.8 1018.22,240.8" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>

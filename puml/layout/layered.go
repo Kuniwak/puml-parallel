@@ -2,6 +2,7 @@ package layout
 
 import (
 	"cmp"
+	"math"
 	"slices"
 )
 
@@ -26,6 +27,13 @@ const (
 	// labelSep is the gap after a label, wider than nodeSep, so that a
 	// label stands nearer its own line than the next one.
 	labelSep = 28.0
+	// maxBend is the deepest a gap between ranks gets for a line to bend
+	// gently in it.
+	maxBend = 100.0
+	// portSep is how far apart the ends of two lines on one side of a box
+	// keep, portMargin how far from its corners.
+	portSep    = 10.0
+	portMargin = 8.0
 	// labelGap is the gap between a line and its label.
 	labelGap = 5.0
 )
@@ -549,10 +557,17 @@ func (g *layeredGraph) placeAlong() {
 }
 
 // placeAcross gives each rank its depth, the deepest of its vertices, and
-// centres each vertex in its rank.
+// centres each vertex in its rank. The gap below a rank is as deep as half
+// the furthest way a line goes along the ranks in it, up to maxBend, so
+// that a line bends gently.
 func (g *layeredGraph) placeAcross() {
 	g.bandTop = make([]float64, len(g.layers))
 	g.bandDepth = make([]float64, len(g.layers))
+	along := make([]float64, len(g.layers))
+	for _, s := range g.segs {
+		u, l := g.vs[s.upper], g.vs[s.lower]
+		along[u.rank] = max(along[u.rank], math.Abs((u.x+u.anchor)-(l.x+l.anchor)))
+	}
 	y := 0.0
 	for r, layer := range g.layers {
 		for _, v := range layer {
@@ -562,7 +577,7 @@ func (g *layeredGraph) placeAcross() {
 		for _, v := range layer {
 			g.vs[v].y = y + (g.bandDepth[r]-g.vs[v].h)/2
 		}
-		y += g.bandDepth[r] + rankSep
+		y += g.bandDepth[r] + max(rankSep, min(along[r]/2, maxBend))
 	}
 }
 
@@ -576,7 +591,9 @@ func (g *layeredGraph) ports() (down, up map[segment]float64) {
 		byUpper[s.upper] = append(byUpper[s.upper], s)
 		byLower[s.lower] = append(byLower[s.lower], s)
 	}
-	spread := func(v int, segs []segment, other func(segment) int, into map[segment]float64) {
+	// spread places the ends of segs on v, each toward where the other end
+	// of its segment is: its port in other, else its anchor.
+	spread := func(v int, segs []segment, end func(segment) int, other map[segment]float64, into map[segment]float64) {
 		vx := g.vs[v]
 		if vx.node < 0 {
 			for _, s := range segs {
@@ -584,23 +601,68 @@ func (g *layeredGraph) ports() (down, up map[segment]float64) {
 			}
 			return
 		}
-		core := g.nodes[vx.node].core
+		toward := func(s segment) float64 {
+			if x, ok := other[s]; ok {
+				return x
+			}
+			o := g.vs[end(s)]
+			return o.x + o.anchor
+		}
 		sorted := slices.Clone(segs)
-		slices.SortStableFunc(sorted, func(a, b segment) int {
-			oa, ob := g.vs[other(a)], g.vs[other(b)]
-			return cmp.Compare(oa.x+oa.anchor, ob.x+ob.anchor)
-		})
-		for i, s := range sorted {
-			into[s] = vx.x + core.X + core.W*float64(i+1)/float64(len(sorted)+1)
+		slices.SortStableFunc(sorted, func(a, b segment) int { return cmp.Compare(toward(a), toward(b)) })
+		core := g.nodes[vx.node].core
+		for i, x := range portsAlong(vx.x+core.X, core.W, sorted, toward) {
+			into[sorted[i]] = x
 		}
 	}
-	for v, segs := range byUpper {
-		spread(v, segs, func(s segment) int { return s.lower }, down)
-	}
-	for v, segs := range byLower {
-		spread(v, segs, func(s segment) int { return s.upper }, up)
+	// The ends are placed toward the anchors, then each side toward the
+	// other's ends, so that a line between two boxes one above the other
+	// runs straight when both have room for it.
+	for range 2 {
+		for v, segs := range byUpper {
+			spread(v, segs, func(s segment) int { return s.lower }, up, down)
+		}
+		for v, segs := range byLower {
+			spread(v, segs, func(s segment) int { return s.upper }, down, up)
+		}
 	}
 	return down, up
+}
+
+// portsAlong places the ends of segs, in order, on the side of a box from
+// left to left+width: each as near where the line to the other end runs
+// straight as the others let it, portSep apart, and inside the side.
+func portsAlong(left, width float64, segs []segment, toward func(segment) float64) []float64 {
+	margin := min(portMargin, width/2)
+	lo, hi := left+margin, left+width-margin
+	sep := portSep
+	if n := len(segs); n > 1 {
+		sep = min(portSep, (hi-lo)/float64(n-1))
+	}
+	want := make([]float64, len(segs))
+	weights := make([]float64, len(segs))
+	gaps := make([]float64, max(0, len(segs)-1))
+	for i, s := range segs {
+		want[i] = min(max(toward(s), lo), hi)
+		weights[i] = 1
+	}
+	for i := range gaps {
+		gaps[i] = sep
+	}
+	xs := placeInOrder(want, weights, gaps)
+	if len(xs) > 0 {
+		if d := lo - xs[0]; d > 0 {
+			for i := range xs {
+				xs[i] += d
+			}
+		}
+		if d := xs[len(xs)-1] - hi; d > 0 {
+			for i := range xs {
+				xs[i] -= d
+			}
+		}
+	}
+	return xs
 }
 
 func (g *layeredGraph) result() lResult {
