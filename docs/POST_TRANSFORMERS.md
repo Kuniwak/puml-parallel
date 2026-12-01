@@ -47,7 +47,12 @@ walk, the obligation generators), `-post-mode predicate|transformer`, and
 recorded in the CSDF a tool produces as a directive line,
 `' CSDF-POST-MODE transformer`. A tool reading a CSDF whose recorded mode
 differs from its option, or two operands of a composition recording
-different modes, refuses with exit 2, naming both. A CSDF recording no mode
+different modes, refuses with exit 2, naming both, for example:
+
+```
+csdfparallel: left.csdf records post mode transformer, -post-mode is predicate
+```
+ A CSDF recording no mode
 is in predicate mode, so every existing diagram stays as it is. Recording
 the mode makes it part of the representation (P12): a composing tool and
 the checker cannot read one post in two ways.
@@ -96,6 +101,35 @@ func Step(s State, f Fields) []State {
 
 with the names of the Go glue's own helpers settled when it is
 implemented. No builtin is needed to write one.
+
+### Transformer terms
+
+A post in transformer mode is a **transformer term**. The author writes
+only the first form, by naming a glue function on the edge; the others are
+builtins the tools generate when they compose, as the builtins of
+promotion are today, and an author never writes them. Each has one
+meaning, a set of results, so a composed post has one reading (P12).
+
+A result is a pair (x′, s): a valuation x′ of the state variables after
+the step and a valuation s of the sent fields the term gives.
+
+| Term | Written by | Inputs | Results |
+|---|---|---|---|
+| `@apply(F; a₁, …, aₙ; o₁, …, oₖ)` | the parser, from an edge naming F | the values of the names aᵢ before the step: the process's state variables in declaration order, then its received fields | the lists F returns, the i-th component bound to oᵢ: the primed state variables in declaration order, then the sent fields F gives |
+| `@join(T₁, T₂)` | csdfparallel, csdfpromote for a sync | the inputs of both, but a received field the other term gives | the pairs of a result of T₁ and a result of T₂ that agree, by the equality below, on every sent field both give; a field one gives and the other receives is the other's input, so T₂ is applied per result of T₁ that gives it; terms each receiving a field the other gives are refused |
+| `@hide(T; f)` | csdfhide | T's inputs but f | f given by T: T's results with f removed; f received by T: the union of T's results over every value of f's type |
+| `@promote(T; m, k)` | csdfpromote | the fields of the entry m[k], by T's names, and T's other inputs | per result (x′, s) of T, the map m′ that is m with m′[k] the local state x′ at the edge's target, and s |
+| `@create(T; m, k)` | csdfpromote, for a creation edge | T's inputs, none of them local state | per result, m′ = m with the new entry m′[k] := x′ |
+| `@remove(m, k)` | csdfpromote, for a deletion edge | none | the one result m′ = m without k |
+
+`m` may be a path of maps, `M[j].m`, for a nested promotion. The names an
+`@apply` binds are renamed by the tools like any free name (O2, P3), so a
+renaming apart and a field renaming of a sync are substitutions into these
+lists, and the glue function F is never read. Every map other than the one
+a `@promote`, `@create` or `@remove` writes, and every entry of it but k,
+is a result as it was before the step: that is the meaning of the tracker
+writing only m[k] (docs/CLAUSE_DESIGN.md, Semantic ground, What each kind
+of operator must satisfy), not a frame rule applied to F.
 
 ### Values and their equality
 
@@ -158,8 +192,9 @@ tools handle:
   results are joined on the fields they share, as in parallel composition.
 - **Controller.** A hand-written global edge's transformer returns
   complete states of the controller's own variables; the maps are not the
-  controller's to write (docs/CLAUSE_DESIGN.md), so it is not given them
-  to return.
+  controller's to write (docs/CLAUSE_DESIGN.md, Semantic ground, What
+  each kind of operator must satisfy: a controller cannot write an
+  instance), so it is not given them to return.
 - **Nesting.** A promoted diagram promoted again is addressed by a path of
   IDs, `M[j].m[k]`; the tools pass and write back the entry at the path.
 
@@ -168,7 +203,10 @@ tools handle:
 - A **received** field (`c?x`) is an input only. A transformer returning a
   value for it is refused.
 - A **sent** field (`c!y`) whose y is a state variable sends the value y
-  has before the step, the state the guard reads. A transformer may
+  has before the step, the state the guard reads, as in predicate mode,
+  where csdfbmc sends a state variable's value before the step
+  (csdfbmc/explore.py: `c!y` sends a state variable before the step or a
+  field the step binds). A transformer may
   instead give a sent field's value as an output, beside the state; that
   field is then determined by the transformer (Q5). A sent field is given
   one way or the other, never both: a transformer giving a field that
@@ -231,7 +269,11 @@ proof.
 
 These follow the README precondition: a transformer is pure and raises
 nothing; a breach has an implementation-defined result, and the checks
-above catch what they can.
+above catch what they can. Reading an entry a map does not have, or a field
+an instance does not observe at its state, is no error, as in a clause
+(docs/CLAUSE_DESIGN.md, Missing): the transformer returns the empty list
+for that input, so the step is not taken, as a clause reading it is
+false.
 
 ### Protocol
 
@@ -260,16 +302,22 @@ declared as a function to sets of states, and the post as membership:
 
 | Target | Declaration | The post |
 |---|---|---|
-| Isabelle | `consts T :: "val ⇒ … ⇒ val list set"` | `[x₁′, …, xₙ′] ∈ T x₁ … xₙ f₁ … fₖ` |
-| Lean | `opaque T : Val → … → Set (List Val)` | `[x₁′, …, xₙ′] ∈ T x₁ … xₙ f₁ … fₖ` |
+| Isabelle | `consts T :: "val ⇒ … ⇒ (val list × val list) set"` | `([x₁′, …, xₙ′], [s₁, …, sⱼ]) ∈ T x₁ … xₙ f₁ … fₖ` |
+| Lean | `opaque T : Val → … → Set (List Val × List Val)` | `([x₁′, …, xₙ′], [s₁, …, sⱼ]) ∈ T x₁ … xₙ f₁ … fₖ` |
+
+The first component is the state after the step, the second the sent
+fields T gives, in the order of the `@apply` that names T.
 
 `define` gives T's body; the set may be infinite, which provers handle,
 while the checker sees the finite list the glue returns. The agreement
 test of definitions compares, per sample before the step, the list the
 glue returns with the set the definition allows, cut to the samples of
-TYPES (docs/GLUE_CAPABILITIES.md, Agreement with evaluation). Joins of a
-composition are equalities of fields the tools write in the skeleton's
-builtins.
+TYPES (docs/GLUE_CAPABILITIES.md, Agreement with evaluation). The other
+transformer terms are defined in the skeleton as sets built from these:
+`@join` as the pairs whose second components agree on the shared sent
+fields, `sᵢ = tⱼ`, `@hide` by projection or by a union over the type,
+`@promote`, `@create` and `@remove` by the map builtins already defined
+there (@update, @frame).
 
 
 Received-field generators
@@ -287,10 +335,15 @@ step to the list of valuations of some of the edge's received fields:
 
     G : x ↦ [f₁, f₂, …]
 
+- A generator may be given only for a received field no other process
+  sends: an input from the environment. A field another process sends
+  takes the sender's value, and the receiver's guard filters it;
+  restricting it would block a sync and report a deadlock that does not
+  exist.
 - The guard still filters: a step is taken for a valuation G returns for
-  which the guard holds. A generator narrows nothing the guard would allow
-  only if it returns every such valuation; returning fewer is a
-  restriction of the model, which the author states by writing it.
+  which the guard holds. What G returns is part of the model's meaning,
+  not an optimisation: returning fewer valuations than the guard allows is
+  an abstraction the author chooses, as the samples of TYPES are.
 - A received field no generator gives ranges over its type of TYPES, as
   today; the valuations of a generator and those ranges are combined by
   product.
@@ -305,7 +358,7 @@ step to the list of valuations of some of the edge's received fields:
 Questions to decide with it: whether a generator is allowed in predicate
 mode too, being a guard; whether the checker tests on samples that a
 generator returns every valuation the guard allows, to catch an accidental
-restriction; and whether it is a separate request or a part of
+narrowing; and whether it is a separate request or a part of
 `transform`.
 
 
@@ -340,21 +393,17 @@ Consequences
 Open questions
 --------------
 
-1. **Spelling.** How an edge names its transformer in the diagram, and how
-   the declarations `unchanged` and `copies` are written
-   (docs/SYNTAX.md).
-2. **Global transformers reading many instances.** A guard or controller
-   transformer reading a whole map makes the step depend on every
-   instance; whether a finer signature is needed for POR.
-3. **Large outputs.** A transformer enumerating a large type returns a
-   large list; whether it may return a symbolic "any of type T" that the
-   tools enumerate or leave to a prover.
-4. **Missing values.** Whether a transformer reading an entry that is not
-   there returns the empty list, as such a read makes a clause false, or
-   breaches the precondition.
-5. **Sent fields after the step.** This record fixes a sent field naming a
-   state variable to its value before the step; whether predicate mode
-   means the same by "the value y has at the step" is to be confirmed, so
-   the two modes agree.
-6. **Order of deprecation.** Which builtins go first, and whether an
-   author still needs any of them once promotion writes its own.
+1. **Spelling.** The recommendation: an edge names its transformer
+   function, which the parser elaborates to `@apply`, and `unchanged` and
+   `copies` are written as directive lines in the style of the existing
+   `CSDF-…` directives (docs/SYNTAX.md). The exact grammar is to be fixed.
+2. **Global transformers reading many instances.** Recommended: accept
+   the coarse reads first (the step depends on every instance) and add a
+   finer signature only if a measured model needs it.
+3. **Large outputs.** Recommended: no symbolic "any of type T"; a
+   transformer enumerates, and a generator or a smaller sample of TYPES is
+   the remedy.
+4. **Order of deprecation.** Recommended: deprecate `@eq` and `@in` as an
+   author's spelling first, since transformers replace them; the builtins
+   the tools generate (`@at`, `@update`, `@frame`, `@empty`, the
+   transformer terms) remain.
