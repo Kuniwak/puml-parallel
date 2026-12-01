@@ -102,8 +102,8 @@ to testers.
 "csdfbmc go [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir>
 <module-dir> [checker options]", experimental, compiles atoms written in Go
 (docs/GO_GLUE.md) with the walk into one executable and runs it; it needs
-go on the PATH and takes --max-states, --env, --all, --json, --cone and
---por. With next, it answers as csdfbmc next does, taking --initial, or
+go on the PATH and takes --max-states, --env, --all, --json, --cone, --por
+and --symmetry. With next, it answers as csdfbmc next does, taking --initial, or
 --state and --edge, and --env.
 
 SIGINT or SIGTERM stops the walk where it is: it reports what it found until

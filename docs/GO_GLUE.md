@@ -289,9 +289,27 @@ language.
 
 ### SYMMETRIC
 
-`Symmetric` lists the types whose values symmetry reduction may rename.
-A walk with the Go glue refuses symmetry reduction, whatever `Symmetric`
-lists; it comes with the symmetry of the Go checker.
+`Symmetric` lists the types whose values symmetry reduction (`--symmetry`)
+may rename, as `SYMMETRIC` does for csdfbmc.symmetry. The walk refuses the
+declaration as csdfbmc does when anything could tell two IDs apart, and
+asks the Go glue what only the language can answer (the protocol's
+`symmetric` and `module_symmetric`): it reads the atom, and every file of
+the checks module, as Go, as csdfbmc.formal.tells_apart reads Python
+(`inprocess.Side.Symmetric`, `inprocess.Side.ModuleSymmetric`):
+
+- a string constant naming an ID, unless it is an argument of a call or
+  an element of a composite literal listing every ID of its group, as a
+  domain does (`checks.Listed(Str("a"), Str("b"))`), tells them apart;
+- so does an argument that may hold an ID, or a name the module reads
+  (`b["x"]`) that may, ordered by `Lt`, `Le`, `Gt`, `Ge` or `Cmp`, or by
+  `<`, `<=`, `>`, `>=`;
+- and a `Sort`, `Sorted`, `Min` or `Max` over such an argument or name, or
+  over a map an ID indexes.
+
+The check is syntactic, and does not follow a value through a helper: a
+definition of package defs is not read. A function `Environment` gives
+as `checks.Decide` or `checks.Apply` is checked by trying it on every
+value of its arguments' types, as csdfbmc tries a Python function.
 
 
 Compilation
@@ -350,8 +368,8 @@ arguments (`inprocess.Allowed`). It recovers every panic of the call
 (`spec.CatchAll`), an `*spec.Error` or a panic of Go itself, and gives it
 back as an error naming the atom and its source position.
 
-`main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table and
-`module.Module()`, which reads the arguments and prints what
+`main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table,
+`module.Module()` and the files of the checks module (`inprocess.Source`), which reads the arguments and prints what
 `inprocess.Walk` found. `inprocess.Walk` walks by `explore.Run` with
 `module.Glue()`, the
 `glue.Checks` the protocol's `checks` answer would give, and the
@@ -365,6 +383,8 @@ back as an error naming the atom and its source position.
 | `Apply(fn, values)` | `Module.Apply`: `Environment[fn]`'s `Apply` of the values |
 | `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
 | `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |
+| `Symmetric(atom, params, maps, groups)` | the atom read as Go (SYMMETRIC above) |
+| `ModuleSymmetric(names, maps, groups)` | the files of the checks module read as Go (SYMMETRIC above) |
 
 An atom with no entry in its table is an error
 (`inprocess.MissingAtomError`): the executable was compiled from other
@@ -406,11 +426,11 @@ looks built. `compile.Builder.Build` gives the executable's path.
 The executable takes the arguments of csdfbmc it supports:
 
 ```
-csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por]
+csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--symmetry]
 ```
 
-and walks with the compiled side, reduced by `--cone` and `--por` as
-csdfbmc reduces it. It prints the states, the reductions, the variables
+and walks with the compiled side, reduced by `--cone`, `--por` and
+`--symmetry` as csdfbmc reduces it. It prints the states, the reductions, the variables
 the cone of influence leaves out, the deadlocks, the states the bound was
 reached at and the broken invariants as csdfbmc prints them, one per
 shape with a count, or each with `--all`; with `--json`, csdfbmc's JSON

@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -137,6 +139,72 @@ func TestTheExecutablePrintsWhatCsdfbmcPrintsOfTheExampleInPython(t *testing.T) 
 				// Assert
 				if d := cmp.Diff(supportedLines(string(want)), string(got)); d != "" {
 					t.Errorf("(-csdfbmc +the executable):\n%s", d)
+				}
+			})
+		}
+	}
+}
+
+// symmetryArgs are the reductions with symmetry the agreement tests take
+// of an example that declares SYMMETRIC, by name.
+var symmetryArgs = map[string][]string{
+	"unreduced":         nil,
+	"symmetry":          {"--symmetry"},
+	"cone por symmetry": {"--cone", "--por", "--symmetry"},
+}
+
+// members is the executable of testdata/members, built once for every
+// test that runs it.
+var members struct {
+	once sync.Once
+	exe  string
+	err  error
+}
+
+func membersExecutable(t testing.TB) string {
+	t.Helper()
+	b := builder(t, filepath.Join(cacheRoot, "members"))
+	members.once.Do(func() {
+		members.exe, members.err = b.Build(inputs(t, "testdata/members/diagram.json", "testdata/members/module"))
+	})
+	if members.err != nil {
+		t.Fatal(members.err)
+	}
+	return members.exe
+}
+
+func TestTheExecutableFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
+	for name, flags := range symmetryArgs {
+		for shown, all := range map[string][]string{"by shape": nil, "every finding": {"--all"}} {
+			t.Run(name+" "+shown, func(t *testing.T) {
+				// Setup
+				python, err := exec.LookPath("python3")
+				if err != nil {
+					t.Skip("python3 is not on the PATH")
+				}
+				exe := membersExecutable(t)
+				checks := "examples/bmc/promote/members_checks.py"
+				args := slices.Concat(flags, all)
+				csdfbmc := func(more ...string) *exec.Cmd {
+					cmd := exec.Command(python, slices.Concat([]string{"-E", "-s", "-B", "-m", "csdfbmc", "csdf/bmc/explore/testdata/MEMBERS.json", checks,
+						"--evaluator-module", "csdfbmc.python_glue " + checks}, args, more)...)
+					cmd.Dir = "../../.."
+					return cmd
+				}
+				want := verdictOf(t, csdfbmc("--json")).compacted(t)
+				wantText, _ := csdfbmc().Output() // a finding exits 1
+
+				// Execute
+				got := verdictOf(t, exec.Command(exe, slices.Concat([]string{"testdata/members/diagram.json", "--json"}, args)...)).compacted(t)
+				gotText, _ := exec.Command(exe, slices.Concat([]string{"testdata/members/diagram.json"}, args)...).Output()
+
+				// Assert
+				t.Logf("%d states, %d deadlocks, %d violations", got.States, len(got.Deadlocks), len(got.Violations))
+				if d := cmp.Diff(want, got); d != "" {
+					t.Errorf("(-csdfbmc +the executable):\n%s", d)
+				}
+				if d := cmp.Diff(supportedLines(string(wantText)), string(gotText)); d != "" {
+					t.Errorf("text (-csdfbmc +the executable):\n%s", d)
 				}
 			})
 		}
