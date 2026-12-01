@@ -55,12 +55,143 @@ A CSDF recording no mode is in predicate mode, so every existing diagram
 stays as it is. Recording the mode makes it part of the representation
 (P12): a composing tool and the checker cannot read one post in two ways.
 
-An edge names its next-state function function; the parser elaborates the name to
-`@apply` (Next-state terms), and every tool writes that expanded
-`@apply(…)` form in the CSDF it outputs, so a reader of the CSDF needs no
-declaration order to read it. The declarations `unchanged` and `copies`
-are directive lines in the style of the existing `CSDF-…` directives
-(docs/SYNTAX.md).
+The grammar of naming the functions and of the declarations is below
+(Grammar).
+
+### Grammar
+
+The tools never parse glue code. Every addition below is a name of a glue
+function in a slot the tools already have, or a directive line in the
+style of `CSDF-OBSERVE` (docs/SYNTAX.md); the edge grammar (`edgeDecl`,
+`startEdgeDecl`) is unchanged.
+
+**An edge naming its next-state function.** In next-state-func mode the
+post slot of an edge holds one name, the glue function:
+
+```
+idle --> busy : start?job ; true ; Begin
+busy --> idle : finish!result ; true ; Finish
+[*] --> idle : Init
+```
+
+`post` stays `*textElement`; the mode, not the text, says it is a name. In
+next-state-func mode a post that is not one `name` is refused, naming the
+edge. A start edge's function receives no state and no field and returns
+the initial states. An edge of a process with state variables and no post is refused in
+next-state-func mode, naming the edge: in predicate mode an omitted post
+lets every variable range over its type, and a next-state function has
+no such default (no frame rule), so the author names a function. An edge
+of a process with no state variables needs no post: it has no state to
+return, and when its event has no sent field to give it is the one
+successor; a post naming a function there is allowed, for a sent field
+the function gives. The
+parser elaborates `Begin` on the first edge above to
+
+```
+@apply(Begin; v₁, …, vₙ, job; v₁', …, vₙ')
+```
+
+with v₁ … vₙ the process's state variables in declaration order. The
+sent fields the function gives are not declared: they are exactly the
+sent fields of the event that name no state variable (Fields), in the
+order of the event. A composing tool writes only the `@apply(…)` form.
+An author writes only the name. The internal forms (`@apply`,
+`@inputs`, `@promote_inputs` and the other next-state terms) are
+accepted only in a CSDF carrying a `' CSDF-POST-MODE` directive, which
+every tool writes in its output in either mode; elsewhere they are
+refused. An author chooses the mode by the option and writes neither the
+directive nor the internal forms, so an author has one spelling, and
+whether a file holds the internal forms is told by a directive (P12). The full form a tool writes
+carries the declarations of the function (below):
+
+```
+@apply(F; a₁, …, aₙ; o₁, …, oₖ; unchanged x, …; copies x ← y, …)
+```
+
+with the last two parts left out when empty.
+
+**A channel's input function.** An input function is declared per
+channel by a directive line of the `CSDF-OBSERVE` family:
+
+```
+' CSDF-INPUTS start = Jobs; 1, 2
+idle --> busy : start?job?prio ; ${prio} > 0 ; Begin
+```
+
+```
+inputs_line = inputs_marker channel *(HTAB / SP) "=" *(HTAB / SP) name *(HTAB / SP) ";" *(HTAB / SP) position *(*(HTAB / SP) "," *(HTAB / SP) position) *(HTAB / SP) LF
+position = %x31-39 *DIGIT
+inputs_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-INPUTS" 1*(HTAB / SP)
+```
+
+A channel declaration (`channel start : Job.Prio`) gives its fields types
+but no names, and two edges of one channel may name a field differently,
+so the directive points at fields by position in the event, from 1.
+`CSDF-INPUTS c = G; p₁, …, pₖ` says that on every edge of the diagram
+whose event is on channel c, the received fields at positions p₁ … pₖ,
+in that order,
+are among the valuations G returns from the state before the step; G is
+given every state variable in declaration order, as for `transform`. An
+edge that should allow fewer says so in its guard, which still filters.
+The line is matched as `observe_line` is. Refused, naming the line: a
+channel no edge of the diagram carries; a position that is not a
+received field on every edge of the channel; a position listed twice;
+two lines for one channel. It is allowed in both post modes.
+
+The parser attaches the declaration to every edge of the diagram on c as
+the guard conjunct `@inputs(G; a₁, …, aₙ; f₁, …, fₖ)`, a₁ … aₙ the
+state variables in declaration order and fᵢ the edge's name of the
+field at position pᵢ, its meaning (Input
+functions). As with `@apply`, an author writes the directive, never
+`@inputs`, which is refused outside a CSDF carrying `CSDF-POST-MODE`
+(above); a composing tool writes the
+`@inputs` form into the guards of the CSDF it outputs and reads it back.
+The tools read its function name, its inputs and its fields as free
+names (P2) and rename them like any name (P3), as a renaming apart, a
+field renaming of a sync, hiding and promotion do (Next-state terms);
+they never read G. Composition
+conjoins the guards, so a synchronised step may carry `@inputs` of both
+sides on one field; the two are then joined on it (Input functions). A
+hidden field leaves its `@inputs`: the field is then a value the `tau`
+chooses from G's valuations. `@inputs` and `@apply` are the tools'
+builtins, not predicates of a glue, and are not among the builtins to be
+deprecated, as `@at` is not.
+
+The lines `inputs_line`, `unchanged_line` and `copies_line` join
+`observe_line` in the `trivia` rule of docs/SYNTAX.md, which is the
+grammar of record.
+
+**`unchanged` and `copies`.** Declarations are directive lines of the
+diagram whose edges name the function, keyed by the function, in the
+style of `CSDF-OBSERVE`:
+
+```
+' CSDF-UNCHANGED Begin = total, last
+' CSDF-COPIES Finish = last ← count, prev ← current
+```
+
+```
+unchanged_line = unchanged_marker name *(HTAB / SP) "=" [*(HTAB / SP) var *(*(HTAB / SP) "," *(HTAB / SP) var)] *(HTAB / SP) LF
+unchanged_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-UNCHANGED" 1*(HTAB / SP)
+copies_line = copies_marker name *(HTAB / SP) "=" [*(HTAB / SP) copy *(*(HTAB / SP) "," *(HTAB / SP) copy)] *(HTAB / SP) LF
+copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-COPIES" 1*(HTAB / SP)
+copy = var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) var
+```
+
+`CSDF-UNCHANGED F = x, y` says that every state F returns holds x and y
+as they were before the step; `CSDF-COPIES F = x ← y` that every state F
+returns holds as x the value y had before the step. `<-` is `←`, as
+`->>` is `⇸`. The lines are matched as `observe_line` is: a marker
+followed by a tab or a space, outside an ignore region, and only tabs and
+spaces separate. A name declared twice for one function, a variable that
+is no state variable of the diagram, a function no edge of the diagram
+names, and a variable both unchanged and a copy target are refused. Each
+directive applies to every edge of the diagram naming the function. The
+parser moves the declarations into each `@apply` it elaborates, as its
+`unchanged` and `copies` parts, and a composing tool writes them only
+there, renamed with the term's names, never as directive lines. A
+declaration is thus a property of one term, and two diagrams naming
+their functions alike cannot mix their declarations.
 
 ### Next-state functions
 
@@ -127,12 +258,18 @@ the step and a valuation s of the sent fields the term gives.
 
 | Term | Written by | Inputs | Results |
 |---|---|---|---|
-| `@apply(F; a₁, …, aₙ; o₁, …, oₖ)` | the parser, from an edge naming F | the values of the names aᵢ before the step: the process's state variables in declaration order, then its received fields | the lists F returns, the i-th component bound to oᵢ: the primed state variables in declaration order, then the sent fields F gives |
+| `@apply(F; a₁, …, aₙ; o₁, …, oₖ; unchanged u₁, …; copies x₁ ← y₁, …)` | the parser, from an edge naming F, with the `CSDF-UNCHANGED` and `CSDF-COPIES` of F; the last two parts left out when empty | the values of the names aᵢ before the step: the process's state variables in declaration order, then its received fields | the lists F returns, the i-th component bound to oᵢ: the primed state variables in declaration order, then the sent fields F gives; each result holds uᵢ′ = uᵢ and xᵢ′ = yᵢ, and a result breaking a declaration is a precondition breach the checker stops at, not a result dropped |
+| `@inputs(G; a₁, …, aₙ; f₁, …, fₖ)` | the parser, from a `CSDF-INPUTS` line, as a guard conjunct | the values of the aᵢ before the step: the process's state variables in declaration order | true of a step when the valuation of f₁ … fₖ is among the lists G returns |
+| `@promote_inputs(I; m, k)` | csdfpromote, for an `@inputs` I of a local edge | the local state variables of instance k, read from m[k], by I's names | I evaluated on m[k]'s local variables, as `@promote` gives them to an `@apply`; false when k ∉ dom m or m[k] is not at the edge's source |
 | `@join(T₁, T₂)` | csdfparallel, csdfpromote for a sync | the inputs of both, but a received field the other term gives | the pairs of a result of T₁ and a result of T₂ that agree, by the equality below, on every sent field both give; a field one gives and the other receives is the other's input, so T₂ is applied per result of T₁ that gives it; terms each receiving a field the other gives are refused |
 | `@hide(T; f)` | csdfhide | T's inputs but f | f given by T: T's results with f removed; f received by T: the union of T's results over every value of f's type; f neither given nor received by T, a sent field naming a state variable: T unchanged, the field leaving only the event, as the ∃ of hiding binds nothing the clauses read in predicate mode |
 | `@promote(T; m, k)` | csdfpromote | the local state variables of instance k, read from m[k], by T's names, and T's other inputs | per result (x′, s) of T, the map m′ that is m with m′[k] := 〈target, x′〉, and s; the empty list when k ∉ dom m or m[k] is not at the edge's source |
 | `@create(T; m, k)` | csdfpromote, for a creation edge | T's inputs, none of them local state | per result, m′ = m ∪ {k ↦ 〈target, x′〉}; the empty list when k ∈ dom m |
 | `@remove(m, k)` | csdfpromote, for a deletion edge | none | the one result m′ = m ⩤ {k}; the empty list when k ∉ dom m or m[k] is not at the edge's source |
+
+An `@inputs` on a field that `@hide` hides stays in the guard: the `tau`
+takes a value of the field among the valuations G returns, and the guard
+filters it as before.
 
 What a map holds and what reads it are those of predicate mode
 (docs/PROMOTION.md, Expansion and Observations):
@@ -155,9 +292,10 @@ What a map holds and what reads it are those of predicate mode
   guard says.
 
 `m` may be a path of maps, `M[j].m`, for a nested promotion. The names an
-`@apply` binds are renamed by the tools like any free name (O2, P3), so a
-renaming apart and a field renaming of a sync are substitutions into these
-lists, and the glue function F is never read. Every map other than the one
+`@apply` or an `@inputs` binds, the variables of its `unchanged` and
+`copies` parts among them, are renamed by the tools like any free name
+(O2, P3), so a renaming apart, a field renaming of a sync, hiding and the
+local names promotion reads from m[k] are substitutions into these lists, and the glue function F is never read. Every map other than the one
 a `@promote`, `@create` or `@remove` writes, and every entry of it but k,
 is a result as it was before the step: that is the meaning of the tracker
 writing only m[k] (docs/CLAUSE_DESIGN.md, Semantic ground, What each kind
@@ -312,10 +450,11 @@ false.
 ### Protocol
 
 A next-state function is asked with one optional request of protocol 3, answered
-by a glue whose hello supports it:
+by a glue whose hello supports it. `function` is the name of the
+function, `Begin` in `idle --> busy : start?job ; true ; Begin`:
 
 ```
-{"op": "transform", "edge": NAME, "values": [[VALUE, ...], ...]}
+{"op": "transform", "function": NAME, "values": [[VALUE, ...], ...]}
 -> {"results": [[[VALUE, ...], ...], ...]}
 ```
 
@@ -325,7 +464,7 @@ result is, per call, the list of complete states after the step, each
 the state variables in that order, then the sent fields the next-state function
 gives in order. The Go glue compiles next-state functions in process and makes no
 request (docs/GO_GLUE.md, Compilation). An optional request
-`{"op": "analysis", "edge": NAME}` → `{"reads": [INDEX, ...],
+`{"op": "analysis", "function": NAME}` → `{"reads": [INDEX, ...],
 "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}` gives the
 result of the glue's pass; the Go glue answers it at compile time.
 
@@ -368,12 +507,13 @@ step to the list of valuations of some of the edge's received fields:
     G : x ↦ [f₁, f₂, …]
 
 - An input function may be given only for a received field no other process
-  sends: an input from the environment. The condition is checked on the
-  composed model, the one the checker walks, since whether another process
-  sends a field is known only after composition. A field another process
-  sends takes the sender's value, and the receiver's guard filters it;
+  sends: an input from the environment. A field another process sends
+  takes the sender's value, and the receiver's guard filters it;
   restricting it would block a sync and report a deadlock that does not
-  exist.
+  exist. Whether another process sends a field is known only after
+  composition, so the rule is checked there: a composing tool, and the
+  checker on the model it walks, refuse an `@inputs` on a field another
+  side sends with exit 2, naming the channel, the field and the function.
 - The guard still filters: a step is taken for a valuation G returns for
   which the guard holds. What G returns is part of the model's meaning,
   not an optimisation: returning fewer valuations than the guard allows is
@@ -393,7 +533,7 @@ step to the list of valuations of some of the edge's received fields:
   valuation the guard allows: returning fewer is the author's abstraction,
   not a fault.
 - It is asked with an optional request of protocol 3 of its own,
-  `{"op": "inputs", "edge": NAME, "values": [[VALUE, ...], ...]}` →
+  `{"op": "inputs", "function": NAME, "values": [[VALUE, ...], ...]}` →
   `{"results": [[[VALUE, ...], ...], ...]}`: per state before the step,
   given as for `transform`, the valuations of the fields it gives, in the
   order of the event. The Go glue compiles it in process.
@@ -435,10 +575,89 @@ Consequences
   are to make both short.
 
 
-Open questions
---------------
+Precondition
+------------
 
-1. **Grammar.** The exact grammar of an edge naming its next-state
-   function, of an edge naming its input function and the fields it
-   gives, and of the `unchanged` and `copies` directive lines
-   (docs/SYNTAX.md).
+A next-state function and an input function are under the README
+precondition as a clause and an atom are: pure, raising nothing, and
+meaning only what they return for their inputs. Using them in a way that
+breaks the semantics is a breach of that precondition, with an
+implementation-defined result, and is the author's responsibility. Such
+uses include:
+
+- telling the IDs of a SYMMETRIC type apart, for example through an
+  instance's ID passed to a local next-state function, by ordering,
+  comparing with a literal or sorting; where no check catches it, the
+  result is implementation-defined;
+- reading or writing anything but the inputs given, so that a local
+  next-state function depends on other instances or on the global state
+  and breaks the separation of a local diagram from its promotion;
+- an impure function: one reading time, randomness, I/O or global state,
+  or writing anything;
+- returning a value outside its variable's or field's type;
+- an `unchanged` or `copies` declaration the function does not keep;
+
+The tools check only what they cheaply can (Lint) and never forbid a use
+by design: a check that finds nothing is no proof that the precondition
+holds.
+
+
+Lint
+----
+
+A lint is in three layers, by who can see the fault.
+
+### csdflint, without a glue
+
+Language-neutral, reading the diagrams and the names only:
+
+- an input function on a field another process sends in the composed
+  model (the diagrams given together, or a CSDF a composing tool wrote),
+  reported as the composing tool refuses it (Input functions);
+- mixed modes: two diagrams, or a diagram and the option, recording
+  different post modes; a post that is not a name in next-state-func
+  mode; an internal form (`@apply`, `@inputs`, `@promote_inputs`, …)
+  in a file carrying no `' CSDF-POST-MODE` directive (Grammar);
+- the names against the diagram: `CSDF-UNCHANGED` and `CSDF-COPIES`
+  naming a variable the diagram has not or a function no edge names;
+  `CSDF-INPUTS` naming a channel no edge carries or a position that is
+  not a received field on an edge of the channel.
+
+### Delegated to the glue
+
+A separate optional request of protocol 3, `lint_function`, listed on
+its own in the hello's `supports`, lints a function; the atom `lint` is
+unchanged:
+
+```
+{"op": "lint_function", "function": NAME, "kind": "next-state" | "inputs",
+ "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}
+-> {"ok": true}, or {"ok": false, "why": MESSAGE}
+```
+
+INDEX is a position in the inputs as `transform` gives them; `unchanged`
+and `copies` are the declarations, sent for a next-state function only.
+The glue answers as far as it can tell without values:
+
+- purity: no write to a global, no randomness, no time, no I/O; for the
+  Go glue, a static analysis in the style of go vet analyzers over the
+  function and what it calls;
+- symmetry breakers: an ordering comparison of IDs, an ID literal,
+  sorting or min/max by ID, as csdfbmc.formal refuses for Python;
+- the declared `unchanged` and `copies` against the variables the
+  function writes.
+
+Where the glue answers `analysis`, csdflint also checks its reads,
+unchanged and copies against the diagram's variables and the declarations.
+A glue whose hello supports neither is not asked, and these checks are
+skipped. The answer is advice: `ok` is no proof.
+
+### At run time
+
+What only values show, the checker checks on the calls it makes and
+stops with the violation:
+
+- a value outside its type (Types);
+- a returned state breaking an `unchanged` or `copies` declaration;
+- a function telling IDs apart, tested by renaming sample inputs when
+  the check starts (Symmetry); a sample is no proof.

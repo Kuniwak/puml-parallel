@@ -36,7 +36,7 @@ post = *textElement
 textElement = unicode_char_except_semicolon / block_comment
 name = id ; not starting with a digit, not true, false, null or any
 id = 1*(unicode_letter / unicode_digit / "_")
-trivia = *(LF / HTAB / SP / block_comment / observe_line / line_comment / ignore_region)
+trivia = *(LF / HTAB / SP / block_comment / observe_line / inputs_line / unchanged_line / copies_line / line_comment / ignore_region)
 inlineTrivia = *(HTAB / SP / block_comment)
 inlineSeparator = 1*(HTAB / SP / block_comment)
 line_comment = "'" *unicode_char LF
@@ -47,6 +47,14 @@ ignore_line = *unicode_char LF
 observe_line = observe_marker (observe_view / var) *(HTAB / SP) LF
 observe_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-OBSERVE" 1*(HTAB / SP)
 observe_view = name *(HTAB / SP) "=" [*(HTAB / SP) stateID *(*(HTAB / SP) "," *(HTAB / SP) stateID)]
+inputs_line = inputs_marker channel *(HTAB / SP) "=" *(HTAB / SP) name *(HTAB / SP) ";" *(HTAB / SP) position *(*(HTAB / SP) "," *(HTAB / SP) position) *(HTAB / SP) LF
+inputs_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-INPUTS" 1*(HTAB / SP)
+position = %x31-39 *DIGIT
+unchanged_line = unchanged_marker name *(HTAB / SP) "=" [*(HTAB / SP) var *(*(HTAB / SP) "," *(HTAB / SP) var)] *(HTAB / SP) LF
+unchanged_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-UNCHANGED" 1*(HTAB / SP)
+copies_line = copies_marker name *(HTAB / SP) "=" [*(HTAB / SP) copy *(*(HTAB / SP) "," *(HTAB / SP) copy)] *(HTAB / SP) LF
+copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-COPIES" 1*(HTAB / SP)
+copy = var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) var
 block_comment = "/'" *(LF / unicode_char_except_squote / (%x27 unicode_char_except_slash)) "'/"
 unicode_letter = <any character in Unicode general category L>
 unicode_digit = <any character in Unicode general category N>
@@ -82,6 +90,9 @@ start state; a variable is one some state holds; a view or variable is declared 
 diagram with no `observe_line` declares, for each state but its start state, the view of
 that state alone named after it, and every variable. A
 line that matches `observe_marker` and is not an `observe_line` is a parse error.
+The lines `inputs_line`, `unchanged_line` and `copies_line` are matched as an
+`observe_line` is, by their markers, and declare a channel's input function and a
+next-state function's `unchanged` and `copies` (docs/NEXT_STATE_FUNCTIONS.md, Grammar).
 A diagram that is not a local diagram of a promotion may declare observations; they say
 nothing until it is promoted.
 Comment delimiters inside a state name are ordinary text. A clause language's quotes are not the tools': a comment delimiter, `;` or ` ∧ ` inside one is read as anywhere else.
