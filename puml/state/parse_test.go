@@ -32,11 +32,13 @@ func summary(d *Diagram) []string {
 			out = append(out, indent+"edge "+e.Src.String()+" -> "+e.Dst.String()+" : "+e.Label)
 		}
 		for _, n := range s.Notes {
-			head := indent + "note " + n.ID
-			if n.Side != "" {
+			var head string
+			switch n.Kind() {
+			case NoteNamed:
+				head = indent + "note " + n.ID
+			case NoteAtDiagramSide:
 				head = indent + "note " + string(n.Side)
-			}
-			if n.Of != nil {
+			case NoteOfState:
 				head = indent + "note " + string(n.Side) + " of " + n.Of.ID
 			}
 			out = append(out, head+" "+strings.Join(n.Lines, "|"))
