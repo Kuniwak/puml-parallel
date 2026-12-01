@@ -2,6 +2,7 @@ package explore
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -257,6 +258,20 @@ func TestPlaceMakesEachConjunctAStepAtTheDepthOfWhatItReadsInTheGuardsOrder(t *t
 				t.Errorf("inside %d, want %d; steps (-want +got):\n%s", inside, tc.inside, d)
 			}
 		})
+	}
+}
+
+func TestUnaskedGivesAConjunctAfterTheEqualityBindingWhatItReadsBeyondTheStepsTheProductAsks(t *testing.T) {
+	// Setup: the binding of v is asked first and alone, so other(tv) is the caller's.
+	guard := []formula{other(tv), eq(tv, tn)}
+	steps, inside := place(guard, []*bind{nil, {field: "v", term: tn}}, nil, keyLits)
+
+	// Execute
+	got := unasked(guard, steps[:inside])
+
+	// Assert
+	if !reflect.DeepEqual(got, guard[:1]) {
+		t.Errorf("got %d conjuncts, want only the first of the guard", len(got))
 	}
 }
 

@@ -15,7 +15,7 @@ from csdfbmc.environment import Environment
 from csdfbmc.formula import Evaluator, GuardTally, Missing, PostError, Tally, solve
 from csdfbmc.meaning import Answers, AtomMeaning, apply_given
 from csdfbmc.model import Bound, Builtin, Diagram, Edge, Free, Index, Lit, conjuncts, free_names, family_of_state, observed_by_state, show
-from csdfbmc.determine import Keyed, Witness, blocked, decides_early, determine, draws, keyed, part_reads, place, witness
+from csdfbmc.determine import Keyed, Witness, blocked, decides_early, determine, draws, keyed, part_reads, place, unasked, witness
 from csdfbmc.product import entry_levels, keys_among, pruned_product
 from csdfbmc.progress import unsaid
 from csdfbmc.protocol import ClientLike
@@ -191,8 +191,9 @@ class _Plan:
     part of one, the values it ranges over), in the event's order. steps: (the
     depth of the levels it reads, the place of its conjunct in the guard,
     the Bind it makes or None), in the guard's order. inside: how many
-    leading steps the product asks. shapes: the shape of the records of
-    each field equalities bind parts of, a tuple of (key, the shape of the
+    leading steps the product asks. rest: the conjuncts of the guard none
+    of those steps asks, in the guard's order, the caller's. shapes: the
+    shape of the records of each field equalities bind parts of, a tuple of (key, the shape of the
     part when it is a record whose parts range or are bound one by one,
     None otherwise), in the order of the keys. last_part: the place of the last
     equality binding a part of each such field. ranged: each field that
@@ -206,6 +207,7 @@ class _Plan:
     levels: list
     steps: list
     inside: int
+    rest: tuple
     shapes: dict
     last_part: dict
     ranged: frozenset
@@ -679,7 +681,7 @@ class Explorer:
         shapes = shapes | split
         last_part = {b.field: i for i, b in binds.items() if b.path}
         records = {f: shape[0] for f, shape in split.items()}
-        return _Plan(levels, steps, inside, {f: shape[0] for f, shape in shapes.items()}, last_part, frozenset(ranged), records,
+        return _Plan(levels, steps, inside, unasked(e.guard, steps[:inside]), {f: shape[0] for f, shape in shapes.items()}, last_part, frozenset(ranged), records,
                      draws(e.guard, names, known), witness(e.guard, names, known), keyed(e.guard, names, known))
 
     def _params(self, e: Edge, plan: "_Plan", prefix: tuple, bound: dict) -> dict:
@@ -752,13 +754,12 @@ class Explorer:
         return _assemble((f,), plan.shapes[f], ranging, bound, so_far=True)
 
     def _guarded_offers(self, state: State, e: Edge, plan: "_Plan", tally: GuardTally):
-        """The values of the fields e receives, each with the number of the
-        leading conjuncts of the guard that hold of them, in the order of
-        the product of the values the fields range over (plan). The
-        steps of the conjuncts that read only the levels before the last,
+        """The values of the fields e receives that the steps the product
+        asks hold of, in the order of the product of the values the fields
+        range over (plan). The steps of the conjuncts that read only the levels before the last,
         and those up to the last that binds, are asked as pruned_product
         asks them; values they reject are dropped with every value of the
-        later levels. The rest of the guard is the caller's."""
+        later levels. The rest of the guard, plan.rest, is the caller's."""
         groups: dict[int, list] = {}
         for d, i, b in plan.steps[:plan.inside]:
             groups.setdefault(d, []).append((i, b))
@@ -787,7 +788,7 @@ class Explorer:
                 levels[d] = level
         steps = [step(groups[d]) if d in groups else None for d in range(len(levels) + 1)]
         for prefix, bound in pruned_product(levels, steps):
-            yield self._params(e, plan, prefix, bound), plan.inside
+            yield self._params(e, plan, prefix, bound)
 
     def _map_at(self, state: State, m) -> Mapping | None:
         """The value of the term m, over the state only, in state when it is
@@ -859,7 +860,8 @@ class Explorer:
     def _first_false(self, state: State, e: Edge) -> Iterator[int | None]:
         """For every value of the full product of the fields e receives, in
         order, the place of the conjunct of its guard first false, evaluated
-        left to right; None when the guard holds."""
+        in the order the steps of its plan ask them; None when the guard
+        holds."""
         plan = self._field_plan(state, e)
         for prefix in itertools.product(*(vs for _, vs in plan.levels)):
             bound: dict = {}
@@ -891,10 +893,10 @@ class Explorer:
         tried = 0
         guards = GuardTally()
         plan = self._field_plan(state, e, stats.ranged if stats else None)
-        for params, held in self._guarded_offers(state, e, plan, guards):
+        for params in self._guarded_offers(state, e, plan, guards):
             tried += 1
             before = self._before(state, params)
-            if not self.ev.holds(e.guard[held:], before, tally=guards):
+            if not self.ev.holds(plan.rest, before, tally=guards):
                 continue
             label = self._label(e, before)
             tally = Tally()
@@ -943,9 +945,10 @@ class Explorer:
         """The first transition of e from state, as taken, its ghosts left
         aside; None when it has none."""
         where = e.describe()
-        for params, held in self._guarded_offers(state, e, self._field_plan(state, e), GuardTally()):
+        plan = self._field_plan(state, e)
+        for params in self._guarded_offers(state, e, plan, GuardTally()):
             before = self._before(state, params)
-            if self.ev.holds(e.guard[held:], before) and self._successor_values(e.post, before, e.dst, where):
+            if self.ev.holds(plan.rest, before) and self._successor_values(e.post, before, e.dst, where):
                 return self._label(e, before)
         return None
 

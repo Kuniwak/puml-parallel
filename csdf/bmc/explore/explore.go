@@ -401,7 +401,7 @@ func (w *walk) steps(sid string, vars []*value.Value, e *edge, yield func(before
 	}
 	return w.planner.offers(sid, vars, e, p, func(params map[string]*value.Value) (bool, error) {
 		before := w.before(sid, vars, params)
-		ok, err := w.ev.holds(e.guard[min(p.inside, len(e.guard)):], scope{before: before})
+		ok, err := w.ev.holds(p.rest, scope{before: before})
 		if err != nil {
 			return false, fmt.Errorf("%s: %w", e.describe(), err)
 		}
