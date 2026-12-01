@@ -159,6 +159,13 @@ def place(guard: tuple, binds: dict[int, Bind], levels: list) -> tuple[list, int
     return steps, inside
 
 
+def unasked(guard: tuple, steps: list) -> tuple:
+    """The conjuncts of guard none of steps, as place makes them, asks, in
+    guard's order."""
+    asked = {i for _, i, _ in steps}
+    return tuple(c for i, c in enumerate(guard) if i not in asked)
+
+
 def _bound_first(guard: tuple, binds: dict[int, Bind], last_part: dict[str, int]) -> list[int]:
     """The places of guard in its order, but a conjunct that binds nothing
     and reads a field or a part a later equality binds right after the last

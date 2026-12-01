@@ -15,7 +15,7 @@ from csdfbmc.environment import Environment
 from csdfbmc.formula import Evaluator, GuardTally, Missing, PostError, Tally, solve
 from csdfbmc.meaning import Answers, AtomMeaning, apply_given
 from csdfbmc.model import Bound, Builtin, Diagram, Edge, Free, Index, Lit, conjuncts, free_names, family_of_state, observed_by_state, show
-from csdfbmc.determine import Keyed, Witness, blocked, decides_early, determine, draws, keyed, part_reads, place, witness
+from csdfbmc.determine import Keyed, Witness, blocked, decides_early, determine, draws, keyed, part_reads, place, unasked, witness
 from csdfbmc.product import entry_levels, keys_among, pruned_product
 from csdfbmc.progress import unsaid
 from csdfbmc.protocol import ClientLike
@@ -681,9 +681,7 @@ class Explorer:
         shapes = shapes | split
         last_part = {b.field: i for i, b in binds.items() if b.path}
         records = {f: shape[0] for f, shape in split.items()}
-        asked = {i for _, i, _ in steps[:inside]}
-        rest = tuple(c for i, c in enumerate(e.guard) if i not in asked)
-        return _Plan(levels, steps, inside, rest, {f: shape[0] for f, shape in shapes.items()}, last_part, frozenset(ranged), records,
+        return _Plan(levels, steps, inside, unasked(e.guard, steps[:inside]), {f: shape[0] for f, shape in shapes.items()}, last_part, frozenset(ranged), records,
                      draws(e.guard, names, known), witness(e.guard, names, known), keyed(e.guard, names, known))
 
     def _params(self, e: Edge, plan: "_Plan", prefix: tuple, bound: dict) -> dict:
