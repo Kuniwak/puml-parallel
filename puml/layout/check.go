@@ -25,7 +25,17 @@ const (
 	LineThrough = "line through"
 	// OutOfBounds is a thing drawn outside the drawing.
 	OutOfBounds = "out of bounds"
+	// LabelAway is a label a reader cannot tell the line of: further than
+	// maxLabelDistance from its own line, a line of its text, aligned to a
+	// side, ending further than that from its own line running beside it,
+	// or nearer another line than its own, the nearest of them (the least
+	// ID of those as near) then B. A label of a link with no line is
+	// always away.
+	LabelAway = "label away"
 )
+
+// maxLabelDistance is the furthest a label stands from its own line.
+const maxLabelDistance = 2 * labelGap
 
 // item is a box Check looks at: the group, what of it the box is, and the
 // qualified name of the scope it is drawn in.
@@ -91,7 +101,127 @@ func Check(doc Doc) []Problem {
 			}
 		}
 	}
+	return append(out, labelsAway(doc)...)
+}
+
+// labelsAway finds the labels of doc a reader cannot tell the line of.
+func labelsAway(doc Doc) []Problem {
+	var links []Group
+	for _, g := range doc.Groups {
+		if g.Class == "link" {
+			links = append(links, g)
+		}
+	}
+	var out []Problem
+	for _, g := range links {
+		if g.Label == nil {
+			continue
+		}
+		own := distanceTo(*g.Label, g)
+		if own > maxLabelDistance || raggedFrom(g) {
+			out = append(out, Problem{Kind: LabelAway, A: g.ID})
+			continue
+		}
+		if h, ok := nearestOther(*g.Label, g.ID, links, own); ok {
+			out = append(out, Problem{Kind: LabelAway, A: g.ID, B: h})
+		}
+	}
 	return out
+}
+
+// nearestOther is the ID of the line of links, other than that of the link
+// id, nearest r and nearer it than within, the least ID of those as near.
+func nearestOther(r Rect, id string, links []Group, within float64) (string, bool) {
+	best, d := "", within
+	for _, h := range links {
+		if h.ID == id {
+			continue
+		}
+		if dh := distanceTo(r, h); dh < d || dh == d && best != "" && h.ID < best {
+			best, d = h.ID, dh
+		}
+	}
+	return best, best != ""
+}
+
+// raggedFrom tells whether a line of the text of the label of g, aligned
+// to a side of the label, ends further than maxLabelDistance from the line
+// of g running down beside the label. A centred line is let be, and so is
+// a line of a label above or below its line, as the lines of a text stack.
+func raggedFrom(g Group) bool {
+	r := *g.Label
+	at, ok := nearestBeside(r, g)
+	if !ok {
+		return false
+	}
+	const eps = 0.5
+	for _, s := range g.Shapes {
+		if s.Kind != "text" {
+			continue
+		}
+		before, after := s.X-r.X, r.X+r.W-(s.X+s.W)
+		if math.Abs(before-after) < eps && after > eps {
+			continue
+		}
+		gap := s.X - at.X
+		if at.X >= r.X+r.W {
+			gap = at.X - (s.X + s.W)
+		}
+		if gap > maxLabelDistance {
+			return true
+		}
+	}
+	return false
+}
+
+// nearestBeside is the point of a line of the link g nearest r of those
+// level with r and left or right of it, if there is one within
+// maxLabelDistance.
+func nearestBeside(r Rect, g Group) (Point, bool) {
+	best, ok, d := Point{}, false, maxLabelDistance
+	for _, s := range g.Shapes {
+		if s.Kind != "path" {
+			continue
+		}
+		for _, p := range sample(s.D) {
+			if p.Y <= r.Y || p.Y >= r.Y+r.H || (p.X > r.X && p.X < r.X+r.W) {
+				continue
+			}
+			if dp := r.DistanceTo(p); dp <= d {
+				best, ok, d = p, true, dp
+			}
+		}
+	}
+	return best, ok
+}
+
+// DistanceTo is how far r is from p, 0 if p is in r.
+func (r Rect) DistanceTo(p Point) float64 {
+	dx := max(r.X-p.X, 0, p.X-r.X-r.W)
+	dy := max(r.Y-p.Y, 0, p.Y-r.Y-r.H)
+	return math.Hypot(dx, dy)
+}
+
+// DistanceToPath is how far r is from the nearest point of the path d,
+// infinite if it draws nothing.
+func (r Rect) DistanceToPath(d []Seg) float64 {
+	out := math.Inf(1)
+	for _, p := range sample(d) {
+		out = min(out, r.DistanceTo(p))
+	}
+	return out
+}
+
+// distanceTo is how far r is from the nearest point of a line of the link
+// g, infinite if it has none.
+func distanceTo(r Rect, g Group) float64 {
+	d := math.Inf(1)
+	for _, s := range g.Shapes {
+		if s.Kind == "path" {
+			d = min(d, r.DistanceToPath(s.D))
+		}
+	}
+	return d
 }
 
 // within tells whether a is drawn inside the composite state b.

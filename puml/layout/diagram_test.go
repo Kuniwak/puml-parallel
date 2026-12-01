@@ -343,3 +343,25 @@ failed --> idle : Event: showFailure
 		t.Errorf("Check() = %v", problems)
 	}
 }
+
+// TestLayoutKeepsEachLineOfALabelNextToItsLine lays out edges side by side
+// whose labels are aligned left and ragged: every line of a label ends next
+// to the line of its edge, not only its longest.
+func TestLayoutKeepsEachLineOfALabelNextToItsLine(t *testing.T) {
+	src := `@startuml
+[*] --> a
+a --> b : a long first line\lx\lyy\l
+a --> c : another long first line\lz\l
+a --> d : a third long first line\lw\l
+@enduml
+`
+	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
+		t.Run(string(dir), func(t *testing.T) {
+			doc := Layout(parse(t, src, nil), Options{Direction: dir})
+
+			if problems := Check(doc); len(problems) > 0 {
+				t.Errorf("Check() = %v", problems)
+			}
+		})
+	}
+}

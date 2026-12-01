@@ -1,6 +1,9 @@
 package layout
 
-import "github.com/Kuniwak/puml-parallel/v10/puml/state"
+import (
+	"github.com/Kuniwak/puml-parallel/v10/puml/creole"
+	"github.com/Kuniwak/puml-parallel/v10/puml/state"
+)
 
 // frame turns the coordinates the layered layout works in, x along a rank
 // and y across the ranks, into those of the drawing: the same for a drawing
@@ -95,4 +98,35 @@ func translateGroup(g Group, dx, dy float64) Group {
 	}
 	g.Shapes = shapes
 	return g
+}
+
+// sideOfLabel is the side of its line the label b asks to stand on in the
+// layered layout: when the ranks go down, the side its ragged lines are
+// aligned to, right for those aligned left and left for those aligned
+// right, so that each of them starts next to the line; else, and when they
+// are aligned both ways, either.
+func (f frame) sideOfLabel(b block) labelSide {
+	if f.lr {
+		return eitherSide
+	}
+	side := eitherSide
+	for _, l := range b.lines {
+		if l.w >= b.w {
+			continue
+		}
+		var asks labelSide
+		switch l.align {
+		case creole.Left:
+			asks = rightSide
+		case creole.Right:
+			asks = leftSide
+		default:
+			continue
+		}
+		if side != eitherSide && side != asks {
+			return eitherSide
+		}
+		side = asks
+	}
+	return side
 }

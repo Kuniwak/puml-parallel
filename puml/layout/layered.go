@@ -45,11 +45,22 @@ type lNode struct {
 	core Rect
 }
 
-// lEdge is an edge to lay out: its ends, the size of its label, and whether
-// it is hidden, there only to keep its ends a rank apart.
+// labelSide is the side of its line a label asks to stand on.
+type labelSide int
+
+const (
+	eitherSide labelSide = iota
+	leftSide
+	rightSide
+)
+
+// lEdge is an edge to lay out: its ends, the size of its label, the side
+// of its line its label asks to stand on, and
+// whether it is hidden, there only to keep its ends a rank apart.
 type lEdge struct {
 	from, to int
 	label    *Point
+	side     labelSide
 	hidden   bool
 }
 
@@ -82,8 +93,9 @@ type vertex struct {
 	node   int // the node, or -1 for a dummy
 	label  bool
 	// left tells whether a label stands on the left of its line, which
-	// then runs down its right side.
+	// then runs down its right side; side is the side its edge asks for.
 	left bool
+	side labelSide
 	// x and y are the top left of the vertex once placed.
 	x, y float64
 }
@@ -232,7 +244,7 @@ func (g *layeredGraph) makeVertices(ranks []int) {
 		for k := 0; k < span-1; k++ {
 			d := vertex{rank: ranks[u] + 1 + k, node: -1}
 			if e.label != nil && k == labelAt {
-				d.label = true
+				d.label, d.side = true, e.side
 				d.w, d.h = labelGap+e.label.X, e.label.Y
 			}
 			g.vs = append(g.vs, d)
@@ -482,13 +494,15 @@ func (g *layeredGraph) gap(a, b int) float64 {
 	return va.w + nodeSep
 }
 
-// sides puts each label in the left half of its rank on the left of its
-// line, and the others on the right, so that a line going round the others
-// has its label on the outside, and runs straight past the labels inside.
+// sides puts each label on the side of its line its edge asks for, and
+// else, in the left half of its rank on the left of its line and the others
+// on the right, so that a line going round the others has its label on the
+// outside, and runs straight past the labels inside.
 func (g *layeredGraph) sides() {
 	for _, layer := range g.layers {
 		for i, v := range layer {
-			if g.vs[v].label && 2*i+1 < len(layer) {
+			vx := g.vs[v]
+			if vx.label && (vx.side == leftSide || vx.side == eitherSide && 2*i+1 < len(layer)) {
 				g.vs[v].left = true
 				g.vs[v].anchor = g.vs[v].w
 			}

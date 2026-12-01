@@ -308,6 +308,7 @@ func (b *builder) scope(s *state.Scope) placed {
 			lb := measureText(e.Label, labelSize, creole.Style{})
 			w, h := b.f.size(lb.w, lb.h)
 			le.label = &Point{X: w, Y: h}
+			le.side = b.f.sideOfLabel(lb)
 		}
 		edges = append(edges, e)
 		lEdges = append(lEdges, le)
