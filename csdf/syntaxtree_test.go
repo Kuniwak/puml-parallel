@@ -295,3 +295,25 @@ func TestBaseDirOfTree(t *testing.T) {
 		})
 	}
 }
+
+func TestNoteKindIsHowTheNoteIsWritten(t *testing.T) {
+	// Arrange
+	tree, err := Parse("", "@startuml\n[*] --> a\nnote as n\n  x\nend note\nnote bottom\n  y\nend note\nnote left of a\n  z\nend note\n@enduml\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []NoteKind{NoteNamed, NoteAtDiagramSide, NoteOfState}
+
+	// Act
+	var got []NoteKind
+	for _, e := range tree.Body {
+		if n, ok := e.(*NoteSyntax); ok {
+			got = append(got, n.Kind())
+		}
+	}
+
+	// Assert
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Error(diff)
+	}
+}

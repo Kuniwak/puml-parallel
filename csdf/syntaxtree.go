@@ -161,6 +161,30 @@ type NoteSyntax struct {
 	Lines []Element
 }
 
+// NoteKind is how a note is written.
+type NoteKind int
+
+const (
+	// NoteNamed is a note named by its ID: note as X.
+	NoteNamed NoteKind = iota
+	// NoteAtDiagramSide is a note at a side of the diagram: note bottom.
+	NoteAtDiagramSide
+	// NoteOfState is a note on a side of a state: note left of X.
+	NoteOfState
+)
+
+// Kind is how n is written.
+func (n *NoteSyntax) Kind() NoteKind {
+	switch {
+	case n.Of != "":
+		return NoteOfState
+	case n.Side != "":
+		return NoteAtDiagramSide
+	default:
+		return NoteNamed
+	}
+}
+
 // Content gives the lines of the note but its comments, in order: what the
 // note says.
 func (n *NoteSyntax) Content() []Element {
