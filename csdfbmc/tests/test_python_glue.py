@@ -180,13 +180,17 @@ class InputsTest(unittest.TestCase):
     """An input function is a function of the glue's definitions, returning
     the valuations of the fields it gives."""
 
-    def test_an_input_function_of_the_definitions_is_called_per_list_of_values(self):
-        # Setup
+    def _defs(self, source: str) -> str:
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
         path = os.path.join(d.name, "defs.py")
         with open(path, "w", encoding="utf-8") as f:
-            f.write("def Jobs(n, m):\n    return [(n + m, 0), (n, 1)]\n")
+            f.write(source)
+        return path
+
+    def test_an_input_function_of_the_definitions_is_called_per_list_of_values(self):
+        # Setup
+        path = self._defs("def Jobs(n, m):\n    return [(n + m, 0), (n, 1)]\n")
         handle = evaluator([path])
         hello = handle({"op": "hello", "protocol": 3})
 
@@ -199,11 +203,7 @@ class InputsTest(unittest.TestCase):
 
     def test_a_function_of_the_definitions_tells_where_an_instance_is_by_at(self):
         # Setup: the entries of the map m at the view open.
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("def Open(m):\n    return [(k,) for k in m if at(m[k], \"open\")]\n")
+        path = self._defs("def Open(m):\n    return [(k,) for k in m if at(m[k], \"open\")]\n")
         glue = Glue([path])
 
         def instance(view):
@@ -217,11 +217,7 @@ class InputsTest(unittest.TestCase):
 
     def test_a_definitions_module_defining_at_is_refused(self):
         # Setup
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("def at(r, v):\n    return True\n")
+        path = self._defs("def at(r, v):\n    return True\n")
 
         # Execute
         with self.assertRaises(ValueError) as caught:
@@ -229,14 +225,6 @@ class InputsTest(unittest.TestCase):
 
         # Assert
         self.assertIn("defines at, which the glue gives its functions; give it another name", str(caught.exception))
-
-    def _defs(self, source: str) -> str:
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(source)
-        return path
 
     def test_a_function_of_the_definitions_enumerates_a_type_of_types_by_type_values(self):
         # Setup: TYPES gives Prio as a sample; type_values gives the sample.
