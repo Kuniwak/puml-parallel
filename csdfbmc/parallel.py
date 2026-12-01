@@ -53,13 +53,14 @@ def _ended(signum, _frame):
 def _said_ended(signum, frame):
     """_ended, writing to the standard error as it gets the signal and as
     it has killed the glue commands."""
-    _said("SIGTERM")
+    _said("worker", "SIGTERM")
     protocol.kill_commands()
-    _said("glue killed")
+    _said("worker", "glue killed")
     _ended(signum, frame)
 
 
-def _said(what: str, who: str = "worker") -> None:
+def _said(who: str, what: str) -> None:
+    """Writes what who, the walk or a worker, does to the standard error."""
     os.write(2, f"{time.time():.3f} csdfbmc {who} {os.getpid()}: {what}\n".encode())
 
 
@@ -69,16 +70,19 @@ def _leaving(workers: list) -> str:
 
 
 def _past(by: float) -> None:
-    """Says this worker's pid and writes every thread's traceback, at by."""
+    """Says this worker's pid and writes every thread's traceback, at by.
+    Should a thread keep the interpreter from the one that says them, the
+    tracebacks come two seconds later all the same, without the pid."""
+    left = max(by - time.time(), 0.001)
+    faulthandler.dump_traceback_later(left + 2)
+
     def dump():
-        _said("past its deadline")
+        faulthandler.cancel_dump_traceback_later()
+        _said("worker", "past its deadline")
         faulthandler.dump_traceback(all_threads=True)
-    timer = threading.Timer(max(by - time.time(), 0.001), dump)
+    timer = threading.Timer(left, dump)
     timer.daemon = True
     timer.start()
-    # Should the main thread keep the interpreter, the traceback still comes,
-    # without the pid.
-    faulthandler.dump_traceback_later(max(by - time.time(), 0) + 2)
 
 
 def deadline() -> float | None:
@@ -192,14 +196,20 @@ def _in_order(pool: multiprocessing.pool.Pool, task: Callable, next_chunk: Calla
 
 
 @contextlib.contextmanager
-def _said_leaving(pool: multiprocessing.pool.Pool, by: float | None):
-    """With a deadline by, the workers watched (_watch): says each worker of
-    pool and its exit code as the walk leaves it."""
+def _said_leaving(workers: Callable[[], list]):
+    """Says each of the workers and its exit code as the walk leaves their
+    pool (_leaving)."""
     try:
         yield
     finally:
-        if by is not None:
-            _said(_leaving(pool._pool), who="walk")
+        _said("walk", _leaving(workers()))
+
+
+def _leaving_watched(pool: multiprocessing.pool.Pool, by: float | None) -> contextlib.AbstractContextManager:
+    """What says the workers of pool as the walk leaves it (_said_leaving)
+    if they are watched until by (_watch), else what says nothing. A Pool
+    gives its workers only as its private _pool."""
+    return contextlib.nullcontext() if by is None else _said_leaving(lambda: pool._pool)
 
 
 @contextlib.contextmanager
@@ -212,7 +222,7 @@ def walking(a: argparse.Namespace, diagram: Diagram, jobs: int, stepped: Callabl
         yield None
         return
     by = deadline()
-    with multiprocessing.get_context("spawn").Pool(jobs, initializer=_start_walks, initargs=(a, by, stepped)) as pool, _said_leaving(pool, by):
+    with multiprocessing.get_context("spawn").Pool(jobs, initializer=_start_walks, initargs=(a, by, stepped)) as pool, _leaving_watched(pool, by):
         def take(indices: range):
             chunks = iter(indices[i:i + CHUNK] for i in range(0, len(indices), CHUNK))
             for out in _in_order(pool, _walk_chunk, lambda: next(chunks, None), jobs):
@@ -234,7 +244,7 @@ def expanding(a: argparse.Namespace, diagram: Diagram, jobs: int) -> Iterator[Ca
         yield None
         return
     by = deadline()
-    with multiprocessing.get_context("spawn").Pool(jobs, initializer=_start, initargs=(a, by)) as pool, _said_leaving(pool, by):
+    with multiprocessing.get_context("spawn").Pool(jobs, initializer=_start, initargs=(a, by)) as pool, _leaving_watched(pool, by):
         def expand_all(queue: list[State], start: int) -> Iterator[Expansion]:
             given = start
 
