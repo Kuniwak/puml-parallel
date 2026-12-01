@@ -234,11 +234,6 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 		names = out.names()
 		out.steps, out.inside = place(e.guard, binds, names, lits)
 	}
-	for _, b := range binds {
-		if b != nil {
-			b.key = read{name: b.field, path: b.path}.key()
-		}
-	}
 	out.shapes = map[string][]shapeEntry{}
 	for f, s := range shapes {
 		out.shapes[f] = withReads(read{name: f}, s.shape)
