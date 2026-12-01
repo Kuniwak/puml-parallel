@@ -133,11 +133,16 @@ def place(guard: tuple, binds: dict[int, Bind], levels: list) -> tuple[list, int
     """(the steps of guard, the number of leading steps the product asks).
 
     levels names the levels of the product in order: a field that ranges,
-    or (field, key, …) for a part of one that ranges. A step is (the depth of
-    the levels it reads, its place in guard, its Bind or None), in guard's
-    order but for a conjunct that binds nothing and reads what a later
-    equality binds, which follows that equality (_bound_first); the depth never decreases, and the last equality binding a part
-    of a field reads the levels of its other parts. A conjunct reads the
+    or (field, key, …) for a part of one that ranges. A step is (its depth,
+    its place in guard, its Bind or None). Its depth is the shallowest the
+    levels it reads and the depths of the equalities binding what it reads
+    allow, and the last equality binding a part of a field reads the levels
+    of its other parts and follows the equalities binding them. The steps
+    are in the order of their depths, and within a depth in guard's order
+    but for a conjunct that binds nothing and reads what a later equality
+    binds, which follows that equality (_bound_first); the conjuncts being
+    pure and raising nothing (README), the order they are asked in does
+    not matter. A conjunct reads the
     level of a part where it reads the part, f.k or f["k"] (part_reads),
     and every level of the field where it reads the field otherwise. The product asks every
     step of a depth below the last, and those of the last up to the last
@@ -147,14 +152,17 @@ def place(guard: tuple, binds: dict[int, Bind], levels: list) -> tuple[list, int
         if isinstance(name, tuple):
             depth[name[0]] = d + 1
     last_part = {b.field: i for i, b in binds.items() if b.path}
-    steps, at = [], 0
+    at: dict[int, int] = {}
     for i in _bound_first(guard, binds, last_part):
-        c, b = guard[i], binds.get(i)
-        reads: set = part_reads(b.term if b else c, depth.keys())
+        b = binds.get(i)
+        t = b.term if b else guard[i]
+        reads: set = part_reads(t, depth.keys())
+        after = _binders(t, binds, last_part)
         if b is not None and last_part.get(b.field) == i:
             reads = reads | {n for n in levels if isinstance(n, tuple) and n[0] == b.field}
-        at = max([at] + [depth[n] for n in reads if n in depth])
-        steps.append((at, i, b))
+            after += [j for j, o in binds.items() if o.path and o.field == b.field and j != i]
+        at[i] = max([0] + [depth[n] for n in reads if n in depth] + [at[j] for j in after if j in at])
+    steps = sorted(((d, i, binds.get(i)) for i, d in at.items()), key=lambda s: s[0])
     inside = max([sum(1 for d, _, _ in steps if d < len(levels))] + [j + 1 for j, (_, _, b) in enumerate(steps) if b is not None])
     return steps, inside
 
@@ -172,22 +180,29 @@ def _bound_first(guard: tuple, binds: dict[int, Bind], last_part: dict[str, int]
     such equality, so that it reads them bound; the conjuncts being pure
     and raising nothing (README), the order they are asked in does not
     matter."""
-    whole = {b.field: j for j, b in binds.items() if not b.path}
     after: dict[int, list] = {}
     order = []
     for i, c in enumerate(guard):
         if i not in binds:
-            reads = _literal_reads(c, primed=False)
-            places = [whole[f] for f in names_of(reads) if f in whole]
-            places += [j for j, b in binds.items() if b.path and _reads_part(reads, b.field, b.path)]
-            places += [last_part[f] for f in reads if f in last_part]
-            j = max(places, default=-1)
+            j = max(_binders(c, binds, last_part), default=-1)
             if j > i:
                 after.setdefault(j, []).append(i)
                 continue
         order.append(i)
         order += after.pop(i, [])
     return order
+
+
+def _binders(t, binds: dict[int, Bind], last_part: dict[str, int]) -> list[int]:
+    """The places of the equalities of binds binding a field or a part t
+    reads, the last one binding a part of a field t reads whole; a place
+    may be in it more than once."""
+    reads = _literal_reads(t, primed=False)
+    names = names_of(reads)
+    places = [j for j, b in binds.items() if not b.path and b.field in names]
+    places += [j for j, b in binds.items() if b.path and _reads_part(reads, b.field, b.path)]
+    places += [last_part[f] for f in reads if f in last_part]
+    return places
 
 
 def part_reads(t, parts) -> set:

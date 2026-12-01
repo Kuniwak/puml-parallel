@@ -1179,7 +1179,9 @@ nothing. A model that breaks it has no defined result. A step is then
 taken for exactly the values evaluating the guard in full holds of, but
 which conjuncts and terms are evaluated, and in what order, is not
 guaranteed: a membership or an `∃` may draw values before a conjunct
-written ahead of it is asked. When an expression csdfbmc evaluates raises
+written ahead of it is asked, and a conjunct is asked as soon as the
+fields it reads have values, before a conjunct written ahead of it that
+reads a later field. When an expression csdfbmc evaluates raises
 all the same, it stops with the error. Reading an entry a map does not
 have, or a field an instance does not observe at its state that another
 state of its family observes, is no error: it makes the clause false (Missing), as

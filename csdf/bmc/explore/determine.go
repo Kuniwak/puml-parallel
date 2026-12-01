@@ -389,7 +389,9 @@ type step struct {
 
 // place gives the steps of guard and the number of leading steps the
 // product asks (csdfbmc/determine.py, place). levels names the levels of
-// the product in order.
+// the product in order. Each step takes the shallowest depth the levels it
+// reads and the equalities binding what it reads allow, and the steps go
+// in the order of their depths, in boundFirst's order within one.
 func place(guard []formula, binds []*bind, levels []read, lits map[string]*value.Value) ([]step, int) {
 	depth := map[string]int{}
 	parts := readSet{}
@@ -403,7 +405,7 @@ func place(guard []formula, binds []*bind, levels []read, lits map[string]*value
 	}
 	last := lastParts(binds)
 	var steps []step
-	at := 0
+	at := map[int]int{}
 	for _, i := range boundFirst(guard, binds, last, lits) {
 		var n node = guard[i]
 		b := binds[i]
@@ -411,20 +413,34 @@ func place(guard []formula, binds []*bind, levels []read, lits map[string]*value
 			n = b.term
 		}
 		reads := freeNames(n, unprimed, parts, lits)
+		after := binders(n, binds, last, lits)
 		if b != nil && last[b.field] == i && len(b.path) > 0 {
 			for _, l := range levels {
 				if l.isPart() && l.name == b.field {
 					reads.add(l)
 				}
 			}
-		}
-		for k := range reads {
-			if d, ok := depth[k]; ok && d > at {
-				at = d
+			for j, o := range binds {
+				if o != nil && len(o.path) > 0 && o.field == b.field && j != i {
+					after = append(after, j)
+				}
 			}
 		}
-		steps = append(steps, step{depth: at, place: i, b: b})
+		d := 0
+		for k := range reads {
+			if e, ok := depth[k]; ok {
+				d = max(d, e)
+			}
+		}
+		for _, j := range after {
+			if e, ok := at[j]; ok {
+				d = max(d, e)
+			}
+		}
+		at[i] = d
+		steps = append(steps, step{depth: d, place: i, b: b})
 	}
+	slices.SortStableFunc(steps, func(s, t step) int { return s.depth - t.depth })
 	inside := 0
 	for _, s := range steps {
 		if s.depth < len(levels) {
@@ -455,32 +471,13 @@ func lastParts(binds []*bind) map[string]int {
 // binds nothing and reads a field or a part a later equality binds right
 // after the last such equality.
 func boundFirst(guard []formula, binds []*bind, last map[string]int, lits map[string]*value.Value) []int {
-	whole := map[string]int{}
-	for j, b := range binds {
-		if b != nil && len(b.path) == 0 {
-			whole[b.field] = j
-		}
-	}
 	after := map[int][]int{}
 	var order []int
 	for i, c := range guard {
 		if binds[i] == nil {
-			reads := literalReads(c, unprimed, lits)
 			j := -1
-			for f := range reads.names() {
-				if w, ok := whole[f]; ok {
-					j = max(j, w)
-				}
-			}
-			for k, b := range binds {
-				if b != nil && len(b.path) > 0 && readsPart(reads, b.field, b.path) {
-					j = max(j, k)
-				}
-			}
-			for _, r := range reads {
-				if l, ok := last[r.name]; ok && !r.isPart() {
-					j = max(j, l)
-				}
+			for _, k := range binders(c, binds, last, lits) {
+				j = max(j, k)
 			}
 			if j > i {
 				after[j] = append(after[j], i)
@@ -492,6 +489,32 @@ func boundFirst(guard []formula, binds []*bind, last map[string]int, lits map[st
 		delete(after, i)
 	}
 	return order
+}
+
+// binders are the places of the equalities of binds binding a field or a
+// part n reads, the last one binding a part of a field n reads whole
+// (csdfbmc/determine.py, _binders); a place may be in it more than once.
+func binders(n node, binds []*bind, last map[string]int, lits map[string]*value.Value) []int {
+	reads := literalReads(n, unprimed, lits)
+	names := reads.names()
+	var out []int
+	for j, b := range binds {
+		if b == nil {
+			continue
+		}
+		if _, ok := names[b.field]; ok && len(b.path) == 0 {
+			out = append(out, j)
+		}
+		if len(b.path) > 0 && readsPart(reads, b.field, b.path) {
+			out = append(out, j)
+		}
+	}
+	for _, r := range reads {
+		if l, ok := last[r.name]; ok && !r.isPart() {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 // partReads are what n reads before the step, a part as (f, k1, …) when it

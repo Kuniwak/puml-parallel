@@ -105,3 +105,30 @@ func TestRunAsksAConjunctBeforeTheEqualityBindingTheFieldItReads(t *testing.T) {
 		t.Errorf("want the deadlock at s, got %v", got.Deadlocks)
 	}
 }
+
+func TestRunAsksAConjunctReadingAFieldBoundFromAnEarlyFieldBeforeALaterFieldRanges(t *testing.T) {
+	// Setup: the equality binds k to a, a field before w, which the first
+	// conjunct reads; $k > 0 rejects a = 0 before w ranges.
+	small := &[]*value.Value{value.Int(0), value.Int(1), value.Int(2)}
+	checks := glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}}
+	m := loaded(t, oneEdge(t, []core.Field{{Name: "a"}, {Name: "w"}, {Name: "k"}}, "$w >= 0 ∧ @eq(k, a) ∧ $k > 0", "@eq(n', n)"))
+	asked := 0
+	side := &fakeSide{guard: func(atom clause.AtomWire, vs []*value.Value) bool {
+		if atom.Text[1] == " >= 0" {
+			asked++
+			return true
+		}
+		return vs[0].BigInt().Sign() > 0
+	}}
+
+	// Execute
+	_, err := Run(m, checks, side, Options{MaxStates: DefaultMaxStates})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if asked != 6 {
+		t.Errorf("$w >= 0 asked of %d values, want 6, those with a > 0", asked)
+	}
+}
