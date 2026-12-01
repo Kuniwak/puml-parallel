@@ -72,6 +72,14 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 				}},
 			},
 		},
+		"a note at a side of the diagram, its head ended by CRLF": {
+			source: "@startuml\r\nnote top\r\n  for the reader\r\nend note\r\n@enduml\r\n",
+			want: []Element{
+				&NoteSyntax{Pos: Pos{2, 1}, Side: "top", Lines: []Element{
+					&ProseSyntax{Pos: Pos{3, 3}, Text: "for the reader"},
+				}},
+			},
+		},
 		"a column counted in code points": {
 			source: "@startuml\n状態 --> 状態 : E\n@enduml\n",
 			want: []Element{

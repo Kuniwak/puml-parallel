@@ -905,7 +905,7 @@ func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 		if err := p.skipInlineTrivia(); err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 		}
-		if p.isAtEnd() || p.peek() != '\n' {
+		if !p.isAtEnd() && p.peek() != '\n' && p.peek() != '\r' {
 			if !p.expectString("of") {
 				return nil, fmt.Errorf("csdf.Parser.parseNote: expected 'of' or a newline after the note's side at line %d, col %d", p.line, p.col)
 			}
