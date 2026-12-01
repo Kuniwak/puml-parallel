@@ -1,0 +1,15 @@
+@startuml PRIOS
+' csdf/bmc/explore/testdata/prios/PRIOS.puml in the Go glue: Jobs of
+' defs gives the job of a start and each value of Prio (TypeValues).
+' CSDF-INPUTS start = Jobs; 1, 2
+state "idle" as idle
+idle : n ; N
+idle : load ; N
+
+[*] --> idle : Eq($n', Int(0)) ∧ Eq($load', Int(0))
+
+idle --> idle : start?job?prio?lane ; Gt($job, $n) && Ne($lane, Str("c")) ; Eq($n', $job) ∧ Eq($load', Add($load, $prio))
+note as channels
+  channel start : N.Prio.Lane
+end note
+@enduml

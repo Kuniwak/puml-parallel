@@ -5,6 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
 )
 
 // Walk walks diagram, as csdfpromote -format json prints it, with the side
@@ -18,6 +19,8 @@ func Walk(diagram []byte, atoms Atoms, module checks.Module, opts explore.Option
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Walk: the checks module: %w", err)
 	}
+	// The functions of the definitions read TYPES by spec.TypeValues.
+	defer spec.UseTypes(module.TypeValues)()
 	r, err := explore.Run(m, c, explore.Cached(New(atoms, module)), opts)
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Walk: %w", err)

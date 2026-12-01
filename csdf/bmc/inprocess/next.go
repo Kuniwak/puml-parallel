@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
 )
 
 // Query is what a REPL asks at a value prompt (csdfbmc next): with
@@ -34,6 +35,8 @@ func Candidates(diagram []byte, atoms Atoms, module checks.Module, q Query) ([]e
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Candidates: the checks module: %w", err)
 	}
+	// The functions of the definitions read TYPES by spec.TypeValues.
+	defer spec.UseTypes(module.TypeValues)()
 	side := explore.Cached(New(atoms, module))
 	var cs []explore.Candidate
 	if q.Initial {
