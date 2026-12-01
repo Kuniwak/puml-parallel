@@ -824,7 +824,7 @@ func (pl *planner) valuations(sid string, vars []*value.Value, e *edge, b builti
 				names[i] = f.(clause.Free).Name
 			}
 			return nil, fmt.Errorf("%s: the input function %s returned %s, %d values for the %d fields %s",
-				e.describe(), b.function, pythonList(v), len(v), len(outs), strings.Join(names, ", "))
+				e.describe(), b.function, value.PythonList(v), len(v), len(outs), strings.Join(names, ", "))
 		}
 		for i, x := range v {
 			f := outs[i].(clause.Free).Name
@@ -834,22 +834,11 @@ func (pl *planner) valuations(sid string, vars []*value.Value, e *edge, b builti
 			}
 			if !ok {
 				return nil, fmt.Errorf("%s: the input function %s returned the value %s of the field %s, which is no value of its type %s; an input function returns values of its fields' types",
-					e.describe(), b.function, encodedRepr(x), f, e.fieldType(f))
+					e.describe(), b.function, value.PythonEncodedRepr(x), f, e.fieldType(f))
 			}
 		}
 	}
 	return got, nil
-}
-
-// pythonList is Python's repr of the list of vs as csdfbmc encodes them.
-func pythonList(vs []*value.Value) string { return value.PythonStr(value.Tuple(vs...)) }
-
-// encodedRepr is Python's repr of v as csdfbmc encodes it.
-func encodedRepr(v *value.Value) string {
-	if v.Kind() == value.KindString {
-		return value.PythonQuote(v.Str())
-	}
-	return value.PythonStr(v)
 }
 
 // mapAt is the value of the term m over the state when it is a map; nil

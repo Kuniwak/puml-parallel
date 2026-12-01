@@ -61,7 +61,7 @@ func (b builtin) ins() []clause.Term { return b.args[:b.inputs] }
 // reads are the names the inputs of an @inputs read, each once.
 func (b builtin) reads() []string {
 	var out []string
-	for _, v := range clause.FreeVars(clause.Builtin{Op: clause.OpEq, Args: b.ins()}) {
+	for _, v := range clause.FreeVarsOfTerms(b.ins()) {
 		if !slices.Contains(out, v.Name) {
 			out = append(out, v.Name)
 		}
@@ -146,10 +146,10 @@ func checkInputs(e *edge) error {
 				read = append(read, n)
 			}
 		}
-		slices.Sort(read)
-		for _, n := range read {
+		if len(read) > 0 {
+			slices.Sort(read)
 			return fmt.Errorf("%s: the inputs of the input function %s read %s, which the input function %s gives; an input function is asked per value of the fields its inputs read",
-				e.describe(), b.function, n, given[n])
+				e.describe(), b.function, read[0], given[read[0]])
 		}
 	}
 	for _, b := range e.inputFunctions() {
