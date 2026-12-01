@@ -79,8 +79,13 @@ deadlock at open [1, {'left_out': True}, {'left_out': True}] after ['FILE(id=t1)
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			var out bytes.Buffer
+
+			// Execute
 			tc.write(&out)
+
+			// Assert
 			if out.String() != tc.want {
 				t.Errorf("got\n%s\nwant\n%s", out.String(), tc.want)
 			}

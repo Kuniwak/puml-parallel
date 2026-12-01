@@ -43,8 +43,13 @@ func TestLeftOutIsWhatNothingThatDecidesAStepOrAPropertyReads(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			m := loadTestdata(t, tc.diagram)
+
+			// Execute
 			got, err := leftOut(m, tc.checks)
+
+			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -55,27 +60,42 @@ func TestLeftOutIsWhatNothingThatDecidesAStepOrAPropertyReads(t *testing.T) {
 	}
 }
 
-func TestLeftOutRefusesAPropertyThatReadsAnyName(t *testing.T) {
-	tests := map[string]glue.Checks{
+func TestEachReductionRefusesAPropertyReadingAnyNameWithUnknownReadsError(t *testing.T) {
+	reductions := map[string]func(*Model, glue.Checks) error{
+		"the cone of influence":   func(m *Model, c glue.Checks) error { _, err := leftOut(m, c); return err },
+		"partial-order reduction": func(m *Model, c glue.Checks) error { _, err := newPartialOrder(m, c); return err },
+	}
+	properties := map[string]glue.Checks{
 		"an invariant":     {Invariants: []glue.Invariant{{Name: "i"}}},
 		"a ghost's update": {Ghosts: []glue.Ghost{{Name: "g", Updates: map[string]*[]string{"x": nil}}}},
 	}
-	for name, checks := range tests {
-		t.Run(name, func(t *testing.T) {
-			_, err := leftOut(loadTestdata(t, "TICKETS"), checks)
-			var unknown *UnknownReadsError
-			if !errors.As(err, &unknown) {
-				t.Errorf("got %v, want an UnknownReadsError", err)
-			}
-		})
+	for reduction, reduce := range reductions {
+		for property, checks := range properties {
+			t.Run(reduction+", "+property, func(t *testing.T) {
+				// Setup
+				m := loadTestdata(t, "TICKETS")
+
+				// Execute
+				err := reduce(m, checks)
+
+				// Assert
+				var unknown *UnknownReadsError
+				if !errors.As(err, &unknown) {
+					t.Errorf("got %v, want an UnknownReadsError", err)
+				}
+			})
+		}
 	}
 }
 
 func TestABindingLeavesOutTheVariablesLeftOut(t *testing.T) {
+	// Setup
 	w := &walk{checks: glue.Checks{Ghosts: []glue.Ghost{{Name: "g"}}}}
 
+	// Execute
 	got := w.binding(map[string]*value.Value{"memo": value.LeftOut, "n": value.Int(1)}, []*value.Value{value.Int(0)})
 
+	// Assert
 	if d := cmp.Diff(glue.Binding{"g": value.Int(0), "n": value.Int(1)}, got, cmp.Comparer(value.Equal)); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}

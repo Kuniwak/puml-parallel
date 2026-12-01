@@ -50,7 +50,10 @@ func TestParseTakesTheReductionsInCsdfbmcsOrder(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Execute
 			o, err := parse(tc.args, &bytes.Buffer{})
+
+			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}

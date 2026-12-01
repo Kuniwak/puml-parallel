@@ -1,7 +1,6 @@
 package explore
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v10/csdf/glue"
@@ -51,13 +50,5 @@ func TestIndependentAtIsTheMapsWhoseInstancesMoveAlone(t *testing.T) {
 				t.Errorf("(-want +got):\n%s", d)
 			}
 		})
-	}
-}
-
-func TestNewPartialOrderRefusesAPropertyThatReadsAnyName(t *testing.T) {
-	_, err := newPartialOrder(loadTestdata(t, "TICKETS"), glue.Checks{Invariants: []glue.Invariant{{Name: "i"}}})
-	var unknown *UnknownReadsError
-	if !errors.As(err, &unknown) {
-		t.Errorf("got %v, want an UnknownReadsError", err)
 	}
 }
