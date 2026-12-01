@@ -893,14 +893,16 @@ class Explorer:
                 return {}
         return entry_levels({d: plan.levels[d][1] for d in w.levels}, entries)
 
-    def _input_levels(self, state: State, e: Edge, plan: "_Plan") -> tuple[dict[int, Callable[[tuple], list]], int]:
+    def _input_levels(self, state: State, e: Edge, plan: "_Plan") -> tuple[dict[int, Callable[[tuple], list]], Callable[[], int]]:
         """The levels of the fields the @inputs of e's guard give, drawn from
         the valuations their functions return of state, joined on the
         fields more than one gives (docs/NEXT_STATE_FUNCTIONS.md, Input
-        functions), and how many valuations the join holds. An input
-        function whose inputs read received fields, as a promoted one reads
-        m[k], is asked per value of them, whose levels come first; the
-        count is then summed over their values."""
+        functions), and how many valuations the join holds, asked after the
+        walk of the levels. An input function whose inputs read received
+        fields, as a promoted one reads m[k], is asked per value of them,
+        whose levels come first, and only once the steps at their depths,
+        the @at of the instance among them, held of it; the count is then
+        summed over the values it was asked of."""
         drawn = sorted({d for _, ds in plan.given for d in ds})
         cache: dict = {}
 
@@ -914,24 +916,28 @@ class Explorer:
             return cache[key]
 
         if not plan.reads:
-            return at(())
-        levels = {d: (lambda prefix, d=d: at(tuple(prefix[r] for r in plan.reads))[0][d](prefix)) for d in drawn}
-        return levels, sum(at(read)[1] for read in itertools.product(*(plan.levels[r][1] for r in plan.reads)))
+            levels, count = at(())
+            return levels, lambda: count
+        last = max(plan.reads)
+        first = [(i, b) for d, i, b in plan.steps[:plan.inside] if d <= last + 1]
+
+        def level(prefix: tuple, d: int) -> list:
+            head, bound = prefix[:last + 1], {}
+            before = self._before(state, self._params(e, plan, head, bound))
+            if not all(self._step(e, plan, i, b, head, bound, before) for i, b in first):
+                return []
+            return at(tuple(prefix[r] for r in plan.reads))[0][d](prefix)
+        return {d: (lambda prefix, d=d: level(prefix, d)) for d in drawn}, lambda: sum(n for _, n in cache.values())
 
     def _valuations(self, state: State, e: Edge, b: Builtin, params: dict) -> list[tuple]:
         """The valuations the input function of b returns of state and the
-        received fields params its inputs read, none when they read what
-        is not there, as m[k] for a k not in m; each
+        received fields params its inputs read; each
         of a value of its field's type; a value outside it, or a valuation
         of another number of values, breaches the precondition an input
         function is under (docs/NEXT_STATE_FUNCTIONS.md, Precondition), and
         stops the walk."""
         before = self._before(state, params)
-        try:
-            ins = [self.ev.value(t, before, {}, ()) for t in b.ins]
-        except Missing:
-            return []
-        got = self.meaning.inputs(b.function, ins)
+        got = self.meaning.inputs(b.function, [self.ev.value(t, before, {}, ()) for t in b.ins])
         for v in got:
             if len(v) != len(b.outs):
                 raise PostError(f"{e.describe()}: the input function {b.function} returned {list(map(encode, v))!r}, "
@@ -1004,7 +1010,7 @@ class Explorer:
             ghosts = self._ghosts_after(state, e.name, params)
             out.append((params, label, [Strict((e.dst, v, ghosts)) for v in vals]))
         # Every value of the full product is offered or dropped under a prefix the guard rejects.
-        full = plan.size(0) * valuations
+        full = plan.size(0) * valuations()
         if record:
             self.tried += full
             self.pruned += full - tried
