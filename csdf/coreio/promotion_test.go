@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
 )
@@ -429,17 +430,33 @@ func TestReadPromotionRefuses(t *testing.T) {
 	}
 }
 
-func TestReadPromotionRefusesAnInputFunctionOfALocalDiagram(t *testing.T) {
+func TestPromoteSubstitutesTheLocalVariablesInTheInputsOfAnInputFunction(t *testing.T) {
 	// Setup
-	local := strings.Replace(shipment, "[*] --> none\nnone --> waiting : ORDER\n", "' CSDF-INPUTS ORDER = Orders; 1\n[*] --> none\nnone --> waiting : ORDER?x\nnote as channels\n  channel ORDER : Order\nend note\n", 1)
+	local := "@startuml\nstate \"none\" as none\nstate \"w\" as w\nw : n ; N\n[*] --> none\nnone --> w : MAKE ; ; @eq(n', 0)\n' CSDF-INPUTS ORDER = Orders; 1\nw --> w : ORDER?x ; ; @eq(n', x)\nnote as channels\n  channel ORDER : N\nend note\n@enduml\n"
+	p, err := ReadPromotion(promoting("[*] --> running\n"), files(map[string]string{"S.puml": local}))
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Execute
-	_, err := ReadPromotion(promoting("[*] --> running\n"), files(map[string]string{"S.puml": local}))
+	d, _, err := core.Promote(p)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Assert
-	want := "S.puml: the input function Orders of ORDER is not promoted yet"
-	if err == nil || !strings.Contains(err.Error(), want) {
-		t.Errorf("ReadPromotion: got %v, want an error containing %q", err, want)
+	var got []string
+	for _, e := range d.Edges {
+		for _, b := range clause.InputFunctions(e.Guard) {
+			s, err := clause.Print(clause.And{Conjuncts: []clause.Formula{b}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, s)
+		}
+	}
+	if diff := cmp.Diff([]string{"@inputs(Orders | shipments[s].n | x)"}, got); diff != "" {
+		t.Error(diff)
 	}
 }
 
