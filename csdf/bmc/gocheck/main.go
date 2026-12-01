@@ -95,8 +95,12 @@ func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
 // Main is csdfbmc on args with the side atoms and module answer by, its
 // output written to stdout and stderr; the exit status: 0 when the walk
 // found nothing, 1 when it found a deadlock or a broken invariant, 2 when
-// it could not walk.
+// it could not walk. With the first argument next, it is csdfbmc next on
+// the rest (mainNext).
 func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module checks.Module) int {
+	if len(args) > 0 && args[0] == "next" {
+		return mainNext(args[1:], stdout, stderr, atoms, module)
+	}
 	o, err := parse(args, stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)

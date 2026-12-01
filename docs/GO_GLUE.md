@@ -420,6 +420,26 @@ of them: `states`, `truncated`, `bound`, `deadlocks`, `bound_reached`,
 nor give the replay of a finding. Its exit status is csdfbmc's: 0, 1 when
 it found a deadlock or a broken invariant, 2 when it could not walk.
 
+It also answers what a REPL asks at a value prompt, as `csdfbmc next`
+does:
+
+```
+csdfbmc-go next <diagram.json> (--initial | --state JSON --edge N) [--env NAME=true|false]...
+```
+
+With `--initial`, the values of the start state the start post admits;
+with `--state` and `--edge`, the values after the N-th outgoing edge (in
+the diagram's order) of the runtime state as csdfrepl prints it
+(`{"state_id": ..., "values": [{"name": ..., "value": ...}, ...]}`), per
+value of the fields of its event. A value of the state is read back as
+the value of its type `TYPES` lists with the same JSON, so that an array
+is read as the set it encodes; the ghosts are taken at their initial
+values. It prints `{"candidates": [{"params": {...}, "values": [...]}, ...]}`,
+each value as csdfbmc encodes it, and exits 0; it exits 2 when the inputs
+cannot be read. The answer is the function `inprocess.Candidates`, of the
+diagram's bytes, the table, the module and an `inprocess.Query`, which
+reads no file and starts no process (`explore.Initial`, `explore.Next`).
+
 `csdfbmc go`, experimental, compiles (or finds) the executable and runs it:
 
 ```

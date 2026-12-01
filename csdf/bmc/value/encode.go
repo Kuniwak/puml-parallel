@@ -1,10 +1,92 @@
 package value
 
 import (
+	"bytes"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
+
+// FromEncoded is the value data, JSON as WriteJSON writes a value, reads
+// back as when nothing says its type (csdfbmc.values.decode): an array as
+// a tuple, {"at": STATE, "fields": {...}} as a rec, {"left_out": true} as
+// a value left out, any other object as the map of its keys as strings,
+// and a number with a point or an exponent as a float, any other as an
+// integer.
+func FromEncoded(data []byte) (*Value, error) {
+	if !utf8.Valid(data) {
+		return nil, errors.New("value.FromEncoded: the text is not UTF-8")
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.UseNumber()
+	var w any
+	if err := d.Decode(&w); err != nil {
+		return nil, fmt.Errorf("value.FromEncoded: %w", err)
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return nil, errors.New("value.FromEncoded: more than space follows the value")
+	}
+	v, err := fromEncoded(w)
+	if err != nil {
+		return nil, fmt.Errorf("value.FromEncoded: %w", err)
+	}
+	return v, nil
+}
+
+func fromEncoded(w any) (*Value, error) {
+	switch w := w.(type) {
+	case nil:
+		return Null, nil
+	case bool:
+		return Bool(w), nil
+	case string:
+		return String(w), nil
+	case json.Number:
+		return number(string(w))
+	case []any:
+		elems := make([]*Value, len(w))
+		for i, x := range w {
+			v, err := fromEncoded(x)
+			if err != nil {
+				return nil, err
+			}
+			elems[i] = v
+		}
+		return Tuple(elems...), nil
+	case map[string]any:
+		if b, ok := w["left_out"].(bool); ok && b && len(w) == 1 {
+			return LeftOut, nil
+		}
+		if at, ok := w["at"].(string); ok && len(w) == 2 {
+			if fs, ok := w["fields"]; ok {
+				fields, err := fromEncoded(fs)
+				if err != nil {
+					return nil, err
+				}
+				if fields.Kind() != KindMap {
+					return nil, fmt.Errorf("the fields of a rec are an object, not %v", fs)
+				}
+				return Rec(at, fields), nil
+			}
+		}
+		entries := make([]Entry, 0, len(w))
+		for _, k := range slices.Sorted(maps.Keys(w)) {
+			v, err := fromEncoded(w[k])
+			if err != nil {
+				return nil, err
+			}
+			entries = append(entries, Entry{String(k), v})
+		}
+		return Map(entries...), nil
+	}
+	return nil, fmt.Errorf("%v is no JSON value", w)
+}
 
 // WriteJSON writes v to b as csdfbmc.values.encode carries it in JSON: a map
 // as an object keyed by Python's str of each key, in the order it was
