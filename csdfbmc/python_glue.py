@@ -39,9 +39,12 @@ class Glue:
     the atoms, checked against the pure subset like a checks module."""
 
     def __init__(self, defs: list[str]):
-        self.globals = dict(FORMAL_GLOBALS, at=at)
+        # Its functions tell where an instance is by the at atoms use, as a Go
+        # function does by spec.At (docs/GO_GLUE.md).
+        given = {"at": at}
+        self.globals = dict(FORMAL_GLOBALS, **given)
         for path in defs:
-            self.globals.update(_load_defs(path))
+            self.globals.update(_load_defs(path, given))
         self._compiled: dict[str, object] = {}
 
     def _eval(self, source: str, binding: dict):
@@ -174,17 +177,19 @@ def _ordered(names: tuple[str, ...], primed: list[str], option) -> list:
     return [by_name[n] for n in primed]
 
 
-def _load_defs(path: str) -> dict:
+def _load_defs(path: str, given: dict) -> dict:
+    """The public names of the module at path, which is given the names of
+    given and may not define them itself."""
     with open(path, encoding="utf-8") as f:
         check_pure(f.read(), path)
     spec = importlib.util.spec_from_file_location("csdf_clause_defs", path)
     module = importlib.util.module_from_spec(spec)
-    # Its functions tell where an instance is by the at atoms use, as a Go
-    # function does by spec.At (docs/GO_GLUE.md).
-    module.at = at
+    for name, v in given.items():
+        setattr(module, name, v)
     spec.loader.exec_module(module)
-    if module.at is not at:
-        raise ValueError(f"{path} defines at, which the glue gives its functions; give it another name")
+    for name, v in given.items():
+        if getattr(module, name, None) is not v:
+            raise ValueError(f"{path} defines {name}, which the glue gives its functions; give it another name")
     return {k: v for k, v in vars(module).items() if not k.startswith("_")}
 
 
