@@ -1,0 +1,10 @@
+@startuml Markup
+title <b>Every</b> mark & "quote" <it's>
+state "Say \"hi\"\nsecond line" as a
+a : x ; Nat
+a : a free description, **bold** and //italic//
+state b
+[*] --> a : ""mono"" __under__ --strike-- <size:9>small</size> <color:Red>red</color>\l~**not bold**\r
+a --> b : a < b & c > d
+b --> [*]
+@enduml

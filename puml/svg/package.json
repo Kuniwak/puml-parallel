@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "render.ts, which writes a laid-out drawing as SVG as svg.go does, is an ES module.",
+  "type": "module"
+}

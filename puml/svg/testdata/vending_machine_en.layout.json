@@ -1,0 +1,1833 @@
+{
+ "kind": "csdf-layout",
+ "version": 1,
+ "width": 1380.85,
+ "height": 824.05,
+ "font": {
+  "family": "Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif",
+  "mono": "Menlo, Consolas, 'Courier New', monospace",
+  "size": 13
+ },
+ "groups": [
+  {
+   "class": "entity",
+   "id": "ent0001",
+   "name": "vmIdle",
+   "line": 3,
+   "box": {
+    "x": 486.18,
+    "y": 118.9,
+    "w": 184.08,
+    "h": 57.8
+   },
+   "shapes": [
+    {
+     "kind": "rect",
+     "x": 486.18,
+     "y": 118.9,
+     "w": 184.08,
+     "h": 57.8,
+     "r": 10,
+     "fill": "#F1F1F1",
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "text",
+     "x": 557.6,
+     "y": 138.9,
+     "w": 41.23,
+     "size": 14,
+     "spans": [
+      {
+       "text": "vmIdle"
+      }
+     ]
+    },
+    {
+     "kind": "line",
+     "x1": 486.18,
+     "y1": 149.1,
+     "x2": 670.25,
+     "y2": 149.1,
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "text",
+     "x": 496.18,
+     "y": 167.1,
+     "w": 94.7,
+     "size": 12,
+     "spans": [
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 590.88,
+     "y": 167.1,
+     "w": 69.37,
+     "size": 12,
+     "spans": [
+      {
+       "text": " : ProductSet",
+       "color": "#555555"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "entity",
+   "id": "ent0002",
+   "name": "vmCoinsInserted",
+   "line": 5,
+   "box": {
+    "x": 298.87,
+    "y": 322.92,
+    "w": 184.08,
+    "h": 73.4
+   },
+   "shapes": [
+    {
+     "kind": "rect",
+     "x": 298.87,
+     "y": 322.92,
+     "w": 184.08,
+     "h": 73.4,
+     "r": 10,
+     "fill": "#F1F1F1",
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "text",
+     "x": 338.4,
+     "y": 342.92,
+     "w": 105.03,
+     "size": 14,
+     "spans": [
+      {
+       "text": "vmCoinsInserted"
+      }
+     ]
+    },
+    {
+     "kind": "line",
+     "x1": 298.87,
+     "y1": 353.12,
+     "x2": 482.95,
+     "y2": 353.12,
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "text",
+     "x": 308.87,
+     "y": 371.12,
+     "w": 94.7,
+     "size": 12,
+     "spans": [
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 403.58,
+     "y": 371.12,
+     "w": 69.37,
+     "size": 12,
+     "spans": [
+      {
+       "text": " : ProductSet",
+       "color": "#555555"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 308.87,
+     "y": 386.72,
+     "w": 28.01,
+     "size": 12,
+     "spans": [
+      {
+       "text": "coins",
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 403.58,
+     "y": 386.72,
+     "w": 52.69,
+     "size": 12,
+     "spans": [
+      {
+       "text": " : CoinSet",
+       "color": "#555555"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "entity",
+   "id": "ent0003",
+   "name": "vmWaitingChoosing",
+   "line": 8,
+   "box": {
+    "x": 298.87,
+    "y": 519.02,
+    "w": 184.08,
+    "h": 73.4
+   },
+   "shapes": [
+    {
+     "kind": "rect",
+     "x": 298.87,
+     "y": 519.02,
+     "w": 184.08,
+     "h": 73.4,
+     "r": 10,
+     "fill": "#F1F1F1",
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "text",
+     "x": 328.67,
+     "y": 539.02,
+     "w": 124.47,
+     "size": 14,
+     "spans": [
+      {
+       "text": "vmWaitingChoosing"
+      }
+     ]
+    },
+    {
+     "kind": "line",
+     "x1": 298.87,
+     "y1": 549.22,
+     "x2": 482.95,
+     "y2": 549.22,
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "text",
+     "x": 308.87,
+     "y": 567.22,
+     "w": 94.7,
+     "size": 12,
+     "spans": [
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 403.58,
+     "y": 567.22,
+     "w": 69.37,
+     "size": 12,
+     "spans": [
+      {
+       "text": " : ProductSet",
+       "color": "#555555"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 308.87,
+     "y": 582.82,
+     "w": 28.01,
+     "size": 12,
+     "spans": [
+      {
+       "text": "coins",
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 403.58,
+     "y": 582.82,
+     "w": 52.69,
+     "size": 12,
+     "spans": [
+      {
+       "text": " : CoinSet",
+       "color": "#555555"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "entity",
+   "id": "ent0004",
+   "name": "vmDropping",
+   "line": 11,
+   "box": {
+    "x": 486.18,
+    "y": 738.65,
+    "w": 184.08,
+    "h": 73.4
+   },
+   "shapes": [
+    {
+     "kind": "rect",
+     "x": 486.18,
+     "y": 738.65,
+     "w": 184.08,
+     "h": 73.4,
+     "r": 10,
+     "fill": "#F1F1F1",
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "text",
+     "x": 540.48,
+     "y": 758.65,
+     "w": 75.46,
+     "size": 14,
+     "spans": [
+      {
+       "text": "vmDropping"
+      }
+     ]
+    },
+    {
+     "kind": "line",
+     "x1": 486.18,
+     "y1": 768.85,
+     "x2": 670.25,
+     "y2": 768.85,
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "text",
+     "x": 496.18,
+     "y": 786.85,
+     "w": 94.7,
+     "size": 12,
+     "spans": [
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 590.88,
+     "y": 786.85,
+     "w": 69.37,
+     "size": 12,
+     "spans": [
+      {
+       "text": " : ProductSet",
+       "color": "#555555"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 496.18,
+     "y": 802.45,
+     "w": 57.36,
+     "size": 12,
+     "spans": [
+      {
+       "text": "dispensing",
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 590.88,
+     "y": 802.45,
+     "w": 51.36,
+     "size": 12,
+     "spans": [
+      {
+       "text": " : Product",
+       "color": "#555555"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "start_entity",
+   "id": "ent0005",
+   "name": ".start.",
+   "box": {
+    "x": 569.22,
+    "y": 12,
+    "w": 18,
+    "h": 18
+   },
+   "shapes": [
+    {
+     "kind": "ellipse",
+     "cx": 578.22,
+     "cy": 21,
+     "rx": 9,
+     "ry": 9,
+     "fill": "#181818"
+    }
+   ]
+  },
+  {
+   "class": "link",
+   "id": "lnk0001",
+   "from": "ent0005",
+   "to": "ent0001",
+   "line": 15,
+   "box": {
+    "x": 578.21,
+    "y": 30,
+    "w": 434.13,
+    "h": 79.9
+   },
+   "label": {
+    "x": 583.21,
+    "y": 66,
+    "w": 429.13,
+    "h": 16.9
+   },
+   "shapes": [
+    {
+     "kind": "path",
+     "d": [
+      {
+       "op": "M",
+       "pts": [
+        {
+         "x": 578.21,
+         "y": 30
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 578.21,
+         "y": 66
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 578.21,
+         "y": 82.9
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 578.21,
+         "y": 109.9
+        }
+       ]
+      }
+     ],
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 578.21,
+       "y": 118.9
+      },
+      {
+       "x": 574.71,
+       "y": 109.9
+      },
+      {
+       "x": 581.71,
+       "y": 109.9
+      }
+     ],
+     "fill": "#181818",
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "text",
+     "x": 583.21,
+     "y": 79,
+     "w": 429.13,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Change:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "after",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " are products initially in the vending machine"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "link",
+   "id": "lnk0002",
+   "from": "ent0001",
+   "to": "ent0001",
+   "line": 16,
+   "box": {
+    "x": 670.25,
+    "y": 128.35,
+    "w": 337.58,
+    "h": 36.35
+   },
+   "label": {
+    "x": 693.25,
+    "y": 130.9,
+    "w": 314.58,
+    "h": 33.8
+   },
+   "shapes": [
+    {
+     "kind": "path",
+     "d": [
+      {
+       "op": "M",
+       "pts": [
+        {
+         "x": 670.25,
+         "y": 135.35
+        }
+       ]
+      },
+      {
+       "op": "C",
+       "pts": [
+        {
+         "x": 694.25,
+         "y": 128.35
+        },
+        {
+         "x": 694.25,
+         "y": 150.35
+        },
+        {
+         "x": 678.89,
+         "y": 145.87
+        }
+       ]
+      }
+     ],
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 670.25,
+       "y": 143.35
+      },
+      {
+       "x": 679.87,
+       "y": 142.51
+      },
+      {
+       "x": 677.91,
+       "y": 149.23
+      }
+     ],
+     "fill": "#181818",
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "text",
+     "x": 693.25,
+     "y": 143.9,
+     "w": 248.69,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Event:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "showAvailable!",
+       "bold": true
+      },
+      {
+       "text": "availableProducts",
+       "bold": true,
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 693.25,
+     "y": 160.8,
+     "w": 314.58,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Change:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "after",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " is "
+      },
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "event",
+       "color": "#555",
+       "size": 9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "link",
+   "id": "lnk0003",
+   "from": "ent0001",
+   "to": "ent0002",
+   "line": 17,
+   "box": {
+    "x": 199.78,
+    "y": 176.7,
+    "w": 294.4,
+    "h": 137.22
+   },
+   "label": {
+    "x": 199.78,
+    "y": 225.4,
+    "w": 279.79,
+    "h": 50.7
+   },
+   "shapes": [
+    {
+     "kind": "path",
+     "d": [
+      {
+       "op": "M",
+       "pts": [
+        {
+         "x": 494.18,
+         "y": 176.7
+        }
+       ]
+      },
+      {
+       "op": "C",
+       "pts": [
+        {
+         "x": 494.18,
+         "y": 201.05
+        },
+        {
+         "x": 484.56,
+         "y": 201.05
+        },
+        {
+         "x": 484.56,
+         "y": 225.4
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 484.56,
+         "y": 276.1
+        }
+       ]
+      },
+      {
+       "op": "C",
+       "pts": [
+        {
+         "x": 484.56,
+         "y": 299.51
+        },
+        {
+         "x": 474.95,
+         "y": 299.51
+        },
+        {
+         "x": 474.95,
+         "y": 313.92
+        }
+       ]
+      }
+     ],
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 474.95,
+       "y": 322.92
+      },
+      {
+       "x": 471.45,
+       "y": 313.92
+      },
+      {
+       "x": 478.45,
+       "y": 313.92
+      }
+     ],
+     "fill": "#181818",
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "text",
+     "x": 199.78,
+     "y": 238.4,
+     "w": 109.61,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Event:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "insert?",
+       "bold": true
+      },
+      {
+       "text": "coin",
+       "bold": true,
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 199.78,
+     "y": 255.3,
+     "w": 220.67,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Change:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "coins",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "after",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " is the set of "
+      },
+      {
+       "text": "coin",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "event",
+       "color": "#555",
+       "size": 9
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 199.78,
+     "y": 272.2,
+     "w": 279.79,
+     "size": 13,
+     "spans": [
+      {
+       "text": "    "
+      },
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "after",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " is "
+      },
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "before",
+       "color": "#555",
+       "size": 9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "link",
+   "id": "lnk0004",
+   "from": "ent0002",
+   "to": "ent0003",
+   "line": 18,
+   "box": {
+    "x": 12,
+    "y": 396.32,
+    "w": 323.08,
+    "h": 113.7
+   },
+   "label": {
+    "x": 12,
+    "y": 432.32,
+    "w": 318.08,
+    "h": 50.7
+   },
+   "shapes": [
+    {
+     "kind": "path",
+     "d": [
+      {
+       "op": "M",
+       "pts": [
+        {
+         "x": 335.08,
+         "y": 396.32
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 335.08,
+         "y": 432.32
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 335.08,
+         "y": 483.02
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 335.08,
+         "y": 510.02
+        }
+       ]
+      }
+     ],
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 335.08,
+       "y": 519.02
+      },
+      {
+       "x": 331.58,
+       "y": 510.02
+      },
+      {
+       "x": 338.58,
+       "y": 510.02
+      }
+     ],
+     "fill": "#181818",
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "text",
+     "x": 12,
+     "y": 445.32,
+     "w": 295.6,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Event:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "showPurchasable?",
+       "bold": true
+      },
+      {
+       "text": "purchasableProducts",
+       "bold": true,
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 12,
+     "y": 462.22,
+     "w": 318.08,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Change:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "after",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " is "
+      },
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "before",
+       "color": "#555",
+       "size": 9
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 12,
+     "y": 479.12,
+     "w": 135.28,
+     "size": 13,
+     "spans": [
+      {
+       "text": "    "
+      },
+      {
+       "text": "coins",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "after",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " is "
+      },
+      {
+       "text": "coins",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "before",
+       "color": "#555",
+       "size": 9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "link",
+   "id": "lnk0005",
+   "from": "ent0003",
+   "to": "ent0002",
+   "line": 19,
+   "box": {
+    "x": 353.08,
+    "y": 405.32,
+    "w": 294.53,
+    "h": 113.7
+   },
+   "label": {
+    "x": 358.08,
+    "y": 432.32,
+    "w": 289.53,
+    "h": 50.7
+   },
+   "shapes": [
+    {
+     "kind": "path",
+     "d": [
+      {
+       "op": "M",
+       "pts": [
+        {
+         "x": 353.08,
+         "y": 519.02
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 353.08,
+         "y": 483.02
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 353.08,
+         "y": 432.32
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 353.08,
+         "y": 405.32
+        }
+       ]
+      }
+     ],
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 353.08,
+       "y": 396.32
+      },
+      {
+       "x": 356.58,
+       "y": 405.32
+      },
+      {
+       "x": 349.58,
+       "y": 405.32
+      }
+     ],
+     "fill": "#181818",
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "text",
+     "x": 358.08,
+     "y": 445.32,
+     "w": 109.61,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Event:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "insert?",
+       "bold": true
+      },
+      {
+       "text": "coin",
+       "bold": true,
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 358.08,
+     "y": 462.22,
+     "w": 289.53,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Change:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "coins",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "after",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " is "
+      },
+      {
+       "text": "coins",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "before",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " with "
+      },
+      {
+       "text": "coin",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "event",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " added"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 358.08,
+     "y": 479.12,
+     "w": 279.79,
+     "size": 13,
+     "spans": [
+      {
+       "text": "    "
+      },
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "after",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " is "
+      },
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "before",
+       "color": "#555",
+       "size": 9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "link",
+   "id": "lnk0006",
+   "from": "ent0003",
+   "to": "ent0004",
+   "line": 20,
+   "box": {
+    "x": 168.3,
+    "y": 592.42,
+    "w": 325.87,
+    "h": 137.23
+   },
+   "label": {
+    "x": 168.3,
+    "y": 639.25,
+    "w": 311.26,
+    "h": 50.7
+   },
+   "shapes": [
+    {
+     "kind": "path",
+     "d": [
+      {
+       "op": "M",
+       "pts": [
+        {
+         "x": 474.95,
+         "y": 592.42
+        }
+       ]
+      },
+      {
+       "op": "C",
+       "pts": [
+        {
+         "x": 474.95,
+         "y": 615.84
+        },
+        {
+         "x": 484.56,
+         "y": 615.84
+        },
+        {
+         "x": 484.56,
+         "y": 639.25
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 484.56,
+         "y": 689.95
+        }
+       ]
+      },
+      {
+       "op": "C",
+       "pts": [
+        {
+         "x": 484.56,
+         "y": 714.3
+        },
+        {
+         "x": 494.18,
+         "y": 714.3
+        },
+        {
+         "x": 494.18,
+         "y": 729.65
+        }
+       ]
+      }
+     ],
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 494.18,
+       "y": 738.65
+      },
+      {
+       "x": 490.68,
+       "y": 729.65
+      },
+      {
+       "x": 497.68,
+       "y": 729.65
+      }
+     ],
+     "fill": "#181818",
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "text",
+     "x": 168.3,
+     "y": 652.25,
+     "w": 142.21,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Event:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "choose?",
+       "bold": true
+      },
+      {
+       "text": "product",
+       "bold": true,
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 168.3,
+     "y": 669.15,
+     "w": 311.26,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Condition:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "before",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " contains "
+      },
+      {
+       "text": "product",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "event",
+       "color": "#555",
+       "size": 9
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 168.3,
+     "y": 686.05,
+     "w": 214.89,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Change:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "dispensing",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "after",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " is "
+      },
+      {
+       "text": "product",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "event",
+       "color": "#555",
+       "size": 9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "link",
+   "id": "lnk0007",
+   "from": "ent0004",
+   "to": "ent0001",
+   "line": 21,
+   "box": {
+    "x": 662.25,
+    "y": 185.7,
+    "w": 443.71,
+    "h": 552.95
+   },
+   "label": {
+    "x": 680.61,
+    "y": 432.32,
+    "w": 425.35,
+    "h": 50.7
+   },
+   "shapes": [
+    {
+     "kind": "path",
+     "d": [
+      {
+       "op": "M",
+       "pts": [
+        {
+         "x": 662.25,
+         "y": 738.65
+        }
+       ]
+      },
+      {
+       "op": "C",
+       "pts": [
+        {
+         "x": 662.25,
+         "y": 714.3
+        },
+        {
+         "x": 675.61,
+         "y": 714.3
+        },
+        {
+         "x": 675.61,
+         "y": 689.95
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 675.61,
+         "y": 639.25
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 675.61,
+         "y": 592.42
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 675.61,
+         "y": 519.02
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 675.61,
+         "y": 483.02
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 675.61,
+         "y": 432.32
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 675.61,
+         "y": 396.32
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 675.61,
+         "y": 322.92
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 675.61,
+         "y": 276.1
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 675.61,
+         "y": 225.4
+        }
+       ]
+      },
+      {
+       "op": "C",
+       "pts": [
+        {
+         "x": 675.61,
+         "y": 201.05
+        },
+        {
+         "x": 662.25,
+         "y": 201.05
+        },
+        {
+         "x": 662.25,
+         "y": 185.7
+        }
+       ]
+      }
+     ],
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 662.25,
+       "y": 176.7
+      },
+      {
+       "x": 665.75,
+       "y": 185.7
+      },
+      {
+       "x": 658.75,
+       "y": 185.7
+      }
+     ],
+     "fill": "#181818",
+     "stroke": "#181818",
+     "strokeWidth": 1
+    },
+    {
+     "kind": "text",
+     "x": 680.61,
+     "y": 445.32,
+     "w": 124.72,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Event:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "drop?",
+       "bold": true
+      },
+      {
+       "text": "product",
+       "bold": true,
+       "color": "#0b57d0"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 680.61,
+     "y": 462.22,
+     "w": 231.78,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Condition:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "product",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "event",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " is "
+      },
+      {
+       "text": "dispensing",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "before",
+       "color": "#555",
+       "size": 9
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 680.61,
+     "y": 479.12,
+     "w": 425.35,
+     "size": 13,
+     "spans": [
+      {
+       "text": "Change:",
+       "color": "#888"
+      },
+      {
+       "text": " "
+      },
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "after",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " is "
+      },
+      {
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "before",
+       "color": "#555",
+       "size": 9
+      },
+      {
+       "text": " minus "
+      },
+      {
+       "text": "product",
+       "color": "#0b57d0"
+      },
+      {
+       "text": "event",
+       "color": "#555",
+       "size": 9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "note",
+   "id": "note0001",
+   "line": 23,
+   "box": {
+    "x": 1121.96,
+    "y": 12,
+    "w": 246.89,
+    "h": 96.5
+   },
+   "shapes": [
+    {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 1121.96,
+       "y": 12
+      },
+      {
+       "x": 1360.85,
+       "y": 12
+      },
+      {
+       "x": 1368.85,
+       "y": 20
+      },
+      {
+       "x": 1368.85,
+       "y": 108.5
+      },
+      {
+       "x": 1121.96,
+       "y": 108.5
+      }
+     ],
+     "fill": "#FEFFDD",
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "path",
+     "d": [
+      {
+       "op": "M",
+       "pts": [
+        {
+         "x": 1360.85,
+         "y": 12
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 1360.85,
+         "y": 20
+        }
+       ]
+      },
+      {
+       "op": "L",
+       "pts": [
+        {
+         "x": 1368.85,
+         "y": 20
+        }
+       ]
+      }
+     ],
+     "stroke": "#181818",
+     "strokeWidth": 0.5
+    },
+    {
+     "kind": "text",
+     "x": 1127.96,
+     "y": 31,
+     "w": 146.69,
+     "size": 13,
+     "spans": [
+      {
+       "text": "channel choose : Product"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 1127.96,
+     "y": 47.9,
+     "w": 130.79,
+     "size": 13,
+     "spans": [
+      {
+       "text": "channel drop : Product"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 1127.96,
+     "y": 64.8,
+     "w": 118.5,
+     "size": 13,
+     "spans": [
+      {
+       "text": "channel insert : Coin"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 1127.96,
+     "y": 81.7,
+     "w": 207.38,
+     "size": 13,
+     "spans": [
+      {
+       "text": "channel showAvailable : ProductSet"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "x": 1127.96,
+     "y": 98.6,
+     "w": 226.89,
+     "size": 13,
+     "spans": [
+      {
+       "text": "channel showPurchasable : ProductSet"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,77 @@
+package replweb
+
+import (
+	"fmt"
+	"path/filepath"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v10/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v10/puml/state"
+	"github.com/Kuniwak/puml-parallel/v10/puml/svg"
+)
+
+// TestMapSVGReadsTheDrawingCsdfsvgWrites maps a drawing csdflayout and
+// csdfsvg make as it maps PlantUML's, so the animator highlights on it:
+// every edge its link, every state its entity, and for a promoted diagram
+// every local state and edge of each family.
+func TestMapSVGReadsTheDrawingCsdfsvgWrites(t *testing.T) {
+	for _, file := range []string{
+		"../../examples/valid/vending_machine.puml",
+		"../../docs/tutorial/ja/diagrams/7_composed.puml",
+		"../../examples/promote/OPENCLOSE.puml",
+		"../../examples/promote/RECEIPTS.puml",
+		"../../examples/promote/MODES.puml",
+	} {
+		t.Run(filepath.Base(file), func(t *testing.T) {
+			source, includes, d, err := ReadDiagram(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			include := func(from, path string) (string, []byte, error) {
+				src, ok := includes[path]
+				if !ok {
+					return "", nil, fmt.Errorf("%s is not included", path)
+				}
+				return path, []byte(src), nil
+			}
+			drawn, err := state.Parse("", []byte(source), include)
+			if err != nil {
+				t.Fatal(err)
+			}
+			h, err := MapSVG([]byte(svg.Render(layout.Layout(drawn, layout.Options{}))), d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if h.Start == "" || h.States[d.Init] == "" {
+				t.Errorf("no start: %+v", h)
+			}
+			for _, e := range d.Edges {
+				if e.Line == 0 {
+					continue
+				}
+				if h.Links[e.Line] == "" || h.States[e.Src] == "" || h.States[e.Dst] == "" {
+					t.Errorf("the edge of line %d is not mapped: %+v", e.Line, h)
+				}
+			}
+			for _, f := range d.Families {
+				fh, ok := h.Families[f.Map]
+				if !ok || fh.Block == "" || fh.Start == "" {
+					t.Errorf("the family %s is not mapped: %+v", f.Map, h.Families)
+					continue
+				}
+				for _, s := range f.States {
+					if fh.States[s] == "" {
+						t.Errorf("the local state %s of %s is not mapped", s, f.Map)
+					}
+				}
+			}
+			for _, e := range d.Edges {
+				for _, m := range e.Moves {
+					if h.Families[m.Map].Edges[m.Edge] == "" {
+						t.Errorf("the local edge %d of %s is not mapped", m.Edge, m.Map)
+					}
+				}
+			}
+		})
+	}
+}

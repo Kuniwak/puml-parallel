@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v10/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v10/tools/csdfimpl/csdfimplcmd"
 	"github.com/Kuniwak/puml-parallel/v10/tools/csdfinclude/csdfincludecmd"
+	"github.com/Kuniwak/puml-parallel/v10/tools/csdflayout/csdflayoutcmd"
 	"github.com/Kuniwak/puml-parallel/v10/tools/csdflint/csdflintcmd"
 	"github.com/Kuniwak/puml-parallel/v10/tools/csdflivelockfree/csdflivelockfreecmd"
 	"github.com/Kuniwak/puml-parallel/v10/tools/csdfparallel/csdfparallelcmd"
@@ -21,6 +22,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v10/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/Kuniwak/puml-parallel/v10/tools/csdfslice/csdfslicecmd"
 	"github.com/Kuniwak/puml-parallel/v10/tools/csdfsort/csdfsortcmd"
+	"github.com/Kuniwak/puml-parallel/v10/tools/csdfsvg/csdfsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v10/tools/csdftracechk/csdftracechkcmd"
 	"github.com/Kuniwak/puml-parallel/v10/tools/csdftranstable/csdftranstablecmd"
 	"github.com/Kuniwak/puml-parallel/v10/tools/csdftutor/csdftutorcmd"
@@ -84,6 +86,16 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdfdecorate",
 			Summary: "Prints a Composable State Diagram with its edge labels written for people in PlantUML's Creole, for drawing only.",
 			Run:     tools.NewCommandFunc(csdfdecoratecmd.NewParseOptionsFunc(), csdfdecoratecmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdflayout",
+			Summary: "(beta) Lays out a state diagram written in the subset of PlantUML the diagrams are drawn in, and prints the drawing laid out as JSON.",
+			Run:     tools.NewCommandFunc(csdflayoutcmd.NewParseOptionsFunc(), csdflayoutcmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdfsvg",
+			Summary: "(beta) Writes the drawing csdflayout lays out as SVG.",
+			Run:     tools.NewCommandFunc(csdfsvgcmd.NewParseOptionsFunc(), csdfsvgcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfslice",

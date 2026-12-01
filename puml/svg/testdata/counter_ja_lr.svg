@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="659.05" height="145.6" viewBox="0 0 659.05 145.6" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
+<g class="entity" id="ent0001" data-qualified-name="s" data-source-line="2">
+<rect x="249.28" y="12" width="108.68" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="268.62" y="32" font-size="14" textLength="70" lengthAdjust="spacing" xml:space="preserve"><tspan>カウント中</tspan></text>
+<line x1="249.28" y1="42.2" x2="357.96" y2="42.2" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="259.28" y="60.2" font-size="12" textLength="60" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">カウント数</tspan></text>
+<text x="319.28" y="60.2" font-size="12" textLength="28.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Nat</tspan></text>
+</g>
+<g class="start_entity" id="ent0002" data-qualified-name=".start.">
+<ellipse cx="21" cy="40.9" rx="9" ry="9" fill="#181818"/>
+</g>
+<g class="link" id="lnk0001" data-entity-1="ent0002" data-entity-2="ent0001" data-source-line="5">
+<path d="M30 40.9L66 40.9L213.28 40.9L240.28 40.9" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="249.28,40.9 240.28,44.4 240.28,37.4" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="66" y="58.9" font-size="13" textLength="147.28" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">変化:</tspan><tspan> </tspan><tspan fill="#0b57d0">カウント数</tspan><tspan fill="#555" font-size="9">次状態</tspan><tspan> = 0</tspan></text>
+</g>
+<g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="6">
+<path d="M321.73 69.8L321.73 99.8C321.73 102.8 321.73 102.8 324.73 102.8L384.96 102.8C387.96 102.8 387.96 102.8 387.96 105.8L387.96 110.7C387.96 113.7 387.96 113.7 384.96 113.7L288.5 113.7C285.5 113.7 285.5 113.7 285.5 110.7L285.5 78.8" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="285.5,69.8 289,78.8 282,78.8" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="392.96" y="112.8" font-size="13" textLength="116.43" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">イベント:</tspan><tspan> </tspan><tspan font-weight="bold">カウント</tspan></text>
+<text x="392.96" y="129.7" font-size="13" textLength="254.1" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#888">変化:</tspan><tspan> </tspan><tspan fill="#0b57d0">カウント数</tspan><tspan fill="#555" font-size="9">次状態</tspan><tspan> = </tspan><tspan fill="#0b57d0">カウント数</tspan><tspan fill="#555" font-size="9">前状態</tspan><tspan> + 1</tspan></text>
+</g>
+</svg>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="179.72" height="376.6" viewBox="0 0 179.72 376.6" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
+<g class="entity" id="ent0001" data-qualified-name="usrNone" data-source-line="9">
+<rect x="31.84" y="96.2" width="62" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="41.84" y="116.2" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>未参加</tspan></text>
+</g>
+<g class="entity" id="ent0002" data-qualified-name="usrClosed" data-source-line="10">
+<rect x="37.84" y="215.3" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="55.84" y="235.3" font-size="14" textLength="14" lengthAdjust="spacing" xml:space="preserve"><tspan>閉</tspan></text>
+</g>
+<g class="entity" id="ent0003" data-qualified-name="usrOpened" data-source-line="11">
+<rect x="37.84" y="334.4" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="55.84" y="354.4" font-size="14" textLength="14" lengthAdjust="spacing" xml:space="preserve"><tspan>開</tspan></text>
+</g>
+<g class="start_entity" id="ent0004" data-qualified-name=".start.">
+<ellipse cx="62.84" cy="51.2" rx="9" ry="9" fill="#181818"/>
+</g>
+<g class="link" id="lnk0001" data-entity-1="ent0004" data-entity-2="ent0001" data-source-line="13">
+<path d="M62.84 60.2L62.84 87.2" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="62.84,96.2 59.34,87.2 66.34,87.2" fill="#181818" stroke="#181818" stroke-width="1"/>
+</g>
+<g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0002" data-source-line="15">
+<path d="M62.84 126.4L62.84 162.4L62.84 179.3L62.84 206.3" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="62.84,215.3 59.34,206.3 66.34,206.3" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="67.84" y="175.4" font-size="13" textLength="29.61" lengthAdjust="spacing" xml:space="preserve"><tspan>JOIN</tspan></text>
+</g>
+<g class="link" id="lnk0003" data-entity-1="ent0002" data-entity-2="ent0003" data-source-line="16">
+<path d="M53.84 245.5L53.84 281.5L53.84 298.4L53.84 325.4" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="53.84,334.4 50.34,325.4 57.34,325.4" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="12" y="294.5" font-size="13" textLength="36.84" lengthAdjust="spacing" xml:space="preserve"><tspan>OPEN</tspan></text>
+</g>
+<g class="link" id="lnk0004" data-entity-1="ent0003" data-entity-2="ent0002" data-source-line="17">
+<path d="M71.84 334.4L71.84 298.4L71.84 281.5L71.84 254.5" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="71.84,245.5 75.34,254.5 68.34,254.5" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="76.84" y="294.5" font-size="13" textLength="44.07" lengthAdjust="spacing" xml:space="preserve"><tspan>CLOSE</tspan></text>
+</g>
+<g class="title" id="title">
+<text x="12" y="26" font-size="14" textLength="155.72" lengthAdjust="spacing" xml:space="preserve"><tspan font-weight="bold">利用者 1 人の開け閉め</tspan></text>
+</g>
+</svg>

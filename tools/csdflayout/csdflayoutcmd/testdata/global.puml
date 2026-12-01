@@ -1,0 +1,8 @@
+@startuml G
+state "Running" as running {
+  state "users" as runningUsers <<promote>> {
+    !include local/USER.puml
+  }
+}
+[*] --> running
+@enduml
