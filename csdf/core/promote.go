@@ -879,18 +879,16 @@ func promoteSync(p Promotion, s Sync, mode string, ch channelTypes) ([]Edge, err
 // into one received field, which the input function would restrict.
 func noSentInputAmong(c []move, ev Event) error {
 	for i, m := range c {
-		for _, b := range clause.InputFunctions(m.e.Guard) {
-			for _, t := range b.Args[b.Inputs:] {
-				v, ok := t.(clause.Free)
-				if !ok {
-					continue
-				}
-				for j, o := range c {
-					if j != i && slices.Contains(o.e.Event.Fields, Field{Send: true, Name: v.Name}) {
-						return &SentInputError{Event: ev.Label(), Channel: ev.Channel, Field: v.Name, Function: b.Function}
-					}
+		sends := func(f string) bool {
+			for j, o := range c {
+				if j != i && slices.Contains(o.e.Event.Fields, Field{Send: true, Name: f}) {
+					return true
 				}
 			}
+			return false
+		}
+		if err := NoInputOnSentField(ev, m.e.Guard, sends); err != nil {
+			return err
 		}
 	}
 	return nil

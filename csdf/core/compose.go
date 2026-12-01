@@ -326,7 +326,8 @@ func together(el, er Edge, l, r *Diagram) (Edge, error) {
 		Guard: Conj(gl, gr, clause.And{Conjuncts: eqs}),
 		Post:  Conj(pl, pr),
 	}
-	if err := noSentInput(e); err != nil {
+	sends := func(f string) bool { return slices.Contains(e.Event.Fields, Field{Send: true, Name: f}) }
+	if err := NoInputOnSentField(e.Event, e.Guard, sends); err != nil {
 		return Edge{}, err
 	}
 	return e, nil
@@ -344,13 +345,15 @@ func (e *SentInputError) Error() string {
 		e.Event, e.Function, e.Field, e.Channel)
 }
 
-// noSentInput refuses an @inputs of e's guard giving a field e sends.
-func noSentInput(e Edge) error {
-	for _, b := range clause.InputFunctions(e.Guard) {
+// NoInputOnSentField refuses an @inputs of guard giving a field sent says
+// another process sends, ev the event the step takes: an input function
+// gives only an input from the environment (docs/NEXT_STATE_FUNCTIONS.md,
+// Input functions). A composing tool and the lint ask it alike.
+func NoInputOnSentField(ev Event, guard clause.Formula, sent func(field string) bool) error {
+	for _, b := range clause.InputFunctions(guard) {
 		for _, t := range b.Args[b.Inputs:] {
-			v, ok := t.(clause.Free)
-			if ok && slices.Contains(e.Event.Fields, Field{Send: true, Name: v.Name}) {
-				return &SentInputError{Event: e.Event.Label(), Channel: e.Event.Channel, Field: v.Name, Function: b.Function}
+			if v, ok := t.(clause.Free); ok && sent(v.Name) {
+				return &SentInputError{Event: ev.Label(), Channel: ev.Channel, Field: v.Name, Function: b.Function}
 			}
 		}
 	}
