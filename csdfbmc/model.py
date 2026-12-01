@@ -580,9 +580,7 @@ def _check_inputs(e: "Edge") -> None:
     """Refuses an @inputs of e giving a field e sends, which another process
     sends in the composition, so that restricting it would block a sync
     (docs/NEXT_STATE_FUNCTIONS.md, Input functions); one giving a name that
-    is no field of the event; and two giving one field, whose join is not
-    supported yet."""
-    given: dict[str, str] = {}
+    is no field of the event. Two giving one field are joined on it."""
     for b in input_functions(e):
         for f in b.outs:
             if not (isinstance(f, Free) and not f.primed):
@@ -592,10 +590,6 @@ def _check_inputs(e: "Edge") -> None:
                                  "which another process sends; an input function gives only an input from the environment")
             if f.name not in e.params:
                 raise ValueError(f"{e.describe()}: the input function {b.function} gives {f.name}, which is no field of the event")
-            if f.name in given:
-                raise ValueError(f"{e.describe()}: the input functions {given[f.name]} and {b.function} both give {f.name}, "
-                                 "which is not supported yet")
-            given[f.name] = b.function
 
 
 @dataclass

@@ -192,8 +192,6 @@ class InputsTest(unittest.TestCase):
             "a name no field of the event": ("c?x", fixture.inputs("F", ["n"], ["z"]),
                                              "the input function F gives z, which is no field of the event"),
             "no field": ("c?x", dict(fixture.inputs("F", ["n"], []), inputs=1), "@inputs of F gives no field"),
-            "a field two input functions give": ("c?x", [fixture.inputs("F", ["n"], ["x"]), fixture.inputs("G", [], ["x"])],
-                                                 "the input functions F and G both give x, which is not supported yet"),
             "a function on another builtin": ("c?x", dict(builtin("eq", "x", "n"), function="F"), "@eq takes no function"),
         }
         for name, (event, conjuncts, said) in tests.items():

@@ -16,7 +16,7 @@ from csdfbmc.formula import Evaluator, GuardTally, Missing, PostError, Tally, so
 from csdfbmc.meaning import Answers, AtomMeaning, apply_given
 from csdfbmc.model import Bound, Builtin, Diagram, Edge, Free, Index, Lit, conjuncts, free_names, family_of_state, input_functions, observed_by_state, show
 from csdfbmc.determine import Keyed, Witness, blocked, decides_early, determine, draws, keyed, part_reads, place, unasked, witness
-from csdfbmc.product import entry_levels, keys_among, pruned_product
+from csdfbmc.product import entry_levels, joined, keys_among, pruned_product
 from csdfbmc.progress import unsaid
 from csdfbmc.protocol import ClientLike
 from csdfbmc.stopping import interrupted, never
@@ -886,16 +886,13 @@ class Explorer:
 
     def _input_levels(self, state: State, e: Edge, plan: "_Plan") -> tuple[dict[int, Callable[[tuple], list]], int]:
         """The levels of the fields the @inputs of e's guard give, drawn from
-        the valuations their functions return of state, and how many
-        valuations they return in all, distinct ones counted once."""
-        levels: dict[int, Callable[[tuple], list]] = {}
-        count = 1
-        for b, depths in plan.given:
-            valuations = list({kind_key(v): v for v in self._valuations(state, e, b)}.values())
-            values = {d: list({kind_key(v[i]): v[i] for v in valuations}.values()) for i, d in enumerate(depths)}
-            levels.update(entry_levels(values, [dict(zip(depths, v)) for v in valuations]))
-            count *= len(valuations)
-        return levels, count
+        the valuations their functions return of state, joined on the
+        fields more than one gives (docs/NEXT_STATE_FUNCTIONS.md, Input
+        functions), and how many valuations the join holds."""
+        entries = joined([(depths, self._valuations(state, e, b)) for b, depths in plan.given])
+        depths = {d for _, ds in plan.given for d in ds}
+        values = {d: list({kind_key(x[d]): x[d] for x in entries}.values()) for d in depths}
+        return entry_levels(values, entries), len(entries)
 
     def _valuations(self, state: State, e: Edge, b: Builtin) -> list[tuple]:
         """The valuations the input function of b returns of state, each

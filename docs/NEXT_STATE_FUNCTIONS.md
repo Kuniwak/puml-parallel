@@ -4,11 +4,12 @@ Next-state functions
 Status: decided. This is a design record. Implemented: a channel's input
 function, read from a `CSDF-INPUTS` line of a plain diagram, carried by
 the tools that write a CSDF, and walked by csdfbmc with
-csdfbmc.python_glue; the `CSDF-POST-MODE` line in predicate mode, which a
-tool writes only when its output holds `@inputs`. Not yet: next-state-func
-mode and `-post-mode`, next-state functions, the join of input functions
-in a composition, their promotion, the Go walk and the Go glue, and the
-lint.
+csdfbmc.python_glue, two of one step joined on the fields both give;
+the refusal of one on a field another process sends, by csdfparallel and
+csdfbmc; the `CSDF-POST-MODE` line in predicate mode, which a tool writes
+only when its output holds `@inputs`. Not yet: next-state-func mode and
+`-post-mode`, next-state functions, the promotion of input functions, the
+Go walk and the Go glue, and the lint.
 
 
 Context
