@@ -52,10 +52,19 @@ func CompileRefinement(w io.Writer, ir obligationir.Refinement, name Name, defin
 		return fmt.Errorf("target.CompileRefinement: %w", err)
 	}
 	switch name {
-	case NameIsabelle:
-		return isabelle.WriteRefinement(w, ir)
-	case NameLean:
-		return lean.WriteRefinement(w, ir)
+	case NameIsabelle, NameLean:
+		syms, err := ir.Symbols()
+		if err != nil {
+			return fmt.Errorf("target.CompileRefinement: %w", err)
+		}
+		defs, err := definitions(syms, name, define)
+		if err != nil {
+			return fmt.Errorf("target.CompileRefinement: %w", err)
+		}
+		if name == NameIsabelle {
+			return isabelle.WriteRefinementEdited(w, ir, isabelle.Edits{Definitions: defs})
+		}
+		return lean.WriteRefinementEdited(w, ir, lean.Edits{Definitions: defs})
 	case NameIRJSON:
 		return irjson.WriteRefinement(w, ir)
 	default:
@@ -70,10 +79,22 @@ func Compile(w io.Writer, ir obligationir.LivelockFree, name Name, define Define
 		return fmt.Errorf("target.Compile: %w", err)
 	}
 	switch name {
-	case NameIsabelle:
-		return isabelle.WriteLivelockFree(w, ir)
-	case NameLean:
-		return lean.WriteLivelockFree(w, ir)
+	case NameIsabelle, NameLean:
+		var syms []obligationir.Symbol
+		if !ir.Structurally {
+			var err error
+			if syms, err = ir.Symbols(); err != nil {
+				return fmt.Errorf("target.Compile: %w", err)
+			}
+		}
+		defs, err := definitions(syms, name, define)
+		if err != nil {
+			return fmt.Errorf("target.Compile: %w", err)
+		}
+		if name == NameIsabelle {
+			return isabelle.WriteLivelockFreeDefined(w, ir, defs)
+		}
+		return lean.WriteLivelockFreeDefined(w, ir, defs)
 	case NameIRJSON:
 		return irjson.WriteLivelockFree(w, ir)
 	default:
