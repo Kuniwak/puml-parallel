@@ -106,7 +106,6 @@ type walk struct {
 	por     *partialOrder   // nil without partial-order reduction
 	sym     *symmetry       // nil without symmetry reduction
 	asMet   []value.State   // with symmetry reduction, each state as the walk met it, by its number
-	err     error           // the first error met asked whether a state was met
 	wider   *walk           // the walk over the values beyond the samples, made at the first state with no way out
 	planner *planner
 	visited *value.Visited
@@ -275,9 +274,8 @@ func (w *walk) run() (*Result, error) {
 			return nil, err
 		}
 		if w.por != nil {
-			nexts = w.por.ample(s, nexts, w.met)
-			if w.err != nil {
-				return nil, w.err
+			if nexts, err = w.por.ample(s, nexts, w.met); err != nil {
+				return nil, err
 			}
 		}
 		if len(nexts) == 0 {
@@ -322,16 +320,13 @@ func (w *walk) run() (*Result, error) {
 // partial-order reduction asks it, and it must answer for the whole walk,
 // every state any expansion added, even when the states met are kept in
 // shards.
-func (w *walk) met(s value.State) bool {
+func (w *walk) met(s value.State) (bool, error) {
 	key, err := w.key(s)
 	if err != nil {
-		if w.err == nil {
-			w.err = err
-		}
-		return false
+		return false, err
 	}
 	_, ok := w.visited.Find(key)
-	return ok
+	return ok, nil
 }
 
 // key is what the walk stores s by: s, or with symmetry reduction the
