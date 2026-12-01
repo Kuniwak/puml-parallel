@@ -18,6 +18,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v9/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/twin"
+	"github.com/Kuniwak/puml-parallel/v9/csdf/types"
 )
 
 //go:embed csp/csp.go
@@ -37,7 +38,21 @@ type Options struct {
 	// same diagram but for its clauses, written in the language. The
 	// atoms of the twin in Go are the bodies of their functions.
 	Formal map[string]*core.Diagram
+	// Main, when not nil, gives the program a function main, which plays
+	// its environment on the console (RunConsole).
+	Main *Main
 }
+
+// Main is the function main of a program, which starts it and plays its
+// environment on the console: it takes the event each line of the standard
+// input writes, and every event on the channels Outputs, and writes each
+// event that happens on the standard output (RunConsole).
+type Main struct {
+	Outputs []string
+}
+
+//go:embed csp/console.go
+var consoleSource string
 
 // Generate is the Go program of d: a function Start<Name> that starts the
 // process of d and gives the party of its environment, which takes every
@@ -56,7 +71,12 @@ func Generate(d *core.Diagram, opts Options) ([]byte, error) {
 	}
 	var start strings.Builder
 	g.start(&start)
-	src, err := pr.source(opts.Package, g.title(), start.String())
+	if opts.Main != nil {
+		if err := pr.main(&start, opts.Package, exportedName(d.Name), opts.Main, g.channels()); err != nil {
+			return nil, fmt.Errorf("golang.Generate: %w", err)
+		}
+	}
+	src, err := pr.source(opts.Package, g.title(), start.String(), opts.Main != nil)
 	if err != nil {
 		return nil, fmt.Errorf("golang.Generate: %w", err)
 	}
@@ -176,9 +196,13 @@ type version struct {
 
 // source is the Go source of pr in the package pkg, generated from title,
 // with the declarations start of its start function.
-func (pr *program) source(pkg, title, start string) ([]byte, error) {
+func (pr *program) source(pkg, title, start string, console bool) ([]byte, error) {
 	pr.stubs.qualified = len(pr.procs) > 1
-	imports, decls, err := joinRuntime([]string{runtimeSource})
+	sources, more := []string{runtimeSource}, []string(nil)
+	if console {
+		sources, more = append(sources, consoleSource), []string{"os"}
+	}
+	imports, decls, err := joinRuntime(sources, more...)
 	if err != nil {
 		return nil, err
 	}
@@ -219,6 +243,42 @@ func (g *process) channels() []string {
 		}
 	}
 	return chs
+}
+
+// main writes on b the function main of the program, in the package pkg,
+// whose start function is Start<name> and whose environment takes part in
+// the events on visible: it plays the environment on the console as m
+// says.
+func (pr *program) main(b *strings.Builder, pkg, name string, m *Main, visible []string) error {
+	if pkg != "main" {
+		return fmt.Errorf("a program with a main is in the package main, not %s", pkg)
+	}
+	for _, c := range m.Outputs {
+		if !slices.Contains(visible, c) {
+			return fmt.Errorf("the output %s is no channel the environment takes part in", c)
+		}
+	}
+	fmt.Fprintf(b, "// main starts the program and plays its environment on the console.\nfunc main() {\n\tos.Exit(RunConsole(Start%s(), os.Stdin, os.Stdout, os.Stderr, map[string][]Decode{\n", name)
+	for _, c := range visible {
+		var decoders []string
+		for _, t := range pr.channelTypes(c) {
+			decoders = append(decoders, "Decoder["+goType(t)+"]()")
+		}
+		fmt.Fprintf(b, "\t\t%q: {%s},\n", c, strings.Join(decoders, ", "))
+	}
+	fmt.Fprintf(b, "\t}, []string{%s}))\n}\n\n", strings.Join(quotedEach(m.Outputs), ", "))
+	return nil
+}
+
+// channelTypes are the types of the fields of the channel c, as a process
+// of pr declares them.
+func (pr *program) channelTypes(c string) []types.Type {
+	for _, g := range pr.procs {
+		if ts, ok := g.d.Channels[c]; ok {
+			return ts
+		}
+	}
+	return nil
 }
 
 // alphabet are the channels of the processes of pr, each once, quoted.

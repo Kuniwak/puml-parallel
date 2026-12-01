@@ -1,12 +1,14 @@
 package golang
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Kuniwak/puml-parallel/v9/csdf"
 	"github.com/Kuniwak/puml-parallel/v9/csdf/core"
@@ -59,12 +61,22 @@ func build(t *testing.T, src []byte, driver string) string {
 // what it prints and how it failed, as it may.
 func goRun(t *testing.T, src []byte, driver string) (string, error) {
 	t.Helper()
+	return goRunInput(t, src, driver, "")
+}
+
+// goRunInput is goRun with stdin on the standard input of the program,
+// which is stopped after a minute.
+func goRunInput(t *testing.T, src []byte, driver, stdin string) (string, error) {
+	t.Helper()
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "go.mod"), "module generated\n\ngo 1.23\n")
 	write(t, filepath.Join(dir, "process.go"), string(src))
 	write(t, filepath.Join(dir, "main.go"), driver)
-	cmd := exec.Command("go", "run", ".")
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "go", "run", ".")
 	cmd.Dir = dir
+	cmd.Stdin = strings.NewReader(stdin)
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
@@ -973,5 +985,31 @@ func TestAProgramWithNoNameIsRefused(t *testing.T) {
 		if want := "no name to name the program after"; err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("err = %v, want one saying %q", err, want)
 		}
+	}
+}
+
+func TestTheProgramOfADiagramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a Go program")
+	}
+	// Setup
+	d, err := coreio.Read(job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := Generate(d, Options{Package: "main", Name: d.Name, Main: &Main{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute: Job terminates once set to 2; a line it cannot read is said.
+	out, err := goRunInput(t, src, "package main\n\ntype Nat = int\n", "set 1\nset two\nset 2\n")
+
+	// Assert
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if want := "set 1\nset two: the field 1: invalid character 'w' in literal true (expecting 'r')\nset 2\n✓\n"; out != want {
+		t.Errorf("want %q, got %q", want, out)
 	}
 }

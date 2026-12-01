@@ -22,6 +22,8 @@ type TreeOptions struct {
 	// of the same shape whose REFERs name the formal twins of the
 	// diagrams (Options.Formal).
 	Formal map[string]FormalTree
+	// Main, when not nil, gives the program a function main (Options.Main).
+	Main *Main
 }
 
 // FormalTree is a formal twin of a composition tree, and what reads its
@@ -54,7 +56,15 @@ func GenerateTree(expr csdf.Expr, load coreio.Loader, opts TreeOptions) ([]byte,
 	if err != nil {
 		return nil, fmt.Errorf("golang.GenerateTree: %w", err)
 	}
-	src, err := t.pr.source(opts.Package, "tree "+opts.Name, t.start(exportedName(opts.Name), net))
+	start := t.start(exportedName(opts.Name), net)
+	if opts.Main != nil {
+		var b strings.Builder
+		if err := t.pr.main(&b, opts.Package, exportedName(opts.Name), opts.Main, t.visible(expr)); err != nil {
+			return nil, fmt.Errorf("golang.GenerateTree: %w", err)
+		}
+		start += b.String()
+	}
+	src, err := t.pr.source(opts.Package, "tree "+opts.Name, start, opts.Main != nil)
 	if err != nil {
 		return nil, fmt.Errorf("golang.GenerateTree: %w", err)
 	}
@@ -134,6 +144,28 @@ func (t *treeBuilder) process(path string, twins map[string]string) (*process, e
 	}
 	t.byPath[path] = g
 	return g, nil
+}
+
+// visible are the channels of the processes of expr that no hiding of it
+// hides, each once: those its environment takes part in.
+func (t *treeBuilder) visible(expr csdf.Expr) []string {
+	switch e := expr.(type) {
+	case *csdf.ReferExpr:
+		return t.refers[e].channels()
+	case *csdf.HideExpr:
+		return slices.DeleteFunc(t.visible(e.Proc), func(c string) bool { return slices.Contains(e.Channels, c) })
+	case *csdf.InterfaceParallelExpr:
+		var out []string
+		for _, p := range e.Procs {
+			for _, c := range t.visible(p) {
+				if !slices.Contains(out, c) {
+					out = append(out, c)
+				}
+			}
+		}
+		return out
+	}
+	return nil
 }
 
 // start is the start function Start<name> of the tree whose process tree

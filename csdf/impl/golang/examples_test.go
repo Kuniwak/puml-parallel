@@ -173,3 +173,54 @@ func TestTheSortingPipelineRefinesItsDiagrams(t *testing.T) {
 		return runExample(t, "sort", driver)
 	})
 }
+
+func TestTheProgramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a Go program")
+	}
+	// Setup
+	expr, load := exampleTree(t, "sort")
+	src, err := GenerateTree(expr, load, TreeOptions{
+		Package: "main", Name: "System", Formal: map[string]FormalTree{"go": {Expr: expr, Load: load}},
+		Main: &Main{Outputs: []string{"out"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute: the types of the diagrams are all the program lacks.
+	out, err := goRunInput(t, src, "package main\n\ntype Nat = int\n", "s1 5\ns1 9\ns1 3\nf1\n")
+
+	// Assert
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if want := "s1 5\ns1 9\ns1 3\nf1\nout 9\nout 5\nout 3\n✓\n"; out != want {
+		t.Errorf("want %q, got %q", want, out)
+	}
+}
+
+func TestAMainIsRefused(t *testing.T) {
+	cases := map[string]struct {
+		pkg     string
+		outputs []string
+		want    string
+	}{
+		"in a package other than main":                     {pkg: "sort", want: "a program with a main is in the package main, not sort"},
+		"with an output that is no channel of the program": {pkg: "main", outputs: []string{"s2"}, want: "the output s2 is no channel the environment takes part in"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			expr, load := exampleTree(t, "sort")
+
+			// Execute
+			_, err := GenerateTree(expr, load, TreeOptions{Package: c.pkg, Name: "System", Main: &Main{Outputs: c.outputs}})
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("err = %v, want one saying %q", err, c.want)
+			}
+		})
+	}
+}
