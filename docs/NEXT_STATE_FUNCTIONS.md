@@ -571,8 +571,9 @@ Consequences
   only.
 - **Order of implementation.** Input functions first, since they carry
   nearly all of the measured gain in speed; next-state functions after.
-- **Lift.** Lifting atoms to builtins is paused. A next-state function needs no
-  lift to be determined.
+- **Lift.** Lifting atoms to builtins is paused: input functions take over
+  its purpose for received fields, and a next-state function needs no lift
+  to be determined.
 - **Tools.** Each tool gains the mode; csdfbmc and the Go walk call
   next-state functions and join; POR, cone and symmetry read the guards' free names
   and the pass or the declarations. csdfpromote passes and writes back

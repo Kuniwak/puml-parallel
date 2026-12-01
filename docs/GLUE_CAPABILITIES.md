@@ -46,8 +46,8 @@ atom the request is about, as in protocol 3.
 Lifting atoms
 -------------
 
-Lifting is paused: input functions (docs/NEXT_STATE_FUNCTIONS.md) take
-over its purpose. No tool asks `lift` yet, and the obligation skeletons
+Lifting is paused: input functions take over its purpose for received
+fields, and next-state functions need no lift (docs/NEXT_STATE_FUNCTIONS.md). No tool asks `lift` yet, and the obligation skeletons
 write no lifted form. The requests below are kept as designed.
 
 An evaluation glue may lift an atom: tell the tools a form built of
@@ -210,11 +210,14 @@ defines from a body of TYPES is not asked. A proof glue fills the other
 constants:
 
 ```
-{"op": "define",
+{"op": "define", "target": "isabelle" | "lean",
  "atom": ATOM | "function": FUNCTION | "type": TYPE,
  "name": NAME, "params": [NAME, ...]}
 -> {"definition": TEXT} | {"definition": null}
 ```
+
+`target` is optional; when present it equals the glue's `language`, and
+a glue refuses a request whose `target` differs.
 
 A request holds exactly one of `atom`, `function` and `type`, naming the
 entity defined. FUNCTION is the function's text as written in the
@@ -239,6 +242,11 @@ Per entity, R and TEXT are:
 | `function` | `val` (Isabelle), `Val` (Lean) | a value over the arguments |
 | `type` | `bool` (Isabelle), `Prop` (Lean) | a truth over one value, holding exactly of the type's members |
 
+The diagram holds no type bodies: a type's TEXT comes from the proof
+glue's own module, as an evaluation glue's TYPES come from its checks
+module. The skeleton still defines a type it already defines from a body
+of TYPES, and does not ask `define` for it.
+
 A next-state function is declared as a function to sets of states, so its
 TEXT is a set (docs/NEXT_STATE_FUNCTIONS.md, Proofs). `null` leaves the
 constant uninterpreted. The skeleton defines no constant beyond these and
@@ -252,8 +260,9 @@ sample values. The test takes two diagrams equal but for the texts of
 their atoms, one with atoms in the evaluation glue's language and one
 with atoms in the proof glue's, and pairs their atoms by position.
 
-Two diagrams are equal but for the texts of their atoms when, after each
-atom's text is set aside:
+Equality is checked on the parsed diagram the checker reads (the JSON
+model), ignoring the texts of atoms only. Two diagrams are equal but for
+the texts of their atoms when, after each atom's text is set aside:
 
 - their structure is equal: the same states, transitions, events,
   variables, clauses, builtins, functions' names and arities, and
