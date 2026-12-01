@@ -1,6 +1,7 @@
 package csdfparallelcmd
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
@@ -26,6 +27,10 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		composite, err := core.ComposeAll(diagrams, opts.Sync)
+		var sent *core.SentInputError
+		if errors.As(err, &sent) {
+			return &tools.ExitStatusError{Status: 2, Message: sent.Error()}
+		}
 		if err != nil {
 			return fmt.Errorf("csdfparallelcmd.NewMainFunc: %w", err)
 		}

@@ -1,0 +1,9 @@
+@startuml
+state "b" as b
+b : m ; Job
+[*] --> b : @eq(m', 0)
+b --> b : start!m
+note as channels
+  channel start : Job
+end note
+@enduml

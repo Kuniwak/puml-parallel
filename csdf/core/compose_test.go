@@ -1,12 +1,14 @@
 package core
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
 )
@@ -153,6 +155,24 @@ func TestComposeRefuses(t *testing.T) {
 			// Assert
 			assertErrorContains(t, err, c.want)
 		})
+	}
+}
+
+func TestComposeRefusesAnInputFunctionOnAFieldTheOtherSideSends(t *testing.T) {
+	// Setup: l takes start?job from Jobs; r sends start!m, so job is r's m.
+	inputs := clause.Builtin{Op: clause.OpInputs, Function: "Jobs", Inputs: 1, Args: []clause.Term{clause.Free{Name: "n"}, clause.Free{Name: "job"}}}
+	l := &Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Init: "a",
+		Edges: []Edge{{Src: "a", Dst: "a", Event: ev("start", recv("job")), Guard: clause.And{Conjuncts: []clause.Formula{inputs}}}}}
+	r := &Diagram{States: []string{"b"}, Vars: map[string][]string{"b": {"m"}}, Init: "b",
+		Edges: []Edge{{Src: "b", Dst: "b", Event: ev("start", send("m"))}}}
+
+	// Execute
+	_, err := Compose(l, r, []string{"start"})
+
+	// Assert
+	var sent *SentInputError
+	if !errors.As(err, &sent) || *sent != (SentInputError{Event: "start!m", Channel: "start", Field: "m", Function: "Jobs"}) {
+		t.Fatalf("Compose error = %#v, want a SentInputError of Jobs on the field m of start", err)
 	}
 }
 

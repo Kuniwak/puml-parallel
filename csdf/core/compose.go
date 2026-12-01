@@ -319,13 +319,42 @@ func together(el, er Edge, l, r *Diagram) (Edge, error) {
 	if err != nil {
 		return Edge{}, err
 	}
-	return Edge{
+	e := Edge{
 		Src:   pair(el.Src, er.Src),
 		Dst:   pair(el.Dst, er.Dst),
 		Event: Event{Channel: el.Event.Channel, Fields: fields},
 		Guard: Conj(gl, gr, clause.And{Conjuncts: eqs}),
 		Post:  Conj(pl, pr),
-	}, nil
+	}
+	if err := noSentInput(e); err != nil {
+		return Edge{}, err
+	}
+	return e, nil
+}
+
+// SentInputError is an input function giving a field that another process
+// sends in a composition: restricting the field would block the sync
+// (docs/NEXT_STATE_FUNCTIONS.md, Input functions).
+type SentInputError struct {
+	Event, Channel, Field, Function string
+}
+
+func (e *SentInputError) Error() string {
+	return fmt.Sprintf("%s: the input function %s gives the field %s of the channel %s, which another process sends; an input function gives only an input from the environment",
+		e.Event, e.Function, e.Field, e.Channel)
+}
+
+// noSentInput refuses an @inputs of e's guard giving a field e sends.
+func noSentInput(e Edge) error {
+	for _, b := range clause.InputFunctions(e.Guard) {
+		for _, t := range b.Args[b.Inputs:] {
+			v, ok := t.(clause.Free)
+			if ok && slices.Contains(e.Event.Fields, Field{Send: true, Name: v.Name}) {
+				return &SentInputError{Event: e.Event.Label(), Channel: e.Event.Channel, Field: v.Name, Function: b.Function}
+			}
+		}
+	}
+	return nil
 }
 
 // renamed is the guard and post of e with each received field renamed, at
