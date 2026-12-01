@@ -242,3 +242,26 @@ func TestPortsAlongKeepsEveryEndOnTheSide(t *testing.T) {
 		}
 	})
 }
+
+// TestLayeredPutsALabelOnTheSideItAsksFor puts the label of an edge on the
+// side of its line the edge asks for, wherever in its rank the line runs.
+func TestLayeredPutsALabelOnTheSideItAsksFor(t *testing.T) {
+	label := &Point{X: 80, Y: 16}
+	nodes := []lNode{box(60, 30), box(60, 30), box(60, 30)}
+	for _, side := range []int{-1, 1} {
+		edges := []lEdge{{from: 0, to: 1, label: label, side: side}, {from: 0, to: 2, label: label, side: side}}
+		res := layered(nodes, edges)
+		for i, r := range res.routes {
+			line := math.NaN()
+			for _, p := range sample(r.d) {
+				if p.Y >= r.label.Y && p.Y <= r.label.Y+r.label.H {
+					line = p.X
+				}
+			}
+			right := r.label.X >= line-1e-6
+			if right != (side > 0) {
+				t.Errorf("side %d: edge %d has its label %v, its line at %v", side, i, r.label, line)
+			}
+		}
+	}
+}

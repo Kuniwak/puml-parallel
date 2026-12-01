@@ -82,6 +82,62 @@ func TestCheck(t *testing.T) {
 			},
 			want: []Problem{{Kind: LabelAway, A: "l1", B: "l2"}},
 		},
+		"a short line of a label on the left of its line, far from it": {
+			groups: []Group{
+				entity("a", "a", Rect{0, 0, 10, 10}),
+				entity("b", "b", Rect{0, 60, 10, 10}),
+				{Class: "link", ID: "l", From: "a", To: "b", Label: &Rect{20, 20, 40, 20}, Shapes: []Shape{
+					{Kind: "path", D: []Seg{{Op: "M", Pts: []Point{{65, 10}}}, {Op: "L", Pts: []Point{{65, 60}}}}},
+					{Kind: "text", X: 20, Y: 30, W: 40},
+					{Kind: "text", X: 20, Y: 40, W: 10},
+				}},
+			},
+			want: []Problem{{Kind: LabelAway, A: "l"}},
+		},
+		"a label right of its line, its lines starting at it, is fine": {
+			groups: []Group{
+				entity("a", "a", Rect{0, 0, 10, 10}),
+				entity("b", "b", Rect{0, 60, 10, 10}),
+				{Class: "link", ID: "l", From: "a", To: "b", Label: &Rect{20, 20, 40, 20}, Shapes: []Shape{
+					{Kind: "path", D: []Seg{{Op: "M", Pts: []Point{{15, 10}}}, {Op: "L", Pts: []Point{{15, 60}}}}},
+					{Kind: "text", X: 20, Y: 30, W: 40},
+					{Kind: "text", X: 20, Y: 40, W: 10},
+				}},
+			},
+		},
+		"a label above its line, its lines stacked, is fine": {
+			groups: []Group{
+				entity("a", "a", Rect{0, 0, 10, 10}),
+				entity("b", "b", Rect{80, 0, 10, 10}),
+				{Class: "link", ID: "l", From: "a", To: "b", Label: &Rect{20, 20, 40, 20}, Shapes: []Shape{
+					{Kind: "path", D: []Seg{{Op: "M", Pts: []Point{{10, 45}}}, {Op: "L", Pts: []Point{{80, 45}}}}},
+					{Kind: "text", X: 20, Y: 30, W: 40},
+					{Kind: "text", X: 20, Y: 40, W: 10},
+				}},
+			},
+		},
+		"a label below its line, nearest it at its corner, is fine": {
+			groups: []Group{
+				entity("a", "a", Rect{0, 0, 10, 10}),
+				entity("b", "b", Rect{80, 80, 10, 10}),
+				{Class: "link", ID: "l", From: "a", To: "b", Label: &Rect{20, 20, 40, 20}, Shapes: []Shape{
+					{Kind: "path", D: []Seg{{Op: "M", Pts: []Point{{80, 15}}}, {Op: "L", Pts: []Point{{20, 15}}}}},
+					{Kind: "text", X: 20, Y: 30, W: 40},
+					{Kind: "text", X: 20, Y: 40, W: 10},
+				}},
+			},
+		},
+		"a centred line of a label is fine": {
+			groups: []Group{
+				entity("a", "a", Rect{0, 0, 10, 10}),
+				entity("b", "b", Rect{0, 60, 10, 10}),
+				{Class: "link", ID: "l", From: "a", To: "b", Label: &Rect{20, 20, 40, 20}, Shapes: []Shape{
+					{Kind: "path", D: []Seg{{Op: "M", Pts: []Point{{65, 10}}}, {Op: "L", Pts: []Point{{65, 60}}}}},
+					{Kind: "text", X: 20, Y: 30, W: 40},
+					{Kind: "text", X: 35, Y: 40, W: 10},
+				}},
+			},
+		},
 		"a thing outside the drawing": {
 			groups: []Group{entity("a", "a", Rect{95, 0, 10, 10})},
 			want:   []Problem{{Kind: OutOfBounds, A: "a"}},

@@ -26,8 +26,9 @@ const (
 	// OutOfBounds is a thing drawn outside the drawing.
 	OutOfBounds = "out of bounds"
 	// LabelAway is a label a reader cannot tell the line of: further than
-	// maxLabelDistance from its own line, or no nearer it than another
-	// line, which is then B.
+	// maxLabelDistance from its own line, a line of its text, aligned to a
+	// side, ending further than that from its own line running beside it,
+	// or no nearer its own line than another line, which is then B.
 	LabelAway = "label away"
 )
 
@@ -115,7 +116,7 @@ func labelsAway(doc Doc) []Problem {
 			continue
 		}
 		own := distanceTo(*g.Label, g)
-		if own > maxLabelDistance {
+		if own > maxLabelDistance || raggedFrom(g) {
 			out = append(out, Problem{Kind: LabelAway, A: g.ID})
 			continue
 		}
@@ -129,6 +130,63 @@ func labelsAway(doc Doc) []Problem {
 	return out
 }
 
+// raggedFrom tells whether a line of the text of the label of g, aligned
+// to a side of the label, ends further than maxLabelDistance from the line
+// of g running down beside the label. A centred line is let be, and so is
+// a line of a label above or below its line, as the lines of a text stack.
+func raggedFrom(g Group) bool {
+	r := *g.Label
+	at, ok := nearestBeside(r, g)
+	if !ok {
+		return false
+	}
+	const eps = 0.5
+	for _, s := range g.Shapes {
+		if s.Kind != "text" {
+			continue
+		}
+		before, after := s.X-r.X, r.X+r.W-(s.X+s.W)
+		if math.Abs(before-after) < eps && after > eps {
+			continue
+		}
+		gap := s.X - at.X
+		if at.X >= r.X+r.W {
+			gap = at.X - (s.X + s.W)
+		}
+		if gap > maxLabelDistance {
+			return true
+		}
+	}
+	return false
+}
+
+// nearestBeside is the point of a line of the link g nearest r of those
+// level with r and left or right of it, if there is one within
+// maxLabelDistance.
+func nearestBeside(r Rect, g Group) (Point, bool) {
+	best, ok, d := Point{}, false, maxLabelDistance
+	for _, s := range g.Shapes {
+		if s.Kind != "path" {
+			continue
+		}
+		for _, p := range sample(s.D) {
+			if p.Y <= r.Y || p.Y >= r.Y+r.H || (p.X > r.X && p.X < r.X+r.W) {
+				continue
+			}
+			if dp := distanceToPoint(r, p); dp <= d {
+				best, ok, d = p, true, dp
+			}
+		}
+	}
+	return best, ok
+}
+
+func distanceToPoint(r Rect, p Point) float64 {
+	dx := max(r.X-p.X, 0, p.X-r.X-r.W)
+	dy := max(r.Y-p.Y, 0, p.Y-r.Y-r.H)
+	return math.Hypot(dx, dy)
+}
+
 // distanceTo is how far r is from the nearest point of a line of the link
 // g, infinite if it has none.
 func distanceTo(r Rect, g Group) float64 {
@@ -138,9 +196,7 @@ func distanceTo(r Rect, g Group) float64 {
 			continue
 		}
 		for _, p := range sample(s.D) {
-			dx := max(r.X-p.X, 0, p.X-r.X-r.W)
-			dy := max(r.Y-p.Y, 0, p.Y-r.Y-r.H)
-			d = min(d, math.Hypot(dx, dy))
+			d = min(d, distanceToPoint(r, p))
 		}
 	}
 	return d
