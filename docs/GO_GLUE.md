@@ -475,10 +475,18 @@ in place of the executable. Its main sets the global `csdfbmcGo` to a
   `csdfbmc-go next ...` exits with and prints when `args` is
   `["next", ...]`, and exit 2 for any other command.
 
-`csdfreplweb -go-defs DIR -go-module DIR` builds it, and its page runs it
-with the `wasm_exec.js` of the go command that built it, in the Web Worker
-that runs the engine; the engine asks it as it asks `csdfbmc next` in
-Python, with the arguments of the executable.
+It runs with the `wasm_exec.js` of the go command that built it
+(`compile.Builder.WasmExec`): `lib/wasm/wasm_exec.js` under its `GOROOT`,
+where Go keeps it since Go 1.24, older than the Go go.mod requires.
+
+`csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
+kept where `-go-cache` says, else where `csdfbmc go` keeps its executables
+(`csdfbmc.GoCache`). Its page runs it in the Web Worker that runs the
+engine, its `wasm_exec.js` in a global of its own, so that its `Go` and
+its shims leave the engine's as they are, and each glue once. The engine
+asks it as it asks `csdfbmc next` in Python, with the arguments of the
+executable, by the checker whose `go_module` names its checks module
+(`bmc.Checker.GoModule`).
 
 
 Python and Go
