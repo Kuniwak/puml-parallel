@@ -99,8 +99,8 @@ type Edge struct {
 	Pos      Pos
 }
 
-// Note is a note: floating, named by ID, or anchored to the side of a
-// state. Its lines are Creole.
+// Note is a note: floating, named by ID, at the Side of the diagram, or
+// anchored to the Side of a state. Its lines are Creole.
 type Note struct {
 	ID    string
 	Side  string

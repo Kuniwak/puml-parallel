@@ -15,6 +15,7 @@ var (
 		`\s*(\[\*\]|` + id + `)\s*(?::\s*(.+))?$`)
 	descriptionLine = regexp.MustCompile(`^(` + id + `)\s*:\s*(.*)$`)
 	anchoredNote    = regexp.MustCompile(`^note\s+(left|right|top|bottom)\s+of\s+(` + id + `)\s*(?::\s*(.*))?$`)
+	sideNote        = regexp.MustCompile(`^note\s+(left|right|top|bottom)$`)
 	floatingNote    = regexp.MustCompile(`^note\s+as\s+(` + id + `)$`)
 	quotedNote      = regexp.MustCompile(`^note\s+"((?:[^"\\]|\\.)*)"\s+as\s+(` + id + `)$`)
 	endNote         = regexp.MustCompile(`^end\s*note$`)
@@ -107,6 +108,14 @@ func (p *parser) statement() error {
 		if strings.Contains(text, ":") && m[3] != "" {
 			n.Lines = strings.Split(m[3], `\n`)
 		} else if err := p.noteBody(n); err != nil {
+			return err
+		}
+		p.scope().Notes = append(p.scope().Notes, n)
+		return nil
+	}
+	if m := sideNote.FindStringSubmatch(text); m != nil {
+		n := &Note{Side: m[1], Scope: p.scope(), Pos: pos}
+		if err := p.noteBody(n); err != nil {
 			return err
 		}
 		p.scope().Notes = append(p.scope().Notes, n)
