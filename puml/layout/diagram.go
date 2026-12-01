@@ -221,8 +221,9 @@ type placed struct {
 	clusters, entities, links, notes []Group
 }
 
-// shift moves what p draws by dx and dy, growing p to hold it.
-func (p *placed) shift(dx, dy float64) {
+// growLeadingBy makes room of dx on the left of p and dy above it, moving
+// what p draws right and down. dx and dy are not negative.
+func (p *placed) growLeadingBy(dx, dy float64) {
 	var q placed
 	q.add(*p, dx, dy)
 	q.w, q.h = p.w+dx, p.h+dy
@@ -445,12 +446,12 @@ func (b *builder) placeAtSide(out *placed, n *state.Note) {
 	box := Rect{X: max(0, (out.w-w)/2), Y: max(0, (out.h-h)/2), W: w, H: h}
 	switch n.Side {
 	case state.SideLeft:
-		out.shift(w+noteGap, 0)
+		out.growLeadingBy(w+noteGap, 0)
 		box.X = 0
 	case state.SideRight:
 		box.X = out.w + noteGap
 	case state.SideTop:
-		out.shift(0, h+noteGap)
+		out.growLeadingBy(0, h+noteGap)
 		box.Y = 0
 	case state.SideBottom:
 		box.Y = out.h + noteGap
