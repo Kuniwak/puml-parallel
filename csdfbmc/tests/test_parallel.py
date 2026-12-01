@@ -136,8 +136,9 @@ class WatchTest(unittest.TestCase):
         import sys
         repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         tests = {
-            "past its deadline": ("0", r"most recent call first(.|\n)*"
-                                       r"csdfbmc worker \d+: SIGTERM\ncsdfbmc worker \d+: glue killed\n$"),
+            "past its deadline": ("0", r"^[\d.]+ csdfbmc worker (\d+): past its deadline\n"
+                                       r"(.|\n)*most recent call first(.|\n)*"
+                                       r"[\d.]+ csdfbmc worker \1: SIGTERM\n[\d.]+ csdfbmc worker \1: glue killed\n$"),
             "not watched": ("", r"^$"),
         }
         for name, (by, expected) in tests.items():
@@ -149,3 +150,17 @@ class WatchTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(128 + 15, done.returncode, done.stderr)
                 self.assertRegex(done.stderr, expected)
+
+
+class LeavingTest(unittest.TestCase):
+    def test_a_pool_left_says_each_worker_and_its_exit_code(self):
+        # Setup
+        from types import SimpleNamespace
+        from csdfbmc import parallel
+        workers = [SimpleNamespace(pid=11, exitcode=0), SimpleNamespace(pid=12, exitcode=None)]
+
+        # Execute
+        actual = parallel._leaving(workers)
+
+        # Assert
+        self.assertEqual("leaving the pool: worker 11 exit code 0, worker 12 exit code None", actual)
