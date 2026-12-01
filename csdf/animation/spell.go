@@ -84,9 +84,12 @@ func Spell(c clause.And, w Phrases, avoid map[string]bool) ([]string, error) {
 	return out, nil
 }
 
-// Conjunct is a conjunct spelled in some words: its text.
+// Conjunct is a conjunct spelled in some words: its text, and for an ∃
+// its head, which binds its variable, and the conjuncts of its body.
 type Conjunct struct {
-	Text string `json:"text"`
+	Text   string     `json:"text"`
+	Exists string     `json:"exists,omitempty"`
+	Body   []Conjunct `json:"body,omitempty"`
 }
 
 // SpellConjuncts is the conjuncts of c, those of nested ∧ in their place,
@@ -102,6 +105,14 @@ func SpellConjuncts(c clause.And, w Phrases, avoid map[string]bool) ([]Conjunct,
 				return nil, err
 			}
 			out = append(out, parts...)
+			continue
+		}
+		if e, ok := f.(clause.Exists); ok {
+			cj, err := opened(e, w, avoid)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, cj)
 			continue
 		}
 		text, err := spellConjunct(f, w, avoid)
@@ -126,7 +137,8 @@ func spellConjunct(f clause.Formula, w Phrases, avoid map[string]bool) (string, 
 		}
 		return phrased(phrase, f, w.Separator)
 	case clause.Exists:
-		return opened(f, w, avoid)
+		cj, err := opened(f, w, avoid)
+		return cj.Text, err
 	case clause.Atom:
 		return holed(f)
 	}
@@ -134,9 +146,9 @@ func spellConjunct(f clause.Formula, w Phrases, avoid map[string]bool) (string, 
 }
 
 // opened is e in w's words, its variable named apart from the names free
-// in it and from avoid, and its body in parentheses when it has more than
-// one conjunct.
-func opened(e clause.Exists, w Phrases, avoid map[string]bool) (string, error) {
+// in it and from avoid: its text, its body in parentheses when it has more
+// than one conjunct, its head and its body's conjuncts.
+func opened(e clause.Exists, w Phrases, avoid map[string]bool) (Conjunct, error) {
 	taken := map[string]bool{}
 	maps.Copy(taken, avoid)
 	for _, v := range clause.FreeVars(e) {
@@ -146,11 +158,15 @@ func opened(e clause.Exists, w Phrases, avoid map[string]bool) (string, error) {
 	taken[name] = true
 	body, err := clause.Open(e, clause.Free{Name: name})
 	if err != nil {
-		return "", err
+		return Conjunct{}, err
 	}
-	parts, err := Spell(body, w, taken)
+	conjuncts, err := SpellConjuncts(body, w, taken)
 	if err != nil {
-		return "", err
+		return Conjunct{}, err
+	}
+	parts := make([]string, len(conjuncts))
+	for i, cj := range conjuncts {
+		parts[i] = cj.Text
 	}
 	text := strings.Join(parts, w.And)
 	if len(parts) > 1 {
@@ -158,7 +174,11 @@ func opened(e clause.Exists, w Phrases, avoid map[string]bool) (string, error) {
 		// read as a part of it.
 		text = "(" + text + ")"
 	}
-	return fmt.Sprintf(w.Exists, name, e.Type, text), nil
+	return Conjunct{
+		Text:   fmt.Sprintf(w.Exists, name, e.Type, text),
+		Exists: strings.TrimSpace(fmt.Sprintf(w.Exists, name, e.Type, "")),
+		Body:   conjuncts,
+	}, nil
 }
 
 // holed is a with each hole written $ and its term, without braces or
