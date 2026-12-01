@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 )
 
 // At is at(r, VIEW, ...): whether the instance r is at one of views, each

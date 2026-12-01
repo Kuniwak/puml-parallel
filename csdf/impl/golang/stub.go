@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
 )
 
 // stub is the Go function of an atom that is not translated: a guard atom

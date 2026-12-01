@@ -3,7 +3,7 @@ package spec
 import (
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 )
 
 // Eq is a == b as the checker compares values: of one kind as well as

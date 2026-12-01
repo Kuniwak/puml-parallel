@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf"
+	"github.com/Kuniwak/puml-parallel/v11/csdf"
 )
 
 func TestParseReportsWhereTheSyntaxErrorIs(t *testing.T) {

@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 )
 
 // Report is how a result is reported: the names of the ghosts in order,

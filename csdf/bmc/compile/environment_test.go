@@ -15,7 +15,7 @@ import (
 func moduleDir(t *testing.T, body string) string {
 	t.Helper()
 	dir := t.TempDir()
-	src := "package module\n\nimport \"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/checks\"\n\nfunc Module() checks.Module {\n" + body + "\n}\n"
+	src := "package module\n\nimport \"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks\"\n\nfunc Module() checks.Module {\n" + body + "\n}\n"
 	if err := os.WriteFile(filepath.Join(dir, "module.go"), []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}

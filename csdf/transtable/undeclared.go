@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 )
 
 // UndeclaredStateError says that edges name states the diagram never

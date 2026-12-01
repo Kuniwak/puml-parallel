@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v11/csdf"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
 )
 
 // WrittenPromotion is a global diagram as written: what ReadPromotion reads,

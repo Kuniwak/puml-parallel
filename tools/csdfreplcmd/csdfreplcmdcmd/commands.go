@@ -6,11 +6,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Kuniwak/puml-parallel/v10/cli"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/animation/proto"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v10/tools"
+	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v11/tools"
 )
 
 // Description is the top-level overview shown by "csdfreplcmd help". It mirrors

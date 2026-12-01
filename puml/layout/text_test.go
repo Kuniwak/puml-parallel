@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/puml/creole"
+	"github.com/Kuniwak/puml-parallel/v11/puml/creole"
 )
 
 func near(a, b float64) bool { return math.Abs(a-b) < 1e-9 }

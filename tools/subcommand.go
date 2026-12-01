@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/Kuniwak/puml-parallel/v10/cli"
-	"github.com/Kuniwak/puml-parallel/v10/version"
+	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/version"
 )
 
 type Subcommand struct {

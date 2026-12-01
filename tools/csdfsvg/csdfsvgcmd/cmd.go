@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v10/cli"
-	"github.com/Kuniwak/puml-parallel/v10/puml/layout"
-	"github.com/Kuniwak/puml-parallel/v10/puml/svg"
-	"github.com/Kuniwak/puml-parallel/v10/version"
+	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v11/puml/svg"
+	"github.com/Kuniwak/puml-parallel/v11/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {

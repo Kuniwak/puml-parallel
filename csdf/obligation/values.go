@@ -3,8 +3,8 @@ package obligation
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
 )
 
 // Value is a variable of the logic that stands for a value along a run of a

@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 )
 
 func aResult() *explore.Result {

@@ -3,9 +3,9 @@ package checks
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 )
 
 // What a Module answers of a walk's bindings, as csdfbmc.checks_requests

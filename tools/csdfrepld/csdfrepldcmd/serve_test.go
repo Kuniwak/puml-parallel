@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kuniwak/puml-parallel/v10/cli"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/proto"
 )
 
 const twoStateDiagram = `@startuml

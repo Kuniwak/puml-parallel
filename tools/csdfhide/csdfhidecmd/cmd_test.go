@@ -3,9 +3,9 @@ package csdfhidecmd
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v10/cli"
-	"github.com/Kuniwak/puml-parallel/v10/tools"
-	"github.com/Kuniwak/puml-parallel/v10/version"
+	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/tools"
+	"github.com/Kuniwak/puml-parallel/v11/version"
 	"github.com/google/go-cmp/cmp"
 )
 

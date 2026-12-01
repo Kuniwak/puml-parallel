@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 )
 
 // DefaultMaxStates is csdfbmc's bound on the states a walk adds.

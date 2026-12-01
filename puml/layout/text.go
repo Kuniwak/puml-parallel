@@ -1,7 +1,7 @@
 package layout
 
 import (
-	"github.com/Kuniwak/puml-parallel/v10/puml/creole"
+	"github.com/Kuniwak/puml-parallel/v11/puml/creole"
 )
 
 // The text is measured by the widths of Helvetica (Arial has the same),

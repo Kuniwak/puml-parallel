@@ -3,8 +3,8 @@ package lint
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 )
 
 // PostLeavesVariableFreeRule reports a post that never names a state

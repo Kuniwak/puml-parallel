@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/ident"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/ident"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
 )
 
 // WellFormed reports, as an error, what keeps f from being a clause the

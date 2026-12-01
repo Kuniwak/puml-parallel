@@ -3,8 +3,8 @@ package compile
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 )
 
 // AtomsOf are the atoms of the diagram data, as csdfpromote -format json

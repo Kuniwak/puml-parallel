@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v10"
+	pumlparallel "github.com/Kuniwak/puml-parallel/v11"
 )
 
 // The checker's sources hold every package of the module that a package

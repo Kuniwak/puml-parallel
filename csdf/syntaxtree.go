@@ -3,7 +3,7 @@ package csdf
 import (
 	"encoding/json"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 )
 
 // The concrete syntax tree of a diagram (docs/SYNTAX.md, docs/PROMOTION.md):

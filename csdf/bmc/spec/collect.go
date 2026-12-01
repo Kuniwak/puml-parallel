@@ -3,7 +3,7 @@ package spec
 import (
 	"unicode/utf8"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 )
 
 // Any is any(p(x) for x in c): whether p holds of an element of the

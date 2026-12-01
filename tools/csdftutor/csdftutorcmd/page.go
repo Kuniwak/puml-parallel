@@ -11,8 +11,8 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/Kuniwak/puml-parallel/v10/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v10/version"
+	"github.com/Kuniwak/puml-parallel/v11/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v11/version"
 )
 
 //go:embed assets/tutorial.html.tmpl assets/tutorial.css assets/tutorial.js assets/messages.js

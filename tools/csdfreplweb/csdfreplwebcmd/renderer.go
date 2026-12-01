@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v10/puml/layout"
-	"github.com/Kuniwak/puml-parallel/v10/puml/state"
-	"github.com/Kuniwak/puml-parallel/v10/puml/svg"
+	"github.com/Kuniwak/puml-parallel/v11/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v11/puml/state"
+	"github.com/Kuniwak/puml-parallel/v11/puml/svg"
 )
 
 // The renderers -renderer names: PlantUML, which -puml-exec runs, and the

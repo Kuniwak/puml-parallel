@@ -1,6 +1,6 @@
 package explore
 
-import "github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+import "github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 
 func float(f float64) *value.Value {
 	v, err := value.Float(f)

@@ -3,8 +3,8 @@ package inprocess
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v10/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 )
 
 // Allowed are the lists of values after the step a post atom allows, of
