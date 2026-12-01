@@ -153,7 +153,7 @@ func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk,
 // variables of leftOut at value.LeftOut.
 func walkOver(m *Model, checks glue.Checks, side Side, opts Options, ts typeSet, leftOut map[string]bool) *walk {
 	updated := ghostEvents(checks)
-	ev := &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, opts.Env, ts.carrier, m.seen), carrier: ts.carrier, familyAt: m.familyAt}
+	ev := &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, opts.Env, ts.carrier, m.seen), carrier: ts.carrier, familyAt: m.familyAt, obs: noObserver{}}
 	return &walk{
 		m: m, side: side, checks: checks, max: opts.MaxStates, updated: updated, env: opts.Env, types: ts, ev: ev,
 		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()), leftOut: leftOut,
@@ -374,6 +374,7 @@ func (w *walk) transitions(s value.State) ([]transition, error) {
 	var out []transition
 	for _, i := range w.m.out[sid] {
 		e := &w.m.edges[i]
+		w.ev.obs.enter(i)
 		err := w.steps(sid, vars, e, func(before map[string]*value.Value, afters [][]*value.Value) (bool, error) {
 			if len(afters) == 0 {
 				w.result.EmptyPosts++
@@ -389,6 +390,7 @@ func (w *walk) transitions(s value.State) ([]transition, error) {
 			}
 			return true, nil
 		})
+		w.ev.obs.leave()
 		if err != nil {
 			return nil, err
 		}
@@ -405,7 +407,15 @@ func (w *walk) steps(sid string, vars []*value.Value, e *edge, yield func(before
 	if err != nil {
 		return err
 	}
+	obs := w.ev.obs
+	full := 1
+	for _, l := range p.levels {
+		obs.ranged("?" + l.name.name)
+		full *= len(l.values)
+	}
+	obs.tried(full)
 	return w.planner.offers(sid, vars, e, p, func(params map[string]*value.Value) (bool, error) {
+		obs.offered()
 		before := w.before(sid, vars, params)
 		ok, err := w.ev.holds(p.rest, scope{before: before})
 		if err != nil {
@@ -418,6 +428,7 @@ func (w *walk) steps(sid string, vars []*value.Value, e *edge, yield func(before
 		if err != nil {
 			return false, err
 		}
+		obs.held(len(afters))
 		return yield(before, afters)
 	})
 }
