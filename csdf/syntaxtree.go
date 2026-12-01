@@ -92,6 +92,13 @@ type InputsSyntax struct {
 	Positions []int
 }
 
+// PostModeSyntax is a CSDF-POST-MODE line: the post mode Mode a tool
+// recorded (docs/NEXT_STATE_FUNCTIONS.md, Two modes).
+type PostModeSyntax struct {
+	Pos
+	Mode string
+}
+
 // StateSyntax is state "Label" as ID, with its stereotype <<Stereotype>>
 // if any, and its block { Body } when Composite.
 type StateSyntax struct {
@@ -329,6 +336,14 @@ func (i *InputsSyntax) MarshalJSON() ([]byte, error) {
 		Function  string `json:"function"`
 		Positions []int  `json:"positions"`
 	}{"inputs", i.Pos, i.Channel, i.Function, nonNil(i.Positions)})
+}
+
+func (m *PostModeSyntax) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Kind string `json:"kind"`
+		Pos
+		Mode string `json:"mode"`
+	}{"post_mode", m.Pos, m.Mode})
 }
 
 func (s *StateSyntax) MarshalJSON() ([]byte, error) {

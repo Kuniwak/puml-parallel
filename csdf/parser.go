@@ -18,6 +18,7 @@ const (
 	ignoreEndMarker   = "CSDF-IGNORE-END"
 	observeMarker     = "CSDF-OBSERVE"
 	inputsMarker      = "CSDF-INPUTS"
+	postModeMarker    = "CSDF-POST-MODE"
 )
 
 // sourceParser reads the concrete syntax tree of a diagram.
@@ -727,6 +728,12 @@ func (p *sourceParser) skipTrivia() error {
 				}
 				continue
 			}
+			if body, ok := p.markerBody(postModeMarker); ok {
+				if err := p.readPostMode(body); err != nil {
+					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
+				}
+				continue
+			}
 			if body, ok := p.markerBody(inputsMarker); ok {
 				if err := p.readInputs(body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
@@ -815,6 +822,19 @@ func parseObserve(body string, pos Pos) (*ObserveSyntax, error) {
 		o.States = append(o.States, s)
 	}
 	return o, nil
+}
+
+// readPostMode reads body, the rest of a post mode line at the current
+// position: predicate or next-state-func.
+func (p *sourceParser) readPostMode(body string) error {
+	at := p.here()
+	mode := strings.Trim(body, " \t\r")
+	if mode != PostModePredicate && mode != PostModeNextStateFunc {
+		return fmt.Errorf("the CSDF-POST-MODE line at line %d: expected %s or %s, not %q", at.Line, PostModePredicate, PostModeNextStateFunc, mode)
+	}
+	*p.sink = append(*p.sink, &PostModeSyntax{Pos: at, Mode: mode})
+	p.skipLine()
+	return nil
 }
 
 // readInputs reads body, the rest of an inputs line at the current

@@ -48,7 +48,17 @@ type Diagram struct {
 	// Inputs are the input functions the CSDF-INPUTS lines declare, in the
 	// order they are written; nil when there is none.
 	Inputs []Inputs `json:"inputs,omitempty"`
+	// PostMode is the post mode a CSDF-POST-MODE line records, "" when
+	// none does; PostModeLine is its line.
+	PostMode     string `json:"post_mode,omitempty"`
+	PostModeLine int    `json:"post_mode_line,omitempty"`
 }
+
+// The post modes a CSDF-POST-MODE line records (docs/NEXT_STATE_FUNCTIONS.md).
+const (
+	PostModePredicate     = "predicate"
+	PostModeNextStateFunc = "next-state-func"
+)
 
 // Inputs is one CSDF-INPUTS line: the input function Function of the
 // received fields at Positions, from 1, of every edge on Channel
