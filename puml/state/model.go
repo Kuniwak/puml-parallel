@@ -119,3 +119,27 @@ type Note struct {
 	Scope *Scope
 	Pos   Pos
 }
+
+// NoteKind is how a note is written.
+type NoteKind int
+
+const (
+	// NoteNamed is a note named by its ID: note as X, or note "…" as X.
+	NoteNamed NoteKind = iota
+	// NoteAtDiagramSide is a note at a side of the diagram: note bottom.
+	NoteAtDiagramSide
+	// NoteOfState is a note on a side of a state: note left of X.
+	NoteOfState
+)
+
+// Kind is how n is written.
+func (n *Note) Kind() NoteKind {
+	switch {
+	case n.Of != nil:
+		return NoteOfState
+	case n.Side != "":
+		return NoteAtDiagramSide
+	default:
+		return NoteNamed
+	}
+}
