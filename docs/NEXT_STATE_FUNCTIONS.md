@@ -1,8 +1,8 @@
-Post transformers
-=================
+Next-state functions
+====================
 
 Status: proposed. This is a design record; nothing here is implemented.
-The section "Received-field generators" is a proposal pending the
+The section "Input functions" is a proposal pending the
 maintainer's decision; the rest records decisions taken.
 
 
@@ -37,36 +37,36 @@ Decision
 A model is in one of two **post modes**, never both:
 
 - **predicate mode**, the default: every post is a predicate, as today;
-- **transformer mode**: every post is a transformer (below).
+- **next-state-func mode**: every post is a next-state function (below).
 
 Guards are predicates in both modes.
 
 The mode is chosen by a command-line option of every tool that reads or
 writes clauses (csdfparallel, csdfpromote, csdfhide, csdfbmc, the Go
-walk, the obligation generators), `-post-mode predicate|transformer`, and
+walk, the obligation input functions), `-post-mode predicate|next-state-func`, and
 recorded in the CSDF a tool produces as a directive line,
-`' CSDF-POST-MODE transformer`. A tool reading a CSDF whose recorded mode
+`' CSDF-POST-MODE next-state-func`. A tool reading a CSDF whose recorded mode
 differs from its option, or two operands of a composition recording
 different modes, refuses with exit 2, naming both, for example:
 
 ```
-csdfparallel: left.csdf records post mode transformer, -post-mode is predicate
+csdfparallel: left.csdf records post mode next-state-func, -post-mode is predicate
 ```
 
 A CSDF recording no mode is in predicate mode, so every existing diagram
 stays as it is. Recording the mode makes it part of the representation
 (P12): a composing tool and the checker cannot read one post in two ways.
 
-An edge names its transformer function; the parser elaborates the name to
-`@apply` (Transformer terms), and every tool writes that expanded
+An edge names its next-state function function; the parser elaborates the name to
+`@apply` (Next-state terms), and every tool writes that expanded
 `@apply(…)` form in the CSDF it outputs, so a reader of the CSDF needs no
 declaration order to read it. The declarations `unchanged` and `copies`
 are directive lines in the style of the existing `CSDF-…` directives
 (docs/SYNTAX.md).
 
-### Transformers
+### Next-state functions
 
-A **transformer** is a post that is a function from the state before the
+A **next-state function** is a post that is a function from the state before the
 step to the list of complete states after it:
 
     T : (x, f) ↦ [x′₁, x′₂, …]
@@ -75,34 +75,34 @@ step to the list of complete states after it:
   is: the diagram, or the local diagram for a promoted family (below);
   f is the valuation of the event's received fields.
 - Each x′ᵢ is a valuation of every state variable of that process, and of
-  the sent fields the transformer gives (Fields, below). Nothing is left
-  out: a variable the step leaves alone is copied by the transformer, and
+  the sent fields the next-state function gives (Fields, below). Nothing is left
+  out: a variable the step leaves alone is copied by the next-state function, and
   a variable meant to take any value of its type is enumerated by the
-  transformer over that type.
+  next-state function over that type.
 - The list is finite. The empty list allows no successor: the step is not
-  taken. A duplicate is one successor. A transformer has no symbolic
-  "any value of T": it enumerates, and a generator or a smaller sample of
+  taken. A duplicate is one successor. A next-state function has no symbolic
+  "any value of T": it enumerates, and an input function or a smaller sample of
   TYPES is the remedy for a large list.
 
 Its meaning is exactly the set it returns:
 
     ⟦T⟧ = { ((x, f), x′) | x′ ∈ T(x, f) }
 
-There is no frame rule: no tool adds a value the transformer did not
-return, and no variable ranges unless the transformer enumerates it.
+There is no frame rule: no tool adds a value the next-state function did not
+return, and no variable ranges unless the next-state function enumerates it.
 
 To enumerate a type, a glue offers a helper returning the values of a type
 of TYPES, as the checker enumerates them today (its samples, where TYPES
 gives a sample): `TypeValues("T")` in csdf/bmc/spec for the Go glue, and
 `type_values("T")` in the Python glue. It is a function of the glue's
-language, usable inside transformers and generators, not a builtin of
+language, usable inside next-state functions and input functions, not a builtin of
 CSDF. TYPES stays the one source of the values of a type: the range of a
-received field no generator gives, the range `TypeValues` returns, and the
+received field no input function gives, the range `TypeValues` returns, and the
 samples of the invariant, lift, definition and symmetry tests. A
-transformer that leaves `z` free over `T` returns one state per value of
+next-state function that leaves `z` free over `T` returns one state per value of
 `TypeValues("T")`.
 
-An author writes a transformer as one glue function per edge, for example
+An author writes a next-state function as one glue function per edge, for example
 in the Go glue
 
 ```go
@@ -116,9 +116,9 @@ func Step(s State, f Fields) []State {
 with the names of the Go glue's own helpers settled when it is
 implemented. No builtin is needed to write one.
 
-### Transformer terms
+### Next-state terms
 
-A post in transformer mode is a **transformer term**. The author writes
+A post in next-state-func mode is a **next-state function term**. The author writes
 only the first form, by naming a glue function on the edge; the others are
 builtins the tools generate when they compose, as the builtins of
 promotion are today, and an author never writes them. Each has one
@@ -142,14 +142,14 @@ What a map holds and what reads it are those of predicate mode
 - In the flat expansion, the one the checker walks, m[k] is the instance
   record 〈s, x〉: its local state and the values of all its local
   variables, as `m' = m ⊕ {id ↦ 〈T〉}` writes it. `@promote` reads x from
-  it and writes 〈target, x′〉 back, so a local transformer sees every
+  it and writes 〈target, x′〉 back, so a local next-state function sees every
   variable of its own instance and nothing of any other.
 - A global term, a guard of a global edge, a sync clause, a constrain, or
-  a controller's transformer, reads an instance only through its
+  a controller's next-state function, reads an instance only through its
   observation obs(s, x) (docs/CLAUSE_DESIGN.md, Semantic ground, What each
   kind of operator must satisfy): the glue receives it as the instance of
   the fields its family observes, with its views (docs/GO_GLUE.md,
-  Values), whether or not the post is a transformer.
+  Values), whether or not the post is a next-state function.
 - k is the instance ID, a received field `?id` of the generated edge, as
   in predicate mode; a generated edge carries `id ∈ dom m` in its guard,
   and a creation `id ∉ dom m`. The terms repeat these conditions in their
@@ -177,9 +177,9 @@ equal when they are at one local state with equal observed fields. This
 is the equality of csdf/bmc/value and of csdfbmc.values, the one `@eq`
 already means. Every join below, and the dropping of duplicates, uses it.
 
-### Composition in transformer mode
+### Composition in next-state-func mode
 
-- **Guard and transformer.** The guard filters: a step from (x, f) is
+- **Guard and next-state function.** The guard filters: a step from (x, f) is
   taken to x′ when the guard holds of (x, f) and x′ ∈ T(x, f). The guard
   reads values before the step only.
 - **Parallel composition.** The two sides' variables are named apart
@@ -187,44 +187,44 @@ already means. Every join below, and the dropping of duplicates, uses it.
   the step of each side. Its successors are the natural join of the two
   lists on the fields both sides give, by the equality above: a pair is
   kept when they agree on every shared sent field. A field one side sends
-  and the other receives is an input of the receiving side's transformer,
+  and the other receives is an input of the receiving side's next-state function,
   given the sender's value; the receiver is then called per value the
   sender returns.
 - **Hiding.** A hidden field that a side sends is projected out of the
   join's result; one that is received ranges over its type, as the ∃ of
   hiding does in predicate mode.
 
-Conjunction of two transformers on one edge of one process does not
+Conjunction of two next-state functions on one edge of one process does not
 arise: an edge has one post. Within one process the only conjunction is
-guard and transformer, a filter.
+guard and next-state function, a filter.
 
 ### Promotion
 
 csdfpromote stays language-neutral: it never parses glue code. With a
-transformer each of its tasks is a change of the inputs and outputs the
+next-state function each of its tasks is a change of the inputs and outputs the
 tools handle:
 
-- **Local view in, local state out.** A local transformer is a function of
+- **Local view in, local state out.** A local next-state function is a function of
   the local diagram's variables and the event's fields, and returns
   complete local states. Promoted, the tools call it on instance id's
-  entry m[id], pass the instance's ID when the transformer asks for it,
+  entry m[id], pass the instance's ID when the next-state function asks for it,
   and write each returned local state into m′[id]. The tracker writes only
   m[id] on that instance's step (docs/CLAUSE_DESIGN.md, the tracker), so
-  every other entry is the tracker's, not the transformer's, and no frame
+  every other entry is the tracker's, not the next-state function's, and no frame
   rule is involved.
-- **Creation.** A creation edge's transformer receives no local state (S₀
+- **Creation.** A creation edge's next-state function receives no local state (S₀
   holds none) and returns complete initial states; the tools insert
   m′[id].
 - **Removal.** The post of a deletion is dropped, as today; the tools
   remove m′[id].
 - **Control state.** `@at` is the tools' own: the position of the instance
-  in P. A transformer never reads or writes it; a guard reads views with
+  in P. A next-state function never reads or writes it; a guard reads views with
   the glue's `at`, as now.
 - **Observation.** A global guard reads what the tracker holds, the
   observation obs(s, v), computed by the tools from the local state.
-- **Sync.** Each local transformer is called on its own instance; their
+- **Sync.** Each local next-state function is called on its own instance; their
   results are joined on the fields they share, as in parallel composition.
-- **Controller.** A hand-written global edge's transformer returns
+- **Controller.** A hand-written global edge's next-state function returns
   complete states of the controller's own variables; the maps are not the
   controller's to write (docs/CLAUSE_DESIGN.md, Semantic ground, What
   each kind of operator must satisfy: a controller cannot write an
@@ -234,16 +234,16 @@ tools handle:
 
 ### Fields
 
-- A **received** field (`c?x`) is an input only. A transformer returning a
+- A **received** field (`c?x`) is an input only. A next-state function returning a
   value for it is refused.
 - A **sent** field (`c!y`) whose y is a state variable sends the value y
   has before the step, the state the guard reads, as in predicate mode,
   where csdfbmc sends a state variable's value before the step
   (csdfbmc/explore.py: `c!y` sends a state variable before the step or a
-  field the step binds). A transformer may
+  field the step binds). A next-state function may
   instead give a sent field's value as an output, beside the state; that
-  field is then determined by the transformer (Q5). A sent field is given
-  one way or the other, never both: a transformer giving a field that
+  field is then determined by the next-state function (Q5). A sent field is given
+  one way or the other, never both: a next-state function giving a field that
   names a state variable is refused.
 
 ### What the optimisations need
@@ -253,9 +253,9 @@ from one of three sources:
 
 1. **The guards**, which stay predicates: their free names are what they
    read (P2), as today.
-2. **A pass of the glue's compiler** over the transformer's code, as an
+2. **A pass of the glue's compiler** over the next-state function's code, as an
    optimising compiler's analyses: the Go glue derives which variables a
-   transformer reads, which it returns unchanged on every path, and which
+   next-state function reads, which it returns unchanged on every path, and which
    it returns as a copy of another. The result is part of the compiled
    code and joins the key of the compile cache, as a lift does
    (docs/GLUE_CAPABILITIES.md, The Go glue).
@@ -263,9 +263,9 @@ from one of three sources:
    the checker on every call it makes: an output differing from what was
    declared stops the check with the violation.
 
-A transformer **writes** a variable when some returned state holds a value
+A next-state function **writes** a variable when some returned state holds a value
 of it different from the one before the step; W is the set of variables it
-may write. W is never read off the transformer's interface, since it
+may write. W is never read off the next-state function's interface, since it
 returns every variable: it is the complement of the variables found or
 declared unchanged. Without a pass or a declaration, W is every variable,
 which is sound and only reduces less. A global term reading a whole map
@@ -274,46 +274,46 @@ finer signature is added only if a measured model needs it.
 
 | Information | Used by | Source | Soundness |
 |---|---|---|---|
-| Q1 reads of a step | POR, cone of influence | the guard's free names, and the transformer's reads from the pass; without a pass every variable | the pass is a proof over the code; the fallback is conservative |
+| Q1 reads of a step | POR, cone of influence | the guard's free names, and the next-state function's reads from the pass; without a pass every variable | the pass is a proof over the code; the fallback is conservative |
 | Q1 writes W | POR, cone of influence | the pass, or `unchanged` declared | a declaration is checked on every call |
-| Q1 at entry granularity | POR, an instance moving alone | promotion: a local transformer is given m[id] only and its result is written to m′[id] | by construction |
+| Q1 at entry granularity | POR, an instance moving alone | promotion: a local next-state function is given m[id] only and its result is written to m′[id] | by construction |
 | Q1 copies (`x′` is `y`) | cone of influence (the copy exception) | the pass, or `copies` declared | a declaration is checked on every call; without one y stays in the cone |
-| Q2 invariance under permutation of IDs | symmetry | the `symmetric` request of protocol 3 for the transformer; for Go, a compile pass refusing ID literals, orderings of IDs, sorting and min/max over them, as csdfbmc.formal does for Python | see below |
+| Q2 invariance under permutation of IDs | symmetry | the `symmetric` request of protocol 3 for the next-state function; for Go, a compile pass refusing ID literals, orderings of IDs, sorting and min/max over them, as csdfbmc.formal does for Python | see below |
 | Q3 the maps a step depends on | restriction | as Q1 reads | as Q1 |
 | Q4 the types of values | bounded checking | the declared types of the variables and fields | see below |
-| Q5 determined values | computing instead of enumerating | every value a transformer returns is determined | by definition |
+| Q5 determined values | computing instead of enumerating | every value a next-state function returns is determined | by definition |
 | Q6 reads of each conjunct of a guard | pruning early | the guard's free names | as today |
 
 Partial-order reduction needs the reads of the guards as well as the
-transformer's, since a guard decides whether the step is enabled: an edge
-moves an instance alone only when its guard and its transformer read and
+next-state function's, since a guard decides whether the step is enabled: an edge
+moves an instance alone only when its guard and its next-state function read and
 write no more than that instance and the fields it receives.
 
-**Types (Q4).** Every value a transformer returns must be of its
+**Types (Q4).** Every value a next-state function returns must be of its
 variable's or field's type. A value outside the type is a precondition
 breach, and the checker stops with an error naming the edge, the
-transformer and the value, rather than dropping the state: dropping would
-hide a fault of the transformer as a step not taken.
+next-state function and the value, rather than dropping the state: dropping would
+hide a fault of the next-state function as a step not taken.
 
-**Symmetry (Q2).** Declaring a type SYMMETRIC while a transformer tells two
+**Symmetry (Q2).** Declaring a type SYMMETRIC while a next-state function tells two
 of its IDs apart breaches the precondition, and the result is then
 implementation-defined. The checker refuses the declaration where the
-`symmetric` answer or the compile pass shows a transformer telling IDs
+`symmetric` answer or the compile pass shows a next-state function telling IDs
 apart, and otherwise tests it when it starts, by renaming sample inputs and
 comparing the outputs renamed; that test catches what it can and is no
 proof.
 
-These follow the README precondition: a transformer is pure and raises
+These follow the README precondition: a next-state function is pure and raises
 nothing; a breach has an implementation-defined result, and the checks
 above catch what they can. Reading an entry a map does not have, or a field
 an instance does not observe at its state, is no error, as in a clause
-(docs/CLAUSE_DESIGN.md, Missing): the transformer returns the empty list
+(docs/CLAUSE_DESIGN.md, Missing): the next-state function returns the empty list
 for that input, so the step is not taken, as a clause reading it is
 false.
 
 ### Protocol
 
-A transformer is asked with one optional request of protocol 3, answered
+A next-state function is asked with one optional request of protocol 3, answered
 by a glue whose hello supports it:
 
 ```
@@ -324,8 +324,8 @@ by a glue whose hello supports it:
 `values` gives, per call, the state variables of the process in the order
 of its declaration, then the received fields of the event in order. A
 result is, per call, the list of complete states after the step, each
-the state variables in that order, then the sent fields the transformer
-gives in order. The Go glue compiles transformers in process and makes no
+the state variables in that order, then the sent fields the next-state function
+gives in order. The Go glue compiles next-state functions in process and makes no
 request (docs/GO_GLUE.md, Compilation). An optional request
 `{"op": "analysis", "edge": NAME}` → `{"reads": [INDEX, ...],
 "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}` gives the
@@ -333,7 +333,7 @@ result of the glue's pass; the Go glue answers it at compile time.
 
 ### Proofs
 
-The meaning stays a set of pairs of valuations. For proofs a transformer is
+The meaning stays a set of pairs of valuations. For proofs a next-state function is
 declared as a function to sets of states, and the post as membership:
 
 | Target | Declaration | The post |
@@ -349,29 +349,29 @@ while the checker sees the finite list the glue returns. The agreement
 test of definitions compares, per sample before the step, the list the
 glue returns with the set the definition allows, cut to the samples of
 TYPES (docs/GLUE_CAPABILITIES.md, Agreement with evaluation). The other
-transformer terms are defined in the skeleton as sets built from these:
+next-state terms are defined in the skeleton as sets built from these:
 `@join` as the pairs whose second components agree on the shared sent
 fields, `sᵢ = tⱼ`, `@hide` by projection or by a union over the type,
 `@promote`, `@create` and `@remove` by the map builtins already defined
 there (@update, @frame).
 
 
-Received-field generators
--------------------------
+Input functions
+---------------
 
 **Pending the maintainer's decision.** This section is a proposal only.
 
 Measured on a large model, almost all of the checker's work is
 enumerating the values of received fields over their types and filtering
-them by the guards; enumerating posts is under 1%. Transformers do not
+them by the guards; enumerating posts is under 1%. Next-state functions do not
 touch that cost.
 
-A **generator** is a glue function of an edge from the state before the
+A **input function** is a glue function of an edge from the state before the
 step to the list of valuations of some of the edge's received fields:
 
     G : x ↦ [f₁, f₂, …]
 
-- A generator may be given only for a received field no other process
+- A input function may be given only for a received field no other process
   sends: an input from the environment. The condition is checked on the
   composed model, the one the checker walks, since whether another process
   sends a field is known only after composition. A field another process
@@ -382,20 +382,20 @@ step to the list of valuations of some of the edge's received fields:
   which the guard holds. What G returns is part of the model's meaning,
   not an optimisation: returning fewer valuations than the guard allows is
   an abstraction the author chooses, as the samples of TYPES are.
-- A received field no generator gives ranges over its type of TYPES, as
-  today; the valuations of a generator and those ranges are combined by
+- A received field no input function gives ranges over its type of TYPES, as
+  today; the valuations of an input function and those ranges are combined by
   product.
-- Two generators of one step, from two sides of a composition or two
+- Two input functions of one step, from two sides of a composition or two
   instances of a sync, are joined on the fields both give, with the
   equality above; a field one side sends and the other generates is
   joined the same way.
 - Its meaning is a guard: the edge's guard conjoined with "f is among
-  G(x)". A prover receives it as membership in a set, as a transformer.
+  G(x)". A prover receives it as membership in a set, as a next-state function.
 - A value outside its field's type is a precondition breach, as for Q4.
 
-Questions to decide with it: whether a generator is allowed in predicate
+Questions to decide with it: whether an input function is allowed in predicate
 mode too, being a guard; whether the checker tests on samples that a
-generator returns every valuation the guard allows, to catch an accidental
+input function returns every valuation the guard allows, to catch an accidental
 narrowing; and whether it is a separate request or a part of
 `transform`.
 
@@ -406,30 +406,30 @@ Consequences
 - **Existing diagrams.** Unchanged: predicate mode is the default and a
   CSDF recording no mode is in it. Predicate posts keep their meaning
   exactly.
-- **No mixing.** A model is all predicate posts or all transformer posts;
+- **No mixing.** A model is all predicate posts or all next-state function posts;
   a tool refuses a mismatch between its option and a recorded mode, or
   between operands.
 - **Version.** The option, the directive and the requests are additions
   with a default that keeps every existing result: a minor release. An
   older tool ignores the directive as a comment and would read a
-  transformer-mode CSDF wrongly, a break of forward compatibility, which is
+  next-state-func-mode CSDF wrongly, a break of forward compatibility, which is
   minor too. `@eq` and `@in` are deprecated as an author's spelling
-  first, since transformers replace them; the builtins the tools generate
-  (`@at`, `@update`, `@frame`, `@empty`, the transformer terms) remain.
+  first, since next-state functions replace them; the builtins the tools generate
+  (`@at`, `@update`, `@frame`, `@empty`, the next-state terms) remain.
   Deprecating is a warning, a minor release; removing is a major one.
 - **Join cycles.** `@join` refuses two terms each receiving a field the
   other gives. Predicate mode has no such restriction, since a conjunction
-  of predicates has no direction; it is a restriction of transformer mode
+  of predicates has no direction; it is a restriction of next-state-func mode
   only.
-- **Lift.** Lifting atoms to builtins is paused. A transformer needs no
+- **Lift.** Lifting atoms to builtins is paused. A next-state function needs no
   lift to be determined.
 - **Tools.** Each tool gains the mode; csdfbmc and the Go walk call
-  transformers and join; POR, cone and symmetry read the guards' free names
+  next-state functions and join; POR, cone and symmetry read the guards' free names
   and the pass or the declarations. csdfpromote passes and writes back
   entries and reads no glue code.
-- **Proof skeletons.** Transformers become function constants to sets; the
+- **Proof skeletons.** Next-state functions become function constants to sets; the
   rest of the skeleton is unchanged.
-- **Cost for authors.** A transformer copies every variable it leaves
+- **Cost for authors.** A next-state function copies every variable it leaves
   alone, and enumerates every variable it leaves free; the glue's helpers
   are to make both short.
 
@@ -437,7 +437,7 @@ Consequences
 Open questions
 --------------
 
-1. **Grammar.** The exact grammar of an edge naming its transformer and of
+1. **Grammar.** The exact grammar of an edge naming its next-state function and of
    the `unchanged` and `copies` directive lines (docs/SYNTAX.md).
-2. **Received-field generators.** The whole section is pending the
+2. **Input functions.** The whole section is pending the
    maintainer's decision, with the questions it lists.
