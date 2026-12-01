@@ -147,7 +147,7 @@ func newBuilder(d *state.Diagram, f frame) *builder {
 			notes++
 			b.noteIDs[n] = fmt.Sprintf("note%04d", notes)
 			at := n.Scope
-			if n.Of != nil {
+			if n.Kind() == state.NoteOfState {
 				at = n.Of.Scope
 			}
 			b.notesOf[at] = append(b.notesOf[at], n)
@@ -313,11 +313,11 @@ func (b *builder) scope(s *state.Scope) placed {
 	}
 	var floating, sided []*state.Note
 	for _, n := range b.notesOf[s] {
-		if n.Of == nil && n.Side != "" {
+		switch n.Kind() {
+		case state.NoteAtDiagramSide:
 			sided = append(sided, n)
 			continue
-		}
-		if n.Of == nil {
+		case state.NoteNamed:
 			floating = append(floating, n)
 			continue
 		}
