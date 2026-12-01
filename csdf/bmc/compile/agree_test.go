@@ -3,6 +3,7 @@ package compile
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -207,6 +208,59 @@ func TestTheExecutableFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
 					t.Errorf("text (-csdfbmc +the executable):\n%s", d)
 				}
 			})
+		}
+	}
+}
+
+// spareDir is a diagram whose atom takes the min of a count a definition
+// computes of an ID, in Go (diagram.json, defs/, module/) and in Python
+// (diagram_python.json, defs.py, checks.py).
+const spareDir = "testdata/spare"
+
+func TestSymmetryFindsWhatTheUnreducedWalkFindsOfACountADefinitionComputes(t *testing.T) {
+	// Setup
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	diagram := filepath.Join(spareDir, "diagram.json")
+	data, err := os.ReadFile(diagram)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exe, err := builder(t, filepath.Join(cacheRoot, "spare")).Build(Inputs{Diagram: data, File: diagram,
+		Defs: filepath.Join(spareDir, "defs"), Module: filepath.Join(spareDir, "module")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join("csdf/bmc/compile", spareDir)
+	csdfbmc := func(more ...string) *exec.Cmd {
+		cmd := exec.Command(python, slices.Concat([]string{"-E", "-s", "-B", "-m", "csdfbmc", filepath.Join(dir, "diagram_python.json"),
+			filepath.Join(dir, "checks.py"), "--evaluator-module", "csdfbmc.python_glue " + filepath.Join(dir, "defs.py"), "--json"}, more)...)
+		cmd.Dir = "../../.."
+		return cmd
+	}
+	findings := func(v verdict) verdict {
+		v.States, v.Reductions = 0, nil
+		return v.compacted(t)
+	}
+
+	// Execute
+	walks := map[string]verdict{
+		"Go unreduced":     verdictOf(t, exec.Command(exe, diagram, "--json")),
+		"Go symmetry":      verdictOf(t, exec.Command(exe, diagram, "--json", "--symmetry")),
+		"Python unreduced": verdictOf(t, csdfbmc()),
+		"Python symmetry":  verdictOf(t, csdfbmc("--symmetry")),
+	}
+
+	// Assert
+	want := findings(walks["Go unreduced"])
+	for name, v := range walks {
+		if strings.HasSuffix(name, "symmetry") && !slices.Equal(v.Reductions, []string{"symmetry"}) {
+			t.Errorf("%s was reduced by %v", name, v.Reductions)
+		}
+		if d := cmp.Diff(want, findings(v)); d != "" {
+			t.Errorf("(-Go unreduced +%s):\n%s", name, d)
 		}
 	}
 }

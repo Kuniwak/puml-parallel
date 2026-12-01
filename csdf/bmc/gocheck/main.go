@@ -117,7 +117,7 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 	}
 	opts := explore.Options{MaxStates: o.maxStates, Env: o.env, Cone: o.cone, POR: o.por}
 	if o.symmetry {
-		opts.Symmetry = &explore.Symmetry{TellsApart: inprocess.AtomTellsApart, ModuleTellsApart: module.TellsApart}
+		opts.Symmetry = &explore.Symmetry{TellsApart: module.AtomTellsApart, ModuleTellsApart: module.TellsApart}
 	}
 	r, err := inprocess.Walk(data, atoms, module, opts)
 	if err != nil {

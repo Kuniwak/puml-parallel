@@ -37,7 +37,7 @@ func TestAtomTellsApartReadsTheAtomAsGo(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			// Execute
-			why, err := AtomTellsApart(tc.atom, tc.params, tc.maps, [][]string{{"a", "b"}})
+			why, err := Module{}.AtomTellsApart(tc.atom, tc.params, tc.maps, [][]string{{"a", "b"}})
 
 			// Assert
 			if err != nil {
@@ -74,6 +74,54 @@ var first = Str("a")
 
 			// Execute
 			why, err := m.TellsApart([]string{"i"}, nil, [][]string{{"a", "b"}})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if why != tc.want {
+				t.Errorf("got %q, want %q", why, tc.want)
+			}
+		})
+	}
+}
+
+func TestTellsApartReadsTheDefinitionsCalled(t *testing.T) {
+	const defs = `package defs
+
+func Spare(i *value.Value) *value.Value { return Int(int64(Len(i))) }
+
+func Code(i *value.Value) *value.Value { return Int(int64(i.Str()[0])) }
+`
+	const told = "Code tells the IDs apart: %s is read by what tells an ID by its spelling, code or hash, so the IDs are not interchangeable"
+	m := Module{Defs: []Source{{Path: "defs.go", Text: defs}}}
+	tests := map[string]struct {
+		tellsApart func() (string, error)
+		want       string
+	}{
+		"an atom ordering what a definition counts": {
+			tellsApart: func() (string, error) {
+				return m.AtomTellsApart(guard("Lt(Spare(", "), Int(3))"), []int{0}, nil, [][]string{{"a", "b"}})
+			},
+		},
+		"an atom calling a definition that reads the code of an ID": {
+			tellsApart: func() (string, error) {
+				return m.AtomTellsApart(guard("Eq(Code(", "), Int(97))"), []int{0}, nil, [][]string{{"a", "b"}})
+			},
+			want: strings.Replace(told, "%s", "i", 1),
+		},
+		"a module calling a definition that reads the code of an ID": {
+			tellsApart: func() (string, error) {
+				src := "package module\n\nvar low = func(b glue.Binding) bool { return Eq(defs.Code(b[\"i\"]), Int(97)) }\n"
+				return Module{Sources: []Source{{Path: "m.go", Text: src}}, Defs: m.Defs}.TellsApart([]string{"i"}, nil, [][]string{{"a", "b"}})
+			},
+			want: "m.go:3: " + strings.Replace(told, "%s", "i", 1),
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			why, err := tc.tellsApart()
 
 			// Assert
 			if err != nil {
