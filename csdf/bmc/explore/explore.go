@@ -292,7 +292,10 @@ func (w *walk) run() (*Result, error) {
 	return &w.result, nil
 }
 
-// met says whether the walk met s already.
+// met says whether the walk met s already: the cycle proviso of
+// partial-order reduction asks it, and it must answer for the whole walk,
+// every state any expansion added, even when the states met are kept in
+// shards.
 func (w *walk) met(s value.State) bool {
 	_, ok := w.visited.Find(s)
 	return ok

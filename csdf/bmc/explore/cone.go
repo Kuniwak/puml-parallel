@@ -17,11 +17,20 @@ import (
 // before the step, except a copy @eq(x', y) of a variable y into a variable
 // x' no other conjunct of the post gives a value: y is kept only when x is.
 
+// Reduction is a reduction of the walk that needs to know what the
+// properties read.
+type Reduction string
+
+const (
+	ReductionCone Reduction = "the cone of influence"
+	ReductionPOR  Reduction = "partial-order reduction"
+)
+
 // UnknownReadsError is a property whose reads cannot be told, an
 // invariant or a ghost update that reads any name, which a reduction
 // needs to know.
 type UnknownReadsError struct {
-	Reduction string // "the cone of influence" or "partial-order reduction"
+	Reduction Reduction
 	Property  string // the invariant or the ghost update, as a message names it
 }
 
@@ -31,7 +40,7 @@ func (e *UnknownReadsError) Error() string {
 
 // propertyReads are the names the invariants and the ghost updates of
 // checks read.
-func propertyReads(checks glue.Checks, reduction string) (map[string]bool, error) {
+func propertyReads(checks glue.Checks, reduction Reduction) (map[string]bool, error) {
 	out := map[string]bool{}
 	add := func(property string, names *[]string) error {
 		if names == nil {
@@ -65,7 +74,7 @@ func propertyReads(checks glue.Checks, reduction string) (map[string]bool, error
 // leftOut are the state variables of m outside the cone of influence, in
 // the order of the states that hold them and of their declarations.
 func leftOut(m *Model, checks glue.Checks) ([]string, error) {
-	kept, err := propertyReads(checks, "the cone of influence")
+	kept, err := propertyReads(checks, ReductionCone)
 	if err != nil {
 		return nil, err
 	}

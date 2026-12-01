@@ -22,31 +22,38 @@ import (
 // and no ghost update reads m. The transitions of one instance are taken
 // alone when none leads to a state already met or to the state itself.
 
-// partialOrder chooses the ample sets of the states of m.
+// partialOrder chooses the ample sets of the states of m. It is made
+// whole by newPartialOrder and never changed after, so the expansions of
+// states may share it.
 type partialOrder struct {
 	m           *Model
-	reads       map[string]bool // what the invariants and the ghost updates read
-	updated     map[string]bool // the events that update a ghost
-	independent map[string]map[string]map[int]string
+	reads       map[string]bool                      // what the invariants and the ghost updates read
+	updated     map[string]bool                      // the events that update a ghost
+	independent map[string]map[string]map[int]string // control state -> independentAt
 }
 
 func newPartialOrder(m *Model, checks glue.Checks) (*partialOrder, error) {
-	reads, err := propertyReads(checks, "partial-order reduction")
+	reads, err := propertyReads(checks, ReductionPOR)
 	if err != nil {
 		return nil, err
 	}
-	return &partialOrder{m: m, reads: reads, updated: ghostEvents(checks), independent: map[string]map[string]map[int]string{}}, nil
+	po := &partialOrder{m: m, reads: reads, updated: ghostEvents(checks), independent: map[string]map[string]map[int]string{}}
+	for _, g := range m.states {
+		po.independent[g] = po.independentOf(g)
+	}
+	return po, nil
 }
 
 // independentAt are the maps whose instances move independently in the
 // control state g, each with the edges that move it, by their index, and
 // their key field.
 func (po *partialOrder) independentAt(g string) map[string]map[int]string {
-	if out, ok := po.independent[g]; ok {
-		return out
-	}
+	return po.independent[g]
+}
+
+// independentOf computes independentAt(g).
+func (po *partialOrder) independentOf(g string) map[string]map[int]string {
 	out := map[string]map[int]string{}
-	po.independent[g] = out
 	edges := po.m.out[g]
 	for _, i := range edges {
 		if e := &po.m.edges[i]; e.dst != g || e.channel == core.Tau {
