@@ -1,0 +1,13 @@
+@startuml MANY
+' A promoted diagram of many local edges: its list of transitions is too
+' long for its groups to start open.
+state "running" as running {
+  running : items ; Id ⇸ Item
+
+  state "items : (id : Id) ⇸ Item" as runningItems <<promote>> {
+    !include many_item.puml
+  }
+}
+
+[*] --> running
+@enduml

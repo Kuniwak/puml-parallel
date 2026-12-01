@@ -235,6 +235,51 @@ for (const [name, checker, settled, count, group, button] of [
   });
 }
 
+// A promoted diagram of 21 local edges, one item at each state its edges
+// leave but the first: too many transitions for its groups to start open.
+const MANY = ["tools/replweb/testdata/many.puml", "many.svg"];
+const MANY_START = [{ params: {}, values: [{ i1: { at: "itemB", fields: {} }, i2: { at: "itemC", fields: {} } }] }];
+
+// openedMany is the page of MANY after its start values, asked by
+// checker, with its outer group opened by the user, and the inner groups
+// it shows, none of them open yet.
+async function openedMany(checker) {
+  const page = await Page.open(...MANY, {
+    args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"],
+    beforeParse: fakeChecker({ initial: MANY_START, ...checker }),
+  });
+  await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
+  page.byId("suggestion-0").click();
+  const outer = () => page.doc.querySelector("[data-part=controls] .groups > details.group");
+  await waitFor(() => outer(), "the list of transitions", { window: page.window });
+  outer().open = true;
+  const inner = () => [...outer().querySelectorAll(":scope > .group-body > details.group")];
+  await waitFor(() => inner().length > 0, "the inner groups", { window: page.window });
+  return { page, inner: inner() };
+}
+
+test("a closed group the user opens while the checker answers says in its summary what its buttons say", async () => {
+  // Setup
+  const { page, inner } = await openedMany({ next: [], delayMs: 20 });
+  assert.equal(inner.length, 21);
+  assert.equal(inner.some((g) => g.open), false);
+  const group = inner[inner.length - 1];
+  const count = () => group.querySelector(":scope > summary .count").textContent;
+  assert.match(count(), /^…\/1$/);
+
+  // Execute
+  group.open = true;
+  await waitFor(() => group.querySelector("button.choice"), "the transitions of the group", { window: page.window });
+
+  // Assert
+  const agree = () => count().startsWith("…") === group.querySelector("button.choice").classList.contains("checking");
+  for (;;) {
+    assert.ok(agree(), count() + " " + group.querySelector("button.choice").className);
+    if (count() === "0/1") break;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+});
+
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
   args: ["-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
 }];

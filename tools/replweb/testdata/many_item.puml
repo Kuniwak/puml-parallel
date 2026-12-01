@@ -1,0 +1,28 @@
+@startuml ITEM
+' One item: brought in at b by an A, then moved between b and c.
+state "a" as itemA
+state "b" as itemB
+state "c" as itemC
+[*] --> itemA
+itemA --> itemB : A1
+itemA --> itemB : A2
+itemA --> itemB : A3
+itemA --> itemB : A4
+itemA --> itemB : A5
+itemA --> itemB : A6
+itemA --> itemB : A7
+itemB --> itemC : B1
+itemB --> itemC : B2
+itemB --> itemC : B3
+itemB --> itemC : B4
+itemB --> itemC : B5
+itemB --> itemC : B6
+itemB --> itemC : B7
+itemC --> itemB : C1
+itemC --> itemB : C2
+itemC --> itemB : C3
+itemC --> itemB : C4
+itemC --> itemB : C5
+itemC --> itemB : C6
+itemC --> itemB : C7
+@enduml
