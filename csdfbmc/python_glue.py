@@ -92,8 +92,10 @@ class Glue:
     def inputs(self, function: str, values: list) -> list[list]:
         """The valuations the input function of the definitions named
         function returns of values, the state before the step."""
+        if function in FORMAL_GLOBALS:
+            raise ValueError(f"{function} is a builtin of the glue, not an input function of the definitions; give the input function another name")
         f = self.globals.get(function)
-        if not callable(f) or function in FORMAL_GLOBALS:
+        if not callable(f):
             raise ValueError(f"no input function {function} among the definitions; define it in a module of the glue's arguments")
         return [[freeze(v) for v in valuation] for valuation in f(*values)]
 

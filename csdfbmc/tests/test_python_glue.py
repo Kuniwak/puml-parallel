@@ -197,15 +197,21 @@ class InputsTest(unittest.TestCase):
         self.assertEqual({"results": [[[3, 0], [1, 1]], [[0, 0], [0, 1]]]}, answer)
 
     def test_a_name_that_is_no_function_of_the_definitions_is_an_error(self):
-        # Setup
-        handle = evaluator([])
-        handle({"op": "hello", "protocol": 3})
+        tests = {
+            "a name nothing defines": ("Jobs", "no input function Jobs among the definitions"),
+            "a builtin of the glue": ("len", "len is a builtin of the glue, not an input function of the definitions; give the input function another name"),
+        }
+        for name, (function, said) in tests.items():
+            with self.subTest(name):
+                # Setup
+                handle = evaluator([])
+                handle({"op": "hello", "protocol": 3})
 
-        # Execute
-        answer = handle({"op": "inputs", "function": "Jobs", "values": [[1]]})
+                # Execute
+                answer = handle({"op": "inputs", "function": function, "values": [[1]]})
 
-        # Assert
-        self.assertIn("no input function Jobs among the definitions", answer.get("error", ""))
+                # Assert
+                self.assertIn(said, answer.get("error", ""))
 
 
 class DefinitionsTest(unittest.TestCase):
