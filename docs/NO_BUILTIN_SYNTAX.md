@@ -293,9 +293,17 @@ The constants are the construct table's spellings of the prover
 string of the prover, the rest of a construct's arguments one list (`[$k]`
 for `frame`), holes and pairs of holes lists, a FORM in parentheses, and a
 literal the skeleton's val constructor (`(ValInt 0)`, `(Val.ValInt 0)`);
-a conjunction is joined by the prover's (`\<and>`, `∧`), its atoms in
-parentheses. A marker in a prover-language CSDF stands as an atom of the
-diagram, so the CSDF escapes a `∧` within it (`\∧`) as in any atom.
+each with one spelling: a string of Isabelle is `''TEXT''` only for
+printable ASCII holding no quote or backslash and otherwise only the list
+of its UTF-8 bytes (`[CHR 0xE9, …]`), a string of Lean escapes only `\"`,
+`\\` and a control character (`\xhh`), and lift refuses any other spelling.
+A conjunction of markers is the CSDF's ` ∧ ` between atoms, each marker an
+atom of its own; the prover's conjunction (`\<and>`, `∧`) joins only
+within a FORM argument, its atoms in parentheses, and at the top of an
+atom holding a marker it is an error. The CSDF escapes a Lean `∧` within an
+atom (`\∧`) as in any atom. Every application of a `csdf_` constant, under
+another connective or as an argument too, is checked for the shape of its
+construct; where it stands decides only whether it is lifted.
 
 It renders every construct so, and lifts exactly these applications back,
 under the round trip of Soundness. The prefix `csdf_` is reserved in the

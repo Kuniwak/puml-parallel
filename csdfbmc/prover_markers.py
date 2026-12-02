@@ -16,26 +16,37 @@ its arguments in the order of the construct, separated by spaces:
 For example in Isabelle
 
     csdf_at $m [''Busy'', ''Done'']
-    csdf_eq $n' (ValInt 0) \\<and> ($n > 0)
+    csdf_hide (csdf_eq $n' (ValInt 0) \\<and> ($n > 0)) $n
 
 A literal is written by the skeleton's val constructors as the obligations
 spell it (csdf/obligationir/isabelle, csdf/obligationir/lean): an integer,
 a float of its canonical parts, a string, a truth value, an array or an
-object of literals. A string of Isabelle is ''TEXT'' when TEXT is printable
-ASCII holding no quote or backslash, else the list of its UTF-8 bytes,
-[CHR 0x41, ...], the same term. A conjunction is joined by the prover's
-conjunction; an atom in it is written in parentheses.
+object of literals; NaN and the infinities have none.
 
-lift reads an atom as markers only when the reserved prefix csdf_ names a
-construct, the text is a conjunction of operands at its top level, and an
-operand is an application of the exact shape of its construct; a csdf_
-constant of no construct, or an application of the wrong shape, is an
-error. Text holding no csdf_ constant, or holding one only under another
-connective, is an opaque atom.
+A string has one spelling. In Isabelle it is ''TEXT'' when TEXT is
+printable ASCII holding no quote or backslash, and otherwise only the list
+of its UTF-8 bytes, [CHR 0xE9, ...] (two upper-case hexadecimal digits);
+''鍵'' and [CHR 0x41] are errors. In Lean it is "TEXT" escaping only \\" ,
+\\\\ and a control character as \\xhh (two lower-case digits); any other
+escape is an error.
+
+A conjunction has one spelling too. At the top of an atom it is the CSDF's
+∧ between atoms, each marker an atom of its own; the prover's conjunction
+(\\<and>, ∧) joins only within a FORM argument, an atom in it in
+parentheses. A prover conjunction at the top of an atom holding a marker is
+an error, and render refuses a conjunction at the top.
+
+Every application of a csdf_ constant, wherever it stands (under another
+connective, as an argument), has to be of a construct and of its exact
+shape, or lift is an error. Where it stands decides only whether it is
+lifted: an atom is a marker when it is one application, and text holding
+none, or holding them only under another connective or as arguments, is
+an opaque atom.
 """
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -101,6 +112,9 @@ class Markers:
 
     def render(self, form: dict, primed: list[bool]) -> dict:
         """The atom spelling form, its arguments primed as primed says."""
+        if _only_key(form) == "and":
+            raise ValueError("a conjunction at the top of an atom is the CSDF's ∧ between atoms, not the prover's: "
+                             "render each conjunct as an atom of its own")
         seq = self._top(form)
         text, holes = _unflatten(seq)
         if any(not 0 <= h < len(primed) for h in holes):
@@ -193,14 +207,14 @@ class Markers:
 
     def _string(self, s: str) -> str:
         if self.prover == "isabelle":
-            if all(" " <= ch <= "~" and ch not in "'\\" for ch in s):
+            if _isabelle_quotable(s):
                 return f"''{s}''"
             return "[" + ", ".join(f"CHR 0x{b:02X}" for b in s.encode("utf-8")) + "]"
         out = ['"']
         for ch in s:
             if ch in '"\\':
                 out.append("\\" + ch)
-            elif ord(ch) < 0x20 or ord(ch) == 0x7f:
+            elif _escaped(ch):
                 out.append(f"\\x{ord(ch):02x}")
             else:
                 out.append(ch)
@@ -229,13 +243,23 @@ class Markers:
                                   f"{self.prover} markers: the constants are {', '.join(sorted(self.by_spelling))}")
         try:
             _check_balanced(tokens)
-            if any(t.kind in ("id", "op") and t.value in self.s.looser for t in _top_level(tokens)):
-                return None
             lifter = _Lifter(self, seq, tokens, primed)
-            operands = lifter.conjuncts(0, len(tokens))
-            if not any(lifter.starts_marker(a, b) for a, b in operands):
+            # Every application of a reserved constant has the shape of its
+            # construct, wherever it stands; where it stands only decides
+            # whether it is lifted.
+            for k, t in enumerate(tokens):
+                if t.kind == "id" and t.value.startswith(PREFIX):
+                    lifter.construct(k, lifter.application_end(k))
+            top = _top_level(tokens)
+            if any(t.kind == "op" and t.value == self.s.conjunction for t in top):
+                raise MarkerError(f"joins its markers by {self.s.conjunction} at its top: a conjunction of markers "
+                                  f"is the CSDF's ∧ between atoms, and {self.s.conjunction} joins only within a FORM "
+                                  f"argument")
+            if any(t.kind in ("id", "op") and t.value in self.s.looser for t in top):
                 return None
-            return lifter.expr(0, len(tokens))
+            if not lifter.starts_marker(0) or lifter.application_end(0) != len(tokens):
+                return None
+            return lifter.construct(0, len(tokens))
         except MarkerError as e:
             raise MarkerError(f"the atom {_shown(seq)!r} {e}") from None
 
@@ -260,7 +284,12 @@ class Markers:
                     j += 1
                 if j >= n:
                     raise MarkerError("holds an unclosed string")
-                tokens.append(_Token("string", "".join(seq[i + 2:j]), i, j + 2))
+                text = "".join(seq[i + 2:j])
+                if not _isabelle_quotable(text):
+                    raise MarkerError(f"holds the string ''{text}'', which the markers write as the list of its "
+                                      f"bytes, [CHR 0x.., ...]: only printable ASCII but quotes and backslashes "
+                                      f"is written in quotes")
+                tokens.append(_Token("string", text, i, j + 2))
                 i = j + 2
             elif self.prover == "lean" and x == '"':
                 j, chars = i + 1, []
@@ -269,13 +298,19 @@ class Markers:
                         raise MarkerError("holds a hole in a string")
                     if seq[j] == "\\":
                         esc = _at(seq, j + 1)
-                        if esc == "x":
-                            chars.append(chr(int("".join(seq[j + 2:j + 4]), 16)))
+                        if esc in ('"', "\\"):
+                            chars.append(esc)
+                            j += 2
+                            continue
+                        hexa = "".join(x for x in seq[j + 2:j + 4] if isinstance(x, str))
+                        if esc == "x" and re.fullmatch(r"[0-9a-f]{2}", hexa) and _escaped(chr(int(hexa, 16))):
+                            chars.append(chr(int(hexa, 16)))
                             j += 4
                             continue
-                        chars.append({"n": "\n", "t": "\t"}.get(esc, esc))
-                        j += 2
-                        continue
+                        raise MarkerError("holds an escape the markers do not write: a string escapes only "
+                                          "\\\", \\\\ and a control character as \\xhh")
+                    if _escaped(seq[j]):
+                        raise MarkerError("holds a control character unescaped in a string")
                     chars.append(seq[j])
                     j += 1
                 if j >= n:
@@ -332,8 +367,22 @@ class _Lifter:
             raise MarkerError("holds a conjunction of an empty operand")
         return out
 
-    def starts_marker(self, a: int, b: int) -> bool:
+    def starts_marker(self, a: int) -> bool:
         return self.t[a].kind == "id" and self.t[a].value.startswith(PREFIX)
+
+    def application_end(self, k: int) -> int:
+        """The end of the application of the constant at k: its arguments
+        run to a closing bracket, a comma or an operator."""
+        j = k + 1
+        while j < len(self.t):
+            tok = self.t[j]
+            if tok.kind == "punct" and tok.value in "([":
+                j = self.closing(j) + 1
+            elif tok.kind in ("punct", "op"):
+                return j
+            else:
+                j += 1
+        return j
 
     def expr(self, a: int, b: int) -> dict:
         operands = self.conjuncts(a, b)
@@ -342,11 +391,11 @@ class _Lifter:
         return {"and": [self.operand(x, y) for x, y in operands]}
 
     def operand(self, a: int, b: int) -> dict:
-        if self.starts_marker(a, b):
+        if self.starts_marker(a):
             return self.construct(a, b)
         if self.enclosed(a, b):
             inner = self.conjuncts(a + 1, b - 1)
-            if any(self.starts_marker(x, y) for x, y in inner):
+            if any(self.starts_marker(x) for x, y in inner):
                 return self.expr(a + 1, b - 1)
             return {"atom": self.atom(a + 1, b - 1)}
         return {"atom": self.atom(a, b)}
@@ -594,17 +643,31 @@ class _Values:
         def byte():
             self.take("id", "CHR")
             n = self.take("num").value
-            if not (len(n) == 4 and n.startswith("0x")):
-                raise _NotValue()
+            if not re.fullmatch(r"0x[0-9A-F]{2}", n):
+                raise MarkerError(f"holds CHR {n}, which the markers write as CHR 0xHH")
             return int(n[2:], 16)
         try:
-            return bytes(self.sequence(byte)).decode("utf-8")
+            text = bytes(self.sequence(byte)).decode("utf-8")
         except UnicodeDecodeError:
-            raise _NotValue() from None
+            raise MarkerError("holds a list of bytes that is no UTF-8") from None
+        if _isabelle_quotable(text):
+            raise MarkerError(f"holds the string {text!r} as a list of bytes, which the markers write in quotes")
+        return text
 
 
 class _NotValue(Exception):
     pass
+
+
+def _isabelle_quotable(s: str) -> bool:
+    """Whether s is written as ''s'' in Isabelle: printable ASCII but quotes
+    and backslashes."""
+    return all(" " <= ch <= "~" and ch not in "'\\" for ch in s)
+
+
+def _escaped(ch: str) -> bool:
+    """Whether a Lean string writes ch as \\xhh: a control character."""
+    return ord(ch) < 0x20 or ord(ch) == 0x7f
 
 
 def _top_level(tokens: list[_Token]) -> list[_Token]:

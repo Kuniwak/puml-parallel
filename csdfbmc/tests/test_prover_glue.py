@@ -98,12 +98,14 @@ class ProverRenderingTest(unittest.TestCase):
                                                atom(["csdf_at ", " [''Busy'', ''Done'']"], [0], [False])),
             ("lean", "at of two states"): ({"at": [{"arg": 0}, "Busy", "Done"]}, [False],
                                            atom(["csdf_at ", ' ["Busy", "Done"]'], [0], [False])),
-            ("isabelle", "a conjunction of a marker and an atom"): (
-                {"and": [{"empty": [{"arg": 0}]}, {"atom": atom(["", " > 0"], [1], [True, False])}]}, [True, False],
-                atom(["csdf_empty ", " \\<and> (", " > 0)"], [0, 1], [True, False])),
-            ("lean", "a conjunction of a marker and an atom"): (
-                {"and": [{"empty": [{"arg": 0}]}, {"atom": atom(["", " > 0"], [1], [True, False])}]}, [True, False],
-                atom(["csdf_empty ", " ∧ (", " > 0)"], [0, 1], [True, False])),
+            ("isabelle", "a conjunction in a form argument"): (
+                {"hide": {"body": {"and": [{"empty": [{"arg": 0}]}, {"atom": atom(["", " > 0"], [1], [True, False])}]},
+                          "field": 1}}, [True, False],
+                atom(["csdf_hide (csdf_empty ", " \\<and> (", " > 0)) ", ""], [0, 1, 1], [True, False])),
+            ("lean", "a conjunction in a form argument"): (
+                {"hide": {"body": {"and": [{"empty": [{"arg": 0}]}, {"atom": atom(["", " > 0"], [1], [True, False])}]},
+                          "field": 1}}, [True, False],
+                atom(["csdf_hide (csdf_empty ", " ∧ (", " > 0)) ", ""], [0, 1, 1], [True, False])),
         }
         for (prover, name), (form, primed, want) in tests.items():
             with self.subTest(f"{prover}: {name}"):
