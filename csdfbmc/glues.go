@@ -1,6 +1,7 @@
 package csdfbmc
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os/exec"
@@ -8,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/rewrite"
 )
 
 // GlueCommand names a glue of the evaluator protocol to start: Evaluator
@@ -65,6 +67,26 @@ type RenderingGlue struct {
 
 // Given says whether r names a glue.
 func (r RenderingGlue) Given() bool { return r.Go || r.Command.Given() }
+
+// Rewrite is source rewritten through the rendering of the glue command
+// names (rewrite.Rewrite), started as StartGlue starts it. No glue, one
+// that does not start or provides no rendering, and a diagram it cannot
+// rewrite are a *rendering.Error.
+func Rewrite(command GlueCommand, env func(string) string, stderr io.Writer, source string) (string, error) {
+	if !command.Given() {
+		return "", &rendering.Error{Err: errors.New("-rewrite needs a glue providing rendering: give -evaluator or -evaluator-module")}
+	}
+	client, err := StartGlue(command, env, stderr)
+	if err != nil {
+		return "", &rendering.Error{Err: err}
+	}
+	defer client.Close()
+	g, err := client.Rendering()
+	if err != nil {
+		return "", &rendering.Error{Err: err}
+	}
+	return rewrite.Rewrite(source, g, g.Reads())
+}
 
 // Composing is how a tool composes through the glue r names, started as
 // StartGlue starts it, or without a glue when r names none; close ends the

@@ -42,13 +42,31 @@ func TestRewriteRaisesAMarkerVersionTheGlueStillReads(t *testing.T) {
 	}
 }
 
-func TestRewriteRefusesAMarkerInADiagramRecordingNoLanguage(t *testing.T) {
-	// Execute
-	_, err := rewrite.Rewrite("@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n) ∧ @eq(n', n')\n@enduml\n", gomarkers.Glue{}, []string{"1"})
+func TestRewriteRefusesWhatTheGlueCannotRewrite(t *testing.T) {
+	tests := map[string]struct{ source, want string }{
+		"a marker in a diagram recording no language (representative value)": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n) ∧ @eq(n', n')\n@enduml\n",
+			want:   "records no language",
+		},
+		"another language (representative value)": {
+			source: "@startuml\n' CSDF-LANGUAGE python 1\nstate \"A\" as a\n[*] --> a : @eq(n', 0)\n@enduml\n",
+			want:   "records the language python",
+		},
+		"a marker version the glue no longer reads (boundary value)": {
+			source: "@startuml\n' CSDF-LANGUAGE go 0\nstate \"A\" as a\n[*] --> a : @eq(n', 0)\n@enduml\n",
+			want:   "marker version 0",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"1"})
 
-	// Assert
-	var r *rendering.Error
-	if !errors.As(err, &r) || !strings.Contains(err.Error(), "records no language") {
-		t.Errorf("want a *rendering.Error saying the diagram records no language, got %v", err)
+			// Assert
+			var r *rendering.Error
+			if !errors.As(err, &r) || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("want a *rendering.Error saying %q, got %v", tt.want, err)
+			}
+		})
 	}
 }
