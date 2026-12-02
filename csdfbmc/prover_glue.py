@@ -10,14 +10,19 @@ function or a type, the text the Python module DEFINITIONS (a path) maps
 its name to in DEFINITIONS = {NAME: TEXT, ...}, each $_i in it replaced by
 the name in params of argument i, or null when it maps none. It does not
 check that a text is a term of the prover's language; the prover does.
+
+It provides rendering too: it spells each construct as an application of
+the skeleton's csdf_* constant and lifts exactly those applications back
+(csdfbmc.prover_markers), so that a CSDF written in the prover's language
+is read by the obligation tools as the @ constructs are.
 """
 import importlib.util
 import re
 import sys
 
-from csdfbmc.protocol import PROTOCOL, MalformedRequest, field
+from csdfbmc.prover_markers import MARKERS, PROVERS, READS, MarkerError, Markers
+from csdfbmc.protocol import field, request_handler
 
-PROVERS = ("isabelle", "lean")
 HOLE = re.compile(r"\$_(\d+)")
 
 
@@ -59,26 +64,21 @@ def evaluator(args: list[str]):
             return {"definition": None}
         return {"definition": HOLE.sub(lambda m: params[int(m.group(1))], text)}
 
-    greeted: list[bool] = []
+    markers = Markers(language)
 
-    def handle(request: dict) -> dict:
-        op = request.get("op")
+    def lift(request: dict) -> dict:
         try:
-            if op == "hello":
-                if request.get("protocol") != PROTOCOL:
-                    return {"error": f"this glue speaks protocol {PROTOCOL}, not {request.get('protocol')!r}"}
-                greeted[:] = [True]
-                return {"language": language, "protocol": PROTOCOL, "provides": ["proof"]}
-            if not greeted:
-                return {"error": "say hello first: the protocol is agreed on by hello"}
-            if op == "define":
-                return define(request)
-            return {"error": f"this proof glue has no request {op!r}"}
-        except MalformedRequest as e:
-            return {"error": f"malformed request: {e}"}
-        except (KeyError, IndexError, TypeError) as e:
-            return {"error": f"malformed request: {type(e).__name__}: {e}"}
-    return handle
+            return {"lifted": markers.lift(field(request, "atom"))}
+        except MarkerError as e:
+            return {"error": str(e)}
+
+    requests = {
+        "define": define,
+        "render": lambda r: {"atom": markers.render(field(r, "form"), field(r, "primed"))},
+        "lift": lift,
+    }
+    return request_handler(language, requests, ["lift"], lambda r: {"error": f"this proof glue has no request {r.get('op')!r}"},
+                           {"provides": ["proof", "rendering"], "markers": MARKERS, "reads": list(READS)})
 
 
 if __name__ == "__main__":
