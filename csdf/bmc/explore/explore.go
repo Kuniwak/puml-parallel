@@ -548,11 +548,8 @@ func (w *walk) steps(sid string, vars []*value.Value, e *edge, yield func(before
 		return err
 	}
 	obs := w.ev.obs
-	given := p.givenLevels()
-	for d, l := range p.levels {
-		if !given[d] {
-			obs.ranged("?" + l.name.name)
-		}
+	for _, r := range p.rangedFields() {
+		obs.ranged(r)
 	}
 	valuations, err := w.planner.offers(sid, vars, e, p, func(params map[string]*value.Value) (bool, error) {
 		obs.offered()

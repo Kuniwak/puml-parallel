@@ -43,12 +43,13 @@ func product(levels [][]*value.Value) iter.Seq[[]*value.Value] {
 }
 
 // levelFn gives the values of a level after the prefix so far, or what
-// stops the product.
+// stops the product; it does not keep the prefix, which the product
+// reuses.
 type levelFn func(prefix []*value.Value) ([]*value.Value, error)
 
-// stepFn is a step of the prefixes of one length: given the prefix and
-// what the steps of the shorter prefixes bound, a copy of its own, what it
-// binds, nil when it rejects the prefix.
+// stepFn is a step of the prefixes of one length: given the prefix, which
+// it does not keep, and what the steps of the shorter prefixes bound, a
+// copy of its own, what it binds, nil when it rejects the prefix.
 type stepFn func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, error)
 
 // prunedProduct gives yield the tuples of the product levels give, in
@@ -56,7 +57,9 @@ type stepFn func(prefix []*value.Value, bound map[string]*value.Value) (map[stri
 // (csdfbmc/product.py, pruned_product). steps[d], when not nil, is asked of
 // the prefixes of length d, once, at the first complete tuple below it,
 // the shallowest first, and never of a prefix no complete tuple extends;
-// nothing below a prefix it rejects is enumerated further.
+// nothing below a prefix it rejects is enumerated further. The prefix
+// yield is given is reused after it returns; the map, nil when no step
+// bound anything, is its own.
 func prunedProduct(levels []levelFn, steps []stepFn, yield func(prefix []*value.Value, bound map[string]*value.Value) (bool, error)) error {
 	n := len(levels)
 	type verdict struct {
@@ -74,13 +77,17 @@ func prunedProduct(levels []levelFn, steps []stepFn, yield func(prefix []*value.
 	}
 	prefix := make([]*value.Value, 0, n)
 	boundAt := func() (bool, map[string]*value.Value, error) {
-		bound := map[string]*value.Value{}
+		var bound map[string]*value.Value
 		for d := 0; d <= n; d++ {
 			if steps[d] == nil {
 				continue
 			}
 			if !verdicts[d].asked {
-				got, err := steps[d](slices.Clone(prefix[:d]), maps.Clone(bound))
+				given := maps.Clone(bound)
+				if given == nil {
+					given = map[string]*value.Value{}
+				}
+				got, err := steps[d](prefix[:d], given)
 				if err != nil {
 					return false, nil, err
 				}
@@ -89,7 +96,12 @@ func prunedProduct(levels []levelFn, steps []stepFn, yield func(prefix []*value.
 			if verdicts[d].rejected {
 				return false, nil, nil
 			}
-			maps.Copy(bound, verdicts[d].bound)
+			if len(verdicts[d].bound) > 0 {
+				if bound == nil {
+					bound = map[string]*value.Value{}
+				}
+				maps.Copy(bound, verdicts[d].bound)
+			}
 		}
 		return true, bound, nil
 	}
@@ -100,9 +112,9 @@ func prunedProduct(levels []levelFn, steps []stepFn, yield func(prefix []*value.
 			if err != nil || !ok {
 				return err == nil, err
 			}
-			return yield(slices.Clone(prefix), bound)
+			return yield(prefix, bound)
 		}
-		vs, err := levels[d](slices.Clone(prefix))
+		vs, err := levels[d](prefix)
 		if err != nil {
 			return false, err
 		}

@@ -63,7 +63,11 @@ type plan struct {
 	witness  *witnessDraw
 	keyed    *keyedDraw
 	given    []givenDraw
-	reads    []int // the levels of the fields the inputs of an input function read, first among the levels
+	reads    []int          // the levels of the fields the inputs of an input function read, first among the levels
+	levelAt  map[string]int // the place of each level among levels, by its key
+	groups   [][]step       // the leading steps the product asks, by depth
+	size_    int            // size
+	ranged_  []string       // what of the fields nothing determines, ?name, in order (rangedFields)
 }
 
 // givenDraw is an @inputs of the guard and the levels of the fields it
@@ -318,8 +322,47 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 	if k := keyed(e.guard, names, known); k == nil || !slices.ContainsFunc(k.levels, func(d int) bool { return drawnByInputs[d] }) {
 		out.keyed = k
 	}
+	out.finish()
 	return out, nil
 }
+
+// finish keeps what the walk asks of p at every state: where each level
+// is, the levels the @inputs give, the size and the fields that range.
+func (p *plan) finish() {
+	p.levelAt = make(map[string]int, len(p.levels))
+	for d, l := range p.levels {
+		p.levelAt[l.key] = d
+	}
+	given := map[int]bool{}
+	for _, g := range p.given {
+		for _, d := range g.levels {
+			given[d] = true
+		}
+	}
+	drawn := maps.Clone(given)
+	for _, d := range p.reads {
+		drawn[d] = true
+	}
+	p.groups = make([][]step, len(p.levels)+1)
+	for _, s := range p.steps[:p.inside] {
+		p.groups[s.depth] = append(p.groups[s.depth], s)
+	}
+	p.size_ = 1
+	for d, l := range p.levels {
+		if !drawn[d] {
+			p.size_ *= len(l.values)
+		}
+	}
+	for d, l := range p.levels {
+		if !given[d] {
+			p.ranged_ = append(p.ranged_, "?"+l.name.name)
+		}
+	}
+}
+
+// rangedFields are the fields, or parts of them, that range over their
+// types, as ?name, in the order of the levels.
+func (p *plan) rangedFields() []string { return p.ranged_ }
 
 // onDemand says whether the type of the field p of e is an
 // on_demand_record.
@@ -484,53 +527,34 @@ func sameKeys(m *value.Value, keys []*value.Value) bool {
 	return true
 }
 
-// rangingOf is the values of the levels of p a prefix gives, by their
-// givenLevels are the levels of the fields the @inputs of p give, which
-// a state draws from their functions' valuations.
-func (p *plan) givenLevels() map[int]bool {
-	out := map[int]bool{}
-	for _, g := range p.given {
-		for _, d := range g.levels {
-			out[d] = true
-		}
-	}
-	return out
-}
-
 // size is how many values the levels give in all, but those of the
 // fields the @inputs of p give and those their inputs read, which the
 // count of the valuations sums over (csdfbmc/explore.py, _Plan.size).
-func (p *plan) size() int {
-	drawn := p.givenLevels()
-	for _, d := range p.reads {
-		drawn[d] = true
-	}
-	n := 1
-	for d, l := range p.levels {
-		if !drawn[d] {
-			n *= len(l.values)
-		}
-	}
-	return n
-}
+func (p *plan) size() int { return p.size_ }
 
+// prefixed is the values of the levels of p a prefix gives, by their
 // names' keys.
-func (p *plan) rangingOf(prefix []*value.Value) map[string]*value.Value {
-	out := make(map[string]*value.Value, len(prefix))
-	for i, v := range prefix {
-		out[p.levels[i].key] = v
-	}
-	return out
+type prefixed struct {
+	p      *plan
+	prefix []*value.Value
 }
 
-// params are the values of the fields of e the levels, by rngs as
-// rangingOf gives them, and the steps have bound.
-func (p *plan) params(e *edge, rngs, bound map[string]*value.Value) map[string]*value.Value {
-	out := map[string]*value.Value{}
+// get is the value the prefix gives the level of the key, if it gives one.
+func (r prefixed) get(key string) (*value.Value, bool) {
+	i, ok := r.p.levelAt[key]
+	if !ok || i >= len(r.prefix) {
+		return nil, false
+	}
+	return r.prefix[i], true
+}
+
+// params are the values of the fields of e the levels, by rngs, and the
+// steps have bound, added to out, which it gives.
+func (p *plan) params(out map[string]*value.Value, e *edge, rngs prefixed, bound map[string]*value.Value) map[string]*value.Value {
 	for _, f := range e.received() {
 		if s, ok := p.records[f]; ok {
 			out[f] = assembleRecord(s, rngs, nil, false)
-		} else if v, ok := rngs[f]; ok {
+		} else if v, ok := rngs.get(f); ok {
 			out[f] = v
 		} else if v, ok := bound[f]; ok {
 			out[f] = v
@@ -558,7 +582,7 @@ func withReads(name read, shape []shapeEntry) []shapeEntry {
 // keys of shape; a part whose shape is a record is assembled the same way.
 // soFar: whether the steps are still binding the parts, so that a part
 // whose shape is a record and that holds no part yet is left out.
-func assembleRecord(shape []shapeEntry, rngs, bound map[string]*value.Value, soFar bool) *value.Value {
+func assembleRecord(shape []shapeEntry, rngs prefixed, bound map[string]*value.Value, soFar bool) *value.Value {
 	var entries []value.Entry
 	for _, s := range shape {
 		if s.record {
@@ -568,7 +592,7 @@ func assembleRecord(shape []shapeEntry, rngs, bound map[string]*value.Value, soF
 			}
 			continue
 		}
-		if v, ok := rngs[s.read]; ok {
+		if v, ok := rngs.get(s.read); ok {
 			entries = append(entries, value.Entry{Key: s.key, Val: v})
 		} else if v, ok := bound[s.read]; ok {
 			entries = append(entries, value.Entry{Key: s.key, Val: v})
@@ -579,7 +603,7 @@ func assembleRecord(shape []shapeEntry, rngs, bound map[string]*value.Value, soF
 
 // partsSoFar is the record f holds of the parts that range in the prefix
 // and those the steps have bound.
-func (p *plan) partsSoFar(f string, rngs, bound map[string]*value.Value) *value.Value {
+func (p *plan) partsSoFar(f string, rngs prefixed, bound map[string]*value.Value) *value.Value {
 	return assembleRecord(p.shapes[f], rngs, bound, true)
 }
 
@@ -612,7 +636,7 @@ func (pl *planner) inType(e *edge, f string, v *value.Value, at path) (bool, err
 // bound: an equality that binds computes its term and adds what it binds
 // to bound, and the field to before, telling tell it evaluated the conjunct
 // (csdfbmc/explore.py, _step).
-func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs, bound, before map[string]*value.Value, tell func()) (bool, error) {
+func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs prefixed, bound, before map[string]*value.Value, tell func()) (bool, error) {
 	if b == nil {
 		ok, err := pl.ev.allHold(e.guard[i:i+1], scope{before: before}, tell)
 		if err != nil {
@@ -652,16 +676,8 @@ func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs, bound, befo
 // range over, those the leading steps of the guard reject dropped
 // (csdfbmc/explore.py, _guarded_offers); p.rest is the caller's.
 func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(params map[string]*value.Value) (bool, error)) (int, error) {
-	groups := map[int][][2]int{}
-	for j, s := range p.steps[:p.inside] {
-		groups[s.depth] = append(groups[s.depth], [2]int{s.place, j})
-	}
-	stepAt := func(group [][2]int) stepFn {
+	stepAt := func(steps []step) stepFn {
 		return func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, error) {
-			steps := make([]step, len(group))
-			for i, g := range group {
-				steps[i] = p.steps[g[1]]
-			}
 			ok, err := pl.stepsHold(sid, vars, e, p, prefix, bound, steps, pl.ev.obs.conjunct)
 			if err != nil || !ok {
 				return nil, err
@@ -711,13 +727,13 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		valuations = n
 	}
 	steps := make([]stepFn, len(levels)+1)
-	for d := range steps {
-		if g, ok := groups[d]; ok {
+	for d, g := range p.groups {
+		if len(g) > 0 {
 			steps[d] = stepAt(g)
 		}
 	}
 	err := prunedProduct(levels, steps, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
-		return yield(p.params(e, p.rangingOf(prefix), bound))
+		return yield(p.params(map[string]*value.Value{}, e, prefixed{p, prefix}, bound))
 	})
 	return valuations(), err
 }
@@ -727,8 +743,8 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 // bound, adding what they bind to bound and telling tell of each
 // conjunct evaluated (stepHolds).
 func (pl *planner) stepsHold(sid string, vars []*value.Value, e *edge, p *plan, prefix []*value.Value, bound map[string]*value.Value, steps []step, tell func()) (bool, error) {
-	rngs := p.rangingOf(prefix)
-	params := p.params(e, rngs, bound)
+	rngs := prefixed{p, prefix}
+	params := p.params(map[string]*value.Value{}, e, rngs, bound)
 	for f := range p.lastPart {
 		if _, ok := params[f]; !ok {
 			params[f] = p.partsSoFar(f, rngs, bound)
