@@ -581,16 +581,17 @@ func (pl *planner) inType(e *edge, f string, v *value.Value, at path) (bool, err
 // stepHolds says whether the i-th conjunct of e's guard holds of before,
 // the state with the fields the levels, by rngs, and the steps before
 // bound: an equality that binds computes its term and adds what it binds
-// to bound, and the field to before (csdfbmc/explore.py, _step).
-func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs, bound, before map[string]*value.Value) (bool, error) {
+// to bound, and the field to before, telling tell it evaluated the conjunct
+// (csdfbmc/explore.py, _step).
+func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs, bound, before map[string]*value.Value, tell func()) (bool, error) {
 	if b == nil {
-		ok, err := pl.ev.holds(e.guard[i:i+1], scope{before: before})
+		ok, err := pl.ev.allHold(e.guard[i:i+1], scope{before: before}, tell)
 		if err != nil {
 			return false, fmt.Errorf("%s: %w", e.describe(), err)
 		}
 		return ok, nil
 	}
-	pl.ev.obs.conjunct()
+	tell()
 	v, err := pl.ev.value(b.term, scope{before: before})
 	if errors.Is(err, errMissing) {
 		return false, nil
@@ -621,7 +622,7 @@ func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs, bound, befo
 // sid holding vars, in the order of the product of the values the fields
 // range over, those the leading steps of the guard reject dropped
 // (csdfbmc/explore.py, _guarded_offers); p.rest is the caller's.
-func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(params map[string]*value.Value) (bool, error)) error {
+func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(params map[string]*value.Value) (bool, error)) (int, error) {
 	groups := map[int][][2]int{}
 	for j, s := range p.steps[:p.inside] {
 		groups[s.depth] = append(groups[s.depth], [2]int{s.place, j})
@@ -632,7 +633,7 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			for i, g := range group {
 				steps[i] = p.steps[g[1]]
 			}
-			ok, err := pl.stepsHold(sid, vars, e, p, prefix, bound, steps)
+			ok, err := pl.stepsHold(sid, vars, e, p, prefix, bound, steps, pl.ev.obs.conjunct)
 			if err != nil || !ok {
 				return nil, err
 			}
@@ -647,7 +648,7 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	if p.keyed != nil {
 		drawn, err := pl.keyedLevels(sid, vars, p, p.keyed)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		for d, l := range drawn {
 			levels[d] = l
@@ -656,27 +657,29 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	for _, dr := range p.draws {
 		l, err := pl.drawn(sid, vars, p, dr)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		levels[dr.level] = l
 	}
 	if p.witness != nil {
 		drawn, err := pl.witnessed(sid, vars, p, p.witness)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		for d, l := range drawn {
 			levels[d] = l
 		}
 	}
+	valuations := func() int { return 1 }
 	if len(p.given) > 0 {
-		drawn, err := pl.inputLevels(sid, vars, e, p)
+		drawn, n, err := pl.inputLevels(sid, vars, e, p)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		for d, l := range drawn {
 			levels[d] = l
 		}
+		valuations = n
 	}
 	steps := make([]stepFn, len(levels)+1)
 	for d := range steps {
@@ -684,15 +687,17 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			steps[d] = stepAt(g)
 		}
 	}
-	return prunedProduct(levels, steps, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
+	err := prunedProduct(levels, steps, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
 		return yield(p.params(e, p.rangingOf(prefix), bound))
 	})
+	return valuations(), err
 }
 
 // stepsHold says whether steps of e's guard hold of the state sid holding
 // vars with the fields the levels give by prefix and the steps before
-// bound, adding what they bind to bound (stepHolds).
-func (pl *planner) stepsHold(sid string, vars []*value.Value, e *edge, p *plan, prefix []*value.Value, bound map[string]*value.Value, steps []step) (bool, error) {
+// bound, adding what they bind to bound and telling tell of each
+// conjunct evaluated (stepHolds).
+func (pl *planner) stepsHold(sid string, vars []*value.Value, e *edge, p *plan, prefix []*value.Value, bound map[string]*value.Value, steps []step, tell func()) (bool, error) {
 	rngs := p.rangingOf(prefix)
 	params := p.params(e, rngs, bound)
 	for f := range p.lastPart {
@@ -702,7 +707,7 @@ func (pl *planner) stepsHold(sid string, vars []*value.Value, e *edge, p *plan, 
 	}
 	before := pl.m.before(sid, vars, params)
 	for _, s := range steps {
-		ok, err := pl.stepHolds(e, p, s.place, s.b, rngs, bound, before)
+		ok, err := pl.stepHolds(e, p, s.place, s.b, rngs, bound, before, tell)
 		if err != nil || !ok {
 			return false, err
 		}
@@ -717,9 +722,10 @@ func (pl *planner) stepsHold(sid string, vars []*value.Value, e *edge, p *plan, 
 // read received fields, as a promoted one reads m[k], is asked per value
 // of them, whose levels come first, and only once the steps at their
 // depths, the @at of the instance among them, held of it.
-func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan) (map[int]levelFn, error) {
+func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan) (map[int]levelFn, func() int, error) {
 	if len(p.reads) == 0 {
-		return pl.joinedLevels(sid, vars, e, p, nil)
+		levels, count, err := pl.joinedLevels(sid, vars, e, p, nil)
+		return levels, func() int { return count }, err
 	}
 	last := slices.Max(p.reads)
 	var first []step
@@ -731,6 +737,7 @@ func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan
 	type asked struct {
 		read   []*value.Value
 		levels map[int]levelFn
+		count  int
 	}
 	var cache []asked
 	at := func(read []*value.Value) (map[int]levelFn, error) {
@@ -741,15 +748,15 @@ func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan
 		for i, d := range p.reads {
 			params[p.levels[d].name.name] = read[i]
 		}
-		levels, err := pl.joinedLevels(sid, vars, e, p, params)
+		levels, count, err := pl.joinedLevels(sid, vars, e, p, params)
 		if err != nil {
 			return nil, err
 		}
-		cache = append(cache, asked{read: read, levels: levels})
+		cache = append(cache, asked{read: read, levels: levels, count: count})
 		return levels, nil
 	}
 	level := func(prefix []*value.Value, d int) ([]*value.Value, error) {
-		ok, err := pl.stepsHold(sid, vars, e, p, prefix[:last+1], map[string]*value.Value{}, first)
+		ok, err := pl.stepsHold(sid, vars, e, p, prefix[:last+1], map[string]*value.Value{}, first, pl.ev.obs.conjunct)
 		if err != nil || !ok {
 			return nil, err
 		}
@@ -769,19 +776,25 @@ func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan
 			out[d] = func(prefix []*value.Value) ([]*value.Value, error) { return level(prefix, d) }
 		}
 	}
-	return out, nil
+	return out, func() int {
+		n := 0
+		for _, a := range cache {
+			n += a.count
+		}
+		return n
+	}, nil
 }
 
 // joinedLevels are the levels of the fields the @inputs of p give, of the
 // valuations their functions return of the state sid holding vars and the
 // received fields params, joined (joined).
-func (pl *planner) joinedLevels(sid string, vars []*value.Value, e *edge, p *plan, params map[string]*value.Value) (map[int]levelFn, error) {
+func (pl *planner) joinedLevels(sid string, vars []*value.Value, e *edge, p *plan, params map[string]*value.Value) (map[int]levelFn, int, error) {
 	var given []givenValuations
 	var drawn []int
 	for _, g := range p.given {
 		got, err := pl.valuations(sid, vars, e, g.b, params)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		given = append(given, givenValuations{depths: g.levels, valuations: got})
 		for _, d := range g.levels {
@@ -800,7 +813,7 @@ func (pl *planner) joinedLevels(sid string, vars []*value.Value, e *edge, p *pla
 			}
 		}
 	}
-	return entryLevels(values, entries), nil
+	return entryLevels(values, entries), len(entries), nil
 }
 
 // valuations are the valuations the input function of b returns of the

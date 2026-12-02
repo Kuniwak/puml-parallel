@@ -443,7 +443,7 @@ func (w *walk) steps(sid string, vars []*value.Value, e *edge, yield func(before
 		full *= len(l.values)
 	}
 	obs.tried(full)
-	return w.planner.offers(sid, vars, e, p, func(params map[string]*value.Value) (bool, error) {
+	_, err = w.planner.offers(sid, vars, e, p, func(params map[string]*value.Value) (bool, error) {
 		obs.offered()
 		before := w.before(sid, vars, params)
 		ok, err := w.ev.holds(p.rest, scope{before: before})
@@ -460,6 +460,7 @@ func (w *walk) steps(sid string, vars []*value.Value, e *edge, yield func(before
 		obs.held(len(afters))
 		return yield(before, afters)
 	})
+	return err
 }
 
 // enabling is the first step of e from s, as taken; empty when it has
