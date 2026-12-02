@@ -385,7 +385,9 @@ the edge, so that the diagram still reads back to the same formulas. Its
 templates are named after the builtins, with the builtin's terms as
 `.Args` and, for `@at`, its states as `.States` (`.State` is its one state,
 and an error of an `@at` over several); the names above belong to
-`csdfpromote`.
+`csdfpromote`. Once the builtins are rendered by a glue
+(docs/NO_BUILTIN_SYNTAX.md), the templates gloss the constructs of the tree
+built from the glue's lifts, by the same names.
 
 A clause the file does not define keeps its default. Every clause is rendered
 once when the file is read, so a template that cannot render is refused rather

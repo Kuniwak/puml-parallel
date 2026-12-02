@@ -25,7 +25,7 @@ That syntax costs:
   composing tool writes, and readers meet them as if they were the
   author's.
 
-docs/GLUE_CAPABILITIES.md says a glue handles atoms only. That was the
+docs/GLUE_CAPABILITIES.md said a glue handles atoms only. That was the
 scope of the needs so far, not a principle: a glue is the point where the
 tools are extended to a language (P8), and it can as well spell the
 constructs the tools need.
@@ -35,15 +35,23 @@ Decision
 --------
 
 A CSDF contains no `@` construct: neither one an author writes nor one a
-tool writes. Every construct the tools need is **rendered** by the glue,
-in the glue's language, as an atom carrying a **marker**, and the glue
-**recognises** a marker later and tells the tools which construct it is
-and where its parts are.
+tool writes. Every construct the tools need is **rendered** by a glue, in
+the glue's language, as an atom carrying a **marker**, and the glue
+recognises a marker later and tells the tools which construct it is and
+where its parts are.
 
 The meaning of every construct is unchanged: it is the one
 docs/CLAUSE_DESIGN.md and docs/NEXT_STATE_FUNCTIONS.md give the builtin
-of the same name. Only its spelling moves from the tools' syntax to the
-glue's language.
+of the same name. The tools fix it; only its spelling moves from the
+tools' syntax to the glue's language. P7 is revised accordingly
+(docs/CLAUSE_DESIGN.md, Properties): the tools fix the meaning of the
+facts they state, and write them through a glue's rendering.
+
+Every composition needs a glue. csdfparallel, csdfhide and csdfpromote
+take one always, given explicitly; there is no implicit default. A
+pipeline of the tools is thus predictable from its command line alone:
+every composing step names its glue, and whether a step needs one does
+not depend on the diagram.
 
 ### What stays CSDF structure
 
@@ -51,12 +59,15 @@ glue's language.
   event, guard and post;
 - the holes of an atom (`$x`, `$x'`, `${term}`, `\$`), by which the tools
   substitute and rename without parsing an atom (P2–P4);
-- ` ∧ ` between the conjuncts of a clause (see Open questions);
+- ` ∧ ` between the conjuncts of a clause;
 - directives (`' CSDF-OBSERVE`, `' CSDF-INPUTS`, `' CSDF-POST-MODE`,
   `' CSDF-UNCHANGED`, `' CSDF-COPIES`, …) and the new `' CSDF-LANGUAGE`
   (below).
 
-Everything that is a clause's content is an atom of the glue's language.
+Everything that is a clause's content is an atom of a glue's language.
+` ∧ ` and `$` do not collide with the host languages the glues serve, and
+both are what lets the tools split and rename a clause without a glue, so
+they stay.
 
 ### Constructs
 
@@ -72,7 +83,7 @@ next-state terms:
 | `update` | TERM after, TERM before, TERM key, TERM value | `@update` |
 | `frame` | TERM after, TERM before, TERM key, … | `@frame` |
 | `empty` | TERM | `@empty` |
-| `exists` | NAME, TYPE, FORM | `@exists`, the ∃ of hiding and promotion |
+| `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion |
 | `apply` | FUNCTION, NAMES in, NAMES out, NAMES unchanged, PAIRS copies | `@apply` |
 | `inputs` | FUNCTION, NAMES in, NAMES fields | `@inputs` |
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
@@ -87,55 +98,98 @@ a hole, since none is a variable (docs/CLAUSE_DESIGN.md, Control state).
 
 ### Markers
 
-A glue spells each construct as a fixed, recognisable shape of its
-language, its marker: a call of a function of a package the glue ships,
-or an annotation comment where the language has no fitting call. For
-example, in the Go glue
+A glue spells each construct as a call of a fixed, namespaced function,
+its marker. For example, in the Go glue
 
 ```go
 builtin.At(${m[k]}, "Busy", "Done")
 builtin.Eq($n', $n + 1)
-builtin.Apply(Begin, builtin.In($s, $job), builtin.Out($s'))
+builtin.Exists("Job", $j, builtin.In($j, $queue))
 ```
 
 and in the Python glue
 
 ```python
-at(${m[k]}, "Busy", "Done")
-eq($n', $n + 1)
+builtin.at(${m[k]}, "Busy", "Done")
+builtin.eq($n', $n + 1)
+builtin.exists("Job", $j, builtin.in_($j, $queue))
 ```
 
-The spellings above illustrate; each glue's documentation fixes its own.
-A marker's text holds the construct's arguments as holes (a TERM that is a
-name), as atoms of the glue's language (a TERM that is an expression, a
-nested FORM), or as string literals (STATE, FUNCTION, TYPE, NAME). The
-glue ships the marker functions as a library, so that a rendered atom is
-valid code of its language: it compiles, and its evaluation by the glue
-agrees with the construct's meaning wherever the glue can evaluate it
-(Soundness).
+Each glue's documentation fixes its spellings. A marker is a call, never
+an annotation comment: a call survives a glue's formatting and is parsed
+by the glue's own parser. Its text holds the construct's arguments as
+holes (a TERM that is a name, a bound name), as atoms of the glue's
+language (a TERM that is an expression, a nested FORM), or as string
+literals (STATE, FUNCTION, TYPE, NAME).
 
-The marker names are reserved in the glue's language: a glue refuses a
-definition, an import alias or a local name that would shadow one, so
-that a marker's text means the construct wherever it appears.
+The namespace (`builtin`) is reserved: a glue refuses a definition, an
+import or an alias that binds it to anything but its own marker package,
+so a marker's text means the construct wherever it appears. Bare names
+such as `at` are not markers, so an author's own function named `at`
+stays an opaque atom.
+
+A glue of a programming language ships the marker package as a library,
+so that a rendered atom is valid code of its language.
+
+### Binders
+
+`exists` declares its bound name as a hole: `builtin.Exists("T", $x,
+body)` binds the hole `$x` in `body`. The tools read the binder from the
+form the glue gives (Requests), keep it locally nameless inside
+(docs/CLAUSE_DESIGN.md, Binding), and rename it, like every hole, by
+substitution; the glue never renames. A bound hole follows the rules of
+an author's ∃ (docs/CLAUSE_DESIGN.md, Control state): it is named apart
+from every name its clause could otherwise read. The body is an atom of
+the glue's language whose holes include the bound one, so a glue never
+introduces a binder of its own language (a lambda) that the tools would
+have to rename.
+
+### Natural-language glues
+
+A diagram written in a natural language is composed with a glue too. A
+**natural-language glue** serves one natural language (`ja`, `en`, …) as
+its `language`, and provides `rendering` only:
+
+- `render` spells each construct as a fixed template phrase of its
+  language, with its arguments in fixed positions;
+- `lift` recognises exactly those phrases back, by matching the exact
+  template, so recognition is deterministic;
+- it provides no evaluation: every atom that is not a template phrase is
+  uninterpreted (P15), as an atom of a natural language is today.
+
+For example a Japanese glue may render `at` as `${m[k]} は Busy にある`
+and `eq` as `$n' は $n + 1 に等しい`; its documentation fixes the
+templates. The phrases use the glue's own markers so that an author's
+sentence is not read as a construct by accident: each template carries a
+fixed marker form chosen by the glue, documented with it, and reserved in
+its language as `builtin` is in a programming language.
+
+Reference natural-language glues for Japanese and English ship with the
+tools. A natural-language glue replaces the `-template` glosses of
+csdfpromote for the clauses it renders (docs/PROMOTION.md).
 
 ### Requests
 
-Two requests extend the evaluator protocol 3 (csdfbmc/protocol.py) in the
-manner of docs/GLUE_CAPABILITIES.md. A glue answering them provides a new
-service, `rendering`, in its hello's `provides`, and lists `render` and
-`recognise` in `supports`.
+A new service, `rendering`, extends the evaluator protocol 3
+(csdfbmc/protocol.py) in the manner of docs/GLUE_CAPABILITIES.md:
 
 ```
 {"op": "render", "form": FORM, "role": "guard" | "post"}
 -> {"atom": ATOM}
 
-{"op": "recognise", "atom": ATOM, "role": "guard" | "post"}
--> {"form": FORM} | {"form": null}
+{"op": "lift", "atom": ATOM, "role": "guard" | "post"}
+-> {"lifted": FORM} | {"lifted": null}
 ```
 
+`render` is new. Recognition is `lift`, not a request of its own: a glue
+providing `rendering` takes on the obligation to answer `lift` of every
+atom whose text is a marker, or a conjunction of markers and other atoms,
+with the form it spells. It may still lift other atoms, under the checks
+of docs/GLUE_CAPABILITIES.md (Checking a lift); lifting other atoms stays
+paused (docs/NEXT_STATE_FUNCTIONS.md, Consequences).
+
 ATOM is that of protocol 3, `{"text", "holes", "primed"}`. FORM extends
-the FORM of lifting (docs/GLUE_CAPABILITIES.md, Lifting atoms) with one
-object per construct of the table above, keyed by its name:
+the FORM of lifting with one object per construct, keyed by its name:
 
 ```
 {"and": [FORM, ...]}
@@ -143,7 +197,7 @@ object per construct of the table above, keyed by its name:
 {"at": [TERM, STATE, ...]}
 {"update": [TERM, TERM, TERM, TERM]}  {"frame": [TERM, TERM, TERM, ...]}
 {"empty": [TERM]}
-{"exists": {"name": NAME, "type": TYPE, "body": FORM}}
+{"exists": {"type": TYPE, "bound": INDEX, "body": FORM}}
 {"apply": {"function": FUNCTION, "in": [INDEX, ...], "out": [INDEX, ...],
            "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}}
 {"inputs": {"function": FUNCTION, "in": [INDEX, ...], "fields": [INDEX, ...]}}
@@ -157,138 +211,142 @@ object per construct of the table above, keyed by its name:
 TERM is that of lifting: `{"arg": INDEX}`, `{"value": VALUE}` or
 `{"term": ATOM}`. An INDEX is an argument of the atom, a hole, so every
 name a construct reads or binds is a hole and the tools rename it by
-substitution, never reading the text.
+substitution, never reading the text. The `{"atom": ...}` left in a form
+are opaque atoms of the glue's language.
 
-- `render` gives one atom spelling the form. The tools send it whenever
-  they write a construct: when an author's diagram is converted
-  (Migration), and when a composing tool generates one.
-- `recognise` gives the form an atom spells when the atom is a marker, or
-  a conjunction of markers and other atoms, and `null` otherwise. The
-  `{"atom": ...}` left in a form are opaque atoms of the glue's language.
-  `recognise` is a scoped revival of `lift`: it is asked of every atom,
-  but it answers only for the marker shapes, and so needs no test on
-  samples (Soundness). `lift` of arbitrary atoms stays paused
-  (docs/NEXT_STATE_FUNCTIONS.md, Consequences).
-
-The Go glue answers both at compile time, as it does `lift`
-(docs/GLUE_CAPABILITIES.md, The Go glue): the recognised forms are part of
-the generated files and join the key of the compile cache.
+The tools send `render` whenever they write a construct: when a composing
+tool generates one, and when csdflint converts an author's diagram
+(Migration).
 
 ### Soundness
 
-Recognition is exact for the marker shapes and conservative elsewhere:
-
-- The glue recognises an atom only when its text, parsed by the glue's
-  own parser, is a marker call with arguments of the construct's shape,
-  or a conjunction of such. It never recognises by a pattern on the text.
-- The tool checks every recognition by a round trip: it renders the form
-  recognised and requires the text rendered to equal the atom's, after
-  the glue's canonical formatting. A form failing the round trip is
-  disregarded and reported, and the atom stays opaque.
-- Any other atom is opaque, an uninterpreted function of its holes
-  (P15), as today. An opaque atom loses no meaning: the glue evaluates it.
-  It loses only the information the construct would give (Analyses).
-- The tools evaluate a recognised construct themselves, with the meaning
-  of docs/CLAUSE_DESIGN.md, as they evaluate a builtin today; the glue's
-  library function is not called for it. Where the glue can evaluate a
-  marker (`eq`, `in`, `at`, …), the checker tests at start, on the samples
-  of TYPES, that the glue's `guard` and `post` of the marker agree with
-  the construct's meaning, as it tests a lift (docs/GLUE_CAPABILITIES.md,
-  Checking a lift). The constructs only the tools can evaluate (`apply`,
-  `inputs`, `promote_inputs`, `join`, `hide`, `promote`, `create`,
-  `remove`) raise in the glue's library: an unrecognised one is evaluated
-  by the glue, fails, and the checker stops with the error naming the
-  atom, never giving an answer that reads it as something else.
+- A glue lifts a marker only when its text, parsed by the glue's own
+  parser (or, for a natural-language glue, matched against the exact
+  template), is a marker with arguments of the construct's shape. It
+  never recognises by a loose pattern.
+- The tool checks every lift of a marker by a round trip: it renders the
+  form lifted and requires the text rendered to equal the atom's, after
+  the glue's canonical formatting. A marker whose round trip fails is a
+  defect of the glue: the tool stops with exit 2, naming the atom and the
+  glue, and does not fall back to reading the atom as opaque. An atom
+  holding no marker is opaque, an uninterpreted function of its holes
+  (P15), as today.
+- The tools evaluate a lifted construct themselves, with the meaning of
+  docs/CLAUSE_DESIGN.md, as they evaluate a builtin today; the glue's
+  library function is not called for it. Where an evaluation glue can
+  evaluate a marker (`eq`, `in`, `at`, …), the checker tests at start, on
+  the samples of TYPES, that the glue's `guard` and `post` of the marker
+  agree with the construct's meaning (docs/GLUE_CAPABILITIES.md, Checking
+  a lift). The constructs only the tools can evaluate (`apply`, `inputs`,
+  `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`) raise
+  in the glue's library.
+- The round trip and the sample test are tests of the glue's
+  self-consistency, not proofs: a glue whose `render`, `lift` and
+  evaluation agree with each other on every test can still be wrong, and
+  that is the glue's defect, as a lift unsound outside its samples is.
 
 ### Analyses
 
 The parser today builds a tree of conjuncts, builtins and atoms from the
 `@` syntax. After this decision the tools build the same tree from the
-forms `recognise` gives. Every analysis reads that tree, so none of them
+forms `lift` gives. Every analysis reads that tree, so none of them
 changes:
 
 | Information | Read from |
 |---|---|
 | Q1 reads and writes, Q3 maps | the holes of each construct and opaque atom; `update`, `frame` and `empty` name the maps written; `apply` and the next-state terms as docs/NEXT_STATE_FUNCTIONS.md, What the optimisations need |
-| Q2 symmetry | recognised constructs as the builtins today; opaque atoms by the `symmetric` request |
+| Q2 symmetry | lifted constructs as the builtins today; opaque atoms by the `symmetric` request |
 | Q4 types | the declared types, unchanged |
-| Q5 determined fields | a recognised `eq` or `in` of a primed name or a field, as `@eq` and `@in` today |
-| Q6 reads per conjunct | the conjuncts of the recognised `and` |
-| Control state | a recognised `at`: its STATEs are names, never holes, never permuted |
+| Q5 determined fields | a lifted `eq` or `in` of a primed name or a field, as `@eq` and `@in` today |
+| Q6 reads per conjunct | the conjuncts of ` ∧ ` and of a lifted `and` |
+| Control state | a lifted `at`: its STATEs are names, never holes, never permuted |
 | POR, cone of influence, restriction | Q1 and Q3 above |
 
-An atom not recognised gives what an opaque atom gives today: its holes as
-its reads, nothing determined.
+An atom holding no marker gives what an opaque atom gives today: its holes
+as its reads, nothing determined.
 
 ### Tools
 
-Every tool that writes a construct needs a glue providing `rendering`;
-every tool that needs a construct's structure needs one answering
-`recognise`. A glue is given to a tool as csdfbmc and csdflint take one
-today.
-
-- **csdfparallel, csdfhide, csdfpromote** render what they generate: the
+- **csdfparallel, csdfhide, csdfpromote** require a glue providing
+  `rendering`, given on the command line, and refuse to start without one
+  with exit 2, naming the service. They render what they generate (the
   join of next-state terms, the ∃ of hiding, the map constructs and the
-  `at` of promotion, and they recognise the operands' atoms where they
-  must rewrite one (a sync's renaming is a substitution and needs no
-  glue). A tool started without a glue runs as today when its output
-  needs no construct (no state variable, no hidden field a clause reads,
-  no promotion clause), and otherwise refuses with exit 2, naming the
-  construct and the service, for example
-
-  ```
-  csdfpromote: the promotion of worker needs construct at; give a glue providing rendering
-  ```
-
-- **csdfbmc and the Go walk** recognise every atom when they read a model
-  and evaluate the tree as today.
-- **csdflint** without a glue reads the structure and the names only;
-  the checks that need a construct (a literal compared with `eq` whose
-  type excludes it, a view named by `at`, …) run only with a glue and are
-  skipped otherwise, as the glue-delegated lint is today.
+  `at` of promotion) and lift the operands' atoms where they must rewrite
+  a construct. A renaming is a substitution into holes and asks nothing.
+- **csdfbmc and the Go walk** lift every atom when they read a model and
+  evaluate the tree as today.
+- **csdflint** reads the structure and the names without a glue. The
+  checks that read a construct (a literal compared by `eq` with a type
+  excluding it, a view named by `at`, …) need a glue providing
+  `rendering`, of a programming or a natural language; without one they
+  are skipped and csdflint says so.
 - **csdfparse, csdfsvg, csdflayout, csdfsort, csdfslice, csdfinclude**
-  read and print atoms as text, never a construct, and need no glue.
-- **Display glues** render the tools' connectives and the constructs
-  recognised as today; an atom that is a marker is shown as its construct
-  when an evaluation glue recognised it, and as its text otherwise.
-- **Proof skeletons** (csdf/obligationir) are built from the recognised
-  tree, so `csdf_at`, the map lemmas and the next-state sets are what they
-  are today. The skeleton is the prover's language, not a CSDF, so the
-  tools may keep writing it; a proof glue providing `rendering` with a
-  `"target"` field may spell a construct in the prover instead, and one
-  without it leaves the skeleton's spelling.
+  read and print atoms as text, never a construct, and take no glue.
+- **csdfpromote `-template`** glosses the constructs of the tree it builds
+  from the glue's lifts, by the construct names of the table above, as it
+  glosses the builtins today; where a natural-language glue renders the
+  clauses themselves, a gloss adds nothing.
+- **Proof skeletons** (csdf/obligationir) are built from the lifted tree,
+  so `csdf_at`, the map lemmas and the next-state sets are what they are
+  today; the skeleton is the prover's language, not a CSDF, and the tools
+  keep writing it.
 
-A CSDF a tool writes is in one glue's language, recorded as a directive
-line, `' CSDF-LANGUAGE NAME`, with NAME the `language` of the glue's
-hello. A tool given a glue of another language, or two operands recording
-different languages, refuses with exit 2, naming both, as for the post
-mode. A CSDF recording no language holds no rendered construct, or is
-read with whatever glue the tool is given. Recording it keeps the
-representation self-contained (P12).
+**The Go glue's `render` and marker lifts** are answered by a static
+table in the Go glue's tool, a function of the construct and its
+arguments only, not by the compiled model: composition runs before the
+model is compiled, and needs no compilation. The same table is compiled
+into the checker, which lifts markers at compile time as it answers
+`lift` today (docs/GLUE_CAPABILITIES.md, The Go glue).
+
+### The language of a CSDF
+
+A CSDF holding a marker records the glue that spelled it, as a directive
+line:
+
+```
+' CSDF-LANGUAGE NAME VERSION
+```
+
+with NAME the `language` of the glue's hello and VERSION the version of
+its marker spellings, which the hello gives as `"markers": VERSION`. The
+directive is required whenever a CSDF holds a marker, and every tool
+writing such a CSDF writes it. A tool refuses with exit 2, naming both:
+
+- a CSDF holding a marker without the directive;
+- a glue whose language or marker version differs from the directive;
+- two operands recording different languages or versions.
+
+A CSDF holding no marker records no language and is read with any glue.
+Recording the spelling keeps the representation self-contained (P12): a
+marker is read with the spelling it was written in.
 
 ### Migration and versioning
 
 Removing the `@` syntax breaks reading every existing diagram that uses
 it: a major release. It is reached in three steps, each a release:
 
-1. **Minor.** The requests `render` and `recognise`, the service
-   `rendering`, the directive `CSDF-LANGUAGE` and the marker libraries of
-   the Python and Go glues are added. Each tool given a glue that provides
-   `rendering` writes markers instead of `@` constructs, and reads both.
+1. **Minor.** `render`, the service `rendering`, the obligation of `lift`
+   on markers, the directive `CSDF-LANGUAGE`, the marker packages of the
+   Python and Go glues, and the Japanese and English natural-language
+   glues are added. A composing tool given a glue providing `rendering`
+   writes markers instead of `@` constructs, and reads both. A CSDF
+   holding markers is read wrongly by an older tool, which takes a marker
+   for an opaque atom: a break of forward compatibility, which is minor.
    The next-state terms not yet implemented (`@apply`, `@promote_inputs`,
    `@join`, `@hide`, `@promote`, `@create`, `@remove`) are implemented as
-   markers only and never get an `@` spelling. A conversion rewrites an
-   existing diagram's `@` constructs into markers through `render`.
+   markers only and never get an `@` spelling. csdflint gains a mode
+   rewriting a diagram's `@` constructs into markers through `render`.
 2. **Minor.** Reading any `@` construct, author-written or tool-written,
    warns on standard error once per file, naming the construct and the
-   conversion. Results do not change.
-3. **Major.** The parser refuses `@` constructs, naming the conversion;
-   `\@` is no longer an escape; composing tools require a glue when their
-   output needs a construct.
+   csdflint mode; so does a `\@` escape, which the next step makes plain
+   text. Composing tools warn when started without a glue. Results do not
+   change.
+3. **Major.** The parser refuses `@` constructs, naming the csdflint mode;
+   `\@` is no longer an escape; composing tools require a glue.
 
-The order of constructs within step 1 follows use: the author-written
-builtins and promotion's constructs first, since every promoted diagram
-writes them; `@inputs`, the one internal form implemented, with them.
+Within step 1 the author-written builtins and promotion's constructs come
+first, since every promoted diagram writes them; `@inputs`, the one
+internal form implemented, with them.
 
 docs/CLAUSE_DESIGN.md (Sketch of the syntax, Control state), docs/SYNTAX.md
 (the builtin grammar), docs/NEXT_STATE_FUNCTIONS.md (Grammar, Next-state
@@ -299,47 +357,24 @@ terms) and docs/PROMOTION.md give the meanings of the constructs; their
 Consequences
 ------------
 
-- An author writes one language, the glue's, in every clause.
-- A CSDF is tied to one glue language once it holds a construct, which
-  the directive records; a diagram without one stays language-neutral.
-- csdfparallel, csdfhide and csdfpromote need a glue for diagrams with
-  clauses, so composing such a diagram needs a working glue; today they
-  run without one.
-- Every glue that wants the tools' analyses implements `render`,
-  `recognise` and a marker library. A glue without them still evaluates,
-  with every atom opaque and every composition with clauses refused.
-- P7 ("tools state facts without using any clause language") now reads:
-  the tools fix the meaning of a construct, and the glue only spells it.
+- An author writes one language, a glue's, in every clause.
+- A CSDF holding a construct is tied to one glue language and marker
+  version, which the directive records.
+- Every composition names a glue, natural-language diagrams included;
+  today the composing tools run without one.
+- A glue that wants the tools' analyses provides `rendering`. A glue
+  without it still evaluates, with every atom opaque, and cannot be used
+  to compose.
 - The tools still never parse an atom's text; the glue does.
 
 
 Open questions
 --------------
 
-- **Conjunction.** ` ∧ ` is syntax of the tools' own too, though it does
-  not collide with host languages. Rendering it (`{"and": ...}` as one
-  atom) would make a clause one atom and leave no tool syntax in a clause,
-  at the cost of a round trip per conjunction a composing tool builds.
-  Recommended: keep ` ∧ ` until a language needs otherwise.
-- **Holes.** `$` collides with some languages (shells, PHP, Perl), and
-  `${…}` with template strings. Holes are what lets the tools rename
-  without a glue; replacing them would make renaming a glue request.
-  Left as it is.
-- **Binders.** How a glue spells `exists` with its bound name as a hole,
-  so that the tools keep binding locally nameless (docs/CLAUSE_DESIGN.md,
-  Binding), for example `exists("T", lambda x: …)` in Python, and how a
-  closure's name interacts with renaming apart.
-- **Annotation markers.** Whether any glue needs an annotation comment
-  instead of a call, and how a comment survives a glue's canonical
-  formatting.
-- **Conversion command.** Whether the conversion of step 1 is a mode of
-  an existing tool (csdflint, which already reports what to fix) or a
-  combination of existing ones, per CONTRIBUTING.md.
-- **csdflint without a glue.** Which of today's glue-free checks move
-  behind a glue, and whether that loss is acceptable for diagrams checked
-  without one.
-- **Proof glue rendering.** Whether a proof glue spelling constructs in
-  the prover earns its place, or the skeleton's own spelling suffices.
-- **Language-neutral composition.** Whether a diagram that will be
-  composed before a language is chosen is a need; this decision has no
-  form for a construct without a glue.
+- **Proof-glue rendering.** Whether a proof glue spelling constructs in
+  the prover earns its place beside the skeleton's own spelling. Left for
+  later.
+- **Natural-language templates.** The marker form a natural-language glue
+  reserves, so that an author's sentence never matches a template by
+  accident, is fixed per glue; whether one form serves every natural
+  language is open.
