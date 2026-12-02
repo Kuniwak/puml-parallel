@@ -102,17 +102,17 @@ A glue spells each construct as a call of a fixed, namespaced function,
 its marker. For example, in the Go glue
 
 ```go
-builtin.At(${m[k]}, "Busy", "Done")
-builtin.Eq($n', $n + 1)
-builtin.Exists("Job", $j, builtin.In($j, $queue))
+csdfbuiltin.At(${m[k]}, "Busy", "Done")
+csdfbuiltin.Eq($n', $n + 1)
+csdfbuiltin.Exists("Job", $j, csdfbuiltin.In($j, $queue))
 ```
 
 and in the Python glue
 
 ```python
-builtin.at(${m[k]}, "Busy", "Done")
-builtin.eq($n', $n + 1)
-builtin.exists("Job", $j, builtin.in_($j, $queue))
+csdfbuiltin.at(${m[k]}, "Busy", "Done")
+csdfbuiltin.eq($n', $n + 1)
+csdfbuiltin.exists("Job", $j, csdfbuiltin.in_($j, $queue))
 ```
 
 Each glue's documentation fixes its spellings. A marker is a call, never
@@ -122,7 +122,7 @@ holes (a TERM that is a name, a bound name), as atoms of the glue's
 language (a TERM that is an expression, a nested FORM), or as string
 literals (STATE, FUNCTION, TYPE, NAME).
 
-The namespace (`builtin`) is reserved: a glue refuses a definition, an
+The namespace (`csdfbuiltin`) is reserved: a glue refuses a definition, an
 import or an alias that binds it to anything but its own marker package,
 so a marker's text means the construct wherever it appears. Bare names
 such as `at` are not markers, so an author's own function named `at`
@@ -133,7 +133,7 @@ so that a rendered atom is valid code of its language.
 
 ### Binders
 
-`exists` declares its bound name as a hole: `builtin.Exists("T", $x,
+`exists` declares its bound name as a hole: `csdfbuiltin.Exists("T", $x,
 body)` binds the hole `$x` in `body`. The tools read the binder from the
 form the glue gives (Requests), keep it locally nameless inside
 (docs/CLAUSE_DESIGN.md, Binding), and rename it, like every hole, by
@@ -162,7 +162,7 @@ and `eq` as `$n' は ${m[k]} に等しい`; its documentation fixes the
 templates. The phrases use the glue's own markers so that an author's
 sentence is not read as a construct by accident: each template carries a
 fixed marker form chosen by the glue, documented with it, and reserved in
-its language as `builtin` is in a programming language. No marker form is
+its language as `csdfbuiltin` is in a programming language. No marker form is
 shared across natural languages.
 
 A natural-language glue renders a TERM only when it is a hole or a
@@ -216,7 +216,7 @@ csdf_eq $n' ${m[k]}
 
 It renders every construct so, and lifts exactly these applications back,
 under the round trip of Soundness. The prefix `csdf_` is reserved in the
-prover's language as `builtin` is in a programming language.
+prover's language as `csdfbuiltin` is in a programming language.
 
 The meaning of a marker is the skeleton's definition of the constant it
 applies: the skeleton (csdf/obligationir/isabelle, csdf/obligationir/lean)
