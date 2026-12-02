@@ -5,14 +5,20 @@ Status: decided (2026-12-02). This is a design record. Step 1 is partly
 implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
 csdfbmc/python_markers.py) and its marker package, and csdfbmc reading
-markers into the tree the builtins give. Not yet:
+markers into the tree the builtins give; the Go glue's markers (version 1,
+csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
+the Go walk, csdfbmc go and the compiled checker reading markers into the
+same tree. Not yet:
 
 - composing tools taking a glue, and with it an author-written `exists`
   marker through csdfpromote, which refuses its bound hole as an
   undeclared name until it lifts through a glue;
-- the Go glue's markers, the natural-language glues, the proof glues;
+- the natural-language glues, the proof glues;
+- the Go glue answering `render` and `lift` as requests of the protocol:
+  its table is the package csdf/bmc/gomarkers, which a composing tool
+  taking a glue will ask;
 - the sample test of a glue's evaluation of a marker (Soundness);
-- csdfbmc reading the constructs that have no builtin (`apply`,
+- csdfbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
 - carrying the recorded language through csdfparallel and csdfhide;
