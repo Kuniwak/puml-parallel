@@ -42,8 +42,9 @@ func product(levels [][]*value.Value) iter.Seq[[]*value.Value] {
 	}
 }
 
-// levelFn gives the values of a level after the prefix so far.
-type levelFn func(prefix []*value.Value) []*value.Value
+// levelFn gives the values of a level after the prefix so far, or what
+// stops the product.
+type levelFn func(prefix []*value.Value) ([]*value.Value, error)
 
 // stepFn is a step of the prefixes of one length: given the prefix and
 // what the steps of the shorter prefixes bound, a copy of its own, what it
@@ -101,7 +102,11 @@ func prunedProduct(levels []levelFn, steps []stepFn, yield func(prefix []*value.
 			}
 			return yield(slices.Clone(prefix), bound)
 		}
-		for _, v := range levels[d](slices.Clone(prefix)) {
+		vs, err := levels[d](slices.Clone(prefix))
+		if err != nil {
+			return false, err
+		}
+		for _, v := range vs {
 			prefix = append(prefix, v)
 			verdicts[d+1] = verdict{}
 			more, err := grow(d + 1)
@@ -135,6 +140,48 @@ func keysAmong(values []*value.Value, m *value.Value) []*value.Value {
 	return out
 }
 
+// givenValuations are the valuations of an input function: the depths it
+// gives and, per valuation, a value per depth.
+type givenValuations struct {
+	depths     []int
+	valuations [][]*value.Value
+}
+
+// joined is the natural join of the valuations of given
+// (csdfbmc/product.py, joined): every entry, a map of depths to values,
+// made of one valuation of each that agree, by kind, on the depths more
+// than one gives; a duplicate is one entry. With none given, the one empty
+// entry.
+func joined(given []givenValuations) []map[int]*value.Value {
+	entries := []map[int]*value.Value{{}}
+	for _, g := range given {
+		var out []map[int]*value.Value
+		for _, e := range entries {
+			for _, v := range g.valuations {
+				agree := true
+				for i, d := range g.depths {
+					if x, ok := e[d]; ok && !value.Equal(x, v[i]) {
+						agree = false
+						break
+					}
+				}
+				if !agree {
+					continue
+				}
+				entry := maps.Clone(e)
+				for i, d := range g.depths {
+					entry[d] = v[i]
+				}
+				if !slices.ContainsFunc(out, func(o map[int]*value.Value) bool { return maps.EqualFunc(o, entry, value.Equal) }) {
+					out = append(out, entry)
+				}
+			}
+		}
+		entries = out
+	}
+	return entries
+}
+
 // entryLevels are the levels values names, by their depths, drawn from
 // entries: each entry gives a value at every one of those depths, and the
 // level at a depth gives, after a prefix, the values of its list that the
@@ -163,7 +210,7 @@ func entryLevels(values map[int][]*value.Value, entries []map[int]*value.Value) 
 	out := map[int]levelFn{}
 	for s, d := range ordered {
 		vs := values[d]
-		out[d] = func(prefix []*value.Value) []*value.Value {
+		out[d] = func(prefix []*value.Value) ([]*value.Value, error) {
 			head := make([]int, s)
 			for t, e := range ordered[:s] {
 				head[t] = index(e, prefix[e])
@@ -176,13 +223,13 @@ func entryLevels(values map[int][]*value.Value, entries []map[int]*value.Value) 
 			}
 			slices.Sort(at)
 			if len(at) == 0 {
-				return vs[:min(1, len(vs))]
+				return vs[:min(1, len(vs))], nil
 			}
 			got := make([]*value.Value, len(at))
 			for i, n := range at {
 				got[i] = vs[n]
 			}
-			return got
+			return got, nil
 		}
 	}
 	return out

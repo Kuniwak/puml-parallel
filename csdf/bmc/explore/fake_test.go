@@ -15,6 +15,7 @@ type fakeSide struct {
 	apply      func(fn string, vs []*value.Value) *value.Value
 	ghosts     func(event string, env glue.Binding) []*value.Value
 	invariants func(env glue.Binding) []string
+	inputs     func(fn string, vs []*value.Value) [][]*value.Value
 	onAsk      func(n int) // told the number of lists of values of each request, when given
 }
 
@@ -51,4 +52,8 @@ func (f *fakeSide) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, 
 
 func (f *fakeSide) Invariants(envs []glue.Binding) ([][]string, error) {
 	return each(f, len(envs), func(i int) []string { return f.invariants(envs[i]) }), nil
+}
+
+func (f *fakeSide) Inputs(fn string, values [][]*value.Value) ([][][]*value.Value, error) {
+	return each(f, len(values), func(i int) [][]*value.Value { return f.inputs(fn, values[i]) }), nil
 }

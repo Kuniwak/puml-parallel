@@ -46,6 +46,9 @@ func aSide() *Side {
 		Posts: map[string]Post{Key(next): func(before []*value.Value) ([][]*value.Value, error) {
 			return [][]*value.Value{{value.Int(before[0].BigInt().Int64() + 1)}}, nil
 		}},
+		Inputs: map[string]Input{"Jobs": func(ins []*value.Value) ([][]*value.Value, error) {
+			return Valuations(value.Tuple(value.Tuple(ins[0], value.String("a")))), nil
+		}},
 	}
 	module := checks.Module{
 		Ghosts: []checks.Ghost{{Name: "g", Initial: value.Int(0), Updates: map[string]checks.Update{
@@ -58,45 +61,74 @@ func aSide() *Side {
 }
 
 func TestTheSideAnswersEachListOfValues(t *testing.T) {
-	s := aSide()
 	one, two, three := value.Int(1), value.Int(2), value.Int(3)
 	yes := true
+	tests := map[string]struct {
+		ask  func(s *Side) (any, error)
+		want any
+	}{
+		"Guard":      {func(s *Side) (any, error) { return s.Guard(lessThan, [][]*value.Value{{one, two}, {two, one}}) }, []bool{true, false}},
+		"Post":       {func(s *Side) (any, error) { return s.Post(next, [][]*value.Value{{two}}) }, [][][]*value.Value{{{three}}}},
+		"Decide":     {func(s *Side) (any, error) { return s.Decide("it rains", [][]*value.Value{{}}) }, []*bool{&yes}},
+		"Apply":      {func(s *Side) (any, error) { return s.Apply("f($_0)", [][]*value.Value{{two}}) }, []*value.Value{two}},
+		"Ghosts":     {func(s *Side) (any, error) { return s.Ghosts("e", []glue.Binding{{"g": one}}) }, [][]*value.Value{{two}}},
+		"Invariants": {func(s *Side) (any, error) { return s.Invariants([]glue.Binding{{"g": zero()}, {"g": one}}) }, [][]string{nil, {"small"}}},
+		"Inputs": {func(s *Side) (any, error) { return s.Inputs("Jobs", [][]*value.Value{{one}, {two}}) },
+			[][][]*value.Value{{{one, value.String("a")}}, {{two, value.String("a")}}}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			s := aSide()
 
-	guards, err := s.Guard(lessThan, [][]*value.Value{{one, two}, {two, one}})
-	if err != nil || !cmp.Equal(guards, []bool{true, false}) {
-		t.Errorf("Guard = %v, %v", guards, err)
+			// Execute
+			got, err := tc.ask(s)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d := cmp.Diff(tc.want, got, cmp.Comparer(value.Equal)); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
 	}
-	posts, err := s.Post(next, [][]*value.Value{{two}})
-	if err != nil || !cmp.Equal(posts, [][][]*value.Value{{{three}}}, cmp.Comparer(value.Equal)) {
-		t.Errorf("Post = %v, %v", posts, err)
-	}
-	decided, err := s.Decide("it rains", [][]*value.Value{{}})
-	if err != nil || !cmp.Equal(decided, []*bool{&yes}) {
-		t.Errorf("Decide = %v, %v", decided, err)
-	}
-	applied, err := s.Apply("f($_0)", [][]*value.Value{{two}})
-	if err != nil || !cmp.Equal(applied, []*value.Value{two}, cmp.Comparer(value.Equal)) {
-		t.Errorf("Apply = %v, %v", applied, err)
-	}
-	ghosts, err := s.Ghosts("e", []glue.Binding{{"g": one}})
-	if err != nil || !cmp.Equal(ghosts, [][]*value.Value{{two}}, cmp.Comparer(value.Equal)) {
-		t.Errorf("Ghosts = %v, %v", ghosts, err)
-	}
-	broken, err := s.Invariants([]glue.Binding{{"g": zero()}, {"g": one}})
-	if err != nil || !cmp.Equal(broken, [][]string{nil, {"small"}}) {
-		t.Errorf("Invariants = %v, %v", broken, err)
+}
+
+func TestAnInputFunctionTheExecutableWasNotCompiledFromIsAnError(t *testing.T) {
+	// Setup
+	s := aSide()
+
+	// Execute
+	_, err := s.Inputs("More", [][]*value.Value{{}})
+
+	// Assert
+	var missing *MissingInputError
+	if !errors.As(err, &missing) || missing.Function != "More" {
+		t.Errorf("Inputs of More: %v, want a MissingInputError", err)
 	}
 }
 
 func zero() *value.Value { return value.Int(0) }
 
 func TestAnAtomTheExecutableWasNotCompiledFromIsAnError(t *testing.T) {
-	s := aSide()
-	var missing *MissingAtomError
-	if _, err := s.Guard(next, [][]*value.Value{{}}); !errors.As(err, &missing) || missing.Key != Key(next) {
-		t.Errorf("Guard of a post atom: %v, want a MissingAtomError", err)
+	tests := map[string]func(s *Side) error{
+		"Guard of a post atom": func(s *Side) error { _, err := s.Guard(next, [][]*value.Value{{}}); return err },
+		"Post of a guard atom": func(s *Side) error { _, err := s.Post(lessThan, [][]*value.Value{{}}); return err },
 	}
-	if _, err := s.Post(lessThan, [][]*value.Value{{}}); !errors.As(err, &missing) {
-		t.Errorf("Post of a guard atom: %v, want a MissingAtomError", err)
+	for name, ask := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			s := aSide()
+
+			// Execute
+			err := ask(s)
+
+			// Assert
+			var missing *MissingAtomError
+			if !errors.As(err, &missing) {
+				t.Errorf("%v, want a MissingAtomError", err)
+			}
+		})
 	}
 }

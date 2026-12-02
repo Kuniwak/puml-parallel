@@ -28,6 +28,7 @@ type cached struct {
 	posts   value.Table[[][]*value.Value]
 	decided value.Table[*bool]
 	applied value.Table[*value.Value]
+	inputs  value.Table[[][]*value.Value]
 }
 
 // remembered gives the answer of each of values, asked under name: those
@@ -114,6 +115,10 @@ func (c *cached) Decide(function string, values [][]*value.Value) ([]*bool, erro
 
 func (c *cached) Apply(function string, values [][]*value.Value) ([]*value.Value, error) {
 	return remembered(&c.applied, c.fnName(function), values, func(vs [][]*value.Value) ([]*value.Value, error) { return c.side.Apply(function, vs) })
+}
+
+func (c *cached) Inputs(function string, values [][]*value.Value) ([][][]*value.Value, error) {
+	return remembered(&c.inputs, c.fnName(function), values, func(vs [][]*value.Value) ([][][]*value.Value, error) { return c.side.Inputs(function, vs) })
 }
 
 func (c *cached) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, error) {

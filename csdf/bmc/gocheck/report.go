@@ -178,7 +178,7 @@ func traceText(trace []string) string {
 // describe is the state of f as csdfbmc's Result.describe writes it: its
 // control state, its values as JSON would carry them, and its ghosts.
 func describe(f explore.Finding, rep Report) string {
-	text := f.State + " " + value.PythonStr(value.Tuple(f.Values...))
+	text := f.State + " " + value.PythonList(f.Values)
 	if len(rep.Ghosts) > 0 {
 		parts := make([]string, len(rep.Ghosts))
 		for i, n := range rep.Ghosts {

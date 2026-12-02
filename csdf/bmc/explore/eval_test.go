@@ -30,6 +30,9 @@ func (noAtoms) postHolds(*atom, []*value.Value) (bool, error) {
 func (noAtoms) apply(string, []*value.Value) (*value.Value, error) {
 	panic("no function")
 }
+func (noAtoms) inputs(string, []*value.Value) ([][]*value.Value, error) {
+	panic("no input function")
+}
 
 func evaluatorOf(lits ...string) *evaluator {
 	ls := map[string]*value.Value{}

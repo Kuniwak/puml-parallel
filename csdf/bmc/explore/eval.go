@@ -52,6 +52,9 @@ type meaning interface {
 	postHolds(a *atom, args []*value.Value) (bool, error)
 	// apply is the function fn of a term applied to args.
 	apply(fn string, args []*value.Value) (*value.Value, error)
+	// inputs are the valuations the input function fn returns of ins, the
+	// values of its inputs.
+	inputs(fn string, ins []*value.Value) ([][]*value.Value, error)
 }
 
 // evaluator evaluates clauses: lits gives the value of each literal, atoms
@@ -208,7 +211,22 @@ func (ev *evaluator) holdsOne(f formula, s scope) (bool, error) {
 		}
 		return ev.atoms.guard(a, args)
 	}
-	return holdsBuiltin(f.(builtin), args)
+	b := f.(builtin)
+	if b.op == clause.OpInputs {
+		return ev.inputsHold(b, args)
+	}
+	return holdsBuiltin(b, args)
+}
+
+// inputsHold says whether the values of the fields the @inputs b gives,
+// after those of its inputs in args, are among the valuations its
+// function returns (csdfbmc/meaning.py, AtomMeaning.inputs_hold).
+func (ev *evaluator) inputsHold(b builtin, args []*value.Value) (bool, error) {
+	valuations, err := ev.atoms.inputs(b.function, args[:b.inputs])
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(valuations, func(v []*value.Value) bool { return slices.EqualFunc(v, args[b.inputs:], value.Equal) }), nil
 }
 
 func holdsBuiltin(b builtin, args []*value.Value) (bool, error) {

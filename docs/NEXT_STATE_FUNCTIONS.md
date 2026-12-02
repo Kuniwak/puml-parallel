@@ -10,10 +10,10 @@ of a global diagram, conjoined by csdfpromote onto every promoted edge of
 its channel; the refusal of one
 on a field another process sends, by csdfparallel, csdfpromote and
 csdfbmc, and of one giving a field the inputs of an input function read,
-by csdfbmc; the `CSDF-POST-MODE` line in predicate mode, which a tool writes
+by csdfbmc; all of these by the Go walk with any glue and by the Go glue
+(docs/GO_GLUE.md, Input functions); the `CSDF-POST-MODE` line in predicate mode, which a tool writes
 only when its output holds `@inputs`. Not yet: next-state-func mode and
-`-post-mode`, next-state functions, the
-Go walk and the Go glue, and the lint.
+`-post-mode`, next-state functions, and the lint.
 
 The `@` spellings of the internal forms and next-state terms below are
 superseded by docs/NO_BUILTIN_SYNTAX.md: a glue renders and recognises
