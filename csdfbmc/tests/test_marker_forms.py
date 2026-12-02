@@ -1,9 +1,12 @@
 """The forms of marker_forms.json, which the Go glue's markers
 (csdf/bmc/gomarkers) round-trip too, round-trip through the Python glue's
-markers: each glue renders and lifts the same FORMs
-(docs/NO_BUILTIN_SYNTAX.md, Constructs)."""
+markers, and render to the skeleton the file gives, the constructs called
+and the holes read in order, which the Go glue's rendering gives too: each
+glue renders and lifts the same FORMs (docs/NO_BUILTIN_SYNTAX.md,
+Constructs)."""
 import json
 import os
+import re
 import unittest
 
 from csdfbmc import python_markers
@@ -22,6 +25,20 @@ class SharedFormsTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(case["form"], got)
+
+    def test_every_shared_form_renders_to_its_skeleton(self):
+        with open(FORMS, encoding="utf-8") as f:
+            cases = json.load(f)
+        by_spelling = {c.spelling: c.name for c in python_markers.CONSTRUCTS.values()}
+        for case in cases:
+            with self.subTest(case["name"]):
+                # Execute
+                source = python_markers.render(case["form"])
+                got = [by_spelling[call] if call else int(hole)
+                       for call, hole in re.findall(rf"{python_markers.PACKAGE}\.(\w+)\(|{python_markers.HOLE}(\d+)", source)]
+
+                # Assert
+                self.assertEqual(case["skeleton"], got)
 
     def test_the_shared_forms_hold_every_construct(self):
         with open(FORMS, encoding="utf-8") as f:

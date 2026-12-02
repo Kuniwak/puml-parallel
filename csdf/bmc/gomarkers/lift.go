@@ -132,7 +132,7 @@ func (l *lifter) term(e ast.Expr) map[string]any {
 
 func (l *lifter) construct(e ast.Expr) Form {
 	call, spelling, _ := packageCall(e)
-	c, ok := bySpelling(spelling)
+	c, ok := ConstructBySpelling(spelling)
 	if !ok || call.Ellipsis.IsValid() {
 		panic(notAMarker{})
 	}

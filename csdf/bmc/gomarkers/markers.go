@@ -34,11 +34,14 @@ package gomarkers
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v11/csdfbmc/constructs"
 )
 
 // Language is the language of the Go glue; Markers the version of the
@@ -73,39 +76,44 @@ const (
 // function of the marker package spelling it, the shapes of its arguments
 // in order, and, when it takes more, the shape of the rest (Rest, "" for
 // none) and how many of them at least. Its FORM holds the arguments as a
-// list, or, given Fields, as an object of those keys in order.
+// list, or, given Fields, as an object of those keys in order. Evaluable
+// says whether a glue can evaluate it; the tools evaluate every one.
 type Construct struct {
-	Name     string
-	Spelling string
-	Shapes   []Shape
-	Rest     Shape
-	Least    int
-	Fields   []string
+	Name      string
+	Spelling  string
+	Shapes    []Shape
+	Rest      Shape
+	Least     int
+	Fields    []string
+	Evaluable bool
 }
 
-var mapFields = []string{"body", "map", "key"}
+// Constructs are the constructs of the table every glue's markers read
+// (csdfbmc/constructs), in its order, spelled as the Go glue spells them.
+var Constructs = mustReadConstructs(constructs.JSON)
 
-// Constructs are the constructs, in the order of the table of
-// docs/NO_BUILTIN_SYNTAX.md.
-var Constructs = []Construct{
-	{Name: "eq", Spelling: "Eq", Shapes: []Shape{ShapeTerm, ShapeTerm}},
-	{Name: "ne", Spelling: "Ne", Shapes: []Shape{ShapeTerm, ShapeTerm}},
-	{Name: "in", Spelling: "In", Shapes: []Shape{ShapeTerm, ShapeTerm}},
-	{Name: "notin", Spelling: "Notin", Shapes: []Shape{ShapeTerm, ShapeTerm}},
-	{Name: "at", Spelling: "At", Shapes: []Shape{ShapeTerm}, Rest: ShapeString, Least: 1},
-	{Name: "update", Spelling: "Update", Shapes: []Shape{ShapeTerm, ShapeTerm, ShapeTerm, ShapeTerm}},
-	{Name: "frame", Spelling: "Frame", Shapes: []Shape{ShapeTerm, ShapeTerm}, Rest: ShapeTerm},
-	{Name: "empty", Spelling: "Empty", Shapes: []Shape{ShapeTerm}},
-	{Name: "exists", Spelling: "Exists", Shapes: []Shape{ShapeString, ShapeHole, ShapeForm}, Fields: []string{"type", "bound", "body"}},
-	{Name: "apply", Spelling: "Apply", Shapes: []Shape{ShapeString, ShapeHoles, ShapeHoles, ShapeHoles, ShapePairs},
-		Fields: []string{"function", "in", "out", "unchanged", "copies"}},
-	{Name: "inputs", Spelling: "Inputs", Shapes: []Shape{ShapeString, ShapeHoles, ShapeHoles}, Fields: []string{"function", "in", "fields"}},
-	{Name: "promote_inputs", Spelling: "PromoteInputs", Shapes: []Shape{ShapeForm, ShapeTerm, ShapeTerm}, Fields: mapFields},
-	{Name: "promote", Spelling: "Promote", Shapes: []Shape{ShapeForm, ShapeTerm, ShapeTerm}, Fields: mapFields},
-	{Name: "create", Spelling: "Create", Shapes: []Shape{ShapeForm, ShapeTerm, ShapeTerm}, Fields: mapFields},
-	{Name: "remove", Spelling: "Remove", Shapes: []Shape{ShapeTerm, ShapeTerm}, Fields: []string{"map", "key"}},
-	{Name: "join", Spelling: "Join", Shapes: []Shape{ShapeForm, ShapeForm}},
-	{Name: "hide", Spelling: "Hide", Shapes: []Shape{ShapeForm, ShapeHole}, Fields: []string{"body", "field"}},
+func mustReadConstructs(data []byte) []Construct {
+	var rows []struct {
+		Name      string            `json:"name"`
+		Shapes    []Shape           `json:"shapes"`
+		Rest      Shape             `json:"rest"`
+		Least     int               `json:"least"`
+		Fields    []string          `json:"fields"`
+		Evaluable bool              `json:"evaluable"`
+		Spellings map[string]string `json:"spellings"`
+	}
+	if err := json.Unmarshal(data, &rows); err != nil {
+		panic(fmt.Sprintf("gomarkers: the table of the constructs: %v", err))
+	}
+	out := make([]Construct, len(rows))
+	for i, r := range rows {
+		spelling, ok := r.Spellings[Language]
+		if !ok {
+			panic(fmt.Sprintf("gomarkers: the table of the constructs spells %s in no Go", r.Name))
+		}
+		out[i] = Construct{Name: r.Name, Spelling: spelling, Shapes: r.Shapes, Rest: r.Rest, Least: r.Least, Fields: r.Fields, Evaluable: r.Evaluable}
+	}
+	return out
 }
 
 // namesSpelling and pairsSpelling are the functions of the marker package
@@ -115,7 +123,9 @@ const (
 	pairsSpelling = "Pairs"
 )
 
-func byName(name string) (Construct, bool) {
+// ConstructByName is the construct of the name name in a FORM; ok is false
+// for a name of no construct.
+func ConstructByName(name string) (Construct, bool) {
 	i := slices.IndexFunc(Constructs, func(c Construct) bool { return c.Name == name })
 	if i < 0 {
 		return Construct{}, false
@@ -123,7 +133,9 @@ func byName(name string) (Construct, bool) {
 	return Constructs[i], true
 }
 
-func bySpelling(spelling string) (Construct, bool) {
+// ConstructBySpelling is the construct the marker package's function
+// spelling spells; ok is false for a function of no construct.
+func ConstructBySpelling(spelling string) (Construct, bool) {
 	i := slices.IndexFunc(Constructs, func(c Construct) bool { return c.Spelling == spelling })
 	if i < 0 {
 		return Construct{}, false

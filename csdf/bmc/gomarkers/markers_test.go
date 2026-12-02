@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gomarkers"
+	"github.com/google/go-cmp/cmp"
 )
 
 // sharedForms is the file of the forms both the Python and the Go glue
@@ -16,9 +17,10 @@ import (
 const sharedForms = "../../../csdfbmc/tests/marker_forms.json"
 
 type sharedForm struct {
-	Name   string         `json:"name"`
-	Primed []bool         `json:"primed"`
-	Form   gomarkers.Form `json:"form"`
+	Name     string         `json:"name"`
+	Primed   []bool         `json:"primed"`
+	Skeleton []any          `json:"skeleton"`
+	Form     gomarkers.Form `json:"form"`
 }
 
 func readSharedForms(t *testing.T) []sharedForm {
@@ -49,6 +51,39 @@ func TestEverySharedFormLiftsFromItsRendering(t *testing.T) {
 			// Assert
 			if !ok || !gomarkers.Equal(c.Form, got) {
 				t.Errorf("%s lifts to %v, %t; want %v", source, got, ok, c.Form)
+			}
+		})
+	}
+}
+
+// skeleton is what source calls and reads in order: the name of each
+// construct its markers spell, and the index of each hole.
+func skeleton(source string) []any {
+	out := []any{}
+	for _, m := range regexp.MustCompile(`csdfbuiltin\.([A-Za-z]+)\(|\b_([0-9]+)\b`).FindAllStringSubmatch(source, -1) {
+		if m[1] != "" {
+			if c, ok := gomarkers.ConstructBySpelling(m[1]); ok {
+				out = append(out, c.Name)
+			}
+			continue
+		}
+		out = append(out, json.Number(m[2]))
+	}
+	return out
+}
+
+func TestEverySharedFormRendersToTheSkeletonThePythonGlueRendersTo(t *testing.T) {
+	for _, c := range readSharedForms(t) {
+		t.Run(c.Name, func(t *testing.T) {
+			// Execute
+			source, err := gomarkers.Render(c.Form)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Assert
+			if d := cmp.Diff(c.Skeleton, skeleton(source)); d != "" {
+				t.Errorf("%s (-shared +Go):\n%s", source, d)
 			}
 		})
 	}

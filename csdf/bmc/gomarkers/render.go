@@ -36,7 +36,7 @@ func Render(form any) (string, error) {
 	case "atom":
 		return atomSource(args)
 	}
-	c, ok := byName(name)
+	c, ok := ConstructByName(name)
 	if !ok {
 		names := make([]string, len(Constructs))
 		for i, c := range Constructs {

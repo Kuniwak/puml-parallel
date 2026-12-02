@@ -1,0 +1,19 @@
+[
+  {"name": "eq", "shapes": ["term", "term"], "evaluable": true, "spellings": {"python": "eq", "go": "Eq"}},
+  {"name": "ne", "shapes": ["term", "term"], "evaluable": true, "spellings": {"python": "ne", "go": "Ne"}},
+  {"name": "in", "shapes": ["term", "term"], "evaluable": true, "spellings": {"python": "in_", "go": "In"}},
+  {"name": "notin", "shapes": ["term", "term"], "evaluable": true, "spellings": {"python": "notin", "go": "Notin"}},
+  {"name": "at", "shapes": ["term"], "rest": "string", "least": 1, "evaluable": true, "spellings": {"python": "at", "go": "At"}},
+  {"name": "update", "shapes": ["term", "term", "term", "term"], "evaluable": true, "spellings": {"python": "update", "go": "Update"}},
+  {"name": "frame", "shapes": ["term", "term"], "rest": "term", "evaluable": true, "spellings": {"python": "frame", "go": "Frame"}},
+  {"name": "empty", "shapes": ["term"], "evaluable": true, "spellings": {"python": "empty", "go": "Empty"}},
+  {"name": "exists", "shapes": ["string", "hole", "form"], "fields": ["type", "bound", "body"], "evaluable": false, "spellings": {"python": "exists", "go": "Exists"}},
+  {"name": "apply", "shapes": ["string", "holes", "holes", "holes", "pairs"], "fields": ["function", "in", "out", "unchanged", "copies"], "evaluable": false, "spellings": {"python": "apply", "go": "Apply"}},
+  {"name": "inputs", "shapes": ["string", "holes", "holes"], "fields": ["function", "in", "fields"], "evaluable": false, "spellings": {"python": "inputs", "go": "Inputs"}},
+  {"name": "promote_inputs", "shapes": ["form", "term", "term"], "fields": ["body", "map", "key"], "evaluable": false, "spellings": {"python": "promote_inputs", "go": "PromoteInputs"}},
+  {"name": "promote", "shapes": ["form", "term", "term"], "fields": ["body", "map", "key"], "evaluable": false, "spellings": {"python": "promote", "go": "Promote"}},
+  {"name": "create", "shapes": ["form", "term", "term"], "fields": ["body", "map", "key"], "evaluable": false, "spellings": {"python": "create", "go": "Create"}},
+  {"name": "remove", "shapes": ["term", "term"], "fields": ["map", "key"], "evaluable": false, "spellings": {"python": "remove", "go": "Remove"}},
+  {"name": "join", "shapes": ["form", "form"], "evaluable": false, "spellings": {"python": "join", "go": "Join"}},
+  {"name": "hide", "shapes": ["form", "hole"], "fields": ["body", "field"], "evaluable": false, "spellings": {"python": "hide", "go": "Hide"}}
+]
