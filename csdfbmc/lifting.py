@@ -4,8 +4,8 @@ one holding a marker is replaced by the conjuncts the builtins of the same
 constructs give, so that the walk and every analysis read the tree they read
 of the builtins. An atom holding no marker stays an opaque atom.
 
-A lift is used only when the glue renders it back as the atom, text and
-holes alike (Soundness); the diagram records the glue's language and marker
+A lift is used only when the glue lifts its own rendering of the form back
+to the same form (Soundness); the diagram records the glue's language and marker
 version whenever it holds a marker (The language of a CSDF).
 """
 from __future__ import annotations
@@ -60,9 +60,11 @@ class _Lifter:
             raise ValueError(f"the atom {shown} holds a marker, but the diagram records no language; record "
                              f"' CSDF-LANGUAGE {self.client.language} {self.client.markers}")
         back = self.client.render(form, role, c["primed"])
-        if (back["text"], back["holes"]) != (c["text"], c["holes"]):
-            raise ValueError(f"the {self.client.language} glue lifts the atom {shown} and renders it back as {shown_atom(back)}: "
-                             f"write the marker as the glue renders it, or the glue is wrong")
+        again = self.client.lift(dict(back, primed=c["primed"]), role)
+        if again != form:
+            raise ValueError(f"the {self.client.language} glue lifts the atom {shown} as {json.dumps(form, ensure_ascii=False, default=repr)}, "
+                             f"but lifts its own rendering of that, {shown_atom(back)}, as "
+                             f"{json.dumps(again, ensure_ascii=False, default=repr)}: the glue is wrong")
         return _Conjuncts(c, shown).of(form)
 
 

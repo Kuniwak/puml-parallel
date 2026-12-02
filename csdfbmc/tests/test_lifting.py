@@ -83,6 +83,41 @@ class LiftedAtTest(unittest.TestCase):
                 self.assertEqual([want], got["init_post"])
 
 
+class RoundTripTest(unittest.TestCase):
+    def test_a_marker_spelled_otherwise_than_the_glue_renders_it_is_read_alike(self):
+        # Setup
+        from csdfbmc.lifting import lifted
+        from csdfbmc.protocol import NO_CLOSE, Client
+        from csdfbmc.python_glue import evaluator
+        client = Client(evaluator([]), NO_CLOSE)
+        canonical = lifted(dict(MARKERS, init_post=[atom("csdfbuiltin.eq($n', 2)")]), client)
+
+        # Execute
+        got = lifted(dict(MARKERS, init_post=[atom("csdfbuiltin.eq( $n' ,2 )")]), client)
+
+        # Assert
+        self.assertEqual(canonical["init_post"], got["init_post"])
+
+    def test_a_lift_the_glue_does_not_lift_back_from_its_rendering_is_refused(self):
+        # Setup: a glue whose render spells eq as ne.
+        from csdfbmc.lifting import lifted
+        from csdfbmc.protocol import NO_CLOSE, Client
+        from csdfbmc.python_glue import evaluator
+        inner = evaluator([])
+
+        def wrong(request):
+            if request.get("op") == "render":
+                f = request["form"]
+                request = dict(request, form={"ne": f["eq"]} if "eq" in f else f)
+            return inner(request)
+        doc = dict(MARKERS, init_post=[atom("csdfbuiltin.eq($n', 2)")])
+
+        # Execute, Assert
+        with self.assertRaisesRegex(ValueError, "the python glue lifts the atom 'csdfbuiltin.eq\\(\\$0, 2\\)' as .*, but lifts "
+                                                "its own rendering of that, 'csdfbuiltin.ne\\(\\$0, 2\\)', as"):
+            lifted(doc, Client(wrong, NO_CLOSE))
+
+
 class LiftingTest(unittest.TestCase):
     def test_a_diagram_spelling_its_builtins_as_markers_walks_as_with_the_builtins(self):
         tests = {
@@ -112,9 +147,6 @@ class LiftingTest(unittest.TestCase):
                                  "the diagram records the language go 1, but the glue reads python, marker version 1"),
             "another marker version": (dict(MARKERS, language={"name": "python", "version": "2"}),
                                        "the diagram records the language python 2, but the glue reads python, marker version 1"),
-            "a marker not spelled as the glue renders it": (
-                with_init(MARKERS, atom("csdfbuiltin.eq($n',2)")),
-                "the python glue lifts the atom 'csdfbuiltin.eq($0,2)' and renders it back as 'csdfbuiltin.eq($0, 2)'"),
             "a construct csdfbmc does not evaluate yet": (
                 with_init(MARKERS, atom("csdfbuiltin.remove($n, $n)")), "csdfbmc does not read the construct remove yet"),
             "a term of the glue's language": (
