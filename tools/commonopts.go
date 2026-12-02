@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf"
 	"github.com/Kuniwak/puml-parallel/v11/slograw"
 )
 
@@ -116,9 +117,9 @@ func ValidateArgsAsTwoFilePaths(args []string, inout *cli.ProcInout) ([2][]byte,
 			continue
 		}
 
-		bs, err := os.ReadFile(file)
+		bs, err := readFile(file)
 		if err != nil {
-			return bss, fmt.Errorf("cannot read file: %v", err)
+			return bss, err
 		}
 		bss[i] = bs
 	}
@@ -130,10 +131,17 @@ func ReadFileOrStdin(path string, inout *cli.ProcInout) ([]byte, error) {
 	if path == "-" {
 		return readStdin(inout)
 	}
+	return readFile(path)
+}
+
+// readFile reads the file at path, warning of the tools' own clause syntax
+// in it by its path (csdf.WarnDeprecated).
+func readFile(path string) ([]byte, error) {
 	bs, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read file: %v", err)
 	}
+	csdf.WarnDeprecated(path, string(bs))
 	return bs, nil
 }
 
@@ -142,6 +150,7 @@ func readStdin(inout *cli.ProcInout) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("cannot read from stdin: %v", err)
 	}
+	csdf.WarnDeprecated("standard input", string(bs))
 	return bs, nil
 }
 
@@ -185,9 +194,9 @@ func ValidateArgsAsFileInputs(args []string, inout *cli.ProcInout) ([]FileInput,
 			continue
 		}
 
-		bs, err := os.ReadFile(file)
+		bs, err := readFile(file)
 		if err != nil {
-			return nil, fmt.Errorf("cannot read file: %v", err)
+			return nil, err
 		}
 		inputs = append(inputs, FileInput{Name: file, Bytes: bs})
 	}
@@ -203,9 +212,9 @@ func ReadFileInputs(args []string) ([]FileInput, error) {
 		if file == "-" {
 			return nil, fmt.Errorf("\"-\" is not accepted here; give a file")
 		}
-		bs, err := os.ReadFile(file)
+		bs, err := readFile(file)
 		if err != nil {
-			return nil, fmt.Errorf("cannot read file: %v", err)
+			return nil, err
 		}
 		inputs = append(inputs, FileInput{Name: file, Bytes: bs})
 	}

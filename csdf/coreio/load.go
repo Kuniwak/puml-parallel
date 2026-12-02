@@ -34,7 +34,7 @@ func Load(path string, lift Lift) (*core.Diagram, error) {
 	if err != nil {
 		return nil, err
 	}
-	tree, err := csdf.Parse("", src)
+	tree, err := csdf.Parse(path, src)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}

@@ -62,8 +62,8 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 			exitStatus, spy := run(tc.Stdin, tc.Args)
 
 			// Assert
-			if exitStatus != 0 || spy.Stderr.String() != "" {
-				t.Fatalf("exit %d, stderr %q; want 0 and nothing", exitStatus, spy.Stderr.String())
+			if exitStatus != 0 || withoutDeprecations(spy.Stderr.String()) != "" {
+				t.Fatalf("exit %d, stderr %q; want 0 and nothing but the warnings of the @ syntax", exitStatus, spy.Stderr.String())
 			}
 			var ir obligationir.LivelockFree
 			if err := json.Unmarshal([]byte(spy.Stdout.String()), &ir); err != nil {
@@ -194,4 +194,16 @@ func TestNewMainFuncVersion(t *testing.T) {
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
 		t.Error(diff)
 	}
+}
+
+// withoutDeprecations is stderr without the warnings of the tools' own
+// clause syntax, which a case written in it gets.
+func withoutDeprecations(stderr string) string {
+	var kept []string
+	for _, l := range strings.SplitAfter(stderr, "\n") {
+		if !strings.HasPrefix(l, "Warning: ") || !strings.Contains(l, " is deprecated") {
+			kept = append(kept, l)
+		}
+	}
+	return strings.Join(kept, "")
 }
