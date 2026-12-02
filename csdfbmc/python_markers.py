@@ -32,6 +32,7 @@ import ast
 import json
 import re
 from collections.abc import Mapping
+from dataclasses import dataclass
 
 from csdfbmc.values import FrozenMap
 
@@ -45,14 +46,56 @@ PACKAGE = "csdfbuiltin"
 # The name an atom's argument i is read as; an atom's own text may not use it.
 HOLE = "_csdf_hole_"
 
-# The construct of each spelling, and the spelling of each construct.
-_CONSTRUCTS = {"eq": "eq", "ne": "ne", "in_": "in", "notin": "notin", "at": "at", "update": "update", "frame": "frame",
-               "empty": "empty", "exists": "exists", "apply": "apply", "inputs": "inputs", "promote_inputs": "promote_inputs",
-               "promote": "promote", "create": "create", "remove": "remove", "join": "join", "hide": "hide"}
-_SPELLINGS = {c: s for s, c in _CONSTRUCTS.items()}
+# The shapes of a construct's arguments: a TERM; a STRING, a name written
+# as a string; a hole, an argument; holes, a tuple of them; pairs, a tuple
+# of pairs of them; a FORM.
+ARG_TERM, ARG_STRING, ARG_HOLE, ARG_HOLES, ARG_PAIRS, ARG_FORM = "term", "string", "hole", "holes", "pairs", "form"
 
-_COMPARISONS = ("eq", "ne", "in", "notin")
-_MAP_FORMS = ("promote_inputs", "promote", "create")
+
+@dataclass(frozen=True)
+class Construct:
+    """A construct as the markers spell it: its name in a FORM, the function
+    of the marker package spelling it, the shapes of its arguments in
+    order, and, when it takes more, the shape of the rest and how many of
+    them at least. Its FORM holds the arguments as a list, or, given
+    fields, as an object of those keys in order."""
+    name: str
+    spelling: str
+    shapes: tuple[str, ...]
+    rest: str | None = None
+    least: int = 0
+    fields: tuple[str, ...] | None = None
+
+
+_MAP_FIELDS = ("body", "map", "key")
+CONSTRUCTS = {c.name: c for c in (
+    Construct("eq", "eq", (ARG_TERM, ARG_TERM)),
+    Construct("ne", "ne", (ARG_TERM, ARG_TERM)),
+    Construct("in", "in_", (ARG_TERM, ARG_TERM)),
+    Construct("notin", "notin", (ARG_TERM, ARG_TERM)),
+    Construct("at", "at", (ARG_TERM,), rest=ARG_STRING, least=1),
+    Construct("update", "update", (ARG_TERM, ARG_TERM, ARG_TERM, ARG_TERM)),
+    Construct("frame", "frame", (ARG_TERM, ARG_TERM), rest=ARG_TERM),
+    Construct("empty", "empty", (ARG_TERM,)),
+    Construct("exists", "exists", (ARG_STRING, ARG_HOLE, ARG_FORM), fields=("type", "bound", "body")),
+    Construct("apply", "apply", (ARG_STRING, ARG_HOLES, ARG_HOLES, ARG_HOLES, ARG_PAIRS),
+              fields=("function", "in", "out", "unchanged", "copies")),
+    Construct("inputs", "inputs", (ARG_STRING, ARG_HOLES, ARG_HOLES), fields=("function", "in", "fields")),
+    Construct("promote_inputs", "promote_inputs", (ARG_FORM, ARG_TERM, ARG_TERM), fields=_MAP_FIELDS),
+    Construct("promote", "promote", (ARG_FORM, ARG_TERM, ARG_TERM), fields=_MAP_FIELDS),
+    Construct("create", "create", (ARG_FORM, ARG_TERM, ARG_TERM), fields=_MAP_FIELDS),
+    Construct("remove", "remove", (ARG_TERM, ARG_TERM), fields=("map", "key")),
+    Construct("join", "join", (ARG_FORM, ARG_FORM)),
+    Construct("hide", "hide", (ARG_FORM, ARG_HOLE), fields=("body", "field")),
+)}
+_BY_SPELLING = {c.spelling: c for c in CONSTRUCTS.values()}
+
+
+def _shapes(c: Construct, n: int) -> tuple[str, ...] | None:
+    """The shapes of n arguments of c, None when c takes no n arguments."""
+    if n == len(c.shapes) or c.rest is not None and n >= len(c.shapes) + c.least:
+        return c.shapes + (c.rest,) * (n - len(c.shapes))
+    return None
 
 
 class _NotAMarker(Exception):
@@ -127,50 +170,16 @@ class _Lifter:
         return {"term": self.atom(node)}
 
     def construct(self, call: ast.Call) -> dict:
-        name = _CONSTRUCTS.get(call.func.attr)
-        args = call.args
-        if name is None or call.keywords or any(isinstance(a, ast.Starred) for a in args):
+        c = _BY_SPELLING.get(call.func.attr)
+        if c is None or call.keywords or any(isinstance(a, ast.Starred) for a in call.args):
             raise _NotAMarker()
-
-        def arity(ok: bool) -> None:
-            if not ok:
-                raise _NotAMarker()
-        if name in _COMPARISONS:
-            arity(len(args) == 2)
-            return {name: [self.term(a) for a in args]}
-        if name == "at":
-            arity(len(args) >= 2)
-            return {"at": [self.term(args[0]), *(_string(a) for a in args[1:])]}
-        if name == "update":
-            arity(len(args) == 4)
-            return {"update": [self.term(a) for a in args]}
-        if name == "frame":
-            arity(len(args) >= 2)
-            return {"frame": [self.term(a) for a in args]}
-        if name == "empty":
-            arity(len(args) == 1)
-            return {"empty": [self.term(args[0])]}
-        if name == "exists":
-            arity(len(args) == 3)
-            return {"exists": {"type": _string(args[0]), "bound": _a_hole(args[1]), "body": self.form(args[2])}}
-        if name == "apply":
-            arity(len(args) == 5)
-            return {"apply": {"function": _string(args[0]), "in": _holes(args[1]), "out": _holes(args[2]),
-                              "unchanged": _holes(args[3]), "copies": _pairs(args[4])}}
-        if name == "inputs":
-            arity(len(args) == 3)
-            return {"inputs": {"function": _string(args[0]), "in": _holes(args[1]), "fields": _holes(args[2])}}
-        if name in _MAP_FORMS:
-            arity(len(args) == 3)
-            return {name: {"body": self.form(args[0]), "map": self.term(args[1]), "key": self.term(args[2])}}
-        if name == "remove":
-            arity(len(args) == 2)
-            return {"remove": {"map": self.term(args[0]), "key": self.term(args[1])}}
-        if name == "join":
-            arity(len(args) == 2)
-            return {"join": [self.form(a) for a in args]}
-        arity(len(args) == 2)
-        return {"hide": {"body": self.form(args[0]), "field": _a_hole(args[1])}}
+        shapes = _shapes(c, len(call.args))
+        if shapes is None:
+            raise _NotAMarker()
+        read = {ARG_TERM: self.term, ARG_STRING: _string, ARG_HOLE: _a_hole, ARG_HOLES: _holes, ARG_PAIRS: _pairs,
+                ARG_FORM: self.form}
+        args = [read[s](a) for s, a in zip(shapes, call.args)]
+        return {c.name: args if c.fields is None else dict(zip(c.fields, args))}
 
 
 def _hole(node: ast.AST) -> int | None:
@@ -238,32 +247,16 @@ def render(form: dict) -> str:
         return " and ".join(_operand(f) for f in _list(form["and"]))
     if name == "atom":
         return _text(form["atom"])
-    spelling = _SPELLINGS.get(name)
-    if spelling is None:
-        raise ValueError(f"no construct {name!r}; the constructs are {', '.join(_SPELLINGS)}")
-    return f"{PACKAGE}.{spelling}({', '.join(_arguments(name, form[name]))})"
-
-
-def _arguments(name: str, args) -> list[str]:
-    if name in _COMPARISONS or name in ("update", "frame", "empty"):
-        return [_term(t) for t in _list(args)]
-    if name == "at":
-        args = _list(args)
-        return [_term(args[0]), *(_quoted(s) for s in args[1:])]
-    if name == "exists":
-        return [_quoted(args["type"]), _hole_name(args["bound"]), render(args["body"])]
-    if name == "apply":
-        return [_quoted(args["function"]), _tuple(map(_hole_name, args["in"])), _tuple(map(_hole_name, args["out"])),
-                _tuple(map(_hole_name, args["unchanged"])), _tuple(_tuple(map(_hole_name, p)) for p in args["copies"])]
-    if name == "inputs":
-        return [_quoted(args["function"]), _tuple(map(_hole_name, args["in"])), _tuple(map(_hole_name, args["fields"]))]
-    if name in _MAP_FORMS:
-        return [render(args["body"]), _term(args["map"]), _term(args["key"])]
-    if name == "remove":
-        return [_term(args["map"]), _term(args["key"])]
-    if name == "join":
-        return [render(f) for f in _list(args)]
-    return [render(args["body"]), _hole_name(args["field"])]
+    c = CONSTRUCTS.get(name)
+    if c is None:
+        raise ValueError(f"no construct {name!r}; the constructs are {', '.join(CONSTRUCTS)}")
+    args = _list(form[name]) if c.fields is None else [form[name][f] for f in c.fields]
+    shapes = _shapes(c, len(args))
+    if shapes is None:
+        raise ValueError(f"the construct {name} takes no {len(args)} arguments: {form!r}")
+    write = {ARG_TERM: _term, ARG_STRING: _quoted, ARG_HOLE: _hole_name, ARG_HOLES: lambda hs: _tuple(map(_hole_name, hs)),
+             ARG_PAIRS: lambda ps: _tuple(_tuple(map(_hole_name, p)) for p in ps), ARG_FORM: render}
+    return f"{PACKAGE}.{c.spelling}({', '.join(write[s](a) for s, a in zip(shapes, args))})"
 
 
 def _operand(form: dict) -> str:
