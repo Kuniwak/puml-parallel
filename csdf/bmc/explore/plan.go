@@ -67,6 +67,7 @@ type plan struct {
 	reads    []int          // the levels of the fields the inputs of an input function read, first among the levels
 	levelAt  map[string]int // the place of each level among levels, by its key
 	received []string       // the fields the event receives, in its order
+	tests    []stateTest    // the leading steps that test the state (dead)
 	groups   [][]step       // the leading steps the product asks, by depth
 	sizes    []int          // sizeFrom, by depth
 	ranged_  []string       // what of the fields nothing determines, ?name, in order (rangedFields)
@@ -325,6 +326,7 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 		out.keyed = k
 	}
 	out.finish()
+	out.tests = pl.stateTests(sid, e, out)
 	return out, nil
 }
 
@@ -555,6 +557,31 @@ func (r prefixed) get(key string) (*value.Value, bool) {
 	return r.prefix[i], true
 }
 
+// stateBefore is the values of the variables of the state sid, vars, by
+// name, in a map with room for the fields of the event besides.
+func (p *plan) stateBefore(m *Model, sid string, vars []*value.Value) map[string]*value.Value {
+	out := make(map[string]*value.Value, len(vars)+len(p.received))
+	for i, n := range m.vars[sid] {
+		out[n] = vars[i]
+	}
+	return out
+}
+
+// gives says whether params gives the field f a value.
+func (p *plan) gives(f string, rngs prefixed, bound map[string]*value.Value) bool {
+	if !slices.Contains(p.received, f) {
+		return false
+	}
+	if _, ok := p.records[f]; ok {
+		return true
+	}
+	if _, ok := rngs.get(f); ok {
+		return true
+	}
+	_, ok := bound[f]
+	return ok
+}
+
 // params are the values of the fields of e the levels, by rngs, and the
 // steps have bound, added to out, which it gives.
 func (p *plan) params(out map[string]*value.Value, e *edge, rngs prefixed, bound map[string]*value.Value) map[string]*value.Value {
@@ -740,9 +767,11 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		}
 		valuations, agreeing = in.count, in.agreeing
 	}
-	if pl.dead(sid, vars, e, p) {
+	if p.dead(vars) {
 		n := valuations()
-		obs.pruned(PrunedEdge, func() int { return p.size() * n })
+		if obs.counts() {
+			obs.pruned(PrunedEdge, p.size()*n)
+		}
 		return n, nil
 	}
 	steps := make([]stepFn, len(levels)+1)
@@ -751,11 +780,12 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			steps[d] = stepAt(g)
 		}
 	}
-	rejected := func(prefix []*value.Value) {
-		obs.pruned(rejectedBy, func() int { return p.sizeFrom(len(prefix)) * agreeing(prefix) })
+	var rejected func(prefix []*value.Value)
+	if obs.counts() {
+		rejected = func(prefix []*value.Value) { obs.pruned(rejectedBy, p.sizeFrom(len(prefix))*agreeing(prefix)) }
 	}
 	err := prunedProduct(levels, steps, rejected, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
-		return yield(p.params(pl.m.before(sid, vars, nil), e, prefixed{p, prefix}, bound))
+		return yield(p.params(p.stateBefore(pl.m, sid, vars), e, prefixed{p, prefix}, bound))
 	})
 	return valuations(), err
 }
@@ -767,13 +797,12 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 // place among steps of the one that did not hold.
 func (pl *planner) stepsHold(sid string, vars []*value.Value, e *edge, p *plan, prefix []*value.Value, bound map[string]*value.Value, steps []step, tell func(), failed *int) (bool, error) {
 	rngs := prefixed{p, prefix}
-	params := p.params(map[string]*value.Value{}, e, rngs, bound)
+	before := p.params(p.stateBefore(pl.m, sid, vars), e, rngs, bound)
 	for f := range p.lastPart {
-		if _, ok := params[f]; !ok {
-			params[f] = p.partsSoFar(f, rngs, bound)
+		if !p.gives(f, rngs, bound) {
+			before[f] = p.partsSoFar(f, rngs, bound)
 		}
 	}
-	before := pl.m.before(sid, vars, params)
 	for i, s := range steps {
 		ok, err := pl.stepHolds(e, p, s.place, s.b, rngs, bound, before, tell)
 		if err != nil || !ok {
@@ -805,68 +834,87 @@ func conjunctKind(guard []formula, s step) string {
 }
 
 // dead says whether no value of the fields e receives passes the guard
-// from the state sid holding vars, told before they range by the leading
+// from the state holding vars, told before they range by the leading
 // steps that test a field against a map of the state, which no step
-// before fails with an error: @at(m[f], …), whose entries are instances
-// at none of its states, f ∈ m, of whose keys f has no value, f ∉ m, of
-// whose keys f has every value. An input function whose inputs read the
-// fields would be asked before a step deeper than their levels, so such a
-// step tells nothing.
-func (pl *planner) dead(sid string, vars []*value.Value, e *edge, p *plan) bool {
-	last := -1
-	if len(p.reads) > 0 {
-		last = slices.Max(p.reads)
-	}
-	for _, s := range p.steps[:p.inside] {
-		alive, ok := pl.passes(sid, vars, e, p, s)
+// before fails with an error (p.tests): @at(m[f], …), whose entries are
+// instances at none of its states, f ∈ m, of whose keys f has no value,
+// f ∉ m, of whose keys f has every value. An input function whose inputs
+// read the fields would be asked before a step deeper than their levels,
+// so such a step tells nothing.
+func (p *plan) dead(vars []*value.Value) bool {
+	for _, t := range p.tests {
+		alive, ok := t.passes(p.levels[t.level].values, vars[t.at])
 		if !ok {
 			return false
 		}
 		if !alive {
-			return last < 0 || s.depth <= last+1
+			return t.telling
 		}
 	}
 	return false
 }
 
-// passes says whether some value of its field passes the step s, when s
-// tests a whole field that ranges against a map of the state by @at, ∈
-// or ∉, and no value fails it with an error; ok is false otherwise.
-func (pl *planner) passes(sid string, vars []*value.Value, e *edge, p *plan, s step) (alive, ok bool) {
-	b, isBuiltin := e.guard[s.place].(builtin)
-	if s.b != nil || !isBuiltin {
-		return false, false
+// stateTest is a leading step that tests the whole field at a level
+// against the map of the state at a place among its variables, by @at of
+// states, ∈ or ∉; telling when no input function reads fields before it.
+type stateTest struct {
+	op      clause.Op
+	states  []string
+	level   int
+	at      int
+	telling bool
+}
+
+// stateTests are the leading steps of p, in the order the product asks
+// them, up to the first that is no stateTest of e from the state sid.
+func (pl *planner) stateTests(sid string, e *edge, p *plan) []stateTest {
+	last := -1
+	if len(p.reads) > 0 {
+		last = slices.Max(p.reads)
 	}
-	var key, m clause.Term
-	switch b.op {
-	case clause.OpAt:
-		ix, isIndex := b.args[0].(clause.Index)
-		if !isIndex {
-			return false, false
+	var out []stateTest
+	for _, s := range p.steps[:p.inside] {
+		b, isBuiltin := e.guard[s.place].(builtin)
+		if s.b != nil || !isBuiltin {
+			return out
 		}
-		key, m = ix.Key, ix.Map
-	case clause.OpIn, clause.OpNotIn:
-		key, m = b.args[0], b.args[1]
-	default:
-		return false, false
-	}
-	f, isFree := key.(clause.Free)
-	mf, mapFree := m.(clause.Free)
-	if !isFree || !mapFree || f.Primed || mf.Primed || slices.ContainsFunc(e.fields, func(x core.Field) bool { return x.Name == mf.Name }) {
-		return false, false
-	}
-	d, isLevel := p.levelAt[f.Name]
-	if !isLevel || len(p.levels[d].values) == 0 {
-		return false, false
-	}
-	at := slices.Index(pl.m.vars[sid], mf.Name)
-	if at < 0 || vars[at].Kind() != value.KindMap {
-		return false, false
-	}
-	mv := vars[at]
-	for _, v := range p.levels[d].values {
-		got, has := mv.Get(v)
+		var key, m clause.Term
 		switch b.op {
+		case clause.OpAt:
+			ix, isIndex := b.args[0].(clause.Index)
+			if !isIndex {
+				return out
+			}
+			key, m = ix.Key, ix.Map
+		case clause.OpIn, clause.OpNotIn:
+			key, m = b.args[0], b.args[1]
+		default:
+			return out
+		}
+		f, isFree := key.(clause.Free)
+		mf, mapFree := m.(clause.Free)
+		if !isFree || !mapFree || f.Primed || mf.Primed || slices.ContainsFunc(e.fields, func(x core.Field) bool { return x.Name == mf.Name }) {
+			return out
+		}
+		d, isLevel := p.levelAt[f.Name]
+		at := slices.Index(pl.m.vars[sid], mf.Name)
+		if !isLevel || len(p.levels[d].values) == 0 || at < 0 {
+			return out
+		}
+		out = append(out, stateTest{op: b.op, states: b.states, level: d, at: at, telling: last < 0 || s.depth <= last+1})
+	}
+	return out
+}
+
+// passes says whether some value of values passes t, m the value of its
+// map; ok is false when m is no map or a value fails t with an error.
+func (t stateTest) passes(values []*value.Value, m *value.Value) (alive, ok bool) {
+	if m.Kind() != value.KindMap {
+		return false, false
+	}
+	for _, v := range values {
+		got, has := m.Get(v)
+		switch t.op {
 		case clause.OpIn:
 			alive = alive || has
 		case clause.OpNotIn:
@@ -878,7 +926,7 @@ func (pl *planner) passes(sid string, vars []*value.Value, e *edge, p *plan, s s
 			if got.Kind() != value.KindRec {
 				return false, false
 			}
-			alive = alive || slices.Contains(b.states, got.State())
+			alive = alive || slices.Contains(t.states, got.State())
 		}
 	}
 	return alive, true
@@ -987,7 +1035,7 @@ func (in *inputDraw) agreeing(prefix []*value.Value) int {
 			continue
 		}
 		for _, x := range a.entries {
-			if !slices.ContainsFunc(slices.Collect(maps.Keys(x)), func(d int) bool { return d < len(prefix) && !value.Equal(x[d], prefix[d]) }) {
+			if agreesWith(x, prefix) {
 				n++
 			}
 		}
@@ -1187,4 +1235,15 @@ func (pl *planner) witnessed(sid string, vars []*value.Value, p *plan, wd *witne
 		values[d] = p.levels[d].values
 	}
 	return entryLevels(values, entries), nil
+}
+
+// agreesWith says whether the entry x of a join gives the values prefix
+// gives at the depths of both.
+func agreesWith(x map[int]*value.Value, prefix []*value.Value) bool {
+	for d, v := range x {
+		if d < len(prefix) && !value.Equal(v, prefix[d]) {
+			return false
+		}
+	}
+	return true
 }

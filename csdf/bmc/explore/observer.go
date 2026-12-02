@@ -19,10 +19,11 @@ type observer interface {
 	offered()
 	// conjunct is told each conjunct of the guard evaluated.
 	conjunct()
-	// pruned is told the values of the fields, of those tried, that one
-	// pruning step dropped, by its kind (EdgeStats.PrunedBy), n counting
-	// them only when asked.
-	pruned(kind string, n func() int)
+	// counts says whether it counts what is pruned, which the walk then
+	// tells pruned, the values of the fields, of those tried, that one
+	// pruning step dropped, by its kind (EdgeStats.PrunedBy).
+	counts() bool
+	pruned(kind string, n int)
 	// held is told a value the whole guard held of and the successors it
 	// gave.
 	held(successors int)
@@ -39,16 +40,17 @@ type observer interface {
 // noObserver is told everything and counts nothing.
 type noObserver struct{}
 
-func (noObserver) enter(int)                 {}
-func (noObserver) leave()                    {}
-func (noObserver) tried(int)                 {}
-func (noObserver) offered()                  {}
-func (noObserver) conjunct()                 {}
-func (noObserver) pruned(string, func() int) {}
-func (noObserver) held(int)                  {}
-func (noObserver) checked()                  {}
-func (noObserver) ranged(string)             {}
-func (noObserver) stats(*Model) []EdgeStats  { return nil }
+func (noObserver) enter(int)                {}
+func (noObserver) leave()                   {}
+func (noObserver) tried(int)                {}
+func (noObserver) offered()                 {}
+func (noObserver) conjunct()                {}
+func (noObserver) counts() bool             { return false }
+func (noObserver) pruned(string, int)       {}
+func (noObserver) held(int)                 {}
+func (noObserver) checked()                 {}
+func (noObserver) ranged(string)            {}
+func (noObserver) stats(*Model) []EdgeStats { return nil }
 
 // counter counts what the walk takes at each edge, by its index; what it
 // is told outside an edge it counts aside and drops.
@@ -83,12 +85,13 @@ func (c *counter) enter(i int) {
 	c.at = t
 }
 
-func (c *counter) leave()      { c.at = c.outside }
-func (c *counter) tried(n int) { c.at.tried += n }
-func (c *counter) offered()    { c.at.offered++ }
-func (c *counter) conjunct()   { c.at.conjuncts++ }
-func (c *counter) pruned(kind string, n func() int) {
-	if got := n(); got > 0 {
+func (c *counter) leave()       { c.at = c.outside }
+func (c *counter) tried(n int)  { c.at.tried += n }
+func (c *counter) offered()     { c.at.offered++ }
+func (c *counter) conjunct()    { c.at.conjuncts++ }
+func (c *counter) counts() bool { return true }
+func (c *counter) pruned(kind string, got int) {
+	if got > 0 {
 		if c.at.prunedBy == nil {
 			c.at.prunedBy = map[string]int{}
 		}
