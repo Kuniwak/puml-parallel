@@ -485,6 +485,35 @@ func sameKeys(m *value.Value, keys []*value.Value) bool {
 }
 
 // rangingOf is the values of the levels of p a prefix gives, by their
+// givenLevels are the levels of the fields the @inputs of p give, which
+// a state draws from their functions' valuations.
+func (p *plan) givenLevels() map[int]bool {
+	out := map[int]bool{}
+	for _, g := range p.given {
+		for _, d := range g.levels {
+			out[d] = true
+		}
+	}
+	return out
+}
+
+// size is how many values the levels give in all, but those of the
+// fields the @inputs of p give and those their inputs read, which the
+// count of the valuations sums over (csdfbmc/explore.py, _Plan.size).
+func (p *plan) size() int {
+	drawn := p.givenLevels()
+	for _, d := range p.reads {
+		drawn[d] = true
+	}
+	n := 1
+	for d, l := range p.levels {
+		if !drawn[d] {
+			n *= len(l.values)
+		}
+	}
+	return n
+}
+
 // names' keys.
 func (p *plan) rangingOf(prefix []*value.Value) map[string]*value.Value {
 	out := make(map[string]*value.Value, len(prefix))
@@ -756,7 +785,7 @@ func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan
 		return levels, nil
 	}
 	level := func(prefix []*value.Value, d int) ([]*value.Value, error) {
-		ok, err := pl.stepsHold(sid, vars, e, p, prefix[:last+1], map[string]*value.Value{}, first, pl.ev.obs.conjunct)
+		ok, err := pl.stepsHold(sid, vars, e, p, prefix[:last+1], map[string]*value.Value{}, first, func() {})
 		if err != nil || !ok {
 			return nil, err
 		}
