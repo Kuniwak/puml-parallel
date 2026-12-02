@@ -6,10 +6,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v12/csdf"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/types"
 )
 
 // Write writes d in the syntax Read reads, so that Read(Write(d)) is d up to

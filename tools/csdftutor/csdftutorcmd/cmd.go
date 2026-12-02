@@ -8,12 +8,12 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v11/tools/csdfreplweb/csdfreplwebcmd"
-	"github.com/Kuniwak/puml-parallel/v11/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v11/tools/replweb/engineload"
-	"github.com/Kuniwak/puml-parallel/v11/version"
+	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v12/tools/csdfreplweb/csdfreplwebcmd"
+	"github.com/Kuniwak/puml-parallel/v12/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v12/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v12/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {

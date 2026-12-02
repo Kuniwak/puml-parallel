@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/puml/state"
-	"github.com/Kuniwak/puml-parallel/v11/tools"
+	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/puml/state"
+	"github.com/Kuniwak/puml-parallel/v12/tools"
 )
 
 type Options struct {

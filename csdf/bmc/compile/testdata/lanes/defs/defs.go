@@ -2,8 +2,8 @@
 package defs
 
 import (
-	. "github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	. "github.com/Kuniwak/puml-parallel/v12/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
 )
 
 // Jobs are the jobs a start may take after n, each with its lane: none

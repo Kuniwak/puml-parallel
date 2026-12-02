@@ -4,9 +4,9 @@ import (
 	"io"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/rendering"
 )
 
 func TestRenderingLiftsWhatItRendersWithItsLiteralsAsTheyWere(t *testing.T) {

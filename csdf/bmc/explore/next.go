@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
 )
 
 // Candidate is what the clauses admit at a value prompt of a REPL

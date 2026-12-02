@@ -1,9 +1,9 @@
 package explore
 
 import (
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
 )
 
 // fakeSide is a side process whose answers are functions, telling onAsk what it

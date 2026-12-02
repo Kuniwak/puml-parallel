@@ -7,10 +7,10 @@ package composition
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v12/csdf"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/rendering"
 )
 
 // Compose is the text of the parallel composition of the diagrams at

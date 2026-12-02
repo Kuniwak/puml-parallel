@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
 )
 
 // Error is a diagram the tools cannot read or write through a glue: a

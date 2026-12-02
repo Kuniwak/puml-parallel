@@ -5,10 +5,10 @@ import (
 	"io"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/obligation"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/obligation"
 )
 
 // WriteMarkdown writes the result as a Markdown section. A rejection says

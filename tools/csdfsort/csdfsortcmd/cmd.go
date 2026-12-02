@@ -3,9 +3,9 @@ package csdfsortcmd
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v11/version"
+	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v12/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {

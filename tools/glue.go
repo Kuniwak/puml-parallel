@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os/exec"
 
-	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v12/csdfbmc"
 )
 
 // GlueOptions name a glue as a tool's options do: Line the command line of

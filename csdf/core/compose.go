@@ -5,10 +5,10 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/types"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/lts"
 )
 
 // Compose is the interface parallel of l and r synchronised on the channels

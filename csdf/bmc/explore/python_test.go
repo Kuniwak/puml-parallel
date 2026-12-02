@@ -12,9 +12,9 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 )

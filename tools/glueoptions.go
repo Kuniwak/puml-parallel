@@ -4,10 +4,10 @@ import (
 	"errors"
 	"flag"
 
-	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/csdf"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v12/csdfbmc"
 )
 
 // GlueRawOptions are the glue options as the flags hold them.

@@ -17,7 +17,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
 )
 
 // Protocol is the protocol of atoms a glue is asked to speak.

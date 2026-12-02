@@ -11,7 +11,7 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v12/tools/replweb"
 )
 
 // enginePackage is the package of the engine, relative to the module root.

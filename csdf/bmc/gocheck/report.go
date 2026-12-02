@@ -9,8 +9,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
 )
 
 // Report is how a result is reported: the names of the ghosts in order,

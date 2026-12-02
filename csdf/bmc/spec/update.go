@@ -1,6 +1,6 @@
 package spec
 
-import "github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+import "github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
 
 // With is {**m, k1: v1, k2: v2, ...}: the map m, or the map of the fields
 // of the instance m, with the keys and values kvs alternates, a key's value

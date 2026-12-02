@@ -2,8 +2,8 @@
 package defs
 
 import (
-	. "github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	. "github.com/Kuniwak/puml-parallel/v12/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
 )
 
 // Jobs is the job after the count n, none from 3 on.

@@ -4,7 +4,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v12/cli"
 )
 
 // SocketEnv is the environment variable that overrides the csdfrepld socket path.

@@ -5,11 +5,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/twin"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v12/csdf"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/twin"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/types"
 )
 
 // TreeOptions are how the program of a composition tree is generated:

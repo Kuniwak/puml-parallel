@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir"
 )
 
 // AskEach is the definer that asks define, with the define request, of

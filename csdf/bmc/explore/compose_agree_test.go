@@ -3,10 +3,10 @@ package explore_test
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/tools/gluetest"
-	"github.com/Kuniwak/puml-parallel/v11/tools/pipetest"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/tools/gluetest"
+	"github.com/Kuniwak/puml-parallel/v12/tools/pipetest"
 	"github.com/google/go-cmp/cmp"
 )
 

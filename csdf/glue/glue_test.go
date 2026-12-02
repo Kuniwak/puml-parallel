@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/glue/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 

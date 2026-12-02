@@ -3,8 +3,8 @@ package rendering
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
 )
 
 // RewriteClause is f, a clause of role as written, spelled through g: its

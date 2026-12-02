@@ -13,8 +13,8 @@ package csdfbuiltin
 import (
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
 )
 
 // Eq says a and b are equal.

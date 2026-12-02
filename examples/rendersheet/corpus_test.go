@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/puml/layout"
-	"github.com/Kuniwak/puml-parallel/v11/puml/state"
+	"github.com/Kuniwak/puml-parallel/v12/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v12/puml/state"
 )
 
 func collect(t *testing.T) []Entry {

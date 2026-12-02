@@ -41,7 +41,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdfbmc/constructs"
+	"github.com/Kuniwak/puml-parallel/v12/csdfbmc/constructs"
 )
 
 // Language is the language of the Go glue; Markers the version of the

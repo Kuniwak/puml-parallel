@@ -3,8 +3,8 @@ package csdfrepldcmd
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/animation/bmc"
 	"github.com/google/go-cmp/cmp"
 )
 

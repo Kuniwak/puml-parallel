@@ -6,9 +6,9 @@
 package module
 
 import (
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
-	. "github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/checks"
+	. "github.com/Kuniwak/puml-parallel/v12/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
 )
 
 // Module gives the tables of the checks module.
