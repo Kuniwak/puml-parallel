@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
 )
@@ -22,12 +23,18 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		return mainFormula(opts, inout)
+		composing, closeGlue, err := tools.Composing(opts.Glue, inout)
+		if err != nil {
+			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+		}
+		defer closeGlue()
+		return tools.RenderingExit(mainFormula(opts, composing, inout))
 	}
 }
 
-// mainFormula expands the promotion with csdf/core and prints it as PUML.
-func mainFormula(opts *Options, inout *cli.ProcInout) error {
+// mainFormula expands the promotion with csdf/core and prints it, its
+// clauses read and written as composing says.
+func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
 	tree, err := coreio.ReadTreeJSON(opts.Bytes)
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
@@ -48,7 +55,7 @@ func mainFormula(opts *Options, inout *cli.ProcInout) error {
 		templates = &loaded
 	}
 
-	canonical, warnings, err := coreio.ExpandTree(tree, opts.Only)
+	canonical, warnings, err := coreio.ExpandTreeLifted(tree, opts.Only, composing.Lift)
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 	}
@@ -60,19 +67,31 @@ func mainFormula(opts *Options, inout *cli.ProcInout) error {
 	}
 
 	canonical.Name = tools.GeneratedBy("csdfpromote", opts.Args)
+	language, err := composing.Language([]*core.Diagram{canonical})
+	if err != nil {
+		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
+	}
 	if opts.Output == OutputJSON {
+		canonical.Language = language
 		raw, err := core.MarshalDiagram(canonical)
 		if err != nil {
+			return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
+		}
+		if raw, err = composing.WriteJSON(raw); err != nil {
 			return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 		}
 		fmt.Fprintln(inout.Stdout, string(raw))
 		return nil
 	}
+	written, err := composing.Write(canonical, language)
+	if err != nil {
+		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
+	}
 	var text string
 	if templates != nil {
-		text, err = coreio.WriteGlossed(canonical, *templates)
+		text, err = coreio.WriteGlossedAs(written, canonical, *templates)
 	} else {
-		text, err = coreio.Write(canonical)
+		text, err = coreio.Write(written)
 	}
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)

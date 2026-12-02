@@ -106,3 +106,19 @@ func (ts Templates) Gloss(e core.Edge) (string, error) {
 func WriteGlossed(d *core.Diagram, ts Templates) (string, error) {
 	return write(d, ts.Gloss)
 }
+
+// WriteGlossedAs is WriteGlossed with the gloss of each edge of d that of
+// the edge at the same place in read, the diagram d spells otherwise: d's
+// constructs written as markers, read's as the builtins they spell
+// (docs/NO_BUILTIN_SYNTAX.md).
+func WriteGlossedAs(d, read *core.Diagram, ts Templates) (string, error) {
+	if len(d.Edges) != len(read.Edges) {
+		return "", fmt.Errorf("coreio.WriteGlossedAs: %d edges glossed by %d", len(d.Edges), len(read.Edges))
+	}
+	next := 0
+	return write(d, func(core.Edge) (string, error) {
+		e := read.Edges[next]
+		next++
+		return ts.Gloss(e)
+	})
+}

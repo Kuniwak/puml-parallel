@@ -112,12 +112,14 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 // Composing is how a composing tool reads its operands' clauses and writes
 // the clauses of what it composes: Lift reads a clause (coreio.Lift),
 // Language is the language the result of the operands ds records,
-// refusing operands it cannot compose, and Write is the result d to print,
-// recording the language l.
+// refusing operands it cannot compose, Write is the result d to print,
+// recording the language l, and WriteJSON the result as core.MarshalDiagram
+// prints it, raw, to print.
 type Composing struct {
-	Lift     func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error)
-	Language func(ds []*core.Diagram) (*core.Language, error)
-	Write    func(d *core.Diagram, l *core.Language) (*core.Diagram, error)
+	Lift      func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error)
+	Language  func(ds []*core.Diagram) (*core.Language, error)
+	Write     func(d *core.Diagram, l *core.Language) (*core.Diagram, error)
+	WriteJSON func(raw []byte) ([]byte, error)
 }
 
 // ComposingWith composes through g: it lifts the operands' markers, refuses
@@ -136,6 +138,13 @@ func ComposingWith(g Glue) Composing {
 			return &l, nil
 		},
 		Write: func(d *core.Diagram, _ *core.Language) (*core.Diagram, error) { return Mark(d, g) },
+		WriteJSON: func(raw []byte) ([]byte, error) {
+			out, err := Marked(raw, g)
+			if err != nil {
+				return nil, &Error{err}
+			}
+			return out, nil
+		},
 	}
 }
 
@@ -151,4 +160,5 @@ var ComposingWithoutGlue = Composing{
 		out.Language = l
 		return &out, nil
 	},
+	WriteJSON: func(raw []byte) ([]byte, error) { return raw, nil },
 }
