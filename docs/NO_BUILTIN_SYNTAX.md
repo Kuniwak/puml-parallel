@@ -520,10 +520,14 @@ it: a major release. It is reached in three steps, each a release:
 2. **Minor.** Reading any `@` construct, author-written or tool-written,
    warns on standard error once per construct and run, naming the file,
    the line, the construct and the csdflint mode (`csdflint -rewrite`); so
-   does a `\@` escape, which the next step makes plain text. Composing
-   tools warn when started without a glue. Results do not change.
+   does a `\@` escape, which the next step makes plain text, except one
+   starting a conjunct, which the grammar of this step still requires and
+   so cannot be rewritten yet. Composing tools warn when started without a
+   glue. Results do not change.
 3. **Major.** The parser refuses `@` constructs, naming the csdflint mode;
-   `\@` is no longer an escape; composing tools require a glue.
+   `\@` is no longer an escape; composing tools require a glue. The
+   csdflint mode of this step removes the escapes `\@` starting a
+   conjunct, which step 2 keeps, since `@` is then no longer special.
 
 A change of a glue's marker spellings raises its marker version. A CSDF
 recording an older version is refused, as any mismatch is, and is

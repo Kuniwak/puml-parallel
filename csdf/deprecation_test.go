@@ -34,6 +34,10 @@ a --> [*] : @at(a, A)
 				{Line: 8, Construct: "@at"},
 			},
 		},
+		"an escape of @ starting a conjunct, which this release requires (boundary value)": {
+			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@x ∧ $y == 1 ∧ \\@z\n@enduml\n",
+			want:   nil,
+		},
 		"an escaped backslash before an @ that is text is no escape of @ (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : $x == \"\\\\\" ∧ $y == '@'\n@enduml\n",
 			want:   nil,

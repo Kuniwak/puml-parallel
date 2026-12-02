@@ -79,6 +79,28 @@ idle --> idle : tock ; ; csdfbuiltin.exists("Count", $m, csdfbuiltin.eq($n', $m)
 	}
 }
 
+// Reading what -rewrite prints warns of nothing, an escape of @ starting a
+// conjunct, which this release requires, included.
+func TestReadingARewriteWarnsOfNothing(t *testing.T) {
+	requirePython(t)
+	// Setup
+	source := "@startuml\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : @eq(n', 0) ∧ \\@x\nidle --> idle : tick ; $s \\@ 2 ; @exists(m : Count) (@eq(n', m))\n@enduml\n"
+	exit, text, stderr := rewrite(source, "-evaluator-module", "csdfbmc.python_glue")
+	if exit != 0 {
+		t.Fatalf("want 0, got %d: %s", exit, stderr)
+	}
+	spy := cli.SpyProcInout()
+	spy.Stdin = strings.NewReader(text)
+
+	// Execute
+	exit = tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())(nil, spy.New())
+
+	// Assert
+	if strings.Contains(spy.Stderr.String(), "Warning: ") {
+		t.Errorf("want no warning reading\n%s\ngot %s", text, spy.Stderr.String())
+	}
+}
+
 // -rewrite needs a glue providing rendering, and refuses a diagram
 // recording another language with exit 2.
 func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {

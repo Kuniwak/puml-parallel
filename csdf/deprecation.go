@@ -60,7 +60,7 @@ func HoldsEscapedToolPrefix(text string) bool {
 		if rs[i] != '\\' {
 			continue
 		}
-		if rs[i+1] == '@' {
+		if rs[i+1] == '@' && !startsConjunct(string(rs[:i])) {
 			return true
 		}
 		if rs[i+1] == '\\' {
@@ -75,6 +75,14 @@ func HoldsEscapedToolPrefix(text string) bool {
 type WrittenClause struct {
 	Clause *ClauseSyntax
 	Post   bool
+}
+
+// startsConjunct says whether what follows the clause text before starts a
+// conjunct: there the grammar of this release needs \@, which is no
+// deprecation, since it cannot be written otherwise yet.
+func startsConjunct(before string) bool {
+	b := strings.TrimRight(before, " ")
+	return b == "" || strings.HasSuffix(b, "∧") || strings.HasSuffix(b, ") (")
 }
 
 // Clauses are the clauses written in body, its states' and notes' bodies
