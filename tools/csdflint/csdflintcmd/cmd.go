@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
 )
@@ -69,7 +70,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // startGlue starts the glue -evaluator or -evaluator-module names, which has
 // to answer lint, its errors on the tool's standard error.
 func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
-	c, err := tools.StartGlueCommand(tools.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout)
+	c, err := csdfbmc.StartGlue(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr)
 	if err != nil {
 		return nil, err
 	}

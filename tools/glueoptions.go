@@ -5,19 +5,9 @@ import (
 	"flag"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 )
-
-// GlueOptions name the glue a composing tool reads and spells constructs
-// through (docs/NO_BUILTIN_SYNTAX.md): Go the Go glue, whose markers are a
-// static table read in-process, or Command a glue of the evaluator
-// protocol providing rendering. With none, the tool composes without a
-// glue (rendering.ComposingWithoutGlue).
-type GlueOptions struct {
-	Go      bool
-	Command GlueCommand
-}
 
 // GlueRawOptions are the glue options as the flags hold them.
 type GlueRawOptions struct {
@@ -34,9 +24,9 @@ func DeclareGlueOptions(flags *flag.FlagSet, raw *GlueRawOptions) {
 	flags.StringVar(&raw.Python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
 }
 
-// ValidateGlueOptions are the glue options raw gives: one glue at most, and
-// an interpreter only for a module.
-func ValidateGlueOptions(raw *GlueRawOptions) (GlueOptions, error) {
+// ValidateGlueOptions are the glue raw names: one glue at most, and an
+// interpreter only for a module.
+func ValidateGlueOptions(raw *GlueRawOptions) (csdfbmc.RenderingGlue, error) {
 	given := 0
 	for _, g := range []bool{raw.Go, raw.Evaluator != "", raw.EvaluatorModule != ""} {
 		if g {
@@ -45,50 +35,28 @@ func ValidateGlueOptions(raw *GlueRawOptions) (GlueOptions, error) {
 	}
 	switch {
 	case given > 1:
-		return GlueOptions{}, errors.New("give one of -evaluator-go, -evaluator and -evaluator-module")
+		return csdfbmc.RenderingGlue{}, errors.New("give one of -evaluator-go, -evaluator and -evaluator-module")
 	case raw.Python != "" && raw.EvaluatorModule == "":
-		return GlueOptions{}, errors.New("-python names the interpreter of -evaluator-module, which is not given")
+		return csdfbmc.RenderingGlue{}, errors.New("-python names the interpreter of -evaluator-module, which is not given")
 	}
-	return GlueOptions{Go: raw.Go, Command: GlueCommand{Evaluator: raw.Evaluator, EvaluatorModule: raw.EvaluatorModule, Python: raw.Python}}, nil
+	return csdfbmc.RenderingGlue{Go: raw.Go, Command: csdfbmc.GlueCommand{Evaluator: raw.Evaluator, EvaluatorModule: raw.EvaluatorModule, Python: raw.Python}}, nil
 }
 
-// WithComposing runs compose with how a tool composes given the glue
-// options o (Composing), and ends the glue after it; a glue that does not
-// start, and a *rendering.Error, end the tool with exit 2 (RenderingExit).
-func WithComposing(o GlueOptions, inout *cli.ProcInout, compose func(rendering.Composing) error) error {
-	composing, closeGlue, err := Composing(o, inout)
+// WithComposing runs compose with how a tool composes through the glue g
+// names (csdfbmc.Composing), and ends the glue after it; a glue that does
+// not start, and a *rendering.Error, end the tool with exit 2.
+func WithComposing(g csdfbmc.RenderingGlue, inout *cli.ProcInout, compose func(rendering.Composing) error) error {
+	composing, closeGlue, err := csdfbmc.Composing(g, inout.Env, inout.Stderr)
 	if err != nil {
 		return &ExitStatusError{Status: 2, Message: UserFacingError(err, false)}
 	}
 	defer closeGlue()
-	return RenderingExit(compose(composing))
+	return renderingExit(compose(composing))
 }
 
-// Composing is how a tool composes given the glue options o: through the
-// glue they name, started on inout, or without a glue when they name none;
-// close ends the glue.
-func Composing(o GlueOptions, inout *cli.ProcInout) (c rendering.Composing, close func() error, err error) {
-	if o.Go {
-		return rendering.ComposingWith(gomarkers.Glue{}), func() error { return nil }, nil
-	}
-	if o.Command.Evaluator != "" || o.Command.EvaluatorModule != "" {
-		c, err := StartGlueCommand(o.Command, inout)
-		if err != nil {
-			return rendering.Composing{}, nil, err
-		}
-		r, err := c.Rendering()
-		if err != nil {
-			c.Close()
-			return rendering.Composing{}, nil, err
-		}
-		return rendering.ComposingWith(r), c.Close, nil
-	}
-	return rendering.ComposingWithoutGlue, func() error { return nil }, nil
-}
-
-// RenderingExit is err as a composing tool ends on it: a *rendering.Error,
+// renderingExit is err as a composing tool ends on it: a *rendering.Error,
 // a diagram the tool cannot read or write through the glue, with exit 2.
-func RenderingExit(err error) error {
+func renderingExit(err error) error {
 	var r *rendering.Error
 	if errors.As(err, &r) {
 		return &ExitStatusError{Status: 2, Message: UserFacingError(err, false)}

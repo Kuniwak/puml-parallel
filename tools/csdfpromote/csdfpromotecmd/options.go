@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 )
 
@@ -52,7 +53,7 @@ type Options struct {
 	Bytes  []byte
 	// Glue names the glue the expansion reads and writes constructs
 	// through.
-	Glue tools.GlueOptions
+	Glue csdfbmc.RenderingGlue
 }
 
 // CommonOptions returns the parsed common options.

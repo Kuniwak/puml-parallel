@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 )
 
@@ -15,7 +16,7 @@ type Options struct {
 	Files  []string
 	// Glue names the glue the composition reads and writes constructs
 	// through.
-	Glue tools.GlueOptions
+	Glue csdfbmc.RenderingGlue
 	// Args is the raw command line, kept to record the command that generated
 	// the composed diagram.
 	Args []string
