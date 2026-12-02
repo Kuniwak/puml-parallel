@@ -5,14 +5,25 @@ the script finds by data-part. */}}
 <div class="animator-main">
   <section class="pane diagram-pane" data-part="diagram-pane">
     <div class="diagram-tools">
-      <span class="views" data-part="views" role="group"></span>
-      <select data-part="view-block" hidden></select>
-      <button type="button" data-part="zoom-out" data-msg="diagram.zoomOut"></button>
-      <button type="button" data-part="zoom-reset" data-msg="diagram.zoomReset"></button>
-      <button type="button" data-part="zoom-in" data-msg="diagram.zoomIn"></button>
-      <button type="button" data-part="show-current" data-msg="diagram.showCurrent"></button>
-      <span class="legend" data-part="legend"></span>
+      <div class="tool-group">
+        <span class="views" data-part="views" role="group"></span>
+      </div>
+      <div class="tool-group block-tools">
+        <select data-part="view-block" hidden></select>
+      </div>
+      <div class="tool-group trailing">
+        <div class="zoom-tools" data-part="zoom-tools">
+          <span class="zoom-mark">{{icon "zoom_in"}}</span>
+          <button type="button" class="icon-button" data-part="zoom-out" data-msg-label="diagram.zoomOut">{{icon "remove"}}</button>
+          <button type="button" class="zoom-scale" data-part="zoom-reset"></button>
+          <button type="button" class="icon-button" data-part="zoom-in" data-msg-label="diagram.zoomIn">{{icon "add"}}</button>
+        </div>
+      </div>
+      <div class="tool-group">
+        <button type="button" class="icon-button" data-part="show-current" data-msg-label="diagram.showCurrent">{{icon "my_location"}}</button>
+      </div>
     </div>
+    <div class="diagram-legend" data-part="legend"></div>
     <div data-part="diagram">{{.SVG}}</div>
     <div class="source-view" data-part="source" hidden></div>
     <div class="table-view" data-part="table" hidden></div>
