@@ -55,7 +55,7 @@ a --> b : go ; ; @eq(n', 1)
 			WantStdout: "state\tname\tgo\n" +
 				"a\ta\t→ b\n" +
 				"b\tb\t×\n",
-			WantStderr: "Warning: standard input:6: @eq is deprecated, and a later major release refuses it: write the construct eq as the marker a glue spells for it, as csdflint -rewrite with that glue does (docs/NO_BUILTIN_SYNTAX.md)\n",
+			WantStderr: "Warning: -:6: @eq is deprecated; a later major release refuses it: write the construct eq as the marker a glue spells for it, as csdflint -rewrite with that glue does (docs/NO_BUILTIN_SYNTAX.md)\n",
 		},
 		"-conditions enabling leaves out the postconditions nothing reads": {
 			Args: []string{"-conditions", "enabling", filepath.Join("testdata", "a.puml")},

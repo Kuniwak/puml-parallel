@@ -2,10 +2,7 @@ package csdf
 
 import (
 	"fmt"
-	"io"
 	"strings"
-	"sync"
-	"sync/atomic"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 )
@@ -111,67 +108,40 @@ func Clauses(body []Element) []WrittenClause {
 	return out
 }
 
-// DeprecationWarner writes a warning of each use of the tools' own clause
-// syntax, once per construct, to its writer.
-type DeprecationWarner struct {
-	mu   sync.Mutex
-	w    io.Writer
-	seen map[string]bool
+// Deprecation is a deprecated way of writing, What, what a later major
+// release does with it, Later, and what to do instead, Do.
+type Deprecation struct {
+	What, Later, Do string
 }
 
-// NewDeprecationWarner is a warner writing to w, having warned of nothing.
-func NewDeprecationWarner(w io.Writer) *DeprecationWarner {
-	return &DeprecationWarner{w: w, seen: map[string]bool{}}
+// String is the one form every deprecation is told in.
+func (d Deprecation) String() string {
+	return fmt.Sprintf("%s is deprecated; a later major release %s: %s (docs/NO_BUILTIN_SYNTAX.md)", d.What, d.Later, d.Do)
 }
 
-// Warn writes a warning of each of uses, in the file path ("" when it is
-// not known), whose construct it has not warned of yet.
-func (dw *DeprecationWarner) Warn(path string, uses []DeprecatedUse) {
-	dw.mu.Lock()
-	defer dw.mu.Unlock()
-	for _, u := range uses {
-		if dw.seen[u.Construct] {
-			continue
-		}
-		dw.seen[u.Construct] = true
-		fmt.Fprintf(dw.w, "Warning: %s: %s\n", where(path, u.Line), deprecationOf(u.Construct))
-	}
-}
-
-func where(path string, line int) string {
-	if path == "" {
-		return fmt.Sprintf("line %d", line)
-	}
-	return fmt.Sprintf("%s:%d", path, line)
-}
-
-func deprecationOf(construct string) string {
+// DeprecationOf is the deprecation of the construct of a DeprecatedUse.
+func DeprecationOf(construct string) Deprecation {
 	if construct == EscapedToolPrefix {
-		return `the escape \@ is deprecated, and a later major release reads it as the text \@: write @ unescaped where it does not start a conjunct, as csdflint -rewrite does (docs/NO_BUILTIN_SYNTAX.md)`
+		return Deprecation{What: `the escape \@`, Later: `reads it as the text \@`, Do: "write @ unescaped where it does not start a conjunct, as csdflint -rewrite does"}
 	}
-	return fmt.Sprintf("%s is deprecated, and a later major release refuses it: write the construct %s as the marker a glue spells for it, as csdflint -rewrite with that glue does (docs/NO_BUILTIN_SYNTAX.md)", construct, strings.TrimPrefix(construct, "@"))
+	return Deprecation{What: construct, Later: "refuses it", Do: fmt.Sprintf("write the construct %s as the marker a glue spells for it, as csdflint -rewrite with that glue does", strings.TrimPrefix(construct, "@"))}
 }
 
-var deprecations atomic.Pointer[DeprecationWarner]
-
-func init() { deprecations.Store(NewDeprecationWarner(io.Discard)) }
-
-// WarnDeprecationsWith makes dw warn of the uses of the tools' own clause
-// syntax in every diagram Parse reads from now on, until restore is
-// called; a tool's run installs one writing to its standard error.
-func WarnDeprecationsWith(dw *DeprecationWarner) (restore func()) {
-	old := deprecations.Swap(dw)
-	return func() { deprecations.Store(old) }
+// Warner says a warning once per key; *cli.Warner is one.
+type Warner interface {
+	Warn(key, message string)
 }
 
-// WarnDeprecated warns, as Parse would, of the uses of the tools' own
-// clause syntax in source, read from path; a source that is no diagram
-// warns of nothing. A tool calls it where it reads a file, which Parse is
-// later given without the path.
-func WarnDeprecated(path, source string) {
-	tree, err := newSourceParser(source).parse()
+// WarnDeprecated says, through w, the deprecation of each use of the tools'
+// own clause syntax in the diagram source read from the file name ("-" for
+// standard input), once per construct, at name:line; a source that is no
+// diagram says nothing.
+func WarnDeprecated(w Warner, name, source string) {
+	tree, err := Parse(name, source)
 	if err != nil {
 		return
 	}
-	deprecations.Load().Warn(path, DeprecatedUses(tree))
+	for _, u := range DeprecatedUses(tree) {
+		w.Warn(u.Construct, fmt.Sprintf("%s:%d: %s", name, u.Line, DeprecationOf(u.Construct)))
+	}
 }

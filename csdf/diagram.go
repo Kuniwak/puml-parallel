@@ -66,7 +66,6 @@ func Parse(path, source string) (*SyntaxTree, error) {
 		return nil, &ParseError{Line: p.line, Col: p.col, err: err}
 	}
 	tree.Path = path
-	deprecations.Load().Warn(path, DeprecatedUses(tree))
 	return tree, nil
 }
 

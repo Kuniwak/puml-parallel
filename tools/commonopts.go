@@ -108,16 +108,7 @@ func ValidateArgsAsTwoFilePaths(args []string, inout *cli.ProcInout) ([2][]byte,
 	}
 
 	for i, file := range args {
-		if file == "-" {
-			bs, err := readStdin(inout)
-			if err != nil {
-				return bss, err
-			}
-			bss[i] = bs
-			continue
-		}
-
-		bs, err := readFile(file)
+		bs, err := readInput(file, inout)
 		if err != nil {
 			return bss, err
 		}
@@ -128,29 +119,28 @@ func ValidateArgsAsTwoFilePaths(args []string, inout *cli.ProcInout) ([2][]byte,
 
 // ReadFileOrStdin reads the file at path, or standard input when path is "-".
 func ReadFileOrStdin(path string, inout *cli.ProcInout) ([]byte, error) {
-	if path == "-" {
-		return readStdin(inout)
-	}
-	return readFile(path)
-}
-
-// readFile reads the file at path, warning of the tools' own clause syntax
-// in it by its path (csdf.WarnDeprecated).
-func readFile(path string) ([]byte, error) {
-	bs, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("cannot read file: %v", err)
-	}
-	csdf.WarnDeprecated(path, string(bs))
-	return bs, nil
+	return readInput(path, inout)
 }
 
 func readStdin(inout *cli.ProcInout) ([]byte, error) {
-	bs, err := io.ReadAll(inout.Stdin)
-	if err != nil {
-		return nil, fmt.Errorf("cannot read from stdin: %v", err)
+	return readInput("-", inout)
+}
+
+// readInput reads the input name, a file or "-" for standard input: the
+// one place a tool reads a diagram it is given, where it warns, through
+// inout.Warnings, of the tools' own clause syntax in it
+// (csdf.WarnDeprecated).
+func readInput(name string, inout *cli.ProcInout) ([]byte, error) {
+	var bs []byte
+	var err error
+	if name == "-" {
+		if bs, err = io.ReadAll(inout.Stdin); err != nil {
+			return nil, fmt.Errorf("cannot read from stdin: %v", err)
+		}
+	} else if bs, err = os.ReadFile(name); err != nil {
+		return nil, fmt.Errorf("cannot read file: %v", err)
 	}
-	csdf.WarnDeprecated("standard input", string(bs))
+	csdf.WarnDeprecated(inout.Warnings, name, string(bs))
 	return bs, nil
 }
 
@@ -185,16 +175,9 @@ func ValidateArgsAsFileInputs(args []string, inout *cli.ProcInout) ([]FileInput,
 				return nil, fmt.Errorf("only one argument may be \"-\"")
 			}
 			stdinRead = true
-
-			bs, err := readStdin(inout)
-			if err != nil {
-				return nil, err
-			}
-			inputs = append(inputs, FileInput{Name: "-", Bytes: bs})
-			continue
 		}
 
-		bs, err := readFile(file)
+		bs, err := readInput(file, inout)
 		if err != nil {
 			return nil, err
 		}
@@ -212,9 +195,9 @@ func ReadFileInputs(args []string) ([]FileInput, error) {
 		if file == "-" {
 			return nil, fmt.Errorf("\"-\" is not accepted here; give a file")
 		}
-		bs, err := readFile(file)
+		bs, err := os.ReadFile(file)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("cannot read file: %v", err)
 		}
 		inputs = append(inputs, FileInput{Name: file, Bytes: bs})
 	}

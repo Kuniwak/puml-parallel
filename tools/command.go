@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf"
 )
 
 // CommonOptionsCarrier is implemented by every tool's parsed options so generic
@@ -24,8 +23,6 @@ type CommonOptionsCarrier interface {
 // exits with that status instead, and prints only the message it carries.
 func NewCommandFunc[T CommonOptionsCarrier](parseOpts cli.ParseOptionsFunc[T], mainFunc cli.MainFunc[T]) cli.CommandFunc {
 	return func(args []string, inout *cli.ProcInout) int {
-		defer csdf.WarnDeprecationsWith(csdf.NewDeprecationWarner(inout.Stderr))()
-
 		opts, err := parseOpts(args, inout)
 		if err != nil {
 			fmt.Fprintf(inout.Stderr, "Error: %s\n", UserFacingError(err, false))

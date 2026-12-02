@@ -1,7 +1,6 @@
 package csdf
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -59,24 +58,42 @@ a --> [*] : @at(a, A)
 	}
 }
 
-func TestDeprecationWarnerWarnsOncePerConstructAcrossFiles(t *testing.T) {
-	// Setup
-	var b strings.Builder
-	w := NewDeprecationWarner(&b)
-	uses := []DeprecatedUse{{Line: 3, Construct: "@eq"}, {Line: 5, Construct: "@eq"}, {Line: 6, Construct: `\@`}}
+// keyedWarnings records each warning said, by its key.
+type keyedWarnings struct{ said [][2]string }
 
-	// Execute
-	w.Warn("A.puml", uses)
-	w.Warn("", []DeprecatedUse{{Line: 2, Construct: "@eq"}, {Line: 2, Construct: "@at"}})
+func (k *keyedWarnings) Warn(key, message string) { k.said = append(k.said, [2]string{key, message}) }
 
-	// Assert
-	got := strings.Split(strings.TrimSuffix(b.String(), "\n"), "\n")
-	if len(got) != 3 {
-		t.Fatalf("want 3 warnings, got %q", got)
+func TestWarnDeprecatedSaysEachUseInOneFormAtTheFileAndLine(t *testing.T) {
+	tests := map[string]struct {
+		source string
+		want   [][2]string
+	}{
+		"with the @ syntax (representative value)": {
+			source: "@startuml\nstate \"A\" as a\n[*] --> a : @eq(n', 0) ∧ $x \\@ 1\n@enduml\n",
+			want: [][2]string{
+				{`\@`, `A.puml:3: the escape \@ is deprecated; a later major release reads it as the text \@: write @ unescaped where it does not start a conjunct, as csdflint -rewrite does (docs/NO_BUILTIN_SYNTAX.md)`},
+				{"@eq", "A.puml:3: @eq is deprecated; a later major release refuses it: write the construct eq as the marker a glue spells for it, as csdflint -rewrite with that glue does (docs/NO_BUILTIN_SYNTAX.md)"},
+			},
+		},
+		"without the @ syntax (lower boundary value)": {
+			source: "@startuml\nstate \"A\" as a\n[*] --> a : $n' == 0\n@enduml\n",
+		},
+		"no diagram (lower boundary value)": {
+			source: "a,b\n",
+		},
 	}
-	for i, prefix := range []string{"Warning: A.puml:3: @eq is deprecated", "Warning: A.puml:6: the escape \\@ is deprecated", "Warning: line 2: @at is deprecated"} {
-		if !strings.HasPrefix(got[i], prefix) {
-			t.Errorf("want %q to start with %q", got[i], prefix)
-		}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			var w keyedWarnings
+
+			// Execute
+			WarnDeprecated(&w, "A.puml", tt.source)
+
+			// Assert
+			if d := cmp.Diff(tt.want, w.said); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
 	}
 }

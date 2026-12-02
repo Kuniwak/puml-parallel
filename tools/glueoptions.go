@@ -3,9 +3,9 @@ package tools
 import (
 	"errors"
 	"flag"
-	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 )
@@ -48,7 +48,7 @@ func ValidateGlueOptions(raw *GlueRawOptions) (csdfbmc.RenderingGlue, error) {
 // not start, and a *rendering.Error, end the tool with exit 2.
 func WithComposing(g csdfbmc.RenderingGlue, inout *cli.ProcInout, compose func(rendering.Composing) error) error {
 	if !g.Given() {
-		fmt.Fprintln(inout.Stderr, "Warning: composing without a glue is deprecated, and a later major release requires one: give -evaluator-go, -evaluator or -evaluator-module (docs/NO_BUILTIN_SYNTAX.md)")
+		inout.Warnings.Warn("composing without a glue", csdf.Deprecation{What: "composing without a glue", Later: "refuses it", Do: "give -evaluator-go, -evaluator or -evaluator-module"}.String())
 	}
 	composing, closeGlue, err := csdfbmc.Composing(g, inout.Env, inout.Stderr)
 	if err != nil {
