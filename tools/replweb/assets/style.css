@@ -87,6 +87,21 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .diagram-tools > .tool-group { display: flex; gap: .25rem; align-items: center; }
 .diagram-tools > .tool-group:not(:has(> :not([hidden]))) { display: none; }
 .diagram-tools > .tool-group.trailing { margin-left: auto; }
+.block-tools { position: relative; }
+.block-tools > select { appearance: none; border: 1px solid var(--border); background: var(--panel); border-radius: 6px; padding: .3rem calc(1lh + .4rem) .3rem .7rem; cursor: pointer; }
+.block-tools > select:hover:not(:disabled) { border-color: var(--accent); }
+.block-tools::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: .3rem;
+  width: 1lh;
+  height: 1lh;
+  transform: translateY(-50%);
+  background-color: var(--muted);
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'><path d='M480-345 240-585l56-56 184 184 184-184 56 56-240 240Z'/></svg>") center / contain no-repeat;
+  pointer-events: none;
+}
 .zoom-tools { align-items: center; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); }
 .zoom-tools:not([hidden]) { display: inline-flex; }
 .zoom-tools > .zoom-mark { display: inline-flex; padding: 0 .4rem; color: var(--muted); border-right: 1px solid var(--border); }
