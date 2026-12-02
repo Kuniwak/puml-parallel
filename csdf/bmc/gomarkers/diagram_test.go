@@ -177,8 +177,8 @@ func TestADiagramTheGoGlueCannotReadIsRefused(t *testing.T) {
 		text, language, said string
 	}{
 		"a marker but no language": {"csdfbuiltin.Eq($用紙', $用紙)", "", "records no language"},
-		"another language":         {"Eq($用紙', Int(4))", "python 1", "records the language python 1"},
-		"another version":          {"Eq($用紙', Int(4))", "go 2", "records the language go 2"},
+		"another language":         {"Eq($用紙', Int(4))", "python 1", "records the language python 1, but the Go glue reads go, marker version 1; walk it with csdfbmc and the Python glue"},
+		"another version":          {"Eq($用紙', Int(4))", "go 2", "records the language go 2, but the Go glue reads go, marker version 1; the Go glue reads marker versions 1, not 2"},
 		"a call of the marker package of no marker's shape": {"csdfbuiltin.Eq($用紙')", "go 1", "which is no marker of the Go glue: want csdfbuiltin.Eq(TERM, TERM)"},
 		"a construct no builtin reads yet":                  {"csdfbuiltin.Remove($用紙', $用紙)", "go 1", "does not read the construct remove"},
 		"a term of the glue's language":                     {"csdfbuiltin.Eq($用紙', Add($用紙, Int(1)))", "go 1", "a term of the glue's language"},

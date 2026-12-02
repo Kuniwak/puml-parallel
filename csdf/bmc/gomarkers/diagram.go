@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
@@ -29,8 +30,8 @@ func Lifted(diagram []byte) ([]byte, error) {
 		return nil, fmt.Errorf("gomarkers.Lifted: %w", err)
 	}
 	if l := doc.Language; l != nil && (l.Name != Language || l.Version != Markers) {
-		return nil, fmt.Errorf("gomarkers.Lifted: the diagram records the language %s %s, but the Go glue reads %s, marker version %s",
-			l.Name, l.Version, Language, Markers)
+		return nil, fmt.Errorf("gomarkers.Lifted: the diagram records the language %s %s, but the Go glue reads %s, marker version %s; %s",
+			l.Name, l.Version, Language, Markers, readWith(*l))
 	}
 	avoid, err := freeNames(doc)
 	if err != nil {
@@ -49,6 +50,18 @@ func Lifted(diagram []byte) ([]byte, error) {
 		return nil, fmt.Errorf("gomarkers.Lifted: %w", err)
 	}
 	return out, nil
+}
+
+// readWith says what reads a diagram recording the language l, which the
+// Go glue does not read.
+func readWith(l core.Language) string {
+	switch l.Name {
+	case Language:
+		return fmt.Sprintf("the Go glue reads marker versions %s, not %s", strings.Join(Reads, ", "), l.Version)
+	case "python":
+		return "walk it with csdfbmc and the Python glue: csdfbmc <diagram.json> <checks.py> --evaluator-module 'csdfbmc.python_glue <defs.py>'"
+	}
+	return fmt.Sprintf("walk it with csdfbmc and a glue of the language %s", l.Name)
 }
 
 // Diagram is the diagram of data, as csdfpromote -format json prints it,
