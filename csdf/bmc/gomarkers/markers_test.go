@@ -1,0 +1,193 @@
+package gomarkers_test
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"regexp"
+	"strconv"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gomarkers"
+)
+
+// sharedForms is the file of the forms both the Python and the Go glue
+// round-trip (csdfbmc/tests/test_marker_forms.py).
+const sharedForms = "../../../csdfbmc/tests/marker_forms.json"
+
+type sharedForm struct {
+	Name   string         `json:"name"`
+	Primed []bool         `json:"primed"`
+	Form   gomarkers.Form `json:"form"`
+}
+
+func readSharedForms(t *testing.T) []sharedForm {
+	t.Helper()
+	data, err := os.ReadFile(sharedForms)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.UseNumber()
+	var cases []sharedForm
+	if err := d.Decode(&cases); err != nil {
+		t.Fatal(err)
+	}
+	return cases
+}
+
+func TestEverySharedFormLiftsFromItsRendering(t *testing.T) {
+	for _, c := range readSharedForms(t) {
+		t.Run(c.Name, func(t *testing.T) {
+			// Execute
+			source, err := gomarkers.Render(c.Form)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, ok := gomarkers.Lift(source, c.Primed)
+
+			// Assert
+			if !ok || !gomarkers.Equal(c.Form, got) {
+				t.Errorf("%s lifts to %v, %t; want %v", source, got, ok, c.Form)
+			}
+		})
+	}
+}
+
+func TestTheSharedFormsHoldEveryConstruct(t *testing.T) {
+	// Execute
+	seen := map[string]bool{}
+	for _, c := range readSharedForms(t) {
+		source, err := gomarkers.Render(c.Form)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range regexp.MustCompile(`csdfbuiltin\.([A-Za-z]+)\(`).FindAllStringSubmatch(source, -1) {
+			seen[m[1]] = true
+		}
+	}
+
+	// Assert
+	for _, c := range gomarkers.Constructs {
+		if !seen[c.Spelling] {
+			t.Errorf("no shared form renders the construct %s", c.Name)
+		}
+	}
+}
+
+// spelled is text with each $N written _N, as the Go glue reads a hole.
+func spelled(text string) string {
+	return regexp.MustCompile(`\$(\d+)`).ReplaceAllString(text, "_$1")
+}
+
+func arg(i int) map[string]any { return map[string]any{"arg": i} }
+
+func TestAMarkerLiftsToTheConstructItSpells(t *testing.T) {
+	tests := map[string]struct {
+		text   string
+		primed []bool
+		want   gomarkers.Form
+	}{
+		"eq of two holes":   {"csdfbuiltin.Eq($0, $1)", []bool{true, false}, gomarkers.Form{"eq": []any{arg(0), arg(1)}}},
+		"spaced otherwise":  {"csdfbuiltin.Eq( $0 ,$1 )", []bool{true, false}, gomarkers.Form{"eq": []any{arg(0), arg(1)}}},
+		"in parentheses":    {"(csdfbuiltin.Eq($0, $1))", []bool{true, false}, gomarkers.Form{"eq": []any{arg(0), arg(1)}}},
+		"a raw string":      {"csdfbuiltin.At($0, `Busy`)", []bool{false}, gomarkers.Form{"at": []any{arg(0), "Busy"}}},
+		"an integer":        {"csdfbuiltin.Eq($0, Int(-2))", []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("-2")}}}},
+		"a float":           {"csdfbuiltin.Eq($0, Float(2))", []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("2.0")}}}},
+		"a tuple and a map": {`csdfbuiltin.Eq($0, Tup(Str("a"), Dict(Str("k"), Bool(false))))`, []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": []any{"a", map[string]any{"k": false}}}}}},
+		"a conjunction of three": {"csdfbuiltin.Empty($0) && Gt($1, 0) && csdfbuiltin.Empty($1)", []bool{true, true}, gomarkers.Form{"and": []any{
+			gomarkers.Form{"empty": []any{arg(0)}},
+			gomarkers.Form{"atom": map[string]any{"text": []string{"Gt(", ", 0)"}, "holes": []int{1}, "primed": []bool{true, true}}},
+			gomarkers.Form{"empty": []any{arg(1)}},
+		}}},
+		"a conjunction holding a disjunction": {"csdfbuiltin.Empty($0) && (Gt($0, 0) || Lt($0, 2))", []bool{true}, gomarkers.Form{"and": []any{
+			gomarkers.Form{"empty": []any{arg(0)}},
+			gomarkers.Form{"atom": map[string]any{"text": []string{"Gt(", ", 0) || Lt(", ", 2)"}, "holes": []int{0, 0}, "primed": []bool{true}}},
+		}}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, ok := gomarkers.Lift(spelled(tt.text), tt.primed)
+
+			// Assert
+			if !ok || !gomarkers.Equal(tt.want, got) {
+				t.Errorf("got %v, %t; want %v", got, ok, tt.want)
+			}
+		})
+	}
+}
+
+func TestAConstructRendersAsItsMarker(t *testing.T) {
+	tests := map[string]struct {
+		form gomarkers.Form
+		want string
+	}{
+		"eq":     {gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("1")}}}, "csdfbuiltin.Eq($0, Int(1))"},
+		"at":     {gomarkers.Form{"at": []any{arg(0), "Busy", "Done"}}, `csdfbuiltin.At($0, "Busy", "Done")`},
+		"exists": {gomarkers.Form{"exists": map[string]any{"type": "Job", "bound": 1, "body": gomarkers.Form{"in": []any{arg(1), arg(0)}}}}, `csdfbuiltin.Exists("Job", $1, csdfbuiltin.In($1, $0))`},
+		"apply": {gomarkers.Form{"apply": map[string]any{"function": "f", "in": []int{0}, "out": []int{1}, "unchanged": []int{}, "copies": [][]int{{2, 3}}}},
+			`csdfbuiltin.Apply("f", csdfbuiltin.Names($0), csdfbuiltin.Names($1), csdfbuiltin.Names(), csdfbuiltin.Pairs(csdfbuiltin.Names($2, $3)))`},
+		"a conjunction holding a disjunction": {gomarkers.Form{"and": []any{
+			gomarkers.Form{"empty": []any{arg(0)}},
+			gomarkers.Form{"atom": map[string]any{"text": []string{"A(", ") || B(", ")"}, "holes": []int{0, 0}, "primed": []bool{true}}},
+		}}, "csdfbuiltin.Empty($0) && (A($0) || B($0))"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := gomarkers.Render(tt.form)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != spelled(tt.want) {
+				t.Errorf("got %s, want %s", got, spelled(tt.want))
+			}
+		})
+	}
+}
+
+func TestAnAtomThatIsNoMarkerIsNotLifted(t *testing.T) {
+	tests := map[string]string{
+		"an atom of no marker":                       "Gt($0, 0)",
+		"a conjunction of no marker":                 "Gt($0, 0) && Lt($0, 3)",
+		"a bare name of a construct":                 `At($0, "Busy")`,
+		"a marker of another arity":                  "csdfbuiltin.Eq($0)",
+		"a marker of a state that is no string":      "csdfbuiltin.At($0, Busy)",
+		"a marker spread":                            "csdfbuiltin.Eq($0, xs...)",
+		"a marker of no construct":                   "csdfbuiltin.Nothing($0)",
+		"a marker spelling names":                    "csdfbuiltin.Names($0)",
+		"a marker of a bound name that is no hole":   `csdfbuiltin.Exists("Nat", x, Gt(x, 0))`,
+		"names that are no call of Names":            `csdfbuiltin.Inputs("f", Names($0), csdfbuiltin.Names())`,
+		"a negated marker":                           "!csdfbuiltin.Eq($0, Int(1))",
+		"a disjunction of markers":                   "csdfbuiltin.Eq($0, Int(1)) || csdfbuiltin.Eq($0, Int(2))",
+		"a conjunction holding a marker of no shape": "csdfbuiltin.Eq($0) && Gt($0, 0)",
+		"text that is not Go":                        "csdfbuiltin.Eq($0, ",
+	}
+	for name, text := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, ok := gomarkers.Lift(spelled(text), []bool{false})
+
+			// Assert
+			if ok {
+				t.Errorf("lifted to %v", got)
+			}
+		})
+	}
+}
+
+func TestSplitIsTheInverseOfSource(t *testing.T) {
+	// Setup
+	text, holes := []string{"F(", ", x_1, ", ")"}, []int{0, 12}
+
+	// Execute
+	gotText, gotHoles := gomarkers.Split(gomarkers.Source(text, holes))
+
+	// Assert
+	if strconv.Quote(gomarkers.Source(gotText, gotHoles)) != strconv.Quote(gomarkers.Source(text, holes)) || len(gotHoles) != 2 || gotHoles[1] != 12 {
+		t.Errorf("got %q %v", gotText, gotHoles)
+	}
+}

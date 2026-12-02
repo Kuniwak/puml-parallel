@@ -1,0 +1,52 @@
+"""The forms of marker_forms.json, which the Go glue's markers
+(csdf/bmc/gomarkers) round-trip too, round-trip through the Python glue's
+markers: each glue renders and lifts the same FORMs
+(docs/NO_BUILTIN_SYNTAX.md, Constructs)."""
+import json
+import os
+import unittest
+
+from csdfbmc import python_markers
+
+FORMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "marker_forms.json")
+
+
+class SharedFormsTest(unittest.TestCase):
+    def test_every_shared_form_lifts_from_its_rendering(self):
+        with open(FORMS, encoding="utf-8") as f:
+            cases = json.load(f)
+        for case in cases:
+            with self.subTest(case["name"]):
+                # Execute
+                got = python_markers.lift(python_markers.render(case["form"]), case["primed"])
+
+                # Assert
+                self.assertEqual(case["form"], got)
+
+    def test_the_shared_forms_hold_every_construct(self):
+        with open(FORMS, encoding="utf-8") as f:
+            cases = json.load(f)
+
+        # Execute
+        names = set()
+        for case in cases:
+            names.update(_construct_names(case["form"]))
+
+        # Assert
+        self.assertEqual(set(python_markers.CONSTRUCTS), names - {"and", "atom"})
+
+
+def _construct_names(form) -> set:
+    if isinstance(form, list):
+        return set().union(*(_construct_names(f) for f in form)) if form else set()
+    if not isinstance(form, dict):
+        return set()
+    (name, args), = form.items() if len(form) == 1 else ((None, form),)
+    found = {name} if name not in (None, "arg", "value", "term") else set()
+    if isinstance(args, dict):
+        return found.union(*(_construct_names(v) for v in args.values()))
+    return found | _construct_names(args)
+
+
+if __name__ == "__main__":
+    unittest.main()
