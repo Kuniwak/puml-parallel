@@ -57,14 +57,22 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 			edits = append(edits, e)
 		}
 	}
-	directive := "' CSDF-LANGUAGE " + want.Name + " " + want.Version
 	switch {
 	case migrating:
+		// Only the version is replaced, so what follows it on the line,
+		// such as a comment, stays.
 		start := offsetOf(source, recorded.Line, 1)
-		edits = append(edits, edit{start: start, end: lineEnd(source, start), text: directive})
+		line := source[start:lineEnd(source, start)]
+		name := strings.Index(line, recorded.Name) + len(recorded.Name)
+		at := start + name + strings.Index(line[name:], recorded.Version)
+		edits = append(edits, edit{start: at, end: at + len(recorded.Version), text: want.Version})
 	case recorded == nil && len(edits) > 0:
 		end := lineEnd(source, offsetOf(source, tree.Line, 1))
-		edits = append(edits, edit{start: end, end: end, text: "\n" + directive})
+		newline := "\n"
+		if end > 0 && source[end-1] == '\r' {
+			end, newline = end-1, "\r\n"
+		}
+		edits = append(edits, edit{start: end, end: end, text: newline + "' CSDF-LANGUAGE " + want.Name + " " + want.Version})
 	}
 	slices.SortFunc(edits, func(a, b edit) int { return b.start - a.start })
 	out := source

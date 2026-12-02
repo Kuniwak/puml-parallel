@@ -21,6 +21,14 @@ func TestRewriteRaisesAMarkerVersionTheGlueStillReads(t *testing.T) {
 			source: "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\n@enduml\n",
 			want:   "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\n@enduml\n",
 		},
+		"what follows the version on its line stays (representative value)": {
+			source: "@startuml\n' CSDF-LANGUAGE go 0  \nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 1  \nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\n@enduml\n",
+		},
+		"CRLF line endings are kept (representative value)": {
+			source: "@startuml\r\nstate \"A\" as a\r\na : n ; Nat\r\n[*] --> a : @eq(n', n)\r\n@enduml\r\n",
+			want:   "@startuml\r\n' CSDF-LANGUAGE go 1\r\nstate \"A\" as a\r\na : n ; Nat\r\n[*] --> a : csdfbuiltin.Eq($n', $n)\r\n@enduml\r\n",
+		},
 		"a guard of a directive, placed at the directive (representative value)": {
 			source: "@startuml\nstate \"A\" as a\na : m ; K ⇸ T\n[*] --> a\nnote as constraints\n  constrain E?k ; @in(k, m)\nend note\n@enduml\n",
 			want:   "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : m ; K ⇸ T\n[*] --> a\nnote as constraints\n  constrain E?k ; csdfbuiltin.In($k, $m)\nend note\n@enduml\n",
