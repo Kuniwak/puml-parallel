@@ -125,9 +125,9 @@ func refinementObligation(t *testing.T, name string, mode obligationir.IRRefinem
 
 func load(t *testing.T, path string) *core.Diagram {
 	t.Helper()
-	d, err := coreio.Load(path)
+	d, err := coreio.Load(path, coreio.NoLift)
 	if err != nil {
-		t.Fatalf("coreio.Load(%q) error = %v", path, err)
+		t.Fatalf("coreio.Load(%q, coreio.NoLift) error = %v", path, err)
 	}
 	return d
 }

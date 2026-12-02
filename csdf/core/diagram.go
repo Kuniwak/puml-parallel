@@ -132,6 +132,10 @@ type Diagram struct {
 	// markers, as its CSDF-LANGUAGE line records it; nil when it records
 	// none (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
 	Language *Language
+	// PostModePredicate says that the diagram records the post mode
+	// predicate (docs/NEXT_STATE_FUNCTIONS.md) though no @inputs of its
+	// clauses shows it: a glue spelled its input functions as markers.
+	PostModePredicate bool
 }
 
 // Language is the language Name of a glue and the Version of its marker

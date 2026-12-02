@@ -10,11 +10,11 @@ import (
 
 func mustRefinement(t *testing.T) obligationir.Refinement {
 	t.Helper()
-	spec, err := coreio.Load("testdata/formula/counter.puml")
+	spec, err := coreio.Load("testdata/formula/counter.puml", coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
-	impl, err := coreio.Load("testdata/formula/countdown.puml")
+	impl, err := coreio.Load("testdata/formula/countdown.puml", coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

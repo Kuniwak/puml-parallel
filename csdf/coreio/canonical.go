@@ -84,7 +84,7 @@ func WriteCanonicalBytes(raw []byte) (string, error) {
 		}
 		return WritePromotion(w)
 	}
-	d, err := Lower(tree)
+	d, err := Lower(tree, NoLift)
 	if err != nil {
 		return "", fmt.Errorf("coreio.WriteCanonicalBytes: %w", err)
 	}

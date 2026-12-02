@@ -15,13 +15,13 @@ func TestReadBytesReadsAPlantUMLPNG(t *testing.T) {
 	}
 
 	// Act
-	d, err := coreio.ReadBytes(bs)
+	d, err := coreio.ReadBytes(bs, coreio.NoLift)
 
 	// Assert
 	if err != nil {
-		t.Fatalf("coreio.ReadBytes() error = %v", err)
+		t.Fatalf("coreio.ReadBytes(, coreio.NoLift) error = %v", err)
 	}
 	if len(d.States) == 0 {
-		t.Fatal("coreio.ReadBytes() gave a diagram without states")
+		t.Fatal("coreio.ReadBytes(, coreio.NoLift) gave a diagram without states")
 	}
 }

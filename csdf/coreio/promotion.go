@@ -26,7 +26,7 @@ func ReadPromotion(source string, include Include) (core.Promotion, error) {
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotion: %w", err)
 	}
-	p, err := ReadPromotionTree(tree)
+	p, err := ReadPromotionTree(tree, NoLift)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotion: %w", err)
 	}
@@ -46,9 +46,11 @@ func ReadPromotion(source string, include Include) (core.Promotion, error) {
 // or which are for the picture and are skipped, and floating notes of
 // channel declarations, of the hand-written edges. Every variable a mode
 // declares has a type, a map the type its block gives it. Clauses are read
-// as authored.
-func ReadPromotionTree(tree *csdf.SyntaxTree) (core.Promotion, error) {
-	r, err := readPromotion(tree, lowerIncluded)
+// as authored, each clause's markers, of the global diagram and of its local
+// diagrams, read by lift (docs/NO_BUILTIN_SYNTAX.md); a clause of the global
+// diagram is of the language the global diagram records.
+func ReadPromotionTree(tree *csdf.SyntaxTree, lift Lift) (core.Promotion, error) {
+	r, err := readPromotion(tree, lowerIncluded(lift), lift)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 	}
@@ -56,9 +58,10 @@ func ReadPromotionTree(tree *csdf.SyntaxTree) (core.Promotion, error) {
 }
 
 // readPromotion reads tree as ReadPromotionTree does, each local diagram
-// read by local, the reader kept for what it saw as written.
-func readPromotion(tree *csdf.SyntaxTree, local localDiagram) (*promotionReader, error) {
-	r := &promotionReader{local: local, holds: map[string]map[string]bool{}, moves: map[string]map[string]bool{}, declared: map[string][]string{}, types: map[string]types.Type{}, aliases: map[string]map[string]string{}, includes: map[string]string{}, includeIn: map[string]string{}}
+// read by local and each clause's markers by lift, the reader kept for
+// what it saw as written.
+func readPromotion(tree *csdf.SyntaxTree, local localDiagram, lift Lift) (*promotionReader, error) {
+	r := &promotionReader{local: local, lift: lift, recorded: recordedLanguage(tree), holds: map[string]map[string]bool{}, moves: map[string]map[string]bool{}, declared: map[string][]string{}, types: map[string]types.Type{}, aliases: map[string]map[string]string{}, includes: map[string]string{}, includeIn: map[string]string{}}
 	r.p.Name = tree.Name
 	if err := r.body(tree.Body); err != nil {
 		return nil, err
@@ -69,24 +72,44 @@ func readPromotion(tree *csdf.SyntaxTree, local localDiagram) (*promotionReader,
 	return r, nil
 }
 
+// recordedLanguage is the language the CSDF-LANGUAGE line of tree's body
+// records, nil for none.
+func recordedLanguage(tree *csdf.SyntaxTree) *core.Language {
+	for _, e := range tree.Body {
+		if l, ok := e.(*csdf.LanguageSyntax); ok {
+			return &core.Language{Name: l.Name, Version: l.Version}
+		}
+	}
+	return nil
+}
+
+// formula is the formulaOf of a clause of the global diagram, written as
+// authored.
+func (r *promotionReader) formula() formulaOf {
+	return lifted(clause.AuthoredFormulaOf, r.lift, r.recorded)
+}
+
 // localDiagram reads the local diagram the !include p of a <<promote>>
 // block names; the Diagram it returns is nil when it reads none.
 type localDiagram func(p *csdf.PragmaSyntax) (*core.Diagram, error)
 
-// lowerIncluded is the local diagram of the tree p's resolved !include
-// holds, read as authored; an unresolved !include is refused.
-func lowerIncluded(p *csdf.PragmaSyntax) (*core.Diagram, error) {
-	if p.Tree == nil {
-		return nil, UnresolvedInclude(pumlline.Unquote(p.Arg))
+// lowerIncluded reads the local diagram of the tree p's resolved !include
+// holds, read as authored, its markers read by lift; an unresolved
+// !include is refused.
+func lowerIncluded(lift Lift) localDiagram {
+	return func(p *csdf.PragmaSyntax) (*core.Diagram, error) {
+		if p.Tree == nil {
+			return nil, UnresolvedInclude(pumlline.Unquote(p.Arg))
+		}
+		d, err := lowerAuthored(p.Tree, lift)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", p.Arg, err)
+		}
+		if err := noInputsPromoted(d); err != nil {
+			return nil, fmt.Errorf("%s: %w", p.Arg, err)
+		}
+		return d, nil
 	}
-	d, err := LowerAuthored(p.Tree)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", p.Arg, err)
-	}
-	if err := noInputsPromoted(d); err != nil {
-		return nil, fmt.Errorf("%s: %w", p.Arg, err)
-	}
-	return d, nil
 }
 
 // noInputsPromoted refuses a local diagram d an input function gives a
@@ -109,6 +132,8 @@ type Include func(path string) (source, read string, err error)
 
 type promotionReader struct {
 	local    localDiagram
+	lift     Lift
+	recorded *core.Language // the language the global diagram records
 	p        core.Promotion
 	start    string
 	family   *core.Family               // the <<promote>> block being read
@@ -278,7 +303,7 @@ func (r *promotionReader) variable(v *csdf.StateVarSyntax) error {
 func (r *promotionReader) startEdge(e *csdf.StartEdgeSyntax) error {
 	if e.Post != nil {
 		// Every map starts empty; Promote drops it with a warning.
-		g, err := clause.AuthoredFormulaOf(e.Post.Syntax)
+		g, err := r.formula()(e.Post.Syntax, core.RolePost)
 		if err != nil {
 			return fmt.Errorf("the start edge: %w", err)
 		}
@@ -424,13 +449,13 @@ func lineText(l csdf.Element) string {
 	return "a directive"
 }
 
-// guardOf is the formula of a guard written as authored, true when it is
-// not written.
-func guardOf(g *csdf.ClauseSyntax) (clause.And, error) {
+// guardOf is the formula of a guard of the global diagram, true when it
+// is not written.
+func (r *promotionReader) guardOf(g *csdf.ClauseSyntax) (clause.And, error) {
 	if g == nil {
 		return clause.And{}, nil
 	}
-	return clause.AuthoredFormulaOf(g.Syntax)
+	return r.formula()(g.Syntax, core.RoleGuard)
 }
 
 func (r *promotionReader) sync(d *csdf.SyncSyntax) error {
@@ -457,7 +482,7 @@ func (r *promotionReader) sync(d *csdf.SyncSyntax) error {
 		}
 		s.Targets = append(s.Targets, core.Target{Map: t.Map, ID: t.ID, Event: local})
 	}
-	g, err := guardOf(d.Guard)
+	g, err := r.guardOf(d.Guard)
 	if err != nil {
 		return fmt.Errorf("sync %s: %w", event, err)
 	}
@@ -476,7 +501,7 @@ func (r *promotionReader) constrain(c *csdf.ConstrainSyntax) error {
 	if strings.TrimSpace(c.Guard.Text) == "" {
 		return fmt.Errorf("constrain %s has an empty guard, which constrains nothing", head)
 	}
-	g, err := guardOf(c.Guard)
+	g, err := r.guardOf(c.Guard)
 	if err != nil {
 		return fmt.Errorf("constrain %s: %w", head, err)
 	}
@@ -487,7 +512,7 @@ func (r *promotionReader) constrain(c *csdf.ConstrainSyntax) error {
 
 // edge reads a hand-written edge between modes.
 func (r *promotionReader) edge(s *csdf.EdgeSyntax) error {
-	e, err := edgeOf(csdf.PlainEdge(s), clause.AuthoredFormulaOf)
+	e, err := edgeOf(csdf.PlainEdge(s), r.formula())
 	if err != nil {
 		return located{fmt.Errorf("%s --> %s: %w", s.Src, s.Dst, err)}
 	}

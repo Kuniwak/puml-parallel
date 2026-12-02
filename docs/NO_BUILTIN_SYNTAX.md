@@ -8,22 +8,48 @@ csdfbmc/python_markers.py) and its marker package, and csdfbmc reading
 markers into the tree the builtins give; the Go glue's markers (version 1,
 csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
 the Go walk, csdfbmc go and the compiled checker reading markers into the
-same tree. Not yet:
+same tree; csdfparallel, csdfhide and csdfpromote taking a glue
+(csdf/rendering). Not yet:
 
-- composing tools taking a glue, and with it an author-written `exists`
-  marker through csdfpromote, which refuses its bound hole as an
-  undeclared name until it lifts through a glue;
 - the natural-language glues, the proof glues;
 - the Go glue answering `render` and `lift` as requests of the protocol:
-  its table is the package csdf/bmc/gomarkers, which a composing tool
-  taking a glue will ask;
+  a composing tool asks its table, the package csdf/bmc/gomarkers,
+  in-process;
 - the sample test of a glue's evaluation of a marker (Soundness);
 - csdfbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
-- carrying the recorded language through csdfparallel and csdfhide;
 - the warnings of step 2 and csdflint's rewrite mode.
 
+The composing tools take a glue as csdflint does, by `-evaluator CMD` or
+`-evaluator-module MODULE` (with `-python`), and the Go glue's table by
+`-evaluator-go`. Given one, a tool lifts every clause of its operands before
+it checks the names they read, so an author-written `exists` marker binds
+its name; it refuses with exit 2 an operand recording another language, a
+glue providing no `rendering`, and a marker it cannot lift; and it writes
+every construct of its result as a marker, the operands' `@` constructs
+among them, recording the glue's language, and the post mode when it
+spells an input function. The bound hole of an `exists` it writes is named
+after the ∃'s name, made fresh against the names its clause reads, and
+`csdf_bound` only for an ∃ that has none. In step 1 a tool started without
+a glue composes as before: it writes the `@` constructs, reads a marker as
+an opaque atom, carries the language its operands record through, and
+refuses with exit 2 two operands recording different languages.
+
+One pipeline is written in one language: every CSDF it reads and writes
+records the same glue's language, and every composing step is given that
+glue, since a marker is read only by the glue that spelled it and an atom
+of another language is opaque to it. A global diagram records its
+`CSDF-LANGUAGE` too, not only its local diagrams: it is a CSDF of its own,
+whose clauses (hand-written edges, sync and constrain guards) may hold
+markers, and a clause is read in the language of the file it is written
+in, so the global diagram's clauses are of the language the global diagram
+records.
+
+`-evaluator-go` names the Go glue's rendering only: the composing tools take
+it, since they need the static table alone. csdflint and csdfbmc take no
+`-evaluator-go`: csdflint's rule asks `lint` of a glue of the protocol, and
+csdfbmc walks atoms of Go through `csdfbmc go`, which compiles them.
 
 Context
 -------

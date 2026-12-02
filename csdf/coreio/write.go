@@ -17,12 +17,12 @@ import (
 // writes them, which is d's. A state is named by its ID. The syntax holds
 // one end edge, so a diagram with more is an error.
 func Write(d *core.Diagram) (string, error) {
-	return write(d, func(core.Edge) (string, error) { return "", nil })
+	return write(d, noGloss)
 }
 
 // write is Write, with the line comment gloss gives written above each
 // edge it gives one for.
-func write(d *core.Diagram, gloss func(core.Edge) (string, error)) (string, error) {
+func write(d *core.Diagram, gloss func(i int, e core.Edge) (string, error)) (string, error) {
 	var b strings.Builder
 	if err := writeBody(&b, d, gloss, true); err != nil {
 		return "", err
@@ -33,7 +33,7 @@ func write(d *core.Diagram, gloss func(core.Edge) (string, error)) (string, erro
 
 // writeBody writes d as write does, but for the closing @enduml, so that a
 // caller may add lines before it; it writes the start edge if start.
-func writeBody(b *strings.Builder, d *core.Diagram, gloss func(core.Edge) (string, error), start bool) error {
+func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edge) (string, error), start bool) error {
 	if len(d.Ends) > 1 {
 		return fmt.Errorf("coreio.Write: %d end edges; the syntax holds one end edge", len(d.Ends))
 	}
@@ -41,7 +41,7 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(core.Edge) (strin
 	if d.Language != nil {
 		b.WriteString("' CSDF-LANGUAGE " + d.Language.Name + " " + d.Language.Version + "\n")
 	}
-	if holdsInputs(d) {
+	if holdsInputs(d) || d.PostModePredicate {
 		b.WriteString("' CSDF-POST-MODE " + csdf.PostModePredicate + "\n")
 	}
 	writeObserves(b, d.Observes)
@@ -53,8 +53,8 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(core.Edge) (strin
 			return fmt.Errorf("coreio.Write: %w", err)
 		}
 	}
-	for _, e := range d.Edges {
-		g, err := gloss(e)
+	for i, e := range d.Edges {
+		g, err := gloss(i, e)
 		if err != nil {
 			return fmt.Errorf("coreio.Write: %s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
 		}
@@ -212,3 +212,6 @@ func edgeLabel(event, guard, post string) string {
 	}
 	return event
 }
+
+// noGloss glosses no edge.
+func noGloss(int, core.Edge) (string, error) { return "", nil }

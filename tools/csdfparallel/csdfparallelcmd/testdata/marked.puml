@@ -1,0 +1,7 @@
+@startuml
+' CSDF-LANGUAGE go 1
+state "a" as a
+a : x ; Small
+[*] --> a : csdfbuiltin.Eq($x', csdfbuiltin.Int(0))
+a --> a : tau ; csdfbuiltin.Exists("Small", $y, $y < 2) ; csdfbuiltin.Exists("Small", $y, $y < 2 && csdfbuiltin.Eq($x', $y))
+@enduml
