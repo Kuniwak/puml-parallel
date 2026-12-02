@@ -342,7 +342,7 @@ def field(request: dict, name: str):
 
 
 def request_handler(language: str | None, requests: Mapping[str, Request], supports: list[str],
-                    unknown: Request, greeting: Mapping = {}) -> Handle:
+                    unknown: Request, greeting: Mapping) -> Handle:
     """The Handle that answers hello and then each op of requests by its
     Request, and any other op by unknown. hello names language, unless it
     is None, adds greeting, and lists supports, unless it is empty; a
@@ -383,8 +383,13 @@ class Rendering:
     reads: tuple[str, ...]
 
 
+# The rendering of a glue that does not provide rendering: atom_handler
+# leaves it out of hello and refuses render and lift.
+NO_RENDERING = None
+
+
 def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Callable[[dict, list], list[list]],
-                 symmetric: AtomSymmetric, lint: AtomLint, inputs: InputFunction, rendering: Rendering | None = None) -> Handle:
+                 symmetric: AtomSymmetric, lint: AtomLint, inputs: InputFunction, rendering: "Rendering | None") -> Handle:
     """The Handle of a glue: guard(atom, values) and post(atom, values)
     evaluate an atom under one list of values of its arguments,
     symmetric(atom, params, maps, groups) answers what symmetry reduction
@@ -423,7 +428,7 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
         handled["inputs"] = lambda r: {"results": [inputs(field(r, "function"), vs) for vs in field(r, "values")]}
         supports.append("inputs")
     greeting = {}
-    if rendering is not None:
+    if rendering is not NO_RENDERING:
         handled["render"] = lambda r: {"atom": rendering.render(field(r, "form"), field(r, "role"), field(r, "primed"))}
         handled["lift"] = with_atom(lambda r: {"lifted": rendering.lift(r["atom"], field(r, "role"))})
         supports.append("lift")
