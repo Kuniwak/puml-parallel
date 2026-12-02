@@ -158,7 +158,7 @@ its `language`, and provides `rendering` only:
   uninterpreted (P15), as an atom of a natural language is today.
 
 For example a Japanese glue may render `at` as `${m[k]} は Busy にある`
-and `eq` as `$n' は $n + 1 に等しい`; its documentation fixes the
+and `eq` as `$n' は ${m[k]} に等しい`; its documentation fixes the
 templates. The phrases use the glue's own markers so that an author's
 sentence is not read as a construct by accident: each template carries a
 fixed marker form chosen by the glue, documented with it, and reserved in
@@ -340,13 +340,21 @@ line:
 ```
 
 with NAME the `language` of the glue's hello and VERSION the version of
-its marker spellings, which the hello gives as `"markers": VERSION`. The
+its marker spellings. The glue's hello gives `"markers": VERSION`, the
+version it renders, and `"reads": [VERSION, ...]`, the versions it can
+still lift, `markers` among them. The
 directive is required whenever a CSDF holds a marker, and every tool
 writing such a CSDF writes it. A tool refuses with exit 2, naming both:
 
 - a CSDF holding a marker without the directive;
-- a glue whose language or marker version differs from the directive;
+- a glue whose language differs from the directive, or whose `markers`
+  differs from the directive's version;
 - two operands recording different languages or versions.
+
+The one exception is the rewrite mode of csdflint (Migration and
+versioning): it accepts a CSDF whose version is in the glue's `reads`,
+lifts its markers in that version, and writes them rendered in the
+glue's `markers` version.
 
 A CSDF holding no marker records no language and is read with any glue.
 Recording the spelling keeps the representation self-contained (P12): a
@@ -378,9 +386,8 @@ it: a major release. It is reached in three steps, each a release:
 
 A change of a glue's marker spellings raises its marker version. A CSDF
 recording an older version is refused, as any mismatch is, and is
-rewritten to the new version by the same csdflint mode: it lifts the
-markers with the glue's older spelling, which the glue keeps reading, and
-renders them with the current one.
+rewritten to the glue's `markers` version by the same csdflint mode,
+provided its version is among the glue's `reads`.
 
 Within step 1 the author-written builtins and promotion's constructs come
 first, since every promoted diagram writes them; `@inputs`, the one
