@@ -2,12 +2,12 @@ package csdfparallelcmd
 
 import (
 	"os"
-	"os/exec"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
+	"github.com/Kuniwak/puml-parallel/v11/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v11/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -179,21 +179,15 @@ func TestNewMainFuncGivenAGlueWritesMarkersOfIt(t *testing.T) {
 }
 
 func TestNewMainFuncGivenAGlueOfTheProtocolWritesMarkersOfIt(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
-	cases := map[string][]string{
-		"-evaluator-module": {"-evaluator-module", "csdfbmc.python_glue"},
-		"-evaluator":        {"-evaluator", "sh -c 'cd ../../.. && exec python3 -E -s -B -m csdfbmc.python_glue'"},
-	}
-	for name, glue := range cases {
-		t.Run(name, func(t *testing.T) {
+	for _, glue := range gluetest.PythonGlues("../../..") {
+		t.Run(glue.Name, func(t *testing.T) {
 			// Setup
+			glue.Require(t)
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(append(glue, "testdata/hidden_python.puml", "testdata/other.puml"), spy.New())
+			exitStatus := cmdFunc(append(glue.Args, "testdata/hidden_python.puml", "testdata/other.puml"), spy.New())
 
 			// Assert
 			if exitStatus != 0 {
@@ -236,12 +230,12 @@ func TestNewMainFuncGivenAGlueReadsMarkersAsTheBuiltinsTheySpell(t *testing.T) {
 	fromMarkers, fromBuiltins := cli.SpyProcInout(), cli.SpyProcInout()
 
 	// Execute
-	cmdFunc([]string{"-evaluator-go", "testdata/marked.puml", "testdata/other.puml"}, fromMarkers.New())
-	cmdFunc([]string{"-evaluator-go", "testdata/hidden_go.puml", "testdata/other.puml"}, fromBuiltins.New())
+	markersExit := cmdFunc([]string{"-evaluator-go", "testdata/marked.puml", "testdata/other.puml"}, fromMarkers.New())
+	builtinsExit := cmdFunc([]string{"-evaluator-go", "testdata/hidden_go.puml", "testdata/other.puml"}, fromBuiltins.New())
 
 	// Assert
-	if fromMarkers.Stderr.String() != "" || fromBuiltins.Stderr.String() != "" {
-		t.Fatalf("stderr: %s%s", fromMarkers.Stderr.String(), fromBuiltins.Stderr.String())
+	if markersExit != 0 || builtinsExit != 0 {
+		t.Fatalf("want 0 and 0, got %d and %d: %s%s", markersExit, builtinsExit, fromMarkers.Stderr.String(), fromBuiltins.Stderr.String())
 	}
 	if diff := cmp.Diff(tools.Untitled(fromBuiltins.Stdout.String()), tools.Untitled(fromMarkers.Stdout.String())); diff != "" {
 		t.Error(diff)

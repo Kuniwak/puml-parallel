@@ -5,13 +5,10 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v11/tools/pipetest"
 	"github.com/google/go-cmp/cmp"
 )
-
-// pythonGlueArgs name the reference glue, run from the repository root, as
-// the composing tools take a glue.
-var pythonGlueArgs = []string{"-evaluator", "sh -c 'cd " + root + " && exec python3 -E -s -B -m csdfbmc.python_glue'"}
 
 // composition is a worked example of examples/bmc a composing tool makes:
 // the diagram JSON its pipeline prints, given the composing tools' glue
@@ -77,34 +74,37 @@ func holdsConstructs(t *testing.T, data []byte) bool {
 
 func TestEveryCompositionGivenAGlueWritesItsConstructsAsMarkers(t *testing.T) {
 	for name, c := range compositions {
-		t.Run(name, func(t *testing.T) {
-			python(t)
+		for _, glue := range gluetest.PythonGlues(root) {
+			t.Run(name+" "+glue.Name, func(t *testing.T) {
+				glue.Require(t)
 
-			// Execute
-			got := []byte(c.json(t, pythonGlueArgs))
+				// Execute
+				got := []byte(c.json(t, glue.Args))
 
-			// Assert
-			doc, err := core.ReadDiagramDoc(got)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if doc.Language == nil || *doc.Language != (core.Language{Name: "python", Version: "1"}) {
-				t.Errorf("the language recorded is %v", doc.Language)
-			}
-			if holdsConstructs(t, got) {
-				t.Error("a clause holds a builtin or an ∃, not a marker")
-			}
-		})
+				// Assert
+				doc, err := core.ReadDiagramDoc(got)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if doc.Language == nil || *doc.Language != (core.Language{Name: "python", Version: "1"}) {
+					t.Errorf("the language recorded is %v", doc.Language)
+				}
+				if holdsConstructs(t, got) {
+					t.Error("a clause holds a builtin or an ∃, not a marker")
+				}
+			})
+		}
 	}
 }
 
 func TestEveryCompositionGivenAGlueWalksAsItsCompositionWithBuiltinsWalks(t *testing.T) {
+	glue := gluetest.PythonGlues(root)[0]
 	for name, c := range compositions {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			python(t)
+			glue.Require(t)
 			builtins := []byte(c.json(t, nil))
-			markers := []byte(c.json(t, pythonGlueArgs))
+			markers := []byte(c.json(t, glue.Args))
 			want := pythonOutcome(t, builtins, c.ex)
 
 			// Execute
