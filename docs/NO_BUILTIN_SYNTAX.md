@@ -8,22 +8,32 @@ csdfbmc/python_markers.py) and its marker package, and csdfbmc reading
 markers into the tree the builtins give; the Go glue's markers (version 1,
 csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
 the Go walk, csdfbmc go and the compiled checker reading markers into the
-same tree. Not yet:
+same tree; csdfparallel, csdfhide and csdfpromote taking a glue
+(csdf/rendering). Not yet:
 
-- composing tools taking a glue, and with it an author-written `exists`
-  marker through csdfpromote, which refuses its bound hole as an
-  undeclared name until it lifts through a glue;
 - the natural-language glues, the proof glues;
 - the Go glue answering `render` and `lift` as requests of the protocol:
-  its table is the package csdf/bmc/gomarkers, which a composing tool
-  taking a glue will ask;
+  a composing tool asks its table, the package csdf/bmc/gomarkers,
+  in-process;
 - the sample test of a glue's evaluation of a marker (Soundness);
 - csdfbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
-- carrying the recorded language through csdfparallel and csdfhide;
 - the warnings of step 2 and csdflint's rewrite mode.
 
+The composing tools take a glue as csdflint does, by `-evaluator CMD` or
+`-evaluator-module MODULE` (with `-python`), and the Go glue's table by
+`-evaluator-go`. Given one, a tool lifts every clause of its operands before
+it checks the names they read, so an author-written `exists` marker binds
+its name; it refuses with exit 2 an operand recording another language, a
+glue providing no `rendering`, and a marker it cannot lift; and it writes
+every construct of its result as a marker, the operands' `@` constructs
+among them, recording the glue's language, and the post mode when it
+spells an input function. A clause of a global diagram is of the language
+the global diagram records itself. In step 1 a tool started without a glue
+composes as before: it writes the `@` constructs, reads a marker as an
+opaque atom, carries the language its operands record through, and refuses
+with exit 2 two operands recording different languages.
 
 Context
 -------
