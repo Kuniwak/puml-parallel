@@ -3,9 +3,11 @@ package tools
 import (
 	"errors"
 	"flag"
+	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v12/cli"
 	"github.com/Kuniwak/puml-parallel/v12/csdf"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v12/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v12/csdfbmc"
 )
@@ -55,7 +57,12 @@ func WithComposing(g csdfbmc.RenderingGlue, inout *cli.ProcInout, compose func(r
 		return &ExitStatusError{Status: 2, Message: UserFacingError(err, false)}
 	}
 	defer closeGlue()
-	return renderingExit(compose(composing))
+	err = compose(composing)
+	var recorded *composition.RecordedLanguageError
+	if !g.Given() && errors.As(err, &recorded) {
+		return fmt.Errorf("%s; the diagram records the language %s %s, whose markers only its glue reads: give -evaluator-go, -evaluator or -evaluator-module", UserFacingError(err, false), recorded.Language.Name, recorded.Language.Version)
+	}
+	return renderingExit(err)
 }
 
 // renderingExit is err as a composing tool ends on it: a *rendering.Error,
