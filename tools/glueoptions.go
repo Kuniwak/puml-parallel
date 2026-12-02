@@ -3,11 +3,11 @@ package tools
 import (
 	"errors"
 	"flag"
-	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v12/cli"
 	"github.com/Kuniwak/puml-parallel/v12/csdf"
 	"github.com/Kuniwak/puml-parallel/v12/csdf/composition"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v12/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v12/csdfbmc"
 )
@@ -50,7 +50,7 @@ func ValidateGlueOptions(raw *GlueRawOptions) (csdfbmc.RenderingGlue, error) {
 // not start, and a *rendering.Error, end the tool with exit 2.
 func WithComposing(g csdfbmc.RenderingGlue, inout *cli.ProcInout, compose func(rendering.Composing) error) error {
 	if !g.Given() {
-		inout.Warnings.Warn("composing without a glue", csdf.Deprecation{What: "composing without a glue", Later: "refuses it", Do: "give -evaluator-go, -evaluator or -evaluator-module"}.String())
+		inout.Warnings.Warn("composing without a glue", csdf.Deprecation{What: "composing without a glue", Later: "refuses it", Do: giveAGlue}.String())
 	}
 	composing, closeGlue, err := csdfbmc.Composing(g, inout.Env, inout.Stderr)
 	if err != nil {
@@ -58,9 +58,9 @@ func WithComposing(g csdfbmc.RenderingGlue, inout *cli.ProcInout, compose func(r
 	}
 	defer closeGlue()
 	err = compose(composing)
-	var recorded *composition.RecordedLanguageError
-	if !g.Given() && errors.As(err, &recorded) {
-		return fmt.Errorf("%s; the diagram records the language %s %s, whose markers only its glue reads: give -evaluator-go, -evaluator or -evaluator-module", UserFacingError(err, false), recorded.Language.Name, recorded.Language.Version)
+	var expand *composition.ExpandError
+	if !g.Given() && errors.As(err, &expand) {
+		return &GlueAdviceError{Language: expand.Recorded, Err: err}
 	}
 	return renderingExit(err)
 }
@@ -74,3 +74,16 @@ func renderingExit(err error) error {
 	}
 	return err
 }
+
+// giveAGlue says how to give a composing tool a glue.
+const giveAGlue = "give -evaluator-go, -evaluator or -evaluator-module"
+
+// GlueAdviceError is a failure Err of a tool composing without a glue a
+// diagram recording Language, whose markers only that glue reads.
+type GlueAdviceError struct {
+	Language core.Language
+	Err      error
+}
+
+func (e *GlueAdviceError) Error() string { return e.Err.Error() }
+func (e *GlueAdviceError) Unwrap() error { return e.Err }
