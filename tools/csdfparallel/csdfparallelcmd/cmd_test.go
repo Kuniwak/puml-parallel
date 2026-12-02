@@ -2,6 +2,7 @@ package csdfparallelcmd
 
 import (
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -174,6 +175,58 @@ func TestNewMainFuncGivenAGlueWritesMarkersOfIt(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestNewMainFuncGivenAGlueOfTheProtocolWritesMarkersOfIt(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	cases := map[string][]string{
+		"-evaluator-module": {"-evaluator-module", "csdfbmc.python_glue"},
+		"-evaluator":        {"-evaluator", "sh -c 'cd ../../.. && exec python3 -E -s -B -m csdfbmc.python_glue'"},
+	}
+	for name, glue := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+			spy := cli.SpyProcInout()
+
+			// Execute
+			exitStatus := cmdFunc(append(glue, "testdata/hidden_python.puml", "testdata/other.puml"), spy.New())
+
+			// Assert
+			if exitStatus != 0 {
+				t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+			}
+			out := spy.Stdout.String()
+			for _, w := range []string{"' CSDF-LANGUAGE python 1\n", `csdfbuiltin.exists("Small", `, `csdfbuiltin.eq($x', 0)`, `csdfbuiltin.eq($x', $x)`} {
+				if !strings.Contains(out, w) {
+					t.Errorf("want %q in\n%s", w, out)
+				}
+			}
+			if strings.Contains(out, "@eq") || strings.Contains(out, "@exists") {
+				t.Errorf("want no builtin in\n%s", out)
+			}
+		})
+	}
+}
+
+func TestNewMainFuncRefusesAGlueProvidingNoRendering(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+	glue := `sh -c 'read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`
+
+	// Execute
+	exitStatus := cmdFunc([]string{"-evaluator", glue, "testdata/hidden_python.puml"}, spy.New())
+
+	// Assert
+	if exitStatus != 2 {
+		t.Errorf("want 2, got %d", exitStatus)
+	}
+	if want := "the plain glue does not provide rendering"; !strings.Contains(spy.Stderr.String(), want) {
+		t.Errorf("want %q in %q", want, spy.Stderr.String())
 	}
 }
 

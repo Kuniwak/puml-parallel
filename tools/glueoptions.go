@@ -21,18 +21,35 @@ type GlueOptions struct {
 
 // GlueRawOptions are the glue options as the flags hold them.
 type GlueRawOptions struct {
-	Go bool
+	Go                                 bool
+	Evaluator, EvaluatorModule, Python string
 }
 
 // DeclareGlueOptions declares the glue options of a composing tool on
-// flags.
+// flags, those naming a glue of the protocol as csdflint declares them.
 func DeclareGlueOptions(flags *flag.FlagSet, raw *GlueRawOptions) {
-	flags.BoolVar(&raw.Go, "evaluator-go", false, "read and write the constructs as markers of the Go glue (docs/GO_GLUE.md), recording its language")
+	flags.BoolVar(&raw.Go, "evaluator-go", false, "read and write the constructs as markers of the Go glue (docs/GO_GLUE.md), its table in-process, recording its language")
+	flags.StringVar(&raw.Evaluator, "evaluator", "", "the command line of a glue of the evaluator protocol providing rendering, which reads and writes the constructs as its markers, recording its language")
+	flags.StringVar(&raw.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, as csdfbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
+	flags.StringVar(&raw.Python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
 }
 
-// ValidateGlueOptions are the glue options raw gives.
+// ValidateGlueOptions are the glue options raw gives: one glue at most, and
+// an interpreter only for a module.
 func ValidateGlueOptions(raw *GlueRawOptions) (GlueOptions, error) {
-	return GlueOptions{Go: raw.Go}, nil
+	given := 0
+	for _, g := range []bool{raw.Go, raw.Evaluator != "", raw.EvaluatorModule != ""} {
+		if g {
+			given++
+		}
+	}
+	switch {
+	case given > 1:
+		return GlueOptions{}, errors.New("give one of -evaluator-go, -evaluator and -evaluator-module")
+	case raw.Python != "" && raw.EvaluatorModule == "":
+		return GlueOptions{}, errors.New("-python names the interpreter of -evaluator-module, which is not given")
+	}
+	return GlueOptions{Go: raw.Go, Command: GlueCommand{Evaluator: raw.Evaluator, EvaluatorModule: raw.EvaluatorModule, Python: raw.Python}}, nil
 }
 
 // WithComposing runs compose with how a tool composes given the glue
@@ -41,7 +58,7 @@ func ValidateGlueOptions(raw *GlueRawOptions) (GlueOptions, error) {
 func WithComposing(o GlueOptions, inout *cli.ProcInout, compose func(rendering.Composing) error) error {
 	composing, closeGlue, err := Composing(o, inout)
 	if err != nil {
-		return &ExitStatusError{Status: 2, Message: err.Error()}
+		return &ExitStatusError{Status: 2, Message: UserFacingError(err, false)}
 	}
 	defer closeGlue()
 	return RenderingExit(compose(composing))
@@ -53,6 +70,18 @@ func WithComposing(o GlueOptions, inout *cli.ProcInout, compose func(rendering.C
 func Composing(o GlueOptions, inout *cli.ProcInout) (c rendering.Composing, close func() error, err error) {
 	if o.Go {
 		return rendering.ComposingWith(gomarkers.Glue{}), func() error { return nil }, nil
+	}
+	if o.Command.Evaluator != "" || o.Command.EvaluatorModule != "" {
+		c, err := StartGlueCommand(o.Command, inout)
+		if err != nil {
+			return rendering.Composing{}, nil, err
+		}
+		r, err := c.Rendering()
+		if err != nil {
+			c.Close()
+			return rendering.Composing{}, nil, err
+		}
+		return rendering.ComposingWith(r), c.Close, nil
 	}
 	return rendering.ComposingWithoutGlue, func() error { return nil }, nil
 }
