@@ -165,6 +165,16 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
 				"running --> running : start?k?job ; @at(cs[k], idle) ∧ $job == ${cs[k].n} + 1 and $job <= 3 ∧ @inputs(Jobs | cs[k].n | job) ;"},
 		},
+		"an input function of the global diagram is conjoined to every edge of its channel, given the global state variables": {
+			stdinResolvedOf: "testdata/GLOBAL.puml",
+			wantStdout:      []string{"' CSDF-POST-MODE predicate\n", "running --> running : make?k ; @notin(k, cs) ∧ @inputs(Keys | cs | k) ;"},
+		},
+		"an input function of the global diagram on a field a local edge sends is refused with exit 2": {
+			stdinResolvedOf: "testdata/GLOBAL_SENT.puml",
+			wantExit:        2,
+			wantStdoutEmpty: true,
+			wantStderr:      "start?j?job: the input function Jobs gives the field job of the channel start, which another process sends",
+		},
 		"an input function on a field another instance of a sync sends is refused with exit 2": {
 			stdinResolvedOf: "testdata/SYNC.puml",
 			wantExit:        2,

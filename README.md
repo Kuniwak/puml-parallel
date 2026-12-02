@@ -1154,7 +1154,11 @@ expression (`$用紙 >= $枚数`); a post atom is `$x' == e`, `$x' in e`, or a
 tuple of every value after the step on the left, where `e` reads none of
 them (`$用紙' == $用紙 + $補充数`). An atom that is not Python of the subset is
 an error. The glue's arguments are modules whose public names every atom
-may use, checked against the same pure subset.
+may use, checked against the same pure subset. Their functions, input
+functions among them, may call `at(r, view, …)`, which says whether the
+instance r is at one of the views of its family, as an atom may and as a
+Go function calls `spec.At`. `at` is the one name the glue gives a module
+of definitions; a module that defines `at` itself is refused.
 
 A post is solved, not searched. The values after the step come from what
 determines them: an equality builtin with a value after the step on one side

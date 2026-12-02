@@ -97,9 +97,21 @@ type Promotion struct {
 	Families   []Family
 	Syncs      []Sync
 	Constrains []Constrain
+	Inputs     []InputFunction
 	// Language is the language the global diagram and its local diagrams
 	// record, nil when none does (Diagram.Language).
 	Language *Language
+}
+
+// InputFunction is a CSDF-INPUTS line of a global diagram, at Line: on
+// every edge of the promoted diagram on Channel, the received fields at
+// Positions, from 1 in the order of the promoted event's fields, are among
+// the valuations Function returns of the state variables of the edge's
+// source (docs/NEXT_STATE_FUNCTIONS.md, A global input function).
+type InputFunction struct {
+	Channel, Function string
+	Positions         []int
+	Line              int
 }
 
 // Promote is the global diagram of p (docs/CLAUSE_DESIGN.md, a constructor):
@@ -222,6 +234,9 @@ func Promote(p Promotion) (*Diagram, []Warning, error) {
 		return nil, nil, fmt.Errorf("core.Promote: %w", err)
 	}
 	out.Edges = append(out.Edges, switches...)
+	if err := withGlobalInputs(p, out); err != nil {
+		return nil, nil, fmt.Errorf("core.Promote: %w", err)
+	}
 	if len(ch) > 0 {
 		out.Channels = ch
 	}
@@ -875,6 +890,71 @@ func promoteSync(p Promotion, s Sync, mode string, ch channelTypes) ([]Edge, err
 		})
 	}
 	return out, nil
+}
+
+// withGlobalInputs conjoins each input function of p onto every edge of
+// out on its channel, generated or hand-written, as
+// @inputs(F | the state variables of the edge's source | the fields at its
+// positions) (docs/NEXT_STATE_FUNCTIONS.md, A global input function).
+// Refused: a position listed twice, a channel no edge carries, a position
+// that is not a received field of every edge on the channel, and a field a
+// move of the edge sends, which an instance gives, not the environment.
+func withGlobalInputs(p Promotion, out *Diagram) error {
+	for _, in := range p.Inputs {
+		var on []int
+		var edges []InputEdge
+		for i, e := range out.Edges {
+			if e.Event.Channel != in.Channel {
+				continue
+			}
+			var received []bool
+			for _, f := range e.Event.Fields {
+				received = append(received, !f.Send)
+			}
+			on = append(on, i)
+			edges = append(edges, InputEdge{Name: fmt.Sprintf("%s --> %s : %s", e.Src, e.Dst, e.Event.Label()), Received: received})
+		}
+		if err := InputPositionsWellFormed("the promoted diagram", in.Channel, in.Line, in.Positions, edges); err != nil {
+			return err
+		}
+		for _, i := range on {
+			e := out.Edges[i]
+			b := clause.Builtin{Op: clause.OpInputs, Function: in.Function, Inputs: len(out.Vars[e.Src])}
+			for _, v := range out.Vars[e.Src] {
+				b.Args = append(b.Args, clause.Free{Name: v})
+			}
+			for _, pos := range in.Positions {
+				b.Args = append(b.Args, clause.Free{Name: e.Event.Fields[pos-1].Name})
+			}
+			sent, err := sentByMoves(p, e.Moves)
+			if err != nil {
+				return err
+			}
+			if err := NoInputOnSentField(e.Event, b, func(f string) bool { return sent[f] }); err != nil {
+				return err
+			}
+			out.Edges[i].Guard = Conj(e.Guard, clause.And{Conjuncts: []clause.Formula{b}})
+		}
+	}
+	return nil
+}
+
+// sentByMoves are the fields the local edges of moves send; a move of a
+// map no family of p lives in is an error.
+func sentByMoves(p Promotion, moves []Move) (map[string]bool, error) {
+	sent := map[string]bool{}
+	for _, m := range moves {
+		fam, err := familyOf(p, m.Map)
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range fam.Local.Edges[m.Edge].Event.Fields {
+			if f.Send {
+				sent[f.Name] = true
+			}
+		}
+	}
+	return sent, nil
 }
 
 // noSentInputAmong refuses an @inputs of a move of c giving a field

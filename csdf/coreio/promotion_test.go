@@ -413,8 +413,8 @@ func TestReadPromotionRefuses(t *testing.T) {
 			promoting("running : 件数 ; 件数\n[*] --> running : @eq(件数', 0)\nrunning --> running : a ; ; @exists(件数 : 件数) (@eq(件数, 0))\n"), "@exists binds 件数, which is a state variable of the global diagram; give it another name"},
 		{"a global start edge whose ∃ binds a controller variable",
 			promoting("running : 件数 ; 件数\n[*] --> running : @exists(件数 : 件数) (@eq(件数, 0))\n"), "@exists binds 件数, which is a state variable of the global diagram; give it another name"},
-		{"an input function of the global diagram",
-			promoting("' CSDF-INPUTS a = Jobs; 1\n[*] --> running\nrunning --> running : a?x\n"), "line 7: a CSDF-INPUTS line of a global diagram is not supported yet"},
+		{"two input functions of the global diagram for one channel",
+			promoting("' CSDF-INPUTS a = Jobs; 1\n' CSDF-INPUTS a = Others; 1\n[*] --> running\nrunning --> running : a?x\n"), "line 8: the CSDF-INPUTS of a at line 8: the channel a has one at line 7 already"},
 		{"a missing include",
 			strings.Replace(promoting("[*] --> running\n"), "S.puml", "T.puml", 1), "no file T.puml"},
 	}
@@ -529,6 +529,55 @@ func TestPromoteSubstitutesTheLocalVariablesInTheInputsOfAnInputFunction(t *test
 	}
 }
 
+func TestPromoteConjoinsAGlobalInputFunctionOntoEveryEdgeOfItsChannel(t *testing.T) {
+	// Setup: ORDER is generated, with the ID first; POKE is hand-written.
+	global := "' CSDF-INPUTS ORDER = Orders; 2\n' CSDF-INPUTS POKE = Pokes; 1\nrunning : 件数 ; N\n" +
+		"[*] --> running : @empty(shipments') ∧ @eq(件数', 0)\nrunning --> running : POKE?y\nnote as channels\n  channel POKE : N\nend note\n"
+	p, err := ReadPromotion(promoting(global), files(map[string]string{"S.puml": ordering}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	d, _, err := core.Promote(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Assert
+	want := []string{"@inputs(Orders | shipments[s].n | x)", "@inputs(Orders | shipments, 件数 | x)", "@inputs(Pokes | shipments, 件数 | y)"}
+	if diff := cmp.Diff(want, printedInputs(t, d)); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestPromoteRefusesAGlobalInputFunction(t *testing.T) {
+	cases := []struct {
+		name, line, want string
+	}{
+		{"on a channel no edge carries", "' CSDF-INPUTS NONE = F; 1\n", "the CSDF-INPUTS of NONE at line 7: no edge of the promoted diagram is on NONE"},
+		{"listing a position twice", "' CSDF-INPUTS ORDER = F; 1, 1\n", "the CSDF-INPUTS of ORDER at line 7 lists the position 1 twice"},
+		{"at a position past the fields", "' CSDF-INPUTS ORDER = F; 3\n", "the CSDF-INPUTS of ORDER at line 7: the edge running --> running : ORDER?s?x has no received field at position 3"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Setup
+			p, err := ReadPromotion(promoting(c.line+"[*] --> running\n"), files(map[string]string{"S.puml": ordering}))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			_, _, err = core.Promote(p)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("Promote: got %v, want an error containing %q", err, c.want)
+			}
+		})
+	}
+}
+
 func TestReadPromotionRecordsTheLanguageItsDiagramsRecord(t *testing.T) {
 	python := &core.Language{Name: "python", Version: "1"}
 	recording := func(version string) string {
@@ -556,6 +605,33 @@ func TestReadPromotionRecordsTheLanguageItsDiagramsRecord(t *testing.T) {
 				t.Errorf("Language mismatch (-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestPromoteRefusesAGlobalInputFunctionOnAFieldAnInstanceSends(t *testing.T) {
+	// Setup: a sender sends ORDER!x of its own.
+	global := `@startuml
+' CSDF-INPUTS ORDER = Orders; 2
+state "稼働中" as running {
+  state "senders : (t : 送り手ID) ⇸ Sender" as rt <<promote>> {
+    !include T.puml
+  }
+}
+[*] --> running
+@enduml
+`
+	p, err := ReadPromotion(global, files(map[string]string{"T.puml": sending}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	_, _, err = core.Promote(p)
+
+	// Assert
+	var sent *core.SentInputError
+	if !errors.As(err, &sent) || *sent != (core.SentInputError{Event: "ORDER?t?x", Channel: "ORDER", Field: "x", Function: "Orders"}) {
+		t.Fatalf("Promote error = %#v, want a SentInputError of Orders on the field x of ORDER", err)
 	}
 }
 

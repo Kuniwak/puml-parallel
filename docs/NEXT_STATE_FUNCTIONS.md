@@ -5,12 +5,14 @@ Status: decided. This is a design record. Implemented: a channel's input
 function, read from a `CSDF-INPUTS` line of a plain diagram, carried by
 the tools that write a CSDF, and walked by csdfbmc with
 csdfbmc.python_glue, two of one step joined on the fields both give;
-their promotion, by substitution into their inputs; the refusal of one
+their promotion, by substitution into their inputs; an input function
+of a global diagram, conjoined by csdfpromote onto every promoted edge of
+its channel; the refusal of one
 on a field another process sends, by csdfparallel, csdfpromote and
 csdfbmc, and of one giving a field the inputs of an input function read,
 by csdfbmc; the `CSDF-POST-MODE` line in predicate mode, which a tool writes
 only when its output holds `@inputs`. Not yet: next-state-func mode and
-`-post-mode`, next-state functions, an input function of a global diagram, the
+`-post-mode`, next-state functions, the
 Go walk and the Go glue, and the lint.
 
 The `@` spellings of the internal forms and next-state terms below are
@@ -275,7 +277,7 @@ the step and a valuation s of the sent fields the term gives.
 | Term | Written by | Inputs | Results |
 |---|---|---|---|
 | `@apply(F | a₁, …, aₙ | o₁, …, oₖ | unchanged u₁, … | copies x₁ ← y₁, …)` | the parser, from an edge naming F, with the `CSDF-UNCHANGED` and `CSDF-COPIES` of F; the last two parts left out when empty | the values of the names aᵢ before the step: the process's state variables in declaration order, then its received fields | the lists F returns, the i-th component bound to oᵢ: the primed state variables in declaration order, then the sent fields F gives; each result holds uᵢ′ = uᵢ and xᵢ′ = yᵢ, and a result breaking a declaration is a precondition breach the checker stops at, not a result dropped |
-| `@inputs(G | a₁, …, aₙ | f₁, …, fₖ)` | the parser, from a `CSDF-INPUTS` line, as a guard conjunct | the values of the terms aᵢ before the step: the process's state variables in declaration order, or, promoted, m[k].v for each local variable v, reading the received field k | true of a step when the valuation of f₁ … fₖ is among the lists G returns |
+| `@inputs(G | a₁, …, aₙ | f₁, …, fₖ)` | the parser, from a `CSDF-INPUTS` line, as a guard conjunct; csdfpromote, from one of a global diagram | the values of the terms aᵢ before the step: the process's state variables in declaration order, or, promoted, m[k].v for each local variable v, reading the received field k, or, of a global diagram, the promoted diagram's state variables of the edge's source | true of a step when the valuation of f₁ … fₖ is among the lists G returns |
 | `@join(T₁, T₂)` | csdfparallel, csdfpromote for a sync | the inputs of both, but a received field the other term gives | the pairs of a result of T₁ and a result of T₂ that agree, by the equality below, on every sent field both give; a field one gives and the other receives is the other's input, so T₂ is applied per result of T₁ that gives it; terms each receiving a field the other gives are refused; for input functions a composing tool writes no `@join`: it writes the conjunction of the `@inputs`, and csdfbmc joins their valuations on the fields they share |
 | `@hide(T | f)` | csdfhide | T's inputs but f | f given by T: T's results with f removed; f received by T: the union of T's results over every value of f's type; f neither given nor received by T, a sent field naming a state variable: T unchanged, the field leaving only the event, as the ∃ of hiding binds nothing the clauses read in predicate mode |
 | `@promote(T | m, k)` | csdfpromote | the local state variables of instance k, read from m[k], by T's names, and T's other inputs | per result (x′, s) of T, the map m′ that is m with m′[k] := 〈target, x′〉, and s; the empty list when k ∉ dom m or m[k] is not at the edge's source |
@@ -295,6 +297,35 @@ step false is said by the `@at(m[k], s)` promotion conjoins to the guard.
 An input whose term reads a received field, as m[k] reads k, is asked per
 value of that field; an input function giving a field its own inputs
 read is refused.
+
+**A global input function.** The global diagram of a promotion may hold
+`CSDF-INPUTS c = G; p₁, …, pₖ` lines too, with the grammar above. As a
+constrain note conjoins its guard onto every generated edge of its event
+(docs/PROMOTION.md), csdfpromote conjoins
+`@inputs(G | a₁, …, aₙ | f₁, …, fₖ)` onto every edge of the promoted
+diagram on c, the edges generated from the local diagrams and the global
+diagram's own hand-written edges alike. a₁ … aₙ are the state variables
+of the edge's source mode in the promoted diagram, in the order it
+declares them: the maps, by name, then the mode's own variables in the
+order the global diagram declares them; G receives each map whole, an
+instance as its observation (below). The positions count the fields of
+the promoted event, from 1: a generated event has the IDs of its targets
+first, in the order the sync names them, or the ID of its instance for an
+edge of a family alone, then the fields of the local events merged by
+name, in order; a channel declaration gives them in the same order. A
+position therefore names one field of the channel whichever local
+diagram an edge comes from, though two local diagrams may name the field
+differently, as the field of the promoted event is named. fᵢ is the
+edge's name of the field at position pᵢ. The usual rules apply: refused,
+naming the line, are two lines for one channel, a position listed twice,
+a channel no edge of the promoted diagram carries, a position that is
+not a received field of every edge on c, and, with exit 2, a field the
+local edge of a target or of the instance sends, which is not an input
+from the environment. A field a local input function gives too is given
+by both, joined on it as two input functions of one step are; an input
+function giving a field the inputs of another read, as a global one
+giving k while a local one reads m[k], is refused by csdfbmc as any such
+pair is. G reads no field, so it is asked once per state before the step.
 
 What a map holds and what reads it are those of predicate mode
 (docs/PROMOTION.md, Expansion and Observations):

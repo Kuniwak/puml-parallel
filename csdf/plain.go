@@ -5,6 +5,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 )
 
 // Plain is the plain diagram tree says (docs/SYNTAX.md): its states, their
@@ -240,26 +242,19 @@ func HoldsDirectives(body []Element) bool {
 func inputsWellFormed(d *Diagram) error {
 	for _, c := range slices.Sorted(maps.Keys(d.Inputs)) {
 		in := d.Inputs[c]
-		for i, p := range in.Positions {
-			if slices.Contains(in.Positions[:i], p) {
-				return fmt.Errorf("the CSDF-INPUTS of %s at line %d lists the position %d twice", in.Channel, in.Line, p)
-			}
-		}
-		carried := false
+		var edges []core.InputEdge
 		for _, e := range d.Edges {
 			if e.Event.Channel() != in.Channel {
 				continue
 			}
-			carried = true
-			fields := e.Event.Fields()
-			for _, p := range in.Positions {
-				if p > len(fields) || fields[p-1].Dir != Received {
-					return fmt.Errorf("the CSDF-INPUTS of %s at line %d: the edge %s --> %s at line %d has no received field at position %d", in.Channel, in.Line, e.Src, e.Dst, e.Line, p)
-				}
+			var received []bool
+			for _, f := range e.Event.Fields() {
+				received = append(received, f.Dir == Received)
 			}
+			edges = append(edges, core.InputEdge{Name: fmt.Sprintf("%s --> %s at line %d", e.Src, e.Dst, e.Line), Received: received})
 		}
-		if !carried {
-			return fmt.Errorf("the CSDF-INPUTS of %s at line %d: no edge of the diagram is on %s", in.Channel, in.Line, in.Channel)
+		if err := core.InputPositionsWellFormed("the diagram", in.Channel, in.Line, in.Positions, edges); err != nil {
+			return err
 		}
 	}
 	return nil

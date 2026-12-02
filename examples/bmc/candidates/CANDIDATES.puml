@@ -1,0 +1,25 @@
+@startuml CANDIDATES
+' Boxes and items: put fills an empty box with an item made, which it
+' uses up. The global input function Pairs gives the candidates of b and i
+' from the maps, one per empty box and item made, so the checker does
+' not try every pair of IDs of their types.
+' CSDF-INPUTS put = Pairs; 1, 2
+state "running" as running {
+  state "boxes : (b : B) ⇸ Box" as runningBoxes <<promote>> {
+    !include local/BOX.puml
+  }
+  state "items : (i : I) ⇸ Item" as runningItems <<promote>> {
+    !include local/ITEM.puml
+  }
+}
+[*] --> running
+note as put
+  sync put : boxes(b).fill, items(i).use
+end note
+note as fewBoxes
+  constrain open?b ; len($boxes) < 2
+end note
+note as fewItems
+  constrain make?i ; len($items) < 2
+end note
+@enduml

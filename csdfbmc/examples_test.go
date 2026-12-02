@@ -27,6 +27,7 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 		"attempts_markers":         {json: "../examples/bmc/markers/attempts/attempts.json", puml: "../examples/bmc/markers/attempts/ATTEMPTS.puml"},
 		"printer_retry_go_markers": {json: "../examples/bmc/markers/printer_retry_go.json", puml: "../examples/bmc/markers/printer_retry_go.puml"},
 		"inputs":                   {json: "../examples/bmc/inputs/inputs.json", puml: "../examples/bmc/inputs/INPUTS.puml"},
+		"candidates":               {json: "../examples/bmc/candidates/candidates.json", puml: "../examples/bmc/candidates/CANDIDATES.puml"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

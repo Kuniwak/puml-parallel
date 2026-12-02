@@ -95,6 +95,9 @@ line that matches `observe_marker` and is not an `observe_line` is a parse error
 The lines `inputs_line`, `unchanged_line` and `copies_line` are matched as an
 `observe_line` is, by their markers, and declare a channel's input function and a
 next-state function's `unchanged` and `copies` (docs/NEXT_STATE_FUNCTIONS.md, Grammar).
+The global diagram of a promotion may hold an `inputs_line` too: it declares the input
+function of a channel of the promoted diagram (docs/NEXT_STATE_FUNCTIONS.md, A global
+input function).
 A diagram that is not a local diagram of a promotion may declare observations; they say
 nothing until it is promoted.
 A `language_line`, matched as an `observe_line` is, records the language of the glue
