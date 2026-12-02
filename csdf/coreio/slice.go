@@ -23,7 +23,6 @@ func WriteSlice(s *core.Sliced) (string, error) {
 		return "", fmt.Errorf("coreio.WriteSlice: %w", err)
 	}
 	var b strings.Builder
-	noGloss := func(core.Edge) (string, error) { return "", nil }
 	if err := writeBody(&b, canonical, noGloss, s.OutsideInit == ""); err != nil {
 		return "", fmt.Errorf("coreio.WriteSlice: %w", err)
 	}

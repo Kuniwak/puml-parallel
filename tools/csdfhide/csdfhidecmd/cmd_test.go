@@ -79,7 +79,7 @@ func TestNewMainFuncGivenAGlueWritesTheExistsOfHidingAsAMarker(t *testing.T) {
 state "a" as a
 a : x ; Small
 [*] --> a : csdfbuiltin.Eq($x', csdfbuiltin.Int(0))
-a --> a : tau ; csdfbuiltin.Exists("Small", $csdf_bound, $csdf_bound < 2) ; csdfbuiltin.Exists("Small", $csdf_bound2, $csdf_bound2 < 2 && csdfbuiltin.Eq($x', $csdf_bound2))
+a --> a : tau ; csdfbuiltin.Exists("Small", $csdf_bound, $csdf_bound < 2) ; csdfbuiltin.Exists("Small", $csdf_bound, $csdf_bound < 2 && csdfbuiltin.Eq($x', $csdf_bound))
 @enduml
 `
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {

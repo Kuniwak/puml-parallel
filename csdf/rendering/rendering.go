@@ -31,17 +31,18 @@ type Glue interface {
 	Lift(atom clause.AtomWire, role core.Role) (form Form, ok bool, err error)
 }
 
-// Equal says whether the forms a and b are the same JSON.
-func Equal(a, b any) bool {
+// Equal says whether the forms a and b are the same JSON; a form that is
+// no JSON is an error.
+func Equal(a, b any) (bool, error) {
 	na, err := normal(a)
 	if err != nil {
-		return false
+		return false, fmt.Errorf("rendering.Equal: %w", err)
 	}
 	nb, err := normal(b)
 	if err != nil {
-		return false
+		return false, fmt.Errorf("rendering.Equal: %w", err)
 	}
-	return reflect.DeepEqual(na, nb)
+	return reflect.DeepEqual(na, nb), nil
 }
 
 func normal(x any) (any, error) {
@@ -102,12 +103,9 @@ func Lifted(diagram []byte, g Glue) ([]byte, error) {
 	if err := Recorded(doc.Language, g); err != nil {
 		return nil, fmt.Errorf("rendering.Lifted: %w", err)
 	}
-	avoid, err := freeNames(doc)
-	if err != nil {
-		return nil, fmt.Errorf("rendering.Lifted: %w", err)
-	}
-	lift := &lifter{glue: g, recorded: doc.Language != nil, avoid: avoid}
-	changed, err := core.RewriteClauses(&doc, lift.clause)
+	changed, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
+		return liftClause(g, f, role, doc.Language)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("rendering.Lifted: %w", err)
 	}
@@ -138,11 +136,9 @@ func Marked(diagram []byte, g Glue) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("rendering.Marked: %w", err)
 	}
-	avoid, err := freeNames(doc)
-	if err != nil {
-		return nil, fmt.Errorf("rendering.Marked: %w", err)
-	}
-	if _, err := core.RewriteClauses(&doc, (&marker{glue: g, avoid: avoid}).clause); err != nil {
+	if _, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
+		return markClause(g, f, role)
+	}); err != nil {
 		return nil, fmt.Errorf("rendering.Marked: %w", err)
 	}
 	l := g.Language()
@@ -154,20 +150,32 @@ func Marked(diagram []byte, g Glue) ([]byte, error) {
 	return out, nil
 }
 
-// freeNames are the names of the variables the clauses of doc read, which
-// a variable bound while lifting or marking avoids.
-func freeNames(doc core.DiagramDoc) (map[string]bool, error) {
-	clauses, err := doc.Clauses()
-	if err != nil {
-		return nil, err
-	}
+// freeNames are the names of the variables f reads, which a variable bound
+// while lifting or marking f avoids.
+func freeNames(f clause.And) map[string]bool {
 	avoid := map[string]bool{}
-	for _, f := range clauses {
-		for _, v := range clause.FreeVars(f) {
-			avoid[v.Name] = true
-		}
+	for _, v := range clause.FreeVars(f) {
+		avoid[v.Name] = true
 	}
-	return avoid, nil
+	return avoid
+}
+
+// liftClause is f, a clause of role in a diagram recording the language
+// recorded, with every atom holding a marker read through g; changed says
+// whether any did. The one reading of markers: Lifted and LiftWith read
+// through it.
+func liftClause(g Glue, f clause.And, role core.Role, recorded *core.Language) (clause.And, bool, error) {
+	if err := Recorded(recorded, g); err != nil {
+		return clause.And{}, false, err
+	}
+	return (&lifter{glue: g, recorded: recorded != nil, avoid: freeNames(f)}).clause(f, role)
+}
+
+// markClause is f, a clause of role, with every builtin and ∃ spelled as a
+// marker atom by g; changed says whether any is. The one spelling of
+// markers: Marked and Mark spell through it.
+func markClause(g Glue, f clause.And, role core.Role) (clause.And, bool, error) {
+	return (&marker{glue: g, avoid: freeNames(f)}).clause(f, role)
 }
 
 // fresh is a name avoid does not hold, then held by it.
@@ -248,7 +256,15 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 		return nil, false, fmt.Errorf("the atom %s: the %s glue cannot render what it lifts: %w", shown, lang.Name, err)
 	}
 	back.Primed = w.Primed
-	if again, ok, err := l.glue.Lift(back, role); err != nil || !ok || !Equal(again, form) {
+	again, ok, err := l.glue.Lift(back, role)
+	if err != nil {
+		return nil, false, fmt.Errorf("the atom %s: the %s glue cannot lift its own rendering %q: %w", shown, lang.Name, shownAtom(back), err)
+	}
+	same, err := Equal(again, form)
+	if err != nil {
+		return nil, false, fmt.Errorf("the atom %s: %w", shown, err)
+	}
+	if !ok || !same {
 		return nil, false, fmt.Errorf("the %s glue lifts the atom %s as %v, but lifts its own rendering of that, %q, otherwise: the glue is wrong", lang.Name, shown, form, shownAtom(back))
 	}
 	cs, err := (&conjuncts{terms: terms, shown: shown}).of(form)

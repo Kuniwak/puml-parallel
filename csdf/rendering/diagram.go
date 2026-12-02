@@ -24,14 +24,7 @@ func (e *Error) Unwrap() error { return e.Err }
 // as is every failure to lift.
 func LiftWith(g Glue) func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
 	return func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
-		if err := Recorded(recorded, g); err != nil {
-			return clause.And{}, &Error{err}
-		}
-		avoid := map[string]bool{}
-		for _, v := range clause.FreeVars(f) {
-			avoid[v.Name] = true
-		}
-		out, _, err := (&lifter{glue: g, recorded: recorded != nil, avoid: avoid}).clause(f, role)
+		out, _, err := liftClause(g, f, role, recorded)
 		if err != nil {
 			return clause.And{}, &Error{err}
 		}
@@ -60,22 +53,8 @@ func Language(ds []*core.Diagram) (*core.Language, error) {
 // atom by g, recording g's language, and the post mode predicate when it
 // holds an input function, which a marker then spells.
 func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
-	avoid := map[string]bool{}
-	clauses := []clause.And{d.InitPost}
-	for _, e := range d.Edges {
-		clauses = append(clauses, e.Guard, e.Post)
-	}
-	for _, e := range d.Ends {
-		clauses = append(clauses, e.Guard)
-	}
-	for _, f := range clauses {
-		for _, v := range clause.FreeVars(f) {
-			avoid[v.Name] = true
-		}
-	}
-	m := &marker{glue: g, avoid: avoid}
 	mark := func(f clause.And, role core.Role) (clause.And, error) {
-		out, _, err := m.clause(f, role)
+		out, _, err := markClause(g, f, role)
 		if err != nil {
 			return clause.And{}, &Error{err}
 		}

@@ -41,7 +41,11 @@ func TestRenderingLiftsWhatItRendersWithItsLiteralsAsTheyWere(t *testing.T) {
 			if err != nil || !ok {
 				t.Fatalf("Lift(%v) = %v, %v", atom, ok, err)
 			}
-			if !rendering.Equal(form, got) {
+			same, err := rendering.Equal(form, got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !same {
 				t.Errorf("rendered %v, lifted %v back", form, got)
 			}
 			if l := r.Language(); l != (core.Language{Name: "python", Version: "1"}) {

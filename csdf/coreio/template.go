@@ -104,7 +104,7 @@ func (ts Templates) Gloss(e core.Edge) (string, error) {
 // line comment above it; Read skips it, so Read(WriteGlossed(d, ts)) is d
 // as Read(Write(d)) is.
 func WriteGlossed(d *core.Diagram, ts Templates) (string, error) {
-	return write(d, ts.Gloss)
+	return write(d, func(_ int, e core.Edge) (string, error) { return ts.Gloss(e) })
 }
 
 // WriteGlossedAs is WriteGlossed with the gloss of each edge of d that of
@@ -115,10 +115,5 @@ func WriteGlossedAs(d, read *core.Diagram, ts Templates) (string, error) {
 	if len(d.Edges) != len(read.Edges) {
 		return "", fmt.Errorf("coreio.WriteGlossedAs: %d edges glossed by %d", len(d.Edges), len(read.Edges))
 	}
-	next := 0
-	return write(d, func(core.Edge) (string, error) {
-		e := read.Edges[next]
-		next++
-		return ts.Gloss(e)
-	})
+	return write(d, func(i int, _ core.Edge) (string, error) { return ts.Gloss(read.Edges[i]) })
 }
