@@ -53,10 +53,21 @@ func diagramOf(t *testing.T, data []byte) *core.Diagram {
 	return d
 }
 
-// conjunctKinds are the kinds of the conjuncts at the top of d's clauses.
-func conjunctKinds(d *core.Diagram) map[string]bool {
+// conjunctKinds are the kinds of the conjuncts at the top of the clauses
+// of the diagram JSON data, read as a document, whose markers may bind
+// names.
+func conjunctKinds(t *testing.T, data []byte) map[string]bool {
+	t.Helper()
+	doc, err := core.ReadDiagramDoc(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clauses, err := doc.Clauses()
+	if err != nil {
+		t.Fatal(err)
+	}
 	kinds := map[string]bool{}
-	add := func(f clause.And) {
+	for _, f := range clauses {
 		for _, c := range f.Conjuncts {
 			switch c.(type) {
 			case clause.Atom:
@@ -67,14 +78,6 @@ func conjunctKinds(d *core.Diagram) map[string]bool {
 				kinds["exists"] = true
 			}
 		}
-	}
-	add(d.InitPost)
-	for _, e := range d.Edges {
-		add(e.Guard)
-		add(e.Post)
-	}
-	for _, e := range d.Ends {
-		add(e.Guard)
 	}
 	return kinds
 }
@@ -96,7 +99,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if kinds := conjunctKinds(diagramOfMarked(t, marked)); kinds["builtin"] || kinds["exists"] {
+			if kinds := conjunctKinds(t, marked); kinds["builtin"] || kinds["exists"] {
 				t.Errorf("Marked left %v", kinds)
 			}
 			want, got := diagramOf(t, data), diagramOf(t, lifted)
@@ -109,21 +112,6 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 			}
 		})
 	}
-}
-
-// diagramOfMarked is the diagram of marked, a diagram Marked wrote: one
-// binding a name by a marker reads that name as a variable nothing
-// binds, which a diagram refuses, so its ∃ are read as given here only.
-func diagramOfMarked(t *testing.T, marked []byte) *core.Diagram {
-	t.Helper()
-	d, err := core.UnmarshalDiagram(marked)
-	if err != nil {
-		if strings.Contains(string(marked), "csdfbuiltin.Exists") {
-			return &core.Diagram{}
-		}
-		t.Fatal(err)
-	}
-	return d
 }
 
 func TestADiagramHoldingNoMarkerIsGivenBackAsItIs(t *testing.T) {

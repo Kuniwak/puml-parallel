@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"regexp"
-	"strconv"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gomarkers"
@@ -215,14 +214,28 @@ func TestAnAtomThatIsNoMarkerIsNotLifted(t *testing.T) {
 }
 
 func TestSplitIsTheInverseOfSource(t *testing.T) {
-	// Setup
-	text, holes := []string{"F(", ", x_1, ", ")"}, []int{0, 12}
+	tests := map[string]struct {
+		text  []string
+		holes []int
+	}{
+		"no hole":                       {[]string{"F(x)"}, []int{}},
+		"holes":                         {[]string{"F(", ", ", ")"}, []int{0, 1}},
+		"a hole of two digits":          {[]string{"G(", ")"}, []int{12}},
+		"a name ending in _N":           {[]string{"F(", ", x_1, ", ")"}, []int{0, 1}},
+		"a hole read twice, at the end": {[]string{"", " + ", ""}, []int{0, 0}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			text, holes := gomarkers.Split(gomarkers.Source(tt.text, tt.holes))
 
-	// Execute
-	gotText, gotHoles := gomarkers.Split(gomarkers.Source(text, holes))
-
-	// Assert
-	if strconv.Quote(gomarkers.Source(gotText, gotHoles)) != strconv.Quote(gomarkers.Source(text, holes)) || len(gotHoles) != 2 || gotHoles[1] != 12 {
-		t.Errorf("got %q %v", gotText, gotHoles)
+			// Assert
+			if d := cmp.Diff(tt, struct {
+				text  []string
+				holes []int
+			}{text, holes}, cmp.AllowUnexported(tt)); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
 	}
 }

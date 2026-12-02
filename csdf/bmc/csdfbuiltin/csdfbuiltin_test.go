@@ -14,49 +14,73 @@ func m(kvs ...*value.Value) *value.Value { return spec.Dict(kvs...) }
 
 func i(n int64) *value.Value { return spec.Int(n) }
 
+// evaluated are a call of each function of the marker package the glue
+// evaluates, by its spelling: cases of it, each a call and what it gives.
+var evaluated = map[string]map[string]struct {
+	call func() bool
+	want bool
+}{
+	"Eq": {
+		"of equals":             {func() bool { return csdfbuiltin.Eq(i(1), i(1)) }, true},
+		"of an int and a float": {func() bool { return csdfbuiltin.Eq(i(1), spec.Float(1)) }, false},
+	},
+	"Ne": {"of two values": {func() bool { return csdfbuiltin.Ne(i(1), i(2)) }, true}},
+	"In": {
+		"of a key":  {func() bool { return csdfbuiltin.In(i(1), m(i(1), i(5))) }, true},
+		"of no key": {func() bool { return csdfbuiltin.In(i(2), m(i(1), i(5))) }, false},
+	},
+	"Notin": {"of no key": {func() bool { return csdfbuiltin.Notin(i(2), m(i(1), i(5))) }, true}},
+	"At":    {},
+	"Update": {
+		"to the value":     {func() bool { return csdfbuiltin.Update(m(i(1), i(6)), m(i(1), i(5)), i(1), i(6)) }, true},
+		"to another value": {func() bool { return csdfbuiltin.Update(m(i(1), i(5)), m(i(1), i(5)), i(1), i(6)) }, false},
+	},
+	"Frame": {
+		"agreeing but at the keys": {func() bool { return csdfbuiltin.Frame(m(i(1), i(6), i(2), i(7)), m(i(1), i(5), i(2), i(7)), i(1)) }, true},
+		"adding an entry at a key": {func() bool { return csdfbuiltin.Frame(m(i(1), i(6)), m(), i(1)) }, true},
+		"differing elsewhere":      {func() bool { return csdfbuiltin.Frame(m(i(1), i(6), i(2), i(8)), m(i(1), i(5), i(2), i(7)), i(1)) }, false},
+	},
+	"Empty": {
+		"of nothing":  {func() bool { return csdfbuiltin.Empty(m()) }, true},
+		"of an entry": {func() bool { return csdfbuiltin.Empty(m(i(1), i(1))) }, false},
+	},
+}
+
+var names = csdfbuiltin.Names(i(0))
+
+// byTheTools are a call of each function of the marker package only the
+// tools evaluate, by its spelling.
+var byTheTools = map[string]func() bool{
+	"Exists":        func() bool { return csdfbuiltin.Exists("Nat", i(0), true) },
+	"Apply":         func() bool { return csdfbuiltin.Apply("f", names, names, names, csdfbuiltin.Pairs(names)) },
+	"Inputs":        func() bool { return csdfbuiltin.Inputs("f", names, names) },
+	"PromoteInputs": func() bool { return csdfbuiltin.PromoteInputs(true, m(), i(0)) },
+	"Promote":       func() bool { return csdfbuiltin.Promote(true, m(), i(0)) },
+	"Create":        func() bool { return csdfbuiltin.Create(true, m(), i(0)) },
+	"Remove":        func() bool { return csdfbuiltin.Remove(m(), i(0)) },
+	"Join":          func() bool { return csdfbuiltin.Join(true, true) },
+	"Hide":          func() bool { return csdfbuiltin.Hide(true, i(0)) },
+}
+
 func TestAMarkerTheGlueEvaluatesMeansItsConstruct(t *testing.T) {
-	tests := map[string]struct {
-		got, want bool
-	}{
-		"eq of equals":                     {csdfbuiltin.Eq(i(1), i(1)), true},
-		"eq of an int and a float":         {csdfbuiltin.Eq(i(1), spec.Float(1)), false},
-		"ne":                               {csdfbuiltin.Ne(i(1), i(2)), true},
-		"in of a key":                      {csdfbuiltin.In(i(1), m(i(1), i(5))), true},
-		"in of no key":                     {csdfbuiltin.In(i(2), m(i(1), i(5))), false},
-		"notin of no key":                  {csdfbuiltin.Notin(i(2), m(i(1), i(5))), true},
-		"update":                           {csdfbuiltin.Update(m(i(1), i(6)), m(i(1), i(5)), i(1), i(6)), true},
-		"update of another value":          {csdfbuiltin.Update(m(i(1), i(5)), m(i(1), i(5)), i(1), i(6)), false},
-		"frame agreeing but at the keys":   {csdfbuiltin.Frame(m(i(1), i(6), i(2), i(7)), m(i(1), i(5), i(2), i(7)), i(1)), true},
-		"frame of an entry added at a key": {csdfbuiltin.Frame(m(i(1), i(6)), m(), i(1)), true},
-		"frame differing elsewhere":        {csdfbuiltin.Frame(m(i(1), i(6), i(2), i(8)), m(i(1), i(5), i(2), i(7)), i(1)), false},
-		"empty":                            {csdfbuiltin.Empty(m()), true},
-		"empty of an entry":                {csdfbuiltin.Empty(m(i(1), i(1))), false},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Assert
-			if tt.got != tt.want {
-				t.Errorf("got %t, want %t", tt.got, tt.want)
-			}
-		})
+	for spelling, cases := range evaluated {
+		for name, tt := range cases {
+			t.Run(spelling+" "+name, func(t *testing.T) {
+				// Execute
+				got := tt.call()
+
+				// Assert
+				if got != tt.want {
+					t.Errorf("got %t, want %t", got, tt.want)
+				}
+			})
+		}
 	}
 }
 
 func TestAMarkerOnlyTheToolsEvaluatePanicsWithAValueError(t *testing.T) {
-	names := csdfbuiltin.Names(i(0))
-	tests := map[string]func() bool{
-		"Exists":        func() bool { return csdfbuiltin.Exists("Nat", i(0), true) },
-		"Apply":         func() bool { return csdfbuiltin.Apply("f", names, names, names, csdfbuiltin.Pairs(names)) },
-		"Inputs":        func() bool { return csdfbuiltin.Inputs("f", names, names) },
-		"PromoteInputs": func() bool { return csdfbuiltin.PromoteInputs(true, m(), i(0)) },
-		"Promote":       func() bool { return csdfbuiltin.Promote(true, m(), i(0)) },
-		"Create":        func() bool { return csdfbuiltin.Create(true, m(), i(0)) },
-		"Remove":        func() bool { return csdfbuiltin.Remove(m(), i(0)) },
-		"Join":          func() bool { return csdfbuiltin.Join(true, true) },
-		"Hide":          func() bool { return csdfbuiltin.Hide(true, i(0)) },
-	}
-	for name, call := range tests {
-		t.Run(name, func(t *testing.T) {
+	for spelling, call := range byTheTools {
+		t.Run(spelling, func(t *testing.T) {
 			// Execute
 			var err error
 			func() {
@@ -71,12 +95,20 @@ func TestAMarkerOnlyTheToolsEvaluatePanicsWithAValueError(t *testing.T) {
 			}
 		})
 	}
-	for _, c := range gomarkers.Constructs {
-		if _, ok := tests[c.Spelling]; !ok && !evaluable[c.Spelling] {
-			t.Errorf("the construct %s has no function in the marker package's tests", c.Name)
-		}
-	}
 }
 
-// evaluable are the spellings of the constructs the glue evaluates.
-var evaluable = map[string]bool{"Eq": true, "Ne": true, "In": true, "Notin": true, "At": true, "Update": true, "Frame": true, "Empty": true}
+func TestEveryConstructHasAFunctionTestedAsTheTableSaysItIsEvaluated(t *testing.T) {
+	for _, c := range gomarkers.Constructs {
+		t.Run(c.Name, func(t *testing.T) {
+			// Execute
+			_, inEvaluated := evaluated[c.Spelling]
+			_, inByTheTools := byTheTools[c.Spelling]
+
+			// Assert
+			if inEvaluated != c.Evaluable || inByTheTools == c.Evaluable {
+				t.Errorf("the table says evaluable %t, but its function %s is tested as evaluated %t and by the tools %t",
+					c.Evaluable, c.Spelling, inEvaluated, inByTheTools)
+			}
+		})
+	}
+}
