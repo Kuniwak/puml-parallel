@@ -321,7 +321,7 @@ func (w *walk) visit(s value.State, p parent) error {
 	sid, vars, ghosts := w.parts(s)
 	broken, err := w.side.Invariants([]glue.Binding{w.binding(w.before(sid, vars, nil), ghosts)})
 	if err != nil {
-		return err
+		return fmt.Errorf("the state %s: %w", sid, err)
 	}
 	for _, name := range broken[0] {
 		w.result.Violations = append(w.result.Violations, Violation{Invariant: name, Finding: w.finding(id)})
@@ -381,7 +381,7 @@ func (w *walk) transitions(s value.State) ([]transition, error) {
 			}
 			next, err := w.ghostsAfter(e.channel, before, ghosts)
 			if err != nil {
-				return false, err
+				return false, fmt.Errorf("%s: %w", e.describe(), err)
 			}
 			label := w.label(e, before)
 			for _, a := range afters {
