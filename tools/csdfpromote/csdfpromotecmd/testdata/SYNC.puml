@@ -1,0 +1,15 @@
+@startuml SYNC
+state "running" as running {
+  state "counters : (k : K) ⇸ Counter" as runningCounters <<promote>> {
+    !include local/COUNTER.puml
+  }
+  state "senders : (j : J) ⇸ Sender" as runningSenders <<promote>> {
+    !include local/SENDER.puml
+  }
+}
+[*] --> running
+
+note as start
+  sync start : counters(k), senders(j)
+end note
+@enduml

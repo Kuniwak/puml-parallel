@@ -105,22 +105,8 @@ func lowerIncluded(lift Lift) localDiagram {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", p.Arg, err)
 		}
-		if err := noInputsPromoted(d); err != nil {
-			return nil, fmt.Errorf("%s: %w", p.Arg, err)
-		}
 		return d, nil
 	}
-}
-
-// noInputsPromoted refuses a local diagram d an input function gives a
-// field of: promoting it (@promote_inputs) is not supported yet.
-func noInputsPromoted(d *core.Diagram) error {
-	for _, e := range d.Edges {
-		for _, b := range clause.InputFunctions(e.Guard) {
-			return fmt.Errorf("the input function %s of %s is not promoted yet", b.Function, e.Event.Channel)
-		}
-	}
-	return nil
 }
 
 // leaveUnread reads no local diagram, for a promotion read as written.

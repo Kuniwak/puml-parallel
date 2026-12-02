@@ -319,13 +319,45 @@ func together(el, er Edge, l, r *Diagram) (Edge, error) {
 	if err != nil {
 		return Edge{}, err
 	}
-	return Edge{
+	e := Edge{
 		Src:   pair(el.Src, er.Src),
 		Dst:   pair(el.Dst, er.Dst),
 		Event: Event{Channel: el.Event.Channel, Fields: fields},
 		Guard: Conj(gl, gr, clause.And{Conjuncts: eqs}),
 		Post:  Conj(pl, pr),
-	}, nil
+	}
+	sends := func(f string) bool { return slices.Contains(e.Event.Fields, Field{Send: true, Name: f}) }
+	if err := NoInputOnSentField(e.Event, e.Guard, sends); err != nil {
+		return Edge{}, err
+	}
+	return e, nil
+}
+
+// SentInputError is an input function giving a field that another process
+// sends in a composition: restricting the field would block the sync
+// (docs/NEXT_STATE_FUNCTIONS.md, Input functions).
+type SentInputError struct {
+	Event, Channel, Field, Function string
+}
+
+func (e *SentInputError) Error() string {
+	return fmt.Sprintf("%s: the input function %s gives the field %s of the channel %s, which another process sends; an input function gives only an input from the environment",
+		e.Event, e.Function, e.Field, e.Channel)
+}
+
+// NoInputOnSentField refuses an @inputs of guard giving a field sent says
+// another process sends, ev the event the step takes: an input function
+// gives only an input from the environment (docs/NEXT_STATE_FUNCTIONS.md,
+// Input functions). A composing tool and the lint ask it alike.
+func NoInputOnSentField(ev Event, guard clause.Formula, sent func(field string) bool) error {
+	for _, b := range clause.InputFunctions(guard) {
+		for _, t := range b.Args[b.Inputs:] {
+			if v, ok := t.(clause.Free); ok && sent(v.Name) {
+				return &SentInputError{Event: ev.Label(), Channel: ev.Channel, Field: v.Name, Function: b.Function}
+			}
+		}
+	}
+	return nil
 }
 
 // renamed is the guard and post of e with each received field renamed, at

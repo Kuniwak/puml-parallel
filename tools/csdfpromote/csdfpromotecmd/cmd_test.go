@@ -160,6 +160,17 @@ func TestNewMainFunc(t *testing.T) {
 			stdinResolvedOf: "../../../examples/valid/skip.puml",
 			wantStdout:      []string{`"version":3`, `"ends":[{"src":"s0","guard":[]}]`},
 		},
+		"an input function of a local diagram is promoted by substitution into its inputs, in a CSDF recording its post mode": {
+			stdinResolvedOf: "testdata/INPUTS.puml",
+			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
+				"running --> running : start?k?job ; @at(cs[k], idle) ∧ $job == ${cs[k].n} + 1 and $job <= 3 ∧ @inputs(Jobs | cs[k].n | job) ;"},
+		},
+		"an input function on a field another instance of a sync sends is refused with exit 2": {
+			stdinResolvedOf: "testdata/SYNC.puml",
+			wantExit:        2,
+			wantStdoutEmpty: true,
+			wantStderr:      "start?k?j?job: the input function Jobs gives the field job of the channel start, which another process sends",
+		},
 		"a diagram with no directive is printed as it is": {
 			stdinResolvedOf: "../../../examples/valid/skip.puml",
 			wantStdout:      []string{"s0 --> [*]"},

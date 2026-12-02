@@ -1,10 +1,12 @@
 package csdfparallelcmd
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/composition"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
@@ -21,7 +23,12 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		return tools.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
-			if err := compose(opts, composing, inout); err != nil {
+			err := compose(opts, composing, inout)
+			var sent *core.SentInputError
+			if errors.As(err, &sent) {
+				return &tools.ExitStatusError{Status: 2, Message: sent.Error()}
+			}
+			if err != nil {
 				return fmt.Errorf("csdfparallelcmd.NewMainFunc: %w", err)
 			}
 			return nil

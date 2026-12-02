@@ -69,6 +69,24 @@ def keys_among(values: list, m) -> list:
     return [v for v in values if v in m] or values[:1]
 
 
+def joined(given: list[tuple[tuple, list]]) -> list[dict]:
+    """The natural join of the valuations of given, each the depths it
+    gives and its valuations, each a value per depth: every entry, a map of
+    depths to values, made of one valuation of each that agree on the
+    depths more than one gives, values told apart by kind_key; a
+    duplicate is one entry. With none given, the one empty entry."""
+    entries: list[dict] = [{}]
+    for depths, valuations in given:
+        out: dict = {}
+        for e in entries:
+            for v in valuations:
+                if all(d not in e or kind_key(e[d]) == kind_key(x) for d, x in zip(depths, v)):
+                    entry = {**e, **dict(zip(depths, v))}
+                    out.setdefault(kind_key(tuple(sorted(entry.items()))), entry)
+        entries = list(out.values())
+    return entries
+
+
 def entry_levels(values: dict[int, list], entries) -> dict[int, Callable[[tuple], list]]:
     """The levels values names, by their depths, drawn from entries: each
     entry gives a value at every one of those depths, and the level at a

@@ -99,6 +99,24 @@ end note
 	}
 }
 
+func TestNewMainFuncRefusesAnInputFunctionOnAFieldTheOtherSideSends(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	// Execute
+	exitStatus := cmdFunc([]string{"-sync", "start", "testdata/inputs.puml", "testdata/sender.puml"}, spy.New())
+
+	// Assert
+	want := "start!m: the input function Jobs gives the field m of the channel start, which another process sends; an input function gives only an input from the environment"
+	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), want) {
+		t.Errorf("exit %d, stderr %q; want 2 and %q", exitStatus, spy.Stderr.String(), want)
+	}
+	if spy.Stdout.Len() != 0 {
+		t.Errorf("want no output, got %q", spy.Stdout.String())
+	}
+}
+
 func TestNewMainFuncTitlesTheDiagramWithItsCommandLine(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())

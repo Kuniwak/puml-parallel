@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from csdfbmc.tests import fixture
-from csdfbmc.tests.fixture import atom, diagram, edge, inputs
+from csdfbmc.tests.fixture import atom, diagram, edge, eq, exists, inputs
 
 # n counts up through the jobs a start receives, one more than n each.
 CHECKS = 'TYPES = {"N": [0, 1, 2, 3], "Job": list(range(1000)), "Prio": [0, 1]}\n'
@@ -70,6 +70,63 @@ class InputFunctionTest(unittest.TestCase):
         result = json.loads(out)
         self.assertEqual(4, result["states"])
         self.assertEqual((6, 6), (result["stats"][0]["tried"], result["stats"][0]["guard_held"]))
+
+    def test_two_input_functions_giving_one_field_are_joined_on_it(self):
+        # Setup: as two sides of a sync give them. Some gives the next job
+        # and the one after; Odd gives the odd jobs up to 3, each of one
+        # priority; they agree on the next job when it is odd.
+        defs = NEXT_JOB + ("def Some(n):\n    return [(n + 1,), (n + 2,)]\n"
+                           "def Odd(n):\n    return [(0, 1), (1, 1), (1, 3)]\n")
+        tests = {
+            "on all the fields both give": (counter(inputs("Jobs", ["n"], ["job"]), inputs("Some", ["n"], ["job"])), 4, (3, 3)),
+            "on the fields both give of more": (counter(inputs("Jobs", ["n"], ["job"]), inputs("Odd", ["n"], ["prio", "job"]), event="start?job?prio"),
+                                                2, (2, 2)),
+        }
+        for name, (d, states, tried) in tests.items():
+            with self.subTest(name):
+                # Execute
+                code, out, err = walk(self, d, defs, "--stats", "--json")
+
+                # Assert
+                self.assertEqual(1, code, err)
+                result = json.loads(out)
+                self.assertEqual(states, result["states"], err)
+                self.assertEqual(tried, (result["stats"][0]["tried"], result["stats"][0]["guard_held"]))
+
+    def test_a_hidden_field_it_gives_is_a_value_the_tau_takes_among_its_valuations(self):
+        # Setup: as csdfhide prints start?job hidden, job bound by ∃ in the
+        # guard and in the post.
+        job = {"kind": "bound", "index": 0}
+        hidden = inputs("Jobs", ["n"], [job])
+        d = diagram({"a": ["n"]}, "a", init_post=[atom("$n' == 0")], edges=[
+            edge("a", "a", "tau", guard=[exists("Job", hidden)], post=[exists("Job", hidden, eq("n'", job))], line=7),
+        ], types={"n": "N"}, channels={})
+
+        # Execute
+        code, out, err = walk(self, d, NEXT_JOB, "--json")
+
+        # Assert
+        self.assertEqual(1, code, err)
+        result = json.loads(out)
+        self.assertEqual(4, result["states"], err)
+        self.assertEqual(["tau", "tau", "tau"], result["deadlocks"][0]["trace"])
+
+    def test_a_promoted_input_function_is_asked_of_the_instance_its_id_names(self):
+        # Setup: examples/bmc/inputs, as csdfpromote prints it: the inputs
+        # of Jobs read counters[k].n, so it is asked per value of ?k.
+        from csdfbmc.__main__ import main
+        d, checks_path, checks = fixture.example_files("inputs/inputs.json", "inputs/checks.py")
+
+        # Execute
+        code, out, err = fixture.run_main(self, main, d, "--evaluator-module", f"csdfbmc.python_glue {checks_path}",
+                                          "--stats", "--json", checks=checks)
+
+        # Assert
+        self.assertEqual(1, code, err)
+        result = json.loads(out)
+        self.assertEqual(25, result["states"], err)
+        start = next(s for s in result["stats"] if "start" in s["edge"])
+        self.assertEqual((30, 30), (start["tried"], start["guard_held"]))
 
     def test_a_state_it_returns_nothing_of_is_stuck_with_no_value_to_try(self):
         # Execute

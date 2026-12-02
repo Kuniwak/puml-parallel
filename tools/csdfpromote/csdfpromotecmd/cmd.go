@@ -54,6 +54,10 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 	}
 
 	expansion, err := composition.Expand(composing, tree, opts.Only)
+	var sent *core.SentInputError
+	if errors.As(err, &sent) {
+		return &tools.ExitStatusError{Status: 2, Message: sent.Error()}
+	}
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 	}

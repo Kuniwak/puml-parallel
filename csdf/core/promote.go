@@ -851,6 +851,9 @@ func promoteSync(p Promotion, s Sync, mode string, ch channelTypes) ([]Edge, err
 				}
 			}
 		}
+		if err := noSentInputAmong(c, Event{Channel: s.Event, Fields: merged}); err != nil {
+			return nil, err
+		}
 		guard, post, err := step(p, c, ids)
 		if err != nil {
 			return nil, err
@@ -872,6 +875,26 @@ func promoteSync(p Promotion, s Sync, mode string, ch channelTypes) ([]Edge, err
 		})
 	}
 	return out, nil
+}
+
+// noSentInputAmong refuses an @inputs of a move of c giving a field
+// another move of c sends, ev being the merged event: a sync merges the two
+// into one received field, which the input function would restrict.
+func noSentInputAmong(c []move, ev Event) error {
+	for i, m := range c {
+		sends := func(f string) bool {
+			for j, o := range c {
+				if j != i && slices.Contains(o.e.Event.Fields, Field{Send: true, Name: f}) {
+					return true
+				}
+			}
+			return false
+		}
+		if err := NoInputOnSentField(ev, m.e.Guard, sends); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // syncMovesIn says whether every family s takes part of moves in mode; a

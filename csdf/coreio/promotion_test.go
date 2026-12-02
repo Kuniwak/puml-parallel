@@ -1,12 +1,14 @@
 package coreio
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
 )
@@ -429,17 +431,101 @@ func TestReadPromotionRefuses(t *testing.T) {
 	}
 }
 
-func TestReadPromotionRefusesAnInputFunctionOfALocalDiagram(t *testing.T) {
-	// Setup
-	local := strings.Replace(shipment, "[*] --> none\nnone --> waiting : ORDER\n", "' CSDF-INPUTS ORDER = Orders; 1\n[*] --> none\nnone --> waiting : ORDER?x\nnote as channels\n  channel ORDER : Order\nend note\n", 1)
+// ordering: MAKE creates it at w, counting n from 0; ORDER?x takes x from
+// the input function Orders of n and counts it.
+const ordering = `@startuml
+state "none" as none
+state "w" as w
+w : n ; N
+[*] --> none
+none --> w : MAKE ; ; @eq(n', 0)
+' CSDF-INPUTS ORDER = Orders; 1
+w --> w : ORDER?x ; ; @eq(n', x)
+note as channels
+  channel ORDER : N
+end note
+@enduml
+`
+
+// sending: OPEN creates it at r holding x; ORDER!x sends it.
+const sending = `@startuml
+state "none" as none
+state "r" as r
+r : x ; N
+[*] --> none
+none --> r : OPEN ; ; @eq(x', 0)
+r --> r : ORDER!x
+note as channels
+  channel ORDER : N
+end note
+@enduml
+`
+
+// printedInputs is every @inputs of the guards of d, printed.
+func printedInputs(t *testing.T, d *core.Diagram) []string {
+	t.Helper()
+	var got []string
+	for _, e := range d.Edges {
+		for _, b := range clause.InputFunctions(e.Guard) {
+			s, err := clause.Print(clause.And{Conjuncts: []clause.Formula{b}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, s)
+		}
+	}
+	return got
+}
+
+func TestPromoteRefusesAnInputFunctionOnAFieldAnotherTargetOfASyncSends(t *testing.T) {
+	// Setup: a shipment takes ORDER?x from Orders; a sender sends ORDER!x.
+	global := `@startuml
+state "稼働中" as running {
+  state "shipments : (s : 出荷ID) ⇸ Shipment" as rs <<promote>> {
+    !include S.puml
+  }
+  state "senders : (t : 送り手ID) ⇸ Sender" as rt <<promote>> {
+    !include T.puml
+  }
+}
+[*] --> running
+note as order
+  sync ORDER : shipments(s), senders(t)
+end note
+@enduml
+`
+	p, err := ReadPromotion(global, files(map[string]string{"S.puml": ordering, "T.puml": sending}))
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Execute
-	_, err := ReadPromotion(promoting("[*] --> running\n"), files(map[string]string{"S.puml": local}))
+	_, _, err = core.Promote(p)
 
 	// Assert
-	want := "S.puml: the input function Orders of ORDER is not promoted yet"
-	if err == nil || !strings.Contains(err.Error(), want) {
-		t.Errorf("ReadPromotion: got %v, want an error containing %q", err, want)
+	var sent *core.SentInputError
+	if !errors.As(err, &sent) || *sent != (core.SentInputError{Event: "ORDER?s?t?x", Channel: "ORDER", Field: "x", Function: "Orders"}) {
+		t.Fatalf("Promote error = %#v, want a SentInputError of Orders on the field x of ORDER", err)
+	}
+}
+
+func TestPromoteSubstitutesTheLocalVariablesInTheInputsOfAnInputFunction(t *testing.T) {
+	// Setup
+	p, err := ReadPromotion(promoting("[*] --> running\n"), files(map[string]string{"S.puml": ordering}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	d, _, err := core.Promote(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Assert
+	got := printedInputs(t, d)
+	if diff := cmp.Diff([]string{"@inputs(Orders | shipments[s].n | x)"}, got); diff != "" {
+		t.Error(diff)
 	}
 }
 

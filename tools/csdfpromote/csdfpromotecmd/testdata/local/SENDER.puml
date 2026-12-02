@@ -1,0 +1,11 @@
+@startuml
+state "none" as none
+state "ready" as ready
+ready : job ; Job
+[*] --> none
+none --> ready : open ; ; $job' == 1
+ready --> ready : start!job
+note as channels
+  channel start : Job
+end note
+@enduml

@@ -3,7 +3,7 @@ dropped, the checks asked as asking them of every complete tuple would."""
 import itertools
 import unittest
 
-from csdfbmc.product import entry_levels, keys_among, pruned_product
+from csdfbmc.product import entry_levels, joined, keys_among, pruned_product
 
 
 def run(levels, checks):
@@ -120,6 +120,26 @@ class EntryLevelsTest(unittest.TestCase):
             with self.subTest(name):
                 # Execute / Assert
                 self.assertEqual(want, entry_levels(values, entries)[d](prefix))
+
+
+class JoinedTest(unittest.TestCase):
+    def test_the_entries_agreeing_on_the_depths_both_give_by_kind(self):
+        # Setup
+        tests = {
+            "none": ([], [{}]),
+            "one": ([((0,), [(1,), (2,)])], [{0: 1}, {0: 2}]),
+            "apart, a product": ([((0,), [(1,), (2,)]), ((1,), [(5,)])], [{0: 1, 1: 5}, {0: 2, 1: 5}]),
+            "on a shared depth": ([((0,), [(1,), (2,)]), ((1, 0), [(5, 2), (6, 3)])], [{0: 2, 1: 5}]),
+            "1 and True apart": ([((0,), [(1,)]), ((0,), [(True,)])], []),
+            "a duplicate once": ([((0,), [(1,), (1,)])], [{0: 1}]),
+        }
+        for name, (given, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                got = joined(given)
+
+                # Assert
+                self.assertEqual(want, got)
 
 
 if __name__ == "__main__":
