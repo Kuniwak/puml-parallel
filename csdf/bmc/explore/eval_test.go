@@ -30,6 +30,9 @@ func (noAtoms) postHolds(*atom, []*value.Value) (bool, error) {
 func (noAtoms) apply(string, []*value.Value) (*value.Value, error) {
 	panic("no function")
 }
+func (noAtoms) inputs(string, []*value.Value) ([][]*value.Value, error) {
+	panic("no input function")
+}
 
 func evaluatorOf(lits ...string) *evaluator {
 	ls := map[string]*value.Value{}
@@ -41,7 +44,7 @@ func evaluatorOf(lits ...string) *evaluator {
 		ls[l] = v
 	}
 	carriers := map[string][]*value.Value{"Bit": {value.Int(0), value.Int(1)}}
-	return &evaluator{lits: ls, atoms: noAtoms{}, carrier: func(t string) ([]*value.Value, error) { return carriers[t], nil }}
+	return &evaluator{lits: ls, atoms: noAtoms{}, obs: noObserver{}, carrier: func(t string) ([]*value.Value, error) { return carriers[t], nil }}
 }
 
 func TestHoldsEvaluatesTheBuiltins(t *testing.T) {

@@ -104,6 +104,37 @@ end note
 	}
 }
 
+func TestWritePromotionKeepsTheInputFunctionsByChannel(t *testing.T) {
+	// Setup
+	source := `@startuml G
+state "稼働中" as running {
+  state "cs : (k : K) ⇸ Counter" as rC <<promote>> {
+    !include local/COUNTER.puml
+  }
+}
+' CSDF-INPUTS start = Jobs; 2, 1
+' CSDF-INPUTS make = Keys; 1
+[*] --> running
+@enduml
+`
+	p, err := ReadPromotionAsWritten(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := WritePromotion(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Assert
+	want := "@startuml G\n' CSDF-INPUTS make = Keys; 1\n' CSDF-INPUTS start = Jobs; 2, 1\nstate "
+	if !strings.HasPrefix(got, want) {
+		t.Errorf("WritePromotion: got\n%s\nwant it to start with\n%s", got, want)
+	}
+}
+
 func TestWritePromotionExpandsAsTheSourceAndIsIdempotent(t *testing.T) {
 	dir := filepath.Join("..", "..", "examples", "promote")
 	paths, err := filepath.Glob(filepath.Join(dir, "*.puml"))

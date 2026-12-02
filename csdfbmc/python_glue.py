@@ -8,7 +8,11 @@ on its standard input and output.
 
 An atom is a Python expression whose holes are names of their own. An
 instance of a family is the map of its fields, and at(r, VIEW, ...) says
-whether it is at one of the views of its family. A guard
+whether it is at one of the views of its family; type_values("T") is
+the values of the type T of the TYPES of the checks module the checker
+walks with, as the checker enumerates them (its sample, where TYPES gives
+one). A module of the definitions is given at and
+type_values, and may not define either. A guard
 atom is any expression; a post atom is $x' == expression, $x' in
 expression, or a tuple of every value after the step on the left, where
 expression reads none of them. An input function is a function of the
@@ -16,6 +20,11 @@ definitions, given the values before the step and returning the
 valuations of the fields it gives, each a tuple or a list. An atom that is not Python of the pure
 subset is an error: a clause not formalised is a function of the
 environment, which the checks module declares (csdfbmc.environment).
+
+The glue provides rendering too (docs/NO_BUILTIN_SYNTAX.md): it spells the
+constructs as markers, calls of csdfbuiltin (csdfbmc.python_markers), and
+lifts them back; an atom reads csdfbuiltin as the marker package
+(csdfbmc.csdfbuiltin), which neither a definition nor an atom may bind.
 """
 from __future__ import annotations
 
@@ -26,9 +35,10 @@ from dataclasses import dataclass
 from typing import Callable
 
 from csdfbmc.formal import FORMAL_GLOBALS, definitions, free_names, tells_apart
-from csdfbmc.protocol import atom_handler, atom_text
+from csdfbmc import csdfbuiltin, python_markers as markers
+from csdfbmc.protocol import Rendering, atom_handler, atom_text
 from csdfbmc.checks import PurityError, check_pure
-from csdfbmc.values import at, freeze
+from csdfbmc.values import at, freeze, type_values
 
 LANGUAGE = "python"
 
@@ -39,19 +49,29 @@ class Glue:
     the atoms, checked against the pure subset like a checks module."""
 
     def __init__(self, defs: list[str]):
-        self.globals = dict(FORMAL_GLOBALS, at=at)
+        # Its functions tell where an instance is by the at atoms use, as a Go
+        # function does by spec.At (docs/GO_GLUE.md).
+        # They enumerate a type of TYPES by type_values, as a Go function does
+        # by spec.TypeValues: the TYPES of the checks module the checker
+        # walks with.
+        given = {"at": at, "type_values": type_values}
+        self.globals = dict(FORMAL_GLOBALS, **given)
         trees = []
         for path in defs:
-            self.globals.update(_load_defs(path))
+            loaded = _load_defs(path, given)
+            if markers.PACKAGE in loaded:
+                raise ValueError(f"{path} binds {markers.PACKAGE}, the marker package's name, which no definition may bind")
+            self.globals.update(loaded)
             with open(path, encoding="utf-8") as f:
                 trees.append(ast.parse(f.read(), filename=path))
+        self.globals[markers.PACKAGE] = csdfbuiltin
         # The definitions, which the symmetric request reads.
         self.defs = definitions(trees)
         self._compiled: dict[str, object] = {}
 
     def _eval(self, source: str, binding: dict):
         if source not in self._compiled:
-            check_pure(source, f"<atom {source!r}>")
+            _check_atom(source)
             self._compiled[source] = compile(ast.parse(source, mode="eval"), f"<atom {source!r}>", "eval")
         # The holes are globals, not locals, so that a comprehension or a
         # generator expression, a scope of its own, reads them too.
@@ -88,7 +108,7 @@ class Glue:
             raise ValueError(f"lint asks of an atom in the role 'guard' or 'post', not {role!r}")
         try:
             source, names = _atom_source(atom)
-            check_pure(source, f"<atom {source!r}>")
+            _check_atom(source)
             if role == "post":
                 primed = [n for n, p in zip(names, atom["primed"]) if p]
                 _post_shape(source, primed, [n for n in names if n not in primed])
@@ -126,8 +146,30 @@ class Glue:
         return [[freeze(o)] for o in options]
 
 
+    def lift(self, atom: dict, role: str) -> dict | None:
+        """The FORM the atom's markers spell, None when it holds none
+        (csdfbmc.python_markers)."""
+        source, _ = _atom_source(atom)
+        return markers.lift(source, atom["primed"])
+
+    def render(self, form: dict, role: str, primed: list[bool]) -> dict:
+        """The atom spelling form, its arguments primed as primed says."""
+        text, holes = markers.split(markers.render(form))
+        if any(not 0 <= h < len(primed) for h in holes):
+            raise ValueError(f"the form reads an argument beyond the {len(primed)} primed says")
+        return {"text": text, "holes": holes, "primed": primed}
+
+
+def _check_atom(source: str) -> None:
+    """Refuses source unless it is of the pure subset and leaves the marker
+    package's name bound to the package."""
+    check_pure(source, f"<atom {source!r}>")
+    if markers.binds_package(ast.parse(source, mode="eval")):
+        raise ValueError(f"the atom {source!r} binds {markers.PACKAGE}, the marker package's name, which no atom may bind")
+
+
 # The name an atom's argument i is read as; an atom's own text may not use it.
-_HOLE = "_csdf_hole_"
+_HOLE = markers.HOLE
 
 
 def _atom_source(atom: dict) -> tuple[str, list[str]]:
@@ -186,12 +228,19 @@ def _ordered(names: tuple[str, ...], primed: list[str], option) -> list:
     return [by_name[n] for n in primed]
 
 
-def _load_defs(path: str) -> dict:
+def _load_defs(path: str, given: dict) -> dict:
+    """The public names of the module at path, which is given the names of
+    given and may not define them itself."""
     with open(path, encoding="utf-8") as f:
         check_pure(f.read(), path)
     spec = importlib.util.spec_from_file_location("csdf_clause_defs", path)
     module = importlib.util.module_from_spec(spec)
+    for name, v in given.items():
+        setattr(module, name, v)
     spec.loader.exec_module(module)
+    for name, v in given.items():
+        if getattr(module, name, None) is not v:
+            raise ValueError(f"{path} defines {name}, which the glue gives its functions; give it another name")
     return {k: v for k, v in vars(module).items() if not k.startswith("_")}
 
 
@@ -200,7 +249,7 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
     modules of shared definitions."""
     glue = Glue(args)
     return atom_handler(LANGUAGE, guard=glue.atom_guard, post=glue.atom_post, symmetric=glue.atom_symmetric, lint=glue.atom_lint,
-                        inputs=glue.inputs)
+                        inputs=glue.inputs, rendering=Rendering(render=glue.render, lift=glue.lift, markers=markers.MARKERS, reads=markers.READS))
 
 
 if __name__ == "__main__":

@@ -50,7 +50,7 @@ func TestCompileRoutesToBackend(t *testing.T) {
 	}
 	for name, marker := range testCases {
 		var buf bytes.Buffer
-		if err := Compile(&buf, ir, name); err != nil {
+		if err := Compile(&buf, ir, name, NoDefinitions); err != nil {
 			t.Fatalf("Compile(%q) error = %v", name, err)
 		}
 		if !strings.Contains(buf.String(), marker) {
@@ -60,7 +60,7 @@ func TestCompileRoutesToBackend(t *testing.T) {
 
 	// ir-json emits decodable obligation IR JSON.
 	var buf bytes.Buffer
-	if err := Compile(&buf, ir, NameIRJSON); err != nil {
+	if err := Compile(&buf, ir, NameIRJSON, NoDefinitions); err != nil {
 		t.Fatalf("Compile(%q) error = %v", NameIRJSON, err)
 	}
 	var got obligationir.LivelockFree
@@ -70,7 +70,7 @@ func TestCompileRoutesToBackend(t *testing.T) {
 
 	// An unknown target is an error rather than a silent fallback to ir-json:
 	// a caller that misspells a target must not get output it did not ask for.
-	if err := Compile(io.Discard, ir, "anything-else"); err == nil {
+	if err := Compile(io.Discard, ir, "anything-else", NoDefinitions); err == nil {
 		t.Error("Compile(\"anything-else\") error = nil, want an error")
 	}
 }

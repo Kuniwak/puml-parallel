@@ -38,8 +38,8 @@ class HelloTest(unittest.TestCase):
         answer = handle(HELLO)
 
         # Assert
-        self.assertEqual({"language": "python", "protocol": 3,
-                          "supports": ["symmetric", "lint", "inputs", "checks", "decide", "apply", "ghosts", "invariants", "module_symmetric"]}, answer)
+        self.assertEqual({"language": "python", "protocol": 3, "provides": ["evaluation", "rendering"], "markers": "1", "reads": ["1"],
+                          "supports": ["symmetric", "lint", "inputs", "lift", "checks", "decide", "apply", "ghosts", "invariants", "module_symmetric"]}, answer)
 
     def test_a_combined_handle_routes_each_request_to_the_handle_that_answers_it(self):
         # Setup

@@ -2,9 +2,11 @@ package compile
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core/coretest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -42,5 +44,29 @@ func TestAtomsOfListsEveryAtomOfADiagramWithItsLine(t *testing.T) {
 	}
 	if last := got[len(got)-1]; last != (placed{"$_0 == 0", 0}) {
 		t.Errorf("the atom of the end edge: %v", last)
+	}
+}
+
+func TestInputsOfListsEachInputFunctionOnceAtItsFirstEdge(t *testing.T) {
+	// Execute
+	got, err := InputsOf(coretest.TwoArities(t, "n"), "d.puml")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := cmp.Diff([]Input{{Function: "Jobs", Inputs: 1, File: "d.puml", Line: 7}}, got); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
+func TestInputsOfRefusesAnInputFunctionGivenTwoNumbersOfInputs(t *testing.T) {
+	// Execute
+	_, err := InputsOf(coretest.TwoArities(t, "n", "m"), "d.puml")
+
+	// Assert
+	want := "d.puml:8: the input function Jobs is given 2 inputs, and 1 at d.puml:7; a Go function takes one number of arguments"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("InputsOf: %v, want %q", err, want)
 	}
 }

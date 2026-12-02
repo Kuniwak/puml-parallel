@@ -160,6 +160,27 @@ func TestNewMainFunc(t *testing.T) {
 			stdinResolvedOf: "../../../examples/valid/skip.puml",
 			wantStdout:      []string{`"version":3`, `"ends":[{"src":"s0","guard":[]}]`},
 		},
+		"an input function of a local diagram is promoted by substitution into its inputs, in a CSDF recording its post mode": {
+			stdinResolvedOf: "testdata/INPUTS.puml",
+			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
+				"running --> running : start?k?job ; @at(cs[k], idle) ∧ $job == ${cs[k].n} + 1 and $job <= 3 ∧ @inputs(Jobs | cs[k].n | job) ;"},
+		},
+		"an input function of the global diagram is conjoined to every edge of its channel, given the global state variables": {
+			stdinResolvedOf: "testdata/GLOBAL.puml",
+			wantStdout:      []string{"' CSDF-POST-MODE predicate\n", "running --> running : make?k ; @notin(k, cs) ∧ @inputs(Keys | cs | k) ;"},
+		},
+		"an input function of the global diagram on a field a local edge sends is refused with exit 2": {
+			stdinResolvedOf: "testdata/GLOBAL_SENT.puml",
+			wantExit:        2,
+			wantStdoutEmpty: true,
+			wantStderr:      "start?j?job: the input function Jobs gives the field job of the channel start, which another process sends",
+		},
+		"an input function on a field another instance of a sync sends is refused with exit 2": {
+			stdinResolvedOf: "testdata/SYNC.puml",
+			wantExit:        2,
+			wantStdoutEmpty: true,
+			wantStderr:      "start?k?j?job: the input function Jobs gives the field job of the channel start, which another process sends",
+		},
 		"a diagram with no directive is printed as it is": {
 			stdinResolvedOf: "../../../examples/valid/skip.puml",
 			wantStdout:      []string{"s0 --> [*]"},
@@ -453,6 +474,80 @@ end note
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "@inputs is written by the tools",
+		},
+		"the language a CSDF-LANGUAGE line records is in the JSON": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+' CSDF-LANGUAGE python 1
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : csdfbuiltin.eq($n', 0)
+@enduml
+`,
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantStdout:    []string{`"language":{"name":"python","version":"1"}`},
+		},
+		"a CSDF recording no language has none in the JSON": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : @eq(n', 0)
+@enduml
+`,
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantNoStdout:  []string{`"language"`},
+		},
+		"an author-written exists marker binds its name, given the glue": {
+			args: []string{"-evaluator-go", "-format", "json"},
+			stdin: `@startuml
+' CSDF-LANGUAGE go 1
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : csdfbuiltin.Exists("Count", $k, csdfbuiltin.Eq($n', $k))
+@enduml
+`,
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantStdout:    []string{`"language":{"name":"go","version":"1"}`, `csdfbuiltin.Exists(\"Count\"`},
+		},
+		"an author-written exists marker is an undeclared name, given no glue": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+' CSDF-LANGUAGE go 1
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : csdfbuiltin.Exists("Count", $k, csdfbuiltin.Eq($n', $k))
+@enduml
+`,
+			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "k",
+		},
+		"the constructs of a promotion are markers, given the glue": {
+			args:            []string{"-evaluator-go"},
+			stdinResolvedOf: "../../../examples/promote/MEMBERS.puml",
+			wantStdout:      []string{"' CSDF-LANGUAGE go 1\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
+			wantNoStdout:    []string{"@at", "@update", "@frame", "@in(", "@notin", "@eq"},
+		},
+		"-template glosses the constructs the markers spell, given the glue": {
+			args:            []string{"-evaluator-go", "-template", "../../../examples/promote/templates/ja.tmpl"},
+			stdinResolvedOf: "../../../examples/promote/MEMBERS.puml",
+			wantStdout:      []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `csdfbuiltin.At(${members[会員ID]}, "memActive")`},
+		},
+		"a diagram recording another language is refused with exit 2, given the glue": {
+			args: []string{"-evaluator-go"},
+			stdin: `@startuml
+' CSDF-LANGUAGE python 1
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : csdfbuiltin.eq($n', 0)
+@enduml
+`,
+			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			wantExit:        2,
+			wantStdoutEmpty: true,
+			wantStderr:      "records the language python 1, but the go glue reads go, marker version 1",
 		},
 		"a warning is printed at its level": {
 			stdinResolvedOf: "../../../examples/promote/MODES.puml",

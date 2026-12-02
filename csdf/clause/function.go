@@ -48,6 +48,41 @@ func FunctionOf(a Atom) (Function, error) {
 	return Function{Name: sb.String(), Args: terms}, nil
 }
 
+// FunctionPieces are the text and the holes of the atoms the function name
+// denotes, as Wire gives them: name split at each HoleMark and the position
+// after it, each escaped $ unescaped. It reads what FunctionOf writes.
+func FunctionPieces(name string) ([]string, []int, error) {
+	rs := []rune(name)
+	pieces := []string{""}
+	holes := []int{}
+	var sb strings.Builder
+	for i := 0; i < len(rs); i++ {
+		switch {
+		case rs[i] == '\\' && i+2 < len(rs) && rs[i+1] == '$' && (rs[i+2] == '{' || startsHoleName(rs[i+2])):
+			sb.WriteRune('$')
+			i++
+		case strings.HasPrefix(string(rs[i:]), HoleMark):
+			j := i + len(HoleMark)
+			for j < len(rs) && '0' <= rs[j] && rs[j] <= '9' {
+				j++
+			}
+			n, err := strconv.Atoi(string(rs[i+len(HoleMark) : j]))
+			if err != nil {
+				return nil, nil, fmt.Errorf("clause.FunctionPieces: %q has a hole with no position at %d", name, i)
+			}
+			pieces[len(pieces)-1] = sb.String()
+			sb.Reset()
+			holes = append(holes, n)
+			pieces = append(pieces, "")
+			i = j - 1
+		default:
+			sb.WriteRune(rs[i])
+		}
+	}
+	pieces[len(pieces)-1] = sb.String()
+	return pieces, holes, nil
+}
+
 // escapeHoleStarts escapes every $ of piece that would start a hole.
 func escapeHoleStarts(piece string) string {
 	rs := []rune(piece)

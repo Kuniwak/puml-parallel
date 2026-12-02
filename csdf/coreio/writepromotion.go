@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf"
@@ -36,7 +37,7 @@ func ReadPromotionAsWritten(source string) (WrittenPromotion, error) {
 	if err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}
-	r, err := readPromotion(tree, leaveUnread)
+	r, err := readPromotion(tree, leaveUnread, NoLift)
 	if err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}
@@ -48,7 +49,8 @@ func ReadPromotionAsWritten(source string) (WrittenPromotion, error) {
 
 // WritePromotion writes the global diagram w as written, without expanding
 // it, in a canonical order, so that what it prints depends on the diagram
-// and not on how it was authored: the modes by ID, each with the variables
+// and not on how it was authored: the CSDF-INPUTS lines by channel, the
+// modes by ID, each with the variables
 // it declares in their order and its <<promote>> blocks by map, the
 // !include in the block that has it; the start edge, the hand-written
 // edges as Canonical orders them, the sync notes by event, the constrain
@@ -69,6 +71,7 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 	mapNames := slices.Sorted(maps.Keys(w.includes))
 	var b strings.Builder
 	b.WriteString("@startuml" + titled(w.p.Name) + "\n")
+	writeGlobalInputs(&b, w.p.Inputs)
 	for _, mode := range d.States {
 		label, ok := d.Labels[mode]
 		if !ok {
@@ -108,6 +111,17 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 	writeChannels(&b, d.Channels)
 	b.WriteString("@enduml\n")
 	return b.String(), nil
+}
+
+// writeGlobalInputs writes the CSDF-INPUTS lines of ins by channel.
+func writeGlobalInputs(b *strings.Builder, ins []core.InputFunction) {
+	for _, in := range slices.SortedFunc(slices.Values(ins), func(x, y core.InputFunction) int { return cmp.Compare(x.Channel, y.Channel) }) {
+		positions := make([]string, len(in.Positions))
+		for i, p := range in.Positions {
+			positions[i] = strconv.Itoa(p)
+		}
+		fmt.Fprintf(b, "' CSDF-INPUTS %s = %s; %s\n", in.Channel, in.Function, strings.Join(positions, ", "))
+	}
 }
 
 // controller is the diagram of w's modes as states, each holding the

@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
+	"github.com/Kuniwak/puml-parallel/v11/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v11/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -98,6 +99,24 @@ end note
 	}
 }
 
+func TestNewMainFuncRefusesAnInputFunctionOnAFieldTheOtherSideSends(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	// Execute
+	exitStatus := cmdFunc([]string{"-sync", "start", "testdata/inputs.puml", "testdata/sender.puml"}, spy.New())
+
+	// Assert
+	want := "start!m: the input function Jobs gives the field m of the channel start, which another process sends; an input function gives only an input from the environment"
+	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), want) {
+		t.Errorf("exit %d, stderr %q; want 2 and %q", exitStatus, spy.Stderr.String(), want)
+	}
+	if spy.Stdout.Len() != 0 {
+		t.Errorf("want no output, got %q", spy.Stdout.String())
+	}
+}
+
 func TestNewMainFuncTitlesTheDiagramWithItsCommandLine(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
@@ -129,5 +148,161 @@ func TestNewMainFuncVersion(t *testing.T) {
 	want := version.Version + "\n"
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestNewMainFuncGivenAGlueWritesMarkersOfIt(t *testing.T) {
+	cases := map[string]struct {
+		args     []string
+		want     []string
+		wantNone []string
+	}{
+		"∃ and a builtin": {
+			args:     []string{"-evaluator-go", "testdata/hidden_go.puml", "testdata/other.puml"},
+			want:     []string{"' CSDF-LANGUAGE go 1\n", `csdfbuiltin.Exists("Small", `, `csdfbuiltin.Eq($x', csdfbuiltin.Int(0))`},
+			wantNone: []string{"@exists", "@eq"},
+		},
+		"an input function": {
+			args:     []string{"-evaluator-go", "testdata/inputs.puml", "testdata/other.puml"},
+			want:     []string{"' CSDF-LANGUAGE go 1\n", "' CSDF-POST-MODE predicate\n", `csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))`},
+			wantNone: []string{"@inputs", "@eq"},
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+			spy := cli.SpyProcInout()
+
+			// Execute
+			exitStatus := cmdFunc(c.args, spy.New())
+
+			// Assert
+			if exitStatus != 0 {
+				t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+			}
+			out := spy.Stdout.String()
+			for _, w := range c.want {
+				if !strings.Contains(out, w) {
+					t.Errorf("want %q in\n%s", w, out)
+				}
+			}
+			for _, w := range c.wantNone {
+				if strings.Contains(out, w) {
+					t.Errorf("want no %q in\n%s", w, out)
+				}
+			}
+		})
+	}
+}
+
+func TestNewMainFuncGivenAGlueOfTheProtocolWritesMarkersOfIt(t *testing.T) {
+	for _, glue := range gluetest.PythonGlues("../../..") {
+		t.Run(glue.Name, func(t *testing.T) {
+			// Setup
+			glue.Require(t)
+			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+			spy := cli.SpyProcInout()
+
+			// Execute
+			exitStatus := cmdFunc(append(glue.Args, "testdata/hidden_python.puml", "testdata/other.puml"), spy.New())
+
+			// Assert
+			if exitStatus != 0 {
+				t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+			}
+			out := spy.Stdout.String()
+			for _, w := range []string{"' CSDF-LANGUAGE python 1\n", `csdfbuiltin.exists("Small", `, `csdfbuiltin.eq($x', 0)`, `csdfbuiltin.eq($x', $x)`} {
+				if !strings.Contains(out, w) {
+					t.Errorf("want %q in\n%s", w, out)
+				}
+			}
+			if strings.Contains(out, "@eq") || strings.Contains(out, "@exists") {
+				t.Errorf("want no builtin in\n%s", out)
+			}
+		})
+	}
+}
+
+func TestNewMainFuncRefusesAGlueProvidingNoRendering(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+	glue := `sh -c 'read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`
+
+	// Execute
+	exitStatus := cmdFunc([]string{"-evaluator", glue, "testdata/hidden_python.puml"}, spy.New())
+
+	// Assert
+	if exitStatus != 2 {
+		t.Errorf("want 2, got %d", exitStatus)
+	}
+	if want := "the plain glue does not provide rendering"; !strings.Contains(spy.Stderr.String(), want) {
+		t.Errorf("want %q in %q", want, spy.Stderr.String())
+	}
+}
+
+func TestNewMainFuncGivenAGlueReadsMarkersAsTheBuiltinsTheySpell(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	fromMarkers, fromBuiltins := cli.SpyProcInout(), cli.SpyProcInout()
+
+	// Execute
+	markersExit := cmdFunc([]string{"-evaluator-go", "testdata/marked.puml", "testdata/other.puml"}, fromMarkers.New())
+	builtinsExit := cmdFunc([]string{"-evaluator-go", "testdata/hidden_go.puml", "testdata/other.puml"}, fromBuiltins.New())
+
+	// Assert
+	if markersExit != 0 || builtinsExit != 0 {
+		t.Fatalf("want 0 and 0, got %d and %d: %s%s", markersExit, builtinsExit, fromMarkers.Stderr.String(), fromBuiltins.Stderr.String())
+	}
+	if diff := cmp.Diff(tools.Untitled(fromBuiltins.Stdout.String()), tools.Untitled(fromMarkers.Stdout.String())); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestNewMainFuncGivenNoGlueCarriesTheLanguageItsOperandsRecordThrough(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	// Execute
+	exitStatus := cmdFunc([]string{"testdata/python.puml", "testdata/inputs.puml"}, spy.New())
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+	}
+	for _, w := range []string{"' CSDF-LANGUAGE python 1\n", "@inputs(Jobs | n | job)"} {
+		if !strings.Contains(spy.Stdout.String(), w) {
+			t.Errorf("want %q in\n%s", w, spy.Stdout.String())
+		}
+	}
+}
+
+func TestNewMainFuncRefusesAnOperandOfAnotherLanguage(t *testing.T) {
+	cases := map[string]struct {
+		args []string
+		said string
+	}{
+		"given another glue": {[]string{"-evaluator-go", "testdata/python.puml", "testdata/other.puml"}, "records the language python 1, but the go glue reads go, marker version 1"},
+		"given no glue":      {[]string{"testdata/python.puml", "testdata/go.puml"}, "an operand records the language go 1, but another records python 1"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+			spy := cli.SpyProcInout()
+
+			// Execute
+			exitStatus := cmdFunc(c.args, spy.New())
+
+			// Assert
+			if exitStatus != 2 {
+				t.Errorf("want 2, got %d", exitStatus)
+			}
+			if !strings.Contains(spy.Stderr.String(), c.said) {
+				t.Errorf("want %q in %q", c.said, spy.Stderr.String())
+			}
+		})
 	}
 }

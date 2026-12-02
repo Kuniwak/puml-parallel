@@ -3,12 +3,12 @@ package csdflintcmd
 import (
 	"errors"
 	"fmt"
-	"os/exec"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
@@ -29,6 +29,10 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				fmt.Fprintf(inout.Stdout, "%s: %s\n", rule.ID, rule.Description)
 			}
 			return nil
+		}
+
+		if opts.Rewrite {
+			return rewriteInput(opts, inout)
 		}
 
 		rules := lint.DefaultRules()
@@ -71,7 +75,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // startGlue starts the glue -evaluator or -evaluator-module names, which has
 // to answer lint, its errors on the tool's standard error.
 func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
-	c, err := startNamedGlue(opts, inout)
+	c, err := csdfbmc.StartGlue(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr)
 	if err != nil {
 		return nil, err
 	}
@@ -82,31 +86,18 @@ func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
 	return c, nil
 }
 
-func startNamedGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
-	if opts.Evaluator != "" {
-		c, err := glue.StartCommandLine(opts.Evaluator, inout.Stderr)
-		if err != nil {
-			return nil, fmt.Errorf("-evaluator: %w", err)
+// rewriteInput prints the one input rewritten through the glue opts names
+// (csdfbmc.Rewrite); a *rendering.Error ends it with exit 2.
+func rewriteInput(opts *Options, inout *cli.ProcInout) error {
+	input := opts.Inputs[0]
+	out, err := csdfbmc.Rewrite(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr, string(input.Bytes))
+	if err != nil {
+		var r *rendering.Error
+		if errors.As(err, &r) {
+			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", input.Name, tools.UserFacingError(err, false))}
 		}
-		return c, nil
+		return fmt.Errorf("csdflintcmd.rewriteInput: %s: %w", input.Name, err)
 	}
-	words, err := glue.SplitCommand(opts.EvaluatorModule)
-	if err != nil || len(words) == 0 {
-		return nil, fmt.Errorf("-evaluator-module expects MODULE [ARGS...], not %q", opts.EvaluatorModule)
-	}
-	python, err := csdfbmc.Interpreter(opts.Python, inout.Env)
-	if err != nil {
-		return nil, fmt.Errorf("-evaluator-module: %w", err)
-	}
-	dir, err := csdfbmc.Materialize(csdfbmc.CacheRoot(inout.Env))
-	if err != nil {
-		return nil, fmt.Errorf("-evaluator-module: %w", err)
-	}
-	cmd := exec.Command(python, csdfbmc.ModuleArgs(dir, csdfbmc.ModuleServe, words...)...)
-	cmd.Stderr = inout.Stderr
-	c, err := glue.Start(cmd)
-	if err != nil {
-		return nil, fmt.Errorf("-evaluator-module: %w", err)
-	}
-	return c, nil
+	fmt.Fprint(inout.Stdout, out)
+	return nil
 }

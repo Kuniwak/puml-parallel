@@ -52,6 +52,9 @@ type meaning interface {
 	postHolds(a *atom, args []*value.Value) (bool, error)
 	// apply is the function fn of a term applied to args.
 	apply(fn string, args []*value.Value) (*value.Value, error)
+	// inputs are the valuations the input function fn returns of ins, the
+	// values of its inputs.
+	inputs(fn string, ins []*value.Value) ([][]*value.Value, error)
 }
 
 // evaluator evaluates clauses: lits gives the value of each literal, atoms
@@ -63,6 +66,7 @@ type evaluator struct {
 	atoms    meaning
 	carrier  func(typ string) ([]*value.Value, error)
 	familyAt map[string]*family
+	obs      observer // told what the walk takes
 }
 
 func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
@@ -156,8 +160,16 @@ func (ev *evaluator) values(ts []clause.Term, s scope) ([]*value.Value, error) {
 
 // holds says whether every conjunct of c holds, evaluated in order until
 // one does not.
+// Each is a conjunct of a guard the observer is told of.
 func (ev *evaluator) holds(c []formula, s scope) (bool, error) {
+	return ev.allHold(c, s, ev.obs.conjunct)
+}
+
+// allHold says whether every conjunct of c holds, evaluated in order
+// until one does not, telling each each conjunct evaluated.
+func (ev *evaluator) allHold(c []formula, s scope, each func()) (bool, error) {
 	for _, f := range c {
+		each()
 		ok, err := ev.holdsOne(f, s)
 		if err != nil || !ok {
 			return false, err
@@ -175,7 +187,7 @@ func (ev *evaluator) holdsOne(f formula, s scope) (bool, error) {
 			return false, err
 		}
 		for _, v := range vs {
-			ok, err := ev.holds(f.body, s.binding(v))
+			ok, err := ev.allHold(f.body, s.binding(v), func() {})
 			if err != nil || ok {
 				return ok, err
 			}
@@ -199,7 +211,22 @@ func (ev *evaluator) holdsOne(f formula, s scope) (bool, error) {
 		}
 		return ev.atoms.guard(a, args)
 	}
-	return holdsBuiltin(f.(builtin), args)
+	b := f.(builtin)
+	if b.op == clause.OpInputs {
+		return ev.inputsHold(b, args)
+	}
+	return holdsBuiltin(b, args)
+}
+
+// inputsHold says whether the values of the fields the @inputs b gives,
+// after those of its inputs in args, are among the valuations its
+// function returns (csdfbmc/meaning.py, AtomMeaning.inputs_hold).
+func (ev *evaluator) inputsHold(b builtin, args []*value.Value) (bool, error) {
+	valuations, err := ev.atoms.inputs(b.function, args[:b.inputs])
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(valuations, func(v []*value.Value) bool { return slices.EqualFunc(v, args[b.inputs:], value.Equal) }), nil
 }
 
 func holdsBuiltin(b builtin, args []*value.Value) (bool, error) {

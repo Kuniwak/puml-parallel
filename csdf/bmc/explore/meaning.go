@@ -20,6 +20,10 @@ type Side interface {
 	Apply(function string, values [][]*value.Value) ([]*value.Value, error)
 	Ghosts(event string, envs []glue.Binding) ([][]*value.Value, error)
 	Invariants(envs []glue.Binding) ([][]string, error)
+	// Inputs gives, per list of values of the state before the step, the
+	// valuations the input function returns of the fields it gives
+	// (docs/NEXT_STATE_FUNCTIONS.md, Input functions).
+	Inputs(function string, values [][]*value.Value) ([][][]*value.Value, error)
 }
 
 // asked is the meaning of the atoms a Side gives: the environment decides
@@ -155,6 +159,24 @@ func (m *asked) apply(fn string, args []*value.Value) (*value.Value, error) {
 		return nil, err
 	}
 	return got[0], nil
+}
+
+// inputs are the valuations the input function fn returns of ins, the
+// values of its inputs, each the values of the fields it gives, as the
+// walk holds them (csdfbmc/meaning.py, AtomMeaning.inputs).
+func (m *asked) inputs(fn string, ins []*value.Value) ([][]*value.Value, error) {
+	got, err := m.side.Inputs(fn, [][]*value.Value{m.visible(ins)})
+	if err != nil {
+		return nil, err
+	}
+	out := make([][]*value.Value, len(got[0]))
+	for i, valuation := range got[0] {
+		out[i] = make([]*value.Value, len(valuation))
+		for j, v := range valuation {
+			out[i][j] = forgetViews(v)
+		}
+	}
+	return out, nil
 }
 
 // merged is the values of all the arguments of a, from those before the

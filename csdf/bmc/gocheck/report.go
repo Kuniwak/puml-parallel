@@ -27,8 +27,30 @@ type Report struct {
 // WriteText writes r as csdfbmc prints it (csdfbmc/__main__.py, report):
 // the states, the reductions and the variables the cone of influence left
 // out, then the findings, one per shape with a count, or each when
-// rep.All.
+// rep.All, then what each edge took, when the walk counted it.
 func WriteText(w io.Writer, r *explore.Result, rep Report) {
+	writeFindings(w, r, rep)
+	writeStats(w, r.Stats)
+}
+
+// writeStats writes what each edge took as csdfbmc --stats prints it
+// (csdfbmc/__main__.py, print_stats); nothing when stats is nil.
+func writeStats(w io.Writer, stats []explore.EdgeStats) {
+	if stats == nil {
+		return
+	}
+	fmt.Fprintln(w, "stats per edge, most valuations checked first:")
+	for _, s := range stats {
+		ranged := ""
+		if len(s.Ranged) > 0 {
+			ranged = "; ranged over their types: " + strings.Join(s.Ranged, ", ")
+		}
+		fmt.Fprintf(w, "  %s: tried %d, pruned %d, guard evaluated %d, guard held %d, valuations checked %d, successors %d%s\n",
+			s.Edge, s.Tried, s.Pruned, s.GuardEvaluated, s.GuardHeld, s.Checked, s.Successors, ranged)
+	}
+}
+
+func writeFindings(w io.Writer, r *explore.Result, rep Report) {
 	head := fmt.Sprintf("states: %d", r.States)
 	if r.Truncated {
 		head += " (truncated at the bound)"
@@ -156,7 +178,7 @@ func traceText(trace []string) string {
 // describe is the state of f as csdfbmc's Result.describe writes it: its
 // control state, its values as JSON would carry them, and its ghosts.
 func describe(f explore.Finding, rep Report) string {
-	text := f.State + " " + value.PythonStr(value.Tuple(f.Values...))
+	text := f.State + " " + value.PythonList(f.Values)
 	if len(rep.Ghosts) > 0 {
 		parts := make([]string, len(rep.Ghosts))
 		for i, n := range rep.Ghosts {
@@ -171,7 +193,8 @@ func describe(f explore.Finding, rep Report) string {
 // findings the walk makes: the states, whether the bound truncated them,
 // the bound, the deadlocks, the states the bound was reached at, the
 // broken invariants, each with its state and trace, the variables the
-// cone of influence left out and the reductions.
+// cone of influence left out, the reductions and what each edge took,
+// when the walk counted it.
 func WriteJSON(w io.Writer, r *explore.Result, rep Report) {
 	var b strings.Builder
 	fmt.Fprintf(&b, `{"states": %d, "truncated": %t, "bound": %d, "deadlocks": [`, r.States, r.Truncated, rep.Bound)
@@ -199,6 +222,17 @@ func WriteJSON(w io.Writer, r *explore.Result, rep Report) {
 	writeStrings(&b, r.LeftOut)
 	b.WriteString(`, "reductions": `)
 	writeStrings(&b, rep.Reductions)
+	if r.Stats != nil {
+		b.WriteString(`, "stats": [`)
+		for i, s := range r.Stats {
+			sep(&b, i)
+			fmt.Fprintf(&b, `{"edge": %s, "tried": %d, "pruned": %d, "guard_evaluated": %d, "guard_held": %d, "checked": %d, "successors": %d, "ranged": `,
+				value.QuoteJSON(s.Edge), s.Tried, s.Pruned, s.GuardEvaluated, s.GuardHeld, s.Checked, s.Successors)
+			writeStrings(&b, s.Ranged)
+			b.WriteString("}")
+		}
+		b.WriteString("]")
+	}
 	b.WriteString("}\n")
 	io.WriteString(w, b.String())
 }

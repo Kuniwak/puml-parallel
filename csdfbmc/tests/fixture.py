@@ -251,6 +251,19 @@ EXAMPLES = {
 }
 
 
+def example_files(diagram, checks):
+    """The diagram of examples/bmc at the path diagram, read, and the path
+    and the text of the checks module at the path checks."""
+    import json
+    import os
+    root = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "examples", "bmc")
+    with open(os.path.join(root, diagram), encoding="utf-8") as f:
+        d = json.load(f)
+    path = os.path.join(root, checks)
+    with open(path, encoding="utf-8") as f:
+        return d, path, f.read()
+
+
 def example(name, cone=False, por=False, symmetry=False, **options):
     """An Explorer walking the example of examples/bmc named name, its atoms
     read by the reference Python glue given its checks module."""

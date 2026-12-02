@@ -107,6 +107,7 @@ func solve(ev *evaluator, post []formula, names []string, before map[string]*val
 			return nil, err
 		}
 		for _, after := range afters {
+			ev.obs.checked()
 			ok, err := holdsAll(ev, br, before, after)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", where, err)
@@ -300,7 +301,13 @@ func allChosen(names []string, chosen map[string]bool) bool {
 
 func determines(ev *evaluator, c conj, before map[string]*value.Value, frames map[string][]frame, m *Model, where string) ([]assignment, error) {
 	s := scope{before: before, bound: c.bound}
-	val := func(t clause.Term) (*value.Value, error) { return ev.value(t, s) }
+	val := func(t clause.Term) (*value.Value, error) {
+		v, err := ev.value(t, s)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", where, err)
+		}
+		return v, nil
+	}
 	switch f := c.f.(type) {
 	case builtin:
 		a := f.args
@@ -327,7 +334,7 @@ func determines(ev *evaluator, c conj, before map[string]*value.Value, frames ma
 			if x, ok := primedVar(a[0]); ok && !slices.ContainsFunc(a[1:], isPrimed) {
 				vs, err := ev.values(a[1:], s)
 				if err != nil {
-					return nil, err
+					return nil, fmt.Errorf("%s: %w", where, err)
 				}
 				if vs[0].Kind() != value.KindMap {
 					return nil, fmt.Errorf("%s: @update of %v, which is not a map", where, vs[0])
@@ -338,7 +345,7 @@ func determines(ev *evaluator, c conj, before map[string]*value.Value, frames ma
 			if x, ok := primedVar(a[0]); ok && !slices.ContainsFunc(a[1:], isPrimed) {
 				vs, err := ev.values(a[1:], s)
 				if err != nil {
-					return nil, err
+					return nil, fmt.Errorf("%s: %w", where, err)
 				}
 				if vs[0].Kind() != value.KindMap {
 					return nil, fmt.Errorf("%s: @frame of %v, which is not a map", where, vs[0])
@@ -466,10 +473,14 @@ func assemble(ev *evaluator, a assignment, names []string, frames map[string][]f
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", where, err)
 			}
+			unread := leftOut[x] && !slices.ContainsFunc(mentioned, loc{kind: locVar, name: x}.is)
+			if !unread {
+				ev.obs.ranged(x + "'")
+			}
 			if values, err = ev.carrier(t); err != nil {
 				return nil, fmt.Errorf("%s: nothing in the post determines %s', so it ranges over its type %s: %w", where, x, t, err)
 			}
-			if leftOut[x] && !slices.ContainsFunc(mentioned, loc{kind: locVar, name: x}.is) && len(values) > 0 {
+			if unread && len(values) > 0 {
 				// No conjunct reads x': its value is never looked at.
 				values = []*value.Value{value.LeftOut}
 			}
@@ -563,6 +574,7 @@ func framedChoices(ev *evaluator, a assignment, x string, fs []frame, mentioned 
 					continue
 				}
 				t := m.families[x].types[n]
+				ev.obs.ranged(fmt.Sprintf("%s'[%s].%s", x, value.PythonRepr(k), n))
 				vs, err := ev.carrier(t)
 				if err != nil {
 					return nil, fmt.Errorf("%s: nothing in the post determines %s'[%v].%s, so it ranges over its type %s: %w", where, x, k, n, t, err)

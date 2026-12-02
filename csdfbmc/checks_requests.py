@@ -100,4 +100,4 @@ def checks_handle(checks: Checks) -> Handle:
         "module_symmetric": module_symmetric,
     }
     return request_handler(None, requests, list(requests),
-                           lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r} about the checks module"})
+                           lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r} about the checks module"}, {})

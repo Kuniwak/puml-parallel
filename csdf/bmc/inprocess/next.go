@@ -26,13 +26,17 @@ type Query struct {
 // Candidates answers q of diagram, as csdfpromote -format json prints it,
 // with the side atoms and module answer by, in this process.
 func Candidates(diagram []byte, atoms Atoms, module checks.Module, q Query) ([]explore.Candidate, error) {
-	m, err := explore.Load(diagram)
+	m, err := load(diagram)
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Candidates: %w", err)
 	}
 	c, err := module.Glue()
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Candidates: the checks module: %w", err)
+	}
+	// The functions of the definitions read TYPES by spec.TypeValues.
+	if err := useTypes(module, c.Types); err != nil {
+		return nil, fmt.Errorf("inprocess.Candidates: %w", err)
 	}
 	side := explore.Cached(New(atoms, module))
 	var cs []explore.Candidate

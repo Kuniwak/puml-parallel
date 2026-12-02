@@ -128,6 +128,21 @@ type Diagram struct {
 	// may read of its instances (docs/PROMOTION.md, Observations); nil when
 	// it declares nothing, and everything is observed.
 	Observes *Observation
+	// Language is the language of the glue that rendered the diagram's
+	// markers, as its CSDF-LANGUAGE line records it; nil when it records
+	// none (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
+	Language *Language
+	// PostModePredicate says that the diagram records the post mode
+	// predicate (docs/NEXT_STATE_FUNCTIONS.md) though no @inputs of its
+	// clauses shows it: a glue spelled its input functions as markers.
+	PostModePredicate bool
+}
+
+// Language is the language Name of a glue and the Version of its marker
+// spellings.
+type Language struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
 }
 
 // Observation is what a local diagram declares a global clause may read of
@@ -799,15 +814,4 @@ func (e Edge) NotKept(vars []string) []string {
 		}
 	}
 	return loose
-}
-
-// NoGoInputFunctions refuses d when a guard of it holds @inputs, which the
-// Go walk does not support yet, naming the edge, the function and the line.
-func NoGoInputFunctions(d *Diagram) error {
-	for _, e := range d.Edges {
-		for _, b := range clause.InputFunctions(e.Guard) {
-			return fmt.Errorf("%s --> %s : %s (line %d): the input function %s is not supported by the Go walk yet", e.Src, e.Dst, e.Event.Label(), e.Line, b.Function)
-		}
-	}
-	return nil
 }

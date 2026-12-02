@@ -3,6 +3,7 @@ package explore
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -61,6 +62,16 @@ type plan struct {
 	draws    []draw
 	witness  *witnessDraw
 	keyed    *keyedDraw
+	given    []givenDraw
+	reads    []int // the levels of the fields the inputs of an input function read, first among the levels
+}
+
+// givenDraw is an @inputs of the guard and the levels of the fields it
+// gives, in its order, which a state draws from its function's valuations
+// (planner.inputLevels); their levels in the plan have no values.
+type givenDraw struct {
+	b      builtin
+	levels []int
 }
 
 // unasked is the conjuncts of guard none of steps asks, in guard's order.
@@ -132,7 +143,24 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 	lits := pl.m.lits
 	params := e.received()
 	known := pl.known(sid)
-	forced := map[string]bool{}
+	inputs := e.inputFunctions()
+	given := map[string]bool{}
+	for _, b := range inputs {
+		for _, f := range b.outs() {
+			given[f.(clause.Free).Name] = true
+		}
+	}
+	forced := maps.Clone(given)
+	// The fields the inputs of an input function read range first, whole,
+	// so that it is asked per value of them.
+	var reads []string
+	for _, p := range params {
+		if slices.ContainsFunc(inputs, func(b builtin) bool { return slices.Contains(b.reads(), p) }) {
+			reads = append(reads, p)
+			forced[p] = true
+		}
+	}
+	order := slices.Concat(reads, slices.DeleteFunc(slices.Clone(params), func(p string) bool { return slices.Contains(reads, p) }))
 	var binds []*bind
 	var partFields []string
 	shapes := map[string]*recordShape{}
@@ -175,7 +203,7 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 	}
 	split := map[string]*recordShape{}
 	for _, p := range params {
-		if whole[p] || shapes[p] != nil {
+		if whole[p] || shapes[p] != nil || given[p] || slices.Contains(reads, p) {
 			continue
 		}
 		s, err := pl.recordParts(e, p, nil)
@@ -199,7 +227,7 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 	}
 	levelsOf := func(split map[string]*recordShape) ([]level, error) {
 		var levels []level
-		for _, p := range params {
+		for _, p := range order {
 			if whole[p] {
 				continue
 			}
@@ -212,6 +240,10 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 					n := read{name: p, path: r.path}
 					levels = append(levels, level{name: n, key: n.key(), values: r.values})
 				}
+				continue
+			}
+			if given[p] {
+				levels = append(levels, level{name: read{name: p}, key: p})
 				continue
 			}
 			vs, err := pl.fieldValues(e, p)
@@ -262,9 +294,30 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 		out.records[f] = out.shapes[f]
 	}
 	out.lastPart = lastParts(binds)
-	out.draws = draws(e.guard, names, known, lits)
-	out.witness = witness(e.guard, names, known, lits)
-	out.keyed = keyed(e.guard, names, known)
+	for _, p := range reads {
+		out.reads = append(out.reads, slices.IndexFunc(names, func(n read) bool { return !n.isPart() && n.name == p }))
+	}
+	drawnByInputs := map[int]bool{}
+	for _, b := range inputs {
+		g := givenDraw{b: b}
+		for _, f := range b.outs() {
+			d := slices.IndexFunc(names, func(n read) bool { return !n.isPart() && n.name == f.(clause.Free).Name })
+			g.levels = append(g.levels, d)
+			drawnByInputs[d] = true
+		}
+		out.given = append(out.given, g)
+	}
+	for _, dr := range draws(e.guard, names, known, lits) {
+		if !drawnByInputs[dr.level] {
+			out.draws = append(out.draws, dr)
+		}
+	}
+	if w := witness(e.guard, names, known, lits); w == nil || !slices.ContainsFunc(w.levels, func(d int) bool { return drawnByInputs[d] }) {
+		out.witness = w
+	}
+	if k := keyed(e.guard, names, known); k == nil || !slices.ContainsFunc(k.levels, func(d int) bool { return drawnByInputs[d] }) {
+		out.keyed = k
+	}
 	return out, nil
 }
 
@@ -432,6 +485,35 @@ func sameKeys(m *value.Value, keys []*value.Value) bool {
 }
 
 // rangingOf is the values of the levels of p a prefix gives, by their
+// givenLevels are the levels of the fields the @inputs of p give, which
+// a state draws from their functions' valuations.
+func (p *plan) givenLevels() map[int]bool {
+	out := map[int]bool{}
+	for _, g := range p.given {
+		for _, d := range g.levels {
+			out[d] = true
+		}
+	}
+	return out
+}
+
+// size is how many values the levels give in all, but those of the
+// fields the @inputs of p give and those their inputs read, which the
+// count of the valuations sums over (csdfbmc/explore.py, _Plan.size).
+func (p *plan) size() int {
+	drawn := p.givenLevels()
+	for _, d := range p.reads {
+		drawn[d] = true
+	}
+	n := 1
+	for d, l := range p.levels {
+		if !drawn[d] {
+			n *= len(l.values)
+		}
+	}
+	return n
+}
+
 // names' keys.
 func (p *plan) rangingOf(prefix []*value.Value) map[string]*value.Value {
 	out := make(map[string]*value.Value, len(prefix))
@@ -528,15 +610,17 @@ func (pl *planner) inType(e *edge, f string, v *value.Value, at path) (bool, err
 // stepHolds says whether the i-th conjunct of e's guard holds of before,
 // the state with the fields the levels, by rngs, and the steps before
 // bound: an equality that binds computes its term and adds what it binds
-// to bound, and the field to before (csdfbmc/explore.py, _step).
-func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs, bound, before map[string]*value.Value) (bool, error) {
+// to bound, and the field to before, telling tell it evaluated the conjunct
+// (csdfbmc/explore.py, _step).
+func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs, bound, before map[string]*value.Value, tell func()) (bool, error) {
 	if b == nil {
-		ok, err := pl.ev.holds(e.guard[i:i+1], scope{before: before})
+		ok, err := pl.ev.allHold(e.guard[i:i+1], scope{before: before}, tell)
 		if err != nil {
 			return false, fmt.Errorf("%s: %w", e.describe(), err)
 		}
 		return ok, nil
 	}
+	tell()
 	v, err := pl.ev.value(b.term, scope{before: before})
 	if errors.Is(err, errMissing) {
 		return false, nil
@@ -567,27 +651,20 @@ func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs, bound, befo
 // sid holding vars, in the order of the product of the values the fields
 // range over, those the leading steps of the guard reject dropped
 // (csdfbmc/explore.py, _guarded_offers); p.rest is the caller's.
-func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(params map[string]*value.Value) (bool, error)) error {
+func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(params map[string]*value.Value) (bool, error)) (int, error) {
 	groups := map[int][][2]int{}
 	for j, s := range p.steps[:p.inside] {
 		groups[s.depth] = append(groups[s.depth], [2]int{s.place, j})
 	}
 	stepAt := func(group [][2]int) stepFn {
 		return func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, error) {
-			rngs := p.rangingOf(prefix)
-			params := p.params(e, rngs, bound)
-			for f := range p.lastPart {
-				if _, ok := params[f]; !ok {
-					params[f] = p.partsSoFar(f, rngs, bound)
-				}
+			steps := make([]step, len(group))
+			for i, g := range group {
+				steps[i] = p.steps[g[1]]
 			}
-			before := pl.m.before(sid, vars, params)
-			for _, g := range group {
-				s := p.steps[g[1]]
-				ok, err := pl.stepHolds(e, p, s.place, s.b, rngs, bound, before)
-				if err != nil || !ok {
-					return nil, err
-				}
+			ok, err := pl.stepsHold(sid, vars, e, p, prefix, bound, steps, pl.ev.obs.conjunct)
+			if err != nil || !ok {
+				return nil, err
 			}
 			return bound, nil
 		}
@@ -595,12 +672,12 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	levels := make([]levelFn, len(p.levels))
 	for d, l := range p.levels {
 		vs := l.values
-		levels[d] = func([]*value.Value) []*value.Value { return vs }
+		levels[d] = func([]*value.Value) ([]*value.Value, error) { return vs, nil }
 	}
 	if p.keyed != nil {
 		drawn, err := pl.keyedLevels(sid, vars, p, p.keyed)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		for d, l := range drawn {
 			levels[d] = l
@@ -609,18 +686,29 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	for _, dr := range p.draws {
 		l, err := pl.drawn(sid, vars, p, dr)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		levels[dr.level] = l
 	}
 	if p.witness != nil {
 		drawn, err := pl.witnessed(sid, vars, p, p.witness)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		for d, l := range drawn {
 			levels[d] = l
 		}
+	}
+	valuations := func() int { return 1 }
+	if len(p.given) > 0 {
+		drawn, n, err := pl.inputLevels(sid, vars, e, p)
+		if err != nil {
+			return 0, err
+		}
+		for d, l := range drawn {
+			levels[d] = l
+		}
+		valuations = n
 	}
 	steps := make([]stepFn, len(levels)+1)
 	for d := range steps {
@@ -628,9 +716,172 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			steps[d] = stepAt(g)
 		}
 	}
-	return prunedProduct(levels, steps, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
+	err := prunedProduct(levels, steps, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
 		return yield(p.params(e, p.rangingOf(prefix), bound))
 	})
+	return valuations(), err
+}
+
+// stepsHold says whether steps of e's guard hold of the state sid holding
+// vars with the fields the levels give by prefix and the steps before
+// bound, adding what they bind to bound and telling tell of each
+// conjunct evaluated (stepHolds).
+func (pl *planner) stepsHold(sid string, vars []*value.Value, e *edge, p *plan, prefix []*value.Value, bound map[string]*value.Value, steps []step, tell func()) (bool, error) {
+	rngs := p.rangingOf(prefix)
+	params := p.params(e, rngs, bound)
+	for f := range p.lastPart {
+		if _, ok := params[f]; !ok {
+			params[f] = p.partsSoFar(f, rngs, bound)
+		}
+	}
+	before := pl.m.before(sid, vars, params)
+	for _, s := range steps {
+		ok, err := pl.stepHolds(e, p, s.place, s.b, rngs, bound, before, tell)
+		if err != nil || !ok {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+// inputLevels are the levels of the fields the @inputs of p give, drawn
+// from the valuations their functions return of the state sid holding
+// vars, joined on the fields more than one gives
+// (csdfbmc/explore.py, _input_levels). An input function whose inputs
+// read received fields, as a promoted one reads m[k], is asked per value
+// of them, whose levels come first, and only once the steps at their
+// depths, the @at of the instance among them, held of it.
+func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan) (map[int]levelFn, func() int, error) {
+	if len(p.reads) == 0 {
+		levels, count, err := pl.joinedLevels(sid, vars, e, p, nil)
+		return levels, func() int { return count }, err
+	}
+	last := slices.Max(p.reads)
+	var first []step
+	for _, s := range p.steps[:p.inside] {
+		if s.depth <= last+1 {
+			first = append(first, s)
+		}
+	}
+	type asked struct {
+		read   []*value.Value
+		levels map[int]levelFn
+		count  int
+	}
+	var cache []asked
+	at := func(read []*value.Value) (map[int]levelFn, error) {
+		if i := slices.IndexFunc(cache, func(a asked) bool { return slices.EqualFunc(a.read, read, value.Equal) }); i >= 0 {
+			return cache[i].levels, nil
+		}
+		params := map[string]*value.Value{}
+		for i, d := range p.reads {
+			params[p.levels[d].name.name] = read[i]
+		}
+		levels, count, err := pl.joinedLevels(sid, vars, e, p, params)
+		if err != nil {
+			return nil, err
+		}
+		cache = append(cache, asked{read: read, levels: levels, count: count})
+		return levels, nil
+	}
+	level := func(prefix []*value.Value, d int) ([]*value.Value, error) {
+		ok, err := pl.stepsHold(sid, vars, e, p, prefix[:last+1], map[string]*value.Value{}, first, func() {})
+		if err != nil || !ok {
+			return nil, err
+		}
+		read := make([]*value.Value, len(p.reads))
+		for i, r := range p.reads {
+			read[i] = prefix[r]
+		}
+		levels, err := at(read)
+		if err != nil {
+			return nil, err
+		}
+		return levels[d](prefix)
+	}
+	out := map[int]levelFn{}
+	for _, g := range p.given {
+		for _, d := range g.levels {
+			out[d] = func(prefix []*value.Value) ([]*value.Value, error) { return level(prefix, d) }
+		}
+	}
+	return out, func() int {
+		n := 0
+		for _, a := range cache {
+			n += a.count
+		}
+		return n
+	}, nil
+}
+
+// joinedLevels are the levels of the fields the @inputs of p give, of the
+// valuations their functions return of the state sid holding vars and the
+// received fields params, joined (joined).
+func (pl *planner) joinedLevels(sid string, vars []*value.Value, e *edge, p *plan, params map[string]*value.Value) (map[int]levelFn, int, error) {
+	var given []givenValuations
+	var drawn []int
+	for _, g := range p.given {
+		got, err := pl.valuations(sid, vars, e, g.b, params)
+		if err != nil {
+			return nil, 0, err
+		}
+		given = append(given, givenValuations{depths: g.levels, valuations: got})
+		for _, d := range g.levels {
+			if !slices.Contains(drawn, d) {
+				drawn = append(drawn, d)
+			}
+		}
+	}
+	entries := joined(given)
+	values := map[int][]*value.Value{}
+	for _, d := range drawn {
+		values[d] = []*value.Value{}
+		for _, x := range entries {
+			if !slices.ContainsFunc(values[d], func(v *value.Value) bool { return value.Equal(v, x[d]) }) {
+				values[d] = append(values[d], x[d])
+			}
+		}
+	}
+	return entryLevels(values, entries), len(entries), nil
+}
+
+// valuations are the valuations the input function of b returns of the
+// state sid holding vars, each of a value of its field's type; a value
+// outside it, or a valuation of another number of values, breaches the
+// precondition an input function is under (docs/NEXT_STATE_FUNCTIONS.md,
+// Precondition), and stops the walk (csdfbmc/explore.py, _valuations).
+func (pl *planner) valuations(sid string, vars []*value.Value, e *edge, b builtin, params map[string]*value.Value) ([][]*value.Value, error) {
+	ins, err := pl.ev.values(b.ins(), scope{before: pl.m.before(sid, vars, params)})
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", e.describe(), err)
+	}
+	got, err := pl.ev.atoms.inputs(b.function, ins)
+	if err != nil {
+		return nil, err
+	}
+	outs := b.outs()
+	for _, v := range got {
+		if len(v) != len(outs) {
+			names := make([]string, len(outs))
+			for i, f := range outs {
+				names[i] = f.(clause.Free).Name
+			}
+			return nil, fmt.Errorf("%s: the input function %s returned %s, %d values for the %d fields %s",
+				e.describe(), b.function, value.PythonList(v), len(v), len(outs), strings.Join(names, ", "))
+		}
+		for i, x := range v {
+			f := outs[i].(clause.Free).Name
+			ok, err := pl.inType(e, f, x, nil)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				return nil, fmt.Errorf("%s: the input function %s returned the value %s of the field %s, which is no value of its type %s; an input function returns values of its fields' types",
+					e.describe(), b.function, value.PythonEncodedRepr(x), f, e.fieldType(f))
+			}
+		}
+	}
+	return got, nil
 }
 
 // mapAt is the value of the term m over the state when it is a map; nil
@@ -661,10 +912,10 @@ func (pl *planner) drawn(sid string, vars []*value.Value, p *plan, dr draw) (lev
 		return nil, err
 	}
 	if mv == nil {
-		return func([]*value.Value) []*value.Value { return vs }, nil
+		return func([]*value.Value) ([]*value.Value, error) { return vs, nil }, nil
 	}
 	kept := keysAmong(vs, mv)
-	return func([]*value.Value) []*value.Value { return kept }, nil
+	return func([]*value.Value) ([]*value.Value, error) { return kept, nil }, nil
 }
 
 // keyedLevels are the levels of the parts of k's field drawn from the keys

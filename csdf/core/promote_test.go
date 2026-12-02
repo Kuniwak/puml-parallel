@@ -11,6 +11,19 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
 )
 
+func TestSentByMovesRefusesAMoveOfNoFamily(t *testing.T) {
+	// Setup: a move of a map no family lives in, which Promote never makes.
+	moves := []Move{{Map: "nowhere", Edge: 0}}
+
+	// Execute
+	_, err := sentByMoves(Promotion{}, moves)
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "no family lives in nowhere") {
+		t.Errorf("sentByMoves: got %v, want an error naming the map", err)
+	}
+}
+
 // The denotation of a promotion is written by hand below, independently of
 // Promote and Expand (docs/CLAUSE_DESIGN.md): each instance is an LTS of its
 // own, at 0 while it does not exist, which is the local start state, its events renamed e to e.i and a sync's local events to

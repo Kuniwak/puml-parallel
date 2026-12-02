@@ -1,12 +1,14 @@
 package coreio
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
 )
@@ -411,8 +413,8 @@ func TestReadPromotionRefuses(t *testing.T) {
 			promoting("running : 件数 ; 件数\n[*] --> running : @eq(件数', 0)\nrunning --> running : a ; ; @exists(件数 : 件数) (@eq(件数, 0))\n"), "@exists binds 件数, which is a state variable of the global diagram; give it another name"},
 		{"a global start edge whose ∃ binds a controller variable",
 			promoting("running : 件数 ; 件数\n[*] --> running : @exists(件数 : 件数) (@eq(件数, 0))\n"), "@exists binds 件数, which is a state variable of the global diagram; give it another name"},
-		{"an input function of the global diagram",
-			promoting("' CSDF-INPUTS a = Jobs; 1\n[*] --> running\nrunning --> running : a?x\n"), "line 7: a CSDF-INPUTS line of a global diagram is not supported yet"},
+		{"two input functions of the global diagram for one channel",
+			promoting("' CSDF-INPUTS a = Jobs; 1\n' CSDF-INPUTS a = Others; 1\n[*] --> running\nrunning --> running : a?x\n"), "line 8: the CSDF-INPUTS of a at line 8: the channel a has one at line 7 already"},
 		{"a missing include",
 			strings.Replace(promoting("[*] --> running\n"), "S.puml", "T.puml", 1), "no file T.puml"},
 	}
@@ -429,15 +431,220 @@ func TestReadPromotionRefuses(t *testing.T) {
 	}
 }
 
-func TestReadPromotionRefusesAnInputFunctionOfALocalDiagram(t *testing.T) {
-	// Setup
-	local := strings.Replace(shipment, "[*] --> none\nnone --> waiting : ORDER\n", "' CSDF-INPUTS ORDER = Orders; 1\n[*] --> none\nnone --> waiting : ORDER?x\nnote as channels\n  channel ORDER : Order\nend note\n", 1)
+// ordering: MAKE creates it at w, counting n from 0; ORDER?x takes x from
+// the input function Orders of n and counts it.
+const ordering = `@startuml
+state "none" as none
+state "w" as w
+w : n ; N
+[*] --> none
+none --> w : MAKE ; ; @eq(n', 0)
+' CSDF-INPUTS ORDER = Orders; 1
+w --> w : ORDER?x ; ; @eq(n', x)
+note as channels
+  channel ORDER : N
+end note
+@enduml
+`
+
+// sending: OPEN creates it at r holding x; ORDER!x sends it.
+const sending = `@startuml
+state "none" as none
+state "r" as r
+r : x ; N
+[*] --> none
+none --> r : OPEN ; ; @eq(x', 0)
+r --> r : ORDER!x
+note as channels
+  channel ORDER : N
+end note
+@enduml
+`
+
+// printedInputs is every @inputs of the guards of d, printed.
+func printedInputs(t *testing.T, d *core.Diagram) []string {
+	t.Helper()
+	var got []string
+	for _, e := range d.Edges {
+		for _, b := range clause.InputFunctions(e.Guard) {
+			s, err := clause.Print(clause.And{Conjuncts: []clause.Formula{b}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, s)
+		}
+	}
+	return got
+}
+
+func TestPromoteRefusesAnInputFunctionOnAFieldAnotherTargetOfASyncSends(t *testing.T) {
+	// Setup: a shipment takes ORDER?x from Orders; a sender sends ORDER!x.
+	global := `@startuml
+state "稼働中" as running {
+  state "shipments : (s : 出荷ID) ⇸ Shipment" as rs <<promote>> {
+    !include S.puml
+  }
+  state "senders : (t : 送り手ID) ⇸ Sender" as rt <<promote>> {
+    !include T.puml
+  }
+}
+[*] --> running
+note as order
+  sync ORDER : shipments(s), senders(t)
+end note
+@enduml
+`
+	p, err := ReadPromotion(global, files(map[string]string{"S.puml": ordering, "T.puml": sending}))
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Execute
-	_, err := ReadPromotion(promoting("[*] --> running\n"), files(map[string]string{"S.puml": local}))
+	_, _, err = core.Promote(p)
 
 	// Assert
-	want := "S.puml: the input function Orders of ORDER is not promoted yet"
+	var sent *core.SentInputError
+	if !errors.As(err, &sent) || *sent != (core.SentInputError{Event: "ORDER?s?t?x", Channel: "ORDER", Field: "x", Function: "Orders"}) {
+		t.Fatalf("Promote error = %#v, want a SentInputError of Orders on the field x of ORDER", err)
+	}
+}
+
+func TestPromoteSubstitutesTheLocalVariablesInTheInputsOfAnInputFunction(t *testing.T) {
+	// Setup
+	p, err := ReadPromotion(promoting("[*] --> running\n"), files(map[string]string{"S.puml": ordering}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	d, _, err := core.Promote(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Assert
+	got := printedInputs(t, d)
+	if diff := cmp.Diff([]string{"@inputs(Orders | shipments[s].n | x)"}, got); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestPromoteConjoinsAGlobalInputFunctionOntoEveryEdgeOfItsChannel(t *testing.T) {
+	// Setup: ORDER is generated, with the ID first; POKE is hand-written.
+	global := "' CSDF-INPUTS ORDER = Orders; 2\n' CSDF-INPUTS POKE = Pokes; 1\nrunning : 件数 ; N\n" +
+		"[*] --> running : @empty(shipments') ∧ @eq(件数', 0)\nrunning --> running : POKE?y\nnote as channels\n  channel POKE : N\nend note\n"
+	p, err := ReadPromotion(promoting(global), files(map[string]string{"S.puml": ordering}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	d, _, err := core.Promote(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Assert
+	want := []string{"@inputs(Orders | shipments[s].n | x)", "@inputs(Orders | shipments, 件数 | x)", "@inputs(Pokes | shipments, 件数 | y)"}
+	if diff := cmp.Diff(want, printedInputs(t, d)); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestPromoteRefusesAGlobalInputFunction(t *testing.T) {
+	cases := []struct {
+		name, line, want string
+	}{
+		{"on a channel no edge carries", "' CSDF-INPUTS NONE = F; 1\n", "the CSDF-INPUTS of NONE at line 7: no edge of the promoted diagram is on NONE"},
+		{"listing a position twice", "' CSDF-INPUTS ORDER = F; 1, 1\n", "the CSDF-INPUTS of ORDER at line 7 lists the position 1 twice"},
+		{"at a position past the fields", "' CSDF-INPUTS ORDER = F; 3\n", "the CSDF-INPUTS of ORDER at line 7: the edge running --> running : ORDER?s?x has no received field at position 3"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Setup
+			p, err := ReadPromotion(promoting(c.line+"[*] --> running\n"), files(map[string]string{"S.puml": ordering}))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			_, _, err = core.Promote(p)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("Promote: got %v, want an error containing %q", err, c.want)
+			}
+		})
+	}
+}
+
+func TestReadPromotionRecordsTheLanguageItsDiagramsRecord(t *testing.T) {
+	python := &core.Language{Name: "python", Version: "1"}
+	recording := func(version string) string {
+		return strings.Replace(shipment, "@startuml\n", "@startuml\n' CSDF-LANGUAGE python "+version+"\n", 1)
+	}
+	cases := []struct {
+		name, global, local string
+		want                *core.Language
+	}{
+		{"none", promoting("[*] --> running\n"), shipment, nil},
+		{"the global diagram's", promoting("' CSDF-LANGUAGE python 1\n[*] --> running\n"), shipment, python},
+		{"a local diagram's", promoting("[*] --> running\n"), recording("1"), python},
+		{"one both record", strings.Replace(promoting("[*] --> running\n"), "@startuml\n", "@startuml\n' CSDF-LANGUAGE python 1\n", 1), recording("1"), python},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Execute
+			got, err := ReadPromotion(c.global, files(map[string]string{"S.puml": c.local}))
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, got.Language); diff != "" {
+				t.Errorf("Language mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestPromoteRefusesAGlobalInputFunctionOnAFieldAnInstanceSends(t *testing.T) {
+	// Setup: a sender sends ORDER!x of its own.
+	global := `@startuml
+' CSDF-INPUTS ORDER = Orders; 2
+state "稼働中" as running {
+  state "senders : (t : 送り手ID) ⇸ Sender" as rt <<promote>> {
+    !include T.puml
+  }
+}
+[*] --> running
+@enduml
+`
+	p, err := ReadPromotion(global, files(map[string]string{"T.puml": sending}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	_, _, err = core.Promote(p)
+
+	// Assert
+	var sent *core.SentInputError
+	if !errors.As(err, &sent) || *sent != (core.SentInputError{Event: "ORDER?t?x", Channel: "ORDER", Field: "x", Function: "Orders"}) {
+		t.Fatalf("Promote error = %#v, want a SentInputError of Orders on the field x of ORDER", err)
+	}
+}
+
+func TestReadPromotionRefusesTwoLanguages(t *testing.T) {
+	// Setup
+	global := strings.Replace(promoting("[*] --> running\n"), "@startuml\n", "@startuml\n' CSDF-LANGUAGE python 1\n", 1)
+	local := strings.Replace(shipment, "@startuml\n", "@startuml\n' CSDF-LANGUAGE python 2\n", 1)
+
+	// Execute
+	_, err := ReadPromotion(global, files(map[string]string{"S.puml": local}))
+
+	// Assert
+	want := "S.puml records the language python 2, but the global diagram records python 1"
 	if err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("ReadPromotion: got %v, want an error containing %q", err, want)
 	}

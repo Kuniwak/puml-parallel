@@ -1,0 +1,9 @@
+@startuml
+state "none" as none
+state "empty" as empty
+state "full" as full
+[*] --> none
+none --> empty : open
+empty --> full : fill
+full --> empty : clear
+@enduml

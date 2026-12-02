@@ -44,7 +44,7 @@ func (m Module) GhostsAfter(event string, b glue.Binding) ([]*value.Value, error
 			out[i] = v
 			continue
 		}
-		what := fmt.Sprintf("the update of ghost %s on %s", g.Name, event)
+		what := fmt.Sprintf("the update of ghost %s on %s", value.PythonQuote(g.Name), event)
 		read, err := reading(b, u.Reads, u.ReadsAll, what)
 		if err != nil {
 			return nil, err
@@ -63,7 +63,7 @@ func (m Module) GhostsAfter(event string, b glue.Binding) ([]*value.Value, error
 func (m Module) Broken(b glue.Binding) ([]string, error) {
 	var out []string
 	for _, inv := range m.Invariants {
-		what := fmt.Sprintf("the invariant %s", inv.Name)
+		what := fmt.Sprintf("the invariant %s", value.PythonQuote(inv.Name))
 		read, err := reading(b, inv.Reads, inv.ReadsAll, what)
 		if err != nil {
 			continue

@@ -47,6 +47,16 @@ func PythonRepr(v *Value) string {
 	return pyRepr(v)
 }
 
+// PythonEncodedRepr is Python's repr of v as csdfbmc encodes it
+// (csdfbmc.values.encode): a tuple and a set as a list, a string quoted,
+// as csdfbmc writes a value it names in a message, `{encode(v)!r}`.
+// PythonRepr writes v as csdfbmc.values holds it instead.
+func PythonEncodedRepr(v *Value) string { return pyRepr(v) }
+
+// PythonList is Python's repr of the list of vs as csdfbmc encodes them,
+// as csdfbmc writes the values of a state or of a valuation.
+func PythonList(vs []*Value) string { return pyRepr(Tuple(vs...)) }
+
 // pyRepr is Python's repr of v as JSON would carry it.
 func pyRepr(v *Value) string {
 	switch v.Kind() {

@@ -7,6 +7,18 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 )
 
+// Valuations are the valuations v, what an input function of the Go glue
+// returns, gives: each element of the collection v, as the list of its
+// elements, as csdfbmc.python_glue's inputs gives them.
+func Valuations(v *value.Value) [][]*value.Value {
+	elems := spec.Iter(v)
+	out := make([][]*value.Value, len(elems))
+	for i, e := range elems {
+		out[i] = spec.Iter(e)
+	}
+	return out
+}
+
 // Allowed are the lists of values after the step a post atom allows, of
 // its primed arguments in order, from v, the value of its right side: v
 // itself (Eq), or each element of the collection v (In), as

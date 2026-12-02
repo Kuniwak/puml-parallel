@@ -1,0 +1,10 @@
+@startuml INPUTS
+' Counters, each taking from Jobs the job after its count: promoted, the
+' input function is asked of the count of the counter k names.
+state "running" as running {
+  state "counters : (k : K) ⇸ Counter" as runningCounters <<promote>> {
+    !include local/COUNTER.puml
+  }
+}
+[*] --> running
+@enduml

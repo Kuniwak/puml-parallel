@@ -45,6 +45,18 @@ Input functions), which carry no atom:
   declaration order, the valuations of the fields the function gives, in
   the order it gives them.
 
+A glue may provide the service rendering (docs/NO_BUILTIN_SYNTAX.md,
+docs/GLUE_CAPABILITIES.md): its hello adds "provides": ["evaluation",
+"rendering"], "markers": VERSION, the version of the marker spellings it
+renders, and "reads": [VERSION, ...], those it lifts, and it answers:
+
+- {"op": "render", "form": FORM, "role": "guard" | "post", "primed": [BOOL,
+  ...]} -> {"atom": ATOM}: the atom spelling FORM, its arguments primed as
+  primed says.
+- {"op": "lift", "atom": ATOM, "role": "guard" | "post"} -> {"lifted":
+  FORM} or {"lifted": null}: the constructs a marker, or a conjunction of
+  markers and other atoms, spells; null for any other atom.
+
 Another is optional, for a lint, which reads the atoms without values and so
 without walking any state (csdflint, given a glue):
 
@@ -147,6 +159,7 @@ import json
 import math
 import subprocess
 import weakref
+from dataclasses import dataclass
 from collections.abc import Mapping, Set as AbstractSet
 from typing import Callable, Protocol
 
@@ -223,15 +236,31 @@ def _envs(request: dict, value: Callable) -> dict:
     return request
 
 
+def form_values(form, value: Callable):
+    """form, a FORM of render or lift, with the value of each literal TERM,
+    {"value": VALUE}, mapped by value."""
+    if isinstance(form, dict):
+        if form.keys() == {"value"}:
+            return {"value": value(form["value"])}
+        return {k: form_values(v, value) for k, v in form.items()}
+    if isinstance(form, list):
+        return [form_values(v, value) for v in form]
+    return form
+
+
 def request_to_wire(request: dict) -> dict:
     if "values" in request:
         request = dict(request, values=_values_to_wire(request["values"]))
+    if "form" in request:
+        request = dict(request, form=form_values(request["form"], to_wire))
     return _envs(request, to_wire)
 
 
 def request_from_wire(request: dict) -> dict:
     if "values" in request:
         request = dict(request, values=_values_from_wire(request["values"]))
+    if "form" in request:
+        request = dict(request, form=form_values(request["form"], from_wire))
     return _envs(request, from_wire)
 
 
@@ -269,6 +298,8 @@ def _answer(request: dict, answer: dict, value: Callable) -> dict:
         return dict(answer, results=[value(v) for v in answer["results"]])
     if op == "checks" and "types" in answer:
         return _checks(answer, value)
+    if op == "lift" and answer.get("lifted") is not None:
+        return dict(answer, lifted=form_values(answer["lifted"], value))
     return answer
 
 
@@ -328,12 +359,13 @@ def field(request: dict, name: str):
 
 
 def request_handler(language: str | None, requests: Mapping[str, Request], supports: list[str],
-                    unknown: Request) -> Handle:
+                    unknown: Request, greeting: Mapping) -> Handle:
     """The Handle that answers hello and then each op of requests by its
     Request, and any other op by unknown. hello names language, unless it
-    is None, and lists supports, unless it is empty; a request before it is
-    refused. What a Request raises is its answer: a MalformedRequest as the
-    request's fault, anything else as what evaluating it raised."""
+    is None, adds greeting, and lists supports, unless it is empty; a
+    request before it is refused. What a Request raises is its answer: a
+    MalformedRequest as the request's fault, anything else as what
+    evaluating it raised."""
     greeted: list[bool] = []
 
     def handle(request: dict) -> dict:
@@ -343,7 +375,7 @@ def request_handler(language: str | None, requests: Mapping[str, Request], suppo
                 if request.get("protocol") != PROTOCOL:
                     return {"error": f"this glue speaks protocol {PROTOCOL}, not {request.get('protocol', 1)!r}"}
                 greeted[:] = [True]
-                hello = ({} if language is None else {"language": language}) | {"protocol": PROTOCOL}
+                hello = ({} if language is None else {"language": language}) | {"protocol": PROTOCOL} | dict(greeting)
                 return dict(hello, supports=list(supports)) if supports else hello
             if not greeted:
                 return {"error": "say hello first: the protocol is agreed on by hello"}
@@ -355,16 +387,36 @@ def request_handler(language: str | None, requests: Mapping[str, Request], suppo
     return handle
 
 
+@dataclass(frozen=True)
+class Rendering:
+    """The service rendering of a glue (docs/NO_BUILTIN_SYNTAX.md): render(form,
+    role, primed) spells a FORM as an ATOM, whose arguments are primed as
+    primed says; lift(atom, role) is the FORM a marker, or a conjunction of
+    markers and other atoms, spells, None for any other atom. markers is the
+    version of the spellings it renders, reads those it lifts."""
+    render: Callable[[dict, str, list], dict]
+    lift: Callable[[dict, str], "dict | None"]
+    markers: str
+    reads: tuple[str, ...]
+
+
+# The rendering of a glue that does not provide rendering: atom_handler
+# leaves it out of hello and refuses render and lift.
+NO_RENDERING = None
+
+
 def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Callable[[dict, list], list[list]],
-                 symmetric: AtomSymmetric, lint: AtomLint, inputs: InputFunction) -> Handle:
+                 symmetric: AtomSymmetric, lint: AtomLint, inputs: InputFunction, rendering: "Rendering | None") -> Handle:
     """The Handle of a glue: guard(atom, values) and post(atom, values)
     evaluate an atom under one list of values of its arguments,
     symmetric(atom, params, maps, groups) answers what symmetry reduction
     asks, or is NO_SYMMETRIC, lint(atom, role) says why the atom is not
     of the language in the role, None when it is, or is NO_LINT, and
     inputs(function, values) gives the valuations an input function
-    returns of one list of values, or is NO_INPUTS. hello comes first, and
-    a request before it is refused."""
+    returns of one list of values, or is NO_INPUTS. With rendering, the
+    glue provides rendering too: its hello says so with the marker versions,
+    and it answers render and lift. hello comes first, and a request before
+    it is refused."""
     def with_atom(answer: Request) -> Request:
         def checked(request: dict) -> dict:
             field(request, "atom")
@@ -393,8 +445,14 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
     if inputs is not NO_INPUTS:
         handled["inputs"] = lambda r: {"results": [inputs(field(r, "function"), vs) for vs in field(r, "values")]}
         supports.append("inputs")
+    greeting = {}
+    if rendering is not NO_RENDERING:
+        handled["render"] = lambda r: {"atom": rendering.render(field(r, "form"), field(r, "role"), field(r, "primed"))}
+        handled["lift"] = with_atom(lambda r: {"lifted": rendering.lift(r["atom"], field(r, "role"))})
+        supports.append("lift")
+        greeting = {"provides": ["evaluation", "rendering"], "markers": rendering.markers, "reads": list(rendering.reads)}
     return request_handler(language, handled, supports,
-                           with_atom(lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r}"}))
+                           with_atom(lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r}"}), greeting)
 
 
 def combined(first: Handle, second: Handle) -> Handle:
@@ -575,6 +633,7 @@ class Client:
             if not isinstance(supports, list) or not all(isinstance(op, str) for op in supports):
                 raise EvaluatorError(f"the glue's hello says it supports {supports!r}, not a list of requests")
             self.supports = frozenset(supports)
+            self.provides, self.markers, self.reads = _rendering(answer)
         except EvaluatorError:
             close()
             raise
@@ -641,6 +700,34 @@ class Client:
             raise self._malformed(request, answer, "an input function gives a list of valuations, each a list of values, per list of values")
         return results
 
+    def render(self, form: dict, role: str, primed: list[bool]) -> dict:
+        """The atom the glue spells form as, a FORM over arguments primed as
+        primed says, in role."""
+        request = {"op": "render", "form": form, "role": role, "primed": primed}
+        self._rendering("render")
+        answer = self._request(request)
+        atom = answer.get("atom")
+        if not (isinstance(atom, dict) and isinstance(atom.get("text"), list) and isinstance(atom.get("holes"), list)
+                and all(isinstance(t, str) for t in atom["text"]) and all(type(h) is int for h in atom["holes"])
+                and len(atom["text"]) == len(atom["holes"]) + 1):
+            raise self._malformed(request, answer, "an atom has one piece of text more than holes, each an argument")
+        return atom
+
+    def lift(self, atom: dict, role: str) -> dict | None:
+        """The FORM the glue reads atom, in role, as: the constructs its
+        markers spell; None when it holds no marker."""
+        request = {"op": "lift", "atom": atom, "role": role}
+        self._rendering("lift")
+        answer = self._request(request)
+        lifted = answer.get("lifted")
+        if lifted is not None and not isinstance(lifted, dict):
+            raise self._malformed(request, answer, "a form is an object or null")
+        return lifted
+
+    def _rendering(self, op: str) -> None:
+        if "rendering" not in self.provides:
+            raise EvaluatorError(f"the {self.language} glue does not provide rendering, which {op} needs")
+
     def close(self) -> None:
         self._close()
 
@@ -651,11 +738,30 @@ class Client:
         self.close()
 
 
+def _rendering(hello: dict) -> tuple[frozenset[str], str | None, tuple[str, ...]]:
+    """What hello says of the services the glue provides, ["evaluation"]
+    when it says nothing, and, of rendering, the marker version it renders
+    and those it reads (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF)."""
+    provides = hello.get("provides", ["evaluation"])
+    if not isinstance(provides, list) or not all(isinstance(s, str) for s in provides):
+        raise EvaluatorError(f"the glue's hello says it provides {provides!r}, not a list of services")
+    if "rendering" not in provides:
+        return frozenset(provides), None, ()
+    markers, reads = hello.get("markers"), hello.get("reads", [])
+    if not isinstance(markers, str) or not markers:
+        raise EvaluatorError(f"the glue's hello provides rendering but renders no marker version: {hello!r}")
+    if not isinstance(reads, list) or not all(isinstance(v, str) for v in reads) or markers not in reads:
+        raise EvaluatorError(f"the glue's hello reads the marker versions {reads!r}, and so does not read the version {markers} it renders")
+    return frozenset(provides), markers, tuple(reads)
+
+
 def _asked_of(request: dict) -> str:
-    """What request asks about, as a message names it: its atom, or its
-    function."""
+    """What request asks about, as a message names it: its atom, its form,
+    or its function."""
     if "atom" in request:
         return f"the atom {shown_atom(request['atom'])}"
+    if "form" in request:
+        return f"the form {json.dumps(form_values(request['form'], to_wire), ensure_ascii=False)}"
     return f"the function {request.get('function')}"
 
 

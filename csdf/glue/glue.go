@@ -31,6 +31,9 @@ type Client struct {
 	out      *bufio.Scanner
 	language string
 	supports []string
+	provides []string
+	markers  string
+	reads    []string
 }
 
 // StartCommandLine starts the glue the command line names, read into words
@@ -69,6 +72,9 @@ func Start(cmd *exec.Cmd) (*Client, error) {
 		Language string   `json:"language"`
 		Protocol int      `json:"protocol"`
 		Supports []string `json:"supports"`
+		Provides []string `json:"provides"`
+		Markers  string   `json:"markers"`
+		Reads    []string `json:"reads"`
 		Error    *string  `json:"error"`
 	}
 	if err := c.request(map[string]any{"op": "hello", "protocol": Protocol}, &hello); err != nil {
@@ -86,6 +92,10 @@ func Start(cmd *exec.Cmd) (*Client, error) {
 		return nil, fmt.Errorf("glue.Start: %w", err)
 	}
 	c.language, c.supports = hello.Language, hello.Supports
+	c.provides, c.markers, c.reads = hello.Provides, hello.Markers, hello.Reads
+	if c.provides == nil {
+		c.provides = []string{"evaluation"}
+	}
 	return c, nil
 }
 
@@ -95,6 +105,11 @@ func (c *Client) Language() string { return c.language }
 // Supports reports whether the glue's hello listed op among the optional
 // requests it answers.
 func (c *Client) Supports(op string) bool { return slices.Contains(c.supports, op) }
+
+// Provides reports whether the glue's hello listed service among the
+// services it provides, evaluation alone when it listed none
+// (docs/GLUE_CAPABILITIES.md, Services).
+func (c *Client) Provides(service string) bool { return slices.Contains(c.provides, service) }
 
 // Lint returns why the glue does not read atom in role, "guard" or "post",
 // or "" when it does; an error is a glue that answered with one, or did not

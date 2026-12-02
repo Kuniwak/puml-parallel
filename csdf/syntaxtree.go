@@ -99,6 +99,15 @@ type PostModeSyntax struct {
 	Mode string
 }
 
+// LanguageSyntax is a CSDF-LANGUAGE line: the language Name of the glue
+// that rendered the diagram's markers, and the Version of its marker
+// spellings (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
+type LanguageSyntax struct {
+	Pos
+	Name    string
+	Version string
+}
+
 // StateSyntax is state "Label" as ID, with its stereotype <<Stereotype>>
 // if any, and its block { Body } when Composite.
 type StateSyntax struct {
@@ -344,6 +353,15 @@ func (m *PostModeSyntax) MarshalJSON() ([]byte, error) {
 		Pos
 		Mode string `json:"mode"`
 	}{"post_mode", m.Pos, m.Mode})
+}
+
+func (l *LanguageSyntax) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Kind string `json:"kind"`
+		Pos
+		Name    string `json:"name"`
+		Version string `json:"version"`
+	}{"language", l.Pos, l.Name, l.Version})
 }
 
 func (s *StateSyntax) MarshalJSON() ([]byte, error) {

@@ -8,17 +8,18 @@ import itertools
 import math
 import sys
 from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
-from csdfbmc.checks import ANY, Checks, broken_invariants, ghosts_after
+from csdfbmc.checks import ANY, CheckError, Checks, broken_invariants, ghosts_after
 from csdfbmc.environment import Environment
 from csdfbmc.formula import Evaluator, GuardTally, Missing, PostError, Tally, solve
 from csdfbmc.meaning import Answers, AtomMeaning, apply_given
 from csdfbmc.model import Bound, Builtin, Diagram, Edge, Free, Index, Lit, conjuncts, free_names, family_of_state, input_functions, observed_by_state, show
 from csdfbmc.determine import Keyed, Witness, blocked, decides_early, determine, draws, keyed, part_reads, place, unasked, witness
-from csdfbmc.product import entry_levels, keys_among, pruned_product
+from csdfbmc.product import entry_levels, joined, keys_among, pruned_product
 from csdfbmc.progress import unsaid
-from csdfbmc.protocol import ClientLike
+from csdfbmc.protocol import ClientLike, EvaluatorError
 from csdfbmc.stopping import interrupted, never
 from csdfbmc.values import LEFT_OUT, FrozenMap, UnlistableType, Interner, Strict, kind_key, samples_in, beyond_samples, decode, encode, freeze, is_value_of, listable, record_parts, same_value, visible
 
@@ -34,6 +35,16 @@ Ample = Callable[[State, list, Callable[[State], bool]], list]
 # The state a state is stored by, the same for every state the walk takes
 # as one.
 Canonical = Callable[[State], State]
+
+
+@contextmanager
+def answering_for(where: str):
+    """What the glue or the checks module cannot answer while the walk
+    asks of where, said as where's."""
+    try:
+        yield
+    except (EvaluatorError, CheckError) as err:
+        raise type(err)(f"{where}: {err}") from err
 
 
 def as_met(state: State) -> State:
@@ -206,7 +217,8 @@ class _Plan:
     the keys of a map, or None (keyed). given: per @inputs of the guard,
     it and the levels of the fields it gives, in its order, which a state
     draws from its function's valuations (_input_levels); their levels in
-    levels are empty."""
+    levels are empty. reads: the levels of the fields the inputs of an
+    input function read, first among the levels."""
     levels: list
     steps: list
     inside: int
@@ -219,11 +231,14 @@ class _Plan:
     witness: Witness | None
     keyed: Keyed | None
     given: tuple
+    reads: tuple
 
     def size(self, depth: int) -> int:
         """How many values the levels from depth on give in all, but those
-        of the fields an input function gives, which a state draws."""
-        drawn = {d for _, ds in self.given for d in ds}
+        of the fields an input function gives, which a state draws, and
+        those its inputs read, which the count of its valuations sums
+        over."""
+        drawn = {d for _, ds in self.given for d in ds} | set(self.reads)
         return math.prod(len(vs) for d, (_, vs) in enumerate(self.levels) if d >= depth and d not in drawn)
 
 
@@ -536,7 +551,8 @@ class Explorer:
         return ghosts_after(self.checks, name, self._ghost_env(state, params))
 
     def check_invariants(self, state: State) -> list[str]:
-        return broken_invariants(self.checks, self._ghost_env(state))
+        with answering_for(f"the state {state[0]}"):
+            return broken_invariants(self.checks, self._ghost_env(state))
 
     # -- transitions ------------------------------------------------------------
 
@@ -550,7 +566,8 @@ class Explorer:
 
     def initial(self) -> list[State]:
         ghosts = tuple(freeze(init) for init, _ in self.checks.ghosts.values())
-        vals = self._successor_values(self.d.start_post, {}, self.d.start, "the start edge")
+        with answering_for("the start edge"):
+            vals = self._successor_values(self.d.start_post, {}, self.d.start, "the start edge")
         return [Strict((self.d.start, v, ghosts)) for v in vals]
 
     def _on_demand(self, e: Edge, p: str) -> bool:
@@ -647,7 +664,11 @@ class Explorer:
         known = set(self.d.vars[sid])
         inputs = input_functions(e)
         given = {f.name for b in inputs for f in b.outs}
-        forced: frozenset = frozenset(given)
+        # The fields the inputs of an input function read range first,
+        # whole, so that it is asked per value of them.
+        read = [p for p in e.params if any(p in free_names(b.ins) for b in inputs)]
+        order = read + [p for p in e.params if p not in read]
+        forced: frozenset = frozenset(given) | frozenset(read)
         while True:
             binds = determine(e.guard, list(e.params), known, forced)
             parts: dict = {}
@@ -670,7 +691,7 @@ class Explorer:
         def levels_of(shapes: dict) -> tuple[list, set]:
             levels: list = []
             ranged = set()
-            for p in e.params:
+            for p in order:
                 if p in whole:
                     continue
                 if p in shapes:
@@ -706,7 +727,8 @@ class Explorer:
         found_draws, found_witness, found_keyed = _without_drawn(drawn, draws(e.guard, names, known), witness(e.guard, names, known),
                                                                  keyed(e.guard, names, known))
         return _Plan(levels, steps, inside, unasked(e.guard, steps[:inside]), {f: shape[0] for f, shape in shapes.items()}, last_part, frozenset(ranged), records,
-                     found_draws, found_witness, found_keyed, tuple((b, tuple(names.index(f.name) for f in b.outs)) for b in inputs))
+                     found_draws, found_witness, found_keyed, tuple((b, tuple(names.index(f.name) for f in b.outs)) for b in inputs),
+                     tuple(names.index(p) for p in read))
 
     def _params(self, e: Edge, plan: "_Plan", prefix: tuple, bound: dict) -> dict:
         """The values of the fields of e the prefix of the levels and the
@@ -884,26 +906,50 @@ class Explorer:
                 return {}
         return entry_levels({d: plan.levels[d][1] for d in w.levels}, entries)
 
-    def _input_levels(self, state: State, e: Edge, plan: "_Plan") -> tuple[dict[int, Callable[[tuple], list]], int]:
+    def _input_levels(self, state: State, e: Edge, plan: "_Plan") -> tuple[dict[int, Callable[[tuple], list]], Callable[[], int]]:
         """The levels of the fields the @inputs of e's guard give, drawn from
-        the valuations their functions return of state, and how many
-        valuations they return in all, distinct ones counted once."""
-        levels: dict[int, Callable[[tuple], list]] = {}
-        count = 1
-        for b, depths in plan.given:
-            valuations = list({kind_key(v): v for v in self._valuations(state, e, b)}.values())
-            values = {d: list({kind_key(v[i]): v[i] for v in valuations}.values()) for i, d in enumerate(depths)}
-            levels.update(entry_levels(values, [dict(zip(depths, v)) for v in valuations]))
-            count *= len(valuations)
-        return levels, count
+        the valuations their functions return of state, joined on the
+        fields more than one gives (docs/NEXT_STATE_FUNCTIONS.md, Input
+        functions), and how many valuations the join holds, asked after the
+        walk of the levels. An input function whose inputs read received
+        fields, as a promoted one reads m[k], is asked per value of them,
+        whose levels come first, and only once the steps at their depths,
+        the @at of the instance among them, held of it; the count is then
+        summed over the values it was asked of."""
+        drawn = sorted({d for _, ds in plan.given for d in ds})
+        cache: dict = {}
 
-    def _valuations(self, state: State, e: Edge, b: Builtin) -> list[tuple]:
-        """The valuations the input function of b returns of state, each
+        def at(read: tuple) -> tuple[dict, int]:
+            key = kind_key(read)
+            if key not in cache:
+                params = {plan.levels[d][0]: v for d, v in zip(plan.reads, read)}
+                entries = joined([(depths, self._valuations(state, e, b, params)) for b, depths in plan.given])
+                values = {d: list({kind_key(x[d]): x[d] for x in entries}.values()) for d in drawn}
+                cache[key] = (entry_levels(values, entries), len(entries))
+            return cache[key]
+
+        if not plan.reads:
+            levels, count = at(())
+            return levels, lambda: count
+        last = max(plan.reads)
+        first = [(i, b) for d, i, b in plan.steps[:plan.inside] if d <= last + 1]
+
+        def level(prefix: tuple, d: int) -> list:
+            head, bound = prefix[:last + 1], {}
+            before = self._before(state, self._params(e, plan, head, bound))
+            if not all(self._step(e, plan, i, b, head, bound, before) for i, b in first):
+                return []
+            return at(tuple(prefix[r] for r in plan.reads))[0][d](prefix)
+        return {d: (lambda prefix, d=d: level(prefix, d)) for d in drawn}, lambda: sum(n for _, n in cache.values())
+
+    def _valuations(self, state: State, e: Edge, b: Builtin, params: dict) -> list[tuple]:
+        """The valuations the input function of b returns of state and the
+        received fields params its inputs read; each
         of a value of its field's type; a value outside it, or a valuation
         of another number of values, breaches the precondition an input
         function is under (docs/NEXT_STATE_FUNCTIONS.md, Precondition), and
         stops the walk."""
-        before = self._before(state)
+        before = self._before(state, params)
         got = self.meaning.inputs(b.function, [self.ev.value(t, before, {}, ()) for t in b.ins])
         for v in got:
             if len(v) != len(b.outs):
@@ -977,7 +1023,7 @@ class Explorer:
             ghosts = self._ghosts_after(state, e.name, params)
             out.append((params, label, [Strict((e.dst, v, ghosts)) for v in vals]))
         # Every value of the full product is offered or dropped under a prefix the guard rejects.
-        full = plan.size(0) * valuations
+        full = plan.size(0) * valuations()
         if record:
             self.tried += full
             self.pruned += full - tried
@@ -993,7 +1039,9 @@ class Explorer:
         edge whose post admits no successor is kept among the empty posts."""
         out = []
         for e in self.d.out_edges(state[0]):
-            for params, label, nexts in self._edge_successors(state, e):
+            with answering_for(e.describe()):
+                taken = self._edge_successors(state, e)
+            for params, label, nexts in taken:
                 for t in nexts:
                     out.append((e.name, label, t, e, params))
         return out
@@ -1042,7 +1090,12 @@ class Explorer:
         wider = self._wider
         if wider.can_end(state):
             return "the end edge"
-        return next(filter(None, (wider._enabling(state, e) for e in self.d.out_edges(state[0]))), None)
+        for e in self.d.out_edges(state[0]):
+            with answering_for(e.describe()):
+                taken = wider._enabling(state, e)
+            if taken:
+                return taken
+        return None
 
     def why_stuck(self, state: State) -> list[dict]:
         """Why each edge out of state takes no step, as JSON: the conjunct of
@@ -1121,7 +1174,9 @@ class Explorer:
         ghosts = tuple(freeze(init) for init, _ in self.checks.ghosts.values())
         state = Strict((state_id, tuple(self._decoded(n, v) for n, v in zip(self.d.vars[state_id], values)), ghosts))
         out = []
-        for params, _, nexts in self._edge_successors(state, edges[edge_index], record=False):
+        with answering_for(edges[edge_index].describe()):
+            taken = self._edge_successors(state, edges[edge_index], record=False)
+        for params, _, nexts in taken:
             for t in nexts:
                 out.append({"params": {k: encode(v) for k, v in params.items()}, "values": [encode(v) for v in t[1]]})
         return out

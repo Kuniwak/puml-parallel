@@ -1,11 +1,13 @@
 package csdfparallelcmd
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
 )
@@ -20,22 +22,27 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		diagrams, err := coreio.LoadAll(opts.Files)
-		if err != nil {
-			return fmt.Errorf("csdfparallelcmd.NewMainFunc: %w", err)
-		}
-
-		composite, err := core.ComposeAll(diagrams, opts.Sync)
-		if err != nil {
-			return fmt.Errorf("csdfparallelcmd.NewMainFunc: %w", err)
-		}
-		composite.Name = tools.GeneratedBy("csdfparallel", opts.Args)
-
-		text, err := coreio.WriteCanonical(composite)
-		if err != nil {
-			return fmt.Errorf("csdfparallelcmd.NewMainFunc: %w", err)
-		}
-		fmt.Fprint(inout.Stdout, text)
-		return nil
+		return tools.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
+			err := compose(opts, composing, inout)
+			var sent *core.SentInputError
+			if errors.As(err, &sent) {
+				return &tools.ExitStatusError{Status: 2, Message: sent.Error()}
+			}
+			if err != nil {
+				return fmt.Errorf("csdfparallelcmd.NewMainFunc: %w", err)
+			}
+			return nil
+		})
 	}
+}
+
+// compose prints the composite of the diagrams opts names, its clauses
+// read and written as composing says.
+func compose(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
+	text, err := composition.Compose(composing, opts.Files, opts.Sync, tools.GeneratedBy("csdfparallel", opts.Args))
+	if err != nil {
+		return err
+	}
+	fmt.Fprint(inout.Stdout, text)
+	return nil
 }

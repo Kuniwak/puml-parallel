@@ -94,6 +94,23 @@ func FreeVars(f Formula) []Free {
 	return vs
 }
 
+// FreeVarsOfTerms are the free variables ts read, at any depth, in order
+// of appearance, each once.
+func FreeVarsOfTerms(ts []Term) []Free {
+	var vs []Free
+	seen := map[Free]bool{}
+	for _, t := range ts {
+		MapTerm(t, 0, func(v Term, _ int) Term {
+			if fv, ok := v.(Free); ok && !seen[fv] {
+				seen[fv] = true
+				vs = append(vs, fv)
+			}
+			return v
+		})
+	}
+	return vs
+}
+
 // EachTerm calls visit on each term f's conjuncts read, outermost first: an
 // atom's holes and a builtin's arguments, under any ∃.
 func EachTerm(f Formula, visit func(Term)) {

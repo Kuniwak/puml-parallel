@@ -17,7 +17,8 @@ type fakeSide struct {
 	invariants func(env glue.Binding) []string
 	symmetric  func(atom clause.AtomWire, params, maps []int) string // nil for a side that does not answer symmetric
 	module     func(names, maps []string) string                     // nil for a side that does not answer module_symmetric
-	onAsk      func(n int)                                           // told the number of lists of values of each request, when given
+	inputs     func(fn string, vs []*value.Value) [][]*value.Value
+	onAsk      func(n int) // told the number of lists of values of each request, when given
 }
 
 func each[T any](f *fakeSide, n int, at func(int) T) []T {
@@ -53,4 +54,8 @@ func (f *fakeSide) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, 
 
 func (f *fakeSide) Invariants(envs []glue.Binding) ([][]string, error) {
 	return each(f, len(envs), func(i int) []string { return f.invariants(envs[i]) }), nil
+}
+
+func (f *fakeSide) Inputs(fn string, values [][]*value.Value) ([][][]*value.Value, error) {
+	return each(f, len(values), func(i int) [][]*value.Value { return f.inputs(fn, values[i]) }), nil
 }

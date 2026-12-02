@@ -1,6 +1,7 @@
 package value
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -72,5 +73,16 @@ func TestPythonStrWritesAMapInTheOrderItWasBuiltAndARecAsCsdfbmcEncodesIt(t *tes
 				t.Errorf("got %s, want %s", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestPythonEncodedReprAndPythonListWriteValuesAsCsdfbmcNamesThemInAMessage(t *testing.T) {
+	// Execute
+	got := []string{PythonEncodedRepr(str("x")), PythonEncodedRepr(Tuple(Int(1), str("a"))), PythonList([]*Value{Int(1), str("a")})}
+
+	// Assert
+	want := []string{"'x'", "[1, 'a']", "[1, 'a']"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

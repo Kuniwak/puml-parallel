@@ -192,15 +192,15 @@ class InputsTest(unittest.TestCase):
             "a name no field of the event": ("c?x", fixture.inputs("F", ["n"], ["z"]),
                                              "the input function F gives z, which is no field of the event"),
             "no field": ("c?x", dict(fixture.inputs("F", ["n"], []), inputs=1), "@inputs of F gives no field"),
-            "a field two input functions give": ("c?x", [fixture.inputs("F", ["n"], ["x"]), fixture.inputs("G", [], ["x"])],
-                                                 "the input functions F and G both give x, which is not supported yet"),
+            "a field its inputs read": ("c?x?y", fixture.inputs("F", ["y"], ["x", "y"]),
+                                        "the inputs of the input function F read y, which the input function F gives"),
             "a function on another builtin": ("c?x", dict(builtin("eq", "x", "n"), function="F"), "@eq takes no function"),
         }
         for name, (event, conjuncts, said) in tests.items():
             with self.subTest(name):
                 # Setup
                 conjuncts = conjuncts if isinstance(conjuncts, list) else [conjuncts]
-                doc = diagram({"s0": ["n"]}, "s0", edges=[edge("s0", "s0", event, guard=conjuncts)], types={"n": "N"}, channels={"c": ["X"]})
+                doc = diagram({"s0": ["n"]}, "s0", edges=[edge("s0", "s0", event, guard=conjuncts)], types={"n": "N"}, channels={"c": ["X"] * len(re.findall("[?!]", event))})
 
                 # Execute, Assert
                 with self.assertRaisesRegex(ValueError, re.escape(said)):

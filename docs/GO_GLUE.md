@@ -14,7 +14,8 @@ module gives `TYPES`, `GHOSTS`, `INVARIANTS`, `ENVIRONMENT` and
 answers; an atom written in either glue means the same.
 
 The language is named `go`. It provides evaluation, and answers `lift` and `term`
-at compile time (docs/GLUE_CAPABILITIES.md, The Go glue).
+at compile time (docs/GLUE_CAPABILITIES.md, The Go glue). It spells the
+constructs as markers (Markers below).
 
 
 Values
@@ -80,10 +81,65 @@ The expression is read with these names in scope, and no other:
 - every name of the definitions, unqualified;
 - `at`, the function `func(r *value.Value, views ...string) bool` that
   says whether the instance r is at one of views of its family (`At` of
-  csdf/bmc/spec).
+  csdf/bmc/spec);
+- `csdfbuiltin`, the marker package csdf/bmc/csdfbuiltin (Markers).
 
 A name of the definitions that is also a name of csdf/bmc/spec, or is
-`at`, `CsdfAtoms` or `csdfAtomN`, is a compile error, reported as such.
+`at`, `csdfbuiltin`, `CsdfAtoms` or `csdfAtomN`, is a compile error,
+reported as such.
+
+### Markers
+
+The Go glue spells each construct of docs/NO_BUILTIN_SYNTAX.md as a call
+of the marker package, its marker version 1, `go 1` in a diagram's
+`' CSDF-LANGUAGE` line:
+
+| Construct | Spelling |
+| --- | --- |
+| eq, ne, in, notin | `csdfbuiltin.Eq(T, T)`, `.Ne`, `.In`, `.Notin` |
+| at | `csdfbuiltin.At(T, "STATE", ...)` |
+| update | `csdfbuiltin.Update(T after, T before, T key, T value)` |
+| frame | `csdfbuiltin.Frame(T after, T before, T key, ...)` |
+| empty | `csdfbuiltin.Empty(T)` |
+| exists | `csdfbuiltin.Exists("TYPE", $bound, FORM)` |
+| apply | `csdfbuiltin.Apply("FUNCTION", csdfbuiltin.Names($in, ...), csdfbuiltin.Names($out, ...), csdfbuiltin.Names($unchanged, ...), csdfbuiltin.Pairs(csdfbuiltin.Names($to, $from), ...))` |
+| inputs | `csdfbuiltin.Inputs("FUNCTION", csdfbuiltin.Names($in, ...), csdfbuiltin.Names($field, ...))` |
+| promote_inputs, promote, create | `csdfbuiltin.PromoteInputs(FORM, T map, T key)`, `.Promote`, `.Create` |
+| remove | `csdfbuiltin.Remove(T map, T key)` |
+| join | `csdfbuiltin.Join(FORM, FORM)` |
+| hide | `csdfbuiltin.Hide(FORM, $field)` |
+
+A TERM T is a hole, a literal spelled through the marker package
+(`csdfbuiltin.Int(n)`, `.Float(f)`, `.Str("s")`, `.Bool(b)`, and `.Tup(...)`
+and `.Dict(k, v, ...)` of literals, the keys of a `Dict` strings), or
+another expression, such as `Int(n)` of csdf/bmc/spec; a FORM is a marker, a conjunction
+`&&` of markers and other atoms, or another expression, an atom. A name
+is a Go string literal. A marker is read by its shape as Go parses it, so
+spacing, parentheses and a raw string do not change what it spells; any
+call of `csdfbuiltin` anywhere in an atom whose arguments are not of the
+shape of what it calls (`Names` and `Pairs` only as a construct's
+argument, a literal function only of literals) is an error, exit 2,
+naming the atom and the shape it wants.
+
+The table is the package csdf/bmc/gomarkers, a function of the construct
+and its arguments only. The walk reads every diagram through it
+(`gomarkers.Lifted`) before compiling its atoms and again when it runs,
+so a marker is read as the builtin of its construct and evaluated by the
+walk. A diagram recording another language or version, a marker in a
+diagram recording none, a term other than a hole or a literal in a
+construct, and a construct no builtin reads yet are refused with exit 2.
+csdfparallel, csdfhide and csdfpromote given `-evaluator-go` read and
+write the markers through the same table, in-process
+(docs/NO_BUILTIN_SYNTAX.md, Tools):
+
+```
+$ csdfparse printer_retry_go.puml | csdfinclude | csdfpromote -evaluator-go -format json
+```
+
+The functions of csdfbuiltin mean their constructs where an atom calls
+them: `Eq`, `Ne`, `In`, `Notin`, `At`, `Update`, `Frame` and `Empty` as
+the builtins of their names; the constructs only the tools evaluate panic
+with a `ValueError`.
 
 ### Guard atoms
 
@@ -183,6 +239,67 @@ func Pending(jobs, k *value.Value) *value.Value {
 A definition may loop, branch and assign to its own variables; what it may
 not do is what an atom may not: keep state between calls (a package-level
 variable written after it is set), or read the clock or the outside world.
+
+### Input functions
+
+An input function (docs/NEXT_STATE_FUNCTIONS.md, Input functions), named
+by a `CSDF-INPUTS` line, is a function of the definitions of that name,
+as in csdfbmc.python_glue. It takes the values of the inputs of its
+`@inputs`, each term evaluated: the state variables of the edge's
+source, in declaration order, or, promoted, the variables of the instance
+the received ID names (`m[k].n`); of a global diagram, the state
+variables of the promoted model, its maps, each instance in them only as
+its observation (`value.Instance`, docs/PROMOTION.md, Observations), so
+that `At(Index(boxes, b), "empty")` tells where it is. It returns the collection of its
+valuations, each a collection of the values of the fields it gives, in
+the order the line lists them:
+
+```go
+// Jobs are the jobs a start may take after n, each with its lane.
+func Jobs(n, load *value.Value) *value.Value {
+	if Ge(n, Int(4)) {
+		return Tup()
+	}
+	return Tup(Tup(Add(n, Int(1)), Str("a")), Tup(Add(n, Int(2)), Str("b")))
+}
+```
+
+for `' CSDF-INPUTS start = Jobs; 1, 3` on edges `start?job?prio?lane`
+from a state holding `n` and `load`. The valuations are read by `Iter`,
+each valuation too (`inprocess.Valuations`), so a tuple, a set or any
+collection may hold them. A function given its inputs on edges from
+states of two numbers of variables is a compile error
+(`compile.InputsOf`): a Go function takes one number of arguments. This
+constraint is the Go glue's own; csdfbmc.python_glue calls a Python
+function with any number of them. An
+input function is pure and deterministic, as an atom is.
+
+### TypeValues
+
+`spec.TypeValues("T")` is the tuple of the values of the type T of the
+checks module's `Types`, as the walk enumerates them (its sample, where
+`Types` gives one), as `type_values("T")` of csdfbmc.python_glue is. A
+function of the definitions, an input function or an atom, calls it to
+enumerate a type the definitions cannot import: the definitions are
+imported by the checks module, not the reverse. An input function giving
+a field each value of `Prio`:
+
+```go
+func Jobs(n, load *value.Value) *value.Value {
+	return Each(TypeValues("Prio"), func(p *value.Value) *value.Value { return Tup(Add(n, Int(1)), p) })
+}
+```
+
+A process walks one checks module: the executable the compiler builds is
+compiled from one, and so is a worker running it. The walk
+(`inprocess.Walk`, `inprocess.Candidates`) gives spec the types of that
+module once per process (`spec.UseTypes` of `checks.Module.TypeValues`)
+before it calls any function of the definitions; a walk of a module of
+other `TYPES` in the same process is an error (`inprocess.ErrAnotherModule`).
+So a function of the definitions calls `TypeValues("T")` with the name
+alone, as `type_values("T")` is called in Python, and takes no argument
+carrying the types: the call reads the same in both glues. The errors
+it raises are those of docs/NEXT_STATE_FUNCTIONS.md (Decision).
 
 
 The checks module
@@ -348,6 +465,9 @@ The compiler (package csdf/bmc/compile) reads:
   atom when it has an argument after the step, a guard atom when it has
   none. An atom ENVIRONMENT declares (ENVIRONMENT above) is not
   compiled;
+- every input function of the diagram (`compile.InputsOf`), once, with
+  how many inputs it is given and the source position of the first edge
+  it is on;
 - the directory of the definitions and the directory of the checks module,
   the Go files of each but its tests.
 
@@ -388,11 +508,20 @@ type Guard func(args []*value.Value) (bool, error)
 type Post func(before []*value.Value) ([][]*value.Value, error)
 ```
 
+and, by the name of each input function, an adapter of a call of it,
+preceded by a `//line` directive naming the first edge it is on:
+
+```go
+type Input func(ins []*value.Value) ([][]*value.Value, error)
+```
+
 An adapter calls the atom's function with the slice of arguments, and,
 for a post, lists the values it allows in the order of the primed
-arguments (`inprocess.Allowed`). It recovers every panic of the call
+arguments (`inprocess.Allowed`), for an input function its valuations
+(`inprocess.Valuations`). It recovers every panic of the call
 (`spec.CatchAll`), an `*spec.Error` or a panic of Go itself, and gives it
-back as an error naming the atom and its source position.
+back as an error naming the atom, or the input function, and its source
+position.
 
 `main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table,
 an `inprocess.Module` of `module.Module()`, `module.CsdfSources()` and `module.CsdfDefsSources()`,
@@ -410,13 +539,15 @@ which reads the arguments and prints what
 | `Apply(fn, values)` | `Module.Apply`: `Environment[fn]`'s `Apply` of the values |
 | `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
 | `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |
+| `Inputs(function, values)` | the input adapter of the function's name, of each list of values |
 
 With `--symmetry`, the walk asks `inprocess.Parsed.AtomTellsApart` (of `inprocess.Module.Parse`, which parses the files once) of the atoms
 and `inprocess.Parsed.TellsApart` of the files of the checks module (SYMMETRIC
 above), as `explore.Symmetry`.
 
 An atom with no entry in its table is an error
-(`inprocess.MissingAtomError`): the executable was compiled from other
+(`inprocess.MissingAtomError`), as is an input function
+(`inprocess.MissingInputError`): the executable was compiled from other
 atoms. `explore.Cached` keeps what the side answered, as for any side.
 
 `go build` runs in `gen/` with the environment
@@ -455,17 +586,18 @@ looks built. `compile.Builder.Build` gives the executable's path.
 The executable takes the arguments of csdfbmc it supports:
 
 ```
-csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--symmetry]
+csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--symmetry] [--stats]
 ```
 
 and walks with the compiled side, reduced by `--cone`, `--por` and
 `--symmetry` as csdfbmc reduces it. It prints the states, the reductions, the variables
 the cone of influence leaves out, the deadlocks, the states the bound was
 reached at and the broken invariants as csdfbmc prints them, one per
-shape with a count, or each with `--all`; with `--json`, csdfbmc's JSON
-of them: `states`, `truncated`, `bound`, `deadlocks`, `bound_reached`,
-`violations`, each finding with its `at` and `trace`, `left_out` and
-`reductions`. It does not say why a deadlock is stuck,
+shape with a count, or each with `--all`, and with `--stats` what each
+edge took, the same counts csdfbmc `--stats` prints; with `--json`,
+csdfbmc's JSON of them: `states`, `truncated`, `bound`, `deadlocks`,
+`bound_reached`, `violations`, each finding with its `at` and `trace`,
+`left_out`, `reductions` and, with `--stats`, `stats`. It does not say why a deadlock is stuck,
 nor give the replay of a finding. Its exit status is csdfbmc's: 0, 1 when
 it found a deadlock or a broken invariant, 2 when it could not walk.
 
