@@ -26,9 +26,9 @@ func TestWithProverRunsTheReferenceProofGlueAsAModule(t *testing.T) {
 
 	// Execute
 	var got obligationir.Definitions
-	err := tools.WithProver(o, target.NameLean, spy.New(), func(define target.Definer) error {
+	err := tools.WithProver(o, target.NameLean, spy.New(), func(p tools.Prover) error {
 		var err error
-		got, err = define.Definitions([]obligationir.Symbol{atom}, target.NameLean)
+		got, err = p.Define.Definitions([]obligationir.Symbol{atom}, target.NameLean)
 		return err
 	})
 
@@ -104,7 +104,7 @@ func TestWithProverRefusesAGlueItCannotUse(t *testing.T) {
 			o := tools.ProverOptions{GlueOptions: tools.GlueOptions{Line: tc.Line}}
 
 			// Execute
-			err := tools.WithProver(o, tc.Target, cli.SpyProcInout().New(), func(target.Definer) error { ran = true; return nil })
+			err := tools.WithProver(o, tc.Target, cli.SpyProcInout().New(), func(tools.Prover) error { ran = true; return nil })
 
 			// Assert
 			var exit *tools.ExitStatusError
@@ -132,9 +132,9 @@ func TestWithProverAsksTheGlueOrNothing(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Execute
 			var got *string
-			err := tools.WithProver(tc.Options, target.NameLean, cli.SpyProcInout().New(), func(define target.Definer) error {
+			err := tools.WithProver(tc.Options, target.NameLean, cli.SpyProcInout().New(), func(p tools.Prover) error {
 				var err error
-				defs, err := define.Definitions([]obligationir.Symbol{{Name: "type_Nat", Text: "Nat", Arity: 1, Pred: true, Kind: obligationir.KindType}}, target.NameLean)
+				defs, err := p.Define.Definitions([]obligationir.Symbol{{Name: "type_Nat", Text: "Nat", Arity: 1, Pred: true, Kind: obligationir.KindType}}, target.NameLean)
 				if def, ok := defs["type_Nat"]; ok {
 					got = &def.Text
 				}

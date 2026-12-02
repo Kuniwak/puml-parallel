@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/target"
 )
 
@@ -52,14 +53,23 @@ func ValidateProverOptions(o ProverOptions, t target.Name) error {
 
 func (o ProverOptions) named() bool { return o.Line != "" || o.Module != "" }
 
-// WithProver runs f with the definer of the proof glue o names, then stops
-// the glue; with no glue named, the definer is target.NoDefinitions. A glue
+// Prover is what an obligation tool reads and writes through the proof glue
+// it is given: Define the definitions of the environment, and Lift how it
+// reads the markers of a diagram's clauses.
+type Prover struct {
+	Define target.Definer
+	Lift   coreio.Lift
+}
+
+// WithProver runs f with the proof glue o names, then stops the glue; with
+// no glue named, the definer is target.NoDefinitions and no marker is
+// lifted (coreio.NoLift). A glue
 // that cannot start, that does not provide proof or that reads another
 // prover than t is refused with exit status 2 before f runs, and an error
 // stopping the glue is f's too.
-func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(target.Definer) error) error {
+func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Prover) error) error {
 	if !o.named() {
-		return f(target.NoDefinitions)
+		return f(Prover{Define: target.NoDefinitions, Lift: coreio.NoLift})
 	}
 	g := o.GlueOptions
 	g.LineFlag, g.ModuleFlag = "-prover", "-prover-module"
@@ -76,5 +86,5 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(tar
 	if err != nil {
 		return &ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
 	}
-	return errors.Join(f(target.AskEach(c.Define)), c.Close())
+	return errors.Join(f(Prover{Define: target.AskEach(c.Define), Lift: coreio.NoLift}), c.Close())
 }

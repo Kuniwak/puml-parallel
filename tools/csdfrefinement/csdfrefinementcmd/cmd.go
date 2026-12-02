@@ -20,21 +20,20 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		spec, err := coreio.ReadBytes(opts.Spec, coreio.NoLift)
-		if err != nil {
-			return fmt.Errorf("csdfrefinementcmd.NewMainFunc: spec: %w", err)
-		}
-		impl, err := coreio.ReadBytes(opts.Impl, coreio.NoLift)
-		if err != nil {
-			return fmt.Errorf("csdfrefinementcmd.NewMainFunc: impl: %w", err)
-		}
-
 		// Compile the proof obligation to the selected target and exit 0. Whether
 		// the refinement holds depends on the environment - the atoms, functions
 		// and types - which this tool does not interpret, so it never decides the
 		// verdict via exit status.
-		return tools.WithProver(opts.Prover, opts.Target, inout, func(define target.Definer) error {
-			if err := target.CompileDiagrams(inout.Stdout, opts.Mode, spec, impl, opts.Target, define); err != nil {
+		return tools.WithProver(opts.Prover, opts.Target, inout, func(p tools.Prover) error {
+			spec, err := coreio.ReadBytes(opts.Spec, p.Lift)
+			if err != nil {
+				return fmt.Errorf("csdfrefinementcmd.NewMainFunc: spec: %w", err)
+			}
+			impl, err := coreio.ReadBytes(opts.Impl, p.Lift)
+			if err != nil {
+				return fmt.Errorf("csdfrefinementcmd.NewMainFunc: impl: %w", err)
+			}
+			if err := target.CompileDiagrams(inout.Stdout, opts.Mode, spec, impl, opts.Target, p.Define); err != nil {
 				return fmt.Errorf("csdfrefinementcmd.NewMainFunc: %w", err)
 			}
 			return nil

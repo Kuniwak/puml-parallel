@@ -20,15 +20,15 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		diagram, err := coreio.ReadBytes(opts.Bytes, coreio.NoLift)
-		if err != nil {
-			return fmt.Errorf("csdflivelockfreecmd.NewMainFunc: %w", err)
-		}
 		// Compile the proof obligation to the selected target and exit 0. Livelock
 		// freedom depends on the environment - the atoms, functions and types - which
 		// this tool does not interpret, so it never decides the verdict via exit status.
-		return tools.WithProver(opts.Prover, opts.Target, inout, func(define target.Definer) error {
-			if err := target.CompileDiagram(inout.Stdout, diagram, opts.Target, define); err != nil {
+		return tools.WithProver(opts.Prover, opts.Target, inout, func(p tools.Prover) error {
+			diagram, err := coreio.ReadBytes(opts.Bytes, p.Lift)
+			if err != nil {
+				return fmt.Errorf("csdflivelockfreecmd.NewMainFunc: %w", err)
+			}
+			if err := target.CompileDiagram(inout.Stdout, diagram, opts.Target, p.Define); err != nil {
 				return fmt.Errorf("csdflivelockfreecmd.NewMainFunc: %w", err)
 			}
 			return nil
