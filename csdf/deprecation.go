@@ -27,7 +27,7 @@ type DeprecatedUse struct {
 func DeprecatedUses(tree *SyntaxTree) []DeprecatedUse {
 	var uses []DeprecatedUse
 	for _, c := range Clauses(tree.Body) {
-		uses = append(uses, ClauseDeprecatedUses(c)...)
+		uses = append(uses, ClauseDeprecatedUses(c.Clause)...)
 	}
 	return uses
 }
@@ -73,29 +73,35 @@ func HoldsEscapedToolPrefix(text string) bool {
 	return false
 }
 
+// WrittenClause is a clause as written and whether it is a post, not a
+// guard.
+type WrittenClause struct {
+	Clause *ClauseSyntax
+	Post   bool
+}
+
 // Clauses are the clauses written in body, its states' and notes' bodies
 // included, in the order they are written.
-func Clauses(body []Element) []*ClauseSyntax {
-	var out []*ClauseSyntax
-	add := func(cs ...*ClauseSyntax) {
-		for _, c := range cs {
-			if c != nil {
-				out = append(out, c)
-			}
+func Clauses(body []Element) []WrittenClause {
+	var out []WrittenClause
+	add := func(post bool, c *ClauseSyntax) {
+		if c != nil {
+			out = append(out, WrittenClause{Clause: c, Post: post})
 		}
 	}
 	for _, e := range body {
 		switch e := e.(type) {
 		case *StartEdgeSyntax:
-			add(e.Post)
+			add(true, e.Post)
 		case *EdgeSyntax:
-			add(e.Guard, e.Post)
+			add(false, e.Guard)
+			add(true, e.Post)
 		case *EndEdgeSyntax:
-			add(e.Guard)
+			add(false, e.Guard)
 		case *SyncSyntax:
-			add(e.Guard)
+			add(false, e.Guard)
 		case *ConstrainSyntax:
-			add(e.Guard)
+			add(false, e.Guard)
 		case *StateSyntax:
 			out = append(out, Clauses(e.Body)...)
 		case *NoteSyntax:
