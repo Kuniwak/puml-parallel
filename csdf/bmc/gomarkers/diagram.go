@@ -24,7 +24,7 @@ import (
 // recording no language, a marker whose rendering does not lift back to
 // it (Soundness), and a marker of a construct no builtin reads yet.
 func Lifted(diagram []byte) ([]byte, error) {
-	doc, err := decode(diagram)
+	doc, err := core.ReadDiagramDoc(diagram)
 	if err != nil {
 		return nil, fmt.Errorf("gomarkers.Lifted: %w", err)
 	}
@@ -32,8 +32,12 @@ func Lifted(diagram []byte) ([]byte, error) {
 		return nil, fmt.Errorf("gomarkers.Lifted: the diagram records the language %s %s, but the Go glue reads %s, marker version %s",
 			l.Name, l.Version, Language, Markers)
 	}
-	lift := &diagramLifter{recorded: doc.Language != nil, avoid: freeNames(doc)}
-	changed, err := eachClause(&doc, lift.clause)
+	avoid, err := freeNames(doc)
+	if err != nil {
+		return nil, fmt.Errorf("gomarkers.Lifted: %w", err)
+	}
+	lift := &diagramLifter{recorded: doc.Language != nil, avoid: avoid}
+	changed, err := core.RewriteClauses(&doc, lift.clause)
 	if err != nil {
 		return nil, fmt.Errorf("gomarkers.Lifted: %w", err)
 	}
@@ -47,16 +51,34 @@ func Lifted(diagram []byte) ([]byte, error) {
 	return out, nil
 }
 
+// Diagram is the diagram of data, as csdfpromote -format json prints it,
+// its markers lifted (Lifted): the one way the Go glue's walk reads a
+// diagram.
+func Diagram(data []byte) (*core.Diagram, error) {
+	lifted, err := Lifted(data)
+	if err != nil {
+		return nil, fmt.Errorf("gomarkers.Diagram: %w", err)
+	}
+	d, err := core.UnmarshalDiagram(lifted)
+	if err != nil {
+		return nil, fmt.Errorf("gomarkers.Diagram: %w", err)
+	}
+	return d, nil
+}
+
 // Marked is diagram, as csdfpromote -format json prints it, with every
 // builtin and ∃ of its clauses spelled as a marker atom of the Go glue,
 // recording the Go glue's language: what Lifted reads back as diagram.
 func Marked(diagram []byte) ([]byte, error) {
-	doc, err := decode(diagram)
+	doc, err := core.ReadDiagramDoc(diagram)
 	if err != nil {
 		return nil, fmt.Errorf("gomarkers.Marked: %w", err)
 	}
-	mark := &marker{avoid: freeNames(doc)}
-	if _, err := eachClause(&doc, mark.clause); err != nil {
+	avoid, err := freeNames(doc)
+	if err != nil {
+		return nil, fmt.Errorf("gomarkers.Marked: %w", err)
+	}
+	if _, err := core.RewriteClauses(&doc, (&marker{avoid: avoid}).clause); err != nil {
 		return nil, fmt.Errorf("gomarkers.Marked: %w", err)
 	}
 	doc.Language = &core.Language{Name: Language, Version: Markers}
@@ -67,83 +89,20 @@ func Marked(diagram []byte) ([]byte, error) {
 	return out, nil
 }
 
-func decode(diagram []byte) (core.DiagramDoc, error) {
-	d := json.NewDecoder(bytes.NewReader(diagram))
-	d.DisallowUnknownFields()
-	var doc core.DiagramDoc
-	if err := d.Decode(&doc); err != nil {
-		return core.DiagramDoc{}, err
-	}
-	return doc, nil
-}
-
-// eachClause replaces each clause of doc by what rewrite makes of it,
-// re-encoding only the clauses rewrite says it changed; changed says
-// whether any is.
-func eachClause(doc *core.DiagramDoc, rewrite func(clause.And) (clause.And, bool, error)) (bool, error) {
-	changedAny := false
-	one := func(docs *[]core.FormulaDoc, where string) error {
-		f, err := core.FormulaOfDocs(*docs)
-		if err != nil {
-			return fmt.Errorf("%s: %w", where, err)
-		}
-		g, changed, err := rewrite(f)
-		if err != nil {
-			return fmt.Errorf("%s: %w", where, err)
-		}
-		if !changed {
-			return nil
-		}
-		out, err := core.FormulaDocOf(g)
-		if err != nil {
-			return fmt.Errorf("%s: %w", where, err)
-		}
-		*docs, changedAny = out, true
-		return nil
-	}
-	if err := one(&doc.InitPost, "the start edge"); err != nil {
-		return false, err
-	}
-	for i := range doc.Edges {
-		e := &doc.Edges[i]
-		where := fmt.Sprintf("%s --> %s : %s (line %d)", e.Src, e.Dst, e.Label, e.Line)
-		if err := one(&e.Guard, where); err != nil {
-			return false, err
-		}
-		if err := one(&e.Post, where); err != nil {
-			return false, err
-		}
-	}
-	for i := range doc.Ends {
-		if err := one(&doc.Ends[i].Guard, "the end edge from "+doc.Ends[i].Src); err != nil {
-			return false, err
-		}
-	}
-	return changedAny, nil
-}
-
 // freeNames are the names of the variables the clauses of doc read, which
 // a variable bound while lifting or marking avoids.
-func freeNames(doc core.DiagramDoc) map[string]bool {
+func freeNames(doc core.DiagramDoc) (map[string]bool, error) {
+	clauses, err := doc.Clauses()
+	if err != nil {
+		return nil, err
+	}
 	avoid := map[string]bool{}
-	add := func(docs []core.FormulaDoc) {
-		f, err := core.FormulaOfDocs(docs)
-		if err != nil {
-			return // eachClause reports it
-		}
+	for _, f := range clauses {
 		for _, v := range clause.FreeVars(f) {
 			avoid[v.Name] = true
 		}
 	}
-	add(doc.InitPost)
-	for _, e := range doc.Edges {
-		add(e.Guard)
-		add(e.Post)
-	}
-	for _, e := range doc.Ends {
-		add(e.Guard)
-	}
-	return avoid
+	return avoid, nil
 }
 
 // fresh is a name avoid does not hold, then held by it.
