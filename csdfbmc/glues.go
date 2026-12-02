@@ -63,6 +63,9 @@ type RenderingGlue struct {
 	Command GlueCommand
 }
 
+// Given says whether r names a glue.
+func (r RenderingGlue) Given() bool { return r.Go || r.Command.Given() }
+
 // Composing is how a tool composes through the glue r names, started as
 // StartGlue starts it, or without a glue when r names none; close ends the
 // glue.

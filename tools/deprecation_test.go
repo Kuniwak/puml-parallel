@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
+	"github.com/Kuniwak/puml-parallel/v11/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v11/tools/csdfparse/csdfparsecmd"
 )
 
@@ -61,5 +62,36 @@ func TestReadingTheBuiltinSyntaxWarnsOncePerConstruct(t *testing.T) {
 	}
 	if n := strings.Count(stderr, "Warning: "); n != 4 {
 		t.Errorf("want 4 warnings, got %d:\n%s", n, stderr)
+	}
+}
+
+// A composing tool started without a glue warns that a later major release
+// requires one, and composes as before; given one, it does not warn.
+func TestComposingWithoutAGlueWarns(t *testing.T) {
+	tests := map[string]struct {
+		args []string
+		want bool
+	}{
+		"without a glue (representative value)":   {args: []string{"-channels", "a"}, want: true},
+		"with the Go glue (representative value)": {args: []string{"-channels", "a", "-evaluator-go"}, want: false},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			spy := cli.SpyProcInout()
+			spy.Stdin = strings.NewReader("@startuml\nstate \"A\" as a\n[*] --> a\na --> a : a\n@enduml\n")
+
+			// Execute
+			exit := tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc())(tt.args, spy.New())
+
+			// Assert
+			if exit != 0 {
+				t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
+			}
+			want := "Warning: composing without a glue is deprecated"
+			if got := strings.Contains(spy.Stderr.String(), want); got != tt.want {
+				t.Errorf("want %q in stderr %v, got %q", want, tt.want, spy.Stderr.String())
+			}
+		})
 	}
 }
