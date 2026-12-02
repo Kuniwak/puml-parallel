@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
 )
 
 // ProverOptions name the proof glue an obligation tool asks for the
@@ -25,7 +26,11 @@ that proof glue for the definition of each atom, function and type of the
 environment with the define request, and writes the definition it gives in
 place of the declaration's TODO(csdf) marker and declaration; one the glue
 answers null for stays declared. The glue has to provide proof and read the
-target's language.
+target's language. A glue providing rendering too, such as csdfbmc.prover_glue,
+lifts the markers of a diagram written in the prover's language
+(CSDF-LANGUAGE isabelle or lean), applications of the skeleton's csdf_*
+constants, into the constructs the @ builtins give, so the obligation is that
+of the same diagram written with them; a marker it cannot lift exits 2.
 `
 
 // DeclareProverOptions declares -prover, -prover-module and -python on
@@ -63,10 +68,12 @@ type Prover struct {
 
 // WithProver runs f with the proof glue o names, then stops the glue; with
 // no glue named, the definer is target.NoDefinitions and no marker is
-// lifted (coreio.NoLift). A glue
-// that cannot start, that does not provide proof or that reads another
-// prover than t is refused with exit status 2 before f runs, and an error
-// stopping the glue is f's too.
+// lifted (coreio.NoLift). A glue providing rendering lifts the markers of
+// a diagram written in the prover's language (docs/NO_BUILTIN_SYNTAX.md,
+// Proof glues); one providing none lifts none. A glue that cannot start,
+// that does not provide proof or that reads another prover than t is
+// refused with exit status 2 before f runs; a marker it cannot lift is
+// refused with exit status 2 too; and an error stopping the glue is f's too.
 func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Prover) error) error {
 	if !o.named() {
 		return f(Prover{Define: target.NoDefinitions, Lift: coreio.NoLift})
@@ -86,5 +93,17 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 	if err != nil {
 		return &ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
 	}
-	return errors.Join(f(Prover{Define: target.AskEach(c.Define), Lift: coreio.NoLift}), c.Close())
+	lift := coreio.NoLift
+	if c.Provides("rendering") {
+		r, err := c.Rendering()
+		if err != nil {
+			return &ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
+		}
+		lift = rendering.LiftWith(r)
+	}
+	err = f(Prover{Define: target.AskEach(c.Define), Lift: lift})
+	if rerr := (*rendering.Error)(nil); errors.As(err, &rerr) {
+		err = &ExitStatusError{Status: 2, Message: err.Error()}
+	}
+	return errors.Join(err, c.Close())
 }

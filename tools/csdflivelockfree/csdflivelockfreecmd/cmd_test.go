@@ -3,6 +3,7 @@ package csdflivelockfreecmd
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -113,6 +114,54 @@ func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	want := "\ndefinition atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n"
 	if !strings.Contains(spy.Stdout.String(), want) {
 		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+	}
+}
+
+// TestNewMainFuncReadsTheProversMarkersAsTheBuiltins holds a diagram
+// written in a prover's language, its constructs applications of the
+// skeleton's csdf_* constants, to the obligation of the same diagram
+// written with the @ builtins: the proof glue lifts its markers into the
+// same clauses (docs/NO_BUILTIN_SYNTAX.md, Proof glues).
+func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	for _, name := range []string{"builtins", "map", "literals"} {
+		for _, prover := range []string{"isabelle", "lean"} {
+			t.Run(name+" in "+prover, func(t *testing.T) {
+				// Setup
+				args := []string{"-target", prover, "-prover-module", "csdfbmc.prover_glue " + prover}
+
+				// Execute
+				wantStatus, wantSpy := run("", append(args, formula(name+".puml")))
+				gotStatus, gotSpy := run("", append(args, filepath.Join("testdata", "prover", name+"_"+prover+".puml")))
+
+				// Assert
+				if wantStatus != 0 || gotStatus != 0 {
+					t.Fatalf("want exit 0 of both, got %d (stderr: %s) and %d (stderr: %s)", wantStatus, wantSpy.Stderr.String(), gotStatus, gotSpy.Stderr.String())
+				}
+				if diff := cmp.Diff(wantSpy.Stdout.String(), gotSpy.Stdout.String()); diff != "" {
+					t.Error(diff)
+				}
+			})
+		}
+	}
+}
+
+// TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift holds a reserved
+// csdf_ constant of no construct to exit 2.
+func TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 1\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n@enduml\n"
+
+	// Execute
+	exitStatus, spy := run(stdin, []string{"-target", "isabelle", "-prover-module", "csdfbmc.prover_glue isabelle"})
+
+	// Assert
+	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "csdf_nothing") {
+		t.Errorf("want exit 2 naming csdf_nothing, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
 	}
 }
 

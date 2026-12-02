@@ -1,0 +1,8 @@
+@startuml
+' CSDF-LANGUAGE isabelle 1
+state "a" as a
+a : n ; n
+a : r ; r
+[*] --> a : csdf_eq $n' (ValInt 0) ∧ csdf_eq $r' (ValDict [(''xs'', ValArray [ValFloat False 3 (-1), ValBool True, ValInt (-3)]), ([CHR 0xE5, CHR 0x90, CHR 0x8D, CHR 0xE5, CHR 0x89, CHR 0x8D], ValString ''a"b'')])
+a --> a : tau ; csdf_ne $n (ValFloat False 1 0) ∧ csdf_ne $r (ValArray [ValFloat False 3602879701896397 (-55), ValFloat False 1 (-1074), ValFloat True 8406091369059075 945, ValString '''', ValBool False, ValDict []]) ; csdf_eq $n' (ValInt (-12345678901234567890)) ∧ csdf_eq $r' $r
+@enduml
