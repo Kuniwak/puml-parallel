@@ -28,7 +28,7 @@ func ReadDiagramDoc(raw []byte) (DiagramDoc, error) {
 // glue's marker binds (docs/NO_BUILTIN_SYNTAX.md, Binders).
 func (doc DiagramDoc) Clauses() ([]clause.And, error) {
 	var out []clause.And
-	_, err := RewriteClauses(&doc, func(f clause.And) (clause.And, bool, error) {
+	_, err := RewriteClauses(&doc, func(f clause.And, _ Role) (clause.And, bool, error) {
 		out = append(out, f)
 		return f, false, nil
 	})
@@ -38,16 +38,26 @@ func (doc DiagramDoc) Clauses() ([]clause.And, error) {
 	return out, nil
 }
 
+// Role is where a clause stands: a guard or a post.
+type Role string
+
+// The roles of a clause, as the evaluator protocol names them.
+const (
+	RoleGuard Role = "guard"
+	RolePost  Role = "post"
+)
+
 // RewriteClauses replaces each clause of doc, in the order of Clauses, by
-// what rewrite makes of it, writing back only the clauses rewrite says it
-// changed; changed says whether any is. An error names the clause.
-func RewriteClauses(doc *DiagramDoc, rewrite func(clause.And) (clause.And, bool, error)) (changed bool, err error) {
-	one := func(docs *[]FormulaDoc, where string) error {
+// what rewrite makes of it and its role, writing back only the clauses
+// rewrite says it changed; changed says whether any is. An error names the
+// clause.
+func RewriteClauses(doc *DiagramDoc, rewrite func(clause.And, Role) (clause.And, bool, error)) (changed bool, err error) {
+	one := func(docs *[]FormulaDoc, role Role, where string) error {
 		f, err := FormulaOfDocs(*docs)
 		if err != nil {
 			return fmt.Errorf("%s: %w", where, err)
 		}
-		g, ch, err := rewrite(f)
+		g, ch, err := rewrite(f, role)
 		if err != nil {
 			return fmt.Errorf("%s: %w", where, err)
 		}
@@ -61,21 +71,21 @@ func RewriteClauses(doc *DiagramDoc, rewrite func(clause.And) (clause.And, bool,
 		*docs, changed = out, true
 		return nil
 	}
-	if err := one(&doc.InitPost, "the start edge"); err != nil {
+	if err := one(&doc.InitPost, RolePost, "the start edge"); err != nil {
 		return false, err
 	}
 	for i := range doc.Edges {
 		e := &doc.Edges[i]
 		where := fmt.Sprintf("%s --> %s : %s (line %d)", e.Src, e.Dst, e.Label, e.Line)
-		if err := one(&e.Guard, where); err != nil {
+		if err := one(&e.Guard, RoleGuard, where); err != nil {
 			return false, err
 		}
-		if err := one(&e.Post, where); err != nil {
+		if err := one(&e.Post, RolePost, where); err != nil {
 			return false, err
 		}
 	}
 	for i := range doc.Ends {
-		if err := one(&doc.Ends[i].Guard, "the end edge from "+doc.Ends[i].Src); err != nil {
+		if err := one(&doc.Ends[i].Guard, RoleGuard, "the end edge from "+doc.Ends[i].Src); err != nil {
 			return false, err
 		}
 	}

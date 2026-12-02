@@ -1,0 +1,690 @@
+// Package rendering reads and writes the constructs of a diagram's clauses
+// through a glue's rendering (docs/NO_BUILTIN_SYNTAX.md): Lift reads an
+// atom holding a marker as the conjuncts the builtins of the same
+// constructs give, and Mark spells every builtin and ∃ as a marker atom.
+// The glue is any that renders and lifts FORMs: the Go glue's static table
+// in-process, or a glue of the evaluator protocol.
+package rendering
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"slices"
+	"strconv"
+
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+)
+
+// Form is a FORM of render and lift, its literals plain JSON values.
+type Form = map[string]any
+
+// Glue is the rendering of a glue: the language and marker version it
+// renders, Render spelling a FORM as an atom whose arguments are primed as
+// primed says, and Lift reading an atom as the FORM its markers spell, ok
+// false when it holds none.
+type Glue interface {
+	Language() core.Language
+	Render(form Form, role core.Role, primed []bool) (clause.AtomWire, error)
+	Lift(atom clause.AtomWire, role core.Role) (form Form, ok bool, err error)
+}
+
+// Equal says whether the forms a and b are the same JSON.
+func Equal(a, b any) bool {
+	na, err := normal(a)
+	if err != nil {
+		return false
+	}
+	nb, err := normal(b)
+	if err != nil {
+		return false
+	}
+	return reflect.DeepEqual(na, nb)
+}
+
+func normal(x any) (any, error) {
+	data, err := json.Marshal(x)
+	if err != nil {
+		return nil, err
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.UseNumber()
+	var out any
+	if err := d.Decode(&out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// Index is the index of an argument i, a FORM's INDEX.
+func Index(i any) (int, error) {
+	var n int
+	switch i := i.(type) {
+	case int:
+		n = i
+	case float64:
+		if i != float64(int(i)) {
+			return 0, fmt.Errorf("%v is not the index of an argument", i)
+		}
+		n = int(i)
+	case json.Number:
+		m, err := strconv.Atoi(string(i))
+		if err != nil {
+			return 0, fmt.Errorf("%v is not the index of an argument", i)
+		}
+		n = m
+	default:
+		return 0, fmt.Errorf("%v is not the index of an argument", i)
+	}
+	if n < 0 {
+		return 0, fmt.Errorf("%d is not the index of an argument", n)
+	}
+	return n, nil
+}
+
+// Lifted is diagram, as csdfpromote -format json prints it, with every atom
+// holding a marker read through g as the conjuncts the builtins of the same
+// constructs give (docs/NO_BUILTIN_SYNTAX.md, Analyses). An atom holding no
+// marker stays an opaque atom; a diagram holding no marker is given back as
+// it is.
+//
+// A diagram recording a language other than g's is an error; so is one
+// holding a marker but recording no language, a marker whose rendering
+// does not lift back to it (Soundness), and a marker of a construct no
+// builtin reads yet.
+func Lifted(diagram []byte, g Glue) ([]byte, error) {
+	doc, err := core.ReadDiagramDoc(diagram)
+	if err != nil {
+		return nil, fmt.Errorf("rendering.Lifted: %w", err)
+	}
+	if err := Recorded(doc.Language, g); err != nil {
+		return nil, fmt.Errorf("rendering.Lifted: %w", err)
+	}
+	avoid, err := freeNames(doc)
+	if err != nil {
+		return nil, fmt.Errorf("rendering.Lifted: %w", err)
+	}
+	lift := &lifter{glue: g, recorded: doc.Language != nil, avoid: avoid}
+	changed, err := core.RewriteClauses(&doc, lift.clause)
+	if err != nil {
+		return nil, fmt.Errorf("rendering.Lifted: %w", err)
+	}
+	if !changed {
+		return diagram, nil
+	}
+	out, err := json.Marshal(doc)
+	if err != nil {
+		return nil, fmt.Errorf("rendering.Lifted: %w", err)
+	}
+	return out, nil
+}
+
+// Recorded refuses a language l recorded by a diagram that is not g's;
+// nil, recording none, is read with any glue.
+func Recorded(l *core.Language, g Glue) error {
+	if want := g.Language(); l != nil && *l != want {
+		return fmt.Errorf("the diagram records the language %s %s, but the %s glue reads %s, marker version %s", l.Name, l.Version, want.Name, want.Name, want.Version)
+	}
+	return nil
+}
+
+// Marked is diagram, as csdfpromote -format json prints it, with every
+// builtin and ∃ of its clauses spelled as a marker atom by g, recording
+// g's language: what Lifted reads back as diagram.
+func Marked(diagram []byte, g Glue) ([]byte, error) {
+	doc, err := core.ReadDiagramDoc(diagram)
+	if err != nil {
+		return nil, fmt.Errorf("rendering.Marked: %w", err)
+	}
+	avoid, err := freeNames(doc)
+	if err != nil {
+		return nil, fmt.Errorf("rendering.Marked: %w", err)
+	}
+	if _, err := core.RewriteClauses(&doc, (&marker{glue: g, avoid: avoid}).clause); err != nil {
+		return nil, fmt.Errorf("rendering.Marked: %w", err)
+	}
+	l := g.Language()
+	doc.Language = &l
+	out, err := json.Marshal(doc)
+	if err != nil {
+		return nil, fmt.Errorf("rendering.Marked: %w", err)
+	}
+	return out, nil
+}
+
+// freeNames are the names of the variables the clauses of doc read, which
+// a variable bound while lifting or marking avoids.
+func freeNames(doc core.DiagramDoc) (map[string]bool, error) {
+	clauses, err := doc.Clauses()
+	if err != nil {
+		return nil, err
+	}
+	avoid := map[string]bool{}
+	for _, f := range clauses {
+		for _, v := range clause.FreeVars(f) {
+			avoid[v.Name] = true
+		}
+	}
+	return avoid, nil
+}
+
+// fresh is a name avoid does not hold, then held by it.
+func fresh(avoid map[string]bool) clause.Free {
+	name := clause.Fresh(avoid, "csdf_bound")
+	avoid[name] = true
+	return clause.Free{Name: name}
+}
+
+// -- lift ---------------------------------------------------------------------
+
+type lifter struct {
+	glue     Glue
+	recorded bool
+	avoid    map[string]bool
+}
+
+func (l *lifter) clause(f clause.And, role core.Role) (clause.And, bool, error) {
+	out := clause.And{}
+	changed := false
+	for _, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case clause.Atom:
+			cs, lifted, err := l.atom(c, role)
+			if err != nil {
+				return clause.And{}, false, err
+			}
+			out.Conjuncts = append(out.Conjuncts, cs...)
+			changed = changed || lifted
+		case clause.Exists:
+			v := fresh(l.avoid)
+			body, err := clause.Open(c, v)
+			if err != nil {
+				return clause.And{}, false, err
+			}
+			lifted, ch, err := l.clause(body, role)
+			if err != nil {
+				return clause.And{}, false, err
+			}
+			if !ch {
+				out.Conjuncts = append(out.Conjuncts, c)
+				continue
+			}
+			e, err := clause.Close(lifted, v, c.Type)
+			if err != nil {
+				return clause.And{}, false, err
+			}
+			out.Conjuncts = append(out.Conjuncts, e)
+			changed = true
+		default:
+			out.Conjuncts = append(out.Conjuncts, c)
+		}
+	}
+	return out, changed, nil
+}
+
+// atom is the conjuncts the atom a is: those its marker spells, lifted
+// true, or a itself.
+func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, error) {
+	w, terms, err := clause.Wire(a)
+	if err != nil {
+		return nil, false, err
+	}
+	form, ok, err := l.glue.Lift(w, role)
+	if err != nil {
+		return nil, false, err
+	}
+	if !ok {
+		return []clause.Formula{a}, false, nil
+	}
+	shown := strconv.Quote(shownAtom(w))
+	lang := l.glue.Language()
+	if !l.recorded {
+		return nil, false, fmt.Errorf("the atom %s holds a marker, but the diagram records no language; record ' CSDF-LANGUAGE %s %s", shown, lang.Name, lang.Version)
+	}
+	back, err := l.glue.Render(form, role, w.Primed)
+	if err != nil {
+		return nil, false, fmt.Errorf("the atom %s: the %s glue cannot render what it lifts: %w", shown, lang.Name, err)
+	}
+	back.Primed = w.Primed
+	if again, ok, err := l.glue.Lift(back, role); err != nil || !ok || !Equal(again, form) {
+		return nil, false, fmt.Errorf("the %s glue lifts the atom %s as %v, but lifts its own rendering of that, %q, otherwise: the glue is wrong", lang.Name, shown, form, shownAtom(back))
+	}
+	cs, err := (&conjuncts{terms: terms, shown: shown}).of(form)
+	if err != nil {
+		return nil, false, err
+	}
+	return cs, true, nil
+}
+
+// shownAtom is the atom w as a message shows it, each hole $N by the
+// argument N it reads.
+func shownAtom(w clause.AtomWire) string {
+	s := w.Text[0]
+	for i, h := range w.Holes {
+		s += "$" + strconv.Itoa(h) + w.Text[i+1]
+	}
+	return s
+}
+
+// conjuncts are the conjuncts of a form lifted of the atom shown, whose
+// arguments are terms.
+type conjuncts struct {
+	terms []clause.Term
+	shown string
+}
+
+// builtinOps are the constructs a builtin of the same name gives, by their
+// arguments.
+var builtinOps = []string{"eq", "ne", "in", "notin", "update", "frame", "empty"}
+
+func (c *conjuncts) of(form any) ([]clause.Formula, error) {
+	name, args, err := onlyKey(form)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case name == "and":
+		fs, err := list(args)
+		if err != nil {
+			return nil, err
+		}
+		var out []clause.Formula
+		for _, f := range fs {
+			cs, err := c.of(f)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, cs...)
+		}
+		return out, nil
+	case name == "atom":
+		a, err := c.atom(args)
+		if err != nil {
+			return nil, err
+		}
+		return []clause.Formula{a}, nil
+	case slices.Contains(builtinOps, name):
+		ts, err := list(args)
+		if err != nil {
+			return nil, err
+		}
+		b := clause.Builtin{Op: clause.Op(name)}
+		for _, t := range ts {
+			term, err := c.term(t)
+			if err != nil {
+				return nil, err
+			}
+			b.Args = append(b.Args, term)
+		}
+		return []clause.Formula{b}, nil
+	case name == "at":
+		as, err := list(args)
+		if err != nil {
+			return nil, err
+		}
+		if len(as) < 2 {
+			return nil, fmt.Errorf("the atom %s spells at with %d arguments, not a term and a state or more", c.shown, len(as))
+		}
+		r, err := c.term(as[0])
+		if err != nil {
+			return nil, err
+		}
+		b := clause.Builtin{Op: clause.OpAt, Args: []clause.Term{r}}
+		for _, s := range as[1:] {
+			name, ok := s.(string)
+			if !ok {
+				return nil, fmt.Errorf("the atom %s spells at with the state %v, not a name", c.shown, s)
+			}
+			b.States = append(b.States, name)
+		}
+		return []clause.Formula{b}, nil
+	case name == "inputs":
+		obj, ok := args.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("the atom %s spells inputs with %v, not an object", c.shown, args)
+		}
+		ins, err := c.args(obj["in"])
+		if err != nil {
+			return nil, err
+		}
+		fields, err := c.args(obj["fields"])
+		if err != nil {
+			return nil, err
+		}
+		function, ok := obj["function"].(string)
+		if !ok {
+			return nil, fmt.Errorf("the atom %s spells inputs of the function %v, not a name", c.shown, obj["function"])
+		}
+		return []clause.Formula{clause.Builtin{Op: clause.OpInputs, Function: function, Inputs: len(ins), Args: append(ins, fields...)}}, nil
+	case name == "exists":
+		obj, ok := args.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("the atom %s spells exists with %v, not an object", c.shown, args)
+		}
+		i, err := c.index(obj["bound"])
+		if err != nil {
+			return nil, err
+		}
+		bound, ok := c.terms[i].(clause.Free)
+		if !ok || bound.Primed {
+			return nil, fmt.Errorf("the atom %s binds %v, which is no name", c.shown, c.terms[i])
+		}
+		typ, ok := obj["type"].(string)
+		if !ok {
+			return nil, fmt.Errorf("the atom %s binds over the type %v, not a name", c.shown, obj["type"])
+		}
+		body, err := c.of(obj["body"])
+		if err != nil {
+			return nil, err
+		}
+		e, err := clause.Close(clause.And{Conjuncts: body}, bound, typ)
+		if err != nil {
+			return nil, fmt.Errorf("the atom %s: %w", c.shown, err)
+		}
+		return []clause.Formula{e}, nil
+	}
+	return nil, fmt.Errorf("the atom %s spells the construct %s, but the tools' tree does not read the construct %s yet", c.shown, name, name)
+}
+
+// index is the argument i of the lifted atom, refused beyond its
+// arguments.
+func (c *conjuncts) index(i any) (int, error) {
+	n, err := Index(i)
+	if err != nil {
+		return 0, fmt.Errorf("the atom %s: %w", c.shown, err)
+	}
+	if n >= len(c.terms) {
+		return 0, fmt.Errorf("the atom %s: the form reads the argument %d of %d", c.shown, n, len(c.terms))
+	}
+	return n, nil
+}
+
+func (c *conjuncts) args(x any) ([]clause.Term, error) {
+	is, err := list(x)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]clause.Term, len(is))
+	for j, i := range is {
+		n, err := c.index(i)
+		if err != nil {
+			return nil, err
+		}
+		out[j] = c.terms[n]
+	}
+	return out, nil
+}
+
+func (c *conjuncts) term(t any) (clause.Term, error) {
+	kind, v, err := onlyKey(t)
+	if err != nil {
+		return nil, err
+	}
+	switch kind {
+	case "arg":
+		n, err := c.index(v)
+		if err != nil {
+			return nil, err
+		}
+		return c.terms[n], nil
+	case "value":
+		data, err := json.Marshal(v)
+		if err != nil {
+			return nil, err
+		}
+		lit, err := clause.ParseLiteral(string(data))
+		if err != nil {
+			return nil, fmt.Errorf("the atom %s: %w", c.shown, err)
+		}
+		return lit, nil
+	}
+	return nil, fmt.Errorf("the atom %s holds a term of the glue's language, %v: the tools do not read a term of the glue's language in a construct", c.shown, v)
+}
+
+// atom is the atom a, an atom over the lifted atom's arguments, over those
+// it reads alone.
+func (c *conjuncts) atom(a any) (clause.Atom, error) {
+	obj, ok := a.(map[string]any)
+	if !ok {
+		return clause.Atom{}, fmt.Errorf("the atom %s lifts an atom %v, not an object", c.shown, a)
+	}
+	text, err := texts(obj["text"])
+	if err != nil {
+		return clause.Atom{}, err
+	}
+	hs, err := list(obj["holes"])
+	if err != nil {
+		return clause.Atom{}, err
+	}
+	var used []int
+	holes := make([]int, len(hs))
+	for i, h := range hs {
+		n, err := c.index(h)
+		if err != nil {
+			return clause.Atom{}, err
+		}
+		if !slices.Contains(used, n) {
+			used = append(used, n)
+		}
+		holes[i] = slices.Index(used, n)
+	}
+	args := make([]clause.Term, len(used))
+	for i, n := range used {
+		args[i] = c.terms[n]
+	}
+	return clause.AtomOf(text, holes, args)
+}
+
+func texts(x any) ([]string, error) {
+	switch x := x.(type) {
+	case []string:
+		return x, nil
+	case []any:
+		out := make([]string, len(x))
+		for i, e := range x {
+			s, ok := e.(string)
+			if !ok {
+				return nil, fmt.Errorf("the text of an atom is strings, not %v", x)
+			}
+			out[i] = s
+		}
+		return out, nil
+	}
+	return nil, fmt.Errorf("the text of an atom is strings, not %v", x)
+}
+
+func onlyKey(form any) (string, any, error) {
+	obj, ok := form.(map[string]any)
+	if !ok || len(obj) != 1 {
+		return "", nil, fmt.Errorf("a form or a term is an object of one key, not %v", form)
+	}
+	for k, v := range obj {
+		return k, v, nil
+	}
+	panic("unreachable")
+}
+
+// list is x, a list of a form, as a []any.
+func list(x any) ([]any, error) {
+	v := reflect.ValueOf(x)
+	if x == nil || v.Kind() != reflect.Slice {
+		return nil, fmt.Errorf("the arguments of a construct are a list, not %v", x)
+	}
+	out := make([]any, v.Len())
+	for i := range out {
+		out[i] = v.Index(i).Interface()
+	}
+	return out, nil
+}
+
+// -- mark ---------------------------------------------------------------------
+
+type marker struct {
+	glue  Glue
+	avoid map[string]bool
+}
+
+func (m *marker) clause(f clause.And, role core.Role) (clause.And, bool, error) {
+	out := clause.And{}
+	changed := false
+	for _, c := range f.Conjuncts {
+		if a, ok := c.(clause.Atom); ok {
+			out.Conjuncts = append(out.Conjuncts, a)
+			continue
+		}
+		var terms []clause.Term
+		form, err := m.form(c, &terms)
+		if err != nil {
+			return clause.And{}, false, err
+		}
+		primed := make([]bool, len(terms))
+		for i, t := range terms {
+			primed[i] = isPrimed(t)
+		}
+		w, err := m.glue.Render(withPrimed(form, primed).(Form), role, primed)
+		if err != nil {
+			return clause.And{}, false, err
+		}
+		a, err := atomOf(w, terms)
+		if err != nil {
+			return clause.And{}, false, err
+		}
+		out.Conjuncts = append(out.Conjuncts, a)
+		changed = true
+	}
+	return out, changed, nil
+}
+
+// isPrimed says whether t is a value after the step: the variable it
+// starts from is primed.
+func isPrimed(t clause.Term) bool {
+	f, ok := clause.Root(t).(clause.Free)
+	return ok && f.Primed
+}
+
+// withPrimed is form with each atom in it over arguments primed as primed
+// says.
+func withPrimed(form any, primed []bool) any {
+	switch x := form.(type) {
+	case map[string]any:
+		if a, ok := x["atom"].(map[string]any); ok && len(x) == 1 {
+			b := map[string]any{}
+			for k, v := range a {
+				b[k] = v
+			}
+			b["primed"] = primed
+			return Form{"atom": b}
+		}
+		out := Form{}
+		for k, v := range x {
+			out[k] = withPrimed(v, primed)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, v := range x {
+			out[i] = withPrimed(v, primed)
+		}
+		return out
+	}
+	return form
+}
+
+// atomOf is the atom w, its argument N reading terms[N].
+func atomOf(w clause.AtomWire, terms []clause.Term) (clause.Atom, error) {
+	var order []int
+	renumbered := make([]int, len(w.Holes))
+	for i, h := range w.Holes {
+		if h < 0 || h >= len(terms) {
+			return clause.Atom{}, fmt.Errorf("the glue rendered an atom reading the argument %d of %d", h, len(terms))
+		}
+		if !slices.Contains(order, h) {
+			order = append(order, h)
+		}
+		renumbered[i] = slices.Index(order, h)
+	}
+	args := make([]clause.Term, len(order))
+	for i, h := range order {
+		args[i] = terms[h]
+	}
+	return clause.AtomOf(w.Text, renumbered, args)
+}
+
+// form is the form of the conjunct c, its terms the arguments terms
+// gathers.
+func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
+	switch c := c.(type) {
+	case clause.Atom:
+		w, ts, err := clause.Wire(c)
+		if err != nil {
+			return nil, err
+		}
+		holes := make([]any, len(w.Holes))
+		for i, h := range w.Holes {
+			holes[i] = indexOf(terms, ts[h])
+		}
+		text := make([]any, len(w.Text))
+		for i, t := range w.Text {
+			text[i] = t
+		}
+		return Form{"atom": map[string]any{"text": text, "holes": holes, "primed": []bool{}}}, nil
+	case clause.Exists:
+		v := fresh(m.avoid)
+		body, err := clause.Open(c, v)
+		if err != nil {
+			return nil, err
+		}
+		var forms []any
+		for _, b := range body.Conjuncts {
+			f, err := m.form(b, terms)
+			if err != nil {
+				return nil, err
+			}
+			forms = append(forms, f)
+		}
+		var f any = Form{"and": forms}
+		if len(forms) == 1 {
+			f = forms[0]
+		}
+		return Form{"exists": map[string]any{"type": c.Type, "bound": indexOf(terms, v), "body": f}}, nil
+	case clause.Builtin:
+		if c.Op == clause.OpInputs {
+			idx := make([]any, len(c.Args))
+			for i, t := range c.Args {
+				idx[i] = indexOf(terms, t)
+			}
+			return Form{"inputs": map[string]any{"function": c.Function, "in": idx[:c.Inputs], "fields": idx[c.Inputs:]}}, nil
+		}
+		args := []any{}
+		for _, t := range c.Args {
+			if lit, ok := t.(clause.Lit); ok {
+				d := json.NewDecoder(bytes.NewReader([]byte(lit.Text)))
+				d.UseNumber()
+				var v any
+				if err := d.Decode(&v); err != nil {
+					return nil, err
+				}
+				args = append(args, map[string]any{"value": v})
+				continue
+			}
+			args = append(args, map[string]any{"arg": indexOf(terms, t)})
+		}
+		for _, s := range c.States {
+			args = append(args, s)
+		}
+		return Form{string(c.Op): args}, nil
+	}
+	return nil, fmt.Errorf("no conjunct %#v", c)
+}
+
+func indexOf(terms *[]clause.Term, t clause.Term) int {
+	for i, u := range *terms {
+		if reflect.DeepEqual(u, t) {
+			return i
+		}
+	}
+	*terms = append(*terms, t)
+	return len(*terms) - 1
+}
