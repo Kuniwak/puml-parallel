@@ -2,6 +2,7 @@
 same results with its builtins spelled as the glue's markers
 (docs/NO_BUILTIN_SYNTAX.md, Analyses): each builtin and ∃ of its JSON is
 rendered by the glue as a marker atom, and csdfbmc lifts it back."""
+import dataclasses
 import io
 import json
 import os
@@ -193,6 +194,57 @@ class AgreementTest(unittest.TestCase):
                     # Execute
                     want = walk(doc, checks, *walked)
                     got = walk(marked, checks, *walked)
+
+                    # Assert
+                    self.assertIn(want[0], (0, 1), want[2])
+                    self.assertEqual(want, got)
+
+
+class WrittenWithMarkersTest(unittest.TestCase):
+    """An example an author wrote with markers, read by csdfparse,
+    csdfinclude and csdfpromote -format json (examples/bmc/markers), gives
+    what its @ spelling gives."""
+
+    WRITTEN = {
+        "printer": ("examples/bmc/markers/printer_formal.json", "examples/bmc/printer_formal.json", "examples/bmc/printer_formal_defs.py", ()),
+        "attempts": ("examples/bmc/markers/attempts/attempts.json", "examples/bmc/attempts/attempts.json", "examples/bmc/attempts/checks.py",
+                     ("--symmetry", "--por", "--cone")),
+    }
+
+    def setUp(self):
+        self.cwd = os.getcwd()
+        os.chdir(REPO)
+        self.addCleanup(os.chdir, self.cwd)
+
+    def test_an_example_written_with_markers_reads_as_its_at_spelling(self):
+        for name, (marked, builtins, _, _) in self.WRITTEN.items():
+            with self.subTest(name):
+                # Setup
+                with open(marked, encoding="utf-8") as f:
+                    doc = json.load(f)
+                with open(builtins, encoding="utf-8") as f:
+                    want = Diagram.from_json(json.load(f))
+
+                # Execute
+                got = Diagram.from_json(lifted(doc, Client(evaluator([]), NO_CLOSE)))
+
+                # Assert
+                self.assertTrue(doc["language"])
+                self.assertEqual(want, dataclasses.replace(got, name=want.name))
+
+    def test_an_example_written_with_markers_walks_as_its_at_spelling(self):
+        for name, (marked, builtins, checks, flags) in self.WRITTEN.items():
+            for walked in ((), flags):
+                with self.subTest(name, flags=walked):
+                    # Setup
+                    with open(marked, encoding="utf-8") as f:
+                        doc = json.load(f)
+                    with open(builtins, encoding="utf-8") as f:
+                        at_spelling = json.load(f)
+
+                    # Execute
+                    want = walk(at_spelling, checks, *walked)
+                    got = walk(doc, checks, *walked)
 
                     # Assert
                     self.assertIn(want[0], (0, 1), want[2])
