@@ -1465,6 +1465,18 @@
               "values": []
             }
           ]
+        },
+        {
+          "text": {
+            "en": "steps/9-8.md"
+          },
+          "diagram": "hidden8",
+          "actions": [
+            {
+              "op": "enter",
+              "values": []
+            }
+          ]
         }
       ]
     },
