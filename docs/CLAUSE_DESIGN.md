@@ -407,6 +407,10 @@ A post written as a glue function, a next-state function, and what it
 gives the optimisations in place of the builtins, are proposed in
 docs/NEXT_STATE_FUNCTIONS.md.
 
+The builtins and every other `@` construct are to be removed from CSDF;
+the glue renders and recognises each construct instead, as decided in
+docs/NO_BUILTIN_SYNTAX.md.
+
 Optimisations need information but not meaning; they must never change a
 result:
 
