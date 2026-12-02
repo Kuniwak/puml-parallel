@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
 )
 
 func TestUserFacingError(t *testing.T) {
@@ -24,6 +26,8 @@ func TestUserFacingError(t *testing.T) {
 		{name: "multi wrap, debug, full chain", err: deep, debug: true, want: "a: b: c"},
 		{name: "unwrapped leaf, no debug", err: errors.New("plain"), debug: false, want: "plain"},
 		{name: "unwrapped leaf, debug", err: errors.New("plain"), debug: true, want: "plain"},
+		{name: "glue advice, no debug, names the language and the options", err: &GlueAdviceError{Language: core.Language{Name: "go", Version: "1"}, Err: wrapped}, debug: false, want: "top-level value must be an array; the diagram records the language go 1, whose markers only its glue reads: give -evaluator-go, -evaluator or -evaluator-module"},
+		{name: "glue advice, debug, full chain", err: &GlueAdviceError{Language: core.Language{Name: "go", Version: "1"}, Err: wrapped}, debug: true, want: "coreio.Read: invalid JSON array: top-level value must be an array"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

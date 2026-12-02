@@ -61,7 +61,7 @@ func ReadPromotionTree(tree *csdf.SyntaxTree, lift Lift) (core.Promotion, error)
 // read by local and each clause's markers by lift, the reader kept for
 // what it saw as written.
 func readPromotion(tree *csdf.SyntaxTree, local localDiagram, lift Lift) (*promotionReader, error) {
-	r := &promotionReader{local: local, lift: lift, recorded: recordedLanguage(tree), holds: map[string]map[string]bool{}, moves: map[string]map[string]bool{}, declared: map[string][]string{}, types: map[string]types.Type{}, aliases: map[string]map[string]string{}, includes: map[string]string{}, includeIn: map[string]string{}}
+	r := &promotionReader{local: local, lift: lift, recorded: RecordedLanguage(tree), holds: map[string]map[string]bool{}, moves: map[string]map[string]bool{}, declared: map[string][]string{}, types: map[string]types.Type{}, aliases: map[string]map[string]string{}, includes: map[string]string{}, includeIn: map[string]string{}}
 	r.p.Name = tree.Name
 	if err := r.body(tree.Body); err != nil {
 		return nil, err
@@ -72,9 +72,9 @@ func readPromotion(tree *csdf.SyntaxTree, local localDiagram, lift Lift) (*promo
 	return r, nil
 }
 
-// recordedLanguage is the language the CSDF-LANGUAGE line of tree's body
+// RecordedLanguage is the language the CSDF-LANGUAGE line of tree's body
 // records, nil for none.
-func recordedLanguage(tree *csdf.SyntaxTree) *core.Language {
+func RecordedLanguage(tree *csdf.SyntaxTree) *core.Language {
 	for _, e := range tree.Body {
 		if l, ok := e.(*csdf.LanguageSyntax); ok {
 			return &core.Language{Name: l.Name, Version: l.Version}

@@ -524,6 +524,20 @@ idle : n ; Count
 			wantStdoutEmpty: true,
 			wantStderr:      "k",
 		},
+		"a diagram recording a language it cannot expand without the glue says to give the glue": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+' CSDF-LANGUAGE go 1
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : csdfbuiltin.Exists("Count", $k, csdfbuiltin.Eq($n', $k))
+@enduml
+`,
+			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "the diagram records the language go 1, whose markers only its glue reads: give -evaluator-go, -evaluator or -evaluator-module",
+		},
 		"the constructs of a promotion are markers, given the glue": {
 			args:            []string{"-evaluator-go"},
 			stdinResolvedOf: "../../../examples/promote/MEMBERS.puml",
