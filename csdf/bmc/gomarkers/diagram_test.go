@@ -23,7 +23,11 @@ func diagramsWithBuiltins(t *testing.T) []string {
 		if err != nil {
 			t.Fatal(err)
 		}
-		out = append(out, paths...)
+		for _, p := range paths {
+			if diagramOf(t, read(t, p)).Language == nil {
+				out = append(out, p)
+			}
+		}
 	}
 	if len(out) < 15 {
 		t.Fatalf("found only %v", out)
