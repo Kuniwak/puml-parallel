@@ -1,0 +1,12 @@
+{
+  "op": "HIDE",
+  "channels": ["request", "successReply", "failureReply"],
+  "proc": {
+    "op": "INTERFACE_PARALLEL",
+    "sync": ["request", "successReply", "failureReply"],
+    "procs": [
+      {"op": "REFER", "path": "7_client.puml"},
+      {"op": "REFER", "path": "7_server.puml"}
+    ]
+  }
+}

@@ -30,7 +30,7 @@ var backEnds = map[target.Name]string{
 
 func load(t *testing.T, name string) *core.Diagram {
 	t.Helper()
-	d, err := coreio.Load(filepath.Join(dir, name+".puml"))
+	d, err := coreio.Load(filepath.Join(dir, name+".puml"), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,12 +41,12 @@ func load(t *testing.T, name string) *core.Diagram {
 type compile func(w io.Writer, ds []*core.Diagram, n target.Name) error
 
 func livelock(w io.Writer, ds []*core.Diagram, n target.Name) error {
-	return target.CompileDiagram(w, ds[0], n)
+	return target.CompileDiagram(w, ds[0], n, target.NoDefinitions)
 }
 
 func refinement(mode obligationir.IRRefinementMode) compile {
 	return func(w io.Writer, ds []*core.Diagram, n target.Name) error {
-		return target.CompileDiagrams(w, mode, ds[0], ds[1], n)
+		return target.CompileDiagrams(w, mode, ds[0], ds[1], n, target.NoDefinitions)
 	}
 }
 

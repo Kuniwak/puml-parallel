@@ -92,4 +92,4 @@ def checks_handle(checks: Checks) -> Handle:
         "invariants": lambda r: {"results": [broken_invariants(checks, env) for env in field(r, "envs")]},
     }
     return request_handler(None, requests, list(requests),
-                           lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r} about the checks module"})
+                           lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r} about the checks module"}, {})

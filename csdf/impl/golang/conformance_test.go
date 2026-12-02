@@ -201,7 +201,7 @@ func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	prom, err := coreio.ReadPromotionTree(tree)
+	prom, err := coreio.ReadPromotionTree(tree, coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

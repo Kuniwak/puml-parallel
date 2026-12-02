@@ -25,7 +25,7 @@ end note
 
 func decorated(t *testing.T, words Words) []string {
 	t.Helper()
-	d, err := coreio.ReadBytes([]byte(machine))
+	d, err := coreio.ReadBytes([]byte(machine), coreio.NoLift)
 	if err != nil {
 		t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
 	}
@@ -140,7 +140,7 @@ func TestDecorateShouldSpellTheBuiltinsOrRefuseThoseWithoutAPhrase(t *testing.T)
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := coreio.ReadBytes([]byte(builtins))
+			d, err := coreio.ReadBytes([]byte(builtins), coreio.NoLift)
 			if err != nil {
 				t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
 			}

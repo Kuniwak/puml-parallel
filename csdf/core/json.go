@@ -41,6 +41,9 @@ type DiagramDoc struct {
 	Ends     []EndDoc            `json:"ends"`
 	Assumes  []AssumptionDoc     `json:"assumes"`
 	Families []FamilyDoc         `json:"families"`
+	// Language is the language the diagram records, left out when it
+	// records none (Diagram.Language).
+	Language *Language `json:"language,omitempty"`
 }
 
 // FamilyDoc is the family of the map Map (FamilyStates): the ID
@@ -542,6 +545,7 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		Labels: map[string]string{}, Vars: map[string][]VarDoc{}, Channels: map[string][]string{},
 		Init: d.Init, InitLine: d.InitLine,
 		Edges: []EdgeDoc{}, Ends: []EndDoc{}, Assumes: []AssumptionDoc{}, Families: []FamilyDoc{},
+		Language: d.Language,
 	}
 	var err error
 	for _, f := range d.Families {
@@ -614,7 +618,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		return nil, fmt.Errorf("version %d, but this reads version %d", doc.Version, DiagramJSONVersion)
 	}
 	d := &Diagram{Name: doc.Name, States: append([]string{}, doc.States...), Vars: map[string][]string{},
-		Init: doc.Init, InitLine: doc.InitLine}
+		Init: doc.Init, InitLine: doc.InitLine, Language: doc.Language}
 	if len(doc.Labels) > 0 {
 		d.Labels = make(map[string]string, len(doc.Labels))
 		for s, l := range doc.Labels {
@@ -749,6 +753,17 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 		}
 	}
 	return out, nil
+}
+
+// FormulaOfDocs is the formula of the list of conjuncts docs, the inverse
+// of FormulaDocOf. What a document derives (an atom's text, primed and
+// function) other than what the rest makes is an error.
+func FormulaOfDocs(docs []FormulaDoc) (clause.And, error) {
+	f, err := formulaOfDocs(docs)
+	if err != nil {
+		return clause.And{}, fmt.Errorf("core.FormulaOfDocs: %w", err)
+	}
+	return f, nil
 }
 
 func formulaOfDocs(docs []FormulaDoc) (clause.And, error) {

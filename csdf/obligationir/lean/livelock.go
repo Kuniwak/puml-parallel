@@ -78,7 +78,14 @@ func binders(vars []string) string {
 // diagram whose clauses are formulas, as the Isabelle back end does
 // (isabelle.WriteLivelockFree).
 func WriteLivelockFree(w io.Writer, ir obligationir.LivelockFree) error {
-	text, err := livelockFree(ir)
+	return WriteLivelockFreeDefined(w, ir, obligationir.Definitions{})
+}
+
+// WriteLivelockFreeDefined writes the livelock-freedom obligation of ir as
+// WriteLivelockFree does, with the definitions defs in place of the
+// declarations of the constants they define.
+func WriteLivelockFreeDefined(w io.Writer, ir obligationir.LivelockFree, defs obligationir.Definitions) error {
+	text, err := livelockFree(ir, defs)
 	if err != nil {
 		return fmt.Errorf("lean.WriteLivelockFree: %w", err)
 	}
@@ -88,7 +95,7 @@ func WriteLivelockFree(w io.Writer, ir obligationir.LivelockFree) error {
 
 // livelockFree is the file WriteLivelockFree writes, made whole
 // before any of it is written, so that an IR refused halfway writes nothing.
-func livelockFree(ir obligationir.LivelockFree) (string, error) {
+func livelockFree(ir obligationir.LivelockFree, defs obligationir.Definitions) (string, error) {
 	if err := ir.Validate(); err != nil {
 		return "", err
 	}
@@ -103,7 +110,7 @@ func livelockFree(ir obligationir.LivelockFree) (string, error) {
 		return "", err
 	}
 	writeStates(&w, side, ir.States)
-	writeSymbols(&w, ds, nil)
+	writeSymbols(&w, ds, defs)
 	if err := WriteBuiltins(&w, obligationir.BuiltinsOf(ds)); err != nil {
 		return "", err
 	}
@@ -162,21 +169,30 @@ func writeStates(w io.Writer, side obligationir.Side, ss []obligationir.State) {
 	io.WriteString(w, "\n")
 }
 
-func writeSymbols(w io.Writer, ds []obligationir.Declaration, types map[string]string) {
+func writeSymbols(w io.Writer, ds []obligationir.Declaration, defs obligationir.Definitions) {
 	for _, d := range ds {
 		if obligationir.Defined(d.Symbol) {
 			continue
 		}
-		if body, ok := types[d.Name]; ok && d.Kind == obligationir.KindType {
-			fmt.Fprintf(w, "def %s (v : Val) : Prop := %s\n\n", d.Name, body)
+		result := "Val"
+		if d.Pred {
+			result = "Prop"
+		}
+		if def, ok := defs[d.Name]; ok {
+			for _, c := range d.Comments {
+				if c != PredicateTODO {
+					io.WriteString(w, "-- "+SanitizeComment(c)+"\n")
+				}
+			}
+			binders := ""
+			if len(def.Params) > 0 {
+				binders = " (" + strings.Join(def.Params, " ") + " : Val)"
+			}
+			fmt.Fprintf(w, "def %s%s : %s := %s\n\n", d.Name, binders, result, def.Text)
 			continue
 		}
 		for _, c := range d.Comments {
 			io.WriteString(w, "-- "+SanitizeComment(c)+"\n")
-		}
-		result := "Val"
-		if d.Pred {
-			result = "Prop"
 		}
 		io.WriteString(w, "opaque "+d.Name+" : "+strings.Repeat("Val → ", d.Arity)+result+"\n\n")
 	}

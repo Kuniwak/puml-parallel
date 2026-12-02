@@ -14,7 +14,8 @@ module gives `TYPES`, `GHOSTS`, `INVARIANTS`, `ENVIRONMENT` and
 answers; an atom written in either glue means the same.
 
 The language is named `go`. It provides evaluation, and answers `lift` and `term`
-at compile time (docs/GLUE_CAPABILITIES.md, The Go glue).
+at compile time (docs/GLUE_CAPABILITIES.md, The Go glue). It spells the
+constructs as markers (Markers below).
 
 
 Values
@@ -80,10 +81,65 @@ The expression is read with these names in scope, and no other:
 - every name of the definitions, unqualified;
 - `at`, the function `func(r *value.Value, views ...string) bool` that
   says whether the instance r is at one of views of its family (`At` of
-  csdf/bmc/spec).
+  csdf/bmc/spec);
+- `csdfbuiltin`, the marker package csdf/bmc/csdfbuiltin (Markers).
 
 A name of the definitions that is also a name of csdf/bmc/spec, or is
-`at`, `CsdfAtoms` or `csdfAtomN`, is a compile error, reported as such.
+`at`, `csdfbuiltin`, `CsdfAtoms` or `csdfAtomN`, is a compile error,
+reported as such.
+
+### Markers
+
+The Go glue spells each construct of docs/NO_BUILTIN_SYNTAX.md as a call
+of the marker package, its marker version 1, `go 1` in a diagram's
+`' CSDF-LANGUAGE` line:
+
+| Construct | Spelling |
+| --- | --- |
+| eq, ne, in, notin | `csdfbuiltin.Eq(T, T)`, `.Ne`, `.In`, `.Notin` |
+| at | `csdfbuiltin.At(T, "STATE", ...)` |
+| update | `csdfbuiltin.Update(T after, T before, T key, T value)` |
+| frame | `csdfbuiltin.Frame(T after, T before, T key, ...)` |
+| empty | `csdfbuiltin.Empty(T)` |
+| exists | `csdfbuiltin.Exists("TYPE", $bound, FORM)` |
+| apply | `csdfbuiltin.Apply("FUNCTION", csdfbuiltin.Names($in, ...), csdfbuiltin.Names($out, ...), csdfbuiltin.Names($unchanged, ...), csdfbuiltin.Pairs(csdfbuiltin.Names($to, $from), ...))` |
+| inputs | `csdfbuiltin.Inputs("FUNCTION", csdfbuiltin.Names($in, ...), csdfbuiltin.Names($field, ...))` |
+| promote_inputs, promote, create | `csdfbuiltin.PromoteInputs(FORM, T map, T key)`, `.Promote`, `.Create` |
+| remove | `csdfbuiltin.Remove(T map, T key)` |
+| join | `csdfbuiltin.Join(FORM, FORM)` |
+| hide | `csdfbuiltin.Hide(FORM, $field)` |
+
+A TERM T is a hole, a literal spelled through the marker package
+(`csdfbuiltin.Int(n)`, `.Float(f)`, `.Str("s")`, `.Bool(b)`, and `.Tup(...)`
+and `.Dict(k, v, ...)` of literals, the keys of a `Dict` strings), or
+another expression, such as `Int(n)` of csdf/bmc/spec; a FORM is a marker, a conjunction
+`&&` of markers and other atoms, or another expression, an atom. A name
+is a Go string literal. A marker is read by its shape as Go parses it, so
+spacing, parentheses and a raw string do not change what it spells; any
+call of `csdfbuiltin` anywhere in an atom whose arguments are not of the
+shape of what it calls (`Names` and `Pairs` only as a construct's
+argument, a literal function only of literals) is an error, exit 2,
+naming the atom and the shape it wants.
+
+The table is the package csdf/bmc/gomarkers, a function of the construct
+and its arguments only. The walk reads every diagram through it
+(`gomarkers.Lifted`) before compiling its atoms and again when it runs,
+so a marker is read as the builtin of its construct and evaluated by the
+walk. A diagram recording another language or version, a marker in a
+diagram recording none, a term other than a hole or a literal in a
+construct, and a construct no builtin reads yet are refused with exit 2.
+csdfparallel, csdfhide and csdfpromote given `-evaluator-go` read and
+write the markers through the same table, in-process
+(docs/NO_BUILTIN_SYNTAX.md, Tools):
+
+```
+$ csdfparse printer_retry_go.puml | csdfinclude | csdfpromote -evaluator-go -format json
+```
+
+The functions of csdfbuiltin mean their constructs where an atom calls
+them: `Eq`, `Ne`, `In`, `Notin`, `At`, `Update`, `Frame` and `Empty` as
+the builtins of their names; the constructs only the tools evaluate panic
+with a `ValueError`.
 
 ### Guard atoms
 

@@ -187,9 +187,18 @@ func Load(data []byte) (*Model, error) {
 	if err != nil {
 		return nil, fmt.Errorf("explore.Load: %w", err)
 	}
-	m, err := modelOf(d)
+	m, err := LoadDiagram(d)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Load: %w", err)
+	}
+	return m, nil
+}
+
+// LoadDiagram is the model of the diagram d.
+func LoadDiagram(d *core.Diagram) (*Model, error) {
+	m, err := modelOf(d)
+	if err != nil {
+		return nil, fmt.Errorf("explore.LoadDiagram: %w", err)
 	}
 	return m, nil
 }

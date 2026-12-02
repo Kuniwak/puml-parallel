@@ -39,16 +39,43 @@ func ValidateRefinement(name Name) error {
 	return Validate(name)
 }
 
-// CompileRefinement writes ir to w in the format named by name.
-func CompileRefinement(w io.Writer, ir obligationir.Refinement, name Name) error {
+// Definer gives the definitions of the constants of the environment among
+// the symbols of an obligation, for the prover name.
+type Definer interface {
+	Definitions(syms []obligationir.Symbol, name Name) (obligationir.Definitions, error)
+}
+
+// NoDefinitions is the definer that defines nothing: every constant stays
+// declared.
+var NoDefinitions Definer = noDefinitions{}
+
+type noDefinitions struct{}
+
+func (noDefinitions) Definitions([]obligationir.Symbol, Name) (obligationir.Definitions, error) {
+	return obligationir.Definitions{}, nil
+}
+
+// CompileRefinement writes ir to w in the format named by name, asking
+// define for the definitions of the constants of the
+// environment.
+func CompileRefinement(w io.Writer, ir obligationir.Refinement, name Name, define Definer) error {
 	if err := ir.Validate(); err != nil {
 		return fmt.Errorf("target.CompileRefinement: %w", err)
 	}
 	switch name {
-	case NameIsabelle:
-		return isabelle.WriteRefinement(w, ir)
-	case NameLean:
-		return lean.WriteRefinement(w, ir)
+	case NameIsabelle, NameLean:
+		syms, err := ir.Symbols()
+		if err != nil {
+			return fmt.Errorf("target.CompileRefinement: %w", err)
+		}
+		defs, err := define.Definitions(syms, name)
+		if err != nil {
+			return fmt.Errorf("target.CompileRefinement: %w", err)
+		}
+		if name == NameIsabelle {
+			return isabelle.WriteRefinementEdited(w, ir, isabelle.Edits{Definitions: defs})
+		}
+		return lean.WriteRefinementEdited(w, ir, lean.Edits{Definitions: defs})
 	case NameIRJSON:
 		return irjson.WriteRefinement(w, ir)
 	default:
@@ -56,16 +83,28 @@ func CompileRefinement(w io.Writer, ir obligationir.Refinement, name Name) error
 	}
 }
 
-// Compile writes ir to w in the format named by name.
-func Compile(w io.Writer, ir obligationir.LivelockFree, name Name) error {
+// Compile writes ir to w in the format named by name, asking define for the definitions of the constants of the environment.
+func Compile(w io.Writer, ir obligationir.LivelockFree, name Name, define Definer) error {
 	if err := ir.Validate(); err != nil {
 		return fmt.Errorf("target.Compile: %w", err)
 	}
 	switch name {
-	case NameIsabelle:
-		return isabelle.WriteLivelockFree(w, ir)
-	case NameLean:
-		return lean.WriteLivelockFree(w, ir)
+	case NameIsabelle, NameLean:
+		var syms []obligationir.Symbol
+		if !ir.Structurally {
+			var err error
+			if syms, err = ir.Symbols(); err != nil {
+				return fmt.Errorf("target.Compile: %w", err)
+			}
+		}
+		defs, err := define.Definitions(syms, name)
+		if err != nil {
+			return fmt.Errorf("target.Compile: %w", err)
+		}
+		if name == NameIsabelle {
+			return isabelle.WriteLivelockFreeDefined(w, ir, defs)
+		}
+		return lean.WriteLivelockFreeDefined(w, ir, defs)
 	case NameIRJSON:
 		return irjson.WriteLivelockFree(w, ir)
 	default:
@@ -74,26 +113,26 @@ func Compile(w io.Writer, ir obligationir.LivelockFree, name Name) error {
 }
 
 // CompileDiagram states the livelock-freedom obligation of d and writes it
-// to w in the format named by name.
-func CompileDiagram(w io.Writer, d *core.Diagram, name Name) error {
+// to w in the format named by name, asking define as Compile does.
+func CompileDiagram(w io.Writer, d *core.Diagram, name Name, define Definer) error {
 	ir, err := obligationir.BuildLivelockFree(d)
 	if err != nil {
 		return fmt.Errorf("target.CompileDiagram: %w", err)
 	}
-	if err := Compile(w, ir, name); err != nil {
+	if err := Compile(w, ir, name, define); err != nil {
 		return fmt.Errorf("target.CompileDiagram: %w", err)
 	}
 	return nil
 }
 
 // CompileDiagrams states spec ⊑ impl in mode and writes it to w in the
-// format named by name.
-func CompileDiagrams(w io.Writer, mode obligationir.IRRefinementMode, spec, impl *core.Diagram, name Name) error {
+// format named by name, asking define as Compile does.
+func CompileDiagrams(w io.Writer, mode obligationir.IRRefinementMode, spec, impl *core.Diagram, name Name, define Definer) error {
 	ir, err := obligationir.BuildRefinement(mode, spec, impl)
 	if err != nil {
 		return fmt.Errorf("target.CompileDiagrams: %w", err)
 	}
-	if err := CompileRefinement(w, ir, name); err != nil {
+	if err := CompileRefinement(w, ir, name, define); err != nil {
 		return fmt.Errorf("target.CompileDiagrams: %w", err)
 	}
 	return nil

@@ -301,7 +301,13 @@ func allChosen(names []string, chosen map[string]bool) bool {
 
 func determines(ev *evaluator, c conj, before map[string]*value.Value, frames map[string][]frame, m *Model, where string) ([]assignment, error) {
 	s := scope{before: before, bound: c.bound}
-	val := func(t clause.Term) (*value.Value, error) { return ev.value(t, s) }
+	val := func(t clause.Term) (*value.Value, error) {
+		v, err := ev.value(t, s)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", where, err)
+		}
+		return v, nil
+	}
 	switch f := c.f.(type) {
 	case builtin:
 		a := f.args
@@ -328,7 +334,7 @@ func determines(ev *evaluator, c conj, before map[string]*value.Value, frames ma
 			if x, ok := primedVar(a[0]); ok && !slices.ContainsFunc(a[1:], isPrimed) {
 				vs, err := ev.values(a[1:], s)
 				if err != nil {
-					return nil, err
+					return nil, fmt.Errorf("%s: %w", where, err)
 				}
 				if vs[0].Kind() != value.KindMap {
 					return nil, fmt.Errorf("%s: @update of %v, which is not a map", where, vs[0])
@@ -339,7 +345,7 @@ func determines(ev *evaluator, c conj, before map[string]*value.Value, frames ma
 			if x, ok := primedVar(a[0]); ok && !slices.ContainsFunc(a[1:], isPrimed) {
 				vs, err := ev.values(a[1:], s)
 				if err != nil {
-					return nil, err
+					return nil, fmt.Errorf("%s: %w", where, err)
 				}
 				if vs[0].Kind() != value.KindMap {
 					return nil, fmt.Errorf("%s: @frame of %v, which is not a map", where, vs[0])

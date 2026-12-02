@@ -86,3 +86,50 @@ func TestFunctionOfAnAtomWithHolesOnlyGoReads(t *testing.T) {
 		})
 	}
 }
+
+func TestFunctionPiecesAreTheTextAndHolesOfTheAtomNamed(t *testing.T) {
+	// Setup
+	data, err := os.ReadFile("testdata/function_names.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases functionNames
+	if err := json.Unmarshal(data, &cases); err != nil {
+		t.Fatal(err)
+	}
+	texts := []string{"${m[k]}foo", "$x' = $x", "$k は古い", `a \$b $c`}
+	for _, tc := range cases.Named {
+		texts = append(texts, tc.Text)
+	}
+	for _, text := range texts {
+		t.Run(text, func(t *testing.T) {
+			f, err := Parse(text)
+			if err != nil {
+				t.Fatal(err)
+			}
+			a := firstAtom(f)
+			w, _, err := Wire(a)
+			if err != nil {
+				t.Fatal(err)
+			}
+			fn, err := FunctionOf(a)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			pieces, holes, err := FunctionPieces(fn.Name)
+
+			// Assert
+			if err != nil {
+				t.Fatalf("want nil, got %v", err)
+			}
+			if diff := cmp.Diff(w.Text, pieces); diff != "" {
+				t.Errorf("text mismatch (-want +got):\n%s", diff)
+			}
+			if diff := cmp.Diff(w.Holes, holes); diff != "" {
+				t.Errorf("holes mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

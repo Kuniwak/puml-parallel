@@ -19,6 +19,7 @@ const (
 	observeMarker     = "CSDF-OBSERVE"
 	inputsMarker      = "CSDF-INPUTS"
 	postModeMarker    = "CSDF-POST-MODE"
+	languageMarker    = "CSDF-LANGUAGE"
 )
 
 // sourceParser reads the concrete syntax tree of a diagram.
@@ -734,6 +735,12 @@ func (p *sourceParser) skipTrivia() error {
 				}
 				continue
 			}
+			if body, ok := p.markerBody(languageMarker); ok {
+				if err := p.readLanguage(body); err != nil {
+					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
+				}
+				continue
+			}
 			if body, ok := p.markerBody(inputsMarker); ok {
 				if err := p.readInputs(body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
@@ -833,6 +840,24 @@ func (p *sourceParser) readPostMode(body string) error {
 		return fmt.Errorf("the CSDF-POST-MODE line at line %d: expected %s or %s, not %q", at.Line, PostModePredicate, PostModeNextStateFunc, mode)
 	}
 	*p.sink = append(*p.sink, &PostModeSyntax{Pos: at, Mode: mode})
+	p.skipLine()
+	return nil
+}
+
+// readLanguage reads body, the rest of a language line at the current
+// position: the language of the glue that rendered the diagram's markers
+// and the version of its marker spellings (docs/NO_BUILTIN_SYNTAX.md, The
+// language of a CSDF).
+func (p *sourceParser) readLanguage(body string) error {
+	at := p.here()
+	words := strings.Fields(body)
+	if len(words) != 2 {
+		return fmt.Errorf("the CSDF-LANGUAGE line at line %d: expected \"<name> <version>\", not %q", at.Line, strings.Trim(body, " \t\r"))
+	}
+	if err := ident.Check(words[0]); err != nil {
+		return fmt.Errorf("the CSDF-LANGUAGE line at line %d: the name: %w", at.Line, err)
+	}
+	*p.sink = append(*p.sink, &LanguageSyntax{Pos: at, Name: words[0], Version: words[1]})
 	p.skipLine()
 	return nil
 }
