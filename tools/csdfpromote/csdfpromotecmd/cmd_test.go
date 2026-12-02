@@ -454,6 +454,29 @@ end note
 			wantStdoutEmpty: true,
 			wantStderr:      "@inputs is written by the tools",
 		},
+		"the language a CSDF-LANGUAGE line records is in the JSON": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+' CSDF-LANGUAGE python 1
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : csdfbuiltin.eq($n', 0)
+@enduml
+`,
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantStdout:    []string{`"language":{"name":"python","version":"1"}`},
+		},
+		"a CSDF recording no language has none in the JSON": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : @eq(n', 0)
+@enduml
+`,
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantNoStdout:  []string{`"language"`},
+		},
 		"a warning is printed at its level": {
 			stdinResolvedOf: "../../../examples/promote/MODES.puml",
 			wantStderr:      "info: reviews: frozen in degraded",

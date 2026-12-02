@@ -128,6 +128,17 @@ type Diagram struct {
 	// may read of its instances (docs/PROMOTION.md, Observations); nil when
 	// it declares nothing, and everything is observed.
 	Observes *Observation
+	// Language is the language of the glue that rendered the diagram's
+	// markers, as its CSDF-LANGUAGE line records it; nil when it records
+	// none (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
+	Language *Language
+}
+
+// Language is the language Name of a glue and the Version of its marker
+// spellings.
+type Language struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
 }
 
 // Observation is what a local diagram declares a global clause may read of

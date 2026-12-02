@@ -120,6 +120,11 @@ type promotionReader struct {
 	types    map[string]types.Type      // the type of each variable the modes declare
 	lineNo   int                        // the line being read
 	edgeAt   []int                      // the line of each hand-written edge
+	// languageLine is the line of the global diagram's CSDF-LANGUAGE, 0
+	// for none; languageOf names what recorded the promotion's language
+	// first.
+	languageLine int
+	languageOf   string
 	// What is for the reader alone, kept for printing the diagram as
 	// written: the alias of each block, by mode and map, the path each map
 	// includes and the mode of the block that includes it, and the ID of
@@ -155,6 +160,12 @@ func (r *promotionReader) element(e csdf.Element) error {
 		return fmt.Errorf("a CSDF-INPUTS line of a global diagram is not supported yet")
 	case *csdf.PostModeSyntax:
 		return fmt.Errorf("a CSDF-POST-MODE line of a global diagram is not supported yet")
+	case *csdf.LanguageSyntax:
+		if r.languageLine != 0 {
+			return fmt.Errorf("the diagram records its language at line %d already", r.languageLine)
+		}
+		r.languageLine = e.Line
+		return r.language(&core.Language{Name: e.Name, Version: e.Version}, "the global diagram")
 	case *csdf.PragmaSyntax:
 		return r.pragma(e)
 	case *csdf.StateSyntax:
@@ -301,6 +312,24 @@ func (r *promotionReader) includeLine(p *csdf.PragmaSyntax) error {
 		return err
 	}
 	r.family.Local = local
+	if local != nil && local.Language != nil {
+		return r.language(local.Language, path)
+	}
+	return nil
+}
+
+// language records l, the language what names records, as the language of
+// the promotion: the global diagram and its local diagrams record one
+// language, if any (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
+func (r *promotionReader) language(l *core.Language, what string) error {
+	if r.p.Language == nil {
+		r.p.Language = l
+		r.languageOf = what
+		return nil
+	}
+	if *r.p.Language != *l {
+		return fmt.Errorf("%s records the language %s %s, but %s records %s %s", what, l.Name, l.Version, r.languageOf, r.p.Language.Name, r.p.Language.Version)
+	}
 	return nil
 }
 
