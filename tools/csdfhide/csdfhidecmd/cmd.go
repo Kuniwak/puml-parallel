@@ -4,8 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
@@ -33,23 +32,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // hide prints the diagram opts gives with its channels hidden, its clauses
 // read and written as composing says.
 func hide(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
-	diagram, err := coreio.ReadBytes(opts.Bytes, composing.Lift)
-	if err != nil {
-		return err
-	}
-	language, err := composing.Language([]*core.Diagram{diagram})
-	if err != nil {
-		return err
-	}
-	hidden, err := core.Hide(diagram, opts.Channels)
-	if err != nil {
-		return err
-	}
-	written, err := composing.Write(hidden, language)
-	if err != nil {
-		return err
-	}
-	text, err := coreio.WriteCanonical(written)
+	text, err := composition.Hide(composing, opts.Bytes, opts.Channels)
 	if err != nil {
 		return err
 	}

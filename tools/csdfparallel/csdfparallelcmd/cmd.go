@@ -4,8 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
@@ -33,24 +32,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // compose prints the composite of the diagrams opts names, its clauses
 // read and written as composing says.
 func compose(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
-	diagrams, err := coreio.LoadAll(opts.Files, composing.Lift)
-	if err != nil {
-		return err
-	}
-	language, err := composing.Language(diagrams)
-	if err != nil {
-		return err
-	}
-	composite, err := core.ComposeAll(diagrams, opts.Sync)
-	if err != nil {
-		return err
-	}
-	composite.Name = tools.GeneratedBy("csdfparallel", opts.Args)
-	written, err := composing.Write(composite, language)
-	if err != nil {
-		return err
-	}
-	text, err := coreio.WriteCanonical(written)
+	text, err := composition.Compose(composing, opts.Files, opts.Sync, tools.GeneratedBy("csdfparallel", opts.Args))
 	if err != nil {
 		return err
 	}

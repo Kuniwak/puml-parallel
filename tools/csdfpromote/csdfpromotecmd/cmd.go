@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
@@ -52,43 +53,31 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 		templates = &loaded
 	}
 
-	canonical, warnings, err := coreio.ExpandTree(tree, opts.Only, composing.Lift)
+	expansion, err := composition.Expand(composing, tree, opts.Only)
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 	}
-	if err := report(inout.Stderr, warnings, opts.Werror); err != nil {
+	if err := report(inout.Stderr, expansion.Warnings, opts.Werror); err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 	}
 	if opts.LintOnly {
 		return nil
 	}
 
-	canonical.Name = tools.GeneratedBy("csdfpromote", opts.Args)
-	language, err := composing.Language([]*core.Diagram{canonical})
-	if err != nil {
-		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
-	}
+	expansion.Read.Name = tools.GeneratedBy("csdfpromote", opts.Args)
 	if opts.Output == OutputJSON {
-		canonical.Language = language
-		raw, err := core.MarshalDiagram(canonical)
+		raw, err := expansion.JSON(composing)
 		if err != nil {
-			return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
-		}
-		if raw, err = composing.WriteJSON(raw); err != nil {
 			return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 		}
 		fmt.Fprintln(inout.Stdout, string(raw))
 		return nil
 	}
-	written, err := composing.Write(canonical, language)
-	if err != nil {
-		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
-	}
 	var text string
 	if templates != nil {
-		text, err = coreio.WriteGlossedAs(written, canonical, *templates)
+		text, err = expansion.Glossed(composing, *templates)
 	} else {
-		text, err = coreio.Write(written)
+		text, err = expansion.PUML(composing)
 	}
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
