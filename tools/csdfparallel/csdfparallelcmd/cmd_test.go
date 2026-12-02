@@ -131,3 +131,95 @@ func TestNewMainFuncVersion(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+func TestNewMainFuncGivenAGlueWritesMarkersOfIt(t *testing.T) {
+	cases := map[string]struct {
+		args     []string
+		want     []string
+		wantNone []string
+	}{
+		"∃ and a builtin": {
+			args:     []string{"-evaluator-go", "testdata/hidden_go.puml", "testdata/other.puml"},
+			want:     []string{"' CSDF-LANGUAGE go 1\n", `csdfbuiltin.Exists("Small", `, `csdfbuiltin.Eq($x', csdfbuiltin.Int(0))`},
+			wantNone: []string{"@exists", "@eq"},
+		},
+		"an input function": {
+			args:     []string{"-evaluator-go", "testdata/inputs.puml", "testdata/other.puml"},
+			want:     []string{"' CSDF-LANGUAGE go 1\n", "' CSDF-POST-MODE predicate\n", `csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))`},
+			wantNone: []string{"@inputs", "@eq"},
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+			spy := cli.SpyProcInout()
+
+			// Execute
+			exitStatus := cmdFunc(c.args, spy.New())
+
+			// Assert
+			if exitStatus != 0 {
+				t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+			}
+			out := spy.Stdout.String()
+			for _, w := range c.want {
+				if !strings.Contains(out, w) {
+					t.Errorf("want %q in\n%s", w, out)
+				}
+			}
+			for _, w := range c.wantNone {
+				if strings.Contains(out, w) {
+					t.Errorf("want no %q in\n%s", w, out)
+				}
+			}
+		})
+	}
+}
+
+func TestNewMainFuncGivenAGlueReadsMarkersAsTheBuiltinsTheySpell(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	fromMarkers, fromBuiltins := cli.SpyProcInout(), cli.SpyProcInout()
+
+	// Execute
+	cmdFunc([]string{"-evaluator-go", "testdata/marked.puml", "testdata/other.puml"}, fromMarkers.New())
+	cmdFunc([]string{"-evaluator-go", "testdata/hidden_go.puml", "testdata/other.puml"}, fromBuiltins.New())
+
+	// Assert
+	if fromMarkers.Stderr.String() != "" || fromBuiltins.Stderr.String() != "" {
+		t.Fatalf("stderr: %s%s", fromMarkers.Stderr.String(), fromBuiltins.Stderr.String())
+	}
+	if diff := cmp.Diff(tools.Untitled(fromBuiltins.Stdout.String()), tools.Untitled(fromMarkers.Stdout.String())); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestNewMainFuncRefusesAnOperandOfAnotherLanguage(t *testing.T) {
+	cases := map[string]struct {
+		args []string
+		said string
+	}{
+		"given another glue":     {[]string{"-evaluator-go", "testdata/python.puml", "testdata/other.puml"}, "records the language python 1, but the go glue reads go, marker version 1"},
+		"given no glue":          {[]string{"testdata/python.puml", "testdata/other.puml"}, "records the language python 1; compose it with a glue of that language"},
+		"a marker given no glue": {[]string{"testdata/marked.puml", "testdata/other.puml"}, "records the language go 1; compose it with a glue of that language"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+			spy := cli.SpyProcInout()
+
+			// Execute
+			exitStatus := cmdFunc(c.args, spy.New())
+
+			// Assert
+			if exitStatus != 2 {
+				t.Errorf("want 2, got %d", exitStatus)
+			}
+			if !strings.Contains(spy.Stderr.String(), c.said) {
+				t.Errorf("want %q in %q", c.said, spy.Stderr.String())
+			}
+		})
+	}
+}

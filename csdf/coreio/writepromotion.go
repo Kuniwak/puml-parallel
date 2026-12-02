@@ -36,7 +36,7 @@ func ReadPromotionAsWritten(source string) (WrittenPromotion, error) {
 	if err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}
-	r, err := readPromotion(tree, leaveUnread)
+	r, err := readPromotion(tree, leaveUnread, NoLift)
 	if err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}

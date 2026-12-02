@@ -46,41 +46,86 @@ func Read(source string) (*core.Diagram, error) {
 // tree holding promotion directives is refused (csdf.PromotionHintError): a
 // core.Diagram has no place for them.
 func Lower(tree *csdf.SyntaxTree) (*core.Diagram, error) {
-	d, err := lowerTree(tree, clause.FormulaOf)
+	d, err := LowerLifted(tree, NoLift)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.Lower: %w", err)
 	}
 	return d, nil
 }
 
+// LowerLifted is Lower with each clause's markers read by lift
+// (docs/NO_BUILTIN_SYNTAX.md) before the names it reads are checked, so
+// that a marker binding a name binds it.
+func LowerLifted(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, error) {
+	d, err := lowerTree(tree, clause.FormulaOf, lift)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.LowerLifted: %w", err)
+	}
+	return d, nil
+}
+
+// Lift is f, a clause of role in a diagram recording the language
+// recorded (nil for none), with the constructs its markers spell read as
+// the builtins of the same constructs (docs/NO_BUILTIN_SYNTAX.md).
+type Lift func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error)
+
+// NoLift reads no marker: every atom stays as it is written.
+func NoLift(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return f, nil }
+
 // LowerAuthored is Lower for a diagram an author wrote: its clauses are
 // turned into formulas by clause.AuthoredFormulaOf, and each ∃ binds a name
 // apart from those of the diagram (core.Diagram.BindersApart).
 func LowerAuthored(tree *csdf.SyntaxTree) (*core.Diagram, error) {
-	d, err := lowerTree(tree, clause.AuthoredFormulaOf)
+	d, err := lowerAuthored(tree, NoLift)
 	if err != nil {
-		return nil, fmt.Errorf("coreio.LowerAuthored: %w", err)
-	}
-	if err := d.BindersApart(); err != nil {
 		return nil, fmt.Errorf("coreio.LowerAuthored: %w", err)
 	}
 	return d, nil
 }
 
-// formulaOf turns the syntax tree of a clause into its formula.
-type formulaOf func(clause.Syntax) (clause.And, error)
+// lowerAuthored is LowerAuthored with each clause's markers read by lift.
+func lowerAuthored(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, error) {
+	d, err := lowerTree(tree, clause.AuthoredFormulaOf, lift)
+	if err != nil {
+		return nil, err
+	}
+	if err := d.BindersApart(); err != nil {
+		return nil, err
+	}
+	return d, nil
+}
+
+// formulaOf turns the syntax tree of a clause of a role into its formula.
+type formulaOf func(clause.Syntax, core.Role) (clause.And, error)
+
+// lifted is the formulaOf turning a clause into a formula by formula, its
+// markers read by lift in a diagram recording the language recorded.
+func lifted(formula func(clause.Syntax) (clause.And, error), lift Lift, recorded *core.Language) formulaOf {
+	return func(s clause.Syntax, role core.Role) (clause.And, error) {
+		f, err := formula(s)
+		if err != nil {
+			return clause.And{}, err
+		}
+		return lift(f, role, recorded)
+	}
+}
 
 // lowerTree is the diagram tree says, each clause turned into a formula by
-// formula.
-func lowerTree(tree *csdf.SyntaxTree, formula formulaOf) (*core.Diagram, error) {
+// of, its markers read by lift.
+func lowerTree(tree *csdf.SyntaxTree, of func(clause.Syntax) (clause.And, error), lift Lift) (*core.Diagram, error) {
 	src, err := csdf.Plain(tree)
 	if err != nil {
 		return nil, err
 	}
+	var language *core.Language
+	if src.Language != nil {
+		language = &core.Language{Name: src.Language.Name, Version: src.Language.Version}
+	}
+	formula := lifted(of, lift, language)
 	if src.PostMode == "" {
 		formula = refusingInputs(formula)
 	}
-	initPost, err := formulaAt(src.StartEdge.Post, src.StartEdge.Line, "post", formula)
+	initPost, err := formulaAt(src.StartEdge.Post, src.StartEdge.Line, core.RolePost, formula)
 	if err != nil {
 		return nil, err
 	}
@@ -90,9 +135,7 @@ func lowerTree(tree *csdf.SyntaxTree, formula formulaOf) (*core.Diagram, error) 
 		Init:     string(src.StartEdge.Dst),
 		InitPost: initPost,
 		InitLine: src.StartEdge.Line,
-	}
-	if src.Language != nil {
-		d.Language = &core.Language{Name: src.Language.Name, Version: src.Language.Version}
+		Language: language,
 	}
 	for _, s := range csdf.SortedStates(src.States) {
 		d.States = append(d.States, string(s.ID))
@@ -145,7 +188,7 @@ func lowerTree(tree *csdf.SyntaxTree, formula formulaOf) (*core.Diagram, error) 
 		d.Assumes = append(d.Assumes, core.Assumption{ID: a.ID, Text: string(a.Text)})
 	}
 	if e := src.EndEdge; e != nil {
-		guard, err := formulaAt(e.Guard, e.Line, "guard", formula)
+		guard, err := formulaAt(e.Guard, e.Line, core.RoleGuard, formula)
 		if err != nil {
 			return nil, err
 		}
@@ -163,11 +206,11 @@ func lowerTree(tree *csdf.SyntaxTree, formula formulaOf) (*core.Diagram, error) 
 
 // formulaAt is the formula of c, the clause written on line as the which of
 // that line, true when c is not written. A refusal is tagged with the line.
-func formulaAt(c *csdf.ClauseSyntax, line int, which string, formula formulaOf) (clause.And, error) {
+func formulaAt(c *csdf.ClauseSyntax, line int, which core.Role, formula formulaOf) (clause.And, error) {
 	if c == nil {
 		return clause.And{}, nil
 	}
-	f, err := formula(c.Syntax)
+	f, err := formula(c.Syntax, which)
 	if err != nil {
 		return clause.And{}, csdf.NewParseError(line, 0, fmt.Errorf("line %d, the %s: %q: %w", line, which, c.Text, err))
 	}
@@ -176,8 +219,8 @@ func formulaAt(c *csdf.ClauseSyntax, line int, which string, formula formulaOf) 
 
 // refusingInputs is formula refusing an @inputs (noInputs).
 func refusingInputs(formula formulaOf) formulaOf {
-	return func(s clause.Syntax) (clause.And, error) {
-		f, err := formula(s)
+	return func(s clause.Syntax, role core.Role) (clause.And, error) {
+		f, err := formula(s, role)
 		if err != nil {
 			return clause.And{}, err
 		}
@@ -217,11 +260,11 @@ func withInputs(e core.Edge, vars []string, ins map[string]csdf.Inputs) clause.A
 
 // edgeOf lowers e, each clause turned into a formula by formula.
 func edgeOf(e csdf.Edge, formula formulaOf) (core.Edge, error) {
-	guard, err := formulaAt(e.Guard, e.Line, "guard", formula)
+	guard, err := formulaAt(e.Guard, e.Line, core.RoleGuard, formula)
 	if err != nil {
 		return core.Edge{}, err
 	}
-	post, err := formulaAt(e.Post, e.Line, "post", formula)
+	post, err := formulaAt(e.Post, e.Line, core.RolePost, formula)
 	if err != nil {
 		return core.Edge{}, err
 	}

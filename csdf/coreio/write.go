@@ -41,7 +41,7 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(core.Edge) (strin
 	if d.Language != nil {
 		b.WriteString("' CSDF-LANGUAGE " + d.Language.Name + " " + d.Language.Version + "\n")
 	}
-	if holdsInputs(d) {
+	if holdsInputs(d) || d.PostModePredicate {
 		b.WriteString("' CSDF-POST-MODE " + csdf.PostModePredicate + "\n")
 	}
 	writeObserves(b, d.Observes)

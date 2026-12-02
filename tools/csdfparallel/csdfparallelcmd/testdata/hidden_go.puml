@@ -1,0 +1,6 @@
+@startuml
+state "a" as a
+a : x ; Small
+[*] --> a : @eq(x', 0)
+a --> a : tau ; @exists(y : Small) ($y < 2) ; @exists(y : Small) ($y < 2 ∧ @eq(x', y))
+@enduml
