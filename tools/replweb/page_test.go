@@ -32,7 +32,17 @@ var testEngine = Engine{WasmGz: func() []byte {
 	w.Write([]byte("\x00asm\x01\x00\x00\x00"))
 	w.Close()
 	return buf.Bytes()
-}()}
+}(), Glue: []byte("globalThis.Go = class {};")}
+
+func TestKitOfRefusesAnEngineWithoutItsWasmExec(t *testing.T) {
+	// Execute
+	_, err := KitOf(Engine{WasmGz: testEngine.WasmGz})
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "wasm_exec.js") {
+		t.Errorf("err = %v, want one naming wasm_exec.js", err)
+	}
+}
 
 func scriptOf(t *testing.T, html, id string) string {
 	t.Helper()
@@ -108,8 +118,9 @@ func TestWriteStaticPageCarriesTheEngine(t *testing.T) {
 	if string(head) != "\x00asm" {
 		t.Errorf("the engine starts with %q, want the WebAssembly magic", head)
 	}
-	if !strings.Contains(html, "class Go") && !strings.Contains(html, "globalThis.Go") {
-		t.Error("the page does not hold wasm_exec.js")
+	worker := regexp.MustCompile(`(?s)<script type="text/plain" id="csdfrepl-worker">(.*?)</script>`).FindStringSubmatch(html)
+	if worker == nil || !strings.Contains(worker[1], "globalThis.Go") || !strings.Contains(worker[1], "serveWorker") {
+		t.Error("the page carries no worker holding wasm_exec.js and serveWorker")
 	}
 }
 
@@ -197,6 +208,38 @@ func TestWriteStaticPageCarriesTheCheckerAndWhatItReads(t *testing.T) {
 	next, _ := csdfbmc.Sources.ReadFile("next.py")
 	if got.Files["/lib/csdfbmc/next.py"] != string(next) {
 		t.Error("the page does not carry csdfbmc's package")
+	}
+}
+
+func TestWriteStaticPageCarriesTheGoGlueAndItsChecker(t *testing.T) {
+	// Setup
+	checker := bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}}
+	glue := &GoGlue{WasmGz: []byte("gzipped"), Glue: []byte("class Go {}"), Checker: checker}
+
+	// Execute
+	html := writeTestPage(t, Page{Title: "t", SVG: []byte("<svg></svg>"), Go: glue})
+
+	// Assert
+	var config struct {
+		Python *pythonConfig `json:"python"`
+		Go     *struct {
+			Wasm    string      `json:"wasm"`
+			Glue    string      `json:"glue"`
+			Checker bmc.Checker `json:"checker"`
+		} `json:"go"`
+	}
+	if err := json.Unmarshal([]byte(scriptOf(t, html, "csdfrepl-config")), &config); err != nil {
+		t.Fatal(err)
+	}
+	if config.Python != nil || config.Go == nil {
+		t.Fatalf("python = %+v, go = %+v; want no python and the go", config.Python, config.Go)
+	}
+	want := base64.StdEncoding.EncodeToString(glue.WasmGz)
+	if config.Go.Wasm != want || config.Go.Glue != "class Go {}" {
+		t.Errorf("go = %+v, want the WebAssembly in base64 and its glue", config.Go)
+	}
+	if diff := cmp.Diff(checker, config.Go.Checker); diff != "" {
+		t.Errorf("checker mismatch (-want +got):\n%s", diff)
 	}
 }
 

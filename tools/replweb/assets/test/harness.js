@@ -93,16 +93,18 @@ function open(html, { url = "http://localhost/page.html", beforeParse } = {}) {
 // Pyodide, a csdfbmc whose next answers the candidates initial when asked
 // for the start values and next otherwise, the latter after delayMs and
 // exiting with nextCode (a code other than 0 is a failed asking): the
-// page calls it synchronously, so the delay holds up the page as a slow
-// checker does. It calls record with the edge (--edge) of every next it
-// is asked for, in the order asked.
+// worker calls it synchronously, and runs in the page in jsdom, which has
+// no Web Worker, so the delay holds up the page as a slow checker holds
+// up the worker. It calls record with the edge (--edge) of every next it
+// is asked for, in the order asked. next may be a function of the edge.
 function fakeChecker({ initial, next, delayMs = 0, nextCode = 0, record }) {
   const run = (args) => {
     const start = args.includes("--initial");
     if (!start) record(Number(args[args.indexOf("--edge") + 1]));
     const until = Date.now() + (start ? 0 : delayMs);
     while (Date.now() < until);
-    const candidates = start ? initial : next;
+    const edge = Number(args[args.indexOf("--edge") + 1]);
+    const candidates = start ? initial : typeof next === "function" ? next(edge) : next;
     const code = start ? 0 : nextCode;
     return { toJs: () => [code, code === 0 ? JSON.stringify({ candidates }) : "", code === 0 ? "" : "the checker failed"], destroy() {} };
   };

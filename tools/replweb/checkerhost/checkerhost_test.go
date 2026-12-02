@@ -1,6 +1,7 @@
-package pyhost_test
+package checkerhost_test
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -9,7 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v11/tools/replweb/pyhost"
+	"github.com/Kuniwak/puml-parallel/v11/tools/replweb/checkerhost"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -17,11 +18,11 @@ import (
 type fakeHost struct {
 	files  map[string]string
 	ran    [][]string
-	answer pyhost.Result
+	answer checkerhost.Result
 	err    error
 }
 
-func newFakeHost(answer pyhost.Result) *fakeHost {
+func newFakeHost(answer checkerhost.Result) *fakeHost {
 	return &fakeHost{files: map[string]string{}, answer: answer}
 }
 
@@ -35,7 +36,7 @@ func (h *fakeHost) Remove(path string) error {
 	return nil
 }
 
-func (h *fakeHost) Run(args []string) (pyhost.Result, error) {
+func (h *fakeHost) Run(args []string) (checkerhost.Result, error) {
 	h.ran = append(h.ran, args)
 	return h.answer, h.err
 }
@@ -52,7 +53,7 @@ func testDiagram() *core.Diagram {
 
 func TestSuggestersAskNothingWithoutAHost(t *testing.T) {
 	// Setup
-	factory := pyhost.Suggesters(func() (pyhost.Host, bmc.Checker, bool) { return nil, bmc.Checker{}, false })
+	factory := checkerhost.Suggesters(func() (checkerhost.Host, bmc.Checker, bool) { return nil, bmc.Checker{}, false })
 
 	// Execute
 	s, _, err := factory(testDiagram())
@@ -68,8 +69,8 @@ func TestSuggestersAskNothingWithoutAHost(t *testing.T) {
 
 func TestSuggestersRunCsdfbmcNextInTheHostOnTheDiagramItKeeps(t *testing.T) {
 	// Setup
-	host := newFakeHost(pyhost.Result{Stdout: `{"candidates":[{"params":{},"values":[3]}]}`})
-	factory := pyhost.Suggesters(func() (pyhost.Host, bmc.Checker, bool) { return host, testChecker, true })
+	host := newFakeHost(checkerhost.Result{Stdout: `{"candidates":[{"params":{},"values":[3]}]}`})
+	factory := checkerhost.Suggesters(func() (checkerhost.Host, bmc.Checker, bool) { return host, testChecker, true })
 
 	// Execute
 	s, cleanup, err := factory(testDiagram())
@@ -104,8 +105,8 @@ func TestSuggestersRunCsdfbmcNextInTheHostOnTheDiagramItKeeps(t *testing.T) {
 
 func TestEachSessionKeepsItsDiagramApart(t *testing.T) {
 	// Setup
-	host := newFakeHost(pyhost.Result{})
-	factory := pyhost.Suggesters(func() (pyhost.Host, bmc.Checker, bool) { return host, testChecker, true })
+	host := newFakeHost(checkerhost.Result{})
+	factory := checkerhost.Suggesters(func() (checkerhost.Host, bmc.Checker, bool) { return host, testChecker, true })
 
 	// Execute
 	_, _, _ = factory(testDiagram())
@@ -119,11 +120,11 @@ func TestEachSessionKeepsItsDiagramApart(t *testing.T) {
 
 func TestAFailedRunIsWhatItSaidOnTheStandardError(t *testing.T) {
 	tests := map[string]struct {
-		answer pyhost.Result
+		answer checkerhost.Result
 		err    error
 		want   string
 	}{
-		"exit code": {answer: pyhost.Result{Code: 2, Stderr: "csdfbmc next: no TYPES\n"}, want: "csdfbmc next: no TYPES"},
+		"exit code": {answer: checkerhost.Result{Code: 2, Stderr: "csdfbmc next: no TYPES\n"}, want: "csdfbmc next: no TYPES"},
 		"host":      {err: errors.New("Python is not loaded"), want: "Python is not loaded"},
 	}
 	for name, tc := range tests {
@@ -131,7 +132,7 @@ func TestAFailedRunIsWhatItSaidOnTheStandardError(t *testing.T) {
 			// Setup
 			host := newFakeHost(tc.answer)
 			host.err = tc.err
-			s, _, err := pyhost.Suggesters(func() (pyhost.Host, bmc.Checker, bool) { return host, testChecker, true })(testDiagram())
+			s, _, err := checkerhost.Suggesters(func() (checkerhost.Host, bmc.Checker, bool) { return host, testChecker, true })(testDiagram())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -149,9 +150,9 @@ func TestAFailedRunIsWhatItSaidOnTheStandardError(t *testing.T) {
 
 func TestSuggestersOfACheckerAskTheHostWithThatChecker(t *testing.T) {
 	// Setup
-	host := newFakeHost(pyhost.Result{Stdout: `{"candidates":[{"params":{},"values":[3]}]}`})
+	host := newFakeHost(checkerhost.Result{Stdout: `{"candidates":[{"params":{},"values":[3]}]}`})
 	own := bmc.Checker{Checks: "d.py", EvaluatorModule: "csdfbmc.python_glue d.py"}
-	of := pyhost.CheckerSuggesters(func() (pyhost.Host, bmc.Checker, bool) { return host, testChecker, true })
+	of := checkerhost.CheckerSuggesters(func(json.RawMessage) (checkerhost.Host, error) { return host, nil })
 
 	// Execute
 	factory, err := of([]byte(`{"checks":"d.py","evaluator_module":"csdfbmc.python_glue d.py"}`))
@@ -175,10 +176,72 @@ func TestSuggestersOfACheckerAskTheHostWithThatChecker(t *testing.T) {
 
 func TestSuggestersOfACheckerRefuseOneThatIsNotJSON(t *testing.T) {
 	// Execute
-	_, err := pyhost.CheckerSuggesters(func() (pyhost.Host, bmc.Checker, bool) { return nil, bmc.Checker{}, false })([]byte(`not JSON`))
+	_, err := checkerhost.CheckerSuggesters(noHostFor)([]byte(`not JSON`))
 
 	// Assert
 	if err == nil {
 		t.Error("err = nil, want a refusal")
+	}
+}
+
+func TestSuggestersOfACheckerRefuseOneOfBothGlues(t *testing.T) {
+	// Execute
+	_, err := checkerhost.CheckerSuggesters(noHostFor)(
+		[]byte(`{"checks":"c.py","evaluator_module":"csdfbmc.python_glue","go_module":"module"}`))
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "go_module") {
+		t.Errorf("err = %v, want one naming go_module", err)
+	}
+}
+
+// noHostFor is a page with no host for any checker.
+func noHostFor(raw json.RawMessage) (checkerhost.Host, error) {
+	return nil, errors.New("no host for " + string(raw))
+}
+
+func TestSuggestersOfACheckerAskTheHostOfThatChecker(t *testing.T) {
+	// Setup
+	of := map[string]*fakeHost{}
+	hostFor := func(raw json.RawMessage) (checkerhost.Host, error) {
+		h := newFakeHost(checkerhost.Result{Stdout: `{"candidates":[]}`})
+		of[string(raw)] = h
+		return h, nil
+	}
+	raw := `{"checks":"","go_module":"module"}`
+	factory, err := checkerhost.CheckerSuggesters(hostFor)([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	s, _, err := factory(testDiagram())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.Initial()
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(of) != 1 || len(of[raw].ran) != 1 || len(of[raw].files) != 1 {
+		t.Errorf("hosts asked = %v, want the checker's alone, run once", of)
+	}
+}
+
+func TestSuggestersOfACheckerWithNoHostFail(t *testing.T) {
+	// Setup
+	factory, err := checkerhost.CheckerSuggesters(noHostFor)([]byte(`{"checks":"","go_module":"module"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	_, _, err = factory(testDiagram())
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "no host for") {
+		t.Errorf("err = %v, want the host's error", err)
 	}
 }

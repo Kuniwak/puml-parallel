@@ -264,7 +264,7 @@
       state.config = config;
       const created = await transport.send({
         command: "session_new", path: config.path, content: config.diagram, includes: config.includes || undefined,
-        checker: config.python ? config.python.checker : undefined,
+        checker: (config.python || config.go || {}).checker,
       });
       if (created.ok) state.session = created.session;
       return created;

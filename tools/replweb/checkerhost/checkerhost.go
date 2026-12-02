@@ -1,8 +1,9 @@
-// Package pyhost suggests values through Python running in the page
-// (csdfreplweb -checks): the engine asks csdfbmc next, run in that
-// interpreter (csdfbmc.inprocess), as a terminal REPL asks the csdfbmc
-// process (bmc.RunCsdfbmc).
-package pyhost
+// Package checkerhost suggests values through the checker running in the
+// page (csdfreplweb -checks, or the Go glue): the engine asks csdfbmc next,
+// run in Python (csdfbmc.inprocess) or in the Go glue compiled to
+// WebAssembly (gocheck.Host), as a terminal REPL asks the csdfbmc process
+// (bmc.RunCsdfbmc).
+package checkerhost
 
 import (
 	"encoding/json"
@@ -32,6 +33,10 @@ type Host interface {
 	Run(args []string) (Result, error)
 }
 
+// HostFor gives the host of the checker raw, as JSON, a session names,
+// or an error when the page has none for it.
+type HostFor func(raw json.RawMessage) (Host, error)
+
 // Find gives the host and the checker it asks with, or false when the page
 // has none, so that its sessions suggest nothing.
 type Find func() (Host, bmc.Checker, bool)
@@ -54,18 +59,21 @@ func Suggesters(find Find) animation.SuggesterFactory {
 }
 
 // CheckerSuggesters is how a session that names its own checker
-// (proto.Request.Checker) suggests: asking the host find gives with that
-// checker, or nothing when the page has no host.
-func CheckerSuggesters(find Find) func(checker json.RawMessage) (animation.SuggesterFactory, error) {
+// (proto.Request.Checker) suggests: asking the host hostFor gives of that
+// checker, failing when it gives none.
+func CheckerSuggesters(hostFor HostFor) func(checker json.RawMessage) (animation.SuggesterFactory, error) {
 	return func(raw json.RawMessage) (animation.SuggesterFactory, error) {
 		var checker bmc.Checker
 		if err := json.Unmarshal(raw, &checker); err != nil {
-			return nil, fmt.Errorf("pyhost.CheckerSuggesters: the checker of the session: %w", err)
+			return nil, fmt.Errorf("checkerhost.CheckerSuggesters: the checker of the session: %w", err)
+		}
+		if checker.Mixed() {
+			return nil, fmt.Errorf("checkerhost.CheckerSuggesters: the checker of the session names go_module with checks or a glue")
 		}
 		return func(d *core.Diagram) (animation.Suggester, func(), error) {
-			host, _, ok := find()
-			if !ok {
-				return animation.NoSuggesters(d)
+			host, err := hostFor(raw)
+			if err != nil {
+				return nil, nil, fmt.Errorf("checkerhost.CheckerSuggesters: %w", err)
 			}
 			return checker.SuggestersIn(Store(host), Runner(host))(d)
 		}, nil
@@ -77,7 +85,7 @@ func Store(host Host) bmc.Store {
 	return func(raw []byte) (string, func(), error) {
 		path := fmt.Sprintf("%s/diagram-%d.json", Dir, stored.Add(1))
 		if err := host.WriteFile(path, raw); err != nil {
-			return "", nil, fmt.Errorf("pyhost.Store: %w", err)
+			return "", nil, fmt.Errorf("checkerhost.Store: %w", err)
 		}
 		return path, func() { _ = host.Remove(path) }, nil
 	}
@@ -89,14 +97,14 @@ func Runner(host Host) bmc.Runner {
 	return func(args []string) ([]byte, error) {
 		r, err := host.Run(args)
 		if err != nil {
-			return nil, fmt.Errorf("pyhost.Runner: %w", err)
+			return nil, fmt.Errorf("checkerhost.Runner: %w", err)
 		}
 		if r.Code != 0 {
 			msg := strings.TrimSpace(r.Stderr)
 			if msg == "" {
 				msg = fmt.Sprintf("csdfbmc exited %d", r.Code)
 			}
-			return nil, fmt.Errorf("pyhost.Runner: %s", msg)
+			return nil, fmt.Errorf("checkerhost.Runner: %s", msg)
 		}
 		return []byte(r.Stdout), nil
 	}

@@ -44,7 +44,7 @@
       changed: () => { render(); emit("changed", change()); },
       refreshing: () => { app.valueForm = null; },
       moving: () => { app.edgeFilter = null; app.hovered = null; },
-      admitted: (tr, admits) => { redrawChoice(tr); if (admits === "none") renderDiagram(); },
+      admitted: (tr, admits) => { redrawChoice(tr); if (admits === "none") ctx.refused(tr); },
     });
 
     const sess = session.state;
@@ -332,7 +332,11 @@
           notice: (id, args) => part("warnings").appendChild(el("p", { class: "notice", role: "status", text: t(id, args) })),
           suggesting: (ms) => { sess.suggesting = true; app.pythonLoadMs = ms; },
         });
-        const created = await session.open(transport, config);
+        // A page whose checker did not load names none, and takes typed
+        // values: the engine refuses a session naming a checker the page
+        // has not loaded.
+        const opened = sess.suggesting ? config : { ...config, python: undefined, go: undefined };
+        const created = await session.open(transport, opened);
         if (!created.ok) { fail(created.error); started.reject(new Error(created.error)); return; }
         showWarnings(created.warnings);
         await refresh();

@@ -104,8 +104,12 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return err
 		}
-		python, err := PythonOf(opts.Checker, opts.Pyodide)
-		if err != nil {
+		var python *replweb.Python
+		if opts.GoGlue != nil {
+			if page.Go, err = GoGlueOf(*opts.GoGlue, opts.Checker, d, opts.File, inout.Env); err != nil {
+				return err
+			}
+		} else if python, err = PythonOf(opts.Checker, opts.Pyodide); err != nil {
 			return err
 		}
 		shapes, err := shapesOf(opts)

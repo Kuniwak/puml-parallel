@@ -17,8 +17,8 @@
 {{template "animator" .}}</main>
 <script type="application/json" id="csdfrepl-config">{{.Config}}</script>
 <script type="application/octet-stream" id="csdfrepl-engine">{{.Engine}}</script>
-<script>
-{{.WasmExec}}
+<script type="text/plain" id="csdfrepl-worker">
+{{.Worker}}
 </script>
 <script>
 {{.Messages}}

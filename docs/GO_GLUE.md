@@ -459,6 +459,37 @@ else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfbmc-go`
 of an atom names. examples/bmc/printer_retry_go is
 examples/bmc/printer_retry_formal in the Go glue.
 
+### WebAssembly
+
+With the target `compile.WebAssembly` (`compile.Builder.Target`, `compile.Native` by
+csdfbmc go), the build is WebAssembly for a web page
+(`GOOS=js GOARCH=wasm`), `csdfbmc-go.wasm` in its directory of the cache,
+in place of the executable. Its main sets the global `csdfbmcGo` to a
+`gocheck.Host` (`gocheck.Serve`), which keeps files in memory and answers
+`next` as the executable does, reading no file and starting no process:
+
+- `writeFile(path, text)` keeps `text` at `path`, and `remove(path)`
+  forgets it;
+- `run(args)`, `args` an array of strings, answers
+  `{"code": ..., "stdout": ..., "stderr": ...}` as JSON: what
+  `csdfbmc-go next ...` exits with and prints when `args` is
+  `["next", ...]`, and exit 2 for any other command.
+
+It runs with the `wasm_exec.js` of the go command that built it
+(`compile.Builder.WasmExec`): `lib/wasm/wasm_exec.js` under its `GOROOT`,
+where Go keeps it since Go 1.24, older than the Go go.mod requires.
+
+`csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
+kept where `-go-cache` says, else where `csdfbmc go` keeps its executables
+(`csdfbmc.GoCache`). Its page runs it in the Web Worker that runs the
+engine, its `wasm_exec.js` in a global of its own, so that its `Go` and
+its shims leave the engine's as they are, and each glue once. The engine
+asks it as it asks `csdfbmc next` in Python, with the arguments of the
+executable, by the checker whose `go_module` names its checks module
+(`bmc.Checker.GoModule`): a session naming a checker the page has not
+loaded fails, saying so, and a session naming none asks the page's own,
+the checker its config gives.
+
 
 Python and Go
 -------------

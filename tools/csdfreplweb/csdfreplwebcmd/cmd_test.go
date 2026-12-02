@@ -25,7 +25,9 @@ const fakeSVG = `<svg xmlns="http://www.w3.org/2000/svg"><g class="link" data-en
 
 // fakeEngine gives an engine without building one.
 func fakeEngine(*Options) engineload.Source {
-	return func() (replweb.Engine, error) { return replweb.Engine{WasmGz: []byte("engine")}, nil }
+	return func() (replweb.Engine, error) {
+		return replweb.Engine{WasmGz: []byte("engine"), Glue: []byte("globalThis.Go = class {};")}, nil
+	}
 }
 
 func TestMainWritesThePageOfTheDiagram(t *testing.T) {
@@ -396,6 +398,38 @@ func TestMainCarriesTheProseOfEachLanguageByTheLanguageGivenNotItsFileName(t *te
 	}
 	for _, want := range []string{`"en":{"init_post":{"text":"the tray holds the initial sheets"`, `"ja":{"init_post":{"text":"用紙は初期枚数"`} {
 		if !strings.Contains(spy.Stdout.String(), want) {
+			t.Errorf("the page does not hold %s", want)
+		}
+	}
+}
+
+const printerRetryGo = "../../../examples/bmc/printer_retry_go"
+
+func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
+	// Setup
+	if testing.Short() {
+		t.Skip("go build is slow; skipped under -short")
+	}
+	spy := cli.SpyProcInout()
+	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
+	glue := &GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "module"), Cache: t.TempDir()}
+	checker := bmc.Checker{GoModule: glue.Module}
+	opts := &Options{Common: &tools.CommonOptions{}, File: filepath.Join(printerRetryGo, "printer_retry_go.puml"), PumlExec: []string{"x"},
+		Checker: checker, GoGlue: glue, Pyodide: DefaultPyodide}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := spy.Stdout.String()
+	if strings.Contains(out, `"python":`) {
+		t.Error("the page carries Python with the Go glue")
+	}
+	for _, want := range []string{`"go":{"wasm":"H4sI`, `"checker":{"checks":"","go_module":"../../../examples/bmc/printer_retry_go/module"}`, `globalThis.Go`} {
+		if !strings.Contains(out, want) {
 			t.Errorf("the page does not hold %s", want)
 		}
 	}

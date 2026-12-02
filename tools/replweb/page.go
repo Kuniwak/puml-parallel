@@ -4,6 +4,7 @@ import (
 	"embed"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"io"
@@ -34,7 +35,7 @@ var appScripts = []string{
 
 // Engine is the exploration engine a page carries: the gzipped WebAssembly
 // of ./engine (WasmGz) and the wasm_exec.js of the Go toolchain that built
-// it (Glue). A nil Glue is the wasm_exec.js of the Go version go.mod names.
+// it (Glue), BundledWasmExec for an engine of unknown origin.
 type Engine struct {
 	WasmGz []byte
 	Glue   []byte
@@ -56,6 +57,9 @@ type Page struct {
 	// Python, when set, makes the page suggest values as csdfrepl -checks
 	// does: it loads Python and runs csdfbmc next in it.
 	Python *Python
+	// Go, when set in place of Python, makes the page suggest values with
+	// the Go glue compiled to WebAssembly.
+	Go *GoGlue
 	// Shapes, when set, is what csdfbmc shapes prints of the diagram: the
 	// page shows by each input what the values of its type look like.
 	Shapes json.RawMessage
@@ -82,6 +86,30 @@ type Python struct {
 	URL     string
 	Checker bmc.Checker
 	Files   map[string][]byte
+}
+
+// GoGlue is the Go glue a page suggests values with: compiled to
+// WebAssembly (compile.Builder.WebAssembly), gzipped (WasmGz), the
+// wasm_exec.js of the Go toolchain that built it (Glue), and the checker
+// the engine asks it with (Checker, whose GoModule is set).
+type GoGlue struct {
+	WasmGz  []byte
+	Glue    []byte
+	Checker bmc.Checker
+}
+
+// goConfig is GoGlue as the page's script reads it.
+type goConfig struct {
+	Wasm    []byte      `json:"wasm"`
+	Glue    string      `json:"glue"`
+	Checker bmc.Checker `json:"checker"`
+}
+
+func (g *GoGlue) config() *goConfig {
+	if g == nil {
+		return nil
+	}
+	return &goConfig{Wasm: g.WasmGz, Glue: string(g.Glue), Checker: g.Checker}
 }
 
 // WorkDir is the directory of the page's Python that the checker's
@@ -148,6 +176,8 @@ type config struct {
 	Transport string `json:"transport"`
 	// Python is what the page's Python reads, when it suggests values.
 	Python *pythonConfig `json:"python,omitempty"`
+	// Go is the page's Go glue, when it suggests values with it.
+	Go *goConfig `json:"go,omitempty"`
 	// Shapes is the page's Shapes.
 	Shapes json.RawMessage `json:"shapes,omitempty"`
 	// Prose is the page's Prose.
@@ -170,21 +200,27 @@ type pageData struct {
 // Kit is what a page holding animators carries once, whatever animators
 // it holds: the style sheet, the messages, the scripts of an animator
 // (createRepl) in the order they run, the engine gzipped in base64, and
-// the wasm_exec.js that runs it.
+// the script of the worker that runs it (Worker): the wasm_exec.js that
+// runs the engine, then worker.js.
 type Kit struct {
-	CSS, Messages, Scripts, Engine, WasmExec string
+	CSS, Messages, Scripts, Engine, Worker string
 }
+
+// BundledWasmExec is the wasm_exec.js csdfreplweb carries, of the Go
+// version go.mod names.
+func BundledWasmExec() ([]byte, error) { return assets.ReadFile("assets/wasm_exec.js") }
 
 // KitOf is the kit of a page carrying engine.
 func KitOf(engine Engine) (Kit, error) {
-	kit := Kit{Engine: base64.StdEncoding.EncodeToString(engine.WasmGz), WasmExec: string(engine.Glue)}
+	kit := Kit{Engine: base64.StdEncoding.EncodeToString(engine.WasmGz)}
 	if engine.Glue == nil {
-		glue, err := assets.ReadFile("assets/wasm_exec.js")
-		if err != nil {
-			return Kit{}, err
-		}
-		kit.WasmExec = string(glue)
+		return Kit{}, errors.New("replweb.KitOf: the engine has no wasm_exec.js to run it")
 	}
+	worker, err := assets.ReadFile("assets/worker.js")
+	if err != nil {
+		return Kit{}, err
+	}
+	kit.Worker = string(engine.Glue) + "\n" + string(worker)
 	for path, field := range map[string]*string{
 		"assets/style.css":   &kit.CSS,
 		"assets/messages.js": &kit.Messages,
@@ -224,6 +260,7 @@ func ConfigOf(page Page) ([]byte, error) {
 		Highlighted: len(page.Highlights.States) > 0 || len(page.Highlights.Families) > 0,
 		Transport:   "wasm",
 		Python:      python,
+		Go:          page.Go.config(),
 		Shapes:      page.Shapes,
 		Prose:       page.Prose,
 		Index:       page.Index,

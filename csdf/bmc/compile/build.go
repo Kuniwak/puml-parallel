@@ -23,14 +23,34 @@ import (
 // glue: Go is the go command, Cache the directory the executables are
 // kept in by the key of what they are built of, Sources the checker's
 // sources by their paths in the module ModulePath, and Environ the
-// environment the build environment (BuildEnv) is set over.
+// environment the build environment (BuildEnv) is set over, and Target
+// what it builds, Native or WebAssembly.
 type Builder struct {
 	Go         string
 	Cache      string
 	Sources    fs.FS
 	ModulePath string
 	Environ    []string
+	Target     Target
 }
+
+// Target is what a Builder builds: File, its name in its directory of the
+// cache; Env, the variables set over the build environment; and Main, the
+// source of main.go, of the module path of the checker.
+type Target struct {
+	File string
+	Env  []string
+	Main string
+}
+
+// Native is the executable of the machine the build runs on, and
+// WebAssembly the program for a web page (GOOS=js GOARCH=wasm) that sets
+// the global gocheck.Global to a gocheck.Host answering csdfbmc next of
+// the files it is given (gocheck.Serve).
+var (
+	Native      = Target{File: Executable, Main: mainSource}
+	WebAssembly = Target{File: WebAssemblyFile, Env: []string{"GOOS=js", "GOARCH=wasm"}, Main: webAssemblyMainSource}
+)
 
 // Inputs are what an executable is built of: the diagram, as
 // csdfpromote -format json prints it; File, where it is written, which a
@@ -53,8 +73,12 @@ var BuildEnv = []string{"GOFLAGS=", "GOPROXY=off", "GOTOOLCHAIN=local", "CGO_ENA
 // caller's: the executable is built for the machine it is built on.
 var unset = []string{"GOOS", "GOARCH"}
 
-// Executable is the name of the executable in its directory of the cache.
-const Executable = "csdfbmc-go"
+// Executable is the name of the executable in its directory of the cache,
+// and WebAssemblyFile that of the WebAssembly.
+const (
+	Executable      = "csdfbmc-go"
+	WebAssemblyFile = "csdfbmc-go.wasm"
+)
 
 // BuildError is go build refusing the sources: Output is what it said, an
 // error of an atom at the line of the diagram it is written at, an error
@@ -74,6 +98,9 @@ type genFile struct {
 // the key of in, or one built there. A build goes in a temporary
 // directory beside it, renamed into place once built.
 func (b Builder) Build(in Inputs) (string, error) {
+	if b.Target.File == "" {
+		return "", errors.New("compile.Build: no target; give Native or WebAssembly")
+	}
 	files, err := b.generated(in)
 	if err != nil {
 		return "", fmt.Errorf("compile.Build: %w", err)
@@ -87,7 +114,7 @@ func (b Builder) Build(in Inputs) (string, error) {
 		return "", fmt.Errorf("compile.Build: %w", err)
 	}
 	dir := filepath.Join(b.Cache, key(sources, version, files))
-	exe := filepath.Join(dir, Executable)
+	exe := filepath.Join(dir, b.Target.File)
 	if _, err := os.Stat(exe); err == nil {
 		return exe, nil
 	}
@@ -102,7 +129,7 @@ func (b Builder) Build(in Inputs) (string, error) {
 	if err := b.write(tmp, sources, version, files); err != nil {
 		return "", fmt.Errorf("compile.Build: %w", err)
 	}
-	cmd := exec.Command(b.Go, "build", "-trimpath", "-o", filepath.Join("..", Executable), ".")
+	cmd := exec.Command(b.Go, "build", "-trimpath", "-o", filepath.Join("..", b.Target.File), ".")
 	cmd.Dir = filepath.Join(tmp, "gen")
 	cmd.Env = b.environ()
 	var out bytes.Buffer
@@ -122,7 +149,8 @@ func (b Builder) Build(in Inputs) (string, error) {
 	return exe, nil
 }
 
-// environ is b.Environ without unset and with BuildEnv set over it.
+// environ is b.Environ without unset and with BuildEnv and the variables
+// of b.Target set over it.
 func (b Builder) environ() []string {
 	var out []string
 	for _, kv := range b.Environ {
@@ -131,7 +159,7 @@ func (b Builder) environ() []string {
 			out = append(out, kv)
 		}
 	}
-	return append(out, BuildEnv...)
+	return slices.Concat(out, BuildEnv, b.Target.Env)
 }
 
 // goVersion is the toolchain of the go command: its Go version, GOOS,
@@ -163,6 +191,21 @@ func (b Builder) goEnv() (goVersion, error) {
 		v.tools = hex.EncodeToString(h.Sum(nil))
 	}
 	return v, nil
+}
+
+// WasmExec is the wasm_exec.js of b's go command, which runs what it
+// builds for WebAssembly: lib/wasm/wasm_exec.js of its GOROOT, where Go
+// keeps it since 1.24, older than the Go go.mod requires.
+func (b Builder) WasmExec() ([]byte, error) {
+	v, err := b.goEnv()
+	if err != nil {
+		return nil, fmt.Errorf("compile.WasmExec: %w", err)
+	}
+	bs, err := os.ReadFile(filepath.Join(v.root, "lib", "wasm", "wasm_exec.js"))
+	if err != nil {
+		return nil, fmt.Errorf("compile.WasmExec: %w", err)
+	}
+	return bs, nil
 }
 
 // sources are the checker's sources but its tests, by path, sorted.
@@ -209,7 +252,7 @@ func (b Builder) generated(in Inputs) ([]genFile, error) {
 		return nil, err
 	}
 	out := slices.Concat(defs, []genFile{{path.Join("defs", AtomsFile), atomsSrc}}, module)
-	return append(out, genFile{"main.go", []byte(fmt.Sprintf(mainSource, b.ModulePath))}), nil
+	return append(out, genFile{"main.go", []byte(fmt.Sprintf(b.Target.Main, b.ModulePath))}), nil
 }
 
 // mainSource is main.go, of the module path of the checker.
@@ -228,6 +271,24 @@ import (
 
 func main() {
 	os.Exit(gocheck.Main(os.Args[1:], os.Stdout, os.Stderr, defs.CsdfAtoms(), module.Module()))
+}
+`
+
+// webAssemblyMainSource is main.go of the WebAssembly, of the module path
+// of the checker.
+const webAssemblyMainSource = `// Code generated by the compiler of the Go glue. DO NOT EDIT.
+
+package main
+
+import (
+	"csdfgo/defs"
+	"csdfgo/module"
+
+	"%s/csdf/bmc/gocheck"
+)
+
+func main() {
+	gocheck.Serve(gocheck.Global, gocheck.NewHost(defs.CsdfAtoms(), module.Module()))
 }
 `
 

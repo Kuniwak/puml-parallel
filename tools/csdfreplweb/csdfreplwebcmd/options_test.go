@@ -5,6 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -252,6 +253,65 @@ func TestNewParseOptionsFuncTakesTheLanguageOfThePage(t *testing.T) {
 			}
 			if opts.Language != tc.want {
 				t.Errorf("Language = %q, want %q", opts.Language, tc.want)
+			}
+		})
+	}
+}
+
+func TestNewParseOptionsFuncTakesTheGoGlue(t *testing.T) {
+	tests := map[string]struct {
+		args        []string
+		wantChecker bmc.Checker
+		wantGlue    *GoGlueOptions
+		wantErr     bool
+	}{
+		"the definitions, the checks module and the environment": {
+			args:        []string{"-go-defs", "defs", "-go-module", "module", "-env", "f=true", "d.puml"},
+			wantChecker: bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}},
+			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Cache: csdfbmc.GoCache(func(string) string { return "" })},
+		},
+		"the cache": {
+			args:        []string{"-go-cache", "/c", "-go-defs", "defs", "-go-module", "module", "d.puml"},
+			wantChecker: bmc.Checker{GoModule: "module"},
+			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Cache: "/c"},
+		},
+		"the go command": {
+			args:        []string{"-go", "/opt/go/bin/go", "-go-defs", "defs", "-go-module", "module", "d.puml"},
+			wantChecker: bmc.Checker{GoModule: "module"},
+			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Go: "/opt/go/bin/go", Cache: csdfbmc.GoCache(func(string) string { return "" })},
+		},
+		"the definitions alone":     {args: []string{"-go-defs", "defs", "d.puml"}, wantErr: true},
+		"the checks module alone":   {args: []string{"-go-module", "module", "d.puml"}, wantErr: true},
+		"the go command alone":      {args: []string{"-go", "go", "d.puml"}, wantErr: true},
+		"the cache alone":           {args: []string{"-go-cache", "/c", "d.puml"}, wantErr: true},
+		"a checks module of Python": {args: []string{"-go-defs", "defs", "-go-module", "module", "-checks", "c.py", "d.puml"}, wantErr: true},
+		"a glue module of Python": {
+			args: []string{"-go-defs", "defs", "-go-module", "module", "-evaluator-module", "csdfbmc.python_glue", "d.puml"}, wantErr: true,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			spy := cli.SpyProcInout()
+
+			// Execute
+			opts, err := NewParseOptionsFunc()(tt.args, spy.New())
+
+			// Assert
+			if tt.wantErr {
+				if err == nil {
+					t.Error("want an error, got nil")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tt.wantChecker, opts.Checker); diff != "" {
+				t.Errorf("Checker mismatch (-want +got):\n%s", diff)
+			}
+			if diff := cmp.Diff(tt.wantGlue, opts.GoGlue); diff != "" {
+				t.Errorf("GoGlue mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

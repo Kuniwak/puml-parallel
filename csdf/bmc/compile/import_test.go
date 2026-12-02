@@ -24,7 +24,7 @@ func TestBuildRefusesAnImportOfAModuleNotInTheBuild(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(defs, "defs.go"), []byte(src), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			b := Builder{Cache: t.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath}
+			b := Builder{Cache: t.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Target: Native}
 			in := inputs(t, exampleDiagram, "")
 			in.Defs = defs
 

@@ -367,3 +367,67 @@ test("in the choose tab, a state without values is gone into by a click, with no
   assert.deepEqual(page.marked("csdf-current"), ["paid"]);
   assert.deepEqual(page.historyHeads().slice(-1), ["#1eventcoin→ statePaidYou are here"]);
 });
+
+test("a transport in the page, running the worker script the page carries, answers the engine", async () => {
+  // Setup
+  const page = await Page.open("examples/valid/vending_machine.puml", "vending_machine.svg");
+  const w = page.window;
+  const text = (id) => w.document.getElementById(id).textContent;
+  const config = JSON.parse(text("csdfrepl-config"));
+
+  // Execute
+  const transport = await w.CSDFREPL.workerTransport(w.CSDFREPL.startInThread, { source: text("csdfrepl-worker"), engine: text("csdfrepl-engine") });
+  const created = await transport.send({ command: "session_new", path: config.path, content: config.diagram });
+
+  // Assert
+  assert.equal(created.ok, true, created.error);
+});
+
+// countRenders counts the times the page draws its whole drawing again,
+// each of which puts the pieces of the instances in a new overlay.
+function countRenders(page) {
+  const counted = { n: 0 };
+  const observer = new page.window.MutationObserver((records) => {
+    for (const r of records) for (const n of r.removedNodes) if (n.id === "csdf-overlay") counted.n++;
+  });
+  observer.observe(page.doc.querySelector("[data-part=diagram] svg"), { childList: true });
+  return counted;
+}
+
+// A promoted diagram whose two LOG transitions, of a cycle with either
+// receipt, move the receipts by the same local edge, drawn by one link.
+const RECEIPTS = ["examples/promote/RECEIPTS.puml", "many.svg"];
+const RECEIPTS_START = [{ params: {}, values: [{ d1: { at: "cycCounting", fields: { total: 0 } } },
+  { r1: { at: "rcvReceived", fields: { qty: 1 } }, r2: { at: "rcvReceived", fields: { qty: 2 } } }] }];
+const PYTHON = ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"];
+const admitting = (refused) => (edge) => (refused(edge) ? [] : [{ params: {}, values: [{}] }]);
+
+// The refusals the drawing is checked after: of every transition, of some
+// of them, and of one of two transitions sharing a link (edge 0 of
+// RECEIPTS: the other, edge 1, still takes the link).
+for (const [name, [file, svg], args, start, next] of [
+  ["every transition", MANY, PYTHON, MANY_START, []],
+  ["some transitions", MANY, PYTHON, MANY_START, admitting((edge) => edge % 2 === 0)],
+  ["one of two transitions sharing a link", RECEIPTS, ["-renderer", "csdfsvg", ...PYTHON], RECEIPTS_START, admitting((edge) => edge === 0)],
+]) {
+  test("refusing " + name + " unmarks the links on the drawing a full drawing would, without drawing it all again", async () => {
+    // Setup
+    const page = await Page.open(file, svg, { args, beforeParse: fakeChecker({ initial: start, next, record: () => {} }) });
+    await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
+    const marked = () => [...page.doc.querySelectorAll("[data-part=diagram] .csdf-choosable")].map((n) => n.id).sort();
+    const counts = () => [...page.doc.querySelectorAll("[data-part=controls] summary .count")].map((c) => c.textContent);
+    page.byId("suggestion-0").click();
+    await waitFor(() => counts().length > 0, "the list of transitions", { window: page.window });
+    const renders = countRenders(page);
+
+    // Execute
+    await waitFor(() => !counts().some((c) => c.includes("…")), "every transition answered for", { window: page.window });
+    const got = marked();
+
+    // Assert
+    assert.equal(renders.n, 0);
+    page.window.csdfrepl.render();
+    const fullDrawing = marked();
+    assert.deepEqual(got, fullDrawing);
+  });
+}

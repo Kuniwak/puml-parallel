@@ -26,6 +26,23 @@ func TestCheckerArgsOfNext(t *testing.T) {
 	}
 }
 
+func TestCheckerArgsOfNextOfTheGoGlueAreThoseOfItsExecutable(t *testing.T) {
+	// Setup
+	checker := bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}}
+
+	// Execute
+	got := checker.NextArgs("d.json")
+
+	// Assert
+	want := []string{"next", "d.json", "--env", "f=true"}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("NextArgs() mismatch (-want +got):\n%s", diff)
+	}
+	if !checker.Asks() {
+		t.Error("a checker of the Go glue does not ask")
+	}
+}
+
 func TestForDiagramWritesTheDiagramAsCsdfparsePrintsIt(t *testing.T) {
 	// Setup
 	src := []byte("@startuml\nstate \"S\" as s0\ns0 : n ; n\n[*] --> s0 : @eq(n', 0)\n@enduml\n")

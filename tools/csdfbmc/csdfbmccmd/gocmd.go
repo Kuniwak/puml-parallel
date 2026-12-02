@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
-	"path/filepath"
 	"slices"
 	"syscall"
 
@@ -51,7 +50,7 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 	fs := flag.NewFlagSet("csdfbmc go", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&o.goCmd, "go", "", "")
-	fs.StringVar(&o.cache, "cache", filepath.Join(csdfbmc.CacheRoot(env), "csdfbmc-go"), "")
+	fs.StringVar(&o.cache, "cache", csdfbmc.GoCache(env), "")
 	fs.StringVar(&o.source, "source", "", "")
 	if err := fs.Parse(args); err != nil {
 		fmt.Fprint(stderr, goUsage)
@@ -92,7 +91,7 @@ func runGo(args []string, inout *cli.ProcInout) error {
 	if _, err := compile.AtomsOf(data, o.source); err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
-	b := compile.Builder{Go: goCmd, Cache: o.cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
+	b := compile.Builder{Go: goCmd, Cache: o.cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Target: compile.Native}
 	exe, err := b.Build(compile.Inputs{Diagram: data, File: o.source, Defs: o.defs, Module: o.module})
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}

@@ -100,3 +100,16 @@ func TestInterpreterIsLookedUpAsTheGoCommandIs(t *testing.T) {
 		})
 	}
 }
+
+func TestGoCacheIsCsdfbmcGoUnderTheCacheRoot(t *testing.T) {
+	// Setup
+	env := func(k string) string { return map[string]string{"CSDFBMC_CACHE": "/c"}[k] }
+
+	// Execute
+	got := csdfbmc.GoCache(env)
+
+	// Assert
+	if got != filepath.Join("/c", "csdfbmc-go") {
+		t.Errorf("GoCache() = %q, want /c/csdfbmc-go", got)
+	}
+}

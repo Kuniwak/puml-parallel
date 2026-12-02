@@ -44,7 +44,7 @@ func builder(t testing.TB, cache string) Builder {
 	if err != nil {
 		t.Skip("go is not on the PATH")
 	}
-	return Builder{Go: goCmd, Cache: cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
+	return Builder{Go: goCmd, Cache: cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Target: Native}
 }
 
 // inputs are the Inputs of the diagram JSON diagram with the example's
@@ -143,5 +143,51 @@ func TestBuildLeavesAnAtomENVIRONMENTDeclaresToTheEnvironment(t *testing.T) {
 	out, _ := exec.Command(exe, diagram).Output()
 	if !strings.HasPrefix(string(out), "states: 2616\n") {
 		t.Errorf("the executable printed %q", out)
+	}
+}
+
+func TestBuildCompilesWebAssemblyWhenAskedApartFromTheExecutable(t *testing.T) {
+	// Setup
+	exe := exampleExecutable(t)
+	b := builder(t, filepath.Join(cacheRoot, "shared"))
+	b.Target = WebAssembly
+
+	// Execute
+	wasm, err := b.Build(inputs(t, exampleDiagram, ""))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Base(wasm) != WebAssemblyFile || filepath.Dir(wasm) == filepath.Dir(exe) {
+		t.Errorf("Build() = %q, want %s in a directory apart from %q", wasm, WebAssemblyFile, exe)
+	}
+	bs, err := os.ReadFile(wasm)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(string(bs), "\x00asm") {
+		t.Errorf("%s is no WebAssembly module", wasm)
+	}
+}
+
+func TestWasmExecIsTheGlueOfTheGoCommandUnderLibWasm(t *testing.T) {
+	// Setup
+	b := builder(t, t.TempDir())
+	root, err := exec.Command(b.Go, "env", "GOROOT").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(root)), "lib", "wasm", "wasm_exec.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := b.WasmExec()
+
+	// Assert
+	if err != nil || string(got) != string(want) {
+		t.Errorf("WasmExec() = %d bytes, %v; want the %d of lib/wasm/wasm_exec.js", len(got), err, len(want))
 	}
 }

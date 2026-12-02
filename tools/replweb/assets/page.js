@@ -3,7 +3,7 @@
 (function (ns) {
   "use strict";
 
-  const { translate, transports, loadPython, connect, createRepl } = ns;
+  const { translate, transports, connect, createRepl } = ns;
 
   // startPage starts the page of one animator: its header and the
   // animator, the rest of the page, in the language it was written in.
@@ -15,7 +15,7 @@
     document.querySelector('[data-part="title"]').textContent = title;
     document.title = title;
     window.csdfrepl = repl;
-    repl.start((tell) => connect(config, tell, () => transports[config.transport || "wasm"](), loadPython));
+    repl.start((tell) => connect(config, tell, () => transports[config.transport || "wasm"]()));
   }
 
   startPage();

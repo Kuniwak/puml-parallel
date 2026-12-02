@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v11/tools/replweb"
 )
 
 const wasmMagic = "\x00asm\x01\x00\x00\x00"
@@ -40,6 +42,13 @@ func TestFileGzipsAPlainWasm(t *testing.T) {
 	}
 	if got := gunzip(t, engine.WasmGz); string(got) != wasmMagic {
 		t.Errorf("engine = %q, want the file gzipped", got)
+	}
+	bundled, err := replweb.BundledWasmExec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(engine.Glue, bundled) {
+		t.Error("the engine of a file is not run by the wasm_exec.js csdfreplweb bundles")
 	}
 }
 

@@ -21,11 +21,16 @@ import (
 // domains, ghosts and invariants, and the glue every clause is read through,
 // as a command line (Evaluator) or a Python module and its arguments
 // (EvaluatorModule); and the environment, as csdfbmc takes it: Env (--env, in the
-// order given). The zero Checker asks nothing.
+// order given). GoModule, in place of Checks and the glue, is the
+// directory of the checks module of the Go glue, compiled with its atoms
+// into the checker that runs next (csdfbmc go), which takes neither; a
+// Checker with both asks nothing it can (Mixed). The zero Checker asks
+// nothing.
 type Checker struct {
 	Checks          string    `json:"checks"`
 	Evaluator       string    `json:"evaluator,omitempty"`
 	EvaluatorModule string    `json:"evaluator_module,omitempty"`
+	GoModule        string    `json:"go_module,omitempty"`
 	Env             []Binding `json:"env,omitempty"`
 }
 
@@ -41,16 +46,24 @@ type Binding struct {
 func (b Binding) String() string { return b.Name + "=" + strconv.FormatBool(b.Value) }
 
 // Asks reports whether the Checker is set, so that value prompts suggest.
-func (c Checker) Asks() bool { return c.Checks != "" }
+func (c Checker) Asks() bool { return c.Checks != "" || c.GoModule != "" }
+
+// Mixed reports whether c names both the Go glue and a checks module or a
+// glue of csdfbmc's, which no checker reads together.
+func (c Checker) Mixed() bool {
+	return c.GoModule != "" && (c.Checks != "" || c.Evaluator != "" || c.EvaluatorModule != "")
+}
 
 // NextArgs are the arguments of "csdfbmc next" for the diagram JSON at path,
 // before what next is asked.
 func (c Checker) NextArgs(diagram string) []string {
-	args := []string{"next", diagram, c.Checks}
-	if c.Evaluator != "" {
-		args = append(args, "--evaluator", c.Evaluator)
-	} else {
-		args = append(args, "--evaluator-module", c.EvaluatorModule)
+	args := []string{"next", diagram}
+	switch {
+	case c.GoModule != "": // the executable of the Go glue holds its checks module and glue
+	case c.Evaluator != "":
+		args = append(args, c.Checks, "--evaluator", c.Evaluator)
+	default:
+		args = append(args, c.Checks, "--evaluator-module", c.EvaluatorModule)
 	}
 	for _, b := range c.Env {
 		args = append(args, "--env", b.String())
