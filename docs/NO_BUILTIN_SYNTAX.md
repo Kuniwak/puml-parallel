@@ -1,8 +1,11 @@
 No builtin syntax
 =================
 
-Status: decided (2026-12-02). This is a design record. Step 1 is partly
-implemented: the `rendering` service, `render` and `lift` in protocol 3,
+Status: decided (2026-12-02). This is a design record. Step 2 is
+implemented: every tool warns of each `@` construct and `\@` escape it
+reads (csdf.DeprecatedUses), the composing tools warn when started without
+a glue, and `csdflint -rewrite` is the rewrite mode (csdf/rewrite). Step 1 is
+partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
 csdfbmc/python_markers.py) and its marker package, and csdfbmc reading
 markers into the tree the builtins give; the Go glue's markers (version 1,
@@ -23,7 +26,8 @@ through the glue -prover or -prover-module names. Not yet:
 - csdfbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
-- the warnings of step 2 and csdflint's rewrite mode.
+- `-evaluator-go` in csdflint, so `-rewrite` spells the Go glue's markers
+  only through a glue of the protocol.
 
 The composing tools take a glue as csdflint does, by `-evaluator CMD` or
 `-evaluator-module MODULE` (with `-python`), and the Go glue's table by
@@ -514,10 +518,10 @@ it: a major release. It is reached in three steps, each a release:
    markers only and never get an `@` spelling. csdflint gains a mode
    rewriting a diagram's `@` constructs into markers through `render`.
 2. **Minor.** Reading any `@` construct, author-written or tool-written,
-   warns on standard error once per file, naming the construct and the
-   csdflint mode; so does a `\@` escape, which the next step makes plain
-   text. Composing tools warn when started without a glue. Results do not
-   change.
+   warns on standard error once per construct and run, naming the file,
+   the line, the construct and the csdflint mode (`csdflint -rewrite`); so
+   does a `\@` escape, which the next step makes plain text. Composing
+   tools warn when started without a glue. Results do not change.
 3. **Major.** The parser refuses `@` constructs, naming the csdflint mode;
    `\@` is no longer an escape; composing tools require a glue.
 
