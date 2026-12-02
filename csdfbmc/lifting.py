@@ -13,7 +13,9 @@ from __future__ import annotations
 import copy
 import json
 from collections.abc import Mapping
+from typing import Callable
 
+from csdfbmc.model import Diagram
 from csdfbmc.protocol import Client, shown_atom
 
 # The constructs a builtin of the same name gives, by their arguments.
@@ -31,11 +33,29 @@ def lifted(doc: dict, client: Client) -> dict:
                          f"but the glue reads {client.language}, {reads}")
     if not renders:
         return doc
-    lifter = _Lifter(client, language is not None)
-    out = dict(doc, init_post=lifter.clause(doc["init_post"], "post"))
-    out["edges"] = [dict(e, guard=lifter.clause(e["guard"], "guard"), post=lifter.clause(e["post"], "post")) for e in doc["edges"]]
-    out["ends"] = [dict(x, guard=lifter.clause(x["guard"], "guard")) for x in doc["ends"]]
+    return with_clauses(doc, _Lifter(client, language is not None).clause)
+
+
+def load(path: str, client: Client) -> Diagram:
+    """The diagram the JSON at path is, its markers read through client
+    (lifted)."""
+    with open(path, encoding="utf-8") as f:
+        return Diagram.from_json(lifted(json.load(f), client))
+
+
+def with_clauses(doc: dict, clause: Callable[[list, str], list]) -> dict:
+    """doc with each clause, its list of conjuncts, replaced by what clause
+    makes of it and its role, guard or post."""
+    out = dict(doc, init_post=clause(doc["init_post"], "post"))
+    out["edges"] = [dict(e, guard=clause(e["guard"], "guard"), post=clause(e["post"], "post")) for e in doc["edges"]]
+    out["ends"] = [dict(x, guard=clause(x["guard"], "guard")) for x in doc["ends"]]
     return out
+
+
+def atom_function(text: list[str], holes: list[int]) -> str:
+    """The name of the environment function an atom of text and holes is,
+    each hole as $_INDEX."""
+    return text[0] + "".join(f"$_{h}" + t for h, t in zip(holes, text[1:]))
 
 
 class _Lifter:
@@ -96,7 +116,7 @@ class _Conjuncts:
             bound = self.arg(args["bound"])
             if bound.get("kind") != "free" or bound.get("primed", False):
                 raise ValueError(f"the atom {self.shown} binds {json.dumps(bound, ensure_ascii=False)}, which is no name")
-            return [{"kind": "exists", "type": args["type"], "body": _bind(self.of(args["body"]), bound["name"], 0)}]
+            return [{"kind": "exists", "type": args["type"], "body": bind(self.of(args["body"]), bound["name"])}]
         raise ValueError(f"the atom {self.shown} spells the construct {name}, but csdfbmc does not read the construct {name} yet")
 
     def arg(self, i: int) -> dict:
@@ -107,7 +127,7 @@ class _Conjuncts:
         if kind == "arg":
             return self.arg(value)
         if kind == "value":
-            return {"kind": "lit", "value": _json(value)}
+            return {"kind": "lit", "value": literal_json(value)}
         raise ValueError(f"the atom {self.shown} holds a term of the glue's language, {shown_atom(value)}: "
                          f"csdfbmc does not read a term of the glue's language in a construct yet")
 
@@ -117,22 +137,30 @@ class _Conjuncts:
         used = list(dict.fromkeys(a["holes"]))
         holes = [used.index(h) for h in a["holes"]]
         text = list(a["text"])
-        function = text[0] + "".join(f"$_{h}" + t for h, t in zip(holes, text[1:]))
+        function = atom_function(text, holes)
         return {"kind": "atom", "pieces": text, "holes": holes, "args": [self.arg(i) for i in used], "text": text,
                 "primed": [self.doc["primed"][i] for i in used], "function": function}
 
 
-def _json(value):
-    """value, a literal of a lifted term, as the JSON of a literal."""
+def literal_json(value):
+    """value, a literal of a lifted term, as the JSON of a literal: the inverse
+    of Lit.value, which freezes it; not protocol.to_wire, whose tagged
+    encoding the JSON of a literal does not use."""
     if isinstance(value, tuple):
-        return [_json(v) for v in value]
+        return [literal_json(v) for v in value]
     if isinstance(value, Mapping):
         if not all(isinstance(k, str) for k in value):
             raise ValueError(f"the literal {value!r} is a map with keys other than strings, which no literal is")
-        return {k: _json(v) for k, v in value.items()}
+        return {k: literal_json(v) for k, v in value.items()}
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
     raise ValueError(f"{value!r} is no literal")
+
+
+def bind(x, name: str):
+    """x, conjuncts, with the unprimed variable name bound by a new ∃ around
+    them: its de Bruijn index 0, those of the binders outside shifted by one."""
+    return _bind(x, name, 0)
 
 
 def _bind(x, name: str, depth: int):
