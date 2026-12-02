@@ -13,6 +13,8 @@ type Options struct {
 	Common   *tools.CommonOptions
 	Channels []string
 	Bytes    []byte
+	// Glue names the glue the hiding reads and writes constructs through.
+	Glue tools.GlueOptions
 }
 
 // CommonOptions returns the parsed common options.
@@ -32,6 +34,13 @@ transition, whatever its fields; a hidden field is a value the tau chooses,
 which the clauses still read by its name. The result is printed as PlantUML.
 A file argument, a "-" argument, and standard input are all equivalent.
 
+Given a glue, the diagram's markers of the glue are read as the constructs
+they spell, a diagram recording another language is refused with exit 2,
+and every construct of the result, the ∃ of hiding among them, is written as
+a marker of the glue, recording its language (docs/NO_BUILTIN_SYNTAX.md).
+Without one, the builtins are written in the tools' own syntax, and a
+diagram recording a language is refused with exit 2.
+
 Options:
 `)
 			flags.PrintDefaults()
@@ -40,11 +49,14 @@ Examples:
   $ csdfhide -channels 'insert;drop' path/to/file.puml
   $ csdfhide -channels 'insert;drop' < path/to/file.puml
   $ csdfparallel -sync 'sync' a.puml b.puml | csdfhide -channels 'sync' -
+  $ csdfparallel -evaluator-go -sync 'sync' a.puml b.puml | csdfhide -evaluator-go -channels 'sync' -
 `)
 		}
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
+		var glueRawOpts tools.GlueRawOptions
+		tools.DeclareGlueOptions(flags, &glueRawOpts)
 		channelsFlag := flags.String("channels", "", "semicolon-separated list of the channels to hide")
 
 		if err := flags.Parse(args); err != nil {
@@ -72,8 +84,14 @@ Examples:
 			return nil, fmt.Errorf("csdfhidecmd.NewParseOptionsFunc: -channels: %w", err)
 		}
 
+		glue, err := tools.ValidateGlueOptions(&glueRawOpts)
+		if err != nil {
+			return nil, fmt.Errorf("csdfhidecmd.NewParseOptionsFunc: %w", err)
+		}
+
 		return &Options{
 			Common:   commonOpts,
+			Glue:     glue,
 			Channels: channels,
 			Bytes:    bs,
 		}, nil
