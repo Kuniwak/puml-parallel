@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -39,6 +40,9 @@ from csdfbmc.values import FrozenMap
 # The version of the spellings render writes, and those lift reads.
 MARKERS = "1"
 READS = ("1",)
+
+# The language whose spellings of the table these are.
+LANGUAGE = "python"
 
 # The marker package, the one name a marker calls through.
 PACKAGE = "csdfbuiltin"
@@ -58,42 +62,35 @@ class Construct:
     of the marker package spelling it, the shapes of its arguments in
     order, and, when it takes more, the shape of the rest and how many of
     them at least. Its FORM holds the arguments as a list, or, given
-    fields, as an object of those keys in order."""
+    fields, as an object of those keys in order. evaluable says whether a
+    glue can evaluate it; the tools evaluate every one."""
     name: str
     spelling: str
     shapes: tuple[str, ...]
     rest: str | None = None
     least: int = 0
     fields: tuple[str, ...] | None = None
+    evaluable: bool = False
 
 
-_MAP_FIELDS = ("body", "map", "key")
-CONSTRUCTS = {c.name: c for c in (
-    Construct("eq", "eq", (ARG_TERM, ARG_TERM)),
-    Construct("ne", "ne", (ARG_TERM, ARG_TERM)),
-    Construct("in", "in_", (ARG_TERM, ARG_TERM)),
-    Construct("notin", "notin", (ARG_TERM, ARG_TERM)),
-    Construct("at", "at", (ARG_TERM,), rest=ARG_STRING, least=1),
-    Construct("update", "update", (ARG_TERM, ARG_TERM, ARG_TERM, ARG_TERM)),
-    Construct("frame", "frame", (ARG_TERM, ARG_TERM), rest=ARG_TERM),
-    Construct("empty", "empty", (ARG_TERM,)),
-    Construct("exists", "exists", (ARG_STRING, ARG_HOLE, ARG_FORM), fields=("type", "bound", "body")),
-    Construct("apply", "apply", (ARG_STRING, ARG_HOLES, ARG_HOLES, ARG_HOLES, ARG_PAIRS),
-              fields=("function", "in", "out", "unchanged", "copies")),
-    Construct("inputs", "inputs", (ARG_STRING, ARG_HOLES, ARG_HOLES), fields=("function", "in", "fields")),
-    Construct("promote_inputs", "promote_inputs", (ARG_FORM, ARG_TERM, ARG_TERM), fields=_MAP_FIELDS),
-    Construct("promote", "promote", (ARG_FORM, ARG_TERM, ARG_TERM), fields=_MAP_FIELDS),
-    Construct("create", "create", (ARG_FORM, ARG_TERM, ARG_TERM), fields=_MAP_FIELDS),
-    Construct("remove", "remove", (ARG_TERM, ARG_TERM), fields=("map", "key")),
-    Construct("join", "join", (ARG_FORM, ARG_FORM)),
-    Construct("hide", "hide", (ARG_FORM, ARG_HOLE), fields=("body", "field")),
-)}
+# The table every glue's markers read (csdfbmc/constructs/constructs.json).
+TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "constructs", "constructs.json")
+
+
+def _read_constructs(path: str) -> dict[str, Construct]:
+    with open(path, encoding="utf-8") as f:
+        rows = json.load(f)
+    return {r["name"]: Construct(r["name"], r["spellings"][LANGUAGE], tuple(r["shapes"]), r.get("rest"), r.get("least", 0),
+                                 tuple(r["fields"]) if "fields" in r else None, r["evaluable"]) for r in rows}
+
+
+CONSTRUCTS = _read_constructs(TABLE)
 _BY_SPELLING = {c.spelling: c for c in CONSTRUCTS.values()}
 
 
 def _shapes(c: Construct, n: int) -> tuple[str, ...] | None:
     """The shapes of n arguments of c, None when c takes no n arguments."""
-    if n == len(c.shapes) or c.rest is not None and n >= len(c.shapes) + c.least:
+    if c.rest is None and n == len(c.shapes) or c.rest is not None and n >= len(c.shapes) + c.least:
         return c.shapes + (c.rest,) * (n - len(c.shapes))
     return None
 
@@ -117,19 +114,59 @@ def binds_package(tree: ast.AST) -> bool:
 # -- lift ---------------------------------------------------------------------
 
 
+class MarkerError(ValueError):
+    """A call of the marker package whose arguments are not of the shape of
+    the construct it spells, or of no construct."""
+
+
+def signature(c: Construct) -> str:
+    """The shape of a marker of c, as an error names it."""
+    words = [s.upper() for s in c.shapes]
+    if c.rest is not None:
+        words.append(f"{c.rest.upper()}..." + (f" (at least {c.least})" if c.least else ""))
+    return f"{PACKAGE}.{c.spelling}({', '.join(words)})"
+
+
 def lift(source: str, primed: list[bool]) -> dict | None:
     """The FORM source spells: a marker, or a conjunction of markers and
-    other atoms; None for any other source, an opaque atom."""
+    other atoms; None for any other source, an opaque atom. A call of the
+    marker package anywhere in source whose arguments are not of the shape
+    of its construct raises MarkerError: the package is reserved for
+    markers (docs/NO_BUILTIN_SYNTAX.md, Soundness)."""
     try:
         body = ast.parse(source, mode="eval").body
     except SyntaxError:
         return None
+    _check_calls(source, body)
     if not (_is_marker(body) or isinstance(body, ast.BoolOp) and isinstance(body.op, ast.And) and _holds_marker(body)):
         return None
     try:
         return _Lifter(source, primed).form(body)
     except _NotAMarker:
         return None
+
+
+def _check_calls(source: str, tree: ast.AST) -> None:
+    """Raise MarkerError for the first call of the marker package in tree,
+    of the atom source, whose arguments are not of its construct's shape."""
+    read = {ARG_STRING: _string, ARG_HOLE: _a_hole, ARG_HOLES: _holes, ARG_PAIRS: _pairs}
+    for node in ast.walk(tree):
+        if not _is_marker(node):
+            continue
+        c = _BY_SPELLING.get(node.func.attr)
+        want = "a construct of the marker package" if c is None else signature(c)
+        try:
+            if c is None or node.keywords or any(isinstance(a, ast.Starred) for a in node.args):
+                raise _NotAMarker()
+            shapes = _shapes(c, len(node.args))
+            if shapes is None:
+                raise _NotAMarker()
+            for s, a in zip(shapes, node.args):
+                if s in read:
+                    read[s](a)
+        except _NotAMarker:
+            raise MarkerError(f"the atom {source!r} calls {ast.get_source_segment(source, node)}, "
+                              f"which is no marker of the Python glue: want {want}") from None
 
 
 def _is_marker(node: ast.AST) -> bool:

@@ -14,7 +14,7 @@ import (
 // Sources is the Python package itself, embedded so that the csdfbmc binary
 // of a release carries the checker and needs nothing from a checkout.
 //
-//go:embed __init__.py __main__.py checkpoint.py checks.py checks_requests.py cli.py cone.py counter.py csdfbuiltin.py determine.py environment.py explore.py formal.py formula.py inprocess.py lifting.py model.py meaning.py next.py parallel.py por.py product.py progress.py protocol.py python_glue.py python_markers.py randomwalk.py serve.py shapes.py stopping.py symmetry.py values.py
+//go:embed __init__.py __main__.py checkpoint.py checks.py checks_requests.py cli.py cone.py counter.py csdfbuiltin.py determine.py environment.py explore.py formal.py formula.py inprocess.py lifting.py model.py meaning.py next.py parallel.py por.py product.py progress.py protocol.py python_glue.py python_markers.py randomwalk.py serve.py shapes.py stopping.py symmetry.py values.py constructs/constructs.json
 var Sources embed.FS
 
 // Materialize writes the Python package under root, in a directory named by
@@ -28,6 +28,7 @@ func Materialize(root string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("csdfbmc.Materialize: %w", err)
 	}
+	names = append(names, "constructs/constructs.json")
 	sort.Strings(names)
 
 	h := sha256.New()
@@ -57,6 +58,10 @@ func Materialize(root string) (string, error) {
 	}
 	for _, name := range names {
 		bs, _ := Sources.ReadFile(name)
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(pkg, name)), 0o755); err != nil {
+			os.RemoveAll(tmp)
+			return "", fmt.Errorf("csdfbmc.Materialize: %w", err)
+		}
 		if err := os.WriteFile(filepath.Join(pkg, name), bs, 0o644); err != nil {
 			os.RemoveAll(tmp)
 			return "", fmt.Errorf("csdfbmc.Materialize: %w", err)

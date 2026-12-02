@@ -39,6 +39,32 @@ func TestHostAnswersNextOfTheDiagramItKeeps(t *testing.T) {
 	}
 }
 
+func TestHostAnswersNextOfADiagramWrittenWithMarkersAsOfItsBuiltins(t *testing.T) {
+	for name, clause := range map[string]string{"builtins": "@eq(n', 3)", "markers": "csdfbuiltin.Eq($n', csdfbuiltin.Int(3))"} {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d, err := coreio.ReadBytes([]byte("@startuml\n' CSDF-LANGUAGE go 1\nstate \"S\" as s0\ns0 : n ; Nat\n[*] --> s0 : " + clause + "\n@enduml\n"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw, err := core.MarshalDiagram(d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			h := NewHost(inprocess.Atoms{}, checks.Module{})
+			h.WriteFile("/csdfrepl/d.json", raw)
+
+			// Execute
+			r := h.Run([]string{"next", "/csdfrepl/d.json", "--initial"})
+
+			// Assert
+			if r.Code != 0 || r.Stdout != "{\"candidates\": [{\"params\": {}, \"values\": [3]}]}\n" {
+				t.Errorf("Run() = %+v, want the one candidate of 3", r)
+			}
+		})
+	}
+}
+
 func TestHostRefusesWhatItCannotAnswer(t *testing.T) {
 	tests := map[string]struct {
 		args   []string

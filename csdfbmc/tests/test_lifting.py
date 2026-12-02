@@ -175,6 +175,8 @@ class LiftingTest(unittest.TestCase):
                 with_init(MARKERS, atom("csdfbuiltin.remove($n, $n)")), "csdfbmc does not read the construct remove yet"),
             "a term of the glue's language": (
                 with_init(MARKERS, atom("csdfbuiltin.eq($n', 1 + 1)")), "csdfbmc does not read a term of the glue's language in a construct yet"),
+            "a call of the marker package of no marker's shape": (
+                with_init(MARKERS, atom("csdfbuiltin.eq($n')")), "which is no marker of the Python glue: want csdfbuiltin.eq(TERM, TERM)"),
         }
         for name, (d, said) in tests.items():
             with self.subTest(name):

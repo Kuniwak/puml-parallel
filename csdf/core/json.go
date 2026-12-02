@@ -755,6 +755,17 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 	return out, nil
 }
 
+// FormulaOfDocs is the formula of the list of conjuncts docs, the inverse
+// of FormulaDocOf. What a document derives (an atom's text, primed and
+// function) other than what the rest makes is an error.
+func FormulaOfDocs(docs []FormulaDoc) (clause.And, error) {
+	f, err := formulaOfDocs(docs)
+	if err != nil {
+		return clause.And{}, fmt.Errorf("core.FormulaOfDocs: %w", err)
+	}
+	return f, nil
+}
+
 func formulaOfDocs(docs []FormulaDoc) (clause.And, error) {
 	f := clause.And{}
 	for _, doc := range docs {
