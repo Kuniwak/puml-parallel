@@ -1622,7 +1622,10 @@ alphabetical order and only those that dropped some; they add up to
   is an instance at `s`, `f ∈ m` when `m` has none of the values of `f`
   as keys, `f ∉ m` when it has all of them. A conjunct before it that
   could fail with an error, or an input function its inputs reading the
-  fields would ask first, keeps the edge.
+  fields would ask first, keeps the edge. `tried` still counts the whole
+  product of a dropped edge, so the values the walk actually built are
+  `tried` less `edge`; an edge whose fields an input function reading the
+  fields draws counts none, as that function is never asked of it.
 - the kind of the leading conjunct that rejected the fields before
   them: `at`, `in`, `notin`, `eq`, `ne`, `inputs` or another builtin by
   its word without `@`, `atom`, `exists`, or `bound` for an equality
