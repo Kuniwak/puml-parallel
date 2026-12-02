@@ -200,6 +200,37 @@ uninterpreted atoms (P15), whichever glue it is: natural-language atoms
 under a programming language's glue, and every atom that is not a template
 phrase under a natural-language glue.
 
+### Proof glues
+
+A proof glue (Isabelle, Lean; docs/GLUE_CAPABILITIES.md, Proving with
+atoms) provides `rendering` like any glue, for a CSDF whose atoms are
+written in the prover's language. Its markers are applications of fixed
+constants of the prover named after the skeleton's own, `csdf_eq`,
+`csdf_in`, `csdf_at`, `csdf_update`, `csdf_frame`, `csdf_empty`, …, with
+their arguments in the order of the construct; for example in Isabelle
+
+```
+csdf_at ${m[k]} [''Busy'', ''Done'']
+csdf_eq $n' ${m[k]}
+```
+
+It renders every construct so, and lifts exactly these applications back,
+under the round trip of Soundness. The prefix `csdf_` is reserved in the
+prover's language as `builtin` is in a programming language.
+
+The meaning of a marker is the skeleton's definition of the constant it
+applies: the skeleton (csdf/obligationir/isabelle, csdf/obligationir/lean)
+defines each `csdf_*` constant as it defines the builtins today, and a
+marker in a prover-language CSDF is an application of that definition, so
+the obligations read it with no translation of their own. The constructs
+that the skeleton defines as sets (the next-state terms) are rendered as
+applications of those sets' constants alike.
+
+The differential test of the proof skeletons keeps pairing diagrams that
+are equal but for the texts of their atoms: one with atoms of an
+evaluation glue's language, one with the same constructs rendered by the
+proof glue; the two must give the same obligations up to the atoms.
+
 ### Requests
 
 A new service, `rendering`, extends the evaluator protocol 3
@@ -320,8 +351,7 @@ as its reads, nothing determined.
   clauses themselves, a gloss adds nothing.
 - **Proof skeletons** (csdf/obligationir) are built from the lifted tree,
   so `csdf_at`, the map lemmas and the next-state sets are what they are
-  today; the skeleton is the prover's language, not a CSDF, and the tools
-  keep writing it.
+  today.
 
 **The Go glue's `render` and marker lifts** are answered by a static
 table in the Go glue's tool, a function of the construct and its
@@ -414,11 +444,3 @@ Consequences
   without it still evaluates, with every atom opaque, and cannot be used
   to compose.
 - The tools still never parse an atom's text; the glue does.
-
-
-Open questions
---------------
-
-- **Proof-glue rendering.** Whether a proof glue spelling constructs in
-  the prover earns its place beside the skeleton's own spelling. Left for
-  later.
