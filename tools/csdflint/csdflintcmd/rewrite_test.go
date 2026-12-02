@@ -1,0 +1,125 @@
+package csdflintcmd_test
+
+import (
+	"os/exec"
+	"strings"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/tools"
+	"github.com/Kuniwak/puml-parallel/v11/tools/csdflint/csdflintcmd"
+	"github.com/google/go-cmp/cmp"
+)
+
+// rewrite is what csdflint -rewrite prints of stdin with the glue args name,
+// its exit status and standard error.
+func rewrite(stdin string, args ...string) (int, string, string) {
+	spy := cli.SpyProcInout()
+	spy.Stdin = strings.NewReader(stdin)
+	exit := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())(append([]string{"-rewrite"}, args...), spy.New())
+	return exit, spy.Stdout.String(), spy.Stderr.String()
+}
+
+func requirePython(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+}
+
+// -rewrite spells every @ construct as the glue's marker, recording the
+// glue's language, and leaves the rest of the file as it is written; the
+// rewrite of its rewrite is the same.
+func TestRewriteSpellsTheBuiltinsAsTheGluesMarkers(t *testing.T) {
+	requirePython(t)
+	tests := map[string]struct{ source, want string }{
+		"builtins, a ∃ and an escape (representative value)": {
+			source: `@startuml
+' a comment kept
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : @eq(n', 0)
+idle --> idle : tick ; @ne(n, 3) ∧ $n < 9 ; $n' == $n + 1 ∧ $s \@ 2
+idle --> idle : tock ; ; @exists(m : Count) (@eq(n', m))
+@enduml
+`,
+			want: `@startuml
+' CSDF-LANGUAGE python 1
+' a comment kept
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : csdfbuiltin.eq($n', 0)
+idle --> idle : tick ; csdfbuiltin.ne($n, 3) ∧ $n < 9 ; $n' == $n + 1 ∧ $s @ 2
+idle --> idle : tock ; ; csdfbuiltin.exists("Count", $m, csdfbuiltin.eq($n', $m))
+@enduml
+`,
+		},
+		"no @ construct is the file as it is (lower boundary value)": {
+			source: "@startuml\nstate \"A\" as a\n[*] --> a : $n' == 0\n@enduml\n",
+			want:   "@startuml\nstate \"A\" as a\n[*] --> a : $n' == 0\n@enduml\n",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, got, stderr := rewrite(tt.source, "-evaluator-module", "csdfbmc.python_glue")
+			again, twice, stderr2 := rewrite(got, "-evaluator-module", "csdfbmc.python_glue")
+
+			// Assert
+			if exit != 0 || again != 0 {
+				t.Fatalf("want 0 and 0, got %d and %d: %s%s", exit, again, stderr, stderr2)
+			}
+			if d := cmp.Diff(tt.want, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+			if d := cmp.Diff(got, twice); d != "" {
+				t.Errorf("the rewrite of the rewrite differs (-once +twice):\n%s", d)
+			}
+		})
+	}
+}
+
+// -rewrite needs a glue providing rendering, and refuses a diagram
+// recording another language with exit 2.
+func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
+	requirePython(t)
+	tests := map[string]struct {
+		source string
+		args   []string
+		want   string
+	}{
+		"no glue (lower boundary value)": {
+			source: "@startuml\nstate \"A\" as a\n[*] --> a\n@enduml\n",
+			want:   "-rewrite needs a glue",
+		},
+		"another language (representative value)": {
+			source: "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\n[*] --> a : @eq(n', 0)\n@enduml\n",
+			args:   []string{"-evaluator-module", "csdfbmc.python_glue"},
+			want:   "records the language go",
+		},
+		"a ∃ whose body holds an atom the glue cannot parse (representative value)": {
+			source: "@startuml\nstate \"A\" as a\na : n ; N\n[*] --> a : @exists(m : N) (@eq(n', m) ∧ $m は偶数である)\n@enduml\n",
+			args:   []string{"-evaluator-module", "csdfbmc.python_glue"},
+			want:   "carried only by a glue of that language",
+		},
+		"a marker version the glue no longer reads (representative value)": {
+			source: "@startuml\n' CSDF-LANGUAGE python 0\nstate \"A\" as a\n[*] --> a : @eq(n', 0)\n@enduml\n",
+			args:   []string{"-evaluator-module", "csdfbmc.python_glue"},
+			want:   "marker version 0",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, _, stderr := rewrite(tt.source, tt.args...)
+
+			// Assert
+			if exit != 2 {
+				t.Errorf("want 2, got %d: %s", exit, stderr)
+			}
+			if !strings.Contains(stderr, tt.want) {
+				t.Errorf("want %q in %q", tt.want, stderr)
+			}
+		})
+	}
+}

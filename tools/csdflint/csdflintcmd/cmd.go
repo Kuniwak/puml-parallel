@@ -8,6 +8,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/rewrite"
 	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
@@ -28,6 +30,10 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				fmt.Fprintf(inout.Stdout, "%s: %s\n", rule.ID, rule.Description)
 			}
 			return nil
+		}
+
+		if opts.Rewrite {
+			return rewriteInput(opts, inout)
 		}
 
 		rules := lint.DefaultRules()
@@ -79,4 +85,33 @@ func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
 		return nil, fmt.Errorf("the %s glue does not answer lint, which csdflint asks of every atom", c.Language())
 	}
 	return c, nil
+}
+
+// rewriteInput prints the one input rewritten through the glue opts names
+// (rewrite.Rewrite); no glue, one providing no rendering, and a diagram
+// it cannot rewrite end it with exit 2.
+func rewriteInput(opts *Options, inout *cli.ProcInout) error {
+	if opts.Evaluator == "" && opts.EvaluatorModule == "" {
+		return &tools.ExitStatusError{Status: 2, Message: "-rewrite needs a glue providing rendering: give -evaluator or -evaluator-module"}
+	}
+	c, err := csdfbmc.StartGlue(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr)
+	if err != nil {
+		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+	}
+	defer c.Close()
+	g, err := c.Rendering()
+	if err != nil {
+		return &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}
+	}
+	input := opts.Inputs[0]
+	out, err := rewrite.Rewrite(string(input.Bytes), g, g.Reads())
+	if err != nil {
+		var r *rendering.Error
+		if errors.As(err, &r) {
+			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", input.Name, tools.UserFacingError(err, false))}
+		}
+		return fmt.Errorf("csdflintcmd.rewriteInput: %s: %w", input.Name, err)
+	}
+	fmt.Fprint(inout.Stdout, out)
+	return nil
 }
