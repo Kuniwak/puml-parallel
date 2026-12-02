@@ -13,9 +13,11 @@ import (
 	"reflect"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/ident"
 )
 
 // Form is a FORM of render and lift, its literals plain JSON values.
@@ -629,7 +631,21 @@ func atomOf(w clause.AtomWire, terms []clause.Term) (clause.Atom, error) {
 	for i, h := range order {
 		args[i] = terms[h]
 	}
-	return clause.AtomOf(w.Text, renumbered, args)
+	return clause.AtomOf(unwired(w.Text), renumbered, args)
+}
+
+// unwired are the pieces of an atom's text as a glue gives them, without
+// the space that starts a piece after a hole before a character that could
+// continue a name: the space that ends the hole (clause.AtomWire), which
+// the printer writes again.
+func unwired(pieces []string) []string {
+	out := slices.Clone(pieces)
+	for i := 1; i < len(out); i++ {
+		if rest, ok := strings.CutPrefix(out[i], " "); ok && rest != "" && ident.IsRune([]rune(rest)[0]) {
+			out[i] = rest
+		}
+	}
+	return out
 }
 
 // form is the form of the conjunct c, its terms the arguments terms

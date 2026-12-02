@@ -29,7 +29,7 @@ class SharedFormsTest(unittest.TestCase):
     def test_every_shared_form_renders_to_its_skeleton(self):
         with open(FORMS, encoding="utf-8") as f:
             cases = json.load(f)
-        by_spelling = {c.spelling: c.name for c in python_markers.CONSTRUCTS.values()}
+        by_spelling = {python_markers.spelling(c): c.name for c in python_markers.CONSTRUCTS.values()}
         for case in cases:
             with self.subTest(case["name"]):
                 # Execute

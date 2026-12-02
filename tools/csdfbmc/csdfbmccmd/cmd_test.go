@@ -1,12 +1,15 @@
 package csdfbmccmd
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
+	"github.com/Kuniwak/puml-parallel/v11/tools/pipetest"
 	"github.com/Kuniwak/puml-parallel/v11/version"
 )
 
@@ -50,6 +53,26 @@ func TestEverythingAfterTheLaunchersOptionsGoesToTheChecker(t *testing.T) {
 	}
 	if spy.Stderr.Len() != 0 {
 		t.Errorf("want nothing on stderr, got %q", spy.Stderr.String())
+	}
+}
+
+func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing.T) {
+	needPython(t)
+	// Setup
+	members := "../../../examples/promote/MEMBERS.puml"
+	expanded := pipetest.ExpandedJSON(t, members, "", "-evaluator-module", "csdfbmc.nl_glue ja")
+	diagram := filepath.Join(t.TempDir(), "members.json")
+	if err := os.WriteFile(diagram, []byte(expanded), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
+		diagram, "../../../examples/bmc/printer_formal_defs.py", "--evaluator-module", "csdfbmc.python_glue")
+
+	// Assert
+	if status != 2 || !strings.Contains(spy.Stderr.String(), "records the language ja 1, but the glue reads python") {
+		t.Errorf("status = %d, stderr %q; want 2 and the languages", status, spy.Stderr.String())
 	}
 }
 
