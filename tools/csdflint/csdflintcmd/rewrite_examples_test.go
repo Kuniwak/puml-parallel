@@ -8,13 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/csdf"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
-	"github.com/Kuniwak/puml-parallel/v11/tools"
-	"github.com/Kuniwak/puml-parallel/v11/tools/csdfpromote/csdfpromotecmd"
 	"github.com/Kuniwak/puml-parallel/v11/tools/diagramtest"
 	"github.com/google/go-cmp/cmp"
 )
@@ -49,28 +47,20 @@ func examplesWithBuiltins(t *testing.T) []string {
 	return paths
 }
 
-// expanded is what csdfpromote -format json prints, with args, of source
-// read from path, its includes resolved.
-func expanded(t *testing.T, path, source string, args ...string) []byte {
+// expanded is the semantic model of source read from path, its includes
+// resolved and its markers read by lift (coreio.ReadExpanded), without what
+// does not change its meaning (diagramtest.Semantic).
+func expanded(t *testing.T, path, source string, lift coreio.Lift) map[string]any {
 	t.Helper()
-	tree, err := csdf.Parse(path, source)
+	d, err := coreio.ReadExpanded(path, source, lift)
 	if err != nil {
 		t.Fatal(err)
 	}
-	resolved, err := coreio.ResolveFileIncludes(tree, csdf.BaseDirOfTree(tree))
+	bs, err := core.MarshalDiagram(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	bs, err := csdf.MarshalSyntaxTree(resolved)
-	if err != nil {
-		t.Fatal(err)
-	}
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(string(bs))
-	if exit := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())(append([]string{"-format", "json"}, args...), spy.New()); exit != 0 {
-		t.Fatalf("csdfpromote %v of %s: want 0, got %d: %s", args, path, exit, spy.Stderr.String())
-	}
-	return []byte(spy.Stdout.String())
+	return diagramtest.Semantic(t, bs)
 }
 
 // naturalLanguageExamples are the examples whose ∃ bodies hold atoms of a
@@ -116,7 +106,7 @@ func TestRewritingEveryExampleKeepsWhatTheToolsRead(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			before := expanded(t, path, string(src))
+			before := expanded(t, path, string(src), coreio.NoLift)
 
 			// Execute
 			exit, text, stderr := rewrite(string(src), "-evaluator-module", module)
@@ -129,11 +119,8 @@ func TestRewritingEveryExampleKeepsWhatTheToolsRead(t *testing.T) {
 			if d := cmp.Diff(text, again); d != "" {
 				t.Errorf("the rewrite of the rewrite differs (-once +twice):\n%s", d)
 			}
-			after, err := rendering.Lifted(expanded(t, path, text, "-evaluator-module", module), g)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if d := cmp.Diff(diagramtest.Semantic(t, before), diagramtest.Semantic(t, after)); d != "" {
+			after := expanded(t, path, text, rendering.LiftWith(g))
+			if d := cmp.Diff(before, after); d != "" {
 				t.Errorf("the rewrite reads otherwise (-before +after):\n%s", d)
 			}
 		})

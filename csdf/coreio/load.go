@@ -160,6 +160,34 @@ func ReadExpandedBytes(raw []byte, include Include) (*core.Diagram, []core.Warni
 	return d, warnings, nil
 }
 
+// LoadExpanded is the diagram the source at path says, as the tools
+// evaluate it: its !include lines resolved against its directory, then
+// ExpandTree with no map kept, each clause's markers read by lift.
+func LoadExpanded(path string, lift Lift) (*core.Diagram, error) {
+	src, err := pngsrc.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.LoadExpanded: %w", err)
+	}
+	return ReadExpanded(path, src, lift)
+}
+
+// ReadExpanded is LoadExpanded of source, read from path.
+func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
+	tree, err := csdf.Parse(path, source)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
+	}
+	resolved, err := ResolveFileIncludes(tree, csdf.BaseDirOfTree(tree))
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
+	}
+	d, _, err := ExpandTree(resolved, nil, lift)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
+	}
+	return d, nil
+}
+
 // ExpandTree is the diagram tree says, as the tools evaluate it: Lower's
 // when it holds no promotion directive (csdf.HoldsDirectives), with no
 // warnings, keep then naming no map; otherwise the expansion of the global
