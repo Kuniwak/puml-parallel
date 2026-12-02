@@ -3,6 +3,7 @@ package explore_test
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/explore"
@@ -17,7 +18,7 @@ const wideChecks = "csdf/bmc/explore/testdata/wide/wide_checks.py"
 // cs of the instances of K, each made at the local state s0 and stepping
 // from s<i> to s<i+1>, around locals local states, drawing its count from
 // the input function Next; and, from each local state, dead edges whose
-// guards never hold: of the fields k and x, the control state of cs[k]
+// guards never hold: of the fields k, x and y, the control state of cs[k]
 // tested, and an atom or the input function Never that no x passes. Most
 // of what a walk of it tries is pruned, as in a large promoted diagram.
 func wideDiagram(t testing.TB, locals, dead int) []byte {
@@ -42,6 +43,7 @@ func wideDiagram(t testing.TB, locals, dead int) []byte {
 	frame := map[string]any{"kind": "builtin", "op": "frame", "args": []any{primed("cs"), free("cs"), free("k")}}
 	local := func(i int) string { return fmt.Sprintf("s%d", i) }
 	kx := []any{map[string]any{"dir": "?", "name": "k"}, map[string]any{"dir": "?", "name": "x"}}
+	kxy := append(slices.Clone(kx), map[string]any{"dir": "?", "name": "y"})
 	channels := map[string]any{"make": []string{"K"}}
 	edges := []any{map[string]any{
 		"src": "running", "dst": "running", "channel": "make", "fields": []any{map[string]any{"dir": "?", "name": "k"}}, "label": "make?k", "line": 0,
@@ -62,7 +64,7 @@ func wideDiagram(t testing.TB, locals, dead int) []byte {
 		})
 		for j := range dead {
 			name := fmt.Sprintf("dead%d_%d", i, j)
-			channels[name] = []string{"K", "X"}
+			channels[name] = []string{"K", "X", "Y"}
 			never := atom("$_0 > 100", []int{0}, []bool{false}, []string{"", " > 100"}, free("x"))
 			var guard []any
 			switch j % 4 {
@@ -76,7 +78,7 @@ func wideDiagram(t testing.TB, locals, dead int) []byte {
 				guard = []any{at(free("cs"), local(i)), atom("$_0 > $_1 + 9", []int{0, 1}, []bool{false, false}, []string{"", " > ", " + 9"}, free("x"), count(free("cs")))}
 			}
 			edges = append(edges, map[string]any{
-				"src": "running", "dst": "running", "channel": name, "fields": kx, "label": name + "?k?x", "line": 0, "guard": guard,
+				"src": "running", "dst": "running", "channel": name, "fields": kxy, "label": name + "?k?x?y", "line": 0, "guard": guard,
 				"post": []any{frame, at(primed("cs"), local(i)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), count(free("cs")))},
 			})
 		}
@@ -144,7 +146,7 @@ func TestRunSaysWhatEachKindOfPruningStepDropped(t *testing.T) {
 		}
 	}
 	t.Logf("pruned by kind: %v", kinds)
-	for _, k := range []string{explore.PrunedEdge, "at"} {
+	for _, k := range []string{explore.PrunedEdge, "at", "atom"} {
 		if kinds[k] == 0 {
 			t.Errorf("nothing pruned by %s: %v", k, kinds)
 		}
