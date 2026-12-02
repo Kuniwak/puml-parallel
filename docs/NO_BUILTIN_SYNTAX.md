@@ -9,9 +9,11 @@ markers into the tree the builtins give; the Go glue's markers (version 1,
 csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
 the Go walk, csdfbmc go and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
-(csdf/rendering). Not yet:
+(csdf/rendering); the Japanese and English natural-language glues (marker
+version 1, csdfbmc/nl_glue.py), their templates in the construct table
+(csdfbmc/constructs/constructs.json). Not yet:
 
-- the natural-language glues, the proof glues;
+- the proof glues;
 - the Go glue answering `render` and `lift` as requests of the protocol:
   a composing tool asks its table, the package csdf/bmc/gomarkers,
   in-process;
@@ -225,7 +227,26 @@ and the map of `empty`. Every construct promotion, hiding and parallel
 composition write is thus renderable by a natural-language glue.
 
 Reference natural-language glues for Japanese and English ship with the
-tools.
+tools, as the Python module `csdfbmc.nl_glue ja` and `csdfbmc.nl_glue en`,
+which the composing tools take by `-evaluator-module`. Their templates are
+the construct table's `templates`; a phrase is enclosed in the language's
+marker brackets, `〔…〕` in Japanese and `⟦…⟧` in English, so that
+
+```
+〔$n' は 0 に等しい〕
+⟦${m[k]} is at one of the states ["Busy"]⟧
+```
+
+A text is a marker only when it is exactly the rendering of a form; every
+other text is an opaque atom, near misses included (a phrase spaced
+otherwise, a literal written otherwise, another language's phrase). This
+differs from a programming language, where a `csdfbuiltin` call of the
+wrong shape is an error: there the glue's parser identifies a call apart
+from its shape, so a call of the wrong shape is a defect it can name. A
+natural language has no grammar of its own beside the templates, so no
+text can be told to be an intended marker of the wrong shape rather than an
+author's sentence; the templates are the whole syntax, and the markers are
+exactly their renderings.
 
 A natural-language glue and a display glue (docs/GLUE_CAPABILITIES.md,
 Displaying atoms) differ in role: the first spells constructs into a CSDF,
