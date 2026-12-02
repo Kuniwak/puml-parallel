@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/cli"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
 )
 
@@ -30,9 +31,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("obligationirccmd.NewMainFunc: invalid obligation IR JSON: %w", err)
 		}
 
-		if err := target.Compile(inout.Stdout, ir, opts.Target); err != nil {
-			return fmt.Errorf("obligationirccmd.NewMainFunc: %w", err)
-		}
-		return nil
+		return tools.WithProver(opts.Prover, opts.Target, inout, func(define target.Definer) error {
+			if err := target.Compile(inout.Stdout, ir, opts.Target, define); err != nil {
+				return fmt.Errorf("obligationirccmd.NewMainFunc: %w", err)
+			}
+			return nil
+		})
 	}
 }

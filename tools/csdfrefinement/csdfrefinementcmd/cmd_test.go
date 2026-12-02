@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue/gluetest"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
 	"github.com/google/go-cmp/cmp"
@@ -89,6 +90,22 @@ func mustRead(path string) string {
 		panic(err)
 	}
 	return string(b)
+}
+
+// TestNewMainFuncDefinesWhatTheProofGlueDefines holds -prover to writing
+// the definition the glue gives in place of the declaration.
+func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
+	// Execute
+	exitStatus, spy := run("", []string{"-m", "t", "-target", "lean", "-prover", gluetest.ProofGlue(t, "lean"), formula("map.puml"), formula("map.puml")})
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
+	}
+	want := "\ndef atom__u24u__0_u20u_u306fu_u53e4u_u3044u (p1 : Val) : Prop := p1 は古い\n"
+	if !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+	}
 }
 
 func TestNewMainFuncVersion(t *testing.T) {

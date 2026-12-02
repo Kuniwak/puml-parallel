@@ -78,7 +78,14 @@ func binders(vars []string) string {
 // by; the builtins are defined, what they mean proved as lemmas, and the
 // theorem is stated under the diagram's assumptions alone.
 func WriteLivelockFree(w io.Writer, ir obligationir.LivelockFree) error {
-	text, err := livelockFree(ir)
+	return WriteLivelockFreeDefined(w, ir, obligationir.Definitions{})
+}
+
+// WriteLivelockFreeDefined writes the livelock-freedom obligation of ir as
+// WriteLivelockFree does, with the definitions defs in place of the
+// declarations of the constants they define.
+func WriteLivelockFreeDefined(w io.Writer, ir obligationir.LivelockFree, defs obligationir.Definitions) error {
+	text, err := livelockFree(ir, defs)
 	if err != nil {
 		return fmt.Errorf("isabelle.WriteLivelockFree: %w", err)
 	}
@@ -89,7 +96,7 @@ func WriteLivelockFree(w io.Writer, ir obligationir.LivelockFree) error {
 // livelockFree is the theory WriteLivelockFree writes, made
 // whole before any of it is written, so that an IR refused halfway writes
 // nothing.
-func livelockFree(ir obligationir.LivelockFree) (string, error) {
+func livelockFree(ir obligationir.LivelockFree, defs obligationir.Definitions) (string, error) {
 	if err := ir.Validate(); err != nil {
 		return "", err
 	}
@@ -106,7 +113,7 @@ func livelockFree(ir obligationir.LivelockFree) (string, error) {
 		return "", err
 	}
 	writeStates(&w, side, ir.States)
-	writeSymbols(&w, ds, nil)
+	writeSymbols(&w, ds, defs)
 	builtins := obligationir.BuiltinsOf(ds)
 	if err := WriteBuiltins(&w, builtins); err != nil {
 		return "", err
@@ -168,23 +175,30 @@ func writeStates(w io.Writer, side obligationir.Side, ss []obligationir.State) {
 	io.WriteString(w, "\n\n")
 }
 
-func writeSymbols(w io.Writer, ds []obligationir.Declaration, types map[string]string) {
+func writeSymbols(w io.Writer, ds []obligationir.Declaration, defs obligationir.Definitions) {
 	for _, d := range ds {
 		if obligationir.Defined(d.Symbol) {
 			continue
-		}
-		if body, ok := types[d.Name]; ok && d.Kind == obligationir.KindType {
-			fmt.Fprintf(w, "definition %s :: \"val \\<Rightarrow> bool\"\n  where \"%s v \\<equiv> %s\"\n\n", d.Name, d.Name, body)
-			continue
-		}
-		for _, c := range d.Comments {
-			io.WriteString(w, comment(c)+"\n")
 		}
 		result := "val"
 		if d.Pred {
 			result = "bool"
 		}
-		io.WriteString(w, "consts "+d.Name+" :: \""+strings.Repeat("val \\<Rightarrow> ", d.Arity)+result+"\"\n\n")
+		typ := strings.Repeat("val \\<Rightarrow> ", d.Arity) + result
+		if def, ok := defs[d.Name]; ok {
+			for _, c := range d.Comments {
+				if c != PredicateTODO {
+					io.WriteString(w, comment(c)+"\n")
+				}
+			}
+			lhs := strings.Join(append([]string{d.Name}, def.Params...), " ")
+			fmt.Fprintf(w, "definition %s :: \"%s\"\n  where \"%s \\<equiv> %s\"\n\n", d.Name, typ, lhs, def.Text)
+			continue
+		}
+		for _, c := range d.Comments {
+			io.WriteString(w, comment(c)+"\n")
+		}
+		io.WriteString(w, "consts "+d.Name+" :: \""+typ+"\"\n\n")
 	}
 }
 

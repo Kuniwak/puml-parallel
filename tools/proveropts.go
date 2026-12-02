@@ -1,0 +1,80 @@
+package tools
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/target"
+)
+
+// ProverOptions name the proof glue an obligation tool asks for the
+// definitions of the environment (docs/GLUE_CAPABILITIES.md, Proving with
+// atoms): -prover its command line, or -prover-module its Python module,
+// run by -python.
+type ProverOptions struct {
+	GlueOptions
+}
+
+// ProverUsage says what the options DeclareProverOptions declares do, for a
+// tool's usage.
+const ProverUsage = `Given -prover or -prover-module with -target isabelle or lean, the tool asks
+that proof glue for the definition of each atom, function and type of the
+environment with the define request, and writes the definition it gives in
+place of the declaration's TODO(csdf) marker and declaration; one the glue
+answers null for stays declared. The glue has to provide proof and read the
+target's language.
+`
+
+// DeclareProverOptions declares -prover, -prover-module and -python on
+// flags, filling in o.
+func DeclareProverOptions(flags *flag.FlagSet, o *ProverOptions) {
+	flags.StringVar(&o.Line, "prover", "", "the command line of a proof glue asked for the definitions of the atoms, functions and types (define)")
+	flags.StringVar(&o.Module, "prover-module", "", "the Python module (and its arguments) of a proof glue, such as \"csdfbmc.prover_glue isabelle defs.py\"")
+	flags.StringVar(&o.Python, "python", "", "with -prover-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
+}
+
+// ValidateProverOptions refuses the prover options a tool writing to t
+// could not run with: the glue has one form, -python runs a module, and
+// only a prover's target has definitions.
+func ValidateProverOptions(o ProverOptions, t target.Name) error {
+	switch {
+	case o.Line != "" && o.Module != "":
+		return errors.New("give -prover or -prover-module, not both")
+	case o.Python != "" && o.Module == "":
+		return errors.New("-python names the interpreter of -prover-module, which is not given")
+	case o.named() && t != target.NameIsabelle && t != target.NameLean:
+		return errors.New("-prover and -prover-module need -target isabelle or lean, whose skeletons a proof glue defines")
+	}
+	return nil
+}
+
+func (o ProverOptions) named() bool { return o.Line != "" || o.Module != "" }
+
+// WithProver runs f with the definer of the proof glue o names, then stops
+// the glue; with no glue named, the definer is target.NoDefinitions. A glue
+// that cannot start, that does not provide proof or that reads another
+// prover than t is refused with exit status 2 before f runs, and an error
+// stopping the glue is f's too.
+func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(target.Definer) error) error {
+	if !o.named() {
+		return f(target.NoDefinitions)
+	}
+	g := o.GlueOptions
+	g.LineFlag, g.ModuleFlag = "-prover", "-prover-module"
+	c, err := StartGlue(g, inout)
+	if err != nil {
+		return &ExitStatusError{Status: 2, Message: err.Error()}
+	}
+	switch {
+	case !c.Provides("proof"):
+		err = fmt.Errorf("the %s glue does not provide proof, the service of define", c.Language())
+	case c.Language() != string(t):
+		err = fmt.Errorf("the glue reads %s, not %s, the target", c.Language(), t)
+	}
+	if err != nil {
+		return &ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
+	}
+	return errors.Join(f(target.AskEach(c.Define)), c.Close())
+}

@@ -1,0 +1,161 @@
+package target_test
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/target"
+	"github.com/google/go-cmp/cmp"
+)
+
+// defineSrc reads an atom, a function and a type.
+const defineSrc = "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; @eq(n', next(n))\n@enduml\n"
+
+// spy is a definer that records the requests and answers the atom with
+// its text, the holes replaced by params, and anything else with null.
+type spy struct{ requests []glue.DefineRequest }
+
+func (s *spy) define(r glue.DefineRequest) (*string, error) {
+	s.requests = append(s.requests, r)
+	if r.Atom == nil {
+		return nil, nil
+	}
+	text := r.Atom.Text[0]
+	for i, h := range r.Atom.Holes {
+		text += r.Params[h] + r.Atom.Text[i+1]
+	}
+	return &text, nil
+}
+
+func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
+	type testCase struct {
+		Target target.Name
+		Said   []string
+	}
+	testCases := map[string]testCase{
+		"isabelle": {Target: target.NameIsabelle, Said: []string{
+			"\n\n(* $_0 > 0 *)\ndefinition atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n",
+			"(* TODO(csdf): not formalised; this predicate is uninterpreted. *)\n(* next *)\nconsts fn_next :: \"val \\<Rightarrow> val\"\n",
+			"consts type_Nat :: \"val \\<Rightarrow> bool\"\n",
+		}},
+		"lean": {Target: target.NameLean, Said: []string{
+			"\n\n-- $_0 > 0\ndef atom__u24u__0_u20u_u3eu_u20u0 (p1 : Val) : Prop := p1 > 0\n",
+			"-- TODO(csdf): not formalised; this predicate is uninterpreted.\n-- next\nopaque fn_next : Val → Val\n",
+			"opaque type_Nat : Val → Prop\n",
+		}},
+	}
+	compilers := map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
+		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
+			return target.CompileDiagram(w, read(t, defineSrc), n, define)
+		},
+		"refinement": func(w *strings.Builder, n target.Name, define target.Definer) error {
+			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, read(t, defineSrc), read(t, defineSrc), n, define)
+		},
+	}
+	for name, tc := range testCases {
+		for obligation, compile := range compilers {
+			t.Run(name+" "+obligation, func(t *testing.T) {
+				// Setup
+				var s spy
+				var sb strings.Builder
+
+				// Execute
+				err := compile(&sb, tc.Target, target.AskEach(s.define))
+
+				// Assert
+				if err != nil {
+					t.Fatal(err)
+				}
+				want := []glue.DefineRequest{
+					{Target: string(tc.Target), Atom: &clause.AtomWire{Text: []string{"", " > 0"}, Holes: []int{0}, Primed: []bool{false}}, Name: "atom__u24u__0_u20u_u3eu_u20u0", Params: []string{"p1"}},
+					{Target: string(tc.Target), Function: "next", Name: "fn_next", Params: []string{"p1"}},
+					{Target: string(tc.Target), Type: "Nat", Name: "type_Nat", Params: []string{"p1"}},
+				}
+				if diff := cmp.Diff(want, s.requests); diff != "" {
+					t.Errorf("requests mismatch (-want +got):\n%s", diff)
+				}
+				for _, said := range tc.Said {
+					if !strings.Contains(sb.String(), said) {
+						t.Errorf("want %q in\n%s", said, sb.String())
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestCompileFailsWhenTheDefinerFails(t *testing.T) {
+	// Setup
+	failing := func(glue.DefineRequest) (*string, error) { return nil, errFailed }
+	var sb strings.Builder
+
+	// Execute
+	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameLean, target.AskEach(failing))
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), errFailed.Error()) {
+		t.Errorf("want the definer's error, got %v", err)
+	}
+	if sb.Len() != 0 {
+		t.Errorf("want nothing written, got %q", sb.String())
+	}
+}
+
+func TestCompileRefusesToDefineAnAtomReadBeforeAndAfterTheStep(t *testing.T) {
+	// Setup: the guard and the post are one atom text, read before the step
+	// and after it.
+	src := "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n"
+	var s spy
+	var sb strings.Builder
+
+	// Execute
+	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.AskEach(s.define))
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another") {
+		t.Errorf("want the atom refused, got %v", err)
+	}
+	if sb.Len() != 0 {
+		t.Errorf("want nothing written, got %q", sb.String())
+	}
+}
+
+func TestCompileKeepsAnAtomReadBeforeAndAfterTheStepWithNoDefinitions(t *testing.T) {
+	// Setup
+	src := "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n"
+	var sb strings.Builder
+
+	// Execute
+	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.NoDefinitions)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(sb.String(), "consts atom__u24u__0_u20u_u3eu_u20u0 :: ") {
+		t.Errorf("want the atom declared, got\n%s", sb.String())
+	}
+}
+
+func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
+	// Setup
+	var s spy
+	var sb strings.Builder
+
+	// Execute
+	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIRJSON, target.AskEach(s.define))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.requests) != 0 {
+		t.Errorf("want no request, got %v", s.requests)
+	}
+}
+
+var errFailed = errors.New("the definer failed")
