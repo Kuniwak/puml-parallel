@@ -317,7 +317,11 @@ tool generates one, and when csdflint converts an author's diagram
 - A glue lifts a marker only when its text, parsed by the glue's own
   parser (or, for a natural-language glue, matched against the exact
   template), is a marker with arguments of the construct's shape. It
-  never recognises by a loose pattern.
+  never recognises by a loose pattern. A call of the marker package
+  anywhere in an atom whose arguments are not of the shape of what it
+  calls, or of a function the package does not have, is an error, not an
+  opaque atom: the glue answers `lift` with an error naming the atom and
+  the shape it wants, and the tool stops with exit 2.
 - The tool checks every lift of a marker by a round trip: with F the form
   lifted of the atom, it renders F and requires the glue to lift the
   rendering back to F, holes and primed included. The texts are not

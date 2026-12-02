@@ -166,7 +166,10 @@ func (l *diagramLifter) atom(a clause.Atom) ([]clause.Formula, bool, error) {
 		return nil, false, err
 	}
 	source := Source(w.Text, w.Holes)
-	form, ok := Lift(source, w.Primed)
+	form, ok, err := Lift(source, w.Primed)
+	if err != nil {
+		return nil, false, err
+	}
 	if !ok {
 		return []clause.Formula{a}, false, nil
 	}
@@ -178,7 +181,7 @@ func (l *diagramLifter) atom(a clause.Atom) ([]clause.Formula, bool, error) {
 	if err != nil {
 		return nil, false, fmt.Errorf("the atom %s: the Go glue cannot render what it lifts: %w", shown, err)
 	}
-	if again, ok := Lift(back, w.Primed); !ok || !Equal(again, form) {
+	if again, ok, err := Lift(back, w.Primed); err != nil || !ok || !Equal(again, form) {
 		return nil, false, fmt.Errorf("the Go glue lifts the atom %s as %v, but lifts its own rendering of that, %s, otherwise: the glue is wrong", shown, form, back)
 	}
 	cs, err := (&conjuncts{terms: terms, shown: shown, avoid: l.avoid}).of(form)

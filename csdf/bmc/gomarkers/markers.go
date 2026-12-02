@@ -146,7 +146,7 @@ func ConstructBySpelling(spelling string) (Construct, bool) {
 // shapes are the shapes of n arguments of c; ok is false when c takes no
 // n arguments.
 func (c Construct) shapes(n int) ([]Shape, bool) {
-	if n == len(c.Shapes) || c.Rest != "" && n >= len(c.Shapes)+c.Least {
+	if c.Rest == "" && n == len(c.Shapes) || c.Rest != "" && n >= len(c.Shapes)+c.Least {
 		out := slices.Clone(c.Shapes)
 		for len(out) < n {
 			out = append(out, c.Rest)

@@ -3,8 +3,10 @@ package gomarkers_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gomarkers"
@@ -45,10 +47,10 @@ func TestEverySharedFormLiftsFromItsRendering(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, ok := gomarkers.Lift(source, c.Primed)
+			got, ok, err := gomarkers.Lift(source, c.Primed)
 
 			// Assert
-			if !ok || !gomarkers.Equal(c.Form, got) {
+			if err != nil || !ok || !gomarkers.Equal(c.Form, got) {
 				t.Errorf("%s lifts to %v, %t; want %v", source, got, ok, c.Form)
 			}
 		})
@@ -143,10 +145,10 @@ func TestAMarkerLiftsToTheConstructItSpells(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, ok := gomarkers.Lift(spelled(tt.text), tt.primed)
+			got, ok, err := gomarkers.Lift(spelled(tt.text), tt.primed)
 
 			// Assert
-			if !ok || !gomarkers.Equal(tt.want, got) {
+			if err != nil || !ok || !gomarkers.Equal(tt.want, got) {
 				t.Errorf("got %v, %t; want %v", got, ok, tt.want)
 			}
 		})
@@ -186,29 +188,51 @@ func TestAConstructRendersAsItsMarker(t *testing.T) {
 
 func TestAnAtomThatIsNoMarkerIsNotLifted(t *testing.T) {
 	tests := map[string]string{
-		"an atom of no marker":                       "Gt($0, 0)",
-		"a conjunction of no marker":                 "Gt($0, 0) && Lt($0, 3)",
-		"a bare name of a construct":                 `At($0, "Busy")`,
-		"a marker of another arity":                  "csdfbuiltin.Eq($0)",
-		"a marker of a state that is no string":      "csdfbuiltin.At($0, Busy)",
-		"a marker spread":                            "csdfbuiltin.Eq($0, xs...)",
-		"a marker of no construct":                   "csdfbuiltin.Nothing($0)",
-		"a marker spelling names":                    "csdfbuiltin.Names($0)",
-		"a marker of a bound name that is no hole":   `csdfbuiltin.Exists("Nat", x, Gt(x, 0))`,
-		"names that are no call of Names":            `csdfbuiltin.Inputs("f", Names($0), csdfbuiltin.Names())`,
-		"a negated marker":                           "!csdfbuiltin.Eq($0, Int(1))",
-		"a disjunction of markers":                   "csdfbuiltin.Eq($0, Int(1)) || csdfbuiltin.Eq($0, Int(2))",
-		"a conjunction holding a marker of no shape": "csdfbuiltin.Eq($0) && Gt($0, 0)",
-		"text that is not Go":                        "csdfbuiltin.Eq($0, ",
+		"an atom of no marker":            "Gt($0, 0)",
+		"a conjunction of no marker":      "Gt($0, 0) && Lt($0, 3)",
+		"a bare name of a construct":      `At($0, "Busy")`,
+		"a negated marker":                "!csdfbuiltin.Eq($0, csdfbuiltin.Int(1))",
+		"a disjunction of markers":        "csdfbuiltin.Eq($0, csdfbuiltin.Int(1)) || csdfbuiltin.Eq($0, csdfbuiltin.Int(2))",
+		"a literal of the marker package": "Gt($0, csdfbuiltin.Int(1))",
+		"text that is not Go":             "csdfbuiltin.Eq($0, ",
 	}
 	for name, text := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, ok := gomarkers.Lift(spelled(text), []bool{false})
+			got, ok, err := gomarkers.Lift(spelled(text), []bool{false})
 
 			// Assert
-			if ok {
-				t.Errorf("lifted to %v", got)
+			if err != nil || ok {
+				t.Errorf("lifted to %v, %t, %v", got, ok, err)
+			}
+		})
+	}
+}
+
+func TestACallOfTheMarkerPackageOfNoMarkersShapeIsAnError(t *testing.T) {
+	tests := map[string]struct{ text, want string }{
+		"a marker of another arity":                  {"csdfbuiltin.Eq($0)", "want csdfbuiltin.Eq(TERM, TERM)"},
+		"a marker of too few states":                 {"csdfbuiltin.At($0)", "want csdfbuiltin.At(TERM, STRING... (at least 1))"},
+		"a marker of a state that is no string":      {"csdfbuiltin.At($0, Busy)", "want csdfbuiltin.At("},
+		"a marker spread":                            {"csdfbuiltin.Eq($0, xs...)", "want csdfbuiltin.Eq("},
+		"a marker of no construct":                   {"csdfbuiltin.Nothing($0)", "want a construct of the marker package"},
+		"names standing alone":                       {"csdfbuiltin.Names($0)", "the argument of a construct"},
+		"a marker of a bound name that is no hole":   {`csdfbuiltin.Exists("Nat", x, Gt(x, 0))`, "want csdfbuiltin.Exists(STRING, HOLE, FORM)"},
+		"names that are no call of Names":            {`csdfbuiltin.Inputs("f", Names($0), csdfbuiltin.Names())`, "want csdfbuiltin.Inputs("},
+		"names of no hole":                           {`csdfbuiltin.Inputs("f", csdfbuiltin.Names(x), csdfbuiltin.Names())`, "csdfbuiltin.Names(HOLE, ...)"},
+		"a literal of no literal":                    {"csdfbuiltin.Eq($0, csdfbuiltin.Int($0))", "csdfbuiltin.Int of a literal"},
+		"a conjunction holding a marker of no shape": {"csdfbuiltin.Eq($0) && Gt($0, 0)", "want csdfbuiltin.Eq(TERM, TERM)"},
+		"a malformed marker inside an opaque atom":   {"!csdfbuiltin.Eq($0)", "want csdfbuiltin.Eq(TERM, TERM)"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, _, err := gomarkers.Lift(spelled(tt.text), []bool{false})
+
+			// Assert
+			var me *gomarkers.MarkerError
+			if !errors.As(err, &me) || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("got %v, want a MarkerError saying %q", err, tt.want)
 			}
 		})
 	}

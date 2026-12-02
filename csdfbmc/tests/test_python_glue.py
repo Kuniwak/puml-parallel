@@ -334,14 +334,8 @@ class RenderingTest(unittest.TestCase):
             "an atom of no marker": ("$0 > 0", [False]),
             "a conjunction of no marker": ("$0 > 0 and $0 < 3", [False]),
             "a bare name of a construct": ('at($0, "Busy")', [False]),
-            "a marker of another arity": ("csdfbuiltin.eq($0)", [False]),
-            "a marker of a state that is no string": ("csdfbuiltin.at($0, Busy)", [False]),
-            "a marker with keywords": ("csdfbuiltin.eq($0, b=$0)", [False]),
-            "a marker of no construct": ("csdfbuiltin.nothing($0)", [False]),
-            "a marker of a bound name that is no hole": ('csdfbuiltin.exists("Nat", x, x > 0)', []),
             "a negated marker": ("not csdfbuiltin.eq($0, 1)", [False]),
             "a disjunction of markers": ("csdfbuiltin.eq($0, 1) or csdfbuiltin.eq($0, 2)", [False]),
-            "a conjunction holding a marker of another arity": ("csdfbuiltin.eq($0) and $0 > 0", [False]),
             "text that is not Python": ("csdfbuiltin.eq($0, ", [False]),
         }
         for name, (text, primed) in tests.items():
@@ -351,6 +345,36 @@ class RenderingTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual({"lifted": None}, answer)
+
+
+class MalformedMarkerTest(unittest.TestCase):
+    """A call of csdfbuiltin whose arguments are not of its construct's
+    shape is an error, which the glue answers, naming the atom and the
+    shape it wants."""
+
+    def setUp(self):
+        self.handle = evaluator([])
+        self.handle({"op": "hello", "protocol": 3})
+
+    def test_a_call_of_the_marker_package_of_no_markers_shape_is_an_error(self):
+        tests = {
+            "a marker of another arity": ("csdfbuiltin.eq($0)", [False], "want csdfbuiltin.eq(TERM, TERM)"),
+            "a marker of too few states": ("csdfbuiltin.at($0)", [False], "want csdfbuiltin.at(TERM, STRING... (at least 1))"),
+            "a marker of a state that is no string": ("csdfbuiltin.at($0, Busy)", [False], "want csdfbuiltin.at("),
+            "a marker with keywords": ("csdfbuiltin.eq($0, b=$0)", [False], "want csdfbuiltin.eq("),
+            "a marker of no construct": ("csdfbuiltin.nothing($0)", [False], "want a construct of the marker package"),
+            "a marker of a bound name that is no hole": ('csdfbuiltin.exists("Nat", x, x > 0)', [], "want csdfbuiltin.exists(STRING, HOLE, FORM)"),
+            "a conjunction holding a marker of another arity": ("csdfbuiltin.eq($0) and $0 > 0", [False], "want csdfbuiltin.eq("),
+            "a malformed marker inside an opaque atom": ("not csdfbuiltin.eq($0)", [False], "want csdfbuiltin.eq("),
+        }
+        for name, (text, primed, said) in tests.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.handle({"op": "lift", "atom": spelled(text, primed), "role": "guard"})
+
+                # Assert
+                self.assertIn("MarkerError", answer.get("error", ""))
+                self.assertIn(said, answer["error"])
 
 
 class MarkerPackageTest(unittest.TestCase):

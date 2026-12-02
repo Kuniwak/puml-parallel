@@ -116,7 +116,10 @@ another expression, such as `Int(n)` of csdf/bmc/spec; a FORM is a marker, a con
 `&&` of markers and other atoms, or another expression, an atom. A name
 is a Go string literal. A marker is read by its shape as Go parses it, so
 spacing, parentheses and a raw string do not change what it spells; any
-other call of `csdfbuiltin` is no marker, and its atom is opaque.
+call of `csdfbuiltin` anywhere in an atom whose arguments are not of the
+shape of what it calls (`Names` and `Pairs` only as a construct's
+argument, a literal function only of literals) is an error, exit 2,
+naming the atom and the shape it wants.
 
 The table is the package csdf/bmc/gomarkers, a function of the construct
 and its arguments only. The walk reads every diagram through it

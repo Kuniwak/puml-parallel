@@ -2,6 +2,7 @@ package gomarkers
 
 import (
 	"encoding/json"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -14,15 +15,21 @@ import (
 
 // Lift is the FORM source spells, its arguments primed as primed says: a
 // marker, or a conjunction of markers and other atoms; ok is false for any
-// other source, an opaque atom.
-func Lift(source string, primed []bool) (form Form, ok bool) {
-	e, err := parser.ParseExpr(source)
-	if err != nil {
-		return nil, false
+// other source, an opaque atom. A call of the marker package anywhere in
+// source whose arguments are not of the shape of what it spells is an
+// error, a *MarkerError: the package is reserved for markers
+// (docs/NO_BUILTIN_SYNTAX.md, Soundness).
+func Lift(source string, primed []bool) (form Form, ok bool, err error) {
+	e, perr := parser.ParseExpr(source)
+	if perr != nil {
+		return nil, false, nil
+	}
+	if err := checkCalls(source, e); err != nil {
+		return nil, false, err
 	}
 	e = unparen(e)
 	if !isMarker(e) && !(isAnd(e) && holdsMarker(e)) {
-		return nil, false
+		return nil, false, nil
 	}
 	l := &lifter{source: source, primed: primed}
 	defer func() {
@@ -30,10 +37,140 @@ func Lift(source string, primed []bool) (form Form, ok bool) {
 			if _, no := r.(notAMarker); !no {
 				panic(r)
 			}
-			form, ok = nil, false
+			form, ok, err = nil, false, &MarkerError{Atom: source, Call: source, Want: "a construct of the marker package"}
 		}
 	}()
-	return l.form(e), true
+	return l.form(e), true, nil
+}
+
+// MarkerError is an atom, Atom, calling the marker package by Call, whose
+// arguments are not of the shape Want of the function it calls.
+type MarkerError struct {
+	Atom, Call, Want string
+}
+
+func (e *MarkerError) Error() string {
+	return fmt.Sprintf("the atom %q calls %s, which is no marker of the Go glue: want %s", e.Atom, e.Call, e.Want)
+}
+
+// Signature is the shape of a marker of c, as an error names it.
+func (c Construct) Signature() string {
+	words := make([]string, len(c.Shapes))
+	for i, s := range c.Shapes {
+		words[i] = strings.ToUpper(string(s))
+	}
+	if c.Rest != "" {
+		rest := strings.ToUpper(string(c.Rest)) + "..."
+		if c.Least > 0 {
+			rest += fmt.Sprintf(" (at least %d)", c.Least)
+		}
+		words = append(words, rest)
+	}
+	return Package + "." + c.Spelling + "(" + strings.Join(words, ", ") + ")"
+}
+
+// literalSpellings are the functions of the marker package spelling a
+// literal.
+var literalSpellings = []string{"Int", "Float", "Str", "Bool", "Tup", "Dict"}
+
+// checkCalls is a *MarkerError for the first call of the marker package in
+// e, of the atom source, whose arguments are not of its shape: a construct
+// of its construct's; Names, holes, and Pairs, Names of two, standing as
+// the argument of a construct; a literal function, literals.
+func checkCalls(source string, e ast.Expr) error {
+	asArgument := map[*ast.CallExpr]bool{}
+	var err error
+	ast.Inspect(e, func(n ast.Node) bool {
+		x, isExpr := n.(ast.Expr)
+		if err != nil || !isExpr {
+			return err == nil
+		}
+		call, spelling, ok := packageCall(x)
+		if !ok {
+			return true
+		}
+		if want, bad := checkCall(call, spelling, asArgument); bad {
+			err = &MarkerError{Atom: source, Call: source[call.Pos()-1 : call.End()-1], Want: want}
+		}
+		return err == nil
+	})
+	return err
+}
+
+// checkCall is the shape call, a call of the marker package's function
+// spelling, is not of, and true; asArgument holds the calls of Names and
+// Pairs standing as a construct's argument, and gains those of call.
+func checkCall(call *ast.CallExpr, spelling string, asArgument map[*ast.CallExpr]bool) (string, bool) {
+	names := Package + "." + namesSpelling + "(HOLE, ...), the argument of a construct"
+	pairs := Package + "." + pairsSpelling + "(" + Package + "." + namesSpelling + "(HOLE, HOLE), ...), the argument of a construct"
+	if c, ok := ConstructBySpelling(spelling); ok {
+		shapes, ok := c.shapes(len(call.Args))
+		if !ok || call.Ellipsis.IsValid() {
+			return c.Signature(), true
+		}
+		for i, a := range call.Args {
+			switch shapes[i] {
+			case ShapeString:
+				if !isString(a) {
+					return c.Signature(), true
+				}
+			case ShapeHole:
+				if _, ok := hole(a); !ok {
+					return c.Signature(), true
+				}
+			case ShapeHoles, ShapePairs:
+				want := namesSpelling
+				if shapes[i] == ShapePairs {
+					want = pairsSpelling
+				}
+				arg, s, ok := packageCall(a)
+				if !ok || s != want {
+					return c.Signature(), true
+				}
+				asArgument[arg] = true
+			}
+		}
+		return "", false
+	}
+	switch {
+	case spelling == namesSpelling:
+		if !asArgument[call] || call.Ellipsis.IsValid() {
+			return names, true
+		}
+		for _, a := range call.Args {
+			if _, ok := hole(a); !ok {
+				return names, true
+			}
+		}
+		return "", false
+	case spelling == pairsSpelling:
+		if !asArgument[call] || call.Ellipsis.IsValid() {
+			return pairs, true
+		}
+		for _, a := range call.Args {
+			pair, s, ok := packageCall(a)
+			if !ok || s != namesSpelling || len(pair.Args) != 2 {
+				return pairs, true
+			}
+			asArgument[pair] = true
+		}
+		return "", false
+	case slices.Contains(literalSpellings, spelling):
+		if _, ok := literal(call); !ok {
+			return Package + "." + spelling + " of a literal", true
+		}
+		return "", false
+	}
+	return "a construct of the marker package", true
+}
+
+func isString(e ast.Expr) bool {
+	lit, ok := e.(*ast.BasicLit)
+	if !ok || lit.Kind != token.STRING {
+		return false
+	}
+	_, err := strconv.Unquote(lit.Value)
+	return err == nil
 }
 
 // notAMarker is a call of the marker package that is no marker: of no

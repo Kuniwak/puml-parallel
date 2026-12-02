@@ -90,7 +90,7 @@ _BY_SPELLING = {c.spelling: c for c in CONSTRUCTS.values()}
 
 def _shapes(c: Construct, n: int) -> tuple[str, ...] | None:
     """The shapes of n arguments of c, None when c takes no n arguments."""
-    if n == len(c.shapes) or c.rest is not None and n >= len(c.shapes) + c.least:
+    if c.rest is None and n == len(c.shapes) or c.rest is not None and n >= len(c.shapes) + c.least:
         return c.shapes + (c.rest,) * (n - len(c.shapes))
     return None
 
@@ -114,19 +114,59 @@ def binds_package(tree: ast.AST) -> bool:
 # -- lift ---------------------------------------------------------------------
 
 
+class MarkerError(ValueError):
+    """A call of the marker package whose arguments are not of the shape of
+    the construct it spells, or of no construct."""
+
+
+def signature(c: Construct) -> str:
+    """The shape of a marker of c, as an error names it."""
+    words = [s.upper() for s in c.shapes]
+    if c.rest is not None:
+        words.append(f"{c.rest.upper()}..." + (f" (at least {c.least})" if c.least else ""))
+    return f"{PACKAGE}.{c.spelling}({', '.join(words)})"
+
+
 def lift(source: str, primed: list[bool]) -> dict | None:
     """The FORM source spells: a marker, or a conjunction of markers and
-    other atoms; None for any other source, an opaque atom."""
+    other atoms; None for any other source, an opaque atom. A call of the
+    marker package anywhere in source whose arguments are not of the shape
+    of its construct raises MarkerError: the package is reserved for
+    markers (docs/NO_BUILTIN_SYNTAX.md, Soundness)."""
     try:
         body = ast.parse(source, mode="eval").body
     except SyntaxError:
         return None
+    _check_calls(source, body)
     if not (_is_marker(body) or isinstance(body, ast.BoolOp) and isinstance(body.op, ast.And) and _holds_marker(body)):
         return None
     try:
         return _Lifter(source, primed).form(body)
     except _NotAMarker:
         return None
+
+
+def _check_calls(source: str, tree: ast.AST) -> None:
+    """Raise MarkerError for the first call of the marker package in tree,
+    of the atom source, whose arguments are not of its construct's shape."""
+    read = {ARG_STRING: _string, ARG_HOLE: _a_hole, ARG_HOLES: _holes, ARG_PAIRS: _pairs}
+    for node in ast.walk(tree):
+        if not _is_marker(node):
+            continue
+        c = _BY_SPELLING.get(node.func.attr)
+        want = "a construct of the marker package" if c is None else signature(c)
+        try:
+            if c is None or node.keywords or any(isinstance(a, ast.Starred) for a in node.args):
+                raise _NotAMarker()
+            shapes = _shapes(c, len(node.args))
+            if shapes is None:
+                raise _NotAMarker()
+            for s, a in zip(shapes, node.args):
+                if s in read:
+                    read[s](a)
+        except _NotAMarker:
+            raise MarkerError(f"the atom {source!r} calls {ast.get_source_segment(source, node)}, "
+                              f"which is no marker of the Python glue: want {want}") from None
 
 
 def _is_marker(node: ast.AST) -> bool:

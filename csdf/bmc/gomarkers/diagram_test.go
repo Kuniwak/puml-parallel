@@ -176,12 +176,13 @@ func TestADiagramTheGoGlueCannotReadIsRefused(t *testing.T) {
 	tests := map[string]struct {
 		text, language, said string
 	}{
-		"a marker but no language":           {"csdfbuiltin.Eq($用紙', $用紙)", "", "records no language"},
-		"another language":                   {"Eq($用紙', Int(4))", "python 1", "records the language python 1"},
-		"another version":                    {"Eq($用紙', Int(4))", "go 2", "records the language go 2"},
-		"a construct no builtin reads yet":   {"csdfbuiltin.Remove($用紙', $用紙)", "go 1", "does not read the construct remove"},
-		"a term of the glue's language":      {"csdfbuiltin.Eq($用紙', Add($用紙, Int(1)))", "go 1", "a term of the glue's language"},
-		"a bound name that is a value after": {`csdfbuiltin.Exists("Nat", $用紙', Gt($用紙', Int(0)))`, "go 1", "which is no name"},
+		"a marker but no language": {"csdfbuiltin.Eq($用紙', $用紙)", "", "records no language"},
+		"another language":         {"Eq($用紙', Int(4))", "python 1", "records the language python 1"},
+		"another version":          {"Eq($用紙', Int(4))", "go 2", "records the language go 2"},
+		"a call of the marker package of no marker's shape": {"csdfbuiltin.Eq($用紙')", "go 1", "which is no marker of the Go glue: want csdfbuiltin.Eq(TERM, TERM)"},
+		"a construct no builtin reads yet":                  {"csdfbuiltin.Remove($用紙', $用紙)", "go 1", "does not read the construct remove"},
+		"a term of the glue's language":                     {"csdfbuiltin.Eq($用紙', Add($用紙, Int(1)))", "go 1", "a term of the glue's language"},
+		"a bound name that is a value after":                {`csdfbuiltin.Exists("Nat", $用紙', Gt($用紙', Int(0)))`, "go 1", "which is no name"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
