@@ -39,11 +39,15 @@ rendered phrase has single spaces however its template is spaced.
 
 lift reads an atom as markers only when its text is exactly the rendering
 of a form: the glue parses the text by the templates, renders what it
-parsed, and lifts it only if that is the text itself. Text holding no
-marker bracket is an opaque atom, the author's sentence.
+parsed, and lifts it only if that is the text itself. The marker brackets
+are the glue's namespace, as csdfbuiltin is a programming language's: text
+holding one that is no exact rendering is an error naming the nearest
+construct, and only text holding none is an opaque atom, the author's
+sentence.
 """
 from __future__ import annotations
 
+import difflib
 import json
 import re
 from dataclasses import dataclass
@@ -146,7 +150,11 @@ class Glue:
             items = self.p.conjunction.join(self._item(f) for f in _list(form["and"]))
             return f"{self.p.group[0]}{items}{self.p.group[1]}"
         if name == "atom":
-            return self._enclosed(self.p.atom, _joined(form["atom"]))
+            text = _joined(form["atom"])
+            if self.p.marker[0] in text or self.p.marker[1] in text:
+                raise ValueError(f"the atom {text!r} holds {self.p.marker[0]}{self.p.marker[1]}, which the {self.language} "
+                                 f"glue reserves for its markers")
+            return self._enclosed(self.p.atom, text)
         return self._marker(form)
 
     def _enclosed(self, pair: tuple[str, str], text: str) -> str:
@@ -214,7 +222,23 @@ class Glue:
         for form, end in _Parser(self, text, atom["primed"]).top():
             if end == len(text) and _holds_marker(form) and self.text(form) == text:
                 return form
+        if self.p.marker[0] in text or self.p.marker[1] in text:
+            raise ValueError(self._near_miss(text))
         return None
+
+    def _near_miss(self, text: str) -> str:
+        """Why text, holding a marker bracket, is no marker: the brackets
+        are reserved for markers, and the construct whose phrase is
+        nearest the bracketed text."""
+        opening, closing = self.p.marker
+        start = text.find(opening)
+        inner = text[start + len(opening):] if start >= 0 else text[:text.find(closing)]
+        inner = _HOLE.sub("", inner.split(closing)[0])
+        nearest = max(self.constructs.values(), key=lambda c: difflib.SequenceMatcher(
+            None, inner, "".join(t for t in self.tokens[c.name] if isinstance(t, str))).ratio())
+        return (f"the atom {_HOLE.sub('$', text)!r} holds {opening}{closing}, which the {self.language} glue reserves for its "
+                f"markers, but is no phrase of a construct: nearest is the construct {nearest.name}, written "
+                f"{opening}{nearest.templates[self.language]}{closing}")
 
 
 class _Parser:

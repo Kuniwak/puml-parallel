@@ -110,6 +110,28 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                 # Assert
                 self.assertEqual({"atom": text_atom(want, primed)}, got)
 
+    def test_text_holding_a_marker_bracket_but_no_exact_phrase_is_an_error_naming_the_nearest_construct(self):
+        cases = [
+            # language, case, text, nearest
+            ("ja", "spaced otherwise", "〔$0 は 0に等しい〕", "eq"),
+            ("ja", "a literal written otherwise", "〔$0 は0.0e0に等しい〕", "eq"),
+            ("ja", "an unclosed marker", "〔$0 は0に含まれない", "notin"),
+            ("ja", "text after a marker", "〔$0 は空である〕ので", "empty"),
+            ("ja", "no phrase of a construct", "〔$0 は0に近い〕", "eq"),
+            ("en", "a name unquoted", "⟦$0 is in the state Busy⟧", "at"),
+            ("en", "a closing bracket alone", "$0 is empty⟧", "empty"),
+        ]
+        for language, name, text, nearest in cases:
+            with self.subTest(language=language, case=name):
+                # Setup
+                h = handle(language)
+
+                # Execute
+                got = h({"op": "lift", "atom": text_atom(text, [False]), "role": "guard"})
+
+                # Assert
+                self.assertIn(f"nearest is the construct {nearest}", got.get("error", ""))
+
     def test_text_holding_no_marker_bracket_is_an_opaque_atom(self):
         cases = [
             # language, case, text
@@ -139,6 +161,9 @@ class NaturalLanguageGlueTest(unittest.TestCase):
              {"exists": {"type": "Nat", "bound": 0, "body": {"atom": text_atom("$0 」", [False])}}}, [False], "」"),
             ("en", "an atom holding its closing quote",
              {"exists": {"type": "Nat", "bound": 0, "body": {"atom": text_atom("$0 ”", [False])}}}, [False], "”"),
+            ("en", "an atom holding a marker bracket",
+             {"exists": {"type": "Nat", "bound": 0, "body": {"atom": text_atom("$0 ⟧", [False])}}}, [False],
+             "reserves for its markers"),
             ("ja", "a name holding its closing quote", {"at": [{"arg": 0}, "A』"]}, [False], "』"),
         ]
         for language, name, form, primed, said in cases:

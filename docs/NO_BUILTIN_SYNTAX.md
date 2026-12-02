@@ -229,24 +229,28 @@ composition write is thus renderable by a natural-language glue.
 Reference natural-language glues for Japanese and English ship with the
 tools, as the Python module `csdfbmc.nl_glue ja` and `csdfbmc.nl_glue en`,
 which the composing tools take by `-evaluator-module`. Their templates are
-the construct table's `templates`; a phrase is enclosed in the language's
-marker brackets, `〔…〕` in Japanese and `⟦…⟧` in English, so that
+the construct table's `templates` (csdfbmc/constructs/constructs.json), and
+their punctuation, the marker brackets `〔…〕` and `⟦…⟧` among it,
+csdfbmc/constructs/languages.json:
 
 ```
-〔$n' は 0 に等しい〕
-⟦${m[k]} is at one of the states ["Busy"]⟧
+〔$n' は0に等しい〕
+⟦${m[k]} is in the state ‘Busy’ or ‘Done’⟧
 ```
 
-A text is a marker only when it is exactly the rendering of a form; every
-other text is an opaque atom, near misses included (a phrase spaced
-otherwise, a literal written otherwise, another language's phrase). This
-differs from a programming language, where a `csdfbuiltin` call of the
-wrong shape is an error: there the glue's parser identifies a call apart
-from its shape, so a call of the wrong shape is a defect it can name. A
-natural language has no grammar of its own beside the templates, so no
-text can be told to be an intended marker of the wrong shape rather than an
-author's sentence; the templates are the whole syntax, and the markers are
-exactly their renderings.
+Marker version 1 writes a literal only as a number, a string, a truth value
+or null; rendering a tuple, a set or a map is an error naming the
+construct.
+
+The marker brackets are the namespace of a natural-language glue's
+markers, as `csdfbuiltin` is in a programming language. A text holding
+them is a marker only when it is exactly the rendering of a form; one
+that is not (a phrase spaced otherwise, a literal written otherwise, an
+unclosed bracket) is an error naming the nearest construct, as a
+`csdfbuiltin` call of the wrong shape is, and the tool stops with exit 2.
+Only text holding no marker bracket is an opaque atom. The brackets mark
+the author's intent to write a construct, so a near miss is a defect to
+name, not a sentence to leave uninterpreted.
 
 A natural-language glue and a display glue (docs/GLUE_CAPABILITIES.md,
 Displaying atoms) differ in role: the first spells constructs into a CSDF,
@@ -265,8 +269,8 @@ a later tool given a glue of another language refuses it with exit 2.
 
 The atoms of a diagram that the given glue cannot interpret are opaque,
 uninterpreted atoms (P15), whichever glue it is: natural-language atoms
-under a programming language's glue, and every atom that is not a template
-phrase under a natural-language glue.
+under a programming language's glue, and every atom holding no marker
+bracket under a natural-language glue.
 
 ### Proof glues
 

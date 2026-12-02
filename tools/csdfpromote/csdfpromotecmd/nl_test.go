@@ -26,6 +26,36 @@ func promoted(t *testing.T, args []string, stdin string) string {
 	return spy.Stdout.String()
 }
 
+// The marker brackets of a natural-language glue are its namespace: text
+// holding them that is no exact phrase is refused, naming the nearest
+// construct.
+func TestNewMainFuncGivenANaturalLanguageGlueRefusesANearMissOfAPhrase(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	// Setup
+	source := resolvedTreeOfSource(t, "../../../examples/valid/skip.puml", `@startuml
+' CSDF-LANGUAGE ja 1
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : 〔$n' は 0に等しい〕
+@enduml
+`)
+	spy := cli.SpyProcInout()
+	spy.Stdin = strings.NewReader(source)
+
+	// Execute
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-module", "csdfbmc.nl_glue ja"}, spy.New())
+
+	// Assert
+	if exit != 2 {
+		t.Errorf("want 2, got %d", exit)
+	}
+	if want := "nearest is the construct eq"; !strings.Contains(spy.Stderr.String(), want) {
+		t.Errorf("want %q in %q", want, spy.Stderr.String())
+	}
+}
+
 // A purely natural-language diagram promoted through a natural-language
 // glue is written in that glue's phrases, and its text reads back through
 // it as the text promoted without a glue, in builtins, reads.
