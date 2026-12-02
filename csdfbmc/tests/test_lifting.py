@@ -61,6 +61,28 @@ class LiftedTest(unittest.TestCase):
                 self.assertEqual(want, got["init_post"])
 
 
+class LiftedAtTest(unittest.TestCase):
+    def test_an_at_marker_reads_as_the_at_of_its_states(self):
+        tests = {
+            "one state": ('csdfbuiltin.at(${}, "busy")', {"kind": "builtin", "op": "at", "args": [fixture.idx("m", "k")], "state": "busy"}),
+            "two states": ('csdfbuiltin.at(${}, "busy", "done")',
+                           {"kind": "builtin", "op": "at", "args": [fixture.idx("m", "k")], "states": ["busy", "done"]}),
+        }
+        for name, (text, want) in tests.items():
+            with self.subTest(name):
+                # Setup
+                from csdfbmc.lifting import lifted
+                from csdfbmc.protocol import NO_CLOSE, Client
+                from csdfbmc.python_glue import evaluator
+                doc = dict(MARKERS, init_post=[atom(text, fixture.idx("m", "k"))])
+
+                # Execute
+                got = lifted(doc, Client(evaluator([]), NO_CLOSE))
+
+                # Assert
+                self.assertEqual([want], got["init_post"])
+
+
 class LiftingTest(unittest.TestCase):
     def test_a_diagram_spelling_its_builtins_as_markers_walks_as_with_the_builtins(self):
         tests = {

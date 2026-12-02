@@ -83,7 +83,10 @@ class _Conjuncts:
         if name in _BUILTINS:
             return [{"kind": "builtin", "op": name, "args": [self.term(t) for t in args]}]
         if name == "at":
-            return [{"kind": "builtin", "op": "at", "args": [self.term(args[0])], "states": list(args[1:])}]
+            # One state is written as state, two or more as states, as
+            # core.BuiltinDoc writes them.
+            states = {"state": args[1]} if len(args) == 2 else {"states": list(args[1:])}
+            return [{"kind": "builtin", "op": "at", "args": [self.term(args[0])], **states}]
         if name == "inputs":
             ins = [self.arg(i) for i in args["in"] + args["fields"]]
             return [{"kind": "builtin", "op": "inputs", "function": args["function"], "inputs": len(args["in"]), "args": ins}]
