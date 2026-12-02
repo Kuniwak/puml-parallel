@@ -52,6 +52,17 @@ type Diagram struct {
 	// none does; PostModeLine is its line.
 	PostMode     string `json:"post_mode,omitempty"`
 	PostModeLine int    `json:"post_mode_line,omitempty"`
+	// Language is what a CSDF-LANGUAGE line records, nil when none does.
+	Language *Language `json:"language,omitempty"`
+}
+
+// Language is the language of the glue that rendered a diagram's markers
+// and the Version of its marker spellings, recorded at Line
+// (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
+type Language struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+	Line    int    `json:"line"`
 }
 
 // The post modes a CSDF-POST-MODE line records (docs/NEXT_STATE_FUNCTIONS.md).

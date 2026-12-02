@@ -97,6 +97,9 @@ type Promotion struct {
 	Families   []Family
 	Syncs      []Sync
 	Constrains []Constrain
+	// Language is the language the global diagram and its local diagrams
+	// record, nil when none does (Diagram.Language).
+	Language *Language
 }
 
 // Promote is the global diagram of p (docs/CLAUSE_DESIGN.md, a constructor):
@@ -114,7 +117,7 @@ type Promotion struct {
 // name, their order in p being how the diagram was drawn.
 func Promote(p Promotion) (*Diagram, []Warning, error) {
 	p.Families = slices.SortedStableFunc(slices.Values(p.Families), func(a, b Family) int { return cmp.Compare(a.Map, b.Map) })
-	out := &Diagram{States: slices.Clone(p.Modes), Labels: maps.Clone(p.Labels), Init: p.Init, Vars: map[string][]string{}, Assumes: slices.Clone(p.Assumes)}
+	out := &Diagram{States: slices.Clone(p.Modes), Labels: maps.Clone(p.Labels), Init: p.Init, Vars: map[string][]string{}, Assumes: slices.Clone(p.Assumes), Language: p.Language}
 	out.Types = promotedTypes(p)
 	ch := channelTypes{}
 	for c, ts := range p.Channels {

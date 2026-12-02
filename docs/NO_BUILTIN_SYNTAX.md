@@ -1,7 +1,22 @@
 No builtin syntax
 =================
 
-Status: decided (2026-12-02). This is a design record. Not implemented.
+Status: decided (2026-12-02). This is a design record. Step 1 is partly
+implemented: the `rendering` service, `render` and `lift` in protocol 3,
+the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
+csdfbmc/python_markers.py) and its marker package, and csdfbmc reading
+markers into the tree the builtins give. Not yet:
+
+- composing tools taking a glue, and with it an author-written `exists`
+  marker through csdfpromote, which refuses its bound hole as an
+  undeclared name until it lifts through a glue;
+- the Go glue's markers, the natural-language glues, the proof glues;
+- the sample test of a glue's evaluation of a marker (Soundness);
+- csdfbmc reading the constructs that have no builtin (`apply`,
+  `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
+  it refuses with exit 2;
+- carrying the recorded language through csdfparallel and csdfhide;
+- the warnings of step 2 and csdflint's rewrite mode.
 
 
 Context
@@ -237,12 +252,16 @@ A new service, `rendering`, extends the evaluator protocol 3
 (csdfbmc/protocol.py) in the manner of docs/GLUE_CAPABILITIES.md:
 
 ```
-{"op": "render", "form": FORM, "role": "guard" | "post"}
+{"op": "render", "form": FORM, "role": "guard" | "post", "primed": [BOOL, ...]}
 -> {"atom": ATOM}
 
 {"op": "lift", "atom": ATOM, "role": "guard" | "post"}
 -> {"lifted": FORM} | {"lifted": null}
 ```
+
+`primed` says, per argument of the form, whether it is a value after the
+step, which the form alone does not say; the glue copies it into the ATOM
+it answers.
 
 `render` is new. Recognition is `lift`, not a request of its own: a glue
 providing `rendering` takes on the obligation to answer `lift` of every
@@ -277,6 +296,12 @@ name a construct reads or binds is a hole and the tools rename it by
 substitution, never reading the text. The `{"atom": ...}` left in a form
 are opaque atoms of the glue's language.
 
+A `{"term": ATOM}` argument of a construct, an expression of the glue's
+language such as `$n + 1`, is refused by the tools with exit 2, naming the
+atom: the `@` syntax has no such term either, and the tree the analyses
+read has no node for it. An author states it by an opaque atom instead
+(`$n' == $n + 1`).
+
 The tools send `render` whenever they write a construct: when a composing
 tool generates one, and when csdflint converts an author's diagram
 (Migration).
@@ -287,9 +312,11 @@ tool generates one, and when csdflint converts an author's diagram
   parser (or, for a natural-language glue, matched against the exact
   template), is a marker with arguments of the construct's shape. It
   never recognises by a loose pattern.
-- The tool checks every lift of a marker by a round trip: it renders the
-  form lifted and requires the text rendered to equal the atom's, after
-  the glue's canonical formatting. A marker whose round trip fails is a
+- The tool checks every lift of a marker by a round trip: with F the form
+  lifted of the atom, it renders F and requires the glue to lift the
+  rendering back to F, holes and primed included. The texts are not
+  compared, so a marker spaced or quoted otherwise than the glue renders
+  it is read alike. A marker whose round trip fails is a
   defect of the glue: the tool stops with exit 2, naming the atom and the
   glue, and does not fall back to reading the atom as opaque. An atom
   holding no marker is opaque, an uninterpreted function of its holes

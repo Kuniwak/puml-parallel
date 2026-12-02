@@ -38,6 +38,9 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(core.Edge) (strin
 		return fmt.Errorf("coreio.Write: %d end edges; the syntax holds one end edge", len(d.Ends))
 	}
 	b.WriteString("@startuml" + titled(d.Name) + "\n")
+	if d.Language != nil {
+		b.WriteString("' CSDF-LANGUAGE " + d.Language.Name + " " + d.Language.Version + "\n")
+	}
 	if holdsInputs(d) {
 		b.WriteString("' CSDF-POST-MODE " + csdf.PostModePredicate + "\n")
 	}

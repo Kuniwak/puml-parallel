@@ -91,6 +91,9 @@ func lowerTree(tree *csdf.SyntaxTree, formula formulaOf) (*core.Diagram, error) 
 		InitPost: initPost,
 		InitLine: src.StartEdge.Line,
 	}
+	if src.Language != nil {
+		d.Language = &core.Language{Name: src.Language.Name, Version: src.Language.Version}
+	}
 	for _, s := range csdf.SortedStates(src.States) {
 		d.States = append(d.States, string(s.ID))
 		if s.State.Name != string(s.ID) {
