@@ -128,6 +128,10 @@
 
     function render() {
       for (const node of root.querySelectorAll("[data-msg]")) node.textContent = t(node.dataset.msg);
+      for (const node of root.querySelectorAll("[data-msg-label]")) {
+        node.setAttribute("aria-label", t(node.dataset.msgLabel));
+        node.title = t(node.dataset.msgLabel);
+      }
       renderLegend();
       part("back").disabled = !canGoBack() || app.ui.disable.has("back");
       part("to-start").disabled = !canGoToStart() || app.ui.disable.has("toStart");

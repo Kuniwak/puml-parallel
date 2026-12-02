@@ -124,6 +124,9 @@ button {
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: .5; cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.icon { width: 1lh; height: 1lh; vertical-align: middle; }
+button.icon-button { align-items: center; justify-content: center; padding: .3rem; }
+button.icon-button:not([hidden]) { display: inline-flex; }
 .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 [data-part="history"] { list-style: none; padding: 0; margin: .5rem 0; }
 [data-part="history"] li {

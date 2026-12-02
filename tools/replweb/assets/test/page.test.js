@@ -165,6 +165,12 @@ test("a page is written in English unless told otherwise", async () => {
   assert.equal(page.byId("back").textContent, "Back");
 });
 
+test("the source shown, the button that shows where you are is hidden", async () => {
+  const page = await Page.open(...VENDING);
+  [...page.doc.querySelectorAll("[data-part=views] button")].find((b) => b.textContent === "Source").click();
+  assert.equal(page.window.getComputedStyle(page.byId("show-current")).display, "none");
+});
+
 test("a promoted diagram offers its blocks and groups the transitions by family", async () => {
   const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg");
   const select = page.byId("view-block");
