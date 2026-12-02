@@ -9,7 +9,7 @@ import unittest
 from contextlib import redirect_stderr
 
 from csdfbmc.tests import fixture
-from csdfbmc.tests.fixture import atom, bound, diagram, edge, eq, exists, fld, idx, lit
+from csdfbmc.tests.fixture import atom, bound, builtin, diagram, edge, eq, exists, fld, idx, lit
 from csdfbmc.tests.test_explore import COUNTER, OPENING
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -173,6 +173,20 @@ class ReductionCommandTest(unittest.TestCase):
         # Assert
         self.assertEqual(2, code)
         self.assertIn("the constant 'a' names one symmetric ID", err)
+
+    def test_symmetry_refuses_an_atom_that_tells_apart_the_ids_an_exists_binds(self):
+        # Setup: the ∃ binds a variable of a type named unlike any variable,
+        # and only c may close; reduced, the walk would miss c closed alone.
+        from csdfbmc.tests.test_por import CLOSE, OPEN, ONE_WAY
+        close = dict(CLOSE, guard=CLOSE["guard"] + [exists("j", builtin("eq", bound(0), "k"), atom('${} > "bb"', bound(0)))])
+        checks = 'TYPES = {"k": ["a", "b", "c"], "j": ["a", "b", "c"]}\nSYMMETRIC = ["k"]\n'
+
+        # Execute
+        code, _, err = walk(self, "--evaluator-module", "csdfbmc.python_glue", "--symmetry", d=dict(ONE_WAY, edges=[OPEN, close]), checks=checks)
+
+        # Assert
+        self.assertEqual(2, code)
+        self.assertIn("argument 0 is ordered", err)
 
     def test_symmetry_refused_during_the_walk_reports_no_finding(self):
         # Setup: only an atom puts an ID in last, which the walk meets.
