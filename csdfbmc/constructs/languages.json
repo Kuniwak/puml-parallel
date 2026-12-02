@@ -1,4 +1,6 @@
 {
-  "ja": {"marker": ["〔", "〕"], "atom": ["「", "」"], "group": ["（", "）"], "conjunction": " かつ "},
-  "en": {"marker": ["⟦", "⟧"], "atom": ["“", "”"], "group": ["(", ")"], "conjunction": " and "}
+  "ja": {"marker": ["〔", "〕"], "atom": ["「", "」"], "group": ["（", "）"], "name": ["『", "』"], "list": ["［", "］"],
+         "conjunction": "かつ", "separator": "、", "alternative": "か"},
+  "en": {"marker": ["⟦", "⟧"], "atom": ["“", "”"], "group": ["(", ")"], "name": ["‘", "’"], "list": ["[", "]"],
+         "conjunction": " and ", "separator": ", ", "alternative": " or "}
 }

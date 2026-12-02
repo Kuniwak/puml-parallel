@@ -61,6 +61,11 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			if want := "' CSDF-LANGUAGE " + language + " 1\n"; !strings.Contains(text, want) {
 				t.Errorf("want %q in\n%s", want, text)
 			}
+			for _, line := range strings.Split(text, "\n") {
+				if strings.Contains(line, " --> ") && strings.Contains(line, "  ") {
+					t.Errorf("want no double space in %q", line)
+				}
+			}
 			for _, builtin := range []string{"@at", "@frame", "@empty", "@in(", "@notin", "@eq"} {
 				if strings.Contains(text, builtin) {
 					t.Errorf("want no %s in\n%s", builtin, text)

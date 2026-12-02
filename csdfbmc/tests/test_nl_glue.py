@@ -1,6 +1,6 @@
 """The natural-language glues render each construct as a fixed phrase of
-their language and lift exactly those phrases back; any other text is an
-opaque atom (docs/NO_BUILTIN_SYNTAX.md, Natural-language glues)."""
+their language and lift exactly those phrases back (docs/NO_BUILTIN_SYNTAX.md,
+Natural-language glues)."""
 import json
 import os
 import re
@@ -41,19 +41,24 @@ class NaturalLanguageGlueTest(unittest.TestCase):
     def test_hello_names_the_language_and_the_marker_version_and_provides_rendering_only(self):
         for language in LANGUAGES:
             with self.subTest(language):
+                # Setup
+                h = nl_glue.evaluator([language])
+
                 # Execute
-                got = nl_glue.evaluator([language])({"op": "hello", "protocol": 3})
+                got = h({"op": "hello", "protocol": 3})
 
                 # Assert
                 self.assertEqual({"language": language, "protocol": 3, "provides": ["rendering"], "markers": "1",
                                   "reads": ["1"], "supports": ["lift"]}, got)
 
     def test_an_unknown_language_is_refused(self):
+        # Execute, Assert
         with self.assertRaises(ValueError):
             nl_glue.evaluator(["fr"])
 
     def test_every_shared_form_of_holes_and_literals_lifts_from_its_rendering(self):
         for language in LANGUAGES:
+            # Setup
             h = handle(language)
             for case in _shared_forms():
                 if _holds_term(case["form"]):
@@ -67,82 +72,92 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                     self.assertEqual({"lifted": case["form"]}, got)
 
     def test_the_shared_forms_of_holes_and_literals_hold_every_construct(self):
-        names = set()
-        for case in _shared_forms():
-            if not _holds_term(case["form"]):
-                names.update(k for k in json.dumps(case["form"]).split('"') if k in construct_table.CONSTRUCTS)
+        # Setup
+        forms = [case["form"] for case in _shared_forms() if not _holds_term(case["form"])]
+
+        # Execute
+        names = {k for f in forms for k in json.dumps(f).split('"') if k in construct_table.CONSTRUCTS}
+
+        # Assert
         self.assertEqual(set(construct_table.CONSTRUCTS), names)
 
-    def test_a_term_that_is_no_hole_nor_literal_is_an_error_naming_the_construct(self):
-        for language in LANGUAGES:
-            h = handle(language)
-            for case in _shared_forms():
-                if not _holds_term(case["form"]):
-                    continue
-                with self.subTest(language=language, case=case["name"]):
-                    # Execute
-                    got = h({"op": "render", "form": case["form"], "role": "guard", "primed": case["primed"]})
-
-                    # Assert
-                    self.assertIn("error", got)
-                    self.assertIn("construct eq", got["error"])
-
     def test_the_rendered_phrases(self):
-        cases = {
-            ("ja", "eq"): ({"eq": [{"arg": 0}, {"value": 0}]}, "〔$0 は 0 に等しい〕"),
-            ("en", "eq"): ({"eq": [{"arg": 0}, {"value": 0}]}, "⟦$0 equals 0⟧"),
-            ("ja", "at"): ({"at": [{"arg": 0}, "Busy", "Done"]}, '〔$0 は状態 ["Busy", "Done"] のいずれかにある〕'),
-            ("en", "at"): ({"at": [{"arg": 0}, "Busy", "Done"]}, '⟦$0 is at one of the states ["Busy", "Done"]⟧'),
-            ("ja", "exists of an atom"): (
-                {"exists": {"type": "Nat", "bound": 1, "body": {"atom": text_atom("$1 は $0 より大きい", [False, False])}}},
-                '〔型 "Nat" の $1 が存在して 「$1 は $0 より大きい」〕'),
-            ("en", "a conjunction"): (
-                {"and": [{"empty": [{"arg": 0}]}, {"atom": text_atom("$1 is ready", [True, False])}]},
-                "⟦$0 is empty⟧ and “$1 is ready”"),
-        }
-        for (language, name), (form, want) in cases.items():
+        cases = [
+            # language, case, form, primed, want
+            ("ja", "eq", {"eq": [{"arg": 0}, {"value": 0}]}, [True], "〔$0 は0に等しい〕"),
+            ("en", "eq", {"eq": [{"arg": 0}, {"value": 0}]}, [True], "⟦$0 equals 0⟧"),
+            ("ja", "at", {"at": [{"arg": 0}, "Busy", "Done"]}, [False], "〔$0 は『Busy』か『Done』のいずれかの状態にある〕"),
+            ("en", "at", {"at": [{"arg": 0}, "Busy", "Done"]}, [False], "⟦$0 is in the state ‘Busy’ or ‘Done’⟧"),
+            ("ja", "frame", {"frame": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}, [True, False, False, False],
+             "〔$0 は$1 の$2、$3 以外を変えない〕"),
+            ("ja", "exists of an atom",
+             {"exists": {"type": "Nat", "bound": 1, "body": {"atom": text_atom("$1 は$0 より大きい", [False, False])}}},
+             [False, False], "〔『Nat』型の$1 が存在して「$1 は$0 より大きい」〕"),
+            ("en", "a conjunction", {"and": [{"empty": [{"arg": 0}]}, {"atom": text_atom("$1 is ready", [True, False])}]},
+             [True, False], "⟦$0 is empty⟧ and “$1 is ready”"),
+            ("en", "join of a conjunction",
+             {"join": [{"and": [{"empty": [{"arg": 0}]}, {"empty": [{"arg": 1}]}]}, {"empty": [{"arg": 1}]}]},
+             [True, True], "⟦both (⟦$0 is empty⟧ and ⟦$1 is empty⟧) and ⟦$1 is empty⟧ hold⟧"),
+        ]
+        for language, name, form, primed, want in cases:
             with self.subTest(language=language, case=name):
-                primed = [False, False] if "$1" in want else [False]
+                # Setup
+                h = handle(language)
+
                 # Execute
-                got = handle(language)({"op": "render", "form": form, "role": "guard", "primed": primed})
+                got = h({"op": "render", "form": form, "role": "guard", "primed": primed})
 
                 # Assert
                 self.assertEqual({"atom": text_atom(want, primed)}, got)
 
-    def test_text_that_is_no_exact_phrase_is_an_opaque_atom(self):
-        cases = {
-            ("ja", "a sentence"): "$0 は 0 に等しい",
-            ("ja", "spaced otherwise"): "〔$0 は  0 に等しい〕",
-            ("ja", "another language's phrase"): "⟦$0 equals 0⟧",
-            ("ja", "a literal written otherwise"): "〔$0 は 0.0e0 に等しい〕",
-            ("ja", "an unclosed marker"): "〔$0 は 0 に等しい",
-            ("ja", "text after a marker"): "〔$0 は 0 に等しい〕 ので",
-            ("ja", "no phrase of a construct"): "〔$0 は 0 に近い〕",
-            ("en", "a sentence"): "$0 equals 0",
-            ("en", "a string unquoted"): "⟦$0 is at one of the states [Busy]⟧",
-            ("en", "a quoted atom alone"): "“$0 is ready”",
-        }
-        for (language, name), text in cases.items():
+    def test_text_holding_no_marker_bracket_is_an_opaque_atom(self):
+        cases = [
+            # language, case, text
+            ("ja", "a sentence", "$0 は0に等しい"),
+            ("ja", "another language's phrase", "⟦$0 equals 0⟧"),
+            ("en", "a sentence", "$0 equals 0"),
+            ("en", "a quoted atom alone", "“$0 is ready”"),
+        ]
+        for language, name, text in cases:
             with self.subTest(language=language, case=name):
+                # Setup
+                h = handle(language)
+
                 # Execute
-                got = handle(language)({"op": "lift", "atom": text_atom(text, [False]), "role": "guard"})
+                got = h({"op": "lift", "atom": text_atom(text, [False]), "role": "guard"})
 
                 # Assert
                 self.assertEqual({"lifted": None}, got)
 
-    def test_an_atom_in_a_form_holding_its_closing_quote_is_an_error(self):
-        # Setup
-        form = {"exists": {"type": "Nat", "bound": 0, "body": {"atom": text_atom("$0 」", [False])}}}
+    def test_what_a_phrase_cannot_hold_is_an_error_naming_it(self):
+        cases = [
+            # language, case, form, primed, said
+            ("ja", "a term", {"eq": [{"arg": 0}, {"term": text_atom("F($0)", [False])}]}, [False], "construct eq"),
+            ("en", "a term", {"eq": [{"arg": 0}, {"term": text_atom("F($0)", [False])}]}, [False], "construct eq"),
+            ("ja", "a tuple", {"eq": [{"arg": 0}, {"value": (1, 2)}]}, [False], "spells no tuple, set or map"),
+            ("ja", "an atom holding its closing quote",
+             {"exists": {"type": "Nat", "bound": 0, "body": {"atom": text_atom("$0 」", [False])}}}, [False], "」"),
+            ("en", "an atom holding its closing quote",
+             {"exists": {"type": "Nat", "bound": 0, "body": {"atom": text_atom("$0 ”", [False])}}}, [False], "”"),
+            ("ja", "a name holding its closing quote", {"at": [{"arg": 0}, "A』"]}, [False], "』"),
+        ]
+        for language, name, form, primed, said in cases:
+            with self.subTest(language=language, case=name):
+                # Setup
+                h = handle(language)
 
-        # Execute
-        got = handle("ja")({"op": "render", "form": form, "role": "guard", "primed": [False]})
+                # Execute
+                got = h({"op": "render", "form": form, "role": "guard", "primed": primed})
 
-        # Assert
-        self.assertIn("error", got)
+                # Assert
+                self.assertIn(said, got.get("error", ""))
 
     def test_no_evaluation_is_provided(self):
+        # Setup
+        h = handle("ja")
+
         # Execute
-        got = handle("ja")({"op": "guard", "atom": text_atom("$0 は 0 に等しい", [False]), "values": [[0]]})
+        got = h({"op": "guard", "atom": text_atom("$0 は0に等しい", [False]), "values": [[0]]})
 
         # Assert
         self.assertIn("error", got)
