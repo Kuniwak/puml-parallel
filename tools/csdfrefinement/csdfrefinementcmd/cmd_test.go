@@ -2,6 +2,7 @@ package csdfrefinementcmd
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -65,6 +66,59 @@ func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
 				t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
 			}
 			if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
+// prover is the diagram of testdata/formula named name written in the
+// prover's language, beside csdflivelockfree's tests.
+func prover(name, language string) string {
+	return filepath.Join("..", "..", "csdflivelockfree", "csdflivelockfreecmd", "testdata", "prover", name+"_"+language+".puml")
+}
+
+// TestNewMainFuncReadsTheProversMarkersAsTheBuiltins holds a pair whose
+// spec, impl or both are written in a prover's language to the obligation
+// of the pair written with the @ builtins (docs/NO_BUILTIN_SYNTAX.md, Proof
+// glues).
+func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	type testCase struct {
+		Prover     string
+		Spec, Impl string
+		MarkedSpec bool
+		MarkedImpl bool
+	}
+	testCases := map[string]testCase{
+		"both marked, in Isabelle": {Prover: "isabelle", Spec: "map", Impl: "builtins", MarkedSpec: true, MarkedImpl: true},
+		"both marked, in Lean":     {Prover: "lean", Spec: "map", Impl: "literals", MarkedSpec: true, MarkedImpl: true},
+		"only the spec marked":     {Prover: "isabelle", Spec: "literals", Impl: "map", MarkedSpec: true},
+		"only the impl marked":     {Prover: "lean", Spec: "builtins", Impl: "map", MarkedImpl: true},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			args := []string{"-m", "fd", "-target", tc.Prover, "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
+			spec, impl := formula(tc.Spec+".puml"), formula(tc.Impl+".puml")
+			if tc.MarkedSpec {
+				spec = prover(tc.Spec, tc.Prover)
+			}
+			if tc.MarkedImpl {
+				impl = prover(tc.Impl, tc.Prover)
+			}
+
+			// Execute
+			wantStatus, wantSpy := run("", append(args, formula(tc.Spec+".puml"), formula(tc.Impl+".puml")))
+			gotStatus, gotSpy := run("", append(args, spec, impl))
+
+			// Assert
+			if wantStatus != 0 || gotStatus != 0 {
+				t.Fatalf("want exit 0 of both, got %d (stderr: %s) and %d (stderr: %s)", wantStatus, wantSpy.Stderr.String(), gotStatus, gotSpy.Stderr.String())
+			}
+			if diff := cmp.Diff(wantSpy.Stdout.String(), gotSpy.Stdout.String()); diff != "" {
 				t.Error(diff)
 			}
 		})
