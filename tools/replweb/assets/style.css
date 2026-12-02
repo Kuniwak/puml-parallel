@@ -83,8 +83,11 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   overflow: auto;
 }
 .diagram-pane { display: flex; flex-direction: column; }
-.diagram-tools { display: flex; gap: .25rem; align-items: center; flex-wrap: wrap; }
-.diagram-tools .legend { color: var(--muted); font-size: .8rem; margin-left: .5rem; display: flex; flex-wrap: wrap; gap: .25rem .9rem; align-items: center; }
+.diagram-tools { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.diagram-tools > .tool-group { display: flex; gap: .25rem; align-items: center; }
+.diagram-tools > .tool-group:not(:has(> :not([hidden]))) { display: none; }
+.diagram-tools > .tool-group.trailing { margin-left: auto; }
+.diagram-legend { color: var(--muted); font-size: .8rem; display: flex; flex-wrap: wrap; gap: .25rem .9rem; align-items: center; margin-top: .5rem; }
 .legend-item { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
 .swatch { display: inline-block; width: 22px; height: 12px; box-sizing: border-box; }
 .swatch-choosable { height: 4px; background: #0b63ce; }
@@ -337,7 +340,7 @@ textarea.json-text.bad { border-color: var(--error-text); }
 .instance-editor { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; }
 
 /* The views of the diagram pane besides the drawing. */
-.diagram-tools .views { display: inline-flex; gap: 0; margin-right: .5rem; }
+.diagram-tools .views { display: inline-flex; gap: 0; }
 .diagram-tools .views button.view { border-radius: 0; }
 .diagram-tools .views button.view:first-child { border-radius: 6px 0 0 6px; }
 .diagram-tools .views button.view:last-child { border-radius: 0 6px 6px 0; }
