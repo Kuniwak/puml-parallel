@@ -87,6 +87,12 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .diagram-tools > .tool-group { display: flex; gap: .25rem; align-items: center; }
 .diagram-tools > .tool-group:not(:has(> :not([hidden]))) { display: none; }
 .diagram-tools > .tool-group.trailing { margin-left: auto; }
+.zoom-tools { align-items: center; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); }
+.zoom-tools:not([hidden]) { display: inline-flex; }
+.zoom-tools > .zoom-mark { display: inline-flex; padding: 0 .4rem; color: var(--muted); border-right: 1px solid var(--border); }
+.zoom-tools > button { border: none; background: none; }
+.zoom-tools > button:hover:not(:disabled) { color: var(--accent); }
+.zoom-tools > .zoom-scale { min-width: calc(5ch + 1.4rem); font-variant-numeric: tabular-nums; }
 .diagram-legend { color: var(--muted); font-size: .8rem; display: flex; flex-wrap: wrap; gap: .25rem .9rem; align-items: center; margin-top: .5rem; }
 .legend-item { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
 .swatch { display: inline-block; width: 22px; height: 12px; box-sizing: border-box; }

@@ -137,6 +137,7 @@
       part("to-start").disabled = !canGoToStart() || app.ui.disable.has("toStart");
       part("save").disabled = sess.current < 0 || app.ui.disable.has("save");
       part("save").title = t("history.saveHint", { file: savedName(), diagram: (config.path || "").split(/[\\/]/).pop() });
+      part("zoom-reset").title = t("diagram.zoomReset");
       renderHistory();
       renderControls();
       if (app.refillBlockChooser) app.refillBlockChooser();
@@ -151,7 +152,7 @@
     // choosing by clicking the drawing, are drawn as the animator renders.
     const UI_PARTS = {
       history: ["history-pane"], back: ["back"], toStart: ["to-start"], save: ["save"],
-      zoom: ["zoom-out", "zoom-reset", "zoom-in"], showCurrent: ["show-current"], blocks: ["view-block"],
+      zoom: ["zoom-tools", "zoom-out", "zoom-reset", "zoom-in"], showCurrent: ["show-current"], blocks: ["view-block"],
       legend: ["legend"], controls: ["controls"], tabs: [], diagram: ["diagram-pane"], views: ["views"],
     };
 

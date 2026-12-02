@@ -12,9 +12,12 @@ the script finds by data-part. */}}
         <select data-part="view-block" hidden></select>
       </div>
       <div class="tool-group trailing">
-        <button type="button" data-part="zoom-out" data-msg="diagram.zoomOut"></button>
-        <button type="button" data-part="zoom-reset" data-msg="diagram.zoomReset"></button>
-        <button type="button" data-part="zoom-in" data-msg="diagram.zoomIn"></button>
+        <div class="zoom-tools" data-part="zoom-tools">
+          <span class="zoom-mark">{{icon "zoom_in"}}</span>
+          <button type="button" class="icon-button" data-part="zoom-out" data-msg-label="diagram.zoomOut">{{icon "remove"}}</button>
+          <button type="button" class="zoom-scale" data-part="zoom-reset"></button>
+          <button type="button" class="icon-button" data-part="zoom-in" data-msg-label="diagram.zoomIn">{{icon "add"}}</button>
+        </div>
       </div>
       <div class="tool-group">
         <button type="button" class="icon-button" data-part="show-current" data-msg-label="diagram.showCurrent">{{icon "my_location"}}</button>
