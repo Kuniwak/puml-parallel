@@ -66,6 +66,7 @@ type evaluator struct {
 	atoms    meaning
 	carrier  func(typ string) ([]*value.Value, error)
 	familyAt map[string]*family
+	obs      observer // told what the walk takes
 }
 
 func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
@@ -159,8 +160,16 @@ func (ev *evaluator) values(ts []clause.Term, s scope) ([]*value.Value, error) {
 
 // holds says whether every conjunct of c holds, evaluated in order until
 // one does not.
+// Each is a conjunct of a guard the observer is told of.
 func (ev *evaluator) holds(c []formula, s scope) (bool, error) {
+	return ev.allHold(c, s, ev.obs.conjunct)
+}
+
+// allHold says whether every conjunct of c holds, evaluated in order
+// until one does not, telling each each conjunct evaluated.
+func (ev *evaluator) allHold(c []formula, s scope, each func()) (bool, error) {
 	for _, f := range c {
+		each()
 		ok, err := ev.holdsOne(f, s)
 		if err != nil || !ok {
 			return false, err
@@ -178,7 +187,7 @@ func (ev *evaluator) holdsOne(f formula, s scope) (bool, error) {
 			return false, err
 		}
 		for _, v := range vs {
-			ok, err := ev.holds(f.body, s.binding(v))
+			ok, err := ev.allHold(f.body, s.binding(v), func() {})
 			if err != nil || ok {
 				return ok, err
 			}

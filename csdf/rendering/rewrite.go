@@ -1,0 +1,61 @@
+package rendering
+
+import (
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+)
+
+// RewriteClause is f, a clause of role as written, spelled through g: its
+// builtins and ∃ as g's markers, its atoms as they read, printed; ok is
+// false, and f left as it is, when deprecated is false and the clause
+// holds no marker to render again (migrating) either. Its markers are read
+// in a diagram recording the language recorded, nil for none.
+//
+// A marker g does not read back as what it spells, such as a ∃ whose body
+// holds an atom of another language, is an error: only a glue of that
+// language carries it.
+func RewriteClause(g Glue, f clause.And, role core.Role, recorded *core.Language, deprecated, migrating bool) (text string, ok bool, err error) {
+	f, held, err := liftClause(g, f, role, recorded)
+	if err != nil {
+		return "", false, err
+	}
+	if !deprecated && !(migrating && held) {
+		return "", false, nil
+	}
+	marked, _, err := markClause(g, f, role)
+	if err != nil {
+		return "", false, err
+	}
+	if err := carried(g, f, marked, role); err != nil {
+		return "", false, err
+	}
+	text, err = clause.Print(marked)
+	if err != nil {
+		return "", false, err
+	}
+	return text, true, nil
+}
+
+// carried refuses marked, f spelled through g, when g does not read it back
+// as f.
+func carried(g Glue, f, marked clause.And, role core.Role) error {
+	l := g.Language()
+	back, _, err := liftClause(g, marked, role, &l)
+	if err != nil {
+		return err
+	}
+	want, err := clause.Print(f)
+	if err != nil {
+		return err
+	}
+	got, err := clause.Print(back)
+	if err != nil {
+		return err
+	}
+	if got != want {
+		return fmt.Errorf("the %s glue reads its markers of %q back as %q: a construct holding an atom of another language is carried only by a glue of that language", l.Name, want, got)
+	}
+	return nil
+}

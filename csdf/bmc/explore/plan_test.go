@@ -32,7 +32,7 @@ func TestMapAtGivesNoMapForATermThatIsNoneOrFailsToReadAndPassesOnAnyOtherError(
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			mdl := &Model{vars: map[string][]string{"s": {"m", "n", "k"}}}
-			ev := &evaluator{atoms: failingApply{}}
+			ev := &evaluator{atoms: failingApply{}, obs: noObserver{}}
 			pl := newPlanner(mdl, typeSet{}, ev)
 
 			// Execute

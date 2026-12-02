@@ -20,7 +20,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/version"
 )
 
-//go:embed assets/*.html.tmpl assets/style.css assets/*.js
+//go:embed assets/*.html.tmpl assets/style.css assets/*.js assets/icons/*.svg
 var assets embed.FS
 
 // appScripts are the scripts of an animator, in the order a page runs
@@ -272,7 +272,17 @@ func ConfigOf(page Page) ([]byte, error) {
 // templates are the templates of the pages: page.html.tmpl, the page of
 // one animator, and "animator", the parts of an animator.
 func templates() (*template.Template, error) {
-	return template.ParseFS(assets, "assets/page.html.tmpl", "assets/animator.html.tmpl")
+	return template.New("page.html.tmpl").Funcs(template.FuncMap{"icon": icon}).
+		ParseFS(assets, "assets/page.html.tmpl", "assets/animator.html.tmpl")
+}
+
+// icon is the SVG of assets/icons/name.svg.
+func icon(name string) (string, error) {
+	svg, err := assets.ReadFile("assets/icons/" + name + ".svg")
+	if err != nil {
+		return "", fmt.Errorf("replweb.icon: no icon %s: %w", name, err)
+	}
+	return strings.Replace(strings.TrimSpace(string(svg)), "<svg ", `<svg class="icon" aria-hidden="true" focusable="false" fill="currentColor" `, 1), nil
 }
 
 // WriteAnimator writes the parts of an animator of page, its drawing in

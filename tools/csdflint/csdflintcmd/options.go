@@ -13,6 +13,10 @@ type Options struct {
 	Common *tools.CommonOptions
 	// ListRules asks for the catalog of rules instead of a run of them.
 	ListRules bool
+	// Rewrite asks for the one input rewritten through the glue, its @
+	// constructs spelled as the glue's markers (rendering.Rewrite), instead
+	// of a run of the rules.
+	Rewrite bool
 	// Evaluator is the command line of a glue every atom is asked about
 	// (rule atom-not-in-language), and EvaluatorModule a Python module of a
 	// glue and its arguments, run from the embedded sources as csdfbmc
@@ -34,6 +38,8 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 
 		var listRules bool
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
+		var rewrite bool
+		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its @ builtins, @exists and \\@ escapes spelled through the glue -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
 		var evaluator, evaluatorModule, python string
 		flags.StringVar(&evaluator, "evaluator", "", "the command line of a glue of the evaluator protocol, asked whether it reads each atom (rule atom-not-in-language)")
 		flags.StringVar(&evaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of a glue asked whether it reads each atom, as csdfbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
@@ -61,6 +67,17 @@ wrong. The severities are:
   HINT           suspicious, but may well be intended.
   STYLE_PROBLEM  about how the source is written, not about what it means.
 
+Given -rewrite, csdflint instead prints its one input with every @ builtin,
+@exists and \@ escape spelled through the glue -evaluator or
+-evaluator-module names: the builtins and ∃ as the glue's markers, an @
+escaped only where it starts a conjunct, with the line ' CSDF-LANGUAGE of the
+glue added after @startuml. A diagram recording a marker version the glue
+still reads has its markers written in the version the glue renders. The
+rest of the file is printed as written, so a rewrite of a rewrite is itself.
+It exits 2 when the glue does not provide rendering, or the diagram records
+another language or a version the glue no longer reads
+(docs/NO_BUILTIN_SYNTAX.md, Migration and versioning).
+
 Exits 1 when anything is an ERROR, and 0 otherwise, so a WARN or a HINT never
 fails a build. Run csdflint -list-rules to see every rule.
 
@@ -74,6 +91,7 @@ Examples:
   $ csdflint < path/to/file.puml
   $ csdflint -evaluator-module "csdfbmc.python_glue defs.py" path/to/file.puml
   $ csdflint -list-rules
+  $ csdflint -rewrite -evaluator-module csdfbmc.python_glue path/to/file.puml
 `)
 		}
 
@@ -112,6 +130,9 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Evaluator: evaluator, EvaluatorModule: evaluatorModule, Python: python, Inputs: inputs}, nil
+		if rewrite && len(inputs) != 1 {
+			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -rewrite takes one input")
+		}
+		return &Options{Common: commonOpts, Rewrite: rewrite, Evaluator: evaluator, EvaluatorModule: evaluatorModule, Python: python, Inputs: inputs}, nil
 	}
 }

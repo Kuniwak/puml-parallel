@@ -47,9 +47,9 @@ s0 --> [*] : @eq(a, a)
 
 func mustRead(t *testing.T, content string) *core.Diagram {
 	t.Helper()
-	diagram, err := coreio.ReadBytes([]byte(content))
+	diagram, err := coreio.ReadBytes([]byte(content), coreio.NoLift)
 	if err != nil {
-		t.Fatalf("coreio.ReadBytes() error = %v", err)
+		t.Fatalf("coreio.ReadBytes(, coreio.NoLift) error = %v", err)
 	}
 	return diagram
 }

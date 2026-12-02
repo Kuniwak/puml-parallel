@@ -475,6 +475,80 @@ end note
 			wantStdoutEmpty: true,
 			wantStderr:      "@inputs is written by the tools",
 		},
+		"the language a CSDF-LANGUAGE line records is in the JSON": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+' CSDF-LANGUAGE python 1
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : csdfbuiltin.eq($n', 0)
+@enduml
+`,
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantStdout:    []string{`"language":{"name":"python","version":"1"}`},
+		},
+		"a CSDF recording no language has none in the JSON": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : @eq(n', 0)
+@enduml
+`,
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantNoStdout:  []string{`"language"`},
+		},
+		"an author-written exists marker binds its name, given the glue": {
+			args: []string{"-evaluator-go", "-format", "json"},
+			stdin: `@startuml
+' CSDF-LANGUAGE go 1
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : csdfbuiltin.Exists("Count", $k, csdfbuiltin.Eq($n', $k))
+@enduml
+`,
+			stdinSourceAt: "../../../examples/valid/skip.puml",
+			wantStdout:    []string{`"language":{"name":"go","version":"1"}`, `csdfbuiltin.Exists(\"Count\"`},
+		},
+		"an author-written exists marker is an undeclared name, given no glue": {
+			args: []string{"-format", "json"},
+			stdin: `@startuml
+' CSDF-LANGUAGE go 1
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : csdfbuiltin.Exists("Count", $k, csdfbuiltin.Eq($n', $k))
+@enduml
+`,
+			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "k",
+		},
+		"the constructs of a promotion are markers, given the glue": {
+			args:            []string{"-evaluator-go"},
+			stdinResolvedOf: "../../../examples/promote/MEMBERS.puml",
+			wantStdout:      []string{"' CSDF-LANGUAGE go 1\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
+			wantNoStdout:    []string{"@at", "@update", "@frame", "@in(", "@notin", "@eq"},
+		},
+		"-template glosses the constructs the markers spell, given the glue": {
+			args:            []string{"-evaluator-go", "-template", "../../../examples/promote/templates/ja.tmpl"},
+			stdinResolvedOf: "../../../examples/promote/MEMBERS.puml",
+			wantStdout:      []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `csdfbuiltin.At(${members[会員ID]}, "memActive")`},
+		},
+		"a diagram recording another language is refused with exit 2, given the glue": {
+			args: []string{"-evaluator-go"},
+			stdin: `@startuml
+' CSDF-LANGUAGE python 1
+state "Idle" as idle
+idle : n ; Count
+[*] --> idle : csdfbuiltin.eq($n', 0)
+@enduml
+`,
+			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			wantExit:        2,
+			wantStdoutEmpty: true,
+			wantStderr:      "records the language python 1, but the go glue reads go, marker version 1",
+		},
 		"a warning is printed at its level": {
 			stdinResolvedOf: "../../../examples/promote/MODES.puml",
 			wantStderr:      "info: reviews: frozen in degraded",

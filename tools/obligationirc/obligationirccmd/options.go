@@ -13,6 +13,8 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	Target target.Name
+	// Prover names the proof glue asked for definitions, if any.
+	Prover tools.ProverOptions
 	Bytes  []byte
 }
 
@@ -42,6 +44,7 @@ environment and discharging the theorem is left to a human or LLM; treat an
 artifact that still carries a TODO(csdf) marker as undischarged. A file argument, a "-" argument, and standard input are all
 equivalent.
 
+`+tools.ProverUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -55,6 +58,8 @@ Examples:
 
 		var tgt string
 		flags.StringVar(&tgt, "target", string(target.NameIRJSON), "output target: ir-json|isabelle|lean")
+		var prover tools.ProverOptions
+		tools.DeclareProverOptions(flags, &prover)
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
@@ -77,11 +82,14 @@ Examples:
 		if err := target.Validate(target.Name(tgt)); err != nil {
 			return nil, fmt.Errorf("obligationirccmd.NewParseOptionsFunc: %w", err)
 		}
+		if err := tools.ValidateProverOptions(prover, target.Name(tgt)); err != nil {
+			return nil, fmt.Errorf("obligationirccmd.NewParseOptionsFunc: %w", err)
+		}
 
 		bs, err := tools.ValidateArgsAsFilePath(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("obligationirccmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Target: target.Name(tgt), Bytes: bs}, nil
+		return &Options{Common: commonOpts, Target: target.Name(tgt), Prover: prover, Bytes: bs}, nil
 	}
 }

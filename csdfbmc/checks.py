@@ -38,6 +38,11 @@ if TYPE_CHECKING:
     from csdfbmc.environment import Given
 
 
+class CheckError(Exception):
+    """What a function of the checks module raised, said as the function
+    it is: a ghost update or an invariant."""
+
+
 class PurityError(Exception):
     """The checks module steps outside the pure subset, or lacks its tables."""
 
@@ -159,7 +164,10 @@ def apply(fn: Callable, env: dict, *, what: str):
     missing = [p for p in params if p not in env]
     if missing:
         raise KeyError(f"{what} reads {missing}, which this step does not bind; it may read {sorted(env)}")
-    return fn(**{p: env[p] for p in params})
+    try:
+        return fn(**{p: env[p] for p in params})
+    except Exception as e:
+        raise CheckError(f"{what}: {type(e).__name__}: {e}") from e
 
 
 def ghosts_after(checks: Checks, event: str, env: dict) -> tuple:

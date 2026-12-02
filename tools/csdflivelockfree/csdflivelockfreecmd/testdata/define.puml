@@ -1,0 +1,7 @@
+@startuml
+' A guard atom, a function and a type, which a proof glue may define.
+state "s" as s
+s : n ; Nat
+[*] --> s : @eq(n', 0)
+s --> s : tau ; $n > 0 ; @eq(n', next(n))
+@enduml

@@ -1,6 +1,7 @@
 """The reference glue answers the requests of the protocol about atoms: text
 with holes, whose values come by the index of their argument."""
 import os
+import re
 import tempfile
 import unittest
 
@@ -305,6 +306,214 @@ class DefinitionsTest(unittest.TestCase):
 
         # Assert
         self.assertEqual({"results": [True]}, answer)
+
+
+def spelled(text: str, primed: list[bool]) -> dict:
+    """The atom text spells, $N a hole reading argument N, its arguments
+    primed as primed says."""
+    pieces = re.split(r"\$(\d+)", text)
+    return {"text": pieces[0::2], "holes": [int(h) for h in pieces[1::2]], "primed": primed}
+
+
+def arg(i: int) -> dict:
+    return {"arg": i}
+
+
+# Atoms spelling markers as the glue renders them, by the arguments primed,
+# with the forms they spell (docs/NO_BUILTIN_SYNTAX.md, Constructs).
+MARKERS = {
+    "eq of two holes": ("csdfbuiltin.eq($0, $1)", [True, False], {"eq": [arg(0), arg(1)]}),
+    "ne": ("csdfbuiltin.ne($0, $1)", [False, False], {"ne": [arg(0), arg(1)]}),
+    "in": ("csdfbuiltin.in_($0, $1)", [False, False], {"in": [arg(0), arg(1)]}),
+    "notin": ("csdfbuiltin.notin($0, $1)", [False, False], {"notin": [arg(0), arg(1)]}),
+    "eq of an integer": ("csdfbuiltin.eq($0, 0)", [True], {"eq": [arg(0), {"value": 0}]}),
+    "eq of a negative integer": ("csdfbuiltin.eq($0, -1)", [True], {"eq": [arg(0), {"value": -1}]}),
+    "eq of a string": ('csdfbuiltin.eq($0, "待機")', [True], {"eq": [arg(0), {"value": "待機"}]}),
+    "eq of a truth value": ("csdfbuiltin.eq($0, True)", [True], {"eq": [arg(0), {"value": True}]}),
+    "eq of a tuple": ('csdfbuiltin.eq($0, (1, "a"))', [True], {"eq": [arg(0), {"value": (1, "a")}]}),
+    "eq of a one-tuple": ("csdfbuiltin.eq($0, (1,))", [True], {"eq": [arg(0), {"value": (1,)}]}),
+    "eq of a map": ('csdfbuiltin.eq($0, {"k": 1})', [True], {"eq": [arg(0), {"value": FrozenMap({"k": 1})}]}),
+    "eq of a term": ("csdfbuiltin.eq($0, $1 + 1)", [True, False],
+                     {"eq": [arg(0), {"term": {"text": ["", " + 1"], "holes": [1], "primed": [True, False]}}]}),
+    "at": ('csdfbuiltin.at($0, "Busy", "Done")', [False], {"at": [arg(0), "Busy", "Done"]}),
+    "update": ("csdfbuiltin.update($0, $1, $2, $3)", [True, False, False, False], {"update": [arg(0), arg(1), arg(2), arg(3)]}),
+    "frame of no key": ("csdfbuiltin.frame($0, $1)", [True, False], {"frame": [arg(0), arg(1)]}),
+    "frame of two keys": ("csdfbuiltin.frame($0, $1, $2, $3)", [True, False, False, False], {"frame": [arg(0), arg(1), arg(2), arg(3)]}),
+    "empty": ("csdfbuiltin.empty($0)", [True], {"empty": [arg(0)]}),
+    "exists": ('csdfbuiltin.exists("Job", $1, csdfbuiltin.in_($1, $0))', [False, False],
+               {"exists": {"type": "Job", "bound": 1, "body": {"in": [arg(1), arg(0)]}}}),
+    "exists of an atom": ('csdfbuiltin.exists("Nat", $1, $1 > $0)', [False, False],
+                          {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["", " > ", ""], "holes": [1, 0], "primed": [False, False]}}}}),
+    "apply": ('csdfbuiltin.apply("f", ($0,), ($1, $2), (), (($3, $4),))', [False, True, True, True, False],
+              {"apply": {"function": "f", "in": [0], "out": [1, 2], "unchanged": [], "copies": [[3, 4]]}}),
+    "inputs": ('csdfbuiltin.inputs("Jobs", ($0,), ($1,))', [False, False], {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}),
+    "promote_inputs": ("csdfbuiltin.promote_inputs(csdfbuiltin.eq($0, $1), $2, $3)", [True, False, False, False],
+                       {"promote_inputs": {"body": {"eq": [arg(0), arg(1)]}, "map": arg(2), "key": arg(3)}}),
+    "promote": ("csdfbuiltin.promote(csdfbuiltin.eq($0, $1), $2, $3)", [True, False, False, False],
+                {"promote": {"body": {"eq": [arg(0), arg(1)]}, "map": arg(2), "key": arg(3)}}),
+    "create": ("csdfbuiltin.create(csdfbuiltin.eq($0, $1), $2, $3)", [True, False, False, False],
+               {"create": {"body": {"eq": [arg(0), arg(1)]}, "map": arg(2), "key": arg(3)}}),
+    "remove": ("csdfbuiltin.remove($0, $1)", [False, False], {"remove": {"map": arg(0), "key": arg(1)}}),
+    "join": ("csdfbuiltin.join(csdfbuiltin.eq($0, $1), csdfbuiltin.empty($2))", [True, False, True],
+             {"join": [{"eq": [arg(0), arg(1)]}, {"empty": [arg(2)]}]}),
+    "hide": ("csdfbuiltin.hide(csdfbuiltin.eq($0, $1), $1)", [True, False], {"hide": {"body": {"eq": [arg(0), arg(1)]}, "field": 1}}),
+    "a conjunction of markers and an atom": ("csdfbuiltin.eq($0, $1) and $1 > 0 and csdfbuiltin.at($2, \"Busy\")", [True, False, False],
+                                             {"and": [{"eq": [arg(0), arg(1)]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [True, False, False]}},
+                                                      {"at": [arg(2), "Busy"]}]}),
+    "a conjunction holding a disjunction": ("csdfbuiltin.eq($0, $1) and ($1 > 0 or $1 < -1)", [True, False],
+                                            {"and": [{"eq": [arg(0), arg(1)]},
+                                                     {"atom": {"text": ["", " > 0 or ", " < -1"], "holes": [1, 1], "primed": [True, False]}}]}),
+    "a conjunction holding a conjunction": ("csdfbuiltin.eq($0, $1) and (csdfbuiltin.empty($0) and $1 > 0)", [True, False],
+                                            {"and": [{"eq": [arg(0), arg(1)]},
+                                                     {"and": [{"empty": [arg(0)]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [True, False]}}]}]}),
+}
+
+
+class RenderingTest(unittest.TestCase):
+    """The glue provides rendering: it spells each construct as a call of
+    csdfbuiltin, its marker, and lifts exactly those calls back
+    (docs/NO_BUILTIN_SYNTAX.md)."""
+
+    def setUp(self):
+        self.handle = evaluator([])
+        self.hello = self.handle({"op": "hello", "protocol": 3})
+
+    def test_its_hello_says_it_provides_rendering_in_marker_version_1(self):
+        # Assert
+        self.assertEqual((["evaluation", "rendering"], "1", ["1"]), (self.hello["provides"], self.hello["markers"], self.hello["reads"]))
+        self.assertIn("lift", self.hello["supports"])
+
+    def test_a_marker_lifts_to_the_construct_it_spells(self):
+        for name, (text, primed, form) in MARKERS.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.handle({"op": "lift", "atom": spelled(text, primed), "role": "guard"})
+
+                # Assert
+                self.assertEqual({"lifted": form}, answer)
+
+    def test_a_construct_renders_as_its_marker(self):
+        for name, (text, primed, form) in MARKERS.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.handle({"op": "render", "form": form, "role": "post", "primed": primed})
+
+                # Assert
+                self.assertEqual({"atom": spelled(text, primed)}, answer)
+
+    def test_an_atom_that_is_no_marker_is_not_lifted(self):
+        tests = {
+            "an atom of no marker": ("$0 > 0", [False]),
+            "a conjunction of no marker": ("$0 > 0 and $0 < 3", [False]),
+            "a bare name of a construct": ('at($0, "Busy")', [False]),
+            "a negated marker": ("not csdfbuiltin.eq($0, 1)", [False]),
+            "a disjunction of markers": ("csdfbuiltin.eq($0, 1) or csdfbuiltin.eq($0, 2)", [False]),
+            "text that is not Python": ("csdfbuiltin.eq($0, ", [False]),
+        }
+        for name, (text, primed) in tests.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.handle({"op": "lift", "atom": spelled(text, primed), "role": "guard"})
+
+                # Assert
+                self.assertEqual({"lifted": None}, answer)
+
+
+class MalformedMarkerTest(unittest.TestCase):
+    """A call of csdfbuiltin whose arguments are not of its construct's
+    shape is an error, which the glue answers, naming the atom and the
+    shape it wants."""
+
+    def setUp(self):
+        self.handle = evaluator([])
+        self.handle({"op": "hello", "protocol": 3})
+
+    def test_a_call_of_the_marker_package_of_no_markers_shape_is_an_error(self):
+        tests = {
+            "a marker of another arity": ("csdfbuiltin.eq($0)", [False], "want csdfbuiltin.eq(TERM, TERM)"),
+            "a marker of too few states": ("csdfbuiltin.at($0)", [False], "want csdfbuiltin.at(TERM, STRING... (at least 1))"),
+            "a marker of a state that is no string": ("csdfbuiltin.at($0, Busy)", [False], "want csdfbuiltin.at("),
+            "a marker with keywords": ("csdfbuiltin.eq($0, b=$0)", [False], "want csdfbuiltin.eq("),
+            "a marker of no construct": ("csdfbuiltin.nothing($0)", [False], "want a construct of the marker package"),
+            "a marker of a bound name that is no hole": ('csdfbuiltin.exists("Nat", x, x > 0)', [], "want csdfbuiltin.exists(STRING, HOLE, FORM)"),
+            "a conjunction holding a marker of another arity": ("csdfbuiltin.eq($0) and $0 > 0", [False], "want csdfbuiltin.eq("),
+            "a malformed marker inside an opaque atom": ("not csdfbuiltin.eq($0)", [False], "want csdfbuiltin.eq("),
+        }
+        for name, (text, primed, said) in tests.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.handle({"op": "lift", "atom": spelled(text, primed), "role": "guard"})
+
+                # Assert
+                self.assertIn("MarkerError", answer.get("error", ""))
+                self.assertIn(said, answer["error"])
+
+
+class MarkerPackageTest(unittest.TestCase):
+    """The atoms call the marker package, csdfbuiltin: a marker the glue can
+    evaluate means its construct, and one only the tools evaluate raises."""
+
+    def setUp(self):
+        self.handle = evaluator([])
+        self.handle({"op": "hello", "protocol": 3})
+
+    def test_a_marker_the_glue_evaluates_means_its_construct(self):
+        tests = {
+            "eq tells kinds apart": ("csdfbuiltin.eq($0, $1)", [[1, 1], [1, 1.0], [1, True]], [True, False, False]),
+            "ne": ("csdfbuiltin.ne($0, $1)", [[1, 2], [1, 1]], [True, False]),
+            "in, of a map's keys": ("csdfbuiltin.in_($0, $1)", [["a", FrozenMap({"a": 1})], ["b", FrozenMap({"a": 1})]], [True, False]),
+            "notin": ("csdfbuiltin.notin($0, $1)", [["a", FrozenMap({"a": 1})]], [False]),
+            "empty": ("csdfbuiltin.empty($0)", [[FrozenMap()], [FrozenMap({"a": 1})]], [True, False]),
+            "update": ("csdfbuiltin.update($0, $1, $2, $3)", [[FrozenMap({"a": 2}), FrozenMap({"a": 1}), "a", 2],
+                                                               [FrozenMap({"a": 1}), FrozenMap({"a": 1}), "a", 2]], [True, False]),
+            "frame": ("csdfbuiltin.frame($0, $1, $2)", [[FrozenMap({"a": 2, "b": 1}), FrozenMap({"a": 1, "b": 1}), "a"],
+                                                         [FrozenMap({"a": 1, "b": 2}), FrozenMap({"a": 1, "b": 1}), "a"]], [True, False]),
+            "at": ('csdfbuiltin.at($0, "Busy")', [[Instance({}, at=["Busy"], views=["Busy", "Done"])],
+                                                  [Instance({}, at=["Done"], views=["Busy", "Done"])]], [True, False]),
+        }
+        for name, (text, values, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.handle({"op": "guard", "atom": spelled(text, [False] * len(values[0])), "values": values})
+
+                # Assert
+                self.assertEqual({"results": want}, answer)
+
+    def test_a_marker_only_the_tools_evaluate_raises(self):
+        tests = ["exists", "apply", "inputs", "promote_inputs", "join", "hide", "promote", "create", "remove"]
+        for name in tests:
+            with self.subTest(name):
+                # Execute
+                answer = self.handle({"op": "guard", "atom": spelled(f"csdfbuiltin.{name}($0)", [False]), "values": [[1]]})
+
+                # Assert
+                self.assertIn(f"csdfbuiltin.{name} is evaluated by the tools, not by the glue", answer["error"])
+
+    def test_the_marker_package_cannot_be_bound_to_anything_else(self):
+        # Setup
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        path = os.path.join(d.name, "defs.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("csdfbuiltin = 1\n")
+        handle = evaluator([])
+        handle({"op": "hello", "protocol": 3})
+        tests = {
+            "by a module of definitions": (lambda: evaluator([path]), "binds csdfbuiltin"),
+            "by an atom": (lambda: _raised(handle({"op": "guard", "atom": spelled("[csdfbuiltin for csdfbuiltin in (1,)]", []), "values": [[]]})),
+                           "binds csdfbuiltin"),
+        }
+        for name, (do, said) in tests.items():
+            with self.subTest(name):
+                # Execute, Assert
+                with self.assertRaisesRegex(Exception, said):
+                    do()
+
+
+def _raised(answer: dict) -> None:
+    """Raises the error answer carries, if any."""
+    if "error" in answer:
+        raise ValueError(answer["error"])
 
 
 if __name__ == "__main__":
