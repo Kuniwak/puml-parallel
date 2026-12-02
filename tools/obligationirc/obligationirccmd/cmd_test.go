@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue/gluetest"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
 	"github.com/google/go-cmp/cmp"
@@ -77,6 +78,22 @@ func TestNewMainFuncInvalidJSONFails(t *testing.T) {
 	exitStatus, spy := run("not json\n", []string{"-target", "lean"})
 	if exitStatus == 0 {
 		t.Errorf("want non-zero exit for invalid IR JSON, got 0\nstdout: %s", spy.Stdout.String())
+	}
+}
+
+// TestNewMainFuncDefinesWhatTheProofGlueDefines holds -prover to writing
+// the definition the glue gives in place of the declaration.
+func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
+	// Execute
+	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", gluetest.ProofGlue(t, "isabelle"), formula("map.json")})
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
+	}
+	want := "\ndefinition atom__u24u__0_u20u_u306fu_u53e4u_u3044u :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u306fu_u53e4u_u3044u p1 \\<equiv> p1 は古い\"\n"
+	if !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
 	}
 }
 

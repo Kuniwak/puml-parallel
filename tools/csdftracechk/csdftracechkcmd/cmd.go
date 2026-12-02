@@ -21,7 +21,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		diagram, err := coreio.ReadBytes(opts.Diagram)
+		diagram, err := coreio.ReadBytes(opts.Diagram, coreio.NoLift)
 		if err != nil {
 			return fmt.Errorf("csdftracechkcmd.NewMainFunc: %w", err)
 		}

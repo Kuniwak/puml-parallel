@@ -1,0 +1,12 @@
+{
+  "op": "HIDE",
+  "channels": ["要求", "成功応答", "失敗応答"],
+  "proc": {
+    "op": "INTERFACE_PARALLEL",
+    "sync": ["要求", "成功応答", "失敗応答"],
+    "procs": [
+      {"op": "REFER", "path": "7_client.puml"},
+      {"op": "REFER", "path": "7_server.puml"}
+    ]
+  }
+}

@@ -537,6 +537,7 @@ func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs, bound, befo
 		}
 		return ok, nil
 	}
+	pl.ev.obs.conjunct()
 	v, err := pl.ev.value(b.term, scope{before: before})
 	if errors.Is(err, errMissing) {
 		return false, nil

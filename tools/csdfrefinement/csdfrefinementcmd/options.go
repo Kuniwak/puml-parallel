@@ -17,6 +17,8 @@ type Options struct {
 	Common *tools.CommonOptions
 	Mode   obligationir.IRRefinementMode
 	Target target.Name
+	// Prover names the proof glue asked for definitions, if any.
+	Prover tools.ProverOptions
 	Spec   []byte
 	Impl   []byte
 }
@@ -124,6 +126,7 @@ sessions (on CSP_T for -m t):
 `+isabelle.Root("Csdf_Obligation", "CSP_F", "Refinement_Obligation")+`
 At most one argument may be "-", which reads that diagram from standard input.
 
+`+tools.ProverUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -140,6 +143,8 @@ Examples:
 
 		var tgt string
 		flags.StringVar(&tgt, "target", string(target.NameIRJSON), "output target: ir-json|isabelle|lean")
+		var prover tools.ProverOptions
+		tools.DeclareProverOptions(flags, &prover)
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
@@ -167,6 +172,9 @@ Examples:
 		if err := target.ValidateRefinement(target.Name(tgt)); err != nil {
 			return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: %w", err)
 		}
+		if err := tools.ValidateProverOptions(prover, target.Name(tgt)); err != nil {
+			return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: %w", err)
+		}
 
 		bss, err := tools.ValidateArgsAsTwoFilePaths(flags.Args(), inout)
 		if err != nil {
@@ -177,6 +185,7 @@ Examples:
 			Common: commonOpts,
 			Mode:   m,
 			Target: target.Name(tgt),
+			Prover: prover,
 			Spec:   bss[0],
 			Impl:   bss[1],
 		}, nil

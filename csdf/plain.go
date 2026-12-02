@@ -41,6 +41,12 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 			}
 			d.PostMode, d.PostModeLine = e.Mode, e.Line
 			continue
+		case *LanguageSyntax:
+			if d.Language != nil {
+				return nil, r.refuse(e, e.Pos, "the CSDF-LANGUAGE at line %d: the diagram records its language at line %d already", e.Line, d.Language.Line)
+			}
+			d.Language = &Language{Name: e.Name, Version: e.Version, Line: e.Line}
+			continue
 		case *InputsSyntax:
 			if in, ok := d.Inputs[e.Channel]; ok {
 				return nil, r.refuse(e, e.Pos, "the CSDF-INPUTS of %s at line %d: the channel %s has one at line %d already", e.Channel, e.Line, e.Channel, in.Line)

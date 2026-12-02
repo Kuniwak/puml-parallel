@@ -554,6 +554,33 @@ other that the guard may not hold again.
 person wrote: the expansion of a promotion is one state with many self-loops by
 construction, so linting the output of `csdfpromote` says only that.
 
+### Rewriting the `@` syntax
+
+The tools' own clause syntax, the builtins (`@eq`, `@at`, `@frame`, …),
+`@exists` and the escape `\@`, is deprecated: a later major release refuses
+it, and a clause is then written in a glue's language alone, each construct
+as the glue's marker (`docs/NO_BUILTIN_SYNTAX.md`). Until then every tool
+reads it as before, with the same results and exit statuses, and warns on
+standard error once per construct a run reads, naming the file and the line.
+`csdfparallel`, `csdfhide` and `csdfpromote` warn too when started without a
+glue, which that release requires.
+
+`csdflint -rewrite` prints its one input with every `@` construct spelled
+through the glue `-evaluator` or `-evaluator-module` names, and the line
+`' CSDF-LANGUAGE NAME VERSION` of the glue added after `@startuml`; an `@`
+escaped mid-atom is written unescaped. The rest of the file is printed as
+written, and a rewrite of a rewrite is itself. A diagram recording a marker
+version the glue still reads (its hello's `reads`) is written in the version
+it renders. Atoms the glue does not read stay atoms, but a construct holding
+one, such as an `@exists` whose body is a sentence, is carried only by a glue
+of that language, and csdflint exits 2 naming it; so it does for a diagram
+recording another language.
+
+```console
+$ csdflint -rewrite -evaluator-module csdfbmc.python_glue examples/bmc/printer_formal.puml
+$ csdflint -rewrite -evaluator-module "csdfbmc.nl_glue ja" examples/promote/RECEIPTS.expanded.puml
+```
+
 ## Livelock freedom
 
 `csdflivelockfree` compiles a livelock-freedom proof obligation for a single CSDF
@@ -599,6 +626,21 @@ the unrestricted theorem false even for a diagram that is livelock free. Isabell
 `wf_on {s. reachable s} …`; Lean folds `Reachable s` into the relation instead, which is
 equivalent because `Reachable` is closed under `step`. When the diagram is structurally
 livelock free the obligation is already discharged, so only a note is emitted instead.
+
+Given a proof glue with `-prover COMMAND` or `-prover-module MODULE`, `csdflivelockfree`,
+`csdfrefinement` and `obligationirc` ask it, for `-target isabelle` or `lean`, for the
+definition of each atom, function and type of the environment (the `define` request of
+docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in place of
+`consts`/`opaque` and its `TODO(csdf)` marker; a constant the glue answers `null` for stays
+declared. The glue has to provide `proof` and read the target's language, or the tool
+refuses to start with exit status 2. The reference proof glue,
+`-prover-module "csdfbmc.prover_glue isabelle defs.py"` (or `lean`), defines each atom by its
+text, written in the prover's language, and each function and type by the `DEFINITIONS`
+dict of the Python module `defs.py`, `$_i` standing for argument i:
+
+```
+$ csdflivelockfree -target isabelle -prover-module "csdfbmc.prover_glue isabelle defs.py" a.puml
+```
 
 The clauses are spelled, not left opaque. Every value is of one datatype `val`/`Val`, and
 names are encoded behind a prefix of their kind, so that no CSDF name meets a keyword or a

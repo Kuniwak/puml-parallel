@@ -18,7 +18,7 @@ func FileLoader(baseDir string) Loader {
 		if !filepath.IsAbs(path) {
 			path = filepath.Join(baseDir, path)
 		}
-		return Load(path)
+		return Load(path, NoLift)
 	}
 }
 

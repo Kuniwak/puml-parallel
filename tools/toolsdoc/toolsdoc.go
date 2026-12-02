@@ -109,10 +109,11 @@ func writeHelp(w io.Writer, env cli.EnvFunc, heading, name string, cmdFunc cli.C
 	// A tool writes its usage to stderr and a command group to stdout, so both
 	// streams are collected into the same buffer.
 	inout := &cli.ProcInout{
-		Stdin:  cli.StubStdin(strings.NewReader("")),
-		Stdout: cli.StubStdout(&help),
-		Stderr: cli.StubStderr(&help),
-		Env:    env,
+		Stdin:    cli.StubStdin(strings.NewReader("")),
+		Stdout:   cli.StubStdout(&help),
+		Stderr:   cli.StubStderr(&help),
+		Env:      env,
+		Warnings: cli.NewWarner(&help),
 	}
 	if exitStatus := cmdFunc([]string{"-h"}, inout); exitStatus != 0 {
 		return fmt.Errorf("toolsdoc.writeHelp: %s: help exited with %d", name, exitStatus)

@@ -62,6 +62,8 @@ class RefusalTest(unittest.TestCase):
                 ONE_WAY, checks(types={"k": ["a", "b", "c"], "j": on_demand_record(id=["a"])}), {}, "'j' are not closed"),
             "an atom comparing an ID with a constant": (ids_only(ONE_WAY, atom("$k != 'a'")), checks(), {}, "tells the symmetric IDs apart.*'a'"),
             "an atom ordering IDs": (ids_only(ONE_WAY, exists("k", atom("${} < $k", fixture.bound(0)))), checks(), {}, "ordered"),
+            "an atom ordering an ID an ∃ binds, of a type no variable is named": (
+                ids_only(ONE_WAY, exists("j", atom('${} > "bb"', fixture.bound(0)))), checks(types={"k": ["a", "b", "c"], "j": ["a", "b", "c"]}), {}, "ordered"),
             "a function of the environment nothing gives": (
                 ids_only(ONE_WAY, atom("$k が 予約済み")), checks(), {"environment": environment.over({"$_0 が 予約済み": None}, {})},
                 "^nothing decides the environment's functions '\\$_0 が 予約済み'; give each in ENVIRONMENT or with --env NAME=true\\|false$"),

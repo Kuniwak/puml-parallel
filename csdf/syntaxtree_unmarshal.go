@@ -66,6 +66,7 @@ type rawElement struct {
 	Function   string             `json:"function"`
 	Positions  []int              `json:"positions"`
 	Mode       string             `json:"mode"`
+	Version    string             `json:"version"`
 }
 
 type rawClause struct {
@@ -134,6 +135,8 @@ func (r *rawElement) element() (Element, error) {
 		return &InputsSyntax{Pos: r.Pos, Channel: r.Channel, Function: r.Function, Positions: r.Positions}, nil
 	case "post_mode":
 		return &PostModeSyntax{Pos: r.Pos, Mode: r.Mode}, nil
+	case "language":
+		return &LanguageSyntax{Pos: r.Pos, Name: r.Name, Version: r.Version}, nil
 	case "state":
 		s := &StateSyntax{Pos: r.Pos, ID: r.ID, Label: r.Label, Stereotype: r.Stereotype, Composite: r.Body != nil}
 		if r.Body != nil {
