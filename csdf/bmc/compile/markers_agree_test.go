@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
@@ -61,6 +62,34 @@ func TestTheExecutableFindsOfTheExampleWithMarkersWhatItFindsWithBuiltins(t *tes
 				}
 			})
 		}
+	}
+}
+
+func TestAnAtomCallingTheMarkerPackageCompilesToWhatItMeans(t *testing.T) {
+	// Setup: the end edge's guard Eq($未回収損紙, Int(0)) written as an
+	// atom that is no marker but calls one.
+	data, err := os.ReadFile(exampleDiagram)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := `"function":"Eq($_0, Int(0))","holes":[0],"kind":"atom","pieces":["Eq(",", Int(0))"],"primed":[false],"text":["Eq(",", Int(0))"]`
+	if strings.Count(string(data), old) != 1 {
+		t.Fatal("the example's end edge changed")
+	}
+	calling := strings.Replace(string(data), old,
+		`"function":"!csdfbuiltin.Ne($_0, Int(0))","holes":[0],"kind":"atom","pieces":["!csdfbuiltin.Ne(",", Int(0))"],"primed":[false],"text":["!csdfbuiltin.Ne(",", Int(0))"]`, 1)
+	path := filepath.Join(t.TempDir(), "calling.json")
+	if err := os.WriteFile(path, []byte(calling), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want := verdictOf(t, exec.Command(exampleExecutable(t), exampleDiagram, "--json")).compacted(t)
+
+	// Execute
+	got := verdictOf(t, exec.Command(executableOf(t, path), path, "--json")).compacted(t)
+
+	// Assert
+	if d := cmp.Diff(want, got); d != "" {
+		t.Errorf("(-Eq +!csdfbuiltin.Ne):\n%s", d)
 	}
 }
 
