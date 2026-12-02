@@ -87,12 +87,31 @@ a --> a : tau ; csdfbuiltin.Exists("Small", $csdf_bound, $csdf_bound < 2) ; csdf
 	}
 }
 
+func TestNewMainFuncGivenNoGlueCarriesTheLanguageThrough(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	// Execute
+	exitStatus := cmdFunc([]string{"-channels", "put", "testdata/put_python.puml"}, spy.New())
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+	}
+	for _, w := range []string{"' CSDF-LANGUAGE python 1\n", "@exists(k : Small)"} {
+		if !strings.Contains(spy.Stdout.String(), w) {
+			t.Errorf("want %q in\n%s", w, spy.Stdout.String())
+		}
+	}
+}
+
 func TestNewMainFuncRefusesADiagramOfAnotherLanguage(t *testing.T) {
 	cases := map[string]struct {
 		args []string
 		said string
 	}{
-		"given no glue": {[]string{"-channels", "put", "testdata/put_go.puml"}, "records the language go 1; compose it with a glue of that language"},
+		"given another glue": {[]string{"-evaluator-go", "-channels", "put", "testdata/put_python.puml"}, "records the language python 1, but the go glue reads go, marker version 1"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

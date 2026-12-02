@@ -40,14 +40,15 @@ func hide(opts *Options, composing rendering.Composing, inout *cli.ProcInout) er
 	if err != nil {
 		return err
 	}
-	if err := composing.Check([]*core.Diagram{diagram}); err != nil {
+	language, err := composing.Language([]*core.Diagram{diagram})
+	if err != nil {
 		return err
 	}
 	hidden, err := core.Hide(diagram, opts.Channels)
 	if err != nil {
 		return err
 	}
-	written, err := composing.Write(hidden)
+	written, err := composing.Write(hidden, language)
 	if err != nil {
 		return err
 	}

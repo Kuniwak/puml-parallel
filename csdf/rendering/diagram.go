@@ -39,34 +39,21 @@ func LiftWith(g Glue) func(f clause.And, role core.Role, recorded *core.Language
 	}
 }
 
-// WithoutGlue reads a clause of a diagram composed without a glue: as it is
-// written, refusing, as an *Error, a diagram that records a language, whose
-// markers only a glue of that language reads.
-func WithoutGlue(f clause.And, _ core.Role, recorded *core.Language) (clause.And, error) {
-	if err := NoLanguage(recorded); err != nil {
-		return clause.And{}, err
-	}
-	return f, nil
-}
-
-// NoLanguage refuses, as an *Error, a language l a diagram composed without
-// a glue records.
-func NoLanguage(l *core.Language) error {
-	if l != nil {
-		return &Error{fmt.Errorf("the diagram records the language %s %s; compose it with a glue of that language", l.Name, l.Version)}
-	}
-	return nil
-}
-
-// Languages refuses, as an *Error, a diagram of ds recording a language
-// other than g's.
-func Languages(ds []*core.Diagram, g Glue) error {
+// Language is the language a composition of ds records: the one language
+// they record, nil when none records any. Two operands recording different
+// languages are an *Error.
+func Language(ds []*core.Diagram) (*core.Language, error) {
+	var l *core.Language
 	for _, d := range ds {
-		if err := Recorded(d.Language, g); err != nil {
-			return &Error{err}
+		switch {
+		case d.Language == nil:
+		case l == nil:
+			l = d.Language
+		case *l != *d.Language:
+			return nil, &Error{fmt.Errorf("an operand records the language %s %s, but another records %s %s", d.Language.Name, d.Language.Version, l.Name, l.Version)}
 		}
 	}
-	return nil
+	return l, nil
 }
 
 // Mark is d with every builtin and ∃ of its clauses spelled as a marker
@@ -124,12 +111,13 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 
 // Composing is how a composing tool reads its operands' clauses and writes
 // the clauses of what it composes: Lift reads a clause (coreio.Lift),
-// Check refuses operands it cannot compose, and Write is the diagram to
-// print.
+// Language is the language the result of the operands ds records,
+// refusing operands it cannot compose, and Write is the result d to print,
+// recording the language l.
 type Composing struct {
-	Lift  func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error)
-	Check func(ds []*core.Diagram) error
-	Write func(d *core.Diagram) (*core.Diagram, error)
+	Lift     func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error)
+	Language func(ds []*core.Diagram) (*core.Language, error)
+	Write    func(d *core.Diagram, l *core.Language) (*core.Diagram, error)
 }
 
 // ComposingWith composes through g: it lifts the operands' markers, refuses
@@ -137,24 +125,30 @@ type Composing struct {
 // marker of g, recording g's language.
 func ComposingWith(g Glue) Composing {
 	return Composing{
-		Lift:  LiftWith(g),
-		Check: func(ds []*core.Diagram) error { return Languages(ds, g) },
-		Write: func(d *core.Diagram) (*core.Diagram, error) { return Mark(d, g) },
+		Lift: LiftWith(g),
+		Language: func(ds []*core.Diagram) (*core.Language, error) {
+			for _, d := range ds {
+				if err := Recorded(d.Language, g); err != nil {
+					return nil, &Error{err}
+				}
+			}
+			l := g.Language()
+			return &l, nil
+		},
+		Write: func(d *core.Diagram, _ *core.Language) (*core.Diagram, error) { return Mark(d, g) },
 	}
 }
 
 // ComposingWithoutGlue composes as the tools did before glues spelled
-// constructs: it reads the operands as written, refuses one recording a
-// language, and writes the builtins in the tools' own syntax.
+// constructs: it reads every atom as written, a marker as an opaque atom,
+// writes the builtins in the tools' own syntax, and carries the language
+// the operands record through, refusing operands recording two.
 var ComposingWithoutGlue = Composing{
-	Lift: WithoutGlue,
-	Check: func(ds []*core.Diagram) error {
-		for _, d := range ds {
-			if err := NoLanguage(d.Language); err != nil {
-				return err
-			}
-		}
-		return nil
+	Lift:     func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return f, nil },
+	Language: Language,
+	Write: func(d *core.Diagram, l *core.Language) (*core.Diagram, error) {
+		out := *d
+		out.Language = l
+		return &out, nil
 	},
-	Write: func(d *core.Diagram) (*core.Diagram, error) { return d, nil },
 }

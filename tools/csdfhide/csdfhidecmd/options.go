@@ -38,8 +38,8 @@ Given a glue, the diagram's markers of the glue are read as the constructs
 they spell, a diagram recording another language is refused with exit 2,
 and every construct of the result, the ∃ of hiding among them, is written as
 a marker of the glue, recording its language (docs/NO_BUILTIN_SYNTAX.md).
-Without one, the builtins are written in the tools' own syntax, and a
-diagram recording a language is refused with exit 2.
+Without one, the builtins are written in the tools' own syntax, a marker is
+an opaque atom, and the language the diagram records is carried through.
 
 Options:
 `)

@@ -195,14 +195,32 @@ func TestNewMainFuncGivenAGlueReadsMarkersAsTheBuiltinsTheySpell(t *testing.T) {
 	}
 }
 
+func TestNewMainFuncGivenNoGlueCarriesTheLanguageItsOperandsRecordThrough(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	// Execute
+	exitStatus := cmdFunc([]string{"testdata/python.puml", "testdata/inputs.puml"}, spy.New())
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+	}
+	for _, w := range []string{"' CSDF-LANGUAGE python 1\n", "@inputs(Jobs | n | job)"} {
+		if !strings.Contains(spy.Stdout.String(), w) {
+			t.Errorf("want %q in\n%s", w, spy.Stdout.String())
+		}
+	}
+}
+
 func TestNewMainFuncRefusesAnOperandOfAnotherLanguage(t *testing.T) {
 	cases := map[string]struct {
 		args []string
 		said string
 	}{
-		"given another glue":     {[]string{"-evaluator-go", "testdata/python.puml", "testdata/other.puml"}, "records the language python 1, but the go glue reads go, marker version 1"},
-		"given no glue":          {[]string{"testdata/python.puml", "testdata/other.puml"}, "records the language python 1; compose it with a glue of that language"},
-		"a marker given no glue": {[]string{"testdata/marked.puml", "testdata/other.puml"}, "records the language go 1; compose it with a glue of that language"},
+		"given another glue": {[]string{"-evaluator-go", "testdata/python.puml", "testdata/other.puml"}, "records the language python 1, but the go glue reads go, marker version 1"},
+		"given no glue":      {[]string{"testdata/python.puml", "testdata/go.puml"}, "an operand records the language go 1, but another records python 1"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

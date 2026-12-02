@@ -40,7 +40,8 @@ func compose(opts *Options, composing rendering.Composing, inout *cli.ProcInout)
 	if err != nil {
 		return err
 	}
-	if err := composing.Check(diagrams); err != nil {
+	language, err := composing.Language(diagrams)
+	if err != nil {
 		return err
 	}
 	composite, err := core.ComposeAll(diagrams, opts.Sync)
@@ -48,7 +49,7 @@ func compose(opts *Options, composing rendering.Composing, inout *cli.ProcInout)
 		return err
 	}
 	composite.Name = tools.GeneratedBy("csdfparallel", opts.Args)
-	written, err := composing.Write(composite)
+	written, err := composing.Write(composite, language)
 	if err != nil {
 		return err
 	}

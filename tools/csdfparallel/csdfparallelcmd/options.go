@@ -37,9 +37,10 @@ Composes Composable State Diagrams in parallel following CSP interface parallel 
 Given a glue, the operands' markers of the glue are read as the constructs
 they spell, an operand recording another language is refused with exit 2,
 and every construct of the composite is written as a marker of the glue,
-recording its language (docs/NO_BUILTIN_SYNTAX.md). Without one, the
-builtins are written in the tools' own syntax, and an operand recording a
-language is refused with exit 2.
+recording its language (docs/NO_BUILTIN_SYNTAX.md).
+Without one, the builtins are written in the tools' own syntax, a marker is
+an opaque atom, and the language the input records is carried through;
+two operands recording different languages are refused with exit 2.
 
 Options:
 `)
