@@ -48,7 +48,7 @@ import re
 from dataclasses import dataclass
 from typing import Callable, Iterator
 
-from csdfbmc import python_markers
+from csdfbmc import construct_table as table
 from csdfbmc.protocol import field, from_wire, request_handler, to_wire
 
 # The version of the phrases render writes, and those lift reads.
@@ -59,7 +59,8 @@ READS = ("1",)
 @dataclass(frozen=True)
 class Punctuation:
     """How a language encloses a marker, quotes an atom in a form, encloses
-    a conjunction within a conjunction, and joins the items of a form."""
+    a conjunction within a conjunction, and joins the items of a form
+    (csdfbmc/constructs/languages.json)."""
     open: str
     close: str
     quote_open: str
@@ -69,10 +70,9 @@ class Punctuation:
     conjunction: str
 
 
-PUNCTUATION = {
-    "ja": Punctuation("〔", "〕", "「", "」", "（", "）", " かつ "),
-    "en": Punctuation("⟦", "⟧", "“", "”", "(", ")", " and "),
-}
+def _punctuation(row: dict) -> Punctuation:
+    return Punctuation(*row["marker"], *row["atom"], *row["group"], row["conjunction"])
+
 
 # The separator of the items of a list, and of the rest of the arguments.
 _SEPARATOR = ", "
@@ -82,21 +82,9 @@ _SEPARATOR = ", "
 _HOLE_OPEN, _HOLE_CLOSE = "", ""
 
 
-@dataclass(frozen=True)
-class Construct:
-    """A construct as a template spells it: its name, the shapes of its
-    arguments (csdfbmc.python_markers), the shape of the rest and how many
-    at least, the keys of its FORM's object, and its template, as tokens:
-    a text, an int i for argument i, or None for the rest."""
-    name: str
-    shapes: tuple[str, ...]
-    rest: str | None
-    least: int
-    fields: tuple[str, ...] | None
-    tokens: tuple
-
-
 def _tokens(template: str) -> tuple:
+    """template as tokens: a text, an int i for argument i, or None for
+    the rest."""
     pieces = re.split(r"\{(\d+|\.\.\.)\}", template)
     tokens: list = []
     for k, p in enumerate(pieces):
@@ -108,27 +96,16 @@ def _tokens(template: str) -> tuple:
     return tuple(tokens)
 
 
-def _read_constructs(path: str, language: str) -> dict[str, Construct]:
-    with open(path, encoding="utf-8") as f:
-        rows = json.load(f)
-    return {r["name"]: Construct(r["name"], tuple(r["shapes"]), r.get("rest"), r.get("least", 0),
-                                 tuple(r["fields"]) if "fields" in r else None, _tokens(r["templates"][language]))
-            for r in rows}
-
-
-TEMPLATES = {language: _read_constructs(python_markers.TABLE, language) for language in PUNCTUATION}
-CONSTRUCTS = TEMPLATES["ja"]
-
-
 class Glue:
     """The natural-language glue of language."""
 
     def __init__(self, language: str):
-        if language not in PUNCTUATION:
-            raise ValueError(f"no natural-language glue of {language!r}; the languages are {', '.join(PUNCTUATION)}")
+        if language not in table.PUNCTUATION:
+            raise ValueError(f"no natural-language glue of {language!r}; the languages are {', '.join(table.PUNCTUATION)}")
         self.language = language
-        self.p = PUNCTUATION[language]
-        self.constructs = TEMPLATES[language]
+        self.p = _punctuation(table.PUNCTUATION[language])
+        self.constructs = table.CONSTRUCTS
+        self.tokens = {c.name: _tokens(c.templates[language]) for c in table.CONSTRUCTS.values()}
 
     # -- render ---------------------------------------------------------------
 
@@ -167,12 +144,12 @@ class Glue:
         if c is None:
             raise ValueError(f"no construct {name!r}; the constructs are {', '.join(self.constructs)}")
         args = _list(form[name]) if c.fields is None else [form[name][f] for f in c.fields]
-        shapes = _shapes(c, len(args))
+        shapes = table.shapes(c, len(args))
         if shapes is None:
             raise ValueError(f"the construct {name} takes no {len(args)} arguments: {form!r}")
         written = [self._arg(c, s, a) for s, a in zip(shapes, args)]
         out = []
-        for t in c.tokens:
+        for t in self.tokens[c.name]:
             if isinstance(t, str):
                 out.append(t)
             elif t is None:
@@ -181,8 +158,8 @@ class Glue:
                 out.append(written[t])
         return f"{self.p.open}{''.join(out)}{self.p.close}"
 
-    def _arg(self, c: Construct, shape: str, arg) -> str:
-        if shape == python_markers.ARG_TERM:
+    def _arg(self, c: table.Construct, shape: str, arg) -> str:
+        if shape == table.ARG_TERM:
             kind = _only_key(arg)
             if kind == "arg":
                 return _hole(arg["arg"])
@@ -192,15 +169,15 @@ class Glue:
                 raise ValueError(f"the {self.language} glue writes an argument of the construct {c.name} as a hole or a "
                                  f"literal, not the term {_joined(arg['term'])!r}: a natural language has no expressions")
             raise ValueError(f"a term is an arg, a value or a term, not {arg!r}")
-        if shape == python_markers.ARG_STRING:
+        if shape == table.ARG_STRING:
             if not isinstance(arg, str):
                 raise ValueError(f"{arg!r} is not a name, which a marker writes as a string")
             return json.dumps(arg, ensure_ascii=False)
-        if shape == python_markers.ARG_HOLE:
+        if shape == table.ARG_HOLE:
             return _hole(arg)
-        if shape == python_markers.ARG_HOLES:
+        if shape == table.ARG_HOLES:
             return "[" + _SEPARATOR.join(map(_hole, _list(arg))) + "]"
-        if shape == python_markers.ARG_PAIRS:
+        if shape == table.ARG_PAIRS:
             return "[" + _SEPARATOR.join("[" + _SEPARATOR.join(map(_hole, _list(p))) + "]" for p in _list(arg)) + "]"
         return self._form(arg)
 
@@ -254,11 +231,11 @@ class _Parser:
                     if s.startswith(p.close, j):
                         yield ({c.name: args} if c.fields is None else {c.name: dict(zip(c.fields, args))}), j + len(p.close)
 
-    def _tokens(self, c: Construct, t: int, i: int, args: list) -> Iterator[tuple[list, int]]:
-        if t == len(c.tokens):
+    def _tokens(self, c: table.Construct, t: int, i: int, args: list) -> Iterator[tuple[list, int]]:
+        if t == len(self.g.tokens[c.name]):
             yield _ordered(args), i
             return
-        token = c.tokens[t]
+        token = self.g.tokens[c.name][t]
         if isinstance(token, str):
             if self.s.startswith(token, i):
                 yield from self._tokens(c, t + 1, i + len(token), args)
@@ -283,7 +260,7 @@ class _Parser:
                 yield [a] + more, k
 
     def _arg(self, shape: str, i: int) -> Iterator[tuple[object, int]]:
-        if shape == python_markers.ARG_TERM:
+        if shape == table.ARG_TERM:
             hole = self._hole(i)
             if hole is not None:
                 yield {"arg": hole[0]}, hole[1]
@@ -295,20 +272,20 @@ class _Parser:
                 except ValueError:
                     pass
             return
-        if shape == python_markers.ARG_STRING:
+        if shape == table.ARG_STRING:
             literal = self._json(i)
             if literal is not None and isinstance(literal[0], str):
                 yield literal
             return
-        if shape == python_markers.ARG_HOLE:
+        if shape == table.ARG_HOLE:
             hole = self._hole(i)
             if hole is not None:
                 yield hole
             return
-        if shape == python_markers.ARG_HOLES:
+        if shape == table.ARG_HOLES:
             yield from self._list(i, self._hole)
             return
-        if shape == python_markers.ARG_PAIRS:
+        if shape == table.ARG_PAIRS:
             yield from self._list(i, lambda k: next(iter(self._list(k, self._hole)), None))
             return
         yield from self.form(i)
@@ -347,13 +324,6 @@ class _Parser:
 def _ordered(placed: list) -> list:
     """The arguments placed, pairs of an index and an argument, in order."""
     return [a for _, a in sorted(placed, key=lambda p: p[0])]
-
-
-def _shapes(c: Construct, n: int) -> tuple[str, ...] | None:
-    """The shapes of n arguments of c, None when c takes no n arguments."""
-    if c.rest is None and n == len(c.shapes) or c.rest is not None and n >= len(c.shapes) + c.least:
-        return c.shapes + (c.rest,) * (n - len(c.shapes))
-    return None
 
 
 def _holds_marker(form: dict) -> bool:
@@ -398,7 +368,7 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
     """The handler of the protocol's requests; args is the one language,
     ja or en."""
     if len(args) != 1:
-        raise ValueError(f"a natural-language glue takes one argument, its language, one of {', '.join(PUNCTUATION)}")
+        raise ValueError(f"a natural-language glue takes one argument, its language, one of {', '.join(table.PUNCTUATION)}")
     glue = Glue(args[0])
     requests = {
         "render": lambda r: {"atom": glue.render(field(r, "form"), field(r, "role"), field(r, "primed"))},

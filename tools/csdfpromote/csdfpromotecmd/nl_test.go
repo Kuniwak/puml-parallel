@@ -1,7 +1,6 @@
 package csdfpromotecmd
 
 import (
-	"encoding/json"
 	"io"
 	"os/exec"
 	"strings"
@@ -11,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
+	"github.com/Kuniwak/puml-parallel/v11/tools/diagramtest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -24,38 +24,6 @@ func promoted(t *testing.T, args []string, stdin string) string {
 		t.Fatalf("%v: want 0, got %d: %s", args, exit, spy.Stderr.String())
 	}
 	return spy.Stdout.String()
-}
-
-// withoutLanguage is the diagram JSON bs with no language recorded, no
-// name, which holds the command line, and no line numbers, which the
-// directive recording the language shifts.
-func withoutLanguage(t *testing.T, bs []byte) map[string]any {
-	t.Helper()
-	var doc map[string]any
-	if err := json.Unmarshal(bs, &doc); err != nil {
-		t.Fatal(err)
-	}
-	delete(doc, "language")
-	delete(doc, "name")
-	withoutLines(doc)
-	return doc
-}
-
-func withoutLines(x any) {
-	switch x := x.(type) {
-	case map[string]any:
-		for k, v := range x {
-			if k == "line" || strings.HasSuffix(k, "_line") {
-				delete(x, k)
-				continue
-			}
-			withoutLines(v)
-		}
-	case []any:
-		for _, v := range x {
-			withoutLines(v)
-		}
-	}
 }
 
 // A purely natural-language diagram promoted through a natural-language
@@ -98,7 +66,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 					t.Errorf("want no %s in\n%s", builtin, text)
 				}
 			}
-			if diff := cmp.Diff(withoutLanguage(t, []byte(builtins)), withoutLanguage(t, lifted)); diff != "" {
+			if diff := cmp.Diff(diagramtest.Semantic(t, []byte(builtins)), diagramtest.Semantic(t, lifted)); diff != "" {
 				t.Errorf("mismatch (-builtins +lifted):\n%s", diff)
 			}
 		})

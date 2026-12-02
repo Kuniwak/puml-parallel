@@ -30,11 +30,11 @@ from __future__ import annotations
 
 import ast
 import json
-import os
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
 
+from csdfbmc.construct_table import (ARG_FORM, ARG_HOLE, ARG_HOLES, ARG_PAIRS, ARG_STRING, ARG_TERM, CONSTRUCTS,
+                                     Construct, shapes as _shapes)
 from csdfbmc.values import FrozenMap
 
 # The version of the spellings render writes, and those lift reads.
@@ -50,49 +50,12 @@ PACKAGE = "csdfbuiltin"
 # The name an atom's argument i is read as; an atom's own text may not use it.
 HOLE = "_csdf_hole_"
 
-# The shapes of a construct's arguments: a TERM; a STRING, a name written
-# as a string; a hole, an argument; holes, a tuple of them; pairs, a tuple
-# of pairs of them; a FORM.
-ARG_TERM, ARG_STRING, ARG_HOLE, ARG_HOLES, ARG_PAIRS, ARG_FORM = "term", "string", "hole", "holes", "pairs", "form"
+def spelling(c: Construct) -> str:
+    """The function of the marker package spelling c."""
+    return c.spellings[LANGUAGE]
 
 
-@dataclass(frozen=True)
-class Construct:
-    """A construct as the markers spell it: its name in a FORM, the function
-    of the marker package spelling it, the shapes of its arguments in
-    order, and, when it takes more, the shape of the rest and how many of
-    them at least. Its FORM holds the arguments as a list, or, given
-    fields, as an object of those keys in order. evaluable says whether a
-    glue can evaluate it; the tools evaluate every one."""
-    name: str
-    spelling: str
-    shapes: tuple[str, ...]
-    rest: str | None = None
-    least: int = 0
-    fields: tuple[str, ...] | None = None
-    evaluable: bool = False
-
-
-# The table every glue's markers read (csdfbmc/constructs/constructs.json).
-TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "constructs", "constructs.json")
-
-
-def _read_constructs(path: str) -> dict[str, Construct]:
-    with open(path, encoding="utf-8") as f:
-        rows = json.load(f)
-    return {r["name"]: Construct(r["name"], r["spellings"][LANGUAGE], tuple(r["shapes"]), r.get("rest"), r.get("least", 0),
-                                 tuple(r["fields"]) if "fields" in r else None, r["evaluable"]) for r in rows}
-
-
-CONSTRUCTS = _read_constructs(TABLE)
-_BY_SPELLING = {c.spelling: c for c in CONSTRUCTS.values()}
-
-
-def _shapes(c: Construct, n: int) -> tuple[str, ...] | None:
-    """The shapes of n arguments of c, None when c takes no n arguments."""
-    if c.rest is None and n == len(c.shapes) or c.rest is not None and n >= len(c.shapes) + c.least:
-        return c.shapes + (c.rest,) * (n - len(c.shapes))
-    return None
+_BY_SPELLING = {spelling(c): c for c in CONSTRUCTS.values()}
 
 
 class _NotAMarker(Exception):
@@ -124,7 +87,7 @@ def signature(c: Construct) -> str:
     words = [s.upper() for s in c.shapes]
     if c.rest is not None:
         words.append(f"{c.rest.upper()}..." + (f" (at least {c.least})" if c.least else ""))
-    return f"{PACKAGE}.{c.spelling}({', '.join(words)})"
+    return f"{PACKAGE}.{spelling(c)}({', '.join(words)})"
 
 
 def lift(source: str, primed: list[bool]) -> dict | None:
@@ -293,7 +256,7 @@ def render(form: dict) -> str:
         raise ValueError(f"the construct {name} takes no {len(args)} arguments: {form!r}")
     write = {ARG_TERM: _term, ARG_STRING: _quoted, ARG_HOLE: _hole_name, ARG_HOLES: lambda hs: _tuple(map(_hole_name, hs)),
              ARG_PAIRS: lambda ps: _tuple(_tuple(map(_hole_name, p)) for p in ps), ARG_FORM: render}
-    return f"{PACKAGE}.{c.spelling}({', '.join(write[s](a) for s, a in zip(shapes, args))})"
+    return f"{PACKAGE}.{spelling(c)}({', '.join(write[s](a) for s, a in zip(shapes, args))})"
 
 
 def _operand(form: dict) -> str:

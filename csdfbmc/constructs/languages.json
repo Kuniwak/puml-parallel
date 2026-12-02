@@ -1,0 +1,4 @@
+{
+  "ja": {"marker": ["〔", "〕"], "atom": ["「", "」"], "group": ["（", "）"], "conjunction": " かつ "},
+  "en": {"marker": ["⟦", "⟧"], "atom": ["“", "”"], "group": ["(", ")"], "conjunction": " and "}
+}

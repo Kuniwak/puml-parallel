@@ -6,7 +6,7 @@ import os
 import re
 import unittest
 
-from csdfbmc import nl_glue
+from csdfbmc import construct_table, nl_glue
 
 FORMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "marker_forms.json")
 LANGUAGES = ("ja", "en")
@@ -70,8 +70,8 @@ class NaturalLanguageGlueTest(unittest.TestCase):
         names = set()
         for case in _shared_forms():
             if not _holds_term(case["form"]):
-                names.update(k for k in json.dumps(case["form"]).split('"') if k in nl_glue.CONSTRUCTS)
-        self.assertEqual(set(nl_glue.CONSTRUCTS), names)
+                names.update(k for k in json.dumps(case["form"]).split('"') if k in construct_table.CONSTRUCTS)
+        self.assertEqual(set(construct_table.CONSTRUCTS), names)
 
     def test_a_term_that_is_no_hole_nor_literal_is_an_error_naming_the_construct(self):
         for language in LANGUAGES:
