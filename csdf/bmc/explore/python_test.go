@@ -5,6 +5,7 @@ package explore_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -23,10 +24,11 @@ const root = "../../.."
 
 // example is a worked example of examples/bmc that needs no families: the
 // name of its diagram in testdata, its checks module, and the bound on the
-// states.
+// states; and whether its checks module declares SYMMETRIC.
 type example struct {
 	diagram, checks string
 	maxStates       int
+	symmetric       bool
 }
 
 var examples = map[string]example{
@@ -40,9 +42,9 @@ var examples = map[string]example{
 	"vending_stock_ja":     {diagram: "vending_stock_ja_formal", checks: "examples/bmc/vending_stock_ja_formal_defs.py", maxStates: 3000},
 	"user":                 {diagram: "user_formal", checks: "examples/bmc/vending_machine_formal_defs.py"},
 	"user_vending_machine": {diagram: "user_vending_machine_formal", checks: "examples/bmc/vending_machine_formal_defs.py"},
-	"attempts":             {diagram: "ATTEMPTS", checks: "examples/bmc/attempts/checks.py"},
+	"attempts":             {diagram: "ATTEMPTS", checks: "examples/bmc/attempts/checks.py", symmetric: true},
 	"fields":               {diagram: "FIELDS", checks: "csdf/bmc/explore/testdata/fields/fields_checks.py"},
-	"members":              {diagram: "MEMBERS", checks: "examples/bmc/promote/members_checks.py"},
+	"members":              {diagram: "MEMBERS", checks: "examples/bmc/promote/members_checks.py", symmetric: true},
 	"modes":                {diagram: "MODES", checks: "examples/bmc/promote/modes_checks.py"},
 	"receipts":             {diagram: "RECEIPTS", checks: "examples/bmc/promote/receipts_checks.py", maxStates: 3000},
 	"waits":                {diagram: "WAITS", checks: "csdf/bmc/explore/testdata/waits/waits_checks.py"},
@@ -260,8 +262,9 @@ func encoded(v *value.Value) any {
 }
 
 // goOutcome is what explore.Run reports of the diagram, with the options
-// opts but the bound, which ex gives.
-func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options) outcome {
+// opts but the bound, which ex gives, and with symmetry reduction asking
+// the reference glue when symmetric.
+func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options, symmetric bool) outcome {
 	t.Helper()
 	m, err := explore.Load(diagram)
 	if err != nil {
@@ -273,6 +276,9 @@ func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options) o
 		t.Fatal(err)
 	}
 	opts.MaxStates = ex.bound()
+	if symmetric {
+		opts.Symmetry = &explore.Symmetry{TellsApart: side.Symmetric, ModuleTellsApart: side.ModuleSymmetric, EnvironmentTellsApart: explore.ReadsNoBody}
+	}
 	r, err := explore.Run(m, checks, explore.Cached(side), opts)
 	if err != nil {
 		t.Fatal(err)
@@ -316,7 +322,7 @@ func TestRunFindsWhatCsdfbmcFinds(t *testing.T) {
 			want := pythonOutcome(t, diagram, ex)
 
 			// Execute
-			got := goOutcome(t, diagram, ex, explore.Options{})
+			got := goOutcome(t, diagram, ex, explore.Options{}, false)
 
 			// Assert
 			t.Logf("%d states, %d deadlocks, %d violations, %d empty posts", got.States, len(got.Deadlocks), len(got.Violations), got.EmptyPosts)
@@ -356,7 +362,7 @@ func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {
 				want := pythonOutcome(t, diagram, ex, flags...)
 
 				// Execute
-				got := goOutcome(t, diagram, ex, opts)
+				got := goOutcome(t, diagram, ex, opts, false)
 
 				// Assert
 				t.Logf("%d states, left out %v", got.States, got.LeftOut)
@@ -365,5 +371,80 @@ func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// symmetries are the reductions with symmetry both walks take, by
+// csdfbmc's arguments, of the examples that declare SYMMETRIC.
+var symmetries = map[string]struct {
+	flags []string
+	opts  explore.Options
+}{
+	"symmetry":          {flags: []string{"--symmetry"}, opts: explore.Options{}},
+	"cone por symmetry": {flags: []string{"--cone", "--por", "--symmetry"}, opts: explore.Options{Cone: true, POR: true}},
+}
+
+func TestRunFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
+	for name, ex := range examples {
+		if !ex.symmetric {
+			continue
+		}
+		for reduced, r := range symmetries {
+			t.Run(name+" "+reduced, func(t *testing.T) {
+				// Setup
+				python(t)
+				diagram := diagramJSON(t, ex.diagram)
+				want := pythonOutcome(t, diagram, ex, r.flags...)
+
+				// Execute
+				got := goOutcome(t, diagram, ex, r.opts, true)
+
+				// Assert
+				t.Logf("%d states, left out %v", got.States, got.LeftOut)
+				if d := cmp.Diff(want, got); d != "" {
+					t.Errorf("(-csdfbmc +explore):\n%s", d)
+				}
+			})
+		}
+	}
+}
+
+func TestRunRefusesSymmetryAsCsdfbmcRefusesIt(t *testing.T) {
+	for name, ex := range examples {
+		if ex.symmetric {
+			continue
+		}
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			path := filepath.Join(t.TempDir(), "diagram.json")
+			diagram := diagramJSON(t, ex.diagram)
+			if err := os.WriteFile(path, diagram, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command(python(t), "-E", "-s", "-B", "-m", "csdfbmc", path, ex.checks, "--evaluator-module", "csdfbmc.python_glue "+ex.checks, "--symmetry")
+			cmd.Dir = root
+			var stderr bytes.Buffer
+			cmd.Stderr = &stderr
+			_ = cmd.Run()
+			m, err := explore.Load(diagram)
+			if err != nil {
+				t.Fatal(err)
+			}
+			side := sideProcess(t, ex.checks)
+			checks, err := side.Checks()
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			_, err = explore.Run(m, checks, explore.Cached(side), explore.Options{MaxStates: ex.bound(),
+				Symmetry: &explore.Symmetry{TellsApart: side.Symmetric, ModuleTellsApart: side.ModuleSymmetric, EnvironmentTellsApart: explore.ReadsNoBody}})
+
+			// Assert
+			var se *explore.SymmetryError
+			if !errors.As(err, &se) || "csdfbmc: "+se.Why+"\n" != stderr.String() {
+				t.Errorf("explore refused with %v, csdfbmc with %q", err, stderr.String())
+			}
+		})
 	}
 }

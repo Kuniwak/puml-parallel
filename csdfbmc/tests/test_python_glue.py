@@ -105,11 +105,18 @@ class PythonGlueAtomTest(unittest.TestCase):
             "an ID looked up": (atom(["", " in ", ""], [0, 1], [False, False]), [1], True, None),
             "an ID compared with a constant": (atom(["", " == 'a1'"], [0], [False]), [], False, "'a1'"),
             "an ID ordered": (atom(["", " < ", "['x']"], [0, 1], [False, False]), [1], False, "argument 0 is ordered"),
+            "a field holding an ID ordered": (atom(["", "['o'] < 3"], [0], [False]), [], False, "argument 0 is ordered",
+                                              {"fields": ["o"], "scalars": []}),
+            "a field holding a number ordered": (atom(["", "['n'] < 3"], [0], [False]), [], True, None, {"fields": ["o"], "scalars": []}),
+            "any field ordered when none is said to hold no ID": (atom(["", "['n'] < 3"], [0], [False]), [], False, "argument 0 is ordered"),
+            "the length of an ID": (atom(["len(", ") < 3"], [0], [False]), [], False, "spelling"),
+            "the length of a set of IDs": (atom(["len(", ") < 3"], [0], [False]), [], True, None, {"scalars": []}),
+            "an ID plus one": (atom(["", " + 1 == 2"], [0], [False]), [], False, "computed"),
         }
-        for name, (a, maps, symmetric, said) in tests.items():
+        for name, (a, maps, symmetric, said, *holding) in tests.items():
             with self.subTest(name):
                 # Setup
-                request = {"op": "symmetric", "atom": a, "params": [0], "maps": maps, "groups": [["a1", "a2"]]}
+                request = {"op": "symmetric", "atom": a, "params": [0], "maps": maps, "groups": [["a1", "a2"]], **(holding[0] if holding else {})}
 
                 # Execute
                 answer = self.handle(request)

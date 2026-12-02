@@ -26,6 +26,15 @@ supports it:
   ...], "groups": [[ID, ...], ...]} -> {"symmetric": true}, or {"symmetric":
   false, "why": MESSAGE}: whether the atom tells apart two IDs of a group,
   which the arguments params range over and the arguments maps are keyed by.
+  Optional fields say more of what may hold an ID: "fields": [NAME, ...],
+  the fields of a record or an instance that may; "scalar_fields": [NAME,
+  ...], those of them that may be an ID itself rather than a collection or
+  a record holding one; "valued": [INDEX, ...], the maps whose values may;
+  "records": [INDEX, ...], those of them whose values are records or
+  collections, never an ID itself; "scalars": [INDEX, ...], the params
+  that may be an ID itself. A field left out is taken at its safe side:
+  every field, every field an ID, every map valued, no map of records,
+  every param an ID.
 
 Another is optional, for input functions (docs/NEXT_STATE_FUNCTIONS.md,
 Input functions), which carry no atom:
@@ -55,7 +64,7 @@ without walking any state (csdflint, given a glue):
   {"ok": false, "why": MESSAGE}: whether the atom is one of the glue's
   language in that role, as far as the glue can tell without values.
 
-Five more are optional, for a walk run outside Python, which asks the
+Six more are optional, for a walk run outside Python, which asks the
 checks module (csdfbmc.checks) with the same requests either way: over the
 glue's session, when the glue is started with the checks module
 (csdfbmc.serve --checks CHECKS MODULE), or over a session of a process of
@@ -101,6 +110,14 @@ nothing observed.
 - {"op": "invariants", "envs": [BINDING, ...]} -> {"results": [[NAME, ...],
   ...]}: per binding of a state, the invariants it breaks among those whose
   every name it binds, in order.
+- {"op": "module_symmetric", "names": [NAME, ...], "maps": [NAME, ...],
+  "groups": [[ID, ...], ...]} -> {"symmetric": true}, or {"symmetric":
+  false, "why": MESSAGE}: whether the checks module tells apart two IDs of
+  a group, which the names range over and the maps are keyed by, with
+  "fields", "scalar_fields", "valued", "records" and "scalars" as for
+  symmetric, of names, as
+  --symmetry reads its source (csdfbmc.symmetry.module_tells_apart); a
+  module given no source is an error.
 
 What an atom reads is its holes, which the tools know themselves, so the
 protocol asks nothing about it. Which atoms are functions of the environment
@@ -299,10 +316,10 @@ def answer_from_wire(request: dict, answer: dict) -> dict:
 # answer, with the checker's values in place of their encoding.
 Handle = Callable[[dict], dict]
 
-AtomSymmetric = Callable[[dict, list[int], list[int], list[list[str]]], "str | None"]
+AtomSymmetric = Callable[[dict, list[int], list[int], list[list[str]], dict], "str | None"]
 
 
-def NO_SYMMETRIC(atom: dict, params: list[int], maps: list[int], groups: list[list[str]]) -> str | None:
+def NO_SYMMETRIC(atom: dict, params: list[int], maps: list[int], groups: list[list[str]], holding: dict) -> str | None:
     """The symmetric of a glue that does not answer it: atom_handler leaves it
     out of hello's supports and refuses the request."""
     raise EvaluatorError("this glue does not answer symmetric")
@@ -407,7 +424,8 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
         return checked
 
     def symmetric_request(r: dict) -> dict:
-        why = symmetric(field(r, "atom"), field(r, "params"), field(r, "maps"), field(r, "groups"))
+        why = symmetric(field(r, "atom"), field(r, "params"), field(r, "maps"), field(r, "groups"),
+                        {k: r[k] for k in HOLDING if k in r})
         return {"symmetric": True} if why is None else {"symmetric": False, "why": why}
 
     def lint_request(r: dict) -> dict:
@@ -565,6 +583,12 @@ def module_handle(name: str, args: list[str]) -> Handle:
     return module.evaluator(args)
 
 
+# The optional fields of a symmetric or module_symmetric request that say
+# what may hold an ID: the fields that may, the maps whose values may, and
+# the params (or names) that may be an ID itself.
+HOLDING = ("fields", "scalar_fields", "valued", "records", "scalars")
+
+
 class ClientLike(Protocol):
     """What the checker needs of a glue: Client, and the decorators that
     wrap one."""
@@ -573,7 +597,7 @@ class ClientLike(Protocol):
 
     def guard(self, atom: dict, values: list[list]) -> list[bool]: ...
     def post(self, atom: dict, values: list[list]) -> list[list[list]]: ...
-    def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]]) -> str | None: ...
+    def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]], holding: dict) -> str | None: ...
     def inputs(self, function: str, values: list[list]) -> list[list[list]]: ...
     def close(self) -> None: ...
 
@@ -649,10 +673,10 @@ class Client:
             raise self._malformed({"op": "post", "atom": atom}, results, "a post is a list of lists of values per list of values")
         return results
 
-    def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]]) -> str | None:
+    def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]], holding: dict) -> str | None:
         """How the atom tells two IDs of a group apart, or None when it does
         not; params and maps are indices of its arguments."""
-        request = {"op": "symmetric", "atom": atom, "params": params, "maps": maps, "groups": groups}
+        request = {"op": "symmetric", "atom": atom, "params": params, "maps": maps, "groups": groups, **holding}
         if "symmetric" not in self.supports:
             raise EvaluatorError(f"the {self.language} glue does not answer symmetric, which was asked of the atom {shown_atom(atom)}")
         answer = self._request(request)
@@ -786,8 +810,8 @@ class Validating:
                                          f"which does not give {want} value after the step, one per primed argument")
         return results
 
-    def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]]) -> str | None:
-        return self.inner.symmetric(atom, params, maps, groups)
+    def symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]], holding: dict) -> str | None:
+        return self.inner.symmetric(atom, params, maps, groups, holding)
 
     def inputs(self, function: str, values: list[list]) -> list[list[list]]:
         return self.inner.inputs(function, values)

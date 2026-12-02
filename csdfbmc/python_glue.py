@@ -34,7 +34,7 @@ import re
 from dataclasses import dataclass
 from typing import Callable
 
-from csdfbmc.formal import FORMAL_GLOBALS, free_names, tells_apart
+from csdfbmc.formal import FORMAL_GLOBALS, definitions, free_names, tells_apart
 from csdfbmc import csdfbuiltin, python_markers as markers
 from csdfbmc.protocol import Rendering, atom_handler, atom_text
 from csdfbmc.checks import PurityError, check_pure
@@ -56,12 +56,17 @@ class Glue:
         # walks with.
         given = {"at": at, "type_values": type_values}
         self.globals = dict(FORMAL_GLOBALS, **given)
+        trees = []
         for path in defs:
             loaded = _load_defs(path, given)
             if markers.PACKAGE in loaded:
                 raise ValueError(f"{path} binds {markers.PACKAGE}, the marker package's name, which no definition may bind")
             self.globals.update(loaded)
+            with open(path, encoding="utf-8") as f:
+                trees.append(ast.parse(f.read(), filename=path))
         self.globals[markers.PACKAGE] = csdfbuiltin
+        # The definitions, which the symmetric request reads.
+        self.defs = definitions(trees)
         self._compiled: dict[str, object] = {}
 
     def _eval(self, source: str, binding: dict):
@@ -78,12 +83,19 @@ class Glue:
             raise ValueError(f"the atom has {len(names)} arguments, but was given {len(values)} values")
         return bool(self._eval(source, dict(zip(names, values))))
 
-    def atom_symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]]) -> str | None:
+    def atom_symmetric(self, atom: dict, params: list[int], maps: list[int], groups: list[list[str]],
+                       holding: dict) -> str | None:
         """How the atom tells two IDs of a group apart, its arguments params
-        ranging over them and maps keyed by them, or None."""
+        ranging over them and maps keyed by them, holding saying more of
+        what may hold one (the protocol's symmetric request), or None."""
         source, names = _atom_source(atom)
+
+        def named(key):
+            return None if key not in holding else {names[i] for i in holding[key]}
         found = tells_apart(ast.parse(source, mode="eval"), {names[i] for i in params}, {names[i] for i in maps},
-                            [frozenset(g) for g in groups])
+                            [frozenset(g) for g in groups], self.defs, fields=holding.get("fields"),
+                            valued=named("valued"), scalars=named("scalars"), scalar_fields=holding.get("scalar_fields"),
+                            records=named("records"))
         if found is None:
             return None
         return re.sub(rf"{_HOLE}(\d+)", r"argument \1", found[1]) + ", so the IDs are not interchangeable"

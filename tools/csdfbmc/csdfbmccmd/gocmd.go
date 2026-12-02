@@ -25,8 +25,8 @@ Experimental. Compiles the atoms of the diagram, written in Go
 (docs/GO_GLUE.md), the definitions (package defs) and the checks module
 (package module) with the walk into one executable, or finds it already
 built, and runs it on the diagram with the checker options it takes:
---max-states N, --env NAME=true|false, --all, --json, --cone, --por
-and --stats.
+--max-states N, --env NAME=true|false, --all, --json, --cone, --por,
+--symmetry and --stats.
 With next, it answers what csdfbmc next answers, taking
 (--initial | --state JSON --edge N) and --env NAME=true|false.
 

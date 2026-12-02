@@ -425,6 +425,37 @@ result:
 
 Q1 and Q3 follow from P2 without asking a glue.
 
+Q2 is asked of a glue for its atoms, and answered by reading their source
+(csdfbmc.formal.tells_apart for Python, gosymmetry.TellsApart for Go,
+which agree), as a scalarset is: what may hold an ID admits equality,
+membership, use as a map key, and being passed and built into a
+collection; anything else tells the IDs apart: naming one as a constant,
+ordering, arithmetic (set algebra and concatenation of collections keep
+the IDs), reading by its spelling, code or hash (len of an ID itself,
+`in` or indexing or iterating an ID itself), and giving it to a function
+the glue cannot read.
+
+What may hold an ID is told from the types: the checker computes from
+TYPES (the values of a record, the parts of an on_demand_record, the value
+type V of a map declared K ⇸ V, the types of the families' fields) which
+fields may hold an ID and which of them may be one itself, which maps'
+values may hold one and which of them are records, and which arguments
+may be an ID itself rather than a collection or a record of them, and
+sends them with the request; what it cannot tell is taken to hold one,
+and to be one. A field read by its name, or a value a map holds, may then
+hold an ID only as the table says, so ordering a number field of a record
+that also holds an ID, or asking whether a record or a set of IDs has a
+key, keeps the clause invariant. A refusal names the expression that
+tells the IDs apart and why what it reads may hold an ID.
+
+A call of a definition holds an ID when what it returns may, given what
+its arguments may hold, and its body is read by the same rules, a
+recursion to a fixed point; so ordering what a definition computes of an
+ID, a count, keeps the clause invariant, by induction on the calls. A
+function of the environment the checks module gives by a body is read the
+same way, its arguments holding what their terms may; one given otherwise
+is tried on every value of its arguments' types.
+
 Q5, Q6 and the drawing of values from a map (`@in(t, m)`, or an ∃ whose body
 starts with `@in(j, m)`, m a term over the state that may apply
 environment functions) rest on one precondition: a clause, a glue's

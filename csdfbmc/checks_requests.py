@@ -10,6 +10,8 @@ from csdfbmc.checks import Checks, broken_invariants, ghosts_after, reads
 from csdfbmc.environment import over
 from csdfbmc.meaning import applied_value
 from csdfbmc.protocol import PROTOCOL, Handle, MalformedRequest, field, request_handler
+from csdfbmc.protocol import HOLDING
+from csdfbmc.symmetry import module_tells_apart
 from csdfbmc.values import OnDemandRecord, Sample, beyond_samples, freeze, listable, record_parts, samples_in
 
 def domain(values: Iterable) -> dict:
@@ -84,12 +86,18 @@ def checks_handle(checks: Checks) -> Handle:
                 raise MalformedRequest(f"binding {i} of ghosts binds no {', '.join(map(repr, missing))}")
         return {"results": [list(ghosts_after(checks, event, env)) for env in envs]}
 
+    def module_symmetric(r: dict) -> dict:
+        why = module_tells_apart(checks, set(field(r, "names")), set(field(r, "maps")), [frozenset(g) for g in field(r, "groups")],
+                                 {k: r[k] for k in HOLDING if k in r})
+        return {"symmetric": True} if why is None else {"symmetric": False, "why": why}
+
     requests = {
         "checks": lambda r: describe(checks),
         "decide": lambda r: {"results": [decide(field(r, "function"), tuple(vs)) for vs in field(r, "values")]},
         "apply": lambda r: {"results": [applied_value(checks.environment, field(r, "function"), tuple(vs)) for vs in field(r, "values")]},
         "ghosts": ghosts,
         "invariants": lambda r: {"results": [broken_invariants(checks, env) for env in field(r, "envs")]},
+        "module_symmetric": module_symmetric,
     }
     return request_handler(None, requests, list(requests),
                            lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r} about the checks module"}, {})

@@ -15,6 +15,8 @@ type fakeSide struct {
 	apply      func(fn string, vs []*value.Value) *value.Value
 	ghosts     func(event string, env glue.Binding) []*value.Value
 	invariants func(env glue.Binding) []string
+	symmetric  func(atom clause.AtomWire, params, maps []int) string // nil for a side that does not answer symmetric
+	module     func(names, maps []string) string                     // nil for a side that does not answer module_symmetric
 	inputs     func(fn string, vs []*value.Value) [][]*value.Value
 	onAsk      func(n int) // told the number of lists of values of each request, when given
 }

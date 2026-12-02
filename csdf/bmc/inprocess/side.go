@@ -58,6 +58,18 @@ func (e *MissingAtomError) Error() string {
 	return fmt.Sprintf("the %s atom %q is none of the atoms compiled", e.Role, e.Key)
 }
 
+// Source is a file of the checks module or of the definitions: its path,
+// as a message names it, and its text.
+type Source struct{ Path, Text string }
+
+// Module is the checks module of a compiled Go glue: its tables, and its
+// files and those of the definitions, which symmetry reduction reads.
+type Module struct {
+	Checks  checks.Module
+	Sources []Source
+	Defs    []Source
+}
+
 // MissingInputError is an input function a Side was asked about that its
 // table has not.
 type MissingInputError struct{ Function string }

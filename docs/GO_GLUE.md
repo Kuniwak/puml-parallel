@@ -406,9 +406,52 @@ language.
 
 ### SYMMETRIC
 
-`Symmetric` lists the types whose values symmetry reduction may rename.
-A walk with the Go glue refuses symmetry reduction, whatever `Symmetric`
-lists; it comes with the symmetry of the Go checker.
+`Symmetric` lists the types whose values symmetry reduction (`--symmetry`)
+may rename, as `SYMMETRIC` does for csdfbmc.symmetry. The walk refuses the
+declaration as csdfbmc does when anything could tell two IDs apart, and
+asks the Go glue what only the language can answer (the protocol's
+`symmetric` and `module_symmetric`): it reads the atom, and every file of
+the checks module, as Go, with the definitions, as csdfbmc.formal.tells_apart
+reads Python (`gosymmetry.TellsApart`; its tests judge the same expressions
+in both languages and check that the two readers agree). What may hold an
+ID is an argument that may, a name the module reads (`b["x"]`) that may, a
+map an ID indexes, an element of what may, a field (`Field(r, "x")`) the
+walk's table of fields says may (an ID itself, or a collection or a
+record holding one), a value of a map (`Index(m, k)`, `Values(m)`) whose
+values the table says may (IDs, or records holding them), and what csdf/bmc/spec
+builds of them (`Tup`, `Keys`, `Each`, ...). What may hold an ID admits
+`Eq`, `Ne`, `In`, use as a key, and being passed and built into a
+collection; anything else tells the IDs apart:
+
+- a string constant naming an ID, a string literal or `Str` or `String`
+  of one, tells them apart, unless it is an argument of `Tup`, `SetOf` or
+  `Listed`, or an element of a composite literal, listing every ID of its
+  group, as a domain does (`checks.Listed(Str("a"), Str("b"))`);
+- so does what may hold an ID ordered by `Lt`, `Le`, `Gt`, `Ge` or `Cmp`,
+  by `<`, `<=`, `>`, `>=`, or by `Sort`, `Sorted`, `Min` or `Max`;
+- computed with: `Mul`, `Div`, `FloorDiv`, `Mod`, `Neg`, Go's operators,
+  and `Add` or `Sub` of an ID itself (of collections, they keep the IDs);
+- read by what tells an ID by its spelling, code or hash: `Text`, a
+  `string` conversion, the methods `Str`, `String`, `Hash`, `Float64` or
+  `BigInt`, a function of `fmt`, `strconv` or `strings`; or `Len`, `In`,
+  indexing or iterating of an ID itself;
+- or given to a function that is neither a definition nor one of
+  csdf/bmc/spec that keeps the IDs.
+
+A call of a definition of package defs, or of a function of the checks
+module, gives what may hold an ID when what it returns may, given which of
+its arguments may; its body is read by the same rules, a recursion to a
+fixed point, and tells the IDs apart when it does. So
+`Min(Tup(Field(r, "n"), Spare(m, k)))` orders a count `Spare` computes,
+not an ID. `Len`, `Sum`, `Abs`, `Count` and the like give no ID.
+
+A function `Environment` gives as `checks.Decide` or `checks.Apply` of a
+function literal, or of a function of the definitions or the module, is
+read by the same rules (`inprocess.Parsed.EnvironmentTellsApart`,
+`gosymmetry.FuncTellsApart`), its arguments `args[i]` holding what the
+terms the atom passes may; a function given otherwise is checked by
+trying it on every value of its arguments' types, as csdfbmc tries a
+Python function it cannot read.
 
 
 Compilation
@@ -441,6 +484,7 @@ compiler writes a directory of two parts:
     defs/*.go         the definitions, each from a //line directive naming its file
     defs/csdf_atoms.go  one function per atom, and the table of them
     module/*.go       the checks module, each from a //line directive naming its file
+    module/csdf_sources.go  CsdfSources and CsdfDefsSources, the files of the checks module and of the definitions, which symmetry reduction reads
     main.go           the entry of the executable
 ```
 
@@ -479,8 +523,9 @@ arguments (`inprocess.Allowed`), for an input function its valuations
 back as an error naming the atom, or the input function, and its source
 position.
 
-`main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table and
-`module.Module()`, which reads the arguments and prints what
+`main.go` calls `gocheck.Main` of csdf/bmc/gocheck with the table,
+an `inprocess.Module` of `module.Module()`, `module.CsdfSources()` and `module.CsdfDefsSources()`,
+which reads the arguments and prints what
 `inprocess.Walk` found. `inprocess.Walk` walks by `explore.Run` with
 `module.Glue()`, the
 `glue.Checks` the protocol's `checks` answer would give, and the
@@ -495,6 +540,10 @@ position.
 | `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
 | `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |
 | `Inputs(function, values)` | the input adapter of the function's name, of each list of values |
+
+With `--symmetry`, the walk asks `inprocess.Parsed.AtomTellsApart` (of `inprocess.Module.Parse`, which parses the files once) of the atoms
+and `inprocess.Parsed.TellsApart` of the files of the checks module (SYMMETRIC
+above), as `explore.Symmetry`.
 
 An atom with no entry in its table is an error
 (`inprocess.MissingAtomError`), as is an input function
@@ -537,11 +586,11 @@ looks built. `compile.Builder.Build` gives the executable's path.
 The executable takes the arguments of csdfbmc it supports:
 
 ```
-csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--stats]
+csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--symmetry] [--stats]
 ```
 
-and walks with the compiled side, reduced by `--cone` and `--por` as
-csdfbmc reduces it. It prints the states, the reductions, the variables
+and walks with the compiled side, reduced by `--cone`, `--por` and
+`--symmetry` as csdfbmc reduces it. It prints the states, the reductions, the variables
 the cone of influence leaves out, the deadlocks, the states the bound was
 reached at and the broken invariants as csdfbmc prints them, one per
 shape with a count, or each with `--all`, and with `--stats` what each

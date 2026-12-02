@@ -140,7 +140,7 @@ class ClientTest(unittest.TestCase):
                 ({"hello": HELLO, "post": {"results": [[3]]}}, lambda c: c.post(NEXT, [[2]]), "a post is a list of lists"),
             "an error answer": ({"hello": HELLO, "guard": {"error": "boom"}}, lambda c: c.guard(GREATER, [[1, 2]]), "boom"),
             "symmetric of a glue that does not answer it":
-                ({"hello": HELLO}, lambda c: c.symmetric(GREATER, [0], [], [["a1", "a2"]]), "does not answer symmetric"),
+                ({"hello": HELLO}, lambda c: c.symmetric(GREATER, [0], [], [["a1", "a2"]], {}), "does not answer symmetric"),
             "inputs of a glue that does not answer it":
                 ({"hello": HELLO}, lambda c: c.inputs("Jobs", [[1]]), "the fake glue does not answer inputs, which the input function Jobs needs"),
             "inputs that are not lists of valuations":

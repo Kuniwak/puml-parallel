@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/inprocess"
 )
 
@@ -16,7 +15,7 @@ func TestMainRefusesWhatItCannotWalk(t *testing.T) {
 		want string
 	}{
 		"no diagram":           {args: nil, want: "csdfbmc: give the diagram"},
-		"an option it lacks":   {args: []string{"d.json", "--symmetry"}, want: "-symmetry"},
+		"an option it lacks":   {args: []string{"d.json", "--avoid", "e"}, want: "-avoid"},
 		"a malformed --env":    {args: []string{"d.json", "--env", "x"}, want: "NAME=true|false"},
 		"two diagrams":         {args: []string{"a.json", "b.json"}, want: "b.json"},
 		"a diagram not there":  {args: []string{"/no/such/diagram.json"}, want: "/no/such/diagram.json"},
@@ -28,7 +27,7 @@ func TestMainRefusesWhatItCannotWalk(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 
 			// Execute
-			status := Main(tc.args, &stdout, &stderr, inprocess.Atoms{}, checks.Module{})
+			status := Main(tc.args, &stdout, &stderr, inprocess.Atoms{}, inprocess.Module{})
 
 			// Assert
 			if status != 2 || !strings.Contains(stderr.String(), tc.want) {
@@ -47,6 +46,7 @@ func TestParseTakesTheReductionsInCsdfbmcsOrder(t *testing.T) {
 		"the cone":               {args: []string{"d.json", "--cone"}, want: []string{"cone"}},
 		"por":                    {args: []string{"d.json", "--por"}, want: []string{"por"}},
 		"both, either way round": {args: []string{"--por", "d.json", "--cone"}, want: []string{"cone", "por"}},
+		"all three":              {args: []string{"--symmetry", "--por", "d.json", "--cone"}, want: []string{"cone", "por", "symmetry"}},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

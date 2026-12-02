@@ -490,3 +490,82 @@ func TestDecideAndApplyAskWhatEnvironmentGivesEachFunction(t *testing.T) {
 		t.Errorf("want 6, got %v", doubled)
 	}
 }
+
+func TestSymmetricAsksTheGlueWhetherAnAtomTellsTheIDsApart(t *testing.T) {
+	type testCase struct {
+		Glue    func(t *testing.T) *exec.Cmd
+		Atom    string
+		WantWhy string
+		WantErr string
+	}
+	testCases := map[string]testCase{
+		"an atom comparing IDs":  {Glue: pythonGlue, Atom: "$i == $j"},
+		"an atom ordering an ID": {Glue: pythonGlue, Atom: "$i < $j", WantWhy: "argument 0 is ordered by argument 0 < argument 1; argument 0 may be an ID, as nothing says not, so the IDs are not interchangeable"},
+		"a glue that does not answer symmetric": {Glue: func(t *testing.T) *exec.Cmd { return checksServe(t, "examples/bmc/attempts/checks.py") },
+			Atom: "$i == $j", WantErr: "glue.Client.Symmetric: the glue, which names no language, does not answer symmetric"},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			c, err := glue.Start(tc.Glue(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+
+			// Execute
+			why, err := c.Symmetric(wire(t, tc.Atom), []int{0, 1}, []int{}, glue.Holding[int]{}, [][]string{{"a", "b"}})
+
+			// Assert
+			gotErr := ""
+			if err != nil {
+				gotErr = err.Error()
+			}
+			if why != tc.WantWhy || gotErr != tc.WantErr {
+				t.Errorf("got (%q, %q), want (%q, %q)", why, gotErr, tc.WantWhy, tc.WantErr)
+			}
+		})
+	}
+}
+
+func TestModuleSymmetricAsksTheChecksModuleWhetherItTellsTheIDsApart(t *testing.T) {
+	type testCase struct {
+		Source  string
+		WantWhy string // after the path of the module
+	}
+	testCases := map[string]testCase{
+		"a module counting IDs":   {Source: "TYPES = {\"ID\": [\"a\", \"b\"]}\nSYMMETRIC = [\"ID\"]\nINVARIANTS = {\"few\": lambda ids: len(ids) < 2}\n"},
+		"a module ordering an ID": {Source: "TYPES = {\"ID\": [\"a\", \"b\"]}\nSYMMETRIC = [\"ID\"]\nINVARIANTS = {\"low\": lambda ids: ids < 'c'}\n", WantWhy: ":3: ids is ordered by ids < 'c'; ids may hold an ID, so the IDs are not interchangeable"},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			checks := filepath.Join(t.TempDir(), "checks.py")
+			if err := os.WriteFile(checks, []byte(tc.Source), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			c, err := glue.Start(checksServe(t, checks))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+
+			// Execute
+			why, err := c.ModuleSymmetric([]string{"ids"}, []string{}, glue.Holding[string]{Scalars: []string{}}, [][]string{{"a", "b"}})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := ""
+			if tc.WantWhy != "" {
+				want = checks + tc.WantWhy
+			}
+			if why != want {
+				t.Errorf("got %q, want %q", why, want)
+			}
+		})
+	}
+}

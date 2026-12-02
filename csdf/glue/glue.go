@@ -136,6 +136,108 @@ func (c *Client) Lint(atom clause.AtomWire, role string) (string, error) {
 	return answer.Why, nil
 }
 
+// Holding is what the symmetric and module_symmetric requests say of what
+// may hold an ID besides the params and the maps: Fields, the fields that
+// may; ScalarFields, those of them that may be an ID itself; Valued, the
+// maps whose values may; Records, those of them whose values are records
+// or collections, never an ID itself; Scalars, the params that may be an
+// ID itself, not a collection or a record holding one. An argument is
+// named by its index (int) or its name (string); a nil list is left out
+// of the request, which the glue takes at its safe side: every field,
+// every field an ID, every map valued, no map of records, every param an
+// ID.
+type Holding[A comparable] struct {
+	Fields       []string
+	ScalarFields []string
+	Valued       []A
+	Records      []A
+	Scalars      []A
+}
+
+// into adds h to request.
+func (h Holding[A]) into(request map[string]any) map[string]any {
+	if h.Fields != nil {
+		request["fields"] = h.Fields
+	}
+	if h.ScalarFields != nil {
+		request["scalar_fields"] = h.ScalarFields
+	}
+	if h.Valued != nil {
+		request["valued"] = h.Valued
+	}
+	if h.Records != nil {
+		request["records"] = h.Records
+	}
+	if h.Scalars != nil {
+		request["scalars"] = h.Scalars
+	}
+	return request
+}
+
+// Symmetric returns how atom tells apart two IDs of a group of groups,
+// which its arguments params range over and its arguments maps are keyed
+// by, h saying more of what may hold one, or "" when it does not; an
+// error is a glue whose hello does not list symmetric, or that answered
+// with one.
+func (c *Client) Symmetric(atom clause.AtomWire, params, maps []int, h Holding[int], groups [][]string) (string, error) {
+	if !c.Supports("symmetric") {
+		return "", fmt.Errorf("glue.Client.Symmetric: %s does not answer symmetric", c.named())
+	}
+	why, err := c.symmetric(h.into(map[string]any{"op": "symmetric", "atom": atom, "params": params, "maps": maps, "groups": groups}))
+	if err != nil {
+		return "", fmt.Errorf("glue.Client.Symmetric: %w", err)
+	}
+	return why, nil
+}
+
+// ModuleSymmetric returns how the checks module tells apart two IDs of a
+// group of groups, which names range over and maps are keyed by, h saying
+// more of what may hold one, or "" when it does not; an error is a glue
+// whose hello does not list module_symmetric, or that answered with one.
+func (c *Client) ModuleSymmetric(names, maps []string, h Holding[string], groups [][]string) (string, error) {
+	if !c.Supports("module_symmetric") {
+		return "", fmt.Errorf("glue.Client.ModuleSymmetric: %s does not answer module_symmetric", c.named())
+	}
+	why, err := c.symmetric(h.into(map[string]any{"op": "module_symmetric", "names": names, "maps": maps, "groups": groups}))
+	if err != nil {
+		return "", fmt.Errorf("glue.Client.ModuleSymmetric: %w", err)
+	}
+	return why, nil
+}
+
+// named is the glue as a message names it: by its language, if it names
+// one.
+func (c *Client) named() string {
+	if c.language == "" {
+		return "the glue, which names no language,"
+	}
+	return "the " + c.language + " glue"
+}
+
+// symmetric is the answer to request, symmetric or module_symmetric: ""
+// when it is symmetric, or why not.
+func (c *Client) symmetric(request map[string]any) (string, error) {
+	var answer struct {
+		Symmetric *bool   `json:"symmetric"`
+		Why       string  `json:"why"`
+		Error     *string `json:"error"`
+	}
+	if err := c.request(request, &answer); err != nil {
+		return "", err
+	}
+	switch {
+	case answer.Error != nil:
+		return "", fmt.Errorf("an error: %s", *answer.Error)
+	case answer.Symmetric == nil:
+		return "", fmt.Errorf("the answer to %s says neither symmetric nor an error", request["op"])
+	case *answer.Symmetric:
+		return "", nil
+	case answer.Why == "":
+		return "", fmt.Errorf("the answer to %s is not symmetric but says no why", request["op"])
+	}
+	return answer.Why, nil
+}
+
 // Close ends the glue's input, which ends the glue, reads what it still
 // writes, so that it is not left blocked on a full pipe, and waits for it;
 // an error is a glue that did not end well.

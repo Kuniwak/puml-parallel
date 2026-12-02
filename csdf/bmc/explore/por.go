@@ -97,11 +97,11 @@ func (po *partialOrder) independentOf(g string) map[string]map[int]string {
 
 // ample are the transitions to take from the state s: those of one
 // independent instance, or all of them. known says whether a state was met
-// already.
-func (po *partialOrder) ample(s value.State, ts []transition, known func(value.State) bool) []transition {
+// already; its error is ample's.
+func (po *partialOrder) ample(s value.State, ts []transition, known func(value.State) (bool, error)) ([]transition, error) {
 	independent := po.independentAt(s[0].Str())
 	if len(independent) == 0 {
-		return ts
+		return ts, nil
 	}
 	type group struct {
 		m   string
@@ -129,12 +129,31 @@ func (po *partialOrder) ample(s value.State, ts []transition, known func(value.S
 		if len(g.ts) == len(ts) {
 			break
 		}
-		if slices.ContainsFunc(g.ts, func(t transition) bool { return known(t.state) || t.state.Equal(s) }) {
+		met, err := anyMet(g.ts, s, known)
+		if err != nil {
+			return nil, err
+		}
+		if met {
 			continue
 		}
-		return g.ts
+		return g.ts, nil
 	}
-	return ts
+	return ts, nil
+}
+
+// anyMet says whether a transition of ts leads to s or to a state known
+// says was met.
+func anyMet(ts []transition, s value.State, known func(value.State) (bool, error)) (bool, error) {
+	for _, t := range ts {
+		if t.state.Equal(s) {
+			return true, nil
+		}
+		ok, err := known(t.state)
+		if err != nil || ok {
+			return ok, err
+		}
+	}
+	return false, nil
 }
 
 // frameOf is x when c is the frame @eq(x', x) of a variable, which keeps

@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/inprocess"
 )
 
@@ -28,7 +27,7 @@ func TestMainNextRefusesWhatItCannotRead(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 
 			// Execute
-			status := Main(tc.args, &stdout, &stderr, inprocess.Atoms{}, checks.Module{})
+			status := Main(tc.args, &stdout, &stderr, inprocess.Atoms{}, inprocess.Module{})
 
 			// Assert
 			if status != 2 || !strings.Contains(stderr.String(), tc.want) {
