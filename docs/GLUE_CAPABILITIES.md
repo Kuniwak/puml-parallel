@@ -4,9 +4,9 @@ Glue capabilities
 A glue gives the meaning of the atoms of one clause language
 (docs/CLAUSE_DESIGN.md, P8). A glue is partial: it provides one or more
 services and declares them, and the tools ask it only what it provides.
-The tools translate the structure of a clause (∧, ∃, the builtins)
-themselves; a glue handles atoms only, and a tool never parses an atom's
-text.
+The tools fix the meaning of the structure of a clause (∧ and the
+constructs) themselves; a glue spells and recognises the constructs
+(docs/NO_BUILTIN_SYNTAX.md), and a tool never parses an atom's text.
 
 The requests below extend the evaluator protocol 3 (csdfbmc/protocol.py):
 one JSON request per line, one JSON answer per line, ATOM and VALUE as
@@ -21,6 +21,7 @@ Services
 | `evaluation` | `guard`, `post`, optionally `lift`, `term` | Python (the reference), Go |
 | `display` | `display` | English and Japanese for Python atoms |
 | `proof` | `define` | Isabelle, Lean |
+| `rendering` | `render`, and `lift` of every marker | Python, Go; Japanese and English (natural language, no evaluation) |
 
 A glue declares the services it provides in the answer to hello:
 

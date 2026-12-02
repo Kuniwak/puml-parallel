@@ -10,6 +10,10 @@ mode and `-post-mode`, next-state functions, the join of input functions
 in a composition, their promotion, the Go walk and the Go glue, and the
 lint.
 
+The `@` spellings of the internal forms and next-state terms below are
+superseded by docs/NO_BUILTIN_SYNTAX.md: a glue renders and recognises
+them as markers; their meanings are unchanged.
+
 
 Context
 -------
