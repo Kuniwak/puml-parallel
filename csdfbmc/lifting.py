@@ -17,6 +17,7 @@ from typing import Callable
 
 from csdfbmc.model import Diagram
 from csdfbmc.protocol import Client, shown_atom
+from csdfbmc.values import freeze
 
 # The constructs a builtin of the same name gives, by their arguments.
 _BUILTINS = ("eq", "ne", "in", "notin", "update", "frame", "empty")
@@ -34,6 +35,105 @@ def lifted(doc: dict, client: Client) -> dict:
     if not renders:
         return doc
     return with_clauses(doc, _Lifter(client, language is not None).clause)
+
+
+def marked(doc: dict, client: Client) -> dict:
+    """doc with every builtin and ∃ of its clauses spelled as a marker atom
+    by client's render, recording client's language: what lifted reads
+    back as doc."""
+    if "rendering" not in client.provides:
+        raise ValueError(f"the {client.language} glue does not provide rendering, which spelling markers needs")
+    taken: set[str] = set()
+    with_clauses(doc, lambda clause, role: taken.update(_free_names(clause)) or clause)
+    return dict(with_clauses(doc, _Marker(client, taken).clause), language={"name": client.language, "version": client.markers})
+
+
+class _Marker:
+    def __init__(self, client: Client, taken: set[str]):
+        self.client = client
+        self.taken = taken
+
+    def clause(self, conjuncts: list, role: str) -> list:
+        return [c if c["kind"] == "atom" else self.marker(c, role) for c in conjuncts]
+
+    def marker(self, conjunct: dict, role: str) -> dict:
+        args: list = []
+        form = self.form(conjunct, args, [])
+        primed = [_is_primed(a) for a in args]
+        a = self.client.render(_with_primed(form, primed), role, primed)
+        return {"kind": "atom", "pieces": a["text"], "holes": a["holes"], "args": args, "text": a["text"], "primed": primed,
+                "function": atom_function(a["text"], a["holes"])}
+
+    def form(self, c: dict, args: list, names: list) -> dict:
+        """The FORM of the conjunct c, its terms the arguments args gathers,
+        names the names given the bound variables, innermost first."""
+        if c["kind"] == "atom":
+            return {"atom": {"text": c["text"], "holes": [_index(named(c["args"][h], names), args) for h in c["holes"]], "primed": []}}
+        if c["kind"] == "exists":
+            name = self.fresh()
+            body = [self.form(b, args, [name] + names) for b in c["body"]]
+            return {"exists": {"type": c["type"], "bound": _index({"kind": "free", "name": name}, args),
+                               "body": body[0] if len(body) == 1 else {"and": body}}}
+        op = c["op"]
+        if op == "inputs":
+            ins = [_index(named(t, names), args) for t in c["args"]]
+            return {"inputs": {"function": c["function"], "in": ins[:c["inputs"]], "fields": ins[c["inputs"]:]}}
+        terms = [{"value": freeze(t["value"])} if t["kind"] == "lit" else {"arg": _index(named(t, names), args)} for t in c["args"]]
+        if op == "at":
+            return {"at": terms + list(c.get("states") or [c["state"]])}
+        return {op: terms}
+
+    def fresh(self) -> str:
+        """A name no clause of the diagram reads, for a bound variable."""
+        n = len(self.taken)
+        while f"csdf_bound_{n}" in self.taken:
+            n += 1
+        self.taken.add(f"csdf_bound_{n}")
+        return f"csdf_bound_{n}"
+
+
+def named(t, names: list):
+    """t with each bound variable named by names, innermost first: the
+    inverse of bind."""
+    if isinstance(t, list):
+        return [named(e, names) for e in t]
+    if not isinstance(t, dict):
+        return t
+    if t.get("kind") == "bound":
+        return {"kind": "free", "name": names[t["index"]]}
+    return {k: named(v, names) for k, v in t.items()}
+
+
+def _free_names(x) -> set[str]:
+    if isinstance(x, list):
+        return set().union(*(_free_names(e) for e in x)) if x else set()
+    if not isinstance(x, dict):
+        return set()
+    found = {x["name"]} if x.get("kind") == "free" else set()
+    return found.union(*(_free_names(v) for v in x.values()))
+
+
+def _index(t: dict, args: list) -> int:
+    if t not in args:
+        args.append(t)
+    return args.index(t)
+
+
+def _is_primed(t: dict) -> bool:
+    while t["kind"] in ("index", "field"):
+        t = t["map"] if t["kind"] == "index" else t["of"]
+    return t["kind"] == "free" and t.get("primed", False)
+
+
+def _with_primed(form, primed: list):
+    """form with each atom in it over arguments primed as primed says."""
+    if isinstance(form, dict):
+        if set(form) == {"atom"}:
+            return {"atom": dict(form["atom"], primed=primed)}
+        return {k: _with_primed(v, primed) for k, v in form.items()}
+    if isinstance(form, list):
+        return [_with_primed(v, primed) for v in form]
+    return form
 
 
 def load(path: str, client: Client) -> Diagram:

@@ -3,10 +3,25 @@ through its glue's lift, into the tree the builtins give, and refuses a
 marker it cannot read so (docs/NO_BUILTIN_SYNTAX.md)."""
 import unittest
 
+from csdfbmc.lifting import lifted, marked, with_clauses
+from csdfbmc.protocol import NO_CLOSE, Client
+from csdfbmc.python_glue import evaluator
 from csdfbmc.tests import fixture
 from csdfbmc.tests.fixture import atom, bound, diagram, edge, eq, exists, lit
 
 PYTHON = {"name": "python", "version": "1"}
+
+
+def python_client() -> Client:
+    """A client of the reference glue, loaded in-process."""
+    return Client(evaluator([]), NO_CLOSE)
+
+
+def clauses(doc: dict) -> list:
+    """Every clause of doc, a list of its conjuncts."""
+    found = []
+    with_clauses(doc, lambda clause, role: found.append(clause) or clause)
+    return found
 
 # A counter down to zero, whose builtins are written by the tools' syntax.
 BUILTINS = diagram({"a": ["n"], "b": ["n"]}, "a", init_post=[eq("n'", lit(2))], edges=[
@@ -48,14 +63,11 @@ class LiftedTest(unittest.TestCase):
         for name, (text, want) in tests.items():
             with self.subTest(name):
                 # Setup
-                from csdfbmc.lifting import lifted
-                from csdfbmc.protocol import NO_CLOSE, Client
-                from csdfbmc.python_glue import evaluator
                 terms = [fixture.idx("m", "k")] if "${}" in text else []
                 doc = dict(MARKERS, init_post=[atom(text, *terms)])
 
                 # Execute
-                got = lifted(doc, Client(evaluator([]), NO_CLOSE))
+                got = lifted(doc, python_client())
 
                 # Assert
                 self.assertEqual(want, got["init_post"])
@@ -71,25 +83,40 @@ class LiftedAtTest(unittest.TestCase):
         for name, (text, want) in tests.items():
             with self.subTest(name):
                 # Setup
-                from csdfbmc.lifting import lifted
-                from csdfbmc.protocol import NO_CLOSE, Client
-                from csdfbmc.python_glue import evaluator
                 doc = dict(MARKERS, init_post=[atom(text, fixture.idx("m", "k"))])
 
                 # Execute
-                got = lifted(doc, Client(evaluator([]), NO_CLOSE))
+                got = lifted(doc, python_client())
 
                 # Assert
                 self.assertEqual([want], got["init_post"])
 
 
+class MarkedTest(unittest.TestCase):
+    def setUp(self):
+        self.client = python_client()
+
+    def test_marked_spells_every_builtin_and_binder_as_a_marker_that_lifts_back(self):
+        tests = {
+            "builtins": BUILTINS,
+            "a binder in a binder": with_init(BUILTINS, exists("N", exists("N", eq("n'", bound(1)), eq(bound(0), bound(1))))),
+            "an atom under a binder": with_init(BUILTINS, exists("N", atom("$n' == ${}", bound(0)))),
+        }
+        for name, d in tests.items():
+            with self.subTest(name):
+                # Execute
+                got = marked(d, self.client)
+
+                # Assert
+                self.assertEqual(PYTHON, got["language"])
+                self.assertTrue(all(c["kind"] == "atom" for clause in clauses(got) for c in clause))
+                self.assertEqual(fixture.load(d), fixture.load(lifted(got, self.client)))
+
+
 class RoundTripTest(unittest.TestCase):
     def test_a_marker_spelled_otherwise_than_the_glue_renders_it_is_read_alike(self):
         # Setup
-        from csdfbmc.lifting import lifted
-        from csdfbmc.protocol import NO_CLOSE, Client
-        from csdfbmc.python_glue import evaluator
-        client = Client(evaluator([]), NO_CLOSE)
+        client = python_client()
         canonical = lifted(dict(MARKERS, init_post=[atom("csdfbuiltin.eq($n', 2)")]), client)
 
         # Execute
@@ -100,9 +127,6 @@ class RoundTripTest(unittest.TestCase):
 
     def test_a_lift_the_glue_does_not_lift_back_from_its_rendering_is_refused(self):
         # Setup: a glue whose render spells eq as ne.
-        from csdfbmc.lifting import lifted
-        from csdfbmc.protocol import NO_CLOSE, Client
-        from csdfbmc.python_glue import evaluator
         inner = evaluator([])
 
         def wrong(request):
