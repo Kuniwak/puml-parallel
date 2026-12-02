@@ -66,6 +66,7 @@ type plan struct {
 	given    []givenDraw
 	reads    []int          // the levels of the fields the inputs of an input function read, first among the levels
 	levelAt  map[string]int // the place of each level among levels, by its key
+	received []string       // the fields the event receives, in its order
 	groups   [][]step       // the leading steps the product asks, by depth
 	sizes    []int          // sizeFrom, by depth
 	ranged_  []string       // what of the fields nothing determines, ?name, in order (rangedFields)
@@ -259,7 +260,7 @@ func (pl *planner) makePlan(sid string, e *edge) (*plan, error) {
 		}
 		return levels, nil
 	}
-	out := &plan{binds: binds}
+	out := &plan{binds: binds, received: params}
 	var err error
 	if out.levels, err = levelsOf(split); err != nil {
 		return nil, err
@@ -557,7 +558,7 @@ func (r prefixed) get(key string) (*value.Value, bool) {
 // params are the values of the fields of e the levels, by rngs, and the
 // steps have bound, added to out, which it gives.
 func (p *plan) params(out map[string]*value.Value, e *edge, rngs prefixed, bound map[string]*value.Value) map[string]*value.Value {
-	for _, f := range e.received() {
+	for _, f := range p.received {
 		if s, ok := p.records[f]; ok {
 			out[f] = assembleRecord(s, rngs, nil, false)
 		} else if v, ok := rngs.get(f); ok {
@@ -677,11 +678,11 @@ func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs prefixed, bo
 	return true, nil
 }
 
-// offers gives yield the values of the fields e receives from the state
-// sid holding vars, in the order of the product of the values the fields
+// offers gives yield the values before the step: of the variables of the
+// state sid, vars, and of the fields e receives, in the order of the product of the values the fields
 // range over, those the leading steps of the guard reject dropped
 // (csdfbmc/explore.py, _guarded_offers); p.rest is the caller's.
-func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(params map[string]*value.Value) (bool, error)) (int, error) {
+func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(before map[string]*value.Value) (bool, error)) (int, error) {
 	obs := pl.ev.obs
 	rejectedBy := ""
 	stepAt := func(steps []step) stepFn {
@@ -754,7 +755,7 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		obs.pruned(rejectedBy, func() int { return p.sizeFrom(len(prefix)) * agreeing(prefix) })
 	}
 	err := prunedProduct(levels, steps, rejected, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
-		return yield(p.params(map[string]*value.Value{}, e, prefixed{p, prefix}, bound))
+		return yield(p.params(pl.m.before(sid, vars, nil), e, prefixed{p, prefix}, bound))
 	})
 	return valuations(), err
 }
