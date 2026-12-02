@@ -578,6 +578,36 @@ func TestPromoteRefusesAGlobalInputFunction(t *testing.T) {
 	}
 }
 
+func TestReadPromotionRecordsTheLanguageItsDiagramsRecord(t *testing.T) {
+	python := &core.Language{Name: "python", Version: "1"}
+	recording := func(version string) string {
+		return strings.Replace(shipment, "@startuml\n", "@startuml\n' CSDF-LANGUAGE python "+version+"\n", 1)
+	}
+	cases := []struct {
+		name, global, local string
+		want                *core.Language
+	}{
+		{"none", promoting("[*] --> running\n"), shipment, nil},
+		{"the global diagram's", promoting("' CSDF-LANGUAGE python 1\n[*] --> running\n"), shipment, python},
+		{"a local diagram's", promoting("[*] --> running\n"), recording("1"), python},
+		{"one both record", strings.Replace(promoting("[*] --> running\n"), "@startuml\n", "@startuml\n' CSDF-LANGUAGE python 1\n", 1), recording("1"), python},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Execute
+			got, err := ReadPromotion(c.global, files(map[string]string{"S.puml": c.local}))
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, got.Language); diff != "" {
+				t.Errorf("Language mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func TestPromoteRefusesAGlobalInputFunctionOnAFieldAnInstanceSends(t *testing.T) {
 	// Setup: a sender sends ORDER!x of its own.
 	global := `@startuml
@@ -602,6 +632,21 @@ state "稼働中" as running {
 	var sent *core.SentInputError
 	if !errors.As(err, &sent) || *sent != (core.SentInputError{Event: "ORDER?t?x", Channel: "ORDER", Field: "x", Function: "Orders"}) {
 		t.Fatalf("Promote error = %#v, want a SentInputError of Orders on the field x of ORDER", err)
+	}
+}
+
+func TestReadPromotionRefusesTwoLanguages(t *testing.T) {
+	// Setup
+	global := strings.Replace(promoting("[*] --> running\n"), "@startuml\n", "@startuml\n' CSDF-LANGUAGE python 1\n", 1)
+	local := strings.Replace(shipment, "@startuml\n", "@startuml\n' CSDF-LANGUAGE python 2\n", 1)
+
+	// Execute
+	_, err := ReadPromotion(global, files(map[string]string{"S.puml": local}))
+
+	// Assert
+	want := "S.puml records the language python 2, but the global diagram records python 1"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("ReadPromotion: got %v, want an error containing %q", err, want)
 	}
 }
 

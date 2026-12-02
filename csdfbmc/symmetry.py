@@ -80,6 +80,7 @@ class Symmetry:
         self.name_types = d.name_types()
         self._check_literals(d)
         self._check_types(checks)
+        self.id_types = {t for t, values in checks.types.items() if self._may_hold(values)}
         self.ids, self.fields, self.maps = self._holding(d, checks)
         self._checked: set = set()
         environment.check_decided(d.applied())
@@ -153,11 +154,12 @@ class Symmetry:
 
     def _carries(self, t, types: tuple, ids: set[str], fields: set[str]) -> bool:
         """Whether the term t may hold an ID; types are those of the
-        enclosing ∃s, innermost last."""
+        enclosing ∃s, innermost last, a bound variable holding one when
+        a value of its type does."""
         if isinstance(t, Free):
             return t.name in ids
         if isinstance(t, Bound):
-            return types[len(types) - 1 - t.index] in ids
+            return types[len(types) - 1 - t.index] in self.id_types
         if isinstance(t, Index):
             return self._carries(t.map, types, ids, fields)
         if isinstance(t, Field):

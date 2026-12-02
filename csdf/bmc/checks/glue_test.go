@@ -155,6 +155,36 @@ func TestTheModuleAnswersTheGhostsAndInvariantsOfABinding(t *testing.T) {
 	})
 }
 
+func TestTheModuleNamesTheUpdateOrInvariantThatPanicsAsCsdfbmcDoes(t *testing.T) {
+	boom := errors.New("boom")
+	tests := map[string]struct {
+		ask  func() error
+		want string
+	}{
+		"an update": {ask: func() error {
+			m := Module{Ghosts: []Ghost{{Name: "g", Updates: map[string]Update{"e": {ReadsAll: true, Fn: func(glue.Binding) *value.Value { panic(boom) }}}}}}
+			_, err := m.GhostsAfter("e", glue.Binding{})
+			return err
+		}, want: "the update of ghost 'g' on e: boom"},
+		"an invariant": {ask: func() error {
+			m := Module{Invariants: []Invariant{{Name: "inv", ReadsAll: true, Holds: func(glue.Binding) bool { panic(boom) }}}}
+			_, err := m.Broken(glue.Binding{})
+			return err
+		}, want: "the invariant 'inv': boom"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			err := tc.ask()
+
+			// Assert
+			if !errors.Is(err, boom) || err.Error() != tc.want {
+				t.Errorf("got %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestTheModuleAnswersTheFunctionsOfTheEnvironment(t *testing.T) {
 	m := aModule()
 	yes, no := true, false

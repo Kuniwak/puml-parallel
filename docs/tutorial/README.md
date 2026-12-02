@@ -20,6 +20,9 @@ In each language:
   animator reads, the same diagrams line for line with their clauses in
   Python, and `checks.py` the checks module the animator suggests their
   values with.
+- `diagrams/system.json` is the composition tree of the client and the
+  server whose program the last step of chapter 9 generates by `csdfimpl`;
+  a test of `csdf/impl/golang` runs that program as the step does.
 
 `compose.sh LANG` writes the diagrams of chapters 7 and 8 that are made of
 others, `7_composed.puml`, `7_deadlock.puml` and the `8_*_hidden.puml`

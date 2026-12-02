@@ -36,7 +36,7 @@ post = *textElement
 textElement = unicode_char_except_semicolon / block_comment
 name = id ; not starting with a digit, not true, false, null or any
 id = 1*(unicode_letter / unicode_digit / "_")
-trivia = *(LF / HTAB / SP / block_comment / observe_line / inputs_line / post_mode_line / unchanged_line / copies_line / line_comment / ignore_region)
+trivia = *(LF / HTAB / SP / block_comment / observe_line / inputs_line / post_mode_line / language_line / unchanged_line / copies_line / line_comment / ignore_region)
 inlineTrivia = *(HTAB / SP / block_comment)
 inlineSeparator = 1*(HTAB / SP / block_comment)
 line_comment = "'" *unicode_char LF
@@ -49,6 +49,7 @@ observe_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-OBSERVE" 1*(HTAB / SP)
 observe_view = name *(HTAB / SP) "=" [*(HTAB / SP) stateID *(*(HTAB / SP) "," *(HTAB / SP) stateID)]
 inputs_line = inputs_marker channel *(HTAB / SP) "=" *(HTAB / SP) name *(HTAB / SP) ";" *(HTAB / SP) position *(*(HTAB / SP) "," *(HTAB / SP) position) *(HTAB / SP) LF
 post_mode_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-POST-MODE" 1*(HTAB / SP) ("predicate" / "next-state-func") *(HTAB / SP) LF
+language_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LANGUAGE" 1*(HTAB / SP) id 1*(HTAB / SP) 1*(%x21-7E / %x80-10FFFF) *(HTAB / SP) LF
 inputs_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-INPUTS" 1*(HTAB / SP)
 position = %x31-39 *DIGIT
 unchanged_line = unchanged_marker name *(HTAB / SP) "=" [*(HTAB / SP) var *(*(HTAB / SP) "," *(HTAB / SP) var)] *(HTAB / SP) LF
@@ -99,6 +100,11 @@ function of a channel of the promoted diagram (docs/NEXT_STATE_FUNCTIONS.md, A g
 input function).
 A diagram that is not a local diagram of a promotion may declare observations; they say
 nothing until it is promoted.
+A `language_line`, matched as an `observe_line` is, records the language of the glue
+that rendered the diagram's markers and the version of its marker spellings
+(docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF): `' CSDF-LANGUAGE python 1`. A
+diagram records one at most; a global diagram and its local diagrams record one
+language, if any, and the promoted diagram records it.
 Comment delimiters inside a state name are ordinary text. A clause language's quotes are not the tools': a comment delimiter, `;` or ` ∧ ` inside one is read as anywhere else.
 An event is a channel followed by its fields, in the CSP style: `c?x` receives `x`
 (the environment chooses its value, from those the guard accepts) and `c!y` sends
@@ -574,6 +580,7 @@ is the list of elements. Each element has a `kind`:
 | `observe`    | `name`, `view`, `states`                 | A CSDF-OBSERVE line: a view of `states` when `view` is true, else a state variable.                      |
 | `inputs`     | `channel`, `function`, `positions`       | A CSDF-INPUTS line: the input function `function` of the received fields at `positions`, from 1, of the edges on `channel`. |
 | `post_mode`  | `mode`                                   | A CSDF-POST-MODE line: the post mode a tool recorded (docs/NEXT_STATE_FUNCTIONS.md). |
+| `language`   | `name`, `version`                        | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
 | `state`      | `id`, `label`, `stereotype`, `body`      | `state "label" as id`, with `<<stereotype>>` if written, and `body`, the elements of its `{ … }` block, if it has one. |
 | `state_var`  | `state`, `name`, `type`                  | `state : name ; type`; `type` is left out when not written.                                              |
 | `start_edge` | `dst`, `post`                            | `[*] --> dst : post`.                                                                                    |

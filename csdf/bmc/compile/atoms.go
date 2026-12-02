@@ -225,12 +225,16 @@ package defs
 
 import (
 	. "github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/csdfbuiltin"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 )
 
 // at says whether the instance r is at one of views.
 func at(r *value.Value, views ...string) bool { return At(r, views...) }
+
+// The marker package is in every atom's scope, whether it calls it or not.
+var _ = csdfbuiltin.Eq
 `)
 	for i, c := range cs {
 		params := make([]string, len(c.params))

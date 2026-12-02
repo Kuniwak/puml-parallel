@@ -4,8 +4,9 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/composition"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
 )
 
@@ -19,19 +20,22 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		diagram, err := coreio.ReadBytes(opts.Bytes)
-		if err != nil {
-			return fmt.Errorf("csdfhidecmd.NewMainFunc: %w", err)
-		}
-		hidden, err := core.Hide(diagram, opts.Channels)
-		if err != nil {
-			return fmt.Errorf("csdfhidecmd.NewMainFunc: %w", err)
-		}
-		text, err := coreio.WriteCanonical(hidden)
-		if err != nil {
-			return fmt.Errorf("csdfhidecmd.NewMainFunc: %w", err)
-		}
-		fmt.Fprint(inout.Stdout, text)
-		return nil
+		return tools.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
+			if err := hide(opts, composing, inout); err != nil {
+				return fmt.Errorf("csdfhidecmd.NewMainFunc: %w", err)
+			}
+			return nil
+		})
 	}
+}
+
+// hide prints the diagram opts gives with its channels hidden, its clauses
+// read and written as composing says.
+func hide(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
+	text, err := composition.Hide(composing, opts.Bytes, opts.Channels)
+	if err != nil {
+		return err
+	}
+	fmt.Fprint(inout.Stdout, text)
+	return nil
 }

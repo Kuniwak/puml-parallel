@@ -194,9 +194,9 @@ func TestCheckerAgreesOnlyWithTheEnvironmentItAlreadyWalks(t *testing.T) {
 // forSource is bmc.ForDiagram of the diagram whose source is src.
 func forSource(t *testing.T, src []byte, checker bmc.Checker, run bmc.Runner) (*bmc.Suggester, func(), error) {
 	t.Helper()
-	d, err := coreio.ReadBytes(src)
+	d, err := coreio.ReadBytes(src, coreio.NoLift)
 	if err != nil {
-		t.Fatalf("Setup: coreio.ReadBytes() error = %v", err)
+		t.Fatalf("Setup: coreio.ReadBytes(, coreio.NoLift) error = %v", err)
 	}
 	return bmc.ForDiagram(d, checker, run)
 }

@@ -83,8 +83,32 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   overflow: auto;
 }
 .diagram-pane { display: flex; flex-direction: column; }
-.diagram-tools { display: flex; gap: .25rem; align-items: center; flex-wrap: wrap; }
-.diagram-tools .legend { color: var(--muted); font-size: .8rem; margin-left: .5rem; display: flex; flex-wrap: wrap; gap: .25rem .9rem; align-items: center; }
+.diagram-tools { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.diagram-tools > .tool-group { display: flex; gap: .25rem; align-items: center; }
+.diagram-tools > .tool-group:not(:has(> :not([hidden]))) { display: none; }
+.diagram-tools > .tool-group.trailing { margin-left: auto; }
+.block-tools { position: relative; }
+.block-tools > select { appearance: none; border: 1px solid var(--border); background: var(--panel); border-radius: 6px; padding: .3rem calc(1lh + .4rem) .3rem .7rem; cursor: pointer; }
+.block-tools > select:hover:not(:disabled) { border-color: var(--accent); }
+.block-tools::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: .3rem;
+  width: 1lh;
+  height: 1lh;
+  transform: translateY(-50%);
+  background-color: var(--muted);
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'><path d='M480-345 240-585l56-56 184 184 184-184 56 56-240 240Z'/></svg>") center / contain no-repeat;
+  pointer-events: none;
+}
+.zoom-tools { align-items: center; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); }
+.zoom-tools:not([hidden]) { display: inline-flex; }
+.zoom-tools > .zoom-mark { display: inline-flex; padding: 0 .4rem; color: var(--muted); border-right: 1px solid var(--border); }
+.zoom-tools > button { border: none; background: none; }
+.zoom-tools > button:hover:not(:disabled) { color: var(--accent); }
+.zoom-tools > .zoom-scale { min-width: calc(5ch + 1.4rem); font-variant-numeric: tabular-nums; }
+.diagram-legend { color: var(--muted); font-size: .8rem; display: flex; flex-wrap: wrap; gap: .25rem .9rem; align-items: center; margin-top: .5rem; }
 .legend-item { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
 .swatch { display: inline-block; width: 22px; height: 12px; box-sizing: border-box; }
 .swatch-choosable { height: 4px; background: #0b63ce; }
@@ -121,6 +145,9 @@ button {
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: .5; cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.icon { width: 1lh; height: 1lh; vertical-align: middle; }
+button.icon-button { align-items: center; justify-content: center; padding: .3rem; }
+button.icon-button:not([hidden]) { display: inline-flex; }
 .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 [data-part="history"] { list-style: none; padding: 0; margin: .5rem 0; }
 [data-part="history"] li {
@@ -337,7 +364,7 @@ textarea.json-text.bad { border-color: var(--error-text); }
 .instance-editor { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; }
 
 /* The views of the diagram pane besides the drawing. */
-.diagram-tools .views { display: inline-flex; gap: 0; margin-right: .5rem; }
+.diagram-tools .views { display: inline-flex; gap: 0; }
 .diagram-tools .views button.view { border-radius: 0; }
 .diagram-tools .views button.view:first-child { border-radius: 6px 0 0 6px; }
 .diagram-tools .views button.view:last-child { border-radius: 0 6px 6px 0; }

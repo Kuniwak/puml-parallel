@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 )
 
@@ -13,6 +14,9 @@ type Options struct {
 	Common *tools.CommonOptions
 	Sync   []string
 	Files  []string
+	// Glue names the glue the composition reads and writes constructs
+	// through.
+	Glue csdfbmc.RenderingGlue
 	// Args is the raw command line, kept to record the command that generated
 	// the composed diagram.
 	Args []string
@@ -31,6 +35,14 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 
 Composes Composable State Diagrams in parallel following CSP interface parallel semantics.
 
+Given a glue, the operands' markers of the glue are read as the constructs
+they spell, an operand recording another language is refused with exit 2,
+and every construct of the composite is written as a marker of the glue,
+recording its language (docs/NO_BUILTIN_SYNTAX.md).
+Without one, the builtins are written in the tools' own syntax, a marker is
+an opaque atom, and the language the input records is carried through;
+two operands recording different languages are refused with exit 2.
+
 Options:
 `)
 			flags.PrintDefaults()
@@ -38,11 +50,14 @@ Options:
 Examples:
   $ csdfparallel a.puml
   $ csdfparallel -sync 'insert;choose;drop' a.puml b.puml
+  $ csdfparallel -evaluator-go -sync 'insert;choose;drop' a.puml b.puml
 `)
 		}
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
+		var glueRawOpts tools.GlueRawOptions
+		tools.DeclareGlueOptions(flags, &glueRawOpts)
 		syncFlag := flags.String("sync", "", "semicolon-separated list of the channels to synchronise on")
 
 		if err := flags.Parse(args); err != nil {
@@ -70,8 +85,14 @@ Examples:
 			return nil, fmt.Errorf("csdfparallelcmd.NewParseOptionsFunc: -sync: %w", err)
 		}
 
+		glue, err := tools.ValidateGlueOptions(&glueRawOpts)
+		if err != nil {
+			return nil, fmt.Errorf("csdfparallelcmd.NewParseOptionsFunc: %w", err)
+		}
+
 		return &Options{
 			Common: commonOpts,
+			Glue:   glue,
 			Sync:   sync,
 			Files:  files,
 			Args:   args,

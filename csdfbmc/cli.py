@@ -11,15 +11,16 @@ from csdfbmc import cone as cones
 from csdfbmc.explore import Explorer, as_met, every_transition
 from csdfbmc.por import PartialOrder
 from csdfbmc.symmetry import Symmetry
+from csdfbmc import lifting
 from csdfbmc.model import Diagram
 from csdfbmc.formula import PostError
 from csdfbmc.protocol import EvaluatorError, checked, start_command, start_module
-from csdfbmc.checks import PurityError, Checks, load_checks
+from csdfbmc.checks import CheckError, PurityError, Checks, load_checks
 from csdfbmc import environment as environments
 from csdfbmc.environment import Environment
 
 # What reading the inputs may raise; each command reports it and exits 2.
-LOADING_ERRORS = (OSError, ValueError, KeyError, PurityError, EvaluatorError, PostError)
+LOADING_ERRORS = (OSError, ValueError, KeyError, PurityError, EvaluatorError, PostError, CheckError)
 
 
 def loading_message(e: BaseException) -> str:
@@ -66,7 +67,7 @@ def opened(a: argparse.Namespace) -> Iterator[tuple[Diagram, Checks, object, Env
             raise ValueError("--evaluator-module expects MODULE [ARGS...]")
         client = start_module(words[0], words[1:])
     try:
-        diagram = Diagram.load(a.diagram)
+        diagram = lifting.load(a.diagram, client)
         checks = load_checks(a.checks)
         yield diagram, checks, checked(client), environment(a, checks)
     finally:

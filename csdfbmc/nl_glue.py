@@ -1,0 +1,451 @@
+"""The reference natural-language glues (docs/NO_BUILTIN_SYNTAX.md,
+Natural-language glues), for Japanese (ja) and English (en): they provide
+the service rendering only, and no evaluation.
+
+    python3 -m csdfbmc.nl_glue ja|en
+    csdfpromote -evaluator-module "csdfbmc.nl_glue ja" ...
+
+A glue renders each construct as the phrase of its language that the
+construct table gives (csdfbmc/constructs/constructs.json, "templates"),
+enclosed in the language's marker brackets; the brackets and the other
+punctuation are csdfbmc/constructs/languages.json. For example
+
+    〔$n' は0に等しい〕                ⟦$n' equals 0⟧
+    〔${m[k]} は『Busy』か『Done』のいずれかの状態にある〕
+                                       ⟦${m[k]} is in the state ‘Busy’ or ‘Done’⟧
+
+In a template, {i} is the construct's argument i, and {...} the rest of
+its arguments, names joined by the language's alternative (か, or), other
+arguments by its separator (、, ", "). An argument is written by its shape:
+
+- a TERM as a hole, or a literal as JSON: a number, a string, a truth
+  value or null. Marker version 1 spells no tuple, set or map, nor any
+  other term, an expression of some language: rendering one is an error
+  naming the construct;
+- a name (STATE, TYPE, FUNCTION) in the language's name quotes (『』, ‘’);
+- a hole as itself; holes and pairs of holes as lists in the language's
+  list brackets;
+- a FORM as a marker, an atom in the language's atom quotes (「」, “”), or a
+  conjunction in its group brackets, its items joined by the language's
+  conjunction (かつ, and).
+
+A conjunction of markers and atoms is written alike at the top of an atom,
+without the group brackets.
+
+A hole ends with one space before a letter (csdf/clause.AtomWire): the
+glue renders that one space after a hole wherever a letter follows, as the
+tools give it the text, and the tools print it as the hole's own, so a
+rendered phrase has single spaces however its template is spaced.
+
+lift reads an atom as markers only when its text is exactly the rendering
+of a form: the glue parses the text by the templates, renders what it
+parsed, and lifts it only if that is the text itself. The marker brackets
+are the glue's namespace, as csdfbuiltin is a programming language's: text
+holding one that is no exact rendering is an error naming the nearest
+construct, and only text holding none is an opaque atom, the author's
+sentence.
+"""
+from __future__ import annotations
+
+import difflib
+import json
+import re
+from dataclasses import dataclass
+from typing import Callable, Iterator
+
+from csdfbmc import construct_table as table
+from csdfbmc.protocol import field, request_handler
+
+# The version of the phrases render writes, and those lift reads.
+MARKERS = "1"
+READS = ("1",)
+
+
+@dataclass(frozen=True)
+class Punctuation:
+    """A language's punctuation (csdfbmc/constructs/languages.json): the
+    pairs enclosing a marker, an atom in a form, a conjunction within a
+    form, a name and a list, and the words joining a conjunction's items,
+    a list's items, and alternative names."""
+    marker: tuple[str, str]
+    atom: tuple[str, str]
+    group: tuple[str, str]
+    name: tuple[str, str]
+    list: tuple[str, str]
+    conjunction: str
+    separator: str
+    alternative: str
+
+
+def _punctuation(row: dict) -> Punctuation:
+    return Punctuation(tuple(row["marker"]), tuple(row["atom"]), tuple(row["group"]), tuple(row["name"]),
+                       tuple(row["list"]), row["conjunction"], row["separator"], row["alternative"])
+
+
+# A hole in the text the glue parses: a character of the private use area
+# on each side of the index of the argument it reads.
+_HOLE_OPEN, _HOLE_CLOSE = "", ""
+_HOLE = re.compile(f"{_HOLE_OPEN}(\\d+){_HOLE_CLOSE}")
+
+# The literals marker version 1 spells.
+_SCALARS = (bool, int, float, str, type(None))
+
+
+def _tokens(template: str) -> tuple:
+    """template as tokens: a text, an int i for argument i, or None for
+    the rest."""
+    pieces = re.split(r"\{(\d+|\.\.\.)\}", template)
+    tokens: list = []
+    for k, p in enumerate(pieces):
+        if k % 2 == 0:
+            if p:
+                tokens.append(p)
+        else:
+            tokens.append(None if p == "..." else int(p))
+    return tuple(tokens)
+
+
+def _letter(ch: str) -> bool:
+    """Whether ch could continue a name (csdf/ident.IsRune)."""
+    return ch.isalpha() or ch.isnumeric() or ch == "_"
+
+
+def _hole_spaces(text: str) -> str:
+    """text with one space after each hole before a letter, the space that
+    ends the hole on the wire (csdf/clause.AtomWire)."""
+    return re.sub(f"{_HOLE_CLOSE}(?=\\w)", f"{_HOLE_CLOSE} ", text)
+
+
+class Glue:
+    """The natural-language glue of language."""
+
+    def __init__(self, language: str):
+        if language not in table.PUNCTUATION:
+            raise ValueError(f"no natural-language glue of {language!r}; the languages are {', '.join(table.PUNCTUATION)}")
+        self.language = language
+        self.p = _punctuation(table.PUNCTUATION[language])
+        self.constructs = table.CONSTRUCTS
+        self.tokens = {c.name: _tokens(c.templates[language]) for c in table.CONSTRUCTS.values()}
+
+    # -- render ---------------------------------------------------------------
+
+    def render(self, form: dict, role: str, primed: list[bool]) -> dict:
+        """The atom spelling form, its arguments primed as primed says."""
+        text, holes = _split(self.text(form))
+        if any(not 0 <= h < len(primed) for h in holes):
+            raise ValueError(f"the form reads an argument beyond the {len(primed)} primed says")
+        return {"text": text, "holes": holes, "primed": primed}
+
+    def text(self, form: dict) -> str:
+        """The text spelling form, each hole as the glue parses it."""
+        if _only_key(form) == "atom":
+            return _joined(form["atom"])
+        if _only_key(form) == "and":
+            return _hole_spaces(self.p.conjunction.join(self._item(f) for f in _list(form["and"])))
+        return _hole_spaces(self._item(form))
+
+    def _item(self, form: dict) -> str:
+        name = _only_key(form)
+        if name == "and":
+            items = self.p.conjunction.join(self._item(f) for f in _list(form["and"]))
+            return f"{self.p.group[0]}{items}{self.p.group[1]}"
+        if name == "atom":
+            text = _joined(form["atom"])
+            if self.p.marker[0] in text or self.p.marker[1] in text:
+                raise ValueError(f"the atom {text!r} holds {self.p.marker[0]}{self.p.marker[1]}, which the {self.language} "
+                                 f"glue reserves for its markers")
+            return self._enclosed(self.p.atom, text)
+        return self._marker(form)
+
+    def _enclosed(self, pair: tuple[str, str], text: str) -> str:
+        if pair[1] in text:
+            raise ValueError(f"{text!r} holds {pair[1]}, which closes what the {self.language} glue encloses in {pair[0]}{pair[1]}")
+        return f"{pair[0]}{text}{pair[1]}"
+
+    def _marker(self, form: dict) -> str:
+        name = _only_key(form)
+        c = self.constructs.get(name)
+        if c is None:
+            raise ValueError(f"no construct {name!r}; the constructs are {', '.join(self.constructs)}")
+        args = _list(form[name]) if c.fields is None else [form[name][f] for f in c.fields]
+        shapes = table.shapes(c, len(args))
+        if shapes is None:
+            raise ValueError(f"the construct {name} takes no {len(args)} arguments: {form!r}")
+        written = [self._arg(c, s, a) for s, a in zip(shapes, args)]
+        joiner = self.p.alternative if c.rest == table.ARG_STRING else self.p.separator
+        out = []
+        for t in self.tokens[c.name]:
+            if isinstance(t, str):
+                out.append(t)
+            elif t is None:
+                out.append(joiner.join(written[len(c.shapes):]))
+            else:
+                out.append(written[t])
+        return f"{self.p.marker[0]}{''.join(out)}{self.p.marker[1]}"
+
+    def _arg(self, c: table.Construct, shape: str, arg) -> str:
+        if shape == table.ARG_TERM:
+            kind = _only_key(arg)
+            if kind == "arg":
+                return _hole(arg["arg"])
+            if kind == "value":
+                if type(arg["value"]) not in _SCALARS:
+                    raise ValueError(f"the {self.language} glue writes a literal of the construct {c.name} as a number, a "
+                                     f"string, a truth value or null, not {arg['value']!r}: marker version 1 spells no "
+                                     f"tuple, set or map")
+                return json.dumps(arg["value"], ensure_ascii=False)
+            if kind == "term":
+                raise ValueError(f"the {self.language} glue writes an argument of the construct {c.name} as a hole or a "
+                                 f"literal, not the term {_joined(arg['term'])!r}: a natural language has no expressions")
+            raise ValueError(f"a term is an arg, a value or a term, not {arg!r}")
+        if shape == table.ARG_STRING:
+            if not isinstance(arg, str):
+                raise ValueError(f"{arg!r} is not a name")
+            return self._enclosed(self.p.name, arg)
+        if shape == table.ARG_HOLE:
+            return _hole(arg)
+        if shape == table.ARG_HOLES:
+            return self._list(map(_hole, _list(arg)))
+        if shape == table.ARG_PAIRS:
+            return self._list(self._list(map(_hole, _list(p))) for p in _list(arg))
+        return self._item(arg)
+
+    def _list(self, items) -> str:
+        return f"{self.p.list[0]}{self.p.separator.join(items)}{self.p.list[1]}"
+
+    # -- lift -----------------------------------------------------------------
+
+    def lift(self, atom: dict, role: str) -> dict | None:
+        """The FORM the atom's text is exactly the rendering of, if it holds
+        a marker; None for any other text, an opaque atom."""
+        text = _joined(atom)
+        for form, end in _Parser(self, text, atom["primed"]).top():
+            if end == len(text) and _holds_marker(form) and self.text(form) == text:
+                return form
+        if self.p.marker[0] in text or self.p.marker[1] in text:
+            raise ValueError(self._near_miss(text))
+        return None
+
+    def _near_miss(self, text: str) -> str:
+        """Why text, holding a marker bracket, is no marker: the brackets
+        are reserved for markers, and the construct whose phrase is
+        nearest the bracketed text."""
+        opening, closing = self.p.marker
+        start = text.find(opening)
+        inner = text[start + len(opening):] if start >= 0 else text[:text.find(closing)]
+        inner = _HOLE.sub("", inner.split(closing)[0])
+        nearest = max(self.constructs.values(), key=lambda c: difflib.SequenceMatcher(
+            None, inner, "".join(t for t in self.tokens[c.name] if isinstance(t, str))).ratio())
+        return (f"the atom {_HOLE.sub('$', text)!r} holds {opening}{closing}, which the {self.language} glue reserves for its "
+                f"markers, but is no phrase of a construct: nearest is the construct {nearest.name}, written "
+                f"{opening}{nearest.templates[self.language]}{closing}")
+
+
+class _Parser:
+    """The forms a text may be the rendering of, by the templates of glue;
+    each is checked against the text after (Glue.lift)."""
+
+    def __init__(self, glue: Glue, text: str, primed: list[bool]):
+        self.g, self.p, self.s, self.primed = glue, glue.p, text, list(primed)
+
+    def top(self) -> Iterator[tuple[dict, int]]:
+        for items, j in self._items(0):
+            yield (items[0] if len(items) == 1 else {"and": items}), j
+
+    def _items(self, i: int) -> Iterator[tuple[list, int]]:
+        for first, j in self.item(i):
+            yield [first], j
+            if self.s.startswith(self.p.conjunction, j):
+                for rest, k in self._items(j + len(self.p.conjunction)):
+                    yield [first] + rest, k
+
+    def item(self, i: int) -> Iterator[tuple[dict, int]]:
+        s, p = self.s, self.p
+        if s.startswith(p.atom[0], i):
+            got = self._enclosed(p.atom, i)
+            if got is not None:
+                text, holes = _split(got[0])
+                yield {"atom": {"text": text, "holes": holes, "primed": self.primed}}, got[1]
+        elif s.startswith(p.group[0], i):
+            for items, j in self._items(i + len(p.group[0])):
+                if len(items) > 1 and s.startswith(p.group[1], j):
+                    yield {"and": items}, j + len(p.group[1])
+        elif s.startswith(p.marker[0], i):
+            for c in self.g.constructs.values():
+                for args, j in self._tokens(c, 0, i + len(p.marker[0]), []):
+                    if s.startswith(p.marker[1], j):
+                        yield ({c.name: args} if c.fields is None else {c.name: dict(zip(c.fields, args))}), j + len(p.marker[1])
+
+    def _enclosed(self, pair: tuple[str, str], i: int) -> "tuple[str, int] | None":
+        if not self.s.startswith(pair[0], i):
+            return None
+        end = self.s.find(pair[1], i + len(pair[0]))
+        return None if end < 0 else (self.s[i + len(pair[0]):end], end + len(pair[1]))
+
+    def _literal(self, token: str, i: int) -> int | None:
+        """Where token, a template's text, ends when it starts at i, after
+        the space that ends a hole just before it, if it starts with a
+        letter."""
+        if self.s.startswith(token, i):
+            return i + len(token)
+        if i > 0 and self.s[i - 1] == _HOLE_CLOSE and _letter(token[:1] or " ") and self.s.startswith(" " + token, i):
+            return i + len(token) + 1
+        return None
+
+    def _tokens(self, c: table.Construct, t: int, i: int, args: list) -> Iterator[tuple[list, int]]:
+        tokens = self.g.tokens[c.name]
+        if t == len(tokens):
+            yield _ordered(args), i
+            return
+        token = tokens[t]
+        if isinstance(token, str):
+            j = self._literal(token, i)
+            if j is not None:
+                yield from self._tokens(c, t + 1, j, args)
+            return
+        if token is None:
+            joiner = self.p.alternative if c.rest == table.ARG_STRING else self.p.separator
+            for rest, j in self._rest(c.rest, joiner, i, True):
+                if len(rest) >= c.least:
+                    yield from self._tokens(c, t + 1, j, args + [(len(c.shapes) + k, a) for k, a in enumerate(rest)])
+            return
+        for a, j in self._arg(c.shapes[token], i):
+            yield from self._tokens(c, t + 1, j, args + [(token, a)])
+
+    def _rest(self, shape: str, joiner: str, i: int, first: bool) -> Iterator[tuple[list, int]]:
+        if first:
+            yield [], i
+        start = i if first else (i + len(joiner) if self.s.startswith(joiner, i) else None)
+        if start is None:
+            return
+        for a, j in self._arg(shape, start):
+            yield [a], j
+            for more, k in self._rest(shape, joiner, j, False):
+                if more:
+                    yield [a] + more, k
+
+    def _arg(self, shape: str, i: int) -> Iterator[tuple[object, int]]:
+        if shape == table.ARG_TERM:
+            hole = self._hole(i)
+            if hole is not None:
+                yield {"arg": hole[0]}, hole[1]
+                return
+            literal = self._json(i)
+            if literal is not None and type(literal[0]) in _SCALARS:
+                yield {"value": literal[0]}, literal[1]
+            return
+        if shape == table.ARG_STRING:
+            got = self._enclosed(self.p.name, i)
+            if got is not None:
+                yield got
+            return
+        if shape == table.ARG_HOLE:
+            hole = self._hole(i)
+            if hole is not None:
+                yield hole
+            return
+        if shape == table.ARG_HOLES:
+            got = self._list(i, self._hole)
+            if got is not None:
+                yield got
+            return
+        if shape == table.ARG_PAIRS:
+            got = self._list(i, lambda k: self._list(k, self._hole))
+            if got is not None:
+                yield got
+            return
+        yield from self.item(i)
+
+    def _list(self, i: int, read: Callable[[int], "tuple | None"]) -> "tuple[list, int] | None":
+        opening, closing = self.p.list
+        if not self.s.startswith(opening, i):
+            return None
+        items, j = [], i + len(opening)
+        if self.s.startswith(closing, j):
+            return items, j + len(closing)
+        while True:
+            got = read(j)
+            if got is None:
+                return None
+            items.append(got[0])
+            j = got[1]
+            if self.s.startswith(closing, j):
+                return items, j + len(closing)
+            if not self.s.startswith(self.p.separator, j):
+                return None
+            j += len(self.p.separator)
+
+    def _hole(self, i: int) -> "tuple[int, int] | None":
+        m = _HOLE.match(self.s, i)
+        return (int(m.group(1)), m.end()) if m else None
+
+    def _json(self, i: int):
+        try:
+            return json.JSONDecoder().raw_decode(self.s, i)
+        except ValueError:
+            return None
+
+
+def _ordered(placed: list) -> list:
+    """The arguments placed, pairs of an index and an argument, in order."""
+    return [a for _, a in sorted(placed, key=lambda p: p[0])]
+
+
+def _holds_marker(form: dict) -> bool:
+    name = _only_key(form)
+    return name not in ("and", "atom") or name == "and" and any(_holds_marker(f) for f in form["and"])
+
+
+def _hole(i) -> str:
+    if type(i) is not int or i < 0:
+        raise ValueError(f"{i!r} is not the index of an argument")
+    return f"{_HOLE_OPEN}{i}{_HOLE_CLOSE}"
+
+
+def _joined(atom: dict) -> str:
+    """The text of atom, each hole written as the glue parses it."""
+    text, holes = atom["text"], atom["holes"]
+    if len(text) != len(holes) + 1:
+        raise ValueError(f"an atom has one piece of text more than it has holes, not {len(text)} pieces for {len(holes)} holes")
+    if any(_HOLE_OPEN in t or _HOLE_CLOSE in t for t in text):
+        raise ValueError("an atom of a natural-language glue may not hold the characters U+E000 and U+E001, which stand for its holes")
+    return text[0] + "".join(_hole(h) + t for h, t in zip(holes, text[1:]))
+
+
+def _split(source: str) -> tuple[list[str], list[int]]:
+    pieces = _HOLE.split(source)
+    return pieces[0::2], [int(h) for h in pieces[1::2]]
+
+
+def _only_key(form) -> str:
+    if not isinstance(form, dict) or len(form) != 1:
+        raise ValueError(f"a form or a term is an object of one key, not {form!r}")
+    return next(iter(form))
+
+
+def _list(args) -> list:
+    if not isinstance(args, list):
+        raise ValueError(f"the arguments of a construct are a list, not {args!r}")
+    return args
+
+
+def evaluator(args: list[str]) -> Callable[[dict], dict]:
+    """The handler of the protocol's requests; args is the one language,
+    ja or en."""
+    if len(args) != 1:
+        raise ValueError(f"a natural-language glue takes one argument, its language, one of {', '.join(table.PUNCTUATION)}")
+    glue = Glue(args[0])
+    requests = {
+        "render": lambda r: {"atom": glue.render(field(r, "form"), field(r, "role"), field(r, "primed"))},
+        "lift": lambda r: {"lifted": glue.lift(field(r, "atom"), field(r, "role"))},
+    }
+    return request_handler(glue.language, requests, ["lift"],
+                           lambda r: {"error": f"the {glue.language} glue provides rendering only, not {r.get('op')!r}"},
+                           {"provides": ["rendering"], "markers": MARKERS, "reads": list(READS)})
+
+
+if __name__ == "__main__":
+    import sys
+
+    from csdfbmc.protocol import serve
+    serve(evaluator(sys.argv[1:]), sys.stdin, sys.stdout)

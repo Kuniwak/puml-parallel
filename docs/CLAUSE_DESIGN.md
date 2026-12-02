@@ -355,7 +355,7 @@ Present:
 | O3 | Substitution of a name by a term | promotion lifts a local state variable to an entry of a map, `x` to `m[id].x` |
 | O4 | Existential quantification | hiding closes a field of a hidden event; `csdfpromote -only` drops maps |
 | O5 | Relational composition | two updates of one map in one step; tau closure in obligations |
-| O6 | Generation of atoms | equality, distinctness, domain membership, map update and frame, stated by a tool |
+| O6 | Generation of atoms | equality, distinctness, domain membership, map update and frame, stated by a tool and written through a glue's rendering (docs/NO_BUILTIN_SYNTAX.md) |
 | O7 | Evaluation | a valuation gives a truth value or a set of next valuations (csdfbmc) |
 | O8 | Translation to logic | proof obligations (csdftracechk, csdftranstable, csdfrefinement, csdflivelockfree) |
 | O9 | Free-name extraction | partial-order reduction, cone of influence, symmetry, restriction |
@@ -388,7 +388,7 @@ Each property names the operators that need it.
 | P4 | There is a syntax of terms, at least access to an entry of a map | O3, O6, O14 |
 | P5 | A name, including a map-valued one, can be bound (∃) | O4, O5 |
 | P6 | Values before and after a step are told apart, and intermediate states can be named | O5, O8 |
-| P7 | Tools state facts without using any clause language | O6 |
+| P7 | Tools fix the meaning of the facts they state; the facts are written through a glue's rendering (docs/NO_BUILTIN_SYNTAX.md) | O6 |
 | P8 | The meaning of an atom is given by a glue | O7 |
 | P9 | An atom has an ordered list of arguments, its free variables | O8, O9 |
 | P10 | IDs are told apart from constants | O10, O16 |
@@ -406,6 +406,10 @@ docs/GLUE_CAPABILITIES.md.
 A post written as a glue function, a next-state function, and what it
 gives the optimisations in place of the builtins, are proposed in
 docs/NEXT_STATE_FUNCTIONS.md.
+
+The builtins and every other `@` construct are to be removed from CSDF;
+the glue renders and recognises each construct instead, as decided in
+docs/NO_BUILTIN_SYNTAX.md.
 
 Optimisations need information but not meaning; they must never change a
 result:

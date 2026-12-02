@@ -9,7 +9,7 @@ import unittest
 from contextlib import redirect_stderr
 
 from csdfbmc.tests import fixture
-from csdfbmc.tests.fixture import atom, bound, diagram, edge, eq, exists, fld, idx, lit
+from csdfbmc.tests.fixture import atom, bound, builtin, diagram, edge, eq, exists, fld, idx, lit
 from csdfbmc.tests.test_explore import COUNTER, OPENING
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -174,6 +174,20 @@ class ReductionCommandTest(unittest.TestCase):
         self.assertEqual(2, code)
         self.assertIn("the constant 'a' names one symmetric ID", err)
 
+    def test_symmetry_refuses_an_atom_that_tells_apart_the_ids_an_exists_binds(self):
+        # Setup: the ∃ binds a variable of a type named unlike any variable,
+        # and only c may close; reduced, the walk would miss c closed alone.
+        from csdfbmc.tests.test_por import CLOSE, OPEN, ONE_WAY
+        close = dict(CLOSE, guard=CLOSE["guard"] + [exists("j", builtin("eq", bound(0), "k"), atom('${} > "bb"', bound(0)))])
+        checks = 'TYPES = {"k": ["a", "b", "c"], "j": ["a", "b", "c"]}\nSYMMETRIC = ["k"]\n'
+
+        # Execute
+        code, _, err = walk(self, "--evaluator-module", "csdfbmc.python_glue", "--symmetry", d=dict(ONE_WAY, edges=[OPEN, close]), checks=checks)
+
+        # Assert
+        self.assertEqual(2, code)
+        self.assertIn("argument 0 is ordered", err)
+
     def test_symmetry_refused_during_the_walk_reports_no_finding(self):
         # Setup: only an atom puts an ID in last, which the walk meets.
         from csdfbmc.tests.test_por import CLOSE, OPEN, ONE_WAY
@@ -281,6 +295,69 @@ class ReportTest(unittest.TestCase):
         # Assert
         self.assertEqual(2, code)
         self.assertIn("q', so it ranges over its type q: no type 'q' in TYPES", err)
+
+
+class GlueFailureTest(unittest.TestCase):
+    """What the glue raises while answering is said as the edge's it
+    answered for, ahead of the glue's own message."""
+
+    STATE = json.dumps({"state_id": "a", "state_name": "counting", "values": [{"name": "n", "value": 1}]})
+    RAISING_GUARD = edge("a", "a", "dec", guard=[atom("$n + 'x' > 0")], line=7)
+    RAISING_POST = edge("a", "a", "dec", guard=[atom("$n > 0")], post=[atom("$n' == $n + 'x'")], line=7)
+
+    def test_what_the_glue_raises_starts_with_the_edge_it_answered_for(self):
+        tests = {
+            "a guard": (lambda: walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, edges=[self.RAISING_GUARD])),
+                        "csdfbmc: a --> a : dec (line 7): the python glue answered guard of the atom "),
+            "a post": (lambda: walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, edges=[self.RAISING_POST])),
+                       "csdfbmc: a --> a : dec (line 7): the python glue answered post of the atom "),
+            "the start edge": (lambda: walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, init_post=[atom("$n' == 'x' + 1")])),
+                               "csdfbmc: the start edge: the python glue answered post of the atom "),
+            "the step of one edge": (lambda: ask_next(self, "--state", self.STATE, "--edge", "0", d=dict(COUNTER, edges=[self.RAISING_POST])),
+                                     "csdfbmc next: a --> a : dec (line 7): the python glue answered post of the atom "),
+        }
+        for name, (run, said) in tests.items():
+            with self.subTest(name):
+                # Execute
+                code, _, err = run()
+
+                # Assert
+                self.assertEqual(2, code, err)
+                self.assertTrue(err.startswith(said), err)
+
+    def test_what_the_glue_raises_on_a_witness_starts_with_the_edge_it_answered_for(self):
+        # Setup: OPEN's guard raises on b, the value beyond the sample, which
+        # only the witness of the bound reached tries.
+        d = SampleReportTest.opening(SampleReportTest, atom("$k != 'b' or 1 // 0 == 0"))
+
+        # Execute
+        code, _, err = walk(self, "--evaluator-module", "csdfbmc.python_glue", d=d, checks=SampleReportTest.SAMPLE)
+
+        # Assert
+        self.assertEqual(2, code, err)
+        self.assertTrue(err.startswith("csdfbmc: r --> r : OPEN?k (line 0): the python glue answered guard of the atom "), err)
+
+
+class CheckFailureTest(unittest.TestCase):
+    """What a ghost update raises is said as the edge's whose step it
+    updates on; what an invariant raises, as the state's it was checked
+    of, the invariant named."""
+
+    def test_what_a_check_raises_starts_with_where_it_was_asked(self):
+        tests = {
+            "a ghost update": ('TYPES = {}\nGHOSTS = {"g": (0, {"dec": lambda g: g // 0})}\n',
+                               "csdfbmc: a --> a : dec (line 0): the update of ghost 'g' on dec: ZeroDivisionError: "),
+            "an invariant": ('TYPES = {}\nINVARIANTS = {"inv": lambda n: n // 0 == 0}\n',
+                             "csdfbmc: the state a: the invariant 'inv': ZeroDivisionError: "),
+        }
+        for name, (checks, said) in tests.items():
+            with self.subTest(name):
+                # Execute
+                code, _, err = walk(self, "--evaluator-module", "csdfbmc.python_glue", checks=checks)
+
+                # Assert
+                self.assertEqual(2, code, err)
+                self.assertTrue(err.startswith(said), err)
 
 
 class SampleReportTest(unittest.TestCase):
