@@ -19,11 +19,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		spec, err := coreio.ReadBytes(opts.Spec)
+		spec, err := coreio.ReadBytes(opts.Spec, coreio.NoLift)
 		if err != nil {
 			return fmt.Errorf("csdfrefinementcmd.NewMainFunc: spec: %w", err)
 		}
-		impl, err := coreio.ReadBytes(opts.Impl)
+		impl, err := coreio.ReadBytes(opts.Impl, coreio.NoLift)
 		if err != nil {
 			return fmt.Errorf("csdfrefinementcmd.NewMainFunc: impl: %w", err)
 		}

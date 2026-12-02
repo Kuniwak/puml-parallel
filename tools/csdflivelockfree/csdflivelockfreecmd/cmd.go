@@ -19,7 +19,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		diagram, err := coreio.ReadBytes(opts.Bytes)
+		diagram, err := coreio.ReadBytes(opts.Bytes, coreio.NoLift)
 		if err != nil {
 			return fmt.Errorf("csdflivelockfreecmd.NewMainFunc: %w", err)
 		}

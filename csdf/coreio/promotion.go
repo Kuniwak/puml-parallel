@@ -26,7 +26,7 @@ func ReadPromotion(source string, include Include) (core.Promotion, error) {
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotion: %w", err)
 	}
-	p, err := ReadPromotionTree(tree)
+	p, err := ReadPromotionTree(tree, NoLift)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotion: %w", err)
 	}
@@ -46,23 +46,13 @@ func ReadPromotion(source string, include Include) (core.Promotion, error) {
 // or which are for the picture and are skipped, and floating notes of
 // channel declarations, of the hand-written edges. Every variable a mode
 // declares has a type, a map the type its block gives it. Clauses are read
-// as authored.
-func ReadPromotionTree(tree *csdf.SyntaxTree) (core.Promotion, error) {
-	p, err := ReadPromotionTreeLifted(tree, NoLift)
-	if err != nil {
-		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
-	}
-	return p, nil
-}
-
-// ReadPromotionTreeLifted is ReadPromotionTree with each clause's markers,
-// of the global diagram and of its local diagrams, read by lift
-// (docs/NO_BUILTIN_SYNTAX.md); a clause of the global diagram is of the
-// language the global diagram records.
-func ReadPromotionTreeLifted(tree *csdf.SyntaxTree, lift Lift) (core.Promotion, error) {
+// as authored, each clause's markers, of the global diagram and of its local
+// diagrams, read by lift (docs/NO_BUILTIN_SYNTAX.md); a clause of the global
+// diagram is of the language the global diagram records.
+func ReadPromotionTree(tree *csdf.SyntaxTree, lift Lift) (core.Promotion, error) {
 	r, err := readPromotion(tree, lowerIncluded(lift), lift)
 	if err != nil {
-		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTreeLifted: %w", err)
+		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 	}
 	return r.p, nil
 }

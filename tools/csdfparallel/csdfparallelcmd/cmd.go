@@ -33,7 +33,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // compose prints the composite of the diagrams opts names, its clauses
 // read and written as composing says.
 func compose(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
-	diagrams, err := coreio.LoadAllLifted(opts.Files, composing.Lift)
+	diagrams, err := coreio.LoadAll(opts.Files, composing.Lift)
 	if err != nil {
 		return err
 	}

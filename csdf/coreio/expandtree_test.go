@@ -51,7 +51,7 @@ func TestExpandTree(t *testing.T) {
 			}
 
 			// Execute
-			d, _, err := ExpandTree(tree, c.keep)
+			d, _, err := ExpandTree(tree, c.keep, NoLift)
 
 			// Assert
 			if c.wantErr != "" {

@@ -98,7 +98,7 @@ func TestFileLoaderResolvesARelativePathAgainstItsBase(t *testing.T) {
 	if _, err := os.Stat("out.puml"); err == nil {
 		t.Fatal("out.puml is in the directory of the test, so a loader ignoring its base would pass")
 	}
-	want, err := Load(abs)
+	want, err := Load(abs, NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

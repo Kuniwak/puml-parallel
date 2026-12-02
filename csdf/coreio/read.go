@@ -33,7 +33,7 @@ func Read(source string) (*core.Diagram, error) {
 	if err != nil {
 		return nil, fmt.Errorf("coreio.Read: %w", err)
 	}
-	d, err := Lower(tree)
+	d, err := Lower(tree, NoLift)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.Read: %w", err)
 	}
@@ -42,24 +42,15 @@ func Read(source string) (*core.Diagram, error) {
 
 // Lower is the diagram tree says, what the tools evaluate, for a diagram a
 // tool wrote: the plain diagram csdf.Plain reads of it, its clauses turned
-// into formulas by clause.FormulaOf, so they may hold ∃ binding any name. A
+// into formulas by clause.FormulaOf, so they may hold ∃ binding any name,
+// each clause's markers read by lift (docs/NO_BUILTIN_SYNTAX.md) before the
+// names it reads are checked, so that a marker binding a name binds it. A
 // tree holding promotion directives is refused (csdf.PromotionHintError): a
 // core.Diagram has no place for them.
-func Lower(tree *csdf.SyntaxTree) (*core.Diagram, error) {
-	d, err := LowerLifted(tree, NoLift)
-	if err != nil {
-		return nil, fmt.Errorf("coreio.Lower: %w", err)
-	}
-	return d, nil
-}
-
-// LowerLifted is Lower with each clause's markers read by lift
-// (docs/NO_BUILTIN_SYNTAX.md) before the names it reads are checked, so
-// that a marker binding a name binds it.
-func LowerLifted(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, error) {
+func Lower(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, error) {
 	d, err := lowerTree(tree, clause.FormulaOf, lift)
 	if err != nil {
-		return nil, fmt.Errorf("coreio.LowerLifted: %w", err)
+		return nil, fmt.Errorf("coreio.Lower: %w", err)
 	}
 	return d, nil
 }

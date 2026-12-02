@@ -30,7 +30,7 @@ var backEnds = map[target.Name]string{
 
 func load(t *testing.T, name string) *core.Diagram {
 	t.Helper()
-	d, err := coreio.Load(filepath.Join(dir, name+".puml"))
+	d, err := coreio.Load(filepath.Join(dir, name+".puml"), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

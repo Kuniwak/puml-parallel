@@ -33,7 +33,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // hide prints the diagram opts gives with its channels hidden, its clauses
 // read and written as composing says.
 func hide(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
-	diagram, err := coreio.ReadBytesLifted(opts.Bytes, composing.Lift)
+	diagram, err := coreio.ReadBytes(opts.Bytes, composing.Lift)
 	if err != nil {
 		return err
 	}

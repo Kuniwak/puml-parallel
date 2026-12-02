@@ -28,17 +28,8 @@ func LoadAuthored(path string) (*core.Diagram, error) {
 
 // Load reads the diagram a tool wrote at path, such as one csdfparallel or
 // csdfhide printed, whose clauses may hold ∃; a diagram an author wrote is
-// read too.
-func Load(path string) (*core.Diagram, error) {
-	d, err := loadLifted(path, NoLift)
-	if err != nil {
-		return nil, fmt.Errorf("coreio.Load: %w", err)
-	}
-	return d, nil
-}
-
-// loadLifted is Load with each clause's markers read by lift.
-func loadLifted(path string, lift Lift) (*core.Diagram, error) {
+// read too, each clause's markers read by lift (Lower).
+func Load(path string, lift Lift) (*core.Diagram, error) {
 	src, err := pngsrc.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -47,7 +38,7 @@ func loadLifted(path string, lift Lift) (*core.Diagram, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	d, err := LowerLifted(tree, lift)
+	d, err := Lower(tree, lift)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
@@ -55,21 +46,11 @@ func loadLifted(path string, lift Lift) (*core.Diagram, error) {
 }
 
 // LoadAll loads the diagram at each of paths, as Load does, in the order
-// paths gives them.
-func LoadAll(paths []string) ([]*core.Diagram, error) {
-	diagrams, err := LoadAllLifted(paths, NoLift)
-	if err != nil {
-		return nil, fmt.Errorf("coreio.LoadAll: %w", err)
-	}
-	return diagrams, nil
-}
-
-// LoadAllLifted is LoadAll with each clause's markers read by lift
-// (LowerLifted).
-func LoadAllLifted(paths []string, lift Lift) ([]*core.Diagram, error) {
+// paths gives them, each clause's markers read by lift (Lower).
+func LoadAll(paths []string, lift Lift) ([]*core.Diagram, error) {
 	diagrams := make([]*core.Diagram, len(paths))
 	for i, path := range paths {
-		d, err := loadLifted(path, lift)
+		d, err := Load(path, lift)
 		if err != nil {
 			return nil, fmt.Errorf("coreio.LoadAll: cannot parse diagrams: %w", err)
 		}
@@ -135,29 +116,20 @@ func FileIncluder(dir string) Include {
 }
 
 // ReadBytes reads the diagram in raw, a .puml text or a .png PlantUML
-// rendered with its source embedded, as Read does.
-func ReadBytes(raw []byte) (*core.Diagram, error) {
-	d, err := ReadBytesLifted(raw, NoLift)
-	if err != nil {
-		return nil, fmt.Errorf("coreio.ReadBytes: %w", err)
-	}
-	return d, nil
-}
-
-// ReadBytesLifted is ReadBytes with each clause's markers read by lift
-// (LowerLifted).
-func ReadBytesLifted(raw []byte, lift Lift) (*core.Diagram, error) {
+// rendered with its source embedded, as Read does, each clause's markers
+// read by lift (Lower).
+func ReadBytes(raw []byte, lift Lift) (*core.Diagram, error) {
 	src, err := pngsrc.Extract(raw)
 	if err != nil {
-		return nil, fmt.Errorf("coreio.ReadBytesLifted: reading PlantUML source: %w", err)
+		return nil, fmt.Errorf("coreio.ReadBytes: reading PlantUML source: %w", err)
 	}
 	tree, err := csdf.Parse("", src)
 	if err != nil {
-		return nil, fmt.Errorf("coreio.ReadBytesLifted: %w", err)
+		return nil, fmt.Errorf("coreio.ReadBytes: %w", err)
 	}
-	d, err := LowerLifted(tree, lift)
+	d, err := Lower(tree, lift)
 	if err != nil {
-		return nil, fmt.Errorf("coreio.ReadBytesLifted: %w", err)
+		return nil, fmt.Errorf("coreio.ReadBytes: %w", err)
 	}
 	return d, nil
 }
@@ -181,7 +153,7 @@ func ReadExpandedBytes(raw []byte, include Include) (*core.Diagram, []core.Warni
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
-	d, warnings, err := ExpandTree(tree, nil)
+	d, warnings, err := ExpandTree(tree, nil, NoLift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
@@ -190,37 +162,28 @@ func ReadExpandedBytes(raw []byte, include Include) (*core.Diagram, []core.Warni
 
 // ExpandTree is the diagram tree says, as the tools evaluate it: Lower's
 // when it holds no promotion directive (csdf.HoldsDirectives), with no
-// warnings, keep then naming no map; otherwise the expansion of the global diagram it is
-// (ReadPromotionTree, its !include lines resolved, then Expand with keep),
-// with the warnings of the promotion.
-func ExpandTree(tree *csdf.SyntaxTree, keep []string) (*core.Diagram, []core.Warning, error) {
-	d, warnings, err := ExpandTreeLifted(tree, keep, NoLift)
-	if err != nil {
-		return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
-	}
-	return d, warnings, nil
-}
-
-// ExpandTreeLifted is ExpandTree with each clause's markers read by lift
-// (LowerLifted, ReadPromotionTreeLifted).
-func ExpandTreeLifted(tree *csdf.SyntaxTree, keep []string, lift Lift) (*core.Diagram, []core.Warning, error) {
+// warnings, keep then naming no map; otherwise the expansion of the global
+// diagram it is (ReadPromotionTree, its !include lines resolved, then Expand
+// with keep), with the warnings of the promotion; each clause's markers read
+// by lift.
+func ExpandTree(tree *csdf.SyntaxTree, keep []string, lift Lift) (*core.Diagram, []core.Warning, error) {
 	if !csdf.HoldsDirectives(tree.Body) {
 		if len(keep) > 0 {
-			return nil, nil, fmt.Errorf("coreio.ExpandTreeLifted: %s is no promoted map: the diagram holds no promotion directive", strings.Join(keep, ", "))
+			return nil, nil, fmt.Errorf("coreio.ExpandTree: %s is no promoted map: the diagram holds no promotion directive", strings.Join(keep, ", "))
 		}
-		d, err := LowerLifted(tree, lift)
+		d, err := Lower(tree, lift)
 		if err != nil {
-			return nil, nil, fmt.Errorf("coreio.ExpandTreeLifted: %w", err)
+			return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 		}
 		return d, nil, nil
 	}
-	prom, err := ReadPromotionTreeLifted(tree, lift)
+	prom, err := ReadPromotionTree(tree, lift)
 	if err != nil {
-		return nil, nil, fmt.Errorf("coreio.ExpandTreeLifted: %w", err)
+		return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 	}
 	expanded, warnings, err := Expand(prom, keep)
 	if err != nil {
-		return nil, nil, fmt.Errorf("coreio.ExpandTreeLifted: %w", err)
+		return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 	}
 	return expanded, warnings, nil
 }

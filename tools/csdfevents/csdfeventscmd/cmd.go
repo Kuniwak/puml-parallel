@@ -19,7 +19,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		diagrams, err := coreio.LoadAll(opts.Files)
+		diagrams, err := coreio.LoadAll(opts.Files, coreio.NoLift)
 		if err != nil {
 			return fmt.Errorf("csdfeventscmd.NewMainFunc: %w", err)
 		}

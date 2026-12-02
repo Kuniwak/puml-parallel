@@ -23,7 +23,7 @@ type Input struct {
 // (coreio.ReadBytes). The file name is what the findings point at; pass "-"
 // for standard input.
 func NewInput(file string, content []byte) *Input {
-	d, err := coreio.ReadBytes(content)
+	d, err := coreio.ReadBytes(content, coreio.NoLift)
 	if err != nil {
 		return &Input{File: file, ParseErr: err}
 	}

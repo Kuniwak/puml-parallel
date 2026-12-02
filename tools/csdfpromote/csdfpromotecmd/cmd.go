@@ -52,7 +52,7 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 		templates = &loaded
 	}
 
-	canonical, warnings, err := coreio.ExpandTreeLifted(tree, opts.Only, composing.Lift)
+	canonical, warnings, err := coreio.ExpandTree(tree, opts.Only, composing.Lift)
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 	}
