@@ -178,9 +178,13 @@ func markClause(g Glue, f clause.And, role core.Role) (clause.And, bool, error) 
 	return (&marker{glue: g, avoid: freeNames(f)}).clause(f, role)
 }
 
-// fresh is a name avoid does not hold, then held by it.
-func fresh(avoid map[string]bool) clause.Free {
-	name := clause.Fresh(avoid, "csdf_bound")
+// fresh is a name avoid does not hold, then held by it: hint, the name an
+// ∃ is printed with, made fresh, or csdf_bound for no hint.
+func fresh(avoid map[string]bool, hint string) clause.Free {
+	if hint == "" {
+		hint = "csdf_bound"
+	}
+	name := clause.Fresh(avoid, hint)
 	avoid[name] = true
 	return clause.Free{Name: name}
 }
@@ -206,7 +210,7 @@ func (l *lifter) clause(f clause.And, role core.Role) (clause.And, bool, error) 
 			out.Conjuncts = append(out.Conjuncts, cs...)
 			changed = changed || lifted
 		case clause.Exists:
-			v := fresh(l.avoid)
+			v := fresh(l.avoid, c.Hint)
 			body, err := clause.Open(c, v)
 			if err != nil {
 				return clause.And{}, false, err
@@ -647,7 +651,7 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 		}
 		return Form{"atom": map[string]any{"text": text, "holes": holes, "primed": []bool{}}}, nil
 	case clause.Exists:
-		v := fresh(m.avoid)
+		v := fresh(m.avoid, c.Hint)
 		body, err := clause.Open(c, v)
 		if err != nil {
 			return nil, err
