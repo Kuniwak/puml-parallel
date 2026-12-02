@@ -107,6 +107,7 @@ func solve(ev *evaluator, post []formula, names []string, before map[string]*val
 			return nil, err
 		}
 		for _, after := range afters {
+			ev.obs.checked()
 			ok, err := holdsAll(ev, br, before, after)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", where, err)
@@ -472,10 +473,14 @@ func assemble(ev *evaluator, a assignment, names []string, frames map[string][]f
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", where, err)
 			}
+			unread := leftOut[x] && !slices.ContainsFunc(mentioned, loc{kind: locVar, name: x}.is)
+			if !unread {
+				ev.obs.ranged(x + "'")
+			}
 			if values, err = ev.carrier(t); err != nil {
 				return nil, fmt.Errorf("%s: nothing in the post determines %s', so it ranges over its type %s: %w", where, x, t, err)
 			}
-			if leftOut[x] && !slices.ContainsFunc(mentioned, loc{kind: locVar, name: x}.is) && len(values) > 0 {
+			if unread && len(values) > 0 {
 				// No conjunct reads x': its value is never looked at.
 				values = []*value.Value{value.LeftOut}
 			}
@@ -569,6 +574,7 @@ func framedChoices(ev *evaluator, a assignment, x string, fs []frame, mentioned 
 					continue
 				}
 				t := m.families[x].types[n]
+				ev.obs.ranged(fmt.Sprintf("%s'[%s].%s", x, value.PythonRepr(k), n))
 				vs, err := ev.carrier(t)
 				if err != nil {
 					return nil, fmt.Errorf("%s: nothing in the post determines %s'[%v].%s, so it ranges over its type %s: %w", where, x, k, n, t, err)
