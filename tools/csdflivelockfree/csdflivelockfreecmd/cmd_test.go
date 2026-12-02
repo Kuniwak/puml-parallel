@@ -126,25 +126,36 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	if _, err := exec.LookPath("python3"); err != nil {
 		t.Skip("python3 is not on the PATH")
 	}
-	for _, name := range []string{"builtins", "map", "literals"} {
-		for _, prover := range []string{"isabelle", "lean"} {
-			t.Run(name+" in "+prover, func(t *testing.T) {
-				// Setup
-				args := []string{"-target", prover, "-prover-module", "csdfbmc.prover_glue " + prover}
+	type testCase struct {
+		Prover string
+		Plain  string
+		Marked string
+	}
+	testCases := map[string]testCase{
+		"builtins in Isabelle": {Prover: "isabelle", Plain: formula("builtins.puml"), Marked: filepath.Join("testdata", "prover", "builtins_isabelle.puml")},
+		"builtins in Lean":     {Prover: "lean", Plain: formula("builtins.puml"), Marked: filepath.Join("testdata", "prover", "builtins_lean.puml")},
+		"map in Isabelle":      {Prover: "isabelle", Plain: formula("map.puml"), Marked: filepath.Join("testdata", "prover", "map_isabelle.puml")},
+		"map in Lean":          {Prover: "lean", Plain: formula("map.puml"), Marked: filepath.Join("testdata", "prover", "map_lean.puml")},
+		"literals in Isabelle": {Prover: "isabelle", Plain: formula("literals.puml"), Marked: filepath.Join("testdata", "prover", "literals_isabelle.puml")},
+		"literals in Lean":     {Prover: "lean", Plain: formula("literals.puml"), Marked: filepath.Join("testdata", "prover", "literals_lean.puml")},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			args := []string{"-target", tc.Prover, "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
 
-				// Execute
-				wantStatus, wantSpy := run("", append(args, formula(name+".puml")))
-				gotStatus, gotSpy := run("", append(args, filepath.Join("testdata", "prover", name+"_"+prover+".puml")))
+			// Execute
+			wantStatus, wantSpy := run("", append(args, tc.Plain))
+			gotStatus, gotSpy := run("", append(args, tc.Marked))
 
-				// Assert
-				if wantStatus != 0 || gotStatus != 0 {
-					t.Fatalf("want exit 0 of both, got %d (stderr: %s) and %d (stderr: %s)", wantStatus, wantSpy.Stderr.String(), gotStatus, gotSpy.Stderr.String())
-				}
-				if diff := cmp.Diff(wantSpy.Stdout.String(), gotSpy.Stdout.String()); diff != "" {
-					t.Error(diff)
-				}
-			})
-		}
+			// Assert
+			if wantStatus != 0 || gotStatus != 0 {
+				t.Fatalf("want exit 0 of both, got %d (stderr: %s) and %d (stderr: %s)", wantStatus, wantSpy.Stderr.String(), gotStatus, gotSpy.Stderr.String())
+			}
+			if diff := cmp.Diff(wantSpy.Stdout.String(), gotSpy.Stdout.String()); diff != "" {
+				t.Error(diff)
+			}
+		})
 	}
 }
 
@@ -154,6 +165,7 @@ func TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift(t *testing.T) {
 	if _, err := exec.LookPath("python3"); err != nil {
 		t.Skip("python3 is not on the PATH")
 	}
+	// Setup
 	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 1\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n@enduml\n"
 
 	// Execute
