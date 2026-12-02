@@ -23,12 +23,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		composing, closeGlue, err := tools.Composing(opts.Glue, inout)
-		if err != nil {
-			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-		}
-		defer closeGlue()
-		return tools.RenderingExit(mainFormula(opts, composing, inout))
+		return tools.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
+			return mainFormula(opts, composing, inout)
+		})
 	}
 }
 

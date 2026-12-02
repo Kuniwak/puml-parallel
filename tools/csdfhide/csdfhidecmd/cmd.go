@@ -21,15 +21,12 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		composing, closeGlue, err := tools.Composing(opts.Glue, inout)
-		if err != nil {
-			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-		}
-		defer closeGlue()
-		if err := hide(opts, composing, inout); err != nil {
-			return tools.RenderingExit(fmt.Errorf("csdfhidecmd.NewMainFunc: %w", err))
-		}
-		return nil
+		return tools.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
+			if err := hide(opts, composing, inout); err != nil {
+				return fmt.Errorf("csdfhidecmd.NewMainFunc: %w", err)
+			}
+			return nil
+		})
 	}
 }
 

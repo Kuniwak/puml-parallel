@@ -35,6 +35,18 @@ func ValidateGlueOptions(raw *GlueRawOptions) (GlueOptions, error) {
 	return GlueOptions{Go: raw.Go}, nil
 }
 
+// WithComposing runs compose with how a tool composes given the glue
+// options o (Composing), and ends the glue after it; a glue that does not
+// start, and a *rendering.Error, end the tool with exit 2 (RenderingExit).
+func WithComposing(o GlueOptions, inout *cli.ProcInout, compose func(rendering.Composing) error) error {
+	composing, closeGlue, err := Composing(o, inout)
+	if err != nil {
+		return &ExitStatusError{Status: 2, Message: err.Error()}
+	}
+	defer closeGlue()
+	return RenderingExit(compose(composing))
+}
+
 // Composing is how a tool composes given the glue options o: through the
 // glue they name, started on inout, or without a glue when they name none;
 // close ends the glue.
