@@ -1,0 +1,50 @@
+package rendering_test
+
+import (
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
+)
+
+func TestRewriteClauseSpellsOnlyAClauseToRewrite(t *testing.T) {
+	tests := map[string]struct {
+		text                  string
+		deprecated, migrating bool
+		want                  string
+		wantOK                bool
+	}{
+		"a builtin is spelled as a marker (representative value)": {
+			text: "@eq(n', n) ∧ $n > 0", deprecated: true, want: "csdfbuiltin.Eq($n', $n) ∧ $n > 0", wantOK: true,
+		},
+		"a marker is rendered again when migrating (representative value)": {
+			text: "csdfbuiltin.Eq($n', $n)", migrating: true, want: "csdfbuiltin.Eq($n', $n)", wantOK: true,
+		},
+		"a clause with neither is left as it is (lower boundary value)": {
+			text: "csdfbuiltin.Eq($n', $n)",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			f, err := clause.Parse(tt.text)
+			if err != nil {
+				t.Fatal(err)
+			}
+			l := gomarkers.Glue{}.Language()
+
+			// Execute
+			got, ok, err := rendering.RewriteClause(gomarkers.Glue{}, f, core.RolePost, &l, tt.deprecated, tt.migrating)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if ok != tt.wantOK || got != tt.want {
+				t.Errorf("want %q, %v, got %q, %v", tt.want, tt.wantOK, got, ok)
+			}
+		})
+	}
+}

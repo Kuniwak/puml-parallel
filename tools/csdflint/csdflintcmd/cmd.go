@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
@@ -28,6 +29,10 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				fmt.Fprintf(inout.Stdout, "%s: %s\n", rule.ID, rule.Description)
 			}
 			return nil
+		}
+
+		if opts.Rewrite {
+			return rewriteInput(opts, inout)
 		}
 
 		rules := lint.DefaultRules()
@@ -79,4 +84,20 @@ func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
 		return nil, fmt.Errorf("the %s glue does not answer lint, which csdflint asks of every atom", c.Language())
 	}
 	return c, nil
+}
+
+// rewriteInput prints the one input rewritten through the glue opts names
+// (csdfbmc.Rewrite); a *rendering.Error ends it with exit 2.
+func rewriteInput(opts *Options, inout *cli.ProcInout) error {
+	input := opts.Inputs[0]
+	out, err := csdfbmc.Rewrite(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr, string(input.Bytes))
+	if err != nil {
+		var r *rendering.Error
+		if errors.As(err, &r) {
+			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", input.Name, tools.UserFacingError(err, false))}
+		}
+		return fmt.Errorf("csdflintcmd.rewriteInput: %s: %w", input.Name, err)
+	}
+	fmt.Fprint(inout.Stdout, out)
+	return nil
 }

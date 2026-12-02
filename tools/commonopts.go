@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf"
 	"github.com/Kuniwak/puml-parallel/v11/slograw"
 )
 
@@ -107,18 +108,9 @@ func ValidateArgsAsTwoFilePaths(args []string, inout *cli.ProcInout) ([2][]byte,
 	}
 
 	for i, file := range args {
-		if file == "-" {
-			bs, err := readStdin(inout)
-			if err != nil {
-				return bss, err
-			}
-			bss[i] = bs
-			continue
-		}
-
-		bs, err := os.ReadFile(file)
+		bs, err := readInput(file, inout)
 		if err != nil {
-			return bss, fmt.Errorf("cannot read file: %v", err)
+			return bss, err
 		}
 		bss[i] = bs
 	}
@@ -127,21 +119,28 @@ func ValidateArgsAsTwoFilePaths(args []string, inout *cli.ProcInout) ([2][]byte,
 
 // ReadFileOrStdin reads the file at path, or standard input when path is "-".
 func ReadFileOrStdin(path string, inout *cli.ProcInout) ([]byte, error) {
-	if path == "-" {
-		return readStdin(inout)
-	}
-	bs, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("cannot read file: %v", err)
-	}
-	return bs, nil
+	return readInput(path, inout)
 }
 
 func readStdin(inout *cli.ProcInout) ([]byte, error) {
-	bs, err := io.ReadAll(inout.Stdin)
-	if err != nil {
-		return nil, fmt.Errorf("cannot read from stdin: %v", err)
+	return readInput("-", inout)
+}
+
+// readInput reads the input name, a file or "-" for standard input: the
+// one place a tool reads a diagram it is given, where it warns, through
+// inout.Warnings, of the tools' own clause syntax in it
+// (csdf.WarnDeprecated).
+func readInput(name string, inout *cli.ProcInout) ([]byte, error) {
+	var bs []byte
+	var err error
+	if name == "-" {
+		if bs, err = io.ReadAll(inout.Stdin); err != nil {
+			return nil, fmt.Errorf("cannot read from stdin: %v", err)
+		}
+	} else if bs, err = os.ReadFile(name); err != nil {
+		return nil, fmt.Errorf("cannot read file: %v", err)
 	}
+	csdf.WarnDeprecated(inout.Warnings, name, string(bs))
 	return bs, nil
 }
 
@@ -176,18 +175,11 @@ func ValidateArgsAsFileInputs(args []string, inout *cli.ProcInout) ([]FileInput,
 				return nil, fmt.Errorf("only one argument may be \"-\"")
 			}
 			stdinRead = true
-
-			bs, err := readStdin(inout)
-			if err != nil {
-				return nil, err
-			}
-			inputs = append(inputs, FileInput{Name: "-", Bytes: bs})
-			continue
 		}
 
-		bs, err := os.ReadFile(file)
+		bs, err := readInput(file, inout)
 		if err != nil {
-			return nil, fmt.Errorf("cannot read file: %v", err)
+			return nil, err
 		}
 		inputs = append(inputs, FileInput{Name: file, Bytes: bs})
 	}

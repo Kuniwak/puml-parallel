@@ -496,7 +496,7 @@ func (c *conjuncts) atom(a any) (clause.Atom, error) {
 	for i, n := range used {
 		args[i] = c.terms[n]
 	}
-	return clause.AtomOf(text, holes, args)
+	return clause.AtomOf(unwired(text), holes, args)
 }
 
 func texts(x any) ([]string, error) {

@@ -36,6 +36,10 @@ func (r Rendering) Language() core.Language {
 	return core.Language{Name: r.c.language, Version: r.c.markers}
 }
 
+// Reads are the marker versions the glue lifts, the one it renders among
+// them.
+func (r Rendering) Reads() []string { return slices.Clone(r.c.reads) }
+
 // Render asks the glue for the atom spelling form.
 func (r Rendering) Render(form rendering.Form, role core.Role, primed []bool) (clause.AtomWire, error) {
 	wired, err := formValues(form, toTagged)
