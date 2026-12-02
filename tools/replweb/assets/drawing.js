@@ -478,6 +478,7 @@
     function viewWidth() { return viewBoxOf()[2]; }
 
     function applyDrawing() {
+      part("zoom-reset").textContent = Math.round(app.scale * 100) + "%";
       const d = app.drawing;
       if (!d) return;
       const [x, y, w, h] = viewBoxOf();

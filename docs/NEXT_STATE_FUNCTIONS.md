@@ -15,6 +15,10 @@ only when its output holds `@inputs`. Not yet: next-state-func mode and
 `-post-mode`, next-state functions, the
 Go walk and the Go glue, and the lint.
 
+The `@` spellings of the internal forms and next-state terms below are
+superseded by docs/NO_BUILTIN_SYNTAX.md: a glue renders and recognises
+them as markers; their meanings are unchanged.
+
 
 Context
 -------
@@ -534,10 +538,10 @@ The first component is the state after the step, the second the sent
 fields T gives, in the order of the `@apply` that names T.
 
 `define` gives T's body; the set may be infinite, which provers handle,
-while the checker sees the finite list the glue returns. The agreement
-test of definitions compares, per sample before the step, the list the
+while the checker sees the finite list the glue returns. The differential
+test compares, per sample before the step, the list the
 glue returns with the set the definition allows, cut to the samples of
-TYPES (docs/GLUE_CAPABILITIES.md, Agreement with evaluation). The other
+TYPES (docs/GLUE_CAPABILITIES.md, Differential test). The other
 next-state terms are defined in the skeleton as sets built from these:
 `@join` as the pairs whose second components agree on the shared sent
 fields, `sᵢ = tⱼ`, `@hide` by projection or by a union over the type,
@@ -614,8 +618,9 @@ Consequences
   only.
 - **Order of implementation.** Input functions first, since they carry
   nearly all of the measured gain in speed; next-state functions after.
-- **Lift.** Lifting atoms to builtins is paused. A next-state function needs no
-  lift to be determined.
+- **Lift.** Lifting atoms to builtins is paused: input functions take over
+  its purpose for received fields, and a next-state function needs no lift
+  to be determined.
 - **Tools.** Each tool gains the mode; csdfbmc and the Go walk call
   next-state functions and join; POR, cone and symmetry read the guards' free names
   and the pass or the declarations. csdfpromote passes and writes back

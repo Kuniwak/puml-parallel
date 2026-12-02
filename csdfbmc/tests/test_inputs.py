@@ -152,6 +152,14 @@ class InputFunctionTest(unittest.TestCase):
         self.assertEqual(1, code, err)
         self.assertIn("stuck: a --> a : start?job (line 7): no value of ?job to try\n", out)
 
+    def test_what_an_input_function_raises_starts_with_the_edge_it_answered_for(self):
+        # Execute
+        code, _, err = walk(self, counter(inputs("Jobs", ["n"], ["job"])), "def Jobs(n):\n    return [(n // 0,)]\n")
+
+        # Assert
+        self.assertEqual(2, code, err)
+        self.assertTrue(err.startswith("csdfbmc: a --> a : start?job (line 7): the python glue answered inputs of the function Jobs: "), err)
+
     def test_a_breach_or_a_field_it_may_not_give_stops_with_exit_2_naming_what(self):
         # A field the edge sends: a composition made it another side's value.
         tests = {

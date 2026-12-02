@@ -65,6 +65,30 @@ func TestSolveGivesTheValuationsAPostAllows(t *testing.T) {
 	}
 }
 
+func TestSolveTellsTheObserverTheValuationsCheckedAndWhatRanged(t *testing.T) {
+	// Setup
+	ev := evaluatorOf("0", "2", "5")
+	c := newCounter()
+	ev.obs = c
+	before := map[string]*value.Value{"n": value.Int(1)}
+	// x' ranges over 0 and 1; the post prunes 1 before 0 is checked.
+	post := []formula{builtin{op: clause.OpNe, args: []clause.Term{primed("x"), free("n")}}}
+	c.enter(0)
+
+	// Execute
+	_, err := solve(ev, post, []string{"x"}, before, &Model{types: map[string]string{"x": "Bit"}}, nil, "here")
+	c.leave()
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[int]*edgeTally{0: {checked: 1, ranged: map[string]bool{"x'": true}}}
+	if d := cmp.Diff(want, c.edges, cmp.AllowUnexported(edgeTally{})); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
 func TestSolveRefusesAPostThatLeavesAValueItCannotEnumerate(t *testing.T) {
 	m := value.Map(entry("a", value.Int(1)))
 	before := map[string]*value.Value{"m": m, "k": value.String("a")}

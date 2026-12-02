@@ -48,7 +48,7 @@ a --> a : tau ; @exists(y : Y) ($y < 1)
 			name: "a diagram a tool wrote, which may hold ∃",
 			path: "TOOL.puml",
 			load: func(path string) (string, error) {
-				d, err := Load(path)
+				d, err := Load(path, NoLift)
 				if err != nil {
 					return "", err
 				}
@@ -139,7 +139,7 @@ func TestLoadAll(t *testing.T) {
 			}
 
 			// Execute
-			got, err := LoadAll(paths)
+			got, err := LoadAll(paths, NoLift)
 
 			// Assert
 			if c.wantErr != "" {

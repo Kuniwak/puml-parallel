@@ -28,25 +28,29 @@ func LoadAuthored(path string) (*core.Diagram, error) {
 
 // Load reads the diagram a tool wrote at path, such as one csdfparallel or
 // csdfhide printed, whose clauses may hold ∃; a diagram an author wrote is
-// read too.
-func Load(path string) (*core.Diagram, error) {
+// read too, each clause's markers read by lift (Lower).
+func Load(path string, lift Lift) (*core.Diagram, error) {
 	src, err := pngsrc.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("coreio.Load: %w", err)
+		return nil, err
 	}
-	d, err := Read(src)
+	tree, err := csdf.Parse(path, src)
 	if err != nil {
-		return nil, fmt.Errorf("coreio.Load: %s: %w", path, err)
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	d, err := Lower(tree, lift)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	return d, nil
 }
 
 // LoadAll loads the diagram at each of paths, as Load does, in the order
-// paths gives them.
-func LoadAll(paths []string) ([]*core.Diagram, error) {
+// paths gives them, each clause's markers read by lift (Lower).
+func LoadAll(paths []string, lift Lift) ([]*core.Diagram, error) {
 	diagrams := make([]*core.Diagram, len(paths))
 	for i, path := range paths {
-		d, err := Load(path)
+		d, err := Load(path, lift)
 		if err != nil {
 			return nil, fmt.Errorf("coreio.LoadAll: cannot parse diagrams: %w", err)
 		}
@@ -112,13 +116,18 @@ func FileIncluder(dir string) Include {
 }
 
 // ReadBytes reads the diagram in raw, a .puml text or a .png PlantUML
-// rendered with its source embedded, as Read does.
-func ReadBytes(raw []byte) (*core.Diagram, error) {
+// rendered with its source embedded, as Read does, each clause's markers
+// read by lift (Lower).
+func ReadBytes(raw []byte, lift Lift) (*core.Diagram, error) {
 	src, err := pngsrc.Extract(raw)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadBytes: reading PlantUML source: %w", err)
 	}
-	d, err := Read(src)
+	tree, err := csdf.Parse("", src)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadBytes: %w", err)
+	}
+	d, err := Lower(tree, lift)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadBytes: %w", err)
 	}
@@ -144,30 +153,59 @@ func ReadExpandedBytes(raw []byte, include Include) (*core.Diagram, []core.Warni
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
-	d, warnings, err := ExpandTree(tree, nil)
+	d, warnings, err := ExpandTree(tree, nil, NoLift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
 	return d, warnings, nil
 }
 
+// LoadExpanded is the diagram the source at path says, as the tools
+// evaluate it: its !include lines resolved against its directory, then
+// ExpandTree with no map kept, each clause's markers read by lift.
+func LoadExpanded(path string, lift Lift) (*core.Diagram, error) {
+	src, err := pngsrc.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.LoadExpanded: %w", err)
+	}
+	return ReadExpanded(path, src, lift)
+}
+
+// ReadExpanded is LoadExpanded of source, read from path.
+func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
+	tree, err := csdf.Parse(path, source)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
+	}
+	resolved, err := ResolveFileIncludes(tree, csdf.BaseDirOfTree(tree))
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
+	}
+	d, _, err := ExpandTree(resolved, nil, lift)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
+	}
+	return d, nil
+}
+
 // ExpandTree is the diagram tree says, as the tools evaluate it: Lower's
 // when it holds no promotion directive (csdf.HoldsDirectives), with no
-// warnings, keep then naming no map; otherwise the expansion of the global diagram it is
-// (ReadPromotionTree, its !include lines resolved, then Expand with keep),
-// with the warnings of the promotion.
-func ExpandTree(tree *csdf.SyntaxTree, keep []string) (*core.Diagram, []core.Warning, error) {
+// warnings, keep then naming no map; otherwise the expansion of the global
+// diagram it is (ReadPromotionTree, its !include lines resolved, then Expand
+// with keep), with the warnings of the promotion; each clause's markers read
+// by lift.
+func ExpandTree(tree *csdf.SyntaxTree, keep []string, lift Lift) (*core.Diagram, []core.Warning, error) {
 	if !csdf.HoldsDirectives(tree.Body) {
 		if len(keep) > 0 {
 			return nil, nil, fmt.Errorf("coreio.ExpandTree: %s is no promoted map: the diagram holds no promotion directive", strings.Join(keep, ", "))
 		}
-		d, err := Lower(tree)
+		d, err := Lower(tree, lift)
 		if err != nil {
 			return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 		}
 		return d, nil, nil
 	}
-	prom, err := ReadPromotionTree(tree)
+	prom, err := ReadPromotionTree(tree, lift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 	}

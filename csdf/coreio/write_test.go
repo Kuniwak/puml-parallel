@@ -290,6 +290,29 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 	}
 }
 
+func TestWriteRecordsTheLanguage(t *testing.T) {
+	// Setup
+	d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{}, Init: "a", Language: &core.Language{Name: "python", Version: "1"}}
+
+	// Execute
+	text, err := Write(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Read(text)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Read(%q): %v", text, err)
+	}
+	if !strings.Contains(text, "@startuml\n' CSDF-LANGUAGE python 1\n") {
+		t.Errorf("Write = %q, want the language recorded", text)
+	}
+	if diff := cmp.Diff(d.Language, got.Language); diff != "" {
+		t.Errorf("Read(Write(d)) language mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func TestReadRefusesAnInputFunctionInACSDFRecordingNoPostMode(t *testing.T) {
 	// Execute
 	_, err := Read("@startuml\nstate \"A\" as a\na : n\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")

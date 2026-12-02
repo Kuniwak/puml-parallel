@@ -26,7 +26,7 @@ type Query struct {
 // Candidates answers q of diagram, as csdfpromote -format json prints it,
 // with the side atoms and module answer by, in this process.
 func Candidates(diagram []byte, atoms Atoms, module checks.Module, q Query) ([]explore.Candidate, error) {
-	m, err := explore.Load(diagram)
+	m, err := load(diagram)
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Candidates: %w", err)
 	}

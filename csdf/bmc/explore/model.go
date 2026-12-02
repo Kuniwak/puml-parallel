@@ -104,12 +104,21 @@ func Load(data []byte) (*Model, error) {
 	if err != nil {
 		return nil, fmt.Errorf("explore.Load: %w", err)
 	}
-	if err := core.NoGoInputFunctions(d); err != nil {
+	m, err := LoadDiagram(d)
+	if err != nil {
 		return nil, fmt.Errorf("explore.Load: %w", err)
+	}
+	return m, nil
+}
+
+// LoadDiagram is the model of the diagram d.
+func LoadDiagram(d *core.Diagram) (*Model, error) {
+	if err := core.NoGoInputFunctions(d); err != nil {
+		return nil, fmt.Errorf("explore.LoadDiagram: %w", err)
 	}
 	m, err := modelOf(d)
 	if err != nil {
-		return nil, fmt.Errorf("explore.Load: %w", err)
+		return nil, fmt.Errorf("explore.LoadDiagram: %w", err)
 	}
 	return m, nil
 }

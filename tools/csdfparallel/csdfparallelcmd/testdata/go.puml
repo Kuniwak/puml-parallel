@@ -1,0 +1,6 @@
+@startuml
+' CSDF-LANGUAGE go 1
+state "c" as c
+[*] --> c
+c --> c : stay
+@enduml

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os/exec"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -21,14 +22,47 @@ type verdict struct {
 	Violations   []finding `json:"violations"`
 	LeftOut      []string  `json:"left_out"`
 	Reductions   []string  `json:"reductions"`
+	Stats        []stat    `json:"stats"`
 }
 
-// reductionArgs are the reductions the agreement tests take, by name.
+// stat is what a walk took at an edge, as csdfbmc --stats --json prints it.
+type stat struct {
+	Edge           string   `json:"edge"`
+	Tried          int      `json:"tried"`
+	Pruned         int      `json:"pruned"`
+	GuardEvaluated int      `json:"guard_evaluated"`
+	GuardHeld      int      `json:"guard_held"`
+	Checked        int      `json:"checked"`
+	Successors     int      `json:"successors"`
+	Ranged         []string `json:"ranged"`
+}
+
+// lineOfAnEdge is where the stats name an edge in the source of the
+// diagram. The example is written apart in Python and in Go, its edges
+// on other lines of each, so the stats are compared without them.
+var lineOfAnEdge = regexp.MustCompile(` \(line \d+\):`)
+
+// withoutLines is text with its lines of stats, those that begin with two
+// spaces and name an edge, not saying where the edge is.
+func withoutLines(text string) string {
+	lines := strings.SplitAfter(text, "\n")
+	for i, l := range lines {
+		if strings.HasPrefix(l, "  ") {
+			lines[i] = lineOfAnEdge.ReplaceAllString(l, ":")
+		}
+	}
+	return strings.Join(lines, "")
+}
+
+// reductionArgs are the reductions the agreement tests take, by name,
+// some with the counts of what each edge took.
 var reductionArgs = map[string][]string{
-	"unreduced": nil,
-	"cone":      {"--cone"},
-	"por":       {"--por"},
-	"cone por":  {"--cone", "--por"},
+	"unreduced":      nil,
+	"cone":           {"--cone"},
+	"por":            {"--por"},
+	"cone por":       {"--cone", "--por"},
+	"stats":          {"--stats"},
+	"stats cone por": {"--stats", "--cone", "--por"},
 }
 
 type finding struct {
@@ -66,6 +100,9 @@ func compact(t *testing.T, raw json.RawMessage) string {
 }
 
 func (v verdict) compacted(t *testing.T) verdict {
+	for i := range v.Stats {
+		v.Stats[i].Edge = strings.TrimSuffix(lineOfAnEdge.ReplaceAllString(v.Stats[i].Edge+":", ":"), ":")
+	}
 	for _, fs := range [][]finding{v.Deadlocks, v.BoundReached, v.Violations} {
 		for i := range fs {
 			fs[i].At.Values = json.RawMessage(compact(t, fs[i].At.Values))
@@ -135,7 +172,7 @@ func TestTheExecutablePrintsWhatCsdfbmcPrintsOfTheExampleInPython(t *testing.T) 
 				got, _ := exec.Command(exe, append([]string{exampleDiagram}, args...)...).Output()
 
 				// Assert
-				if d := cmp.Diff(supportedLines(string(want)), string(got)); d != "" {
+				if d := cmp.Diff(withoutLines(supportedLines(string(want))), withoutLines(string(got))); d != "" {
 					t.Errorf("(-csdfbmc +the executable):\n%s", d)
 				}
 			})

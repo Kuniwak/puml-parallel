@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 )
 
@@ -50,6 +51,9 @@ type Options struct {
 	Output Output
 	Args   []string
 	Bytes  []byte
+	// Glue names the glue the expansion reads and writes constructs
+	// through.
+	Glue csdfbmc.RenderingGlue
 }
 
 // CommonOptions returns the parsed common options.
@@ -94,6 +98,15 @@ With -template, the builtins of each edge are glossed in a line comment above
 it, by templates named after the builtin words (see
 examples/promote/templates/ja.tmpl).
 
+Given a glue, the markers of the glue in the diagrams are read as the
+constructs they spell, an author-written exists marker binding its name, a
+diagram recording another language is refused with exit 2, and every
+construct of the expansion, the generated ones among them, is written as a
+marker of the glue, recording its language (docs/NO_BUILTIN_SYNTAX.md);
+-template glosses the constructs the markers spell. Without one, the
+builtins are written in the tools' own syntax, a marker is an opaque atom,
+and the language the diagrams record is carried through.
+
 -format json prints the expansion as JSON (core.DiagramDoc, version 3), its
 clauses as formulas, with the local states of each family and the
 variables each holds, which an instance in the map is: the shape csdfbmc
@@ -109,6 +122,7 @@ Examples:
   $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -template examples/promote/templates/ja.tmpl
   $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote | csdflivelockfree -
   $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -format json
+  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go -format json
   $ csdfparse path/to/LOCAL.puml | csdfpromote -format json
   $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -only orders,Shipment -format json
 `)
@@ -116,6 +130,8 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
+		var glueRawOpts tools.GlueRawOptions
+		tools.DeclareGlueOptions(flags, &glueRawOpts)
 		templatePath := flags.String("template", "", "file of templates glossing the builtins of each edge in a line comment (default: none)")
 		werror := flags.Bool("Werror", false, "treat warnings as errors")
 		lintOnly := flags.Bool("lint-only", false, "check the directives without printing the expansion")
@@ -148,8 +164,14 @@ Examples:
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 
+		glue, err := tools.ValidateGlueOptions(&glueRawOpts)
+		if err != nil {
+			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: %w", err)
+		}
+
 		return &Options{
 			Common:   commonOpts,
+			Glue:     glue,
 			Template: *templatePath,
 			Werror:   *werror,
 			LintOnly: *lintOnly,
