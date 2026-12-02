@@ -179,27 +179,27 @@ func term(t any) (string, error) {
 func literalSource(v any) (string, error) {
 	switch v := v.(type) {
 	case bool:
-		return "Bool(" + strconv.FormatBool(v) + ")", nil
+		return Package + ".Bool(" + strconv.FormatBool(v) + ")", nil
 	case json.Number:
 		if clause.IsFloatText(string(v)) {
 			f, err := v.Float64()
 			if err != nil {
 				return "", fmt.Errorf("gomarkers.Render: %w", err)
 			}
-			return "Float(" + clause.CanonicalFloat(f) + ")", nil
+			return Package + ".Float(" + clause.CanonicalFloat(f) + ")", nil
 		}
 		if _, err := v.Int64(); err != nil {
 			return "", fmt.Errorf("gomarkers.Render: %s has no literal in the markers: an integer is of 64 bits", v)
 		}
-		return "Int(" + string(v) + ")", nil
+		return Package + ".Int(" + string(v) + ")", nil
 	case int:
-		return "Int(" + strconv.Itoa(v) + ")", nil
+		return Package + ".Int(" + strconv.Itoa(v) + ")", nil
 	case int64:
-		return "Int(" + strconv.FormatInt(v, 10) + ")", nil
+		return Package + ".Int(" + strconv.FormatInt(v, 10) + ")", nil
 	case float64:
-		return "Float(" + clause.CanonicalFloat(v) + ")", nil
+		return Package + ".Float(" + clause.CanonicalFloat(v) + ")", nil
 	case string:
-		return "Str(" + strconv.Quote(v) + ")", nil
+		return Package + ".Str(" + strconv.Quote(v) + ")", nil
 	case []any:
 		written := make([]string, len(v))
 		for i, e := range v {
@@ -208,7 +208,7 @@ func literalSource(v any) (string, error) {
 				return "", err
 			}
 		}
-		return "Tup(" + strings.Join(written, ", ") + ")", nil
+		return Package + ".Tup(" + strings.Join(written, ", ") + ")", nil
 	case map[string]any:
 		keys := slices.Sorted(func(yield func(string) bool) {
 			for k := range v {
@@ -223,9 +223,9 @@ func literalSource(v any) (string, error) {
 			if err != nil {
 				return "", err
 			}
-			written = append(written, "Str("+strconv.Quote(k)+")", value)
+			written = append(written, Package+".Str("+strconv.Quote(k)+")", value)
 		}
-		return "Dict(" + strings.Join(written, ", ") + ")", nil
+		return Package + ".Dict(" + strings.Join(written, ", ") + ")", nil
 	}
 	return "", fmt.Errorf("gomarkers.Render: %v has no literal in the markers: a literal is an integer, a float, a string, a truth value, or a tuple or a map of literals", v)
 }

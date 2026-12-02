@@ -21,8 +21,8 @@
 //	| hide | csdfbuiltin.Hide(FORM, _field) |
 //
 // A conjunction of markers and other atoms is joined by &&. A TERM T is a
-// hole, a literal (Int(n), Float(f), Str("s"), Bool(b), Tup(...) or
-// Dict(k, v, ...) of literals, the keys of a Dict strings) or any other
+// hole, a literal (csdfbuiltin.Int(n), .Float(f), .Str("s"), .Bool(b), and
+// .Tup(...) or .Dict(k, v, ...) of literals, the keys of a Dict strings) or any other
 // expression; a FORM is a marker, a conjunction, or any other expression,
 // an atom. A name is a Go string literal.
 //

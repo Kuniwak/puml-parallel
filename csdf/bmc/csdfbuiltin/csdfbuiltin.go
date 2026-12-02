@@ -58,6 +58,25 @@ func restricted(m *value.Value, keep func(*value.Value) bool) *value.Value {
 // Empty says the map m has no entries.
 func Empty(m *value.Value) bool { return spec.Len(spec.Keys(m)) == 0 }
 
+// Int is the integer n, a literal of a marker.
+func Int(n int64) *value.Value { return spec.Int(n) }
+
+// Float is the float f, a literal of a marker.
+func Float(f float64) *value.Value { return spec.Float(f) }
+
+// Str is the string s, a literal of a marker.
+func Str(s string) *value.Value { return spec.Str(s) }
+
+// Bool is the truth value b, a literal of a marker.
+func Bool(b bool) *value.Value { return spec.Bool(b) }
+
+// Tup is the tuple of elems, a literal of a marker.
+func Tup(elems ...*value.Value) *value.Value { return spec.Tup(elems...) }
+
+// Dict is the map of the keys and values kvs alternates, a literal of a
+// marker.
+func Dict(kvs ...*value.Value) *value.Value { return spec.Dict(kvs...) }
+
 // NameList is the names a marker of HOLES lists, the arguments of
 // csdfbuiltin.Names.
 type NameList []*value.Value

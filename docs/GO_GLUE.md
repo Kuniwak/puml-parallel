@@ -109,9 +109,10 @@ of the marker package, its marker version 1, `go 1` in a diagram's
 | join | `csdfbuiltin.Join(FORM, FORM)` |
 | hide | `csdfbuiltin.Hide(FORM, $field)` |
 
-A TERM T is a hole, a literal (`Int(n)`, `Float(f)`, `Str("s")`,
-`Bool(b)`, and `Tup(...)` and `Dict(k, v, ...)` of literals, the keys of a
-`Dict` strings), or another expression; a FORM is a marker, a conjunction
+A TERM T is a hole, a literal spelled through the marker package
+(`csdfbuiltin.Int(n)`, `.Float(f)`, `.Str("s")`, `.Bool(b)`, and `.Tup(...)`
+and `.Dict(k, v, ...)` of literals, the keys of a `Dict` strings), or
+another expression, such as `Int(n)` of csdf/bmc/spec; a FORM is a marker, a conjunction
 `&&` of markers and other atoms, or another expression, an atom. A name
 is a Go string literal. A marker is read by its shape as Go parses it, so
 spacing, parentheses and a raw string do not change what it spells; any

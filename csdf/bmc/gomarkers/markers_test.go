@@ -126,9 +126,10 @@ func TestAMarkerLiftsToTheConstructItSpells(t *testing.T) {
 		"spaced otherwise":  {"csdfbuiltin.Eq( $0 ,$1 )", []bool{true, false}, gomarkers.Form{"eq": []any{arg(0), arg(1)}}},
 		"in parentheses":    {"(csdfbuiltin.Eq($0, $1))", []bool{true, false}, gomarkers.Form{"eq": []any{arg(0), arg(1)}}},
 		"a raw string":      {"csdfbuiltin.At($0, `Busy`)", []bool{false}, gomarkers.Form{"at": []any{arg(0), "Busy"}}},
-		"an integer":        {"csdfbuiltin.Eq($0, Int(-2))", []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("-2")}}}},
-		"a float":           {"csdfbuiltin.Eq($0, Float(2))", []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("2.0")}}}},
-		"a tuple and a map": {`csdfbuiltin.Eq($0, Tup(Str("a"), Dict(Str("k"), Bool(false))))`, []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": []any{"a", map[string]any{"k": false}}}}}},
+		"an integer":        {"csdfbuiltin.Eq($0, csdfbuiltin.Int(-2))", []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("-2")}}}},
+		"a float":           {"csdfbuiltin.Eq($0, csdfbuiltin.Float(2))", []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("2.0")}}}},
+		"a tuple and a map": {`csdfbuiltin.Eq($0, csdfbuiltin.Tup(csdfbuiltin.Str("a"), csdfbuiltin.Dict(csdfbuiltin.Str("k"), csdfbuiltin.Bool(false))))`, []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": []any{"a", map[string]any{"k": false}}}}}},
+		"a literal not through the package, a term": {"csdfbuiltin.Eq($0, Int(1))", []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"term": map[string]any{"text": []string{"Int(1)"}, "holes": []int{}, "primed": []bool{true}}}}}},
 		"a conjunction of three": {"csdfbuiltin.Empty($0) && Gt($1, 0) && csdfbuiltin.Empty($1)", []bool{true, true}, gomarkers.Form{"and": []any{
 			gomarkers.Form{"empty": []any{arg(0)}},
 			gomarkers.Form{"atom": map[string]any{"text": []string{"Gt(", ", 0)"}, "holes": []int{1}, "primed": []bool{true, true}}},
@@ -157,7 +158,7 @@ func TestAConstructRendersAsItsMarker(t *testing.T) {
 		form gomarkers.Form
 		want string
 	}{
-		"eq":     {gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("1")}}}, "csdfbuiltin.Eq($0, Int(1))"},
+		"eq":     {gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("1")}}}, "csdfbuiltin.Eq($0, csdfbuiltin.Int(1))"},
 		"at":     {gomarkers.Form{"at": []any{arg(0), "Busy", "Done"}}, `csdfbuiltin.At($0, "Busy", "Done")`},
 		"exists": {gomarkers.Form{"exists": map[string]any{"type": "Job", "bound": 1, "body": gomarkers.Form{"in": []any{arg(1), arg(0)}}}}, `csdfbuiltin.Exists("Job", $1, csdfbuiltin.In($1, $0))`},
 		"apply": {gomarkers.Form{"apply": map[string]any{"function": "f", "in": []int{0}, "out": []int{1}, "unchanged": []int{}, "copies": [][]int{{2, 3}}}},

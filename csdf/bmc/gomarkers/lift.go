@@ -233,15 +233,11 @@ func stringOf(e ast.Expr) string {
 // literal is the value e is, as Render writes a literal, as encoding/json
 // decodes it with UseNumber; ok is false for any other expression.
 func literal(e ast.Expr) (any, bool) {
-	call, ok := e.(*ast.CallExpr)
+	call, spelling, ok := packageCall(e)
 	if !ok || call.Ellipsis.IsValid() {
 		return nil, false
 	}
-	fn, ok := call.Fun.(*ast.Ident)
-	if !ok {
-		return nil, false
-	}
-	switch fn.Name {
+	switch spelling {
 	case "Int", "Float":
 		if len(call.Args) != 1 {
 			return nil, false
@@ -250,7 +246,7 @@ func literal(e ast.Expr) (any, bool) {
 		if !ok {
 			return nil, false
 		}
-		if fn.Name == "Int" {
+		if spelling == "Int" {
 			if _, err := strconv.ParseInt(text, 10, 64); err != nil {
 				return nil, false
 			}

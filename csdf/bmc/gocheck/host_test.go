@@ -40,7 +40,7 @@ func TestHostAnswersNextOfTheDiagramItKeeps(t *testing.T) {
 }
 
 func TestHostAnswersNextOfADiagramWrittenWithMarkersAsOfItsBuiltins(t *testing.T) {
-	for name, clause := range map[string]string{"builtins": "@eq(n', 3)", "markers": "csdfbuiltin.Eq($n', Int(3))"} {
+	for name, clause := range map[string]string{"builtins": "@eq(n', 3)", "markers": "csdfbuiltin.Eq($n', csdfbuiltin.Int(3))"} {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			d, err := coreio.ReadBytes([]byte("@startuml\n' CSDF-LANGUAGE go 1\nstate \"S\" as s0\ns0 : n ; Nat\n[*] --> s0 : " + clause + "\n@enduml\n"))

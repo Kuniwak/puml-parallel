@@ -154,7 +154,7 @@ func withAtom(t *testing.T, text, language string) []byte {
 
 func TestAMarkerIsReadAsTheBuiltinOfItsConstruct(t *testing.T) {
 	// Setup
-	data := withAtom(t, "csdfbuiltin.Eq($用紙', Int(4))", "go 1")
+	data := withAtom(t, "csdfbuiltin.Eq($用紙', csdfbuiltin.Int(4))", "go 1")
 
 	// Execute
 	lifted, err := gomarkers.Lifted(data)
