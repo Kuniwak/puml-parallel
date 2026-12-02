@@ -19,6 +19,7 @@ type options struct {
 	env       map[string]bool
 	json, all bool
 	cone, por bool
+	stats     bool
 }
 
 // reductions are the reductions o asks for, by csdfbmc's names in its
@@ -53,7 +54,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 	fs := flag.NewFlagSet("csdfbmc", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por]")
+		fmt.Fprintln(stderr, "Usage: csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--stats]")
 	}
 	fs.IntVar(&o.maxStates, "max-states", explore.DefaultMaxStates, "stop after this many states")
 	fs.Var(envFlag(o.env), "env", "give the declared function NAME the value true or false (repeatable)")
@@ -61,6 +62,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 	fs.BoolVar(&o.all, "all", false, "list every finding instead of one per shape with a count")
 	fs.BoolVar(&o.cone, "cone", false, "leave out the variables outside the cone of influence: fewer states, the same findings")
 	fs.BoolVar(&o.por, "por", false, "take the transitions of an instance that moves independently alone: fewer states, the same findings")
+	fs.BoolVar(&o.stats, "stats", false, "print what each edge took: the values tried, pruned and checked")
 	positional, err := parseInterspersed(fs, args)
 	if err != nil {
 		return nil, err
@@ -111,7 +113,7 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
 		return 2
 	}
-	r, err := inprocess.Walk(data, atoms, module, explore.Options{MaxStates: o.maxStates, Env: o.env, Cone: o.cone, POR: o.por})
+	r, err := inprocess.Walk(data, atoms, module, explore.Options{MaxStates: o.maxStates, Env: o.env, Cone: o.cone, POR: o.por, Stats: o.stats})
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
 		return 2

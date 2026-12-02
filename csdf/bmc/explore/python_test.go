@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
 // root is the repository root, where python3 -m finds csdfbmc.
@@ -119,6 +120,7 @@ type outcome struct {
 	Violations   []found
 	EmptyPosts   int
 	LeftOut      []string
+	Stats        []explore.EdgeStats
 }
 
 // pythonOutcome is what csdfbmc --json reports of the diagram, with the
@@ -145,6 +147,16 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example, flags ...string) ou
 		Violations   []pyFinding
 		EmptyPosts   []json.RawMessage `json:"empty_posts"`
 		LeftOut      []string          `json:"left_out"`
+		Stats        []struct {
+			Edge           string   `json:"edge"`
+			Tried          int      `json:"tried"`
+			Pruned         int      `json:"pruned"`
+			GuardEvaluated int      `json:"guard_evaluated"`
+			GuardHeld      int      `json:"guard_held"`
+			Checked        int      `json:"checked"`
+			Successors     int      `json:"successors"`
+			Ranged         []string `json:"ranged"`
+		} `json:"stats"`
 	}
 	d := json.NewDecoder(bytes.NewReader(out))
 	d.UseNumber()
@@ -152,6 +164,9 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example, flags ...string) ou
 		t.Fatalf("csdfbmc printed no JSON: %v\n%s", err, stderr.String())
 	}
 	o := outcome{States: doc.States, Truncated: doc.Truncated, EmptyPosts: len(doc.EmptyPosts)}
+	for _, s := range doc.Stats {
+		o.Stats = append(o.Stats, explore.EdgeStats(s))
+	}
 	if len(doc.LeftOut) > 0 {
 		o.LeftOut = doc.LeftOut
 	}
@@ -262,7 +277,7 @@ func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options) o
 	if err != nil {
 		t.Fatal(err)
 	}
-	o := outcome{States: r.States, Truncated: r.Truncated, EmptyPosts: r.EmptyPosts, LeftOut: r.LeftOut}
+	o := outcome{States: r.States, Truncated: r.Truncated, EmptyPosts: r.EmptyPosts, LeftOut: r.LeftOut, Stats: r.Stats}
 	convert := func(invariant string, f explore.Finding) found {
 		values := make([]any, len(f.Values))
 		for i, v := range f.Values {
@@ -312,14 +327,19 @@ func TestRunFindsWhatCsdfbmcFinds(t *testing.T) {
 	}
 }
 
-// reductions are the reductions both walks take, by csdfbmc's arguments.
+// reductions are the reductions both walks take, by csdfbmc's arguments,
+// and whether both count what each edge took (--stats).
 var reductions = map[string]struct {
 	flags []string
 	opts  explore.Options
+	stats bool
 }{
-	"cone":     {flags: []string{"--cone"}, opts: explore.Options{Cone: true}},
-	"por":      {flags: []string{"--por"}, opts: explore.Options{POR: true}},
-	"cone por": {flags: []string{"--cone", "--por"}, opts: explore.Options{Cone: true, POR: true}},
+	"cone":       {flags: []string{"--cone"}, opts: explore.Options{Cone: true}},
+	"por":        {flags: []string{"--por"}, opts: explore.Options{POR: true}},
+	"cone por":   {flags: []string{"--cone", "--por"}, opts: explore.Options{Cone: true, POR: true}},
+	"stats":      {stats: true},
+	"stats cone": {flags: []string{"--cone"}, opts: explore.Options{Cone: true}, stats: true},
+	"stats por":  {flags: []string{"--por"}, opts: explore.Options{POR: true}, stats: true},
 }
 
 func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {
@@ -329,14 +349,18 @@ func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {
 				// Setup
 				python(t)
 				diagram := diagramJSON(t, ex.diagram)
-				want := pythonOutcome(t, diagram, ex, r.flags...)
+				flags, opts := r.flags, r.opts
+				if r.stats {
+					flags, opts.Stats = append([]string{"--stats"}, flags...), true
+				}
+				want := pythonOutcome(t, diagram, ex, flags...)
 
 				// Execute
-				got := goOutcome(t, diagram, ex, r.opts)
+				got := goOutcome(t, diagram, ex, opts)
 
 				// Assert
 				t.Logf("%d states, left out %v", got.States, got.LeftOut)
-				if d := cmp.Diff(want, got); d != "" {
+				if d := cmp.Diff(want, got, cmpopts.EquateEmpty()); d != "" {
 					t.Errorf("(-csdfbmc +explore):\n%s", d)
 				}
 			})
