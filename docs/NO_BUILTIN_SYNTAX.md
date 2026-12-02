@@ -162,10 +162,47 @@ and `eq` as `$n' は $n + 1 に等しい`; its documentation fixes the
 templates. The phrases use the glue's own markers so that an author's
 sentence is not read as a construct by accident: each template carries a
 fixed marker form chosen by the glue, documented with it, and reserved in
-its language as `builtin` is in a programming language.
+its language as `builtin` is in a programming language. No marker form is
+shared across natural languages.
+
+A natural-language glue renders a TERM only when it is a hole or a
+literal (`{"arg": INDEX}`, `{"value": VALUE}`); asked to render a
+`{"term": ATOM}`, an expression of some language such as arithmetic, it
+answers an error naming the construct, and the composing tool stops with
+exit 2. The terms the composing tools generate are all holes: promotion's
+accesses (`m[k]`, `m'[k]`, `m[k].f`, and a key that is itself an access or
+a field, as in `m[r.k]`) are terms of the tools' own term syntax
+(docs/CLAUSE_DESIGN.md, Sketch of the syntax), which a `${term}` hole
+holds; so are the after, before and key arguments of `update` and `frame`,
+and the map of `empty`. Every construct promotion, hiding and parallel
+composition write is thus renderable by a natural-language glue.
 
 Reference natural-language glues for Japanese and English ship with the
-tools. A natural-language glue replaces the `-template` glosses of
+tools.
+
+A natural-language glue and a display glue (docs/GLUE_CAPABILITIES.md,
+Displaying atoms) differ in role: the first spells constructs into a CSDF,
+in which they then stand; the second only shows a CSDF's atoms and lifted
+constructs to a reader, in a locale, and writes nothing. A lifted construct
+is shown by the display glue as the tools show a builtin today: the tool
+renders the construct and its connectives in the locale, and asks the
+display glue for the opaque atoms in it.
+
+### One language per CSDF
+
+A CSDF records one language, that of the glue that rendered its markers
+(The language of a CSDF, below), and every composition is done with that
+glue:
+
+- A diagram whose atoms are formal, or a mix of formal atoms and
+  natural-language ones, is composed with the formal language's glue. Its
+  natural-language atoms stay opaque, uninterpreted atoms of that
+  language, as today, with the functions they stand for declared in
+  ENVIRONMENT (P15, P16).
+- A natural-language glue is for diagrams with no formal atom, written to
+  be read. A CSDF it rendered records its language, so an evaluation glue
+  refuses to walk it, with exit 2 for the mismatch of languages (The
+  language of a CSDF). A natural-language glue replaces the `-template` glosses of
 csdfpromote for the clauses it renders (docs/PROMOTION.md).
 
 ### Requests
@@ -344,6 +381,12 @@ it: a major release. It is reached in three steps, each a release:
 3. **Major.** The parser refuses `@` constructs, naming the csdflint mode;
    `\@` is no longer an escape; composing tools require a glue.
 
+A change of a glue's marker spellings raises its marker version. A CSDF
+recording an older version is refused, as any mismatch is, and is
+rewritten to the new version by the same csdflint mode: it lifts the
+markers with the glue's older spelling, which the glue keeps reading, and
+renders them with the current one.
+
 Within step 1 the author-written builtins and promotion's constructs come
 first, since every promoted diagram writes them; `@inputs`, the one
 internal form implemented, with them.
@@ -358,6 +401,9 @@ Consequences
 ------------
 
 - An author writes one language, a glue's, in every clause.
+- csdfparallel, csdfhide and csdfpromote are no longer pure text
+  transformers: every composition starts a glue. This is a cost accepted
+  for removing the tools' own syntax.
 - A CSDF holding a construct is tied to one glue language and marker
   version, which the directive records.
 - Every composition names a glue, natural-language diagrams included;
@@ -374,7 +420,3 @@ Open questions
 - **Proof-glue rendering.** Whether a proof glue spelling constructs in
   the prover earns its place beside the skeleton's own spelling. Left for
   later.
-- **Natural-language templates.** The marker form a natural-language glue
-  reserves, so that an author's sentence never matches a template by
-  accident, is fixed per glue; whether one form serves every natural
-  language is open.
