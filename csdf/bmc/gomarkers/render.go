@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
 )
 
 // Render is the source spelling form, each hole as the name _N.

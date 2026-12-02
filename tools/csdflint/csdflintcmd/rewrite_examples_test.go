@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
-	"github.com/Kuniwak/puml-parallel/v11/tools/diagramtest"
+	"github.com/Kuniwak/puml-parallel/v12/csdf"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v12/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v12/tools/diagramtest"
 	"github.com/google/go-cmp/cmp"
 )
 

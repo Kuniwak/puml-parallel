@@ -6,13 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/tools"
-	"github.com/Kuniwak/puml-parallel/v11/tools/csdfhide/csdfhidecmd"
-	"github.com/Kuniwak/puml-parallel/v11/tools/csdfinclude/csdfincludecmd"
-	"github.com/Kuniwak/puml-parallel/v11/tools/csdfparallel/csdfparallelcmd"
-	"github.com/Kuniwak/puml-parallel/v11/tools/csdfparse/csdfparsecmd"
-	"github.com/Kuniwak/puml-parallel/v11/tools/csdfpromote/csdfpromotecmd"
+	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/tools"
+	"github.com/Kuniwak/puml-parallel/v12/tools/csdfhide/csdfhidecmd"
+	"github.com/Kuniwak/puml-parallel/v12/tools/csdfinclude/csdfincludecmd"
+	"github.com/Kuniwak/puml-parallel/v12/tools/csdfparallel/csdfparallelcmd"
+	"github.com/Kuniwak/puml-parallel/v12/tools/csdfparse/csdfparsecmd"
+	"github.com/Kuniwak/puml-parallel/v12/tools/csdfpromote/csdfpromotecmd"
 )
 
 // The tools a pipeline runs.

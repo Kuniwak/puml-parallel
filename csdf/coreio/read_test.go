@@ -9,10 +9,10 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v12/csdf"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/types"
 )
 
 func mustParse(t *testing.T, text string) clause.And {

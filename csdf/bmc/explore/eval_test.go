@@ -3,8 +3,8 @@ package explore
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
 )
 
 func free(name string) clause.Term   { return clause.Free{Name: name} }

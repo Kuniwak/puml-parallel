@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v11"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/compile"
+	pumlparallel "github.com/Kuniwak/puml-parallel/v12"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/compile"
 )
 
 func TestGoGlueOfIsTheWebAssemblyTheBuilderBuildsGzippedWithItsGlue(t *testing.T) {

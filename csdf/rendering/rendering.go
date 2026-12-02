@@ -15,9 +15,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/ident"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/ident"
 )
 
 // Form is a FORM of render and lift, its literals plain JSON values.

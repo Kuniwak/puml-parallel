@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v11/pngsrc"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v12/pngsrc"
 )
 
 // ReadDiagram reads the diagram file is, a .puml text or a .png, as the

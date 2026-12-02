@@ -6,12 +6,12 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/proto"
-	"github.com/Kuniwak/puml-parallel/v11/tools"
-	"github.com/Kuniwak/puml-parallel/v11/version"
+	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v12/tools"
+	"github.com/Kuniwak/puml-parallel/v12/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {

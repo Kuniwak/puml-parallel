@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
 )
 
 var errSide = errors.New("the side failed")

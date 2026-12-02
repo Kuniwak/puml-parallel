@@ -12,13 +12,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/cli"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v11/tools/replweb/engineload"
-	"github.com/Kuniwak/puml-parallel/v11/version"
+	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v12/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v12/version"
 )
 
 // RenderSVG runs argv in dir with source on its standard input and returns

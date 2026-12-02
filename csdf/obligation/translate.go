@@ -15,8 +15,8 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/logic"
 )
 
 // The predicate symbols the map builtins become, which Lemmas gives their

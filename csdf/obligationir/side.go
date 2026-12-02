@@ -3,7 +3,7 @@ package obligationir
 import (
 	"strconv"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf"
+	"github.com/Kuniwak/puml-parallel/v12/csdf"
 )
 
 // Side names one diagram inside an obligation theory. Everything derived from a

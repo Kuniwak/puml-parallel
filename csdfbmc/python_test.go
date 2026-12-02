@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
-	"github.com/Kuniwak/puml-parallel/v11/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v12/csdfbmc"
 	"os"
 	"os/exec"
 	"path/filepath"

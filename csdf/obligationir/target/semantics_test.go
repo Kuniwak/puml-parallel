@@ -4,10 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir/target"
 )
 
 func read(t *testing.T, src string) *core.Diagram {

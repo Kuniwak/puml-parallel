@@ -2,15 +2,15 @@ package explore
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gosymmetry"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/gosymmetry"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
 )
 
 // symmetry is symmetry reduction, as csdfbmc.symmetry takes it: a state

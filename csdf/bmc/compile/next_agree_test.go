@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
 	"github.com/google/go-cmp/cmp"
 )
 

@@ -3,9 +3,9 @@ package obligation_test
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/obligation"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/obligation"
 )
 
 var symbols = func() logic.Notation {

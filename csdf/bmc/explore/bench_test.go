@@ -3,7 +3,7 @@ package explore_test
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/explore"
 )
 
 // sides gives, of the side process, the side each walk is given.

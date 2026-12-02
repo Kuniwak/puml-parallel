@@ -2,14 +2,14 @@ package explore
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gosymmetry"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/gosymmetry"
 	"slices"
 	"sort"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
 )
 
 // DefaultMaxStates is csdfbmc's bound on the states a walk adds.

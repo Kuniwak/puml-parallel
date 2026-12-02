@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
 )
 
 // Plain is the plain diagram tree says (docs/SYNTAX.md): its states, their

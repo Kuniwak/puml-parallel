@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/irjson"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/isabelle"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir/lean"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir/irjson"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir/isabelle"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir/lean"
 )
 
 type Name string

@@ -3,8 +3,8 @@ package inprocess
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
 )
 
 // Valuations are the valuations v, what an input function of the Go glue

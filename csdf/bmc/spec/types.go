@@ -4,7 +4,7 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
 )
 
 // Types gives the values of the type of TYPES it is given the name of, or

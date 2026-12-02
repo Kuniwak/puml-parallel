@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/lint"
 	"github.com/google/go-cmp/cmp"
 )
 

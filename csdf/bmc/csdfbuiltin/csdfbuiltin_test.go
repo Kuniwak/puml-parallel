@@ -4,10 +4,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/csdfbuiltin"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/gomarkers"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/csdfbuiltin"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
 )
 
 func m(kvs ...*value.Value) *value.Value { return spec.Dict(kvs...) }

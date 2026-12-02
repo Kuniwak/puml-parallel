@@ -3,7 +3,7 @@ package replweb
 import (
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
 )
 
 // Index is what the page reads of a diagram to find a state or an edge by

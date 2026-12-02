@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v12/cli"
 )
 
 // CommonOptionsCarrier is implemented by every tool's parsed options so generic

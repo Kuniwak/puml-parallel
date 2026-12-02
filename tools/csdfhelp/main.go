@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/Kuniwak/puml-parallel/v11/tools/csdfhelp/csdfhelpcmd"
+	"github.com/Kuniwak/puml-parallel/v12/tools/csdfhelp/csdfhelpcmd"
 )
 
 func main() {
