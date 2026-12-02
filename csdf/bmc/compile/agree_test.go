@@ -30,14 +30,15 @@ type verdict struct {
 
 // stat is what a walk took at an edge, as csdfbmc --stats --json prints it.
 type stat struct {
-	Edge           string   `json:"edge"`
-	Tried          int      `json:"tried"`
-	Pruned         int      `json:"pruned"`
-	GuardEvaluated int      `json:"guard_evaluated"`
-	GuardHeld      int      `json:"guard_held"`
-	Checked        int      `json:"checked"`
-	Successors     int      `json:"successors"`
-	Ranged         []string `json:"ranged"`
+	Edge           string         `json:"edge"`
+	Tried          int            `json:"tried"`
+	Pruned         int            `json:"pruned"`
+	PrunedBy       map[string]int `json:"pruned_by"`
+	GuardEvaluated int            `json:"guard_evaluated"`
+	GuardHeld      int            `json:"guard_held"`
+	Checked        int            `json:"checked"`
+	Successors     int            `json:"successors"`
+	Ranged         []string       `json:"ranged"`
 }
 
 // lineOfAnEdge is where the stats name an edge in the source of the

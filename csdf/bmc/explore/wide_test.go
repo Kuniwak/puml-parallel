@@ -121,6 +121,36 @@ func TestRunWalksTheWideDiagramAsCsdfbmcWalksIt(t *testing.T) {
 	}
 }
 
+func TestRunSaysWhatEachKindOfPruningStepDropped(t *testing.T) {
+	// Setup
+	python(t)
+	diagram := wideDiagram(t, 4, 4)
+
+	// Execute
+	got := goOutcome(t, diagram, example{checks: wideChecks}, explore.Options{Stats: true}, false)
+
+	// Assert: every value pruned is counted once, by one kind; the dead
+	// edges are dropped as a whole at the states with no instance at
+	// their local state, and @at rejects the instances elsewhere.
+	kinds := map[string]int{}
+	for _, s := range got.Stats {
+		sum := 0
+		for k, n := range s.PrunedBy {
+			sum += n
+			kinds[k] += n
+		}
+		if sum != s.Pruned {
+			t.Errorf("%s: pruned %d, by kind %v", s.Edge, s.Pruned, s.PrunedBy)
+		}
+	}
+	t.Logf("pruned by kind: %v", kinds)
+	for _, k := range []string{explore.PrunedEdge, "at"} {
+		if kinds[k] == 0 {
+			t.Errorf("nothing pruned by %s: %v", k, kinds)
+		}
+	}
+}
+
 // BenchmarkRunWide walks a diagram of about a thousand edges whose
 // guards mostly never hold, its atoms kept after the first walk, so that
 // what is measured is the walk: building, pruning and dropping the values

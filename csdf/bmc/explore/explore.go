@@ -98,7 +98,10 @@ type Result struct {
 // EdgeStats): Tried, the values of its fields in the full product the
 // walk ranges over; Pruned, those of them dropped without being offered;
 // GuardEvaluated, the conjuncts of its guard evaluated, each up to the
-// first false; GuardHeld, the values the whole guard held of; Checked, the
+// first false; PrunedBy, how many of Pruned each kind of pruning step
+// dropped, by its kind (PrunedEdge, PrunedDrawn, or the kind of the
+// conjunct that rejected them, conjunctKind), only kinds that dropped some;
+// GuardHeld, the values the whole guard held of; Checked, the
 // valuations after the step checked against its post; Successors, the
 // successors they gave; Ranged, what nothing determined, which ranged
 // over its type, a field as ?name and a value after the step as name',
@@ -107,12 +110,23 @@ type EdgeStats struct {
 	Edge           string
 	Tried          int
 	Pruned         int
+	PrunedBy       map[string]int
 	GuardEvaluated int
 	GuardHeld      int
 	Checked        int
 	Successors     int
 	Ranged         []string
 }
+
+// The kinds of pruning step EdgeStats.PrunedBy counts besides the kinds
+// of conjuncts: PrunedEdge, an edge dropped as a whole, before its fields
+// range, by a test of the state no value of them passes (planner.dead);
+// PrunedDrawn, the values a level drawn from a map or from the valuations
+// of an input function leaves out.
+const (
+	PrunedEdge  = "edge"
+	PrunedDrawn = "drawn"
+)
 
 // BoundReached is a state with no way out that a value beyond a sample
 // gives one: Witness is the step those values enable, as taken, or "the

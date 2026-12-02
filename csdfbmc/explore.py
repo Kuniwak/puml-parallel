@@ -15,13 +15,13 @@ from csdfbmc.checks import ANY, CheckError, Checks, broken_invariants, ghosts_af
 from csdfbmc.environment import Environment
 from csdfbmc.formula import Evaluator, GuardTally, Missing, PostError, Tally, solve
 from csdfbmc.meaning import Answers, AtomMeaning, apply_given
-from csdfbmc.model import Bound, Builtin, Diagram, Edge, Free, Index, Lit, conjuncts, free_names, family_of_state, input_functions, observed_by_state, show
+from csdfbmc.model import Bound, Builtin, Diagram, Edge, Exists, Free, Index, Lit, conjuncts, free_names, family_of_state, input_functions, observed_by_state, show
 from csdfbmc.determine import Keyed, Witness, blocked, decides_early, determine, draws, keyed, part_reads, place, unasked, witness
 from csdfbmc.product import entry_levels, joined, keys_among, pruned_product
 from csdfbmc.progress import unsaid
 from csdfbmc.protocol import ClientLike, EvaluatorError
 from csdfbmc.stopping import interrupted, never
-from csdfbmc.values import LEFT_OUT, FrozenMap, UnlistableType, Interner, Strict, kind_key, samples_in, beyond_samples, decode, encode, freeze, is_value_of, listable, record_parts, same_value, visible
+from csdfbmc.values import LEFT_OUT, FrozenMap, Rec, UnlistableType, Interner, Strict, kind_key, samples_in, beyond_samples, decode, encode, freeze, is_value_of, listable, record_parts, same_value, visible
 
 # (state id, values of its variables in declaration order, values of the ghosts),
 # a Strict, so that states holding 1 and True are two states.
@@ -291,7 +291,13 @@ class EdgeStats:
     tried: the values of its fields in the full product the walk ranges
     over, enumerated or not. pruned: those of them dropped without being
     enumerated, because the guard's leading conjuncts rejected the values
-    of the fields before them (Explorer._guarded_offers). guard_evaluated:
+    of the fields before them (Explorer._guarded_offers). pruned_by: how
+    many of pruned each kind of pruning step dropped, by its kind: "edge",
+    the edge dropped as a whole, before its fields range, by a test of the
+    state no value of them passes (Explorer._dead); the kind of the
+    conjunct that rejected them (conjunct_kind); "drawn", the values a
+    level drawn from a map or from the valuations of an input function
+    leaves out, the rest. guard_evaluated:
     the conjuncts of the guard evaluated, of the values of some fields or
     of all of them. guard_held: the
     values the whole guard held of. checked: the valuations after the step
@@ -305,10 +311,14 @@ class EdgeStats:
     checked: int = 0
     successors: int = 0
     ranged: set[str] = field(default_factory=set)
+    # what each kind of step pruned, but "drawn", the rest (to_json)
+    pruned_by: dict[str, int] = field(default_factory=dict)
 
     def add(self, other: "EdgeStats") -> None:
         self.tried += other.tried
         self.pruned += other.pruned
+        for k, n in other.pruned_by.items():
+            self.pruned_by[k] = self.pruned_by.get(k, 0) + n
         self.guard_evaluated += other.guard_evaluated
         self.guard_held += other.guard_held
         self.checked += other.checked
@@ -316,10 +326,51 @@ class EdgeStats:
         self.ranged |= other.ranged
 
     def to_json(self, edge: Edge) -> dict:
-        return {"edge": edge.describe(), "tried": self.tried, "pruned": self.pruned, "guard_evaluated": self.guard_evaluated, "guard_held": self.guard_held, "checked": self.checked,
+        by = {k: n for k, n in self.pruned_by.items() if n > 0}
+        if self.pruned > sum(by.values()):
+            by["drawn"] = self.pruned - sum(by.values())
+        return {"edge": edge.describe(), "tried": self.tried, "pruned": self.pruned, "pruned_by": dict(sorted(by.items())), "guard_evaluated": self.guard_evaluated, "guard_held": self.guard_held, "checked": self.checked,
                 "successors": self.successors, "ranged": sorted(self.ranged)}
 
 
+
+def conjunct_kind(c, b) -> str:
+    """The kind of the conjunct c of a guard, which b binds a field by or
+    not, as EdgeStats.pruned_by counts what it rejected: "bound" for an
+    equality binding a field, "atom", "exists", or the builtin's word
+    without @."""
+    if b is not None:
+        return "bound"
+    if isinstance(c, Builtin):
+        return c.op
+    if isinstance(c, Exists):
+        return "exists"
+    return "atom"
+
+
+@dataclass
+class _InputDraw:
+    """What the input functions of a plan gave in a state
+    (Explorer._input_levels): by the values of the fields their inputs
+    read, at the levels reads, those values and the entries of the join."""
+    reads: tuple
+    cache: dict
+
+    def count(self) -> int:
+        """How many valuations they gave in all, summed over the values of
+        the fields their inputs read."""
+        return sum(len(entries) for _, _, _, entries in self.cache.values())
+
+    def agreeing(self, prefix: tuple) -> int:
+        """How many of the valuations agree with prefix on the levels it
+        gives: of the fields the inputs read and those the valuations
+        give."""
+        n = 0
+        for _, _, read, entries in self.cache.values():
+            if any(r < len(prefix) and kind_key(v) != kind_key(prefix[r]) for r, v in zip(self.reads, read)):
+                continue
+            n += sum(1 for x in entries if all(kind_key(v) == kind_key(prefix[d]) for d, v in x.items() if d < len(prefix)))
+        return n
 @dataclass
 class Expansion:
     """A state expanded (Explorer.expand). can_end is true when the state
@@ -799,15 +850,21 @@ class Explorer:
         so that a step reads a part bound before the record is whole."""
         return _assemble((f,), plan.shapes[f], ranging, bound, so_far=True)
 
-    def _guarded_offers(self, state: State, e: Edge, plan: "_Plan", tally: GuardTally, given: dict):
+    def _guarded_offers(self, state: State, e: Edge, plan: "_Plan", tally: GuardTally, given: dict,
+                        drawn: "_InputDraw | None" = None, pruned_by: dict | None = None):
         """The values of the fields e receives that the steps the product
         asks hold of, in the order of the product of the values the fields
         range over (plan). The steps of the conjuncts that read only the levels before the last,
         and those up to the last that binds, are asked as pruned_product
         asks them; values they reject are dropped with every value of the
         later levels. The rest of the guard, plan.rest, is the caller's.
-        given: the levels input functions draw (_input_levels)."""
+        given: the levels input functions draw (_input_levels). An edge
+        no value passes the leading tests of the state of (_dead) offers
+        nothing. pruned_by, when given, counts what each kind of step
+        dropped of the values of the full product (EdgeStats.pruned_by), of
+        whose valuations drawn says how many agree with a prefix."""
         groups: dict[int, list] = {}
+        rejected_by = [""]
         for d, i, b in plan.steps[:plan.inside]:
             groups.setdefault(d, []).append((i, b))
 
@@ -820,6 +877,7 @@ class Explorer:
                 for i, b in group:
                     tally.evaluated += 1
                     if not self._step(e, plan, i, b, prefix, bound, before):
+                        rejected_by[0] = conjunct_kind(e.guard[i], b)
                         return None
                 return bound
             return run
@@ -836,8 +894,73 @@ class Explorer:
         for d, level in given.items():
             levels[d] = level
         steps = [step(groups[d]) if d in groups else None for d in range(len(levels) + 1)]
-        for prefix, bound in pruned_product(levels, steps):
+        if self._dead(state, e, plan):
+            if pruned_by is not None:
+                full = plan.size(0) * (drawn.count() if drawn else 1)
+                if full:
+                    pruned_by["edge"] = pruned_by.get("edge", 0) + full
+            return
+
+        def on_prune(prefix: tuple) -> None:
+            if pruned_by is not None:
+                n = plan.size(len(prefix)) * (drawn.agreeing(prefix) if drawn else 1)
+                if n:
+                    pruned_by[rejected_by[0]] = pruned_by.get(rejected_by[0], 0) + n
+        for prefix, bound in pruned_product(levels, steps, on_prune):
             yield self._params(e, plan, prefix, bound)
+
+    def _dead(self, state: State, e: Edge, plan: "_Plan") -> bool:
+        """Whether no value of the fields e receives passes the guard in
+        state, told before they range by the leading steps that test a
+        field against a map of the state, which no step before fails with
+        an error: @at(m[f], …), whose entries are instances at none of its
+        states, f ∈ m, of whose keys f has no value, f ∉ m, of whose keys
+        f has every value (_passes). An input function whose inputs read
+        the fields would be asked before a step deeper than their levels,
+        so such a step tells nothing."""
+        last = max(plan.reads) if plan.reads else -1
+        for d, i, b in plan.steps[:plan.inside]:
+            alive = self._passes(state, e, plan, i, b)
+            if alive is None:
+                return False
+            if not alive:
+                return last < 0 or d <= last + 1
+        return False
+
+    def _passes(self, state: State, e: Edge, plan: "_Plan", i: int, b) -> bool | None:
+        """Whether some value of its field passes the i-th conjunct of e's
+        guard, when it tests a whole field that ranges against a map of
+        the state by @at, ∈ or ∉, and no value fails it with an error;
+        None otherwise."""
+        c = e.guard[i]
+        if b is not None or not isinstance(c, Builtin):
+            return None
+        if c.op == "at":
+            if not isinstance(c.args[0], Index):
+                return None
+            key, m = c.args[0].key, c.args[0].map
+        elif c.op in ("in", "notin"):
+            key, m = c.args
+        else:
+            return None
+        if not isinstance(key, Free) or not isinstance(m, Free) or key.primed or m.primed or any(n == m.name for _, n in e.fields):
+            return None
+        values = next((vs for name, vs in plan.levels if name == key.name), None)
+        before = self._before(state)
+        if not values or m.name not in before or not isinstance(before[m.name], Mapping):
+            return None
+        mv = before[m.name]
+        alive = False
+        for v in values:
+            if c.op == "in":
+                alive = alive or v in mv
+            elif c.op == "notin":
+                alive = alive or v not in mv
+            elif v in mv:
+                if not isinstance(mv[v], Rec):
+                    return None
+                alive = alive or mv[v].state in c.states
+        return alive
 
     def _map_at(self, state: State, m) -> Mapping | None:
         """The value of the term m, over the state only, in state when it is
@@ -906,7 +1029,7 @@ class Explorer:
                 return {}
         return entry_levels({d: plan.levels[d][1] for d in w.levels}, entries)
 
-    def _input_levels(self, state: State, e: Edge, plan: "_Plan") -> tuple[dict[int, Callable[[tuple], list]], Callable[[], int]]:
+    def _input_levels(self, state: State, e: Edge, plan: "_Plan") -> tuple[dict[int, Callable[[tuple], list]], "_InputDraw"]:
         """The levels of the fields the @inputs of e's guard give, drawn from
         the valuations their functions return of state, joined on the
         fields more than one gives (docs/NEXT_STATE_FUNCTIONS.md, Input
@@ -915,7 +1038,7 @@ class Explorer:
         fields, as a promoted one reads m[k], is asked per value of them,
         whose levels come first, and only once the steps at their depths,
         the @at of the instance among them, held of it; the count is then
-        summed over the values it was asked of."""
+        summed over the values it was asked of (_InputDraw)."""
         drawn = sorted({d for _, ds in plan.given for d in ds})
         cache: dict = {}
 
@@ -925,12 +1048,12 @@ class Explorer:
                 params = {plan.levels[d][0]: v for d, v in zip(plan.reads, read)}
                 entries = joined([(depths, self._valuations(state, e, b, params)) for b, depths in plan.given])
                 values = {d: list({kind_key(x[d]): x[d] for x in entries}.values()) for d in drawn}
-                cache[key] = (entry_levels(values, entries), len(entries))
+                cache[key] = (entry_levels(values, entries), len(entries), read, entries)
             return cache[key]
 
         if not plan.reads:
-            levels, count = at(())
-            return levels, lambda: count
+            levels = at(())[0]
+            return levels, _InputDraw(plan.reads, cache)
         last = max(plan.reads)
         first = [(i, b) for d, i, b in plan.steps[:plan.inside] if d <= last + 1]
 
@@ -940,7 +1063,7 @@ class Explorer:
             if not all(self._step(e, plan, i, b, head, bound, before) for i, b in first):
                 return []
             return at(tuple(prefix[r] for r in plan.reads))[0][d](prefix)
-        return {d: (lambda prefix, d=d: level(prefix, d)) for d in drawn}, lambda: sum(n for _, n in cache.values())
+        return {d: (lambda prefix, d=d: level(prefix, d)) for d in drawn}, _InputDraw(plan.reads, cache)
 
     def _valuations(self, state: State, e: Edge, b: Builtin, params: dict) -> list[tuple]:
         """The valuations the input function of b returns of state and the
@@ -1000,8 +1123,10 @@ class Explorer:
         tried = 0
         guards = GuardTally()
         plan = self._field_plan(state, e, stats.ranged if stats else None)
-        given, valuations = self._input_levels(state, e, plan)
-        for params in self._guarded_offers(state, e, plan, guards, given):
+        given, drawn = self._input_levels(state, e, plan)
+        valuations = drawn.count
+        for params in self._guarded_offers(state, e, plan, guards, given, drawn if plan.given else None,
+                                           stats.pruned_by if stats else None):
             tried += 1
             before = self._before(state, params)
             if not self.ev.holds(plan.rest, before, tally=guards):

@@ -57,10 +57,11 @@ type stepFn func(prefix []*value.Value, bound map[string]*value.Value) (map[stri
 // (csdfbmc/product.py, pruned_product). steps[d], when not nil, is asked of
 // the prefixes of length d, once, at the first complete tuple below it,
 // the shallowest first, and never of a prefix no complete tuple extends;
-// nothing below a prefix it rejects is enumerated further. The prefix
-// yield is given is reused after it returns; the map, nil when no step
-// bound anything, is its own.
-func prunedProduct(levels []levelFn, steps []stepFn, yield func(prefix []*value.Value, bound map[string]*value.Value) (bool, error)) error {
+// nothing below a prefix it rejects is enumerated further, and rejected,
+// when not nil, is told it, once (csdfbmc/product.py, on_prune). The
+// prefix yield and rejected are given is reused after they return; the
+// map, nil when no step bound anything, is yield's own.
+func prunedProduct(levels []levelFn, steps []stepFn, rejected func(prefix []*value.Value), yield func(prefix []*value.Value, bound map[string]*value.Value) (bool, error)) error {
 	n := len(levels)
 	type verdict struct {
 		asked, rejected bool
@@ -82,7 +83,8 @@ func prunedProduct(levels []levelFn, steps []stepFn, yield func(prefix []*value.
 			if steps[d] == nil {
 				continue
 			}
-			if !verdicts[d].asked {
+			wasAsked := verdicts[d].asked
+			if !wasAsked {
 				given := maps.Clone(bound)
 				if given == nil {
 					given = map[string]*value.Value{}
@@ -94,6 +96,9 @@ func prunedProduct(levels []levelFn, steps []stepFn, yield func(prefix []*value.
 				verdicts[d] = verdict{asked: true, rejected: got == nil, bound: got}
 			}
 			if verdicts[d].rejected {
+				if rejected != nil && !wasAsked {
+					rejected(prefix[:d])
+				}
 				return false, nil, nil
 			}
 			if len(verdicts[d].bound) > 0 {

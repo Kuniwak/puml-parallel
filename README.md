@@ -1611,6 +1611,30 @@ stats per edge, most valuations checked first:
   idle --> printing : 印刷?枚数 (line 23): tried 2160, pruned 0, guard evaluated 4320, guard held 632, valuations checked 632, successors 632; ranged over their types: ?枚数
 ```
 
+After `pruned`, in parentheses, and in the JSON as `pruned_by`, it says
+how many of those each kind of pruning step dropped, the kinds in
+alphabetical order and only those that dropped some; they add up to
+`pruned`:
+
+- `edge`: the edge was dropped as a whole, before its fields range, at a
+  state where no value of them passes a leading conjunct that tests a
+  field against a map of the state: `@at(m[f], s)` when no entry of `m`
+  is an instance at `s`, `f ∈ m` when `m` has none of the values of `f`
+  as keys, `f ∉ m` when it has all of them. A conjunct before it that
+  could fail with an error, or an input function its inputs reading the
+  fields would ask first, keeps the edge.
+- the kind of the leading conjunct that rejected the fields before
+  them: `at`, `in`, `notin`, `eq`, `ne`, `inputs` or another builtin by
+  its word without `@`, `atom`, `exists`, or `bound` for an equality
+  binding a field to a value outside its type or reading an entry its
+  map has not. It counts every value of the later fields below the values
+  rejected, and, with input functions, the valuations agreeing with them.
+- `drawn`: the rest, the values a field drawn from the keys or entries of
+  a map, or from the valuations of an input function, leaves out.
+
+A large `edge` or `at` says that most edges cannot move from most states,
+as in a diagram of many instances each at one local state.
+
 `--progress SECONDS` says on stderr, every SECONDS (30 by default; 0 says
 nothing), how far the walk got: the states it met, the frontier (those met
 but not yet expanded), the depth, the states per second, the field

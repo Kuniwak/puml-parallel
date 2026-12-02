@@ -7,6 +7,8 @@ package gocheck
 import (
 	"fmt"
 	"io"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/explore"
@@ -45,9 +47,23 @@ func writeStats(w io.Writer, stats []explore.EdgeStats) {
 		if len(s.Ranged) > 0 {
 			ranged = "; ranged over their types: " + strings.Join(s.Ranged, ", ")
 		}
-		fmt.Fprintf(w, "  %s: tried %d, pruned %d, guard evaluated %d, guard held %d, valuations checked %d, successors %d%s\n",
-			s.Edge, s.Tried, s.Pruned, s.GuardEvaluated, s.GuardHeld, s.Checked, s.Successors, ranged)
+		fmt.Fprintf(w, "  %s: tried %d, pruned %d%s, guard evaluated %d, guard held %d, valuations checked %d, successors %d%s\n",
+			s.Edge, s.Tried, s.Pruned, prunedByText(s.PrunedBy), s.GuardEvaluated, s.GuardHeld, s.Checked, s.Successors, ranged)
 	}
+}
+
+// prunedByText is what each kind of pruning step dropped, as csdfbmc
+// --stats prints it after the count pruned: " (kind n, …)" in the order of
+// the kinds, nothing when none dropped any.
+func prunedByText(by map[string]int) string {
+	if len(by) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(by))
+	for _, k := range slices.Sorted(maps.Keys(by)) {
+		parts = append(parts, fmt.Sprintf("%s %d", k, by[k]))
+	}
+	return " (" + strings.Join(parts, ", ") + ")"
 }
 
 func writeFindings(w io.Writer, r *explore.Result, rep Report) {
@@ -226,8 +242,13 @@ func WriteJSON(w io.Writer, r *explore.Result, rep Report) {
 		b.WriteString(`, "stats": [`)
 		for i, s := range r.Stats {
 			sep(&b, i)
-			fmt.Fprintf(&b, `{"edge": %s, "tried": %d, "pruned": %d, "guard_evaluated": %d, "guard_held": %d, "checked": %d, "successors": %d, "ranged": `,
-				value.QuoteJSON(s.Edge), s.Tried, s.Pruned, s.GuardEvaluated, s.GuardHeld, s.Checked, s.Successors)
+			fmt.Fprintf(&b, `{"edge": %s, "tried": %d, "pruned": %d, "pruned_by": {`, value.QuoteJSON(s.Edge), s.Tried, s.Pruned)
+			for i, k := range slices.Sorted(maps.Keys(s.PrunedBy)) {
+				sep(&b, i)
+				fmt.Fprintf(&b, "%s: %d", value.QuoteJSON(k), s.PrunedBy[k])
+			}
+			fmt.Fprintf(&b, `}, "guard_evaluated": %d, "guard_held": %d, "checked": %d, "successors": %d, "ranged": `,
+				s.GuardEvaluated, s.GuardHeld, s.Checked, s.Successors)
 			writeStrings(&b, s.Ranged)
 			b.WriteString("}")
 		}

@@ -100,18 +100,18 @@ func TestTheReportSaysWhatEachEdgeTookAsCsdfbmcStatsDoes(t *testing.T) {
 	}{
 		"text": {write: func(b *bytes.Buffer, r *explore.Result) { WriteText(b, r, Report{}) }, want: `states: 3
 stats per edge, most valuations checked first:
-  a --> b : x (line 3): tried 4, pruned 1, guard evaluated 5, guard held 2, valuations checked 6, successors 2; ranged over their types: ?n, v'
+  a --> b : x (line 3): tried 4, pruned 1 (atom 1), guard evaluated 5, guard held 2, valuations checked 6, successors 2; ranged over their types: ?n, v'
   b --> a : y (line 4): tried 1, pruned 0, guard evaluated 1, guard held 1, valuations checked 1, successors 1
 `},
 		"json": {write: func(b *bytes.Buffer, r *explore.Result) { WriteJSON(b, r, Report{Bound: 10}) }, want: `{"states": 3, "truncated": false, "bound": 10, "deadlocks": [], "bound_reached": [], "violations": [], "left_out": [], "reductions": [], ` +
-			`"stats": [{"edge": "a --> b : x (line 3)", "tried": 4, "pruned": 1, "guard_evaluated": 5, "guard_held": 2, "checked": 6, "successors": 2, "ranged": ["?n", "v'"]}, ` +
-			`{"edge": "b --> a : y (line 4)", "tried": 1, "pruned": 0, "guard_evaluated": 1, "guard_held": 1, "checked": 1, "successors": 1, "ranged": []}]}` + "\n"},
+			`"stats": [{"edge": "a --> b : x (line 3)", "tried": 4, "pruned": 1, "pruned_by": {"atom": 1}, "guard_evaluated": 5, "guard_held": 2, "checked": 6, "successors": 2, "ranged": ["?n", "v'"]}, ` +
+			`{"edge": "b --> a : y (line 4)", "tried": 1, "pruned": 0, "pruned_by": {}, "guard_evaluated": 1, "guard_held": 1, "checked": 1, "successors": 1, "ranged": []}]}` + "\n"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			r := &explore.Result{States: 3, Stats: []explore.EdgeStats{
-				{Edge: "a --> b : x (line 3)", Tried: 4, Pruned: 1, GuardEvaluated: 5, GuardHeld: 2, Checked: 6, Successors: 2, Ranged: []string{"?n", "v'"}},
+				{Edge: "a --> b : x (line 3)", Tried: 4, Pruned: 1, PrunedBy: map[string]int{"atom": 1}, GuardEvaluated: 5, GuardHeld: 2, Checked: 6, Successors: 2, Ranged: []string{"?n", "v'"}},
 				{Edge: "b --> a : y (line 4)", Tried: 1, GuardEvaluated: 1, GuardHeld: 1, Checked: 1, Successors: 1},
 			}}
 			var out bytes.Buffer

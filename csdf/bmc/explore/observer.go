@@ -19,6 +19,10 @@ type observer interface {
 	offered()
 	// conjunct is told each conjunct of the guard evaluated.
 	conjunct()
+	// pruned is told the values of the fields, of those tried, that one
+	// pruning step dropped, by its kind (EdgeStats.PrunedBy), n counting
+	// them only when asked.
+	pruned(kind string, n func() int)
 	// held is told a value the whole guard held of and the successors it
 	// gave.
 	held(successors int)
@@ -35,15 +39,16 @@ type observer interface {
 // noObserver is told everything and counts nothing.
 type noObserver struct{}
 
-func (noObserver) enter(int)                {}
-func (noObserver) leave()                   {}
-func (noObserver) tried(int)                {}
-func (noObserver) offered()                 {}
-func (noObserver) conjunct()                {}
-func (noObserver) held(int)                 {}
-func (noObserver) checked()                 {}
-func (noObserver) ranged(string)            {}
-func (noObserver) stats(*Model) []EdgeStats { return nil }
+func (noObserver) enter(int)                 {}
+func (noObserver) leave()                    {}
+func (noObserver) tried(int)                 {}
+func (noObserver) offered()                  {}
+func (noObserver) conjunct()                 {}
+func (noObserver) pruned(string, func() int) {}
+func (noObserver) held(int)                  {}
+func (noObserver) checked()                  {}
+func (noObserver) ranged(string)             {}
+func (noObserver) stats(*Model) []EdgeStats  { return nil }
 
 // counter counts what the walk takes at each edge, by its index; what it
 // is told outside an edge it counts aside and drops.
@@ -57,9 +62,12 @@ type counter struct {
 type edgeTally struct {
 	tried, offered, conjuncts, held, successors, checked int
 	ranged                                               map[string]bool
+	prunedBy                                             map[string]int
 }
 
-func newEdgeTally() *edgeTally { return &edgeTally{ranged: map[string]bool{}} }
+func newEdgeTally() *edgeTally {
+	return &edgeTally{ranged: map[string]bool{}}
+}
 
 func newCounter() *counter {
 	outside := newEdgeTally()
@@ -75,10 +83,18 @@ func (c *counter) enter(i int) {
 	c.at = t
 }
 
-func (c *counter) leave()             { c.at = c.outside }
-func (c *counter) tried(n int)        { c.at.tried += n }
-func (c *counter) offered()           { c.at.offered++ }
-func (c *counter) conjunct()          { c.at.conjuncts++ }
+func (c *counter) leave()      { c.at = c.outside }
+func (c *counter) tried(n int) { c.at.tried += n }
+func (c *counter) offered()    { c.at.offered++ }
+func (c *counter) conjunct()   { c.at.conjuncts++ }
+func (c *counter) pruned(kind string, n func() int) {
+	if got := n(); got > 0 {
+		if c.at.prunedBy == nil {
+			c.at.prunedBy = map[string]int{}
+		}
+		c.at.prunedBy[kind] += got
+	}
+}
 func (c *counter) checked()           { c.at.checked++ }
 func (c *counter) ranged(what string) { c.at.ranged[what] = true }
 func (c *counter) held(successors int) {
@@ -92,9 +108,25 @@ func (c *counter) stats(m *Model) []EdgeStats {
 	out := make([]EdgeStats, 0, len(c.edges))
 	for _, i := range slices.Sorted(maps.Keys(c.edges)) {
 		t := c.edges[i]
-		out = append(out, EdgeStats{Edge: m.edges[i].describe(), Tried: t.tried, Pruned: t.tried - t.offered, GuardEvaluated: t.conjuncts,
-			GuardHeld: t.held, Checked: t.checked, Successors: t.successors, Ranged: slices.Sorted(maps.Keys(t.ranged))})
+		out = append(out, EdgeStats{Edge: m.edges[i].describe(), Tried: t.tried, Pruned: t.tried - t.offered, PrunedBy: prunedBy(t.tried-t.offered, t.prunedBy),
+			GuardEvaluated: t.conjuncts, GuardHeld: t.held, Checked: t.checked, Successors: t.successors, Ranged: slices.Sorted(maps.Keys(t.ranged))})
 	}
 	slices.SortStableFunc(out, func(a, b EdgeStats) int { return b.Checked - a.Checked })
+	return out
+}
+
+// prunedBy is what each kind of pruning step dropped of the pruned values,
+// those no step dropped under PrunedDrawn.
+func prunedBy(pruned int, by map[string]int) map[string]int {
+	out := maps.Clone(by)
+	if out == nil {
+		out = map[string]int{}
+	}
+	for _, n := range by {
+		pruned -= n
+	}
+	if pruned > 0 {
+		out[PrunedDrawn] = pruned
+	}
 	return out
 }

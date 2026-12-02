@@ -937,17 +937,44 @@ class PruningTest(unittest.TestCase):
                 self.assertEqual((24, 0), (x.stats[0].tried, x.stats[0].pruned))
 
     def test_the_leading_conjuncts_are_evaluated_once_for_the_fields_they_read(self):
-        # Setup
+        # Setup: @at is asked once per id; the atom of the one at s, per op and r.
         x = fixture.explorer(self.FAMILY, Checks(types=self.FAMILY_TYPES))
         calls = []
         holds = x.ev.holds
         x.ev.holds = lambda clause, before, *rest, **kw: calls.append(len(clause)) or holds(clause, before, *rest, **kw)
 
         # Execute
-        x.transitions(("q", (FrozenMap(),), ()))
+        x.transitions(("q", (FrozenMap({2: inst("s", v=0)}),), ()))
 
         # Assert
-        self.assertEqual([1, 1], calls)
+        self.assertEqual([1] * (2 + 3 * 4), calls)
+
+    def test_an_edge_no_value_passes_the_tests_of_the_state_of_is_dropped_before_its_fields_range(self):
+        tests = {
+            "no instance": FrozenMap(),
+            "no instance at the state tested": FrozenMap({1: inst("none"), 2: inst("none")}),
+        }
+        for name, m in tests.items():
+            with self.subTest(name):
+                # Setup
+                x = fixture.explorer(self.FAMILY, Checks(types=self.FAMILY_TYPES))
+                calls = []
+                holds = x.ev.holds
+                x.ev.holds = lambda clause, before, *rest, **kw: calls.append(len(clause)) or holds(clause, before, *rest, **kw)
+
+                # Execute
+                transitions = x.transitions(("q", (m,), ()))
+
+                # Assert
+                self.assertEqual(([], []), (transitions, calls))
+
+    def test_an_edge_is_not_dropped_when_an_entry_tested_is_no_instance(self):
+        # Setup: @at of m[1], no instance, fails with an error, as it did.
+        x = fixture.explorer(self.FAMILY, Checks(types=self.FAMILY_TYPES))
+
+        # Execute, Assert
+        with self.assertRaises(ValueError):
+            x.transitions(("q", (FrozenMap({1: 5}),), ()))
 
     def test_a_term_an_equality_determines_is_not_computed_below_values_the_leading_conjuncts_reject(self):
         # Setup: r is t[op].x, which t["y"], no record, does not have; the
