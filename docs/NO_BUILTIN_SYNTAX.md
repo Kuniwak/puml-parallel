@@ -11,9 +11,11 @@ the Go walk, csdfbmc go and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
 version 1, csdfbmc/nl_glue.py), their templates in the construct table
-(csdfbmc/constructs/constructs.json). Not yet:
+(csdfbmc/constructs/constructs.json); the reference proof glue's markers
+(marker version 1, csdfbmc/prover_markers.py), answered by
+csdfbmc.prover_glue, and csdflivelockfree and csdfrefinement lifting them
+through the glue -prover or -prover-module names. Not yet:
 
-- the proof glues;
 - the Go glue answering `render` and `lift` as requests of the protocol:
   a composing tool asks its table, the package csdf/bmc/gomarkers,
   in-process;
@@ -285,6 +287,23 @@ their arguments in the order of the construct; for example in Isabelle
 csdf_at ${m[k]} [''Busy'', ''Done'']
 csdf_eq $n' ${m[k]}
 ```
+
+The constants are the construct table's spellings of the prover
+(csdfbmc/constructs/constructs.json). A name (STATE, TYPE, FUNCTION) is a
+string of the prover, the rest of a construct's arguments one list (`[$k]`
+for `frame`), holes and pairs of holes lists, a FORM in parentheses, and a
+literal the skeleton's val constructor (`(ValInt 0)`, `(Val.ValInt 0)`);
+each with one spelling: a string of Isabelle is `''TEXT''` only for
+printable ASCII holding no quote or backslash and otherwise only the list
+of its UTF-8 bytes (`[CHR 0xE9, …]`), a string of Lean escapes only `\"`,
+`\\` and a control character (`\xhh`), and lift refuses any other spelling.
+A conjunction of markers is the CSDF's ` ∧ ` between atoms, each marker an
+atom of its own; the prover's conjunction (`\<and>`, `∧`) joins only
+within a FORM argument, its atoms in parentheses, and at the top of an
+atom holding a marker it is an error. The CSDF escapes a Lean `∧` within an
+atom (`\∧`) as in any atom. Every application of a `csdf_` constant, under
+another connective or as an argument too, is checked for the shape of its
+construct; where it stands decides only whether it is lifted.
 
 It renders every construct so, and lifts exactly these applications back,
 under the round trip of Soundness. The prefix `csdf_` is reserved in the

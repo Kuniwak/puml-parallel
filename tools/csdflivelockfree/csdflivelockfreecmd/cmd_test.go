@@ -3,11 +3,13 @@ package csdflivelockfreecmd
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v11/cli"
+	"github.com/Kuniwak/puml-parallel/v11/csdf/glue/gluetest"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v11/tools"
 	"github.com/Kuniwak/puml-parallel/v11/version"
@@ -96,6 +98,82 @@ func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
 				t.Error(diff)
 			}
 		})
+	}
+}
+
+// TestNewMainFuncDefinesWhatTheProofGlueDefines holds -prover to writing
+// the definition the glue gives in place of the declaration.
+func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
+	// Execute
+	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", gluetest.ProofGlue(t, "isabelle"), filepath.Join("testdata", "define.puml")})
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
+	}
+	want := "\ndefinition atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n"
+	if !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+	}
+}
+
+// TestNewMainFuncReadsTheProversMarkersAsTheBuiltins holds a diagram
+// written in a prover's language, its constructs applications of the
+// skeleton's csdf_* constants, to the obligation of the same diagram
+// written with the @ builtins: the proof glue lifts its markers into the
+// same clauses (docs/NO_BUILTIN_SYNTAX.md, Proof glues).
+func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	type testCase struct {
+		Prover string
+		Plain  string
+		Marked string
+	}
+	testCases := map[string]testCase{
+		"builtins in Isabelle": {Prover: "isabelle", Plain: formula("builtins.puml"), Marked: filepath.Join("testdata", "prover", "builtins_isabelle.puml")},
+		"builtins in Lean":     {Prover: "lean", Plain: formula("builtins.puml"), Marked: filepath.Join("testdata", "prover", "builtins_lean.puml")},
+		"map in Isabelle":      {Prover: "isabelle", Plain: formula("map.puml"), Marked: filepath.Join("testdata", "prover", "map_isabelle.puml")},
+		"map in Lean":          {Prover: "lean", Plain: formula("map.puml"), Marked: filepath.Join("testdata", "prover", "map_lean.puml")},
+		"literals in Isabelle": {Prover: "isabelle", Plain: formula("literals.puml"), Marked: filepath.Join("testdata", "prover", "literals_isabelle.puml")},
+		"literals in Lean":     {Prover: "lean", Plain: formula("literals.puml"), Marked: filepath.Join("testdata", "prover", "literals_lean.puml")},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			args := []string{"-target", tc.Prover, "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
+
+			// Execute
+			wantStatus, wantSpy := run("", append(args, tc.Plain))
+			gotStatus, gotSpy := run("", append(args, tc.Marked))
+
+			// Assert
+			if wantStatus != 0 || gotStatus != 0 {
+				t.Fatalf("want exit 0 of both, got %d (stderr: %s) and %d (stderr: %s)", wantStatus, wantSpy.Stderr.String(), gotStatus, gotSpy.Stderr.String())
+			}
+			if diff := cmp.Diff(wantSpy.Stdout.String(), gotSpy.Stdout.String()); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
+// TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift holds a reserved
+// csdf_ constant of no construct to exit 2.
+func TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	// Setup
+	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 1\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n@enduml\n"
+
+	// Execute
+	exitStatus, spy := run(stdin, []string{"-target", "isabelle", "-prover-module", "csdfbmc.prover_glue isabelle"})
+
+	// Assert
+	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "csdf_nothing") {
+		t.Errorf("want exit 2 naming csdf_nothing, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
 	}
 }
 

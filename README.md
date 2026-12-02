@@ -600,6 +600,21 @@ the unrestricted theorem false even for a diagram that is livelock free. Isabell
 equivalent because `Reachable` is closed under `step`. When the diagram is structurally
 livelock free the obligation is already discharged, so only a note is emitted instead.
 
+Given a proof glue with `-prover COMMAND` or `-prover-module MODULE`, `csdflivelockfree`,
+`csdfrefinement` and `obligationirc` ask it, for `-target isabelle` or `lean`, for the
+definition of each atom, function and type of the environment (the `define` request of
+docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in place of
+`consts`/`opaque` and its `TODO(csdf)` marker; a constant the glue answers `null` for stays
+declared. The glue has to provide `proof` and read the target's language, or the tool
+refuses to start with exit status 2. The reference proof glue,
+`-prover-module "csdfbmc.prover_glue isabelle defs.py"` (or `lean`), defines each atom by its
+text, written in the prover's language, and each function and type by the `DEFINITIONS`
+dict of the Python module `defs.py`, `$_i` standing for argument i:
+
+```
+$ csdflivelockfree -target isabelle -prover-module "csdfbmc.prover_glue isabelle defs.py" a.puml
+```
+
 The clauses are spelled, not left opaque. Every value is of one datatype `val`/`Val`, and
 names are encoded behind a prefix of their kind, so that no CSDF name meets a keyword or a
 name the skeleton declares:

@@ -20,7 +20,7 @@ Services
 |---|---|---|
 | `evaluation` | `guard`, `post`, optionally `lift`, `term` | Python (the reference), Go |
 | `display` | `display` | English and Japanese for Python atoms |
-| `proof` | `define` | Isabelle, Lean |
+| `proof` | `define` | Isabelle and Lean (the reference, `csdfbmc.prover_glue`) |
 | `rendering` | `render`, and `lift` of every marker | Python, Go; Japanese and English (natural language, no evaluation) |
 
 A glue declares the services it provides in the answer to hello:
@@ -34,7 +34,8 @@ A glue declares the services it provides in the answer to hello:
     "supports": [OP, ...]}
 ```
 
-`language` is the clause language whose atoms the glue reads. `provides`
+`language` is the clause language whose atoms the glue reads, spelled in
+lowercase: `"python"`, `"go"`, `"isabelle"`, `"lean"`. `provides`
 absent means `["evaluation"]`. `locales` lists the locales a display glue
 renders in; it is required with `display` and absent otherwise. `markers`
 is the version of the marker spellings a glue providing `rendering`
@@ -50,6 +51,8 @@ atom the request is about, as in protocol 3.
 
 Lifting atoms
 -------------
+
+Lifting is paused: no tool sends `lift`.
 
 An evaluation glue may lift an atom: tell the tools a form built of
 builtins, smaller atoms and glue terms that is equivalent to it. A lifted
@@ -130,10 +133,9 @@ sound only where the glue's `==` tells `1` from `1.0` and `true`.
 
 ### Checking a lift
 
-A tool uses a lift only after testing it, when the checker starts, in the shape of the agreement
-test of definitions (Proving with atoms): for each lifted atom, it takes
-values of its arguments' kinds (the samples of TYPES, docs/GO_GLUE.md) and
-compares, per sample, the lifted form, evaluated by the tool with `term`
+A tool uses a lift only after testing it, when the checker starts, by the
+comparison on the samples of TYPES the differential test makes (Proving
+with atoms): for each lifted atom, it compares, per sample, the lifted form, evaluated by the tool with `term`
 and `guard` for the atoms and terms left in it, with the original atom:
 
 - of a guard atom, the truth of the form with `guard` of the atom;
@@ -215,30 +217,44 @@ every clause language's structure alike.
 Proving with atoms
 ------------------
 
+The tools are agnostic of how a CSDF was written: they accept any CSDF
+whose atoms are valid in the language of the glue they are given. A proof
+glue is a glue whose `language` is a prover's, Isabelle or Lean; it reads
+atoms written in that language, as an evaluation glue reads atoms written
+in its own.
+
 The obligation skeletons (csdf/obligationir/isabelle, csdf/obligationir/lean)
 declare each atom, function and type by its name and arity only, as an
 uninterpreted constant under a `TODO(csdf)` marker, and define the type of
-values (`val` in Isabelle, `Val` in Lean). A type the skeleton already
-defines from a body of TYPES is not asked. A proof glue fills the other
+values (`val` in Isabelle, `Val` in Lean). A proof glue fills those
 constants:
 
 ```
-{"op": "define", "target": "isabelle" | "lean",
+{"op": "define", "target": LANGUAGE,
  "atom": ATOM | "function": FUNCTION | "type": TYPE,
  "name": NAME, "params": [NAME, ...]}
 -> {"definition": TEXT} | {"definition": null}
 ```
 
+`target` is optional; when present it equals the glue's `language`. A
+glue answers a request whose `target` differs with protocol 3's error
+answer, `{"error": MESSAGE}`, never with `{"definition": null}`.
+
 A request holds exactly one of `atom`, `function` and `type`, naming the
 entity defined. FUNCTION is the function's text as written in the
 diagram, the same FUNCTION as in `decide` and `apply`. `name` is the
 constant the skeleton declares. `params` are names the tool gives to its
-parameters, as many as its arity, each of the type of values. TEXT is the
-body in the target's syntax over `params`, and the tool writes the
-definition in place of the declaration; for a constant `f` of arity n and
-result R:
+parameters, as many as its arity, each of the type of values. One atom
+text is one constant however many clauses read it; when they disagree on
+which of its arguments are after the step, no one ATOM says the atom, and
+a tool given a proof glue refuses it, naming the atom, as it refuses one
+read with two arities. TEXT is the
+entity's own text with each hole replaced by the name in `params` of the
+argument the hole reads; the glue checks the text is a term of its
+language and returns it, and the tool writes the definition in place of
+the declaration. For a constant `f` of arity n and result R:
 
-| Target | Declaration | Definition |
+| Language | Declaration | Definition |
 |---|---|---|
 | Isabelle | `consts f :: "val ⇒ … ⇒ R"` | `definition f :: "val ⇒ … ⇒ R" where "f p1 … pn ≡ TEXT"` |
 | Lean | `opaque f : Val → … → R` | `def f (p1 … pn : Val) : R := TEXT` |
@@ -251,27 +267,87 @@ Per entity, R and TEXT are:
 | `function` | `val` (Isabelle), `Val` (Lean) | a value over the arguments |
 | `type` | `bool` (Isabelle), `Prop` (Lean) | a truth over one value, holding exactly of the type's members |
 
-`null` leaves the constant uninterpreted.
+The skeleton defines a type from a body of TYPES when the tool gives it
+one, which the tool does when an evaluation glue's checks module is given
+alongside;
+every other type constant is asked through `define`, and the proof glue
+answers from its own module, as an evaluation glue's TYPES come from its
+checks module.
 
-### Agreement with evaluation
+A next-state function is declared as a function to sets of states, so its
+TEXT is a set (docs/NEXT_STATE_FUNCTIONS.md, Proofs). `null` leaves the
+constant uninterpreted. The skeleton defines no constant beyond these and
+the builtins it already defines; it writes no lifted form of an atom
+(Lifting atoms).
 
-A definition is checked against the evaluation glue on sample values: for
-each atom, the tool takes values of its arguments' kinds (the samples of
-TYPES, docs/GO_GLUE.md), writes each as a term of `val` by a fixed mapping
-of the tool from VALUE to the constructors the skeleton defines, and
-compares:
+### The reference proof glue
+
+`csdfbmc.prover_glue PROVER [DEFINITIONS]` is a proof glue for PROVER,
+`isabelle` or `lean`, which its hello names as its `language`, providing
+`proof`. It answers `define` of an atom with the atom's text, each hole
+replaced by the name in `params` of the argument it reads, so the atoms of
+the diagram are written in PROVER's language. A function or a type is
+defined by DEFINITIONS, the path of a Python module whose
+`DEFINITIONS = {NAME: TEXT, ...}` maps the function's text or the type's
+name to its TEXT, `$_i` in it standing for the argument i; it answers
+`null` for a name the module does not map, and for every function and type
+without DEFINITIONS. It does not check a text is a term of PROVER's
+language: the prover does when it reads the skeleton. The obligation tools
+run it as `-prover-module "csdfbmc.prover_glue isabelle defs.py"`.
+
+### Differential test
+
+A proof glue's definitions are tested against an evaluation glue on
+sample values. The test takes two diagrams equal but for the texts of
+their atoms, one with atoms in the evaluation glue's language and one
+with atoms in the proof glue's, and pairs:
+
+- atoms by position;
+- functions by name, each declared in both diagrams with the same arity,
+  their texts free to differ;
+- types by name;
+- next-state functions by name, each compared once however many edges
+  name it.
+
+Equality is checked on the parsed diagram the checker reads (the JSON
+model), ignoring the texts of atoms only. Two diagrams are equal but for
+the texts of their atoms when, after each atom's text is set aside:
+
+- their structure is equal: the same states, transitions, events,
+  variables, clauses, builtins, and
+  directives, in the same order;
+- each pair of atoms at the same position has the same role, the same
+  `holes` and the same `primed`.
+
+The test refuses two diagrams that differ otherwise, naming the first
+position where they differ, and refuses a function or type named in one
+diagram and not the other, or a function whose arities differ, naming it.
+Functions are equal when they have the same names and arities; their
+order does not matter, since they are paired by name.
+
+For each pair, the tool takes values of its arguments' kinds (the
+samples of TYPES, docs/GO_GLUE.md), writes each as a term of `val` by a
+fixed mapping of the tool from VALUE to the constructors the skeleton
+defines, and compares:
 
 - of a guard atom, `guard` of the evaluation glue with `value` (Isabelle)
   or `#eval` (Lean) of the definition applied to the same values;
 - of a post atom, per list of values before the step, the set `post` of
   the evaluation glue gives with the set of values after the step the
-  definition allows.
+  definition allows;
+- of a function, `apply` of the evaluation glue with `value` or `#eval`
+  of the definition applied to the same values;
+- of a type, membership by the evaluation glue's TYPES with the truth of
+  the definition, on the type's own samples and on the samples of the
+  other types as candidates for non-members;
+- of a next-state function, per list of values before the step, the list
+  the evaluation glue returns with the set the definition allows
+  (docs/NEXT_STATE_FUNCTIONS.md, Proofs).
 
 The values after the step are drawn from the samples of TYPES too, and the
-two sets are compared within that range. A sample whose definition the
-target cannot evaluate is skipped and reported, not an error. The two must
-agree on every other sample. Agreement on samples is a test, not a
-proof.
+two sets are compared within that range. A sample the prover cannot
+evaluate is skipped and reported, not an error. The two must agree on
+every other sample. Agreement on samples is a test, not a proof.
 
 
 Versioning

@@ -1,0 +1,8 @@
+@startuml
+' CSDF-LANGUAGE lean 1
+state "a" as a
+a : n ; n
+a : r ; r
+[*] --> a : csdf_eq $n' (Val.ValInt 0) ∧ csdf_eq $r' (Val.ValDict [("xs", Val.ValArray [Val.ValFloat false 3 (-1), Val.ValBool true, Val.ValInt (-3)]), ("名前", Val.ValString "a\"b")])
+a --> a : tau ; csdf_ne $n (Val.ValFloat false 1 0) ∧ csdf_ne $r (Val.ValArray [Val.ValFloat false 3602879701896397 (-55), Val.ValFloat false 1 (-1074), Val.ValFloat true 8406091369059075 945, Val.ValString "", Val.ValBool false, Val.ValDict []]) ; csdf_eq $n' (Val.ValInt (-12345678901234567890)) ∧ csdf_eq $r' $r
+@enduml

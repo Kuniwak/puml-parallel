@@ -106,6 +106,11 @@ func (c *Client) Language() string { return c.language }
 // requests it answers.
 func (c *Client) Supports(op string) bool { return slices.Contains(c.supports, op) }
 
+// Provides reports whether the glue's hello listed service among the
+// services it provides, evaluation alone when it listed none
+// (docs/GLUE_CAPABILITIES.md, Services).
+func (c *Client) Provides(service string) bool { return slices.Contains(c.provides, service) }
+
 // Lint returns why the glue does not read atom in role, "guard" or "post",
 // or "" when it does; an error is a glue that answered with one, or did not
 // answer.

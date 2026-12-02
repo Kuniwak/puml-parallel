@@ -9,7 +9,7 @@ import os
 import re
 import unittest
 
-from csdfbmc import python_markers
+from csdfbmc import prover_markers, python_markers
 
 FORMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "marker_forms.json")
 
@@ -25,6 +25,25 @@ class SharedFormsTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(case["form"], got)
+
+    def test_every_shared_form_lifts_from_its_rendering_in_each_prover(self):
+        with open(FORMS, encoding="utf-8") as f:
+            cases = json.load(f)
+        for prover in prover_markers.PROVERS:
+            markers = prover_markers.Markers(prover)
+            for case in cases:
+                with self.subTest(f"{prover}: {case['name']}"):
+                    if "and" in case["form"]:
+                        # A conjunction at the top of an atom is the CSDF's ∧, not the prover's.
+                        with self.assertRaises(ValueError):
+                            markers.render(case["form"], case["primed"])
+                        continue
+
+                    # Execute
+                    got = markers.lift(markers.render(case["form"], case["primed"]))
+
+                    # Assert
+                    self.assertEqual(case["form"], got)
 
     def test_every_shared_form_renders_to_its_skeleton(self):
         with open(FORMS, encoding="utf-8") as f:
