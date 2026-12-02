@@ -14,6 +14,7 @@ from csdfbmc.symmetry import Symmetry
 from csdfbmc import lifting
 from csdfbmc.model import Diagram
 from csdfbmc.formula import PostError
+from csdfbmc.values import given_types
 from csdfbmc.protocol import EvaluatorError, checked, start_command, start_module
 from csdfbmc.checks import CheckError, PurityError, Checks, load_checks
 from csdfbmc import environment as environments
@@ -69,7 +70,8 @@ def opened(a: argparse.Namespace) -> Iterator[tuple[Diagram, Checks, object, Env
     try:
         diagram = lifting.load(a.diagram, client)
         checks = load_checks(a.checks)
-        yield diagram, checks, checked(client), environment(a, checks)
+        with given_types(checks.types):
+            yield diagram, checks, checked(client), environment(a, checks)
     finally:
         client.close()
 

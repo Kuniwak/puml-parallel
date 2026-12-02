@@ -134,7 +134,8 @@ func builtExample(t *testing.T, name, source string) (exe, diagram string) {
 func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 	// Each example in the Go glue, with the diagram and the checks module
 	// of the example in Python: printer_retry_go, and the examples of input
-	// functions of csdf/bmc/explore/testdata and examples/bmc in testdata.
+	// functions of csdf/bmc/explore/testdata and examples/bmc in testdata,
+	// prios enumerating a type for a field (TypeValues).
 	examples := map[string]struct {
 		build           func(t *testing.T) (exe, diagram string)
 		diagram, checks string
@@ -143,6 +144,8 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 			"examples/bmc/printer_retry_formal.json", "examples/bmc/printer_retry_formal_checks.py"},
 		"lanes": {func(t *testing.T) (string, string) { return builtExample(t, "lanes", "LANES.puml") },
 			"csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py"},
+		"prios": {func(t *testing.T) (string, string) { return builtExample(t, "prios", "PRIOS.puml") },
+			"csdf/bmc/explore/testdata/PRIOS.json", "csdf/bmc/explore/testdata/prios/prios_checks.py"},
 		"promoted": {func(t *testing.T) (string, string) { return builtExample(t, "promoted", "INPUTS.puml") },
 			"csdf/bmc/explore/testdata/INPUTS.json", "examples/bmc/inputs/checks.py"},
 		"candidates": {func(t *testing.T) (string, string) { return builtExample(t, "candidates", "CANDIDATES.puml") },

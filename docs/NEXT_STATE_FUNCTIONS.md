@@ -12,7 +12,9 @@ on a field another process sends, by csdfparallel, csdfpromote and
 csdfbmc, and of one giving a field the inputs of an input function read,
 by csdfbmc; all of these by the Go walk with any glue and by the Go glue
 (docs/GO_GLUE.md, Input functions); the `CSDF-POST-MODE` line in predicate mode, which a tool writes
-only when its output holds `@inputs`. Not yet: next-state-func mode and
+only when its output holds `@inputs`; the helper enumerating a type,
+`TypeValues("T")` of the Go glue and `type_values("T")` of the Python
+glue. Not yet: next-state-func mode and
 `-post-mode`, next-state functions, and the lint.
 
 The `@` spellings of the internal forms and next-state terms below are
@@ -248,6 +250,16 @@ received field no input function gives, the range `TypeValues` returns, and the
 samples of the invariant, lift, definition and symmetry tests. A
 next-state function that leaves `z` free over `T` returns one state per value of
 `TypeValues("T")`.
+
+The helper reads the TYPES of the checks module the checker walks with,
+which the checker gives the glue before it calls a function of it. In
+both glues it raises, as Python names the kinds:
+
+| case | kind |
+| --- | --- |
+| a type TYPES has not | `KeyError` |
+| an `on_demand_record`, whose values are not listed | `TypeError` |
+| a call with no TYPES given, outside a walk | `ValueError` |
 
 An author writes a next-state function as one glue function per edge, for example
 in the Go glue

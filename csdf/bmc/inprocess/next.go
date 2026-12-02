@@ -34,6 +34,10 @@ func Candidates(diagram []byte, atoms Atoms, module checks.Module, q Query) ([]e
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Candidates: the checks module: %w", err)
 	}
+	// The functions of the definitions read TYPES by spec.TypeValues.
+	if err := useTypes(module, c.Types); err != nil {
+		return nil, fmt.Errorf("inprocess.Candidates: %w", err)
+	}
 	side := explore.Cached(New(atoms, module))
 	var cs []explore.Candidate
 	if q.Initial {

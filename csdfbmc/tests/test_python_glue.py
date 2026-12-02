@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from csdfbmc.python_glue import Glue, evaluator
-from csdfbmc.values import FrozenMap, Instance
+from csdfbmc.values import FrozenMap, Instance, given_types, on_demand_record, sample
 
 
 def atom(text: list[str], holes: list[int], primed: list[bool]) -> dict:
@@ -181,13 +181,17 @@ class InputsTest(unittest.TestCase):
     """An input function is a function of the glue's definitions, returning
     the valuations of the fields it gives."""
 
-    def test_an_input_function_of_the_definitions_is_called_per_list_of_values(self):
-        # Setup
+    def _defs(self, source: str) -> str:
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
         path = os.path.join(d.name, "defs.py")
         with open(path, "w", encoding="utf-8") as f:
-            f.write("def Jobs(n, m):\n    return [(n + m, 0), (n, 1)]\n")
+            f.write(source)
+        return path
+
+    def test_an_input_function_of_the_definitions_is_called_per_list_of_values(self):
+        # Setup
+        path = self._defs("def Jobs(n, m):\n    return [(n + m, 0), (n, 1)]\n")
         handle = evaluator([path])
         hello = handle({"op": "hello", "protocol": 3})
 
@@ -200,11 +204,7 @@ class InputsTest(unittest.TestCase):
 
     def test_a_function_of_the_definitions_tells_where_an_instance_is_by_at(self):
         # Setup: the entries of the map m at the view open.
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("def Open(m):\n    return [(k,) for k in m if at(m[k], \"open\")]\n")
+        path = self._defs("def Open(m):\n    return [(k,) for k in m if at(m[k], \"open\")]\n")
         glue = Glue([path])
 
         def instance(view):
@@ -218,11 +218,7 @@ class InputsTest(unittest.TestCase):
 
     def test_a_definitions_module_defining_at_is_refused(self):
         # Setup
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("def at(r, v):\n    return True\n")
+        path = self._defs("def at(r, v):\n    return True\n")
 
         # Execute
         with self.assertRaises(ValueError) as caught:
@@ -230,6 +226,49 @@ class InputsTest(unittest.TestCase):
 
         # Assert
         self.assertIn("defines at, which the glue gives its functions; give it another name", str(caught.exception))
+
+    def test_a_function_of_the_definitions_enumerates_a_type_of_the_types_given_by_type_values(self):
+        # Setup: the checks module gives Prio as a sample; type_values gives
+        # the sample.
+        glue = Glue([self._defs('def Jobs(n):\n    return [(n + 1, p) for p in type_values("Prio")]\n')])
+
+        # Execute
+        with given_types({"Prio": sample([0, 1], [2])}):
+            got = glue.inputs("Jobs", [3])
+
+        # Assert
+        self.assertEqual([[4, 0], [4, 1]], got)
+
+    def test_type_values_raises_what_it_cannot_give_as_spec_type_values_does(self):
+        tests = {
+            "a type TYPES has not": ({"Prio": [0, 1]}, KeyError),
+            "an on_demand_record": ({"Lane": on_demand_record(id=["a"])}, TypeError),
+            "no TYPES given": (None, ValueError),
+        }
+        glue = Glue([self._defs('def Jobs(n):\n    return [(p,) for p in type_values("Lane")]\n')])
+        for name, (types, kind) in tests.items():
+            with self.subTest(name):
+                # Execute
+                with self.assertRaises(kind) as caught:
+                    if types is None:
+                        glue.inputs("Jobs", [0])
+                    else:
+                        with given_types(types):
+                            glue.inputs("Jobs", [0])
+
+                # Assert
+                self.assertIn("Lane", str(caught.exception))
+
+    def test_a_definitions_module_defining_type_values_is_refused(self):
+        # Setup
+        path = self._defs("def type_values(t):\n    return []\n")
+
+        # Execute
+        with self.assertRaises(ValueError) as caught:
+            Glue([path])
+
+        # Assert
+        self.assertIn("defines type_values, which the glue gives its functions; give it another name", str(caught.exception))
 
     def test_a_name_that_is_no_function_of_the_definitions_is_an_error(self):
         tests = {

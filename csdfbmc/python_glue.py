@@ -8,7 +8,11 @@ on its standard input and output.
 
 An atom is a Python expression whose holes are names of their own. An
 instance of a family is the map of its fields, and at(r, VIEW, ...) says
-whether it is at one of the views of its family. A guard
+whether it is at one of the views of its family; type_values("T") is
+the values of the type T of the TYPES of the checks module the checker
+walks with, as the checker enumerates them (its sample, where TYPES gives
+one). A module of the definitions is given at and
+type_values, and may not define either. A guard
 atom is any expression; a post atom is $x' == expression, $x' in
 expression, or a tuple of every value after the step on the left, where
 expression reads none of them. An input function is a function of the
@@ -34,7 +38,7 @@ from csdfbmc.formal import FORMAL_GLOBALS, free_names, tells_apart
 from csdfbmc import csdfbuiltin, python_markers as markers
 from csdfbmc.protocol import Rendering, atom_handler, atom_text
 from csdfbmc.checks import PurityError, check_pure
-from csdfbmc.values import at, freeze
+from csdfbmc.values import at, freeze, type_values
 
 LANGUAGE = "python"
 
@@ -45,9 +49,15 @@ class Glue:
     the atoms, checked against the pure subset like a checks module."""
 
     def __init__(self, defs: list[str]):
-        self.globals = dict(FORMAL_GLOBALS, at=at)
+        # Its functions tell where an instance is by the at atoms use, as a Go
+        # function does by spec.At (docs/GO_GLUE.md).
+        # They enumerate a type of TYPES by type_values, as a Go function does
+        # by spec.TypeValues: the TYPES of the checks module the checker
+        # walks with.
+        given = {"at": at, "type_values": type_values}
+        self.globals = dict(FORMAL_GLOBALS, **given)
         for path in defs:
-            loaded = _load_defs(path)
+            loaded = _load_defs(path, given)
             if markers.PACKAGE in loaded:
                 raise ValueError(f"{path} binds {markers.PACKAGE}, the marker package's name, which no definition may bind")
             self.globals.update(loaded)
@@ -206,17 +216,19 @@ def _ordered(names: tuple[str, ...], primed: list[str], option) -> list:
     return [by_name[n] for n in primed]
 
 
-def _load_defs(path: str) -> dict:
+def _load_defs(path: str, given: dict) -> dict:
+    """The public names of the module at path, which is given the names of
+    given and may not define them itself."""
     with open(path, encoding="utf-8") as f:
         check_pure(f.read(), path)
     spec = importlib.util.spec_from_file_location("csdf_clause_defs", path)
     module = importlib.util.module_from_spec(spec)
-    # Its functions tell where an instance is by the at atoms use, as a Go
-    # function does by spec.At (docs/GO_GLUE.md).
-    module.at = at
+    for name, v in given.items():
+        setattr(module, name, v)
     spec.loader.exec_module(module)
-    if module.at is not at:
-        raise ValueError(f"{path} defines at, which the glue gives its functions; give it another name")
+    for name, v in given.items():
+        if getattr(module, name, None) is not v:
+            raise ValueError(f"{path} defines {name}, which the glue gives its functions; give it another name")
     return {k: v for k, v in vars(module).items() if not k.startswith("_")}
 
 

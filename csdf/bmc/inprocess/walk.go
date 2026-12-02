@@ -18,6 +18,10 @@ func Walk(diagram []byte, atoms Atoms, module checks.Module, opts explore.Option
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Walk: the checks module: %w", err)
 	}
+	// The functions of the definitions read TYPES by spec.TypeValues.
+	if err := useTypes(module, c.Types); err != nil {
+		return nil, fmt.Errorf("inprocess.Walk: %w", err)
+	}
 	r, err := explore.Run(m, c, explore.Cached(New(atoms, module)), opts)
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Walk: %w", err)
