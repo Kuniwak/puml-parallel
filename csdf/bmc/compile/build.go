@@ -311,10 +311,11 @@ import (
 	"csdfgo/module"
 
 	"%[1]s/csdf/bmc/gocheck"
+	"%[1]s/csdf/bmc/inprocess"
 )
 
 func main() {
-	gocheck.Serve(gocheck.Global, gocheck.NewHost(defs.CsdfAtoms(), module.Module()))
+	gocheck.Serve(gocheck.Global, gocheck.NewHost(defs.CsdfAtoms(), inprocess.Module{Checks: module.Module(), Sources: module.CsdfSources(), Defs: module.CsdfDefsSources()}))
 }
 `
 

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io/fs"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/inprocess"
 )
 
@@ -27,11 +26,12 @@ type Result struct {
 type Host struct {
 	files  map[string][]byte
 	atoms  inprocess.Atoms
-	module checks.Module
+	module inprocess.Module
 }
 
-// NewHost is the Host of atoms and module, keeping no file.
-func NewHost(atoms inprocess.Atoms, module checks.Module) *Host {
+// NewHost is the Host of atoms and module, as Main is given them, keeping
+// no file.
+func NewHost(atoms inprocess.Atoms, module inprocess.Module) *Host {
 	return &Host{files: map[string][]byte{}, atoms: atoms, module: module}
 }
 
@@ -48,7 +48,7 @@ func (h *Host) Run(args []string) Result {
 	if len(args) == 0 || args[0] != "next" {
 		return Result{Code: 2, Stderr: "csdfbmc: the checker answers next alone\n"}
 	}
-	code := mainNext(args[1:], &stdout, &stderr, h.atoms, h.module, h.readFile)
+	code := mainNext(args[1:], &stdout, &stderr, h.atoms, h.module.Checks, h.readFile)
 	return Result{Code: code, Stdout: stdout.String(), Stderr: stderr.String()}
 }
 

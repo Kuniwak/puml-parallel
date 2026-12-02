@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v11/csdf/coreio"
@@ -27,7 +26,7 @@ func hostDiagram(t *testing.T) []byte {
 
 func TestHostAnswersNextOfTheDiagramItKeeps(t *testing.T) {
 	// Setup
-	h := NewHost(inprocess.Atoms{}, checks.Module{})
+	h := NewHost(inprocess.Atoms{}, inprocess.Module{})
 	h.WriteFile("/csdfrepl/d.json", hostDiagram(t))
 
 	// Execute
@@ -53,7 +52,7 @@ func TestHostRefusesWhatItCannotAnswer(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			h := NewHost(inprocess.Atoms{}, checks.Module{})
+			h := NewHost(inprocess.Atoms{}, inprocess.Module{})
 			h.WriteFile("/csdfrepl/d.json", hostDiagram(t))
 			if tc.remove {
 				h.Remove("/csdfrepl/d.json")
