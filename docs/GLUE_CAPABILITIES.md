@@ -30,12 +30,16 @@ A glue declares the services it provides in the answer to hello:
 -> {"language": NAME, "protocol": 3,
     "provides": ["evaluation", ...],
     "locales": [LOCALE, ...],
+    "markers": VERSION, "reads": [VERSION, ...],
     "supports": [OP, ...]}
 ```
 
 `language` is the clause language whose atoms the glue reads. `provides`
 absent means `["evaluation"]`. `locales` lists the locales a display glue
-renders in; it is required with `display` and absent otherwise. `supports`
+renders in; it is required with `display` and absent otherwise. `markers`
+is the version of the marker spellings a glue providing `rendering`
+renders, and `reads` the versions it lifts, `markers` among them; both are
+required with `rendering` and absent otherwise. `supports`
 lists the optional requests the glue answers (csdfbmc/protocol.py). A tool
 needing a service the glue does not provide refuses to start, naming the
 service.
@@ -169,6 +173,24 @@ The answer depends only on the atom's text and role, so it is part of the
 generated files and joins the key of the compile cache with them. The
 compiled checker tests each lift when it starts (Checking a lift), with the
 samples of the compiled checks module's TYPES.
+
+
+Rendering constructs
+--------------------
+
+A glue providing `rendering` spells the constructs as markers and lifts
+them back (docs/NO_BUILTIN_SYNTAX.md, Requests):
+
+```
+{"op": "render", "form": FORM, "role": "guard" | "post", "primed": [BOOL, ...]}
+-> {"atom": ATOM}
+```
+
+`primed` says, per argument of the form, whether it is a value after the
+step; the glue copies it into the ATOM it answers, whose `text` and `holes`
+it spells. A glue providing `rendering` answers `lift` of every atom whose
+text is a marker, or a conjunction of markers and other atoms, and lists
+`lift` in `supports`.
 
 
 Displaying atoms

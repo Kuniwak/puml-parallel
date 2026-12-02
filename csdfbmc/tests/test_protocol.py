@@ -10,8 +10,8 @@ import sys
 import unittest
 import warnings
 
-from csdfbmc.protocol import (NO_CLOSE, NO_INPUTS, NO_LINT, NO_SYMMETRIC, Client, EvaluatorError, answer_from_wire, atom_handler, checked, from_wire,
-                              kill_commands, serve, start_command, start_module, to_wire)
+from csdfbmc.protocol import (NO_CLOSE, NO_INPUTS, NO_LINT, NO_SYMMETRIC, Client, EvaluatorError, Rendering, answer_from_wire, atom_handler, checked, from_wire,
+                              kill_commands, request_to_wire, serve, start_command, start_module, to_wire)
 from csdfbmc.python_glue import evaluator
 from csdfbmc.values import FrozenMap, Instance, at, same_value
 
@@ -285,6 +285,130 @@ class LintHandlerTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(want, answer)
+
+
+MARKER = {"text": ["csdfbuiltin.eq(", ", ", ")"], "holes": [0, 1], "primed": [True, False]}
+LIFTED = {"eq": [{"arg": 0}, {"arg": 1}]}
+
+
+class RenderingHandlerTest(unittest.TestCase):
+    """A glue given a rendering provides the service rendering: its hello
+    says so with the marker versions it renders and reads, and it answers
+    render and lift (docs/NO_BUILTIN_SYNTAX.md, Requests)."""
+
+    def handle(self, render=lambda form, role, primed: dict(MARKER, primed=primed), lift=lambda atom, role: LIFTED):
+        handle = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=NO_LINT,
+                              inputs=NO_INPUTS, rendering=Rendering(render=render, lift=lift, markers="2", reads=("1", "2")))
+        return handle
+
+    def test_its_hello_says_it_provides_rendering_and_its_marker_versions(self):
+        # Execute
+        hello = self.handle()({"op": "hello", "protocol": 3})
+
+        # Assert
+        self.assertEqual(dict(HELLO, provides=["evaluation", "rendering"], markers="2", reads=["1", "2"], supports=["lift"]), hello)
+
+    def test_it_answers_render_and_lift(self):
+        tests = {
+            "render": ({"op": "render", "form": LIFTED, "role": "post", "primed": [True, False]}, {"atom": MARKER}),
+            "lift": ({"op": "lift", "atom": MARKER, "role": "post"}, {"lifted": LIFTED}),
+            "lift of an atom holding no marker": ({"op": "lift", "atom": GREATER, "role": "guard"}, {"lifted": None}),
+        }
+        for name, (request, want) in tests.items():
+            with self.subTest(name):
+                # Setup
+                handle = self.handle(lift=lambda atom, role: LIFTED if atom == MARKER else None)
+                handle({"op": "hello", "protocol": 3})
+
+                # Execute
+                answer = handle(request)
+
+                # Assert
+                self.assertEqual(want, answer)
+
+    def test_a_glue_without_rendering_answers_neither(self):
+        # Setup
+        handle = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=NO_LINT, inputs=NO_INPUTS)
+        handle({"op": "hello", "protocol": 3})
+
+        # Execute
+        answer = handle({"op": "render", "form": LIFTED, "role": "post", "primed": [True, False]})
+
+        # Assert
+        self.assertIn("'render'", answer["error"])
+
+
+class RenderingClientTest(unittest.TestCase):
+    """The checker's side of rendering: what the hello says of it, and render
+    and lift asked and their answers checked."""
+
+    def test_it_reads_what_the_hello_says_of_rendering(self):
+        tests = {
+            "a glue providing rendering": (dict(HELLO, provides=["evaluation", "rendering"], markers="1", reads=["1"]),
+                                           ({"evaluation", "rendering"}, "1", ("1",))),
+            "a glue saying nothing of what it provides": (HELLO, ({"evaluation"}, None, ())),
+        }
+        for name, (hello, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                client = Client(fake({"hello": hello}), NO_CLOSE)
+
+                # Assert
+                self.assertEqual(want, (client.provides, client.markers, client.reads))
+
+    def test_it_asks_render_and_lift(self):
+        tests = {
+            "render": ({"render": {"atom": MARKER}}, lambda c: c.render(LIFTED, "post", [True, False]), MARKER),
+            "lift": ({"lift": {"lifted": LIFTED}}, lambda c: c.lift(MARKER, "post"), LIFTED),
+            "lift of no marker": ({"lift": {"lifted": None}}, lambda c: c.lift(GREATER, "guard"), None),
+        }
+        for name, (answers, ask, want) in tests.items():
+            with self.subTest(name):
+                # Setup
+                hello = dict(HELLO, provides=["evaluation", "rendering"], markers="1", reads=["1"], supports=["lift"])
+                client = Client(fake(dict(answers, hello=hello)), NO_CLOSE)
+
+                # Execute
+                got = ask(client)
+
+                # Assert
+                self.assertEqual(want, got)
+
+    def test_a_wrong_answer_is_refused(self):
+        rendering = dict(HELLO, provides=["evaluation", "rendering"], markers="1", reads=["1"], supports=["lift"])
+        tests = {
+            "provides that is not a list of services": ({"hello": dict(HELLO, provides="rendering")}, lambda c: None, "not a list of services"),
+            "rendering without a marker version": ({"hello": dict(HELLO, provides=["rendering"])}, lambda c: None, "renders no marker version"),
+            "a marker version it does not read":
+                ({"hello": dict(HELLO, provides=["rendering"], markers="2", reads=["1"])}, lambda c: None, "does not read the version 2 it renders"),
+            "render of a glue not providing rendering":
+                ({"hello": HELLO}, lambda c: c.render(LIFTED, "post", [True, False]), "the fake glue does not provide rendering"),
+            "lift of a glue not providing rendering":
+                ({"hello": HELLO}, lambda c: c.lift(MARKER, "post"), "the fake glue does not provide rendering"),
+            "a rendered atom that is no atom":
+                ({"hello": rendering, "render": {"atom": {"text": ["x"], "holes": [0]}}}, lambda c: c.render(LIFTED, "post", [True, False]),
+                 "an atom has one piece of text more than holes"),
+            "a lifted form that is no form":
+                ({"hello": rendering, "lift": {"lifted": [1]}}, lambda c: c.lift(MARKER, "post"), "a form is an object or null"),
+        }
+        for name, (answers, ask, error) in tests.items():
+            with self.subTest(name):
+                # Execute, Assert
+                with self.assertRaisesRegex(EvaluatorError, error):
+                    ask(Client(fake(answers), NO_CLOSE))
+
+    def test_the_values_of_a_form_cross_in_the_tagged_encoding(self):
+        # Setup
+        form = {"and": [{"eq": [{"arg": 0}, {"value": (1, 2)}]}]}
+        wire = {"and": [{"eq": [{"arg": 0}, {"value": {"tuple": [1, 2]}}]}]}
+
+        # Execute
+        sent = request_to_wire({"op": "render", "form": form, "role": "post", "primed": [True]})
+        got = answer_from_wire({"op": "lift"}, {"lifted": wire})
+
+        # Assert
+        self.assertEqual(wire, sent["form"])
+        self.assertEqual({"lifted": form}, got)
 
 
 class ServeTest(unittest.TestCase):
