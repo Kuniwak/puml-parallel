@@ -190,20 +190,15 @@ display glue for the opaque atoms in it.
 
 ### One language per CSDF
 
-A CSDF records one language, that of the glue that rendered its markers
-(The language of a CSDF, below), and every composition is done with that
-glue:
+The user passes a glue to every tool that needs one, on each invocation,
+by an explicit option; no tool chooses a glue. A CSDF records the language
+of the glue that rendered its markers (The language of a CSDF, below), and
+a later tool given a glue of another language refuses it with exit 2.
 
-- A diagram whose atoms are formal, or a mix of formal atoms and
-  natural-language ones, is composed with the formal language's glue. Its
-  natural-language atoms stay opaque, uninterpreted atoms of that
-  language, as today, with the functions they stand for declared in
-  ENVIRONMENT (P15, P16).
-- A natural-language glue is for diagrams with no formal atom, written to
-  be read. A CSDF it rendered records its language, so an evaluation glue
-  refuses to walk it, with exit 2 for the mismatch of languages (The
-  language of a CSDF). A natural-language glue replaces the `-template` glosses of
-csdfpromote for the clauses it renders (docs/PROMOTION.md).
+The atoms of a diagram that the given glue cannot interpret are opaque,
+uninterpreted atoms (P15), whichever glue it is: natural-language atoms
+under a programming language's glue, and every atom that is not a template
+phrase under a natural-language glue.
 
 ### Requests
 
