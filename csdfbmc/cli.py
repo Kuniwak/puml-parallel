@@ -3,6 +3,7 @@ the environment, and the glue the atoms are read through."""
 from __future__ import annotations
 
 import argparse
+import json
 import shlex
 from contextlib import contextmanager
 from typing import Callable, Iterator
@@ -11,6 +12,7 @@ from csdfbmc import cone as cones
 from csdfbmc.explore import Explorer, as_met, every_transition
 from csdfbmc.por import PartialOrder
 from csdfbmc.symmetry import Symmetry
+from csdfbmc.lifting import lifted
 from csdfbmc.model import Diagram
 from csdfbmc.formula import PostError
 from csdfbmc.protocol import EvaluatorError, checked, start_command, start_module
@@ -66,7 +68,8 @@ def opened(a: argparse.Namespace) -> Iterator[tuple[Diagram, Checks, object, Env
             raise ValueError("--evaluator-module expects MODULE [ARGS...]")
         client = start_module(words[0], words[1:])
     try:
-        diagram = Diagram.load(a.diagram)
+        with open(a.diagram, encoding="utf-8") as f:
+            diagram = Diagram.from_json(lifted(json.load(f), client))
         checks = load_checks(a.checks)
         yield diagram, checks, checked(client), environment(a, checks)
     finally:
