@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 )
@@ -32,23 +33,24 @@ type observer interface {
 	// ranged is told what nothing determined, which ranged over its type,
 	// as a message names it.
 	ranged(what string)
-	// stats is what each edge took, nil when nothing was counted.
-	stats(m *Model) []EdgeStats
+	// stats is what each edge took, nil when nothing was counted; an error
+	// when what each kind pruned does not add up to what was pruned.
+	stats(m *Model) ([]EdgeStats, error)
 }
 
 // noObserver is told everything and counts nothing.
 type noObserver struct{}
 
-func (noObserver) enter(int)                 {}
-func (noObserver) leave()                    {}
-func (noObserver) tried(int)                 {}
-func (noObserver) offered()                  {}
-func (noObserver) conjunct()                 {}
-func (noObserver) pruned(string, func() int) {}
-func (noObserver) held(int)                  {}
-func (noObserver) checked()                  {}
-func (noObserver) ranged(string)             {}
-func (noObserver) stats(*Model) []EdgeStats  { return nil }
+func (noObserver) enter(int)                         {}
+func (noObserver) leave()                            {}
+func (noObserver) tried(int)                         {}
+func (noObserver) offered()                          {}
+func (noObserver) conjunct()                         {}
+func (noObserver) pruned(string, func() int)         {}
+func (noObserver) held(int)                          {}
+func (noObserver) checked()                          {}
+func (noObserver) ranged(string)                     {}
+func (noObserver) stats(*Model) ([]EdgeStats, error) { return nil, nil }
 
 // counter counts what the walk takes at each edge, by its index; what it
 // is told outside an edge it counts aside and drops.
@@ -104,29 +106,24 @@ func (c *counter) held(successors int) {
 
 // stats is what each edge took, the most valuations checked first, then
 // in the diagram's order.
-func (c *counter) stats(m *Model) []EdgeStats {
+func (c *counter) stats(m *Model) ([]EdgeStats, error) {
 	out := make([]EdgeStats, 0, len(c.edges))
 	for _, i := range slices.Sorted(maps.Keys(c.edges)) {
 		t := c.edges[i]
-		out = append(out, EdgeStats{Edge: m.edges[i].describe(), Tried: t.tried, Pruned: t.tried - t.offered, PrunedBy: prunedBy(t.tried-t.offered, t.prunedBy),
+		pruned, by := t.tried-t.offered, maps.Clone(t.prunedBy)
+		if by == nil {
+			by = map[string]int{}
+		}
+		sum := 0
+		for _, n := range by {
+			sum += n
+		}
+		if sum != pruned {
+			return nil, fmt.Errorf("internal error: %s pruned %d, but its kinds of pruning step %v add up to %d", m.edges[i].describe(), pruned, by, sum)
+		}
+		out = append(out, EdgeStats{Edge: m.edges[i].describe(), Tried: t.tried, Pruned: pruned, PrunedBy: by,
 			GuardEvaluated: t.conjuncts, GuardHeld: t.held, Checked: t.checked, Successors: t.successors, Ranged: slices.Sorted(maps.Keys(t.ranged))})
 	}
 	slices.SortStableFunc(out, func(a, b EdgeStats) int { return b.Checked - a.Checked })
-	return out
-}
-
-// prunedBy is what each kind of pruning step dropped of the pruned values,
-// those no step dropped under PrunedDrawn.
-func prunedBy(pruned int, by map[string]int) map[string]int {
-	out := maps.Clone(by)
-	if out == nil {
-		out = map[string]int{}
-	}
-	for _, n := range by {
-		pruned -= n
-	}
-	if pruned > 0 {
-		out[PrunedDrawn] = pruned
-	}
-	return out
+	return out, nil
 }

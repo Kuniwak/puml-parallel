@@ -70,6 +70,7 @@ type plan struct {
 	tests    []stateTest    // the leading steps that test the state (dead)
 	groups   [][]step       // the leading steps the product asks, by depth
 	sizes    []int          // sizeFrom, by depth
+	ranges   []bool         // whether a level counts in size: neither drawn by an input function nor read by one
 	ranged   []string       // the fields, or parts of them, that range over their types, as ?name, in the order of the levels
 }
 
@@ -350,6 +351,10 @@ func (p *plan) finish() {
 	p.groups = make([][]step, len(p.levels)+1)
 	for _, s := range p.steps[:p.inside] {
 		p.groups[s.depth] = append(p.groups[s.depth], s)
+	}
+	p.ranges = make([]bool, len(p.levels))
+	for d := range p.levels {
+		p.ranges[d] = !drawn[d]
 	}
 	p.sizes = make([]int, len(p.levels)+1)
 	p.sizes[len(p.levels)] = 1
@@ -759,7 +764,13 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	rejected := func(prefix []*value.Value, kind string) {
 		obs.pruned(kind, func() int { return p.sizeFrom(len(prefix)) * agreeing(prefix) })
 	}
-	err := prunedProduct(levels, steps, rejected, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
+	kept := func(prefix, values []*value.Value) {
+		d := len(prefix)
+		if p.ranges[d] {
+			obs.pruned(PrunedDrawn, func() int { return (len(p.levels[d].values) - len(values)) * p.sizeFrom(d+1) * agreeing(prefix) })
+		}
+	}
+	err := prunedProduct(levels, steps, rejected, kept, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
 		return yield(p.params(pl.m.stateBefore(sid, vars, len(p.received)), prefixed{p, prefix}, bound))
 	})
 	return valuations(), err

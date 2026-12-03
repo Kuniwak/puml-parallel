@@ -60,10 +60,12 @@ type stepFn func(prefix []*value.Value, bound map[string]*value.Value) (binds ma
 // the shallowest first, and never of a prefix no complete tuple extends;
 // nothing below a prefix it rejects is enumerated further, and rejected,
 // when not nil, is told it and the kind the step gave, once
-// (csdfbmc/product.py, on_prune). The
-// prefix yield and rejected are given is reused after they return; the
-// map, nil when no step bound anything, is yield's own.
-func prunedProduct(levels []levelFn, steps []stepFn, rejected func(prefix []*value.Value, kind string), yield func(prefix []*value.Value, bound map[string]*value.Value) (bool, error)) error {
+// (csdfbmc/product.py, on_prune); kept, when not nil, is told the values
+// a level gave after a prefix once every tuple below it was enumerated,
+// when no step rejected it or a shorter one (csdfbmc/product.py, on_level).
+// The prefix yield, rejected and kept are given is reused after they
+// return; the map, nil when no step bound anything, is yield's own.
+func prunedProduct(levels []levelFn, steps []stepFn, rejected func(prefix []*value.Value, kind string), kept func(prefix, values []*value.Value), yield func(prefix []*value.Value, bound map[string]*value.Value) (bool, error)) error {
 	n := len(levels)
 	type verdict struct {
 		asked, rejected bool
@@ -135,6 +137,9 @@ func prunedProduct(levels []levelFn, steps []stepFn, rejected func(prefix []*val
 			if rejectedUpTo(d) {
 				return true, nil
 			}
+		}
+		if kept != nil && !rejectedUpTo(d) {
+			kept(prefix, vs)
 		}
 		return true, nil
 	}

@@ -104,7 +104,7 @@ func TestPrunedProductAsksTheChecksTheFullProductWouldWithoutDuplicates(t *testi
 
 			// Execute
 			var out []string
-			err := prunedProduct(levels, steps, nil, func(prefix []*value.Value, _ map[string]*value.Value) (bool, error) {
+			err := prunedProduct(levels, steps, nil, nil, func(prefix []*value.Value, _ map[string]*value.Value) (bool, error) {
 				out = append(out, fmt.Sprint(prefix))
 				return true, nil
 			})

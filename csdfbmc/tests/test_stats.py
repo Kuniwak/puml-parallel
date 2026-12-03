@@ -70,6 +70,23 @@ class PrunedByTest(unittest.TestCase):
         stats = {s["edge"]: (s["pruned"], s["pruned_by"]) for s in json.loads(out)["stats"]}
         self.assertEqual((12, {"at": 6, "edge": 6}), stats["q --> q : c?k?x (line 3)"], err)
 
+    def test_the_values_a_level_drawn_from_a_map_leaves_out_are_drawn(self):
+        from csdfbmc.__main__ import main
+
+        # Setup: c?k?x draws k from the keys of m.
+        d = diagram({"q": ["m"]}, "q", init_post=[builtin("empty", "m'")], edges=[
+            edge("q", "q", "c?k?x", guard=[builtin("in", "k", "m"), atom("$x > 5")], post=[builtin("frame", "m'", "m")], line=3),
+            edge("q", "q", "make?k", guard=[builtin("notin", "k", "m")], post=[builtin("frame", "m'", "m", "k"), builtin("at", idx("m'", "k"), state="s")], line=4),
+        ], families=[family("m", "none", {"none": [], "s": []}, key="k")], channels={"c": ["K", "X"], "make": ["K"]})
+
+        # Execute
+        _, out, err = fixture.run_main(self, main, d, "--evaluator-module", "csdfbmc.python_glue", "--stats", "--json", checks=self.CHECKS)
+
+        # Assert: c is dropped at the state with no instance (6); at the two
+        # with one, the key m has not is left out of k's level (3 each).
+        stats = {s["edge"]: (s["pruned"], s["pruned_by"]) for s in json.loads(out)["stats"]}
+        self.assertEqual((12, {"drawn": 6, "edge": 6}), stats["q --> q : c?k?x (line 3)"], err)
+
     def test_the_text_says_it_after_the_count(self):
         from csdfbmc.__main__ import main
 

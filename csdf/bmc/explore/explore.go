@@ -398,7 +398,11 @@ func (w *walk) run() (*Result, error) {
 		}
 	}
 	w.result.States = w.visited.Len()
-	w.result.Stats = w.ev.obs.stats(w.m)
+	stats, err := w.ev.obs.stats(w.m)
+	if err != nil {
+		return nil, err
+	}
+	w.result.Stats = stats
 	return &w.result, nil
 }
 

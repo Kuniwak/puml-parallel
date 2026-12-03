@@ -297,7 +297,7 @@ class EdgeStats:
     state no value of them passes (Explorer._dead); the kind of the
     conjunct that rejected them (conjunct_kind); "drawn", the values a
     level drawn from a map or from the valuations of an input function
-    leaves out, the rest. guard_evaluated:
+    leaves out. They add up to pruned. guard_evaluated:
     the conjuncts of the guard evaluated, of the values of some fields or
     of all of them. guard_held: the
     values the whole guard held of. checked: the valuations after the step
@@ -311,7 +311,7 @@ class EdgeStats:
     checked: int = 0
     successors: int = 0
     ranged: set[str] = field(default_factory=set)
-    # what each kind of step pruned, but "drawn", the rest (to_json)
+    # what each kind of pruning step dropped (pruned_by)
     pruned_by: dict[str, int] = field(default_factory=dict)
 
     def add(self, other: "EdgeStats") -> None:
@@ -327,8 +327,8 @@ class EdgeStats:
 
     def to_json(self, edge: Edge) -> dict:
         by = {k: n for k, n in self.pruned_by.items() if n > 0}
-        if self.pruned > sum(by.values()):
-            by["drawn"] = self.pruned - sum(by.values())
+        if self.pruned != sum(by.values()):
+            raise AssertionError(f"internal error: {edge.describe()} pruned {self.pruned}, but its kinds of pruning step {by} add up to {sum(by.values())}")
         return {"edge": edge.describe(), "tried": self.tried, "pruned": self.pruned, "pruned_by": dict(sorted(by.items())), "guard_evaluated": self.guard_evaluated, "guard_held": self.guard_held, "checked": self.checked,
                 "successors": self.successors, "ranged": sorted(self.ranged)}
 
@@ -904,7 +904,15 @@ class Explorer:
                 n = plan.size(len(prefix)) * (drawn.agreeing(prefix) if drawn else 1)
                 if n:
                     pruned_by[kind] = pruned_by.get(kind, 0) + n
-        for prefix, bound in pruned_product(levels, steps, on_prune):
+        ranges = [d not in {g for _, ds in plan.given for g in ds} | set(plan.reads) for d in range(len(levels))]
+
+        def on_level(prefix: tuple, values: list) -> None:
+            d = len(prefix)
+            if pruned_by is not None and ranges[d]:
+                n = (len(plan.levels[d][1]) - len(values)) * plan.size(d + 1) * (drawn.agreeing(prefix) if drawn else 1)
+                if n:
+                    pruned_by["drawn"] = pruned_by.get("drawn", 0) + n
+        for prefix, bound in pruned_product(levels, steps, on_prune, on_level):
             yield self._params(e, plan, prefix, bound)
 
     def _dead(self, state: State, e: Edge, plan: "_Plan") -> bool:

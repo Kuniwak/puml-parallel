@@ -15,7 +15,8 @@ Step = Callable[[tuple, dict], "dict | str | None"]
 
 
 def pruned_product(levels: list[Callable[[tuple], list]], steps: list[Step | None],
-                   on_prune: Callable[[tuple, str], None] = lambda prefix, kind: None) -> Iterator[tuple[tuple, dict]]:
+                   on_prune: Callable[[tuple, str], None] = lambda prefix, kind: None,
+                   on_level: Callable[[tuple, list], None] = lambda prefix, values: None) -> Iterator[tuple[tuple, dict]]:
     """The tuples of the product levels give, in order, each with what the
     steps bound of it: levels[d] gives the values at depth d after the
     prefix so far. steps[d], when not None, is asked of the prefixes of
@@ -24,7 +25,10 @@ def pruned_product(levels: list[Callable[[tuple], list]], steps: list[Step | Non
     first, so that the steps are asked in the order asking them of every
     complete tuple would, but not again, and never of a prefix no complete
     tuple extends. A prefix it rejects is told on_prune, with the kind the
-    step gave ("" for None), and nothing below it is enumerated further."""
+    step gave ("" for None), and nothing below it is enumerated further.
+    on_level is told the values a level gave after a prefix once every
+    tuple below it was enumerated, when no step rejected it or a shorter
+    one."""
     n = len(levels)
     # verdicts[d]: None unasked, False rejected, else what steps[d] bound;
     # kinds[d]: the kind of what rejected the prefix of length d.
@@ -56,13 +60,16 @@ def pruned_product(levels: list[Callable[[tuple], list]], steps: list[Step | Non
             else:
                 on_prune(tuple(prefix[:at]), kinds[at])
             return
-        for v in levels[d](tuple(prefix)):
+        values = levels[d](tuple(prefix))
+        for v in values:
             prefix.append(v)
             verdicts[d + 1] = None
             yield from grow(d + 1)
             prefix.pop()
             if False in verdicts[:d + 1]:
                 return
+        if False not in verdicts[:d + 1]:
+            on_level(tuple(prefix), values)
 
     yield from grow(0)
 

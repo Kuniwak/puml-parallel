@@ -1632,7 +1632,7 @@ alphabetical order and only those that dropped some; they add up to
   binding a field to a value outside its type or reading an entry its
   map has not. It counts every value of the later fields below the values
   rejected, and, with input functions, the valuations agreeing with them.
-- `drawn`: the rest, the values a field drawn from the keys or entries of
+- `drawn`: the values a field drawn from the keys or entries of
   a map, or from the valuations of an input function, leaves out.
 
 A large `edge` or `at` says that most edges cannot move from most states,
