@@ -886,13 +886,15 @@ func TestSessionNewReadsTheMarkersOfTheDiagramByTheServicesLift(t *testing.T) {
 	}
 }
 
-func TestSessionNewStartsFromALiftedDiagramWithoutLiftingIt(t *testing.T) {
-	// Setup
-	d, err := coreio.Read("@startuml\nstate \"A\" as a\na : n ; n\n[*] --> a : $n' == 0\na --> a : tick\n@enduml\n")
-	if err != nil {
+func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *testing.T) {
+	// Setup: the clauses lifted are recorded by a lift that tells them
+	// apart; the service's own lift would fail.
+	source := "@startuml\nstate \"A\" as a\na : n ; n\n[*] --> a : $n' == 0\na --> a : tick\n@enduml\n"
+	recording, recorded := RecordingLift(coreio.NoLift)
+	if _, _, err := animation.ReadDiagram([]byte(source), nil, recording); err != nil {
 		t.Fatal(err)
 	}
-	lifted, err := core.MarshalDiagram(d)
+	lifted, err := recorded()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -901,7 +903,7 @@ func TestSessionNewStartsFromALiftedDiagramWithoutLiftingIt(t *testing.T) {
 	})
 
 	// Execute
-	resp := service.Handle(Request{Command: CommandSessionNew, Lifted: lifted})
+	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(source), Lifted: lifted})
 
 	// Assert
 	if !resp.OK {
