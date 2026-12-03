@@ -34,8 +34,12 @@ type Request struct {
 	Session string `json:"session,omitempty"` // "" => resolve the single session
 	Path    string `json:"path,omitempty"`    // session_new: label for listings
 	Content []byte `json:"content,omitempty"` // session_new: diagram bytes (base64)
-	Index   *int   `json:"index,omitempty"`   // select (optional) / jump, end, suggest (required)
-	Values  string `json:"values,omitempty"`  // statevar: JSON-array text
+	// Lifted (session_new), in place of Content, is the diagram already
+	// read, its markers lifted, as core.MarshalDiagram writes it: a front
+	// end that lifted it where the glue is, such as csdfreplweb's page.
+	Lifted json.RawMessage `json:"lifted,omitempty"`
+	Index  *int            `json:"index,omitempty"`  // select (optional) / jump, end, suggest (required)
+	Values string          `json:"values,omitempty"` // statevar: JSON-array text
 	// Pick enters the N-th suggestion of the pending prompt instead of Values
 	// (statevar), when the daemon has a checker to suggest from.
 	Pick *int `json:"pick,omitempty"`

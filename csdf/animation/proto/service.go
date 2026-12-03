@@ -135,7 +135,7 @@ func (s *Service) Handle(req Request) Response {
 }
 
 func (s *Service) handleSessionNew(req Request) Response {
-	diagram, warnings, err := animation.ReadDiagram(req.Content, coreio.SourcesIncluder(req.Includes), s.lift)
+	diagram, warnings, err := s.diagramOf(req)
 	if err != nil {
 		return s.errorFromErr(err)
 	}
@@ -163,6 +163,16 @@ func (s *Service) handleSessionNew(req Request) Response {
 	s.sessions[e.id] = e
 	s.order = append(s.order, e.id)
 	return Response{OK: true, Session: e.id, Output: e.id + "\n", Data: mustData(SessionRef{Session: e.id}), Warnings: warningLines(warnings)}
+}
+
+// diagramOf is the diagram a session_new asks to explore: Lifted as it is,
+// else Content read and lifted by s's lift.
+func (s *Service) diagramOf(req Request) (*core.Diagram, []core.Warning, error) {
+	if len(req.Lifted) > 0 {
+		d, err := core.UnmarshalDiagram(req.Lifted)
+		return d, nil, err
+	}
+	return animation.ReadDiagram(req.Content, coreio.SourcesIncluder(req.Includes), s.lift)
 }
 
 func (s *Service) handleSessionList() Response {

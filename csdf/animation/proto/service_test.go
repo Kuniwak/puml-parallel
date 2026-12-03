@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -882,5 +883,28 @@ func TestSessionNewReadsTheMarkersOfTheDiagramByTheServicesLift(t *testing.T) {
 	// Assert
 	if resp.OK || !strings.Contains(resp.Error, "lifted") {
 		t.Errorf("want the lift's error, got %+v", resp)
+	}
+}
+
+func TestSessionNewStartsFromALiftedDiagramWithoutLiftingIt(t *testing.T) {
+	// Setup
+	d, err := coreio.Read("@startuml\nstate \"A\" as a\na : n ; n\n[*] --> a : $n' == 0\na --> a : tick\n@enduml\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lifted, err := core.MarshalDiagram(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters).WithLift(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+		return clause.And{}, errors.New("lifted again")
+	})
+
+	// Execute
+	resp := service.Handle(Request{Command: CommandSessionNew, Lifted: lifted})
+
+	// Assert
+	if !resp.OK {
+		t.Errorf("want a session, got %+v", resp)
 	}
 }
