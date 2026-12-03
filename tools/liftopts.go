@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 )
@@ -37,26 +39,36 @@ func DeclareLiftOptions(flags *flag.FlagSet, g *csdfbmc.GlueCommand) {
 }
 
 // WithLift runs f with the lift a tool reading constructs reads markers by
-// (LiftUsage), and ends the glue g names after it. A glue that does not
-// start, and a marker no glue lifts, end the tool with exit 2.
+// (LiftUsage). The glue g names is started, and asked for rendering, only
+// when a diagram recording a language other than go is met, and ended
+// after f. A glue that does not start or provides no rendering, and a
+// marker no glue lifts, end the tool with exit 2.
 func WithLift(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift) error) error {
-	other := func(_ clause.And, _ core.Role, l *core.Language) (clause.And, error) {
-		return clause.And{}, &rendering.Error{Err: fmt.Errorf("the diagram records the language %s %s, whose markers only its glue reads: give -evaluator or -evaluator-module", l.Name, l.Version)}
-	}
-	if g.Given() {
-		client, err := csdfbmc.StartGlue(g, inout.Env, inout.Stderr)
-		if err != nil {
-			return &ExitStatusError{Status: 2, Message: UserFacingError(err, false)}
+	var started *glue.Client
+	var foreign coreio.Lift
+	other := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+		if !g.Given() {
+			return clause.And{}, &rendering.Error{Err: fmt.Errorf("the diagram records the language %s %s, whose markers only its glue reads: give -evaluator or -evaluator-module", l.Name, l.Version)}
 		}
-		defer client.Close()
-		r, err := client.Rendering()
-		if err != nil {
-			return &ExitStatusError{Status: 2, Message: UserFacingError(err, false)}
+		if foreign == nil {
+			client, err := csdfbmc.StartGlue(g, inout.Env, inout.Stderr)
+			if err != nil {
+				return clause.And{}, &rendering.Error{Err: err}
+			}
+			started = client
+			r, err := client.Rendering()
+			if err != nil {
+				return clause.And{}, &rendering.Error{Err: err}
+			}
+			foreign = rendering.LiftWith(r)
 		}
-		other = rendering.LiftWith(r)
+		return foreign(c, role, l)
 	}
-	lift := gomarkers.LiftRecorded(other)
-	return renderingExit(f(lift))
+	err := f(gomarkers.LiftRecorded(other))
+	if started != nil {
+		err = errors.Join(err, started.Close())
+	}
+	return renderingExit(err)
 }
 
 // ReadBytesLifted is the diagram in raw as coreio.ReadBytes reads it, its

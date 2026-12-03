@@ -83,3 +83,40 @@ func TestWithLiftRefusesAnotherLanguageWithoutItsGlue(t *testing.T) {
 		t.Errorf("want an error naming python 1 and the options, got %v", err)
 	}
 }
+
+// plain is a glue of the protocol providing no rendering.
+const plain = `sh -c 'read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`
+
+func TestWithLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *testing.T) {
+	tests := map[string]struct {
+		recorded *core.Language
+		wantErr  bool
+	}{
+		"a diagram of the Go glue":     {recorded: &core.Language{Name: "go", Version: "1"}},
+		"a diagram of no language":     {recorded: nil},
+		"a diagram of the Python glue": {recorded: &core.Language{Name: "python", Version: "1"}, wantErr: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			f, err := clause.Parse("$n' == 0")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			err = tools.WithLift(csdfbmc.GlueCommand{Evaluator: plain}, cli.SpyProcInout().New(), func(lift coreio.Lift) error {
+				_, err := lift(f, core.RolePost, tt.recorded)
+				return err
+			})
+
+			// Assert
+			if (err != nil) != tt.wantErr {
+				t.Errorf("want an error %v, got %v", tt.wantErr, err)
+			}
+			if tt.wantErr && !strings.Contains(err.Error(), "rendering") {
+				t.Errorf("want rendering named, got %v", err)
+			}
+		})
+	}
+}
