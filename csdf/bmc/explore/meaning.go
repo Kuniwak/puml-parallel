@@ -105,13 +105,16 @@ func (m *asked) guard(a *atom, args []*value.Value) (bool, error) {
 
 func (m *asked) post(a *atom, before []*value.Value, types []string) ([][]*value.Value, error) {
 	if !m.ofEnvironment(a) {
-		vs := [][]*value.Value{m.visible(before)}
+		seen := m.visible(before)
 		var got [][][]*value.Value
 		var err error
 		if n, ok := m.side.(named); ok {
-			got, err = n.postNamed(a.name, a.wire, vs)
+			if afters, kept := n.postKept(a.name, seen); kept {
+				return afters, nil
+			}
+			got, err = n.postNamed(a.name, a.wire, [][]*value.Value{seen})
 		} else {
-			got, err = m.side.Post(a.wire, vs)
+			got, err = m.side.Post(a.wire, [][]*value.Value{seen})
 		}
 		if err != nil {
 			return nil, err
@@ -170,12 +173,21 @@ func (m *asked) apply(fn string, args []*value.Value) (*value.Value, error) {
 // values of its inputs, each the values of the fields it gives, as the
 // walk holds them (csdfbmc/meaning.py, AtomMeaning.inputs).
 func (m *asked) inputs(fn string, ins []*value.Value) ([][]*value.Value, error) {
-	got, err := m.side.Inputs(fn, [][]*value.Value{m.visible(ins)})
-	if err != nil {
-		return nil, err
+	seen := m.visible(ins)
+	var valuations [][]*value.Value
+	kept := false
+	if n, ok := m.side.(named); ok {
+		valuations, kept = n.inputsKept(fn, seen)
 	}
-	out := make([][]*value.Value, len(got[0]))
-	for i, valuation := range got[0] {
+	if !kept {
+		got, err := m.side.Inputs(fn, [][]*value.Value{seen})
+		if err != nil {
+			return nil, err
+		}
+		valuations = got[0]
+	}
+	out := make([][]*value.Value, len(valuations))
+	for i, valuation := range valuations {
 		out[i] = make([]*value.Value, len(valuation))
 		for j, v := range valuation {
 			out[i][j] = forgetViews(v)

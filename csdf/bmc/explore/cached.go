@@ -111,6 +111,10 @@ type named interface {
 	// guardKept is the answer kept of the guard atom by name of args, and
 	// whether one is kept.
 	guardKept(name *value.Value, args []*value.Value) (holds, kept bool)
+	// postKept is the answer kept of the post atom by name of before.
+	postKept(name *value.Value, before []*value.Value) ([][]*value.Value, bool)
+	// inputsKept is the answer kept of the input function of ins.
+	inputsKept(function string, ins []*value.Value) ([][]*value.Value, bool)
 	postNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error)
 }
 
@@ -123,8 +127,22 @@ func (c *cached) guardNamed(name *value.Value, atom clause.AtomWire, values [][]
 }
 
 func (c *cached) guardKept(name *value.Value, args []*value.Value) (holds, kept bool) {
+	return keptOne(&c.guards, name, args)
+}
+
+func (c *cached) postKept(name *value.Value, before []*value.Value) ([][]*value.Value, bool) {
+	return keptOne(&c.posts, name, before)
+}
+
+func (c *cached) inputsKept(function string, ins []*value.Value) ([][]*value.Value, bool) {
+	return keptOne(&c.inputs, c.fnName(function), ins)
+}
+
+// keptOne is the answer table keeps of args, asked under name, and
+// whether it keeps one; the key it looks up is made in place.
+func keptOne[T any](table *value.Table[T], name *value.Value, args []*value.Value) (T, bool) {
 	var buf [8]*value.Value
-	return c.guards.Get(append(append(buf[:0], name), args...))
+	return table.Get(append(append(buf[:0], name), args...))
 }
 
 func (c *cached) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error) {
