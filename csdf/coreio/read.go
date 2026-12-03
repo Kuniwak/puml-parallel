@@ -55,10 +55,8 @@ func Lower(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, error) {
 	return d, nil
 }
 
-// Lift is f, a clause of role in a diagram recording the language
-// recorded (nil for none), with the constructs its markers spell read as
-// the builtins of the same constructs (docs/NO_BUILTIN_SYNTAX.md).
-type Lift func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error)
+// Lift is core.Lift, by which a reader reads a clause's markers.
+type Lift = core.Lift
 
 // NoLift reads no marker: every atom stays as it is written.
 func NoLift(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return f, nil }

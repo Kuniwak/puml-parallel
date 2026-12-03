@@ -303,7 +303,7 @@ func RecordingLift(lift coreio.Lift) (recording coreio.Lift, recorded func() ([]
 // ReplayedLift gives, clause by clause, the clauses RecordingLift recorded
 // in raw, for a reading of the same source in the same order; a reading
 // asking for more is an error.
-func ReplayedLift(raw []byte) (coreio.Lift, error) {
+func ReplayedLift(raw []byte) (core.Lift, error) {
 	var clauses [][]core.FormulaDoc
 	if err := json.Unmarshal(raw, &clauses); err != nil {
 		return nil, fmt.Errorf("proto.ReplayedLift: %w", err)

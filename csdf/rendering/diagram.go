@@ -22,7 +22,7 @@ func (e *Error) Unwrap() error { return e.Err }
 // conjuncts the builtins of the same constructs give. A recorded language
 // other than g's, and a marker in a diagram recording none, are an *Error,
 // as is every failure to lift.
-func LiftWith(g Glue) func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+func LiftWith(g Glue) core.Lift {
 	return func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
 		out, _, err := liftClause(g, f, role, recorded)
 		if err != nil {
@@ -78,7 +78,7 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 // recording the language l, and WriteJSON the result as core.MarshalDiagram
 // prints it, raw, to print.
 type Composing struct {
-	Lift      func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error)
+	Lift      core.Lift
 	Language  func(ds []*core.Diagram) (*core.Language, error)
 	Write     func(d *core.Diagram, l *core.Language) (*core.Diagram, error)
 	WriteJSON func(raw []byte) ([]byte, error)
