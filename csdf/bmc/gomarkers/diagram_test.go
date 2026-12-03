@@ -200,3 +200,35 @@ func TestADiagramTheGoGlueCannotReadIsRefused(t *testing.T) {
 		})
 	}
 }
+
+func TestLiftRecordedRefusesAMarkerInADiagramRecordingNoLanguage(t *testing.T) {
+	tests := map[string]struct {
+		text    string
+		wantErr bool
+	}{
+		"a marker of the Go glue (representative value)":      {text: "csdfbuiltin.Eq($n', csdfbuiltin.Int(0))", wantErr: true},
+		"a marker of the Python glue (representative value)":  {text: "csdfbuiltin.eq($n', 0)", wantErr: true},
+		"an atom of no glue's markers (representative value)": {text: "$n' == 0"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			f, err := clause.Parse(tt.text)
+			if err != nil {
+				t.Fatal(err)
+			}
+			lift := gomarkers.LiftRecorded(func(c clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return c, nil })
+
+			// Execute
+			_, err = lift(f, core.RolePost, nil)
+
+			// Assert
+			if (err != nil) != tt.wantErr {
+				t.Errorf("want an error %v, got %v", tt.wantErr, err)
+			}
+			if tt.wantErr && !strings.Contains(err.Error(), "CSDF-LANGUAGE") {
+				t.Errorf("want the directive named, got %v", err)
+			}
+		})
+	}
+}

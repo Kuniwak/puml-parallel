@@ -523,6 +523,9 @@ lifts its markers in that version, and writes them rendered in the
 glue's `markers` version.
 
 A CSDF holding no marker records no language and is read with any glue.
+An atom shaped as a marker, its text holding `csdfbuiltin.`, in a CSDF
+recording no language is refused by a tool that lifts, naming the
+directive: its language is not recorded.
 Recording the spelling keeps the representation self-contained (P12): a
 marker is read with the spelling it was written in.
 
