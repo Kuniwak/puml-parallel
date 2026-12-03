@@ -1,15 +1,16 @@
-package csdf
+package rewrite
 
 import (
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestStep2UsesAreTheBuiltinsAndEscapesOfEveryClause(t *testing.T) {
 	tests := map[string]struct {
 		source string
-		want   []Step2Use
+		want   []step2Use
 	}{
 		"no clause holds the @ syntax (lower boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : $n' == 0\n@enduml\n",
@@ -26,7 +27,7 @@ a --> a : e ; $x \@ 1 ; @exists(m : N) (@in(m, s))
 a --> [*] : @at(a, A)
 @enduml
 `,
-			want: []Step2Use{
+			want: []step2Use{
 				{Line: 4, Construct: "@eq"},
 				{Line: 7, Construct: `\@`},
 				{Line: 7, Construct: "@exists"},
@@ -36,7 +37,7 @@ a --> [*] : @at(a, A)
 		},
 		"an escape of @ starting a conjunct, which the grammar of step 2 requires (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@x ∧ $y == 1 ∧ \\@z\n@enduml\n",
-			want:   []Step2Use{{Line: 3, Construct: `\@`}},
+			want:   []step2Use{{Line: 3, Construct: `\@`}},
 		},
 		"an escaped backslash before an @ that is text is no escape of @ (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : $x == \"\\\\\" ∧ $y == '@'\n@enduml\n",
@@ -46,13 +47,13 @@ a --> [*] : @at(a, A)
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := ParseStep2("", tt.source)
+			tree, err := csdf.ParseStep2("", tt.source)
 			if err != nil {
 				t.Fatal(err)
 			}
 
 			// Execute
-			got := Step2Uses(tree)
+			got := step2Uses(tree)
 
 			// Assert
 			if d := cmp.Diff(tt.want, got); d != "" {

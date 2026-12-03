@@ -9,7 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 	"github.com/google/go-cmp/cmp"
 )
@@ -50,7 +50,7 @@ end note
 
 func readTestDiagram(t *testing.T, source string) *core.Diagram {
 	t.Helper()
-	d, _, err := step2.ReadExpandedBytes([]byte(source), func(path string) (string, string, error) {
+	d, _, err := step2test.ReadExpandedBytes([]byte(source), func(path string) (string, string, error) {
 		t.Fatalf("no include expected: %s", path)
 		return "", "", nil
 	}, coreio.NoLift)

@@ -12,7 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -894,7 +894,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	// apart; the service's own lift would fail.
 	source := "@startuml\nstate \"A\" as a\na : n ; n\n[*] --> a : $n' == 0\na --> a : tick\n@enduml\n"
 	recording, recorded := RecordingLift(coreio.NoLift)
-	if _, _, err := step2.ReadExpandedBytes([]byte(source), nil, recording); err != nil {
+	if _, _, err := step2test.ReadExpandedBytes([]byte(source), nil, recording); err != nil {
 		t.Fatal(err)
 	}
 	lifted, err := recorded()

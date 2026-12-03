@@ -13,7 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 // run generates the program of the diagram source in the package main,
@@ -30,13 +30,13 @@ func runWith(t *testing.T, source string, formal map[string]string, driver strin
 	if testing.Short() {
 		t.Skip("builds a Go program")
 	}
-	d, err := step2.Read(source)
+	d, err := step2test.Read(source)
 	if err != nil {
 		t.Fatal(err)
 	}
 	twins := map[string]*core.Diagram{}
 	for lang, src := range formal {
-		if twins[lang], err = step2.Read(src); err != nil {
+		if twins[lang], err = step2test.Read(src); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -203,7 +203,7 @@ end note
 `
 
 func TestAnAtomIsAStubThatPanicsWithItsText(t *testing.T) {
-	d, err := step2.Read(vending)
+	d, err := step2test.Read(vending)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +234,7 @@ func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds a Go program")
 	}
-	d, err := step2.Read(vending)
+	d, err := step2test.Read(vending)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -293,11 +293,11 @@ end note
 `
 
 func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
-	d, err := step2.Read(counterProse)
+	d, err := step2test.Read(counterProse)
 	if err != nil {
 		t.Fatal(err)
 	}
-	python, err := step2.Read(counterPython)
+	python, err := step2test.Read(counterPython)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,11 +324,11 @@ func guardL5(count Nat) bool {
 }
 
 func TestATwinOfAnotherDiagramIsRefused(t *testing.T) {
-	d, err := step2.Read(counterProse)
+	d, err := step2test.Read(counterProse)
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := step2.Read(strings.Replace(counterPython, "s --> s : show!count\n", "", 1))
+	other, err := step2test.Read(strings.Replace(counterPython, "s --> s : show!count\n", "", 1))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -396,7 +396,7 @@ func sourcesLoader(t *testing.T, diagrams map[string]string) coreio.Loader {
 		if !ok {
 			t.Fatalf("no diagram %s", path)
 		}
-		return step2.Read(src)
+		return step2test.Read(src)
 	}
 }
 
@@ -647,7 +647,7 @@ func main() {
 }
 
 func TestAnAtomReadingAnEntryIsAStubOfItsValueCalledOnlyWhenTheMapHasIt(t *testing.T) {
-	d, err := step2.Read(`@startuml Scores
+	d, err := step2test.Read(`@startuml Scores
 state "r" as r
 r : m ; Key ⇸ Score
 [*] --> r : @empty(m')
@@ -686,7 +686,7 @@ func runPromoted(t *testing.T, name, source string, includes map[string]string, 
 	if testing.Short() {
 		t.Skip("builds a Go program")
 	}
-	d, _, err := step2.ReadExpandedBytes([]byte(source), coreio.SourcesIncluder(includes), goLift)
+	d, _, err := step2test.ReadExpandedBytes([]byte(source), coreio.SourcesIncluder(includes), goLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -857,7 +857,7 @@ func main() {
 // whose !include lines read includes.
 func generatePromoted(t *testing.T, source string, includes map[string]string) ([]byte, error) {
 	t.Helper()
-	d, _, err := step2.ReadExpandedBytes([]byte(source), coreio.SourcesIncluder(includes), goLift)
+	d, _, err := step2test.ReadExpandedBytes([]byte(source), coreio.SourcesIncluder(includes), goLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -932,7 +932,7 @@ func main() {
 }
 
 func TestAnExistentialOverAnyIsRefused(t *testing.T) {
-	d, err := step2.Read(`@startuml Pick
+	d, err := step2test.Read(`@startuml Pick
 state "a" as a
 [*] --> a
 a --> a : c?x ; @exists(y : any) (@eq(x, y))
@@ -954,7 +954,7 @@ end note
 }
 
 func TestTheProgramIsNamedAsTheOptionsSayWhateverTheDiagramIsNamed(t *testing.T) {
-	d, err := step2.Read("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n@enduml\n")
+	d, err := step2test.Read("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -970,7 +970,7 @@ func TestTheProgramIsNamedAsTheOptionsSayWhateverTheDiagramIsNamed(t *testing.T)
 }
 
 func TestAProgramWithNoNameIsRefused(t *testing.T) {
-	d, err := step2.Read("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n@enduml\n")
+	d, err := step2test.Read("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -994,7 +994,7 @@ func TestTheProgramOfADiagramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing
 		t.Skip("builds a Go program")
 	}
 	// Setup
-	d, err := step2.Read(job)
+	d, err := step2test.Read(job)
 	if err != nil {
 		t.Fatal(err)
 	}

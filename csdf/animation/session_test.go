@@ -6,7 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -48,9 +48,9 @@ s0 --> [*] : @eq(a, a)
 
 func mustRead(t *testing.T, content string) *core.Diagram {
 	t.Helper()
-	diagram, err := step2.ReadBytes([]byte(content), coreio.NoLift)
+	diagram, err := step2test.ReadBytes([]byte(content), coreio.NoLift)
 	if err != nil {
-		t.Fatalf("step2.ReadBytes(, coreio.NoLift) error = %v", err)
+		t.Fatalf("step2test.ReadBytes(, coreio.NoLift) error = %v", err)
 	}
 	return diagram
 }

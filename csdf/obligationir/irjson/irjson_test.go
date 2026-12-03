@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -14,7 +14,7 @@ import (
 // is, <, > and & included.
 func TestWriteLivelockFreePinsTheWireForm(t *testing.T) {
 	// Setup
-	d, err := step2.Read("@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 10\na --> a : tau ; $n > 0 ; $n' = $n - 1\n@enduml\n")
+	d, err := step2test.Read("@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 10\na --> a : tau ; $n > 0 ; $n' = $n - 1\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -16,7 +16,7 @@ import (
 )
 
 // Rewrite is source, a diagram as written, with every clause holding the
-// tools' own syntax (csdf.Step2Uses) spelled through g
+// tools' own syntax (step2Uses) spelled through g
 // (rendering.RewriteClause): its builtins and ∃ as g's markers, its atoms
 // as they read, every escape \@ written as @. A diagram
 // recording g's language in a marker version among reads, which g lifts,
@@ -49,9 +49,9 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 	migrating := recorded != nil && recorded.Version != want.Version
 	var edits []edit
 	marks := false
-	for _, w := range csdf.Clauses(tree.Body) {
-		for _, u := range csdf.ClauseStep2Uses(w.Clause) {
-			marks = marks || u.Construct != csdf.EscapedToolPrefix
+	for _, w := range clauses(tree.Body) {
+		for _, u := range clauseStep2Uses(w.Clause) {
+			marks = marks || u.Construct != escapedToolPrefix
 		}
 		e, ok, err := clauseEdit(source, g, w, lifted, migrating)
 		if err != nil {
@@ -94,7 +94,7 @@ type edit struct {
 
 // clauseEdit is the edit spelling the clause w through g, ok false when
 // RewriteClause leaves it as it is.
-func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, recorded *core.Language, migrating bool) (edit, bool, error) {
+func clauseEdit(source string, g rendering.Glue, w writtenClause, recorded *core.Language, migrating bool) (edit, bool, error) {
 	role := core.RoleGuard
 	if w.Post {
 		role = core.RolePost
@@ -103,7 +103,7 @@ func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, recorded 
 	if err != nil {
 		return edit{}, false, err
 	}
-	text, ok, err := rendering.RewriteClause(g, f, role, recorded, len(csdf.ClauseStep2Uses(w.Clause)) > 0, migrating)
+	text, ok, err := rendering.RewriteClause(g, f, role, recorded, len(clauseStep2Uses(w.Clause)) > 0, migrating)
 	if err != nil || !ok {
 		return edit{}, false, err
 	}

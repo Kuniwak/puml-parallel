@@ -9,8 +9,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 const bufferIn = `@startuml In
@@ -253,7 +253,7 @@ end note
 
 func TestTheTracesOfTheProgramOfADiagramThatTerminatesAreTracesOfIt(t *testing.T) {
 	// Setup: the specification, as csdf/core means the diagram.
-	d, err := step2.Read(job)
+	d, err := step2test.Read(job)
 	if err != nil {
 		t.Fatal(err)
 	}

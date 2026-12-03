@@ -1,8 +1,8 @@
-// Package step2 reads diagrams whose clauses are written in the grammar of
+// Package step2test reads diagrams whose clauses are written in the grammar of
 // step 2 of docs/NO_BUILTIN_SYNTAX.md, the tools' own @ builtins and
 // @exists, into the trees the tools read: what a test writes a construct
 // in. No tool reads that grammar but csdflint -rewrite.
-package step2
+package step2test
 
 import (
 	"fmt"

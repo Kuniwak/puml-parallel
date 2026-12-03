@@ -7,9 +7,9 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -41,7 +41,7 @@ func TestBuildLivelockFreeTellsAReachableTauCycle(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := step2.Read(tc.Source)
+			d, err := step2test.Read(tc.Source)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -79,7 +79,7 @@ func TestBuildLivelockFreeRefusesAStartPostReadingBeforeTheStart(t *testing.T) {
 
 func TestFormulaLivelockFreeReadsBackFromJSON(t *testing.T) {
 	// Setup
-	d, err := step2.Read("@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 10\na --> a : tau ; @exists(k : K) ($k < $n) ; $n' = $n - 1\n@enduml\n")
+	d, err := step2test.Read("@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 10\na --> a : tau ; @exists(k : K) ($k < $n) ; $n' = $n - 1\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestFormulaLivelockFreeReadsBackFromJSON(t *testing.T) {
 
 func TestBuildLivelockFreeCarriesTheDeclaredTypes(t *testing.T) {
 	// Setup
-	d, err := step2.Read("@startuml\nstate \"a\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\na --> a : put?k ; ; @eq(n', k)\nnote as channels\n  channel put : Count\nend note\n@enduml\n")
+	d, err := step2test.Read("@startuml\nstate \"a\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\na --> a : put?k ; ; @eq(n', k)\nnote as channels\n  channel put : Count\nend note\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 const machine = `@startuml
@@ -26,7 +26,7 @@ end note
 
 func decorated(t *testing.T, words Words) []string {
 	t.Helper()
-	d, err := step2.ReadBytes([]byte(machine), coreio.NoLift)
+	d, err := step2test.ReadBytes([]byte(machine), coreio.NoLift)
 	if err != nil {
 		t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
 	}
@@ -141,7 +141,7 @@ func TestDecorateShouldSpellTheBuiltinsOrRefuseThoseWithoutAPhrase(t *testing.T)
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := step2.ReadBytes([]byte(builtins), coreio.NoLift)
+			d, err := step2test.ReadBytes([]byte(builtins), coreio.NoLift)
 			if err != nil {
 				t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
 			}
