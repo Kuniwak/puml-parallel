@@ -31,6 +31,7 @@ type verdict struct {
 // stat is what a walk took at an edge, as csdfbmc --stats --json prints it.
 type stat struct {
 	Edge           string         `json:"edge"`
+	Index          int            `json:"index"`
 	Tried          int            `json:"tried"`
 	Pruned         int            `json:"pruned"`
 	PrunedBy       map[string]int `json:"pruned_by"`

@@ -126,7 +126,7 @@ def print_stats(stats: list[dict]) -> None:
     for s in stats:
         ranged = f"; ranged over their types: {', '.join(s['ranged'])}" if s["ranged"] else ""
         by = f" ({', '.join(f'{k} {n}' for k, n in s['pruned_by'].items())})" if s["pruned_by"] else ""
-        print(f"  {s['edge']}: tried {s['tried']}, pruned {s['pruned']}{by}, guard evaluated {s['guard_evaluated']}, guard held {s['guard_held']}, valuations checked {s['checked']}, "
+        print(f"  [{s['index']}] {s['edge']}: tried {s['tried']}, pruned {s['pruned']}{by}, guard evaluated {s['guard_evaluated']}, guard held {s['guard_held']}, valuations checked {s['checked']}, "
               f"successors {s['successors']}{ranged}")
 
 

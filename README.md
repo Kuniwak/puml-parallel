@@ -1589,7 +1589,10 @@ runs in the workers; which states were met, the reductions and where the
 walk stops are decided in one process, so a large walk runs a few times
 sooner, and a small one slower, for starting the workers.
 
-`--stats` says, per edge, the most valuations checked first, how many
+`--stats` says, per edge, the most valuations checked first, its place
+among the diagram's edges, from 0 (`[n]`, `index` in the JSON), which
+tells apart edges named alike, as a promoted diagram's `(line 0)` edges
+often are, how many
 values of its fields the walk tried, how many of those it dropped without
 enumerating them because the guard's leading conjuncts rejected the
 fields before them, how many conjuncts of its guard it evaluated, of the
@@ -1606,9 +1609,9 @@ $ csdfbmc printer_retry_formal.json printer_retry_formal_checks.py \
     --evaluator-module "csdfbmc.python_glue printer_retry_formal_checks.py" --stats
 …
 stats per edge, most valuations checked first:
-  printing --> printing : 再試行 (line 24): tried 1896, pruned 0, guard evaluated 1896, guard held 1264, valuations checked 1264, successors 1264
+  [2] printing --> printing : 再試行 (line 24): tried 1896, pruned 0, guard evaluated 1896, guard held 1264, valuations checked 1264, successors 1264
   …
-  idle --> printing : 印刷?枚数 (line 23): tried 2160, pruned 0, guard evaluated 4320, guard held 632, valuations checked 632, successors 632; ranged over their types: ?枚数
+  [1] idle --> printing : 印刷?枚数 (line 23): tried 2160, pruned 0, guard evaluated 4320, guard held 632, valuations checked 632, successors 632; ranged over their types: ?枚数
 ```
 
 After `pruned`, in parentheses, and in the JSON as `pruned_by`, it says

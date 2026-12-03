@@ -325,11 +325,13 @@ class EdgeStats:
         self.successors += other.successors
         self.ranged |= other.ranged
 
-    def to_json(self, edge: Edge) -> dict:
+    def to_json(self, edge: Edge, index: int) -> dict:
+        """What the edge took, the edge named and by its place among the
+        diagram's edges, from 0, which tells apart edges named alike."""
         by = {k: n for k, n in self.pruned_by.items() if n > 0}
         if self.pruned != sum(by.values()):
             raise AssertionError(f"internal error: {edge.describe()} pruned {self.pruned}, but its kinds of pruning step {by} add up to {sum(by.values())}")
-        return {"edge": edge.describe(), "tried": self.tried, "pruned": self.pruned, "pruned_by": dict(sorted(by.items())), "guard_evaluated": self.guard_evaluated, "guard_held": self.guard_held, "checked": self.checked,
+        return {"edge": edge.describe(), "index": index, "tried": self.tried, "pruned": self.pruned, "pruned_by": dict(sorted(by.items())), "guard_evaluated": self.guard_evaluated, "guard_held": self.guard_held, "checked": self.checked,
                 "successors": self.successors, "ranged": sorted(self.ranged)}
 
 
@@ -1494,7 +1496,7 @@ class Explorer:
             empty_posts=self.empty_posts, stopped_early=stopped, stopped_by=stopped_by, bound_reached=w.bound_reached,
             left_out=self.left_out,
             stats=None if self.stats is None else [
-                self.stats[i].to_json(self.d.edges[i]) for i in sorted(self.stats, key=lambda i: (-self.stats[i].checked, i))],
+                self.stats[i].to_json(self.d.edges[i], i) for i in sorted(self.stats, key=lambda i: (-self.stats[i].checked, i))],
         )
 
 

@@ -121,7 +121,7 @@ func (c *counter) stats(m *Model) ([]EdgeStats, error) {
 		if sum != pruned {
 			return nil, fmt.Errorf("internal error: %s pruned %d, but its kinds of pruning step %v add up to %d", m.edges[i].describe(), pruned, by, sum)
 		}
-		out = append(out, EdgeStats{Edge: m.edges[i].describe(), Tried: t.tried, Pruned: pruned, PrunedBy: by,
+		out = append(out, EdgeStats{Edge: m.edges[i].describe(), Index: i, Tried: t.tried, Pruned: pruned, PrunedBy: by,
 			GuardEvaluated: t.conjuncts, GuardHeld: t.held, Checked: t.checked, Successors: t.successors, Ranged: slices.Sorted(maps.Keys(t.ranged))})
 	}
 	slices.SortStableFunc(out, func(a, b EdgeStats) int { return b.Checked - a.Checked })

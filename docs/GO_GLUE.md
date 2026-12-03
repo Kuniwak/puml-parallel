@@ -594,7 +594,8 @@ and walks with the compiled side, reduced by `--cone`, `--por` and
 the cone of influence leaves out, the deadlocks, the states the bound was
 reached at and the broken invariants as csdfbmc prints them, one per
 shape with a count, or each with `--all`, and with `--stats` what each
-edge took, the same counts csdfbmc `--stats` prints, `pruned` broken
+edge took, the same counts csdfbmc `--stats` prints, each edge with its
+place among the diagram's edges (`[n]`, `index`), `pruned` broken
 down by the kind of pruning step (`pruned_by`; README, `--stats`); with `--json`,
 csdfbmc's JSON of them: `states`, `truncated`, `bound`, `deadlocks`,
 `bound_reached`, `violations`, each finding with its `at` and `trace`,

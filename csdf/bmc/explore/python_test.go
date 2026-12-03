@@ -151,6 +151,7 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example, flags ...string) ou
 		LeftOut      []string          `json:"left_out"`
 		Stats        []struct {
 			Edge           string         `json:"edge"`
+			Index          int            `json:"index"`
 			Tried          int            `json:"tried"`
 			Pruned         int            `json:"pruned"`
 			PrunedBy       map[string]int `json:"pruned_by"`

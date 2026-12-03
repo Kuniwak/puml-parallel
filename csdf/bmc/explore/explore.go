@@ -95,7 +95,8 @@ type Result struct {
 }
 
 // EdgeStats is what the walk took at an edge (csdfbmc/explore.py,
-// EdgeStats): Tried, the values of its fields in the full product the
+// EdgeStats): Edge names it and Index is its place among the diagram's
+// edges, from 0, which tells apart edges named alike; Tried, the values of its fields in the full product the
 // walk ranges over; Pruned, those of them dropped without being offered;
 // GuardEvaluated, the conjuncts of its guard evaluated, each up to the
 // first false; PrunedBy, how many of Pruned each kind of pruning step
@@ -108,6 +109,7 @@ type Result struct {
 // in order.
 type EdgeStats struct {
 	Edge           string
+	Index          int
 	Tried          int
 	Pruned         int
 	PrunedBy       map[string]int

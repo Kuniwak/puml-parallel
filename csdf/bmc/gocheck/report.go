@@ -47,8 +47,8 @@ func writeStats(w io.Writer, stats []explore.EdgeStats) {
 		if len(s.Ranged) > 0 {
 			ranged = "; ranged over their types: " + strings.Join(s.Ranged, ", ")
 		}
-		fmt.Fprintf(w, "  %s: tried %d, pruned %d%s, guard evaluated %d, guard held %d, valuations checked %d, successors %d%s\n",
-			s.Edge, s.Tried, s.Pruned, prunedByText(s.PrunedBy), s.GuardEvaluated, s.GuardHeld, s.Checked, s.Successors, ranged)
+		fmt.Fprintf(w, "  [%d] %s: tried %d, pruned %d%s, guard evaluated %d, guard held %d, valuations checked %d, successors %d%s\n",
+			s.Index, s.Edge, s.Tried, s.Pruned, prunedByText(s.PrunedBy), s.GuardEvaluated, s.GuardHeld, s.Checked, s.Successors, ranged)
 	}
 }
 
@@ -242,7 +242,7 @@ func WriteJSON(w io.Writer, r *explore.Result, rep Report) {
 		b.WriteString(`, "stats": [`)
 		for i, s := range r.Stats {
 			sep(&b, i)
-			fmt.Fprintf(&b, `{"edge": %s, "tried": %d, "pruned": %d, "pruned_by": {`, value.QuoteJSON(s.Edge), s.Tried, s.Pruned)
+			fmt.Fprintf(&b, `{"edge": %s, "index": %d, "tried": %d, "pruned": %d, "pruned_by": {`, value.QuoteJSON(s.Edge), s.Index, s.Tried, s.Pruned)
 			for i, k := range slices.Sorted(maps.Keys(s.PrunedBy)) {
 				sep(&b, i)
 				fmt.Fprintf(&b, "%s: %d", value.QuoteJSON(k), s.PrunedBy[k])
