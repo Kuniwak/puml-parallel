@@ -49,8 +49,9 @@ type levelFn func(prefix []*value.Value) ([]*value.Value, error)
 
 // stepFn is a step of the prefixes of one length: given the prefix, which
 // it does not keep, and what the steps of the shorter prefixes bound, a
-// copy of its own, what it binds; nil when it rejects the prefix, with
-// the kind of what rejected it (conjunctKind).
+// copy it adds to and gives back, what it binds; nil when it rejects the
+// prefix, with the kind of what rejected it (conjunctKind). It keeps the
+// copy no longer than it runs.
 type stepFn func(prefix []*value.Value, bound map[string]*value.Value) (binds map[string]*value.Value, rejectedBy string, err error)
 
 // prunedProduct gives yield the tuples of the product levels give, in
@@ -81,6 +82,7 @@ func prunedProduct(levels []levelFn, steps []stepFn, rejected func(prefix []*val
 		return false
 	}
 	prefix := make([]*value.Value, 0, n)
+	var spare map[string]*value.Value // a copy a step rejected with or bound nothing in, emptied
 	boundAt := func() (bool, map[string]*value.Value, error) {
 		var bound map[string]*value.Value
 		for d := 0; d <= n; d++ {
@@ -88,16 +90,24 @@ func prunedProduct(levels []levelFn, steps []stepFn, rejected func(prefix []*val
 				continue
 			}
 			if !verdicts[d].asked {
-				given := maps.Clone(bound)
+				given := spare
+				spare = nil
 				if given == nil {
-					given = map[string]*value.Value{}
+					given = make(map[string]*value.Value, len(bound))
 				}
+				maps.Copy(given, bound)
 				got, kind, err := steps[d](prefix[:d], given)
 				if err != nil {
 					return false, nil, err
 				}
-				verdicts[d] = verdict{asked: true, rejected: got == nil, bound: got}
-				if got == nil && rejected != nil {
+				refused := got == nil
+				if len(got) == 0 {
+					clear(given)
+					spare = given
+					got = nil
+				}
+				verdicts[d] = verdict{asked: true, rejected: refused, bound: got}
+				if refused && rejected != nil {
 					rejected(prefix[:d], kind)
 				}
 			}
