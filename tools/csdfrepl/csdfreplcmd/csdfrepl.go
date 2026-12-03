@@ -10,10 +10,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"golang.org/x/term"
 )
 

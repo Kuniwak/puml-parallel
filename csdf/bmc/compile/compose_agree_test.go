@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/tools/pipetest"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pipetest"
 	"github.com/google/go-cmp/cmp"
 )
 

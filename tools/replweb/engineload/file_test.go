@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 )
 
 const wasmMagic = "\x00asm\x01\x00\x00\x00"

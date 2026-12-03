@@ -3,7 +3,7 @@ package core
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
 // ReadDiagramDoc is the document raw, the JSON MarshalDiagram writes,

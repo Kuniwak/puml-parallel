@@ -5,9 +5,9 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {

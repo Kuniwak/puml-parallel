@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v13"
+	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 )
 
 // example is the Go glue's version of examples/bmc/printer_retry_formal.

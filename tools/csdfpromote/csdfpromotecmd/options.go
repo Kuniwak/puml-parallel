@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdfbmc"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 // Output is what the expansion is written as.

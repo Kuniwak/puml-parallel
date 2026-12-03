@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 )
 
 // Query is what a REPL asks at a value prompt (csdfbmc next): with

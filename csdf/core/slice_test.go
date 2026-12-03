@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
 // chain is a --x--> b --y--> c --z--> d, starting at a.

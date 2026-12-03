@@ -11,9 +11,9 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // Result is what a command of csdfbmc run in the host exits with and

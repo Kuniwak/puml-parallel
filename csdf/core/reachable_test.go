@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
 
 func TestReachableKeepsWhatAStepCanReachAndTheMeaning(t *testing.T) {

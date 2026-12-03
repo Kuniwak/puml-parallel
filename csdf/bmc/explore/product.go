@@ -5,7 +5,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
 // product is every choice of one value of each of levels, the first level

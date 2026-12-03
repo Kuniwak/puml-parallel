@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/slograw"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/slograw"
 )
 
 type CommonOptions struct {

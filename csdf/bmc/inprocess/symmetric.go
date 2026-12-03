@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/gosymmetry"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gosymmetry"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
 // Parsed is a Module read for symmetry reduction: its files and those of

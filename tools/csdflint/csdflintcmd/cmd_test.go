@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/lint"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/tools/csdflint/csdflintcmd"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
 	"github.com/google/go-cmp/cmp"
 )
 

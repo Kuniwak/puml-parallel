@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
 // EscapedToolPrefix is the escape of @ in an atom, which a later major

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 )
 
 // Global is the name of the global a page reads the Host of the

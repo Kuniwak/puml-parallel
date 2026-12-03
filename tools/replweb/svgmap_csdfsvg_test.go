@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/puml/layout"
-	"github.com/Kuniwak/puml-parallel/v13/puml/state"
-	"github.com/Kuniwak/puml-parallel/v13/puml/svg"
+	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svg"
 )
 
 // TestMapSVGReadsTheDrawingCsdfsvgWrites maps a drawing csdflayout and

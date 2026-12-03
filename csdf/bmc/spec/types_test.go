@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
 // prios gives the type Prio and raises a KeyError of any other.

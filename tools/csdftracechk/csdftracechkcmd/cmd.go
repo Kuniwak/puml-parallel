@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/tracechk"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {

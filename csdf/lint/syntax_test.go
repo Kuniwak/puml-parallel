@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 )
 
 func TestSyntaxErrorRule(t *testing.T) {

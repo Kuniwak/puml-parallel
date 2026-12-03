@@ -10,11 +10,11 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 	"github.com/google/go-cmp/cmp"
 )
 

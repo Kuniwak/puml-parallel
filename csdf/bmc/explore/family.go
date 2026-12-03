@@ -3,8 +3,8 @@ package explore
 import (
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // family is the family of a map: an instance in it is at one of states

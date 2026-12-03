@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/tools/pipetest"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pipetest"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 func run(t *testing.T, env map[string]string, args ...string) (int, *cli.ProcInoutSpy) {

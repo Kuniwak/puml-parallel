@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/compile"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 )
 
 // GoGlueOf is the Go glue a page carries: in built by b, whose target is

@@ -7,8 +7,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 )
 
 // nextOptions are the arguments of csdfbmc next the executable takes.

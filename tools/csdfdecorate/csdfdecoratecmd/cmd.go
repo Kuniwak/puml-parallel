@@ -6,14 +6,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/decorate"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/pumlline"
-	"github.com/Kuniwak/puml-parallel/v13/pngsrc"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/decorate"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
+	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {

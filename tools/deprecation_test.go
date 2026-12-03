@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/tools/csdfhide/csdfhidecmd"
-	"github.com/Kuniwak/puml-parallel/v13/tools/csdfparse/csdfparsecmd"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparse/csdfparsecmd"
 )
 
 const deprecatedDiagram = `@startuml

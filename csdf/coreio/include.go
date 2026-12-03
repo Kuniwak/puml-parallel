@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/pumlline"
-	"github.com/Kuniwak/puml-parallel/v13/usererr"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
+	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )
 
 // ResolveIncludes is tree with each !include resolved: the pragma, its

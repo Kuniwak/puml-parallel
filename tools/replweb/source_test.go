@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/google/go-cmp/cmp"
 )
 

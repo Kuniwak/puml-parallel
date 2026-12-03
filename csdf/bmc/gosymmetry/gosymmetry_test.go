@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/gosymmetry"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gosymmetry"
 )
 
 // pythonJudges is whether csdfbmc.formal tells the IDs apart in each case

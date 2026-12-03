@@ -1,8 +1,8 @@
 package inprocess
 
 import (
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 )
 
 // load is the model of diagram, as csdfpromote -format json prints it,

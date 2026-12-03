@@ -3,7 +3,7 @@ package inprocess
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 )
 
 // Walk walks diagram, as csdfpromote -format json prints it, with the side

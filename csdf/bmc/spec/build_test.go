@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
 func TestConstructorsBuildTheValuesTheyName(t *testing.T) {

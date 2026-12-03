@@ -13,9 +13,9 @@ package main
 import (
 	"syscall/js"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/proto"
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb/checkerhost"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/checkerhost"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 func main() {
