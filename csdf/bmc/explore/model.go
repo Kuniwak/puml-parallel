@@ -337,6 +337,16 @@ func (m *Model) before(sid string, vars []*value.Value, params map[string]*value
 	return out
 }
 
+// stateBefore is the values of the variables of the state sid, vars, by
+// name, in a map with room for extra values besides.
+func (m *Model) stateBefore(sid string, vars []*value.Value, extra int) map[string]*value.Value {
+	out := make(map[string]*value.Value, len(vars)+extra)
+	for i, n := range m.vars[sid] {
+		out[n] = vars[i]
+	}
+	return out
+}
+
 // Vars are the variables of the state sid, in declaration order: the
 // order of the values Next takes and gives.
 func (m *Model) Vars(sid string) []string { return slices.Clone(m.vars[sid]) }

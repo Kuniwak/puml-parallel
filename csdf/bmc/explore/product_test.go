@@ -92,12 +92,12 @@ func TestPrunedProductAsksTheChecksTheFullProductWouldWithoutDuplicates(t *testi
 			steps := make([]stepFn, len(tc.checks))
 			for d, c := range tc.checks {
 				if c != nil {
-					steps[d] = func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, error) {
+					steps[d] = func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, string, error) {
 						asked = append(asked, fmt.Sprint(d, prefix))
 						if c(prefix) {
-							return bound, nil
+							return bound, "", nil
 						}
-						return nil, nil
+						return nil, "atom", nil
 					}
 				}
 			}

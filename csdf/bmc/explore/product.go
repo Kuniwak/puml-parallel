@@ -49,8 +49,9 @@ type levelFn func(prefix []*value.Value) ([]*value.Value, error)
 
 // stepFn is a step of the prefixes of one length: given the prefix, which
 // it does not keep, and what the steps of the shorter prefixes bound, a
-// copy of its own, what it binds, nil when it rejects the prefix.
-type stepFn func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, error)
+// copy of its own, what it binds; nil when it rejects the prefix, with
+// the kind of what rejected it (conjunctKind).
+type stepFn func(prefix []*value.Value, bound map[string]*value.Value) (binds map[string]*value.Value, rejectedBy string, err error)
 
 // prunedProduct gives yield the tuples of the product levels give, in
 // order, each with what the steps bound of it, until yield says to stop
@@ -58,10 +59,11 @@ type stepFn func(prefix []*value.Value, bound map[string]*value.Value) (map[stri
 // the prefixes of length d, once, at the first complete tuple below it,
 // the shallowest first, and never of a prefix no complete tuple extends;
 // nothing below a prefix it rejects is enumerated further, and rejected,
-// when not nil, is told it, once (csdfbmc/product.py, on_prune). The
+// when not nil, is told it and the kind the step gave, once
+// (csdfbmc/product.py, on_prune). The
 // prefix yield and rejected are given is reused after they return; the
 // map, nil when no step bound anything, is yield's own.
-func prunedProduct(levels []levelFn, steps []stepFn, rejected func(prefix []*value.Value), yield func(prefix []*value.Value, bound map[string]*value.Value) (bool, error)) error {
+func prunedProduct(levels []levelFn, steps []stepFn, rejected func(prefix []*value.Value, kind string), yield func(prefix []*value.Value, bound map[string]*value.Value) (bool, error)) error {
 	n := len(levels)
 	type verdict struct {
 		asked, rejected bool
@@ -83,22 +85,21 @@ func prunedProduct(levels []levelFn, steps []stepFn, rejected func(prefix []*val
 			if steps[d] == nil {
 				continue
 			}
-			wasAsked := verdicts[d].asked
-			if !wasAsked {
+			if !verdicts[d].asked {
 				given := maps.Clone(bound)
 				if given == nil {
 					given = map[string]*value.Value{}
 				}
-				got, err := steps[d](prefix[:d], given)
+				got, kind, err := steps[d](prefix[:d], given)
 				if err != nil {
 					return false, nil, err
 				}
 				verdicts[d] = verdict{asked: true, rejected: got == nil, bound: got}
+				if got == nil && rejected != nil {
+					rejected(prefix[:d], kind)
+				}
 			}
 			if verdicts[d].rejected {
-				if rejected != nil && !wasAsked {
-					rejected(prefix[:d])
-				}
 				return false, nil, nil
 			}
 			if len(verdicts[d].bound) > 0 {

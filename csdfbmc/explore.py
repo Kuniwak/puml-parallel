@@ -864,12 +864,11 @@ class Explorer:
         dropped of the values of the full product (EdgeStats.pruned_by), of
         whose valuations drawn says how many agree with a prefix."""
         groups: dict[int, list] = {}
-        rejected_by = [""]
         for d, i, b in plan.steps[:plan.inside]:
             groups.setdefault(d, []).append((i, b))
 
-        def step(group: list) -> Callable[[tuple, dict], dict | None]:
-            def run(prefix: tuple, bound: dict) -> dict | None:
+        def step(group: list) -> Callable[[tuple, dict], dict | str]:
+            def run(prefix: tuple, bound: dict) -> dict | str:
                 params = self._params(e, plan, prefix, bound)
                 ranging = {name: v for (name, _), v in zip(plan.levels, prefix)}
                 partial = {f: self._parts_so_far(plan, f, ranging, bound) for f in plan.last_part if f not in params}
@@ -877,8 +876,7 @@ class Explorer:
                 for i, b in group:
                     tally.evaluated += 1
                     if not self._step(e, plan, i, b, prefix, bound, before):
-                        rejected_by[0] = conjunct_kind(e.guard[i], b)
-                        return None
+                        return conjunct_kind(e.guard[i], b)
                 return bound
             return run
 
@@ -901,11 +899,11 @@ class Explorer:
                     pruned_by["edge"] = pruned_by.get("edge", 0) + full
             return
 
-        def on_prune(prefix: tuple) -> None:
+        def on_prune(prefix: tuple, kind: str) -> None:
             if pruned_by is not None:
                 n = plan.size(len(prefix)) * (drawn.agreeing(prefix) if drawn else 1)
                 if n:
-                    pruned_by[rejected_by[0]] = pruned_by.get(rejected_by[0], 0) + n
+                    pruned_by[kind] = pruned_by.get(kind, 0) + n
         for prefix, bound in pruned_product(levels, steps, on_prune):
             yield self._params(e, plan, prefix, bound)
 

@@ -15,7 +15,7 @@ def run(levels, checks):
         return None if check is None else lambda prefix, bound: {} if asked.append((d, prefix)) or check(prefix) else None
 
     out = [t for t, _ in pruned_product([lambda prefix, vs=vs: vs(prefix) if callable(vs) else vs for vs in levels],
-                                        [at(d, c) for d, c in enumerate(checks)], pruned.append)]
+                                        [at(d, c) for d, c in enumerate(checks)], lambda prefix, kind: pruned.append(prefix))]
     return out, asked, pruned
 
 
@@ -85,7 +85,7 @@ class PrunedProductTest(unittest.TestCase):
 
         # Execute
         out = list(pruned_product([lambda p: [1, 2], lambda p: [1, 2]],
-                                  [None, lambda prefix, bound: {"s": prefix[0]}, deeper], lambda p: None))
+                                  [None, lambda prefix, bound: {"s": prefix[0]}, deeper], lambda p, kind: None))
 
         # Assert
         self.assertEqual([((1, 2), {"s": 1}), ((2, 1), {"s": 2})], out)

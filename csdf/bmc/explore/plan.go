@@ -70,7 +70,7 @@ type plan struct {
 	tests    []stateTest    // the leading steps that test the state (dead)
 	groups   [][]step       // the leading steps the product asks, by depth
 	sizes    []int          // sizeFrom, by depth
-	ranged_  []string       // what of the fields nothing determines, ?name, in order (rangedFields)
+	ranged   []string       // the fields, or parts of them, that range over their types, as ?name, in the order of the levels
 }
 
 // givenDraw is an @inputs of the guard and the levels of the fields it
@@ -361,14 +361,10 @@ func (p *plan) finish() {
 	}
 	for d, l := range p.levels {
 		if !given[d] {
-			p.ranged_ = append(p.ranged_, "?"+l.name.name)
+			p.ranged = append(p.ranged, "?"+l.name.name)
 		}
 	}
 }
-
-// rangedFields are the fields, or parts of them, that range over their
-// types, as ?name, in the order of the levels.
-func (p *plan) rangedFields() []string { return p.ranged_ }
 
 // onDemand says whether the type of the field p of e is an
 // on_demand_record.
@@ -557,40 +553,24 @@ func (r prefixed) get(key string) (*value.Value, bool) {
 	return r.prefix[i], true
 }
 
-// stateBefore is the values of the variables of the state sid, vars, by
-// name, in a map with room for the fields of the event besides.
-func (p *plan) stateBefore(m *Model, sid string, vars []*value.Value) map[string]*value.Value {
-	out := make(map[string]*value.Value, len(vars)+len(p.received))
-	for i, n := range m.vars[sid] {
-		out[n] = vars[i]
+// param is the value of the received field f the levels, by rngs, or
+// the steps, in bound, give; ok is false when neither gives one.
+func (p *plan) param(f string, rngs prefixed, bound map[string]*value.Value) (v *value.Value, ok bool) {
+	if s, ok := p.records[f]; ok {
+		return assembleRecord(s, rngs, nil, false), true
 	}
-	return out
-}
-
-// gives says whether params gives the field f a value.
-func (p *plan) gives(f string, rngs prefixed, bound map[string]*value.Value) bool {
-	if !slices.Contains(p.received, f) {
-		return false
+	if v, ok := rngs.get(f); ok {
+		return v, true
 	}
-	if _, ok := p.records[f]; ok {
-		return true
-	}
-	if _, ok := rngs.get(f); ok {
-		return true
-	}
-	_, ok := bound[f]
-	return ok
+	v, ok = bound[f]
+	return v, ok
 }
 
 // params are the values of the fields of e the levels, by rngs, and the
-// steps have bound, added to out, which it gives.
-func (p *plan) params(out map[string]*value.Value, e *edge, rngs prefixed, bound map[string]*value.Value) map[string]*value.Value {
+// steps have bound (param), added to out, which it gives.
+func (p *plan) params(out map[string]*value.Value, rngs prefixed, bound map[string]*value.Value) map[string]*value.Value {
 	for _, f := range p.received {
-		if s, ok := p.records[f]; ok {
-			out[f] = assembleRecord(s, rngs, nil, false)
-		} else if v, ok := rngs.get(f); ok {
-			out[f] = v
-		} else if v, ok := bound[f]; ok {
+		if v, ok := p.param(f, rngs, bound); ok {
 			out[f] = v
 		}
 	}
@@ -711,18 +691,16 @@ func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs prefixed, bo
 // (csdfbmc/explore.py, _guarded_offers); p.rest is the caller's.
 func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(before map[string]*value.Value) (bool, error)) (int, error) {
 	obs := pl.ev.obs
-	rejectedBy := ""
 	stepAt := func(steps []step) stepFn {
-		return func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, error) {
-			failed := -1
-			ok, err := pl.stepsHold(sid, vars, e, p, prefix, bound, steps, obs.conjunct, &failed)
-			if err != nil || !ok {
-				if failed >= 0 {
-					rejectedBy = conjunctKind(e.guard, steps[failed])
-				}
-				return nil, err
+		return func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, string, error) {
+			failedAt, ok, err := pl.stepsHold(sid, vars, e, p, prefix, bound, steps, obs.conjunct)
+			if err != nil {
+				return nil, "", err
 			}
-			return bound, nil
+			if !ok {
+				return nil, conjunctKind(e.guard, steps[failedAt]), nil
+			}
+			return bound, "", nil
 		}
 	}
 	levels := make([]levelFn, len(p.levels))
@@ -780,12 +758,12 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			steps[d] = stepAt(g)
 		}
 	}
-	var rejected func(prefix []*value.Value)
+	var rejected func(prefix []*value.Value, kind string)
 	if obs.counts() {
-		rejected = func(prefix []*value.Value) { obs.pruned(rejectedBy, p.sizeFrom(len(prefix))*agreeing(prefix)) }
+		rejected = func(prefix []*value.Value, kind string) { obs.pruned(kind, p.sizeFrom(len(prefix))*agreeing(prefix)) }
 	}
 	err := prunedProduct(levels, steps, rejected, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
-		return yield(p.params(p.stateBefore(pl.m, sid, vars), e, prefixed{p, prefix}, bound))
+		return yield(p.params(pl.m.stateBefore(sid, vars, len(p.received)), prefixed{p, prefix}, bound))
 	})
 	return valuations(), err
 }
@@ -793,26 +771,23 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 // stepsHold says whether steps of e's guard hold of the state sid holding
 // vars with the fields the levels give by prefix and the steps before
 // bound, adding what they bind to bound and telling tell of each
-// conjunct evaluated (stepHolds); failed, when not nil, is set to the
-// place among steps of the one that did not hold.
-func (pl *planner) stepsHold(sid string, vars []*value.Value, e *edge, p *plan, prefix []*value.Value, bound map[string]*value.Value, steps []step, tell func(), failed *int) (bool, error) {
+// conjunct evaluated (stepHolds); failedAt is the place among steps of
+// the one that did not hold.
+func (pl *planner) stepsHold(sid string, vars []*value.Value, e *edge, p *plan, prefix []*value.Value, bound map[string]*value.Value, steps []step, tell func()) (failedAt int, ok bool, err error) {
 	rngs := prefixed{p, prefix}
-	before := p.params(p.stateBefore(pl.m, sid, vars), e, rngs, bound)
+	before := p.params(pl.m.stateBefore(sid, vars, len(p.received)), rngs, bound)
 	for f := range p.lastPart {
-		if !p.gives(f, rngs, bound) {
+		if _, given := p.param(f, rngs, bound); !given || !slices.Contains(p.received, f) {
 			before[f] = p.partsSoFar(f, rngs, bound)
 		}
 	}
 	for i, s := range steps {
 		ok, err := pl.stepHolds(e, p, s.place, s.b, rngs, bound, before, tell)
 		if err != nil || !ok {
-			if failed != nil {
-				*failed = i
-			}
-			return false, err
+			return i, false, err
 		}
 	}
-	return true, nil
+	return 0, true, nil
 }
 
 // conjunctKind is the kind of the conjunct of guard s asks, as
@@ -971,7 +946,7 @@ func (pl *planner) inputLevels(sid string, vars []*value.Value, e *edge, p *plan
 		return levels, nil
 	}
 	level := func(prefix []*value.Value, d int) ([]*value.Value, error) {
-		ok, err := pl.stepsHold(sid, vars, e, p, prefix[:last+1], map[string]*value.Value{}, first, func() {}, nil)
+		_, ok, err := pl.stepsHold(sid, vars, e, p, prefix[:last+1], map[string]*value.Value{}, first, func() {})
 		if err != nil || !ok {
 			return nil, err
 		}
