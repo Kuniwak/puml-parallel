@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/ident"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/ident"
 )
 
 // representationsMarker opens the line declaring the representations of a

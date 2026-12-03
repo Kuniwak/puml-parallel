@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
 )
 
 // errMissing is a term that read an entry its map does not have: the

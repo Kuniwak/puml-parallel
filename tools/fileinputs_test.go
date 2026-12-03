@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
 )
 
 func TestValidateArgsAsFileInputs(t *testing.T) {

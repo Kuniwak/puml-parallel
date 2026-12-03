@@ -1,14 +1,14 @@
 package obligation_test
 
 import (
-	"github.com/Kuniwak/puml-parallel/v12/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/types"
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/obligation"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/obligation"
 	"github.com/google/go-cmp/cmp"
 )
 

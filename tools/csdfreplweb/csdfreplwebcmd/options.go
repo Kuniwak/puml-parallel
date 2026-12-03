@@ -8,11 +8,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v12/csdfbmc"
-	"github.com/Kuniwak/puml-parallel/v12/tools"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v13/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v13/tools"
 )
 
 // DefaultPumlExec is the PlantUML command -puml-exec runs unless told

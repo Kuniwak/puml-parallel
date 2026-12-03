@@ -5,10 +5,10 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/transtable"
-	"github.com/Kuniwak/puml-parallel/v12/tools"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/transtable"
+	"github.com/Kuniwak/puml-parallel/v13/tools"
 )
 
 type Options struct {

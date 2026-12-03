@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
 )
 
 // Sort is tuple(sorted(c, reverse=reverse)): the elements of the

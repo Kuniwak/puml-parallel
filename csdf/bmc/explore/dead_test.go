@@ -3,8 +3,8 @@ package explore
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
 )
 
 func TestAStateTestSaysWhetherSomeValuePassesIt(t *testing.T) {

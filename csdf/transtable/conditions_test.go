@@ -3,7 +3,7 @@ package transtable_test
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/transtable"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/transtable"
 )
 
 func TestParseConditions(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/explore"
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 )

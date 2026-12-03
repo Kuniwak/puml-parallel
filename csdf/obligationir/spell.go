@@ -6,10 +6,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/obligation"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v13/csdf"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/obligation"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/types"
 )
 
 // The identifiers a formula's symbols become in a prover. Each category has a

@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v13/csdf"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir"
 )
 
 // Notation spells the formulas of an obligation in Lean 4, every value of

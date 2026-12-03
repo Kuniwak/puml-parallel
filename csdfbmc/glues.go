@@ -6,10 +6,10 @@ import (
 	"io"
 	"os/exec"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/gomarkers"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/rewrite"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/rewrite"
 )
 
 // GlueCommand names a glue of the evaluator protocol to start: Evaluator

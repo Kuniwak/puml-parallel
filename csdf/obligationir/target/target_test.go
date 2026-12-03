@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir"
 )
 
 func mustBuildIR(t *testing.T) obligationir.LivelockFree {

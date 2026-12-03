@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/obligation"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/obligation"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir"
 	"github.com/google/go-cmp/cmp"
 )
 

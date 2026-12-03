@@ -5,8 +5,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/ident"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/ident"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/types"
 )
 
 const (

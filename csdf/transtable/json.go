@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/logic"
 )
 
 // jsonTable is the JSON encoding of a Table. Every list is a list, never null,

@@ -5,13 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v12/tools"
-	"github.com/Kuniwak/puml-parallel/v12/tools/csdfinclude/csdfincludecmd"
-	"github.com/Kuniwak/puml-parallel/v12/tools/csdfparse/csdfparsecmd"
-	"github.com/Kuniwak/puml-parallel/v12/tools/csdfpromote/csdfpromotecmd"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v13/tools/csdfinclude/csdfincludecmd"
+	"github.com/Kuniwak/puml-parallel/v13/tools/csdfparse/csdfparsecmd"
+	"github.com/Kuniwak/puml-parallel/v13/tools/csdfpromote/csdfpromotecmd"
 	"github.com/google/go-cmp/cmp"
 )
 

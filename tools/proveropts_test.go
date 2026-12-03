@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/glue/gluetest"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir/target"
-	"github.com/Kuniwak/puml-parallel/v12/tools"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v13/tools"
 	"github.com/google/go-cmp/cmp"
 )
 

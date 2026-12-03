@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/glue"
 )
 
 func TestDomainKeepsThePartsOfItsRecordsInTheOrderGiven(t *testing.T) {

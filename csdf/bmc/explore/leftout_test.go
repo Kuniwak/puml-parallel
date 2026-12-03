@@ -3,8 +3,8 @@ package explore_test
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 )
 

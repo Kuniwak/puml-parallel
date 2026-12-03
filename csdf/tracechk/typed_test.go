@@ -3,8 +3,8 @@ package tracechk
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/logic"
 	"github.com/google/go-cmp/cmp"
 )
 

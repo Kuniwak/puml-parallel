@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/core/coretest"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/core/coretest"
 )
 
 func TestGoCompilesTheGoGlueAndWalksWithIt(t *testing.T) {

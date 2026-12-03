@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/tracechk"
 	"github.com/google/go-cmp/cmp"
 )
 

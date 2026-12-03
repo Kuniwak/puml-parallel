@@ -3,9 +3,9 @@ package layout
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/puml/creole"
+	"github.com/Kuniwak/puml-parallel/v13/puml/creole"
 
-	"github.com/Kuniwak/puml-parallel/v12/puml/state"
+	"github.com/Kuniwak/puml-parallel/v13/puml/state"
 )
 
 func TestSideOfLabel(t *testing.T) {

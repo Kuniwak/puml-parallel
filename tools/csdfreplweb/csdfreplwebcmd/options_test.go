@@ -3,9 +3,9 @@ package csdfreplwebcmd
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v12/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v13/csdfbmc"
 	"github.com/google/go-cmp/cmp"
 )
 

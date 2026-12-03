@@ -3,8 +3,8 @@ package csdftutorcmd
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/tools/csdfreplweb/csdfreplwebcmd"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/google/go-cmp/cmp"
 )
 

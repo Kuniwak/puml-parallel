@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v12/puml/creole"
-	"github.com/Kuniwak/puml-parallel/v12/puml/state"
+	"github.com/Kuniwak/puml-parallel/v13/puml/creole"
+	"github.com/Kuniwak/puml-parallel/v13/puml/state"
 )
 
 // Options are how to lay a diagram out.

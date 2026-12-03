@@ -5,10 +5,10 @@ import (
 	"os"
 	"os/signal"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v12/version"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v13/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {

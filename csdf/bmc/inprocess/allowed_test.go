@@ -3,8 +3,8 @@ package inprocess
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
 	"github.com/google/go-cmp/cmp"
 )
 

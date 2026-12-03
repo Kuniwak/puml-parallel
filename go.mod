@@ -1,4 +1,4 @@
-module github.com/Kuniwak/puml-parallel/v12
+module github.com/Kuniwak/puml-parallel/v13
 
 go 1.27.3
 

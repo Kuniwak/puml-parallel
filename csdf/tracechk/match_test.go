@@ -3,8 +3,8 @@ package tracechk_test
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/tracechk"
 )
 
 func TestMatch(t *testing.T) {

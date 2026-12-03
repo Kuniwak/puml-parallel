@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/puml/layout"
-	"github.com/Kuniwak/puml-parallel/v12/puml/state"
-	"github.com/Kuniwak/puml-parallel/v12/puml/svg"
+	"github.com/Kuniwak/puml-parallel/v13/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v13/puml/state"
+	"github.com/Kuniwak/puml-parallel/v13/puml/svg"
 )
 
 func TestWriteSheetShowsEachDiagramWithWhatWasFound(t *testing.T) {

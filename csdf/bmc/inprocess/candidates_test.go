@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
 )
 
 func TestWriteCandidatesPrintsThemAsCsdfbmcNextDoes(t *testing.T) {
