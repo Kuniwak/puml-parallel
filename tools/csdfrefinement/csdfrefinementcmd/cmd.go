@@ -25,18 +25,21 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		// and types - which this tool does not interpret, so it never decides the
 		// verdict via exit status.
 		return tools.WithProver(opts.Prover, opts.Target, inout, func(p tools.Prover) error {
-			spec, err := coreio.ReadBytes(opts.Spec, p.Lift)
-			if err != nil {
-				return fmt.Errorf("csdfrefinementcmd.NewMainFunc: spec: %w", err)
-			}
-			impl, err := coreio.ReadBytes(opts.Impl, p.Lift)
-			if err != nil {
-				return fmt.Errorf("csdfrefinementcmd.NewMainFunc: impl: %w", err)
-			}
-			if err := target.CompileDiagrams(inout.Stdout, opts.Mode, spec, impl, opts.Target, p.Define); err != nil {
-				return fmt.Errorf("csdfrefinementcmd.NewMainFunc: %w", err)
-			}
-			return nil
+			return tools.WithLift(opts.Glue, inout, func(other coreio.Lift) error {
+				lift := p.LiftOr(opts.Target, other)
+				spec, err := coreio.ReadBytes(opts.Spec, lift)
+				if err != nil {
+					return fmt.Errorf("csdfrefinementcmd.NewMainFunc: spec: %w", err)
+				}
+				impl, err := coreio.ReadBytes(opts.Impl, lift)
+				if err != nil {
+					return fmt.Errorf("csdfrefinementcmd.NewMainFunc: impl: %w", err)
+				}
+				if err := target.CompileDiagrams(inout.Stdout, opts.Mode, spec, impl, opts.Target, p.Define); err != nil {
+					return fmt.Errorf("csdfrefinementcmd.NewMainFunc: %w", err)
+				}
+				return nil
+			})
 		})
 	}
 }
