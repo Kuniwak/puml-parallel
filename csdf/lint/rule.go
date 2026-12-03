@@ -2,6 +2,8 @@ package lint
 
 import (
 	"cmp"
+	"fmt"
+	"io"
 	"slices"
 )
 
@@ -43,6 +45,17 @@ func Catalog() []RuleSummary {
 		out = append(out, RuleSummary{ID: r.ID(), Description: r.Description()})
 	}
 	return out
+}
+
+// WriteCatalog writes one line "ID: Description" of Catalog per rule, each
+// after indent.
+func WriteCatalog(w io.Writer, indent string) error {
+	for _, rule := range Catalog() {
+		if _, err := fmt.Fprintf(w, "%s%s: %s\n", indent, rule.ID, rule.Description); err != nil {
+			return fmt.Errorf("lint.WriteCatalog: %w", err)
+		}
+	}
+	return nil
 }
 
 // Run applies the rules to the input and returns their findings in source

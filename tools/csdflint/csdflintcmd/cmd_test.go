@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v12/tools"
 	"github.com/Kuniwak/puml-parallel/v12/tools/csdflint/csdflintcmd"
 	"github.com/google/go-cmp/cmp"
@@ -140,19 +141,36 @@ func TestNewMainFuncNamesStandardInputAsDash(t *testing.T) {
 	}
 }
 
-func TestNewMainFuncListsTheRules(t *testing.T) {
-	// Arrange & Act
-	exitStatus, spy := run("-list-rules")
-
-	// Assert
-	if exitStatus != 0 {
-		t.Log(spy.Stderr.String())
-		t.Errorf("want 0, got %d", exitStatus)
+func TestNewMainFuncListsEveryRuleOfTheCatalog(t *testing.T) {
+	type testCase struct {
+		Args   []string
+		Indent string
+		Output func(spy *cli.ProcInoutSpy) string
 	}
-	for _, want := range []string{"syntax-error: ", "self-transition-divergence: ", "self-transition-post-breaks-guard: ", "atom-not-in-language: "} {
-		if !strings.Contains(spy.Stdout.String(), want) {
-			t.Errorf("want %q, got %q", want, spy.Stdout.String())
-		}
+	testCases := map[string]testCase{
+		"-list-rules": {Args: []string{"-list-rules"}, Indent: "", Output: func(spy *cli.ProcInoutSpy) string { return spy.Stdout.String() }},
+		"the usage":   {Args: []string{"-h"}, Indent: "  ", Output: func(spy *cli.ProcInoutSpy) string { return spy.Stderr.String() }},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			catalog := lint.Catalog()
+
+			// Act
+			exitStatus, spy := run(tc.Args...)
+
+			// Assert
+			if exitStatus != 0 {
+				t.Log(spy.Stderr.String())
+				t.Errorf("want 0, got %d", exitStatus)
+			}
+			for _, rule := range catalog {
+				want := "\n" + tc.Indent + rule.ID + ": " + rule.Description + "\n"
+				if !strings.Contains("\n"+tc.Output(spy), want) {
+					t.Errorf("want %q, got %q", want, tc.Output(spy))
+				}
+			}
+		})
 	}
 }
 
