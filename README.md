@@ -260,12 +260,13 @@ local-diagram contract, and the diagnostics.
 is the diagram that is checked for stable-failures refinement against a
 top-level specification. It reads the clause syntax, and a `HIDE` and an
 `INTERFACE_PARALLEL` are exactly `csdfhide` and `csdfparallel`, so the tree
-above writes what `csdfparallel -sync sync in.puml out.puml | csdfhide -channels
-sync -` writes.
+above writes what `csdfparallel -evaluator-go -sync sync in.puml out.puml |
+csdfhide -evaluator-go -channels sync -` writes. Like them, it composes only
+through a glue providing `rendering`.
 
 ```console
-$ csdfcomp examples/valid/in_out_tree.json
-$ csdfcomp -base examples/valid < examples/valid/in_out_tree.json
+$ csdfcomp -evaluator-go examples/valid/in_out_tree.json
+$ csdfcomp -evaluator-go -base examples/valid < examples/valid/in_out_tree.json
 ```
 
 ```json
@@ -850,7 +851,7 @@ $ csdftranstable examples/valid/vending_machine.puml
 $ csdftranstable -expr-mode logical examples/valid/vending_machine.puml
 $ csdftranstable -conditions enabling examples/valid/vending_machine.puml
 $ csdftranstable -format json examples/valid/vending_machine.puml
-$ csdfcomp tree.json | csdftranstable -
+$ csdfcomp -evaluator-go tree.json | csdftranstable -
 ```
 
 For `vending_machine.puml` it writes this table (shown here as Markdown, with

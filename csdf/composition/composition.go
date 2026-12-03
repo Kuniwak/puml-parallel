@@ -33,6 +33,30 @@ func Compose(c rendering.Composing, paths []string, sync []string, name string) 
 	return write(c, composite, language)
 }
 
+// ComposeTree is the text of the composition tree expr, its REFER paths
+// read relative to baseDir, titled name, its clauses read and written as c
+// says: what csdfcomp prints.
+func ComposeTree(c rendering.Composing, expr csdf.Expr, baseDir, name string) (string, error) {
+	var operands []*core.Diagram
+	load := coreio.FileLoader(baseDir, c.Lift)
+	composite, err := coreio.ComposeTree(expr, func(path string) (*core.Diagram, error) {
+		d, err := load(path)
+		if err == nil {
+			operands = append(operands, d)
+		}
+		return d, err
+	})
+	if err != nil {
+		return "", fmt.Errorf("composition.ComposeTree: %w", err)
+	}
+	language, err := c.Language(operands)
+	if err != nil {
+		return "", fmt.Errorf("composition.ComposeTree: %w", err)
+	}
+	composite.Name = name
+	return write(c, composite, language)
+}
+
 // Hide is the text of the diagram raw, a .puml text or a .png, with
 // channels hidden, its clauses read and written as c says: what csdfhide
 // prints.
