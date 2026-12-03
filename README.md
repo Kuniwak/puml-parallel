@@ -1589,7 +1589,10 @@ runs in the workers; which states were met, the reductions and where the
 walk stops are decided in one process, so a large walk runs a few times
 sooner, and a small one slower, for starting the workers.
 
-`--stats` says, per edge, the most valuations checked first, how many
+`--stats` says, per edge, the most valuations checked first, its place
+among the diagram's edges, from 0 (`[n]`, `index` in the JSON), which
+tells apart edges named alike, as a promoted diagram's `(line 0)` edges
+often are, how many
 values of its fields the walk tried, how many of those it dropped without
 enumerating them because the guard's leading conjuncts rejected the
 fields before them, how many conjuncts of its guard it evaluated, of the
@@ -1606,10 +1609,38 @@ $ csdfbmc printer_retry_formal.json printer_retry_formal_checks.py \
     --evaluator-module "csdfbmc.python_glue printer_retry_formal_checks.py" --stats
 …
 stats per edge, most valuations checked first:
-  printing --> printing : 再試行 (line 24): tried 1896, pruned 0, guard evaluated 1896, guard held 1264, valuations checked 1264, successors 1264
+  [2] printing --> printing : 再試行 (line 24): tried 1896, pruned 0, guard evaluated 1896, guard held 1264, valuations checked 1264, successors 1264
   …
-  idle --> printing : 印刷?枚数 (line 23): tried 2160, pruned 0, guard evaluated 4320, guard held 632, valuations checked 632, successors 632; ranged over their types: ?枚数
+  [1] idle --> printing : 印刷?枚数 (line 23): tried 2160, pruned 0, guard evaluated 4320, guard held 632, valuations checked 632, successors 632; ranged over their types: ?枚数
 ```
+
+After `pruned`, in parentheses, and in the JSON as `pruned_by`, it says
+how many of those each kind of pruning step dropped, the kinds in
+alphabetical order and only those that dropped some; they add up to
+`pruned`:
+
+- `edge`: the edge was dropped as a whole, before its fields range, at a
+  state where no value of them passes a leading conjunct that tests a
+  field against a map of the state: `@at(m[f], s)` when no entry of `m`
+  is an instance at `s`, `f ∈ m` when `m` has none of the values of `f`
+  as keys, `f ∉ m` when it has all of them. A conjunct before it that
+  could fail with an error, or an input function its inputs reading the
+  fields would ask first, keeps the edge. `tried` still counts the whole
+  product of a dropped edge, so the values the walk actually built are
+  `tried` less `edge`; an edge whose fields an input function reading the
+  fields draws counts none, as that function is never asked of it.
+- the kind of the leading conjunct that rejected the fields before
+  them: `at`, `in`, `notin`, `eq`, `ne`, `inputs` or another builtin by
+  its word without `@`, `atom`, `exists`, or `bound` for an equality
+  binding a field to a value outside its type or reading an entry its
+  map has not. It counts every value of the later fields below the values
+  rejected, and, with input functions, the valuations agreeing with them.
+- `drawn`: the values a field drawn from the keys or entries of a map
+  leaves out; the valuations of an input function leave out none of
+  what `tried` counts, which counts the valuations.
+
+A large `edge` or `at` says that most edges cannot move from most states,
+as in a diagram of many instances each at one local state.
 
 `--progress SECONDS` says on stderr, every SECONDS (30 by default; 0 says
 nothing), how far the walk got: the states it met, the frontier (those met

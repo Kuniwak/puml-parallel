@@ -150,14 +150,16 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example, flags ...string) ou
 		EmptyPosts   []json.RawMessage `json:"empty_posts"`
 		LeftOut      []string          `json:"left_out"`
 		Stats        []struct {
-			Edge           string   `json:"edge"`
-			Tried          int      `json:"tried"`
-			Pruned         int      `json:"pruned"`
-			GuardEvaluated int      `json:"guard_evaluated"`
-			GuardHeld      int      `json:"guard_held"`
-			Checked        int      `json:"checked"`
-			Successors     int      `json:"successors"`
-			Ranged         []string `json:"ranged"`
+			Edge           string         `json:"edge"`
+			Index          int            `json:"index"`
+			Tried          int            `json:"tried"`
+			Pruned         int            `json:"pruned"`
+			PrunedBy       map[string]int `json:"pruned_by"`
+			GuardEvaluated int            `json:"guard_evaluated"`
+			GuardHeld      int            `json:"guard_held"`
+			Checked        int            `json:"checked"`
+			Successors     int            `json:"successors"`
+			Ranged         []string       `json:"ranged"`
 		} `json:"stats"`
 	}
 	d := json.NewDecoder(bytes.NewReader(out))
