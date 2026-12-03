@@ -36,6 +36,9 @@ type cached struct {
 // once, and kept.
 func remembered[T any](table *value.Table[T], name *value.Value, values [][]*value.Value, ask func([][]*value.Value) ([]T, error)) ([]T, error) {
 	out := make([]T, len(values))
+	if keptAll(table, name, values, out) {
+		return out, nil
+	}
 	keys := make([]value.State, len(values))
 	var missing [][]*value.Value
 	var missingKeys []value.State
@@ -66,6 +69,21 @@ func remembered[T any](table *value.Table[T], name *value.Value, values [][]*val
 		out[i], _ = table.Get(k)
 	}
 	return out, nil
+}
+
+// keptAll says whether table keeps the answer of each of values, asked
+// under name, putting them in out; the keys it looks up are made in
+// place, none kept.
+func keptAll[T any](table *value.Table[T], name *value.Value, values [][]*value.Value, out []T) bool {
+	var buf [8]*value.Value
+	for i, vs := range values {
+		got, ok := table.Get(append(append(buf[:0], name), vs...))
+		if !ok {
+			return false
+		}
+		out[i] = got
+	}
+	return true
 }
 
 // fnName is the name of the function, by which its answers are kept.
