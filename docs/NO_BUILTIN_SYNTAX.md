@@ -454,8 +454,19 @@ as its reads, nothing determined.
   excluding it, a view named by `at`, …) need a glue providing
   `rendering`, of a programming or a natural language; without one they
   are skipped and csdflint says so.
-- **csdfparse, csdfsvg, csdflayout, csdfsort, csdfslice, csdfinclude**
+- **csdfparse, csdfsvg, csdflayout, csdfsort, csdfinclude**
   read and print atoms as text, never a construct, and take no glue.
+- **Every other tool that reads a construct** lifts the markers of the
+  diagrams it reads before it reads them: csdfcomp, csdfdecorate,
+  csdfevents, csdfimpl, csdflint, csdflivelockfree, csdfrefinement,
+  csdfrepl, csdfreplcmd and csdfrepld, csdfreplweb, csdfslice,
+  csdftracechk and csdftranstable. A diagram recording the language `go`
+  is lifted by the Go glue's table in-process (csdf/bmc/gomarkers); one
+  recording another language by the glue `-evaluator` or
+  `-evaluator-module` names, which the tool refuses to go without, with
+  exit 2, naming the language. A diagram recording no language holds no
+  marker and is read as written. csdflivelockfree and csdfrefinement lift
+  a prover's language through `-prover` or `-prover-module` as well.
 - **csdfpromote `-template`** glosses the constructs of the tree it builds
   from the glue's lifts, by the construct names of the table above, as it
   glosses the builtins today; where a natural-language glue renders the
@@ -524,7 +535,8 @@ it: a major release. It is reached in three steps, each a release:
    starting a conjunct, which the grammar of this step still requires and
    so cannot be rewritten yet. Composing tools warn when started without a
    glue. Results do not change.
-3. **Major.** The parser refuses `@` constructs, naming the csdflint mode;
+3. **Major.** Before the parser changes, every tool that reads a
+   construct lifts markers as Tools says. The parser refuses `@` constructs, naming the csdflint mode;
    `\@` is no longer an escape; composing tools require a glue. A
    construct the parser refuses is a known tool word (`@eq`, `@exists`,
    …) followed by `(` at the head of a conjunct; any other `@` is text.
