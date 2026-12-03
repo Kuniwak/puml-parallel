@@ -55,16 +55,7 @@ func WithLift(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift) e
 		}
 		other = rendering.LiftWith(r)
 	}
-	goLift := rendering.LiftWith(gomarkers.Glue{})
-	lift := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
-		switch {
-		case l == nil:
-			return c, nil
-		case l.Name == gomarkers.Glue{}.Language().Name:
-			return goLift(c, role, l)
-		}
-		return other(c, role, l)
-	}
+	lift := gomarkers.LiftRecorded(other)
 	return renderingExit(f(lift))
 }
 

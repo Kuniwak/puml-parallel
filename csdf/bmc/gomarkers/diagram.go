@@ -93,3 +93,20 @@ func Marked(diagram []byte) ([]byte, error) {
 	}
 	return out, nil
 }
+
+// LiftRecorded reads the markers of a clause f of role in a diagram
+// recording the language recorded: the Go glue's by its table, in-process,
+// any other language's by other. A diagram recording no language holds no
+// marker and is read as written.
+func LiftRecorded(other func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error)) func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+	goLift := rendering.LiftWith(Glue{})
+	return func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+		switch {
+		case recorded == nil:
+			return f, nil
+		case recorded.Name == Glue{}.Language().Name:
+			return goLift(f, role, recorded)
+		}
+		return other(f, role, recorded)
+	}
+}
