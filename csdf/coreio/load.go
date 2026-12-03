@@ -139,8 +139,9 @@ func ReadBytes(raw []byte, lift Lift) (*core.Diagram, error) {
 // (csdf.HoldsDirectives): then it is the expansion csdfpromote
 // prints for it (Expand), each !include resolved by include
 // (ResolveIncludes), with the warnings of the promotion. A diagram without
-// promotion directives reads as ReadBytes reads it, with no warnings.
-func ReadExpandedBytes(raw []byte, include Include) (*core.Diagram, []core.Warning, error) {
+// promotion directives reads as ReadBytes reads it, with no warnings. Each
+// clause's markers are read by lift (Lower).
+func ReadExpandedBytes(raw []byte, include Include, lift Lift) (*core.Diagram, []core.Warning, error) {
 	src, err := pngsrc.Extract(raw)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: reading PlantUML source: %w", err)
@@ -153,7 +154,7 @@ func ReadExpandedBytes(raw []byte, include Include) (*core.Diagram, []core.Warni
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
-	d, warnings, err := ExpandTree(tree, nil, NoLift)
+	d, warnings, err := ExpandTree(tree, nil, lift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}

@@ -62,7 +62,7 @@ func generateDiagram(opts *Options, stderr io.Writer) ([]byte, error) {
 // one, whose !include lines name files under base, writing the warnings of
 // the promotion on stderr.
 func readDiagram(raw []byte, base string, stderr io.Writer) (*core.Diagram, error) {
-	d, warnings, err := coreio.ReadExpandedBytes(raw, coreio.FileIncluder(base))
+	d, warnings, err := coreio.ReadExpandedBytes(raw, coreio.FileIncluder(base), coreio.NoLift)
 	if err != nil {
 		return nil, err
 	}

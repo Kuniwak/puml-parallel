@@ -26,7 +26,7 @@ func ReadDiagram(file string) (string, map[string]string, *core.Diagram, error) 
 		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
 	}
 	includes := map[string]string{}
-	d, _, err := animation.ReadDiagram([]byte(source), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(file)), includes))
+	d, _, err := animation.ReadDiagram([]byte(source), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(file)), includes), coreio.NoLift)
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
 	}

@@ -12,7 +12,7 @@ import (
 func TestSourceOfSaysOnWhichLinesEachStateIsWritten(t *testing.T) {
 	// Setup
 	source := "@startuml\nstate \"Idle\" as idle\nidle : n ; Nat\nstate \"Busy\" as busy\n[*] --> idle\nidle --> busy : go\n@enduml\n"
-	d, _, err := animation.ReadDiagram([]byte(source), coreio.FileIncluder("."))
+	d, _, err := animation.ReadDiagram([]byte(source), coreio.FileIncluder("."), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestSourceOfGivesEachLocalDiagramItsFamilyAndTheLinesOfItsEdges(t *testing.
 		t.Fatal(err)
 	}
 	includes := map[string]string{}
-	d, _, err := animation.ReadDiagram(source, coreio.RecordingIncluder(coreio.FileIncluder("../../examples/promote"), includes))
+	d, _, err := animation.ReadDiagram(source, coreio.RecordingIncluder(coreio.FileIncluder("../../examples/promote"), includes), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

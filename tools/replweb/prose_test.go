@@ -52,7 +52,7 @@ func readTestDiagram(t *testing.T, source string) *core.Diagram {
 	d, _, err := animation.ReadDiagram([]byte(source), func(path string) (string, string, error) {
 		t.Fatalf("no include expected: %s", path)
 		return "", "", nil
-	})
+	}, coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +208,7 @@ func TestProseOfTakesTheExpansionOfAPromotion(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		d, _, err := animation.ReadDiagram(source, coreio.FileIncluder("../../examples/promote"))
+		d, _, err := animation.ReadDiagram(source, coreio.FileIncluder("../../examples/promote"), coreio.NoLift)
 		if err != nil {
 			t.Fatal(err)
 		}
