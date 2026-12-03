@@ -6,6 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
@@ -48,7 +49,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 		inputs := make([]*lint.Input, 0, len(opts.Inputs))
 		for _, input := range opts.Inputs {
-			inputs = append(inputs, lint.NewInput(input.Name, input.Bytes))
+			inputs = append(inputs, lint.NewInput(input.Name, input.Bytes, coreio.NoLift))
 		}
 		findings := lint.RunAll(rules, inputs)
 

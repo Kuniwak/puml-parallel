@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/google/go-cmp/cmp"
 )
@@ -26,7 +27,7 @@ func TestDefaultRulesReportAPostThatLeavesAVariableFree(t *testing.T) {
 	}, "\n")
 
 	// Execute
-	findings := lint.Run(lint.DefaultRules(), lint.NewInput("a.puml", []byte(source)))
+	findings := lint.Run(lint.DefaultRules(), lint.NewInput("a.puml", []byte(source), coreio.NoLift))
 
 	// Assert
 	if !slices.ContainsFunc(findings, func(f lint.Finding) bool {
@@ -119,7 +120,7 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			in := lint.NewInput("a.puml", []byte(testCase.Source))
+			in := lint.NewInput("a.puml", []byte(testCase.Source), coreio.NoLift)
 			if in.ParseErr != nil {
 				t.Fatal(in.ParseErr)
 			}
@@ -174,7 +175,7 @@ func TestPostLeavesVariableFreeRuleSuggestsAPostTheReaderAcceptsAndTheRuleKeepsS
 			"note as channels", "  channel c : Nat", "end note", "@enduml", "",
 		}, "\n")
 	}
-	findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, lint.NewInput("a.puml", []byte(source(""))))
+	findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, lint.NewInput("a.puml", []byte(source("")), coreio.NoLift))
 	if len(findings) != 1 {
 		t.Fatalf("want one finding, got %+v", findings)
 	}
@@ -185,7 +186,7 @@ func TestPostLeavesVariableFreeRuleSuggestsAPostTheReaderAcceptsAndTheRuleKeepsS
 	suggested = strings.TrimSuffix(suggested, "`.")
 
 	// Execute
-	in := lint.NewInput("a.puml", []byte(source(suggested)))
+	in := lint.NewInput("a.puml", []byte(source(suggested)), coreio.NoLift)
 
 	// Assert
 	if in.ParseErr != nil {

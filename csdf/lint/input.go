@@ -21,9 +21,9 @@ type Input struct {
 // NewInput reads .puml text or .png bytes (the embedded PlantUML source is
 // extracted from PNG inputs) as one lint input, its clauses as formulas
 // (coreio.ReadBytes). The file name is what the findings point at; pass "-"
-// for standard input.
-func NewInput(file string, content []byte) *Input {
-	d, err := coreio.ReadBytes(content, coreio.NoLift)
+// for standard input. Each clause's markers are read by lift.
+func NewInput(file string, content []byte, lift coreio.Lift) *Input {
+	d, err := coreio.ReadBytes(content, lift)
 	if err != nil {
 		return &Input{File: file, ParseErr: err}
 	}

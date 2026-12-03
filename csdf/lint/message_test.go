@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 )
 
@@ -30,7 +31,7 @@ func TestMessagesNeedNoQuoting(t *testing.T) {
 	for name, source := range sources {
 		t.Run(name, func(t *testing.T) {
 			// Act
-			findings := lint.Run(lint.DefaultRules(), lint.NewInput("a.puml", []byte(source)))
+			findings := lint.Run(lint.DefaultRules(), lint.NewInput("a.puml", []byte(source), coreio.NoLift))
 
 			// Assert
 			if len(findings) == 0 {
