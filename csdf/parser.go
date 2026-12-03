@@ -39,6 +39,13 @@ type sourceParser struct {
 	// representations are the names the diagram declares by its
 	// CSDF-REPRESENTATIONS line, nil when it declares none.
 	representations []string
+	// probing is whether the parser reads the declaration of
+	// representations alone: the directives of one representation are read
+	// as comments and the segments of a label are not counted.
+	probing bool
+	// declaredAt is the line of the CSDF-REPRESENTATIONS line read, 0 for
+	// none.
+	declaredAt int
 }
 
 // newSourceParser reads the concrete syntax tree of a diagram; its clauses are
@@ -497,7 +504,7 @@ func (p *sourceParser) parseEdgeClauses(line int, seg *SegmentSyntax) error {
 // checkSegments refuses a label written on line with more segments, n, than
 // the diagram declares representations, one when it declares none.
 func (p *sourceParser) checkSegments(line, n int) error {
-	if n <= 1 {
+	if n <= 1 || p.probing {
 		return nil
 	}
 	if p.representations == nil {
@@ -806,6 +813,16 @@ func (p *sourceParser) skipTrivia() error {
 				}
 				continue
 			}
+			if body, ok := p.markerBody(representationsMarker); ok {
+				if err := p.readRepresentations(body); err != nil {
+					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
+				}
+				continue
+			}
+			if p.probing {
+				p.readLineComment()
+				continue
+			}
 			if body, ok := p.markerBody(postModeMarker); ok {
 				if err := p.readPostMode(body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
@@ -822,11 +839,6 @@ func (p *sourceParser) skipTrivia() error {
 				if err := p.readInputs(body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
 				}
-				continue
-			}
-			if body, ok := p.markerBody(representationsMarker); ok {
-				*p.sink = append(*p.sink, &RepresentationsSyntax{Pos: p.here(), Names: strings.Fields(body)})
-				p.skipLine()
 				continue
 			}
 			if body, ok := p.markerBody(unchangedMarker); ok {

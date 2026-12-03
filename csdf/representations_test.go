@@ -253,3 +253,37 @@ func TestSyntaxTreeJSONOfRepresentationsReadsBack(t *testing.T) {
 		t.Errorf("the tree read back differs: %s", bs)
 	}
 }
+
+func TestParseTakesNoDeclarationOutsideTheTreeForOne(t *testing.T) {
+	tests := map[string]string{
+		"in a block comment": "@startuml\n/'\n' CSDF-REPRESENTATIONS ja python\n'/\nstate \"S\" as s\n[*] --> s\n@enduml\n",
+		"in a note":          "@startuml\nnote as n\n' CSDF-REPRESENTATIONS ja python\nassume x\nend note\nstate \"S\" as s\n[*] --> s\n@enduml\n",
+	}
+	for name, source := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			tree, err := Parse("", source)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if Representations(tree) != nil {
+				t.Errorf("want no representations, got %v", Representations(tree))
+			}
+		})
+	}
+}
+
+func TestParseRepresentationsReadsADeclarationInAStateBlock(t *testing.T) {
+	// Execute
+	tree, err := ParseRepresentations("", "@startuml\nstate \"S\" as s {\n' CSDF-REPRESENTATIONS ja python\n}\n[*] --> s : a \\n b\n@enduml\n")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{"ja", "python"}, Representations(tree)); diff != "" {
+		t.Error(diff)
+	}
+}

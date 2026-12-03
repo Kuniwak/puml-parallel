@@ -39,12 +39,31 @@ func ParseRepresentations(path, source string) (*SyntaxTree, error) {
 // Representations is the names tree declares by its CSDF-REPRESENTATIONS
 // line, nil when it declares none.
 func Representations(tree *SyntaxTree) []string {
-	for _, e := range tree.Body {
-		if r, ok := e.(*RepresentationsSyntax); ok {
-			return r.Names
-		}
+	if r := declaration(tree); r != nil {
+		return r.Names
 	}
 	return nil
+}
+
+// declaration is the CSDF-REPRESENTATIONS line of tree, nil when none.
+func declaration(tree *SyntaxTree) *RepresentationsSyntax {
+	var found *RepresentationsSyntax
+	_ = Walk(tree.Body, func(e Element) error {
+		if r, ok := e.(*RepresentationsSyntax); ok && found == nil {
+			found = r
+		}
+		return nil
+	})
+	return found
+}
+
+// declarationLine is the line of the CSDF-REPRESENTATIONS line of tree, 0
+// when none.
+func declarationLine(tree *SyntaxTree) int {
+	if r := declaration(tree); r != nil {
+		return r.Line
+	}
+	return 0
 }
 
 // RepresentationsRefusal is the refusal of a diagram declaring
@@ -90,36 +109,29 @@ func Walk(body []Element, f func(Element) error) error {
 	return nil
 }
 
-// declaredRepresentations reads the CSDF-REPRESENTATIONS line of source,
-// outside CSDF-IGNORE regions: the names it declares and its line, nil and
-// 0 when there is none.
-func declaredRepresentations(source string) ([]string, int, error) {
-	var names []string
-	at := 0
-	for i, l := range strings.Split(BlankIgnoreRegions(source), "\n") {
-		body, ok := markerBodyOf(l, representationsMarker)
-		if !ok {
-			continue
-		}
-		line := i + 1
-		if at != 0 {
-			return nil, 0, &ParseError{Line: line, err: fmt.Errorf("the %s at line %d: the diagram declares its representations at line %d already", representationsMarker, line, at)}
-		}
-		fields := strings.Fields(body)
-		if len(fields) < 2 {
-			return nil, 0, &ParseError{Line: line, err: fmt.Errorf("the %s line at line %d: expected two names at least, not %q", representationsMarker, line, strings.TrimSpace(body))}
-		}
-		for j, n := range fields {
-			if err := ident.CheckName(n); err != nil {
-				return nil, 0, &ParseError{Line: line, err: fmt.Errorf("the %s line at line %d: %w", representationsMarker, line, err)}
-			}
-			if slices.Contains(fields[:j], n) {
-				return nil, 0, &ParseError{Line: line, err: fmt.Errorf("the %s line at line %d declares %s twice", representationsMarker, line, n)}
-			}
-		}
-		names, at = fields, line
+// readRepresentations reads body, the rest of a CSDF-REPRESENTATIONS line
+// at the current position, and consumes the line.
+func (p *sourceParser) readRepresentations(body string) error {
+	at := p.here()
+	if p.declaredAt != 0 {
+		return &ParseError{Line: at.Line, err: fmt.Errorf("the %s at line %d: the diagram declares its representations at line %d already", representationsMarker, at.Line, p.declaredAt)}
 	}
-	return names, at, nil
+	names := strings.Fields(body)
+	if len(names) < 2 {
+		return &ParseError{Line: at.Line, err: fmt.Errorf("the %s line at line %d: expected two names at least, not %q", representationsMarker, at.Line, strings.TrimSpace(body))}
+	}
+	for i, n := range names {
+		if err := ident.CheckName(n); err != nil {
+			return &ParseError{Line: at.Line, err: fmt.Errorf("the %s line at line %d: %w", representationsMarker, at.Line, err)}
+		}
+		if slices.Contains(names[:i], n) {
+			return &ParseError{Line: at.Line, err: fmt.Errorf("the %s line at line %d declares %s twice", representationsMarker, at.Line, n)}
+		}
+	}
+	p.declaredAt = at.Line
+	*p.sink = append(*p.sink, &RepresentationsSyntax{Pos: at, Names: names})
+	p.skipLine()
+	return nil
 }
 
 // directiveOf splits body, the rest of a line of a directive of one

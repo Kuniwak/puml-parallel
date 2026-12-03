@@ -64,16 +64,35 @@ func Parse(path, source string) (*SyntaxTree, error) {
 
 // parseSource reads source as Parse does, a diagram declaring
 // representations too when representations.
+//
+// The representations a diagram declares decide how its labels and
+// directives read, and its declaration may come after them, so source is
+// read twice: first for the declaration alone, the directives read as
+// comments and the segments not counted, then for the rest.
 func parseSource(path, source string, representations bool) (*SyntaxTree, error) {
-	names, line, err := declaredRepresentations(source)
+	probe := newSourceParser(source)
+	probe.probing = true
+	declared, err := runParser(probe)
 	if err != nil {
 		return nil, err
 	}
+	names := Representations(declared)
 	if names != nil && !representations {
-		return nil, RepresentationsRefusal(line)
+		return nil, RepresentationsRefusal(declarationLine(declared))
 	}
 	p := newSourceParser(source)
 	p.representations = names
+	tree, err := runParser(p)
+	if err != nil {
+		return nil, err
+	}
+	tree.Path = path
+	return tree, nil
+}
+
+// runParser reads the tree p reads, its failure a *ParseError tagged with
+// the position p stopped at unless it already says where it is.
+func runParser(p *sourceParser) (*SyntaxTree, error) {
 	tree, err := p.parse()
 	if err != nil {
 		var tagged *ParseError
@@ -82,7 +101,6 @@ func parseSource(path, source string, representations bool) (*SyntaxTree, error)
 		}
 		return nil, &ParseError{Line: p.line, Col: p.col, err: err}
 	}
-	tree.Path = path
 	return tree, nil
 }
 
