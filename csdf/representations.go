@@ -55,23 +55,15 @@ func RepresentationsRefusal(line int) error {
 // CheckOneRepresentation refuses tree when it declares representations or
 // an edge of it holds more than one segment, as Parse refuses its source.
 func CheckOneRepresentation(tree *SyntaxTree) error {
-	var err error
-	walkElements(tree.Body, func(e Element) {
-		if err != nil {
-			return
+	return Walk(tree.Body, func(e Element) error {
+		if r, ok := e.(*RepresentationsSyntax); ok {
+			return RepresentationsRefusal(r.Line)
 		}
-		switch e := e.(type) {
-		case *RepresentationsSyntax:
-			err = RepresentationsRefusal(e.Line)
-		case *StartEdgeSyntax:
-			err = oneSegment(e.Line, e.Segments)
-		case *EdgeSyntax:
-			err = oneSegment(e.Line, e.Segments)
-		case *EndEdgeSyntax:
-			err = oneSegment(e.Line, e.Segments)
+		if l, ok := labelOf(e); ok {
+			return oneSegment(l.Line, l.Segments)
 		}
+		return nil
 	})
-	return err
 }
 
 func oneSegment(line int, segments []SegmentSyntax) error {
@@ -81,14 +73,20 @@ func oneSegment(line int, segments []SegmentSyntax) error {
 	return nil
 }
 
-// walkElements calls f on each element of body, those in state blocks too.
-func walkElements(body []Element, f func(Element)) {
+// Walk calls f on each element of body, those in state blocks too, in the
+// order written, and stops at the first error f returns.
+func Walk(body []Element, f func(Element) error) error {
 	for _, e := range body {
-		f(e)
+		if err := f(e); err != nil {
+			return err
+		}
 		if s, ok := e.(*StateSyntax); ok {
-			walkElements(s.Body, f)
+			if err := Walk(s.Body, f); err != nil {
+				return err
+			}
 		}
 	}
+	return nil
 }
 
 // declaredRepresentations reads the CSDF-REPRESENTATIONS line of source,
@@ -159,47 +157,36 @@ func checkRepresentations(tree *SyntaxTree) error {
 	languages := map[string]int{}
 	modeLines := map[string]int{}
 	inputs := map[[2]string]int{}
-	var err error
-	walkElements(tree.Body, func(e Element) {
-		if err != nil {
-			return
-		}
+	err := Walk(tree.Body, func(e Element) error {
 		switch e := e.(type) {
 		case *PostModeSyntax:
 			if at, ok := modeLines[e.Representation]; ok {
-				err = &ParseError{Line: e.Line, err: fmt.Errorf("the CSDF-POST-MODE at line %d: the representation %s records its post mode at line %d already", e.Line, e.Representation, at)}
+				return &ParseError{Line: e.Line, err: fmt.Errorf("the CSDF-POST-MODE at line %d: the representation %s records its post mode at line %d already", e.Line, e.Representation, at)}
 			}
 			modes[e.Representation], modeLines[e.Representation] = e.Mode, e.Line
 		case *LanguageSyntax:
 			if at, ok := languages[e.Representation]; ok {
-				err = &ParseError{Line: e.Line, err: fmt.Errorf("the CSDF-LANGUAGE at line %d: the representation %s records its language at line %d already", e.Line, e.Representation, at)}
+				return &ParseError{Line: e.Line, err: fmt.Errorf("the CSDF-LANGUAGE at line %d: the representation %s records its language at line %d already", e.Line, e.Representation, at)}
 			}
 			languages[e.Representation] = e.Line
 		case *InputsSyntax:
 			key := [2]string{e.Representation, e.Channel}
 			if at, ok := inputs[key]; ok {
-				err = &ParseError{Line: e.Line, err: fmt.Errorf("the CSDF-INPUTS of %s at line %d: the channel %s has one in the representation %s at line %d already", e.Channel, e.Line, e.Channel, e.Representation, at)}
+				return &ParseError{Line: e.Line, err: fmt.Errorf("the CSDF-INPUTS of %s at line %d: the channel %s has one in the representation %s at line %d already", e.Channel, e.Line, e.Channel, e.Representation, at)}
 			}
 			inputs[key] = e.Line
 		}
+		return nil
 	})
 	if err != nil {
 		return err
 	}
-	walkElements(tree.Body, func(e Element) {
-		if err != nil {
-			return
+	return Walk(tree.Body, func(e Element) error {
+		if l, ok := labelOf(e); ok {
+			return checkConjuncts(l.Edge, l.Line, names, modes, l.Segments)
 		}
-		switch e := e.(type) {
-		case *StartEdgeSyntax:
-			err = checkConjuncts("[*] --> "+e.Dst, e.Line, names, modes, e.Segments)
-		case *EdgeSyntax:
-			err = checkConjuncts(e.Src+" --> "+e.Dst, e.Line, names, modes, e.Segments)
-		case *EndEdgeSyntax:
-			err = checkConjuncts(e.Src+" --> [*]", e.Line, names, modes, e.Segments)
-		}
+		return nil
 	})
-	return err
 }
 
 // checkConjuncts refuses the segments of the edge named edge at line when

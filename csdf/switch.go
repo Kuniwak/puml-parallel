@@ -32,23 +32,20 @@ func Switch(path, source, name string) (string, error) {
 		return "", fmt.Errorf("the diagram declares no representation %s (%s)", name, strings.Join(names, ", "))
 	}
 	lines := strings.Split(source, "\n")
-	walkElements(tree.Body, func(e Element) {
-		if err != nil {
-			return
-		}
+	err = Walk(tree.Body, func(e Element) error {
 		at := e.Position().Line - 1
-		switch e := e.(type) {
+		switch e.(type) {
 		case *RepresentationsSyntax:
 			lines[at] = ""
 		case *PostModeSyntax, *LanguageSyntax, *InputsSyntax, *CommentSyntax:
 			lines[at] = switchDirective(lines[at], name)
-		case *StartEdgeSyntax:
-			lines[at], err = switchLabel(lines[at], "[*] --> "+e.Dst, e.Line, e.Segments, index, name, false)
-		case *EdgeSyntax:
-			lines[at], err = switchLabel(lines[at], e.Src+" --> "+e.Dst, e.Line, e.Segments, index, name, true)
-		case *EndEdgeSyntax:
-			lines[at], err = switchLabel(lines[at], e.Src+" --> [*]", e.Line, e.Segments, index, name, false)
 		}
+		if l, ok := labelOf(e); ok {
+			var err error
+			lines[at], err = switchLabel(lines[at], l.Edge, l.Line, l.Segments, index, name, l.HasEvent)
+			return err
+		}
+		return nil
 	})
 	if err != nil {
 		return "", err

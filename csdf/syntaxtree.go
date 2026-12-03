@@ -185,6 +185,29 @@ func firstPost(segments []SegmentSyntax) *ClauseSyntax {
 	return segments[0].Post
 }
 
+// label is the label of an edge of any kind: the edge it is of, as Edge
+// names it, the line it is written on, and its segments; HasEvent is
+// whether the edge has an event, which a start or an end edge has not.
+type label struct {
+	Edge     string
+	Line     int
+	Segments []SegmentSyntax
+	HasEvent bool
+}
+
+// labelOf is the label of e when e is an edge, a start edge or an end edge.
+func labelOf(e Element) (label, bool) {
+	switch e := e.(type) {
+	case *StartEdgeSyntax:
+		return label{Edge: "[*] --> " + e.Dst, Line: e.Line, Segments: e.Segments}, true
+	case *EdgeSyntax:
+		return label{Edge: e.Src + " --> " + e.Dst, Line: e.Line, Segments: e.Segments, HasEvent: true}, true
+	case *EndEdgeSyntax:
+		return label{Edge: e.Src + " --> [*]", Line: e.Line, Segments: e.Segments}, true
+	}
+	return label{}, false
+}
+
 // StartEdgeSyntax is "[*] --> Dst", and ": Post" if written, a segment per
 // representation; Segments is empty when no post is written.
 type StartEdgeSyntax struct {

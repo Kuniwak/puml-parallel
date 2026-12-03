@@ -72,16 +72,14 @@ func TestParseReadsTheSegmentsOfALabel(t *testing.T) {
 				t.Fatal(err)
 			}
 			var got []SegmentSyntax
-			walkElements(tree.Body, func(e Element) {
-				switch e := e.(type) {
-				case *StartEdgeSyntax:
-					got = e.Segments
-				case *EdgeSyntax:
-					got = e.Segments
-				case *EndEdgeSyntax:
-					got = e.Segments
+			if err := Walk(tree.Body, func(e Element) error {
+				if l, ok := labelOf(e); ok {
+					got = l.Segments
 				}
-			})
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
 			texts := func(ss []SegmentSyntax) []SegmentSyntax {
 				out := []SegmentSyntax{}
 				for _, s := range ss {
