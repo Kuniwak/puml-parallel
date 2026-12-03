@@ -1,7 +1,6 @@
 package explore_test
 
 import (
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -25,44 +24,24 @@ const wideChecks = "csdf/bmc/explore/testdata/wide/wide_checks.py"
 // of what a walk of it tries is pruned, as in a large promoted diagram.
 func wideDiagram(t testing.TB, locals, dead int) []byte {
 	t.Helper()
-	free := func(name string) map[string]any { return map[string]any{"kind": "free", "name": name} }
-	primed := func(name string) map[string]any { return map[string]any{"kind": "free", "name": name, "primed": true} }
-	entry := func(m map[string]any) map[string]any {
-		return map[string]any{"kind": "index", "map": m, "key": free("k")}
-	}
-	count := func(m map[string]any) map[string]any {
-		return map[string]any{"kind": "field", "name": "n", "of": entry(m)}
-	}
-	at := func(m map[string]any, s string) map[string]any {
-		return map[string]any{"kind": "builtin", "op": "at", "state": s, "args": []any{entry(m)}}
-	}
-	atom := func(function string, holes []int, primed []bool, pieces []string, args ...any) map[string]any {
-		return map[string]any{"kind": "atom", "function": function, "holes": holes, "primed": primed, "pieces": pieces, "text": pieces, "args": args}
-	}
+	count := func(m map[string]any) map[string]any { return fieldOf(m, "n") }
 	inputs := func(function string) map[string]any {
 		return map[string]any{"kind": "builtin", "op": "inputs", "function": function, "inputs": 1, "args": []any{count(free("cs")), free("x")}}
 	}
-	frame := map[string]any{"kind": "builtin", "op": "frame", "args": []any{primed("cs"), free("cs"), free("k")}}
 	local := func(i int) string { return fmt.Sprintf("s%d", i) }
-	kx := []any{map[string]any{"dir": "?", "name": "k"}, map[string]any{"dir": "?", "name": "x"}}
-	kxy := append(slices.Clone(kx), map[string]any{"dir": "?", "name": "y"})
-	channels := map[string]any{"make": []string{"K"}}
-	edges := []any{map[string]any{
-		"src": "running", "dst": "running", "channel": "make", "fields": []any{map[string]any{"dir": "?", "name": "k"}}, "label": "make?k", "line": 0,
-		"guard": []any{map[string]any{"kind": "builtin", "op": "notin", "args": []any{free("k"), free("cs")}}},
-		"post":  []any{frame, at(primed("cs"), local(0)), atom("$_0 == 0", []int{0}, []bool{true}, []string{"", " == 0"}, count(primed("cs")))},
-	}}
-	stateVars := map[string]any{"none": []any{}}
-	states := []string{"none"}
+	channels := map[string]any{}
+	var edges []any
+	stateVars := map[string]any{}
+	var states []string
 	for i := range locals {
 		states = append(states, local(i))
 		stateVars[local(i)] = []any{map[string]any{"name": "n", "type": "N"}}
 		step := fmt.Sprintf("step%d", i)
 		channels[step] = []string{"K", "X"}
 		edges = append(edges, map[string]any{
-			"src": "running", "dst": "running", "channel": step, "fields": kx, "label": step + "?k?x", "line": 0,
+			"src": "running", "dst": "running", "channel": step, "fields": received("k", "x"), "label": step + "?k?x", "line": 0,
 			"guard": []any{at(free("cs"), local(i)), inputs("Next")},
-			"post":  []any{frame, at(primed("cs"), local((i+1)%locals)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), free("x"))},
+			"post":  []any{framed, at(primed("cs"), local((i+1)%locals)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), free("x"))},
 		})
 		for j := range dead {
 			name := fmt.Sprintf("dead%d_%d", i, j)
@@ -80,24 +59,13 @@ func wideDiagram(t testing.TB, locals, dead int) []byte {
 				guard = []any{at(free("cs"), local(i)), atom("$_0 > $_1 + 9", []int{0, 1}, []bool{false, false}, []string{"", " > ", " + 9"}, free("x"), count(free("cs")))}
 			}
 			edges = append(edges, map[string]any{
-				"src": "running", "dst": "running", "channel": name, "fields": kxy, "label": name + "?k?x?y", "line": 0, "guard": guard,
-				"post": []any{frame, at(primed("cs"), local(i)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), count(free("cs")))},
+				"src": "running", "dst": "running", "channel": name, "fields": received("k", "x", "y"), "label": name + "?k?x?y", "line": 0, "guard": guard,
+				"post": []any{framed, at(primed("cs"), local(i)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), count(free("cs")))},
 			})
 		}
 	}
-	d := map[string]any{
-		"version": 3, "name": "wide", "states": []string{"running"}, "labels": map[string]any{},
-		"vars":     map[string]any{"running": []any{map[string]any{"name": "cs", "type": "K ⇸ Cell"}}},
-		"channels": channels, "init": "running", "init_line": 0,
-		"init_post": []any{map[string]any{"kind": "builtin", "op": "empty", "args": []any{primed("cs")}}},
-		"edges":     edges, "ends": []any{}, "assumes": []any{},
-		"families": []any{map[string]any{"map": "cs", "key": "k", "key_type": "K", "init": "none", "states": states, "vars": stateVars}},
-	}
-	b, err := json.Marshal(d)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return b
+	makes := makeEdge(atom("$_0 == 0", []int{0}, []bool{true}, []string{"", " == 0"}, count(primed("cs"))))
+	return promotedDiagram(t, "wide", states, stateVars, channels, makes, edges...)
 }
 
 func TestRunWalksTheWideDiagramAsCsdfbmcWalksIt(t *testing.T) {

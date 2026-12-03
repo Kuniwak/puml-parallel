@@ -1,7 +1,6 @@
 package explore_test
 
 import (
-	"encoding/json"
 	"fmt"
 	"testing"
 
@@ -20,73 +19,39 @@ const busyChecks = "csdf/bmc/explore/testdata/busy/busy_checks.py"
 // much.
 func busyDiagram(t testing.TB, locals int) []byte {
 	t.Helper()
-	free := func(name string) map[string]any { return map[string]any{"kind": "free", "name": name} }
-	primed := func(name string) map[string]any { return map[string]any{"kind": "free", "name": name, "primed": true} }
-	entry := func(m map[string]any) map[string]any {
-		return map[string]any{"kind": "index", "map": m, "key": free("k")}
-	}
-	field := func(m map[string]any, f string) map[string]any {
-		return map[string]any{"kind": "field", "name": f, "of": entry(m)}
-	}
-	at := func(m map[string]any, s string) map[string]any {
-		return map[string]any{"kind": "builtin", "op": "at", "state": s, "args": []any{entry(m)}}
-	}
 	eq := func(a, b any) map[string]any {
-		return map[string]any{"kind": "atom", "function": "$_0 == $_1", "holes": []int{0, 1}, "primed": []bool{true, false},
-			"pieces": []string{"", " == ", ""}, "text": []string{"", " == ", ""}, "args": []any{a, b}}
+		return atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, a, b)
 	}
-	zero := func(a any) map[string]any {
-		return map[string]any{"kind": "atom", "function": "$_0 == 0", "holes": []int{0}, "primed": []bool{true},
-			"pieces": []string{"", " == 0"}, "text": []string{"", " == 0"}, "args": []any{a}}
-	}
-	frame := map[string]any{"kind": "builtin", "op": "frame", "args": []any{primed("cs"), free("cs"), free("k")}}
+	zero := func(a any) map[string]any { return atom("$_0 == 0", []int{0}, []bool{true}, []string{"", " == 0"}, a) }
 	local := func(i int) string { return fmt.Sprintf("s%d", i) }
 	fields := []string{"a", "b", "c", "d"}
-	makePost := []any{frame, at(primed("cs"), local(0))}
+	var makePost []any
 	for _, f := range fields {
-		makePost = append(makePost, zero(field(primed("cs"), f)))
+		makePost = append(makePost, zero(fieldOf(primed("cs"), f)))
 	}
-	channels := map[string]any{"make": []string{"K"}}
-	edges := []any{map[string]any{
-		"src": "running", "dst": "running", "channel": "make", "fields": []any{map[string]any{"dir": "?", "name": "k"}}, "label": "make?k", "line": 0,
-		"guard": []any{map[string]any{"kind": "builtin", "op": "notin", "args": []any{free("k"), free("cs")}}},
-		"post":  makePost,
-	}}
 	var vars []any
 	for _, f := range fields {
 		vars = append(vars, map[string]any{"name": f, "type": "N"})
 	}
-	stateVars := map[string]any{"none": []any{}}
-	states := []string{"none"}
+	channels := map[string]any{}
+	stateVars := map[string]any{}
+	var states []string
+	var edges []any
 	for i := range locals {
 		states = append(states, local(i))
 		stateVars[local(i)] = vars
 		step := fmt.Sprintf("step%d", i)
 		channels[step] = []string{"K", "X", "X"}
-		pairs := map[string]any{"kind": "builtin", "op": "inputs", "function": "Pairs", "inputs": 1, "args": []any{field(free("cs"), "a"), free("x"), free("y")}}
+		pairs := map[string]any{"kind": "builtin", "op": "inputs", "function": "Pairs", "inputs": 1, "args": []any{fieldOf(free("cs"), "a"), free("x"), free("y")}}
 		edges = append(edges, map[string]any{
-			"src": "running", "dst": "running", "channel": step,
-			"fields": []any{map[string]any{"dir": "?", "name": "k"}, map[string]any{"dir": "?", "name": "x"}, map[string]any{"dir": "?", "name": "y"}},
-			"label":  step + "?k?x?y", "line": 0,
+			"src": "running", "dst": "running", "channel": step, "fields": received("k", "x", "y"), "label": step + "?k?x?y", "line": 0,
 			"guard": []any{at(free("cs"), local(i)), pairs},
-			"post": []any{frame, at(primed("cs"), local((i+1)%locals)),
-				eq(field(primed("cs"), "a"), free("x")), eq(field(primed("cs"), "b"), free("y")),
-				eq(field(primed("cs"), "c"), field(free("cs"), "c")), eq(field(primed("cs"), "d"), field(free("cs"), "d"))},
+			"post": []any{framed, at(primed("cs"), local((i+1)%locals)),
+				eq(fieldOf(primed("cs"), "a"), free("x")), eq(fieldOf(primed("cs"), "b"), free("y")),
+				eq(fieldOf(primed("cs"), "c"), fieldOf(free("cs"), "c")), eq(fieldOf(primed("cs"), "d"), fieldOf(free("cs"), "d"))},
 		})
 	}
-	d := map[string]any{
-		"version": 3, "name": "busy", "states": []string{"running"}, "labels": map[string]any{},
-		"vars":     map[string]any{"running": []any{map[string]any{"name": "cs", "type": "K ⇸ Cell"}}},
-		"channels": channels, "init": "running", "init_line": 0,
-		"init_post": []any{map[string]any{"kind": "builtin", "op": "empty", "args": []any{primed("cs")}}},
-		"edges":     edges, "ends": []any{}, "assumes": []any{},
-		"families": []any{map[string]any{"map": "cs", "key": "k", "key_type": "K", "init": "none", "states": states, "vars": stateVars}},
-	}
-	b, err := json.Marshal(d)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return b
+	return promotedDiagram(t, "busy", states, stateVars, channels, makeEdge(makePost...), edges...)
 }
 
 // BenchmarkRunBusy walks the busy diagram up to 3000 states: most of
