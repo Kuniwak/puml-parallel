@@ -165,3 +165,21 @@ func TestNewMainFuncVersion(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+func TestNewMainFuncPrintsTheRepresentationsOfADiagram(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+	spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s0\n[*] --> s0 : a \\n b\n@enduml\n"))
+
+	// Execute
+	exitStatus := cmdFunc(nil, spy.New())
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+	}
+	if !strings.Contains(spy.Stdout.String(), `{"kind":"representations","line":2,"col":1,"names":["ja","python"]}`) {
+		t.Errorf("want the representations, got %s", spy.Stdout.String())
+	}
+}
