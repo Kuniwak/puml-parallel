@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/decorate"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -29,7 +30,12 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("csdfdecoratecmd.NewMainFunc: reading PlantUML source: %w", err)
 		}
-		out, err := decorated(source, opts.Dir, opts.Includes, opts.Words)
+		var out string
+		err = tools.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
+			var err error
+			out, err = decorated(source, opts.Dir, opts.Includes, opts.Words, lift)
+			return err
+		})
 		if err != nil {
 			return fmt.Errorf("csdfdecoratecmd.NewMainFunc: %w", err)
 		}
@@ -42,30 +48,49 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // dir: a plain diagram's every edge, a promoted one's edges it writes
 // itself. With includes, a promoted diagram's local diagrams are written
 // there decorated too, each at the path its !include writes, and the
-// !include reads it there.
-func decorated(source, dir, includes string, w decorate.Words) (string, error) {
+// !include reads it there. The clauses are printed as written, and the
+// variables an edge empties or keeps read from them lifted by lift.
+func decorated(source, dir, includes string, w decorate.Words, lift coreio.Lift) (string, error) {
 	tree, err := csdf.Parse("", source)
 	if err != nil {
 		return "", err
 	}
 	if !csdf.HoldsDirectives(tree.Body) {
-		d, err := coreio.Read(source)
+		d, err := coreio.Lower(tree, coreio.NoLift)
 		if err != nil {
 			return "", err
 		}
-		return decorate.Decorate(source, d, d, w)
+		lifted, err := coreio.Lower(tree, lift)
+		if err != nil {
+			return "", err
+		}
+		return decorate.Decorate(source, d, lifted, w)
 	}
 	include := coreio.FileIncluder(dir)
-	p, err := coreio.ReadPromotion(source, include)
+	resolved, err := coreio.ResolveIncludes(tree, include)
 	if err != nil {
 		return "", err
 	}
-	written := &core.Diagram{Init: p.Init, InitPost: p.InitPost, InitLine: startLine(tree.Body), Edges: p.Edges, Vars: p.Vars}
-	out, err := decorate.Decorate(source, written, written, w)
+	writtenOf := func(lift coreio.Lift) (*core.Diagram, error) {
+		p, err := coreio.ReadPromotionTree(resolved, lift)
+		if err != nil {
+			return nil, err
+		}
+		return &core.Diagram{Init: p.Init, InitPost: p.InitPost, InitLine: startLine(tree.Body), Edges: p.Edges, Vars: p.Vars}, nil
+	}
+	written, err := writtenOf(coreio.NoLift)
+	if err != nil {
+		return "", err
+	}
+	lifted, err := writtenOf(lift)
+	if err != nil {
+		return "", err
+	}
+	out, err := decorate.Decorate(source, written, lifted, w)
 	if err != nil || includes == "" {
 		return out, err
 	}
-	return decorateIncludes(out, tree.Body, include, includes, w)
+	return decorateIncludes(out, tree.Body, include, includes, w, lift)
 }
 
 // startLine is the line of the start edge among body, or 0.
@@ -81,7 +106,7 @@ func startLine(body []csdf.Element) int {
 // decorateIncludes writes the file each !include of body names, read by
 // include and decorated, under dir at the path the !include writes, and is
 // out with each such !include reading it there.
-func decorateIncludes(out string, body []csdf.Element, include coreio.Include, dir string, w decorate.Words) (string, error) {
+func decorateIncludes(out string, body []csdf.Element, include coreio.Include, dir string, w decorate.Words, lift coreio.Lift) (string, error) {
 	dir, err := filepath.Abs(dir)
 	if err != nil {
 		return "", err
@@ -93,7 +118,7 @@ func decorateIncludes(out string, body []csdf.Element, include coreio.Include, d
 		if err != nil {
 			return "", fmt.Errorf("line %d: %w", p.Line, err)
 		}
-		local, err := decorated(src, filepath.Dir(read), "", w)
+		local, err := decorated(src, filepath.Dir(read), "", w, lift)
 		if err != nil {
 			return "", fmt.Errorf("%s: %w", path, err)
 		}
