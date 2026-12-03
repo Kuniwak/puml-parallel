@@ -53,6 +53,7 @@ type level struct {
 // shape; and what draws levels from a map.
 type plan struct {
 	levels   []level
+	fixed    []levelFn // the levels as fixedLevels gives them; nil until asked
 	steps    []step
 	inside   int
 	rest     []formula
@@ -709,10 +710,6 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		}
 	}
 	levels := make([]levelFn, len(p.levels))
-	for d, l := range p.levels {
-		vs := l.values
-		levels[d] = func([]*value.Value) ([]*value.Value, error) { return vs, nil }
-	}
 	if p.keyed != nil {
 		drawn, err := pl.keyedLevels(sid, vars, p, p.keyed)
 		if err != nil {
@@ -735,6 +732,23 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			return 0, err
 		}
 		for d, l := range drawn {
+			levels[d] = l
+		}
+	}
+	if (len(p.given) == 0 || len(p.reads) > 0) && p.dead(vars) {
+		// No input function was asked: one valuation, or none of a
+		// function asked per value of the fields it reads.
+		n := 1
+		if len(p.given) > 0 {
+			n = 0
+		}
+		if obs.counts() {
+			obs.pruned(PrunedEdge, p.size()*n)
+		}
+		return n, nil
+	}
+	for d, l := range p.fixedLevels() {
+		if levels[d] == nil {
 			levels[d] = l
 		}
 	}
@@ -778,6 +792,19 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		return yield(p.params(pl.m.stateBefore(sid, vars, len(p.received)), prefixed{p, prefix}, bound))
 	})
 	return valuations(), err
+}
+
+// fixedLevels are the levels of p, each giving its values whatever the
+// prefix, made once.
+func (p *plan) fixedLevels() []levelFn {
+	if p.fixed == nil {
+		p.fixed = make([]levelFn, len(p.levels))
+		for d, l := range p.levels {
+			vs := l.values
+			p.fixed[d] = func([]*value.Value) ([]*value.Value, error) { return vs, nil }
+		}
+	}
+	return p.fixed
 }
 
 // stepsHold says whether steps of e's guard hold of the state sid holding
