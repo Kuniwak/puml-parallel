@@ -1,10 +1,12 @@
 No builtin syntax
 =================
 
-Status: decided (2026-12-02). This is a design record. Step 2 is
-implemented: every tool warns of each `@` construct and `\@` escape it
-reads (csdf.DeprecatedUses), the composing tools warn when started without
-a glue, and `csdflint -rewrite` is the rewrite mode (csdf/rewrite). Step 1 is
+Status: decided (2026-12-02). This is a design record. Step 3 is
+implemented: the parser refuses the `@` constructs, naming `csdflint
+-rewrite`, which alone reads the grammar of step 2 (csdf.ParseStep2) and
+writes them as markers, every `\@` as `@`; the composing tools, csdfcomp
+among them, require a glue; and every tool that reads a construct lifts
+markers as Tools says. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
 csdfbmc/python_markers.py) and its marker package, and csdfbmc reading

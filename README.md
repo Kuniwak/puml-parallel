@@ -55,7 +55,7 @@ $ csdfparallel (-evaluator-go | -evaluator CMD | -evaluator-module MODULE) [--sy
   it meets is substituted into the holes of that side's clauses
   (see [SYNTAX.md](./docs/SYNTAX.md)). Two sides sending one field
   synchronise only where the two values are equal: `c!y ‖ c!z` is `c!y` with the
-  guard `@eq(y, z)`.
+  guard `@eq(y, z)`, written as the glue's marker.
 
 ### Examples
 ```console
@@ -605,31 +605,34 @@ other that the guard may not hold again.
 person wrote: the expansion of a promotion is one state with many self-loops by
 construction, so linting the output of `csdfpromote` says only that.
 
-### Rewriting the `@` syntax
+### Constructs and the `@` syntax
 
-The tools' own clause syntax, the builtins (`@eq`, `@at`, `@frame`, …),
-`@exists` and the escape `\@`, is deprecated: a later major release refuses
-it, and a clause is then written in a glue's language alone, each construct
-as the glue's marker (`docs/NO_BUILTIN_SYNTAX.md`). Until then every tool
-reads it as before, with the same results and exit statuses, and warns on
-standard error once per construct a run reads, naming the file and the line.
-`csdfparallel`, `csdfhide` and `csdfpromote` warn too when started without a
-glue, which that release requires.
+A construct the tools read, such as an equality, a membership, a frame of a
+map or an ∃, is written in a diagram as an atom a glue spells, its marker,
+and the diagram records the glue's language by `' CSDF-LANGUAGE NAME
+VERSION` (`docs/NO_BUILTIN_SYNTAX.md`). This README names the constructs by
+the notation of that record's table: `@eq(a, b)`, `@in(k, m)`, `@at(m[k],
+S)`, `@frame(m', m, k)`, `@exists(x : T) (…)` and so on. The Go glue's
+marker of `@eq(n', 0)` is `csdfbuiltin.Eq($n', csdfbuiltin.Int(0))`; the
+Python glue's is `csdfbuiltin.eq($n', 0)`.
 
-`csdflint -rewrite` prints its one input with every `@` construct spelled
-through the glue `-evaluator` or `-evaluator-module` names, and the line
-`' CSDF-LANGUAGE NAME VERSION` of the glue added after `@startuml`; an `@`
-escaped mid-atom is written unescaped. The rest of the file is printed as
-written, and a rewrite of a rewrite is itself. A diagram recording a marker
-version the glue still reads (its hello's `reads`) is written in the version
-it renders. Atoms the glue does not read stay atoms, but a construct holding
-one, such as an `@exists` whose body is a sentence, is carried only by a glue
-of that language, and csdflint exits 2 naming it; so it does for a diagram
-recording another language.
+A diagram that writes a construct in the `@` notation itself, a tool word
+after `@` and `(` at the head of a conjunct, is refused by every tool,
+naming `csdflint -rewrite`. `csdflint -rewrite` prints its one input with
+every such construct spelled through the glue `-evaluator-go`, `-evaluator`
+or `-evaluator-module` names, and the line `' CSDF-LANGUAGE NAME VERSION`
+of the glue added after `@startuml`; every escape `\@` is written `@`. The
+rest of the file is printed as written, and a rewrite of a rewrite is
+itself. A diagram recording a marker version the glue still reads (its
+hello's `reads`) is written in the version it renders. Atoms the glue does
+not read stay atoms, but a construct holding one, such as an ∃ whose body
+is a sentence, is carried only by a glue of that language, and csdflint
+exits 2 naming it; so it does for a diagram recording another language.
 
 ```console
-$ csdflint -rewrite -evaluator-module csdfbmc.python_glue examples/bmc/printer_formal.puml
-$ csdflint -rewrite -evaluator-module "csdfbmc.nl_glue ja" examples/promote/RECEIPTS.expanded.puml
+$ csdflint -rewrite -evaluator-go old.puml
+$ csdflint -rewrite -evaluator-module csdfbmc.python_glue old.puml
+$ csdflint -rewrite -evaluator-module "csdfbmc.nl_glue ja" old.puml
 ```
 
 ## Livelock freedom

@@ -155,7 +155,7 @@ using such a name is refused, the error naming the reserved word or the
 leading digit. A digit may still follow the first character (`s0`, `item2`).
 A diagram read from JSON is held to the same rule. Type names (in a
 variable's `varType`, a channel declaration, a `<<promote>>` title or an
-`@exists`) are not names and are only identifiers.
+∃ a glue spells) are not names and are only identifiers.
 
 Every state variable has a type, declared on its line after `;`, and one
 type in the whole diagram: two lines declaring one variable of two types
@@ -165,7 +165,7 @@ type `K ⇸ V` (or `K ->> V`), a partial map from `K` to `V`, which nests to
 the right (`K ⇸ L ⇸ V` is `K ⇸ (L ⇸ V)`). `any` says nothing of the
 variable's values: a prover quantifies over it without a type guard, and
 csdfbmc refuses to enumerate it, so it works only where a clause gives the
-value (`@eq(n', 0)`). docs/CLAUSE_DESIGN.md gives the meaning.
+value (`$n' == 0`). docs/CLAUSE_DESIGN.md gives the meaning.
 
 The types of an event's fields are declared per channel, in a floating
 note of `channel` lines: `channel put : ID.Count` declares the channel
@@ -177,7 +177,7 @@ carries; a channel without fields may be left undeclared. A field received
 (`c?x`) is of its position's type; a state variable sent (`c!y`) is of the
 type of its position, unless that type is `any`. `tau` is internal and
 never declared. Composition refuses a channel its two sides declare apart,
-and hiding binds a hidden field by its declared type (`@exists(x : T)`).
+and hiding binds a hidden field by its declared type, in an ∃ the glue spells.
 A note holds either one `assume` line or `channel` lines, not both. A trace's event
 (`csdftracechk`) may carry values where a diagram's names fields, so its
 fields may start with a digit, and two of them may carry the same value
@@ -195,16 +195,21 @@ a note at a side of the diagram (`note bottom`) and an anchored note
 (`note left of s`) still go in a `CSDF-IGNORE` region.
 
 A `guard` or a `post` is a *clause*: a conjunction of conjuncts joined by
-` ∧ ` (U+2227 with one space on each side), each a builtin such as `@eq(a, b)`
-or an atom, text with holes, written in whatever language its reader takes
-(natural language, or a formal language a `csdfbmc` glue reads). Its syntax
+` ∧ ` (U+2227 with one space on each side), each an atom, text with holes,
+written in whatever language its reader takes (natural language, or a formal
+language a `csdfbmc` glue reads). A construct the tools read, such as an
+equality or an ∃, is an atom a glue spells as its marker
+([NO_BUILTIN_SYNTAX.md](./NO_BUILTIN_SYNTAX.md)): the diagram records that
+glue's language by `' CSDF-LANGUAGE NAME VERSION`. Its syntax
 is in [Clauses](#clauses) below. A `guard` or `post` that is omitted has no
 conjunct, and holds. The structure of a diagram reads a clause up to the `;`
 or the end of the line that ends it; `\;` writes a `;` inside one.
 
-The clause syntax of earlier releases is refused: `@opaque` and the renaming
-`@[from := to] clause` are unknown tool words. A clause not formalised yet is
-an atom whose holes are what it reads (README, bounded model checking).
+At the head of a conjunct, `@` followed by a tool word of earlier releases
+(`eq`, `ne`, `in`, `notin`, `update`, `frame`, `at`, `empty`, `exists`,
+`inputs`) and `(` is refused, naming `csdflint -rewrite`, which writes it as
+a glue's marker; any other `@` is text. A clause not formalised yet is an
+atom whose holes are what it reads (README, bounded model checking).
 
 The following symbols are ABNF core rules:
 
@@ -314,17 +319,7 @@ follows `docs/CLAUSE_DESIGN.md`: every tool reads guards and posts by it.
 
 ```abnf
 clause   = [conjunct *(" ∧ " conjunct)]
-conjunct = builtin / exists / atom
-builtin  = "@eq(" term ", " term ")"        ; equal
-         / "@ne(" term ", " term ")"        ; differ
-         / "@in(" term ", " term ")"        ; key in the domain of a map
-         / "@notin(" term ", " term ")"     ; key not in the domain of a map
-         / "@update(" term ", " term ", " term ", " term ")"  ; after, before, key, value
-         / "@frame(" term ", " term *(", " term) ")"          ; after, before, keys
-         / "@at(" term 1*(", " id) ")"      ; instance at one of the views of its local diagram
-         / "@empty(" term ")"               ; a map without entries
-exists   = "@exists(" name " : " type ") (" clause ")"
-type     = <a type, as a state variable declares it: a name, any, or K ⇸ V>
+conjunct = atom                             ; not "@" tool word "(" (see above)
 atom     = 1*(text / "$" holeName ["'"] / "${" term "}")
 term     = literal
          / name ["'"] *("[" term "]" / "." name) ["'"]
@@ -354,7 +349,7 @@ holeName = (unicode_letter / "_") *(unicode_letter / unicode_digit / "_")
   and `[1][0]` are refused. A literal may be a key (`m["k"]`), an argument
   (`f(1)`) or a hole (`${[1, 2]}`).
 - `true`, `false` and `null` are reserved, and a name does not start with a
-  digit, so `@eq(n', 0)` compares `n` with the integer 0. A clause using one
+  digit, so `${0}` is the integer 0. A clause using one
   as a variable, a field, a function or a bound name is refused.
 - A free name must be bound: before the step a state variable of the source
   or a field of the event, after it (primed) a state variable of the target.
@@ -378,30 +373,30 @@ holeName = (unicode_letter / "_") *(unicode_letter / unicode_digit / "_")
   that its own reading of the hole does not run into the text. `${x}` and
   `$x` are the same hole.
 - `$` not followed by a letter, `_` or `{` is text, so `$100` is text.
-- A builtin is a whole conjunct. Text that starts with `@` is written `\@`.
-- `@exists(v : T) (…)` binds `v`, ranging over the type `T`, in its body; the innermost binder of a name
-  wins, and a bound variable has no value after the step. Authors write it
-  for a choice the system makes nondeterministically, `@exists(x : T)
-  (@eq(n', x))` letting `n` take any value of `T`; tools write it when hiding
-  binds a field or promotion chains two moves. Inside a body, parentheses in
-  text nest unless escaped.
+- A text starting a conjunct with `@`, a tool word and `(` is written with
+  `\(` for that parenthesis, as the tools print it.
+- An ∃ (the `exists` marker of a glue) binds a name, ranging over a type,
+  in its body; the innermost binder of a name wins, and a bound variable has
+  no value after the step. Authors write it for a choice the system makes
+  nondeterministically, letting a variable take any value of the type; tools
+  write it when hiding binds a field or promotion chains two moves.
 - The name an author binds is a name (not a reserved word, not starting
   with a digit), apart from every name the clause could otherwise read: a
   state variable of the source or the target, a field of the event, an ID of
   a sync, an environment function a clause of the diagram applies (in a
 global diagram, every variable of any mode), and the
-  name of an enclosing `@exists`, which it would shadow. A binder taking one
+  name of an enclosing ∃, which it would shadow. A binder taking one
   is refused, so no name is read as two things. A tool's binder is held to
   none of this: its name is only a hint, chosen apart when printed.
   csdfbmc enumerates the bound variable over the values `TYPES` gives `T`,
   and refuses `T = any`, which has none to enumerate.
 - A clause that reads an entry a map does not have, `m[x]` with `x` not in
   the domain of `m`, is false.
-- In text, `\` before one of `$ ∧ ; @ \ ( )` is that character, and before
-  anything else is itself.
-- A variable bound by `@exists` is a de Bruijn index inside the tools. The
+- In text, `\` before one of `$ ∧ ; \ ( )` is that character, and before
+  anything else, `@` among them, is itself.
+- A variable bound by an ∃ is a de Bruijn index inside the tools. The
   tools print it with the name the tool that made it gave (its hint), unless
-  that name is free in the clause or bound by an enclosing `@exists`; then
+  that name is free in the clause or bound by an enclosing ∃; then
   with the least `name2`, `name3`, … that is neither (`name_2` after a name
   ending in a digit). A hint that is no identifier is an error, never
   replaced.
@@ -420,7 +415,7 @@ Diagrams of formulas (draft)
 A diagram whose clauses are in the syntax above has the structure of the
 grammar at the top of this document: states, their variables, a start edge,
 edges and one end edge. Each guard and post is a clause. A clause written by
-an author may hold `@exists`, binding names apart from the diagram's
+an author may hold an ∃, binding names apart from the diagram's
 (`coreio.ReadAuthored`); one written by a tool is read without that check
 (`coreio.Read`). The types of the variables and the channel notes are
 read as above, and what they leave out or contradict is refused.
@@ -471,7 +466,7 @@ end note
 - A local diagram's `CSDF-OBSERVE` lines declare what the clauses of the
   global diagram may read of its instances (docs/PROMOTION.md,
   Observations); a local diagram with none observes a view of each
-  state, named after it, and every variable. `@at` names declared views,
+  state, named after it, and every variable. The `at` construct names declared views,
   `m[k].x` a declared variable, and `m[k]` is read only when every
   variable of the local diagram is declared.
 - `CSDF-IGNORE` regions, `'` comments and preprocessor lines such as
@@ -500,7 +495,7 @@ end note
   out. It has no `!` field and no primed read in its guard, and it is not on
   a channel that a generated edge of the global diagram carries. There is
   no end edge.
-- The post of the global start edge says `@empty(m')` of maps, which start
+- The post of the global start edge says the `empty` construct of maps, which start
   empty anyway, and gives the start mode's controller variables their
   values; any other post is refused.
 - A floating `assume` note is carried into the expansion; an anchored one is
@@ -623,8 +618,8 @@ a `kind` and its `offset` into `text`, in code points:
 |:----------|:---------------------------|:--------------------------------------------------------------------------|
 | `atom`    | `parts`                    | Text and holes; a part is `{"kind": "text", "text"}` or a `hole`.          |
 | `hole`    | `braced`, `term`           | `$name` or `$name'` (`braced` false), or `${term}`.                        |
-| `exists`  | `name`, `type`, `body`     | `@exists(name : type) (body)`, the name and type as written.               |
-| `builtin` | `op`, `args`, `states`, `function`, `inputs` | `@op(args, states)`; for `@inputs(function | inputs | fields)`, `function`, and `inputs` how many of `args`, from the first, are its inputs. |
+| `exists`  | `name`, `type`, `body`     | In a tree of the grammar of step 2 (NO_BUILTIN_SYNTAX.md) only: `@exists(name : type) (body)`, the name and type as written. |
+| `builtin` | `op`, `args`, `states`, `function`, `inputs` | In a tree of the grammar of step 2 only: `@op(args, states)`; for `@inputs(function | inputs | fields)`, `function`, and `inputs` how many of `args`, from the first, are its inputs. |
 | `var`     | `name`, `primed`           | A variable by the name written, primed when a prime follows the name.     |
 | `lit`     | `text`                     | A literal as written.                                                     |
 | `index`   | `map`, `key`               | `map[key]`.                                                               |
