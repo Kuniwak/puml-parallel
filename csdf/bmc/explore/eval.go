@@ -196,6 +196,23 @@ func (ev *evaluator) holdsOne(f formula, s scope) (bool, error) {
 	case *atom:
 		ts = f.args
 	case builtin:
+		if f.op != clause.OpInputs && f.op != clause.OpFrame {
+			// A builtin but @inputs and @frame keeps none of its arguments:
+			// they are made in place.
+			var buf [8]*value.Value
+			args := buf[:0]
+			for _, t := range f.args {
+				v, err := ev.value(t, s)
+				if errors.Is(err, errMissing) {
+					return false, nil
+				}
+				if err != nil {
+					return false, err
+				}
+				args = append(args, v)
+			}
+			return holdsInPlace(f, args)
+		}
 		ts = f.args
 	}
 	args, err := ev.values(ts, s)
@@ -230,6 +247,18 @@ func (ev *evaluator) inputsHold(b builtin, args []*value.Value) (bool, error) {
 }
 
 func holdsBuiltin(b builtin, args []*value.Value) (bool, error) {
+	if b.op == clause.OpFrame {
+		if err := isMap(b, args[0], args[1]); err != nil {
+			return false, err
+		}
+		return framed(args[0], args[1], args[2:]), nil
+	}
+	return holdsInPlace(b, args)
+}
+
+// holdsInPlace says whether the builtin b, neither @inputs nor @frame,
+// holds of args, which it keeps none of.
+func holdsInPlace(b builtin, args []*value.Value) (bool, error) {
 	switch b.op {
 	case clause.OpEq:
 		return value.Equal(args[0], args[1]), nil
@@ -251,11 +280,6 @@ func holdsBuiltin(b builtin, args []*value.Value) (bool, error) {
 			return false, err
 		}
 		return value.Equal(args[0], args[1].Set(args[2], args[3])), nil
-	case clause.OpFrame:
-		if err := isMap(b, args[0], args[1]); err != nil {
-			return false, err
-		}
-		return framed(args[0], args[1], args[2:]), nil
 	case clause.OpAt:
 		if args[0].Kind() != value.KindRec {
 			return false, fmt.Errorf("@at of %v, which is not an instance", args[0])
