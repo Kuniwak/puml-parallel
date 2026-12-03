@@ -603,13 +603,15 @@ is the list of elements. Each element has a `kind`:
 | `language`   | `representation`, `body_col`, `name`, `version` | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
 | `state`      | `id`, `label`, `stereotype`, `body`      | `state "label" as id`, with `<<stereotype>>` if written, and `body`, the elements of its `{ … }` block, if it has one. |
 | `state_var`  | `state`, `name`, `type`                  | `state : name ; type`; `type` is left out when not written.                                              |
-| `start_edge` | `dst`, `segments`                        | `[*] --> dst : post \n post …`; `segments` is its posts, in the order written, `[]` when none is written. |
-| `edge`       | `src`, `dst`, `event`, `segments`        | `src --> dst : event ; guard ; post \n ; guard ; post …`; `segments` is its segments, each `{"line", "col", "guard", "post"}`, in the order written, `[]` when no clause is written. |
-| `end_edge`   | `src`, `segments`                        | `src --> [*] : guard \n guard …`; `segments` is its guards, in the order written, `[]` when none is written. |
+| `start_edge` | `end_line`, `dst`, `segments`            | `[*] --> dst : post \n post …`; `segments` is its posts, in the order written, `[]` when none is written. |
+| `edge`       | `src`, `dst`, `event`, `segments`, `end_line` | `src --> dst : event ; guard ; post \n ; guard ; post …`; `segments` is its segments, each `{"line", "col", "guard", "post"}`, in the order written, `[]` when no clause is written. |
+| `end_edge`   | `end_line`, `src`, `segments`            | `src --> [*] : guard \n guard …`; `segments` is its guards, in the order written, `[]` when none is written. |
 | `note`       | `id`, or `side` and `of`, `lines`        | `note as id`, `note side` (with no `of`), or `note side of of`, and its lines up to `end note`, blank ones left out and line comments among them where written. |
 
 An `event` is `{"line", "col", "text", "channel", "fields"}`, each field
-`{"dir": "?" | "!", "name"}`. The `representation` of an `inputs`,
+`{"dir": "?" | "!", "name"}`. The `end_line` of an edge is the line it
+ends on: its own, unless a block comment in its label continues onto later
+lines. The `representation` of an `inputs`,
 `post_mode`, `language`, `unchanged` or `copies` is the representation the
 line names, `""` when it names none, and its `body_col` the column its body
 starts at, after the representation. A `guard` or `post` is `null` when it is not

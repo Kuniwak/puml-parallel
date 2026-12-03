@@ -148,7 +148,8 @@ representation, which declares none.
   name; one naming another representation, and the
   `CSDF-REPRESENTATIONS` line, are left blank.
 - Every other line, comment and blank line is printed as written, so a
-  line keeps its number.
+  line keeps its number; a label a block comment continues onto later
+  lines is printed on as many lines, those it no longer needs left blank.
 
 An edge with clauses missing `NAME` is refused, naming the edge: a clause
 an author did not write is not taken to hold, and an author who means that

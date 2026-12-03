@@ -89,7 +89,7 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 		"a column counted in code points": {
 			source: "@startuml\n状態 --> 状態 : E\n@enduml\n",
 			want: []Element{
-				&EdgeSyntax{Pos: Pos{2, 1}, Src: "状態", Dst: "状態", Event: EventSyntax{Pos: Pos{2, 13}, Text: "E", Channel: "E"}},
+				&EdgeSyntax{Pos: Pos{2, 1}, Src: "状態", Dst: "状態", Event: EventSyntax{Pos: Pos{2, 13}, Text: "E", Channel: "E"}, EndLine: 2},
 			},
 		},
 	}

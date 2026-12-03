@@ -83,7 +83,7 @@ keeps every element in the order written, each with its `line` and `col`
 
 ```console
 $ csdfparse examples/valid/skip.puml
-{"kind":"csdf-syntax-tree","version":2,"path":"examples/valid/skip.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"s0","label":"SKIP"},{"kind":"start_edge","line":5,"col":1,"dst":"s0","segments":[]},{"kind":"end_edge","line":6,"col":1,"src":"s0","segments":[]}]}
+{"kind":"csdf-syntax-tree","version":2,"path":"examples/valid/skip.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"s0","label":"SKIP"},{"kind":"start_edge","line":5,"col":1,"end_line":5,"dst":"s0","segments":[]},{"kind":"end_edge","line":6,"col":1,"end_line":6,"src":"s0","segments":[]}]}
 ```
 
 `csdfinclude` resolves the `!include` lines of that tree and prints the tree

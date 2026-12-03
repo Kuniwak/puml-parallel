@@ -85,7 +85,7 @@ func TestSwitchRefuses(t *testing.T) {
 		"an edge with clauses missing the representation": {
 			source:  "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n[*] --> s : n は 0\n@enduml\n",
 			name:    "python",
-			wantErr: "line 4: the edge [*] --> s writes no clause in the representation python",
+			wantErr: "csdf.Switch: the edge [*] --> s at line 4 writes no clause in the representation python",
 		},
 	}
 	for name, tt := range tests {
@@ -119,6 +119,32 @@ func TestSwitchPrintsEachRepresentationOfTheExampleAsADiagram(t *testing.T) {
 			}
 			if _, err := Parse("", got); err != nil {
 				t.Errorf("the output does not parse: %v\n%s", err, got)
+			}
+		})
+	}
+}
+
+func TestSwitchBlanksTheLinesALabelContinuesOnto(t *testing.T) {
+	// Setup
+	source := "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n[*] --> s : a /' x\ny '/ \\n b /' z\nw '/\ns --> [*]\n@enduml\n"
+	tests := map[string]string{
+		"ja":     "@startuml\n\nstate \"S\" as s\n[*] --> s : a /' x\ny '/\n\ns --> [*]\n@enduml\n",
+		"python": "@startuml\n\nstate \"S\" as s\n[*] --> s : b /' z\nw '/\n\ns --> [*]\n@enduml\n",
+	}
+	for name, want := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := Switch("", source, name)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
+			}
+			if _, err := Parse("", got); err != nil {
+				t.Errorf("the output does not parse: %v", err)
 			}
 		})
 	}

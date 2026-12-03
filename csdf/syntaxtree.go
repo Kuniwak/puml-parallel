@@ -130,9 +130,9 @@ type CopiesSyntax struct {
 type InputsSyntax struct {
 	Pos
 	Directive
-	Channel        string
-	Function       string
-	Positions      []int
+	Channel   string
+	Function  string
+	Positions []int
 }
 
 // PostModeSyntax is a CSDF-POST-MODE line: the post mode Mode a tool
@@ -140,7 +140,7 @@ type InputsSyntax struct {
 type PostModeSyntax struct {
 	Pos
 	Directive
-	Mode           string
+	Mode string
 }
 
 // LanguageSyntax is a CSDF-LANGUAGE line: the language Name of the glue
@@ -149,8 +149,8 @@ type PostModeSyntax struct {
 type LanguageSyntax struct {
 	Pos
 	Directive
-	Name           string
-	Version        string
+	Name    string
+	Version string
 }
 
 // StateSyntax is state "Label" as ID, with its stereotype <<Stereotype>>
@@ -227,6 +227,7 @@ func firstPost(segments []SegmentSyntax) *ClauseSyntax {
 type label struct {
 	Edge     string
 	Line     int
+	EndLine  int
 	Segments []SegmentSyntax
 	HasEvent bool
 }
@@ -235,11 +236,11 @@ type label struct {
 func labelOf(e Element) (label, bool) {
 	switch e := e.(type) {
 	case *StartEdgeSyntax:
-		return label{Edge: "[*] --> " + e.Dst, Line: e.Line, Segments: e.Segments}, true
+		return label{Edge: "[*] --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
 	case *EdgeSyntax:
-		return label{Edge: e.Src + " --> " + e.Dst, Line: e.Line, Segments: e.Segments, HasEvent: true}, true
+		return label{Edge: e.Src + " --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
 	case *EndEdgeSyntax:
-		return label{Edge: e.Src + " --> [*]", Line: e.Line, Segments: e.Segments}, true
+		return label{Edge: e.Src + " --> [*]", Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
 	}
 	return label{}, false
 }
@@ -250,6 +251,9 @@ type StartEdgeSyntax struct {
 	Pos
 	Dst      string
 	Segments []SegmentSyntax
+	// EndLine is the line the edge ends on: its own, unless a block
+	// comment in its label continues onto later lines.
+	EndLine int
 }
 
 // Post is the post of the first segment, nil when none is written.
@@ -264,6 +268,9 @@ type EdgeSyntax struct {
 	Dst      string
 	Event    EventSyntax
 	Segments []SegmentSyntax
+	// EndLine is the line the edge ends on: its own, unless a block
+	// comment in its label continues onto later lines.
+	EndLine int
 }
 
 // Guard is the guard of the first segment, nil when none is written.
@@ -278,6 +285,9 @@ type EndEdgeSyntax struct {
 	Pos
 	Src      string
 	Segments []SegmentSyntax
+	// EndLine is the line the edge ends on: its own, unless a block
+	// comment in its label continues onto later lines.
+	EndLine int
 }
 
 // Guard is the guard of the first segment, nil when none is written.
@@ -555,9 +565,10 @@ func (e *StartEdgeSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
+		EndLine  int             `json:"end_line"`
 		Dst      string          `json:"dst"`
 		Segments []*ClauseSyntax `json:"segments"`
-	}{"start_edge", e.Pos, e.Dst, clausesOf(e.Segments, func(s SegmentSyntax) *ClauseSyntax { return s.Post })})
+	}{"start_edge", e.Pos, e.EndLine, e.Dst, clausesOf(e.Segments, func(s SegmentSyntax) *ClauseSyntax { return s.Post })})
 }
 
 func (e *EdgeSyntax) MarshalJSON() ([]byte, error) {
@@ -568,16 +579,18 @@ func (e *EdgeSyntax) MarshalJSON() ([]byte, error) {
 		Dst      string          `json:"dst"`
 		Event    EventSyntax     `json:"event"`
 		Segments []SegmentSyntax `json:"segments"`
-	}{"edge", e.Pos, e.Src, e.Dst, e.Event, nonNil(e.Segments)})
+		EndLine  int             `json:"end_line"`
+	}{"edge", e.Pos, e.Src, e.Dst, e.Event, nonNil(e.Segments), e.EndLine})
 }
 
 func (e *EndEdgeSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
+		EndLine  int             `json:"end_line"`
 		Src      string          `json:"src"`
 		Segments []*ClauseSyntax `json:"segments"`
-	}{"end_edge", e.Pos, e.Src, clausesOf(e.Segments, func(s SegmentSyntax) *ClauseSyntax { return s.Guard })})
+	}{"end_edge", e.Pos, e.EndLine, e.Src, clausesOf(e.Segments, func(s SegmentSyntax) *ClauseSyntax { return s.Guard })})
 }
 
 func (s SegmentSyntax) MarshalJSON() ([]byte, error) {

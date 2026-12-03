@@ -395,6 +395,7 @@ func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
 		}
 	}
 
+	edge.EndLine = p.line
 	if !p.expectNewlines() {
 		return nil, fmt.Errorf("csdf.Parser.parseStartEdge: expected newline after start edge declaration at line %d, col %d", p.line, p.col)
 	}
@@ -469,6 +470,7 @@ func (p *sourceParser) parseEdge() (*EdgeSyntax, error) {
 		}
 	}
 
+	edge.EndLine = p.line
 	if !p.expectNewlines() {
 		return nil, fmt.Errorf("csdf.Parser.parseEdge: expected newline after edge declaration at line %d, col %d", p.line, p.col)
 	}
@@ -1420,6 +1422,7 @@ func (p *sourceParser) parseEndEdge() (*EndEdgeSyntax, error) {
 		}
 	}
 
+	edge.EndLine = p.line
 	if !p.expectNewlines() {
 		return nil, fmt.Errorf("csdf.Parser.parseEndEdge: expected newline after end edge declaration at line %d, col %d", p.line, p.col)
 	}

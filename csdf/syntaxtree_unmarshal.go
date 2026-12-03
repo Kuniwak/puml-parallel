@@ -60,6 +60,7 @@ type rawElement struct {
 	Names      []string           `json:"names"`
 	Repr       string             `json:"representation"`
 	BodyCol    int                `json:"body_col"`
+	EndLine    int                `json:"end_line"`
 	Side       string             `json:"side"`
 	Of         string             `json:"of"`
 	Fields     []string           `json:"fields"`
@@ -163,7 +164,7 @@ func (r *rawElement) element() (Element, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &StartEdgeSyntax{Pos: r.Pos, Dst: r.Dst, Segments: segments}, nil
+		return &StartEdgeSyntax{Pos: r.Pos, Dst: r.Dst, Segments: segments, EndLine: r.EndLine}, nil
 	case "edge":
 		e, err := eventOf(r.Event)
 		if err != nil {
@@ -173,13 +174,13 @@ func (r *rawElement) element() (Element, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &EdgeSyntax{Pos: r.Pos, Src: r.Src, Dst: r.Dst, Event: e, Segments: segments}, nil
+		return &EdgeSyntax{Pos: r.Pos, Src: r.Src, Dst: r.Dst, Event: e, Segments: segments, EndLine: r.EndLine}, nil
 	case "end_edge":
 		segments, err := clauseSegmentsOf(r.Segments, func(s *SegmentSyntax, c *ClauseSyntax) { s.Guard = c })
 		if err != nil {
 			return nil, err
 		}
-		return &EndEdgeSyntax{Pos: r.Pos, Src: r.Src, Segments: segments}, nil
+		return &EndEdgeSyntax{Pos: r.Pos, Src: r.Src, Segments: segments, EndLine: r.EndLine}, nil
 	case "note":
 		var raws []json.RawMessage
 		if err := json.Unmarshal(r.Lines, &raws); err != nil {

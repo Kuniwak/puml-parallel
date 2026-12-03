@@ -37,9 +37,7 @@ func Switch(path, source, name string) (string, error) {
 			lines[at] = switchDirective(lines[at], e, name)
 		}
 		if l, ok := labelOf(e); ok {
-			var err error
-			lines[at], err = switchLabel(lines[at], l.Edge, l.Line, l.Segments, index, name, l.HasEvent)
-			return err
+			return switchLabel(lines, l, index, name)
 		}
 		return nil
 	})
@@ -58,45 +56,55 @@ func switchDirective(line string, d directiveElement, name string) string {
 	return line[:byteAt(line, d.Position().Col)] + "' " + d.marker() + " " + line[byteAt(line, d.directiveOf().BodyCol):]
 }
 
-// switchLabel is line, the edge named edge written on the line numbered
-// lineNo, its label holding segments, with the segment at index alone; an
-// edge has an event, which the first segment's text holds and every
-// segment shares. An edge with clauses missing the segment, of the
-// representation name, is refused.
-func switchLabel(line, edge string, lineNo int, segments []SegmentSyntax, index int, name string, hasEvent bool) (string, error) {
-	if len(segments) == 0 {
-		return line, nil
+// switchLabel writes into lines, those of the source, the label l with its
+// segment at index alone, on as many lines as l is written on, blanking
+// those it no longer needs. An edge with clauses missing the segment, of
+// the representation name, is refused.
+func switchLabel(lines []string, l label, index int, name string) error {
+	if len(l.Segments) == 0 {
+		return nil
 	}
-	if index >= len(segments) {
-		return "", &ParseError{Line: lineNo, err: fmt.Errorf("line %d: the edge %s writes no clause in the representation %s", lineNo, edge, name)}
+	if index >= len(l.Segments) {
+		return &ParseError{Line: l.Line, err: fmt.Errorf("csdf.Switch: the edge %s at line %d writes no clause in the representation %s", l.Edge, l.Line, name)}
 	}
-	line, cr := strings.CutSuffix(line, "\r")
-	starts := make([]int, len(segments))
-	for i, s := range segments {
-		starts[i] = byteAt(line, s.Col)
+	written := lines[l.Line-1 : l.EndLine]
+	last, cr := strings.CutSuffix(written[len(written)-1], "\r")
+	text := strings.Join(append(slices.Clone(written[:len(written)-1]), last), "\n")
+	offset := func(p Pos) int {
+		o := 0
+		for _, w := range written[:p.Line-l.Line] {
+			o += len(w) + 1
+		}
+		return o + byteAt(written[p.Line-l.Line], p.Col)
 	}
-	end := len(line)
-	if index+1 < len(segments) {
-		end = starts[index+1]
+	start := offset(l.Segments[index].Pos)
+	if index > 0 {
+		start += len(segmentSeparator)
 	}
-	head := strings.TrimRight(line[:starts[0]], " \t")
-	var body string
-	if index == 0 {
-		body = strings.TrimSpace(line[starts[0]:end])
-	} else {
-		body = strings.TrimSpace(line[starts[index]+len(segmentSeparator) : end])
+	end := len(text)
+	if index+1 < len(l.Segments) {
+		end = offset(l.Segments[index+1].Pos)
 	}
+	head := strings.TrimRight(text[:offset(l.Segments[0].Pos)], " \t")
+	body := strings.TrimSpace(text[start:end])
 	out := head
 	switch {
 	case body != "":
 		out = head + " " + body
-	case !hasEvent:
+	case !l.HasEvent:
 		out = strings.TrimRight(strings.TrimSuffix(head, ":"), " \t")
 	}
 	if cr {
 		out += "\r"
 	}
-	return out, nil
+	outLines := strings.Split(out, "\n")
+	for i := range written {
+		written[i] = ""
+		if i < len(outLines) {
+			written[i] = outLines[i]
+		}
+	}
+	return nil
 }
 
 // byteAt is the byte offset in line of the column col, counted in code

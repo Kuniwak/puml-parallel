@@ -37,7 +37,7 @@ func TestNewMainFuncRefusesAnEdgeMissingTheRepresentation(t *testing.T) {
 	exitStatus := cmdFunc([]string{"-representation", "python"}, spy.New())
 
 	// Assert
-	if exitStatus == 0 || !strings.Contains(spy.Stderr.String(), "the edge [*] --> s writes no clause in the representation python") {
+	if exitStatus == 0 || !strings.Contains(spy.Stderr.String(), "the edge [*] --> s at line 4 writes no clause in the representation python") {
 		t.Errorf("want a refusal, got %d: %s", exitStatus, spy.Stderr.String())
 	}
 }
