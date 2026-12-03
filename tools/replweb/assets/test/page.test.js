@@ -351,7 +351,7 @@ test("a closed group the user opens has its transitions asked of before the othe
 });
 
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
-  args: ["-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
+  args: ["-evaluator-module", "csdfbmc.python_glue", "-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
 }];
 
 test("the clauses of the prose version are shown, the formal ones folded under them", async () => {

@@ -1,7 +1,8 @@
 @startuml
+' CSDF-LANGUAGE go 1
 state "b" as b
 b : m ; Job
-[*] --> b : @eq(m', 0)
+[*] --> b : csdfbuiltin.Eq($m', csdfbuiltin.Int(0))
 b --> b : start!m
 note as channels
   channel start : Job

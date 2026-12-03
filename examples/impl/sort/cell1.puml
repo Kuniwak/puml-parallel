@@ -1,4 +1,5 @@
 @startuml Cell1
+' CSDF-LANGUAGE go 1
 ' A cell of a sorting pipeline: it keeps the largest number it is given and
 ' passes every other one on, so that the k-th cell keeps the k-th largest.
 ' Once flushed, it says the number it keeps, flushes the next cell, and
@@ -14,11 +15,11 @@ saying : v ; Nat
 state "flushing" as flushing
 state "done" as done
 [*] --> empty
-empty --> keeping : s1?x ; ; @eq(v', x)
-keeping --> passing : s1?x ; $x > $v ; @eq(v', x) ∧ @eq(y', v)
-keeping --> passing : s1?x ; $x <= $v ; @eq(v', v) ∧ @eq(y', x)
-passing --> keeping : s2!y ; ; @eq(v', v)
-keeping --> saying : f1 ; ; @eq(v', v)
+empty --> keeping : s1?x ; ; csdfbuiltin.Eq($v', $x)
+keeping --> passing : s1?x ; $x > $v ; csdfbuiltin.Eq($v', $x) ∧ csdfbuiltin.Eq($y', $v)
+keeping --> passing : s1?x ; $x <= $v ; csdfbuiltin.Eq($v', $v) ∧ csdfbuiltin.Eq($y', $x)
+passing --> keeping : s2!y ; ; csdfbuiltin.Eq($v', $v)
+keeping --> saying : f1 ; ; csdfbuiltin.Eq($v', $v)
 saying --> flushing : out!v
 empty --> flushing : f1
 flushing --> done : f2

@@ -14,8 +14,7 @@ import (
 )
 
 // withMarkers are the example's diagram with its builtins spelled as the
-// Go glue's markers, by name: spelled by gomarkers.Marked, and written so
-// by hand (examples/bmc/markers).
+// Go glue's markers, by name: spelled by gomarkers.Marked.
 func withMarkers(t *testing.T) map[string]string {
 	t.Helper()
 	data, err := os.ReadFile(exampleDiagram)
@@ -30,7 +29,7 @@ func withMarkers(t *testing.T) map[string]string {
 	if err := os.WriteFile(path, marked, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	return map[string]string{"marked": path, "written with markers": "../../../examples/bmc/markers/printer_retry_go.json"}
+	return map[string]string{"marked": path}
 }
 
 // executableOf is the executable of the example's definitions and checks

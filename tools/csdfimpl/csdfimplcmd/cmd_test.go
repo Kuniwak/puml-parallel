@@ -75,7 +75,7 @@ func TestMainRefuses(t *testing.T) {
 		},
 		"a clause it translates no program of, saying its line": {
 			args: []string{"-lang", "go", "testdata/member.puml"},
-			want: "line 5: the conjunct @in(id, members') is not translated yet",
+			want: "line 6: the conjunct @in(id, members') is not translated yet",
 		},
 	}
 	for name, c := range cases {

@@ -27,15 +27,12 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 		json, puml string
 		glue       []string
 	}{
-		"printer":                  {json: "../examples/bmc/printer_formal.json", puml: "../examples/bmc/printer_formal.puml", glue: python},
-		"printer_retry":            {json: "../examples/bmc/printer_retry_formal.json", puml: "../examples/bmc/printer_retry_formal.puml", glue: python},
-		"attempts":                 {json: "../examples/bmc/attempts/attempts.json", puml: "../examples/bmc/attempts/ATTEMPTS.puml", glue: python},
-		"printer_retry_go":         {json: "../examples/bmc/printer_retry_go/printer_retry_go.json", puml: "../examples/bmc/printer_retry_go/printer_retry_go.puml", glue: golang},
-		"printer_markers":          {json: "../examples/bmc/markers/printer_formal.json", puml: "../examples/bmc/markers/printer_formal.puml", glue: python},
-		"attempts_markers":         {json: "../examples/bmc/markers/attempts/attempts.json", puml: "../examples/bmc/markers/attempts/ATTEMPTS.puml", glue: python},
-		"printer_retry_go_markers": {json: "../examples/bmc/markers/printer_retry_go.json", puml: "../examples/bmc/markers/printer_retry_go.puml", glue: golang},
-		"inputs":                   {json: "../examples/bmc/inputs/inputs.json", puml: "../examples/bmc/inputs/INPUTS.puml", glue: python},
-		"candidates":               {json: "../examples/bmc/candidates/candidates.json", puml: "../examples/bmc/candidates/CANDIDATES.puml", glue: python},
+		"printer":          {json: "../examples/bmc/printer_formal.json", puml: "../examples/bmc/printer_formal.puml", glue: python},
+		"printer_retry":    {json: "../examples/bmc/printer_retry_formal.json", puml: "../examples/bmc/printer_retry_formal.puml", glue: python},
+		"attempts":         {json: "../examples/bmc/attempts/attempts.json", puml: "../examples/bmc/attempts/ATTEMPTS.puml", glue: python},
+		"printer_retry_go": {json: "../examples/bmc/printer_retry_go/printer_retry_go.json", puml: "../examples/bmc/printer_retry_go/printer_retry_go.puml", glue: golang},
+		"inputs":           {json: "../examples/bmc/inputs/inputs.json", puml: "../examples/bmc/inputs/INPUTS.puml", glue: python},
+		"candidates":       {json: "../examples/bmc/candidates/candidates.json", puml: "../examples/bmc/candidates/CANDIDATES.puml", glue: python},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

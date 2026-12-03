@@ -1,4 +1,5 @@
 @startuml MEMBER
+' CSDF-LANGUAGE python 1
 ' examples/promote/local/MEMBER.puml with every clause written in Python.
 ' The start state means that no such member exists: leaving it opens a
 ' membership and entering it closes one. The state IDs carry a "mem" prefix
@@ -19,8 +20,8 @@ memSuspended : reason ; SuspendReason
 [*] --> memNone
 
 memNone --> memActive : OPEN ; ; $checkouts' == 0
-memActive --> memSuspended : SUSPEND?理由 ; ; @eq(reason', 理由) ∧ @eq(checkouts', checkouts)
-memSuspended --> memActive : RESUME ; ; @eq(checkouts', checkouts)
+memActive --> memSuspended : SUSPEND?理由 ; ; csdfbuiltin.eq($reason', $理由) ∧ csdfbuiltin.eq($checkouts', $checkouts)
+memSuspended --> memActive : RESUME ; ; csdfbuiltin.eq($checkouts', $checkouts)
 memActive --> memNone : CLOSE ; $checkouts == 0
 note as memberChannels
   channel SUSPEND : SuspendReason

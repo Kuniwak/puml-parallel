@@ -61,8 +61,8 @@ func TestNewMainFuncReportsBothSelfTransitionFindingsAndSucceeds(t *testing.T) {
 	}
 	want := [][]string{
 		{"file", "start_line", "end_line", "rule", "severity"},
-		{path, "5", "5", "self-transition-divergence", "WARN"},
-		{path, "5", "5", "self-transition-post-breaks-guard", "HINT"},
+		{path, "6", "6", "self-transition-divergence", "WARN"},
+		{path, "6", "6", "self-transition-post-breaks-guard", "HINT"},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Error(diff)

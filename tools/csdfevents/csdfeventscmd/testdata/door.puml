@@ -1,8 +1,9 @@
 @startuml
+' CSDF-LANGUAGE go 1
 state "Shut" as shut
 state "Wide" as wide
 [*] --> shut
-shut --> wide : open?k ; @ne(k, 0)
+shut --> wide : open?k ; csdfbuiltin.Ne($k, csdfbuiltin.Int(0))
 wide --> shut : close
 wide --> wide : tau
 note as channels

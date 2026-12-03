@@ -685,7 +685,7 @@ func runPromoted(t *testing.T, name, source string, includes map[string]string, 
 	if testing.Short() {
 		t.Skip("builds a Go program")
 	}
-	d, _, err := coreio.ReadExpandedBytes([]byte(source), coreio.SourcesIncluder(includes), coreio.NoLift)
+	d, _, err := coreio.ReadExpandedBytes([]byte(source), coreio.SourcesIncluder(includes), goLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -856,7 +856,7 @@ func main() {
 // whose !include lines read includes.
 func generatePromoted(t *testing.T, source string, includes map[string]string) ([]byte, error) {
 	t.Helper()
-	d, _, err := coreio.ReadExpandedBytes([]byte(source), coreio.SourcesIncluder(includes), coreio.NoLift)
+	d, _, err := coreio.ReadExpandedBytes([]byte(source), coreio.SourcesIncluder(includes), goLift)
 	if err != nil {
 		t.Fatal(err)
 	}

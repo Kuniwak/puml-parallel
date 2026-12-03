@@ -1,4 +1,5 @@
 @startuml MEMBER
+' CSDF-LANGUAGE go 1
 state "none" as memNone
 state "active" as memActive
 memActive : checkouts ; Nat
@@ -6,11 +7,11 @@ state "suspended" as memSuspended
 memSuspended : checkouts ; Nat
 memSuspended : reason ; Reason
 [*] --> memNone
-memNone --> memActive : OPEN ; ; @eq(checkouts', 0)
-memActive --> memSuspended : SUSPEND?r ; ; @eq(reason', r)
+memNone --> memActive : OPEN ; ; csdfbuiltin.Eq($checkouts', csdfbuiltin.Int(0))
+memActive --> memSuspended : SUSPEND?r ; ; csdfbuiltin.Eq($reason', $r)
 memSuspended --> memSuspended : WHY!reason
 memSuspended --> memActive : RESUME
-memActive --> memNone : CLOSE ; @eq(checkouts, 0)
+memActive --> memNone : CLOSE ; csdfbuiltin.Eq($checkouts, csdfbuiltin.Int(0))
 
 note as memberChannels
   channel SUSPEND : Reason

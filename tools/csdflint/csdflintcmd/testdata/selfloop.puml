@@ -1,6 +1,7 @@
 @startuml
+' CSDF-LANGUAGE go 1
 state "s0" as s0
 s0 : n ; Nat
-[*] --> s0 : @eq(n', 1)
+[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(1))
 s0 --> s0 : tau ; $n > 0 ; $n' = $n - 1
 @enduml

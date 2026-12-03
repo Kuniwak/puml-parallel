@@ -1,4 +1,5 @@
 @startuml REVIEW
+' CSDF-LANGUAGE python 1
 ' examples/promote/local/REVIEW.puml with every clause written in Python.
 ' CSDF-IGNORE-BEGIN
 !ifndef PROMOTED
@@ -14,8 +15,8 @@ revDone : target ; MemberId
 
 [*] --> revIdle
 
-revIdle --> revOpen : REVIEW_BEGIN?会員ID ; ; @eq(target', 会員ID)
-revOpen --> revDone : REVIEW_REPORT ; ; @eq(target', target)
+revIdle --> revOpen : REVIEW_BEGIN?会員ID ; ; csdfbuiltin.eq($target', $会員ID)
+revOpen --> revDone : REVIEW_REPORT ; ; csdfbuiltin.eq($target', $target)
 revDone --> revIdle : REVIEW_ARCHIVE
 note as reviewChannels
   channel REVIEW_BEGIN : MemberId

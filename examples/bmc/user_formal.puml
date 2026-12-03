@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE python 1
 ' examples/valid/user.puml with every clause written in Python, the
 ' customer of vending_machine_formal.puml; vending_machine_formal_defs.py
 ' names the types.
@@ -16,9 +17,9 @@ state "userWaiting" as userWaiting
 [*] --> userIdle : $wanted' == set()
 userIdle --> userIdle : tau ; ; $wanted' in WANTS
 userIdle --> userGonnaBuy : showAvailable?products ; $products & $wanted != set() ; $product' in $products & $wanted
-userGonnaBuy --> userPaying : insert?coin ; ; @eq(product', product)
-userPaying --> userGonnaBuy : showPurchasable?products ; $product not in $products ; @eq(product', product)
-userPaying --> userChoosing : showPurchasable?products ; $product in $products ; @eq(product', product)
+userGonnaBuy --> userPaying : insert?coin ; ; csdfbuiltin.eq($product', $product)
+userPaying --> userGonnaBuy : showPurchasable?products ; $product not in $products ; csdfbuiltin.eq($product', $product)
+userPaying --> userChoosing : showPurchasable?products ; $product in $products ; csdfbuiltin.eq($product', $product)
 userChoosing --> userWaiting : choose!product
 userWaiting --> userIdle : drop?product ; ; $wanted' == set()
 

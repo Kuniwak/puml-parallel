@@ -1,4 +1,5 @@
 @startuml PRINTER
+' CSDF-LANGUAGE python 1
 ' A two-state printer tray with every atom written in Python, as a front end
 ' renders the formal labels in place of the prose: the reference glue reads
 ' them, and printer_formal_defs.py names the constants and the types.
@@ -10,7 +11,7 @@ printing : 印刷枚数 ; Nat
 
 [*] --> idle : $用紙' == INITIAL
 
-idle --> printing : 印刷?枚数 ; $枚数 <= LIMIT ∧ $用紙 >= $枚数 ; @eq(用紙', 用紙) ∧ @eq(印刷枚数', 枚数)
+idle --> printing : 印刷?枚数 ; $枚数 <= LIMIT ∧ $用紙 >= $枚数 ; csdfbuiltin.eq($用紙', $用紙) ∧ csdfbuiltin.eq($印刷枚数', $枚数)
 printing --> idle : 排紙 ; $用紙 - $印刷枚数 >= WASTE ; $用紙' == $用紙 - $印刷枚数 - WASTE
 idle --> idle : 補充?補充数 ; $用紙 + $補充数 <= CAP ; $用紙' == $用紙 + $補充数
 note as channels

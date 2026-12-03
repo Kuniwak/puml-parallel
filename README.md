@@ -1171,7 +1171,7 @@ $ csdfbmc printer_formal.json examples/bmc/printer_formal_defs.py \
     --evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py"
 states: 22
 deadlock ×3 at printing after 印刷; first after ['印刷(枚数=3)']
-  stuck: printing --> idle : 排紙 (line 14): guard false on the state: 用紙 - 印刷枚数 >= WASTE
+  stuck: printing --> idle : 排紙 (line 15): guard false on the state: 用紙 - 印刷枚数 >= WASTE
 ```
 
 The checker knows no language by name: it reads every atom through a glue,
