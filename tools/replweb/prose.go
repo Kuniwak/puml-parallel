@@ -2,6 +2,8 @@ package replweb
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
@@ -88,3 +90,45 @@ func namesOf(prose *core.Diagram, ev *core.Event, states ...string) map[string]b
 	}
 	return names
 }
+
+// ProseOfFiles is the clauses of the files prose names, other versions of
+// d, by the language each is written in; nil when none is. The file of each
+// language is read with the lift withLift gives read for it.
+func ProseOfFiles(prose map[string]string, d *core.Diagram, withLift func(lang string, read func(core.Lift) error) error) (map[string]*Prose, error) {
+	if len(prose) == 0 {
+		return nil, nil
+	}
+	out := map[string]*Prose{}
+	for _, lang := range slices.Sorted(maps.Keys(prose)) {
+		file := prose[lang]
+		var version *core.Diagram
+		err := withLift(lang, func(lift core.Lift) error {
+			var err error
+			_, _, version, err = ReadDiagramLifted(file, lift)
+			return err
+		})
+		if err != nil {
+			return nil, fmt.Errorf("csdfreplwebcmd: %w", err)
+		}
+		phrases, ok := animation.PhrasesOf(lang)
+		if !ok {
+			return nil, proseError{file: file, err: fmt.Errorf("no phrases of the language %q (want %s)", lang, strings.Join(animation.Languages(), " or "))}
+		}
+		clauses, err := ProseOf(d, version, phrases)
+		if err != nil {
+			return nil, proseError{file: file, err: err}
+		}
+		out[lang] = clauses
+	}
+	return out, nil
+}
+
+// proseError says which file -prose names is not the same diagram.
+type proseError struct {
+	file string
+	err  error
+}
+
+func (e proseError) Error() string { return fmt.Sprintf("-prose %s: %v", e.file, e.err) }
+func (e proseError) Unwrap() error { return e.err }
+func (proseError) UserFacing()     {}

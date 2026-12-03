@@ -5,15 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -135,50 +132,14 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 	}
 }
 
-// ProseOf is the clauses of the files prose names, other versions of d,
-// by the language each is written in, as -prose gives them; nil when none
-// is.
-//
-// A prose version recording a natural-language glue's language is lifted
-// through that glue, csdfbmc.nl_glue LANG, run by python3.
+// ProseOf is replweb.ProseOfFiles of the files prose names, each lifted
+// through the natural-language glue of its language, csdfbmc.nl_glue LANG,
+// started by inout.
 func ProseOf(prose map[string]string, d *core.Diagram, inout *cli.ProcInout) (map[string]*replweb.Prose, error) {
-	if len(prose) == 0 {
-		return nil, nil
-	}
-	out := map[string]*replweb.Prose{}
-	for _, lang := range slices.Sorted(maps.Keys(prose)) {
-		file := prose[lang]
-		var prose *core.Diagram
-		err := tools.WithLift(csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.nl_glue " + lang}, inout, func(lift coreio.Lift) error {
-			var err error
-			_, _, prose, err = replweb.ReadDiagramLifted(file, lift)
-			return err
-		})
-		if err != nil {
-			return nil, fmt.Errorf("csdfreplwebcmd: %w", err)
-		}
-		phrases, ok := animation.PhrasesOf(lang)
-		if !ok {
-			return nil, proseError{file: file, err: fmt.Errorf("no phrases of the language %q (want %s)", lang, strings.Join(animation.Languages(), " or "))}
-		}
-		clauses, err := replweb.ProseOf(d, prose, phrases)
-		if err != nil {
-			return nil, proseError{file: file, err: err}
-		}
-		out[lang] = clauses
-	}
-	return out, nil
+	return replweb.ProseOfFiles(prose, d, func(lang string, read func(core.Lift) error) error {
+		return tools.WithLift(csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.nl_glue " + lang}, inout, read)
+	})
 }
-
-// proseError says which file -prose names is not the same diagram.
-type proseError struct {
-	file string
-	err  error
-}
-
-func (e proseError) Error() string { return fmt.Sprintf("-prose %s: %v", e.file, e.err) }
-func (e proseError) Unwrap() error { return e.err }
-func (proseError) UserFacing()     {}
 
 // shapesOf is the JSON of the file -shapes names, or nil when none is.
 func shapesOf(opts *Options) (json.RawMessage, error) {
