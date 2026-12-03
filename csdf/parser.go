@@ -829,8 +829,17 @@ func (p *sourceParser) skipTrivia() error {
 				p.skipLine()
 				continue
 			}
-			if err := p.checkCommentDirective(); err != nil {
-				return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
+			if body, ok := p.markerBody(unchangedMarker); ok {
+				if err := p.readTextDirective(unchangedMarker, body); err != nil {
+					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
+				}
+				continue
+			}
+			if body, ok := p.markerBody(copiesMarker); ok {
+				if err := p.readTextDirective(copiesMarker, body); err != nil {
+					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
+				}
+				continue
 			}
 			p.readLineComment()
 			continue
@@ -871,16 +880,22 @@ func (p *sourceParser) markerBody(marker string) (body string, ok bool) {
 	return markerBodyOf(p.input[p.pos:end], marker)
 }
 
-// checkCommentDirective refuses a CSDF-UNCHANGED or CSDF-COPIES line, which
-// the tree keeps as a comment, at the current position naming no
-// representation the diagram declares, when it declares any.
-func (p *sourceParser) checkCommentDirective() error {
-	for _, marker := range []string{unchangedMarker, copiesMarker} {
-		if body, ok := p.markerBody(marker); ok {
-			_, _, err := p.representationOf(marker, p.line, body)
-			return err
-		}
+// readTextDirective reads body, the rest of a CSDF-UNCHANGED or a
+// CSDF-COPIES line, as marker says, at the current position, its body kept
+// as written.
+func (p *sourceParser) readTextDirective(marker, body string) error {
+	at := p.here()
+	d, rest, err := p.directiveOf(marker, body)
+	if err != nil {
+		return err
 	}
+	text := strings.TrimRight(rest, " \t\r")
+	if marker == unchangedMarker {
+		*p.sink = append(*p.sink, &UnchangedSyntax{Pos: at, Directive: d, Text: text})
+	} else {
+		*p.sink = append(*p.sink, &CopiesSyntax{Pos: at, Directive: d, Text: text})
+	}
+	p.skipLine()
 	return nil
 }
 
@@ -944,7 +959,7 @@ func parseObserve(body string, pos Pos) (*ObserveSyntax, error) {
 // position: predicate or next-state-func.
 func (p *sourceParser) readPostMode(body string) error {
 	at := p.here()
-	rep, body, err := p.representationOf(postModeMarker, at.Line, body)
+	d, body, err := p.directiveOf(postModeMarker, body)
 	if err != nil {
 		return err
 	}
@@ -952,7 +967,7 @@ func (p *sourceParser) readPostMode(body string) error {
 	if mode != PostModePredicate && mode != PostModeNextStateFunc {
 		return fmt.Errorf("the CSDF-POST-MODE line at line %d: expected %s or %s, not %q", at.Line, PostModePredicate, PostModeNextStateFunc, mode)
 	}
-	*p.sink = append(*p.sink, &PostModeSyntax{Pos: at, Representation: rep, Mode: mode})
+	*p.sink = append(*p.sink, &PostModeSyntax{Pos: at, Directive: d, Mode: mode})
 	p.skipLine()
 	return nil
 }
@@ -963,7 +978,7 @@ func (p *sourceParser) readPostMode(body string) error {
 // language of a CSDF).
 func (p *sourceParser) readLanguage(body string) error {
 	at := p.here()
-	rep, body, err := p.representationOf(languageMarker, at.Line, body)
+	d, body, err := p.directiveOf(languageMarker, body)
 	if err != nil {
 		return err
 	}
@@ -974,7 +989,7 @@ func (p *sourceParser) readLanguage(body string) error {
 	if err := ident.Check(words[0]); err != nil {
 		return fmt.Errorf("the CSDF-LANGUAGE line at line %d: the name: %w", at.Line, err)
 	}
-	*p.sink = append(*p.sink, &LanguageSyntax{Pos: at, Representation: rep, Name: words[0], Version: words[1]})
+	*p.sink = append(*p.sink, &LanguageSyntax{Pos: at, Directive: d, Name: words[0], Version: words[1]})
 	p.skipLine()
 	return nil
 }
@@ -983,7 +998,7 @@ func (p *sourceParser) readLanguage(body string) error {
 // position, and consumes the line.
 func (p *sourceParser) readInputs(body string) error {
 	at := p.here()
-	rep, body, err := p.representationOf(inputsMarker, at.Line, body)
+	d, body, err := p.directiveOf(inputsMarker, body)
 	if err != nil {
 		return err
 	}
@@ -991,7 +1006,7 @@ func (p *sourceParser) readInputs(body string) error {
 	if err != nil {
 		return err
 	}
-	i.Representation = rep
+	i.Directive = d
 	*p.sink = append(*p.sink, i)
 	p.skipLine()
 	return nil

@@ -162,8 +162,10 @@ not declare is refused, and so is a diagram declaring none.
 `representations` with its `names`, and each edge's clauses as
 `segments`, a list of `{guard, post}` in the order written, in place of
 its `guard` and `post`; a start edge's as a list of posts and an end
-edge's as a list of guards. A directive of one representation carries the
-representation it names, `""` when it names none.
+edge's as a list of guards. A directive of one representation, a node
+`post_mode`, `language`, `inputs`, `unchanged` or `copies`, carries the
+representation it names, `""` when it names none, and the column its body
+starts at.
 
 
 ### Other tools

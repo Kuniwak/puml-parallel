@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/Kuniwak/puml-parallel/v12/csdf/ident"
 )
@@ -121,27 +122,39 @@ func declaredRepresentations(source string) ([]string, int, error) {
 	return names, at, nil
 }
 
-// representationOf splits body, the rest of a directive of one
-// representation at line, into the representation it names and the rest,
-// when the diagram declares representations; when it declares none, the
-// directive names none and is body as a whole.
-func (p *sourceParser) representationOf(marker string, line int, body string) (string, string, error) {
-	if p.representations == nil {
-		return "", body, nil
-	}
+// directiveOf splits body, the rest of a line of a directive of one
+// representation opened by marker at the current position, into its
+// Directive and its body: the representation it names first, when the
+// diagram declares representations; when it declares none, it names none
+// and its body is the whole.
+func (p *sourceParser) directiveOf(marker, body string) (Directive, string, error) {
+	line := p.line
 	rest := strings.TrimLeft(body, " \t")
-	end := strings.IndexAny(rest, " \t\r")
-	if end < 0 {
-		end = len(rest)
+	var name string
+	if p.representations != nil {
+		end := strings.IndexAny(rest, " \t\r")
+		if end < 0 {
+			end = len(rest)
+		}
+		name = rest[:end]
+		if name == "" {
+			return Directive{}, "", fmt.Errorf("the %s line at line %d names no representation; expected one of %s", marker, line, strings.Join(p.representations, ", "))
+		}
+		if !slices.Contains(p.representations, name) {
+			return Directive{}, "", fmt.Errorf("the %s line at line %d names %s, which is no representation the diagram declares (%s)", marker, line, name, strings.Join(p.representations, ", "))
+		}
+		rest = strings.TrimLeft(rest[end:], " \t")
 	}
-	name := rest[:end]
-	if name == "" {
-		return "", "", fmt.Errorf("the %s line at line %d names no representation; expected one of %s", marker, line, strings.Join(p.representations, ", "))
+	return Directive{Representation: name, BodyCol: p.colOf(rest)}, rest, nil
+}
+
+// colOf is the column at which rest, the end of the current line, starts.
+func (p *sourceParser) colOf(rest string) int {
+	end := p.pos
+	for end < len(p.input) && p.input[end] != '\n' {
+		end++
 	}
-	if !slices.Contains(p.representations, name) {
-		return "", "", fmt.Errorf("the %s line at line %d names %s, which is no representation the diagram declares (%s)", marker, line, name, strings.Join(p.representations, ", "))
-	}
-	return name, rest[end:], nil
+	return p.col + utf8.RuneCountInString(p.input[p.pos:end-len(rest)])
 }
 
 // checkRepresentations refuses tree, of a diagram declaring

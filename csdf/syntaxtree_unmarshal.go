@@ -59,6 +59,7 @@ type rawElement struct {
 	Segments   json.RawMessage    `json:"segments"`
 	Names      []string           `json:"names"`
 	Repr       string             `json:"representation"`
+	BodyCol    int                `json:"body_col"`
 	Side       string             `json:"side"`
 	Of         string             `json:"of"`
 	Fields     []string           `json:"fields"`
@@ -134,11 +135,15 @@ func (r *rawElement) element() (Element, error) {
 	case "observe":
 		return &ObserveSyntax{Pos: r.Pos, Name: r.Name, View: r.View, States: r.States}, nil
 	case "inputs":
-		return &InputsSyntax{Pos: r.Pos, Representation: r.Repr, Channel: r.Channel, Function: r.Function, Positions: r.Positions}, nil
+		return &InputsSyntax{Pos: r.Pos, Directive: r.directive(), Channel: r.Channel, Function: r.Function, Positions: r.Positions}, nil
 	case "post_mode":
-		return &PostModeSyntax{Pos: r.Pos, Representation: r.Repr, Mode: r.Mode}, nil
+		return &PostModeSyntax{Pos: r.Pos, Directive: r.directive(), Mode: r.Mode}, nil
 	case "language":
-		return &LanguageSyntax{Pos: r.Pos, Representation: r.Repr, Name: r.Name, Version: r.Version}, nil
+		return &LanguageSyntax{Pos: r.Pos, Directive: r.directive(), Name: r.Name, Version: r.Version}, nil
+	case "unchanged":
+		return &UnchangedSyntax{Pos: r.Pos, Directive: r.directive(), Text: r.Text}, nil
+	case "copies":
+		return &CopiesSyntax{Pos: r.Pos, Directive: r.directive(), Text: r.Text}, nil
 	case "representations":
 		return &RepresentationsSyntax{Pos: r.Pos, Names: r.Names}, nil
 	case "state":
@@ -219,6 +224,11 @@ func (r *rawElement) element() (Element, error) {
 		return &ProseSyntax{Pos: r.Pos, Text: r.Text}, nil
 	}
 	return nil, errors.New("an element of unknown kind")
+}
+
+// directive is the Directive r is the JSON of.
+func (r *rawElement) directive() Directive {
+	return Directive{Representation: r.Repr, BodyCol: r.BodyCol}
 }
 
 func eventOf(bs json.RawMessage) (EventSyntax, error) {

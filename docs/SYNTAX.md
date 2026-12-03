@@ -596,9 +596,11 @@ is the list of elements. Each element has a `kind`:
 | `ignore`     | `lines`                                  | A CSDF-IGNORE region: the lines between its markers, as written.                                        |
 | `observe`    | `name`, `view`, `states`                 | A CSDF-OBSERVE line: a view of `states` when `view` is true, else a state variable.                      |
 | `representations` | `names`                             | A CSDF-REPRESENTATIONS line: the representations the diagram declares, in order. |
-| `inputs`     | `representation`, `channel`, `function`, `positions` | A CSDF-INPUTS line: the input function `function` of the received fields at `positions`, from 1, of the edges on `channel`. |
-| `post_mode`  | `representation`, `mode`                 | A CSDF-POST-MODE line: the post mode a tool recorded (docs/NEXT_STATE_FUNCTIONS.md). |
-| `language`   | `representation`, `name`, `version`      | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
+| `inputs`     | `representation`, `body_col`, `channel`, `function`, `positions` | A CSDF-INPUTS line: the input function `function` of the received fields at `positions`, from 1, of the edges on `channel`. |
+| `unchanged`  | `representation`, `body_col`, `text`     | A CSDF-UNCHANGED line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
+| `copies`     | `representation`, `body_col`, `text`     | A CSDF-COPIES line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
+| `post_mode`  | `representation`, `body_col`, `mode`     | A CSDF-POST-MODE line: the post mode a tool recorded (docs/NEXT_STATE_FUNCTIONS.md). |
+| `language`   | `representation`, `body_col`, `name`, `version` | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
 | `state`      | `id`, `label`, `stereotype`, `body`      | `state "label" as id`, with `<<stereotype>>` if written, and `body`, the elements of its `{ … }` block, if it has one. |
 | `state_var`  | `state`, `name`, `type`                  | `state : name ; type`; `type` is left out when not written.                                              |
 | `start_edge` | `dst`, `segments`                        | `[*] --> dst : post \n post …`; `segments` is its posts, in the order written, `[]` when none is written. |
@@ -608,8 +610,9 @@ is the list of elements. Each element has a `kind`:
 
 An `event` is `{"line", "col", "text", "channel", "fields"}`, each field
 `{"dir": "?" | "!", "name"}`. The `representation` of an `inputs`,
-`post_mode` or `language` is the representation the line names, `""` when it
-names none; a CSDF-UNCHANGED or CSDF-COPIES line is a `comment`. A `guard` or `post` is `null` when it is not
+`post_mode`, `language`, `unchanged` or `copies` is the representation the
+line names, `""` when it names none, and its `body_col` the column its body
+starts at, after the representation. A `guard` or `post` is `null` when it is not
 written, and otherwise a clause, `{"line", "col", "text", "conjuncts"}`:
 `text` as written, and `conjuncts` its syntax tree (Clauses), each node with
 a `kind` and its `offset` into `text`, in code points:

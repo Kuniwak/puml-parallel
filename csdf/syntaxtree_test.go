@@ -57,7 +57,7 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 		"an input function": {
 			source: "@startuml\n' CSDF-INPUTS start = Jobs; 2, 1\n@enduml\n",
 			want: []Element{
-				&InputsSyntax{Pos: Pos{2, 1}, Channel: "start", Function: "Jobs", Positions: []int{2, 1}},
+				&InputsSyntax{Pos: Pos{2, 1}, Directive: Directive{BodyCol: 15}, Channel: "start", Function: "Jobs", Positions: []int{2, 1}},
 			},
 		},
 		"a line comment inside a note, among its lines": {

@@ -83,13 +83,53 @@ type ObserveSyntax struct {
 	States []string
 }
 
+// Directive is what a directive of one representation (CSDF-POST-MODE,
+// CSDF-LANGUAGE, CSDF-INPUTS, CSDF-UNCHANGED, CSDF-COPIES) holds besides its
+// body: the Representation it names, "" when it names none
+// (docs/REPRESENTATIONS.md), and BodyCol, the column its body starts at,
+// after the representation.
+type Directive struct {
+	Representation string
+	BodyCol        int
+}
+
+func (d Directive) directiveOf() Directive { return d }
+
+// directiveElement is a directive of one representation.
+type directiveElement interface {
+	Element
+	directiveOf() Directive
+	// marker is the marker that opens the directive's line.
+	marker() string
+}
+
+func (*PostModeSyntax) marker() string  { return postModeMarker }
+func (*LanguageSyntax) marker() string  { return languageMarker }
+func (*InputsSyntax) marker() string    { return inputsMarker }
+func (*UnchangedSyntax) marker() string { return unchangedMarker }
+func (*CopiesSyntax) marker() string    { return copiesMarker }
+
+// UnchangedSyntax is a CSDF-UNCHANGED line: Text, its body as written,
+// "<function> = <variable>, …" (docs/NEXT_STATE_FUNCTIONS.md).
+type UnchangedSyntax struct {
+	Pos
+	Directive
+	Text string
+}
+
+// CopiesSyntax is a CSDF-COPIES line: Text, its body as written,
+// "<function> = <variable> ← <variable>, …" (docs/NEXT_STATE_FUNCTIONS.md).
+type CopiesSyntax struct {
+	Pos
+	Directive
+	Text string
+}
+
 // InputsSyntax is a CSDF-INPUTS line: the input function Function of the
 // received fields at Positions, from 1, of the edges on Channel.
 type InputsSyntax struct {
 	Pos
-	// Representation is the representation the line names, "" when it
-	// names none (docs/REPRESENTATIONS.md).
-	Representation string
+	Directive
 	Channel        string
 	Function       string
 	Positions      []int
@@ -99,9 +139,7 @@ type InputsSyntax struct {
 // recorded (docs/NEXT_STATE_FUNCTIONS.md, Two modes).
 type PostModeSyntax struct {
 	Pos
-	// Representation is the representation the line names, "" when it
-	// names none (docs/REPRESENTATIONS.md).
-	Representation string
+	Directive
 	Mode           string
 }
 
@@ -110,9 +148,7 @@ type PostModeSyntax struct {
 // spellings (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
 type LanguageSyntax struct {
 	Pos
-	// Representation is the representation the line names, "" when it
-	// names none (docs/REPRESENTATIONS.md).
-	Representation string
+	Directive
 	Name           string
 	Version        string
 }
@@ -416,10 +452,11 @@ func (i *InputsSyntax) MarshalJSON() ([]byte, error) {
 		Kind string `json:"kind"`
 		Pos
 		Representation string `json:"representation"`
+		BodyCol        int    `json:"body_col"`
 		Channel        string `json:"channel"`
 		Function       string `json:"function"`
 		Positions      []int  `json:"positions"`
-	}{"inputs", i.Pos, i.Representation, i.Channel, i.Function, nonNil(i.Positions)})
+	}{"inputs", i.Pos, i.Representation, i.BodyCol, i.Channel, i.Function, nonNil(i.Positions)})
 }
 
 func (m *PostModeSyntax) MarshalJSON() ([]byte, error) {
@@ -427,8 +464,9 @@ func (m *PostModeSyntax) MarshalJSON() ([]byte, error) {
 		Kind string `json:"kind"`
 		Pos
 		Representation string `json:"representation"`
+		BodyCol        int    `json:"body_col"`
 		Mode           string `json:"mode"`
-	}{"post_mode", m.Pos, m.Representation, m.Mode})
+	}{"post_mode", m.Pos, m.Representation, m.BodyCol, m.Mode})
 }
 
 func (l *LanguageSyntax) MarshalJSON() ([]byte, error) {
@@ -436,9 +474,30 @@ func (l *LanguageSyntax) MarshalJSON() ([]byte, error) {
 		Kind string `json:"kind"`
 		Pos
 		Representation string `json:"representation"`
+		BodyCol        int    `json:"body_col"`
 		Name           string `json:"name"`
 		Version        string `json:"version"`
-	}{"language", l.Pos, l.Representation, l.Name, l.Version})
+	}{"language", l.Pos, l.Representation, l.BodyCol, l.Name, l.Version})
+}
+
+func (u *UnchangedSyntax) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Kind string `json:"kind"`
+		Pos
+		Representation string `json:"representation"`
+		BodyCol        int    `json:"body_col"`
+		Text           string `json:"text"`
+	}{"unchanged", u.Pos, u.Representation, u.BodyCol, u.Text})
+}
+
+func (c *CopiesSyntax) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Kind string `json:"kind"`
+		Pos
+		Representation string `json:"representation"`
+		BodyCol        int    `json:"body_col"`
+		Text           string `json:"text"`
+	}{"copies", c.Pos, c.Representation, c.BodyCol, c.Text})
 }
 
 func (r *RepresentationsSyntax) MarshalJSON() ([]byte, error) {

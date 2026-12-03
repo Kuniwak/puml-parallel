@@ -40,7 +40,7 @@ s --> [*] : n は 0
 		"python": `@startuml
 
 ' CSDF-POST-MODE next-state-func
-' CSDF-LANGUAGE  python 1
+' CSDF-LANGUAGE python 1
 
 state "S" as s
 s : n ; N

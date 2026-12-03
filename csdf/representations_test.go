@@ -179,10 +179,10 @@ func TestParseRepresentationsReadsTheRepresentationADirectiveNames(t *testing.T)
 	want := []Element{
 		&RepresentationsSyntax{Pos: Pos{2, 1}, Names: []string{"ja", "python"}},
 		&StateSyntax{Pos: Pos{3, 1}, ID: "s", Label: "S"},
-		&PostModeSyntax{Pos: Pos{4, 1}, Representation: "python", Mode: PostModeNextStateFunc},
-		&LanguageSyntax{Pos: Pos{5, 1}, Representation: "python", Name: "python", Version: "1"},
-		&InputsSyntax{Pos: Pos{6, 1}, Representation: "ja", Channel: "c", Function: "F", Positions: []int{1}},
-		&CommentSyntax{Pos: Pos{7, 1}, Text: " CSDF-UNCHANGED python F = x"},
+		&PostModeSyntax{Pos: Pos{4, 1}, Directive: Directive{Representation: "python", BodyCol: 25}, Mode: PostModeNextStateFunc},
+		&LanguageSyntax{Pos: Pos{5, 1}, Directive: Directive{Representation: "python", BodyCol: 24}, Name: "python", Version: "1"},
+		&InputsSyntax{Pos: Pos{6, 1}, Directive: Directive{Representation: "ja", BodyCol: 18}, Channel: "c", Function: "F", Positions: []int{1}},
+		&UnchangedSyntax{Pos: Pos{7, 1}, Directive: Directive{Representation: "python", BodyCol: 25}, Text: "F = x"},
 	}
 	if diff := cmp.Diff(want, tree.Body[:len(want)]); diff != "" {
 		t.Errorf("elements differ (-want +got):\n%s", diff)
@@ -217,7 +217,7 @@ func TestParseReadsADirectiveAsBeforeInADiagramDeclaringNoRepresentations(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff([]Element{&PostModeSyntax{Pos: Pos{2, 1}, Mode: PostModePredicate}}, tree.Body); diff != "" {
+	if diff := cmp.Diff([]Element{&PostModeSyntax{Pos: Pos{2, 1}, Directive: Directive{BodyCol: 18}, Mode: PostModePredicate}}, tree.Body); diff != "" {
 		t.Errorf("elements differ (-want +got):\n%s", diff)
 	}
 }
@@ -242,7 +242,7 @@ func TestSyntaxTreeJSONOfRepresentationsReadsBack(t *testing.T) {
 	}
 	for _, want := range []string{
 		`{"kind":"representations","line":2,"col":1,"names":["ja","python"]}`,
-		`{"kind":"post_mode","line":4,"col":1,"representation":"python","mode":"predicate"}`,
+		`{"kind":"post_mode","line":4,"col":1,"representation":"python","body_col":25,"mode":"predicate"}`,
 		`"segments":[{"line":6,"col":13,"guard":`,
 	} {
 		if !strings.Contains(string(bs), want) {

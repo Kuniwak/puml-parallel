@@ -7,10 +7,6 @@ import (
 	"unicode/utf8"
 )
 
-// directiveMarkers are the markers of the directives of one representation
-// (docs/REPRESENTATIONS.md, Directives of one representation).
-var directiveMarkers = []string{postModeMarker, languageMarker, inputsMarker, unchangedMarker, copiesMarker}
-
 // Switch is source, a diagram declaring representations, in the
 // representation name alone (docs/REPRESENTATIONS.md, csdfswitch): each label
 // with clauses holds the event and the segment of name; a directive of name
@@ -34,11 +30,11 @@ func Switch(path, source, name string) (string, error) {
 	lines := strings.Split(source, "\n")
 	err = Walk(tree.Body, func(e Element) error {
 		at := e.Position().Line - 1
-		switch e.(type) {
+		switch e := e.(type) {
 		case *RepresentationsSyntax:
 			lines[at] = ""
-		case *PostModeSyntax, *LanguageSyntax, *InputsSyntax, *CommentSyntax:
-			lines[at] = switchDirective(lines[at], name)
+		case directiveElement:
+			lines[at] = switchDirective(lines[at], e, name)
 		}
 		if l, ok := labelOf(e); ok {
 			var err error
@@ -53,28 +49,13 @@ func Switch(path, source, name string) (string, error) {
 	return strings.Join(lines, "\n"), nil
 }
 
-// switchDirective is line, when it is a directive of one representation,
-// without the representation it names when that is name, and blank when it
-// is another; any other line is as written.
-func switchDirective(line, name string) string {
-	for _, marker := range directiveMarkers {
-		body, ok := markerBodyOf(line, marker)
-		if !ok {
-			continue
-		}
-		rest := strings.TrimLeft(body, " \t")
-		named, after, _ := strings.Cut(rest, " ")
-		if named != name {
-			if n, a, ok := strings.Cut(rest, "\t"); ok && n == name {
-				after = a
-			} else {
-				return ""
-			}
-		}
-		head := line[:len(line)-len(body)]
-		return head + body[:len(body)-len(rest)] + strings.TrimLeft(after, " \t")
+// switchDirective is line, where the directive d is written, without the
+// representation d names when that is name, and blank when it is another.
+func switchDirective(line string, d directiveElement, name string) string {
+	if d.directiveOf().Representation != name {
+		return ""
 	}
-	return line
+	return line[:byteAt(line, d.Position().Col)] + "' " + d.marker() + " " + line[byteAt(line, d.directiveOf().BodyCol):]
 }
 
 // switchLabel is line, the edge named edge written on the line numbered
