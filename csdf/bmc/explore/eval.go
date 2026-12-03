@@ -232,15 +232,13 @@ func (ev *evaluator) holdsOne(f formula, s scope) (bool, error) {
 		}
 		ts = f.args
 	case builtin:
-		if f.op != clause.OpInputs && f.op != clause.OpFrame {
-			// A builtin but @inputs and @frame keeps none of its arguments:
-			// they are made in place.
+		if !f.keepsArgs() {
 			var buf [inPlace]*value.Value
 			args, present, err := ev.appendValues(buf[:0], f.args, s)
 			if err != nil || !present {
 				return false, err
 			}
-			return holdsInPlace(f, args)
+			return holdsKeepingNone(f, args)
 		}
 		ts = f.args
 	}
@@ -279,12 +277,12 @@ func holdsBuiltin(b builtin, args []*value.Value) (bool, error) {
 		}
 		return framed(args[0], args[1], args[2:]), nil
 	}
-	return holdsInPlace(b, args)
+	return holdsKeepingNone(b, args)
 }
 
-// holdsInPlace says whether the builtin b, neither @inputs nor @frame,
-// holds of args, which it keeps none of.
-func holdsInPlace(b builtin, args []*value.Value) (bool, error) {
+// holdsKeepingNone says whether the builtin b, which keeps none of its
+// arguments (keepsArgs), holds of args.
+func holdsKeepingNone(b builtin, args []*value.Value) (bool, error) {
 	switch b.op {
 	case clause.OpEq:
 		return value.Equal(args[0], args[1]), nil

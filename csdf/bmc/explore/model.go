@@ -55,6 +55,11 @@ type builtin struct {
 	inputs   int
 }
 
+// keepsArgs says whether holding b may keep its arguments past the call,
+// so that they cannot be made in place: @inputs gives them to the side,
+// and @frame to framed, whose keys escape as Go sees them.
+func (b builtin) keepsArgs() bool { return b.op == clause.OpInputs || b.op == clause.OpFrame }
+
 // ins are the inputs of an @inputs: the state before the step.
 func (b builtin) ins() []clause.Term { return b.args[:b.inputs] }
 
