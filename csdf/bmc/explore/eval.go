@@ -139,7 +139,7 @@ func (ev *evaluator) field(r *value.Value, name string) (*value.Value, error) {
 	if fields.Kind() != value.KindMap {
 		return nil, termErrorf("%v has no field %s", r, name)
 	}
-	v, ok := fields.Get(value.String(name))
+	v, ok := fields.GetString(name)
 	if !ok {
 		return nil, termErrorf("%v has no field %s", r, name)
 	}
