@@ -49,12 +49,12 @@ func product(levels [][]*value.Value) iter.Seq[[]*value.Value] {
 // none.
 type levelFn func(prefix []*value.Value) ([]*value.Value, error)
 
-// stepFn is a step of the prefixes of one length: given the prefix, which
-// it does not keep, and what the steps of the shorter prefixes bound, a
-// copy it adds to and gives back, what it binds; nil when it rejects the
-// prefix, with the kind of what rejected it (conjunctKind). It keeps the
-// copy no longer than it runs.
-type stepFn func(prefix []*value.Value, bound map[string]*value.Value) (binds map[string]*value.Value, rejectedBy string, err error)
+// stepFn is a step of the prefixes of one length: given the prefix and
+// given, a copy of what the steps of the shorter prefixes bound, it
+// returns given, with what it binds added, or nil when it rejects the
+// prefix, with the kind of what rejected it (conjunctKind). It must not
+// keep the prefix or given once it returns: the product reuses both.
+type stepFn func(prefix []*value.Value, given map[string]*value.Value) (binds map[string]*value.Value, rejectedBy string, err error)
 
 // prunedProduct gives yield the tuples of the product levels give, in
 // order, each with what the steps bound of it, until yield says to stop
