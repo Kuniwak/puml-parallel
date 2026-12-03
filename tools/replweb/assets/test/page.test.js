@@ -56,6 +56,22 @@ class Page {
 
   async click(node) { node.click(); await settle(); }
 
+  // until waits for what ok says the page shows: the engine answers a
+  // click in its own time, which a loaded machine stretches.
+  async until(ok, what) { await waitFor(ok, what, { window: this.window }); }
+
+  // ready waits for the transitions out of the current state.
+  async ready(n) { await this.until(() => this.choices().length === n, n + " transitions to choose"); }
+
+  // asking waits for the boxes of the values labelled names.
+  async asking(...names) { await this.until(() => this.labels().join() === names.join(), "the boxes of " + names.join(", ")); }
+
+  // offering waits for a transition of the event to choose.
+  async offering(event) { await this.until(() => this.choices().some((b) => b.querySelector(".event-channel").textContent === event), "the transition " + event); }
+
+  // at waits for the current state to be state.
+  async at(state) { await this.until(() => this.marked("csdf-current").join() === state, "the current state " + state); }
+
   async details() { await this.click(this.byId("tab-details")); }
 
   // enter types texts into the boxes of the value form and continues: into
@@ -90,6 +106,7 @@ test("the start values lead to the events out of the start state, marked on the 
   const page = await Page.open(...VENDING);
   await page.details();
   await page.enter('["cola"]');
+  await page.ready(2);
   assert.deepEqual(page.choices().map((b) => b.querySelector(".event-channel").textContent), ["showAvailable", "insert"]);
   assert.deepEqual(page.marked("csdf-current"), ["vmIdle"]);
   assert.equal(page.markedLinks("csdf-choosable"), 2);
@@ -100,10 +117,13 @@ test("a transition chosen asks the values of the state it goes to", async () => 
   const page = await Page.open(...VENDING);
   await page.details();
   await page.enter('["cola"]');
+  await page.ready(2);
   await page.click(page.choice("insert"));
+  await page.asking("availableProducts", "coins");
   assert.deepEqual(page.labels(), ["availableProducts", "coins"]);
   assert.deepEqual(page.marked("csdf-pending"), ["vmCoinsInserted"]);
   await page.enter('["cola"]', '["c1"]');
+  await page.at("vmCoinsInserted");
   assert.deepEqual(page.marked("csdf-current"), ["vmCoinsInserted"]);
   assert.deepEqual(page.historyHeads(), ["StartstatevmIdle", "#1eventinsert?coin→ statevmCoinsInsertedYou are here"]);
   assert.deepEqual(page.choices().map((b) => b.querySelector(".event-channel").textContent), ["showPurchasable"]);
@@ -113,13 +133,19 @@ test("back goes to the state before the last step, and to the start from further
   const page = await Page.open(...VENDING);
   await page.details();
   await page.enter('["cola"]');
+  await page.ready(2);
   await page.click(page.choice("insert"));
+  await page.asking("availableProducts", "coins");
   await page.enter('["cola"]', '["c1"]');
+  await page.at("vmCoinsInserted");
   await page.click(page.choice("showPurchasable"));
+  await page.asking("availableProducts", "coins");
   await page.enter('["cola"]', '["c1"]');
   await page.click(page.byId("back"));
+  await page.at("vmCoinsInserted");
   assert.deepEqual(page.marked("csdf-current"), ["vmCoinsInserted"]);
   await page.click(page.byId("to-start"));
+  await page.at("vmIdle");
   assert.deepEqual(page.marked("csdf-current"), ["vmIdle"]);
   assert.equal(page.byId("to-start").disabled, true);
 });
@@ -128,8 +154,11 @@ test("choosing something else drops the transition chosen", async () => {
   const page = await Page.open(...VENDING);
   await page.details();
   await page.enter('["cola"]');
+  await page.ready(2);
   await page.click(page.choice("insert"));
+  await page.asking("availableProducts", "coins");
   await page.click([...page.doc.querySelectorAll("[data-part=controls] button")].find((b) => b.textContent === "Choose something else"));
+  await page.ready(2);
   assert.deepEqual(page.marked("csdf-current"), ["vmIdle"]);
   assert.equal(page.choices().length, 2);
 });
@@ -138,9 +167,13 @@ test("clicking a step of the history jumps back to it", async () => {
   const page = await Page.open(...VENDING);
   await page.details();
   await page.enter('["cola"]');
+  await page.ready(2);
   await page.click(page.choice("insert"));
+  await page.asking("availableProducts", "coins");
   await page.enter('["cola"]', '["c1"]');
+  await page.at("vmCoinsInserted");
   await page.click(page.doc.querySelector("[data-part=history] > li"));
+  await page.at("vmIdle");
   assert.deepEqual(page.marked("csdf-current"), ["vmIdle"]);
   assert.deepEqual(page.marked("csdf-visited-state"), ["vmIdle", "vmCoinsInserted"]);
 });
@@ -149,6 +182,7 @@ test("values that are not JSON are refused, naming the box", async () => {
   const page = await Page.open(...VENDING);
   await page.details();
   await page.enter("[cola");
+  await page.until(() => page.doc.querySelector("[data-part=controls] .error"), "the error");
   assert.match(page.doc.querySelector("[data-part=controls] .error").textContent, /“availableProducts” cannot be read as a value/);
 });
 
@@ -187,6 +221,7 @@ test("a promoted diagram offers its blocks and groups the transitions by family"
   assert.deepEqual([...select.options].map((o) => o.value), ["", "users"]);
   await page.details();
   await page.enter("{}");
+  await page.until(() => page.doc.querySelector("[data-part=controls] .groups > details.group"), "the groups of transitions");
   assert.deepEqual([...page.doc.querySelectorAll("[data-part=controls] .groups > details.group > summary")].map((s) => s.firstChild.textContent), ["users"]);
 });
 
@@ -336,6 +371,7 @@ test("a prose clause is shown one conjunct to a line, each after the first led b
 
   // Execute
   await page.enter('["cola"]');
+  await page.ready(2);
 
   // Assert
   const lines = [...page.choice("insert").querySelectorAll(".marked > .conjunct")];
@@ -350,6 +386,7 @@ test("an ∃ of a prose clause is shown by its head, its body's conjuncts indent
 
   // Execute
   await page.click(page.doc.querySelector("[data-part=controls] button.go-on"));
+  await page.until(() => page.choices().length > 0, "the transitions to choose");
   await page.details();
 
   // Assert
@@ -362,11 +399,17 @@ test("a value of a type whose values are known is picked from a list", async () 
   const page = await Page.open(...TWIN);
   await page.details();
   await page.enter('["cola"]');
+  await page.ready(2);
   await page.click(page.choice("insert"));
+  await page.asking("availableProducts", "coins");
   await page.enter('["cola"]', "[50]");
+  await page.offering("showPurchasable");
   await page.click(page.choice("showPurchasable"));
+  await page.asking("availableProducts", "coins");
   await page.enter('["cola"]', "[50]");
+  await page.offering("choose");
   await page.click(page.choice("choose"));
+  await page.asking("availableProducts", "dispensing");
   assert.deepEqual(page.labels(), ["availableProducts", "dispensing"]);
   const pick = page.byId("value-1").querySelector("select.leaf");
   assert.deepEqual([...pick.options].map((o) => o.textContent), ["—", "cola", "tea", "water", "Other…"]);
@@ -377,8 +420,11 @@ const CHOICE = ["tools/replweb/testdata/choice.puml", "choice.svg"];
 test("in the choose tab, a state without values is gone into by a click, with no checker", async () => {
   const page = await Page.open(...CHOICE);
   await page.click(page.doc.querySelector("[data-part=controls] button.go-on"));
+  await page.at("ready");
   assert.deepEqual(page.marked("csdf-current"), ["ready"]);
+  await page.until(() => page.choices().length > 0, "the transitions out of ready");
   await page.click(page.choice("coin"));
+  await page.at("paid");
   assert.deepEqual(page.marked("csdf-current"), ["paid"]);
   assert.deepEqual(page.historyHeads().slice(-1), ["#1eventcoin→ statePaidYou are here"]);
 });
