@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/google/go-cmp/cmp"
 )
@@ -865,5 +866,21 @@ func TestAServiceTakingNoCheckerOfASessionRefusesOne(t *testing.T) {
 	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram), Checker: json.RawMessage(`{"checks":"c.py"}`)})
 	if resp.OK || !strings.Contains(resp.Error, "checker") {
 		t.Errorf("session_new = %+v, want a refusal of the checker", resp)
+	}
+}
+
+func TestSessionNewReadsTheMarkersOfTheDiagramByTheServicesLift(t *testing.T) {
+	// Setup
+	lifted := errors.New("lifted")
+	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters).WithLift(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+		return clause.And{}, lifted
+	})
+
+	// Execute
+	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram)})
+
+	// Assert
+	if resp.OK || !strings.Contains(resp.Error, "lifted") {
+		t.Errorf("want the lift's error, got %+v", resp)
 	}
 }

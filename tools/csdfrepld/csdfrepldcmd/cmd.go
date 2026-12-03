@@ -10,6 +10,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -31,12 +33,15 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			check = opts.Checker.Agrees
 			suggesters = opts.Checker.Suggesters(bmc.RunCsdfbmc)
 		}
-		service := proto.NewService(version.Version, opts.Common.Debug(), check, suggesters)
+		glue := csdfbmc.GlueCommand{Evaluator: opts.Checker.Evaluator, EvaluatorModule: opts.Checker.EvaluatorModule}
+		return tools.WithLift(glue, inout, func(lift coreio.Lift) error {
+			service := proto.NewService(version.Version, opts.Common.Debug(), check, suggesters).WithLift(lift)
 
-		interrupts := make(chan os.Signal, 1)
-		signal.Notify(interrupts, os.Interrupt, syscall.SIGTERM)
-		defer signal.Stop(interrupts)
+			interrupts := make(chan os.Signal, 1)
+			signal.Notify(interrupts, os.Interrupt, syscall.SIGTERM)
+			defer signal.Stop(interrupts)
 
-		return serve(sock, service, inout, interrupts)
+			return serve(sock, service, inout, interrupts)
+		})
 	}
 }

@@ -40,6 +40,9 @@ type Service struct {
 	// checkers builds the suggesters of a session that names its own
 	// checker; nil when the service takes none.
 	checkers CheckerSuggesters
+	// lift reads the markers of a new session's diagram; coreio.NoLift
+	// unless WithLift gives one.
+	lift coreio.Lift
 	// environmentCheck refuses a replay whose report was made in an
 	// environment the suggesters do not walk.
 	environmentCheck EnvironmentCheck
@@ -81,7 +84,15 @@ func NewService(version string, debug bool, environmentCheck EnvironmentCheck, s
 		debug:            debug,
 		environmentCheck: environmentCheck,
 		suggesters:       suggesters,
+		lift:             coreio.NoLift,
 	}
+}
+
+// WithLift makes s read the markers of a new session's diagram by lift
+// (docs/NO_BUILTIN_SYNTAX.md). It answers s.
+func (s *Service) WithLift(lift coreio.Lift) *Service {
+	s.lift = lift
+	return s
 }
 
 // Handle dispatches one request and returns its response.
@@ -124,7 +135,7 @@ func (s *Service) Handle(req Request) Response {
 }
 
 func (s *Service) handleSessionNew(req Request) Response {
-	diagram, warnings, err := animation.ReadDiagram(req.Content, coreio.SourcesIncluder(req.Includes), coreio.NoLift)
+	diagram, warnings, err := animation.ReadDiagram(req.Content, coreio.SourcesIncluder(req.Includes), s.lift)
 	if err != nil {
 		return s.errorFromErr(err)
 	}
