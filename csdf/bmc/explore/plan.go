@@ -1162,7 +1162,9 @@ func (pl *planner) drawn(sid string, vars []*value.Value, p *plan, dr draw) (lev
 }
 
 // keyedLevels are the levels of the parts of k's field drawn from the keys
-// of its map; none when the term is no map.
+// of its map; none when the term is no map. It asks no input function:
+// offers makes these levels before it tells a dead edge, and asks the
+// input functions (inputLevels) only after.
 func (pl *planner) keyedLevels(sid string, vars []*value.Value, p *plan, k *keyedDraw) (map[int]levelFn, error) {
 	mv, err := pl.mapAt(sid, vars, k.m)
 	if err != nil {

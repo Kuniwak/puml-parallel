@@ -44,7 +44,9 @@ func product(levels [][]*value.Value) iter.Seq[[]*value.Value] {
 
 // levelFn gives the values of a level after the prefix so far, or what
 // stops the product; it does not keep the prefix, which the product
-// reuses.
+// reuses. A level an input function gives asks it only when the product
+// reaches the level, so an edge dropped before its product starts asks
+// none.
 type levelFn func(prefix []*value.Value) ([]*value.Value, error)
 
 // stepFn is a step of the prefixes of one length: given the prefix, which

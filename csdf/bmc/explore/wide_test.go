@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 )
@@ -150,6 +152,64 @@ func TestRunSaysWhatEachKindOfPruningStepDropped(t *testing.T) {
 		if kinds[k] == 0 {
 			t.Errorf("nothing pruned by %s: %v", k, kinds)
 		}
+	}
+}
+
+// inputsCounted is a side that counts the requests for the valuations
+// of an input function.
+type inputsCounted struct {
+	explore.Side
+	asked int
+}
+
+func (c *inputsCounted) Inputs(fn string, values [][]*value.Value) ([][][]*value.Value, error) {
+	c.asked++
+	return c.Side.Inputs(fn, values)
+}
+
+func TestRunAsksNoInputFunctionOfADeadEdge(t *testing.T) {
+	// Setup: at the start state no instance is at s0, so every edge from
+	// s0 is dead.
+	python(t)
+	m, err := explore.Load(wideDiagram(t, 1, 2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	process := sideProcess(t, wideChecks)
+	checks, err := process.Checks()
+	if err != nil {
+		t.Fatal(err)
+	}
+	side := &inputsCounted{Side: explore.Cached(process)}
+
+	// Execute
+	got, err := explore.Run(m, checks, side, explore.Options{MaxStates: 1, Stats: true})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if side.asked != 0 {
+		t.Errorf("an input function asked %d times, want 0", side.asked)
+	}
+	tests := map[string]struct {
+		edge string
+		want int
+	}{
+		"no input function, each value of k, x and y dropped": {edge: "dead0_0?k?x?y", want: 3 * 10 * 3},
+		"an input function, no valuation to drop":             {edge: "dead0_1?k?x?y", want: 0},
+		"an input function giving x, none to drop":            {edge: "step0?k?x", want: 0},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			i := slices.IndexFunc(got.Stats, func(s explore.EdgeStats) bool { return strings.Contains(s.Edge, " : "+tc.edge+" ") })
+			if i < 0 {
+				t.Fatalf("no stats of %s", tc.edge)
+			}
+			if n := got.Stats[i].PrunedBy[explore.PrunedEdge]; n != tc.want {
+				t.Errorf("pruned by %s %d, want %d", explore.PrunedEdge, n, tc.want)
+			}
+		})
 	}
 }
 
