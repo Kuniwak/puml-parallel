@@ -32,6 +32,52 @@ func TestGuardAsksTheGlueWhetherAnAtomHolds(t *testing.T) {
 	}
 }
 
+func TestGuardKeepsNoneOfItsArgs(t *testing.T) {
+	testCases := map[string]struct {
+		Side func(Side) Side
+	}{
+		"a side":        {Side: func(s Side) Side { return s }},
+		"a cached side": {Side: Cached},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			var given [][]*value.Value
+			side := &fakeSide{guard: func(_ clause.AtomWire, vs []*value.Value) bool {
+				given = append(given, vs)
+				return value.Equal(vs[0], value.Int(1))
+			}}
+			m := newAsked(tc.Side(side), nil, nil, bits, nil)
+			a := &atom{function: "$_0 > 0", name: value.String("$_0 > 0")}
+			args := []*value.Value{value.Int(1)}
+
+			// Execute
+			if _, err := m.guard(a, args); err != nil {
+				t.Fatal(err)
+			}
+			args[0] = value.Int(0)
+			zero, err := m.guard(a, args)
+			if err != nil {
+				t.Fatal(err)
+			}
+			first := given[0][0]
+			args[0] = value.Int(1)
+			one, err := m.guard(a, args)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !one || zero {
+				t.Errorf("want true, false, got %v, %v", one, zero)
+			}
+			if !value.Equal(first, value.Int(1)) {
+				t.Errorf("the side was first given %v, changed by the guard after it", first)
+			}
+		})
+	}
+}
+
 func TestTheEnvironmentDecidesTheFunctionsItDeclares(t *testing.T) {
 	testCases := map[string]struct {
 		Given glue.Given

@@ -36,6 +36,9 @@ type cached struct {
 // once, and kept.
 func remembered[T any](table *value.Table[T], name *value.Value, values [][]*value.Value, ask func([][]*value.Value) ([]T, error)) ([]T, error) {
 	out := make([]T, len(values))
+	if keptAll(table, name, values, out) {
+		return out, nil
+	}
 	keys := make([]value.State, len(values))
 	var missing [][]*value.Value
 	var missingKeys []value.State
@@ -68,6 +71,20 @@ func remembered[T any](table *value.Table[T], name *value.Value, values [][]*val
 	return out, nil
 }
 
+// keptAll says whether table keeps the answer of each of values, asked
+// under name, putting them in out; the keys it looks up are made in
+// place, none kept.
+func keptAll[T any](table *value.Table[T], name *value.Value, values [][]*value.Value, out []T) bool {
+	for i, vs := range values {
+		got, ok := keptOne(table, name, vs)
+		if !ok {
+			return false
+		}
+		out[i] = got
+	}
+	return true
+}
+
 // fnName is the name of the function, by which its answers are kept.
 func (c *cached) fnName(function string) *value.Value {
 	if n, ok := c.fnNames[function]; ok {
@@ -90,6 +107,13 @@ func atomName(a clause.AtomWire) string {
 // walk gives as the atom's name made once when the model is loaded.
 type named interface {
 	guardNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([]bool, error)
+	// guardKept is the answer kept of the guard atom by name of args, and
+	// whether one is kept.
+	guardKept(name *value.Value, args []*value.Value) (holds, kept bool)
+	// postKept is the answer kept of the post atom by name of before.
+	postKept(name *value.Value, before []*value.Value) ([][]*value.Value, bool)
+	// inputsKept is the answer kept of the input function of ins.
+	inputsKept(function string, ins []*value.Value) ([][]*value.Value, bool)
 	postNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error)
 }
 
@@ -99,6 +123,25 @@ func (c *cached) Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, e
 
 func (c *cached) guardNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([]bool, error) {
 	return remembered(&c.guards, name, values, func(vs [][]*value.Value) ([]bool, error) { return c.side.Guard(atom, vs) })
+}
+
+func (c *cached) guardKept(name *value.Value, args []*value.Value) (holds, kept bool) {
+	return keptOne(&c.guards, name, args)
+}
+
+func (c *cached) postKept(name *value.Value, before []*value.Value) ([][]*value.Value, bool) {
+	return keptOne(&c.posts, name, before)
+}
+
+func (c *cached) inputsKept(function string, ins []*value.Value) ([][]*value.Value, bool) {
+	return keptOne(&c.inputs, c.fnName(function), ins)
+}
+
+// keptOne is the answer table keeps of args, asked under name, and
+// whether it keeps one; the key it looks up is made in place.
+func keptOne[T any](table *value.Table[T], name *value.Value, args []*value.Value) (T, bool) {
+	var buf [inPlace]*value.Value
+	return table.Get(append(append(buf[:0], name), args...))
 }
 
 func (c *cached) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error) {

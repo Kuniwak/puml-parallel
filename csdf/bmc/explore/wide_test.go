@@ -1,12 +1,13 @@
 package explore_test
 
 import (
-	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 )
@@ -23,44 +24,24 @@ const wideChecks = "csdf/bmc/explore/testdata/wide/wide_checks.py"
 // of what a walk of it tries is pruned, as in a large promoted diagram.
 func wideDiagram(t testing.TB, locals, dead int) []byte {
 	t.Helper()
-	free := func(name string) map[string]any { return map[string]any{"kind": "free", "name": name} }
-	primed := func(name string) map[string]any { return map[string]any{"kind": "free", "name": name, "primed": true} }
-	entry := func(m map[string]any) map[string]any {
-		return map[string]any{"kind": "index", "map": m, "key": free("k")}
-	}
-	count := func(m map[string]any) map[string]any {
-		return map[string]any{"kind": "field", "name": "n", "of": entry(m)}
-	}
-	at := func(m map[string]any, s string) map[string]any {
-		return map[string]any{"kind": "builtin", "op": "at", "state": s, "args": []any{entry(m)}}
-	}
-	atom := func(function string, holes []int, primed []bool, pieces []string, args ...any) map[string]any {
-		return map[string]any{"kind": "atom", "function": function, "holes": holes, "primed": primed, "pieces": pieces, "text": pieces, "args": args}
-	}
+	count := func(m map[string]any) map[string]any { return fieldOf(m, "n") }
 	inputs := func(function string) map[string]any {
 		return map[string]any{"kind": "builtin", "op": "inputs", "function": function, "inputs": 1, "args": []any{count(free("cs")), free("x")}}
 	}
-	frame := map[string]any{"kind": "builtin", "op": "frame", "args": []any{primed("cs"), free("cs"), free("k")}}
 	local := func(i int) string { return fmt.Sprintf("s%d", i) }
-	kx := []any{map[string]any{"dir": "?", "name": "k"}, map[string]any{"dir": "?", "name": "x"}}
-	kxy := append(slices.Clone(kx), map[string]any{"dir": "?", "name": "y"})
-	channels := map[string]any{"make": []string{"K"}}
-	edges := []any{map[string]any{
-		"src": "running", "dst": "running", "channel": "make", "fields": []any{map[string]any{"dir": "?", "name": "k"}}, "label": "make?k", "line": 0,
-		"guard": []any{map[string]any{"kind": "builtin", "op": "notin", "args": []any{free("k"), free("cs")}}},
-		"post":  []any{frame, at(primed("cs"), local(0)), atom("$_0 == 0", []int{0}, []bool{true}, []string{"", " == 0"}, count(primed("cs")))},
-	}}
-	stateVars := map[string]any{"none": []any{}}
-	states := []string{"none"}
+	channels := map[string]any{}
+	var edges []any
+	stateVars := map[string]any{}
+	var states []string
 	for i := range locals {
 		states = append(states, local(i))
 		stateVars[local(i)] = []any{map[string]any{"name": "n", "type": "N"}}
 		step := fmt.Sprintf("step%d", i)
 		channels[step] = []string{"K", "X"}
 		edges = append(edges, map[string]any{
-			"src": "running", "dst": "running", "channel": step, "fields": kx, "label": step + "?k?x", "line": 0,
+			"src": "running", "dst": "running", "channel": step, "fields": received("k", "x"), "label": step + "?k?x", "line": 0,
 			"guard": []any{at(free("cs"), local(i)), inputs("Next")},
-			"post":  []any{frame, at(primed("cs"), local((i+1)%locals)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), free("x"))},
+			"post":  []any{framed, at(primed("cs"), local((i+1)%locals)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), free("x"))},
 		})
 		for j := range dead {
 			name := fmt.Sprintf("dead%d_%d", i, j)
@@ -78,24 +59,13 @@ func wideDiagram(t testing.TB, locals, dead int) []byte {
 				guard = []any{at(free("cs"), local(i)), atom("$_0 > $_1 + 9", []int{0, 1}, []bool{false, false}, []string{"", " > ", " + 9"}, free("x"), count(free("cs")))}
 			}
 			edges = append(edges, map[string]any{
-				"src": "running", "dst": "running", "channel": name, "fields": kxy, "label": name + "?k?x?y", "line": 0, "guard": guard,
-				"post": []any{frame, at(primed("cs"), local(i)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), count(free("cs")))},
+				"src": "running", "dst": "running", "channel": name, "fields": received("k", "x", "y"), "label": name + "?k?x?y", "line": 0, "guard": guard,
+				"post": []any{framed, at(primed("cs"), local(i)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), count(free("cs")))},
 			})
 		}
 	}
-	d := map[string]any{
-		"version": 3, "name": "wide", "states": []string{"running"}, "labels": map[string]any{},
-		"vars":     map[string]any{"running": []any{map[string]any{"name": "cs", "type": "K ⇸ Cell"}}},
-		"channels": channels, "init": "running", "init_line": 0,
-		"init_post": []any{map[string]any{"kind": "builtin", "op": "empty", "args": []any{primed("cs")}}},
-		"edges":     edges, "ends": []any{}, "assumes": []any{},
-		"families": []any{map[string]any{"map": "cs", "key": "k", "key_type": "K", "init": "none", "states": states, "vars": stateVars}},
-	}
-	b, err := json.Marshal(d)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return b
+	makes := makeEdge(atom("$_0 == 0", []int{0}, []bool{true}, []string{"", " == 0"}, count(primed("cs"))))
+	return promotedDiagram(t, "wide", states, stateVars, channels, makes, edges...)
 }
 
 func TestRunWalksTheWideDiagramAsCsdfbmcWalksIt(t *testing.T) {
@@ -150,6 +120,64 @@ func TestRunSaysWhatEachKindOfPruningStepDropped(t *testing.T) {
 		if kinds[k] == 0 {
 			t.Errorf("nothing pruned by %s: %v", k, kinds)
 		}
+	}
+}
+
+// inputsCounted is a side that counts the requests for the valuations
+// of an input function.
+type inputsCounted struct {
+	explore.Side
+	asked int
+}
+
+func (c *inputsCounted) Inputs(fn string, values [][]*value.Value) ([][][]*value.Value, error) {
+	c.asked++
+	return c.Side.Inputs(fn, values)
+}
+
+func TestRunAsksNoInputFunctionOfADeadEdge(t *testing.T) {
+	// Setup: at the start state no instance is at s0, so every edge from
+	// s0 is dead.
+	python(t)
+	m, err := explore.Load(wideDiagram(t, 1, 2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	process := sideProcess(t, wideChecks)
+	checks, err := process.Checks()
+	if err != nil {
+		t.Fatal(err)
+	}
+	side := &inputsCounted{Side: explore.Cached(process)}
+
+	// Execute
+	got, err := explore.Run(m, checks, side, explore.Options{MaxStates: 1, Stats: true})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if side.asked != 0 {
+		t.Errorf("an input function asked %d times, want 0", side.asked)
+	}
+	tests := map[string]struct {
+		edge string
+		want int
+	}{
+		"no input function, each value of k, x and y dropped": {edge: "dead0_0?k?x?y", want: 3 * 10 * 3},
+		"an input function, no valuation to drop":             {edge: "dead0_1?k?x?y", want: 0},
+		"an input function giving x, none to drop":            {edge: "step0?k?x", want: 0},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			i := slices.IndexFunc(got.Stats, func(s explore.EdgeStats) bool { return strings.Contains(s.Edge, " : "+tc.edge+" ") })
+			if i < 0 {
+				t.Fatalf("no stats of %s", tc.edge)
+			}
+			if n := got.Stats[i].PrunedBy[explore.PrunedEdge]; n != tc.want {
+				t.Errorf("pruned by %s %d, want %d", explore.PrunedEdge, n, tc.want)
+			}
+		})
 	}
 }
 

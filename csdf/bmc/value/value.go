@@ -198,6 +198,22 @@ func (m *Value) Get(key *Value) (*Value, bool) {
 	return m.vals[i], true
 }
 
+// GetString is the value of the key String(name) in the map m, and
+// whether m has it, found without building the key.
+func (m *Value) GetString(name string) (*Value, bool) {
+	must(m, "GetString", KindMap)
+	i, ok := slices.BinarySearchFunc(m.elems, name, func(e *Value, name string) int {
+		if c := cmp.Compare(e.kind, KindString); c != 0 {
+			return c
+		}
+		return strings.Compare(e.str, name)
+	})
+	if !ok {
+		return nil, false
+	}
+	return m.vals[i], true
+}
+
 // Set is the map m with key's value val; m is left as it is.
 func (m *Value) Set(key, val *Value) *Value {
 	i, ok := m.find("Set", key)
@@ -527,9 +543,14 @@ func joined(vs []*Value, text func(*Value) string) string {
 
 // must panics unless v is of one of kinds: what reads a value of those
 // kinds alone, and reading another is a mistake of the caller.
+//
+// The message formats a clone of kinds, not kinds: formatting a slice lets
+// it escape, which would move the variadic slice of every caller to the
+// heap, though a reader of the right kind never panics. Cloned only on
+// the panic, kinds stays on the caller's stack.
 func must(v *Value, what string, kinds ...Kind) {
 	if !slices.Contains(kinds, v.kind) {
-		panic(fmt.Sprintf("value: %s reads a value of kind %v, not %v", what, kinds, v.kind))
+		panic(fmt.Sprintf("value: %s reads a value of kind %v, not %v", what, slices.Clone(kinds), v.kind))
 	}
 }
 

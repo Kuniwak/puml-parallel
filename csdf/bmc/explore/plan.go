@@ -53,6 +53,7 @@ type level struct {
 // shape; and what draws levels from a map.
 type plan struct {
 	levels   []level
+	fixed    []levelFn // the levels as fixedLevels gives them; nil until asked
 	steps    []step
 	inside   int
 	rest     []formula
@@ -696,23 +697,19 @@ func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs prefixed, bo
 // (csdfbmc/explore.py, _guarded_offers); p.rest is the caller's.
 func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(before map[string]*value.Value) (bool, error)) (int, error) {
 	obs := pl.ev.obs
-	stepAt := func(steps []step) stepFn {
-		return func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, string, error) {
-			failedAt, ok, err := pl.stepsHold(sid, vars, e, p, prefix, bound, steps, obs.conjunct)
-			if err != nil {
-				return nil, "", err
-			}
-			if !ok {
-				return nil, conjunctKind(e.guard, steps[failedAt]), nil
-			}
-			return bound, "", nil
+	// stepAt asks the group of steps at the depth of the prefix.
+	stepAt := func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, string, error) {
+		steps := p.groups[len(prefix)]
+		failedAt, ok, err := pl.stepsHold(sid, vars, e, p, prefix, bound, steps, obs.conjunct)
+		if err != nil {
+			return nil, "", err
 		}
+		if !ok {
+			return nil, conjunctKind(e.guard, steps[failedAt]), nil
+		}
+		return bound, "", nil
 	}
 	levels := make([]levelFn, len(p.levels))
-	for d, l := range p.levels {
-		vs := l.values
-		levels[d] = func([]*value.Value) ([]*value.Value, error) { return vs, nil }
-	}
 	if p.keyed != nil {
 		drawn, err := pl.keyedLevels(sid, vars, p, p.keyed)
 		if err != nil {
@@ -738,8 +735,22 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 			levels[d] = l
 		}
 	}
+	if (len(p.given) == 0 || len(p.reads) > 0) && p.dead(vars) {
+		// No input function was asked: one valuation, or none of a
+		// function asked per value of the fields it reads.
+		n := 1
+		if len(p.given) > 0 {
+			n = 0
+		}
+		return dropEdge(obs, p, n), nil
+	}
+	for d, l := range p.fixedLevels() {
+		if levels[d] == nil {
+			levels[d] = l
+		}
+	}
 	valuations := func() int { return 1 }
-	agreeing := func([]*value.Value) int { return 1 }
+	tl := tally{obs: obs, p: p}
 	if len(p.given) > 0 {
 		in, err := pl.inputLevels(sid, vars, e, p)
 		if err != nil {
@@ -748,32 +759,73 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		for d, l := range in.levels {
 			levels[d] = l
 		}
-		valuations, agreeing = in.count, in.agreeing
+		valuations, tl.agreeing = in.count, in.agreeing
 	}
 	if p.dead(vars) {
-		n := valuations()
-		obs.pruned(PrunedEdge, func() int { return p.size() * n })
-		return n, nil
+		return dropEdge(obs, p, valuations()), nil
 	}
 	steps := make([]stepFn, len(levels)+1)
 	for d, g := range p.groups {
 		if len(g) > 0 {
-			steps[d] = stepAt(g)
+			steps[d] = stepAt
 		}
 	}
 	rejected := func(prefix []*value.Value, kind string) {
-		obs.pruned(kind, func() int { return p.sizeFrom(len(prefix)) * agreeing(prefix) })
+		tl.dropped(kind, prefix, len(prefix), 1)
 	}
 	kept := func(prefix, values []*value.Value) {
-		d := len(prefix)
-		if p.ranges[d] {
-			obs.pruned(PrunedDrawn, func() int { return (len(p.levels[d].values) - len(values)) * p.sizeFrom(d+1) * agreeing(prefix) })
+		if d := len(prefix); p.ranges[d] {
+			tl.dropped(PrunedDrawn, prefix, d+1, len(p.levels[d].values)-len(values))
 		}
 	}
 	err := prunedProduct(levels, steps, rejected, kept, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
 		return yield(p.params(pl.m.stateBefore(sid, vars, len(p.received)), prefixed{p, prefix}, bound))
 	})
 	return valuations(), err
+}
+
+// dropEdge tells obs that the dead edge of p dropped each value of its
+// fields with each of the valuations of its input functions, and gives
+// valuations, as offers counts them.
+func dropEdge(obs observer, p *plan, valuations int) int {
+	tally{obs: obs, p: p}.dropped(PrunedEdge, nil, 0, valuations)
+	return valuations
+}
+
+// tally tells obs what the pruning steps of p drop, working the number
+// out only when obs counts: each value of the levels from a depth on,
+// with each valuation of the input functions agreeing with the prefix
+// before it, or with one when agreeing is nil.
+type tally struct {
+	obs      observer
+	p        *plan
+	agreeing func(prefix []*value.Value) int
+}
+
+// dropped tells the observer that a pruning step of kind dropped, after
+// prefix, times the values of the levels from the depth from on.
+func (t tally) dropped(kind string, prefix []*value.Value, from, times int) {
+	if !t.obs.counts() {
+		return
+	}
+	n := times * t.p.sizeFrom(from)
+	if t.agreeing != nil {
+		n *= t.agreeing(prefix)
+	}
+	t.obs.pruned(kind, n)
+}
+
+// fixedLevels are the levels of p, each giving its values whatever the
+// prefix, made once.
+func (p *plan) fixedLevels() []levelFn {
+	if p.fixed == nil {
+		p.fixed = make([]levelFn, len(p.levels))
+		for d, l := range p.levels {
+			vs := l.values
+			p.fixed[d] = func([]*value.Value) ([]*value.Value, error) { return vs, nil }
+		}
+	}
+	return p.fixed
 }
 
 // stepsHold says whether steps of e's guard hold of the state sid holding
@@ -1131,7 +1183,9 @@ func (pl *planner) drawn(sid string, vars []*value.Value, p *plan, dr draw) (lev
 }
 
 // keyedLevels are the levels of the parts of k's field drawn from the keys
-// of its map; none when the term is no map.
+// of its map; none when the term is no map. It asks no input function:
+// offers makes these levels before it tells a dead edge, and asks the
+// input functions (inputLevels) only after.
 func (pl *planner) keyedLevels(sid string, vars []*value.Value, p *plan, k *keyedDraw) (map[int]levelFn, error) {
 	mv, err := pl.mapAt(sid, vars, k.m)
 	if err != nil {

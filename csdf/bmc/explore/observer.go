@@ -20,10 +20,13 @@ type observer interface {
 	offered()
 	// conjunct is told each conjunct of the guard evaluated.
 	conjunct()
-	// pruned is told the values of the fields, of those tried, that one
-	// pruning step dropped, by its kind (EdgeStats.PrunedBy); n counts
-	// them, asked only by an observer that counts.
-	pruned(kind string, n func() int)
+	// counts says whether the observer counts what pruning drops, so that
+	// a caller works out how much only for one that does.
+	counts() bool
+	// pruned is told the number n of the values of the fields, of those
+	// tried, that one pruning step dropped, by its kind
+	// (EdgeStats.PrunedBy).
+	pruned(kind string, n int)
 	// held is told a value the whole guard held of and the successors it
 	// gave.
 	held(successors int)
@@ -46,7 +49,8 @@ func (noObserver) leave()                            {}
 func (noObserver) tried(int)                         {}
 func (noObserver) offered()                          {}
 func (noObserver) conjunct()                         {}
-func (noObserver) pruned(string, func() int)         {}
+func (noObserver) counts() bool                      { return false }
+func (noObserver) pruned(string, int)                {}
 func (noObserver) held(int)                          {}
 func (noObserver) checked()                          {}
 func (noObserver) ranged(string)                     {}
@@ -85,12 +89,13 @@ func (c *counter) enter(i int) {
 	c.at = t
 }
 
-func (c *counter) leave()      { c.at = c.outside }
-func (c *counter) tried(n int) { c.at.tried += n }
-func (c *counter) offered()    { c.at.offered++ }
-func (c *counter) conjunct()   { c.at.conjuncts++ }
-func (c *counter) pruned(kind string, n func() int) {
-	if got := n(); got > 0 {
+func (c *counter) leave()       { c.at = c.outside }
+func (c *counter) tried(n int)  { c.at.tried += n }
+func (c *counter) offered()     { c.at.offered++ }
+func (c *counter) conjunct()    { c.at.conjuncts++ }
+func (c *counter) counts() bool { return true }
+func (c *counter) pruned(kind string, got int) {
+	if got > 0 {
 		if c.at.prunedBy == nil {
 			c.at.prunedBy = map[string]int{}
 		}

@@ -41,7 +41,9 @@ type meaning interface {
 	// ofEnvironment says whether the environment decides a.
 	ofEnvironment(a *atom) bool
 	// guard says whether a, which reads no value after the step, holds of
-	// args.
+	// args. It may overwrite the elements of args in place (asked puts
+	// there what the glue sees of each) but keeps none of args once it
+	// returns, and it evaluates no formula, so the caller may reuse args.
 	guard(a *atom, args []*value.Value) (bool, error)
 	// post gives the values after the step of the primed arguments of a, in
 	// order, that it allows from before, the values of the others; types are
@@ -67,6 +69,10 @@ type evaluator struct {
 	carrier  func(typ string) ([]*value.Value, error)
 	familyAt map[string]*family
 	obs      observer // told what the walk takes
+	// guardArgs is reused for the arguments of each guard atom, which
+	// meaning.guard keeps none of; it holds one atom's arguments at a
+	// time, so holdsOne must not be re-entered while a guard runs.
+	guardArgs []*value.Value
 }
 
 func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
@@ -139,7 +145,7 @@ func (ev *evaluator) field(r *value.Value, name string) (*value.Value, error) {
 	if fields.Kind() != value.KindMap {
 		return nil, termErrorf("%v has no field %s", r, name)
 	}
-	v, ok := fields.Get(value.String(name))
+	v, ok := fields.GetString(name)
 	if !ok {
 		return nil, termErrorf("%v has no field %s", r, name)
 	}
@@ -156,6 +162,28 @@ func (ev *evaluator) values(ts []clause.Term, s scope) ([]*value.Value, error) {
 		out[i] = v
 	}
 	return out, nil
+}
+
+// inPlace is how many values a buffer made in place, as the arguments of
+// a builtin or the key of a kept answer, holds before append moves them
+// to the heap.
+const inPlace = 8
+
+// appendValues appends the values of ts to dst, and says whether each is
+// present: false, with no error, when one reads what is missing
+// (errMissing), so that the formula reading them does not hold.
+func (ev *evaluator) appendValues(dst []*value.Value, ts []clause.Term, s scope) ([]*value.Value, bool, error) {
+	for _, t := range ts {
+		v, err := ev.value(t, s)
+		if errors.Is(err, errMissing) {
+			return dst, false, nil
+		}
+		if err != nil {
+			return dst, false, err
+		}
+		dst = append(dst, v)
+	}
+	return dst, true, nil
 }
 
 // holds says whether every conjunct of c holds, evaluated in order until
@@ -194,15 +222,28 @@ func (ev *evaluator) holdsOne(f formula, s scope) (bool, error) {
 		}
 		return false, nil
 	case *atom:
+		if !slices.Contains(f.wire.Primed, true) {
+			args, present, err := ev.appendValues(ev.guardArgs[:0], f.args, s)
+			if err != nil || !present {
+				return false, err
+			}
+			ev.guardArgs = args
+			return ev.atoms.guard(f, args)
+		}
 		ts = f.args
 	case builtin:
+		if !f.keepsArgs() {
+			var buf [inPlace]*value.Value
+			args, present, err := ev.appendValues(buf[:0], f.args, s)
+			if err != nil || !present {
+				return false, err
+			}
+			return holdsKeepingNone(f, args)
+		}
 		ts = f.args
 	}
-	args, err := ev.values(ts, s)
-	if errors.Is(err, errMissing) {
-		return false, nil
-	}
-	if err != nil {
+	args, present, err := ev.appendValues(make([]*value.Value, 0, len(ts)), ts, s)
+	if err != nil || !present {
 		return false, err
 	}
 	if a, ok := f.(*atom); ok {
@@ -230,6 +271,18 @@ func (ev *evaluator) inputsHold(b builtin, args []*value.Value) (bool, error) {
 }
 
 func holdsBuiltin(b builtin, args []*value.Value) (bool, error) {
+	if b.op == clause.OpFrame {
+		if err := isMap(b, args[0], args[1]); err != nil {
+			return false, err
+		}
+		return framed(args[0], args[1], args[2:]), nil
+	}
+	return holdsKeepingNone(b, args)
+}
+
+// holdsKeepingNone says whether the builtin b, which keeps none of its
+// arguments (keepsArgs), holds of args.
+func holdsKeepingNone(b builtin, args []*value.Value) (bool, error) {
 	switch b.op {
 	case clause.OpEq:
 		return value.Equal(args[0], args[1]), nil
@@ -251,11 +304,6 @@ func holdsBuiltin(b builtin, args []*value.Value) (bool, error) {
 			return false, err
 		}
 		return value.Equal(args[0], args[1].Set(args[2], args[3])), nil
-	case clause.OpFrame:
-		if err := isMap(b, args[0], args[1]); err != nil {
-			return false, err
-		}
-		return framed(args[0], args[1], args[2:]), nil
 	case clause.OpAt:
 		if args[0].Kind() != value.KindRec {
 			return false, fmt.Errorf("@at of %v, which is not an instance", args[0])
