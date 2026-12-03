@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
@@ -13,6 +14,8 @@ import (
 
 type Options struct {
 	Common *tools.CommonOptions
+	// Glue names the glue lifting the markers of a language other than go.
+	Glue csdfbmc.GlueCommand
 	// Notation spells the conditions when Output spells them.
 	Notation   logic.Notation
 	Conditions transtable.Conditions
@@ -102,6 +105,7 @@ not apply.
 
 A file argument, a "-" argument, and standard input are all equivalent.
 
+`+tools.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -126,6 +130,9 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
+
+		var glue csdfbmc.GlueCommand
+		tools.DeclareLiftOptions(flags, &glue)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -164,6 +171,6 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdftranstablecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Notation: notation, Conditions: conds, Output: output, Bytes: bs}, nil
+		return &Options{Common: commonOpts, Glue: glue, Notation: notation, Conditions: conds, Output: output, Bytes: bs}, nil
 	}
 }
