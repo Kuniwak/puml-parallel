@@ -37,8 +37,8 @@ s1 --> s2 : tau
 ' CSDF-LANGUAGE go 1
 state "a" as a
 a : x ; x
-[*] --> a : $x' = 0
-a --> a : tau ; csdfbuiltin.Exists("k", $k, $k < 2) ; csdfbuiltin.Exists("k", $k, $k < 2 && ($x' = $k))
+[*] --> a : $x' == 0
+a --> a : tau ; csdfbuiltin.Exists("k", $k, $k < 2) ; csdfbuiltin.Exists("k", $k, $k < 2 && $x' == $k)
 @enduml
 `,
 		},
@@ -145,5 +145,20 @@ func TestNewMainFuncVersion(t *testing.T) {
 	want := version.Version + "\n"
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestNewMainFuncRefusesAnExistsAroundAnAtomOfAnotherLanguage(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+	spy.Stdin = strings.NewReader("@startuml\nstate \"a\" as a\na : x ; Small\n[*] --> a : $x' == 0\na --> a : put?k ; ; $x' becomes $k\nnote as channels\n  channel put : Small\nend note\n@enduml\n")
+
+	// Execute
+	exitStatus := cmdFunc([]string{"-evaluator-go", "-channels", "put", "-"}, spy.New())
+
+	// Assert
+	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "give the glue of the language of its atoms") {
+		t.Errorf("want 2 saying to give the glue of the atoms' language, got %d: %s", exitStatus, spy.Stderr.String())
 	}
 }

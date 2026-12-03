@@ -139,7 +139,7 @@ func Marked(diagram []byte, g Glue) ([]byte, error) {
 		return nil, fmt.Errorf("rendering.Marked: %w", err)
 	}
 	if _, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
-		return markClause(g, f, role)
+		return markCarried(g, f, role)
 	}); err != nil {
 		return nil, fmt.Errorf("rendering.Marked: %w", err)
 	}
@@ -178,6 +178,16 @@ func liftClause(g Glue, f clause.And, role core.Role, recorded *core.Language) (
 // markers: Marked and Mark spell through it.
 func markClause(g Glue, f clause.And, role core.Role) (clause.And, bool, error) {
 	return (&marker{glue: g, avoid: freeNames(f)}).clause(f, role)
+}
+
+// markCarried is markClause of f, refused when g does not read the markers
+// back as f (carried): a construct around an atom of another language.
+func markCarried(g Glue, f clause.And, role core.Role) (clause.And, bool, error) {
+	out, marked, err := markClause(g, f, role)
+	if err == nil && marked {
+		err = carried(g, f, out, role)
+	}
+	return out, marked, err
 }
 
 // fresh is a name avoid does not hold, then held by it: hint, the name an

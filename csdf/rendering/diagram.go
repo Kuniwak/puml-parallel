@@ -37,7 +37,7 @@ func LiftWith(g Glue) func(f clause.And, role core.Role, recorded *core.Language
 // holds an input function, which a marker then spells.
 func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 	mark := func(f clause.And, role core.Role) (clause.And, error) {
-		out, _, err := markClause(g, f, role)
+		out, _, err := markCarried(g, f, role)
 		if err != nil {
 			return clause.And{}, &Error{err}
 		}

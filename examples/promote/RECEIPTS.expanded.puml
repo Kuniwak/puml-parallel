@@ -1,15 +1,15 @@
 @startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE ja 1
 state "稼働中" as running
 running : cycles ; Date ⇸ Cycle
 running : receipts ; ReceiptId ⇸ Receipt
-[*] --> running : csdfbuiltin.Empty($cycles') ∧ csdfbuiltin.Empty($receipts')
-running --> running : LOG?入荷ID?基準日?数量 ; csdfbuiltin.At(${cycles[基準日]}, "cycCounting") ∧ csdfbuiltin.At(${receipts[入荷ID]}, "rcvReceived") ∧ $基準日 は $入荷ID の入荷日である ; csdfbuiltin.Frame($cycles', $cycles, $基準日) ∧ csdfbuiltin.At(${cycles'[基準日]}, "cycCounting") ∧ ${cycles'[基準日].total} = ${cycles[基準日].total} + $数量 ∧ csdfbuiltin.Frame($receipts', $receipts, $入荷ID) ∧ csdfbuiltin.At(${receipts'[入荷ID]}, "rcvLogged") ∧ ${receipts'[入荷ID].qty} は ${receipts[入荷ID].qty}
-running --> running : LOG?入荷ID?基準日?数量 ; csdfbuiltin.Notin($基準日, $cycles) ∧ csdfbuiltin.At(${receipts[入荷ID]}, "rcvReceived") ∧ $基準日 は $入荷ID の入荷日である ; csdfbuiltin.Frame($cycles', $cycles, $基準日) ∧ csdfbuiltin.At(${cycles'[基準日]}, "cycCounting") ∧ ${cycles'[基準日].total} は $数量 ∧ csdfbuiltin.Frame($receipts', $receipts, $入荷ID) ∧ csdfbuiltin.At(${receipts'[入荷ID]}, "rcvLogged") ∧ ${receipts'[入荷ID].qty} は ${receipts[入荷ID].qty}
-running --> running : RECEIVE?入荷ID?数量 ; csdfbuiltin.Notin($入荷ID, $receipts) ∧ $数量 は箱入数の倍数である ; csdfbuiltin.Eq($cycles', $cycles) ∧ csdfbuiltin.Frame($receipts', $receipts, $入荷ID) ∧ csdfbuiltin.At(${receipts'[入荷ID]}, "rcvReceived") ∧ ${receipts'[入荷ID].qty} は $数量
-running --> running : REPORT?基準日 ; csdfbuiltin.At(${cycles[基準日]}, "cycFixed") ; csdfbuiltin.Frame($cycles', $cycles, $基準日) ∧ csdfbuiltin.Notin($基準日, $cycles') ∧ csdfbuiltin.Eq($receipts', $receipts)
-running --> running : SHELVE?入荷ID ; csdfbuiltin.At(${receipts[入荷ID]}, "rcvLogged") ; csdfbuiltin.Eq($cycles', $cycles) ∧ csdfbuiltin.Frame($receipts', $receipts, $入荷ID) ∧ csdfbuiltin.Notin($入荷ID, $receipts')
-running --> running : tau ; csdfbuiltin.Exists("Date", $基準日, csdfbuiltin.At(${cycles[基準日]}, "cycCounting")) ; csdfbuiltin.Exists("Date", $基準日, csdfbuiltin.At(${cycles[基準日]}, "cycCounting") && csdfbuiltin.Frame($cycles', $cycles, $基準日) && csdfbuiltin.At(${cycles'[基準日]}, "cycFixed") && (${cycles'[基準日].total} は ${cycles[基準日].total}) && csdfbuiltin.Eq($receipts', $receipts))
+[*] --> running : 〔$cycles' は空である〕 ∧ 〔$receipts' は空である〕
+running --> running : LOG?入荷ID?基準日?数量 ; 〔${cycles[基準日]} は『cycCounting』のいずれかの状態にある〕 ∧ 〔${receipts[入荷ID]} は『rcvReceived』のいずれかの状態にある〕 ∧ $基準日 は $入荷ID の入荷日である ; 〔$cycles' は$cycles の$基準日 以外を変えない〕 ∧ 〔${cycles'[基準日]} は『cycCounting』のいずれかの状態にある〕 ∧ ${cycles'[基準日].total} = ${cycles[基準日].total} + $数量 ∧ 〔$receipts' は$receipts の$入荷ID 以外を変えない〕 ∧ 〔${receipts'[入荷ID]} は『rcvLogged』のいずれかの状態にある〕 ∧ ${receipts'[入荷ID].qty} は ${receipts[入荷ID].qty}
+running --> running : LOG?入荷ID?基準日?数量 ; 〔$基準日 は$cycles に含まれない〕 ∧ 〔${receipts[入荷ID]} は『rcvReceived』のいずれかの状態にある〕 ∧ $基準日 は $入荷ID の入荷日である ; 〔$cycles' は$cycles の$基準日 以外を変えない〕 ∧ 〔${cycles'[基準日]} は『cycCounting』のいずれかの状態にある〕 ∧ ${cycles'[基準日].total} は $数量 ∧ 〔$receipts' は$receipts の$入荷ID 以外を変えない〕 ∧ 〔${receipts'[入荷ID]} は『rcvLogged』のいずれかの状態にある〕 ∧ ${receipts'[入荷ID].qty} は ${receipts[入荷ID].qty}
+running --> running : RECEIVE?入荷ID?数量 ; 〔$入荷ID は$receipts に含まれない〕 ∧ $数量 は箱入数の倍数である ; 〔$cycles' は$cycles に等しい〕 ∧ 〔$receipts' は$receipts の$入荷ID 以外を変えない〕 ∧ 〔${receipts'[入荷ID]} は『rcvReceived』のいずれかの状態にある〕 ∧ ${receipts'[入荷ID].qty} は $数量
+running --> running : REPORT?基準日 ; 〔${cycles[基準日]} は『cycFixed』のいずれかの状態にある〕 ; 〔$cycles' は$cycles の$基準日 以外を変えない〕 ∧ 〔$基準日 は$cycles' に含まれない〕 ∧ 〔$receipts' は$receipts に等しい〕
+running --> running : SHELVE?入荷ID ; 〔${receipts[入荷ID]} は『rcvLogged』のいずれかの状態にある〕 ; 〔$cycles' は$cycles に等しい〕 ∧ 〔$receipts' は$receipts の$入荷ID 以外を変えない〕 ∧ 〔$入荷ID は$receipts' に含まれない〕
+running --> running : tau ; 〔『Date』型の$基準日 が存在して〔${cycles[基準日]} は『cycCounting』のいずれかの状態にある〕〕 ; 〔『Date』型の$基準日 が存在して（〔${cycles[基準日]} は『cycCounting』のいずれかの状態にある〕かつ〔$cycles' は$cycles の$基準日 以外を変えない〕かつ〔${cycles'[基準日]} は『cycFixed』のいずれかの状態にある〕かつ「${cycles'[基準日].total} は ${cycles[基準日].total}」かつ〔$receipts' は$receipts に等しい〕）〕
 note as channels
   channel LOG : ReceiptId.Date.Quantity
   channel RECEIVE : ReceiptId.Quantity

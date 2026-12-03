@@ -1,11 +1,11 @@
 @startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE ja 1
 state "稼働中" as running
 running : users ; UserId ⇸ User
-[*] --> running : csdfbuiltin.Empty($users')
-running --> running : CLOSE?利用者ID ; csdfbuiltin.At(${users[利用者ID]}, "usrOpened") ; csdfbuiltin.Frame($users', $users, $利用者ID) ∧ csdfbuiltin.At(${users'[利用者ID]}, "usrClosed")
-running --> running : JOIN?利用者ID ; csdfbuiltin.Notin($利用者ID, $users) ; csdfbuiltin.Frame($users', $users, $利用者ID) ∧ csdfbuiltin.At(${users'[利用者ID]}, "usrClosed")
-running --> running : OPEN?利用者ID ; csdfbuiltin.At(${users[利用者ID]}, "usrClosed") ; csdfbuiltin.Frame($users', $users, $利用者ID) ∧ csdfbuiltin.At(${users'[利用者ID]}, "usrOpened")
+[*] --> running : 〔$users' は空である〕
+running --> running : CLOSE?利用者ID ; 〔${users[利用者ID]} は『usrOpened』のいずれかの状態にある〕 ; 〔$users' は$users の$利用者ID 以外を変えない〕 ∧ 〔${users'[利用者ID]} は『usrClosed』のいずれかの状態にある〕
+running --> running : JOIN?利用者ID ; 〔$利用者ID は$users に含まれない〕 ; 〔$users' は$users の$利用者ID 以外を変えない〕 ∧ 〔${users'[利用者ID]} は『usrClosed』のいずれかの状態にある〕
+running --> running : OPEN?利用者ID ; 〔${users[利用者ID]} は『usrClosed』のいずれかの状態にある〕 ; 〔$users' は$users の$利用者ID 以外を変えない〕 ∧ 〔${users'[利用者ID]} は『usrOpened』のいずれかの状態にある〕
 note as channels
   channel CLOSE : UserId
   channel JOIN : UserId

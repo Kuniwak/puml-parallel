@@ -46,6 +46,9 @@ func carried(g Glue, f, marked clause.And, role core.Role) error {
 	if err != nil {
 		return err
 	}
+	if clause.AlphaEqual(back, f) {
+		return nil
+	}
 	want, err := clause.Print(f)
 	if err != nil {
 		return err
@@ -55,7 +58,7 @@ func carried(g Glue, f, marked clause.And, role core.Role) error {
 		return err
 	}
 	if got != want {
-		return fmt.Errorf("the %s glue reads its markers of %q back as %q: a construct holding an atom of another language is carried only by a glue of that language", l.Name, want, got)
+		return fmt.Errorf("the %s glue reads its markers of %q back as %q: a construct holding an atom of another language is carried only by a glue of that language: give the glue of the language of its atoms", l.Name, want, got)
 	}
 	return nil
 }

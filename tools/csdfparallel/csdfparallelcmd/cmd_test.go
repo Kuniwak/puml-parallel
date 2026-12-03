@@ -51,9 +51,9 @@ s2_s1 --> s2_s2 : out
 ' CSDF-LANGUAGE go 1
 state "(a, b)" as a_b
 a_b : x ; x
-[*] --> a_b : $x' = 0
+[*] --> a_b : $x' == 0
 a_b --> a_b : go ; ; csdfbuiltin.Eq($x', $x)
-a_b --> a_b : tau ; csdfbuiltin.Exists("y", $y, $y < 2) ; csdfbuiltin.Exists("y", $y, $y < 2 && ($x' = $y))
+a_b --> a_b : tau ; csdfbuiltin.Exists("y", $y, $y < 2) ; csdfbuiltin.Exists("y", $y, $y < 2 && $x' == $y)
 @enduml
 `,
 		},

@@ -218,8 +218,8 @@ state per map, a note per `sync` or `constrain` — so the hand-written global
 diagram still renders, and the picture shows the promotion.
 
 ```console
-$ csdfparse examples/promote/RECEIPTS.puml | csdfinclude | csdfpromote -evaluator-go
-$ csdfparse examples/promote/RECEIPTS.puml | csdfinclude | csdfpromote -evaluator-go -lint-only -Werror
+$ csdfparse examples/promote/RECEIPTS.puml | csdfinclude | csdfpromote -evaluator-module 'csdfbmc.nl_glue ja'
+$ csdfparse examples/promote/RECEIPTS.puml | csdfinclude | csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -lint-only -Werror
 ```
 
 Every predicate of the expansion is its clauses joined by the connective ` ∧ `
@@ -244,7 +244,7 @@ The PUML expansion is read by `csdflivelockfree`, `csdfrefinement`,
 `csdftracechk` and `csdftranstable`.
 
 ```console
-$ csdfparse examples/promote/RECEIPTS.puml | csdfinclude | csdfpromote -evaluator-go -format json
+$ csdfparse examples/promote/RECEIPTS.puml | csdfinclude | csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -format json
 ```
 
 Every other tool but `csdfsort`, which prints it as written, and `csdfrepl`,
@@ -654,7 +654,7 @@ $ csdflivelockfree examples/valid/vending_machine.puml
 $ csdflivelockfree -target lean examples/valid/vending_machine.puml
 $ csdflivelockfree -target isabelle examples/valid/vending_machine.puml
 $ csdfparallel -evaluator-go a.puml b.puml | csdflivelockfree -
-$ csdfparse examples/promote/RECEIPTS.puml | csdfinclude | csdfpromote -evaluator-go | csdflivelockfree -target lean -
+$ csdfparse examples/promote/RECEIPTS.puml | csdfinclude | csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' | csdflivelockfree -target lean -
 ```
 
 The JSON IR lists the states with their variables, the start state and the post of the

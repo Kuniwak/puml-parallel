@@ -3,6 +3,7 @@ package csdfpromotecmd
 import (
 	"flag"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -34,14 +35,18 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			continue
 		}
 		t.Run(filepath.Base(path), func(t *testing.T) {
-			// Setup
+			// Setup: the examples are written in Japanese, which the
+			// Japanese natural-language glue reads.
+			if _, err := exec.LookPath("python3"); err != nil {
+				t.Skip("python3 is not on the PATH")
+			}
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
 			spy.Stdin = strings.NewReader(resolvedTreeOf(t, path))
 			golden := strings.TrimSuffix(path, ".puml") + ".expanded.puml"
 
 			// Execute
-			exitStatus := cmdFunc([]string{"-evaluator-go"}, spy.New())
+			exitStatus := cmdFunc([]string{"-evaluator-module", "csdfbmc.nl_glue ja"}, spy.New())
 
 			// Assert
 			if exitStatus != 0 {
