@@ -654,7 +654,7 @@ $ csdflivelockfree examples/valid/vending_machine.puml
 $ csdflivelockfree -target lean examples/valid/vending_machine.puml
 $ csdflivelockfree -target isabelle examples/valid/vending_machine.puml
 $ csdfparallel -evaluator-go a.puml b.puml | csdflivelockfree -
-$ csdfparse examples/promote/RECEIPTS.puml | csdfinclude | csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' | csdflivelockfree -target lean -
+$ csdfparse examples/promote/RECEIPTS.puml | csdfinclude | csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' | csdflivelockfree -evaluator-module 'csdfbmc.nl_glue ja' -target lean -
 ```
 
 The JSON IR lists the states with their variables, the start state and the post of the
