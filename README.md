@@ -247,6 +247,26 @@ The PUML expansion is read by `csdflivelockfree`, `csdfrefinement`,
 $ csdfparse examples/promote/RECEIPTS.puml | csdfinclude | csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -format json
 ```
 
+#### Dropping maps
+
+`csdfpromote` builds the diagram as written. To walk a few families of a
+large promotion, drop the others' maps from its JSON with jq:
+[`examples/promote/drop_maps.jq`](examples/promote/drop_maps.jq) removes the
+families and the variables of the maps `$drop` names, and every conjunct of
+a guard or a post whose arguments, at any depth, read one of them.
+
+```console
+$ csdfparse examples/promote/RECEIPTS.puml | csdfinclude \
+    | csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -format json \
+    | jq --argjson drop '["cycles"]' -f examples/promote/drop_maps.jq
+```
+
+The result is an over-approximation: a conjunct dropped is taken as true,
+and an event only the dropped families refused is offered. A safety
+property that holds of it holds of the full diagram, but a counterexample it
+gives may be spurious, and a deadlock or another refusal it shows concludes
+nothing about the full diagram.
+
 Every other tool but `csdfsort`, which prints it as written, and `csdfrepl`,
 which explores its expansion, refuses a diagram that still holds directives,
 and says to expand it first. See [Promotion](docs/PROMOTION.md) for the semantics, the
