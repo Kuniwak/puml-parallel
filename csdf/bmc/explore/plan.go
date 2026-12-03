@@ -742,10 +742,7 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		if len(p.given) > 0 {
 			n = 0
 		}
-		if obs.counts() {
-			obs.pruned(PrunedEdge, p.size()*n)
-		}
-		return n, nil
+		return dropEdge(obs, p, n), nil
 	}
 	for d, l := range p.fixedLevels() {
 		if levels[d] == nil {
@@ -765,11 +762,7 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		valuations, agreeing = in.count, in.agreeing
 	}
 	if p.dead(vars) {
-		n := valuations()
-		if obs.counts() {
-			obs.pruned(PrunedEdge, p.size()*n)
-		}
-		return n, nil
+		return dropEdge(obs, p, valuations()), nil
 	}
 	steps := make([]stepFn, len(levels)+1)
 	for d, g := range p.groups {
@@ -792,6 +785,16 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		return yield(p.params(pl.m.stateBefore(sid, vars, len(p.received)), prefixed{p, prefix}, bound))
 	})
 	return valuations(), err
+}
+
+// dropEdge tells obs that the dead edge of p dropped each value of its
+// fields with each of the valuations n of its input functions, and gives
+// n, the valuations offers counts.
+func dropEdge(obs observer, p *plan, valuations int) int {
+	if obs.counts() {
+		obs.pruned(PrunedEdge, p.size()*valuations)
+	}
+	return valuations
 }
 
 // fixedLevels are the levels of p, each giving its values whatever the
