@@ -152,6 +152,7 @@ Examples:
 
 		var glue csdfbmc.GlueCommand
 		tools.DeclareLiftOptions(flags, &glue)
+		tools.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
