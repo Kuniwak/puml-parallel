@@ -26,6 +26,12 @@ var Lift = gomarkers.LiftRecorded(func(_ clause.And, _ core.Role, l *core.Langua
 // it includes, by the path its !include writes, read relative to file, and
 // the diagram, its markers read by Lift.
 func ReadDiagram(file string) (string, map[string]string, *core.Diagram, error) {
+	return ReadDiagramLifted(file, Lift)
+}
+
+// ReadDiagramLifted reads the diagram file is as ReadDiagram does, its
+// markers read by lift.
+func ReadDiagramLifted(file string, lift coreio.Lift) (string, map[string]string, *core.Diagram, error) {
 	raw, err := os.ReadFile(file)
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("cannot read the diagram: %w", err)
@@ -35,7 +41,7 @@ func ReadDiagram(file string) (string, map[string]string, *core.Diagram, error) 
 		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
 	}
 	includes := map[string]string{}
-	d, _, err := animation.ReadDiagram([]byte(source), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(file)), includes), Lift)
+	d, _, err := animation.ReadDiagram([]byte(source), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(file)), includes), lift)
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
 	}

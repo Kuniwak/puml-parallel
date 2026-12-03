@@ -125,7 +125,8 @@ order; csdfreplweb refuses it, naming the first difference, otherwise.
 Give -prose once per language, as LANG=FILE with LANG en or ja, as in
 -prose en=diagram_en.puml -prose ja=diagram_ja.puml: the page shows the
 version in the language it is shown in, else the English one, else the
-other.
+other. A version recording a natural-language glue's language is lifted
+through that glue, csdfbmc.nl_glue LANG, which needs python3.
 
 The page carries the exploration engine compiled to WebAssembly. A
 release binary embeds it. Otherwise csdfreplweb builds it with the go

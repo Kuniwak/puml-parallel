@@ -2007,12 +2007,14 @@ edges of its expansion, moving the same local edges). `csdfreplweb` refuses
 another, naming the first difference. Its `!include`s are read relative to
 it. Give `-prose` once per language: the page shows the version in the
 language it is shown in, else the English one, else the other. The language
-is the one `-prose` gives, never read from the file name. The prose's
-builtins and `@exists`, such as those `csdfpromote` writes, are spelled in
-that language as `csdfdecorate` spells them; a clause that cannot be
+is the one `-prose` gives, never read from the file name. A prose version
+recording a natural-language glue's language (`CSDF-LANGUAGE en 1` or
+`ja 1`) is lifted through that glue, `csdfbmc.nl_glue LANG`, which needs
+python3. The prose's constructs, such as those `csdfpromote` writes, are
+spelled in that language as `csdfdecorate` spells them; a clause that cannot be
 spelled is refused. The Details tab shows a clause one conjunct to a line,
 each after the first led by the language's word for "and" (an engine's
-clause by `∧`), and an `@exists` as its head ("for some x of T,") with the
+clause by `∧`), and an ∃ as its head ("for some x of T,") with the
 conjuncts of its body indented under it.
 
 ```console

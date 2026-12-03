@@ -35,7 +35,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		}
 		pages := map[string]replweb.Page{}
 		for _, name := range slices.Sorted(maps.Keys(s.Diagrams)) {
-			page, err := pageOf(s.Diagrams[name], opts, render)
+			page, err := pageOf(s.Diagrams[name], opts, render, inout)
 			if err != nil {
 				return fmt.Errorf("csdftutorcmd: diagram %s: %w", name, err)
 			}
@@ -55,15 +55,16 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 
 // pageOf is the page of the animator of the diagram of files: its formal
 // file explored, drawn by render, of its prose when it is a twin, whose
-// source and clauses, in the language of the tutorial, it shows too.
-func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG) (replweb.Page, error) {
+// source and clauses, in the language of the tutorial, it shows too, its
+// prose lifted through the glue of its language, started by inout.
+func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG, inout *cli.ProcInout) (replweb.Page, error) {
 	page, d, err := replweb.ReadPage(files.Formal)
 	if err != nil {
 		return replweb.Page{}, err
 	}
 	drawn, source := files.Formal, page.Diagram
 	if files.Prose != "" {
-		prose, err := csdfreplwebcmd.ProseOf(map[string]string{opts.Language: files.Prose}, d)
+		prose, err := csdfreplwebcmd.ProseOf(map[string]string{opts.Language: files.Prose}, d, inout)
 		if err != nil {
 			return replweb.Page{}, err
 		}

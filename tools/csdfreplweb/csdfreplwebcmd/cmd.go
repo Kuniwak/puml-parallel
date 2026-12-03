@@ -16,6 +16,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -116,7 +119,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return err
 		}
-		prose, err := ProseOf(opts.Prose, d)
+		prose, err := ProseOf(opts.Prose, d, inout)
 		if err != nil {
 			return err
 		}
@@ -128,14 +131,22 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 // ProseOf is the clauses of the files prose names, other versions of d,
 // by the language each is written in, as -prose gives them; nil when none
 // is.
-func ProseOf(prose map[string]string, d *core.Diagram) (map[string]*replweb.Prose, error) {
+//
+// A prose version recording a natural-language glue's language is lifted
+// through that glue, csdfbmc.nl_glue LANG, run by python3.
+func ProseOf(prose map[string]string, d *core.Diagram, inout *cli.ProcInout) (map[string]*replweb.Prose, error) {
 	if len(prose) == 0 {
 		return nil, nil
 	}
 	out := map[string]*replweb.Prose{}
 	for _, lang := range slices.Sorted(maps.Keys(prose)) {
 		file := prose[lang]
-		_, _, prose, err := replweb.ReadDiagram(file)
+		var prose *core.Diagram
+		err := tools.WithLift(csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.nl_glue " + lang}, inout, func(lift coreio.Lift) error {
+			var err error
+			_, _, prose, err = replweb.ReadDiagramLifted(file, lift)
+			return err
+		})
 		if err != nil {
 			return nil, fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
