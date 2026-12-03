@@ -752,7 +752,9 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	}
 	if p.dead(vars) {
 		n := valuations()
-		obs.pruned(PrunedEdge, func() int { return p.size() * n })
+		if obs.counts() {
+			obs.pruned(PrunedEdge, p.size()*n)
+		}
 		return n, nil
 	}
 	steps := make([]stepFn, len(levels)+1)
@@ -762,12 +764,14 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		}
 	}
 	rejected := func(prefix []*value.Value, kind string) {
-		obs.pruned(kind, func() int { return p.sizeFrom(len(prefix)) * agreeing(prefix) })
+		if obs.counts() {
+			obs.pruned(kind, p.sizeFrom(len(prefix))*agreeing(prefix))
+		}
 	}
 	kept := func(prefix, values []*value.Value) {
 		d := len(prefix)
-		if p.ranges[d] {
-			obs.pruned(PrunedDrawn, func() int { return (len(p.levels[d].values) - len(values)) * p.sizeFrom(d+1) * agreeing(prefix) })
+		if p.ranges[d] && obs.counts() {
+			obs.pruned(PrunedDrawn, (len(p.levels[d].values)-len(values))*p.sizeFrom(d+1)*agreeing(prefix))
 		}
 	}
 	err := prunedProduct(levels, steps, rejected, kept, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
