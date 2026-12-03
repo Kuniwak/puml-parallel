@@ -7,15 +7,24 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 )
 
+// Lift reads the markers of a diagram as the page explores it, in the
+// browser, which holds only the Go glue's table: a diagram recording
+// another language is refused.
+var Lift = gomarkers.LiftRecorded(func(_ clause.And, _ core.Role, l *core.Language) (clause.And, error) {
+	return clause.And{}, fmt.Errorf("the diagram records the language %s %s, but the page explores it in the browser, which reads only the Go glue's markers", l.Name, l.Version)
+})
+
 // ReadDiagram reads the diagram file is, a .puml text or a .png, as the
 // session explores it: its source, the source of every file a promotion in
 // it includes, by the path its !include writes, read relative to file, and
-// the diagram.
+// the diagram, its markers read by Lift.
 func ReadDiagram(file string) (string, map[string]string, *core.Diagram, error) {
 	raw, err := os.ReadFile(file)
 	if err != nil {
@@ -26,7 +35,7 @@ func ReadDiagram(file string) (string, map[string]string, *core.Diagram, error) 
 		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
 	}
 	includes := map[string]string{}
-	d, _, err := animation.ReadDiagram([]byte(source), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(file)), includes), coreio.NoLift)
+	d, _, err := animation.ReadDiagram([]byte(source), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(file)), includes), Lift)
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
 	}
