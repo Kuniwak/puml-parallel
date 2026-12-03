@@ -14,26 +14,37 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"golang.org/x/term"
 )
 
 // runOptions is what a run starts with: a replay to walk first (nil for
-// none), and what builds the suggester of the value prompts
-// (animation.NoSuggesters when no checker was given).
+// none), what builds the suggester of the value prompts
+// (animation.NoSuggesters when no checker was given), and the glue lifting
+// the markers of a language other than go (tools.WithLift).
 type runOptions struct {
 	Replay     *animation.Replay
 	Suggesters animation.SuggesterFactory
+	Glue       csdfbmc.GlueCommand
 }
 
 // runREPL runs the REPL on file, a promotion explored as its expansion.
 // With a replay, the session first walks the recorded path and the prompt
 // opens at the state it reaches.
 func runREPL(file string, inout *cli.ProcInout, interrupts <-chan os.Signal, run runOptions) error {
+	return tools.WithLift(run.Glue, inout, func(lift coreio.Lift) error {
+		return runREPLLifted(file, lift, inout, interrupts, run)
+	})
+}
+
+// runREPLLifted is runREPL with the diagram's markers read by lift.
+func runREPLLifted(file string, lift coreio.Lift, inout *cli.ProcInout, interrupts <-chan os.Signal, run runOptions) error {
 	bs, err := os.ReadFile(file)
 	if err != nil {
 		return fmt.Errorf("csdfreplcmd.runREPL: cannot read the file: %w: %q", err, file)
 	}
-	diagram, warnings, err := animation.ReadDiagram(bs, coreio.FileIncluder(filepath.Dir(file)), coreio.NoLift)
+	diagram, warnings, err := animation.ReadDiagram(bs, coreio.FileIncluder(filepath.Dir(file)), lift)
 	if err != nil {
 		return fmt.Errorf("csdfreplcmd.runREPL: cannot read the diagram: %w: %q", err, file)
 	}
