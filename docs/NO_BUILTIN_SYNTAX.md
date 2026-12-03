@@ -525,9 +525,13 @@ it: a major release. It is reached in three steps, each a release:
    so cannot be rewritten yet. Composing tools warn when started without a
    glue. Results do not change.
 3. **Major.** The parser refuses `@` constructs, naming the csdflint mode;
-   `\@` is no longer an escape; composing tools require a glue. The
-   csdflint mode of this step removes the escapes `\@` starting a
-   conjunct, which step 2 keeps, since `@` is then no longer special.
+   `\@` is no longer an escape; composing tools require a glue. A
+   construct the parser refuses is a known tool word (`@eq`, `@exists`,
+   …) followed by `(` at the head of a conjunct; any other `@` is text.
+   The csdflint mode of this step alone still reads the grammar of step 2,
+   and in one run writes the `@` constructs as markers and every escape
+   `\@` as `@`, those starting a conjunct included, which step 2 keeps,
+   since `@` is then no longer special.
 
 A change of a glue's marker spellings raises its marker version. A CSDF
 recording an older version is refused, as any mismatch is, and is
