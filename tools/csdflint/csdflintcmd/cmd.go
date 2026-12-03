@@ -47,11 +47,24 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			})
 		}
 
-		inputs := make([]*lint.Input, 0, len(opts.Inputs))
-		for _, input := range opts.Inputs {
-			inputs = append(inputs, lint.NewInput(input.Name, input.Bytes, coreio.NoLift))
+		var findings []lint.Finding
+		g := csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}
+		err := tools.WithLift(g, inout, func(lift coreio.Lift) error {
+			inputs := make([]*lint.Input, 0, len(opts.Inputs))
+			for _, input := range opts.Inputs {
+				in := lint.NewInput(input.Name, input.Bytes, lift)
+				var unlifted *rendering.Error
+				if errors.As(in.ParseErr, &unlifted) {
+					return fmt.Errorf("%s: %w", input.Name, in.ParseErr)
+				}
+				inputs = append(inputs, in)
+			}
+			findings = lint.RunAll(rules, inputs)
+			return nil
+		})
+		if err != nil {
+			return err
 		}
-		findings := lint.RunAll(rules, inputs)
 
 		if err := lint.WriteTSV(inout.Stdout, findings); err != nil {
 			return fmt.Errorf("csdflintcmd.NewMainFunc: %w", err)

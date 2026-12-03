@@ -85,6 +85,7 @@ fails a build. The rules (also printed by csdflint -list-rules):
 `)
 			_ = lint.WriteCatalog(w, "  ") // the usage has nowhere to report a failed write
 			fmt.Fprintf(w, `
+`+tools.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
