@@ -469,9 +469,10 @@ as its reads, nothing determined.
   recording another language by the glue `-evaluator` or
   `-evaluator-module` names, started only when such a diagram is met and
   asked for `rendering` then; without one the tool exits 2, naming the
-  language. csdfreplweb explores its page in the browser, which holds only
-  the Go glue's table, and refuses a diagram recording another language
-  when it builds the page. A prose version given by `-prose LANG=FILE` is
+  language. csdfreplweb lifts the diagram when it builds the page, through
+  the glue its checker names for a language other than go, and the page
+  carries the lifted diagram, from which the browser starts its session,
+  so the browser needs no glue to lift. A prose version given by `-prose LANG=FILE` is
   lifted through the natural-language glue of LANG (`csdfbmc.nl_glue
   LANG`), which needs python3, so that its constructs are shown as such. A diagram recording no language holds no
   marker and is read as written. csdflivelockfree and csdfrefinement lift
