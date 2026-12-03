@@ -159,6 +159,26 @@ $ csdfswitch -representation ja examples/representations/counter.puml > prose.pu
 $ csdfreplweb -prose ja=prose.puml formal.puml
 ```
 
+A picture for readers of one representation is drawn from `csdfswitch`'s
+output, which PlantUML draws as it draws any diagram:
+
+```console
+$ csdfswitch -representation ja examples/representations/counter.puml > prose.puml
+$ plantuml -tsvg prose.puml
+```
+
+A clause not formalised yet in a representation is written there as a
+clause not formalised yet is in a diagram of one representation, an atom
+whose holes are what it reads ([SYNTAX.md](./docs/SYNTAX.md)); a clause
+written empty holds. So a clause left to formalise is told from one meant
+to hold.
+
+In predicate mode, a representation's post is a conjunction as a guard is,
+so a post written as one conjunct per state variable, such as Python's
+`[{'n': n + 1}] ∧ [{'limit': limit}]`, corresponds conjunct by conjunct to
+the same post in a representation that writes predicates. A post in
+next-state-func mode is one function, and is held to no count.
+
 ## Hiding
 
 `csdfhide` hides channels of a single CSDF diagram following CSP hiding semantics
