@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/inprocess"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core/coretest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -36,8 +36,8 @@ func TestAtomsOfListsEveryAtomOfADiagramWithItsLine(t *testing.T) {
 		got = append(got, placed{inprocess.Key(a.Wire), a.Line})
 	}
 	want := []placed{
-		{"$_0' == INITIAL", 20}, {"$_0' == 0", 20}, {"$_0' == 0", 20},
-		{"$_0 < REFILLS", 22},
+		{"$_0' == INITIAL", 21}, {"$_0' == 0", 21}, {"$_0' == 0", 21},
+		{"$_0 < REFILLS", 23},
 	}
 	if d := cmp.Diff(want, got[:4]); d != "" {
 		t.Errorf("(-want +got):\n%s", d)

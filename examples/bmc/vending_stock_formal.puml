@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE python 1
 ' examples/bmc/vending_stock_en.puml with every clause written in Python.
 ' vending_stock_formal_defs.py names the constants, the helpers and the
 ' types; give vending_stock_en.puml to csdfreplweb -prose to show its
@@ -26,18 +27,18 @@ outOfChange : cash ; Cash
 
 [*] --> idle : $stock' == FULL ∧ $cash' == INITIAL_CASH
 
-idle --> idle : restock ; $stock != FULL ; $stock' == FULL ∧ @eq(cash', cash)
-idle --> idle : collect ; ; $cash' == plus($cash, 'yen100', -$cash['yen100']) ∧ @eq(stock', stock)
-idle --> outOfChange : changeOut ; $cash['yen50'] == 0 ; @eq(stock', stock) ∧ @eq(cash', cash)
-outOfChange --> idle : refillChange?count ; $cash['yen50'] + $count <= MAX_COINS ; $cash' == plus($cash, 'yen50', $count) ∧ @eq(stock', stock)
+idle --> idle : restock ; $stock != FULL ; $stock' == FULL ∧ csdfbuiltin.eq($cash', $cash)
+idle --> idle : collect ; ; $cash' == plus($cash, 'yen100', -$cash['yen100']) ∧ csdfbuiltin.eq($stock', $stock)
+idle --> outOfChange : changeOut ; $cash['yen50'] == 0 ; csdfbuiltin.eq($stock', $stock) ∧ csdfbuiltin.eq($cash', $cash)
+outOfChange --> idle : refillChange?count ; $cash['yen50'] + $count <= MAX_COINS ; $cash' == plus($cash, 'yen50', $count) ∧ csdfbuiltin.eq($stock', $stock)
 
-idle --> paying : insert?coin ; $cash['yen50'] > 0 ∧ $cash[KEY[$coin]] < MAX_COINS ; @eq(credit', coin) ∧ $cash' == plus($cash, KEY[$coin], 1) ∧ @eq(stock', stock)
-paying --> paying : insert?coin ; $credit + $coin <= LIMIT ∧ $cash[KEY[$coin]] < MAX_COINS ; $credit' == $credit + $coin ∧ $cash' == plus($cash, KEY[$coin], 1) ∧ @eq(stock', stock)
-paying --> idle : cancel!credit ; can_pay($cash, $credit) ; $cash' == pay($cash, $credit) ∧ @eq(stock', stock)
-paying --> dropping : choose?product ; $stock[$product] > 0 ∧ $credit >= PRICE[$product] ∧ can_pay($cash, $credit - PRICE[$product]) ; @eq(dispensing', product) ∧ $change' == $credit - PRICE[$product] ∧ $stock' == plus($stock, $product, -1) ∧ @eq(cash', cash)
+idle --> paying : insert?coin ; $cash['yen50'] > 0 ∧ $cash[KEY[$coin]] < MAX_COINS ; csdfbuiltin.eq($credit', $coin) ∧ $cash' == plus($cash, KEY[$coin], 1) ∧ csdfbuiltin.eq($stock', $stock)
+paying --> paying : insert?coin ; $credit + $coin <= LIMIT ∧ $cash[KEY[$coin]] < MAX_COINS ; $credit' == $credit + $coin ∧ $cash' == plus($cash, KEY[$coin], 1) ∧ csdfbuiltin.eq($stock', $stock)
+paying --> idle : cancel!credit ; can_pay($cash, $credit) ; $cash' == pay($cash, $credit) ∧ csdfbuiltin.eq($stock', $stock)
+paying --> dropping : choose?product ; $stock[$product] > 0 ∧ $credit >= PRICE[$product] ∧ can_pay($cash, $credit - PRICE[$product]) ; csdfbuiltin.eq($dispensing', $product) ∧ $change' == $credit - PRICE[$product] ∧ $stock' == plus($stock, $product, -1) ∧ csdfbuiltin.eq($cash', $cash)
 
-dropping --> returningChange : drop!dispensing ; ; @eq(change', change) ∧ @eq(stock', stock) ∧ @eq(cash', cash)
-returningChange --> idle : returnChange!change ; ; $cash' == pay($cash, $change) ∧ @eq(stock', stock)
+dropping --> returningChange : drop!dispensing ; ; csdfbuiltin.eq($change', $change) ∧ csdfbuiltin.eq($stock', $stock) ∧ csdfbuiltin.eq($cash', $cash)
+returningChange --> idle : returnChange!change ; ; $cash' == pay($cash, $change) ∧ csdfbuiltin.eq($stock', $stock)
 
 note as channels
   channel refillChange : Count

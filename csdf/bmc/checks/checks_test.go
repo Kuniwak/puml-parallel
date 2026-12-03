@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
 func ids() Domain { return Listed(value.String("a"), value.String("b")) }

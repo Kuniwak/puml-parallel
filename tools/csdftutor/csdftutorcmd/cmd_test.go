@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/tools/csdfreplweb/csdfreplwebcmd"
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
 )
 
 const vmSource = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\n[*] --> idle\nidle --> paid : coin\n@enduml\n"

@@ -1,6 +1,6 @@
 package spec
 
-import "github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
+import "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 
 // None, True and False are null and the truth values.
 var (

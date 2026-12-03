@@ -5,13 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 )
 
 func TestExpandTree(t *testing.T) {
 	cases := map[string]struct {
 		source     string
-		keep       []string
 		unresolved bool // the tree is not given to ResolveIncludes
 		wantStates []string
 		wantErr    string
@@ -29,29 +28,24 @@ func TestExpandTree(t *testing.T) {
 			unresolved: true,
 			wantErr:    "!include S.puml is unresolved in the syntax tree; resolve it by csdfinclude",
 		},
-		"-only on a plain diagram is refused": {
-			source:  "@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n",
-			keep:    []string{"orders", "items"},
-			wantErr: "orders, items is no promoted map",
-		},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			parsed, err := csdf.Parse("", c.source)
+			parsed, err := csdf.ParseStep2("", c.source)
 			if err != nil {
 				t.Fatal(err)
 			}
 			tree := parsed
 			if !c.unresolved {
-				tree, err = ResolveIncludes(parsed, files(map[string]string{"S.puml": shipment}))
+				tree, err = resolveIncludesStep2(parsed, files(map[string]string{"S.puml": shipment}))
 				if err != nil {
 					t.Fatal(err)
 				}
 			}
 
 			// Execute
-			d, _, err := ExpandTree(tree, c.keep, NoLift)
+			d, _, err := ExpandTree(tree, NoLift)
 
 			// Assert
 			if c.wantErr != "" {

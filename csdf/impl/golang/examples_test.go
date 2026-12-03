@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
 
 // The classic CSP programs under examples/impl, whose diagrams write their
@@ -25,7 +25,7 @@ func exampleTree(t *testing.T, dir string) (csdf.Expr, coreio.Loader) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return expr, coreio.FileLoader(filepath.Dir(path))
+	return expr, coreio.FileLoader(filepath.Dir(path), goLift)
 }
 
 // runExample generates the program of the tree of examples/impl/dir, its
@@ -257,7 +257,7 @@ func TestTheProgramOfTheTutorialRunsOnTheConsoleAsItSays(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			src, err := GenerateTree(expr, coreio.FileLoader(dir), TreeOptions{Package: "main", Name: "system", Main: &Main{Outputs: c.outputs}})
+			src, err := GenerateTree(expr, coreio.FileLoader(dir, goLift), TreeOptions{Package: "main", Name: "system", Main: &Main{Outputs: c.outputs}})
 			if err != nil {
 				t.Fatal(err)
 			}

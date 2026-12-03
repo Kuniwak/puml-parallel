@@ -5,9 +5,9 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // Model is a diagram as the walk reads it: its clauses with each atom as a

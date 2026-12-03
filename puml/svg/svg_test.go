@@ -3,7 +3,7 @@ package svg
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/google/go-cmp/cmp"
 )
 

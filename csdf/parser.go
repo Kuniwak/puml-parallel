@@ -8,9 +8,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/ident"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
 const (
@@ -46,6 +46,9 @@ type sourceParser struct {
 	// declaredAt is the line of the CSDF-REPRESENTATIONS line read, 0 for
 	// none.
 	declaredAt int
+	// step2 is whether the clauses are read in the grammar of step 2
+	// (clause.ParseStep2).
+	step2 bool
 }
 
 // newSourceParser reads the concrete syntax tree of a diagram; its clauses are
@@ -526,15 +529,20 @@ func (p *sourceParser) parseClause(line int, which string, read func() (string, 
 	if err != nil {
 		return nil, err
 	}
-	return clauseAt(at, line, which, text)
+	return clauseAt(at, line, which, text, p.step2)
 }
 
 // clauseAt reads text, a clause written at pos on line as the which of that
 // line, into its syntax tree. A clause the clause grammar refuses is tagged
 // with that line, not with where the parser stopped, which is past it; the
-// column is 0, since the clause's own position is not the line's.
-func clauseAt(pos Pos, line int, which, text string) (*ClauseSyntax, error) {
-	s, err := clause.ParseSyntax(text)
+// column is 0, since the clause's own position is not the line's. The
+// clause is read in the grammar of step 2 when step2.
+func clauseAt(pos Pos, line int, which, text string, step2 bool) (*ClauseSyntax, error) {
+	read := clause.ParseSyntax
+	if step2 {
+		read = clause.ParseSyntaxStep2
+	}
+	s, err := read(text)
 	if err != nil {
 		return nil, &ParseError{Line: line, err: fmt.Errorf("line %d, the %s: %w", line, which, err)}
 	}
@@ -1224,7 +1232,7 @@ func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 		if !opened {
 			directed, opened = opensDirective(text), true
 		}
-		line, err := noteLine(lineAt, text, directed)
+		line, err := noteLine(lineAt, text, directed, p.step2)
 		if err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 		}
@@ -1248,8 +1256,9 @@ var (
 )
 
 // noteLine reads text, a line of a note written at pos: a directive when
-// the note is directed, prose otherwise.
-func noteLine(pos Pos, text string, directed bool) (Element, error) {
+// the note is directed, prose otherwise; its guard is read in the grammar
+// of step 2 when step2.
+func noteLine(pos Pos, text string, directed, step2 bool) (Element, error) {
 	if !directed || !opensDirective(text) {
 		return &ProseSyntax{Pos: pos, Text: text}, nil
 	}
@@ -1261,9 +1270,9 @@ func noteLine(pos Pos, text string, directed bool) (Element, error) {
 	case "channel":
 		return channelSyntax(pos, rest), nil
 	case "sync":
-		return syncSyntax(pos, text)
+		return syncSyntax(pos, text, step2)
 	}
-	return constrainSyntax(pos, rest)
+	return constrainSyntax(pos, rest, step2)
 }
 
 // channelSyntax reads what follows "channel ", written at pos.
@@ -1281,7 +1290,7 @@ func channelSyntax(pos Pos, text string) *ChannelSyntax {
 
 // syncSyntax reads a sync directive, "sync <event> : <map>(<id>)[.<event>],
 // … [; guard]", written at pos.
-func syncSyntax(pos Pos, text string) (*SyncSyntax, error) {
+func syncSyntax(pos Pos, text string, step2 bool) (*SyncSyntax, error) {
 	m := syncRe.FindStringSubmatch(text)
 	if m == nil {
 		return nil, fmt.Errorf("line %d: %q: expected \"sync <event> : <map>(<id>), … ; <guard>\"", pos.Line, text)
@@ -1295,7 +1304,7 @@ func syncSyntax(pos Pos, text string) (*SyncSyntax, error) {
 		s.Targets = append(s.Targets, SyncTargetSyntax{Map: tm[1], ID: tm[2], Event: tm[3]})
 	}
 	if _, guard, ok := strings.Cut(text, ";"); ok {
-		g, err := clauseAt(pos, pos.Line, "guard", strings.TrimSpace(guard))
+		g, err := clauseAt(pos, pos.Line, "guard", strings.TrimSpace(guard), step2)
 		if err != nil {
 			return nil, fmt.Errorf("sync %s: %w", m[1], err)
 		}
@@ -1306,7 +1315,7 @@ func syncSyntax(pos Pos, text string) (*SyncSyntax, error) {
 
 // constrainSyntax reads what follows "constrain ", "<event> ; <guard>",
 // written at pos.
-func constrainSyntax(pos Pos, text string) (*ConstrainSyntax, error) {
+func constrainSyntax(pos Pos, text string, step2 bool) (*ConstrainSyntax, error) {
 	head, guard, hasGuard := strings.Cut(text, ";")
 	e, err := eventSyntax(pos, strings.TrimSpace(head))
 	if err != nil {
@@ -1314,7 +1323,7 @@ func constrainSyntax(pos Pos, text string) (*ConstrainSyntax, error) {
 	}
 	c := &ConstrainSyntax{Pos: pos, Event: e}
 	if hasGuard {
-		g, err := clauseAt(pos, pos.Line, "guard", strings.TrimSpace(guard))
+		g, err := clauseAt(pos, pos.Line, "guard", strings.TrimSpace(guard), step2)
 		if err != nil {
 			return nil, fmt.Errorf("constrain %s: %w", strings.TrimSpace(head), err)
 		}

@@ -1,8 +1,8 @@
 package main
 
 import (
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/tools/csdfbmc/csdfbmccmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfbmc/csdfbmccmd"
 )
 
 func main() {

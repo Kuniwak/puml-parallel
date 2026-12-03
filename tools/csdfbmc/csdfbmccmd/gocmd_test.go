@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core/coretest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 )
 
 func TestGoCompilesTheGoGlueAndWalksWithIt(t *testing.T) {
@@ -30,9 +30,8 @@ func TestGoWalksADiagramWrittenWithMarkersAsItsBuiltins(t *testing.T) {
 		t.Skip("go is not on the PATH")
 	}
 	ex := "../../../examples/bmc/printer_retry_go/"
-	markers := "../../../examples/bmc/markers/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
-		"go", "-source", markers+"printer_retry_go.puml", markers+"printer_retry_go.json", ex+"defs", ex+"module", "--max-states", "100000")
+		"go", "-source", ex+"printer_retry_go.puml", ex+"printer_retry_go.json", ex+"defs", ex+"module", "--max-states", "100000")
 	if status != 1 {
 		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
 	}
@@ -44,7 +43,7 @@ func TestGoWalksADiagramWrittenWithMarkersAsItsBuiltins(t *testing.T) {
 func TestGoRefusesADiagramOfAnotherLanguageBeforeItBuilds(t *testing.T) {
 	ex := "../../../examples/bmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
-		"go", "../../../examples/bmc/markers/printer_formal.json", ex+"defs", ex+"module")
+		"go", "../../../examples/bmc/printer_formal.json", ex+"defs", ex+"module")
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "records the language python 1") {
 		t.Errorf("status = %d, stderr %q; want 2 and the language", status, spy.Stderr.String())
 	}

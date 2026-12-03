@@ -4,14 +4,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/lts"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
 func mustParse(t *testing.T, text string) clause.And {
 	t.Helper()
-	f, err := clause.Parse(text)
+	f, err := clause.ParseStep2(text)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,7 +8,7 @@ import (
 
 func TestParseSyntaxKeepsTheNamesAsWritten(t *testing.T) {
 	// Act
-	got, err := ParseSyntax("@exists(x : Nat) ($x < $n') ∧ ${m[x].f'} ok")
+	got, err := ParseSyntaxStep2("@exists(x : Nat) ($x < $n') ∧ ${m[x].f'} ok")
 
 	// Assert
 	if err != nil {
@@ -33,7 +33,7 @@ func TestParseSyntaxKeepsTheNamesAsWritten(t *testing.T) {
 	}
 }
 
-func TestFormulaOfIsWhatParseReads(t *testing.T) {
+func TestFormulaOfIsWhatParseStep2Reads(t *testing.T) {
 	texts := []string{
 		"$在庫' = $在庫 - $数量",
 		"@exists(x : Nat) ($x < $n) ∧ ${m[k].f'} > 0",
@@ -43,11 +43,11 @@ func TestFormulaOfIsWhatParseReads(t *testing.T) {
 	for _, text := range texts {
 		t.Run(text, func(t *testing.T) {
 			// Arrange
-			s, err := ParseSyntax(text)
+			s, err := ParseSyntaxStep2(text)
 			if err != nil {
 				t.Fatal(err)
 			}
-			want, err := Parse(text)
+			want, err := ParseStep2(text)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -5,8 +5,8 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // Source is the source of a diagram as the page shows it beside the

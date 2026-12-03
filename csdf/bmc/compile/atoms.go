@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/inprocess"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
 // Atom is an atom of a diagram as the compiler reads it: as a glue
@@ -224,10 +224,10 @@ func GenerateAtoms(atoms []Atom, inputs []Input) ([]byte, error) {
 package defs
 
 import (
-	. "github.com/Kuniwak/puml-parallel/v13/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/csdfbuiltin"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/inprocess"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
+	. "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/csdfbuiltin"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
 // at says whether the instance r is at one of views.

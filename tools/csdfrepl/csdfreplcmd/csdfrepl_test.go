@@ -11,10 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -22,7 +23,7 @@ var updateGolden = flag.Bool("update", false, "update golden files")
 
 func mustClause(t *testing.T, text string) clause.And {
 	t.Helper()
-	c, err := clause.Parse(text)
+	c, err := step2test.Clause(text)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,10 +200,11 @@ s0 : count ; count
 state "Done" as s1
 s1 : result ; result
 [*] --> s0 : $count' = 0
-s0 --> s1 : insert?coin ; @ne(count, 9) ∧ $count >= 0 ; $result' is done
+s0 --> s1 : insert?coin ; csdfbuiltin.Ne($count, csdfbuiltin.Int(9)) ∧ $count >= 0 ; $result' is done
 note as channels
   channel insert : coin
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `)
 	spy := cli.SpyProcInout()
@@ -422,8 +424,8 @@ func TestRunREPLRejectsBadFiles(t *testing.T) {
 	}{
 		"missing file": {file: filepath.Join(t.TempDir(), "missing.puml"), want: "cannot read the file"},
 		"invalid file": {file: writeDiagram(t, "not PlantUML"), want: "cannot read the diagram"},
-		"a clause of the old syntax": {
-			file: writeDiagram(t, "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : a ; @opaque\n@enduml\n"),
+		"a construct of the tools' own syntax": {
+			file: writeDiagram(t, "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : a ; @eq(x, y)\n@enduml\n"),
 			want: "cannot read the diagram: animation.ReadDiagram: coreio.ReadExpandedBytes:",
 		},
 	}
@@ -450,11 +452,12 @@ func TestRunStepsADiagramOfTheNewBuiltins(t *testing.T) {
 state "Open" as s0
 s0 : m ; m
 s0 : k ; k
-[*] --> s0 : @empty(m') ∧ @eq(k', 0)
-s0 --> s0 : put?x ; @notin(m, x) ∧ @ne(x, k) ; @update(m', m, x, 1) ∧ @eq(k', x)
+[*] --> s0 : csdfbuiltin.Empty($m') ∧ csdfbuiltin.Eq($k', csdfbuiltin.Int(0))
+s0 --> s0 : put?x ; csdfbuiltin.Notin($m, $x) ∧ csdfbuiltin.Ne($x, $k) ; csdfbuiltin.Update($m', $m, $x, csdfbuiltin.Int(1)) ∧ csdfbuiltin.Eq($k', $x)
 note as channels
   channel put : x
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `)
 	spy := cli.SpyProcInout()
@@ -511,7 +514,8 @@ func TestRunTakesAnEndEdgeAndGoesOnByAJump(t *testing.T) {
 state "Idle" as s0
 s0 : a ; a
 [*] --> s0 : $a' == 0
-s0 --> [*] : @eq(a, a)
+s0 --> [*] : csdfbuiltin.Eq($a, $a)
+' CSDF-LANGUAGE go 1
 @enduml
 `)
 	spy := cli.SpyProcInout()

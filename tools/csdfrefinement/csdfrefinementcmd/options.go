@@ -6,15 +6,18 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir/isabelle"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir/target"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
+	// Glue names the glue lifting the markers of a language other than go.
+	Glue   csdfbmc.GlueCommand
 	Mode   obligationir.IRRefinementMode
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.
@@ -127,6 +130,7 @@ sessions (on CSP_T for -m t):
 At most one argument may be "-", which reads that diagram from standard input.
 
 `+tools.ProverUsage+`
+`+tools.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -148,6 +152,9 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
+
+		var glue csdfbmc.GlueCommand
+		tools.DeclareLiftOptions(flags, &glue)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -181,7 +188,9 @@ Examples:
 			return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 
+		glue.Python = prover.Python
 		return &Options{
+			Glue:   glue,
 			Common: commonOpts,
 			Mode:   m,
 			Target: target.Name(tgt),

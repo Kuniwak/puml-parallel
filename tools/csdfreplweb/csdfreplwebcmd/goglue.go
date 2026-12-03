@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"os"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v13"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/compile"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdfbmc"
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb"
+	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 )
 
 // GoGlueOf is the Go glue o gives for the diagram d of the file file,

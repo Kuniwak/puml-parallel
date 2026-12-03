@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb/engineload"
-	"github.com/Kuniwak/puml-parallel/v13/usererr"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/usererr"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -211,6 +211,18 @@ func TestMainSaysWhatToDoWithoutGo(t *testing.T) {
 const printerFormal = "../../../examples/bmc/printer_formal.puml"
 const printerDefs = "../../../examples/bmc/printer_formal_defs.py"
 
+// liftingPython names the Python glue without a checks module: it lifts the
+// markers of printerFormal, which records Python, and suggests nothing.
+var liftingPython = bmc.Checker{EvaluatorModule: "csdfbmc.python_glue"}
+
+// proseGlues lift the prose versions of printerFormal, which record Python,
+// in each language these tests write them in.
+var proseGlues = tools.ProseGlues{
+	"en": {EvaluatorModule: "csdfbmc.python_glue"},
+	"ja": {EvaluatorModule: "csdfbmc.python_glue"},
+	"fr": {EvaluatorModule: "csdfbmc.python_glue"},
+}
+
 func TestMainCarriesTheCheckerAndTheFilesItNames(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
@@ -238,7 +250,7 @@ func TestMainCarriesNoPythonWithoutAChecker(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, PumlExec: []string{"x"}, Pyodide: DefaultPyodide}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine)(opts, spy.New())
@@ -276,7 +288,7 @@ func TestMainCarriesTheShapes(t *testing.T) {
 	if err := os.WriteFile(shapes, []byte(`{"types": {"Nat": {"kind": "scalar", "numeric": true}}, "vars": {}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Shapes: shapes}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Shapes: shapes}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine)(opts, spy.New())
@@ -298,7 +310,7 @@ func TestMainRefusesShapesThatAreNoJSON(t *testing.T) {
 	if err := os.WriteFile(shapes, []byte(`{"types":`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Shapes: shapes}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Shapes: shapes}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine)(opts, spy.New())
@@ -310,7 +322,9 @@ func TestMainRefusesShapesThatAreNoJSON(t *testing.T) {
 }
 
 // writeProse writes printer_formal.puml with its clauses replaced as
-// replacements say, as printer_prose.puml, and returns its path.
+// replacements say, as printer_prose.puml, and returns its path. The prose
+// records Python, as printer_formal.puml does: its markers are lifted
+// through proseGlues.
 func writeProse(t *testing.T, replacements ...string) string {
 	t.Helper()
 	return writeProseAs(t, "printer_prose.puml", replacements...)
@@ -335,7 +349,7 @@ func TestMainCarriesTheClausesOfTheProse(t *testing.T) {
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	prose := writeProse(t, "$用紙' == INITIAL", "用紙は初期枚数")
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"ja": prose}}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"ja": prose}, ProseGlues: proseGlues}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine)(opts, spy.New())
@@ -354,7 +368,7 @@ func TestMainRefusesAProseOfALanguageWithoutPhrases(t *testing.T) {
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	prose := writeProse(t, "$用紙' == INITIAL", "用紙は初期枚数")
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"fr": prose}}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"fr": prose}, ProseGlues: proseGlues}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine)(opts, spy.New())
@@ -370,7 +384,7 @@ func TestMainRefusesAProseOfAnotherDiagram(t *testing.T) {
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	prose := writeProse(t, "printing --> idle : 排紙", "printing --> printing : 排紙")
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"ja": prose}}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"ja": prose}, ProseGlues: proseGlues}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine)(opts, spy.New())
@@ -387,7 +401,7 @@ func TestMainCarriesTheProseOfEachLanguageByTheLanguageGivenNotItsFileName(t *te
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	en := writeProseAs(t, "printer_ja.puml", "$用紙' == INITIAL", "the tray holds the initial sheets")
 	ja := writeProseAs(t, "printer_en.puml", "$用紙' == INITIAL", "用紙は初期枚数")
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"en": en, "ja": ja}}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"en": en, "ja": ja}, ProseGlues: proseGlues}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine)(opts, spy.New())

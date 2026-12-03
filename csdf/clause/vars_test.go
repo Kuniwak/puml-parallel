@@ -45,7 +45,7 @@ func TestFreeVars(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			f, err := Parse(tt.text)
+			f, err := ParseStep2(tt.text)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -63,7 +63,7 @@ func TestFreeVars(t *testing.T) {
 
 func TestEachTermVisitsTheTermsOfEveryConjunct(t *testing.T) {
 	// Setup
-	f, err := Parse("${m[k].f} = $x ∧ @eq(y, z) ∧ @exists(v : T) (@at(v[k], s))")
+	f, err := ParseStep2("${m[k].f} = $x ∧ @eq(y, z) ∧ @exists(v : T) (@at(v[k], s))")
 	if err != nil {
 		t.Fatal(err)
 	}

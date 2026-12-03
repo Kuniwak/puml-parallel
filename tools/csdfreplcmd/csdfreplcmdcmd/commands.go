@@ -6,11 +6,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/proto"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 // Description is the top-level overview shown by "csdfreplcmd help". It mirrors
@@ -322,7 +322,7 @@ func parseSessionNew() cli.ParseOptionsFunc[*clientOptions] {
 		// The daemon reads no file: the client reads what a promotion
 		// includes, relative to the file, and sends it along.
 		includes := map[string]string{}
-		if _, _, err := coreio.ReadExpandedBytes(content, coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(path)), includes)); err != nil {
+		if _, _, err := coreio.ReadExpandedBytes(content, coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(path)), includes), coreio.NoLift); err != nil {
 			return nil, fmt.Errorf("session new: %v", err)
 		}
 		opts.req = proto.Request{Command: proto.CommandSessionNew, Path: path, Content: content, Includes: includes}

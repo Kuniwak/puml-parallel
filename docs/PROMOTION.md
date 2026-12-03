@@ -51,7 +51,7 @@ The formula promotion keeps the local-diagram
 contract below; it reads `constrain`, several global states with frozen
 families and hand-written global edges, variables of the global state that
 are no family's map, a post on the global start edge, global `assume`
-notes, `-only` and templates (docs/CLAUSE_DESIGN.md gives their meaning). Its
+notes and templates (docs/CLAUSE_DESIGN.md gives their meaning). Its
 differences from `csdfpromote`: a hand-written global edge's post primes a
 map only as its frame, which promotion writes if the post leaves it out; a
 hand-written edge is on a channel no generated edge carries; the global
@@ -411,9 +411,7 @@ list), with kind `empty` for the generated ones and `local` for the
 author's; the start edge's text stays the author's, so a tool that reads the
 expansion as a plain diagram reads what it read before. A start-edge clause
 that restates the empty start, as older diagrams do, is kept and must agree.
-`-only` keeps the `empty` clauses of the kept maps alone, and keeps the
-author's start clauses as written, with a warning when the start state held
-a map it leaves out, as it does for a hand-written edge. A reader of an
+A reader of an
 expansion written before `start` existed reads the start edge's text.
 
 The clauses are also kept apart in the expansion's own structure: every edge
@@ -428,52 +426,6 @@ the `<<promote>>` blocks (`promotes`) and the local diagrams they include
 (`locals`, by path), since a generated clause names a local state and a local
 clause reads local variables that the expansion's text never spells out.
 
-
-Keeping some families
----------------------
-
-A global diagram with many families expands into a state whose maps hold
-every family's instances, and a bounded walk of all of it blows up even when
-the question is about a few families that touch the rest lightly.
-`-only MAP[,MAP…]` keeps the named families — each written as its map (the
-reader before the formula promotion also took its type) — and leaves out the
-others:
-
-- The maps of the left-out families go from every state, and so do the edges
-  that only they move.
-- On an edge a kept family takes together with a left-out one (a `sync`), the
-  kept side stays and the event keeps every argument. The left-out side is
-  now the environment, which offers the event.
-- A guard clause that read a left-out map is not removed in silence. It is
-  taken as true and listed: as a warning, and in `-format json` as a clause
-  of kind `dropped`, outside the predicate, with the `maps` it read. A
-  generated clause about a left-out map and a local clause of a left-out
-  family read it by construction. A `constrain` clause is written in a
-  language no tool here reads, so whether it reads a left-out map cannot be
-  told: it is kept, with a warning saying so. The post clauses and frames of
-  a left-out map go with the map.
-- Hand-written edges are kept as they were written: a guard and the frame
-  that leaves every map unchanged. Their guards are opaque text, so one on a
-  state that held a left-out map is reported as a warning: it may still name
-  the map.
-
-With every listed clause taken as true, each run of the full expansion
-projects onto a run of the restricted one. So a broken invariant and an
-event-avoiding cycle over the kept families survive the restriction. A
-deadlock does not: one that a left-out family causes by refusing an event, or
-by never meeting a listed clause, has no counterpart in the restriction.
-docs/CLAUSE_DESIGN.md states this in the stable failures model: a safety
-specification the restriction refines, the full expansion with the events
-only left-out families take hidden refines too; a refusal result, a
-deadlock among them, is no conclusion about the full expansion, and a
-counterexample may be spurious, which a tool checking a restriction says. In the formula promotion every clause is a
-formula, so whether a `constrain` clause or a hand-written edge's guard
-reads a left-out map is told by its free names: such a conjunct is dropped
-and reported, like any other, rather than kept with a warning. There a family
-is named by its map alone, the type of an instance not being read yet. The
-listed clauses are exactly what was assumed; restate the ones that matter as
-`assume` notes, or let a checker take them as true and say so (`csdfbmc`
-reports them as `dropped_clauses`).
 
 
 Output

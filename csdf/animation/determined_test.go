@@ -3,15 +3,16 @@ package animation
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
 func post(t *testing.T, text string) clause.And {
 	t.Helper()
-	c, err := clause.Parse(text)
+	c, err := step2test.Clause(text)
 	if err != nil {
-		t.Fatalf("Setup: clause.Parse(%q) error = %v", text, err)
+		t.Fatalf("Setup: step2test.Clause(%q) error = %v", text, err)
 	}
 	return c
 }

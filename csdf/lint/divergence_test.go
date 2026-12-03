@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -82,7 +82,7 @@ func TestSelfTransitionDivergenceRule(t *testing.T) {
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
-			in := lint.NewInput("a.puml", []byte(testCase.Source))
+			in := step2Input("a.puml", []byte(testCase.Source))
 			if in.ParseErr != nil {
 				t.Fatal(in.ParseErr)
 			}

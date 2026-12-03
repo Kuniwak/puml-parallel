@@ -5,9 +5,9 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdfbmc"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
@@ -35,22 +35,20 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 
 Composes Composable State Diagrams in parallel following CSP interface parallel semantics.
 
-Given a glue, the operands' markers of the glue are read as the constructs
-they spell, an operand recording another language is refused with exit 2,
-and every construct of the composite is written as a marker of the glue,
-recording its language (docs/NO_BUILTIN_SYNTAX.md).
-Without one, the builtins are written in the tools' own syntax, a marker is
-an opaque atom, and the language the input records is carried through;
-two operands recording different languages are refused with exit 2.
+A glue providing rendering is required, and its absence exits 2. The
+operands' markers of the glue are read as the constructs they spell, an
+operand recording another language is refused with exit 2, and every
+construct of the composite is written as a marker of the glue, recording its
+language (docs/NO_BUILTIN_SYNTAX.md).
 
 Options:
 `)
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfparallel a.puml
-  $ csdfparallel -sync 'insert;choose;drop' a.puml b.puml
+  $ csdfparallel -evaluator-go a.puml
   $ csdfparallel -evaluator-go -sync 'insert;choose;drop' a.puml b.puml
+  $ csdfparallel -evaluator-module csdfbmc.python_glue -sync 'insert;choose;drop' a.puml b.puml
 `)
 		}
 

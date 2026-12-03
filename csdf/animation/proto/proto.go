@@ -6,8 +6,12 @@ package proto
 
 import (
 	"encoding/json"
+	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 )
 
 // Command names carried by Request.Command.
@@ -34,8 +38,13 @@ type Request struct {
 	Session string `json:"session,omitempty"` // "" => resolve the single session
 	Path    string `json:"path,omitempty"`    // session_new: label for listings
 	Content []byte `json:"content,omitempty"` // session_new: diagram bytes (base64)
-	Index   *int   `json:"index,omitempty"`   // select (optional) / jump, end, suggest (required)
-	Values  string `json:"values,omitempty"`  // statevar: JSON-array text
+	// Lifted (session_new) is the clauses of Content lifted, in the order
+	// its reading asks for them, as RecordingLift records them: a front end
+	// that lifted them where the glue is, such as csdfreplweb's page.
+	// Content is read with them in place of the service's own lift.
+	Lifted json.RawMessage `json:"lifted,omitempty"`
+	Index  *int            `json:"index,omitempty"`  // select (optional) / jump, end, suggest (required)
+	Values string          `json:"values,omitempty"` // statevar: JSON-array text
 	// Pick enters the N-th suggestion of the pending prompt instead of Values
 	// (statevar), when the daemon has a checker to suggest from.
 	Pick *int `json:"pick,omitempty"`
@@ -270,4 +279,41 @@ func mustData(v any) json.RawMessage {
 		return nil
 	}
 	return encoded
+}
+
+// RecordingLift is lift recording each clause it gives, in the order it is
+// asked; recorded is what it gave so far, as the lifted of a session_new.
+func RecordingLift(lift coreio.Lift) (recording coreio.Lift, recorded func() ([]byte, error)) {
+	var clauses [][]core.FormulaDoc
+	recording = func(f clause.And, role core.Role, l *core.Language) (clause.And, error) {
+		out, err := lift(f, role, l)
+		if err != nil {
+			return clause.And{}, err
+		}
+		doc, err := core.FormulaDocOf(out)
+		if err != nil {
+			return clause.And{}, err
+		}
+		clauses = append(clauses, doc)
+		return out, nil
+	}
+	return recording, func() ([]byte, error) { return json.Marshal(clauses) }
+}
+
+// ReplayedLift gives, clause by clause, the clauses RecordingLift recorded
+// in raw, for a reading of the same source in the same order; a reading
+// asking for more is an error.
+func ReplayedLift(raw []byte) (core.Lift, error) {
+	var clauses [][]core.FormulaDoc
+	if err := json.Unmarshal(raw, &clauses); err != nil {
+		return nil, fmt.Errorf("proto.ReplayedLift: %w", err)
+	}
+	next := 0
+	return func(clause.And, core.Role, *core.Language) (clause.And, error) {
+		if next >= len(clauses) {
+			return clause.And{}, fmt.Errorf("proto.ReplayedLift: %d clauses lifted, but more asked", len(clauses))
+		}
+		next++
+		return core.FormulaOfDocs(clauses[next-1])
+	}, nil
 }

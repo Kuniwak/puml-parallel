@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v13"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/glue"
+	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
 // BenchmarkWalkCompiled runs the executable of printer_retry_go, a
@@ -44,7 +44,7 @@ func BenchmarkWalkPythonSide(b *testing.B) {
 	if err != nil {
 		b.Skip("python3 is not on the PATH")
 	}
-	data, err := os.ReadFile("../../../examples/bmc/printer_retry_formal.json")
+	data, err := os.ReadFile("../explore/testdata/printer_retry_formal.json")
 	if err != nil {
 		b.Fatal(err)
 	}

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -73,7 +73,7 @@ func TestRunFindsTheStatesAndTheDeadlocksOfTheDiagram(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m := load(t, "../../../examples/bmc/printer_formal.json")
+			m := load(t, "testdata/printer_formal.json")
 			checks, side := printerSide()
 
 			// Execute
@@ -99,7 +99,7 @@ func TestRunFindsTheStatesAndTheDeadlocksOfTheDiagram(t *testing.T) {
 
 func TestRunRefusesABoundThatIsNotPositive(t *testing.T) {
 	// Setup
-	m := load(t, "../../../examples/bmc/printer_formal.json")
+	m := load(t, "testdata/printer_formal.json")
 	checks, side := printerSide()
 
 	// Execute
@@ -124,7 +124,7 @@ func TestRunRefusesAnEnvironmentItCannotDecide(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m := load(t, "../../../examples/bmc/printer_formal.json")
+			m := load(t, "testdata/printer_formal.json")
 			checks, side := printerSide()
 			checks.Environment = tc.Declared
 

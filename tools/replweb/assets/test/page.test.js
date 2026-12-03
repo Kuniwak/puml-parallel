@@ -351,7 +351,7 @@ test("a closed group the user opens has its transitions asked of before the othe
 });
 
 const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
-  args: ["-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
+  args: ["-evaluator-module", "csdfbmc.python_glue", "-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
 }];
 
 test("the clauses of the prose version are shown, the formal ones folded under them", async () => {
@@ -382,7 +382,7 @@ test("a prose clause is shown one conjunct to a line, each after the first led b
 
 test("an ∃ of a prose clause is shown by its head, its body's conjuncts indented under it", async () => {
   // Setup
-  const page = await Page.open("tools/replweb/testdata/exists.puml", "exists.svg", { args: ["-prose", "en=tools/replweb/testdata/exists_prose.puml"] });
+  const page = await Page.open("tools/replweb/testdata/exists.puml", "exists.svg", { args: ["-prose-evaluator-module", "en=csdfbmc.nl_glue en", "-prose", "en=tools/replweb/testdata/exists_prose.puml"] });
 
   // Execute
   await page.click(page.doc.querySelector("[data-part=controls] button.go-on"));

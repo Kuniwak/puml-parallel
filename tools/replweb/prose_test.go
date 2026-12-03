@@ -5,11 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/usererr"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
+	"github.com/Kuniwak/puml-parallel/v14/usererr"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -49,10 +50,10 @@ end note
 
 func readTestDiagram(t *testing.T, source string) *core.Diagram {
 	t.Helper()
-	d, _, err := animation.ReadDiagram([]byte(source), func(path string) (string, string, error) {
+	d, _, err := step2test.ReadExpandedBytes([]byte(source), func(path string) (string, string, error) {
 		t.Fatalf("no include expected: %s", path)
 		return "", "", nil
-	})
+	}, coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +209,7 @@ func TestProseOfTakesTheExpansionOfAPromotion(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		d, _, err := animation.ReadDiagram(source, coreio.FileIncluder("../../examples/promote"))
+		d, _, err := animation.ReadDiagram(source, coreio.FileIncluder("../../examples/promote"), coreio.NoLift)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -268,7 +269,7 @@ func spelledOf(text string, lines ...string) animation.Spelled {
 
 func clauseOf(t *testing.T, text string) clause.And {
 	t.Helper()
-	c, err := clause.Parse(text)
+	c, err := step2test.Clause(text)
 	if err != nil {
 		t.Fatalf("clause.Parse(%q) error = %v", text, err)
 	}

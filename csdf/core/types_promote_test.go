@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
 // typedLocation is location with its variable and channels declared.
@@ -65,28 +65,6 @@ func TestPromoteRefusesAFieldOfTwoTypes(t *testing.T) {
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the field q of MOVE is of the type Q and of the type R") {
 		t.Errorf("Promote: got %v, want a refusal of the field q", err)
-	}
-}
-
-func TestRestrictKeepsTheTypesOfWhatItKeeps(t *testing.T) {
-	// Setup
-	d := &Diagram{States: []string{"G"}, Init: "G", Vars: map[string][]string{"G": {"a", "b"}},
-		Types:    map[string]types.Type{"a": types.MapOf(types.Named("K"), types.Named("A")), "b": types.MapOf(types.Named("K"), types.Named("B"))},
-		Channels: map[string][]types.Type{"PUT": {types.Named("K")}},
-		Edges:    []Edge{{Src: "G", Dst: "G", Event: ev("PUT", recv("k")), Post: mustParse(t, "@frame(a', a, k) ∧ @eq(b', b)")}}}
-
-	// Execute
-	got, _, err := Restrict(d, []string{"a", "b"}, []string{"a"})
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if diff := cmp.Diff(map[string]types.Type{"a": d.Types["a"]}, got.Types); diff != "" {
-		t.Errorf("Types (-want +got):\n%s", diff)
-	}
-	if diff := cmp.Diff(d.Channels, got.Channels); diff != "" {
-		t.Errorf("Channels (-want +got):\n%s", diff)
 	}
 }
 

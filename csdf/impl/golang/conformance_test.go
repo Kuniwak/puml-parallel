@@ -6,10 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 const bufferIn = `@startuml In
@@ -193,7 +194,7 @@ func TestTheTracesOfTheProgramOfATreeAreTracesOfItsComposition(t *testing.T) {
 func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testing.T) {
 	// Setup: the specification, as csdf/core means the diagram.
 	includes := map[string]string{"MEMBER.puml": member}
-	parsed, err := csdf.Parse("", library)
+	parsed, err := step2test.Diagram("", library)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,11 +202,11 @@ func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	prom, err := coreio.ReadPromotionTree(tree, coreio.NoLift)
+	prom, err := coreio.ReadPromotionTree(tree, goLift)
 	if err != nil {
 		t.Fatal(err)
 	}
-	expanded, _, err := coreio.Expand(prom, nil)
+	expanded, _, err := coreio.Expand(prom)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +253,7 @@ end note
 
 func TestTheTracesOfTheProgramOfADiagramThatTerminatesAreTracesOfIt(t *testing.T) {
 	// Setup: the specification, as csdf/core means the diagram.
-	d, err := coreio.Read(job)
+	d, err := step2test.Read(job)
 	if err != nil {
 		t.Fatal(err)
 	}

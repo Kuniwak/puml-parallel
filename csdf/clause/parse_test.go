@@ -59,9 +59,9 @@ func TestParseReadsAnAtomWithNameHoles(t *testing.T) {
 			text: `a \∧ b`,
 			want: and(atom(Text("a ∧ b"))),
 		},
-		"a backslash before a reserved character is that character": {
+		"a backslash before a reserved character is that character, before @ itself": {
 			text: `\; \@ \\ \( \)`,
-			want: and(atom(Text(`; @ \ ( )`))),
+			want: and(atom(Text(`; \@ \ ( )`))),
 		},
 		"a backslash before anything else is itself": {
 			text: `a\b`,
@@ -123,7 +123,7 @@ func TestParseReadsBuiltins(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := Parse(tt.text)
+			got, err := ParseStep2(tt.text)
 
 			// Assert
 			if err != nil {
@@ -165,7 +165,7 @@ func TestParseReadsExists(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := Parse(tt.text)
+			got, err := ParseStep2(tt.text)
 
 			// Assert
 			if err != nil {
@@ -178,32 +178,32 @@ func TestParseReadsExists(t *testing.T) {
 	}
 }
 
-func TestParseAuthoredReadsAnExistsAnAuthorWrote(t *testing.T) {
+func TestAuthoredFormulaOfReadsAnExistsAnAuthorWrote(t *testing.T) {
 	// Setup
 	text := "@exists(x : T) (@eq(n', x))"
 	want := and(Exists{Hint: "x", Type: "T", Body: and(Builtin{Op: OpEq, Args: []Term{post("n"), Bound{Index: 0}}})})
 
 	// Execute
-	got, err := ParseAuthored(text)
+	got, err := parseAuthoredStep2(text)
 
 	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("ParseAuthored(%q) mismatch (-want +got):\n%s", text, diff)
+		t.Errorf("AuthoredFormulaOf(%q) mismatch (-want +got):\n%s", text, diff)
 	}
 }
 
-func TestParseAuthoredRefusesABinderThatShadowsAnEnclosingOne(t *testing.T) {
+func TestAuthoredFormulaOfRefusesABinderThatShadowsAnEnclosingOne(t *testing.T) {
 	// Setup
 	text := "@exists(x : T) (@exists(x : U) (@eq(n', x)))"
 
 	// Execute
-	_, err := ParseAuthored(text)
+	_, err := parseAuthoredStep2(text)
 
 	// Assert
-	assertErrorContains(t, err, `clause.ParseAuthored: "@exists(x : T) (@exists(x : U) (@eq(n', x)))": @exists at 16: x is bound by an enclosing @exists; give it another name`)
+	assertErrorContains(t, err, `@exists at 16: x is bound by an enclosing @exists; give it another name`)
 }
 
 func TestParseRefuses(t *testing.T) {
@@ -249,10 +249,91 @@ func TestParseRefuses(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := Parse(tt.text)
+			_, err := ParseStep2(tt.text)
 
 			// Assert
 			assertErrorContains(t, err, tt.want)
 		})
 	}
+}
+
+func TestParseRefusesAToolWordFollowedByAParenthesisAtTheHeadOfAConjunct(t *testing.T) {
+	tests := map[string]string{
+		"a builtin":                   "@eq(x, y)",
+		"∃":                           "@exists(v : T) ($v > 0)",
+		"a builtin after a conjunct":  "$x > 0 ∧ @in(k, m)",
+		"a word no builtin is now":    "@empty(m')",
+		"a builtin written by a tool": "@inputs(Jobs | n | job)",
+	}
+	for name, text := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := Parse(text)
+
+			// Assert
+			assertErrorContains(t, err, "csdflint -rewrite")
+		})
+	}
+}
+
+func TestParseReadsAnyOtherAtAsText(t *testing.T) {
+	tests := map[string]struct {
+		text string
+		want And
+	}{
+		"@ before a word that is no tool word": {text: "@foo(x)", want: and(atom(Text("@foo(x)")))},
+		"a tool word not followed by (":        {text: "@eq is equality", want: and(atom(Text("@eq is equality")))},
+		"@ inside a conjunct":                  {text: "mail to a@eq(b)", want: and(atom(Text("mail to a@eq(b)")))},
+		"a backslash before @ is itself":       {text: `\@eq(x, y)`, want: and(atom(Text(`\@eq(x, y)`)))},
+		"an escaped ( after a tool word":       {text: `@eq\(x, y)`, want: and(atom(Text("@eq(x, y)")))},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := Parse(tt.text)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d := cmp.Diff(tt.want, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
+	}
+}
+
+func TestParseStep2ReadsTheToolsOwnSyntax(t *testing.T) {
+	tests := map[string]struct {
+		text string
+		want And
+	}{
+		"a builtin":         {text: "@eq(x, y')", want: and(Builtin{Op: OpEq, Args: []Term{pre("x"), post("y")}})},
+		"an escaped @":      {text: `\@x`, want: and(atom(Text("@x")))},
+		"a word no builtin": {text: "a@b", want: and(atom(Text("a@b")))},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := ParseStep2(tt.text)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d := cmp.Diff(tt.want, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
+	}
+}
+
+// parseAuthoredStep2 is the formula of text, written by an author in the
+// grammar of step 2.
+func parseAuthoredStep2(text string) (And, error) {
+	s, err := ParseSyntaxStep2(text)
+	if err != nil {
+		return And{}, err
+	}
+	return AuthoredFormulaOf(s)
 }

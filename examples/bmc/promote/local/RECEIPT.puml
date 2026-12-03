@@ -1,4 +1,5 @@
 @startuml RECEIPT
+' CSDF-LANGUAGE python 1
 ' examples/promote/local/RECEIPT.puml with every clause written in Python.
 ' CSDF-IGNORE-BEGIN
 !ifndef PROMOTED
@@ -14,8 +15,8 @@ rcvLogged : qty ; Quantity
 
 [*] --> rcvNone
 
-rcvNone --> rcvReceived : RECEIVE?数量 ; ; @eq(qty', 数量)
-rcvReceived --> rcvLogged : LOG?数量 ; ; @eq(qty', qty)
+rcvNone --> rcvReceived : RECEIVE?数量 ; ; csdfbuiltin.eq($qty', $数量)
+rcvReceived --> rcvLogged : LOG?数量 ; ; csdfbuiltin.eq($qty', $qty)
 rcvLogged --> rcvNone : SHELVE
 note as receiptChannels
   channel LOG : Quantity

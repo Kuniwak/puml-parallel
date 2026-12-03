@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/tools/csdflint/csdflintcmd"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -141,6 +141,71 @@ func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
 			}
 			if !strings.Contains(stderr, tt.want) {
 				t.Errorf("want %q in %q", tt.want, stderr)
+			}
+		})
+	}
+}
+
+// -rewrite with -evaluator-go spells the constructs as the Go glue's
+// markers, its table in-process.
+func TestRewriteSpellsTheBuiltinsAsTheGoGluesMarkers(t *testing.T) {
+	// Execute
+	exit, out, stderr := rewrite("@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\n@enduml\n", "-evaluator-go")
+
+	// Assert
+	if exit != 0 {
+		t.Fatalf("want 0, got %d: %s", exit, stderr)
+	}
+	want := "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n@enduml\n"
+	if d := cmp.Diff(want, out); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
+// -evaluator-go names no glue of the protocol, so it is refused without
+// -rewrite.
+func TestEvaluatorGoIsRefusedWithoutRewrite(t *testing.T) {
+	// Setup
+	spy := cli.SpyProcInout()
+	spy.Stdin = strings.NewReader("@startuml\nstate \"A\" as a\n[*] --> a\n@enduml\n")
+
+	// Execute
+	exit := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())([]string{"-evaluator-go"}, spy.New())
+
+	// Assert
+	if exit == 0 || !strings.Contains(spy.Stderr.String(), "-evaluator-go") {
+		t.Errorf("want -evaluator-go refused, got %d: %s", exit, spy.Stderr.String())
+	}
+}
+
+// -rewrite writes every escape \@ as @, those starting a conjunct included,
+// in the one run that writes the constructs as markers.
+func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
+	tests := map[string]struct{ source, want string }{
+		"escapes beside a construct (representative value)": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : \\@x ∧ @eq(n', 0) ∧ $y \\@ 2\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Count\n[*] --> a : @x ∧ csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ $y @ 2\n@enduml\n",
+		},
+		"an escape alone, which needs no glue's marker (boundary value)": {
+			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@x\n@enduml\n",
+			want:   "@startuml\nstate \"A\" as a\n[*] --> a : @x\n@enduml\n",
+		},
+		"an escape before a tool word and a parenthesis, which stays text (boundary value)": {
+			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@eq(x)\n@enduml\n",
+			want:   "@startuml\nstate \"A\" as a\n[*] --> a : @eq\\(x)\n@enduml\n",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, out, stderr := rewrite(tt.source, "-evaluator-go")
+
+			// Assert
+			if exit != 0 {
+				t.Fatalf("want 0, got %d: %s", exit, stderr)
+			}
+			if d := cmp.Diff(tt.want, out); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
 			}
 		})
 	}

@@ -3,7 +3,7 @@ package core
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
 // ReadDiagramDoc is the document raw, the JSON MarshalDiagram writes,
@@ -91,3 +91,8 @@ func RewriteClauses(doc *DiagramDoc, rewrite func(clause.And, Role) (clause.And,
 	}
 	return changed, nil
 }
+
+// Lift reads a clause f of role, in a diagram recording the language
+// recorded (nil for none), with the constructs its markers spell read as the
+// builtins of the same constructs (docs/NO_BUILTIN_SYNTAX.md).
+type Lift func(f clause.And, role Role, recorded *Language) (clause.And, error)

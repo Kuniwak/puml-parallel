@@ -13,9 +13,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // Words are the words a decorated label is written with.
@@ -54,8 +54,11 @@ const (
 
 // Decorate is source, the text d was read from, with the label of each
 // edge, the start edge and each end edge decorated, every line in its
-// place; an error when a clause cannot be spelled in w.
-func Decorate(source string, d *core.Diagram, w Words) (string, error) {
+// place; an error when a clause cannot be spelled in w. The clauses are
+// spelled as d holds them; the variables an edge empties or keeps are read
+// from lifted, d with its markers lifted (docs/NO_BUILTIN_SYNTAX.md), whose
+// edges and conjuncts are d's in their order.
+func Decorate(source string, d, lifted *core.Diagram, w Words) (string, error) {
 	lines := strings.Split(source, "\n")
 	relabel := func(line int, label string, err error) error {
 		if err != nil {
@@ -69,12 +72,12 @@ func Decorate(source string, d *core.Diagram, w Words) (string, error) {
 		}
 		return nil
 	}
-	label, err := block(w, nil, d.Init, "", nil, clause.And{}, d.InitPost)
+	label, err := block(w, nil, d.Init, "", nil, clause.And{}, d.InitPost, lifted.InitPost)
 	if err := relabel(d.InitLine, label, err); err != nil {
 		return "", err
 	}
-	for _, e := range d.Edges {
-		label, err := block(w, &e.Event, e.Src, e.Dst, d.Vars, e.Guard, e.Post)
+	for i, e := range d.Edges {
+		label, err := block(w, &e.Event, e.Src, e.Dst, d.Vars, e.Guard, e.Post, lifted.Edges[i].Post)
 		if err := relabel(e.Line, label, err); err != nil {
 			return "", err
 		}
@@ -82,7 +85,7 @@ func Decorate(source string, d *core.Diagram, w Words) (string, error) {
 	for i, line := range lines {
 		if src, ok := endOf(line); ok {
 			if end := endFrom(d, src); end != nil {
-				label, err := block(w, nil, src, "", d.Vars, end.Guard, clause.And{})
+				label, err := block(w, nil, src, "", d.Vars, end.Guard, clause.And{}, clause.And{})
 				if err := relabel(i+1, label, err); err != nil {
 					return "", err
 				}
@@ -112,8 +115,9 @@ func endFrom(d *core.Diagram, src string) *core.End {
 }
 
 // block is the decorated label of an edge from src to dst on ev (none for
-// the start and the end edges), with guard and post.
-func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, guard, post clause.And) (string, error) {
+// the start and the end edges), with guard and post, and post lifted as
+// liftedPost.
+func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, guard, post, liftedPost clause.And) (string, error) {
 	n := names{vars: map[string]bool{}, fields: map[string]bool{}}
 	for _, st := range []string{src, dst} {
 		for _, v := range vars[st] {
@@ -131,7 +135,7 @@ func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, g
 		}
 		sb.WriteString("</b>")
 	}
-	emptied, unchanged, rest := animation.SplitFrame(post)
+	emptied, unchanged, rest := splitWritten(post, liftedPost)
 	avoid := map[string]bool{}
 	for nm := range n.vars {
 		avoid[nm] = true
@@ -256,4 +260,35 @@ func escape(text string) string {
 		i += len(creole[j])
 	}
 	return sb.String()
+}
+
+// splitWritten is animation.SplitFrame of lifted, post lifted, with the
+// rest the conjuncts of post as written whose lifted conjunct is in the
+// rest.
+func splitWritten(post, lifted clause.And) (emptied, unchanged []string, rest clause.And) {
+	written, read := flat(post), flat(lifted)
+	if len(written) != len(read) {
+		return animation.SplitFrame(post)
+	}
+	for i, c := range read {
+		e, u, r := animation.SplitFrame(clause.And{Conjuncts: []clause.Formula{c}})
+		emptied, unchanged = append(emptied, e...), append(unchanged, u...)
+		if len(r.Conjuncts) > 0 {
+			rest.Conjuncts = append(rest.Conjuncts, written[i])
+		}
+	}
+	return emptied, unchanged, rest
+}
+
+// flat are the conjuncts of c, those of nested ∧ in their place.
+func flat(c clause.And) []clause.Formula {
+	var out []clause.Formula
+	for _, f := range c.Conjuncts {
+		if inner, ok := f.(clause.And); ok {
+			out = append(out, flat(inner)...)
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
 }

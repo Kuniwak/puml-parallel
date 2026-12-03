@@ -4,16 +4,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/inprocess"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 // hostDiagram is a diagram JSON, as core.MarshalDiagram writes it, of a
 // start state holding no variable.
 func hostDiagram(t *testing.T) []byte {
 	t.Helper()
-	d, err := coreio.ReadBytes([]byte("@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n"), coreio.NoLift)
+	d, err := step2test.ReadBytes([]byte("@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n"), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +43,7 @@ func TestHostAnswersNextOfADiagramWrittenWithMarkersAsOfItsBuiltins(t *testing.T
 	for name, clause := range map[string]string{"builtins": "@eq(n', 3)", "markers": "csdfbuiltin.Eq($n', csdfbuiltin.Int(3))"} {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := coreio.ReadBytes([]byte("@startuml\n' CSDF-LANGUAGE go 1\nstate \"S\" as s0\ns0 : n ; Nat\n[*] --> s0 : "+clause+"\n@enduml\n"), coreio.NoLift)
+			d, err := step2test.ReadBytes([]byte("@startuml\n' CSDF-LANGUAGE go 1\nstate \"S\" as s0\ns0 : n ; Nat\n[*] --> s0 : "+clause+"\n@enduml\n"), coreio.NoLift)
 			if err != nil {
 				t.Fatal(err)
 			}

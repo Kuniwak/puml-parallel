@@ -3,15 +3,15 @@ package tracechk_test
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
 func read(t *testing.T, src string) *core.Diagram {
 	t.Helper()
-	d, err := coreio.Read(src)
+	d, err := step2test.Read(src)
 	if err != nil {
 		t.Fatal(err)
 	}

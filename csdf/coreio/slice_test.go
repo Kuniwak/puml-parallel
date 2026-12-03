@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 func TestWriteSliceDrawsTheCutEdgesToPlaceholdersOnlyForThePicture(t *testing.T) {
@@ -69,7 +69,7 @@ a_cut --> a_cut_cut : w
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := Read(chain)
+			d, err := readStep2(chain)
 			if err != nil {
 				t.Fatal(err)
 			}

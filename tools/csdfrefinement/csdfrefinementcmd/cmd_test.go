@@ -4,13 +4,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/glue/gluetest"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -47,7 +48,7 @@ func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
 			Want: "refinement/counter_counter.f.thy",
 		},
 		"failures-divergences, for Lean, the impl from standard input": {
-			Args:  []string{"-m", "fd", "-target", "lean", formula("map.puml"), "-"},
+			Args:  []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-m", "fd", "-target", "lean", formula("map_ja.puml"), "-"},
 			Stdin: mustRead(formula("countdown.puml")),
 			Want:  "refinement/map_countdown.fd.lean",
 		},
@@ -94,25 +95,30 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	}
 	testCases := map[string]testCase{
 		"both marked, in Isabelle": {Prover: "isabelle", Spec: "map", Impl: "builtins", MarkedSpec: true, MarkedImpl: true},
-		"both marked, in Lean":     {Prover: "lean", Spec: "map", Impl: "literals", MarkedSpec: true, MarkedImpl: true},
-		"only the spec marked":     {Prover: "isabelle", Spec: "literals", Impl: "map", MarkedSpec: true},
+		"both marked, in Lean":     {Prover: "lean", Spec: "literals", Impl: "builtins", MarkedSpec: true, MarkedImpl: true},
+		"only the spec marked":     {Prover: "isabelle", Spec: "literals", Impl: "builtins", MarkedSpec: true},
 		"only the impl marked":     {Prover: "lean", Spec: "builtins", Impl: "map", MarkedImpl: true},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			args := []string{"-m", "fd", "-target", tc.Prover, "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
-			spec, impl := formula(tc.Spec+".puml"), formula(tc.Impl+".puml")
+			spec, impl := formula(plain[tc.Spec]), formula(plain[tc.Impl])
+			var unmarked []string
 			if tc.MarkedSpec {
 				spec = prover(tc.Spec, tc.Prover)
+			} else {
+				unmarked = append(unmarked, tc.Spec)
 			}
 			if tc.MarkedImpl {
 				impl = prover(tc.Impl, tc.Prover)
+			} else {
+				unmarked = append(unmarked, tc.Impl)
 			}
 
 			// Execute
-			wantStatus, wantSpy := run("", append(args, formula(tc.Spec+".puml"), formula(tc.Impl+".puml")))
-			gotStatus, gotSpy := run("", append(args, spec, impl))
+			wantStatus, wantSpy := run("", slices.Concat(args, glueOf(tc.Spec, tc.Impl), []string{formula(plain[tc.Spec]), formula(plain[tc.Impl])}))
+			gotStatus, gotSpy := run("", slices.Concat(args, glueOf(unmarked...), []string{spec, impl}))
 
 			// Assert
 			if wantStatus != 0 || gotStatus != 0 {
@@ -138,6 +144,24 @@ func TestNewMainFuncRefusesAChannelOfTwoArities(t *testing.T) {
 	}
 }
 
+// plain is each diagram of the formula test data written with the markers
+// of the glue of its atoms' language.
+var plain = map[string]string{"builtins": "builtins.puml", "map": "map_ja.puml", "literals": "literals_python.puml"}
+
+// glueOf are the arguments naming the glue the plain diagrams of names read
+// through, none for the Go glue's; at most one language other than go.
+func glueOf(names ...string) []string {
+	for _, n := range names {
+		switch n {
+		case "map":
+			return []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
+		case "literals":
+			return []string{"-evaluator-module", "csdfbmc.python_glue"}
+		}
+	}
+	return nil
+}
+
 func mustRead(path string) string {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -150,7 +174,7 @@ func mustRead(path string) string {
 // the definition the glue gives in place of the declaration.
 func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	// Execute
-	exitStatus, spy := run("", []string{"-m", "t", "-target", "lean", "-prover", gluetest.ProofGlue(t, "lean"), formula("map.puml"), formula("map.puml")})
+	exitStatus, spy := run("", []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-m", "t", "-target", "lean", "-prover", gluetest.ProofGlue(t, "lean"), formula("map_ja.puml"), formula("map_ja.puml")})
 
 	// Assert
 	if exitStatus != 0 {

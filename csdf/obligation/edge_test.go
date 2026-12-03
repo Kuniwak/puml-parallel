@@ -1,20 +1,22 @@
 package obligation_test
 
 import (
-	"github.com/Kuniwak/puml-parallel/v13/csdf/types"
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligation"
 	"github.com/google/go-cmp/cmp"
 )
 
 func mustParse(t *testing.T, text string) clause.And {
 	t.Helper()
-	c, err := clause.Parse(text)
+	c, err := step2test.Clause(text)
 	if err != nil {
 		t.Fatal(err)
 	}

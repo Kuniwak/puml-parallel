@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // Error is a diagram the tools cannot read or write through a glue: a
@@ -22,7 +22,7 @@ func (e *Error) Unwrap() error { return e.Err }
 // conjuncts the builtins of the same constructs give. A recorded language
 // other than g's, and a marker in a diagram recording none, are an *Error,
 // as is every failure to lift.
-func LiftWith(g Glue) func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+func LiftWith(g Glue) core.Lift {
 	return func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
 		out, _, err := liftClause(g, f, role, recorded)
 		if err != nil {
@@ -32,29 +32,12 @@ func LiftWith(g Glue) func(f clause.And, role core.Role, recorded *core.Language
 	}
 }
 
-// Language is the language a composition of ds records: the one language
-// they record, nil when none records any. Two operands recording different
-// languages are an *Error.
-func Language(ds []*core.Diagram) (*core.Language, error) {
-	var l *core.Language
-	for _, d := range ds {
-		switch {
-		case d.Language == nil:
-		case l == nil:
-			l = d.Language
-		case *l != *d.Language:
-			return nil, &Error{fmt.Errorf("an operand records the language %s %s, but another records %s %s", d.Language.Name, d.Language.Version, l.Name, l.Version)}
-		}
-	}
-	return l, nil
-}
-
 // Mark is d with every builtin and ∃ of its clauses spelled as a marker
 // atom by g, recording g's language, and the post mode predicate when it
 // holds an input function, which a marker then spells.
 func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 	mark := func(f clause.And, role core.Role) (clause.And, error) {
-		out, _, err := markClause(g, f, role)
+		out, _, err := markCarried(g, f, role)
 		if err != nil {
 			return clause.And{}, &Error{err}
 		}
@@ -95,7 +78,7 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 // recording the language l, and WriteJSON the result as core.MarshalDiagram
 // prints it, raw, to print.
 type Composing struct {
-	Lift      func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error)
+	Lift      core.Lift
 	Language  func(ds []*core.Diagram) (*core.Language, error)
 	Write     func(d *core.Diagram, l *core.Language) (*core.Diagram, error)
 	WriteJSON func(raw []byte) ([]byte, error)
@@ -125,19 +108,4 @@ func ComposingWith(g Glue) Composing {
 			return out, nil
 		},
 	}
-}
-
-// ComposingWithoutGlue composes as the tools did before glues spelled
-// constructs: it reads every atom as written, a marker as an opaque atom,
-// writes the builtins in the tools' own syntax, and carries the language
-// the operands record through, refusing operands recording two.
-var ComposingWithoutGlue = Composing{
-	Lift:     func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return f, nil },
-	Language: Language,
-	Write: func(d *core.Diagram, l *core.Language) (*core.Diagram, error) {
-		out := *d
-		out.Language = l
-		return &out, nil
-	},
-	WriteJSON: func(raw []byte) ([]byte, error) { return raw, nil },
 }

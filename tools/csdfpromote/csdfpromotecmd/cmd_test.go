@@ -3,15 +3,16 @@ package csdfpromotecmd
 import (
 	"flag"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -34,14 +35,23 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			continue
 		}
 		t.Run(filepath.Base(path), func(t *testing.T) {
-			// Setup
+			// Setup: an example whose atoms are Japanese, around which the
+			// expansion writes a construct, is read by the Japanese
+			// natural-language glue; the others by the Go glue.
+			glue := []string{"-evaluator-go"}
+			if filepath.Base(path) == "RECEIPTS.puml" {
+				if _, err := exec.LookPath("python3"); err != nil {
+					t.Skip("python3 is not on the PATH")
+				}
+				glue = []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
+			}
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
 			spy.Stdin = strings.NewReader(resolvedTreeOf(t, path))
 			golden := strings.TrimSuffix(path, ".puml") + ".expanded.puml"
 
 			// Execute
-			exitStatus := cmdFunc(nil, spy.New())
+			exitStatus := cmdFunc(glue, spy.New())
 
 			// Assert
 			if exitStatus != 0 {
@@ -152,7 +162,7 @@ func TestNewMainFunc(t *testing.T) {
 		"-format json prints the expansion as csdfparse prints a diagram": {
 			args:            []string{"-format", "json"},
 			stdinResolvedOf: membersPath,
-			wantStdout:      []string{`"version":3`, `"kind":"builtin","op":"notin"`},
+			wantStdout:      []string{`"version":3`, `csdfbuiltin.Notin(`},
 			wantNoStdout:    []string{"@startuml", `"origin"`},
 		},
 		"-format json prints a diagram with no directive as it is, its end edge included": {
@@ -163,11 +173,11 @@ func TestNewMainFunc(t *testing.T) {
 		"an input function of a local diagram is promoted by substitution into its inputs, in a CSDF recording its post mode": {
 			stdinResolvedOf: "testdata/INPUTS.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
-				"running --> running : start?k?job ; @at(cs[k], idle) ∧ $job == ${cs[k].n} + 1 and $job <= 3 ∧ @inputs(Jobs | cs[k].n | job) ;"},
+				`running --> running : start?k?job ; csdfbuiltin.At(${cs[k]}, "idle") ∧ $job == ${cs[k].n} + 1 and $job <= 3 ∧ csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names(${cs[k].n}), csdfbuiltin.Names($job)) ;`},
 		},
 		"an input function of the global diagram is conjoined to every edge of its channel, given the global state variables": {
 			stdinResolvedOf: "testdata/GLOBAL.puml",
-			wantStdout:      []string{"' CSDF-POST-MODE predicate\n", "running --> running : make?k ; @notin(k, cs) ∧ @inputs(Keys | cs | k) ;"},
+			wantStdout:      []string{"' CSDF-POST-MODE predicate\n", `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ∧ csdfbuiltin.Inputs("Keys", csdfbuiltin.Names($cs), csdfbuiltin.Names($k)) ;`},
 		},
 		"an input function of the global diagram on a field a local edge sends is refused with exit 2": {
 			stdinResolvedOf: "testdata/GLOBAL_SENT.puml",
@@ -192,11 +202,6 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdoutEmpty: true,
 			wantStderr:      "unknown output",
 		},
-		"-template glosses the builtins in a line comment": {
-			args:            []string{"-template", "../../../examples/promote/templates/ja.tmpl"},
-			stdinResolvedOf: membersPath,
-			wantStdout:      []string{"' members[会員ID] は〈memActive〉", "@notin(会員ID, members')"},
-		},
 		"-template is refused with -format json": {
 			args:            []string{"-template", "../../../examples/promote/templates/ja.tmpl", "-format", "json"},
 			stdinResolvedOf: membersPath,
@@ -204,40 +209,12 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdoutEmpty: true,
 			wantStderr:      "-format json takes none",
 		},
-		"-only keeps the named families, and says what its result means": {
+		"-only is refused as an unknown flag": {
 			args:            []string{"-only", "receipts"},
 			stdinResolvedOf: "../../../examples/promote/RECEIPTS.puml",
-			wantStdout:      []string{"running : receipts"},
-			wantNoStdout:    []string{"REPORT", "running : cycles"},
-			wantStderr:      "note: a restriction keeps only safety",
-		},
-		"-only names a family by its map, not its type": {
-			args:            []string{"-only", "Receipt"},
-			stdinResolvedOf: "../../../examples/promote/RECEIPTS.puml",
 			wantExit:        1,
 			wantStdoutEmpty: true,
-			wantStderr:      "Receipt is no promoted map",
-		},
-		"-only with -format json drops what reads a left-out map, and says so": {
-			args:            []string{"-only", "receipts", "-format", "json"},
-			stdinResolvedOf: "../../../examples/promote/RECEIPTS.puml",
-			wantStdout:      []string{`"version":3`},
-			wantNoStdout:    []string{"cycles"},
-			wantStderr:      "dropped, as it reads a left-out map",
-		},
-		"-only refuses an unknown family": {
-			args:            []string{"-only", "shipments"},
-			stdinResolvedOf: "../../../examples/promote/RECEIPTS.puml",
-			wantExit:        1,
-			wantStdoutEmpty: true,
-			wantStderr:      "shipments is no promoted map",
-		},
-		"-only is refused for a diagram with no directive": {
-			args:            []string{"-only", "receipts"},
-			stdinResolvedOf: "../../../examples/valid/skip.puml",
-			wantExit:        1,
-			wantStdoutEmpty: true,
-			wantStderr:      "receipts is no promoted map",
+			wantStderr:      "flag provided but not defined: -only",
 		},
 		"-v prints the version": {
 			args:       []string{"-v"},
@@ -278,7 +255,7 @@ end note
 		"a syntax tree with its !include resolved is expanded": {
 			args:            []string{"-format", "json"},
 			stdinResolvedOf: membersPath,
-			wantStdout:      []string{`"version":3`, `"kind":"builtin","op":"notin"`},
+			wantStdout:      []string{`"version":3`, `csdfbuiltin.Notin(`},
 		},
 		"PlantUML is refused, naming csdfparse": {
 			stdin:           "@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n",
@@ -293,7 +270,7 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS start = Jobs; 2, 1
 idle --> busy : start?job?prio ; $prio > 0
 busy --> idle : start?task?level
@@ -302,25 +279,27 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt: "../../../examples/valid/skip.puml",
-			wantStdout:    []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"prio"},{"kind":"free","name":"job"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`, `{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"level"},{"kind":"free","name":"task"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`},
+			wantStdout:    []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"prio"},{"kind":"free","name":"job"}],"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1, $_2))"`, `{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"level"},{"kind":"free","name":"task"}],"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1, $_2))"`},
 		},
-		"a diagram with an input function is printed with its @inputs": {
+		"a diagram with an input function is printed with its marker": {
 			stdin: `@startuml
 state "Idle" as idle
 idle : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS start = Jobs; 1
 idle --> idle : start?job
 note as channels
   channel start : Job
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt: "../../../examples/valid/skip.puml",
-			wantStdout:    []string{"idle --> idle : start?job ; @inputs(Jobs | n | job)"},
+			wantStdout:    []string{`idle --> idle : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))`},
 		},
 		"a CSDF-INPUTS line naming a channel no edge carries is refused": {
 			args: []string{"-format", "json"},
@@ -329,7 +308,7 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS begin = Jobs; 1
 idle --> busy : start?job?prio ; $prio > 0
 busy --> idle : start?task?level
@@ -338,6 +317,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt:   "../../../examples/valid/skip.puml",
@@ -352,7 +332,7 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS start = Jobs; 3
 idle --> busy : start?job?prio ; $prio > 0
 busy --> idle : start?task?level
@@ -361,6 +341,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt:   "../../../examples/valid/skip.puml",
@@ -375,7 +356,7 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS stop = Jobs; 1
 idle --> busy : start?job?prio ; $prio > 0
 busy --> idle : start?task?level
@@ -384,6 +365,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt:   "../../../examples/valid/skip.puml",
@@ -398,7 +380,7 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS start = Jobs; 1, 1
 idle --> busy : start?job?prio ; $prio > 0
 busy --> idle : start?task?level
@@ -407,6 +389,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt:   "../../../examples/valid/skip.puml",
@@ -421,7 +404,7 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS start = Jobs; 1
 ' CSDF-INPUTS start = Tasks; 2
 idle --> busy : start?job?prio ; $prio > 0
@@ -431,6 +414,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt:   "../../../examples/valid/skip.puml",
@@ -438,7 +422,7 @@ end note
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of start at line 8: the channel start has one at line 7 already",
 		},
-		"an @inputs a tool wrote is read back": {
+		"an input function a tool wrote is read back": {
 			args: []string{"-format", "json"},
 			stdin: `@startuml
 ' CSDF-POST-MODE predicate
@@ -446,28 +430,30 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
-idle --> busy : start?job ; @inputs(Jobs | n | job)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+idle --> busy : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))
 note as channels
   channel start : Job
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt: "../../../examples/valid/skip.puml",
-			wantStdout:    []string{`"function":"Jobs","inputs":1`},
+			wantStdout:    []string{`"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1))"`},
 		},
-		"an @inputs in a CSDF recording no post mode is refused": {
+		"an input function in a CSDF recording no post mode is refused": {
 			args: []string{"-format", "json"},
 			stdin: `@startuml
 state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
-idle --> busy : start?job ; @inputs(Jobs | n | job)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+idle --> busy : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))
 note as channels
   channel start : Job
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt:   "../../../examples/valid/skip.puml",
@@ -478,65 +464,26 @@ end note
 		"the language a CSDF-LANGUAGE line records is in the JSON": {
 			args: []string{"-format", "json"},
 			stdin: `@startuml
-' CSDF-LANGUAGE python 1
 state "Idle" as idle
 idle : n ; Count
-[*] --> idle : csdfbuiltin.eq($n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt: "../../../examples/valid/skip.puml",
-			wantStdout:    []string{`"language":{"name":"python","version":"1"}`},
-		},
-		"a CSDF recording no language has none in the JSON": {
-			args: []string{"-format", "json"},
-			stdin: `@startuml
-state "Idle" as idle
-idle : n ; Count
-[*] --> idle : @eq(n', 0)
-@enduml
-`,
-			stdinSourceAt: "../../../examples/valid/skip.puml",
-			wantNoStdout:  []string{`"language"`},
+			wantStdout:    []string{`"language":{"name":"go","version":"1"}`},
 		},
 		"an author-written exists marker binds its name, given the glue": {
 			args: []string{"-evaluator-go", "-format", "json"},
 			stdin: `@startuml
-' CSDF-LANGUAGE go 1
 state "Idle" as idle
 idle : n ; Count
 [*] --> idle : csdfbuiltin.Exists("Count", $k, csdfbuiltin.Eq($n', $k))
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt: "../../../examples/valid/skip.puml",
 			wantStdout:    []string{`"language":{"name":"go","version":"1"}`, `csdfbuiltin.Exists(\"Count\"`},
-		},
-		"an author-written exists marker is an undeclared name, given no glue": {
-			args: []string{"-format", "json"},
-			stdin: `@startuml
-' CSDF-LANGUAGE go 1
-state "Idle" as idle
-idle : n ; Count
-[*] --> idle : csdfbuiltin.Exists("Count", $k, csdfbuiltin.Eq($n', $k))
-@enduml
-`,
-			stdinSourceAt:   "../../../examples/valid/skip.puml",
-			wantExit:        1,
-			wantStdoutEmpty: true,
-			wantStderr:      "k",
-		},
-		"a diagram recording a language it cannot expand without the glue says to give the glue": {
-			args: []string{"-format", "json"},
-			stdin: `@startuml
-' CSDF-LANGUAGE go 1
-state "Idle" as idle
-idle : n ; Count
-[*] --> idle : csdfbuiltin.Exists("Count", $k, csdfbuiltin.Eq($n', $k))
-@enduml
-`,
-			stdinSourceAt:   "../../../examples/valid/skip.puml",
-			wantExit:        1,
-			wantStdoutEmpty: true,
-			wantStderr:      "the diagram records the language go 1, whose markers only its glue reads: give -evaluator-go, -evaluator or -evaluator-module",
 		},
 		"the constructs of a promotion are markers, given the glue": {
 			args:            []string{"-evaluator-go"},
@@ -585,7 +532,7 @@ idle : n ; Count
 			}
 			spy.Stdin = strings.NewReader(stdin)
 
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(withAGlue(c.args), spy.New())
 
 			if exitStatus != c.wantExit {
 				t.Log(spy.Stderr.String())
@@ -611,4 +558,14 @@ idle : n ; Count
 			}
 		})
 	}
+}
+
+// withAGlue is args naming the Go glue unless they name a glue.
+func withAGlue(args []string) []string {
+	for _, a := range args {
+		if strings.HasPrefix(a, "-evaluator") {
+			return args
+		}
+	}
+	return append([]string{"-evaluator-go"}, args...)
 }

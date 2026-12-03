@@ -3,7 +3,7 @@ package twin
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/google/go-cmp/cmp"
 )
 

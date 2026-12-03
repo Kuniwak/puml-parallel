@@ -1,8 +1,7 @@
 """Every example walked through the Python glue gives the same diagram and the
 same results with its builtins spelled as the glue's markers
 (docs/NO_BUILTIN_SYNTAX.md, Analyses): spelled by csdfbmc.lifting.marked
-from its JSON, or written so by hand (examples/bmc/markers) and read by
-csdfparse, csdfinclude and csdfpromote -format json."""
+from its JSON."""
 import dataclasses
 import io
 import json
@@ -42,10 +41,6 @@ EXAMPLES = {
     "waits": (f"{TESTDATA}/WAITS.json", None, "csdf/bmc/explore/testdata/waits/waits_checks.py", ()),
     "tickets": (f"{TESTDATA}/TICKETS.json", None, "csdf/bmc/explore/testdata/tickets/tickets_checks.py", ()),
     "bound": (f"{TESTDATA}/BOUND.json", None, "csdf/bmc/explore/testdata/bound/bound_checks.py", ()),
-    "printer written with markers": ("examples/bmc/printer_formal.json", "examples/bmc/markers/printer_formal.json",
-                                     "examples/bmc/printer_formal_defs.py", ()),
-    "attempts written with markers": ("examples/bmc/attempts/attempts.json", "examples/bmc/markers/attempts/attempts.json",
-                                      "examples/bmc/attempts/checks.py", REDUCED),
 }
 
 # The bound on the states of each walk: enough to reach the findings of the
@@ -111,7 +106,7 @@ class AgreementTest(unittest.TestCase):
                 got = Diagram.from_json(lifted(with_markers, self.client))
 
                 # Assert
-                want = Diagram.from_json(with_builtins)
+                want = Diagram.from_json(lifted(with_builtins, self.client))
                 self.assertEqual(want, dataclasses.replace(got, name=want.name))
 
     def test_every_example_with_markers_walks_to_the_same_results(self):

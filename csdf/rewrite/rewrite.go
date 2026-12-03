@@ -9,16 +9,16 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
 // Rewrite is source, a diagram as written, with every clause holding the
-// tools' own syntax (csdf.DeprecatedUses) spelled through g
+// tools' own syntax (step2Uses) spelled through g
 // (rendering.RewriteClause): its builtins and ∃ as g's markers, its atoms
-// as they read, an @ escaped only where it starts a conjunct. A diagram
+// as they read, every escape \@ written as @. A diagram
 // recording g's language in a marker version among reads, which g lifts,
 // has the clauses holding markers rendered again in the version g renders.
 // The directive ' CSDF-LANGUAGE is added after @startuml, or its version
@@ -30,7 +30,7 @@ import (
 // not as written in source, such as one holding a block comment, which is
 // to be rewritten by hand.
 func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
-	tree, err := csdf.Parse("", source)
+	tree, err := csdf.ParseStep2("", source)
 	if err != nil {
 		return "", fmt.Errorf("rewrite.Rewrite: %w", err)
 	}
@@ -48,7 +48,11 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 	}
 	migrating := recorded != nil && recorded.Version != want.Version
 	var edits []edit
-	for _, w := range csdf.Clauses(tree.Body) {
+	marks := false
+	for _, w := range clauses(tree.Body) {
+		for _, u := range clauseStep2Uses(w.Clause) {
+			marks = marks || u.Construct != escapedToolPrefix
+		}
 		e, ok, err := clauseEdit(source, g, w, lifted, migrating)
 		if err != nil {
 			return "", &rendering.Error{Err: fmt.Errorf("line %d: %w", w.Clause.Line, err)}
@@ -66,7 +70,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		name := strings.Index(line, recorded.Name) + len(recorded.Name)
 		at := start + name + strings.Index(line[name:], recorded.Version)
 		edits = append(edits, edit{start: at, end: at + len(recorded.Version), text: want.Version})
-	case recorded == nil && len(edits) > 0:
+	case recorded == nil && marks:
 		end := lineEnd(source, offsetOf(source, tree.Line, 1))
 		newline := "\n"
 		if end > 0 && source[end-1] == '\r' {
@@ -90,7 +94,7 @@ type edit struct {
 
 // clauseEdit is the edit spelling the clause w through g, ok false when
 // RewriteClause leaves it as it is.
-func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, recorded *core.Language, migrating bool) (edit, bool, error) {
+func clauseEdit(source string, g rendering.Glue, w writtenClause, recorded *core.Language, migrating bool) (edit, bool, error) {
 	role := core.RoleGuard
 	if w.Post {
 		role = core.RolePost
@@ -99,7 +103,7 @@ func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, recorded 
 	if err != nil {
 		return edit{}, false, err
 	}
-	text, ok, err := rendering.RewriteClause(g, f, role, recorded, len(csdf.ClauseDeprecatedUses(w.Clause)) > 0, migrating)
+	text, ok, err := rendering.RewriteClause(g, f, role, recorded, len(clauseStep2Uses(w.Clause)) > 0, migrating)
 	if err != nil || !ok {
 		return edit{}, false, err
 	}

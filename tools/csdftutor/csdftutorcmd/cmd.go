@@ -8,12 +8,15 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v13/tools/csdfreplweb/csdfreplwebcmd"
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb/engineload"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {
@@ -35,7 +38,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		}
 		pages := map[string]replweb.Page{}
 		for _, name := range slices.Sorted(maps.Keys(s.Diagrams)) {
-			page, err := pageOf(s.Diagrams[name], opts, render)
+			page, err := pageOf(s.Diagrams[name], opts, render, inout)
 			if err != nil {
 				return fmt.Errorf("csdftutorcmd: diagram %s: %w", name, err)
 			}
@@ -55,15 +58,22 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 
 // pageOf is the page of the animator of the diagram of files: its formal
 // file explored, drawn by render, of its prose when it is a twin, whose
-// source and clauses, in the language of the tutorial, it shows too.
-func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG) (replweb.Page, error) {
-	page, d, err := replweb.ReadPage(files.Formal)
+// source and clauses, in the language of the tutorial, it shows too, its
+// diagrams lifted through the glues opts names, started by inout.
+func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG, inout *cli.ProcInout) (replweb.Page, error) {
+	var page replweb.Page
+	var d *core.Diagram
+	err := tools.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
+		var err error
+		page, d, err = replweb.ReadPage(files.Formal, lift)
+		return err
+	})
 	if err != nil {
 		return replweb.Page{}, err
 	}
 	drawn, source := files.Formal, page.Diagram
 	if files.Prose != "" {
-		prose, err := csdfreplwebcmd.ProseOf(map[string]string{opts.Language: files.Prose}, d)
+		prose, err := csdfreplwebcmd.ProseOf(map[string]string{opts.Language: files.Prose}, opts.ProseGlues, d, inout)
 		if err != nil {
 			return replweb.Page{}, err
 		}

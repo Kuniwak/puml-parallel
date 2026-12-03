@@ -3,8 +3,8 @@ package tracechk
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -13,7 +13,7 @@ import (
 // like its variable or field.
 func TestTheValuesOfAPathAreOfTheirDeclaredTypes(t *testing.T) {
 	// Setup
-	d, err := coreio.Read("@startuml\nstate \"a\" as a\na : n ; Count\n[*] --> a : $n' = 0\na --> a : in?k ; ; $n' = $n + $k\nnote as channels\n  channel in : Step\nend note\n@enduml\n")
+	d, err := step2test.Read("@startuml\nstate \"a\" as a\na : n ; Count\n[*] --> a : $n' = 0\na --> a : in?k ; ; $n' = $n + $k\nnote as channels\n  channel in : Step\nend note\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE python 1
 ' examples/valid/client_server.puml with every clause written in Python.
 ' client_server_formal_defs.py names the constants and the types. The prose
 ' speaks of a map of servers no state holds; here the one server is SERVER,
@@ -66,26 +67,26 @@ c0_s4 : server ; Server
 c0_s4 : tools ; ToolSet
 c0_s4 : state ; ServerState
 [*] --> c0_s0 : $server' == SERVER ∧ $tools' == set()
-c0_s0 --> c1_s0 : tau ; ; @eq(server', server) ∧ @eq(tools', tools)
-c0_s0 --> c0_s1 : start ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ $state' == INITIAL
-c1_s0 --> c2_s0 : inputPrompt ; ; @eq(server', server) ∧ @eq(tools', tools)
-c0_s1 --> c1_s1 : tau ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c0_s1 --> c0_s2 : initializeReq ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c2_s0 --> c1_s0 : returnText ; ; @eq(server', server) ∧ @eq(tools', tools)
-c1_s1 --> c2_s1 : inputPrompt ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c0_s2 --> c0_s3 : initializeRes ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c0_s2 --> c1_s2 : tau ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c2_s1 --> c1_s1 : returnText ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c0_s3 --> c1_s3 : tau ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c0_s3 --> c0_s4 : toolsListReq ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c1_s2 --> c2_s2 : inputPrompt ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c1_s3 --> c2_s3 : inputPrompt ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c0_s4 --> c0_s3 : toolsListRes ; ; @eq(server', server) ∧ $tools' == TOOLS ∧ @eq(state', state)
-c0_s4 --> c1_s4 : tau ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c2_s2 --> c1_s2 : returnText ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c2_s3 --> c1_s3 : returnText ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c2_s3 --> c3_s5 : toolsCallReq ; $tools != set() ; @eq(server', server) ∧ @eq(tools', tools) ∧ $state' in STATES
-c1_s4 --> c2_s4 : inputPrompt ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
-c3_s5 --> c2_s3 : toolsCallRes ; $tools != set() ; @eq(server', server) ∧ @eq(tools', tools) ∧ $state' in STATES
-c2_s4 --> c1_s4 : returnText ; ; @eq(server', server) ∧ @eq(tools', tools) ∧ @eq(state', state)
+c0_s0 --> c1_s0 : tau ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools)
+c0_s0 --> c0_s1 : start ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ $state' == INITIAL
+c1_s0 --> c2_s0 : inputPrompt ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools)
+c0_s1 --> c1_s1 : tau ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c0_s1 --> c0_s2 : initializeReq ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c2_s0 --> c1_s0 : returnText ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools)
+c1_s1 --> c2_s1 : inputPrompt ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c0_s2 --> c0_s3 : initializeRes ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c0_s2 --> c1_s2 : tau ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c2_s1 --> c1_s1 : returnText ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c0_s3 --> c1_s3 : tau ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c0_s3 --> c0_s4 : toolsListReq ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c1_s2 --> c2_s2 : inputPrompt ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c1_s3 --> c2_s3 : inputPrompt ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c0_s4 --> c0_s3 : toolsListRes ; ; csdfbuiltin.eq($server', $server) ∧ $tools' == TOOLS ∧ csdfbuiltin.eq($state', $state)
+c0_s4 --> c1_s4 : tau ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c2_s2 --> c1_s2 : returnText ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c2_s3 --> c1_s3 : returnText ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c2_s3 --> c3_s5 : toolsCallReq ; $tools != set() ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ $state' in STATES
+c1_s4 --> c2_s4 : inputPrompt ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+c3_s5 --> c2_s3 : toolsCallRes ; $tools != set() ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ $state' in STATES
+c2_s4 --> c1_s4 : returnText ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
 @enduml

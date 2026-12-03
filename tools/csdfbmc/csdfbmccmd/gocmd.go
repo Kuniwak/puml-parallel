@@ -11,11 +11,11 @@ import (
 	"slices"
 	"syscall"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v13"
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/compile"
-	"github.com/Kuniwak/puml-parallel/v13/csdfbmc"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
+	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 const goUsage = `Usage: csdfbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]

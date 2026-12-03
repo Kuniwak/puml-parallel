@@ -303,33 +303,6 @@ then starts only where they hold. Each side's assumptions are
 hypotheses only of that side's livelock-freedom, in failures-divergences, so
 the FD conclusion is conditional on the impl's assumptions.
 
-Restricting a promotion to some of its families (`-only`) is an
-approximation, not an abstraction in the sense of the table above. The
-families left out go, with their maps, the edges only they take, and every
-clause that reads a left-out map, which is taken as true and reported. The
-`CSDF-OBSERVE` declarations stay, but for a variable that is a left-out map. On a
-sync that a kept family takes with a left-out one, the kept side stays and
-the event keeps every field: the left-out side becomes the environment,
-which offers any value. The restricted promotion offers events a left-out
-family or a dropped clause would refuse, so ⟦restricted⟧ ⊑SF ⟦full⟧ \ H,
-with H the events that only left-out families take, does not hold in
-general. What it keeps is stated in the stable failures model for safety
-specifications, a safety specification S being one that allows every
-refusal after each of its traces:
-
-    S ⊑SF ⟦restricted⟧  implies  S ⊑SF ⟦full⟧ \ H.
-
-So a safety property proven of the restricted promotion, a broken invariant
-over the kept families found absent, holds of the full one. Nothing else
-carries over: a deadlock or any other result about refusals found of the
-restricted promotion is no conclusion about the full one, and a
-counterexample it gives may be spurious, a run the full promotion does not
-have. A tool that checks a restricted promotion says so with its result,
-and an analysis that relies on refusals, a deadlock check or a livelock
-analysis, does not take a restriction as its input. Because the clauses are
-formulas, whether one reads a left-out map is told by its free names (O9),
-for a constrain too.
-
 A template (docs/PROMOTION.md, Wording) rewords the clauses promotion
 generates for a reader. In the formula promotion a generated clause is a
 builtin whose spelling is its meaning (P12), so a template never replaces
@@ -353,7 +326,7 @@ Present:
 | O1 | Conjunction and its splitting | composition and promotion join guards and posts; `core.Conj` joins them |
 | O2 | Substitution of a name by a name | renaming a field when two events synchronise |
 | O3 | Substitution of a name by a term | promotion lifts a local state variable to an entry of a map, `x` to `m[id].x` |
-| O4 | Existential quantification | hiding closes a field of a hidden event; `csdfpromote -only` drops maps |
+| O4 | Existential quantification | hiding closes a field of a hidden event |
 | O5 | Relational composition | two updates of one map in one step; tau closure in obligations |
 | O6 | Generation of atoms | equality, distinctness, domain membership, map update and frame, stated by a tool and written through a glue's rendering (docs/NO_BUILTIN_SYNTAX.md) |
 | O7 | Evaluation | a valuation gives a truth value or a set of next valuations (csdfbmc) |

@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/pumlline"
-	"github.com/Kuniwak/puml-parallel/v13/usererr"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
+	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )
 
 // ResolveIncludes is tree with each !include resolved: the pragma, its
@@ -21,7 +21,13 @@ import (
 // the file include read. A cycle of !include is refused. The tree given is
 // left as it is.
 func ResolveIncludes(tree *csdf.SyntaxTree, include Include) (*csdf.SyntaxTree, error) {
-	r := &includeResolver{include: include}
+	return ResolveIncludesWith(tree, include, csdf.Parse)
+}
+
+// ResolveIncludesWith is ResolveIncludes, each included file parsed by
+// parse, such as csdf.ParseStep2.
+func ResolveIncludesWith(tree *csdf.SyntaxTree, include Include, parse func(path, source string) (*csdf.SyntaxTree, error)) (*csdf.SyntaxTree, error) {
+	r := &includeResolver{include: include, parse: parse}
 	body, err := r.body(tree.Body, "")
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ResolveIncludes: %w", err)
@@ -35,6 +41,7 @@ func ResolveIncludes(tree *csdf.SyntaxTree, include Include) (*csdf.SyntaxTree, 
 // files it is within by the path include is given.
 type includeResolver struct {
 	include Include
+	parse   func(path, source string) (*csdf.SyntaxTree, error)
 	within  []string
 }
 
@@ -84,7 +91,7 @@ func (r *includeResolver) pragma(p *csdf.PragmaSyntax, dir string) (*csdf.Pragma
 	if err != nil {
 		return nil, unreadInclude(p, err)
 	}
-	tree, err := csdf.Parse(path, src)
+	tree, err := r.parse(path, src)
 	if err != nil {
 		return nil, refusedInclude(p, path, err)
 	}

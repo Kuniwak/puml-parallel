@@ -10,11 +10,11 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -187,7 +187,7 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 	if err != nil {
 		t.Skip("node is not on the PATH")
 	}
-	_, d, err := replweb.ReadPage(filepath.Join(printerRetryGo, "printer_retry_go.puml"))
+	_, d, err := replweb.ReadPage(filepath.Join(printerRetryGo, "printer_retry_go.puml"), replweb.Lift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +201,7 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile("../../../examples/bmc/printer_retry_formal.json")
+	data, err := os.ReadFile("../../../csdf/bmc/explore/testdata/printer_retry_formal.json")
 	if err != nil {
 		t.Fatal(err)
 	}

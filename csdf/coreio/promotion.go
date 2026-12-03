@@ -6,12 +6,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/ident"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/pumlline"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
 // ReadPromotion reads a global diagram (docs/PROMOTION.md): its syntax tree

@@ -5,9 +5,9 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdfbmc"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
@@ -35,21 +35,19 @@ transition, whatever its fields; a hidden field is a value the tau chooses,
 which the clauses still read by its name. The result is printed as PlantUML.
 A file argument, a "-" argument, and standard input are all equivalent.
 
-Given a glue, the diagram's markers of the glue are read as the constructs
-they spell, a diagram recording another language is refused with exit 2,
-and every construct of the result, the ∃ of hiding among them, is written as
-a marker of the glue, recording its language (docs/NO_BUILTIN_SYNTAX.md).
-Without one, the builtins are written in the tools' own syntax, a marker is
-an opaque atom, and the language the diagram records is carried through.
+A glue providing rendering is required, and its absence exits 2. The
+diagram's markers of the glue are read as the constructs they spell, a
+diagram recording another language is refused with exit 2, and every
+construct of the result, the ∃ of hiding among them, is written as a marker
+of the glue, recording its language (docs/NO_BUILTIN_SYNTAX.md).
 
 Options:
 `)
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfhide -channels 'insert;drop' path/to/file.puml
-  $ csdfhide -channels 'insert;drop' < path/to/file.puml
-  $ csdfparallel -sync 'sync' a.puml b.puml | csdfhide -channels 'sync' -
+  $ csdfhide -evaluator-go -channels 'insert;drop' path/to/file.puml
+  $ csdfhide -evaluator-module csdfbmc.python_glue -channels 'insert;drop' < path/to/file.puml
   $ csdfparallel -evaluator-go -sync 'sync' a.puml b.puml | csdfhide -evaluator-go -channels 'sync' -
 `)
 		}

@@ -4,7 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 const machine = `@startuml
@@ -25,11 +26,11 @@ end note
 
 func decorated(t *testing.T, words Words) []string {
 	t.Helper()
-	d, err := coreio.ReadBytes([]byte(machine), coreio.NoLift)
+	d, err := step2test.ReadBytes([]byte(machine), coreio.NoLift)
 	if err != nil {
 		t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
 	}
-	out, err := Decorate(machine, d, words)
+	out, err := Decorate(machine, d, d, words)
 	if err != nil {
 		t.Fatalf("Decorate() error = %v", err)
 	}
@@ -140,13 +141,13 @@ func TestDecorateShouldSpellTheBuiltinsOrRefuseThoseWithoutAPhrase(t *testing.T)
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := coreio.ReadBytes([]byte(builtins), coreio.NoLift)
+			d, err := step2test.ReadBytes([]byte(builtins), coreio.NoLift)
 			if err != nil {
 				t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
 			}
 
 			// Execute
-			out, err := Decorate(builtins, d, tt.words)
+			out, err := Decorate(builtins, d, d, tt.words)
 
 			// Assert
 			if tt.wantErr != "" {

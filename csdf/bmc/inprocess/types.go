@@ -5,9 +5,9 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
 // ErrAnotherModule is a walk of a checks module whose TYPES are not those

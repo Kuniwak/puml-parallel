@@ -5,20 +5,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v13/tools/replweb/engineload"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 // RenderSVG runs argv in dir with source on its standard input and returns
@@ -88,7 +88,14 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 			return nil
 		}
 
-		page, d, err := replweb.ReadPage(opts.File)
+		var page replweb.Page
+		var d *core.Diagram
+		glue := csdfbmc.GlueCommand{Evaluator: opts.Checker.Evaluator, EvaluatorModule: opts.Checker.EvaluatorModule}
+		err := tools.WithLift(glue, inout, func(lift coreio.Lift) error {
+			var err error
+			page, d, err = replweb.ReadPage(opts.File, lift)
+			return err
+		})
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
@@ -116,7 +123,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return err
 		}
-		prose, err := ProseOf(opts.Prose, d)
+		prose, err := ProseOf(opts.Prose, opts.ProseGlues, d, inout)
 		if err != nil {
 			return err
 		}
@@ -125,42 +132,13 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 	}
 }
 
-// ProseOf is the clauses of the files prose names, other versions of d,
-// by the language each is written in, as -prose gives them; nil when none
-// is.
-func ProseOf(prose map[string]string, d *core.Diagram) (map[string]*replweb.Prose, error) {
-	if len(prose) == 0 {
-		return nil, nil
-	}
-	out := map[string]*replweb.Prose{}
-	for _, lang := range slices.Sorted(maps.Keys(prose)) {
-		file := prose[lang]
-		_, _, prose, err := replweb.ReadDiagram(file)
-		if err != nil {
-			return nil, fmt.Errorf("csdfreplwebcmd: %w", err)
-		}
-		phrases, ok := animation.PhrasesOf(lang)
-		if !ok {
-			return nil, proseError{file: file, err: fmt.Errorf("no phrases of the language %q (want %s)", lang, strings.Join(animation.Languages(), " or "))}
-		}
-		clauses, err := replweb.ProseOf(d, prose, phrases)
-		if err != nil {
-			return nil, proseError{file: file, err: err}
-		}
-		out[lang] = clauses
-	}
-	return out, nil
+// ProseOf is replweb.ProseOfFiles of the files prose names, each lifted
+// through the glue glues names for its language, started by inout.
+func ProseOf(prose map[string]string, glues tools.ProseGlues, d *core.Diagram, inout *cli.ProcInout) (map[string]*replweb.Prose, error) {
+	return replweb.ProseOfFiles(prose, d, func(lang string, read func(core.Lift) error) error {
+		return tools.WithLift(glues[lang], inout, read)
+	})
 }
-
-// proseError says which file -prose names is not the same diagram.
-type proseError struct {
-	file string
-	err  error
-}
-
-func (e proseError) Error() string { return fmt.Sprintf("-prose %s: %v", e.file, e.err) }
-func (e proseError) Unwrap() error { return e.err }
-func (proseError) UserFacing()     {}
 
 // shapesOf is the JSON of the file -shapes names, or nil when none is.
 func shapesOf(opts *Options) (json.RawMessage, error) {

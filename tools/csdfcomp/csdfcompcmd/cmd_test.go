@@ -4,15 +4,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
 
 // composedBody is everything after the @startuml line, whose diagram name
 // records the command that generated the composition and so varies per case.
-const composedBody = `state "(s0, s0)" as s0_s0
+const composedBody = `' CSDF-LANGUAGE go 1
+state "(s0, s0)" as s0_s0
 state "(s1, s0)" as s1_s0
 state "(s2, s1)" as s2_s1
 state "(s2, s2)" as s2_s2
@@ -29,10 +30,10 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 		Stdin string
 	}{
 		"a tree file (paths resolved against the directory of the tree file)": {
-			Args: []string{"../../../examples/valid/in_out_tree.json"},
+			Args: []string{"-evaluator-go", "../../../examples/valid/in_out_tree.json"},
 		},
 		"a tree on standard input (paths resolved against -base)": {
-			Args: []string{"-base", "../../../examples/valid", "-"},
+			Args: []string{"-evaluator-go", "-base", "../../../examples/valid", "-"},
 			Stdin: `{
 				"op": "HIDE",
 				"proc": {
@@ -105,5 +106,39 @@ func TestNewMainFuncVersion(t *testing.T) {
 	want := version.Version + "\n"
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestNewMainFuncRefusesToComposeWithoutAGlue(t *testing.T) {
+	// Arrange
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	// Act
+	exitStatus := cmdFunc([]string{"../../../examples/valid/in_out_tree.json"}, spy.New())
+
+	// Assert
+	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "rendering") {
+		t.Errorf("want 2 naming rendering, got %d: %s", exitStatus, spy.Stderr.String())
+	}
+}
+
+func TestNewMainFuncWritesTheConstructsOfTheCompositionAsMarkers(t *testing.T) {
+	// Arrange
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+	spy.Stdin = strings.NewReader(`{"op": "HIDE", "channels": ["put"], "proc": {"op": "REFER", "path": "put_go.puml"}}`)
+
+	// Act
+	exitStatus := cmdFunc([]string{"-evaluator-go", "-base", "../../csdfhide/csdfhidecmd/testdata", "-"}, spy.New())
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+	}
+	for _, want := range []string{"' CSDF-LANGUAGE go 1\n", `csdfbuiltin.Exists("Small", $k, $k < 2 && csdfbuiltin.Eq($x', $k))`} {
+		if !strings.Contains(spy.Stdout.String(), want) {
+			t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+		}
 	}
 }

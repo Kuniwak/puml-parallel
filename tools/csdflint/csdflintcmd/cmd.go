@@ -4,14 +4,17 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/lint"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v13/csdfbmc"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rewrite"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {
@@ -46,11 +49,24 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			})
 		}
 
-		inputs := make([]*lint.Input, 0, len(opts.Inputs))
-		for _, input := range opts.Inputs {
-			inputs = append(inputs, lint.NewInput(input.Name, input.Bytes))
+		var findings []lint.Finding
+		g := csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}
+		err := tools.WithLift(g, inout, func(lift coreio.Lift) error {
+			inputs := make([]*lint.Input, 0, len(opts.Inputs))
+			for _, input := range opts.Inputs {
+				in := lint.NewInput(input.Name, input.Bytes, lift)
+				var unlifted *rendering.Error
+				if errors.As(in.ParseErr, &unlifted) {
+					return fmt.Errorf("%s: %w", input.Name, in.ParseErr)
+				}
+				inputs = append(inputs, in)
+			}
+			findings = lint.RunAll(rules, inputs)
+			return nil
+		})
+		if err != nil {
+			return err
 		}
-		findings := lint.RunAll(rules, inputs)
 
 		if err := lint.WriteTSV(inout.Stdout, findings); err != nil {
 			return fmt.Errorf("csdflintcmd.NewMainFunc: %w", err)
@@ -87,7 +103,14 @@ func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
 // (csdfbmc.Rewrite); a *rendering.Error ends it with exit 2.
 func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	input := opts.Inputs[0]
-	out, err := csdfbmc.Rewrite(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr, string(input.Bytes))
+	var out string
+	var err error
+	if opts.Go {
+		g := gomarkers.Glue{}
+		out, err = rewrite.Rewrite(string(input.Bytes), g, []string{g.Language().Version})
+	} else {
+		out, err = csdfbmc.Rewrite(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr, string(input.Bytes))
+	}
 	if err != nil {
 		var r *rendering.Error
 		if errors.As(err, &r) {

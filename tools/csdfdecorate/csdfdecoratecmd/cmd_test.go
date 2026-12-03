@@ -6,15 +6,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 const diagram = `@startuml
+' CSDF-LANGUAGE go 1
 state "idle" as idle
 idle : n ; N
 [*] --> idle : $n' == 0
-idle --> idle : tick ; ; @eq(n', n)
+idle --> idle : tick ; ; csdfbuiltin.Eq($n', $n)
 @enduml
 `
 

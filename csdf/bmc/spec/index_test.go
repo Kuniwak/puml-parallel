@@ -3,7 +3,7 @@ package spec
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
 // fieldOf is Field of the name the string k is, read as Index is.

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 )
 
 func TestParseReportsWhereTheSyntaxErrorIs(t *testing.T) {
@@ -13,7 +13,7 @@ func TestParseReportsWhereTheSyntaxErrorIs(t *testing.T) {
 	source := "@startuml\nstate \"s0\" as s0\nbogus\n@enduml\n"
 
 	// Act
-	_, err := csdf.Parse("", source)
+	_, err := csdf.ParseStep2("", source)
 
 	// Assert
 	var parseErr *csdf.ParseError
@@ -36,7 +36,7 @@ func TestParseNamesTheDirectiveOfAMalformedGuard(t *testing.T) {
 			source := "@startuml\nnote as n\n  " + c.line + "\nend note\n@enduml\n"
 
 			// Act
-			_, err := csdf.Parse("", source)
+			_, err := csdf.ParseStep2("", source)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -61,7 +61,7 @@ func TestParseRefusesAMalformedNoteHead(t *testing.T) {
 			source := "@startuml\n" + head + "\nend note\n@enduml\n"
 
 			// Act
-			_, err := csdf.Parse("", source)
+			_, err := csdf.ParseStep2("", source)
 
 			// Assert
 			var parseErr *csdf.ParseError

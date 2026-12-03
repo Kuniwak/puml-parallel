@@ -6,15 +6,18 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/decorate"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/decorate"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
-	Bytes  []byte
-	Words  decorate.Words
+	// Glue names the glue lifting the markers of a language other than go.
+	Glue  csdfbmc.GlueCommand
+	Bytes []byte
+	Words decorate.Words
 	// Dir is the directory the !include lines are read relative to: the
 	// file's, else the current one.
 	Dir string
@@ -51,6 +54,7 @@ is written decorated into that directory at the path its !include writes,
 and the !include reads it there: the drawing of the output then shows the
 local diagrams decorated too, while the directory is there.
 
+`+tools.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -66,6 +70,10 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		lang := flags.String("lang", "en", "the language of the headings and origins: en or ja")
 		includes := flags.String("includes", "", "directory to write the local diagrams a promoted diagram includes into, decorated")
+
+		var glue csdfbmc.GlueCommand
+		tools.DeclareLiftOptions(flags, &glue)
+		tools.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -94,6 +102,6 @@ Examples:
 		if args := flags.Args(); len(args) > 0 && args[0] != "-" {
 			dir = filepath.Dir(args[0])
 		}
-		return &Options{Common: commonOpts, Bytes: bs, Words: words, Dir: dir, Includes: *includes}, nil
+		return &Options{Glue: glue, Common: commonOpts, Bytes: bs, Words: words, Dir: dir, Includes: *includes}, nil
 	}
 }

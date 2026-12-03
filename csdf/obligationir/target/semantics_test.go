@@ -4,15 +4,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 func read(t *testing.T, src string) *core.Diagram {
 	t.Helper()
-	d, err := coreio.Read(src)
+	d, err := step2test.Read(src)
 	if err != nil {
 		t.Fatal(err)
 	}

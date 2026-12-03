@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -18,8 +18,9 @@ func TestNewMainFuncHide(t *testing.T) {
 	}{
 		{
 			name: "an event without fields becomes tau",
-			args: []string{"-channels", "sync", "../../../examples/valid/in.puml"},
+			args: []string{"-evaluator-go", "-channels", "sync", "../../../examples/valid/in.puml"},
 			want: `@startuml
+' CSDF-LANGUAGE go 1
 state "s0" as s0
 state "s1" as s1
 state "s2" as s2
@@ -31,24 +32,26 @@ s1 --> s2 : tau
 		},
 		{
 			name: "a field the guard and post read is bound by ∃ in both",
-			args: []string{"-channels", "put", "testdata/put.puml"},
+			args: []string{"-evaluator-go", "-channels", "put", "testdata/put.puml"},
 			want: `@startuml
+' CSDF-LANGUAGE go 1
 state "a" as a
 a : x ; x
-[*] --> a : $x' = 0
-a --> a : tau ; @exists(k : k) ($k < 2) ; @exists(k : k) ($k < 2 ∧ $x' = $k)
+[*] --> a : $x' == 0
+a --> a : tau ; csdfbuiltin.Exists("k", $k, $k < 2) ; csdfbuiltin.Exists("k", $k, $k < 2 && $x' == $k)
 @enduml
 `,
 		},
 		{
 			name: "a field an input function gives is bound by ∃ with its @inputs, in a CSDF recording its post mode",
-			args: []string{"-channels", "start", "testdata/inputs.puml"},
+			args: []string{"-evaluator-go", "-channels", "start", "testdata/inputs.puml"},
 			want: `@startuml
+' CSDF-LANGUAGE go 1
 ' CSDF-POST-MODE predicate
 state "a" as a
 a : n ; N
-[*] --> a : @eq(n', 0)
-a --> a : tau ; @exists(job : Job) (@inputs(Jobs | n | job)) ; @exists(job : Job) (@inputs(Jobs | n | job) ∧ @eq(n', job))
+[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+a --> a : tau ; csdfbuiltin.Exists("Job", $job, csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))) ; csdfbuiltin.Exists("Job", $job, csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job)) && csdfbuiltin.Eq($n', $job))
 @enduml
 `,
 		},
@@ -99,25 +102,6 @@ a --> a : tau ; csdfbuiltin.Exists("Small", $k, $k < 2) ; csdfbuiltin.Exists("Sm
 	}
 }
 
-func TestNewMainFuncGivenNoGlueCarriesTheLanguageThrough(t *testing.T) {
-	// Setup
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
-
-	// Execute
-	exitStatus := cmdFunc([]string{"-channels", "put", "testdata/put_python.puml"}, spy.New())
-
-	// Assert
-	if exitStatus != 0 {
-		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
-	}
-	for _, w := range []string{"' CSDF-LANGUAGE python 1\n", "@exists(k : Small)"} {
-		if !strings.Contains(spy.Stdout.String(), w) {
-			t.Errorf("want %q in\n%s", w, spy.Stdout.String())
-		}
-	}
-}
-
 func TestNewMainFuncRefusesADiagramOfAnotherLanguage(t *testing.T) {
 	cases := map[string]struct {
 		args []string
@@ -161,5 +145,20 @@ func TestNewMainFuncVersion(t *testing.T) {
 	want := version.Version + "\n"
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestNewMainFuncRefusesAnExistsAroundAnAtomOfAnotherLanguage(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+	spy.Stdin = strings.NewReader("@startuml\nstate \"a\" as a\na : x ; Small\n[*] --> a : $x' == 0\na --> a : put?k ; ; $x' becomes $k\nnote as channels\n  channel put : Small\nend note\n@enduml\n")
+
+	// Execute
+	exitStatus := cmdFunc([]string{"-evaluator-go", "-channels", "put", "-"}, spy.New())
+
+	// Assert
+	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "give the glue of the language of its atoms") {
+		t.Errorf("want 2 saying to give the glue of the atoms' language, got %d: %s", exitStatus, spy.Stderr.String())
 	}
 }

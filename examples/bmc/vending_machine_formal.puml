@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE python 1
 ' examples/valid/vending_machine.puml with every clause written in Python.
 ' vending_machine_formal_defs.py names the constants and the types. Give
 ' vending_machine.puml to csdfreplweb -prose to show its clauses.
@@ -16,11 +17,11 @@ vmDropping : availableProducts ; ProductSet
 vmDropping : dispensing ; Product
 
 [*] --> vmIdle : $availableProducts' == INITIAL
-vmIdle --> vmIdle : showAvailable!availableProducts ; ; @eq(availableProducts', availableProducts)
-vmIdle --> vmCoinsInserted : insert?coin ; ; $coins' == {$coin} ∧ @eq(availableProducts', availableProducts)
-vmCoinsInserted --> vmWaitingChoosing : showPurchasable?purchasableProducts ; ; @eq(availableProducts', availableProducts) ∧ @eq(coins', coins)
-vmWaitingChoosing --> vmCoinsInserted : insert?coin ; ; $coins' == $coins | {$coin} ∧ @eq(availableProducts', availableProducts)
-vmWaitingChoosing --> vmDropping : choose?product ; $product in $availableProducts ; @eq(dispensing', product) ∧ @eq(availableProducts', availableProducts)
+vmIdle --> vmIdle : showAvailable!availableProducts ; ; csdfbuiltin.eq($availableProducts', $availableProducts)
+vmIdle --> vmCoinsInserted : insert?coin ; ; $coins' == {$coin} ∧ csdfbuiltin.eq($availableProducts', $availableProducts)
+vmCoinsInserted --> vmWaitingChoosing : showPurchasable?purchasableProducts ; ; csdfbuiltin.eq($availableProducts', $availableProducts) ∧ csdfbuiltin.eq($coins', $coins)
+vmWaitingChoosing --> vmCoinsInserted : insert?coin ; ; $coins' == $coins | {$coin} ∧ csdfbuiltin.eq($availableProducts', $availableProducts)
+vmWaitingChoosing --> vmDropping : choose?product ; $product in $availableProducts ; csdfbuiltin.eq($dispensing', $product) ∧ csdfbuiltin.eq($availableProducts', $availableProducts)
 vmDropping --> vmIdle : drop?product ; $product == $dispensing ; $availableProducts' == $availableProducts - {$product}
 
 note as channels

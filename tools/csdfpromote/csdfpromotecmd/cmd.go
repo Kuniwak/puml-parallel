@@ -6,13 +6,13 @@ import (
 	"io"
 	"os"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/composition"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {
@@ -53,7 +53,7 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 		templates = &loaded
 	}
 
-	expansion, err := composition.Expand(composing, tree, opts.Only)
+	expansion, err := composition.Expand(composing, tree)
 	var sent *core.SentInputError
 	if errors.As(err, &sent) {
 		return &tools.ExitStatusError{Status: 2, Message: sent.Error()}

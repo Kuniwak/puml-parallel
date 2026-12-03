@@ -5,7 +5,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 )
 
 // PredicateTODO marks a declaration standing for a predicate nobody has

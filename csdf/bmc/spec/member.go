@@ -3,7 +3,7 @@ package spec
 import (
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
 // Iter is what Python iterates the collection c by: the keys of a map, or

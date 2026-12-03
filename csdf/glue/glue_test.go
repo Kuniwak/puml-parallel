@@ -10,10 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -31,7 +32,7 @@ func pythonGlue(t *testing.T) *exec.Cmd {
 
 func wire(t *testing.T, source string) clause.AtomWire {
 	t.Helper()
-	f, err := clause.Parse(source)
+	f, err := step2test.Clause(source)
 	if err != nil {
 		t.Fatal(err)
 	}

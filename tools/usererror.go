@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/usererr"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )
 
 // UserFacing is implemented by an error whose own message is the one to show.
@@ -24,7 +24,7 @@ func UserFacingError(err error, debug bool) string {
 	if debug {
 		return err.Error()
 	}
-	return withGlueAdvice(withPromotionAdvice(usererr.Message(err), err), err)
+	return withPromotionAdvice(usererr.Message(err), err)
 }
 
 // withPromotionAdvice names the tool that expands a promotion. csdf reports the
@@ -34,16 +34,6 @@ func withPromotionAdvice(message string, err error) string {
 	var hinted *csdf.PromotionHintError
 	if errors.As(err, &hinted) {
 		return fmt.Sprintf("%s; expand it first: csdfparse x.puml | csdfinclude | csdfpromote", message)
-	}
-	return message
-}
-
-// withGlueAdvice names the language a diagram records and the options that
-// give its glue, to a tool that composed it without one.
-func withGlueAdvice(message string, err error) string {
-	var advised *GlueAdviceError
-	if errors.As(err, &advised) {
-		return fmt.Sprintf("%s; the diagram records the language %s %s, whose markers only its glue reads: %s", message, advised.Language.Name, advised.Language.Version, giveAGlue)
 	}
 	return message
 }

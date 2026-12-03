@@ -1,6 +1,7 @@
 @startuml
+' CSDF-LANGUAGE python 1
 state "a" as a
 a : x ; Small
-[*] --> a : @eq(x', 0)
-a --> a : tau ; @exists(y : Small) ($y < 2) ; @exists(y : Small) ($y < 2 ∧ @eq(x', y))
+[*] --> a : csdfbuiltin.eq($x', 0)
+a --> a : tau ; csdfbuiltin.exists("Small", $y, $y < 2) ; csdfbuiltin.exists("Small", $y, $y < 2 and csdfbuiltin.eq($x', $y))
 @enduml

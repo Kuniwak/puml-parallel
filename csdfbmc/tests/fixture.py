@@ -268,16 +268,16 @@ def example(name, cone=False, por=False, symmetry=False, **options):
     """An Explorer walking the example of examples/bmc named name, its atoms
     read by the reference Python glue given its checks module."""
     import os
-    from csdfbmc import environment
+    from csdfbmc import environment, lifting
     from csdfbmc.checks import load_checks
     from csdfbmc.cli import reductions
     from csdfbmc.explore import Explorer
-    from csdfbmc.model import Diagram
     from csdfbmc.protocol import checked, start_module
     root = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "examples", "bmc")
     path, checks = (os.path.join(root, p) for p in EXAMPLES[name])
-    d, loaded = Diagram.load(path), load_checks(checks)
+    loaded = load_checks(checks)
     options.setdefault("environment", environment.NONE)
-    client = checked(start_module("csdfbmc.python_glue", [checks]))
+    started = start_module("csdfbmc.python_glue", [checks])
+    d, client = lifting.load(path, started), checked(started)
     return Explorer(d, loaded, client, **options, **reductions(d, loaded, client, options["environment"], cone=cone, por=por,
                                                                avoid=options.get("avoid"), symmetry=symmetry))

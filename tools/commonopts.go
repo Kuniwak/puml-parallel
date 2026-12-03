@@ -7,9 +7,8 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/slograw"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/slograw"
 )
 
 type CommonOptions struct {
@@ -127,9 +126,7 @@ func readStdin(inout *cli.ProcInout) ([]byte, error) {
 }
 
 // readInput reads the input name, a file or "-" for standard input: the
-// one place a tool reads a diagram it is given, where it warns, through
-// inout.Warnings, of the tools' own clause syntax in it
-// (csdf.WarnDeprecated).
+// one place a tool reads a diagram it is given.
 func readInput(name string, inout *cli.ProcInout) ([]byte, error) {
 	var bs []byte
 	var err error
@@ -140,7 +137,6 @@ func readInput(name string, inout *cli.ProcInout) ([]byte, error) {
 	} else if bs, err = os.ReadFile(name); err != nil {
 		return nil, fmt.Errorf("cannot read file: %v", err)
 	}
-	csdf.WarnDeprecated(inout.Warnings, name, string(bs))
 	return bs, nil
 }
 

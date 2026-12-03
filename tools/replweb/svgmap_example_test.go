@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -20,7 +20,7 @@ func TestMapSVGTellsParallelLocalEdgesApartAsPlantUMLDrawsThem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, _, err := animation.ReadDiagram(source, coreio.FileIncluder("../../examples/promote"))
+	d, _, err := animation.ReadDiagram(source, coreio.FileIncluder("../../examples/promote"), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

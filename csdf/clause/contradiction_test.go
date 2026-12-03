@@ -29,7 +29,7 @@ func TestContradictory(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			f, err := Parse(tt.text)
+			f, err := ParseStep2(tt.text)
 			if err != nil {
 				t.Fatal(err)
 			}

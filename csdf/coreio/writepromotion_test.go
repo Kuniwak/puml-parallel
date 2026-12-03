@@ -176,11 +176,11 @@ func writePromotion(t *testing.T, source string) string {
 
 func expand(t *testing.T, source, dir string) string {
 	t.Helper()
-	p, err := ReadPromotion(source, FileIncluder(dir))
+	p, err := readPromotionStep2(source, FileIncluder(dir))
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, _, err := Expand(p, nil)
+	d, _, err := Expand(p)
 	if err != nil {
 		t.Fatal(err)
 	}

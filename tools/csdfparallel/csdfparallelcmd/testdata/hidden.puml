@@ -1,6 +1,7 @@
 @startuml
+' CSDF-LANGUAGE go 1
 state "a" as a
 a : x ; x
-[*] --> a : $x' = 0
-a --> a : tau ; @exists(y : y) ($y < 2) ; @exists(y : y) ($y < 2 ∧ $x' = $y)
+[*] --> a : $x' == 0
+a --> a : tau ; csdfbuiltin.Exists("y", $y, $y < 2) ; csdfbuiltin.Exists("y", $y, $y < 2 && $x' == $y)
 @enduml

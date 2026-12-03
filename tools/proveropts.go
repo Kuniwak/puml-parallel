@@ -5,10 +5,12 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir/target"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
 // ProverOptions name the proof glue an obligation tool asks for the
@@ -106,4 +108,15 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 		err = &ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	return errors.Join(err, c.Close())
+}
+
+// LiftOr is how an obligation tool writing to t reads markers: those of a
+// diagram recording t's language by p, every other by other (WithLift).
+func (p Prover) LiftOr(t target.Name, other coreio.Lift) coreio.Lift {
+	return func(f clause.And, role core.Role, l *core.Language) (clause.And, error) {
+		if l != nil && l.Name == string(t) {
+			return p.Lift(f, role, l)
+		}
+		return other(f, role, l)
+	}
 }

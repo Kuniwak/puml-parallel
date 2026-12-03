@@ -1,0 +1,10 @@
+@startuml
+' CSDF-LANGUAGE python 1
+' Literals of every kind, compared with state variables on a tau cycle, so
+' the obligation spells each as the value it is.
+state "a" as a
+a : n ; n
+a : r ; r
+[*] --> a : csdfbuiltin.eq($n', 0) ∧ csdfbuiltin.eq($r', {"xs": (1.5, True, -3), "名前": "a\"b"})
+a --> a : tau ; csdfbuiltin.ne($n, 1.0) ∧ csdfbuiltin.ne($r, (0.1, 5e-324, -2.5e+300, "", False, {})) ; csdfbuiltin.eq($n', -12345678901234567890) ∧ csdfbuiltin.eq($r', $r)
+@enduml

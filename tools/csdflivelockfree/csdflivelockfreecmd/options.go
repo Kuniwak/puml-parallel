@@ -6,14 +6,17 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir/isabelle"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir/target"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
+	// Glue names the glue lifting the markers of a language other than go.
+	Glue   csdfbmc.GlueCommand
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.
 	Prover tools.ProverOptions
@@ -73,6 +76,7 @@ sessions:
 
 `+isabelle.Root("Csdf_Obligation", "HOL", "Livelock_Obligation")+`
 `+tools.ProverUsage+`
+`+tools.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -91,6 +95,9 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
+
+		var glue csdfbmc.GlueCommand
+		tools.DeclareLiftOptions(flags, &glue)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -118,6 +125,7 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Target: target.Name(tgt), Prover: prover, Bytes: bs}, nil
+		glue.Python = prover.Python
+		return &Options{Glue: glue, Common: commonOpts, Target: target.Name(tgt), Prover: prover, Bytes: bs}, nil
 	}
 }

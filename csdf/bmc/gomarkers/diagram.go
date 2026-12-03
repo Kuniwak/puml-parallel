@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
 // Glue is the Go glue's rendering, its static table in-process: what a
@@ -92,4 +92,48 @@ func Marked(diagram []byte) ([]byte, error) {
 		return nil, fmt.Errorf("gomarkers.Marked: %w", err)
 	}
 	return out, nil
+}
+
+// LiftRecorded reads the markers of a clause f of role in a diagram
+// recording the language recorded: the Go glue's by its table, in-process,
+// any other language's by other. A diagram recording no language holds no
+// marker and is read as written; an atom shaped as a marker there, its text
+// holding csdfbuiltin., is refused, for its language is not recorded.
+func LiftRecorded(other core.Lift) core.Lift {
+	goLift := rendering.LiftWith(Glue{})
+	return func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+		switch {
+		case recorded == nil:
+			if markerShaped(f) {
+				return clause.And{}, fmt.Errorf("the clause holds a marker of a glue, %s…, but the diagram records no language: write the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)", markerPrefix)
+			}
+			return f, nil
+		case recorded.Name == Glue{}.Language().Name:
+			return goLift(f, role, recorded)
+		}
+		return other(f, role, recorded)
+	}
+}
+
+// markerPrefix starts the markers of every glue: the name of its marker
+// package.
+const markerPrefix = "csdfbuiltin."
+
+// markerShaped says whether an atom of f holds markerPrefix in its text.
+func markerShaped(f clause.And) bool {
+	for _, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case clause.And:
+			if markerShaped(c) {
+				return true
+			}
+		case clause.Atom:
+			for _, p := range c.Parts {
+				if t, ok := p.(clause.Text); ok && strings.Contains(string(t), markerPrefix) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }

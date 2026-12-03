@@ -7,10 +7,10 @@ package composition
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
 // Compose is the text of the parallel composition of the diagrams at
@@ -28,6 +28,30 @@ func Compose(c rendering.Composing, paths []string, sync []string, name string) 
 	composite, err := core.ComposeAll(diagrams, sync)
 	if err != nil {
 		return "", fmt.Errorf("composition.Compose: %w", err)
+	}
+	composite.Name = name
+	return write(c, composite, language)
+}
+
+// ComposeTree is the text of the composition tree expr, its REFER paths
+// read relative to baseDir, titled name, its clauses read and written as c
+// says: what csdfcomp prints.
+func ComposeTree(c rendering.Composing, expr csdf.Expr, baseDir, name string) (string, error) {
+	var operands []*core.Diagram
+	load := coreio.FileLoader(baseDir, c.Lift)
+	composite, err := coreio.ComposeTree(expr, func(path string) (*core.Diagram, error) {
+		d, err := load(path)
+		if err == nil {
+			operands = append(operands, d)
+		}
+		return d, err
+	})
+	if err != nil {
+		return "", fmt.Errorf("composition.ComposeTree: %w", err)
+	}
+	language, err := c.Language(operands)
+	if err != nil {
+		return "", fmt.Errorf("composition.ComposeTree: %w", err)
 	}
 	composite.Name = name
 	return write(c, composite, language)
@@ -71,14 +95,11 @@ type Expansion struct {
 	Warnings []core.Warning
 }
 
-// Expand is the expansion of tree, keeping the families keep, its
+// Expand is the expansion of tree, its
 // clauses read as c says: what csdfpromote expands.
-func Expand(c rendering.Composing, tree *csdf.SyntaxTree, keep []string) (Expansion, error) {
-	d, warnings, err := coreio.ExpandTree(tree, keep, c.Lift)
+func Expand(c rendering.Composing, tree *csdf.SyntaxTree) (Expansion, error) {
+	d, warnings, err := coreio.ExpandTree(tree, c.Lift)
 	if err != nil {
-		if l := coreio.RecordedLanguage(tree); l != nil {
-			err = &ExpandError{Recorded: *l, Err: err}
-		}
 		return Expansion{}, fmt.Errorf("composition.Expand: %w", err)
 	}
 	language, err := c.Language([]*core.Diagram{d})
@@ -118,13 +139,3 @@ func (e Expansion) Glossed(c rendering.Composing, ts coreio.Templates) (string, 
 	}
 	return coreio.WriteGlossedAs(written, e.Read, ts)
 }
-
-// ExpandError is a failure Err to expand a tree that records the language
-// Recorded.
-type ExpandError struct {
-	Recorded core.Language
-	Err      error
-}
-
-func (e *ExpandError) Error() string { return e.Err.Error() }
-func (e *ExpandError) Unwrap() error { return e.Err }

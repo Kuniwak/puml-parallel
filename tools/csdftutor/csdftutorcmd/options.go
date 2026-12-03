@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/tools/csdfreplweb/csdfreplwebcmd"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 )
 
 type Options struct {
@@ -31,6 +32,10 @@ type Options struct {
 	// Pyodide is where the page loads Python from, when a diagram has a
 	// checks module.
 	Pyodide string
+	// Glue lifts the markers of a diagram recording a language other than
+	// go; ProseGlues those of the prose versions, by language.
+	Glue       csdfbmc.GlueCommand
+	ProseGlues tools.ProseGlues
 }
 
 // CommonOptions returns the parsed common options.
@@ -99,6 +104,7 @@ checks module the animator suggests the values the clauses admit, as
 csdfreplweb's page does given -checks FILE and -evaluator-module
 "csdfbmc.python_glue FILE". The page loads Python from -pyodide for them.
 
+`+tools.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -117,6 +123,12 @@ Examples:
 		renderer := flags.String("renderer", csdfreplwebcmd.RendererPlantUML, csdfreplwebcmd.RendererUsage)
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
 		pyodide := flags.String("pyodide", csdfreplwebcmd.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfbmc when a diagram has a checks module")
+
+		var glue csdfbmc.GlueCommand
+		tools.DeclareLiftOptions(flags, &glue)
+		tools.DeclarePythonOption(flags, &glue.Python)
+		proseGlues := tools.ProseGlues{}
+		tools.DeclareProseGlueOptions(flags, proseGlues)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -144,6 +156,6 @@ Examples:
 		if _, ok := animation.PhrasesOf(*lang); !ok {
 			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
 		}
-		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, Renderer: *renderer, Engine: *engine, Language: *lang, Pyodide: *pyodide}, nil
+		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, Renderer: *renderer, Engine: *engine, Language: *lang, Pyodide: *pyodide, Glue: glue, ProseGlues: proseGlues}, nil
 	}
 }

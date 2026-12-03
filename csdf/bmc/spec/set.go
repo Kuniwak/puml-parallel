@@ -1,6 +1,6 @@
 package spec
 
-import "github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
+import "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 
 // Union is a | b of two sets.
 func Union(a, b *value.Value) *value.Value {

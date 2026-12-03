@@ -3,7 +3,7 @@ package value
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
 func TestFromLiteralReadsAnArrayAsATupleAndAnObjectAsAMapOfStrings(t *testing.T) {

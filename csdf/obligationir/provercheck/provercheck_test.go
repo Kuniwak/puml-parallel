@@ -31,11 +31,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir/isabelle"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir/lean"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/lean"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 const (
@@ -125,9 +127,9 @@ func refinementObligation(t *testing.T, name string, mode obligationir.IRRefinem
 
 func load(t *testing.T, path string) *core.Diagram {
 	t.Helper()
-	d, err := coreio.Load(path, coreio.NoLift)
+	d, err := step2test.Load(path, gomarkers.LiftRecorded(coreio.NoLift))
 	if err != nil {
-		t.Fatalf("coreio.Load(%q, coreio.NoLift) error = %v", path, err)
+		t.Fatalf("step2test.Load(%q, gomarkers.LiftRecorded(coreio.NoLift)) error = %v", path, err)
 	}
 	return d
 }

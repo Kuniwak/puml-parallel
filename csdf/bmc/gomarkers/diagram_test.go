@@ -6,9 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/gomarkers"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -136,11 +137,12 @@ func TestADiagramHoldingNoMarkerIsGivenBackAsItIs(t *testing.T) {
 func withAtom(t *testing.T, text, language string) []byte {
 	t.Helper()
 	d := diagramOf(t, read(t, "../../../examples/bmc/printer_retry_go/printer_retry_go.json"))
-	f, err := clause.Parse(text)
+	f, err := step2test.Clause(text)
 	if err != nil {
 		t.Fatal(err)
 	}
 	d.Edges[0].Post.Conjuncts[0] = f.Conjuncts[0]
+	d.Language = nil
 	if language != "" {
 		name, version, _ := strings.Cut(language, " ")
 		d.Language = &core.Language{Name: name, Version: version}
@@ -163,7 +165,7 @@ func TestAMarkerIsReadAsTheBuiltinOfItsConstruct(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := clause.Parse("@eq(用紙', 4)")
+	want, err := step2test.Clause("@eq(用紙', 4)")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,6 +197,38 @@ func TestADiagramTheGoGlueCannotReadIsRefused(t *testing.T) {
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.said) {
 				t.Errorf("got %v, want an error saying %q", err, tt.said)
+			}
+		})
+	}
+}
+
+func TestLiftRecordedRefusesAMarkerInADiagramRecordingNoLanguage(t *testing.T) {
+	tests := map[string]struct {
+		text    string
+		wantErr bool
+	}{
+		"a marker of the Go glue (representative value)":      {text: "csdfbuiltin.Eq($n', csdfbuiltin.Int(0))", wantErr: true},
+		"a marker of the Python glue (representative value)":  {text: "csdfbuiltin.eq($n', 0)", wantErr: true},
+		"an atom of no glue's markers (representative value)": {text: "$n' == 0"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			f, err := clause.Parse(tt.text)
+			if err != nil {
+				t.Fatal(err)
+			}
+			lift := gomarkers.LiftRecorded(func(c clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return c, nil })
+
+			// Execute
+			_, err = lift(f, core.RolePost, nil)
+
+			// Assert
+			if (err != nil) != tt.wantErr {
+				t.Errorf("want an error %v, got %v", tt.wantErr, err)
+			}
+			if tt.wantErr && !strings.Contains(err.Error(), "CSDF-LANGUAGE") {
+				t.Errorf("want the directive named, got %v", err)
 			}
 		})
 	}

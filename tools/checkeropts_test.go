@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -68,7 +68,7 @@ func TestValidateCheckerOptions(t *testing.T) {
 		"checks and a glue command": {checker: bmc.Checker{Checks: "c.py", Evaluator: "glue"}},
 		"checks and a glue module":  {checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue"}},
 		"checks without a glue":     {checker: bmc.Checker{Checks: "c.py"}, wantErr: true},
-		"a glue without checks":     {checker: bmc.Checker{EvaluatorModule: "m"}, wantErr: true},
+		"a glue without checks":     {checker: bmc.Checker{EvaluatorModule: "m"}},
 		"both forms of the glue":    {checker: bmc.Checker{Checks: "c.py", Evaluator: "a", EvaluatorModule: "b"}, wantErr: true},
 	}
 	for name, tt := range tests {

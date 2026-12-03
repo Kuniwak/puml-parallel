@@ -1,8 +1,9 @@
 @startuml Members
+' CSDF-LANGUAGE go 1
 state "open" as open
 open : members ; ID ⇸ Nat
-[*] --> open : @empty(members')
-open --> open : leave?id ; @in(id, members) ; @frame(members', members, id) ∧ @in(id, members')
+[*] --> open : csdfbuiltin.Empty($members')
+open --> open : leave?id ; csdfbuiltin.In($id, $members) ; csdfbuiltin.Frame($members', $members, $id) ∧ csdfbuiltin.In($id, $members')
 
 note as channels
   channel leave : ID

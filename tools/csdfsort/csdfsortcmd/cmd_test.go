@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -68,40 +68,24 @@ s0 --> s1 : a
 @enduml
 `,
 		},
-		"a diagram whose clauses use the builtins (clauses kept as written)": {
+		"a diagram whose clauses hold markers (clauses kept as written)": {
 			Args: []string{filepath.Join("testdata", "builtins.puml")},
 			Want: `@startuml
+' CSDF-LANGUAGE go 1
 state "Door" as door
 door : doors ; doors
 door : loc ; loc
 state "Shop" as shop
 shop : doors ; doors
 shop : loc ; loc
-[*] --> shop : @empty(doors') ∧ $loc' = 0
-door --> shop : close ; @ne(loc, 0) ; @eq(doors', doors) ∧ @eq(loc', loc)
-shop --> shop : add?k ; @notin(k, doors) ; @update(doors', doors, k, k) ∧ @eq(loc', loc)
-shop --> door : open?k ; @in(k, doors) ∧ @at(doors[k], shut) ; @frame(doors', doors, k) ∧ @at(doors'[k], wide) ∧ @eq(loc', k)
+[*] --> shop : csdfbuiltin.Empty($doors') ∧ $loc' = 0
+door --> shop : close ; csdfbuiltin.Ne($loc, csdfbuiltin.Int(0)) ; csdfbuiltin.Eq($doors', $doors) ∧ csdfbuiltin.Eq($loc', $loc)
+shop --> shop : add?k ; csdfbuiltin.Notin($k, $doors) ; csdfbuiltin.Update($doors', $doors, $k, $k) ∧ csdfbuiltin.Eq($loc', $loc)
+shop --> door : open?k ; csdfbuiltin.In($k, $doors) ∧ csdfbuiltin.At(${doors[k]}, "shut") ; csdfbuiltin.Frame($doors', $doors, $k) ∧ csdfbuiltin.At(${doors'[k]}, "wide") ∧ csdfbuiltin.Eq($loc', $k)
 note as channels
   channel add : k
   channel open : k
 end note
-@enduml
-`,
-		},
-		"a diagram whose clauses an author bound with @exists (printed back as written)": {
-			Args: []string{},
-			Stdin: `@startuml
-state "s0" as s0
-s0 : n ; N
-[*] --> s0 : @exists(x : N) (@eq(n', x))
-s0 --> s0 : pick ; @exists(y : N) (@ne(n, y)) ; @exists(y : N) (@exists(z : N) (@eq(n', y) ∧ @ne(y, z)))
-@enduml
-`,
-			Want: `@startuml
-state "s0" as s0
-s0 : n ; N
-[*] --> s0 : @exists(x : N) (@eq(n', x))
-s0 --> s0 : pick ; @exists(y : N) (@ne(n, y)) ; @exists(y : N) (@exists(z : N) (@eq(n', y) ∧ @ne(y, z)))
 @enduml
 `,
 		},
@@ -141,13 +125,9 @@ func TestNewMainFuncRefuses(t *testing.T) {
 	}
 
 	testCases := map[string]testCase{
-		"@opaque": {
-			Args:       []string{filepath.Join("testdata", "old_opaque.puml")},
-			WantStderr: "unknown tool word @opaque",
-		},
-		"a renaming @[x := 1]": {
-			Args:       []string{filepath.Join("testdata", "old_update.puml")},
-			WantStderr: "unknown tool word @ at 0",
+		"a construct of the tools' own syntax": {
+			Args:       []string{filepath.Join("testdata", "builtin_syntax.puml")},
+			WantStderr: "csdflint -rewrite",
 		},
 		"text that is not a diagram": {
 			Args:       []string{},

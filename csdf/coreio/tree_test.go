@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -25,7 +25,7 @@ func TestComposeTree(t *testing.T) {
 		if !ok {
 			return nil, fmt.Errorf("no %s", path)
 		}
-		return Read(src)
+		return readStep2(src)
 	}
 	testCases := map[string]struct {
 		Expr string
@@ -98,7 +98,7 @@ func TestFileLoaderResolvesARelativePathAgainstItsBase(t *testing.T) {
 	if _, err := os.Stat("out.puml"); err == nil {
 		t.Fatal("out.puml is in the directory of the test, so a loader ignoring its base would pass")
 	}
-	want, err := Load(abs, NoLift)
+	want, err := loadStep2(abs, NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestFileLoaderResolvesARelativePathAgainstItsBase(t *testing.T) {
 	for name, path := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := FileLoader(base)(path)
+			got, err := FileLoader(base, NoLift)(path)
 
 			// Assert
 			if err != nil {

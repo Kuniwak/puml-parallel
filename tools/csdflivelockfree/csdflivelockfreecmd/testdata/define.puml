@@ -1,7 +1,8 @@
 @startuml
+' CSDF-LANGUAGE go 1
 ' A guard atom, a function and a type, which a proof glue may define.
 state "s" as s
 s : n ; Nat
-[*] --> s : @eq(n', 0)
-s --> s : tau ; $n > 0 ; @eq(n', next(n))
+[*] --> s : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+s --> s : tau ; $n > 0 ; csdfbuiltin.Eq($n', ${next(n)})
 @enduml

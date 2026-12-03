@@ -1,10 +1,12 @@
 No builtin syntax
 =================
 
-Status: decided (2026-12-02). This is a design record. Step 2 is
-implemented: every tool warns of each `@` construct and `\@` escape it
-reads (csdf.DeprecatedUses), the composing tools warn when started without
-a glue, and `csdflint -rewrite` is the rewrite mode (csdf/rewrite). Step 1 is
+Status: decided (2026-12-02). This is a design record. Step 3 is
+implemented: the parser refuses the `@` constructs, naming `csdflint
+-rewrite`, which alone reads the grammar of step 2 (csdf.ParseStep2) and
+writes them as markers, every `\@` as `@`; the composing tools, csdfcomp
+among them, require a glue; and every tool that reads a construct lifts
+markers as Tools says. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
 csdfbmc/python_markers.py) and its marker package, and csdfbmc reading
@@ -25,9 +27,7 @@ through the glue -prover or -prover-module names. Not yet:
 - the sample test of a glue's evaluation of a marker (Soundness);
 - csdfbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
-  it refuses with exit 2;
-- `-evaluator-go` in csdflint, so `-rewrite` spells the Go glue's markers
-  only through a glue of the protocol.
+  it refuses with exit 2.
 
 The composing tools take a glue as csdflint does, by `-evaluator CMD` or
 `-evaluator-module MODULE` (with `-python`), and the Go glue's table by
@@ -441,12 +441,16 @@ as its reads, nothing determined.
 
 ### Tools
 
-- **csdfparallel, csdfhide, csdfpromote** require a glue providing
+- **csdfparallel, csdfhide, csdfpromote, csdfcomp** require a glue providing
   `rendering`, given on the command line, and refuse to start without one
   with exit 2, naming the service. They render what they generate (the
   join of next-state terms, the ∃ of hiding, the map constructs and the
   `at` of promotion) and lift the operands' atoms where they must rewrite
   a construct. A renaming is a substitution into holes and asks nothing.
+  A glue carries a construct only around atoms of its own language: a
+  construct the glue does not read back as written, such as an ∃ of hiding
+  around an atom of another language, is refused with exit 2, as the
+  rewrite mode refuses it, saying to give the glue of the atoms' language.
 - **csdfbmc and the Go walk** lift every atom when they read a model and
   evaluate the tree as today.
 - **csdflint** reads the structure and the names without a glue. The
@@ -454,8 +458,29 @@ as its reads, nothing determined.
   excluding it, a view named by `at`, …) need a glue providing
   `rendering`, of a programming or a natural language; without one they
   are skipped and csdflint says so.
-- **csdfparse, csdfsvg, csdflayout, csdfsort, csdfslice, csdfinclude**
-  read and print atoms as text, never a construct, and take no glue.
+- **csdfparse, csdfsvg, csdflayout, csdfsort, csdfslice, csdfinclude,
+  csdfevents, csdfswitch** read and print atoms as text, never a
+  construct, and take no glue.
+- **csdfdecorate** prints the clauses as written, and lifts the markers
+  only to read which variables an edge keeps.
+- **Every other tool that reads a construct** lifts the markers of the
+  diagrams it reads before it reads them: csdfcomp, csdfimpl, csdflint,
+  csdflivelockfree, csdfrefinement, csdfrepl, csdfreplcmd and csdfrepld,
+  csdfreplweb, csdftracechk and csdftranstable. A diagram recording the language `go`
+  is lifted by the Go glue's table in-process (csdf/bmc/gomarkers); one
+  recording another language by the glue `-evaluator` or
+  `-evaluator-module` names, started only when such a diagram is met and
+  asked for `rendering` then; without one the tool exits 2, naming the
+  language. csdfreplweb lifts the diagram when it builds the page, through
+  the glue its checker names for a language other than go, and the page
+  carries the clauses lifted, in the order the reading asks for them, with
+  which the browser reads the diagram, so the browser needs no glue to
+  lift. A prose version given by `-prose LANG=FILE` is
+  lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
+  names for LANG, such as `csdfbmc.nl_glue LANG`, so that its constructs
+  are shown as such. No tool chooses a glue of its own. A diagram recording no language holds no
+  marker and is read as written. csdflivelockfree and csdfrefinement lift
+  a prover's language through `-prover` or `-prover-module` as well.
 - **csdfpromote `-template`** glosses the constructs of the tree it builds
   from the glue's lifts, by the construct names of the table above, as it
   glosses the builtins today; where a natural-language glue renders the
@@ -498,6 +523,9 @@ lifts its markers in that version, and writes them rendered in the
 glue's `markers` version.
 
 A CSDF holding no marker records no language and is read with any glue.
+An atom shaped as a marker, its text holding `csdfbuiltin.`, in a CSDF
+recording no language is refused by a tool that lifts, naming the
+directive: its language is not recorded.
 Recording the spelling keeps the representation self-contained (P12): a
 marker is read with the spelling it was written in.
 
@@ -524,10 +552,15 @@ it: a major release. It is reached in three steps, each a release:
    starting a conjunct, which the grammar of this step still requires and
    so cannot be rewritten yet. Composing tools warn when started without a
    glue. Results do not change.
-3. **Major.** The parser refuses `@` constructs, naming the csdflint mode;
-   `\@` is no longer an escape; composing tools require a glue. The
-   csdflint mode of this step removes the escapes `\@` starting a
-   conjunct, which step 2 keeps, since `@` is then no longer special.
+3. **Major.** Before the parser changes, every tool that reads a
+   construct lifts markers as Tools says. The parser refuses `@` constructs, naming the csdflint mode;
+   `\@` is no longer an escape; composing tools require a glue. A
+   construct the parser refuses is a known tool word (`@eq`, `@exists`,
+   …) followed by `(` at the head of a conjunct; any other `@` is text.
+   The csdflint mode of this step alone still reads the grammar of step 2,
+   and in one run writes the `@` constructs as markers and every escape
+   `\@` as `@`, those starting a conjunct included, which step 2 keeps,
+   since `@` is then no longer special.
 
 A change of a glue's marker spellings raises its marker version. A CSDF
 recording an older version is refused, as any mismatch is, and is

@@ -3,11 +3,12 @@ package csdfcompcmd
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v13/cli"
-	"github.com/Kuniwak/puml-parallel/v13/csdf"
-	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v13/tools"
-	"github.com/Kuniwak/puml-parallel/v13/version"
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {
@@ -25,21 +26,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("csdfcompcmd.NewMainFunc: %w", err)
 		}
 
-		composite, err := coreio.ComposeTree(expr, coreio.FileLoader(opts.BaseDir))
-		if err != nil {
-			return fmt.Errorf("csdfcompcmd.NewMainFunc: %w", err)
-		}
-		composite.Name = tools.GeneratedBy("csdfcomp", opts.Args)
-
-		canonical, err := coreio.Canonical(composite)
-		if err != nil {
-			return fmt.Errorf("csdfcompcmd.NewMainFunc: %w", err)
-		}
-		text, err := coreio.Write(canonical)
-		if err != nil {
-			return fmt.Errorf("csdfcompcmd.NewMainFunc: %w", err)
-		}
-		fmt.Fprint(inout.Stdout, text)
-		return nil
+		return tools.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
+			text, err := composition.ComposeTree(composing, expr, opts.BaseDir, tools.GeneratedBy("csdfcomp", opts.Args))
+			if err != nil {
+				return fmt.Errorf("csdfcompcmd.NewMainFunc: %w", err)
+			}
+			fmt.Fprint(inout.Stdout, text)
+			return nil
+		})
 	}
 }
