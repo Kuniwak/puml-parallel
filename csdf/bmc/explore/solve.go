@@ -246,7 +246,7 @@ func join(joined, options []assignment) []assignment {
 			if !agree {
 				continue
 			}
-			merged := slices.Clone(j)
+			merged := append(make(assignment, 0, len(j)+len(o)), j...)
 			for _, b := range o {
 				if _, ok := merged.get(b.at); !ok {
 					merged = append(merged, b)
