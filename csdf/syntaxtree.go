@@ -148,30 +148,72 @@ type FieldSyntax struct {
 	Name string `json:"name"`
 }
 
-// StartEdgeSyntax is "[*] --> Dst", and ": Post" if written.
-type StartEdgeSyntax struct {
+// SegmentSyntax is the clauses of an edge in one representation
+// (docs/REPRESENTATIONS.md, Segments): a guard and a post, either nil when
+// not written; a start edge's segment holds a post alone, an end edge's a
+// guard alone. Pos is where the segment starts: the first segment of an
+// edge's its ";", or the end of its event when it writes none; the first of
+// a start or an end edge's its clause; a later one's its separator.
+type SegmentSyntax struct {
 	Pos
-	Dst  string
-	Post *ClauseSyntax
-}
-
-// EdgeSyntax is "Src --> Dst : Event ; Guard ; Post"; a guard or post not
-// written is nil.
-type EdgeSyntax struct {
-	Pos
-	Src   string
-	Dst   string
-	Event EventSyntax
 	Guard *ClauseSyntax
 	Post  *ClauseSyntax
 }
 
-// EndEdgeSyntax is "Src --> [*]", and ": Guard" if written.
+// firstGuard is the guard of the first of segments, nil when none.
+func firstGuard(segments []SegmentSyntax) *ClauseSyntax {
+	if len(segments) == 0 {
+		return nil
+	}
+	return segments[0].Guard
+}
+
+// firstPost is the post of the first of segments, nil when none.
+func firstPost(segments []SegmentSyntax) *ClauseSyntax {
+	if len(segments) == 0 {
+		return nil
+	}
+	return segments[0].Post
+}
+
+// StartEdgeSyntax is "[*] --> Dst", and ": Post" if written, a segment per
+// representation; Segments is empty when no post is written.
+type StartEdgeSyntax struct {
+	Pos
+	Dst      string
+	Segments []SegmentSyntax
+}
+
+// Post is the post of the first segment, nil when none is written.
+func (e *StartEdgeSyntax) Post() *ClauseSyntax { return firstPost(e.Segments) }
+
+// EdgeSyntax is "Src --> Dst : Event ; Guard ; Post", a segment per
+// representation; Segments is empty when neither a guard nor a post is
+// written.
+type EdgeSyntax struct {
+	Pos
+	Src      string
+	Dst      string
+	Event    EventSyntax
+	Segments []SegmentSyntax
+}
+
+// Guard is the guard of the first segment, nil when none is written.
+func (e *EdgeSyntax) Guard() *ClauseSyntax { return firstGuard(e.Segments) }
+
+// Post is the post of the first segment, nil when none is written.
+func (e *EdgeSyntax) Post() *ClauseSyntax { return firstPost(e.Segments) }
+
+// EndEdgeSyntax is "Src --> [*]", and ": Guard" if written, a segment per
+// representation; Segments is empty when no guard is written.
 type EndEdgeSyntax struct {
 	Pos
-	Src   string
-	Guard *ClauseSyntax
+	Src      string
+	Segments []SegmentSyntax
 }
+
+// Guard is the guard of the first segment, nil when none is written.
+func (e *EndEdgeSyntax) Guard() *ClauseSyntax { return firstGuard(e.Segments) }
 
 // NoteSyntax is a note: floating, "note as ID", at a side of the diagram,
 // "note Side" (Of empty), or anchored, "note Side of Of", and its lines up
@@ -413,7 +455,7 @@ func (e *StartEdgeSyntax) MarshalJSON() ([]byte, error) {
 		Pos
 		Dst  string        `json:"dst"`
 		Post *ClauseSyntax `json:"post"`
-	}{"start_edge", e.Pos, e.Dst, e.Post})
+	}{"start_edge", e.Pos, e.Dst, e.Post()})
 }
 
 func (e *EdgeSyntax) MarshalJSON() ([]byte, error) {
@@ -425,7 +467,7 @@ func (e *EdgeSyntax) MarshalJSON() ([]byte, error) {
 		Event EventSyntax   `json:"event"`
 		Guard *ClauseSyntax `json:"guard"`
 		Post  *ClauseSyntax `json:"post"`
-	}{"edge", e.Pos, e.Src, e.Dst, e.Event, e.Guard, e.Post})
+	}{"edge", e.Pos, e.Src, e.Dst, e.Event, e.Guard(), e.Post()})
 }
 
 func (e *EndEdgeSyntax) MarshalJSON() ([]byte, error) {
@@ -434,7 +476,7 @@ func (e *EndEdgeSyntax) MarshalJSON() ([]byte, error) {
 		Pos
 		Src   string        `json:"src"`
 		Guard *ClauseSyntax `json:"guard"`
-	}{"end_edge", e.Pos, e.Src, e.Guard})
+	}{"end_edge", e.Pos, e.Src, e.Guard()})
 }
 
 func (n *NoteSyntax) MarshalJSON() ([]byte, error) {

@@ -154,7 +154,7 @@ func (r *rawElement) element() (Element, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &StartEdgeSyntax{Pos: r.Pos, Dst: r.Dst, Post: post}, nil
+		return &StartEdgeSyntax{Pos: r.Pos, Dst: r.Dst, Segments: segmentsOf(post, nil, post)}, nil
 	case "edge":
 		e, err := eventOf(r.Event)
 		if err != nil {
@@ -168,13 +168,13 @@ func (r *rawElement) element() (Element, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &EdgeSyntax{Pos: r.Pos, Src: r.Src, Dst: r.Dst, Event: e, Guard: guard, Post: post}, nil
+		return &EdgeSyntax{Pos: r.Pos, Src: r.Src, Dst: r.Dst, Event: e, Segments: segmentsOf(guard, guard, post)}, nil
 	case "end_edge":
 		guard, err := r.Guard.syntax()
 		if err != nil {
 			return nil, err
 		}
-		return &EndEdgeSyntax{Pos: r.Pos, Src: r.Src, Guard: guard}, nil
+		return &EndEdgeSyntax{Pos: r.Pos, Src: r.Src, Segments: segmentsOf(guard, guard, nil)}, nil
 	case "note":
 		var raws []json.RawMessage
 		if err := json.Unmarshal(r.Lines, &raws); err != nil {
@@ -239,4 +239,17 @@ func (c *rawClause) syntax() (*ClauseSyntax, error) {
 		return nil, fmt.Errorf("the clause %q: %w", c.Text, err)
 	}
 	return &ClauseSyntax{Pos: c.Pos, Text: c.Text, Syntax: s}, nil
+}
+
+// segmentsOf is the one segment of guard and post, at the position of at,
+// none when neither is written.
+func segmentsOf(at, guard, post *ClauseSyntax) []SegmentSyntax {
+	if guard == nil && post == nil {
+		return nil
+	}
+	var pos Pos
+	if at != nil {
+		pos = at.Pos
+	}
+	return []SegmentSyntax{{Pos: pos, Guard: guard, Post: post}}
 }

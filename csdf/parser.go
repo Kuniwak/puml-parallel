@@ -358,10 +358,12 @@ func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
 		if err := p.skipInlineTrivia(); err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 		}
-		edge.Post, err = p.parseClause(at.Line, "post", p.parseUntilNewline)
+		segAt := p.here()
+		post, err := p.parseClause(at.Line, "post", p.parseUntilNewline)
 		if err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 		}
+		edge.Segments = []SegmentSyntax{{Pos: segAt, Post: post}}
 	}
 
 	if !p.expectNewlines() {
@@ -412,11 +414,12 @@ func (p *sourceParser) parseEdge() (*EdgeSyntax, error) {
 
 	edge := &EdgeSyntax{Pos: at, Src: src, Dst: dst, Event: event}
 	if p.peek() == ';' {
+		seg := SegmentSyntax{Pos: p.here()}
 		p.advance() // consume first ';'
 		if err := p.skipInlineTrivia(); err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
 		}
-		edge.Guard, err = p.parseClause(at.Line, "guard", p.parseUntilSemicolon)
+		seg.Guard, err = p.parseClause(at.Line, "guard", p.parseUntilSemicolon)
 		if err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
 		}
@@ -429,11 +432,12 @@ func (p *sourceParser) parseEdge() (*EdgeSyntax, error) {
 			if err := p.skipInlineTrivia(); err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
 			}
-			edge.Post, err = p.parseClause(at.Line, "post", p.parseUntilNewline)
+			seg.Post, err = p.parseClause(at.Line, "post", p.parseUntilNewline)
 			if err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
 			}
 		}
+		edge.Segments = []SegmentSyntax{seg}
 	}
 
 	if !p.expectNewlines() {
@@ -1246,10 +1250,12 @@ func (p *sourceParser) parseEndEdge() (*EndEdgeSyntax, error) {
 		if err := p.skipInlineTrivia(); err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseEndEdge: %w", err)
 		}
-		edge.Guard, err = p.parseClause(at.Line, "guard", p.parseUntilSemicolon)
+		segAt := p.here()
+		guard, err := p.parseClause(at.Line, "guard", p.parseUntilSemicolon)
 		if err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseEndEdge: %w", err)
 		}
+		edge.Segments = []SegmentSyntax{{Pos: segAt, Guard: guard}}
 		if p.peek() == ';' {
 			return nil, fmt.Errorf("csdf.Parser.parseEndEdge: unexpected ';' in end edge guard at line %d, col %d", p.line, p.col)
 		}

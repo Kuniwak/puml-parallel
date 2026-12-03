@@ -97,12 +97,12 @@ func Clauses(body []Element) []WrittenClause {
 	for _, e := range body {
 		switch e := e.(type) {
 		case *StartEdgeSyntax:
-			add(true, e.Post)
+			add(true, e.Post())
 		case *EdgeSyntax:
-			add(false, e.Guard)
-			add(true, e.Post)
+			add(false, e.Guard())
+			add(true, e.Post())
 		case *EndEdgeSyntax:
-			add(false, e.Guard)
+			add(false, e.Guard())
 		case *SyncSyntax:
 			add(false, e.Guard)
 		case *ConstrainSyntax:

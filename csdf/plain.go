@@ -79,11 +79,11 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 			d.States[current] = s
 			next = current
 		case *StartEdgeSyntax:
-			d.StartEdge = StartEdge{Dst: StateID(e.Dst), Post: e.Post, Line: e.Line}
+			d.StartEdge = StartEdge{Dst: StateID(e.Dst), Post: e.Post(), Line: e.Line}
 		case *EdgeSyntax:
 			d.Edges = append(d.Edges, PlainEdge(e))
 		case *EndEdgeSyntax:
-			d.EndEdge = &EndEdge{Src: StateID(e.Src), Guard: e.Guard, Line: e.Line}
+			d.EndEdge = &EndEdge{Src: StateID(e.Src), Guard: e.Guard(), Line: e.Line}
 			ended = true
 		case *NoteSyntax:
 			if err := plainNote(d, e, r); err != nil {
@@ -140,8 +140,8 @@ func PlainEdge(e *EdgeSyntax) Edge {
 		Src:   StateID(e.Src),
 		Dst:   StateID(e.Dst),
 		Event: NewEvent(e.Event.Channel, fields...),
-		Guard: e.Guard,
-		Post:  e.Post,
+		Guard: e.Guard(),
+		Post:  e.Post(),
 		Line:  e.Line,
 	}
 }

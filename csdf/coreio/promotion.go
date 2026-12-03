@@ -299,9 +299,9 @@ func (r *promotionReader) variable(v *csdf.StateVarSyntax) error {
 
 // startEdge reads the start edge into a mode.
 func (r *promotionReader) startEdge(e *csdf.StartEdgeSyntax) error {
-	if e.Post != nil {
+	if e.Post() != nil {
 		// Every map starts empty; Promote drops it with a warning.
-		g, err := r.formula()(e.Post.Syntax, core.RolePost)
+		g, err := r.formula()(e.Post().Syntax, core.RolePost)
 		if err != nil {
 			return fmt.Errorf("the start edge: %w", err)
 		}
