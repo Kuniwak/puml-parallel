@@ -146,12 +146,14 @@ func holdsAll(ev *evaluator, cs []conj, before, after map[string]*value.Value) (
 // branches are the conjuncts of post with the values bound for each, one
 // list per choice of the values its ∃s bind.
 func branches(ev *evaluator, post []formula, bound []*value.Value) ([][]conj, error) {
-	out := [][]conj{{}}
+	out := [][]conj{make([]conj, 0, len(post))}
 	for _, f := range post {
 		x, ok := f.(exists)
 		if !ok {
+			// Each list of out is its own: the first is made here, the
+			// others by slices.Concat.
 			for i := range out {
-				out[i] = append(slices.Clip(out[i]), conj{f: f, bound: bound})
+				out[i] = append(out[i], conj{f: f, bound: bound})
 			}
 			continue
 		}
@@ -246,7 +248,7 @@ func join(joined, options []assignment) []assignment {
 			if !agree {
 				continue
 			}
-			merged := slices.Clone(j)
+			merged := append(make(assignment, 0, len(j)+len(o)), j...)
 			for _, b := range o {
 				if _, ok := merged.get(b.at); !ok {
 					merged = append(merged, b)
@@ -652,19 +654,30 @@ func notAnInstance(f *family, v *value.Value) string {
 		return s + " is the start state, which is absence"
 	}
 	own := f.vars[s]
-	var held []string
-	for k := range v.Fields().Entries() {
-		held = append(held, k.Str())
-	}
-	if !sameNames(own, held) {
+	if !holdsJust(v.Fields(), own) {
+		var held []string
+		for k := range v.Fields().Entries() {
+			held = append(held, k.Str())
+		}
 		return fmt.Sprintf("at %s it holds %s, not %s", s, orNone(own), orNone(held))
 	}
 	return ""
 }
 
-func sameNames(a, b []string) bool {
-	a, b = slices.Sorted(slices.Values(a)), slices.Sorted(slices.Values(b))
-	return slices.Equal(slices.Compact(a), slices.Compact(b))
+// holdsJust says whether the keys of the map fields, each a string, are
+// names, each name once or more.
+func holdsJust(fields *value.Value, names []string) bool {
+	for k := range fields.Entries() {
+		if !slices.Contains(names, k.Str()) {
+			return false
+		}
+	}
+	for _, n := range names {
+		if _, ok := fields.GetString(n); !ok {
+			return false
+		}
+	}
+	return true
 }
 
 func orNone(names []string) string {

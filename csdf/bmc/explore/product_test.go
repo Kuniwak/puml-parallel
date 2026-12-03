@@ -121,6 +121,78 @@ func TestPrunedProductAsksTheChecksTheFullProductWouldWithoutDuplicates(t *testi
 	}
 }
 
+func TestPrunedProductGivesEachStepWhatTheStepsBeforeItBound(t *testing.T) {
+	bit := []*value.Value{value.Int(0), value.Int(1)}
+	one := value.Int(1)
+	testCases := map[string]struct {
+		First    stepFn // the step of the prefixes of length 1
+		WantSeen []string
+		WantGot  []string
+	}{
+		"a step that binds nothing": {
+			First: func(_ []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, string, error) {
+				return bound, "", nil
+			},
+			WantSeen: []string{"[0 0] map[]", "[0 1] map[]", "[1 0] map[]", "[1 1] map[]"},
+			WantGot:  []string{"[0 0] map[]", "[0 1] map[y:1]", "[1 0] map[]", "[1 1] map[y:1]"},
+		},
+		"a step that rejects 0": {
+			First: func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, string, error) {
+				if !value.Equal(prefix[0], one) {
+					return nil, "atom", nil
+				}
+				return bound, "", nil
+			},
+			WantSeen: []string{"[1 0] map[]", "[1 1] map[]"},
+			WantGot:  []string{"[1 0] map[]", "[1 1] map[y:1]"},
+		},
+		"a step that binds x": {
+			First: func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, string, error) {
+				bound["x"] = prefix[0]
+				return bound, "", nil
+			},
+			WantSeen: []string{"[0 0] map[x:0]", "[0 1] map[x:0]", "[1 0] map[x:1]", "[1 1] map[x:1]"},
+			WantGot:  []string{"[0 0] map[x:0]", "[0 1] map[x:0 y:1]", "[1 0] map[x:1]", "[1 1] map[x:1 y:1]"},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup: the step of the whole tuple binds y when the second
+			// value is 1, and sees what the first step bound.
+			var seen []string
+			second := func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, string, error) {
+				seen = append(seen, fmt.Sprint(prefix, " ", bound))
+				if value.Equal(prefix[1], one) {
+					bound["y"] = one
+				}
+				return bound, "", nil
+			}
+			levels := []levelFn{
+				func([]*value.Value) ([]*value.Value, error) { return bit, nil },
+				func([]*value.Value) ([]*value.Value, error) { return bit, nil },
+			}
+
+			// Execute
+			var got []string
+			err := prunedProduct(levels, []stepFn{nil, tc.First, second}, nil, nil, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
+				got = append(got, fmt.Sprint(prefix, " ", bound))
+				return true, nil
+			})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d := cmp.Diff(tc.WantSeen, seen); d != "" {
+				t.Errorf("seen by the second step (-want +got):\n%s", d)
+			}
+			if d := cmp.Diff(tc.WantGot, got); d != "" {
+				t.Errorf("yielded (-want +got):\n%s", d)
+			}
+		})
+	}
+}
+
 func TestEntryLevelsGiveTheValuesTheEntriesAgreeingWithThePrefixGive(t *testing.T) {
 	i, s := value.Int, value.String
 	values := map[int][]*value.Value{1: {i(1), i(2), i(3)}, 2: {s("a"), s("b")}}

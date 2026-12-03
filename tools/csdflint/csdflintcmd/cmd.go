@@ -25,10 +25,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		if opts.ListRules {
-			for _, rule := range lint.Catalog() {
-				fmt.Fprintf(inout.Stdout, "%s: %s\n", rule.ID, rule.Description)
-			}
-			return nil
+			return lint.WriteCatalog(inout.Stdout, "")
 		}
 
 		if opts.Rewrite {
