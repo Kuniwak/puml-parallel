@@ -53,7 +53,7 @@ func decorated(source, dir, includes string, w decorate.Words) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		return decorate.Decorate(source, d, w)
+		return decorate.Decorate(source, d, d, w)
 	}
 	include := coreio.FileIncluder(dir)
 	p, err := coreio.ReadPromotion(source, include)
@@ -61,7 +61,7 @@ func decorated(source, dir, includes string, w decorate.Words) (string, error) {
 		return "", err
 	}
 	written := &core.Diagram{Init: p.Init, InitPost: p.InitPost, InitLine: startLine(tree.Body), Edges: p.Edges, Vars: p.Vars}
-	out, err := decorate.Decorate(source, written, w)
+	out, err := decorate.Decorate(source, written, written, w)
 	if err != nil || includes == "" {
 		return out, err
 	}

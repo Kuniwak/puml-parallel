@@ -29,7 +29,7 @@ func decorated(t *testing.T, words Words) []string {
 	if err != nil {
 		t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
 	}
-	out, err := Decorate(machine, d, words)
+	out, err := Decorate(machine, d, d, words)
 	if err != nil {
 		t.Fatalf("Decorate() error = %v", err)
 	}
@@ -146,7 +146,7 @@ func TestDecorateShouldSpellTheBuiltinsOrRefuseThoseWithoutAPhrase(t *testing.T)
 			}
 
 			// Execute
-			out, err := Decorate(builtins, d, tt.words)
+			out, err := Decorate(builtins, d, d, tt.words)
 
 			// Assert
 			if tt.wantErr != "" {
