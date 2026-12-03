@@ -84,7 +84,10 @@ func (m *asked) guard(a *atom, args []*value.Value) (bool, error) {
 	if m.ofEnvironment(a) {
 		return m.decide(a.function, args)
 	}
-	vs := [][]*value.Value{m.visible(args)}
+	for i, v := range args {
+		args[i] = visible(v, m.seen)
+	}
+	vs := [][]*value.Value{args}
 	var got []bool
 	var err error
 	if n, ok := m.side.(named); ok {

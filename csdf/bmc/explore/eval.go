@@ -41,7 +41,7 @@ type meaning interface {
 	// ofEnvironment says whether the environment decides a.
 	ofEnvironment(a *atom) bool
 	// guard says whether a, which reads no value after the step, holds of
-	// args.
+	// args, which the caller hands over: guard may change them.
 	guard(a *atom, args []*value.Value) (bool, error)
 	// post gives the values after the step of the primed arguments of a, in
 	// order, that it allows from before, the values of the others; types are
