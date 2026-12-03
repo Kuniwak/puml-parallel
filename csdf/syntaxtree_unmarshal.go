@@ -192,7 +192,7 @@ func (r *rawElement) element() (Element, error) {
 		}
 		return &NoteSyntax{Pos: r.Pos, ID: r.ID, Side: r.Side, Of: r.Of, Lines: lines}, nil
 	case "assume":
-		return &AssumeSyntax{Pos: r.Pos, Text: r.Text}, nil
+		return &AssumeSyntax{Pos: r.Pos, Segments: []string{r.Text}}, nil
 	case "channel":
 		// The JSON keeps no text of a channel; it is written again from the
 		// name and the field types, not with the spacing of the source.
@@ -210,7 +210,7 @@ func (r *rawElement) element() (Element, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &SyncSyntax{Pos: r.Pos, Event: event, Targets: r.Targets, Guard: guard}, nil
+		return &SyncSyntax{Pos: r.Pos, Event: event, Targets: r.Targets, Segments: guardSegment(r.Pos, guard)}, nil
 	case "constrain":
 		e, err := eventOf(r.Event)
 		if err != nil {
@@ -220,7 +220,7 @@ func (r *rawElement) element() (Element, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &ConstrainSyntax{Pos: r.Pos, Event: e, Guard: guard}, nil
+		return &ConstrainSyntax{Pos: r.Pos, Event: e, Segments: guardSegment(r.Pos, guard)}, nil
 	case "text":
 		return &ProseSyntax{Pos: r.Pos, Text: r.Text}, nil
 	}
@@ -298,4 +298,13 @@ func clauseSegmentsOf(bs json.RawMessage, set func(*SegmentSyntax, *ClauseSyntax
 		out = append(out, seg)
 	}
 	return out, nil
+}
+
+// guardSegment is the segments of a directive written at pos whose guard is
+// guard: none when guard is nil.
+func guardSegment(pos Pos, guard *ClauseSyntax) []SegmentSyntax {
+	if guard == nil {
+		return nil
+	}
+	return []SegmentSyntax{{Pos: pos, Guard: guard}}
 }

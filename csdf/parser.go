@@ -1266,7 +1266,7 @@ func noteLine(pos Pos, text string, directed, step2 bool) (Element, error) {
 	rest = strings.TrimSpace(rest)
 	switch word {
 	case "assume":
-		return &AssumeSyntax{Pos: pos, Text: rest}, nil
+		return &AssumeSyntax{Pos: pos, Segments: []string{rest}}, nil
 	case "channel":
 		return channelSyntax(pos, rest), nil
 	case "sync":
@@ -1308,7 +1308,7 @@ func syncSyntax(pos Pos, text string, step2 bool) (*SyncSyntax, error) {
 		if err != nil {
 			return nil, fmt.Errorf("sync %s: %w", m[1], err)
 		}
-		s.Guard = g
+		s.Segments = []SegmentSyntax{{Pos: pos, Guard: g}}
 	}
 	return s, nil
 }
@@ -1327,7 +1327,7 @@ func constrainSyntax(pos Pos, text string, step2 bool) (*ConstrainSyntax, error)
 		if err != nil {
 			return nil, fmt.Errorf("constrain %s: %w", strings.TrimSpace(head), err)
 		}
-		c.Guard = g
+		c.Segments = []SegmentSyntax{{Pos: pos, Guard: g}}
 	}
 	return c, nil
 }

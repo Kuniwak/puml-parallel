@@ -343,11 +343,15 @@ func (n *NoteSyntax) Content() []Element {
 	return out
 }
 
-// AssumeSyntax is "assume Text".
+// AssumeSyntax is "assume Text", a text per representation, in Segments,
+// one at least.
 type AssumeSyntax struct {
 	Pos
-	Text string
+	Segments []string
 }
+
+// Text is the text of the first segment.
+func (a *AssumeSyntax) Text() string { return a.Segments[0] }
 
 // ChannelSyntax is "channel Text": "Name" or "Name : Fields[0].Fields[1]…",
 // each field's type as written.
@@ -358,13 +362,18 @@ type ChannelSyntax struct {
 	Fields []string
 }
 
-// SyncSyntax is "sync Event : Targets ; Guard".
+// SyncSyntax is "sync Event : Targets ; Guard", a segment per
+// representation, each a guard alone; Segments is empty when no ";" is
+// written.
 type SyncSyntax struct {
 	Pos
-	Event   string
-	Targets []SyncTargetSyntax
-	Guard   *ClauseSyntax
+	Event    string
+	Targets  []SyncTargetSyntax
+	Segments []SegmentSyntax
 }
+
+// Guard is the guard of the first segment, nil when none is written.
+func (s *SyncSyntax) Guard() *ClauseSyntax { return firstGuard(s.Segments) }
 
 // SyncTargetSyntax is "Map(ID)" or "Map(ID).Event".
 type SyncTargetSyntax struct {
@@ -373,13 +382,17 @@ type SyncTargetSyntax struct {
 	Event string `json:"event,omitempty"`
 }
 
-// ConstrainSyntax is "constrain Event ; Guard"; Guard is nil when no ";"
-// is written.
+// ConstrainSyntax is "constrain Event ; Guard", a segment per
+// representation, each a guard alone; Segments is empty when no ";" is
+// written.
 type ConstrainSyntax struct {
 	Pos
-	Event EventSyntax
-	Guard *ClauseSyntax
+	Event    EventSyntax
+	Segments []SegmentSyntax
 }
+
+// Guard is the guard of the first segment, nil when none is written.
+func (c *ConstrainSyntax) Guard() *ClauseSyntax { return firstGuard(c.Segments) }
 
 // ProseSyntax is a line of a note that is no directive.
 type ProseSyntax struct {
@@ -626,7 +639,7 @@ func (a *AssumeSyntax) MarshalJSON() ([]byte, error) {
 		Kind string `json:"kind"`
 		Pos
 		Text string `json:"text"`
-	}{"assume", a.Pos, a.Text})
+	}{"assume", a.Pos, a.Text()})
 }
 
 func (c *ChannelSyntax) MarshalJSON() ([]byte, error) {
@@ -645,7 +658,7 @@ func (s *SyncSyntax) MarshalJSON() ([]byte, error) {
 		Event   string             `json:"event"`
 		Targets []SyncTargetSyntax `json:"targets"`
 		Guard   *ClauseSyntax      `json:"guard"`
-	}{"sync", s.Pos, s.Event, nonNil(s.Targets), s.Guard})
+	}{"sync", s.Pos, s.Event, nonNil(s.Targets), s.Guard()})
 }
 
 func (c *ConstrainSyntax) MarshalJSON() ([]byte, error) {
@@ -654,7 +667,7 @@ func (c *ConstrainSyntax) MarshalJSON() ([]byte, error) {
 		Pos
 		Event EventSyntax   `json:"event"`
 		Guard *ClauseSyntax `json:"guard"`
-	}{"constrain", c.Pos, c.Event, c.Guard})
+	}{"constrain", c.Pos, c.Event, c.Guard()})
 }
 
 func (p *ProseSyntax) MarshalJSON() ([]byte, error) {

@@ -184,10 +184,10 @@ func plainNote(d *Diagram, n *NoteSyntax, r refuser) error {
 			if channels != nil {
 				return r.refuse(n, l.Pos, "the note at line %d declares channels and holds an assume directive at line %d; write the assume directive in a note of its own", n.Line, l.Line)
 			}
-			if strings.TrimSpace(l.Text) == "" {
+			if strings.TrimSpace(l.Text()) == "" {
 				return r.refuse(n, l.Pos, "the assume directive at line %d has no text", l.Line)
 			}
-			assumption = &Assumption{ID: n.ID, Text: Predicate(l.Text), Line: l.Line}
+			assumption = &Assumption{ID: n.ID, Text: Predicate(l.Text()), Line: l.Line}
 		case *ChannelSyntax:
 			if assumption != nil {
 				return r.refuse(n, l.Pos, "the note at line %d holds an assume directive and declares a channel at line %d; write the assume directive in a note of its own", n.Line, l.Line)
