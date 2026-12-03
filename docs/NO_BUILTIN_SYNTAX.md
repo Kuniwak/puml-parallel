@@ -445,6 +445,10 @@ as its reads, nothing determined.
   join of next-state terms, the ∃ of hiding, the map constructs and the
   `at` of promotion) and lift the operands' atoms where they must rewrite
   a construct. A renaming is a substitution into holes and asks nothing.
+  A glue carries a construct only around atoms of its own language: a
+  construct the glue does not read back as written, such as an ∃ of hiding
+  around an atom of another language, is refused with exit 2, as the
+  rewrite mode refuses it, saying to give the glue of the atoms' language.
 - **csdfbmc and the Go walk** lift every atom when they read a model and
   evaluate the tree as today.
 - **csdflint** reads the structure and the names without a glue. The
@@ -467,7 +471,9 @@ as its reads, nothing determined.
   asked for `rendering` then; without one the tool exits 2, naming the
   language. csdfreplweb explores its page in the browser, which holds only
   the Go glue's table, and refuses a diagram recording another language
-  when it builds the page. A diagram recording no language holds no
+  when it builds the page. A prose version given by `-prose LANG=FILE` is
+  lifted through the natural-language glue of LANG (`csdfbmc.nl_glue
+  LANG`), which needs python3, so that its constructs are shown as such. A diagram recording no language holds no
   marker and is read as written. csdflivelockfree and csdfrefinement lift
   a prover's language through `-prover` or `-prover-module` as well.
 - **csdfpromote `-template`** glosses the constructs of the tree it builds
