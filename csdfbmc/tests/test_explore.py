@@ -8,7 +8,7 @@ from csdfbmc.checks import Checks
 from csdfbmc.explore import _any_shape
 from csdfbmc.formula import PostError
 from csdfbmc.tests import fixture
-from csdfbmc.tests.fixture import atom, bound, builtin, diagram, edge, end, eq, exists, family, fld, idx, lit
+from csdfbmc.tests.fixture import atom, bound, builtin, diagram, edge, end, eq, exists, family, fld, idx, inputs, lit
 from csdfbmc.values import UnlistableType, Built, FrozenMap, Rec, kind_key, on_demand_record, record, sample
 
 # A counter from 2 down to 0, then stop: n is decremented while positive.
@@ -949,24 +949,52 @@ class PruningTest(unittest.TestCase):
         # Assert
         self.assertEqual([1] * (2 + 3 * 4), calls)
 
-    def test_an_edge_no_value_passes_the_tests_of_the_state_of_is_dropped_before_its_fields_range(self):
+    def test_an_edge_is_dropped_when_no_value_passes_a_telling_test_of_the_state(self):
+        def keyed(guard, fields="c?id?op?r", channels=None):
+            return diagram({"q": ["m"]}, "q", init_post=[builtin("empty", "m'")], edges=[edge("q", "q", fields, guard=guard, post=[builtin("frame", "m'", "m")])],
+                           families=[family("m", "none", {"none": [], "s": ["v"]}, key="id")], channels=channels or {"c": ["id", "OP", "R"]})
+        rest = atom("$r == 0")
+        # c?id?j?x: the input function reads m[id].v, so id ranges first;
+        # the membership of j, a later field, is asked after it.
+        late = keyed([builtin("in", "j", "m"), inputs("F", [fld(idx("m", "id"), "v")], ["x"])],
+                     fields="c?id?j?x", channels={"c": ["id", "id", "R"]})
         tests = {
-            "no instance": FrozenMap(),
-            "no instance at the state tested": FrozenMap({1: inst("none"), 2: inst("none")}),
+            "at, no instance": (self.FAMILY, FrozenMap(), True),
+            "at, no instance at the state tested": (self.FAMILY, FrozenMap({1: inst("none"), 2: inst("none")}), True),
+            "at, an instance at the state tested": (self.FAMILY, FrozenMap({2: inst("s", v=0)}), False),
+            "at, an entry no instance": (self.FAMILY, FrozenMap({1: 5}), False),
+            "in, no value a key": (keyed([builtin("in", "id", "m"), rest]), FrozenMap({9: inst("s", v=0)}), True),
+            "in, a value a key": (keyed([builtin("in", "id", "m"), rest]), FrozenMap({1: inst("s", v=0)}), False),
+            "notin, every value a key": (keyed([builtin("notin", "id", "m"), rest]), FrozenMap({1: inst("s", v=0), 2: inst("s", v=0)}), True),
+            "notin, a value no key": (keyed([builtin("notin", "id", "m"), rest]), FrozenMap({1: inst("s", v=0)}), False),
+            "the value of the map no map": (keyed([builtin("in", "id", "m"), rest]), 3, False),
+            "a test after the fields an input function reads": (late, FrozenMap(), False),
         }
-        for name, m in tests.items():
+        for name, (d, m, want) in tests.items():
             with self.subTest(name):
                 # Setup
-                x = fixture.explorer(self.FAMILY, Checks(types=self.FAMILY_TYPES))
-                calls = []
-                holds = x.ev.holds
-                x.ev.holds = lambda clause, before, *rest, **kw: calls.append(len(clause)) or holds(clause, before, *rest, **kw)
+                x = fixture.explorer(d, Checks(types=self.FAMILY_TYPES))
+                state = ("q", (m,), ())
+                e = x.d.edges[0]
 
                 # Execute
-                transitions = x.transitions(("q", (m,), ()))
+                got = x._dead(state, e, x._field_plan(state, e))
 
                 # Assert
-                self.assertEqual(([], []), (transitions, calls))
+                self.assertEqual(want, got)
+
+    def test_an_edge_dropped_takes_no_step_and_evaluates_nothing(self):
+        # Setup
+        x = fixture.explorer(self.FAMILY, Checks(types=self.FAMILY_TYPES))
+        calls = []
+        holds = x.ev.holds
+        x.ev.holds = lambda clause, before, *rest, **kw: calls.append(len(clause)) or holds(clause, before, *rest, **kw)
+
+        # Execute
+        transitions = x.transitions(("q", (FrozenMap(),), ()))
+
+        # Assert
+        self.assertEqual(([], []), (transitions, calls))
 
     def test_an_edge_is_not_dropped_when_an_entry_tested_is_no_instance(self):
         # Setup: @at of m[1], no instance, fails with an error, as it did.
