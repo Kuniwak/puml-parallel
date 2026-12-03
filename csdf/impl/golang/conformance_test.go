@@ -206,7 +206,7 @@ func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	expanded, _, err := coreio.Expand(prom, nil)
+	expanded, _, err := coreio.Expand(prom)
 	if err != nil {
 		t.Fatal(err)
 	}

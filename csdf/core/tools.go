@@ -19,21 +19,3 @@ func ComposeAll(ds []*Diagram, sync []string) (*Diagram, error) {
 	}
 	return composite, nil
 }
-
-// PromoteOnly is Promote(p) restricted to the families whose maps keep names
-// (Restrict), with the warnings of both; with keep empty it is Promote(p).
-func PromoteOnly(p Promotion, keep []string) (*Diagram, []Warning, error) {
-	d, warnings, err := Promote(p)
-	if err != nil || len(keep) == 0 {
-		return d, warnings, err
-	}
-	maps := make([]string, len(p.Families))
-	for i, f := range p.Families {
-		maps[i] = f.Map
-	}
-	restricted, more, err := Restrict(d, maps, keep)
-	if err != nil {
-		return nil, nil, fmt.Errorf("core.PromoteOnly: %w", err)
-	}
-	return restricted, append(warnings, more...), nil
-}

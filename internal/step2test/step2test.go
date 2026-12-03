@@ -52,7 +52,7 @@ func ReadExpandedBytes(raw []byte, include coreio.Include, lift coreio.Lift) (*c
 	if err != nil {
 		return nil, nil, fmt.Errorf("step2.ReadExpandedBytes: %w", err)
 	}
-	return coreio.ExpandTree(tree, nil, lift)
+	return coreio.ExpandTree(tree, lift)
 }
 
 // Load is coreio.Load of the file at path written in the grammar of step 2.

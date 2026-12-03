@@ -68,28 +68,6 @@ func TestPromoteRefusesAFieldOfTwoTypes(t *testing.T) {
 	}
 }
 
-func TestRestrictKeepsTheTypesOfWhatItKeeps(t *testing.T) {
-	// Setup
-	d := &Diagram{States: []string{"G"}, Init: "G", Vars: map[string][]string{"G": {"a", "b"}},
-		Types:    map[string]types.Type{"a": types.MapOf(types.Named("K"), types.Named("A")), "b": types.MapOf(types.Named("K"), types.Named("B"))},
-		Channels: map[string][]types.Type{"PUT": {types.Named("K")}},
-		Edges:    []Edge{{Src: "G", Dst: "G", Event: ev("PUT", recv("k")), Post: mustParse(t, "@frame(a', a, k) ∧ @eq(b', b)")}}}
-
-	// Execute
-	got, _, err := Restrict(d, []string{"a", "b"}, []string{"a"})
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if diff := cmp.Diff(map[string]types.Type{"a": d.Types["a"]}, got.Types); diff != "" {
-		t.Errorf("Types (-want +got):\n%s", diff)
-	}
-	if diff := cmp.Diff(d.Channels, got.Channels); diff != "" {
-		t.Errorf("Channels (-want +got):\n%s", diff)
-	}
-}
-
 func TestPromoteRefusesAChannelOfTwoArities(t *testing.T) {
 	// Setup
 	p := Promotion{

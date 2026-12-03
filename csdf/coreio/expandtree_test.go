@@ -11,7 +11,6 @@ import (
 func TestExpandTree(t *testing.T) {
 	cases := map[string]struct {
 		source     string
-		keep       []string
 		unresolved bool // the tree is not given to ResolveIncludes
 		wantStates []string
 		wantErr    string
@@ -28,11 +27,6 @@ func TestExpandTree(t *testing.T) {
 			source:     promoting("[*] --> running\n"),
 			unresolved: true,
 			wantErr:    "!include S.puml is unresolved in the syntax tree; resolve it by csdfinclude",
-		},
-		"-only on a plain diagram is refused": {
-			source:  "@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n",
-			keep:    []string{"orders", "items"},
-			wantErr: "orders, items is no promoted map",
 		},
 	}
 	for name, c := range cases {
@@ -51,7 +45,7 @@ func TestExpandTree(t *testing.T) {
 			}
 
 			// Execute
-			d, _, err := ExpandTree(tree, c.keep, NoLift)
+			d, _, err := ExpandTree(tree, NoLift)
 
 			// Assert
 			if c.wantErr != "" {

@@ -180,7 +180,7 @@ func expand(t *testing.T, source, dir string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, _, err := Expand(p, nil)
+	d, _, err := Expand(p)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
@@ -45,12 +44,9 @@ type Options struct {
 	Template string
 	Werror   bool
 	LintOnly bool
-	// Only names the families the expansion keeps, by map; empty keeps them
-	// all.
-	Only   []string
-	Output Output
-	Args   []string
-	Bytes  []byte
+	Output   Output
+	Args     []string
+	Bytes    []byte
 	// Glue names the glue the expansion reads and writes constructs
 	// through.
 	Glue csdfbmc.RenderingGlue
@@ -84,15 +80,7 @@ Every predicate of the expansion is its clauses joined by the connective " ∧ "
 the generated ones are builtins (@in, @notin, @at, @frame, @update, @empty,
 @eq, @ne, @exists), and the author's are copied with each local variable v of
 the instance x of the map m written into their holes as ${m[x].v}. Warnings
-are printed on stderr at their level (warning, info); a note says what a
-result about an -only restriction does not say about the whole.
-
-With -only, the expansion keeps the named families, each named by its map,
-and leaves out the others' maps and the edges only they move. An event a kept
-family takes together with a left-out one stays, offered by the environment.
-A clause that reads a left-out map is dropped and reported. A restriction
-keeps only safety: a deadlock or another refusal it shows is no conclusion
-about the full promotion, and a counterexample may be spurious.
+are printed on stderr at their level (warning, info).
 
 With -template, the constructs of each edge are glossed in a line comment above
 it, by templates named after the builtin words (see
@@ -122,7 +110,6 @@ Examples:
   $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go | csdflivelockfree -
   $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go -format json
   $ csdfparse path/to/LOCAL.puml | csdfpromote -format json
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -only orders,Shipment -format json
 `)
 		}
 
@@ -133,7 +120,6 @@ Examples:
 		templatePath := flags.String("template", "", "file of templates glossing the builtins of each edge in a line comment (default: none)")
 		werror := flags.Bool("Werror", false, "treat warnings as errors")
 		lintOnly := flags.Bool("lint-only", false, "check the directives without printing the expansion")
-		only := flags.String("only", "", "comma-separated families to keep, each named by its map (default: all)")
 		var format string
 		flags.StringVar(&format, "format", OutputNamePUML, "what the expansion is written as: puml (for the other tools) or json (core.DiagramDoc, for a program such as csdfbmc)")
 
@@ -173,21 +159,9 @@ Examples:
 			Template: *templatePath,
 			Werror:   *werror,
 			LintOnly: *lintOnly,
-			Only:     splitList(*only),
 			Output:   output,
 			Args:     args,
 			Bytes:    bs,
 		}, nil
 	}
-}
-
-// splitList reads a comma-separated list, dropping the empty items.
-func splitList(s string) []string {
-	var out []string
-	for _, item := range strings.Split(s, ",") {
-		if item = strings.TrimSpace(item); item != "" {
-			out = append(out, item)
-		}
-	}
-	return out
 }

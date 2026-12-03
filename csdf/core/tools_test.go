@@ -14,7 +14,7 @@ func TestWarningString(t *testing.T) {
 	}{
 		{"a warning about an event of a map", Warning{Map: "doors", Event: "OPEN", Text: "t"}, "warning: doors OPEN: t"},
 		{"an info about a map", Warning{Level: Info, Map: "doors", Text: "t"}, "info: doors: t"},
-		{"a note about the whole", Warning{Level: Note, Text: Approximation}, "note: " + Approximation},
+		{"a note about the whole", Warning{Level: Note, Text: "t"}, "note: t"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -26,49 +26,6 @@ func TestWarningString(t *testing.T) {
 				t.Errorf("got %q, want %q", got, c.want)
 			}
 		})
-	}
-}
-
-func TestRestrictSaysWhatItsResultMeansAsANote(t *testing.T) {
-	// Setup
-	d := &Diagram{States: []string{"G"}, Init: "G", Vars: map[string][]string{"G": {"doors"}}}
-
-	// Execute
-	_, warnings, err := Restrict(d, []string{"doors"}, []string{"doors"})
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if diff := cmp.Diff(Warning{Level: Note, Text: Approximation}, warnings[0]); diff != "" {
-		t.Errorf("first warning (-want +got):\n%s", diff)
-	}
-}
-
-func TestPromoteOnlyIsPromoteThenRestrict(t *testing.T) {
-	// Setup
-	p := fitting(plainDoor())
-	full, fw, err := promote(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, rw, err := Restrict(full, []string{"doors", "keys"}, []string{"keys"})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Execute
-	got, warnings, err := PromoteOnly(byName(p), []string{"keys"})
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("diagram (-want +got):\n%s", diff)
-	}
-	if diff := cmp.Diff(append(fw, rw...), warnings); diff != "" {
-		t.Errorf("warnings (-want +got):\n%s", diff)
 	}
 }
 
@@ -98,10 +55,6 @@ func TestConstructorsKeepTheTitleAndTheLabels(t *testing.T) {
 		op   func() (*Diagram, error)
 	}{
 		{"Hide", func() (*Diagram, error) { return Hide(d, []string{"go"}) }},
-		{"Restrict", func() (*Diagram, error) {
-			r, _, err := Restrict(d, []string{"doors"}, []string{"doors"})
-			return r, err
-		}},
 		{"Reachable", func() (*Diagram, error) { return Reachable(d), nil }},
 	}
 	for _, c := range cases {

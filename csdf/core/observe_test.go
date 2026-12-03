@@ -141,27 +141,6 @@ func TestSliceKeepsTheObservationsOfTheStatesWithin(t *testing.T) {
 	}
 }
 
-func TestRestrictKeepsTheObservationsOfTheVariablesKept(t *testing.T) {
-	// Setup
-	full, _, err := promote(fitting(plainDoor()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	full.Observes = &Observation{Observables: []Observable{{Name: "doors"}, {Name: "keys"}}}
-
-	// Execute
-	restricted, _, err := Restrict(full, []string{"doors", "keys"}, []string{"keys"})
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := &Observation{Observables: []Observable{{Name: "keys"}}}
-	if diff := cmp.Diff(want, restricted.Observes); diff != "" {
-		t.Errorf("Observes (-want +got):\n%s", diff)
-	}
-}
-
 func TestPromoteCarriesTheObservationIntoTheFamily(t *testing.T) {
 	// Setup
 	locations := Family{Map: "locations", ID: "loc", Local: observedLocation(t, "stock")}

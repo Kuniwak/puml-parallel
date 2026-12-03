@@ -95,10 +95,10 @@ type Expansion struct {
 	Warnings []core.Warning
 }
 
-// Expand is the expansion of tree, keeping the families keep, its
+// Expand is the expansion of tree, its
 // clauses read as c says: what csdfpromote expands.
-func Expand(c rendering.Composing, tree *csdf.SyntaxTree, keep []string) (Expansion, error) {
-	d, warnings, err := coreio.ExpandTree(tree, keep, c.Lift)
+func Expand(c rendering.Composing, tree *csdf.SyntaxTree) (Expansion, error) {
+	d, warnings, err := coreio.ExpandTree(tree, c.Lift)
 	if err != nil {
 		return Expansion{}, fmt.Errorf("composition.Expand: %w", err)
 	}

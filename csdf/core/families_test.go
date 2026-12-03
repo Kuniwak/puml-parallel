@@ -36,13 +36,6 @@ func TestEachOperationCarriesTheLocalStatesOfTheFamilies(t *testing.T) {
 				{Map: "locations", Key: "loc", Init: "none", States: []string{"none", "open"}, Vars: map[string][]string{"open": {"stock"}}},
 			},
 		},
-		"Restrict keeps those of the kept families only": {
-			do: func(t *testing.T) (*Diagram, error) {
-				d, _, err := Restrict(promoted(t, fitting(plainDoor())), []string{"doors", "keys"}, []string{"keys"})
-				return d, err
-			},
-			want: []FamilyStates{keys},
-		},
 		"Hide keeps them": {
 			do: func(t *testing.T) (*Diagram, error) {
 				return Hide(promoted(t, fitting(plainDoor())), []string{"INSTALL"})
@@ -96,10 +89,6 @@ func underMap(f FamilyStates, to string) FamilyStates {
 
 func TestEachOperationCopiesTheLocalStatesOfTheFamilies(t *testing.T) {
 	tests := map[string]func(d *Diagram) (*Diagram, error){
-		"Restrict": func(d *Diagram) (*Diagram, error) {
-			out, _, err := Restrict(d, []string{"doors", "keys"}, []string{"doors", "keys"})
-			return out, err
-		},
 		"Hide":    func(d *Diagram) (*Diagram, error) { return Hide(d, nil) },
 		"Compose": func(d *Diagram) (*Diagram, error) { return Compose(&Diagram{States: []string{"a"}, Init: "a"}, d, nil) },
 	}
@@ -128,4 +117,27 @@ func TestEachOperationCopiesTheLocalStatesOfTheFamilies(t *testing.T) {
 			}
 		})
 	}
+}
+
+// plainDoor: NEW creates it shut, and GONE deletes it.
+func plainDoor() *Diagram {
+	return &Diagram{
+		States: []string{"none", "shut"},
+		Init:   "none",
+		Edges: []Edge{
+			{Src: "none", Dst: "shut", Event: ev("NEW")},
+			{Src: "shut", Dst: "none", Event: ev("GONE")},
+		},
+	}
+}
+
+// fitting is doors created and deleted together with a key, INSTALL and
+// SCRAP, the doors running door.
+func fitting(door *Diagram) Promotion {
+	return Promotion{Modes: []string{"G"}, Init: "G",
+		Families: []Family{{Map: "doors", ID: "loc", Local: door}, {Map: "keys", ID: "s", Local: key()}},
+		Syncs: []Sync{
+			{Event: "INSTALL", Targets: []Target{{Map: "doors", ID: "loc", Event: "NEW"}, {Map: "keys", ID: "s", Event: "CUT"}}},
+			{Event: "SCRAP", Targets: []Target{{Map: "doors", ID: "loc", Event: "GONE"}, {Map: "keys", ID: "s", Event: "LOST"}}},
+		}}
 }

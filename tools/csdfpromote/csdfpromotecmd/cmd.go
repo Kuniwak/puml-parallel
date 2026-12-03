@@ -53,7 +53,7 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 		templates = &loaded
 	}
 
-	expansion, err := composition.Expand(composing, tree, opts.Only)
+	expansion, err := composition.Expand(composing, tree)
 	var sent *core.SentInputError
 	if errors.As(err, &sent) {
 		return &tools.ExitStatusError{Status: 2, Message: sent.Error()}

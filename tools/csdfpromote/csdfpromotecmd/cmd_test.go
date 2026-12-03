@@ -209,40 +209,12 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdoutEmpty: true,
 			wantStderr:      "-format json takes none",
 		},
-		"-only keeps the named families, and says what its result means": {
+		"-only is refused as an unknown flag": {
 			args:            []string{"-only", "receipts"},
 			stdinResolvedOf: "../../../examples/promote/RECEIPTS.puml",
-			wantStdout:      []string{"running : receipts"},
-			wantNoStdout:    []string{"REPORT", "running : cycles"},
-			wantStderr:      "note: a restriction keeps only safety",
-		},
-		"-only names a family by its map, not its type": {
-			args:            []string{"-only", "Receipt"},
-			stdinResolvedOf: "../../../examples/promote/RECEIPTS.puml",
 			wantExit:        1,
 			wantStdoutEmpty: true,
-			wantStderr:      "Receipt is no promoted map",
-		},
-		"-only with -format json drops what reads a left-out map, and says so": {
-			args:            []string{"-only", "receipts", "-format", "json"},
-			stdinResolvedOf: "../../../examples/promote/RECEIPTS.puml",
-			wantStdout:      []string{`"version":3`},
-			wantNoStdout:    []string{"cycles"},
-			wantStderr:      "dropped, as it reads a left-out map",
-		},
-		"-only refuses an unknown family": {
-			args:            []string{"-only", "shipments"},
-			stdinResolvedOf: "../../../examples/promote/RECEIPTS.puml",
-			wantExit:        1,
-			wantStdoutEmpty: true,
-			wantStderr:      "shipments is no promoted map",
-		},
-		"-only is refused for a diagram with no directive": {
-			args:            []string{"-only", "receipts"},
-			stdinResolvedOf: "../../../examples/valid/skip.puml",
-			wantExit:        1,
-			wantStdoutEmpty: true,
-			wantStderr:      "receipts is no promoted map",
+			wantStderr:      "flag provided but not defined: -only",
 		},
 		"-v prints the version": {
 			args:       []string{"-v"},

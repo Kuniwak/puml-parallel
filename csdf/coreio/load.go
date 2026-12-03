@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -154,7 +153,7 @@ func ReadExpandedBytes(raw []byte, include Include, lift Lift) (*core.Diagram, [
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
-	d, warnings, err := ExpandTree(tree, nil, lift)
+	d, warnings, err := ExpandTree(tree, lift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
@@ -182,7 +181,7 @@ func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
-	d, _, err := ExpandTree(resolved, nil, lift)
+	d, _, err := ExpandTree(resolved, lift)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
@@ -191,15 +190,11 @@ func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
 
 // ExpandTree is the diagram tree says, as the tools evaluate it: Lower's
 // when it holds no promotion directive (csdf.HoldsDirectives), with no
-// warnings, keep then naming no map; otherwise the expansion of the global
-// diagram it is (ReadPromotionTree, its !include lines resolved, then Expand
-// with keep), with the warnings of the promotion; each clause's markers read
-// by lift.
-func ExpandTree(tree *csdf.SyntaxTree, keep []string, lift Lift) (*core.Diagram, []core.Warning, error) {
+// warnings; otherwise the expansion of the global diagram it is
+// (ReadPromotionTree, its !include lines resolved, then Expand), with the
+// warnings of the promotion; each clause's markers read by lift.
+func ExpandTree(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, []core.Warning, error) {
 	if !csdf.HoldsDirectives(tree.Body) {
-		if len(keep) > 0 {
-			return nil, nil, fmt.Errorf("coreio.ExpandTree: %s is no promoted map: the diagram holds no promotion directive", strings.Join(keep, ", "))
-		}
 		d, err := Lower(tree, lift)
 		if err != nil {
 			return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
@@ -210,18 +205,17 @@ func ExpandTree(tree *csdf.SyntaxTree, keep []string, lift Lift) (*core.Diagram,
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 	}
-	expanded, warnings, err := Expand(prom, keep)
+	expanded, warnings, err := Expand(prom)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 	}
 	return expanded, warnings, nil
 }
 
-// Expand is the expansion csdfpromote prints for prom: core.PromoteOnly(prom,
-// keep) in its canonical order, with the warnings of the promotion; with keep
-// empty every family is kept.
-func Expand(prom core.Promotion, keep []string) (*core.Diagram, []core.Warning, error) {
-	d, warnings, err := core.PromoteOnly(prom, keep)
+// Expand is the expansion csdfpromote prints for prom: core.Promote(prom)
+// in its canonical order, with the warnings of the promotion.
+func Expand(prom core.Promotion) (*core.Diagram, []core.Warning, error) {
+	d, warnings, err := core.Promote(prom)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.Expand: %w", err)
 	}

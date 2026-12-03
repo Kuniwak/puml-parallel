@@ -502,8 +502,7 @@ end note
   refused.
 
 `csdfpromote` reads a global diagram with this reader and prints the
-expansion core.Promote gives, restricted by `-only` and glossed by
-`-template` ([PROMOTION.md](./PROMOTION.md)).
+expansion core.Promote gives, glossed by `-template` ([PROMOTION.md](./PROMOTION.md)).
 
 
 Global Diagram Format
