@@ -157,6 +157,21 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v12/version.Version={{ .Version }}
 
+  - id: csdfswitch
+    main: ./tools/csdfswitch/main.go
+    binary: csdfswitch
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v12/version.Version={{ .Version }}
+
   - id: csdfdecorate
     main: ./tools/csdfdecorate/main.go
     binary: csdfdecorate
@@ -417,6 +432,7 @@ archives:
       - csdfevents
       - csdfrepl
       - csdfsort
+      - csdfswitch
       - csdfdecorate
       - csdflayout
       - csdfsvg

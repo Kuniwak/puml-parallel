@@ -1,0 +1,78 @@
+package csdfswitchcmd
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/tools"
+	"github.com/google/go-cmp/cmp"
+)
+
+func TestNewParseOptionsFuncOK(t *testing.T) {
+	testCases := map[string]struct {
+		Stdin    string
+		Args     []string
+		Expected *Options
+	}{
+		"-h (representative value)": {
+			Args:     []string{"-h"},
+			Expected: &Options{Common: tools.CommonOptionsHelp},
+		},
+		"-v (representative value)": {
+			Args:     []string{"-v"},
+			Expected: &Options{Common: tools.CommonOptionsVersion},
+		},
+		"a representation and standard input (representative value)": {
+			Stdin: "@startuml\n@enduml\n",
+			Args:  []string{"-representation", "ja"},
+			Expected: &Options{
+				Common:         tools.NewCommonOptionsDefault(),
+				Bytes:          []byte("@startuml\n@enduml\n"),
+				Representation: "ja",
+			},
+		},
+		"a representation and a file argument (representative value)": {
+			Args: []string{"-representation", "ja", filepath.Join("testdata", "a.puml")},
+			Expected: &Options{
+				Common:         tools.NewCommonOptionsDefault(),
+				Bytes:          []byte("@startuml\n@enduml\n"),
+				Path:           filepath.Join("testdata", "a.puml"),
+				Representation: "ja",
+			},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			spy := cli.SpyProcInout()
+			spy.Stdin = cli.StubStdin(strings.NewReader(tc.Stdin))
+
+			// Execute
+			got, err := NewParseOptionsFunc()(tc.Args, spy.New())
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tc.Expected, got); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
+func TestNewParseOptionsFuncRequiresARepresentation(t *testing.T) {
+	// Setup
+	spy := cli.SpyProcInout()
+	spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n@enduml\n"))
+
+	// Execute
+	_, err := NewParseOptionsFunc()(nil, spy.New())
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "-representation is required") {
+		t.Errorf("got %v, want -representation required", err)
+	}
+}

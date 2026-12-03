@@ -23,6 +23,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v12/tools/csdfslice/csdfslicecmd"
 	"github.com/Kuniwak/puml-parallel/v12/tools/csdfsort/csdfsortcmd"
 	"github.com/Kuniwak/puml-parallel/v12/tools/csdfsvg/csdfsvgcmd"
+	"github.com/Kuniwak/puml-parallel/v12/tools/csdfswitch/csdfswitchcmd"
 	"github.com/Kuniwak/puml-parallel/v12/tools/csdftracechk/csdftracechkcmd"
 	"github.com/Kuniwak/puml-parallel/v12/tools/csdftranstable/csdftranstablecmd"
 	"github.com/Kuniwak/puml-parallel/v12/tools/csdftutor/csdftutorcmd"
@@ -81,6 +82,11 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdfsort",
 			Summary: "Prints a Composable State Diagram in canonical order without changing its meaning.",
 			Run:     tools.NewCommandFunc(csdfsortcmd.NewParseOptionsFunc(), csdfsortcmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdfswitch",
+			Summary: "Prints a Composable State Diagram declaring representations in one of them, a diagram every other tool reads.",
+			Run:     tools.NewCommandFunc(csdfswitchcmd.NewParseOptionsFunc(), csdfswitchcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfdecorate",

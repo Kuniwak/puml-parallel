@@ -28,7 +28,7 @@ func TestParseReadsEveryExample(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := Parse("", string(src)); err != nil {
+			if _, err := ParseRepresentations("", string(src)); err != nil {
 				t.Error(err)
 			}
 		})
@@ -128,7 +128,7 @@ func TestUnmarshalSyntaxTreeReadsBackEveryExample(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			tree, err := Parse(path, string(src))
+			tree, err := ParseRepresentations(path, string(src))
 			if err != nil {
 				t.Fatal(err)
 			}

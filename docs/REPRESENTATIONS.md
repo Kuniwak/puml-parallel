@@ -1,7 +1,9 @@
 Representations
 ===============
 
-Status: decided (2026-12-03). This is a design record.
+Status: decided (2026-12-03); implemented: the syntax,
+`csdf.ParseRepresentations`, the refusal by `csdf.Parse`, the syntax tree
+of `csdfparse`, and `csdfswitch`. This is a design record.
 
 
 Context
