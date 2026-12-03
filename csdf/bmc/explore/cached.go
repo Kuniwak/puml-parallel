@@ -75,9 +75,8 @@ func remembered[T any](table *value.Table[T], name *value.Value, values [][]*val
 // under name, putting them in out; the keys it looks up are made in
 // place, none kept.
 func keptAll[T any](table *value.Table[T], name *value.Value, values [][]*value.Value, out []T) bool {
-	var buf [8]*value.Value
 	for i, vs := range values {
-		got, ok := table.Get(append(append(buf[:0], name), vs...))
+		got, ok := keptOne(table, name, vs)
 		if !ok {
 			return false
 		}
@@ -141,7 +140,7 @@ func (c *cached) inputsKept(function string, ins []*value.Value) ([][]*value.Val
 // keptOne is the answer table keeps of args, asked under name, and
 // whether it keeps one; the key it looks up is made in place.
 func keptOne[T any](table *value.Table[T], name *value.Value, args []*value.Value) (T, bool) {
-	var buf [8]*value.Value
+	var buf [inPlace]*value.Value
 	return table.Get(append(append(buf[:0], name), args...))
 }
 

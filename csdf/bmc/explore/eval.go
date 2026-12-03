@@ -164,6 +164,28 @@ func (ev *evaluator) values(ts []clause.Term, s scope) ([]*value.Value, error) {
 	return out, nil
 }
 
+// inPlace is how many values a buffer made in place, as the arguments of
+// a builtin or the key of a kept answer, holds before append moves them
+// to the heap.
+const inPlace = 8
+
+// appendValues appends the values of ts to dst, and says whether each is
+// present: false, with no error, when one reads what is missing
+// (errMissing), so that the formula reading them does not hold.
+func (ev *evaluator) appendValues(dst []*value.Value, ts []clause.Term, s scope) ([]*value.Value, bool, error) {
+	for _, t := range ts {
+		v, err := ev.value(t, s)
+		if errors.Is(err, errMissing) {
+			return dst, false, nil
+		}
+		if err != nil {
+			return dst, false, err
+		}
+		dst = append(dst, v)
+	}
+	return dst, true, nil
+}
+
 // holds says whether every conjunct of c holds, evaluated in order until
 // one does not.
 // Each is a conjunct of a guard the observer is told of.
@@ -201,16 +223,9 @@ func (ev *evaluator) holdsOne(f formula, s scope) (bool, error) {
 		return false, nil
 	case *atom:
 		if !slices.Contains(f.wire.Primed, true) {
-			args := ev.guardArgs[:0]
-			for _, t := range f.args {
-				v, err := ev.value(t, s)
-				if errors.Is(err, errMissing) {
-					return false, nil
-				}
-				if err != nil {
-					return false, err
-				}
-				args = append(args, v)
+			args, present, err := ev.appendValues(ev.guardArgs[:0], f.args, s)
+			if err != nil || !present {
+				return false, err
 			}
 			ev.guardArgs = args
 			return ev.atoms.guard(f, args)
@@ -220,27 +235,17 @@ func (ev *evaluator) holdsOne(f formula, s scope) (bool, error) {
 		if f.op != clause.OpInputs && f.op != clause.OpFrame {
 			// A builtin but @inputs and @frame keeps none of its arguments:
 			// they are made in place.
-			var buf [8]*value.Value
-			args := buf[:0]
-			for _, t := range f.args {
-				v, err := ev.value(t, s)
-				if errors.Is(err, errMissing) {
-					return false, nil
-				}
-				if err != nil {
-					return false, err
-				}
-				args = append(args, v)
+			var buf [inPlace]*value.Value
+			args, present, err := ev.appendValues(buf[:0], f.args, s)
+			if err != nil || !present {
+				return false, err
 			}
 			return holdsInPlace(f, args)
 		}
 		ts = f.args
 	}
-	args, err := ev.values(ts, s)
-	if errors.Is(err, errMissing) {
-		return false, nil
-	}
-	if err != nil {
+	args, present, err := ev.appendValues(make([]*value.Value, 0, len(ts)), ts, s)
+	if err != nil || !present {
 		return false, err
 	}
 	if a, ok := f.(*atom); ok {
