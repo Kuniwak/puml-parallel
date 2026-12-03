@@ -4,9 +4,9 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 func TestRewriteClauseSpellsOnlyAClauseToRewrite(t *testing.T) {
@@ -29,7 +29,7 @@ func TestRewriteClauseSpellsOnlyAClauseToRewrite(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			f, err := clause.ParseStep2(tt.text)
+			f, err := step2test.Clause(tt.text)
 			if err != nil {
 				t.Fatal(err)
 			}

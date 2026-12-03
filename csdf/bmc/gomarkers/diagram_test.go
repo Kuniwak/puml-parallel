@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -136,7 +137,7 @@ func TestADiagramHoldingNoMarkerIsGivenBackAsItIs(t *testing.T) {
 func withAtom(t *testing.T, text, language string) []byte {
 	t.Helper()
 	d := diagramOf(t, read(t, "../../../examples/bmc/printer_retry_go/printer_retry_go.json"))
-	f, err := clause.ParseStep2(text)
+	f, err := step2test.Clause(text)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +165,7 @@ func TestAMarkerIsReadAsTheBuiltinOfItsConstruct(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := clause.ParseStep2("@eq(用紙', 4)")
+	want, err := step2test.Clause("@eq(用紙', 4)")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -269,7 +269,7 @@ func spelledOf(text string, lines ...string) animation.Spelled {
 
 func clauseOf(t *testing.T, text string) clause.And {
 	t.Helper()
-	c, err := clause.ParseStep2(text)
+	c, err := step2test.Clause(text)
 	if err != nil {
 		t.Fatalf("clause.Parse(%q) error = %v", text, err)
 	}

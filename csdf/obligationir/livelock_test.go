@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
@@ -62,7 +61,7 @@ func TestBuildLivelockFreeTellsAReachableTauCycle(t *testing.T) {
 
 func TestBuildLivelockFreeRefusesAStartPostReadingBeforeTheStart(t *testing.T) {
 	// Setup
-	post, err := clause.ParseStep2("$n = 0")
+	post, err := step2test.Clause("$n = 0")
 	if err != nil {
 		t.Fatal(err)
 	}

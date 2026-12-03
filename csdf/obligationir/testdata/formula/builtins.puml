@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE go 1
 ' An instance moving between two states of its local diagram, and a map
 ' updated by a received key, each tau, so the obligation reads every lemma:
 ' of csdf_at at two states, of csdf_update and of csdf_frame of no key and
@@ -6,9 +7,9 @@
 state "s" as s
 s : t ; t
 s : m ; m
-[*] --> s : @at(t', A) ∧ @empty(m')
-s --> s : tau ; @at(t, A) ; @at(t', B) ∧ @frame(m', m)
-s --> s : tau ; @at(t, B) ; @at(t', A) ∧ @exists(k : 鍵) (@update(m', m, k, t))
-s --> s : tau ; @at(t, B) ; @at(t', B) ∧ @exists(k : 鍵) (@frame(m', m, k) ∧ @notin(k, m'))
-s --> s : tau ; @at(t, A, B) ; @at(t', A) ∧ @frame(m', m)
+[*] --> s : csdfbuiltin.At($t', "A") ∧ csdfbuiltin.Empty($m')
+s --> s : tau ; csdfbuiltin.At($t, "A") ; csdfbuiltin.At($t', "B") ∧ csdfbuiltin.Frame($m', $m)
+s --> s : tau ; csdfbuiltin.At($t, "B") ; csdfbuiltin.At($t', "A") ∧ csdfbuiltin.Exists("鍵", $k, csdfbuiltin.Update($m', $m, $k, $t))
+s --> s : tau ; csdfbuiltin.At($t, "B") ; csdfbuiltin.At($t', "B") ∧ csdfbuiltin.Exists("鍵", $k, csdfbuiltin.Frame($m', $m, $k) && csdfbuiltin.Notin($k, $m'))
+s --> s : tau ; csdfbuiltin.At($t, "A", "B") ; csdfbuiltin.At($t', "A") ∧ csdfbuiltin.Frame($m', $m)
 @enduml

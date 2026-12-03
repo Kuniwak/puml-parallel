@@ -1,4 +1,5 @@
 @startuml TICKETS
+' CSDF-LANGUAGE python 1
 ' A family whose instances move one way and independently, beside a memo
 ' nothing reads: partial-order reduction takes one ticket at a time, and the
 ' cone of influence leaves out the memo.
@@ -12,7 +13,7 @@ state "open" as open {
 }
 
 [*] --> open : $memo' == 0
-open --> open : NOTE?n ; ; @eq(memo', n) ∧ @eq(tickets', tickets)
+open --> open : NOTE?n ; ; csdfbuiltin.eq($memo', $n) ∧ csdfbuiltin.eq($tickets', $tickets)
 note as ticketsChannels
   channel NOTE : Small
 end note

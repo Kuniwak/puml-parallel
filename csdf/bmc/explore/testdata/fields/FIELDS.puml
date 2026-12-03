@@ -1,4 +1,5 @@
 @startuml FIELDS
+' CSDF-LANGUAGE python 1
 ' The fields of events taking their values as csdfbmc gives them: bound
 ' by an equality of the guard, whole or by parts, drawn from the keys of
 ' a map or from its entries, or ranging, a record part by part.
@@ -9,18 +10,18 @@ s : m ; Table
 s : mr ; RecTable
 s : last ; any
 
-[*] --> s : @eq(n', 0) ∧ $m' == START ∧ $mr' == RSTART ∧ $last' == 0
+[*] --> s : csdfbuiltin.eq($n', 0) ∧ $m' == START ∧ $mr' == RSTART ∧ $last' == 0
 
-s --> s : whole?x ; @eq(x, n) ; $n' == ($n + 1) % 3 ∧ @eq(m', m) ∧ @eq(mr', mr) ∧ @eq(last', x)
-s --> s : part?r ; @eq(r.a, n) ∧ ${r.b} == 'y' ; $n' == ($n + 1) % 3 ∧ @eq(m', m) ∧ @eq(mr', mr) ∧ @eq(last', r)
-s --> s : lazy?q ; @eq(q.a, n) ; $n' == ($n + 2) % 3 ∧ @eq(m', m) ∧ @eq(mr', mr) ∧ @eq(last', q)
-s --> s : drawn?k ; @in(k, m) ; $n' == ($n + 1) % 3 ∧ @eq(m', m) ∧ @eq(mr', mr) ∧ @eq(last', k)
-s --> s : keyed?p ; ${mr[p]} > $n ; $n' == ($n + 2) % 3 ∧ @eq(m', m) ∧ @eq(mr', mr) ∧ @eq(last', p)
-s --> s : witnessed?x ; @exists(j : Key) (@in(j, m) ∧ @eq(x, m[j].a)) ; $n' == ($n + 1) % 3 ∧ @eq(m', m) ∧ @eq(mr', mr) ∧ @eq(last', x)
-s --> s : early?r ; ${r.a} > $n ∧ ${r.b} == 'x' ; $n' == ($n + 2) % 3 ∧ @eq(m', m) ∧ @eq(mr', mr) ∧ @eq(last', r)
-s --> s : two?x?y ; @eq(y, x) ∧ $x != $n ; $n' == $y ∧ @eq(m', m) ∧ @eq(mr', mr) ∧ @eq(last', x)
-s --> s : later?x ; $x > 0 ∧ @eq(x, n) ; $n' == ($n + 2) % 3 ∧ @eq(m', m) ∧ @eq(mr', mr) ∧ @eq(last', x)
-s --> s : beyond?x ; @eq(x, last) ; $n' == 0 ∧ @eq(m', m) ∧ @eq(mr', mr) ∧ @eq(last', x)
+s --> s : whole?x ; csdfbuiltin.eq($x, $n) ; $n' == ($n + 1) % 3 ∧ csdfbuiltin.eq($m', $m) ∧ csdfbuiltin.eq($mr', $mr) ∧ csdfbuiltin.eq($last', $x)
+s --> s : part?r ; csdfbuiltin.eq(${r.a}, $n) ∧ ${r.b} == 'y' ; $n' == ($n + 1) % 3 ∧ csdfbuiltin.eq($m', $m) ∧ csdfbuiltin.eq($mr', $mr) ∧ csdfbuiltin.eq($last', $r)
+s --> s : lazy?q ; csdfbuiltin.eq(${q.a}, $n) ; $n' == ($n + 2) % 3 ∧ csdfbuiltin.eq($m', $m) ∧ csdfbuiltin.eq($mr', $mr) ∧ csdfbuiltin.eq($last', $q)
+s --> s : drawn?k ; csdfbuiltin.in_($k, $m) ; $n' == ($n + 1) % 3 ∧ csdfbuiltin.eq($m', $m) ∧ csdfbuiltin.eq($mr', $mr) ∧ csdfbuiltin.eq($last', $k)
+s --> s : keyed?p ; ${mr[p]} > $n ; $n' == ($n + 2) % 3 ∧ csdfbuiltin.eq($m', $m) ∧ csdfbuiltin.eq($mr', $mr) ∧ csdfbuiltin.eq($last', $p)
+s --> s : witnessed?x ; csdfbuiltin.exists("Key", $j, csdfbuiltin.in_($j, $m) and csdfbuiltin.eq($x, ${m[j].a})) ; $n' == ($n + 1) % 3 ∧ csdfbuiltin.eq($m', $m) ∧ csdfbuiltin.eq($mr', $mr) ∧ csdfbuiltin.eq($last', $x)
+s --> s : early?r ; ${r.a} > $n ∧ ${r.b} == 'x' ; $n' == ($n + 2) % 3 ∧ csdfbuiltin.eq($m', $m) ∧ csdfbuiltin.eq($mr', $mr) ∧ csdfbuiltin.eq($last', $r)
+s --> s : two?x?y ; csdfbuiltin.eq($y, $x) ∧ $x != $n ; $n' == $y ∧ csdfbuiltin.eq($m', $m) ∧ csdfbuiltin.eq($mr', $mr) ∧ csdfbuiltin.eq($last', $x)
+s --> s : later?x ; $x > 0 ∧ csdfbuiltin.eq($x, $n) ; $n' == ($n + 2) % 3 ∧ csdfbuiltin.eq($m', $m) ∧ csdfbuiltin.eq($mr', $mr) ∧ csdfbuiltin.eq($last', $x)
+s --> s : beyond?x ; csdfbuiltin.eq($x, $last) ; $n' == 0 ∧ csdfbuiltin.eq($m', $m) ∧ csdfbuiltin.eq($mr', $mr) ∧ csdfbuiltin.eq($last', $x)
 
 note as channels
   channel whole : Small

@@ -40,11 +40,11 @@ func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
 
 	testCases := map[string]testCase{
 		"traces, as JSON": {
-			Args: []string{"-m", "t", formula("counter_go.puml"), formula("countdown.puml")},
+			Args: []string{"-m", "t", formula("counter.puml"), formula("countdown.puml")},
 			Want: "refinement/counter_countdown.t.json",
 		},
 		"stable failures, for Isabelle": {
-			Args: []string{"-m", "f", "-target", "isabelle", formula("counter_go.puml"), formula("counter_go.puml")},
+			Args: []string{"-m", "f", "-target", "isabelle", formula("counter.puml"), formula("counter.puml")},
 			Want: "refinement/counter_counter.f.thy",
 		},
 		"failures-divergences, for Lean, the impl from standard input": {
@@ -136,7 +136,7 @@ func TestNewMainFuncRefusesAChannelOfTwoArities(t *testing.T) {
 	impl := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : inc\n@enduml\n"
 
 	// Execute
-	exitStatus, spy := run(impl, []string{"-m", "t", formula("counter_go.puml"), "-"})
+	exitStatus, spy := run(impl, []string{"-m", "t", formula("counter.puml"), "-"})
 
 	// Assert
 	if exitStatus == 0 || !strings.Contains(spy.Stderr.String(), "the channel inc has") {
@@ -146,7 +146,7 @@ func TestNewMainFuncRefusesAChannelOfTwoArities(t *testing.T) {
 
 // plain is each diagram of the formula test data written with the markers
 // of the glue of its atoms' language.
-var plain = map[string]string{"builtins": "builtins_go.puml", "map": "map_ja.puml", "literals": "literals_python.puml"}
+var plain = map[string]string{"builtins": "builtins.puml", "map": "map_ja.puml", "literals": "literals_python.puml"}
 
 // glueOf are the arguments naming the glue the plain diagrams of names read
 // through, none for the Go glue's; at most one language other than go.

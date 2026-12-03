@@ -1,12 +1,13 @@
 @startuml
+' CSDF-LANGUAGE go 1
 ' A counter that receives a number and sends its total, with a tau that
 ' resets it nondeterministically to some value of its type.
 state "s" as s
 s : n ; n
 [*] --> s : $n' = 0
 s --> s : inc?k ; $k > 0 ; $n' = $n + $k
-s --> s : show!n ; ; @eq(n', n)
-s --> s : tau ; ; @exists(m : n) (@eq(n', m))
+s --> s : show!n ; ; csdfbuiltin.Eq($n', $n)
+s --> s : tau ; ; csdfbuiltin.Exists("n", $m, csdfbuiltin.Eq($n', $m))
 note as channels
   channel inc : k
   channel show : n

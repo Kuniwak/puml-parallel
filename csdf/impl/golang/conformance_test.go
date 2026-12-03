@@ -194,7 +194,7 @@ func TestTheTracesOfTheProgramOfATreeAreTracesOfItsComposition(t *testing.T) {
 func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testing.T) {
 	// Setup: the specification, as csdf/core means the diagram.
 	includes := map[string]string{"MEMBER.puml": member}
-	parsed, err := csdf.ParseStep2("", library)
+	parsed, err := step2test.Diagram("", library)
 	if err != nil {
 		t.Fatal(err)
 	}

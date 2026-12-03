@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 func parsed(t *testing.T, source string) clause.And {
@@ -17,7 +18,7 @@ func parsed(t *testing.T, source string) clause.And {
 	if source == "" {
 		return clause.And{}
 	}
-	f, err := clause.ParseStep2(source)
+	f, err := step2test.Clause(source)
 	if err != nil {
 		t.Fatal(err)
 	}

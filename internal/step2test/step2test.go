@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
@@ -66,3 +67,10 @@ func Load(path string, lift coreio.Lift) (*core.Diagram, error) {
 	}
 	return coreio.Lower(tree, lift)
 }
+
+// Clause is the formula of text written in the grammar of step 2.
+func Clause(text string) (clause.And, error) { return clause.ParseStep2(text) }
+
+// Diagram is the syntax tree of source written in the grammar of step 2,
+// read from path.
+func Diagram(path, source string) (*csdf.SyntaxTree, error) { return csdf.ParseStep2(path, source) }

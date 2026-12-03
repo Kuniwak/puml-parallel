@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
@@ -31,7 +32,7 @@ var backEnds = map[target.Name]string{
 
 func load(t *testing.T, name string) *core.Diagram {
 	t.Helper()
-	d, err := step2test.Load(filepath.Join(dir, name+".puml"), coreio.NoLift)
+	d, err := step2test.Load(filepath.Join(dir, name+".puml"), gomarkers.LiftRecorded(coreio.NoLift))
 	if err != nil {
 		t.Fatal(err)
 	}

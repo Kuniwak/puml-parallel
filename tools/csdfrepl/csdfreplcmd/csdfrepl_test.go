@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -22,7 +23,7 @@ var updateGolden = flag.Bool("update", false, "update golden files")
 
 func mustClause(t *testing.T, text string) clause.And {
 	t.Helper()
-	c, err := clause.ParseStep2(text)
+	c, err := step2test.Clause(text)
 	if err != nil {
 		t.Fatal(err)
 	}

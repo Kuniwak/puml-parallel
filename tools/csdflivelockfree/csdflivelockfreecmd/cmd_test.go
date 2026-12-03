@@ -136,8 +136,8 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	ja := []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
 	python := []string{"-evaluator-module", "csdfbmc.python_glue"}
 	testCases := map[string]testCase{
-		"builtins in Isabelle": {Prover: "isabelle", Plain: formula("builtins_go.puml"), Marked: filepath.Join("testdata", "prover", "builtins_isabelle.puml")},
-		"builtins in Lean":     {Prover: "lean", Plain: formula("builtins_go.puml"), Marked: filepath.Join("testdata", "prover", "builtins_lean.puml")},
+		"builtins in Isabelle": {Prover: "isabelle", Plain: formula("builtins.puml"), Marked: filepath.Join("testdata", "prover", "builtins_isabelle.puml")},
+		"builtins in Lean":     {Prover: "lean", Plain: formula("builtins.puml"), Marked: filepath.Join("testdata", "prover", "builtins_lean.puml")},
 		"map in Isabelle":      {Prover: "isabelle", Plain: formula("map_ja.puml"), Glue: ja, Marked: filepath.Join("testdata", "prover", "map_isabelle.puml")},
 		"map in Lean":          {Prover: "lean", Plain: formula("map_ja.puml"), Glue: ja, Marked: filepath.Join("testdata", "prover", "map_lean.puml")},
 		"literals in Isabelle": {Prover: "isabelle", Plain: formula("literals_python.puml"), Glue: python, Marked: filepath.Join("testdata", "prover", "literals_isabelle.puml")},
