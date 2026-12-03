@@ -25,9 +25,7 @@ through the glue -prover or -prover-module names. Not yet:
 - the sample test of a glue's evaluation of a marker (Soundness);
 - csdfbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
-  it refuses with exit 2;
-- `-evaluator-go` in csdflint, so `-rewrite` spells the Go glue's markers
-  only through a glue of the protocol.
+  it refuses with exit 2.
 
 The composing tools take a glue as csdflint does, by `-evaluator CMD` or
 `-evaluator-module MODULE` (with `-python`), and the Go glue's table by

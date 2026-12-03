@@ -25,6 +25,9 @@ type Options struct {
 	// nothing is asked of the atoms.
 	Evaluator       string
 	EvaluatorModule string
+	// Go is whether -rewrite spells the Go glue's markers, its table
+	// in-process.
+	Go bool
 	Python          string
 	Inputs          []tools.FileInput
 }
@@ -41,6 +44,8 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
 		var rewrite bool
 		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its @ builtins, @exists and \\@ escapes spelled through the glue -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
+		var evaluatorGo bool
+		flags.BoolVar(&evaluatorGo, "evaluator-go", false, "with -rewrite, spell the Go glue's markers (docs/GO_GLUE.md), its table in-process")
 		var evaluator, evaluatorModule, python string
 		flags.StringVar(&evaluator, "evaluator", "", "the command line of a glue of the evaluator protocol, asked whether it reads each atom (rule atom-not-in-language)")
 		flags.StringVar(&evaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of a glue asked whether it reads each atom, as csdfbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
@@ -69,7 +74,7 @@ wrong. The severities are:
   STYLE_PROBLEM  about how the source is written, not about what it means.
 
 Given -rewrite, csdflint instead prints its one input with every @ builtin,
-@exists and \@ escape spelled through the glue -evaluator or
+@exists and \@ escape spelled through the glue -evaluator-go, -evaluator or
 -evaluator-module names: the builtins and ∃ as the glue's markers, an @
 escaped only where it starts a conjunct, with the line ' CSDF-LANGUAGE of the
 glue added after @startuml. A diagram recording a marker version the glue
@@ -97,6 +102,7 @@ Examples:
   $ csdflint -evaluator-module "csdfbmc.python_glue defs.py" path/to/file.puml
   $ csdflint -list-rules
   $ csdflint -rewrite -evaluator-module csdfbmc.python_glue path/to/file.puml
+  $ csdflint -rewrite -evaluator-go path/to/file.puml
 `)
 		}
 
@@ -125,6 +131,10 @@ Examples:
 		}
 
 		switch {
+		case evaluatorGo && (evaluator != "" || evaluatorModule != ""):
+			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: give one of -evaluator-go, -evaluator and -evaluator-module")
+		case evaluatorGo && !rewrite:
+			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -evaluator-go spells markers for -rewrite only")
 		case evaluator != "" && evaluatorModule != "":
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: give -evaluator or -evaluator-module, not both")
 		case python != "" && evaluatorModule == "":
@@ -138,6 +148,6 @@ Examples:
 		if rewrite && len(inputs) != 1 {
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -rewrite takes one input")
 		}
-		return &Options{Common: commonOpts, Rewrite: rewrite, Evaluator: evaluator, EvaluatorModule: evaluatorModule, Python: python, Inputs: inputs}, nil
+		return &Options{Common: commonOpts, Rewrite: rewrite, Go: evaluatorGo, Evaluator: evaluator, EvaluatorModule: evaluatorModule, Python: python, Inputs: inputs}, nil
 	}
 }
