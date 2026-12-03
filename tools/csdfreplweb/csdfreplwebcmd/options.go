@@ -52,6 +52,9 @@ type Options struct {
 	// for people, which the page shows in place of the diagram's own, by
 	// the language -prose gives each in; none shows the diagram's own.
 	Prose map[string]string
+	// ProseGlues are the glues the prose versions are lifted through, by
+	// language.
+	ProseGlues tools.ProseGlues
 	// Language is the language the page shows its words in, en or ja.
 	Language string
 }
@@ -125,8 +128,9 @@ order; csdfreplweb refuses it, naming the first difference, otherwise.
 Give -prose once per language, as LANG=FILE with LANG en or ja, as in
 -prose en=diagram_en.puml -prose ja=diagram_ja.puml: the page shows the
 version in the language it is shown in, else the English one, else the
-other. A version recording a natural-language glue's language is lifted
-through that glue, csdfbmc.nl_glue LANG, which needs python3.
+other. A version recording a language other than go is lifted through the
+glue -prose-evaluator or -prose-evaluator-module names for its LANG, such
+as -prose-evaluator-module "en=csdfbmc.nl_glue en", which runs python3.
 
 The page carries the exploration engine compiled to WebAssembly. A
 release binary embeds it. Otherwise csdfreplweb builds it with the go
@@ -167,6 +171,8 @@ Examples:
 		shapes := flags.String("shapes", "", "JSON file csdfbmc shapes prints of the diagram, whose shapes of the types the page shows by the inputs")
 		lang := flags.String("lang", "en", "the language the page shows its words in: en or ja")
 		prose := proseFiles{}
+		proseGlues := tools.ProseGlues{}
+		tools.DeclareProseGlueOptions(flags, proseGlues)
 		flags.Var(prose, "prose", "LANG=FILE: another version of the diagram, the same but for its clauses, written in LANG (en or ja), whose guards and posts the page shows in place of the diagram's; repeat it for each language")
 		var goGlue GoGlueOptions
 		flags.StringVar(&goGlue.Defs, "go-defs", "", "with -go-module, the directory of the definitions of the Go glue (package defs), as csdfbmc go takes <defs-dir>: the page suggests values with the Go glue compiled to WebAssembly")
@@ -217,7 +223,7 @@ Examples:
 		if _, ok := animation.PhrasesOf(*lang); !ok {
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
 		}
-		return &Options{Common: commonOpts, File: flags.Arg(0), PumlExec: argv, Renderer: *renderer, Engine: *engine, Checker: checker, GoGlue: glue, Pyodide: *pyodide, Shapes: *shapes, Prose: prose, Language: *lang}, nil
+		return &Options{Common: commonOpts, File: flags.Arg(0), PumlExec: argv, Renderer: *renderer, Engine: *engine, Checker: checker, GoGlue: glue, Pyodide: *pyodide, Shapes: *shapes, Prose: prose, ProseGlues: proseGlues, Language: *lang}, nil
 	}
 }
 

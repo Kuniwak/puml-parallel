@@ -476,8 +476,9 @@ as its reads, nothing determined.
   carries the clauses lifted, in the order the reading asks for them, with
   which the browser reads the diagram, so the browser needs no glue to
   lift. A prose version given by `-prose LANG=FILE` is
-  lifted through the natural-language glue of LANG (`csdfbmc.nl_glue
-  LANG`), which needs python3, so that its constructs are shown as such. A diagram recording no language holds no
+  lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
+  names for LANG, such as `csdfbmc.nl_glue LANG`, so that its constructs
+  are shown as such. No tool chooses a glue of its own. A diagram recording no language holds no
   marker and is read as written. csdflivelockfree and csdfrefinement lift
   a prover's language through `-prover` or `-prover-module` as well.
 - **csdfpromote `-template`** glosses the constructs of the tree it builds

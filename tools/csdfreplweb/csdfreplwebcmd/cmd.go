@@ -123,7 +123,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return err
 		}
-		prose, err := ProseOf(opts.Prose, d, inout)
+		prose, err := ProseOf(opts.Prose, opts.ProseGlues, d, inout)
 		if err != nil {
 			return err
 		}
@@ -133,11 +133,10 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 }
 
 // ProseOf is replweb.ProseOfFiles of the files prose names, each lifted
-// through the natural-language glue of its language, csdfbmc.nl_glue LANG,
-// started by inout.
-func ProseOf(prose map[string]string, d *core.Diagram, inout *cli.ProcInout) (map[string]*replweb.Prose, error) {
+// through the glue glues names for its language, started by inout.
+func ProseOf(prose map[string]string, glues tools.ProseGlues, d *core.Diagram, inout *cli.ProcInout) (map[string]*replweb.Prose, error) {
 	return replweb.ProseOfFiles(prose, d, func(lang string, read func(core.Lift) error) error {
-		return tools.WithLift(csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.nl_glue " + lang}, inout, read)
+		return tools.WithLift(glues[lang], inout, read)
 	})
 }
 

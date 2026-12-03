@@ -12,7 +12,7 @@ test.afterEach(closeAll);
 const BLANK = `printf '<svg xmlns="http://www.w3.org/2000/svg"></svg>'`;
 
 for (const lang of ["ja", "en"]) test("every step of the tutorial of the repository in " + lang + " can be shown", async () => {
-  const w = open(tutorialOf("docs/tutorial/" + lang + "/scenario.json", BLANK, ["-lang", lang]));
+  const w = open(tutorialOf("docs/tutorial/" + lang + "/scenario.json", BLANK, ["-lang", lang, "-evaluator-module", "csdfbmc.python_glue"]));
   const doc = w.document;
   const stage = doc.querySelector("[data-part=tutorial-stage]");
   await waitFor(() => stage.dataset.shown === "0", "the first step", { window: w, timeout: 20000 });

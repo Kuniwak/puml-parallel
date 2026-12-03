@@ -27,7 +27,7 @@ export PATH
 # DIAGRAM, its promotion expanded, and the TYPES of the checks CHECKS say of
 # the values of its types.
 shapes() {
-  "$bin/csdfparse" "$2" | "$bin/csdfinclude" | "$bin/csdfpromote" -format json > "$bin/diagram.json"
+  "$bin/csdfparse" "$2" | "$bin/csdfinclude" | "$bin/csdfpromote" -evaluator-module csdfbmc.python_glue -format json > "$bin/diagram.json"
   "$bin/csdfbmc" shapes "$bin/diagram.json" "$1" > "$bin/shapes.json"
 }
 
@@ -37,7 +37,7 @@ shapes() {
 # Japanese, over the formal ones.
 checked() {
   shapes "$4" "$3"
-  "$bin/csdfreplweb" -renderer csdfsvg -lang "$2" ${5:+-prose "ja=$5"} -shapes "$bin/shapes.json" -checks "$4" -evaluator-module "csdfbmc.python_glue $4" "$3" > "$site/$1.html"
+  "$bin/csdfreplweb" -renderer csdfsvg -lang "$2" ${5:+-prose "ja=$5" -prose-evaluator-module "ja=csdfbmc.nl_glue ja"} -shapes "$bin/shapes.json" -checks "$4" -evaluator-module "csdfbmc.python_glue $4" "$3" > "$site/$1.html"
 }
 
 # twin PAGE LANG PROSE FORMAL DEFS writes PAGE.html, in LANG, of the diagram
@@ -47,7 +47,7 @@ checked() {
 twin() {
   "$bin/csdfdecorate" -lang "$2" "$3" | "$bin/csdflayout" -base "$(dirname "$3")" | "$bin/csdfsvg" > "$bin/drawing.svg"
   shapes "$5" "$4"
-  "$bin/csdfreplweb" -lang "$2" -puml-exec "cat $bin/drawing.svg" -prose "$2=$3" \
+  "$bin/csdfreplweb" -lang "$2" -puml-exec "cat $bin/drawing.svg" -prose "$2=$3" -prose-evaluator-module "$2=csdfbmc.nl_glue $2" \
     -shapes "$bin/shapes.json" -checks "$5" -evaluator-module "csdfbmc.python_glue $5" \
     "$4" > "$site/$1.html"
 }
@@ -56,7 +56,7 @@ twin() {
 # $site/LANG/index.html.
 tutorial() {
   mkdir -p "$site/$1"
-  "$bin/csdftutor" -lang "$1" -puml-exec "sh $PWD/docs/tutorial/render.sh $1" \
+  "$bin/csdftutor" -lang "$1" -evaluator-module csdfbmc.python_glue -prose-evaluator-module "$1=csdfbmc.nl_glue $1" -puml-exec "sh $PWD/docs/tutorial/render.sh $1" \
     "docs/tutorial/$1/scenario.json" > "$site/$1/index.html"
 }
 

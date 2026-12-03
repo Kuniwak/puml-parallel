@@ -7,7 +7,7 @@ events and their clauses are written in it, and so its own scenario, whose
 actions name them. `csdftutor -help` gives the format of a scenario.
 
 ```console
-$ csdftutor -lang ja -puml-exec "sh $PWD/docs/tutorial/render.sh ja" docs/tutorial/ja/scenario.json > tutorial.html
+$ csdftutor -lang ja -evaluator-module csdfbmc.python_glue -puml-exec "sh $PWD/docs/tutorial/render.sh ja" docs/tutorial/ja/scenario.json > tutorial.html
 ```
 
 In each language:

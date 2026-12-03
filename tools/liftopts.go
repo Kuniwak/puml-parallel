@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
@@ -82,4 +83,30 @@ func ReadBytesLifted(g csdfbmc.GlueCommand, inout *cli.ProcInout, raw []byte) (*
 		return err
 	})
 	return d, err
+}
+
+// ProseGlues are the glues lifting the markers of the prose versions of a
+// diagram, by the language of each.
+type ProseGlues map[string]csdfbmc.GlueCommand
+
+// DeclareProseGlueOptions declares -prose-evaluator and
+// -prose-evaluator-module on flags, each LANG=GLUE and repeatable, naming
+// in g the glue the prose version in LANG is lifted through.
+func DeclareProseGlueOptions(flags *flag.FlagSet, g ProseGlues) {
+	set := func(word string, put func(*csdfbmc.GlueCommand, string)) error {
+		lang, glue, ok := strings.Cut(word, "=")
+		if !ok || lang == "" || glue == "" {
+			return fmt.Errorf("want LANG=GLUE, got %q", word)
+		}
+		c := g[lang]
+		put(&c, glue)
+		g[lang] = c
+		return nil
+	}
+	flags.Func("prose-evaluator", "LANG=CMD: the command line of the glue the prose version in LANG is lifted through (repeatable)", func(w string) error {
+		return set(w, func(c *csdfbmc.GlueCommand, v string) { c.Evaluator = v })
+	})
+	flags.Func("prose-evaluator-module", "LANG=MODULE: the Python module (and its arguments) of the glue the prose version in LANG is lifted through, such as \"en=csdfbmc.nl_glue en\" (repeatable)", func(w string) error {
+		return set(w, func(c *csdfbmc.GlueCommand, v string) { c.EvaluatorModule = v })
+	})
 }
