@@ -69,7 +69,7 @@ func declarationLine(tree *SyntaxTree) int {
 // RepresentationsRefusal is the refusal of a diagram declaring
 // representations, at line, by a reader of one representation.
 func RepresentationsRefusal(line int) error {
-	return &ParseError{Line: line, err: fmt.Errorf("the diagram declares representations at line %d (' %s); print one by csdfswitch -representation NAME", line, representationsMarker)}
+	return &ParseError{Line: line, err: fmt.Errorf("csdf.Parse: the diagram declares representations at line %d (' %s); print one by csdfswitch -representation NAME", line, representationsMarker)}
 }
 
 // CheckOneRepresentation refuses tree when it declares representations, a
@@ -94,7 +94,7 @@ func CheckOneRepresentation(tree *SyntaxTree) error {
 
 func oneSegment(line int, segments []SegmentSyntax) error {
 	if len(segments) > 1 {
-		return &ParseError{Line: line, err: fmt.Errorf("line %d: the label holds %d segments, and the diagram declares no representations (' %s)", line, len(segments), representationsMarker)}
+		return &ParseError{Line: line, err: fmt.Errorf("csdf.CheckOneRepresentation: the label at line %d holds %d segments, and the diagram declares no representations (' %s)", line, len(segments), representationsMarker)}
 	}
 	return nil
 }
@@ -195,18 +195,18 @@ func checkRepresentations(tree *SyntaxTree) error {
 		switch e := e.(type) {
 		case *PostModeSyntax:
 			if at, ok := modeLines[e.Representation]; ok {
-				return &ParseError{Line: e.Line, err: fmt.Errorf("the CSDF-POST-MODE at line %d: the representation %s records its post mode at line %d already", e.Line, e.Representation, at)}
+				return &ParseError{Line: e.Line, err: fmt.Errorf("csdf.ParseRepresentations: the CSDF-POST-MODE at line %d: the representation %s records its post mode at line %d already", e.Line, e.Representation, at)}
 			}
 			modes[e.Representation], modeLines[e.Representation] = e.Mode, e.Line
 		case *LanguageSyntax:
 			if at, ok := languages[e.Representation]; ok {
-				return &ParseError{Line: e.Line, err: fmt.Errorf("the CSDF-LANGUAGE at line %d: the representation %s records its language at line %d already", e.Line, e.Representation, at)}
+				return &ParseError{Line: e.Line, err: fmt.Errorf("csdf.ParseRepresentations: the CSDF-LANGUAGE at line %d: the representation %s records its language at line %d already", e.Line, e.Representation, at)}
 			}
 			languages[e.Representation] = e.Line
 		case *InputsSyntax:
 			key := [2]string{e.Representation, e.Channel}
 			if at, ok := inputs[key]; ok {
-				return &ParseError{Line: e.Line, err: fmt.Errorf("the CSDF-INPUTS of %s at line %d: the channel %s has one in the representation %s at line %d already", e.Channel, e.Line, e.Channel, e.Representation, at)}
+				return &ParseError{Line: e.Line, err: fmt.Errorf("csdf.ParseRepresentations: the CSDF-INPUTS of %s at line %d: the channel %s has one in the representation %s at line %d already", e.Channel, e.Line, e.Channel, e.Representation, at)}
 			}
 			inputs[key] = e.Line
 		}
@@ -252,7 +252,7 @@ func checkConjuncts(edge string, line int, names []string, modes map[string]stri
 }
 
 func unlikeConjuncts(edge string, line int, which, a string, n int, b string, m int) error {
-	return &ParseError{Line: line, err: fmt.Errorf("line %d: the edge %s: the %s has %d conjuncts in %s and %d in %s", line, edge, which, n, a, m, b)}
+	return &ParseError{Line: line, err: fmt.Errorf("csdf.ParseRepresentations: the edge %s at line %d: the %s has %d conjuncts in %s and %d in %s", edge, line, which, n, a, m, b)}
 }
 
 // conjunctCount is how many conjuncts c has; ok is false when c is not

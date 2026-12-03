@@ -39,11 +39,11 @@ type rewrite struct {
 func project(tree *SyntaxTree, lines []string, name string) ([]rewrite, error) {
 	names := Representations(tree)
 	if names == nil {
-		return nil, fmt.Errorf("the diagram declares no representations; it is in one already")
+		return nil, fmt.Errorf("csdf.Switch: the diagram declares no representations; it is in one already")
 	}
 	index := slices.Index(names, name)
 	if index < 0 {
-		return nil, fmt.Errorf("the diagram declares no representation %s (%s)", name, strings.Join(names, ", "))
+		return nil, fmt.Errorf("csdf.Switch: the diagram declares no representation %s (%s)", name, strings.Join(names, ", "))
 	}
 	var out []rewrite
 	err := Walk(tree.Body, func(e Element) error {

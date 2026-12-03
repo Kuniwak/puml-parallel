@@ -95,7 +95,10 @@ segments than the diagram declares representations. A label may leave out
 its last segments, not one before a segment it writes: the
 representations it leaves out are missing on that edge. An edge with no
 guard and no post in any representation writes no separator; an edge
-*has clauses* when one of its segments holds a guard or a post.
+*has clauses* when one of its segments holds a guard or a post. The first
+segment of an edge may write its event alone, as `s --> t : e \n ; g`
+does: the first representation has no clause on that edge, and the others
+have theirs.
 
 
 ### Conjuncts
@@ -108,7 +111,10 @@ the representations whose post mode is `predicate`; a post of a
 representation whose post mode is `next-state-func` is one function, whose
 conjuncts are not the clause's. The position, not the text, keys a
 conjunct, so rewording one representation keeps the others its own. A
-segment left out is missing, not empty, and is not counted.
+segment left out, or a clause written empty, is not counted. A clause an
+author writes empty, as `e ; ;` or the start edge's `: \n post` does, is
+written: it holds in that representation, and `csdfswitch` prints it, not
+refuses it; a segment left out is missing.
 
 
 ### Directives of one representation

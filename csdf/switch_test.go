@@ -104,6 +104,7 @@ func TestSwitchRefuses(t *testing.T) {
 // Each representation of the example of representations is a diagram the
 // tools read.
 func TestSwitchPrintsEachRepresentationOfTheExampleAsADiagram(t *testing.T) {
+	// Setup
 	src, err := os.ReadFile("../examples/representations/counter.puml")
 	if err != nil {
 		t.Fatal(err)
@@ -147,5 +148,22 @@ func TestSwitchBlanksTheLinesALabelContinuesOnto(t *testing.T) {
 				t.Errorf("the output does not parse: %v", err)
 			}
 		})
+	}
+}
+
+func TestSwitchPrintsAClauseWrittenEmpty(t *testing.T) {
+	// Setup
+	source := "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n[*] --> s : \\n n0\ns --> s : e ; ; \\n ; g ; p\ns --> s : f \\n ; g\n@enduml\n"
+	want := "@startuml\n\nstate \"S\" as s\n[*] --> s\ns --> s : e ; ;\ns --> s : f\n@enduml\n"
+
+	// Execute
+	got, err := Switch("", source, "ja")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
 	}
 }

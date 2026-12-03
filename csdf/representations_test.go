@@ -108,7 +108,7 @@ func TestParseRepresentationsRefuses(t *testing.T) {
 	}{
 		"a label with more segments than representations": {
 			source:  twoRepresentations + "[*] --> s : a \\n b \\n c\n@enduml\n",
-			wantErr: "line 4: the label holds 3 segments, and the diagram declares 2 representations (ja, python)",
+			wantErr: "the label at line 4 holds 3 segments, and the diagram declares 2 representations (ja, python)",
 		},
 		"a later segment of an edge not starting with ;": {
 			source:  twoRepresentations + "s --> s : e ; a \\n b\n@enduml\n",
@@ -152,11 +152,11 @@ func TestParseRepresentationsRefuses(t *testing.T) {
 		},
 		"guards of unlike conjuncts": {
 			source:  twoRepresentations + "s --> s : e ; a ∧ b \\n ; c\n@enduml\n",
-			wantErr: "line 4: the edge s --> s: the guard has 2 conjuncts in ja and 1 in python",
+			wantErr: "the edge s --> s at line 4: the guard has 2 conjuncts in ja and 1 in python",
 		},
 		"posts of unlike conjuncts": {
 			source:  twoRepresentations + "[*] --> s : a ∧ b \\n c\n@enduml\n",
-			wantErr: "line 4: the edge [*] --> s: the post has 2 conjuncts in ja and 1 in python",
+			wantErr: "the edge [*] --> s at line 4: the post has 2 conjuncts in ja and 1 in python",
 		},
 	}
 	for name, tt := range tests {
@@ -208,7 +208,7 @@ func TestParseRefusesASeparatorInADiagramDeclaringNoRepresentations(t *testing.T
 	_, err := Parse("", "@startuml\nstate \"S\" as s\n[*] --> s : a \\n b\n@enduml\n")
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "line 3: the label holds 2 segments, separated by \\n, and the diagram declares no representations") {
+	if err == nil || !strings.Contains(err.Error(), "the label at line 3 holds 2 segments, separated by \\n, and the diagram declares no representations") {
 		t.Errorf("got %v, want a refusal of the separator", err)
 	}
 }

@@ -63,16 +63,33 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 	}
 }
 
-func TestNewParseOptionsFuncRequiresARepresentation(t *testing.T) {
-	// Setup
-	spy := cli.SpyProcInout()
-	spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n@enduml\n"))
+func TestNewParseOptionsFuncNG(t *testing.T) {
+	testCases := map[string]struct {
+		Args    []string
+		WantErr string
+	}{
+		"no representation (representative value)": {
+			Args:    []string{},
+			WantErr: "-representation is required",
+		},
+		"too many arguments (representative value)": {
+			Args:    []string{"-representation", "ja", "a.puml", "b.puml"},
+			WantErr: "validate arguments failed",
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			spy := cli.SpyProcInout()
+			spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n@enduml\n"))
 
-	// Execute
-	_, err := NewParseOptionsFunc()(nil, spy.New())
+			// Execute
+			_, err := NewParseOptionsFunc()(tc.Args, spy.New())
 
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "-representation is required") {
-		t.Errorf("got %v, want -representation required", err)
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
+				t.Errorf("got %v, want an error containing %q", err, tc.WantErr)
+			}
+		})
 	}
 }

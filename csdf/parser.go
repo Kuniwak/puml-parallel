@@ -510,10 +510,10 @@ func (p *sourceParser) checkSegments(line, n int) error {
 		return nil
 	}
 	if p.representations == nil {
-		return &ParseError{Line: line, err: fmt.Errorf("line %d: the label holds %d segments, separated by %s, and the diagram declares no representations (' %s)", line, n, segmentSeparator, representationsMarker)}
+		return &ParseError{Line: line, err: fmt.Errorf("the label at line %d holds %d segments, separated by %s, and the diagram declares no representations (' %s)", line, n, segmentSeparator, representationsMarker)}
 	}
 	if n > len(p.representations) {
-		return &ParseError{Line: line, err: fmt.Errorf("line %d: the label holds %d segments, and the diagram declares %d representations (%s)", line, n, len(p.representations), strings.Join(p.representations, ", "))}
+		return &ParseError{Line: line, err: fmt.Errorf("the label at line %d holds %d segments, and the diagram declares %d representations (%s)", line, n, len(p.representations), strings.Join(p.representations, ", "))}
 	}
 	return nil
 }
