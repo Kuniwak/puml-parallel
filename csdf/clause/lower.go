@@ -18,8 +18,10 @@ func FormulaOf(s Syntax) (And, error) {
 	return f, nil
 }
 
-// AuthoredFormulaOf is FormulaOf of a clause an author wrote, refusing as
-// ParseAuthored does.
+// AuthoredFormulaOf is FormulaOf of a clause an author wrote, refusing an ∃
+// that binds the name of an enclosing one, which would shadow it. Whether a
+// bound name is apart from the names of the diagram is the diagram's to say
+// (core.BindersApart).
 func AuthoredFormulaOf(s Syntax) (And, error) {
 	f, err := formula(s, true)
 	if err != nil {

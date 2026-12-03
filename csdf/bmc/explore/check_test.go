@@ -17,7 +17,7 @@ func parsed(t *testing.T, source string) clause.And {
 	if source == "" {
 		return clause.And{}
 	}
-	f, err := clause.Parse(source)
+	f, err := clause.ParseStep2(source)
 	if err != nil {
 		t.Fatal(err)
 	}

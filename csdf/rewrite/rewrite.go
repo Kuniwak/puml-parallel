@@ -16,9 +16,9 @@ import (
 )
 
 // Rewrite is source, a diagram as written, with every clause holding the
-// tools' own syntax (csdf.DeprecatedUses) spelled through g
+// tools' own syntax (csdf.Step2Uses) spelled through g
 // (rendering.RewriteClause): its builtins and ∃ as g's markers, its atoms
-// as they read, an @ escaped only where it starts a conjunct. A diagram
+// as they read, every escape \@ written as @. A diagram
 // recording g's language in a marker version among reads, which g lifts,
 // has the clauses holding markers rendered again in the version g renders.
 // The directive ' CSDF-LANGUAGE is added after @startuml, or its version
@@ -48,7 +48,11 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 	}
 	migrating := recorded != nil && recorded.Version != want.Version
 	var edits []edit
+	marks := false
 	for _, w := range csdf.Clauses(tree.Body) {
+		for _, u := range csdf.ClauseStep2Uses(w.Clause) {
+			marks = marks || u.Construct != csdf.EscapedToolPrefix
+		}
 		e, ok, err := clauseEdit(source, g, w, lifted, migrating)
 		if err != nil {
 			return "", &rendering.Error{Err: fmt.Errorf("line %d: %w", w.Clause.Line, err)}
@@ -66,7 +70,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		name := strings.Index(line, recorded.Name) + len(recorded.Name)
 		at := start + name + strings.Index(line[name:], recorded.Version)
 		edits = append(edits, edit{start: at, end: at + len(recorded.Version), text: want.Version})
-	case recorded == nil && len(edits) > 0:
+	case recorded == nil && marks:
 		end := lineEnd(source, offsetOf(source, tree.Line, 1))
 		newline := "\n"
 		if end > 0 && source[end-1] == '\r' {
@@ -99,7 +103,7 @@ func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, recorded 
 	if err != nil {
 		return edit{}, false, err
 	}
-	text, ok, err := rendering.RewriteClause(g, f, role, recorded, len(csdf.ClauseDeprecatedUses(w.Clause)) > 0, migrating)
+	text, ok, err := rendering.RewriteClause(g, f, role, recorded, len(csdf.ClauseStep2Uses(w.Clause)) > 0, migrating)
 	if err != nil || !ok {
 		return edit{}, false, err
 	}

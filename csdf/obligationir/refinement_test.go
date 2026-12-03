@@ -4,17 +4,18 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 )
 
 func mustRefinement(t *testing.T) obligationir.Refinement {
 	t.Helper()
-	spec, err := coreio.Load("testdata/formula/counter.puml", coreio.NoLift)
+	spec, err := step2.Load("testdata/formula/counter.puml", coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
-	impl, err := coreio.Load("testdata/formula/countdown.puml", coreio.NoLift)
+	impl, err := step2.Load("testdata/formula/countdown.puml", coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,11 +68,11 @@ func TestBuildRefinementTakesTheChannelsOfBothSides(t *testing.T) {
 
 func TestRefinementSymbolsAreThoseOfEverythingEitherSideReads(t *testing.T) {
 	// Setup: the impl alone reads an atom, in the guard of an end edge.
-	spec, err := coreio.Read("@startuml\nstate \"a\" as a\n[*] --> a\n@enduml\n")
+	spec, err := step2.Read("@startuml\nstate \"a\" as a\n[*] --> a\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	impl, err := coreio.Read("@startuml\nstate \"a\" as a\n[*] --> a\na --> [*] : 終わってよい\n@enduml\n")
+	impl, err := step2.Read("@startuml\nstate \"a\" as a\n[*] --> a\na --> [*] : 終わってよい\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}

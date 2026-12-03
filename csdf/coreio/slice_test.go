@@ -69,7 +69,7 @@ a_cut --> a_cut_cut : w
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := Read(chain)
+			d, err := readStep2(chain)
 			if err != nil {
 				t.Fatal(err)
 			}

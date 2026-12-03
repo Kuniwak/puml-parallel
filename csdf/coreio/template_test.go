@@ -65,12 +65,12 @@ func TestWriteGlossedGlossesTheBuiltinsAndReadsBackTheSame(t *testing.T) {
 			if c.want == "" && strings.Contains(got, "\n' ") {
 				t.Errorf("WriteGlossed wrote a gloss where no template applies:\n%s", got)
 			}
-			back, err := Read(got)
+			back, err := readStep2(got)
 			if err != nil {
 				t.Fatal(err)
 			}
 			if diff := cmp.Diff(d, back, sameClauses); diff != "" {
-				t.Errorf("Read(WriteGlossed(d)) (-want +got):\n%s", diff)
+				t.Errorf("readStep2(WriteGlossed(d)) (-want +got):\n%s", diff)
 			}
 		})
 	}

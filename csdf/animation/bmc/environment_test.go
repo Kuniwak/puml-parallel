@@ -12,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -207,7 +208,7 @@ func TestASelectedParallelEdgeIsTheOneCsdfbmcNumbersSo(t *testing.T) {
 				t.Fatalf("Setup: forSource() error = %v", err)
 			}
 			defer cleanup()
-			d, _, err := animation.ReadDiagram([]byte(parallel), nil, coreio.NoLift)
+			d, _, err := step2.ReadExpandedBytes([]byte(parallel), nil, coreio.NoLift)
 			if err != nil {
 				t.Fatalf("Setup: ReadDiagram() error = %v", err)
 			}
@@ -260,7 +261,7 @@ func TestASessionTakesOnlyTheValuesCsdfbmcAdmits(t *testing.T) {
 				t.Fatalf("Setup: forSource() error = %v", err)
 			}
 			defer cleanup()
-			d, _, err := animation.ReadDiagram([]byte(parallel), nil, coreio.NoLift)
+			d, _, err := step2.ReadExpandedBytes([]byte(parallel), nil, coreio.NoLift)
 			if err != nil {
 				t.Fatalf("Setup: ReadDiagram() error = %v", err)
 			}

@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/google/go-cmp/cmp"
 )
@@ -34,7 +33,7 @@ func TestAtomNotInLanguageRule(t *testing.T) {
 	}
 
 	// Execute
-	findings := lint.Run([]lint.Rule{lint.AtomNotInLanguageRule{Lint: refusing}}, lint.NewInput("a.puml", []byte(source), coreio.NoLift))
+	findings := lint.Run([]lint.Rule{lint.AtomNotInLanguageRule{Lint: refusing}}, step2Input("a.puml", []byte(source)))
 
 	// Assert
 	message := "The guard atom `$n > LIMIT` is not one the glue reads: not a guard. Write it in the glue's language, or fix the glue's arguments if it reads a name they should define."
@@ -61,7 +60,7 @@ func TestAtomNotInLanguageRuleHandsAGlueFailureToFail(t *testing.T) {
 	}
 
 	// Execute
-	findings := lint.Run([]lint.Rule{rule}, lint.NewInput("a.puml", []byte(source), coreio.NoLift))
+	findings := lint.Run([]lint.Rule{rule}, step2Input("a.puml", []byte(source)))
 
 	// Assert
 	if len(findings) != 0 {

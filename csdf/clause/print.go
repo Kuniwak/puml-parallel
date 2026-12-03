@@ -8,8 +8,11 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 )
 
-// Print writes f in the surface syntax (docs/SYNTAX.md, "Clauses"). It
-// prints the normal form of f, and Parse(Print(f)) is α-equivalent to f. A
+// Print writes f in the surface syntax (docs/SYNTAX.md, "Clauses"), its
+// builtins and ∃ in the spelling of the grammar of step 2 of
+// docs/NO_BUILTIN_SYNTAX.md, which only ParseStep2 reads. It prints the
+// normal form of f, and Parse(Print(f)) is α-equivalent to f when f holds no
+// builtin and no ∃. A
 // bound variable is printed with its hint unless that would capture a free
 // variable or an enclosing binder's name; then with a fresh name. A formula
 // that is not well formed is an error.
@@ -289,10 +292,18 @@ func UnmatchedParens(a Atom) map[int]map[int]bool {
 
 // EscapeText escapes, in the text s of an atom, what Parse would otherwise
 // read as syntax: a backslash before a character it escapes, a $ that would
-// start a hole, ∧ and ;, an @ that starts a conjunct (startsConjunct), and
-// the runes unmatched marks. after is the rune printed after s, 0 at the end.
+// start a hole, ∧ and ;, the ( after a tool word that starts a conjunct
+// (startsConjunct) after @, which Parse would refuse as the tools' own
+// syntax, and the runes unmatched marks. after is the rune printed after s,
+// 0 at the end.
 func EscapeText(s string, after rune, startsConjunct bool, unmatched map[int]bool) string {
 	rs := []rune(s)
+	refused := -1
+	if startsConjunct && len(rs) > 0 && rs[0] == toolPrefix {
+		if word := toolWordAt(rs[1:]); word != "" {
+			refused = 1 + len([]rune(word))
+		}
+	}
 	var b strings.Builder
 	for i, r := range rs {
 		next := after
@@ -307,10 +318,8 @@ func EscapeText(s string, after rune, startsConjunct bool, unmatched map[int]boo
 			esc = startsHoleName(next) || next == '{'
 		case '∧', ';':
 			esc = true
-		case toolPrefix:
-			esc = i == 0 && startsConjunct
 		case '(', ')':
-			esc = unmatched[i]
+			esc = unmatched[i] || i == refused
 		}
 		if esc {
 			b.WriteRune(escape)

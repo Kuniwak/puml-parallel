@@ -64,9 +64,9 @@ func TestNewMainFuncRefuses(t *testing.T) {
 	}
 
 	testCases := map[string]testCase{
-		"@opaque": {
-			Args:       []string{filepath.Join("testdata", "old_opaque.puml")},
-			WantStderr: "unknown tool word @opaque",
+		"a construct of the tools' own syntax": {
+			Args:       []string{filepath.Join("testdata", "builtin_syntax.puml")},
+			WantStderr: "csdflint -rewrite",
 		},
 		"a file that is missing": {
 			Args:       []string{filepath.Join("testdata", "missing.puml")},

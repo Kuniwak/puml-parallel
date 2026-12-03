@@ -48,7 +48,7 @@ a --> a : tau ; @exists(y : Y) ($y < 1)
 			name: "a diagram a tool wrote, which may hold ∃",
 			path: "TOOL.puml",
 			load: func(path string) (string, error) {
-				d, err := Load(path, NoLift)
+				d, err := loadStep2(path, NoLift)
 				if err != nil {
 					return "", err
 				}

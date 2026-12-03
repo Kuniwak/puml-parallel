@@ -44,18 +44,18 @@ end note
 		},
 		"a post naming a literal": {
 			Stdin: `@startuml
+' CSDF-LANGUAGE go 1
 state "a" as a
 state "b" as b
 b : n ; Nat
 [*] --> a
-a --> b : go ; ; @eq(n', 1)
+a --> b : go ; ; csdfbuiltin.Eq($n', csdfbuiltin.Int(1))
 @enduml
 `,
 			Args: []string{"-conditions", "enabling"},
 			WantStdout: "state\tname\tgo\n" +
 				"a\ta\t→ b\n" +
 				"b\tb\t×\n",
-			WantStderr: "Warning: -:6: @eq is deprecated; a later major release refuses it: write the construct eq as the marker a glue spells for it, as csdflint -rewrite with that glue does (docs/NO_BUILTIN_SYNTAX.md)\n",
 		},
 		"-conditions enabling leaves out the postconditions nothing reads": {
 			Args: []string{"-conditions", "enabling", filepath.Join("testdata", "a.puml")},

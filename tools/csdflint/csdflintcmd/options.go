@@ -43,7 +43,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		var listRules bool
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
 		var rewrite bool
-		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its @ builtins, @exists and \\@ escapes spelled through the glue -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
+		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its @ builtins, @exists and \\@ escapes spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
 		var evaluatorGo bool
 		flags.BoolVar(&evaluatorGo, "evaluator-go", false, "with -rewrite, spell the Go glue's markers (docs/GO_GLUE.md), its table in-process")
 		var evaluator, evaluatorModule, python string
@@ -75,8 +75,8 @@ wrong. The severities are:
 
 Given -rewrite, csdflint instead prints its one input with every @ builtin,
 @exists and \@ escape spelled through the glue -evaluator-go, -evaluator or
--evaluator-module names: the builtins and ∃ as the glue's markers, an @
-escaped only where it starts a conjunct, with the line ' CSDF-LANGUAGE of the
+-evaluator-module names: the builtins and ∃ as the glue's markers, every
+\@ escape as @, with the line ' CSDF-LANGUAGE of the
 glue added after @startuml. A diagram recording a marker version the glue
 still reads has its markers written in the version the glue renders. The
 rest of the file is printed as written, so a rewrite of a rewrite is itself.

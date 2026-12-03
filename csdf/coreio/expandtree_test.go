@@ -38,13 +38,13 @@ func TestExpandTree(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			parsed, err := csdf.Parse("", c.source)
+			parsed, err := csdf.ParseStep2("", c.source)
 			if err != nil {
 				t.Fatal(err)
 			}
 			tree := parsed
 			if !c.unresolved {
-				tree, err = ResolveIncludes(parsed, files(map[string]string{"S.puml": shipment}))
+				tree, err = resolveIncludesStep2(parsed, files(map[string]string{"S.puml": shipment}))
 				if err != nil {
 					t.Fatal(err)
 				}

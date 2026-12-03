@@ -177,3 +177,36 @@ func TestEvaluatorGoIsRefusedWithoutRewrite(t *testing.T) {
 		t.Errorf("want -evaluator-go refused, got %d: %s", exit, spy.Stderr.String())
 	}
 }
+
+// -rewrite writes every escape \@ as @, those starting a conjunct included,
+// in the one run that writes the constructs as markers.
+func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
+	tests := map[string]struct{ source, want string }{
+		"escapes beside a construct (representative value)": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : \\@x ∧ @eq(n', 0) ∧ $y \\@ 2\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Count\n[*] --> a : @x ∧ csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ $y @ 2\n@enduml\n",
+		},
+		"an escape alone, which needs no glue's marker (boundary value)": {
+			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@x\n@enduml\n",
+			want:   "@startuml\nstate \"A\" as a\n[*] --> a : @x\n@enduml\n",
+		},
+		"an escape before a tool word and a parenthesis, which stays text (boundary value)": {
+			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@eq(x)\n@enduml\n",
+			want:   "@startuml\nstate \"A\" as a\n[*] --> a : @eq\\(x)\n@enduml\n",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, out, stderr := rewrite(tt.source, "-evaluator-go")
+
+			// Assert
+			if exit != 0 {
+				t.Fatalf("want 0, got %d: %s", exit, stderr)
+			}
+			if d := cmp.Diff(tt.want, out); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
+	}
+}

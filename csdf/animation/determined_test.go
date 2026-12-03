@@ -9,9 +9,9 @@ import (
 
 func post(t *testing.T, text string) clause.And {
 	t.Helper()
-	c, err := clause.Parse(text)
+	c, err := clause.ParseStep2(text)
 	if err != nil {
-		t.Fatalf("Setup: clause.Parse(%q) error = %v", text, err)
+		t.Fatalf("Setup: clause.ParseStep2(%q) error = %v", text, err)
 	}
 	return c
 }

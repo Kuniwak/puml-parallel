@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
 
@@ -193,7 +194,7 @@ func TestTheTracesOfTheProgramOfATreeAreTracesOfItsComposition(t *testing.T) {
 func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testing.T) {
 	// Setup: the specification, as csdf/core means the diagram.
 	includes := map[string]string{"MEMBER.puml": member}
-	parsed, err := csdf.Parse("", library)
+	parsed, err := csdf.ParseStep2("", library)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +253,7 @@ end note
 
 func TestTheTracesOfTheProgramOfADiagramThatTerminatesAreTracesOfIt(t *testing.T) {
 	// Setup: the specification, as csdf/core means the diagram.
-	d, err := coreio.Read(job)
+	d, err := step2.Read(job)
 	if err != nil {
 		t.Fatal(err)
 	}

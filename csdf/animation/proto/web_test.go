@@ -18,8 +18,8 @@ func TestHandleReadViewCarriesTheLineOfEachTransition(t *testing.T) {
 
 	// Assert
 	view := decodeView(t, resp)
-	if len(view.Transitions) != 1 || view.Transitions[0].Line != 7 {
-		t.Errorf("transitions = %+v, want one at line 7", view.Transitions)
+	if len(view.Transitions) != 1 || view.Transitions[0].Line != 8 {
+		t.Errorf("transitions = %+v, want one at line 8", view.Transitions)
 	}
 }
 

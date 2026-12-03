@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/checkerhost"
 	"github.com/google/go-cmp/cmp"
 )
@@ -44,7 +45,7 @@ func (h *fakeHost) Run(args []string) (checkerhost.Result, error) {
 var testChecker = bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue c.py"}
 
 func testDiagram() *core.Diagram {
-	d, err := coreio.ReadBytes([]byte("@startuml\nstate \"S\" as s0\ns0 : n ; n\n[*] --> s0 : @eq(n', 0)\n@enduml\n"), coreio.NoLift)
+	d, err := step2.ReadBytes([]byte("@startuml\nstate \"S\" as s0\ns0 : n ; n\n[*] --> s0 : @eq(n', 0)\n@enduml\n"), coreio.NoLift)
 	if err != nil {
 		panic(err)
 	}

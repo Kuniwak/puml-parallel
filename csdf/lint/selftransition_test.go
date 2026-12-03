@@ -6,7 +6,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/google/go-cmp/cmp"
 )
@@ -71,7 +70,7 @@ func TestSelfTransitionPostBreaksGuardRule(t *testing.T) {
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
-			in := lint.NewInput("a.puml", []byte(testCase.Source), coreio.NoLift)
+			in := step2Input("a.puml", []byte(testCase.Source))
 			if in.ParseErr != nil {
 				t.Fatal(in.ParseErr)
 			}

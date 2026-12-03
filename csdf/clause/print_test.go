@@ -72,7 +72,9 @@ func TestParseOfPrintIsTheFormula(t *testing.T) {
 		"a dollar before a letter":                                     and(atom(Text("$x is not a hole"))),
 		"a dollar before a brace":                                      and(atom(Text("${x}"))),
 		"a dollar at the end of text before a hole":                    and(atom(Text("$"), hole(pre("x")))),
-		"text that starts with @":                                      and(atom(Text("@eq(x, y)"))),
+		"text that starts with @ and a tool word":                      and(atom(Text("@eq(x, y)"))),
+		"text that starts with @ and no tool word":                     and(atom(Text("@x"))),
+		"a backslash before @":                                         and(atom(Text(`\@x`))),
 		"@ later in text":                                              and(atom(Text("a @ b"))),
 		"a backslash before a hole":                                    and(atom(Text(`a\`), hole(pre("x")))),
 		"a backslash before a reserved character":                      and(atom(Text(`\;`))),
@@ -97,7 +99,7 @@ func TestParseOfPrintIsTheFormula(t *testing.T) {
 			}
 
 			// Execute
-			got, err := Parse(text)
+			got, err := parseIn(text, holdsConstructs(f))
 
 			// Assert
 			if err != nil {
@@ -163,7 +165,7 @@ func TestPrintOfParseIsTheTextAuthorsWrite(t *testing.T) {
 	} {
 		t.Run(text, func(t *testing.T) {
 			// Setup
-			f, err := Parse(text)
+			f, err := ParseStep2(text)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -212,4 +214,29 @@ func TestPrintTermRefusesADanglingIndex(t *testing.T) {
 
 	// Assert
 	assertErrorContains(t, err, "binders")
+}
+
+// parseIn reads text by ParseStep2 when step2, by Parse otherwise.
+func parseIn(text string, step2 bool) (And, error) {
+	if step2 {
+		return ParseStep2(text)
+	}
+	return Parse(text)
+}
+
+// holdsConstructs says whether f holds a builtin or an ∃, which only the
+// grammar of step 2 writes.
+func holdsConstructs(f Formula) bool {
+	switch f := f.(type) {
+	case And:
+		for _, c := range f.Conjuncts {
+			if holdsConstructs(c) {
+				return true
+			}
+		}
+		return false
+	case Atom:
+		return false
+	}
+	return true
 }

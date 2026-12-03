@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -47,7 +48,7 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 			Want: false,
 		},
 		"a tau self-loop whose guard is false is still a candidate, and exits 0": {
-			Stdin: "@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : @eq(n', n')\na --> a : tau ; @ne(n, n) ; @eq(n', n)\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-LANGUAGE go 1\nstate \"a\" as a\na : n ; n\n[*] --> a : csdfbuiltin.Eq($n', $n')\na --> a : tau ; csdfbuiltin.Ne($n, $n) ; csdfbuiltin.Eq($n', $n)\n@enduml\n",
 			Want:  false,
 		},
 		"standard input is a file": {
@@ -128,16 +129,19 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	}
 	type testCase struct {
 		Prover string
-		Plain  string
+		Plain  string   // the diagram written with another glue's markers
+		Glue   []string // the arguments naming that glue, none for the Go glue
 		Marked string
 	}
+	ja := []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
+	python := []string{"-evaluator-module", "csdfbmc.python_glue"}
 	testCases := map[string]testCase{
-		"builtins in Isabelle": {Prover: "isabelle", Plain: formula("builtins.puml"), Marked: filepath.Join("testdata", "prover", "builtins_isabelle.puml")},
-		"builtins in Lean":     {Prover: "lean", Plain: formula("builtins.puml"), Marked: filepath.Join("testdata", "prover", "builtins_lean.puml")},
-		"map in Isabelle":      {Prover: "isabelle", Plain: formula("map.puml"), Marked: filepath.Join("testdata", "prover", "map_isabelle.puml")},
-		"map in Lean":          {Prover: "lean", Plain: formula("map.puml"), Marked: filepath.Join("testdata", "prover", "map_lean.puml")},
-		"literals in Isabelle": {Prover: "isabelle", Plain: formula("literals.puml"), Marked: filepath.Join("testdata", "prover", "literals_isabelle.puml")},
-		"literals in Lean":     {Prover: "lean", Plain: formula("literals.puml"), Marked: filepath.Join("testdata", "prover", "literals_lean.puml")},
+		"builtins in Isabelle": {Prover: "isabelle", Plain: formula("builtins_go.puml"), Marked: filepath.Join("testdata", "prover", "builtins_isabelle.puml")},
+		"builtins in Lean":     {Prover: "lean", Plain: formula("builtins_go.puml"), Marked: filepath.Join("testdata", "prover", "builtins_lean.puml")},
+		"map in Isabelle":      {Prover: "isabelle", Plain: formula("map_ja.puml"), Glue: ja, Marked: filepath.Join("testdata", "prover", "map_isabelle.puml")},
+		"map in Lean":          {Prover: "lean", Plain: formula("map_ja.puml"), Glue: ja, Marked: filepath.Join("testdata", "prover", "map_lean.puml")},
+		"literals in Isabelle": {Prover: "isabelle", Plain: formula("literals_python.puml"), Glue: python, Marked: filepath.Join("testdata", "prover", "literals_isabelle.puml")},
+		"literals in Lean":     {Prover: "lean", Plain: formula("literals_python.puml"), Glue: python, Marked: filepath.Join("testdata", "prover", "literals_lean.puml")},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
@@ -145,8 +149,8 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 			args := []string{"-target", tc.Prover, "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
 
 			// Execute
-			wantStatus, wantSpy := run("", append(args, tc.Plain))
-			gotStatus, gotSpy := run("", append(args, tc.Marked))
+			wantStatus, wantSpy := run("", slices.Concat(args, tc.Glue, []string{tc.Plain}))
+			gotStatus, gotSpy := run("", slices.Concat(args, []string{tc.Marked}))
 
 			// Assert
 			if wantStatus != 0 || gotStatus != 0 {

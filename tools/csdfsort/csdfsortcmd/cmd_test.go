@@ -89,23 +89,6 @@ end note
 @enduml
 `,
 		},
-		"a diagram whose clauses an author bound with @exists (printed back as written)": {
-			Args: []string{},
-			Stdin: `@startuml
-state "s0" as s0
-s0 : n ; N
-[*] --> s0 : @exists(x : N) (@eq(n', x))
-s0 --> s0 : pick ; @exists(y : N) (@ne(n, y)) ; @exists(y : N) (@exists(z : N) (@eq(n', y) ∧ @ne(y, z)))
-@enduml
-`,
-			Want: `@startuml
-state "s0" as s0
-s0 : n ; N
-[*] --> s0 : @exists(x : N) (@eq(n', x))
-s0 --> s0 : pick ; @exists(y : N) (@ne(n, y)) ; @exists(y : N) (@exists(z : N) (@eq(n', y) ∧ @ne(y, z)))
-@enduml
-`,
-		},
 		"-v (representative value)": {
 			Args: []string{"-v"},
 			Want: version.Version + "\n",
@@ -142,13 +125,9 @@ func TestNewMainFuncRefuses(t *testing.T) {
 	}
 
 	testCases := map[string]testCase{
-		"@opaque": {
-			Args:       []string{filepath.Join("testdata", "old_opaque.puml")},
-			WantStderr: "unknown tool word @opaque",
-		},
-		"a renaming @[x := 1]": {
-			Args:       []string{filepath.Join("testdata", "old_update.puml")},
-			WantStderr: "unknown tool word @ at 0",
+		"a construct of the tools' own syntax": {
+			Args:       []string{filepath.Join("testdata", "builtin_syntax.puml")},
+			WantStderr: "csdflint -rewrite",
 		},
 		"text that is not a diagram": {
 			Args:       []string{},

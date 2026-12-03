@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/transtable"
 	"github.com/google/go-cmp/cmp"
@@ -37,7 +37,7 @@ func refuse(cond logic.Formula) transtable.Outcome {
 
 func read(t *testing.T, src string) *core.Diagram {
 	t.Helper()
-	d, err := coreio.Read(src)
+	d, err := step2.Read(src)
 	if err != nil {
 		t.Fatal(err)
 	}

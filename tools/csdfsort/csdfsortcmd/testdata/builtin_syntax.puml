@@ -1,5 +1,5 @@
 @startuml
 state "s0" as s0
 [*] --> s0
-s0 --> s0 : a ; @opaque(ready)
+s0 --> s0 : a ; @eq(x, y)
 @enduml

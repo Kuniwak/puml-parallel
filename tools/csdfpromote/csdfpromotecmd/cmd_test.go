@@ -298,7 +298,7 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS start = Jobs; 2, 1
 idle --> busy : start?job?prio ; $prio > 0
 busy --> idle : start?task?level
@@ -307,6 +307,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt: "../../../examples/valid/skip.puml",
@@ -316,12 +317,13 @@ end note
 			stdin: `@startuml
 state "Idle" as idle
 idle : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS start = Jobs; 1
 idle --> idle : start?job
 note as channels
   channel start : Job
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt: "../../../examples/valid/skip.puml",
@@ -334,7 +336,7 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS begin = Jobs; 1
 idle --> busy : start?job?prio ; $prio > 0
 busy --> idle : start?task?level
@@ -343,6 +345,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt:   "../../../examples/valid/skip.puml",
@@ -357,7 +360,7 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS start = Jobs; 3
 idle --> busy : start?job?prio ; $prio > 0
 busy --> idle : start?task?level
@@ -366,6 +369,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt:   "../../../examples/valid/skip.puml",
@@ -380,7 +384,7 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS stop = Jobs; 1
 idle --> busy : start?job?prio ; $prio > 0
 busy --> idle : start?task?level
@@ -389,6 +393,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt:   "../../../examples/valid/skip.puml",
@@ -403,7 +408,7 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS start = Jobs; 1, 1
 idle --> busy : start?job?prio ; $prio > 0
 busy --> idle : start?task?level
@@ -412,6 +417,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt:   "../../../examples/valid/skip.puml",
@@ -426,7 +432,7 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-INPUTS start = Jobs; 1
 ' CSDF-INPUTS start = Tasks; 2
 idle --> busy : start?job?prio ; $prio > 0
@@ -436,6 +442,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt:   "../../../examples/valid/skip.puml",
@@ -443,7 +450,7 @@ end note
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of start at line 8: the channel start has one at line 7 already",
 		},
-		"an @inputs a tool wrote is read back": {
+		"an input function a tool wrote is read back": {
 			args: []string{"-format", "json"},
 			stdin: `@startuml
 ' CSDF-POST-MODE predicate
@@ -451,28 +458,30 @@ state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
-idle --> busy : start?job ; @inputs(Jobs | n | job)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+idle --> busy : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))
 note as channels
   channel start : Job
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt: "../../../examples/valid/skip.puml",
 			wantStdout:    []string{`"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1))"`},
 		},
-		"an @inputs in a CSDF recording no post mode is refused": {
+		"an input function in a CSDF recording no post mode is refused": {
 			args: []string{"-format", "json"},
 			stdin: `@startuml
 state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
 busy : n ; Count
-[*] --> idle : @eq(n', 0)
-idle --> busy : start?job ; @inputs(Jobs | n | job)
+[*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+idle --> busy : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))
 note as channels
   channel start : Job
 end note
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt:   "../../../examples/valid/skip.puml",
@@ -483,10 +492,10 @@ end note
 		"the language a CSDF-LANGUAGE line records is in the JSON": {
 			args: []string{"-format", "json"},
 			stdin: `@startuml
-' CSDF-LANGUAGE go 1
 state "Idle" as idle
 idle : n ; Count
 [*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt: "../../../examples/valid/skip.puml",
@@ -495,10 +504,10 @@ idle : n ; Count
 		"an author-written exists marker binds its name, given the glue": {
 			args: []string{"-evaluator-go", "-format", "json"},
 			stdin: `@startuml
-' CSDF-LANGUAGE go 1
 state "Idle" as idle
 idle : n ; Count
 [*] --> idle : csdfbuiltin.Exists("Count", $k, csdfbuiltin.Eq($n', $k))
+' CSDF-LANGUAGE go 1
 @enduml
 `,
 			stdinSourceAt: "../../../examples/valid/skip.puml",

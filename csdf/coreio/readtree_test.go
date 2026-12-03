@@ -9,7 +9,7 @@ import (
 
 func TestReadTreeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
 	// Setup
-	tree, err := csdf.Parse("", "@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n")
+	tree, err := csdf.ParseStep2("", "@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}

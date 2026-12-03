@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/google/go-cmp/cmp"
 )
@@ -21,8 +22,8 @@ func TestReadDiagram(t *testing.T) {
 		wantFamilies int
 		wantErr      string
 	}{
-		"a diagram of the new builtins": {
-			source:     builtinsDiagram,
+		"a diagram of the Go glue's markers": {
+			source:     "@startuml\n' CSDF-LANGUAGE go 1\nstate \"S\" as s0\ns0 : m ; m\n[*] --> s0 : csdfbuiltin.Empty($m')\n@enduml\n",
 			wantStates: []string{"s0"},
 		},
 		"a promotion is read as its expansion, families included": {
@@ -30,19 +31,15 @@ func TestReadDiagram(t *testing.T) {
 			wantStates:   []string{"running"},
 			wantFamilies: 1,
 		},
-		"a tool word of the old vocabulary is refused as coreio refuses it": {
-			source:  "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : a ; @opaque\n@enduml\n",
-			wantErr: "unknown tool word @",
-		},
-		"a renaming of the old syntax is refused as coreio refuses it": {
-			source:  "@startuml\nstate \"S\" as s\ns : n ; n\n[*] --> s : @[y := n] y = 0\n@enduml\n",
-			wantErr: "unknown tool word @",
+		"a construct of the tools' own syntax is refused as coreio refuses it": {
+			source:  "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : a ; @eq(x, y)\n@enduml\n",
+			wantErr: "csdflint -rewrite",
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			d, _, err := ReadDiagram([]byte(tt.source), coreio.FileIncluder("../../examples/promote"), coreio.NoLift)
+			d, _, err := ReadDiagram([]byte(tt.source), coreio.FileIncluder("../../examples/promote"), gomarkers.LiftRecorded(coreio.NoLift))
 
 			// Assert
 			if tt.wantErr != "" {

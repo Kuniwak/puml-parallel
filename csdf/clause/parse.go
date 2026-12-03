@@ -19,7 +19,9 @@ const (
 	inputsSep = " |"
 	// escapable are the characters a backslash makes text; before anything
 	// else a backslash is itself.
-	escapable = `$∧;@\()`
+	escapable = `$∧;\()`
+	// escapableStep2 are those of the grammar of step 2, @ among them.
+	escapableStep2 = `$∧;@\()`
 )
 
 // Parse reads a clause (docs/SYNTAX.md, "Clauses"). The empty text is true,
@@ -28,18 +30,6 @@ func Parse(text string) (And, error) {
 	f, err := parse(text, false)
 	if err != nil {
 		return And{}, fmt.Errorf("clause.Parse: %q: %w", text, err)
-	}
-	return f, nil
-}
-
-// ParseAuthored reads a clause an author wrote: Parse, refusing an ∃ that
-// binds the name of an enclosing one, which would shadow it. Whether a
-// bound name is apart from the names of the diagram is the diagram's to
-// say (core.BindersApart).
-func ParseAuthored(text string) (And, error) {
-	f, err := parse(text, true)
-	if err != nil {
-		return And{}, fmt.Errorf("clause.ParseAuthored: %q: %w", text, err)
 	}
 	return f, nil
 }
@@ -86,7 +76,7 @@ func parse(text string, authored bool) (And, error) {
 }
 
 func parseSyntax(text string) (Syntax, error) {
-	return parseSyntaxIn(text, true)
+	return parseSyntaxIn(text, false)
 }
 
 // parseSyntaxIn reads text in the grammar of step 2 when step2.
@@ -153,6 +143,12 @@ func (p *parser) clause() (Syntax, error) {
 }
 
 func (p *parser) conjunct() (SynConjunct, error) {
+	if !p.step2 {
+		if word, ok := p.toolConstruct(); ok {
+			return nil, fmt.Errorf("the construct @%s at %d is the tools' own syntax, which is no longer read: csdflint -rewrite writes it as a glue's marker (docs/NO_BUILTIN_SYNTAX.md)", word, p.pos)
+		}
+		return p.atom()
+	}
 	if p.hasPrefix(existsWord) {
 		return p.exists()
 	}
@@ -160,6 +156,42 @@ func (p *parser) conjunct() (SynConjunct, error) {
 		return p.builtin()
 	}
 	return p.atom()
+}
+
+// toolConstruct is the tool word of the construct of the grammar of step 2
+// starting here, a known tool word after @ and followed by (, ok false
+// when none does.
+func (p *parser) toolConstruct() (string, bool) {
+	if p.peek() != toolPrefix {
+		return "", false
+	}
+	word := toolWordAt(p.src[p.pos+1:])
+	return word, word != ""
+}
+
+// toolWordAt is the known tool word rs starts with, followed by (; "" when
+// rs starts with none.
+func toolWordAt(rs []rune) string {
+	n := 0
+	for n < len(rs) && (unicode.IsLetter(rs[n]) || unicode.IsDigit(rs[n]) || rs[n] == '_') {
+		n++
+	}
+	if n == len(rs) || rs[n] != '(' {
+		return ""
+	}
+	word := string(rs[:n])
+	if _, ok := Op(word).Spec(); !ok && "@"+word+"(" != existsWord {
+		return ""
+	}
+	return word
+}
+
+// escapes is the characters a backslash makes text in the grammar p reads.
+func (p *parser) escapes() string {
+	if p.step2 {
+		return escapableStep2
+	}
+	return escapable
 }
 
 const (
@@ -357,7 +389,7 @@ func (p *parser) atom() (SynConjunct, error) {
 			depth--
 		}
 		switch {
-		case r == escape && p.peekAt(1) != 0 && strings.ContainsRune(escapable, p.peekAt(1)):
+		case r == escape && p.peekAt(1) != 0 && strings.ContainsRune(p.escapes(), p.peekAt(1)):
 			text = append(text, p.peekAt(1))
 			p.pos += 2
 		case p.atHole():

@@ -1,9 +1,10 @@
 package obligation_test
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -14,7 +15,7 @@ import (
 
 func mustParse(t *testing.T, text string) clause.And {
 	t.Helper()
-	c, err := clause.Parse(text)
+	c, err := clause.ParseStep2(text)
 	if err != nil {
 		t.Fatal(err)
 	}

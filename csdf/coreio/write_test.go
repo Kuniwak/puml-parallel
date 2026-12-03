@@ -225,14 +225,14 @@ func TestReadOfWriteIsTheDiagram(t *testing.T) {
 			text := c.want
 
 			// Execute
-			got, err := Read(text)
+			got, err := readStep2(text)
 
 			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
 			if diff := cmp.Diff(c.d, got, sameClauses); diff != "" {
-				t.Errorf("Read(Write(d)) (-d +got):\n%s", diff)
+				t.Errorf("readStep2(Write(d)) (-d +got):\n%s", diff)
 			}
 		})
 	}
@@ -276,17 +276,17 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := Read(text)
+	got, err := readStep2(text)
 
 	// Assert
 	if err != nil {
-		t.Fatalf("Read(%q): %v", text, err)
+		t.Fatalf("readStep2(%q): %v", text, err)
 	}
 	if !strings.Contains(text, "@startuml\n' CSDF-POST-MODE predicate\n") || !strings.Contains(text, "a --> a : c?x ; @inputs(Jobs | n | x)") {
 		t.Errorf("Write = %q, want the @inputs in the guard", text)
 	}
 	if diff := cmp.Diff(d.Edges[0].Guard, got.Edges[0].Guard); diff != "" {
-		t.Errorf("Read(Write(d)) guard mismatch (-want +got):\n%s", diff)
+		t.Errorf("readStep2(Write(d)) guard mismatch (-want +got):\n%s", diff)
 	}
 }
 
@@ -299,23 +299,23 @@ func TestWriteRecordsTheLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := Read(text)
+	got, err := readStep2(text)
 
 	// Assert
 	if err != nil {
-		t.Fatalf("Read(%q): %v", text, err)
+		t.Fatalf("readStep2(%q): %v", text, err)
 	}
 	if !strings.Contains(text, "@startuml\n' CSDF-LANGUAGE python 1\n") {
 		t.Errorf("Write = %q, want the language recorded", text)
 	}
 	if diff := cmp.Diff(d.Language, got.Language); diff != "" {
-		t.Errorf("Read(Write(d)) language mismatch (-want +got):\n%s", diff)
+		t.Errorf("readStep2(Write(d)) language mismatch (-want +got):\n%s", diff)
 	}
 }
 
 func TestReadRefusesAnInputFunctionInACSDFRecordingNoPostMode(t *testing.T) {
 	// Execute
-	_, err := Read("@startuml\nstate \"A\" as a\na : n\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
+	_, err := readStep2("@startuml\nstate \"A\" as a\na : n\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "@inputs is written by the tools") {

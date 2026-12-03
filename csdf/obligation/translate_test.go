@@ -99,7 +99,7 @@ func TestFormulaOfAClause(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := clause.Parse(tc.Clause)
+			c, err := clause.ParseStep2(tc.Clause)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -120,7 +120,7 @@ func TestFormulaOfAClause(t *testing.T) {
 
 func TestFormulaKeepsTheTypeOfAnExistential(t *testing.T) {
 	// Setup
-	c, err := clause.Parse("@exists(m : M) (@empty(m))")
+	c, err := clause.ParseStep2("@exists(m : M) (@empty(m))")
 	if err != nil {
 		t.Fatal(err)
 	}

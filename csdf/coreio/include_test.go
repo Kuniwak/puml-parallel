@@ -75,13 +75,13 @@ func TestResolveIncludes(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := csdf.Parse("", c.source)
+			tree, err := csdf.ParseStep2("", c.source)
 			if err != nil {
 				t.Fatal(err)
 			}
 
 			// Execute
-			got, err := ResolveIncludes(tree, under(c.base, SourcesIncluder(sources)))
+			got, err := resolveIncludesStep2(tree, under(c.base, SourcesIncluder(sources)))
 
 			// Assert
 			if err != nil {
@@ -124,7 +124,7 @@ func TestResolveFileIncludes(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := csdf.Parse(c.treePath, global)
+			tree, err := csdf.ParseStep2(c.treePath, global)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -151,13 +151,13 @@ func TestResolveFileIncludes(t *testing.T) {
 
 func TestResolveIncludesLeavesTheTreeGivenAsItIs(t *testing.T) {
 	// Setup
-	tree, err := csdf.Parse("", "@startuml G\n!include A.puml\n@enduml\n")
+	tree, err := csdf.ParseStep2("", "@startuml G\n!include A.puml\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	if _, err := ResolveIncludes(tree, SourcesIncluder(map[string]string{"A.puml": "@startuml A\n@enduml\n"})); err != nil {
+	if _, err := resolveIncludesStep2(tree, SourcesIncluder(map[string]string{"A.puml": "@startuml A\n@enduml\n"})); err != nil {
 		t.Fatal(err)
 	}
 
@@ -215,13 +215,13 @@ func TestResolveIncludesRefuses(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := csdf.Parse("", "@startuml G\n!include A.puml\n@enduml\n")
+			tree, err := csdf.ParseStep2("", "@startuml G\n!include A.puml\n@enduml\n")
 			if err != nil {
 				t.Fatal(err)
 			}
 
 			// Execute
-			_, err = ResolveIncludes(tree, SourcesIncluder(c.sources))
+			_, err = resolveIncludesStep2(tree, SourcesIncluder(c.sources))
 
 			// Assert
 			var ie *IncludeError

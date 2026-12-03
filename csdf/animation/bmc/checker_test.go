@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -194,9 +195,9 @@ func TestCheckerAgreesOnlyWithTheEnvironmentItAlreadyWalks(t *testing.T) {
 // forSource is bmc.ForDiagram of the diagram whose source is src.
 func forSource(t *testing.T, src []byte, checker bmc.Checker, run bmc.Runner) (*bmc.Suggester, func(), error) {
 	t.Helper()
-	d, err := coreio.ReadBytes(src, coreio.NoLift)
+	d, err := step2.ReadBytes(src, coreio.NoLift)
 	if err != nil {
-		t.Fatalf("Setup: coreio.ReadBytes(, coreio.NoLift) error = %v", err)
+		t.Fatalf("Setup: step2.ReadBytes(, coreio.NoLift) error = %v", err)
 	}
 	return bmc.ForDiagram(d, checker, run)
 }

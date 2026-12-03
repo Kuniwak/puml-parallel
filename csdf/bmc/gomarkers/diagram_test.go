@@ -136,7 +136,7 @@ func TestADiagramHoldingNoMarkerIsGivenBackAsItIs(t *testing.T) {
 func withAtom(t *testing.T, text, language string) []byte {
 	t.Helper()
 	d := diagramOf(t, read(t, "../../../examples/bmc/printer_retry_go/printer_retry_go.json"))
-	f, err := clause.Parse(text)
+	f, err := clause.ParseStep2(text)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +164,7 @@ func TestAMarkerIsReadAsTheBuiltinOfItsConstruct(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := clause.Parse("@eq(用紙', 4)")
+	want, err := clause.ParseStep2("@eq(用紙', 4)")
 	if err != nil {
 		t.Fatal(err)
 	}

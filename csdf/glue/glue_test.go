@@ -31,7 +31,7 @@ func pythonGlue(t *testing.T) *exec.Cmd {
 
 func wire(t *testing.T, source string) clause.AtomWire {
 	t.Helper()
-	f, err := clause.Parse(source)
+	f, err := clause.ParseStep2(source)
 	if err != nil {
 		t.Fatal(err)
 	}

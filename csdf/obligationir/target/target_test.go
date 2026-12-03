@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio/step2"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 )
 
 func mustBuildIR(t *testing.T) obligationir.LivelockFree {
 	t.Helper()
-	d, err := coreio.Read(`@startuml
+	d, err := step2.Read(`@startuml
 state "a" as a
 a : n ; n
 [*] --> a : $n' = 10
@@ -21,7 +21,7 @@ a --> a : tau ; $n > 0 ; $n' = $n - 1
 @enduml
 `)
 	if err != nil {
-		t.Fatalf("coreio.Read() error = %v", err)
+		t.Fatalf("step2.Read() error = %v", err)
 	}
 	ir, err := obligationir.BuildLivelockFree(d)
 	if err != nil {

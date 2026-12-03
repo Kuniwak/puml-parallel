@@ -29,7 +29,7 @@ func TestRewriteClauseSpellsOnlyAClauseToRewrite(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			f, err := clause.Parse(tt.text)
+			f, err := clause.ParseStep2(tt.text)
 			if err != nil {
 				t.Fatal(err)
 			}

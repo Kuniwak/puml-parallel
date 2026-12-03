@@ -11,10 +11,11 @@ import (
 )
 
 const diagram = `@startuml
+' CSDF-LANGUAGE go 1
 state "idle" as idle
 idle : n ; N
 [*] --> idle : $n' == 0
-idle --> idle : tick ; ; @eq(n', n)
+idle --> idle : tick ; ; csdfbuiltin.Eq($n', $n)
 @enduml
 `
 
