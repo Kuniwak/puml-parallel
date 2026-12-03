@@ -24,10 +24,15 @@ refused with exit 2.
 
 // DeclareLiftOptions declares -evaluator, -evaluator-module and -python on
 // flags, naming the glue a tool reading constructs lifts the markers of a
-// diagram recording a language other than go through.
+// diagram recording a language other than go through. A tool declaring
+// -python already, for its proof glue, declares it once: the tool gives
+// that interpreter to g itself.
 func DeclareLiftOptions(flags *flag.FlagSet, g *csdfbmc.GlueCommand) {
 	flags.StringVar(&g.Evaluator, "evaluator", "", "the command line of a glue of the evaluator protocol providing rendering, which lifts the markers of a diagram recording its language")
 	flags.StringVar(&g.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, as csdfbmc --evaluator-module names it, such as \"csdfbmc.python_glue\"")
+	if flags.Lookup("python") != nil {
+		return
+	}
 	flags.StringVar(&g.Python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
 }
 
