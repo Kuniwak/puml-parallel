@@ -54,6 +54,55 @@ func busyDiagram(t testing.TB, locals int) []byte {
 	return promotedDiagram(t, "busy", states, stateVars, channels, makeEdge(makePost...), edges...)
 }
 
+func TestRunWalksTheBusyDiagram(t *testing.T) {
+	testCases := map[string]struct {
+		Locals         int
+		Stats          bool
+		WantStates     int
+		WantSuccessors int // summed over the edges, counted only with Stats
+		WantPruned     int // summed over the kinds and edges, counted only with Stats
+	}{
+		"one local state":                {Locals: 1, WantStates: 3000},
+		"one local state, with stats":    {Locals: 1, Stats: true, WantStates: 3000, WantSuccessors: 68504},
+		"three local states":             {Locals: 3, WantStates: 3000},
+		"three local states, with stats": {Locals: 3, Stats: true, WantStates: 3000, WantSuccessors: 60692},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			python(t)
+			m, err := explore.Load(busyDiagram(t, tc.Locals))
+			if err != nil {
+				t.Fatal(err)
+			}
+			side := sideProcess(t, busyChecks)
+			checks, err := side.Checks()
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			got, err := explore.Run(m, checks, explore.Cached(side), explore.Options{MaxStates: 3000, Stats: tc.Stats})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			successors, pruned := 0, 0
+			for _, s := range got.Stats {
+				successors += s.Successors
+				for _, n := range s.PrunedBy {
+					pruned += n
+				}
+			}
+			if got.States != tc.WantStates || successors != tc.WantSuccessors || pruned != tc.WantPruned {
+				t.Errorf("got %d states, %d successors, %d pruned; want %d, %d, %d",
+					got.States, successors, pruned, tc.WantStates, tc.WantSuccessors, tc.WantPruned)
+			}
+		})
+	}
+}
+
 // BenchmarkRunBusy walks the busy diagram up to 3000 states: most of
 // what it tries is built and passes the guard, and each step solves a
 // post that frames the map.
