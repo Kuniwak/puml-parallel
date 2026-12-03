@@ -8,11 +8,14 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
-	Common  *tools.CommonOptions
+	Common *tools.CommonOptions
+	// Glue names the glue lifting the markers of a language other than go.
+	Glue    csdfbmc.GlueCommand
 	Match   MatchName
 	Diagram []byte
 	// Traces are the trace TSVs as read; they are parsed by the main function.
@@ -82,6 +85,7 @@ the single column "path" and whose every other row is the path of a trace TSV
 (relative to the working directory); it is read as a trace TSV is, is added to
 the trace arguments, and may be "-" for standard input unless the diagram is.
 
+`+tools.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -102,6 +106,9 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
+
+		var glue csdfbmc.GlueCommand
+		tools.DeclareLiftOptions(flags, &glue)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -153,7 +160,7 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: validate trace arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Match: m, Diagram: diagram, Traces: traces}, nil
+		return &Options{Glue: glue, Common: commonOpts, Match: m, Diagram: diagram, Traces: traces}, nil
 	}
 }
 

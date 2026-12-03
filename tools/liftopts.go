@@ -62,3 +62,15 @@ func WithLift(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift) e
 	}
 	return renderingExit(f(lift))
 }
+
+// ReadBytesLifted is the diagram in raw as coreio.ReadBytes reads it, its
+// markers lifted as WithLift lifts them through the glue g names.
+func ReadBytesLifted(g csdfbmc.GlueCommand, inout *cli.ProcInout, raw []byte) (*core.Diagram, error) {
+	var d *core.Diagram
+	err := WithLift(g, inout, func(lift coreio.Lift) error {
+		var err error
+		d, err = coreio.ReadBytes(raw, lift)
+		return err
+	})
+	return d, err
+}
