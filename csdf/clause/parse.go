@@ -55,6 +55,28 @@ func ParseSyntax(text string) (Syntax, error) {
 	return s, nil
 }
 
+// ParseStep2 reads a clause in the grammar of step 2 of
+// docs/NO_BUILTIN_SYNTAX.md, which writes the constructs as the tools' own
+// @ builtins and @exists and escapes @ by \@: what csdflint -rewrite reads,
+// and what a test writes a construct in.
+func ParseStep2(text string) (And, error) {
+	s, err := parseSyntaxIn(text, true)
+	if err != nil {
+		return And{}, fmt.Errorf("clause.ParseStep2: %q: %w", text, err)
+	}
+	return formula(s, false)
+}
+
+// ParseSyntaxStep2 reads a clause as written in the grammar of step 2
+// (ParseStep2): its concrete syntax tree.
+func ParseSyntaxStep2(text string) (Syntax, error) {
+	s, err := parseSyntaxIn(text, true)
+	if err != nil {
+		return Syntax{}, fmt.Errorf("clause.ParseSyntaxStep2: %q: %w", text, err)
+	}
+	return s, nil
+}
+
 func parse(text string, authored bool) (And, error) {
 	s, err := parseSyntax(text)
 	if err != nil {
@@ -64,7 +86,12 @@ func parse(text string, authored bool) (And, error) {
 }
 
 func parseSyntax(text string) (Syntax, error) {
-	p := &parser{src: []rune(text)}
+	return parseSyntaxIn(text, true)
+}
+
+// parseSyntaxIn reads text in the grammar of step 2 when step2.
+func parseSyntaxIn(text string, step2 bool) (Syntax, error) {
+	p := &parser{src: []rune(text), step2: step2}
 	s, err := p.clause()
 	if err != nil {
 		return Syntax{}, err
@@ -76,9 +103,10 @@ func parseSyntax(text string) (Syntax, error) {
 }
 
 type parser struct {
-	src  []rune
-	pos  int
-	body int // how many ∃ bodies the parser is in
+	src   []rune
+	pos   int
+	body  int  // how many ∃ bodies the parser is in
+	step2 bool // whether it reads the grammar of step 2 (ParseStep2)
 }
 
 func (p *parser) atEnd() bool { return p.pos >= len(p.src) }

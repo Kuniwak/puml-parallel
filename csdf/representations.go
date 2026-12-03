@@ -26,7 +26,7 @@ type RepresentationsSyntax struct {
 // and its directives of one representation name it. A diagram declaring
 // none is read as Parse reads it.
 func ParseRepresentations(path, source string) (*SyntaxTree, error) {
-	tree, err := parseSource(path, source, true)
+	tree, err := parseSource(path, source, true, false)
 	if err != nil {
 		return nil, err
 	}

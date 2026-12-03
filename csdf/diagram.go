@@ -59,18 +59,28 @@ func NewParseError(line, col int, err error) *ParseError {
 // A diagram declaring representations (docs/REPRESENTATIONS.md) is
 // refused, naming csdfswitch; ParseRepresentations reads it.
 func Parse(path, source string) (*SyntaxTree, error) {
-	return parseSource(path, source, false)
+	return parseSource(path, source, false, false)
+}
+
+// ParseStep2 reads the concrete syntax tree of the diagram in source as
+// Parse does, its clauses in the grammar of step 2 of
+// docs/NO_BUILTIN_SYNTAX.md (clause.ParseStep2): what csdflint -rewrite
+// reads.
+func ParseStep2(path, source string) (*SyntaxTree, error) {
+	return parseSource(path, source, false, true)
 }
 
 // parseSource reads source as Parse does, a diagram declaring
-// representations too when representations.
+// representations too when representations, its clauses in the grammar of
+// step 2 when step2.
 //
 // The representations a diagram declares decide how its labels and
 // directives read, and its declaration may come after them, so source is
 // read twice: first for the declaration alone, the directives read as
 // comments and the segments not counted, then for the rest.
-func parseSource(path, source string, representations bool) (*SyntaxTree, error) {
+func parseSource(path, source string, representations, step2 bool) (*SyntaxTree, error) {
 	probe := newSourceParser(source)
+	probe.step2 = step2
 	probe.probing = true
 	declared, err := runParser(probe)
 	if err != nil {
@@ -82,6 +92,7 @@ func parseSource(path, source string, representations bool) (*SyntaxTree, error)
 	}
 	p := newSourceParser(source)
 	p.representations = names
+	p.step2 = step2
 	tree, err := runParser(p)
 	if err != nil {
 		return nil, err

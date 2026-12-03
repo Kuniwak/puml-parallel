@@ -30,7 +30,7 @@ import (
 // not as written in source, such as one holding a block comment, which is
 // to be rewritten by hand.
 func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
-	tree, err := csdf.Parse("", source)
+	tree, err := csdf.ParseStep2("", source)
 	if err != nil {
 		return "", fmt.Errorf("rewrite.Rewrite: %w", err)
 	}
