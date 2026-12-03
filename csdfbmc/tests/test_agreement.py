@@ -111,7 +111,7 @@ class AgreementTest(unittest.TestCase):
                 got = Diagram.from_json(lifted(with_markers, self.client))
 
                 # Assert
-                want = Diagram.from_json(with_builtins)
+                want = Diagram.from_json(lifted(with_builtins, self.client))
                 self.assertEqual(want, dataclasses.replace(got, name=want.name))
 
     def test_every_example_with_markers_walks_to_the_same_results(self):

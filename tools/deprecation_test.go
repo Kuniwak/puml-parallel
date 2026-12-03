@@ -74,15 +74,15 @@ func TestReadingTheBuiltinSyntaxWarnsOncePerConstruct(t *testing.T) {
 	}
 }
 
-// A composing tool started without a glue warns that a later major release
-// refuses it, and composes as before; given one, it does not warn.
-func TestComposingWithoutAGlueWarns(t *testing.T) {
+// A composing tool started without a glue refuses to start with exit 2,
+// naming the service a glue must provide; given one, it composes.
+func TestComposingWithoutAGlueIsRefused(t *testing.T) {
 	tests := map[string]struct {
 		args []string
-		want bool
+		want int
 	}{
-		"without a glue (representative value)":   {args: []string{"-channels", "a"}, want: true},
-		"with the Go glue (representative value)": {args: []string{"-channels", "a", "-evaluator-go"}, want: false},
+		"without a glue (representative value)":   {args: []string{"-channels", "a"}, want: 2},
+		"with the Go glue (representative value)": {args: []string{"-channels", "a", "-evaluator-go"}, want: 0},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -94,12 +94,11 @@ func TestComposingWithoutAGlueWarns(t *testing.T) {
 			exit := tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc())(tt.args, spy.New())
 
 			// Assert
-			if exit != 0 {
-				t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
+			if exit != tt.want {
+				t.Fatalf("want %d, got %d: %s", tt.want, exit, spy.Stderr.String())
 			}
-			want := "Warning: composing without a glue is deprecated; a later major release refuses it: give -evaluator-go, -evaluator or -evaluator-module (docs/NO_BUILTIN_SYNTAX.md)"
-			if got := strings.Contains(spy.Stderr.String(), want); got != tt.want {
-				t.Errorf("want %q in stderr %v, got %q", want, tt.want, spy.Stderr.String())
+			if tt.want == 2 && !strings.Contains(spy.Stderr.String(), "rendering") {
+				t.Errorf("want the service rendering named, got %q", spy.Stderr.String())
 			}
 		})
 	}

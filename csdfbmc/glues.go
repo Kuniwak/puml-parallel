@@ -89,8 +89,8 @@ func Rewrite(command GlueCommand, env func(string) string, stderr io.Writer, sou
 }
 
 // Composing is how a tool composes through the glue r names, started as
-// StartGlue starts it, or without a glue when r names none; close ends the
-// glue.
+// StartGlue starts it; close ends the glue. A tool composes only through a
+// glue, so r naming none is an error.
 func Composing(r RenderingGlue, env func(string) string, stderr io.Writer) (c rendering.Composing, close func() error, err error) {
 	switch {
 	case r.Go:
@@ -107,5 +107,5 @@ func Composing(r RenderingGlue, env func(string) string, stderr io.Writer) (c re
 		}
 		return rendering.ComposingWith(g), client.Close, nil
 	}
-	return rendering.ComposingWithoutGlue, func() error { return nil }, nil
+	return rendering.Composing{}, nil, errors.New("composing needs a glue providing the service rendering: give -evaluator-go, -evaluator or -evaluator-module")
 }

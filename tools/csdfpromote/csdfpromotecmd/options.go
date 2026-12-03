@@ -94,18 +94,17 @@ A clause that reads a left-out map is dropped and reported. A restriction
 keeps only safety: a deadlock or another refusal it shows is no conclusion
 about the full promotion, and a counterexample may be spurious.
 
-With -template, the builtins of each edge are glossed in a line comment above
+With -template, the constructs of each edge are glossed in a line comment above
 it, by templates named after the builtin words (see
 examples/promote/templates/ja.tmpl).
 
-Given a glue, the markers of the glue in the diagrams are read as the
-constructs they spell, an author-written exists marker binding its name, a
-diagram recording another language is refused with exit 2, and every
-construct of the expansion, the generated ones among them, is written as a
-marker of the glue, recording its language (docs/NO_BUILTIN_SYNTAX.md);
--template glosses the constructs the markers spell. Without one, the
-builtins are written in the tools' own syntax, a marker is an opaque atom,
-and the language the diagrams record is carried through.
+A glue providing rendering is required, and its absence exits 2. The
+markers of the glue in the diagrams are read as the constructs they spell,
+an author-written exists marker binding its name, a diagram recording
+another language is refused with exit 2, and every construct of the
+expansion, the generated ones among them, is written as a marker of the
+glue, recording its language (docs/NO_BUILTIN_SYNTAX.md); -template glosses
+the constructs the markers spell.
 
 -format json prints the expansion as JSON (core.DiagramDoc, version 3), its
 clauses as formulas, with the local states of each family and the
@@ -117,11 +116,10 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -lint-only -Werror
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -template examples/promote/templates/ja.tmpl
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote | csdflivelockfree -
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -format json
+  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go
+  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go -lint-only -Werror
+  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go -template examples/promote/templates/ja.tmpl
+  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go | csdflivelockfree -
   $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go -format json
   $ csdfparse path/to/LOCAL.puml | csdfpromote -format json
   $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -only orders,Shipment -format json

@@ -18,8 +18,9 @@ func TestNewMainFuncHide(t *testing.T) {
 	}{
 		{
 			name: "an event without fields becomes tau",
-			args: []string{"-channels", "sync", "../../../examples/valid/in.puml"},
+			args: []string{"-evaluator-go", "-channels", "sync", "../../../examples/valid/in.puml"},
 			want: `@startuml
+' CSDF-LANGUAGE go 1
 state "s0" as s0
 state "s1" as s1
 state "s2" as s2
@@ -31,24 +32,26 @@ s1 --> s2 : tau
 		},
 		{
 			name: "a field the guard and post read is bound by ∃ in both",
-			args: []string{"-channels", "put", "testdata/put.puml"},
+			args: []string{"-evaluator-go", "-channels", "put", "testdata/put.puml"},
 			want: `@startuml
+' CSDF-LANGUAGE go 1
 state "a" as a
 a : x ; x
 [*] --> a : $x' = 0
-a --> a : tau ; @exists(k : k) ($k < 2) ; @exists(k : k) ($k < 2 ∧ $x' = $k)
+a --> a : tau ; csdfbuiltin.Exists("k", $k, $k < 2) ; csdfbuiltin.Exists("k", $k, $k < 2 && ($x' = $k))
 @enduml
 `,
 		},
 		{
 			name: "a field an input function gives is bound by ∃ with its @inputs, in a CSDF recording its post mode",
-			args: []string{"-channels", "start", "testdata/inputs.puml"},
+			args: []string{"-evaluator-go", "-channels", "start", "testdata/inputs.puml"},
 			want: `@startuml
+' CSDF-LANGUAGE go 1
 ' CSDF-POST-MODE predicate
 state "a" as a
 a : n ; N
-[*] --> a : @eq(n', 0)
-a --> a : tau ; @exists(job : Job) (@inputs(Jobs | n | job)) ; @exists(job : Job) (@inputs(Jobs | n | job) ∧ @eq(n', job))
+[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+a --> a : tau ; csdfbuiltin.Exists("Job", $job, csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))) ; csdfbuiltin.Exists("Job", $job, csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job)) && csdfbuiltin.Eq($n', $job))
 @enduml
 `,
 		},
@@ -96,25 +99,6 @@ a --> a : tau ; csdfbuiltin.Exists("Small", $k, $k < 2) ; csdfbuiltin.Exists("Sm
 `
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
 		t.Error(diff)
-	}
-}
-
-func TestNewMainFuncGivenNoGlueCarriesTheLanguageThrough(t *testing.T) {
-	// Setup
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
-
-	// Execute
-	exitStatus := cmdFunc([]string{"-channels", "put", "testdata/put_python.puml"}, spy.New())
-
-	// Assert
-	if exitStatus != 0 {
-		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
-	}
-	for _, w := range []string{"' CSDF-LANGUAGE python 1\n", "@exists(k : Small)"} {
-		if !strings.Contains(spy.Stdout.String(), w) {
-			t.Errorf("want %q in\n%s", w, spy.Stdout.String())
-		}
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -58,7 +59,7 @@ idle : n ; Count
 
 // A purely natural-language diagram promoted through a natural-language
 // glue is written in that glue's phrases, and its text reads back through
-// it as the text promoted without a glue, in builtins, reads.
+// it as the text promoted through the Go glue reads.
 func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(t *testing.T) {
 	if _, err := exec.LookPath("python3"); err != nil {
 		t.Skip("python3 is not on the PATH")
@@ -68,7 +69,10 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			// Setup
 			module := "csdfbmc.nl_glue " + language
 			source := resolvedTreeOf(t, membersPath)
-			builtins := promoted(t, []string{"-format", "json"}, resolvedTreeOfSource(t, membersPath, promoted(t, nil, source)))
+			builtins, err := rendering.Lifted([]byte(promoted(t, []string{"-evaluator-go", "-format", "json"}, resolvedTreeOfSource(t, membersPath, promoted(t, []string{"-evaluator-go"}, source)))), gomarkers.Glue{})
+			if err != nil {
+				t.Fatal(err)
+			}
 			client, err := csdfbmc.StartGlue(csdfbmc.GlueCommand{EvaluatorModule: module}, func(string) string { return "" }, io.Discard)
 			if err != nil {
 				t.Fatal(err)
@@ -101,7 +105,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 					t.Errorf("want no %s in\n%s", builtin, text)
 				}
 			}
-			if diff := cmp.Diff(diagramtest.Semantic(t, []byte(builtins)), diagramtest.Semantic(t, lifted)); diff != "" {
+			if diff := cmp.Diff(diagramtest.Semantic(t, builtins), diagramtest.Semantic(t, lifted)); diff != "" {
 				t.Errorf("mismatch (-builtins +lifted):\n%s", diff)
 			}
 		})

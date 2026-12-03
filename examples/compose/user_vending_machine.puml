@@ -1,4 +1,5 @@
-@startuml auto-generated-by: csdfparallel -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/valid/user.puml examples/valid/vending_machine.puml
+@startuml auto-generated-by: csdfparallel -evaluator-go -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/valid/user.puml examples/valid/vending_machine.puml
+' CSDF-LANGUAGE go 1
 state "(userChoosing, vmWaitingChoosing)" as userChoosing_vmWaitingChoosing
 userChoosing_vmWaitingChoosing : product ; Product
 userChoosing_vmWaitingChoosing : availableProducts ; ProductSet
@@ -25,7 +26,7 @@ userChoosing_vmWaitingChoosing --> userWaiting_vmDropping : choose!product ; $av
 userGonnaBuy_vmIdle --> userPaying_vmCoinsInserted : insert?coin ; ; $product' is $product ∧ $coins' is the set of $coin ∧ $availableProducts' is $availableProducts
 userGonnaBuy_vmWaitingChoosing --> userPaying_vmCoinsInserted : insert?coin ; ; $product' is $product ∧ $coins' is $coins with $coin added ∧ $availableProducts' is $availableProducts
 userIdle_vmIdle --> userGonnaBuy_vmIdle : showAvailable!availableProducts ; $availableProducts and $wanted have overlap ; $product' is one of the overlap between $availableProducts and $wanted ∧ $availableProducts' is $availableProducts
-userIdle_vmIdle --> userIdle_vmIdle : tau ; ; $wanted' is non-empty ∧ @eq(availableProducts', availableProducts)
+userIdle_vmIdle --> userIdle_vmIdle : tau ; ; $wanted' is non-empty ∧ csdfbuiltin.Eq($availableProducts', $availableProducts)
 userPaying_vmCoinsInserted --> userChoosing_vmWaitingChoosing : showPurchasable?products ; $products contains $product ; $product' is $product ∧ $availableProducts' is $availableProducts ∧ $coins' is $coins
 userPaying_vmCoinsInserted --> userGonnaBuy_vmWaitingChoosing : showPurchasable?products ; $products does not contain $product ; $product' is $product ∧ $availableProducts' is $availableProducts ∧ $coins' is $coins
 userWaiting_vmDropping --> userIdle_vmIdle : drop?product ; $product is $dispensing ; $wanted' is empty ∧ $availableProducts' is $availableProducts minus $product

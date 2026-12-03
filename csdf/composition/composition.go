@@ -76,9 +76,6 @@ type Expansion struct {
 func Expand(c rendering.Composing, tree *csdf.SyntaxTree, keep []string) (Expansion, error) {
 	d, warnings, err := coreio.ExpandTree(tree, keep, c.Lift)
 	if err != nil {
-		if l := coreio.RecordedLanguage(tree); l != nil {
-			err = &ExpandError{Recorded: *l, Err: err}
-		}
 		return Expansion{}, fmt.Errorf("composition.Expand: %w", err)
 	}
 	language, err := c.Language([]*core.Diagram{d})
@@ -118,13 +115,3 @@ func (e Expansion) Glossed(c rendering.Composing, ts coreio.Templates) (string, 
 	}
 	return coreio.WriteGlossedAs(written, e.Read, ts)
 }
-
-// ExpandError is a failure Err to expand a tree that records the language
-// Recorded.
-type ExpandError struct {
-	Recorded core.Language
-	Err      error
-}
-
-func (e *ExpandError) Error() string { return e.Err.Error() }
-func (e *ExpandError) Unwrap() error { return e.Err }

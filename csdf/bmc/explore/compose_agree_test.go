@@ -7,7 +7,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pipetest"
-	"github.com/google/go-cmp/cmp"
 )
 
 // composition is a worked example of examples/bmc a composing tool makes:
@@ -94,26 +93,5 @@ func TestEveryCompositionGivenAGlueWritesItsConstructsAsMarkers(t *testing.T) {
 				}
 			})
 		}
-	}
-}
-
-func TestEveryCompositionGivenAGlueWalksAsItsCompositionWithBuiltinsWalks(t *testing.T) {
-	glue := gluetest.PythonGlues(root)[0]
-	for name, c := range compositions {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			glue.Require(t)
-			builtins := []byte(c.json(t, nil))
-			markers := []byte(c.json(t, glue.Args))
-			want := pythonOutcome(t, builtins, c.ex)
-
-			// Execute
-			got := pythonOutcome(t, markers, c.ex)
-
-			// Assert
-			if d := cmp.Diff(want, got); d != "" {
-				t.Errorf("(-builtins +markers):\n%s", d)
-			}
-		})
 	}
 }

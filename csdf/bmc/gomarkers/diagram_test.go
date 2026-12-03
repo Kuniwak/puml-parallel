@@ -141,6 +141,7 @@ func withAtom(t *testing.T, text, language string) []byte {
 		t.Fatal(err)
 	}
 	d.Edges[0].Post.Conjuncts[0] = f.Conjuncts[0]
+	d.Language = nil
 	if language != "" {
 		name, version, _ := strings.Cut(language, " ")
 		d.Language = &core.Language{Name: name, Version: version}

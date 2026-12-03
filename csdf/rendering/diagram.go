@@ -32,23 +32,6 @@ func LiftWith(g Glue) func(f clause.And, role core.Role, recorded *core.Language
 	}
 }
 
-// Language is the language a composition of ds records: the one language
-// they record, nil when none records any. Two operands recording different
-// languages are an *Error.
-func Language(ds []*core.Diagram) (*core.Language, error) {
-	var l *core.Language
-	for _, d := range ds {
-		switch {
-		case d.Language == nil:
-		case l == nil:
-			l = d.Language
-		case *l != *d.Language:
-			return nil, &Error{fmt.Errorf("an operand records the language %s %s, but another records %s %s", d.Language.Name, d.Language.Version, l.Name, l.Version)}
-		}
-	}
-	return l, nil
-}
-
 // Mark is d with every builtin and ∃ of its clauses spelled as a marker
 // atom by g, recording g's language, and the post mode predicate when it
 // holds an input function, which a marker then spells.
@@ -125,19 +108,4 @@ func ComposingWith(g Glue) Composing {
 			return out, nil
 		},
 	}
-}
-
-// ComposingWithoutGlue composes as the tools did before glues spelled
-// constructs: it reads every atom as written, a marker as an opaque atom,
-// writes the builtins in the tools' own syntax, and carries the language
-// the operands record through, refusing operands recording two.
-var ComposingWithoutGlue = Composing{
-	Lift:     func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return f, nil },
-	Language: Language,
-	Write: func(d *core.Diagram, l *core.Language) (*core.Diagram, error) {
-		out := *d
-		out.Language = l
-		return &out, nil
-	},
-	WriteJSON: func(raw []byte) ([]byte, error) { return raw, nil },
 }
