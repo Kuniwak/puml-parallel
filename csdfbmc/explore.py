@@ -296,7 +296,7 @@ class EdgeStats:
     the edge dropped as a whole, before its fields range, by a test of the
     state no value of them passes (Explorer._dead); the kind of the
     conjunct that rejected them (conjunct_kind); "drawn", the values a
-    level drawn from a map or from the valuations of an input function
+    level drawn from the keys or entries of a map
     leaves out. They add up to pruned. guard_evaluated:
     the conjuncts of the guard evaluated, of the values of some fields or
     of all of them. guard_held: the

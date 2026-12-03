@@ -121,8 +121,9 @@ type EdgeStats struct {
 // The kinds of pruning step EdgeStats.PrunedBy counts besides the kinds
 // of conjuncts: PrunedEdge, an edge dropped as a whole, before its fields
 // range, by a test of the state no value of them passes (planner.dead);
-// PrunedDrawn, the values a level drawn from a map or from the valuations
-// of an input function leaves out.
+// PrunedDrawn, the values a level drawn from the keys or entries of a map
+// leaves out; the valuations of an input function leave out none of what
+// tried counts.
 const (
 	PrunedEdge  = "edge"
 	PrunedDrawn = "drawn"
