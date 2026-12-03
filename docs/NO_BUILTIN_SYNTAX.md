@@ -454,13 +454,13 @@ as its reads, nothing determined.
   excluding it, a view named by `at`, …) need a glue providing
   `rendering`, of a programming or a natural language; without one they
   are skipped and csdflint says so.
-- **csdfparse, csdfsvg, csdflayout, csdfsort, csdfinclude**
-  read and print atoms as text, never a construct, and take no glue.
+- **csdfparse, csdfsvg, csdflayout, csdfsort, csdfslice, csdfinclude,
+  csdfevents, csdfdecorate, csdfswitch** read and print atoms as text,
+  never a construct, and take no glue.
 - **Every other tool that reads a construct** lifts the markers of the
-  diagrams it reads before it reads them: csdfcomp, csdfdecorate,
-  csdfevents, csdfimpl, csdflint, csdflivelockfree, csdfrefinement,
-  csdfrepl, csdfreplcmd and csdfrepld, csdfreplweb, csdfslice,
-  csdftracechk and csdftranstable. A diagram recording the language `go`
+  diagrams it reads before it reads them: csdfimpl, csdflint,
+  csdflivelockfree, csdfrefinement, csdfrepl, csdfreplcmd and csdfrepld,
+  csdfreplweb, csdftracechk and csdftranstable. A diagram recording the language `go`
   is lifted by the Go glue's table in-process (csdf/bmc/gomarkers); one
   recording another language by the glue `-evaluator` or
   `-evaluator-module` names, which the tool refuses to go without, with
