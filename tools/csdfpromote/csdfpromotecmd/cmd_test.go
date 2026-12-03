@@ -35,10 +35,15 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			continue
 		}
 		t.Run(filepath.Base(path), func(t *testing.T) {
-			// Setup: the examples are written in Japanese, which the
-			// Japanese natural-language glue reads.
-			if _, err := exec.LookPath("python3"); err != nil {
-				t.Skip("python3 is not on the PATH")
+			// Setup: an example whose atoms are Japanese, around which the
+			// expansion writes a construct, is read by the Japanese
+			// natural-language glue; the others by the Go glue.
+			glue := []string{"-evaluator-go"}
+			if filepath.Base(path) == "RECEIPTS.puml" {
+				if _, err := exec.LookPath("python3"); err != nil {
+					t.Skip("python3 is not on the PATH")
+				}
+				glue = []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
 			}
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
@@ -46,7 +51,7 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			golden := strings.TrimSuffix(path, ".puml") + ".expanded.puml"
 
 			// Execute
-			exitStatus := cmdFunc([]string{"-evaluator-module", "csdfbmc.nl_glue ja"}, spy.New())
+			exitStatus := cmdFunc(glue, spy.New())
 
 			// Assert
 			if exitStatus != 0 {
