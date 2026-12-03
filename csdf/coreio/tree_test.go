@@ -107,7 +107,7 @@ func TestFileLoaderResolvesARelativePathAgainstItsBase(t *testing.T) {
 	for name, path := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := FileLoader(base)(path)
+			got, err := FileLoader(base, NoLift)(path)
 
 			// Assert
 			if err != nil {

@@ -25,7 +25,7 @@ func exampleTree(t *testing.T, dir string) (csdf.Expr, coreio.Loader) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return expr, coreio.FileLoader(filepath.Dir(path))
+	return expr, coreio.FileLoader(filepath.Dir(path), coreio.NoLift)
 }
 
 // runExample generates the program of the tree of examples/impl/dir, its
@@ -257,7 +257,7 @@ func TestTheProgramOfTheTutorialRunsOnTheConsoleAsItSays(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			src, err := GenerateTree(expr, coreio.FileLoader(dir), TreeOptions{Package: "main", Name: "system", Main: &Main{Outputs: c.outputs}})
+			src, err := GenerateTree(expr, coreio.FileLoader(dir, coreio.NoLift), TreeOptions{Package: "main", Name: "system", Main: &Main{Outputs: c.outputs}})
 			if err != nil {
 				t.Fatal(err)
 			}

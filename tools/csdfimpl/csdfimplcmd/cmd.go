@@ -81,12 +81,12 @@ func generateTree(opts *Options, _ io.Writer) ([]byte, error) {
 	}
 	formal, err := readFormal(opts.Formal, func(raw []byte, base string) (golang.FormalTree, error) {
 		tw, err := csdf.ParseExpr(raw)
-		return golang.FormalTree{Expr: tw, Load: coreio.FileLoader(base)}, err
+		return golang.FormalTree{Expr: tw, Load: coreio.FileLoader(base, coreio.NoLift)}, err
 	})
 	if err != nil {
 		return nil, err
 	}
-	return golang.GenerateTree(expr, coreio.FileLoader(opts.Base), golang.TreeOptions{Package: opts.Package, Name: fileName(opts.Path), Formal: formal, Main: mainOf(opts)})
+	return golang.GenerateTree(expr, coreio.FileLoader(opts.Base, coreio.NoLift), golang.TreeOptions{Package: opts.Package, Name: fileName(opts.Path), Formal: formal, Main: mainOf(opts)})
 }
 
 // mainOf is the function main opts asks for, nil when none.

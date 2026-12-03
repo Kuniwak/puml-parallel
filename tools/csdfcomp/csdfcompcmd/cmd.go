@@ -25,7 +25,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("csdfcompcmd.NewMainFunc: %w", err)
 		}
 
-		composite, err := coreio.ComposeTree(expr, coreio.FileLoader(opts.BaseDir))
+		composite, err := coreio.ComposeTree(expr, coreio.FileLoader(opts.BaseDir, coreio.NoLift))
 		if err != nil {
 			return fmt.Errorf("csdfcompcmd.NewMainFunc: %w", err)
 		}

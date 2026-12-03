@@ -12,13 +12,14 @@ import (
 type Loader func(path string) (*core.Diagram, error)
 
 // FileLoader loads the diagrams of a tree from the file system, as Load
-// does, resolving a relative path against baseDir.
-func FileLoader(baseDir string) Loader {
+// does, resolving a relative path against baseDir, each clause's markers
+// read by lift.
+func FileLoader(baseDir string, lift Lift) Loader {
 	return func(path string) (*core.Diagram, error) {
 		if !filepath.IsAbs(path) {
 			path = filepath.Join(baseDir, path)
 		}
-		return Load(path, NoLift)
+		return Load(path, lift)
 	}
 }
 
