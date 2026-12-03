@@ -114,10 +114,29 @@ func TestGetStringOfAMapIsTheValueOfTheStringKeyAlone(t *testing.T) {
 	}
 }
 
-func TestGetStringOfAMapAllocatesNothing(t *testing.T) {
+func TestAReaderOfTheRightKindAllocatesNothing(t *testing.T) {
 	m := Map(Entry{str("x"), str("b")})
-	if n := testing.AllocsPerRun(100, func() { m.GetString("x") }); n != 0 {
-		t.Errorf("GetString allocates %v times, want 0", n)
+	r, tu, x := Rec("s", m), Tuple(Int(1)), str("x")
+	tests := map[string]func(){
+		"GetString of a map": func() { m.GetString("x") },
+		"Get of a map":       func() { m.Get(x) },
+		"Len of a map":       func() { m.Len() },
+		"Len of a tuple":     func() { tu.Len() },
+		"Elem of a tuple":    func() { tu.Elem(0) },
+		"Fields of a record": func() { r.Fields() },
+		"State of a record":  func() { r.State() },
+		"Str of a string":    func() { x.Str() },
+	}
+	for name, read := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			n := testing.AllocsPerRun(100, read)
+
+			// Assert
+			if n != 0 {
+				t.Errorf("allocates %v times, want 0", n)
+			}
+		})
 	}
 }
 
