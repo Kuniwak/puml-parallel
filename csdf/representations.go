@@ -72,12 +72,18 @@ func RepresentationsRefusal(line int) error {
 	return &ParseError{Line: line, err: fmt.Errorf("the diagram declares representations at line %d (' %s); print one by csdfswitch -representation NAME", line, representationsMarker)}
 }
 
-// CheckOneRepresentation refuses tree when it declares representations or
-// an edge of it holds more than one segment, as Parse refuses its source.
+// CheckOneRepresentation refuses tree when it declares representations, a
+// directive of it names a representation, or an edge of it holds more than
+// one segment, as Parse refuses its source.
 func CheckOneRepresentation(tree *SyntaxTree) error {
 	return Walk(tree.Body, func(e Element) error {
-		if r, ok := e.(*RepresentationsSyntax); ok {
-			return RepresentationsRefusal(r.Line)
+		switch e := e.(type) {
+		case *RepresentationsSyntax:
+			return RepresentationsRefusal(e.Line)
+		case directiveElement:
+			if r := e.directiveOf().Representation; r != "" {
+				return &ParseError{Line: e.Position().Line, err: fmt.Errorf("csdf.CheckOneRepresentation: the %s at line %d names the representation %s, and the diagram declares none (' %s)", e.marker(), e.Position().Line, r, representationsMarker)}
+			}
 		}
 		if l, ok := labelOf(e); ok {
 			return oneSegment(l.Line, l.Segments)
@@ -156,6 +162,9 @@ func (p *sourceParser) directiveOf(marker, body string) (Directive, string, erro
 			return Directive{}, "", fmt.Errorf("the %s line at line %d names %s, which is no representation the diagram declares (%s)", marker, line, name, strings.Join(p.representations, ", "))
 		}
 		rest = strings.TrimLeft(rest[end:], " \t")
+		if strings.TrimSpace(rest) == "" {
+			return Directive{}, "", fmt.Errorf("the %s line at line %d names %s and holds nothing after it", marker, line, name)
+		}
 	}
 	return Directive{Representation: name, BodyCol: p.colOf(rest)}, rest, nil
 }

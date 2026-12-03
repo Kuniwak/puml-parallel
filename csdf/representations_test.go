@@ -138,6 +138,10 @@ func TestParseRepresentationsRefuses(t *testing.T) {
 			source:  twoRepresentations + "' CSDF-UNCHANGED F = x\n@enduml\n",
 			wantErr: "the CSDF-UNCHANGED line at line 4 names F",
 		},
+		"a directive naming a representation and nothing else": {
+			source:  twoRepresentations + "' CSDF-UNCHANGED ja\n@enduml\n",
+			wantErr: "the CSDF-UNCHANGED line at line 4 names ja and holds nothing after it",
+		},
 		"a CSDF-COPIES naming no representation": {
 			source:  twoRepresentations + "' CSDF-COPIES F = x ← y\n@enduml\n",
 			wantErr: "the CSDF-COPIES line at line 4 names F",
@@ -285,5 +289,29 @@ func TestParseRepresentationsReadsADeclarationInAStateBlock(t *testing.T) {
 	}
 	if diff := cmp.Diff([]string{"ja", "python"}, Representations(tree)); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestCheckOneRepresentationRefusesADirectiveNamingARepresentation(t *testing.T) {
+	tests := map[string]Element{
+		"a post mode": &PostModeSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Mode: PostModePredicate},
+		"a language":  &LanguageSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Name: "python", Version: "1"},
+		"inputs":      &InputsSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Channel: "c", Function: "F"},
+		"unchanged":   &UnchangedSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Text: "F = x"},
+		"copies":      &CopiesSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Text: "F = x ← y"},
+	}
+	for name, e := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			tree := &SyntaxTree{Body: []Element{e}}
+
+			// Execute
+			err := CheckOneRepresentation(tree)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), "names the representation ja") {
+				t.Errorf("got %v, want a refusal of the representation named", err)
+			}
+		})
 	}
 }
