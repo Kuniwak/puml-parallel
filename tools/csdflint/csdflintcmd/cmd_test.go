@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v12/tools"
 	"github.com/Kuniwak/puml-parallel/v12/tools/csdflint/csdflintcmd"
 	"github.com/google/go-cmp/cmp"
@@ -257,5 +258,21 @@ func TestNewMainFuncReadsTheAtomsThroughAGlueModule(t *testing.T) {
 	}
 	if !strings.Contains(spy.Stdout.String(), "LIMIT is neither a builtin nor a definition") {
 		t.Errorf("want the undefined name reported, got %q", spy.Stdout.String())
+	}
+}
+
+func TestNewMainFuncListsEveryRuleOfTheCatalogInTheUsage(t *testing.T) {
+	// Arrange & Act
+	exitStatus, spy := run("-h")
+
+	// Assert
+	if exitStatus != 0 {
+		t.Errorf("want 0, got %d", exitStatus)
+	}
+	for _, rule := range lint.Catalog() {
+		want := rule.ID + ": " + rule.Description
+		if !strings.Contains(spy.Stderr.String(), want) {
+			t.Errorf("want %q in the usage, got %q", want, spy.Stderr.String())
+		}
 	}
 }
