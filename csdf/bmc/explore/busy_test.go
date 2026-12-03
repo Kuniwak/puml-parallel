@@ -68,7 +68,7 @@ func busyDiagram(t testing.TB, locals int) []byte {
 			"src": "running", "dst": "running", "channel": step,
 			"fields": []any{map[string]any{"dir": "?", "name": "k"}, map[string]any{"dir": "?", "name": "x"}, map[string]any{"dir": "?", "name": "y"}},
 			"label":  step + "?k?x?y", "line": 0,
-			"guard":  []any{at(free("cs"), local(i)), pairs},
+			"guard": []any{at(free("cs"), local(i)), pairs},
 			"post": []any{frame, at(primed("cs"), local((i+1)%locals)),
 				eq(field(primed("cs"), "a"), free("x")), eq(field(primed("cs"), "b"), free("y")),
 				eq(field(primed("cs"), "c"), field(free("cs"), "c")), eq(field(primed("cs"), "d"), field(free("cs"), "d"))},

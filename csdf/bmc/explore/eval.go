@@ -41,7 +41,9 @@ type meaning interface {
 	// ofEnvironment says whether the environment decides a.
 	ofEnvironment(a *atom) bool
 	// guard says whether a, which reads no value after the step, holds of
-	// args, which it may change but keeps none of once it returns.
+	// args. It may overwrite the elements of args in place (asked puts
+	// there what the glue sees of each) but keeps none of args once it
+	// returns, and it evaluates no formula, so the caller may reuse args.
 	guard(a *atom, args []*value.Value) (bool, error)
 	// post gives the values after the step of the primed arguments of a, in
 	// order, that it allows from before, the values of the others; types are
@@ -62,12 +64,15 @@ type meaning interface {
 // family of each local state, which says what fields an instance there may
 // have.
 type evaluator struct {
-	lits      map[string]*value.Value
-	atoms     meaning
-	carrier   func(typ string) ([]*value.Value, error)
-	familyAt  map[string]*family
-	obs       observer       // told what the walk takes
-	guardArgs []*value.Value // reused for the arguments of each guard atom, which guard keeps none of
+	lits     map[string]*value.Value
+	atoms    meaning
+	carrier  func(typ string) ([]*value.Value, error)
+	familyAt map[string]*family
+	obs      observer // told what the walk takes
+	// guardArgs is reused for the arguments of each guard atom, which
+	// meaning.guard keeps none of; it holds one atom's arguments at a
+	// time, so holdsOne must not be re-entered while a guard runs.
+	guardArgs []*value.Value
 }
 
 func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
