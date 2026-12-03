@@ -90,6 +90,7 @@ type edge struct {
 	guard, post       []formula
 	line              int
 	event             string // the label, channel?x!y
+	described         string // the edge as a message names it, made when it is loaded
 }
 
 // received are the fields e receives, in order.
@@ -172,9 +173,7 @@ func checkInputs(e *edge) error {
 }
 
 // describe is the edge as a message names it.
-func (e *edge) describe() string {
-	return fmt.Sprintf("%s --> %s : %s (line %d)", e.src, e.dst, e.event, e.line)
-}
+func (e *edge) describe() string { return e.described }
 
 type end struct {
 	src   string
@@ -226,6 +225,7 @@ func modelOf(d *core.Diagram) (*Model, error) {
 	}
 	for _, de := range d.Edges {
 		e := edge{src: de.Src, dst: de.Dst, channel: de.Event.Channel, fields: de.Event.Fields, line: de.Line, event: de.Event.Label()}
+		e.described = fmt.Sprintf("%s --> %s : %s (line %d)", e.src, e.dst, e.event, e.line)
 		for i := range de.Event.Fields {
 			e.fieldTypes = append(e.fieldTypes, d.Channels[de.Event.Channel][i].String())
 		}
