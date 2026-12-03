@@ -48,10 +48,14 @@ type Engine struct {
 type Page struct {
 	Title string
 	// Language is the language the page shows its words in, en or ja.
-	Language   string
-	Path       string
-	Diagram    []byte
-	Includes   map[string]string
+	Language string
+	Path     string
+	Diagram  []byte
+	Includes map[string]string
+	// Lifted is the clauses of the diagram lifted, as proto.RecordingLift
+	// records them, with which the session reads the diagram, so that the
+	// page needs no glue to lift.
+	Lifted     json.RawMessage
 	SVG        []byte
 	Highlights Highlights
 	// Python, when set, makes the page suggest values as csdfrepl -checks
@@ -169,6 +173,7 @@ type config struct {
 	Path        string            `json:"path"`
 	Diagram     []byte            `json:"diagram"`
 	Includes    map[string]string `json:"includes,omitempty"`
+	Lifted      json.RawMessage   `json:"lifted,omitempty"`
 	Highlights  Highlights        `json:"highlights"`
 	Highlighted bool              `json:"highlighted"`
 	// Transport names how the script reaches the engine: "wasm", the
@@ -256,6 +261,7 @@ func ConfigOf(page Page) ([]byte, error) {
 		Path:        page.Path,
 		Diagram:     page.Diagram,
 		Includes:    page.Includes,
+		Lifted:      page.Lifted,
 		Highlights:  page.Highlights,
 		Highlighted: len(page.Highlights.States) > 0 || len(page.Highlights.Families) > 0,
 		Transport:   "wasm",

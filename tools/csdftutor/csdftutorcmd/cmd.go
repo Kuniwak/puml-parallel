@@ -10,6 +10,10 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
@@ -53,12 +57,22 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 	}
 }
 
+// tutorialGlue lifts the markers of a diagram of the tutorial recording
+// Python: the glue its checks are read by.
+var tutorialGlue = csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.python_glue"}
+
 // pageOf is the page of the animator of the diagram of files: its formal
 // file explored, drawn by render, of its prose when it is a twin, whose
 // source and clauses, in the language of the tutorial, it shows too, its
 // prose lifted through the glue of its language, started by inout.
 func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG, inout *cli.ProcInout) (replweb.Page, error) {
-	page, d, err := replweb.ReadPage(files.Formal)
+	var page replweb.Page
+	var d *core.Diagram
+	err := tools.WithLift(tutorialGlue, inout, func(lift coreio.Lift) error {
+		var err error
+		page, d, err = replweb.ReadPage(files.Formal, lift)
+		return err
+	})
 	if err != nil {
 		return replweb.Page{}, err
 	}

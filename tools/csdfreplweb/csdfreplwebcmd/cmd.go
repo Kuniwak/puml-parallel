@@ -91,7 +91,14 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 			return nil
 		}
 
-		page, d, err := replweb.ReadPage(opts.File)
+		var page replweb.Page
+		var d *core.Diagram
+		glue := csdfbmc.GlueCommand{Evaluator: opts.Checker.Evaluator, EvaluatorModule: opts.Checker.EvaluatorModule}
+		err := tools.WithLift(glue, inout, func(lift coreio.Lift) error {
+			var err error
+			page, d, err = replweb.ReadPage(opts.File, lift)
+			return err
+		})
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}

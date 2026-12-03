@@ -27,9 +27,9 @@ type Options struct {
 	EvaluatorModule string
 	// Go is whether -rewrite spells the Go glue's markers, its table
 	// in-process.
-	Go bool
-	Python          string
-	Inputs          []tools.FileInput
+	Go     bool
+	Python string
+	Inputs []tools.FileInput
 }
 
 // CommonOptions returns the parsed common options.
