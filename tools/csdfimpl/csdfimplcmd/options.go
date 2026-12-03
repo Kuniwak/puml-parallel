@@ -10,13 +10,16 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 // Options are the options of csdfimpl: Lang, the language of the program;
 // Package, the name of its package; Bytes, the diagram.
 type Options struct {
-	Common  *tools.CommonOptions
+	Common *tools.CommonOptions
+	// Glue names the glue lifting the markers of a language other than go.
+	Glue    csdfbmc.GlueCommand
 	Lang    string
 	Package string
 	// Tree is whether the input is a composition tree, not a diagram.
@@ -123,6 +126,7 @@ JSON, or _ for any value: s1 9.
 
 A file argument, a "-" argument, and standard input are all equivalent.
 
+`+tools.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -145,6 +149,9 @@ Examples:
 		baseFlag := flags.String("base", "", `directory the REFER paths of a composition tree are resolved against (default: the directory of the tree file, or "." for standard input)`)
 		formal := formalFiles{}
 		flags.Var(formal, "formal", "LANG=FILE: a formal twin of the diagram, the same but for its clauses, written in LANG, such as go or python; repeat it for each language")
+
+		var glue csdfbmc.GlueCommand
+		tools.DeclareLiftOptions(flags, &glue)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -182,7 +189,7 @@ Examples:
 			base = csdf.BaseDirOf(path)
 		}
 
-		return &Options{Common: commonOpts, Lang: *lang, Package: *pkg, Tree: *tree, Main: *main, Outputs: outputs, Formal: formal, Path: path, Base: base, Bytes: bs}, nil
+		return &Options{Glue: glue, Common: commonOpts, Lang: *lang, Package: *pkg, Tree: *tree, Main: *main, Outputs: outputs, Formal: formal, Path: path, Base: base, Bytes: bs}, nil
 	}
 }
 
