@@ -101,6 +101,26 @@ func TestGetOfAMapFindsNoKeyOfAnotherKind(t *testing.T) {
 	}
 }
 
+func TestGetStringOfAMapIsTheValueOfTheStringKeyAlone(t *testing.T) {
+	m := Map(Entry{Int(1), str("a")}, Entry{str("x"), str("b")}, Entry{str("y"), str("c")})
+	if v, ok := m.GetString("x"); !ok || !Equal(v, str("b")) {
+		t.Errorf("GetString(x) = %v, %v; want \"b\", true", v, ok)
+	}
+	if v, ok := m.GetString("1"); ok {
+		t.Errorf("GetString(1) = %v, true", v)
+	}
+	if v, ok := m.GetString("z"); ok {
+		t.Errorf("GetString(z) = %v, true", v)
+	}
+}
+
+func TestGetStringOfAMapAllocatesNothing(t *testing.T) {
+	m := Map(Entry{str("x"), str("b")})
+	if n := testing.AllocsPerRun(100, func() { m.GetString("x") }); n != 0 {
+		t.Errorf("GetString allocates %v times, want 0", n)
+	}
+}
+
 func TestSetOfAMapGivesTheMapWithTheEntry(t *testing.T) {
 	n := Map(e("a", Int(1))).Set(str("a"), Int(2)).Set(str("b"), Int(3))
 	if want := Map(e("a", Int(2)), e("b", Int(3))); !Equal(n, want) {
@@ -323,6 +343,7 @@ func TestAReaderOfAnotherKindPanics(t *testing.T) {
 		{"Elem of a set", func() { Set(Int(1)).Elem(0) }},
 		{"Len of an int", func() { Int(1).Len() }},
 		{"Get of a set", func() { Set().Get(Int(1)) }},
+		{"GetString of a set", func() { Set().GetString("x") }},
 		{"Set of a set", func() { Set().Set(Int(1), Int(2)) }},
 		{"Without of a set", func() { Set().Without(Int(1)) }},
 		{"Entries of a set", func() { Set().Entries() }},

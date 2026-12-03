@@ -198,6 +198,22 @@ func (m *Value) Get(key *Value) (*Value, bool) {
 	return m.vals[i], true
 }
 
+// GetString is the value of the key String(name) in the map m, and
+// whether m has it, found without building the key.
+func (m *Value) GetString(name string) (*Value, bool) {
+	must(m, "GetString", KindMap)
+	i, ok := slices.BinarySearchFunc(m.elems, name, func(e *Value, name string) int {
+		if c := cmp.Compare(e.kind, KindString); c != 0 {
+			return c
+		}
+		return strings.Compare(e.str, name)
+	})
+	if !ok {
+		return nil, false
+	}
+	return m.vals[i], true
+}
+
 // Set is the map m with key's value val; m is left as it is.
 func (m *Value) Set(key, val *Value) *Value {
 	i, ok := m.find("Set", key)
@@ -529,7 +545,7 @@ func joined(vs []*Value, text func(*Value) string) string {
 // kinds alone, and reading another is a mistake of the caller.
 func must(v *Value, what string, kinds ...Kind) {
 	if !slices.Contains(kinds, v.kind) {
-		panic(fmt.Sprintf("value: %s reads a value of kind %v, not %v", what, kinds, v.kind))
+		panic(fmt.Sprintf("value: %s reads a value of kind %v, not %v", what, slices.Clone(kinds), v.kind))
 	}
 }
 
