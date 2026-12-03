@@ -441,7 +441,7 @@ as its reads, nothing determined.
 
 ### Tools
 
-- **csdfparallel, csdfhide, csdfpromote** require a glue providing
+- **csdfparallel, csdfhide, csdfpromote, csdfcomp** require a glue providing
   `rendering`, given on the command line, and refuse to start without one
   with exit 2, naming the service. They render what they generate (the
   join of next-state terms, the ∃ of hiding, the map constructs and the
@@ -455,16 +455,21 @@ as its reads, nothing determined.
   `rendering`, of a programming or a natural language; without one they
   are skipped and csdflint says so.
 - **csdfparse, csdfsvg, csdflayout, csdfsort, csdfslice, csdfinclude,
-  csdfevents, csdfdecorate, csdfswitch** read and print atoms as text,
-  never a construct, and take no glue.
+  csdfevents, csdfswitch** read and print atoms as text, never a
+  construct, and take no glue.
+- **csdfdecorate** prints the clauses as written, and lifts the markers
+  only to read which variables an edge keeps.
 - **Every other tool that reads a construct** lifts the markers of the
-  diagrams it reads before it reads them: csdfimpl, csdflint,
+  diagrams it reads before it reads them: csdfcomp, csdfimpl, csdflint,
   csdflivelockfree, csdfrefinement, csdfrepl, csdfreplcmd and csdfrepld,
   csdfreplweb, csdftracechk and csdftranstable. A diagram recording the language `go`
   is lifted by the Go glue's table in-process (csdf/bmc/gomarkers); one
   recording another language by the glue `-evaluator` or
-  `-evaluator-module` names, which the tool refuses to go without, with
-  exit 2, naming the language. A diagram recording no language holds no
+  `-evaluator-module` names, started only when such a diagram is met and
+  asked for `rendering` then; without one the tool exits 2, naming the
+  language. csdfreplweb explores its page in the browser, which holds only
+  the Go glue's table, and refuses a diagram recording another language
+  when it builds the page. A diagram recording no language holds no
   marker and is read as written. csdflivelockfree and csdfrefinement lift
   a prover's language through `-prover` or `-prover-module` as well.
 - **csdfpromote `-template`** glosses the constructs of the tree it builds
