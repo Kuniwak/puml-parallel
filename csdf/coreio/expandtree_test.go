@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf"
+	"github.com/Kuniwak/puml-parallel/v13/csdf"
 )
 
 func TestExpandTree(t *testing.T) {

@@ -4,11 +4,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 )
 

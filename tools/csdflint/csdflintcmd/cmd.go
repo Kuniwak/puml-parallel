@@ -4,14 +4,14 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/lint"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v12/csdfbmc"
-	"github.com/Kuniwak/puml-parallel/v12/tools"
-	"github.com/Kuniwak/puml-parallel/v12/version"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v13/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v13/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {

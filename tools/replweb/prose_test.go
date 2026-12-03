@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v12/usererr"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v13/usererr"
 	"github.com/google/go-cmp/cmp"
 )
 

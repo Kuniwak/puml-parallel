@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/lts"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/types"
 )
 
 func TestExpandRangesOverTheDeclaredTypes(t *testing.T) {

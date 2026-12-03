@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/csdf"
-	"github.com/Kuniwak/puml-parallel/v12/tools"
-	"github.com/Kuniwak/puml-parallel/v12/version"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/csdf"
+	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v13/version"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -49,12 +49,12 @@ func TestNewMainFunc(t *testing.T) {
 	}{
 		"the tree of the file included is put in the !include, its path the file read": {
 			stdin:      fileTreeOf(t, membersPath),
-			wantStdout: `"arg":"local/MEMBER.puml","tree":{"kind":"csdf-syntax-tree","version":1,"path":"../../../examples/promote/local/MEMBER.puml"`,
+			wantStdout: `"arg":"local/MEMBER.puml","tree":{"kind":"csdf-syntax-tree","version":2,"path":"../../../examples/promote/local/MEMBER.puml"`,
 		},
 		"-base resolves the !include of a tree with no path, its path joined to base": {
 			args:       []string{"-base", "../../../examples/promote"},
 			stdin:      syntaxTreeOf(t, "", global),
-			wantStdout: `"arg":"local/MEMBER.puml","tree":{"kind":"csdf-syntax-tree","version":1,"path":"../../../examples/promote/local/MEMBER.puml"`,
+			wantStdout: `"arg":"local/MEMBER.puml","tree":{"kind":"csdf-syntax-tree","version":2,"path":"../../../examples/promote/local/MEMBER.puml"`,
 		},
 		"-base overrides the directory of the tree's path": {
 			args:       []string{"-base", "../../../examples/promote"},
@@ -67,7 +67,7 @@ func TestNewMainFunc(t *testing.T) {
 		},
 		"a tree with no path has its !include resolved against the current directory": {
 			stdin:      syntaxTreeOf(t, "", "@startuml G\n!include testdata/LEAF.puml\n@enduml\n"),
-			wantStdout: `"arg":"testdata/LEAF.puml","tree":{"kind":"csdf-syntax-tree","version":1,"path":"testdata/LEAF.puml"`,
+			wantStdout: `"arg":"testdata/LEAF.puml","tree":{"kind":"csdf-syntax-tree","version":2,"path":"testdata/LEAF.puml"`,
 		},
 		"a missing file is refused": {
 			stdin:      fileTreeOf(t, "testdata/MISSING.puml"),

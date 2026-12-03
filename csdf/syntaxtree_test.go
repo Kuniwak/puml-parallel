@@ -28,7 +28,7 @@ func TestParseReadsEveryExample(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := Parse("", string(src)); err != nil {
+			if _, err := ParseRepresentations("", string(src)); err != nil {
 				t.Error(err)
 			}
 		})
@@ -57,7 +57,7 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 		"an input function": {
 			source: "@startuml\n' CSDF-INPUTS start = Jobs; 2, 1\n@enduml\n",
 			want: []Element{
-				&InputsSyntax{Pos: Pos{2, 1}, Channel: "start", Function: "Jobs", Positions: []int{2, 1}},
+				&InputsSyntax{Pos: Pos{2, 1}, Directive: Directive{BodyCol: 15}, Channel: "start", Function: "Jobs", Positions: []int{2, 1}},
 			},
 		},
 		"a line comment inside a note, among its lines": {
@@ -89,7 +89,7 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 		"a column counted in code points": {
 			source: "@startuml\n状態 --> 状態 : E\n@enduml\n",
 			want: []Element{
-				&EdgeSyntax{Pos: Pos{2, 1}, Src: "状態", Dst: "状態", Event: EventSyntax{Pos: Pos{2, 13}, Text: "E", Channel: "E"}},
+				&EdgeSyntax{Pos: Pos{2, 1}, Src: "状態", Dst: "状態", Event: EventSyntax{Pos: Pos{2, 13}, Text: "E", Channel: "E"}, EndLine: 2},
 			},
 		},
 	}
@@ -128,7 +128,7 @@ func TestUnmarshalSyntaxTreeReadsBackEveryExample(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			tree, err := Parse(path, string(src))
+			tree, err := ParseRepresentations(path, string(src))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -162,11 +162,11 @@ func TestUnmarshalSyntaxTreeReadsBackEveryExample(t *testing.T) {
 func TestUnmarshalSyntaxTreeNamesTheElementItRefuses(t *testing.T) {
 	cases := map[string]struct{ body, want string }{
 		"a malformed clause in an edge": {
-			body: `{"kind":"edge","line":7,"col":1,"src":"a","dst":"b","event":{"line":7,"col":7,"text":"E","channel":"E","fields":[]},"guard":{"line":7,"col":11,"text":"@ne(x)"},"post":null}`,
+			body: `{"kind":"edge","line":7,"col":1,"src":"a","dst":"b","event":{"line":7,"col":7,"text":"E","channel":"E","fields":[]},"segments":[{"line":7,"col":9,"guard":{"line":7,"col":11,"text":"@ne(x)"},"post":null}]}`,
 			want: `the edge at line 7: the clause "@ne(x)": `,
 		},
 		"a tree in a pragma other than !include": {
-			body: `{"kind":"pragma","line":2,"col":1,"name":"define","arg":"X","tree":{"kind":"csdf-syntax-tree","version":1,"name":"","line":1,"col":1,"body":[]}}`,
+			body: `{"kind":"pragma","line":2,"col":1,"name":"define","arg":"X","tree":{"kind":"csdf-syntax-tree","version":2,"name":"","line":1,"col":1,"body":[]}}`,
 			want: "the pragma at line 2: !define holds a tree; only an !include does",
 		},
 		"an element of unknown kind": {
@@ -177,7 +177,7 @@ func TestUnmarshalSyntaxTreeNamesTheElementItRefuses(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
-			raw := `{"kind":"csdf-syntax-tree","version":1,"name":"","line":1,"col":1,"body":[` + c.body + `]}`
+			raw := `{"kind":"csdf-syntax-tree","version":2,"name":"","line":1,"col":1,"body":[` + c.body + `]}`
 
 			// Act
 			_, err := UnmarshalSyntaxTree([]byte(raw))
@@ -215,7 +215,7 @@ func TestUnmarshalSyntaxTreeReadsBackAnIncludedTree(t *testing.T) {
 	if diff := cmp.Diff(tree, back); diff != "" {
 		t.Error(diff)
 	}
-	if !strings.Contains(string(want), `"arg":"local/A.puml","tree":{"kind":"csdf-syntax-tree","version":1,"path":"local/A.puml"`) {
+	if !strings.Contains(string(want), `"arg":"local/A.puml","tree":{"kind":"csdf-syntax-tree","version":2,"path":"local/A.puml"`) {
 		t.Errorf("want the included tree after the path written, got %s", want)
 	}
 }

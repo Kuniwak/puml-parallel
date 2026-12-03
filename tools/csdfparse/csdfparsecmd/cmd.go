@@ -3,10 +3,10 @@ package csdfparsecmd
 import (
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/csdf"
-	"github.com/Kuniwak/puml-parallel/v12/pngsrc"
-	"github.com/Kuniwak/puml-parallel/v12/version"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/csdf"
+	"github.com/Kuniwak/puml-parallel/v13/pngsrc"
+	"github.com/Kuniwak/puml-parallel/v13/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {
@@ -23,7 +23,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("csdfparsecmd.NewMainFunc: reading PlantUML source: %w", err)
 		}
-		tree, err := csdf.Parse(opts.Path, source)
+		tree, err := csdf.ParseRepresentations(opts.Path, source)
 		if err != nil {
 			return fmt.Errorf("csdfparsecmd.NewMainFunc: %w", err)
 		}

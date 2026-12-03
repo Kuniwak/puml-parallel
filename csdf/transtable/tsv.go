@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/logic"
 )
 
 // Format says how WriteTSV spells a table.

@@ -4,7 +4,7 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
 )
 
 func TestArithmeticIsPythons(t *testing.T) {

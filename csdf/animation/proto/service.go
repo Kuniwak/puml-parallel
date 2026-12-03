@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v12/tools"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v13/tools"
 )
 
 // entry is one live session with its origin label.

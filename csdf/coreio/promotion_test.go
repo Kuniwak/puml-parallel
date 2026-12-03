@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/types"
 )
 
 // location: its start state none means it does not exist; OPEN creates it

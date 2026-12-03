@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v13/tools/replweb"
 )
 
 func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered(t *testing.T) {

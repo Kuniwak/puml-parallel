@@ -5,8 +5,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/logic"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir"
 )
 
 // ValPrelude declares Val, the type of every value, as the Isabelle back end

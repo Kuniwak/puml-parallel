@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir/isabelle"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/obligationir/target"
-	"github.com/Kuniwak/puml-parallel/v12/tools"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir/isabelle"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v13/tools"
 )
 
 type Options struct {

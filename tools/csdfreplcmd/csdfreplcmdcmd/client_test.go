@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/animation/proto"
-	"github.com/Kuniwak/puml-parallel/v12/tools"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v13/tools"
 )
 
 const twoStateDiagram = `@startuml

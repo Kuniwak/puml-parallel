@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
 )
 
 // UnmarshalSyntaxTree reads the JSON MarshalSyntaxTree writes back into a
@@ -56,7 +56,11 @@ type rawElement struct {
 	Dst        string             `json:"dst"`
 	Event      json.RawMessage    `json:"event"`
 	Guard      *rawClause         `json:"guard"`
-	Post       *rawClause         `json:"post"`
+	Segments   json.RawMessage    `json:"segments"`
+	Names      []string           `json:"names"`
+	Repr       string             `json:"representation"`
+	BodyCol    int                `json:"body_col"`
+	EndLine    int                `json:"end_line"`
 	Side       string             `json:"side"`
 	Of         string             `json:"of"`
 	Fields     []string           `json:"fields"`
@@ -132,11 +136,17 @@ func (r *rawElement) element() (Element, error) {
 	case "observe":
 		return &ObserveSyntax{Pos: r.Pos, Name: r.Name, View: r.View, States: r.States}, nil
 	case "inputs":
-		return &InputsSyntax{Pos: r.Pos, Channel: r.Channel, Function: r.Function, Positions: r.Positions}, nil
+		return &InputsSyntax{Pos: r.Pos, Directive: r.directive(), Channel: r.Channel, Function: r.Function, Positions: r.Positions}, nil
 	case "post_mode":
-		return &PostModeSyntax{Pos: r.Pos, Mode: r.Mode}, nil
+		return &PostModeSyntax{Pos: r.Pos, Directive: r.directive(), Mode: r.Mode}, nil
 	case "language":
-		return &LanguageSyntax{Pos: r.Pos, Name: r.Name, Version: r.Version}, nil
+		return &LanguageSyntax{Pos: r.Pos, Directive: r.directive(), Name: r.Name, Version: r.Version}, nil
+	case "unchanged":
+		return &UnchangedSyntax{Pos: r.Pos, Directive: r.directive(), Text: r.Text}, nil
+	case "copies":
+		return &CopiesSyntax{Pos: r.Pos, Directive: r.directive(), Text: r.Text}, nil
+	case "representations":
+		return &RepresentationsSyntax{Pos: r.Pos, Names: r.Names}, nil
 	case "state":
 		s := &StateSyntax{Pos: r.Pos, ID: r.ID, Label: r.Label, Stereotype: r.Stereotype, Composite: r.Body != nil}
 		if r.Body != nil {
@@ -150,31 +160,27 @@ func (r *rawElement) element() (Element, error) {
 	case "state_var":
 		return &StateVarSyntax{Pos: r.Pos, State: r.State, Name: r.Name, Type: r.Type}, nil
 	case "start_edge":
-		post, err := r.Post.syntax()
+		segments, err := clauseSegmentsOf(r.Segments, func(s *SegmentSyntax, c *ClauseSyntax) { s.Post = c })
 		if err != nil {
 			return nil, err
 		}
-		return &StartEdgeSyntax{Pos: r.Pos, Dst: r.Dst, Post: post}, nil
+		return &StartEdgeSyntax{Pos: r.Pos, Dst: r.Dst, Segments: segments, EndLine: r.EndLine}, nil
 	case "edge":
 		e, err := eventOf(r.Event)
 		if err != nil {
 			return nil, err
 		}
-		guard, err := r.Guard.syntax()
+		segments, err := edgeSegmentsOf(r.Segments)
 		if err != nil {
 			return nil, err
 		}
-		post, err := r.Post.syntax()
-		if err != nil {
-			return nil, err
-		}
-		return &EdgeSyntax{Pos: r.Pos, Src: r.Src, Dst: r.Dst, Event: e, Guard: guard, Post: post}, nil
+		return &EdgeSyntax{Pos: r.Pos, Src: r.Src, Dst: r.Dst, Event: e, Segments: segments, EndLine: r.EndLine}, nil
 	case "end_edge":
-		guard, err := r.Guard.syntax()
+		segments, err := clauseSegmentsOf(r.Segments, func(s *SegmentSyntax, c *ClauseSyntax) { s.Guard = c })
 		if err != nil {
 			return nil, err
 		}
-		return &EndEdgeSyntax{Pos: r.Pos, Src: r.Src, Guard: guard}, nil
+		return &EndEdgeSyntax{Pos: r.Pos, Src: r.Src, Segments: segments, EndLine: r.EndLine}, nil
 	case "note":
 		var raws []json.RawMessage
 		if err := json.Unmarshal(r.Lines, &raws); err != nil {
@@ -221,6 +227,11 @@ func (r *rawElement) element() (Element, error) {
 	return nil, errors.New("an element of unknown kind")
 }
 
+// directive is the Directive r is the JSON of.
+func (r *rawElement) directive() Directive {
+	return Directive{Representation: r.Repr, BodyCol: r.BodyCol}
+}
+
 func eventOf(bs json.RawMessage) (EventSyntax, error) {
 	var e rawEvent
 	if err := json.Unmarshal(bs, &e); err != nil {
@@ -239,4 +250,52 @@ func (c *rawClause) syntax() (*ClauseSyntax, error) {
 		return nil, fmt.Errorf("the clause %q: %w", c.Text, err)
 	}
 	return &ClauseSyntax{Pos: c.Pos, Text: c.Text, Syntax: s}, nil
+}
+
+// edgeSegmentsOf reads the segments of an edge, each {guard, post}.
+func edgeSegmentsOf(bs json.RawMessage) ([]SegmentSyntax, error) {
+	var raws []struct {
+		Pos
+		Guard *rawClause `json:"guard"`
+		Post  *rawClause `json:"post"`
+	}
+	if err := json.Unmarshal(bs, &raws); err != nil {
+		return nil, fmt.Errorf("the segments: %w", err)
+	}
+	var out []SegmentSyntax
+	for _, r := range raws {
+		guard, err := r.Guard.syntax()
+		if err != nil {
+			return nil, err
+		}
+		post, err := r.Post.syntax()
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, SegmentSyntax{Pos: r.Pos, Guard: guard, Post: post})
+	}
+	return out, nil
+}
+
+// clauseSegmentsOf reads the segments of a start or an end edge, each a
+// clause or null, each put in its segment by set.
+func clauseSegmentsOf(bs json.RawMessage, set func(*SegmentSyntax, *ClauseSyntax)) ([]SegmentSyntax, error) {
+	var raws []*rawClause
+	if err := json.Unmarshal(bs, &raws); err != nil {
+		return nil, fmt.Errorf("the segments: %w", err)
+	}
+	var out []SegmentSyntax
+	for _, r := range raws {
+		c, err := r.syntax()
+		if err != nil {
+			return nil, err
+		}
+		var seg SegmentSyntax
+		if c != nil {
+			seg.Pos = c.Pos
+		}
+		set(&seg, c)
+		out = append(out, seg)
+	}
+	return out, nil
 }

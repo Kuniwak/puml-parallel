@@ -3,7 +3,7 @@ package csdf
 import (
 	"encoding/json"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
 )
 
 // The concrete syntax tree of a diagram (docs/SYNTAX.md, docs/PROMOTION.md):
@@ -16,7 +16,7 @@ import (
 // apart from core.DiagramDoc's.
 const (
 	SyntaxTreeKind    = "csdf-syntax-tree"
-	SyntaxTreeVersion = 1
+	SyntaxTreeVersion = 2
 )
 
 // Pos is a position in the source: its 1-based line, and its 1-based column
@@ -83,10 +83,53 @@ type ObserveSyntax struct {
 	States []string
 }
 
+// Directive is what a directive of one representation (CSDF-POST-MODE,
+// CSDF-LANGUAGE, CSDF-INPUTS, CSDF-UNCHANGED, CSDF-COPIES) holds besides its
+// body: the Representation it names, "" when it names none
+// (docs/REPRESENTATIONS.md), and BodyCol, the column its body starts at,
+// after the representation.
+type Directive struct {
+	Representation string
+	BodyCol        int
+}
+
+func (d Directive) directiveOf() Directive { return d }
+
+// directiveElement is a directive of one representation.
+type directiveElement interface {
+	Element
+	directiveOf() Directive
+	// marker is the marker that opens the directive's line.
+	marker() string
+}
+
+func (*PostModeSyntax) marker() string  { return postModeMarker }
+func (*LanguageSyntax) marker() string  { return languageMarker }
+func (*InputsSyntax) marker() string    { return inputsMarker }
+func (*UnchangedSyntax) marker() string { return unchangedMarker }
+func (*CopiesSyntax) marker() string    { return copiesMarker }
+
+// UnchangedSyntax is a CSDF-UNCHANGED line: Text, its body as written,
+// "<function> = <variable>, …" (docs/NEXT_STATE_FUNCTIONS.md).
+type UnchangedSyntax struct {
+	Pos
+	Directive
+	Text string
+}
+
+// CopiesSyntax is a CSDF-COPIES line: Text, its body as written,
+// "<function> = <variable> ← <variable>, …" (docs/NEXT_STATE_FUNCTIONS.md).
+type CopiesSyntax struct {
+	Pos
+	Directive
+	Text string
+}
+
 // InputsSyntax is a CSDF-INPUTS line: the input function Function of the
 // received fields at Positions, from 1, of the edges on Channel.
 type InputsSyntax struct {
 	Pos
+	Directive
 	Channel   string
 	Function  string
 	Positions []int
@@ -96,6 +139,7 @@ type InputsSyntax struct {
 // recorded (docs/NEXT_STATE_FUNCTIONS.md, Two modes).
 type PostModeSyntax struct {
 	Pos
+	Directive
 	Mode string
 }
 
@@ -104,6 +148,7 @@ type PostModeSyntax struct {
 // spellings (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
 type LanguageSyntax struct {
 	Pos
+	Directive
 	Name    string
 	Version string
 }
@@ -148,30 +193,105 @@ type FieldSyntax struct {
 	Name string `json:"name"`
 }
 
-// StartEdgeSyntax is "[*] --> Dst", and ": Post" if written.
-type StartEdgeSyntax struct {
+// SegmentSyntax is the clauses of an edge in one representation
+// (docs/REPRESENTATIONS.md, Segments): a guard and a post, either nil when
+// not written; a start edge's segment holds a post alone, an end edge's a
+// guard alone. Pos is where the segment starts: the first segment of an
+// edge's its ";", or the end of its event when it writes none; the first of
+// a start or an end edge's its clause; a later one's its separator.
+type SegmentSyntax struct {
 	Pos
-	Dst  string
-	Post *ClauseSyntax
-}
-
-// EdgeSyntax is "Src --> Dst : Event ; Guard ; Post"; a guard or post not
-// written is nil.
-type EdgeSyntax struct {
-	Pos
-	Src   string
-	Dst   string
-	Event EventSyntax
 	Guard *ClauseSyntax
 	Post  *ClauseSyntax
 }
 
-// EndEdgeSyntax is "Src --> [*]", and ": Guard" if written.
+// firstGuard is the guard of the first of segments, nil when none.
+func firstGuard(segments []SegmentSyntax) *ClauseSyntax {
+	if len(segments) == 0 {
+		return nil
+	}
+	return segments[0].Guard
+}
+
+// firstPost is the post of the first of segments, nil when none.
+func firstPost(segments []SegmentSyntax) *ClauseSyntax {
+	if len(segments) == 0 {
+		return nil
+	}
+	return segments[0].Post
+}
+
+// label is the label of an edge of any kind: the edge it is of, as Edge
+// names it, the line it is written on, and its segments; HasEvent is
+// whether the edge has an event, which a start or an end edge has not.
+type label struct {
+	Edge     string
+	Line     int
+	EndLine  int
+	Segments []SegmentSyntax
+	HasEvent bool
+}
+
+// labelOf is the label of e when e is an edge, a start edge or an end edge.
+func labelOf(e Element) (label, bool) {
+	switch e := e.(type) {
+	case *StartEdgeSyntax:
+		return label{Edge: "[*] --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+	case *EdgeSyntax:
+		return label{Edge: e.Src + " --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
+	case *EndEdgeSyntax:
+		return label{Edge: e.Src + " --> [*]", Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+	}
+	return label{}, false
+}
+
+// StartEdgeSyntax is "[*] --> Dst", and ": Post" if written, a segment per
+// representation; Segments is empty when no post is written.
+type StartEdgeSyntax struct {
+	Pos
+	Dst      string
+	Segments []SegmentSyntax
+	// EndLine is the line the edge ends on: its own, unless a block
+	// comment in its label continues onto later lines.
+	EndLine int
+}
+
+// Post is the post of the first segment, nil when none is written.
+func (e *StartEdgeSyntax) Post() *ClauseSyntax { return firstPost(e.Segments) }
+
+// EdgeSyntax is "Src --> Dst : Event ; Guard ; Post", a segment per
+// representation; Segments is empty when neither a guard nor a post is
+// written.
+type EdgeSyntax struct {
+	Pos
+	Src      string
+	Dst      string
+	Event    EventSyntax
+	Segments []SegmentSyntax
+	// EndLine is the line the edge ends on: its own, unless a block
+	// comment in its label continues onto later lines.
+	EndLine int
+}
+
+// Guard is the guard of the first segment, nil when none is written.
+func (e *EdgeSyntax) Guard() *ClauseSyntax { return firstGuard(e.Segments) }
+
+// Post is the post of the first segment, nil when none is written.
+func (e *EdgeSyntax) Post() *ClauseSyntax { return firstPost(e.Segments) }
+
+// EndEdgeSyntax is "Src --> [*]", and ": Guard" if written, a segment per
+// representation; Segments is empty when no guard is written.
 type EndEdgeSyntax struct {
 	Pos
-	Src   string
-	Guard *ClauseSyntax
+	Src      string
+	Segments []SegmentSyntax
+	// EndLine is the line the edge ends on: its own, unless a block
+	// comment in its label continues onto later lines.
+	EndLine int
 }
+
+// Guard is the guard of the first segment, nil when none is written.
+func (e *EndEdgeSyntax) Guard() *ClauseSyntax { return firstGuard(e.Segments) }
 
 // NoteSyntax is a note: floating, "note as ID", at a side of the diagram,
 // "note Side" (Of empty), or anchored, "note Side of Of", and its lines up
@@ -341,27 +461,61 @@ func (i *InputsSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Channel   string `json:"channel"`
-		Function  string `json:"function"`
-		Positions []int  `json:"positions"`
-	}{"inputs", i.Pos, i.Channel, i.Function, nonNil(i.Positions)})
+		Representation string `json:"representation"`
+		BodyCol        int    `json:"body_col"`
+		Channel        string `json:"channel"`
+		Function       string `json:"function"`
+		Positions      []int  `json:"positions"`
+	}{"inputs", i.Pos, i.Representation, i.BodyCol, i.Channel, i.Function, nonNil(i.Positions)})
 }
 
 func (m *PostModeSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Mode string `json:"mode"`
-	}{"post_mode", m.Pos, m.Mode})
+		Representation string `json:"representation"`
+		BodyCol        int    `json:"body_col"`
+		Mode           string `json:"mode"`
+	}{"post_mode", m.Pos, m.Representation, m.BodyCol, m.Mode})
 }
 
 func (l *LanguageSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Name    string `json:"name"`
-		Version string `json:"version"`
-	}{"language", l.Pos, l.Name, l.Version})
+		Representation string `json:"representation"`
+		BodyCol        int    `json:"body_col"`
+		Name           string `json:"name"`
+		Version        string `json:"version"`
+	}{"language", l.Pos, l.Representation, l.BodyCol, l.Name, l.Version})
+}
+
+func (u *UnchangedSyntax) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Kind string `json:"kind"`
+		Pos
+		Representation string `json:"representation"`
+		BodyCol        int    `json:"body_col"`
+		Text           string `json:"text"`
+	}{"unchanged", u.Pos, u.Representation, u.BodyCol, u.Text})
+}
+
+func (c *CopiesSyntax) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Kind string `json:"kind"`
+		Pos
+		Representation string `json:"representation"`
+		BodyCol        int    `json:"body_col"`
+		Text           string `json:"text"`
+	}{"copies", c.Pos, c.Representation, c.BodyCol, c.Text})
+}
+
+func (r *RepresentationsSyntax) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Kind string `json:"kind"`
+		Pos
+		Names []string `json:"names"`
+	}{"representations", r.Pos, nonNil(r.Names)})
 }
 
 func (s *StateSyntax) MarshalJSON() ([]byte, error) {
@@ -411,30 +565,49 @@ func (e *StartEdgeSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Dst  string        `json:"dst"`
-		Post *ClauseSyntax `json:"post"`
-	}{"start_edge", e.Pos, e.Dst, e.Post})
+		EndLine  int             `json:"end_line"`
+		Dst      string          `json:"dst"`
+		Segments []*ClauseSyntax `json:"segments"`
+	}{"start_edge", e.Pos, e.EndLine, e.Dst, clausesOf(e.Segments, func(s SegmentSyntax) *ClauseSyntax { return s.Post })})
 }
 
 func (e *EdgeSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Src   string        `json:"src"`
-		Dst   string        `json:"dst"`
-		Event EventSyntax   `json:"event"`
-		Guard *ClauseSyntax `json:"guard"`
-		Post  *ClauseSyntax `json:"post"`
-	}{"edge", e.Pos, e.Src, e.Dst, e.Event, e.Guard, e.Post})
+		Src      string          `json:"src"`
+		Dst      string          `json:"dst"`
+		Event    EventSyntax     `json:"event"`
+		Segments []SegmentSyntax `json:"segments"`
+		EndLine  int             `json:"end_line"`
+	}{"edge", e.Pos, e.Src, e.Dst, e.Event, nonNil(e.Segments), e.EndLine})
 }
 
 func (e *EndEdgeSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Src   string        `json:"src"`
+		EndLine  int             `json:"end_line"`
+		Src      string          `json:"src"`
+		Segments []*ClauseSyntax `json:"segments"`
+	}{"end_edge", e.Pos, e.EndLine, e.Src, clausesOf(e.Segments, func(s SegmentSyntax) *ClauseSyntax { return s.Guard })})
+}
+
+func (s SegmentSyntax) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Pos
 		Guard *ClauseSyntax `json:"guard"`
-	}{"end_edge", e.Pos, e.Src, e.Guard})
+		Post  *ClauseSyntax `json:"post"`
+	}{s.Pos, s.Guard, s.Post})
+}
+
+// clausesOf is the clause of each of segments, by clause.
+func clausesOf(segments []SegmentSyntax, clause func(SegmentSyntax) *ClauseSyntax) []*ClauseSyntax {
+	out := make([]*ClauseSyntax, 0, len(segments))
+	for _, s := range segments {
+		out = append(out, clause(s))
+	}
+	return out
 }
 
 func (n *NoteSyntax) MarshalJSON() ([]byte, error) {

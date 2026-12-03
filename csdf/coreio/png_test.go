@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/coreio"
 )
 
 func TestReadBytesReadsAPlantUMLPNG(t *testing.T) {

@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v12/pngsrc"
+	"github.com/Kuniwak/puml-parallel/v13/csdf"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v13/pngsrc"
 )
 
 // LoadAuthored reads the diagram an author wrote at path, a .puml file or a
@@ -246,6 +246,9 @@ func ReadTreeJSON(raw []byte) (*csdf.SyntaxTree, error) {
 	}
 	tree, err := csdf.UnmarshalSyntaxTree(raw)
 	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadTreeJSON: %w", err)
+	}
+	if err := csdf.CheckOneRepresentation(tree); err != nil {
 		return nil, fmt.Errorf("coreio.ReadTreeJSON: %w", err)
 	}
 	return tree, nil

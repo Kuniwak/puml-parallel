@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
 )
 
 // EscapedToolPrefix is the escape of @ in an atom, which a later major
@@ -97,12 +97,12 @@ func Clauses(body []Element) []WrittenClause {
 	for _, e := range body {
 		switch e := e.(type) {
 		case *StartEdgeSyntax:
-			add(true, e.Post)
+			add(true, e.Post())
 		case *EdgeSyntax:
-			add(false, e.Guard)
-			add(true, e.Post)
+			add(false, e.Guard())
+			add(true, e.Post())
 		case *EndEdgeSyntax:
-			add(false, e.Guard)
+			add(false, e.Guard())
 		case *SyncSyntax:
 			add(false, e.Guard)
 		case *ConstrainSyntax:

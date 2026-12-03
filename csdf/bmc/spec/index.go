@@ -1,7 +1,7 @@
 package spec
 
 import (
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
 )
 
 // Index is c[k]: the value of the key k in the map c, or in the fields of

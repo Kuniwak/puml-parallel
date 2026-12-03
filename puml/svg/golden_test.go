@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/cli"
-	"github.com/Kuniwak/puml-parallel/v12/puml/layout"
-	"github.com/Kuniwak/puml-parallel/v12/puml/state"
-	"github.com/Kuniwak/puml-parallel/v12/tools"
-	"github.com/Kuniwak/puml-parallel/v12/tools/csdfdecorate/csdfdecoratecmd"
+	"github.com/Kuniwak/puml-parallel/v13/cli"
+	"github.com/Kuniwak/puml-parallel/v13/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v13/puml/state"
+	"github.com/Kuniwak/puml-parallel/v13/tools"
+	"github.com/Kuniwak/puml-parallel/v13/tools/csdfdecorate/csdfdecoratecmd"
 	"github.com/google/go-cmp/cmp"
 )
 

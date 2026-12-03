@@ -6,12 +6,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/ident"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/pumlline"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v13/csdf"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/ident"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/pumlline"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/types"
 )
 
 // ReadPromotion reads a global diagram (docs/PROMOTION.md): its syntax tree
@@ -165,7 +165,7 @@ func (r *promotionReader) body(es []csdf.Element) error {
 
 func (r *promotionReader) element(e csdf.Element) error {
 	switch e := e.(type) {
-	case *csdf.CommentSyntax, *csdf.IgnoreSyntax, *csdf.ObserveSyntax:
+	case *csdf.CommentSyntax, *csdf.IgnoreSyntax, *csdf.ObserveSyntax, *csdf.UnchangedSyntax, *csdf.CopiesSyntax:
 		return nil
 	case *csdf.InputsSyntax:
 		return r.inputs(e)
@@ -299,9 +299,9 @@ func (r *promotionReader) variable(v *csdf.StateVarSyntax) error {
 
 // startEdge reads the start edge into a mode.
 func (r *promotionReader) startEdge(e *csdf.StartEdgeSyntax) error {
-	if e.Post != nil {
+	if e.Post() != nil {
 		// Every map starts empty; Promote drops it with a warning.
-		g, err := r.formula()(e.Post.Syntax, core.RolePost)
+		g, err := r.formula()(e.Post().Syntax, core.RolePost)
 		if err != nil {
 			return fmt.Errorf("the start edge: %w", err)
 		}

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/inprocess"
-	"github.com/Kuniwak/puml-parallel/v12/csdf/core/coretest"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/core/coretest"
 	"github.com/google/go-cmp/cmp"
 )
 

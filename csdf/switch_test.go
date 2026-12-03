@@ -1,0 +1,169 @@
+package csdf
+
+import (
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+)
+
+const switchSource = `@startuml
+' CSDF-REPRESENTATIONS ja python
+' CSDF-POST-MODE python next-state-func
+' CSDF-LANGUAGE  python python 1
+' CSDF-UNCHANGED ja F = n
+state "S" as s
+s : n ; N
+[*] --> s : n は 0 \n [{'n': 0}]
+s --> s : put?x ; x は小さい /' why '/ ; n は増える \n ; x < 1 ; [{'n': n + 1}]
+s --> s : get?x
+s --> [*] : n は 0 \n n == 0
+@enduml
+`
+
+func TestSwitchPrintsTheDiagramInOneRepresentation(t *testing.T) {
+	tests := map[string]string{
+		"ja": `@startuml
+
+
+
+' CSDF-UNCHANGED F = n
+state "S" as s
+s : n ; N
+[*] --> s : n は 0
+s --> s : put?x ; x は小さい /' why '/ ; n は増える
+s --> s : get?x
+s --> [*] : n は 0
+@enduml
+`,
+		"python": `@startuml
+
+' CSDF-POST-MODE next-state-func
+' CSDF-LANGUAGE python 1
+
+state "S" as s
+s : n ; N
+[*] --> s : [{'n': 0}]
+s --> s : put?x ; x < 1 ; [{'n': n + 1}]
+s --> s : get?x
+s --> [*] : n == 0
+@enduml
+`,
+	}
+	for name, want := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := Switch("", switchSource, name)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
+			}
+			if _, err := Parse("", got); err != nil {
+				t.Errorf("the output does not parse: %v", err)
+			}
+		})
+	}
+}
+
+func TestSwitchRefuses(t *testing.T) {
+	tests := map[string]struct {
+		source, name, wantErr string
+	}{
+		"a representation not declared": {
+			source: switchSource, name: "lean",
+			wantErr: "the diagram declares no representation lean (ja, python)",
+		},
+		"a diagram declaring none": {
+			source: "@startuml\n@enduml\n", name: "ja",
+			wantErr: "the diagram declares no representations",
+		},
+		"an edge with clauses missing the representation": {
+			source:  "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n[*] --> s : n は 0\n@enduml\n",
+			name:    "python",
+			wantErr: "csdf.Switch: the edge [*] --> s at line 4 writes no clause in the representation python",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := Switch("", tt.source, tt.name)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("got %v, want an error containing %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+// Each representation of the example of representations is a diagram the
+// tools read.
+func TestSwitchPrintsEachRepresentationOfTheExampleAsADiagram(t *testing.T) {
+	// Setup
+	src, err := os.ReadFile("../examples/representations/counter.puml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"ja", "python"} {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := Switch("", string(src), name)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := Parse("", got); err != nil {
+				t.Errorf("the output does not parse: %v\n%s", err, got)
+			}
+		})
+	}
+}
+
+func TestSwitchBlanksTheLinesALabelContinuesOnto(t *testing.T) {
+	// Setup
+	source := "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n[*] --> s : a /' x\ny '/ \\n b /' z\nw '/\ns --> [*]\n@enduml\n"
+	tests := map[string]string{
+		"ja":     "@startuml\n\nstate \"S\" as s\n[*] --> s : a /' x\ny '/\n\ns --> [*]\n@enduml\n",
+		"python": "@startuml\n\nstate \"S\" as s\n[*] --> s : b /' z\nw '/\n\ns --> [*]\n@enduml\n",
+	}
+	for name, want := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := Switch("", source, name)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
+			}
+			if _, err := Parse("", got); err != nil {
+				t.Errorf("the output does not parse: %v", err)
+			}
+		})
+	}
+}
+
+func TestSwitchPrintsAClauseWrittenEmpty(t *testing.T) {
+	// Setup
+	source := "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n[*] --> s : \\n n0\ns --> s : e ; ; \\n ; g ; p\ns --> s : f \\n ; g\n@enduml\n"
+	want := "@startuml\n\nstate \"S\" as s\n[*] --> s\ns --> s : e ; ;\ns --> s : f\n@enduml\n"
+
+	// Execute
+	got, err := Switch("", source, "ja")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}

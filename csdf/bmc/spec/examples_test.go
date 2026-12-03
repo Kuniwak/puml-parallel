@@ -3,7 +3,7 @@ package spec
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v12/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v13/csdf/bmc/value"
 )
 
 // pending is the sum of the sizes of the open jobs of k, a definition of
