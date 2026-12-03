@@ -19,32 +19,67 @@ func Switch(path, source, name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	names := Representations(tree)
-	if names == nil {
-		return "", fmt.Errorf("the diagram declares no representations; it is in one already")
-	}
-	index := slices.Index(names, name)
-	if index < 0 {
-		return "", fmt.Errorf("the diagram declares no representation %s (%s)", name, strings.Join(names, ", "))
-	}
 	lines := strings.Split(source, "\n")
-	err = Walk(tree.Body, func(e Element) error {
-		at := e.Position().Line - 1
-		switch e := e.(type) {
-		case *RepresentationsSyntax:
-			lines[at] = ""
-		case directiveElement:
-			lines[at] = switchDirective(lines[at], e, name)
-		}
-		if l, ok := labelOf(e); ok {
-			return switchLabel(lines, l, index, name)
-		}
-		return nil
-	})
+	rewrites, err := project(tree, lines, name)
 	if err != nil {
 		return "", err
 	}
-	return strings.Join(lines, "\n"), nil
+	return printRewrites(lines, rewrites), nil
+}
+
+// rewrite is the text that takes the place of the lines from Line to
+// EndLine, of which it may hold fewer.
+type rewrite struct {
+	Line, EndLine int
+	Text          string
+}
+
+// project is how tree, read from lines, reads in the representation name
+// alone: a rewrite of each line that differs.
+func project(tree *SyntaxTree, lines []string, name string) ([]rewrite, error) {
+	names := Representations(tree)
+	if names == nil {
+		return nil, fmt.Errorf("the diagram declares no representations; it is in one already")
+	}
+	index := slices.Index(names, name)
+	if index < 0 {
+		return nil, fmt.Errorf("the diagram declares no representation %s (%s)", name, strings.Join(names, ", "))
+	}
+	var out []rewrite
+	err := Walk(tree.Body, func(e Element) error {
+		at := e.Position().Line
+		switch e := e.(type) {
+		case *RepresentationsSyntax:
+			out = append(out, rewrite{Line: at, EndLine: at})
+		case directiveElement:
+			out = append(out, rewrite{Line: at, EndLine: at, Text: switchDirective(lines[at-1], e, name)})
+		}
+		if l, ok := labelOf(e); ok && len(l.Segments) > 0 {
+			r, err := switchLabel(lines[l.Line-1:l.EndLine], l, index, name)
+			if err != nil {
+				return err
+			}
+			out = append(out, r)
+		}
+		return nil
+	})
+	return out, err
+}
+
+// printRewrites is lines with rewrites in place, each on as many lines as
+// it takes the place of, so that every line keeps its number.
+func printRewrites(lines []string, rewrites []rewrite) string {
+	out := slices.Clone(lines)
+	for _, r := range rewrites {
+		text := strings.Split(r.Text, "\n")
+		for i := range r.EndLine - r.Line + 1 {
+			out[r.Line-1+i] = ""
+			if i < len(text) {
+				out[r.Line-1+i] = text[i]
+			}
+		}
+	}
+	return strings.Join(out, "\n")
 }
 
 // switchDirective is line, where the directive d is written, without the
@@ -56,18 +91,13 @@ func switchDirective(line string, d directiveElement, name string) string {
 	return line[:byteAt(line, d.Position().Col)] + "' " + d.marker() + " " + line[byteAt(line, d.directiveOf().BodyCol):]
 }
 
-// switchLabel writes into lines, those of the source, the label l with its
-// segment at index alone, on as many lines as l is written on, blanking
-// those it no longer needs. An edge with clauses missing the segment, of
-// the representation name, is refused.
-func switchLabel(lines []string, l label, index int, name string) error {
-	if len(l.Segments) == 0 {
-		return nil
-	}
+// switchLabel is the rewrite of the label l, written on written, with its
+// segment at index alone. An edge with clauses missing the segment, of the
+// representation name, is refused.
+func switchLabel(written []string, l label, index int, name string) (rewrite, error) {
 	if index >= len(l.Segments) {
-		return &ParseError{Line: l.Line, err: fmt.Errorf("csdf.Switch: the edge %s at line %d writes no clause in the representation %s", l.Edge, l.Line, name)}
+		return rewrite{}, &ParseError{Line: l.Line, err: fmt.Errorf("csdf.Switch: the edge %s at line %d writes no clause in the representation %s", l.Edge, l.Line, name)}
 	}
-	written := lines[l.Line-1 : l.EndLine]
 	last, cr := strings.CutSuffix(written[len(written)-1], "\r")
 	text := strings.Join(append(slices.Clone(written[:len(written)-1]), last), "\n")
 	offset := func(p Pos) int {
@@ -97,14 +127,7 @@ func switchLabel(lines []string, l label, index int, name string) error {
 	if cr {
 		out += "\r"
 	}
-	outLines := strings.Split(out, "\n")
-	for i := range written {
-		written[i] = ""
-		if i < len(outLines) {
-			written[i] = outLines[i]
-		}
-	}
-	return nil
+	return rewrite{Line: l.Line, EndLine: l.EndLine, Text: out}, nil
 }
 
 // byteAt is the byte offset in line of the column col, counted in code
