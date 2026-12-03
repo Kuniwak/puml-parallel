@@ -16,7 +16,7 @@ import (
 // apart from core.DiagramDoc's.
 const (
 	SyntaxTreeKind    = "csdf-syntax-tree"
-	SyntaxTreeVersion = 1
+	SyntaxTreeVersion = 2
 )
 
 // Pos is a position in the source: its 1-based line, and its 1-based column
@@ -87,16 +87,22 @@ type ObserveSyntax struct {
 // received fields at Positions, from 1, of the edges on Channel.
 type InputsSyntax struct {
 	Pos
-	Channel   string
-	Function  string
-	Positions []int
+	// Representation is the representation the line names, "" when it
+	// names none (docs/REPRESENTATIONS.md).
+	Representation string
+	Channel        string
+	Function       string
+	Positions      []int
 }
 
 // PostModeSyntax is a CSDF-POST-MODE line: the post mode Mode a tool
 // recorded (docs/NEXT_STATE_FUNCTIONS.md, Two modes).
 type PostModeSyntax struct {
 	Pos
-	Mode string
+	// Representation is the representation the line names, "" when it
+	// names none (docs/REPRESENTATIONS.md).
+	Representation string
+	Mode           string
 }
 
 // LanguageSyntax is a CSDF-LANGUAGE line: the language Name of the glue
@@ -104,8 +110,11 @@ type PostModeSyntax struct {
 // spellings (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
 type LanguageSyntax struct {
 	Pos
-	Name    string
-	Version string
+	// Representation is the representation the line names, "" when it
+	// names none (docs/REPRESENTATIONS.md).
+	Representation string
+	Name           string
+	Version        string
 }
 
 // StateSyntax is state "Label" as ID, with its stereotype <<Stereotype>>
@@ -383,27 +392,38 @@ func (i *InputsSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Channel   string `json:"channel"`
-		Function  string `json:"function"`
-		Positions []int  `json:"positions"`
-	}{"inputs", i.Pos, i.Channel, i.Function, nonNil(i.Positions)})
+		Representation string `json:"representation"`
+		Channel        string `json:"channel"`
+		Function       string `json:"function"`
+		Positions      []int  `json:"positions"`
+	}{"inputs", i.Pos, i.Representation, i.Channel, i.Function, nonNil(i.Positions)})
 }
 
 func (m *PostModeSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Mode string `json:"mode"`
-	}{"post_mode", m.Pos, m.Mode})
+		Representation string `json:"representation"`
+		Mode           string `json:"mode"`
+	}{"post_mode", m.Pos, m.Representation, m.Mode})
 }
 
 func (l *LanguageSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Name    string `json:"name"`
-		Version string `json:"version"`
-	}{"language", l.Pos, l.Name, l.Version})
+		Representation string `json:"representation"`
+		Name           string `json:"name"`
+		Version        string `json:"version"`
+	}{"language", l.Pos, l.Representation, l.Name, l.Version})
+}
+
+func (r *RepresentationsSyntax) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Kind string `json:"kind"`
+		Pos
+		Names []string `json:"names"`
+	}{"representations", r.Pos, nonNil(r.Names)})
 }
 
 func (s *StateSyntax) MarshalJSON() ([]byte, error) {
@@ -453,30 +473,46 @@ func (e *StartEdgeSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Dst  string        `json:"dst"`
-		Post *ClauseSyntax `json:"post"`
-	}{"start_edge", e.Pos, e.Dst, e.Post()})
+		Dst      string          `json:"dst"`
+		Segments []*ClauseSyntax `json:"segments"`
+	}{"start_edge", e.Pos, e.Dst, clausesOf(e.Segments, func(s SegmentSyntax) *ClauseSyntax { return s.Post })})
 }
 
 func (e *EdgeSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Src   string        `json:"src"`
-		Dst   string        `json:"dst"`
-		Event EventSyntax   `json:"event"`
-		Guard *ClauseSyntax `json:"guard"`
-		Post  *ClauseSyntax `json:"post"`
-	}{"edge", e.Pos, e.Src, e.Dst, e.Event, e.Guard(), e.Post()})
+		Src      string          `json:"src"`
+		Dst      string          `json:"dst"`
+		Event    EventSyntax     `json:"event"`
+		Segments []SegmentSyntax `json:"segments"`
+	}{"edge", e.Pos, e.Src, e.Dst, e.Event, nonNil(e.Segments)})
 }
 
 func (e *EndEdgeSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Src   string        `json:"src"`
+		Src      string          `json:"src"`
+		Segments []*ClauseSyntax `json:"segments"`
+	}{"end_edge", e.Pos, e.Src, clausesOf(e.Segments, func(s SegmentSyntax) *ClauseSyntax { return s.Guard })})
+}
+
+func (s SegmentSyntax) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Pos
 		Guard *ClauseSyntax `json:"guard"`
-	}{"end_edge", e.Pos, e.Src, e.Guard()})
+		Post  *ClauseSyntax `json:"post"`
+	}{s.Pos, s.Guard, s.Post})
+}
+
+// clausesOf is the clause of each of segments, by clause.
+func clausesOf(segments []SegmentSyntax, clause func(SegmentSyntax) *ClauseSyntax) []*ClauseSyntax {
+	out := make([]*ClauseSyntax, 0, len(segments))
+	for _, s := range segments {
+		out = append(out, clause(s))
+	}
+	return out
 }
 
 func (n *NoteSyntax) MarshalJSON() ([]byte, error) {

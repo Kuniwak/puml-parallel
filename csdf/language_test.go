@@ -76,7 +76,7 @@ func TestALanguageLineCrossesTheSyntaxTreeJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), `{"kind":"language","line":6,"col":1,"name":"python","version":"1"}`) {
+	if !strings.Contains(string(data), `{"kind":"language","line":6,"col":1,"representation":"","name":"python","version":"1"}`) {
 		t.Errorf("the syntax tree JSON holds no language element: %s", data)
 	}
 	if diff := cmp.Diff(tree, back); diff != "" {

@@ -10,9 +10,11 @@ diagram = "@startuml" inlineTrivia 0*1(diagramName) LF trivia *((stateDecl / not
 diagramName = 1*(HTAB / unicode_char)
 stateDecl = "state" inlineSeparator stateName inlineSeparator "as" inlineSeparator stateID inlineTrivia LF trivia *(stateVarDecl trivia)
 stateVarDecl = stateID inlineTrivia ":" inlineTrivia var inlineTrivia ";" inlineTrivia varType inlineTrivia LF
-startEdgeDecl = "[*]" inlineSeparator "-->" inlineSeparator stateID 0*1(inlineTrivia ":" inlineSeparator post) inlineTrivia LF
-edgeDecl = stateID inlineSeparator "-->" inlineSeparator stateID inlineTrivia ":" inlineTrivia event 0*1(inlineTrivia ";" inlineTrivia guard 0*1(inlineTrivia ";" inlineTrivia post)) inlineTrivia LF
-endEdgeDecl = stateID inlineSeparator "-->" inlineSeparator "[*]" 0*1(inlineTrivia ":" inlineSeparator guard) inlineTrivia LF
+startEdgeDecl = "[*]" inlineSeparator "-->" inlineSeparator stateID 0*1(inlineTrivia ":" inlineSeparator post *(separator post)) inlineTrivia LF
+edgeDecl = stateID inlineSeparator "-->" inlineSeparator stateID inlineTrivia ":" inlineTrivia event 0*1(inlineTrivia ";" inlineTrivia clauses) *(separator ";" inlineTrivia clauses) inlineTrivia LF
+clauses = guard 0*1(inlineTrivia ";" inlineTrivia post)
+endEdgeDecl = stateID inlineSeparator "-->" inlineSeparator "[*]" 0*1(inlineTrivia ":" inlineSeparator guard *(separator guard)) inlineTrivia LF
+separator = inlineTrivia "\n" inlineTrivia
 noteDecl = assumeDecl / channelsDecl
 assumeDecl = "note" inlineSeparator "as" inlineSeparator noteID inlineTrivia LF *(inlineTrivia LF) inlineTrivia "assume" inlineSeparator assumption inlineTrivia LF *(inlineTrivia LF) inlineTrivia "end" inlineSeparator "note" inlineTrivia LF
 channelsDecl = "note" inlineSeparator "as" inlineSeparator noteID inlineTrivia LF 1*(*(inlineTrivia LF) inlineTrivia channelDecl inlineTrivia LF) *(inlineTrivia LF) inlineTrivia "end" inlineSeparator "note" inlineTrivia LF
@@ -33,10 +35,13 @@ channel = name
 field = name
 guard = *textElement
 post = *textElement
-textElement = unicode_char_except_semicolon / block_comment
+textElement = unicode_char_except_semicolon / block_comment ; never the two characters "\" "n" that start a separator
 name = id ; not starting with a digit, not true, false, null or any
 id = 1*(unicode_letter / unicode_digit / "_")
-trivia = *(LF / HTAB / SP / block_comment / observe_line / inputs_line / post_mode_line / language_line / unchanged_line / copies_line / line_comment / ignore_region)
+trivia = *(LF / HTAB / SP / block_comment / observe_line / representations_line / inputs_line / post_mode_line / language_line / unchanged_line / copies_line / line_comment / ignore_region)
+representations_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-REPRESENTATIONS" 2*(1*(HTAB / SP) representation) *(HTAB / SP) LF
+representation = name
+representation_of = 0*1(representation 1*(HTAB / SP)) ; a representation in a diagram declaring representations, none otherwise
 inlineTrivia = *(HTAB / SP / block_comment)
 inlineSeparator = 1*(HTAB / SP / block_comment)
 line_comment = "'" *unicode_char LF
@@ -47,14 +52,14 @@ ignore_line = *unicode_char LF
 observe_line = observe_marker (observe_view / var) *(HTAB / SP) LF
 observe_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-OBSERVE" 1*(HTAB / SP)
 observe_view = name *(HTAB / SP) "=" [*(HTAB / SP) stateID *(*(HTAB / SP) "," *(HTAB / SP) stateID)]
-inputs_line = inputs_marker channel *(HTAB / SP) "=" *(HTAB / SP) name *(HTAB / SP) ";" *(HTAB / SP) position *(*(HTAB / SP) "," *(HTAB / SP) position) *(HTAB / SP) LF
-post_mode_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-POST-MODE" 1*(HTAB / SP) ("predicate" / "next-state-func") *(HTAB / SP) LF
-language_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LANGUAGE" 1*(HTAB / SP) id 1*(HTAB / SP) 1*(%x21-7E / %x80-10FFFF) *(HTAB / SP) LF
+inputs_line = inputs_marker representation_of channel *(HTAB / SP) "=" *(HTAB / SP) name *(HTAB / SP) ";" *(HTAB / SP) position *(*(HTAB / SP) "," *(HTAB / SP) position) *(HTAB / SP) LF
+post_mode_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-POST-MODE" 1*(HTAB / SP) representation_of ("predicate" / "next-state-func") *(HTAB / SP) LF
+language_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LANGUAGE" 1*(HTAB / SP) representation_of id 1*(HTAB / SP) 1*(%x21-7E / %x80-10FFFF) *(HTAB / SP) LF
 inputs_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-INPUTS" 1*(HTAB / SP)
 position = %x31-39 *DIGIT
-unchanged_line = unchanged_marker name *(HTAB / SP) "=" [*(HTAB / SP) var *(*(HTAB / SP) "," *(HTAB / SP) var)] *(HTAB / SP) LF
+unchanged_line = unchanged_marker representation_of name *(HTAB / SP) "=" [*(HTAB / SP) var *(*(HTAB / SP) "," *(HTAB / SP) var)] *(HTAB / SP) LF
 unchanged_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-UNCHANGED" 1*(HTAB / SP)
-copies_line = copies_marker name *(HTAB / SP) "=" [*(HTAB / SP) copy *(*(HTAB / SP) "," *(HTAB / SP) copy)] *(HTAB / SP) LF
+copies_line = copies_marker representation_of name *(HTAB / SP) "=" [*(HTAB / SP) copy *(*(HTAB / SP) "," *(HTAB / SP) copy)] *(HTAB / SP) LF
 copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-COPIES" 1*(HTAB / SP)
 copy = var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) var
 block_comment = "/'" *(LF / unicode_char_except_squote / (%x27 unicode_char_except_slash)) "'/"
@@ -66,6 +71,18 @@ unicode_char_except_squote = %x20-26 / %x28-7F / %x80-10FFFF
 unicode_char_except_slash = %x20-2E / %x30-7F / %x80-10FFFF
 unicode_char_except_semicolon = %x20-3A / %x3C-7F / %x80-10FFFF
 ```
+
+A label of an edge holds a segment for each representation the diagram
+declares by its `representations_line`, separated by `\n`, the two
+characters `\` and `n` (docs/REPRESENTATIONS.md). An event, a guard and a
+post read up to `;`, `\n` or the end of the line; `\\n` is a backslash and an
+`n`, and a `\n` inside a block comment is the comment's. A label with a
+separator in a diagram declaring no representations, or with more segments
+than the diagram declares representations, is refused. `representation_of`
+names a representation the diagram declares when it declares any, and is
+empty otherwise. Every tool but `csdfparse` and `csdfswitch` refuses a
+diagram declaring representations; `csdfswitch -representation NAME` prints
+it in one.
 
 Line comments are accepted between declarations and state-variable lines.
 Block comments are accepted wherever horizontal whitespace is accepted, including
@@ -567,7 +584,7 @@ the source is kept in the order written; whitespace is not. Each node has a
 where it starts, and a body lists its elements in that order: a comment
 written inside a line comes after the element of that line.
 
-The object is `{"kind": "csdf-syntax-tree", "version": 1, "path", "name",
+The object is `{"kind": "csdf-syntax-tree", "version": 2, "path", "name",
 "line", "col", "body"}`. `path` is the file the source was read from, left
 out for standard input; `name` is the rest of the `@startuml` line; `body`
 is the list of elements. Each element has a `kind`:
@@ -578,18 +595,21 @@ is the list of elements. Each element has a `kind`:
 | `pragma`     | `name`, `arg`, `tree`                    | `!name arg`, such as `!include local/A.puml` (`arg` is the path as written) or `!define PROMOTED`. `tree` is left out until `csdfinclude` resolves the `!include`: then it is the syntax tree of the file named, an object of this same shape whose `path` is the file read. |
 | `ignore`     | `lines`                                  | A CSDF-IGNORE region: the lines between its markers, as written.                                        |
 | `observe`    | `name`, `view`, `states`                 | A CSDF-OBSERVE line: a view of `states` when `view` is true, else a state variable.                      |
-| `inputs`     | `channel`, `function`, `positions`       | A CSDF-INPUTS line: the input function `function` of the received fields at `positions`, from 1, of the edges on `channel`. |
-| `post_mode`  | `mode`                                   | A CSDF-POST-MODE line: the post mode a tool recorded (docs/NEXT_STATE_FUNCTIONS.md). |
-| `language`   | `name`, `version`                        | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
+| `representations` | `names`                             | A CSDF-REPRESENTATIONS line: the representations the diagram declares, in order. |
+| `inputs`     | `representation`, `channel`, `function`, `positions` | A CSDF-INPUTS line: the input function `function` of the received fields at `positions`, from 1, of the edges on `channel`. |
+| `post_mode`  | `representation`, `mode`                 | A CSDF-POST-MODE line: the post mode a tool recorded (docs/NEXT_STATE_FUNCTIONS.md). |
+| `language`   | `representation`, `name`, `version`      | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
 | `state`      | `id`, `label`, `stereotype`, `body`      | `state "label" as id`, with `<<stereotype>>` if written, and `body`, the elements of its `{ … }` block, if it has one. |
 | `state_var`  | `state`, `name`, `type`                  | `state : name ; type`; `type` is left out when not written.                                              |
-| `start_edge` | `dst`, `post`                            | `[*] --> dst : post`.                                                                                    |
-| `edge`       | `src`, `dst`, `event`, `guard`, `post`   | `src --> dst : event ; guard ; post`.                                                                    |
-| `end_edge`   | `src`, `guard`                           | `src --> [*] : guard`.                                                                                   |
+| `start_edge` | `dst`, `segments`                        | `[*] --> dst : post \n post …`; `segments` is its posts, in the order written, `[]` when none is written. |
+| `edge`       | `src`, `dst`, `event`, `segments`        | `src --> dst : event ; guard ; post \n ; guard ; post …`; `segments` is its segments, each `{"line", "col", "guard", "post"}`, in the order written, `[]` when no clause is written. |
+| `end_edge`   | `src`, `segments`                        | `src --> [*] : guard \n guard …`; `segments` is its guards, in the order written, `[]` when none is written. |
 | `note`       | `id`, or `side` and `of`, `lines`        | `note as id`, `note side` (with no `of`), or `note side of of`, and its lines up to `end note`, blank ones left out and line comments among them where written. |
 
 An `event` is `{"line", "col", "text", "channel", "fields"}`, each field
-`{"dir": "?" | "!", "name"}`. A `guard` or `post` is `null` when it is not
+`{"dir": "?" | "!", "name"}`. The `representation` of an `inputs`,
+`post_mode` or `language` is the representation the line names, `""` when it
+names none; a CSDF-UNCHANGED or CSDF-COPIES line is a `comment`. A `guard` or `post` is `null` when it is not
 written, and otherwise a clause, `{"line", "col", "text", "conjuncts"}`:
 `text` as written, and `conjuncts` its syntax tree (Clauses), each node with
 a `kind` and its `offset` into `text`, in code points:

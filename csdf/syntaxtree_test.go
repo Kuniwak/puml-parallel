@@ -162,11 +162,11 @@ func TestUnmarshalSyntaxTreeReadsBackEveryExample(t *testing.T) {
 func TestUnmarshalSyntaxTreeNamesTheElementItRefuses(t *testing.T) {
 	cases := map[string]struct{ body, want string }{
 		"a malformed clause in an edge": {
-			body: `{"kind":"edge","line":7,"col":1,"src":"a","dst":"b","event":{"line":7,"col":7,"text":"E","channel":"E","fields":[]},"guard":{"line":7,"col":11,"text":"@ne(x)"},"post":null}`,
+			body: `{"kind":"edge","line":7,"col":1,"src":"a","dst":"b","event":{"line":7,"col":7,"text":"E","channel":"E","fields":[]},"segments":[{"line":7,"col":9,"guard":{"line":7,"col":11,"text":"@ne(x)"},"post":null}]}`,
 			want: `the edge at line 7: the clause "@ne(x)": `,
 		},
 		"a tree in a pragma other than !include": {
-			body: `{"kind":"pragma","line":2,"col":1,"name":"define","arg":"X","tree":{"kind":"csdf-syntax-tree","version":1,"name":"","line":1,"col":1,"body":[]}}`,
+			body: `{"kind":"pragma","line":2,"col":1,"name":"define","arg":"X","tree":{"kind":"csdf-syntax-tree","version":2,"name":"","line":1,"col":1,"body":[]}}`,
 			want: "the pragma at line 2: !define holds a tree; only an !include does",
 		},
 		"an element of unknown kind": {
@@ -177,7 +177,7 @@ func TestUnmarshalSyntaxTreeNamesTheElementItRefuses(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
-			raw := `{"kind":"csdf-syntax-tree","version":1,"name":"","line":1,"col":1,"body":[` + c.body + `]}`
+			raw := `{"kind":"csdf-syntax-tree","version":2,"name":"","line":1,"col":1,"body":[` + c.body + `]}`
 
 			// Act
 			_, err := UnmarshalSyntaxTree([]byte(raw))
@@ -215,7 +215,7 @@ func TestUnmarshalSyntaxTreeReadsBackAnIncludedTree(t *testing.T) {
 	if diff := cmp.Diff(tree, back); diff != "" {
 		t.Error(diff)
 	}
-	if !strings.Contains(string(want), `"arg":"local/A.puml","tree":{"kind":"csdf-syntax-tree","version":1,"path":"local/A.puml"`) {
+	if !strings.Contains(string(want), `"arg":"local/A.puml","tree":{"kind":"csdf-syntax-tree","version":2,"path":"local/A.puml"`) {
 		t.Errorf("want the included tree after the path written, got %s", want)
 	}
 }

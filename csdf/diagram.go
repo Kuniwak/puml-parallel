@@ -55,8 +55,25 @@ func NewParseError(line, col int, err error) *ParseError {
 // from, "" when it is not known. A failure is a *ParseError tagged
 // with the position the parser stopped at, unless it already says where it
 // is.
+//
+// A diagram declaring representations (docs/REPRESENTATIONS.md) is
+// refused, naming csdfswitch; ParseRepresentations reads it.
 func Parse(path, source string) (*SyntaxTree, error) {
+	return parseSource(path, source, false)
+}
+
+// parseSource reads source as Parse does, a diagram declaring
+// representations too when representations.
+func parseSource(path, source string, representations bool) (*SyntaxTree, error) {
+	names, line, err := declaredRepresentations(source)
+	if err != nil {
+		return nil, err
+	}
+	if names != nil && !representations {
+		return nil, RepresentationsRefusal(line)
+	}
 	p := newSourceParser(source)
+	p.representations = names
 	tree, err := p.parse()
 	if err != nil {
 		var tagged *ParseError

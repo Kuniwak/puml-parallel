@@ -248,6 +248,9 @@ func ReadTreeJSON(raw []byte) (*csdf.SyntaxTree, error) {
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadTreeJSON: %w", err)
 	}
+	if err := csdf.CheckOneRepresentation(tree); err != nil {
+		return nil, fmt.Errorf("coreio.ReadTreeJSON: %w", err)
+	}
 	return tree, nil
 }
 
