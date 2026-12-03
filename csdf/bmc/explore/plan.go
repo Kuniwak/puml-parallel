@@ -697,17 +697,17 @@ func (pl *planner) stepHolds(e *edge, p *plan, i int, b *bind, rngs prefixed, bo
 // (csdfbmc/explore.py, _guarded_offers); p.rest is the caller's.
 func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yield func(before map[string]*value.Value) (bool, error)) (int, error) {
 	obs := pl.ev.obs
-	stepAt := func(steps []step) stepFn {
-		return func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, string, error) {
-			failedAt, ok, err := pl.stepsHold(sid, vars, e, p, prefix, bound, steps, obs.conjunct)
-			if err != nil {
-				return nil, "", err
-			}
-			if !ok {
-				return nil, conjunctKind(e.guard, steps[failedAt]), nil
-			}
-			return bound, "", nil
+	// stepAt asks the group of steps at the depth of the prefix.
+	stepAt := func(prefix []*value.Value, bound map[string]*value.Value) (map[string]*value.Value, string, error) {
+		steps := p.groups[len(prefix)]
+		failedAt, ok, err := pl.stepsHold(sid, vars, e, p, prefix, bound, steps, obs.conjunct)
+		if err != nil {
+			return nil, "", err
 		}
+		if !ok {
+			return nil, conjunctKind(e.guard, steps[failedAt]), nil
+		}
+		return bound, "", nil
 	}
 	levels := make([]levelFn, len(p.levels))
 	if p.keyed != nil {
@@ -774,7 +774,7 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	steps := make([]stepFn, len(levels)+1)
 	for d, g := range p.groups {
 		if len(g) > 0 {
-			steps[d] = stepAt(g)
+			steps[d] = stepAt
 		}
 	}
 	rejected := func(prefix []*value.Value, kind string) {
