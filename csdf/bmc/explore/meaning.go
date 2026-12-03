@@ -87,13 +87,15 @@ func (m *asked) guard(a *atom, args []*value.Value) (bool, error) {
 	for i, v := range args {
 		args[i] = visible(v, m.seen)
 	}
-	vs := [][]*value.Value{args}
 	var got []bool
 	var err error
 	if n, ok := m.side.(named); ok {
-		got, err = n.guardNamed(a.name, a.wire, vs)
+		if holds, kept := n.guardKept(a.name, args); kept {
+			return holds, nil
+		}
+		got, err = n.guardNamed(a.name, a.wire, [][]*value.Value{args})
 	} else {
-		got, err = m.side.Guard(a.wire, vs)
+		got, err = m.side.Guard(a.wire, [][]*value.Value{args})
 	}
 	if err != nil {
 		return false, err

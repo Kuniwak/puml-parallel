@@ -108,6 +108,9 @@ func atomName(a clause.AtomWire) string {
 // walk gives as the atom's name made once when the model is loaded.
 type named interface {
 	guardNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([]bool, error)
+	// guardKept is the answer kept of the guard atom by name of args, and
+	// whether one is kept.
+	guardKept(name *value.Value, args []*value.Value) (holds, kept bool)
 	postNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error)
 }
 
@@ -117,6 +120,11 @@ func (c *cached) Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, e
 
 func (c *cached) guardNamed(name *value.Value, atom clause.AtomWire, values [][]*value.Value) ([]bool, error) {
 	return remembered(&c.guards, name, values, func(vs [][]*value.Value) ([]bool, error) { return c.side.Guard(atom, vs) })
+}
+
+func (c *cached) guardKept(name *value.Value, args []*value.Value) (holds, kept bool) {
+	var buf [8]*value.Value
+	return c.guards.Get(append(append(buf[:0], name), args...))
 }
 
 func (c *cached) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error) {
