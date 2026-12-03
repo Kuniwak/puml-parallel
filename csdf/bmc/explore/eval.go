@@ -41,7 +41,7 @@ type meaning interface {
 	// ofEnvironment says whether the environment decides a.
 	ofEnvironment(a *atom) bool
 	// guard says whether a, which reads no value after the step, holds of
-	// args, which the caller hands over: guard may change them.
+	// args, which it may change but keeps none of once it returns.
 	guard(a *atom, args []*value.Value) (bool, error)
 	// post gives the values after the step of the primed arguments of a, in
 	// order, that it allows from before, the values of the others; types are
@@ -62,11 +62,12 @@ type meaning interface {
 // family of each local state, which says what fields an instance there may
 // have.
 type evaluator struct {
-	lits     map[string]*value.Value
-	atoms    meaning
-	carrier  func(typ string) ([]*value.Value, error)
-	familyAt map[string]*family
-	obs      observer // told what the walk takes
+	lits      map[string]*value.Value
+	atoms     meaning
+	carrier   func(typ string) ([]*value.Value, error)
+	familyAt  map[string]*family
+	obs       observer       // told what the walk takes
+	guardArgs []*value.Value // reused for the arguments of each guard atom, which guard keeps none of
 }
 
 func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
@@ -194,6 +195,21 @@ func (ev *evaluator) holdsOne(f formula, s scope) (bool, error) {
 		}
 		return false, nil
 	case *atom:
+		if !slices.Contains(f.wire.Primed, true) {
+			args := ev.guardArgs[:0]
+			for _, t := range f.args {
+				v, err := ev.value(t, s)
+				if errors.Is(err, errMissing) {
+					return false, nil
+				}
+				if err != nil {
+					return false, err
+				}
+				args = append(args, v)
+			}
+			ev.guardArgs = args
+			return ev.atoms.guard(f, args)
+		}
 		ts = f.args
 	case builtin:
 		if f.op != clause.OpInputs && f.op != clause.OpFrame {

@@ -93,9 +93,9 @@ func (m *asked) guard(a *atom, args []*value.Value) (bool, error) {
 		if holds, kept := n.guardKept(a.name, args); kept {
 			return holds, nil
 		}
-		got, err = n.guardNamed(a.name, a.wire, [][]*value.Value{args})
+		got, err = n.guardNamed(a.name, a.wire, [][]*value.Value{slices.Clone(args)})
 	} else {
-		got, err = m.side.Guard(a.wire, [][]*value.Value{args})
+		got, err = m.side.Guard(a.wire, [][]*value.Value{slices.Clone(args)})
 	}
 	if err != nil {
 		return false, err
