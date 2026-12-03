@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v12/cli"
+	"github.com/Kuniwak/puml-parallel/v12/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v12/tools"
 )
 
@@ -82,7 +83,7 @@ Exits 1 when anything is an ERROR, and 0 otherwise, so a WARN or a HINT never
 fails a build. The rules (also printed by csdflint -list-rules):
 
 `)
-			writeCatalog(w, "  ")
+			_ = lint.WriteCatalog(w, "  ") // the usage has nowhere to report a failed write
 			fmt.Fprintf(w, `
 Options:
 `)

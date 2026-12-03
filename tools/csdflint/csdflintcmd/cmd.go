@@ -3,7 +3,6 @@ package csdflintcmd
 import (
 	"errors"
 	"fmt"
-	"io"
 
 	"github.com/Kuniwak/puml-parallel/v12/cli"
 	"github.com/Kuniwak/puml-parallel/v12/csdf/clause"
@@ -26,8 +25,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		if opts.ListRules {
-			writeCatalog(inout.Stdout, "")
-			return nil
+			return lint.WriteCatalog(inout.Stdout, "")
 		}
 
 		if opts.Rewrite {
@@ -99,12 +97,4 @@ func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	}
 	fmt.Fprint(inout.Stdout, out)
 	return nil
-}
-
-// writeCatalog writes one line of lint.Catalog per rule, each after indent, so
-// -list-rules and the usage list the same rules without either naming one.
-func writeCatalog(w io.Writer, indent string) {
-	for _, rule := range lint.Catalog() {
-		fmt.Fprintf(w, "%s%s: %s\n", indent, rule.ID, rule.Description)
-	}
 }
