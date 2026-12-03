@@ -35,7 +35,7 @@ func candidateTexts(cs []Candidate) []string {
 
 func TestInitialIsTheValuesOfTheStartStateTheStartPostAdmits(t *testing.T) {
 	// Setup
-	m := load(t, "../../../examples/bmc/printer_formal.json")
+	m := load(t, "testdata/printer_formal.json")
 	checks, side := printerSide()
 
 	// Execute
@@ -61,7 +61,7 @@ func TestNextIsTheValuesAfterTheEdgePerValueOfTheFields(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m := load(t, "../../../examples/bmc/printer_formal.json")
+			m := load(t, "testdata/printer_formal.json")
 			checks, side := printerSide()
 
 			// Execute
@@ -94,7 +94,7 @@ func TestNextRefusesAQueryOfNoEdgeOrOfOtherValues(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m := load(t, "../../../examples/bmc/printer_formal.json")
+			m := load(t, "testdata/printer_formal.json")
 			checks, side := printerSide()
 
 			// Execute
@@ -122,7 +122,7 @@ func TestDecodeValuesReadsAValueAsTheMemberOfItsTypeWithTheSameEncoding(t *testi
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m := load(t, "../../../examples/bmc/printer_formal.json")
+			m := load(t, "testdata/printer_formal.json")
 
 			// Execute
 			got, err := DecodeValues(m, glue.Checks{Types: tc.types}, "idle", []json.RawMessage{json.RawMessage(`[1, 2]`)})
@@ -140,7 +140,7 @@ func TestDecodeValuesReadsAValueAsTheMemberOfItsTypeWithTheSameEncoding(t *testi
 
 func TestDecodeValuesRefusesOtherValuesThanTheStateHas(t *testing.T) {
 	// Setup
-	m := load(t, "../../../examples/bmc/printer_formal.json")
+	m := load(t, "testdata/printer_formal.json")
 
 	// Execute
 	_, err := DecodeValues(m, glue.Checks{}, "printing", []json.RawMessage{json.RawMessage(`1`)})
@@ -153,7 +153,7 @@ func TestDecodeValuesRefusesOtherValuesThanTheStateHas(t *testing.T) {
 
 func TestModelGivesTheVariablesAndTheDestinationsOfTheOutgoingEdgesOfAState(t *testing.T) {
 	// Setup
-	m := load(t, "../../../examples/bmc/printer_formal.json")
+	m := load(t, "testdata/printer_formal.json")
 
 	// Execute
 	vars, dsts := m.Vars("printing"), m.OutDsts("idle")

@@ -26,7 +26,7 @@ func load(t *testing.T, path string) *Model {
 
 func TestLoadReadsTheEdgesOfEachStateWithTheTypesOfTheirFields(t *testing.T) {
 	// Execute
-	m := load(t, "../../../examples/bmc/printer_formal.json")
+	m := load(t, "testdata/printer_formal.json")
 
 	// Assert
 	if m.init != "idle" || !slices.Equal(m.vars["printing"], []string{"用紙", "印刷枚数"}) {

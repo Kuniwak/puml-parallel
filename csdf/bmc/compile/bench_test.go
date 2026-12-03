@@ -44,7 +44,7 @@ func BenchmarkWalkPythonSide(b *testing.B) {
 	if err != nil {
 		b.Skip("python3 is not on the PATH")
 	}
-	data, err := os.ReadFile("../../../examples/bmc/printer_retry_formal.json")
+	data, err := os.ReadFile("../explore/testdata/printer_retry_formal.json")
 	if err != nil {
 		b.Fatal(err)
 	}

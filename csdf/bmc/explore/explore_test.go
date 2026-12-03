@@ -73,7 +73,7 @@ func TestRunFindsTheStatesAndTheDeadlocksOfTheDiagram(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m := load(t, "../../../examples/bmc/printer_formal.json")
+			m := load(t, "testdata/printer_formal.json")
 			checks, side := printerSide()
 
 			// Execute
@@ -99,7 +99,7 @@ func TestRunFindsTheStatesAndTheDeadlocksOfTheDiagram(t *testing.T) {
 
 func TestRunRefusesABoundThatIsNotPositive(t *testing.T) {
 	// Setup
-	m := load(t, "../../../examples/bmc/printer_formal.json")
+	m := load(t, "testdata/printer_formal.json")
 	checks, side := printerSide()
 
 	// Execute
@@ -124,7 +124,7 @@ func TestRunRefusesAnEnvironmentItCannotDecide(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m := load(t, "../../../examples/bmc/printer_formal.json")
+			m := load(t, "testdata/printer_formal.json")
 			checks, side := printerSide()
 			checks.Environment = tc.Declared
 
