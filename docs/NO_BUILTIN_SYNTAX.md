@@ -30,11 +30,7 @@ through the glue -prover or -prover-module names. Not yet:
 - csdfbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
-- every part of the 2026-12-04 revision (Implementation order, below);
-- csdfslice writes no `CSDF-LANGUAGE` line of its input, so its output of
-  a CSDF holding markers is refused by the next tool that lifts; item 8
-  of the Implementation order (csdfslice taking a glue and carrying
-  `CSDF-LANGUAGE` through) closes this defect.
+- every part of the 2026-12-04 revision (Implementation order, below).
 
 Open, outside this record:
 
@@ -852,8 +848,7 @@ the behaviour it prepares:
    and by every tool of Tools that reads clause structure.
 8. Each of those tools taking the glue, one tool per increment: csdflint's
    rules, csdfdecorate, csdfrepl, csdfreplweb, csdftutor, csdftranstable,
-   csdftracechk, csdfimpl, csdfslice; csdfslice carrying `CSDF-LANGUAGE`
-   through.
+   csdftracechk, csdfimpl, csdfslice.
 9. The directive `' CSDF-LINT-DISABLE RULE`: the parser and syntax tree
    reading it (a structural increment, no rule consulting it yet), then
    csdflint skipping a disabled rule, then refusing an unknown rule name.
