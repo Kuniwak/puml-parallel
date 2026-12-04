@@ -5,6 +5,8 @@
 // also the picture a reader looks at. Nothing in the Go tests would notice if a
 // spelling stopped rendering, so PlantUML itself is asked. The expanded form is
 // not checked: it is one state with a bundle of self-loops and is never drawn.
+// It also pins that PlantUML prints the natural-language glues' brackets as
+// written.
 //
 // PlantUML is not vendored, so the check is skipped unless it is available:
 //
@@ -16,10 +18,14 @@
 package rendercheck
 
 import (
+	"bytes"
 	"context"
+	"encoding/xml"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -89,4 +95,79 @@ func plantUML(t *testing.T) string {
 		t.Skipf("%s not found; set %s to point at it", bin, envPlantUML)
 	}
 	return bin
+}
+
+// The natural-language glues' brackets and a bound hole are printed as
+// written wherever a clause stands (docs/NO_BUILTIN_SYNTAX.md,
+// Natural-language glues): an edge label, a label split by \n, and a
+// one-line and a block note. The diagram is laid out by PlantUML's own
+// smetana, since the job that installs PlantUML has no Graphviz.
+func TestNaturalLanguageBracketsArePrintedVerbatim(t *testing.T) {
+	bin := plantUML(t)
+	// Setup
+	diagram := `@startuml
+!pragma layout smetana
+state "Idle" as idle
+[*] --> idle : {|$n' は0に等しい|} かつ [|$n' は $上限 未満|]
+idle --> idle : pick ; {|<|Coin|> 型の ?c が存在して [|$金庫 に ?c がある|]|}\n{|(|[|?x is on the shelf|] and [|?x is free|]|) holds|}
+note right of idle : [|a|] {|b|} (|c|) <|d|> ?e
+note left of idle
+  {|<|Item|> 型の ?x|}
+  (|[|?x は棚にある|] かつ [|?x は空いている|]|)
+end note
+@enduml
+`
+	want := []string{
+		"{|$n' は0に等しい|} かつ [|$n' は $上限 未満|]",
+		"pick ; {|<|Coin|> 型の ?c が存在して [|$金庫 に ?c がある|]|}",
+		"{|(|[|?x is on the shelf|] and [|?x is free|]|) holds|}",
+		"[|a|] {|b|} (|c|) <|d|> ?e",
+		"{|<|Item|> 型の ?x|}",
+		"(|[|?x は棚にある|] かつ [|?x は空いている|]|)",
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), renderTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, bin, "-tsvg", "-pipe")
+	cmd.Stdin = strings.NewReader(diagram)
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+
+	// Execute
+	out, err := cmd.Output()
+
+	// Assert
+	if err != nil {
+		t.Fatalf("plantuml -tsvg -pipe error = %v\n%s", err, stderr.String())
+	}
+	texts, err := svgTexts(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range want {
+		if !slices.Contains(texts, w) {
+			t.Errorf("want the text %q printed, got %q", w, texts)
+		}
+	}
+}
+
+// svgTexts is the content of every text element of the SVG svg, in order.
+func svgTexts(svg []byte) ([]string, error) {
+	d := xml.NewDecoder(bytes.NewReader(svg))
+	var texts []string
+	for {
+		tok, err := d.Token()
+		if err == io.EOF {
+			return texts, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if start, ok := tok.(xml.StartElement); ok && start.Name.Local == "text" {
+			var text string
+			if err := d.DecodeElement(&text, &start); err != nil {
+				return nil, err
+			}
+			texts = append(texts, text)
+		}
+	}
 }
