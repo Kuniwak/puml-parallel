@@ -242,14 +242,25 @@ func origin(dollar bool, nm string, primed bool, w Words, n names) string {
 	return ""
 }
 
-// creole are the marks Creole reads in a label, each escaped by a ~.
-var creole = []string{"~", "<", "**", "//", `""`, "--", "__", "^^", "==", "##"}
+// creole are the marks Creole reads in a label, each escaped by a ~. ==
+// and ^^ are not among them: PlantUML draws them in a label as written,
+// and a ~ before them as a ~ too.
+var creole = []string{"<", "**", "//", `""`, "--", "__", "##"}
+
+// tilde is ~ as an entity: a ~ written as itself would escape what
+// follows it, a mark or the markup of a coloured name.
+const tilde = "&#126;"
 
 // escape is text with every Creole mark in it escaped, so that it shows as
 // written.
 func escape(text string) string {
 	var sb strings.Builder
 	for i := 0; i < len(text); {
+		if text[i] == '~' {
+			sb.WriteString(tilde)
+			i++
+			continue
+		}
 		j := slices.IndexFunc(creole, func(m string) bool { return strings.HasPrefix(text[i:], m) })
 		if j < 0 {
 			sb.WriteByte(text[i])
