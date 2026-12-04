@@ -56,7 +56,8 @@ differences from `csdfpromote`: a hand-written global edge's post primes a
 map only as its frame, which promotion writes if the post leaves it out; a
 hand-written edge is on a channel no generated edge carries; the global
 start post may say only `@empty(m')` of maps, beside the start mode's own
-variables; and every mode holds every family's map. `csdfpromote` skips a global `assume`
+variables (both posts prime no map from the major release of
+docs/NO_BUILTIN_SYNTAX.md, Controller posts); and every mode holds every family's map. `csdfpromote` skips a global `assume`
 note as a note for the picture alone; `csdf/coreio` carries it into the
 expansion.
 
@@ -311,6 +312,9 @@ G --> G : e?id a… ; id ∈ dom m ∧ m(id) ∈ 〈S〉 ∧ g ; m' = m ⊕ {id 
 with `id ∉ dom m` and `∪` for a creation, and `⩤` for a deletion. `FRAME` says
 that the *other* state variables of `G` are unchanged. The map itself is not
 framed: `⊕`, `∪` and `⩤` already say what happens to every key but `id`.
+From the major release of docs/NO_BUILTIN_SYNTAX.md the clauses are joined
+by the construct `and`, an access is the construct `index`, `p` is wrapped
+by the construct `subst`, and `FRAME` is implicit (Posts there).
 
 `sync e : m₁(p₁), m₂(p₂)` merges the edges each map contributes to `e` — the
 cartesian product, since a guard on one side can pick out any state on the other
@@ -395,10 +399,9 @@ than turning into an opaque predicate. A Japanese set ships as
 `examples/promote/templates/ja.tmpl`.
 
 What joins the clauses is not wording: a predicate of the expansion is its
-clauses joined by the connective ` ∧ ` (docs/SYNTAX.md), the generated ones
-first and then the author's, so that a tool reading the expansion gets the
-clauses back by splitting on it. A template file that defines `and`, the name
-an earlier version gave the connective, is refused.
+clauses joined by the construct `and`, rendered by the glue, the generated
+ones first and then the author's; no tool result depends on splitting it
+back. A template file that defines the connective name `and` is refused.
 
 Every map starts empty, which the `<<promote>>` blocks already say. The
 formula promotion accepts a post on the global start edge only if it says the

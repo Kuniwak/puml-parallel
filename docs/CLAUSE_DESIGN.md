@@ -214,7 +214,9 @@ step from one mode to another: its fields are received, its guard reads the
 maps as they are and its own fields, like a constrain's monitor. A
 controller cannot write an instance, so every map is unchanged across the
 edge: its post is either omitted, and promotion writes that frame, or is
-exactly that frame, every map `m' = m`; any other post is refused. An edge
+exactly that frame, every map `m' = m`; any other post is refused. From the
+major release of docs/NO_BUILTIN_SYNTAX.md its post primes no map, and a
+post priming one is refused (Controller posts there). An edge
 on a channel that a generated global edge also carries is refused, since the
 controller and the instances would then synchronise on it with no instance
 to take it. A `!` field is refused because the controller holds no value to
@@ -233,7 +235,8 @@ A mode may also hold variables that are no family's map: the
 controller's own variables. The controller is a process with state, so
 they change no meaning: a hand-written edge may read those of its source
 and write those of its target in its post, beside the frame of the maps;
-a primed map in that post is allowed only as the frame `m' = m`, since the
+a primed map in that post is allowed only as the frame `m' = m`, and from
+the major release of docs/NO_BUILTIN_SYNTAX.md is refused, since the
 controller writes no instance. A generated edge is a step of the instances,
 not of the controller: it is a self-loop of one mode, and promotion frames
 that mode's controller variables on it. A constrain or a sync clause on a
@@ -248,7 +251,9 @@ Every map starts empty, the instances being at S₀. So the post of the
 global start edge may only agree with that about the maps: a conjunct of it
 that primes a map is accepted if it is `@empty(m')`, which says what
 promotion says anyway, and refused otherwise, since it would either say
-nothing or contradict the instances' own start. Its other conjuncts give
+nothing or contradict the instances' own start. From the major release of
+docs/NO_BUILTIN_SYNTAX.md it primes no map, and a post priming one is
+refused. Its other conjuncts give
 the controller variables of the start mode their values; they read nothing
 but those.
 
@@ -380,9 +385,9 @@ A post written as a glue function, a next-state function, and what it
 gives the optimisations in place of the builtins, are proposed in
 docs/NEXT_STATE_FUNCTIONS.md.
 
-The builtins and every other `@` construct are to be removed from CSDF;
-the glue renders and recognises each construct instead, as decided in
-docs/NO_BUILTIN_SYNTAX.md.
+docs/NO_BUILTIN_SYNTAX.md gives the coming change of the clause syntax:
+each construct, conjunction and the entry of a map included, rendered and
+recognised by a glue, and a post keeping every variable it does not name.
 
 Optimisations need information but not meaning; they must never change a
 result:
@@ -520,6 +525,9 @@ not given.
 A clause has two layers: a skeleton that the tools operate on, and atoms
 that a language interprets.
 
+From the major release of docs/NO_BUILTIN_SYNTAX.md, ` ∧ `, the builtins
+and `${term}` are constructs a glue renders (see there).
+
 ```
 clause  ::= atom | builtin | clause ∧ clause | ∃ var : type . clause
 builtin ::= term = term | term ≠ term | term ∈ dom term | term ∉ dom term
@@ -552,7 +560,8 @@ A hole is written in one of two ways:
   particle does, a space separates them.
 - `${term}`: any term, closed by its brace, for indexing and fields. Tools
   print this form when substitution puts a term in a hole; authors may write
-  it too.
+  it too. From the major release of docs/NO_BUILTIN_SYNTAX.md it is the
+  construct `index`, and a substitution the construct `subst`.
 
 `\$` is a literal dollar sign, for languages that use one. The tools print a
 space after a `$x` hole only when the next character could continue its
@@ -672,7 +681,8 @@ promotion stays a context:
   once ρ has forgotten the observations carried, since only transitions
   change it.
 
-Authors write atoms, builtins, ∧ and ∃; tools write ∃ too, when hiding
+Authors write atoms, builtins, ∧ and ∃ (from the major release of
+docs/NO_BUILTIN_SYNTAX.md, as a glue's constructs); tools write ∃ too, when hiding
 binds a field or promotion chains two moves. A choice the system makes
 nondeterministically is why authors write ∃: `@exists(x : T) (@eq(n', x))`
 says that after the step `n` is some value of `T`, and since it names `n'`

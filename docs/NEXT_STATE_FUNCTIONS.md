@@ -97,8 +97,9 @@ next-state-func mode a post that is not one `name` is refused, naming the
 edge. A start edge's function receives no state and no field and returns
 the initial states. An edge of a process with state variables and no post is refused in
 next-state-func mode, naming the edge: in predicate mode an omitted post
-lets every variable range over its type, and a next-state function has
-no such default (no frame rule), so the author names a function. An edge
+leaves every variable free, and from the major release of
+docs/NO_BUILTIN_SYNTAX.md keeps every variable (Posts there), and a
+next-state function has no such default (no frame rule), so the author names a function. An edge
 of a process with no state variables needs no post: it has no state to
 return, and when its event has no sent field to give it is the one
 successor; a post naming a function there is allowed, for a sent field
@@ -227,7 +228,9 @@ step to the list of complete states after it:
   the sent fields the next-state function gives (Fields, below). Nothing is left
   out: a variable the step leaves alone is copied by the next-state function, and
   a variable meant to take any value of its type is enumerated by the
-  next-state function over that type.
+  next-state function over that type. A predicate post, from the major
+  release of docs/NO_BUILTIN_SYNTAX.md, leaves a variable free only by the
+  construct `any`.
 - The list is finite. The empty list allows no successor: the step is not
   taken. A duplicate is one successor. A next-state function has no symbolic
   "any value of T": it enumerates, and an input function or a smaller sample of

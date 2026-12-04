@@ -1,12 +1,14 @@
 No builtin syntax
 =================
 
-Status: decided (2026-12-02). This is a design record. Step 3 is
+Status: decided (2026-12-02, revised 2026-12-04: Clause structure, Holes,
+Posts, Controller posts, Display). This is a design record. Step 3 is
 implemented: the parser refuses the `@` constructs, naming `csdflint
 -rewrite`, which alone reads the grammar of step 2 (csdf.ParseStep2) and
 writes them as markers, every `\@` as `@`; the composing tools, csdfcomp
 among them, require a glue; and every tool that reads a construct lifts
-markers as Tools says. Step 1 is
+markers as Tools says. The 2026-12-04 revision applies from the major
+release of Migration step 5 and is not implemented. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
 csdfbmc/python_markers.py) and its marker package, and csdfbmc reading
@@ -27,7 +29,21 @@ through the glue -prover or -prover-module names. Not yet:
 - the sample test of a glue's evaluation of a marker (Soundness);
 - csdfbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
-  it refuses with exit 2.
+  it refuses with exit 2;
+- every part of the 2026-12-04 revision (Implementation order, below);
+- csdfslice writes no `CSDF-LANGUAGE` line of its input, so its output of
+  a CSDF holding markers is refused by the next tool that lifts; item 8
+  of the Implementation order (csdfslice taking a glue and carrying
+  `CSDF-LANGUAGE` through) closes this defect.
+
+Open, outside this record:
+
+- the directives whose content is a clause's meaning (`CSDF-UNCHANGED`,
+  `CSDF-COPIES`, `CSDF-INPUTS`, `CSDF-POST-MODE`, the bare name of a
+  next-state-func post) are still the tools' syntax;
+- the escapes other than `\$` and the bracket escapes (`\(`, `\)`)
+  are still CSDF structure;
+- csdflint's suggestions are still written with `@eq` and `@exists`.
 
 The composing tools take a glue as csdflint does, by `-evaluator CMD` or
 `-evaluator-module MODULE` (with `-python`), and the Go glue's table by
@@ -112,17 +128,33 @@ not depend on the diagram.
 
 - states, edges, notes, the event grammar (`c?x!y`), the `;` separating
   event, guard and post;
-- the holes of an atom (`$x`, `$x'`, `${term}`, `\$`), by which the tools
-  substitute and rename without parsing an atom (P2–P4);
-- ` ∧ ` between the conjuncts of a clause;
+- the holes of an atom (`$x`, `$x'`, a bound `?x` in its scope, `\$`;
+  Holes, below), by which the tools substitute and rename without parsing
+  an atom (P2, P3);
 - directives (`' CSDF-OBSERVE`, `' CSDF-INPUTS`, `' CSDF-POST-MODE`,
   `' CSDF-UNCHANGED`, `' CSDF-COPIES`, …) and the new `' CSDF-LANGUAGE`
   (below).
 
-Everything that is a clause's content is an atom of a glue's language.
-` ∧ ` and `$` do not collide with the host languages the glues serve, and
-both are what lets the tools split and rename a clause without a glue, so
-they stay.
+Everything that is a clause's content is an atom of a glue's language,
+the conjunction of a clause and the access to an entry of a map included:
+CSDF has no clause syntax of the tools' own beyond the holes. A hole is
+the one thing a tool finds without asking a glue, to rename; everything
+else is read through a glue, and every tool that reads a clause's
+structure requires one (Tools).
+
+### Clause structure
+
+A clause is a form of constructs and atoms. Conjunction is the construct
+`and`, rendered by each glue in its language (Go `&&`, Python `and`, a
+prover's `∧`, the natural-language glues' conjunction). A tool that joins
+clauses renders `and`; a tool splits a clause only through `lift`, and
+only to display it, to diagnose it, or to optimise: no result depends on
+a split, so a clause a tool cannot split stays one conjunct.
+
+No tool reads a clause's structure without a glue: every glue in use is
+one of en, ja, Isabelle, Lean, Go, Python or a user-defined one, so there
+is no glueless mode, and a tool that reads clause structure refuses to
+start without a glue (Tools).
 
 ### Constructs
 
@@ -146,6 +178,25 @@ next-state terms:
 | `hide` | FORM, NAME | `@hide` |
 | `promote`, `create` | FORM, TERM map, TERM key | `@promote`, `@create` |
 | `remove` | TERM map, TERM key | `@remove` |
+| `and` | FORM, … | ` ∧ ` |
+| `index` | TERM map, TERM key | `${m[k]}`, `${m[r.k]}` |
+| `field` | TERM of, NAME | `${m[k].f}`, `${r.k}` |
+| `subst` | FORM, PAIRS (hole, TERM) | promotion's substitution into an atom |
+| `any` | hole (primed), TYPE | a post leaving a variable free |
+
+`index` is a TERM, the entry at a key of a map; its key is any TERM, a
+`field` or another `index` included. `field` is a TERM, the field NAME of
+a TERM (a record, or an entry an `index` gives), so promotion's `m[r.k]`
+is `index(m, field(r, k))` and `m[k].f` is `field(index(m, k), f)`.
+`subst` is a syntactic abbreviation and adds no meaning:
+`subst(F, [(h₁, t₁), …])` is F with every hole hᵢ replaced by tᵢ
+simultaneously. A hole there is the hole's index together with its prime
+flag, so `$n` and `$n'` are two holes, and promotion substitutes both in
+one `subst`. Substitution is capture-avoiding: an `exists` of F whose bound name
+`?x` would capture a free hole of some tᵢ has its binder and every `?x`
+of its body renamed by the tools (Binders); a `?` outside that scope is
+text and is never renamed. `any` is a post conjunct saying that
+the variable takes any value of its type (Posts, below).
 
 A STATE is the name of a state or a view of a local diagram, a FUNCTION
 the name of a glue function, a TYPE a type form of TYPES; none of them is
@@ -157,25 +208,30 @@ A glue spells each construct as a call of a fixed, namespaced function,
 its marker. For example, in the Go glue
 
 ```go
-csdfbuiltin.At(${m[k]}, "Busy", "Done")
-csdfbuiltin.Eq($n', $n + 1)
-csdfbuiltin.Exists("Job", $j, csdfbuiltin.In($j, $queue))
+csdfbuiltin.At(csdfbuiltin.Index($m, $k), "Busy", "Done")
+csdfbuiltin.Eq($n', 0) && $n' < $limit
+csdfbuiltin.Exists("Job", ?j, csdfbuiltin.In(?j, $queue))
 ```
 
 and in the Python glue
 
 ```python
-csdfbuiltin.at(${m[k]}, "Busy", "Done")
-csdfbuiltin.eq($n', $n + 1)
-csdfbuiltin.exists("Job", $j, csdfbuiltin.in_($j, $queue))
+csdfbuiltin.at(csdfbuiltin.index($m, $k), "Busy", "Done")
+csdfbuiltin.eq($n', 0) and $n' < $limit
+csdfbuiltin.exists("Job", ?j, csdfbuiltin.in_(?j, $queue))
 ```
+
+The `and` of a programming language's glue is the language's own
+conjunction operator, not a call: the glue renders it with the
+parentheses its precedence needs, and lifts an atom's top-level
+conjunction into `and` of its conjuncts.
 
 Each glue's documentation fixes its spellings. A marker is a call, never
 an annotation comment: a call survives a glue's formatting and is parsed
 by the glue's own parser. Its text holds the construct's arguments as
-holes (a TERM that is a name, a bound name), as atoms of the glue's
-language (a TERM that is an expression, a nested FORM), or as string
-literals (STATE, FUNCTION, TYPE, NAME).
+holes (a TERM that is a name, a bound name), as markers (an `index`, a
+nested construct), as atoms of the glue's language (a nested FORM), or as
+string literals (STATE, FUNCTION, TYPE, NAME).
 
 The namespace (`csdfbuiltin`) is reserved: a glue refuses a definition, an
 import or an alias that binds it to anything but its own marker package,
@@ -186,15 +242,41 @@ stays an opaque atom.
 A glue of a programming language ships the marker package as a library,
 so that a rendered atom is valid code of its language.
 
+### Holes
+
+- `$x` reads the free variable x before the step, `$x'` its value after
+  the step. Renaming is substitution into these holes.
+- `?x` is a bound variable, spelled as CSP's `c?x` binds x, only in the
+  scope of an `exists` marker: at the marker's binder position, which the
+  glue's template grammar fixes, and inside that marker's body for exactly
+  the name the binder declares. It is no free variable, so the read and
+  write analyses (Q1) do not count it. A display tool may mark it as
+  bound; it has no before or after.
+- every other `?` is text: `正しい?はい` anywhere, a `?はい` inside an
+  `exists` body that declares another name, an Isabelle schematic `?x` in
+  a proof atom. A `?` needs no escape.
+- `\$` is a literal dollar sign.
+
+A glue replaces every hole of an atom, `$x`, `$x'` and a bound `?x` in
+its scope alike,
+by a placeholder identifier of its language before parsing the atom with
+its own parser (as the Go glue reads argument N as `_N`,
+docs/GO_GLUE.md), so `?j` in the examples of Markers is a well-formed
+argument of the marker.
+
 ### Binders
 
-`exists` declares its bound name as a hole: `csdfbuiltin.Exists("T", $x,
-body)` binds the hole `$x` in `body`. The tools read the binder from the
+`exists` declares its bound name as a hole: `csdfbuiltin.Exists("T", ?x,
+body)` binds the hole `?x` in `body`. The tools read the binder from the
 form the glue gives (Requests), keep it locally nameless inside
 (docs/CLAUSE_DESIGN.md, Binding), and rename it, like every hole, by
 substitution; the glue never renames. A bound hole follows the rules of
 an author's ∃ (docs/CLAUSE_DESIGN.md, Control state): it is named apart
-from every name its clause could otherwise read. The body is an atom of
+from every name its clause could otherwise read. csdfhide picks the bound
+name of an `exists` it writes fresh against every word of the body's
+text, so no `?` already in the body becomes bound; an author writing an
+`exists` marker chooses a name not otherwise written as `?name` in its
+body. The body is an atom of
 the glue's language whose holes include the bound one, so a glue never
 introduces a binder of its own language (a lambda) that the tools would
 have to rename.
@@ -212,49 +294,93 @@ its `language`, and provides `rendering` only:
 - it provides no evaluation: every atom that is not a template phrase is
   uninterpreted (P15), as an atom of a natural language is today.
 
-For example a Japanese glue may render `at` as `${m[k]} は Busy にある`
-and `eq` as `$n' は ${m[k]} に等しい`; its documentation fixes the
-templates. The phrases use the glue's own markers so that an author's
-sentence is not read as a construct by accident: each template carries a
-fixed marker form chosen by the glue, documented with it, and reserved in
-its language as `csdfbuiltin` is in a programming language. No marker form is
-shared across natural languages.
-
-A natural-language glue renders a TERM only when it is a hole or a
-literal (`{"arg": INDEX}`, `{"value": VALUE}`); asked to render a
-`{"term": ATOM}`, an expression of some language such as arithmetic, it
-answers an error naming the construct, and the composing tool stops with
-exit 2. The terms the composing tools generate are all holes: promotion's
-accesses (`m[k]`, `m'[k]`, `m[k].f`, and a key that is itself an access or
-a field, as in `m[r.k]`) are terms of the tools' own term syntax
-(docs/CLAUSE_DESIGN.md, Sketch of the syntax), which a `${term}` hole
-holds; so are the after, before and key arguments of `update` and `frame`,
-and the map of `empty`. Every construct promotion, hiding and parallel
-composition write is thus renderable by a natural-language glue.
+A natural-language atom may be wrapped and appended to, and stays opaque;
+where the tools must read natural-language text, they read it only by a
+grammar that reads as the language but that an author almost never writes
+by accident. If not reading an atom costs only an optimisation, the atom
+is not read.
 
 Reference natural-language glues for Japanese and English ship with the
 tools, as the Python module `csdfbmc.nl_glue ja` and `csdfbmc.nl_glue en`,
 which the composing tools take by `-evaluator-module`. Their templates are
 the construct table's `templates` (csdfbmc/constructs/constructs.json), and
-their punctuation, the marker brackets `〔…〕` and `⟦…⟧` among it,
-csdfbmc/constructs/languages.json:
+their punctuation csdfbmc/constructs/languages.json.
+
+The brackets are ASCII and shared by every natural-language glue:
+
+| Brackets | Encloses |
+|---|---|
+| `[\| … \|]` | an author's atom, opaque but for its holes |
+| `{\| … \|}` | a marker, the phrase of a construct |
+| `(\| … \|)` | a group, a conjunction nested in a marker |
+| `<\| … \|>` | a name: a state name or a type name |
+
+Brackets nest when balanced, and by kind:
+
+- inside `[| |]` the tools read only the holes `$x` and `$x'` and, within
+  an `exists` body, the bound `?name` the binder declares; every other
+  character is the atom's text, brackets included;
+- `{| |}` holds `[| |]`, `(| |)` and `<| |>` where its template places
+  them, and text elsewhere;
+- `(| |)` holds conjuncts, joined by the conjunction, as a clause does;
+- `<| |>` holds a name and no bracket.
+
+A literal bracket token in prose is escaped by a backslash, as `\$` is:
+`\[|`, `\{|`, `\(|` and `\<|` open nothing, and `\|]`, `\|}`, `\|)` and `\|>`
+close nothing; each is read as its text without the backslash. The
+escapes are needed only where the token would otherwise be read as a
+bracket.
+
+PlantUML prints the brackets, and `?x`, verbatim in
+an edge label, a `\n`-separated label and a one-line or block note
+(checked by hand on 2026-12-04, and pinned by a rendering test, step 2 of
+the Implementation order). PlantUML's creole (`--`, `**`, `//`, `__`)
+applies to a label independently of these brackets.
+
+A clause is its conjuncts joined by the language's conjunction (` かつ `,
+` and `), written with exactly one ASCII space (U+0020) on each side, as
+the ` ∧ ` it replaces; a `\n` separator never counts as that space. A
+conjunct is `[| … |]` or `{| … |}`. A clause holding no
+bracket is one opaque atom, as if wrapped whole in `[| |]`. A clause that
+holds a bracket and is not of that shape is an error naming the nearest
+construct, and the tool stops with exit 2. A structure that is no
+conjunction of conjuncts is written inside one `[| |]`, where it is
+opaque.
 
 ```
-〔$n' は0に等しい〕
-⟦${m[k]} is in the state ‘Busy’ or ‘Done’⟧
+{|$n' は0に等しい|} かつ [|$n' は $上限 未満|]
+{|$m の $k 番目は<|Busy|>か<|Done|>のいずれかの状態にある|}
+{|<|Coin|> 型の ?c が存在して [|$金庫 に ?c がある|]|}
+{|[|$在庫 が $数量 以上ある かつ $在庫' は満杯|]、ただし $在庫 は $m の $k 番目の<|在庫|>、$在庫' は $m' の $k 番目の<|在庫|>|}
+{|$x' は <|T|> 型の任意の値|}
 ```
 
-Marker version 1 writes a literal only as a number, a string, a truth value
-or null; rendering a tuple, a set or a map is an error naming the
-construct.
+The fourth line is `subst`, which promotion writes: it wraps the local
+atom and appends the substitution, one binding per hole, the plain `$在庫`
+and the primed `$在庫'` each its own, and never rewrites the atom's text.
 
-The marker brackets are the namespace of a natural-language glue's
-markers, as `csdfbuiltin` is in a programming language. A text holding
-them is a marker only when it is exactly the rendering of a form; one
-that is not (a phrase spaced otherwise, a literal written otherwise, an
-unclosed bracket) is an error naming the nearest construct, as a
-`csdfbuiltin` call of the wrong shape is, and the tool stops with exit 2.
-Only text holding no marker bracket is an opaque atom. The brackets mark
+A natural-language glue renders a TERM only when it is a hole, a literal,
+an `index` or a `field` (`{"arg": INDEX}`, `{"value": VALUE}`,
+`{"index": …}`, `{"field": …}`);
+asked to render a `{"term": ATOM}`, an expression of some language, it
+answers an error naming the construct, and the composing tool stops with
+exit 2. A natural-language glue has no expressions: a function call or a
+computed value is written inside an atom. The terms the composing tools
+generate are holes, `index`es and `field`s: promotion's accesses (`m[k]`, `m'[k]`,
+`m[k].f`, and a key that is itself an access or a field, as in `m[r.k]`),
+the after, before and key arguments of `update` and `frame`, and the map
+of `empty`. Every construct promotion, hiding and parallel composition
+write is thus renderable by a natural-language glue.
+
+A literal is written only as a number, a string, a truth value or null;
+rendering a tuple, a set or a map is an error naming the construct.
+
+The brackets are the namespace of a natural-language glue's markers, as
+`csdfbuiltin` is in a programming language. A text holding `{|` is a
+marker only when it is exactly the rendering of a form; one that is not
+(a phrase spaced otherwise, a literal written otherwise, an unclosed
+bracket) is an error naming the nearest construct, as a `csdfbuiltin` call
+of the wrong shape is, and the tool stops with exit 2. The brackets mark
 the author's intent to write a construct, so a near miss is a defect to
 name, not a sentence to leave uninterpreted.
 
@@ -266,6 +392,15 @@ is shown by the display glue as the tools show a builtin today: the tool
 renders the construct and its connectives in the locale, and asks the
 display glue for the opaque atoms in it.
 
+### Display
+
+A display tool splits a clause only at the top-level `and` that `lift`
+returns, one conjunct per line; a clause that lifts to no `and` is one
+line. csdfdecorate may show the
+natural-language brackets as the glyphs `⟦ ⟧` (atom), `⦃ ⦄` (marker),
+`⦅ ⦆` (group) and `⟪ ⟫` (name); the CSDF keeps the ASCII. A post a tool
+cannot read is shown as unreadable, never as a guess.
+
 ### One language per CSDF
 
 The user passes a glue to every tool that needs one, on each invocation,
@@ -275,8 +410,8 @@ a later tool given a glue of another language refuses it with exit 2.
 
 The atoms of a diagram that the given glue cannot interpret are opaque,
 uninterpreted atoms (P15), whichever glue it is: natural-language atoms
-under a programming language's glue, and every atom holding no marker
-bracket under a natural-language glue.
+under a programming language's glue, and every `[| |]` atom and every
+clause holding no bracket under a natural-language glue.
 
 ### Proof glues
 
@@ -288,8 +423,8 @@ constants of the prover named after the skeleton's own, `csdf_eq`,
 their arguments in the order of the construct; for example in Isabelle
 
 ```
-csdf_at ${m[k]} [''Busy'', ''Done'']
-csdf_eq $n' ${m[k]}
+csdf_at (csdf_index $m $k) [''Busy'', ''Done'']
+csdf_eq $n' (csdf_index $m $k)
 ```
 
 The constants are the construct table's spellings of the prover
@@ -301,11 +436,9 @@ each with one spelling: a string of Isabelle is `''TEXT''` only for
 printable ASCII holding no quote or backslash and otherwise only the list
 of its UTF-8 bytes (`[CHR 0xE9, …]`), a string of Lean escapes only `\"`,
 `\\` and a control character (`\xhh`), and lift refuses any other spelling.
-A conjunction of markers is the CSDF's ` ∧ ` between atoms, each marker an
-atom of its own; the prover's conjunction (`\<and>`, `∧`) joins only
-within a FORM argument, its atoms in parentheses, and at the top of an
-atom holding a marker it is an error. The CSDF escapes a Lean `∧` within an
-atom (`\∧`) as in any atom. Every application of a `csdf_` constant, under
+`and` is the prover's conjunction (`\<and>`, `∧`) between parenthesised
+conjuncts, at the top of a clause and within a FORM argument alike. Every
+application of a `csdf_` constant, under
 another connective or as an argument too, is checked for the shape of its
 construct; where it stands decides only whether it is lifted.
 
@@ -367,11 +500,14 @@ the FORM of lifting with one object per construct, keyed by its name:
 {"remove": {"map": TERM, "key": TERM}}
 {"join": [FORM, FORM]}
 {"hide": {"body": FORM, "field": INDEX}}
+{"subst": {"body": FORM, "bindings": [{"hole": INDEX, "primed": BOOL, "term": TERM}, ...]}}
+{"any": {"var": INDEX, "type": TYPE}}
 {"atom": ATOM}
 ```
 
-TERM is that of lifting: `{"arg": INDEX}`, `{"value": VALUE}` or
-`{"term": ATOM}`. An INDEX is an argument of the atom, a hole, so every
+TERM is that of lifting, `{"arg": INDEX}`, `{"value": VALUE}` or
+`{"term": ATOM}`, and `{"index": {"map": TERM, "key": TERM}}` and
+`{"field": {"of": TERM, "name": NAME}}`. An INDEX is an argument of the atom, a hole, so every
 name a construct reads or binds is a hole and the tools rename it by
 substitution, never reading the text. The `{"atom": ...}` left in a form
 are opaque atoms of the glue's language.
@@ -381,6 +517,18 @@ language such as `$n + 1`, is refused by the tools with exit 2, naming the
 atom: the `@` syntax has no such term either, and the tree the analyses
 read has no node for it. An author states it by an opaque atom instead
 (`$n' == $n + 1`).
+
+`csdfpromote -format json` writes these forms as they are, for a model
+checker to read:
+
+- a clause is the list of its conjuncts, the top-level `and` that `lift`
+  returns, one entry per conjunct, so csdfbmc prunes per conjunct at the
+  same resolution; a natural-language clause holding no bracket is one
+  entry;
+- every construct (`subst` as its wrapped atom and its list of bindings,
+  `index`, `field`, `and`, and `any` as a kind of its own) is structured
+  data, never rendered text. Rendered text appears only in PlantUML
+  output.
 
 The tools send `render` whenever they write a construct: when a composing
 tool generates one, and when csdflint converts an author's diagram
@@ -428,16 +576,16 @@ changes:
 
 | Information | Read from |
 |---|---|
-| Q1 reads and writes, Q3 maps | the holes of each construct and opaque atom; `update`, `frame` and `empty` name the maps written; `apply` and the next-state terms as docs/NEXT_STATE_FUNCTIONS.md, What the optimisations need |
+| Q1 reads and writes, Q3 maps | the free holes (`$x`, `$x'`, never `?x`) of each construct and opaque atom; a post writes exactly the variables whose `$x'` it holds (Posts); `update`, `frame` and `empty` name the maps written; `apply` and the next-state terms as docs/NEXT_STATE_FUNCTIONS.md, What the optimisations need |
 | Q2 symmetry | lifted constructs as the builtins today; opaque atoms by the `symmetric` request |
 | Q4 types | the declared types, unchanged |
 | Q5 determined fields | a lifted `eq` or `in` of a primed name or a field, as `@eq` and `@in` today |
-| Q6 reads per conjunct | the conjuncts of ` ∧ ` and of a lifted `and` |
+| Q6 reads per conjunct | the conjuncts of a lifted `and`; a clause no glue lifts is one conjunct |
 | Control state | a lifted `at`: its STATEs are names, never holes, never permuted |
 | POR, cone of influence, restriction | Q1 and Q3 above |
 
-An atom holding no marker gives what an opaque atom gives today: its holes
-as its reads, nothing determined.
+An atom holding no marker gives what an opaque atom gives today: its free
+holes as its reads, nothing determined.
 
 ### Tools
 
@@ -481,6 +629,20 @@ as its reads, nothing determined.
   are shown as such. No tool chooses a glue of its own. A diagram recording no language holds no
   marker and is read as written. csdflivelockfree and csdfrefinement lift
   a prover's language through `-prover` or `-prover-module` as well.
+- **From the major release (Migration step 5)**, every tool that reads a
+  clause's structure (csdflint and its rules, csdfdecorate, csdfrepl,
+  csdfreplweb, csdftutor, csdftranstable, csdftracechk, csdfimpl,
+  csdfcomp, csdfslice), the provers' front ends (csdflivelockfree,
+  csdfrefinement, obligationirc) and csdfbmc require a glue by the same
+  options as the composing tools, and refuse to start without one with
+  exit 2. A marker is lifted only when it is exactly a template's
+  rendering. csdfparse, csdfinclude, csdfsort, csdfsvg, csdflayout,
+  csdfswitch, csdfevents and csdfhelp read and print atoms as text, or no
+  clause at all, never a construct, and take no glue: csdfparse writes the
+  concrete syntax tree, csdfinclude and csdfsort move whole clauses,
+  csdfsvg and csdflayout draw them as text, csdfswitch picks a
+  representation's clauses by position, csdfevents reads events only, and
+  csdfhelp reads no diagram.
 - **csdfpromote `-template`** glosses the constructs of the tree it builds
   from the glue's lifts, by the construct names of the table above, as it
   glosses the builtins today; where a natural-language glue renders the
@@ -495,6 +657,66 @@ arguments only, not by the compiled model: composition runs before the
 model is compiled, and needs no compilation. The same table is compiled
 into the checker, which lifts markers at compile time as it answers
 `lift` today (docs/GLUE_CAPABILITIES.md, The Go glue).
+
+### Posts
+
+A post leaves unchanged every variable whose `$x'` it does not hold: the
+frame is implicit, as in Event-B. Exactly: a variable with no `$x'` hole
+anywhere in the post is unchanged; a bound `?x` and a name (STATE, TYPE,
+FUNCTION, NAME) do not count. A post makes a variable unconstrained
+only by the construct `any` (`{|$x' は <|T|> 型の任意の値|}`, `{|$x' is
+any value of type <|T|>|}`). A post is thus not read as a plain formula
+of its holes, and the tools say so wherever a post is read or shown:
+
+- csdfdecorate, csdfrepl and csdfreplweb show, per edge, the variables a
+  post keeps implicitly, as "維持（暗黙）" / "kept (implicit)";
+- csdflint's rule `implicit-keep` warns (`WARN`), per edge, of every
+  variable the post keeps implicitly; an author who has read the diagram
+  under the implicit frame silences it with `' CSDF-LINT-DISABLE
+  implicit-keep` (Lint suppression, below), which also records that
+  review;
+- docs/SYNTAX.md, the README and the release notes state the rule where a
+  post is defined.
+
+An `any` over a type csdfbmc or the Go walk cannot enumerate (`int`, an
+`on_demand_record`, …) is refused by them with exit 2, naming the edge;
+they never approximate it by a sample.
+
+So no tool writes a conjunct keeping a variable: composition and
+promotion conjoin posts as they are, and a variable none of them names is
+kept. A `frame` stays where a post writes some entries of a map and keeps
+the others. A prover or
+a checker that reads a post as a formula adds `x' = x` for each variable
+the post does not hold, when it translates. Every variable a post names
+is constrained only by what the post says of it.
+
+Decision: a post states what a step changes, so the tools add no conjunct
+to a clause (maintainability) and an author writes no clause that says
+nothing new; `any` keeps a nondeterministic choice expressible.
+
+### Lint suppression
+
+csdflint trades precision for speed, so a rule may report what is no
+fault. An author stops a rule by the directive
+
+```
+' CSDF-LINT-DISABLE RULE
+```
+
+a PlantUML comment line as the other `CSDF-*` directives, naming one rule
+of `csdflint -list-rules` per line; it disables that rule for the whole
+diagram file. csdflint refuses with exit 2 a directive naming no rule it
+has. A CI job that must fail on a rule selects the rule from csdflint's
+TSV output.
+
+### Controller posts
+
+A promotion's controller writes no instance, and every map starts empty
+(docs/CLAUSE_DESIGN.md, Semantic ground). So the post of a hand-written global
+edge and the post of the global start edge hold no primed map: with the
+implicit frame every map is kept, and the start is empty by promotion.
+From the major release (Migration step 5), such a post that holds a
+primed map is refused, naming the map.
 
 ### The language of a CSDF
 
@@ -562,6 +784,20 @@ it: a major release. It is reached in three steps, each a release:
    `\@` as `@`, those starting a conjunct included, which step 2 keeps,
    since `@` is then no longer special.
 
+The 2026-12-04 revision is reached in two further steps; "the major
+release" in these documents is step 5:
+
+4. **Minor.** `csdflint -rewrite` also writes ` ∧ ` as `and`, a `${term}`
+   hole as `index` and `field`, and an `any` for every variable a post leaves free, so
+   the rewritten diagram means under step 5 what the original means now.
+   Results do not change.
+5. **Major.** The parser refuses ` ∧ ` and `${term}`, naming the csdflint
+   mode; every tool that reads clause structure (Tools) requires a glue
+   and refuses with exit 2 without one; a post keeps every variable it
+   does not hold (Posts), and csdflint's `implicit-keep` warns of each one
+   so kept, until the diagram disables the rule by `' CSDF-LINT-DISABLE
+   implicit-keep`.
+
 A change of a glue's marker spellings raises its marker version. A CSDF
 recording an older version is refused, as any mismatch is, and is
 rewritten to the glue's `markers` version by the same csdflint mode,
@@ -570,6 +806,76 @@ provided its version is among the glue's `reads`.
 Within step 1 the author-written builtins and promotion's constructs come
 first, since every promoted diagram writes them; `@inputs`, the one
 internal form implemented, with them.
+
+### Implementation order
+
+The 2026-12-04 parts land in these increments, each a failing test first,
+then the least code to pass it, and one commit; a structural increment
+changes no behaviour, runs every test before and after, and lands before
+the behaviour it prepares:
+
+1. Structural: give the clause tree an `and` node lifted from a glue,
+   beside the ` ∧ ` split. Then route each reader of conjuncts through it,
+   one structural increment per reader:
+   - 1a. the Q1 and Q6 analyses;
+   - 1b. csdfbmc's per-conjunct pruning;
+   - 1c. the Go walk and the compiled checker;
+   - 1d. the proof skeletons (csdf/obligationir);
+   - 1e. csdflint's rules;
+   - 1f. the display tools (csdfdecorate, csdfrepl, csdfreplweb).
+2. The natural-language glues: the ASCII brackets `[| |]`, `{| |}`,
+   `(| |)`, `<| |>` as marker version 2, reading version 1 for
+   `csdflint -rewrite`; the clause shape (conjuncts of `[| |]` and `{| |}`
+   joined by the conjunction with one space each side, a bracketless
+   clause one atom, any other shape an error); the nesting by kind and the
+   escaped bracket tokens; and a
+   PlantUML rendering test pinning that the brackets and `?x` are printed
+   verbatim in an edge label, a `\n`-separated label and a one-line and a
+   block note.
+3. The `and` construct in the Python, Go and proof glues' render and lift.
+4. The bound hole `?x`: the parser reading `?name` as bound only at an
+   `exists` binder and, for the declared name, in its body, and every
+   other `?` as text; Q1 leaving it out; csdfhide writing `?v` in the
+   `exists` it wraps, fresh against every word of the body's text.
+5. `index` and `field`:
+   - 5a. Structural: the `index` and `field` nodes in the tree and in every
+     glue's render and lift, written by no tool yet;
+   - 5b. Behavioural: promotion rendering its accesses as `index` and
+     `field`.
+6. `subst`:
+   - 6a. Structural: the `subst` node in the tree and in every glue's render
+     and lift, with its simultaneous, capture-avoiding substitution,
+     written by no tool yet;
+   - 6b. Behavioural: csdfpromote wrapping a local atom by it instead of
+     writing `${term}` into it.
+7. Structural: one option set taking a glue, shared by the composing tools
+   and by every tool of Tools that reads clause structure.
+8. Each of those tools taking the glue, one tool per increment: csdflint's
+   rules, csdfdecorate, csdfrepl, csdfreplweb, csdftutor, csdftranstable,
+   csdftracechk, csdfimpl, csdfslice; csdfslice carrying `CSDF-LANGUAGE`
+   through.
+9. The directive `' CSDF-LINT-DISABLE RULE`: the parser and syntax tree
+   reading it (a structural increment, no rule consulting it yet), then
+   csdflint skipping a disabled rule, then refusing an unknown rule name.
+10. Display: one line per top-level conjunct, the brackets' glyphs in
+    csdfdecorate, an unreadable post shown as such.
+11. The `any` construct in every glue and in the tree; csdfbmc and the Go
+    walk refusing it over a type they cannot enumerate.
+12. `csdflint -rewrite` writing `and`, `index`, `field` and `any`
+    (Migration step 4).
+13. The implicit frame and the controller posts, together in the major
+    release (Migration step 5), so no earlier release refuses a post valid
+    in it: composition and promotion writing no frame conjunct, the
+    provers and checkers adding `x' = x` when they translate,
+    `post-leaves-variable-free` removed, csdflint's `implicit-keep`
+    warning per edge of each variable kept implicitly, the display tools
+    showing them, and a primed map in a
+    hand-written global edge's post or the global start post refused.
+14. The parser refusing ` ∧ ` and `${term}` (Migration step 5).
+15. A glue required (Migration step 5), one tool per increment, each a
+    failing test that the tool started without a glue exits 2: each tool
+    of item 8, then csdfbmc and the provers' front ends; then the code reading a clause as one opaque atom for lack
+    of a glue removed, as a structural increment.
 
 docs/CLAUSE_DESIGN.md (Sketch of the syntax, Control state), docs/SYNTAX.md
 (the builtin grammar), docs/NEXT_STATE_FUNCTIONS.md (Grammar, Next-state
@@ -586,9 +892,11 @@ Consequences
   for removing the tools' own syntax.
 - A CSDF holding a construct is tied to one glue language and marker
   version, which the directive records.
-- Every composition names a glue, natural-language diagrams included;
-  today the composing tools run without one.
+- Every tool that reads clause structure names a glue, natural-language
+  diagrams included.
 - A glue that wants the tools' analyses provides `rendering`. A glue
   without it still evaluates, with every atom opaque, and cannot be used
   to compose.
 - The tools still never parse an atom's text; the glue does.
+- A post no longer reads as a plain formula: a variable it does not name
+  is kept, not free. Every tool that shows a post shows what it keeps.

@@ -594,7 +594,7 @@ checkout. The rules are:
 | `syntax-error` | `ERROR` | a file the reader refuses, at the line it stopped, or at the line of the edge whose clause it refused |
 | `self-transition-divergence` | `WARN` | a `tau` edge on a cycle of `tau` edges the start reaches, so the diagram may diverge |
 | `self-transition-post-breaks-guard` | `HINT` | a self-transition whose post does not keep a state variable its guard reads, so it may be two states written as one |
-| `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type |
+| `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type (`docs/NO_BUILTIN_SYNTAX.md` gives the coming change of how a post is read) |
 | `atom-not-in-language` | `ERROR` | with a glue only, an atom the glue does not read: not of its language, a post of another shape, or reading a name that is neither a hole, a builtin nor a definition of the glue's arguments |
 
 `self-transition-divergence` sets aside an edge whose guard is false on its
@@ -639,6 +639,11 @@ the notation of that record's table: `@eq(a, b)`, `@in(k, m)`, `@at(m[k],
 S)`, `@frame(m', m, k)`, `@exists(x : T) (…)` and so on. The Go glue's
 marker of `@eq(n', 0)` is `csdfbuiltin.Eq($n', csdfbuiltin.Int(0))`; the
 Python glue's is `csdfbuiltin.eq($n', 0)`.
+
+`docs/NO_BUILTIN_SYNTAX.md` gives the change coming in the next major
+release, in which a clause is written in a glue's language alone, joined by
+the construct `and` in place of ` ∧ `, a post keeps every variable it does
+not name, and every tool that reads a clause's structure requires a glue.
 
 A diagram that writes a construct in the `@` notation itself, a tool word
 after `@` and `(` at the head of a conjunct, is refused by every tool,
