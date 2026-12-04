@@ -647,7 +647,9 @@ holes as its reads, nothing determined.
   lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
   names for LANG, such as `csdfbmc.nl_glue LANG`, so that its constructs
   are shown as such. No tool chooses a glue of its own. A diagram recording no language holds no
-  marker and is read as written. csdflivelockfree and csdfrefinement lift
+  marker: a tool given a glue reads it through that glue, which may split
+  its conjunctions, and reads nothing in it as a marker; a tool given none
+  reads it as written. csdflivelockfree and csdfrefinement lift
   a prover's language through `-prover` or `-prover-module` as well.
 - **From the major release (Migration step 5)**, every tool that reads a
   clause's structure (csdflint and its rules, csdfdecorate, csdfrepl,
@@ -766,7 +768,9 @@ writes them rendered in the glue's `markers` version. Every other lift
 reads the version the glue renders only, so a marker of an older version
 in a CSDF recording the current one is an opaque atom.
 
-A CSDF holding no marker records no language and is read with any glue.
+A CSDF holding no marker records no language and is read with any glue:
+the glue a tool is given reads it, which may split its conjunctions, and
+nothing in it is read as a marker.
 An atom shaped as a marker, its text holding `csdfbuiltin.`, in a CSDF
 recording no language is refused by a tool that lifts, naming the
 directive: its language is not recorded.
@@ -856,8 +860,7 @@ the behaviour it prepares:
 3. Done: the `and` construct lifted by every glue (Python, Go, the proof
    glues and the natural-language glues) also for a top-level conjunction
    holding no marker, read as its conjuncts in a diagram recording a
-   language and in a composing tool's operands, and as written in a
-   diagram recording none; a composing tool writing each clause as the
+   language; a composing tool writing each clause as the
    one atom its glue renders of the clause's `and`, as `csdflint -rewrite`
    writes a clause it rewrites, and refusing a clause
    the glue does not read back so, one holding an atom of another
@@ -907,7 +910,14 @@ the behaviour it prepares:
 14. The parser refusing ` ∧ ` and `${term}` (Migration step 5).
 15. A glue required (Migration step 5), one tool per increment, each a
     failing test that the tool started without a glue exits 2: each tool
-    of item 8, then csdfbmc and the provers' front ends; then the code reading a clause as one opaque atom for lack
+    of item 8, then csdfbmc and the provers' front ends; the split of a
+    conjunction of no marker in a diagram recording no language, brought
+    to every tool at once, csdfbmc and the Go walk included, each lifting
+    every clause through the given glue, with
+    TestRunFindsWhatCsdfbmcFindsWithTheReductions keeping the two in
+    agreement, and the check that a glue reads a written clause back
+    comparing it with the clause as the tool read it alone, no longer
+    with the clause read again through the glue; then the code reading a clause as one opaque atom for lack
     of a glue removed, as a structural increment.
 
 docs/CLAUSE_DESIGN.md (Sketch of the syntax, Control state), docs/SYNTAX.md
