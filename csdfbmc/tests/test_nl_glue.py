@@ -165,7 +165,6 @@ class NaturalLanguageGlueTest(unittest.TestCase):
             ("ja", "a version 1 marker quote in a sentence", "〔注〕 です"),
             ("ja", "escaped bracket tokens", "$0 は \\{|0\\|} \\[| \\(| \\<| \\|] \\|) \\|> に等しい"),
             ("ja", "a bracketed atom alone", "[|$0 は古い|]"),
-            ("ja", "a conjunction of bracketed atoms", "[|$0 は古い|] かつ [|?c は $0 にある|]"),
         ]
         for language, name, text in cases:
             with self.subTest(language=language, case=name):
@@ -245,6 +244,17 @@ class NaturalLanguageGlueTest(unittest.TestCase):
         # Assert
         self.assertEqual({"lifted": {"exists": {"type": "T", "bound": 0, "body": {
             "atom": text_atom("$0 は[|内側|]と\\|]を持ち ?c と {|x を含む", [False])}}}}, got)
+
+    def test_a_conjunction_of_atoms_lifts_as_their_conjunction(self):
+        # Setup
+        h = handle("ja")
+
+        # Execute
+        got = h({"op": "lift", "atom": text_atom("[|$0 は古い|] かつ [|?c は $0 にある|]", [False]), "role": "guard"})
+
+        # Assert
+        self.assertEqual({"lifted": {"and": [{"atom": text_atom("$0 は古い", [False])},
+                                             {"atom": text_atom("?c は $0 にある", [False])}]}}, got)
 
     def test_a_lift_asking_for_version_1_reads_version_1_only(self):
         cases = [
