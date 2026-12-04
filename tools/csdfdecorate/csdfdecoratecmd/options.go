@@ -41,8 +41,11 @@ Prints a Composable State Diagram with the label of each edge written for
 people in PlantUML's Creole, for drawing: a line each for the event, the
 condition, the change and the variables kept, one conjunct to a line, and
 each variable and event field in colour, followed by where it comes from
-(before or after the step, or the event) when its notation tells: $x,
-x', or a field of the event. Every line stays where it was, so a drawing
+(before or after the step, or the event) when its notation tells: the
+hole $x, the hole $x', or a field of the event. Write a variable as a hole
+for its origin to show, as "$y' is $y": a name written without $ is text
+to the tools, and the colour or origin it may be drawn with is not to be
+relied on. Every line stays where it was, so a drawing
 of the output maps to the diagram as a drawing of the diagram does.
 A file argument, a "-" argument, and standard input are all equivalent.
 
