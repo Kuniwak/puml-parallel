@@ -129,11 +129,12 @@ func refused(offers []Offer) string {
 `
 }
 
-// assertRunsAreTracesOf runs a program of randomDriver 5 times by run and
+// assertRunsAreTracesOf runs a program of randomDriver by run, 5 times and
+// up to 20 while none has taken an event whose label starts with seen, and
 // asserts that what each prints is a trace of spec, and what it refuses at
 // its end a refusal of spec after it, refused being no trace of spec, so
-// that a spec that takes everything fails, and that some run takes an event
-// whose label starts with seen, so that one that takes nothing does.
+// that a spec that takes everything fails, and that some run takes such an
+// event, so that one that takes nothing does.
 func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen string, run func() string) {
 	t.Helper()
 	if err := spec.CheckTrace(refused); err == nil {
@@ -141,7 +142,11 @@ func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen s
 	}
 	seens := 0
 	var runs []string
-	for k := range 5 {
+	// Each run is checked, five at least; more are run, up to 20, while none
+	// has taken an event starting with seen, so that a random walk that
+	// misses it now and then, about one run in four in the library's, does
+	// not fail the test.
+	for k := 0; k < 5 || seens == 0 && k < 20; k++ {
 		trace := strings.Split(strings.TrimSpace(run()), "\n")
 		var refusal []string
 		ended := "the limit of steps"
@@ -167,7 +172,7 @@ func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen s
 		runs = append(runs, fmt.Sprintf("run %d (ended by %s): %s", k, ended, strings.Join(trace, " ")))
 	}
 	if seens == 0 {
-		t.Errorf("want some %s in 5 runs, got none:\n%s", seen, strings.Join(runs, "\n"))
+		t.Errorf("want some %s in %d runs, got none:\n%s", seen, len(runs), strings.Join(runs, "\n"))
 	}
 }
 
