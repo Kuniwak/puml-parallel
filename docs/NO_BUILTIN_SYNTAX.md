@@ -20,7 +20,8 @@ same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 version 1, csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
 (marker version 1, csdfbmc/prover_markers.py), answered by
-csdfbmc.prover_glue, and csdflivelockfree and csdfrefinement lifting them
+csdfbmc.prover_glue; the `and` of a conjunction holding a marker in the
+Python, Go and proof glues' render and lift; and csdflivelockfree and csdfrefinement lifting them
 through the glue -prover or -prover-module names. Not yet:
 
 - the Go glue answering `render` and `lift` as requests of the protocol:
@@ -815,15 +816,14 @@ then the least code to pass it, and one commit; a structural increment
 changes no behaviour, runs every test before and after, and lands before
 the behaviour it prepares:
 
-1. Structural: give the clause tree an `and` node lifted from a glue,
-   beside the ` ∧ ` split. Then route each reader of conjuncts through it,
-   one structural increment per reader:
-   - 1a. the Q1 and Q6 analyses;
-   - 1b. csdfbmc's per-conjunct pruning;
-   - 1c. the Go walk and the compiled checker;
-   - 1d. the proof skeletons (csdf/obligationir);
-   - 1e. csdflint's rules;
-   - 1f. the display tools (csdfdecorate, csdfrepl, csdfreplweb).
+1. Done: the clause tree's top-level conjunct list is filled alike by
+   the ` ∧ ` split and by a lifted top-level `and` (csdf/rendering
+   `conjuncts.of`, csdfbmc/lifting.py `_Conjuncts.of`), and the Q1 and Q6
+   analyses, csdfbmc's per-conjunct pruning, the Go walk and the compiled
+   checker, the proof skeletons (csdf/obligationir), csdflint's rules,
+   csdfdecorate and csdfrepl read that list. Remaining: csdfreplweb's page
+   splits the printed clause on ` ∧ ` (tools/replweb/assets/clauses.js),
+   and moves to the lifted conjunct list with item 10.
 2. The natural-language glues: the ASCII brackets `[| |]`, `{| |}`,
    `(| |)`, `<| |>` as marker version 2, reading version 1 for
    `csdflint -rewrite`; the clause shape (conjuncts of `[| |]` and `{| |}`
@@ -833,7 +833,9 @@ the behaviour it prepares:
    PlantUML rendering test pinning that the brackets and `?x` are printed
    verbatim in an edge label, a `\n`-separated label and a one-line and a
    block note.
-3. The `and` construct in the Python, Go and proof glues' render and lift.
+3. The `and` construct lifted by the Python, Go and proof glues also for
+   a top-level conjunction holding no marker; render and lift of a
+   conjunction holding a marker exist.
 4. The bound hole `?x`: the parser reading `?name` as bound only at an
    `exists` binder and, for the declared name, in its body, and every
    other `?` as text; Q1 leaving it out; csdfhide writing `?v` in the
@@ -857,7 +859,9 @@ the behaviour it prepares:
 9. The directive `' CSDF-LINT-DISABLE RULE`: the parser and syntax tree
    reading it (a structural increment, no rule consulting it yet), then
    csdflint skipping a disabled rule, then refusing an unknown rule name.
-10. Display: one line per top-level conjunct, the brackets' glyphs in
+10. Display: one line per top-level conjunct, csdfreplweb's page reading
+    the lifted conjunct list instead of splitting the printed clause on
+    ` ∧ ` (tools/replweb/assets/clauses.js), the brackets' glyphs in
     csdfdecorate, an unreadable post shown as such.
 11. The `any` construct in every glue and in the tree; csdfbmc and the Go
     walk refusing it over a type they cannot enumerate.
