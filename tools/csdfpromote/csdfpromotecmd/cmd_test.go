@@ -208,6 +208,10 @@ end note
 			wantStdoutEmpty: true,
 			wantStderr:      "line 2: !include local/MEMBER.puml: no such file or directory",
 		},
+		"a .png with its PlantUML source embedded is read as its source": {
+			file:       "../../../examples/valid/client.png",
+			wantStdout: []string{`state "clientReady(tools)" as c1`},
+		},
 		"an empty -base is refused, not taken for the default": {
 			args:            []string{"-base", ""},
 			stdin:           "@startuml G\n!include local/MEMBER.puml\n@enduml\n",
