@@ -1,6 +1,6 @@
 @startuml FIELDS
 ' CSDF-LANGUAGE python 1
-' The fields of events taking their values as csdfbmc gives them: bound
+' The fields of events taking their values as csdfirbmc gives them: bound
 ' by an equality of the guard, whole or by parts, drawn from the keys of
 ' a map or from its entries, or ranging, a record part by part.
 

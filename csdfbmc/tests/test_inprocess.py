@@ -1,4 +1,4 @@
-"""csdfbmc's commands run in this interpreter, as a host that starts no
+"""csdfirbmc's commands run in this interpreter, as a host that starts no
 process (a web page running Python in WebAssembly) runs them."""
 import json
 import os
@@ -46,7 +46,7 @@ class RunTest(unittest.TestCase):
 
         # Assert
         self.assertEqual((2, ""), (code, out))
-        self.assertIn("csdfbmc next:", err)
+        self.assertIn("csdfirbmc next:", err)
 
     def test_a_command_it_does_not_know_is_refused(self):
         # Execute

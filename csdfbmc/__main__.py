@@ -147,10 +147,10 @@ def print_environment(env: dict) -> None:
 
 
 def main(argv=None, stopping=on_signals, reporting=progress.reporting) -> int:
-    """csdfbmc on argv; stopping is what a signal stops the walk by
+    """csdfirbmc on argv; stopping is what a signal stops the walk by
     (csdfbmc.stopping.on_signals), and reporting what says its progress
     (csdfbmc.progress.reporting)."""
-    ap = argparse.ArgumentParser(prog="csdfbmc", description=__doc__.split("\n\n")[1])
+    ap = argparse.ArgumentParser(prog="csdfirbmc", description=__doc__.split("\n\n")[1])
     add_inputs(ap)
     ap.add_argument("--max-states", type=int, help=f"stop after this many states (default {MAX_STATES})")
     ap.add_argument("--avoid", metavar="EVENT", help="also report the cycles that never perform EVENT (a livelock under a fairness bound)")
@@ -232,7 +232,7 @@ def main_walk(a: argparse.Namespace, stop, reporting) -> int:
             if saving is not None:
                 saving.flush()
     except LOADING_ERRORS as e:
-        print(f"csdfbmc: {loading_message(e)}", file=sys.stderr)
+        print(f"csdfirbmc: {loading_message(e)}", file=sys.stderr)
         return 2
 
     head = f"states: {len(result.states)}"
@@ -250,7 +250,7 @@ def main_random_walks(a: argparse.Namespace, stop, reporting) -> int:
                     reporting(sys.stderr, a.progress, functools.partial(progress.WalkProgress, steps=steps)) as said:
                 got = walker.run(a.walks, take, first=a.first, stop=stop, progress=said.update)
     except LOADING_ERRORS as e:
-        print(f"csdfbmc: {loading_message(e)}", file=sys.stderr)
+        print(f"csdfirbmc: {loading_message(e)}", file=sys.stderr)
         return 2
     head = f"random walks: {got.walks}, steps: {got.steps}, deepest: {got.deepest}, seed: {got.seed}"
     return report(a, got.result, head, got)

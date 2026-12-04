@@ -1,4 +1,4 @@
-"""csdfbmc --stats: per edge, how much the walk tried and enumerated, and
+"""csdfirbmc --stats: per edge, how much the walk tried and enumerated, and
 what nothing determined, which ranged over its type."""
 import json
 import unittest

@@ -15,7 +15,7 @@ var errMissing = errors.New("an entry its map does not have")
 
 // TermError is a term that cannot be read of the values it is given: a
 // name with no value, a map that is none, a field a value has not; what
-// csdfbmc raises as a ValueError.
+// csdfirbmc raises as a ValueError.
 type TermError struct{ Msg string }
 
 func (e *TermError) Error() string { return e.Msg }

@@ -1,5 +1,5 @@
 """The domains of examples/bmc/vending_stock_formal.puml, and the constants
-and helpers its Python labels name. csdfbmc reads TYPES from it; the
+and helpers its Python labels name. csdfirbmc reads TYPES from it; the
 reference glue, given it as an argument, lets every label use the other
 names. It is also the checks module: GHOSTS total the events and
 INVARIANTS relate the totals to the coins in the machine. Change is paid greedily, 100-yen coins first, which is exact for

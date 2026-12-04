@@ -1,4 +1,4 @@
-"""The states of csdfbmc's walk expanded in worker processes (--jobs).
+"""The states of csdfirbmc's walk expanded in worker processes (--jobs).
 
 Expanding a state (csdfbmc.explore.Explorer.expand) reads nothing of the
 states the walk met, so the states of the queue are expanded apart, each
@@ -61,7 +61,7 @@ def _said_ended(signum, frame):
 
 def _said(who: str, what: str) -> None:
     """Writes what who, the walk or a worker, does to the standard error."""
-    os.write(2, f"{time.time():.3f} csdfbmc {who} {os.getpid()}: {what}\n".encode())
+    os.write(2, f"{time.time():.3f} csdfirbmc {who} {os.getpid()}: {what}\n".encode())
 
 
 def _leaving(workers: list) -> str:

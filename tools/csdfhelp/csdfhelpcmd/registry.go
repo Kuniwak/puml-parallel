@@ -2,13 +2,13 @@ package csdfhelpcmd
 
 import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfbmc/csdfbmccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdecorate/csdfdecoratecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfevents/csdfeventscmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmc/csdfirbmccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayout/csdflayoutcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayoutsvg/csdflayoutsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
@@ -65,7 +65,7 @@ func Registry() []toolsdoc.Entry {
 		},
 		{
 			Name:    "csdfpromote",
-			Summary: "Expands the promotion directives of a Composable State Diagram, read as its syntax tree with the !include lines resolved, into plain PlantUML or the JSON csdfbmc reads.",
+			Summary: "Expands the promotion directives of a Composable State Diagram, read as its syntax tree with the !include lines resolved, into plain PlantUML or the JSON csdfirbmc reads.",
 			Run:     tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()),
 		},
 		{
@@ -139,9 +139,9 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(obligationirccmd.NewParseOptionsFunc(), obligationirccmd.NewMainFunc()),
 		},
 		{
-			Name:    "csdfbmc",
+			Name:    "csdfirbmc",
 			Summary: "Runs the bounded model checker over a diagram whose clauses a glue reads, within finite domains (Python, carried by the binary).",
-			Run:     tools.NewCommandFunc(csdfbmccmd.NewParseOptionsFunc(), csdfbmccmd.NewMainFunc()),
+			Run:     tools.NewCommandFunc(csdfirbmccmd.NewParseOptionsFunc(), csdfirbmccmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfrepl",

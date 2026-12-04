@@ -49,7 +49,7 @@ func Subcommands() []tools.Subcommand {
 		{Name: "history", Description: "show the exploration history", CommandFunc: tools.NewCommandFunc(parseHistory(), newMainFunc())},
 		{Name: "jump", Description: "jump to a history entry", CommandFunc: tools.NewCommandFunc(parseJump(), newMainFunc())},
 		{Name: "end", Description: "take an end edge: the run terminates", CommandFunc: tools.NewCommandFunc(parseEnd(), newMainFunc())},
-		{Name: "replay", Description: "walk a fresh session along a finding of csdfbmc --json", CommandFunc: tools.NewCommandFunc(parseReplay(), newMainFunc())},
+		{Name: "replay", Description: "walk a fresh session along a finding of csdfirbmc --json", CommandFunc: tools.NewCommandFunc(parseReplay(), newMainFunc())},
 		{Name: "serverversion", Description: "print the csdfrepld server version", CommandFunc: tools.NewCommandFunc(parseServerVersion(), newMainFunc())},
 	}
 	return subs
@@ -204,7 +204,7 @@ func parseReplay() cli.ParseOptionsFunc[*clientOptions] {
 	return func(args []string, inout *cli.ProcInout) (*clientOptions, error) {
 		flags := newFlagSet("csdfreplcmd replay", inout)
 		setLeafUsage(flags, "csdfreplcmd replay [-finding <n>] [-s <id>] [-json] <csdfbmc.json>",
-			"Walk a fresh session (just created with \"session new\", no values entered)\nalong the path csdfbmc --json recorded under one of its findings, entering\nthe initial values and every step, and show the state it reaches. The\nfindings are numbered from 0 in the order the output lists them: deadlocks,\ntau cycles, broken invariants, avoiding cycles, empty posts, unconstrained\nposts. A step that cannot be taken is an error, and the session stays at\nthe last state reached. A daemon started with -checks refuses a report\nmade in an environment its -env does not walk.\n\nExample:\n  csdfbmc diagram.json checks.py --evaluator-module csdfbmc.python_glue --json > findings.json\n  SID=$(csdfreplcmd session new diagram.puml)\n  csdfreplcmd replay -finding 0 findings.json")
+			"Walk a fresh session (just created with \"session new\", no values entered)\nalong the path csdfirbmc --json recorded under one of its findings, entering\nthe initial values and every step, and show the state it reaches. The\nfindings are numbered from 0 in the order the output lists them: deadlocks,\ntau cycles, broken invariants, avoiding cycles, empty posts, unconstrained\nposts. A step that cannot be taken is an error, and the session stays at\nthe last state reached. A daemon started with -checks refuses a report\nmade in an environment its -env does not walk.\n\nExample:\n  csdfirbmc diagram.json checks.py --evaluator-module csdfbmc.python_glue --json > findings.json\n  SID=$(csdfreplcmd session new diagram.puml)\n  csdfreplcmd replay -finding 0 findings.json")
 		cf := declareConnFlags(flags)
 		declareSession(flags, cf)
 		declareJSON(flags, cf)
@@ -214,7 +214,7 @@ func parseReplay() cli.ParseOptionsFunc[*clientOptions] {
 			return opts, err
 		}
 		if flags.NArg() != 1 {
-			return nil, errors.New("replay requires the JSON file csdfbmc --json wrote")
+			return nil, errors.New("replay requires the JSON file csdfirbmc --json wrote")
 		}
 		bs, err := os.ReadFile(flags.Arg(0))
 		if err != nil {
@@ -233,7 +233,7 @@ func parseStatevar() cli.ParseOptionsFunc[*clientOptions] {
 	return func(args []string, inout *cli.ProcInout) (*clientOptions, error) {
 		flags := newFlagSet("csdfreplcmd statevar", inout)
 		setLeafUsage(flags, "csdfreplcmd statevar -json <json-array> | -json-file <file> | -pick <n> [-s <id>]",
-			"Enter the current post state group's variable values as a JSON array, in\ndeclaration order (run \"csdfreplcmd read\" to see the names and count). Each\nvalue is one array element. With -pick, enter the\nn-th suggestion \"read\" showed, which needs a daemon started with -checks and a glue.\n\nA daemon started with -checks refuses values csdfbmc next does not admit;\nwithout, values a builtin of the guard or the post (@eq, @ne, ...) is false of\nare refused, and atoms are not evaluated.\n\nExample:\n  csdfreplcmd statevar -json '[[\"cola\",\"water\"]]'\n  csdfreplcmd statevar -pick 0")
+			"Enter the current post state group's variable values as a JSON array, in\ndeclaration order (run \"csdfreplcmd read\" to see the names and count). Each\nvalue is one array element. With -pick, enter the\nn-th suggestion \"read\" showed, which needs a daemon started with -checks and a glue.\n\nA daemon started with -checks refuses values csdfirbmc next does not admit;\nwithout, values a builtin of the guard or the post (@eq, @ne, ...) is false of\nare refused, and atoms are not evaluated.\n\nExample:\n  csdfreplcmd statevar -json '[[\"cola\",\"water\"]]'\n  csdfreplcmd statevar -pick 0")
 		cf := declareConnFlags(flags)
 		declareSession(flags, cf)
 		var jsonText, jsonFile string

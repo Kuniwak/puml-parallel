@@ -1,4 +1,4 @@
-package csdfbmccmd
+package csdfirbmccmd
 
 import (
 	"os"

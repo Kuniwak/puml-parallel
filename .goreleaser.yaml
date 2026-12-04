@@ -401,9 +401,9 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
-  - id: csdfbmc
-    main: ./tools/csdfbmc/main.go
-    binary: csdfbmc
+  - id: csdfirbmc
+    main: ./tools/csdfirbmc/main.go
+    binary: csdfirbmc
     goos:
       - linux
       - darwin
@@ -448,7 +448,7 @@ archives:
       - csdfreplcmd
       - obligationirc
       - csdfhelp
-      - csdfbmc
+      - csdfirbmc
       - csdfimpl
     files:
       - README.md

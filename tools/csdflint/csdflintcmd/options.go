@@ -20,7 +20,7 @@ type Options struct {
 	Rewrite bool
 	// Evaluator is the command line of a glue every atom is asked about
 	// (rule atom-not-in-language), and EvaluatorModule a Python module of a
-	// glue and its arguments, run from the embedded sources as csdfbmc
+	// glue and its arguments, run from the embedded sources as csdfirbmc
 	// runs them, with Python as its interpreter when named; with neither,
 	// nothing is asked of the atoms.
 	Evaluator       string
@@ -48,7 +48,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.BoolVar(&evaluatorGo, "evaluator-go", false, "with -rewrite, spell the Go glue's markers (docs/GO_GLUE.md), its table in-process")
 		var evaluator, evaluatorModule, python string
 		flags.StringVar(&evaluator, "evaluator", "", "the command line of a glue of the evaluator protocol, asked whether it reads each atom (rule atom-not-in-language)")
-		flags.StringVar(&evaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of a glue asked whether it reads each atom, as csdfbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
+		flags.StringVar(&evaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of a glue asked whether it reads each atom, as csdfirbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
 		flags.StringVar(&python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
 
 		flags.Usage = func() {
@@ -62,7 +62,7 @@ read as formulas (docs/CLAUSE_DESIGN.md), so the old @opaque and
 @[from := to] are syntax errors. No rule evaluates an atom: a rule concludes
 only what the builtins and the shape of a formula decide. Given -evaluator or
 -evaluator-module, csdflint also asks that glue, without values, whether it
-reads each atom, as csdfbmc would read it, and walks no state.
+reads each atom, as csdfirbmc would read it, and walks no state.
 
 A message is written to be read by a person and by an AI reviewing a diagram it
 wrote itself, so it says what would settle the question, not only what looks

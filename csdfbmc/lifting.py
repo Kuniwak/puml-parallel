@@ -217,7 +217,7 @@ class _Conjuncts:
             if bound.get("kind") != "free" or bound.get("primed", False):
                 raise ValueError(f"the atom {self.shown} binds {json.dumps(bound, ensure_ascii=False)}, which is no name")
             return [{"kind": "exists", "type": args["type"], "body": bind(self.of(args["body"]), bound["name"])}]
-        raise ValueError(f"the atom {self.shown} spells the construct {name}, but csdfbmc does not read the construct {name} yet")
+        raise ValueError(f"the atom {self.shown} spells the construct {name}, but csdfirbmc does not read the construct {name} yet")
 
     def arg(self, i: int) -> dict:
         return copy.deepcopy(self.doc["args"][i])
@@ -229,7 +229,7 @@ class _Conjuncts:
         if kind == "value":
             return {"kind": "lit", "value": literal_json(value)}
         raise ValueError(f"the atom {self.shown} holds a term of the glue's language, {shown_atom(value)}: "
-                         f"csdfbmc does not read a term of the glue's language in a construct yet")
+                         f"csdfirbmc does not read a term of the glue's language in a construct yet")
 
     def atom(self, a: dict) -> dict:
         """The atom doc of a, an atom over the lifted atom's arguments, over

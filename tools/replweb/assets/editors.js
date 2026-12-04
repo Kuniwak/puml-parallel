@@ -13,7 +13,7 @@
     const show = (...args) => ctx.show(...args);
     const t = (...args) => ctx.t(...args);
 
-    // typeShape is what csdfbmc shapes (-shapes) says the values of the type
+    // typeShape is what csdfirbmc shapes (-shapes) says the values of the type
     // named type look like, or null when it says nothing worth showing: for
     // a map type K ⇸ V, that of V, each value under its key.
     function typeShape(type) {

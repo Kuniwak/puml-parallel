@@ -106,7 +106,7 @@ $ csdfparse examples/promote/RECEIPTS.puml | csdfcstinclude
 $ csdfparse < examples/promote/RECEIPTS.puml | csdfcstinclude -base examples/promote
 ```
 
-The diagram `csdfbmc` reads is another JSON, `"version": 3`
+The diagram `csdfirbmc` reads is another JSON, `"version": 3`
 of the shape `core.DiagramDoc` (`csdf/core/json.go`), which
 `csdfpromote -format json` writes of a diagram, plain or global, read from
 the syntax tree `csdfparse` prints, its `!include` lines resolved by
@@ -231,7 +231,7 @@ blocks, so the expansion, the order of its variables and conjuncts included,
 does not change when the blocks are reordered. `-template` glosses the builtins in a line comment above each
 edge. `-format json` writes the expansion as JSON instead, `core.DiagramDoc`,
 its clauses as formulas, with the family of each map (its
-local states and the variables each holds, `families`): the shape `csdfbmc`
+local states and the variables each holds, `families`): the shape `csdfirbmc`
 reads.
 
 A diagram with no directive is printed as it is, its end edges included.
@@ -574,17 +574,17 @@ So a message says what is suspicious *and what would settle it*.
 No rule evaluates an atom: an atom is text a language interprets, and a rule
 concludes only what the builtins and the shape of a formula decide. Only when
 a glue is named (see bounded model checking), by `-evaluator CMD` or by
-`-evaluator-module "MODULE ARGS..."` as csdfbmc names them, does csdflint ask
+`-evaluator-module "MODULE ARGS..."` as csdfirbmc names them, does csdflint ask
 the language, and then without values: the rule `atom-not-in-language` asks
 the glue's `lint` whether it reads each atom of every guard and post, as
-csdfbmc would read it, and walks no state, so it answers before csdfbmc
+csdfirbmc would read it, and walks no state, so it answers before csdfirbmc
 would build its start state. Which atoms are environment functions is not
 written in the diagram, so every atom is asked: lint with a glue a diagram
 written in its language alone. A glue that cannot be started, does not
 answer `lint`, or fails on the way exits csdflint with status 2, since the
 atoms are then not all checked. An end edge keeps no line, so a finding on
 its guard has the line 0. A glue module runs from the sources csdflint
-carries, as the `csdfbmc` binary runs them (`python3 -m csdfbmc.serve
+carries, as the `csdfirbmc` binary runs them (`python3 -m csdfbmc.serve
 MODULE ARGS...`, with `-python` or `$CSDFBMC_PYTHON` naming the interpreter
 and `$CSDFBMC_CACHE` where they are unpacked), so a release needs no
 checkout. The rules are:
@@ -618,7 +618,7 @@ written but is more often a forgotten `@eq(v', v)`. An intended choice is said
 by binding it, `@exists(x : T) (@eq(v', x))` with `T` the declared type of `v`,
 which names `v'` and silences the rule; the finding suggests that form with the
 variable's type and a name apart from those the edge reads. An atom naming
-`v'` silences the rule as well, but it is not suggested: csdfbmc refuses an atom
+`v'` silences the rule as well, but it is not suggested: csdfirbmc refuses an atom
 it cannot decide, and an atom is an environment function. On the start edge the variables
 are those of the start state, and the finding asks for a start value. A
 self-transition may be reported by both this rule and
@@ -1181,13 +1181,13 @@ argument, and stdin are all equivalent.
 
 ## Bounded model checking
 
-`csdfbmc` decides the properties the other tools can only state as
+`csdfirbmc` decides the properties the other tools can only state as
 obligations, by walking the reachable states of a diagram over *finite*
 types. The checker is a Python package (standard library only, Python 3.11
-or later); the `csdfbmc` binary of a release carries its sources and runs them
+or later); the `csdfirbmc` binary of a release carries its sources and runs them
 with the `python3` on the PATH (or the one named by `-python` or
 `$CSDFBMC_PYTHON`, a path or a name on the PATH such as `python3.12`), unpacking them once per version under `$CSDFBMC_CACHE` or
-the user cache directory, so nothing has to be checked out. `csdfbmc go`
+the user cache directory, so nothing has to be checked out. `csdfirbmc go`
 (docs/GO_GLUE.md) builds with the `go` on the PATH, or the one named by
 `-go` or `$CSDFBMC_GO` in the same way. The Go tools own
 the structure: `csdfpromote -format json` prints a diagram as JSON with its
@@ -1199,7 +1199,7 @@ module*.
 
 ```console
 $ csdfparse examples/bmc/printer_formal.puml | csdfcstinclude | csdfpromote -evaluator-module csdfbmc.python_glue -format json > printer_formal.json
-$ csdfbmc printer_formal.json examples/bmc/printer_formal_defs.py \
+$ csdfirbmc printer_formal.json examples/bmc/printer_formal_defs.py \
     --evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py"
 states: 22
 deadlock ×3 at printing after 印刷; first after ['印刷(枚数=3)']
@@ -1243,7 +1243,7 @@ instance r is at one of the views of its family, as an atom may and as a
 Go function calls `spec.At`, and `type_values("T")`, the values of the type
 T of `TYPES` as the checker enumerates them (its sample, where `TYPES`
 gives one), as a Go function calls `spec.TypeValues("T")`. `type_values`
-reads the `TYPES` of the checks module csdfbmc walks with, in the process
+reads the `TYPES` of the checks module csdfirbmc walks with, in the process
 that loads the glue in-process (`--evaluator-module`, or `python -m
 csdfbmc.serve --checks`); its errors are those of
 docs/NEXT_STATE_FUNCTIONS.md. `at` and `type_values` are the names the
@@ -1331,7 +1331,7 @@ which conjuncts and terms are evaluated, and in what order, is not
 guaranteed: a membership or an `∃` may draw values before a conjunct
 written ahead of it is asked, and a conjunct is asked as soon as the
 fields it reads have values, before a conjunct written ahead of it that
-reads a later field. When an expression csdfbmc evaluates raises
+reads a later field. When an expression csdfirbmc evaluates raises
 all the same, it stops with the error. Reading an entry a map does not
 have, or a field an instance does not observe at its state that another
 state of its family observes, is no error: it makes the clause false (Missing), as
@@ -1379,7 +1379,7 @@ more, of which `beyond` lists at least one, written like any value of
 `TYPES`; a plain list is the whole type. Loading refuses an empty `beyond`
 and a value of `beyond` that is one of the sample's.
 A module that defines `DOMAINS` or `CLAUSES`, which an earlier
-`csdfbmc` read, is refused.
+`csdfirbmc` read, is refused.
 
 Which atoms are functions of the environment (docs/CLAUSE_DESIGN.md, P15 and
 P16) is declared by the checks module alone: every key of `ENVIRONMENT`
@@ -1389,7 +1389,7 @@ each hole written as the position of the argument it reads, so
 `$会員 が停止されていない` is the function `$_0 が停止されていない` of the
 value of `会員`, and every atom with that text, on any edge and in a guard
 or a post alike, is the same function. A key names a function so, and
-`csdfbmc` never reads an atom's text itself. A key gives the function `True`,
+`csdfirbmc` never reads an atom's text itself. A key gives the function `True`,
 `False` or a pure function taking the arguments in order, or `None`, which
 declares it and leaves it to `--env NAME=true|false`. `--env` may name only
 a declared function. A function is given, never chosen: there is no
@@ -1399,7 +1399,7 @@ wanted, is written in `ENVIRONMENT` (with `hashlib`, say). A post
 atom the environment decides is decided for each value of its types after
 the step. A key of `ENVIRONMENT` may also give an environment function a
 term applies (`${f(x)}`), by its name, as a pure function of the values.
-Before the walk, csdfbmc refuses a declared function nothing gives, listing
+Before the walk, csdfirbmc refuses a declared function nothing gives, listing
 every one, and a declared name that names no atom of
 the diagram; nothing is approximated. The report names the given
 functions and the ones an atom was decided by (`environment` in `--json`),
@@ -1481,15 +1481,15 @@ real deadlock. This is about that state only: the walk does not go on from
 a value beyond the sample, so a deadlock reachable only through such values
 is not explored; that is the bound. An
 atom may order the values or compare them with constants; a witness it
-allows is still a witness. What csdfbmc cannot check is that the values
+allows is still a witness. What csdfirbmc cannot check is that the values
 `beyond` are values of the real type: that is the user's to keep, as it is
 that the sample is.
 
-`csdfbmc next <diagram.json> <checks.py> (--evaluator CMD | --evaluator-module
+`csdfirbmc next <diagram.json> <checks.py> (--evaluator CMD | --evaluator-module
 MODULE) (--initial | --state JSON --edge N)` answers what a REPL asks at a
 value prompt — the values the clauses admit for the start state, or after the
 N-th outgoing edge of a runtime state — which `csdfrepl -checks` and
-`csdfrepld -checks` use; `csdfbmc go [-go CMD] [-cache DIR] next <diagram.json>
+`csdfrepld -checks` use; `csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json>
 <defs-dir> <module-dir> (--initial | --state JSON --edge N) [--env NAME=true|false]`
 answers the same of atoms written in Go (docs/GO_GLUE.md). `--json` prints the same as JSON, and under every
 finding a `replay`: the initial values and, per step, the edge taken (event,
@@ -1499,7 +1499,7 @@ at in the REPL; an instance is written `{"at": STATE, "fields": {…}}`. The
 exit status is 1 when something was found, 2 when the inputs could not be
 read.
 
-`csdfbmc shapes <diagram.json> [<checks.py>]` prints what the clauses, written in Python,
+`csdfirbmc shapes <diagram.json> [<checks.py>]` prints what the clauses, written in Python,
 reveal of the values of the diagram's types: the attributes they read
 (`$x['a']['b']`, and builtin terms such as `$x.a`), the keys of the dicts a
 post builds (`$x' == {"a": …}`), the constants an attribute is compared with
@@ -1546,7 +1546,7 @@ make every check pass.
 
 ```console
 $ csdfparse examples/bmc/printer_retry_formal.puml | csdfcstinclude | csdfpromote -evaluator-module csdfbmc.python_glue -format json > printer_retry_formal.json
-$ csdfbmc printer_retry_formal.json examples/bmc/printer_retry_formal_checks.py \
+$ csdfirbmc printer_retry_formal.json examples/bmc/printer_retry_formal_checks.py \
     --evaluator-module "csdfbmc.python_glue examples/bmc/printer_retry_formal_checks.py" \
     --avoid 完了 --within printing
 ```
@@ -1571,7 +1571,7 @@ bound reached, not deadlocks, and the walk exits 0; no cycle avoids
 
 ```console
 $ csdfparse examples/bmc/attempts/ATTEMPTS.puml | csdfcstinclude | csdfpromote -evaluator-module csdfbmc.python_glue -format json > attempts.json
-$ csdfbmc attempts.json examples/bmc/attempts/checks.py \
+$ csdfirbmc attempts.json examples/bmc/attempts/checks.py \
     --evaluator-module csdfbmc.python_glue --avoid DONE
 states: 496
 bound reached ×19 at running after DONE; first after […] (SUBMIT(試行ID=t4, 新規ジョブ={'優先度': 1}) is enabled by a value beyond a sample)
@@ -1588,7 +1588,7 @@ only conjunct of its post giving `x` a value reads `y` only if `x` is kept.
 A left-out variable is kept at one value, printed `{"left_out": true}` in
 `--json`, and the variables left out are listed (`cone of influence leaves
 out: …`, `left_out` in `--json`). `csdfrepl -replay` refuses a finding holding a
-value left out, since no value of the variable stands for it; run csdfbmc
+value left out, since no value of the variable stands for it; run csdfirbmc
 without `--cone` to replay it. An invariant or a ghost update that takes
 any keyword is refused with `--cone`, since what it reads cannot be told.
 
@@ -1652,14 +1652,14 @@ builtins: a family's map is keyed by IDs exactly when the type of its IDs
 symmetric, and a map of no such family when a term that may hold an ID
 indexes it; a value of the type `any` is never renamed; an atom's output is the glue's, so a state in which a variable,
 a field or a ghost holds an ID where none was foreseen is refused during
-the walk: csdfbmc exits 2 and reports no finding, not even those met
+the walk: csdfirbmc exits 2 and reports no finding, not even those met
 before. Whether the walk meets such a state depends on how far it goes, so
 a run within a smaller `--max-states`, or one that `--first` stops early,
 may finish where a longer one is refused. The values beyond a sample are
 tried at the state as met. `examples/bmc/attempts/checks.py` declares `SYMMETRIC = ["AttemptId"]`:
 
 ```console
-$ csdfbmc attempts.json examples/bmc/attempts/checks.py \
+$ csdfirbmc attempts.json examples/bmc/attempts/checks.py \
     --evaluator-module csdfbmc.python_glue --avoid DONE --symmetry
 states: 104 (496 without it)
 ```
@@ -1688,7 +1688,7 @@ often one it meant to keep (`$y' == $y` forgotten), or a field no
 equality of the guard computes; that edge comes first, naming them:
 
 ```console
-$ csdfbmc printer_retry_formal.json printer_retry_formal_checks.py \
+$ csdfirbmc printer_retry_formal.json printer_retry_formal_checks.py \
     --evaluator-module "csdfbmc.python_glue printer_retry_formal_checks.py" --stats
 …
 stats per edge, most valuations checked first:
@@ -1739,7 +1739,7 @@ enumerating a transition (see `--stats`); one whose frontier keeps growing
 meets ever more states:
 
 ```console
-csdfbmc: 5731 states, frontier 35, depth 190, 2831.5 states/s, 2876 field values enumerated, 0 pruned and 86280 valuations checked in the last 1s, 0:00:02 elapsed, 0.1 GB resident, 9.8 KB/state
+csdfirbmc: 5731 states, frontier 35, depth 190, 2831.5 states/s, 2876 field values enumerated, 0 pruned and 86280 valuations checked in the last 1s, 0:00:02 elapsed, 0.1 GB resident, 9.8 KB/state
 ```
 
 With `--random-walk`, the line says the walks taken in, the steps taken
@@ -1750,7 +1750,7 @@ invariants and empty posts; not a bound reached), the time spent and the
 memory held:
 
 ```console
-csdfbmc: 1200 walks, 840000 steps, deepest 1000, 40.0 walks/s, 2 findings, 0:00:30 elapsed, 0.2 GB resident
+csdfirbmc: 1200 walks, 840000 steps, deepest 1000, 40.0 walks/s, 2 findings, 0:00:30 elapsed, 0.2 GB resident
 ```
 
 `--checkpoint FILE` writes the walk to FILE as it goes, at most every
@@ -1762,9 +1762,9 @@ walk changes it. `--resume FILE` takes the walk up where it was and says
 what the whole walk would have, with workers or without:
 
 ```console
-$ csdfbmc big.json checks.py --evaluator-module csdfbmc.python_glue --checkpoint walk.ckpt
+$ csdfirbmc big.json checks.py --evaluator-module csdfbmc.python_glue --checkpoint walk.ckpt
 ^C
-$ csdfbmc big.json checks.py --evaluator-module csdfbmc.python_glue --resume walk.ckpt --checkpoint walk.ckpt
+$ csdfirbmc big.json checks.py --evaluator-module csdfbmc.python_glue --resume walk.ckpt --checkpoint walk.ckpt
 ```
 
 A checkpoint names the diagram, the checks module and the options that
@@ -1776,15 +1776,15 @@ SIGINT (^C) or SIGTERM stops a walk, breadth-first or random, in the
 middle of the state or walk it is taking, however long that takes, and
 leaves that one out: it reports what it found until then, its first line saying `(stopped by
 SIGTERM)` (`"stopped_by"` in the JSON), and writes its last
-`--checkpoint`, so that `timeout 2h csdfbmc ...` bounds a run by time
+`--checkpoint`, so that `timeout 2h csdfirbmc ...` bounds a run by time
 and leaves its report. After the signal it asks the glue nothing more:
 the report lists the deadlocks without why each is stuck, and a glue
 command cut in the middle of a request is killed. What it still does
 takes no step: writing the report and the checkpoint, and stopping the
 workers. One while the inputs load stops the walk before its first
-state; one before csdfbmc has read its arguments ends it as it would any
+state; one before csdfirbmc has read its arguments ends it as it would any
 program, with no report.
-The workers of `--jobs` and a glue command run apart from csdfbmc's
+The workers of `--jobs` and a glue command run apart from csdfirbmc's
 process group, so that a signal sent to the whole group, as `timeout`
 and a terminal send it, stops the walk alone, which then stops them.
 
@@ -1805,7 +1805,7 @@ separated by a tab (1 for the others; an event no edge has is refused).
 The report says how often each event fired and which never did:
 
 ```console
-$ csdfbmc big.json checks.py --evaluator-module csdfbmc.python_glue --random-walk --walks 100 --max-depth 200 --seed 1 --jobs 8
+$ csdfirbmc big.json checks.py --evaluator-module csdfbmc.python_glue --random-walk --walks 100 --max-depth 200 --seed 1 --jobs 8
 random walks: 100, steps: 20000, deepest: 200, seed: 1
 fired: TICK 15214, SUBMIT 2390, DONE 2396
 never fired: RESUBMIT
@@ -1846,11 +1846,11 @@ builtin of the guard or the post (`@eq`, `@ne`, `@in`, `@notin`, `@empty`,
 `@update`, `@frame`, `@at`) is false of them and the previous state's values;
 a builtin reading an event's field or an environment function is left
 alone, and atoms are not evaluated, for only a glue reads them. With
-`-checks` (below), the values must be ones `csdfbmc next` admits for the
+`-checks` (below), the values must be ones `csdfirbmc next` admits for the
 pending transition. A value may be JSON `null`, as a glue's may, though no
 literal is. A map of a
 family's instances (in an expansion) is a JSON object from IDs to
-`{"at": <state>, "fields": {...}}`, as `csdfbmc` writes it: `at` is a state of
+`{"at": <state>, "fields": {...}}`, as `csdfirbmc` writes it: `at` is a state of
 the family other than its start state (absence, written by leaving the entry
 out), and `fields` holds exactly that state's variables.
 
@@ -1866,7 +1866,7 @@ Commands use zero-based indexes:
 - `j INDEX` jumps to a history entry.
 - `?` or `help` displays command help.
 
-With `-replay`, the session first walks the path `csdfbmc --json` recorded
+With `-replay`, the session first walks the path `csdfirbmc --json` recorded
 under one of its findings and the prompt opens at the state the finding is at,
 with the path in the history; `-finding N` picks the finding, numbered from 0
 in the order the output lists them (deadlocks, tau cycles, broken invariants,
@@ -1874,7 +1874,7 @@ avoiding cycles, empty posts), then the states where the bound was reached. A st
 taken, for instance because the diagram changed since the check, is an error.
 
 ```console
-$ csdfbmc printer_formal.json examples/bmc/printer_formal_defs.py \
+$ csdfirbmc printer_formal.json examples/bmc/printer_formal_defs.py \
     --evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py" --json > findings.json
 $ csdfrepl -replay findings.json -finding 0 examples/bmc/printer_formal.puml
 Replayed 1 step(s); the path is in the history.
@@ -1884,22 +1884,22 @@ State: 印刷中
 ```
 
 With `-checks CHECKS.py` and a glue (`-evaluator CMD` or `-evaluator-module
-MODULE`), every value prompt also asks `csdfbmc` (on the PATH or beside the
+MODULE`), every value prompt also asks `csdfirbmc` (on the PATH or beside the
 binary) what values the clauses admit for the pending transition, shows them
 numbered, and takes `#N` in place of the values. The checker reads the diagram
 the session explores, a promotion's expansion included.
 
-The environment is csdfbmc's: `-env NAME=true|false` (repeatable) is passed
-to `csdfbmc next` as `--env`, so the prompt suggests what csdfbmc walks with
+The environment is csdfirbmc's: `-env NAME=true|false` (repeatable) is passed
+to `csdfirbmc next` as `--env`, so the prompt suggests what csdfirbmc walks with
 the same given functions. It has no default: a function the checks module's
 `ENVIRONMENT` declares and nothing gives is refused at the prompt, as
-csdfbmc refuses it. With `-replay`, the prompt walks the environment the
+csdfirbmc refuses it. With `-replay`, the prompt walks the environment the
 report was made in: its `environment` gives the values its `--env` gave
 where `-env` says nothing, and an `-env` value other than the report's, or an `-env` of a function the report's
 `--env` did not give, is refused. A report with no `environment`, or whose
-`environment` records no `env` (both written by a csdfbmc before 3.0.0,
+`environment` records no `env` (both written by a csdfirbmc before 3.0.0,
 whose `given` does not tell the checks module's functions from `--env`'s),
-is refused; make it again with this release's `csdfbmc --json`. `csdfrepld` cannot take a
+is refused; make it again with this release's `csdfirbmc --json`. `csdfrepld` cannot take a
 report's environment, so it refuses a replay of a report whose `--env`
 values are not exactly its own `-env`.
 
@@ -1907,7 +1907,7 @@ values are not exactly its own `-env`.
 $ csdfrepl -checks examples/bmc/printer_formal_defs.py \
     -evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py" examples/bmc/printer_formal.puml
 ...
-Suggested by csdfbmc (enter #N to take one):
+Suggested by csdfirbmc (enter #N to take one):
   [#0] [3]
 
 state> #0
@@ -1973,12 +1973,12 @@ them it reads `…/123`, and a transition not answered for yet is marked as
 being checked rather than as one that can or cannot be taken. A transition the
 checker failed to answer for is counted as not refused, as one it was not
 asked of is. The checker is asked of the transitions of a group
-the user opens before the rest. The page runs `csdfbmc next`
+the user opens before the rest. The page runs `csdfirbmc next`
 in Python compiled to WebAssembly ([Pyodide](https://pyodide.org)), which it
 loads when it opens from `-pyodide URL` (a pinned release on the jsDelivr CDN
 by default; give a directory of your own to serve it yourself). It carries
-`csdfbmc`, the checks module, and every word of `-evaluator-module` naming a
-file, read relative to the current directory as `csdfbmc` reads them. The glue
+`csdfirbmc`, the checks module, and every word of `-evaluator-module` naming a
+file, read relative to the current directory as `csdfirbmc` reads them. The glue
 must be a Python module: `-evaluator` is refused, for a browser starts no
 command. Without the network, the page says it cannot suggest and takes typed
 values.
@@ -1991,10 +1991,10 @@ $ csdfreplweb -checks examples/bmc/printer_formal_defs.py \
 
 With `-go-defs DIR` and `-go-module DIR` instead, the page suggests values
 with the Go glue ([docs/GO_GLUE.md](docs/GO_GLUE.md)): the directories of the
-definitions and of the checks module, as `csdfbmc go` takes `<defs-dir>
+definitions and of the checks module, as `csdfirbmc go` takes `<defs-dir>
 <module-dir>`. `csdfreplweb` compiles the atoms of the diagram with them to
 WebAssembly, with the go command `-go` names (else `$CSDFBMC_GO`, else the go
-on the PATH), keeps it where `-go-cache DIR` says, else where `csdfbmc go`
+on the PATH), keeps it where `-go-cache DIR` says, else where `csdfirbmc go`
 keeps its executables, and the page carries it, so it loads nothing from the
 network. A compile error of an atom names its line of the diagram file. `-checks` and
 `-evaluator-module` are refused with them, for `-go-module` is the checks
@@ -2009,7 +2009,7 @@ $ csdfreplweb -go-defs examples/bmc/printer_retry_go/defs \
 The page runs the engine and the checker in a Web Worker, so that the page
 answers while the checker works out the values.
 
-With `-shapes FILE`, the JSON `csdfbmc shapes` prints of the diagram, the
+With `-shapes FILE`, the JSON `csdfirbmc shapes` prints of the diagram, the
 Details tab asks for each value whose type it knows as a form: a record, a
 map and a list as a table of a row each, a value of the values known as a
 list to pick from that still takes any other (a truth value takes only
@@ -2023,7 +2023,7 @@ value opens it as JSON text, read and written both ways.
 
 ```console
 $ csdfparse examples/bmc/printer_formal.puml | csdfcstinclude | csdfpromote -evaluator-module csdfbmc.python_glue -format json > printer.json
-$ csdfbmc shapes printer.json > shapes.json
+$ csdfirbmc shapes printer.json > shapes.json
 $ csdfreplweb -shapes shapes.json examples/bmc/printer_formal.puml > printer.html
 ```
 
@@ -2249,7 +2249,7 @@ $ csdfreplcmd statevar -json '["done"]'
 $ csdfreplcmd trace
 $ csdfreplcmd jump 0                                     # branch from an earlier history entry
 $ csdfreplcmd end 0                                      # take an end edge: the run terminates
-$ csdfreplcmd replay -finding 0 findings.json            # walk a fresh session to a csdfbmc finding
+$ csdfreplcmd replay -finding 0 findings.json            # walk a fresh session to a csdfirbmc finding
 $ csdfreplcmd statevar -pick 0                           # enter the first suggestion (daemon started with -checks)
 $ csdfreplcmd read -json                                 # structured output for parsing
 $ csdfreplcmd session list
@@ -2264,14 +2264,14 @@ guard or a post is the clause text as the text output shows it (an empty clause
 is `"(none)"` in both); `statevar`
 instead takes its values via `-json <json-array>` or `-json-file <file>`. A daemon
 started with `-checks CHECKS.py` and a glue (`-evaluator` or `-evaluator-module`)
-asks `csdfbmc` at every value prompt what values the clauses admit:
+asks `csdfirbmc` at every value prompt what values the clauses admit:
 `read` lists them under `suggestions` (and why it could not, under
 `suggest_error`), and `statevar -pick N` enters the N-th.
 `session new` explores a promotion as its expansion, as `csdfrepl` does: the
 client reads each `!include` relative to the file and sends it along, for the
 daemon reads no file of its own, and prints the promotion's warnings on its
 standard error. `-env NAME=true|false` gives every session the environment
-csdfbmc walks with `--env NAME=true|false`. The daemon's environment is
+csdfirbmc walks with `--env NAME=true|false`. The daemon's environment is
 fixed when it starts, so `replay` refuses a report whose `environment` it
 does not walk: one whose `--env` gave a function another value or a value
 the daemon's `-env` does not give, or that did not give a function the

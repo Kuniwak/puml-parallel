@@ -41,7 +41,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 // loadReplay reads the finding -replay and -finding name, if any, and the
 // checker the value prompts ask (bmc.LoadFinding), so the suggestions after
-// the replayed path are what csdfbmc saw there.
+// the replayed path are what csdfirbmc saw there.
 func loadReplay(opts *Options) (*animation.Replay, bmc.Checker, error) {
 	if opts.Replay == "" {
 		return nil, opts.Checker, nil

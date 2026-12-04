@@ -183,7 +183,7 @@ ABSENT = _Absent()
 
 @dataclass
 class Tally:
-    """What solving posts took (csdfbmc --stats): the valuations after the
+    """What solving posts took (csdfirbmc --stats): the valuations after the
     step it checked against the whole post, and what nothing determined,
     which ranged over its type, as a message names it."""
     checked: int = 0
@@ -192,7 +192,7 @@ class Tally:
 
 @dataclass
 class GuardTally:
-    """What evaluating guards took (csdfbmc --stats): the conjuncts
+    """What evaluating guards took (csdfirbmc --stats): the conjuncts
     evaluated."""
     evaluated: int = 0
 

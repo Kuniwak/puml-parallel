@@ -1,4 +1,4 @@
-"""csdfbmc reads a diagram whose clauses spell the constructs as markers
+"""csdfirbmc reads a diagram whose clauses spell the constructs as markers
 through its glue's lift, into the tree the builtins give, and refuses a
 marker it cannot read so (docs/NO_BUILTIN_SYNTAX.md)."""
 import unittest
@@ -181,10 +181,10 @@ class LiftingTest(unittest.TestCase):
                                  "the diagram records the language go 1, but the glue reads python, marker version 1"),
             "another marker version": (dict(MARKERS, language={"name": "python", "version": "2"}),
                                        "the diagram records the language python 2, but the glue reads python, marker version 1"),
-            "a construct csdfbmc does not evaluate yet": (
-                with_init(MARKERS, atom("csdfbuiltin.remove($n, $n)")), "csdfbmc does not read the construct remove yet"),
+            "a construct csdfirbmc does not evaluate yet": (
+                with_init(MARKERS, atom("csdfbuiltin.remove($n, $n)")), "csdfirbmc does not read the construct remove yet"),
             "a term of the glue's language": (
-                with_init(MARKERS, atom("csdfbuiltin.eq($n', 1 + 1)")), "csdfbmc does not read a term of the glue's language in a construct yet"),
+                with_init(MARKERS, atom("csdfbuiltin.eq($n', 1 + 1)")), "csdfirbmc does not read a term of the glue's language in a construct yet"),
             "a call of the marker package of no marker's shape": (
                 with_init(MARKERS, atom("csdfbuiltin.eq($n')")), "which is no marker of the Python glue: want csdfbuiltin.eq(TERM, TERM)"),
         }

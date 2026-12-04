@@ -10,7 +10,7 @@ import (
 )
 
 // Candidate is what the clauses admit at a value prompt of a REPL
-// (csdfbmc next): the values of the fields of the event, in its order,
+// (csdfirbmc next): the values of the fields of the event, in its order,
 // and those of the variables of the state the step leads to, in
 // declaration order.
 type Candidate struct {
@@ -47,7 +47,7 @@ func Initial(m *Model, checks glue.Checks, side Side, env map[string]bool) ([]Ca
 // the state sid (in the diagram's order) from values, the values of its
 // variables in declaration order as JSON (DecodeValues), per value of the
 // fields of its event, in the order the walk takes them. The edge is
-// checked before the values, as csdfbmc next checks them. The ghosts are
+// checked before the values, as csdfirbmc next checks them. The ghosts are
 // not read and their updates not evaluated: a REPL does not keep them.
 func Next(m *Model, checks glue.Checks, side Side, env map[string]bool, sid string, values []json.RawMessage, edge int) ([]Candidate, error) {
 	if _, ok := m.vars[sid]; !ok {

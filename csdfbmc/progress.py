@@ -1,4 +1,4 @@
-"""How far csdfbmc's walk got, said on stderr every so many seconds
+"""How far csdfirbmc's walk got, said on stderr every so many seconds
 (--progress): the states it met, the frontier, the depth, the states per
 second, the field values enumerated and those pruned without being
 enumerated and the valuations checked since the last line, the time spent, and the memory the walk holds, in all and per
@@ -77,7 +77,7 @@ class _Line:
     def report(self) -> None:
         now, counts = self.clock(), self.counts
         span = now - self.last_time
-        print(f"csdfbmc: {self.said(counts, self.last, span)}, {_hms(now - self.started)} elapsed{self.memory(self.resident(), counts)}",
+        print(f"csdfirbmc: {self.said(counts, self.last, span)}, {_hms(now - self.started)} elapsed{self.memory(self.resident(), counts)}",
               file=self.out, flush=True)
         self.last_time, self.last = now, counts
 

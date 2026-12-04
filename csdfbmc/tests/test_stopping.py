@@ -1,4 +1,4 @@
-"""csdfbmc stopped by a signal: the walk ends where it is and says what it
+"""csdfirbmc stopped by a signal: the walk ends where it is and says what it
 found so far, so that a run cut short by timeout or ^C leaves its report."""
 import json
 import os
@@ -174,13 +174,13 @@ class CutExpansionTest(unittest.TestCase):
 
 
 class SignalledCommandTest(unittest.TestCase):
-    """csdfbmc run as a command and signalled in the middle of a step, as
+    """csdfirbmc run as a command and signalled in the middle of a step, as
     timeout signals its process group and a terminal its foreground one:
     its glue (csdfbmc.tests.slow_glue) says when a step has started, and
     the step takes far longer than the test waits."""
 
     def started(self, *args):
-        """csdfbmc on COUNTER with args, in a process group of its own, once
+        """csdfirbmc on COUNTER with args, in a process group of its own, once
         it is in the middle of its first step; and its marker."""
         import subprocess
         import sys
@@ -204,7 +204,7 @@ class SignalledCommandTest(unittest.TestCase):
         deadline = time.monotonic() + 60
         while not os.path.exists(marker):
             if proc.poll() is not None or time.monotonic() > deadline:
-                self.fail(f"csdfbmc never started a step: {self.killed(proc)}")
+                self.fail(f"csdfirbmc never started a step: {self.killed(proc)}")
             time.sleep(0.05)
         proc.err, proc.marker = err, marker
         self.addCleanup(self.left, proc, signal.SIGKILL)

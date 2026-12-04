@@ -1,4 +1,4 @@
-"""csdfbmc's walk written to a file as it goes (--checkpoint) and taken up
+"""csdfirbmc's walk written to a file as it goes (--checkpoint) and taken up
 again from it (--resume).
 
 The walk is breadth first and expanding a state reads nothing of the states
@@ -29,7 +29,7 @@ from csdfbmc.explore import Walk
 from csdfbmc.model import Edge
 
 # What a checkpoint starts with; one written by another layout is refused.
-MAGIC = b"csdfbmc-checkpoint 1\n"
+MAGIC = b"csdfirbmc-checkpoint 1\n"
 
 # The options that change what the walk meets or says.
 WALK_OPTIONS = ("env", "evaluator", "evaluator_module", "max_states", "avoid", "within", "first", "por", "symmetry", "cone", "stats")
@@ -75,7 +75,7 @@ def load(path: str, digest: str) -> bytes:
     with open(path, "rb") as f:
         head = f.read(len(MAGIC))
         if head != MAGIC:
-            raise CheckpointError(f"{path} is not a checkpoint csdfbmc can take up")
+            raise CheckpointError(f"{path} is not a checkpoint csdfirbmc can take up")
         if f.readline().rstrip(b"\n").decode() != digest:
             raise CheckpointError(f"{path} was written for other inputs: the diagram, the checks module or the options that change the walk differ")
         return f.read()

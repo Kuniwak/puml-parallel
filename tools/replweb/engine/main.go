@@ -5,7 +5,7 @@
 // requests as proto.HandleJSON does. It sets globalThis.csdfreplEngine to
 // an object whose handle(requestJSON) returns the response JSON. A session
 // suggests values when the page has set globalThis.csdfreplChecker, the
-// checker that runs csdfbmc next (checkerhost.Global), by the time it starts:
+// checker that runs csdfirbmc next (checkerhost.Global), by the time it starts:
 // with the checker its session_new names, else with the one
 // csdfreplChecker holds.
 package main

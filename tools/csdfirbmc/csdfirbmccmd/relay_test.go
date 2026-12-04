@@ -1,6 +1,6 @@
 //go:build !windows
 
-package csdfbmccmd
+package csdfirbmccmd
 
 import (
 	"errors"

@@ -1,4 +1,4 @@
-"""csdfbmc --progress: a line on stderr every so many seconds of how far the
+"""csdfirbmc --progress: a line on stderr every so many seconds of how far the
 walk got."""
 import contextlib
 import io
@@ -37,7 +37,7 @@ class ProgressTest(unittest.TestCase):
         p.report()
 
         # Assert
-        self.assertEqual("csdfbmc: 120 states, frontier 40, depth 3, 4.0 states/s, "
+        self.assertEqual("csdfirbmc: 120 states, frontier 40, depth 3, 4.0 states/s, "
                          "300 field values enumerated, 600 pruned and 5000 valuations checked in the last 30s, 0:00:30 elapsed\n", out.getvalue())
 
     def test_the_rate_and_the_values_tried_are_of_the_last_interval(self):
@@ -54,7 +54,7 @@ class ProgressTest(unittest.TestCase):
         p.report()
 
         # Assert
-        self.assertEqual("csdfbmc: 180 states, frontier 10, depth 4, 1.0 states/s, "
+        self.assertEqual("csdfirbmc: 180 states, frontier 10, depth 4, 1.0 states/s, "
                          "80 field values enumerated, 20 pruned and 300 valuations checked in the last 60s, 0:01:30 elapsed\n", out.getvalue().splitlines(True)[1])
 
     def test_a_line_says_the_memory_resident_in_all_and_per_state(self):
@@ -74,11 +74,11 @@ class ProgressTest(unittest.TestCase):
 class WalkProgressTest(unittest.TestCase):
     def test_a_line_says_the_walks_steps_deepest_rate_findings_time_and_memory(self):
         tests = {
-            "the first line": ([], 30.0, None, "csdfbmc: 120 walks, 4000 steps, deepest 80, 4.0 walks/s, 2 findings, 0:00:30 elapsed\n"),
+            "the first line": ([], 30.0, None, "csdfirbmc: 120 walks, 4000 steps, deepest 80, 4.0 walks/s, 2 findings, 0:00:30 elapsed\n"),
             "the rate is of the last interval": ([(30.0, (60, 70, 1))], 90.0, None,
-                                                 "csdfbmc: 120 walks, 4000 steps, deepest 80, 1.0 walks/s, 2 findings, 0:01:30 elapsed\n"),
+                                                 "csdfirbmc: 120 walks, 4000 steps, deepest 80, 1.0 walks/s, 2 findings, 0:01:30 elapsed\n"),
             "the memory in all": ([], 30.0, 1_200_000_000,
-                                  "csdfbmc: 120 walks, 4000 steps, deepest 80, 4.0 walks/s, 2 findings, 0:00:30 elapsed, 1.2 GB resident\n"),
+                                  "csdfirbmc: 120 walks, 4000 steps, deepest 80, 4.0 walks/s, 2 findings, 0:00:30 elapsed, 1.2 GB resident\n"),
         }
         for name, (before, now, held, expected) in tests.items():
             with self.subTest(name):
@@ -175,4 +175,4 @@ class ProgressOptionTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(1, code, err)
-                self.assertRegex(out.getvalue(), r"^csdfbmc: 3 walks, 6 steps, deepest 2, ")
+                self.assertRegex(out.getvalue(), r"^csdfirbmc: 3 walks, 6 steps, deepest 2, ")

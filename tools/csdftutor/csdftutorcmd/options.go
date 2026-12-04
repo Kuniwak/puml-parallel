@@ -122,7 +122,7 @@ Examples:
 		pumlExec := flags.String("puml-exec", csdfreplwebcmd.DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
 		renderer := flags.String("renderer", csdfreplwebcmd.RendererPlantUML, csdfreplwebcmd.RendererUsage)
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
-		pyodide := flags.String("pyodide", csdfreplwebcmd.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfbmc when a diagram has a checks module")
+		pyodide := flags.String("pyodide", csdfreplwebcmd.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
 
 		var glue csdfbmc.GlueCommand
 		tools.DeclareLiftOptions(flags, &glue)

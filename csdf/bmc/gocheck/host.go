@@ -21,7 +21,7 @@ type Result struct {
 
 // Host is the executable of the Go glue where there are no files and no
 // processes, as in a web page: it keeps the files it is given in memory
-// and answers csdfbmc next on them, with its atoms and module, in its own
+// and answers csdfirbmc next on them, with its atoms and module, in its own
 // process.
 type Host struct {
 	files  map[string][]byte
@@ -41,12 +41,12 @@ func (h *Host) WriteFile(path string, data []byte) { h.files[path] = data }
 // Remove forgets the file at path.
 func (h *Host) Remove(path string) { delete(h.files, path) }
 
-// Run is csdfbmc next on args after next, as the executable answers it,
+// Run is csdfirbmc next on args after next, as the executable answers it,
 // reading the files kept; it refuses any other command.
 func (h *Host) Run(args []string) Result {
 	var stdout, stderr bytes.Buffer
 	if len(args) == 0 || args[0] != "next" {
-		return Result{Code: 2, Stderr: "csdfbmc: the checker answers next alone\n"}
+		return Result{Code: 2, Stderr: "csdfirbmc: the checker answers next alone\n"}
 	}
 	code := mainNext(args[1:], &stdout, &stderr, h.atoms, h.module.Checks, h.readFile)
 	return Result{Code: code, Stdout: stdout.String(), Stderr: stderr.String()}

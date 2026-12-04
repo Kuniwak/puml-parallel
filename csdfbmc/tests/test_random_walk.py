@@ -1,4 +1,4 @@
-"""csdfbmc --random-walk: walks from the start, each step one of the ways
+"""csdfirbmc --random-walk: walks from the start, each step one of the ways
 out chosen at random by its event's weight, for findings deeper than a
 breadth-first walk reaches."""
 import json

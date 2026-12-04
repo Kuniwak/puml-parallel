@@ -11,7 +11,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// describedInPython is the types of the checks answer csdfbmc gives of
+// describedInPython is the types of the checks answer csdfirbmc gives of
 // TYPES, a Python expression of csdfbmc.values.
 func describedInPython(t *testing.T, types string) map[string]glue.Type {
 	t.Helper()

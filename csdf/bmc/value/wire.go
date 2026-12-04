@@ -172,9 +172,9 @@ func isViews(w any) bool {
 // ToWire is v in the evaluator protocol's tagged JSON encoding, the
 // inverse of FromWire: a float spelled with a point or an exponent, an
 // integer without, a string escaped only where JSON must escape (not
-// HTML's <, > and &, as csdfbmc writes it), the elements of a set and the
+// HTML's <, > and &, as csdfirbmc writes it), the elements of a set and the
 // entries of a map in the order it was built (Members, InOrder), which a
-// glue in Python keeps as csdfbmc's FrozenSet and FrozenMap do. An instance is written
+// glue in Python keeps as csdfirbmc's FrozenSet and FrozenMap do. An instance is written
 // as AppendInstanceWire writes it. A string that is not UTF-8, a rec and
 // the value left out are no values the protocol carries, and are refused.
 func ToWire(v *Value) ([]byte, error) {
@@ -193,7 +193,7 @@ func AppendWire(dst []byte, v *Value) ([]byte, error) {
 }
 
 // AppendInstanceWire is dst with an instance of a family appended as
-// csdfbmc's to_wire writes one: {"instance": {"fields": [[key, value],
+// csdfirbmc's to_wire writes one: {"instance": {"fields": [[key, value],
 // ...], "at": [VIEW, ...], "views": [VIEW, ...]}}, fields the map of the
 // fields it observes, at the views it is at and views every view of its
 // family, each sorted (docs/PROMOTION.md, Observations). Refusing a field,
@@ -275,7 +275,7 @@ func writeTagged(b *bytes.Buffer, tag string, elems []*Value, write func(*Value)
 	return nil
 }
 
-// writeString writes s as a JSON string as csdfbmc writes one: escaped
+// writeString writes s as a JSON string as csdfirbmc writes one: escaped
 // where JSON must escape, every other character as it is. A string that
 // is not UTF-8 is no string of JSON, and is refused.
 func writeString(b *bytes.Buffer, s string) error {

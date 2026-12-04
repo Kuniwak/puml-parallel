@@ -50,7 +50,7 @@ func TestMaterializedPackageRunsUnderPython(t *testing.T) {
 	cmd := exec.Command(py, watched(secondsLeft(t), csdfbmc.PythonArgs(dir, "--help"))...)
 	cmd.Dir = t.TempDir() // not the repository: the materialized copy must stand alone
 	out, err := cmd.CombinedOutput()
-	if err != nil || !strings.Contains(string(out), "usage: csdfbmc") {
+	if err != nil || !strings.Contains(string(out), "usage: csdfirbmc") {
 		t.Fatalf("python -m csdfbmc --help: %v\n%s", err, out)
 	}
 }

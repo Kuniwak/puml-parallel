@@ -23,7 +23,7 @@ func TestNewCommandFuncReturnsTheExitStatusAnErrorCarries(t *testing.T) {
 	}{
 		"a plain error exits 1 and is printed":    {err: errors.New("boom"), wantStatus: 1, wantStderr: "Error: boom\n"},
 		"an exit status is returned as is":        {err: &ExitStatusError{Status: 2}, wantStatus: 2, wantStderr: ""},
-		"a wrapped exit status is found":          {err: fmt.Errorf("csdfbmccmd: %w", &ExitStatusError{Status: 3}), wantStatus: 3, wantStderr: ""},
+		"a wrapped exit status is found":          {err: fmt.Errorf("csdfirbmccmd: %w", &ExitStatusError{Status: 3}), wantStatus: 3, wantStderr: ""},
 		"an exit status with a message prints it": {err: &ExitStatusError{Status: 2, Message: "python3 is not on the PATH"}, wantStatus: 2, wantStderr: "Error: python3 is not on the PATH\n"},
 	}
 	for name, c := range cases {

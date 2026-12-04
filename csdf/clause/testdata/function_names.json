@@ -1,5 +1,5 @@
 {
-  "doc": "The environment function an atom denotes (docs/CLAUSE_DESIGN.md): its name marks each hole with the position of the argument it reads, and its arguments are the distinct terms the holes read, in order of first appearance. Read by csdf/clause/function_test.go; csdfbmc takes the name from the diagram's JSON and never names a function itself.",
+  "doc": "The environment function an atom denotes (docs/CLAUSE_DESIGN.md): its name marks each hole with the position of the argument it reads, and its arguments are the distinct terms the holes read, in order of first appearance. Read by csdf/clause/function_test.go; csdfirbmc takes the name from the diagram's JSON and never names a function itself.",
   "named": [
     {"case": "a $name hole and the space that ends it", "text": "$在庫 が 十分", "name": "$_0 が 十分", "args": ["在庫"]},
     {"case": "two holes, the first read again", "text": "$a と $b と $a が 等しい", "name": "$_0 と $_1 と $_0 が 等しい", "args": ["a", "b"]},

@@ -91,11 +91,11 @@ func (s *Session) SuggestEdge(idx int) ([]Suggestion, error) {
 // user can enter "#N" instead of the values.
 func RenderSuggestions(w io.Writer, suggestions []Suggestion) {
 	if len(suggestions) == 0 {
-		_, _ = fmt.Fprintln(w, "Suggested by csdfbmc: nothing; no values satisfy this transition.")
+		_, _ = fmt.Fprintln(w, "Suggested by csdfirbmc: nothing; no values satisfy this transition.")
 		_, _ = fmt.Fprintln(w)
 		return
 	}
-	_, _ = fmt.Fprintln(w, "Suggested by csdfbmc (enter #N to take one):")
+	_, _ = fmt.Fprintln(w, "Suggested by csdfirbmc (enter #N to take one):")
 	for i, s := range suggestions {
 		line := fmt.Sprintf("  [#%d] %s", i, strings.TrimSpace(string(s.Values)))
 		if len(s.Params) > 0 {

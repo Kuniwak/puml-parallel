@@ -103,7 +103,7 @@ func sideProcess(t testing.TB, checks string) *glue.Client {
 }
 
 // found is a finding as both walks report it: the invariant broken, if
-// any, the state, its values and ghosts as csdfbmc encodes them, and the
+// any, the state, its values and ghosts as csdfirbmc encodes them, and the
 // trace.
 type found struct {
 	Invariant string
@@ -125,7 +125,7 @@ type outcome struct {
 	Stats        []explore.EdgeStats
 }
 
-// pythonOutcome is what csdfbmc --json reports of the diagram, with the
+// pythonOutcome is what csdfirbmc --json reports of the diagram, with the
 // arguments flags besides.
 func pythonOutcome(t *testing.T, diagram []byte, ex example, flags ...string) outcome {
 	t.Helper()
@@ -165,7 +165,7 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example, flags ...string) ou
 	d := json.NewDecoder(bytes.NewReader(out))
 	d.UseNumber()
 	if err := d.Decode(&doc); err != nil {
-		t.Fatalf("csdfbmc printed no JSON: %v\n%s", err, stderr.String())
+		t.Fatalf("csdfirbmc printed no JSON: %v\n%s", err, stderr.String())
 	}
 	o := outcome{States: doc.States, Truncated: doc.Truncated, EmptyPosts: len(doc.EmptyPosts)}
 	for _, s := range doc.Stats {
@@ -227,7 +227,7 @@ func canonical(t *testing.T, v any) string {
 	return string(b)
 }
 
-// encoded is v as csdfbmc encodes it in its JSON (csdfbmc.values.encode).
+// encoded is v as csdfirbmc encodes it in its JSON (csdfbmc.values.encode).
 func encoded(v *value.Value) any {
 	switch v.Kind() {
 	case value.KindNull:
@@ -335,7 +335,7 @@ func TestRunFindsWhatCsdfbmcFinds(t *testing.T) {
 	}
 }
 
-// reductions are the reductions both walks take, by csdfbmc's arguments,
+// reductions are the reductions both walks take, by csdfirbmc's arguments,
 // and whether both count what each edge took (--stats).
 var reductions = map[string]struct {
 	flags []string
@@ -377,7 +377,7 @@ func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {
 }
 
 // symmetries are the reductions with symmetry both walks take, by
-// csdfbmc's arguments, of the examples that declare SYMMETRIC.
+// csdfirbmc's arguments, of the examples that declare SYMMETRIC.
 var symmetries = map[string]struct {
 	flags []string
 	opts  explore.Options
@@ -444,8 +444,8 @@ func TestRunRefusesSymmetryAsCsdfbmcRefusesIt(t *testing.T) {
 
 			// Assert
 			var se *explore.SymmetryError
-			if !errors.As(err, &se) || "csdfbmc: "+se.Why+"\n" != stderr.String() {
-				t.Errorf("explore refused with %v, csdfbmc with %q", err, stderr.String())
+			if !errors.As(err, &se) || "csdfirbmc: "+se.Why+"\n" != stderr.String() {
+				t.Errorf("explore refused with %v, csdfirbmc with %q", err, stderr.String())
 			}
 		})
 	}

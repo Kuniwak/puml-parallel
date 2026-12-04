@@ -407,7 +407,7 @@ func (pl *planner) recordParts(e *edge, p string, determined []path) (*recordSha
 
 // anyShape is the shape of records of the type any whose parts at the
 // paths determined are determined: the keys those paths go through, the
-// shorter paths first, in the order the guard determines them. csdfbmc
+// shorter paths first, in the order the guard determines them. csdfirbmc
 // orders paths of one length as its set of them iterates, which Python's
 // hashing of strings varies from run to run, so no order agrees with it
 // in every run.

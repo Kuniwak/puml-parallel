@@ -379,7 +379,7 @@ Invariants: []checks.Invariant{{
 with no `Reads`, reads every name, as a Python function taking any
 keyword does; one of the two is given. Ghosts and invariants are in the
 order of the slices. An invariant of `ReadsAll` is asked of every state;
-csdfbmc asks a Python invariant taking any keyword only of a state that
+csdfirbmc asks a Python invariant taking any keyword only of a state that
 binds the name of that keyword parameter.
 
 ### ENVIRONMENT
@@ -410,7 +410,7 @@ language.
 
 `Symmetric` lists the types whose values symmetry reduction (`--symmetry`)
 may rename, as `SYMMETRIC` does for csdfbmc.symmetry. The walk refuses the
-declaration as csdfbmc does when anything could tell two IDs apart, and
+declaration as csdfirbmc does when anything could tell two IDs apart, and
 asks the Go glue what only the language can answer (the protocol's
 `symmetric` and `module_symmetric`): it reads the atom, and every file of
 the checks module, as Go, with the definitions, as csdfbmc.formal.tells_apart
@@ -452,7 +452,7 @@ function literal, or of a function of the definitions or the module, is
 read by the same rules (`inprocess.Parsed.EnvironmentTellsApart`,
 `gosymmetry.FuncTellsApart`), its arguments `args[i]` holding what the
 terms the atom passes may; a function given otherwise is checked by
-trying it on every value of its arguments' types, as csdfbmc tries a
+trying it on every value of its arguments' types, as csdfirbmc tries a
 Python function it cannot read.
 
 
@@ -585,31 +585,31 @@ looks built. `compile.Builder.Build` gives the executable's path.
 
 ### The executable
 
-The executable takes the arguments of csdfbmc it supports:
+The executable takes the arguments of csdfirbmc it supports:
 
 ```
-csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--symmetry] [--stats]
+csdfirbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--symmetry] [--stats]
 ```
 
 and walks with the compiled side, reduced by `--cone`, `--por` and
-`--symmetry` as csdfbmc reduces it. It prints the states, the reductions, the variables
+`--symmetry` as csdfirbmc reduces it. It prints the states, the reductions, the variables
 the cone of influence leaves out, the deadlocks, the states the bound was
-reached at and the broken invariants as csdfbmc prints them, one per
+reached at and the broken invariants as csdfirbmc prints them, one per
 shape with a count, or each with `--all`, and with `--stats` what each
-edge took, the same counts csdfbmc `--stats` prints, each edge with its
+edge took, the same counts csdfirbmc `--stats` prints, each edge with its
 place among the diagram's edges (`[n]`, `index`), `pruned` broken
 down by the kind of pruning step (`pruned_by`; README, `--stats`); with `--json`,
-csdfbmc's JSON of them: `states`, `truncated`, `bound`, `deadlocks`,
+csdfirbmc's JSON of them: `states`, `truncated`, `bound`, `deadlocks`,
 `bound_reached`, `violations`, each finding with its `at` and `trace`,
 `left_out`, `reductions` and, with `--stats`, `stats`. It does not say why a deadlock is stuck,
-nor give the replay of a finding. Its exit status is csdfbmc's: 0, 1 when
+nor give the replay of a finding. Its exit status is csdfirbmc's: 0, 1 when
 it found a deadlock or a broken invariant, 2 when it could not walk.
 
-It also answers what a REPL asks at a value prompt, as `csdfbmc next`
+It also answers what a REPL asks at a value prompt, as `csdfirbmc next`
 does:
 
 ```
-csdfbmc-go next <diagram.json> (--initial | --state JSON --edge N) [--env NAME=true|false]...
+csdfirbmc-go next <diagram.json> (--initial | --state JSON --edge N) [--env NAME=true|false]...
 ```
 
 With `--initial`, the values of the start state the start post admits;
@@ -621,7 +621,7 @@ the value of its type `TYPES` lists with the same JSON, so that an array
 is read as the set it encodes. The ghosts are not read and their updates
 not evaluated, since the candidates do not show them. It prints
 `{"candidates": [{"params": {...}, "values": [...]}, ...]}`, each value as
-csdfbmc encodes it, the order of the candidates and of the keys of an
+csdfirbmc encodes it, the order of the candidates and of the keys of an
 object unspecified, and exits 0; it exits 2 when the inputs
 cannot be read. The answer is the function `inprocess.Candidates`, of the
 diagram's bytes, the table, the module and an `inprocess.Query`, which
@@ -629,16 +629,16 @@ reads no file and starts no process (`explore.Initial`, `explore.Next`);
 `inprocess.ParseRuntimeState` reads a runtime state and
 `inprocess.WriteCandidates` writes the answer.
 
-`csdfbmc go`, experimental, compiles (or finds) the executable and runs it:
+`csdfirbmc go`, experimental, compiles (or finds) the executable and runs it:
 
 ```
-csdfbmc go [-go CMD] [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir> <module-dir> [checker options]
+csdfirbmc go [-go CMD] [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir> <module-dir> [checker options]
 ```
 
 with `next` when given, the diagram and the checker options, its standard
-streams and its exit status passed through: `csdfbmc go ... next ...`
-answers what `csdfbmc next` answers, as `csdfbmc next` follows `csdfbmc`. It builds with the go command `-go` names,
-else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfbmc-go` under
+streams and its exit status passed through: `csdfirbmc go ... next ...`
+answers what `csdfirbmc next` answers, as `csdfirbmc next` follows `csdfirbmc`. It builds with the go command `-go` names,
+else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfirbmc-go` under
 `$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another;
 `-source` names the file the diagram is written in, which a compile error
 of an atom names. examples/bmc/printer_retry_go is
@@ -647,8 +647,8 @@ examples/bmc/printer_retry_formal in the Go glue.
 ### WebAssembly
 
 With the target `compile.WebAssembly` (`compile.Builder.Target`, `compile.Native` by
-csdfbmc go), the build is WebAssembly for a web page
-(`GOOS=js GOARCH=wasm`), `csdfbmc-go.wasm` in its directory of the cache,
+csdfirbmc go), the build is WebAssembly for a web page
+(`GOOS=js GOARCH=wasm`), `csdfirbmc-go.wasm` in its directory of the cache,
 in place of the executable. Its main sets the global `csdfbmcGo` to a
 `gocheck.Host` (`gocheck.Serve`), which keeps files in memory and answers
 `next` as the executable does, reading no file and starting no process:
@@ -657,7 +657,7 @@ in place of the executable. Its main sets the global `csdfbmcGo` to a
   forgets it;
 - `run(args)`, `args` an array of strings, answers
   `{"code": ..., "stdout": ..., "stderr": ...}` as JSON: what
-  `csdfbmc-go next ...` exits with and prints when `args` is
+  `csdfirbmc-go next ...` exits with and prints when `args` is
   `["next", ...]`, and exit 2 for any other command.
 
 It runs with the `wasm_exec.js` of the go command that built it
@@ -665,11 +665,11 @@ It runs with the `wasm_exec.js` of the go command that built it
 where Go keeps it since Go 1.24, older than the Go go.mod requires.
 
 `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
-kept where `-go-cache` says, else where `csdfbmc go` keeps its executables
+kept where `-go-cache` says, else where `csdfirbmc go` keeps its executables
 (`csdfbmc.GoCache`). Its page runs it in the Web Worker that runs the
 engine, its `wasm_exec.js` in a global of its own, so that its `Go` and
 its shims leave the engine's as they are, and each glue once. The engine
-asks it as it asks `csdfbmc next` in Python, with the arguments of the
+asks it as it asks `csdfirbmc next` in Python, with the arguments of the
 executable, by the checker whose `go_module` names its checks module
 (`bmc.Checker.GoModule`): a session naming a checker the page has not
 loaded fails, saying so, and a session naming none asks the page's own,
@@ -762,9 +762,9 @@ and its kin order numbers by value, an int against a float too.
 | `sorted(s, key=lambda x: (a(x), b(x)))[:3]` | `Slice(Sorted(s, func(x *value.Value) *value.Value { return Tup(a(x), b(x)) }, false), 0, 3)` |
 
 A collection is iterated as Python iterates it: a map and an instance by
-their keys, in the order the map was built (as csdfbmc's FrozenMap
+their keys, in the order the map was built (as csdfirbmc's FrozenMap
 keeps it), a tuple by its elements in order, a set by its elements in
-the order it was built (as csdfbmc's FrozenSet keeps it), a string by its
+the order it was built (as csdfirbmc's FrozenSet keeps it), a string by its
 characters. `Union` builds a's elements then b's, `Intersect` b's that a
 has, `Minus` a's that b has not, as Python does. What makes a sequence gives a tuple.
 

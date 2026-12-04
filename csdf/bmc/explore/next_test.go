@@ -10,7 +10,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// candidateTexts are cs as csdfbmc next prints their params and values.
+// candidateTexts are cs as csdfirbmc next prints their params and values.
 func candidateTexts(cs []Candidate) []string {
 	var out []string
 	for _, c := range cs {

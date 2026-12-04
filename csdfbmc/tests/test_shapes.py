@@ -1,4 +1,4 @@
-"""csdfbmc shapes: the attribute trees of the values that the formal clauses
+"""csdfirbmc shapes: the attribute trees of the values that the formal clauses
 reveal, read from the clauses' syntax alone."""
 import io
 import json
@@ -235,7 +235,7 @@ class CommandTest(unittest.TestCase):
 
         # Verify
         self.assertEqual(code, 2)
-        self.assertIn("csdfbmc shapes:", err)
+        self.assertIn("csdfirbmc shapes:", err)
 
     def test_the_command_exits_2_on_a_diagram_it_cannot_read(self):
         # Execute
@@ -243,4 +243,4 @@ class CommandTest(unittest.TestCase):
 
         # Verify
         self.assertEqual(code, 2)
-        self.assertIn("csdfbmc shapes:", err)
+        self.assertIn("csdfirbmc shapes:", err)

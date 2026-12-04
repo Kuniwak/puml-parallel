@@ -90,7 +90,7 @@ function open(html, { url = "http://localhost/page.html", beforeParse } = {}) {
 }
 
 // fakeChecker is what a page's beforeParse takes to load, in place of
-// Pyodide, a csdfbmc whose next answers the candidates initial when asked
+// Pyodide, a csdfirbmc whose next answers the candidates initial when asked
 // for the start values and next otherwise, the latter after delayMs and
 // exiting with nextCode (a code other than 0 is a failed asking): the
 // worker calls it synchronously, and runs in the page in jsdom, which has

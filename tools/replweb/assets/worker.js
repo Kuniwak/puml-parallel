@@ -56,7 +56,7 @@
   //     own (ownGlobal), once a glue, the host it sets (gocheck.Serve) that
   //     of the checker body.checker, by its go_module.
   // Either sets globalThis.csdfreplChecker, through which the engine asks
-  // csdfbmc next: its checker is the one first loaded, the page's own, and
+  // csdfirbmc next: its checker is the one first loaded, the page's own, and
   // its methods ask the host of the checker they are given last, as JSON
   // (checkerhost.GlobalFor), and of the page's own when given none
   // (checkerhost.Global), throwing when that checker is not loaded. The wasm_exec.js of the

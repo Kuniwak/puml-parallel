@@ -1,5 +1,5 @@
 """The domains of examples/bmc/printer_formal.puml, and the constants its
-Python labels name. csdfbmc reads TYPES from it; the reference glue,
+Python labels name. csdfirbmc reads TYPES from it; the reference glue,
 given it as an argument, lets every label use the other names."""
 LIMIT = 3
 WASTE = 1

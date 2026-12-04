@@ -73,7 +73,7 @@ s --> s : tick ; $n = 0 ; $n' = 2
 	}
 }
 
-// csdfbmc --json lists its findings by kind; LoadReplays flattens them into
+// csdfirbmc --json lists its findings by kind; LoadReplays flattens them into
 // one list a user can pick from by index.
 func TestLoadReplaysFlattensTheFindings(t *testing.T) {
 	bs := []byte(`{"states": 4, "deadlocks": [{"at": {"state": "b", "values": []}, "trace": ["dec","dec","stop"],
@@ -95,7 +95,7 @@ func TestLoadReplaysFlattensTheFindings(t *testing.T) {
 	}
 }
 
-// A state where csdfbmc reached the bound of a sample type is no finding, but
+// A state where csdfirbmc reached the bound of a sample type is no finding, but
 // it can be replayed; it comes after the findings, so their numbers stay.
 func TestLoadReplaysListsTheBoundReachedLast(t *testing.T) {
 	// Setup
@@ -117,7 +117,7 @@ func TestLoadReplaysListsTheBoundReachedLast(t *testing.T) {
 }
 
 // A path a person explored, as csdfreplweb saves it, is no finding of
-// csdfbmc either; it comes last too.
+// csdfirbmc either; it comes last too.
 func TestLoadReplaysListsThePathsExploredLast(t *testing.T) {
 	// Setup
 	bs := []byte(`{"bound_reached": [{"trace": [], "replay": {"initial": [], "steps": []}}],
@@ -203,16 +203,16 @@ func TestLoadFindingPicksOneFindingAndTheEnvironment(t *testing.T) {
 		wantEnv     *Environment
 		wantErr     string
 	}{
-		"the first":          {report: two, n: 0, wantInitial: "[0]", wantEnv: &Environment{Given: []string{}, Env: map[string]bool{}}},
-		"the second":         {report: two, n: 1, wantInitial: "[1]", wantEnv: &Environment{Given: []string{}, Env: map[string]bool{}}},
-		"no environment":     {report: `{"deadlocks":[{"replay":{"initial":[0],"steps":[]}}]}`, wantInitial: "[0]"},
-		"past the last":      {report: two, n: 2, wantErr: "no finding 2; the report records 2 (0 to 1)"},
-		"a negative index":   {report: two, n: -1, wantErr: "no finding -1"},
-		"no finding":         {report: `{"deadlocks":[]}`, wantErr: "the report records no finding"},
-		"not csdfbmc's JSON": {report: "not json", wantErr: "not csdfbmc --json output"},
+		"the first":            {report: two, n: 0, wantInitial: "[0]", wantEnv: &Environment{Given: []string{}, Env: map[string]bool{}}},
+		"the second":           {report: two, n: 1, wantInitial: "[1]", wantEnv: &Environment{Given: []string{}, Env: map[string]bool{}}},
+		"no environment":       {report: `{"deadlocks":[{"replay":{"initial":[0],"steps":[]}}]}`, wantInitial: "[0]"},
+		"past the last":        {report: two, n: 2, wantErr: "no finding 2; the report records 2 (0 to 1)"},
+		"a negative index":     {report: two, n: -1, wantErr: "no finding -1"},
+		"no finding":           {report: `{"deadlocks":[]}`, wantErr: "the report records no finding"},
+		"not csdfirbmc's JSON": {report: "not json", wantErr: "not csdfirbmc --json output"},
 		"an environment of no env": {
 			report:  `{"deadlocks":[{"replay":{"initial":[0],"steps":[]}}],"environment":{"given":["f"],"decided":[]}}`,
-			wantErr: "records no env; make it again with this release's csdfbmc --json",
+			wantErr: "records no env; make it again with this release's csdfirbmc --json",
 		},
 		"an env of a function not given": {
 			report:  `{"deadlocks":[{"replay":{"initial":[0],"steps":[]}}],"environment":{"given":[],"env":{"f":true},"decided":[]}}`,

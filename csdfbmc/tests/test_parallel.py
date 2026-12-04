@@ -1,4 +1,4 @@
-"""csdfbmc --jobs: the walk with its states expanded in worker processes."""
+"""csdfirbmc --jobs: the walk with its states expanded in worker processes."""
 import io
 import json
 import os
@@ -144,9 +144,9 @@ lock.acquire()
 class WatchTest(unittest.TestCase):
     def test_a_worker_ends_on_sigterm_writing_where_it_waits_and_how_it_ends_if_watched(self):
         tests = {
-            "watched past its deadline": ("0", r"^[\d.]+ csdfbmc worker (\d+): past its deadline\n"
+            "watched past its deadline": ("0", r"^[\d.]+ csdfirbmc worker (\d+): past its deadline\n"
                                                r"(.|\n)*most recent call first(.|\n)*"
-                                               r"[\d.]+ csdfbmc worker \1: SIGTERM\n[\d.]+ csdfbmc worker \1: glue killed\n$", True),
+                                               r"[\d.]+ csdfirbmc worker \1: SIGTERM\n[\d.]+ csdfirbmc worker \1: glue killed\n$", True),
             "not watched": ("", r"^$", False),
         }
         for name, (by, expected, dumped) in tests.items():
@@ -223,7 +223,7 @@ with parallel._leaving_watched(pool, float(sys.argv[1]) if sys.argv[1] else None
 class LeavingTest(unittest.TestCase):
     def test_a_pool_left_watched_says_each_worker_and_its_exit_code(self):
         tests = {
-            "watched": ("0", r"^[\d.]+ csdfbmc walk \d+: leaving the pool: worker 11 exit code 0, worker 12 exit code None\n$"),
+            "watched": ("0", r"^[\d.]+ csdfirbmc walk \d+: leaving the pool: worker 11 exit code 0, worker 12 exit code None\n$"),
             "not watched": ("", r"^$"),
         }
         for name, (by, expected) in tests.items():

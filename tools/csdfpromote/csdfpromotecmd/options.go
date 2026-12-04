@@ -17,7 +17,7 @@ const (
 	// OutputPUML writes the expansion as PlantUML, which every other tool
 	// reads.
 	OutputPUML Output = iota
-	// OutputJSON writes the expansion as core.DiagramDoc, which csdfbmc
+	// OutputJSON writes the expansion as core.DiagramDoc, which csdfirbmc
 	// reads.
 	OutputJSON
 )
@@ -96,7 +96,7 @@ the constructs the markers spell.
 
 -format json prints the expansion as JSON (core.DiagramDoc, version 3), its
 clauses as formulas, with the local states of each family and the
-variables each holds, which an instance in the map is: the shape csdfbmc
+variables each holds, which an instance in the map is: the shape csdfirbmc
 reads. -template is refused with it.
 
 Options:
@@ -121,7 +121,7 @@ Examples:
 		werror := flags.Bool("Werror", false, "treat warnings as errors")
 		lintOnly := flags.Bool("lint-only", false, "check the directives without printing the expansion")
 		var format string
-		flags.StringVar(&format, "format", OutputNamePUML, "what the expansion is written as: puml (for the other tools) or json (core.DiagramDoc, for a program such as csdfbmc)")
+		flags.StringVar(&format, "format", OutputNamePUML, "what the expansion is written as: puml (for the other tools) or json (core.DiagramDoc, for a program such as csdfirbmc)")
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {

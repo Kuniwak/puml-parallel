@@ -30,12 +30,12 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Args:     []string{"a.puml"},
 			Expected: &Options{Common: tools.NewCommonOptionsDefault(), File: "a.puml"},
 		},
-		"a checks module and the glue csdfbmc reads the clauses through": {
+		"a checks module and the glue csdfirbmc reads the clauses through": {
 			Args: []string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue", "a.puml"},
 			Expected: &Options{Common: tools.NewCommonOptionsDefault(), File: "a.puml",
 				Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue"}},
 		},
-		"the environment csdfbmc walks": {
+		"the environment csdfirbmc walks": {
 			Args: []string{"-checks", "c.py", "-evaluator-module", "g", "-env", "f=false", "a.puml"},
 			Expected: &Options{Common: tools.NewCommonOptionsDefault(), File: "a.puml",
 				Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "g", Env: []bmc.Binding{{Name: "f", Value: false}}}},

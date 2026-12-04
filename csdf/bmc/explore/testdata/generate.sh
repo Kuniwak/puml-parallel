@@ -2,7 +2,7 @@
 # Writes the diagram JSON of each example of examples/bmc the tests walk, as
 # csdfparse | csdfcstinclude | csdfpromote -evaluator-module csdfbmc.python_glue
 # -format json prints it, in the example's directory for its !include, with
-# its markers lifted as csdfbmc reads them (csdfbmc.lifting), so recording
+# its markers lifted as csdfirbmc reads them (csdfbmc.lifting), so recording
 # no language. Run from
 # csdf/bmc/explore (go generate does).
 set -eu

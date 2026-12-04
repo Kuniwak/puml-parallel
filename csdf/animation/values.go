@@ -15,14 +15,14 @@ import (
 
 // Value is a value bound to a state variable, as JSON decodes it (numbers
 // as json.Number): a map of a family's instances is an object from IDs to
-// {"at": <state>, "fields": {...}}, as csdfbmc writes it.
+// {"at": <state>, "fields": {...}}, as csdfirbmc writes it.
 type Value struct {
 	Name  string `json:"name"`
 	Value any    `json:"value"`
 }
 
 // State is a state of the diagram with values bound to its variables, in
-// their declaration order: the runtime state csdfbmc next reads.
+// their declaration order: the runtime state csdfirbmc next reads.
 type State struct {
 	ID     string  `json:"state_id"`
 	Name   string  `json:"state_name"`

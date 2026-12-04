@@ -84,14 +84,14 @@ func TestValidateCheckerOptions(t *testing.T) {
 	}
 }
 
-// The message is csdfbmc's own for a walk without a glue
+// The message is csdfirbmc's own for a walk without a glue
 // (csdfbmc/tests/test_labels.py), so the REPLs and the checker say the same.
 func TestValidateCheckerOptionsWithoutAGlueSaysWhatCsdfbmcSays(t *testing.T) {
 	// Execute
 	err := tools.ValidateCheckerOptions(bmc.Checker{Checks: "c.py"})
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "csdfbmc reads every clause through one; pass -evaluator or -evaluator-module") {
+	if err == nil || !strings.Contains(err.Error(), "csdfirbmc reads every clause through one; pass -evaluator or -evaluator-module") {
 		t.Errorf("ValidateCheckerOptions() = %v", err)
 	}
 }

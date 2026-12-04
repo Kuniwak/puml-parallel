@@ -17,7 +17,7 @@ go build -o "$bin/csdflayoutsvg" ./tools/csdflayoutsvg
 go build -o "$bin/csdfparse" ./tools/csdfparse
 go build -o "$bin/csdfcstinclude" ./tools/csdfcstinclude
 go build -o "$bin/csdfpromote" ./tools/csdfpromote
-go build -o "$bin/csdfbmc" ./tools/csdfbmc
+go build -o "$bin/csdfbmc" ./tools/csdfirbmc
 mkdir -p "$site"
 # docs/tutorial/render.sh runs the tools built here.
 PATH="$bin:$PATH"

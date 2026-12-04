@@ -1,4 +1,4 @@
-package csdfbmccmd
+package csdfirbmccmd
 
 import (
 	"errors"
@@ -33,7 +33,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 		dir, err := csdfbmc.Materialize(csdfbmc.CacheRoot(inout.Env))
 		if err != nil {
-			return fmt.Errorf("csdfbmccmd.NewMainFunc: %w", err)
+			return fmt.Errorf("csdfirbmccmd.NewMainFunc: %w", err)
 		}
 
 		module, args := csdfbmc.ModuleCheck, opts.Args

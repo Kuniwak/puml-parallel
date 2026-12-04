@@ -1,4 +1,4 @@
-package csdfbmccmd
+package csdfirbmccmd
 
 import (
 	"fmt"
@@ -20,9 +20,9 @@ type Options struct {
 // CommonOptions returns the parsed common options.
 func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
 
-const usage = `Usage: csdfbmc [launcher options] <diagram.json> <checks.py> (--evaluator CMD | --evaluator-module MODULE) [checker options]
+const usage = `Usage: csdfirbmc [launcher options] <diagram.json> <checks.py> (--evaluator CMD | --evaluator-module MODULE) [checker options]
 
-Runs csdfbmc, the bounded model checker, on a diagram as csdfpromote -format
+Runs csdfirbmc, the bounded model checker, on a diagram as csdfpromote -format
 json prints it, plain or expanded, its clauses as formulas: the checker evaluates the builtins and ∃, the atoms the checks
 module declares are functions of the environment, and every other atom is
 read through a glue of the evaluator protocol. The checker is Python
@@ -80,14 +80,14 @@ GHOSTS and INVARIANTS. A variable no post determines ranges over
 its type. A run reports the given functions, which reproduce it; a
 declared function nothing gives is refused, never chosen.
 
-"csdfbmc next <diagram.json> <checks.py> (--evaluator CMD | --evaluator-module
+"csdfirbmc next <diagram.json> <checks.py> (--evaluator CMD | --evaluator-module
 MODULE) (--initial | --state JSON --edge N)" answers what a REPL asks at a
 value prompt: the values the clauses admit for the start state, or after the
 N-th outgoing edge of the given runtime state, as
 {"candidates": [{"params": {...}, "values": [...]}, ...]}. csdfrepl and
 csdfrepld call it when given -checks.
 
-"csdfbmc shapes <diagram.json> [<checks.py>]" prints what the diagram's clauses, written
+"csdfirbmc shapes <diagram.json> [<checks.py>]" prints what the diagram's clauses, written
 in Python, reveal of the values of its types, read from their syntax alone:
 {"types": {TYPE: NODE}, "vars": {VARIABLE: TYPE}, "declared": [TYPE]}, a NODE being
 {"kind": "record", "fields": {ATTRIBUTE: NODE}}, {"kind": "collection",
@@ -99,15 +99,15 @@ values as a scalar with all of them as "values", and is listed in
 "declared". csdfreplweb -shapes shows it
 to testers.
 
-"csdfbmc go [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir>
+"csdfirbmc go [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir>
 <module-dir> [checker options]", experimental, compiles atoms written in Go
 (docs/GO_GLUE.md) with the walk into one executable and runs it; it needs
 go on the PATH and takes --max-states, --env, --all, --json, --cone,
---por, --symmetry and --stats. With next, it answers as csdfbmc next does, taking --initial, or
+--por, --symmetry and --stats. With next, it answers as csdfirbmc next does, taking --initial, or
 --state and --edge, and --env.
 
 SIGINT or SIGTERM stops the walk where it is: it reports what it found until
-then and writes its last --checkpoint, so "timeout 2h csdfbmc ..." bounds a
+then and writes its last --checkpoint, so "timeout 2h csdfirbmc ..." bounds a
 run by time.
 
 The exit status is the checker's: 0 when nothing was found, 1 when a
@@ -117,11 +117,11 @@ $CSDFBMC_CACHE, or the user cache directory.
 
 Examples:
   $ csdfparse examples/bmc/printer_formal.puml | csdfcstinclude | csdfpromote -format json > printer.json
-  $ csdfbmc printer.json examples/bmc/printer_formal_defs.py \
+  $ csdfirbmc printer.json examples/bmc/printer_formal_defs.py \
       --evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py"
-  $ csdfbmc printer_retry.json checks.py --evaluator-module "csdfbmc.python_glue checks.py" --avoid 完了 --within printing --json
+  $ csdfirbmc printer_retry.json checks.py --evaluator-module "csdfbmc.python_glue checks.py" --avoid 完了 --within printing --json
   $ csdfparse GLOBAL.puml | csdfcstinclude | csdfpromote -format json > global.json
-  $ csdfbmc global.json checks.py --evaluator-module csdfbmc.python_glue --avoid DONE
+  $ csdfirbmc global.json checks.py --evaluator-module csdfbmc.python_glue --avoid DONE
 `
 
 // NewParseOptionsFunc reads the launcher's options by hand rather than with
@@ -148,7 +148,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 				raw.Silent = true
 			case a == "-python":
 				if i+1 >= len(args) {
-					return nil, fmt.Errorf("csdfbmccmd.NewParseOptionsFunc: -python needs an interpreter")
+					return nil, fmt.Errorf("csdfirbmccmd.NewParseOptionsFunc: -python needs an interpreter")
 				}
 				i++
 				opts.Python = args[i]
@@ -161,7 +161,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	rest:
 		common, err := tools.ValidateCommonOptions(&raw)
 		if err != nil {
-			return nil, fmt.Errorf("csdfbmccmd.NewParseOptionsFunc: validate common options failed: %w", err)
+			return nil, fmt.Errorf("csdfirbmccmd.NewParseOptionsFunc: validate common options failed: %w", err)
 		}
 		opts.Common = common
 		if common.Version {
@@ -170,7 +170,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		opts.Args = args[i:]
 		if len(opts.Args) == 0 {
 			fmt.Fprint(inout.Stderr, usage)
-			return nil, fmt.Errorf("csdfbmccmd.NewParseOptionsFunc: too few arguments")
+			return nil, fmt.Errorf("csdfirbmccmd.NewParseOptionsFunc: too few arguments")
 		}
 		return opts, nil
 	}

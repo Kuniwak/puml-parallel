@@ -11,7 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 )
 
-// options are the arguments of csdfbmc the executable takes.
+// options are the arguments of csdfirbmc the executable takes.
 type options struct {
 	diagram   string
 	maxStates int
@@ -22,7 +22,7 @@ type options struct {
 	stats     bool
 }
 
-// reductions are the reductions o asks for, by csdfbmc's names in its
+// reductions are the reductions o asks for, by csdfirbmc's names in its
 // order.
 func (o *options) reductions() []string {
 	var out []string
@@ -54,10 +54,10 @@ func (e envFlag) Set(s string) error {
 
 func parse(args []string, stderr io.Writer) (*options, error) {
 	o := &options{env: map[string]bool{}}
-	fs := flag.NewFlagSet("csdfbmc", flag.ContinueOnError)
+	fs := flag.NewFlagSet("csdfirbmc", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: csdfbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--symmetry] [--stats]")
+		fmt.Fprintln(stderr, "Usage: csdfirbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--symmetry] [--stats]")
 	}
 	fs.IntVar(&o.maxStates, "max-states", explore.DefaultMaxStates, "stop after this many states")
 	fs.Var(envFlag(o.env), "env", "give the declared function NAME the value true or false (repeatable)")
@@ -98,10 +98,10 @@ func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
 	}
 }
 
-// Main is csdfbmc on args with the side atoms and module answer by, its
+// Main is csdfirbmc on args with the side atoms and module answer by, its
 // output written to stdout and stderr; the exit status: 0 when the walk
 // found nothing, 1 when it found a deadlock or a broken invariant, 2 when
-// it could not walk. With the first argument next, it is csdfbmc next on
+// it could not walk. With the first argument next, it is csdfirbmc next on
 // the rest (mainNext).
 func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module inprocess.Module) int {
 	if len(args) > 0 && args[0] == "next" {
@@ -109,26 +109,26 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 	}
 	o, err := parse(args, stderr)
 	if err != nil {
-		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
+		fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
 		return 2
 	}
 	data, err := os.ReadFile(o.diagram)
 	if err != nil {
-		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
+		fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
 		return 2
 	}
 	opts := explore.Options{MaxStates: o.maxStates, Env: o.env, Cone: o.cone, POR: o.por, Stats: o.stats}
 	if o.symmetry {
 		p, err := module.Parse()
 		if err != nil {
-			fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
+			fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
 			return 2
 		}
 		opts.Symmetry = &explore.Symmetry{TellsApart: p.AtomTellsApart, ModuleTellsApart: p.TellsApart, EnvironmentTellsApart: p.EnvironmentTellsApart}
 	}
 	r, err := inprocess.Walk(data, atoms, module, opts)
 	if err != nil {
-		fmt.Fprintf(stderr, "csdfbmc: %v\n", err)
+		fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
 		return 2
 	}
 	rep := Report{Ghosts: module.Checks.GhostNames(), Bound: o.maxStates, All: o.all, Reductions: o.reductions()}

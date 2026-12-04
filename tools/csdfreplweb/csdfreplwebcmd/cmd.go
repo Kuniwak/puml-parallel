@@ -150,7 +150,7 @@ func shapesOf(opts *Options) (json.RawMessage, error) {
 		return nil, fmt.Errorf("csdfreplwebcmd: cannot read the shapes: %w", err)
 	}
 	if !json.Valid(bs) {
-		return nil, fmt.Errorf("csdfreplwebcmd: %q is not JSON; give what csdfbmc shapes prints", opts.Shapes)
+		return nil, fmt.Errorf("csdfreplwebcmd: %q is not JSON; give what csdfirbmc shapes prints", opts.Shapes)
 	}
 	return bs, nil
 }

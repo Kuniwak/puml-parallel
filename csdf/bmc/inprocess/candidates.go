@@ -8,7 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
-// WriteCandidates writes cs as csdfbmc next prints them:
+// WriteCandidates writes cs as csdfirbmc next prints them:
 // {"candidates": [{"params": {...}, "values": [...]}, ...]}, each value as
 // csdfbmc.values.encode carries it.
 func WriteCandidates(w io.Writer, cs []explore.Candidate) {

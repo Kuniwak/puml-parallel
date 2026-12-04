@@ -96,7 +96,7 @@ func valuePromptInstruction(vars []string) string {
 
 // RenderState renders the current state, its values, its outgoing
 // transitions and its end edges (each numbered for selection), or a
-// deadlock notice if it has neither, as csdfbmc counts a deadlock.
+// deadlock notice if it has neither, as csdfirbmc counts a deadlock.
 func RenderState(w io.Writer, diagram *core.Diagram, state State) {
 	edges := Outgoing(diagram, state.ID)
 	ends := EndsFrom(diagram, state.ID)

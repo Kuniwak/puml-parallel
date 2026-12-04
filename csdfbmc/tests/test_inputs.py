@@ -21,7 +21,7 @@ def counter(*guard, event="start?job"):
 
 
 def walk(test, d, defs, *args):
-    """csdfbmc --stats --json on d, the glue reading the definitions defs."""
+    """csdfirbmc --stats --json on d, the glue reading the definitions defs."""
     from csdfbmc.__main__ import main
     tmp = tempfile.TemporaryDirectory()
     test.addCleanup(tmp.cleanup)
@@ -172,7 +172,7 @@ class InputFunctionTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(2, code, err)
-        self.assertTrue(err.startswith("csdfbmc: a --> a : start?job (line 7): the python glue answered inputs of the function Jobs: "), err)
+        self.assertTrue(err.startswith("csdfirbmc: a --> a : start?job (line 7): the python glue answered inputs of the function Jobs: "), err)
 
     def test_a_breach_or_a_field_it_may_not_give_stops_with_exit_2_naming_what(self):
         # A field the edge sends: a composition made it another side's value.

@@ -948,7 +948,7 @@ func (sy *symmetry) canonical(sid string, vars, ghosts []*value.Value) ([]*value
 }
 
 // repr is s as Python's repr writes a string of no quote or backslash,
-// as csdfbmc's messages name it; quoted as Go quotes it otherwise.
+// as csdfirbmc's messages name it; quoted as Go quotes it otherwise.
 func repr(s string) string {
 	if strings.ContainsAny(s, "'\\") || !strconv.CanBackquote(s) {
 		return strconv.Quote(s)

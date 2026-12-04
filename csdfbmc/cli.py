@@ -1,4 +1,4 @@
-"""What csdfbmc and csdfbmc next read alike: the diagram, the checks module,
+"""What csdfirbmc and csdfirbmc next read alike: the diagram, the checks module,
 the environment, and the glue the atoms are read through."""
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def opened(a: argparse.Namespace) -> Iterator[tuple[Diagram, Checks, object, Env
     the parsed arguments name them; the glue started for them is closed on
     leaving."""
     if a.evaluator is None and a.evaluator_module is None:
-        raise ValueError("a walk needs a glue: csdfbmc reads every clause through one; pass --evaluator CMD or "
+        raise ValueError("a walk needs a glue: csdfirbmc reads every clause through one; pass --evaluator CMD or "
                          "--evaluator-module MODULE (csdfbmc.python_glue reads Python)")
     if a.evaluator is not None:
         client = start_command(shlex.split(a.evaluator))
@@ -92,7 +92,7 @@ def reductions(diagram: Diagram, checks: Checks, client, environment: Environmen
 
 
 def explorer(a: argparse.Namespace, diagram: Diagram, checks: Checks, client, environment: Environment) -> Explorer:
-    """The walk csdfbmc's parsed arguments ask for, of what opened gives."""
+    """The walk csdfirbmc's parsed arguments ask for, of what opened gives."""
     return Explorer(diagram, checks, client, environment=environment, max_states=a.max_states, avoid=a.avoid,
                     within=a.within, first=a.first, stats=a.stats,
                     **reductions(diagram, checks, client, environment, cone=a.cone, por=a.por,
@@ -100,7 +100,7 @@ def explorer(a: argparse.Namespace, diagram: Diagram, checks: Checks, client, en
 
 
 def random_walks(a: argparse.Namespace, explorer: Explorer, stepped: Callable[[], None]):
-    """The random walks csdfbmc --random-walk's parsed arguments ask for,
+    """The random walks csdfirbmc --random-walk's parsed arguments ask for,
     over explorer's states, telling stepped each step they take."""
     from csdfbmc.randomwalk import RandomWalks, load_weights
     weights = load_weights(a.weight_tsv, explorer.d) if a.weight_tsv else {}

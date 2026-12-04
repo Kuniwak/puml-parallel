@@ -71,8 +71,8 @@ func TestHostRefusesWhatItCannotAnswer(t *testing.T) {
 		remove bool
 		want   string
 	}{
-		"no command":          {args: nil, want: "csdfbmc: the checker answers next alone"},
-		"a walk":              {args: []string{"/csdfrepl/d.json"}, want: "csdfbmc: the checker answers next alone"},
+		"no command":          {args: nil, want: "csdfirbmc: the checker answers next alone"},
+		"a walk":              {args: []string{"/csdfrepl/d.json"}, want: "csdfirbmc: the checker answers next alone"},
 		"a removed diagram":   {args: []string{"next", "/csdfrepl/d.json", "--initial"}, remove: true, want: "/csdfrepl/d.json"},
 		"a question it lacks": {args: []string{"next", "/csdfrepl/d.json"}, want: "give --initial"},
 	}
