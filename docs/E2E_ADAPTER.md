@@ -1,0 +1,154 @@
+E2E adapter
+===========
+
+Status: decided (2026-12-04).
+Not implemented: `csdfe2e` lands after the major release of
+docs/GLUE_COMMANDS.md, as a minor release of its own (Implementation
+order). This is a design record.
+
+
+Context
+-------
+
+The tools check a diagram against itself or against another diagram
+(`csdftracechk`, `csdfrefinement`, `csdfbmc`). An implementation written
+from a diagram is tested by hand, against cases the author picks, with
+nothing to say whether the implementation's behaviour is one the diagram
+allows.
+
+An implementation is not a diagram: its state cannot be read, and the
+ways to drive it (an HTTP API, a UI, a mock of a device) are as many as
+the implementations. What a tester can always observe is what CSP's
+stable-failures semantics is made of: the events the implementation
+performs, and the sets of events it refuses once stable
+(docs/REFINEMENT_ALGORITHM_en.md, §2).
+
+
+Decision
+--------
+
+### Components
+
+- `csdfe2e`, a tool reading a CSDF diagram (so named by the rule that a
+  `csdf*` command reads CSDF diagrams), the test cases, and an adapter's
+  answers, and printing a verdict per offer. It knows nothing of the
+  implementation.
+- An adapter: a command the user writes, speaking the protocol below over
+  its standard input and output. Driving the implementation (HTTP, a UI,
+  a mock) is the adapter's.
+
+The tool evaluates the diagram's guards and posts through the glues given
+by `-evaluator CMD`, as every tool does (docs/GLUE_COMMANDS.md).
+
+```console
+$ csdfe2e -evaluator 'csdfglue-python defs.py' -adapter './vending-adapter' \
+    vending_machine.puml cases.jsonl > verdicts.tsv
+```
+
+`-adapter CMD` is a command line split as `-evaluator`'s is.
+
+### Protocol 1
+
+JSON lines, one request on the adapter's standard input and one answer on
+its standard output, as in the glue protocol:
+
+```
+{"op":"hello","protocol":1}                         -> {"provides":["reset","offer"]}
+{"op":"reset"}                                      -> {"ok":true}
+{"op":"offer","events":[EVENT,...],"timeout_ms":N}  -> {"performed":EVENT}
+                                                     | {"refused":true}
+                                                     | {"unstable":true}
+```
+
+- `reset` brings the implementation to its initial state.
+- EVENT is an event of the diagram: `{"channel":C,"fields":[VALUE,...]}`,
+  its fields the protocol's VALUEs. A field the implementation chooses is
+  `null` in an offer and given in `performed`.
+- `offer` is the CSP tester offering a set X: the implementation performs
+  one event of X, answered `performed`, or, once stable, refuses every
+  event of X, answered `refused`. `timeout_ms` is optional; without it the
+  adapter's own limit applies.
+- A set is offered in one `offer`. Offering its events one at a time,
+  across runs of a nondeterministic implementation, observes refusals of
+  single events in different runs, never the refusal of the set.
+- Stability is judged by the adapter alone. It answers `refused` only once
+  the implementation is stable, and `unstable` when it is not stable
+  within the timeout.
+
+An answer that is not one of these, or an adapter that exits, ends the run
+with exit 2.
+
+### Judgement
+
+The tool drives a case's trace s by offering each event of s in turn as a
+set of one; an event refused or replaced there makes the case's later
+offers inconclusive, as the prefix was not reached. After s, offering X:
+
+| Observed | Verdict |
+|---|---|
+| `performed` e, s⌢e a trace of the diagram | pass |
+| `performed` e, s⌢e not a trace of the diagram | fail (trace refinement) |
+| `refused`, (s, X) a failure of the diagram | pass |
+| `refused`, (s, X) not a failure of the diagram | fail (failures refinement) |
+| `unstable` | inconclusive |
+
+The diagram side is the computation of the F check of
+docs/REFINEMENT_ALGORITHM_en.md: the states the diagram may be in after s
+(normalisation, §4, for a nondeterministic diagram), and whether one of
+its stable states refuses X (§6), with guards and posts evaluated through
+the glue. No semantics is added. `unstable` is inconclusive because stable
+failures say nothing of divergence; it is reported, never taken as a
+refusal or a pass.
+
+### Test cases
+
+The tool does not select tests. It reads candidate cases, as JSON lines,
+from a file or `-` for standard input:
+
+```
+{"id":"coin-then-tea","trace":[EVENT,...],"offers":[[EVENT,...],...]}
+```
+
+`id` names the case, `trace` is the prefix s to drive, `offers` the sets
+to offer after s, each after a `reset` and s driven anew. With `offers`
+left out, the tool offers two sets: the events the diagram allows after s,
+and the events of the diagram it does not. Cases are written by hand or
+derived from the suggester and from a glue's `boundaries` request
+(docs/GLUE_COMMANDS.md).
+
+### Output
+
+A TSV on standard output, one row per offer, prefix steps included:
+
+| Column | Meaning |
+|---|---|
+| `case` | the case's `id` |
+| `step` | the offer's position in the case, from 1 |
+| `offered` | the offered set, as JSON |
+| `expected` | what the diagram allows: the events it may perform, and whether it may refuse the set |
+| `observed` | the adapter's answer, as JSON |
+| `verdict` | `pass`, `fail` or `inconclusive` |
+
+Exit status: 0 when no offer fails, 1 when any fails, 2 on a usage error,
+an unreadable input, or an adapter breaking the protocol. Inconclusive
+offers do not set the exit status; their count is printed to standard
+error. A tool sets its exit status by what it found, as `csdfbmc` (1 for a
+finding) and `csdflint` (a `WARN` leaves it 0) do, and an inconclusive
+offer finds nothing; the count and the TSV keep it from being silent.
+
+### Non-goals
+
+- Reading or setting the implementation's state. The tool sees events and
+  refusals only.
+- Observing warnings, exceptions or logs outside events. One the test is
+  to see is an event of the diagram.
+- Timing beyond the per-offer timeout.
+- Checking divergence.
+
+
+Implementation order
+--------------------
+
+1. The major release of docs/GLUE_COMMANDS.md, which gives `-evaluator`.
+2. `csdfe2e` with protocol 1, the case format and the output above, as a
+   minor release.
