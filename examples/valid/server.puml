@@ -1,45 +1,43 @@
 @startuml
 
 state "serverNotRunning" as s0
-s0 : name ; Server
 s0 : providedTools ; ToolSet
-state "serverNotInitialized" as s1
-s1 : name ; Server
+state "serverStarted" as s1
 s1 : providedTools ; ToolSet
 s1 : state ; ServerState
 state "serverInitializing" as s2
-s2 : name ; Server
 s2 : providedTools ; ToolSet
 s2 : state ; ServerState
-state "serverInitialized" as s3
-s3 : name ; Server
+state "serverAwaitingInitialized" as s3
 s3 : providedTools ; ToolSet
 s3 : state ; ServerState
-state "serverCallingToolsList" as s4
-s4 : name ; Server
+state "serverReady" as s4
 s4 : providedTools ; ToolSet
 s4 : state ; ServerState
-state "serverCallingToolsCall" as s5
-s5 : name ; Server
+state "serverListingTools" as s5
 s5 : providedTools ; ToolSet
 s5 : state ; ServerState
+state "serverRunningTool" as s6
+s6 : providedTools ; ToolSet
+s6 : state ; ServerState
 
-[*] --> s0 : $name' is the name of this MCP server, $providedTools' is the set of tools provided by this MCP server
-s0 --> s1 : start?s ; $s is $name ; $name' and $providedTools' remain the same, $state' is initial state
-s1 --> s2 : initializeReq?s ; $s is $name ; $name', $providedTools', and $state' all remain the same
-s2 --> s3 : initializeRes?s ; $s is $name ; $name', $providedTools', and $state' all remain the same
-s3 --> s4 : toolsListReq?s ; $s is $name ; $name', $providedTools', and $state' all remain the same
-s4 --> s3 : toolsListRes?s?ts ; $s is $name, and $ts is $providedTools ; $name', $providedTools', and $state' all remain the same
-s3 --> s5 : toolsCallReq?s?tool ; $s is $name, and $providedTools contains $tool ; $name' and $providedTools' both remain the same, $state' is somehow updated (may not be updated)
-s5 --> s3 : toolsCallRes?s?tool?resp ; $s is $name, and $providedTools contains $tool ; $name' and $providedTools' both remain the same, $state' is somehow updated (may not be updated)
-
+[*] --> s0 : $providedTools' is the set of tools this MCP server provides
+s0 --> s1 : start ; ; $providedTools' is $providedTools, and $state' is the initial state
+s1 --> s2 : initializeReq ; ; $providedTools' is $providedTools, and $state' is $state
+s2 --> s3 : initializeRes ; ; $providedTools' is $providedTools, and $state' is $state
+s3 --> s4 : initialized ; ; $providedTools' is $providedTools, and $state' is $state
+s4 --> s5 : toolsListReq ; ; $providedTools' is $providedTools, and $state' is $state
+s5 --> s4 : toolsListRes?ts ; $ts is $providedTools ; $providedTools' is $providedTools, and $state' is $state
+s4 --> s6 : toolsCallReq?tool ; $providedTools contains $tool ; $providedTools' is $providedTools, and $state' is $state
+s6 --> s4 : toolsCallRes?tool?result ; $result is what $tool returns on $state ; $providedTools' is $providedTools, and $state' is $state, perhaps changed by $tool
 note as channels
-  channel initializeReq : Server
-  channel initializeRes : Server
-  channel start : Server
-  channel toolsCallReq : Server.Tool
-  channel toolsCallRes : Server.Tool.Response
-  channel toolsListReq : Server
-  channel toolsListRes : Server.ToolSet
+  channel initializeReq
+  channel initializeRes
+  channel initialized
+  channel start
+  channel toolsCallReq : Tool
+  channel toolsCallRes : Tool.Result
+  channel toolsListReq
+  channel toolsListRes : ToolSet
 end note
 @enduml

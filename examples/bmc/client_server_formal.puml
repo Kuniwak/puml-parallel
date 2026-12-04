@@ -1,7 +1,7 @@
 @startuml
 ' CSDF-LANGUAGE python 1
-' An MCP client and server composed, after examples/valid/client.puml and
-' server.puml, with every clause written in Python.
+' An MCP host of several servers composed with one of them, with every clause
+' written in Python.
 ' client_server_formal_defs.py names the constants and the types. The one
 ' server is SERVER, and a client may give up waiting for it (tau) at any time.
 state "clientReady(tools) || serverCallingToolsList" as c1_s4

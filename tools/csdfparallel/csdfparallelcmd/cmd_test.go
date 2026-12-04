@@ -82,7 +82,7 @@ end note
 		},
 		{
 			name: "the MCP client and server, as examples/compose records them",
-			args: []string{"-evaluator-module", "csdfbmc.nl_glue en", "-sync", "start;initializeReq;initializeRes;toolsListReq;toolsListRes;toolsCallReq;toolsCallRes",
+			args: []string{"-evaluator-module", "csdfbmc.nl_glue en", "-sync", "start;initializeReq;initializeRes;initialized;toolsListReq;toolsListRes;toolsCallReq;toolsCallRes",
 				"../../../examples/valid/client.puml", "../../../examples/valid/server.puml"},
 			want: tools.Untitled(recorded(t, "../../../examples/compose/client_server.puml")),
 		},

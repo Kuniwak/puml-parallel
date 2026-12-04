@@ -1,32 +1,44 @@
 @startuml
 
-state "clientInitializing(serverStateMap, tools)" as c0
-c0 : serverStateMap ; ServerStateMap
+state "clientNotStarted" as c0
 c0 : tools ; ToolSet
-state "clientReady(tools)" as c1
+state "clientStarted" as c1
 c1 : tools ; ToolSet
-state "clientProcessing(tools)" as c2
+state "clientInitializing" as c2
 c2 : tools ; ToolSet
-state "clientCallingMCPServer(tools)" as c3
+state "clientInitialized" as c3
 c3 : tools ; ToolSet
-[*] --> c0 : $serverStateMap' = all pre-registered MCP are in not-running state, $tools' is empty set
-c0 --> c0 : start?server ; $server is a pre-registered MCP server and in not-running state ; $serverStateMap' is $serverStateMap with $server changed to not-initialized, $tools' remains the same
-c0 --> c0 : initializeReq?server ; $server is a pre-registered MCP server and not-initialized ; $serverStateMap' is $serverStateMap with $server changed to initializing, $tools' remains the same
-c0 --> c0 : initializeRes?server ; $server is a pre-registered MCP server and initializing ; $serverStateMap' is $serverStateMap with $server changed to initialized, $tools' remains the same
-c0 --> c0 : toolsListReq?server ; $server is a pre-registered MCP server and in initialized state ; $serverStateMap' is $serverStateMap with $server changed to waiting for tools list, $tools' remains the same
-c0 --> c0 : toolsListRes?server?ts ; $server is a pre-registered MCP server and in initialized state & some in $serverStateMap are not initialized ; $serverStateMap' is $serverStateMap with $server changed to tools list complete, $tools' is $tools with $ts added
-c0 --> c1 : toolsListRes?server?ts ; $server is a pre-registered MCP server and in initialized state & all in $serverStateMap are initialized ; $tools' is $tools with $ts added
-c1 --> c2 : inputPrompt ; always transition possible ; $tools' remains the same
-c2 --> c1 : returnText ; always transition possible ; $tools' remains the same
-c2 --> c3 : toolsCallReq?server?tool ; $tool is included in $tools ; $tools' remains the same
-c3 --> c2 : toolsCallRes?server?tool?resp ; $tool is included in $tools ; $tools' remains the same
+state "clientOperational" as c4
+c4 : tools ; ToolSet
+state "clientListingTools" as c8
+c8 : tools ; ToolSet
+state "clientReady" as c5
+c5 : tools ; ToolSet
+state "clientProcessing" as c6
+c6 : tools ; ToolSet
+state "clientCallingTool" as c7
+c7 : tools ; ToolSet
+[*] --> c0 : $tools' is empty
+c0 --> c1 : start ; ; $tools' is $tools
+c1 --> c2 : initializeReq ; ; $tools' is $tools
+c2 --> c3 : initializeRes ; ; $tools' is $tools
+c3 --> c4 : initialized ; ; $tools' is $tools
+c4 --> c8 : toolsListReq ; ; $tools' is $tools
+c8 --> c5 : toolsListRes?ts ; ; $tools' is $ts
+c5 --> c6 : userInput ; ; $tools' is $tools
+c6 --> c5 : returnText ; ; $tools' is $tools
+c6 --> c7 : toolsCallReq?tool ; $tools contains $tool ; $tools' is $tools
+c7 --> c6 : toolsCallRes?tool?result ; ; $tools' is $tools
 note as channels
-  channel initializeReq : Server
-  channel initializeRes : Server
-  channel start : Server
-  channel toolsCallReq : Server.Tool
-  channel toolsCallRes : Server.Tool.Response
-  channel toolsListReq : Server
-  channel toolsListRes : Server.ToolSet
+  channel initializeReq
+  channel initializeRes
+  channel initialized
+  channel start
+  channel toolsCallReq : Tool
+  channel toolsCallRes : Tool.Result
+  channel toolsListReq
+  channel toolsListRes : ToolSet
+  channel userInput
+  channel returnText
 end note
 @enduml
