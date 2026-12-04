@@ -33,11 +33,17 @@ func ReadRows(r io.Reader) ([]Row, error) {
 	return rows, nil
 }
 
-// ReadKeys reads JSON Lines, each {"criterion", "item"}; the other fields
-// ReadRows reads are allowed and ignored, so its input reads as a universe.
+// ReadKeys reads JSON Lines, each {"criterion", "item"}; a blank line is
+// skipped, any other field refused.
 func ReadKeys(r io.Reader) ([]Key, error) {
 	var keys []Key
-	err := eachLine(r, func(_ int, w wireRow) error {
+	err := eachLine(r, func(n int, w wireRow) error {
+		if w.Candidate != nil {
+			return &LineError{Line: n, Err: errors.New(`unknown field "candidate"`)}
+		}
+		if w.Weight != nil {
+			return &LineError{Line: n, Err: errors.New(`unknown field "weight"`)}
+		}
 		keys = append(keys, Key{*w.Criterion, *w.Item})
 		return nil
 	})

@@ -79,10 +79,6 @@ func TestReadKeys(t *testing.T) {
 			in:   `{"criterion":"edge","item":"e1"}` + "\n",
 			want: []Key{{"edge", "e1"}},
 		},
-		"rows of candidates are accepted": {
-			in:   `{"candidate":"a","criterion":"edge","item":"e1"}` + "\n",
-			want: []Key{{"edge", "e1"}},
-		},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -95,6 +91,33 @@ func TestReadKeys(t *testing.T) {
 			}
 			if diff := cmp.Diff(c.want, got); diff != "" {
 				t.Error(diff)
+			}
+		})
+	}
+}
+
+func TestReadKeysRefusal(t *testing.T) {
+	cases := map[string]struct {
+		in   string
+		want string
+	}{
+		"a candidate": {
+			in:   `{"candidate":"a","criterion":"edge","item":"e1"}` + "\n",
+			want: `line 1: unknown field "candidate"`,
+		},
+		"a weight": {
+			in:   `{"criterion":"edge","item":"e1","weight":2}` + "\n",
+			want: `line 1: unknown field "weight"`,
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := ReadKeys(strings.NewReader(c.in))
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("got %v, want a refusal saying %q", err, c.want)
 			}
 		})
 	}
