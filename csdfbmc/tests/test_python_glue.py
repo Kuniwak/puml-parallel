@@ -476,6 +476,7 @@ class MalformedMarkerTest(unittest.TestCase):
             "a marker of a bound name that is no hole": ('csdfbuiltin.exists("Nat", x, x > 0)', [], "want csdfbuiltin.exists(STRING, HOLE, FORM)"),
             "a conjunction holding a marker of another arity": ("csdfbuiltin.eq($0) and $0 > 0", [False], "want csdfbuiltin.eq("),
             "a malformed marker inside an opaque atom": ("not csdfbuiltin.eq($0)", [False], "want csdfbuiltin.eq("),
+            "an index standing as a conjunct": ("csdfbuiltin.index($0, $1)", [False, False], "want csdfbuiltin.index(TERM, TERM), a TERM"),
         }
         for name, (text, primed, said) in tests.items():
             with self.subTest(name):
@@ -506,6 +507,8 @@ class MarkerPackageTest(unittest.TestCase):
                                                                [FrozenMap({"a": 1}), FrozenMap({"a": 1}), "a", 2]], [True, False]),
             "frame": ("csdfbuiltin.frame($0, $1, $2)", [[FrozenMap({"a": 2, "b": 1}), FrozenMap({"a": 1, "b": 1}), "a"],
                                                          [FrozenMap({"a": 1, "b": 2}), FrozenMap({"a": 1, "b": 1}), "a"]], [True, False]),
+            "index": ("csdfbuiltin.eq(csdfbuiltin.index($0, $1), 1)", [[FrozenMap({"a": 1}), "a"], [FrozenMap({"a": 2}), "a"]], [True, False]),
+            "field": ('csdfbuiltin.eq(csdfbuiltin.field($0, "n"), 1)', [[FrozenMap({"n": 1})], [FrozenMap({"n": 2})]], [True, False]),
             "at": ('csdfbuiltin.at($0, "Busy")', [[Instance({}, at=["Busy"], views=["Busy", "Done"])],
                                                   [Instance({}, at=["Done"], views=["Busy", "Done"])]], [True, False]),
         }

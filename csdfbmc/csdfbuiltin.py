@@ -51,6 +51,17 @@ def empty(m) -> bool:
     return _means("empty", m)
 
 
+def index(m, key):
+    """The entry of the map m at key."""
+    return m[key]
+
+
+def field(r, name: str):
+    """The field name of the record or instance r, a map of its fields as a
+    glue sees it."""
+    return r[name]
+
+
 def _by_the_tools(name: str):
     def raising(*args):
         raise ValueError(f"csdfbuiltin.{name} is evaluated by the tools, not by the glue")

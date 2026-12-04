@@ -25,10 +25,11 @@ In a template, {i} is the construct's argument i, and {...} the rest of
 its arguments, names joined by the language's alternative (か, or), other
 arguments by its separator (、, ", "). An argument is written by its shape:
 
-- a TERM as a hole, or a literal as JSON: a number, a string, a truth
-  value or null. The markers spell no tuple, set or map, nor any other
-  term, an expression of some language: rendering one is an error naming
-  the construct;
+- a TERM as a hole, a literal as JSON (a number, a string, a truth
+  value or null), or an index or a field, the phrase of its template with
+  no brackets of its own, its TERMs written alike. The markers spell no
+  tuple, set or map, nor any other term, an expression of some language:
+  rendering one is an error naming the construct;
 - a name (STATE, TYPE, FUNCTION) in <| |>, holding no bracket;
 - a hole as itself; holes and pairs of holes as lists in the language's
   list brackets (［］, []);
@@ -295,9 +296,15 @@ class Spelling:
     def _marker(self, form: dict) -> str:
         name = _only_key(form)
         c = self.constructs.get(name)
-        if c is None:
-            raise ValueError(f"no construct {name!r}; the constructs are {', '.join(self.constructs)}")
-        args = _list(form[name]) if c.fields is None else [form[name][f] for f in c.fields]
+        if c is None or c.term:
+            raise ValueError(f"no construct {name!r}; the constructs are "
+                             f"{', '.join(n for n, c in self.constructs.items() if not c.term)}")
+        return f"{self.p.marker[0]}{self._phrase(c, form[name], form)}{self.p.marker[1]}"
+
+    def _phrase(self, c: table.Construct, arguments, form: dict) -> str:
+        """The phrase of the template of c over arguments, those of form."""
+        name = c.name
+        args = _list(arguments) if c.fields is None else [arguments[f] for f in c.fields]
         shapes = table.shapes(c, len(args))
         if shapes is None:
             raise ValueError(f"the construct {name} takes no {len(args)} arguments: {form!r}")
@@ -311,7 +318,7 @@ class Spelling:
                 out.append(joiner.join(written[len(c.shapes):]))
             else:
                 out.append(written[t])
-        return f"{self.p.marker[0]}{''.join(out)}{self.p.marker[1]}"
+        return "".join(out)
 
     def _arg(self, c: table.Construct, shape: str, arg) -> str:
         if shape == table.ARG_TERM:
@@ -324,10 +331,12 @@ class Spelling:
                                      f"string, a truth value or null, not {arg['value']!r}: marker version {self.version} spells no "
                                      f"tuple, set or map")
                 return json.dumps(arg["value"], ensure_ascii=False)
+            if kind in ("index", "field"):
+                return self._phrase(self.constructs[kind], arg[kind], arg)
             if kind == "term":
                 raise ValueError(f"the {self.language} glue writes an argument of the construct {c.name} as a hole or a "
                                  f"literal, not the term {_joined(arg['term'])!r}: a natural language has no expressions")
-            raise ValueError(f"a term is an arg, a value or a term, not {arg!r}")
+            raise ValueError(f"a term is an arg, a value, an index, a field or a term, not {arg!r}")
         if shape == table.ARG_STRING:
             if not isinstance(arg, str):
                 raise ValueError(f"{arg!r} is not a name")
@@ -391,6 +400,8 @@ class _Parser:
                     yield {"and": items}, j + len(p.group[1])
         elif s.startswith(p.marker[0], i):
             for c in self.g.constructs.values():
+                if c.term:
+                    continue
                 for args, j in self._tokens(c, 0, i + len(p.marker[0]), []):
                     if s.startswith(p.marker[1], j):
                         yield ({c.name: args} if c.fields is None else {c.name: dict(zip(c.fields, args))}), j + len(p.marker[1])
@@ -432,6 +443,33 @@ class _Parser:
             return i + len(token) + 1
         return None
 
+    def _term(self, i: int) -> Iterator[tuple[dict, int]]:
+        """The TERMs at i: a hole, a literal, or an index or a field, whose
+        template may start with a TERM of its own (left recursion), read
+        as a primary extended by such templates."""
+        for t, j in self._primary(i):
+            yield from self._extended(t, j)
+
+    def _primary(self, i: int) -> Iterator[tuple[dict, int]]:
+        hole = self._hole(i)
+        if hole is not None:
+            yield {"arg": hole[0]}, hole[1]
+            return
+        literal = self._json(i)
+        if literal is not None and type(literal[0]) in _SCALARS:
+            yield {"value": literal[0]}, literal[1]
+        for c in self.g.constructs.values():
+            if c.term and self.g.tokens[c.name][0] != 0:
+                for args, j in self._tokens(c, 0, i, []):
+                    yield {c.name: dict(zip(c.fields, args))}, j
+
+    def _extended(self, t: dict, i: int) -> Iterator[tuple[dict, int]]:
+        yield t, i
+        for c in self.g.constructs.values():
+            if c.term and self.g.tokens[c.name][0] == 0:
+                for args, j in self._tokens(c, 1, i, [(0, t)]):
+                    yield from self._extended({c.name: dict(zip(c.fields, args))}, j)
+
     def _tokens(self, c: table.Construct, t: int, i: int, args: list) -> Iterator[tuple[list, int]]:
         tokens = self.g.tokens[c.name]
         if t == len(tokens):
@@ -466,13 +504,7 @@ class _Parser:
 
     def _arg(self, shape: str, i: int) -> Iterator[tuple[object, int]]:
         if shape == table.ARG_TERM:
-            hole = self._hole(i)
-            if hole is not None:
-                yield {"arg": hole[0]}, hole[1]
-                return
-            literal = self._json(i)
-            if literal is not None and type(literal[0]) in _SCALARS:
-                yield {"value": literal[0]}, literal[1]
+            yield from self._term(i)
             return
         if shape == table.ARG_STRING:
             got = self._name(i)

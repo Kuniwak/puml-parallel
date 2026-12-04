@@ -58,6 +58,12 @@ func restricted(m *value.Value, keep func(*value.Value) bool) *value.Value {
 // Empty says the map m has no entries.
 func Empty(m *value.Value) bool { return spec.Len(spec.Keys(m)) == 0 }
 
+// Index is the entry of the map m at key, as spec.Index reads it.
+func Index(m, key *value.Value) *value.Value { return spec.Index(m, key) }
+
+// Field is the field name of the record or instance r.
+func Field(r *value.Value, name string) *value.Value { return spec.Field(r, name) }
+
 // Int is the integer n, a literal of a marker.
 func Int(n int64) *value.Value { return spec.Int(n) }
 

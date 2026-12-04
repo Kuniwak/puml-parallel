@@ -6,7 +6,7 @@ its arguments in the order of the construct, separated by spaces:
 
 | Shape | Isabelle | Lean |
 |---|---|---|
-| TERM | $x, (ValInt 0), (TEXT) | $x, (Val.ValInt 0), (TEXT) |
+| TERM | $x, (ValInt 0), (csdf_index $m $k), (TEXT) | $x, (Val.ValInt 0), (csdf_index $m $k), (TEXT) |
 | name (STATE, TYPE, FUNCTION) | ''Busy'' | "Busy" |
 | hole | $x | $x |
 | holes, pairs | [$a, $b], [($a, $b)] | [$a, $b], [($a, $b)] |
@@ -124,6 +124,8 @@ class Markers:
             return self._conjunction(form["and"])
         if name == "atom":
             return _flatten(form["atom"])
+        if name in CONSTRUCTS and CONSTRUCTS[name].term:
+            raise ValueError(f"the construct {name} is a TERM, not a form")
         return self._construct(name, form[name])
 
     def _conjunction(self, forms) -> list:
@@ -157,9 +159,11 @@ class Markers:
                 return [_index(a["arg"])]
             if kind == "value":
                 return list("(" + self._literal(a["value"]) + ")")
+            if kind in ("index", "field"):
+                return ["("] + self._construct(kind, a[kind]) + [")"]
             if kind == "term":
                 return ["("] + _flatten(a["term"]) + [")"]
-            raise ValueError(f"a term is an arg, a value or a term, not {a!r}")
+            raise ValueError(f"a term is an arg, a value, an index, a field or a term, not {a!r}")
         if shape == ARG_STRING:
             if not isinstance(a, str):
                 raise ValueError(f"{a!r} is not a name, which a marker writes as a string")
@@ -406,6 +410,10 @@ class _Lifter:
 
     def operand(self, a: int, b: int) -> dict:
         if self.starts_marker(a):
+            c = self.m.by_spelling[self.t[a].value]
+            if c.term:
+                raise MarkerError(f"applies {self.t[a].value} where a conjunct stands: want {self.signature(c)}, a TERM, "
+                                  f"where a TERM stands")
             return self.construct(a, b)
         if self.enclosed(a, b):
             inner = self.conjuncts(a + 1, b - 1)
@@ -507,6 +515,8 @@ class _Lifter:
                 return {"arg": self.t[a].value}
             if not self.enclosed(a, b):
                 raise MarkerError("")
+            if self.starts_marker(a + 1) and self.m.by_spelling[self.t[a + 1].value].term:
+                return self.construct(a + 1, b - 1)
             value = _Values(self.m, self.t[a + 1:b - 1]).read()
             if value is not _NO_VALUE:
                 return {"value": value}

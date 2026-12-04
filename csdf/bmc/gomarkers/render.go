@@ -37,14 +37,23 @@ func Render(form any) (string, error) {
 		return atomSource(args)
 	}
 	c, ok := ConstructByName(name)
-	if !ok {
-		names := make([]string, len(Constructs))
-		for i, c := range Constructs {
-			names[i] = c.Name
+	if !ok || c.Term {
+		var names []string
+		for _, c := range Constructs {
+			if !c.Term {
+				names = append(names, c.Name)
+			}
 		}
 		return "", fmt.Errorf("gomarkers.Render: no construct %q; the constructs are %s", name, strings.Join(names, ", "))
 	}
+	return call(c, args, form)
+}
+
+// call is the marker of c over args, the arguments of form.
+func call(c Construct, args any, form any) (string, error) {
+	name := c.Name
 	var as []any
+	var err error
 	if c.Fields == nil {
 		if as, err = list(args); err != nil {
 			return "", err
@@ -163,6 +172,9 @@ func term(t any) (string, error) {
 		return holeOf(v)
 	case "value":
 		return literalSource(v)
+	case "index", "field":
+		c, _ := ConstructByName(kind)
+		return call(c, v, t)
 	case "term":
 		source, err := atomSource(v)
 		if err != nil {
@@ -173,7 +185,7 @@ func term(t any) (string, error) {
 		}
 		return source, nil
 	}
-	return "", fmt.Errorf("gomarkers.Render: a term is an arg, a value or a term, not %v", t)
+	return "", fmt.Errorf("gomarkers.Render: a term is an arg, a value, an index, a field or a term, not %v", t)
 }
 
 func literalSource(v any) (string, error) {
