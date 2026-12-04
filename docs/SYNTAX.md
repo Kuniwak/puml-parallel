@@ -62,6 +62,7 @@ unchanged_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-UNCHANGED" 1*(HTAB /
 copies_line = copies_marker representation_of name *(HTAB / SP) "=" [*(HTAB / SP) copy *(*(HTAB / SP) "," *(HTAB / SP) copy)] *(HTAB / SP) LF
 copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-COPIES" 1*(HTAB / SP)
 copy = var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) var
+; a line spelling CSDF-UNCHANGED or CSDF-COPIES followed by a blank is refused, naming CSDF-HINT-UNCHANGED or CSDF-HINT-COPIES
 lint_disable_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LINT-DISABLE" 1*(HTAB / SP) rule_name *(HTAB / SP) LF ; from the major release of docs/NO_BUILTIN_SYNTAX.md (Lint suppression)
 rule_name = 1*(%x61-7A / DIGIT / "-")
 block_comment = "/'" *(LF / unicode_char_except_squote / (%x27 unicode_char_except_slash)) "'/"

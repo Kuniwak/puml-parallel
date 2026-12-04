@@ -130,6 +130,10 @@ func TestParseRepresentationsRefuses(t *testing.T) {
 			source:  "@startuml\n' CSDF-REPRESENTATIONS ja py\n' CSDF-REPRESENTATIONS ja py\n@enduml\n",
 			wantErr: "the CSDF-REPRESENTATIONS at line 3: the diagram declares its representations at line 2 already",
 		},
+		"a retired hint spelling in a representation": {
+			source:  twoRepresentations + "' CSDF-UNCHANGED ja F = x\n@enduml\n",
+			wantErr: "write CSDF-HINT-UNCHANGED",
+		},
 		"a directive naming no representation": {
 			source:  twoRepresentations + "' CSDF-POST-MODE predicate\n@enduml\n",
 			wantErr: "the CSDF-POST-MODE line at line 4 names predicate, which is no representation the diagram declares (ja, python)",
