@@ -65,8 +65,12 @@ func TestSpellTextShouldSpellEachConjunct(t *testing.T) {
 		"exists of one conjunct": {English, clause.Exists{Hint: "x", Type: "T", Body: clause.And{Conjuncts: []clause.Formula{
 			clause.Builtin{Op: clause.OpEq, Args: []clause.Term{free("n", true), clause.Bound{Index: 0}}},
 		}}}, "for some x of T, n' is x"},
-		"a hole without braces":                          {Japanese, hole, "$m'[k].x が 0"},
-		"a hole before text that would read as its path": {English, clause.Atom{Parts: []clause.Part{clause.Hole{Term: m}, clause.Text(".x and [k]")}}, "$m .x and [k]"},
+		"a hole without braces": {Japanese, hole, "$m'[k].x が 0"},
+		// A $name hole ends where its name ends (docs/SYNTAX.md): what follows
+		// is the atom's language, so it is written on.
+		"a hole before the atom's . [ or (": {English, clause.Atom{Parts: []clause.Part{clause.Hole{Term: m}, clause.Text(".x and [k]")}}, "$m.x and [k]"},
+		"a hole before an index":            {English, clause.Atom{Parts: []clause.Part{clause.Hole{Term: m}, clause.Text("['k'] == 0")}}, "$m['k'] == 0"},
+		"a hole before a name going on":     {English, clause.Atom{Parts: []clause.Part{clause.Hole{Term: m}, clause.Text("x is 0")}}, "$m x is 0"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
