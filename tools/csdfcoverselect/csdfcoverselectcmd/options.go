@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"math"
-	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
@@ -105,25 +104,32 @@ Examples:
 
 		opts := &Options{Common: commonOpts, Rows: rows, Weights: cover.Weights{}, Limit: limit, JSON: *asJSON}
 		if *universe != "" {
-			f, err := os.Open(*universe)
+			bs, err := readFlagFile(*universe)
 			if err != nil {
-				return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -universe: %w", err)
+				return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -universe %s: %w", *universe, err)
 			}
-			defer f.Close()
-			if opts.Universe, err = cover.ReadKeys(f); err != nil {
+			if opts.Universe, err = cover.ReadKeys(bytes.NewReader(bs)); err != nil {
 				return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -universe %s: %w", *universe, err)
 			}
 		}
 		if *weights != "" {
-			f, err := os.Open(*weights)
+			bs, err := readFlagFile(*weights)
 			if err != nil {
-				return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -weights: %w", err)
+				return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -weights %s: %w", *weights, err)
 			}
-			defer f.Close()
-			if opts.Weights, err = cover.ReadWeights(f); err != nil {
+			if opts.Weights, err = cover.ReadWeights(bytes.NewReader(bs)); err != nil {
 				return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -weights %s: %w", *weights, err)
 			}
 		}
 		return opts, nil
 	}
+}
+
+// readFlagFile reads the file a flag names; standard input is the rows'.
+func readFlagFile(path string) ([]byte, error) {
+	inputs, err := tools.ReadFileInputs([]string{path})
+	if err != nil {
+		return nil, err
+	}
+	return inputs[0].Bytes, nil
 }
