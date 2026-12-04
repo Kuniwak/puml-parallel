@@ -46,7 +46,11 @@ $ csdfparallel (-evaluator-go | -evaluator CMD | -evaluator-module MODULE) [--sy
   service `rendering` through which the composite's constructs are written as
   the glue's markers, recording its language
   ([NO_BUILTIN_SYNTAX.md](./docs/NO_BUILTIN_SYNTAX.md)). One is required:
-  `csdfparallel`, `csdfhide` and `csdfpromote` exit 2 without one.
+  `csdfparallel`, `csdfhide` and `csdfpromote` exit 2 without one. From the
+  major release a glue is named only by `-evaluator CMD`, the bundled glues
+  being commands (`-evaluator csdfglue-go`, `-evaluator 'csdfglue-python
+  defs.py'`), and `-evaluator-go` and `-evaluator-module` are removed
+  ([docs/GLUE_COMMANDS.md](./docs/GLUE_COMMANDS.md)).
 - `--sync`: Semicolon-separated list of the channels to synchronise on (interface
   parallel). An edge on one of them is taken by both sides together, with the same
   number of fields. A field sent (`!y`) on one side is named by that side, and the
@@ -719,10 +723,20 @@ declared. The glue has to provide `proof` and read the target's language, or the
 refuses to start with exit status 2. The reference proof glue,
 `-prover-module "csdfbmc.prover_glue isabelle defs.py"` (or `lean`), defines each atom by its
 text, written in the prover's language, and each function and type by the `DEFINITIONS`
-dict of the Python module `defs.py`, `$_i` standing for argument i:
+dict of the Python module `defs.py`, `$_i` standing for argument i. Until the major
+release:
 
 ```
 $ csdflivelockfree -target isabelle -prover-module "csdfbmc.prover_glue isabelle defs.py" a.puml
+```
+
+From the major release the proof glues are the commands `csdfglue-isabelle` and
+`csdfglue-lean`, given by `-prover`, with the definitions written as theory text in the
+prover's own language, put after the skeleton's value type and builtins, and
+`-prover-module` and `-python` are removed ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)):
+
+```
+$ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
 ```
 
 The clauses are spelled, not left opaque. Every value is of one datatype `val`/`Val`, and
@@ -1187,7 +1201,11 @@ types. The checker is a Python package (standard library only, Python 3.11
 or later); the `csdfbmc` binary of a release carries its sources and runs them
 with the `python3` on the PATH (or the one named by `-python` or
 `$CSDFBMC_PYTHON`, a path or a name on the PATH such as `python3.12`), unpacking them once per version under `$CSDFBMC_CACHE` or
-the user cache directory, so nothing has to be checked out. `csdfbmc go`
+the user cache directory, so nothing has to be checked out. From the major
+release a glue is a command (`csdfglue-python`, `csdfglue-go`, …) given by
+`--evaluator`, the checks module is a JSON file of data with its functions
+in the glue's definitions, and `csdfbmc go` is removed
+([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)). `csdfbmc go`
 (docs/GO_GLUE.md) builds with the `go` on the PATH, or the one named by
 `-go` or `$CSDFBMC_GO` in the same way. The Go tools own
 the structure: `csdfpromote -format json` prints a diagram as JSON with its
@@ -1989,6 +2007,11 @@ $ csdfreplweb -checks examples/bmc/printer_formal_defs.py \
     examples/bmc/printer_formal.puml > printer.html
 ```
 
+From the major release, `-go-defs`, `-go-module`, `-go-cache`,
+`-pyodide`, `-prose-evaluator` and `-prose-evaluator-module` are removed:
+the page takes its glues by `-evaluator`, repeatable, as every tool does,
+and bundles the web form each glue provides, so it stays files a static
+host serves ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)).
 With `-go-defs DIR` and `-go-module DIR` instead, the page suggests values
 with the Go glue ([docs/GO_GLUE.md](docs/GO_GLUE.md)): the directories of the
 definitions and of the checks module, as `csdfbmc go` takes `<defs-dir>
@@ -2284,6 +2307,7 @@ daemon's `-env` gives. Run `csdfreplcmd help` for the full command list.
 - [Syntax](docs/SYNTAX.md) - Syntax documentation
 - [Composition Tree](docs/COMPOSITION_TREE.md) - The JSON format read by `csdfcomp`
 - [Promotion](docs/PROMOTION.md) - The directives read by `csdfpromote`
+- [Glue commands](docs/GLUE_COMMANDS.md) - How a tool names a glue, from the major release
 - [Glossary](docs/GLOSSARY.md) - Term definitions
 
 ## License

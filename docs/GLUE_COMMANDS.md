@@ -1,0 +1,488 @@
+Glue commands
+=============
+
+Status: decided (2026-12-04).
+Not implemented: every part applies from the major release
+(docs/NO_BUILTIN_SYNTAX.md, Migration step 5) and lands in the increments
+of Implementation order. This is a design record.
+
+
+Context
+-------
+
+A tool names the glue it reads clauses through (docs/GLUE_CAPABILITIES.md)
+in one of several ways, and some ways are of one language only:
+
+- `-evaluator CMD`, the command line of any glue of the evaluator protocol;
+- `-evaluator-module MODULE` with `-python`, a glue written in Python, run
+  from the sources the tool carries, or loaded in-process by csdfbmc;
+- `-evaluator-go`, the Go glue's marker table in-process
+  (csdf/bmc/gomarkers), and the in-process lift of every diagram recording
+  `CSDF-LANGUAGE go` with no option at all;
+- `-prover CMD` and `-prover-module MODULE` with `-python`, a proof glue;
+- `csdfbmc go`, which compiles the atoms of a diagram with Go definitions
+  and a Go checks module into an executable walking in-process
+  (docs/GO_GLUE.md);
+- csdfreplweb's `-go-defs`, `-go-module` and `-go-cache`, the Go glue built
+  to WebAssembly, and its Python glue run in Pyodide.
+
+The checks module mixes two things: data that no language is needed to
+write (the types and their samples, the symmetric types, the initial
+values of the ghosts, the truth values of the environment) and code of
+one language (the updates of the ghosts, the invariants, the functions of
+the environment). The proof glues take their definitions as a Python
+dict of strings of the prover's language.
+
+So every tool knows Python and Go by name, a glue's own settings
+(an interpreter, a go command, a cache) are options of the tools, and a
+language added by a third party is second to those two. CONTRIBUTING.md
+puts Consistency first and Maintainability second: the tools work alike
+whatever the language, and a language is added outside them.
+
+
+Decision
+--------
+
+### Naming a glue
+
+A tool names a glue in exactly two ways:
+
+- `-evaluator CMD`: a glue a tool renders and lifts the constructs
+  through, evaluates atoms through, and asks the checks of; csdfbmc spells
+  it `--evaluator CMD`;
+- `-prover CMD`: a proof glue an obligation tool asks for its prelude and
+  definitions (`prelude`, `define`).
+
+CMD is a command line, split into words as a shell splits them but
+without a shell. Each option may be given more than once. A tool starts
+every glue given and reads the `language` of its hello; it uses, for a
+diagram, the glue whose language is the diagram's `CSDF-LANGUAGE`, and
+for a prose version, the glue of that version's language. Two glues of
+one language among all those given to one option, needed by the run or
+not, or a language a run needs with no glue of it, are refused with exit
+2, naming the language; a glue of a language the run does not need is
+started, its hello checked, and not asked anything else. `-prover`
+chooses the same way, by the language of the target (`-target isabelle`
+uses the proof glue whose language is `isabelle`).
+
+No tool takes `-prose-evaluator`, `-prose-evaluator-module`,
+`-evaluator-go`, `-evaluator-module`, `-prover-module`, `-python`,
+`-go-defs`, `-go-module`, `-go-cache` or `-pyodide`, and no tool lifts a
+diagram in-process by its recorded language: a diagram recording
+`CSDF-LANGUAGE go` is lifted through the `-evaluator` of language `go`
+as one recording any other language. csdfbmc has no subcommand `go`. A
+tool knows no language by name; it knows the protocol.
+
+```console
+$ csdfreplweb -evaluator 'csdfglue-python defs.py' -evaluator csdfglue-ja \
+    -prose ja=a.ja.puml a.puml > a.html
+```
+
+### Bundled glues
+
+Each glue a release bundles is a command of its own, named
+`csdfglue-NAME`, NAME the `language` of its hello, as `CSDF-LANGUAGE`
+records it:
+
+| Command | Language | Services |
+|---|---|---|
+| `csdfglue-python` | `python` | evaluation, rendering, checks, web |
+| `csdfglue-go` | `go` | evaluation, rendering, checks, emit, web |
+| `csdfglue-isabelle` | `isabelle` | proof, rendering |
+| `csdfglue-lean` | `lean` | proof, rendering |
+| `csdfglue-ja` | `ja` | rendering |
+| `csdfglue-en` | `en` | rendering |
+
+csdfbmc.python_glue is csdfglue-python, csdfbmc.prover_glue is split into
+csdfglue-isabelle and csdfglue-lean, and csdfbmc.nl_glue into csdfglue-ja
+and csdfglue-en. A glue of a third party is a command speaking the
+protocol, named by the same convention, and is given to the tools as
+the bundled ones are:
+
+```console
+$ csdfparallel -evaluator 'csdfglue-python defs.py' a.puml b.puml
+$ csdfbmc printer.json checks.json --evaluator 'csdfglue-go defs.go'
+$ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle Defs.thy' a.puml
+$ csdfpromote -evaluator csdfglue-ja local.puml global.puml
+```
+
+A setting of a glue's own is its option or an environment variable it
+reads, never an option of a tool:
+
+| Variable | Read by | Meaning |
+|---|---|---|
+| `CSDF_PYTHON` | the glues written in Python, and csdfbmc's launcher | the interpreter, a path or a name on the PATH; default `python3` |
+| `CSDF_GO` | csdfglue-go | the go command; default the `go` on the PATH |
+| `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it; default the user cache directory |
+| `CSDF_PYODIDE` | csdfglue-python | the URL its web form loads Pyodide from; also its option `--pyodide URL` |
+
+csdfglue-go compiles the atoms it is asked of with its definitions, as
+csdf/bmc/compile does (docs/GO_GLUE.md, Compilation), and keeps the
+result under `$CSDF_CACHE/csdfglue-go`; the tools neither build nor cache
+anything of a glue.
+
+A glue may answer through a language model, such as a natural-language
+glue backed by an `llm` command evaluating prose atoms to animate a
+specification in the REPL, or a proof glue answering `define` by
+translating a prose atom into a term of the prover. The protocol does not
+tell such a glue from another; no hello field marks it. Its model and
+command are its own options or environment (`csdfglue-ja --llm CMD`); the
+tools know none.
+
+### Definitions
+
+Every glue is run as
+
+```
+csdfglue-NAME [DEFS...]
+```
+
+DEFS being text in the glue's language, written by the user, that the
+glue puts before what it evaluates, as a header. No glue parses DEFS and
+no tool reads or generates it:
+
+| Glue | DEFS | How it is put first |
+|---|---|---|
+| csdfglue-python | one or more `.py` files, such as `defs.py` | executed, in order, into the namespace the atoms are evaluated in |
+| csdfglue-go | one or more `.go` files of package `defs` (files, not a directory) | compiled with the functions generated of the atoms |
+| csdfglue-isabelle | theory text with no header, such as `defs.thy` | returned by `prelude`, which the tool puts after the skeleton's value type and builtins |
+| csdfglue-lean | Lean text with no `import`, such as `defs.lean` | the same |
+| csdfglue-ja, csdfglue-en | none; a DEFS is refused | |
+
+The workflow is: the user writes DEFS; passes `csdfglue-NAME DEFS` as
+the CMD of `-evaluator` or `-prover`; the glue loads DEFS when it starts,
+and fails then, with exit 2 and before answering hello, on any error in
+them; the tool sends atoms and the glue answers. A user starts from an
+empty DEFS, or none, and adds the names the glue or the prover reports
+undefined; no command writes a scaffold of DEFS.
+
+DEFS is optional. It is read only by the services that need it,
+evaluation, checks and proof; rendering needs none. Without DEFS a glue
+still renders and lifts; an atom calling a name no DEFS defines is an
+error of evaluation, naming it. A glue providing no service that reads
+definitions refuses any DEFS.
+
+### Proof definitions
+
+A proof glue answers two requests of definitions:
+
+```
+{"op": "prelude"} -> {"text": TEXT}
+{"op": "define", ...} -> {"definition": TEXT}
+```
+
+`prelude` answers DEFS verbatim, the empty text without DEFS. The tool
+puts it, unread, after the header (`theory ... imports ... begin`, Lean's
+`import`s) and after the value type and the builtins (`val`, `Val` and
+the definitions of csdf/obligationir's ValPrelude), and before the first
+`csdf_` declaration, so DEFS may use the value type and the builtins, and
+the prover reads it where the skeleton is read and reports its errors.
+
+`define` is as today: for an atom, its text, and for a function of the
+environment, the text of its call (`Waste($_0)`), each hole replaced by a
+parameter. A constant of the skeleton is thus defined by calling the
+user's definition: `atom_Waste_0 v = Waste v`. A name defined by DEFS is
+the user's; a name of the skeleton is the tool's, under the prefix
+`csdf_` (`csdf_atom_`, `csdf_fn_`, `csdf_type_`, `csdf_state_`,
+`csdf_field_`, `csdf_v_`, and the `csdf_*` predicates), Mangled after it
+(csdf/obligationir, spell.go), and DEFS defines no name beginning
+`csdf_`. The value type and the builtins keep their names (`val`, `Val`,
+and the others ValPrelude defines): they are reserved, DEFS uses them
+and defines none of them. So the two never meet. A function or type `define` leaves
+undefined stays declared under its `TODO(csdf)` marker.
+
+The skeleton imports no theory of the user's, and the glue resolves no
+dependency between definitions: an order DEFS needs is the order it is
+written in.
+
+### Checks data and checks code
+
+The checks module is split in two.
+
+The **checks data** is one JSON file, of no language, that csdfbmc and
+the obligation tools (csdflivelockfree, csdfrefinement, obligationirc)
+take: csdfbmc as its second argument, where it takes the checks module
+now, the others and the REPL family by `-checks FILE`:
+
+```
+{
+  "csdf-checks": 1,
+  "types": {TYPE: DOMAIN, ...},
+  "symmetric": [TYPE, ...],
+  "ghosts": [{"name": NAME, "initial": VALUE,
+              "updates": {EVENT: FUNCTION, ...}}, ...],
+  "invariants": [{"name": NAME, "holds": FUNCTION}, ...],
+  "environment": {ATOM-FUNCTION: true | false | null
+                  | {"decide": FUNCTION} | {"apply": FUNCTION}, ...}
+}
+```
+
+with
+
+```
+DOMAIN = {"values": [VALUE, ...]}
+       | {"sample": {"values": [VALUE, ...], "beyond": DOMAIN}}
+       | {"record": [{"name": FIELD, "domain": DOMAIN}, ...]}
+       | {"on_demand_record": [{"name": FIELD, "domain": DOMAIN}, ...]}
+       | {"partial_map": {"keys": DOMAIN, "values": DOMAIN, "size": N | null}}
+```
+
+- `csdf-checks` is the version of this schema, 1; a tool refuses another
+  with exit 2.
+- VALUE is a value as the evaluator protocol writes it
+  (csdfbmc/protocol.py).
+- A record's fields are a list, in the order they are written, as
+  `record(x=XS, y=YS)` keeps them. `size` null is every size.
+- `types`, `symmetric` and the refusals of `checks.Module.Check` and
+  csdfbmc.checks (docs/GO_GLUE.md, The checks module) are as today, read
+  from the JSON.
+- `ghosts` and `invariants` keep their order. An update, an invariant and
+  a function of the environment given by code is named by FUNCTION, the
+  name of a function of the glue's DEFS; the names it reads are the names
+  of that function's parameters, as a Python function's are today.
+- `environment` is keyed by the function of an atom (`clause.FunctionOf`:
+  its text with each hole written `$_N`). `true` and `false` give it that
+  value, `null` leaves it to `--env`, and `decide` or `apply` names the
+  function of the DEFS that decides it as an atom or applies it as a term.
+- Every key is optional but `csdf-checks` and `types`; an unknown key is
+  refused.
+
+The **checks code**, the functions FUNCTION names, is in the glue's DEFS
+and answered over the protocol: the `checks` request carries the checks
+data,
+
+```
+{"op": "checks", "data": CHECKS-DATA}
+-> {"ghosts": [{"name": NAME, "updates": {EVENT: READS, ...}}, ...],
+    "invariants": [{"name": NAME, "reads": READS}, ...],
+    "environment": {ATOM-FUNCTION: "function", ...}}
+```
+
+so that the glue knows the types its DEFS enumerates (`type_values("T")`,
+`spec.TypeValues("T")`) and the functions the data names, and refuses a
+FUNCTION its DEFS does not define; `decide`, `apply`, `ghosts`,
+`invariants` and `module_symmetric` are answered as today. A tool sends
+`checks` before any request of evaluation. A run without code in its
+checks data asks no glue for checks.
+
+The obligation tools read `types` to define a type of the skeleton from
+its values, and nothing else of the data.
+
+### Boundaries
+
+A glue may answer the optional request `boundaries`, declared in its
+hello's `supports`, for test selection (MC/DC and the on-off point
+method) of a guard:
+
+```
+{"op": "boundaries", "role": "guard", "atom": ATOM}
+-> {"tree": TREE} | {"tree": null}
+
+TREE = {"or": [TREE, ...]} | {"and": [TREE, ...]} | {"not": TREE}
+     | {"leaf": {"points": [{"on": [VALUE, ...], "off": [VALUE, ...]}, ...] | null}}
+```
+
+The glue reads the atom's text in its language, as it does to evaluate
+it, and answers its truth structure (`||`, `&&`, `!` in Go) as a tree
+whose leaves are its conditions. A leaf gives values of the atom's holes
+on its boundary (`on`) and just off it (`off`), each a valuation of the
+holes in order: for `x == c`, `c` and one value other than `c`; for
+`x < c`, the values on either side of `c`; for a truth, the other truth;
+for an enumeration, only the literals the diagram writes; `null` when the
+glue cannot tell, such as for a call of a function of DEFS or a
+quantifier. A glue draws no value from a type's domain and reads no DEFS.
+It answers `{"tree": null}` for an atom it does not read, which the tool
+takes as one leaf without points, and for a request whose `role` is
+`post`: a post is no decision.
+
+The tree is an answer for selecting tests, not a lifted form: no tool
+checks or proves with it, and it adds no construct. Which leaves to make
+false (MC/DC) is the tool's choice, not the glue's: it does not depend
+on the language.
+
+### Calls of definitions in terms
+
+A term of a construct may be the call of a function of DEFS whose
+arguments are terms; every glue of evaluation lifts it as the term
+`{"kind": "app", "fn": NAME, "args": [TERM, ...]}` and answers its value
+by `apply`, as csdfglue-python does. csdfglue-go lifts
+`pair(${t.a}, ${t.b})` in `csdfbuiltin.Eq($id, pair(${t.a}, ${t.b}))` so,
+and refuses a term of Go only when it is not such a call.
+
+### Emitted models
+
+A glue may provide the optional service `emit`, declared in its hello's
+`provides`: it writes the diagram's state-transition model as source of
+its language, with the atoms, DEFS and the checks data, and a main
+program running it:
+
+```
+{"op": "emit", "diagram": IR, "checks": CHECKS}
+-> {"files": {PATH: TEXT, ...}}
+```
+
+The glue writes source only; the user builds it with the language's own
+tools, outside puml-parallel, and runs it. The model is read by a driver,
+a native package of the language that explores a model given through a
+fixed interface (the guard, the post, `decide`, `apply`, the ghosts, the
+invariants and the inputs of a transition) and prints csdfbmc's JSON
+report, taking csdfbmc's options of the exploration. A state costs no
+request, and no tool knows the language.
+
+csdfiremit sends the request to the glue of the diagram's language and
+writes the files under a directory. The Go driver is csdf/bmc/explore
+made a public package; csdfglue-go provides `emit`, its files a Go
+package importing it:
+
+```console
+$ csdfiremit -evaluator 'csdfglue-go defs.go' -o model printer.json checks.json
+$ (cd model && go build -o check .) && ./model/check
+```
+
+A driver of another language is a package of that language and an `emit`
+of its glue. Every driver passes the conformance suite: models and the
+reports expected of them, kept in the repository; a driver's report of
+each must equal the expected one.
+
+The measurement of step 2 found a Go walk over requests 1.9 to 2.1 times
+slower than in-process even with the requests batched and the ghosts and
+invariants cached; an emitted model keeps the in-process speed.
+
+### Web forms
+
+Whether a glue has a web form depends on whether its language runs in a
+browser; a glue that has one provides the service `web` in its hello's
+`provides` and answers
+
+```
+{"op": "web"} -> {"files": {PATH: CONTENT, ...}, "entry": PATH}
+```
+
+with the files of an ES module, `entry` exporting
+
+```js
+createGlue(options) -> Promise<{handle(request, signal?) -> Promise<answer>, close()}>
+```
+
+whose requests and answers are the protocol's JSON. csdfreplweb takes
+its glues by `-evaluator CMD`, as every tool does, starts each, asks
+`web` when it builds the page, and bundles the files returned, unread,
+into its static output; the page runs each module in a Web Worker. The
+page stays files a static host such as GitHub Pages serves, with no
+server of the tool's. A glue without `web` serves the page's build (the
+lift) but not the page.
+
+- csdfglue-python provides `web` by the Pyodide path csdfreplweb carries
+  today, moved out of csdfreplweb; the Pyodide URL is csdfglue-python's
+  `--pyodide URL` or `CSDF_PYODIDE`.
+- csdfglue-go provides `web` by its atoms and DEFS built with
+  `GOOS=js GOARCH=wasm` (docs/GO_GLUE.md, WebAssembly).
+
+The module `web` returns carries the DEFS the glue was started with; a
+page built from it keeps them until it is built again.
+
+**The HTTP bridge.** `csdfglue-http` is a command of its own wrapping any
+glue command:
+
+```console
+$ csdfglue-http --listen ADDR -- csdfglue-python defs.py
+$ csdfglue-http --url https://glue.example.org/ -- csdfglue-python defs.py
+```
+
+With `--listen` it serves the protocol of the glue it runs over HTTP,
+one request to one answer. As a glue it answers hello with the wrapped
+glue's language and services and `web`, whose module is a client
+fetching the URL `--url` gives. So a glue whose language does not run in
+a browser still serves a static page, against a backend hosted where the
+user chooses. Authentication and CORS are options of the bridge; no
+tool and no other glue knows of them.
+
+### Migration
+
+Every option removed is a break of backward compatibility, in the major
+release. csdflint `-rewrite` rewrites no command line, so the README,
+the tutorial and the examples give each removed spelling its replacement:
+
+| Removed | Written instead |
+|---|---|
+| `-evaluator-go` | `-evaluator csdfglue-go` |
+| `-evaluator-module "csdfbmc.python_glue defs.py"` with `-python P` | `-evaluator 'csdfglue-python defs.py'` with `CSDF_PYTHON=P` |
+| `-evaluator-module "csdfbmc.nl_glue ja"` | `-evaluator csdfglue-ja` |
+| `-prose-evaluator LANG=CMD`, `-prose-evaluator-module LANG=MODULE` | another `-evaluator CMD`, its glue's language LANG |
+| `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'csdfglue-isabelle defs.thy'`, the definitions moved into the theory text |
+| `csdfbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
+| a checks module `checks.py` | `checks.json` and the functions it names in the DEFS |
+| `CSDFBMC_PYTHON`, `CSDFBMC_GO`, `CSDFBMC_CACHE` | `CSDF_PYTHON`, `CSDF_GO`, `CSDF_CACHE` |
+| csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'csdfglue-go DEFS.go...'` |
+| csdfreplweb `-pyodide URL` | `-evaluator 'csdfglue-python --pyodide URL defs.py'` |
+
+`-python` of csdflivelockfree and csdfrefinement, which ran both of their
+glues, goes with the rest.
+
+
+Implementation order
+--------------------
+
+Each step is a stacked pull request into the major release, its
+increments each a failing test first and one commit:
+
+1. This record.
+2. **Measurement, a gate.** Before the in-process paths are removed, the
+   time of a composition and a lift (csdfparallel, csdfhide, csdfpromote,
+   csdflint over the examples) is measured in-process (`-evaluator-go`)
+   and through a separate glue process speaking the protocol, and so is
+   csdfbmc's walk with `--evaluator-module` against `--evaluator`, and
+   `csdfbmc go` against csdfbmc with a Go glue process. The numbers are
+   recorded in the pull request; a slowdown the maintainer does not
+   accept stops step 8 and step 9 until a remedy is decided.
+3. csdfglue-python, csdfglue-ja and csdfglue-en as commands, with DEFS
+   executed into the namespace of the atoms and the refusal of DEFS.
+4. csdfglue-isabelle and csdfglue-lean: `prelude`, `define` of the call
+   of a function, and the skeleton's names moved under `csdf_`.
+5. The checks data: its reader in csdfbmc and in the Go tools, the
+   `checks` request carrying it, and the checks modules of the examples
+   split into data and DEFS.
+6. csdfglue-go: rendering, evaluation and checks over the protocol, its
+   compilation and cache under `CSDF_CACHE`, calls of DEFS lifted as
+   `app`, and `emit` with the Go driver and the conformance suite, reading
+   the diagram with its markers lifted (csdfpromote's JSON with a bound of
+   ∃ is emitted as it is).
+7. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
+   csdfreplweb) and of csdfglue-go, and csdfreplweb bundling them.
+8. The special cases removed from the tools: one option set declaring
+   the repeatable `-evaluator` and `-prover` shared by every tool, the
+   glue chosen by language, csdflint's own declarations among them;
+   `-prose-evaluator`, `-prose-evaluator-module`, `-evaluator-go`,
+   `-evaluator-module`, `-prover-module`, `-python`, csdfreplweb's
+   `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
+   in-process lift of `go` removed; `csdfbmc go` removed.
+9. csdfglue-http, the bridge.
+10. The examples, the tutorial and the README migrated, with the notes of
+    Migration, and `csdflint -rewrite` run over the diagrams where their
+    markers change.
+
+
+Consequences
+------------
+
+- A tool's command line names a glue in one way for every language, and a
+  language is added by shipping a command.
+- A glue's settings are its own; a tool's usage lists none of them.
+- Every composition and every evaluation crosses a process boundary,
+  in-process Go and Python included, at the cost step 2 measures.
+- The checks of a model are data any tool reads and code only its glue
+  runs; the same checks data serves the checker and the provers.
+- A Python checks module, a Python dict of prover definitions and a
+  directory of Go definitions are no longer read.
+- The definitions of a proof are the prover's own text, checked by the
+  prover where the skeleton is read; a definition of any form the prover
+  accepts is carried, as no glue parses it.
+- A glue answering through a language model is too slow for model
+  checking in practice. A prover checks that a term it defines is well
+  formed, not that it is faithful to the prose; the obligation text
+  written into the skeleton is what a person reviews.
+- A web page works with a glue only if that glue provides `web`; one
+  that does not is reached through csdfglue-http.
+- **Security**: a backend served by csdfglue-http evaluates the requests
+  of any page that reaches it, with the user's DEFS; whom it answers is
+  the bridge's authentication and CORS settings.

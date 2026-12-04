@@ -13,6 +13,11 @@ module gives `TYPES`, `GHOSTS`, `INVARIANTS`, `ENVIRONMENT` and
 `SYMMETRIC`. csdfbmc.python_glue is the reference implementation of those
 answers; an atom written in either glue means the same.
 
+From the major release the Go glue is the command `csdfglue-go [DEFS.go...]`
+of the evaluator protocol, the checks module split into the checks data and
+functions of the definitions, and `csdfbmc go` removed
+(docs/GLUE_COMMANDS.md); the sections below describe the release before it.
+
 The language is named `go`. It provides evaluation, and answers `lift` and `term`
 at compile time (docs/GLUE_CAPABILITIES.md, The Go glue). It spells the
 constructs as markers (Markers below).
@@ -306,6 +311,11 @@ it raises are those of docs/NEXT_STATE_FUNCTIONS.md (Decision).
 
 The checks module
 -----------------
+
+From the major release the checks module is split: its data (`Types`,
+`Symmetric`, the initial values, the truths of `Environment`) is the checks
+data, a JSON file, and its functions are of the definitions, named by it
+(docs/GLUE_COMMANDS.md, Checks data and checks code).
 
 The checks module is Go source files of one package, `module`, with the
 imports of the definitions, the packages csdf/bmc/checks and csdf/glue, and the
@@ -629,7 +639,8 @@ reads no file and starts no process (`explore.Initial`, `explore.Next`);
 `inprocess.ParseRuntimeState` reads a runtime state and
 `inprocess.WriteCandidates` writes the answer.
 
-`csdfbmc go`, experimental, compiles (or finds) the executable and runs it:
+`csdfbmc go`, experimental and removed from the major release
+(docs/GLUE_COMMANDS.md), compiles (or finds) the executable and runs it:
 
 ```
 csdfbmc go [-go CMD] [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir> <module-dir> [checker options]
@@ -664,7 +675,9 @@ It runs with the `wasm_exec.js` of the go command that built it
 (`compile.Builder.WasmExec`): `lib/wasm/wasm_exec.js` under its `GOROOT`,
 where Go keeps it since Go 1.24, older than the Go go.mod requires.
 
-`csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
+From the major release csdfreplweb takes the glue by `-evaluator` alone
+and the page runs the module csdfglue-go answers `web` with
+(docs/GLUE_COMMANDS.md, Web forms). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
 kept where `-go-cache` says, else where `csdfbmc go` keeps its executables
 (`csdfbmc.GoCache`). Its page runs it in the Web Worker that runs the
 engine, its `wasm_exec.js` in a global of its own, so that its `Go` and

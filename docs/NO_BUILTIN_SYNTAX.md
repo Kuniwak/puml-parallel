@@ -33,7 +33,8 @@ names. Not yet:
 - csdfbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
-- the 2026-12-04 revision from item 4 of the Implementation order, below.
+- the 2026-12-04 revision from item 4 of the Implementation order, below;
+- the glue commands of docs/GLUE_COMMANDS.md, from the major release.
 
 Directives that stay the tools' syntax:
 
@@ -78,6 +79,8 @@ records.
 it, since they need the static table alone. csdflint and csdfbmc take no
 `-evaluator-go`: csdflint's rule asks `lint` of a glue of the protocol, and
 csdfbmc walks atoms of Go through `csdfbmc go`, which compiles them.
+From the major release, a tool names a glue only by `-evaluator CMD` and
+`-prover CMD`, and lifts no language in-process (docs/GLUE_COMMANDS.md).
 
 Context
 -------
@@ -669,6 +672,14 @@ holes as its reads, nothing determined.
   from the glue's lifts, by the construct names of the table above, as it
   glosses the builtins today; where a natural-language glue renders the
   clauses themselves, a gloss adds nothing.
+- **From the major release**, the glue of every tool above is named by
+  `-evaluator CMD` and a proof glue by `-prover CMD`, each repeatable and
+  chosen by the language of the glue's hello (a prose version's glue
+  among them), and nothing else: `-prose-evaluator`,
+  `-prose-evaluator-module`, `-evaluator-go`, `-evaluator-module`,
+  `-prover-module`, `-python` and the in-process lift
+  of a diagram recording `go` are removed, a diagram recording `go` being
+  lifted through `-evaluator csdfglue-go` (docs/GLUE_COMMANDS.md).
 - **Proof skeletons** (csdf/obligationir) are built from the lifted tree,
   so `csdf_at`, the map lemmas and the next-state sets are what they are
   today.
