@@ -26,19 +26,11 @@ import (
 var indexFields, fieldFields = constructFields("index"), constructFields("field")
 
 func constructFields(name string) [2]string {
-	var rows []struct {
-		Name   string   `json:"name"`
-		Fields []string `json:"fields"`
+	fields, ok := constructs.Fields(name)
+	if !ok || len(fields) != 2 {
+		panic(fmt.Sprintf("rendering: the table of the constructs has no %s of two fields", name))
 	}
-	if err := json.Unmarshal(constructs.JSON, &rows); err != nil {
-		panic(fmt.Sprintf("rendering: the table of the constructs: %v", err))
-	}
-	for _, r := range rows {
-		if r.Name == name && len(r.Fields) == 2 {
-			return [2]string{r.Fields[0], r.Fields[1]}
-		}
-	}
-	panic(fmt.Sprintf("rendering: the table of the constructs has no %s of two fields", name))
+	return [2]string{fields[0], fields[1]}
 }
 
 // Form is a FORM of render and lift, its literals plain JSON values.

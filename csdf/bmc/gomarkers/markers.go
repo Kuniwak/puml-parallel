@@ -94,29 +94,20 @@ type Construct struct {
 
 // Constructs are the constructs of the table every glue's markers read
 // (csdfbmc/constructs), in its order, spelled as the Go glue spells them.
-var Constructs = mustReadConstructs(constructs.JSON)
+var Constructs = constructsOf(constructs.Rows())
 
-func mustReadConstructs(data []byte) []Construct {
-	var rows []struct {
-		Name      string            `json:"name"`
-		Term      bool              `json:"term"`
-		Shapes    []Shape           `json:"shapes"`
-		Rest      Shape             `json:"rest"`
-		Least     int               `json:"least"`
-		Fields    []string          `json:"fields"`
-		Evaluable bool              `json:"evaluable"`
-		Spellings map[string]string `json:"spellings"`
-	}
-	if err := json.Unmarshal(data, &rows); err != nil {
-		panic(fmt.Sprintf("gomarkers: the table of the constructs: %v", err))
-	}
+func constructsOf(rows []constructs.Row) []Construct {
 	out := make([]Construct, len(rows))
 	for i, r := range rows {
 		spelling, ok := r.Spellings[Language]
 		if !ok {
 			panic(fmt.Sprintf("gomarkers: the table of the constructs spells %s in no Go", r.Name))
 		}
-		out[i] = Construct{Term: r.Term, Name: r.Name, Spelling: spelling, Shapes: r.Shapes, Rest: r.Rest, Least: r.Least, Fields: r.Fields, Evaluable: r.Evaluable}
+		shapes := make([]Shape, len(r.Shapes))
+		for j, sh := range r.Shapes {
+			shapes[j] = Shape(sh)
+		}
+		out[i] = Construct{Term: r.Term, Name: r.Name, Spelling: spelling, Shapes: shapes, Rest: Shape(r.Rest), Least: r.Least, Fields: r.Fields, Evaluable: r.Evaluable}
 	}
 	return out
 }
