@@ -384,11 +384,14 @@ func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
 					return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 				}
 			}
-			post, err := p.parseClause(at.Line, "post", p.parseUntilNewline)
+			post, err := p.parseClause(at.Line, "post", p.parseUntilSemicolon)
 			if err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 			}
 			edge.Segments = append(edge.Segments, SegmentSyntax{Pos: segAt, Post: post})
+			if p.peek() == ';' {
+				return nil, fmt.Errorf("csdf.Parser.parseStartEdge: unexpected ';' in start edge post at line %d, col %d", p.line, p.col)
+			}
 			if !p.peekString(segmentSeparator) {
 				break
 			}
@@ -502,8 +505,14 @@ func (p *sourceParser) parseEdgeClauses(line int, seg *SegmentSyntax) error {
 	if err := p.skipInlineTrivia(); err != nil {
 		return err
 	}
-	seg.Post, err = p.parseClause(line, "post", p.parseUntilNewline)
-	return err
+	seg.Post, err = p.parseClause(line, "post", p.parseUntilSemicolon)
+	if err != nil {
+		return err
+	}
+	if p.peek() == ';' {
+		return fmt.Errorf("unexpected ';' in edge post at line %d, col %d", p.line, p.col)
+	}
+	return nil
 }
 
 // checkSegments refuses what name names, written on line, with more
@@ -1276,8 +1285,11 @@ func noteLine(pos Pos, text, raw string, directed, step2 bool) (Element, error) 
 	pieces := splitSegments(pos, raw)
 	switch word {
 	case "assume":
-		return assumeSyntax(pos, pieces), nil
+		return assumeSyntax(pos, pieces)
 	case "channel":
+		if err := pieces[0].refuseSemicolonAfter(-1, "channel type"); err != nil {
+			return nil, err
+		}
 		return channelSyntax(pos, rest), nil
 	case "sync":
 		return syncSyntax(pos, pieces, step2)
@@ -1287,9 +1299,13 @@ func noteLine(pos Pos, text, raw string, directed, step2 bool) (Element, error) 
 
 // assumeSyntax reads an assume, "assume <text>", a later segment "<text>"
 // each, written at pos as pieces.
-func assumeSyntax(pos Pos, pieces []segmentPiece) *AssumeSyntax {
+func assumeSyntax(pos Pos, pieces []segmentPiece) (*AssumeSyntax, error) {
 	a := &AssumeSyntax{Pos: pos}
 	for i, piece := range pieces {
+		// An assume holds no second clause, as a start edge holds no guard.
+		if err := piece.refuseSemicolonAfter(-1, "assume"); err != nil {
+			return nil, err
+		}
 		at, text := piece.Pos, piece.Text()
 		if i == 0 {
 			rest := strings.TrimLeft(strings.TrimPrefix(piece.Raw, "assume"), " \t")
@@ -1297,7 +1313,7 @@ func assumeSyntax(pos Pos, pieces []segmentPiece) *AssumeSyntax {
 		}
 		a.Segments = append(a.Segments, TextSegmentSyntax{Pos: at, Text: strings.TrimSpace(text)})
 	}
-	return a
+	return a, nil
 }
 
 // channelSyntax reads what follows "channel ", written at pos.
@@ -1330,7 +1346,7 @@ func syncSyntax(pos Pos, pieces []segmentPiece, step2 bool) (*SyncSyntax, error)
 		}
 		s.Targets = append(s.Targets, SyncTargetSyntax{Map: tm[1], ID: tm[2], Event: tm[3]})
 	}
-	segments, err := guardSegments(pos, pieces, step2)
+	segments, err := guardSegments("sync", pos, pieces, step2)
 	if err != nil {
 		return nil, fmt.Errorf("sync %s: %w", m[1], err)
 	}
@@ -1348,7 +1364,7 @@ func constrainSyntax(pos Pos, pieces []segmentPiece, step2 bool) (*ConstrainSynt
 	if err != nil {
 		return nil, fmt.Errorf("line %d: constrain %s: %w", pos.Line, event, err)
 	}
-	segments, err := guardSegments(pos, pieces, step2)
+	segments, err := guardSegments("constrain", pos, pieces, step2)
 	if err != nil {
 		return nil, fmt.Errorf("constrain %s: %w", event, err)
 	}
@@ -1359,13 +1375,16 @@ func constrainSyntax(pos Pos, pieces []segmentPiece, step2 bool) (*ConstrainSynt
 // each a guard after a ";": the first segment is placed at its ";", or at
 // the end of its piece when it writes none, a later one at its separator.
 // None when the directive writes neither a guard nor a separator.
-func guardSegments(pos Pos, pieces []segmentPiece, step2 bool) ([]SegmentSyntax, error) {
+func guardSegments(kind string, pos Pos, pieces []segmentPiece, step2 bool) ([]SegmentSyntax, error) {
 	_, guard, at := pieces[0].cutSemicolon()
 	if at < 0 && len(pieces) == 1 {
 		return nil, nil
 	}
 	first := SegmentSyntax{Pos: pieces[0].posOf(len(strings.TrimRight(pieces[0].Raw, " \t")))}
 	if at >= 0 {
+		if err := pieces[0].refuseSemicolonAfter(at, kind+" guard"); err != nil {
+			return nil, err
+		}
 		first.Pos = pieces[0].posOf(at)
 		g, err := clauseAt(pieces[0].clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2)
 		if err != nil {
@@ -1378,6 +1397,9 @@ func guardSegments(pos Pos, pieces []segmentPiece, step2 bool) ([]SegmentSyntax,
 		head, guard, at := piece.cutSemicolon()
 		if at < 0 || strings.TrimSpace(head) != "" {
 			return nil, fmt.Errorf("line %d: expected ';' after the separator %s at col %d", pos.Line, segmentSeparator, piece.Pos.Col)
+		}
+		if err := piece.refuseSemicolonAfter(at, kind+" guard"); err != nil {
+			return nil, err
 		}
 		g, err := clauseAt(piece.clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2)
 		if err != nil {
@@ -1413,6 +1435,17 @@ func (s segmentPiece) posOf(offset int) Pos {
 func (s segmentPiece) clausePos(at int) Pos {
 	rest := s.Raw[at+1:]
 	return s.posOf(len(s.Raw) - len(strings.TrimLeft(rest, " \t")))
+}
+
+// refuseSemicolonAfter refuses a ";" in Raw after the offset at, in what,
+// as the grammar holds none there; at is -1 to refuse any.
+func (s segmentPiece) refuseSemicolonAfter(at int, what string) error {
+	next := scanRaw(s.Raw, at+1, func(i int) bool { return s.Raw[i] == ';' })
+	if next < 0 {
+		return nil
+	}
+	p := s.posOf(next)
+	return fmt.Errorf("unexpected ';' in %s at line %d, col %d", what, p.Line, p.Col)
 }
 
 // cutSemicolon cuts the text of s at its first ";" outside a block comment
