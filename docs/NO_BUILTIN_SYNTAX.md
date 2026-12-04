@@ -488,8 +488,9 @@ A new service, `rendering`, extends the evaluator protocol 3
 ```
 
 `markers` is optional: the version, one of the glue's `reads`, whose
-markers `lift` reads, the version the glue renders when absent. Only the
-rewrite mode of csdflint gives it (The language of a CSDF).
+markers `lift` reads, the version the glue renders when absent. The tools
+give the version the glue renders, and the rewrite mode of csdflint the
+version a diagram records (The language of a CSDF).
 
 `primed` says, per argument of the form, whether it is a value after the
 step, which the form alone does not say; the glue copies it into the ATOM

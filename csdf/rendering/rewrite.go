@@ -11,14 +11,14 @@ import (
 // builtins and ∃ as g's markers, its atoms as they read, printed; ok is
 // false, and f left as it is, when deprecated is false and the clause
 // holds no marker to render again (migrating) either. Its markers are
-// lifted by read, g or g reading an older marker version, in a diagram
-// recording the language recorded, nil for none.
+// lifted in the marker version version, in a diagram recording the
+// language recorded, nil for none.
 //
 // A marker g does not read back as what it spells, such as a ∃ whose body
 // holds an atom of another language, is an error: only a glue of that
 // language carries it.
-func RewriteClause(g, read Glue, f clause.And, role core.Role, recorded *core.Language, deprecated, migrating bool) (text string, ok bool, err error) {
-	f, held, err := liftClause(read, f, role, recorded)
+func RewriteClause(g Glue, version string, f clause.And, role core.Role, recorded *core.Language, deprecated, migrating bool) (text string, ok bool, err error) {
+	f, held, err := liftVersion(g, version, f, role, recorded != nil, recorded != nil)
 	if err != nil {
 		return "", false, err
 	}

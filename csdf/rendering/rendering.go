@@ -25,38 +25,15 @@ type Form = map[string]any
 
 // Glue is the rendering of a glue: the language and marker version it
 // renders, Render spelling a FORM as an atom whose arguments are primed as
-// primed says, and Lift reading an atom as the FORM its markers spell, ok
-// false when it holds none.
+// primed says, and Lift reading an atom as the FORM its markers spell in
+// the marker version version, one the glue reads, ok false when it holds
+// none. Every tool lifts the version the glue renders but the rewrite mode
+// of csdflint, which lifts the version a diagram records
+// (docs/NO_BUILTIN_SYNTAX.md, Migration and versioning).
 type Glue interface {
 	Language() core.Language
 	Render(form Form, role core.Role, primed []bool) (clause.AtomWire, error)
-	Lift(atom clause.AtomWire, role core.Role) (form Form, ok bool, err error)
-}
-
-// Reader is a Glue that lifts, besides the marker version it renders, an
-// older version it reads (docs/NO_BUILTIN_SYNTAX.md, Migration and
-// versioning): the rewrite mode of csdflint alone reads one.
-type Reader interface {
-	Glue
-	// Reading is the glue lifting the marker version version, which its
-	// Language names; its Current lifts what it renders.
-	Reading(version string) Older
-}
-
-// Older is a Glue lifting an older marker version than it renders, and
-// Current the glue lifting the version it renders.
-type Older interface {
-	Glue
-	Current() Glue
-}
-
-// current is the glue lifting what g renders: g, or its Current when g
-// lifts an older version.
-func current(g Glue) Glue {
-	if o, ok := g.(Older); ok {
-		return o.Current()
-	}
-	return g
+	Lift(atom clause.AtomWire, role core.Role, version string) (form Form, ok bool, err error)
 }
 
 // Equal says whether the forms a and b are the same JSON; a form that is
@@ -207,7 +184,13 @@ func lift(g Glue, f clause.And, role core.Role, recorded *core.Language, splits 
 	if err := Recorded(recorded, g); err != nil {
 		return clause.And{}, false, err
 	}
-	return (&lifter{glue: g, recorded: recorded != nil, splits: splits, avoid: freeNames(f)}).clause(f, role)
+	return liftVersion(g, g.Language().Version, f, role, recorded != nil, splits)
+}
+
+// liftVersion is lift of the markers of version, in a diagram that
+// records a language or none.
+func liftVersion(g Glue, version string, f clause.And, role core.Role, recorded, splits bool) (clause.And, bool, error) {
+	return (&lifter{glue: g, version: version, recorded: recorded, splits: splits, avoid: freeNames(f)}).clause(f, role)
 }
 
 // markClause is f, a clause of role, with every builtin and ∃ spelled as a
@@ -231,7 +214,10 @@ func fresh(avoid map[string]bool, hint string) clause.Free {
 // -- lift ---------------------------------------------------------------------
 
 type lifter struct {
-	glue     Glue
+	glue Glue
+	// version is the marker version lifted; a lifted marker's rendering
+	// is read back in the version the glue renders.
+	version  string
 	recorded bool
 	splits   bool
 	avoid    map[string]bool
@@ -283,7 +269,7 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 	if err != nil {
 		return nil, false, err
 	}
-	form, ok, err := l.glue.Lift(w, role)
+	form, ok, err := l.glue.Lift(w, role, l.version)
 	if err != nil {
 		return nil, false, err
 	}
@@ -304,7 +290,7 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 		return nil, false, fmt.Errorf("the atom %s: the %s glue cannot render what it lifts: %w", shown, lang.Name, err)
 	}
 	back.Primed = w.Primed
-	again, ok, err := current(l.glue).Lift(back, role)
+	again, ok, err := l.glue.Lift(back, role, lang.Version)
 	if err != nil {
 		return nil, false, fmt.Errorf("the atom %s: the %s glue cannot lift its own rendering %q: %w", shown, lang.Name, shownAtom(back), err)
 	}

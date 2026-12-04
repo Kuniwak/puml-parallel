@@ -36,7 +36,7 @@ func TestRewriteClauseSpellsOnlyAClauseToRewrite(t *testing.T) {
 			l := gomarkers.Glue{}.Language()
 
 			// Execute
-			got, ok, err := rendering.RewriteClause(gomarkers.Glue{}, gomarkers.Glue{}, f, core.RolePost, &l, tt.deprecated, tt.migrating)
+			got, ok, err := rendering.RewriteClause(gomarkers.Glue{}, gomarkers.Markers, f, core.RolePost, &l, tt.deprecated, tt.migrating)
 
 			// Assert
 			if err != nil {

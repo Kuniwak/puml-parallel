@@ -56,9 +56,9 @@ renders, and "reads": [VERSION, ...], those it lifts, and it answers:
 - {"op": "lift", "atom": ATOM, "role": "guard" | "post"} -> {"lifted":
   FORM} or {"lifted": null}: the constructs a marker, or a conjunction of
   markers and other atoms, spells; null for any other atom. The request
-  may add "markers": VERSION, one of reads, to lift the markers of that
-  version instead of the one the glue renders: csdflint -rewrite alone
-  asks so, of a diagram recording an older version.
+  may add "markers": VERSION, one of reads, the version whose markers it
+  lifts, the one the glue renders when absent: the tools name the version
+  the glue renders, and csdflint -rewrite the version a diagram records.
 
 Another is optional, for a lint, which reads the atoms without values and so
 without walking any state (csdflint, given a glue):

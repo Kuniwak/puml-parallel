@@ -28,8 +28,9 @@ func (Glue) Render(form rendering.Form, _ core.Role, primed []bool) (clause.Atom
 	return clause.AtomWire{Text: text, Holes: holes, Primed: primed}, nil
 }
 
-// Lift is the form Lift reads of the source of atom.
-func (Glue) Lift(atom clause.AtomWire, _ core.Role) (rendering.Form, bool, error) {
+// Lift is the form Lift reads of the source of atom: the Go glue's markers
+// are spelled alike in every version it reads.
+func (Glue) Lift(atom clause.AtomWire, _ core.Role, _ string) (rendering.Form, bool, error) {
 	return Lift(Source(atom.Text, atom.Holes), atom.Primed)
 }
 
