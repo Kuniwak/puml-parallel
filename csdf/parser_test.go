@@ -198,29 +198,6 @@ done --> done : retry
 	}
 }
 
-func TestParseRejectsSemicolonInEndEdgeGuard(t *testing.T) {
-	// Setup
-	parser := newParser(`@startuml
-state "Done" as done
-[*] --> done
-done --> [*] : left ; right
-@enduml
-`)
-
-	// Execute
-	diagram, err := parser.parse()
-
-	// Assert
-	if err == nil {
-		t.Fatal("parseAccepting() error = nil, want semicolon rejection")
-	}
-	if diagram != nil {
-		t.Errorf("parseAccepting() diagram = %#v, want nil", diagram)
-	}
-
-	// Teardown: no resources to release.
-}
-
 func TestParseCommentsAndTypedStateVars(t *testing.T) {
 	// Setup
 	parser := newParser(`@startuml /' diagram comment '/ "Example /' name '/"
@@ -620,29 +597,6 @@ s0 --> s0 : retry ; ready /' never closed
 	}
 }
 
-func TestParseRejectsSemicolonInStateVarType(t *testing.T) {
-	// Setup
-	parser := newParser(`@startuml
-state "Initial" as s0
-s0: ready ; bool ; extra
-[*] --> s0
-@enduml
-`)
-
-	// Execute
-	diagram, err := parser.parse()
-
-	// Assert
-	if err == nil {
-		t.Fatal("parseAccepting() error = nil, want semicolon rejection")
-	}
-	if diagram != nil {
-		t.Errorf("parseAccepting() diagram = %#v, want nil", diagram)
-	}
-
-	// Teardown: no resources to release.
-}
-
 func TestParseDiagramName(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -767,7 +721,7 @@ func TestParseTakesNoQuotesOfAClauseLanguage(t *testing.T) {
 state "Initial" as s0
 state "Done" as s1
 [*] --> s0
-s0 --> s1 : go ; s == "a;b" ; t == "a\;b" \\; u
+s0 --> s1 : go ; s == "a;b" ∧ t == "a\;b"
 @enduml
 `)
 
@@ -778,7 +732,78 @@ s0 --> s1 : go ; s == "a;b" ; t == "a\;b" \\; u
 	if got, want := textOf(diagram.Edges[0].Guard), Predicate(`s == "a`); got != want {
 		t.Errorf("guard = %q, want %q", got, want)
 	}
-	if got, want := textOf(diagram.Edges[0].Post), Predicate(`b" ; t == "a\;b" \\; u`); got != want {
+	if got, want := textOf(diagram.Edges[0].Post), Predicate(`b" ∧ t == "a\;b"`); got != want {
 		t.Errorf("post = %q, want %q", got, want)
+	}
+}
+
+// The grammar (docs/SYNTAX.md) holds no ";" in a clause, an event's text, a
+// type or an assumption, but as the separator between an edge's event,
+// guard and post, and between a sync's or a constrain's head and guard.
+func TestParseRefusesASemicolonTheGrammarHasNot(t *testing.T) {
+	const s = "@startuml\nstate \"S\" as s\n"
+	const two = "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n"
+	tests := map[string]struct {
+		source, wantErr string
+	}{
+		"in an end edge's guard": {
+			source:  s + "[*] --> s\ns --> [*] : a ; b\n@enduml\n",
+			wantErr: "unexpected ';' in end edge guard at line 4, col 15",
+		},
+		"in a start edge's post": {
+			source:  s + "[*] --> s : a ; b\n@enduml\n",
+			wantErr: "unexpected ';' in start edge post at line 3, col 15",
+		},
+		"in a later segment of a start edge": {
+			source:  two + "[*] --> s : a \\n ; b\n@enduml\n",
+			wantErr: "unexpected ';' in start edge post at line 4, col 18",
+		},
+		"in an edge's post": {
+			source:  s + "[*] --> s\ns --> s : e ; g ; p ; q\n@enduml\n",
+			wantErr: "unexpected ';' in edge post at line 4, col 21",
+		},
+		"in a sync's guard": {
+			source:  s + "note as n\n  sync e : m(i) ; g ; h\nend note\n@enduml\n",
+			wantErr: "unexpected ';' in sync guard at line 4, col 21",
+		},
+		"in a constrain's guard": {
+			source:  s + "note as n\n  constrain e ; g ; h\nend note\n@enduml\n",
+			wantErr: "unexpected ';' in constrain guard at line 4, col 19",
+		},
+		"in a later segment of a constrain": {
+			source:  two + "note as n\n  constrain e ; g \\n ; h ; i\nend note\n@enduml\n",
+			wantErr: "unexpected ';' in constrain guard at line 5, col 26",
+		},
+		"in an assume": {
+			source:  s + "note as n\n  assume a ; b\nend note\n@enduml\n",
+			wantErr: "unexpected ';' in assume at line 4, col 12",
+		},
+		"in a later segment of an assume": {
+			source:  two + "note as n\n  assume a \\n ; b\nend note\n@enduml\n",
+			wantErr: "unexpected ';' in assume at line 5, col 15",
+		},
+		"in a channel's field type": {
+			source:  s + "note as n\n  channel c : a ; b\nend note\n@enduml\n",
+			wantErr: "unexpected ';' in channel type at line 4, col 17",
+		},
+		"in a state variable's type": {
+			source:  s + "s : x ; T ; U\n[*] --> s\n@enduml\n",
+			wantErr: "unexpected ';' in variable type at line 3",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup: the source is the whole input.
+
+			// Execute
+			_, err := ParseRepresentations("", tt.source)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("got %v, want an error containing %q", err, tt.wantErr)
+			}
+
+			// Teardown: no resources to release.
+		})
 	}
 }

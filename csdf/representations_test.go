@@ -466,39 +466,3 @@ func TestCheckOneRepresentationRefusesANoteDirectiveOfSegments(t *testing.T) {
 		t.Errorf("got %v, want a refusal of the segments", err)
 	}
 }
-
-// A start edge and an assume hold no guard, so a ";" in them is refused, as
-// in an end edge, which holds no post.
-func TestParseRefusesASemicolonWhereNoSecondClauseIs(t *testing.T) {
-	tests := map[string]struct {
-		source, wantErr string
-	}{
-		"in a start edge": {
-			source:  "@startuml\nstate \"S\" as s\n[*] --> s : a ; b\n@enduml\n",
-			wantErr: "unexpected ';' in start edge post at line 3",
-		},
-		"in a later segment of a start edge": {
-			source:  twoRepresentations + "[*] --> s : a \\n ; b\n@enduml\n",
-			wantErr: "unexpected ';' in start edge post at line 4",
-		},
-		"in an assume": {
-			source:  "@startuml\nnote as n\n  assume a ; b\nend note\n@enduml\n",
-			wantErr: "unexpected ';' in assume at line 3",
-		},
-		"in a later segment of an assume": {
-			source:  twoRepresentations + "note as n\n  assume a \\n ; b\nend note\n@enduml\n",
-			wantErr: "unexpected ';' in assume at line 5",
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			_, err := ParseRepresentations("", tt.source)
-
-			// Assert
-			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
-				t.Errorf("got %v, want an error containing %q", err, tt.wantErr)
-			}
-		})
-	}
-}
