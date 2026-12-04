@@ -862,10 +862,10 @@ the behaviour it prepares:
    csdflint skipping a disabled rule, then refusing an unknown rule name.
 10. Display: one line per top-level conjunct, csdfreplweb's page reading
     the lifted conjunct list instead of splitting the printed clause on
-    ` ∧ ` (tools/replweb/assets/clauses.js), a split that cuts an ∃ whose
-    body holds ` ∧ ` (`@exists(v : Int) ($x' = v ∧ v > 0) ∧ $y' = 1`
-    shows as three rows); the brackets' glyphs in csdfdecorate; an
-    unreadable post shown as such.
+    ` ∧ ` (tools/replweb/assets/clauses.js), so that a clause lifted to two
+    conjuncts, an `exists` whose body is an `and` and an atom, shows as two
+    rows, written in a glue's own spelling; the brackets' glyphs in
+    csdfdecorate; an unreadable post shown as such.
 11. The `any` construct in every glue and in the tree; csdfbmc and the Go
     walk refusing it over a type they cannot enumerate.
 12. `csdflint -rewrite` writing `and`, `index`, `field` and `any`
