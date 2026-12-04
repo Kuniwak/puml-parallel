@@ -268,6 +268,26 @@ checks data asks no glue for checks.
 The obligation tools read `types` to define a type of the skeleton from
 its values, and nothing else of the data.
 
+### Boundaries
+
+A glue may answer the optional request `boundaries`, declared in its
+hello's `supports`, for test selection by the on-off point method:
+
+```
+{"op": "boundaries", "role": ROLE, "atom": ATOM}
+-> {"points": [{"on": [VALUE, ...], "off": [VALUE, ...]}, ...] | null}
+```
+
+`points` gives, for the atom, values of its holes on its boundary (`on`)
+and just off it (`off`), each a valuation of the atom's holes in order:
+for `x == c`, `c` and one value other than `c`; for `x < c`, the values on
+either side of `c`; for a truth, the other truth; for an enumeration, only
+the literals the diagram writes. A glue draws no value from a type's
+domain, and answers `null` for an atom whose boundary it cannot tell, such
+as one calling a function of DEFS. Which atoms of a conjunction or an
+alternative to make false (MC/DC) is the tool's choice, not the glue's:
+it does not depend on the language.
+
 ### Web forms
 
 Whether a glue has a web form depends on whether its language runs in a
