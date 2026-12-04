@@ -80,6 +80,12 @@ end note
 				"../../../examples/valid/user.puml", "../../../examples/valid/vending_machine.puml"},
 			want: tools.Untitled(recorded(t, "../../../examples/compose/user_vending_machine.puml")),
 		},
+		{
+			name: "the MCP client and server, as examples/compose records them",
+			args: []string{"-evaluator-module", "csdfbmc.nl_glue en", "-sync", "start;initializeReq;initializeRes;initialized;toolsListReq;toolsListRes;toolsCallReq;toolsCallRes",
+				"../../../examples/valid/client.puml", "../../../examples/valid/server.puml"},
+			want: tools.Untitled(recorded(t, "../../../examples/compose/client_server.puml")),
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -1,0 +1,61 @@
+@startuml auto-generated-by: csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'start;initializeReq;initializeRes;initialized;toolsListReq;toolsListRes;toolsCallReq;toolsCallRes' examples/valid/client.puml examples/valid/server.puml
+' CSDF-LANGUAGE en 2
+state "(clientNotStarted, serverNotRunning)" as c0_s0
+c0_s0 : tools ; ToolSet
+c0_s0 : providedTools ; ToolSet
+state "(clientStarted, serverStarted)" as c1_s1
+c1_s1 : tools ; ToolSet
+c1_s1 : providedTools ; ToolSet
+c1_s1 : state ; ServerState
+state "(clientInitializing, serverInitializing)" as c2_s2
+c2_s2 : tools ; ToolSet
+c2_s2 : providedTools ; ToolSet
+c2_s2 : state ; ServerState
+state "(clientInitialized, serverAwaitingInitialized)" as c3_s3
+c3_s3 : tools ; ToolSet
+c3_s3 : providedTools ; ToolSet
+c3_s3 : state ; ServerState
+state "(clientOperational, serverReady)" as c4_s4
+c4_s4 : tools ; ToolSet
+c4_s4 : providedTools ; ToolSet
+c4_s4 : state ; ServerState
+state "(clientReady, serverReady)" as c5_s4
+c5_s4 : tools ; ToolSet
+c5_s4 : providedTools ; ToolSet
+c5_s4 : state ; ServerState
+state "(clientProcessing, serverReady)" as c6_s4
+c6_s4 : tools ; ToolSet
+c6_s4 : providedTools ; ToolSet
+c6_s4 : state ; ServerState
+state "(clientCallingTool, serverRunningTool)" as c7_s6
+c7_s6 : tools ; ToolSet
+c7_s6 : providedTools ; ToolSet
+c7_s6 : state ; ServerState
+state "(clientListingTools, serverListingTools)" as c8_s5
+c8_s5 : tools ; ToolSet
+c8_s5 : providedTools ; ToolSet
+c8_s5 : state ; ServerState
+[*] --> c0_s0 : [|$tools' is empty|] and [|$providedTools' is the set of tools this MCP server provides|]
+c0_s0 --> c1_s1 : start ; ; [|$tools' is $tools|] and [|$providedTools' is $providedTools, and $state' is the initial state|]
+c1_s1 --> c2_s2 : initializeReq ; ; [|$tools' is $tools|] and [|$providedTools' is $providedTools, and $state' is $state|]
+c2_s2 --> c3_s3 : initializeRes ; ; [|$tools' is $tools|] and [|$providedTools' is $providedTools, and $state' is $state|]
+c3_s3 --> c4_s4 : initialized ; ; [|$tools' is $tools|] and [|$providedTools' is $providedTools, and $state' is $state|]
+c4_s4 --> c8_s5 : toolsListReq ; ; [|$tools' is $tools|] and [|$providedTools' is $providedTools, and $state' is $state|]
+c5_s4 --> c6_s4 : userInput ; ; [|$tools' is $tools|] and {|$providedTools' equals $providedTools|} and {|$state' equals $state|}
+c6_s4 --> c5_s4 : returnText ; ; [|$tools' is $tools|] and {|$providedTools' equals $providedTools|} and {|$state' equals $state|}
+c6_s4 --> c7_s6 : toolsCallReq?tool ; [|$tools contains $tool|] and [|$providedTools contains $tool|] ; [|$tools' is $tools|] and [|$providedTools' is $providedTools, and $state' is $state|]
+c7_s6 --> c6_s4 : toolsCallRes?tool?result ; $result is what $tool returns on $state ; [|$tools' is $tools|] and [|$providedTools' is $providedTools, and $state' is $state, perhaps changed by $tool|]
+c8_s5 --> c5_s4 : toolsListRes?ts ; $ts is $providedTools ; [|$tools' is $ts|] and [|$providedTools' is $providedTools, and $state' is $state|]
+note as channels
+  channel initializeReq
+  channel initializeRes
+  channel initialized
+  channel returnText
+  channel start
+  channel toolsCallReq : Tool
+  channel toolsCallRes : Tool.Result
+  channel toolsListReq
+  channel toolsListRes : ToolSet
+  channel userInput
+end note
+@enduml
