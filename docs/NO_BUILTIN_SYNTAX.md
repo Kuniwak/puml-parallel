@@ -201,6 +201,23 @@ next-state terms:
 `field` or another `index` included. `field` is a TERM, the field NAME of
 a TERM (a record, or an entry an `index` gives), so promotion's `m[r.k]`
 is `index(m, field(r, k))` and `m[k].f` is `field(index(m, k), f)`.
+`index` and `field` are TERM constructs: a glue spells them where a TERM
+stands, never as a conjunct. Their spellings are
+
+| Glue | `index` | `field` |
+|---|---|---|
+| Go | `csdfbuiltin.Index(TERM, TERM)` | `csdfbuiltin.Field(TERM, "NAME")` |
+| Python | `csdfbuiltin.index(TERM, TERM)` | `csdfbuiltin.field(TERM, "NAME")` |
+| Isabelle, Lean | `csdf_index TERM TERM` | `csdf_field TERM NAME` |
+| ja | `{0} の {1} 番目` | `{0}の<\|{1}\|>` |
+| en | `entry {1} of {0}` | `<\|{1}\|> of {0}` |
+
+where `{0}` is the map or the TERM of, and `{1}` the key or the NAME. A
+TERM argument may itself be an `index` or a `field`, read by recursion
+into the template, so `m[k].f` is `$m の $k 番目の<|f|>` and
+`<|f|> of entry $k of $m`. A proof glue writes a nested TERM in
+parentheses, as it writes any argument that is an application.
+
 `subst` is a syntactic abbreviation and adds no meaning:
 `subst(F, [(h₁, t₁), …])` is F with every hole hᵢ replaced by tᵢ
 simultaneously. A hole there is the hole's index together with its prime
