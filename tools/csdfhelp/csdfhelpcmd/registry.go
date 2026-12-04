@@ -3,6 +3,7 @@ package csdfhelpcmd
 import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcoverselect/csdfcoverselectcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdecorate/csdfdecoratecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfevents/csdfeventscmd"
@@ -127,6 +128,11 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdftranstable",
 			Summary: "Writes the state transition table of a Composable State Diagram as TSV, showing where each event is refused.",
 			Run:     tools.NewCommandFunc(csdftranstablecmd.NewParseOptionsFunc(), csdftranstablecmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdfcoverselect",
+			Summary: "Selects, within a budget, the candidates covering the most weight of the coverage items CSDF-COVER lists, greedily.",
+			Run:     tools.NewCommandFunc(csdfcoverselectcmd.NewParseOptionsFunc(), csdfcoverselectcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfrefinement",
