@@ -112,3 +112,20 @@ func gain(items, covered map[Key]bool, weights Weights, own map[Key]float64) flo
 	}
 	return g
 }
+
+// UnusedCriteria names, in order, the criteria weights gives a weight but no
+// row has.
+func UnusedCriteria(weights Weights, rows []Row) []string {
+	seen := map[string]bool{}
+	for _, r := range rows {
+		seen[r.Criterion] = true
+	}
+	var out []string
+	for c := range weights {
+		if !seen[c] {
+			out = append(out, c)
+		}
+	}
+	sort.Strings(out)
+	return out
+}

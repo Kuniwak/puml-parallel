@@ -72,3 +72,40 @@ func eachLine(r io.Reader, f func(int, wireRow) error) error {
 	}
 	return sc.Err()
 }
+
+// ReadWeights reads a JSON object of criterion to the weight of its items.
+func ReadWeights(r io.Reader) (Weights, error) {
+	w := Weights{}
+	if err := json.NewDecoder(r).Decode(&w); err != nil {
+		return nil, fmt.Errorf("cover.ReadWeights: %w", err)
+	}
+	return w, nil
+}
+
+type wireKey struct {
+	Criterion string `json:"criterion"`
+	Item      string `json:"item"`
+}
+
+type wireChoice struct {
+	Rank      int       `json:"rank"`
+	Candidate string    `json:"candidate"`
+	Gain      float64   `json:"gain"`
+	New       []wireKey `json:"new"`
+}
+
+// WriteJSONL writes each choice as a JSON line of its rank, candidate, gain
+// and the items it covered first.
+func WriteJSONL(w io.Writer, chosen []Choice) error {
+	enc := json.NewEncoder(w)
+	for i, c := range chosen {
+		wc := wireChoice{Rank: i + 1, Candidate: c.Candidate, Gain: c.Gain, New: []wireKey{}}
+		for _, k := range c.New {
+			wc.New = append(wc.New, wireKey(k))
+		}
+		if err := enc.Encode(wc); err != nil {
+			return fmt.Errorf("cover.WriteJSONL: %w", err)
+		}
+	}
+	return nil
+}

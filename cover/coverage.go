@@ -10,18 +10,19 @@ type Ratio struct {
 }
 
 // Coverage counts, per criterion in name order, the items the choices
-// covered against the universe; an item covered but not in the universe is
-// counted in it.
-func Coverage(universe []Key, chosen []Choice) []Ratio {
+// covered out of the universe: the items given and the items of the rows.
+func Coverage(universe []Key, rows []Row, chosen []Choice) []Ratio {
 	all := map[Key]bool{}
 	for _, k := range universe {
 		all[k] = true
+	}
+	for _, r := range rows {
+		all[Key{r.Criterion, r.Item}] = true
 	}
 	covered := map[Key]bool{}
 	for _, c := range chosen {
 		for _, k := range c.New {
 			covered[k] = true
-			all[k] = true
 		}
 	}
 	by := map[string]*Ratio{}

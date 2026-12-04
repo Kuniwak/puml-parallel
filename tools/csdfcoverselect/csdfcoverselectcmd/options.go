@@ -2,7 +2,6 @@ package csdfcoverselectcmd
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -109,11 +108,12 @@ Examples:
 			}
 		}
 		if *weights != "" {
-			raw, err := os.ReadFile(*weights)
+			f, err := os.Open(*weights)
 			if err != nil {
 				return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -weights: %w", err)
 			}
-			if err := json.Unmarshal(raw, &opts.Weights); err != nil {
+			defer f.Close()
+			if opts.Weights, err = cover.ReadWeights(f); err != nil {
 				return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -weights %s: %w", *weights, err)
 			}
 		}
