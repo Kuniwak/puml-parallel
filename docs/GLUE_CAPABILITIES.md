@@ -174,7 +174,9 @@ code, and the walk reads them from there, with no request at run time.
 The answer depends only on the atom's text and role, so it is part of the
 generated files and joins the key of the compile cache with them. The
 compiled checker tests each lift when it starts (Checking a lift), with the
-samples of the compiled checks module's TYPES.
+samples of the compiled checks module's TYPES. From the major release the
+Go glue is the command csdfglue-go, which answers these requests over the
+protocol, compiling and caching on its own (docs/GLUE_COMMANDS.md).
 
 
 Rendering constructs
@@ -294,7 +296,10 @@ name to its TEXT, `$_i` in it standing for the argument i; it answers
 `null` for a name the module does not map, and for every function and type
 without DEFINITIONS. It does not check a text is a term of PROVER's
 language: the prover does when it reads the skeleton. The obligation tools
-run it as `-prover-module "csdfbmc.prover_glue isabelle defs.py"`.
+run it as `-prover-module "csdfbmc.prover_glue isabelle defs.py"`. From
+the major release it is the commands csdfglue-isabelle and csdfglue-lean,
+given by `-prover`, and the definitions are written in the prover's own
+theory or module (docs/GLUE_COMMANDS.md).
 
 ### Differential test
 
