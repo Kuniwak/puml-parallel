@@ -268,7 +268,7 @@ func TestNewParseOptionsFuncTakesTheGoGlue(t *testing.T) {
 		"the definitions, the checks module and the environment": {
 			args:        []string{"-go-defs", "defs", "-go-module", "module", "-env", "f=true", "d.puml"},
 			wantChecker: bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}},
-			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Cache: csdfbmc.GoCache(func(string) string { return "" })},
+			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Cache: defaultGoCache(t)},
 		},
 		"the cache": {
 			args:        []string{"-go-cache", "/c", "-go-defs", "defs", "-go-module", "module", "d.puml"},
@@ -278,7 +278,7 @@ func TestNewParseOptionsFuncTakesTheGoGlue(t *testing.T) {
 		"the go command": {
 			args:        []string{"-go", "/opt/go/bin/go", "-go-defs", "defs", "-go-module", "module", "d.puml"},
 			wantChecker: bmc.Checker{GoModule: "module"},
-			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Go: "/opt/go/bin/go", Cache: csdfbmc.GoCache(func(string) string { return "" })},
+			wantGlue:    &GoGlueOptions{Defs: "defs", Module: "module", Go: "/opt/go/bin/go", Cache: defaultGoCache(t)},
 		},
 		"the definitions alone":     {args: []string{"-go-defs", "defs", "d.puml"}, wantErr: true},
 		"the checks module alone":   {args: []string{"-go-module", "module", "d.puml"}, wantErr: true},
@@ -315,4 +315,14 @@ func TestNewParseOptionsFuncTakesTheGoGlue(t *testing.T) {
 			}
 		})
 	}
+}
+
+// defaultGoCache is the cache of the Go glue when -go-cache is not given.
+func defaultGoCache(t *testing.T) string {
+	t.Helper()
+	cache, err := csdfbmc.GoCache(func(string) string { return "" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cache
 }

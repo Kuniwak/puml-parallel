@@ -58,21 +58,26 @@ func (e *CommandNotFoundError) Error() string {
 func (e *CommandNotFoundError) Unwrap() error { return e.Err }
 
 // CacheRoot is where the sources are unpacked (Materialize): $variable,
-// else the user cache directory, else a temporary directory.
-func CacheRoot(env func(string) string, variable string) string {
+// else the user cache directory; with neither, an error.
+func CacheRoot(env func(string) string, variable string) (string, error) {
 	if root := env(variable); root != "" {
-		return root
+		return root, nil
 	}
-	if root, err := os.UserCacheDir(); err == nil {
-		return root
+	root, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("no directory to cache in (%v); name one with $%s", err, variable)
 	}
-	return os.TempDir()
+	return root, nil
 }
 
 // GoCache is where the Go glue is kept built (compile.Builder.Cache), by
 // csdfbmc go and csdfreplweb alike: csdfbmc-go under CacheRoot.
-func GoCache(env func(string) string) string {
-	return filepath.Join(CacheRoot(env, "CSDFBMC_CACHE"), "csdfbmc-go")
+func GoCache(env func(string) string) (string, error) {
+	root, err := CacheRoot(env, "CSDFBMC_CACHE")
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(root, "csdfbmc-go"), nil
 }
 
 // ModuleCommand is the command running module of the package, unpacked

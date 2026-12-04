@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
@@ -106,10 +107,26 @@ func TestGoCacheIsCsdfbmcGoUnderTheCacheRoot(t *testing.T) {
 	env := func(k string) string { return map[string]string{"CSDFBMC_CACHE": "/c"}[k] }
 
 	// Execute
-	got := csdfbmc.GoCache(env)
+	got, err := csdfbmc.GoCache(env)
 
 	// Assert
-	if got != filepath.Join("/c", "csdfbmc-go") {
+	if err != nil || got != filepath.Join("/c", "csdfbmc-go") {
 		t.Errorf("GoCache() = %q, want /c/csdfbmc-go", got)
+	}
+}
+
+func TestCacheRootWithoutTheVariableOrAUserCacheDirectoryIsAnError(t *testing.T) {
+	// Setup
+	t.Setenv("HOME", "")
+	t.Setenv("XDG_CACHE_HOME", "")
+	t.Setenv("LocalAppData", "")
+	env := func(string) string { return "" }
+
+	// Execute
+	_, err := csdfbmc.CacheRoot(env, "CSDF_CACHE")
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "$CSDF_CACHE") {
+		t.Errorf("err = %v, want an error naming $CSDF_CACHE", err)
 	}
 }

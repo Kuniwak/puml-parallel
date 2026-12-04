@@ -42,7 +42,11 @@ func StartGlue(g GlueCommand, env func(string) string, stderr io.Writer) (*glue.
 	if err != nil {
 		return nil, fmt.Errorf("-evaluator-module: %w", err)
 	}
-	cmd, err := ModuleCommand(python, CacheRoot(env, "CSDFBMC_CACHE"), ModuleServe, words...)
+	root, err := CacheRoot(env, "CSDFBMC_CACHE")
+	if err != nil {
+		return nil, fmt.Errorf("-evaluator-module: %w", err)
+	}
+	cmd, err := ModuleCommand(python, root, ModuleServe, words...)
 	if err != nil {
 		return nil, fmt.Errorf("-evaluator-module: %w", err)
 	}

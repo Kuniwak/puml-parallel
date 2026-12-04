@@ -51,11 +51,18 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 	fs := flag.NewFlagSet("csdfirbmc go", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&o.goCmd, "go", "", "")
-	fs.StringVar(&o.cache, "cache", csdfbmc.GoCache(env), "")
+	fs.StringVar(&o.cache, "cache", "", "")
 	fs.StringVar(&o.source, "source", "", "")
 	if err := fs.Parse(args); err != nil {
 		fmt.Fprint(stderr, goUsage)
 		return nil, err
+	}
+	if o.cache == "" {
+		cache, err := csdfbmc.GoCache(env)
+		if err != nil {
+			return nil, err
+		}
+		o.cache = cache
 	}
 	args = fs.Args()
 	if len(args) > 0 && args[0] == "next" {

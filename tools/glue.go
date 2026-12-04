@@ -35,7 +35,11 @@ func StartGlue(o GlueOptions, inout *cli.ProcInout) (*glue.Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
 	}
-	cmd, err := csdfbmc.ModuleCommand(python, csdfbmc.CacheRoot(inout.Env, "CSDFBMC_CACHE"), csdfbmc.ModuleServe, words...)
+	root, err := csdfbmc.CacheRoot(inout.Env, "CSDFBMC_CACHE")
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
+	}
+	cmd, err := csdfbmc.ModuleCommand(python, root, csdfbmc.ModuleServe, words...)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
 	}

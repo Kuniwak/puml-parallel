@@ -37,7 +37,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				module, args = sub, args[1:]
 			}
 		}
-		cmd, err := csdfbmc.ModuleCommand(python, csdfbmc.CacheRoot(inout.Env, "CSDFBMC_CACHE"), module, args...)
+		root, err := csdfbmc.CacheRoot(inout.Env, "CSDFBMC_CACHE")
+		if err != nil {
+			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+		}
+		cmd, err := csdfbmc.ModuleCommand(python, root, module, args...)
 		if err != nil {
 			return fmt.Errorf("csdfirbmccmd.NewMainFunc: %w", err)
 		}
