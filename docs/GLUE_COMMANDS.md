@@ -45,11 +45,6 @@ Decision
 
 ### Naming a glue
 
-A tDecision
---------
-
-### Naming a glue
-
 A tool names a glue in exactly two ways:
 
 - `-evaluator CMD`: a glue a tool renders and lifts the constructs
