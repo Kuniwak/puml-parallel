@@ -43,10 +43,10 @@ type Choice struct {
 
 // Select picks candidates one at a time, each covering the most weight not
 // yet covered, ties broken by the candidate's name, until no candidate adds
-// weight or budget candidates are picked; a budget of 0 is no limit.
+// weight or limit candidates are picked.
 //
 // Rows giving one item different weights are an error.
-func Select(rows []Row, weights Weights, budget int) ([]Choice, error) {
+func Select(rows []Row, weights Weights, limit int) ([]Choice, error) {
 	items := map[string]map[Key]bool{}
 	own := map[Key]float64{}
 	for _, r := range rows {
@@ -70,7 +70,7 @@ func Select(rows []Row, weights Weights, budget int) ([]Choice, error) {
 
 	covered := map[Key]bool{}
 	var chosen []Choice
-	for budget == 0 || len(chosen) < budget {
+	for len(chosen) < limit {
 		best, bestGain := "", 0.0
 		for _, n := range names {
 			if g := gain(items[n], covered, weights, own); g > bestGain {

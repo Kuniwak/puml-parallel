@@ -1,6 +1,7 @@
 package cover
 
 import (
+	"math"
 	"reflect"
 	"testing"
 )
@@ -12,7 +13,7 @@ func TestSelectShouldPickTheCandidateCoveringTheMostWeightFirst(t *testing.T) {
 		{Candidate: "b", Criterion: "edge", Item: "e2"},
 	}
 
-	got, err := Select(rows, Weights{}, 0)
+	got, err := Select(rows, Weights{}, math.MaxInt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +48,7 @@ func TestSelectShouldStopWhenNoCandidateAddsWeight(t *testing.T) {
 		{Candidate: "b", Criterion: "edge", Item: "e1"},
 	}
 
-	got, err := Select(rows, Weights{}, 0)
+	got, err := Select(rows, Weights{}, math.MaxInt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +64,7 @@ func TestSelectShouldBreakTiesByTheCandidateName(t *testing.T) {
 		{Candidate: "a", Criterion: "edge", Item: "e2"},
 	}
 
-	got, err := Select(rows, Weights{}, 0)
+	got, err := Select(rows, Weights{}, math.MaxInt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +116,7 @@ func TestSelectShouldRefuseOneItemGivenTwoWeights(t *testing.T) {
 		{Candidate: "b", Criterion: "edge", Item: "e1", Weight: &w2},
 	}
 
-	if _, err := Select(rows, Weights{}, 0); err == nil {
+	if _, err := Select(rows, Weights{}, math.MaxInt); err == nil {
 		t.Error("got no error, want one")
 	}
 }

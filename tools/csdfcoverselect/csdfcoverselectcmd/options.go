@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"math"
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -17,8 +18,9 @@ type Options struct {
 	Rows     []cover.Row
 	Universe []cover.Key
 	Weights  cover.Weights
-	Budget   int
-	JSON     bool
+	// Limit is the most candidates to choose.
+	Limit int
+	JSON  bool
 }
 
 // CommonOptions returns the parsed common options.
@@ -87,6 +89,11 @@ Examples:
 			return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -budget %d is negative", *budget)
 		}
 
+		limit := *budget
+		if limit == 0 {
+			limit = math.MaxInt
+		}
+
 		_, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: %w", err)
@@ -96,7 +103,7 @@ Examples:
 			return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: %w", err)
 		}
 
-		opts := &Options{Common: commonOpts, Rows: rows, Weights: cover.Weights{}, Budget: *budget, JSON: *asJSON}
+		opts := &Options{Common: commonOpts, Rows: rows, Weights: cover.Weights{}, Limit: limit, JSON: *asJSON}
 		if *universe != "" {
 			f, err := os.Open(*universe)
 			if err != nil {

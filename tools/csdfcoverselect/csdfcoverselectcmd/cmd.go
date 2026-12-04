@@ -21,7 +21,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		for _, c := range cover.UnusedCriteria(opts.Weights, opts.Rows) {
 			fmt.Fprintf(inout.Stderr, "warning: -weights names %q, which no row has\n", c)
 		}
-		chosen, err := cover.Select(opts.Rows, opts.Weights, opts.Budget)
+		chosen, err := cover.Select(opts.Rows, opts.Weights, opts.Limit)
 		if err != nil {
 			return fmt.Errorf("csdfcoverselectcmd.NewMainFunc: %w", err)
 		}
