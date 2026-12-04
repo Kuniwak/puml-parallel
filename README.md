@@ -723,14 +723,20 @@ declared. The glue has to provide `proof` and read the target's language, or the
 refuses to start with exit status 2. The reference proof glue,
 `-prover-module "csdfbmc.prover_glue isabelle defs.py"` (or `lean`), defines each atom by its
 text, written in the prover's language, and each function and type by the `DEFINITIONS`
-dict of the Python module `defs.py`, `$_i` standing for argument i. From the major
-release the proof glues are the commands `csdfglue-isabelle` and `csdfglue-lean`, given by
-`-prover`, with the definitions written as theory text in the prover's own language,
-put at the head of the skeleton, and
-`-prover-module` and `-python` are removed ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)):
+dict of the Python module `defs.py`, `$_i` standing for argument i. Until the major
+release:
 
 ```
 $ csdflivelockfree -target isabelle -prover-module "csdfbmc.prover_glue isabelle defs.py" a.puml
+```
+
+From the major release the proof glues are the commands `csdfglue-isabelle` and
+`csdfglue-lean`, given by `-prover`, with the definitions written as theory text in the
+prover's own language, put after the skeleton's value type and builtins, and
+`-prover-module` and `-python` are removed ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)):
+
+```
+$ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
 ```
 
 The clauses are spelled, not left opaque. Every value is of one datatype `val`/`Val`, and

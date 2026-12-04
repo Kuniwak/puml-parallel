@@ -63,11 +63,12 @@ without a shell. Each option may be given more than once. A tool starts
 every glue given and reads the `language` of its hello; it uses, for a
 diagram, the glue whose language is the diagram's `CSDF-LANGUAGE`, and
 for a prose version, the glue of that version's language. Two glues of
-one language, or a language a run needs with no glue of it, are refused
-with exit 2, naming the language. `-prover` chooses the same way, by the
-language of the target (`-target isabelle` uses the proof glue whose
-language is `isabelle`); a run of one target needs one, and the others
-given are unused.
+one language among all those given to one option, needed by the run or
+not, or a language a run needs with no glue of it, are refused with exit
+2, naming the language; a glue of a language the run does not need is
+started, its hello checked, and not asked anything else. `-prover`
+chooses the same way, by the language of the target (`-target isabelle`
+uses the proof glue whose language is `isabelle`).
 
 No tool takes `-prose-evaluator`, `-prose-evaluator-module`,
 `-evaluator-go`, `-evaluator-module`, `-prover-module`, `-python`,
@@ -149,7 +150,7 @@ no tool reads or generates it:
 |---|---|---|
 | csdfglue-python | one or more `.py` files, such as `defs.py` | executed, in order, into the namespace the atoms are evaluated in |
 | csdfglue-go | one or more `.go` files of package `defs` (files, not a directory) | compiled with the functions generated of the atoms |
-| csdfglue-isabelle | theory text with no header, such as `defs.thy` | returned by `prelude`, which the tool puts at the head of the skeleton's body |
+| csdfglue-isabelle | theory text with no header, such as `defs.thy` | returned by `prelude`, which the tool puts after the skeleton's value type and builtins |
 | csdfglue-lean | Lean text with no `import`, such as `defs.lean` | the same |
 | csdfglue-ja, csdfglue-en | none; a DEFS is refused | |
 
@@ -176,9 +177,11 @@ A proof glue answers two requests of definitions:
 ```
 
 `prelude` answers DEFS verbatim, the empty text without DEFS. The tool
-puts it, unread, at the head of the skeleton's body, after the header
-(`theory ... imports ... begin`, Lean's `import`s), so the prover reads
-it where the skeleton is read and reports its errors.
+puts it, unread, after the header (`theory ... imports ... begin`, Lean's
+`import`s) and after the value type and the builtins (`val`, `Val` and
+the definitions of csdf/obligationir's ValPrelude), and before the first
+`csdf_` declaration, so DEFS may use the value type and the builtins, and
+the prover reads it where the skeleton is read and reports its errors.
 
 `define` is as today: for an atom, its text, and for a function of the
 environment, the text of its call (`Waste($_0)`), each hole replaced by a
@@ -188,7 +191,9 @@ the user's; a name of the skeleton is the tool's, under the prefix
 `csdf_` (`csdf_atom_`, `csdf_fn_`, `csdf_type_`, `csdf_state_`,
 `csdf_field_`, `csdf_v_`, and the `csdf_*` predicates), Mangled after it
 (csdf/obligationir, spell.go), and DEFS defines no name beginning
-`csdf_`; so the two never meet. A function or type `define` leaves
+`csdf_`. The value type and the builtins keep their names (`val`, `Val`,
+and the others ValPrelude defines): they are reserved, DEFS uses them
+and defines none of them. So the two never meet. A function or type `define` leaves
 undefined stays declared under its `TODO(csdf)` marker.
 
 The skeleton imports no theory of the user's, and the glue resolves no
@@ -297,6 +302,9 @@ lift) but not the page.
   `--pyodide URL` or `CSDF_PYODIDE`.
 - csdfglue-go provides `web` by its atoms and DEFS built with
   `GOOS=js GOARCH=wasm` (docs/GO_GLUE.md, WebAssembly).
+
+The module `web` returns carries the DEFS the glue was started with; a
+page built from it keeps them until it is built again.
 
 **The HTTP bridge.** `csdfglue-http` is a command of its own wrapping any
 glue command:

@@ -299,8 +299,8 @@ language: the prover does when it reads the skeleton. The obligation tools
 run it as `-prover-module "csdfbmc.prover_glue isabelle defs.py"`. From
 the major release it is the commands csdfglue-isabelle and csdfglue-lean,
 given by `-prover`; the definitions are theory text in the prover's own
-language that the glue returns by `prelude` for the tool to put at the
-head of the skeleton, and `define` answers a function by the text of its
+language that the glue returns by `prelude` for the tool to put after
+the skeleton's value type and builtins, and `define` answers a function by the text of its
 call (docs/GLUE_COMMANDS.md).
 
 ### Differential test
