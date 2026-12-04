@@ -8,8 +8,8 @@ implemented: the parser refuses the `@` constructs, naming `csdflint
 writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
 among them, require a glue; and every tool that reads a construct lifts
 markers as Tools says. The 2026-12-04 revision applies from the major
-release of Migration step 5; of its Implementation order, items 1, 2 and
-3 are implemented. Step 1 is
+release of Migration step 5; of its Implementation order, items 1, 2, 3
+and 5 are implemented. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
@@ -898,11 +898,15 @@ the behaviour it prepares:
    `exists` binder and, for the declared name, in its body, and every
    other `?` as text; Q1 leaving it out; csdfhide writing `?v` in the
    `exists` it wraps, fresh against every word of the body's text.
-5. `index` and `field`:
+5. Done: `index` and `field`:
    - 5a. Structural: the `index` and `field` nodes in the tree and in every
-     glue's render and lift, written by no tool yet;
+     glue's render and lift (the TERM constructs of the construct table,
+     and `Index`, `Field`, `index`, `field` in the marker packages),
+     written by no tool yet;
    - 5b. Behavioural: promotion rendering its accesses as `index` and
-     `field`.
+     `field`: every tool writing a clause through a glue, `csdflint
+     -rewrite` included, spells an access in a construct's argument so.
+     An access read by an atom's hole stays `${term}` until item 6.
 6. `subst`:
    - 6a. Structural: the `subst` node in the tree and in every glue's render
      and lift, with its simultaneous, capture-avoiding substitution,
@@ -925,7 +929,8 @@ the behaviour it prepares:
     csdfdecorate; an unreadable post shown as such.
 11. The `any` construct in every glue and in the tree; csdfirbmc and the Go
     walk refusing it over a type they cannot enumerate.
-12. `csdflint -rewrite` writing `and`, `index`, `field` and `any`
+12. `csdflint -rewrite` writing `and` and `any` (`index` and `field` in a
+    construct's argument it writes since item 5)
     (Migration step 4).
 13. The implicit frame and the controller posts, together in the major
     release (Migration step 5), so no earlier release refuses a post valid
