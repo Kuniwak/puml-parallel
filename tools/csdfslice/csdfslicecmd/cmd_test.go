@@ -141,7 +141,7 @@ func TestNewMainFuncRefuses(t *testing.T) {
 		},
 		"a global diagram": {
 			Args:       []string{"-states", "s0", "../../../examples/promote/RECEIPTS.puml"},
-			WantStderr: "expand it first: csdfparse x.puml | csdfinclude | csdfpromote",
+			WantStderr: "expand it first: csdfparse x.puml | csdfcstinclude | csdfpromote",
 		},
 	}
 

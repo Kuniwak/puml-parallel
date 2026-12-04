@@ -97,9 +97,9 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
-  - id: csdfinclude
-    main: ./tools/csdfinclude/main.go
-    binary: csdfinclude
+  - id: csdfcstinclude
+    main: ./tools/csdfcstinclude/main.go
+    binary: csdfcstinclude
     goos:
       - linux
       - darwin
@@ -428,7 +428,7 @@ archives:
       - csdfpromote
       - csdfcomp
       - csdfparse
-      - csdfinclude
+      - csdfcstinclude
       - csdfevents
       - csdfrepl
       - csdfsort

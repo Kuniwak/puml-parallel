@@ -609,7 +609,7 @@ holes as its reads, nothing determined.
   excluding it, a view named by `at`, …) need a glue providing
   `rendering`, of a programming or a natural language; without one they
   are skipped and csdflint says so.
-- **csdfparse, csdfsvg, csdflayout, csdfsort, csdfslice, csdfinclude,
+- **csdfparse, csdfsvg, csdflayout, csdfsort, csdfslice, csdfcstinclude,
   csdfevents, csdfswitch** read and print atoms as text, never a
   construct, and take no glue.
 - **csdfdecorate** prints the clauses as written, and lifts the markers
@@ -639,10 +639,10 @@ holes as its reads, nothing determined.
   csdfrefinement, obligationirc) and csdfbmc require a glue by the same
   options as the composing tools, and refuse to start without one with
   exit 2. A marker is lifted only when it is exactly a template's
-  rendering. csdfparse, csdfinclude, csdfsort, csdfsvg, csdflayout,
+  rendering. csdfparse, csdfcstinclude, csdfsort, csdfsvg, csdflayout,
   csdfswitch, csdfevents and csdfhelp read and print atoms as text, or no
   clause at all, never a construct, and take no glue: csdfparse writes the
-  concrete syntax tree, csdfinclude and csdfsort move whole clauses,
+  concrete syntax tree, csdfcstinclude and csdfsort move whole clauses,
   csdfsvg and csdflayout draw them as text, csdfswitch picks a
   representation's clauses by position, csdfevents reads events only, and
   csdfhelp reads no diagram.

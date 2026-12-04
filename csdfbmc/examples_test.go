@@ -10,7 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfinclude/csdfincludecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparse/csdfparsecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
 	"github.com/google/go-cmp/cmp"
@@ -44,7 +44,7 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 
 			// Execute
 			tree := pipe(t, tools.NewCommandFunc(csdfparsecmd.NewParseOptionsFunc(), csdfparsecmd.NewMainFunc()), []string{tt.puml}, "")
-			resolved := pipe(t, tools.NewCommandFunc(csdfincludecmd.NewParseOptionsFunc(), csdfincludecmd.NewMainFunc()), nil, tree)
+			resolved := pipe(t, tools.NewCommandFunc(csdfcstincludecmd.NewParseOptionsFunc(), csdfcstincludecmd.NewMainFunc()), nil, tree)
 			out := pipe(t, tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()), append(tt.glue, "-format", "json"), resolved)
 			if *update {
 				if err := os.WriteFile(tt.json, []byte(out), 0o644); err != nil {
@@ -78,7 +78,7 @@ func TestAPromotedInputFunctionIsReadBackFromThePlantUMLCsdfpromotePrints(t *tes
 	parse := tools.NewCommandFunc(csdfparsecmd.NewParseOptionsFunc(), csdfparsecmd.NewMainFunc())
 	promote := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())
 	tree := pipe(t, parse, []string{"../examples/bmc/inputs/INPUTS.puml"}, "")
-	resolved := pipe(t, tools.NewCommandFunc(csdfincludecmd.NewParseOptionsFunc(), csdfincludecmd.NewMainFunc()), nil, tree)
+	resolved := pipe(t, tools.NewCommandFunc(csdfcstincludecmd.NewParseOptionsFunc(), csdfcstincludecmd.NewMainFunc()), nil, tree)
 	python := []string{"-evaluator-module", "csdfbmc.python_glue"}
 	printed := pipe(t, promote, python, resolved)
 	recorded, err := os.ReadFile("../examples/bmc/inputs/inputs.json")

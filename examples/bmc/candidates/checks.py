@@ -1,5 +1,5 @@
 """The checks module of examples/bmc/candidates/CANDIDATES.puml, for its
-expansion (csdfparse examples/bmc/candidates/CANDIDATES.puml | csdfinclude |
+expansion (csdfparse examples/bmc/candidates/CANDIDATES.puml | csdfcstinclude |
 csdfpromote -format json), and the definitions of its input function Pairs.
 """
 

@@ -8,7 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfevents/csdfeventscmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfinclude/csdfincludecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayout/csdflayoutcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflivelockfree/csdflivelockfreecmd"
@@ -44,9 +44,9 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(csdfparsecmd.NewParseOptionsFunc(), csdfparsecmd.NewMainFunc()),
 		},
 		{
-			Name:    "csdfinclude",
+			Name:    "csdfcstinclude",
 			Summary: "Resolves the !include lines of the syntax tree csdfparse prints, putting the tree of each file included in its !include.",
-			Run:     tools.NewCommandFunc(csdfincludecmd.NewParseOptionsFunc(), csdfincludecmd.NewMainFunc()),
+			Run:     tools.NewCommandFunc(csdfcstincludecmd.NewParseOptionsFunc(), csdfcstincludecmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfevents",

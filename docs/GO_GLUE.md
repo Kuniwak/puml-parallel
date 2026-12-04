@@ -135,7 +135,7 @@ write the markers through the same table, in-process
 (docs/NO_BUILTIN_SYNTAX.md, Tools):
 
 ```
-$ csdfparse printer_retry_go.puml | csdfinclude | csdfpromote -evaluator-go -format json
+$ csdfparse printer_retry_go.puml | csdfcstinclude | csdfpromote -evaluator-go -format json
 ```
 
 The functions of csdfbuiltin mean their constructs where an atom calls

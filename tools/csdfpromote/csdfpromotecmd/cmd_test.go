@@ -78,7 +78,7 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 	}
 }
 
-// resolvedTreeOf is the JSON csdfinclude prints for the diagram at path.
+// resolvedTreeOf is the JSON csdfcstinclude prints for the diagram at path.
 func resolvedTreeOf(t *testing.T, path string) string {
 	t.Helper()
 	src, err := os.ReadFile(path)
@@ -88,7 +88,7 @@ func resolvedTreeOf(t *testing.T, path string) string {
 	return resolvedTreeOfSource(t, path, string(src))
 }
 
-// resolvedTreeOfSource is the JSON csdfinclude prints for source, parsed
+// resolvedTreeOfSource is the JSON csdfcstinclude prints for source, parsed
 // as read from path.
 func resolvedTreeOfSource(t *testing.T, path, source string) string {
 	t.Helper()
@@ -244,13 +244,13 @@ end note
 			stdinTreeOf: "../../../examples/valid/skip.puml",
 			wantStdout:  []string{`"ends":[{"src":"s0","guard":[]}]`},
 		},
-		// The file the !include names is there, but csdfinclude resolves it.
-		"an unresolved !include is refused, naming csdfinclude": {
+		// The file the !include names is there, but csdfcstinclude resolves it.
+		"an unresolved !include is refused, naming csdfcstinclude": {
 			args:            []string{"-format", "json"},
 			stdinTreeOf:     membersPath,
 			wantExit:        1,
 			wantStdoutEmpty: true,
-			wantStderr:      "csdfinclude",
+			wantStderr:      "csdfcstinclude",
 		},
 		"a syntax tree with its !include resolved is expanded": {
 			args:            []string{"-format", "json"},

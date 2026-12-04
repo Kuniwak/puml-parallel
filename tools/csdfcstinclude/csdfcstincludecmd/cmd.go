@@ -1,4 +1,4 @@
-package csdfincludecmd
+package csdfcstincludecmd
 
 import (
 	"fmt"
@@ -21,7 +21,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 		tree, err := coreio.ReadTreeJSON(opts.Bytes)
 		if err != nil {
-			return fmt.Errorf("csdfincludecmd.NewMainFunc: %w", err)
+			return fmt.Errorf("csdfcstincludecmd.NewMainFunc: %w", err)
 		}
 		base := opts.Base
 		if base == "" {
@@ -29,11 +29,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 		resolved, err := coreio.ResolveFileIncludes(tree, base)
 		if err != nil {
-			return fmt.Errorf("csdfincludecmd.NewMainFunc: %w", err)
+			return fmt.Errorf("csdfcstincludecmd.NewMainFunc: %w", err)
 		}
 		raw, err := csdf.MarshalSyntaxTree(resolved)
 		if err != nil {
-			return fmt.Errorf("csdfincludecmd.NewMainFunc: %w", err)
+			return fmt.Errorf("csdfcstincludecmd.NewMainFunc: %w", err)
 		}
 		fmt.Fprintln(inout.Stdout, string(raw))
 		return nil

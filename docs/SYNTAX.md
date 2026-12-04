@@ -592,7 +592,7 @@ The Syntax Tree as JSON
 `csdfparse` prints the concrete syntax tree of a diagram, plain or global
 (`csdf.Parse`, `csdf.SyntaxTree`), as one JSON object. It says what is
 written and nothing of what it means: no directive is expanded, no
-`!include` resolved (`csdfinclude` resolves them, and prints such a tree
+`!include` resolved (`csdfcstinclude` resolves them, and prints such a tree
 again), and no clause turned into a formula. Every element of
 the source is kept in the order written; whitespace is not. Each node has a
 `line` and a `col`, 1-based, the column counted in Unicode code points,
@@ -607,7 +607,7 @@ is the list of elements. Each element has a `kind`:
 | `kind`       | Fields                                   | Source                                                                                                  |
 |:-------------|:-----------------------------------------|:--------------------------------------------------------------------------------------------------------|
 | `comment`    | `text`, `block`                          | `' text`, or `/' text '/` when `block` is true.                                                         |
-| `pragma`     | `name`, `arg`, `tree`                    | `!name arg`, such as `!include local/A.puml` (`arg` is the path as written) or `!define PROMOTED`. `tree` is left out until `csdfinclude` resolves the `!include`: then it is the syntax tree of the file named, an object of this same shape whose `path` is the file read. |
+| `pragma`     | `name`, `arg`, `tree`                    | `!name arg`, such as `!include local/A.puml` (`arg` is the path as written) or `!define PROMOTED`. `tree` is left out until `csdfcstinclude` resolves the `!include`: then it is the syntax tree of the file named, an object of this same shape whose `path` is the file read. |
 | `ignore`     | `lines`                                  | A CSDF-IGNORE region: the lines between its markers, as written.                                        |
 | `observe`    | `name`, `view`, `states`                 | A CSDF-OBSERVE line: a view of `states` when `view` is true, else a state variable.                      |
 | `representations` | `names`                             | A CSDF-REPRESENTATIONS line: the representations the diagram declares, in order. |

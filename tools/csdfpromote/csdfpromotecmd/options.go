@@ -71,10 +71,10 @@ directive is printed as it is, its end edges included.
 A file argument, a "-" argument, and standard input are all equivalent.
 
 The input is the syntax tree csdfparse prints (JSON), its !include lines
-resolved by csdfinclude; PlantUML is refused, and so is an !include left
+resolved by csdfcstinclude; PlantUML is refused, and so is an !include left
 unresolved:
 
-  csdfparse GLOBAL.puml | csdfinclude | csdfpromote
+  csdfparse GLOBAL.puml | csdfcstinclude | csdfpromote
 
 Every predicate of the expansion is its clauses joined by the connective " ∧ ":
 the generated ones are builtins (@in, @notin, @at, @frame, @update, @empty,
@@ -104,11 +104,11 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go -lint-only -Werror
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go -template examples/promote/templates/ja.tmpl
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go | csdflivelockfree -
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -evaluator-go -format json
+  $ csdfparse path/to/GLOBAL.puml | csdfcstinclude | csdfpromote -evaluator-go
+  $ csdfparse path/to/GLOBAL.puml | csdfcstinclude | csdfpromote -evaluator-go -lint-only -Werror
+  $ csdfparse path/to/GLOBAL.puml | csdfcstinclude | csdfpromote -evaluator-go -template examples/promote/templates/ja.tmpl
+  $ csdfparse path/to/GLOBAL.puml | csdfcstinclude | csdfpromote -evaluator-go | csdflivelockfree -
+  $ csdfparse path/to/GLOBAL.puml | csdfcstinclude | csdfpromote -evaluator-go -format json
   $ csdfparse path/to/LOCAL.puml | csdfpromote -format json
 `)
 		}

@@ -9,7 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfinclude/csdfincludecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparallel/csdfparallelcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparse/csdfparsecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
@@ -18,7 +18,7 @@ import (
 // The tools a pipeline runs.
 var (
 	Parse    = tools.NewCommandFunc(csdfparsecmd.NewParseOptionsFunc(), csdfparsecmd.NewMainFunc())
-	Include  = tools.NewCommandFunc(csdfincludecmd.NewParseOptionsFunc(), csdfincludecmd.NewMainFunc())
+	Include  = tools.NewCommandFunc(csdfcstincludecmd.NewParseOptionsFunc(), csdfcstincludecmd.NewMainFunc())
 	Promote  = tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())
 	Parallel = tools.NewCommandFunc(csdfparallelcmd.NewParseOptionsFunc(), csdfparallelcmd.NewMainFunc())
 	Hide     = tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc())
@@ -36,7 +36,7 @@ func Pipe(t testing.TB, run cli.CommandFunc, args []string, stdin string) string
 	return spy.Stdout.String()
 }
 
-// ExpandedJSON is what csdfparse | csdfinclude | csdfpromote -format json
+// ExpandedJSON is what csdfparse | csdfcstinclude | csdfpromote -format json
 // print of the diagram at path, or of source when path is "-", csdfpromote
 // given promoteArgs besides.
 func ExpandedJSON(t testing.TB, path, source string, promoteArgs ...string) string {
