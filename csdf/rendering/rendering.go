@@ -199,8 +199,13 @@ func liftClause(g Glue, f clause.And, role core.Role, recorded *core.Language) (
 }
 
 // liftRewritten is liftClause of a clause csdflint -rewrite reads, its
-// markers of version, the one a diagram recording recorded records.
+// markers of version, the one a diagram recording recorded records; a
+// diagram recording a language other than g's is an error, whatever
+// version it records.
 func liftRewritten(g Glue, version string, f clause.And, role core.Role, recorded *core.Language) (clause.And, bool, error) {
+	if want := g.Language(); recorded != nil && recorded.Name != want.Name {
+		return clause.And{}, false, fmt.Errorf("the diagram records the language %s %s, but the %s glue reads %s", recorded.Name, recorded.Version, want.Name, want.Name)
+	}
 	return newLifter(g, version, f, recorded).clause(f, role)
 }
 
