@@ -49,6 +49,15 @@ type Builtin struct {
 	Inputs   int
 }
 
+// InputsAndFields are the terms of the @inputs b split at Inputs: the
+// inputs its input function is given, and the fields it gives.
+func (b Builtin) InputsAndFields() (inputs, fields []Term, err error) {
+	if b.Inputs < 0 || b.Inputs > len(b.Args) {
+		return nil, nil, fmt.Errorf("@inputs of %s takes %d inputs of %d terms", b.Function, b.Inputs, len(b.Args))
+	}
+	return b.Args[:b.Inputs], b.Args[b.Inputs:], nil
+}
+
 func (Builtin) isFormula() {}
 
 // BuiltinSpec is what is known of a builtin's shape: how many terms it

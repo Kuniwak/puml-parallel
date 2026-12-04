@@ -126,8 +126,12 @@ func (pr *printer) builtin(b Builtin) (string, error) {
 
 // inputs prints @inputs(F | a, … | f, …).
 func (pr *printer) inputs(b Builtin) (string, error) {
+	inputs, fields, err := b.InputsAndFields()
+	if err != nil {
+		return "", err
+	}
 	parts := make([]string, 0, 2)
-	for _, ts := range [][]Term{b.Args[:b.Inputs], b.Args[b.Inputs:]} {
+	for _, ts := range [][]Term{inputs, fields} {
 		printed := make([]string, 0, len(ts))
 		for _, t := range ts {
 			s, err := pr.term(t)

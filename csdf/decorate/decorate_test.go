@@ -126,6 +126,31 @@ func TestDecorateShouldColourTheNamesOfTheHolesAlone(t *testing.T) {
 	}
 }
 
+// A CSDF-INPUTS line adds its input function to the guard of each edge of
+// its channel (docs/NEXT_STATE_FUNCTIONS.md), which the label spells.
+func TestDecorateShouldSpellTheInputsOfAnEdge(t *testing.T) {
+	// Setup
+	const source = "@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : $n' == 0\n' CSDF-INPUTS start = Jobs; 1\nidle --> idle : start?job ; $job == $n + 1 ; $n' == $job\nnote as channels\n  channel start : Job\nend note\n@enduml\n"
+	d, err := coreio.ReadBytes([]byte(source), coreio.NoLift)
+	if err != nil {
+		t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
+	}
+
+	// Execute
+	out, err := Decorate(source, d, d, English)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Split(out, "\n")[5]
+	if want := `\l    <color:#0b57d0>job</color><size:9><color:#555>event</color></size> is among the values of Jobs(<color:#0b57d0>n</color><size:9><color:#555>before</color></size>)\l`; !strings.Contains(got, want) {
+		t.Errorf("Decorate() line = %q, want it to hold %q", got, want)
+	}
+
+	// Teardown: no resources to release.
+}
+
 func TestDecorateShouldLeaveNoBlankLineBetweenSections(t *testing.T) {
 	// Execute
 	got := decorated(t, English)[7]
