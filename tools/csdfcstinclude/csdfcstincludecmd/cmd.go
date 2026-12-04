@@ -23,11 +23,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("csdfcstincludecmd.NewMainFunc: %w", err)
 		}
-		base := opts.Base
-		if base == "" {
-			base = csdf.BaseDirOfTree(tree)
+		base := coreio.BaseOfTree()
+		if opts.Base != "" {
+			base = coreio.BaseDir(opts.Base)
 		}
-		resolved, err := coreio.ResolveFileIncludes(tree, base)
+		resolved, err := coreio.ResolveFileIncludes(tree, base.Of(tree))
 		if err != nil {
 			return fmt.Errorf("csdfcstincludecmd.NewMainFunc: %w", err)
 		}

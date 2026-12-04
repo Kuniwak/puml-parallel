@@ -95,11 +95,11 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 // ("" for standard input), its !include lines resolved against base, or
 // csdf.BaseDirOfTree when base is "".
 func readDiagram(path, base string, raw []byte) (*csdf.SyntaxTree, error) {
-	baseOf := coreio.BaseOf(csdf.BaseDirOfTree)
+	b := coreio.BaseOfTree()
 	if base != "" {
-		baseOf = coreio.BaseDir(base)
+		b = coreio.BaseDir(base)
 	}
-	return coreio.ReadDiagram(path, raw, baseOf)
+	return coreio.ReadDiagram(path, raw, b)
 }
 
 // report writes each warning on w; with werror, one of level Warn is an

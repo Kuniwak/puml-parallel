@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 )
 
@@ -37,5 +38,24 @@ func TestReadDiagramRefusesJSON(t *testing.T) {
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "want the diagram (PlantUML or PNG), not JSON") {
 		t.Errorf("coreio.ReadDiagram(JSON) error = %v, want the refusal of JSON", err)
+	}
+}
+
+func TestBaseOf(t *testing.T) {
+	tree := &csdf.SyntaxTree{Path: "dir/G.puml"}
+	cases := map[string]struct {
+		base coreio.Base
+		want string
+	}{
+		"of the tree":  {base: coreio.BaseOfTree(), want: "dir"},
+		"a given one":  {base: coreio.BaseDir("elsewhere"), want: "elsewhere"},
+		"the zero one": {base: coreio.Base{}, want: ""},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			if got := c.base.Of(tree); got != c.want {
+				t.Errorf("Of() = %q, want %q", got, c.want)
+			}
+		})
 	}
 }
