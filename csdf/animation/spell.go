@@ -208,8 +208,8 @@ func opened(e clause.Exists, w Phrases, avoid map[string]bool) (Conjunct, error)
 }
 
 // holed is a with each hole written $ and its term, without braces or
-// escapes, a space after a hole that text could otherwise continue, as a
-// name or as a path.
+// escapes, a space after a hole that text could otherwise continue as a
+// name.
 func holed(a clause.Atom) (string, error) {
 	var sb strings.Builder
 	afterHole := false
@@ -234,10 +234,11 @@ func holed(a clause.Atom) (string, error) {
 }
 
 // continuesHole says whether text, after a hole, would read as part of it:
-// a name going on, a prime, or a path (.f, [k], (args)).
+// a name going on, or a prime. A $name hole ends where its name ends
+// (docs/SYNTAX.md), so a ., [ or ( after it is the atom's language.
 func continuesHole(text string) bool {
 	r, _ := utf8.DecodeRuneInString(text)
-	return strings.ContainsRune("_'.[(", r) || unicode.IsLetter(r) || unicode.IsDigit(r)
+	return r == '_' || r == '\'' || unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
 // phrased is b in phrase: its terms are the operands in order, but that the terms of a variadic
