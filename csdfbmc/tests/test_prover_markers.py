@@ -54,15 +54,50 @@ class RoundTripTest(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         Markers(prover).render(eq(value), [True])
 
-    def test_render_refuses_a_conjunction_at_the_top(self):
-        # Setup
-        form = {"and": [{"empty": [{"arg": 0}]}, {"empty": [{"arg": 1}]}]}
-
+    def test_a_conjunction_at_the_top_lifts_from_its_rendering(self):
+        tests = {
+            "of markers": {"and": [{"empty": [{"arg": 0}]}, {"empty": [{"arg": 1}]}]},
+            "of a marker and an atom": {"and": [{"empty": [{"arg": 0}]}, {"atom": atom(["", " > 0"], [1], [False, False])}]},
+            "of atoms": {"and": [{"atom": atom(["", " > 0"], [0], [False, False])},
+                                 {"atom": atom(["", " < 3"], [1], [False, False])}]},
+        }
         for prover in ("isabelle", "lean"):
+            markers = Markers(prover)
+            for name, form in tests.items():
+                with self.subTest(f"{prover}: {name}"):
+                    # Execute
+                    got = markers.lift(markers.render(form, [False, False]))
+
+                    # Assert
+                    self.assertEqual(form, got)
+
+    def test_a_conjunction_at_the_top_of_no_marker_lifts_to_its_conjuncts(self):
+        tests = {
+            "isabelle": (atom(["", " > 0 \\<and> ", " < 3"], [0, 1], [False, False]), "\\<and>"),
+            "lean": (atom(["", " > 0 ∧ ", " < 3"], [0, 1], [False, False]), "∧"),
+        }
+        for prover, (a, _) in tests.items():
             with self.subTest(prover):
-                # Execute, Assert
-                with self.assertRaises(ValueError):
-                    Markers(prover).render(form, [True, True])
+                # Execute
+                got = Markers(prover).lift(a)
+
+                # Assert
+                self.assertEqual({"and": [{"atom": atom(["", " > 0"], [0], [False, False])},
+                                          {"atom": atom(["", " < 3"], [1], [False, False])}]}, got)
+
+    def test_text_of_no_marker_the_markers_cannot_read_is_an_opaque_atom(self):
+        tests = {
+            "a disjunction": atom(["", " > 0 \\<or> ", " < 3"], [0, 1], [False, False]),
+            "a non-ASCII string": atom(["f ''鍵'' \\<and> ", " > 0"], [0], [False]),
+            "a binder": atom(["\\<forall>x. x > ", " \\<and> x < 3"], [0], [False]),
+        }
+        for name, a in tests.items():
+            with self.subTest(name):
+                # Execute
+                got = Markers("isabelle").lift(a)
+
+                # Assert
+                self.assertIsNone(got)
 
 
 class ExactLiftTest(unittest.TestCase):
@@ -74,8 +109,6 @@ class ExactLiftTest(unittest.TestCase):
             ("isabelle", "a non-ASCII string in quotes"): atom(["csdf_at ", " [''鍵'']"], [0], [False]),
             ("isabelle", "an ASCII string as bytes"): atom(["csdf_at ", " [[CHR 0x41]]"], [0], [False]),
             ("isabelle", "a literal string as bytes"): atom(["csdf_eq ", " (ValString [CHR 0x41])"], [0], [False]),
-            ("isabelle", "a conjunction at the top"): atom(["csdf_empty ", " \\<and> csdf_empty ", ""], [0, 1], [False, False]),
-            ("lean", "a conjunction at the top"): atom(["csdf_empty ", " ∧ csdf_empty ", ""], [0, 1], [False, False]),
         }
         for (prover, name), a in tests.items():
             with self.subTest(f"{prover}: {name}"):

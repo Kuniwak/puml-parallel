@@ -12,8 +12,8 @@ s1 : counter ; Nat
 
 [*] --> s0
 
-s0 --> s1 : start ; ready == true ; busy = true
+s0 --> s1 : start ; $ready == true ; $busy' = true
 
-s1 --> s0 : finish ; counter > 0 ; ready = true
+s1 --> s0 : finish ; $counter > 0 ; $ready' = true
 
 @enduml

@@ -8,7 +8,8 @@ implemented: the parser refuses the `@` constructs, naming `csdflint
 writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
 among them, require a glue; and every tool that reads a construct lifts
 markers as Tools says. The 2026-12-04 revision applies from the major
-release of Migration step 5 and is not implemented. Step 1 is
+release of Migration step 5; of its Implementation order, items 1, 2 and
+3 are implemented. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
@@ -17,7 +18,7 @@ csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
 the Go walk, csdfirbmc go and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
-version 1, csdfbmc/nl_glue.py), their templates in the construct table
+version 2, reading version 1, csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
 (marker version 1, csdfbmc/prover_markers.py), answered by
 csdfbmc.prover_glue; the `and` of a conjunction holding a marker in the
@@ -32,7 +33,8 @@ names. Not yet:
 - csdfirbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
-- every part of the 2026-12-04 revision (Implementation order, below).
+- the 2026-12-04 revision from item 4 of the Implementation order, below;
+- the glue commands of docs/GLUE_COMMANDS.md, from the major release.
 
 Directives that stay the tools' syntax:
 
@@ -77,6 +79,8 @@ records.
 it, since they need the static table alone. csdflint and csdfirbmc take no
 `-evaluator-go`: csdflint's rule asks `lint` of a glue of the protocol, and
 csdfirbmc walks atoms of Go through `csdfirbmc go`, which compiles them.
+From the major release, a tool names a glue only by `-evaluator CMD` and
+`-prover CMD`, and lifts no language in-process (docs/GLUE_COMMANDS.md).
 
 Context
 -------
@@ -152,7 +156,13 @@ A clause is a form of constructs and atoms. Conjunction is the construct
 prover's `∧`, the natural-language glues' conjunction). A tool that joins
 clauses renders `and`; a tool splits a clause only through `lift`, and
 only to display it, to diagnose it, or to optimise: no result depends on
-a split, so a clause a tool cannot split stays one conjunct.
+a split, so a clause a tool cannot split stays one conjunct. A composing
+tool writes each clause it writes as the one atom the glue renders of the
+clause's `and`. A clause the glue does not read back as that `and`, one
+conjoining an atom of another language, is refused with exit 2, naming
+its edge and the clause: a diagram is composed through the glue of its
+atoms' language, and a diagram carrying a representation per language is
+narrowed to one by csdfswitch before the composing tool.
 
 No tool reads a clause's structure without a glue: every glue in use is
 one of en, ja, Isabelle, Lean, Go, Python or a user-defined one, so there
@@ -318,6 +328,10 @@ The brackets are ASCII and shared by every natural-language glue:
 | `(\| … \|)` | a group, a conjunction nested in a marker |
 | `<\| … \|>` | a name: a state name or a type name |
 
+A list of holes (the arguments of `apply` and `inputs`) is enclosed in the
+language's own list brackets, full-width `［ … ］` in Japanese, which
+rarely occur in Japanese prose, and `[ … ]` in English.
+
 Brackets nest when balanced, and by kind:
 
 - inside `[| |]` the tools read only the holes `$x` and `$x'` and, within
@@ -332,12 +346,12 @@ A literal bracket token in prose is escaped by a backslash, as `\$` is:
 `\[|`, `\{|`, `\(|` and `\<|` open nothing, and `\|]`, `\|}`, `\|)` and `\|>`
 close nothing; each is read as its text without the backslash. The
 escapes are needed only where the token would otherwise be read as a
-bracket.
+bracket. The escapes are part of an atom's natural-language spelling: the
+text of an atom lifted from `[| |]` holds them as written.
 
 PlantUML prints the brackets, and `?x`, verbatim in
 an edge label, a `\n`-separated label and a one-line or block note
-(checked by hand on 2026-12-04, and pinned by a rendering test, step 2 of
-the Implementation order). PlantUML's creole (`--`, `**`, `//`, `__`)
+(pinned by a rendering test, examples/rendercheck). PlantUML's creole (`--`, `**`, `//`, `__`)
 applies to a label independently of these brackets.
 
 A clause is its conjuncts joined by the language's conjunction (` かつ `,
@@ -345,17 +359,18 @@ A clause is its conjuncts joined by the language's conjunction (` かつ `,
 the ` ∧ ` it replaces; a `\n` separator never counts as that space. A
 conjunct is `[| … |]` or `{| … |}`. A clause holding no
 bracket is one opaque atom, as if wrapped whole in `[| |]`. A clause that
-holds a bracket and is not of that shape is an error naming the nearest
-construct, and the tool stops with exit 2. A structure that is no
+holds a bracket and is not of that shape is an error, and the tool stops
+with exit 2: a near miss of a `{| |}` marker names the nearest construct,
+and every other such clause is said not to be of the clause's shape. A structure that is no
 conjunction of conjuncts is written inside one `[| |]`, where it is
 opaque.
 
 ```
 {|$n' は0に等しい|} かつ [|$n' は $上限 未満|]
 {|$m の $k 番目は<|Busy|>か<|Done|>のいずれかの状態にある|}
-{|<|Coin|> 型の ?c が存在して [|$金庫 に ?c がある|]|}
+{|<|Coin|>型の?c が存在して[|$金庫 に ?c がある|]|}
 {|[|$在庫 が $数量 以上ある かつ $在庫' は満杯|]、ただし $在庫 は $m の $k 番目の<|在庫|>、$在庫' は $m' の $k 番目の<|在庫|>|}
-{|$x' は <|T|> 型の任意の値|}
+{|$x' は<|T|>型の任意の値|}
 ```
 
 The fourth line is `subst`, which promotion writes: it wraps the local
@@ -471,9 +486,14 @@ A new service, `rendering`, extends the evaluator protocol 3
 {"op": "render", "form": FORM, "role": "guard" | "post", "primed": [BOOL, ...]}
 -> {"atom": ATOM}
 
-{"op": "lift", "atom": ATOM, "role": "guard" | "post"}
+{"op": "lift", "atom": ATOM, "role": "guard" | "post", "markers": VERSION}
 -> {"lifted": FORM} | {"lifted": null}
 ```
+
+`markers` is optional: the version, one of the glue's `reads`, whose
+markers `lift` reads, the version the glue renders when absent. The tools
+give the version the glue renders, and the rewrite mode of csdflint the
+version a diagram records (The language of a CSDF).
 
 `primed` says, per argument of the form, whether it is a value after the
 step, which the form alone does not say; the glue copies it into the ATOM
@@ -630,7 +650,9 @@ holes as its reads, nothing determined.
   lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
   names for LANG, such as `csdfbmc.nl_glue LANG`, so that its constructs
   are shown as such. No tool chooses a glue of its own. A diagram recording no language holds no
-  marker and is read as written. csdflivelockfree and csdfrefinement lift
+  marker: a tool given a glue reads it through that glue, which may split
+  its conjunctions, and reads nothing in it as a marker; a tool given none
+  reads it as written. csdflivelockfree and csdfrefinement lift
   a prover's language through `-prover` or `-prover-module` as well.
 - **From the major release (Migration step 5)**, every tool that reads a
   clause's structure (csdflint and its rules, csdfdecorate, csdfrepl,
@@ -650,6 +672,14 @@ holes as its reads, nothing determined.
   from the glue's lifts, by the construct names of the table above, as it
   glosses the builtins today; where a natural-language glue renders the
   clauses themselves, a gloss adds nothing.
+- **From the major release**, the glue of every tool above is named by
+  `-evaluator CMD` and a proof glue by `-prover CMD`, each repeatable and
+  chosen by the language of the glue's hello (a prose version's glue
+  among them), and nothing else: `-prose-evaluator`,
+  `-prose-evaluator-module`, `-evaluator-go`, `-evaluator-module`,
+  `-prover-module`, `-python` and the in-process lift
+  of a diagram recording `go` are removed, a diagram recording `go` being
+  lifted through `-evaluator csdfglue-go` (docs/GLUE_COMMANDS.md).
 - **Proof skeletons** (csdf/obligationir) are built from the lifted tree,
   so `csdf_at`, the map lemmas and the next-state sets are what they are
   today.
@@ -667,7 +697,7 @@ A post leaves unchanged every variable whose `$x'` it does not hold: the
 frame is implicit, as in Event-B. Exactly: a variable with no `$x'` hole
 anywhere in the post is unchanged; a bound `?x` and a name (STATE, TYPE,
 FUNCTION, NAME) do not count. A post makes a variable unconstrained
-only by the construct `any` (`{|$x' は <|T|> 型の任意の値|}`, `{|$x' is
+only by the construct `any` (`{|$x' は<|T|>型の任意の値|}`, `{|$x' is
 any value of type <|T|>|}`). A post is thus not read as a plain formula
 of its holes, and the tools say so wherever a post is read or shown:
 
@@ -744,10 +774,14 @@ writing such a CSDF writes it. A tool refuses with exit 2, naming both:
 
 The one exception is the rewrite mode of csdflint (Migration and
 versioning): it accepts a CSDF whose version is in the glue's `reads`,
-lifts its markers in that version, and writes them rendered in the
-glue's `markers` version.
+lifts its markers in that version, asking `lift` for it by `markers`, and
+writes them rendered in the glue's `markers` version. Every other lift
+reads the version the glue renders only, so a marker of an older version
+in a CSDF recording the current one is an opaque atom.
 
-A CSDF holding no marker records no language and is read with any glue.
+A CSDF holding no marker records no language and is read with any glue:
+the glue a tool is given reads it, which may split its conjunctions, and
+nothing in it is read as a marker.
 An atom shaped as a marker, its text holding `csdfbuiltin.`, in a CSDF
 recording no language is refused by a tool that lifts, naming the
 directive: its language is not recorded.
@@ -825,7 +859,7 @@ the behaviour it prepares:
    csdfdecorate and csdfrepl read that list. Remaining: csdfreplweb's page
    splits the printed clause on ` ∧ ` (tools/replweb/assets/clauses.js),
    and moves to the lifted conjunct list with item 10.
-2. The natural-language glues: the ASCII brackets `[| |]`, `{| |}`,
+2. Done: the natural-language glues: the ASCII brackets `[| |]`, `{| |}`,
    `(| |)`, `<| |>` as marker version 2, reading version 1 for
    `csdflint -rewrite`; the clause shape (conjuncts of `[| |]` and `{| |}`
    joined by the conjunction with one space each side, a bracketless
@@ -833,10 +867,16 @@ the behaviour it prepares:
    escaped bracket tokens; and a
    PlantUML rendering test pinning that the brackets and `?x` are printed
    verbatim in an edge label, a `\n`-separated label and a one-line and a
-   block note.
-3. The `and` construct lifted by the Python, Go and proof glues also for
-   a top-level conjunction holding no marker; render and lift of a
-   conjunction holding a marker exist.
+   block note (examples/rendercheck, in the Render job).
+3. Done: the `and` construct lifted by every glue (Python, Go, the proof
+   glues and the natural-language glues) also for a top-level conjunction
+   holding no marker, read as its conjuncts in a diagram recording a
+   language; a composing tool writing each clause as the
+   one atom its glue renders of the clause's `and`, as `csdflint -rewrite`
+   writes a clause it rewrites, and refusing a clause
+   the glue does not read back so, one holding an atom of another
+   language; a natural-language atom
+   holding a bracket token rendered in `[| |]`.
 4. The bound hole `?x`: the parser reading `?name` as bound only at an
    `exists` binder and, for the declared name, in its body, and every
    other `?` as text; Q1 leaving it out; csdfhide writing `?v` in the
@@ -881,7 +921,14 @@ the behaviour it prepares:
 14. The parser refusing ` ∧ ` and `${term}` (Migration step 5).
 15. A glue required (Migration step 5), one tool per increment, each a
     failing test that the tool started without a glue exits 2: each tool
-    of item 8, then csdfirbmc and the provers' front ends; then the code reading a clause as one opaque atom for lack
+    of item 8, then csdfirbmc and the provers' front ends; the split of a
+    conjunction of no marker in a diagram recording no language, brought
+    to every tool at once, csdfirbmc and the Go walk included, each lifting
+    every clause through the given glue, with
+    TestRunFindsWhatCsdfbmcFindsWithTheReductions keeping the two in
+    agreement, and the check that a glue reads a written clause back
+    comparing it with the clause as the tool read it alone, no longer
+    with the clause read again through the glue; then the code reading a clause as one opaque atom for lack
     of a glue removed, as a structural increment.
 
 docs/CLAUSE_DESIGN.md (Sketch of the syntax, Control state), docs/SYNTAX.md

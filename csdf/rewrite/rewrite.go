@@ -20,7 +20,8 @@ import (
 // (rendering.RewriteClause): its builtins and ∃ as g's markers, its atoms
 // as they read, every escape \@ written as @. A diagram
 // recording g's language in a marker version among reads, which g lifts,
-// has the clauses holding markers rendered again in the version g renders.
+// has the clauses holding markers rendered again in the version g renders,
+// lifted in the recorded version (rendering.Reader).
 // The directive ' CSDF-LANGUAGE is added after @startuml, or its version
 // raised, when the result holds a marker. Everything else, lines and
 // comments, stays as written, so the rewrite of a rewrite is itself.
@@ -44,7 +45,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		case !slices.Contains(reads, recorded.Version):
 			return "", &rendering.Error{Err: fmt.Errorf("the diagram records the %s marker version %s at line %d, which the glue no longer reads; it reads %s", recorded.Name, recorded.Version, recorded.Line, strings.Join(reads, ", "))}
 		}
-		lifted = &want
+		lifted = &core.Language{Name: recorded.Name, Version: recorded.Version}
 	}
 	migrating := recorded != nil && recorded.Version != want.Version
 	var edits []edit
@@ -92,8 +93,9 @@ type edit struct {
 	text       string
 }
 
-// clauseEdit is the edit spelling the clause w through g, ok false when
-// RewriteClause leaves it as it is.
+// clauseEdit is the edit spelling the clause w through g, its markers
+// lifted in the version recorded records, ok false when RewriteClause
+// leaves it as it is.
 func clauseEdit(source string, g rendering.Glue, w writtenClause, recorded *core.Language, migrating bool) (edit, bool, error) {
 	role := core.RoleGuard
 	if w.Post {
@@ -103,7 +105,7 @@ func clauseEdit(source string, g rendering.Glue, w writtenClause, recorded *core
 	if err != nil {
 		return edit{}, false, err
 	}
-	text, ok, err := rendering.RewriteClause(g, f, role, recorded, len(clauseStep2Uses(w.Clause)) > 0, migrating)
+	text, ok, err := rendering.RewriteClause(g, versionOf(g, recorded), f, role, recorded, len(clauseStep2Uses(w.Clause)) > 0, migrating)
 	if err != nil || !ok {
 		return edit{}, false, err
 	}
@@ -117,6 +119,16 @@ func clauseEdit(source string, g rendering.Glue, w writtenClause, recorded *core
 	}
 	start := from + at
 	return edit{start: start, end: start + len(w.Clause.Text), text: text}, true, nil
+}
+
+// versionOf is the marker version the clauses of a diagram recording
+// recorded are lifted in: the one it records, or the one g renders for
+// none.
+func versionOf(g rendering.Glue, recorded *core.Language) string {
+	if recorded == nil {
+		return g.Language().Version
+	}
+	return recorded.Version
 }
 
 // languageOf is the CSDF-LANGUAGE directive of body, nil when it has none.

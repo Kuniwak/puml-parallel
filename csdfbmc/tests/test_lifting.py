@@ -73,6 +73,22 @@ class LiftedTest(unittest.TestCase):
                 self.assertEqual(want, got["init_post"])
 
 
+    def test_a_conjunction_of_no_marker_is_read_as_its_conjuncts_where_a_language_is_recorded(self):
+        tests = {
+            "a language recorded": (dict(BUILTINS, language=PYTHON), [atom("$n' >= 0"), atom("$n' < 3")]),
+            "no language recorded": (BUILTINS, [atom("$n' >= 0 and $n' < 3")]),
+        }
+        for name, (d, want) in tests.items():
+            with self.subTest(name):
+                # Setup
+                doc = with_init(d, atom("$n' >= 0 and $n' < 3"))
+
+                # Execute
+                got = lifted(doc, python_client())
+
+                # Assert
+                self.assertEqual(want, got["init_post"])
+
     def test_a_conjunction_of_markers_is_read_as_the_conjuncts_the_split_gives(self):
         # Setup
         doc = dict(MARKERS, init_post=[atom("csdfbuiltin.eq($n', 2) and $n' >= 0"), atom("$n' < 3")])

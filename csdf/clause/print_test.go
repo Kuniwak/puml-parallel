@@ -240,3 +240,19 @@ func holdsConstructs(f Formula) bool {
 	}
 	return true
 }
+
+func TestPrintTermWithShouldWriteEachFreeVariableAsGiven(t *testing.T) {
+	// Setup
+	term := Index{Map: Free{Name: "m", Primed: true}, Key: Lit{Text: "'k'"}}
+
+	// Execute
+	got, err := PrintTermWith(term, func(v Free) string { return "<" + v.Name + ">" })
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "<m>['k']"; got != want {
+		t.Errorf("PrintTermWith() = %q, want %q", got, want)
+	}
+}

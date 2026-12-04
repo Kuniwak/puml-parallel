@@ -71,7 +71,7 @@ func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing
 		diagram, "../../../examples/bmc/printer_formal_defs.py", "--evaluator-module", "csdfbmc.python_glue")
 
 	// Assert
-	if status != 2 || !strings.Contains(spy.Stderr.String(), "records the language ja 1, but the glue reads python") {
+	if status != 2 || !strings.Contains(spy.Stderr.String(), "records the language ja 2, but the glue reads python") {
 		t.Errorf("status = %d, stderr %q; want 2 and the languages", status, spy.Stderr.String())
 	}
 }

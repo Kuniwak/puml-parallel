@@ -1,14 +1,14 @@
 @startuml
-' CSDF-LANGUAGE ja 1
+' CSDF-LANGUAGE ja 2
 ' A map the start empties, a visible edge that receives a key, and a tau
 ' edge whose guard an ∃ of a type reads, under an assumption. The map is of
 ' a map type, and a memo of the type any constrains nothing.
 state "s" as s
 s : m ; 鍵 ⇸ 値
 s : memo ; any
-[*] --> s : 〔$m' は空である〕 ∧ 〔$memo' は0に等しい〕
-s --> s : PUT?k ; 〔$k は$m に含まれない〕 ; 〔$m' は$m の$k 以外を変えない〕 ∧ 〔$k は$m' に含まれる〕 ∧ 〔$memo' は$memo に等しい〕
-s --> s : tau ; 〔『鍵』型の$k が存在して（〔$k は$m に含まれる〕かつ「$k は古い」）〕 ; 〔$m' は$m に等しい〕 ∧ 〔$memo' は$memo に等しい〕
+[*] --> s : {|$m' は空である|} ∧ {|$memo' は0に等しい|}
+s --> s : PUT?k ; {|$k は$m に含まれない|} ; {|$m' は$m の$k 以外を変えない|} ∧ {|$k は$m' に含まれる|} ∧ {|$memo' は$memo に等しい|}
+s --> s : tau ; {|<|鍵|>型の$k が存在して(|{|$k は$m に含まれる|} かつ [|$k は古い|]|)|} ; {|$m' は$m に等しい|} ∧ {|$memo' は$memo に等しい|}
 note as fair
   assume PUT は無限に起きない
 end note

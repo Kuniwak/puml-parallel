@@ -1,6 +1,7 @@
 package rendering
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -17,6 +18,39 @@ type Error struct{ Err error }
 func (e *Error) Error() string { return e.Err.Error() }
 func (e *Error) Unwrap() error { return e.Err }
 
+// ClauseError is a clause a tool cannot write through its glue, Err saying
+// why: Place is the edge it stands on, as a diagram writes the edge, or
+// the start edge or an end edge; Role is the clause's role on it, and
+// Clause the clause as the tools print it.
+type ClauseError struct {
+	Place  string
+	Role   core.Role
+	Clause string
+	Err    error
+}
+
+func (e *ClauseError) Error() string {
+	return fmt.Sprintf("the %s %q of %s: %s", e.Role, e.Clause, e.Place, deepest(e.Err).Error())
+}
+
+// deepest is the error err wraps last, the one saying why without the
+// context of the packages it passed.
+func deepest(err error) error {
+	for {
+		inner := errors.Unwrap(err)
+		if inner == nil {
+			return err
+		}
+		err = inner
+	}
+}
+
+func (e *ClauseError) Unwrap() error { return e.Err }
+
+// UserFacing makes the place and the clause part of what a user is shown
+// (usererr.UserFacing).
+func (e *ClauseError) UserFacing() {}
+
 // LiftWith reads a clause f of role, in a diagram recording the language
 // recorded, through g: f with every atom holding a marker read as the
 // conjuncts the builtins of the same constructs give. A recorded language
@@ -32,41 +66,49 @@ func LiftWith(g Glue) core.Lift {
 	}
 }
 
-// Mark is d with every builtin and ∃ of its clauses spelled as a marker
-// atom by g, recording g's language, and the post mode predicate when it
-// holds an input function, which a marker then spells.
+// Mark is d with each of its clauses spelled as one atom by g, its
+// builtins and ∃ as markers and its conjunction as g's (spelled), recording
+// g's language, and the post mode predicate when it holds an input
+// function, which a marker then spells. A clause g does not read back so,
+// one holding an atom of another language, is an *Error.
 func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
-	mark := func(f clause.And, role core.Role) (clause.And, error) {
-		out, _, err := markCarried(g, f, role)
+	l := g.Language()
+	// mark is f written; an error names place, where f stands.
+	mark := func(f clause.And, role core.Role, place string) (clause.And, error) {
+		out, err := WriteClause(g, f, role)
 		if err != nil {
-			return clause.And{}, &Error{err}
+			text, perr := clause.Print(f)
+			if perr != nil {
+				return clause.And{}, &Error{errors.Join(err, perr)}
+			}
+			return clause.And{}, &Error{&ClauseError{Place: place, Role: role, Clause: text, Err: err}}
 		}
 		return out, nil
 	}
 	out := *d
 	var err error
-	if out.InitPost, err = mark(d.InitPost, core.RolePost); err != nil {
-		return nil, fmt.Errorf("rendering.Mark: the start edge: %w", err)
+	if out.InitPost, err = mark(d.InitPost, core.RolePost, "the start edge"); err != nil {
+		return nil, fmt.Errorf("rendering.Mark: %w", err)
 	}
 	out.Edges = slices.Clone(d.Edges)
 	for i, e := range d.Edges {
 		if len(clause.InputFunctions(e.Guard)) > 0 {
 			out.PostModePredicate = true
 		}
-		if out.Edges[i].Guard, err = mark(e.Guard, core.RoleGuard); err != nil {
-			return nil, fmt.Errorf("rendering.Mark: %s --> %s: %w", e.Src, e.Dst, err)
+		edge := fmt.Sprintf("%s --> %s : %s", e.Src, e.Dst, e.Event.Label())
+		if out.Edges[i].Guard, err = mark(e.Guard, core.RoleGuard, edge); err != nil {
+			return nil, fmt.Errorf("rendering.Mark: %w", err)
 		}
-		if out.Edges[i].Post, err = mark(e.Post, core.RolePost); err != nil {
-			return nil, fmt.Errorf("rendering.Mark: %s --> %s: %w", e.Src, e.Dst, err)
+		if out.Edges[i].Post, err = mark(e.Post, core.RolePost, edge); err != nil {
+			return nil, fmt.Errorf("rendering.Mark: %w", err)
 		}
 	}
 	out.Ends = slices.Clone(d.Ends)
 	for i, e := range d.Ends {
-		if out.Ends[i].Guard, err = mark(e.Guard, core.RoleGuard); err != nil {
-			return nil, fmt.Errorf("rendering.Mark: the end edge from %s: %w", e.Src, err)
+		if out.Ends[i].Guard, err = mark(e.Guard, core.RoleGuard, "the end edge from "+e.Src); err != nil {
+			return nil, fmt.Errorf("rendering.Mark: %w", err)
 		}
 	}
-	l := g.Language()
 	out.Language = &l
 	return &out, nil
 }
@@ -84,12 +126,21 @@ type Composing struct {
 	WriteJSON func(raw []byte) ([]byte, error)
 }
 
-// ComposingWith composes through g: it lifts the operands' markers, refuses
+// ComposingWith composes through g: it lifts the operands' markers and
+// conjunctions, refuses
 // an operand recording another language, and writes every construct as a
 // marker of g, recording g's language.
 func ComposingWith(g Glue) Composing {
 	return Composing{
-		Lift: LiftWith(g),
+		// What a composing tool writes records g's language, so it reads
+		// its operands' conjunctions as their conjuncts.
+		Lift: func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+			out, _, err := liftClause(g, f, role, recorded)
+			if err != nil {
+				return clause.And{}, &Error{err}
+			}
+			return out, nil
+		},
 		Language: func(ds []*core.Diagram) (*core.Language, error) {
 			for _, d := range ds {
 				if err := Recorded(d.Language, g); err != nil {

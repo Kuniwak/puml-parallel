@@ -23,11 +23,11 @@ func TestProseOfLiftsAProseVersionThroughItsNaturalLanguageGlue(t *testing.T) {
 		t.Fatal(err)
 	}
 	prose := lifttest.Written(t, `@startuml
-' CSDF-LANGUAGE en 1
+' CSDF-LANGUAGE en 2
 state "Idle" as idle
 state "Done" as done
 [*] --> idle
-idle --> done : pick ; ⟦there is $x of type ‘Item’ such that (“x is on the shelf” and “x is not taken”)⟧ ;
+idle --> done : pick ; {|there is $x of type <|Item|> such that (|[|x is on the shelf|] and [|x is not taken|]|)|} ;
 @enduml
 `)
 
@@ -39,7 +39,7 @@ idle --> done : pick ; ⟦there is $x of type ‘Item’ such that (“x is on t
 		t.Fatal(err)
 	}
 	guard := got["en"].Edges["idle"][0].Guard.Text
-	if strings.Contains(guard, "⟦") || !strings.Contains(guard, "x is on the shelf") {
+	if strings.Contains(guard, "{|") || !strings.Contains(guard, "x is on the shelf") {
 		t.Errorf("want the ∃ spelled, got %q", guard)
 	}
 }
@@ -57,7 +57,7 @@ func TestProseOfRefusesAProseVersionOfALanguageNoGlueIsNamedFor(t *testing.T) {
 	_, err = ProseOf(map[string]string{"en": "../../replweb/testdata/exists_prose.puml"}, tools.ProseGlues{}, d, cli.SpyProcInout().New())
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "en 1") {
-		t.Errorf("want the language en 1 named, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "en 2") {
+		t.Errorf("want the language en 2 named, got %v", err)
 	}
 }

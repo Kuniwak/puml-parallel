@@ -17,6 +17,10 @@ import (
 
 // promoted is what csdfpromote prints with args of the standard input
 // stdin; a nonzero exit fails the test.
+// opencloseOnlyConstructsPath is an example whose clauses are the
+// promotion's constructs alone, written by every glue alike.
+const opencloseOnlyConstructsPath = "../../../examples/promote/OPENCLOSE.puml"
+
 func promoted(t *testing.T, args []string, stdin string) string {
 	t.Helper()
 	spy := cli.SpyProcInout()
@@ -36,10 +40,10 @@ func TestNewMainFuncGivenANaturalLanguageGlueRefusesANearMissOfAPhrase(t *testin
 	}
 	// Setup
 	source := `@startuml
-' CSDF-LANGUAGE ja 1
+' CSDF-LANGUAGE ja 2
 state "Idle" as idle
 idle : n ; Count
-[*] --> idle : 〔$n' は 0に等しい〕
+[*] --> idle : {|$n' は 0に等しい|}
 @enduml
 `
 	spy := cli.SpyProcInout()
@@ -57,7 +61,7 @@ idle : n ; Count
 	}
 }
 
-// A purely natural-language diagram promoted through a natural-language
+// A diagram of the promotion's constructs alone, promoted through a natural-language
 // glue is written in that glue's phrases, and its text reads back through
 // it as the text promoted through the Go glue reads.
 func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(t *testing.T) {
@@ -68,7 +72,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 		t.Run(language, func(t *testing.T) {
 			// Setup
 			module := "csdfbmc.nl_glue " + language
-			builtins, err := rendering.Lifted([]byte(promoted(t, []string{"-evaluator-go", "-format", "json", "-base", promoteDir}, promoted(t, []string{"-evaluator-go", membersPath}, ""))), gomarkers.Glue{})
+			builtins, err := rendering.Lifted([]byte(promoted(t, []string{"-evaluator-go", "-format", "json", "-base", promoteDir}, promoted(t, []string{"-evaluator-go", opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -83,7 +87,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			}
 
 			// Execute
-			text := promoted(t, []string{"-evaluator-module", module, membersPath}, "")
+			text := promoted(t, []string{"-evaluator-module", module, opencloseOnlyConstructsPath}, "")
 			reread := promoted(t, []string{"-evaluator-module", module, "-format", "json", "-base", promoteDir}, text)
 			lifted, err := rendering.Lifted([]byte(reread), g)
 
@@ -91,7 +95,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := "' CSDF-LANGUAGE " + language + " 1\n"; !strings.Contains(text, want) {
+			if want := "' CSDF-LANGUAGE " + language + " 2\n"; !strings.Contains(text, want) {
 				t.Errorf("want %q in\n%s", want, text)
 			}
 			for _, line := range strings.Split(text, "\n") {
@@ -106,6 +110,41 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			}
 			if diff := cmp.Diff(diagramtest.Semantic(t, builtins), diagramtest.Semantic(t, lifted)); diff != "" {
 				t.Errorf("mismatch (-builtins +lifted):\n%s", diff)
+			}
+		})
+	}
+}
+
+// A clause of a diagram recording a natural language is written back in
+// that language's spelling, its conjunction and its atoms holding a
+// bracket included, and reads back as written through the next tool.
+func TestNewMainFuncGivenANaturalLanguageGlueWritesAClauseInItsSpelling(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	tests := map[string]string{
+		"a conjunction of atoms":                 "[|$n' は古い|] かつ [|$n' は新しい|]",
+		"an atom holding a marker bracket":       "[|{|x|}|]",
+		"a marker and an atom holding a bracket": "{|$n' は0に等しい|} かつ [|$n' は {|x|} 新しい|]",
+	}
+	glue := []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
+	for name, clause := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			source := "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : " + clause + "\n@enduml\n"
+			glue := append(glue, "-base", "../../../examples/valid")
+
+			// Execute
+			once := promoted(t, glue, source)
+			twice := promoted(t, glue, once)
+
+			// Assert
+			want := "[*] --> idle : " + clause + "\n"
+			if !strings.Contains(once, want) {
+				t.Errorf("want %q in\n%s", want, once)
+			}
+			if !strings.Contains(twice, want) {
+				t.Errorf("want %q read back in\n%s", want, twice)
 			}
 		})
 	}

@@ -17,7 +17,8 @@ its arguments in the order of the construct.
 | join | csdfbuiltin.join(FORM, FORM) |
 | hide | csdfbuiltin.hide(FORM, $field) |
 
-A conjunction of markers and other atoms is joined by and. A TERM T is a
+A conjunction of markers and other atoms is joined by and; lift reads a
+top-level and as a conjunction whether or not it holds a marker. A TERM T is a
 hole, a literal (an integer, a string in double quotes, True or False, a
 tuple or a dict of literals) or any other expression; a FORM is a marker, a
 conjunction, or any other expression, an atom. A tuple of one is written
@@ -92,7 +93,8 @@ def signature(c: Construct) -> str:
 
 def lift(source: str, primed: list[bool]) -> dict | None:
     """The FORM source spells: a marker, or a conjunction of markers and
-    other atoms; None for any other source, an opaque atom. A call of the
+    other atoms, holding a marker or not; None for any other source, an
+    opaque atom. A call of the
     marker package anywhere in source whose arguments are not of the shape
     of its construct raises MarkerError: the package is reserved for
     markers (docs/NO_BUILTIN_SYNTAX.md, Soundness)."""
@@ -101,7 +103,7 @@ def lift(source: str, primed: list[bool]) -> dict | None:
     except SyntaxError:
         return None
     _check_calls(source, body)
-    if not (_is_marker(body) or isinstance(body, ast.BoolOp) and isinstance(body.op, ast.And) and _holds_marker(body)):
+    if not (_is_marker(body) or isinstance(body, ast.BoolOp) and isinstance(body.op, ast.And)):
         return None
     try:
         return _Lifter(source, primed).form(body)
@@ -135,10 +137,6 @@ def _check_calls(source: str, tree: ast.AST) -> None:
 def _is_marker(node: ast.AST) -> bool:
     return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
             and isinstance(node.func.value, ast.Name) and node.func.value.id == PACKAGE)
-
-
-def _holds_marker(node: ast.BoolOp) -> bool:
-    return any(_is_marker(v) or isinstance(v, ast.BoolOp) and isinstance(v.op, ast.And) and _holds_marker(v) for v in node.values)
 
 
 _NO_VALUE = object()

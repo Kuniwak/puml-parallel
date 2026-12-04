@@ -1,0 +1,8 @@
+@startuml INPUTS_GO
+state "running" as running {
+  state "cs : (k : K) ⇸ Counter" as runningCs <<promote>> {
+    !include local/COUNTER_GO.puml
+  }
+}
+[*] --> running
+@enduml

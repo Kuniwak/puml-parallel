@@ -25,12 +25,15 @@ type Form = map[string]any
 
 // Glue is the rendering of a glue: the language and marker version it
 // renders, Render spelling a FORM as an atom whose arguments are primed as
-// primed says, and Lift reading an atom as the FORM its markers spell, ok
-// false when it holds none.
+// primed says, and Lift reading an atom as the FORM its markers spell in
+// the marker version version, one the glue reads, ok false when it holds
+// none. Every tool lifts the version the glue renders but the rewrite mode
+// of csdflint, which lifts the version a diagram records
+// (docs/NO_BUILTIN_SYNTAX.md, Migration and versioning).
 type Glue interface {
 	Language() core.Language
 	Render(form Form, role core.Role, primed []bool) (clause.AtomWire, error)
-	Lift(atom clause.AtomWire, role core.Role) (form Form, ok bool, err error)
+	Lift(atom clause.AtomWire, role core.Role, version string) (form Form, ok bool, err error)
 }
 
 // Equal says whether the forms a and b are the same JSON; a form that is
@@ -130,16 +133,36 @@ func Recorded(l *core.Language, g Glue) error {
 	return nil
 }
 
-// Marked is diagram, as csdfpromote -format json prints it, with every
-// builtin and ∃ of its clauses spelled as a marker atom by g, recording
-// g's language: what Lifted reads back as diagram.
+// Marked is diagram, as csdfpromote -format json prints it, read through
+// g (liftClause) and each conjunct of its clauses written back by
+// WriteClause, keeping the list of conjuncts, recording g's language: what
+// Lifted reads back as diagram. A conjunct g does not read back is an
+// error, as WriteClause says.
 func Marked(diagram []byte, g Glue) ([]byte, error) {
 	doc, err := core.ReadDiagramDoc(diagram)
 	if err != nil {
 		return nil, fmt.Errorf("rendering.Marked: %w", err)
 	}
+	if err := Recorded(doc.Language, g); err != nil {
+		return nil, fmt.Errorf("rendering.Marked: %w", err)
+	}
+	recorded := doc.Language
 	if _, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
-		return markCarried(g, f, role)
+		lifted, _, err := liftClause(g, f, role, recorded)
+		if err != nil {
+			return clause.And{}, false, err
+		}
+		// The JSON keeps the list of conjuncts: each is written as a
+		// clause of its own.
+		out := clause.And{}
+		for _, c := range lifted.Conjuncts {
+			written, err := WriteClause(g, clause.And{Conjuncts: []clause.Formula{c}}, role)
+			if err != nil {
+				return clause.And{}, false, err
+			}
+			out.Conjuncts = append(out.Conjuncts, written.Conjuncts...)
+		}
+		return out, true, nil
 	}); err != nil {
 		return nil, fmt.Errorf("rendering.Marked: %w", err)
 	}
@@ -163,31 +186,31 @@ func freeNames(f clause.And) map[string]bool {
 }
 
 // liftClause is f, a clause of role in a diagram recording the language
-// recorded, with every atom holding a marker read through g; changed says
-// whether any did. The one reading of markers: Lifted and LiftWith read
-// through it.
+// recorded, read through g: every atom holding a marker as the constructs
+// it spells and every conjunction as its conjuncts; a diagram recording no
+// language holds no marker and is read as written. changed says whether
+// any atom was read so. The one reading of
+// markers: Lifted, LiftWith and the composing tools read through it.
 func liftClause(g Glue, f clause.And, role core.Role, recorded *core.Language) (clause.And, bool, error) {
 	if err := Recorded(recorded, g); err != nil {
 		return clause.And{}, false, err
 	}
-	return (&lifter{glue: g, recorded: recorded != nil, avoid: freeNames(f)}).clause(f, role)
+	return newLifter(g, g.Language().Version, f, recorded).clause(f, role)
 }
 
-// markClause is f, a clause of role, with every builtin and ∃ spelled as a
-// marker atom by g; changed says whether any is. The one spelling of
-// markers: Marked and Mark spell through it.
-func markClause(g Glue, f clause.And, role core.Role) (clause.And, bool, error) {
-	return (&marker{glue: g, avoid: freeNames(f)}).clause(f, role)
-}
-
-// markCarried is markClause of f, refused when g does not read the markers
-// back as f (carried): a construct around an atom of another language.
-func markCarried(g Glue, f clause.And, role core.Role) (clause.And, bool, error) {
-	out, marked, err := markClause(g, f, role)
-	if err == nil && marked {
-		err = carried(g, f, out, role)
+// liftRewritten is liftClause of a clause csdflint -rewrite reads, its
+// markers of version, the one a diagram recording recorded records; a
+// diagram recording a language other than g's is an error, whatever
+// version it records.
+func liftRewritten(g Glue, version string, f clause.And, role core.Role, recorded *core.Language) (clause.And, bool, error) {
+	if want := g.Language(); recorded != nil && recorded.Name != want.Name {
+		return clause.And{}, false, fmt.Errorf("the diagram records the language %s %s, but the %s glue reads %s", recorded.Name, recorded.Version, want.Name, want.Name)
 	}
-	return out, marked, err
+	return newLifter(g, version, f, recorded).clause(f, role)
+}
+
+func newLifter(g Glue, version string, f clause.And, recorded *core.Language) *lifter {
+	return &lifter{glue: g, version: version, recorded: recorded != nil, avoid: freeNames(f)}
 }
 
 // fresh is a name avoid does not hold, then held by it: hint, the name an
@@ -204,7 +227,10 @@ func fresh(avoid map[string]bool, hint string) clause.Free {
 // -- lift ---------------------------------------------------------------------
 
 type lifter struct {
-	glue     Glue
+	glue Glue
+	// version is the marker version lifted; a lifted marker's rendering
+	// is read back in the version the glue renders.
+	version  string
 	recorded bool
 	avoid    map[string]bool
 }
@@ -255,7 +281,7 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 	if err != nil {
 		return nil, false, err
 	}
-	form, ok, err := l.glue.Lift(w, role)
+	form, ok, err := l.glue.Lift(w, role, l.version)
 	if err != nil {
 		return nil, false, err
 	}
@@ -265,14 +291,19 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 	shown := strconv.Quote(shownAtom(w))
 	lang := l.glue.Language()
 	if !l.recorded {
-		return nil, false, fmt.Errorf("the atom %s holds a marker, but the diagram records no language; record ' CSDF-LANGUAGE %s %s", shown, lang.Name, lang.Version)
+		if holdsConstruct(form) {
+			return nil, false, fmt.Errorf("the atom %s holds a marker, but the diagram records no language; record ' CSDF-LANGUAGE %s %s", shown, lang.Name, lang.Version)
+		}
+		// A diagram recording no language is read as written
+		// (docs/NO_BUILTIN_SYNTAX.md, Implementation order, item 15).
+		return []clause.Formula{a}, false, nil
 	}
 	back, err := l.glue.Render(form, role, w.Primed)
 	if err != nil {
 		return nil, false, fmt.Errorf("the atom %s: the %s glue cannot render what it lifts: %w", shown, lang.Name, err)
 	}
 	back.Primed = w.Primed
-	again, ok, err := l.glue.Lift(back, role)
+	again, ok, err := l.glue.Lift(back, role, lang.Version)
 	if err != nil {
 		return nil, false, fmt.Errorf("the atom %s: the %s glue cannot lift its own rendering %q: %w", shown, lang.Name, shownAtom(back), err)
 	}
@@ -288,6 +319,23 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 		return nil, false, err
 	}
 	return cs, true, nil
+}
+
+// holdsConstruct says whether form holds a construct other than and: a
+// marker.
+func holdsConstruct(form any) bool {
+	name, args, err := onlyKey(form)
+	if err != nil || name == "atom" {
+		return false
+	}
+	if name != "and" {
+		return true
+	}
+	fs, err := list(args)
+	if err != nil {
+		return true
+	}
+	return slices.ContainsFunc(fs, holdsConstruct)
 }
 
 // shownAtom is the atom w as a message shows it, each hole $N by the
@@ -558,35 +606,51 @@ type marker struct {
 	avoid map[string]bool
 }
 
-func (m *marker) clause(f clause.And, role core.Role) (clause.And, bool, error) {
-	out := clause.And{}
-	changed := false
-	for _, c := range f.Conjuncts {
-		if a, ok := c.(clause.Atom); ok {
-			out.Conjuncts = append(out.Conjuncts, a)
-			continue
-		}
-		var terms []clause.Term
+// WriteClause is f, a clause of role as the tools read it (lifted), as it
+// is written back into a CSDF: the one atom
+// g renders of the and of its conjuncts, or of its one conjunct, so the
+// clause is in g's spelling (docs/NO_BUILTIN_SYNTAX.md, Clause structure).
+// A clause g does not read back as f, one conjoining an atom of another
+// language, is an error; a clause of no conjunct is f.
+func WriteClause(g Glue, f clause.And, role core.Role) (clause.And, error) {
+	if len(f.Conjuncts) == 0 {
+		return f, nil
+	}
+	a, err := (&marker{glue: g, avoid: freeNames(f)}).atom(f.Conjuncts, role)
+	if err != nil {
+		return clause.And{}, err
+	}
+	out := clause.And{Conjuncts: []clause.Formula{a}}
+	if err := carried(g, f, out, role); err != nil {
+		return clause.And{}, err
+	}
+	return out, nil
+}
+
+// atom is the one atom g renders of the and of cs, or of its one conjunct.
+func (m *marker) atom(cs []clause.Formula, role core.Role) (clause.Atom, error) {
+	var terms []clause.Term
+	forms := make([]any, len(cs))
+	for i, c := range cs {
 		form, err := m.form(c, &terms)
 		if err != nil {
-			return clause.And{}, false, err
+			return clause.Atom{}, err
 		}
-		primed := make([]bool, len(terms))
-		for i, t := range terms {
-			primed[i] = isPrimed(t)
-		}
-		w, err := m.glue.Render(withPrimed(form, primed).(Form), role, primed)
-		if err != nil {
-			return clause.And{}, false, err
-		}
-		a, err := atomOf(w, terms)
-		if err != nil {
-			return clause.And{}, false, err
-		}
-		out.Conjuncts = append(out.Conjuncts, a)
-		changed = true
+		forms[i] = form
 	}
-	return out, changed, nil
+	form := Form{"and": forms}
+	if len(forms) == 1 {
+		form = forms[0].(Form)
+	}
+	primed := make([]bool, len(terms))
+	for i, t := range terms {
+		primed[i] = isPrimed(t)
+	}
+	w, err := m.glue.Render(withPrimed(form, primed).(Form), role, primed)
+	if err != nil {
+		return clause.Atom{}, err
+	}
+	return atomOf(w, terms)
 }
 
 // isPrimed says whether t is a value after the step: the variable it

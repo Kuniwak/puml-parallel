@@ -408,10 +408,17 @@ class RenderingTest(unittest.TestCase):
                 # Assert
                 self.assertEqual({"atom": spelled(text, primed)}, answer)
 
+    def test_a_conjunction_of_no_marker_lifts_to_its_conjuncts(self):
+        # Execute
+        answer = self.handle({"op": "lift", "atom": spelled("$0 > 0 and ($0 < 3 or $0 == 9)", [False]), "role": "guard"})
+
+        # Assert
+        self.assertEqual({"lifted": {"and": [{"atom": spelled("$0 > 0", [False])},
+                                             {"atom": spelled("$0 < 3 or $0 == 9", [False])}]}}, answer)
+
     def test_an_atom_that_is_no_marker_is_not_lifted(self):
         tests = {
             "an atom of no marker": ("$0 > 0", [False]),
-            "a conjunction of no marker": ("$0 > 0 and $0 < 3", [False]),
             "a bare name of a construct": ('at($0, "Busy")', [False]),
             "a negated marker": ("not csdfbuiltin.eq($0, 1)", [False]),
             "a disjunction of markers": ("csdfbuiltin.eq($0, 1) or csdfbuiltin.eq($0, 2)", [False]),

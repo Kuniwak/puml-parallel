@@ -176,6 +176,9 @@ class _Lifter:
         if form is None:
             return [c]
         shown = shown_atom(wire)
+        if not self.recorded and not _holds_construct(form):
+            # A diagram recording no language is read as written.
+            return [c]
         if not self.recorded:
             raise ValueError(f"the atom {shown} holds a marker, but the diagram records no language; record "
                              f"' CSDF-LANGUAGE {self.client.language} {self.client.markers}")
@@ -186,6 +189,12 @@ class _Lifter:
                              f"but lifts its own rendering of that, {shown_atom(back)}, as "
                              f"{json.dumps(again, ensure_ascii=False, default=repr)}: the glue is wrong")
         return _Conjuncts(c, shown).of(form)
+
+
+def _holds_construct(form: dict) -> bool:
+    """Whether form holds a construct other than and: a marker."""
+    (name, args), = form.items()
+    return name != "atom" and (name != "and" or any(_holds_construct(f) for f in args))
 
 
 class _Conjuncts:

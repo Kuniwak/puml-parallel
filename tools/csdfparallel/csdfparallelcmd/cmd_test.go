@@ -76,7 +76,7 @@ end note
 		},
 		{
 			name: "the vending machine and its user, as examples/compose records them",
-			args: []string{"-evaluator-go", "-sync", "insert;showAvailable;showPurchasable;choose;drop",
+			args: []string{"-evaluator-module", "csdfbmc.nl_glue en", "-sync", "insert;showAvailable;showPurchasable;choose;drop",
 				"../../../examples/valid/user.puml", "../../../examples/valid/vending_machine.puml"},
 			want: tools.Untitled(recorded(t, "../../../examples/compose/user_vending_machine.puml")),
 		},
