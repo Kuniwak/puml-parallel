@@ -53,17 +53,21 @@ JSON lines, one request on the adapter's standard input and one answer on
 its standard output, as in the glue protocol:
 
 ```
-{"op":"hello","protocol":1}                         -> {"provides":["reset","offer"]}
+{"op":"hello","protocol":1}                         -> {"supports":[]}
 {"op":"reset"}                                      -> {"ok":true}
 {"op":"offer","events":[EVENT,...],"timeout_ms":N}  -> {"performed":EVENT}
                                                      | {"refused":true}
                                                      | {"unstable":true}
 ```
 
+- `hello`'s `supports` lists the optional requests the adapter answers,
+  as in the glue protocol; `reset` and `offer` are required and not
+  listed. Protocol 1 has no optional request.
 - `reset` brings the implementation to its initial state.
 - EVENT is an event of the diagram: `{"channel":C,"fields":[VALUE,...]}`,
   its fields the protocol's VALUEs. A field the implementation chooses is
-  `null` in an offer and given in `performed`.
+  `null` in an offer and given in `performed`. A `performed` event that is
+  not in the offer, a fixed field differing, is a protocol violation.
 - `offer` is the CSP tester offering a set X: the implementation performs
   one event of X, answered `performed`, or, once stable, refuses every
   event of X, answered `refused`. `timeout_ms` is optional; without it the
@@ -80,9 +84,11 @@ with exit 2.
 
 ### Judgement
 
-The tool drives a case's trace s by offering each event of s in turn as a
-set of one; an event refused or replaced there makes the case's later
-offers inconclusive, as the prefix was not reached. After s, offering X:
+The tool drives a case's trace s by offering each event a of s in turn as
+the set {a}. Each such step is judged by the table below, s' the prefix
+driven so far and X = {a}. A step where the implementation performs an
+event the diagram allows other than a passes, and the rest of the case is
+inconclusive, as the case did not reach its prefix. After s, offering X:
 
 | Observed | Verdict |
 |---|---|
@@ -100,6 +106,14 @@ the glue. No semantics is added. `unstable` is inconclusive because stable
 failures say nothing of divergence; it is reported, never taken as a
 refusal or a pass.
 
+When the diagram has no stable state after s, only τ cycles, no (s, X) is
+a failure of it (§6 takes refusals of stable states only), so a `refused`
+there fails.
+
+Each run after a `reset` is one sample of the stable failures of a
+nondeterministic implementation. A pass is not a proof; repeated runs
+only raise confidence.
+
 ### Test cases
 
 The tool does not select tests. It reads candidate cases, as JSON lines,
@@ -112,9 +126,13 @@ from a file or `-` for standard input:
 `id` names the case, `trace` is the prefix s to drive, `offers` the sets
 to offer after s, each after a `reset` and s driven anew. With `offers`
 left out, the tool offers two sets: the events the diagram allows after s,
-and the events of the diagram it does not. Cases are written by hand or
-derived from the suggester and from a glue's `boundaries` request
-(docs/GLUE_COMMANDS.md).
+and the events of the diagram it does not. Both are enumerated over the
+field values of the glue's types and its `boundaries` points; a set that
+cannot be made finite is refused with exit 2, never approximated. The
+second offer fails only when the implementation performs a forbidden
+event, since a stable diagram may refuse it; catching such an event is
+its purpose. Cases are written by hand or come from any generator, such
+as a glue's `boundaries` request (docs/GLUE_COMMANDS.md).
 
 ### Output
 
@@ -130,11 +148,14 @@ A TSV on standard output, one row per offer, prefix steps included:
 | `verdict` | `pass`, `fail` or `inconclusive` |
 
 Exit status: 0 when no offer fails, 1 when any fails, 2 on a usage error,
-an unreadable input, or an adapter breaking the protocol. Inconclusive
-offers do not set the exit status; their count is printed to standard
-error. A tool sets its exit status by what it found, as `csdfbmc` (1 for a
-finding) and `csdflint` (a `WARN` leaves it 0) do, and an inconclusive
-offer finds nothing; the count and the TSV keep it from being silent.
+an unreadable input, a set that cannot be made finite, or an adapter
+breaking the protocol. Inconclusive offers do not set the exit status;
+their count is printed to standard error. `csdfrefinement` emits
+obligations, so its exit status never encodes a verdict; `csdfe2e`
+observes the verdict itself, so it is with `csdfbmc`, whose 1 means
+something was found. An inconclusive offer finds nothing, as a `WARN` of
+`csdflint` leaves its status 0; the count and the TSV keep it from being
+silent.
 
 ### Non-goals
 
@@ -144,6 +165,8 @@ offer finds nothing; the count and the TSV keep it from being silent.
   to see is an event of the diagram.
 - Timing beyond the per-offer timeout.
 - Checking divergence.
+- Termination: the end edge (✓) is neither offered nor observed in
+  protocol 1.
 
 
 Implementation order
