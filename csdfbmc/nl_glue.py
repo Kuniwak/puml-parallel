@@ -52,7 +52,8 @@ rendered phrase has single spaces however its template is spaced.
 
 lift reads a clause holding a bracket only when it is of the clause's
 shape, and as markers only when its text is exactly the rendering of a
-form: the glue parses the text by the templates, renders what it parsed,
+form, spaced exactly as rendered, and of one form only; a text of more
+than one reading is an error: the glue parses the text by the templates, renders what it parsed,
 and lifts it only if that is the text itself. The brackets are the glue's
 namespace, as csdfbuiltin is a programming language's: text holding one
 that is not of the clause's shape, or a marker that is no exact rendering,
@@ -215,12 +216,20 @@ class Spelling:
         None for one atom in [| |] whose rendering is not its text. Any
         other text is an error."""
         shaped = False
+        readings: list = []
         for form, end in _Parser(self, text, primed).top():
             if end != len(text):
                 continue
             if self.text(form) == text:
-                return form
+                if form not in readings:
+                    readings.append(form)
+                continue
             shaped = shaped or not _holds_marker(form)
+        if len(readings) > 1:
+            raise ValueError(f"the clause {_HOLE.sub('$', text)!r} has more than one reading in the {self.language} glue: "
+                             + "; ".join(json.dumps(f, ensure_ascii=False) for f in readings))
+        if readings:
+            return readings[0]
         if shaped:
             return None
         if self.p.marker[0] in text or self.p.marker[1] in text:
