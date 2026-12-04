@@ -48,7 +48,6 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ csdfparse path/to/GLOBAL.puml | csdfcstinclude
-  $ csdfparse path/to/GLOBAL.puml | csdfcstinclude | csdfpromote -format json
   $ csdfparse < path/to/GLOBAL.puml | csdfcstinclude -base path/to
 `)
 		}

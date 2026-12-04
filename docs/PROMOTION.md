@@ -29,11 +29,11 @@ independent maps, which says almost nothing.
 `csdfpromote` reads this syntax with clauses that are formulas
 (docs/CLAUSE_DESIGN.md), through `csdf/coreio`, and prints the expansion
 `csdf/core` gives, as PlantUML or, with `-format json`, as the diagram JSON
-`csdfirbmc` reads. It reads the syntax tree `csdfparse` prints, its
-`!include` lines resolved by `csdfcstinclude`, which puts the tree of each
-local diagram in its `!include`; an `!include` left unresolved is refused.
+`csdfirbmc` reads. It reads the diagram and resolves its `!include` lines,
+each naming the local diagram of its block, relative to the diagram's
+directory (`-base` for standard input); JSON is refused.
 A diagram with no directive it prints as it is, its end edges included, so
-`csdfparse x.puml | csdfcstinclude | csdfpromote -format json` is the diagram
+`csdfpromote -format json x.puml` is the diagram
 JSON of any diagram. The diagram JSON of an expansion (version 3) writes
 the family of each map as well (`families`): its `key`, the ID parameter of
 the promote directive (`<map> : (<ID> : <Key>) ⇸ <Type>`), and its
@@ -504,4 +504,4 @@ Info:
 
 Every other tool refuses a diagram that still holds directives: the core grammar
 has no rule for them, and the parse error says to expand it first
-(`csdfparse x.puml | csdfcstinclude | csdfpromote`).
+(`csdfpromote x.puml`).

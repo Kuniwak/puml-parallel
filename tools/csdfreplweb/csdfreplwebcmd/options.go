@@ -155,7 +155,7 @@ Examples:
   $ csdfreplweb -go-defs examples/bmc/printer_retry_go/defs \
       -go-module examples/bmc/printer_retry_go/module \
       examples/bmc/printer_retry_go/printer_retry_go.puml > printer_retry.html
-  $ csdfparse diagram.puml | csdfpromote -format json > diagram.json && csdfirbmc shapes diagram.json > shapes.json
+  $ csdfpromote -format json diagram.puml > diagram.json && csdfirbmc shapes diagram.json > shapes.json
   $ csdfreplweb -shapes shapes.json diagram.puml > diagram.html
   $ csdfreplweb -prose en=diagram_en.puml -prose ja=diagram_ja.puml diagram_formal.puml > diagram.html
 `)

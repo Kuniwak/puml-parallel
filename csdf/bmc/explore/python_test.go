@@ -76,8 +76,8 @@ func python(t testing.TB) string {
 	return path
 }
 
-// diagramJSON is the diagram of the example name as csdfparse | csdfcstinclude
-// | csdfpromote -format json print it, kept in testdata by generate.sh.
+// diagramJSON is the diagram of the example name as csdfpromote -format json
+// prints it, kept in testdata by generate.sh.
 func diagramJSON(t testing.TB, name string) []byte {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("testdata", name+".json"))

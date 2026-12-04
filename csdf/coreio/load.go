@@ -253,7 +253,7 @@ func ReadTreeJSON(raw []byte) (*csdf.SyntaxTree, error) {
 var utf8BOM = []byte("\xef\xbb\xbf")
 
 // UnresolvedInclude is the refusal of the !include of path left unresolved
-// in a syntax tree, which csdfcstinclude resolves.
+// in a syntax tree, which csdfpromote resolves.
 func UnresolvedInclude(path string) error {
-	return fmt.Errorf("!include %s is unresolved in the syntax tree; resolve it by csdfcstinclude (csdfparse x.puml | csdfcstinclude | csdfpromote)", path)
+	return fmt.Errorf("!include %s is unresolved in the syntax tree; csdfpromote resolves it (csdfpromote x.puml)", path)
 }

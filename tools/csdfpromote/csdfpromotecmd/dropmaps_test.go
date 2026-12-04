@@ -21,8 +21,7 @@ func TestTheJqProgramOfTheReadmeDropsAMap(t *testing.T) {
 	}
 	// Setup
 	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(resolvedTreeOf(t, "../../../examples/promote/RECEIPTS.puml"))
-	if exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-module", "csdfbmc.nl_glue ja", "-format", "json"}, spy.New()); exit != 0 {
+	if exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-module", "csdfbmc.nl_glue ja", "-format", "json", "../../../examples/promote/RECEIPTS.puml"}, spy.New()); exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
 	}
 	jq := exec.Command("jq", "--argjson", "drop", `["cycles"]`, "-f", "../../../examples/promote/drop_maps.jq")

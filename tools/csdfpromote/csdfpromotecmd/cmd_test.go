@@ -9,14 +9,15 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
 
-const membersPath = "../../../examples/promote/MEMBERS.puml"
+const (
+	promoteDir  = "../../../examples/promote"
+	membersPath = promoteDir + "/MEMBERS.puml"
+)
 
 var update = flag.Bool("update", false, "rewrite the recorded expansions")
 
@@ -47,11 +48,10 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			}
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Stdin = strings.NewReader(resolvedTreeOf(t, path))
 			golden := strings.TrimSuffix(path, ".puml") + ".expanded.puml"
 
 			// Execute
-			exitStatus := cmdFunc(glue, spy.New())
+			exitStatus := cmdFunc(append(glue, path), spy.New())
 
 			// Assert
 			if exitStatus != 0 {
@@ -78,62 +78,14 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 	}
 }
 
-// resolvedTreeOf is the JSON csdfcstinclude prints for the diagram at path.
-func resolvedTreeOf(t *testing.T, path string) string {
-	t.Helper()
-	src, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return resolvedTreeOfSource(t, path, string(src))
-}
-
-// resolvedTreeOfSource is the JSON csdfcstinclude prints for source, parsed
-// as read from path.
-func resolvedTreeOfSource(t *testing.T, path, source string) string {
-	t.Helper()
-	tree, err := csdf.Parse(path, source)
-	if err != nil {
-		t.Fatal(err)
-	}
-	resolved, err := coreio.ResolveFileIncludes(tree, csdf.BaseDirOfTree(tree))
-	if err != nil {
-		t.Fatal(err)
-	}
-	bs, err := csdf.MarshalSyntaxTree(resolved)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(bs)
-}
-
-// syntaxTreeOf is the JSON csdfparse prints for the diagram at path.
-func syntaxTreeOf(t *testing.T, path string) string {
-	t.Helper()
-	src, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	tree, err := csdf.Parse(path, string(src))
-	if err != nil {
-		t.Fatal(err)
-	}
-	bs, err := csdf.MarshalSyntaxTree(tree)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(bs)
-}
-
 // The command's other runs differ only in what they print, so they are one
 // table: the arguments, the exit status, and what standard output has to say.
 func TestNewMainFunc(t *testing.T) {
 	cases := map[string]struct {
 		args            []string
 		stdin           string
-		stdinTreeOf     string // the path whose syntax tree is the standard input
-		stdinResolvedOf string // the path whose resolved syntax tree is the standard input
-		stdinSourceAt   string // the path stdin is parsed as read from, its tree resolved, when set
+		file            string // the diagram given as the argument, when set
+		base            string // -base, for the diagram on standard input, when set
 		wantExit        int
 		wantStdoutEmpty bool
 		wantStdout      []string
@@ -142,76 +94,76 @@ func TestNewMainFunc(t *testing.T) {
 	}{
 		"-no-comments is refused as an unknown flag": {
 			args:            []string{"-no-comments"},
-			stdinResolvedOf: membersPath,
+			file:            membersPath,
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "flag provided but not defined: -no-comments",
 		},
 		"-lint-only prints nothing": {
 			args:            []string{"-lint-only"},
-			stdinResolvedOf: membersPath,
+			file:            membersPath,
 			wantStdoutEmpty: true,
 		},
 		"-json is refused as an unknown flag": {
 			args:            []string{"-json"},
-			stdinResolvedOf: membersPath,
+			file:            membersPath,
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "flag provided but not defined: -json",
 		},
 		"-format json prints the expansion as csdfparse prints a diagram": {
-			args:            []string{"-format", "json"},
-			stdinResolvedOf: membersPath,
-			wantStdout:      []string{`"version":3`, `csdfbuiltin.Notin(`},
-			wantNoStdout:    []string{"@startuml", `"origin"`},
+			args:         []string{"-format", "json"},
+			file:         membersPath,
+			wantStdout:   []string{`"version":3`, `csdfbuiltin.Notin(`},
+			wantNoStdout: []string{"@startuml", `"origin"`},
 		},
 		"-format json prints a diagram with no directive as it is, its end edge included": {
-			args:            []string{"-format", "json"},
-			stdinResolvedOf: "../../../examples/valid/skip.puml",
-			wantStdout:      []string{`"version":3`, `"ends":[{"src":"s0","guard":[]}]`},
+			args:       []string{"-format", "json"},
+			file:       "../../../examples/valid/skip.puml",
+			wantStdout: []string{`"version":3`, `"ends":[{"src":"s0","guard":[]}]`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in a CSDF recording its post mode": {
-			stdinResolvedOf: "testdata/INPUTS.puml",
+			file: "testdata/INPUTS.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
 				`running --> running : start?k?job ; csdfbuiltin.At(${cs[k]}, "idle") ∧ $job == ${cs[k].n} + 1 and $job <= 3 ∧ csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names(${cs[k].n}), csdfbuiltin.Names($job)) ;`},
 		},
 		"an input function of the global diagram is conjoined to every edge of its channel, given the global state variables": {
-			stdinResolvedOf: "testdata/GLOBAL.puml",
-			wantStdout:      []string{"' CSDF-POST-MODE predicate\n", `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ∧ csdfbuiltin.Inputs("Keys", csdfbuiltin.Names($cs), csdfbuiltin.Names($k)) ;`},
+			file:       "testdata/GLOBAL.puml",
+			wantStdout: []string{"' CSDF-POST-MODE predicate\n", `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ∧ csdfbuiltin.Inputs("Keys", csdfbuiltin.Names($cs), csdfbuiltin.Names($k)) ;`},
 		},
 		"an input function of the global diagram on a field a local edge sends is refused with exit 2": {
-			stdinResolvedOf: "testdata/GLOBAL_SENT.puml",
+			file:            "testdata/GLOBAL_SENT.puml",
 			wantExit:        2,
 			wantStdoutEmpty: true,
 			wantStderr:      "start?j?job: the input function Jobs gives the field job of the channel start, which another process sends",
 		},
 		"an input function on a field another instance of a sync sends is refused with exit 2": {
-			stdinResolvedOf: "testdata/SYNC.puml",
+			file:            "testdata/SYNC.puml",
 			wantExit:        2,
 			wantStdoutEmpty: true,
 			wantStderr:      "start?k?j?job: the input function Jobs gives the field job of the channel start, which another process sends",
 		},
 		"a diagram with no directive is printed as it is": {
-			stdinResolvedOf: "../../../examples/valid/skip.puml",
-			wantStdout:      []string{"s0 --> [*]"},
+			file:       "../../../examples/valid/skip.puml",
+			wantStdout: []string{"s0 --> [*]"},
 		},
 		"an unknown -format is refused": {
 			args:            []string{"-format", "tsv"},
-			stdinResolvedOf: membersPath,
+			file:            membersPath,
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "unknown output",
 		},
 		"-template is refused with -format json": {
 			args:            []string{"-template", "../../../examples/promote/templates/ja.tmpl", "-format", "json"},
-			stdinResolvedOf: membersPath,
+			file:            membersPath,
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "-format json takes none",
 		},
 		"-only is refused as an unknown flag": {
 			args:            []string{"-only", "receipts"},
-			stdinResolvedOf: "../../../examples/promote/RECEIPTS.puml",
+			file:            "../../../examples/promote/RECEIPTS.puml",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "flag provided but not defined: -only",
@@ -222,7 +174,7 @@ func TestNewMainFunc(t *testing.T) {
 		},
 		// The sync names a map no block promotes.
 		"an unsound promotion is refused, with the reason and no diagram": {
-			stdinSourceAt: "../../../examples/promote/A.puml",
+			base: "../../../examples/promote",
 			stdin: `@startuml A
 state "稼働中" as running {
   state "members : (会員ID : 会員ID) ⇸ Member" as runningMembers <<promote>> {
@@ -239,29 +191,34 @@ end note
 			wantStdoutEmpty: true,
 			wantStderr:      "reviews",
 		},
-		"a syntax tree with no directive is read": {
-			args:        []string{"-format", "json"},
-			stdinTreeOf: "../../../examples/valid/skip.puml",
-			wantStdout:  []string{`"ends":[{"src":"s0","guard":[]}]`},
+		"the !include of a diagram file is resolved against its directory": {
+			args:       []string{"-format", "json"},
+			file:       membersPath,
+			wantStdout: []string{`"version":3`, `csdfbuiltin.Notin(`},
 		},
-		// The file the !include names is there, but csdfcstinclude resolves it.
-		"an unresolved !include is refused, naming csdfcstinclude": {
-			args:            []string{"-format", "json"},
-			stdinTreeOf:     membersPath,
+		"the !include of a diagram on standard input is resolved against -base": {
+			args:       []string{"-format", "json"},
+			stdin:      "@startuml G\nstate \"R\" as r {\n  state \"members : (会員ID : 会員ID) ⇸ Member\" as m <<promote>> {\n    !include local/MEMBER.puml\n  }\n}\n[*] --> r\n@enduml\n",
+			base:       "../../../examples/promote",
+			wantStdout: []string{`"version":3`, `"families":[{`},
+		},
+		"the !include of a diagram on standard input is resolved against the current directory with no -base": {
+			stdin:           "@startuml G\n!include local/MEMBER.puml\n@enduml\n",
 			wantExit:        1,
 			wantStdoutEmpty: true,
-			wantStderr:      "csdfcstinclude",
+			wantStderr:      "line 2: !include local/MEMBER.puml: no such file or directory",
 		},
-		"a syntax tree with its !include resolved is expanded": {
-			args:            []string{"-format", "json"},
-			stdinResolvedOf: membersPath,
-			wantStdout:      []string{`"version":3`, `csdfbuiltin.Notin(`},
-		},
-		"PlantUML is refused, naming csdfparse": {
-			stdin:           "@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n",
+		"a syntax tree (JSON) is refused, saying csdfpromote reads the diagram": {
+			stdin:           `{"kind":"csdf-syntax-tree","version":3,"body":[]}`,
 			wantExit:        1,
 			wantStdoutEmpty: true,
-			wantStderr:      "run csdfparse on the diagram first",
+			wantStderr:      "csdfpromote reads the diagram itself",
+		},
+		"a diagram with more than one representation is refused": {
+			stdin:           "@startuml\nstate \"S\" as s0\n[*] --> s0 : $x == 1\\n$x == 1\n@enduml\n",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "representation",
 		},
 		"a CSDF-INPUTS line gives every edge of its channel the input function on the fields at its positions": {
 			args: []string{"-format", "json"},
@@ -282,8 +239,8 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			stdinSourceAt: "../../../examples/valid/skip.puml",
-			wantStdout:    []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"prio"},{"kind":"free","name":"job"}],"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1, $_2))"`, `{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"level"},{"kind":"free","name":"task"}],"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1, $_2))"`},
+			base:       "../../../examples/valid",
+			wantStdout: []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"prio"},{"kind":"free","name":"job"}],"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1, $_2))"`, `{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"level"},{"kind":"free","name":"task"}],"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1, $_2))"`},
 		},
 		"a diagram with an input function is printed with its marker": {
 			stdin: `@startuml
@@ -298,8 +255,8 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			stdinSourceAt: "../../../examples/valid/skip.puml",
-			wantStdout:    []string{`idle --> idle : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))`},
+			base:       "../../../examples/valid",
+			wantStdout: []string{`idle --> idle : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))`},
 		},
 		"a CSDF-INPUTS line naming a channel no edge carries is refused": {
 			args: []string{"-format", "json"},
@@ -320,7 +277,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			base:            "../../../examples/valid",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of begin at line 7: no edge of the diagram is on begin",
@@ -344,7 +301,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			base:            "../../../examples/valid",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of start at line 7: the edge idle --> busy at line 8 has no received field at position 3",
@@ -368,7 +325,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			base:            "../../../examples/valid",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of stop at line 7: the edge busy --> idle at line 10 has no received field at position 1",
@@ -392,7 +349,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			base:            "../../../examples/valid",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of start at line 7 lists the position 1 twice",
@@ -417,7 +374,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			base:            "../../../examples/valid",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of start at line 8: the channel start has one at line 7 already",
@@ -438,8 +395,8 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			stdinSourceAt: "../../../examples/valid/skip.puml",
-			wantStdout:    []string{`"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1))"`},
+			base:       "../../../examples/valid",
+			wantStdout: []string{`"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1))"`},
 		},
 		"an input function in a CSDF recording no post mode is refused": {
 			args: []string{"-format", "json"},
@@ -456,7 +413,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			base:            "../../../examples/valid",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "@inputs is written by the tools",
@@ -470,8 +427,8 @@ idle : n ; Count
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			stdinSourceAt: "../../../examples/valid/skip.puml",
-			wantStdout:    []string{`"language":{"name":"go","version":"1"}`},
+			base:       "../../../examples/valid",
+			wantStdout: []string{`"language":{"name":"go","version":"1"}`},
 		},
 		"an author-written exists marker binds its name, given the glue": {
 			args: []string{"-evaluator-go", "-format", "json"},
@@ -482,19 +439,19 @@ idle : n ; Count
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			stdinSourceAt: "../../../examples/valid/skip.puml",
-			wantStdout:    []string{`"language":{"name":"go","version":"1"}`, `csdfbuiltin.Exists(\"Count\"`},
+			base:       "../../../examples/valid",
+			wantStdout: []string{`"language":{"name":"go","version":"1"}`, `csdfbuiltin.Exists(\"Count\"`},
 		},
 		"the constructs of a promotion are markers, given the glue": {
-			args:            []string{"-evaluator-go"},
-			stdinResolvedOf: "../../../examples/promote/MEMBERS.puml",
-			wantStdout:      []string{"' CSDF-LANGUAGE go 1\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
-			wantNoStdout:    []string{"@at", "@update", "@frame", "@in(", "@notin", "@eq"},
+			args:         []string{"-evaluator-go"},
+			file:         "../../../examples/promote/MEMBERS.puml",
+			wantStdout:   []string{"' CSDF-LANGUAGE go 1\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
+			wantNoStdout: []string{"@at", "@update", "@frame", "@in(", "@notin", "@eq"},
 		},
 		"-template glosses the constructs the markers spell, given the glue": {
-			args:            []string{"-evaluator-go", "-template", "../../../examples/promote/templates/ja.tmpl"},
-			stdinResolvedOf: "../../../examples/promote/MEMBERS.puml",
-			wantStdout:      []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `csdfbuiltin.At(${members[会員ID]}, "memActive")`},
+			args:       []string{"-evaluator-go", "-template", "../../../examples/promote/templates/ja.tmpl"},
+			file:       "../../../examples/promote/MEMBERS.puml",
+			wantStdout: []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `csdfbuiltin.At(${members[会員ID]}, "memActive")`},
 		},
 		"a diagram recording another language is refused with exit 2, given the glue": {
 			args: []string{"-evaluator-go"},
@@ -505,14 +462,14 @@ idle : n ; Count
 [*] --> idle : csdfbuiltin.eq($n', 0)
 @enduml
 `,
-			stdinSourceAt:   "../../../examples/valid/skip.puml",
+			base:            "../../../examples/valid",
 			wantExit:        2,
 			wantStdoutEmpty: true,
 			wantStderr:      "records the language python 1, but the go glue reads go, marker version 1",
 		},
 		"a warning is printed at its level": {
-			stdinResolvedOf: "../../../examples/promote/MODES.puml",
-			wantStderr:      "info: reviews: frozen in degraded",
+			file:       "../../../examples/promote/MODES.puml",
+			wantStderr: "info: reviews: frozen in degraded",
 		},
 	}
 
@@ -520,19 +477,16 @@ idle : n ; Count
 		t.Run(name, func(t *testing.T) {
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			stdin := c.stdin
-			if c.stdinTreeOf != "" {
-				stdin = syntaxTreeOf(t, c.stdinTreeOf)
+			spy.Stdin = strings.NewReader(c.stdin)
+			args := withAGlue(c.args)
+			if c.base != "" {
+				args = append(args, "-base", c.base)
 			}
-			if c.stdinResolvedOf != "" {
-				stdin = resolvedTreeOf(t, c.stdinResolvedOf)
+			if c.file != "" {
+				args = append(args, c.file)
 			}
-			if c.stdinSourceAt != "" {
-				stdin = resolvedTreeOfSource(t, c.stdinSourceAt, c.stdin)
-			}
-			spy.Stdin = strings.NewReader(stdin)
 
-			exitStatus := cmdFunc(withAGlue(c.args), spy.New())
+			exitStatus := cmdFunc(args, spy.New())
 
 			if exitStatus != c.wantExit {
 				t.Log(spy.Stderr.String())

@@ -26,7 +26,7 @@ func TestExpandTree(t *testing.T) {
 		"an unresolved !include is refused, naming csdfcstinclude": {
 			source:     promoting("[*] --> running\n"),
 			unresolved: true,
-			wantErr:    "!include S.puml is unresolved in the syntax tree; resolve it by csdfcstinclude",
+			wantErr:    "!include S.puml is unresolved in the syntax tree; csdfpromote resolves it",
 		},
 	}
 	for name, c := range cases {

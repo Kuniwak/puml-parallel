@@ -1,5 +1,5 @@
 """The checks module of examples/bmc/inputs/INPUTS.puml, for its expansion
-(csdfparse examples/bmc/inputs/INPUTS.puml | csdfcstinclude | csdfpromote -format json),
+(csdfpromote -format json examples/bmc/inputs/INPUTS.puml),
 and the definitions of its input function Jobs.
 """
 

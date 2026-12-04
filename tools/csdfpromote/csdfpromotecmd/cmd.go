@@ -1,16 +1,19 @@
 package csdfpromotecmd
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -33,7 +36,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // mainFormula expands the promotion with csdf/core and prints it, its
 // clauses read and written as composing says.
 func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
-	tree, err := coreio.ReadTreeJSON(opts.Bytes)
+	tree, err := readDiagram(opts.Path, opts.Base, opts.Bytes)
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 	}
@@ -88,6 +91,37 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 	}
 	fmt.Fprint(inout.Stdout, text)
 	return nil
+}
+
+// readDiagram is the syntax tree of the diagram raw, a .puml text or a
+// .png, read from path ("" for standard input), its !include lines
+// resolved against base, or csdf.BaseDirOfTree when base is "". A syntax
+// tree (JSON) is refused.
+func readDiagram(path, base string, raw []byte) (*csdf.SyntaxTree, error) {
+	trimmed := bytes.TrimSpace(bytes.TrimPrefix(raw, []byte("\xef\xbb\xbf")))
+	// JSON opens with "{", which no PlantUML source or PNG does.
+	if bytes.HasPrefix(trimmed, []byte("{")) {
+		return nil, errors.New("want the diagram (PlantUML or PNG), not JSON: csdfpromote reads the diagram itself (csdfpromote x.puml)")
+	}
+	src, err := pngsrc.Extract(raw)
+	if err != nil {
+		return nil, fmt.Errorf("reading PlantUML source: %w", err)
+	}
+	tree, err := csdf.Parse(path, src)
+	if err != nil {
+		return nil, err
+	}
+	if base == "" {
+		base = csdf.BaseDirOfTree(tree)
+	}
+	resolved, err := coreio.ResolveFileIncludes(tree, base)
+	if err != nil {
+		return nil, err
+	}
+	if err := csdf.CheckOneRepresentation(resolved); err != nil {
+		return nil, err
+	}
+	return resolved, nil
 }
 
 // report writes each warning on w; with werror, one of level Warn is an

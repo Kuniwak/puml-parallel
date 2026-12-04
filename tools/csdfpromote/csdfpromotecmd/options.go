@@ -46,7 +46,12 @@ type Options struct {
 	LintOnly bool
 	Output   Output
 	Args     []string
-	Bytes    []byte
+	// Path is the file the diagram was read from, "" for standard input.
+	Path string
+	// Base is the directory the relative paths of !include lines are
+	// resolved against, "" for the default, csdf.BaseDirOfTree.
+	Base  string
+	Bytes []byte
 	// Glue names the glue the expansion reads and writes constructs
 	// through.
 	Glue csdfbmc.RenderingGlue
@@ -61,7 +66,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.SetOutput(inout.Stderr)
 		flags.Usage = func() {
 			w := flags.Output()
-			fmt.Fprintf(w, `Usage: csdfpromote [options] [file.json]
+			fmt.Fprintf(w, `Usage: csdfpromote [options] [file.puml|file.png]
 
 Expands the promotion directives of a global Composable State Diagram: every
 local diagram named by a <<promote>> block becomes self-loops on the state the
@@ -70,11 +75,9 @@ result is plain PlantUML, which every other tool reads. A diagram with no
 directive is printed as it is, its end edges included.
 A file argument, a "-" argument, and standard input are all equivalent.
 
-The input is the syntax tree csdfparse prints (JSON), its !include lines
-resolved by csdfcstinclude; PlantUML is refused, and so is an !include left
-unresolved:
-
-  csdfparse GLOBAL.puml | csdfcstinclude | csdfpromote
+Relative paths of !include lines are resolved against the directory of the
+file, or against the current directory for standard input. Use -base to
+override. JSON, such as the syntax tree csdfparse prints, is refused.
 
 Every predicate of the expansion is its clauses joined by the connective " ∧ ":
 the generated ones are builtins (@in, @notin, @at, @frame, @update, @empty,
@@ -104,12 +107,12 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfparse path/to/GLOBAL.puml | csdfcstinclude | csdfpromote -evaluator-go
-  $ csdfparse path/to/GLOBAL.puml | csdfcstinclude | csdfpromote -evaluator-go -lint-only -Werror
-  $ csdfparse path/to/GLOBAL.puml | csdfcstinclude | csdfpromote -evaluator-go -template examples/promote/templates/ja.tmpl
-  $ csdfparse path/to/GLOBAL.puml | csdfcstinclude | csdfpromote -evaluator-go | csdflivelockfree -
-  $ csdfparse path/to/GLOBAL.puml | csdfcstinclude | csdfpromote -evaluator-go -format json
-  $ csdfparse path/to/LOCAL.puml | csdfpromote -format json
+  $ csdfpromote -evaluator-go path/to/GLOBAL.puml
+  $ csdfpromote -evaluator-go -lint-only -Werror path/to/GLOBAL.puml
+  $ csdfpromote -evaluator-go -template examples/promote/templates/ja.tmpl path/to/GLOBAL.puml
+  $ csdfpromote -evaluator-go path/to/GLOBAL.puml | csdflivelockfree -
+  $ csdfpromote -evaluator-go -format json path/to/GLOBAL.puml
+  $ csdfpromote -evaluator-go -base path/to < path/to/GLOBAL.puml
 `)
 		}
 
@@ -120,6 +123,7 @@ Examples:
 		templatePath := flags.String("template", "", "file of templates glossing the builtins of each edge in a line comment (default: none)")
 		werror := flags.Bool("Werror", false, "treat warnings as errors")
 		lintOnly := flags.Bool("lint-only", false, "check the directives without printing the expansion")
+		base := flags.String("base", "", `directory the paths of !include lines are resolved against (default: the directory of the diagram file, or "." for standard input)`)
 		var format string
 		flags.StringVar(&format, "format", OutputNamePUML, "what the expansion is written as: puml (for the other tools) or json (core.DiagramDoc, for a program such as csdfirbmc)")
 
@@ -143,7 +147,7 @@ Examples:
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: %w", err)
 		}
 
-		_, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
+		path, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
@@ -161,6 +165,8 @@ Examples:
 			LintOnly: *lintOnly,
 			Output:   output,
 			Args:     args,
+			Path:     path,
+			Base:     *base,
 			Bytes:    bs,
 		}, nil
 	}

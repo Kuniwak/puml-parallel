@@ -14,8 +14,6 @@ go build -o "$bin/csdftutor" ./tools/csdftutor
 go build -o "$bin/csdfdecorate" ./tools/csdfdecorate
 go build -o "$bin/csdflayout" ./tools/csdflayout
 go build -o "$bin/csdflayoutsvg" ./tools/csdflayoutsvg
-go build -o "$bin/csdfparse" ./tools/csdfparse
-go build -o "$bin/csdfcstinclude" ./tools/csdfcstinclude
 go build -o "$bin/csdfpromote" ./tools/csdfpromote
 go build -o "$bin/csdfbmc" ./tools/csdfirbmc
 mkdir -p "$site"
@@ -27,7 +25,7 @@ export PATH
 # DIAGRAM, its promotion expanded, and the TYPES of the checks CHECKS say of
 # the values of its types.
 shapes() {
-  "$bin/csdfparse" "$2" | "$bin/csdfcstinclude" | "$bin/csdfpromote" -evaluator-module csdfbmc.python_glue -format json > "$bin/diagram.json"
+  "$bin/csdfpromote" -evaluator-module csdfbmc.python_glue -format json "$2" > "$bin/diagram.json"
   "$bin/csdfbmc" shapes "$bin/diagram.json" "$1" > "$bin/shapes.json"
 }
 
