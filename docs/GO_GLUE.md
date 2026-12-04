@@ -676,7 +676,8 @@ It runs with the `wasm_exec.js` of the go command that built it
 where Go keeps it since Go 1.24, older than the Go go.mod requires.
 
 From the major release csdfreplweb takes the glue by `-evaluator` alone
-(docs/GLUE_COMMANDS.md, Open). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
+and the page runs the module csdfglue-go answers `web` with
+(docs/GLUE_COMMANDS.md, Web forms). Before it, `csdfreplweb -go-defs DIR -go-module DIR` builds it (`replweb.GoGlueOf`),
 kept where `-go-cache` says, else where `csdfbmc go` keeps its executables
 (`csdfbmc.GoCache`). Its page runs it in the Web Worker that runs the
 engine, its `wasm_exec.js` in a global of its own, so that its `Go` and

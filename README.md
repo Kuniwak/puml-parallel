@@ -725,7 +725,8 @@ refuses to start with exit status 2. The reference proof glue,
 text, written in the prover's language, and each function and type by the `DEFINITIONS`
 dict of the Python module `defs.py`, `$_i` standing for argument i. From the major
 release the proof glues are the commands `csdfglue-isabelle` and `csdfglue-lean`, given by
-`-prover`, with the definitions written in the prover's own theory or module, and
+`-prover`, with the definitions written as theory text in the prover's own language,
+put at the head of the skeleton, and
 `-prover-module` and `-python` are removed ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)):
 
 ```
@@ -2000,9 +2001,11 @@ $ csdfreplweb -checks examples/bmc/printer_formal_defs.py \
     examples/bmc/printer_formal.puml > printer.html
 ```
 
-From the major release, `-go-defs`, `-go-module`, `-go-cache` and
-`-pyodide` are removed and the page takes its glue by `-evaluator` as every
-tool does ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)).
+From the major release, `-go-defs`, `-go-module`, `-go-cache`,
+`-pyodide`, `-prose-evaluator` and `-prose-evaluator-module` are removed:
+the page takes its glues by `-evaluator`, repeatable, as every tool does,
+and bundles the web form each glue provides, so it stays files a static
+host serves ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)).
 With `-go-defs DIR` and `-go-module DIR` instead, the page suggests values
 with the Go glue ([docs/GO_GLUE.md](docs/GO_GLUE.md)): the directories of the
 definitions and of the checks module, as `csdfbmc go` takes `<defs-dir>

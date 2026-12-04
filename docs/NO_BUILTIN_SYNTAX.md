@@ -652,9 +652,11 @@ holes as its reads, nothing determined.
   glosses the builtins today; where a natural-language glue renders the
   clauses themselves, a gloss adds nothing.
 - **From the major release**, the glue of every tool above is named by
-  `-evaluator CMD` (`-prose-evaluator LANG=CMD` for a prose version) and
-  a proof glue by `-prover CMD`, and nothing else: `-evaluator-go`,
-  `-evaluator-module`, `-prover-module`, `-python` and the in-process lift
+  `-evaluator CMD` and a proof glue by `-prover CMD`, each repeatable and
+  chosen by the language of the glue's hello (a prose version's glue
+  among them), and nothing else: `-prose-evaluator`,
+  `-prose-evaluator-module`, `-evaluator-go`, `-evaluator-module`,
+  `-prover-module`, `-python` and the in-process lift
   of a diagram recording `go` are removed, a diagram recording `go` being
   lifted through `-evaluator csdfglue-go` (docs/GLUE_COMMANDS.md).
 - **Proof skeletons** (csdf/obligationir) are built from the lifted tree,
