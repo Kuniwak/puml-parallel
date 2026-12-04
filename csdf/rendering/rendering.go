@@ -164,8 +164,13 @@ func Marked(diagram []byte, g Glue) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("rendering.Marked: %w", err)
 	}
+	recorded := doc.Language
 	if _, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
-		return markCarried(g, f, role)
+		out, marked, err := markClause(g, f, role)
+		if err == nil && marked {
+			err = carriedAs(g, f, out, role, recorded)
+		}
+		return out, marked, err
 	}); err != nil {
 		return nil, fmt.Errorf("rendering.Marked: %w", err)
 	}
@@ -210,16 +215,6 @@ func lift(g Glue, f clause.And, role core.Role, recorded *core.Language, splits 
 // markers: Marked and Mark spell through it.
 func markClause(g Glue, f clause.And, role core.Role) (clause.And, bool, error) {
 	return (&marker{glue: g, avoid: freeNames(f)}).clause(f, role)
-}
-
-// markCarried is markClause of f, refused when g does not read the markers
-// back as f (carried): a construct around an atom of another language.
-func markCarried(g Glue, f clause.And, role core.Role) (clause.And, bool, error) {
-	out, marked, err := markClause(g, f, role)
-	if err == nil && marked {
-		err = carried(g, f, out, role)
-	}
-	return out, marked, err
 }
 
 // fresh is a name avoid does not hold, then held by it: hint, the name an
@@ -641,6 +636,43 @@ func (m *marker) clause(f clause.And, role core.Role) (clause.And, bool, error) 
 		changed = true
 	}
 	return out, changed, nil
+}
+
+// spelled is f, a clause of role, as the one atom g renders of the and of
+// its conjuncts, or of its one conjunct, so that the whole clause is
+// written in g's spelling (docs/NO_BUILTIN_SYNTAX.md, Clause structure); a
+// clause of no conjunct is f.
+func spelled(g Glue, f clause.And, role core.Role) (clause.And, error) {
+	if len(f.Conjuncts) == 0 {
+		return f, nil
+	}
+	m := &marker{glue: g, avoid: freeNames(f)}
+	var terms []clause.Term
+	forms := make([]any, len(f.Conjuncts))
+	for i, c := range f.Conjuncts {
+		form, err := m.form(c, &terms)
+		if err != nil {
+			return clause.And{}, err
+		}
+		forms[i] = form
+	}
+	form := Form{"and": forms}
+	if len(forms) == 1 {
+		form = forms[0].(Form)
+	}
+	primed := make([]bool, len(terms))
+	for i, t := range terms {
+		primed[i] = isPrimed(t)
+	}
+	w, err := g.Render(withPrimed(form, primed).(Form), role, primed)
+	if err != nil {
+		return clause.And{}, err
+	}
+	a, err := atomOf(w, terms)
+	if err != nil {
+		return clause.And{}, err
+	}
+	return clause.And{Conjuncts: []clause.Formula{a}}, nil
 }
 
 // isPrimed says whether t is a value after the step: the variable it

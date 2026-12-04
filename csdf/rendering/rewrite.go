@@ -29,7 +29,7 @@ func RewriteClause(g, read Glue, f clause.And, role core.Role, recorded *core.La
 	if err != nil {
 		return "", false, err
 	}
-	if err := carried(g, f, marked, role); err != nil {
+	if err := carriedAs(g, f, marked, role, recorded); err != nil {
 		return "", false, err
 	}
 	text, err = clause.Print(marked)
@@ -39,17 +39,25 @@ func RewriteClause(g, read Glue, f clause.And, role core.Role, recorded *core.La
 	return text, true, nil
 }
 
+// carriedAs is carried of f read in a diagram recording the language
+// recorded: one recording none keeps its atoms as written, so f is
+// compared as read in g's language.
+func carriedAs(g Glue, f, marked clause.And, role core.Role, recorded *core.Language) error {
+	if recorded == nil {
+		l := g.Language()
+		var err error
+		if f, _, err = liftClause(g, f, role, &l); err != nil {
+			return err
+		}
+	}
+	return carried(g, f, marked, role)
+}
+
 // carried refuses marked, f spelled through g, when g does not read it back
 // as f.
 func carried(g Glue, f, marked clause.And, role core.Role) error {
 	l := g.Language()
 	back, _, err := liftClause(g, marked, role, &l)
-	if err != nil {
-		return err
-	}
-	// f read in a diagram recording no language keeps its atoms as
-	// written; it is compared as read in g's.
-	f, _, err = liftClause(g, f, role, &l)
 	if err != nil {
 		return err
 	}

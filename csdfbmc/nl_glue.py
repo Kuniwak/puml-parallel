@@ -56,8 +56,9 @@ and lifts it only if that is the text itself. The brackets are the glue's
 namespace, as csdfbuiltin is a programming language's: text holding one
 that is not of the clause's shape, or a marker that is no exact rendering,
 is an error, naming the nearest construct when it holds {| or |}. A
-clause holding no bracket, and one atom in [| |] alone, lift to null: an
-opaque atom. A conjunction lifts to and, holding a marker or not.
+clause holding no bracket lifts to null: an opaque atom. A conjunction
+lifts to and, holding a marker or not. An atom alone is rendered as its
+text, in [| |] when its text holds a bracket, and lifts back from that.
 
 A lift asking for marker version 1 ("markers": "1"), as csdflint
 -rewrite does of a diagram recording it, reads that version only: its
@@ -232,7 +233,8 @@ class Spelling:
     def text(self, form: dict) -> str:
         """The text spelling form, each hole as the glue parses it."""
         if _only_key(form) == "atom":
-            return _joined(form["atom"])
+            text = _joined(form["atom"])
+            return self._atom(text) if self.nests and self.bracketed(text) else text
         if _only_key(form) == "and":
             return _hole_spaces(self._conjuncts(form))
         return _hole_spaces(self._item(form))

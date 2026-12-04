@@ -256,6 +256,27 @@ class NaturalLanguageGlueTest(unittest.TestCase):
         self.assertEqual({"lifted": {"and": [{"atom": text_atom("$0 は古い", [False])},
                                              {"atom": text_atom("?c は $0 にある", [False])}]}}, got)
 
+    def test_an_atom_holding_a_bracket_lifts_from_its_rendering(self):
+        cases = [
+            # language, case, text
+            ("ja", "a marker bracket pair", "{|x|}"),
+            ("ja", "a marker's exact rendering", "{|$0 は0に等しい|}"),
+            ("ja", "a conjunction of bracketed atoms", "[|p|] かつ [|q|]"),
+            ("en", "a conjunction of a marker and an atom", "{|$0 is empty|} and [|$0 is old|]"),
+        ]
+        for language, name, text in cases:
+            with self.subTest(language=language, case=name):
+                # Setup
+                h = handle(language)
+                form = {"atom": text_atom(text, [False])}
+
+                # Execute
+                rendered = h({"op": "render", "form": form, "role": "guard", "primed": [False]})
+                got = h({"op": "lift", "atom": rendered["atom"], "role": "guard"})
+
+                # Assert
+                self.assertEqual({"lifted": form}, got)
+
     def test_a_lift_asking_for_version_1_reads_version_1_only(self):
         cases = [
             # language, case, text, lifted

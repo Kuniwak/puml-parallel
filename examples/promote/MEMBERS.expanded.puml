@@ -3,7 +3,7 @@
 state "稼働中" as running
 running : members ; MemberId ⇸ Member
 [*] --> running : csdfbuiltin.Empty($members')
-running --> running : CLOSE?会員ID ; csdfbuiltin.At(${members[会員ID]}, "memActive") ∧ ${members[会員ID].checkouts} が 0 ; csdfbuiltin.Frame($members', $members, $会員ID) ∧ csdfbuiltin.Notin($会員ID, $members')
+running --> running : CLOSE?会員ID ; csdfbuiltin.At(${members[会員ID]}, "memActive") ∧ ${members[会員ID].checkouts} が 0 ; csdfbuiltin.Frame($members', $members, $会員ID) && csdfbuiltin.Notin($会員ID, $members')
 running --> running : OPEN?会員ID ; csdfbuiltin.Notin($会員ID, $members) ; csdfbuiltin.Frame($members', $members, $会員ID) ∧ csdfbuiltin.At(${members'[会員ID]}, "memActive") ∧ ${members'[会員ID].checkouts} は 0
 running --> running : RESUME?会員ID ; csdfbuiltin.At(${members[会員ID]}, "memSuspended") ; csdfbuiltin.Frame($members', $members, $会員ID) ∧ csdfbuiltin.At(${members'[会員ID]}, "memActive") ∧ ${members'[会員ID].checkouts} は ${members[会員ID].checkouts}
 running --> running : SUSPEND?会員ID?理由 ; csdfbuiltin.At(${members[会員ID]}, "memActive") ; csdfbuiltin.Frame($members', $members, $会員ID) ∧ csdfbuiltin.At(${members'[会員ID]}, "memSuspended") ∧ ${members'[会員ID].reason} は $理由 ∧ ${members'[会員ID].checkouts} は ${members[会員ID].checkouts}

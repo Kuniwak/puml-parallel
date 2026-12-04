@@ -32,12 +32,22 @@ func LiftWith(g Glue) core.Lift {
 	}
 }
 
-// Mark is d with every builtin and ∃ of its clauses spelled as a marker
-// atom by g, recording g's language, and the post mode predicate when it
-// holds an input function, which a marker then spells.
+// Mark is d with each of its clauses spelled as one atom by g, its
+// builtins and ∃ as markers and its conjunction as g's (spelled), recording
+// g's language, and the post mode predicate when it holds an input
+// function, which a marker then spells. A clause g does not read back so,
+// one holding an atom of another language, keeps its conjuncts joined by
+// the CSDF's ∧, each builtin and ∃ a marker.
 func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 	mark := func(f clause.And, role core.Role) (clause.And, error) {
-		out, _, err := markCarried(g, f, role)
+		out, err := spelled(g, f, role)
+		if err == nil && carried(g, f, out, role) == nil {
+			return out, nil
+		}
+		out, marked, err := markClause(g, f, role)
+		if err == nil && marked {
+			err = carried(g, f, out, role)
+		}
 		if err != nil {
 			return clause.And{}, &Error{err}
 		}

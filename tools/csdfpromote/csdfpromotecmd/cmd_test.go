@@ -177,7 +177,7 @@ func TestNewMainFunc(t *testing.T) {
 		},
 		"an input function of the global diagram is conjoined to every edge of its channel, given the global state variables": {
 			stdinResolvedOf: "testdata/GLOBAL.puml",
-			wantStdout:      []string{"' CSDF-POST-MODE predicate\n", `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ∧ csdfbuiltin.Inputs("Keys", csdfbuiltin.Names($cs), csdfbuiltin.Names($k)) ;`},
+			wantStdout:      []string{"' CSDF-POST-MODE predicate\n", `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) && csdfbuiltin.Inputs("Keys", csdfbuiltin.Names($cs), csdfbuiltin.Names($k)) ;`},
 		},
 		"an input function of the global diagram on a field a local edge sends is refused with exit 2": {
 			stdinResolvedOf: "testdata/GLOBAL_SENT.puml",

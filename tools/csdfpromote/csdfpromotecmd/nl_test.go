@@ -111,3 +111,38 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 		})
 	}
 }
+
+// A clause of a diagram recording a natural language is written back in
+// that language's spelling, its conjunction and its atoms holding a
+// bracket included, and reads back as written through the next tool.
+func TestNewMainFuncGivenANaturalLanguageGlueWritesAClauseInItsSpelling(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	tests := map[string]string{
+		"a conjunction of atoms":                 "[|$n' は古い|] かつ [|$n' は新しい|]",
+		"an atom holding a marker bracket":       "[|{|x|}|]",
+		"a marker and an atom holding a bracket": "{|$n' は0に等しい|} かつ [|$n' は {|x|} 新しい|]",
+	}
+	glue := []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
+	for name, clause := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			source := "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : " + clause + "\n@enduml\n"
+			path := "../../../examples/valid/skip.puml"
+
+			// Execute
+			once := promoted(t, glue, resolvedTreeOfSource(t, path, source))
+			twice := promoted(t, glue, resolvedTreeOfSource(t, path, once))
+
+			// Assert
+			want := "[*] --> idle : " + clause + "\n"
+			if !strings.Contains(once, want) {
+				t.Errorf("want %q in\n%s", want, once)
+			}
+			if !strings.Contains(twice, want) {
+				t.Errorf("want %q read back in\n%s", want, twice)
+			}
+		})
+	}
+}
