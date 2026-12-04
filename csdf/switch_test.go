@@ -125,29 +125,51 @@ func TestSwitchPrintsEachRepresentationOfTheExampleAsADiagram(t *testing.T) {
 	}
 }
 
+// A block comment may continue a label onto later lines, an edge's or a
+// note directive's.
 func TestSwitchBlanksTheLinesALabelContinuesOnto(t *testing.T) {
-	// Setup
-	source := "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n[*] --> s : a /' x\ny '/ \\n b /' z\nw '/\ns --> [*]\n@enduml\n"
-	tests := map[string]string{
-		"ja":     "@startuml\n\nstate \"S\" as s\n[*] --> s : a /' x\ny '/\n\ns --> [*]\n@enduml\n",
-		"python": "@startuml\n\nstate \"S\" as s\n[*] --> s : b /' z\nw '/\n\ns --> [*]\n@enduml\n",
+	const head = "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n"
+	tests := map[string]struct {
+		source string
+		want   map[string]string
+	}{
+		"an edge": {
+			source: head + "[*] --> s : a /' x\ny '/ \\n b /' z\nw '/\ns --> [*]\n@enduml\n",
+			want: map[string]string{
+				"ja":     "@startuml\n\nstate \"S\" as s\n[*] --> s : a /' x\ny '/\n\ns --> [*]\n@enduml\n",
+				"python": "@startuml\n\nstate \"S\" as s\n[*] --> s : b /' z\nw '/\n\ns --> [*]\n@enduml\n",
+			},
+		},
+		"note directives": {
+			source: head + "[*] --> s\nnote as c\n  constrain e ; g /' a\n b '/ \\n ; h\nend note\nnote as y\n  sync e : m(k) ; 真 /' p\n q '/ \\n ; True\nend note\nnote as a\n  assume 止 /' x\n y '/ まる \\n stops\nend note\n@enduml\n",
+			want: map[string]string{
+				"ja":     "@startuml\n\nstate \"S\" as s\n[*] --> s\nnote as c\n  constrain e ; g /' a\n b '/\nend note\nnote as y\n  sync e : m(k) ; 真 /' p\n q '/\nend note\nnote as a\n  assume 止 /' x\n y '/ まる\nend note\n@enduml\n",
+				"python": "@startuml\n\nstate \"S\" as s\n[*] --> s\nnote as c\n  constrain e ; h\n\nend note\nnote as y\n  sync e : m(k) ; True\n\nend note\nnote as a\n  assume stops\n\nend note\n@enduml\n",
+			},
+		},
 	}
-	for name, want := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			got, err := Switch("", source, name)
+	for name, tt := range tests {
+		for representation, want := range tt.want {
+			t.Run(name+"/"+representation, func(t *testing.T) {
+				// Setup: the source is the whole input.
 
-			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := cmp.Diff(want, got); diff != "" {
-				t.Errorf("(-want +got):\n%s", diff)
-			}
-			if _, err := Parse("", got); err != nil {
-				t.Errorf("the output does not parse: %v", err)
-			}
-		})
+				// Execute
+				got, err := Switch("", tt.source, representation)
+
+				// Assert
+				if err != nil {
+					t.Fatal(err)
+				}
+				if diff := cmp.Diff(want, got); diff != "" {
+					t.Errorf("(-want +got):\n%s", diff)
+				}
+				if _, err := Parse("", got); err != nil {
+					t.Errorf("the output does not parse: %v", err)
+				}
+
+				// Teardown: no resources to release.
+			})
+		}
 	}
 }
 
@@ -210,24 +232,6 @@ func TestSwitchCutsANoteDirectiveWhereItsSegmentsAreWritten(t *testing.T) {
 		t.Fatal(err)
 	}
 	if want := "@startuml\n\nnote as c\n  constrain put /' a;b '/ ; h\nend note\n@enduml\n"; got != want {
-		t.Errorf("got %q, want %q", got, want)
-	}
-}
-
-// A block comment may continue a note directive onto later lines, as it may
-// an edge's label.
-func TestSwitchBlanksTheLinesANoteDirectiveContinuesOnto(t *testing.T) {
-	// Setup
-	source := "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain e ; g /' a\n b '/ \\n ; h\nend note\n@enduml\n"
-
-	// Execute
-	got, err := Switch("", source, "python")
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := "@startuml\n\nnote as c\n  constrain e ; h\n\nend note\n@enduml\n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }

@@ -771,6 +771,10 @@ func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 			source:  s + "note as n\n  constrain e ; g ; h\nend note\n@enduml\n",
 			wantErr: "unexpected ';' in constrain guard at line 4, col 19",
 		},
+		"in a constrain's guard past a line break": {
+			source:  s + "note as n\n  constrain e /' a\n b '/ ; g ; h\nend note\n@enduml\n",
+			wantErr: "unexpected ';' in constrain guard at line 5, col 11",
+		},
 		"in a later segment of a constrain": {
 			source:  two + "note as n\n  constrain e ; g \\n ; h ; i\nend note\n@enduml\n",
 			wantErr: "unexpected ';' in constrain guard at line 5, col 26",
