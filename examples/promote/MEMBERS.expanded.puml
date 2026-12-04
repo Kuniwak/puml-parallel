@@ -1,12 +1,12 @@
 @startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE ja 2
 state "稼働中" as running
 running : members ; MemberId ⇸ Member
-[*] --> running : csdfbuiltin.Empty($members')
-running --> running : CLOSE?会員ID ; csdfbuiltin.At(${members[会員ID]}, "memActive") ∧ ${members[会員ID].checkouts} が 0 ; csdfbuiltin.Frame($members', $members, $会員ID) && csdfbuiltin.Notin($会員ID, $members')
-running --> running : OPEN?会員ID ; csdfbuiltin.Notin($会員ID, $members) ; csdfbuiltin.Frame($members', $members, $会員ID) ∧ csdfbuiltin.At(${members'[会員ID]}, "memActive") ∧ ${members'[会員ID].checkouts} は 0
-running --> running : RESUME?会員ID ; csdfbuiltin.At(${members[会員ID]}, "memSuspended") ; csdfbuiltin.Frame($members', $members, $会員ID) ∧ csdfbuiltin.At(${members'[会員ID]}, "memActive") ∧ ${members'[会員ID].checkouts} は ${members[会員ID].checkouts}
-running --> running : SUSPEND?会員ID?理由 ; csdfbuiltin.At(${members[会員ID]}, "memActive") ; csdfbuiltin.Frame($members', $members, $会員ID) ∧ csdfbuiltin.At(${members'[会員ID]}, "memSuspended") ∧ ${members'[会員ID].reason} は $理由 ∧ ${members'[会員ID].checkouts} は ${members[会員ID].checkouts}
+[*] --> running : {|$members' は空である|}
+running --> running : CLOSE?会員ID ; {|${members[会員ID]} は<|memActive|>のいずれかの状態にある|} かつ [|${members[会員ID].checkouts} が 0|] ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$会員ID は$members' に含まれない|}
+running --> running : OPEN?会員ID ; {|$会員ID は$members に含まれない|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|${members'[会員ID]} は<|memActive|>のいずれかの状態にある|} かつ [|${members'[会員ID].checkouts} は 0|]
+running --> running : RESUME?会員ID ; {|${members[会員ID]} は<|memSuspended|>のいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|${members'[会員ID]} は<|memActive|>のいずれかの状態にある|} かつ [|${members'[会員ID].checkouts} は ${members[会員ID].checkouts}|]
+running --> running : SUSPEND?会員ID?理由 ; {|${members[会員ID]} は<|memActive|>のいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|${members'[会員ID]} は<|memSuspended|>のいずれかの状態にある|} かつ [|${members'[会員ID].reason} は $理由|] かつ [|${members'[会員ID].checkouts} は ${members[会員ID].checkouts}|]
 note as channels
   channel CLOSE : MemberId
   channel OPEN : MemberId

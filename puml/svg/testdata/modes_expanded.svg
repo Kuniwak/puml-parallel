@@ -1,104 +1,104 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2912.09" height="487.9" viewBox="0 0 2912.09 487.9" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="3212.13" height="487.9" viewBox="0 0 3212.13 487.9" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
 <g class="entity" id="ent0001" data-qualified-name="degraded" data-source-line="2">
-<rect x="452.5" y="381.75" width="194.3" height="91.6" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="528.65" y="401.75" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>縮退中</tspan></text>
-<line x1="452.5" y1="411.95" x2="646.8" y2="411.95" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="462.5" y="429.95" font-size="12" textLength="50" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">members</tspan></text>
-<text x="512.51" y="429.95" font-size="12" textLength="124.3" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : MemberId ⇸ Member</tspan></text>
-<text x="462.5" y="445.55" font-size="12" textLength="40.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">reviews</tspan></text>
-<text x="512.51" y="445.55" font-size="12" textLength="114.96" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ReviewId ⇸ Review</tspan></text>
+<rect x="450.11" y="381.75" width="194.3" height="91.6" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="526.26" y="401.75" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>縮退中</tspan></text>
+<line x1="450.11" y1="411.95" x2="644.41" y2="411.95" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="460.11" y="429.95" font-size="12" textLength="50" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">members</tspan></text>
+<text x="510.12" y="429.95" font-size="12" textLength="124.3" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : MemberId ⇸ Member</tspan></text>
+<text x="460.11" y="445.55" font-size="12" textLength="40.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">reviews</tspan></text>
+<text x="510.12" y="445.55" font-size="12" textLength="114.96" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ReviewId ⇸ Review</tspan></text>
 </g>
 <g class="entity" id="ent0002" data-qualified-name="running" data-source-line="5">
-<rect x="452.5" y="121.45" width="194.3" height="166.3" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="528.65" y="141.45" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>稼働中</tspan></text>
-<line x1="452.5" y1="151.65" x2="646.8" y2="151.65" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="462.5" y="169.65" font-size="12" textLength="50" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">members</tspan></text>
-<text x="512.51" y="169.65" font-size="12" textLength="124.3" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : MemberId ⇸ Member</tspan></text>
-<text x="462.5" y="185.25" font-size="12" textLength="40.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">reviews</tspan></text>
-<text x="512.51" y="185.25" font-size="12" textLength="114.96" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ReviewId ⇸ Review</tspan></text>
+<rect x="450.11" y="121.45" width="194.3" height="166.3" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="526.26" y="141.45" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>稼働中</tspan></text>
+<line x1="450.11" y1="151.65" x2="644.41" y2="151.65" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="460.11" y="169.65" font-size="12" textLength="50" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">members</tspan></text>
+<text x="510.12" y="169.65" font-size="12" textLength="124.3" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : MemberId ⇸ Member</tspan></text>
+<text x="460.11" y="185.25" font-size="12" textLength="40.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">reviews</tspan></text>
+<text x="510.12" y="185.25" font-size="12" textLength="114.96" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ReviewId ⇸ Review</tspan></text>
 </g>
 <g class="start_entity" id="ent0003" data-qualified-name=".start.">
-<ellipse cx="549.65" cy="21" rx="9" ry="9" fill="#181818"/>
+<ellipse cx="547.26" cy="21" rx="9" ry="9" fill="#181818"/>
 </g>
 <g class="link" id="lnk0001" data-entity-1="ent0003" data-entity-2="ent0002" data-source-line="8">
-<path d="M549.65 30L549.65 66L549.65 82.9L549.65 118.9L549.65 112.45" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="549.65,121.45 546.15,112.45 553.15,112.45" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="554.65" y="79" font-size="13" textLength="356.04" lengthAdjust="spacing" xml:space="preserve"><tspan>csdfbuiltin.Empty($members&apos;) &amp;&amp; csdfbuiltin.Empty($reviews&apos;)</tspan></text>
+<path d="M547.26 30L547.26 66L547.26 82.9L547.26 118.9L547.26 112.45" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="547.26,121.45 543.76,112.45 550.76,112.45" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="552.26" y="79" font-size="13" textLength="318.99" lengthAdjust="spacing" xml:space="preserve"><tspan>{|$members&apos; は空である|} かつ {|$reviews&apos; は空である|}</tspan></text>
 </g>
 <g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="9">
-<path d="M646.8 386.2C670.8 379.2 670.8 401.2 655.44 396.72" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="646.8,394.2 656.42,393.36 654.46,400.08" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="669.8" y="394.75" font-size="13" textLength="1373.66" lengthAdjust="spacing" xml:space="preserve"><tspan>CLOSE?会員ID ; csdfbuiltin.At(${members[会員ID]}, &quot;memActive&quot;) ∧ ${members[会員ID].checkouts} が 0 ; csdfbuiltin.Frame($members&apos;, $members, $会員ID) &amp;&amp; csdfbuiltin.Notin($会員ID, $members&apos;) &amp;&amp; csdfbuiltin.Eq($reviews&apos;, $reviews)</tspan></text>
+<path d="M644.41 386.2C668.41 379.2 668.41 401.2 653.05 396.72" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="644.41,394.2 654.03,393.36 652.07,400.08" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="667.41" y="394.75" font-size="13" textLength="1540.46" lengthAdjust="spacing" xml:space="preserve"><tspan>CLOSE?会員ID ; {|${members[会員ID]} は&lt;|memActive|&gt;のいずれかの状態にある|} かつ [|${members[会員ID].checkouts} が 0|] ; {|$members&apos; は$members の$会員ID 以外を変えない|} かつ {|$会員ID は$members&apos; に含まれない|} かつ {|$reviews&apos; は$reviews に等しい|}</tspan></text>
 </g>
 <g class="link" id="lnk0003" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="10">
-<path d="M646.8 411.1C670.8 404.1 670.8 426.1 655.44 421.62" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="646.8,419.1 656.42,418.26 654.46,424.98" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="669.8" y="419.65" font-size="13" textLength="1355.03" lengthAdjust="spacing" xml:space="preserve"><tspan>OPEN?会員ID ; csdfbuiltin.Notin($会員ID, $members) ; csdfbuiltin.Frame($members&apos;, $members, $会員ID) ∧ csdfbuiltin.At(${members&apos;[会員ID]}, &quot;memActive&quot;) ∧ ${members&apos;[会員ID].checkouts} は 0 ∧ csdfbuiltin.Eq($reviews&apos;, $reviews)</tspan></text>
+<path d="M644.41 411.1C668.41 404.1 668.41 426.1 653.05 421.62" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="644.41,419.1 654.03,418.26 652.07,424.98" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="667.41" y="419.65" font-size="13" textLength="1535.72" lengthAdjust="spacing" xml:space="preserve"><tspan>OPEN?会員ID ; {|$会員ID は$members に含まれない|} ; {|$members&apos; は$members の$会員ID 以外を変えない|} かつ {|${members&apos;[会員ID]} は&lt;|memActive|&gt;のいずれかの状態にある|} かつ [|${members&apos;[会員ID].checkouts} は 0|] かつ {|$reviews&apos; は$reviews に等しい|}</tspan></text>
 </g>
 <g class="link" id="lnk0004" data-entity-1="ent0001" data-entity-2="ent0002" data-source-line="11">
-<path d="M540.65 381.75L540.65 379.2L540.65 343.2L540.65 326.3L540.65 290.3L540.65 296.75" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="540.65,287.75 544.15,296.75 537.15,296.75" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="12" y="339.3" font-size="13" textLength="523.65" lengthAdjust="spacing" xml:space="preserve"><tspan>RECOVER ; ; csdfbuiltin.Eq($members&apos;, $members) &amp;&amp; csdfbuiltin.Eq($reviews&apos;, $reviews)</tspan></text>
+<path d="M538.26 381.75L538.26 379.2L538.26 343.2L538.26 326.3L538.26 290.3L538.26 296.75" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="538.26,287.75 541.76,296.75 534.76,296.75" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="12" y="339.3" font-size="13" textLength="521.26" lengthAdjust="spacing" xml:space="preserve"><tspan>RECOVER ; ; {|$members&apos; は$members に等しい|} かつ {|$reviews&apos; は$reviews に等しい|}</tspan></text>
 </g>
 <g class="link" id="lnk0005" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="12">
-<path d="M646.8 436C670.8 429 670.8 451 655.44 446.52" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="646.8,444 656.42,443.16 654.46,449.88" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="669.8" y="444.55" font-size="13" textLength="1639.53" lengthAdjust="spacing" xml:space="preserve"><tspan>RESUME?会員ID ; csdfbuiltin.At(${members[会員ID]}, &quot;memSuspended&quot;) ; csdfbuiltin.Frame($members&apos;, $members, $会員ID) ∧ csdfbuiltin.At(${members&apos;[会員ID]}, &quot;memActive&quot;) ∧ ${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts} ∧ csdfbuiltin.Eq($reviews&apos;, $reviews)</tspan></text>
+<path d="M644.41 436C668.41 429 668.41 451 653.05 446.52" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="644.41,444 654.03,443.16 652.07,449.88" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="667.41" y="444.55" font-size="13" textLength="1912.38" lengthAdjust="spacing" xml:space="preserve"><tspan>RESUME?会員ID ; {|${members[会員ID]} は&lt;|memSuspended|&gt;のいずれかの状態にある|} ; {|$members&apos; は$members の$会員ID 以外を変えない|} かつ {|${members&apos;[会員ID]} は&lt;|memActive|&gt;のいずれかの状態にある|} かつ [|${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts}|] かつ {|$reviews&apos; は$reviews に等しい|}</tspan></text>
 </g>
 <g class="link" id="lnk0006" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="13">
-<path d="M646.8 460.9C670.8 453.9 670.8 475.9 655.44 471.42" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="646.8,468.9 656.42,468.06 654.46,474.78" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="669.8" y="469.45" font-size="13" textLength="1913.22" lengthAdjust="spacing" xml:space="preserve"><tspan>SUSPEND?会員ID?理由 ; csdfbuiltin.At(${members[会員ID]}, &quot;memActive&quot;) ; csdfbuiltin.Frame($members&apos;, $members, $会員ID) ∧ csdfbuiltin.At(${members&apos;[会員ID]}, &quot;memSuspended&quot;) ∧ ${members&apos;[会員ID].reason} は $理由 ∧ ${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts} ∧ csdfbuiltin.Eq($reviews&apos;, $reviews)</tspan></text>
+<path d="M644.41 460.9C668.41 453.9 668.41 475.9 653.05 471.42" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="644.41,468.9 654.03,468.06 652.07,474.78" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="667.41" y="469.45" font-size="13" textLength="2215.66" lengthAdjust="spacing" xml:space="preserve"><tspan>SUSPEND?会員ID?理由 ; {|${members[会員ID]} は&lt;|memActive|&gt;のいずれかの状態にある|} ; {|$members&apos; は$members の$会員ID 以外を変えない|} かつ {|${members&apos;[会員ID]} は&lt;|memSuspended|&gt;のいずれかの状態にある|} かつ [|${members&apos;[会員ID].reason} は $理由|] かつ [|${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts}|] かつ {|$reviews&apos; は$reviews に等しい|}</tspan></text>
 </g>
 <g class="link" id="lnk0007" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="14">
-<path d="M646.8 125.9C670.8 118.9 670.8 140.9 655.44 136.42" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="646.8,133.9 656.42,133.06 654.46,139.78" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="669.8" y="134.45" font-size="13" textLength="1373.66" lengthAdjust="spacing" xml:space="preserve"><tspan>CLOSE?会員ID ; csdfbuiltin.At(${members[会員ID]}, &quot;memActive&quot;) ∧ ${members[会員ID].checkouts} が 0 ; csdfbuiltin.Frame($members&apos;, $members, $会員ID) &amp;&amp; csdfbuiltin.Notin($会員ID, $members&apos;) &amp;&amp; csdfbuiltin.Eq($reviews&apos;, $reviews)</tspan></text>
+<path d="M644.41 125.9C668.41 118.9 668.41 140.9 653.05 136.42" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="644.41,133.9 654.03,133.06 652.07,139.78" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="667.41" y="134.45" font-size="13" textLength="1540.46" lengthAdjust="spacing" xml:space="preserve"><tspan>CLOSE?会員ID ; {|${members[会員ID]} は&lt;|memActive|&gt;のいずれかの状態にある|} かつ [|${members[会員ID].checkouts} が 0|] ; {|$members&apos; は$members の$会員ID 以外を変えない|} かつ {|$会員ID は$members&apos; に含まれない|} かつ {|$reviews&apos; は$reviews に等しい|}</tspan></text>
 </g>
 <g class="link" id="lnk0008" data-entity-1="ent0002" data-entity-2="ent0001" data-source-line="15">
-<path d="M558.65 287.75L558.65 290.3L558.65 326.3L558.65 343.2L558.65 379.2L558.65 372.75" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="558.65,381.75 555.15,372.75 562.15,372.75" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="563.65" y="339.3" font-size="13" textLength="523.65" lengthAdjust="spacing" xml:space="preserve"><tspan>DEGRADE ; ; csdfbuiltin.Eq($members&apos;, $members) &amp;&amp; csdfbuiltin.Eq($reviews&apos;, $reviews)</tspan></text>
+<path d="M556.26 287.75L556.26 290.3L556.26 326.3L556.26 343.2L556.26 379.2L556.26 372.75" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="556.26,381.75 552.76,372.75 559.76,372.75" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="561.26" y="339.3" font-size="13" textLength="521.26" lengthAdjust="spacing" xml:space="preserve"><tspan>DEGRADE ; ; {|$members&apos; は$members に等しい|} かつ {|$reviews&apos; は$reviews に等しい|}</tspan></text>
 </g>
 <g class="link" id="lnk0009" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="16">
-<path d="M646.8 150.8C670.8 143.8 670.8 165.8 655.44 161.32" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="646.8,158.8 656.42,157.96 654.46,164.68" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="669.8" y="159.35" font-size="13" textLength="1355.03" lengthAdjust="spacing" xml:space="preserve"><tspan>OPEN?会員ID ; csdfbuiltin.Notin($会員ID, $members) ; csdfbuiltin.Frame($members&apos;, $members, $会員ID) ∧ csdfbuiltin.At(${members&apos;[会員ID]}, &quot;memActive&quot;) ∧ ${members&apos;[会員ID].checkouts} は 0 ∧ csdfbuiltin.Eq($reviews&apos;, $reviews)</tspan></text>
+<path d="M644.41 150.8C668.41 143.8 668.41 165.8 653.05 161.32" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="644.41,158.8 654.03,157.96 652.07,164.68" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="667.41" y="159.35" font-size="13" textLength="1535.72" lengthAdjust="spacing" xml:space="preserve"><tspan>OPEN?会員ID ; {|$会員ID は$members に含まれない|} ; {|$members&apos; は$members の$会員ID 以外を変えない|} かつ {|${members&apos;[会員ID]} は&lt;|memActive|&gt;のいずれかの状態にある|} かつ [|${members&apos;[会員ID].checkouts} は 0|] かつ {|$reviews&apos; は$reviews に等しい|}</tspan></text>
 </g>
 <g class="link" id="lnk0010" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="17">
-<path d="M646.8 175.7C670.8 168.7 670.8 190.7 655.44 186.22" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="646.8,183.7 656.42,182.86 654.46,189.58" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="669.8" y="184.25" font-size="13" textLength="1639.53" lengthAdjust="spacing" xml:space="preserve"><tspan>RESUME?会員ID ; csdfbuiltin.At(${members[会員ID]}, &quot;memSuspended&quot;) ; csdfbuiltin.Frame($members&apos;, $members, $会員ID) ∧ csdfbuiltin.At(${members&apos;[会員ID]}, &quot;memActive&quot;) ∧ ${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts} ∧ csdfbuiltin.Eq($reviews&apos;, $reviews)</tspan></text>
+<path d="M644.41 175.7C668.41 168.7 668.41 190.7 653.05 186.22" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="644.41,183.7 654.03,182.86 652.07,189.58" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="667.41" y="184.25" font-size="13" textLength="1912.38" lengthAdjust="spacing" xml:space="preserve"><tspan>RESUME?会員ID ; {|${members[会員ID]} は&lt;|memSuspended|&gt;のいずれかの状態にある|} ; {|$members&apos; は$members の$会員ID 以外を変えない|} かつ {|${members&apos;[会員ID]} は&lt;|memActive|&gt;のいずれかの状態にある|} かつ [|${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts}|] かつ {|$reviews&apos; は$reviews に等しい|}</tspan></text>
 </g>
 <g class="link" id="lnk0011" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="18">
-<path d="M646.8 200.6C670.8 193.6 670.8 215.6 655.44 211.12" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="646.8,208.6 656.42,207.76 654.46,214.48" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="669.8" y="209.15" font-size="13" textLength="1186.96" lengthAdjust="spacing" xml:space="preserve"><tspan>REVIEW_ARCHIVE?審査ID ; csdfbuiltin.At(${reviews[審査ID]}, &quot;revDone&quot;) ; csdfbuiltin.Eq($members&apos;, $members) &amp;&amp; csdfbuiltin.Frame($reviews&apos;, $reviews, $審査ID) &amp;&amp; csdfbuiltin.Notin($審査ID, $reviews&apos;)</tspan></text>
+<path d="M644.41 200.6C668.41 193.6 668.41 215.6 653.05 211.12" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="644.41,208.6 654.03,207.76 652.07,214.48" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="667.41" y="209.15" font-size="13" textLength="1324.18" lengthAdjust="spacing" xml:space="preserve"><tspan>REVIEW_ARCHIVE?審査ID ; {|${reviews[審査ID]} は&lt;|revDone|&gt;のいずれかの状態にある|} ; {|$members&apos; は$members に等しい|} かつ {|$reviews&apos; は$reviews の$審査ID 以外を変えない|} かつ {|$審査ID は$reviews&apos; に含まれない|}</tspan></text>
 </g>
 <g class="link" id="lnk0012" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="19">
-<path d="M646.8 225.5C670.8 218.5 670.8 240.5 655.44 236.02" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="646.8,233.5 656.42,232.66 654.46,239.38" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="669.8" y="234.05" font-size="13" textLength="1672.42" lengthAdjust="spacing" xml:space="preserve"><tspan>REVIEW_BEGIN?審査ID?会員ID ; csdfbuiltin.Notin($審査ID, $reviews) ∧ $会員ID は $members の定義域にある ; csdfbuiltin.Eq($members&apos;, $members) ∧ csdfbuiltin.Frame($reviews&apos;, $reviews, $審査ID) ∧ csdfbuiltin.At(${reviews&apos;[審査ID]}, &quot;revOpen&quot;) ∧ ${reviews&apos;[審査ID].target} は $会員ID</tspan></text>
+<path d="M644.41 225.5C668.41 218.5 668.41 240.5 653.05 236.02" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="644.41,233.5 654.03,232.66 652.07,239.38" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="667.41" y="234.05" font-size="13" textLength="1882.7" lengthAdjust="spacing" xml:space="preserve"><tspan>REVIEW_BEGIN?審査ID?会員ID ; {|$審査ID は$reviews に含まれない|} かつ [|$会員ID は $members の定義域にある|] ; {|$members&apos; は$members に等しい|} かつ {|$reviews&apos; は$reviews の$審査ID 以外を変えない|} かつ {|${reviews&apos;[審査ID]} は&lt;|revOpen|&gt;のいずれかの状態にある|} かつ [|${reviews&apos;[審査ID].target} は $会員ID|]</tspan></text>
 </g>
 <g class="link" id="lnk0013" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="20">
-<path d="M646.8 250.4C670.8 243.4 670.8 265.4 655.44 260.92" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="646.8,258.4 656.42,257.56 654.46,264.28" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="669.8" y="258.95" font-size="13" textLength="1545.62" lengthAdjust="spacing" xml:space="preserve"><tspan>REVIEW_REPORT?審査ID ; csdfbuiltin.At(${reviews[審査ID]}, &quot;revOpen&quot;) ; csdfbuiltin.Eq($members&apos;, $members) ∧ csdfbuiltin.Frame($reviews&apos;, $reviews, $審査ID) ∧ csdfbuiltin.At(${reviews&apos;[審査ID]}, &quot;revDone&quot;) ∧ ${reviews&apos;[審査ID].target} は ${reviews[審査ID].target}</tspan></text>
+<path d="M644.41 250.4C668.41 243.4 668.41 265.4 653.05 260.92" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="644.41,258.4 654.03,257.56 652.07,264.28" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="667.41" y="258.95" font-size="13" textLength="1818.47" lengthAdjust="spacing" xml:space="preserve"><tspan>REVIEW_REPORT?審査ID ; {|${reviews[審査ID]} は&lt;|revOpen|&gt;のいずれかの状態にある|} ; {|$members&apos; は$members に等しい|} かつ {|$reviews&apos; は$reviews の$審査ID 以外を変えない|} かつ {|${reviews&apos;[審査ID]} は&lt;|revDone|&gt;のいずれかの状態にある|} かつ [|${reviews&apos;[審査ID].target} は ${reviews[審査ID].target}|]</tspan></text>
 </g>
 <g class="link" id="lnk0014" data-entity-1="ent0002" data-entity-2="ent0002" data-source-line="21">
-<path d="M646.8 275.3C670.8 268.3 670.8 290.3 655.44 285.82" fill="none" stroke="#181818" stroke-width="1"/>
-<polygon points="646.8,283.3 656.42,282.46 654.46,289.18" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="669.8" y="283.85" font-size="13" textLength="1913.22" lengthAdjust="spacing" xml:space="preserve"><tspan>SUSPEND?会員ID?理由 ; csdfbuiltin.At(${members[会員ID]}, &quot;memActive&quot;) ; csdfbuiltin.Frame($members&apos;, $members, $会員ID) ∧ csdfbuiltin.At(${members&apos;[会員ID]}, &quot;memSuspended&quot;) ∧ ${members&apos;[会員ID].reason} は $理由 ∧ ${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts} ∧ csdfbuiltin.Eq($reviews&apos;, $reviews)</tspan></text>
+<path d="M644.41 275.3C668.41 268.3 668.41 290.3 653.05 285.82" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="644.41,283.3 654.03,282.46 652.07,289.18" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="667.41" y="283.85" font-size="13" textLength="2215.66" lengthAdjust="spacing" xml:space="preserve"><tspan>SUSPEND?会員ID?理由 ; {|${members[会員ID]} は&lt;|memActive|&gt;のいずれかの状態にある|} ; {|$members&apos; は$members の$会員ID 以外を変えない|} かつ {|${members&apos;[会員ID]} は&lt;|memSuspended|&gt;のいずれかの状態にある|} かつ [|${members&apos;[会員ID].reason} は $理由|] かつ [|${members&apos;[会員ID].checkouts} は ${members[会員ID].checkouts}|] かつ {|$reviews&apos; は$reviews に等しい|}</tspan></text>
 </g>
 <g class="note" id="note0001" data-source-line="22">
-<polygon points="2599.03,12 2892.09,12 2900.09,20 2900.09,142.3 2599.03,142.3" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
-<path d="M2892.09 12L2892.09 20L2900.09 20" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="2605.03" y="31" font-size="13" textLength="162.57" lengthAdjust="spacing" xml:space="preserve"><tspan>channel CLOSE : MemberId</tspan></text>
-<text x="2605.03" y="47.9" font-size="13" textLength="155.34" lengthAdjust="spacing" xml:space="preserve"><tspan>channel OPEN : MemberId</tspan></text>
-<text x="2605.03" y="64.8" font-size="13" textLength="174.11" lengthAdjust="spacing" xml:space="preserve"><tspan>channel RESUME : MemberId</tspan></text>
-<text x="2605.03" y="81.7" font-size="13" textLength="229.74" lengthAdjust="spacing" xml:space="preserve"><tspan>channel REVIEW_ARCHIVE : ReviewId</tspan></text>
-<text x="2605.03" y="98.6" font-size="13" textLength="274.53" lengthAdjust="spacing" xml:space="preserve"><tspan>channel REVIEW_BEGIN : ReviewId.MemberId</tspan></text>
-<text x="2605.03" y="115.5" font-size="13" textLength="226.12" lengthAdjust="spacing" xml:space="preserve"><tspan>channel REVIEW_REPORT : ReviewId</tspan></text>
-<text x="2605.03" y="132.4" font-size="13" textLength="281.06" lengthAdjust="spacing" xml:space="preserve"><tspan>channel SUSPEND : MemberId.SuspendReason</tspan></text>
+<polygon points="2899.07,12 3192.13,12 3200.13,20 3200.13,142.3 2899.07,142.3" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
+<path d="M3192.13 12L3192.13 20L3200.13 20" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="2905.07" y="31" font-size="13" textLength="162.57" lengthAdjust="spacing" xml:space="preserve"><tspan>channel CLOSE : MemberId</tspan></text>
+<text x="2905.07" y="47.9" font-size="13" textLength="155.34" lengthAdjust="spacing" xml:space="preserve"><tspan>channel OPEN : MemberId</tspan></text>
+<text x="2905.07" y="64.8" font-size="13" textLength="174.11" lengthAdjust="spacing" xml:space="preserve"><tspan>channel RESUME : MemberId</tspan></text>
+<text x="2905.07" y="81.7" font-size="13" textLength="229.74" lengthAdjust="spacing" xml:space="preserve"><tspan>channel REVIEW_ARCHIVE : ReviewId</tspan></text>
+<text x="2905.07" y="98.6" font-size="13" textLength="274.53" lengthAdjust="spacing" xml:space="preserve"><tspan>channel REVIEW_BEGIN : ReviewId.MemberId</tspan></text>
+<text x="2905.07" y="115.5" font-size="13" textLength="226.12" lengthAdjust="spacing" xml:space="preserve"><tspan>channel REVIEW_REPORT : ReviewId</tspan></text>
+<text x="2905.07" y="132.4" font-size="13" textLength="281.06" lengthAdjust="spacing" xml:space="preserve"><tspan>channel SUSPEND : MemberId.SuspendReason</tspan></text>
 </g>
 </svg>

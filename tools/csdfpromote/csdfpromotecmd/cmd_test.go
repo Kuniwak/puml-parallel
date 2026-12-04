@@ -24,6 +24,9 @@ var update = flag.Bool("update", false, "rewrite the recorded expansions")
 // compares it with the expansion recorded next to it, which makes a change
 // in what csdfpromote prints visible in review. Run with -update to rewrite
 // them.
+// japanese are the examples of examples/promote whose atoms are Japanese.
+var japanese = map[string]bool{"ATTEMPTS.puml": true, "MEMBERS.puml": true, "MODES.puml": true, "RECEIPTS.puml": true}
+
 func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 	const dir = "../../../examples/promote"
 	paths, err := filepath.Glob(filepath.Join(dir, "*.puml"))
@@ -35,11 +38,10 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			continue
 		}
 		t.Run(filepath.Base(path), func(t *testing.T) {
-			// Setup: an example whose atoms are Japanese, around which the
-			// expansion writes a construct, is read by the Japanese
-			// natural-language glue; the others by the Go glue.
+			// Setup: an example whose atoms are Japanese is read by the
+			// Japanese natural-language glue; the others by the Go glue.
 			glue := []string{"-evaluator-go"}
-			if filepath.Base(path) == "RECEIPTS.puml" {
+			if japanese[filepath.Base(path)] {
 				if _, err := exec.LookPath("python3"); err != nil {
 					t.Skip("python3 is not on the PATH")
 				}
