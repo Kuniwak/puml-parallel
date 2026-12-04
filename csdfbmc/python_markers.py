@@ -254,7 +254,9 @@ def render(form: dict) -> str:
     if name == "atom":
         return _text(form["atom"])
     c = CONSTRUCTS.get(name)
-    if c is None or c.term:
+    if c is not None and c.term:
+        raise ValueError(f"the construct {name} is a TERM, which does not stand as a conjunct")
+    if c is None:
         raise ValueError(f"no construct {name!r}; the constructs are {', '.join(n for n, c in CONSTRUCTS.items() if not c.term)}")
     return _call(c, form[name], form)
 

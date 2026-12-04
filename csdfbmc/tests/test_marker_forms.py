@@ -80,3 +80,21 @@ def _construct_names(form) -> set:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TermConstructTest(unittest.TestCase):
+    def test_a_term_construct_rendered_as_a_conjunct_is_an_error_saying_so_in_every_glue(self):
+        from csdfbmc import nl_glue
+        form = {"index": {"map": {"arg": 0}, "key": {"arg": 1}}}
+        renders = {
+            "python": lambda: python_markers.render(form),
+            "isabelle": lambda: prover_markers.Markers("isabelle").render(form, [False, False]),
+            "lean": lambda: prover_markers.Markers("lean").render(form, [False, False]),
+            "ja": lambda: nl_glue.Glue("ja").render(form, "guard", [False, False]),
+            "en": lambda: nl_glue.Glue("en").render(form, "guard", [False, False]),
+        }
+        for glue, render in renders.items():
+            with self.subTest(glue):
+                # Execute, Assert
+                with self.assertRaisesRegex(ValueError, "the construct index is a TERM, which does not stand as a conjunct"):
+                    render()

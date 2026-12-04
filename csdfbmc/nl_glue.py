@@ -305,7 +305,9 @@ class Spelling:
     def _marker(self, form: dict) -> str:
         name = _only_key(form)
         c = self.constructs.get(name)
-        if c is None or c.term:
+        if c is not None and c.term:
+            raise ValueError(f"the construct {name} is a TERM, which does not stand as a conjunct")
+        if c is None:
             raise ValueError(f"no construct {name!r}; the constructs are "
                              f"{', '.join(n for n, c in self.constructs.items() if not c.term)}")
         return f"{self.p.marker[0]}{self._phrase(c, form[name], form)}{self.p.marker[1]}"

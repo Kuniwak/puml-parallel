@@ -37,7 +37,10 @@ func Render(form any) (string, error) {
 		return atomSource(args)
 	}
 	c, ok := ConstructByName(name)
-	if !ok || c.Term {
+	if ok && c.Term {
+		return "", fmt.Errorf("gomarkers.Render: the construct %s is a TERM, which does not stand as a conjunct", name)
+	}
+	if !ok {
 		var names []string
 		for _, c := range Constructs {
 			if !c.Term {

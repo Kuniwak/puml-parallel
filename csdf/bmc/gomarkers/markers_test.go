@@ -215,6 +215,16 @@ func TestAnIndexAndAFieldAreSpelledWhereATermStands(t *testing.T) {
 	}
 }
 
+func TestATermConstructRenderedAsAConjunctIsAnErrorSayingSo(t *testing.T) {
+	// Execute
+	_, err := gomarkers.Render(gomarkers.Form{"index": map[string]any{"map": arg(0), "key": arg(1)}})
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "the construct index is a TERM, which does not stand as a conjunct") {
+		t.Errorf("got %v", err)
+	}
+}
+
 func TestAConjunctionOfNoMarkerLiftsToItsConjuncts(t *testing.T) {
 	// Execute
 	got, ok, err := gomarkers.Lift(spelled("Gt($0, 0) && Lt($0, 3)"), []bool{false})

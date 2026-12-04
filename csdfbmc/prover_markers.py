@@ -125,7 +125,7 @@ class Markers:
         if name == "atom":
             return _flatten(form["atom"])
         if name in CONSTRUCTS and CONSTRUCTS[name].term:
-            raise ValueError(f"the construct {name} is a TERM, not a form")
+            raise ValueError(f"the construct {name} is a TERM, which does not stand as a conjunct")
         return self._construct(name, form[name])
 
     def _conjunction(self, forms) -> list:
