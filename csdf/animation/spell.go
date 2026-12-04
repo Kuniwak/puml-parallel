@@ -265,13 +265,9 @@ func continuesHole(text string) bool {
 // builtin past those it always takes, and the states of @at, are one
 // operand, listed with sep.
 func phrased(phrase string, b clause.Builtin, sep string, arg func(clause.Term) (string, error)) (string, error) {
-	printed := make([]string, len(b.Args))
-	for i, t := range b.Args {
-		s, err := arg(t)
-		if err != nil {
-			return "", err
-		}
-		printed[i] = s
+	printed, err := printedArgs(b, arg)
+	if err != nil {
+		return "", err
 	}
 	spec, ok := b.Op.Spec()
 	if !ok {
@@ -288,4 +284,17 @@ func phrased(phrase string, b clause.Builtin, sep string, arg func(clause.Term) 
 		operands = append(operands, strings.Join(b.States, sep))
 	}
 	return fmt.Sprintf(phrase, operands...), nil
+}
+
+// printedArgs are the terms of b, each written by arg.
+func printedArgs(b clause.Builtin, arg func(clause.Term) (string, error)) ([]string, error) {
+	printed := make([]string, len(b.Args))
+	for i, t := range b.Args {
+		s, err := arg(t)
+		if err != nil {
+			return nil, err
+		}
+		printed[i] = s
+	}
+	return printed, nil
 }
