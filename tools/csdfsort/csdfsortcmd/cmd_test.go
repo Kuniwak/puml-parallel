@@ -51,6 +51,33 @@ s0 --> s1 : a
 @enduml
 `,
 		},
+		"a diagram whose input function only a marker spells keeps its post mode": {
+			Args: []string{},
+			Stdin: `@startuml
+' CSDF-LANGUAGE go 1
+' CSDF-POST-MODE predicate
+state "a" as a
+a : n ; N
+[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+a --> a : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job)) ; csdfbuiltin.Eq($n', $job)
+note as channels
+  channel start : Job
+end note
+@enduml
+`,
+			Want: `@startuml
+' CSDF-LANGUAGE go 1
+' CSDF-POST-MODE predicate
+state "a" as a
+a : n ; N
+[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+a --> a : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job)) ; csdfbuiltin.Eq($n', $job)
+note as channels
+  channel start : Job
+end note
+@enduml
+`,
+		},
 		"standard input (equivalent to a file argument)": {
 			Args: []string{},
 			Stdin: `@startuml

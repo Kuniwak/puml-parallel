@@ -125,6 +125,8 @@ func lowerTree(tree *csdf.SyntaxTree, of func(clause.Syntax) (clause.And, error)
 		InitPost: initPost,
 		InitLine: src.StartEdge.Line,
 		Language: language,
+
+		PostModePredicate: src.PostMode == csdf.PostModePredicate,
 	}
 	for _, s := range csdf.SortedStates(src.States) {
 		d.States = append(d.States, string(s.ID))
