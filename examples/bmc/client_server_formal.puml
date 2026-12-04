@@ -1,10 +1,9 @@
 @startuml
 ' CSDF-LANGUAGE python 1
-' examples/valid/client_server.puml with every clause written in Python.
-' client_server_formal_defs.py names the constants and the types. The prose
-' speaks of a map of servers no state holds; here the one server is SERVER,
-' and a client may give up waiting for it (tau) at any time. Give
-' client_server.puml to csdfreplweb -prose to show its clauses.
+' An MCP client and server composed, after examples/valid/client.puml and
+' server.puml, with every clause written in Python.
+' client_server_formal_defs.py names the constants and the types. The one
+' server is SERVER, and a client may give up waiting for it (tau) at any time.
 state "clientReady(tools) || serverCallingToolsList" as c1_s4
 c1_s4 : server ; Server
 c1_s4 : tools ; ToolSet
