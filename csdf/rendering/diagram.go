@@ -18,6 +18,39 @@ type Error struct{ Err error }
 func (e *Error) Error() string { return e.Err.Error() }
 func (e *Error) Unwrap() error { return e.Err }
 
+// ClauseError is a clause a tool cannot write through its glue, Err saying
+// why: Place is the edge it stands on, as a diagram writes the edge, or
+// the start edge or an end edge; Role is the clause's role on it, and
+// Clause the clause as the tools print it.
+type ClauseError struct {
+	Place  string
+	Role   core.Role
+	Clause string
+	Err    error
+}
+
+func (e *ClauseError) Error() string {
+	return fmt.Sprintf("the %s %q of %s: %s", e.Role, e.Clause, e.Place, deepest(e.Err).Error())
+}
+
+// deepest is the error err wraps last, the one saying why without the
+// context of the packages it passed.
+func deepest(err error) error {
+	for {
+		inner := errors.Unwrap(err)
+		if inner == nil {
+			return err
+		}
+		err = inner
+	}
+}
+
+func (e *ClauseError) Unwrap() error { return e.Err }
+
+// UserFacing makes the place and the clause part of what a user is shown
+// (usererr.UserFacing).
+func (e *ClauseError) UserFacing() {}
+
 // LiftWith reads a clause f of role, in a diagram recording the language
 // recorded, through g: f with every atom holding a marker read as the
 // conjuncts the builtins of the same constructs give. A recorded language
@@ -39,21 +72,24 @@ func LiftWith(g Glue) core.Lift {
 // function, which a marker then spells. A clause g does not read back so,
 // one holding an atom of another language, is an *Error.
 func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
-	// mark is f spelled; an error names where, the clause's place.
-	mark := func(f clause.And, role core.Role, where string) (clause.And, error) {
+	// mark is f spelled; an error names place, where f stands.
+	mark := func(f clause.And, role core.Role, place string) (clause.And, error) {
 		out, err := spelled(g, f, role)
 		if err == nil {
 			err = carried(g, f, out, role)
 		}
 		if err != nil {
-			// The place is part of the message a user is shown.
-			return clause.And{}, &Error{errors.New(where + ": " + err.Error())}
+			text, perr := clause.Print(f)
+			if perr != nil {
+				return clause.And{}, &Error{errors.Join(err, perr)}
+			}
+			return clause.And{}, &Error{&ClauseError{Place: place, Role: role, Clause: text, Err: err}}
 		}
 		return out, nil
 	}
 	out := *d
 	var err error
-	if out.InitPost, err = mark(d.InitPost, core.RolePost, "the post of the start edge"); err != nil {
+	if out.InitPost, err = mark(d.InitPost, core.RolePost, "the start edge"); err != nil {
 		return nil, fmt.Errorf("rendering.Mark: %w", err)
 	}
 	out.Edges = slices.Clone(d.Edges)
@@ -62,16 +98,16 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 			out.PostModePredicate = true
 		}
 		edge := fmt.Sprintf("%s --> %s : %s", e.Src, e.Dst, e.Event.Label())
-		if out.Edges[i].Guard, err = mark(e.Guard, core.RoleGuard, "the guard of "+edge); err != nil {
+		if out.Edges[i].Guard, err = mark(e.Guard, core.RoleGuard, edge); err != nil {
 			return nil, fmt.Errorf("rendering.Mark: %w", err)
 		}
-		if out.Edges[i].Post, err = mark(e.Post, core.RolePost, "the post of "+edge); err != nil {
+		if out.Edges[i].Post, err = mark(e.Post, core.RolePost, edge); err != nil {
 			return nil, fmt.Errorf("rendering.Mark: %w", err)
 		}
 	}
 	out.Ends = slices.Clone(d.Ends)
 	for i, e := range d.Ends {
-		if out.Ends[i].Guard, err = mark(e.Guard, core.RoleGuard, "the guard of the end edge from "+e.Src); err != nil {
+		if out.Ends[i].Guard, err = mark(e.Guard, core.RoleGuard, "the end edge from "+e.Src); err != nil {
 			return nil, fmt.Errorf("rendering.Mark: %w", err)
 		}
 	}
