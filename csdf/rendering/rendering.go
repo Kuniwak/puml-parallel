@@ -33,6 +33,32 @@ type Glue interface {
 	Lift(atom clause.AtomWire, role core.Role) (form Form, ok bool, err error)
 }
 
+// Reader is a Glue that lifts, besides the marker version it renders, an
+// older version it reads (docs/NO_BUILTIN_SYNTAX.md, Migration and
+// versioning): the rewrite mode of csdflint alone reads one.
+type Reader interface {
+	Glue
+	// Reading is the glue lifting the marker version version, which its
+	// Language names; its Current lifts what it renders.
+	Reading(version string) Older
+}
+
+// Older is a Glue lifting an older marker version than it renders, and
+// Current the glue lifting the version it renders.
+type Older interface {
+	Glue
+	Current() Glue
+}
+
+// current is the glue lifting what g renders: g, or its Current when g
+// lifts an older version.
+func current(g Glue) Glue {
+	if o, ok := g.(Older); ok {
+		return o.Current()
+	}
+	return g
+}
+
 // Equal says whether the forms a and b are the same JSON; a form that is
 // no JSON is an error.
 func Equal(a, b any) (bool, error) {
@@ -272,7 +298,7 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 		return nil, false, fmt.Errorf("the atom %s: the %s glue cannot render what it lifts: %w", shown, lang.Name, err)
 	}
 	back.Primed = w.Primed
-	again, ok, err := l.glue.Lift(back, role)
+	again, ok, err := current(l.glue).Lift(back, role)
 	if err != nil {
 		return nil, false, fmt.Errorf("the atom %s: the %s glue cannot lift its own rendering %q: %w", shown, lang.Name, shownAtom(back), err)
 	}

@@ -141,7 +141,6 @@ class NaturalLanguageGlueTest(unittest.TestCase):
             ("en", "a name unquoted", "{|$0 is in the state Busy|}", "at"),
             ("en", "a closing bracket alone", "$0 is empty|}", "empty"),
             ("ja", "a conjunction unspaced", "{|$0 は空である|}かつ[|$0 は古い|]", "empty"),
-            ("ja", "a version 1 phrase spaced otherwise", "〔$0 は 0に等しい〕", "eq"),
         ]
         for language, name, text, nearest in cases:
             with self.subTest(language=language, case=name):
@@ -162,6 +161,8 @@ class NaturalLanguageGlueTest(unittest.TestCase):
             ("en", "a sentence", "$0 equals 0"),
             ("en", "a version 1 quoted atom alone", "“$0 is ready”"),
             ("ja", "a question mark in a sentence", "正しい?はい"),
+            ("ja", "a version 1 phrase", "〔$0 は0に等しい〕"),
+            ("ja", "a version 1 marker quote in a sentence", "〔注〕 です"),
             ("ja", "escaped bracket tokens", "$0 は \\{|0\\|} \\[| \\(| \\<| \\|] \\|) \\|> に等しい"),
             ("ja", "a bracketed atom alone", "[|$0 は古い|]"),
             ("ja", "a conjunction of bracketed atoms", "[|$0 は古い|] かつ [|?c は $0 にある|]"),
@@ -241,23 +242,34 @@ class NaturalLanguageGlueTest(unittest.TestCase):
         self.assertEqual({"lifted": {"exists": {"type": "T", "bound": 0, "body": {
             "atom": text_atom("$0 は[|内側|]と\\|]を持ち ?c と {|x を含む", [False])}}}}, got)
 
-    def test_a_version_1_phrase_lifts_for_the_rewrite_to_version_2(self):
+    def test_a_lift_asking_for_version_1_reads_version_1_only(self):
         cases = [
-            # language, case, text, form
+            # language, case, text, lifted
             ("ja", "a conjunction", "〔$0 は空である〕かつ「$0 は古い」",
              {"and": [{"empty": [{"arg": 0}]}, {"atom": text_atom("$0 は古い", [False])}]}),
             ("en", "at", "⟦$0 is in the state ‘Busy’ or ‘Done’⟧", {"at": [{"arg": 0}, "Busy", "Done"]}),
+            ("ja", "a version 2 phrase", "{|$0 は空である|}", None),
         ]
-        for language, name, text, form in cases:
+        for language, name, text, lifted in cases:
             with self.subTest(language=language, case=name):
                 # Setup
                 h = handle(language)
 
                 # Execute
-                got = h({"op": "lift", "atom": text_atom(text, [False]), "role": "guard"})
+                got = h({"op": "lift", "atom": text_atom(text, [False]), "role": "guard", "markers": "1"})
 
                 # Assert
-                self.assertEqual({"lifted": form}, got)
+                self.assertEqual({"lifted": lifted}, got)
+
+    def test_a_lift_asking_for_a_version_the_glue_does_not_read_is_an_error(self):
+        # Setup
+        h = handle("ja")
+
+        # Execute
+        got = h({"op": "lift", "atom": text_atom("$0 は古い", [False]), "role": "guard", "markers": "0"})
+
+        # Assert
+        self.assertIn("marker version 0", got.get("error", ""))
 
     def test_no_evaluation_is_provided(self):
         # Setup

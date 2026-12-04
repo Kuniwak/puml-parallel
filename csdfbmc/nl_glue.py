@@ -59,10 +59,12 @@ is an error, naming the nearest construct when it holds {| or |}. A
 clause holding no bracket, and one of the clause's shape holding no
 marker, lift to null: an opaque atom.
 
-lift also reads marker version 1, for csdflint -rewrite: its marker in
-〔〕 (ja) or ⟦⟧ (en), an atom in 「」 or “”, a group in （） or (), a
-name in 『』 or ‘’, and the conjunction かつ or " and ". Text holding a
-version 1 marker quote and no version 2 bracket is read so.
+A lift asking for marker version 1 ("markers": "1"), as csdflint
+-rewrite does of a diagram recording it, reads that version only: its
+marker in 〔〕 (ja) or ⟦⟧ (en), an atom in 「」 or “”, a group in （） or
+(), a name in 『』 or ‘’, and the conjunction かつ or " and ". Any other
+lift reads version 2 only, so text in version 1's quotes is an opaque atom
+there.
 """
 from __future__ import annotations
 
@@ -156,15 +158,16 @@ class Glue:
             raise ValueError(f"the form reads an argument beyond the {len(primed)} primed says")
         return {"text": text, "holes": holes, "primed": primed}
 
-    def lift(self, atom: dict, role: str) -> dict | None:
-        """The FORM the atom's text is exactly the rendering of, if it holds
-        a marker; None for any other text, an opaque atom."""
+    def lift(self, atom: dict, role: str, markers: str = MARKERS) -> dict | None:
+        """The FORM the atom's text is exactly the rendering of in the marker
+        version markers, if it holds a bracket of that version; None for any
+        other text, an opaque atom."""
+        spelling = self.spellings.get(markers)
+        if spelling is None:
+            raise ValueError(f"the {self.language} glue reads the marker versions {', '.join(READS)}, not marker version "
+                             f"{markers}")
         text = _joined(atom)
-        for version in sorted(self.spellings, key=lambda v: v != MARKERS):
-            spelling = self.spellings[version]
-            if spelling.bracketed(text):
-                return spelling.lift(text, atom["primed"])
-        return None
+        return spelling.lift(text, atom["primed"]) if spelling.bracketed(text) else None
 
 
 class Spelling:
@@ -570,7 +573,7 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
     glue = Glue(args[0])
     requests = {
         "render": lambda r: {"atom": glue.render(field(r, "form"), field(r, "role"), field(r, "primed"))},
-        "lift": lambda r: {"lifted": glue.lift(field(r, "atom"), field(r, "role"))},
+        "lift": lambda r: {"lifted": glue.lift(field(r, "atom"), field(r, "role"), r.get("markers", MARKERS))},
     }
     return request_handler(glue.language, requests, ["lift"],
                            lambda r: {"error": f"the {glue.language} glue provides rendering only, not {r.get('op')!r}"},

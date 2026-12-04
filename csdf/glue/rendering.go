@@ -14,9 +14,14 @@ import (
 // Rendering is the rendering a glue provides (docs/NO_BUILTIN_SYNTAX.md,
 // Requests): render and lift asked of it over the protocol, the literals of
 // a FORM crossing in the tagged encoding.
-type Rendering struct{ c *Client }
+type Rendering struct {
+	c *Client
+	// reading is the marker version Lift asks for, "" for the one the
+	// glue renders.
+	reading string
+}
 
-var _ rendering.Glue = Rendering{}
+var _ rendering.Reader = Rendering{}
 
 // Rendering is c's rendering; a glue whose hello does not say it provides
 // rendering, with the marker version it renders among those it reads, is
@@ -31,10 +36,23 @@ func (c *Client) Rendering() (Rendering, error) {
 	return Rendering{c: c}, nil
 }
 
-// Language is the glue's language and the marker version it renders.
+// Language is the glue's language and the marker version it lifts: the
+// one it renders, unless r is Reading another.
 func (r Rendering) Language() core.Language {
+	if r.reading != "" {
+		return core.Language{Name: r.c.language, Version: r.reading}
+	}
 	return core.Language{Name: r.c.language, Version: r.c.markers}
 }
+
+// Reading is r lifting the marker version version, asked of the glue by
+// the lift request's "markers"; it renders as r does.
+func (r Rendering) Reading(version string) rendering.Older {
+	return Rendering{c: r.c, reading: version}
+}
+
+// Current is r lifting the marker version the glue renders.
+func (r Rendering) Current() rendering.Glue { return Rendering{c: r.c} }
 
 // Reads are the marker versions the glue lifts, the one it renders among
 // them.
@@ -70,7 +88,11 @@ func (r Rendering) Lift(atom clause.AtomWire, role core.Role) (rendering.Form, b
 		Lifted json.RawMessage `json:"lifted"`
 		Error  *string         `json:"error"`
 	}
-	if err := r.c.request(map[string]any{"op": "lift", "atom": atom, "role": role}, &answer); err != nil {
+	request := map[string]any{"op": "lift", "atom": atom, "role": role}
+	if r.reading != "" {
+		request["markers"] = r.reading
+	}
+	if err := r.c.request(request, &answer); err != nil {
 		return nil, false, fmt.Errorf("glue.Rendering.Lift: %w", err)
 	}
 	if answer.Error != nil {

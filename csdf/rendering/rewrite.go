@@ -10,14 +10,15 @@ import (
 // RewriteClause is f, a clause of role as written, spelled through g: its
 // builtins and ∃ as g's markers, its atoms as they read, printed; ok is
 // false, and f left as it is, when deprecated is false and the clause
-// holds no marker to render again (migrating) either. Its markers are read
-// in a diagram recording the language recorded, nil for none.
+// holds no marker to render again (migrating) either. Its markers are
+// lifted by read, g or g reading an older marker version, in a diagram
+// recording the language recorded, nil for none.
 //
 // A marker g does not read back as what it spells, such as a ∃ whose body
 // holds an atom of another language, is an error: only a glue of that
 // language carries it.
-func RewriteClause(g Glue, f clause.And, role core.Role, recorded *core.Language, deprecated, migrating bool) (text string, ok bool, err error) {
-	f, held, err := liftClause(g, f, role, recorded)
+func RewriteClause(g, read Glue, f clause.And, role core.Role, recorded *core.Language, deprecated, migrating bool) (text string, ok bool, err error) {
+	f, held, err := liftClause(read, f, role, recorded)
 	if err != nil {
 		return "", false, err
 	}

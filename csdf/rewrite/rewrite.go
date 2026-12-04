@@ -20,7 +20,8 @@ import (
 // (rendering.RewriteClause): its builtins and ∃ as g's markers, its atoms
 // as they read, every escape \@ written as @. A diagram
 // recording g's language in a marker version among reads, which g lifts,
-// has the clauses holding markers rendered again in the version g renders.
+// has the clauses holding markers rendered again in the version g renders,
+// lifted in the recorded version (rendering.Reader).
 // The directive ' CSDF-LANGUAGE is added after @startuml, or its version
 // raised, when the result holds a marker. Everything else, lines and
 // comments, stays as written, so the rewrite of a rewrite is itself.
@@ -37,6 +38,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 	want := g.Language()
 	recorded := languageOf(tree.Body)
 	var lifted *core.Language
+	read := g
 	if recorded != nil {
 		switch {
 		case recorded.Name != want.Name:
@@ -44,7 +46,13 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		case !slices.Contains(reads, recorded.Version):
 			return "", &rendering.Error{Err: fmt.Errorf("the diagram records the %s marker version %s at line %d, which the glue no longer reads; it reads %s", recorded.Name, recorded.Version, recorded.Line, strings.Join(reads, ", "))}
 		}
+		// A glue that is no Reader lifts every version it reads alike.
 		lifted = &want
+		if r, ok := g.(rendering.Reader); ok && recorded.Version != want.Version {
+			read = r.Reading(recorded.Version)
+			l := read.Language()
+			lifted = &l
+		}
 	}
 	migrating := recorded != nil && recorded.Version != want.Version
 	var edits []edit
@@ -53,7 +61,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		for _, u := range clauseStep2Uses(w.Clause) {
 			marks = marks || u.Construct != escapedToolPrefix
 		}
-		e, ok, err := clauseEdit(source, g, w, lifted, migrating)
+		e, ok, err := clauseEdit(source, g, read, w, lifted, migrating)
 		if err != nil {
 			return "", &rendering.Error{Err: fmt.Errorf("line %d: %w", w.Clause.Line, err)}
 		}
@@ -92,9 +100,9 @@ type edit struct {
 	text       string
 }
 
-// clauseEdit is the edit spelling the clause w through g, ok false when
-// RewriteClause leaves it as it is.
-func clauseEdit(source string, g rendering.Glue, w writtenClause, recorded *core.Language, migrating bool) (edit, bool, error) {
+// clauseEdit is the edit spelling the clause w through g, its markers
+// lifted by read, ok false when RewriteClause leaves it as it is.
+func clauseEdit(source string, g, read rendering.Glue, w writtenClause, recorded *core.Language, migrating bool) (edit, bool, error) {
 	role := core.RoleGuard
 	if w.Post {
 		role = core.RolePost
@@ -103,7 +111,7 @@ func clauseEdit(source string, g rendering.Glue, w writtenClause, recorded *core
 	if err != nil {
 		return edit{}, false, err
 	}
-	text, ok, err := rendering.RewriteClause(g, f, role, recorded, len(clauseStep2Uses(w.Clause)) > 0, migrating)
+	text, ok, err := rendering.RewriteClause(g, read, f, role, recorded, len(clauseStep2Uses(w.Clause)) > 0, migrating)
 	if err != nil || !ok {
 		return edit{}, false, err
 	}

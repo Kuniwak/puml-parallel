@@ -101,6 +101,27 @@ func TestReadingARewriteWarnsOfNothing(t *testing.T) {
 	}
 }
 
+// -rewrite writes a diagram recording a marker version the glue still
+// reads in the version the glue renders, reading the older version only
+// there.
+func TestRewriteWritesAnOlderMarkerVersionInTheGluesVersion(t *testing.T) {
+	requirePython(t)
+	// Setup
+	source := "@startuml\n' CSDF-LANGUAGE ja 1\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : 〔$n' は0に等しい〕 ∧ $n は古い\n@enduml\n"
+
+	// Execute
+	exit, got, stderr := rewrite(source, "-evaluator-module", "csdfbmc.nl_glue ja")
+
+	// Assert
+	if exit != 0 {
+		t.Fatalf("want 0, got %d: %s", exit, stderr)
+	}
+	want := "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : {|$n' は0に等しい|} ∧ $n は古い\n@enduml\n"
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}
+
 // -rewrite needs a glue providing rendering, and refuses a diagram
 // recording another language with exit 2.
 func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
