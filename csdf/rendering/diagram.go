@@ -1,6 +1,7 @@
 package rendering
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -36,44 +37,42 @@ func LiftWith(g Glue) core.Lift {
 // builtins and ∃ as markers and its conjunction as g's (spelled), recording
 // g's language, and the post mode predicate when it holds an input
 // function, which a marker then spells. A clause g does not read back so,
-// one holding an atom of another language, keeps its conjuncts joined by
-// the CSDF's ∧, each builtin and ∃ a marker.
+// one holding an atom of another language, is an *Error.
 func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
-	mark := func(f clause.And, role core.Role) (clause.And, error) {
+	// mark is f spelled; an error names where, the clause's place.
+	mark := func(f clause.And, role core.Role, where string) (clause.And, error) {
 		out, err := spelled(g, f, role)
-		if err == nil && carried(g, f, out, role) == nil {
-			return out, nil
-		}
-		out, marked, err := markClause(g, f, role)
-		if err == nil && marked {
+		if err == nil {
 			err = carried(g, f, out, role)
 		}
 		if err != nil {
-			return clause.And{}, &Error{err}
+			// The place is part of the message a user is shown.
+			return clause.And{}, &Error{errors.New(where + ": " + err.Error())}
 		}
 		return out, nil
 	}
 	out := *d
 	var err error
-	if out.InitPost, err = mark(d.InitPost, core.RolePost); err != nil {
-		return nil, fmt.Errorf("rendering.Mark: the start edge: %w", err)
+	if out.InitPost, err = mark(d.InitPost, core.RolePost, "the post of the start edge"); err != nil {
+		return nil, fmt.Errorf("rendering.Mark: %w", err)
 	}
 	out.Edges = slices.Clone(d.Edges)
 	for i, e := range d.Edges {
 		if len(clause.InputFunctions(e.Guard)) > 0 {
 			out.PostModePredicate = true
 		}
-		if out.Edges[i].Guard, err = mark(e.Guard, core.RoleGuard); err != nil {
-			return nil, fmt.Errorf("rendering.Mark: %s --> %s: %w", e.Src, e.Dst, err)
+		edge := fmt.Sprintf("%s --> %s : %s", e.Src, e.Dst, e.Event.Label())
+		if out.Edges[i].Guard, err = mark(e.Guard, core.RoleGuard, "the guard of "+edge); err != nil {
+			return nil, fmt.Errorf("rendering.Mark: %w", err)
 		}
-		if out.Edges[i].Post, err = mark(e.Post, core.RolePost); err != nil {
-			return nil, fmt.Errorf("rendering.Mark: %s --> %s: %w", e.Src, e.Dst, err)
+		if out.Edges[i].Post, err = mark(e.Post, core.RolePost, "the post of "+edge); err != nil {
+			return nil, fmt.Errorf("rendering.Mark: %w", err)
 		}
 	}
 	out.Ends = slices.Clone(d.Ends)
 	for i, e := range d.Ends {
-		if out.Ends[i].Guard, err = mark(e.Guard, core.RoleGuard); err != nil {
-			return nil, fmt.Errorf("rendering.Mark: the end edge from %s: %w", e.Src, err)
+		if out.Ends[i].Guard, err = mark(e.Guard, core.RoleGuard, "the guard of the end edge from "+e.Src); err != nil {
+			return nil, fmt.Errorf("rendering.Mark: %w", err)
 		}
 	}
 	l := g.Language()

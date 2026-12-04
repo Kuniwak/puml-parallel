@@ -579,3 +579,25 @@ func withAGlue(args []string) []string {
 	}
 	return append([]string{"-evaluator-go"}, args...)
 }
+
+// A clause the glue cannot write as one atom of its language, conjoining
+// its constructs with an atom of another language, is refused with exit 2,
+// naming the edge and the clause.
+func TestNewMainFuncRefusesAClauseOfAnotherLanguageThanItsGlue(t *testing.T) {
+	// Setup
+	spy := cli.SpyProcInout()
+	spy.Stdin = strings.NewReader(resolvedTreeOf(t, membersPath))
+
+	// Execute
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-go"}, spy.New())
+
+	// Assert
+	if exit != 2 {
+		t.Errorf("want 2, got %d", exit)
+	}
+	for _, want := range []string{"running --> running", "${members[会員ID].checkouts} が 0"} {
+		if !strings.Contains(spy.Stderr.String(), want) {
+			t.Errorf("want %q in %q", want, spy.Stderr.String())
+		}
+	}
+}
