@@ -87,7 +87,7 @@ records it:
 | Command | Language | Services |
 |---|---|---|
 | `csdfglue-python` | `python` | evaluation, rendering, checks, web |
-| `csdfglue-go` | `go` | evaluation, rendering, checks, web |
+| `csdfglue-go` | `go` | evaluation, rendering, checks, walk, web |
 | `csdfglue-isabelle` | `isabelle` | proof, rendering |
 | `csdfglue-lean` | `lean` | proof, rendering |
 | `csdfglue-ja` | `ja` | rendering |
@@ -300,6 +300,37 @@ checks or proves with it, and it adds no construct. Which leaves to make
 false (MC/DC) is the tool's choice, not the glue's: it does not depend
 on the language.
 
+### Calls of definitions in terms
+
+A term of a construct may be the call of a function of DEFS whose
+arguments are terms; every glue of evaluation lifts it as the term
+`{"kind": "app", "fn": NAME, "args": [TERM, ...]}` and answers its value
+by `apply`, as csdfglue-python does. csdfglue-go lifts
+`pair(${t.a}, ${t.b})` in `csdfbuiltin.Eq($id, pair(${t.a}, ${t.b}))` so,
+and refuses a term of Go only when it is not such a call.
+
+### Walk
+
+A glue may provide the optional service `walk`, declared in its hello's
+`provides`: it explores the diagram itself, with the checks data and its
+DEFS, and answers what csdfbmc would print:
+
+```
+{"op": "walk", "diagram": IR, "checks": CHECKS, "options": OPTIONS}
+-> {"report": REPORT}
+```
+
+OPTIONS are csdfbmc's options of the exploration (bounds, the order, the
+witness); REPORT is csdfbmc's JSON output. csdfbmc sends `walk` when the
+glue of the diagram's language provides it, and walks over `evaluate`
+otherwise; the report is the same either way. csdfglue-go provides it: it
+compiles the walker of csdf/bmc/explore with the atoms and DEFS into one
+executable, as `csdfbmc go` does, so a state costs no request. The
+measurement of step 2 found the walk over requests 1.9 to 2.1 times
+slower than in-process for Go even with the requests batched and the
+ghosts and invariants cached; `walk` keeps the in-process speed while
+the tools stay without a language.
+
 ### Web forms
 
 Whether a glue has a web form depends on whether its language runs in a
@@ -395,7 +426,9 @@ increments each a failing test first and one commit:
    `checks` request carrying it, and the checks modules of the examples
    split into data and DEFS.
 6. csdfglue-go: rendering, evaluation and checks over the protocol, its
-   compilation and cache under `CSDF_CACHE`.
+   compilation and cache under `CSDF_CACHE`, calls of DEFS lifted as
+   `app`, and `walk`, reading the diagram with its markers lifted
+   (csdfpromote's JSON with a bound of ∃ is walked as it is).
 7. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
    csdfreplweb) and of csdfglue-go, and csdfreplweb bundling them.
 8. The special cases removed from the tools: one option set declaring
