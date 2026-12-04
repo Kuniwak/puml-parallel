@@ -2,7 +2,6 @@ package tools
 
 import (
 	"fmt"
-	"os/exec"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -36,11 +35,10 @@ func StartGlue(o GlueOptions, inout *cli.ProcInout) (*glue.Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
 	}
-	dir, err := csdfbmc.Materialize(csdfbmc.CacheRoot(inout.Env))
+	cmd, err := csdfbmc.ModuleCommand(python, csdfbmc.CacheRoot(inout.Env, "CSDFBMC_CACHE"), csdfbmc.ModuleServe, words...)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
 	}
-	cmd := exec.Command(python, csdfbmc.ModuleArgs(dir, csdfbmc.ModuleServe, words...)...)
 	cmd.Stderr = inout.Stderr
 	c, err := glue.Start(cmd)
 	if err != nil {
