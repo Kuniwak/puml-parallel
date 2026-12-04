@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -26,17 +27,17 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		},
 		"no args means stdin": {
 			Stdin:    "{}",
-			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Bytes: []byte("{}")},
+			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Base: coreio.BaseOfTree(), Bytes: []byte("{}")},
 		},
 		"dash means stdin": {
 			Stdin:    "{}",
 			Args:     []string{"-"},
-			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Bytes: []byte("{}")},
+			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Base: coreio.BaseOfTree(), Bytes: []byte("{}")},
 		},
 		"-base is kept as given": {
 			Stdin:    "{}",
 			Args:     []string{"-base", "elsewhere"},
-			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Base: "elsewhere", Bytes: []byte("{}")},
+			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Base: coreio.BaseDir("elsewhere"), Bytes: []byte("{}")},
 		},
 	}
 	for name, testCase := range testCases {

@@ -7,7 +7,6 @@ import (
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -34,7 +33,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // mainFormula expands the promotion with csdf/core and prints it, its
 // clauses read and written as composing says.
 func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
-	tree, err := readDiagram(opts.Path, opts.Base, opts.Bytes)
+	tree, err := coreio.ReadDiagram(opts.Path, opts.Bytes, opts.Base)
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 	}
@@ -89,17 +88,6 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 	}
 	fmt.Fprint(inout.Stdout, text)
 	return nil
-}
-
-// readDiagram is coreio.ReadDiagram of the diagram raw, read from path
-// ("" for standard input), its !include lines resolved against base, or
-// csdf.BaseDirOfTree when base is "".
-func readDiagram(path, base string, raw []byte) (*csdf.SyntaxTree, error) {
-	b := coreio.BaseOfTree()
-	if base != "" {
-		b = coreio.BaseDir(base)
-	}
-	return coreio.ReadDiagram(path, raw, b)
 }
 
 // report writes each warning on w; with werror, one of level Warn is an

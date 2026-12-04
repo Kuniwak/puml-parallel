@@ -208,6 +208,13 @@ end note
 			wantStdoutEmpty: true,
 			wantStderr:      "line 2: !include local/MEMBER.puml: no such file or directory",
 		},
+		"an empty -base is refused, not taken for the default": {
+			args:            []string{"-base", ""},
+			stdin:           "@startuml G\n!include local/MEMBER.puml\n@enduml\n",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "no base directory",
+		},
 		"a syntax tree (JSON) is refused, wanting the diagram": {
 			stdin:           `{"kind":"csdf-syntax-tree","version":3,"body":[]}`,
 			wantExit:        1,

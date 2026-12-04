@@ -6,14 +6,15 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
 	// Base is the directory the relative paths of !include lines are
-	// resolved against, "" for the default, csdf.BaseDirOfTree.
-	Base  string
+	// resolved against.
+	Base  coreio.Base
 	Bytes []byte
 }
 
@@ -75,6 +76,6 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdfcstincludecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Base: *base, Bytes: bs}, nil
+		return &Options{Common: commonOpts, Base: tools.BaseOption(flags, *base), Bytes: bs}, nil
 	}
 }

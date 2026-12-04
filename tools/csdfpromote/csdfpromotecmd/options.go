@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
@@ -49,8 +50,8 @@ type Options struct {
 	// Path is the file the diagram was read from, "" for standard input.
 	Path string
 	// Base is the directory the relative paths of !include lines are
-	// resolved against, "" for the default, csdf.BaseDirOfTree.
-	Base  string
+	// resolved against.
+	Base  coreio.Base
 	Bytes []byte
 	// Glue names the glue the expansion reads and writes constructs
 	// through.
@@ -166,7 +167,7 @@ Examples:
 			Output:   output,
 			Args:     args,
 			Path:     path,
-			Base:     *base,
+			Base:     tools.BaseOption(flags, *base),
 			Bytes:    bs,
 		}, nil
 	}
