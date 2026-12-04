@@ -13,7 +13,7 @@ func TestSpellConjunctShouldRefuseAPhraseOfAnUnknownBuiltin(t *testing.T) {
 	w := Phrases{Builtins: map[clause.Op]string{"bogus": "%[1]s is bogus"}}
 
 	// Execute
-	_, err := spellConjunct(clause.Builtin{Op: "bogus", Args: []clause.Term{free("k", false)}}, w, nil)
+	_, err := spellConjunct(clause.Builtin{Op: "bogus", Args: []clause.Term{free("k", false)}}, w, Plain)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "@bogus") {

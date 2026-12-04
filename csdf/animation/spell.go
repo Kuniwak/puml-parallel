@@ -133,10 +133,31 @@ type Conjunct struct {
 // conjunct w has no phrase for, or one that cannot be printed, is an
 // error: the words never fall back on the clause syntax.
 func SpellConjuncts(c clause.And, w Phrases, avoid map[string]bool) ([]Conjunct, error) {
+	return SpellConjunctsBy(c, w, avoid, Plain)
+}
+
+// Terms writes the terms of a spelled clause: Hole a hole's term, Arg a
+// builtin's operand.
+type Terms struct {
+	Hole, Arg func(clause.Term) (string, error)
+}
+
+// Plain writes a hole $ and its term, without braces, and an operand as
+// its term.
+var Plain = Terms{
+	Hole: func(t clause.Term) (string, error) {
+		s, err := clause.PrintTerm(t)
+		return "$" + s, err
+	},
+	Arg: clause.PrintTerm,
+}
+
+// SpellConjunctsBy is SpellConjuncts, the terms written by terms.
+func SpellConjunctsBy(c clause.And, w Phrases, avoid map[string]bool, terms Terms) ([]Conjunct, error) {
 	var out []Conjunct
 	for _, f := range c.Conjuncts {
 		if inner, ok := f.(clause.And); ok {
-			parts, err := SpellConjuncts(inner, w, avoid)
+			parts, err := SpellConjunctsBy(inner, w, avoid, terms)
 			if err != nil {
 				return nil, err
 			}
@@ -144,14 +165,14 @@ func SpellConjuncts(c clause.And, w Phrases, avoid map[string]bool) ([]Conjunct,
 			continue
 		}
 		if e, ok := f.(clause.Exists); ok {
-			cj, err := opened(e, w, avoid)
+			cj, err := opened(e, w, avoid, terms)
 			if err != nil {
 				return nil, err
 			}
 			out = append(out, cj)
 			continue
 		}
-		text, err := spellConjunct(f, w, avoid)
+		text, err := spellConjunct(f, w, terms)
 		if err != nil {
 			return nil, err
 		}
@@ -160,7 +181,7 @@ func SpellConjuncts(c clause.And, w Phrases, avoid map[string]bool) ([]Conjunct,
 	return out, nil
 }
 
-func spellConjunct(f clause.Formula, w Phrases, avoid map[string]bool) (string, error) {
+func spellConjunct(f clause.Formula, w Phrases, terms Terms) (string, error) {
 	switch f := f.(type) {
 	case clause.Builtin:
 		if f.Op == clause.OpFrame && len(f.Args) == 2 {
@@ -171,9 +192,9 @@ func spellConjunct(f clause.Formula, w Phrases, avoid map[string]bool) (string, 
 		if !ok {
 			return "", fmt.Errorf("no phrase for @%s", f.Op)
 		}
-		return phrased(phrase, f, w.Separator)
+		return phrased(phrase, f, w.Separator, terms.Arg)
 	case clause.Atom:
-		return holed(f)
+		return spellAtom(f, terms.Hole)
 	}
 	return "", fmt.Errorf("no spelling of the conjunct %T", f)
 }
@@ -181,7 +202,7 @@ func spellConjunct(f clause.Formula, w Phrases, avoid map[string]bool) (string, 
 // opened is e in w's words, its variable named apart from the names free
 // in it and from avoid: its text, its body in parentheses when it has more
 // than one conjunct, its head and its body's conjuncts.
-func opened(e clause.Exists, w Phrases, avoid map[string]bool) (Conjunct, error) {
+func opened(e clause.Exists, w Phrases, avoid map[string]bool, terms Terms) (Conjunct, error) {
 	taken := map[string]bool{}
 	maps.Copy(taken, avoid)
 	for _, v := range clause.FreeVars(e) {
@@ -193,7 +214,7 @@ func opened(e clause.Exists, w Phrases, avoid map[string]bool) (Conjunct, error)
 	if err != nil {
 		return Conjunct{}, err
 	}
-	conjuncts, err := SpellConjuncts(body, w, taken)
+	conjuncts, err := SpellConjunctsBy(body, w, taken, terms)
 	if err != nil {
 		return Conjunct{}, err
 	}
@@ -207,10 +228,9 @@ func opened(e clause.Exists, w Phrases, avoid map[string]bool) (Conjunct, error)
 	return Conjunct{Text: head + " " + text, Exists: head, Body: conjuncts}, nil
 }
 
-// holed is a with each hole written $ and its term, without braces or
-// escapes, a space after a hole that text could otherwise continue as a
-// name.
-func holed(a clause.Atom) (string, error) {
+// spellAtom is a with each hole's term as hole writes it, a space after a
+// hole that text could otherwise continue as a name.
+func spellAtom(a clause.Atom, hole func(clause.Term) (string, error)) (string, error) {
 	var sb strings.Builder
 	afterHole := false
 	for _, p := range a.Parts {
@@ -222,11 +242,11 @@ func holed(a clause.Atom) (string, error) {
 			sb.WriteString(string(p))
 			afterHole = false
 		case clause.Hole:
-			s, err := clause.PrintTerm(p.Term)
+			s, err := hole(p.Term)
 			if err != nil {
 				return "", err
 			}
-			sb.WriteString("$" + s)
+			sb.WriteString(s)
 			afterHole = true
 		}
 	}
@@ -244,10 +264,10 @@ func continuesHole(text string) bool {
 // phrased is b in phrase: its terms are the operands in order, but that the terms of a variadic
 // builtin past those it always takes, and the states of @at, are one
 // operand, listed with sep.
-func phrased(phrase string, b clause.Builtin, sep string) (string, error) {
+func phrased(phrase string, b clause.Builtin, sep string, arg func(clause.Term) (string, error)) (string, error) {
 	printed := make([]string, len(b.Args))
 	for i, t := range b.Args {
-		s, err := clause.PrintTerm(t)
+		s, err := arg(t)
 		if err != nil {
 			return "", err
 		}
