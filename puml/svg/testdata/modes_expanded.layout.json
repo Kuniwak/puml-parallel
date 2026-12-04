@@ -1,7 +1,7 @@
 {
  "kind": "csdf-layout",
  "version": 1,
- "width": 3212.13,
+ "width": 3287.21,
  "height": 487.9,
  "font": {
   "family": "Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif",
@@ -340,13 +340,13 @@
    "box": {
     "x": 644.41,
     "y": 379.2,
-    "w": 1563.46,
+    "w": 1601,
     "h": 22
    },
    "label": {
     "x": 667.41,
     "y": 381.75,
-    "w": 1540.46,
+    "w": 1578.01,
     "h": 16.9
    },
    "shapes": [
@@ -407,11 +407,11 @@
      "kind": "text",
      "x": 667.41,
      "y": 394.75,
-     "w": 1540.46,
+     "w": 1578.01,
      "size": 13,
      "spans": [
       {
-       "text": "CLOSE?会員ID ; {|${members[会員ID]} は\u003c|memActive|\u003eのいずれかの状態にある|} かつ [|${members[会員ID].checkouts} が 0|] ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$会員ID は$members' に含まれない|} かつ {|$reviews' は$reviews に等しい|}"
+       "text": "CLOSE?会員ID ; {|$members の $会員ID 番目は\u003c|memActive|\u003eのいずれかの状態にある|} かつ [|${members[会員ID].checkouts} が 0|] ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$会員ID は$members' に含まれない|} かつ {|$reviews' は$reviews に等しい|}"
       }
      ]
     }
@@ -426,13 +426,13 @@
    "box": {
     "x": 644.41,
     "y": 404.1,
-    "w": 1558.72,
+    "w": 1596.26,
     "h": 22
    },
    "label": {
     "x": 667.41,
     "y": 406.65,
-    "w": 1535.72,
+    "w": 1573.26,
     "h": 16.9
    },
    "shapes": [
@@ -493,11 +493,11 @@
      "kind": "text",
      "x": 667.41,
      "y": 419.65,
-     "w": 1535.72,
+     "w": 1573.26,
      "size": 13,
      "spans": [
       {
-       "text": "OPEN?会員ID ; {|$会員ID は$members に含まれない|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|${members'[会員ID]} は\u003c|memActive|\u003eのいずれかの状態にある|} かつ [|${members'[会員ID].checkouts} は 0|] かつ {|$reviews' は$reviews に等しい|}"
+       "text": "OPEN?会員ID ; {|$会員ID は$members に含まれない|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は\u003c|memActive|\u003eのいずれかの状態にある|} かつ [|${members'[会員ID].checkouts} は 0|] かつ {|$reviews' は$reviews に等しい|}"
       }
      ]
     }
@@ -626,13 +626,13 @@
    "box": {
     "x": 644.41,
     "y": 429,
-    "w": 1935.38,
+    "w": 2010.47,
     "h": 22
    },
    "label": {
     "x": 667.41,
     "y": 431.55,
-    "w": 1912.38,
+    "w": 1987.47,
     "h": 16.9
    },
    "shapes": [
@@ -693,11 +693,11 @@
      "kind": "text",
      "x": 667.41,
      "y": 444.55,
-     "w": 1912.38,
+     "w": 1987.47,
      "size": 13,
      "spans": [
       {
-       "text": "RESUME?会員ID ; {|${members[会員ID]} は\u003c|memSuspended|\u003eのいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|${members'[会員ID]} は\u003c|memActive|\u003eのいずれかの状態にある|} かつ [|${members'[会員ID].checkouts} は ${members[会員ID].checkouts}|] かつ {|$reviews' は$reviews に等しい|}"
+       "text": "RESUME?会員ID ; {|$members の $会員ID 番目は\u003c|memSuspended|\u003eのいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は\u003c|memActive|\u003eのいずれかの状態にある|} かつ [|${members'[会員ID].checkouts} は ${members[会員ID].checkouts}|] かつ {|$reviews' は$reviews に等しい|}"
       }
      ]
     }
@@ -712,13 +712,13 @@
    "box": {
     "x": 644.41,
     "y": 453.9,
-    "w": 2238.66,
+    "w": 2313.74,
     "h": 22
    },
    "label": {
     "x": 667.41,
     "y": 456.45,
-    "w": 2215.66,
+    "w": 2290.74,
     "h": 16.9
    },
    "shapes": [
@@ -779,11 +779,11 @@
      "kind": "text",
      "x": 667.41,
      "y": 469.45,
-     "w": 2215.66,
+     "w": 2290.74,
      "size": 13,
      "spans": [
       {
-       "text": "SUSPEND?会員ID?理由 ; {|${members[会員ID]} は\u003c|memActive|\u003eのいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|${members'[会員ID]} は\u003c|memSuspended|\u003eのいずれかの状態にある|} かつ [|${members'[会員ID].reason} は $理由|] かつ [|${members'[会員ID].checkouts} は ${members[会員ID].checkouts}|] かつ {|$reviews' は$reviews に等しい|}"
+       "text": "SUSPEND?会員ID?理由 ; {|$members の $会員ID 番目は\u003c|memActive|\u003eのいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は\u003c|memSuspended|\u003eのいずれかの状態にある|} かつ [|${members'[会員ID].reason} は $理由|] かつ [|${members'[会員ID].checkouts} は ${members[会員ID].checkouts}|] かつ {|$reviews' は$reviews に等しい|}"
       }
      ]
     }
@@ -798,13 +798,13 @@
    "box": {
     "x": 644.41,
     "y": 118.9,
-    "w": 1563.46,
+    "w": 1601,
     "h": 22
    },
    "label": {
     "x": 667.41,
     "y": 121.45,
-    "w": 1540.46,
+    "w": 1578.01,
     "h": 16.9
    },
    "shapes": [
@@ -865,11 +865,11 @@
      "kind": "text",
      "x": 667.41,
      "y": 134.45,
-     "w": 1540.46,
+     "w": 1578.01,
      "size": 13,
      "spans": [
       {
-       "text": "CLOSE?会員ID ; {|${members[会員ID]} は\u003c|memActive|\u003eのいずれかの状態にある|} かつ [|${members[会員ID].checkouts} が 0|] ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$会員ID は$members' に含まれない|} かつ {|$reviews' は$reviews に等しい|}"
+       "text": "CLOSE?会員ID ; {|$members の $会員ID 番目は\u003c|memActive|\u003eのいずれかの状態にある|} かつ [|${members[会員ID].checkouts} が 0|] ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$会員ID は$members' に含まれない|} かつ {|$reviews' は$reviews に等しい|}"
       }
      ]
     }
@@ -998,13 +998,13 @@
    "box": {
     "x": 644.41,
     "y": 143.8,
-    "w": 1558.72,
+    "w": 1596.26,
     "h": 22
    },
    "label": {
     "x": 667.41,
     "y": 146.35,
-    "w": 1535.72,
+    "w": 1573.26,
     "h": 16.9
    },
    "shapes": [
@@ -1065,11 +1065,11 @@
      "kind": "text",
      "x": 667.41,
      "y": 159.35,
-     "w": 1535.72,
+     "w": 1573.26,
      "size": 13,
      "spans": [
       {
-       "text": "OPEN?会員ID ; {|$会員ID は$members に含まれない|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|${members'[会員ID]} は\u003c|memActive|\u003eのいずれかの状態にある|} かつ [|${members'[会員ID].checkouts} は 0|] かつ {|$reviews' は$reviews に等しい|}"
+       "text": "OPEN?会員ID ; {|$会員ID は$members に含まれない|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は\u003c|memActive|\u003eのいずれかの状態にある|} かつ [|${members'[会員ID].checkouts} は 0|] かつ {|$reviews' は$reviews に等しい|}"
       }
      ]
     }
@@ -1084,13 +1084,13 @@
    "box": {
     "x": 644.41,
     "y": 168.7,
-    "w": 1935.38,
+    "w": 2010.47,
     "h": 22
    },
    "label": {
     "x": 667.41,
     "y": 171.25,
-    "w": 1912.38,
+    "w": 1987.47,
     "h": 16.9
    },
    "shapes": [
@@ -1151,11 +1151,11 @@
      "kind": "text",
      "x": 667.41,
      "y": 184.25,
-     "w": 1912.38,
+     "w": 1987.47,
      "size": 13,
      "spans": [
       {
-       "text": "RESUME?会員ID ; {|${members[会員ID]} は\u003c|memSuspended|\u003eのいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|${members'[会員ID]} は\u003c|memActive|\u003eのいずれかの状態にある|} かつ [|${members'[会員ID].checkouts} は ${members[会員ID].checkouts}|] かつ {|$reviews' は$reviews に等しい|}"
+       "text": "RESUME?会員ID ; {|$members の $会員ID 番目は\u003c|memSuspended|\u003eのいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は\u003c|memActive|\u003eのいずれかの状態にある|} かつ [|${members'[会員ID].checkouts} は ${members[会員ID].checkouts}|] かつ {|$reviews' は$reviews に等しい|}"
       }
      ]
     }
@@ -1170,13 +1170,13 @@
    "box": {
     "x": 644.41,
     "y": 193.6,
-    "w": 1347.18,
+    "w": 1384.72,
     "h": 22
    },
    "label": {
     "x": 667.41,
     "y": 196.15,
-    "w": 1324.18,
+    "w": 1361.72,
     "h": 16.9
    },
    "shapes": [
@@ -1237,11 +1237,11 @@
      "kind": "text",
      "x": 667.41,
      "y": 209.15,
-     "w": 1324.18,
+     "w": 1361.72,
      "size": 13,
      "spans": [
       {
-       "text": "REVIEW_ARCHIVE?審査ID ; {|${reviews[審査ID]} は\u003c|revDone|\u003eのいずれかの状態にある|} ; {|$members' は$members に等しい|} かつ {|$reviews' は$reviews の$審査ID 以外を変えない|} かつ {|$審査ID は$reviews' に含まれない|}"
+       "text": "REVIEW_ARCHIVE?審査ID ; {|$reviews の $審査ID 番目は\u003c|revDone|\u003eのいずれかの状態にある|} ; {|$members' は$members に等しい|} かつ {|$reviews' は$reviews の$審査ID 以外を変えない|} かつ {|$審査ID は$reviews' に含まれない|}"
       }
      ]
     }
@@ -1256,13 +1256,13 @@
    "box": {
     "x": 644.41,
     "y": 218.5,
-    "w": 1905.7,
+    "w": 1943.24,
     "h": 22
    },
    "label": {
     "x": 667.41,
     "y": 221.05,
-    "w": 1882.7,
+    "w": 1920.24,
     "h": 16.9
    },
    "shapes": [
@@ -1323,11 +1323,11 @@
      "kind": "text",
      "x": 667.41,
      "y": 234.05,
-     "w": 1882.7,
+     "w": 1920.24,
      "size": 13,
      "spans": [
       {
-       "text": "REVIEW_BEGIN?審査ID?会員ID ; {|$審査ID は$reviews に含まれない|} かつ [|$会員ID は $members の定義域にある|] ; {|$members' は$members に等しい|} かつ {|$reviews' は$reviews の$審査ID 以外を変えない|} かつ {|${reviews'[審査ID]} は\u003c|revOpen|\u003eのいずれかの状態にある|} かつ [|${reviews'[審査ID].target} は $会員ID|]"
+       "text": "REVIEW_BEGIN?審査ID?会員ID ; {|$審査ID は$reviews に含まれない|} かつ [|$会員ID は $members の定義域にある|] ; {|$members' は$members に等しい|} かつ {|$reviews' は$reviews の$審査ID 以外を変えない|} かつ {|$reviews' の $審査ID 番目は\u003c|revOpen|\u003eのいずれかの状態にある|} かつ [|${reviews'[審査ID].target} は $会員ID|]"
       }
      ]
     }
@@ -1342,13 +1342,13 @@
    "box": {
     "x": 644.41,
     "y": 243.4,
-    "w": 1841.47,
+    "w": 1916.55,
     "h": 22
    },
    "label": {
     "x": 667.41,
     "y": 245.95,
-    "w": 1818.47,
+    "w": 1893.55,
     "h": 16.9
    },
    "shapes": [
@@ -1409,11 +1409,11 @@
      "kind": "text",
      "x": 667.41,
      "y": 258.95,
-     "w": 1818.47,
+     "w": 1893.55,
      "size": 13,
      "spans": [
       {
-       "text": "REVIEW_REPORT?審査ID ; {|${reviews[審査ID]} は\u003c|revOpen|\u003eのいずれかの状態にある|} ; {|$members' は$members に等しい|} かつ {|$reviews' は$reviews の$審査ID 以外を変えない|} かつ {|${reviews'[審査ID]} は\u003c|revDone|\u003eのいずれかの状態にある|} かつ [|${reviews'[審査ID].target} は ${reviews[審査ID].target}|]"
+       "text": "REVIEW_REPORT?審査ID ; {|$reviews の $審査ID 番目は\u003c|revOpen|\u003eのいずれかの状態にある|} ; {|$members' は$members に等しい|} かつ {|$reviews' は$reviews の$審査ID 以外を変えない|} かつ {|$reviews' の $審査ID 番目は\u003c|revDone|\u003eのいずれかの状態にある|} かつ [|${reviews'[審査ID].target} は ${reviews[審査ID].target}|]"
       }
      ]
     }
@@ -1428,13 +1428,13 @@
    "box": {
     "x": 644.41,
     "y": 268.3,
-    "w": 2238.66,
+    "w": 2313.74,
     "h": 22
    },
    "label": {
     "x": 667.41,
     "y": 270.85,
-    "w": 2215.66,
+    "w": 2290.74,
     "h": 16.9
    },
    "shapes": [
@@ -1495,11 +1495,11 @@
      "kind": "text",
      "x": 667.41,
      "y": 283.85,
-     "w": 2215.66,
+     "w": 2290.74,
      "size": 13,
      "spans": [
       {
-       "text": "SUSPEND?会員ID?理由 ; {|${members[会員ID]} は\u003c|memActive|\u003eのいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|${members'[会員ID]} は\u003c|memSuspended|\u003eのいずれかの状態にある|} かつ [|${members'[会員ID].reason} は $理由|] かつ [|${members'[会員ID].checkouts} は ${members[会員ID].checkouts}|] かつ {|$reviews' は$reviews に等しい|}"
+       "text": "SUSPEND?会員ID?理由 ; {|$members の $会員ID 番目は\u003c|memActive|\u003eのいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は\u003c|memSuspended|\u003eのいずれかの状態にある|} かつ [|${members'[会員ID].reason} は $理由|] かつ [|${members'[会員ID].checkouts} は ${members[会員ID].checkouts}|] かつ {|$reviews' は$reviews に等しい|}"
       }
      ]
     }
@@ -1510,7 +1510,7 @@
    "id": "note0001",
    "line": 23,
    "box": {
-    "x": 2899.07,
+    "x": 2974.15,
     "y": 12,
     "w": 301.06,
     "h": 130.3
@@ -1520,23 +1520,23 @@
      "kind": "polygon",
      "points": [
       {
-       "x": 2899.07,
+       "x": 2974.15,
        "y": 12
       },
       {
-       "x": 3192.13,
+       "x": 3267.21,
        "y": 12
       },
       {
-       "x": 3200.13,
+       "x": 3275.21,
        "y": 20
       },
       {
-       "x": 3200.13,
+       "x": 3275.21,
        "y": 142.3
       },
       {
-       "x": 2899.07,
+       "x": 2974.15,
        "y": 142.3
       }
      ],
@@ -1551,7 +1551,7 @@
        "op": "M",
        "pts": [
         {
-         "x": 3192.13,
+         "x": 3267.21,
          "y": 12
         }
        ]
@@ -1560,7 +1560,7 @@
        "op": "L",
        "pts": [
         {
-         "x": 3192.13,
+         "x": 3267.21,
          "y": 20
         }
        ]
@@ -1569,7 +1569,7 @@
        "op": "L",
        "pts": [
         {
-         "x": 3200.13,
+         "x": 3275.21,
          "y": 20
         }
        ]
@@ -1580,7 +1580,7 @@
     },
     {
      "kind": "text",
-     "x": 2905.07,
+     "x": 2980.15,
      "y": 31,
      "w": 162.57,
      "size": 13,
@@ -1592,7 +1592,7 @@
     },
     {
      "kind": "text",
-     "x": 2905.07,
+     "x": 2980.15,
      "y": 47.9,
      "w": 155.34,
      "size": 13,
@@ -1604,7 +1604,7 @@
     },
     {
      "kind": "text",
-     "x": 2905.07,
+     "x": 2980.15,
      "y": 64.8,
      "w": 174.11,
      "size": 13,
@@ -1616,7 +1616,7 @@
     },
     {
      "kind": "text",
-     "x": 2905.07,
+     "x": 2980.15,
      "y": 81.7,
      "w": 229.74,
      "size": 13,
@@ -1628,7 +1628,7 @@
     },
     {
      "kind": "text",
-     "x": 2905.07,
+     "x": 2980.15,
      "y": 98.6,
      "w": 274.53,
      "size": 13,
@@ -1640,7 +1640,7 @@
     },
     {
      "kind": "text",
-     "x": 2905.07,
+     "x": 2980.15,
      "y": 115.5,
      "w": 226.12,
      "size": 13,
@@ -1652,7 +1652,7 @@
     },
     {
      "kind": "text",
-     "x": 2905.07,
+     "x": 2980.15,
      "y": 132.4,
      "w": 281.06,
      "size": 13,

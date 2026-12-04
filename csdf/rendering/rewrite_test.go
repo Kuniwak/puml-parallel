@@ -23,6 +23,10 @@ func TestRewriteClauseSpellsOnlyAClauseToRewrite(t *testing.T) {
 		"a marker is rendered again when migrating (representative value)": {
 			text: "csdfbuiltin.Eq($n', $n)", migrating: true, want: "csdfbuiltin.Eq($n', $n)", wantOK: true,
 		},
+		"an access is spelled as index and field": {
+			text: "@at(m'[k], A) ∧ @eq(n', m[r.k].f)", deprecated: true,
+			want: `csdfbuiltin.At(csdfbuiltin.Index($m', $k), "A") && csdfbuiltin.Eq($n', csdfbuiltin.Field(csdfbuiltin.Index($m, csdfbuiltin.Field($r, "k")), "f"))`, wantOK: true,
+		},
 		"a clause with neither is left as it is (lower boundary value)": {
 			text: "csdfbuiltin.Eq($n', $n)",
 		},

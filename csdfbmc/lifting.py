@@ -78,7 +78,7 @@ class _Marker:
         if op == "inputs":
             ins = [_index(named(t, names), args) for t in c["args"]]
             return {"inputs": {"function": c["function"], "in": ins[:c["inputs"]], "fields": ins[c["inputs"]:]}}
-        terms = [{"value": freeze(t["value"])} if t["kind"] == "lit" else {"arg": _index(named(t, names), args)} for t in c["args"]]
+        terms = [_term_form(t, args, names) for t in c["args"]]
         if op == "at":
             return {"at": terms + list(c.get("states") or [c["state"]])}
         return {op: terms}
@@ -90,6 +90,18 @@ class _Marker:
             n += 1
         self.taken.add(f"csdf_bound_{n}")
         return f"csdf_bound_{n}"
+
+
+def _term_form(t: dict, args: list, names: list) -> dict:
+    """The TERM of t: a literal as a value, an access as an index or a field
+    of the TERMs it is made of, any other term as its argument among args."""
+    if t["kind"] == "lit":
+        return {"value": freeze(t["value"])}
+    if t["kind"] == "index":
+        return {"index": {"map": _term_form(t["map"], args, names), "key": _term_form(t["key"], args, names)}}
+    if t["kind"] == "field":
+        return {"field": {"of": _term_form(t["of"], args, names), "name": t["name"]}}
+    return {"arg": _index(named(t, names), args)}
 
 
 def named(t, names: list):

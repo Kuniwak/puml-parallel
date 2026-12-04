@@ -120,12 +120,12 @@ func TestNewMainFunc(t *testing.T) {
 			args: []string{"-evaluator-module", "csdfbmc.python_glue"},
 			file: "testdata/INPUTS.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
-				`running --> running : start?k?job ; csdfbuiltin.at(${cs[k]}, "idle") and ($job == ${cs[k].n} + 1 and $job <= 3) and csdfbuiltin.inputs("Jobs", (${cs[k].n},), ($job,)) ;`},
+				`running --> running : start?k?job ; csdfbuiltin.at(csdfbuiltin.index($cs, $k), "idle") and ($job == ${cs[k].n} + 1 and $job <= 3) and csdfbuiltin.inputs("Jobs", (${cs[k].n},), ($job,)) ;`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in the Go glue's spelling": {
 			file: "testdata/INPUTS_GO.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
-				`running --> running : start?k?job ; csdfbuiltin.At(${cs[k]}, "idle") && ($job == ${cs[k].n} + 1 && $job <= 3) && csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names(${cs[k].n}), csdfbuiltin.Names($job)) ;`},
+				`running --> running : start?k?job ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && ($job == ${cs[k].n} + 1 && $job <= 3) && csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names(${cs[k].n}), csdfbuiltin.Names($job)) ;`},
 		},
 		"an input function of the global diagram is conjoined to every edge of its channel, given the global state variables": {
 			args:       []string{"-evaluator-module", "csdfbmc.python_glue"},
@@ -463,7 +463,7 @@ idle : n ; Count
 		"-template glosses the constructs the markers spell, given the glue": {
 			args:       []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-template", "../../../examples/promote/templates/ja.tmpl"},
 			file:       "../../../examples/promote/MEMBERS.puml",
-			wantStdout: []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `{|${members[会員ID]} は<|memActive|>のいずれかの状態にある|}`},
+			wantStdout: []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `{|$members の $会員ID 番目は<|memActive|>のいずれかの状態にある|}`},
 		},
 		"a diagram recording another language is refused with exit 2, given the glue": {
 			args: []string{"-evaluator-go"},

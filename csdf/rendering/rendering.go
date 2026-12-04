@@ -797,17 +797,11 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 		}
 		args := []any{}
 		for _, t := range c.Args {
-			if lit, ok := t.(clause.Lit); ok {
-				d := json.NewDecoder(bytes.NewReader([]byte(lit.Text)))
-				d.UseNumber()
-				var v any
-				if err := d.Decode(&v); err != nil {
-					return nil, err
-				}
-				args = append(args, map[string]any{"value": v})
-				continue
+			a, err := termForm(t, terms)
+			if err != nil {
+				return nil, err
 			}
-			args = append(args, map[string]any{"arg": indexOf(terms, t)})
+			args = append(args, a)
 		}
 		for _, s := range c.States {
 			args = append(args, s)
@@ -815,6 +809,39 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 		return Form{string(c.Op): args}, nil
 	}
 	return nil, fmt.Errorf("no conjunct %#v", c)
+}
+
+// termForm is the TERM of t, a literal as a value, an access as an index
+// or a field of the TERMs it is made of, and any other term as the
+// argument it is among terms.
+func termForm(t clause.Term, terms *[]clause.Term) (map[string]any, error) {
+	switch t := t.(type) {
+	case clause.Lit:
+		d := json.NewDecoder(bytes.NewReader([]byte(t.Text)))
+		d.UseNumber()
+		var v any
+		if err := d.Decode(&v); err != nil {
+			return nil, err
+		}
+		return map[string]any{"value": v}, nil
+	case clause.Index:
+		m, err := termForm(t.Map, terms)
+		if err != nil {
+			return nil, err
+		}
+		k, err := termForm(t.Key, terms)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"index": map[string]any{"map": m, "key": k}}, nil
+	case clause.Field:
+		of, err := termForm(t.Of, terms)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"field": map[string]any{"of": of, "name": t.Name}}, nil
+	}
+	return map[string]any{"arg": indexOf(terms, t)}, nil
 }
 
 func indexOf(terms *[]clause.Term, t clause.Term) int {
