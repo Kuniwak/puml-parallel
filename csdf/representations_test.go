@@ -349,7 +349,11 @@ func noteSegmentTexts(e Element) []string {
 	var segments []SegmentSyntax
 	switch e := e.(type) {
 	case *AssumeSyntax:
-		return e.Segments
+		var out []string
+		for _, s := range e.Segments {
+			out = append(out, s.Text)
+		}
+		return out
 	case *SyncSyntax:
 		segments = e.Segments
 	case *ConstrainSyntax:
@@ -372,11 +376,11 @@ func TestParseRefusesTheSegmentsOfANoteDirective(t *testing.T) {
 	}{
 		"a separator in a diagram declaring no representations": {
 			source:  "@startuml\nnote as n\n  constrain put ; a \\n ; b\nend note\n@enduml\n",
-			wantErr: "the label at line 3 holds 2 segments, separated by \\n, and the diagram declares no representations",
+			wantErr: "the constrain put at line 3 holds 2 segments, separated by \\n, and the diagram declares no representations",
 		},
 		"more segments than representations": {
 			source:  twoRepresentations + "note as n\n  assume a \\n b \\n c\nend note\n@enduml\n",
-			wantErr: "the label at line 5 holds 3 segments, and the diagram declares 2 representations (ja, python)",
+			wantErr: "the assume at line 5 holds 3 segments, and the diagram declares 2 representations (ja, python)",
 		},
 		"a later segment of a constrain not starting with ;": {
 			source:  twoRepresentations + "note as n\n  constrain put ; a \\n b\nend note\n@enduml\n",
@@ -424,5 +428,41 @@ func TestSyntaxTreeJSONOfTheSegmentsOfANoteDirectiveReadsBack(t *testing.T) {
 				t.Errorf("segments read back differ (-want +got):\n%s\n%s", diff, bs)
 			}
 		})
+	}
+}
+
+func TestParseRepresentationsPlacesTheSegmentsOfANoteDirectiveWhereWritten(t *testing.T) {
+	// Execute
+	tree, err := ParseRepresentations("", twoRepresentations+"note as n\n  constrain put /' a;b '/ ; g \\n ; h\nend note\n@enduml\n")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c *ConstrainSyntax
+	for _, l := range tree.Body[2].(*NoteSyntax).Lines {
+		if l, ok := l.(*ConstrainSyntax); ok {
+			c = l
+		}
+	}
+	var got []Pos
+	for _, s := range c.Segments {
+		got = append(got, s.Pos)
+	}
+	if diff := cmp.Diff([]Pos{{5, 27}, {5, 31}}, got); diff != "" {
+		t.Errorf("positions differ (-want +got):\n%s", diff)
+	}
+}
+
+func TestCheckOneRepresentationRefusesANoteDirectiveOfSegments(t *testing.T) {
+	// Setup
+	tree := &SyntaxTree{Body: []Element{&NoteSyntax{Lines: []Element{&AssumeSyntax{Pos: Pos{3, 3}, Segments: []TextSegmentSyntax{{Text: "a"}, {Text: "b"}}}}}}}
+
+	// Execute
+	err := CheckOneRepresentation(tree)
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "the assume at line 3 holds 2 segments") {
+		t.Errorf("got %v, want a refusal of the segments", err)
 	}
 }

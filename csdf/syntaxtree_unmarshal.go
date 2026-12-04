@@ -199,7 +199,11 @@ func (r *rawElement) element() (Element, error) {
 		if len(texts) == 0 {
 			return nil, errors.New("an assume of no segment")
 		}
-		return &AssumeSyntax{Pos: r.Pos, Segments: texts}, nil
+		segments := make([]TextSegmentSyntax, 0, len(texts))
+		for _, t := range texts {
+			segments = append(segments, TextSegmentSyntax{Text: t})
+		}
+		return &AssumeSyntax{Pos: r.Pos, Segments: segments}, nil
 	case "channel":
 		// The JSON keeps no text of a channel; it is written again from the
 		// name and the field types, not with the spacing of the source.

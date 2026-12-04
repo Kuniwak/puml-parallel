@@ -62,7 +62,7 @@ end note
   {"kind": "note", "line": 10, "col": 1, "side": "bottom", "of": "runningUsers", "lines": [
     {"kind": "constrain", "line": 11, "col": 3,
       "event": {"line": 11, "col": 3, "text": "JOIN?利用者ID", "channel": "JOIN", "fields": [{"dir": "?", "name": "利用者ID"}]},
-      "segments": [{"line": 11, "col": 3, "text": "ok", "conjuncts": [{"kind": "atom", "offset": 0, "parts": [{"kind": "text", "text": "ok"}]}]}]},
+      "segments": [{"line": 11, "col": 26, "text": "ok", "conjuncts": [{"kind": "atom", "offset": 0, "parts": [{"kind": "text", "text": "ok"}]}]}]},
     {"kind": "text", "line": 12, "col": 3, "text": "why it is so"}]},
   {"kind": "note", "line": 14, "col": 1, "id": "s1", "lines": [
     {"kind": "sync", "line": 15, "col": 3, "event": "LOG", "targets": [{"map": "users", "id": "利用者ID"}], "segments": []}]}]}`,

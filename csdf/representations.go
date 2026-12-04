@@ -86,15 +86,15 @@ func CheckOneRepresentation(tree *SyntaxTree) error {
 			}
 		}
 		if l, ok := labelOf(e); ok {
-			return oneSegment(l.Line, l.Segments)
+			return oneSegment(l.Name, l.Line, l.Segments)
 		}
 		return nil
 	})
 }
 
-func oneSegment(line int, segments []SegmentSyntax) error {
+func oneSegment(name string, line int, segments []SegmentSyntax) error {
 	if len(segments) > 1 {
-		return &ParseError{Line: line, err: fmt.Errorf("csdf.CheckOneRepresentation: the label at line %d holds %d segments, and the diagram declares no representations (' %s)", line, len(segments), representationsMarker)}
+		return &ParseError{Line: line, err: fmt.Errorf("csdf.CheckOneRepresentation: the %s at line %d holds %d segments, and the diagram declares no representations (' %s)", name, line, len(segments), representationsMarker)}
 	}
 	return nil
 }
@@ -223,47 +223,24 @@ func checkRepresentations(tree *SyntaxTree) error {
 	}
 	return Walk(tree.Body, func(e Element) error {
 		if l, ok := labelOf(e); ok {
-			return checkConjuncts(l.Edge, l.Line, names, modes, l.Segments)
-		}
-		if d, ok := noteDirectiveOf(e); ok {
-			return checkConjuncts(d.Name, d.Line, names, modes, d.Segments)
+			return checkConjuncts(l.Name, l.Line, names, modes, l.Segments)
 		}
 		return nil
 	})
 }
 
-// noteDirective is a sync or a constrain: its Name, as "sync put", the line
-// it is written on, and its segments.
-type noteDirective struct {
-	Name     string
-	Line     int
-	Segments []SegmentSyntax
-}
-
-// noteDirectiveOf is the noteDirective e is, when it is a sync or a
-// constrain.
-func noteDirectiveOf(e Element) (noteDirective, bool) {
-	switch e := e.(type) {
-	case *SyncSyntax:
-		return noteDirective{Name: "sync " + e.Event, Line: e.Line, Segments: e.Segments}, true
-	case *ConstrainSyntax:
-		return noteDirective{Name: "constrain " + e.Event.Text, Line: e.Line, Segments: e.Segments}, true
-	}
-	return noteDirective{}, false
-}
-
-// checkConjuncts refuses the segments of the edge named edge at line when
+// checkConjuncts refuses the segments of what name names at line when
 // their guards have unlike numbers of conjuncts, or their posts do among
 // the representations whose post mode is predicate; a clause not written,
 // or written empty, is not counted.
-func checkConjuncts(edge string, line int, names []string, modes map[string]string, segments []SegmentSyntax) error {
+func checkConjuncts(name string, line int, names []string, modes map[string]string, segments []SegmentSyntax) error {
 	guards, posts := -1, -1
 	for i, seg := range segments {
 		if n, ok := conjunctCount(seg.Guard); ok {
 			if guards < 0 {
 				guards = i
 			} else if want, _ := conjunctCount(segments[guards].Guard); n != want {
-				return unlikeConjuncts(edge, line, "guard", names[guards], want, names[i], n)
+				return unlikeConjuncts(name, line, "guard", names[guards], want, names[i], n)
 			}
 		}
 		if modes[names[i]] == PostModeNextStateFunc {
@@ -273,15 +250,15 @@ func checkConjuncts(edge string, line int, names []string, modes map[string]stri
 			if posts < 0 {
 				posts = i
 			} else if want, _ := conjunctCount(segments[posts].Post); n != want {
-				return unlikeConjuncts(edge, line, "post", names[posts], want, names[i], n)
+				return unlikeConjuncts(name, line, "post", names[posts], want, names[i], n)
 			}
 		}
 	}
 	return nil
 }
 
-func unlikeConjuncts(edge string, line int, which, a string, n int, b string, m int) error {
-	return &ParseError{Line: line, err: fmt.Errorf("csdf.ParseRepresentations: the edge %s at line %d: the %s has %d conjuncts in %s and %d in %s", edge, line, which, n, a, m, b)}
+func unlikeConjuncts(name string, line int, which, a string, n int, b string, m int) error {
+	return &ParseError{Line: line, err: fmt.Errorf("csdf.ParseRepresentations: the %s at line %d: the %s has %d conjuncts in %s and %d in %s", name, line, which, n, a, m, b)}
 }
 
 // conjunctCount is how many conjuncts c has; ok is false when c is not

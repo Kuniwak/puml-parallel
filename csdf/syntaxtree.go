@@ -221,26 +221,38 @@ func firstPost(segments []SegmentSyntax) *ClauseSyntax {
 	return segments[0].Post
 }
 
-// label is the label of an edge of any kind: the edge it is of, as Edge
-// names it, the line it is written on, and its segments; HasEvent is
-// whether the edge has an event, which a start or an end edge has not.
+// label is what holds segments: an edge of any kind, a sync, a constrain
+// or an assume. Name names it, as "edge s --> t" or "constrain put"; Line
+// and EndLine are the lines it is written on; HasEvent is whether it has an
+// event its segments follow, which a start or an end edge and an assume
+// have not. An assume's segments hold no clause.
 type label struct {
-	Edge     string
+	Name     string
 	Line     int
 	EndLine  int
 	Segments []SegmentSyntax
 	HasEvent bool
 }
 
-// labelOf is the label of e when e is an edge, a start edge or an end edge.
+// labelOf is the label of e when e holds segments.
 func labelOf(e Element) (label, bool) {
 	switch e := e.(type) {
 	case *StartEdgeSyntax:
-		return label{Edge: "[*] --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+		return label{Name: "edge [*] --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
 	case *EdgeSyntax:
-		return label{Edge: e.Src + " --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
+		return label{Name: "edge " + e.Src + " --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
 	case *EndEdgeSyntax:
-		return label{Edge: e.Src + " --> [*]", Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+		return label{Name: "edge " + e.Src + " --> [*]", Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+	case *SyncSyntax:
+		return label{Name: "sync " + e.Event, Line: e.Line, EndLine: e.Line, Segments: e.Segments, HasEvent: true}, true
+	case *ConstrainSyntax:
+		return label{Name: "constrain " + e.Event.Text, Line: e.Line, EndLine: e.Line, Segments: e.Segments, HasEvent: true}, true
+	case *AssumeSyntax:
+		segments := make([]SegmentSyntax, 0, len(e.Segments))
+		for _, t := range e.Segments {
+			segments = append(segments, SegmentSyntax{Pos: t.Pos})
+		}
+		return label{Name: "assume", Line: e.Line, EndLine: e.Line, Segments: segments}, true
 	}
 	return label{}, false
 }
@@ -347,11 +359,18 @@ func (n *NoteSyntax) Content() []Element {
 // one at least.
 type AssumeSyntax struct {
 	Pos
-	Segments []string
+	Segments []TextSegmentSyntax
+}
+
+// TextSegmentSyntax is the text of an assume in one representation; Pos is
+// where it starts: the first's its text, a later one's its separator.
+type TextSegmentSyntax struct {
+	Pos
+	Text string
 }
 
 // Text is the text of the first segment.
-func (a *AssumeSyntax) Text() string { return a.Segments[0] }
+func (a *AssumeSyntax) Text() string { return a.Segments[0].Text }
 
 // ChannelSyntax is "channel Text": "Name" or "Name : Fields[0].Fields[1]…",
 // each field's type as written.
@@ -623,6 +642,15 @@ func clausesOf(segments []SegmentSyntax, clause func(SegmentSyntax) *ClauseSynta
 	return out
 }
 
+// textsOf is the text of each of segments.
+func textsOf(segments []TextSegmentSyntax) []string {
+	out := make([]string, 0, len(segments))
+	for _, s := range segments {
+		out = append(out, s.Text)
+	}
+	return out
+}
+
 // guardsOf is the guard of each of segments.
 func guardsOf(segments []SegmentSyntax) []*ClauseSyntax {
 	return clausesOf(segments, func(s SegmentSyntax) *ClauseSyntax { return s.Guard })
@@ -644,7 +672,7 @@ func (a *AssumeSyntax) MarshalJSON() ([]byte, error) {
 		Kind string `json:"kind"`
 		Pos
 		Segments []string `json:"segments"`
-	}{"assume", a.Pos, a.Segments})
+	}{"assume", a.Pos, textsOf(a.Segments)})
 }
 
 func (c *ChannelSyntax) MarshalJSON() ([]byte, error) {

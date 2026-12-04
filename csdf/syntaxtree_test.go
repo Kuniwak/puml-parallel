@@ -65,7 +65,7 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 			want: []Element{
 				&NoteSyntax{Pos: Pos{2, 1}, ID: "n", Lines: []Element{
 					&CommentSyntax{Pos: Pos{3, 3}, Text: " first"},
-					&AssumeSyntax{Pos: Pos{4, 3}, Segments: []string{"x"}},
+					&AssumeSyntax{Pos: Pos{4, 3}, Segments: []TextSegmentSyntax{{Pos: Pos{4, 10}, Text: "x"}}},
 					&CommentSyntax{Pos: Pos{5, 3}, Text: " last"},
 				}},
 			},

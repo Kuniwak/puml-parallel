@@ -200,3 +200,16 @@ func TestSwitchRefusesANoteDirectiveMissingTheRepresentation(t *testing.T) {
 		t.Errorf("got %v, want a refusal naming the constrain", err)
 	}
 }
+
+func TestSwitchCutsANoteDirectiveWhereItsSegmentsAreWritten(t *testing.T) {
+	// Execute
+	got, err := Switch("", "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put /' a;b '/ ; g \\n ; h\nend note\n@enduml\n", "python")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "@startuml\n\nnote as c\n  constrain put /' a;b '/ ; h\nend note\n@enduml\n"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
