@@ -15,6 +15,7 @@ import json
 from collections.abc import Mapping
 from typing import Callable
 
+from csdfbmc.construct_table import CONSTRUCTS
 from csdfbmc.model import Diagram
 from csdfbmc.protocol import Client, shown_atom
 from csdfbmc.values import freeze
@@ -98,9 +99,11 @@ def _term_form(t: dict, args: list, names: list) -> dict:
     if t["kind"] == "lit":
         return {"value": freeze(t["value"])}
     if t["kind"] == "index":
-        return {"index": {"map": _term_form(t["map"], args, names), "key": _term_form(t["key"], args, names)}}
+        m, k = CONSTRUCTS["index"].fields
+        return {"index": {m: _term_form(t["map"], args, names), k: _term_form(t["key"], args, names)}}
     if t["kind"] == "field":
-        return {"field": {"of": _term_form(t["of"], args, names), "name": t["name"]}}
+        of, name = CONSTRUCTS["field"].fields
+        return {"field": {of: _term_form(t["of"], args, names), name: t["name"]}}
     return {"arg": _index(named(t, names), args)}
 
 
@@ -250,9 +253,11 @@ class _Conjuncts:
         if kind == "value":
             return {"kind": "lit", "value": literal_json(value)}
         if kind == "index":
-            return {"kind": "index", "map": self.term(value["map"]), "key": self.term(value["key"])}
+            m, k = CONSTRUCTS["index"].fields
+            return {"kind": "index", "map": self.term(value[m]), "key": self.term(value[k])}
         if kind == "field":
-            return {"kind": "field", "of": self.term(value["of"]), "name": value["name"]}
+            of, name = CONSTRUCTS["field"].fields
+            return {"kind": "field", "of": self.term(value[of]), "name": value[name]}
         raise ValueError(f"the atom {self.shown} holds a term of the glue's language, {shown_atom(value)}: "
                          f"csdfirbmc does not read a term of the glue's language in a construct yet")
 
