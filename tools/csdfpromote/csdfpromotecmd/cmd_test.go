@@ -211,7 +211,7 @@ end note
 		},
 		"a .png with its PlantUML source embedded is read as its source": {
 			file:       "../../../examples/valid/client.png",
-			wantStdout: []string{`state "clientReady(tools)" as c1`},
+			wantStdout: []string{"channel toolsCallReq : Tool\n"},
 		},
 		"an empty -base is refused, not taken for the default": {
 			args:            []string{"-base", ""},
