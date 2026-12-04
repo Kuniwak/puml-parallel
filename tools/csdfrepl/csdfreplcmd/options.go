@@ -13,11 +13,11 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	File   string
-	// Replay is the path of csdfbmc's JSON output to walk before the first
+	// Replay is the path of csdfirbmc's JSON output to walk before the first
 	// prompt, and Finding which of its findings; empty when none.
 	Replay  string
 	Finding int
-	// Checker is what csdfbmc reads to let the value prompt suggest values.
+	// Checker is what csdfirbmc reads to let the value prompt suggest values.
 	Checker bmc.Checker
 }
 
@@ -42,16 +42,16 @@ than its start state and with exactly that state's variables as fields.
 
 A global diagram holding promotion directives (docs/PROMOTION.md) is
 explored as its expansion, as csdfpromote expands it, families included,
-each !include resolved relative to the file as csdfinclude resolves it; the promotion's warnings are
+each !include resolved relative to the file as csdfcstinclude resolves it; the promotion's warnings are
 printed on the standard error. A diagram without them reads unchanged.
 
 Without -checks, values a builtin of the guard or the post (@eq, @ne, @in,
 @notin, @empty, @update, @frame, @at) is false of, with the previous state's
 values, are refused; a builtin reading an event's field or an environment
 function is left alone, and atoms are not evaluated, for only a glue reads
-them. With -checks, values csdfbmc next does not admit are refused.
+them. With -checks, values csdfirbmc next does not admit are refused.
 
-With -replay, the session first walks the path csdfbmc --json recorded under
+With -replay, the session first walks the path csdfirbmc --json recorded under
 one of its findings (-finding picks which, numbered from 0 in the order the
 output lists them: deadlocks, tau cycles, broken invariants, avoiding cycles,
 empty posts, unconstrained posts), and the prompt opens at the state the
@@ -59,16 +59,16 @@ finding is at, with the path in the history.
 
 With -checks and a glue (-evaluator or -evaluator-module), every value prompt
 also shows the values the clauses admit for the pending transition, as
-csdfbmc reads them through the glue, numbered, and "#N" enters the N-th;
-csdfbmc must be on the PATH or beside this binary.
+csdfirbmc reads them through the glue, numbered, and "#N" enters the N-th;
+csdfirbmc must be on the PATH or beside this binary.
 
--env is csdfbmc's --env: the prompt suggests what csdfbmc walks with the
+-env is csdfirbmc's --env: the prompt suggests what csdfirbmc walks with the
 same given functions. It has no default; a function the checks module
-declares that nothing gives is refused, as csdfbmc refuses it. With
+declares that nothing gives is refused, as csdfirbmc refuses it. With
 -replay, the values the report's --env gave are taken where -env says
 nothing; an -env value other than the report's, an -env of a function the
 report's --env did not give, or a report that records no environment or
-no env (one that a csdfbmc before 3.0.0 wrote), is refused; make it again.
+no env (one that a csdfirbmc before 3.0.0 wrote), is refused; make it again.
 
 `+tools.LiftUsage+`
 Options:
@@ -77,7 +77,7 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ csdfrepl examples/valid/vending_machine.puml
-  $ csdfbmc diagram.json checks.py --evaluator-module csdfbmc.python_glue --json > findings.json
+  $ csdfirbmc diagram.json checks.py --evaluator-module csdfbmc.python_glue --json > findings.json
   $ csdfrepl -replay findings.json -finding 0 diagram.puml
   $ csdfrepl -checks examples/bmc/printer_formal_defs.py \
       -evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py" examples/bmc/printer_formal.puml
@@ -87,7 +87,7 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		replay := flags.String("replay", "", "csdfbmc --json output whose finding to walk before the first prompt")
+		replay := flags.String("replay", "", "csdfirbmc --json output whose finding to walk before the first prompt")
 		finding := flags.Int("finding", 0, "with -replay, which finding to walk, numbered from 0")
 		var checker bmc.Checker
 		tools.DeclareCheckerOptions(flags, &checker)

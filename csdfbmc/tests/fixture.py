@@ -207,7 +207,7 @@ def explorer(d, checks=None, cone=False, por=False, symmetry=False, **options):
 
 
 def command(test, diagram, *args, checks="TYPES = {}\n", **seams):
-    """csdfbmc's main run on diagram and checks as run_main runs it, with
+    """csdfirbmc's main run on diagram and checks as run_main runs it, with
     seams in place of what main takes by default (its stopping and
     reporting)."""
     import functools
@@ -216,7 +216,7 @@ def command(test, diagram, *args, checks="TYPES = {}\n", **seams):
 
 
 def run_main(test, main, diagram, *args, checks="TYPES = {}\n"):
-    """main (csdfbmc's or csdfbmc next's) run on diagram, a diagram written by
+    """main (csdfirbmc's or csdfirbmc next's) run on diagram, a diagram written by
     hand, and a checks module of the text checks, both written to files that
     test cleans up: its exit code, standard output and standard error."""
     import io

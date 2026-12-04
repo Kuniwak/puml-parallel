@@ -54,7 +54,7 @@ def read(path: str) -> dict:
 
 
 def walk(doc: dict, checks: str, *flags) -> tuple:
-    """csdfbmc's exit code, standard output and standard error on doc."""
+    """csdfirbmc's exit code, standard output and standard error on doc."""
     from csdfbmc.__main__ import main
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "diagram.json")

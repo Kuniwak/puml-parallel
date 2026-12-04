@@ -1,5 +1,5 @@
-// Package bmc is the animation.Suggester backed by the csdfbmc checker: it
-// asks "csdfbmc next" what values the clauses admit at a value prompt.
+// Package bmc is the animation.Suggester backed by the csdfirbmc checker: it
+// asks "csdfirbmc next" what values the clauses admit at a value prompt.
 package bmc
 
 import (
@@ -17,13 +17,13 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
-// Checker is what csdfbmc reads besides the diagram: the checks module of the
+// Checker is what csdfirbmc reads besides the diagram: the checks module of the
 // domains, ghosts and invariants, and the glue every clause is read through,
 // as a command line (Evaluator) or a Python module and its arguments
-// (EvaluatorModule); and the environment, as csdfbmc takes it: Env (--env, in the
+// (EvaluatorModule); and the environment, as csdfirbmc takes it: Env (--env, in the
 // order given). GoModule, in place of Checks and the glue, is the
 // directory of the checks module of the Go glue, compiled with its atoms
-// into the checker that runs next (csdfbmc go), which takes neither; a
+// into the checker that runs next (csdfirbmc go), which takes neither; a
 // Checker with both asks nothing it can (Mixed). The zero Checker asks
 // nothing.
 type Checker struct {
@@ -34,7 +34,7 @@ type Checker struct {
 	Env             []Binding `json:"env,omitempty"`
 }
 
-// Binding gives a function of the environment, named as csdfbmc names it
+// Binding gives a function of the environment, named as csdfirbmc names it
 // (the atom's text with its holes as $_0, $_1, ...), a truth value: what
 // "--env NAME=true|false" says.
 type Binding struct {
@@ -49,12 +49,12 @@ func (b Binding) String() string { return b.Name + "=" + strconv.FormatBool(b.Va
 func (c Checker) Asks() bool { return c.Checks != "" || c.GoModule != "" }
 
 // Mixed reports whether c names both the Go glue and a checks module or a
-// glue of csdfbmc's, which no checker reads together.
+// glue of csdfirbmc's, which no checker reads together.
 func (c Checker) Mixed() bool {
 	return c.GoModule != "" && (c.Checks != "" || c.Evaluator != "" || c.EvaluatorModule != "")
 }
 
-// NextArgs are the arguments of "csdfbmc next" for the diagram JSON at path,
+// NextArgs are the arguments of "csdfirbmc next" for the diagram JSON at path,
 // before what next is asked.
 func (c Checker) NextArgs(diagram string) []string {
 	args := []string{"next", diagram}
@@ -71,7 +71,7 @@ func (c Checker) NextArgs(diagram string) []string {
 	return args
 }
 
-// Suggester runs csdfbmc: diagram is the JSON the checker reads (csdfparse's
+// Suggester runs csdfirbmc: diagram is the JSON the checker reads (csdfparse's
 // output, or an expansion from csdfpromote -format json), checker what it
 // reads besides, and run what runs csdfbmc.
 type Suggester struct {
@@ -81,7 +81,7 @@ type Suggester struct {
 }
 
 // NewSuggester is the Suggester asking, through run (RunCsdfbmc, or a
-// stand-in), csdfbmc next about the diagram JSON at path diagram.
+// stand-in), csdfirbmc next about the diagram JSON at path diagram.
 func NewSuggester(diagram string, checker Checker, run Runner) *Suggester {
 	return &Suggester{diagram: diagram, checker: checker, run: run}
 }
@@ -89,7 +89,7 @@ func NewSuggester(diagram string, checker Checker, run Runner) *Suggester {
 // Diagram is the path of the diagram JSON the suggester asks about.
 func (s *Suggester) Diagram() string { return s.diagram }
 
-// Runner runs csdfbmc with args and returns what it printed on its standard
+// Runner runs csdfirbmc with args and returns what it printed on its standard
 // output, or an error saying why it failed.
 type Runner func(args []string) ([]byte, error)
 
@@ -159,7 +159,7 @@ func (s *Suggester) Next(from animation.State, idx int) ([]animation.Suggestion,
 	return s.ask("--state", string(state), "--edge", strconv.Itoa(idx))
 }
 
-// Admit refuses values csdfbmc next does not list among the successors of
+// Admit refuses values csdfirbmc next does not list among the successors of
 // p (animation.AmongSuggestions). A checker that fails refuses them too,
 // saying why, for nothing then admits them.
 func (s *Suggester) Admit(_ *core.Diagram, p animation.Pending, values []animation.Value) error {
@@ -185,7 +185,7 @@ func (s *Suggester) ask(args ...string) ([]animation.Suggestion, error) {
 		Candidates []animation.Suggestion `json:"candidates"`
 	}
 	if err := json.Unmarshal(stdout, &out); err != nil {
-		return nil, fmt.Errorf("bmc.Suggester: csdfbmc next printed something that is not its JSON: %w", err)
+		return nil, fmt.Errorf("bmc.Suggester: csdfirbmc next printed something that is not its JSON: %w", err)
 	}
 	if out.Candidates == nil {
 		out.Candidates = []animation.Suggestion{}
@@ -193,7 +193,7 @@ func (s *Suggester) ask(args ...string) ([]animation.Suggestion, error) {
 	return out.Candidates, nil
 }
 
-// RunCsdfbmc runs the csdfbmc on the PATH, or beside the running binary (a
+// RunCsdfbmc runs the csdfirbmc on the PATH, or beside the running binary (a
 // release unpacks every tool together), failing with what it printed on its
 // standard error.
 func RunCsdfbmc(args []string) ([]byte, error) {
@@ -216,23 +216,23 @@ func RunCsdfbmc(args []string) ([]byte, error) {
 }
 
 func executable() (string, error) {
-	if path, err := exec.LookPath("csdfbmc"); err == nil {
+	if path, err := exec.LookPath("csdfirbmc"); err == nil {
 		return path, nil
 	}
 	if self, err := os.Executable(); err == nil {
-		beside := filepath.Join(filepath.Dir(self), "csdfbmc")
+		beside := filepath.Join(filepath.Dir(self), "csdfirbmc")
 		if _, err := os.Stat(beside); err == nil {
 			return beside, nil
 		}
 	}
-	return "", errors.New("bmc.Suggester: csdfbmc is not on the PATH nor beside this binary")
+	return "", errors.New("bmc.Suggester: csdfirbmc is not on the PATH nor beside this binary")
 }
 
-// errNoEnvironment refuses a report from a csdfbmc that did not yet report
+// errNoEnvironment refuses a report from a csdfirbmc that did not yet report
 // its environment: what its run walked cannot be told.
-var errNoEnvironment = errors.New("the report records no environment, so the run that made it cannot be reproduced; make it again with this release's csdfbmc --json")
+var errNoEnvironment = errors.New("the report records no environment, so the run that made it cannot be reproduced; make it again with this release's csdfirbmc --json")
 
-// Reproduce is c walking the environment of the csdfbmc run that made a
+// Reproduce is c walking the environment of the csdfirbmc run that made a
 // report (animation.LoadEnvironment), so that a replayed finding is
 // explored further in the environment it was found in: the values its run
 // gave the functions, which c takes where it says nothing. A value other
@@ -292,7 +292,7 @@ func (c Checker) Agrees(report *animation.Environment) error {
 	return nil
 }
 
-// LoadFinding reads csdfbmc's JSON output and returns its n-th finding
+// LoadFinding reads csdfirbmc's JSON output and returns its n-th finding
 // (animation.LoadFinding) and the checker that explores it further: c
 // walking the environment the report was made in (Reproduce), or c as it
 // is when it asks nothing.

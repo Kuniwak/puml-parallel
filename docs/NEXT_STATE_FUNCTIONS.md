@@ -3,14 +3,14 @@ Next-state functions
 
 Status: decided. This is a design record. Implemented: a channel's input
 function, read from a `CSDF-INPUTS` line of a plain diagram, carried by
-the tools that write a CSDF, and walked by csdfbmc with
+the tools that write a CSDF, and walked by csdfirbmc with
 csdfbmc.python_glue, two of one step joined on the fields both give;
 their promotion, by substitution into their inputs; an input function
 of a global diagram, conjoined by csdfpromote onto every promoted edge of
 its channel; the refusal of one
 on a field another process sends, by csdfparallel, csdfpromote and
-csdfbmc, and of one giving a field the inputs of an input function read,
-by csdfbmc; all of these by the Go walk with any glue and by the Go glue
+csdfirbmc, and of one giving a field the inputs of an input function read,
+by csdfirbmc; all of these by the Go walk with any glue and by the Go glue
 (docs/GO_GLUE.md, Input functions); the `CSDF-POST-MODE` line in predicate mode, which a tool writes
 only when its output holds `@inputs`; the helper enumerating a type,
 `TypeValues("T")` of the Go glue and `type_values("T")` of the Python
@@ -58,7 +58,7 @@ A model is in one of two **post modes**, never both:
 Guards are predicates in both modes.
 
 The mode is chosen by a command-line option of every tool that reads or
-writes clauses (csdfparallel, csdfpromote, csdfhide, csdfbmc, the Go
+writes clauses (csdfparallel, csdfpromote, csdfhide, csdfirbmc, the Go
 walk, the obligation input functions), `-post-mode predicate|next-state-func`, and
 recorded in the CSDF a tool produces as a directive line,
 `' CSDF-POST-MODE next-state-func`. A tool reading a CSDF whose recorded mode
@@ -296,7 +296,7 @@ the step and a valuation s of the sent fields the term gives.
 |---|---|---|---|
 | `@apply(F | a₁, …, aₙ | o₁, …, oₖ | unchanged u₁, … | copies x₁ ← y₁, …)` | the parser, from an edge naming F, with the `CSDF-HINT-UNCHANGED` and `CSDF-HINT-COPIES` of F; the last two parts left out when empty | the values of the names aᵢ before the step: the process's state variables in declaration order, then its received fields | the lists F returns, the i-th component bound to oᵢ: the primed state variables in declaration order, then the sent fields F gives; each result holds uᵢ′ = uᵢ and xᵢ′ = yᵢ, and a result breaking a declaration is a precondition breach the checker stops at, not a result dropped |
 | `@inputs(G | a₁, …, aₙ | f₁, …, fₖ)` | the parser, from a `CSDF-INPUTS` line, as a guard conjunct; csdfpromote, from one of a global diagram | the values of the terms aᵢ before the step: the process's state variables in declaration order, or, promoted, m[k].v for each local variable v, reading the received field k, or, of a global diagram, the promoted diagram's state variables of the edge's source | true of a step when the valuation of f₁ … fₖ is among the lists G returns |
-| `@join(T₁, T₂)` | csdfparallel, csdfpromote for a sync | the inputs of both, but a received field the other term gives | the pairs of a result of T₁ and a result of T₂ that agree, by the equality below, on every sent field both give; a field one gives and the other receives is the other's input, so T₂ is applied per result of T₁ that gives it; terms each receiving a field the other gives are refused; for input functions a composing tool writes no `@join`: it writes the conjunction of the `@inputs`, and csdfbmc joins their valuations on the fields they share |
+| `@join(T₁, T₂)` | csdfparallel, csdfpromote for a sync | the inputs of both, but a received field the other term gives | the pairs of a result of T₁ and a result of T₂ that agree, by the equality below, on every sent field both give; a field one gives and the other receives is the other's input, so T₂ is applied per result of T₁ that gives it; terms each receiving a field the other gives are refused; for input functions a composing tool writes no `@join`: it writes the conjunction of the `@inputs`, and csdfirbmc joins their valuations on the fields they share |
 | `@hide(T | f)` | csdfhide | T's inputs but f | f given by T: T's results with f removed; f received by T: the union of T's results over every value of f's type; f neither given nor received by T, a sent field naming a state variable: T unchanged, the field leaving only the event, as the ∃ of hiding binds nothing the clauses read in predicate mode |
 | `@promote(T | m, k)` | csdfpromote | the local state variables of instance k, read from m[k], by T's names, and T's other inputs | per result (x′, s) of T, the map m′ that is m with m′[k] := 〈target, x′〉, and s; the empty list when k ∉ dom m or m[k] is not at the edge's source |
 | `@create(T | m, k)` | csdfpromote, for a creation edge | T's inputs, none of them local state | per result, m′ = m ∪ {k ↦ 〈target, x′〉}; the empty list when k ∈ dom m |
@@ -342,7 +342,7 @@ local edge of a target or of the instance sends, which is not an input
 from the environment. A field a local input function gives too is given
 by both, joined on it as two input functions of one step are; an input
 function giving a field the inputs of another read, as a global one
-giving k while a local one reads m[k], is refused by csdfbmc as any such
+giving k while a local one reads m[k], is refused by csdfirbmc as any such
 pair is. G reads no field, so it is asked once per state before the step.
 
 What a map holds and what reads it are those of predicate mode
@@ -448,7 +448,7 @@ tools handle:
   value for it is refused.
 - A **sent** field (`c!y`) whose y is a state variable sends the value y
   has before the step, the state the guard reads, as in predicate mode,
-  where csdfbmc sends a state variable's value before the step
+  where csdfirbmc sends a state variable's value before the step
   (csdfbmc/explore.py: `c!y` sends a state variable before the step or a
   field the step binds). A next-state function may
   instead give a sent field's value as an output, beside the state; that
@@ -639,7 +639,7 @@ Consequences
 - **Lift.** Lifting atoms to builtins is paused: input functions take over
   its purpose for received fields, and a next-state function needs no lift
   to be determined.
-- **Tools.** Each tool gains the mode; csdfbmc and the Go walk call
+- **Tools.** Each tool gains the mode; csdfirbmc and the Go walk call
   next-state functions and join; POR, cone and symmetry read the guards' free names
   and the pass or the declarations. csdfpromote passes and writes back
   entries and reads no glue code.

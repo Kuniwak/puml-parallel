@@ -11,7 +11,7 @@ import (
 
 // GlueOptions name a glue as a tool's options do: Line the command line of
 // a glue, or Module a Python module of a glue and its arguments, run from
-// the embedded sources as csdfbmc runs them, with Python as its interpreter
+// the embedded sources as csdfirbmc runs them, with Python as its interpreter
 // when named. LineFlag and ModuleFlag are the options' names, which the
 // errors say.
 type GlueOptions struct {

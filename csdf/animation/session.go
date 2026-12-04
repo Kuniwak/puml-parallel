@@ -38,7 +38,7 @@ type Pending struct {
 	Event  core.Event
 	Prev   *State
 	// Edge is the index of the edge among Prev's outgoing ones, as
-	// csdfbmc next --edge numbers it; -1 for the start edge.
+	// csdfirbmc next --edge numbers it; -1 for the start edge.
 	Edge int
 }
 
@@ -138,7 +138,7 @@ func (s *Session) Ends() []core.End {
 }
 
 // End takes the idx-th end edge from the current state: the run ends there
-// (ModeEnded), as csdfbmc ends it. An end edge a builtin of whose guard is
+// (ModeEnded), as csdfirbmc ends it. An end edge a builtin of whose guard is
 // false of the current values (AdmitByBuiltins) is a *RefusedValuesError,
 // and the session is unchanged; the atoms of the guard are not evaluated.
 func (s *Session) End(idx int) error {
@@ -223,7 +223,7 @@ func (s *Session) currentTrace() []string {
 }
 
 // Outgoing returns the diagram's edges whose source is stateID, in the
-// diagram's order, which csdfbmc numbers them in too.
+// diagram's order, which csdfirbmc numbers them in too.
 func Outgoing(diagram *core.Diagram, stateID string) []core.Edge {
 	var edges []core.Edge
 	for _, edge := range diagram.Edges {

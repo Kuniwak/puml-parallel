@@ -64,9 +64,9 @@ func readWith(l core.Language) string {
 	case Language:
 		return fmt.Sprintf("the Go glue reads marker versions %s, not %s", strings.Join(Reads, ", "), l.Version)
 	case "python":
-		return "walk it with csdfbmc and the Python glue: csdfbmc <diagram.json> <checks.py> --evaluator-module 'csdfbmc.python_glue <defs.py>'"
+		return "walk it with csdfirbmc and the Python glue: csdfirbmc <diagram.json> <checks.py> --evaluator-module 'csdfbmc.python_glue <defs.py>'"
 	}
-	return fmt.Sprintf("walk it with csdfbmc and a glue of the language %s", l.Name)
+	return fmt.Sprintf("walk it with csdfirbmc and a glue of the language %s", l.Name)
 }
 
 // Diagram is the diagram of data, as csdfpromote -format json prints it,

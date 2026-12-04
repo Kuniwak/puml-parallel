@@ -15,8 +15,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// verdict is what csdfbmc --json says of the findings of a walk, as both
-// the compiled executable and csdfbmc print it.
+// verdict is what csdfirbmc --json says of the findings of a walk, as both
+// the compiled executable and csdfirbmc print it.
 type verdict struct {
 	States       int       `json:"states"`
 	Truncated    bool      `json:"truncated"`
@@ -28,7 +28,7 @@ type verdict struct {
 	Stats        []stat    `json:"stats"`
 }
 
-// stat is what a walk took at an edge, as csdfbmc --stats --json prints it.
+// stat is what a walk took at an edge, as csdfirbmc --stats --json prints it.
 type stat struct {
 	Edge           string         `json:"edge"`
 	Index          int            `json:"index"`
@@ -181,7 +181,7 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 	}
 }
 
-// supportedLines are the lines of csdfbmc's text the executable prints:
+// supportedLines are the lines of csdfirbmc's text the executable prints:
 // every line but those saying why a deadlock is stuck.
 func supportedLines(text string) string {
 	var out []string
@@ -262,14 +262,14 @@ func TestTheExecutableFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
 				exe := membersExecutable(t)
 				checks := "examples/bmc/promote/members_checks.py"
 				args := slices.Concat(flags, all)
-				csdfbmc := func(more ...string) *exec.Cmd {
+				csdfirbmc := func(more ...string) *exec.Cmd {
 					cmd := exec.Command(python, slices.Concat([]string{"-E", "-s", "-B", "-m", "csdfbmc", "csdf/bmc/explore/testdata/MEMBERS.json", checks,
 						"--evaluator-module", "csdfbmc.python_glue " + checks}, args, more)...)
 					cmd.Dir = "../../.."
 					return cmd
 				}
-				want := verdictOf(t, csdfbmc("--json")).compacted(t)
-				wantText, _ := csdfbmc().Output() // a finding exits 1
+				want := verdictOf(t, csdfirbmc("--json")).compacted(t)
+				wantText, _ := csdfirbmc().Output() // a finding exits 1
 
 				// Execute
 				got := verdictOf(t, exec.Command(exe, slices.Concat([]string{"testdata/members/diagram.json", "--json"}, args)...)).compacted(t)
@@ -311,7 +311,7 @@ func TestSymmetryFindsWhatTheUnreducedWalkFindsOfACountADefinitionComputes(t *te
 		t.Fatal(err)
 	}
 	dir := filepath.Join("csdf/bmc/compile", spareDir)
-	csdfbmc := func(more ...string) *exec.Cmd {
+	csdfirbmc := func(more ...string) *exec.Cmd {
 		cmd := exec.Command(python, slices.Concat([]string{"-E", "-s", "-B", "-m", "csdfbmc", filepath.Join(dir, "diagram_python.json"),
 			filepath.Join(dir, "checks.py"), "--evaluator-module", "csdfbmc.python_glue " + filepath.Join(dir, "defs.py"), "--json"}, more)...)
 		cmd.Dir = "../../.."
@@ -326,8 +326,8 @@ func TestSymmetryFindsWhatTheUnreducedWalkFindsOfACountADefinitionComputes(t *te
 	walks := map[string]verdict{
 		"Go unreduced":     verdictOf(t, exec.Command(exe, diagram, "--json")),
 		"Go symmetry":      verdictOf(t, exec.Command(exe, diagram, "--json", "--symmetry")),
-		"Python unreduced": verdictOf(t, csdfbmc()),
-		"Python symmetry":  verdictOf(t, csdfbmc("--symmetry")),
+		"Python unreduced": verdictOf(t, csdfirbmc()),
+		"Python symmetry":  verdictOf(t, csdfirbmc("--symmetry")),
 	}
 
 	// Assert

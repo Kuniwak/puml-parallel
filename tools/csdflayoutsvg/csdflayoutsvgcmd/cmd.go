@@ -1,4 +1,4 @@
-package csdfsvgcmd
+package csdflayoutsvgcmd
 
 import (
 	"encoding/json"
@@ -28,7 +28,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("the input is of the kind %q, not %q", doc.Kind, layout.DocKind)
 		}
 		if doc.Version != layout.DocVersion {
-			return fmt.Errorf("the input is of version %d, and this csdfsvg reads version %d", doc.Version, layout.DocVersion)
+			return fmt.Errorf("the input is of version %d, and this csdflayoutsvg reads version %d", doc.Version, layout.DocVersion)
 		}
 		fmt.Fprint(inout.Stdout, svg.Render(doc))
 		return nil

@@ -211,7 +211,7 @@ def _node(n):
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="csdfbmc shapes", description=__doc__.split("\n\n")[1])
+    ap = argparse.ArgumentParser(prog="csdfirbmc shapes", description=__doc__.split("\n\n")[1])
     ap.add_argument("diagram", help="the diagram as JSON (csdfpromote -format json's output), its clauses in Python")
     ap.add_argument("checks", nargs="?", help="the checks module, whose TYPES give the shapes of the types it lists in place of what the clauses reveal")
     a = ap.parse_args(argv)
@@ -220,7 +220,7 @@ def main(argv=None) -> int:
             doc = json.load(f)
         got = shapes(doc, load_checks(a.checks).types if a.checks else None)
     except (OSError, ValueError, KeyError, PurityError) as e:
-        print(f"csdfbmc shapes: {e}", file=sys.stderr)
+        print(f"csdfirbmc shapes: {e}", file=sys.stderr)
         return 2
     json.dump(got, sys.stdout, ensure_ascii=False, indent=2)
     print()

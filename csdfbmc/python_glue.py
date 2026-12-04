@@ -2,7 +2,7 @@
 pure subset of Python that csdfbmc.checks.check_pure enforces.
 
 evaluator(args) returns the handler of the protocol's requests, which
-csdfbmc loads in-process with --evaluator-module; run as a command
+csdfirbmc loads in-process with --evaluator-module; run as a command
 (python3 -m csdfbmc.python_glue), it speaks the same requests as JSON lines
 on its standard input and output.
 

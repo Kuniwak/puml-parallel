@@ -1,4 +1,4 @@
-package csdfbmccmd
+package csdfirbmccmd
 
 import (
 	"errors"
@@ -18,8 +18,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
-const goUsage = `Usage: csdfbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
-       csdfbmc go [-go CMD] [-cache DIR] [-source FILE] next <diagram.json> <defs-dir> <module-dir> (--initial | --state JSON --edge N) [--env NAME=true|false]...
+const goUsage = `Usage: csdfirbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
+       csdfirbmc go [-go CMD] [-cache DIR] [-source FILE] next <diagram.json> <defs-dir> <module-dir> (--initial | --state JSON --edge N) [--env NAME=true|false]...
 
 Experimental. Compiles the atoms of the diagram, written in Go
 (docs/GO_GLUE.md), the definitions (package defs) and the checks module
@@ -27,28 +27,28 @@ Experimental. Compiles the atoms of the diagram, written in Go
 built, and runs it on the diagram with the checker options it takes:
 --max-states N, --env NAME=true|false, --all, --json, --cone, --por,
 --symmetry and --stats.
-With next, it answers what csdfbmc next answers, taking
+With next, it answers what csdfirbmc next answers, taking
 (--initial | --state JSON --edge N) and --env NAME=true|false.
 
   -go CMD       the go command that builds it (default: $CSDFBMC_GO, else
                 go on the PATH)
-  -cache DIR    where the executables are kept (default: csdfbmc-go under
+  -cache DIR    where the executables are kept (default: csdfirbmc-go under
                 $CSDFBMC_CACHE, else the user cache directory)
   -source FILE  where the diagram is written, which a compile error of an
                 atom names (default: the diagram)
 `
 
-// goOptions are the arguments of csdfbmc go.
+// goOptions are the arguments of csdfirbmc go.
 type goOptions struct {
 	goCmd, cache, source  string
-	sub                   []string // ["next"] for csdfbmc go next, else empty
+	sub                   []string // ["next"] for csdfirbmc go next, else empty
 	diagram, defs, module string
 	rest                  []string
 }
 
 func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptions, error) {
 	o := &goOptions{}
-	fs := flag.NewFlagSet("csdfbmc go", flag.ContinueOnError)
+	fs := flag.NewFlagSet("csdfirbmc go", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&o.goCmd, "go", "", "")
 	fs.StringVar(&o.cache, "cache", csdfbmc.GoCache(env), "")
@@ -63,7 +63,7 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 	}
 	if len(args) < 3 {
 		fmt.Fprint(stderr, goUsage)
-		return nil, fmt.Errorf("csdfbmc go needs <diagram.json> <defs-dir> <module-dir>")
+		return nil, fmt.Errorf("csdfirbmc go needs <diagram.json> <defs-dir> <module-dir>")
 	}
 	o.diagram, o.defs, o.module, o.rest = args[0], args[1], args[2], args[3:]
 	if o.source == "" {
@@ -72,7 +72,7 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 	return o, nil
 }
 
-// runGo is csdfbmc go on args: it builds the executable and runs it with
+// runGo is csdfirbmc go on args: it builds the executable and runs it with
 // next when given, the diagram and the checker options, its exit status
 // passed through.
 func runGo(args []string, inout *cli.ProcInout) error {

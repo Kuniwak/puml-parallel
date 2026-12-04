@@ -1,4 +1,4 @@
-package csdfbmccmd
+package csdfirbmccmd
 
 import (
 	"os"
@@ -34,7 +34,7 @@ func TestVersionAndHelpAreTheLaunchersOwn(t *testing.T) {
 		t.Errorf("-v: status %d, stdout %q", status, spy.Stdout.String())
 	}
 	status, spy = run(t, nil, "-h")
-	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfbmc") {
+	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfirbmc") {
 		t.Errorf("-h: status %d, stderr %q", status, spy.Stderr.String())
 	}
 }
@@ -79,7 +79,7 @@ func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing
 func TestTheCheckersUsageErrorIsItsExitStatus(t *testing.T) {
 	needPython(t)
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "no-such-diagram.json", "no-such-checks.py")
-	if status != 2 || !strings.Contains(spy.Stderr.String(), "csdfbmc:") {
+	if status != 2 || !strings.Contains(spy.Stderr.String(), "csdfirbmc:") {
 		t.Errorf("status = %d, stderr %q; want 2 and the checker's own message", status, spy.Stderr.String())
 	}
 }

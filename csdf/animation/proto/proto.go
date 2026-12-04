@@ -57,7 +57,7 @@ type Request struct {
 	// (Service.WithCheckers), for a front end whose sessions suggest
 	// apart; nil suggests with the service's own.
 	Checker json.RawMessage `json:"checker,omitempty"`
-	// Replay walks a fresh session along a path csdfbmc recorded under a
+	// Replay walks a fresh session along a path csdfirbmc recorded under a
 	// finding (replay).
 	Replay *animation.Replay `json:"replay,omitempty"`
 	// Environment (replay) is what the report the path comes from says

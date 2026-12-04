@@ -26,7 +26,7 @@ type workerResult struct {
 }
 
 // askWorker is what the page's worker, run in node on the go of the page's
-// config, answers csdfbmc next of diagram, the JSON the engine keeps,
+// config, answers csdfirbmc next of diagram, the JSON the engine keeps,
 // with each of queries (testdata/ask_worker.js).
 func askWorker(t *testing.T, node string, config, diagram []byte, queries [][]string) []workerResult {
 	t.Helper()
@@ -61,14 +61,14 @@ func askWorker(t *testing.T, node string, config, diagram []byte, queries [][]st
 	return results
 }
 
-// answer is what csdfbmc next answers: its exit status and, on 0, the
+// answer is what csdfirbmc next answers: its exit status and, on 0, the
 // candidates, each as its canonical text, sorted.
 type answer struct {
 	Status     int
 	Candidates []string
 }
 
-// candidate is one of what csdfbmc next prints.
+// candidate is one of what csdfirbmc next prints.
 type candidate struct {
 	Params map[string]any `json:"params"`
 	Values []any          `json:"values"`
@@ -101,7 +101,7 @@ func answerOf(t *testing.T, code int, stdout []byte) (answer, []candidate) {
 	return answer{Candidates: texts}, got.Candidates
 }
 
-// pythonNext is csdfbmc next in Python on the formal version of the
+// pythonNext is csdfirbmc next in Python on the formal version of the
 // example, asked args.
 func pythonNext(t *testing.T, python string, args []string) (answer, []candidate) {
 	t.Helper()

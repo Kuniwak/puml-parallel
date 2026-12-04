@@ -157,7 +157,7 @@ A --> B : a
 		// tool but csdfpromote has to refuse one.
 		"a global diagram": {
 			Args:       []string{"../../../examples/promote/RECEIPTS.puml"},
-			WantStderr: "expand it first: csdfparse x.puml | csdfinclude | csdfpromote",
+			WantStderr: "expand it first: csdfpromote x.puml",
 		},
 	}
 

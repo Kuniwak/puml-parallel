@@ -22,7 +22,7 @@ A function is named as the diagram's JSON names it (an atom's "function",
 clause.FunctionOf): the atom's text with each hole written $_N, N the
 position of the argument it reads, so `$在庫 が 十分` is the function
 `$_0 が 十分`; atoms with the same text are the same function. A checks
-module and --env name a function so, and csdfbmc never reads an atom's
+module and --env name a function so, and csdfirbmc never reads an atom's
 text itself.
 
 The report names the given functions and the values --env gave them,

@@ -7,7 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
-// What the walk refuses before it starts, as csdfbmc does
+// What the walk refuses before it starts, as csdfirbmc does
 // (csdfbmc/explore.py, Explorer._check_fields, _check_exists and
 // _check_literals).
 

@@ -628,7 +628,7 @@ class Client:
         try:
             answer = handle({"op": "hello", "protocol": PROTOCOL})
             if not isinstance(answer, dict) or answer.get("protocol") != PROTOCOL:
-                raise EvaluatorError(f"the glue answered hello with {answer!r}; csdfbmc reads atoms through protocol {PROTOCOL}")
+                raise EvaluatorError(f"the glue answered hello with {answer!r}; csdfirbmc reads atoms through protocol {PROTOCOL}")
             if not isinstance(answer.get("language"), str) or not answer["language"]:
                 raise EvaluatorError(f"the glue's hello names no language: {answer!r}")
             self.language = answer["language"]

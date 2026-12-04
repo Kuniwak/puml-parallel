@@ -45,7 +45,7 @@ type Target struct {
 
 // Native is the executable of the machine the build runs on, and
 // WebAssembly the program for a web page (GOOS=js GOARCH=wasm) that sets
-// the global gocheck.Global to a gocheck.Host answering csdfbmc next of
+// the global gocheck.Global to a gocheck.Host answering csdfirbmc next of
 // the files it is given (gocheck.Serve).
 var (
 	Native      = Target{File: Executable, Main: mainSource}
@@ -76,8 +76,8 @@ var unset = []string{"GOOS", "GOARCH"}
 // Executable is the name of the executable in its directory of the cache,
 // and WebAssemblyFile that of the WebAssembly.
 const (
-	Executable      = "csdfbmc-go"
-	WebAssemblyFile = "csdfbmc-go.wasm"
+	Executable      = "csdfirbmc-go"
+	WebAssemblyFile = "csdfirbmc-go.wasm"
 )
 
 // BuildError is go build refusing the sources: Output is what it said, an

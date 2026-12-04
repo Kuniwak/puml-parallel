@@ -1,4 +1,4 @@
-"""csdfbmc stopped by a signal (SIGINT, SIGTERM): the walk ends where it
+"""csdfirbmc stopped by a signal (SIGINT, SIGTERM): the walk ends where it
 is with what it found so far, so that a run cut short by timeout or ^C
 leaves its report (and its last checkpoint). It asks, before each state or
 walk, whether to stop; and a signal that comes while the next is being made

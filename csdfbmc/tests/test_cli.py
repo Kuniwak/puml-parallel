@@ -1,4 +1,4 @@
-"""csdfbmc and csdfbmc next as commands: the inputs they read, the glue they
+"""csdfirbmc and csdfirbmc next as commands: the inputs they read, the glue they
 read the atoms through, the environment, and what they print."""
 import io
 import json
@@ -45,7 +45,7 @@ class GlueTest(unittest.TestCase):
 
     def test_what_it_cannot_start_or_read_is_a_loading_error(self):
         tests = {
-            "no glue": ((), "csdfbmc reads every clause through one"),
+            "no glue": ((), "csdfirbmc reads every clause through one"),
             "a glue that cannot start": (("--evaluator-module", "no.such.glue"), "no.such.glue"),
             "an empty glue module": (("--evaluator-module", ""), "MODULE"),
         }
@@ -68,7 +68,7 @@ class GlueTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(2, code)
-        self.assertIn("csdfbmc: R is an on_demand_record", err)
+        self.assertIn("csdfirbmc: R is an on_demand_record", err)
 
     def test_a_diagram_of_another_version_is_a_loading_error(self):
         # Execute
@@ -76,7 +76,7 @@ class GlueTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(2, code)
-        self.assertIn("csdfbmc reads version 3", err)
+        self.assertIn("csdfirbmc reads version 3", err)
 
     def test_both_glues_are_refused(self):
         for name, args in {"both forms": ("--evaluator", "x", "--evaluator-module", "y")}.items():
@@ -377,13 +377,13 @@ class GlueFailureTest(unittest.TestCase):
     def test_what_the_glue_raises_starts_with_the_edge_it_answered_for(self):
         tests = {
             "a guard": (lambda: walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, edges=[self.RAISING_GUARD])),
-                        "csdfbmc: a --> a : dec (line 7): the python glue answered guard of the atom "),
+                        "csdfirbmc: a --> a : dec (line 7): the python glue answered guard of the atom "),
             "a post": (lambda: walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, edges=[self.RAISING_POST])),
-                       "csdfbmc: a --> a : dec (line 7): the python glue answered post of the atom "),
+                       "csdfirbmc: a --> a : dec (line 7): the python glue answered post of the atom "),
             "the start edge": (lambda: walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, init_post=[atom("$n' == 'x' + 1")])),
-                               "csdfbmc: the start edge: the python glue answered post of the atom "),
+                               "csdfirbmc: the start edge: the python glue answered post of the atom "),
             "the step of one edge": (lambda: ask_next(self, "--state", self.STATE, "--edge", "0", d=dict(COUNTER, edges=[self.RAISING_POST])),
-                                     "csdfbmc next: a --> a : dec (line 7): the python glue answered post of the atom "),
+                                     "csdfirbmc next: a --> a : dec (line 7): the python glue answered post of the atom "),
         }
         for name, (run, said) in tests.items():
             with self.subTest(name):
@@ -404,7 +404,7 @@ class GlueFailureTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(2, code, err)
-        self.assertTrue(err.startswith("csdfbmc: r --> r : OPEN?k (line 0): the python glue answered guard of the atom "), err)
+        self.assertTrue(err.startswith("csdfirbmc: r --> r : OPEN?k (line 0): the python glue answered guard of the atom "), err)
 
 
 class CheckFailureTest(unittest.TestCase):
@@ -415,9 +415,9 @@ class CheckFailureTest(unittest.TestCase):
     def test_what_a_check_raises_starts_with_where_it_was_asked(self):
         tests = {
             "a ghost update": ('TYPES = {}\nGHOSTS = {"g": (0, {"dec": lambda g: g // 0})}\n',
-                               "csdfbmc: a --> a : dec (line 0): the update of ghost 'g' on dec: ZeroDivisionError: "),
+                               "csdfirbmc: a --> a : dec (line 0): the update of ghost 'g' on dec: ZeroDivisionError: "),
             "an invariant": ('TYPES = {}\nINVARIANTS = {"inv": lambda n: n // 0 == 0}\n',
-                             "csdfbmc: the state a: the invariant 'inv': ZeroDivisionError: "),
+                             "csdfirbmc: the state a: the invariant 'inv': ZeroDivisionError: "),
         }
         for name, (checks, said) in tests.items():
             with self.subTest(name):

@@ -13,7 +13,7 @@ func TestMainNextRefusesWhatItCannotRead(t *testing.T) {
 		args []string
 		want string
 	}{
-		"no diagram":                {args: []string{"next", "--initial"}, want: "csdfbmc next: give the diagram"},
+		"no diagram":                {args: []string{"next", "--initial"}, want: "csdfirbmc next: give the diagram"},
 		"neither question":          {args: []string{"next", "d.json"}, want: "give --initial, or both --state and --edge"},
 		"both questions":            {args: []string{"next", "d.json", "--initial", "--edge", "0"}, want: "give --initial, or both --state and --edge"},
 		"a state with no edge":      {args: []string{"next", "d.json", "--state", "{}"}, want: "give --initial, or both --state and --edge"},

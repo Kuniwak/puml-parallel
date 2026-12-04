@@ -115,7 +115,7 @@ Examples:
   $ csdftranstable -expr-mode logical examples/valid/vending_machine.puml
   $ csdftranstable -conditions enabling examples/valid/vending_machine.puml
   $ csdftranstable -format json examples/valid/vending_machine.puml
-  $ csdfcomp tree.json | csdftranstable -
+  $ csdfcompplantuml tree.json | csdftranstable -
 `)
 		}
 

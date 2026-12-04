@@ -1,5 +1,5 @@
 """The checks module of examples/bmc/printer_retry_formal.puml, and the
-constants its Python atoms name: csdfbmc reads TYPES, GHOSTS and INVARIANTS
+constants its Python atoms name: csdfirbmc reads TYPES, GHOSTS and INVARIANTS
 from it, and the reference glue, given it as an argument, lets every atom use
 the rest.
 

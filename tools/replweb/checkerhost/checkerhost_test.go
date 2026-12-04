@@ -125,7 +125,7 @@ func TestAFailedRunIsWhatItSaidOnTheStandardError(t *testing.T) {
 		err    error
 		want   string
 	}{
-		"exit code": {answer: checkerhost.Result{Code: 2, Stderr: "csdfbmc next: no TYPES\n"}, want: "csdfbmc next: no TYPES"},
+		"exit code": {answer: checkerhost.Result{Code: 2, Stderr: "csdfirbmc next: no TYPES\n"}, want: "csdfirbmc next: no TYPES"},
 		"host":      {err: errors.New("Python is not loaded"), want: "Python is not loaded"},
 	}
 	for name, tc := range tests {

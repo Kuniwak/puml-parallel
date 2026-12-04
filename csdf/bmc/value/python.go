@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// PythonStr is v as csdfbmc writes a field's value in an event as taken
+// PythonStr is v as csdfirbmc writes a field's value in an event as taken
 // (csdfbmc/explore.py, _label): Python's str of the value as JSON would
 // carry it, a tuple and a set as a list, a set sorted, a map as an object.
 func PythonStr(v *Value) string {
@@ -47,14 +47,14 @@ func PythonRepr(v *Value) string {
 	return pyRepr(v)
 }
 
-// PythonEncodedRepr is Python's repr of v as csdfbmc encodes it
+// PythonEncodedRepr is Python's repr of v as csdfirbmc encodes it
 // (csdfbmc.values.encode): a tuple and a set as a list, a string quoted,
-// as csdfbmc writes a value it names in a message, `{encode(v)!r}`.
+// as csdfirbmc writes a value it names in a message, `{encode(v)!r}`.
 // PythonRepr writes v as csdfbmc.values holds it instead.
 func PythonEncodedRepr(v *Value) string { return pyRepr(v) }
 
-// PythonList is Python's repr of the list of vs as csdfbmc encodes them,
-// as csdfbmc writes the values of a state or of a valuation.
+// PythonList is Python's repr of the list of vs as csdfirbmc encodes them,
+// as csdfirbmc writes the values of a state or of a valuation.
 func PythonList(vs []*Value) string { return pyRepr(Tuple(vs...)) }
 
 // pyRepr is Python's repr of v as JSON would carry it.

@@ -11,7 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 )
 
-// nextOptions are the arguments of csdfbmc next the executable takes.
+// nextOptions are the arguments of csdfirbmc next the executable takes.
 type nextOptions struct {
 	diagram string
 	query   inprocess.Query
@@ -22,10 +22,10 @@ var errNextQuestion = errors.New("give --initial, or both --state and --edge")
 
 func parseNext(args []string, stderr io.Writer) (*nextOptions, error) {
 	o := &nextOptions{query: inprocess.Query{Env: map[string]bool{}}}
-	fs := flag.NewFlagSet("csdfbmc next", flag.ContinueOnError)
+	fs := flag.NewFlagSet("csdfirbmc next", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: csdfbmc-go next <diagram.json> (--initial | --state JSON --edge N) [--env NAME=true|false]...")
+		fmt.Fprintln(stderr, "Usage: csdfirbmc-go next <diagram.json> (--initial | --state JSON --edge N) [--env NAME=true|false]...")
 	}
 	var state string
 	edge := -1
@@ -61,23 +61,23 @@ func parseNext(args []string, stderr io.Writer) (*nextOptions, error) {
 	return o, nil
 }
 
-// mainNext is csdfbmc next on args, the diagram read by readFile: what the
-// clauses admit at a value prompt, printed as csdfbmc next prints it; the
+// mainNext is csdfirbmc next on args, the diagram read by readFile: what the
+// clauses admit at a value prompt, printed as csdfirbmc next prints it; the
 // exit status: 0, or 2 when the inputs cannot be read.
 func mainNext(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module checks.Module, readFile func(string) ([]byte, error)) int {
 	o, err := parseNext(args, stderr)
 	if err != nil {
-		fmt.Fprintf(stderr, "csdfbmc next: %v\n", err)
+		fmt.Fprintf(stderr, "csdfirbmc next: %v\n", err)
 		return 2
 	}
 	data, err := readFile(o.diagram)
 	if err != nil {
-		fmt.Fprintf(stderr, "csdfbmc next: %v\n", err)
+		fmt.Fprintf(stderr, "csdfirbmc next: %v\n", err)
 		return 2
 	}
 	cs, err := inprocess.Candidates(data, atoms, module, o.query)
 	if err != nil {
-		fmt.Fprintf(stderr, "csdfbmc next: %v\n", err)
+		fmt.Fprintf(stderr, "csdfirbmc next: %v\n", err)
 		return 2
 	}
 	inprocess.WriteCandidates(stdout, cs)

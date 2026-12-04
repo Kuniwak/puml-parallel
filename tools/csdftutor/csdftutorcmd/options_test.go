@@ -56,7 +56,7 @@ func TestNewParseOptionsFunc(t *testing.T) {
 }
 
 func TestNewParseOptionsFuncTakesTheRenderer(t *testing.T) {
-	opts, err := NewParseOptionsFunc()([]string{"-renderer", "csdfsvg", "s.json"}, cli.SpyProcInout().New())
+	opts, err := NewParseOptionsFunc()([]string{"-renderer", "csdflayoutsvg", "s.json"}, cli.SpyProcInout().New())
 	if err != nil {
 		t.Fatal(err)
 	}

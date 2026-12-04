@@ -1,6 +1,5 @@
 """The checks module of examples/bmc/candidates/CANDIDATES.puml, for its
-expansion (csdfparse examples/bmc/candidates/CANDIDATES.puml | csdfinclude |
-csdfpromote -format json), and the definitions of its input function Pairs.
+expansion (csdfpromote -format json examples/bmc/candidates/CANDIDATES.puml), and the definitions of its input function Pairs.
 """
 
 TYPES = {"B": [f"b{n}" for n in range(5)], "I": [f"i{n}" for n in range(5)]}

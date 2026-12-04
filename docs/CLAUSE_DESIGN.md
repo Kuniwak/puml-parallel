@@ -19,7 +19,7 @@ syntax.
   (carrier sets, such as the IDs or the quantities) and typed constants, among
   them the pure functions that atoms without a glue denote (see P15, P16).
   An environment function is written `envfn` below. The environment
-  replaced the separate `DOMAINS` csdfbmc read: its checks module declares
+  replaced the separate `DOMAINS` csdfirbmc read: its checks module declares
   `TYPES`, the values of the types the diagram declares, and `ENVIRONMENT`,
   and `--env` gives the rest (README, bounded model checking); `TYPEOF`,
   which typed a name by another name, is refused.
@@ -35,7 +35,7 @@ syntax.
 - **`any`** constrains nothing. Its meaning is the set of all values: a
   prover quantifies over a variable of the type `any` without a type guard,
   which is sound, since a property of every value holds of the values of
-  any type; a tool that expands a diagram (core.Expand, csdfbmc) refuses
+  any type; a tool that expands a diagram (core.Expand, csdfirbmc) refuses
   only when it must enumerate the values of an `any` slot (a variable a
   post leaves free, a received field, a value the environment chooses), and
   works where a clause determines the value (`@eq(n', 0)`). `any` is
@@ -91,7 +91,7 @@ its kind:
 | Abstraction | restriction, data abstraction | ⟦op(D)⟧ ⊑SF ⟦D⟧: the original refines its abstraction (P ⊑ Q reads "Q refines P") |
 | Analysis | evaluation, translation to logic, refinement checking | sound with respect to ⟦·⟧, and complete where stated |
 | Optimisation | partial-order reduction, symmetry, cone of influence | the answer to the property checked is unchanged; the graph may differ |
-| Livelock analysis | csdflivelockfree, the tau and `--avoid` cycles csdfbmc reports | sound with respect to failures-divergences; see below |
+| Livelock analysis | csdflivelockfree, the tau and `--avoid` cycles csdfirbmc reports | sound with respect to failures-divergences; see below |
 
 For composition, op_sem is the CSP parallel operator on the graphs:
 ⟦D₁ ‖A D₂⟧ =SF ⟦D₁⟧ ‖A ⟦D₂⟧; for hiding, ⟦D \ C⟧ =SF ⟦D⟧ \ C.
@@ -334,7 +334,7 @@ Present:
 | O4 | Existential quantification | hiding closes a field of a hidden event |
 | O5 | Relational composition | two updates of one map in one step; tau closure in obligations |
 | O6 | Generation of atoms | equality, distinctness, domain membership, map update and frame, stated by a tool and written through a glue's rendering (docs/NO_BUILTIN_SYNTAX.md) |
-| O7 | Evaluation | a valuation gives a truth value or a set of next valuations (csdfbmc) |
+| O7 | Evaluation | a valuation gives a truth value or a set of next valuations (csdfirbmc) |
 | O8 | Translation to logic | proof obligations (csdftracechk, csdftranstable, csdfrefinement, csdflivelockfree) |
 | O9 | Free-name extraction | partial-order reduction, cone of influence, symmetry, restriction |
 | O10 | Permutation of IDs | symmetry reduction |
@@ -452,7 +452,7 @@ the family observes is an error.
 Bounded checking tells the bound from the diagram without Q2. A type given
 as a sample has more values than the walk ranges over, and the checks
 module writes some of them, the values beyond the sample, like any value of
-a type. At a state with no way out, csdfbmc tries them all at once, a type
+a type. At a state with no way out, csdfirbmc tries them all at once, a type
 built of the sample by record or partial_map built again with them, and
 asks whether a step or an end edge is then enabled; no state is added for
 them. If one is, the state is reported as the bound reached, with that step
@@ -601,7 +601,7 @@ arrays (ordered lists, not tuples) and objects (records from string keys).
   is a float, any other an integer, so `1` and `1.0` are two values, and a
   truth value is no number. With one zero and no NaN, two floats are
   equal exactly when they are equal numbers. Python takes `1 == 1.0` and
-  `True == 1`; csdfbmc and every glue compare kinds first.
+  `True == 1`; csdfirbmc and every glue compare kinds first.
 - A literal is held as its canonical JSON text (`clause.Lit`), so two
   literals are one value exactly when their texts are equal, and it reaches
   a glue in the evaluator protocol as the JSON value it is (P8, P12).
@@ -651,7 +651,7 @@ it, so there `t at S` names the view of the state S alone.
   of influence, symmetry and restriction, sees exactly the reads of `t at
   S`.
 - Evaluation (O7): it holds when the state of t is among the states. In a
-  post that places an instance, csdfbmc takes each state as an option of
+  post that places an instance, csdfirbmc takes each state as an option of
   the step, as it takes each value of an ∃.
 - Translation (O8): it is the disjunction `csdf_at(t, S₁) ∨ … ∨
   csdf_at(t, Sₙ)` of the state constants, so it needs no lemma of its own;
@@ -700,7 +700,7 @@ A guard is held to the target's variables too, though it reads none of
 them, and a global diagram to all of its variables on every clause: one
 name stays one thing across the edge and the diagram. This is a rule of the surface only: the bound variable is an index (see
 Binding), and a tool's ∃ is held to none of it. Its type is a type form
-as a state variable declares one (a name, `any`, or `K ⇸ V`); csdfbmc enumerates it over `TYPES` and refuses `any`, the provers
+as a state variable declares one (a name, `any`, or `K ⇸ V`); csdfirbmc enumerates it over `TYPES` and refuses `any`, the provers
 guard it with the type's predicate, and no axiom is added.
 
 Negation and disjunction are left undefined until an operator needs them;

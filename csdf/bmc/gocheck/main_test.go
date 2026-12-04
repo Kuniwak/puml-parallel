@@ -14,7 +14,7 @@ func TestMainRefusesWhatItCannotWalk(t *testing.T) {
 		args []string
 		want string
 	}{
-		"no diagram":           {args: nil, want: "csdfbmc: give the diagram"},
+		"no diagram":           {args: nil, want: "csdfirbmc: give the diagram"},
 		"an option it lacks":   {args: []string{"d.json", "--avoid", "e"}, want: "-avoid"},
 		"a malformed --env":    {args: []string{"d.json", "--env", "x"}, want: "NAME=true|false"},
 		"two diagrams":         {args: []string{"a.json", "b.json"}, want: "b.json"},

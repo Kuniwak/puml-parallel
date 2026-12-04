@@ -59,12 +59,12 @@ type Page struct {
 	SVG        []byte
 	Highlights Highlights
 	// Python, when set, makes the page suggest values as csdfrepl -checks
-	// does: it loads Python and runs csdfbmc next in it.
+	// does: it loads Python and runs csdfirbmc next in it.
 	Python *Python
 	// Go, when set in place of Python, makes the page suggest values with
 	// the Go glue compiled to WebAssembly.
 	Go *GoGlue
-	// Shapes, when set, is what csdfbmc shapes prints of the diagram: the
+	// Shapes, when set, is what csdfirbmc shapes prints of the diagram: the
 	// page shows by each input what the values of its type look like.
 	Shapes json.RawMessage
 	// Prose are the clauses of other versions of the diagram, written for
@@ -83,7 +83,7 @@ type Page struct {
 }
 
 // Python is what the page's Python reads to suggest values: Pyodide from
-// URL (the directory holding pyodide.js), the checker it asks csdfbmc next
+// URL (the directory holding pyodide.js), the checker it asks csdfirbmc next
 // with, and the files the checker names (Files, by the paths the checker
 // writes, relative ones read from the directory csdfreplweb ran in).
 type Python struct {
@@ -117,7 +117,7 @@ func (g *GoGlue) config() *goConfig {
 }
 
 // WorkDir is the directory of the page's Python that the checker's
-// relative paths are read from, and LibDir the one holding csdfbmc's
+// relative paths are read from, and LibDir the one holding csdfirbmc's
 // package.
 const (
 	WorkDir = "/work"
@@ -125,7 +125,7 @@ const (
 )
 
 // pythonConfig is Python as the page's script reads it: Files by their
-// absolute paths in the page's Python, csdfbmc's package among them.
+// absolute paths in the page's Python, csdfirbmc's package among them.
 type pythonConfig struct {
 	URL     string            `json:"url"`
 	Checker bmc.Checker       `json:"checker"`

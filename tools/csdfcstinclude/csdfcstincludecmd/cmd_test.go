@@ -1,4 +1,4 @@
-package csdfincludecmd
+package csdfcstincludecmd
 
 import (
 	"os"
@@ -60,6 +60,12 @@ func TestNewMainFunc(t *testing.T) {
 			args:       []string{"-base", "../../../examples/promote"},
 			stdin:      syntaxTreeOf(t, "elsewhere/G.puml", global),
 			wantStdout: `"path":"../../../examples/promote/local/MEMBER.puml"`,
+		},
+		"an empty -base is refused, not taken for the default": {
+			args:       []string{"-base", ""},
+			stdin:      syntaxTreeOf(t, "", global),
+			wantExit:   1,
+			wantStderr: "no base directory",
 		},
 		"a tree with no !include is printed as it is": {
 			stdin:      syntaxTreeOf(t, "", "@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n"),

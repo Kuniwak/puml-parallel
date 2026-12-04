@@ -617,7 +617,7 @@ class Diagram:
     @classmethod
     def from_json(cls, d: dict) -> "Diagram":
         if not isinstance(d, dict) or d.get("version") != VERSION:
-            raise ValueError(f"the diagram JSON is version {d.get('version') if isinstance(d, dict) else None!r}, but csdfbmc reads "
+            raise ValueError(f"the diagram JSON is version {d.get('version') if isinstance(d, dict) else None!r}, but csdfirbmc reads "
                              f"version {VERSION}; write it with csdfpromote -format json of this release")
         _fields(d, "the diagram", ("version", "name", "states", "labels", "vars", "channels", "init", "init_post", "init_line", "edges", "ends", "assumes", "families"),
                 ("language",))

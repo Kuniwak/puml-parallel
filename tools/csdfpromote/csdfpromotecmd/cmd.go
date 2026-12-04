@@ -33,7 +33,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // mainFormula expands the promotion with csdf/core and prints it, its
 // clauses read and written as composing says.
 func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
-	tree, err := coreio.ReadTreeJSON(opts.Bytes)
+	tree, err := coreio.ReadDiagram(opts.Path, opts.Bytes, opts.Base)
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 	}

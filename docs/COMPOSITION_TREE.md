@@ -5,7 +5,7 @@ needed to reduce every component's Composable State Diagram (see [SYNTAX.md](./S
 to the single diagram that is checked for stable-failures refinement against a
 top-level specification.
 
-`csdfcomp` reads a composition tree and prints the composed diagram as PlantUML.
+`csdfcompplantuml` reads a composition tree and prints the composed diagram as PlantUML.
 
 ```json
 {
@@ -38,7 +38,7 @@ A file path to an existing state diagram in the [CSDF](./SYNTAX.md) format. Both
 `.puml` text files and `.png` images written by PlantUML are accepted, as
 everywhere else in this repository. A relative path is resolved against the
 directory of the tree file (against the current directory when the tree is read
-from standard input), which `csdfcomp -base` overrides. The path must not be empty.
+from standard input), which `csdfcompplantuml -base` overrides. The path must not be empty.
 
 ```json
 {

@@ -1,6 +1,6 @@
-"""csdfbmc's commands run in this interpreter rather than as a process, for
+"""csdfirbmc's commands run in this interpreter rather than as a process, for
 a host that starts no process: a web page running Python in WebAssembly
-(csdfreplweb -checks). run(["next", ...]) is what "csdfbmc next ..." exits
+(csdfreplweb -checks). run(["next", ...]) is what "csdfirbmc next ..." exits
 with and prints on its standard output and standard error, over the
 inputs a Sessions keeps open.
 
@@ -66,7 +66,7 @@ def run(args: list[str], sessions: Sessions) -> list:
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
         if not args or args[0] not in COMMANDS:
-            print(f"csdfbmc in-process runs only {', '.join(COMMANDS)}, not {args[:1]!r}", file=err)
+            print(f"csdfirbmc in-process runs only {', '.join(COMMANDS)}, not {args[:1]!r}", file=err)
             code = 2
         else:
             from csdfbmc.next import main

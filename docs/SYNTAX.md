@@ -167,11 +167,11 @@ variable's `varType`, a channel declaration, a `<<promote>>` title or an
 Every state variable has a type, declared on its line after `;`, and one
 type in the whole diagram: two lines declaring one variable of two types
 are refused, as is a line declaring none. A type is a name the environment
-gives the values of (`TYPES` in a csdfbmc checks module), `any`, or a map
+gives the values of (`TYPES` in a csdfirbmc checks module), `any`, or a map
 type `K ⇸ V` (or `K ->> V`), a partial map from `K` to `V`, which nests to
 the right (`K ⇸ L ⇸ V` is `K ⇸ (L ⇸ V)`). `any` says nothing of the
 variable's values: a prover quantifies over it without a type guard, and
-csdfbmc refuses to enumerate it, so it works only where a clause gives the
+csdfirbmc refuses to enumerate it, so it works only where a clause gives the
 value (`$n' == 0`). docs/CLAUSE_DESIGN.md gives the meaning.
 
 The types of an event's fields are declared per channel, in a floating
@@ -205,7 +205,7 @@ A `guard` or a `post` is a *clause*: a conjunction of conjuncts joined by
 ` ∧ ` (U+2227 with one space on each side; from the major release, the
 construct `and`, below), each an atom, text with holes,
 written in whatever language its reader takes (natural language, or a formal
-language a `csdfbmc` glue reads). A construct the tools read, such as an
+language a `csdfirbmc` glue reads). A construct the tools read, such as an
 equality or an ∃, is an atom a glue spells as its marker
 ([NO_BUILTIN_SYNTAX.md](./NO_BUILTIN_SYNTAX.md)): the diagram records that
 glue's language by `' CSDF-LANGUAGE NAME VERSION`. Its syntax
@@ -407,7 +407,7 @@ global diagram, every variable of any mode), and the
   name of an enclosing ∃, which it would shadow. A binder taking one
   is refused, so no name is read as two things. A tool's binder is held to
   none of this: its name is only a hint, chosen apart when printed.
-  csdfbmc enumerates the bound variable over the values `TYPES` gives `T`,
+  csdfirbmc enumerates the bound variable over the values `TYPES` gives `T`,
   and refuses `T = any`, which has none to enumerate.
 - A clause that reads an entry a map does not have, `m[x]` with `x` not in
   the domain of `m`, is false.
@@ -592,7 +592,7 @@ The Syntax Tree as JSON
 `csdfparse` prints the concrete syntax tree of a diagram, plain or global
 (`csdf.Parse`, `csdf.SyntaxTree`), as one JSON object. It says what is
 written and nothing of what it means: no directive is expanded, no
-`!include` resolved (`csdfinclude` resolves them, and prints such a tree
+`!include` resolved (`csdfcstinclude` resolves them, and prints such a tree
 again), and no clause turned into a formula. Every element of
 the source is kept in the order written; whitespace is not. Each node has a
 `line` and a `col`, 1-based, the column counted in Unicode code points,
@@ -607,7 +607,7 @@ is the list of elements. Each element has a `kind`:
 | `kind`       | Fields                                   | Source                                                                                                  |
 |:-------------|:-----------------------------------------|:--------------------------------------------------------------------------------------------------------|
 | `comment`    | `text`, `block`                          | `' text`, or `/' text '/` when `block` is true.                                                         |
-| `pragma`     | `name`, `arg`, `tree`                    | `!name arg`, such as `!include local/A.puml` (`arg` is the path as written) or `!define PROMOTED`. `tree` is left out until `csdfinclude` resolves the `!include`: then it is the syntax tree of the file named, an object of this same shape whose `path` is the file read. |
+| `pragma`     | `name`, `arg`, `tree`                    | `!name arg`, such as `!include local/A.puml` (`arg` is the path as written) or `!define PROMOTED`. `tree` is left out until `csdfcstinclude` resolves the `!include`: then it is the syntax tree of the file named, an object of this same shape whose `path` is the file read. |
 | `ignore`     | `lines`                                  | A CSDF-IGNORE region: the lines between its markers, as written.                                        |
 | `observe`    | `name`, `view`, `states`                 | A CSDF-OBSERVE line: a view of `states` when `view` is true, else a state variable.                      |
 | `representations` | `names`                             | A CSDF-REPRESENTATIONS line: the representations the diagram declares, in order. |

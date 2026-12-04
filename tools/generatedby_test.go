@@ -31,9 +31,9 @@ func TestGeneratedBy(t *testing.T) {
 		},
 		{
 			name:    "argument containing a single quote",
-			command: "csdfcomp",
+			command: "csdfcompplantuml",
 			args:    []string{"-base", "it's here", "-"},
-			want:    `auto-generated-by: csdfcomp -base 'it'\''s here' -`,
+			want:    `auto-generated-by: csdfcompplantuml -base 'it'\''s here' -`,
 		},
 	}
 

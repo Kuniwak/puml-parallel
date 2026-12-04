@@ -393,8 +393,8 @@ class Sample(tuple):
 def sample(values: Iterable, beyond: Iterable) -> Sample:
     """The values of a type of TYPES given as a sample of the type, and
     beyond, values of the type that are not in the sample, at least one: at
-    a state with no way out, csdfbmc tries them (README, Bounded model
-    checking). They must be values of the type; csdfbmc cannot tell."""
+    a state with no way out, csdfirbmc tries them (README, Bounded model
+    checking). They must be values of the type; csdfirbmc cannot tell."""
     values, beyond = tuple(values), tuple(beyond)
     if not beyond:
         raise ValueError("sample(values, beyond) needs at least one value beyond the sample")

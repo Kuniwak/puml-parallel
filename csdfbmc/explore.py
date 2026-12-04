@@ -286,7 +286,7 @@ def _assemble(name: tuple, shape: tuple, ranging: dict, bound: dict, so_far: boo
 
 @dataclass
 class EdgeStats:
-    """What the walk took at one edge (csdfbmc --stats).
+    """What the walk took at one edge (csdfirbmc --stats).
 
     tried: the values of its fields in the full product the walk ranges
     over, enumerated or not. pruned: those of them dropped without being

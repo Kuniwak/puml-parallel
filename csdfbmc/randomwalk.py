@@ -1,4 +1,4 @@
-"""Random walks over the states of a diagram (csdfbmc --random-walk).
+"""Random walks over the states of a diagram (csdfirbmc --random-walk).
 
 A walk starts at a start state and takes, at each state, one of the
 transitions the walk would take (Explorer.ample) at random, each as likely

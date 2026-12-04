@@ -1,4 +1,4 @@
-package csdfincludecmd
+package csdfcstincludecmd
 
 import (
 	"errors"
@@ -6,14 +6,15 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
 	// Base is the directory the relative paths of !include lines are
-	// resolved against, "" for the default, csdf.BaseDirOfTree.
-	Base  string
+	// resolved against.
+	Base  coreio.Base
 	Bytes []byte
 }
 
@@ -22,11 +23,11 @@ func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
 
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
-		flags := flag.NewFlagSet("csdfinclude", flag.ContinueOnError)
+		flags := flag.NewFlagSet("csdfcstinclude", flag.ContinueOnError)
 		flags.SetOutput(inout.Stderr)
 		flags.Usage = func() {
 			w := flags.Output()
-			fmt.Fprintf(w, `Usage: csdfinclude [options] [tree.json]
+			fmt.Fprintf(w, `Usage: csdfcstinclude [options] [tree.json]
 
 Resolves the !include lines of the concrete syntax tree csdfparse prints
 (JSON), and prints the tree again. Each !include keeps the path as written
@@ -47,9 +48,8 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude
-  $ csdfparse path/to/GLOBAL.puml | csdfinclude | csdfpromote -format json
-  $ csdfparse < path/to/GLOBAL.puml | csdfinclude -base path/to
+  $ csdfparse path/to/GLOBAL.puml | csdfcstinclude
+  $ csdfparse < path/to/GLOBAL.puml | csdfcstinclude -base path/to
 `)
 		}
 
@@ -61,12 +61,12 @@ Examples:
 			if errors.Is(err, flag.ErrHelp) {
 				return &Options{Common: tools.CommonOptionsHelp}, nil
 			}
-			return nil, fmt.Errorf("csdfincludecmd.NewParseOptionsFunc: parse failed: %w", err)
+			return nil, fmt.Errorf("csdfcstincludecmd.NewParseOptionsFunc: parse failed: %w", err)
 		}
 
 		commonOpts, err := tools.ValidateCommonOptions(&commonRawOpts)
 		if err != nil {
-			return nil, fmt.Errorf("csdfincludecmd.NewParseOptionsFunc: validate common options failed: %w", err)
+			return nil, fmt.Errorf("csdfcstincludecmd.NewParseOptionsFunc: validate common options failed: %w", err)
 		}
 		if commonOpts.Version {
 			return &Options{Common: tools.CommonOptionsVersion}, nil
@@ -74,8 +74,8 @@ Examples:
 
 		_, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {
-			return nil, fmt.Errorf("csdfincludecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
+			return nil, fmt.Errorf("csdfcstincludecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Base: *base, Bytes: bs}, nil
+		return &Options{Common: commonOpts, Base: tools.BaseOption(flags, *base), Bytes: bs}, nil
 	}
 }

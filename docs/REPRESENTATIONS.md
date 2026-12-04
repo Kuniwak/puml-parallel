@@ -192,7 +192,7 @@ clauses use. A definition a tool reads is given to the tool beside the
 diagram, as it was before representations: a module given to a glue, as
 the Python atoms of `examples/bmc/printer_retry_formal.puml` call
 `waste`, which the module `examples/bmc/printer_retry_formal_checks.py`,
-given to `csdfbmc` by `--evaluator-module`, defines; or a theory a prover
+given to `csdfirbmc` by `--evaluator-module`, defines; or a theory a prover
 reads. The representations of a diagram share all of it but their clauses
 and their directives of one representation.
 

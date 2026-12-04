@@ -1,4 +1,4 @@
-"""csdfbmc --checkpoint and --resume: a walk written out as it goes, and
+"""csdfirbmc --checkpoint and --resume: a walk written out as it goes, and
 taken up again where it was."""
 import json
 import os

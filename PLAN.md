@@ -46,7 +46,7 @@ CSDF は状態と状態変数、`event ; guard ; post` のエッジで LTS を�
 
 - 列挙形（有限 ID での直積展開）と `csdfrename`。記号形との相互検算に使うが、まず記号形を出す。
 - 大局図から局所図への射影（`csdfproject`）。局所図が正本なので不要。
-- `csdfcomp` の composition tree への `PROMOTE` ノード追加。宣言は状態変数を参照するので、状態変数を持たない tree には載せない。
+- `csdfcompplantuml` の composition tree への `PROMOTE` ノード追加。宣言は状態変数を参照するので、状態変数を持たない tree には載せない。
 - 一般の階層状態。複合状態は `<<promote>>` ブロックとしてだけ受け付ける。
 
 ## 2. 宣言の綴り方（大局図）

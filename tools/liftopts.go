@@ -31,7 +31,7 @@ refused with exit 2.
 // the interpreter of -evaluator-module.
 func DeclareLiftOptions(flags *flag.FlagSet, g *csdfbmc.GlueCommand) {
 	flags.StringVar(&g.Evaluator, "evaluator", "", "the command line of a glue of the evaluator protocol providing rendering, which lifts the markers of a diagram recording its language")
-	flags.StringVar(&g.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, as csdfbmc --evaluator-module names it, such as \"csdfbmc.python_glue\"")
+	flags.StringVar(&g.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, as csdfirbmc --evaluator-module names it, such as \"csdfbmc.python_glue\"")
 }
 
 // DeclarePythonOption declares -python on flags, the interpreter a glue

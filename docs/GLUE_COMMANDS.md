@@ -15,12 +15,12 @@ in one of several ways, and some ways are of one language only:
 
 - `-evaluator CMD`, the command line of any glue of the evaluator protocol;
 - `-evaluator-module MODULE` with `-python`, a glue written in Python, run
-  from the sources the tool carries, or loaded in-process by csdfbmc;
+  from the sources the tool carries, or loaded in-process by csdfirbmc;
 - `-evaluator-go`, the Go glue's marker table in-process
   (csdf/bmc/gomarkers), and the in-process lift of every diagram recording
   `CSDF-LANGUAGE go` with no option at all;
 - `-prover CMD` and `-prover-module MODULE` with `-python`, a proof glue;
-- `csdfbmc go`, which compiles the atoms of a diagram with Go definitions
+- `csdfirbmc go`, which compiles the atoms of a diagram with Go definitions
   and a Go checks module into an executable walking in-process
   (docs/GO_GLUE.md);
 - csdfreplweb's `-go-defs`, `-go-module` and `-go-cache`, the Go glue built
@@ -48,7 +48,7 @@ Decision
 A tool names a glue in exactly two ways:
 
 - `-evaluator CMD`: a glue a tool renders and lifts the constructs
-  through, evaluates atoms through, and asks the checks of; csdfbmc spells
+  through, evaluates atoms through, and asks the checks of; csdfirbmc spells
   it `--evaluator CMD`;
 - `-prover CMD`: a proof glue an obligation tool asks for its prelude and
   definitions (`prelude`, `define`).
@@ -70,7 +70,7 @@ No tool takes `-prose-evaluator`, `-prose-evaluator-module`,
 `-go-defs`, `-go-module`, `-go-cache` or `-pyodide`, and no tool lifts a
 diagram in-process by its recorded language: a diagram recording
 `CSDF-LANGUAGE go` is lifted through the `-evaluator` of language `go`
-as one recording any other language. csdfbmc has no subcommand `go`. A
+as one recording any other language. csdfirbmc has no subcommand `go`. A
 tool knows no language by name; it knows the protocol.
 
 ```console
@@ -101,7 +101,7 @@ the bundled ones are:
 
 ```console
 $ csdfparallel -evaluator 'csdfglue-python defs.py' a.puml b.puml
-$ csdfbmc printer.json checks.json --evaluator 'csdfglue-go defs.go'
+$ csdfirbmc printer.json checks.json --evaluator 'csdfglue-go defs.go'
 $ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle Defs.thy' a.puml
 $ csdfpromote -evaluator csdfglue-ja local.puml global.puml
 ```
@@ -111,7 +111,7 @@ reads, never an option of a tool:
 
 | Variable | Read by | Meaning |
 |---|---|---|
-| `CSDF_PYTHON` | the glues written in Python, and csdfbmc's launcher | the interpreter, a path or a name on the PATH; default `python3` |
+| `CSDF_PYTHON` | the glues written in Python, and csdfirbmc's launcher | the interpreter, a path or a name on the PATH; default `python3` |
 | `CSDF_GO` | csdfglue-go | the go command; default the `go` on the PATH |
 | `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it; default the user cache directory |
 | `CSDF_PYODIDE` | csdfglue-python | the URL its web form loads Pyodide from; also its option `--pyodide URL` |
@@ -199,9 +199,9 @@ written in.
 
 The checks module is split in two.
 
-The **checks data** is one JSON file, of no language, that csdfbmc and
+The **checks data** is one JSON file, of no language, that csdfirbmc and
 the obligation tools (csdflivelockfree, csdfrefinement, obligationirc)
-take: csdfbmc as its second argument, where it takes the checks module
+take: csdfirbmc as its second argument, where it takes the checks module
 now, the others and the REPL family by `-checks FILE`:
 
 ```
@@ -325,8 +325,8 @@ The glue writes source only; the user builds it with the language's own
 tools, outside puml-parallel, and runs it. The model is read by a driver,
 a native package of the language that explores a model given through a
 fixed interface (the guard, the post, `decide`, `apply`, the ghosts, the
-invariants and the inputs of a transition) and prints csdfbmc's JSON
-report, taking csdfbmc's options of the exploration. A state costs no
+invariants and the inputs of a transition) and prints csdfirbmc's JSON
+report, taking csdfirbmc's options of the exploration. A state costs no
 request, and no tool knows the language.
 
 csdfiremit sends the request to the glue of the diagram's language and
@@ -410,7 +410,7 @@ the tutorial and the examples give each removed spelling its replacement:
 | `-evaluator-module "csdfbmc.nl_glue ja"` | `-evaluator csdfglue-ja` |
 | `-prose-evaluator LANG=CMD`, `-prose-evaluator-module LANG=MODULE` | another `-evaluator CMD`, its glue's language LANG |
 | `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'csdfglue-isabelle defs.thy'`, the definitions moved into the theory text |
-| `csdfbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
+| `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
 | a checks module `checks.py` | `checks.json` and the functions it names in the DEFS |
 | `CSDFBMC_PYTHON`, `CSDFBMC_GO`, `CSDFBMC_CACHE` | `CSDF_PYTHON`, `CSDF_GO`, `CSDF_CACHE` |
 | csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'csdfglue-go DEFS.go...'` |
@@ -431,15 +431,15 @@ increments each a failing test first and one commit:
    time of a composition and a lift (csdfparallel, csdfhide, csdfpromote,
    csdflint over the examples) is measured in-process (`-evaluator-go`)
    and through a separate glue process speaking the protocol, and so is
-   csdfbmc's walk with `--evaluator-module` against `--evaluator`, and
-   `csdfbmc go` against csdfbmc with a Go glue process. The numbers are
+   csdfirbmc's walk with `--evaluator-module` against `--evaluator`, and
+   `csdfirbmc go` against csdfirbmc with a Go glue process. The numbers are
    recorded in the pull request; a slowdown the maintainer does not
    accept stops step 8 and step 9 until a remedy is decided.
 3. csdfglue-python, csdfglue-ja and csdfglue-en as commands, with DEFS
    executed into the namespace of the atoms and the refusal of DEFS.
 4. csdfglue-isabelle and csdfglue-lean: `prelude`, `define` of the call
    of a function, and the skeleton's names moved under `csdf_`.
-5. The checks data: its reader in csdfbmc and in the Go tools, the
+5. The checks data: its reader in csdfirbmc and in the Go tools, the
    `checks` request carrying it, and the checks modules of the examples
    split into data and DEFS.
 6. csdfglue-go: rendering, evaluation and checks over the protocol, its
@@ -455,7 +455,7 @@ increments each a failing test first and one commit:
    `-prose-evaluator`, `-prose-evaluator-module`, `-evaluator-go`,
    `-evaluator-module`, `-prover-module`, `-python`, csdfreplweb's
    `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
-   in-process lift of `go` removed; `csdfbmc go` removed.
+   in-process lift of `go` removed; `csdfirbmc go` removed.
 9. csdfglue-http, the bridge.
 10. The examples, the tutorial and the README migrated, with the notes of
     Migration, and `csdflint -rewrite` run over the diagrams where their

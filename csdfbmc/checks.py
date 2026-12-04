@@ -7,10 +7,10 @@ them, csdfbmc.values.sample) and, when wanted, ENVIRONMENT (declares the
 atoms that are functions of the environment, and gives them; see
 csdfbmc.environment), GHOSTS and INVARIANTS. The diagram declares the
 type of each variable and field (docs/SYNTAX.md); TYPES gives the values
-of the types it names. An earlier csdfbmc read DOMAINS and TYPEOF; a
+of the types it names. An earlier csdfirbmc read DOMAINS and TYPEOF; a
 module defining either is refused. The clauses themselves are read through a glue of
 the evaluator protocol (csdfbmc.protocol), so a module defining CLAUSES, which an
-earlier csdfbmc read, is refused: write the clauses in the glue's language
+earlier csdfirbmc read, is refused: write the clauses in the glue's language
 instead.
 
 A ghost is a value the diagram does not keep - a running total, a count -

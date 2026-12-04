@@ -23,7 +23,7 @@ import (
 // binding it, `@exists(x : T) (@eq(v', x))` over the declared type T of v,
 // which names v' and so silences the rule; the suggestion binds a name
 // apart from those the edge reads (core.Diagram.BindersApart). An atom
-// naming v' silences it too, but an atom is an environment function csdfbmc
+// naming v' silences it too, but an atom is an environment function csdfirbmc
 // refuses to leave undecided, so it is never suggested. The start edge is checked as every other edge, against the
 // variables of the start state. Findings are HINTs.
 type PostLeavesVariableFreeRule struct{}

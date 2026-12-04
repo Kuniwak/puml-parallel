@@ -699,7 +699,7 @@ a --> b : stop ; $n = 0
 		t.Fatalf("runREPL() error = %v; stderr = %q", err, spy.Stderr.String())
 	}
 	out := spy.Stdout.String()
-	for _, want := range []string{"Suggested by csdfbmc", "[#0] [2]", "n = 2", "[#0] [1]", "no suggestion #9", "n = 1"} {
+	for _, want := range []string{"Suggested by csdfirbmc", "[#0] [2]", "n = 2", "[#0] [1]", "no suggestion #9", "n = 1"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout does not contain %q:\n%s", want, out)
 		}

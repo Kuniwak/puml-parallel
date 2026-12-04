@@ -207,7 +207,7 @@ func TestWriteStaticPageCarriesTheCheckerAndWhatItReads(t *testing.T) {
 	}
 	next, _ := csdfbmc.Sources.ReadFile("next.py")
 	if got.Files["/lib/csdfbmc/next.py"] != string(next) {
-		t.Error("the page does not carry csdfbmc's package")
+		t.Error("the page does not carry csdfirbmc's package")
 	}
 }
 

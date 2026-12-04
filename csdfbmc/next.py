@@ -28,9 +28,9 @@ def explorer_of(a: argparse.Namespace) -> Iterator[Explorer]:
 
 
 def main(argv=None, explorers: Callable[[argparse.Namespace], AbstractContextManager[Explorer]] = explorer_of) -> int:
-    """What "csdfbmc next argv" exits with; explorers gives the Explorer
+    """What "csdfirbmc next argv" exits with; explorers gives the Explorer
     the parsed arguments name."""
-    ap = argparse.ArgumentParser(prog="csdfbmc next", description=__doc__.split("\n\n")[1])
+    ap = argparse.ArgumentParser(prog="csdfirbmc next", description=__doc__.split("\n\n")[1])
     add_inputs(ap)
     ap.add_argument("--initial", action="store_true", help="the values of the start state")
     ap.add_argument("--state", metavar="JSON", help="the current state, as a runtime state")
@@ -43,7 +43,7 @@ def main(argv=None, explorers: Callable[[argparse.Namespace], AbstractContextMan
         with explorers(a) as explorer:
             candidates = _candidates(explorer, a)
     except (*LOADING_ERRORS, IndexError, TypeError) as e:
-        print(f"csdfbmc next: {loading_message(e)}", file=sys.stderr)
+        print(f"csdfirbmc next: {loading_message(e)}", file=sys.stderr)
         return 2
     json.dump({"candidates": candidates}, sys.stdout, ensure_ascii=False)
     print()

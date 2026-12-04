@@ -15,14 +15,14 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// candidate is one of what csdfbmc next prints: the values of the fields
+// candidate is one of what csdfirbmc next prints: the values of the fields
 // and of the variables after the step.
 type candidate struct {
 	Params map[string]any `json:"params"`
 	Values []any          `json:"values"`
 }
 
-// answer is what csdfbmc next answers: its exit status and, on 0, the
+// answer is what csdfirbmc next answers: its exit status and, on 0, the
 // candidates, each as its canonical text (clause.CanonicalJSONValue, as
 // csdfrepl compares a value with them), sorted, since neither the order
 // of the candidates nor of the keys of an object is specified.
@@ -82,9 +82,9 @@ func runtimeState(t *testing.T, sid string, names []string, values []any) string
 	return string(data)
 }
 
-// nextQueries are the arguments of csdfbmc next the agreement test asks
+// nextQueries are the arguments of csdfirbmc next the agreement test asks
 // with, by name: --initial, the bad inputs and, breadth first from the
-// start state, every outgoing edge of each state the candidates csdfbmc
+// start state, every outgoing edge of each state the candidates csdfirbmc
 // next gives lead to, until limit questions.
 func nextQueries(t *testing.T, m *explore.Model, csdfbmcNext func(...string) *exec.Cmd, limit int) map[string][]string {
 	t.Helper()

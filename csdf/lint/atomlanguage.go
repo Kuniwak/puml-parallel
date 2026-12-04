@@ -26,7 +26,7 @@ type AtomLint func(atom clause.AtomWire, role Role) (string, error)
 // given: a glue answers without values, so nothing is evaluated and no state
 // is walked. Which atoms are environment functions is not written in the
 // diagram (docs/CLAUSE_DESIGN.md), so every atom is asked; a diagram for
-// csdfbmc is written in the glue's language alone. Each distinct atom is
+// csdfirbmc is written in the glue's language alone. Each distinct atom is
 // asked once per role. Findings are ERRORs. A glue that fails says nothing
 // of the atoms: its error goes to Fail, not into a finding, and nothing more
 // is asked of it.

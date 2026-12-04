@@ -260,7 +260,7 @@ func (m *Value) Without(key *Value) *Value {
 }
 
 // InOrder are the entries of the map m in the order it was built: each key
-// in the place it was first given, a key set anew last, as csdfbmc's
+// in the place it was first given, a key set anew last, as csdfirbmc's
 // FrozenMap keeps them. The order is no part of the value (Equal).
 func (m *Value) InOrder() iter.Seq2[*Value, *Value] {
 	must(m, "InOrder", KindMap)
@@ -376,7 +376,7 @@ func (v *Value) Elems() iter.Seq[*Value] {
 }
 
 // Members are the elements of a tuple, in order, or of a set, in the
-// order it was built: each in the place it was first given, as csdfbmc's
+// order it was built: each in the place it was first given, as csdfirbmc's
 // FrozenSet keeps them. The order is no part of the value (Equal).
 func (v *Value) Members() iter.Seq[*Value] {
 	must(v, "Members", KindTuple, KindSet)

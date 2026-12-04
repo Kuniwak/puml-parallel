@@ -1,7 +1,7 @@
 // Package checkerhost suggests values through the checker running in the
-// page (csdfreplweb -checks, or the Go glue): the engine asks csdfbmc next,
+// page (csdfreplweb -checks, or the Go glue): the engine asks csdfirbmc next,
 // run in Python (csdfbmc.inprocess) or in the Go glue compiled to
-// WebAssembly (gocheck.Host), as a terminal REPL asks the csdfbmc process
+// WebAssembly (gocheck.Host), as a terminal REPL asks the csdfirbmc process
 // (bmc.RunCsdfbmc).
 package checkerhost
 
@@ -16,7 +16,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
-// Result is what a command of csdfbmc run in the host exits with and
+// Result is what a command of csdfirbmc run in the host exits with and
 // prints.
 type Result struct {
 	Code   int    `json:"code"`
@@ -25,7 +25,7 @@ type Result struct {
 }
 
 // Host is the Python interpreter of the page: it keeps files where the
-// commands it runs read them, and runs csdfbmc's commands
+// commands it runs read them, and runs csdfirbmc's commands
 // (csdfbmc.inprocess.run); an error says it could not run them at all.
 type Host interface {
 	WriteFile(path string, data []byte) error
@@ -91,7 +91,7 @@ func Store(host Host) bmc.Store {
 	}
 }
 
-// Runner runs csdfbmc in the host, failing with what it said on its
+// Runner runs csdfirbmc in the host, failing with what it said on its
 // standard error when it exits other than 0.
 func Runner(host Host) bmc.Runner {
 	return func(args []string) ([]byte, error) {
@@ -102,7 +102,7 @@ func Runner(host Host) bmc.Runner {
 		if r.Code != 0 {
 			msg := strings.TrimSpace(r.Stderr)
 			if msg == "" {
-				msg = fmt.Sprintf("csdfbmc exited %d", r.Code)
+				msg = fmt.Sprintf("csdfirbmc exited %d", r.Code)
 			}
 			return nil, fmt.Errorf("checkerhost.Runner: %s", msg)
 		}

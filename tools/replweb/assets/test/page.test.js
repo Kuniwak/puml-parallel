@@ -469,7 +469,7 @@ const admitting = (refused) => (edge) => (refused(edge) ? [] : [{ params: {}, va
 for (const [name, [file, svg], args, start, next] of [
   ["every transition", MANY, PYTHON, MANY_START, []],
   ["some transitions", MANY, PYTHON, MANY_START, admitting((edge) => edge % 2 === 0)],
-  ["one of two transitions sharing a link", RECEIPTS, ["-renderer", "csdfsvg", ...PYTHON], RECEIPTS_START, admitting((edge) => edge === 0)],
+  ["one of two transitions sharing a link", RECEIPTS, ["-renderer", "csdflayoutsvg", ...PYTHON], RECEIPTS_START, admitting((edge) => edge === 0)],
 ]) {
   test("refusing " + name + " unmarks the links on the drawing a full drawing would, without drawing it all again", async () => {
     // Setup

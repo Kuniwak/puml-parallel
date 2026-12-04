@@ -1,6 +1,6 @@
-// Package gocheck is csdfbmc's CLI over a walk whose side is compiled in
-// (docs/GO_GLUE.md, The executable): it reads csdfbmc's arguments, walks
-// with csdf/bmc/explore and reports what it found as csdfbmc does, in
+// Package gocheck is csdfirbmc's CLI over a walk whose side is compiled in
+// (docs/GO_GLUE.md, The executable): it reads csdfirbmc's arguments, walks
+// with csdf/bmc/explore and reports what it found as csdfirbmc does, in
 // text or in JSON.
 package gocheck
 
@@ -17,7 +17,7 @@ import (
 
 // Report is how a result is reported: the names of the ghosts in order,
 // the bound on the states, whether every finding is listed instead of
-// one per shape, and the reductions the walk took, by csdfbmc's names
+// one per shape, and the reductions the walk took, by csdfirbmc's names
 // ("cone", "por") in its order.
 type Report struct {
 	Ghosts     []string
@@ -26,7 +26,7 @@ type Report struct {
 	Reductions []string
 }
 
-// WriteText writes r as csdfbmc prints it (csdfbmc/__main__.py, report):
+// WriteText writes r as csdfirbmc prints it (csdfbmc/__main__.py, report):
 // the states, the reductions and the variables the cone of influence left
 // out, then the findings, one per shape with a count, or each when
 // rep.All, then what each edge took, when the walk counted it.
@@ -35,7 +35,7 @@ func WriteText(w io.Writer, r *explore.Result, rep Report) {
 	writeStats(w, r.Stats)
 }
 
-// writeStats writes what each edge took as csdfbmc --stats prints it
+// writeStats writes what each edge took as csdfirbmc --stats prints it
 // (csdfbmc/__main__.py, print_stats); nothing when stats is nil.
 func writeStats(w io.Writer, stats []explore.EdgeStats) {
 	if stats == nil {
@@ -52,7 +52,7 @@ func writeStats(w io.Writer, stats []explore.EdgeStats) {
 	}
 }
 
-// prunedByText is what each kind of pruning step dropped, as csdfbmc
+// prunedByText is what each kind of pruning step dropped, as csdfirbmc
 // --stats prints it after the count pruned: " (kind n, …)" in the order of
 // the kinds, nothing when none dropped any.
 func prunedByText(by map[string]int) string {
@@ -140,7 +140,7 @@ type group struct {
 	example                  explore.Finding
 }
 
-// groups are the findings of r folded by shape, as csdfbmc's
+// groups are the findings of r folded by shape, as csdfirbmc's
 // Result.groups folds them: deadlocks and the states the bound was reached
 // at by control state and the event that led there, broken invariants by
 // invariant and control state; in the order the first of each was met.
@@ -191,7 +191,7 @@ func traceText(trace []string) string {
 	return "[" + strings.Join(parts, ", ") + "]"
 }
 
-// describe is the state of f as csdfbmc's Result.describe writes it: its
+// describe is the state of f as csdfirbmc's Result.describe writes it: its
 // control state, its values as JSON would carry them, and its ghosts.
 func describe(f explore.Finding, rep Report) string {
 	text := f.State + " " + value.PythonList(f.Values)
@@ -205,7 +205,7 @@ func describe(f explore.Finding, rep Report) string {
 	return text
 }
 
-// WriteJSON writes r as csdfbmc --json prints what it says of the
+// WriteJSON writes r as csdfirbmc --json prints what it says of the
 // findings the walk makes: the states, whether the bound truncated them,
 // the bound, the deadlocks, the states the bound was reached at, the
 // broken invariants, each with its state and trace, the variables the

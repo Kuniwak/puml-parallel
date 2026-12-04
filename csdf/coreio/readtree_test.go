@@ -68,3 +68,23 @@ func TestReadTreeJSONRefusesATreeDeclaringRepresentations(t *testing.T) {
 		t.Errorf("got %v, want a refusal naming csdfswitch -representation", err)
 	}
 }
+
+func TestLooksLikeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
+	cases := map[string]struct {
+		raw  string
+		want bool
+	}{
+		"JSON":                       {raw: `{"kind":"csdf-syntax-tree"}`, want: true},
+		"JSON after whitespace":      {raw: " \n\t{}", want: true},
+		"JSON after a UTF-8 BOM":     {raw: "\xef\xbb\xbf{}", want: true},
+		"PlantUML after a UTF-8 BOM": {raw: "\xef\xbb\xbf@startuml\n@enduml\n", want: false},
+		"PNG":                        {raw: "\x89PNG\r\n\x1a\n", want: false},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			if got := LooksLikeJSON([]byte(c.raw)); got != c.want {
+				t.Errorf("LooksLikeJSON(%q) = %v, want %v", c.raw, got, c.want)
+			}
+		})
+	}
+}

@@ -1,4 +1,4 @@
-"""csdfbmc: bounded model checking of a Composable State Diagram over finite domains.
+"""csdfirbmc: bounded model checking of a Composable State Diagram over finite domains.
 
 The Go tools own the structure: csdfpromote -format json prints the diagram
 as JSON, plain or expanded, its clauses as formulas. This

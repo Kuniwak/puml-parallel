@@ -1,4 +1,4 @@
-package csdfcompcmd
+package csdfcompplantumlcmd
 
 import (
 	"reflect"

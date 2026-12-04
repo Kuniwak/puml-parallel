@@ -278,7 +278,7 @@ func (c *Client) request(request any, answer any) error {
 	return nil
 }
 
-// SplitCommand reads a command line into words as csdfbmc reads
+// SplitCommand reads a command line into words as csdfirbmc reads
 // --evaluator (Python's shlex.split): words apart by blanks, single quotes
 // keeping everything, double quotes keeping all but a backslash before " or
 // \, and a backslash outside quotes keeping the next character.

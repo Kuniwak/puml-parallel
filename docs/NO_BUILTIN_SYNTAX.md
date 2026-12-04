@@ -5,17 +5,17 @@ Status: decided (2026-12-02, revised 2026-12-04: Clause structure, Holes,
 Posts, Controller posts, Display). This is a design record. Step 3 is
 implemented: the parser refuses the `@` constructs, naming `csdflint
 -rewrite`, which alone reads the grammar of step 2 (csdf.ParseStep2) and
-writes them as markers, every `\@` as `@`; the composing tools, csdfcomp
+writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
 among them, require a glue; and every tool that reads a construct lifts
 markers as Tools says. The 2026-12-04 revision applies from the major
 release of Migration step 5; of its Implementation order, items 1, 2 and
 3 are implemented. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
-csdfbmc/python_markers.py) and its marker package, and csdfbmc reading
+csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
 markers into the tree the builtins give; the Go glue's markers (version 1,
 csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
-the Go walk, csdfbmc go and the compiled checker reading markers into the
+the Go walk, csdfirbmc go and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
 version 2, reading version 1, csdfbmc/nl_glue.py), their templates in the construct table
@@ -30,7 +30,7 @@ names. Not yet:
   a composing tool asks its table, the package csdf/bmc/gomarkers,
   in-process;
 - the sample test of a glue's evaluation of a marker (Soundness);
-- csdfbmc and the Go walk reading the constructs that have no builtin (`apply`,
+- csdfirbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
 - the 2026-12-04 revision from item 4 of the Implementation order, below;
@@ -76,9 +76,9 @@ in, so the global diagram's clauses are of the language the global diagram
 records.
 
 `-evaluator-go` names the Go glue's rendering only: the composing tools take
-it, since they need the static table alone. csdflint and csdfbmc take no
+it, since they need the static table alone. csdflint and csdfirbmc take no
 `-evaluator-go`: csdflint's rule asks `lint` of a glue of the protocol, and
-csdfbmc walks atoms of Go through `csdfbmc go`, which compiles them.
+csdfirbmc walks atoms of Go through `csdfirbmc go`, which compiles them.
 From the major release, a tool names a glue only by `-evaluator CMD` and
 `-prover CMD`, and lifts no language in-process (docs/GLUE_COMMANDS.md).
 
@@ -545,7 +545,7 @@ read has no node for it. An author states it by an opaque atom instead
 checker to read:
 
 - a clause is the list of its conjuncts, the top-level `and` that `lift`
-  returns, one entry per conjunct, so csdfbmc prunes per conjunct at the
+  returns, one entry per conjunct, so csdfirbmc prunes per conjunct at the
   same resolution; a natural-language clause holding no bracket is one
   entry;
 - every construct (`subst` as its wrapped atom and its list of bindings,
@@ -612,7 +612,7 @@ holes as its reads, nothing determined.
 
 ### Tools
 
-- **csdfparallel, csdfhide, csdfpromote, csdfcomp** require a glue providing
+- **csdfparallel, csdfhide, csdfpromote, csdfcompplantuml** require a glue providing
   `rendering`, given on the command line, and refuse to start without one
   with exit 2, naming the service. They render what they generate (the
   join of next-state terms, the ∃ of hiding, the map constructs and the
@@ -622,20 +622,20 @@ holes as its reads, nothing determined.
   construct the glue does not read back as written, such as an ∃ of hiding
   around an atom of another language, is refused with exit 2, as the
   rewrite mode refuses it, saying to give the glue of the atoms' language.
-- **csdfbmc and the Go walk** lift every atom when they read a model and
+- **csdfirbmc and the Go walk** lift every atom when they read a model and
   evaluate the tree as today.
 - **csdflint** reads the structure and the names without a glue. The
   checks that read a construct (a literal compared by `eq` with a type
   excluding it, a view named by `at`, …) need a glue providing
   `rendering`, of a programming or a natural language; without one they
   are skipped and csdflint says so.
-- **csdfparse, csdfsvg, csdflayout, csdfsort, csdfslice, csdfinclude,
+- **csdfparse, csdflayoutsvg, csdflayout, csdfsort, csdfslice, csdfcstinclude,
   csdfevents, csdfswitch** read and print atoms as text, never a
   construct, and take no glue.
 - **csdfdecorate** prints the clauses as written, and lifts the markers
   only to read which variables an edge keeps.
 - **Every other tool that reads a construct** lifts the markers of the
-  diagrams it reads before it reads them: csdfcomp, csdfimpl, csdflint,
+  diagrams it reads before it reads them: csdfcompplantuml, csdfimpl, csdflint,
   csdflivelockfree, csdfrefinement, csdfrepl, csdfreplcmd and csdfrepld,
   csdfreplweb, csdftracechk and csdftranstable. A diagram recording the language `go`
   is lifted by the Go glue's table in-process (csdf/bmc/gomarkers); one
@@ -657,15 +657,15 @@ holes as its reads, nothing determined.
 - **From the major release (Migration step 5)**, every tool that reads a
   clause's structure (csdflint and its rules, csdfdecorate, csdfrepl,
   csdfreplweb, csdftutor, csdftranstable, csdftracechk, csdfimpl,
-  csdfcomp, csdfslice), the provers' front ends (csdflivelockfree,
-  csdfrefinement, obligationirc) and csdfbmc require a glue by the same
+  csdfcompplantuml, csdfslice), the provers' front ends (csdflivelockfree,
+  csdfrefinement, obligationirc) and csdfirbmc require a glue by the same
   options as the composing tools, and refuse to start without one with
   exit 2. A marker is lifted only when it is exactly a template's
-  rendering. csdfparse, csdfinclude, csdfsort, csdfsvg, csdflayout,
+  rendering. csdfparse, csdfcstinclude, csdfsort, csdflayoutsvg, csdflayout,
   csdfswitch, csdfevents and csdfhelp read and print atoms as text, or no
   clause at all, never a construct, and take no glue: csdfparse writes the
-  concrete syntax tree, csdfinclude and csdfsort move whole clauses,
-  csdfsvg and csdflayout draw them as text, csdfswitch picks a
+  concrete syntax tree, csdfcstinclude and csdfsort move whole clauses,
+  csdflayoutsvg and csdflayout draw them as text, csdfswitch picks a
   representation's clauses by position, csdfevents reads events only, and
   csdfhelp reads no diagram.
 - **csdfpromote `-template`** glosses the constructs of the tree it builds
@@ -711,7 +711,7 @@ of its holes, and the tools say so wherever a post is read or shown:
 - docs/SYNTAX.md, the README and the release notes state the rule where a
   post is defined.
 
-An `any` over a type csdfbmc or the Go walk cannot enumerate (`int`, an
+An `any` over a type csdfirbmc or the Go walk cannot enumerate (`int`, an
 `on_demand_record`, …) is refused by them with exit 2, naming the edge;
 they never approximate it by a sample.
 
@@ -854,7 +854,7 @@ the behaviour it prepares:
 1. Done: the clause tree's top-level conjunct list is filled alike by
    the ` ∧ ` split and by a lifted top-level `and` (csdf/rendering
    `conjuncts.of`, csdfbmc/lifting.py `_Conjuncts.of`), and the Q1 and Q6
-   analyses, csdfbmc's per-conjunct pruning, the Go walk and the compiled
+   analyses, csdfirbmc's per-conjunct pruning, the Go walk and the compiled
    checker, the proof skeletons (csdf/obligationir), csdflint's rules,
    csdfdecorate and csdfrepl read that list. Remaining: csdfreplweb's page
    splits the printed clause on ` ∧ ` (tools/replweb/assets/clauses.js),
@@ -906,7 +906,7 @@ the behaviour it prepares:
     conjuncts, an `exists` whose body is an `and` and an atom, shows as two
     rows, written in a glue's own spelling; the brackets' glyphs in
     csdfdecorate; an unreadable post shown as such.
-11. The `any` construct in every glue and in the tree; csdfbmc and the Go
+11. The `any` construct in every glue and in the tree; csdfirbmc and the Go
     walk refusing it over a type they cannot enumerate.
 12. `csdflint -rewrite` writing `and`, `index`, `field` and `any`
     (Migration step 4).
@@ -921,9 +921,9 @@ the behaviour it prepares:
 14. The parser refusing ` ∧ ` and `${term}` (Migration step 5).
 15. A glue required (Migration step 5), one tool per increment, each a
     failing test that the tool started without a glue exits 2: each tool
-    of item 8, then csdfbmc and the provers' front ends; the split of a
+    of item 8, then csdfirbmc and the provers' front ends; the split of a
     conjunction of no marker in a diagram recording no language, brought
-    to every tool at once, csdfbmc and the Go walk included, each lifting
+    to every tool at once, csdfirbmc and the Go walk included, each lifting
     every clause through the given glue, with
     TestRunFindsWhatCsdfbmcFindsWithTheReductions keeping the two in
     agreement, and the check that a glue reads a written clause back

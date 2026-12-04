@@ -173,11 +173,7 @@ func LoadExpanded(path string, lift Lift) (*core.Diagram, error) {
 
 // ReadExpanded is LoadExpanded of source, read from path.
 func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
-	tree, err := csdf.Parse(path, source)
-	if err != nil {
-		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
-	}
-	resolved, err := ResolveFileIncludes(tree, csdf.BaseDirOfTree(tree))
+	resolved, err := ReadDiagram(path, []byte(source), BaseOfTree())
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
@@ -186,6 +182,65 @@ func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
 	return d, nil
+}
+
+// Base says the directory the relative paths of the !include lines of a
+// syntax tree are resolved against: the directory of the tree
+// (BaseOfTree) or a given one (BaseDir). The zero Base says none.
+type Base struct {
+	Kind BaseKind
+	// Dir is the directory given, for BaseKindDir.
+	Dir string
+}
+
+// BaseKind is the kind of a Base.
+type BaseKind int
+
+const (
+	// BaseKindTree is the directory of the tree, csdf.BaseDirOfTree.
+	BaseKindTree BaseKind = iota + 1
+	// BaseKindDir is the directory Base.Dir.
+	BaseKindDir
+)
+
+// BaseOfTree is the Base of the directory of the tree, csdf.BaseDirOfTree.
+func BaseOfTree() Base { return Base{Kind: BaseKindTree} }
+
+// BaseDir is the Base of dir, whatever the tree.
+func BaseDir(dir string) Base { return Base{Kind: BaseKindDir, Dir: dir} }
+
+// Of is the directory b says for tree, "" when it says none.
+func (b Base) Of(tree *csdf.SyntaxTree) string {
+	switch b.Kind {
+	case BaseKindTree:
+		return csdf.BaseDirOfTree(tree)
+	case BaseKindDir:
+		return b.Dir
+	}
+	return ""
+}
+
+// ReadDiagram is the syntax tree of the diagram raw, a .puml text or a
+// .png, read from path ("" for standard input), its !include lines
+// resolved (ResolveFileIncludes) against the directory base says for it.
+// JSON, such as the syntax tree csdfparse prints, is refused.
+func ReadDiagram(path string, raw []byte, base Base) (*csdf.SyntaxTree, error) {
+	if LooksLikeJSON(raw) {
+		return nil, errors.New("coreio.ReadDiagram: want the diagram (PlantUML or PNG), not JSON")
+	}
+	src, err := pngsrc.Extract(raw)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadDiagram: reading PlantUML source: %w", err)
+	}
+	tree, err := csdf.Parse(path, src)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadDiagram: %w", err)
+	}
+	resolved, err := ResolveFileIncludes(tree, base.Of(tree))
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadDiagram: %w", err)
+	}
+	return resolved, nil
 }
 
 // ExpandTree is the diagram tree says, as the tools evaluate it: Lower's
@@ -233,13 +288,10 @@ func Expand(prom core.Promotion) (*core.Diagram, []core.Warning, error) {
 // UTF-8 byte order mark if any; other input, such as PlantUML, is refused,
 // naming csdfparse.
 func ReadTreeJSON(raw []byte) (*csdf.SyntaxTree, error) {
-	raw = bytes.TrimPrefix(raw, utf8BOM)
-	// After whitespace, if any, JSON opens with "{", which no PlantUML
-	// source or PNG does.
-	if !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) {
+	if !LooksLikeJSON(raw) {
 		return nil, errors.New("coreio.ReadTreeJSON: want the syntax tree csdfparse prints (JSON), not PlantUML; run csdfparse on the diagram first")
 	}
-	tree, err := csdf.UnmarshalSyntaxTree(raw)
+	tree, err := csdf.UnmarshalSyntaxTree(bytes.TrimPrefix(raw, utf8BOM))
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadTreeJSON: %w", err)
 	}
@@ -249,11 +301,21 @@ func ReadTreeJSON(raw []byte) (*csdf.SyntaxTree, error) {
 	return tree, nil
 }
 
+// LooksLikeJSON tells whether raw is JSON, such as the syntax tree
+// csdfparse prints, rather than a diagram: after a UTF-8 byte order mark
+// and whitespace, if any, JSON opens with "{", which no PlantUML source or
+// PNG does.
+func LooksLikeJSON(raw []byte) bool {
+	return bytes.HasPrefix(bytes.TrimSpace(bytes.TrimPrefix(raw, utf8BOM)), []byte("{"))
+}
+
 // utf8BOM is the byte order mark an editor may write before UTF-8 text.
 var utf8BOM = []byte("\xef\xbb\xbf")
 
 // UnresolvedInclude is the refusal of the !include of path left unresolved
-// in a syntax tree, which csdfinclude resolves.
+// in a syntax tree given to ReadPromotionTree: every reader of a diagram
+// resolves its !include lines first (ResolveIncludes), so only a program
+// passing a tree it did not resolve meets it.
 func UnresolvedInclude(path string) error {
-	return fmt.Errorf("!include %s is unresolved in the syntax tree; resolve it by csdfinclude (csdfparse x.puml | csdfinclude | csdfpromote)", path)
+	return fmt.Errorf("!include %s is unresolved in the syntax tree; resolve it first (coreio.ResolveIncludes)", path)
 }

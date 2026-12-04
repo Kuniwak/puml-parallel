@@ -1,4 +1,4 @@
-package csdfcompcmd
+package csdfcompplantumlcmd
 
 import (
 	"errors"
@@ -28,11 +28,11 @@ func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
 
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
-		flags := flag.NewFlagSet("csdfcomp", flag.ContinueOnError)
+		flags := flag.NewFlagSet("csdfcompplantuml", flag.ContinueOnError)
 		flags.SetOutput(inout.Stderr)
 		flags.Usage = func() {
 			w := flags.Output()
-			fmt.Fprintf(w, `Usage: csdfcomp [options] [tree.json]
+			fmt.Fprintf(w, `Usage: csdfcompplantuml [options] [tree.json]
 
 Composes the Composable State Diagrams referred to by a composition tree,
 following CSP interface parallel and hiding semantics, and prints the result
@@ -55,8 +55,8 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfcomp -evaluator-go path/to/tree.json
-  $ csdfcomp -evaluator-go -base path/to < path/to/tree.json
+  $ csdfcompplantuml -evaluator-go path/to/tree.json
+  $ csdfcompplantuml -evaluator-go -base path/to < path/to/tree.json
 `)
 		}
 
@@ -70,12 +70,12 @@ Examples:
 			if errors.Is(err, flag.ErrHelp) {
 				return &Options{Common: tools.CommonOptionsHelp}, nil
 			}
-			return nil, fmt.Errorf("csdfcompcmd.NewParseOptionsFunc: parse failed: %w", err)
+			return nil, fmt.Errorf("csdfcompplantumlcmd.NewParseOptionsFunc: parse failed: %w", err)
 		}
 
 		commonOpts, err := tools.ValidateCommonOptions(&commonRawOpts)
 		if err != nil {
-			return nil, fmt.Errorf("csdfcompcmd.NewParseOptionsFunc: validate common options failed: %w", err)
+			return nil, fmt.Errorf("csdfcompplantumlcmd.NewParseOptionsFunc: validate common options failed: %w", err)
 		}
 		if commonOpts.Version {
 			return &Options{Common: tools.CommonOptionsVersion}, nil
@@ -83,12 +83,12 @@ Examples:
 
 		treePath, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {
-			return nil, fmt.Errorf("csdfcompcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
+			return nil, fmt.Errorf("csdfcompplantumlcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 
 		glue, err := tools.ValidateGlueOptions(&glueRaw)
 		if err != nil {
-			return nil, fmt.Errorf("csdfcompcmd.NewParseOptionsFunc: %w", err)
+			return nil, fmt.Errorf("csdfcompplantumlcmd.NewParseOptionsFunc: %w", err)
 		}
 
 		baseDir := *baseFlag

@@ -17,7 +17,7 @@ import (
 // reader refuses another.
 const DiagramJSONVersion = 3
 
-// DiagramDoc is a diagram in JSON, for a program such as csdfbmc: its
+// DiagramDoc is a diagram in JSON, for a program such as csdfirbmc: its
 // states in order, the labels of those labelled apart from their IDs, and
 // the variables of every state with their types (an empty list for one
 // with none); the channels it declares, each with the types of its fields;
@@ -219,7 +219,7 @@ type FormulaDoc struct {
 // Holes the argument each hole reads and Args the terms the arguments stand
 // for (clause.Wire). These are the atom. Text, Primed and Function are a view
 // derived from them for a program that hands atoms to a glue, such as
-// csdfbmc: the text as the glue receives it and which arguments are values
+// csdfirbmc: the text as the glue receives it and which arguments are values
 // after the step (clause.AtomWire), and the name of the environment
 // function the atom denotes (clause.FunctionOf). A reader of the JSON in Go
 // ignores them.

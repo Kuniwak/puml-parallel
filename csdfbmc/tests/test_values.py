@@ -316,7 +316,7 @@ class KindTest(unittest.TestCase):
 
 
 class PickleTest(unittest.TestCase):
-    """A state crosses to a worker process (csdfbmc --jobs) and back as it was."""
+    """A state crosses to a worker process (csdfirbmc --jobs) and back as it was."""
 
     def test_a_state_is_the_same_state_after_a_round_trip(self):
         tests = {

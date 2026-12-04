@@ -78,7 +78,7 @@ func TestNewParseOptionsFunc(t *testing.T) {
 }
 
 func TestNewParseOptionsFuncTakesTheRenderer(t *testing.T) {
-	for args, want := range map[string]string{"": RendererPlantUML, "plantuml": RendererPlantUML, "csdfsvg": RendererCSDF} {
+	for args, want := range map[string]string{"": RendererPlantUML, "plantuml": RendererPlantUML, "csdflayoutsvg": RendererCSDF} {
 		t.Run(args, func(t *testing.T) {
 			argv := []string{"d.puml"}
 			if args != "" {

@@ -12,7 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
-// DefaultMaxStates is csdfbmc's bound on the states a walk adds.
+// DefaultMaxStates is csdfirbmc's bound on the states a walk adds.
 const DefaultMaxStates = 100_000
 
 // Options are how a walk goes: MaxStates, positive, bounds the states it
@@ -156,7 +156,7 @@ type Violation struct {
 }
 
 // Run walks the states of m reachable from its start states, breadth first,
-// in the order csdfbmc walks them: the edges out of a state in the
+// in the order csdfirbmc walks them: the edges out of a state in the
 // diagram's order, the values of the fields each receives in the order of
 // the product of their types, the first field outermost. side is asked
 // about the atoms and the checks module, which gave checks. A diagram whose types hold a
@@ -622,7 +622,7 @@ func (w *walk) ghostsAfter(event string, before map[string]*value.Value, ghosts 
 }
 
 // label is the event of e as taken: each field, in the event's order,
-// with the value received or sent, as csdfbmc writes it.
+// with the value received or sent, as csdfirbmc writes it.
 func (w *walk) label(e *edge, before map[string]*value.Value) string {
 	if len(e.fields) == 0 {
 		return e.channel

@@ -2,14 +2,15 @@ package csdfhelpcmd
 
 import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfbmc/csdfbmccmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcomp/csdfcompcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdecorate/csdfdecoratecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfevents/csdfeventscmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfinclude/csdfincludecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmc/csdfirbmccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayout/csdflayoutcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayoutsvg/csdflayoutsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflivelockfree/csdflivelockfreecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparallel/csdfparallelcmd"
@@ -22,7 +23,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfslice/csdfslicecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfsort/csdfsortcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfsvg/csdfsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfswitch/csdfswitchcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
@@ -44,9 +44,9 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(csdfparsecmd.NewParseOptionsFunc(), csdfparsecmd.NewMainFunc()),
 		},
 		{
-			Name:    "csdfinclude",
+			Name:    "csdfcstinclude",
 			Summary: "Resolves the !include lines of the syntax tree csdfparse prints, putting the tree of each file included in its !include.",
-			Run:     tools.NewCommandFunc(csdfincludecmd.NewParseOptionsFunc(), csdfincludecmd.NewMainFunc()),
+			Run:     tools.NewCommandFunc(csdfcstincludecmd.NewParseOptionsFunc(), csdfcstincludecmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfevents",
@@ -65,13 +65,13 @@ func Registry() []toolsdoc.Entry {
 		},
 		{
 			Name:    "csdfpromote",
-			Summary: "Expands the promotion directives of a Composable State Diagram, read as its syntax tree with the !include lines resolved, into plain PlantUML or the JSON csdfbmc reads.",
+			Summary: "Expands the promotion directives of a Composable State Diagram, its !include lines resolved, into plain PlantUML or the JSON csdfirbmc reads.",
 			Run:     tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()),
 		},
 		{
-			Name:    "csdfcomp",
+			Name:    "csdfcompplantuml",
 			Summary: "Composes the Composable State Diagrams referred to by a composition tree.",
-			Run:     tools.NewCommandFunc(csdfcompcmd.NewParseOptionsFunc(), csdfcompcmd.NewMainFunc()),
+			Run:     tools.NewCommandFunc(csdfcompplantumlcmd.NewParseOptionsFunc(), csdfcompplantumlcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfimpl",
@@ -99,9 +99,9 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(csdflayoutcmd.NewParseOptionsFunc(), csdflayoutcmd.NewMainFunc()),
 		},
 		{
-			Name:    "csdfsvg",
+			Name:    "csdflayoutsvg",
 			Summary: "(beta) Writes the drawing csdflayout lays out as SVG.",
-			Run:     tools.NewCommandFunc(csdfsvgcmd.NewParseOptionsFunc(), csdfsvgcmd.NewMainFunc()),
+			Run:     tools.NewCommandFunc(csdflayoutsvgcmd.NewParseOptionsFunc(), csdflayoutsvgcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfslice",
@@ -139,9 +139,9 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(obligationirccmd.NewParseOptionsFunc(), obligationirccmd.NewMainFunc()),
 		},
 		{
-			Name:    "csdfbmc",
+			Name:    "csdfirbmc",
 			Summary: "Runs the bounded model checker over a diagram whose clauses a glue reads, within finite domains (Python, carried by the binary).",
-			Run:     tools.NewCommandFunc(csdfbmccmd.NewParseOptionsFunc(), csdfbmccmd.NewMainFunc()),
+			Run:     tools.NewCommandFunc(csdfirbmccmd.NewParseOptionsFunc(), csdfirbmccmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfrepl",

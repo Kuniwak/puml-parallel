@@ -10,7 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 )
 
-// Query is what a REPL asks at a value prompt (csdfbmc next): with
+// Query is what a REPL asks at a value prompt (csdfirbmc next): with
 // Initial, the values of the start state; else the values after the
 // Edge-th outgoing edge of the state State whose variables hold Values,
 // JSON as value.WriteJSON writes them, in declaration order. Env gives the

@@ -11,7 +11,7 @@ Context
 -------
 
 The tools check a diagram against itself or against another diagram
-(`csdftracechk`, `csdfrefinement`, `csdfbmc`). An implementation written
+(`csdftracechk`, `csdfrefinement`, `csdfirbmc`). An implementation written
 from a diagram is tested by hand, against cases the author picks, with
 nothing to say whether the implementation's behaviour is one the diagram
 allows.
@@ -152,7 +152,7 @@ an unreadable input, a set that cannot be made finite, or an adapter
 breaking the protocol. Inconclusive offers do not set the exit status;
 their count is printed to standard error. `csdfrefinement` emits
 obligations, so its exit status never encodes a verdict; `csdfe2e`
-observes the verdict itself, so it is with `csdfbmc`, whose 1 means
+observes the verdict itself, so it is with `csdfirbmc`, whose 1 means
 something was found. An inconclusive offer finds nothing, as a `WARN` of
 `csdflint` leaves its status 0; the count and the TSV keep it from being
 silent.

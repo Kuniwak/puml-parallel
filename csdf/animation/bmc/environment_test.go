@@ -22,7 +22,7 @@ const guarded = "@startuml\nstate \"S\" as s0\ns0 : n ; n\n[*] --> s0 : @eq(n', 
 
 const declared = "TYPES = {\"n\": [0, 1, 2, 3], \"x\": [0, 1, 2, 3]}\nENVIRONMENT = {\"$_0 が 正\": None}\n"
 
-// checker runs the checker of this checkout as the csdfbmc command would,
+// checker runs the checker of this checkout as the csdfirbmc command would,
 // so that a test sees what the Python says and not a copy of it.
 type checker struct {
 	python, root, checks string
@@ -45,12 +45,12 @@ func newChecker(t *testing.T) checker {
 	return checker{python: python, root: root, checks: checks}
 }
 
-// run runs "csdfbmc next" from the checkout.
+// run runs "csdfirbmc next" from the checkout.
 func (c checker) run(t *testing.T) bmc.Runner {
 	t.Helper()
 	return func(args []string) ([]byte, error) {
 		if len(args) == 0 || args[0] != "next" {
-			t.Fatalf("csdfbmc %v, want next", args)
+			t.Fatalf("csdfirbmc %v, want next", args)
 		}
 		cmd := exec.Command(c.python, append([]string{"-s", "-B", "-m", "csdfbmc.next"}, args[1:]...)...)
 		cmd.Env = append(os.Environ(), "PYTHONPATH="+c.root)
@@ -64,7 +64,7 @@ func (c checker) run(t *testing.T) bmc.Runner {
 	}
 }
 
-// next asks csdfbmc next directly, with the given arguments after the inputs.
+// next asks csdfirbmc next directly, with the given arguments after the inputs.
 func (c checker) next(t *testing.T, diagram string, args ...string) []animation.Suggestion {
 	t.Helper()
 	full := append([]string{"-s", "-B", "-m", "csdfbmc.next", diagram, c.checks, "--evaluator-module", "csdfbmc.python_glue"}, args...)
@@ -72,7 +72,7 @@ func (c checker) next(t *testing.T, diagram string, args ...string) []animation.
 	cmd.Env = append(os.Environ(), "PYTHONPATH="+c.root)
 	out, err := cmd.Output()
 	if err != nil {
-		t.Fatalf("csdfbmc next %v: %v", args, err)
+		t.Fatalf("csdfirbmc next %v: %v", args, err)
 	}
 	var got struct {
 		Candidates []animation.Suggestion `json:"candidates"`
@@ -183,7 +183,7 @@ func TestSuggesterRefusesWhatCsdfbmcRefuses(t *testing.T) {
 }
 
 // parallel has two edges of one event between the same states, told apart
-// only by their posts; the index a session selects must be the one csdfbmc
+// only by their posts; the index a session selects must be the one csdfirbmc
 // next numbers the edge by.
 const parallel = "@startuml\nstate \"S\" as s0\ns0 : n ; n\n[*] --> s0 : $n' == 0\ns0 --> s0 : tick ; ; $n' == 1\ns0 --> s0 : tick ; ; $n' == 2\n@enduml\n"
 

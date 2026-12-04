@@ -39,13 +39,13 @@ func TestNewMainFuncGivenANaturalLanguageGlueRefusesANearMissOfAPhrase(t *testin
 		t.Skip("python3 is not on the PATH")
 	}
 	// Setup
-	source := resolvedTreeOfSource(t, "../../../examples/valid/skip.puml", `@startuml
+	source := `@startuml
 ' CSDF-LANGUAGE ja 2
 state "Idle" as idle
 idle : n ; Count
 [*] --> idle : {|$n' は 0に等しい|}
 @enduml
-`)
+`
 	spy := cli.SpyProcInout()
 	spy.Stdin = strings.NewReader(source)
 
@@ -72,8 +72,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 		t.Run(language, func(t *testing.T) {
 			// Setup
 			module := "csdfbmc.nl_glue " + language
-			source := resolvedTreeOf(t, opencloseOnlyConstructsPath)
-			builtins, err := rendering.Lifted([]byte(promoted(t, []string{"-evaluator-go", "-format", "json"}, resolvedTreeOfSource(t, opencloseOnlyConstructsPath, promoted(t, []string{"-evaluator-go"}, source)))), gomarkers.Glue{})
+			builtins, err := rendering.Lifted([]byte(promoted(t, []string{"-evaluator-go", "-format", "json", "-base", promoteDir}, promoted(t, []string{"-evaluator-go", opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -88,8 +87,8 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			}
 
 			// Execute
-			text := promoted(t, []string{"-evaluator-module", module}, source)
-			reread := promoted(t, []string{"-evaluator-module", module, "-format", "json"}, resolvedTreeOfSource(t, opencloseOnlyConstructsPath, text))
+			text := promoted(t, []string{"-evaluator-module", module, opencloseOnlyConstructsPath}, "")
+			reread := promoted(t, []string{"-evaluator-module", module, "-format", "json", "-base", promoteDir}, text)
 			lifted, err := rendering.Lifted([]byte(reread), g)
 
 			// Assert
@@ -133,11 +132,11 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesAClauseInItsSpelling(t *testi
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			source := "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : " + clause + "\n@enduml\n"
-			path := "../../../examples/valid/skip.puml"
+			glue := append(glue, "-base", "../../../examples/valid")
 
 			// Execute
-			once := promoted(t, glue, resolvedTreeOfSource(t, path, source))
-			twice := promoted(t, glue, resolvedTreeOfSource(t, path, once))
+			once := promoted(t, glue, source)
+			twice := promoted(t, glue, once)
 
 			// Assert
 			want := "[*] --> idle : " + clause + "\n"

@@ -29,17 +29,17 @@ independent maps, which says almost nothing.
 `csdfpromote` reads this syntax with clauses that are formulas
 (docs/CLAUSE_DESIGN.md), through `csdf/coreio`, and prints the expansion
 `csdf/core` gives, as PlantUML or, with `-format json`, as the diagram JSON
-`csdfbmc` reads. It reads the syntax tree `csdfparse` prints, its
-`!include` lines resolved by `csdfinclude`, which puts the tree of each
-local diagram in its `!include`; an `!include` left unresolved is refused.
+`csdfirbmc` reads. It reads the diagram and resolves its `!include` lines,
+each naming the local diagram of its block, relative to the diagram's
+directory (`-base` for standard input); JSON is refused.
 A diagram with no directive it prints as it is, its end edges included, so
-`csdfparse x.puml | csdfinclude | csdfpromote -format json` is the diagram
+`csdfpromote -format json x.puml` is the diagram
 JSON of any diagram. The diagram JSON of an expansion (version 3) writes
 the family of each map as well (`families`): its `key`, the ID parameter of
 the promote directive (`<map> : (<ID> : <Key>) ⇸ <Type>`), and its
 `key_type`, the `<Key>` the title declares, which is the domain of the map;
 its local states, its start state, which is absence, and the variables each
-local state holds with their declared types, so that csdfbmc gives an
+local state holds with their declared types, so that csdfirbmc gives an
 instance at a local state exactly that state's variables, and `--symmetry`
 knows a map keyed by the IDs of a symmetric type from its key type. The
 rule: a family's map is keyed by IDs iff the type of its IDs is symmetric.
@@ -267,7 +267,7 @@ always observed, since the map's domain is it. A local diagram with no
 of that state alone named after it, and every variable: `@at(m[k], S)`
 reads the view `S`.
 
-A `csdfbmc` glue sees an instance, in a map it is given whole, as the map
+A `csdfirbmc` glue sees an instance, in a map it is given whole, as the map
 of the variables its local diagram observes, and reads its views with
 `at(r, <view>, …)`, which holds when `r` is at one of the named views of
 its family; a name that is no view of its family is an error. `at` reads
@@ -334,7 +334,7 @@ Hand-written edges are left alone: they already say everything they were meant
 to.
 
 A constrain's guard is written like any other clause: in natural language,
-or in the language of a `csdfbmc` glue when the diagram is to be checked. A
+or in the language of a `csdfirbmc` glue when the diagram is to be checked. A
 `formal:` line under a constrain, which an earlier `csdfpromote` carried, is
 refused with that advice.
 
@@ -504,4 +504,4 @@ Info:
 
 Every other tool refuses a diagram that still holds directives: the core grammar
 has no rule for them, and the parse error says to expand it first
-(`csdfparse x.puml | csdfinclude | csdfpromote`).
+(`csdfpromote x.puml`).

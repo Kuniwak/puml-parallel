@@ -63,7 +63,7 @@ func (s *Service) WithCheckers(of CheckerSuggesters) *Service {
 // EnvironmentCheck refuses, before a replay walks, a path whose report's
 // environment (nil when the report has none) is not the one the daemon's
 // checker walks: the daemon's checker is fixed when it starts, and its
-// suggestions after the path would otherwise not be what csdfbmc saw there.
+// suggestions after the path would otherwise not be what csdfirbmc saw there.
 type EnvironmentCheck func(*animation.Environment) error
 
 // AnyEnvironment is the EnvironmentCheck of a daemon whose sessions suggest

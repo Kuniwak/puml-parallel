@@ -1,4 +1,4 @@
-package csdfcompcmd
+package csdfcompplantumlcmd
 
 import (
 	"strings"
@@ -64,7 +64,7 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 				t.Log(spy.Stderr.String())
 				t.Errorf("want 0, got %d", exitStatus)
 			}
-			want := "@startuml " + tools.GeneratedBy("csdfcomp", testCase.Args) + "\n" + composedBody
+			want := "@startuml " + tools.GeneratedBy("csdfcompplantuml", testCase.Args) + "\n" + composedBody
 			if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
 				t.Error(diff)
 			}

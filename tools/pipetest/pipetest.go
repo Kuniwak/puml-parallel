@@ -9,16 +9,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfinclude/csdfincludecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparallel/csdfparallelcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparse/csdfparsecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
 )
 
 // The tools a pipeline runs.
 var (
-	Parse    = tools.NewCommandFunc(csdfparsecmd.NewParseOptionsFunc(), csdfparsecmd.NewMainFunc())
-	Include  = tools.NewCommandFunc(csdfincludecmd.NewParseOptionsFunc(), csdfincludecmd.NewMainFunc())
 	Promote  = tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())
 	Parallel = tools.NewCommandFunc(csdfparallelcmd.NewParseOptionsFunc(), csdfparallelcmd.NewMainFunc())
 	Hide     = tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc())
@@ -36,12 +32,9 @@ func Pipe(t testing.TB, run cli.CommandFunc, args []string, stdin string) string
 	return spy.Stdout.String()
 }
 
-// ExpandedJSON is what csdfparse | csdfinclude | csdfpromote -format json
-// print of the diagram at path, or of source when path is "-", csdfpromote
-// given promoteArgs besides.
+// ExpandedJSON is what csdfpromote -format json prints of the diagram at
+// path, or of source when path is "-", given promoteArgs besides.
 func ExpandedJSON(t testing.TB, path, source string, promoteArgs ...string) string {
 	t.Helper()
-	tree := Pipe(t, Parse, []string{path}, source)
-	resolved := Pipe(t, Include, nil, tree)
-	return Pipe(t, Promote, append([]string{"-format", "json"}, promoteArgs...), resolved)
+	return Pipe(t, Promote, append(append([]string{"-format", "json"}, promoteArgs...), path), source)
 }

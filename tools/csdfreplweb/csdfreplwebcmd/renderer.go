@@ -11,10 +11,10 @@ import (
 )
 
 // The renderers -renderer names: PlantUML, which -puml-exec runs, and the
-// drawing csdflayout and csdfsvg make, which needs no PlantUML (beta).
+// drawing csdflayout and csdflayoutsvg make, which needs no PlantUML (beta).
 const (
 	RendererPlantUML = "plantuml"
-	RendererCSDF     = "csdfsvg"
+	RendererCSDF     = "csdflayoutsvg"
 )
 
 // Renderers are the names -renderer takes, the default first.
@@ -29,7 +29,7 @@ func ValidateRenderer(name string) error {
 }
 
 // RendererUsage is the usage of -renderer.
-const RendererUsage = "what draws the diagram: plantuml, the command -puml-exec gives, or csdfsvg, as csdflayout and csdfsvg draw it without PlantUML (beta)"
+const RendererUsage = "what draws the diagram: plantuml, the command -puml-exec gives, or csdflayoutsvg, as csdflayout and csdflayoutsvg draw it without PlantUML (beta)"
 
 // Choose is the RenderSVG the renderer name stands for, plantuml being the
 // one that runs PlantUML.
@@ -40,7 +40,7 @@ func Choose(name string, plantuml RenderSVG) RenderSVG {
 	return plantuml
 }
 
-// DrawCSDF is the RenderSVG that draws source as csdflayout and csdfsvg
+// DrawCSDF is the RenderSVG that draws source as csdflayout and csdflayoutsvg
 // do, each !include read relative to dir; it runs no command, so argv is
 // not read.
 func DrawCSDF(_ []string, dir string, source []byte) ([]byte, error) {

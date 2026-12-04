@@ -1,4 +1,4 @@
-"""The checks module of JOINED.json here, written as csdfbmc's tests of
+"""The checks module of JOINED.json here, written as csdfirbmc's tests of
 input functions write it (csdfbmc/tests/test_inputs.py): two input
 functions of one step, as two sides of a sync give them, joined on job."""
 

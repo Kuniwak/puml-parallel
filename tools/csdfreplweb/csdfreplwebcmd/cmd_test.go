@@ -78,10 +78,10 @@ func TestMainDrawsTheDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
 	}
 	out := spy.Stdout.String()
 	if !strings.Contains(out, `class=\"link\"`) && !strings.Contains(out, `class="link"`) {
-		t.Error("the page holds no drawing of csdfsvg")
+		t.Error("the page holds no drawing of csdflayoutsvg")
 	}
 	if !strings.Contains(out, `"start":"`) || !strings.Contains(out, `"families":{`) {
-		t.Error("the page does not highlight the drawing of csdfsvg")
+		t.Error("the page does not highlight the drawing of csdflayoutsvg")
 	}
 }
 

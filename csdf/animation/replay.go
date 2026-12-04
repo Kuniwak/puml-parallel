@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// Replay is a path through a diagram as csdfbmc records it under a finding:
+// Replay is a path through a diagram as csdfirbmc records it under a finding:
 // the values of the initial state and, per step, the edge taken and the
 // values of the state it leads to, each as the JSON array EnterValues reads.
 type Replay struct {
@@ -28,7 +28,7 @@ type ReplayStep struct {
 	Values json.RawMessage `json:"values"`
 }
 
-// Finding is one entry of csdfbmc's JSON output with its replay: Kind is the
+// Finding is one entry of csdfirbmc's JSON output with its replay: Kind is the
 // list it came from (deadlock, tau_cycle, violation, avoiding_cycle,
 // empty_post, unconstrained), Detail what that list says about it.
 type Finding struct {
@@ -69,7 +69,7 @@ func (s *Session) Replay(r Replay) error {
 	return nil
 }
 
-// checkNothingLeftOut refuses a replay holding a value csdfbmc --cone left
+// checkNothingLeftOut refuses a replay holding a value csdfirbmc --cone left
 // out, {"left_out": true}: no value of the variable stands for it, so the
 // session could not enter it.
 func (r Replay) checkNothingLeftOut() error {
@@ -90,8 +90,8 @@ func (r Replay) checkNothingLeftOut() error {
 			if i > 0 {
 				what = fmt.Sprintf("step %d (%s)", i, r.Steps[i-1].Event)
 			}
-			return fmt.Errorf("animation.Session.Replay: %s holds a value csdfbmc --cone left out, which a replay cannot enter; "+
-				"run csdfbmc without --cone to replay this finding", what)
+			return fmt.Errorf("animation.Session.Replay: %s holds a value csdfirbmc --cone left out, which a replay cannot enter; "+
+				"run csdfirbmc without --cone to replay this finding", what)
 		}
 	}
 	return nil
@@ -164,7 +164,7 @@ func (s *Session) matchStep(step ReplayStep) (int, error) {
 	}
 }
 
-// LoadReplays reads csdfbmc's JSON output and flattens its findings, in the
+// LoadReplays reads csdfirbmc's JSON output and flattens its findings, in the
 // order the output lists them: deadlocks, tau cycles, broken invariants,
 // avoiding cycles, empty posts, unconstrained posts; then the states where
 // the bound of a sample type was reached and the paths a person explored
@@ -190,7 +190,7 @@ func LoadReplays(bs []byte) ([]Finding, error) {
 		Paths          []entry `json:"paths"`
 	}
 	if err := json.Unmarshal(bs, &out); err != nil {
-		return nil, fmt.Errorf("animation.LoadReplays: not csdfbmc --json output: %w", err)
+		return nil, fmt.Errorf("animation.LoadReplays: not csdfirbmc --json output: %w", err)
 	}
 	var findings []Finding
 	add := func(kind string, entries []entry, detail func(entry) string) {
@@ -210,7 +210,7 @@ func LoadReplays(bs []byte) ([]Finding, error) {
 	return findings, nil
 }
 
-// Environment is what csdfbmc --json reports under "environment" to
+// Environment is what csdfirbmc --json reports under "environment" to
 // reproduce its run: the names of the functions given, by the checks module or by --env, and the values --env
 // gave. The checks module gives the rest again.
 type Environment struct {
@@ -218,9 +218,9 @@ type Environment struct {
 	Env   map[string]bool `json:"env"`
 }
 
-// LoadEnvironment reads the environment csdfbmc's JSON output reports, or
+// LoadEnvironment reads the environment csdfirbmc's JSON output reports, or
 // nil when the output has none. An environment that records no env (one that
-// a csdfbmc before 3.0.0 wrote, whose given mixes the checks module's
+// a csdfirbmc before 3.0.0 wrote, whose given mixes the checks module's
 // functions with --env's) is refused, for it does not say which values
 // --env gave; so is an env of a function given does not list.
 func LoadEnvironment(bs []byte) (*Environment, error) {
@@ -231,14 +231,14 @@ func LoadEnvironment(bs []byte) (*Environment, error) {
 		} `json:"environment"`
 	}
 	if err := json.Unmarshal(bs, &out); err != nil {
-		return nil, fmt.Errorf("animation.LoadEnvironment: not csdfbmc --json output: %w", err)
+		return nil, fmt.Errorf("animation.LoadEnvironment: not csdfirbmc --json output: %w", err)
 	}
 	e := out.Environment
 	if e == nil {
 		return nil, nil
 	}
 	if e.Env == nil {
-		return nil, errors.New("animation.LoadEnvironment: the report's environment records no env; make it again with this release's csdfbmc --json")
+		return nil, errors.New("animation.LoadEnvironment: the report's environment records no env; make it again with this release's csdfirbmc --json")
 	}
 	given := make(map[string]bool, len(e.Given))
 	for _, name := range e.Given {
@@ -252,7 +252,7 @@ func LoadEnvironment(bs []byte) (*Environment, error) {
 	return &Environment{Given: e.Given, Env: *e.Env}, nil
 }
 
-// LoadFinding reads csdfbmc's JSON output and returns its n-th finding, as
+// LoadFinding reads csdfirbmc's JSON output and returns its n-th finding, as
 // LoadReplays numbers them, and the environment it reports (nil when it
 // reports none).
 func LoadFinding(bs []byte, n int) (Finding, *Environment, error) {

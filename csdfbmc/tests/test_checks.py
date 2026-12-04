@@ -146,11 +146,11 @@ class LoadChecksTest(unittest.TestCase):
             ("an environment value neither a truth value nor a function", 'TYPES = {}\nENVIRONMENT = {"p": 1}\n', "'p'"),
             ("an environment name that is not text", 'TYPES = {}\nENVIRONMENT = {1: True}\n', "names a function by 1"),
             ("a module without types", "INVARIANTS = {}\n", "TYPES"),
-            ("the DOMAINS an earlier csdfbmc read, which would be ignored", 'DOMAINS = {"額": [1]}\n', "TYPES"),
-            ("the TYPEOF an earlier csdfbmc read, which the diagram's declarations replace", 'TYPES = {}\nTYPEOF = {"相手ID": "会員ID"}\n',
+            ("the DOMAINS an earlier csdfirbmc read, which would be ignored", 'DOMAINS = {"額": [1]}\n', "TYPES"),
+            ("the TYPEOF an earlier csdfirbmc read, which the diagram's declarations replace", 'TYPES = {}\nTYPEOF = {"相手ID": "会員ID"}\n',
              "TYPEOF is no longer read; declare the type of each variable on its state line"),
             ("a type named any, which constrains nothing", 'TYPES = {"any": [1]}\n', "TYPES declares 'any'"),
-            ("the CLAUSES an earlier csdfbmc read, which a glue reads now", "TYPES = {}\nCLAUSES = {}\n", "glue"),
+            ("the CLAUSES an earlier csdfirbmc read, which a glue reads now", "TYPES = {}\nCLAUSES = {}\n", "glue"),
             ("a SYMMETRIC that lists no names", 'TYPES = {}\nSYMMETRIC = "k"\n', "SYMMETRIC must list"),
         ]
         for name, source, message in cases:
