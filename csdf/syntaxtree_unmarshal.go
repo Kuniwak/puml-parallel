@@ -203,7 +203,7 @@ func (r *rawElement) element() (Element, error) {
 		for _, t := range texts {
 			segments = append(segments, TextSegmentSyntax{Text: t})
 		}
-		return &AssumeSyntax{Pos: r.Pos, Segments: segments}, nil
+		return &AssumeSyntax{Pos: r.Pos, Segments: segments, EndLine: r.EndLine}, nil
 	case "channel":
 		// The JSON keeps no text of a channel; it is written again from the
 		// name and the field types, not with the spacing of the source.
@@ -221,7 +221,7 @@ func (r *rawElement) element() (Element, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &SyncSyntax{Pos: r.Pos, Event: event, Targets: r.Targets, Segments: segments}, nil
+		return &SyncSyntax{Pos: r.Pos, Event: event, Targets: r.Targets, Segments: segments, EndLine: r.EndLine}, nil
 	case "constrain":
 		e, err := eventOf(r.Event)
 		if err != nil {
@@ -231,7 +231,7 @@ func (r *rawElement) element() (Element, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &ConstrainSyntax{Pos: r.Pos, Event: e, Segments: segments}, nil
+		return &ConstrainSyntax{Pos: r.Pos, Event: e, Segments: segments, EndLine: r.EndLine}, nil
 	case "text":
 		return &ProseSyntax{Pos: r.Pos, Text: r.Text}, nil
 	}

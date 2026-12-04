@@ -1255,6 +1255,7 @@ func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 		}
 		raw := strings.TrimSuffix(p.input[rawStart:p.pos], "\r")
+		endLine := p.line
 		p.expectNewlines()
 		switch {
 		case text == "":
@@ -1265,7 +1266,7 @@ func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 		if !opened {
 			directed, opened = opensDirective(text), true
 		}
-		line, err := noteLine(lineAt, text, raw, directed, p.step2)
+		line, err := noteLine(lineAt, endLine, text, raw, directed, p.step2)
 		if err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 		}
@@ -1296,8 +1297,9 @@ var (
 // noteLine reads text, a line of a note written at pos as raw, comments
 // and all: a directive when the note is directed, prose otherwise; its
 // guard is read in the grammar of step 2 when step2. The segments of a
-// directive are cut from raw, so that each is placed where it is written.
-func noteLine(pos Pos, text, raw string, directed, step2 bool) (Element, error) {
+// directive are cut from raw, so that each is placed where it is written;
+// the line ends on endLine, past where a block comment continues it.
+func noteLine(pos Pos, endLine int, text, raw string, directed, step2 bool) (Element, error) {
 	if !directed || !opensDirective(text) {
 		return &ProseSyntax{Pos: pos, Text: text}, nil
 	}
@@ -1306,22 +1308,25 @@ func noteLine(pos Pos, text, raw string, directed, step2 bool) (Element, error) 
 	pieces := splitSegments(pos, raw)
 	switch word {
 	case "assume":
-		return assumeSyntax(pos, pieces)
+		return assumeSyntax(pos, endLine, pieces)
 	case "channel":
+		if len(pieces) > 1 {
+			return nil, fmt.Errorf("unexpected '%s' in channel type at line %d, col %d", segmentSeparator, pieces[1].Line, pieces[1].Col)
+		}
 		if err := pieces[0].refuseSemicolonAfter(-1, "channel type"); err != nil {
 			return nil, err
 		}
 		return channelSyntax(pos, rest), nil
 	case "sync":
-		return syncSyntax(pos, pieces, step2)
+		return syncSyntax(pos, endLine, pieces, step2)
 	}
-	return constrainSyntax(pos, pieces, step2)
+	return constrainSyntax(pos, endLine, pieces, step2)
 }
 
 // assumeSyntax reads an assume, "assume <text>", a later segment "<text>"
 // each, written at pos as pieces.
-func assumeSyntax(pos Pos, pieces []segmentPiece) (*AssumeSyntax, error) {
-	a := &AssumeSyntax{Pos: pos}
+func assumeSyntax(pos Pos, endLine int, pieces []segmentPiece) (*AssumeSyntax, error) {
+	a := &AssumeSyntax{Pos: pos, EndLine: endLine}
 	for i, piece := range pieces {
 		// An assume holds no second clause, as a start edge holds no guard.
 		if err := piece.refuseSemicolonAfter(-1, "assume"); err != nil {
@@ -1352,14 +1357,14 @@ func channelSyntax(pos Pos, text string) *ChannelSyntax {
 
 // syncSyntax reads a sync directive, "sync <event> : <map>(<id>)[.<event>],
 // … [; guard]", a later segment "; guard" each, written at pos as pieces.
-func syncSyntax(pos Pos, pieces []segmentPiece, step2 bool) (*SyncSyntax, error) {
+func syncSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*SyncSyntax, error) {
 	head, _, _ := pieces[0].cutSemicolon()
 	text := strings.TrimSpace(head)
 	m := syncRe.FindStringSubmatch(text)
 	if m == nil {
 		return nil, fmt.Errorf("line %d: %q: expected \"sync <event> : <map>(<id>), … ; <guard>\"", pos.Line, text)
 	}
-	s := &SyncSyntax{Pos: pos, Event: m[1]}
+	s := &SyncSyntax{Pos: pos, Event: m[1], EndLine: endLine}
 	for _, t := range strings.Split(m[2], ",") {
 		tm := syncTargetRe.FindStringSubmatch(strings.TrimSpace(t))
 		if tm == nil {
@@ -1377,7 +1382,7 @@ func syncSyntax(pos Pos, pieces []segmentPiece, step2 bool) (*SyncSyntax, error)
 
 // constrainSyntax reads a constrain, "constrain <event> ; <guard>", a later
 // segment "; guard" each, written at pos as pieces.
-func constrainSyntax(pos Pos, pieces []segmentPiece, step2 bool) (*ConstrainSyntax, error) {
+func constrainSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*ConstrainSyntax, error) {
 	head, _, _ := pieces[0].cutSemicolon()
 	_, event, _ := strings.Cut(strings.TrimSpace(head), " ")
 	event = strings.TrimSpace(event)
@@ -1389,7 +1394,7 @@ func constrainSyntax(pos Pos, pieces []segmentPiece, step2 bool) (*ConstrainSynt
 	if err != nil {
 		return nil, fmt.Errorf("constrain %s: %w", event, err)
 	}
-	return &ConstrainSyntax{Pos: pos, Event: e, Segments: segments}, nil
+	return &ConstrainSyntax{Pos: pos, Event: e, Segments: segments, EndLine: endLine}, nil
 }
 
 // guardSegments is the segments of a directive written at pos as pieces,
@@ -1447,8 +1452,25 @@ type segmentPiece struct {
 func (s segmentPiece) Text() string { return stripBlockComments(s.Raw[s.skip:]) }
 
 // posOf is the position of the byte at offset in Raw.
-func (s segmentPiece) posOf(offset int) Pos {
-	return Pos{Line: s.Line, Col: s.Col + utf8.RuneCountInString(s.Raw[:offset])}
+func (s segmentPiece) posOf(offset int) Pos { return posAfter(s.Pos, s.Raw[:offset]) }
+
+// posAfter is the position text ends at, written from pos: a block comment
+// in it may hold line breaks.
+func posAfter(pos Pos, text string) Pos {
+	before, last, broken := cutLast(text, "\n")
+	if !broken {
+		return Pos{Line: pos.Line, Col: pos.Col + utf8.RuneCountInString(text)}
+	}
+	return Pos{Line: pos.Line + strings.Count(before, "\n") + 1, Col: 1 + utf8.RuneCountInString(last)}
+}
+
+// cutLast cuts s around the last sep in it.
+func cutLast(s, sep string) (before, after string, found bool) {
+	i := strings.LastIndex(s, sep)
+	if i < 0 {
+		return s, "", false
+	}
+	return s[:i], s[i+len(sep):], true
 }
 
 // clausePos is where the clause after the ";" at offset in Raw starts, as
@@ -1491,7 +1513,7 @@ func splitSegments(pos Pos, raw string) []segmentPiece {
 		if at < 0 {
 			end = len(raw)
 		}
-		piece := segmentPiece{Pos: Pos{Line: pos.Line, Col: pos.Col + utf8.RuneCountInString(raw[:start])}, Raw: raw[start:end]}
+		piece := segmentPiece{Pos: posAfter(pos, raw[:start]), Raw: raw[start:end]}
 		if start > 0 {
 			piece.skip = len(segmentSeparator)
 		}
