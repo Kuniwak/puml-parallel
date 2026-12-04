@@ -19,7 +19,8 @@ import (
 // OutsideInitPost, is the placeholder of the initial state when it is
 // outside, and empty otherwise. A slice means something else than the
 // diagram it was cut from - what is reachable changes - so it is for
-// reading only.
+// reading only. The families of a promoted diagram are not carried: a
+// slice is written as CSDF, which holds no family.
 type Sliced struct {
 	Diagram         *Diagram
 	Outside         []Placeholder
@@ -44,7 +45,7 @@ func Slice(d *Diagram, states []string, context int) (*Sliced, error) {
 		}
 	}
 	in := neighbourhood(d, states, context)
-	out := &Diagram{Name: d.Name, Types: d.Types, Assumes: d.Assumes}
+	out := &Diagram{Name: d.Name, Types: d.Types, Assumes: d.Assumes, Language: d.Language, PostModePredicate: d.PostModePredicate}
 	for _, s := range d.States {
 		if !in[s] {
 			continue
