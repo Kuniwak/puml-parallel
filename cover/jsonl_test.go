@@ -52,6 +52,14 @@ func TestReadRowsRefusal(t *testing.T) {
 			in:   `{"candidate":"a","item":"e1"}` + "\n",
 			want: `line 1: no "criterion"`,
 		},
+		"a weight of zero": {
+			in:   `{"candidate":"a","criterion":"edge","item":"e1","weight":0}` + "\n",
+			want: `line 1: "weight" 0 is not positive`,
+		},
+		"a negative weight": {
+			in:   `{"candidate":"a","criterion":"edge","item":"e1","weight":-1}` + "\n",
+			want: `line 1: "weight" -1 is not positive`,
+		},
 		"an unknown field": {
 			in:   `{"candidate":"a","criterion":"edge","item":"e1","wieght":2}` + "\n",
 			want: `line 1: json: unknown field "wieght"`,
@@ -114,6 +122,33 @@ func TestReadKeysRefusal(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Execute
 			_, err := ReadKeys(strings.NewReader(c.in))
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("got %v, want a refusal saying %q", err, c.want)
+			}
+		})
+	}
+}
+
+func TestReadWeightsRefusal(t *testing.T) {
+	cases := map[string]struct {
+		in   string
+		want string
+	}{
+		"a weight of zero": {
+			in:   `{"edge": 1, "guard": 0}`,
+			want: `criterion "guard" weighs 0, which is not positive`,
+		},
+		"a negative weight": {
+			in:   `{"edge": -2}`,
+			want: `criterion "edge" weighs -2, which is not positive`,
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := ReadWeights(strings.NewReader(c.in))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {

@@ -1077,7 +1077,8 @@ It picks one candidate at a time, the one covering the most weight not yet
 covered, ties broken by name, and prints the choices as TSV (`rank`,
 `candidate`, `gain`) and per criterion the items covered on stderr. The
 objective is the sum of the weights of the items covered; an item weighs
-its rows' `weight`, else its criterion's in `-weights`, else 1. To tune it,
+its rows' `weight`, else its criterion's in `-weights`, else 1; a weight is
+positive. To tune it,
 change the weights, or add rows of a criterion of your own:
 
 ```console

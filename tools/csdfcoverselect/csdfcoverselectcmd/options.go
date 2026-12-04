@@ -44,8 +44,8 @@ item of a criterion, with an optional weight of the item:
 
 csdfircover traces prints it; rows from anywhere else, joined by cat or jq,
 add criteria of their own. An item weighs its rows' "weight" when given,
-else its criterion's in -weights, else 1; rows giving one item two weights
-are refused. The objective is the sum of the weights of the items covered.
+else its criterion's in -weights, else 1; a weight is positive, and rows
+giving one item two weights are refused. The objective is the sum of the weights of the items covered.
 
 It prints the candidates chosen as TSV, "rank", "candidate" and "gain" (the
 weight it added), and on stderr per criterion the items covered out of the

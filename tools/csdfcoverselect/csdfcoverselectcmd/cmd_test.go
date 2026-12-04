@@ -71,6 +71,12 @@ func TestNewMainFunc(t *testing.T) {
 			wantExit:   1,
 			wantStderr: "Error: line 1: json: unknown field \"wieght\"\n",
 		},
+		"a weight -weights gives that is not positive is refused": {
+			args:       []string{"-weights", "testdata/zero-weights.json"},
+			stdin:      rows,
+			wantExit:   1,
+			wantStderr: "Error: criterion \"guard\" weighs 0, which is not positive\n",
+		},
 		"a negative budget is refused": {
 			args:       []string{"-budget", "-1"},
 			stdin:      rows,

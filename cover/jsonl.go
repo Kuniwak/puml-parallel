@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"sort"
 )
 
 type wireRow struct {
@@ -23,6 +24,9 @@ func ReadRows(r io.Reader) ([]Row, error) {
 	err := eachLine(r, func(n int, w wireRow) error {
 		if w.Candidate == nil {
 			return &LineError{Line: n, Err: errors.New(`no "candidate"`)}
+		}
+		if w.Weight != nil && !(*w.Weight > 0) {
+			return &LineError{Line: n, Err: fmt.Errorf(`"weight" %g is not positive`, *w.Weight)}
 		}
 		rows = append(rows, Row{Candidate: *w.Candidate, Criterion: *w.Criterion, Item: *w.Item, Weight: w.Weight})
 		return nil
@@ -99,8 +103,32 @@ func ReadWeights(r io.Reader) (Weights, error) {
 	if err := json.NewDecoder(r).Decode(&w); err != nil {
 		return nil, fmt.Errorf("cover.ReadWeights: %w", err)
 	}
+	criteria := make([]string, 0, len(w))
+	for c := range w {
+		criteria = append(criteria, c)
+	}
+	sort.Strings(criteria)
+	for _, c := range criteria {
+		if !(w[c] > 0) {
+			return nil, &WeightError{Criterion: c, Weight: w[c]}
+		}
+	}
 	return w, nil
 }
+
+// WeightError refuses a weight that is not positive. Its message is the one
+// to show.
+type WeightError struct {
+	Criterion string
+	Weight    float64
+}
+
+func (e *WeightError) Error() string {
+	return fmt.Sprintf("criterion %q weighs %g, which is not positive", e.Criterion, e.Weight)
+}
+
+// UserFacing marks the message as the one to show.
+func (e *WeightError) UserFacing() {}
 
 type wireKey struct {
 	Criterion string `json:"criterion"`
