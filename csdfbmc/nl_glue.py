@@ -223,6 +223,9 @@ class Spelling:
             if self.text(form) == text:
                 if form not in readings:
                     readings.append(form)
+                if len(readings) > 1:
+                    # A second reading is enough to refuse the text.
+                    break
                 continue
             shaped = shaped or not _holds_marker(form)
         if len(readings) > 1:
