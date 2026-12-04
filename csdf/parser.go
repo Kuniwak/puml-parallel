@@ -384,11 +384,14 @@ func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
 					return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 				}
 			}
-			post, err := p.parseClause(at.Line, "post", p.parseUntilNewline)
+			post, err := p.parseClause(at.Line, "post", p.parseUntilSemicolon)
 			if err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 			}
 			edge.Segments = append(edge.Segments, SegmentSyntax{Pos: segAt, Post: post})
+			if p.peek() == ';' {
+				return nil, fmt.Errorf("csdf.Parser.parseStartEdge: unexpected ';' in start edge post at line %d, col %d", p.line, p.col)
+			}
 			if !p.peekString(segmentSeparator) {
 				break
 			}
@@ -1276,7 +1279,7 @@ func noteLine(pos Pos, text, raw string, directed, step2 bool) (Element, error) 
 	pieces := splitSegments(pos, raw)
 	switch word {
 	case "assume":
-		return assumeSyntax(pos, pieces), nil
+		return assumeSyntax(pos, pieces)
 	case "channel":
 		return channelSyntax(pos, rest), nil
 	case "sync":
@@ -1287,9 +1290,14 @@ func noteLine(pos Pos, text, raw string, directed, step2 bool) (Element, error) 
 
 // assumeSyntax reads an assume, "assume <text>", a later segment "<text>"
 // each, written at pos as pieces.
-func assumeSyntax(pos Pos, pieces []segmentPiece) *AssumeSyntax {
+func assumeSyntax(pos Pos, pieces []segmentPiece) (*AssumeSyntax, error) {
 	a := &AssumeSyntax{Pos: pos}
 	for i, piece := range pieces {
+		// An assume holds no second clause, as a start edge holds no guard.
+		if _, _, at := piece.cutSemicolon(); at >= 0 {
+			semicolon := piece.posOf(at)
+			return nil, fmt.Errorf("unexpected ';' in assume at line %d, col %d", semicolon.Line, semicolon.Col)
+		}
 		at, text := piece.Pos, piece.Text()
 		if i == 0 {
 			rest := strings.TrimLeft(strings.TrimPrefix(piece.Raw, "assume"), " \t")
@@ -1297,7 +1305,7 @@ func assumeSyntax(pos Pos, pieces []segmentPiece) *AssumeSyntax {
 		}
 		a.Segments = append(a.Segments, TextSegmentSyntax{Pos: at, Text: strings.TrimSpace(text)})
 	}
-	return a
+	return a, nil
 }
 
 // channelSyntax reads what follows "channel ", written at pos.
