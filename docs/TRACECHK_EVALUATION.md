@@ -17,48 +17,70 @@ evaluating the guards, so a correct trace may be rejected on such a
 condition, and replaying recorded traces mechanically needs a person at
 every rejection.
 
-Every other tool reading clauses takes a glue by `-evaluator`;
-csdftracechk does not.
+csdftracechk takes `-evaluator` already, for rendering and the lift of
+markers only; it never asks the glue to evaluate.
+
+The question it leaves to a reader, whether a stable state the diagram
+may be in after a prefix s refuses the next event a, is whether (s, {a})
+is a failure of the diagram: the diagram side of csdfe2e
+(docs/E2E_ADAPTER.md, Judgement), which computes it with the glue.
 
 
 Decision
 --------
 
+### One computation
+
+csdftracechk, given a glue providing `evaluation`, judges each event of a
+trace by the diagram side of csdfe2e: the states the diagram may be in
+after the prefix (docs/REFINEMENT_ALGORITHM_en.md, §4), each a control
+state with the values of its variables, and whether one of them is
+stable and refuses the event (§6). The two tools share that computation
+as one package; csdftracechk adds no semantics.
+
+- A state is reached through every value a post may give, enumerated over
+  the field values of the glue's types and its `boundaries` points, as
+  csdfe2e enumerates offers. A set that cannot be made finite is refused
+  with exit 2, never approximated.
+- τ closure runs over pairs of a control state and values, so a τ cycle
+  that changes a variable is followed until no new pair is reached.
+- A state is stable when no τ edge has its guard true.
+- When no stable state is reached after the prefix, no failure has the
+  event, and the event passes.
+
+With a glue that does not provide `evaluation`, such as a natural-language
+glue, csdftracechk behaves as it does now.
+
 ### Values in a trace
 
-A trace may have a second column, `values`, beside `event`: a JSON object
-from the names of the event's fields to their values, in the JSON form of
-values of the glue protocol (docs/GLUE_CAPABILITIES.md). The column may
-be absent, and a cell may be empty, meaning no values are given.
+A trace may have a second column, `fields`, beside `event`: a JSON array
+of the event's field values in the channel's order, each a VALUE of the
+glue protocol (docs/GLUE_CAPABILITIES.md), as the `fields` of csdfe2e's
+EVENT. The column may be absent, and the single-column traces of today
+are read as before.
 
 ```
-event	values
-order?qty	{"qty": 3}
-ship
+event	fields
+order?qty	[3]
+ship	[]
 ```
 
-### With an evaluator
+`-match` still finds the channel and edges from `event`. A value written
+in `event` that differs from `fields` is an unreadable input (exit 2). An
+event whose channel has fields, with no `fields` cell or a `null` in it,
+is inconclusive under an evaluator: its value is what the trace was to
+record.
 
-Given `-evaluator CMD` (repeatable, the glue chosen by the diagram's
-language, as in every tool), csdftracechk evaluates along each path the
-guards and posts with the values of the trace, and drops a path on which
-a guard is false or a post is not satisfied by the values. It then
-decides each event:
+### Report and exit status
 
-- every remaining path reaches a state that is unstable or performs the
-  event: the event passes;
-- some remaining path reaches a stable state refusing it: the trace is
-  rejected, without a condition.
+The report lists no obligation and no prompt. For a rejected event it
+gives the prefix, the stable state refusing the event with its values,
+and a path reaching it; for an inconclusive event, the trace and the row.
 
-The report lists no obligation and no prompt. The exit status is 0 when
-every trace passes and 1 when one is rejected. When a value a clause
-reads is missing from the trace, or the glue cannot evaluate an atom, the
-event is inconclusive: the report says where, and the exit status is 2
-unless a trace is rejected.
-
-### Without an evaluator
-
-The behavior is unchanged; the `values` column is read and ignored.
+Exit status, as csdfe2e: 0 when no event is rejected, 1 when one is, 2 on
+a usage error, an unreadable input or a set that cannot be made finite.
+Inconclusive events do not set it; their count is printed to standard
+error.
 
 
 Consequences
@@ -66,6 +88,7 @@ Consequences
 
 - Traces recorded from an implementation are replayed and judged without
   a reader.
-- csdftracechk names its glue as every other tool does.
-- A recorded trace must carry the values its clauses read; a trace
-  without them is inconclusive under an evaluator.
+- csdftracechk and csdfe2e judge by one computation, the second over
+  observed answers and the first over a recorded trace.
+- A recorded trace must carry the values of its fields; one without them
+  is inconclusive under an evaluator.
