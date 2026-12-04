@@ -173,11 +173,7 @@ func LoadExpanded(path string, lift Lift) (*core.Diagram, error) {
 
 // ReadExpanded is LoadExpanded of source, read from path.
 func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
-	tree, err := csdf.Parse(path, source)
-	if err != nil {
-		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
-	}
-	resolved, err := ResolveFileIncludes(tree, csdf.BaseDirOfTree(tree))
+	resolved, err := ReadDiagram(path, []byte(source), csdf.BaseDirOfTree)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
@@ -186,6 +182,34 @@ func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
 	return d, nil
+}
+
+// BaseOf decides the directory the relative paths of the !include lines
+// of a syntax tree are resolved against: csdf.BaseDirOfTree, or BaseDir.
+type BaseOf func(tree *csdf.SyntaxTree) string
+
+// BaseDir is the BaseOf giving dir, whatever the tree.
+func BaseDir(dir string) BaseOf {
+	return func(*csdf.SyntaxTree) string { return dir }
+}
+
+// ReadDiagram is the syntax tree of the diagram raw, a .puml text or a
+// .png, read from path ("" for standard input), its !include lines
+// resolved (ResolveFileIncludes) against the directory baseOf gives for it.
+func ReadDiagram(path string, raw []byte, baseOf BaseOf) (*csdf.SyntaxTree, error) {
+	src, err := pngsrc.Extract(raw)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadDiagram: reading PlantUML source: %w", err)
+	}
+	tree, err := csdf.Parse(path, src)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadDiagram: %w", err)
+	}
+	resolved, err := ResolveFileIncludes(tree, baseOf(tree))
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadDiagram: %w", err)
+	}
+	return resolved, nil
 }
 
 // ExpandTree is the diagram tree says, as the tools evaluate it: Lower's

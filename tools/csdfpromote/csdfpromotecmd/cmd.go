@@ -12,7 +12,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -92,33 +91,18 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 	return nil
 }
 
-// readDiagram is the syntax tree of the diagram raw, a .puml text or a
-// .png, read from path ("" for standard input), its !include lines
-// resolved against base, or csdf.BaseDirOfTree when base is "". A syntax
-// tree (JSON) is refused.
+// readDiagram is coreio.ReadDiagram of the diagram raw, read from path
+// ("" for standard input), its !include lines resolved against base, or
+// csdf.BaseDirOfTree when base is "". A syntax tree (JSON) is refused.
 func readDiagram(path, base string, raw []byte) (*csdf.SyntaxTree, error) {
 	if coreio.LooksLikeJSON(raw) {
 		return nil, errors.New("want the diagram (PlantUML or PNG), not JSON: csdfpromote reads the diagram itself (csdfpromote x.puml)")
 	}
-	src, err := pngsrc.Extract(raw)
-	if err != nil {
-		return nil, fmt.Errorf("reading PlantUML source: %w", err)
+	baseOf := coreio.BaseOf(csdf.BaseDirOfTree)
+	if base != "" {
+		baseOf = coreio.BaseDir(base)
 	}
-	tree, err := csdf.Parse(path, src)
-	if err != nil {
-		return nil, err
-	}
-	if base == "" {
-		base = csdf.BaseDirOfTree(tree)
-	}
-	resolved, err := coreio.ResolveFileIncludes(tree, base)
-	if err != nil {
-		return nil, err
-	}
-	if err := csdf.CheckOneRepresentation(resolved); err != nil {
-		return nil, err
-	}
-	return resolved, nil
+	return coreio.ReadDiagram(path, raw, baseOf)
 }
 
 // report writes each warning on w; with werror, one of level Warn is an
