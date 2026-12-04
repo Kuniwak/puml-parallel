@@ -48,8 +48,9 @@ def read_constructs(path: str) -> dict[str, Construct]:
                                  dict(r["templates"])) for r in rows}
 
 
-def read_languages(path: str) -> dict[str, dict]:
-    """The punctuation of each natural language of the file at path."""
+def read_languages(path: str) -> dict[str, dict[str, dict]]:
+    """The punctuation of each natural language of the file at path, by
+    marker version."""
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 

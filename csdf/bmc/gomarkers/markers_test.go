@@ -186,10 +186,26 @@ func TestAConstructRendersAsItsMarker(t *testing.T) {
 	}
 }
 
+func TestAConjunctionOfNoMarkerLiftsToItsConjuncts(t *testing.T) {
+	// Execute
+	got, ok, err := gomarkers.Lift(spelled("Gt($0, 0) && Lt($0, 3)"), []bool{false})
+
+	// Assert
+	if err != nil || !ok {
+		t.Fatalf("lifted to %v, %t, %v", got, ok, err)
+	}
+	want := gomarkers.Form{"and": []any{
+		gomarkers.Form{"atom": map[string]any{"text": []string{"Gt(", ", 0)"}, "holes": []int{0}, "primed": []bool{false}}},
+		gomarkers.Form{"atom": map[string]any{"text": []string{"Lt(", ", 3)"}, "holes": []int{0}, "primed": []bool{false}}},
+	}}
+	if !gomarkers.Equal(want, got) {
+		t.Errorf("want %v, got %v", want, got)
+	}
+}
+
 func TestAnAtomThatIsNoMarkerIsNotLifted(t *testing.T) {
 	tests := map[string]string{
 		"an atom of no marker":            "Gt($0, 0)",
-		"a conjunction of no marker":      "Gt($0, 0) && Lt($0, 3)",
 		"a bare name of a construct":      `At($0, "Busy")`,
 		"a negated marker":                "!csdfbuiltin.Eq($0, csdfbuiltin.Int(1))",
 		"a disjunction of markers":        "csdfbuiltin.Eq($0, csdfbuiltin.Int(1)) || csdfbuiltin.Eq($0, csdfbuiltin.Int(2))",

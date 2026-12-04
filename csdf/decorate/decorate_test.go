@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
@@ -63,6 +64,91 @@ func TestDecorateShouldLabelTheEventTheConditionAndTheChange(t *testing.T) {
 			t.Errorf("Decorate() line = %q, want it to hold %q", got, want)
 		}
 	}
+}
+
+// An atom's prose is opaque but for its holes (docs/NO_BUILTIN_SYNTAX.md):
+// each variable and field a hole's term names is coloured with its origin,
+// and a name the atom's text writes is drawn as written, even where it is a
+// variable's or a field's, as k' in a string of the atom's language.
+func TestDecorateShouldColourTheNamesOfTheHolesAlone(t *testing.T) {
+	const head = "@startuml\nstate \"idle\" as idle\nidle : cash ; Nat\nidle : m ; Nat\n[*] --> idle : $cash' is zero ∧ $m' is zero\n"
+	const tail = "\nnote as channels\n  channel put : Nat\nend note\n@enduml\n"
+	read := func(raw []byte) (*core.Diagram, error) { return coreio.ReadBytes(raw, coreio.NoLift) }
+	readStep2 := func(raw []byte) (*core.Diagram, error) { return step2test.ReadBytes(raw, coreio.NoLift) }
+	tests := map[string]struct {
+		read       func([]byte) (*core.Diagram, error)
+		edge, want string
+	}{
+		"a name hole": {
+			read: read, edge: "idle --> idle : put?k ; $cash is m['k']",
+			want: `<color:#888>Condition:</color> <color:#0b57d0>cash</color><size:9><color:#555>before</color></size> is m['k']\l`,
+		},
+		"the names of a term hole": {
+			read: read, edge: "idle --> idle : put?k ; ${m[k]} is 0",
+			want: `<color:#0b57d0>m</color><size:9><color:#555>before</color></size>[<color:#0b57d0>k</color><size:9><color:#555>event</color></size>] is 0\l`,
+		},
+		"a string of a term hole": {
+			read: read, edge: "idle --> idle : put?k ; ${m[\"k'\"]} is 0",
+			want: `<color:#0b57d0>m</color><size:9><color:#555>before</color></size>["k'"] is 0\l`,
+		},
+		"a name the text writes": {
+			read: read, edge: "idle --> idle : put?k ; ; $cash' is cash",
+			want: `<color:#0b57d0>cash</color><size:9><color:#555>after</color></size> is cash\l`,
+		},
+		"a name the text of an atom in an ∃ writes": {
+			read: readStep2, edge: "idle --> idle : put?k ; @exists(x : Nat) ($cash is m['k'] ∧ @eq(x, cash))",
+			want: `<color:#0b57d0>cash</color><size:9><color:#555>before</color></size> is m['k']`,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			source := head + tt.edge + tail
+			d, err := tt.read([]byte(source))
+			if err != nil {
+				t.Fatalf("Setup: reading the diagram: %v", err)
+			}
+
+			// Execute
+			out, err := Decorate(source, d, d, English)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := strings.Split(out, "\n")[5]
+			if !strings.Contains(got, tt.want) {
+				t.Errorf("Decorate() line = %q, want it to hold %q", got, tt.want)
+			}
+
+			// Teardown: no resources to release.
+		})
+	}
+}
+
+// A CSDF-INPUTS line adds its input function to the guard of each edge of
+// its channel (docs/NEXT_STATE_FUNCTIONS.md), which the label spells.
+func TestDecorateShouldSpellTheInputsOfAnEdge(t *testing.T) {
+	// Setup
+	const source = "@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : $n' == 0\n' CSDF-INPUTS start = Jobs; 1\nidle --> idle : start?job ; $job == $n + 1 ; $n' == $job\nnote as channels\n  channel start : Job\nend note\n@enduml\n"
+	d, err := coreio.ReadBytes([]byte(source), coreio.NoLift)
+	if err != nil {
+		t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
+	}
+
+	// Execute
+	out, err := Decorate(source, d, d, English)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Split(out, "\n")[5]
+	if want := `\l    <color:#0b57d0>job</color><size:9><color:#555>event</color></size> is among the values of Jobs(<color:#0b57d0>n</color><size:9><color:#555>before</color></size>)\l`; !strings.Contains(got, want) {
+		t.Errorf("Decorate() line = %q, want it to hold %q", got, want)
+	}
+
+	// Teardown: no resources to release.
 }
 
 func TestDecorateShouldLeaveNoBlankLineBetweenSections(t *testing.T) {
@@ -149,7 +235,7 @@ func TestDecorateShouldSpellTheBuiltinsOrRefuseThoseWithoutAPhrase(t *testing.T)
 		wantLine string
 		wantErr  string
 	}{
-		"in words":        {words: English, wantLine: `<color:#888>Condition:</color> <color:#0b57d0>cash</color> is not 0\l`},
+		"in words":        {words: English, wantLine: `<color:#888>Condition:</color> <color:#0b57d0>cash</color><size:9><color:#555>before</color></size> is not 0\l`},
 		"without phrases": {words: Words{}, wantErr: "@eq"},
 	}
 	for name, tt := range tests {

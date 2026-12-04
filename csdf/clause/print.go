@@ -37,10 +37,18 @@ func PrintTerm(t Term) (string, error) {
 	return (&printer{avoid: map[string]bool{}}).term(t)
 }
 
+// PrintTermWith writes t as PrintTerm does, but each free variable as free
+// writes it.
+func PrintTermWith(t Term, free func(Free) string) (string, error) {
+	return (&printer{avoid: map[string]bool{}, free: free}).term(t)
+}
+
 type printer struct {
 	avoid map[string]bool // the free names, which no bound name may take
 	scope []string        // the names printed for the enclosing binders, innermost last
 	body  int             // how many ∃ bodies the printer is in
+	// free writes a free variable, nil to write its name and its prime.
+	free func(Free) string
 }
 
 // and prints the conjuncts of f; after is the rune that follows f, 0 at the
@@ -118,8 +126,12 @@ func (pr *printer) builtin(b Builtin) (string, error) {
 
 // inputs prints @inputs(F | a, … | f, …).
 func (pr *printer) inputs(b Builtin) (string, error) {
+	inputs, fields, err := b.InputsAndFields()
+	if err != nil {
+		return "", err
+	}
 	parts := make([]string, 0, 2)
-	for _, ts := range [][]Term{b.Args[:b.Inputs], b.Args[b.Inputs:]} {
+	for _, ts := range [][]Term{inputs, fields} {
 		printed := make([]string, 0, len(ts))
 		for _, t := range ts {
 			s, err := pr.term(t)
@@ -208,6 +220,9 @@ func (pr *printer) nameOf(t Term) (name string, primed, ok bool) {
 func (pr *printer) term(t Term) (string, error) {
 	switch t := t.(type) {
 	case Free:
+		if pr.free != nil {
+			return pr.free(t), nil
+		}
 		if t.Primed {
 			return t.Name + "'", nil
 		}

@@ -35,7 +35,7 @@ func TestRenderingLiftsWhatItRendersWithItsLiteralsAsTheyWere(t *testing.T) {
 			}
 
 			// Execute
-			got, ok, err := r.Lift(atom, core.RolePost)
+			got, ok, err := r.Lift(atom, core.RolePost, r.Language().Version)
 
 			// Assert
 			if err != nil || !ok {

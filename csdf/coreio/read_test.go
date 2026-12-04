@@ -413,3 +413,24 @@ func TestReadAuthoredKeepsTheObservations(t *testing.T) {
 		})
 	}
 }
+
+func TestReadKeepsThePostMode(t *testing.T) {
+	// Setup
+	source := `@startuml
+' CSDF-POST-MODE predicate
+state "s" as s
+[*] --> s
+@enduml
+`
+
+	// Execute
+	got, err := Read(source)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.PostModePredicate {
+		t.Error("Read: PostModePredicate is false, want true")
+	}
+}

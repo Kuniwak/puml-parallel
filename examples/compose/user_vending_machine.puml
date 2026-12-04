@@ -1,5 +1,5 @@
-@startuml auto-generated-by: csdfparallel -evaluator-go -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/valid/user.puml examples/valid/vending_machine.puml
-' CSDF-LANGUAGE go 1
+@startuml auto-generated-by: csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/valid/user.puml examples/valid/vending_machine.puml
+' CSDF-LANGUAGE en 2
 state "(userChoosing, vmWaitingChoosing)" as userChoosing_vmWaitingChoosing
 userChoosing_vmWaitingChoosing : product ; Product
 userChoosing_vmWaitingChoosing : availableProducts ; ProductSet
@@ -21,15 +21,15 @@ userPaying_vmCoinsInserted : coins ; CoinSet
 state "(userWaiting, vmDropping)" as userWaiting_vmDropping
 userWaiting_vmDropping : availableProducts ; ProductSet
 userWaiting_vmDropping : dispensing ; Product
-[*] --> userIdle_vmIdle : $wanted' is empty ∧ $availableProducts' are products initially in the vending machine
+[*] --> userIdle_vmIdle : [|$wanted' is empty|] and [|$availableProducts' are products initially in the vending machine|]
 userChoosing_vmWaitingChoosing --> userWaiting_vmDropping : choose!product ; $availableProducts contains $product ; $dispensing' is $product
-userGonnaBuy_vmIdle --> userPaying_vmCoinsInserted : insert?coin ; ; $product' is $product ∧ $coins' is the set of $coin ∧ $availableProducts' is $availableProducts
-userGonnaBuy_vmWaitingChoosing --> userPaying_vmCoinsInserted : insert?coin ; ; $product' is $product ∧ $coins' is $coins with $coin added ∧ $availableProducts' is $availableProducts
-userIdle_vmIdle --> userGonnaBuy_vmIdle : showAvailable!availableProducts ; $availableProducts and $wanted have overlap ; $product' is one of the overlap between $availableProducts and $wanted ∧ $availableProducts' is $availableProducts
-userIdle_vmIdle --> userIdle_vmIdle : tau ; ; $wanted' is non-empty ∧ csdfbuiltin.Eq($availableProducts', $availableProducts)
-userPaying_vmCoinsInserted --> userChoosing_vmWaitingChoosing : showPurchasable?products ; $products contains $product ; $product' is $product ∧ $availableProducts' is $availableProducts ∧ $coins' is $coins
-userPaying_vmCoinsInserted --> userGonnaBuy_vmWaitingChoosing : showPurchasable?products ; $products does not contain $product ; $product' is $product ∧ $availableProducts' is $availableProducts ∧ $coins' is $coins
-userWaiting_vmDropping --> userIdle_vmIdle : drop?product ; $product is $dispensing ; $wanted' is empty ∧ $availableProducts' is $availableProducts minus $product
+userGonnaBuy_vmIdle --> userPaying_vmCoinsInserted : insert?coin ; ; [|$product' is $product|] and [|$coins' is the set of $coin|] and [|$availableProducts' is $availableProducts|]
+userGonnaBuy_vmWaitingChoosing --> userPaying_vmCoinsInserted : insert?coin ; ; [|$product' is $product|] and [|$coins' is $coins with $coin added|] and [|$availableProducts' is $availableProducts|]
+userIdle_vmIdle --> userGonnaBuy_vmIdle : showAvailable!availableProducts ; $availableProducts and $wanted have overlap ; [|$product' is one of the overlap between $availableProducts and $wanted|] and [|$availableProducts' is $availableProducts|]
+userIdle_vmIdle --> userIdle_vmIdle : tau ; ; [|$wanted' is non-empty|] and {|$availableProducts' equals $availableProducts|}
+userPaying_vmCoinsInserted --> userChoosing_vmWaitingChoosing : showPurchasable?products ; $products contains $product ; [|$product' is $product|] and [|$availableProducts' is $availableProducts|] and [|$coins' is $coins|]
+userPaying_vmCoinsInserted --> userGonnaBuy_vmWaitingChoosing : showPurchasable?products ; $products does not contain $product ; [|$product' is $product|] and [|$availableProducts' is $availableProducts|] and [|$coins' is $coins|]
+userWaiting_vmDropping --> userIdle_vmIdle : drop?product ; $product is $dispensing ; [|$wanted' is empty|] and [|$availableProducts' is $availableProducts minus $product|]
 note as channels
   channel choose : Product
   channel drop : Product

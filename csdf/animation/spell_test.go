@@ -8,16 +8,37 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestSpellConjunctShouldRefuseAPhraseOfAnUnknownBuiltin(t *testing.T) {
-	// Setup
-	w := Phrases{Builtins: map[clause.Op]string{"bogus": "%[1]s is bogus"}}
+func TestSpellConjunctShouldRefuseABuiltinItCannotPhrase(t *testing.T) {
+	tests := map[string]struct {
+		words   Phrases
+		b       clause.Builtin
+		wantErr string
+	}{
+		"an unknown builtin": {
+			words:   Phrases{Builtins: map[clause.Op]string{"bogus": "%[1]s is bogus"}},
+			b:       clause.Builtin{Op: "bogus", Args: []clause.Term{free("k", false)}},
+			wantErr: "@bogus",
+		},
+		"@inputs of more inputs than terms": {
+			words:   English,
+			b:       clause.Builtin{Op: clause.OpInputs, Function: "Jobs", Inputs: 2, Args: []clause.Term{free("n", false)}},
+			wantErr: "@inputs of Jobs takes 2 inputs of 1 terms",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup: the builtin is the whole input.
 
-	// Execute
-	_, err := spellConjunct(clause.Builtin{Op: "bogus", Args: []clause.Term{free("k", false)}}, w, nil)
+			// Execute
+			_, err := spellConjunct(tt.b, tt.words, Plain)
 
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "@bogus") {
-		t.Errorf("spellConjunct() error = %v, want one naming @bogus", err)
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("spellConjunct() error = %v, want one containing %q", err, tt.wantErr)
+			}
+
+			// Teardown: no resources to release.
+		})
 	}
 }
 
@@ -34,6 +55,7 @@ func TestSpellTextShouldSpellEachConjunct(t *testing.T) {
 		clause.Hole{Term: clause.Field{Of: clause.Index{Map: m2, Key: k}, Name: "x"}},
 		clause.Text(" が 0"),
 	}}
+	inputs := clause.Builtin{Op: clause.OpInputs, Function: "Jobs", Inputs: 2, Args: []clause.Term{free("n", false), m, free("job", false), free("prio", false)}}
 	tests := map[string]struct {
 		words Phrases
 		f     clause.Formula
@@ -42,7 +64,12 @@ func TestSpellTextShouldSpellEachConjunct(t *testing.T) {
 		"exists named apart from a variable of the diagram": {English, clause.Exists{Hint: "cash", Type: "T", Body: clause.And{Conjuncts: []clause.Formula{
 			clause.Builtin{Op: clause.OpEq, Args: []clause.Term{free("n", true), clause.Bound{Index: 0}}},
 		}}}, "for some cash2 of T, n' is cash2"},
-		"ne in English":               {English, clause.Builtin{Op: clause.OpNe, Args: []clause.Term{k, v}}, "k is not v"},
+		"ne in English": {English, clause.Builtin{Op: clause.OpNe, Args: []clause.Term{k, v}}, "k is not v"},
+		// A CSDF-INPUTS line adds @inputs to the guard of each edge of its
+		// channel (docs/NEXT_STATE_FUNCTIONS.md).
+		"inputs in English":           {English, inputs, "(job, prio) is among the values of Jobs(n, m)"},
+		"inputs in Japanese":          {Japanese, inputs, "(job, prio) は Jobs(n, m) の返す値のどれか"},
+		"inputs of one field":         {English, clause.Builtin{Op: clause.OpInputs, Function: "Jobs", Inputs: 1, Args: []clause.Term{free("n", false), free("job", false)}}, "job is among the values of Jobs(n)"},
 		"ne in Japanese":              {Japanese, clause.Builtin{Op: clause.OpNe, Args: []clause.Term{k, v}}, "k は v でない"},
 		"eq in English":               {English, clause.Builtin{Op: clause.OpEq, Args: []clause.Term{k, v}}, "k is v"},
 		"eq in Japanese":              {Japanese, clause.Builtin{Op: clause.OpEq, Args: []clause.Term{k, v}}, "k は v"},
@@ -65,8 +92,12 @@ func TestSpellTextShouldSpellEachConjunct(t *testing.T) {
 		"exists of one conjunct": {English, clause.Exists{Hint: "x", Type: "T", Body: clause.And{Conjuncts: []clause.Formula{
 			clause.Builtin{Op: clause.OpEq, Args: []clause.Term{free("n", true), clause.Bound{Index: 0}}},
 		}}}, "for some x of T, n' is x"},
-		"a hole without braces":                          {Japanese, hole, "$m'[k].x が 0"},
-		"a hole before text that would read as its path": {English, clause.Atom{Parts: []clause.Part{clause.Hole{Term: m}, clause.Text(".x and [k]")}}, "$m .x and [k]"},
+		"a hole without braces": {Japanese, hole, "$m'[k].x が 0"},
+		// A $name hole ends where its name ends (docs/SYNTAX.md): what follows
+		// is the atom's language, so it is written on.
+		"a hole before the atom's . [ or (": {English, clause.Atom{Parts: []clause.Part{clause.Hole{Term: m}, clause.Text(".x and [k]")}}, "$m.x and [k]"},
+		"a hole before an index":            {English, clause.Atom{Parts: []clause.Part{clause.Hole{Term: m}, clause.Text("['k'] == 0")}}, "$m['k'] == 0"},
+		"a hole before a name going on":     {English, clause.Atom{Parts: []clause.Part{clause.Hole{Term: m}, clause.Text("x is 0")}}, "$m x is 0"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

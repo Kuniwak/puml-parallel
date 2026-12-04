@@ -7,7 +7,8 @@ name: PlantUML
 #
 # PlantUML comes as a pinned jar from its GitHub release rather than from apt:
 # the runner's apt mirror is often slow enough to time the job out. Graphviz is
-# not installed, because -checkonly parses a diagram without laying it out.
+# not installed, because -checkonly parses a diagram without laying it out, and
+# the diagram rendered to read its printed text is laid out by smetana.
 on:
   push:
     branches: master

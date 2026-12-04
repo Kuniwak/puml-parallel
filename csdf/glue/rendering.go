@@ -63,14 +63,14 @@ func (r Rendering) Render(form rendering.Form, role core.Role, primed []bool) (c
 	return *answer.Atom, nil
 }
 
-// Lift asks the glue for the form atom's markers spell; ok is false when
-// it holds none.
-func (r Rendering) Lift(atom clause.AtomWire, role core.Role) (rendering.Form, bool, error) {
+// Lift asks the glue for the form atom's markers of version spell, the
+// lift request naming the version; ok is false when it holds none.
+func (r Rendering) Lift(atom clause.AtomWire, role core.Role, version string) (rendering.Form, bool, error) {
 	var answer struct {
 		Lifted json.RawMessage `json:"lifted"`
 		Error  *string         `json:"error"`
 	}
-	if err := r.c.request(map[string]any{"op": "lift", "atom": atom, "role": role}, &answer); err != nil {
+	if err := r.c.request(map[string]any{"op": "lift", "atom": atom, "role": role, "markers": version}, &answer); err != nil {
 		return nil, false, fmt.Errorf("glue.Rendering.Lift: %w", err)
 	}
 	if answer.Error != nil {

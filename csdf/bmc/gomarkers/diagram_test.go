@@ -54,6 +54,24 @@ func diagramOf(t *testing.T, data []byte) *core.Diagram {
 	return d
 }
 
+// recordingGo is the diagram JSON data recording the Go glue's language,
+// lifted: its conjunctions read as their conjuncts, as a diagram
+// recording the language reads them.
+func recordingGo(t *testing.T, data []byte) []byte {
+	t.Helper()
+	d := diagramOf(t, data)
+	d.Language = &core.Language{Name: gomarkers.Language, Version: gomarkers.Markers}
+	raw, err := core.MarshalDiagram(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lifted, err := gomarkers.Lifted(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return lifted
+}
+
 // conjunctKinds are the kinds of the conjuncts at the top of the clauses
 // of the diagram JSON data, read as a document, whose markers may bind
 // names.
@@ -103,7 +121,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 			if kinds := conjunctKinds(t, marked); kinds["builtin"] || kinds["exists"] {
 				t.Errorf("Marked left %v", kinds)
 			}
-			want, got := diagramOf(t, data), diagramOf(t, lifted)
+			want, got := diagramOf(t, recordingGo(t, data)), diagramOf(t, lifted)
 			if got.Language == nil || *got.Language != (core.Language{Name: "go", Version: "1"}) {
 				t.Errorf("the language recorded is %v", got.Language)
 			}
@@ -152,6 +170,33 @@ func withAtom(t *testing.T, text, language string) []byte {
 		t.Fatal(err)
 	}
 	return data
+}
+
+func TestAConjunctionOfNoMarkerIsReadAsItsConjunctsWhereALanguageIsRecorded(t *testing.T) {
+	tests := map[string]struct {
+		language string
+		want     int
+	}{
+		"the Go glue's language recorded (representative value)": {"go 1", 2},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			data := withAtom(t, "$用紙' > 0 && $用紙' < 3", tt.language)
+			before := len(diagramOf(t, data).Edges[0].Post.Conjuncts)
+
+			// Execute
+			lifted, err := gomarkers.Lifted(data)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := len(diagramOf(t, lifted).Edges[0].Post.Conjuncts) - before + 1; got != tt.want {
+				t.Errorf("want the conjunction read as %d conjuncts, got %d", tt.want, got)
+			}
+		})
+	}
 }
 
 func TestAMarkerIsReadAsTheBuiltinOfItsConstruct(t *testing.T) {
@@ -231,5 +276,30 @@ func TestLiftRecordedRefusesAMarkerInADiagramRecordingNoLanguage(t *testing.T) {
 				t.Errorf("want the directive named, got %v", err)
 			}
 		})
+	}
+}
+
+func TestAConjunctionOfMarkersIsReadAsTheConjunctsTheSplitGives(t *testing.T) {
+	// Setup
+	data := withAtom(t, "csdfbuiltin.Eq($用紙', csdfbuiltin.Int(4)) && $用紙' > 0", "go 1")
+
+	// Execute
+	lifted, err := gomarkers.Lifted(data)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	rest, err := gomarkers.Lifted(withAtom(t, "$用紙' > 0", "go 1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	paper := clause.Free{Name: "用紙", Primed: true}
+	want := append([]clause.Formula{
+		clause.Builtin{Op: clause.OpEq, Args: []clause.Term{paper, clause.Lit{Text: "4"}}},
+		clause.Atom{Parts: []clause.Part{clause.Hole{Term: paper}, clause.Text(" > 0")}},
+	}, diagramOf(t, rest).Edges[0].Post.Conjuncts[1:]...)
+	if d := cmp.Diff(want, diagramOf(t, lifted).Edges[0].Post.Conjuncts); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
 	}
 }

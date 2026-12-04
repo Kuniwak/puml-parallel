@@ -409,7 +409,9 @@ func TestParseRefusesTheSegmentsOfANoteDirective(t *testing.T) {
 }
 
 func TestSyntaxTreeJSONOfTheSegmentsOfANoteDirectiveReadsBack(t *testing.T) {
-	for _, line := range []string{"constrain put?x ; a \\n ; b", "sync put : m(k) ; a \\n ; b", "assume a \\n b"} {
+	// Each line ends on the next, past a block comment, and holds the segments
+	// a and b.
+	for _, line := range []string{"constrain put?x ; a /' c\n d '/ \\n ; b", "sync put : m(k) ; a /' c\n d '/ \\n ; b", "assume a /' c\n d '/ \\n b"} {
 		t.Run(line, func(t *testing.T) {
 			// Setup
 			tree, err := ParseRepresentations("", twoRepresentations+"note as n\n  "+line+"\nend note\n@enduml\n")
@@ -428,33 +430,74 @@ func TestSyntaxTreeJSONOfTheSegmentsOfANoteDirectiveReadsBack(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if diff := cmp.Diff([]string{"a", "b"}, noteSegmentTexts(back.Body[2].(*NoteSyntax).Lines[0])); diff != "" {
+			var directive Element
+			for _, l := range back.Body[2].(*NoteSyntax).Lines {
+				if _, ok := labelOf(l); ok {
+					directive = l
+				}
+			}
+			if diff := cmp.Diff([]string{"a", "b"}, noteSegmentTexts(directive)); diff != "" {
 				t.Errorf("segments read back differ (-want +got):\n%s\n%s", diff, bs)
+			}
+			if l, _ := labelOf(directive); l.Line != 5 || l.EndLine != 6 {
+				t.Errorf("lines read back = %d to %d, want 5 to 6: %s", l.Line, l.EndLine, bs)
 			}
 		})
 	}
 }
 
 func TestParseRepresentationsPlacesTheSegmentsOfANoteDirectiveWhereWritten(t *testing.T) {
-	// Execute
-	tree, err := ParseRepresentations("", twoRepresentations+"note as n\n  constrain put /' a;b '/ ; g \\n ; h\nend note\n@enduml\n")
+	tests := map[string]struct {
+		line                  string
+		segments, guards      []Pos
+		wantLine, wantEndLine int
+	}{
+		"a block comment holding a ;": {
+			line:     "constrain put /' a;b '/ ; g \\n ; h",
+			segments: []Pos{{5, 27}, {5, 31}},
+			guards:   []Pos{{5, 29}, {5, 36}},
+			wantLine: 5, wantEndLine: 5,
+		},
+		"a block comment continuing onto a later line": {
+			line:     "constrain e /' a\n b '/ ; g \\n ; h",
+			segments: []Pos{{6, 7}, {6, 11}},
+			guards:   []Pos{{6, 9}, {6, 16}},
+			wantLine: 5, wantEndLine: 6,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup: the source is the whole input.
 
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	var c *ConstrainSyntax
-	for _, l := range tree.Body[2].(*NoteSyntax).Lines {
-		if l, ok := l.(*ConstrainSyntax); ok {
-			c = l
-		}
-	}
-	var got []Pos
-	for _, s := range c.Segments {
-		got = append(got, s.Pos)
-	}
-	if diff := cmp.Diff([]Pos{{5, 27}, {5, 31}}, got); diff != "" {
-		t.Errorf("positions differ (-want +got):\n%s", diff)
+			// Execute
+			tree, err := ParseRepresentations("", twoRepresentations+"note as n\n  "+tt.line+"\nend note\n@enduml\n")
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			var c *ConstrainSyntax
+			for _, l := range tree.Body[2].(*NoteSyntax).Lines {
+				if l, ok := l.(*ConstrainSyntax); ok {
+					c = l
+				}
+			}
+			var segments, guards []Pos
+			for _, s := range c.Segments {
+				segments, guards = append(segments, s.Pos), append(guards, s.Guard.Pos)
+			}
+			if diff := cmp.Diff(tt.segments, segments); diff != "" {
+				t.Errorf("segment positions differ (-want +got):\n%s", diff)
+			}
+			if diff := cmp.Diff(tt.guards, guards); diff != "" {
+				t.Errorf("guard positions differ (-want +got):\n%s", diff)
+			}
+			if c.Line != tt.wantLine || c.EndLine != tt.wantEndLine {
+				t.Errorf("lines = %d to %d, want %d to %d", c.Line, c.EndLine, tt.wantLine, tt.wantEndLine)
+			}
+
+			// Teardown: no resources to release.
+		})
 	}
 }
 

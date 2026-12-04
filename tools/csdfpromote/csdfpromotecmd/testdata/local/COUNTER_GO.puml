@@ -1,0 +1,12 @@
+@startuml
+state "none" as none
+state "idle" as idle
+idle : n ; N
+[*] --> none
+none --> idle : make ; ; $n' == 0
+' CSDF-INPUTS start = Jobs; 1
+idle --> idle : start?job ; $job == $n + 1 && $job <= 3 ; $n' == $job
+note as channels
+  channel start : Job
+end note
+@enduml

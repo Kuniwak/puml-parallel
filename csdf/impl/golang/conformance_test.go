@@ -129,36 +129,50 @@ func refused(offers []Offer) string {
 `
 }
 
-// assertRunsAreTracesOf runs a program of randomDriver 5 times by run and
+// assertRunsAreTracesOf runs a program of randomDriver by run, 5 times and
+// up to 20 while none has taken an event whose label starts with seen, and
 // asserts that what each prints is a trace of spec, and what it refuses at
 // its end a refusal of spec after it, refused being no trace of spec, so
-// that a spec that takes everything fails, and that some run takes an event
-// whose label starts with seen, so that one that takes nothing does.
+// that a spec that takes everything fails, and that some run takes such an
+// event, so that one that takes nothing does.
 func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen string, run func() string) {
 	t.Helper()
 	if err := spec.CheckTrace(refused); err == nil {
 		t.Fatalf("want %v refused, but it is a trace of the specification", refused)
 	}
 	seens := 0
-	for k := range 5 {
+	var runs []string
+	// Each run is checked, five at least; more are run, up to 20, while none
+	// has taken an event starting with seen, so that a random walk that
+	// misses it now and then does not fail the test.
+	for k := 0; k < 5 || (seens == 0 && k < 20); k++ {
 		trace := strings.Split(strings.TrimSpace(run()), "\n")
 		var refusal []string
+		ended := "the limit of steps"
 		if last := trace[len(trace)-1]; strings.HasPrefix(last, "refused") {
 			trace, refusal = trace[:len(trace)-1], strings.Fields(last)[1:]
+			ended = "a refusal"
 		}
 		if err := spec.CheckTrace(trace); err != nil {
 			t.Errorf("run %d: %v", k, err)
 		} else if err := spec.CheckRefusal(trace, matching(refusal)); err != nil {
 			t.Errorf("run %d: %v", k, err)
 		}
+		n := 0
 		for _, label := range trace {
 			if strings.HasPrefix(label, seen) {
-				seens++
+				n++
 			}
 		}
+		seens += n
+		// Each run logs its length, how it ended and how many events
+		// starting with seen it took, so that a run taking none tells
+		// whether it was cut by a refusal or walked every step without one.
+		t.Logf("run %d: %d labels, %d starting with %s, ended by %s", k, len(trace), n, seen, ended)
+		runs = append(runs, fmt.Sprintf("run %d (ended by %s): %s", k, ended, strings.Join(trace, " ")))
 	}
 	if seens == 0 {
-		t.Errorf("want some %s in 5 runs, got none", seen)
+		t.Errorf("want some %s in %d runs, got none:\n%s", seen, len(runs), strings.Join(runs, "\n"))
 	}
 }
 
@@ -232,7 +246,8 @@ func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testi
 			fmt.Sprintf(`{Channel: "CLOSE", Fields: []Field{Is(%d)}}`, id))
 	}
 	driver := randomDriver("StartLibrary", "type MemberId = int\ntype Nat = int\ntype Reason = string", offers...)
-	// WHY says the reason of a suspension, so none before it.
+	// WHY says the reason of a suspension, so none before it. About one run
+	// in four takes no WHY in its 40 steps (32 of 120 measured).
 	assertRunsAreTracesOf(t, spec, []string{"OPEN.1", "WHY.1.late"}, "WHY.", func() string {
 		return runPromoted(t, "Library", library, includes, driver)
 	})
