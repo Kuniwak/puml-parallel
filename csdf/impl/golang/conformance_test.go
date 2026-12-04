@@ -140,25 +140,34 @@ func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen s
 		t.Fatalf("want %v refused, but it is a trace of the specification", refused)
 	}
 	seens := 0
+	var runs []string
 	for k := range 5 {
 		trace := strings.Split(strings.TrimSpace(run()), "\n")
 		var refusal []string
+		ended := "the limit of steps"
 		if last := trace[len(trace)-1]; strings.HasPrefix(last, "refused") {
 			trace, refusal = trace[:len(trace)-1], strings.Fields(last)[1:]
+			ended = "a refusal"
 		}
 		if err := spec.CheckTrace(trace); err != nil {
 			t.Errorf("run %d: %v", k, err)
 		} else if err := spec.CheckRefusal(trace, matching(refusal)); err != nil {
 			t.Errorf("run %d: %v", k, err)
 		}
+		n := 0
 		for _, label := range trace {
 			if strings.HasPrefix(label, seen) {
-				seens++
+				n++
 			}
 		}
+		seens += n
+		// A run that takes no event starting with seen tells whether it
+		// was cut by a refusal or walked every step without one.
+		t.Logf("run %d: %d labels, %d starting with %s, ended by %s", k, len(trace), n, seen, ended)
+		runs = append(runs, fmt.Sprintf("run %d (ended by %s): %s", k, ended, strings.Join(trace, " ")))
 	}
 	if seens == 0 {
-		t.Errorf("want some %s in 5 runs, got none", seen)
+		t.Errorf("want some %s in 5 runs, got none:\n%s", seen, strings.Join(runs, "\n"))
 	}
 }
 
