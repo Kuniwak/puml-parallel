@@ -66,6 +66,11 @@ func TestNewMainFunc(t *testing.T) {
 			wantExit:   1,
 			wantStderr: "Error: line 1: no \"criterion\"\n",
 		},
+		"an unknown field is refused by its line": {
+			stdin:      `{"candidate":"a","criterion":"edge","item":"e1","wieght":2}` + "\n",
+			wantExit:   1,
+			wantStderr: "Error: line 1: json: unknown field \"wieght\"\n",
+		},
 		"a negative budget is refused": {
 			args:       []string{"-budget", "-1"},
 			stdin:      rows,

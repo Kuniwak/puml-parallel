@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 )
@@ -21,7 +22,7 @@ func ReadRows(r io.Reader) ([]Row, error) {
 	var rows []Row
 	err := eachLine(r, func(n int, w wireRow) error {
 		if w.Candidate == nil {
-			return fmt.Errorf(`line %d: no "candidate"`, n)
+			return &LineError{Line: n, Err: errors.New(`no "candidate"`)}
 		}
 		rows = append(rows, Row{Candidate: *w.Candidate, Criterion: *w.Criterion, Item: *w.Item, Weight: w.Weight})
 		return nil
@@ -46,6 +47,19 @@ func ReadKeys(r io.Reader) ([]Key, error) {
 	return keys, nil
 }
 
+// LineError is a refusal of a line of JSON Lines. Its message, naming the
+// line, is the one to show: the error it wraps does not know the line.
+type LineError struct {
+	Line int
+	Err  error
+}
+
+func (e *LineError) Error() string { return fmt.Sprintf("line %d: %v", e.Line, e.Err) }
+func (e *LineError) Unwrap() error { return e.Err }
+
+// UserFacing marks the message as the one to show.
+func (e *LineError) UserFacing() {}
+
 func eachLine(r io.Reader, f func(int, wireRow) error) error {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 0, 64*1024), 64*1024*1024)
@@ -58,13 +72,13 @@ func eachLine(r io.Reader, f func(int, wireRow) error) error {
 		dec.DisallowUnknownFields()
 		var w wireRow
 		if err := dec.Decode(&w); err != nil {
-			return fmt.Errorf("line %d: %w", n, err)
+			return &LineError{Line: n, Err: err}
 		}
 		if w.Criterion == nil {
-			return fmt.Errorf(`line %d: no "criterion"`, n)
+			return &LineError{Line: n, Err: errors.New(`no "criterion"`)}
 		}
 		if w.Item == nil {
-			return fmt.Errorf(`line %d: no "item"`, n)
+			return &LineError{Line: n, Err: errors.New(`no "item"`)}
 		}
 		if err := f(n, w); err != nil {
 			return err
