@@ -208,18 +208,22 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                 self.assertIn(said, got.get("error", ""))
 
     def test_a_clause_holding_a_bracket_not_of_the_clause_shape_is_an_error(self):
+        shape = "is not of the shape of a clause"
         cases = [
-            # language, case, text
-            ("ja", "text before an atom", "前置き [|$0 は古い|]"),
-            ("ja", "a conjunction unspaced", "[|$0 は古い|]かつ[|$0 は新しい|]"),
-            ("ja", "a conjunction spaced twice", "[|$0 は古い|]  かつ [|$0 は新しい|]"),
-            ("en", "a group at the top", "(|[|$0 is old|] and [|$0 is new|]|)"),
-            ("en", "a name at the top", "<|Busy|>"),
-            ("en", "an unclosed atom", "[|$0 is old"),
-            ("en", "a closing atom bracket alone", "$0 is old|]"),
-            ("en", "an atom closed by another kind", "[|$0 is old|}"),
+            # language, case, text, said
+            ("ja", "text before an atom", "前置き [|$0 は古い|]", shape),
+            ("ja", "a conjunction unspaced", "[|$0 は古い|]かつ[|$0 は新しい|]", shape),
+            ("ja", "a conjunction spaced twice", "[|$0 は古い|]  かつ [|$0 は新しい|]", shape),
+            ("ja", "a trailing conjunction", "[|$0 は古い|] かつ ", shape),
+            ("ja", "a clause across a literal \\n", "[|$0 は古い|] かつ\\n[|$0 は新しい|]", shape),
+            ("en", "a group at the top", "(|[|$0 is old|] and [|$0 is new|]|)", shape),
+            ("en", "a name at the top", "<|Busy|>", shape),
+            ("en", "an unclosed atom", "[|$0 is old", shape),
+            ("en", "an atom whose closing bracket is escaped", "[|$0 is old\\|]", shape),
+            ("en", "a closing atom bracket alone", "$0 is old|]", shape),
+            ("en", "an atom closed by a marker bracket", "[|$0 is empty|}", "nearest is the construct empty"),
         ]
-        for language, name, text in cases:
+        for language, name, text, said in cases:
             with self.subTest(language=language, case=name):
                 # Setup
                 h = handle(language)
@@ -228,7 +232,7 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                 got = h({"op": "lift", "atom": text_atom(text, [False]), "role": "guard"})
 
                 # Assert
-                self.assertIn("error", got)
+                self.assertIn(said, got.get("error", ""))
 
     def test_a_marker_lifts_with_the_atoms_text_as_written_between_its_brackets(self):
         # Setup
