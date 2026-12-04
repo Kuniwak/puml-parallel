@@ -130,3 +130,18 @@ func TestCacheRootWithoutTheVariableOrAUserCacheDirectoryIsAnError(t *testing.T)
 		t.Errorf("err = %v, want an error naming $CSDF_CACHE", err)
 	}
 }
+
+func TestACommandChosenByAVariableAloneIsReportedWithoutAnOption(t *testing.T) {
+	// Setup
+	env := func(k string) string { return map[string]string{"CSDF_PYTHON": "/no/such/python3"}[k] }
+
+	// Exercise
+	_, err := csdfbmc.Command(csdfbmc.Choice{Variable: "CSDF_PYTHON", Default: "python3"}, env)
+
+	// Verify
+	if err == nil || !strings.HasSuffix(err.Error(), "install it, or name another with $CSDF_PYTHON") {
+		t.Errorf("err = %v, want it to name $CSDF_PYTHON alone", err)
+	}
+
+	// Teardown: nothing to undo.
+}

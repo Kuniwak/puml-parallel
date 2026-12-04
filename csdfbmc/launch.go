@@ -52,6 +52,9 @@ type CommandNotFoundError struct {
 }
 
 func (e *CommandNotFoundError) Error() string {
+	if e.Option == "" {
+		return fmt.Sprintf("the command %s cannot be found (%v); install it, or name another with $%s", e.Command, e.Err, e.Variable)
+	}
 	return fmt.Sprintf("the command %s cannot be found (%v); install it, or name another with %s or $%s", e.Command, e.Err, e.Option, e.Variable)
 }
 
