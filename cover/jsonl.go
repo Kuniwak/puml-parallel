@@ -1,0 +1,74 @@
+package cover
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+)
+
+type wireRow struct {
+	Candidate *string  `json:"candidate"`
+	Criterion *string  `json:"criterion"`
+	Item      *string  `json:"item"`
+	Weight    *float64 `json:"weight"`
+}
+
+// ReadRows reads JSON Lines, each {"candidate", "criterion", "item"} and an
+// optional "weight"; a blank line is skipped, any other field refused.
+func ReadRows(r io.Reader) ([]Row, error) {
+	var rows []Row
+	err := eachLine(r, func(n int, w wireRow) error {
+		if w.Candidate == nil {
+			return fmt.Errorf(`line %d: no "candidate"`, n)
+		}
+		rows = append(rows, Row{Candidate: *w.Candidate, Criterion: *w.Criterion, Item: *w.Item, Weight: w.Weight})
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("cover.ReadRows: %w", err)
+	}
+	return rows, nil
+}
+
+// ReadKeys reads JSON Lines, each {"criterion", "item"}; the other fields
+// ReadRows reads are allowed and ignored, so its input reads as a universe.
+func ReadKeys(r io.Reader) ([]Key, error) {
+	var keys []Key
+	err := eachLine(r, func(_ int, w wireRow) error {
+		keys = append(keys, Key{*w.Criterion, *w.Item})
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("cover.ReadKeys: %w", err)
+	}
+	return keys, nil
+}
+
+func eachLine(r io.Reader, f func(int, wireRow) error) error {
+	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 0, 64*1024), 64*1024*1024)
+	for n := 1; sc.Scan(); n++ {
+		line := bytes.TrimSpace(sc.Bytes())
+		if len(line) == 0 {
+			continue
+		}
+		dec := json.NewDecoder(bytes.NewReader(line))
+		dec.DisallowUnknownFields()
+		var w wireRow
+		if err := dec.Decode(&w); err != nil {
+			return fmt.Errorf("line %d: %w", n, err)
+		}
+		if w.Criterion == nil {
+			return fmt.Errorf(`line %d: no "criterion"`, n)
+		}
+		if w.Item == nil {
+			return fmt.Errorf(`line %d: no "item"`, n)
+		}
+		if err := f(n, w); err != nil {
+			return err
+		}
+	}
+	return sc.Err()
+}
