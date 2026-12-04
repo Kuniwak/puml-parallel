@@ -213,3 +213,21 @@ func TestSwitchCutsANoteDirectiveWhereItsSegmentsAreWritten(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+// A block comment may continue a note directive onto later lines, as it may
+// an edge's label.
+func TestSwitchBlanksTheLinesANoteDirectiveContinuesOnto(t *testing.T) {
+	// Setup
+	source := "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain e ; g /' a\n b '/ \\n ; h\nend note\n@enduml\n"
+
+	// Execute
+	got, err := Switch("", source, "python")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "@startuml\n\nnote as c\n  constrain e ; h\n\nend note\n@enduml\n"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

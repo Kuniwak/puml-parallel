@@ -60,12 +60,12 @@ end note
       {"kind": "pragma", "line": 6, "col": 5, "name": "include", "arg": "local/USER.puml"}]}]},
   {"kind": "start_edge", "line": 9, "col": 1, "end_line": 9, "dst": "running", "segments": []},
   {"kind": "note", "line": 10, "col": 1, "side": "bottom", "of": "runningUsers", "lines": [
-    {"kind": "constrain", "line": 11, "col": 3,
+    {"kind": "constrain", "line": 11, "col": 3, "end_line": 11,
       "event": {"line": 11, "col": 3, "text": "JOIN?利用者ID", "channel": "JOIN", "fields": [{"dir": "?", "name": "利用者ID"}]},
       "segments": [{"line": 11, "col": 26, "text": "ok", "conjuncts": [{"kind": "atom", "offset": 0, "parts": [{"kind": "text", "text": "ok"}]}]}]},
     {"kind": "text", "line": 12, "col": 3, "text": "why it is so"}]},
   {"kind": "note", "line": 14, "col": 1, "id": "s1", "lines": [
-    {"kind": "sync", "line": 15, "col": 3, "event": "LOG", "targets": [{"map": "users", "id": "利用者ID"}], "segments": []}]}]}`,
+    {"kind": "sync", "line": 15, "col": 3, "event": "LOG", "targets": [{"map": "users", "id": "利用者ID"}], "segments": [], "end_line": 15}]}]}`,
 		},
 		"a note at a side of the diagram, as written": {
 			stdin: "@startuml\n[*] --> s0\nnote bottom\n  for the reader\nend note\n@enduml\n",

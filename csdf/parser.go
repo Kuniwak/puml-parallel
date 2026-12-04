@@ -1248,12 +1248,26 @@ func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 		if err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 		}
+		setEndLine(line, posAfter(lineAt, raw).Line)
 		if l, ok := labelOf(line); ok {
 			if err := p.checkSegments(l.Name, lineAt.Line, len(l.Segments)); err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 			}
 		}
 		note.Lines = append(note.Lines, line)
+	}
+}
+
+// setEndLine sets the line a note directive e ends on to end, when e holds
+// segments: a block comment may continue it onto later lines.
+func setEndLine(e Element, end int) {
+	switch e := e.(type) {
+	case *SyncSyntax:
+		e.EndLine = end
+	case *ConstrainSyntax:
+		e.EndLine = end
+	case *AssumeSyntax:
+		e.EndLine = end
 	}
 }
 
@@ -1426,8 +1440,25 @@ type segmentPiece struct {
 func (s segmentPiece) Text() string { return stripBlockComments(s.Raw[s.skip:]) }
 
 // posOf is the position of the byte at offset in Raw.
-func (s segmentPiece) posOf(offset int) Pos {
-	return Pos{Line: s.Line, Col: s.Col + utf8.RuneCountInString(s.Raw[:offset])}
+func (s segmentPiece) posOf(offset int) Pos { return posAfter(s.Pos, s.Raw[:offset]) }
+
+// posAfter is the position text ends at, written from pos: a block comment
+// in it may hold line breaks.
+func posAfter(pos Pos, text string) Pos {
+	before, last, broken := cutLast(text, "\n")
+	if !broken {
+		return Pos{Line: pos.Line, Col: pos.Col + utf8.RuneCountInString(text)}
+	}
+	return Pos{Line: pos.Line + strings.Count(before, "\n") + 1, Col: 1 + utf8.RuneCountInString(last)}
+}
+
+// cutLast cuts s around the last sep in it.
+func cutLast(s, sep string) (before, after string, found bool) {
+	i := strings.LastIndex(s, sep)
+	if i < 0 {
+		return s, "", false
+	}
+	return s[:i], s[i+len(sep):], true
 }
 
 // clausePos is where the clause after the ";" at offset in Raw starts, as
@@ -1470,7 +1501,7 @@ func splitSegments(pos Pos, raw string) []segmentPiece {
 		if at < 0 {
 			end = len(raw)
 		}
-		piece := segmentPiece{Pos: Pos{Line: pos.Line, Col: pos.Col + utf8.RuneCountInString(raw[:start])}, Raw: raw[start:end]}
+		piece := segmentPiece{Pos: posAfter(pos, raw[:start]), Raw: raw[start:end]}
 		if start > 0 {
 			piece.skip = len(segmentSeparator)
 		}

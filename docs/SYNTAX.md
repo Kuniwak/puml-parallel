@@ -652,10 +652,10 @@ prose:
 
 | `kind`      | Fields                     | Source                                                                  |
 |:------------|:---------------------------|:------------------------------------------------------------------------|
-| `assume`    | `segments`                 | `assume text \n text …`; `segments` is its texts, in the order written. |
+| `assume`    | `segments`, `end_line`     | `assume text \n text …`; `segments` is its texts, in the order written. |
 | `channel`   | `name`, `fields`           | `channel name : T1.T2`, each type as written.                           |
-| `sync`      | `event`, `targets`, `segments`| `sync event : map(id).event, … ; guard \n ; guard …`, each target `{"map", "id", "event"}`, `event` left out when not written; `segments` is its guards, `null` for one not written, `[]` when no `;` is written. |
-| `constrain` | `event`, `segments`        | `constrain event ; guard \n ; guard …`; `segments` as a sync's.        |
+| `sync`      | `event`, `targets`, `segments`, `end_line`| `sync event : map(id).event, … ; guard \n ; guard …`, each target `{"map", "id", "event"}`, `event` left out when not written; `segments` is its guards, `null` for one not written, `[]` when no `;` is written. |
+| `constrain` | `event`, `segments`, `end_line` | `constrain event ; guard \n ; guard …`; `segments` as a sync's.        |
 | `text`      | `text`                     | Any other line.                                                         |
 
 The tree is not the diagram the tools evaluate. That is `core.DiagramDoc`,
