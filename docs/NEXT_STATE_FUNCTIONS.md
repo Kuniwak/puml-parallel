@@ -187,21 +187,24 @@ diagram whose edges name the function, keyed by the function, in the
 style of `CSDF-OBSERVE`:
 
 ```
-' CSDF-UNCHANGED Begin = total, last
-' CSDF-COPIES Finish = last ← count, prev ← current
+' CSDF-HINT-UNCHANGED Begin = total, last
+' CSDF-HINT-COPIES Finish = last ← count, prev ← current
 ```
 
 ```
 unchanged_line = unchanged_marker name *(HTAB / SP) "=" [*(HTAB / SP) var *(*(HTAB / SP) "," *(HTAB / SP) var)] *(HTAB / SP) LF
-unchanged_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-UNCHANGED" 1*(HTAB / SP)
+unchanged_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-UNCHANGED" 1*(HTAB / SP)
 copies_line = copies_marker name *(HTAB / SP) "=" [*(HTAB / SP) copy *(*(HTAB / SP) "," *(HTAB / SP) copy)] *(HTAB / SP) LF
-copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-COPIES" 1*(HTAB / SP)
+copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-COPIES" 1*(HTAB / SP)
 copy = var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) var
 ```
 
-`CSDF-UNCHANGED F = x, y` says that every state F returns holds x and y
-as they were before the step; `CSDF-COPIES F = x ← y` that every state F
-returns holds as x the value y had before the step. `<-` is `←`, as
+`CSDF-HINT-UNCHANGED F = x, y` says that every state F returns holds x and y
+as they were before the step; `CSDF-HINT-COPIES F = x ← y` that every state F
+returns holds as x the value y had before the step. They are hints for
+optimisation (POR and the cone of influence, Q1 below), checked on every
+call of F, not assumptions. `CSDF-UNCHANGED` and `CSDF-COPIES` are
+refused, the error naming the hint directive to write. `<-` is `←`, as
 `->>` is `⇸`. The lines are matched as `observe_line` is: a marker
 followed by a tab or a space, outside an ignore region, and only tabs and
 spaces separate. A name declared twice for one function, a variable that
@@ -291,7 +294,7 @@ the step and a valuation s of the sent fields the term gives.
 
 | Term | Written by | Inputs | Results |
 |---|---|---|---|
-| `@apply(F | a₁, …, aₙ | o₁, …, oₖ | unchanged u₁, … | copies x₁ ← y₁, …)` | the parser, from an edge naming F, with the `CSDF-UNCHANGED` and `CSDF-COPIES` of F; the last two parts left out when empty | the values of the names aᵢ before the step: the process's state variables in declaration order, then its received fields | the lists F returns, the i-th component bound to oᵢ: the primed state variables in declaration order, then the sent fields F gives; each result holds uᵢ′ = uᵢ and xᵢ′ = yᵢ, and a result breaking a declaration is a precondition breach the checker stops at, not a result dropped |
+| `@apply(F | a₁, …, aₙ | o₁, …, oₖ | unchanged u₁, … | copies x₁ ← y₁, …)` | the parser, from an edge naming F, with the `CSDF-HINT-UNCHANGED` and `CSDF-HINT-COPIES` of F; the last two parts left out when empty | the values of the names aᵢ before the step: the process's state variables in declaration order, then its received fields | the lists F returns, the i-th component bound to oᵢ: the primed state variables in declaration order, then the sent fields F gives; each result holds uᵢ′ = uᵢ and xᵢ′ = yᵢ, and a result breaking a declaration is a precondition breach the checker stops at, not a result dropped |
 | `@inputs(G | a₁, …, aₙ | f₁, …, fₖ)` | the parser, from a `CSDF-INPUTS` line, as a guard conjunct; csdfpromote, from one of a global diagram | the values of the terms aᵢ before the step: the process's state variables in declaration order, or, promoted, m[k].v for each local variable v, reading the received field k, or, of a global diagram, the promoted diagram's state variables of the edge's source | true of a step when the valuation of f₁ … fₖ is among the lists G returns |
 | `@join(T₁, T₂)` | csdfparallel, csdfpromote for a sync | the inputs of both, but a received field the other term gives | the pairs of a result of T₁ and a result of T₂ that agree, by the equality below, on every sent field both give; a field one gives and the other receives is the other's input, so T₂ is applied per result of T₁ that gives it; terms each receiving a field the other gives are refused; for input functions a composing tool writes no `@join`: it writes the conjunction of the `@inputs`, and csdfbmc joins their valuations on the fields they share |
 | `@hide(T | f)` | csdfhide | T's inputs but f | f given by T: T's results with f removed; f received by T: the union of T's results over every value of f's type; f neither given nor received by T, a sent field naming a state variable: T unchanged, the field leaving only the event, as the ∃ of hiding binds nothing the clauses read in predicate mode |
@@ -690,7 +693,7 @@ Language-neutral, reading the diagrams and the names only:
   different post modes; a post that is not a name in next-state-func
   mode; an internal form (`@apply`, `@inputs`, …)
   in a file carrying no `' CSDF-POST-MODE` directive (Grammar);
-- the names against the diagram: `CSDF-UNCHANGED` and `CSDF-COPIES`
+- the names against the diagram: `CSDF-HINT-UNCHANGED` and `CSDF-HINT-COPIES`
   naming a variable the diagram has not or a function no edge names;
   `CSDF-INPUTS` naming a channel no edge carries or a position that is
   not a received field on an edge of the channel.

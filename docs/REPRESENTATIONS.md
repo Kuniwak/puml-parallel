@@ -139,8 +139,8 @@ refuses it; a segment left out is missing.
 
 ### Directives of one representation
 
-`CSDF-POST-MODE`, `CSDF-LANGUAGE`, `CSDF-INPUTS`, `CSDF-UNCHANGED` and
-`CSDF-COPIES` say how one language reads the clauses, so in a diagram
+`CSDF-POST-MODE`, `CSDF-LANGUAGE`, `CSDF-INPUTS`, `CSDF-HINT-UNCHANGED` and
+`CSDF-HINT-COPIES` say how one language reads the clauses, so in a diagram
 declaring representations each names the representation it is of, after
 its marker:
 
@@ -148,7 +148,7 @@ its marker:
 ' CSDF-REPRESENTATIONS ja python
 ' CSDF-POST-MODE python next-state-func
 ' CSDF-LANGUAGE python python 1
-' CSDF-UNCHANGED python stay = stock
+' CSDF-HINT-UNCHANGED python stay = stock
 ```
 
 A diagram declaring none writes them as before, naming none, and they are

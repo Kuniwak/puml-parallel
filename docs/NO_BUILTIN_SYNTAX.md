@@ -32,11 +32,16 @@ through the glue -prover or -prover-module names. Not yet:
   it refuses with exit 2;
 - every part of the 2026-12-04 revision (Implementation order, below).
 
+Directives that stay the tools' syntax:
+
+- `CSDF-POST-MODE` and `CSDF-INPUTS`, for optimisation by transformers
+  (a post as a function returning the list of transitions);
+- `CSDF-HINT-UNCHANGED` and `CSDF-HINT-COPIES`, hints for optimisation
+  that the checker checks on every call (docs/NEXT_STATE_FUNCTIONS.md).
+
 Open, outside this record:
 
-- the directives whose content is a clause's meaning (`CSDF-UNCHANGED`,
-  `CSDF-COPIES`, `CSDF-INPUTS`, `CSDF-POST-MODE`, the bare name of a
-  next-state-func post) are still the tools' syntax;
+- the bare name of a next-state-func post is still the tools' syntax;
 - the escapes other than `\$` and the bracket escapes (`\(`, `\)`)
   are still CSDF structure;
 - csdflint's suggestions are still written with `@eq` and `@exists`.
@@ -128,7 +133,7 @@ not depend on the diagram.
   Holes, below), by which the tools substitute and rename without parsing
   an atom (P2, P3);
 - directives (`' CSDF-OBSERVE`, `' CSDF-INPUTS`, `' CSDF-POST-MODE`,
-  `' CSDF-UNCHANGED`, `' CSDF-COPIES`, …) and the new `' CSDF-LANGUAGE`
+  `' CSDF-HINT-UNCHANGED`, `' CSDF-HINT-COPIES`, …) and the new `' CSDF-LANGUAGE`
   (below).
 
 Everything that is a clause's content is an atom of a glue's language,
