@@ -858,7 +858,8 @@ the behaviour it prepares:
    holding no marker, read as its conjuncts in a diagram recording a
    language and in a composing tool's operands, and as written in a
    diagram recording none; a composing tool writing each clause as the
-   one atom its glue renders of the clause's `and`, and refusing a clause
+   one atom its glue renders of the clause's `and`, as `csdflint -rewrite`
+   writes a clause it rewrites, and refusing a clause
    the glue does not read back so, one holding an atom of another
    language; a natural-language atom
    holding a bracket token rendered in `[| |]`.

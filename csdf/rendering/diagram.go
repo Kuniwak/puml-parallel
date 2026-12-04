@@ -72,12 +72,10 @@ func LiftWith(g Glue) core.Lift {
 // function, which a marker then spells. A clause g does not read back so,
 // one holding an atom of another language, is an *Error.
 func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
-	// mark is f spelled; an error names place, where f stands.
+	l := g.Language()
+	// mark is f written; an error names place, where f stands.
 	mark := func(f clause.And, role core.Role, place string) (clause.And, error) {
-		out, err := spelled(g, f, role)
-		if err == nil {
-			err = carried(g, f, out, role)
-		}
+		out, err := WriteClause(g, f, role, &l)
 		if err != nil {
 			text, perr := clause.Print(f)
 			if perr != nil {
@@ -111,7 +109,6 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 			return nil, fmt.Errorf("rendering.Mark: %w", err)
 		}
 	}
-	l := g.Language()
 	out.Language = &l
 	return &out, nil
 }

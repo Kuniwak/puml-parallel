@@ -17,7 +17,7 @@ func TestRewriteClauseSpellsOnlyAClauseToRewrite(t *testing.T) {
 		wantOK                bool
 	}{
 		"a builtin is spelled as a marker (representative value)": {
-			text: "@eq(n', n) ∧ $n > 0", deprecated: true, want: "csdfbuiltin.Eq($n', $n) ∧ $n > 0", wantOK: true,
+			text: "@eq(n', n) ∧ $n > 0", deprecated: true, want: "csdfbuiltin.Eq($n', $n) && $n > 0", wantOK: true,
 		},
 		"a marker is rendered again when migrating (representative value)": {
 			text: "csdfbuiltin.Eq($n', $n)", migrating: true, want: "csdfbuiltin.Eq($n', $n)", wantOK: true,

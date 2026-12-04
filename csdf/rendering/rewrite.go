@@ -25,14 +25,11 @@ func RewriteClause(g Glue, version string, f clause.And, role core.Role, recorde
 	if !deprecated && !(migrating && held) {
 		return "", false, nil
 	}
-	marked, _, err := markClause(g, f, role)
+	written, err := WriteClause(g, f, role, recorded)
 	if err != nil {
 		return "", false, err
 	}
-	if err := carriedAs(g, f, marked, role, recorded); err != nil {
-		return "", false, err
-	}
-	text, err = clause.Print(marked)
+	text, err = clause.Print(written)
 	if err != nil {
 		return "", false, err
 	}

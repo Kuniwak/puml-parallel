@@ -143,11 +143,8 @@ func Marked(diagram []byte, g Glue) ([]byte, error) {
 	}
 	recorded := doc.Language
 	if _, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
-		out, marked, err := markClause(g, f, role)
-		if err == nil && marked {
-			err = carriedAs(g, f, out, role, recorded)
-		}
-		return out, marked, err
+		out, err := writeConjuncts(g, f, role, recorded)
+		return out, err == nil, err
 	}); err != nil {
 		return nil, fmt.Errorf("rendering.Marked: %w", err)
 	}
@@ -211,13 +208,6 @@ const (
 
 func newLifter(g Glue, version string, f clause.And, recorded *core.Language, u unrecorded) *lifter {
 	return &lifter{glue: g, version: version, recorded: recorded != nil, unrecorded: u, avoid: freeNames(f)}
-}
-
-// markClause is f, a clause of role, with every builtin and ∃ spelled as a
-// marker atom by g; changed says whether any is. The one spelling of
-// markers: Marked and Mark spell through it.
-func markClause(g Glue, f clause.And, role core.Role) (clause.And, bool, error) {
-	return (&marker{glue: g, avoid: freeNames(f)}).clause(f, role)
 }
 
 // fresh is a name avoid does not hold, then held by it: hint, the name an
@@ -614,52 +604,63 @@ type marker struct {
 	avoid map[string]bool
 }
 
-func (m *marker) clause(f clause.And, role core.Role) (clause.And, bool, error) {
+// WriteClause is f, a clause of role in a diagram recording the language
+// recorded (nil for none), as it is written back into a CSDF: the one atom
+// g renders of the and of its conjuncts, or of its one conjunct, so the
+// clause is in g's spelling (docs/NO_BUILTIN_SYNTAX.md, Clause structure).
+// A clause g does not read back as f, one conjoining an atom of another
+// language, is an error; a clause of no conjunct is f.
+func WriteClause(g Glue, f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+	if len(f.Conjuncts) == 0 {
+		return f, nil
+	}
+	a, err := (&marker{glue: g, avoid: freeNames(f)}).atom(f.Conjuncts, role)
+	if err != nil {
+		return clause.And{}, err
+	}
+	out := clause.And{Conjuncts: []clause.Formula{a}}
+	if err := carriedAs(g, f, out, role, recorded); err != nil {
+		return clause.And{}, err
+	}
+	return out, nil
+}
+
+// writeConjuncts is f, a clause of role in a diagram recording recorded,
+// as csdfpromote -format json keeps it: its list of conjuncts, each
+// construct written as WriteClause writes a clause of it, and each atom as
+// it is, data rather than a CSDF's text.
+func writeConjuncts(g Glue, f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+	m := &marker{glue: g, avoid: freeNames(f)}
 	out := clause.And{}
-	changed := false
+	written := false
 	for _, c := range f.Conjuncts {
 		if a, ok := c.(clause.Atom); ok {
 			out.Conjuncts = append(out.Conjuncts, a)
 			continue
 		}
-		var terms []clause.Term
-		form, err := m.form(c, &terms)
-		if err != nil {
-			return clause.And{}, false, err
-		}
-		primed := make([]bool, len(terms))
-		for i, t := range terms {
-			primed[i] = isPrimed(t)
-		}
-		w, err := m.glue.Render(withPrimed(form, primed).(Form), role, primed)
-		if err != nil {
-			return clause.And{}, false, err
-		}
-		a, err := atomOf(w, terms)
-		if err != nil {
-			return clause.And{}, false, err
-		}
-		out.Conjuncts = append(out.Conjuncts, a)
-		changed = true
-	}
-	return out, changed, nil
-}
-
-// spelled is f, a clause of role, as the one atom g renders of the and of
-// its conjuncts, or of its one conjunct, so that the whole clause is
-// written in g's spelling (docs/NO_BUILTIN_SYNTAX.md, Clause structure); a
-// clause of no conjunct is f.
-func spelled(g Glue, f clause.And, role core.Role) (clause.And, error) {
-	if len(f.Conjuncts) == 0 {
-		return f, nil
-	}
-	m := &marker{glue: g, avoid: freeNames(f)}
-	var terms []clause.Term
-	forms := make([]any, len(f.Conjuncts))
-	for i, c := range f.Conjuncts {
-		form, err := m.form(c, &terms)
+		a, err := m.atom([]clause.Formula{c}, role)
 		if err != nil {
 			return clause.And{}, err
+		}
+		out.Conjuncts = append(out.Conjuncts, a)
+		written = true
+	}
+	if written {
+		if err := carriedAs(g, f, out, role, recorded); err != nil {
+			return clause.And{}, err
+		}
+	}
+	return out, nil
+}
+
+// atom is the one atom g renders of the and of cs, or of its one conjunct.
+func (m *marker) atom(cs []clause.Formula, role core.Role) (clause.Atom, error) {
+	var terms []clause.Term
+	forms := make([]any, len(cs))
+	for i, c := range cs {
+		form, err := m.form(c, &terms)
+		if err != nil {
+			return clause.Atom{}, err
 		}
 		forms[i] = form
 	}
@@ -671,15 +672,11 @@ func spelled(g Glue, f clause.And, role core.Role) (clause.And, error) {
 	for i, t := range terms {
 		primed[i] = isPrimed(t)
 	}
-	w, err := g.Render(withPrimed(form, primed).(Form), role, primed)
+	w, err := m.glue.Render(withPrimed(form, primed).(Form), role, primed)
 	if err != nil {
-		return clause.And{}, err
+		return clause.Atom{}, err
 	}
-	a, err := atomOf(w, terms)
-	if err != nil {
-		return clause.And{}, err
-	}
-	return clause.And{Conjuncts: []clause.Formula{a}}, nil
+	return atomOf(w, terms)
 }
 
 // isPrimed says whether t is a value after the step: the variable it
