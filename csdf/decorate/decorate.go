@@ -11,6 +11,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
@@ -72,7 +73,7 @@ func Decorate(source string, d, lifted *core.Diagram, w Words) (string, error) {
 		}
 		return nil
 	}
-	label, err := block(w, nil, d.Init, "", nil, clause.And{}, d.InitPost, lifted.InitPost)
+	label, err := block(w, nil, d.Init, "", d.Vars, clause.And{}, d.InitPost, lifted.InitPost)
 	if err := relabel(d.InitLine, label, err); err != nil {
 		return "", err
 	}
@@ -143,16 +144,16 @@ func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, g
 	for nm := range n.fields {
 		avoid[nm] = true
 	}
-	conditions, err := animation.Spell(guard, w.Phrases, avoid)
+	conditions, err := spelled(guard, w, n, avoid)
 	if err != nil {
 		return "", err
 	}
-	changes, err := animation.Spell(rest, w.Phrases, avoid)
+	changes, err := spelled(rest, w, n, avoid)
 	if err != nil {
 		return "", err
 	}
-	section(&sb, w.Condition, conditions, w, n)
-	section(&sb, w.Change, changes, w, n)
+	section(&sb, w.Condition, conditions)
+	section(&sb, w.Change, changes)
 	listed(&sb, w.Emptied, emptied, w)
 	listed(&sb, w.Kept, unchanged, w)
 	return sb.String(), nil
@@ -160,6 +161,56 @@ func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, g
 
 // names are the state variables and the event fields a label may mention.
 type names struct{ vars, fields map[string]bool }
+
+// spelled is each conjunct of c, those of nested ∧ in their place, in w's
+// words for drawing: the text of an atom and the words of a builtin or an ∃
+// escaped as written, and each variable and field a term of a hole or of a
+// builtin names coloured and followed by its origin. Only a term names a
+// variable: a name the text of an atom writes is drawn as written
+// (docs/NO_BUILTIN_SYNTAX.md).
+func spelled(c clause.And, w Words, n names, avoid map[string]bool) ([]string, error) {
+	var marks []string
+	mark := func(s string) string {
+		marks = append(marks, s)
+		return fmt.Sprintf("\x00%d\x00", len(marks)-1)
+	}
+	term := func(t clause.Term) (string, error) {
+		return clause.PrintTermWith(t, func(v clause.Free) string { return mark(variable(v, w, n)) })
+	}
+	conjuncts, err := animation.SpellConjunctsBy(c, w.Phrases, avoid, animation.Terms{Hole: term, Arg: term})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, len(conjuncts))
+	for i, cj := range conjuncts {
+		out[i] = marked.ReplaceAllStringFunc(escape(cj.Text), func(m string) string {
+			k, _ := strconv.Atoi(strings.Trim(m, "\x00"))
+			return marks[k]
+		})
+	}
+	return out, nil
+}
+
+// marked finds the marks spelled puts in place of the variables it colours.
+var marked = regexp.MustCompile("\x00[0-9]+\x00")
+
+// variable is v drawn: coloured and followed by its origin when it is a
+// state variable or a field of the event, as written otherwise, as a name
+// an ∃ binds is.
+func variable(v clause.Free, w Words, n names) string {
+	written := v.Name
+	if v.Primed {
+		written += "'"
+	}
+	if !n.vars[v.Name] && !n.fields[v.Name] {
+		return escape(written)
+	}
+	s := coloured(v.Name)
+	if o := origin(v.Name, v.Primed, w, n); o != "" {
+		s += fmt.Sprintf("<size:9><color:%s>%s</color></size>", originColour, o)
+	}
+	return s
+}
 
 func head(word string) string {
 	return fmt.Sprintf("<color:%s>%s:</color> ", headColour, word)
@@ -171,14 +222,14 @@ func coloured(name string) string {
 
 // section writes a line headed word for the first of parts and an
 // indented line for each of the rest; nothing when there are none.
-func section(sb *strings.Builder, word string, parts []string, w Words, n names) {
+func section(sb *strings.Builder, word string, parts []string) {
 	for i, p := range parts {
 		lead := indent
 		if i == 0 {
 			lead = head(word)
 		}
 		lineBreak(sb)
-		sb.WriteString(lead + marked(p, w, n))
+		sb.WriteString(lead + p)
 	}
 	if len(parts) > 0 && !strings.HasSuffix(sb.String(), `\l`) {
 		sb.WriteString(`\l`)
@@ -204,42 +255,17 @@ func listed(sb *strings.Builder, word string, vars []string, w Words) {
 	sb.WriteString(head(word) + strings.Join(parts, escape(w.Separator)) + `\l`)
 }
 
-var name = regexp.MustCompile(`(\$?)([\p{L}\p{N}_]+)(')?`)
-
-// marked is text with each name it mentions coloured and followed by its
-// origin, the rest escaped: after the step when primed, the event's when
-// the event carries it, before the step when written $x, none otherwise.
-func marked(text string, w Words, n names) string {
-	var sb strings.Builder
-	at := 0
-	for _, m := range name.FindAllStringSubmatchIndex(text, -1) {
-		dollar := m[3] > m[2]
-		nm := text[m[4]:m[5]]
-		primed := m[6] >= 0
-		if !dollar && !n.vars[nm] && !n.fields[nm] {
-			continue
-		}
-		sb.WriteString(escape(text[at:m[0]]))
-		sb.WriteString(coloured(nm))
-		if o := origin(dollar, nm, primed, w, n); o != "" {
-			sb.WriteString(fmt.Sprintf("<size:9><color:%s>%s</color></size>", originColour, o))
-		}
-		at = m[1]
-	}
-	sb.WriteString(escape(text[at:]))
-	return sb.String()
-}
-
-func origin(dollar bool, nm string, primed bool, w Words, n names) string {
+// origin is where the variable nm comes from: after the step when primed,
+// the event's when the event carries it, before the step otherwise; "" when
+// w has no word for it.
+func origin(nm string, primed bool, w Words, n names) string {
 	switch {
 	case primed:
 		return w.After
 	case n.fields[nm]:
 		return w.Field
-	case dollar:
-		return w.Before
 	}
-	return ""
+	return w.Before
 }
 
 // creole are the marks Creole reads in a label, each escaped by a ~. ==
