@@ -34,6 +34,7 @@ func TestSpellTextShouldSpellEachConjunct(t *testing.T) {
 		clause.Hole{Term: clause.Field{Of: clause.Index{Map: m2, Key: k}, Name: "x"}},
 		clause.Text(" が 0"),
 	}}
+	inputs := clause.Builtin{Op: clause.OpInputs, Function: "Jobs", Inputs: 2, Args: []clause.Term{free("n", false), m, free("job", false), free("prio", false)}}
 	tests := map[string]struct {
 		words Phrases
 		f     clause.Formula
@@ -42,7 +43,11 @@ func TestSpellTextShouldSpellEachConjunct(t *testing.T) {
 		"exists named apart from a variable of the diagram": {English, clause.Exists{Hint: "cash", Type: "T", Body: clause.And{Conjuncts: []clause.Formula{
 			clause.Builtin{Op: clause.OpEq, Args: []clause.Term{free("n", true), clause.Bound{Index: 0}}},
 		}}}, "for some cash2 of T, n' is cash2"},
-		"ne in English":               {English, clause.Builtin{Op: clause.OpNe, Args: []clause.Term{k, v}}, "k is not v"},
+		"ne in English": {English, clause.Builtin{Op: clause.OpNe, Args: []clause.Term{k, v}}, "k is not v"},
+		// A CSDF-INPUTS line adds @inputs to the guard of each edge of its
+		// channel (docs/NEXT_STATE_FUNCTIONS.md).
+		"inputs in English":           {English, inputs, "job, prio is among Jobs(n, m)"},
+		"inputs in Japanese":          {Japanese, inputs, "job・prio は Jobs(n・m) のどれか"},
 		"ne in Japanese":              {Japanese, clause.Builtin{Op: clause.OpNe, Args: []clause.Term{k, v}}, "k は v でない"},
 		"eq in English":               {English, clause.Builtin{Op: clause.OpEq, Args: []clause.Term{k, v}}, "k is v"},
 		"eq in Japanese":              {Japanese, clause.Builtin{Op: clause.OpEq, Args: []clause.Term{k, v}}, "k は v"},
