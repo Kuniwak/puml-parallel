@@ -39,9 +39,5 @@ func printChoices(inout *cli.ProcInout, chosen []cover.Choice, asJSON bool) erro
 	if asJSON {
 		return cover.WriteJSONL(inout.Stdout, chosen)
 	}
-	fmt.Fprintln(inout.Stdout, "rank\tcandidate\tgain")
-	for i, c := range chosen {
-		fmt.Fprintf(inout.Stdout, "%d\t%s\t%g\n", i+1, c.Candidate, c.Gain)
-	}
-	return nil
+	return cover.WriteTSV(inout.Stdout, chosen)
 }
