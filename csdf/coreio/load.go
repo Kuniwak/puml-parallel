@@ -313,7 +313,9 @@ func LooksLikeJSON(raw []byte) bool {
 var utf8BOM = []byte("\xef\xbb\xbf")
 
 // UnresolvedInclude is the refusal of the !include of path left unresolved
-// in a syntax tree, which csdfpromote resolves.
+// in a syntax tree given to ReadPromotionTree: every reader of a diagram
+// resolves its !include lines first (ResolveIncludes), so only a program
+// passing a tree it did not resolve meets it.
 func UnresolvedInclude(path string) error {
-	return fmt.Errorf("!include %s is unresolved in the syntax tree; csdfpromote resolves it (csdfpromote x.puml)", path)
+	return fmt.Errorf("!include %s is unresolved in the syntax tree; resolve it first (coreio.ResolveIncludes)", path)
 }
