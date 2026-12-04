@@ -155,7 +155,11 @@ clauses renders `and`; a tool splits a clause only through `lift`, and
 only to display it, to diagnose it, or to optimise: no result depends on
 a split, so a clause a tool cannot split stays one conjunct. A composing
 tool writes each clause it writes as the one atom the glue renders of the
-clause's `and`.
+clause's `and`. A clause the glue does not read back as that `and`, one
+conjoining an atom of another language, is refused with exit 2, naming
+its edge and the clause: a diagram is composed through the glue of its
+atoms' language, and a diagram carrying a representation per language is
+narrowed to one by csdfswitch before the composing tool.
 
 No tool reads a clause's structure without a glue: every glue in use is
 one of en, ja, Isabelle, Lean, Go, Python or a user-defined one, so there
@@ -853,9 +857,9 @@ the behaviour it prepares:
    holding no marker, read as its conjuncts in a diagram recording a
    language and in a composing tool's operands, and as written in a
    diagram recording none; a composing tool writing each clause as the
-   one atom its glue renders of the clause's `and`, and a clause the glue
-   does not read back so, one holding an atom of another language, with
-   its conjuncts joined by ` ∧ `, until item 14; a natural-language atom
+   one atom its glue renders of the clause's `and`, and refusing a clause
+   the glue does not read back so, one holding an atom of another
+   language; a natural-language atom
    holding a bracket token rendered in `[| |]`.
 4. The bound hole `?x`: the parser reading `?name` as bound only at an
    `exists` binder and, for the declared name, in its body, and every
