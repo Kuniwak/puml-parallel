@@ -12,7 +12,7 @@ const switchSource = `@startuml
 ' CSDF-REPRESENTATIONS ja python
 ' CSDF-POST-MODE python next-state-func
 ' CSDF-LANGUAGE  python python 1
-' CSDF-UNCHANGED ja F = n
+' CSDF-HINT-UNCHANGED ja F = n
 state "S" as s
 s : n ; N
 [*] --> s : n は 0 \n [{'n': 0}]
@@ -28,7 +28,7 @@ func TestSwitchPrintsTheDiagramInOneRepresentation(t *testing.T) {
 
 
 
-' CSDF-UNCHANGED F = n
+' CSDF-HINT-UNCHANGED F = n
 state "S" as s
 s : n ; N
 [*] --> s : n は 0

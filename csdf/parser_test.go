@@ -807,3 +807,30 @@ func TestParseRefusesASemicolonTheGrammarHasNot(t *testing.T) {
 		})
 	}
 }
+
+func TestParseRefusesARetiredHintSpelling(t *testing.T) {
+	tests := map[string]struct {
+		source  string
+		wantErr string
+	}{
+		"CSDF-UNCHANGED": {
+			source:  "@startuml\n' CSDF-UNCHANGED F = x\n@enduml\n",
+			wantErr: "the CSDF-UNCHANGED line at line 2: write CSDF-HINT-UNCHANGED",
+		},
+		"CSDF-COPIES": {
+			source:  "@startuml\n' CSDF-COPIES F = x ← y\n@enduml\n",
+			wantErr: "the CSDF-COPIES line at line 2: write CSDF-HINT-COPIES",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := Parse("", tt.source)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("got %v, want an error containing %q", err, tt.wantErr)
+			}
+		})
+	}
+}
