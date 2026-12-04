@@ -1,7 +1,8 @@
 Representations
 ===============
 
-Status: decided (2026-12-03); implemented: the syntax,
+Status: decided (2026-12-03; definitions of one representation,
+2026-12-04); implemented: the syntax,
 `csdf.ParseRepresentations`, the refusal by `csdf.Parse`, the syntax tree
 of `csdfparse`, and `csdfswitch`. This is a design record.
 
@@ -183,6 +184,19 @@ writes the clause that holds in that language. A `NAME` the diagram does
 not declare is refused, and so is a diagram declaring none.
 
 
+### Definitions of one representation
+
+A diagram holds no definitions for the clauses of one representation: no
+function its atoms call, and no meaning of a word its natural-language
+clauses use. A definition a tool reads is given to the tool beside the
+diagram, as it was before representations: a module given to a glue, as
+the Python atoms of `examples/bmc/printer_retry_formal.puml` call
+`waste`, which the module `examples/bmc/printer_retry_formal_checks.py`,
+given to `csdfbmc` by `--evaluator-module`, defines; or a theory a prover
+reads. The representations of a diagram share all of it but their clauses
+and their directives of one representation.
+
+
 ### The syntax tree
 
 `csdfparse` prints the representations a diagram declares as a node
@@ -227,5 +241,5 @@ Consequences
   `csdfparse` and `csdfswitch` knows of representations.
 - That the representations of a clause mean the same is the author's to
   keep; no tool checks it.
-- Not decided here: definitions shared by the clauses of one
-  language, which a glue's own modules already hold.
+- A pipeline of one language gives the definitions its clauses use to its
+  tools beside the diagram `csdfswitch` prints.
