@@ -319,6 +319,10 @@ The brackets are ASCII and shared by every natural-language glue:
 | `(\| … \|)` | a group, a conjunction nested in a marker |
 | `<\| … \|>` | a name: a state name or a type name |
 
+A list of holes (the arguments of `apply` and `inputs`) is enclosed in the
+language's own list brackets, full-width `［ … ］` in Japanese, which
+rarely occur in Japanese prose, and `[ … ]` in English.
+
 Brackets nest when balanced, and by kind:
 
 - inside `[| |]` the tools read only the holes `$x` and `$x'` and, within
@@ -333,7 +337,8 @@ A literal bracket token in prose is escaped by a backslash, as `\$` is:
 `\[|`, `\{|`, `\(|` and `\<|` open nothing, and `\|]`, `\|}`, `\|)` and `\|>`
 close nothing; each is read as its text without the backslash. The
 escapes are needed only where the token would otherwise be read as a
-bracket.
+bracket. The escapes are part of an atom's natural-language spelling: the
+text of an atom lifted from `[| |]` holds them as written.
 
 PlantUML prints the brackets, and `?x`, verbatim in
 an edge label, a `\n`-separated label and a one-line or block note
@@ -345,17 +350,18 @@ A clause is its conjuncts joined by the language's conjunction (` かつ `,
 the ` ∧ ` it replaces; a `\n` separator never counts as that space. A
 conjunct is `[| … |]` or `{| … |}`. A clause holding no
 bracket is one opaque atom, as if wrapped whole in `[| |]`. A clause that
-holds a bracket and is not of that shape is an error naming the nearest
-construct, and the tool stops with exit 2. A structure that is no
+holds a bracket and is not of that shape is an error, and the tool stops
+with exit 2: a near miss of a `{| |}` marker names the nearest construct,
+and every other such clause is said not to be of the clause's shape. A structure that is no
 conjunction of conjuncts is written inside one `[| |]`, where it is
 opaque.
 
 ```
 {|$n' は0に等しい|} かつ [|$n' は $上限 未満|]
 {|$m の $k 番目は<|Busy|>か<|Done|>のいずれかの状態にある|}
-{|<|Coin|> 型の ?c が存在して [|$金庫 に ?c がある|]|}
+{|<|Coin|>型の?c が存在して[|$金庫 に ?c がある|]|}
 {|[|$在庫 が $数量 以上ある かつ $在庫' は満杯|]、ただし $在庫 は $m の $k 番目の<|在庫|>、$在庫' は $m' の $k 番目の<|在庫|>|}
-{|$x' は <|T|> 型の任意の値|}
+{|$x' は<|T|>型の任意の値|}
 ```
 
 The fourth line is `subst`, which promotion writes: it wraps the local
@@ -471,9 +477,13 @@ A new service, `rendering`, extends the evaluator protocol 3
 {"op": "render", "form": FORM, "role": "guard" | "post", "primed": [BOOL, ...]}
 -> {"atom": ATOM}
 
-{"op": "lift", "atom": ATOM, "role": "guard" | "post"}
+{"op": "lift", "atom": ATOM, "role": "guard" | "post", "markers": VERSION}
 -> {"lifted": FORM} | {"lifted": null}
 ```
+
+`markers` is optional: the version, one of the glue's `reads`, whose
+markers `lift` reads, the version the glue renders when absent. Only the
+rewrite mode of csdflint gives it (The language of a CSDF).
 
 `primed` says, per argument of the form, whether it is a value after the
 step, which the form alone does not say; the glue copies it into the ATOM
@@ -667,7 +677,7 @@ A post leaves unchanged every variable whose `$x'` it does not hold: the
 frame is implicit, as in Event-B. Exactly: a variable with no `$x'` hole
 anywhere in the post is unchanged; a bound `?x` and a name (STATE, TYPE,
 FUNCTION, NAME) do not count. A post makes a variable unconstrained
-only by the construct `any` (`{|$x' は <|T|> 型の任意の値|}`, `{|$x' is
+only by the construct `any` (`{|$x' は<|T|>型の任意の値|}`, `{|$x' is
 any value of type <|T|>|}`). A post is thus not read as a plain formula
 of its holes, and the tools say so wherever a post is read or shown:
 
@@ -744,8 +754,10 @@ writing such a CSDF writes it. A tool refuses with exit 2, naming both:
 
 The one exception is the rewrite mode of csdflint (Migration and
 versioning): it accepts a CSDF whose version is in the glue's `reads`,
-lifts its markers in that version, and writes them rendered in the
-glue's `markers` version.
+lifts its markers in that version, asking `lift` for it by `markers`, and
+writes them rendered in the glue's `markers` version. Every other lift
+reads the version the glue renders only, so a marker of an older version
+in a CSDF recording the current one is an opaque atom.
 
 A CSDF holding no marker records no language and is read with any glue.
 An atom shaped as a marker, its text holding `csdfbuiltin.`, in a CSDF
