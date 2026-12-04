@@ -7,43 +7,62 @@ the service rendering only, and no evaluation.
 
 A glue renders each construct as the phrase of its language that the
 construct table gives (csdfbmc/constructs/constructs.json, "templates"),
-enclosed in the language's marker brackets; the brackets and the other
-punctuation are csdfbmc/constructs/languages.json. For example
+in marker version 2; its brackets and the other punctuation are
+csdfbmc/constructs/languages.json. The brackets are ASCII and shared by
+both languages:
 
-    〔$n' は0に等しい〕                ⟦$n' equals 0⟧
-    〔${m[k]} は『Busy』か『Done』のいずれかの状態にある〕
-                                       ⟦${m[k]} is in the state ‘Busy’ or ‘Done’⟧
+    [| |]  an author's atom, opaque but for its holes
+    {| |}  a marker, the phrase of a construct
+    (| |)  a group, a conjunction nested in a marker
+    <| |>  a name: a state name or a type name
+
+For example
+
+    {|$n' は0に等しい|} かつ [|$n' は $上限 未満|]
+    {|$0 is in the state <|Busy|> or <|Done|>|}
 
 In a template, {i} is the construct's argument i, and {...} the rest of
 its arguments, names joined by the language's alternative (か, or), other
 arguments by its separator (、, ", "). An argument is written by its shape:
 
 - a TERM as a hole, or a literal as JSON: a number, a string, a truth
-  value or null. Marker version 1 spells no tuple, set or map, nor any
-  other term, an expression of some language: rendering one is an error
-  naming the construct;
-- a name (STATE, TYPE, FUNCTION) in the language's name quotes (『』, ‘’);
+  value or null. The markers spell no tuple, set or map, nor any other
+  term, an expression of some language: rendering one is an error naming
+  the construct;
+- a name (STATE, TYPE, FUNCTION) in <| |>, holding no bracket;
 - a hole as itself; holes and pairs of holes as lists in the language's
-  list brackets;
-- a FORM as a marker, an atom in the language's atom quotes (「」, “”), or a
-  conjunction in its group brackets, its items joined by the language's
-  conjunction (かつ, and).
+  list brackets (［］, []);
+- a FORM as a marker, an atom in [| |], or a conjunction in (| |).
 
-A conjunction of markers and atoms is written alike at the top of an atom,
-without the group brackets.
+A clause is its conjuncts, each [| |] or {| |}, joined by the language's
+conjunction with one space on each side (" かつ ", " and "); a group holds
+conjuncts alike. A conjunction holds no conjunction as a conjunct.
+
+Brackets nest when balanced, and by kind: inside [| |] every character is
+the atom's text but [| and |], which nest; {| |} holds the brackets its
+template places and text elsewhere. A backslash before a bracket token
+(\\[|, \\|], \\{|, \\|}, \\(|, \\|), \\<|, \\|>) makes it text; an atom's text is
+lifted as written, escapes included.
 
 A hole ends with one space before a letter (csdf/clause.AtomWire): the
 glue renders that one space after a hole wherever a letter follows, as the
 tools give it the text, and the tools print it as the hole's own, so a
 rendered phrase has single spaces however its template is spaced.
 
-lift reads an atom as markers only when its text is exactly the rendering
-of a form: the glue parses the text by the templates, renders what it
-parsed, and lifts it only if that is the text itself. The marker brackets
-are the glue's namespace, as csdfbuiltin is a programming language's: text
-holding one that is no exact rendering is an error naming the nearest
-construct, and only text holding none is an opaque atom, the author's
-sentence.
+lift reads a clause holding a bracket only when it is of the clause's
+shape, and as markers only when its text is exactly the rendering of a
+form: the glue parses the text by the templates, renders what it parsed,
+and lifts it only if that is the text itself. The brackets are the glue's
+namespace, as csdfbuiltin is a programming language's: text holding one
+that is not of the clause's shape, or a marker that is no exact rendering,
+is an error, naming the nearest construct when it holds {| or |}. A
+clause holding no bracket, and one of the clause's shape holding no
+marker, lift to null: an opaque atom.
+
+lift also reads marker version 1, for csdflint -rewrite: its marker in
+〔〕 (ja) or ⟦⟧ (en), an atom in 「」 or “”, a group in （） or (), a
+name in 『』 or ‘’, and the conjunction かつ or " and ". Text holding a
+version 1 marker quote and no version 2 bracket is read so.
 """
 from __future__ import annotations
 

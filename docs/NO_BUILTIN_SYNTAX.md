@@ -8,7 +8,8 @@ implemented: the parser refuses the `@` constructs, naming `csdflint
 writes them as markers, every `\@` as `@`; the composing tools, csdfcomp
 among them, require a glue; and every tool that reads a construct lifts
 markers as Tools says. The 2026-12-04 revision applies from the major
-release of Migration step 5 and is not implemented. Step 1 is
+release of Migration step 5; of its Implementation order, items 1 and 2
+are implemented. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
 csdfbmc/python_markers.py) and its marker package, and csdfbmc reading
@@ -17,7 +18,7 @@ csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
 the Go walk, csdfbmc go and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
-version 1, csdfbmc/nl_glue.py), their templates in the construct table
+version 2, reading version 1, csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
 (marker version 1, csdfbmc/prover_markers.py), answered by
 csdfbmc.prover_glue; the `and` of a conjunction holding a marker in the
@@ -32,7 +33,7 @@ names. Not yet:
 - csdfbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
-- every part of the 2026-12-04 revision (Implementation order, below).
+- the 2026-12-04 revision from item 3 of the Implementation order, below.
 
 Directives that stay the tools' syntax:
 
@@ -336,8 +337,7 @@ bracket.
 
 PlantUML prints the brackets, and `?x`, verbatim in
 an edge label, a `\n`-separated label and a one-line or block note
-(checked by hand on 2026-12-04, and pinned by a rendering test, step 2 of
-the Implementation order). PlantUML's creole (`--`, `**`, `//`, `__`)
+(pinned by a rendering test, examples/rendercheck). PlantUML's creole (`--`, `**`, `//`, `__`)
 applies to a label independently of these brackets.
 
 A clause is its conjuncts joined by the language's conjunction (` かつ `,
@@ -825,7 +825,7 @@ the behaviour it prepares:
    csdfdecorate and csdfrepl read that list. Remaining: csdfreplweb's page
    splits the printed clause on ` ∧ ` (tools/replweb/assets/clauses.js),
    and moves to the lifted conjunct list with item 10.
-2. The natural-language glues: the ASCII brackets `[| |]`, `{| |}`,
+2. Done: the natural-language glues: the ASCII brackets `[| |]`, `{| |}`,
    `(| |)`, `<| |>` as marker version 2, reading version 1 for
    `csdflint -rewrite`; the clause shape (conjuncts of `[| |]` and `{| |}`
    joined by the conjunction with one space each side, a bracketless
@@ -833,7 +833,8 @@ the behaviour it prepares:
    escaped bracket tokens; and a
    PlantUML rendering test pinning that the brackets and `?x` are printed
    verbatim in an edge label, a `\n`-separated label and a one-line and a
-   block note.
+   block note (examples/rendercheck, in the Render job). A clause of that
+   shape holding no marker lifts to null, one opaque atom, until item 3.
 3. The `and` construct lifted by the Python, Go and proof glues also for
    a top-level conjunction holding no marker; render and lift of a
    conjunction holding a marker exist.
