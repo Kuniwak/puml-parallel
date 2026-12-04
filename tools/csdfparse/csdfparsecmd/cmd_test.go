@@ -30,7 +30,7 @@ note as channels
 end note
 @enduml
 `,
-			want: `{"kind": "csdf-syntax-tree", "version": 2, "name": "D", "line": 1, "col": 1, "body": [
+			want: `{"kind": "csdf-syntax-tree", "version": 3, "name": "D", "line": 1, "col": 1, "body": [
   {"kind": "comment", "line": 2, "col": 1, "text": " a comment", "block": false},
   {"kind": "state", "line": 3, "col": 1, "id": "s0", "label": "Initial"},
   {"kind": "state_var", "line": 4, "col": 1, "state": "s0", "name": "n", "type": "N"},
@@ -52,7 +52,7 @@ end note
 		},
 		"a global diagram, its directives and pragmas as written, and the path of its file": {
 			args: []string{"testdata/global.puml"},
-			want: `{"kind": "csdf-syntax-tree", "version": 2, "path": "testdata/global.puml", "name": "G", "line": 1, "col": 1, "body": [
+			want: `{"kind": "csdf-syntax-tree", "version": 3, "path": "testdata/global.puml", "name": "G", "line": 1, "col": 1, "body": [
   {"kind": "pragma", "line": 2, "col": 1, "name": "define", "arg": "PROMOTED"},
   {"kind": "state", "line": 3, "col": 1, "id": "running", "label": "稼働中", "body": [
     {"kind": "state_var", "line": 4, "col": 3, "state": "running", "name": "users", "type": "UserId ⇸ User"},
@@ -62,14 +62,14 @@ end note
   {"kind": "note", "line": 10, "col": 1, "side": "bottom", "of": "runningUsers", "lines": [
     {"kind": "constrain", "line": 11, "col": 3,
       "event": {"line": 11, "col": 3, "text": "JOIN?利用者ID", "channel": "JOIN", "fields": [{"dir": "?", "name": "利用者ID"}]},
-      "guard": {"line": 11, "col": 3, "text": "ok", "conjuncts": [{"kind": "atom", "offset": 0, "parts": [{"kind": "text", "text": "ok"}]}]}},
+      "segments": [{"line": 11, "col": 26, "text": "ok", "conjuncts": [{"kind": "atom", "offset": 0, "parts": [{"kind": "text", "text": "ok"}]}]}]},
     {"kind": "text", "line": 12, "col": 3, "text": "why it is so"}]},
   {"kind": "note", "line": 14, "col": 1, "id": "s1", "lines": [
-    {"kind": "sync", "line": 15, "col": 3, "event": "LOG", "targets": [{"map": "users", "id": "利用者ID"}], "guard": null}]}]}`,
+    {"kind": "sync", "line": 15, "col": 3, "event": "LOG", "targets": [{"map": "users", "id": "利用者ID"}], "segments": []}]}]}`,
 		},
 		"a note at a side of the diagram, as written": {
 			stdin: "@startuml\n[*] --> s0\nnote bottom\n  for the reader\nend note\n@enduml\n",
-			want: `{"kind": "csdf-syntax-tree", "version": 2, "name": "", "line": 1, "col": 1, "body": [
+			want: `{"kind": "csdf-syntax-tree", "version": 3, "name": "", "line": 1, "col": 1, "body": [
   {"kind": "start_edge", "line": 2, "col": 1, "end_line": 2, "dst": "s0", "segments": []},
   {"kind": "note", "line": 3, "col": 1, "side": "bottom", "lines": [
     {"kind": "text", "line": 4, "col": 3, "text": "for the reader"}]}]}`,

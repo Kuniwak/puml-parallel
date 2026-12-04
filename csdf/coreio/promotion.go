@@ -410,7 +410,7 @@ func (r *promotionReader) directive(l csdf.Element) error {
 		if r.curNote.Kind() != csdf.NoteNamed {
 			return fmt.Errorf("an assume note must float: an assumption is about the whole system")
 		}
-		r.p.Assumes = append(r.p.Assumes, core.Assumption{ID: r.curNote.ID, Text: l.Text})
+		r.p.Assumes = append(r.p.Assumes, core.Assumption{ID: r.curNote.ID, Text: l.Text()})
 		return nil
 	case *csdf.SyncSyntax:
 		return r.sync(l)
@@ -480,7 +480,7 @@ func (r *promotionReader) sync(d *csdf.SyncSyntax) error {
 		}
 		s.Targets = append(s.Targets, core.Target{Map: t.Map, ID: t.ID, Event: local})
 	}
-	g, err := r.guardOf(d.Guard)
+	g, err := r.guardOf(d.Guard())
 	if err != nil {
 		return fmt.Errorf("sync %s: %w", event, err)
 	}
@@ -493,13 +493,13 @@ func (r *promotionReader) sync(d *csdf.SyncSyntax) error {
 // constrain reads `constrain EVENT ; guard` (docs/PROMOTION.md).
 func (r *promotionReader) constrain(c *csdf.ConstrainSyntax) error {
 	head := c.Event.Text
-	if c.Guard == nil {
+	if c.Guard() == nil {
 		return fmt.Errorf("constrain %s: expected `constrain EVENT ; guard`", head)
 	}
-	if strings.TrimSpace(c.Guard.Text) == "" {
+	if strings.TrimSpace(c.Guard().Text) == "" {
 		return fmt.Errorf("constrain %s has an empty guard, which constrains nothing", head)
 	}
-	g, err := r.guardOf(c.Guard)
+	g, err := r.guardOf(c.Guard())
 	if err != nil {
 		return fmt.Errorf("constrain %s: %w", head, err)
 	}

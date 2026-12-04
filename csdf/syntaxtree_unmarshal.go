@@ -192,7 +192,18 @@ func (r *rawElement) element() (Element, error) {
 		}
 		return &NoteSyntax{Pos: r.Pos, ID: r.ID, Side: r.Side, Of: r.Of, Lines: lines}, nil
 	case "assume":
-		return &AssumeSyntax{Pos: r.Pos, Text: r.Text}, nil
+		var texts []string
+		if err := json.Unmarshal(r.Segments, &texts); err != nil {
+			return nil, fmt.Errorf("the segments: %w", err)
+		}
+		if len(texts) == 0 {
+			return nil, errors.New("an assume of no segment")
+		}
+		segments := make([]TextSegmentSyntax, 0, len(texts))
+		for _, t := range texts {
+			segments = append(segments, TextSegmentSyntax{Text: t})
+		}
+		return &AssumeSyntax{Pos: r.Pos, Segments: segments}, nil
 	case "channel":
 		// The JSON keeps no text of a channel; it is written again from the
 		// name and the field types, not with the spacing of the source.
@@ -206,21 +217,21 @@ func (r *rawElement) element() (Element, error) {
 		if err := json.Unmarshal(r.Event, &event); err != nil {
 			return nil, err
 		}
-		guard, err := r.Guard.syntax()
+		segments, err := clauseSegmentsOf(r.Segments, func(s *SegmentSyntax, c *ClauseSyntax) { s.Guard = c })
 		if err != nil {
 			return nil, err
 		}
-		return &SyncSyntax{Pos: r.Pos, Event: event, Targets: r.Targets, Guard: guard}, nil
+		return &SyncSyntax{Pos: r.Pos, Event: event, Targets: r.Targets, Segments: segments}, nil
 	case "constrain":
 		e, err := eventOf(r.Event)
 		if err != nil {
 			return nil, err
 		}
-		guard, err := r.Guard.syntax()
+		segments, err := clauseSegmentsOf(r.Segments, func(s *SegmentSyntax, c *ClauseSyntax) { s.Guard = c })
 		if err != nil {
 			return nil, err
 		}
-		return &ConstrainSyntax{Pos: r.Pos, Event: e, Guard: guard}, nil
+		return &ConstrainSyntax{Pos: r.Pos, Event: e, Segments: segments}, nil
 	case "text":
 		return &ProseSyntax{Pos: r.Pos, Text: r.Text}, nil
 	}

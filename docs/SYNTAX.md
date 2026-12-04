@@ -578,7 +578,7 @@ the source is kept in the order written; whitespace is not. Each node has a
 where it starts, and a body lists its elements in that order: a comment
 written inside a line comes after the element of that line.
 
-The object is `{"kind": "csdf-syntax-tree", "version": 2, "path", "name",
+The object is `{"kind": "csdf-syntax-tree", "version": 3, "path", "name",
 "line", "col", "body"}`. `path` is the file the source was read from, left
 out for standard input; `name` is the rest of the `@startuml` line; `body`
 is the list of elements. Each element has a `kind`:
@@ -632,10 +632,10 @@ prose:
 
 | `kind`      | Fields                     | Source                                                                  |
 |:------------|:---------------------------|:------------------------------------------------------------------------|
-| `assume`    | `text`                     | `assume text`.                                                          |
+| `assume`    | `segments`                 | `assume text \n text …`; `segments` is its texts, in the order written. |
 | `channel`   | `name`, `fields`           | `channel name : T1.T2`, each type as written.                           |
-| `sync`      | `event`, `targets`, `guard`| `sync event : map(id).event, … ; guard`, each target `{"map", "id", "event"}`, `event` left out when not written. |
-| `constrain` | `event`, `guard`           | `constrain event ; guard`.                                              |
+| `sync`      | `event`, `targets`, `segments`| `sync event : map(id).event, … ; guard \n ; guard …`, each target `{"map", "id", "event"}`, `event` left out when not written; `segments` is its guards, `null` for one not written, `[]` when no `;` is written. |
+| `constrain` | `event`, `segments`        | `constrain event ; guard \n ; guard …`; `segments` as a sync's.        |
 | `text`      | `text`                     | Any other line.                                                         |
 
 The tree is not the diagram the tools evaluate. That is `core.DiagramDoc`,

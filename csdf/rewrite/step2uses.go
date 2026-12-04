@@ -95,9 +95,9 @@ func clauses(body []csdf.Element) []writtenClause {
 		case *csdf.EndEdgeSyntax:
 			add(false, e.Guard())
 		case *csdf.SyncSyntax:
-			add(false, e.Guard)
+			add(false, e.Guard())
 		case *csdf.ConstrainSyntax:
-			add(false, e.Guard)
+			add(false, e.Guard())
 		case *csdf.StateSyntax:
 			out = append(out, clauses(e.Body)...)
 		case *csdf.NoteSyntax:

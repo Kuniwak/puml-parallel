@@ -16,7 +16,7 @@ import (
 // apart from core.DiagramDoc's.
 const (
 	SyntaxTreeKind    = "csdf-syntax-tree"
-	SyntaxTreeVersion = 2
+	SyntaxTreeVersion = 3
 )
 
 // Pos is a position in the source: its 1-based line, and its 1-based column
@@ -221,26 +221,38 @@ func firstPost(segments []SegmentSyntax) *ClauseSyntax {
 	return segments[0].Post
 }
 
-// label is the label of an edge of any kind: the edge it is of, as Edge
-// names it, the line it is written on, and its segments; HasEvent is
-// whether the edge has an event, which a start or an end edge has not.
+// label is what holds segments: an edge of any kind, a sync, a constrain
+// or an assume. Name names it, as "edge s --> t" or "constrain put"; Line
+// and EndLine are the lines it is written on; HasEvent is whether it has an
+// event its segments follow, which a start or an end edge and an assume
+// have not. An assume's segments hold no clause.
 type label struct {
-	Edge     string
+	Name     string
 	Line     int
 	EndLine  int
 	Segments []SegmentSyntax
 	HasEvent bool
 }
 
-// labelOf is the label of e when e is an edge, a start edge or an end edge.
+// labelOf is the label of e when e holds segments.
 func labelOf(e Element) (label, bool) {
 	switch e := e.(type) {
 	case *StartEdgeSyntax:
-		return label{Edge: "[*] --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+		return label{Name: "edge [*] --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
 	case *EdgeSyntax:
-		return label{Edge: e.Src + " --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
+		return label{Name: "edge " + e.Src + " --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
 	case *EndEdgeSyntax:
-		return label{Edge: e.Src + " --> [*]", Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+		return label{Name: "edge " + e.Src + " --> [*]", Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+	case *SyncSyntax:
+		return label{Name: "sync " + e.Event, Line: e.Line, EndLine: e.Line, Segments: e.Segments, HasEvent: true}, true
+	case *ConstrainSyntax:
+		return label{Name: "constrain " + e.Event.Text, Line: e.Line, EndLine: e.Line, Segments: e.Segments, HasEvent: true}, true
+	case *AssumeSyntax:
+		segments := make([]SegmentSyntax, 0, len(e.Segments))
+		for _, t := range e.Segments {
+			segments = append(segments, SegmentSyntax{Pos: t.Pos})
+		}
+		return label{Name: "assume", Line: e.Line, EndLine: e.Line, Segments: segments}, true
 	}
 	return label{}, false
 }
@@ -343,11 +355,22 @@ func (n *NoteSyntax) Content() []Element {
 	return out
 }
 
-// AssumeSyntax is "assume Text".
+// AssumeSyntax is "assume Text", a text per representation, in Segments,
+// one at least.
 type AssumeSyntax struct {
+	Pos
+	Segments []TextSegmentSyntax
+}
+
+// TextSegmentSyntax is the text of an assume in one representation; Pos is
+// where it starts: the first's its text, a later one's its separator.
+type TextSegmentSyntax struct {
 	Pos
 	Text string
 }
+
+// Text is the text of the first segment.
+func (a *AssumeSyntax) Text() string { return a.Segments[0].Text }
 
 // ChannelSyntax is "channel Text": "Name" or "Name : Fields[0].Fields[1]…",
 // each field's type as written.
@@ -358,13 +381,18 @@ type ChannelSyntax struct {
 	Fields []string
 }
 
-// SyncSyntax is "sync Event : Targets ; Guard".
+// SyncSyntax is "sync Event : Targets ; Guard", a segment per
+// representation, each a guard alone; Segments is empty when no ";" is
+// written.
 type SyncSyntax struct {
 	Pos
-	Event   string
-	Targets []SyncTargetSyntax
-	Guard   *ClauseSyntax
+	Event    string
+	Targets  []SyncTargetSyntax
+	Segments []SegmentSyntax
 }
+
+// Guard is the guard of the first segment, nil when none is written.
+func (s *SyncSyntax) Guard() *ClauseSyntax { return firstGuard(s.Segments) }
 
 // SyncTargetSyntax is "Map(ID)" or "Map(ID).Event".
 type SyncTargetSyntax struct {
@@ -373,13 +401,17 @@ type SyncTargetSyntax struct {
 	Event string `json:"event,omitempty"`
 }
 
-// ConstrainSyntax is "constrain Event ; Guard"; Guard is nil when no ";"
-// is written.
+// ConstrainSyntax is "constrain Event ; Guard", a segment per
+// representation, each a guard alone; Segments is empty when no ";" is
+// written.
 type ConstrainSyntax struct {
 	Pos
-	Event EventSyntax
-	Guard *ClauseSyntax
+	Event    EventSyntax
+	Segments []SegmentSyntax
 }
+
+// Guard is the guard of the first segment, nil when none is written.
+func (c *ConstrainSyntax) Guard() *ClauseSyntax { return firstGuard(c.Segments) }
 
 // ProseSyntax is a line of a note that is no directive.
 type ProseSyntax struct {
@@ -610,6 +642,20 @@ func clausesOf(segments []SegmentSyntax, clause func(SegmentSyntax) *ClauseSynta
 	return out
 }
 
+// textsOf is the text of each of segments.
+func textsOf(segments []TextSegmentSyntax) []string {
+	out := make([]string, 0, len(segments))
+	for _, s := range segments {
+		out = append(out, s.Text)
+	}
+	return out
+}
+
+// guardsOf is the guard of each of segments.
+func guardsOf(segments []SegmentSyntax) []*ClauseSyntax {
+	return clausesOf(segments, func(s SegmentSyntax) *ClauseSyntax { return s.Guard })
+}
+
 func (n *NoteSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
@@ -625,8 +671,8 @@ func (a *AssumeSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Text string `json:"text"`
-	}{"assume", a.Pos, a.Text})
+		Segments []string `json:"segments"`
+	}{"assume", a.Pos, textsOf(a.Segments)})
 }
 
 func (c *ChannelSyntax) MarshalJSON() ([]byte, error) {
@@ -642,19 +688,19 @@ func (s *SyncSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Event   string             `json:"event"`
-		Targets []SyncTargetSyntax `json:"targets"`
-		Guard   *ClauseSyntax      `json:"guard"`
-	}{"sync", s.Pos, s.Event, nonNil(s.Targets), s.Guard})
+		Event    string             `json:"event"`
+		Targets  []SyncTargetSyntax `json:"targets"`
+		Segments []*ClauseSyntax    `json:"segments"`
+	}{"sync", s.Pos, s.Event, nonNil(s.Targets), guardsOf(s.Segments)})
 }
 
 func (c *ConstrainSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Event EventSyntax   `json:"event"`
-		Guard *ClauseSyntax `json:"guard"`
-	}{"constrain", c.Pos, c.Event, c.Guard})
+		Event    EventSyntax     `json:"event"`
+		Segments []*ClauseSyntax `json:"segments"`
+	}{"constrain", c.Pos, c.Event, guardsOf(c.Segments)})
 }
 
 func (p *ProseSyntax) MarshalJSON() ([]byte, error) {

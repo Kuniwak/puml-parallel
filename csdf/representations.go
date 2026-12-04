@@ -86,30 +86,36 @@ func CheckOneRepresentation(tree *SyntaxTree) error {
 			}
 		}
 		if l, ok := labelOf(e); ok {
-			return oneSegment(l.Line, l.Segments)
+			return oneSegment(l.Name, l.Line, l.Segments)
 		}
 		return nil
 	})
 }
 
-func oneSegment(line int, segments []SegmentSyntax) error {
+func oneSegment(name string, line int, segments []SegmentSyntax) error {
 	if len(segments) > 1 {
-		return &ParseError{Line: line, err: fmt.Errorf("csdf.CheckOneRepresentation: the label at line %d holds %d segments, and the diagram declares no representations (' %s)", line, len(segments), representationsMarker)}
+		return &ParseError{Line: line, err: fmt.Errorf("csdf.CheckOneRepresentation: the %s at line %d holds %d segments, and the diagram declares no representations (' %s)", name, line, len(segments), representationsMarker)}
 	}
 	return nil
 }
 
-// Walk calls f on each element of body, those in state blocks too, in the
-// order written, and stops at the first error f returns.
+// Walk calls f on each element of body, those in state blocks and the
+// lines of notes too, in the order written, and stops at the first error f
+// returns.
 func Walk(body []Element, f func(Element) error) error {
 	for _, e := range body {
 		if err := f(e); err != nil {
 			return err
 		}
-		if s, ok := e.(*StateSyntax); ok {
-			if err := Walk(s.Body, f); err != nil {
-				return err
-			}
+		var inner []Element
+		switch e := e.(type) {
+		case *StateSyntax:
+			inner = e.Body
+		case *NoteSyntax:
+			inner = e.Lines
+		}
+		if err := Walk(inner, f); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -217,24 +223,24 @@ func checkRepresentations(tree *SyntaxTree) error {
 	}
 	return Walk(tree.Body, func(e Element) error {
 		if l, ok := labelOf(e); ok {
-			return checkConjuncts(l.Edge, l.Line, names, modes, l.Segments)
+			return checkConjuncts(l.Name, l.Line, names, modes, l.Segments)
 		}
 		return nil
 	})
 }
 
-// checkConjuncts refuses the segments of the edge named edge at line when
+// checkConjuncts refuses the segments of what name names at line when
 // their guards have unlike numbers of conjuncts, or their posts do among
 // the representations whose post mode is predicate; a clause not written,
 // or written empty, is not counted.
-func checkConjuncts(edge string, line int, names []string, modes map[string]string, segments []SegmentSyntax) error {
+func checkConjuncts(name string, line int, names []string, modes map[string]string, segments []SegmentSyntax) error {
 	guards, posts := -1, -1
 	for i, seg := range segments {
 		if n, ok := conjunctCount(seg.Guard); ok {
 			if guards < 0 {
 				guards = i
 			} else if want, _ := conjunctCount(segments[guards].Guard); n != want {
-				return unlikeConjuncts(edge, line, "guard", names[guards], want, names[i], n)
+				return unlikeConjuncts(name, line, "guard", names[guards], want, names[i], n)
 			}
 		}
 		if modes[names[i]] == PostModeNextStateFunc {
@@ -244,15 +250,15 @@ func checkConjuncts(edge string, line int, names []string, modes map[string]stri
 			if posts < 0 {
 				posts = i
 			} else if want, _ := conjunctCount(segments[posts].Post); n != want {
-				return unlikeConjuncts(edge, line, "post", names[posts], want, names[i], n)
+				return unlikeConjuncts(name, line, "post", names[posts], want, names[i], n)
 			}
 		}
 	}
 	return nil
 }
 
-func unlikeConjuncts(edge string, line int, which, a string, n int, b string, m int) error {
-	return &ParseError{Line: line, err: fmt.Errorf("csdf.ParseRepresentations: the edge %s at line %d: the %s has %d conjuncts in %s and %d in %s", edge, line, which, n, a, m, b)}
+func unlikeConjuncts(name string, line int, which, a string, n int, b string, m int) error {
+	return &ParseError{Line: line, err: fmt.Errorf("csdf.ParseRepresentations: the %s at line %d: the %s has %d conjuncts in %s and %d in %s", name, line, which, n, a, m, b)}
 }
 
 // conjunctCount is how many conjuncts c has; ok is false when c is not

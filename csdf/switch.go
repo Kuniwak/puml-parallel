@@ -12,7 +12,7 @@ import (
 // with clauses holds the event and the segment of name; a directive of name
 // is written without the name, and the CSDF-REPRESENTATIONS line and a
 // directive of another representation are left blank; every other line is
-// as written, so that a line keeps its number. An edge with clauses that
+// as written, so that a line keeps its number. A label with clauses that
 // writes none in name is refused.
 func Switch(path, source, name string) (string, error) {
 	tree, err := ParseRepresentations(path, source)
@@ -92,11 +92,11 @@ func switchDirective(line string, d directiveElement, name string) string {
 }
 
 // switchLabel is the rewrite of the label l, written on written, with its
-// segment at index alone. An edge with clauses missing the segment, of the
+// segment at index alone. A label with clauses missing the segment, of the
 // representation name, is refused.
 func switchLabel(written []string, l label, index int, name string) (rewrite, error) {
 	if index >= len(l.Segments) {
-		return rewrite{}, &ParseError{Line: l.Line, err: fmt.Errorf("csdf.Switch: the edge %s at line %d writes no clause in the representation %s", l.Edge, l.Line, name)}
+		return rewrite{}, &ParseError{Line: l.Line, err: fmt.Errorf("csdf.Switch: the %s at line %d writes no clause in the representation %s", l.Name, l.Line, name)}
 	}
 	last, cr := strings.CutSuffix(written[len(written)-1], "\r")
 	text := strings.Join(append(slices.Clone(written[:len(written)-1]), last), "\n")
