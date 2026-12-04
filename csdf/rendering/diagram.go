@@ -75,7 +75,7 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 	l := g.Language()
 	// mark is f written; an error names place, where f stands.
 	mark := func(f clause.And, role core.Role, place string) (clause.And, error) {
-		out, err := WriteClause(g, f, role, &l)
+		out, err := WriteClause(g, f, role)
 		if err != nil {
 			text, perr := clause.Print(f)
 			if perr != nil {

@@ -133,18 +133,36 @@ func Recorded(l *core.Language, g Glue) error {
 	return nil
 }
 
-// Marked is diagram, as csdfpromote -format json prints it, with every
-// builtin and ∃ of its clauses spelled as a marker atom by g, recording
-// g's language: what Lifted reads back as diagram.
+// Marked is diagram, as csdfpromote -format json prints it, read through
+// g (liftClause) and each conjunct of its clauses written back by
+// WriteClause, keeping the list of conjuncts, recording g's language: what
+// Lifted reads back as diagram. A conjunct g does not read back is an
+// error, as WriteClause says.
 func Marked(diagram []byte, g Glue) ([]byte, error) {
 	doc, err := core.ReadDiagramDoc(diagram)
 	if err != nil {
 		return nil, fmt.Errorf("rendering.Marked: %w", err)
 	}
+	if err := Recorded(doc.Language, g); err != nil {
+		return nil, fmt.Errorf("rendering.Marked: %w", err)
+	}
 	recorded := doc.Language
 	if _, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
-		out, err := writeConjuncts(g, f, role, recorded)
-		return out, err == nil, err
+		lifted, _, err := liftClause(g, f, role, recorded)
+		if err != nil {
+			return clause.And{}, false, err
+		}
+		// The JSON keeps the list of conjuncts: each is written as a
+		// clause of its own.
+		out := clause.And{}
+		for _, c := range lifted.Conjuncts {
+			written, err := WriteClause(g, clause.And{Conjuncts: []clause.Formula{c}}, role)
+			if err != nil {
+				return clause.And{}, false, err
+			}
+			out.Conjuncts = append(out.Conjuncts, written.Conjuncts...)
+		}
+		return out, true, nil
 	}); err != nil {
 		return nil, fmt.Errorf("rendering.Marked: %w", err)
 	}
@@ -604,13 +622,13 @@ type marker struct {
 	avoid map[string]bool
 }
 
-// WriteClause is f, a clause of role in a diagram recording the language
-// recorded (nil for none), as it is written back into a CSDF: the one atom
+// WriteClause is f, a clause of role as the tools read it (lifted), as it
+// is written back into a CSDF: the one atom
 // g renders of the and of its conjuncts, or of its one conjunct, so the
 // clause is in g's spelling (docs/NO_BUILTIN_SYNTAX.md, Clause structure).
 // A clause g does not read back as f, one conjoining an atom of another
 // language, is an error; a clause of no conjunct is f.
-func WriteClause(g Glue, f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+func WriteClause(g Glue, f clause.And, role core.Role) (clause.And, error) {
 	if len(f.Conjuncts) == 0 {
 		return f, nil
 	}
@@ -619,36 +637,8 @@ func WriteClause(g Glue, f clause.And, role core.Role, recorded *core.Language) 
 		return clause.And{}, err
 	}
 	out := clause.And{Conjuncts: []clause.Formula{a}}
-	if err := carriedAs(g, f, out, role, recorded); err != nil {
+	if err := carried(g, f, out, role); err != nil {
 		return clause.And{}, err
-	}
-	return out, nil
-}
-
-// writeConjuncts is f, a clause of role in a diagram recording recorded,
-// as csdfpromote -format json keeps it: its list of conjuncts, each
-// construct written as WriteClause writes a clause of it, and each atom as
-// it is, data rather than a CSDF's text.
-func writeConjuncts(g Glue, f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
-	m := &marker{glue: g, avoid: freeNames(f)}
-	out := clause.And{}
-	written := false
-	for _, c := range f.Conjuncts {
-		if a, ok := c.(clause.Atom); ok {
-			out.Conjuncts = append(out.Conjuncts, a)
-			continue
-		}
-		a, err := m.atom([]clause.Formula{c}, role)
-		if err != nil {
-			return clause.And{}, err
-		}
-		out.Conjuncts = append(out.Conjuncts, a)
-		written = true
-	}
-	if written {
-		if err := carriedAs(g, f, out, role, recorded); err != nil {
-			return clause.And{}, err
-		}
 	}
 	return out, nil
 }

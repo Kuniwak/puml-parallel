@@ -25,7 +25,7 @@ func RewriteClause(g Glue, version string, f clause.And, role core.Role, recorde
 	if !deprecated && !(migrating && held) {
 		return "", false, nil
 	}
-	written, err := WriteClause(g, f, role, recorded)
+	written, err := WriteClause(g, f, role)
 	if err != nil {
 		return "", false, err
 	}
@@ -34,20 +34,6 @@ func RewriteClause(g Glue, version string, f clause.And, role core.Role, recorde
 		return "", false, err
 	}
 	return text, true, nil
-}
-
-// carriedAs is carried of f read in a diagram recording the language
-// recorded: one recording none keeps its atoms as written, so f is
-// compared as read in g's language.
-func carriedAs(g Glue, f, marked clause.And, role core.Role, recorded *core.Language) error {
-	if recorded == nil {
-		l := g.Language()
-		var err error
-		if f, _, err = liftClause(g, f, role, &l); err != nil {
-			return err
-		}
-	}
-	return carried(g, f, marked, role)
 }
 
 // carried refuses marked, f spelled through g, when g does not read it back
@@ -59,6 +45,12 @@ func carried(g Glue, f, marked clause.And, role core.Role) error {
 		return err
 	}
 	if clause.AlphaEqual(back, f) {
+		return nil
+	}
+	// f of a diagram recording no language keeps a conjunction of no
+	// marker as one atom, which marked, recording g's language, reads as
+	// its conjuncts.
+	if read, _, err := liftClause(g, f, role, &l); err == nil && clause.AlphaEqual(back, read) {
 		return nil
 	}
 	want, err := clause.Print(f)
