@@ -87,7 +87,7 @@ records it:
 | Command | Language | Services |
 |---|---|---|
 | `csdfglue-python` | `python` | evaluation, rendering, checks, web |
-| `csdfglue-go` | `go` | evaluation, rendering, checks, walk, web |
+| `csdfglue-go` | `go` | evaluation, rendering, checks, emit, web |
 | `csdfglue-isabelle` | `isabelle` | proof, rendering |
 | `csdfglue-lean` | `lean` | proof, rendering |
 | `csdfglue-ja` | `ja` | rendering |
@@ -309,27 +309,44 @@ by `apply`, as csdfglue-python does. csdfglue-go lifts
 `pair(${t.a}, ${t.b})` in `csdfbuiltin.Eq($id, pair(${t.a}, ${t.b}))` so,
 and refuses a term of Go only when it is not such a call.
 
-### Walk
+### Emitted models
 
-A glue may provide the optional service `walk`, declared in its hello's
-`provides`: it explores the diagram itself, with the checks data and its
-DEFS, and answers what csdfbmc would print:
+A glue may provide the optional service `emit`, declared in its hello's
+`provides`: it writes the diagram's state-transition model as source of
+its language, with the atoms, DEFS and the checks data, and a main
+program running it:
 
 ```
-{"op": "walk", "diagram": IR, "checks": CHECKS, "options": OPTIONS}
--> {"report": REPORT}
+{"op": "emit", "diagram": IR, "checks": CHECKS}
+-> {"files": {PATH: TEXT, ...}}
 ```
 
-OPTIONS are csdfbmc's options of the exploration (bounds, the order, the
-witness); REPORT is csdfbmc's JSON output. csdfbmc sends `walk` when the
-glue of the diagram's language provides it, and walks over `evaluate`
-otherwise; the report is the same either way. csdfglue-go provides it: it
-compiles the walker of csdf/bmc/explore with the atoms and DEFS into one
-executable, as `csdfbmc go` does, so a state costs no request. The
-measurement of step 2 found the walk over requests 1.9 to 2.1 times
-slower than in-process for Go even with the requests batched and the
-ghosts and invariants cached; `walk` keeps the in-process speed while
-the tools stay without a language.
+The glue writes source only; the user builds it with the language's own
+tools, outside puml-parallel, and runs it. The model is read by a driver,
+a native package of the language that explores a model given through a
+fixed interface (the guard, the post, `decide`, `apply`, the ghosts, the
+invariants and the inputs of a transition) and prints csdfbmc's JSON
+report, taking csdfbmc's options of the exploration. A state costs no
+request, and no tool knows the language.
+
+csdfiremit sends the request to the glue of the diagram's language and
+writes the files under a directory. The Go driver is csdf/bmc/explore
+made a public package; csdfglue-go provides `emit`, its files a Go
+package importing it:
+
+```console
+$ csdfiremit -evaluator 'csdfglue-go defs.go' -o model printer.json checks.json
+$ (cd model && go build -o check .) && ./model/check
+```
+
+A driver of another language is a package of that language and an `emit`
+of its glue. Every driver passes the conformance suite: models and the
+reports expected of them, kept in the repository; a driver's report of
+each must equal the expected one.
+
+The measurement of step 2 found a Go walk over requests 1.9 to 2.1 times
+slower than in-process even with the requests batched and the ghosts and
+invariants cached; an emitted model keeps the in-process speed.
 
 ### Web forms
 
@@ -393,7 +410,7 @@ the tutorial and the examples give each removed spelling its replacement:
 | `-evaluator-module "csdfbmc.nl_glue ja"` | `-evaluator csdfglue-ja` |
 | `-prose-evaluator LANG=CMD`, `-prose-evaluator-module LANG=MODULE` | another `-evaluator CMD`, its glue's language LANG |
 | `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'csdfglue-isabelle defs.thy'`, the definitions moved into the theory text |
-| `csdfbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfbmc DIAGRAM checks.json --evaluator 'csdfglue-go DEFS-DIR/*.go'` |
+| `csdfbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
 | a checks module `checks.py` | `checks.json` and the functions it names in the DEFS |
 | `CSDFBMC_PYTHON`, `CSDFBMC_GO`, `CSDFBMC_CACHE` | `CSDF_PYTHON`, `CSDF_GO`, `CSDF_CACHE` |
 | csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'csdfglue-go DEFS.go...'` |
@@ -427,8 +444,9 @@ increments each a failing test first and one commit:
    split into data and DEFS.
 6. csdfglue-go: rendering, evaluation and checks over the protocol, its
    compilation and cache under `CSDF_CACHE`, calls of DEFS lifted as
-   `app`, and `walk`, reading the diagram with its markers lifted
-   (csdfpromote's JSON with a bound of ∃ is walked as it is).
+   `app`, and `emit` with the Go driver and the conformance suite, reading
+   the diagram with its markers lifted (csdfpromote's JSON with a bound of
+   ∃ is emitted as it is).
 7. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
    csdfreplweb) and of csdfglue-go, and csdfreplweb bundling them.
 8. The special cases removed from the tools: one option set declaring
