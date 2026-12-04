@@ -37,7 +37,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 (beta) Lays out a state diagram written in the subset of PlantUML the diagrams of
 this repository are drawn in, and prints the drawing laid out as JSON
 ("kind": "csdf-layout", version 1): each state, edge, note and the title as
-a group of the shapes that draw it, at its place. csdfsvg writes it as SVG,
+a group of the shapes that draw it, at its place. csdflayoutsvg writes it as SVG,
 and a web page can draw it the same way without laying it out again.
 
 It reads what PlantUML draws of a diagram, so a diagram csdfdecorate writes
@@ -55,9 +55,9 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdflayout diagram.puml | csdfsvg > diagram.svg
-  $ csdfdecorate -lang ja diagram.puml | csdflayout -base . -direction LR | csdfsvg > diagram.svg
-  $ csdfreplweb -puml-exec "sh -c 'csdfdecorate | csdflayout | csdfsvg'" diagram.puml > diagram.html
+  $ csdflayout diagram.puml | csdflayoutsvg > diagram.svg
+  $ csdfdecorate -lang ja diagram.puml | csdflayout -base . -direction LR | csdflayoutsvg > diagram.svg
+  $ csdfreplweb -puml-exec "sh -c 'csdfdecorate | csdflayout | csdflayoutsvg'" diagram.puml > diagram.html
 `)
 		}
 

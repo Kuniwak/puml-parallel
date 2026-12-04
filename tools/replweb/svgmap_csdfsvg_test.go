@@ -11,7 +11,7 @@ import (
 )
 
 // TestMapSVGReadsTheDrawingCsdfsvgWrites maps a drawing csdflayout and
-// csdfsvg make as it maps PlantUML's, so the animator highlights on it:
+// csdflayoutsvg make as it maps PlantUML's, so the animator highlights on it:
 // every edge its link, every state its entity, and for a promoted diagram
 // every local state and edge of each family.
 func TestMapSVGReadsTheDrawingCsdfsvgWrites(t *testing.T) {

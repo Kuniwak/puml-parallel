@@ -66,7 +66,7 @@ func TestMainDrawsEachDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) 
 		t.Fatal(err)
 	}
 	if !strings.Contains(spy.Stdout.String(), `"states":{"idle":"`) {
-		t.Error("the tutorial does not highlight the drawing of csdfsvg")
+		t.Error("the tutorial does not highlight the drawing of csdflayoutsvg")
 	}
 }
 

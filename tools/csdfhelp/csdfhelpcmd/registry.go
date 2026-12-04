@@ -22,7 +22,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfslice/csdfslicecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfsort/csdfsortcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfsvg/csdfsvgcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayoutsvg/csdflayoutsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfswitch/csdfswitchcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
@@ -99,9 +99,9 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(csdflayoutcmd.NewParseOptionsFunc(), csdflayoutcmd.NewMainFunc()),
 		},
 		{
-			Name:    "csdfsvg",
+			Name:    "csdflayoutsvg",
 			Summary: "(beta) Writes the drawing csdflayout lays out as SVG.",
-			Run:     tools.NewCommandFunc(csdfsvgcmd.NewParseOptionsFunc(), csdfsvgcmd.NewMainFunc()),
+			Run:     tools.NewCommandFunc(csdflayoutsvgcmd.NewParseOptionsFunc(), csdflayoutsvgcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfslice",

@@ -87,8 +87,8 @@ the command -puml-exec gives, in the diagram's directory, with the source
 on its standard input, and reads the SVG on its standard output. The
 command is split into words as a shell splits them, quotes included, but
 no shell runs it; give the options that make PlantUML read the standard
-input and write SVG yourself (-pipe -tsvg). With -renderer csdfsvg (beta),
-csdfreplweb draws the diagram itself, as csdflayout and csdfsvg do, and
+input and write SVG yourself (-pipe -tsvg). With -renderer csdflayoutsvg (beta),
+csdfreplweb draws the diagram itself, as csdflayout and csdflayoutsvg do, and
 runs no PlantUML; the page highlights that drawing as it does PlantUML's.
 
 A global diagram holding promotion directives (docs/PROMOTION.md) is
@@ -147,7 +147,7 @@ Options:
 Examples:
   $ csdfreplweb examples/valid/vending_machine.puml > vending_machine.html
   $ csdfreplweb -puml-exec 'java -jar "/opt/plant uml/plantuml.jar" -pipe -tsvg' diagram.puml > diagram.html
-  $ csdfreplweb -renderer csdfsvg diagram.puml > diagram.html
+  $ csdfreplweb -renderer csdflayoutsvg diagram.puml > diagram.html
   $ csdfreplweb -engine csdfreplweb-engine_3.14.0.wasm.gz diagram.puml > diagram.html
   $ csdfreplweb -checks examples/bmc/printer_formal_defs.py \
       -evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py" \

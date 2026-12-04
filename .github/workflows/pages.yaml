@@ -2,7 +2,7 @@ name: Pages
 
 # Publishes the tutorial csdftutor writes of docs/tutorial, and the web
 # animator pages csdfreplweb writes of the examples it links to, to GitHub
-# Pages, every diagram drawn by csdflayout and csdfsvg. The pages are built
+# Pages, every diagram drawn by csdflayout and csdflayoutsvg. The pages are built
 # here and are not committed.
 on:
   push:

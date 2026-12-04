@@ -202,9 +202,9 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
-  - id: csdfsvg
-    main: ./tools/csdfsvg/main.go
-    binary: csdfsvg
+  - id: csdflayoutsvg
+    main: ./tools/csdflayoutsvg/main.go
+    binary: csdflayoutsvg
     goos:
       - linux
       - darwin
@@ -435,7 +435,7 @@ archives:
       - csdfswitch
       - csdfdecorate
       - csdflayout
-      - csdfsvg
+      - csdflayoutsvg
       - csdfslice
       - csdflint
       - csdflivelockfree

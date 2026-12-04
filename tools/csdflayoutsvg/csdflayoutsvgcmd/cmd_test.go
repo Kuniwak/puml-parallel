@@ -1,4 +1,4 @@
-package csdfsvgcmd
+package csdflayoutsvgcmd
 
 import (
 	"encoding/json"
