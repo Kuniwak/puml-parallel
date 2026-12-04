@@ -1,7 +1,6 @@
 package csdfpromotecmd
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -98,9 +97,7 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 // resolved against base, or csdf.BaseDirOfTree when base is "". A syntax
 // tree (JSON) is refused.
 func readDiagram(path, base string, raw []byte) (*csdf.SyntaxTree, error) {
-	trimmed := bytes.TrimSpace(bytes.TrimPrefix(raw, []byte("\xef\xbb\xbf")))
-	// JSON opens with "{", which no PlantUML source or PNG does.
-	if bytes.HasPrefix(trimmed, []byte("{")) {
+	if coreio.LooksLikeJSON(raw) {
 		return nil, errors.New("want the diagram (PlantUML or PNG), not JSON: csdfpromote reads the diagram itself (csdfpromote x.puml)")
 	}
 	src, err := pngsrc.Extract(raw)

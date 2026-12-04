@@ -233,13 +233,10 @@ func Expand(prom core.Promotion) (*core.Diagram, []core.Warning, error) {
 // UTF-8 byte order mark if any; other input, such as PlantUML, is refused,
 // naming csdfparse.
 func ReadTreeJSON(raw []byte) (*csdf.SyntaxTree, error) {
-	raw = bytes.TrimPrefix(raw, utf8BOM)
-	// After whitespace, if any, JSON opens with "{", which no PlantUML
-	// source or PNG does.
-	if !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) {
+	if !LooksLikeJSON(raw) {
 		return nil, errors.New("coreio.ReadTreeJSON: want the syntax tree csdfparse prints (JSON), not PlantUML; run csdfparse on the diagram first")
 	}
-	tree, err := csdf.UnmarshalSyntaxTree(raw)
+	tree, err := csdf.UnmarshalSyntaxTree(bytes.TrimPrefix(raw, utf8BOM))
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadTreeJSON: %w", err)
 	}
@@ -247,6 +244,14 @@ func ReadTreeJSON(raw []byte) (*csdf.SyntaxTree, error) {
 		return nil, fmt.Errorf("coreio.ReadTreeJSON: %w", err)
 	}
 	return tree, nil
+}
+
+// LooksLikeJSON tells whether raw is JSON, such as the syntax tree
+// csdfparse prints, rather than a diagram: after a UTF-8 byte order mark
+// and whitespace, if any, JSON opens with "{", which no PlantUML source or
+// PNG does.
+func LooksLikeJSON(raw []byte) bool {
+	return bytes.HasPrefix(bytes.TrimSpace(bytes.TrimPrefix(raw, utf8BOM)), []byte("{"))
 }
 
 // utf8BOM is the byte order mark an editor may write before UTF-8 text.
