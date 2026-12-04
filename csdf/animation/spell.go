@@ -308,8 +308,9 @@ func printedArgs(b clause.Builtin, arg func(clause.Term) (string, error)) ([]str
 // operands are its input function, its inputs listed with sep and the
 // fields it gives listed so.
 func phrasedInputs(phrase string, b clause.Builtin, printed []string, sep string) (string, error) {
-	if b.Inputs > len(printed) {
-		return "", fmt.Errorf("@inputs of %s takes %d inputs of %d terms", b.Function, b.Inputs, len(printed))
+	inputs, _, err := b.InputsAndFields()
+	if err != nil {
+		return "", err
 	}
-	return fmt.Sprintf(phrase, b.Function, strings.Join(printed[:b.Inputs], sep), strings.Join(printed[b.Inputs:], sep)), nil
+	return fmt.Sprintf(phrase, b.Function, strings.Join(printed[:len(inputs)], sep), strings.Join(printed[len(inputs):], sep)), nil
 }
