@@ -21,8 +21,9 @@ version 1, csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
 (marker version 1, csdfbmc/prover_markers.py), answered by
 csdfbmc.prover_glue; the `and` of a conjunction holding a marker in the
-Python, Go and proof glues' render and lift; and csdflivelockfree and csdfrefinement lifting them
-through the glue -prover or -prover-module names. Not yet:
+Python, Go and proof glues' render and lift; and csdflivelockfree and
+csdfrefinement lifting them through the glue -prover or -prover-module
+names. Not yet:
 
 - the Go glue answering `render` and `lift` as requests of the protocol:
   a composing tool asks its table, the package csdf/bmc/gomarkers,
@@ -861,8 +862,10 @@ the behaviour it prepares:
    csdflint skipping a disabled rule, then refusing an unknown rule name.
 10. Display: one line per top-level conjunct, csdfreplweb's page reading
     the lifted conjunct list instead of splitting the printed clause on
-    ` ∧ ` (tools/replweb/assets/clauses.js), the brackets' glyphs in
-    csdfdecorate, an unreadable post shown as such.
+    ` ∧ ` (tools/replweb/assets/clauses.js), a split that cuts an ∃ whose
+    body holds ` ∧ ` (`@exists(v : Int) ($x' = v ∧ v > 0) ∧ $y' = 1`
+    shows as three rows); the brackets' glyphs in csdfdecorate; an
+    unreadable post shown as such.
 11. The `any` construct in every glue and in the tree; csdfbmc and the Go
     walk refusing it over a type they cannot enumerate.
 12. `csdflint -rewrite` writing `and`, `index`, `field` and `any`
