@@ -144,9 +144,8 @@ func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen s
 	var runs []string
 	// Each run is checked, five at least; more are run, up to 20, while none
 	// has taken an event starting with seen, so that a random walk that
-	// misses it now and then, about one run in four in the library's, does
-	// not fail the test.
-	for k := 0; k < 5 || seens == 0 && k < 20; k++ {
+	// misses it now and then does not fail the test.
+	for k := 0; k < 5 || (seens == 0 && k < 20); k++ {
 		trace := strings.Split(strings.TrimSpace(run()), "\n")
 		var refusal []string
 		ended := "the limit of steps"
@@ -166,8 +165,9 @@ func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen s
 			}
 		}
 		seens += n
-		// A run that takes no event starting with seen tells whether it
-		// was cut by a refusal or walked every step without one.
+		// Each run logs its length, how it ended and how many events
+		// starting with seen it took, so that a run taking none tells
+		// whether it was cut by a refusal or walked every step without one.
 		t.Logf("run %d: %d labels, %d starting with %s, ended by %s", k, len(trace), n, seen, ended)
 		runs = append(runs, fmt.Sprintf("run %d (ended by %s): %s", k, ended, strings.Join(trace, " ")))
 	}
@@ -246,7 +246,8 @@ func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testi
 			fmt.Sprintf(`{Channel: "CLOSE", Fields: []Field{Is(%d)}}`, id))
 	}
 	driver := randomDriver("StartLibrary", "type MemberId = int\ntype Nat = int\ntype Reason = string", offers...)
-	// WHY says the reason of a suspension, so none before it.
+	// WHY says the reason of a suspension, so none before it. About one run
+	// in four takes no WHY in its 40 steps (32 of 120 measured).
 	assertRunsAreTracesOf(t, spec, []string{"OPEN.1", "WHY.1.late"}, "WHY.", func() string {
 		return runPromoted(t, "Library", library, includes, driver)
 	})
