@@ -139,6 +139,23 @@ func TestSliceKeepsTheLanguage(t *testing.T) {
 	}
 }
 
+func TestSliceKeepsThePostMode(t *testing.T) {
+	// Setup
+	d := chain()
+	d.PostModePredicate = true
+
+	// Execute
+	got, err := Slice(d, []string{"b"}, 0)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Diagram.PostModePredicate {
+		t.Error("want the predicate post mode kept, got it dropped")
+	}
+}
+
 func TestSliceRefusesAnUnknownState(t *testing.T) {
 	// Setup
 	d := chain()
