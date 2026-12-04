@@ -173,13 +173,20 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdout:      []string{`"version":3`, `"ends":[{"src":"s0","guard":[]}]`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in a CSDF recording its post mode": {
+			args:            []string{"-evaluator-module", "csdfbmc.python_glue"},
 			stdinResolvedOf: "testdata/INPUTS.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
-				`running --> running : start?k?job ; csdfbuiltin.At(${cs[k]}, "idle") ∧ $job == ${cs[k].n} + 1 and $job <= 3 ∧ csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names(${cs[k].n}), csdfbuiltin.Names($job)) ;`},
+				`running --> running : start?k?job ; csdfbuiltin.at(${cs[k]}, "idle") and $job == ${cs[k].n} + 1 and $job <= 3 and csdfbuiltin.inputs("Jobs", (${cs[k].n},), ($job,)) ;`},
+		},
+		"an input function of a local diagram is promoted by substitution into its inputs, in the Go glue's spelling": {
+			stdinResolvedOf: "testdata/INPUTS_GO.puml",
+			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
+				`running --> running : start?k?job ; csdfbuiltin.At(${cs[k]}, "idle") && $job == ${cs[k].n} + 1 && $job <= 3 && csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names(${cs[k].n}), csdfbuiltin.Names($job)) ;`},
 		},
 		"an input function of the global diagram is conjoined to every edge of its channel, given the global state variables": {
+			args:            []string{"-evaluator-module", "csdfbmc.python_glue"},
 			stdinResolvedOf: "testdata/GLOBAL.puml",
-			wantStdout:      []string{"' CSDF-POST-MODE predicate\n", `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) && csdfbuiltin.Inputs("Keys", csdfbuiltin.Names($cs), csdfbuiltin.Names($k)) ;`},
+			wantStdout:      []string{"' CSDF-POST-MODE predicate\n", `running --> running : make?k ; csdfbuiltin.notin($k, $cs) and csdfbuiltin.inputs("Keys", ($cs,), ($k,)) ;`},
 		},
 		"an input function of the global diagram on a field a local edge sends is refused with exit 2": {
 			stdinResolvedOf: "testdata/GLOBAL_SENT.puml",
@@ -489,14 +496,14 @@ idle : n ; Count
 		},
 		"the constructs of a promotion are markers, given the glue": {
 			args:            []string{"-evaluator-go"},
-			stdinResolvedOf: "../../../examples/promote/MEMBERS.puml",
+			stdinResolvedOf: "../../../examples/promote/OPENCLOSE.puml",
 			wantStdout:      []string{"' CSDF-LANGUAGE go 1\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
 			wantNoStdout:    []string{"@at", "@update", "@frame", "@in(", "@notin", "@eq"},
 		},
 		"-template glosses the constructs the markers spell, given the glue": {
-			args:            []string{"-evaluator-go", "-template", "../../../examples/promote/templates/ja.tmpl"},
+			args:            []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-template", "../../../examples/promote/templates/ja.tmpl"},
 			stdinResolvedOf: "../../../examples/promote/MEMBERS.puml",
-			wantStdout:      []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `csdfbuiltin.At(${members[会員ID]}, "memActive")`},
+			wantStdout:      []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `{|${members[会員ID]} は<|memActive|>のいずれかの状態にある|}`},
 		},
 		"a diagram recording another language is refused with exit 2, given the glue": {
 			args: []string{"-evaluator-go"},
@@ -513,6 +520,7 @@ idle : n ; Count
 			wantStderr:      "records the language python 1, but the go glue reads go, marker version 1",
 		},
 		"a warning is printed at its level": {
+			args:            []string{"-evaluator-module", "csdfbmc.nl_glue ja"},
 			stdinResolvedOf: "../../../examples/promote/MODES.puml",
 			wantStderr:      "info: reviews: frozen in degraded",
 		},

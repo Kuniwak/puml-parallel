@@ -17,6 +17,10 @@ import (
 
 // promoted is what csdfpromote prints with args of the standard input
 // stdin; a nonzero exit fails the test.
+// opencloseOnlyConstructsPath is an example whose clauses are the
+// promotion's constructs alone, written by every glue alike.
+const opencloseOnlyConstructsPath = "../../../examples/promote/OPENCLOSE.puml"
+
 func promoted(t *testing.T, args []string, stdin string) string {
 	t.Helper()
 	spy := cli.SpyProcInout()
@@ -57,7 +61,7 @@ idle : n ; Count
 	}
 }
 
-// A purely natural-language diagram promoted through a natural-language
+// A diagram of the promotion's constructs alone, promoted through a natural-language
 // glue is written in that glue's phrases, and its text reads back through
 // it as the text promoted through the Go glue reads.
 func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(t *testing.T) {
@@ -68,8 +72,8 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 		t.Run(language, func(t *testing.T) {
 			// Setup
 			module := "csdfbmc.nl_glue " + language
-			source := resolvedTreeOf(t, membersPath)
-			builtins, err := rendering.Lifted([]byte(promoted(t, []string{"-evaluator-go", "-format", "json"}, resolvedTreeOfSource(t, membersPath, promoted(t, []string{"-evaluator-go"}, source)))), gomarkers.Glue{})
+			source := resolvedTreeOf(t, opencloseOnlyConstructsPath)
+			builtins, err := rendering.Lifted([]byte(promoted(t, []string{"-evaluator-go", "-format", "json"}, resolvedTreeOfSource(t, opencloseOnlyConstructsPath, promoted(t, []string{"-evaluator-go"}, source)))), gomarkers.Glue{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -85,7 +89,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 
 			// Execute
 			text := promoted(t, []string{"-evaluator-module", module}, source)
-			reread := promoted(t, []string{"-evaluator-module", module, "-format", "json"}, resolvedTreeOfSource(t, membersPath, text))
+			reread := promoted(t, []string{"-evaluator-module", module, "-format", "json"}, resolvedTreeOfSource(t, opencloseOnlyConstructsPath, text))
 			lifted, err := rendering.Lifted([]byte(reread), g)
 
 			// Assert
