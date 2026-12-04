@@ -100,12 +100,26 @@ func TestDecorateShouldLabelTheStartAndTheEnd(t *testing.T) {
 }
 
 func TestDecorateShouldEscapeCreole(t *testing.T) {
-	// Execute
-	got := escape("a // b < c -- d")
+	tests := map[string]struct{ text, want string }{
+		"the marks a label reads": {text: "a // b < c -- d", want: "a ~// b ~< c ~-- d"},
+		// PlantUML draws ==, ^^ and ~ in a label as written, and a ~ before
+		// them as a ~ too.
+		"what a label draws as written": {text: "a == b ^^ c", want: "a == b ^^ c"},
+		// A ~ would escape what follows it: a mark, or the markup coloured
+		// writes after the text.
+		"a tilde":               {text: "a ~ b~", want: "a &#126; b&#126;"},
+		"a tilde before a mark": {text: "a~**b", want: "a&#126;~**b"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := escape(tt.text)
 
-	// Assert
-	if want := "a ~// b ~< c ~-- d"; got != want {
-		t.Errorf("escape() = %q, want %q", got, want)
+			// Assert
+			if got != tt.want {
+				t.Errorf("escape(%q) = %q, want %q", tt.text, got, tt.want)
+			}
+		})
 	}
 }
 
