@@ -3,13 +3,14 @@ package csdfhelpcmd
 import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfbmc/csdfbmccmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcomp/csdfcompcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdecorate/csdfdecoratecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfevents/csdfeventscmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayout/csdflayoutcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayoutsvg/csdflayoutsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflivelockfree/csdflivelockfreecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparallel/csdfparallelcmd"
@@ -22,7 +23,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfslice/csdfslicecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfsort/csdfsortcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayoutsvg/csdflayoutsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfswitch/csdfswitchcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
@@ -69,9 +69,9 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()),
 		},
 		{
-			Name:    "csdfcomp",
+			Name:    "csdfcompplantuml",
 			Summary: "Composes the Composable State Diagrams referred to by a composition tree.",
-			Run:     tools.NewCommandFunc(csdfcompcmd.NewParseOptionsFunc(), csdfcompcmd.NewMainFunc()),
+			Run:     tools.NewCommandFunc(csdfcompplantumlcmd.NewParseOptionsFunc(), csdfcompplantumlcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfimpl",

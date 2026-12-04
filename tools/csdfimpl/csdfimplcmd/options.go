@@ -107,10 +107,10 @@ twins in other languages are shown on the stubs.
 With -tree, the input is a composition tree (docs/COMPOSITION_TREE.md)
 instead: each REFER is a process of its own, run in a goroutine, and its
 parallels and hidings decide which processes take part in an event, as
-csdfcomp composes them. Start<Name> is named after the
+csdfcompplantuml composes them. Start<Name> is named after the
 tree's file (System for standard input), and gives the party of the
 environment, which takes part in every event the tree does not hide. The
-REFER paths are resolved as csdfcomp resolves them; -base overrides it. A
+REFER paths are resolved as csdfcompplantuml resolves them; -base overrides it. A
 formal twin of a tree is a tree of the same shape whose REFERs name the
 formal twins of the diagrams, its paths resolved against its own
 directory. A field of a hidden channel that no process under the hiding

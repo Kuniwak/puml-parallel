@@ -1,4 +1,4 @@
-package csdfcompcmd
+package csdfcompplantumlcmd
 
 import (
 	"fmt"
@@ -23,13 +23,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 		expr, err := csdf.ParseExpr(opts.Bytes)
 		if err != nil {
-			return fmt.Errorf("csdfcompcmd.NewMainFunc: %w", err)
+			return fmt.Errorf("csdfcompplantumlcmd.NewMainFunc: %w", err)
 		}
 
 		return tools.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
-			text, err := composition.ComposeTree(composing, expr, opts.BaseDir, tools.GeneratedBy("csdfcomp", opts.Args))
+			text, err := composition.ComposeTree(composing, expr, opts.BaseDir, tools.GeneratedBy("csdfcompplantuml", opts.Args))
 			if err != nil {
-				return fmt.Errorf("csdfcompcmd.NewMainFunc: %w", err)
+				return fmt.Errorf("csdfcompplantumlcmd.NewMainFunc: %w", err)
 			}
 			fmt.Fprint(inout.Stdout, text)
 			return nil

@@ -5,7 +5,7 @@ Status: decided (2026-12-02, revised 2026-12-04: Clause structure, Holes,
 Posts, Controller posts, Display). This is a design record. Step 3 is
 implemented: the parser refuses the `@` constructs, naming `csdflint
 -rewrite`, which alone reads the grammar of step 2 (csdf.ParseStep2) and
-writes them as markers, every `\@` as `@`; the composing tools, csdfcomp
+writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
 among them, require a glue; and every tool that reads a construct lifts
 markers as Tools says. The 2026-12-04 revision applies from the major
 release of Migration step 5 and is not implemented. Step 1 is
@@ -592,7 +592,7 @@ holes as its reads, nothing determined.
 
 ### Tools
 
-- **csdfparallel, csdfhide, csdfpromote, csdfcomp** require a glue providing
+- **csdfparallel, csdfhide, csdfpromote, csdfcompplantuml** require a glue providing
   `rendering`, given on the command line, and refuse to start without one
   with exit 2, naming the service. They render what they generate (the
   join of next-state terms, the ∃ of hiding, the map constructs and the
@@ -615,7 +615,7 @@ holes as its reads, nothing determined.
 - **csdfdecorate** prints the clauses as written, and lifts the markers
   only to read which variables an edge keeps.
 - **Every other tool that reads a construct** lifts the markers of the
-  diagrams it reads before it reads them: csdfcomp, csdfimpl, csdflint,
+  diagrams it reads before it reads them: csdfcompplantuml, csdfimpl, csdflint,
   csdflivelockfree, csdfrefinement, csdfrepl, csdfreplcmd and csdfrepld,
   csdfreplweb, csdftracechk and csdftranstable. A diagram recording the language `go`
   is lifted by the Go glue's table in-process (csdf/bmc/gomarkers); one
@@ -635,7 +635,7 @@ holes as its reads, nothing determined.
 - **From the major release (Migration step 5)**, every tool that reads a
   clause's structure (csdflint and its rules, csdfdecorate, csdfrepl,
   csdfreplweb, csdftutor, csdftranstable, csdftracechk, csdfimpl,
-  csdfcomp, csdfslice), the provers' front ends (csdflivelockfree,
+  csdfcompplantuml, csdfslice), the provers' front ends (csdflivelockfree,
   csdfrefinement, obligationirc) and csdfbmc require a glue by the same
   options as the composing tools, and refuse to start without one with
   exit 2. A marker is lifted only when it is exactly a template's
