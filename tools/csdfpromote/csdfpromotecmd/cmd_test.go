@@ -208,11 +208,11 @@ end note
 			wantStdoutEmpty: true,
 			wantStderr:      "line 2: !include local/MEMBER.puml: no such file or directory",
 		},
-		"a syntax tree (JSON) is refused, saying csdfpromote reads the diagram": {
+		"a syntax tree (JSON) is refused, wanting the diagram": {
 			stdin:           `{"kind":"csdf-syntax-tree","version":3,"body":[]}`,
 			wantExit:        1,
 			wantStdoutEmpty: true,
-			wantStderr:      "csdfpromote reads the diagram itself",
+			wantStderr:      "want the diagram (PlantUML or PNG), not JSON",
 		},
 		"a diagram with more than one representation is refused": {
 			stdin:           "@startuml\nstate \"S\" as s0\n[*] --> s0 : $x == 1\\n$x == 1\n@enduml\n",

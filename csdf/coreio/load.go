@@ -196,7 +196,11 @@ func BaseDir(dir string) BaseOf {
 // ReadDiagram is the syntax tree of the diagram raw, a .puml text or a
 // .png, read from path ("" for standard input), its !include lines
 // resolved (ResolveFileIncludes) against the directory baseOf gives for it.
+// JSON, such as the syntax tree csdfparse prints, is refused.
 func ReadDiagram(path string, raw []byte, baseOf BaseOf) (*csdf.SyntaxTree, error) {
+	if LooksLikeJSON(raw) {
+		return nil, errors.New("coreio.ReadDiagram: want the diagram (PlantUML or PNG), not JSON")
+	}
 	src, err := pngsrc.Extract(raw)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadDiagram: reading PlantUML source: %w", err)

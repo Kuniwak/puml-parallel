@@ -3,6 +3,7 @@ package coreio_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -26,5 +27,15 @@ func TestReadDiagramResolvesIncludesAgainstTheBaseItIsGiven(t *testing.T) {
 	}
 	if errElsewhere == nil {
 		t.Error("coreio.ReadDiagram() against a directory without S.puml: no error")
+	}
+}
+
+func TestReadDiagramRefusesJSON(t *testing.T) {
+	// Act
+	_, err := coreio.ReadDiagram("", []byte(`{"kind":"csdf-syntax-tree","version":3,"body":[]}`), coreio.BaseDir("."))
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "want the diagram (PlantUML or PNG), not JSON") {
+		t.Errorf("coreio.ReadDiagram(JSON) error = %v, want the refusal of JSON", err)
 	}
 }

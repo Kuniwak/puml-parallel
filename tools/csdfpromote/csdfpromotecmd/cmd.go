@@ -93,11 +93,8 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 
 // readDiagram is coreio.ReadDiagram of the diagram raw, read from path
 // ("" for standard input), its !include lines resolved against base, or
-// csdf.BaseDirOfTree when base is "". A syntax tree (JSON) is refused.
+// csdf.BaseDirOfTree when base is "".
 func readDiagram(path, base string, raw []byte) (*csdf.SyntaxTree, error) {
-	if coreio.LooksLikeJSON(raw) {
-		return nil, errors.New("want the diagram (PlantUML or PNG), not JSON: csdfpromote reads the diagram itself (csdfpromote x.puml)")
-	}
 	baseOf := coreio.BaseOf(csdf.BaseDirOfTree)
 	if base != "" {
 		baseOf = coreio.BaseDir(base)
