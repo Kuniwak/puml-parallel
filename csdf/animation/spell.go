@@ -33,7 +33,7 @@ var (
 		clause.OpUpdate: "%[1]s is %[2]s with %[3]s set to %[4]s",
 		clause.OpFrame:  "%[1]s is %[2]s except at %[3]s",
 		clause.OpAt:     "%[1]s is at %[2]s",
-		clause.OpInputs: "%[3]s is among %[1]s(%[2]s)",
+		clause.OpInputs: "%[3]s is among the values of %[1]s(%[2]s)",
 	}, ExistsHead: "for some %[1]s of %[2]s,", And: " and ", Separator: ", "}
 	Japanese = Phrases{Builtins: map[clause.Op]string{
 		clause.OpEq:     "%[1]s は %[2]s",
@@ -44,7 +44,7 @@ var (
 		clause.OpUpdate: "%[1]s は %[2]s の %[3]s を %[4]s にしたもの",
 		clause.OpFrame:  "%[1]s は %[3]s のほか %[2]s と同じ",
 		clause.OpAt:     "%[1]s は %[2]s にある",
-		clause.OpInputs: "%[3]s は %[1]s(%[2]s) のどれか",
+		clause.OpInputs: "%[3]s は %[1]s(%[2]s) の返す値のどれか",
 	}, ExistsHead: "ある %[2]s の %[1]s について", And: " かつ ", Separator: "・"}
 )
 
@@ -272,7 +272,7 @@ func phrased(phrase string, b clause.Builtin, sep string, arg func(clause.Term) 
 		return "", err
 	}
 	if b.Op == clause.OpInputs {
-		return phrasedInputs(phrase, b, printed, sep)
+		return phrasedInputs(phrase, b, printed)
 	}
 	spec, ok := b.Op.Spec()
 	if !ok {
@@ -305,12 +305,17 @@ func printedArgs(b clause.Builtin, arg func(clause.Term) (string, error)) ([]str
 }
 
 // phrasedInputs is the @inputs b, its terms printed, in phrase, whose
-// operands are its input function, its inputs listed with sep and the
-// fields it gives listed so.
-func phrasedInputs(phrase string, b clause.Builtin, printed []string, sep string) (string, error) {
+// operands are its input function, its inputs as its arguments, and the
+// fields it gives, a tuple in parentheses when they are more than one, since
+// they take one of its values together.
+func phrasedInputs(phrase string, b clause.Builtin, printed []string) (string, error) {
 	inputs, _, err := b.InputsAndFields()
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf(phrase, b.Function, strings.Join(printed[:len(inputs)], sep), strings.Join(printed[len(inputs):], sep)), nil
+	fields := strings.Join(printed[len(inputs):], ", ")
+	if len(printed)-len(inputs) > 1 {
+		fields = "(" + fields + ")"
+	}
+	return fmt.Sprintf(phrase, b.Function, strings.Join(printed[:len(inputs)], ", "), fields), nil
 }

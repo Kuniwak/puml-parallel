@@ -8,16 +8,37 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestSpellConjunctShouldRefuseAPhraseOfAnUnknownBuiltin(t *testing.T) {
-	// Setup
-	w := Phrases{Builtins: map[clause.Op]string{"bogus": "%[1]s is bogus"}}
+func TestSpellConjunctShouldRefuseABuiltinItCannotPhrase(t *testing.T) {
+	tests := map[string]struct {
+		words   Phrases
+		b       clause.Builtin
+		wantErr string
+	}{
+		"an unknown builtin": {
+			words:   Phrases{Builtins: map[clause.Op]string{"bogus": "%[1]s is bogus"}},
+			b:       clause.Builtin{Op: "bogus", Args: []clause.Term{free("k", false)}},
+			wantErr: "@bogus",
+		},
+		"@inputs of more inputs than terms": {
+			words:   English,
+			b:       clause.Builtin{Op: clause.OpInputs, Function: "Jobs", Inputs: 2, Args: []clause.Term{free("n", false)}},
+			wantErr: "@inputs of Jobs takes 2 inputs of 1 terms",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup: the builtin is the whole input.
 
-	// Execute
-	_, err := spellConjunct(clause.Builtin{Op: "bogus", Args: []clause.Term{free("k", false)}}, w, Plain)
+			// Execute
+			_, err := spellConjunct(tt.b, tt.words, Plain)
 
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "@bogus") {
-		t.Errorf("spellConjunct() error = %v, want one naming @bogus", err)
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("spellConjunct() error = %v, want one containing %q", err, tt.wantErr)
+			}
+
+			// Teardown: no resources to release.
+		})
 	}
 }
 
@@ -46,8 +67,9 @@ func TestSpellTextShouldSpellEachConjunct(t *testing.T) {
 		"ne in English": {English, clause.Builtin{Op: clause.OpNe, Args: []clause.Term{k, v}}, "k is not v"},
 		// A CSDF-INPUTS line adds @inputs to the guard of each edge of its
 		// channel (docs/NEXT_STATE_FUNCTIONS.md).
-		"inputs in English":           {English, inputs, "job, prio is among Jobs(n, m)"},
-		"inputs in Japanese":          {Japanese, inputs, "job・prio は Jobs(n・m) のどれか"},
+		"inputs in English":           {English, inputs, "(job, prio) is among the values of Jobs(n, m)"},
+		"inputs in Japanese":          {Japanese, inputs, "(job, prio) は Jobs(n, m) の返す値のどれか"},
+		"inputs of one field":         {English, clause.Builtin{Op: clause.OpInputs, Function: "Jobs", Inputs: 1, Args: []clause.Term{free("n", false), free("job", false)}}, "job is among the values of Jobs(n)"},
 		"ne in Japanese":              {Japanese, clause.Builtin{Op: clause.OpNe, Args: []clause.Term{k, v}}, "k は v でない"},
 		"eq in English":               {English, clause.Builtin{Op: clause.OpEq, Args: []clause.Term{k, v}}, "k is v"},
 		"eq in Japanese":              {Japanese, clause.Builtin{Op: clause.OpEq, Args: []clause.Term{k, v}}, "k は v"},

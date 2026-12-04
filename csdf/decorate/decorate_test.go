@@ -144,7 +144,7 @@ func TestDecorateShouldSpellTheInputsOfAnEdge(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := strings.Split(out, "\n")[5]
-	if want := ` is among Jobs(`; !strings.Contains(got, want) {
+	if want := `\l    <color:#0b57d0>job</color><size:9><color:#555>event</color></size> is among the values of Jobs(<color:#0b57d0>n</color><size:9><color:#555>before</color></size>)\l`; !strings.Contains(got, want) {
 		t.Errorf("Decorate() line = %q, want it to hold %q", got, want)
 	}
 
