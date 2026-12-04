@@ -18,7 +18,7 @@ import (
 // holds an atom of another language, is an error: only a glue of that
 // language carries it.
 func RewriteClause(g Glue, version string, f clause.And, role core.Role, recorded *core.Language, deprecated, migrating bool) (text string, ok bool, err error) {
-	f, held, err := liftVersion(g, version, f, role, recorded != nil, recorded != nil)
+	f, held, err := liftRewritten(g, version, f, role, recorded)
 	if err != nil {
 		return "", false, err
 	}

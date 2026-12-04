@@ -102,7 +102,7 @@ func ComposingWith(g Glue) Composing {
 		// What a composing tool writes records g's language, so it reads
 		// its operands' conjunctions as their conjuncts.
 		Lift: func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
-			out, _, err := lift(g, f, role, recorded, true)
+			out, _, err := liftOperand(g, f, role, recorded)
 			if err != nil {
 				return clause.And{}, &Error{err}
 			}
