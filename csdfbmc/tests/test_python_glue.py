@@ -5,7 +5,9 @@ import re
 import tempfile
 import unittest
 
-from csdfbmc.python_glue import Glue, evaluator
+import io
+
+from csdfbmc.python_glue import Glue, evaluator, main
 from csdfbmc.values import FrozenMap, Instance, given_types, on_demand_record, sample
 
 
@@ -313,6 +315,28 @@ class DefinitionsTest(unittest.TestCase):
 
         # Assert
         self.assertEqual({"results": [True]}, answer)
+
+
+class CommandTest(unittest.TestCase):
+    """Run as csdfglue-python DEFS..., the glue loads DEFS when it starts."""
+
+    def test_a_defs_with_an_error_is_refused_with_exit_2_before_hello(self):
+        # Setup
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        path = os.path.join(d.name, "defs.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("STEP = undefined_name\n")
+        stdout, stderr = io.StringIO(), io.StringIO()
+
+        # Execute
+        status = main([path], io.StringIO('{"op": "hello", "protocol": 3}\n'), stdout, stderr)
+
+        # Assert
+        self.assertEqual(2, status)
+        self.assertEqual("", stdout.getvalue())
+        self.assertIn(path, stderr.getvalue())
+        self.assertIn("undefined_name", stderr.getvalue())
 
 
 def spelled(text: str, primed: list[bool]) -> dict:

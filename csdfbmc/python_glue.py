@@ -36,7 +36,7 @@ from typing import Callable
 
 from csdfbmc.formal import FORMAL_GLOBALS, definitions, free_names, tells_apart
 from csdfbmc import csdfbuiltin, python_markers as markers
-from csdfbmc.protocol import Rendering, atom_handler, atom_text
+from csdfbmc.protocol import Rendering, atom_handler, atom_text, serve
 from csdfbmc.checks import PurityError, check_pure
 from csdfbmc.values import at, freeze, type_values
 
@@ -237,7 +237,10 @@ def _load_defs(path: str, given: dict) -> dict:
     module = importlib.util.module_from_spec(spec)
     for name, v in given.items():
         setattr(module, name, v)
-    spec.loader.exec_module(module)
+    try:
+        spec.loader.exec_module(module)
+    except Exception as e:
+        raise ValueError(f"{path}: {type(e).__name__}: {e}") from e
     for name, v in given.items():
         if getattr(module, name, None) is not v:
             raise ValueError(f"{path} defines {name}, which the glue gives its functions; give it another name")
@@ -252,8 +255,20 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
                         inputs=glue.inputs, rendering=Rendering(render=glue.render, lift=glue.lift, markers=markers.MARKERS, reads=markers.READS))
 
 
+def main(argv: list[str], stdin, stdout, stderr) -> int:
+    """Runs the glue as the command csdfglue-python DEFS...: loads DEFS,
+    refusing them with exit 2 before answering anything, then answers the
+    requests of stdin on stdout."""
+    try:
+        handle = evaluator(argv)
+    except Exception as e:
+        stderr.write(f"csdfglue-python: {e}\n")
+        return 2
+    serve(handle, stdin, stdout)
+    return 0
+
+
 if __name__ == "__main__":
     import sys
 
-    from csdfbmc.protocol import serve
-    serve(evaluator(sys.argv[1:]), sys.stdin, sys.stdout)
+    sys.exit(main(sys.argv[1:], sys.stdin, sys.stdout, sys.stderr))
