@@ -57,8 +57,11 @@ from csdfbmc import construct_table as table
 from csdfbmc.protocol import field, request_handler
 
 # The version of the phrases render writes, and those lift reads.
-MARKERS = "1"
-READS = ("1",)
+MARKERS = "2"
+READS = ("1", "2")
+
+# The character escaping a bracket token from marker version 2.
+_ESCAPE = "\\"
 
 
 @dataclass(frozen=True)
@@ -138,12 +141,10 @@ class Glue:
         """The FORM the atom's text is exactly the rendering of, if it holds
         a marker; None for any other text, an opaque atom."""
         text = _joined(atom)
-        spelling = self.spelling
-        for form, end in _Parser(spelling, text, atom["primed"]).top():
-            if end == len(text) and _holds_marker(form) and spelling.text(form) == text:
-                return form
-        if spelling.p.marker[0] in text or spelling.p.marker[1] in text:
-            raise ValueError(spelling.near_miss(text))
+        for version in sorted(self.spellings, key=lambda v: v != MARKERS):
+            spelling = self.spellings[version]
+            if spelling.bracketed(text):
+                return spelling.lift(text, atom["primed"])
         return None
 
 
@@ -151,10 +152,56 @@ class Spelling:
     """How the glue of language spells the forms in a marker version."""
 
     def __init__(self, language: str, version: str):
-        self.language = language
+        self.language, self.version = language, version
         self.p = _punctuation(table.PUNCTUATION[version][language])
         self.constructs = table.CONSTRUCTS
         self.tokens = {c.name: _tokens(c.templates[language]) for c in table.CONSTRUCTS.values()}
+        # Marker version 1 encloses in quotes that do not nest, and reserves
+        # only its marker quotes; from version 2 every bracket nests by kind
+        # and a backslash escapes a bracket token.
+        self.nests = version != "1"
+        p = self.p
+        self.brackets = (p.atom[0], p.atom[1], p.marker[0], p.marker[1], p.group[0], p.group[1], p.name[0], p.name[1])
+
+    def bracketed(self, text: str) -> bool:
+        """Whether text holds a bracket this spelling reserves, unescaped."""
+        if not self.nests:
+            return self.p.marker[0] in text or self.p.marker[1] in text
+        return any(isinstance(t, str) and not t.startswith(_ESCAPE) for t in self.scan(text))
+
+    def scan(self, text: str) -> Iterator[object]:
+        """The bracket tokens of text from left to right, an escaped one
+        with its escape, and every other character as None."""
+        i = 0
+        while i < len(text):
+            token = next((t for t in self.brackets if text.startswith(_ESCAPE + t, i)), None)
+            if token is not None:
+                yield _ESCAPE + token
+                i += len(token) + 1
+                continue
+            token = next((t for t in self.brackets if text.startswith(t, i)), None)
+            yield token
+            i += 1 if token is None else len(token)
+
+    def lift(self, text: str, primed: list[bool]) -> dict | None:
+        """The FORM text, holding a bracket, is exactly the rendering of;
+        None for a clause of the clause's shape holding no marker. Any
+        other text is an error."""
+        shaped = False
+        for form, end in _Parser(self, text, primed).top():
+            if end != len(text):
+                continue
+            if not _holds_marker(form):
+                shaped = True
+            elif self.text(form) == text:
+                return form
+        if shaped:
+            return None
+        if self.p.marker[0] in text or self.p.marker[1] in text:
+            raise ValueError(self.near_miss(text))
+        raise ValueError(f"the clause {_HOLE.sub('$', text)!r} holds a bracket of the {self.language} glue but is not of "
+                         f"the shape of a clause: its conjuncts, each {self.p.atom[0]} {self.p.atom[1]} or "
+                         f"{self.p.marker[0]} {self.p.marker[1]}, joined by {self.p.conjunction!r}")
 
     # -- render ---------------------------------------------------------------
 
@@ -163,21 +210,56 @@ class Spelling:
         if _only_key(form) == "atom":
             return _joined(form["atom"])
         if _only_key(form) == "and":
-            return _hole_spaces(self.p.conjunction.join(self._item(f) for f in _list(form["and"])))
+            return _hole_spaces(self._conjuncts(form))
         return _hole_spaces(self._item(form))
+
+    def _conjuncts(self, form: dict) -> str:
+        """The items of the conjunction form joined by the conjunction; from
+        marker version 2 none of them is a conjunction."""
+        items = _list(form["and"])
+        if self.nests and any(_only_key(f) == "and" for f in items):
+            raise ValueError(f"the {self.language} glue writes a conjunction of markers and atoms, not one holding a "
+                             f"conjunction as a conjunct: {form!r}")
+        return self.p.conjunction.join(self._item(f) for f in items)
 
     def _item(self, form: dict) -> str:
         name = _only_key(form)
         if name == "and":
-            items = self.p.conjunction.join(self._item(f) for f in _list(form["and"]))
-            return f"{self.p.group[0]}{items}{self.p.group[1]}"
+            return f"{self.p.group[0]}{self._conjuncts(form)}{self.p.group[1]}"
         if name == "atom":
             text = _joined(form["atom"])
+            if self.nests:
+                return self._atom(text)
             if self.p.marker[0] in text or self.p.marker[1] in text:
                 raise ValueError(f"the atom {text!r} holds {self.p.marker[0]}{self.p.marker[1]}, which the {self.language} "
                                  f"glue reserves for its markers")
             return self._enclosed(self.p.atom, text)
         return self._marker(form)
+
+    def _atom(self, text: str) -> str:
+        """text in the atom brackets, which it may hold balanced or escaped."""
+        opening, closing = self.p.atom
+        depth = 0
+        for t in self.scan(text):
+            if t == opening:
+                depth += 1
+            elif t == closing:
+                depth -= 1
+                if depth < 0:
+                    raise ValueError(f"the atom {text!r} holds {closing} unopened, which closes what the {self.language} glue "
+                                     f"encloses in {opening} {closing}: escape it as {_ESCAPE}{closing}")
+        if depth > 0:
+            raise ValueError(f"the atom {text!r} holds {opening} unclosed: escape it as {_ESCAPE}{opening}")
+        if text.endswith(_ESCAPE):
+            raise ValueError(f"the atom {text!r} ends in a backslash, which would escape the {closing} closing it")
+        return f"{opening}{text}{closing}"
+
+    def _name(self, name: str) -> str:
+        """name in the name brackets, which it may not hold any bracket in."""
+        held = next((t for t in self.brackets if t in name), None)
+        if held is not None:
+            raise ValueError(f"the name {name!r} holds {held}: a name of the {self.language} glue holds no bracket")
+        return f"{self.p.name[0]}{name}{self.p.name[1]}"
 
     def _enclosed(self, pair: tuple[str, str], text: str) -> str:
         if pair[1] in text:
@@ -213,7 +295,7 @@ class Spelling:
             if kind == "value":
                 if type(arg["value"]) not in _SCALARS:
                     raise ValueError(f"the {self.language} glue writes a literal of the construct {c.name} as a number, a "
-                                     f"string, a truth value or null, not {arg['value']!r}: marker version 1 spells no "
+                                     f"string, a truth value or null, not {arg['value']!r}: marker version {self.version} spells no "
                                      f"tuple, set or map")
                 return json.dumps(arg["value"], ensure_ascii=False)
             if kind == "term":
@@ -223,7 +305,7 @@ class Spelling:
         if shape == table.ARG_STRING:
             if not isinstance(arg, str):
                 raise ValueError(f"{arg!r} is not a name")
-            return self._enclosed(self.p.name, arg)
+            return self._name(arg) if self.nests else self._enclosed(self.p.name, arg)
         if shape == table.ARG_HOLE:
             return _hole(arg)
         if shape == table.ARG_HOLES:
@@ -262,20 +344,22 @@ class _Parser:
             yield (items[0] if len(items) == 1 else {"and": items}), j
 
     def _items(self, i: int) -> Iterator[tuple[list, int]]:
-        for first, j in self.item(i):
+        for first, j in self.item(i, conjunct=self.g.nests):
             yield [first], j
             if self.s.startswith(self.p.conjunction, j):
                 for rest, k in self._items(j + len(self.p.conjunction)):
                     yield [first] + rest, k
 
-    def item(self, i: int) -> Iterator[tuple[dict, int]]:
+    def item(self, i: int, conjunct: bool = False) -> Iterator[tuple[dict, int]]:
+        """The forms of an item at i: an atom, a group or a marker, or, if
+        conjunct, an atom or a marker only."""
         s, p = self.s, self.p
         if s.startswith(p.atom[0], i):
-            got = self._enclosed(p.atom, i)
+            got = self._atom(i) if self.g.nests else self._enclosed(p.atom, i)
             if got is not None:
                 text, holes = _split(got[0])
                 yield {"atom": {"text": text, "holes": holes, "primed": self.primed}}, got[1]
-        elif s.startswith(p.group[0], i):
+        elif s.startswith(p.group[0], i) and not conjunct:
             for items, j in self._items(i + len(p.group[0])):
                 if len(items) > 1 and s.startswith(p.group[1], j):
                     yield {"and": items}, j + len(p.group[1])
@@ -290,6 +374,27 @@ class _Parser:
             return None
         end = self.s.find(pair[1], i + len(pair[0]))
         return None if end < 0 else (self.s[i + len(pair[0]):end], end + len(pair[1]))
+
+    def _atom(self, i: int) -> "tuple[str, int] | None":
+        """The text of the atom whose brackets open at i, balanced by kind,
+        and where it ends."""
+        opening, closing = self.p.atom
+        depth, j = 0, i
+        for t in self.g.scan(self.s[i:]):
+            j += 1 if t is None else len(t)
+            if t == opening:
+                depth += 1
+            elif t == closing:
+                depth -= 1
+                if depth == 0:
+                    return self.s[i + len(opening):j - len(closing)], j
+        return None
+
+    def _name(self, i: int) -> "tuple[str, int] | None":
+        got = self._enclosed(self.p.name, i)
+        if got is None or self.g.nests and any(t in got[0] for t in self.g.brackets):
+            return None
+        return got
 
     def _literal(self, token: str, i: int) -> int | None:
         """Where token, a template's text, ends when it starts at i, after
@@ -344,7 +449,7 @@ class _Parser:
                 yield {"value": literal[0]}, literal[1]
             return
         if shape == table.ARG_STRING:
-            got = self._enclosed(self.p.name, i)
+            got = self._name(i)
             if got is not None:
                 yield got
             return

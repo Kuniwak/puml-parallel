@@ -36,10 +36,10 @@ func TestNewMainFuncGivenANaturalLanguageGlueRefusesANearMissOfAPhrase(t *testin
 	}
 	// Setup
 	source := resolvedTreeOfSource(t, "../../../examples/valid/skip.puml", `@startuml
-' CSDF-LANGUAGE ja 1
+' CSDF-LANGUAGE ja 2
 state "Idle" as idle
 idle : n ; Count
-[*] --> idle : 〔$n' は 0に等しい〕
+[*] --> idle : {|$n' は 0に等しい|}
 @enduml
 `)
 	spy := cli.SpyProcInout()
@@ -92,7 +92,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := "' CSDF-LANGUAGE " + language + " 1\n"; !strings.Contains(text, want) {
+			if want := "' CSDF-LANGUAGE " + language + " 2\n"; !strings.Contains(text, want) {
 				t.Errorf("want %q in\n%s", want, text)
 			}
 			for _, line := range strings.Split(text, "\n") {
