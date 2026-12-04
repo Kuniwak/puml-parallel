@@ -1,6 +1,7 @@
 """The natural-language glues render each construct as a fixed phrase of
 their language and lift exactly those phrases back (docs/NO_BUILTIN_SYNTAX.md,
 Natural-language glues)."""
+import io
 import json
 import os
 import re
@@ -332,6 +333,53 @@ class NaturalLanguageGlueTest(unittest.TestCase):
 
         # Assert
         self.assertIn("error", got)
+
+
+class CommandTest(unittest.TestCase):
+    """Run as csdfglue-ja or csdfglue-en, a glue reads no definitions."""
+
+    def test_a_defs_is_refused_with_exit_2_before_hello(self):
+        for language in LANGUAGES:
+            with self.subTest(language):
+                # Setup
+                stdout, stderr = io.StringIO(), io.StringIO()
+
+                # Execute
+                status = nl_glue.command([language, "defs.txt"], io.StringIO('{"op": "hello", "protocol": 3}\n'), stdout, stderr)
+
+                # Assert
+                self.assertEqual(2, status)
+                self.assertEqual("", stdout.getvalue())
+                self.assertIn(f"csdfglue-{language}", stderr.getvalue())
+                self.assertIn("defs.txt", stderr.getvalue())
+
+    def test_without_defs_its_hello_says_its_language(self):
+        for language in LANGUAGES:
+            with self.subTest(language):
+                # Setup
+                stdout = io.StringIO()
+
+                # Execute
+                status = nl_glue.command([language], io.StringIO('{"op": "hello", "protocol": 3}\n'), stdout, io.StringIO())
+
+                # Assert
+                self.assertEqual(0, status)
+                self.assertEqual(language, json.loads(stdout.getvalue())["language"])
+
+    def test_a_missing_or_unknown_language_is_a_usage_error_with_exit_1(self):
+        for name, argv in {"missing": [], "unknown": ["fr"]}.items():
+            with self.subTest(name):
+                # Setup
+                stdout, stderr = io.StringIO(), io.StringIO()
+
+                # Execute
+                status = nl_glue.command(argv, io.StringIO('{"op": "hello", "protocol": 3}\n'), stdout, stderr)
+
+                # Assert
+                self.assertEqual(1, status)
+                self.assertEqual("", stdout.getvalue())
+                self.assertIn("usage:", stderr.getvalue())
+                self.assertNotIn("Traceback", stderr.getvalue())
 
 
 if __name__ == "__main__":

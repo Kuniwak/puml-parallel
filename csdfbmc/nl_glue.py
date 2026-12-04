@@ -76,7 +76,7 @@ from dataclasses import dataclass
 from typing import Callable, Iterator
 
 from csdfbmc import construct_table as table
-from csdfbmc.protocol import field, request_handler
+from csdfbmc.protocol import field, request_handler, serve
 
 # The version of the phrases render writes, and those lift reads.
 MARKERS = "2"
@@ -584,8 +584,26 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
                            {"provides": ["rendering"], "markers": MARKERS, "reads": list(READS)})
 
 
+def command(argv: list[str], stdin, stdout, stderr) -> int:
+    """Runs python3 -m csdfbmc.nl_glue LANGUAGE [DEFS...], the command of
+    the glue of LANGUAGE: csdfglue-ja and csdfglue-en. A missing or unknown
+    language is a usage error, with exit 1; any DEFS is refused with exit 2,
+    the glue providing rendering only, which reads no definitions; otherwise
+    it answers the requests of stdin on stdout."""
+    languages = list(table.PUNCTUATION[MARKERS])
+    if not argv or argv[0] not in languages:
+        stderr.write(f"usage: python3 -m csdfbmc.nl_glue {'|'.join(languages)}\n")
+        return 1
+    language, defs = argv[0], argv[1:]
+    if defs:
+        stderr.write(f"csdfglue-{language}: takes no DEFS, as it provides rendering only, which reads none; "
+                     f"given {' '.join(defs)}\n")
+        return 2
+    serve(evaluator([language]), stdin, stdout)
+    return 0
+
+
 if __name__ == "__main__":
     import sys
 
-    from csdfbmc.protocol import serve
-    serve(evaluator(sys.argv[1:]), sys.stdin, sys.stdout)
+    sys.exit(command(sys.argv[1:], sys.stdin, sys.stdout, sys.stderr))
