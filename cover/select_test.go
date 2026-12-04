@@ -2,121 +2,127 @@ package cover
 
 import (
 	"math"
-	"reflect"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
-func TestSelectShouldPickTheCandidateCoveringTheMostWeightFirst(t *testing.T) {
-	rows := []Row{
-		{Candidate: "a", Criterion: "edge", Item: "e1"},
-		{Candidate: "b", Criterion: "edge", Item: "e1"},
-		{Candidate: "b", Criterion: "edge", Item: "e2"},
+func TestSelect(t *testing.T) {
+	five := 5.0
+	cases := map[string]struct {
+		rows    []Row
+		weights Weights
+		limit   int
+		want    []Choice
+	}{
+		"the candidate covering the most weight is picked first": {
+			rows: []Row{
+				{Candidate: "a", Criterion: "edge", Item: "e1"},
+				{Candidate: "b", Criterion: "edge", Item: "e1"},
+				{Candidate: "b", Criterion: "edge", Item: "e2"},
+			},
+			limit: math.MaxInt,
+			want:  []Choice{{Candidate: "b", Gain: 2, New: []Key{{"edge", "e1"}, {"edge", "e2"}}}},
+		},
+		"the choice stops at the limit": {
+			rows: []Row{
+				{Candidate: "a", Criterion: "edge", Item: "e1"},
+				{Candidate: "b", Criterion: "edge", Item: "e2"},
+			},
+			limit: 1,
+			want:  []Choice{{Candidate: "a", Gain: 1, New: []Key{{"edge", "e1"}}}},
+		},
+		"the choice stops when no candidate adds weight": {
+			rows: []Row{
+				{Candidate: "a", Criterion: "edge", Item: "e1"},
+				{Candidate: "b", Criterion: "edge", Item: "e1"},
+			},
+			limit: math.MaxInt,
+			want:  []Choice{{Candidate: "a", Gain: 1, New: []Key{{"edge", "e1"}}}},
+		},
+		"ties are broken by the candidate's name": {
+			rows: []Row{
+				{Candidate: "b", Criterion: "edge", Item: "e1"},
+				{Candidate: "a", Criterion: "edge", Item: "e2"},
+			},
+			limit: math.MaxInt,
+			want: []Choice{
+				{Candidate: "a", Gain: 1, New: []Key{{"edge", "e2"}}},
+				{Candidate: "b", Gain: 1, New: []Key{{"edge", "e1"}}},
+			},
+		},
+		"items weigh their criterion's weight": {
+			rows: []Row{
+				{Candidate: "a", Criterion: "edge", Item: "e1"},
+				{Candidate: "a", Criterion: "edge", Item: "e2"},
+				{Candidate: "b", Criterion: "guard", Item: "g1"},
+			},
+			weights: Weights{"guard": 3},
+			limit:   1,
+			want:    []Choice{{Candidate: "b", Gain: 3, New: []Key{{"guard", "g1"}}}},
+		},
+		"the weight a row gives its item is preferred to its criterion's": {
+			rows: []Row{
+				{Candidate: "a", Criterion: "edge", Item: "e1"},
+				{Candidate: "a", Criterion: "edge", Item: "e2"},
+				{Candidate: "b", Criterion: "edge", Item: "e3", Weight: &five},
+			},
+			weights: Weights{"edge": 2},
+			limit:   1,
+			want:    []Choice{{Candidate: "b", Gain: 5, New: []Key{{"edge", "e3"}}}},
+		},
 	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := Select(c.rows, c.weights, c.limit)
 
-	got, err := Select(rows, Weights{}, math.MaxInt)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	want := []Choice{
-		{Candidate: "b", Gain: 2, New: []Key{{"edge", "e1"}, {"edge", "e2"}}},
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("got %+v, want %+v", got, want)
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
 	}
 }
 
-func TestSelectShouldStopAtTheBudget(t *testing.T) {
-	rows := []Row{
-		{Candidate: "a", Criterion: "edge", Item: "e1"},
-		{Candidate: "b", Criterion: "edge", Item: "e2"},
+func TestSelectRefusal(t *testing.T) {
+	one, two := 1.0, 2.0
+	cases := map[string]struct {
+		rows    []Row
+		weights Weights
+	}{
+		"one item given two weights": {
+			rows: []Row{
+				{Candidate: "a", Criterion: "edge", Item: "e1", Weight: &one},
+				{Candidate: "b", Criterion: "edge", Item: "e1", Weight: &two},
+			},
+		},
 	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := Select(c.rows, c.weights, math.MaxInt)
 
-	got, err := Select(rows, Weights{}, 1)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if len(got) != 1 {
-		t.Errorf("got %d choices, want 1: %+v", len(got), got)
-	}
-}
-
-func TestSelectShouldStopWhenNoCandidateAddsWeight(t *testing.T) {
-	rows := []Row{
-		{Candidate: "a", Criterion: "edge", Item: "e1"},
-		{Candidate: "b", Criterion: "edge", Item: "e1"},
-	}
-
-	got, err := Select(rows, Weights{}, math.MaxInt)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if len(got) != 1 {
-		t.Errorf("got %d choices, want 1: %+v", len(got), got)
+			// Assert
+			if err == nil {
+				t.Error("got no error, want one")
+			}
+		})
 	}
 }
 
-func TestSelectShouldBreakTiesByTheCandidateName(t *testing.T) {
-	rows := []Row{
-		{Candidate: "b", Criterion: "edge", Item: "e1"},
-		{Candidate: "a", Criterion: "edge", Item: "e2"},
-	}
+func TestUnusedCriteria(t *testing.T) {
+	// Setup
+	rows := []Row{{Candidate: "a", Criterion: "edge", Item: "e1"}}
 
-	got, err := Select(rows, Weights{}, math.MaxInt)
-	if err != nil {
-		t.Fatal(err)
-	}
+	// Execute
+	got := UnusedCriteria(Weights{"edge": 1, "guard": 2, "data": 3}, rows)
 
-	if got[0].Candidate != "a" || got[1].Candidate != "b" {
-		t.Errorf("got %+v, want a then b", got)
-	}
-}
-
-func TestSelectShouldWeighItemsByTheirCriterion(t *testing.T) {
-	rows := []Row{
-		{Candidate: "a", Criterion: "edge", Item: "e1"},
-		{Candidate: "a", Criterion: "edge", Item: "e2"},
-		{Candidate: "b", Criterion: "guard", Item: "g1"},
-	}
-
-	got, err := Select(rows, Weights{"guard": 3}, 1)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if got[0].Candidate != "b" || got[0].Gain != 3 {
-		t.Errorf("got %+v, want b with gain 3", got)
-	}
-}
-
-func TestSelectShouldPreferTheWeightARowGivesItsItem(t *testing.T) {
-	w := 5.0
-	rows := []Row{
-		{Candidate: "a", Criterion: "edge", Item: "e1"},
-		{Candidate: "a", Criterion: "edge", Item: "e2"},
-		{Candidate: "b", Criterion: "edge", Item: "e3", Weight: &w},
-	}
-
-	got, err := Select(rows, Weights{"edge": 2}, 1)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if got[0].Candidate != "b" || got[0].Gain != 5 {
-		t.Errorf("got %+v, want b with gain 5", got)
-	}
-}
-
-func TestSelectShouldRefuseOneItemGivenTwoWeights(t *testing.T) {
-	w1, w2 := 1.0, 2.0
-	rows := []Row{
-		{Candidate: "a", Criterion: "edge", Item: "e1", Weight: &w1},
-		{Candidate: "b", Criterion: "edge", Item: "e1", Weight: &w2},
-	}
-
-	if _, err := Select(rows, Weights{}, math.MaxInt); err == nil {
-		t.Error("got no error, want one")
+	// Assert
+	if diff := cmp.Diff([]string{"data", "guard"}, got); diff != "" {
+		t.Error(diff)
 	}
 }

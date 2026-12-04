@@ -1,75 +1,101 @@
 package cover
 
 import (
-	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
-func TestReadRowsShouldReadOneRowPerLine(t *testing.T) {
-	in := `{"candidate":"a","criterion":"edge","item":"e1"}
+func TestReadRows(t *testing.T) {
+	two := 2.0
+	cases := map[string]struct {
+		in   string
+		want []Row
+	}{
+		"one row is read per line": {
+			in: `{"candidate":"a","criterion":"edge","item":"e1"}
 {"candidate":"b","criterion":"guard","item":"g1","weight":2}
-`
-	got, err := ReadRows(strings.NewReader(in))
-	if err != nil {
-		t.Fatal(err)
+`,
+			want: []Row{
+				{Candidate: "a", Criterion: "edge", Item: "e1"},
+				{Candidate: "b", Criterion: "guard", Item: "g1", Weight: &two},
+			},
+		},
+		"blank lines are skipped": {
+			in:   "\n" + `{"candidate":"a","criterion":"edge","item":"e1"}` + "\n\n",
+			want: []Row{{Candidate: "a", Criterion: "edge", Item: "e1"}},
+		},
 	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := ReadRows(strings.NewReader(c.in))
 
-	w := 2.0
-	want := []Row{
-		{Candidate: "a", Criterion: "edge", Item: "e1"},
-		{Candidate: "b", Criterion: "guard", Item: "g1", Weight: &w},
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("got %+v, want %+v", got, want)
-	}
-}
-
-func TestReadRowsShouldRefuseALineMissingAField(t *testing.T) {
-	_, err := ReadRows(strings.NewReader(`{"candidate":"a","item":"e1"}` + "\n"))
-
-	if err == nil || !strings.Contains(err.Error(), `line 1: no "criterion"`) {
-		t.Errorf("got %v, want a refusal naming line 1 and criterion", err)
-	}
-}
-
-func TestReadRowsShouldRefuseAnUnknownField(t *testing.T) {
-	_, err := ReadRows(strings.NewReader(`{"candidate":"a","criterion":"edge","item":"e1","wieght":2}` + "\n"))
-
-	if err == nil || !strings.Contains(err.Error(), "line 1") {
-		t.Errorf("got %v, want a refusal naming line 1", err)
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
 	}
 }
 
-func TestReadRowsShouldSkipBlankLines(t *testing.T) {
-	got, err := ReadRows(strings.NewReader("\n" + `{"candidate":"a","criterion":"edge","item":"e1"}` + "\n\n"))
-	if err != nil {
-		t.Fatal(err)
+func TestReadRowsRefusal(t *testing.T) {
+	cases := map[string]struct {
+		in   string
+		want string
+	}{
+		"a line missing a field": {
+			in:   `{"candidate":"a","item":"e1"}` + "\n",
+			want: `line 1: no "criterion"`,
+		},
+		"an unknown field": {
+			in:   `{"candidate":"a","criterion":"edge","item":"e1","wieght":2}` + "\n",
+			want: `line 1: json: unknown field "wieght"`,
+		},
 	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := ReadRows(strings.NewReader(c.in))
 
-	if len(got) != 1 {
-		t.Errorf("got %+v, want one row", got)
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("got %v, want a refusal saying %q", err, c.want)
+			}
+		})
 	}
 }
 
-func TestReadKeysShouldReadTheUniverse(t *testing.T) {
-	got, err := ReadKeys(strings.NewReader(`{"criterion":"edge","item":"e1"}` + "\n"))
-	if err != nil {
-		t.Fatal(err)
+func TestReadKeys(t *testing.T) {
+	cases := map[string]struct {
+		in   string
+		want []Key
+	}{
+		"the universe is read": {
+			in:   `{"criterion":"edge","item":"e1"}` + "\n",
+			want: []Key{{"edge", "e1"}},
+		},
+		"rows of candidates are accepted": {
+			in:   `{"candidate":"a","criterion":"edge","item":"e1"}` + "\n",
+			want: []Key{{"edge", "e1"}},
+		},
 	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := ReadKeys(strings.NewReader(c.in))
 
-	if !reflect.DeepEqual(got, []Key{{"edge", "e1"}}) {
-		t.Errorf("got %+v", got)
-	}
-}
-
-func TestReadKeysShouldAcceptRowsOfCandidates(t *testing.T) {
-	got, err := ReadKeys(strings.NewReader(`{"candidate":"a","criterion":"edge","item":"e1"}` + "\n"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if !reflect.DeepEqual(got, []Key{{"edge", "e1"}}) {
-		t.Errorf("got %+v", got)
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
 	}
 }

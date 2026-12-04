@@ -1,33 +1,41 @@
 package cover
 
 import (
-	"reflect"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
-func TestCoverageShouldCountCoveredItemsAgainstTheUniversePerCriterion(t *testing.T) {
-	universe := []Key{{"edge", "e1"}, {"edge", "e2"}, {"guard", "g1"}}
-	chosen := []Choice{{Candidate: "a", Gain: 1, New: []Key{{"edge", "e1"}}}}
-
-	got := Coverage(universe, nil, chosen)
-
-	want := []Ratio{
-		{Criterion: "edge", Covered: 1, Total: 2},
-		{Criterion: "guard", Covered: 0, Total: 1},
+func TestCoverage(t *testing.T) {
+	cases := map[string]struct {
+		universe []Key
+		rows     []Row
+		chosen   []Choice
+		want     []Ratio
+	}{
+		"the items covered are counted against the universe per criterion": {
+			universe: []Key{{"edge", "e1"}, {"edge", "e2"}, {"guard", "g1"}},
+			chosen:   []Choice{{Candidate: "a", Gain: 1, New: []Key{{"edge", "e1"}}}},
+			want: []Ratio{
+				{Criterion: "edge", Covered: 1, Total: 2},
+				{Criterion: "guard", Covered: 0, Total: 1},
+			},
+		},
+		"the items of the rows are in the universe": {
+			rows:   []Row{{Candidate: "a", Criterion: "edge", Item: "e1"}, {Candidate: "b", Criterion: "edge", Item: "e2"}},
+			chosen: []Choice{{Candidate: "a", Gain: 1, New: []Key{{"edge", "e1"}}}},
+			want:   []Ratio{{Criterion: "edge", Covered: 1, Total: 2}},
+		},
 	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("got %+v, want %+v", got, want)
-	}
-}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := Coverage(c.universe, c.rows, c.chosen)
 
-func TestCoverageShouldCountTheItemsOfTheRowsInTheUniverse(t *testing.T) {
-	rows := []Row{{Candidate: "a", Criterion: "edge", Item: "e1"}, {Candidate: "b", Criterion: "edge", Item: "e2"}}
-	chosen := []Choice{{Candidate: "a", Gain: 1, New: []Key{{"edge", "e1"}}}}
-
-	got := Coverage(nil, rows, chosen)
-
-	want := []Ratio{{Criterion: "edge", Covered: 1, Total: 2}}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("got %+v, want %+v", got, want)
+			// Assert
+			if diff := cmp.Diff(c.want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
 	}
 }
