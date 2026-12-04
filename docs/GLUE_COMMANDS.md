@@ -271,22 +271,34 @@ its values, and nothing else of the data.
 ### Boundaries
 
 A glue may answer the optional request `boundaries`, declared in its
-hello's `supports`, for test selection by the on-off point method:
+hello's `supports`, for test selection (MC/DC and the on-off point
+method) of a guard:
 
 ```
-{"op": "boundaries", "role": ROLE, "atom": ATOM}
--> {"points": [{"on": [VALUE, ...], "off": [VALUE, ...]}, ...] | null}
+{"op": "boundaries", "role": "guard", "atom": ATOM}
+-> {"tree": TREE} | {"tree": null}
+
+TREE = {"or": [TREE, ...]} | {"and": [TREE, ...]} | {"not": TREE}
+     | {"leaf": {"points": [{"on": [VALUE, ...], "off": [VALUE, ...]}, ...] | null}}
 ```
 
-`points` gives, for the atom, values of its holes on its boundary (`on`)
-and just off it (`off`), each a valuation of the atom's holes in order:
-for `x == c`, `c` and one value other than `c`; for `x < c`, the values on
-either side of `c`; for a truth, the other truth; for an enumeration, only
-the literals the diagram writes. A glue draws no value from a type's
-domain, and answers `null` for an atom whose boundary it cannot tell, such
-as one calling a function of DEFS. Which atoms of a conjunction or an
-alternative to make false (MC/DC) is the tool's choice, not the glue's:
-it does not depend on the language.
+The glue reads the atom's text in its language, as it does to evaluate
+it, and answers its truth structure (`||`, `&&`, `!` in Go) as a tree
+whose leaves are its conditions. A leaf gives values of the atom's holes
+on its boundary (`on`) and just off it (`off`), each a valuation of the
+holes in order: for `x == c`, `c` and one value other than `c`; for
+`x < c`, the values on either side of `c`; for a truth, the other truth;
+for an enumeration, only the literals the diagram writes; `null` when the
+glue cannot tell, such as for a call of a function of DEFS or a
+quantifier. A glue draws no value from a type's domain and reads no DEFS.
+It answers `{"tree": null}` for an atom it does not read, which the tool
+takes as one leaf without points, and for a request whose `role` is
+`post`: a post is no decision.
+
+The tree is an answer for selecting tests, not a lifted form: no tool
+checks or proves with it, and it adds no construct. Which leaves to make
+false (MC/DC) is the tool's choice, not the glue's: it does not depend
+on the language.
 
 ### Web forms
 
