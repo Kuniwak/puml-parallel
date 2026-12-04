@@ -73,6 +73,16 @@ class LiftedTest(unittest.TestCase):
                 self.assertEqual(want, got["init_post"])
 
 
+    def test_a_conjunction_of_markers_is_read_as_the_conjuncts_the_split_gives(self):
+        # Setup
+        doc = dict(MARKERS, init_post=[atom("csdfbuiltin.eq($n', 2) and $n' >= 0"), atom("$n' < 3")])
+
+        # Execute
+        got = lifted(doc, python_client())
+
+        # Assert
+        self.assertEqual([eq("n'", lit(2)), atom("$n' >= 0"), atom("$n' < 3")], got["init_post"])
+
 class LiftedAtTest(unittest.TestCase):
     def test_an_at_marker_reads_as_the_at_of_its_states(self):
         tests = {

@@ -233,3 +233,28 @@ func TestLiftRecordedRefusesAMarkerInADiagramRecordingNoLanguage(t *testing.T) {
 		})
 	}
 }
+
+func TestAConjunctionOfMarkersIsReadAsTheConjunctsTheSplitGives(t *testing.T) {
+	// Setup
+	data := withAtom(t, "csdfbuiltin.Eq($用紙', csdfbuiltin.Int(4)) && $用紙' > 0", "go 1")
+
+	// Execute
+	lifted, err := gomarkers.Lifted(data)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	rest, err := gomarkers.Lifted(withAtom(t, "$用紙' > 0", "go 1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	paper := clause.Free{Name: "用紙", Primed: true}
+	want := append([]clause.Formula{
+		clause.Builtin{Op: clause.OpEq, Args: []clause.Term{paper, clause.Lit{Text: "4"}}},
+		clause.Atom{Parts: []clause.Part{clause.Hole{Term: paper}, clause.Text(" > 0")}},
+	}, diagramOf(t, rest).Edges[0].Post.Conjuncts[1:]...)
+	if d := cmp.Diff(want, diagramOf(t, lifted).Edges[0].Post.Conjuncts); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+}
