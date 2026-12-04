@@ -519,6 +519,34 @@ func (c *conjuncts) term(t any) (clause.Term, error) {
 			return nil, fmt.Errorf("the atom %s: %w", c.shown, err)
 		}
 		return lit, nil
+	case "index":
+		obj, ok := v.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("the atom %s lifts an index %v, not an object", c.shown, v)
+		}
+		m, err := c.term(obj["map"])
+		if err != nil {
+			return nil, err
+		}
+		k, err := c.term(obj["key"])
+		if err != nil {
+			return nil, err
+		}
+		return clause.Index{Map: m, Key: k}, nil
+	case "field":
+		obj, ok := v.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("the atom %s lifts a field %v, not an object", c.shown, v)
+		}
+		of, err := c.term(obj["of"])
+		if err != nil {
+			return nil, err
+		}
+		name, ok := obj["name"].(string)
+		if !ok {
+			return nil, fmt.Errorf("the atom %s lifts a field named %v, not by a name", c.shown, obj["name"])
+		}
+		return clause.Field{Of: of, Name: name}, nil
 	}
 	return nil, fmt.Errorf("the atom %s holds a term of the glue's language, %v: the tools do not read a term of the glue's language in a construct", c.shown, v)
 }

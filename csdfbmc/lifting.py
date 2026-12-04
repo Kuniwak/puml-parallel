@@ -237,6 +237,10 @@ class _Conjuncts:
             return self.arg(value)
         if kind == "value":
             return {"kind": "lit", "value": literal_json(value)}
+        if kind == "index":
+            return {"kind": "index", "map": self.term(value["map"]), "key": self.term(value["key"])}
+        if kind == "field":
+            return {"kind": "field", "of": self.term(value["of"]), "name": value["name"]}
         raise ValueError(f"the atom {self.shown} holds a term of the glue's language, {shown_atom(value)}: "
                          f"csdfirbmc does not read a term of the glue's language in a construct yet")
 

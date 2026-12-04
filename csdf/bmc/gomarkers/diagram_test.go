@@ -219,6 +219,38 @@ func TestAMarkerIsReadAsTheBuiltinOfItsConstruct(t *testing.T) {
 	}
 }
 
+func TestAnIndexAndAFieldAreReadAsTheAccessesOfTheTree(t *testing.T) {
+	tests := map[string]struct {
+		text, want string
+	}{
+		"an index (representative value)": {`csdfbuiltin.Eq($用紙', csdfbuiltin.Index($用紙, $補充数))`, "@eq(用紙', 用紙[補充数])"},
+		"a field of an index":             {`csdfbuiltin.Eq($用紙', csdfbuiltin.Field(csdfbuiltin.Index($用紙, $補充数), "f"))`, "@eq(用紙', 用紙[補充数].f)"},
+		"an index by a field":             {`csdfbuiltin.Eq($用紙', csdfbuiltin.Index($用紙, csdfbuiltin.Field($補充回数, "k")))`, "@eq(用紙', 用紙[補充回数.k])"},
+		"an index of a map after":         {`csdfbuiltin.Eq($用紙, csdfbuiltin.Index($用紙', $補充数))`, "@eq(用紙, 用紙[補充数]')"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			data := withAtom(t, tt.text, "go 1")
+
+			// Execute
+			lifted, err := gomarkers.Lifted(data)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := step2test.Clause(tt.want)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d := cmp.Diff(want.Conjuncts[0], diagramOf(t, lifted).Edges[0].Post.Conjuncts[0]); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
+	}
+}
+
 func TestADiagramTheGoGlueCannotReadIsRefused(t *testing.T) {
 	tests := map[string]struct {
 		text, language, said string
