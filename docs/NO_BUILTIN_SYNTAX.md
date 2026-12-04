@@ -8,8 +8,8 @@ implemented: the parser refuses the `@` constructs, naming `csdflint
 writes them as markers, every `\@` as `@`; the composing tools, csdfcomp
 among them, require a glue; and every tool that reads a construct lifts
 markers as Tools says. The 2026-12-04 revision applies from the major
-release of Migration step 5; of its Implementation order, items 1 and 2
-are implemented. Step 1 is
+release of Migration step 5; of its Implementation order, items 1, 2 and
+3 are implemented. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
 csdfbmc/python_markers.py) and its marker package, and csdfbmc reading
@@ -33,7 +33,7 @@ names. Not yet:
 - csdfbmc and the Go walk reading the constructs that have no builtin (`apply`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
-- the 2026-12-04 revision from item 3 of the Implementation order, below.
+- the 2026-12-04 revision from item 4 of the Implementation order, below.
 
 Directives that stay the tools' syntax:
 
@@ -153,7 +153,9 @@ A clause is a form of constructs and atoms. Conjunction is the construct
 prover's `∧`, the natural-language glues' conjunction). A tool that joins
 clauses renders `and`; a tool splits a clause only through `lift`, and
 only to display it, to diagnose it, or to optimise: no result depends on
-a split, so a clause a tool cannot split stays one conjunct.
+a split, so a clause a tool cannot split stays one conjunct. A composing
+tool writes each clause it writes as the one atom the glue renders of the
+clause's `and`.
 
 No tool reads a clause's structure without a glue: every glue in use is
 one of en, ja, Isabelle, Lean, Go, Python or a user-defined one, so there
@@ -845,11 +847,16 @@ the behaviour it prepares:
    escaped bracket tokens; and a
    PlantUML rendering test pinning that the brackets and `?x` are printed
    verbatim in an edge label, a `\n`-separated label and a one-line and a
-   block note (examples/rendercheck, in the Render job). A clause of that
-   shape holding no marker lifts to null, one opaque atom, until item 3.
-3. The `and` construct lifted by the Python, Go and proof glues also for
-   a top-level conjunction holding no marker; render and lift of a
-   conjunction holding a marker exist.
+   block note (examples/rendercheck, in the Render job).
+3. Done: the `and` construct lifted by every glue (Python, Go, the proof
+   glues and the natural-language glues) also for a top-level conjunction
+   holding no marker, read as its conjuncts in a diagram recording a
+   language and in a composing tool's operands, and as written in a
+   diagram recording none; a composing tool writing each clause as the
+   one atom its glue renders of the clause's `and`, and a clause the glue
+   does not read back so, one holding an atom of another language, with
+   its conjuncts joined by ` ∧ `, until item 14; a natural-language atom
+   holding a bracket token rendered in `[| |]`.
 4. The bound hole `?x`: the parser reading `?name` as bound only at an
    `exists` binder and, for the declared name, in its body, and every
    other `?` as text; Q1 leaving it out; csdfhide writing `?v` in the
