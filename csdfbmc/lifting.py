@@ -98,6 +98,8 @@ def _term_form(t: dict, args: list, names: list) -> dict:
     of the TERMs it is made of, any other term as its argument among args."""
     if t["kind"] == "lit":
         return {"value": freeze(t["value"])}
+    # The tree's keys are the evaluator's own and fixed (csdfbmc.model); the
+    # FORM's come from the table of the constructs.
     if t["kind"] == "index":
         m, k = CONSTRUCTS["index"].fields
         return {"index": {m: _term_form(t["map"], args, names), k: _term_form(t["key"], args, names)}}
@@ -252,6 +254,9 @@ class _Conjuncts:
             return self.arg(value)
         if kind == "value":
             return {"kind": "lit", "value": literal_json(value)}
+        # The keys of the FORM's object come from the table of the
+        # constructs; those of the tree ("map", "key", "of", "name") are the
+        # evaluator's own and fixed (csdfbmc.model).
         if kind == "index":
             m, k = CONSTRUCTS["index"].fields
             return {"kind": "index", "map": self.term(value[m]), "key": self.term(value[k])}
