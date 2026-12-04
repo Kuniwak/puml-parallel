@@ -15,7 +15,7 @@ go build -o "$bin/csdfdecorate" ./tools/csdfdecorate
 go build -o "$bin/csdflayout" ./tools/csdflayout
 go build -o "$bin/csdflayoutsvg" ./tools/csdflayoutsvg
 go build -o "$bin/csdfpromote" ./tools/csdfpromote
-go build -o "$bin/csdfbmc" ./tools/csdfirbmc
+go build -o "$bin/csdfirbmc" ./tools/csdfirbmc
 mkdir -p "$site"
 # docs/tutorial/render.sh runs the tools built here.
 PATH="$bin:$PATH"
@@ -26,7 +26,7 @@ export PATH
 # the values of its types.
 shapes() {
   "$bin/csdfpromote" -evaluator-module csdfbmc.python_glue -format json "$2" > "$bin/diagram.json"
-  "$bin/csdfbmc" shapes "$bin/diagram.json" "$1" > "$bin/shapes.json"
+  "$bin/csdfirbmc" shapes "$bin/diagram.json" "$1" > "$bin/shapes.json"
 }
 
 # checked PAGE LANG DIAGRAM CHECKS [PROSE] writes PAGE.html, in LANG, of the
