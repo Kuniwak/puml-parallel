@@ -8,7 +8,7 @@ idle : load ; N
 
 [*] --> idle : Eq($n', Int(0)) ∧ Eq($load', Int(0))
 
-idle --> idle : start?job?prio?lane ; Gt($job, $n) && Ne($lane, Str("c")) ; Eq($n', $job) ∧ Eq($load', Add($load, $prio))
+idle --> idle : start?job?prio?lane ; Gt($job, $n) ∧ Ne($lane, Str("c")) ; Eq($n', $job) ∧ Eq($load', Add($load, $prio))
 note as channels
   channel start : N.Prio.Lane
 end note
