@@ -84,12 +84,21 @@ type Composing struct {
 	WriteJSON func(raw []byte) ([]byte, error)
 }
 
-// ComposingWith composes through g: it lifts the operands' markers, refuses
+// ComposingWith composes through g: it lifts the operands' markers and
+// conjunctions, refuses
 // an operand recording another language, and writes every construct as a
 // marker of g, recording g's language.
 func ComposingWith(g Glue) Composing {
 	return Composing{
-		Lift: LiftWith(g),
+		// What a composing tool writes records g's language, so it reads
+		// its operands' conjunctions as their conjuncts.
+		Lift: func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+			out, _, err := lift(g, f, role, recorded, true)
+			if err != nil {
+				return clause.And{}, &Error{err}
+			}
+			return out, nil
+		},
 		Language: func(ds []*core.Diagram) (*core.Language, error) {
 			for _, d := range ds {
 				if err := Recorded(d.Language, g); err != nil {

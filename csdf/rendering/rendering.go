@@ -193,10 +193,16 @@ func freeNames(f clause.And) map[string]bool {
 // whether any did. The one reading of markers: Lifted and LiftWith read
 // through it.
 func liftClause(g Glue, f clause.And, role core.Role, recorded *core.Language) (clause.And, bool, error) {
+	return lift(g, f, role, recorded, recorded != nil)
+}
+
+// lift is liftClause, reading a conjunction of no marker as its conjuncts
+// when splits, as in a diagram recording a language.
+func lift(g Glue, f clause.And, role core.Role, recorded *core.Language, splits bool) (clause.And, bool, error) {
 	if err := Recorded(recorded, g); err != nil {
 		return clause.And{}, false, err
 	}
-	return (&lifter{glue: g, recorded: recorded != nil, avoid: freeNames(f)}).clause(f, role)
+	return (&lifter{glue: g, recorded: recorded != nil, splits: splits, avoid: freeNames(f)}).clause(f, role)
 }
 
 // markClause is f, a clause of role, with every builtin and ∃ spelled as a
@@ -232,6 +238,7 @@ func fresh(avoid map[string]bool, hint string) clause.Free {
 type lifter struct {
 	glue     Glue
 	recorded bool
+	splits   bool
 	avoid    map[string]bool
 }
 
@@ -288,9 +295,13 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 	if !ok {
 		return []clause.Formula{a}, false, nil
 	}
+	if !l.splits && !holdsConstruct(form) {
+		// A diagram recording no language is read as written.
+		return []clause.Formula{a}, false, nil
+	}
 	shown := strconv.Quote(shownAtom(w))
 	lang := l.glue.Language()
-	if !l.recorded {
+	if !l.recorded && holdsConstruct(form) {
 		return nil, false, fmt.Errorf("the atom %s holds a marker, but the diagram records no language; record ' CSDF-LANGUAGE %s %s", shown, lang.Name, lang.Version)
 	}
 	back, err := l.glue.Render(form, role, w.Primed)
@@ -314,6 +325,23 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 		return nil, false, err
 	}
 	return cs, true, nil
+}
+
+// holdsConstruct says whether form holds a construct other than and: a
+// marker.
+func holdsConstruct(form any) bool {
+	name, args, err := onlyKey(form)
+	if err != nil || name == "atom" {
+		return false
+	}
+	if name != "and" {
+		return true
+	}
+	fs, err := list(args)
+	if err != nil {
+		return true
+	}
+	return slices.ContainsFunc(fs, holdsConstruct)
 }
 
 // shownAtom is the atom w as a message shows it, each hole $N by the

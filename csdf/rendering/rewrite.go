@@ -47,6 +47,12 @@ func carried(g Glue, f, marked clause.And, role core.Role) error {
 	if err != nil {
 		return err
 	}
+	// f read in a diagram recording no language keeps its atoms as
+	// written; it is compared as read in g's.
+	f, _, err = liftClause(g, f, role, &l)
+	if err != nil {
+		return err
+	}
 	if clause.AlphaEqual(back, f) {
 		return nil
 	}
