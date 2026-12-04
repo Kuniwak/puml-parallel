@@ -186,46 +186,26 @@ func freeNames(f clause.And) map[string]bool {
 }
 
 // liftClause is f, a clause of role in a diagram recording the language
-// recorded, with every atom holding a marker read through g; changed says
-// whether any did. The one reading of markers: Lifted and LiftWith read
-// through it.
+// recorded, read through g: every atom holding a marker as the constructs
+// it spells and every conjunction as its conjuncts; a diagram recording no
+// language holds no marker and is read as written. changed says whether
+// any atom was read so. The one reading of
+// markers: Lifted, LiftWith and the composing tools read through it.
 func liftClause(g Glue, f clause.And, role core.Role, recorded *core.Language) (clause.And, bool, error) {
 	if err := Recorded(recorded, g); err != nil {
 		return clause.And{}, false, err
 	}
-	return newLifter(g, g.Language().Version, f, recorded, asWritten).clause(f, role)
-}
-
-// liftOperand is liftClause of a clause of an operand of a composing tool,
-// whose result records g's language: the tool lifts every clause of its
-// operands (docs/NO_BUILTIN_SYNTAX.md), so a conjunction of no marker is
-// read as its conjuncts in an operand recording no language too.
-func liftOperand(g Glue, f clause.And, role core.Role, recorded *core.Language) (clause.And, bool, error) {
-	if err := Recorded(recorded, g); err != nil {
-		return clause.And{}, false, err
-	}
-	return newLifter(g, g.Language().Version, f, recorded, inGlue).clause(f, role)
+	return newLifter(g, g.Language().Version, f, recorded).clause(f, role)
 }
 
 // liftRewritten is liftClause of a clause csdflint -rewrite reads, its
 // markers of version, the one a diagram recording recorded records.
 func liftRewritten(g Glue, version string, f clause.And, role core.Role, recorded *core.Language) (clause.And, bool, error) {
-	return newLifter(g, version, f, recorded, asWritten).clause(f, role)
+	return newLifter(g, version, f, recorded).clause(f, role)
 }
 
-// unrecorded is how a lift reads an atom of a diagram recording no
-// language whose text the glue lifts to a conjunction of no marker.
-type unrecorded int
-
-const (
-	// asWritten keeps the atom whole, as the diagram is written.
-	asWritten unrecorded = iota
-	// inGlue reads it as its conjuncts, as in the glue's language.
-	inGlue
-)
-
-func newLifter(g Glue, version string, f clause.And, recorded *core.Language, u unrecorded) *lifter {
-	return &lifter{glue: g, version: version, recorded: recorded != nil, unrecorded: u, avoid: freeNames(f)}
+func newLifter(g Glue, version string, f clause.And, recorded *core.Language) *lifter {
+	return &lifter{glue: g, version: version, recorded: recorded != nil, avoid: freeNames(f)}
 }
 
 // fresh is a name avoid does not hold, then held by it: hint, the name an
@@ -245,10 +225,9 @@ type lifter struct {
 	glue Glue
 	// version is the marker version lifted; a lifted marker's rendering
 	// is read back in the version the glue renders.
-	version    string
-	recorded   bool
-	unrecorded unrecorded
-	avoid      map[string]bool
+	version  string
+	recorded bool
+	avoid    map[string]bool
 }
 
 func (l *lifter) clause(f clause.And, role core.Role) (clause.And, bool, error) {
@@ -310,9 +289,9 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 		if holdsConstruct(form) {
 			return nil, false, fmt.Errorf("the atom %s holds a marker, but the diagram records no language; record ' CSDF-LANGUAGE %s %s", shown, lang.Name, lang.Version)
 		}
-		if l.unrecorded == asWritten {
-			return []clause.Formula{a}, false, nil
-		}
+		// A diagram recording no language is read as written
+		// (docs/NO_BUILTIN_SYNTAX.md, Implementation order, item 15).
+		return []clause.Formula{a}, false, nil
 	}
 	back, err := l.glue.Render(form, role, w.Primed)
 	if err != nil {

@@ -38,6 +38,50 @@ func TestMarkRefusesAClauseItsGlueDoesNotReadBackNamingItsPlace(t *testing.T) {
 	}
 }
 
+func TestLiftedReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRecorded(t *testing.T) {
+	tests := map[string]struct {
+		language *core.Language
+		want     int
+	}{
+		"a diagram recording the glue's language (representative value)":    {&core.Language{Name: gomarkers.Language, Version: gomarkers.Markers}, 2},
+		"a diagram recording no language, read as written (boundary value)": {nil, 1},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			post, err := step2test.Clause("$n' > 0 && $n' < 3")
+			if err != nil {
+				t.Fatal(err)
+			}
+			any, err := types.Parse("any")
+			if err != nil {
+				t.Fatal(err)
+			}
+			d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": any},
+				Init: "a", InitPost: post, Language: tt.language}
+			raw, err := core.MarshalDiagram(d)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			lifted, err := rendering.Lifted(raw, gomarkers.Glue{})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := core.UnmarshalDiagram(lifted)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if n := len(got.InitPost.Conjuncts); n != tt.want {
+				t.Errorf("want %d conjuncts, got %d: %v", tt.want, n, got.InitPost)
+			}
+		})
+	}
+}
+
 func TestMarkAndMarkedWriteAClauseByOneRule(t *testing.T) {
 	tests := map[string]struct {
 		post        string
