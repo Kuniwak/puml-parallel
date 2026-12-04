@@ -216,7 +216,11 @@ where `{0}` is the map or the TERM of, and `{1}` the key or the NAME. A
 TERM argument may itself be an `index` or a `field`, read by recursion
 into the template, so `m[k].f` is `$m の $k 番目の<|f|>` and
 `<|f|> of entry $k of $m`. A proof glue writes a nested TERM in
-parentheses, as it writes any argument that is an application.
+parentheses, as it writes any argument that is an application. A
+natural-language glue reads an access only as it renders one, spaced
+exactly as the template and the space ending a hole make it: `番目` ends an
+index and `<| |>` names a field, never the spaces around `の`; a text it
+reads in more than one way is an error, and the tool stops with exit 2.
 
 `subst` is a syntactic abbreviation and adds no meaning:
 `subst(F, [(h₁, t₁), …])` is F with every hole hᵢ replaced by tᵢ
@@ -899,7 +903,7 @@ the behaviour it prepares:
    other `?` as text; Q1 leaving it out; csdfhide writing `?v` in the
    `exists` it wraps, fresh against every word of the body's text.
 5. Done: `index` and `field`:
-   - 5a. Structural: the `index` and `field` nodes in the tree and in every
+   - 5a. Behavioural: the `index` and `field` nodes in the tree and in every
      glue's render and lift (the TERM constructs of the construct table,
      and `Index`, `Field`, `index`, `field` in the marker packages),
      written by no tool yet;
