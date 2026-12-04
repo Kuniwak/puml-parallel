@@ -4,8 +4,8 @@ Glue capabilities
 A glue gives the meaning of the atoms of one clause language
 (docs/CLAUSE_DESIGN.md, P8). A glue is partial: it provides one or more
 services and declares them, and the tools ask it only what it provides.
-The tools fix the meaning of the structure of a clause (∧ and the
-constructs) themselves; a glue spells and recognises the constructs
+The tools fix the meaning of the structure of a clause (the constructs,
+conjunction `and` among them) themselves; a glue spells and recognises the constructs
 (docs/NO_BUILTIN_SYNTAX.md), and a tool never parses an atom's text.
 
 The requests below extend the evaluator protocol 3 (csdfbmc/protocol.py):
@@ -209,8 +209,9 @@ and renders them in each of its `locales`:
 
 `args` are the texts the tool renders for the atom's arguments, in order;
 the glue places them. `form` tells the tool how the text joins its own
-rendering of ∧, ∃ and the builtins: `sentence` for a sentence, `phrase`
-for a noun phrase. The tool owns the connectives, so a locale renders
+rendering of ∧, ∃ and the builtins (from the major release of
+docs/NO_BUILTIN_SYNTAX.md, of the lifted constructs `and`, `exists`, …):
+`sentence` for a sentence, `phrase` for a noun phrase. The tool owns the connectives, so a locale renders
 every clause language's structure alike.
 
 

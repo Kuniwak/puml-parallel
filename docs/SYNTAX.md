@@ -62,6 +62,8 @@ unchanged_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-UNCHANGED" 1*(HTAB / SP)
 copies_line = copies_marker representation_of name *(HTAB / SP) "=" [*(HTAB / SP) copy *(*(HTAB / SP) "," *(HTAB / SP) copy)] *(HTAB / SP) LF
 copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-COPIES" 1*(HTAB / SP)
 copy = var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) var
+lint_disable_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LINT-DISABLE" 1*(HTAB / SP) rule_name *(HTAB / SP) LF ; from the major release of docs/NO_BUILTIN_SYNTAX.md (Lint suppression)
+rule_name = 1*(%x61-7A / DIGIT / "-")
 block_comment = "/'" *(LF / unicode_char_except_squote / (%x27 unicode_char_except_slash)) "'/"
 unicode_letter = <any character in Unicode general category L>
 unicode_digit = <any character in Unicode general category N>
@@ -122,7 +124,11 @@ that rendered the diagram's markers and the version of its marker spellings
 (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF): `' CSDF-LANGUAGE python 1`. A
 diagram records one at most; a global diagram and its local diagrams record one
 language, if any, and the promoted diagram records it.
-Comment delimiters inside a state name are ordinary text. A clause language's quotes are not the tools': a comment delimiter, `;` or ` ∧ ` inside one is read as anywhere else.
+From the major release of docs/NO_BUILTIN_SYNTAX.md (Lint suppression) a
+`lint_disable_line`, matched as an `observe_line` is and one of `trivia`,
+disables the csdflint rule it names for the whole diagram file, one rule
+per line; csdflint refuses a rule name it does not have.
+Comment delimiters inside a state name are ordinary text. A clause language's quotes are not the tools': a comment delimiter, `;` or ` ∧ ` inside one is read as anywhere else (` ∧ ` until the major release of docs/NO_BUILTIN_SYNTAX.md, where conjunction is a glue's construct `and`).
 An event is a channel followed by its fields, in the CSP style: `c?x` receives `x`
 (the environment chooses its value, from those the guard accepts) and `c!y` sends
 the value of `y`, which the step already binds: a state variable before the step. An
@@ -195,7 +201,8 @@ a note at a side of the diagram (`note bottom`) and an anchored note
 (`note left of s`) still go in a `CSDF-IGNORE` region.
 
 A `guard` or a `post` is a *clause*: a conjunction of conjuncts joined by
-` ∧ ` (U+2227 with one space on each side), each an atom, text with holes,
+` ∧ ` (U+2227 with one space on each side; from the major release, the
+construct `and`, below), each an atom, text with holes,
 written in whatever language its reader takes (natural language, or a formal
 language a `csdfbmc` glue reads). A construct the tools read, such as an
 equality or an ∃, is an atom a glue spells as its marker
@@ -210,6 +217,17 @@ At the head of a conjunct, `@` followed by a tool word of earlier releases
 `inputs`) and `(` is refused, naming `csdflint -rewrite`, which writes it as
 a glue's marker; any other `@` is text. A clause not formalised yet is an
 atom whose holes are what it reads (README, bounded model checking).
+
+**A post keeps what it does not name, from the major release of
+docs/NO_BUILTIN_SYNTAX.md (Posts).** There a post leaves unchanged every
+variable whose `$x'` it does not hold, an omitted post keeps every
+variable, and a variable is left free only by the construct `any`. In the
+same release ` ∧ ` and `${term}` are no CSDF syntax: conjunction is the
+construct `and` and an entry of a map the construct `index`, both
+rendered by a glue, and `?x` is a bound variable in the scope of an
+`exists` marker only (any other `?` is text). Every tool that reads a
+clause's structure requires a glue. `csdflint -rewrite` writes a diagram
+so that it keeps its meaning.
 
 The following symbols are ABNF core rules:
 
@@ -492,12 +510,14 @@ end note
   reads the maps as they are, its source's controller variables and its own
   received fields; its post writes its target's controller variables, and
   primes a map only as its frame `m' = m`, which promotion writes if left
-  out. It has no `!` field and no primed read in its guard, and it is not on
+  out (from the major release of docs/NO_BUILTIN_SYNTAX.md, Controller
+  posts, it primes no map). It has no `!` field and no primed read in its guard, and it is not on
   a channel that a generated edge of the global diagram carries. There is
   no end edge.
 - The post of the global start edge says the `empty` construct of maps, which start
   empty anyway, and gives the start mode's controller variables their
-  values; any other post is refused.
+  values; any other post is refused (from the major release of
+  docs/NO_BUILTIN_SYNTAX.md, Controller posts, it primes no map).
 - A floating `assume` note is carried into the expansion; an anchored one is
   refused.
 

@@ -52,7 +52,9 @@ Atoms
 -----
 
 An atom is one Go expression. A hole is written in the diagram as in any
-glue (`$x`, `$x'`, `${m[k].f}`); the Go glue reads the hole of argument N
+glue (`$x`, `$x'`, `${m[k].f}`; from the major release of
+docs/NO_BUILTIN_SYNTAX.md an entry of a map is the construct `index`, and
+a bound `?x` is a hole too); the Go glue reads the hole of argument N
 as the Go identifier `_N`, a parameter of the function the atom is
 compiled to. An atom's own text may not use the names `_N`.
 
