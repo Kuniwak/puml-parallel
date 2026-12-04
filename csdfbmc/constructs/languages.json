@@ -1,6 +1,8 @@
 {
-  "ja": {"marker": ["〔", "〕"], "atom": ["「", "」"], "group": ["（", "）"], "name": ["『", "』"], "list": ["［", "］"],
-         "conjunction": "かつ", "separator": "、", "alternative": "か"},
-  "en": {"marker": ["⟦", "⟧"], "atom": ["“", "”"], "group": ["(", ")"], "name": ["‘", "’"], "list": ["[", "]"],
-         "conjunction": " and ", "separator": ", ", "alternative": " or "}
+  "1": {
+    "ja": {"marker": ["〔", "〕"], "atom": ["「", "」"], "group": ["（", "）"], "name": ["『", "』"], "list": ["［", "］"],
+           "conjunction": "かつ", "separator": "、", "alternative": "か"},
+    "en": {"marker": ["⟦", "⟧"], "atom": ["“", "”"], "group": ["(", ")"], "name": ["‘", "’"], "list": ["[", "]"],
+           "conjunction": " and ", "separator": ", ", "alternative": " or "}
+  }
 }

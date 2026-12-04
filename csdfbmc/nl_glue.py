@@ -120,21 +120,43 @@ class Glue:
     """The natural-language glue of language."""
 
     def __init__(self, language: str):
-        if language not in table.PUNCTUATION:
-            raise ValueError(f"no natural-language glue of {language!r}; the languages are {', '.join(table.PUNCTUATION)}")
+        if language not in table.PUNCTUATION[MARKERS]:
+            raise ValueError(f"no natural-language glue of {language!r}; the languages are "
+                             f"{', '.join(table.PUNCTUATION[MARKERS])}")
         self.language = language
-        self.p = _punctuation(table.PUNCTUATION[language])
+        self.spellings = {v: Spelling(language, v) for v in READS}
+        self.spelling = self.spellings[MARKERS]
+
+    def render(self, form: dict, role: str, primed: list[bool]) -> dict:
+        """The atom spelling form, its arguments primed as primed says."""
+        text, holes = _split(self.spelling.text(form))
+        if any(not 0 <= h < len(primed) for h in holes):
+            raise ValueError(f"the form reads an argument beyond the {len(primed)} primed says")
+        return {"text": text, "holes": holes, "primed": primed}
+
+    def lift(self, atom: dict, role: str) -> dict | None:
+        """The FORM the atom's text is exactly the rendering of, if it holds
+        a marker; None for any other text, an opaque atom."""
+        text = _joined(atom)
+        spelling = self.spelling
+        for form, end in _Parser(spelling, text, atom["primed"]).top():
+            if end == len(text) and _holds_marker(form) and spelling.text(form) == text:
+                return form
+        if spelling.p.marker[0] in text or spelling.p.marker[1] in text:
+            raise ValueError(spelling.near_miss(text))
+        return None
+
+
+class Spelling:
+    """How the glue of language spells the forms in a marker version."""
+
+    def __init__(self, language: str, version: str):
+        self.language = language
+        self.p = _punctuation(table.PUNCTUATION[version][language])
         self.constructs = table.CONSTRUCTS
         self.tokens = {c.name: _tokens(c.templates[language]) for c in table.CONSTRUCTS.values()}
 
     # -- render ---------------------------------------------------------------
-
-    def render(self, form: dict, role: str, primed: list[bool]) -> dict:
-        """The atom spelling form, its arguments primed as primed says."""
-        text, holes = _split(self.text(form))
-        if any(not 0 <= h < len(primed) for h in holes):
-            raise ValueError(f"the form reads an argument beyond the {len(primed)} primed says")
-        return {"text": text, "holes": holes, "primed": primed}
 
     def text(self, form: dict) -> str:
         """The text spelling form, each hole as the glue parses it."""
@@ -213,20 +235,7 @@ class Glue:
     def _list(self, items) -> str:
         return f"{self.p.list[0]}{self.p.separator.join(items)}{self.p.list[1]}"
 
-    # -- lift -----------------------------------------------------------------
-
-    def lift(self, atom: dict, role: str) -> dict | None:
-        """The FORM the atom's text is exactly the rendering of, if it holds
-        a marker; None for any other text, an opaque atom."""
-        text = _joined(atom)
-        for form, end in _Parser(self, text, atom["primed"]).top():
-            if end == len(text) and _holds_marker(form) and self.text(form) == text:
-                return form
-        if self.p.marker[0] in text or self.p.marker[1] in text:
-            raise ValueError(self._near_miss(text))
-        return None
-
-    def _near_miss(self, text: str) -> str:
+    def near_miss(self, text: str) -> str:
         """Why text, holding a marker bracket, is no marker: the brackets
         are reserved for markers, and the construct whose phrase is
         nearest the bracketed text."""
@@ -242,11 +251,11 @@ class Glue:
 
 
 class _Parser:
-    """The forms a text may be the rendering of, by the templates of glue;
-    each is checked against the text after (Glue.lift)."""
+    """The forms a text may be the rendering of, by the templates of a
+    spelling; each is checked against the text after (Glue.lift)."""
 
-    def __init__(self, glue: Glue, text: str, primed: list[bool]):
-        self.g, self.p, self.s, self.primed = glue, glue.p, text, list(primed)
+    def __init__(self, spelling: Spelling, text: str, primed: list[bool]):
+        self.g, self.p, self.s, self.primed = spelling, spelling.p, text, list(primed)
 
     def top(self) -> Iterator[tuple[dict, int]]:
         for items, j in self._items(0):
@@ -433,7 +442,7 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
     """The handler of the protocol's requests; args is the one language,
     ja or en."""
     if len(args) != 1:
-        raise ValueError(f"a natural-language glue takes one argument, its language, one of {', '.join(table.PUNCTUATION)}")
+        raise ValueError(f"a natural-language glue takes one argument, its language, one of {', '.join(table.PUNCTUATION[MARKERS])}")
     glue = Glue(args[0])
     requests = {
         "render": lambda r: {"atom": glue.render(field(r, "form"), field(r, "role"), field(r, "primed"))},
