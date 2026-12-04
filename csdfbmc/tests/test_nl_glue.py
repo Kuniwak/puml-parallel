@@ -233,28 +233,26 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                 # Assert
                 self.assertIn(said, got.get("error", ""))
 
-    def test_a_marker_lifts_with_the_atoms_text_as_written_between_its_brackets(self):
-        # Setup
-        h = handle("ja")
-        text = "{|<|T|>型の$0 が存在して[|$0 は[|内側|]と\\|]を持ち ?c と {|x を含む|]|}"
+    def test_a_clause_lifts_to_the_form_it_spells(self):
+        cases = [
+            # case, text, lifted
+            ("a marker keeps its atom's text as written between its brackets",
+             "{|<|T|>型の$0 が存在して[|$0 は[|内側|]と\\|]を持ち ?c と {|x を含む|]|}",
+             {"exists": {"type": "T", "bound": 0, "body": {
+                 "atom": text_atom("$0 は[|内側|]と\\|]を持ち ?c と {|x を含む", [False])}}}),
+            ("a conjunction of atoms lifts as their conjunction", "[|$0 は古い|] かつ [|?c は $0 にある|]",
+             {"and": [{"atom": text_atom("$0 は古い", [False])}, {"atom": text_atom("?c は $0 にある", [False])}]}),
+        ]
+        for name, text, lifted in cases:
+            with self.subTest(case=name):
+                # Setup
+                h = handle("ja")
 
-        # Execute
-        got = h({"op": "lift", "atom": text_atom(text, [False]), "role": "guard"})
+                # Execute
+                got = h({"op": "lift", "atom": text_atom(text, [False]), "role": "guard"})
 
-        # Assert
-        self.assertEqual({"lifted": {"exists": {"type": "T", "bound": 0, "body": {
-            "atom": text_atom("$0 は[|内側|]と\\|]を持ち ?c と {|x を含む", [False])}}}}, got)
-
-    def test_a_conjunction_of_atoms_lifts_as_their_conjunction(self):
-        # Setup
-        h = handle("ja")
-
-        # Execute
-        got = h({"op": "lift", "atom": text_atom("[|$0 は古い|] かつ [|?c は $0 にある|]", [False]), "role": "guard"})
-
-        # Assert
-        self.assertEqual({"lifted": {"and": [{"atom": text_atom("$0 は古い", [False])},
-                                             {"atom": text_atom("?c は $0 にある", [False])}]}}, got)
+                # Assert
+                self.assertEqual({"lifted": lifted}, got)
 
     def test_an_atom_holding_a_bracket_lifts_from_its_rendering(self):
         cases = [

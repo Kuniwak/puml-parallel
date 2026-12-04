@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -24,9 +25,6 @@ var update = flag.Bool("update", false, "rewrite the recorded expansions")
 // compares it with the expansion recorded next to it, which makes a change
 // in what csdfpromote prints visible in review. Run with -update to rewrite
 // them.
-// japanese are the examples of examples/promote whose atoms are Japanese.
-var japanese = map[string]bool{"ATTEMPTS.puml": true, "MEMBERS.puml": true, "MODES.puml": true, "RECEIPTS.puml": true}
-
 func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 	const dir = "../../../examples/promote"
 	paths, err := filepath.Glob(filepath.Join(dir, "*.puml"))
@@ -38,19 +36,13 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			continue
 		}
 		t.Run(filepath.Base(path), func(t *testing.T) {
-			// Setup: an example whose atoms are Japanese is read by the
-			// Japanese natural-language glue; the others by the Go glue.
-			glue := []string{"-evaluator-go"}
-			if japanese[filepath.Base(path)] {
-				if _, err := exec.LookPath("python3"); err != nil {
-					t.Skip("python3 is not on the PATH")
-				}
-				glue = []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
-			}
+			// Setup: an example is expanded through the glue of the
+			// language its recorded expansion records.
+			golden := strings.TrimSuffix(path, ".puml") + ".expanded.puml"
+			glue := glueOfRecorded(t, golden)
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
 			spy.Stdin = strings.NewReader(resolvedTreeOf(t, path))
-			golden := strings.TrimSuffix(path, ".puml") + ".expanded.puml"
 
 			// Execute
 			exitStatus := cmdFunc(glue, spy.New())
@@ -568,6 +560,34 @@ idle : n ; Count
 			}
 		})
 	}
+}
+
+// glueOfRecorded is the options naming the glue of the language the
+// CSDF at path records: the Go glue's table for go, else the module of the
+// language's reference glue, skipping the test without python3.
+func glueOfRecorded(t *testing.T, path string) []string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?m)^' CSDF-LANGUAGE (\S+) `).FindSubmatch(data)
+	if m == nil {
+		t.Fatalf("%s records no language", path)
+	}
+	modules := map[string]string{"python": "csdfbmc.python_glue", "ja": "csdfbmc.nl_glue ja", "en": "csdfbmc.nl_glue en"}
+	language := string(m[1])
+	if language == "go" {
+		return []string{"-evaluator-go"}
+	}
+	module, ok := modules[language]
+	if !ok {
+		t.Fatalf("%s records the language %s, which no reference glue reads", path, language)
+	}
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	return []string{"-evaluator-module", module}
 }
 
 // withAGlue is args naming the Go glue unless they name a glue.
