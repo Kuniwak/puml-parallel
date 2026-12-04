@@ -54,6 +54,12 @@ func project(tree *SyntaxTree, lines []string, name string) ([]rewrite, error) {
 		case directiveElement:
 			out = append(out, rewrite{Line: at, EndLine: at, Text: switchDirective(lines[at-1], e, name)})
 		}
+		if r, ok, err := switchNoteLine(lines[at-1], e, index, name); ok || err != nil {
+			if err != nil {
+				return err
+			}
+			out = append(out, r)
+		}
 		if l, ok := labelOf(e); ok && len(l.Segments) > 0 {
 			r, err := switchLabel(lines[l.Line-1:l.EndLine], l, index, name)
 			if err != nil {
@@ -128,6 +134,44 @@ func switchLabel(written []string, l label, index int, name string) (rewrite, er
 		out += "\r"
 	}
 	return rewrite{Line: l.Line, EndLine: l.EndLine, Text: out}, nil
+}
+
+// switchNoteLine is the rewrite of line, where e, a sync, a constrain or an
+// assume with segments, is written, with its segment at index alone; ok is
+// false when e is none of them or holds no segment. One missing the segment,
+// of the representation name, is refused.
+func switchNoteLine(line string, e Element, index int, name string) (r rewrite, ok bool, err error) {
+	var what string
+	var n int
+	switch e := e.(type) {
+	case *AssumeSyntax:
+		what, n = "assume", len(e.Segments)
+	default:
+		d, isDirective := noteDirectiveOf(e)
+		if !isDirective || len(d.Segments) == 0 {
+			return rewrite{}, false, nil
+		}
+		what, n = d.Name, len(d.Segments)
+	}
+	at := e.Position()
+	if index >= n {
+		return rewrite{}, false, &ParseError{Line: at.Line, err: fmt.Errorf("csdf.Switch: the %s at line %d writes no clause in the representation %s", what, at.Line, name)}
+	}
+	written, cr := strings.CutSuffix(line, "\r")
+	indent := written[:byteAt(written, at.Col)]
+	pieces := splitSegments(written[len(indent):])
+	out := strings.TrimRight(pieces[0].Text, " \t")
+	if index > 0 {
+		head, _, _ := strings.Cut(out, ";")
+		if _, isAssume := e.(*AssumeSyntax); isAssume {
+			head = "assume"
+		}
+		out = strings.TrimRight(strings.TrimRight(head, " \t")+" "+strings.TrimSpace(pieces[index].Text), " ")
+	}
+	if cr {
+		out += "\r"
+	}
+	return rewrite{Line: at.Line, EndLine: at.Line, Text: indent + out}, true, nil
 }
 
 // byteAt is the byte offset in line of the column col, counted in code

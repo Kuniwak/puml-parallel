@@ -315,3 +315,114 @@ func TestCheckOneRepresentationRefusesADirectiveNamingARepresentation(t *testing
 		})
 	}
 }
+
+func TestParseRepresentationsReadsTheSegmentsOfANoteDirective(t *testing.T) {
+	tests := map[string]struct {
+		line string
+		want []string
+	}{
+		"a constrain": {line: "constrain put?x ; x は小さい \\n ; x < 1", want: []string{"x は小さい", "x < 1"}},
+		"a constrain whose first writes no guard": {line: "constrain put?x \\n ; x < 1", want: []string{"", "x < 1"}},
+		"a sync":                                 {line: "sync put : m(k) ; 真 \\n ; True", want: []string{"真", "True"}},
+		"an assume":                              {line: "assume 止まる \\n stops", want: []string{"止まる", "stops"}},
+		"an escaped backslash separates nothing": {line: "assume a \\\\n b", want: []string{"a \\\\n b"}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			tree, err := ParseRepresentations("", twoRepresentations+"note as n\n  "+tt.line+"\nend note\n@enduml\n")
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tt.want, noteSegmentTexts(tree.Body[2].(*NoteSyntax).Lines[0])); diff != "" {
+				t.Errorf("segments differ (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+// noteSegmentTexts is the guard or the text of each segment of the note
+// directive e, "" for a guard not written.
+func noteSegmentTexts(e Element) []string {
+	var segments []SegmentSyntax
+	switch e := e.(type) {
+	case *AssumeSyntax:
+		return e.Segments
+	case *SyncSyntax:
+		segments = e.Segments
+	case *ConstrainSyntax:
+		segments = e.Segments
+	}
+	var out []string
+	for _, s := range segments {
+		text := ""
+		if s.Guard != nil {
+			text = s.Guard.Text
+		}
+		out = append(out, text)
+	}
+	return out
+}
+
+func TestParseRefusesTheSegmentsOfANoteDirective(t *testing.T) {
+	tests := map[string]struct {
+		source, wantErr string
+	}{
+		"a separator in a diagram declaring no representations": {
+			source:  "@startuml\nnote as n\n  constrain put ; a \\n ; b\nend note\n@enduml\n",
+			wantErr: "the label at line 3 holds 2 segments, separated by \\n, and the diagram declares no representations",
+		},
+		"more segments than representations": {
+			source:  twoRepresentations + "note as n\n  assume a \\n b \\n c\nend note\n@enduml\n",
+			wantErr: "the label at line 5 holds 3 segments, and the diagram declares 2 representations (ja, python)",
+		},
+		"a later segment of a constrain not starting with ;": {
+			source:  twoRepresentations + "note as n\n  constrain put ; a \\n b\nend note\n@enduml\n",
+			wantErr: "expected ';' after the separator",
+		},
+		"guards of unlike numbers of conjuncts": {
+			source:  twoRepresentations + "note as n\n  sync put : m(k) ; a ∧ b \\n ; c\nend note\n@enduml\n",
+			wantErr: "the guard has 2 conjuncts in ja and 1 in python",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := ParseRepresentations("", tt.source)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("got %v, want an error containing %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestSyntaxTreeJSONOfTheSegmentsOfANoteDirectiveReadsBack(t *testing.T) {
+	for _, line := range []string{"constrain put?x ; a \\n ; b", "sync put : m(k) ; a \\n ; b", "assume a \\n b"} {
+		t.Run(line, func(t *testing.T) {
+			// Setup
+			tree, err := ParseRepresentations("", twoRepresentations+"note as n\n  "+line+"\nend note\n@enduml\n")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			bs, err := MarshalSyntaxTree(tree)
+			if err != nil {
+				t.Fatal(err)
+			}
+			back, err := UnmarshalSyntaxTree(bs)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff([]string{"a", "b"}, noteSegmentTexts(back.Body[2].(*NoteSyntax).Lines[0])); diff != "" {
+				t.Errorf("segments read back differ (-want +got):\n%s\n%s", diff, bs)
+			}
+		})
+	}
+}

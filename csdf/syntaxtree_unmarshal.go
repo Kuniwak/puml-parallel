@@ -192,7 +192,14 @@ func (r *rawElement) element() (Element, error) {
 		}
 		return &NoteSyntax{Pos: r.Pos, ID: r.ID, Side: r.Side, Of: r.Of, Lines: lines}, nil
 	case "assume":
-		return &AssumeSyntax{Pos: r.Pos, Segments: []string{r.Text}}, nil
+		var texts []string
+		if err := json.Unmarshal(r.Segments, &texts); err != nil {
+			return nil, fmt.Errorf("the segments: %w", err)
+		}
+		if len(texts) == 0 {
+			return nil, errors.New("an assume of no segment")
+		}
+		return &AssumeSyntax{Pos: r.Pos, Segments: texts}, nil
 	case "channel":
 		// The JSON keeps no text of a channel; it is written again from the
 		// name and the field types, not with the spacing of the source.
@@ -206,21 +213,21 @@ func (r *rawElement) element() (Element, error) {
 		if err := json.Unmarshal(r.Event, &event); err != nil {
 			return nil, err
 		}
-		guard, err := r.Guard.syntax()
+		segments, err := clauseSegmentsOf(r.Segments, func(s *SegmentSyntax, c *ClauseSyntax) { s.Guard = c })
 		if err != nil {
 			return nil, err
 		}
-		return &SyncSyntax{Pos: r.Pos, Event: event, Targets: r.Targets, Segments: guardSegment(r.Pos, guard)}, nil
+		return &SyncSyntax{Pos: r.Pos, Event: event, Targets: r.Targets, Segments: segments}, nil
 	case "constrain":
 		e, err := eventOf(r.Event)
 		if err != nil {
 			return nil, err
 		}
-		guard, err := r.Guard.syntax()
+		segments, err := clauseSegmentsOf(r.Segments, func(s *SegmentSyntax, c *ClauseSyntax) { s.Guard = c })
 		if err != nil {
 			return nil, err
 		}
-		return &ConstrainSyntax{Pos: r.Pos, Event: e, Segments: guardSegment(r.Pos, guard)}, nil
+		return &ConstrainSyntax{Pos: r.Pos, Event: e, Segments: segments}, nil
 	case "text":
 		return &ProseSyntax{Pos: r.Pos, Text: r.Text}, nil
 	}
@@ -298,13 +305,4 @@ func clauseSegmentsOf(bs json.RawMessage, set func(*SegmentSyntax, *ClauseSyntax
 		out = append(out, seg)
 	}
 	return out, nil
-}
-
-// guardSegment is the segments of a directive written at pos whose guard is
-// guard: none when guard is nil.
-func guardSegment(pos Pos, guard *ClauseSyntax) []SegmentSyntax {
-	if guard == nil {
-		return nil
-	}
-	return []SegmentSyntax{{Pos: pos, Guard: guard}}
 }

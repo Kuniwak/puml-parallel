@@ -99,17 +99,23 @@ func oneSegment(line int, segments []SegmentSyntax) error {
 	return nil
 }
 
-// Walk calls f on each element of body, those in state blocks too, in the
-// order written, and stops at the first error f returns.
+// Walk calls f on each element of body, those in state blocks and the
+// lines of notes too, in the order written, and stops at the first error f
+// returns.
 func Walk(body []Element, f func(Element) error) error {
 	for _, e := range body {
 		if err := f(e); err != nil {
 			return err
 		}
-		if s, ok := e.(*StateSyntax); ok {
-			if err := Walk(s.Body, f); err != nil {
-				return err
-			}
+		var inner []Element
+		switch e := e.(type) {
+		case *StateSyntax:
+			inner = e.Body
+		case *NoteSyntax:
+			inner = e.Lines
+		}
+		if err := Walk(inner, f); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -219,8 +225,31 @@ func checkRepresentations(tree *SyntaxTree) error {
 		if l, ok := labelOf(e); ok {
 			return checkConjuncts(l.Edge, l.Line, names, modes, l.Segments)
 		}
+		if d, ok := noteDirectiveOf(e); ok {
+			return checkConjuncts(d.Name, d.Line, names, modes, d.Segments)
+		}
 		return nil
 	})
+}
+
+// noteDirective is a sync or a constrain: its Name, as "sync put", the line
+// it is written on, and its segments.
+type noteDirective struct {
+	Name     string
+	Line     int
+	Segments []SegmentSyntax
+}
+
+// noteDirectiveOf is the noteDirective e is, when it is a sync or a
+// constrain.
+func noteDirectiveOf(e Element) (noteDirective, bool) {
+	switch e := e.(type) {
+	case *SyncSyntax:
+		return noteDirective{Name: "sync " + e.Event, Line: e.Line, Segments: e.Segments}, true
+	case *ConstrainSyntax:
+		return noteDirective{Name: "constrain " + e.Event.Text, Line: e.Line, Segments: e.Segments}, true
+	}
+	return noteDirective{}, false
 }
 
 // checkConjuncts refuses the segments of the edge named edge at line when

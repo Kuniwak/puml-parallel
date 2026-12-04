@@ -16,7 +16,7 @@ import (
 // apart from core.DiagramDoc's.
 const (
 	SyntaxTreeKind    = "csdf-syntax-tree"
-	SyntaxTreeVersion = 2
+	SyntaxTreeVersion = 3
 )
 
 // Pos is a position in the source: its 1-based line, and its 1-based column
@@ -623,6 +623,11 @@ func clausesOf(segments []SegmentSyntax, clause func(SegmentSyntax) *ClauseSynta
 	return out
 }
 
+// guardsOf is the guard of each of segments.
+func guardsOf(segments []SegmentSyntax) []*ClauseSyntax {
+	return clausesOf(segments, func(s SegmentSyntax) *ClauseSyntax { return s.Guard })
+}
+
 func (n *NoteSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
@@ -638,8 +643,8 @@ func (a *AssumeSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Text string `json:"text"`
-	}{"assume", a.Pos, a.Text()})
+		Segments []string `json:"segments"`
+	}{"assume", a.Pos, a.Segments})
 }
 
 func (c *ChannelSyntax) MarshalJSON() ([]byte, error) {
@@ -655,19 +660,19 @@ func (s *SyncSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Event   string             `json:"event"`
-		Targets []SyncTargetSyntax `json:"targets"`
-		Guard   *ClauseSyntax      `json:"guard"`
-	}{"sync", s.Pos, s.Event, nonNil(s.Targets), s.Guard()})
+		Event    string             `json:"event"`
+		Targets  []SyncTargetSyntax `json:"targets"`
+		Segments []*ClauseSyntax    `json:"segments"`
+	}{"sync", s.Pos, s.Event, nonNil(s.Targets), guardsOf(s.Segments)})
 }
 
 func (c *ConstrainSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		Event EventSyntax   `json:"event"`
-		Guard *ClauseSyntax `json:"guard"`
-	}{"constrain", c.Pos, c.Event, c.Guard()})
+		Event    EventSyntax     `json:"event"`
+		Segments []*ClauseSyntax `json:"segments"`
+	}{"constrain", c.Pos, c.Event, guardsOf(c.Segments)})
 }
 
 func (p *ProseSyntax) MarshalJSON() ([]byte, error) {

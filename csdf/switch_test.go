@@ -167,3 +167,36 @@ func TestSwitchPrintsAClauseWrittenEmpty(t *testing.T) {
 		t.Errorf("(-want +got):\n%s", diff)
 	}
 }
+
+func TestSwitchPrintsTheDirectivesOfANoteInOneRepresentation(t *testing.T) {
+	// Setup
+	source := "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put?x ; x は正 \\n ; x > 0\nend note\nnote as s\n  sync put : m(k) ; 真 \\n ; True\nend note\nnote as a\n  assume 止まる \\n stops\nend note\nnote as p\n  constrain get\nend note\n@enduml\n"
+	tests := map[string]string{
+		"ja":     "@startuml\n\nnote as c\n  constrain put?x ; x は正\nend note\nnote as s\n  sync put : m(k) ; 真\nend note\nnote as a\n  assume 止まる\nend note\nnote as p\n  constrain get\nend note\n@enduml\n",
+		"python": "@startuml\n\nnote as c\n  constrain put?x ; x > 0\nend note\nnote as s\n  sync put : m(k) ; True\nend note\nnote as a\n  assume stops\nend note\nnote as p\n  constrain get\nend note\n@enduml\n",
+	}
+	for name, want := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := Switch("", source, name)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("diagram differs (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestSwitchRefusesANoteDirectiveMissingTheRepresentation(t *testing.T) {
+	// Execute
+	_, err := Switch("", "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put ; 真\nend note\n@enduml\n", "python")
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "csdf.Switch: the constrain put at line 4 writes no clause in the representation python") {
+		t.Errorf("got %v, want a refusal naming the constrain", err)
+	}
+}

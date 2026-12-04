@@ -25,7 +25,7 @@ func TestReadTreeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
 		"JSON after whitespace":      {raw: " \n\t" + string(bs)},
 		"JSON after a UTF-8 BOM":     {raw: "\xef\xbb\xbf" + string(bs)},
 		"PlantUML after a UTF-8 BOM": {raw: "\xef\xbb\xbf@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n", wantErr: "not PlantUML; run csdfparse on the diagram first"},
-		"JSON of another kind":       {raw: `{"version":3,"name":""}`, wantErr: `want kind "csdf-syntax-tree" version 2, got kind "" version 3`},
+		"JSON of another kind":       {raw: `{"version":3,"name":""}`, wantErr: `want kind "csdf-syntax-tree" version 3, got kind "" version 3`},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

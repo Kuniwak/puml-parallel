@@ -101,10 +101,30 @@ does: the first representation has no clause on that edge, and the others
 have theirs.
 
 
+### Directives of notes
+
+A `sync` and a `constrain` hold a segment per representation as an edge
+does: a later one starts with `;` and holds a guard. An `assume` holds a
+text per representation, as a start edge does its post:
+
+```
+note as c
+  constrain RECEIVE?n ; n は正 \n ; n > 0
+end note
+note as a
+  assume 止まる \n stops
+end note
+```
+
+They are separated, refused and printed by `csdfswitch` as the labels
+of edges are; a `sync` or a `constrain` with a guard missing `NAME`, and an
+`assume` missing it, are refused, naming the directive.
+
+
 ### Conjuncts
 
 A guard's conjuncts correspond, by position, to the conjuncts of the same
-edge's guard in another segment, and so do a post's: the guards of an
+edge's, sync's or constrain's guard in another segment, and so do a post's: the guards of an
 edge's segments have as many conjuncts each, or the diagram is refused,
 naming the edge and the two representations. Posts are held to it among
 the representations whose post mode is `predicate`; a post of a
@@ -207,6 +227,5 @@ Consequences
   `csdfparse` and `csdfswitch` knows of representations.
 - That the representations of a clause mean the same is the author's to
   keep; no tool checks it.
-- Not decided here: representations of assume notes and of a global
-  diagram's directives, and definitions shared by the clauses of one
+- Not decided here: definitions shared by the clauses of one
   language, which a glue's own modules already hold.

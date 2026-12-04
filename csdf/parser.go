@@ -1236,6 +1236,9 @@ func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 		if err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 		}
+		if err := p.checkSegments(lineAt.Line, noteSegmentCount(line)); err != nil {
+			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
+		}
 		note.Lines = append(note.Lines, line)
 	}
 }
@@ -1266,7 +1269,11 @@ func noteLine(pos Pos, text string, directed, step2 bool) (Element, error) {
 	rest = strings.TrimSpace(rest)
 	switch word {
 	case "assume":
-		return &AssumeSyntax{Pos: pos, Segments: []string{rest}}, nil
+		var texts []string
+		for _, piece := range splitSegments(rest) {
+			texts = append(texts, strings.TrimSpace(piece.Text))
+		}
+		return &AssumeSyntax{Pos: pos, Segments: texts}, nil
 	case "channel":
 		return channelSyntax(pos, rest), nil
 	case "sync":
@@ -1289,9 +1296,11 @@ func channelSyntax(pos Pos, text string) *ChannelSyntax {
 }
 
 // syncSyntax reads a sync directive, "sync <event> : <map>(<id>)[.<event>],
-// … [; guard]", written at pos.
+// … [; guard]", a later segment "; guard" each, written at pos.
 func syncSyntax(pos Pos, text string, step2 bool) (*SyncSyntax, error) {
-	m := syncRe.FindStringSubmatch(text)
+	pieces := splitSegments(text)
+	first := pieces[0].Text
+	m := syncRe.FindStringSubmatch(strings.TrimSpace(first))
 	if m == nil {
 		return nil, fmt.Errorf("line %d: %q: expected \"sync <event> : <map>(<id>), … ; <guard>\"", pos.Line, text)
 	}
@@ -1303,33 +1312,110 @@ func syncSyntax(pos Pos, text string, step2 bool) (*SyncSyntax, error) {
 		}
 		s.Targets = append(s.Targets, SyncTargetSyntax{Map: tm[1], ID: tm[2], Event: tm[3]})
 	}
-	if _, guard, ok := strings.Cut(text, ";"); ok {
-		g, err := clauseAt(pos, pos.Line, "guard", strings.TrimSpace(guard), step2)
-		if err != nil {
-			return nil, fmt.Errorf("sync %s: %w", m[1], err)
-		}
-		s.Segments = []SegmentSyntax{{Pos: pos, Guard: g}}
+	_, guard, hasGuard := strings.Cut(first, ";")
+	segments, err := guardSegments(pos, pieces, guard, hasGuard, step2)
+	if err != nil {
+		return nil, fmt.Errorf("sync %s: %w", m[1], err)
 	}
+	s.Segments = segments
 	return s, nil
 }
 
-// constrainSyntax reads what follows "constrain ", "<event> ; <guard>",
-// written at pos.
+// constrainSyntax reads what follows "constrain ", "<event> ; <guard>", a
+// later segment "; guard" each, written at pos.
 func constrainSyntax(pos Pos, text string, step2 bool) (*ConstrainSyntax, error) {
-	head, guard, hasGuard := strings.Cut(text, ";")
+	pieces := splitSegments(text)
+	head, guard, hasGuard := strings.Cut(pieces[0].Text, ";")
 	e, err := eventSyntax(pos, strings.TrimSpace(head))
 	if err != nil {
 		return nil, fmt.Errorf("line %d: constrain %s: %w", pos.Line, strings.TrimSpace(head), err)
 	}
-	c := &ConstrainSyntax{Pos: pos, Event: e}
+	segments, err := guardSegments(pos, pieces, guard, hasGuard, step2)
+	if err != nil {
+		return nil, fmt.Errorf("constrain %s: %w", strings.TrimSpace(head), err)
+	}
+	return &ConstrainSyntax{Pos: pos, Event: e, Segments: segments}, nil
+}
+
+// guardSegments is the segments of a directive written at pos whose
+// pieces, split at the separator, are pieces: the first's guard, written
+// when hasGuard, and a later piece's, after its ";". None when the
+// directive writes neither a guard nor a separator.
+func guardSegments(pos Pos, pieces []segmentPiece, guard string, hasGuard, step2 bool) ([]SegmentSyntax, error) {
+	if !hasGuard && len(pieces) == 1 {
+		return nil, nil
+	}
+	first := SegmentSyntax{Pos: pos}
 	if hasGuard {
 		g, err := clauseAt(pos, pos.Line, "guard", strings.TrimSpace(guard), step2)
 		if err != nil {
-			return nil, fmt.Errorf("constrain %s: %w", strings.TrimSpace(head), err)
+			return nil, err
 		}
-		c.Segments = []SegmentSyntax{{Pos: pos, Guard: g}}
+		first.Guard = g
 	}
-	return c, nil
+	segments := []SegmentSyntax{first}
+	for _, piece := range pieces[1:] {
+		at := Pos{Line: pos.Line, Col: pos.Col + piece.Col}
+		rest, ok := strings.CutPrefix(strings.TrimLeft(piece.Text, " \t"), ";")
+		if !ok {
+			return nil, fmt.Errorf("line %d: expected ';' after the separator %s at col %d", pos.Line, segmentSeparator, at.Col)
+		}
+		g, err := clauseAt(at, pos.Line, "guard", strings.TrimSpace(rest), step2)
+		if err != nil {
+			return nil, err
+		}
+		segments = append(segments, SegmentSyntax{Pos: at, Guard: g})
+	}
+	return segments, nil
+}
+
+// segmentPiece is a piece of a line of a note directive between
+// separators: its Text, and Col, the code points before it in the line,
+// its separator included.
+type segmentPiece struct {
+	Text string
+	Col  int
+}
+
+// splitSegments is text split at each separator of segments; "\\" is a
+// backslash escaping nothing after it, and a block comment's separator is
+// the comment's (docs/REPRESENTATIONS.md, Segments).
+func splitSegments(text string) []segmentPiece {
+	var out []segmentPiece
+	start, i := 0, 0
+	for i < len(text) {
+		switch {
+		case strings.HasPrefix(text[i:], `\\`):
+			i += 2
+		case strings.HasPrefix(text[i:], "/'"):
+			end := strings.Index(text[i+2:], "'/")
+			if end < 0 {
+				i = len(text)
+			} else {
+				i += 2 + end + 2
+			}
+		case strings.HasPrefix(text[i:], segmentSeparator):
+			out = append(out, segmentPiece{Text: text[start:i], Col: utf8.RuneCountInString(text[:start])})
+			i += len(segmentSeparator)
+			start = i
+		default:
+			i++
+		}
+	}
+	return append(out, segmentPiece{Text: text[start:], Col: utf8.RuneCountInString(text[:start])})
+}
+
+// noteSegmentCount is how many segments the line of a note e holds.
+func noteSegmentCount(e Element) int {
+	switch e := e.(type) {
+	case *AssumeSyntax:
+		return len(e.Segments)
+	case *SyncSyntax:
+		return len(e.Segments)
+	case *ConstrainSyntax:
+		return len(e.Segments)
+	}
+	return 1
 }
 
 // ParseChannelDecl reads what follows "channel " in a channel declaration
