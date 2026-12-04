@@ -20,6 +20,19 @@ def _holds_term(form) -> bool:
     return False
 
 
+def _nests_a_conjunction(form) -> bool:
+    """Whether form holds a conjunction as a conjunct of a conjunction,
+    which a natural-language clause does not spell."""
+    if isinstance(form, dict):
+        items = form.get("and")
+        if isinstance(items, list) and any(isinstance(f, dict) and "and" in f for f in items):
+            return True
+        return any(_nests_a_conjunction(v) for v in form.values())
+    if isinstance(form, list):
+        return any(_nests_a_conjunction(v) for v in form)
+    return False
+
+
 def _shared_forms() -> list[dict]:
     with open(FORMS, encoding="utf-8") as f:
         return json.load(f)
@@ -48,8 +61,8 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                 got = h({"op": "hello", "protocol": 3})
 
                 # Assert
-                self.assertEqual({"language": language, "protocol": 3, "provides": ["rendering"], "markers": "1",
-                                  "reads": ["1"], "supports": ["lift"]}, got)
+                self.assertEqual({"language": language, "protocol": 3, "provides": ["rendering"], "markers": "2",
+                                  "reads": ["1", "2"], "supports": ["lift"]}, got)
 
     def test_an_unknown_language_is_refused(self):
         # Execute, Assert
@@ -61,7 +74,7 @@ class NaturalLanguageGlueTest(unittest.TestCase):
             # Setup
             h = handle(language)
             for case in _shared_forms():
-                if _holds_term(case["form"]):
+                if _holds_term(case["form"]) or _nests_a_conjunction(case["form"]):
                     continue
                 with self.subTest(language=language, case=case["name"]):
                     # Execute
@@ -73,7 +86,8 @@ class NaturalLanguageGlueTest(unittest.TestCase):
 
     def test_the_shared_forms_of_holes_and_literals_hold_every_construct(self):
         # Setup
-        forms = [case["form"] for case in _shared_forms() if not _holds_term(case["form"])]
+        forms = [case["form"] for case in _shared_forms()
+                 if not _holds_term(case["form"]) and not _nests_a_conjunction(case["form"])]
 
         # Execute
         names = {k for f in forms for k in json.dumps(f).split('"') if k in construct_table.CONSTRUCTS}
@@ -84,20 +98,26 @@ class NaturalLanguageGlueTest(unittest.TestCase):
     def test_the_rendered_phrases(self):
         cases = [
             # language, case, form, primed, want
-            ("ja", "eq", {"eq": [{"arg": 0}, {"value": 0}]}, [True], "〔$0 は0に等しい〕"),
-            ("en", "eq", {"eq": [{"arg": 0}, {"value": 0}]}, [True], "⟦$0 equals 0⟧"),
-            ("ja", "at", {"at": [{"arg": 0}, "Busy", "Done"]}, [False], "〔$0 は『Busy』か『Done』のいずれかの状態にある〕"),
-            ("en", "at", {"at": [{"arg": 0}, "Busy", "Done"]}, [False], "⟦$0 is in the state ‘Busy’ or ‘Done’⟧"),
+            ("ja", "eq", {"eq": [{"arg": 0}, {"value": 0}]}, [True], "{|$0 は0に等しい|}"),
+            ("en", "eq", {"eq": [{"arg": 0}, {"value": 0}]}, [True], "{|$0 equals 0|}"),
+            ("ja", "at", {"at": [{"arg": 0}, "Busy", "Done"]}, [False], "{|$0 は<|Busy|>か<|Done|>のいずれかの状態にある|}"),
+            ("en", "at", {"at": [{"arg": 0}, "Busy", "Done"]}, [False], "{|$0 is in the state <|Busy|> or <|Done|>|}"),
             ("ja", "frame", {"frame": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}, [True, False, False, False],
-             "〔$0 は$1 の$2、$3 以外を変えない〕"),
+             "{|$0 は$1 の$2、$3 以外を変えない|}"),
             ("ja", "exists of an atom",
              {"exists": {"type": "Nat", "bound": 1, "body": {"atom": text_atom("$1 は$0 より大きい", [False, False])}}},
-             [False, False], "〔『Nat』型の$1 が存在して「$1 は$0 より大きい」〕"),
+             [False, False], "{|<|Nat|>型の$1 が存在して[|$1 は$0 より大きい|]|}"),
+            ("ja", "a conjunction", {"and": [{"empty": [{"arg": 0}]}, {"atom": text_atom("$1 は準備できている", [True, False])}]},
+             [True, False], "{|$0 は空である|} かつ [|$1 は準備できている|]"),
             ("en", "a conjunction", {"and": [{"empty": [{"arg": 0}]}, {"atom": text_atom("$1 is ready", [True, False])}]},
-             [True, False], "⟦$0 is empty⟧ and “$1 is ready”"),
-            ("en", "join of a conjunction",
+             [True, False], "{|$0 is empty|} and [|$1 is ready|]"),
+            ("ja", "join of a conjunction",
              {"join": [{"and": [{"empty": [{"arg": 0}]}, {"empty": [{"arg": 1}]}]}, {"empty": [{"arg": 1}]}]},
-             [True, True], "⟦both (⟦$0 is empty⟧ and ⟦$1 is empty⟧) and ⟦$1 is empty⟧ hold⟧"),
+             [True, True], "{|(|{|$0 は空である|} かつ {|$1 は空である|}|)と{|$1 は空である|}がともに成り立つ|}"),
+            ("en", "an atom holding balanced brackets and escaped ones",
+             {"exists": {"type": "Nat", "bound": 0,
+                         "body": {"atom": text_atom("$0 [|in|] {|x \\|] <|", [False])}}},
+             [False], "{|there is $0 of type <|Nat|> such that [|$0 [|in|] {|x \\|] <||]|}"),
         ]
         for language, name, form, primed, want in cases:
             with self.subTest(language=language, case=name):
@@ -113,13 +133,14 @@ class NaturalLanguageGlueTest(unittest.TestCase):
     def test_text_holding_a_marker_bracket_but_no_exact_phrase_is_an_error_naming_the_nearest_construct(self):
         cases = [
             # language, case, text, nearest
-            ("ja", "spaced otherwise", "〔$0 は 0に等しい〕", "eq"),
-            ("ja", "a literal written otherwise", "〔$0 は0.0e0に等しい〕", "eq"),
-            ("ja", "an unclosed marker", "〔$0 は0に含まれない", "notin"),
-            ("ja", "text after a marker", "〔$0 は空である〕ので", "empty"),
-            ("ja", "no phrase of a construct", "〔$0 は0に近い〕", "eq"),
-            ("en", "a name unquoted", "⟦$0 is in the state Busy⟧", "at"),
-            ("en", "a closing bracket alone", "$0 is empty⟧", "empty"),
+            ("ja", "spaced otherwise", "{|$0 は 0に等しい|}", "eq"),
+            ("ja", "a literal written otherwise", "{|$0 は0.0e0に等しい|}", "eq"),
+            ("ja", "an unclosed marker", "{|$0 は0に含まれない", "notin"),
+            ("ja", "text after a marker", "{|$0 は空である|}ので", "empty"),
+            ("ja", "no phrase of a construct", "{|$0 は0に近い|}", "eq"),
+            ("en", "a name unquoted", "{|$0 is in the state Busy|}", "at"),
+            ("en", "a closing bracket alone", "$0 is empty|}", "empty"),
+            ("ja", "a conjunction unspaced", "{|$0 は空である|}かつ[|$0 は古い|]", "empty"),
         ]
         for language, name, text, nearest in cases:
             with self.subTest(language=language, case=name):
@@ -136,9 +157,14 @@ class NaturalLanguageGlueTest(unittest.TestCase):
         cases = [
             # language, case, text
             ("ja", "a sentence", "$0 は0に等しい"),
-            ("ja", "another language's phrase", "⟦$0 equals 0⟧"),
+            ("ja", "another language's version 1 phrase", "⟦$0 equals 0⟧"),
             ("en", "a sentence", "$0 equals 0"),
-            ("en", "a quoted atom alone", "“$0 is ready”"),
+            ("en", "a version 1 quoted atom alone", "“$0 is ready”"),
+            ("ja", "a question mark in a sentence", "正しい?はい"),
+            ("ja", "a version 1 phrase", "〔$0 は0に等しい〕"),
+            ("ja", "a version 1 marker quote in a sentence", "〔注〕 です"),
+            ("ja", "escaped bracket tokens", "$0 は \\{|0\\|} \\[| \\(| \\<| \\|] \\|) \\|> に等しい"),
+            ("ja", "a bracketed atom alone", "[|$0 は古い|]"),
         ]
         for language, name, text in cases:
             with self.subTest(language=language, case=name):
@@ -157,14 +183,17 @@ class NaturalLanguageGlueTest(unittest.TestCase):
             ("ja", "a term", {"eq": [{"arg": 0}, {"term": text_atom("F($0)", [False])}]}, [False], "construct eq"),
             ("en", "a term", {"eq": [{"arg": 0}, {"term": text_atom("F($0)", [False])}]}, [False], "construct eq"),
             ("ja", "a tuple", {"eq": [{"arg": 0}, {"value": (1, 2)}]}, [False], "spells no tuple, set or map"),
-            ("ja", "an atom holding its closing quote",
-             {"exists": {"type": "Nat", "bound": 0, "body": {"atom": text_atom("$0 」", [False])}}}, [False], "」"),
-            ("en", "an atom holding its closing quote",
-             {"exists": {"type": "Nat", "bound": 0, "body": {"atom": text_atom("$0 ”", [False])}}}, [False], "”"),
-            ("en", "an atom holding a marker bracket",
-             {"exists": {"type": "Nat", "bound": 0, "body": {"atom": text_atom("$0 ⟧", [False])}}}, [False],
-             "reserves for its markers"),
-            ("ja", "a name holding its closing quote", {"at": [{"arg": 0}, "A』"]}, [False], "』"),
+            ("ja", "an atom holding its closing bracket",
+             {"exists": {"type": "Nat", "bound": 0, "body": {"atom": text_atom("$0 |]", [False])}}}, [False], "|]"),
+            ("en", "an atom holding an unclosed bracket",
+             {"exists": {"type": "Nat", "bound": 0, "body": {"atom": text_atom("$0 [|", [False])}}}, [False], "[|"),
+            ("en", "an atom ending in a backslash",
+             {"exists": {"type": "Nat", "bound": 0, "body": {"atom": text_atom("$0 \\", [False])}}}, [False], "backslash"),
+            ("en", "a conjunction holding a conjunction",
+             {"and": [{"empty": [{"arg": 0}]}, {"and": [{"empty": [{"arg": 0}]}, {"empty": [{"arg": 0}]}]}]}, [False],
+             "conjunction"),
+            ("ja", "a name holding a bracket", {"at": [{"arg": 0}, "A|>"]}, [False], "|>"),
+            ("ja", "a name holding another bracket", {"at": [{"arg": 0}, "A{|"]}, [False], "{|"),
         ]
         for language, name, form, primed, said in cases:
             with self.subTest(language=language, case=name):
@@ -176,6 +205,123 @@ class NaturalLanguageGlueTest(unittest.TestCase):
 
                 # Assert
                 self.assertIn(said, got.get("error", ""))
+
+    def test_a_clause_holding_a_bracket_not_of_the_clause_shape_is_an_error(self):
+        shape = "is not of the shape of a clause"
+        cases = [
+            # language, case, text, said
+            ("ja", "text before an atom", "前置き [|$0 は古い|]", shape),
+            ("ja", "a conjunction unspaced", "[|$0 は古い|]かつ[|$0 は新しい|]", shape),
+            ("ja", "a conjunction spaced twice", "[|$0 は古い|]  かつ [|$0 は新しい|]", shape),
+            ("ja", "a trailing conjunction", "[|$0 は古い|] かつ ", shape),
+            ("ja", "a clause across a literal \\n", "[|$0 は古い|] かつ\\n[|$0 は新しい|]", shape),
+            ("en", "a group at the top", "(|[|$0 is old|] and [|$0 is new|]|)", shape),
+            ("en", "a name at the top", "<|Busy|>", shape),
+            ("en", "an unclosed atom", "[|$0 is old", shape),
+            ("en", "an atom whose closing bracket is escaped", "[|$0 is old\\|]", shape),
+            ("en", "a closing atom bracket alone", "$0 is old|]", shape),
+            ("en", "an atom closed by a marker bracket", "[|$0 is empty|}", "nearest is the construct empty"),
+        ]
+        for language, name, text, said in cases:
+            with self.subTest(language=language, case=name):
+                # Setup
+                h = handle(language)
+
+                # Execute
+                got = h({"op": "lift", "atom": text_atom(text, [False]), "role": "guard"})
+
+                # Assert
+                self.assertIn(said, got.get("error", ""))
+
+    def test_a_clause_lifts_to_the_form_it_spells(self):
+        cases = [
+            # case, text, lifted
+            ("a marker keeps its atom's text as written between its brackets",
+             "{|<|T|>型の$0 が存在して[|$0 は[|内側|]と\\|]を持ち ?c と {|x を含む|]|}",
+             {"exists": {"type": "T", "bound": 0, "body": {
+                 "atom": text_atom("$0 は[|内側|]と\\|]を持ち ?c と {|x を含む", [False])}}}),
+            ("a conjunction of atoms lifts as their conjunction", "[|$0 は古い|] かつ [|?c は $0 にある|]",
+             {"and": [{"atom": text_atom("$0 は古い", [False])}, {"atom": text_atom("?c は $0 にある", [False])}]}),
+        ]
+        for name, text, lifted in cases:
+            with self.subTest(case=name):
+                # Setup
+                h = handle("ja")
+
+                # Execute
+                got = h({"op": "lift", "atom": text_atom(text, [False]), "role": "guard"})
+
+                # Assert
+                self.assertEqual({"lifted": lifted}, got)
+
+    def test_an_atom_holding_a_bracket_lifts_from_its_rendering(self):
+        cases = [
+            # language, case, text
+            ("ja", "a marker bracket pair", "{|x|}"),
+            ("ja", "a marker's exact rendering", "{|$0 は0に等しい|}"),
+            ("ja", "a conjunction of bracketed atoms", "[|p|] かつ [|q|]"),
+            ("en", "a conjunction of a marker and an atom", "{|$0 is empty|} and [|$0 is old|]"),
+        ]
+        for language, name, text in cases:
+            with self.subTest(language=language, case=name):
+                # Setup
+                h = handle(language)
+                form = {"atom": text_atom(text, [False])}
+
+                # Execute
+                rendered = h({"op": "render", "form": form, "role": "guard", "primed": [False]})
+                got = h({"op": "lift", "atom": rendered["atom"], "role": "guard"})
+
+                # Assert
+                self.assertEqual({"lifted": form}, got)
+
+    def test_a_lift_asking_for_version_1_reads_version_1_only(self):
+        cases = [
+            # language, case, text, lifted
+            ("ja", "a conjunction", "〔$0 は空である〕かつ「$0 は古い」",
+             {"and": [{"empty": [{"arg": 0}]}, {"atom": text_atom("$0 は古い", [False])}]}),
+            ("en", "at", "⟦$0 is in the state ‘Busy’ or ‘Done’⟧", {"at": [{"arg": 0}, "Busy", "Done"]}),
+            ("ja", "a version 2 phrase", "{|$0 は空である|}", None),
+        ]
+        for language, name, text, lifted in cases:
+            with self.subTest(language=language, case=name):
+                # Setup
+                h = handle(language)
+
+                # Execute
+                got = h({"op": "lift", "atom": text_atom(text, [False]), "role": "guard", "markers": "1"})
+
+                # Assert
+                self.assertEqual({"lifted": lifted}, got)
+
+    def test_a_lift_asking_for_a_version_the_glue_does_not_read_is_an_error(self):
+        # Setup
+        h = handle("ja")
+
+        # Execute
+        got = h({"op": "lift", "atom": text_atom("$0 は古い", [False]), "role": "guard", "markers": "0"})
+
+        # Assert
+        self.assertIn("marker version 0", got.get("error", ""))
+
+    def test_the_bracket_tokens_of_a_text(self):
+        cases = [
+            # case, text, tokens, bracketed
+            ("none", "a b", [None, None, None], False),
+            ("adjacent tokens", "[||]{|", ["[|", "|]", "{|"], True),
+            ("an escaped token", "\\{|x", ["\\{|", None], False),
+            ("an escape and a token", "\\|]|]", ["\\|]", "|]"], True),
+            ("a trailing backslash", "a\\", [None, None], False),
+            ("a backslash before no token", "\\x<|", [None, None, "<|"], True),
+        ]
+        spelling = nl_glue.Spelling("en", nl_glue.MARKERS)
+        for name, text, tokens, bracketed in cases:
+            with self.subTest(case=name):
+                # Execute
+                got = (list(spelling.scan(text)), spelling.bracketed(text))
+
+                # Assert
+                self.assertEqual((tokens, bracketed), got)
 
     def test_no_evaluation_is_provided(self):
         # Setup

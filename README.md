@@ -651,10 +651,12 @@ or `-evaluator-module` names, and the line `' CSDF-LANGUAGE NAME VERSION`
 of the glue added after `@startuml`; every escape `\@` is written `@`. The
 rest of the file is printed as written, and a rewrite of a rewrite is
 itself. A diagram recording a marker version the glue still reads (its
-hello's `reads`) is written in the version it renders. Atoms the glue does
-not read stay atoms, but a construct holding one, such as an ∃ whose body
-is a sentence, is carried only by a glue of that language, and csdflint
-exits 2 naming it; so it does for a diagram recording another language.
+hello's `reads`) is written in the version it renders. A clause it
+rewrites is written as one atom in the glue's spelling, its conjunction
+the glue's, as the composing tools write a clause. A clause the glue does
+not read back so, a construct beside or around an atom of another
+language, is carried only by a glue of that language, and csdflint exits
+2 naming it; so it does for a diagram recording another language.
 
 ```console
 $ csdflint -rewrite -evaluator-go old.puml

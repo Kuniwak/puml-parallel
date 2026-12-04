@@ -33,12 +33,6 @@ class SharedFormsTest(unittest.TestCase):
             markers = prover_markers.Markers(prover)
             for case in cases:
                 with self.subTest(f"{prover}: {case['name']}"):
-                    if "and" in case["form"]:
-                        # A conjunction at the top of an atom is the CSDF's ∧, not the prover's.
-                        with self.assertRaises(ValueError):
-                            markers.render(case["form"], case["primed"])
-                        continue
-
                     # Execute
                     got = markers.lift(markers.render(case["form"], case["primed"]))
 

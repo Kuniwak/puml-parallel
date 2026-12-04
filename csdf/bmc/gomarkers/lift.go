@@ -14,7 +14,8 @@ import (
 )
 
 // Lift is the FORM source spells, its arguments primed as primed says: a
-// marker, or a conjunction of markers and other atoms; ok is false for any
+// marker, or a conjunction of markers and other atoms, holding a marker or
+// not; ok is false for any
 // other source, an opaque atom. A call of the marker package anywhere in
 // source whose arguments are not of the shape of what it spells is an
 // error, a *MarkerError: the package is reserved for markers
@@ -28,7 +29,7 @@ func Lift(source string, primed []bool) (form Form, ok bool, err error) {
 		return nil, false, err
 	}
 	e = unparen(e)
-	if !isMarker(e) && !(isAnd(e) && holdsMarker(e)) {
+	if !isMarker(e) && !isAnd(e) {
 		return nil, false, nil
 	}
 	l := &lifter{source: source, primed: primed}
@@ -220,16 +221,6 @@ func operands(e ast.Expr) []ast.Expr {
 		return append(operands(b.X), operands(b.Y)...)
 	}
 	return []ast.Expr{e}
-}
-
-func holdsMarker(e ast.Expr) bool {
-	for _, o := range operands(e) {
-		o = unparen(o)
-		if isMarker(o) || isAnd(o) && holdsMarker(o) {
-			return true
-		}
-	}
-	return false
 }
 
 type lifter struct {

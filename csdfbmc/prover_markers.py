@@ -30,11 +30,11 @@ of its UTF-8 bytes, [CHR 0xE9, ...] (two upper-case hexadecimal digits);
 \\\\ and a control character as \\xhh (two lower-case digits); any other
 escape is an error.
 
-A conjunction has one spelling too. At the top of an atom it is the CSDF's
-∧ between atoms, each marker an atom of its own; the prover's conjunction
-(\\<and>, ∧) joins only within a FORM argument, an atom in it in
-parentheses. A prover conjunction at the top of an atom holding a marker is
-an error, and render refuses a conjunction at the top.
+A conjunction has one spelling too: the prover's conjunction (\\<and>, ∧)
+between its conjuncts, each atom and conjunction of them in parentheses, at
+the top of an atom and within a FORM argument alike. A conjunction at the
+top of an atom lifts to its conjuncts whether or not it holds a marker,
+unless a looser connective or a binder stands at the top too.
 
 Every application of a csdf_ constant, wherever it stands (under another
 connective, as an argument), has to be of a construct and of its exact
@@ -112,9 +112,6 @@ class Markers:
 
     def render(self, form: dict, primed: list[bool]) -> dict:
         """The atom spelling form, its arguments primed as primed says."""
-        if _only_key(form) == "and":
-            raise ValueError("a conjunction at the top of an atom is the CSDF's ∧ between atoms, not the prover's: "
-                             "render each conjunct as an atom of its own")
         seq = self._top(form)
         text, holes = _unflatten(seq)
         if any(not 0 <= h < len(primed) for h in holes):
@@ -229,7 +226,7 @@ class Markers:
         primed = list(atom["primed"])
         joined = "".join(x for x in seq if isinstance(x, str))
         if PREFIX not in joined:
-            return None
+            return self._conjunction_of_atoms(seq, primed)
         try:
             tokens = self._scan(seq)
         except MarkerError as e:
@@ -251,17 +248,34 @@ class Markers:
                 if t.kind == "id" and t.value.startswith(PREFIX):
                     lifter.construct(k, lifter.application_end(k))
             top = _top_level(tokens)
-            if any(t.kind == "op" and t.value == self.s.conjunction for t in top):
-                raise MarkerError(f"joins its markers by {self.s.conjunction} at its top: a conjunction of markers "
-                                  f"is the CSDF's ∧ between atoms, and {self.s.conjunction} joins only within a FORM "
-                                  f"argument")
             if any(t.kind in ("id", "op") and t.value in self.s.looser for t in top):
                 return None
+            if self._conjoins(top):
+                return lifter.expr(0, len(tokens))
             if not lifter.starts_marker(0) or lifter.application_end(0) != len(tokens):
                 return None
             return lifter.construct(0, len(tokens))
         except MarkerError as e:
             raise MarkerError(f"the atom {_shown(seq)!r} {e}") from None
+
+    def _conjoins(self, top: list[_Token]) -> bool:
+        return any(t.kind == "op" and t.value == self.s.conjunction for t in top)
+
+    def _conjunction_of_atoms(self, seq: list, primed: list[bool]) -> dict | None:
+        """The conjunction of atoms seq, holding no marker, spells at its
+        top; None when it is none or the markers cannot read it."""
+        try:
+            tokens = self._scan(seq)
+            _check_balanced(tokens)
+        except MarkerError:
+            return None
+        top = _top_level(tokens)
+        if not self._conjoins(top) or any(t.kind in ("id", "op") and t.value in self.s.looser for t in top):
+            return None
+        try:
+            return _Lifter(self, seq, tokens, primed).expr(0, len(tokens))
+        except MarkerError:
+            return None
 
     def _scan(self, seq: list) -> list[_Token]:
         tokens: list[_Token] = []

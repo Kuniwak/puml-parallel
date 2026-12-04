@@ -49,7 +49,7 @@ idle --> idle : tock ; ; @exists(m : Count) (@eq(n', m))
 state "Idle" as idle
 idle : n ; Count
 [*] --> idle : csdfbuiltin.eq($n', 0)
-idle --> idle : tick ; csdfbuiltin.ne($n, 3) ∧ $n < 9 ; $n' == $n + 1 ∧ $s @ 2
+idle --> idle : tick ; csdfbuiltin.ne($n, 3) and $n < 9 ; $n' == $n + 1 and $s @ 2
 idle --> idle : tock ; ; csdfbuiltin.exists("Count", $m, csdfbuiltin.eq($n', $m))
 @enduml
 `,
@@ -84,7 +84,7 @@ idle --> idle : tock ; ; csdfbuiltin.exists("Count", $m, csdfbuiltin.eq($n', $m)
 func TestReadingARewriteWarnsOfNothing(t *testing.T) {
 	requirePython(t)
 	// Setup
-	source := "@startuml\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : @eq(n', 0) ∧ \\@x\nidle --> idle : tick ; $s \\@ 2 ; @exists(m : Count) (@eq(n', m))\n@enduml\n"
+	source := "@startuml\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : @eq(n', 0)\nidle --> idle : tock ; \\@x\nidle --> idle : tick ; $s \\@ 2 ; @exists(m : Count) (@eq(n', m))\n@enduml\n"
 	exit, text, stderr := rewrite(source, "-evaluator-module", "csdfbmc.python_glue")
 	if exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, stderr)
@@ -98,6 +98,27 @@ func TestReadingARewriteWarnsOfNothing(t *testing.T) {
 	// Assert
 	if strings.Contains(spy.Stderr.String(), "Warning: ") {
 		t.Errorf("want no warning reading\n%s\ngot %s", text, spy.Stderr.String())
+	}
+}
+
+// -rewrite writes a diagram recording a marker version the glue still
+// reads in the version the glue renders, reading the older version only
+// there.
+func TestRewriteWritesAnOlderMarkerVersionInTheGluesVersion(t *testing.T) {
+	requirePython(t)
+	// Setup
+	source := "@startuml\n' CSDF-LANGUAGE ja 1\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : 〔$n' は0に等しい〕 ∧ $n は古い\n@enduml\n"
+
+	// Execute
+	exit, got, stderr := rewrite(source, "-evaluator-module", "csdfbmc.nl_glue ja")
+
+	// Assert
+	if exit != 0 {
+		t.Fatalf("want 0, got %d: %s", exit, stderr)
+	}
+	want := "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : {|$n' は0に等しい|} かつ [|$n は古い|]\n@enduml\n"
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
 	}
 }
 
@@ -183,8 +204,8 @@ func TestEvaluatorGoIsRefusedWithoutRewrite(t *testing.T) {
 func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 	tests := map[string]struct{ source, want string }{
 		"escapes beside a construct (representative value)": {
-			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : \\@x ∧ @eq(n', 0) ∧ $y \\@ 2\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Count\n[*] --> a : @x ∧ csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ $y @ 2\n@enduml\n",
+			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\na --> a : e ; \\@x ; $y \\@ 2\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\na --> a : e ; @x ; $y @ 2\n@enduml\n",
 		},
 		"an escape alone, which needs no glue's marker (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@x\n@enduml\n",

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -35,20 +36,13 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			continue
 		}
 		t.Run(filepath.Base(path), func(t *testing.T) {
-			// Setup: an example whose atoms are Japanese, around which the
-			// expansion writes a construct, is read by the Japanese
-			// natural-language glue; the others by the Go glue.
-			glue := []string{"-evaluator-go"}
-			if filepath.Base(path) == "RECEIPTS.puml" {
-				if _, err := exec.LookPath("python3"); err != nil {
-					t.Skip("python3 is not on the PATH")
-				}
-				glue = []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
-			}
+			// Setup: an example is expanded through the glue of the
+			// language its recorded expansion records.
+			golden := strings.TrimSuffix(path, ".puml") + ".expanded.puml"
+			glue := glueOfRecorded(t, golden)
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
 			spy.Stdin = strings.NewReader(resolvedTreeOf(t, path))
-			golden := strings.TrimSuffix(path, ".puml") + ".expanded.puml"
 
 			// Execute
 			exitStatus := cmdFunc(glue, spy.New())
@@ -171,13 +165,20 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdout:      []string{`"version":3`, `"ends":[{"src":"s0","guard":[]}]`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in a CSDF recording its post mode": {
+			args:            []string{"-evaluator-module", "csdfbmc.python_glue"},
 			stdinResolvedOf: "testdata/INPUTS.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
-				`running --> running : start?k?job ; csdfbuiltin.At(${cs[k]}, "idle") ∧ $job == ${cs[k].n} + 1 and $job <= 3 ∧ csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names(${cs[k].n}), csdfbuiltin.Names($job)) ;`},
+				`running --> running : start?k?job ; csdfbuiltin.at(${cs[k]}, "idle") and ($job == ${cs[k].n} + 1 and $job <= 3) and csdfbuiltin.inputs("Jobs", (${cs[k].n},), ($job,)) ;`},
+		},
+		"an input function of a local diagram is promoted by substitution into its inputs, in the Go glue's spelling": {
+			stdinResolvedOf: "testdata/INPUTS_GO.puml",
+			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
+				`running --> running : start?k?job ; csdfbuiltin.At(${cs[k]}, "idle") && ($job == ${cs[k].n} + 1 && $job <= 3) && csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names(${cs[k].n}), csdfbuiltin.Names($job)) ;`},
 		},
 		"an input function of the global diagram is conjoined to every edge of its channel, given the global state variables": {
+			args:            []string{"-evaluator-module", "csdfbmc.python_glue"},
 			stdinResolvedOf: "testdata/GLOBAL.puml",
-			wantStdout:      []string{"' CSDF-POST-MODE predicate\n", `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ∧ csdfbuiltin.Inputs("Keys", csdfbuiltin.Names($cs), csdfbuiltin.Names($k)) ;`},
+			wantStdout:      []string{"' CSDF-POST-MODE predicate\n", `running --> running : make?k ; csdfbuiltin.notin($k, $cs) and csdfbuiltin.inputs("Keys", ($cs,), ($k,)) ;`},
 		},
 		"an input function of the global diagram on a field a local edge sends is refused with exit 2": {
 			stdinResolvedOf: "testdata/GLOBAL_SENT.puml",
@@ -487,14 +488,14 @@ idle : n ; Count
 		},
 		"the constructs of a promotion are markers, given the glue": {
 			args:            []string{"-evaluator-go"},
-			stdinResolvedOf: "../../../examples/promote/MEMBERS.puml",
+			stdinResolvedOf: "../../../examples/promote/OPENCLOSE.puml",
 			wantStdout:      []string{"' CSDF-LANGUAGE go 1\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
 			wantNoStdout:    []string{"@at", "@update", "@frame", "@in(", "@notin", "@eq"},
 		},
 		"-template glosses the constructs the markers spell, given the glue": {
-			args:            []string{"-evaluator-go", "-template", "../../../examples/promote/templates/ja.tmpl"},
+			args:            []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-template", "../../../examples/promote/templates/ja.tmpl"},
 			stdinResolvedOf: "../../../examples/promote/MEMBERS.puml",
-			wantStdout:      []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `csdfbuiltin.At(${members[会員ID]}, "memActive")`},
+			wantStdout:      []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `{|${members[会員ID]} は<|memActive|>のいずれかの状態にある|}`},
 		},
 		"a diagram recording another language is refused with exit 2, given the glue": {
 			args: []string{"-evaluator-go"},
@@ -511,6 +512,7 @@ idle : n ; Count
 			wantStderr:      "records the language python 1, but the go glue reads go, marker version 1",
 		},
 		"a warning is printed at its level": {
+			args:            []string{"-evaluator-module", "csdfbmc.nl_glue ja"},
 			stdinResolvedOf: "../../../examples/promote/MODES.puml",
 			wantStderr:      "info: reviews: frozen in degraded",
 		},
@@ -560,6 +562,34 @@ idle : n ; Count
 	}
 }
 
+// glueOfRecorded is the options naming the glue of the language the
+// CSDF at path records: the Go glue's table for go, else the module of the
+// language's reference glue, skipping the test without python3.
+func glueOfRecorded(t *testing.T, path string) []string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?m)^' CSDF-LANGUAGE (\S+) `).FindSubmatch(data)
+	if m == nil {
+		t.Fatalf("%s records no language", path)
+	}
+	modules := map[string]string{"python": "csdfbmc.python_glue", "ja": "csdfbmc.nl_glue ja", "en": "csdfbmc.nl_glue en"}
+	language := string(m[1])
+	if language == "go" {
+		return []string{"-evaluator-go"}
+	}
+	module, ok := modules[language]
+	if !ok {
+		t.Fatalf("%s records the language %s, which no reference glue reads", path, language)
+	}
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	return []string{"-evaluator-module", module}
+}
+
 // withAGlue is args naming the Go glue unless they name a glue.
 func withAGlue(args []string) []string {
 	for _, a := range args {
@@ -568,4 +598,26 @@ func withAGlue(args []string) []string {
 		}
 	}
 	return append([]string{"-evaluator-go"}, args...)
+}
+
+// A clause the glue cannot write as one atom of its language, conjoining
+// its constructs with an atom of another language, is refused with exit 2,
+// naming the edge and the clause.
+func TestNewMainFuncRefusesAClauseOfAnotherLanguageThanItsGlue(t *testing.T) {
+	// Setup
+	spy := cli.SpyProcInout()
+	spy.Stdin = strings.NewReader(resolvedTreeOf(t, membersPath))
+
+	// Execute
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-go"}, spy.New())
+
+	// Assert
+	if exit != 2 {
+		t.Errorf("want 2, got %d", exit)
+	}
+	for _, want := range []string{"running --> running", "${members[会員ID].checkouts} が 0"} {
+		if !strings.Contains(spy.Stderr.String(), want) {
+			t.Errorf("want %q in %q", want, spy.Stderr.String())
+		}
+	}
 }
