@@ -275,6 +275,25 @@ class NaturalLanguageGlueTest(unittest.TestCase):
         # Assert
         self.assertIn("marker version 0", got.get("error", ""))
 
+    def test_the_bracket_tokens_of_a_text(self):
+        cases = [
+            # case, text, tokens, bracketed
+            ("none", "a b", [None, None, None], False),
+            ("adjacent tokens", "[||]{|", ["[|", "|]", "{|"], True),
+            ("an escaped token", "\\{|x", ["\\{|", None], False),
+            ("an escape and a token", "\\|]|]", ["\\|]", "|]"], True),
+            ("a trailing backslash", "a\\", [None, None], False),
+            ("a backslash before no token", "\\x<|", [None, None, "<|"], True),
+        ]
+        spelling = nl_glue.Spelling("en", nl_glue.MARKERS)
+        for name, text, tokens, bracketed in cases:
+            with self.subTest(case=name):
+                # Execute
+                got = (list(spelling.scan(text)), spelling.bracketed(text))
+
+                # Assert
+                self.assertEqual((tokens, bracketed), got)
+
     def test_no_evaluation_is_provided(self):
         # Setup
         h = handle("ja")

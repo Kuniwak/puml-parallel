@@ -171,7 +171,10 @@ class Glue:
 
 
 class Spelling:
-    """How the glue of language spells the forms in a marker version."""
+    """How the glue of language spells the forms in a marker version: text
+    renders a form, lift reads a text holding a bracket back (Glue.lift
+    asks it only then), bracketed says whether a text holds one, and scan
+    gives a text's bracket tokens."""
 
     def __init__(self, language: str, version: str):
         self.language, self.version = language, version
