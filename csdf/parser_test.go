@@ -739,8 +739,9 @@ s0 --> s1 : go ; s == "a;b" ∧ t == "a\;b"
 
 // The grammar (docs/SYNTAX.md) holds no ";" in a clause, an event's text, a
 // type or an assumption, but as the separator between an edge's event,
-// guard and post, and between a sync's or a constrain's head and guard.
-func TestParseRefusesASemicolonTheGrammarHasNot(t *testing.T) {
+// guard and post, and between a sync's or a constrain's head and guard; and
+// no separator of segments where nothing is written per representation.
+func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 	const s = "@startuml\nstate \"S\" as s\n"
 	const two = "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n"
 	tests := map[string]struct {
@@ -785,6 +786,10 @@ func TestParseRefusesASemicolonTheGrammarHasNot(t *testing.T) {
 		"in a channel's field type": {
 			source:  s + "note as n\n  channel c : a ; b\nend note\n@enduml\n",
 			wantErr: "unexpected ';' in channel type at line 4, col 17",
+		},
+		"a separator in a channel's type": {
+			source:  two + "note as n\n  channel c : a \\n b\nend note\n@enduml\n",
+			wantErr: "unexpected '\\n' in channel type at line 5, col 17",
 		},
 		"in a state variable's type": {
 			source:  s + "s : x ; T ; U\n[*] --> s\n@enduml\n",

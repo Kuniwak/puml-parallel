@@ -1301,6 +1301,9 @@ func noteLine(pos Pos, text, raw string, directed, step2 bool) (Element, error) 
 	case "assume":
 		return assumeSyntax(pos, pieces)
 	case "channel":
+		if len(pieces) > 1 {
+			return nil, fmt.Errorf("unexpected '%s' in channel type at line %d, col %d", segmentSeparator, pieces[1].Line, pieces[1].Col)
+		}
 		if err := pieces[0].refuseSemicolonAfter(-1, "channel type"); err != nil {
 			return nil, err
 		}
