@@ -130,21 +130,25 @@ func TestParseRepresentationsRefuses(t *testing.T) {
 			source:  "@startuml\n' CSDF-REPRESENTATIONS ja py\n' CSDF-REPRESENTATIONS ja py\n@enduml\n",
 			wantErr: "the CSDF-REPRESENTATIONS at line 3: the diagram declares its representations at line 2 already",
 		},
+		"a retired hint spelling in a representation": {
+			source:  twoRepresentations + "' CSDF-UNCHANGED ja F = x\n@enduml\n",
+			wantErr: "write CSDF-HINT-UNCHANGED",
+		},
 		"a directive naming no representation": {
 			source:  twoRepresentations + "' CSDF-POST-MODE predicate\n@enduml\n",
 			wantErr: "the CSDF-POST-MODE line at line 4 names predicate, which is no representation the diagram declares (ja, python)",
 		},
-		"a CSDF-UNCHANGED naming no representation": {
-			source:  twoRepresentations + "' CSDF-UNCHANGED F = x\n@enduml\n",
-			wantErr: "the CSDF-UNCHANGED line at line 4 names F",
+		"a CSDF-HINT-UNCHANGED naming no representation": {
+			source:  twoRepresentations + "' CSDF-HINT-UNCHANGED F = x\n@enduml\n",
+			wantErr: "the CSDF-HINT-UNCHANGED line at line 4 names F",
 		},
 		"a directive naming a representation and nothing else": {
-			source:  twoRepresentations + "' CSDF-UNCHANGED ja\n@enduml\n",
-			wantErr: "the CSDF-UNCHANGED line at line 4 names ja and holds nothing after it",
+			source:  twoRepresentations + "' CSDF-HINT-UNCHANGED ja\n@enduml\n",
+			wantErr: "the CSDF-HINT-UNCHANGED line at line 4 names ja and holds nothing after it",
 		},
-		"a CSDF-COPIES naming no representation": {
-			source:  twoRepresentations + "' CSDF-COPIES F = x ← y\n@enduml\n",
-			wantErr: "the CSDF-COPIES line at line 4 names F",
+		"a CSDF-HINT-COPIES naming no representation": {
+			source:  twoRepresentations + "' CSDF-HINT-COPIES F = x ← y\n@enduml\n",
+			wantErr: "the CSDF-HINT-COPIES line at line 4 names F",
 		},
 		"a representation recording its post mode twice": {
 			source:  twoRepresentations + "' CSDF-POST-MODE ja predicate\n' CSDF-POST-MODE ja predicate\n@enduml\n",
@@ -174,7 +178,7 @@ func TestParseRepresentationsRefuses(t *testing.T) {
 
 func TestParseRepresentationsReadsTheRepresentationADirectiveNames(t *testing.T) {
 	// Execute
-	tree, err := ParseRepresentations("", twoRepresentations+"' CSDF-POST-MODE python next-state-func\n' CSDF-LANGUAGE python python 1\n' CSDF-INPUTS ja c = F; 1\n' CSDF-UNCHANGED python F = x\n[*] --> s : a ∧ b \\n c\n@enduml\n")
+	tree, err := ParseRepresentations("", twoRepresentations+"' CSDF-POST-MODE python next-state-func\n' CSDF-LANGUAGE python python 1\n' CSDF-INPUTS ja c = F; 1\n' CSDF-HINT-UNCHANGED python F = x\n[*] --> s : a ∧ b \\n c\n@enduml\n")
 
 	// Assert
 	if err != nil {
@@ -186,7 +190,7 @@ func TestParseRepresentationsReadsTheRepresentationADirectiveNames(t *testing.T)
 		&PostModeSyntax{Pos: Pos{4, 1}, Directive: Directive{Representation: "python", BodyCol: 25}, Mode: PostModeNextStateFunc},
 		&LanguageSyntax{Pos: Pos{5, 1}, Directive: Directive{Representation: "python", BodyCol: 24}, Name: "python", Version: "1"},
 		&InputsSyntax{Pos: Pos{6, 1}, Directive: Directive{Representation: "ja", BodyCol: 18}, Channel: "c", Function: "F", Positions: []int{1}},
-		&UnchangedSyntax{Pos: Pos{7, 1}, Directive: Directive{Representation: "python", BodyCol: 25}, Text: "F = x"},
+		&UnchangedSyntax{Pos: Pos{7, 1}, Directive: Directive{Representation: "python", BodyCol: 30}, Text: "F = x"},
 	}
 	if diff := cmp.Diff(want, tree.Body[:len(want)]); diff != "" {
 		t.Errorf("elements differ (-want +got):\n%s", diff)

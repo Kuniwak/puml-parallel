@@ -20,8 +20,8 @@ const (
 	inputsMarker      = "CSDF-INPUTS"
 	postModeMarker    = "CSDF-POST-MODE"
 	languageMarker    = "CSDF-LANGUAGE"
-	unchangedMarker   = "CSDF-UNCHANGED"
-	copiesMarker      = "CSDF-COPIES"
+	unchangedMarker   = "CSDF-HINT-UNCHANGED"
+	copiesMarker      = "CSDF-HINT-COPIES"
 	// segmentSeparator separates the segments of a label
 	// (docs/REPRESENTATIONS.md, Segments).
 	segmentSeparator = `\n`
@@ -873,6 +873,9 @@ func (p *sourceParser) skipTrivia() error {
 				}
 				continue
 			}
+			if err := p.refuseRetiredHint(); err != nil {
+				return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
+			}
 			p.readLineComment()
 			continue
 		}
@@ -912,8 +915,26 @@ func (p *sourceParser) markerBody(marker string) (body string, ok bool) {
 	return markerBodyOf(p.input[p.pos:end], marker)
 }
 
-// readTextDirective reads body, the rest of a CSDF-UNCHANGED or a
-// CSDF-COPIES line, as marker says, at the current position, its body kept
+// retiredHints maps each spelling the parser refuses to the hint directive
+// written in its place.
+var retiredHints = map[string]string{
+	"CSDF-UNCHANGED": unchangedMarker,
+	"CSDF-COPIES":    copiesMarker,
+}
+
+// refuseRetiredHint is an error naming the hint directive to write when
+// the line comment at the current position starts with a retired spelling.
+func (p *sourceParser) refuseRetiredHint() error {
+	for retired, hint := range retiredHints {
+		if _, ok := p.markerBody(retired); ok {
+			return fmt.Errorf("the %s line at line %d: write %s", retired, p.line, hint)
+		}
+	}
+	return nil
+}
+
+// readTextDirective reads body, the rest of a CSDF-HINT-UNCHANGED or a
+// CSDF-HINT-COPIES line, as marker says, at the current position, its body kept
 // as written.
 func (p *sourceParser) readTextDirective(marker, body string) error {
 	at := p.here()

@@ -84,8 +84,8 @@ type ObserveSyntax struct {
 }
 
 // Directive is what a directive of one representation (CSDF-POST-MODE,
-// CSDF-LANGUAGE, CSDF-INPUTS, CSDF-UNCHANGED, CSDF-COPIES) holds besides its
-// body: the Representation it names, "" when it names none
+// CSDF-LANGUAGE, CSDF-INPUTS, CSDF-HINT-UNCHANGED, CSDF-HINT-COPIES)
+// holds besides its body: the Representation it names, "" when it names none
 // (docs/REPRESENTATIONS.md), and BodyCol, the column its body starts at,
 // after the representation.
 type Directive struct {
@@ -109,7 +109,7 @@ func (*InputsSyntax) marker() string    { return inputsMarker }
 func (*UnchangedSyntax) marker() string { return unchangedMarker }
 func (*CopiesSyntax) marker() string    { return copiesMarker }
 
-// UnchangedSyntax is a CSDF-UNCHANGED line: Text, its body as written,
+// UnchangedSyntax is a CSDF-HINT-UNCHANGED line: Text, its body as written,
 // "<function> = <variable>, …" (docs/NEXT_STATE_FUNCTIONS.md).
 type UnchangedSyntax struct {
 	Pos
@@ -117,7 +117,7 @@ type UnchangedSyntax struct {
 	Text string
 }
 
-// CopiesSyntax is a CSDF-COPIES line: Text, its body as written,
+// CopiesSyntax is a CSDF-HINT-COPIES line: Text, its body as written,
 // "<function> = <variable> ← <variable>, …" (docs/NEXT_STATE_FUNCTIONS.md).
 type CopiesSyntax struct {
 	Pos
