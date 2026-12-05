@@ -1354,6 +1354,18 @@ $ csdfirbmc examples/csdfirbmc/printer_retry_go/printer_retry_go.json examples/c
 states: 2616
 ```
 
+`csdfiremit -evaluator CMD -o DIR DIAGRAM CHECKS` asks the glue of the
+diagram's language for that model and writes its files under DIR, new or
+empty; the files are built with the language's own tools (docs/GLUE_COMMANDS.md,
+Emitted models):
+
+```console
+$ csdfiremit -evaluator 'csdfglue-go examples/csdfirbmc/printer_retry_go/defs/defs.go' -o model \
+    examples/csdfirbmc/printer_retry_go/printer_retry_go.json examples/csdfirbmc/printer_retry_go/checks.json
+$ (cd model && go build -o check .) && ./model/check --max-states 100000 | head -c 40
+{"states": 2616, "truncated": false, "bo
+```
+
 The Go tools own
 the structure: `csdfpromote -format json` prints a diagram as JSON with its
 clauses as formulas.

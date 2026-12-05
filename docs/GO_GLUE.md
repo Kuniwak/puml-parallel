@@ -748,7 +748,8 @@ refused. It answers:
   saying it does not support it yet, and a model lacking a part the
   checks data needs it refuses with exit 2, naming the checks data and
   the part. Its reports are tested against the conformance suite
-  (csdf/bmc/conformance).
+  (csdf/bmc/conformance). `csdfiremit -evaluator 'csdfglue-go DEFS.go'
+  -o DIR DIAGRAM CHECKS` sends it and writes the files under DIR.
 
 It builds with `$CSDF_GO`, else the go on the PATH, and keeps what it
 builds under `$CSDF_CACHE/csdfglue-go`, else under the user cache
