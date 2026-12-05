@@ -1,5 +1,5 @@
 @startuml
-' A countdown that runs internally from 10 to 0 and then signals done.
+' A countdown that runs internally from 10 to 0 and then stops.
 ' Its tau edge forms a cycle, so whether it can run forever is an
 ' obligation to prove: n decreases on every tau step.
 state "counting" as counting

@@ -1,9 +1,10 @@
 @startuml
 
 
-' A vending machine selling one product for 100 yen: a coin is inserted,
-' and the product drops when the coin covers the price; otherwise the coin
-' is returned. Each clause is written in English, Japanese, Go and Lean.
+' A vending machine selling one product for 100 yen, giving no change: a
+' coin is inserted, the product drops when the credit is at least 100, and
+' the credit may be returned by cancel at any time. Each clause is written
+' in English, Japanese, Go and Lean.
 
 state "idle" as idle
 idle : stock ; Nat
