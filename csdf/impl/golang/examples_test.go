@@ -21,7 +21,11 @@ import (
 func exampleTree(t *testing.T, dir string) (csdf.Expr, coreio.Loader) {
 	t.Helper()
 	path := filepath.Join("..", "..", "..", "examples", "impl", dir, dir+".json")
-	expr, err := csdf.ParseExpr([]byte(example(filepath.Join(dir, dir+".json"))))
+	bs, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expr, err := csdf.ParseExpr(bs)
 	if err != nil {
 		t.Fatal(err)
 	}
