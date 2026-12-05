@@ -47,6 +47,8 @@ Options:
 Examples:
   $ csdfswitch -representation python path/to/file.puml > formal.puml
   $ csdfswitch -representation ja < path/to/file.puml > prose.puml
+
+See examples/csdfswitch/ for a diagram, the commands run on it and what they print.
 `)
 		}
 

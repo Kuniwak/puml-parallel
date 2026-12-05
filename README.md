@@ -175,6 +175,10 @@ $ csdfswitch -representation ja examples/representations/counter.puml > prose.pu
 $ plantuml -tsvg prose.puml
 ```
 
+[examples/csdfswitch](./examples/csdfswitch) holds a vending machine written
+in English, Japanese, Go and Lean, and what `csdfswitch` prints of it in
+each.
+
 A clause not formalised yet in a representation is written there as a
 clause not formalised yet is in a diagram of one representation, an atom
 whose holes are what it reads ([SYNTAX.md](./docs/SYNTAX.md)); a clause
@@ -691,6 +695,10 @@ $ csdfparallel -evaluator-go a.puml b.puml | csdflivelockfree -
 $ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' examples/promote/RECEIPTS.puml | csdflivelockfree -evaluator-module 'csdfbmc.nl_glue ja' -target lean -
 ```
 
+[examples/csdflivelockfree](./examples/csdflivelockfree) holds a countdown
+with a cycle of `tau` and the Lean and Isabelle obligations `csdflivelockfree`
+prints for it.
+
 The JSON IR lists the states with their variables, the start state and the post of the
 start edge, and each edge with the fields its event receives and its guard and post as
 one formula: the syntax tree of the formula of logic the clauses state (`step`), whose
@@ -787,7 +795,7 @@ livelock_free (h_assume_fair : assume_fair) : …` in Lean, `assumes "assume_fai
 Isabelle. That is where a fairness
 assumption belongs: a `constrain` would refuse the step, which is a different system.
 
-The obligations checked in as `examples/Livelock_Obligation.{lean,thy}` were filled in by
+The obligations checked in as `csdf/obligationir/provercheck/testdata/Livelock_Obligation.{lean,thy}` were filled in by
 hand from the encoding of an earlier release, in which every clause was an opaque
 predicate.
 

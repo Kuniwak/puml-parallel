@@ -84,7 +84,7 @@ test("clicking a view's button shows it", async () => {
 });
 
 test("a diagram with no table says why", async () => {
-  const { repl, doc } = await opened("examples/livelock.puml", "choice.svg");
+  const { repl, doc } = await opened("examples/csdflivelockfree/countdown.puml", "choice.svg");
   repl.setView("table");
   assert.match(doc.querySelector('[data-part=table]').textContent, /No table of this diagram:.*tau/);
 });

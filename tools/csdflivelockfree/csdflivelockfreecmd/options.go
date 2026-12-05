@@ -85,6 +85,8 @@ Examples:
   $ csdflivelockfree path/to/file.puml
   $ csdflivelockfree < path/to/file.puml
   $ csdfparallel a.puml b.puml | csdflivelockfree -
+
+See examples/csdflivelockfree/ for a diagram, the commands run on it and what they print.
 `)
 		}
 

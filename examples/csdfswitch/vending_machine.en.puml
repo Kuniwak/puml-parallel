@@ -1,0 +1,25 @@
+@startuml
+
+
+' A vending machine selling one product for 100 yen, giving no change: a
+' coin is inserted, the product drops when the credit is at least 100, and
+' the credit may be returned by cancel at any time. Each clause is written
+' in English, Japanese, Go and Lean.
+
+state "idle" as idle
+idle : stock ; Nat
+state "paying" as paying
+paying : stock ; Nat
+paying : credit ; Nat
+
+[*] --> idle : $stock' is 3
+idle --> paying : insert?coin ; $stock is positive ; $credit' is $coin ∧ $stock' is $stock
+paying --> idle : drop ; $credit is at least 100 ; $stock' is $stock minus 1
+paying --> idle : cancel!credit ; ; $stock' is $stock
+idle --> [*] : $stock is 0
+
+note as channels
+  channel insert : Nat
+  channel cancel : Nat
+end note
+@enduml

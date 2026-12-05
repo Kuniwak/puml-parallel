@@ -1,0 +1,25 @@
+@startuml
+' CSDF-REPRESENTATIONS en ja go lean
+' CSDF-LANGUAGE go go 1
+' A vending machine selling one product for 100 yen, giving no change: a
+' coin is inserted, the product drops when the credit is at least 100, and
+' the credit may be returned by cancel at any time. Each clause is written
+' in English, Japanese, Go and Lean.
+
+state "idle" as idle
+idle : stock ; Nat
+state "paying" as paying
+paying : stock ; Nat
+paying : credit ; Nat
+
+[*] --> idle : $stock' is 3 \n $stock' は 3 \n $stock' == 3 \n $stock' = 3
+idle --> paying : insert?coin ; $stock is positive ; $credit' is $coin ∧ $stock' is $stock \n ; $stock は正 ; $credit' は $coin ∧ $stock' は $stock のまま \n ; $stock > 0 ; $credit' == $coin ∧ $stock' == $stock \n ; $stock > 0 ; $credit' = $coin ∧ $stock' = $stock
+paying --> idle : drop ; $credit is at least 100 ; $stock' is $stock minus 1 \n ; $credit は 100 以上 ; $stock' は $stock から 1 減ったもの \n ; $credit >= 100 ; $stock' == $stock - 1 \n ; $credit ≥ 100 ; $stock' = $stock - 1
+paying --> idle : cancel!credit ; ; $stock' is $stock \n ; ; $stock' は $stock のまま \n ; ; $stock' == $stock \n ; ; $stock' = $stock
+idle --> [*] : $stock is 0 \n $stock は 0 \n $stock == 0 \n $stock = 0
+
+note as channels
+  channel insert : Nat
+  channel cancel : Nat
+end note
+@enduml
