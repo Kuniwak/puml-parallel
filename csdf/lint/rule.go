@@ -59,11 +59,15 @@ func WriteCatalog(w io.Writer, indent string) error {
 }
 
 // Run applies the rules to the input and returns their findings in source
-// order, ties broken by rule and message so that a run is reproducible.
+// order, but those its CSDF-LINT-DISABLE lines disable, ties broken by rule and message so that a run is reproducible.
 func Run(rules []Rule, in *Input) []Finding {
 	var findings []Finding
 	for _, rule := range rules {
-		findings = append(findings, rule.Check(in)...)
+		for _, f := range rule.Check(in) {
+			if !in.disabled(f) {
+				findings = append(findings, f)
+			}
+		}
 	}
 	slices.SortStableFunc(findings, func(a, b Finding) int {
 		if c := cmp.Compare(a.StartLine, b.StartLine); c != 0 {
@@ -93,4 +97,12 @@ func RunAll(rules []Rule, inputs []*Input) []Finding {
 // a run fail.
 func HasError(findings []Finding) bool {
 	return slices.ContainsFunc(findings, func(f Finding) bool { return f.Severity == SeverityError })
+}
+
+// disabled reports whether a CSDF-LINT-DISABLE line of the input disables
+// the rule of f on the edge f is about.
+func (in *Input) disabled(f Finding) bool {
+	return slices.ContainsFunc(in.Disables, func(d Disable) bool {
+		return d.Rule == f.RuleID && d.EdgeLine != 0 && d.EdgeLine == f.StartLine
+	})
 }
