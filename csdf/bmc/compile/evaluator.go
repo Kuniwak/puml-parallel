@@ -1,6 +1,9 @@
 package compile
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 // Evaluator is the executable of csdfglue-go answering the requests of
 // evaluation of the evaluator protocol on its standard streams
@@ -13,7 +16,7 @@ const EvaluatorFile = "csdfglue-go-evaluator"
 // EvaluatorInputs are what an evaluator is built of: the atoms and the
 // input functions it was asked of, the files of the definitions (package
 // defs), none for none, and the checks data (docs/GLUE_COMMANDS.md, Checks
-// data and checks code), nil for none, each function it names a function
+// data and checks code), NoChecks for none, each function it names a function
 // of the definitions.
 type EvaluatorInputs struct {
 	Atoms          []Atom
@@ -22,8 +25,12 @@ type EvaluatorInputs struct {
 	Checks         []byte
 }
 
-// noChecks is the checks data of no type and no function.
-var noChecks = []byte(`{"csdf-checks": 1, "types": {}}`)
+// NoChecks is the checks data of no type and no function.
+var NoChecks = []byte(`{"csdf-checks": 1, "types": {}}`)
+
+// errNoChecks is inputs given no checks data, which give NoChecks for
+// none.
+var errNoChecks = errors.New("no checks data; give NoChecks for none")
 
 // checksWhere is how an error names the checks data of a request.
 const checksWhere = "the checks data"
@@ -52,11 +59,10 @@ func (b Builder) evaluatorFiles(in EvaluatorInputs) ([]genFile, error) {
 			return nil, err
 		}
 	}
-	raw := in.Checks
-	if raw == nil {
-		raw = noChecks
+	if in.Checks == nil {
+		return nil, errNoChecks
 	}
-	module, err := checksDataModule(b.ModulePath, checksWhere, raw, defs)
+	module, err := checksDataModule(b.ModulePath, checksWhere, in.Checks, defs)
 	if err != nil {
 		return nil, err
 	}

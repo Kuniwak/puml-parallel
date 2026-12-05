@@ -1,0 +1,22 @@
+@startuml SAMPLED
+' CSDF-LANGUAGE go 1
+' A counter of a sampled type, of constructs alone: no language's atom. It
+' takes a value other than its own, ends at 0, and is stuck at 2, where
+' only a value beyond the sample, 5, moves it on.
+state "counting" as counting
+counting : n ; Count
+state "stopped" as stopped
+stopped : n ; Count
+
+[*] --> counting : csdfbuiltin.Eq($n', csdfbuiltin.Int(1))
+
+' CSDF-LINT-DISABLE self-transition-repeatable A counter takes values until it stops.
+counting --> counting : set?v ; csdfbuiltin.Ne($v, $n) ∧ csdfbuiltin.Ne($n, csdfbuiltin.Int(2)) ; csdfbuiltin.Eq($n', $v)
+counting --> stopped : jump?v ; csdfbuiltin.Eq($n, csdfbuiltin.Int(2)) ∧ csdfbuiltin.Eq($v, csdfbuiltin.Int(5)) ; csdfbuiltin.Eq($n', $v)
+counting --> [*] : csdfbuiltin.Eq($n, csdfbuiltin.Int(0))
+
+note as channels
+  channel set : Count
+  channel jump : Count
+end note
+@enduml
