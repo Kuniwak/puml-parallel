@@ -1,10 +1,6 @@
 package compile
 
-import (
-	"fmt"
-	"path"
-	"slices"
-)
+import "fmt"
 
 // Evaluator is the executable of csdfglue-go answering the requests of
 // evaluation of the evaluator protocol on its standard streams
@@ -64,14 +60,7 @@ func (b Builder) evaluatorFiles(in EvaluatorInputs) ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	atoms := slices.DeleteFunc(slices.Clone(in.Atoms), func(a Atom) bool { return slices.Contains(module.environment, a.Function) })
-	atomsSrc, err := GenerateAtoms(atoms, in.InputFunctions)
-	if err != nil {
-		return nil, err
-	}
-	out := slices.Concat(generatedFrom(defs), []genFile{{path.Join("defs", AtomsFile), atomsSrc}}, module.files,
-		[]genFile{{path.Join("module", SourcesFile), []byte(sourcesSource(b.ModulePath, module.sources, defs))}})
-	return append(out, genFile{"main.go", []byte(fmt.Sprintf(b.Target.Main, b.ModulePath))}), nil
+	return b.assembled(defs, module, in.Atoms, in.InputFunctions)
 }
 
 // evaluatorMainSource is main.go of the evaluator, of the module path of
