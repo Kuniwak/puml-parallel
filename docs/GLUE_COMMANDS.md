@@ -415,19 +415,28 @@ may be infinite. Further parts are provided or not by a glue's `emit`:
 - **invariants**: predicates over a state, from the checks data and DEFS;
 - **beyond the sample**: for a stuck state, whether an edge or ✓ is
   enabled by a value of a received field outside the inputter's sample,
-  from which the driver tells a sample's bound from a deadlock.
+  from which the driver tells a sample's bound from a deadlock;
+- **the environment**: given a truth value for each function of the
+  environment the checks data leaves to `--env` (`null`), the model, with
+  the same parts, in which those functions have those values. The driver
+  asks it once, before any other part, with the values `--env` gives.
 
 A driver refuses with exit 2, never exploring, in two cases; no option
 is dropped silently:
 
 - the model lacks a part an option or the checks data needs: `--por`,
   `--symmetry`, `--stats` and a witness search need the edge labels,
-  checks data with invariants the invariants part, and a sampled inputter
-  the part beyond the sample; `--cone` needs no part, as it reads the
-  diagram. The message names the option, or the checks data, and the
+  checks data with invariants the invariants part, checks data leaving a
+  function of the environment to `--env` (`null`) the environment part,
+  and a sampled inputter the part beyond the sample; `--cone` needs no
+  part, as it reads the diagram. The message names the option, or the checks data, and the
   part;
 - the driver does not support the option yet. The message names the
   option and says the driver does not support it.
+
+`--env` naming a function the checks data does not leave to it, and a
+function left to it that `--env` does not give, are refused as csdfirbmc
+refuses them, whether or not the model has the environment part.
 
 With every part it needs, its report is csdfirbmc's. An emitted model
 asks no `decide`, `apply`, `ghosts` or `invariants` request; those stay
@@ -440,6 +449,7 @@ In Go the model is an interface of the three parts, each optional part
 an interface of its own that a model implements or not. An adapter
 presents the walk of csdf/bmc/explore as a model of that interface, with
 every optional part; a new driver reads any model of the interface. The
+environment part's model is a model of the same interface. The
 first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
 JSON report; it takes the other options of the exploration as step 7 of
 Implementation order adds them, refusing each until then. csdfglue-go
@@ -466,7 +476,9 @@ representation, and a part a model lacks is refused alike in every driver.
 Maintainability: the adapter keeps the walk of today as it is, so the new
 driver grows option by option against the conformance suite instead of
 rewriting the walk at once; the edge labels stay outside the semantics,
-which observes events only.
+which observes events only. The environment is a part rather than values
+fixed by `emit`, so the same checks data means the same with every tool
+and `--env` stays an option of the driver.
 
 ### Web forms
 
@@ -568,8 +580,13 @@ increments each a failing test first and one commit:
    Go driver and the conformance suite, reading the diagram with its
    markers lifted (csdfpromote's JSON with a bound of ∃ is emitted as it
    is).
-7. The Go driver extended option by option: `--cone` and `--por`, then
-   `--symmetry` and `--stats`, each against the conformance suite.
+7. The Go driver extended option by option: `--env`, then `--cone` and
+   `--por`, then `--symmetry` and `--stats`, each against the conformance
+   suite. `--env` comes first: until then the driver refuses `--env` as an
+   option it does not support yet, and checks data leaving a function of
+   the environment to `--env` with csdfirbmc's refusal of a function
+   nothing decides, so such checks data, which csdfirbmc explores, cannot
+   be explored by an emitted model (Consistency).
 8. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
    csdfreplweb) and of csdfglue-go, and csdfreplweb bundling them.
 9. The special cases removed from the tools: one option set declaring
