@@ -27,6 +27,8 @@ func TestEmitAsksTheGlueForTheFilesOfTheModel(t *testing.T) {
 		"an error":                  {provides: `"emit"`, answer: `{"error": "no DEFS"}`, wantErr: "no DEFS"},
 		"a glue not providing emit": {provides: `"evaluation"`, answer: `{"files": {}}`, wantErr: "the fake glue does not provide emit"},
 		"an answer of no files":     {provides: `"emit"`, answer: `{}`, wantErr: "no files"},
+		"a path outside":            {provides: `"emit"`, answer: `{"files": {"../x.go": ""}}`, wantErr: "not a slash-separated path inside"},
+		"an absolute path":          {provides: `"emit"`, answer: `{"files": {"/x.go": ""}}`, wantErr: "not a slash-separated path inside"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -54,5 +56,23 @@ func TestEmitAsksTheGlueForTheFilesOfTheModel(t *testing.T) {
 				t.Errorf("files (-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestEmitSaysAGlueEndedWithoutAnswering(t *testing.T) {
+	// Setup
+	hello := `{"language": "fake", "protocol": 3, "provides": ["emit"]}`
+	c, err := glue.Start(exec.Command("sh", "-c", `read line; echo '`+hello+`'; read line`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	// Execute
+	_, err = c.Emit([]byte(`{}`), []byte(`{}`))
+
+	// Verify
+	if err == nil || !strings.Contains(err.Error(), "glue.Client.Emit") {
+		t.Errorf("err = %v, want one of Emit", err)
 	}
 }
