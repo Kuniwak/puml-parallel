@@ -27,4 +27,3 @@ func ReadChecksData(path string) (*checks.Data, error) {
 	}
 	return d, nil
 }
-
