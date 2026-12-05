@@ -792,6 +792,15 @@ def _asked_of(request: dict) -> str:
     return f"the function {request.get('function')}"
 
 
+def atom_of(text: list[str], holes: list[int], primed: list[bool]) -> dict:
+    """The ATOM of the pieces text, the holes between them reading the
+    arguments holes says, the arguments primed as primed says; refused when
+    a hole reads an argument beyond them."""
+    if any(not 0 <= h < len(primed) for h in holes):
+        raise ValueError(f"the form reads an argument beyond the {len(primed)} primed says")
+    return {"text": text, "holes": holes, "primed": list(primed)}
+
+
 def atom_text(atom: dict, hole: Callable[[int], str]) -> str:
     """The text of atom with each hole written as hole(i), i the index of
     the argument it reads."""
