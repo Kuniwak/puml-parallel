@@ -12,9 +12,19 @@ import (
 // Ask is the definer that asks a proof glue: Define, with the define
 // request, of each atom, function and type of the environment once; one
 // Define answers null for stays declared (docs/GLUE_CAPABILITIES.md,
-// Proving with atoms).
+// Proving with atoms); and AskPrelude, when set, once for the text before
+// the declarations (docs/GLUE_COMMANDS.md, Proof definitions).
 type Ask struct {
-	Define func(glue.DefineRequest) (*string, error)
+	Define     func(glue.DefineRequest) (*string, error)
+	AskPrelude func() (string, error)
+}
+
+// Prelude is what a.AskPrelude gives, or the empty text when it is not set.
+func (a Ask) Prelude() (string, error) {
+	if a.AskPrelude == nil {
+		return "", nil
+	}
+	return a.AskPrelude()
 }
 
 // Definitions are the definitions a.Define gives the constants among syms.

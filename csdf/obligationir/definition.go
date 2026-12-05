@@ -1,5 +1,7 @@
 package obligationir
 
+import "strings"
+
 // Definition is the definition of a constant of the environment a back end
 // writes in place of its declaration: the constant of Params, as many as
 // its arity, each of the type of values, is Text, spelled in the prover's
@@ -7,6 +9,20 @@ package obligationir
 type Definition struct {
 	Params []string
 	Text   string
+}
+
+// Prelude is the block the text prelude a proof glue gives is written as
+// after the value type and the builtins (docs/GLUE_COMMANDS.md, Proof
+// definitions): the text, unread, ending in a line break and followed by an
+// empty line, or nothing when it is empty.
+func Prelude(text string) string {
+	if text == "" {
+		return ""
+	}
+	if !strings.HasSuffix(text, "\n") {
+		text += "\n"
+	}
+	return text + "\n"
 }
 
 // Definitions are definitions by the name of the constant they define.

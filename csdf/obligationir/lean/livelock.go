@@ -78,14 +78,15 @@ func binders(vars []string) string {
 // diagram whose clauses are formulas, as the Isabelle back end does
 // (isabelle.WriteLivelockFree).
 func WriteLivelockFree(w io.Writer, ir obligationir.LivelockFree) error {
-	return WriteLivelockFreeDefined(w, ir, obligationir.Definitions{})
+	return WriteLivelockFreeDefined(w, ir, "", obligationir.Definitions{})
 }
 
 // WriteLivelockFreeDefined writes the livelock-freedom obligation of ir as
-// WriteLivelockFree does, with the definitions defs in place of the
+// WriteLivelockFree does, with prelude after the value type
+// (obligationir.Prelude) and the definitions defs in place of the
 // declarations of the constants they define.
-func WriteLivelockFreeDefined(w io.Writer, ir obligationir.LivelockFree, defs obligationir.Definitions) error {
-	text, err := livelockFree(ir, defs)
+func WriteLivelockFreeDefined(w io.Writer, ir obligationir.LivelockFree, prelude string, defs obligationir.Definitions) error {
+	text, err := livelockFree(ir, prelude, defs)
 	if err != nil {
 		return fmt.Errorf("lean.WriteLivelockFree: %w", err)
 	}
@@ -95,7 +96,7 @@ func WriteLivelockFreeDefined(w io.Writer, ir obligationir.LivelockFree, defs ob
 
 // livelockFree is the file WriteLivelockFree writes, made whole
 // before any of it is written, so that an IR refused halfway writes nothing.
-func livelockFree(ir obligationir.LivelockFree, defs obligationir.Definitions) (string, error) {
+func livelockFree(ir obligationir.LivelockFree, prelude string, defs obligationir.Definitions) (string, error) {
 	if err := ir.Validate(); err != nil {
 		return "", err
 	}
@@ -104,7 +105,7 @@ func livelockFree(ir obligationir.LivelockFree, defs obligationir.Definitions) (
 		return "-- Livelock freedom holds structurally: no reachable tau-cycle. No proof obligation.\n", nil
 	}
 	side := obligationir.SideSingle
-	io.WriteString(&w, LibraryImports+"\n\n"+nameCheckOff+"\n\n"+ValPrelude+"\n\n"+InhabitedVal+"\n\n")
+	io.WriteString(&w, LibraryImports+"\n\n"+nameCheckOff+"\n\n"+ValPrelude+"\n\n"+InhabitedVal+"\n\n"+obligationir.Prelude(prelude))
 	ds, err := ir.Declarations(PredicateTODO)
 	if err != nil {
 		return "", err

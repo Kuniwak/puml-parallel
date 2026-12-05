@@ -43,6 +43,10 @@ func ValidateRefinement(name Name) error {
 // the symbols of an obligation, for the prover name.
 type Definer interface {
 	Definitions(syms []obligationir.Symbol, name Name) (obligationir.Definitions, error)
+	// Prelude is the text written after the value type and the builtins,
+	// before the first declaration (docs/GLUE_COMMANDS.md, Proof
+	// definitions).
+	Prelude() (string, error)
 }
 
 // NoDefinitions is the definer that defines nothing: every constant stays
@@ -54,6 +58,8 @@ type noDefinitions struct{}
 func (noDefinitions) Definitions([]obligationir.Symbol, Name) (obligationir.Definitions, error) {
 	return obligationir.Definitions{}, nil
 }
+
+func (noDefinitions) Prelude() (string, error) { return "", nil }
 
 // CompileRefinement writes ir to w in the format named by name, asking
 // define for the definitions of the constants of the
@@ -72,10 +78,14 @@ func CompileRefinement(w io.Writer, ir obligationir.Refinement, name Name, defin
 		if err != nil {
 			return fmt.Errorf("target.CompileRefinement: %w", err)
 		}
-		if name == NameIsabelle {
-			return isabelle.WriteRefinementEdited(w, ir, isabelle.Edits{Definitions: defs})
+		prelude, err := define.Prelude()
+		if err != nil {
+			return fmt.Errorf("target.CompileRefinement: %w", err)
 		}
-		return lean.WriteRefinementEdited(w, ir, lean.Edits{Definitions: defs})
+		if name == NameIsabelle {
+			return isabelle.WriteRefinementEdited(w, ir, isabelle.Edits{Prelude: prelude, Definitions: defs})
+		}
+		return lean.WriteRefinementEdited(w, ir, lean.Edits{Prelude: prelude, Definitions: defs})
 	case NameIRJSON:
 		return irjson.WriteRefinement(w, ir)
 	default:
@@ -101,10 +111,14 @@ func Compile(w io.Writer, ir obligationir.LivelockFree, name Name, define Define
 		if err != nil {
 			return fmt.Errorf("target.Compile: %w", err)
 		}
-		if name == NameIsabelle {
-			return isabelle.WriteLivelockFreeDefined(w, ir, defs)
+		prelude, err := define.Prelude()
+		if err != nil {
+			return fmt.Errorf("target.Compile: %w", err)
 		}
-		return lean.WriteLivelockFreeDefined(w, ir, defs)
+		if name == NameIsabelle {
+			return isabelle.WriteLivelockFreeDefined(w, ir, prelude, defs)
+		}
+		return lean.WriteLivelockFreeDefined(w, ir, prelude, defs)
 	case NameIRJSON:
 		return irjson.WriteLivelockFree(w, ir)
 	default:
