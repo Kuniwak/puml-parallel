@@ -113,6 +113,16 @@ func checkCall(call *ast.CallExpr, spelling string, asArgument map[*ast.CallExpr
 		if !ok || call.Ellipsis.IsValid() {
 			return c.Signature(), true
 		}
+		if fixed, ok := c.bindingsAt(); ok {
+			seen := map[int]bool{}
+			for i := fixed; i < len(call.Args); i += 2 {
+				h, ok := hole(call.Args[i])
+				if ok && seen[h] {
+					return c.Signature() + ", each hole bound once", true
+				}
+				seen[h] = true
+			}
+		}
 		for i, a := range call.Args {
 			switch shapes[i] {
 			case ShapeString:

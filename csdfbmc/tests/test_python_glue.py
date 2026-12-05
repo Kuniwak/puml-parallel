@@ -483,6 +483,7 @@ class MalformedMarkerTest(unittest.TestCase):
             "a conjunction holding a marker of another arity": ("csdfbuiltin.eq($0) and $0 > 0", [False], "want csdfbuiltin.eq("),
             "a malformed marker inside an opaque atom": ("not csdfbuiltin.eq($0)", [False], "want csdfbuiltin.eq("),
             "an index standing as a conjunct": ("csdfbuiltin.index($0, $1)", [False, False], "want csdfbuiltin.index(TERM, TERM), a TERM"),
+            "a let binding one hole twice": ("csdfbuiltin.let($0 > 0, $0, $1, $0, $2)", [False, False, False], "each hole bound once"),
         }
         for name, (text, primed, said) in tests.items():
             with self.subTest(name):

@@ -234,6 +234,9 @@ class Spelling:
             raise ValueError(f"the clause {_HOLE.sub('$', text)!r} has more than one reading in the {self.language} glue: "
                              + "; ".join(json.dumps(f, ensure_ascii=False) for f in readings))
         if readings:
+            if _binds_a_hole_twice(readings[0]):
+                raise ValueError(f"the clause {_HOLE.sub('$', text)!r} binds a hole twice in a let: the {self.language} "
+                                 f"glue reads a let of each hole bound once")
             return readings[0]
         if shaped:
             return None
@@ -615,6 +618,19 @@ class _Parser:
 def _ordered(placed: list) -> list:
     """The arguments placed, pairs of an index and an argument, in order."""
     return [a for _, a in sorted(placed, key=lambda p: p[0])]
+
+
+def _binds_a_hole_twice(form) -> bool:
+    """Whether form holds a let binding one hole twice."""
+    if isinstance(form, list):
+        return any(_binds_a_hole_twice(f) for f in form)
+    if not isinstance(form, dict):
+        return False
+    let = form.get("let")
+    bindings = let.get(table.CONSTRUCTS["let"].fields[1]) if isinstance(let, dict) else None
+    if bindings is not None and len({b["hole"] for b in bindings}) != len(bindings):
+        return True
+    return any(_binds_a_hole_twice(v) for v in form.values())
 
 
 def _holds_marker(form: dict) -> bool:

@@ -189,6 +189,18 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                     self.assertEqual({"atom": text_atom(before + texts[language] + after, primed)}, rendered)
                     self.assertEqual({"lifted": form}, got)
 
+    def test_a_let_binding_one_hole_twice_is_an_error(self):
+        for language, text in (("ja", "{|[|$0 > 0|]、ただし $0 は $1、$0 は $2|}"), ("en", "{|[|$0 > 0|], where $0 is $1, $0 is $2|}")):
+            with self.subTest(language):
+                # Setup
+                h = handle(language)
+
+                # Execute
+                got = h({"op": "lift", "atom": text_atom(text, [False, False, False]), "role": "guard"})
+
+                # Assert
+                self.assertIn("each hole bound once", got.get("error", ""))
+
     def test_a_text_of_more_than_one_reading_is_an_error(self):
         # Setup: a spelling whose index template reads an index of an index
         # and an index by an index alike.

@@ -143,6 +143,12 @@ def _check_calls(source: str, tree: ast.AST) -> None:
             for s, a in zip(shapes, node.args):
                 if s in read:
                     read[s](a)
+            fixed = bindings_at(c)
+            if fixed is not None:
+                holes = [_hole(a) for a in node.args[fixed::2]]
+                if len(set(holes)) != len(holes):
+                    want = f"{signature(c)}, each hole bound once"
+                    raise _NotAMarker()
         except _NotAMarker:
             raise MarkerError(f"the atom {source!r} calls {ast.get_source_segment(source, node)}, "
                               f"which is no marker of the Python glue: want {want}") from None

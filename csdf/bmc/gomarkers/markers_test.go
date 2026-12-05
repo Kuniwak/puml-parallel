@@ -280,6 +280,7 @@ func TestACallOfTheMarkerPackageOfNoMarkersShapeIsAnError(t *testing.T) {
 		"a field of a name that is no string":        {"csdfbuiltin.Eq($0, csdfbuiltin.Field($1, f))", "want csdfbuiltin.Field(TERM, STRING)"},
 		"a conjunction holding a marker of no shape": {"csdfbuiltin.Eq($0) && Gt($0, 0)", "want csdfbuiltin.Eq(TERM, TERM)"},
 		"a malformed marker inside an opaque atom":   {"!csdfbuiltin.Eq($0)", "want csdfbuiltin.Eq(TERM, TERM)"},
+		"a let binding one hole twice":               {"csdfbuiltin.Let($0 > 0, $0, $1, $0, $2)", "each hole bound once"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

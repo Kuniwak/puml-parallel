@@ -477,6 +477,8 @@ class _Lifter:
                 values += rest
         except MarkerError:
             raise MarkerError(f"applies {self.t[a].value} to arguments of another shape: want {self.signature(c)}") from None
+        if any(s == ARG_BINDINGS and len({b["hole"] for b in v}) != len(v) for s, v in zip(c.shapes, values)):
+            raise MarkerError(f"applies {self.t[a].value} binding a hole twice: want {self.signature(c)}, each hole bound once")
         return {c.name: values if c.fields is None else dict(zip(c.fields, values))}
 
     def signature(self, c: Construct) -> str:

@@ -181,6 +181,16 @@ class ProverRenderingTest(unittest.TestCase):
                 # Assert
                 self.assertEqual({"atom": want}, answer)
 
+    def test_lift_refuses_a_let_binding_one_hole_twice(self):
+        for prover, form in (("isabelle", "csdf_let ("), ("lean", "csdf_let (")):
+            with self.subTest(prover):
+                # Execute
+                answer = self.handler(prover)({"op": "lift", "role": "post", "atom": atom(
+                    [form, " > 0) [(", ", ", "), (", ", ", ")]"], [0, 0, 1, 0, 2], [False, False, False])})
+
+                # Assert
+                self.assertIn("each hole bound once", answer.get("error", ""))
+
     def test_lift_reads_an_application_spaced_otherwise(self):
         # Setup: the glue is started by handler.
 
