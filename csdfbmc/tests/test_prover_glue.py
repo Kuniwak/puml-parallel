@@ -1,21 +1,26 @@
 """The reference proof glue answers define: an atom by its text, a function
-or a type by the definitions module it is given."""
+by its call; and prelude by its DEFS, theory text of its prover."""
+import io
+import json
 import os
 import tempfile
 import unittest
 
-from csdfbmc.prover_glue import evaluator
+from csdfbmc.prover_glue import command, evaluator
 
 
 def atom(text: list[str], holes: list[int], primed: list[bool]) -> dict:
     return {"text": text, "holes": holes, "primed": primed}
 
 
+DEFS = 'definition next :: "val \\<Rightarrow> val" where "next v \\<equiv> v"\n'
+
+
 class ProverGlueTest(unittest.TestCase):
     def setUp(self):
-        fd, self.defs = tempfile.mkstemp(suffix=".py")
+        fd, self.defs = tempfile.mkstemp(suffix=".thy")
         with os.fdopen(fd, "w") as f:
-            f.write('DEFINITIONS = {"next": "$_0 + 1", "Nat": "$_0 \\\\<ge> 0"}\n')
+            f.write(DEFS)
         self.handle = evaluator(["isabelle", self.defs])
 
     def tearDown(self):
@@ -35,8 +40,8 @@ class ProverGlueTest(unittest.TestCase):
             "a function, by its call": ({"function": "next"}, ["p1"], "next p1"),
             "a function of two arguments": ({"function": "pair"}, ["p1", "p2"], "pair p1 p2"),
             "a function of none": ({"function": "origin"}, [], "origin"),
-            "a type": ({"type": "Nat"}, ["p1"], "p1 \\<ge> 0"),
-            "no target": ({"type": "Nat"}, ["v"], "v \\<ge> 0"),
+            "a type, left declared": ({"type": "Nat"}, ["p1"], None),
+            "no target": ({"function": "next"}, ["v"], "next v"),
         }
         self.handle({"op": "hello", "protocol": 3})
         for name, (entity, params, want) in tests.items():
@@ -63,20 +68,71 @@ class ProverGlueTest(unittest.TestCase):
         self.assertIn("error", answer)
         self.assertIn("lean", answer["error"])
 
-    def test_without_a_definitions_module_only_atoms_are_defined(self):
+    def test_prelude_is_the_defs_verbatim(self):
+        # Setup
+        self.handle({"op": "hello", "protocol": 3})
+
+        # Execute
+        answer = self.handle({"op": "prelude"})
+
+        # Assert
+        self.assertEqual({"text": DEFS}, answer)
+
+    def test_without_defs_prelude_is_the_empty_text(self):
         # Setup
         handle = evaluator(["lean"])
         handle({"op": "hello", "protocol": 3})
 
         # Execute
-        answer = handle({"op": "define", "type": "Nat", "name": "c", "params": ["p1"]})
+        answer = handle({"op": "prelude"})
 
         # Assert
-        self.assertEqual({"definition": None}, answer)
+        self.assertEqual({"text": ""}, answer)
 
     def test_a_prover_it_does_not_know_is_refused(self):
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             evaluator(["coq"])
+
+
+class CommandTest(unittest.TestCase):
+    """Run as csdfglue-isabelle or csdfglue-lean."""
+
+    def test_a_defs_it_cannot_read_is_refused_with_exit_2_before_hello(self):
+        # Setup
+        stdout, stderr = io.StringIO(), io.StringIO()
+
+        # Execute
+        status = command(["isabelle", "/no/such/defs.thy"], io.StringIO('{"op": "hello", "protocol": 3}\n'), stdout, stderr)
+
+        # Assert
+        self.assertEqual(2, status)
+        self.assertEqual("", stdout.getvalue())
+        self.assertIn("csdfglue-isabelle", stderr.getvalue())
+        self.assertIn("/no/such/defs.thy", stderr.getvalue())
+
+    def test_more_than_one_defs_is_a_usage_error_with_exit_1(self):
+        # Setup
+        stdout, stderr = io.StringIO(), io.StringIO()
+
+        # Execute
+        status = command(["lean", "a.lean", "b.lean"], io.StringIO(""), stdout, stderr)
+
+        # Assert
+        self.assertEqual(1, status)
+        self.assertIn("usage:", stderr.getvalue())
+
+    def test_its_hello_says_its_prover(self):
+        for prover in ("isabelle", "lean"):
+            with self.subTest(prover):
+                # Setup
+                stdout = io.StringIO()
+
+                # Execute
+                status = command([prover], io.StringIO('{"op": "hello", "protocol": 3}\n'), stdout, io.StringIO())
+
+                # Assert
+                self.assertEqual(0, status)
+                self.assertEqual(prover, json.loads(stdout.getvalue())["language"])
 
 
 class ProverRenderingTest(unittest.TestCase):
