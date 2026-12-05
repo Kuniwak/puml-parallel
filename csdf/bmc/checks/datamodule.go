@@ -27,7 +27,8 @@ func (d *Data) Module(fs Functions) (Module, error) {
 	m := Module{Types: d.Types, Symmetric: d.Symmetric, Environment: map[string]Given{}}
 	for _, g := range d.Ghosts {
 		ghost := Ghost{Name: g.Name, Initial: g.Initial, Updates: map[string]Update{}}
-		for ev, name := range g.Updates {
+		for _, ev := range sortedKeys(g.Updates) {
+			name := g.Updates[ev]
 			f, err := fs.valued(name, fmt.Sprintf("the update of the ghost %s on %s", g.Name, ev))
 			if err != nil {
 				return Module{}, err
@@ -43,7 +44,8 @@ func (d *Data) Module(fs Functions) (Module, error) {
 		}
 		m.Invariants = append(m.Invariants, Invariant{Name: inv.Name, Reads: f.Params, Holds: func(b glue.Binding) bool { return f.Truth(bound(b, f.Params)...) }})
 	}
-	for name, given := range d.Environment {
+	for _, name := range sortedKeys(d.Environment) {
+		given := d.Environment[name]
 		what := "the function of the environment " + name
 		switch {
 		case given.Truth != nil:
