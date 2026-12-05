@@ -262,8 +262,9 @@ so that the glue knows the types its DEFS enumerates (`type_values("T")`,
 `spec.TypeValues("T")`) and the functions the data names, and refuses a
 FUNCTION its DEFS does not define; `decide`, `apply`, `ghosts`,
 `invariants` and `module_symmetric` are answered as today. A tool sends
-`checks` before any request of evaluation. A run without code in its
-checks data asks no glue for checks.
+`checks` before any request of evaluation, to every glue whose hello
+supports it, whether or not the data names a function: the atoms may read
+the types by `type_values`.
 
 The obligation tools read `types` to define a type of the skeleton from
 its values, and nothing else of the data.

@@ -653,3 +653,26 @@ class ChecksDataTest(unittest.TestCase):
         # Assert
         self.assertEqual(1, code, err.getvalue())
         self.assertIn("invariant 'few' broken at a [0] {'seen': {1, 2}}", out.getvalue())
+
+    def test_a_glue_run_as_a_command_is_given_the_types_of_data_naming_no_function(self):
+        # Setup
+        from csdfbmc.__main__ import main
+        from contextlib import redirect_stdout
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        paths = [os.path.join(tmp.name, n) for n in ("d.json", "checks.json")]
+        d = dict(COUNTER, init_post=[atom("$n' == len(type_values('N'))")])
+        data = {"csdf-checks": 1, "types": {"N": {"values": [5, 6]}}}
+        for path, doc in zip(paths, (d, data)):
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(doc, f)
+        command = shlex.join(["env", f"PYTHONPATH={ROOT}", sys.executable, "-s", "-B", "-m", "csdfbmc.python_glue"])
+        out, err = io.StringIO(), io.StringIO()
+
+        # Execute
+        with redirect_stdout(out), redirect_stderr(err):
+            code = main([paths[0], paths[1], "--evaluator", command])
+
+        # Assert
+        self.assertEqual(1, code, err.getvalue())
+        self.assertIn("deadlock at b [] after ['dec', 'dec', 'stop']", out.getvalue())

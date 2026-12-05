@@ -78,7 +78,9 @@ checks request (docs/GLUE_COMMANDS.md, Checks data and checks code):
   {"csdf-checks": 1, "types": {"ID": {"sample": {"values": ["a", "b"], "beyond": {"values": ["c"]}}}},
    "symmetric": ["ID"], "invariants": [{"name": "small", "holds": "small"}]}
 
-A data naming no function asks the glue nothing.
+The data goes to every glue answering checks, so that its atoms read the
+types by type_values; a glue that does not answer checks may take only
+data naming no function.
 
 The checks module, a Python file, defines TYPES (a type the diagram declares -> its finite
 values; TYPEOF is refused, the diagram declaring every type) and, when

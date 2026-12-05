@@ -220,9 +220,14 @@ def _reads(answer: dict, key: str, what: str) -> list | None:
 def checks_through(data, client) -> Checks:
     """The checks the checks data gives, its code given by the glue client
     answers: the data sent by the checks request, and every update, invariant
-    and function of the environment asked of the glue. Data naming no
-    function asks the glue nothing, and has no code to tell IDs apart."""
+    and function of the environment asked of the glue. A glue answering
+    checks is sent the data even when it names no function, which then has
+    no code to tell IDs apart."""
     if not functions(data):
+        # The atoms may read the types by type_values, so a glue answering
+        # checks is sent the data all the same.
+        if "checks" in client.supports:
+            client.checks(data)
         return dataclasses.replace(checks_of(data), tells_apart=lambda params, maps, groups, holding: None)
     answer = client.checks(data)
     ghosts = {g.get("name"): g.get("updates", {}) for g in answer["ghosts"] if isinstance(g, dict)}
