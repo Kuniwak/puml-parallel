@@ -9,7 +9,7 @@ import "embed"
 // this module they import, by their paths in the module.
 //
 //go:embed csdf/ident/*.go csdf/types/*.go csdf/clause/*.go csdf/lts/*.go csdf/core/*.go csdf/glue/*.go csdf/rendering/*.go
-//go:embed csdf/bmc/value/*.go csdf/bmc/spec/*.go csdf/bmc/checks/*.go csdf/bmc/explore/*.go csdf/bmc/gosymmetry/*.go csdf/bmc/inprocess/*.go csdf/bmc/gocheck/*.go csdf/bmc/gomarkers/*.go csdf/bmc/csdfbuiltin/*.go csdfbmc/constructs/*.go csdfbmc/constructs/constructs.json
+//go:embed csdf/bmc/value/*.go csdf/bmc/spec/*.go csdf/bmc/checks/*.go csdf/bmc/explore/*.go csdf/bmc/model/*.go csdf/bmc/gosymmetry/*.go csdf/bmc/inprocess/*.go csdf/bmc/gocheck/*.go csdf/bmc/godriver/*.go csdf/bmc/gomarkers/*.go csdf/bmc/csdfbuiltin/*.go csdfbmc/constructs/*.go csdfbmc/constructs/constructs.json
 var CheckerSources embed.FS
 
 // ModulePath is the path of this module, which the sources import each

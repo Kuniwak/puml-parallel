@@ -1,0 +1,1 @@
+{"states": 3, "truncated": false, "bound": 100000, "deadlocks": [], "bound_reached": [{"witness": "jump(v=5)", "at": {"state": "counting", "values": [2]}, "trace": ["set(v=2)"]}], "violations": [], "left_out": [], "reductions": []}

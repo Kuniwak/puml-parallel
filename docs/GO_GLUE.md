@@ -704,8 +704,8 @@ command of the evaluator protocol (docs/GLUE_COMMANDS.md). DEFS are Go
 files of the package `defs`, as the definitions above; a directory is
 refused. It answers:
 
-- `hello` with the language `go`, the services `evaluation` and
-  `rendering`, and the optional requests `lift`, `boundaries`, `inputs`,
+- `hello` with the language `go`, the services `evaluation`,
+  `rendering` and `emit`, and the optional requests `lift`, `boundaries`, `inputs`,
   `checks`, `decide`, `apply`, `ghosts` and `invariants`;
 - `render` and `lift` by the markers of csdf/bmc/gomarkers, in its own
   process;
@@ -731,7 +731,24 @@ refused. It answers:
   given other checks data, the glue builds the evaluator again of
   everything asked before and that, and starts it in place of the one
   running. A request of no values is answered with no results, building
-  nothing.
+  nothing;
+- `emit` of a diagram, its markers lifted as `csdfpromote -format json`
+  prints it, and the checks data (docs/GLUE_COMMANDS.md, Emitted models),
+  by the files of a Go module (`compile.Builder.Emit`): the atoms and
+  input functions of the diagram compiled with DEFS and the checks data,
+  the diagram embedded as `diagram.json`, and a main program giving its
+  model (`inprocess.Model`, the walk presented as the interface of
+  csdf/bmc/model with every optional part by `explore.Adapt`) to the Go
+  driver (csdf/bmc/godriver). The module requires the checker by a
+  `replace` of its sources, which it carries under `checker/`, so `go
+  build` in its directory reads no module proxy. The driver takes
+  `--max-states` and `--jobs`, its report the same with any jobs, and
+  prints csdfirbmc's JSON report, `--json` being its only form; every
+  other option of csdfirbmc it refuses with exit 2, naming the option and
+  saying it does not support it yet, and a model lacking a part the
+  checks data needs it refuses with exit 2, naming the checks data and
+  the part. Its reports are tested against the conformance suite
+  (csdf/bmc/conformance).
 
 It builds with `$CSDF_GO`, else the go on the PATH, and keeps what it
 builds under `$CSDF_CACHE/csdfglue-go`, else under the user cache
