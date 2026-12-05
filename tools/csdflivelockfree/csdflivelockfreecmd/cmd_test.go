@@ -215,6 +215,8 @@ func withoutDeprecations(stderr string) string {
 // TestNewMainFuncWritesTheProofGluesPrelude holds -prover to writing the
 // prelude the glue gives (docs/GLUE_COMMANDS.md, Proof definitions).
 func TestNewMainFuncWritesTheProofGluesPrelude(t *testing.T) {
+	// Setup: the test glue answers prelude with gluetest.Prelude.
+
 	// Execute
 	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", gluetest.ProofGlue(t, "isabelle"), filepath.Join("testdata", "define.puml")})
 

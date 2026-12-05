@@ -40,10 +40,10 @@ func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 	}
 	guard := `{"op": "guard", "atom": {"text": ["step(", ") == 2"], "holes": [0], "primed": [false]}, "values": [[1]]}` + "\n"
 
-	// Exercise
+	// Execute
 	status, spy := run(t, csdfbmc.GluePython, map[string]string{"CSDF_CACHE": t.TempDir()}, hello+guard, defs)
 
-	// Verify
+	// Assert
 	if status != 0 || !strings.HasSuffix(spy.Stdout.String(), `{"results": [true]}`+"\n") {
 		t.Errorf("status = %d, stdout %q, stderr %q", status, spy.Stdout.String(), spy.Stderr.String())
 	}
@@ -71,10 +71,10 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 			// Setup
 			env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
-			// Exercise
+			// Execute
 			status, spy := run(t, c.glue, env, hello, c.defs)
 
-			// Verify
+			// Assert
 			if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), c.defs) {
 				t.Errorf("status = %d, stdout %q, stderr %q; want 2, nothing answered, and the DEFS named", status, spy.Stdout.String(), spy.Stderr.String())
 			}
@@ -88,10 +88,10 @@ func TestAnUnknownOptionIsAUsageErrorWithExit1(t *testing.T) {
 	// Setup
 	env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
-	// Exercise
+	// Execute
 	status, spy := run(t, csdfbmc.GluePython, env, hello, "-bogus")
 
-	// Verify
+	// Assert
 	if status != 1 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), "-bogus") {
 		t.Errorf("status = %d, stdout %q, stderr %q; want 1 naming the option", status, spy.Stdout.String(), spy.Stderr.String())
 	}
@@ -103,10 +103,10 @@ func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
 	// Setup
 	env := map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_PYTHON": "/no/such/python3"}
 
-	// Exercise
+	// Execute
 	status, spy := run(t, csdfbmc.GluePython, env, hello)
 
-	// Verify
+	// Assert
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/python3") {
 		t.Errorf("status = %d, stderr %q; want 2 naming the interpreter", status, spy.Stderr.String())
 	}
@@ -118,10 +118,10 @@ func TestHelpSaysTheGluesDEFS(t *testing.T) {
 	// Setup
 	env := map[string]string{}
 
-	// Exercise
+	// Execute
 	status, spy := run(t, csdfbmc.GlueJa, env, "", "-h")
 
-	// Verify
+	// Assert
 	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfglue-ja") || !strings.Contains(spy.Stderr.String(), csdfbmc.GlueJa.Definitions) {
 		t.Errorf("status = %d, stderr %q", status, spy.Stderr.String())
 	}
@@ -138,10 +138,10 @@ func TestAProofGlueAnswersPreludeWithItsDEFSVerbatim(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Exercise
+	// Execute
 	status, spy := run(t, csdfbmc.GlueIsabelle, map[string]string{"CSDF_CACHE": t.TempDir()}, hello+`{"op": "prelude"}`+"\n", defs)
 
-	// Verify
+	// Assert
 	lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
 	var answer struct{ Text string }
 	if status != 0 || len(lines) != 2 || json.Unmarshal([]byte(lines[1]), &answer) != nil || answer.Text != text {
