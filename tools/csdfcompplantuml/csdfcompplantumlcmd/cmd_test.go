@@ -30,10 +30,10 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 		Stdin string
 	}{
 		"a tree file (paths resolved against the directory of the tree file)": {
-			Args: []string{"-evaluator-go", "../../../examples/valid/in_out_tree.json"},
+			Args: []string{"-evaluator-go", "../../../csdf/coreio/testdata/in_out_tree.json"},
 		},
 		"a tree on standard input (paths resolved against -base)": {
-			Args: []string{"-evaluator-go", "-base", "../../../examples/valid", "-"},
+			Args: []string{"-evaluator-go", "-base", "../../../csdf/coreio/testdata", "-"},
 			Stdin: `{
 				"op": "HIDE",
 				"proc": {
@@ -115,7 +115,7 @@ func TestNewMainFuncRefusesToComposeWithoutAGlue(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	exitStatus := cmdFunc([]string{"../../../examples/valid/in_out_tree.json"}, spy.New())
+	exitStatus := cmdFunc([]string{"../../../csdf/coreio/testdata/in_out_tree.json"}, spy.New())
 
 	// Assert
 	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "rendering") {

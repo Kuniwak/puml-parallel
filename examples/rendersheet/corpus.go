@@ -36,7 +36,7 @@ type Entry struct {
 func (e Entry) Name() string { return e.Path + " (" + e.Variant + ")" }
 
 // roots are the directories of the diagrams, relative to the root of the
-// repository. examples/invalid holds diagrams PlantUML refuses too.
+// repository. puml/state/testdata/invalid holds diagrams PlantUML refuses too.
 var roots = []string{"examples", "docs/tutorial"}
 
 // Collect is every diagram under the repository at root, as written and
