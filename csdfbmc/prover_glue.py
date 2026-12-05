@@ -6,9 +6,12 @@ or, to an obligation tool, -prover-module "csdfbmc.prover_glue PROVER
 [DEFINITIONS]". PROVER is isabelle or lean, the language of the atoms and
 of the definitions. It answers define: of an atom, the atom's text with
 each hole replaced by the name in params of the argument it reads; of a
-function or a type, the text the Python module DEFINITIONS (a path) maps
-its name to in DEFINITIONS = {NAME: TEXT, ...}, each $_i in it replaced by
-the name in params of argument i, or null when it maps none. It does not
+function, its call, the function applied to the names in params, so that
+the skeleton's constant is defined by the user's function of that name
+(docs/GLUE_COMMANDS.md, Proof definitions); of a type, the text the
+Python module DEFINITIONS (a path) maps its name to in
+DEFINITIONS = {NAME: TEXT, ...}, each $_i in it replaced by the name in
+params of argument i, or null when it maps none. It does not
 check that a text is a term of the prover's language; the prover does.
 
 It provides rendering too: it spells each construct as an application of
@@ -58,7 +61,9 @@ def evaluator(args: list[str]):
             for hole, piece in zip(atom["holes"], atom["text"][1:]):
                 text += params[hole] + piece
             return {"definition": text}
-        name = request["function"] if "function" in request else field(request, "type")
+        if "function" in request:
+            return {"definition": " ".join([request["function"], *params])}
+        name = field(request, "type")
         text = definitions.get(name)
         if text is None:
             return {"definition": None}

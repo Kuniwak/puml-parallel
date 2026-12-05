@@ -32,9 +32,10 @@ class ProverGlueTest(unittest.TestCase):
     def test_define_gives_the_text_with_the_params(self):
         tests = {
             "an atom": ({"atom": atom(["", " > ", ""], [1, 0], [False, False])}, ["p1", "p2"], "p2 > p1"),
-            "a function": ({"function": "next"}, ["p1"], "p1 + 1"),
+            "a function, by its call": ({"function": "next"}, ["p1"], "next p1"),
+            "a function of two arguments": ({"function": "pair"}, ["p1", "p2"], "pair p1 p2"),
+            "a function of none": ({"function": "origin"}, [], "origin"),
             "a type": ({"type": "Nat"}, ["p1"], "p1 \\<ge> 0"),
-            "a function of no definition": ({"function": "prev"}, ["p1"], None),
             "no target": ({"type": "Nat"}, ["v"], "v \\<ge> 0"),
         }
         self.handle({"op": "hello", "protocol": 3})
