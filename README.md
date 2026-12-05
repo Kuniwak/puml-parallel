@@ -1062,6 +1062,35 @@ it is an error. An event spelled
 is an error. For a promotion, tabulate the local diagrams: the expansion is one state
 with a self-loop per local edge.
 
+## Selecting test cases
+
+`csdfcoverselect` selects, within a budget, the candidates (test cases, say)
+that cover the most weight of coverage items. Its input, CSDF-COVER, is JSON
+Lines, each saying that a candidate covers an item of a criterion:
+
+```json
+{"candidate": "t1.tsv", "criterion": "edge", "item": "s0 -> s1"}
+{"candidate": "t2.tsv", "criterion": "guard", "item": "s1 -> s2: x > 0 false", "weight": 2}
+```
+
+It picks one candidate at a time, the one covering the most weight not yet
+covered, ties broken by name, and prints the choices as TSV (`rank`,
+`candidate`, `gain`) and per criterion the items covered on stderr. The
+objective is the sum of the weights of the items covered; an item weighs
+its rows' `weight`, else its criterion's in `-weights`, else 1; a weight is
+positive. To tune it,
+change the weights, or add rows of a criterion of your own:
+
+```console
+$ cat weights.json
+{"edge": 1, "guard": 3}
+$ cat rows.jsonl my-criterion.jsonl \
+  | csdfcoverselect -weights weights.json -universe universe.jsonl -budget 60
+```
+
+`-universe` gives the items to count coverage against, the ones no candidate
+covers included.
+
 ## Refinement
 
 `csdfrefinement` compiles a refinement proof obligation for two CSDF diagrams and exits 0.
