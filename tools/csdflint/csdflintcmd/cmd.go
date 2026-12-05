@@ -43,10 +43,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 			}
 			defer c.Close()
-			rules = append(rules, lint.AtomNotInLanguageRule{
-				Lint: func(atom clause.AtomWire, role lint.Role) (string, error) { return c.Lint(atom, string(role)) },
-				Fail: func(err error) { glueErr = errors.Join(glueErr, err) },
-			})
+			rules = append(rules, glueRule(c, func(err error) { glueErr = errors.Join(glueErr, err) }))
 		}
 
 		var findings []lint.Finding
@@ -88,18 +85,23 @@ func NewMainFunc() cli.MainFunc[*Options] {
 	}
 }
 
-// startGlue starts the glue -evaluator or -evaluator-module names, which has
-// to answer lint, its errors on the tool's standard error.
+// startGlue starts the glue -evaluator or -evaluator-module names, its
+// errors on the tool's standard error.
 func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
-	c, err := csdfbmc.StartGlue(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr)
-	if err != nil {
-		return nil, err
-	}
+	return csdfbmc.StartGlue(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr)
+}
+
+// glueRule is the rule of the language of the glue c: atom-not-in-language
+// asking c, its failures to fail, when c answers lint, and
+// atom-language-unchecked when it does not.
+func glueRule(c *glue.Client, fail func(error)) lint.Rule {
 	if !c.Supports("lint") {
-		c.Close()
-		return nil, fmt.Errorf("the %s glue does not answer lint, which csdflint asks of every atom", c.Language())
+		return lint.AtomLanguageUncheckedRule{Language: c.Language()}
 	}
-	return c, nil
+	return lint.AtomNotInLanguageRule{
+		Lint: func(atom clause.AtomWire, role lint.Role) (string, error) { return c.Lint(atom, string(role)) },
+		Fail: fail,
+	}
 }
 
 // rewriteInput prints the one input rewritten through the glue opts names
