@@ -16,7 +16,7 @@ func TestGoCompilesTheGoGlueAndWalksWithIt(t *testing.T) {
 	}
 	ex := "../../../examples/bmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
-		"go", "-source", ex+"printer_retry_go.puml", ex+"printer_retry_go.json", ex+"defs", ex+"module", "--max-states", "100000")
+		"go", "-source", ex+"printer_retry_go.puml", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--max-states", "100000")
 	if status != 1 {
 		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
 	}
@@ -31,7 +31,7 @@ func TestGoWalksADiagramWrittenWithMarkersAsItsBuiltins(t *testing.T) {
 	}
 	ex := "../../../examples/bmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
-		"go", "-source", ex+"printer_retry_go.puml", ex+"printer_retry_go.json", ex+"defs", ex+"module", "--max-states", "100000")
+		"go", "-source", ex+"printer_retry_go.puml", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--max-states", "100000")
 	if status != 1 {
 		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
 	}
@@ -43,7 +43,7 @@ func TestGoWalksADiagramWrittenWithMarkersAsItsBuiltins(t *testing.T) {
 func TestGoRefusesADiagramOfAnotherLanguageBeforeItBuilds(t *testing.T) {
 	ex := "../../../examples/bmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
-		"go", "../../../examples/bmc/printer_formal.json", ex+"defs", ex+"module")
+		"go", "../../../examples/bmc/printer_formal.json", ex+"defs", ex+"checks.json")
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "records the language python 1") {
 		t.Errorf("status = %d, stderr %q; want 2 and the language", status, spy.Stderr.String())
 	}
@@ -55,7 +55,7 @@ func TestGoNextAnswersWhatTheClausesAdmitAtAValuePrompt(t *testing.T) {
 	}
 	ex := "../../../examples/bmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
-		"go", "-source", ex+"printer_retry_go.puml", "next", ex+"printer_retry_go.json", ex+"defs", ex+"module", "--initial")
+		"go", "-source", ex+"printer_retry_go.puml", "next", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--initial")
 	if status != 0 {
 		t.Fatalf("status = %d, want 0\nstderr: %s", status, spy.Stderr.String())
 	}
@@ -66,14 +66,14 @@ func TestGoNextAnswersWhatTheClausesAdmitAtAValuePrompt(t *testing.T) {
 
 func TestGoNeedsTheDiagramTheDefinitionsAndTheChecksModule(t *testing.T) {
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "go", "a.json", "defs")
-	if status != 2 || !strings.Contains(spy.Stderr.String(), "<module-dir>") {
+	if status != 2 || !strings.Contains(spy.Stderr.String(), "<checks.json>") {
 		t.Errorf("status = %d, stderr %q; want 2 and the usage", status, spy.Stderr.String())
 	}
 }
 
 func TestGoNextNeedsTheDiagramTheDefinitionsAndTheChecksModule(t *testing.T) {
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "go", "next", "a.json", "defs")
-	if status != 2 || !strings.Contains(spy.Stderr.String(), "<module-dir>") {
+	if status != 2 || !strings.Contains(spy.Stderr.String(), "<checks.json>") {
 		t.Errorf("status = %d, stderr %q; want 2 and the usage", status, spy.Stderr.String())
 	}
 }

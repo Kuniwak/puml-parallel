@@ -57,7 +57,7 @@ func inputs(t testing.TB, diagram, module string) Inputs {
 		t.Fatal(err)
 	}
 	if module == "" {
-		module = filepath.Join(example, "module")
+		module = filepath.Join(example, "checks.json")
 	}
 	return Inputs{Diagram: data, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: module}
 }

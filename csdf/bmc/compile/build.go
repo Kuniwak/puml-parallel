@@ -54,8 +54,11 @@ var (
 
 // Inputs are what an executable is built of: the diagram, as
 // csdfpromote -format json prints it; File, where it is written, which a
-// compile error of an atom names; and the directories of the definitions
-// (package defs) and of the checks module (package module).
+// compile error of an atom names; the directory of the definitions
+// (package defs); and Module, the directory of the checks module (package
+// module) or the file of the checks data (docs/GLUE_COMMANDS.md, Checks
+// data and checks code), each function it names a function of the
+// definitions.
 type Inputs struct {
 	Diagram []byte
 	File    string
@@ -223,10 +226,19 @@ func (b Builder) sources() ([]genFile, error) {
 }
 
 // generated are the files of gen/ but go.mod: the definitions and the
-// checks module, each from the line of its own file, the atoms but those
-// ENVIRONMENT declares (EnvironmentOf), and main.go.
+// checks module, each from the line of its own file, or the checks module
+// written of the checks data (checksDataModule), the atoms but those its
+// environment declares (EnvironmentOf), and main.go.
 func (b Builder) generated(in Inputs) ([]genFile, error) {
 	file, err := filepath.Abs(in.File)
+	if err != nil {
+		return nil, err
+	}
+	defs, err := packageFiles(in.Defs, "defs", b.importable)
+	if err != nil {
+		return nil, err
+	}
+	module, err := b.moduleOf(in.Module, defs)
 	if err != nil {
 		return nil, err
 	}
@@ -234,11 +246,7 @@ func (b Builder) generated(in Inputs) ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	environment, err := EnvironmentOf(in.Module)
-	if err != nil {
-		return nil, err
-	}
-	atoms = slices.DeleteFunc(atoms, func(a Atom) bool { return slices.Contains(environment, a.Function) })
+	atoms = slices.DeleteFunc(atoms, func(a Atom) bool { return slices.Contains(module.environment, a.Function) })
 	inputs, err := InputsOf(in.Diagram, file)
 	if err != nil {
 		return nil, err
@@ -247,17 +255,46 @@ func (b Builder) generated(in Inputs) ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	defs, err := packageFiles(in.Defs, "defs", b.importable)
-	if err != nil {
-		return nil, err
-	}
-	module, err := packageFiles(in.Module, "module", b.importable)
-	if err != nil {
-		return nil, err
-	}
-	out := slices.Concat(generatedFrom(defs), []genFile{{path.Join("defs", AtomsFile), atomsSrc}}, generatedFrom(module),
-		[]genFile{{path.Join("module", SourcesFile), []byte(sourcesSource(b.ModulePath, module, defs))}})
+	out := slices.Concat(generatedFrom(defs), []genFile{{path.Join("defs", AtomsFile), atomsSrc}}, module.files,
+		[]genFile{{path.Join("module", SourcesFile), []byte(sourcesSource(b.ModulePath, module.sources, defs))}})
 	return append(out, genFile{"main.go", []byte(fmt.Sprintf(b.Target.Main, b.ModulePath))}), nil
+}
+
+// checksModule is the package module of gen/: its files, the keys of its
+// environment, and its sources, which symmetry reduction reads.
+type checksModule struct {
+	files       []genFile
+	environment []string
+	sources     []sourceFile
+}
+
+// moduleOf is the checks module at at: the package module of a directory,
+// or the one written of the checks data of a file.
+func (b Builder) moduleOf(at string, defs []sourceFile) (checksModule, error) {
+	info, err := os.Stat(at)
+	if err != nil {
+		return checksModule{}, err
+	}
+	if !info.IsDir() {
+		raw, err := os.ReadFile(at)
+		if err != nil {
+			return checksModule{}, err
+		}
+		abs, err := filepath.Abs(at)
+		if err != nil {
+			return checksModule{}, err
+		}
+		return checksDataModule(b.ModulePath, abs, raw, defs)
+	}
+	environment, err := EnvironmentOf(at)
+	if err != nil {
+		return checksModule{}, err
+	}
+	files, err := packageFiles(at, "module", b.importable)
+	if err != nil {
+		return checksModule{}, err
+	}
+	return checksModule{files: generatedFrom(files), environment: environment, sources: files}, nil
 }
 
 // SourcesFile is the name of the file of the checks module's package that

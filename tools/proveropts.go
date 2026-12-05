@@ -19,6 +19,9 @@ import (
 // run by -python.
 type ProverOptions struct {
 	GlueOptions
+	// Checks is the path of the checks data whose types define the type
+	// predicates of the skeleton, if any.
+	Checks string
 }
 
 // ProverUsage says what the options DeclareProverOptions declares do, for a
@@ -36,6 +39,14 @@ lifts the markers of a diagram written in the prover's language
 (CSDF-LANGUAGE isabelle or lean), applications of the skeleton's csdf_*
 constants, into the constructs the @ builtins give, so the obligation is that
 of the same diagram written with them; a marker it cannot lift exits 2.
+
+Given -checks FILE with -target isabelle or lean, the tool reads the checks
+data (docs/GLUE_COMMANDS.md, Checks data and checks code) and defines the
+predicate csdf_type_<name> of each type whose every value the data lists, by
+those values, and asks the proof glue of no such type; a type of a sample, of
+an on_demand_record or of values no literal writes stays declared, or is asked
+of the proof glue. The tool reads nothing else of the data. A checks module,
+not JSON, and malformed data exit 2.
 `
 
 // DeclareProverOptions declares -prover, -prover-module and -python on
@@ -44,6 +55,7 @@ func DeclareProverOptions(flags *flag.FlagSet, o *ProverOptions) {
 	flags.StringVar(&o.Line, "prover", "", "the command line of a proof glue asked for the definitions of the atoms, functions and types (define)")
 	flags.StringVar(&o.Module, "prover-module", "", "the Python module (and its arguments) of a proof glue, such as \"csdfbmc.prover_glue isabelle defs.py\"")
 	flags.StringVar(&o.Python, "python", "", "with -prover-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
+	flags.StringVar(&o.Checks, "checks", "", "the checks data (checks.json) whose types define the type predicates of the skeleton by their values")
 }
 
 // ValidateProverOptions refuses the prover options a tool writing to t
@@ -57,6 +69,8 @@ func ValidateProverOptions(o ProverOptions, t target.Name) error {
 		return errors.New("-python names the interpreter of -prover-module, which is not given")
 	case o.named() && t != target.NameIsabelle && t != target.NameLean:
 		return errors.New("-prover and -prover-module need -target isabelle or lean, whose skeletons a proof glue defines")
+	case o.Checks != "" && t != target.NameIsabelle && t != target.NameLean:
+		return errors.New("-checks needs -target isabelle or lean, whose skeletons its types define")
 	}
 	return nil
 }
@@ -71,7 +85,10 @@ type Prover struct {
 	Lift   coreio.Lift
 }
 
-// WithProver runs f with the proof glue o names, then stops the glue; with
+// WithProver runs f with the proof glue o names, then stops the glue, the
+// types of the checks data o.Checks names, if any, defined by their values
+// (target.DefineTypes) and a checks file it cannot read refused with exit
+// status 2 before f runs; with
 // no glue named, the definer is target.NoDefinitions and no marker is
 // lifted (coreio.NoLift). A glue providing rendering lifts the markers of
 // a diagram written in the prover's language (docs/NO_BUILTIN_SYNTAX.md,
@@ -81,6 +98,18 @@ type Prover struct {
 // prelude, which it is asked once before f runs; a marker it cannot lift is
 // refused with exit status 2 too; and an error stopping the glue is f's too.
 func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Prover) error) error {
+	if o.Checks != "" {
+		d, err := ReadChecksData(o.Checks)
+		if err != nil {
+			return &ExitStatusError{Status: 2, Message: "-checks: " + err.Error()}
+		}
+		types := d.LiteralTypes()
+		inner := f
+		f = func(p Prover) error {
+			p.Define = target.DefineTypes(types, p.Define)
+			return inner(p)
+		}
+	}
 	if !o.named() {
 		return f(Prover{Define: target.NoDefinitions, Lift: coreio.NoLift})
 	}
