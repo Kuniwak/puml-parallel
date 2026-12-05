@@ -82,10 +82,10 @@ func goRunInput(t *testing.T, src []byte, driver, stdin string) (string, error) 
 	return string(out), err
 }
 
-// example is what the file name under examples/impl holds, which the tests
+// example is the content of the file name under testdata, which the tests
 // of csdfimpl read too.
 func example(name string) string {
-	bs, err := os.ReadFile(filepath.Join("..", "..", "..", "examples", "impl", name))
+	bs, err := os.ReadFile(filepath.Join("testdata", name))
 	if err != nil {
 		panic(err)
 	}

@@ -9,8 +9,12 @@ import (
 )
 
 // shared is the directory of the diagrams the tests of the Go generator
-// read too.
-const shared = "../../../examples/impl/"
+// read too, in that package's testdata; examples is that of the programs
+// the README shows.
+const (
+	shared   = "../../../csdf/impl/golang/testdata/"
+	examples = "../../../examples/impl/"
+)
 
 func TestMainPrintsTheProgram(t *testing.T) {
 	cases := map[string]struct {
@@ -30,7 +34,7 @@ func TestMainPrintsTheProgram(t *testing.T) {
 			want: []string{"func StartClocks() *Party {", "go runClock(p0)", "go runCounter(p1)", "return count < 2"},
 		},
 		"with a main playing the environment on the console, -output its outputs": {
-			args: []string{"-lang", "go", "-tree", "-main", "-output", "out", "-formal", "go=" + shared + "sort/sort.json", shared + "sort/sort.json"},
+			args: []string{"-lang", "go", "-tree", "-main", "-output", "out", "-formal", "go=" + examples + "sort/sort.json", examples + "sort/sort.json"},
 			want: []string{"func main() {", "RunConsole(StartSort(), os.Stdin, os.Stdout, os.Stderr", "Decoder[Nat]()", `[]string{"out"}`},
 		},
 		"of a promoted diagram named after its file": {
