@@ -130,6 +130,44 @@ func TestWriteClauseWritesAnAtomOfHintedHolesAsALetOfItsHints(t *testing.T) {
 	}
 }
 
+func TestWriteClauseWritesTheBinderOfAnExistsAsABoundHoleFreshAgainstTheWordsOfItsBody(t *testing.T) {
+	x := clause.Free{Name: "x", Primed: true}
+	exists := func(parts ...clause.Part) clause.And {
+		return clause.And{Conjuncts: []clause.Formula{clause.Exists{Hint: "k", Type: "Nat", Body: clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: parts}}}}}}
+	}
+	tests := map[string]struct {
+		f    clause.And
+		want string
+	}{
+		"a binder of its hint (representative value)": {
+			exists(clause.Hole{Term: x}, clause.Text(" == "), clause.Hole{Term: clause.Bound{Index: 0}}),
+			`csdfbuiltin.Exists("Nat", ?k, $x' == ?k)`,
+		},
+		"a binder whose hint the body's text writes as ?k, renamed": {
+			exists(clause.Hole{Term: x}, clause.Text(` == len("?k") + `), clause.Hole{Term: clause.Bound{Index: 0}}),
+			`csdfbuiltin.Exists("Nat", ?k2, $x' == len("?k") + ?k2)`,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := rendering.WriteClause(gomarkers.Glue{}, tt.f, core.RolePost)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			text, err := clause.Print(got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if text != tt.want {
+				t.Errorf("want %s, got %s", tt.want, text)
+			}
+		})
+	}
+}
+
 // forgetfulGlue is the Go glue, but lifts every atom after its first as
 // an atom of its language, binding nothing: a glue that binds otherwise
 // once only the bound holes are cut.

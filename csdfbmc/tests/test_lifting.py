@@ -217,6 +217,32 @@ class MarkedTest(unittest.TestCase):
                 self.assertTrue(all(c["kind"] == "atom" for clause in clauses(got) for c in clause))
                 self.assertEqual(fixture.load(d), fixture.load(lifted(got, self.client)))
 
+    def test_marked_writes_a_binder_as_a_bound_hole_fresh_against_the_words_of_its_clause(self):
+        tests = {
+            "a binder named by the rule of the tools (representative value)": (
+                exists("N", atom("$n' == ${}", bound(0))), 'csdfbuiltin.exists("N", ?csdf_bound, $n\' == ?csdf_bound)'),
+            "a binder whose name the text writes, renamed": (
+                exists("N", atom("$n' == len(\"?csdf_bound\") + ${}", bound(0))),
+                'csdfbuiltin.exists("N", ?csdf_bound2, $n\' == len("?csdf_bound") + ?csdf_bound2)'),
+        }
+        for name, (conjunct, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                got = marked(with_init(BUILTINS, conjunct), self.client)
+
+                # Assert
+                self.assertEqual(want,
+                                 _spelled(got["init_post"][0]))
+
+
+def _spelled(a: dict) -> str:
+    """The atom a as written, each hole $name or ?name of its argument."""
+    out = a["text"][0]
+    for h, t in zip(a["holes"], a["text"][1:]):
+        arg = a["args"][h]
+        out += ("" if arg["name"].startswith("?") else "$") + arg["name"] + ("'" if arg.get("primed") else "") + t
+    return out
+
 
 class RoundTripTest(unittest.TestCase):
     def test_a_marker_spelled_otherwise_than_the_glue_renders_it_is_read_alike(self):
