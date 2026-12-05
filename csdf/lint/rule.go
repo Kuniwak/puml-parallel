@@ -112,7 +112,7 @@ func HasError(findings []Finding) bool {
 // disabled reports whether a CSDF-LINT-DISABLE line of the input disables
 // the rule of f on the edge f is about.
 func (in *Input) disabled(f Finding) bool {
-	return slices.ContainsFunc(in.Disables, func(d Disable) bool {
+	return slices.ContainsFunc(in.disables, func(d Disable) bool {
 		return d.Rule == f.RuleID && d.EdgeLine != 0 && d.EdgeLine == f.EdgeLine
 	})
 }
@@ -121,7 +121,7 @@ func (in *Input) disabled(f Finding) bool {
 // whose rule is one of rules and is none of the findings on its edge.
 func (in *Input) unusedDisables(rules []Rule, findings []Finding) []Finding {
 	var out []Finding
-	for _, d := range in.Disables {
+	for _, d := range in.disables {
 		ran := slices.ContainsFunc(rules, func(r Rule) bool { return r.ID() == d.Rule })
 		fired := slices.ContainsFunc(findings, func(f Finding) bool { return f.RuleID == d.Rule && f.EdgeLine == d.EdgeLine })
 		if !ran || fired {
@@ -139,7 +139,7 @@ func (in *Input) unusedDisables(rules []Rule, findings []Finding) []Finding {
 // names a rule csdflint does not have or unused-lint-disable, gives no reason, or is not followed
 // by an edge, naming the file and the line.
 func checkDisables(in *Input) error {
-	for _, d := range in.Disables {
+	for _, d := range in.disables {
 		switch {
 		case d.Rule == UnusedLintDisableID:
 			return fmt.Errorf("%s:%d: CSDF-LINT-DISABLE cannot disable %s", in.File, d.Line, d.Rule)

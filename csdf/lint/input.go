@@ -14,13 +14,14 @@ import (
 //
 // Diagram is nil exactly when ParseErr is not: a rule that reads transitions
 // has nothing to say about a file that does not read, and says so by
-// returning nothing. Disables are the file's CSDF-LINT-DISABLE lines, in
-// source order.
+// returning nothing. disables are the file's CSDF-LINT-DISABLE lines, in
+// source order, set only by NewInput once it has checked them, so an Input
+// built by hand disables nothing.
 type Input struct {
 	File     string
 	Diagram  *core.Diagram
 	ParseErr error
-	Disables []Disable
+	disables []Disable
 }
 
 // Disable is a CSDF-LINT-DISABLE line bound to the edge it disables a
@@ -40,7 +41,7 @@ func NewInput(file string, content []byte, lift coreio.Lift) (*Input, error) {
 	if err != nil {
 		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInput: %w", err)}, nil
 	}
-	in := &Input{File: file, Diagram: d, Disables: csdf.LintDisables(tree)}
+	in := &Input{File: file, Diagram: d, disables: csdf.LintDisables(tree)}
 	if err := checkDisables(in); err != nil {
 		return nil, err
 	}

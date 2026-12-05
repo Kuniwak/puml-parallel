@@ -24,9 +24,8 @@ func TestRunSkipsADisabledRuleOnItsEdge(t *testing.T) {
 }
 
 func TestRunKeepsADisabledRuleOnAnotherEdge(t *testing.T) {
-	// Setup
-	in := mustInput(t, "a.puml", []byte(tauLoop), coreio.NoLift)
-	in.Disables[0].EdgeLine = 3
+	// Setup: the directive is on the edge of line 5; the tau loop is line 6.
+	in := mustInput(t, "a.puml", []byte("@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\ns0 --> s1 : a\ns0 --> s0 : tau\n@enduml\n"), coreio.NoLift)
 
 	// Execute
 	findings := lint.Run([]lint.Rule{lint.SelfTransitionDivergenceRule{}}, in)
@@ -38,8 +37,23 @@ func TestRunKeepsADisabledRuleOnAnotherEdge(t *testing.T) {
 			lines = append(lines, f.StartLine)
 		}
 	}
-	if diff := cmp.Diff([]int{5}, lines); diff != "" {
+	if diff := cmp.Diff([]int{7}, lines); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestAnInputBuiltWithoutNewInputDisablesNothing(t *testing.T) {
+	// Setup: an Input holds CSDF-LINT-DISABLE lines only as NewInput read
+	// and checked them, so one built by hand has none.
+	read := mustInput(t, "a.puml", []byte(tauLoop), coreio.NoLift)
+	in := &lint.Input{File: read.File, Diagram: read.Diagram}
+
+	// Execute
+	findings := lint.Run([]lint.Rule{lint.SelfTransitionDivergenceRule{}}, in)
+
+	// Assert
+	if len(findings) != 1 || findings[0].RuleID != "self-transition-divergence" {
+		t.Errorf("want the divergence reported, got %+v", findings)
 	}
 }
 
