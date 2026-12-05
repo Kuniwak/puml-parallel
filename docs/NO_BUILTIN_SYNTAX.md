@@ -725,10 +725,10 @@ of its holes, and the tools say so wherever a post is read or shown:
 - csdfdecorate, csdfrepl and csdfreplweb show, per edge, the variables a
   post keeps implicitly, as "維持（暗黙）" / "kept (implicit)";
 - csdflint's rule `implicit-keep` warns (`WARN`), per edge, of every
-  variable the post keeps implicitly; an author who has read the diagram
+  variable the post keeps implicitly; an author who has read an edge
   under the implicit frame silences it with `' CSDF-LINT-DISABLE
-  implicit-keep` (Lint suppression, below), which also records that
-  review;
+  implicit-keep REASON` on the line before the edge (Lint suppression,
+  below), which also records that review;
 - docs/SYNTAX.md, the README and the release notes state the rule where a
   post is defined.
 
@@ -865,8 +865,8 @@ release" in these documents is step 5:
    mode; every tool that reads clause structure (Tools) requires a glue
    and refuses with exit 2 without one; a post keeps every variable it
    does not hold (Posts), and csdflint's `implicit-keep` warns of each one
-   so kept, until the diagram disables the rule by `' CSDF-LINT-DISABLE
-   implicit-keep`.
+   so kept, unless the line before the edge disables the rule by
+   `' CSDF-LINT-DISABLE implicit-keep REASON`.
 
 A change of a glue's marker spellings raises its marker version. A CSDF
 recording an older version is refused, as any mismatch is, and is
