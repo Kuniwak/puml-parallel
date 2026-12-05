@@ -316,8 +316,9 @@ def checks_through(data, client) -> Checks:
         return Checks(types=t.types, symmetric=t.symmetric, ghosts=t.ghosts, invariants=t.invariants, environment=t.environment,
                       code=NO_CODE)
     answer = client.checks(data)
-    ghosts = {g.get("name"): g.get("updates", {}) for g in answer["ghosts"] if isinstance(g, dict)}
-    invariants = {i.get("name"): i for i in answer["invariants"] if isinstance(i, dict)}
+    # Client.checks has refused an answer of another shape.
+    ghosts = {g["name"]: g["updates"] for g in answer["ghosts"]}
+    invariants = {i["name"]: i for i in answer["invariants"]}
 
     def code(function: str, where: Where):
         kind, name = where[0], where[1]

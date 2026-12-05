@@ -745,9 +745,10 @@ class Client:
         if "checks" not in self.supports:
             raise EvaluatorError(f"the {self.language} glue does not answer checks, which the code of the checks data needs")
         answer = self._request(request)
-        if not (isinstance(answer.get("ghosts"), list) and isinstance(answer.get("invariants"), list)
-                and isinstance(answer.get("environment"), dict)):
-            raise self._malformed(request, answer, "checks answers ghosts, invariants and environment")
+        if not _checks_answer(answer):
+            raise self._malformed(request, answer, "checks answers ghosts, each {\"name\": NAME, \"updates\": {EVENT: READS}}, invariants, "
+                                  "each {\"name\": NAME, \"reads\": READS}, and environment, {FUNCTION: \"function\"}, "
+                                  "READS a list of names or null")
         return answer
 
     def _checks_results(self, request: dict, n: int) -> list:
@@ -822,6 +823,22 @@ class Client:
 
     def __exit__(self, *exc) -> None:
         self.close()
+
+
+def _reads(reads) -> bool:
+    return reads is None or isinstance(reads, list) and all(isinstance(n, str) for n in reads)
+
+
+def _checks_answer(answer: dict) -> bool:
+    """Whether answer is of the shape of an answer to checks carrying the
+    checks data."""
+    ghosts, invariants, environment = answer.get("ghosts"), answer.get("invariants"), answer.get("environment")
+    return (isinstance(ghosts, list) and isinstance(invariants, list) and isinstance(environment, dict)
+            and all(isinstance(g, dict) and g.keys() == {"name", "updates"} and isinstance(g["name"], str)
+                    and isinstance(g["updates"], dict) and all(_reads(r) for r in g["updates"].values()) for g in ghosts)
+            and all(isinstance(i, dict) and i.keys() == {"name", "reads"} and isinstance(i["name"], str) and _reads(i["reads"])
+                    for i in invariants)
+            and all(v == "function" for v in environment.values()))
 
 
 def _rendering(hello: dict) -> tuple[frozenset[str], str | None, tuple[str, ...]]:
