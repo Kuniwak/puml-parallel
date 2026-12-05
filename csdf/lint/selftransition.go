@@ -51,6 +51,7 @@ func (r SelfTransitionPostBreaksGuardRule) Check(in *Input) []Finding {
 				File:      in.File,
 				StartLine: edge.Line,
 				EndLine:   edge.Line,
+				EdgeLine:  edge.Line,
 				RuleID:    r.ID(),
 				Severity:  SeverityError,
 				Message: fmt.Sprintf(
@@ -64,6 +65,7 @@ func (r SelfTransitionPostBreaksGuardRule) Check(in *Input) []Finding {
 			File:      in.File,
 			StartLine: edge.Line,
 			EndLine:   edge.Line,
+			EdgeLine:  edge.Line,
 			RuleID:    r.ID(),
 			Severity:  SeverityHint,
 			Message: fmt.Sprintf(

@@ -49,7 +49,7 @@ func (r AtomNotInLanguageRule) Check(in *Input) []Finding {
 	answers := map[string]string{}
 	failed := false
 	var findings []Finding
-	check := func(f clause.And, role Role, line int) {
+	check := func(f clause.And, role Role, line, edgeLine int) {
 		clause.EachAtom(f, func(a clause.Atom) {
 			if failed {
 				return
@@ -61,19 +61,19 @@ func (r AtomNotInLanguageRule) Check(in *Input) []Finding {
 				return
 			}
 			if why != "" {
-				findings = append(findings, Finding{File: in.File, StartLine: line, EndLine: line, RuleID: r.ID(), Severity: SeverityError,
+				findings = append(findings, Finding{File: in.File, StartLine: line, EndLine: line, EdgeLine: edgeLine, RuleID: r.ID(), Severity: SeverityError,
 					Message: fmt.Sprintf("The %s atom `%s` is not one the glue reads: %s. Write it in the glue's language, or fix the glue's arguments if it reads a name they should define.", role, printedAtom(a), why)})
 			}
 		})
 	}
-	check(d.InitPost, RolePost, d.InitLine)
+	check(d.InitPost, RolePost, d.InitLine, 0)
 	for _, e := range d.Edges {
-		check(e.Guard, RoleGuard, e.Line)
-		check(e.Post, RolePost, e.Line)
+		check(e.Guard, RoleGuard, e.Line, e.Line)
+		check(e.Post, RolePost, e.Line, e.Line)
 	}
 	for _, e := range d.Ends {
 		// An end edge keeps no line.
-		check(e.Guard, RoleGuard, 0)
+		check(e.Guard, RoleGuard, 0, 0)
 	}
 	return findings
 }

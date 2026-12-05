@@ -112,7 +112,7 @@ func HasError(findings []Finding) bool {
 // the rule of f on the edge f is about.
 func (in *Input) disabled(f Finding) bool {
 	return slices.ContainsFunc(in.Disables, func(d Disable) bool {
-		return d.Rule == f.RuleID && d.EdgeLine != 0 && d.EdgeLine == f.StartLine
+		return d.Rule == f.RuleID && d.EdgeLine != 0 && d.EdgeLine == f.EdgeLine
 	})
 }
 
@@ -122,7 +122,7 @@ func (in *Input) unusedDisables(rules []Rule, findings []Finding) []Finding {
 	var out []Finding
 	for _, d := range in.Disables {
 		ran := slices.ContainsFunc(rules, func(r Rule) bool { return r.ID() == d.Rule })
-		fired := slices.ContainsFunc(findings, func(f Finding) bool { return f.RuleID == d.Rule && f.StartLine == d.EdgeLine })
+		fired := slices.ContainsFunc(findings, func(f Finding) bool { return f.RuleID == d.Rule && f.EdgeLine == d.EdgeLine })
 		if !ran || fired {
 			continue
 		}
