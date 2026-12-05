@@ -111,7 +111,7 @@ func TestNewMainFuncParsesEveryExample(t *testing.T) {
 		"../../../examples/promote/RECEIPTS.puml",
 		"../../../examples/promote/MODES.puml",
 		"../../../examples/promote/local/CYCLE.puml",
-		"../../../examples/valid/skip.puml",
+		"../../../csdf/testdata/valid/skip.puml",
 	} {
 		t.Run(path, func(t *testing.T) {
 			// Setup

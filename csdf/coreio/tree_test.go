@@ -90,7 +90,7 @@ func TestComposeTreeNamesTheLeafItCannotLoad(t *testing.T) {
 
 func TestFileLoaderResolvesARelativePathAgainstItsBase(t *testing.T) {
 	// Setup: out.puml is in the base, and not in the directory of the test.
-	const base = "../../examples/valid"
+	const base = "testdata"
 	abs, err := filepath.Abs(filepath.Join(base, "out.puml"))
 	if err != nil {
 		t.Fatal(err)

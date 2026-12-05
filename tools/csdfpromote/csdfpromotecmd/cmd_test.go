@@ -113,7 +113,7 @@ func TestNewMainFunc(t *testing.T) {
 		},
 		"-format json prints a diagram with no directive as it is, its end edge included": {
 			args:       []string{"-format", "json"},
-			file:       "../../../examples/valid/skip.puml",
+			file:       "../../../csdf/testdata/valid/skip.puml",
 			wantStdout: []string{`"version":3`, `"ends":[{"src":"s0","guard":[]}]`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in a CSDF recording its post mode": {
@@ -145,7 +145,7 @@ func TestNewMainFunc(t *testing.T) {
 			wantStderr:      "start?k?j?job: the input function Jobs gives the field job of the channel start, which another process sends",
 		},
 		"a diagram with no directive is printed as it is": {
-			file:       "../../../examples/valid/skip.puml",
+			file:       "../../../csdf/testdata/valid/skip.puml",
 			wantStdout: []string{"s0 --> [*]"},
 		},
 		"an unknown -format is refused": {

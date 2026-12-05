@@ -68,14 +68,14 @@ func TestNewParseOptionsFuncDerivesBaseDirFromTheTreeFile(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	opts, err := parseOptions([]string{"../../../examples/valid/in_out_tree.json"}, spy.New())
+	opts, err := parseOptions([]string{"../../../csdf/coreio/testdata/in_out_tree.json"}, spy.New())
 	if err != nil {
 		t.Log(spy.Stderr.String())
 		t.Fatalf("want nil, got %#v", err)
 	}
 
 	// Assert
-	if want := "../../../examples/valid"; opts.BaseDir != want {
+	if want := "../../../csdf/coreio/testdata"; opts.BaseDir != want {
 		t.Errorf("want %q, got %q", want, opts.BaseDir)
 	}
 }

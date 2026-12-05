@@ -8,17 +8,20 @@ import (
 	"testing"
 )
 
+// TestParseValidExamples parses the diagrams of the tests and the examples
+// for people alike.
 func TestParseValidExamples(t *testing.T) {
-	examplesDir := "../examples/valid"
+	for _, examplesDir := range []string{"testdata/valid", "../examples/valid"} {
+		files, err := os.ReadDir(examplesDir)
+		if err != nil {
+			t.Fatalf("Failed to read examples directory: %v", err)
+		}
 
-	files, err := os.ReadDir(examplesDir)
-	if err != nil {
-		t.Fatalf("Failed to read examples directory: %v", err)
-	}
-
-	for _, file := range files {
-		if filepath.Ext(file.Name()) == ".puml" {
-			t.Run(file.Name(), func(t *testing.T) {
+		for _, file := range files {
+			if filepath.Ext(file.Name()) != ".puml" {
+				continue
+			}
+			t.Run(filepath.Join(examplesDir, file.Name()), func(t *testing.T) {
 				filePath := filepath.Join(examplesDir, file.Name())
 				content, err := os.ReadFile(filePath)
 				if err != nil {
@@ -53,7 +56,7 @@ func TestParseValidExamples(t *testing.T) {
 }
 
 func TestParseInvalidExamples(t *testing.T) {
-	examplesDir := "../examples/invalid"
+	examplesDir := "../puml/state/testdata/invalid"
 
 	files, err := os.ReadDir(examplesDir)
 	if err != nil {

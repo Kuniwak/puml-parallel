@@ -18,7 +18,7 @@ func TestNewMainFuncHide(t *testing.T) {
 	}{
 		{
 			name: "an event without fields becomes tau",
-			args: []string{"-evaluator-go", "-channels", "sync", "../../../examples/valid/in.puml"},
+			args: []string{"-evaluator-go", "-channels", "sync", "../../../csdf/coreio/testdata/in.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 1
 state "s0" as s0

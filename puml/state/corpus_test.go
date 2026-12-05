@@ -13,7 +13,7 @@ func TestParseReadsEveryDiagramOfTheRepository(t *testing.T) {
 	var paths []string
 	for _, root := range []string{"../../examples", "../../docs/tutorial"} {
 		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-			// PlantUML refuses the diagrams of examples/invalid but two, and
+			// PlantUML refuses the diagrams of puml/state/testdata/invalid but two, and
 			// TestParseRefusesWhatPlantUMLRefuses tells which.
 			if err == nil && d.IsDir() && filepath.Base(path) == "invalid" {
 				return filepath.SkipDir
@@ -43,11 +43,11 @@ func TestParseReadsEveryDiagramOfTheRepository(t *testing.T) {
 	}
 }
 
-// TestParseRefusesWhatPlantUMLRefuses reads examples/invalid, refusing
+// TestParseRefusesWhatPlantUMLRefuses reads puml/state/testdata/invalid, refusing
 // what plantuml -checkonly refuses and reading what it reads.
 func TestParseRefusesWhatPlantUMLRefuses(t *testing.T) {
 	read := map[string]bool{"event_trailing_comma.puml": true, "event_unclosed_parenthesis.puml": true}
-	paths, err := filepath.Glob("../../examples/invalid/*.puml")
+	paths, err := filepath.Glob("testdata/invalid/*.puml")
 	if err != nil || len(paths) == 0 {
 		t.Fatalf("no diagrams: %v", err)
 	}

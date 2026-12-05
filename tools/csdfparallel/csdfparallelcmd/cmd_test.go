@@ -29,7 +29,7 @@ func TestNewMainFuncCompose(t *testing.T) {
 	}{
 		{
 			name: "two diagrams synchronised on a channel",
-			args: []string{"-evaluator-go", "-sync", "sync", "../../../examples/valid/in.puml", "../../../examples/valid/out.puml"},
+			args: []string{"-evaluator-go", "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 1
 state "(s0, s0)" as s0_s0
@@ -130,10 +130,10 @@ func TestNewMainFuncTitlesTheDiagramWithItsCommandLine(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	want := "@startuml auto-generated-by: csdfparallel -evaluator-go -sync sync ../../../examples/valid/in.puml ../../../examples/valid/out.puml\n"
+	want := "@startuml auto-generated-by: csdfparallel -evaluator-go -sync sync ../../../csdf/coreio/testdata/in.puml ../../../csdf/coreio/testdata/out.puml\n"
 
 	// Execute
-	cmdFunc([]string{"-evaluator-go", "-sync", "sync", "../../../examples/valid/in.puml", "../../../examples/valid/out.puml"}, spy.New())
+	cmdFunc([]string{"-evaluator-go", "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"}, spy.New())
 
 	// Assert
 	if !strings.HasPrefix(spy.Stdout.String(), want) {

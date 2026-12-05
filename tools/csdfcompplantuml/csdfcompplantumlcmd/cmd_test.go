@@ -30,10 +30,10 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 		Stdin string
 	}{
 		"a tree file (paths resolved against the directory of the tree file)": {
-			Args: []string{"-evaluator-go", "../../../examples/valid/in_out_tree.json"},
+			Args: []string{"-evaluator-go", "../../../csdf/coreio/testdata/in_out_tree.json"},
 		},
 		"a tree on standard input (paths resolved against -base)": {
-			Args: []string{"-evaluator-go", "-base", "../../../examples/valid", "-"},
+			Args: []string{"-evaluator-go", "-base", "../../../csdf/coreio/testdata", "-"},
 			Stdin: `{
 				"op": "HIDE",
 				"proc": {
@@ -115,7 +115,7 @@ func TestNewMainFuncRefusesToComposeWithoutAGlue(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	exitStatus := cmdFunc([]string{"../../../examples/valid/in_out_tree.json"}, spy.New())
+	exitStatus := cmdFunc([]string{"../../../csdf/coreio/testdata/in_out_tree.json"}, spy.New())
 
 	// Assert
 	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "rendering") {
@@ -140,5 +140,24 @@ func TestNewMainFuncWritesTheConstructsOfTheCompositionAsMarkers(t *testing.T) {
 		if !strings.Contains(spy.Stdout.String(), want) {
 			t.Errorf("want %q in\n%s", want, spy.Stdout.String())
 		}
+	}
+}
+
+// TestNewMainFuncComposesTheTreeOfTheExamples composes the composition tree
+// the README shows, so that the example stays one the tool reads.
+func TestNewMainFuncComposesTheTreeOfTheExamples(t *testing.T) {
+	// Arrange
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	// Act
+	exitStatus := cmdFunc([]string{"-evaluator-module", "csdfbmc.nl_glue en", "../../../examples/compose/user_vending_machine_tree.json"}, spy.New())
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("exit status = %d, want 0; stderr:\n%s", exitStatus, spy.Stderr.String())
+	}
+	if want := `state "(userChoosing, vmWaitingChoosing)"`; !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("stdout lacks %s:\n%s", want, spy.Stdout.String())
 	}
 }
