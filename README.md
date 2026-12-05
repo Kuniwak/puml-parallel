@@ -1151,7 +1151,9 @@ see [Boundaries](docs/GLUE_COMMANDS.md#boundaries)), `universe` also lists
 `guard`: each leaf of the truth structure of each conjunct of each guard,
 true and false, as `edge / conjunct <i> / <path> : true|false`, `path` the
 steps `or.<i>`, `and.<i>` and `not` to the leaf (`leaf` for a conjunct of
-one condition). A leaf is covered true (false) when it is true (false) and
+one condition); a conjunct the glue does not read is one leaf, and so is
+one that is not an atom, not asked of the glue and warned of on stderr. A
+leaf is covered true (false) when it is true (false) and
 determines the guard (masking MC/DC). A glue without `boundaries` is
 refused with exit status 2. `traces` does not judge these items yet.
 

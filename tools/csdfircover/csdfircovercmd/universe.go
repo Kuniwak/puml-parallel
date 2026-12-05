@@ -53,7 +53,9 @@ it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
              <path> : true|false", edge as the edge criterion names it, i
              counting from 0, and path the steps "or.<i>", "and.<i>" and
              "not" to the leaf joined by "/", "leaf" for a conjunct of one
-             condition; a conjunct the glue does not read is one leaf. A
+             condition; a conjunct the glue does not read is one leaf, and
+             so is one that is not an atom, such as an ∃, not asked of
+             the glue and warned of on standard error. A
              leaf is covered true (false) when it is true (false) and
              determines the guard (masking MC/DC); csdfircover traces does
              not judge these items yet
@@ -160,9 +162,12 @@ func guardTrees(g csdfbmc.RenderingGlue, d *core.Diagram, inout *cli.ProcInout) 
 		return nil, &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}
 	}
 	defer c.Close()
-	guards, err := guardtrees.Trees(c, d)
+	guards, warnings, err := guardtrees.Trees(c, d)
 	if err != nil {
 		return nil, &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}
+	}
+	for _, w := range warnings {
+		fmt.Fprintf(inout.Stderr, "warning: %s\n", w)
 	}
 	return guards, nil
 }

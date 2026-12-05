@@ -126,6 +126,10 @@ func uniqueKeys(keys []cover.Key) []cover.Key {
 	return out
 }
 
+// EdgeKey is the item of the i-th edge of the diagram: that of the first
+// edge identical to it (sameEdge).
+func (it *Items) EdgeKey(i int) cover.Key { return it.edges[i] }
+
 // Same are the names, as edgeKey names each, of every group of more than
 // one identical edge (sameEdge), which are one item named by the first.
 func (it *Items) Same() [][]string { return it.same }
