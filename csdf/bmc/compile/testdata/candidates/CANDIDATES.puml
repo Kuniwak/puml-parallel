@@ -1,5 +1,5 @@
 @startuml CANDIDATES
-' examples/bmc/candidates/CANDIDATES.puml in the Go glue: the global input
+' csdf/bmc/explore/testdata/candidates/CANDIDATES.puml in the Go glue: the global input
 ' function Pairs of defs gives the candidates of b and i from the maps.
 ' CSDF-INPUTS put = Pairs; 1, 2
 state "running" as running {

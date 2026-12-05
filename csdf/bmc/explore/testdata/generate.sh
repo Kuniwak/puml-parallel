@@ -1,7 +1,8 @@
 #!/bin/sh
-# Writes the diagram JSON of each example of examples/bmc the tests walk, as
+# Writes the diagram JSON of each diagram the tests walk, named by its path
+# from the root of the repository, as
 # csdfpromote -evaluator-module csdfbmc.python_glue -format json prints it,
-# in the example's directory, with
+# in the diagram's directory, with
 # its markers lifted as csdfirbmc reads them (csdfbmc.lifting), so recording
 # no language. Run from
 # csdf/bmc/explore (go generate does).
@@ -22,9 +23,29 @@ json.dump(doc, sys.stdout, ensure_ascii=False, separators=(",", ":"))
 print()
 client.close()
 '
-for path in printer_formal printer_retry_formal client_server_formal vending_machine_formal vending_stock_formal vending_stock_ja_formal \
-	user_formal user_vending_machine_formal attempts/ATTEMPTS promote/MEMBERS promote/MODES promote/RECEIPTS ../../csdf/bmc/explore/testdata/fields/FIELDS ../../csdf/bmc/explore/testdata/waits/WAITS ../../csdf/bmc/explore/testdata/tickets/TICKETS ../../csdf/bmc/explore/testdata/bound/BOUND ../../csdf/bmc/explore/testdata/lanes/LANES ../../csdf/bmc/explore/testdata/prios/PRIOS inputs/INPUTS candidates/CANDIDATES ../promote/OPENCLOSE; do
+for path in \
+	examples/bmc/printer_formal \
+	examples/bmc/printer_retry_formal \
+	csdf/bmc/explore/testdata/client_server_formal \
+	csdf/bmc/explore/testdata/vending_machine_formal \
+	examples/bmc/vending_stock_formal \
+	examples/bmc/vending_stock_ja_formal \
+	csdf/bmc/explore/testdata/user_formal \
+	csdf/bmc/explore/testdata/user_vending_machine_formal \
+	examples/bmc/attempts/ATTEMPTS \
+	csdf/bmc/explore/testdata/promote/MEMBERS \
+	csdf/bmc/explore/testdata/promote/MODES \
+	examples/bmc/promote/RECEIPTS \
+	csdf/bmc/explore/testdata/fields/FIELDS \
+	csdf/bmc/explore/testdata/waits/WAITS \
+	csdf/bmc/explore/testdata/tickets/TICKETS \
+	csdf/bmc/explore/testdata/bound/BOUND \
+	csdf/bmc/explore/testdata/lanes/LANES \
+	csdf/bmc/explore/testdata/prios/PRIOS \
+	csdf/bmc/explore/testdata/inputs/INPUTS \
+	csdf/bmc/explore/testdata/candidates/CANDIDATES \
+	examples/promote/OPENCLOSE; do
 	name=$(basename "$path")
-	(cd "$root/examples/bmc/$(dirname "$path")" && PYTHONPATH="$root" "$bin/csdfpromote" -evaluator-module csdfbmc.python_glue -format json "$name.puml" 2>/dev/null) |
+	(cd "$root/$(dirname "$path")" && PYTHONPATH="$root" "$bin/csdfpromote" -evaluator-module csdfbmc.python_glue -format json "$name.puml" 2>/dev/null) |
 		PYTHONPATH="$root" python3 -c "$lift" > "testdata/$name.json"
 done

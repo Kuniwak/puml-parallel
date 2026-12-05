@@ -1,4 +1,4 @@
-"""The definitions of examples/bmc/candidates/CANDIDATES.puml, given to the
+"""The definitions of csdf/bmc/explore/testdata/candidates/CANDIDATES.puml, given to the
 reference glue as DEFS: its input function Pairs."""
 
 

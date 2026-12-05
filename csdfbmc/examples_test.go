@@ -31,8 +31,8 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 		"printer_retry":    {json: "../examples/bmc/printer_retry_formal.json", puml: "../examples/bmc/printer_retry_formal.puml", glue: python},
 		"attempts":         {json: "../examples/bmc/attempts/attempts.json", puml: "../examples/bmc/attempts/ATTEMPTS.puml", glue: python},
 		"printer_retry_go": {json: "../examples/bmc/printer_retry_go/printer_retry_go.json", puml: "../examples/bmc/printer_retry_go/printer_retry_go.puml", glue: golang},
-		"inputs":           {json: "../examples/bmc/inputs/inputs.json", puml: "../examples/bmc/inputs/INPUTS.puml", glue: python},
-		"candidates":       {json: "../examples/bmc/candidates/candidates.json", puml: "../examples/bmc/candidates/CANDIDATES.puml", glue: python},
+		"inputs":           {json: "../csdf/bmc/explore/testdata/inputs/inputs.json", puml: "../csdf/bmc/explore/testdata/inputs/INPUTS.puml", glue: python},
+		"candidates":       {json: "../csdf/bmc/explore/testdata/candidates/candidates.json", puml: "../csdf/bmc/explore/testdata/candidates/CANDIDATES.puml", glue: python},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -75,8 +75,8 @@ func TestAPromotedInputFunctionIsReadBackFromThePlantUMLCsdfpromotePrints(t *tes
 	// Setup
 	promote := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())
 	python := []string{"-evaluator-module", "csdfbmc.python_glue"}
-	printed := pipe(t, promote, append(python, "../examples/bmc/inputs/INPUTS.puml"), "")
-	recorded, err := os.ReadFile("../examples/bmc/inputs/inputs.json")
+	printed := pipe(t, promote, append(python, "../csdf/bmc/explore/testdata/inputs/INPUTS.puml"), "")
+	recorded, err := os.ReadFile("../csdf/bmc/explore/testdata/inputs/inputs.json")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -27,11 +27,11 @@ func promoted(path string) func(*testing.T, []string) string {
 const vendingSync = "insert;showAvailable;showPurchasable;choose;drop"
 
 // composed is the parallel composition of the user and the vending machine,
-// as examples/bmc/user_vending_machine_formal.puml records it, with the
+// as csdf/bmc/explore/testdata/user_vending_machine_formal.puml records it, with the
 // channels hidden hidden after it, if any.
 func composed(hidden string) func(*testing.T, []string) string {
 	return func(t *testing.T, glue []string) string {
-		args := append(append([]string{}, glue...), "-sync", vendingSync, root+"/examples/bmc/user_formal.puml", root+"/examples/bmc/vending_machine_formal.puml")
+		args := append(append([]string{}, glue...), "-sync", vendingSync, root+"/csdf/bmc/explore/testdata/user_formal.puml", root+"/csdf/bmc/explore/testdata/vending_machine_formal.puml")
 		puml := pipetest.Pipe(t, pipetest.Parallel, args, "")
 		if hidden != "" {
 			puml = pipetest.Pipe(t, pipetest.Hide, append(append([]string{}, glue...), "-channels", hidden, "-"), puml)
@@ -44,8 +44,8 @@ var compositions = map[string]composition{
 	"user_vending_machine":        {json: composed(""), ex: examples["user_vending_machine"]},
 	"user_vending_machine hidden": {json: composed("choose"), ex: examples["user_vending_machine"]},
 	"attempts":                    {json: promoted(root + "/examples/bmc/attempts/ATTEMPTS.puml"), ex: examples["attempts"]},
-	"members":                     {json: promoted(root + "/examples/bmc/promote/MEMBERS.puml"), ex: examples["members"]},
-	"modes":                       {json: promoted(root + "/examples/bmc/promote/MODES.puml"), ex: examples["modes"]},
+	"members":                     {json: promoted(root + "/csdf/bmc/explore/testdata/promote/MEMBERS.puml"), ex: examples["members"]},
+	"modes":                       {json: promoted(root + "/csdf/bmc/explore/testdata/promote/MODES.puml"), ex: examples["modes"]},
 	"receipts":                    {json: promoted(root + "/examples/bmc/promote/RECEIPTS.puml"), ex: examples["receipts"]},
 }
 

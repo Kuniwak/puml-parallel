@@ -1,4 +1,4 @@
-"""The domains of examples/bmc/client_server_formal.puml, a client that
+"""The domains of csdf/bmc/explore/testdata/client_server_formal.puml, a client that
 initializes one MCP server and calls its tools, and the constants its
 Python labels name."""
 from itertools import combinations

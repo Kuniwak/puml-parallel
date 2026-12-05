@@ -21,7 +21,7 @@ import (
 func diagramsWithBuiltins(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, pattern := range []string{"../explore/testdata/*.json", "../../../examples/bmc/*.json", "../../../examples/bmc/*/*.json", "../compile/testdata/*/diagram.json"} {
+	for _, pattern := range []string{"../explore/testdata/*.json", "../explore/testdata/*/*.json", "../../../examples/bmc/*.json", "../../../examples/bmc/*/*.json", "../compile/testdata/*/diagram.json"} {
 		paths, err := filepath.Glob(pattern)
 		if err != nil {
 			t.Fatal(err)

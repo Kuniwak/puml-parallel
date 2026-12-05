@@ -11,7 +11,7 @@ import (
 // whose diagrams are valid: the tests that read every diagram walk them. A
 // directory named invalid under one holds diagrams PlantUML refuses and is
 // skipped.
-var CorpusRoots = []string{"examples", "docs/tutorial", "csdf/testdata/promote"}
+var CorpusRoots = []string{"examples", "docs/tutorial", "csdf/testdata/promote", "csdf/bmc/explore/testdata"}
 
 // CorpusDiagrams is every .puml file under the roots of the repository at
 // repo, in the order the roots are listed and walked. A root that yields no

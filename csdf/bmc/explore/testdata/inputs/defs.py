@@ -1,4 +1,4 @@
-"""The definitions of examples/bmc/inputs/INPUTS.puml, given to the reference
+"""The definitions of csdf/bmc/explore/testdata/inputs/INPUTS.puml, given to the reference
 glue as DEFS: its input function Jobs."""
 
 

@@ -18,16 +18,16 @@ EXAMPLES = {
                       ("--avoid", "完了", "--within", "printing")),
     "attempts": (f"{TESTDATA}/ATTEMPTS.json", "examples/bmc/attempts/checks.py", "examples/bmc/attempts/checks.json",
                  "examples/bmc/attempts/defs.py", REDUCED),
-    "members": (f"{TESTDATA}/MEMBERS.json", "examples/bmc/promote/members_checks.py", "examples/bmc/promote/members_checks.json",
+    "members": (f"{TESTDATA}/MEMBERS.json", "csdf/bmc/explore/testdata/promote/members_checks.py", "csdf/bmc/explore/testdata/promote/members_checks.json",
                 None, REDUCED),
-    "modes": (f"{TESTDATA}/MODES.json", "examples/bmc/promote/modes_checks.py", "examples/bmc/promote/modes_checks.json", None, ()),
+    "modes": (f"{TESTDATA}/MODES.json", "csdf/bmc/explore/testdata/promote/modes_checks.py", "csdf/bmc/explore/testdata/promote/modes_checks.json", None, ()),
     "receipts": (f"{TESTDATA}/RECEIPTS.json", "examples/bmc/promote/receipts_checks.py", "examples/bmc/promote/receipts_checks.json",
                  "examples/bmc/promote/receipts_defs.py", ()),
-    "inputs": (f"{TESTDATA}/INPUTS.json", "examples/bmc/inputs/checks.py", "examples/bmc/inputs/checks.json",
-               "examples/bmc/inputs/defs.py", ()),
+    "inputs": (f"{TESTDATA}/INPUTS.json", "csdf/bmc/explore/testdata/inputs/checks.py", "csdf/bmc/explore/testdata/inputs/checks.json",
+               "csdf/bmc/explore/testdata/inputs/defs.py", ()),
     "openclose": (f"{TESTDATA}/OPENCLOSE.json", "examples/bmc/openclose_checks.py", "examples/bmc/openclose_checks.json", None, REDUCED),
-    "candidates": (f"{TESTDATA}/CANDIDATES.json", "examples/bmc/candidates/checks.py", "examples/bmc/candidates/checks.json",
-                   "examples/bmc/candidates/defs.py", ()),
+    "candidates": (f"{TESTDATA}/CANDIDATES.json", "csdf/bmc/explore/testdata/candidates/checks.py", "csdf/bmc/explore/testdata/candidates/checks.json",
+                   "csdf/bmc/explore/testdata/candidates/defs.py", ()),
 }
 
 MAX_STATES = "400"

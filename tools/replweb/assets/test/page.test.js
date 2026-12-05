@@ -350,7 +350,7 @@ test("a closed group the user opens has its transitions asked of before the othe
   assert.ok(asked.indexOf(index()) <= before + 1, "asked " + asked.join(",") + " of " + index() + ", " + before + " asked before");
 });
 
-const TWIN = ["examples/bmc/vending_machine_formal.puml", "vending_machine.svg", {
+const TWIN = ["csdf/bmc/explore/testdata/vending_machine_formal.puml", "vending_machine.svg", {
   args: ["-evaluator-module", "csdfbmc.python_glue", "-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
 }];
 
