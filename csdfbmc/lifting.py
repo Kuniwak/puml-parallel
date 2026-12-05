@@ -294,24 +294,39 @@ class _Conjuncts:
                 "primed": [self.doc["primed"][i] for i in used], "function": function}
 
 
-def _let_in(x, bound: dict):
-    """x, a conjunct or a part of one, with each free variable bound
-    replaces, by its name and priming, replaced by its term at once; an
+def _let_in(x, bound: dict, depth: int = 0):
+    """x, a conjunct or a part of one under depth binders, with each free
+    variable bound replaces, by its name and priming, replaced by its term
+    at once, the term's bound variables shifted past those binders; an
     atom's arguments read again as one where two became the same."""
     if isinstance(x, list):
-        return [_let_in(e, bound) for e in x]
+        return [_let_in(e, bound, depth) for e in x]
     if not isinstance(x, dict):
         return x
-    if x.get("kind") == "free":
+    kind = x.get("kind")
+    if kind == "free":
         t = bound.get((x["name"], x.get("primed", False)))
-        return copy.deepcopy(t) if t is not None else x
-    if x.get("kind") == "atom":
-        replaced = [_let_in(a, bound) for a in x["args"]]
+        return _shifted(t, depth) if t is not None else x
+    if kind == "exists":
+        return dict(x, body=_let_in(x["body"], bound, depth + 1))
+    if kind == "atom":
+        replaced = [_let_in(a, bound, depth) for a in x["args"]]
         args = [a for k, a in enumerate(replaced) if a not in replaced[:k]]
         holes = [args.index(replaced[h]) for h in x["holes"]]
         return dict(x, holes=holes, args=args, primed=[_is_primed(a) for a in args],
                     function=atom_function(x["text"], holes))
-    return {k: _let_in(v, bound) for k, v in x.items()}
+    return {k: _let_in(v, bound, depth) for k, v in x.items()}
+
+
+def _shifted(t, depth: int):
+    """t with each of its bound variables shifted past depth binders."""
+    if isinstance(t, list):
+        return [_shifted(e, depth) for e in t]
+    if not isinstance(t, dict):
+        return t
+    if t.get("kind") == "bound":
+        return dict(t, index=t["index"] + depth)
+    return {k: _shifted(v, depth) for k, v in t.items()}
 
 
 def literal_json(value):

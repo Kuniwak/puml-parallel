@@ -328,6 +328,50 @@ func TestALetIsReadAsItsBodyWithEachBoundHoleHintedByItsName(t *testing.T) {
 	}
 }
 
+func TestALetUnderOrOverAnExistsCapturesNoVariable(t *testing.T) {
+	tests := map[string]struct {
+		text, want string
+	}{
+		"a let inside an ∃ whose term reads the ∃'s variable (representative value)": {
+			`csdfbuiltin.Exists("Nat", $補充回数, csdfbuiltin.Let($用紙 > 0, $用紙, csdfbuiltin.Index($未回収損紙, $補充回数)))`,
+			"@exists(j : Nat) (${未回収損紙[j]} > 0)",
+		},
+		"a let whose body holds an ∃": {
+			`csdfbuiltin.Let(csdfbuiltin.Exists("Nat", $補充回数, $用紙 > $補充回数), $用紙, csdfbuiltin.Index($未回収損紙, $補充数))`,
+			"@exists(j : Nat) (${未回収損紙[補充数]} > $j)",
+		},
+		"a let whose term reads a variable an ∃ of its body binds, which stays free": {
+			`csdfbuiltin.Let(csdfbuiltin.Exists("Nat", $補充回数, $用紙 > $補充回数), $用紙, csdfbuiltin.Index($未回収損紙, $補充回数))`,
+			"@exists(j : Nat) (${未回収損紙[補充回数]} > $j)",
+		},
+		"a let inside two ∃s whose term reads the outer one's variable": {
+			`csdfbuiltin.Exists("Nat", $補充回数, csdfbuiltin.Exists("Nat", $補充数, csdfbuiltin.Let($用紙 > $補充数, $用紙, csdfbuiltin.Index($未回収損紙, $補充回数))))`,
+			"@exists(i : Nat) (@exists(j : Nat) (${未回収損紙[i]} > $j))",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			data := withAtom(t, tt.text, "go 1")
+
+			// Execute
+			lifted, err := gomarkers.Lifted(data)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := step2test.Clause(tt.want)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := diagramOf(t, lifted).Edges[0].Post.Conjuncts[0]; !clause.AlphaEqual(want.Conjuncts[0], got) {
+				t.Errorf("want %v, got %v", want, got)
+			}
+		})
+	}
+}
+
 func TestADiagramTheGoGlueCannotReadIsRefused(t *testing.T) {
 	tests := map[string]struct {
 		text, language, said string

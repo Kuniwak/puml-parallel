@@ -113,6 +113,44 @@ class LiftedTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(want, got["init_post"])
 
+    def test_a_let_under_or_over_an_exists_captures_no_variable(self):
+        tests = {
+            "a let inside an exists whose term reads its variable": (
+                'csdfbuiltin.exists("N", $k, csdfbuiltin.let($x > 0, $x, csdfbuiltin.index($m, $k)))',
+                [exists("N", atom("${} > 0", fixture.idx("m", bound(0))))]),
+            "a let whose body holds an exists": (
+                'csdfbuiltin.let(csdfbuiltin.exists("N", $j, $x > $j), $x, csdfbuiltin.index($m, $k))',
+                [exists("N", atom("${} > ${}", fixture.idx("m", "k"), bound(0)))]),
+            "a let whose term reads a variable an exists of its body binds, which stays free": (
+                'csdfbuiltin.let(csdfbuiltin.exists("N", $k, $x > $k), $x, csdfbuiltin.index($m, $k))',
+                [exists("N", atom("${} > ${}", fixture.idx("m", "k"), bound(0)))]),
+            "a let inside two exists whose term reads the outer one's variable": (
+                'csdfbuiltin.exists("N", $i, csdfbuiltin.exists("N", $j, csdfbuiltin.let($x > $j, $x, csdfbuiltin.index($m, $i))))',
+                [exists("N", exists("N", atom("${} > ${}", fixture.idx("m", bound(1)), bound(0))))]),
+        }
+        for name, (text, want) in tests.items():
+            with self.subTest(name):
+                # Setup
+                doc = dict(MARKERS, init_post=[atom(text)])
+
+                # Execute
+                got = lifted(doc, python_client())
+
+                # Assert
+                self.assertEqual(want, got["init_post"])
+
+    def test_a_lets_term_is_shifted_past_each_binder_it_goes_under(self):
+        from csdfbmc.lifting import _let_in
+
+        # Setup
+        body = exists("N", atom("$x > ${}", bound(0)))
+
+        # Execute
+        got = _let_in(body, {("x", False): fixture.idx("m", bound(0))})
+
+        # Assert
+        self.assertEqual(exists("N", atom("${} > ${}", fixture.idx("m", bound(1)), bound(0))), got)
+
     def test_a_conjunction_of_no_marker_is_read_as_its_conjuncts_where_a_language_is_recorded(self):
         tests = {
             "a language recorded": (dict(BUILTINS, language=PYTHON), [atom("$n' >= 0"), atom("$n' < 3")]),
