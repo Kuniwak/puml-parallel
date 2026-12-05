@@ -592,7 +592,7 @@ class BoundariesTest(unittest.TestCase):
         # Assert
         self.assertEqual({"tree": None}, answer)
 
-    def test_a_leaf_comparing_the_argument_with_a_literal_has_its_points(self):
+    def test_a_leaf_comparing_the_argument_with_a_literal_has_its_points_off_flipping_it(self):
         tests = {
             "==": ("$0 == 3", ([3], [4])),
             "!=": ("$0 != 3", ([3], [4])),
@@ -603,17 +603,25 @@ class BoundariesTest(unittest.TestCase):
             ">=, off below": ("$0 >= 3", ([3], [2])),
             "< with the literal on the left, as >": ("3 < $0", ([3], [4])),
             ">= with the literal on the left, as <=": ("3 >= $0", ([3], [4])),
+            "<= with the literal on the left, as >=": ("3 <= $0", ([3], [2])),
+            "> with the literal on the left, as <": ("3 > $0", ([3], [2])),
+            "!= with the literal on the left": ("3 != $0", ([3], [4])),
             "the argument alone, a truth": ("$0", ([True], [False])),
             "== a truth": ("$0 == False", ([False], [True])),
             "!= a truth": ("True != $0", ([True], [False])),
         }
         for name, (text, point) in tests.items():
             with self.subTest(name):
+                # Setup
+                a = written(text)
+
                 # Execute
-                answer = self.boundaries(written(text))
+                answer = self.boundaries(a)
+                truths = self.handle({"op": "guard", "atom": a, "values": list(point)})
 
                 # Assert
                 self.assertEqual({"tree": leaf(point)}, answer)
+                self.assertNotEqual(*truths["results"])
 
     def test_the_tree_of_a_guard(self):
         a_leaf = leaf((["a"], ["b"]))
