@@ -19,7 +19,6 @@ Services
 | Service | Requests | Example glues |
 |---|---|---|
 | `evaluation` | `guard`, `post`, optionally `lift`, `term` | Python (the reference), Go |
-| `display` | `display` | English and Japanese for Python atoms |
 | `proof` | `define`, `prelude` | Isabelle and Lean (`csdfglue-isabelle`, `csdfglue-lean`) |
 | `rendering` | `render`, and `lift` of every marker | Python, Go; Japanese and English (natural language, no evaluation) |
 
@@ -29,18 +28,16 @@ A glue declares the services it provides in the answer to hello:
 {"op": "hello", "protocol": 3}
 -> {"language": NAME, "protocol": 3,
     "provides": ["evaluation", ...],
-    "locales": [LOCALE, ...],
     "markers": VERSION, "reads": [VERSION, ...],
     "supports": [OP, ...]}
 ```
 
 `language` is the clause language whose atoms the glue reads, spelled in
 lowercase: `"python"`, `"go"`, `"isabelle"`, `"lean"`. `provides`
-absent means `["evaluation"]`. `locales` lists the locales a display glue
-renders in; it is required with `display` and absent otherwise. `markers`
-is the version of the marker spellings a glue providing `rendering`
-renders, and `reads` the versions it lifts, `markers` among them; both are
-required with `rendering` and absent otherwise. `supports`
+absent means `["evaluation"]`. `markers` is the version of the marker
+spellings a glue providing `rendering` renders, and `reads` the versions
+it lifts, `markers` among them; both are required with `rendering` and
+absent otherwise. `supports`
 lists the optional requests the glue answers (csdfbmc/protocol.py). A tool
 needing a service the glue does not provide refuses to start, naming the
 service.
@@ -197,26 +194,6 @@ text is a marker, or a conjunction of markers and other atoms, and lists
 `lift` in `supports`.
 
 
-Displaying atoms
-----------------
-
-A display glue reads the atoms of one clause language, its `language`,
-and renders them in each of its `locales`:
-
-```
-{"op": "display", "atom": ATOM, "role": "guard" | "post",
- "args": [TEXT, ...], "locale": LOCALE}
--> {"text": TEXT, "form": "sentence" | "phrase"}
-```
-
-`args` are the texts the tool renders for the atom's arguments, in order;
-the glue places them. `form` tells the tool how the text joins its own
-rendering of ∧, ∃ and the builtins (from the major release of
-docs/NO_BUILTIN_SYNTAX.md, of the lifted constructs `and`, `exists`, …):
-`sentence` for a sentence, `phrase` for a noun phrase. The tool owns the connectives, so a locale renders
-every clause language's structure alike.
-
-
 Proving with atoms
 ------------------
 
@@ -356,9 +333,9 @@ Versioning
 ----------
 
 Every request here but `prelude` is optional and every hello field added
-has a default, `locales` being required only of a glue that provides
-`display`: a glue answering none of them answers protocol 3 unchanged, and
-a tool not sending them works with any glue. The protocol stays 3.
+has a default: a glue answering none of them answers protocol 3
+unchanged, and a tool not sending them works with any glue. The protocol
+stays 3.
 
 `prelude` is required of every glue providing `proof`, and is not listed
 in `supports`: an obligation tool given a proof glue asks it once before

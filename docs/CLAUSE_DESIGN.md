@@ -378,7 +378,7 @@ Each property names the operators that need it.
 | P16 | The environment consists of types and typed constants, given from outside through one channel; a counterexample is reported with its environment so that it can be reproduced; a function not given is refused, never chosen (no seed) | O7 |
 
 What a glue answers beyond the meaning of an atom (lifting an atom into
-builtins, displaying it, defining it for a prover) is in
+builtins, defining it for a prover) is in
 docs/GLUE_CAPABILITIES.md.
 
 A post written as a glue function, a next-state function, and what it

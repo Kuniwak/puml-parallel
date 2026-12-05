@@ -449,14 +449,6 @@ of the wrong shape is, and the tool stops with exit 2. The brackets mark
 the author's intent to write a construct, so a near miss is a defect to
 name, not a sentence to leave uninterpreted.
 
-A natural-language glue and a display glue (docs/GLUE_CAPABILITIES.md,
-Displaying atoms) differ in role: the first spells constructs into a CSDF,
-in which they then stand; the second only shows a CSDF's atoms and lifted
-constructs to a reader, in a locale, and writes nothing. A lifted construct
-is shown by the display glue as the tools show a builtin today: the tool
-renders the construct and its connectives in the locale, and asks the
-display glue for the opaque atoms in it.
-
 ### Display
 
 A display tool splits a clause only at the top-level `and` that `lift`
