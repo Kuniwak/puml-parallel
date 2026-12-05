@@ -151,15 +151,24 @@ func TestCheck(t *testing.T) {
 	}
 }
 
+// edge is the edge of d from src to dst, written "src --> dst"; the test
+// fails when d has none.
+func edge(t *testing.T, d *core.Diagram, srcDst string) core.Edge {
+	t.Helper()
+	for _, e := range d.Edges {
+		if e.Src+" --> "+e.Dst == srcDst {
+			return e
+		}
+	}
+	t.Fatalf("no edge %s", srcDst)
+	return core.Edge{}
+}
+
 func TestCheckRefusals(t *testing.T) {
 	type testCase struct {
-		Diagram  string
-		Events   []string
-		Refusals []tracechk.Refusal
-		// WantRefused is the accepted result, of the edges of the diagram in
-		// order; nil when WantUnrefused is wanted.
-		WantRefused   func(es []core.Edge) []tracechk.RefusalStep
-		WantUnrefused *tracechk.Unrefused
+		Diagram    string
+		Trace      tracechk.Trace
+		WantResult func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result
 	}
 
 	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
@@ -167,35 +176,53 @@ func TestCheckRefusals(t *testing.T) {
 
 	testCases := map[string]testCase{
 		"a refusal at the start by the stable start state": {
-			Diagram: forked, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}},
-			WantRefused: func([]core.Edge) []tracechk.RefusalStep {
-				return []tracechk.RefusalStep{{Refusal: tracechk.Refusal{After: 0, Events: []string{"q"}}, Paths: []tracechk.PrefixPath{{Dst: "A", Next: nil}}}}
+			Diagram: forked,
+			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}}},
+			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
+				return tracechk.Result{Trace: tr, Steps: []tracechk.Step{}, Refused: []tracechk.RefusalStep{
+					{Refusal: tr.Refusals[0], Paths: []tracechk.PrefixPath{{Dst: "A"}}},
+				}}
 			},
 		},
 		"a refusal one nondeterministic branch makes is consistent, along the paths to it": {
-			Diagram: forked, Events: []string{"p"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
-			WantRefused: func(es []core.Edge) []tracechk.RefusalStep {
-				return []tracechk.RefusalStep{{Refusal: tracechk.Refusal{After: 1, Events: []string{"q"}}, Paths: []tracechk.PrefixPath{{Path: tracechk.Path{es[0]}, Dst: "B"}}}}
+			Diagram: forked,
+			Trace:   tracechk.Trace{Events: []string{"p"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}}},
+			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
+				ab, ac := edge(t, d, "A --> B"), edge(t, d, "A --> C")
+				return tracechk.Result{
+					Trace: tr,
+					Steps: []tracechk.Step{{Index: 0, Event: "p", Paths: []tracechk.PrefixPath{{Dst: "A", Next: []core.Edge{ab, ac}}}}},
+					Refused: []tracechk.RefusalStep{
+						{Refusal: tr.Refusals[0], Paths: []tracechk.PrefixPath{{Path: tracechk.Path{ab}, Dst: "B"}}},
+					},
+				}
 			},
 		},
 		"a refusal no stable state makes is inconsistent": {
-			Diagram: forked, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q", "p"}}},
-			WantUnrefused: &tracechk.Unrefused{
-				Refusal: tracechk.Refusal{After: 0, Events: []string{"q", "p"}},
-				States:  []string{"A"}, Stable: []string{"A"},
+			Diagram: forked,
+			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q", "p"}}}},
+			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
+				return tracechk.Result{Trace: tr, Unrefused: &tracechk.Unrefused{
+					Refusal: tr.Refusals[0], States: []string{"A"}, Stable: []string{"A"},
+				}}
 			},
 		},
 		"an unstable state refuses nothing: the refusal is by the stable state after tau": {
-			Diagram: tauThenX, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"x"}}},
-			WantUnrefused: &tracechk.Unrefused{
-				Refusal: tracechk.Refusal{After: 0, Events: []string{"x"}},
-				States:  []string{"a", "b"}, Stable: []string{"b"},
+			Diagram: tauThenX,
+			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"x"}}}},
+			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
+				return tracechk.Result{Trace: tr, Unrefused: &tracechk.Unrefused{
+					Refusal: tr.Refusals[0], States: []string{"a", "b"}, Stable: []string{"b"},
+				}}
 			},
 		},
 		"the stable state after tau refuses what it has no edge for": {
-			Diagram: tauThenX, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"y"}}},
-			WantRefused: func(es []core.Edge) []tracechk.RefusalStep {
-				return []tracechk.RefusalStep{{Refusal: tracechk.Refusal{After: 0, Events: []string{"y"}}, Paths: []tracechk.PrefixPath{{Path: tracechk.Path{es[0]}, Dst: "b"}}}}
+			Diagram: tauThenX,
+			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"y"}}}},
+			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
+				return tracechk.Result{Trace: tr, Steps: []tracechk.Step{}, Refused: []tracechk.RefusalStep{
+					{Refusal: tr.Refusals[0], Paths: []tracechk.PrefixPath{{Path: tracechk.Path{edge(t, d, "a --> b")}, Dst: "b"}}},
+				}}
 			},
 		},
 	}
@@ -206,25 +233,10 @@ func TestCheckRefusals(t *testing.T) {
 			d := read(t, tc.Diagram)
 
 			// Execute
-			result := tracechk.Check(tracechk.MatchExact, d, tracechk.Trace{Events: tc.Events, Refusals: tc.Refusals})
+			got := tracechk.Check(tracechk.MatchExact, d, tc.Trace)
 
 			// Assert
-			if result.Rejection != nil {
-				t.Fatalf("want no rejection of an event, got %#v", result.Rejection)
-			}
-			if tc.WantRefused != nil {
-				if result.Unrefused != nil {
-					t.Fatalf("want the refusals consistent, got %#v", result.Unrefused)
-				}
-				if diff := cmp.Diff(tc.WantRefused(d.Edges), result.Refused); diff != "" {
-					t.Error(diff)
-				}
-				return
-			}
-			if result.Refused != nil {
-				t.Errorf("want no refusal steps, got %#v", result.Refused)
-			}
-			if diff := cmp.Diff(tc.WantUnrefused, result.Unrefused); diff != "" {
+			if diff := cmp.Diff(tc.WantResult(t, d, tc.Trace), got); diff != "" {
 				t.Error(diff)
 			}
 		})
