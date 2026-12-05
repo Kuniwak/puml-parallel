@@ -794,9 +794,13 @@ predicate.
 ## Trace checking
 
 `csdftracechk` checks whether an event sequence is a trace of a diagram in the
-stable-failures sense. The sequence is a TSV whose header is the single column
-`event` and whose every other row is one visible event (`tau` cannot appear).
-It is read as CSV with a tab delimiter, so a field may be quoted to hold a tab
+stable-failures sense. The sequence is a TSV whose header is the column
+`event` and, optionally and in either order, the column `refuse`. Every other
+row is one visible event, then the events, separated by single spaces, the
+diagram refuses after the trace up to and including that event. A row whose
+event is empty states a refusal without a new event, so its `refuse` may not be
+empty; that is how a refusal before the first event is written. `tau` cannot
+appear in either column. The TSV is read as CSV with a tab delimiter, so a field may be quoted to hold a tab
 or a newline, and blank lines are skipped. Any number of such files may be given after the diagram, and the
 diagram may be `-` for standard input. When there are too many traces for the
 command line, list their paths in a TSV whose header is the single column `path`
@@ -855,6 +859,24 @@ within one run of `tau` edges, so a `tau` cycle yields finitely many paths and
 the ones going round it are not listed; a FAILS answer to the prompt therefore
 settles that the sequence is not a trace, while HOLDS settles it only for the
 listed paths. Divergence is not checked here; that is `csdflivelockfree`'s job.
+
+```tsv
+event	refuse
+	2
+1	2
+```
+
+A refusal is consistent with the diagram when, after its prefix, some state the
+diagram may be in (`tau` steps after the last event included) is stable and has
+no edge for any of its events, so the trace above is accepted by `A --> B : 1`,
+`A --> C : 1`, `C --> D : 2`: `A` refuses `2`, and so does `B`. With every guard
+true, a refusal that is not consistent is reported with the states the diagram
+may be in, and the tool exits 1. A false guard disables its edge, so such a
+refusal may still hold when some guard is false; the tool does not decide that.
+A consistent refusal is listed in the report of an accepted trace with every
+path to a refusing state and the obligation that the clauses along some path
+can all hold; here HOLDS settles that the diagram makes the refusal, while
+FAILS settles it only for the listed paths.
 
 A trace event is text, so it is looked up in the diagram by one of two simple
 rules chosen with `-match`. `exact` (the default) accepts it as an event of a

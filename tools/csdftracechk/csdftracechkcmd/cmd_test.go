@@ -23,6 +23,8 @@ func TestNewMainFunc(t *testing.T) {
 	ok := filepath.Join("testdata", "ok.tsv")
 	ng := filepath.Join("testdata", "ng.tsv")
 	stripped := filepath.Join("testdata", "stripped.tsv")
+	refused := filepath.Join("testdata", "refused.tsv")
+	unrefused := filepath.Join("testdata", "unrefused.tsv")
 
 	testCases := map[string]testCase{
 		"an accepted trace exits 0 with the obligations": {
@@ -49,6 +51,24 @@ func TestNewMainFunc(t *testing.T) {
 			Args:       []string{diagram, ok, ng},
 			WantExit:   1,
 			WantStdout: []string{": ACCEPTED", ": REJECTED"},
+		},
+		"a trace whose refusals the diagram makes exits 0 with an obligation for each": {
+			Args:     []string{diagram, refused},
+			WantExit: 0,
+			WantStdout: []string{
+				": ACCEPTED",
+				"## Refusal 1: `reset` after the empty prefix",
+				"## Refusal 2: `insert?coin` after `insert?coin`",
+			},
+		},
+		"a refusal the diagram cannot make with every guard true exits 1 and says where": {
+			Args:     []string{diagram, unrefused},
+			WantExit: 1,
+			WantStdout: []string{
+				": REJECTED",
+				"b is stable and has an edge for some of `reset`",
+			},
+			WantStderr: []string{"refusal"},
 		},
 		"-match prefix accepts a trace stripped of its parameters": {
 			Args:     []string{"-match", "prefix", diagram, stripped},

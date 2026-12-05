@@ -45,7 +45,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			}
 		}
 		if tracechk.AnyRejected(results) {
-			return errors.New("csdftracechkcmd.NewMainFunc: some trace is not a trace of the diagram even with every guard true")
+			return errors.New("csdftracechkcmd.NewMainFunc: some trace is not a trace of the diagram even with every guard true, or states a refusal the diagram cannot make with every guard true")
 		}
 		return nil
 	}
