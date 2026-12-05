@@ -124,7 +124,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			Environ: os.Environ(), Target: compile.Evaluator}
 		// DEFS are compiled before hello, of no atom, so that an error in
 		// them is said first.
-		if _, err := b.BuildEvaluator(compile.EvaluatorInputs{Defs: opts.DEFS}); err != nil {
+		if _, err := b.BuildEvaluator(compile.EvaluatorInputs{Defs: opts.DEFS, Checks: compile.NoChecks}); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
 		if err := goglue.New(opts.DEFS, goglue.Process(b, inout.Stderr), b.Emit).Serve(inout.Stdin, inout.Stdout); err != nil {

@@ -37,13 +37,29 @@ func TestBuildEvaluatorCompilesTheAtomsAskedOfThatAnswerOverAPipe(t *testing.T) 
 	}
 }
 
+func TestBuildEvaluatorAndEmitRefuseNoChecksData(t *testing.T) {
+	// Setup
+	b := Builder{ModulePath: "example.org/m", Sources: os.DirFS(t.TempDir())}
+
+	// Execute
+	_, buildErr := b.BuildEvaluator(EvaluatorInputs{})
+	_, emitErr := b.Emit(EmitInputs{Diagram: []byte(`{}`)})
+
+	// Verify
+	for name, err := range map[string]error{"BuildEvaluator": buildErr, "Emit": emitErr} {
+		if err == nil || !strings.Contains(err.Error(), "no checks data") {
+			t.Errorf("%s: err = %v, want one saying there is no checks data", name, err)
+		}
+	}
+}
+
 func TestBuildEvaluatorCompilesWithNoDefinitionsAndNoChecksData(t *testing.T) {
 	// Setup
 	b := builder(t, t.TempDir())
 	b.Target = Evaluator
 
 	// Execute
-	exe, err := b.BuildEvaluator(EvaluatorInputs{Atoms: []Atom{below}})
+	exe, err := b.BuildEvaluator(EvaluatorInputs{Atoms: []Atom{below}, Checks: NoChecks})
 
 	// Assert
 	if err != nil {

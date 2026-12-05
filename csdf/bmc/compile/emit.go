@@ -12,7 +12,7 @@ var Emitted = Target{Main: emittedMainSource}
 
 // EmitInputs are what a model is emitted of: the diagram, as csdfpromote
 // -format json prints it; the files of the definitions (package defs),
-// none for none; and the checks data, nil for none, each function it names
+// none for none; and the checks data, NoChecks for none, each function it names
 // a function of the definitions.
 type EmitInputs struct {
 	Diagram []byte
@@ -47,11 +47,10 @@ func (b Builder) emittedFiles(in EmitInputs) (map[string][]byte, error) {
 			return nil, err
 		}
 	}
-	raw := in.Checks
-	if raw == nil {
-		raw = noChecks
+	if in.Checks == nil {
+		return nil, errNoChecks
 	}
-	module, err := checksDataModule(b.ModulePath, checksWhere, raw, defs)
+	module, err := checksDataModule(b.ModulePath, checksWhere, in.Checks, defs)
 	if err != nil {
 		return nil, err
 	}

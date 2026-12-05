@@ -203,7 +203,7 @@ func (g *Glue) ask(line []byte, n int, compiled func() bool, add func()) ([]byte
 		g.stop()
 	}
 	if g.evaluator == nil {
-		e, err := g.start(compile.EvaluatorInputs{Atoms: slices.Clone(g.atoms), InputFunctions: slices.Clone(g.inputs), Defs: g.defs, Checks: g.checks})
+		e, err := g.start(compile.EvaluatorInputs{Atoms: slices.Clone(g.atoms), InputFunctions: slices.Clone(g.inputs), Defs: g.defs, Checks: g.checksData()})
 		if err != nil {
 			// What does not compile is not kept, so the rest still is.
 			g.atoms, g.inputs = g.atoms[:atoms], g.inputs[:inputs]
@@ -218,6 +218,15 @@ func (g *Glue) ask(line []byte, n int, compiled func() bool, add func()) ([]byte
 		return nil, err
 	}
 	return answer, nil
+}
+
+// checksData is the checks data the checks request carried, NoChecks
+// before.
+func (g *Glue) checksData() []byte {
+	if g.checks == nil {
+		return compile.NoChecks
+	}
+	return g.checks
 }
 
 // stop stops the evaluator running, if any, to be started again; how it
