@@ -277,3 +277,16 @@ func TestNewMainFuncReadsTheAtomsThroughAGlueModule(t *testing.T) {
 		t.Errorf("want the undefined name reported, got %q", spy.Stdout.String())
 	}
 }
+
+func TestNewMainFuncRefusesAMalformedDisableWithStatus2(t *testing.T) {
+	// Arrange & Act
+	exitStatus, spy := run(filepath.Join("testdata", "unknowndisable.puml"))
+
+	// Assert
+	if exitStatus != 2 {
+		t.Errorf("want 2, got %d", exitStatus)
+	}
+	if !strings.Contains(spy.Stderr.String(), `unknowndisable.puml:3: CSDF-LINT-DISABLE names the rule "no-such-rule"`) {
+		t.Errorf("want the line named, got %q", spy.Stderr.String())
+	}
+}

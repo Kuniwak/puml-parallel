@@ -59,6 +59,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				if errors.As(in.ParseErr, &unlifted) {
 					return fmt.Errorf("%s: %w", input.Name, in.ParseErr)
 				}
+				if err := lint.CheckDisables(in); err != nil {
+					return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+				}
 				inputs = append(inputs, in)
 			}
 			findings = lint.RunAll(rules, inputs)

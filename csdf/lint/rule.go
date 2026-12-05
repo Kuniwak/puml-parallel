@@ -106,3 +106,20 @@ func (in *Input) disabled(f Finding) bool {
 		return d.Rule == f.RuleID && d.EdgeLine != 0 && d.EdgeLine == f.StartLine
 	})
 }
+
+// CheckDisables refuses the first CSDF-LINT-DISABLE line of the input that
+// names a rule csdflint does not have, gives no reason, or is not followed
+// by an edge, naming the file and the line.
+func CheckDisables(in *Input) error {
+	for _, d := range in.Disables {
+		switch {
+		case !slices.ContainsFunc(Catalog(), func(r RuleSummary) bool { return r.ID == d.Rule }):
+			return fmt.Errorf("%s:%d: CSDF-LINT-DISABLE names the rule %q, which csdflint does not have; csdflint -list-rules lists them", in.File, d.Line, d.Rule)
+		case d.Reason == "":
+			return fmt.Errorf("%s:%d: CSDF-LINT-DISABLE of %s gives no reason; write after the rule why its finding is no fault", in.File, d.Line, d.Rule)
+		case d.EdgeLine == 0:
+			return fmt.Errorf("%s:%d: CSDF-LINT-DISABLE of %s is not followed by an edge on the next line, the edge it disables the rule on", in.File, d.Line, d.Rule)
+		}
+	}
+	return nil
+}
