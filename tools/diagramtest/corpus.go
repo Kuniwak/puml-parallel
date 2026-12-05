@@ -43,48 +43,46 @@ func CorpusDiagrams(repo string) ([]string, error) {
 	return out, nil
 }
 
-// PromotionDir is a directory of global diagrams and the directory their
-// expansions are recorded in, both relative to the root of the repository.
-type PromotionDir struct {
-	Diagrams   string
-	Expansions string
-}
+// PromotionDirs are the directories, relative to the root of the
+// repository, of the global diagrams the promotion tests expand.
+var PromotionDirs = []string{"examples/promote", "csdf/testdata/promote"}
 
-// PromotionDirs are the directories of the global diagrams the promotion
-// tests expand. The expansions of the examples are test data, so they are
-// recorded with the test data.
-var PromotionDirs = []PromotionDir{
-	{Diagrams: "examples/promote", Expansions: "csdf/testdata/promote"},
-	{Diagrams: "csdf/testdata/promote", Expansions: "csdf/testdata/promote"},
-}
-
-// GlobalDiagram is a global diagram and the path its expansion is recorded
-// at.
-type GlobalDiagram struct {
-	Path      string
+// RecordedExpansion is a global diagram and the file its expansion is
+// recorded in, both relative to the root of the repository.
+type RecordedExpansion struct {
+	Diagram   string
 	Expansion string
+}
+
+// RecordedExpansions are the expansions of every global diagram of the
+// promotion directories. OPENCLOSE's is recorded next to it, where the
+// Japanese tutorial shows it; the others are test data.
+var RecordedExpansions = []RecordedExpansion{
+	{Diagram: "examples/promote/ATTEMPTS.puml", Expansion: "csdf/testdata/promote/ATTEMPTS.expanded.puml"},
+	{Diagram: "examples/promote/MEMBERS.puml", Expansion: "csdf/testdata/promote/MEMBERS.expanded.puml"},
+	{Diagram: "examples/promote/OPENCLOSE.puml", Expansion: "examples/promote/OPENCLOSE.expanded.puml"},
+	{Diagram: "examples/promote/RECEIPTS.puml", Expansion: "csdf/testdata/promote/RECEIPTS.expanded.puml"},
+	{Diagram: "csdf/testdata/promote/MODES.puml", Expansion: "csdf/testdata/promote/MODES.expanded.puml"},
 }
 
 // GlobalDiagrams is every global diagram of the promotion directories of the
 // repository at repo: the .puml files directly in each but the recorded
 // expansions. A directory that yields none is an error.
-func GlobalDiagrams(repo string) ([]GlobalDiagram, error) {
-	var out []GlobalDiagram
+func GlobalDiagrams(repo string) ([]string, error) {
+	var out []string
 	for _, dir := range PromotionDirs {
-		paths, err := filepath.Glob(filepath.Join(repo, dir.Diagrams, "*.puml"))
+		paths, err := filepath.Glob(filepath.Join(repo, dir, "*.puml"))
 		if err != nil {
 			return nil, err
 		}
 		n := len(out)
 		for _, path := range paths {
-			if strings.HasSuffix(path, ".expanded.puml") {
-				continue
+			if !strings.HasSuffix(path, ".expanded.puml") {
+				out = append(out, path)
 			}
-			name := strings.TrimSuffix(filepath.Base(path), ".puml") + ".expanded.puml"
-			out = append(out, GlobalDiagram{Path: path, Expansion: filepath.Join(repo, dir.Expansions, name)})
 		}
 		if len(out) == n {
-			return nil, fmt.Errorf("no global diagram in %s", dir.Diagrams)
+			return nil, fmt.Errorf("no global diagram in %s", dir)
 		}
 	}
 	return out, nil

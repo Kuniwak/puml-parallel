@@ -28,12 +28,8 @@ var update = flag.Bool("update", false, "rewrite the recorded expansions")
 // recorded expansion, which makes a change in what csdfpromote prints visible
 // in review. Run with -update to rewrite them.
 func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
-	diagrams, err := diagramtest.GlobalDiagrams("../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, d := range diagrams {
-		path, golden := d.Path, d.Expansion
+	for _, r := range diagramtest.RecordedExpansions {
+		path, golden := filepath.Join("../../..", r.Diagram), filepath.Join("../../..", r.Expansion)
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			// Setup: an example is expanded through the glue of the
 			// language its recorded expansion records.
@@ -66,22 +62,6 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 				t.Errorf("mismatch (-recorded +got):\n%s", diff)
 			}
 		})
-	}
-}
-
-// TestTheTutorialShowsTheRecordedExpansion keeps the expansion the Japanese
-// tutorial shows next to OPENCLOSE the one recorded with the test data.
-func TestTheTutorialShowsTheRecordedExpansion(t *testing.T) {
-	shown, err := os.ReadFile(promoteDir + "/OPENCLOSE.expanded.puml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	recorded, err := os.ReadFile("../../../csdf/testdata/promote/OPENCLOSE.expanded.puml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if diff := cmp.Diff(string(recorded), string(shown)); diff != "" {
-		t.Errorf("copy the recorded expansion to the tutorial's (-recorded +shown):\n%s", diff)
 	}
 }
 

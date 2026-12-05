@@ -1,6 +1,7 @@
 package diagramtest
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -18,20 +19,42 @@ func TestCorpusDiagramsYieldsADiagramOfEveryRoot(t *testing.T) {
 }
 
 func TestGlobalDiagramsYieldsADiagramOfEveryDirectory(t *testing.T) {
-	ds, err := GlobalDiagrams("../..")
+	paths, err := GlobalDiagrams("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var paths []string
-	for _, d := range ds {
-		if strings.HasSuffix(d.Path, ".expanded.puml") {
-			t.Errorf("%s is a recorded expansion", d.Path)
+	for _, p := range paths {
+		if strings.HasSuffix(p, ".expanded.puml") {
+			t.Errorf("%s is a recorded expansion", p)
 		}
-		paths = append(paths, d.Path)
 	}
 	for _, dir := range PromotionDirs {
-		if !containsUnder(paths, "../../"+dir.Diagrams+"/") {
-			t.Errorf("no global diagram in %s", dir.Diagrams)
+		if !containsUnder(paths, "../../"+dir+"/") {
+			t.Errorf("no global diagram in %s", dir)
+		}
+	}
+}
+
+func TestRecordedExpansionsNameEveryGlobalDiagram(t *testing.T) {
+	paths, err := GlobalDiagrams("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorded := map[string]bool{}
+	for _, r := range RecordedExpansions {
+		recorded[r.Diagram] = true
+	}
+	found := map[string]bool{}
+	for _, p := range paths {
+		rel := strings.TrimPrefix(filepath.ToSlash(p), "../../")
+		found[rel] = true
+		if !recorded[rel] {
+			t.Errorf("%s has no entry in RecordedExpansions", rel)
+		}
+	}
+	for _, r := range RecordedExpansions {
+		if !found[r.Diagram] {
+			t.Errorf("RecordedExpansions names %s, which is no global diagram of the promotion directories", r.Diagram)
 		}
 	}
 }
