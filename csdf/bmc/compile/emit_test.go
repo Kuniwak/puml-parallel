@@ -22,6 +22,26 @@ func emitted(t *testing.T, dir string, files map[string][]byte) {
 	}
 }
 
+func TestWriteFilesWritesEachFileUnderTheDirectoryByItsSlashSeparatedPath(t *testing.T) {
+	// Setup
+	dir := t.TempDir()
+	files := map[string][]byte{"go.mod": []byte("module m\n"), "a/b/c.go": []byte("package b\n")}
+
+	// Execute
+	err := WriteFiles(dir, files)
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	for p, want := range files {
+		got, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(p)))
+		if err != nil || string(got) != string(want) {
+			t.Errorf("%s = %q, %v; want %q", p, got, err, want)
+		}
+	}
+}
+
 func TestEmitWritesAModuleThatBuildsOutsideTheCheckerAndReportsAsCsdfirbmcGo(t *testing.T) {
 	// Setup
 	b := builder(t, t.TempDir())

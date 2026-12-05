@@ -2,7 +2,9 @@ package compile
 
 import (
 	"fmt"
+	"os"
 	"path"
+	"path/filepath"
 	"strings"
 )
 
@@ -89,6 +91,21 @@ func (b Builder) emittedFiles(in EmitInputs) (map[string][]byte, error) {
 		out[path.Join("checker", f.path)] = f.content
 	}
 	return out, nil
+}
+
+// WriteFiles writes files, by their slash-separated paths as Emit gives
+// them, under dir, making the directories they are in.
+func WriteFiles(dir string, files map[string][]byte) error {
+	for p, bs := range files {
+		f := filepath.Join(dir, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
+			return fmt.Errorf("compile.WriteFiles: %w", err)
+		}
+		if err := os.WriteFile(f, bs, 0o644); err != nil {
+			return fmt.Errorf("compile.WriteFiles: %w", err)
+		}
+	}
+	return nil
 }
 
 // emittedMainSource is main.go of an emitted model, of the module path of
