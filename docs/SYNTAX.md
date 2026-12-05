@@ -38,7 +38,7 @@ post = *textElement
 textElement = unicode_char_except_semicolon / block_comment ; never the two characters "\" "n" that start a separator
 name = id ; not starting with a digit, not true, false, null or any
 id = 1*(unicode_letter / unicode_digit / "_")
-trivia = *(LF / HTAB / SP / block_comment / observe_line / representations_line / inputs_line / post_mode_line / language_line / unchanged_line / copies_line / line_comment / ignore_region)
+trivia = *(LF / HTAB / SP / block_comment / observe_line / representations_line / inputs_line / post_mode_line / language_line / unchanged_line / copies_line / lint_disable_line / line_comment / ignore_region)
 representations_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-REPRESENTATIONS" 2*(1*(HTAB / SP) representation) *(HTAB / SP) LF
 representation = name
 representation_of = 0*1(representation 1*(HTAB / SP)) ; a representation in a diagram declaring representations, none otherwise
@@ -620,6 +620,7 @@ is the list of elements. Each element has a `kind`:
 | `copies`     | `representation`, `body_col`, `text`     | A CSDF-HINT-COPIES line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
 | `post_mode`  | `representation`, `body_col`, `mode`     | A CSDF-POST-MODE line: the post mode a tool recorded (docs/NEXT_STATE_FUNCTIONS.md). |
 | `language`   | `representation`, `body_col`, `name`, `version` | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
+| `lint_disable` | `rule`, `reason`                       | A CSDF-LINT-DISABLE line: the csdflint rule it disables on the next edge and its reason, each `""` when not written (docs/NO_BUILTIN_SYNTAX.md, Lint suppression). |
 | `state`      | `id`, `label`, `stereotype`, `body`      | `state "label" as id`, with `<<stereotype>>` if written, and `body`, the elements of its `{ … }` block, if it has one. |
 | `state_var`  | `state`, `name`, `type`                  | `state : name ; type`; `type` is left out when not written.                                              |
 | `start_edge` | `end_line`, `dst`, `segments`            | `[*] --> dst : post \n post …`; `segments` is its posts, in the order written, `[]` when none is written. |
