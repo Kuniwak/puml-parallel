@@ -76,7 +76,7 @@ func TestAnInputBuiltWithoutNewInputDisablesNothing(t *testing.T) {
 	}
 }
 
-func TestNewInputRefusesAMalformedDisable(t *testing.T) {
+func TestNewInputValidatesDisables(t *testing.T) {
 	// disabling is the source with line 4 as the directive and line 5 an edge.
 	disabling := func(directive string) string {
 		return "@startuml\nstate \"s0\" as s0\n[*] --> s0\n" + directive + "\ns0 --> s0 : tau\n@enduml\n"
