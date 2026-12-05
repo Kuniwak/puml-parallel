@@ -592,6 +592,13 @@ class BoundariesTest(unittest.TestCase):
         # Assert
         self.assertEqual({"tree": None}, answer)
 
+    def test_a_role_it_does_not_know_is_refused(self):
+        # Execute
+        answer = self.boundaries(written("$0 > 0"), "Guard")
+
+        # Assert
+        self.assertIn("'guard' or 'post'", answer.get("error", ""))
+
     def test_a_leaf_comparing_the_argument_with_a_literal_has_its_points_off_flipping_it(self):
         tests = {
             "==": ("$0 == 3", ([3], [4])),
