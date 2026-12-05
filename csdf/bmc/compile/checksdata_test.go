@@ -47,16 +47,16 @@ func TestChecksDataModuleCallsTheDefinitionsTheDataNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := format.Source(m.source.content); err != nil {
-		t.Errorf("the module is no Go: %v\n%s", err, m.source.content)
+	if _, err := format.Source(m.files[0].content); err != nil {
+		t.Errorf("the module is no Go: %v\n%s", err, m.files[0].content)
 	}
 	for _, want := range []string{
 		`"Added": {Params: []string{"total", "n"}, Value: func(args ...*value.Value) *value.Value { return defs.Added(args[0], args[1]) }}`,
 		`"Small": {Params: []string{"total"}, Truth: func(args ...*value.Value) bool { return defs.Small(args[0]) }}`,
 		`"example.com/m/csdf/bmc/checks"`,
 	} {
-		if !strings.Contains(string(m.source.content), want) {
-			t.Errorf("want %s in\n%s", want, m.source.content)
+		if !strings.Contains(string(m.files[0].content), want) {
+			t.Errorf("want %s in\n%s", want, m.files[0].content)
 		}
 	}
 	if strings.Join(m.environment, ",") != "$_0 fits,$_0 is open" {
@@ -72,8 +72,8 @@ func TestChecksDataModuleOfNoFunctionImportsNoDefinitions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(m.source.content), "csdfgo/defs") || strings.Contains(string(m.source.content), "bmc/value") {
-		t.Errorf("a module of no function imports what it does not use:\n%s", m.source.content)
+	if strings.Contains(string(m.files[0].content), "csdfgo/defs") || strings.Contains(string(m.files[0].content), "bmc/value") {
+		t.Errorf("a module of no function imports what it does not use:\n%s", m.files[0].content)
 	}
 }
 

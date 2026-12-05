@@ -284,11 +284,7 @@ func (b Builder) moduleOf(at string, defs []sourceFile) (checksModule, error) {
 		if err != nil {
 			return checksModule{}, err
 		}
-		m, err := checksDataModule(b.ModulePath, abs, raw, defs)
-		if err != nil {
-			return checksModule{}, err
-		}
-		return checksModule{files: []genFile{m.source}, environment: m.environment, sources: m.sources}, nil
+		return checksDataModule(b.ModulePath, abs, raw, defs)
 	}
 	environment, err := EnvironmentOf(at)
 	if err != nil {

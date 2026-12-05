@@ -18,15 +18,6 @@ import (
 // the compiler writes of checks data (checksDataModule).
 const ChecksDataFile = "csdf_checks.go"
 
-// dataModule is the package module the compiler writes of checks data:
-// its source, the keys of its environment, and the source symmetry
-// reduction reads as the checks module's.
-type dataModule struct {
-	source      genFile
-	environment []string
-	sources     []sourceFile
-}
-
 // defsFunction is a function of the definitions the checks data may name:
 // its parameters, the names it reads, and whether it gives a truth value
 // (bool) or a value (*value.Value).
@@ -43,25 +34,25 @@ type defsFunction struct {
 // that is no exported function of defs of named parameters, each
 // *value.Value, giving a bool where a truth value is wanted and a
 // *value.Value where a value is, are refused.
-func checksDataModule(modulePath, file string, raw []byte, defs []sourceFile) (dataModule, error) {
+func checksDataModule(modulePath, file string, raw []byte, defs []sourceFile) (checksModule, error) {
 	d, err := checks.ReadData(raw)
 	if err != nil {
-		return dataModule{}, fmt.Errorf("%s: %w", file, err)
+		return checksModule{}, fmt.Errorf("%s: %w", file, err)
 	}
 	found, err := defsFunctions(defs)
 	if err != nil {
-		return dataModule{}, err
+		return checksModule{}, err
 	}
 	functions := checks.Functions{}
 	for _, name := range d.Functions() {
 		f, ok := found[name]
 		if !ok {
-			return dataModule{}, fmt.Errorf("%s names the function %s, which is no exported function of the definitions (package defs) of parameters named *value.Value giving a bool or a *value.Value", file, name)
+			return checksModule{}, fmt.Errorf("%s names the function %s, which is no exported function of the definitions (package defs) of parameters named *value.Value giving a bool or a *value.Value", file, name)
 		}
 		functions[name] = stub(f)
 	}
 	if _, err := d.Module(functions); err != nil {
-		return dataModule{}, fmt.Errorf("%s: %w", file, err)
+		return checksModule{}, fmt.Errorf("%s: %w", file, err)
 	}
 	src := dataModuleSource(modulePath, raw, d.Functions(), found)
 	gen := genFile{path.Join("module", ChecksDataFile), []byte(src)}
@@ -70,7 +61,7 @@ func checksDataModule(modulePath, file string, raw []byte, defs []sourceFile) (d
 		env = append(env, k)
 	}
 	sort.Strings(env)
-	return dataModule{source: gen, environment: env, sources: []sourceFile{{path: gen.path, file: file, text: gen.content}}}, nil
+	return checksModule{files: []genFile{gen}, environment: env, sources: []sourceFile{{path: gen.path, file: file, text: gen.content}}}, nil
 }
 
 // stub is a checks.Function of the shape of f, for Data.Module to check
