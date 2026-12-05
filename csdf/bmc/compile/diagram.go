@@ -6,7 +6,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // AtomsOf are the atoms of the diagram data, as csdfpromote -format json
@@ -79,12 +78,13 @@ type Input struct {
 func (in Input) where() string { return fmt.Sprintf("%s:%d", in.File, in.Line) }
 
 // InputsOf are the input functions of the diagram data, each once, in the
-// order of the edges whose guards hold them; file is where the diagram is
+// order of the edges whose guards hold them, its markers lifted
+// (gomarkers.Diagram) as AtomsOf reads it; file is where the diagram is
 // written. An input function given two numbers of inputs, on edges from
 // states of two numbers of variables, is refused: a Go function takes one
 // number of arguments.
 func InputsOf(data []byte, file string) ([]Input, error) {
-	d, err := core.UnmarshalDiagram(data)
+	d, err := gomarkers.Diagram(data)
 	if err != nil {
 		return nil, fmt.Errorf("compile.InputsOf: %w", err)
 	}
