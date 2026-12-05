@@ -654,6 +654,7 @@ class BoundariesTest(unittest.TestCase):
             "an expression of the argument": ("$0 + 1 == 2", 1, leaf()),
             "an atom not Python, which the glue does not read": ("$0 ==", 1, None),
             "an atom not of the pure subset, which the glue does not read": ("print($0)", 1, None),
+            "a hole beyond the arguments, which the glue does not read": ("$1 == 1", 1, None),
         }
         for name, (text, arity, want) in tests.items():
             with self.subTest(name):

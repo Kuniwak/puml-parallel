@@ -152,8 +152,8 @@ class Glue:
         that is not Python of the pure subset, which the glue does not read."""
         if role == "post":
             return None
-        source, names = _atom_source(atom)
         try:
+            source, names = _atom_source(atom)
             _check_atom(source)
         except (SyntaxError, PurityError, ValueError):
             return None
