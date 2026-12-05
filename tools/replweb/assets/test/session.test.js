@@ -60,7 +60,7 @@ test("the path to the current entry is the file csdfrepl -replay walks", async (
   assert.deepEqual(JSON.parse(session.pathReport()), {
     paths: [{
       trace: ["insert?coin"],
-      replay: { initial: [["cola"]], steps: [{ event: "insert?coin", src: "vmIdle", dst: "vmCoinsInserted", line: 17, values: [["cola"], ["c1"]] }] },
+      replay: { initial: [["cola"]], steps: [{ event: "insert?coin", src: "vmIdle", dst: "vmCoinsInserted", line: 18, values: [["cola"], ["c1"]] }] },
     }],
   });
 });

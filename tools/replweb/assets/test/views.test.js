@@ -44,14 +44,14 @@ test("the source marks the lines of the current state and of what can happen nex
   await repl.enter([["cola"]]);
   repl.setView("source");
   assert.deepEqual(linesMarked(doc, "csdf-current"), [3, 4]);
-  assert.deepEqual(linesMarked(doc, "csdf-choosable"), [16, 17]);
+  assert.deepEqual(linesMarked(doc, "csdf-choosable"), [17, 18]);
 });
 
 test("the source marks the lines of what is emphasized", async () => {
   const { repl, doc } = await opened();
   repl.setView("source");
   repl.emphasize({ states: ["vmDropping"], edges: [{ src: "vmDropping", event: "drop" }] });
-  assert.deepEqual(linesMarked(doc, "csdf-emphasis"), [11, 12, 13, 21]);
+  assert.deepEqual(linesMarked(doc, "csdf-emphasis"), [11, 12, 13, 22]);
 });
 
 test("the source of a promotion marks the local states holding instances in the file of their family", async () => {
