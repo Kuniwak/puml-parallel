@@ -1,7 +1,6 @@
 package csdftracechkcmd
 
 import (
-	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -102,7 +101,7 @@ Examples:
 		flags.StringVar(&match, "match", string(tracechk.MatchNameExact), "how a trace event is looked up in the diagram: exact|prefix")
 
 		var traceList string
-		flags.StringVar(&traceList, "traces", "", "a TSV listing trace TSV paths under the header \"path\", read in addition to the trace arguments; \"-\" for standard input")
+		tools.DeclareTraceListOption(flags, &traceList)
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
@@ -135,40 +134,16 @@ Examples:
 		if len(rest) < 1 {
 			return nil, errors.New("csdftracechkcmd.NewParseOptionsFunc: want a diagram")
 		}
-		if rest[0] == "-" && traceList == "-" {
-			return nil, errors.New("csdftracechkcmd.NewParseOptionsFunc: the diagram and -traces cannot both be \"-\"")
-		}
 
 		diagram, err := tools.ValidateArgsAsFilePath(rest[:1], inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 
-		// Traces themselves never come from standard input: two traces could not
-		// be told apart in one stream. Only the list of their paths may.
-		tracePaths := rest[1:]
-		if traceList != "" {
-			listed, err := readTraceList(traceList, inout)
-			if err != nil {
-				return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: read -traces failed: %w", err)
-			}
-			tracePaths = append(tracePaths, listed...)
-		}
-		if len(tracePaths) == 0 {
-			return nil, errors.New("csdftracechkcmd.NewParseOptionsFunc: want at least one trace TSV")
-		}
-		traces, err := tools.ReadFileInputs(tracePaths)
+		traces, err := tools.ReadTraceInputs(rest[0], rest[1:], traceList, inout)
 		if err != nil {
-			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: validate trace arguments failed: %w", err)
+			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
 		}
 		return &Options{Glue: glue, Common: commonOpts, Match: m, Diagram: diagram, Traces: traces}, nil
 	}
-}
-
-func readTraceList(file string, inout *cli.ProcInout) ([]string, error) {
-	bs, err := tools.ReadFileOrStdin(file, inout)
-	if err != nil {
-		return nil, err
-	}
-	return tracechk.ReadTraceListTSV(bytes.NewReader(bs))
 }
