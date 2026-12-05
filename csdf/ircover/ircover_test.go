@@ -337,3 +337,35 @@ func TestIdenticalEdgesAreOneItem(t *testing.T) {
 		})
 	}
 }
+
+func TestUnmadeRefusals(t *testing.T) {
+	testCases := map[string]struct {
+		Diagram    string
+		Trace      tracechk.Trace
+		WantUnmade []tracechk.Refusal
+	}{
+		"a refusal some stable state makes is made": {
+			Diagram: forked,
+			Trace:   tracechk.Trace{Events: []string{"p"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}}},
+		},
+		"a refusal no stable state makes is unmade": {
+			Diagram:    ended,
+			Trace:      tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"p"}}}},
+			WantUnmade: []tracechk.Refusal{{After: 0, Events: []string{"p"}}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			items := ircover.New(read(t, tc.Diagram))
+
+			// Execute
+			got := items.UnmadeRefusals(tracechk.MatchExact, tc.Trace)
+
+			// Assert
+			if diff := cmp.Diff(tc.WantUnmade, got); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}

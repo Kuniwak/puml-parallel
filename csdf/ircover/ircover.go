@@ -208,6 +208,21 @@ func (it *Items) judgeRefusals(m tracechk.Match, trace tracechk.Trace) (all, som
 	return all, some
 }
 
+// UnmadeRefusals are the refusals of trace no stable state the diagram may
+// be in after its prefix makes, every guard true, in the order of the trace:
+// they cover nothing. A prefix after which no state is stable, the diagram
+// diverging, makes none.
+func (it *Items) UnmadeRefusals(m tracechk.Match, trace tracechk.Trace) []tracechk.Refusal {
+	var unmade []tracechk.Refusal
+	for _, r := range trace.Refusals {
+		stable := tracechk.StableAfter(m, it.d, trace.Events[:r.After])
+		if !slices.ContainsFunc(stable, func(s string) bool { return tracechk.Refuses(m, it.d, s, r.Events) }) {
+			unmade = append(unmade, r)
+		}
+	}
+	return unmade
+}
+
 // refusalOf says whether k is "s refuses label" for the label of an event
 // of the diagram some of events is.
 func (it *Items) refusalOf(m tracechk.Match, k cover.Key, s string, events []string) bool {

@@ -799,7 +799,9 @@ stable-failures sense. The sequence is a TSV whose header is the column
 row is one visible event, then the events, separated by single spaces, the
 diagram refuses after the trace up to and including that event. A row whose
 event is empty states a refusal without a new event, so its `refuse` may not be
-empty; that is how a refusal before the first event is written. `tau` cannot
+empty; that is how a refusal before the first event is written. A refused
+event is written without spaces, so an event whose value holds a space cannot
+be listed in `refuse`. `tau` cannot
 appear in either column. The TSV is read as CSV with a tab delimiter, so a field may be quoted to hold a tab
 or a newline, and blank lines are skipped. Any number of such files may be given after the diagram, and the
 diagram may be `-` for standard input. When there are too many traces for the
@@ -1122,7 +1124,9 @@ event a stable state has no edge for, as `state refuses label`. A refusal
 the trace states in its `refuse` column covers `S refuses e` when `e` is one
 of its events and `S`, a stable state the diagram may be in after its prefix
 (`tau` edges after the last event followed), has no edge for any of them;
-every run makes it there when `S` is the only such stable state.
+every run makes it there when `S` is the only such stable state. A refusal no
+stable state there makes, as when none is stable, covers nothing and is warned
+of on stderr.
 Every guard is taken as true, and an item counts for a trace only when every
 run of the diagram performing it covers the item; the items only some runs
 cover are warned of on stderr, and so is a trace with no run; neither changes

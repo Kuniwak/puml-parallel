@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
@@ -48,7 +49,9 @@ state it ends in. A refusal of the trace (its refuse column) covers
 "S refuses e" when e is one of its events and S, a stable state the diagram
 may be in after its prefix (tau edges after the last event followed), has no
 edge for any of them; every run makes it there when S is the only such
-stable state. Every guard is taken as true and no clause is evaluated, so a
+stable state. A refusal no stable state there makes, as when no state
+there is stable, the diagram diverging, covers nothing and is warned of on
+standard error. Every guard is taken as true and no clause is evaluated, so a
 run may be one the clauses rule out.
 
 The diagram may be nondeterministic, so a trace can have several runs. An
@@ -135,6 +138,9 @@ func mainTraces() cli.MainFunc[*tracesOptions] {
 			if !ok {
 				fmt.Fprintf(inout.Stderr, "warning: %s: no run of the diagram performs the trace\n", trace.Name)
 				continue
+			}
+			for _, r := range items.UnmadeRefusals(opts.Match.Rule(), trace) {
+				fmt.Fprintf(inout.Stderr, "warning: %s: no stable state the diagram may be in after %d events refuses %s, so the refusal covers nothing\n", trace.Name, r.After, "`"+strings.Join(r.Events, "` `")+"`")
 			}
 			for _, k := range partial {
 				fmt.Fprintf(inout.Stderr, "warning: %s: some runs of the trace cover %s %q, not every one\n", trace.Name, k.Criterion, k.Item)

@@ -39,7 +39,8 @@ order, the column "refuse"; every other row is one visible event, then the
 events, separated by single spaces, the diagram refuses after the trace up to
 and including that event. A row whose event is empty states a refusal without
 a new event, so its refuse may not be empty; that is how a refusal before the
-first event is written. The TSV is read as CSV with a tab delimiter, so a field
+first event is written. A refused event is written without spaces, so an
+event whose value holds a space cannot be listed in refuse. The TSV is read as CSV with a tab delimiter, so a field
 may be quoted to hold a tab or a newline, and blank lines are skipped. The
 internal event "tau" cannot appear in either column.
 
