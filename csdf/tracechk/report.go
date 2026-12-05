@@ -81,8 +81,8 @@ func writeUnrefused(sb *strings.Builder, r Result) {
 	if len(u.Stable) == 0 {
 		sb.WriteString("None of them is stable.\n")
 	}
-	fmt.Fprintf(sb, "Each has a `tau` edge or an edge for some of %s with no guard,\nso the diagram cannot refuse them there, whatever its guards.\n\n", joinEvents(u.Refusal.Events))
-	sb.WriteString("An edge with no guard is taken as enabled, and a false guard only removes\nstates the diagram may be in.\n\n")
+	fmt.Fprintf(sb, "Each has a `tau` edge or an edge for some of %s with no guard\nand no post, so the diagram cannot refuse them there, whatever its clauses.\n\n", joinEvents(u.Refusal.Events))
+	sb.WriteString("An edge with no guard and no post is taken as enabled, and a false guard\nonly removes states the diagram may be in.\n\n")
 }
 
 func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result) error {
@@ -177,17 +177,17 @@ func writeRefusal(sb *strings.Builder, d *core.Diagram, t Trace, n int, rs Refus
 }
 
 // writeUnshownRefusal lists, for the n-th refusal of t, which the diagram
-// does not make with every guard true, the guarded edges that would have to
-// be disabled for it to.
+// does not make with every guard true, the edges with a guard or a post
+// that would have to be disabled for it to.
 func writeUnshownRefusal(sb *strings.Builder, t Trace, n int, rs RefusalStep) error {
 	fmt.Fprintf(sb, "## Refusal %d: %s after %s: NOT SHOWN\n\n", n, joinEvents(rs.Refusal.Events), prefixText(t.Events[:rs.Refusal.After]))
 	sb.WriteString(`With every guard true, and a ` + "`tau`" + ` edge making its state unstable whatever
 its guard, no state the diagram may be in refuses them. A state below
-refuses them only if every edge listed out of it is disabled; this tool does
-not decide whether one is.
+refuses them only if every edge listed out of it, each with a guard or a
+post, is disabled; this tool does not decide whether one is.
 
-| guarded edge | transition | guard | post |
-|--------------|------------|-------|------|
+| edge with a guard or a post, which must be disabled | transition | guard | post |
+|-----------------------------------------------------|------------|-------|------|
 `)
 	for _, e := range rs.Guarded {
 		row, err := edgeCells(e)

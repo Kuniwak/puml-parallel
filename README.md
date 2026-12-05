@@ -877,12 +877,13 @@ edge is unstable whatever its guard. A shown refusal is listed in the report
 of an accepted trace with every path to a refusing state and the obligation
 that the clauses along some path can all hold; here HOLDS settles that the
 diagram makes the refusal, while FAILS settles it only for the listed paths.
-A refusal not shown is reported as `REFUSAL NOT SHOWN` with the guarded edges
-that would have to be disabled for a state to refuse its events, and the
-exit status stays 0. Only when every state the diagram may be in has a `tau`
-edge or an edge for one of its events with no guard is the refusal reported
-as rejected, and the tool exits 1: a false guard only removes states, so the
-diagram cannot make it whatever its guards.
+A refusal not shown is reported as `REFUSAL NOT SHOWN` with the edges with a
+guard or a post that would have to be disabled for a state to refuse its
+events, and the exit status stays 0. Only when every state the diagram may be
+in has a `tau` edge or an edge for one of its events with neither a guard nor
+a post, which is taken as enabled, is the refusal reported as rejected, and
+the tool exits 1: a false guard only removes states, so the diagram cannot
+make it whatever its clauses.
 
 A trace event is text, so it is looked up in the diagram by one of two simple
 rules chosen with `-match`. `exact` (the default) accepts it as an event of a

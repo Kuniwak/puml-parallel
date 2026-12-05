@@ -103,10 +103,10 @@ type Rejection struct {
 // the clauses can all hold.
 //
 // When there is no such way, the refusal is not shown with every guard
-// true, and Guarded are the guarded tau edges and edges for its events out
-// of the states the diagram may be in that have no unguarded one: the
-// refusal can hold only if every such edge out of one of those states is
-// disabled.
+// true, and Guarded are the tau edges and edges for its events, each with
+// a guard or a post, out of the states the diagram may be in that have no
+// such edge with neither: the refusal can hold only if every such edge out
+// of one of those states is disabled.
 type RefusalStep struct {
 	Refusal Refusal
 	Paths   []PrefixPath
@@ -118,8 +118,9 @@ func (rs RefusalStep) Shown() bool { return len(rs.Paths) > 0 }
 
 // Unrefused says which refusal of the trace the diagram cannot make
 // whatever its guards: after its prefix every state the diagram may be in
-// with every guard true has an unguarded tau edge or edge for one of its
-// events. A false guard only removes states, so none can refuse them.
+// with every guard true has a tau edge or edge for one of its events with
+// neither a guard nor a post, which is surely enabled. A false guard only
+// removes states, so none can refuse them.
 type Unrefused struct {
 	Refusal Refusal
 	// States are the states the diagram may be in after the prefix,
@@ -319,13 +320,13 @@ func (g graph) blockers(m Match, s string, events []string) []core.Edge {
 }
 
 // guardedBlockers are the blockers of the states of states, in order, that
-// have no unguarded blocker: each of those states refuses events if all its
-// blockers are disabled.
+// have no surely enabled blocker, one with neither a guard nor a post: each
+// of those states refuses events if all its blockers are disabled.
 func (g graph) guardedBlockers(m Match, states []string, events []string) []core.Edge {
 	var guarded []core.Edge
 	for _, s := range states {
 		bs := g.blockers(m, s, events)
-		if slices.ContainsFunc(bs, func(e core.Edge) bool { return len(e.Guard.Conjuncts) == 0 }) {
+		if slices.ContainsFunc(bs, func(e core.Edge) bool { return len(e.Guard.Conjuncts) == 0 && len(e.Post.Conjuncts) == 0 }) {
 			continue
 		}
 		guarded = append(guarded, bs...)

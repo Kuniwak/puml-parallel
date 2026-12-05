@@ -77,11 +77,12 @@ guard true, so a state with a tau edge is unstable whatever its guard. A
 shown refusal is listed in the report of an accepted trace with every path
 to a refusing state and the obligation that the clauses along some path can
 all hold. A refusal not shown is reported as REFUSAL NOT SHOWN with the
-guarded edges that would have to be disabled for a state to refuse its
-events, and the exit status stays 0. Only when every state the diagram may
-be in has a tau edge or an edge for one of its events with no guard is the
-refusal reported as rejected, with exit status 1: a false guard only removes
-states, so the diagram cannot make it whatever its guards.
+edges with a guard or a post that would have to be disabled for a state to
+refuse its events, and the exit status stays 0. Only when every state the
+diagram may be in has a tau edge or an edge for one of its events with
+neither a guard nor a post, which is taken as enabled, is the refusal
+reported as rejected, with exit status 1: a false guard only removes
+states, so the diagram cannot make it whatever its clauses.
 
 Events are free-form text and their notation is not fixed, so the way a trace
 event is looked up in the diagram is one of two simple rules chosen by -match:

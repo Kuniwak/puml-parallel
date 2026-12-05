@@ -13,11 +13,11 @@ round a `tau` cycle, and their obligations, are not listed.
 
 With every guard true, and a `tau` edge making its state unstable whatever
 its guard, no state the diagram may be in refuses them. A state below
-refuses them only if every edge listed out of it is disabled; this tool does
-not decide whether one is.
+refuses them only if every edge listed out of it, each with a guard or a
+post, is disabled; this tool does not decide whether one is.
 
-| guarded edge | transition | guard | post |
-|--------------|------------|-------|------|
+| edge with a guard or a post, which must be disabled | transition | guard | post |
+|-----------------------------------------------------|------------|-------|------|
 | `q` | `A --> B` (L6) | $n = 0 | true |
 
 ## Prompt
