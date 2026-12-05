@@ -29,6 +29,7 @@ func DefaultRules() []Rule {
 		SelfTransitionDivergenceRule{},
 		SelfTransitionPostBreaksGuardRule{},
 		PostLeavesVariableFreeRule{},
+		SelfTransitionRepeatableRule{},
 	}
 }
 

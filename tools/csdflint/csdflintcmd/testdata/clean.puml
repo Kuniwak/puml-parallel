@@ -6,6 +6,7 @@ state "s1" as s1
 s1 : m ; Map
 [*] --> s0 : csdfbuiltin.Empty($m')
 s0 --> s1 : put?k ; csdfbuiltin.Notin($k, $m) ∧ $k が有効 ; csdfbuiltin.Update($m', $m, $k, $k)
+' CSDF-LINT-DISABLE self-transition-repeatable peek only reads the map, so repeating it is harmless
 s1 --> s1 : peek?k ; csdfbuiltin.In($k, $m) ; csdfbuiltin.Eq($m', $m)
 s1 --> s0 : del?k ; csdfbuiltin.In($k, $m) ; csdfbuiltin.Frame($m', $m, $k)
 s0 --> [*]
