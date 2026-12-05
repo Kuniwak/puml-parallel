@@ -36,7 +36,7 @@ from typing import Callable
 
 from csdfbmc.formal import FORMAL_GLOBALS, definitions, free_names, tells_apart
 from csdfbmc import csdfbuiltin, python_boundaries as boundaries, python_markers as markers
-from csdfbmc.protocol import Rendering, atom_handler, atom_text, serve
+from csdfbmc.protocol import Rendering, atom_handler, atom_of, atom_text, serve
 from csdfbmc.checks import PurityError, check_pure
 from csdfbmc.values import at, freeze, type_values
 
@@ -169,10 +169,7 @@ class Glue:
 
     def render(self, form: dict, role: str, primed: list[bool]) -> dict:
         """The atom spelling form, its arguments primed as primed says."""
-        text, holes = markers.split(markers.render(form))
-        if any(not 0 <= h < len(primed) for h in holes):
-            raise ValueError(f"the form reads an argument beyond the {len(primed)} primed says")
-        return {"text": text, "holes": holes, "primed": primed}
+        return _source_atom(markers.render(form), primed)
 
 
 def _check_atom(source: str) -> None:
@@ -200,6 +197,12 @@ def _atom_source(atom: dict) -> tuple[str, list[str]]:
         raise ValueError(f"an atom of this glue may not use the names {_HOLE}N, which stand for its holes")
     names = [f"{_HOLE}{i}" for i in range(len(primed))]
     return atom_text(atom, lambda i: names[i]), names
+
+
+def _source_atom(source: str, primed: list[bool]) -> dict:
+    """The atom source is, its holes read as names as _atom_source reads
+    them, its arguments primed as primed says."""
+    return atom_of(*markers.split(source), primed)
 
 
 _POST_SHAPE = ("a post atom of this glue is $x' == expression, $x' in expression, or a tuple of every "
