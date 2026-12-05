@@ -323,16 +323,41 @@ program running it:
 
 The glue writes source only; the user builds it with the language's own
 tools, outside puml-parallel, and runs it. The model is read by a driver,
-a native package of the language that explores a model given through a
-fixed interface (the guard, the post, `decide`, `apply`, the ghosts, the
-invariants and the inputs of a transition) and prints csdfirbmc's JSON
-report, taking csdfirbmc's options of the exploration. A state costs no
-request, and no tool knows the language.
+a native package of the language that explores the model and prints
+csdfirbmc's JSON report, taking csdfirbmc's options of the exploration. A
+state costs no request, and no tool knows the language.
+
+The model is the labelled transition system of the diagram, given as
+three parts:
+
+- **initial states**: the states the diagram starts in, the start edge's
+  post applied;
+- **the transitioner**: given a state, the pairs of an event and the
+  state after it, τ and ✓ among the events; an edge receiving a field
+  contributes a pair for each value of it the inputter gives (a flat
+  map), and an event carries the values of the fields the model chooses
+  (`!x`);
+- **the inputter**: given a channel, the values of each field it
+  receives.
+
+A state holds the ghosts. Each part answers a list in a language for
+bounded model checking, its order the order of exploration, and a set in
+a language for proof, which may be infinite. Optional parts, each
+provided or not by a glue's `emit`:
+
+- **the state space**: the type of the states, for a language that
+  declares it;
+- **edge labels**: the edge each pair of the transitioner comes from and
+  which edges are independent, for partial-order reduction and symmetry;
+- **invariants**: predicates over a state, from the checks data and DEFS.
+
+A driver uses a part when the model has it and explores without it
+otherwise; the report is the same either way.
 
 csdfiremit sends the request to the glue of the diagram's language and
 writes the files under a directory. The Go driver is csdf/bmc/explore
-made a public package; csdfglue-go provides `emit`, its files a Go
-package importing it:
+made a public package; csdfglue-go provides `emit` with every optional
+part, its files a Go package importing it:
 
 ```console
 $ csdfiremit -evaluator 'csdfglue-go defs.go' -o model printer.json checks.json
