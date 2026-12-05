@@ -204,8 +204,12 @@ class SigwaitTest(unittest.TestCase):
             main([path, checks, "--evaluator", glue, "--jobs", "2"])
 
         # Assert
+        # The main process's glue and a worker's start; a pool ending before
+        # its other worker is spawned ends it before it starts its glue.
         with open(said, encoding="utf-8") as f:
-            self.assertEqual(["False"] * 3, f.read().splitlines())
+            masks = f.read().splitlines()
+        self.assertIn(len(masks), (2, 3), masks)
+        self.assertEqual(["False"] * len(masks), masks)
 
 
 # A pool of workers 11 and 12 left, watched until the deadline in argv[1],
