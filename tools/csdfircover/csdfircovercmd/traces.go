@@ -87,17 +87,17 @@ Examples:
 		}
 		bs, err := tools.ValidateArgsAsFilePath(rest[:1], inout)
 		if err != nil {
-			return nil, fmt.Errorf("csdfircovercmd.parseTraces: %w", err)
+			return nil, fmt.Errorf("csdfircovercmd.parseTraces: validate arguments failed: %w", err)
 		}
 		d, err := readDiagram(bs)
 		if err != nil {
-			return nil, fmt.Errorf("csdfircovercmd.parseTraces: %w", err)
+			return nil, fmt.Errorf("csdfircovercmd.parseTraces: read the diagram failed: %w", err)
 		}
 		// Traces never come from standard input: two could not be told apart
 		// in one stream.
 		inputs, err := tools.ReadFileInputs(rest[1:])
 		if err != nil {
-			return nil, fmt.Errorf("csdfircovercmd.parseTraces: %w", err)
+			return nil, fmt.Errorf("csdfircovercmd.parseTraces: validate trace arguments failed: %w", err)
 		}
 		return &tracesOptions{Common: commonOpts, Match: m, Diagram: d, Traces: inputs}, nil
 	}

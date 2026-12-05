@@ -25,7 +25,7 @@ func Subcommands() []tools.Subcommand {
 func readDiagram(bs []byte) (*core.Diagram, error) {
 	d, err := core.UnmarshalDiagram(bs)
 	if err != nil {
-		return nil, fmt.Errorf("read the diagram failed: %w", err)
+		return nil, fmt.Errorf("csdfircovercmd.readDiagram: %w", err)
 	}
 	return d, nil
 }

@@ -68,11 +68,11 @@ Examples:
 		}
 		bs, err := tools.ValidateArgsAsFilePath(flags.Args(), inout)
 		if err != nil {
-			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: %w", err)
+			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: validate arguments failed: %w", err)
 		}
 		d, err := readDiagram(bs)
 		if err != nil {
-			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: %w", err)
+			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: read the diagram failed: %w", err)
 		}
 		return &universeOptions{Common: commonOpts, Diagram: d}, nil
 	}
