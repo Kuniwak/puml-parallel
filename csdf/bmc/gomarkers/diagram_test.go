@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers/gomarkerstest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -122,10 +123,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			// Setup
 			data := read(t, path)
-			marked, err := gomarkers.Marked(data)
-			if err != nil {
-				t.Fatal(err)
-			}
+			marked := gomarkerstest.Marked(t, data)
 
 			// Execute
 			lifted, err := gomarkers.Lifted(marked)
@@ -135,7 +133,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 				t.Fatal(err)
 			}
 			if kinds := conjunctKinds(t, marked); kinds["builtin"] || kinds["exists"] {
-				t.Errorf("Marked left %v", kinds)
+				t.Errorf("Mark left %v", kinds)
 			}
 			want, got := diagramOf(t, recordingGo(t, data)), diagramOf(t, lifted)
 			if got.Language == nil || *got.Language != (core.Language{Name: "go", Version: "1"}) {

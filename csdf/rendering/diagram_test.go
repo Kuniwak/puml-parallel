@@ -10,7 +10,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
-	"github.com/google/go-cmp/cmp"
 )
 
 func TestMarkRefusesAClauseItsGlueDoesNotReadBackNamingItsPlace(t *testing.T) {
@@ -77,79 +76,6 @@ func TestLiftedReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRecorded
 			}
 			if n := len(got.InitPost.Conjuncts); n != tt.want {
 				t.Errorf("want %d conjuncts, got %d: %v", tt.want, n, got.InitPost)
-			}
-		})
-	}
-}
-
-func TestMarkAndMarkedWriteAClauseByOneRule(t *testing.T) {
-	tests := map[string]struct {
-		post        string
-		wantRefused bool
-		wantMarked  []string
-	}{
-		"a construct beside an atom of the glue's language (representative value)": {
-			post: "@eq(n', 0) ∧ $n' < 3", wantMarked: []string{"csdfbuiltin.Eq($n', csdfbuiltin.Int(0))", "$n' < 3"},
-		},
-		"a conjunction of no marker in a diagram recording no language, as written (boundary value)": {
-			post: "$n' > 0 && $n' < 3", wantMarked: []string{"$n' > 0 && $n' < 3"},
-		},
-		"a construct around an atom of another language (error value)": {
-			post: "@exists(m : N) ($m は $n' より小さい)", wantRefused: true,
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			post, err := step2test.Clause(tt.post)
-			if err != nil {
-				t.Fatal(err)
-			}
-			any, err := types.Parse("any")
-			if err != nil {
-				t.Fatal(err)
-			}
-			d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": any},
-				Init: "a", InitPost: post}
-			raw, err := core.MarshalDiagram(d)
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			read, readErr := rendering.Lifted(raw, gomarkers.Glue{})
-
-			// Execute
-			markErr := readErr
-			if readErr == nil {
-				var lifted *core.Diagram
-				if lifted, err = core.UnmarshalDiagram(read); err != nil {
-					t.Fatal(err)
-				}
-				_, markErr = rendering.Mark(lifted, gomarkers.Glue{})
-			}
-			marked, markedErr := rendering.Marked(raw, gomarkers.Glue{})
-
-			// Assert
-			if (markErr != nil) != tt.wantRefused || (markedErr != nil) != tt.wantRefused {
-				t.Fatalf("want refused %t by both, got %v and %v", tt.wantRefused, markErr, markedErr)
-			}
-			if tt.wantRefused {
-				return
-			}
-			got, err := core.UnmarshalDiagram(marked)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var texts []string
-			for _, c := range got.InitPost.Conjuncts {
-				text, err := clause.Print(clause.And{Conjuncts: []clause.Formula{c}})
-				if err != nil {
-					t.Fatal(err)
-				}
-				texts = append(texts, text)
-			}
-			if d := cmp.Diff(tt.wantMarked, texts); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
 			}
 		})
 	}

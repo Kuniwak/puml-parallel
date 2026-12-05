@@ -147,48 +147,6 @@ func Recorded(l *core.Language, g Glue) error {
 	return nil
 }
 
-// Marked is diagram, as csdfpromote -format json prints it, read through
-// g (liftClause) and each conjunct of its clauses written back by
-// WriteClause, keeping the list of conjuncts, recording g's language: what
-// Lifted reads back as diagram. A conjunct g does not read back is an
-// error, as WriteClause says.
-func Marked(diagram []byte, g Glue) ([]byte, error) {
-	doc, err := core.ReadDiagramDoc(diagram)
-	if err != nil {
-		return nil, fmt.Errorf("rendering.Marked: %w", err)
-	}
-	if err := Recorded(doc.Language, g); err != nil {
-		return nil, fmt.Errorf("rendering.Marked: %w", err)
-	}
-	recorded := doc.Language
-	if _, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
-		lifted, _, err := liftClause(g, f, role, recorded)
-		if err != nil {
-			return clause.And{}, false, err
-		}
-		// The JSON keeps the list of conjuncts: each is written as a
-		// clause of its own.
-		out := clause.And{}
-		for _, c := range lifted.Conjuncts {
-			written, err := WriteClause(g, clause.And{Conjuncts: []clause.Formula{c}}, role)
-			if err != nil {
-				return clause.And{}, false, err
-			}
-			out.Conjuncts = append(out.Conjuncts, written.Conjuncts...)
-		}
-		return out, true, nil
-	}); err != nil {
-		return nil, fmt.Errorf("rendering.Marked: %w", err)
-	}
-	l := g.Language()
-	doc.Language = &l
-	out, err := json.Marshal(doc)
-	if err != nil {
-		return nil, fmt.Errorf("rendering.Marked: %w", err)
-	}
-	return out, nil
-}
-
 // freeNames are the names of the variables f reads, which a variable bound
 // while lifting or marking f avoids.
 func freeNames(f clause.And) map[string]bool {

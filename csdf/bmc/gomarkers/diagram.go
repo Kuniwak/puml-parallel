@@ -84,17 +84,6 @@ func Diagram(data []byte) (*core.Diagram, error) {
 	return d, nil
 }
 
-// Marked is diagram, as csdfpromote -format json prints it, with every
-// builtin and ∃ of its clauses spelled as a marker atom of the Go glue,
-// recording the Go glue's language: what Lifted reads back as diagram.
-func Marked(diagram []byte) ([]byte, error) {
-	out, err := rendering.Marked(diagram, Glue{})
-	if err != nil {
-		return nil, fmt.Errorf("gomarkers.Marked: %w", err)
-	}
-	return out, nil
-}
-
 // LiftRecorded reads the markers of a clause f of role in a diagram
 // recording the language recorded: the Go glue's by its table, in-process,
 // any other language's by other. A diagram recording no language holds no
