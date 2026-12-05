@@ -96,3 +96,36 @@ func TestTheSyntaxTreeJSONOfVersion3IsRefused(t *testing.T) {
 		t.Errorf("want version 3 refused, got %v", err)
 	}
 }
+
+func TestLintDisablesBindsALineToTheEdgeOnTheNextLine(t *testing.T) {
+	testCases := map[string]struct {
+		Source string
+		Want   []LintDisable
+	}{
+		"before an edge (representative value)": {
+			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE some-rule fair\ns0 --> s0 : tau\n@enduml\n",
+			Want:   []LintDisable{{Line: 4, Rule: "some-rule", Reason: "fair", EdgeLine: 5}},
+		},
+		"before no edge (lower boundary value)": {
+			Source: "@startuml\nstate \"s0\" as s0\n' CSDF-LINT-DISABLE some-rule why\n[*] --> s0\n@enduml\n",
+			Want:   []LintDisable{{Line: 3, Rule: "some-rule", Reason: "why"}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			tree, err := Parse("", tc.Source)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			got := LintDisables(tree)
+
+			// Assert
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}

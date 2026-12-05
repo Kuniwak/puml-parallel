@@ -10,28 +10,6 @@ import (
 
 const tauLoop = "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence the loop is fair\ns0 --> s0 : tau\n@enduml\n"
 
-func TestNewInputReadsADisableWithTheLineOfItsEdge(t *testing.T) {
-	// Execute
-	in := lint.NewInput("a.puml", []byte(tauLoop), coreio.NoLift)
-
-	// Assert
-	want := []lint.Disable{{Line: 4, Rule: "self-transition-divergence", Reason: "the loop is fair", EdgeLine: 5}}
-	if diff := cmp.Diff(want, in.Disables); diff != "" {
-		t.Error(diff)
-	}
-}
-
-func TestNewInputReadsADisableBeforeNoEdgeWithEdgeLineZero(t *testing.T) {
-	// Execute
-	in := lint.NewInput("a.puml", []byte("@startuml\nstate \"s0\" as s0\n' CSDF-LINT-DISABLE self-transition-divergence why\n[*] --> s0\n@enduml\n"), coreio.NoLift)
-
-	// Assert
-	want := []lint.Disable{{Line: 3, Rule: "self-transition-divergence", Reason: "why"}}
-	if diff := cmp.Diff(want, in.Disables); diff != "" {
-		t.Error(diff)
-	}
-}
-
 func TestRunSkipsADisabledRuleOnItsEdge(t *testing.T) {
 	// Setup
 	in := lint.NewInput("a.puml", []byte(tauLoop), coreio.NoLift)
