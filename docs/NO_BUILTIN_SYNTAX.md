@@ -8,8 +8,8 @@ implemented: the parser refuses the `@` constructs, naming `csdflint
 writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
 among them, require a glue; and every tool that reads a construct lifts
 markers as Tools says. The 2026-12-04 revision applies from the major
-release of Migration step 5; of its Implementation order, items 1, 2, 3
-and 5 are implemented. Step 1 is
+release of Migration step 5; of its Implementation order, items 1, 2, 3,
+5 and 6 are implemented. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
@@ -946,7 +946,7 @@ the behaviour it prepares:
      `field`: every tool writing a clause through a glue, `csdflint
      -rewrite` included, spells an access in a construct's argument so.
      An access read by an atom's hole stays `${term}` until item 6.
-6. `let`:
+6. Done: `let`:
    - 6a. Behavioural: the hint of a hole in the tree, and `let` in every
      glue's render and lift, with its simultaneous, capture-avoiding
      binding, written by no tool yet;
