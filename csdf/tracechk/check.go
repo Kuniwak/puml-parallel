@@ -96,16 +96,42 @@ type Rejection struct {
 	Paths []PrefixPath
 }
 
-// Result is the verdict on one trace: its steps when it is accepted, or where
-// it was rejected.
+// RefusalStep is one refusal of the trace and every way the diagram can have
+// performed the prefix before it into a stable state with no edge for any of
+// its events. The refusal holds only if, along some of them, the clauses can
+// all hold.
+type RefusalStep struct {
+	Refusal Refusal
+	Paths   []PrefixPath
+}
+
+// Unrefused says which refusal of the trace the diagram cannot make with
+// every guard true: after its prefix no stable state the diagram may be in
+// lacks an edge for every one of its events. A false guard can disable an
+// edge and so may still let the diagram refuse them.
+type Unrefused struct {
+	Refusal Refusal
+	// States are the states the diagram may be in after the prefix,
+	// tau-closed and sorted.
+	States []string
+	// Stable are the stable ones among them, sorted; each has an edge for
+	// some event of the refusal.
+	Stable []string
+}
+
+// Result is the verdict on one trace: its steps and refusal steps when it is
+// accepted, or where it was rejected or which refusal the diagram cannot
+// make.
 type Result struct {
 	Trace     Trace
 	Steps     []Step
+	Refused   []RefusalStep
 	Rejection *Rejection
+	Unrefused *Unrefused
 }
 
 // Accepted reports whether the trace passed the check with every guard true.
-func (r Result) Accepted() bool { return r.Rejection == nil }
+func (r Result) Accepted() bool { return r.Rejection == nil && r.Unrefused == nil }
 
 // CheckAll checks every trace against d under m, in order.
 func CheckAll(m Match, d *core.Diagram, traces []Trace) []Result {
@@ -189,7 +215,14 @@ func Check(m Match, d *core.Diagram, t Trace) Result {
 	trace := t.Events
 
 	states := g.tauClosure(map[string]bool{d.Init: true})
-	for i, event := range trace {
+	for i := 0; ; i++ {
+		if u := g.unrefused(m, states, t.Refusals, i); u != nil {
+			return Result{Trace: t, Unrefused: u}
+		}
+		if i == len(trace) {
+			break
+		}
+		event := trace[i]
 		next := map[string]bool{}
 		refusing := map[string]bool{}
 		for s := range states {
@@ -218,25 +251,60 @@ func Check(m Match, d *core.Diagram, t Trace) Result {
 		states = g.tauClosure(next)
 	}
 
-	byIndex := prefixPaths(m, d, g, trace, len(trace))
+	byIndex := prefixPaths(m, d, g, trace, len(trace)+1)
 	steps := make([]Step, 0, len(trace))
 	for i, event := range trace {
 		steps = append(steps, Step{Index: i, Event: event, Paths: byIndex[i]})
 	}
-	return Result{Trace: t, Steps: steps}
+	var refused []RefusalStep
+	for _, r := range t.Refusals {
+		paths := slices.DeleteFunc(slices.Clone(byIndex[r.After]), func(p PrefixPath) bool {
+			return !g.refuses(m, p.Dst, r.Events)
+		})
+		refused = append(refused, RefusalStep{Refusal: r, Paths: paths})
+	}
+	return Result{Trace: t, Steps: steps, Refused: refused}
+}
+
+// refuses says whether s is stable and has no edge for any of events.
+func (g graph) refuses(m Match, s string, events []string) bool {
+	if len(g.taus(s)) > 0 {
+		return false
+	}
+	return !slices.ContainsFunc(events, func(event string) bool { return len(g.next(m, s, event)) > 0 })
+}
+
+// unrefused is the first refusal of refusals after the first i events that
+// no state of states, those the diagram may be in then, makes; nil when
+// every one is made.
+func (g graph) unrefused(m Match, states map[string]bool, refusals []Refusal, i int) *Unrefused {
+	for _, r := range refusals {
+		if r.After != i || slices.ContainsFunc(sorted(states), func(s string) bool { return g.refuses(m, s, r.Events) }) {
+			continue
+		}
+		stable := map[string]bool{}
+		for s := range states {
+			if len(g.taus(s)) == 0 {
+				stable[s] = true
+			}
+		}
+		return &Unrefused{Refusal: r, States: sorted(states), Stable: sorted(stable)}
+	}
+	return nil
 }
 
 // prefixPaths enumerates, for every i < upto, the paths performing the first i
-// events of the trace, in a deterministic depth-first order.
+// events of the trace, in a deterministic depth-first order; upto is at most
+// one more than the events of the trace, and a path performing them all has
+// no Next.
 func prefixPaths(m Match, d *core.Diagram, g graph, trace []string, upto int) [][]PrefixPath {
 	byIndex := make([][]PrefixPath, upto)
 	walk(m, d, g, trace, upto-1, func(s string, i int, path Path) {
-		byIndex[i] = append(byIndex[i], PrefixPath{
-			Path: slices.Clone(path),
-			Dst:  s,
-			Taus: g.taus(s),
-			Next: g.next(m, s, trace[i]),
-		})
+		p := PrefixPath{Path: slices.Clone(path), Dst: s, Taus: g.taus(s)}
+		if i < len(trace) {
+			p.Next = g.next(m, s, trace[i])
+		}
+		byIndex[i] = append(byIndex[i], p)
 	})
 	return byIndex
 }

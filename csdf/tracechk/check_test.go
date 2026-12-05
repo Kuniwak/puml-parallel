@@ -150,3 +150,83 @@ func TestCheck(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckRefusals(t *testing.T) {
+	type testCase struct {
+		Diagram  string
+		Events   []string
+		Refusals []tracechk.Refusal
+		// WantRefused is the accepted result, of the edges of the diagram in
+		// order; nil when WantUnrefused is wanted.
+		WantRefused   func(es []core.Edge) []tracechk.RefusalStep
+		WantUnrefused *tracechk.Unrefused
+	}
+
+	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
+	tauThenX := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau\nb --> c : x\n@enduml\n"
+
+	testCases := map[string]testCase{
+		"a refusal at the start by the stable start state": {
+			Diagram: forked, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}},
+			WantRefused: func([]core.Edge) []tracechk.RefusalStep {
+				return []tracechk.RefusalStep{{Refusal: tracechk.Refusal{After: 0, Events: []string{"q"}}, Paths: []tracechk.PrefixPath{{Dst: "A", Next: nil}}}}
+			},
+		},
+		"a refusal one nondeterministic branch makes is consistent, along the paths to it": {
+			Diagram: forked, Events: []string{"p"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
+			WantRefused: func(es []core.Edge) []tracechk.RefusalStep {
+				return []tracechk.RefusalStep{{Refusal: tracechk.Refusal{After: 1, Events: []string{"q"}}, Paths: []tracechk.PrefixPath{{Path: tracechk.Path{es[0]}, Dst: "B"}}}}
+			},
+		},
+		"a refusal no stable state makes is inconsistent": {
+			Diagram: forked, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q", "p"}}},
+			WantUnrefused: &tracechk.Unrefused{
+				Refusal: tracechk.Refusal{After: 0, Events: []string{"q", "p"}},
+				States:  []string{"A"}, Stable: []string{"A"},
+			},
+		},
+		"an unstable state refuses nothing: the refusal is by the stable state after tau": {
+			Diagram: tauThenX, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"x"}}},
+			WantUnrefused: &tracechk.Unrefused{
+				Refusal: tracechk.Refusal{After: 0, Events: []string{"x"}},
+				States:  []string{"a", "b"}, Stable: []string{"b"},
+			},
+		},
+		"the stable state after tau refuses what it has no edge for": {
+			Diagram: tauThenX, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"y"}}},
+			WantRefused: func(es []core.Edge) []tracechk.RefusalStep {
+				return []tracechk.RefusalStep{{Refusal: tracechk.Refusal{After: 0, Events: []string{"y"}}, Paths: []tracechk.PrefixPath{{Path: tracechk.Path{es[0]}, Dst: "b"}}}}
+			},
+		},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := read(t, tc.Diagram)
+
+			// Execute
+			result := tracechk.Check(tracechk.MatchExact, d, tracechk.Trace{Events: tc.Events, Refusals: tc.Refusals})
+
+			// Assert
+			if result.Rejection != nil {
+				t.Fatalf("want no rejection of an event, got %#v", result.Rejection)
+			}
+			if tc.WantRefused != nil {
+				if result.Unrefused != nil {
+					t.Fatalf("want the refusals consistent, got %#v", result.Unrefused)
+				}
+				if diff := cmp.Diff(tc.WantRefused(d.Edges), result.Refused); diff != "" {
+					t.Error(diff)
+				}
+				return
+			}
+			if result.Refused != nil {
+				t.Errorf("want no refusal steps, got %#v", result.Refused)
+			}
+			if diff := cmp.Diff(tc.WantUnrefused, result.Unrefused); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
