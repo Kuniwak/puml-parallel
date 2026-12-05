@@ -54,7 +54,7 @@ warning: testdata/refused.tsv: some runs of the trace cover refusal "B refuses p
 			args: []string{"traces", "testdata/forked.json", "testdata/unmade.tsv"},
 			wantStdout: `{"candidate":"testdata/unmade.tsv","criterion":"start-end","item":"[*] --> A (L5)"}
 `,
-			wantStderr: "warning: testdata/unmade.tsv: no stable state the diagram may be in after 0 events refuses `p`, so the refusal covers nothing\n",
+			wantStderr: "warning: testdata/unmade.tsv: with every guard true, no stable state the diagram may be in after 0 events refuses `p`, so the refusal covers nothing\n",
 		},
 		"-match prefix looks up an event whose fields were stripped": {
 			args: []string{"traces", "-match", "prefix", "testdata/insert.json", "testdata/insert.tsv"},

@@ -234,6 +234,16 @@ func TestRows(t *testing.T) {
 			WantPartial: []cover.Key{{Criterion: "refusal", Item: "T refuses p"}},
 			WantOK:      true,
 		},
+		"a refusal after a prefix into divergence, with no stable state, covers nothing": {
+			Diagram:  "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> B : tau\n@enduml\n",
+			Trace:    []string{"p"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}},
+			WantRows: []cover.Row{
+				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L5)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
+			},
+			WantOK: true,
+		},
 		"a refusal of events together covers only states refusing every one": {
 			Diagram:  ended,
 			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"p", "q"}}},
@@ -347,6 +357,11 @@ func TestUnmadeRefusals(t *testing.T) {
 		"a refusal some stable state makes is made": {
 			Diagram: forked,
 			Trace:   tracechk.Trace{Events: []string{"p"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}}},
+		},
+		"a refusal after a prefix into divergence is unmade": {
+			Diagram:    "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> B : tau\n@enduml\n",
+			Trace:      tracechk.Trace{Events: []string{"p"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}}},
+			WantUnmade: []tracechk.Refusal{{After: 1, Events: []string{"p"}}},
 		},
 		"a refusal no stable state makes is unmade": {
 			Diagram:    ended,

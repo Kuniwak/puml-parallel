@@ -1128,10 +1128,10 @@ event a stable state has no edge for, as `state refuses label`. A refusal
 the trace states in its `refuse` column covers `S refuses e` when `e` is one
 of its events and `S`, a stable state the diagram may be in after its prefix
 (`tau` edges after the last event followed), has no edge for any of them;
-every run makes it there when `S` is the only such stable state. A refusal no
-stable state there makes, as when none is stable, covers nothing and is warned
-of on stderr.
-Every guard is taken as true, and an item counts for a trace only when every
+every run makes it there when `S` is the only stable state there. A refusal
+no stable state there makes, as when none is stable, covers nothing and is
+warned of on stderr. Every guard is taken as true, stability included (a
+state with a `tau` edge is unstable whatever its guard), and an item counts for a trace only when every
 run of the diagram performing it covers the item; the items only some runs
 cover are warned of on stderr, and so is a trace with no run; neither changes
 the exit status, 0. `traces` takes `-match` and `-traces` as `csdftracechk`

@@ -46,18 +46,19 @@ the diagram by -match as csdftracechk looks them up. A run of the trace is a
 path from the start state performing its events, the tau edges before each
 event included and none after the last; it covers the end edges of the
 state it ends in. A refusal of the trace (its refuse column) covers
-"S refuses e" when e is one of its events and S, a stable state the diagram
-may be in after its prefix (tau edges after the last event followed), has no
-edge for any of them; every run makes it there when S is the only such
-stable state. A refusal no stable state there makes, as when no state
-there is stable, the diagram diverging, covers nothing and is warned of on
-standard error. Every guard is taken as true and no clause is evaluated, so a
-run may be one the clauses rule out.
+"S refuses e" when e is one of its events and S, a stable state the
+diagram may be in after its prefix (tau edges after the last event
+followed), has no edge for any of them; every run makes it there when S is
+the only stable state there. A refusal no stable state there makes, as
+when no state there is stable, the diagram diverging, covers nothing and is
+warned of on standard error. Every guard is taken as true, stability
+included: a state with a tau edge is unstable whatever its guard. No clause
+is evaluated, so a run may be one the clauses rule out.
 
 The diagram may be nondeterministic, so a trace can have several runs. An
 item counts for a trace only if every run of the trace covers it; an item
-only some runs cover, a refusal item included, is warned of on standard error, and so is a trace with
-no run. Neither fails the run: the exit status is 0, unlike csdftracechk's,
+only some runs cover, a refusal item included, is warned of on standard
+error, and so is a trace with no run. Neither fails the run: the exit status is 0, unlike csdftracechk's,
 for the output feeds a selector and one odd trace should not stop the
 pipeline.
 
@@ -140,7 +141,7 @@ func mainTraces() cli.MainFunc[*tracesOptions] {
 				continue
 			}
 			for _, r := range items.UnmadeRefusals(opts.Match.Rule(), trace) {
-				fmt.Fprintf(inout.Stderr, "warning: %s: no stable state the diagram may be in after %d events refuses %s, so the refusal covers nothing\n", trace.Name, r.After, "`"+strings.Join(r.Events, "` `")+"`")
+				fmt.Fprintf(inout.Stderr, "warning: %s: with every guard true, no stable state the diagram may be in after %d events refuses %s, so the refusal covers nothing\n", trace.Name, r.After, "`"+strings.Join(r.Events, "` `")+"`")
 			}
 			for _, k := range partial {
 				fmt.Fprintf(inout.Stderr, "warning: %s: some runs of the trace cover %s %q, not every one\n", trace.Name, k.Criterion, k.Item)
