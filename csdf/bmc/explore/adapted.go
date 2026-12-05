@@ -15,10 +15,11 @@ import (
 // optional part (docs/GLUE_COMMANDS.md, Emitted models): each part asks
 // the steps the walk takes of a state, and adds no state of its own.
 type Adapted struct {
-	m      *Model
-	checks glue.Checks
-	walks  sync.Pool // of *walk, each over a side of its own
-	edges  []model.Edge
+	m       *Model
+	checks  glue.Checks
+	walks   sync.Pool // of *walk, each over a side of its own
+	newWalk func() (*walk, error)
+	edges   []model.Edge
 }
 
 var (
@@ -39,11 +40,7 @@ func Adapt(m *Model, checks glue.Checks, side Side, env map[string]bool) (*Adapt
 	if err != nil {
 		return nil, fmt.Errorf("explore.Adapt: %w", err)
 	}
-	a := &Adapted{m: m, checks: checks, edges: edgesOf(m, checks)}
-	a.walks.New = func() any {
-		w, _ := newWalk() // refused already, if ever, by the first
-		return w
-	}
+	a := &Adapted{m: m, checks: checks, edges: edgesOf(m, checks), newWalk: newWalk}
 	a.walks.Put(first)
 	return a, nil
 }
@@ -55,7 +52,14 @@ func Needs(checks glue.Checks) model.Needs {
 
 // with runs f on a walk no other goroutine uses.
 func with[T any](a *Adapted, f func(w *walk) (T, error)) (T, error) {
-	w := a.walks.Get().(*walk)
+	w, ok := a.walks.Get().(*walk)
+	if !ok {
+		var err error
+		if w, err = a.newWalk(); err != nil {
+			var zero T
+			return zero, err
+		}
+	}
 	defer a.walks.Put(w)
 	return f(w)
 }

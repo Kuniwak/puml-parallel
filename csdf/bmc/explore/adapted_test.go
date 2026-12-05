@@ -2,6 +2,7 @@ package explore
 
 import (
 	"slices"
+	"sync"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
@@ -212,5 +213,42 @@ func TestAdaptedBreaksTheInvariantsTheSideSaysBroken(t *testing.T) {
 	// Verify
 	if diff := cmp.Diff([]string{"never"}, got); diff != "" {
 		t.Errorf("broken (-want +got):\n%s", diff)
+	}
+}
+
+func TestAdaptedAnswersFromManyGoroutinesAsFromOne(t *testing.T) {
+	// Setup
+	m := load(t, "testdata/printer_formal.json")
+	checks, side := printerSide()
+	mo, err := Adapt(m, checks, side, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	states, _ := reachable(t, mo)
+	want := make([][]model.Transition, len(states))
+	for i, s := range states {
+		if want[i], err = mo.Transitions(s); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Execute
+	got := make([][]model.Transition, len(states))
+	var wg sync.WaitGroup
+	for i, s := range states {
+		wg.Go(func() { got[i], _ = mo.Transitions(s) })
+	}
+	wg.Wait()
+
+	// Verify
+	for i := range states {
+		if len(got[i]) != len(want[i]) {
+			t.Fatalf("state %d: %d pairs at once, %d alone", i, len(got[i]), len(want[i]))
+		}
+		for j := range got[i] {
+			if got[i][j].Event != want[i][j].Event || !got[i][j].Next.Key().Equal(want[i][j].Next.Key()) {
+				t.Errorf("state %d pair %d: %v at once, %v alone", i, j, got[i][j], want[i][j])
+			}
+		}
 	}
 }
