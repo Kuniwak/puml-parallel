@@ -16,6 +16,7 @@ items, "traces" the items each trace covers.`
 func Subcommands() []tools.Subcommand {
 	return []tools.Subcommand{
 		{Name: "universe", Description: "print the coverage items of the diagram", CommandFunc: tools.NewCommandFunc(parseUniverse(), mainUniverse())},
+		{Name: "traces", Description: "print the coverage items each trace covers", CommandFunc: tools.NewCommandFunc(parseTraces(), mainTraces())},
 	}
 }
 

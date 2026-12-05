@@ -1087,6 +1087,20 @@ $ cat rows.jsonl my-criterion.jsonl \
 `-universe` gives the items to count coverage against, the ones no candidate
 covers included.
 
+`csdfircover` makes this input from a diagram as `csdfpromote -format json`
+prints it (CSDF-IR) and traces as `csdftracechk` reads them: `universe`
+prints the coverage items, `traces` the items each trace covers. The
+criterion is `edge`, an item naming an edge as `src --> dst : label (L<n>)`.
+Every guard is taken as true, and an item counts for a trace only when every
+run of the diagram performing it covers the item; the items only some runs
+cover are warned of on stderr.
+
+```console
+$ csdfpromote -evaluator-go -format json d.puml > d.json
+$ csdfircover universe d.json > u.jsonl
+$ csdfircover traces d.json t/*.tsv | csdfcoverselect -universe u.jsonl -weights w.json
+```
+
 ## Refinement
 
 `csdfrefinement` compiles a refinement proof obligation for two CSDF diagrams and exits 0.

@@ -22,6 +22,17 @@ func TestCommand(t *testing.T) {
 {"criterion":"edge","item":"C --> A : tau (L8)"}
 `,
 		},
+		"traces lists the edges every run of each trace takes, and warns of the rest": {
+			args: []string{"traces", "testdata/forked.json", "testdata/p.tsv", "testdata/pp.tsv", "testdata/q.tsv"},
+			wantStdout: `{"candidate":"testdata/pp.tsv","criterion":"edge","item":"A --> C : p (L7)"}
+{"candidate":"testdata/pp.tsv","criterion":"edge","item":"C --> A : tau (L8)"}
+`,
+			wantStderr: `warning: testdata/p.tsv: some runs of the trace cover edge "A --> B : p (L6)", not every one
+warning: testdata/p.tsv: some runs of the trace cover edge "A --> C : p (L7)", not every one
+warning: testdata/pp.tsv: some runs of the trace cover edge "A --> B : p (L6)", not every one
+warning: testdata/q.tsv: no run of the diagram performs the trace
+`,
+		},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
