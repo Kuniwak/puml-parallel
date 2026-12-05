@@ -415,7 +415,13 @@ may be infinite. Further parts are provided or not by a glue's `emit`:
 - **invariants**: predicates over a state, from the checks data and DEFS;
 - **beyond the sample**: for a stuck state, whether an edge or ✓ is
   enabled by a value of a received field outside the inputter's sample,
-  from which the driver tells a sample's bound from a deadlock.
+  from which the driver tells a sample's bound from a deadlock;
+- **the environment**: given a truth value for each function of the
+  environment the checks data leaves to `--env` (`null`), the model in
+  which those functions have those values, from which the driver takes
+  `--env` as csdfirbmc does. The values decide which pairs the
+  transitioner gives, so they are given before any part is asked, not
+  per state.
 
 A driver refuses with exit 2, never exploring, in two cases; no option
 is dropped silently:
@@ -423,8 +429,8 @@ is dropped silently:
 - the model lacks a part an option or the checks data needs: `--por`,
   `--symmetry`, `--stats` and a witness search need the edge labels,
   checks data with invariants the invariants part, and a sampled inputter
-  the part beyond the sample; `--cone` needs no part, as it reads the
-  diagram. The message names the option, or the checks data, and the
+  the part beyond the sample, and `--env` the environment part;
+  `--cone` needs no part, as it reads the diagram. The message names the option, or the checks data, and the
   part;
 - the driver does not support the option yet. The message names the
   option and says the driver does not support it.
@@ -568,8 +574,12 @@ increments each a failing test first and one commit:
    Go driver and the conformance suite, reading the diagram with its
    markers lifted (csdfpromote's JSON with a bound of ∃ is emitted as it
    is).
-7. The Go driver extended option by option: `--cone` and `--por`, then
-   `--symmetry` and `--stats`, each against the conformance suite.
+7. The Go driver extended option by option: `--env`, then `--cone` and
+   `--por`, then `--symmetry` and `--stats`, each against the conformance
+   suite. `--env` comes first: without it checks data leaving a function of
+   the environment to `--env` cannot be explored by an emitted model at
+   all, a function csdfirbmc has that the driver would lose, and the driver
+   takes csdfirbmc's options as csdfirbmc takes them (Consistency).
 8. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
    csdfreplweb) and of csdfglue-go, and csdfreplweb bundling them.
 9. The special cases removed from the tools: one option set declaring
