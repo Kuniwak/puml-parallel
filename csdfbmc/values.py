@@ -590,25 +590,24 @@ def given_types(types: dict) -> Iterator[None]:
         _given_types = before
 
 
-def give_types(types: dict | None) -> None:
-    """From now on, type_values reads types: a glue's, once the checks
-    request has carried the checks data (csdfbmc.checks_requests)."""
-    global _given_types
-    _given_types = types
-
-
 def type_values(name: str) -> tuple:
-    """type_values("T"): the values of the type T of the TYPES given, as the
-    checker enumerates them (its sample, where TYPES gives one), as
-    spec.TypeValues of the Go glue: a KeyError of a type TYPES has not, a
-    TypeError of an on_demand_record, a ValueError outside a walk
-    (docs/NEXT_STATE_FUNCTIONS.md)."""
-    if _given_types is None:
+    """type_values("T"): the values of the type T of the TYPES given by
+    given_types, the checks module's while csdfirbmc walks with it
+    (type_values_of)."""
+    return type_values_of(_given_types, name)
+
+
+def type_values_of(types: dict | None, name: str) -> tuple:
+    """The values of the type name of types, as the checker enumerates them
+    (its sample, where types gives one), as spec.TypeValues of the Go glue:
+    a KeyError of a type types has not, a TypeError of an on_demand_record,
+    a ValueError when no types are given (docs/NEXT_STATE_FUNCTIONS.md)."""
+    if types is None:
         raise ValueError(f"type_values({name!r}): no TYPES are given; the checker gives those of its checks module "
                          "while it walks")
-    if name not in _given_types:
+    if name not in types:
         raise KeyError(f"{name} is no type of TYPES")
-    values = _given_types[name]
+    values = types[name]
     if isinstance(values, OnDemandRecord):
         raise TypeError(f"{name} is an on_demand_record, whose values are not listed")
     return tuple(freeze(v) for v in values)

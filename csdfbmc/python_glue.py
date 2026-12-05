@@ -39,7 +39,7 @@ from csdfbmc import csdfbuiltin, python_boundaries as boundaries, python_markers
 from csdfbmc.checks_requests import checks_code_handle
 from csdfbmc.protocol import Rendering, atom_handler, atom_text, combined, serve
 from csdfbmc.checks import PurityError, check_pure
-from csdfbmc.values import at, freeze, type_values
+from csdfbmc.values import at, freeze, type_values, type_values_of
 
 LANGUAGE = "python"
 
@@ -55,7 +55,10 @@ class Glue:
         # They enumerate a type of TYPES by type_values, as a Go function does
         # by spec.TypeValues: the TYPES of the checks module the checker
         # walks with.
-        given = {"at": at, "type_values": type_values}
+        # The types of the checks data the checks request carried; until
+        # then, those given_types gives, a checks module's (csdfbmc.cli).
+        self.types: dict | None = None
+        given = {"at": at, "type_values": self.type_values}
         self.globals = dict(FORMAL_GLOBALS, **given)
         trees = []
         # The sources of the definitions, which --symmetry reads of the
@@ -74,6 +77,15 @@ class Glue:
         # The definitions, which the symmetric request reads.
         self.defs = definitions(trees)
         self._compiled: dict[str, object] = {}
+
+    def type_values(self, name: str) -> tuple:
+        """type_values("T") as the glue's functions and atoms read it: of the
+        types of the checks data, once the checks request has carried them."""
+        return type_values(name) if self.types is None else type_values_of(self.types, name)
+
+    def give_types(self, types: dict) -> None:
+        """Gives type_values the types of the checks data."""
+        self.types = types
 
     def _eval(self, source: str, binding: dict):
         if source not in self._compiled:
@@ -272,7 +284,7 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
     """The handler of the protocol's requests; args are the paths of the
     modules of shared definitions, which give the checks code too."""
     glue = Glue(args)
-    return combined(_atoms(glue), checks_code_handle(glue.globals, glue.sources))
+    return combined(_atoms(glue), checks_code_handle(glue.globals, glue.sources, glue.give_types))
 
 
 def _atoms(glue: Glue) -> Callable[[dict], dict]:

@@ -8,7 +8,7 @@ import unittest
 import io
 
 from csdfbmc.python_glue import Glue, evaluator, main
-from csdfbmc.values import FrozenMap, Instance, give_types, given_types, on_demand_record, sample
+from csdfbmc.values import FrozenMap, Instance, given_types, on_demand_record, sample
 
 
 def atom(text: list[str], holes: list[int], primed: list[bool]) -> dict:
@@ -707,8 +707,6 @@ class PythonGlueChecksDataTest(unittest.TestCase):
             f.write(self.DEFS)
         self.handle = evaluator([path])
         self.hello = self.handle({"op": "hello", "protocol": 3})
-        # checks gives type_values the data's types from then on.
-        self.addCleanup(give_types, None)
 
     def test_its_hello_supports_checks(self):
         # Assert

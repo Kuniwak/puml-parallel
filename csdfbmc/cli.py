@@ -72,10 +72,7 @@ def opened(a: argparse.Namespace) -> Iterator[tuple[Diagram, Checks, object, Env
         client = start_module(words[0], words[1:])
     try:
         diagram = lifting.load(a.diagram, client)
-        # A glue loaded in-process gives type_values the data's types when
-        # asked the checks; the run leaves type_values as it found it.
-        with given_types(None):
-            checks = checks_data.load_checks_file(a.checks, client)
+        checks = checks_data.load_checks_file(a.checks, client)
         with given_types(checks.types):
             yield diagram, checks, checked(client), environment(a, checks)
     finally:

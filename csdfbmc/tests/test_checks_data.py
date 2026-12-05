@@ -224,10 +224,8 @@ class ThroughTest(unittest.TestCase):
     def setUp(self):
         from csdfbmc.protocol import NO_CLOSE, Client
         from csdfbmc.python_glue import evaluator
-        from csdfbmc.values import give_types
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.addCleanup(give_types, None)
         path = os.path.join(tmp.name, "defs.py")
         with open(path, "w", encoding="utf-8") as f:
             f.write("def step(total, n):\n    return total + n\n\ndef small(total):\n    return total < 3\n")

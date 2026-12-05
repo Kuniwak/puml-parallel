@@ -12,7 +12,6 @@ from csdfbmc.environment import over
 from csdfbmc.meaning import applied_value
 from csdfbmc.protocol import PROTOCOL, Handle, MalformedRequest, field, request_handler
 from csdfbmc.protocol import HOLDING
-from csdfbmc.values import give_types
 from csdfbmc.values import OnDemandRecord, Sample, beyond_samples, freeze, listable, record_parts, samples_in
 
 def domain(values: Iterable) -> dict:
@@ -109,12 +108,14 @@ def described_code(checks: Checks) -> dict:
     }
 
 
-def checks_code_handle(namespace: Mapping[str, object], sources: list[tuple[str, str]]) -> Handle:
+def checks_code_handle(namespace: Mapping[str, object], sources: list[tuple[str, str]],
+                       give_types: Callable[[dict], None]) -> Handle:
     """The Handle a glue answers the checks code by (docs/GLUE_COMMANDS.md,
     Checks data and checks code): checks carrying the checks data, each
     FUNCTION of it a function of namespace, the glue's DEFS, whose sources
     are sources; then the requests about the checks, as checks_handle, and
-    type_values reads the data's types. Its hello names no language."""
+    give_types is given the data's types, which type_values reads. Its
+    hello names no language."""
     answering: list[Handle] = []
 
     def code(function: str, where) -> Callable:
