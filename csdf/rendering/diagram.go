@@ -118,7 +118,8 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 // Language is the language the result of the operands ds records,
 // refusing operands it cannot compose, Write is the result d to print,
 // recording the language l, and WriteJSON the result as core.MarshalDiagram
-// prints it, raw, to print.
+// prints it, raw, to print: the lifted clauses, which a program reads
+// without a glue.
 type Composing struct {
 	Lift      core.Lift
 	Language  func(ds []*core.Diagram) (*core.Language, error)
@@ -129,7 +130,8 @@ type Composing struct {
 // ComposingWith composes through g: it lifts the operands' markers and
 // conjunctions, refuses
 // an operand recording another language, and writes every construct as a
-// marker of g, recording g's language.
+// marker of g, recording g's language; its JSON holds the clauses lifted,
+// a let as its body with each bound hole hinted, recording g's language.
 func ComposingWith(g Glue) Composing {
 	return Composing{
 		// What a composing tool writes records g's language, so it reads
@@ -150,13 +152,7 @@ func ComposingWith(g Glue) Composing {
 			l := g.Language()
 			return &l, nil
 		},
-		Write: func(d *core.Diagram, _ *core.Language) (*core.Diagram, error) { return Mark(d, g) },
-		WriteJSON: func(raw []byte) ([]byte, error) {
-			out, err := Marked(raw, g)
-			if err != nil {
-				return nil, &Error{err}
-			}
-			return out, nil
-		},
+		Write:     func(d *core.Diagram, _ *core.Language) (*core.Diagram, error) { return Mark(d, g) },
+		WriteJSON: func(raw []byte) ([]byte, error) { return raw, nil },
 	}
 }

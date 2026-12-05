@@ -3,11 +3,11 @@
 state "稼働中" as running
 running : attempts ; AttemptId ⇸ Attempt
 [*] --> running : {|$attempts' は空である|}
-running --> running : DONE?試行ID ; {|$attempts の $試行ID 番目は<|attSent|>のいずれかの状態にある|} ; {|$attempts' は$attempts の$試行ID 以外を変えない|} かつ {|$attempts' の $試行ID 番目は<|attDone|>のいずれかの状態にある|} かつ [|${attempts'[試行ID].優先度} = ${attempts[試行ID].優先度}|]
-running --> running : DONE?試行ID ; {|$attempts の $試行ID 番目は<|attStuck|>のいずれかの状態にある|} ; {|$attempts' は$attempts の$試行ID 以外を変えない|} かつ {|$attempts' の $試行ID 番目は<|attDone|>のいずれかの状態にある|} かつ [|${attempts'[試行ID].優先度} = ${attempts[試行ID].優先度}|]
-running --> running : PENDING?試行ID ; {|$attempts の $試行ID 番目は<|attSent|>のいずれかの状態にある|} ; {|$attempts' は$attempts の$試行ID 以外を変えない|} かつ {|$attempts' の $試行ID 番目は<|attStuck|>のいずれかの状態にある|} かつ [|${attempts'[試行ID].優先度} = ${attempts[試行ID].優先度}|]
-running --> running : RESUBMIT?試行ID?再投入ジョブ ; {|$試行ID は$attempts に含まれない|} かつ [|$再投入ジョブ の置換元 は〈滞留〉にあり、$再投入ジョブ の優先度 > 置換元 の優先度|] ; {|$attempts' は$attempts の$試行ID 以外を変えない|} かつ {|$attempts' の $試行ID 番目は<|attSent|>のいずれかの状態にある|} かつ [|${attempts'[試行ID].優先度} = $再投入ジョブ の優先度|]
-running --> running : SUBMIT?試行ID?新規ジョブ ; {|$試行ID は$attempts に含まれない|} ; {|$attempts' は$attempts の$試行ID 以外を変えない|} かつ {|$attempts' の $試行ID 番目は<|attSent|>のいずれかの状態にある|} かつ [|${attempts'[試行ID].優先度} = $新規ジョブ の優先度|]
+running --> running : DONE?試行ID ; {|$attempts の $試行ID 番目は<|attSent|>のいずれかの状態にある|} ; {|$attempts' は$attempts の$試行ID 以外を変えない|} かつ {|$attempts' の $試行ID 番目は<|attDone|>のいずれかの状態にある|} かつ {|[|$優先度' = $優先度|]、ただし $優先度' は $attempts' の $試行ID 番目の<|優先度|>、$優先度 は $attempts の $試行ID 番目の<|優先度|>|}
+running --> running : DONE?試行ID ; {|$attempts の $試行ID 番目は<|attStuck|>のいずれかの状態にある|} ; {|$attempts' は$attempts の$試行ID 以外を変えない|} かつ {|$attempts' の $試行ID 番目は<|attDone|>のいずれかの状態にある|} かつ {|[|$優先度' = $優先度|]、ただし $優先度' は $attempts' の $試行ID 番目の<|優先度|>、$優先度 は $attempts の $試行ID 番目の<|優先度|>|}
+running --> running : PENDING?試行ID ; {|$attempts の $試行ID 番目は<|attSent|>のいずれかの状態にある|} ; {|$attempts' は$attempts の$試行ID 以外を変えない|} かつ {|$attempts' の $試行ID 番目は<|attStuck|>のいずれかの状態にある|} かつ {|[|$優先度' = $優先度|]、ただし $優先度' は $attempts' の $試行ID 番目の<|優先度|>、$優先度 は $attempts の $試行ID 番目の<|優先度|>|}
+running --> running : RESUBMIT?試行ID?再投入ジョブ ; {|$試行ID は$attempts に含まれない|} かつ [|$再投入ジョブ の置換元 は〈滞留〉にあり、$再投入ジョブ の優先度 > 置換元 の優先度|] ; {|$attempts' は$attempts の$試行ID 以外を変えない|} かつ {|$attempts' の $試行ID 番目は<|attSent|>のいずれかの状態にある|} かつ {|[|$優先度' = $再投入ジョブ の優先度|]、ただし $優先度' は $attempts' の $試行ID 番目の<|優先度|>|}
+running --> running : SUBMIT?試行ID?新規ジョブ ; {|$試行ID は$attempts に含まれない|} ; {|$attempts' は$attempts の$試行ID 以外を変えない|} かつ {|$attempts' の $試行ID 番目は<|attSent|>のいずれかの状態にある|} かつ {|[|$優先度' = $新規ジョブ の優先度|]、ただし $優先度' は $attempts' の $試行ID 番目の<|優先度|>|}
 note as fair
   assume 優先度を上げた置換を続ければ、いつかいずれかの試行が〈完了〉になる
 end note

@@ -71,7 +71,7 @@ func holdsConstructs(t *testing.T, data []byte) bool {
 	return false
 }
 
-func TestEveryCompositionGivenAGlueWritesItsConstructsAsMarkers(t *testing.T) {
+func TestEveryCompositionGivenAGlueWritesItsConstructsLiftedInItsJSON(t *testing.T) {
 	for name, c := range compositions {
 		for _, glue := range gluetest.PythonGlues(root) {
 			t.Run(name+" "+glue.Name, func(t *testing.T) {
@@ -88,8 +88,11 @@ func TestEveryCompositionGivenAGlueWritesItsConstructsAsMarkers(t *testing.T) {
 				if doc.Language == nil || *doc.Language != (core.Language{Name: "python", Version: "1"}) {
 					t.Errorf("the language recorded is %v", doc.Language)
 				}
-				if holdsConstructs(t, got) {
-					t.Error("a clause holds a builtin or an ∃, not a marker")
+				if !holdsConstructs(t, got) {
+					t.Error("no clause holds a builtin or an ∃: the JSON holds markers")
+				}
+				if _, err := core.UnmarshalDiagram(got); err != nil {
+					t.Errorf("the JSON is not read without a lift: %v", err)
 				}
 			})
 		}

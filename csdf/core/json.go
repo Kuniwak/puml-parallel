@@ -222,10 +222,12 @@ type FormulaDoc struct {
 // csdfirbmc: the text as the glue receives it and which arguments are values
 // after the step (clause.AtomWire), and the name of the environment
 // function the atom denotes (clause.FunctionOf). A reader of the JSON in Go
-// ignores them.
+// ignores them. Hints are the hint of each hole (clause.Hole), none when no
+// hole has one; they carry no meaning.
 type AtomDoc struct {
 	Pieces   []string  `json:"pieces"`
 	Holes    []int     `json:"holes"`
+	Hints    []string  `json:"hints,omitempty"`
 	Args     []TermDoc `json:"args"`
 	Text     []string  `json:"text"`
 	Primed   []bool    `json:"primed"`
@@ -739,7 +741,7 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 				return nil, err
 			}
 			out = append(out, FormulaDoc{Atom: &AtomDoc{
-				Pieces: clause.Pieces(c), Holes: w.Holes, Args: termDocs(terms),
+				Pieces: clause.Pieces(c), Holes: w.Holes, Hints: hintsOf(c), Args: termDocs(terms),
 				Text: w.Text, Primed: w.Primed, Function: fn.Name,
 			}})
 		case clause.Builtin:
@@ -753,6 +755,44 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 		}
 	}
 	return out, nil
+}
+
+// hintsOf are the hints of the holes of a in order, nil when none has one.
+func hintsOf(a clause.Atom) []string {
+	var hints []string
+	hinted := false
+	for _, p := range a.Parts {
+		if h, ok := p.(clause.Hole); ok {
+			hints = append(hints, h.Hint)
+			hinted = hinted || h.Hint != ""
+		}
+	}
+	if !hinted {
+		return nil
+	}
+	return hints
+}
+
+// withHints is a with its holes hinted by hints in order, none for nil.
+func withHints(a clause.Atom, hints []string) (clause.Atom, error) {
+	if hints == nil {
+		return a, nil
+	}
+	parts := slices.Clone(a.Parts)
+	n := 0
+	for i, p := range parts {
+		if h, ok := p.(clause.Hole); ok {
+			if n >= len(hints) {
+				break
+			}
+			parts[i] = clause.Hole{Term: h.Term, Hint: hints[n]}
+			n++
+		}
+	}
+	if n != len(hints) || len(hints) != len(a.Args()) {
+		return clause.Atom{}, fmt.Errorf("the atom has %d holes, but %d hints", len(a.Args()), len(hints))
+	}
+	return clause.Atom{Parts: parts}, nil
 }
 
 // FormulaOfDocs is the formula of the list of conjuncts docs, the inverse
@@ -804,7 +844,7 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 			return nil, fmt.Errorf("the atom %s: its text, primed or function is not what its pieces, holes and arguments make (%q, %v, %q)",
 				fn.Name, doc.Atom.Text, doc.Atom.Primed, doc.Atom.Function)
 		}
-		return a, nil
+		return withHints(a, doc.Atom.Hints)
 	case doc.Builtin != nil:
 		args, err := termsOfDocs(doc.Builtin.Args)
 		if err != nil {

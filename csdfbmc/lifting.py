@@ -243,7 +243,24 @@ class _Conjuncts:
             if bound.get("kind") != "free" or bound.get("primed", False):
                 raise ValueError(f"the atom {self.shown} binds {json.dumps(bound, ensure_ascii=False)}, which is no name")
             return [{"kind": "exists", "type": args["type"], "body": bind(self.of(args["body"]), bound["name"])}]
+        if name == "let":
+            return self.let(args)
         raise ValueError(f"the atom {self.shown} spells the construct {name}, but csdfirbmc does not read the construct {name} yet")
+
+    def let(self, args: dict) -> list:
+        """The body of the let args with each of its bound holes replaced
+        by its TERM at once (docs/NO_BUILTIN_SYNTAX.md, Constructs)."""
+        body_key, bindings_key = CONSTRUCTS["let"].fields
+        bound = {}
+        for b in args[bindings_key]:
+            v = self.arg(b["hole"])
+            if v.get("kind") != "free":
+                raise ValueError(f"the atom {self.shown} binds {json.dumps(v, ensure_ascii=False)}, which is no hole")
+            key = (v["name"], v.get("primed", False))
+            if key in bound:
+                raise ValueError(f"the atom {self.shown} binds the hole {v['name']} twice")
+            bound[key] = self.term(b["term"])
+        return [_let_in(c, bound) for c in self.of(args[body_key])]
 
     def arg(self, i: int) -> dict:
         return copy.deepcopy(self.doc["args"][i])
@@ -275,6 +292,41 @@ class _Conjuncts:
         function = atom_function(text, holes)
         return {"kind": "atom", "pieces": text, "holes": holes, "args": [self.arg(i) for i in used], "text": text,
                 "primed": [self.doc["primed"][i] for i in used], "function": function}
+
+
+def _let_in(x, bound: dict, depth: int = 0):
+    """x, a conjunct or a part of one under depth binders, with each free
+    variable bound replaces, by its name and priming, replaced by its term
+    at once, the term's bound variables shifted past those binders; an
+    atom's arguments read again as one where two became the same."""
+    if isinstance(x, list):
+        return [_let_in(e, bound, depth) for e in x]
+    if not isinstance(x, dict):
+        return x
+    kind = x.get("kind")
+    if kind == "free":
+        t = bound.get((x["name"], x.get("primed", False)))
+        return _shifted(t, depth) if t is not None else x
+    if kind == "exists":
+        return dict(x, body=_let_in(x["body"], bound, depth + 1))
+    if kind == "atom":
+        replaced = [_let_in(a, bound, depth) for a in x["args"]]
+        args = [a for k, a in enumerate(replaced) if a not in replaced[:k]]
+        holes = [args.index(replaced[h]) for h in x["holes"]]
+        return dict(x, holes=holes, args=args, primed=[_is_primed(a) for a in args],
+                    function=atom_function(x["text"], holes))
+    return {k: _let_in(v, bound, depth) for k, v in x.items()}
+
+
+def _shifted(t, depth: int):
+    """t with each of its bound variables shifted past depth binders."""
+    if isinstance(t, list):
+        return [_shifted(e, depth) for e in t]
+    if not isinstance(t, dict):
+        return t
+    if t.get("kind") == "bound":
+        return dict(t, index=t["index"] + depth)
+    return {k: _shifted(v, depth) for k, v in t.items()}
 
 
 def literal_json(value):

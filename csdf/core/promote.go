@@ -1076,8 +1076,9 @@ func moved(f Family, m move, before, after clause.Term) (clause.And, clause.And,
 		vars[v] = true
 	}
 	now := clause.Term(clause.Free{Name: f.Map})
+	local := func(v clause.Free) bool { return vars[v.Name] }
 	sub := func(c clause.And) clause.And {
-		return clause.Normalize(clause.MapFormula(c, 0, func(t clause.Term, _ int) clause.Term {
+		return clause.Normalize(clause.MapFormula(clause.Hinted(c, local), 0, func(t clause.Term, _ int) clause.Term {
 			v, ok := t.(clause.Free)
 			if !ok || !vars[v.Name] {
 				return t

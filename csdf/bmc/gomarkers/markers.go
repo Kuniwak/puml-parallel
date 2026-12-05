@@ -21,6 +21,7 @@
 //	| hide | csdfbuiltin.Hide(FORM, _field) |
 //	| index (a TERM) | csdfbuiltin.Index(T map, T key) |
 //	| field (a TERM) | csdfbuiltin.Field(T, "NAME") |
+//	| let | csdfbuiltin.Let(FORM, _hole, T, ...) |
 //
 // A conjunction of markers and other atoms is joined by &&. A TERM T is a
 // hole, an index or a field, a literal (csdfbuiltin.Int(n), .Float(f), .Str("s"), .Bool(b), and
@@ -62,16 +63,19 @@ const Package = "csdfbuiltin"
 
 // Shape is the shape of an argument of a construct: a TERM; a STRING, a
 // name written as a string; a HOLE, an argument; HOLES, csdfbuiltin.Names
-// of them; PAIRS, csdfbuiltin.Pairs of csdfbuiltin.Names of two; a FORM.
+// of them; PAIRS, csdfbuiltin.Pairs of csdfbuiltin.Names of two; a FORM;
+// BINDINGS, the last shape of a construct, a HOLE and a TERM for each
+// binding, as arguments of the construct's own.
 type Shape string
 
 const (
-	ShapeTerm   Shape = "term"
-	ShapeString Shape = "string"
-	ShapeHole   Shape = "hole"
-	ShapeHoles  Shape = "holes"
-	ShapePairs  Shape = "pairs"
-	ShapeForm   Shape = "form"
+	ShapeTerm     Shape = "term"
+	ShapeString   Shape = "string"
+	ShapeHole     Shape = "hole"
+	ShapeHoles    Shape = "holes"
+	ShapePairs    Shape = "pairs"
+	ShapeForm     Shape = "form"
+	ShapeBindings Shape = "bindings"
 )
 
 // Construct is a construct as the markers spell it: its name in a FORM, the
@@ -139,9 +143,19 @@ func ConstructBySpelling(spelling string) (Construct, bool) {
 	return Constructs[i], true
 }
 
-// shapes are the shapes of n arguments of c; ok is false when c takes no
-// n arguments.
+// shapes are the shapes of n arguments of c, the BINDINGS a HOLE and a
+// TERM for each binding; ok is false when c takes no n arguments.
 func (c Construct) shapes(n int) ([]Shape, bool) {
+	if fixed, ok := c.bindingsAt(); ok {
+		if n-fixed < 2 || (n-fixed)%2 != 0 {
+			return nil, false
+		}
+		out := slices.Clone(c.Shapes[:fixed])
+		for len(out) < n {
+			out = append(out, ShapeHole, ShapeTerm)
+		}
+		return out, true
+	}
 	if c.Rest == "" && n == len(c.Shapes) || c.Rest != "" && n >= len(c.Shapes)+c.Least {
 		out := slices.Clone(c.Shapes)
 		for len(out) < n {
@@ -150,6 +164,16 @@ func (c Construct) shapes(n int) ([]Shape, bool) {
 		return out, true
 	}
 	return nil, false
+}
+
+// bindingsAt is the index of the BINDINGS of c, its last shape; ok is
+// false for a construct of none.
+func (c Construct) bindingsAt() (int, bool) {
+	n := len(c.Shapes)
+	if n == 0 || c.Shapes[n-1] != ShapeBindings {
+		return 0, false
+	}
+	return n - 1, true
 }
 
 // Form is a FORM of the protocol (docs/NO_BUILTIN_SYNTAX.md, Requests), as

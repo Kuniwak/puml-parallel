@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
@@ -304,6 +305,22 @@ func TestIdenticalEdgesAreOneItem(t *testing.T) {
 			},
 			WantSame:     [][]string{{"A --> B : p (#0)", "A --> B : p (#2)"}},
 			WantCoverage: []cover.Row{{Candidate: "t", Criterion: "edge", Item: "A --> B : p (#0)"}},
+		},
+		"edges alike but for the hint of a hole of a guard": {
+			Diagram: func(t *testing.T) *core.Diagram {
+				d := read(t, "@startuml\nstate \"A\" as A\nA : n ; N\nstate \"B\" as B\n[*] --> A\nA --> B : p ; $n > 0\nB --> A : q\nA --> B : p ; $n > 0\n@enduml\n")
+				a := d.Edges[2].Guard.Conjuncts[0].(clause.Atom)
+				h := a.Parts[0].(clause.Hole)
+				parts := append([]clause.Part{clause.Hole{Term: h.Term, Hint: "x"}}, a.Parts[1:]...)
+				d.Edges[2].Guard = clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: parts}}}
+				return d
+			},
+			WantEdges: []cover.Key{
+				{Criterion: "edge", Item: "A --> B : p (L6)"},
+				{Criterion: "edge", Item: "B --> A : q (L7)"},
+			},
+			WantSame:     [][]string{{"A --> B : p (L6)", "A --> B : p (L8)"}},
+			WantCoverage: []cover.Row{{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L6)"}},
 		},
 		"edges differing in their guards stay apart": {
 			Diagram: lineless,

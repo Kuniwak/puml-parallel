@@ -15,7 +15,7 @@ LANGUAGES = ("ja", "en")
 
 def _holds_term(form) -> bool:
     if isinstance(form, dict):
-        return "term" in form or any(_holds_term(v) for v in form.values())
+        return list(form) == ["term"] or any(_holds_term(v) for v in form.values())
     if isinstance(form, list):
         return any(_holds_term(v) for v in form)
     return False
@@ -129,6 +129,18 @@ class NaturalLanguageGlueTest(unittest.TestCase):
              {"exists": {"type": "Nat", "bound": 0,
                          "body": {"atom": text_atom("$0 [|in|] {|x \\|] <|", [False])}}},
              [False], "{|there is $0 of type <|Nat|> such that [|$0 [|in|] {|x \\|] <||]|}"),
+            ("ja", "let", {"let": {"body": {"atom": text_atom("$0 が $1 以上ある かつ $2 は満杯", [False, False, True, False, True, False])},
+                      "bindings": [
+                          {"hole": 0, "primed": False, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 5}}}, "name": "在庫"}}},
+                          {"hole": 2, "primed": True, "term": {"field": {"of": {"index": {"map": {"arg": 4}, "key": {"arg": 5}}}, "name": "在庫"}}}]}},
+             [False, False, True, False, True, False],
+             "{|[|$0 が $1 以上ある かつ $2 は満杯|]、ただし $0 は $3 の $5 番目の<|在庫|>、$2 は $4 の $5 番目の<|在庫|>|}"),
+            ("en", "let", {"let": {"body": {"atom": text_atom("$0 が $1 以上ある かつ $2 は満杯", [False, False, True, False, True, False])},
+                      "bindings": [
+                          {"hole": 0, "primed": False, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 5}}}, "name": "在庫"}}},
+                          {"hole": 2, "primed": True, "term": {"field": {"of": {"index": {"map": {"arg": 4}, "key": {"arg": 5}}}, "name": "在庫"}}}]}},
+             [False, False, True, False, True, False],
+             "{|[|$0 が $1 以上ある かつ $2 は満杯|], where $0 is <|在庫|> of entry $5 of $3, $2 is <|在庫|> of entry $5 of $4|}"),
         ]
         for language, name, form, primed, want in cases:
             with self.subTest(language=language, case=name):
@@ -176,6 +188,18 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                     # Assert
                     self.assertEqual({"atom": text_atom(before + texts[language] + after, primed)}, rendered)
                     self.assertEqual({"lifted": form}, got)
+
+    def test_a_let_binding_one_hole_twice_is_an_error(self):
+        for language, text in (("ja", "{|[|$0 > 0|]、ただし $0 は $1、$0 は $2|}"), ("en", "{|[|$0 > 0|], where $0 is $1, $0 is $2|}")):
+            with self.subTest(language):
+                # Setup
+                h = handle(language)
+
+                # Execute
+                got = h({"op": "lift", "atom": text_atom(text, [False, False, False]), "role": "guard"})
+
+                # Assert
+                self.assertIn("each hole bound once", got.get("error", ""))
 
     def test_a_text_of_more_than_one_reading_is_an_error(self):
         # Setup: a spelling whose index template reads an index of an index

@@ -115,6 +115,7 @@ of the marker package, its marker version 1, `go 1` in a diagram's
 | remove | `csdfbuiltin.Remove(T map, T key)` |
 | join | `csdfbuiltin.Join(FORM, FORM)` |
 | hide | `csdfbuiltin.Hide(FORM, $field)` |
+| let | `csdfbuiltin.Let(FORM, $x, T, $x', T, ...)` |
 
 A TERM T is a hole, a literal spelled through the marker package
 (`csdfbuiltin.Int(n)`, `.Float(f)`, `.Str("s")`, `.Bool(b)`, and `.Tup(...)`

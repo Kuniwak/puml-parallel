@@ -28,8 +28,14 @@ type Part interface{ isPart() }
 // Text is literal text of an atom, without escapes.
 type Text string
 
-// Hole is a term an atom reads.
-type Hole struct{ Term Term }
+// Hole is a term an atom reads. Hint is the name of the hole the term
+// replaces, which the tools write the term's binding by (a let,
+// docs/NO_BUILTIN_SYNTAX.md, Constructs), empty for none; it carries no
+// meaning, and two formulas that differ only in hints are α-equivalent.
+type Hole struct {
+	Term Term
+	Hint string
+}
 
 func (Text) isPart() {}
 func (Hole) isPart() {}

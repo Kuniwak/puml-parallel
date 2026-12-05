@@ -390,6 +390,10 @@ MARKERS = {
     "join": ("csdfbuiltin.join(csdfbuiltin.eq($0, $1), csdfbuiltin.empty($2))", [True, False, True],
              {"join": [{"eq": [arg(0), arg(1)]}, {"empty": [arg(2)]}]}),
     "hide": ("csdfbuiltin.hide(csdfbuiltin.eq($0, $1), $1)", [True, False], {"hide": {"body": {"eq": [arg(0), arg(1)]}, "field": 1}}),
+    "let": ("csdfbuiltin.let($0 >= $1, $0, csdfbuiltin.index($2, $3), $1, $2)", [False, True, True, False],
+            {"let": {"body": {"atom": {"text": ["", " >= ", ""], "holes": [0, 1], "primed": [False, True, True, False]}},
+                     "bindings": [{"hole": 0, "primed": False, "term": {"index": {"map": arg(2), "key": arg(3)}}},
+                                  {"hole": 1, "primed": True, "term": arg(2)}]}}),
     "a conjunction of markers and an atom": ("csdfbuiltin.eq($0, $1) and $1 > 0 and csdfbuiltin.at($2, \"Busy\")", [True, False, False],
                                              {"and": [{"eq": [arg(0), arg(1)]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [True, False, False]}},
                                                       {"at": [arg(2), "Busy"]}]}),
@@ -479,6 +483,7 @@ class MalformedMarkerTest(unittest.TestCase):
             "a conjunction holding a marker of another arity": ("csdfbuiltin.eq($0) and $0 > 0", [False], "want csdfbuiltin.eq("),
             "a malformed marker inside an opaque atom": ("not csdfbuiltin.eq($0)", [False], "want csdfbuiltin.eq("),
             "an index standing as a conjunct": ("csdfbuiltin.index($0, $1)", [False, False], "want csdfbuiltin.index(TERM, TERM), a TERM"),
+            "a let binding one hole twice": ("csdfbuiltin.let($0 > 0, $0, $1, $0, $2)", [False, False, False], "each hole bound once"),
         }
         for name, (text, primed, said) in tests.items():
             with self.subTest(name):
@@ -523,7 +528,7 @@ class MarkerPackageTest(unittest.TestCase):
                 self.assertEqual({"results": want}, answer)
 
     def test_a_marker_only_the_tools_evaluate_raises(self):
-        tests = ["exists", "apply", "inputs", "promote_inputs", "join", "hide", "promote", "create", "remove"]
+        tests = ["exists", "apply", "inputs", "promote_inputs", "join", "hide", "promote", "create", "remove", "let"]
         for name in tests:
             with self.subTest(name):
                 # Execute

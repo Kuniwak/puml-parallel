@@ -43,7 +43,7 @@ func normalAtom(a Atom) Atom {
 			}
 			parts = append(parts, p)
 		case Hole:
-			parts = append(parts, Hole{Term: normalTerm(p.Term)})
+			parts = append(parts, Hole{Term: normalTerm(p.Term), Hint: p.Hint})
 		}
 	}
 	return Atom{Parts: parts}
@@ -81,8 +81,18 @@ func AlphaEqual(a, b Formula) bool {
 func withoutHints(f And) And {
 	cs := make([]Formula, len(f.Conjuncts))
 	for i, c := range f.Conjuncts {
-		if e, ok := c.(Exists); ok {
-			c = Exists{Type: e.Type, Body: withoutHints(e.Body)}
+		switch x := c.(type) {
+		case Exists:
+			c = Exists{Type: x.Type, Body: withoutHints(x.Body)}
+		case Atom:
+			parts := make([]Part, len(x.Parts))
+			for j, p := range x.Parts {
+				if h, ok := p.(Hole); ok {
+					p = Hole{Term: h.Term}
+				}
+				parts[j] = p
+			}
+			c = Atom{Parts: parts}
 		}
 		cs[i] = c
 	}

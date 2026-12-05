@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 )
@@ -112,6 +113,10 @@ func NewWithGuards(d *core.Diagram, guards [][]Tree) *Items {
 // diagram means the same with either left out.
 func sameEdge(e, o core.Edge) bool {
 	e.Line, o.Line = 0, 0
+	if !clause.AlphaEqual(e.Guard, o.Guard) || !clause.AlphaEqual(e.Post, o.Post) {
+		return false
+	}
+	e.Guard, o.Guard, e.Post, o.Post = clause.And{}, clause.And{}, clause.And{}, clause.And{}
 	return reflect.DeepEqual(e, o)
 }
 

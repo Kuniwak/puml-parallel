@@ -74,6 +74,11 @@ func call(c Construct, args any, form any) (string, error) {
 			as = append(as, a)
 		}
 	}
+	if fixed, ok := c.bindingsAt(); ok && len(as) == fixed+1 {
+		if as, err = flatBindings(as, fixed); err != nil {
+			return "", err
+		}
+	}
 	shapes, ok := c.shapes(len(as))
 	if !ok {
 		return "", fmt.Errorf("gomarkers.Render: the construct %s takes no %d arguments: %v", name, len(as), form)
@@ -85,6 +90,24 @@ func call(c Construct, args any, form any) (string, error) {
 		}
 	}
 	return Package + "." + c.Spelling + "(" + strings.Join(written, ", ") + ")", nil
+}
+
+// flatBindings are as, its argument fixed the list of bindings, with each
+// binding a HOLE and a TERM in its place.
+func flatBindings(as []any, fixed int) ([]any, error) {
+	bs, err := list(as[fixed])
+	if err != nil {
+		return nil, err
+	}
+	out := slices.Clone(as[:fixed])
+	for _, b := range bs {
+		obj, ok := b.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("gomarkers.Render: a binding is an object of hole, primed and term, not %v", b)
+		}
+		out = append(out, obj["hole"], obj["term"])
+	}
+	return out, nil
 }
 
 func renderArg(s Shape, a any) (string, error) {

@@ -9,22 +9,19 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers/gomarkerstest"
 	"github.com/google/go-cmp/cmp"
 )
 
 // withMarkers are the example's diagram with its builtins spelled as the
-// Go glue's markers, by name: spelled by gomarkers.Marked.
+// Go glue's markers, by name: spelled by gomarkerstest.Marked.
 func withMarkers(t *testing.T) map[string]string {
 	t.Helper()
 	data, err := os.ReadFile(exampleDiagram)
 	if err != nil {
 		t.Fatal(err)
 	}
-	marked, err := gomarkers.Marked(data)
-	if err != nil {
-		t.Fatal(err)
-	}
+	marked := gomarkerstest.Marked(t, data)
 	path := filepath.Join(t.TempDir(), "marked.json")
 	if err := os.WriteFile(path, marked, 0o644); err != nil {
 		t.Fatal(err)

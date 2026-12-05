@@ -8,8 +8,8 @@ implemented: the parser refuses the `@` constructs, naming `csdflint
 writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
 among them, require a glue; and every tool that reads a construct lifts
 markers as Tools says. The 2026-12-04 revision applies from the major
-release of Migration step 5; of its Implementation order, items 1, 2, 3
-and 5 are implemented. Step 1 is
+release of Migration step 5; of its Implementation order, items 1, 2, 3,
+5 and 6 are implemented. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
@@ -194,7 +194,7 @@ next-state terms:
 | `and` | FORM, … | ` ∧ ` |
 | `index` | TERM map, TERM key | `${m[k]}`, `${m[r.k]}` |
 | `field` | TERM of, NAME | `${m[k].f}`, `${r.k}` |
-| `subst` | FORM, PAIRS (hole, TERM) | promotion's substitution into an atom |
+| `let` | FORM, PAIRS (hole, TERM) | promotion's substitution into an atom |
 | `any` | hole (primed), TYPE | a post leaving a variable free |
 
 `index` is a TERM, the entry at a key of a map; its key is any TERM, a
@@ -222,15 +222,41 @@ exactly as the template and the space ending a hole make it: `番目` ends an
 index and `<| |>` names a field, never the spaces around `の`; a text it
 reads in more than one way is an error, and the tool stops with exit 2.
 
-`subst` is a syntactic abbreviation and adds no meaning:
-`subst(F, [(h₁, t₁), …])` is F with every hole hᵢ replaced by tᵢ
-simultaneously. A hole there is the hole's index together with its prime
-flag, so `$n` and `$n'` are two holes, and promotion substitutes both in
-one `subst`. Substitution is capture-avoiding: an `exists` of F whose bound name
+`let` is a syntactic abbreviation and adds no meaning:
+`let(F, [(h₁, t₁), …])` is F with every hole hᵢ replaced by tᵢ
+simultaneously; every other free hole of F stays free. A hole there is the hole's index together with its prime
+flag, so `$n` and `$n'` are two holes, each bound to a TERM of its own:
+promotion binds both in one `let`, `$n` to the local variable's value
+before the step and `$n'` to its value after it. A `let` binds each hole
+once; one binding a hole twice is refused by every glue's lift, and the
+tool stops with exit 2. The binding is capture-avoiding: an `exists` of F whose bound name
 `?x` would capture a free hole of some tᵢ has its binder and every `?x`
 of its body renamed by the tools (Binders); a `?` outside that scope is
 text and is never renamed. `any` is a post conjunct saying that
 the variable takes any value of its type (Posts, below).
+
+Its spellings are
+
+| Glue | `let` |
+|---|---|
+| Go | `csdfbuiltin.Let(FORM, $x, TERM, $x', TERM, …)` |
+| Python | `csdfbuiltin.let(FORM, $x, TERM, $x', TERM, …)` |
+| Isabelle, Lean | `csdf_let FORM [($x, TERM), ($x', TERM), …]` |
+| ja | `{\|[\|FORM\|]、ただし $x は TERM、$x' は TERM\|}` |
+| en | `{\|[\|FORM\|], where $x is TERM, $x' is TERM\|}` |
+
+a binding each hole and its TERM, the hole's prime flag its spelling `$x`
+or `$x'`. Each glue spells it with its own prefix, so no language's own
+`let` is touched.
+
+The tree the analyses read has no `let` node: a hole of an atom holds its
+TERM, as it does for `${term}`, together with a hint, the name of the hole
+it replaces, which carries no meaning, as the hint of an `exists` carries
+none. The tools write an atom whose holes hold hints as a `let` of the
+atom with those holes spelled by their hints, a hole's prime flag that of
+the root of its TERM, and lift a `let` by substituting into its body,
+keeping each hint; a hint that would capture another free hole of the atom
+is renamed.
 
 A STATE is the name of a state or a view of a local diagram, a FUNCTION
 the name of a glue function, a TYPE a type form of TYPES; none of them is
@@ -394,7 +420,7 @@ opaque.
 {|$x' は<|T|>型の任意の値|}
 ```
 
-The fourth line is `subst`, which promotion writes: it wraps the local
+The fourth line is `let`, which promotion writes: it wraps the local
 atom and appends the substitution, one binding per hole, the plain `$在庫`
 and the primed `$在庫'` each its own, and never rewrites the atom's text.
 
@@ -544,7 +570,7 @@ the FORM of lifting with one object per construct, keyed by its name:
 {"remove": {"map": TERM, "key": TERM}}
 {"join": [FORM, FORM]}
 {"hide": {"body": FORM, "field": INDEX}}
-{"subst": {"body": FORM, "bindings": [{"hole": INDEX, "primed": BOOL, "term": TERM}, ...]}}
+{"let": {"body": FORM, "bindings": [{"hole": INDEX, "primed": BOOL, "term": TERM}, ...]}}
 {"any": {"var": INDEX, "type": TYPE}}
 {"atom": ATOM}
 ```
@@ -569,10 +595,12 @@ checker to read:
   returns, one entry per conjunct, so csdfirbmc prunes per conjunct at the
   same resolution; a natural-language clause holding no bracket is one
   entry;
-- every construct (`subst` as its wrapped atom and its list of bindings,
-  `index`, `field`, `and`, and `any` as a kind of its own) is structured
-  data, never rendered text. Rendered text appears only in PlantUML
-  output.
+- every construct (`index`, `field`, `and`, and `any` as a kind of its
+  own) is structured data, never rendered text. Rendered text appears only
+  in PlantUML output;
+- a `let` is written lifted: its body with each bound hole replaced by its
+  term, the hole's name kept in the atom's `hints`, which carry no meaning.
+  A reader of the JSON reads it without a glue.
 
 The tools send `render` whenever they write a construct: when a composing
 tool generates one, and when csdflint converts an author's diagram
@@ -923,10 +951,10 @@ the behaviour it prepares:
      `field`: every tool writing a clause through a glue, `csdflint
      -rewrite` included, spells an access in a construct's argument so.
      An access read by an atom's hole stays `${term}` until item 6.
-6. `subst`:
-   - 6a. Structural: the `subst` node in the tree and in every glue's render
-     and lift, with its simultaneous, capture-avoiding substitution,
-     written by no tool yet;
+6. Done: `let`:
+   - 6a. Behavioural: the hint of a hole in the tree, and `let` in every
+     glue's render and lift, with its simultaneous, capture-avoiding
+     binding, written by no tool yet;
    - 6b. Behavioural: csdfpromote wrapping a local atom by it instead of
      writing `${term}` into it.
 7. Structural: one option set taking a glue, shared by the composing tools
@@ -958,7 +986,10 @@ the behaviour it prepares:
     warning per edge of each variable kept implicitly, the display tools
     showing them, and a primed map in a
     hand-written global edge's post or the global start post refused.
-14. The parser refusing ` ∧ ` and `${term}` (Migration step 5).
+14. The parser refusing ` ∧ ` and `${term}` (Migration step 5). An
+    argument of `inputs` that promotion substitutes, such as `${cs[k].n}`,
+    is still written as `${term}`, since `inputs` takes holes and no TERM:
+    how promotion writes it is to be decided before `${term}` is refused.
 15. A glue required (Migration step 5), one tool per increment, each a
     failing test that the tool started without a glue exits 2: each tool
     of item 8, then csdfirbmc and the provers' front ends; the split of a

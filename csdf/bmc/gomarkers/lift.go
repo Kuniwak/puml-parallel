@@ -113,6 +113,16 @@ func checkCall(call *ast.CallExpr, spelling string, asArgument map[*ast.CallExpr
 		if !ok || call.Ellipsis.IsValid() {
 			return c.Signature(), true
 		}
+		if fixed, ok := c.bindingsAt(); ok {
+			seen := map[int]bool{}
+			for i := fixed; i < len(call.Args); i += 2 {
+				h, ok := hole(call.Args[i])
+				if ok && seen[h] {
+					return c.Signature() + ", each hole bound once", true
+				}
+				seen[h] = true
+			}
+		}
 		for i, a := range call.Args {
 			switch shapes[i] {
 			case ShapeString:
@@ -306,6 +316,9 @@ func (l *lifter) arguments(c Construct, e ast.Expr) Form {
 			args[i] = l.form(a)
 		}
 	}
+	if fixed, ok := c.bindingsAt(); ok {
+		args = l.bindings(args, fixed)
+	}
 	if c.Fields == nil {
 		return Form{c.Name: args}
 	}
@@ -314,6 +327,18 @@ func (l *lifter) arguments(c Construct, e ast.Expr) Form {
 		fields[f] = args[i]
 	}
 	return Form{c.Name: fields}
+}
+
+// bindings are args, from the index fixed a HOLE and a TERM for each
+// binding, with those as the list of bindings in their place, each hole
+// primed as the atom's argument is.
+func (l *lifter) bindings(args []any, fixed int) []any {
+	bs := []any{}
+	for i := fixed; i+1 < len(args); i += 2 {
+		h := args[i].(int)
+		bs = append(bs, map[string]any{"hole": h, "primed": h < len(l.primed) && l.primed[h], "term": args[i+1]})
+	}
+	return append(slices.Clone(args[:fixed]), bs)
 }
 
 func hole(e ast.Expr) (int, bool) {

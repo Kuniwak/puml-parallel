@@ -610,3 +610,37 @@ func TestUnmarshalDiagramRefuses(t *testing.T) {
 		})
 	}
 }
+
+func TestTheHintOfAHoleIsWrittenAndReadBack(t *testing.T) {
+	// Setup
+	f := clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{
+		clause.Hole{Term: clause.Index{Map: clause.Free{Name: "m"}, Key: clause.Free{Name: "k"}}, Hint: "x"},
+		clause.Text(" > "), clause.Hole{Term: clause.Free{Name: "n"}},
+	}}}}
+
+	// Execute
+	docs, err := FormulaDocOf(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(docs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var read []FormulaDoc
+	if err := json.Unmarshal(data, &read); err != nil {
+		t.Fatal(err)
+	}
+	got, err := FormulaOfDocs(read)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := cmp.Diff(f, got); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+	if !strings.Contains(string(data), `"hints":["x",""]`) {
+		t.Errorf("want the hints of the holes in %s", data)
+	}
+}

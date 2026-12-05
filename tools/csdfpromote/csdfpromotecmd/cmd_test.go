@@ -108,8 +108,8 @@ func TestNewMainFunc(t *testing.T) {
 		"-format json prints the expansion as csdfparse prints a diagram": {
 			args:         []string{"-format", "json"},
 			file:         membersPath,
-			wantStdout:   []string{`"version":3`, `csdfbuiltin.Notin(`},
-			wantNoStdout: []string{"@startuml", `"origin"`},
+			wantStdout:   []string{`"version":3`, `"op":"notin"`, `"hints":[`},
+			wantNoStdout: []string{"@startuml", `"origin"`, `csdfbuiltin.Let(`},
 		},
 		"-format json prints a diagram with no directive as it is, its end edge included": {
 			args:       []string{"-format", "json"},
@@ -120,12 +120,12 @@ func TestNewMainFunc(t *testing.T) {
 			args: []string{"-evaluator-module", "csdfbmc.python_glue"},
 			file: "testdata/INPUTS.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
-				`running --> running : start?k?job ; csdfbuiltin.at(csdfbuiltin.index($cs, $k), "idle") and ($job == ${cs[k].n} + 1 and $job <= 3) and csdfbuiltin.inputs("Jobs", (${cs[k].n},), ($job,)) ;`},
+				`running --> running : start?k?job ; csdfbuiltin.at(csdfbuiltin.index($cs, $k), "idle") and csdfbuiltin.let($job == $n + 1 and $job <= 3, $n, csdfbuiltin.field(csdfbuiltin.index($cs, $k), "n")) and csdfbuiltin.inputs("Jobs", (${cs[k].n},), ($job,)) ;`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in the Go glue's spelling": {
 			file: "testdata/INPUTS_GO.puml",
 			wantStdout: []string{"' CSDF-POST-MODE predicate\n",
-				`running --> running : start?k?job ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && ($job == ${cs[k].n} + 1 && $job <= 3) && csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names(${cs[k].n}), csdfbuiltin.Names($job)) ;`},
+				`running --> running : start?k?job ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($job == $n + 1 && $job <= 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) && csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names(${cs[k].n}), csdfbuiltin.Names($job)) ;`},
 		},
 		"an input function of the global diagram is conjoined to every edge of its channel, given the global state variables": {
 			args:       []string{"-evaluator-module", "csdfbmc.python_glue"},
@@ -195,7 +195,7 @@ end note
 		"the !include of a diagram file is resolved against its directory": {
 			args:       []string{"-format", "json"},
 			file:       membersPath,
-			wantStdout: []string{`"version":3`, `csdfbuiltin.Notin(`},
+			wantStdout: []string{`"version":3`, `"op":"notin"`},
 		},
 		"the !include of a diagram on standard input is resolved against -base": {
 			args:       []string{"-format", "json"},
@@ -252,7 +252,7 @@ end note
 @enduml
 `,
 			base:       "../../../examples/valid",
-			wantStdout: []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"prio"},{"kind":"free","name":"job"}],"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1, $_2))"`, `{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"level"},{"kind":"free","name":"task"}],"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1, $_2))"`},
+			wantStdout: []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"prio"},{"kind":"free","name":"job"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`, `{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"level"},{"kind":"free","name":"task"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`},
 		},
 		"a diagram with an input function is printed with its marker": {
 			stdin: `@startuml
@@ -408,7 +408,7 @@ end note
 @enduml
 `,
 			base:       "../../../examples/valid",
-			wantStdout: []string{`"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1))"`},
+			wantStdout: []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"job"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`},
 		},
 		"an input function in a CSDF recording no post mode is refused": {
 			args: []string{"-format", "json"},
@@ -452,7 +452,7 @@ idle : n ; Count
 @enduml
 `,
 			base:       "../../../examples/valid",
-			wantStdout: []string{`"language":{"name":"go","version":"1"}`, `csdfbuiltin.Exists(\"Count\"`},
+			wantStdout: []string{`"language":{"name":"go","version":"1"}`, `"kind":"exists","type":"Count"`},
 		},
 		"the constructs of a promotion are markers, given the glue": {
 			args:         []string{"-evaluator-go"},

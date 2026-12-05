@@ -21,9 +21,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
 
-// indexFields and fieldFields are the keys of the FORMs of index and field,
-// map and key, and of and name, as the table of the constructs gives them.
-var indexFields, fieldFields = constructFields("index"), constructFields("field")
+// indexFields, fieldFields and letFields are the keys of the FORMs of
+// index, field and let, map and key, of and name, and body and bindings, as
+// the table of the constructs gives them.
+var indexFields, fieldFields, letFields = constructFields("index"), constructFields("field"), constructFields("let")
 
 func constructFields(name string) [2]string {
 	fields, ok := constructs.Fields(name)
@@ -144,48 +145,6 @@ func Recorded(l *core.Language, g Glue) error {
 		return fmt.Errorf("the diagram records the language %s %s, but the %s glue reads %s, marker version %s", l.Name, l.Version, want.Name, want.Name, want.Version)
 	}
 	return nil
-}
-
-// Marked is diagram, as csdfpromote -format json prints it, read through
-// g (liftClause) and each conjunct of its clauses written back by
-// WriteClause, keeping the list of conjuncts, recording g's language: what
-// Lifted reads back as diagram. A conjunct g does not read back is an
-// error, as WriteClause says.
-func Marked(diagram []byte, g Glue) ([]byte, error) {
-	doc, err := core.ReadDiagramDoc(diagram)
-	if err != nil {
-		return nil, fmt.Errorf("rendering.Marked: %w", err)
-	}
-	if err := Recorded(doc.Language, g); err != nil {
-		return nil, fmt.Errorf("rendering.Marked: %w", err)
-	}
-	recorded := doc.Language
-	if _, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
-		lifted, _, err := liftClause(g, f, role, recorded)
-		if err != nil {
-			return clause.And{}, false, err
-		}
-		// The JSON keeps the list of conjuncts: each is written as a
-		// clause of its own.
-		out := clause.And{}
-		for _, c := range lifted.Conjuncts {
-			written, err := WriteClause(g, clause.And{Conjuncts: []clause.Formula{c}}, role)
-			if err != nil {
-				return clause.And{}, false, err
-			}
-			out.Conjuncts = append(out.Conjuncts, written.Conjuncts...)
-		}
-		return out, true, nil
-	}); err != nil {
-		return nil, fmt.Errorf("rendering.Marked: %w", err)
-	}
-	l := g.Language()
-	doc.Language = &l
-	out, err := json.Marshal(doc)
-	if err != nil {
-		return nil, fmt.Errorf("rendering.Marked: %w", err)
-	}
-	return out, nil
 }
 
 // freeNames are the names of the variables f reads, which a variable bound
@@ -477,8 +436,112 @@ func (c *conjuncts) of(form any) ([]clause.Formula, error) {
 			return nil, fmt.Errorf("the atom %s: %w", c.shown, err)
 		}
 		return []clause.Formula{e}, nil
+	case name == "let":
+		return c.let(args)
 	}
 	return nil, fmt.Errorf("the atom %s spells the construct %s, but the tools' tree does not read the construct %s yet", c.shown, name, name)
+}
+
+// let is the body of the let args with each of its bound holes replaced by
+// its TERM at once, a hole of an atom replaced hinted by the bound hole's
+// name (docs/NO_BUILTIN_SYNTAX.md, Constructs).
+func (c *conjuncts) let(args any) ([]clause.Formula, error) {
+	obj, ok := args.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("the atom %s spells let with %v, not an object", c.shown, args)
+	}
+	bs, ok := obj[letFields[1]].([]any)
+	if !ok {
+		return nil, fmt.Errorf("the atom %s binds %v, not a list of bindings", c.shown, obj[letFields[1]])
+	}
+	bound := map[clause.Free]clause.Term{}
+	for _, b := range bs {
+		binding, ok := b.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("the atom %s binds %v, not a hole and a term", c.shown, b)
+		}
+		i, err := c.index(binding["hole"])
+		if err != nil {
+			return nil, err
+		}
+		v, ok := c.terms[i].(clause.Free)
+		if !ok {
+			return nil, fmt.Errorf("the atom %s binds %v, which is no hole", c.shown, c.terms[i])
+		}
+		if _, twice := bound[v]; twice {
+			return nil, fmt.Errorf("the atom %s binds the hole %s twice", c.shown, v.Name)
+		}
+		t, err := c.term(binding["term"])
+		if err != nil {
+			return nil, err
+		}
+		bound[v] = t
+	}
+	body, err := c.of(obj[letFields[0]])
+	if err != nil {
+		return nil, err
+	}
+	out := make([]clause.Formula, len(body))
+	for i, f := range body {
+		out[i] = letIn(f, bound)
+	}
+	return out, nil
+}
+
+// letIn is f with each free variable bound replaces replaced by its term
+// at once, a hole of an atom that is one hinted by its name. Under each
+// binder of f a term's indices are shifted past it, so the binder captures
+// none of them.
+func letIn(f clause.Formula, bound map[clause.Free]clause.Term) clause.Formula {
+	leaf := func(v clause.Term, depth int) clause.Term {
+		if free, ok := v.(clause.Free); ok {
+			if t, ok := bound[free]; ok {
+				return shifted(t, depth)
+			}
+		}
+		return v
+	}
+	return letUnder(f, 0, leaf, bound)
+}
+
+func letUnder(f clause.Formula, depth int, leaf func(clause.Term, int) clause.Term, bound map[clause.Free]clause.Term) clause.Formula {
+	switch f := f.(type) {
+	case clause.Atom:
+		parts := make([]clause.Part, len(f.Parts))
+		for i, p := range f.Parts {
+			h, ok := p.(clause.Hole)
+			if !ok {
+				parts[i] = p
+				continue
+			}
+			t := clause.MapTerm(h.Term, depth, leaf)
+			hint := h.Hint
+			if v, ok := h.Term.(clause.Free); ok {
+				if _, isBound := bound[v]; isBound {
+					hint = v.Name
+				}
+			}
+			parts[i] = clause.Hole{Term: t, Hint: hint}
+		}
+		return clause.Atom{Parts: parts}
+	case clause.Exists:
+		body := make([]clause.Formula, len(f.Body.Conjuncts))
+		for i, b := range f.Body.Conjuncts {
+			body[i] = letUnder(b, depth+1, leaf, bound)
+		}
+		return clause.Exists{Hint: f.Hint, Type: f.Type, Body: clause.And{Conjuncts: body}}
+	}
+	return clause.MapFormula(f, depth, leaf)
+}
+
+// shifted is t with each of its indices shifted past depth binders.
+func shifted(t clause.Term, depth int) clause.Term {
+	return clause.MapTerm(t, 0, func(v clause.Term, _ int) clause.Term {
+		if b, ok := v.(clause.Bound); ok {
+			return clause.Bound{Index: b.Index + depth}
+		}
+		return v
+	})
 }
 
 // index is the argument i of the lifted atom, refused beyond its
@@ -694,6 +757,78 @@ func (m *marker) atom(cs []clause.Formula, role core.Role) (clause.Atom, error) 
 	return atomOf(w, terms)
 }
 
+// binding is a hole of the body of a let, and the term it stands for.
+type binding struct {
+	hole clause.Free
+	term clause.Term
+}
+
+// letOf is a with each hinted hole a hole named by its hint, primed as the
+// root of its term is, and the bindings of those holes, nil when no hole
+// of a is hinted. A hint naming another free hole of a, or another term,
+// is renamed apart.
+func letOf(a clause.Atom) (clause.Atom, []binding) {
+	avoid := map[string]bool{}
+	hinted := false
+	for _, p := range a.Parts {
+		if h, ok := p.(clause.Hole); ok {
+			if h.Hint == "" {
+				for _, v := range clause.FreeVars(clause.Atom{Parts: []clause.Part{h}}) {
+					avoid[v.Name] = true
+				}
+			} else {
+				hinted = true
+			}
+		}
+	}
+	if !hinted {
+		return a, nil
+	}
+	var bindings []binding
+	names := map[string]string{}
+	parts := make([]clause.Part, len(a.Parts))
+	for i, p := range a.Parts {
+		h, ok := p.(clause.Hole)
+		if !ok || h.Hint == "" {
+			parts[i] = p
+			continue
+		}
+		primed := isPrimed(h.Term)
+		hole := clause.Free{Primed: primed}
+		if j := slices.IndexFunc(bindings, func(b binding) bool { return reflect.DeepEqual(b.term, h.Term) }); j >= 0 {
+			hole = bindings[j].hole
+		} else {
+			name, ok := names[h.Hint]
+			if !ok || slices.ContainsFunc(bindings, func(b binding) bool { return b.hole == clause.Free{Name: name, Primed: primed} }) {
+				name = fresh(avoid, h.Hint).Name
+				names[h.Hint] = name
+			}
+			hole.Name = name
+			bindings = append(bindings, binding{hole: hole, term: h.Term})
+		}
+		parts[i] = clause.Hole{Term: hole}
+	}
+	return clause.Atom{Parts: parts}, bindings
+}
+
+// let is the form of a let of the atom body, its holes bound as bindings
+// say, its terms the arguments terms gathers.
+func (m *marker) let(body clause.Atom, bindings []binding, terms *[]clause.Term) (Form, error) {
+	b, err := m.form(body, terms)
+	if err != nil {
+		return nil, err
+	}
+	bs := make([]any, len(bindings))
+	for i, x := range bindings {
+		t, err := termForm(x.term, terms)
+		if err != nil {
+			return nil, err
+		}
+		bs[i] = map[string]any{"hole": indexOf(terms, x.hole), "primed": x.hole.Primed, "term": t}
+	}
+	return Form{"let": map[string]any{letFields[0]: b, letFields[1]: bs}}, nil
+}
+
 // isPrimed says whether t is a value after the step: the variable it
 // starts from is primed.
 func isPrimed(t clause.Term) bool {
@@ -768,6 +903,9 @@ func unwired(pieces []string) []string {
 func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 	switch c := c.(type) {
 	case clause.Atom:
+		if body, bindings := letOf(c); bindings != nil {
+			return m.let(body, bindings, terms)
+		}
 		w, ts, err := clause.Wire(c)
 		if err != nil {
 			return nil, err
