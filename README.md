@@ -1093,8 +1093,8 @@ prints the coverage items, `traces` the items each trace covers. The
 criteria are `edge`, an item naming an edge as `src --> dst : label (L<n>)`,
 and `start-end`, the start edge and the end edges of each state, which a
 trace covers when it ends in that state. `universe` also lists `refusal`, each
-event a stable state has no edge for, as `state refuses label`, which no
-trace covers yet: a trace TSV has no column of refusals.
+event a stable state has no edge for, as `state refuses label`; these items
+are listed but not yet judged, so `traces` prints none of them.
 Every guard is taken as true, and an item counts for a trace only when every
 run of the diagram performing it covers the item; the items only some runs
 cover are warned of on stderr.
