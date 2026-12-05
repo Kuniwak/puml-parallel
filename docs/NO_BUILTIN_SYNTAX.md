@@ -934,7 +934,7 @@ the behaviour it prepares:
 8. Each of those tools taking the glue, one tool per increment: csdflint's
    rules, csdfdecorate, csdfrepl, csdfreplweb, csdftutor, csdftranstable,
    csdftracechk, csdfimpl, csdfslice.
-9. The directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
+9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
    tree reading it, then csdflint skipping a disabled rule on the next
    edge, then refusing an unknown rule name, a missing reason and a
    directive before no edge, then `unused-lint-disable`, then
