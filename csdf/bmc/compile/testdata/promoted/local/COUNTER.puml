@@ -1,11 +1,12 @@
 @startuml
+' CSDF-LANGUAGE go 1
 state "none" as none
 state "idle" as idle
 idle : n ; N
 [*] --> none
 none --> idle : make ; ; Eq($n', Int(0))
 ' CSDF-INPUTS start = Jobs; 1
-idle --> idle : start?job ; Eq($job, Add($n, Int(1))) ∧ Le($job, Int(3)) ; Eq($n', $job)
+idle --> idle : start?job ; Eq($job, Add($n, Int(1))) && Le($job, Int(3)) ; Eq($n', $job)
 note as channels
   channel start : Job
 end note
