@@ -103,7 +103,7 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 		}
 		lift = rendering.LiftWith(r)
 	}
-	err = f(Prover{Define: target.AskEach(c.Define), Lift: lift})
+	err = f(Prover{Define: target.Ask{Define: c.Define}, Lift: lift})
 	if rerr := (*rendering.Error)(nil); errors.As(err, &rerr) {
 		err = &ExitStatusError{Status: 2, Message: err.Error()}
 	}

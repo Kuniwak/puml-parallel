@@ -64,7 +64,7 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 				var sb strings.Builder
 
 				// Execute
-				err := compile(&sb, tc.Target, target.AskEach(s.define))
+				err := compile(&sb, tc.Target, target.Ask{Define: s.define})
 
 				// Assert
 				if err != nil {
@@ -94,7 +94,7 @@ func TestCompileFailsWhenTheDefinerFails(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameLean, target.AskEach(failing))
+	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameLean, target.Ask{Define: failing})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), errFailed.Error()) {
@@ -113,7 +113,7 @@ func TestCompileRefusesToDefineAnAtomReadBeforeAndAfterTheStep(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.AskEach(s.define))
+	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.Ask{Define: s.define})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another") {
@@ -147,7 +147,7 @@ func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIRJSON, target.AskEach(s.define))
+	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIRJSON, target.Ask{Define: s.define})
 
 	// Assert
 	if err != nil {
