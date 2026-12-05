@@ -27,7 +27,7 @@ var unsupported = []struct {
 	name   string
 	isBool bool
 }{
-	{"env", false}, {"avoid", false}, {"first", true}, {"all", true}, {"cone", true}, {"por", true}, {"symmetry", true},
+	{"env", false}, {"avoid", false}, {"within", false}, {"first", true}, {"all", true}, {"cone", true}, {"por", true}, {"symmetry", true},
 	{"stats", true}, {"progress", false}, {"checkpoint", false}, {"checkpoint-every", false}, {"resume", false},
 	{"random-walk", true}, {"walks", false}, {"max-depth", false}, {"seed", false}, {"weight-tsv", false},
 }
