@@ -8,7 +8,10 @@ import (
 
 const checksDefs = `package defs
 
-import "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	other "example.com/other"
+)
 
 func Added(total, n *value.Value) *value.Value { return n }
 
@@ -23,6 +26,8 @@ func Unnamed(*value.Value) bool { return true }
 func Pair(x *value.Value) (bool, bool) { return true, true }
 
 func Text(x *value.Value) string { return "" }
+
+func Foreign(x *other.Value) bool { return true }
 
 type T struct{}
 
@@ -79,16 +84,17 @@ func TestChecksDataModuleOfNoFunctionImportsNoDefinitions(t *testing.T) {
 
 func TestChecksDataModuleRefusesWhatItCannotCall(t *testing.T) {
 	cases := map[string]struct{ data, want string }{
-		"malformed data":       {`{"csdf-checks": 2, "types": {}}`, "csdf-checks 2"},
-		"no such function":     {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Missing"}]}`, "Missing"},
-		"an unexported one":    {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "lower"}]}`, "lower"},
-		"a variadic one":       {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Spread"}]}`, "Spread"},
-		"unnamed parameters":   {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Unnamed"}]}`, "Unnamed"},
-		"two results":          {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Pair"}]}`, "Pair"},
-		"a result of no value": {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Text"}]}`, "Text"},
-		"a truth for a value":  {`{"csdf-checks": 1, "types": {}, "ghosts": [{"name": "g", "initial": 0, "updates": {"e": "Small"}}]}`, "Small"},
-		"a value for a truth":  {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Added"}]}`, "Added"},
-		"a method of the name": {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Method"}]}`, "Method"},
+		"malformed data":          {`{"csdf-checks": 2, "types": {}}`, "csdf-checks 2"},
+		"no such function":        {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Missing"}]}`, "Missing"},
+		"an unexported one":       {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "lower"}]}`, "lower"},
+		"a variadic one":          {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Spread"}]}`, "Spread"},
+		"unnamed parameters":      {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Unnamed"}]}`, "Unnamed"},
+		"two results":             {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Pair"}]}`, "Pair"},
+		"a result of no value":    {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Text"}]}`, "Text"},
+		"a truth for a value":     {`{"csdf-checks": 1, "types": {}, "ghosts": [{"name": "g", "initial": 0, "updates": {"e": "Small"}}]}`, "Small"},
+		"a value for a truth":     {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Added"}]}`, "Added"},
+		"another package's Value": {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Foreign"}]}`, "Foreign"},
+		"a method of the name":    {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Method"}]}`, "Method"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

@@ -83,12 +83,13 @@ func defsFunctions(defs []sourceFile) (map[string]defsFunction, error) {
 		if err != nil {
 			return nil, err
 		}
+		names := valueNames(file)
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || fn.Recv != nil || !fn.Name.IsExported() {
 				continue
 			}
-			if df, ok := defsFunctionOf(fn.Type); ok {
+			if df, ok := defsFunctionOf(fn.Type, names); ok {
 				out[fn.Name.Name] = df
 			}
 		}
@@ -96,10 +97,10 @@ func defsFunctions(defs []sourceFile) (map[string]defsFunction, error) {
 	return out, nil
 }
 
-func defsFunctionOf(t *ast.FuncType) (defsFunction, bool) {
+func defsFunctionOf(t *ast.FuncType, names valueImport) (defsFunction, bool) {
 	var params []string
 	for _, field := range t.Params.List {
-		if len(field.Names) == 0 || !isValue(field.Type) {
+		if len(field.Names) == 0 || !names.isValue(field.Type) {
 			return defsFunction{}, false
 		}
 		for _, n := range field.Names {
@@ -113,21 +114,57 @@ func defsFunctionOf(t *ast.FuncType) (defsFunction, bool) {
 	if id, ok := result.(*ast.Ident); ok && id.Name == "bool" {
 		return defsFunction{params: params, truth: true}, true
 	}
-	if isValue(result) {
+	if names.isValue(result) {
 		return defsFunction{params: params}, true
 	}
 	return defsFunction{}, false
 }
 
+// valueImport is how a file names the package of the walk's values: by
+// the names it imports it as, or unqualified when it imports it with a dot.
+type valueImport struct {
+	names map[string]bool
+	dot   bool
+}
+
+// valuePackage is the import path of the package of the walk's values,
+// after the module path of the checker.
+const valuePackage = "/csdf/bmc/value"
+
+func valueNames(file *ast.File) valueImport {
+	v := valueImport{names: map[string]bool{}}
+	for _, imp := range file.Imports {
+		p, err := strconv.Unquote(imp.Path.Value)
+		if err != nil || !strings.HasSuffix(p, valuePackage) {
+			continue
+		}
+		switch {
+		case imp.Name == nil:
+			v.names["value"] = true
+		case imp.Name.Name == ".":
+			v.dot = true
+		default:
+			v.names[imp.Name.Name] = true
+		}
+	}
+	return v
+}
+
 // isValue reports whether t is written *value.Value, value the package of
-// the walk's values under any name.
-func isValue(t ast.Expr) bool {
+// the walk's values as the file imports it.
+func (v valueImport) isValue(t ast.Expr) bool {
 	star, ok := t.(*ast.StarExpr)
 	if !ok {
 		return false
 	}
-	sel, ok := star.X.(*ast.SelectorExpr)
-	return ok && sel.Sel.Name == "Value"
+	switch x := star.X.(type) {
+	case *ast.SelectorExpr:
+		pkg, ok := x.X.(*ast.Ident)
+		return ok && v.names[pkg.Name] && x.Sel.Name == "Value"
+	case *ast.Ident:
+		return v.dot && x.Name == "Value"
+	}
+	return false
 }
 
 // dataModuleSource is the Go source of the package module of the checks
