@@ -44,6 +44,16 @@ func TestRunAppliesADisableToItsEdge(t *testing.T) {
 				Message: "This CSDF-LINT-DISABLE disables `self-transition-divergence` on the edge of line 6, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.",
 			}},
 		},
+		"each line of a run on the edge after it (upper boundary value)": {
+			// Line 4 disables the divergence of the tau loop of line 6; line
+			// 5 disables a rule that reports nothing there.
+			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\n' CSDF-LINT-DISABLE post-leaves-variable-free why\ns0 --> s0 : tau\n@enduml\n",
+			Rules:  []lint.Rule{lint.SelfTransitionDivergenceRule{}, lint.PostLeavesVariableFreeRule{}},
+			Want: []lint.Finding{{
+				File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "unused-lint-disable", Severity: lint.SeverityWarn,
+				Message: "This CSDF-LINT-DISABLE disables `post-leaves-variable-free` on the edge of line 6, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.",
+			}},
+		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
@@ -104,9 +114,20 @@ func TestNewInputValidatesDisables(t *testing.T) {
 			Source:  disabling("' CSDF-LINT-DISABLE unused-lint-disable why"),
 			WantErr: "a.puml:4: CSDF-LINT-DISABLE cannot disable unused-lint-disable",
 		},
+		"a run of two rules before an edge (upper boundary value)": {
+			Source: disabling("' CSDF-LINT-DISABLE self-transition-divergence fair\n' CSDF-LINT-DISABLE self-transition-repeatable why"),
+		},
+		"the same rule twice in a run (upper boundary value)": {
+			Source:  disabling("' CSDF-LINT-DISABLE self-transition-divergence fair\n' CSDF-LINT-DISABLE self-transition-divergence again"),
+			WantErr: "a.puml:5: CSDF-LINT-DISABLE of self-transition-divergence repeats the line 4 before the same edge",
+		},
+		"a run before no edge (lower boundary value)": {
+			Source:  "@startuml\nstate \"s0\" as s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\n' CSDF-LINT-DISABLE self-transition-repeatable why\n[*] --> s0\n@enduml\n",
+			WantErr: "a.puml:3: CSDF-LINT-DISABLE of self-transition-divergence is not followed by an edge after its run of CSDF-LINT-DISABLE lines, the edge it disables the rule on",
+		},
 		"before no edge (lower boundary value)": {
 			Source:  "@startuml\nstate \"s0\" as s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\n[*] --> s0\n@enduml\n",
-			WantErr: "a.puml:3: CSDF-LINT-DISABLE of self-transition-divergence is not followed by an edge on the next line, the edge it disables the rule on",
+			WantErr: "a.puml:3: CSDF-LINT-DISABLE of self-transition-divergence is not followed by an edge after its run of CSDF-LINT-DISABLE lines, the edge it disables the rule on",
 		},
 	}
 	for name, tc := range testCases {
