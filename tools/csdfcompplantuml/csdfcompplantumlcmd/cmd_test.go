@@ -142,3 +142,22 @@ func TestNewMainFuncWritesTheConstructsOfTheCompositionAsMarkers(t *testing.T) {
 		}
 	}
 }
+
+// TestNewMainFuncComposesTheTreeOfTheExamples composes the composition tree
+// the README shows, so that the example stays one the tool reads.
+func TestNewMainFuncComposesTheTreeOfTheExamples(t *testing.T) {
+	// Arrange
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	// Act
+	exitStatus := cmdFunc([]string{"-evaluator-module", "csdfbmc.nl_glue en", "../../../examples/compose/user_vending_machine_tree.json"}, spy.New())
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("exit status = %d, want 0; stderr:\n%s", exitStatus, spy.Stderr.String())
+	}
+	if want := `state "(userChoosing, vmWaitingChoosing)"`; !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("stdout lacks %s:\n%s", want, spy.Stdout.String())
+	}
+}
