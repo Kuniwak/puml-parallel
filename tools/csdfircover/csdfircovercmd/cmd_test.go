@@ -29,7 +29,7 @@ func TestCommand(t *testing.T) {
 `,
 		},
 		"universe with a glue lists each leaf of each guard conjunct true and false": {
-			args: []string{"universe", "-evaluator-module", "csdfbmc.python_glue ../../../examples/bmc/printer_formal_defs.py", "../../../examples/bmc/printer_formal.json"},
+			args: []string{"universe", "-evaluator-module", "csdfbmc.python_glue ../../../examples/csdfirbmc/printer_formal_defs.py", "../../../examples/csdfirbmc/printer_formal.json"},
 			wantStdout: `{"criterion":"edge","item":"idle --> printing : 印刷?枚数 (L14)"}
 {"criterion":"edge","item":"printing --> idle : 排紙 (L15)"}
 {"criterion":"edge","item":"idle --> idle : 補充?補充数 (L18)"}
@@ -48,7 +48,7 @@ func TestCommand(t *testing.T) {
 `,
 		},
 		"universe refuses a glue that does not answer boundaries": {
-			args:       []string{"universe", "-evaluator-module", "csdfbmc.nl_glue en", "../../../examples/bmc/printer_formal.json"},
+			args:       []string{"universe", "-evaluator-module", "csdfbmc.nl_glue en", "../../../examples/csdfirbmc/printer_formal.json"},
 			wantExit:   2,
 			wantStderr: "Error: the en glue does not answer boundaries, which the guard criterion needs\n",
 		},

@@ -335,7 +335,7 @@ warning は stderr、error は exit 1。`-Werror` で warning も exit 1。
 
 ### 4.10 述語のテンプレート
 
-生成する文言（`id ∈ dom m`, `m(id) ∈ 〈S〉`, `m' = m ⊕ {…}`, FRAME）は記号表記を既定にし、言語に依存させない。`-template <file>` で置換可能（Go `text/template`）。日本語版を `examples/promote/templates/ja.tmpl` として同梱。
+生成する文言（`id ∈ dom m`, `m(id) ∈ 〈S〉`, `m' = m ⊕ {…}`, FRAME）は記号表記を既定にし、言語に依存させない。`-template <file>` で置換可能（Go `text/template`）。日本語版を `examples/csdfpromote/templates/ja.tmpl` として同梱。
 
 **実装での訂正**：エッジ 1 本ぶんのテンプレートではなく、節ごとの名前付きテンプレートにした。`inDom` / `notInDom` / `atState` / `update` / `create` / `delete` / `frame` / `and` の 8 つで、渡すフィールドは `Map`, `ID`, `Src`, `Dst`, `Var`。ファイルが定義しなかった節は既定のまま残る。読み込み時に全節を 1 度描画するので、描画できないテンプレートは不透明な述語に化けずその場で断られる。
 
@@ -370,7 +370,7 @@ internal/rendercheck/       PlantUML スモークテスト（§7-5）
 tools/csdfpromote/          CLI（リポジトリの慣例に合わせ cli/ ではなく tools/）
 docs/PROMOTION.md           意味論、CSP/Z 対応、tau の扱い、置換しない判断、start/削除エッジの post、sync の引数結合、
                             局所図側の約束（!ifndef PROMOTED、状態 ID の接頭辞）、PNG の扱い
-examples/promote/           golden test の入力と期待出力、日本語テンプレート
+examples/csdfpromote/           golden test の入力と期待出力、日本語テンプレート
 ```
 
 **実装での訂正**：上位互換パーサは core の字句解析器を呼ばない（`csdf.Parser` の内部は非公開で、公開するのは core への変更になる）。代わりに宣言を行ごとに持ち上げ、持ち上げた行を空行に置き換えた素の CSDF を `csdf.Parse` に渡す。行数が変わらないので、core の報告する行番号は作者の書いた行を指したままになる。印字も core の `Diagram.String` を呼ばず promote 側に置く（由来コメントをエッジの間に入れる先が core にないため）。
@@ -382,7 +382,7 @@ core への変更は「ヒント付きエラー」だけに限定する。ヒン
 ## 7. テスト
 
 1. **上位互換パーサ**：§2.3 の受理・拒否（`<<promote>>` の中身が複数行、一般の階層状態、`as` 別名と見出しの不一致、note 本文の構文エラー、preprocessor 行の読み飛ばし）。core の既存 golden test がすべて通ること（core は無変更なので通るはず。ヒント付きエラーのメッセージ変更分だけ期待値を更新）。
-2. **展開 golden test**（`examples/promote/`）：
+2. **展開 golden test**（`examples/csdfpromote/`）：
    - 単一局所・状態変数なし（`A → B → STOP`）
    - 状態変数あり、生成・削除・自己ループ・非決定分岐
    - 生成エッジが 2 本で行き先が異なる局所（各エッジの post だけが展開に現れる）
@@ -394,7 +394,7 @@ core への変更は「ヒント付きエラー」だけに限定する。ヒン
    - 日本語テンプレート
 3. **lint テスト**：§4.6 の各行に 1 ケース。
 4. **core の拒否**：宣言入りの大局図を各ツールに渡し、ヒント付きエラーを確認。
-5. **PlantUML スモークテスト**：`internal/rendercheck` が `examples/promote/*.puml` を `plantuml -checkonly` に通す。PlantUML がなければ skip、CI の `CSDF_REQUIRE_PLANTUML` を立てた job では失敗する（`provercheck` と同じ作法）。M0 で確認済みの点：
+5. **PlantUML スモークテスト**：`internal/rendercheck` が `examples/csdfpromote/*.puml` を `plantuml -checkonly` に通す。PlantUML がなければ skip、CI の `CSDF_REQUIRE_PLANTUML` を立てた job では失敗する（`provercheck` と同じ作法）。M0 で確認済みの点：
    - `!include` した局所図の `@startuml`/`@enduml` は剥がされて取り込まれる（`!startsub`/`!includesub` は要らない）
    - `!ifndef PROMOTED` で局所の `title` が消える。局所図側では `CSDF-IGNORE-BEGIN`/`-END` で囲って core パーサからも隠す
    - 複合状態ごとの `[*]` が描ける

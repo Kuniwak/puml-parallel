@@ -105,7 +105,7 @@ func TestSwitchRefuses(t *testing.T) {
 // tools read.
 func TestSwitchPrintsEachRepresentationOfTheExampleAsADiagram(t *testing.T) {
 	// Setup
-	src, err := os.ReadFile("../examples/representations/counter.puml")
+	src, err := os.ReadFile("../examples/csdfswitch/counter.puml")
 	if err != nil {
 		t.Fatal(err)
 	}

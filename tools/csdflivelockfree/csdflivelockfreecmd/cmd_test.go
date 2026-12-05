@@ -44,7 +44,7 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 			Want: true,
 		},
 		"a reachable tau self-loop is a candidate": {
-			Args: []string{"../../../examples/valid/user.puml"},
+			Args: []string{"../../../examples/csdfparallel/user.puml"},
 			Want: false,
 		},
 		"a tau self-loop whose guard is false is still a candidate, and exits 0": {

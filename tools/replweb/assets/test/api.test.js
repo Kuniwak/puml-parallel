@@ -9,7 +9,7 @@ const { pageOf, open, closeAll, waitFor, drawn } = require("./harness.js");
 
 test.afterEach(closeAll);
 
-const VENDING = ["examples/valid/vending_machine.puml", drawn("examples/valid/vending_machine.puml")];
+const VENDING = ["examples/csdfparallel/vending_machine.puml", drawn("examples/csdfparallel/vending_machine.puml")];
 
 // opened is the animator of the page of the diagram, once it can be
 // driven.
@@ -186,13 +186,13 @@ test("emphasize refuses what the diagram does not have, keeping what it marked",
 });
 
 test("emphasize marks the local states and edges of a promotion", async () => {
-  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", drawn("examples/promote/OPENCLOSE.puml"));
+  const { repl, doc } = await opened("examples/csdfpromote/OPENCLOSE.puml", drawn("examples/csdfpromote/OPENCLOSE.puml"));
   repl.emphasize({ states: [{ map: "users", state: "usrOpened" }], edges: [{ map: "users", src: "usrClosed", event: "OPEN" }] });
   assert.deepEqual(emphasized(doc), { states: ["running.runningUsers.usrOpened"], links: 1 });
 });
 
 test("focus on a local state shows the block of its family", async () => {
-  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", drawn("examples/promote/OPENCLOSE.puml"));
+  const { repl, doc } = await opened("examples/csdfpromote/OPENCLOSE.puml", drawn("examples/csdfpromote/OPENCLOSE.puml"));
   repl.focus({ states: [{ map: "users", state: "usrOpened" }] });
   assert.equal(doc.querySelector('[data-part=view-block]').value, "users");
   repl.focus({ states: ["running"] });

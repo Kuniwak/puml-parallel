@@ -129,9 +129,9 @@ inputs could not be read. The sources are unpacked once per version under
 $CSDFBMC_CACHE, or the user cache directory.
 
 Examples:
-  $ csdfpromote -format json examples/bmc/printer_formal.puml > printer.json
-  $ csdfirbmc printer.json examples/bmc/printer_formal_defs.py \
-      --evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py"
+  $ csdfpromote -format json examples/csdfirbmc/printer_formal.puml > printer.json
+  $ csdfirbmc printer.json examples/csdfirbmc/printer_formal_defs.py \
+      --evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py"
   $ csdfirbmc printer_retry.json checks.py --evaluator-module "csdfbmc.python_glue checks.py" --avoid 完了 --within printing --json
   $ csdfpromote -format json GLOBAL.puml > global.json
   $ csdfirbmc global.json checks.py --evaluator-module csdfbmc.python_glue --avoid DONE

@@ -659,7 +659,7 @@ code): the compiler writes the package module of it, each function the data
 names an exported function of the definitions of parameters typed
 `*value.Value`, which are the names it reads, giving `bool` for an invariant
 and a decision and `*value.Value` for an update and an application.
-examples/bmc/printer_retry_go is examples/bmc/printer_retry_formal in the Go
+examples/csdfirbmc/printer_retry_go is examples/csdfirbmc/printer_retry_formal in the Go
 glue, its checks given by checks.json.
 
 ### WebAssembly

@@ -265,7 +265,7 @@ def testdata_files(diagram, checks):
 
 
 def example(name, cone=False, por=False, symmetry=False, **options):
-    """An Explorer walking the example of examples/bmc named name, its atoms
+    """An Explorer walking the example of examples/csdfirbmc named name, its atoms
     read by the reference Python glue given its checks module."""
     import os
     from csdfbmc import environment, lifting
@@ -273,7 +273,7 @@ def example(name, cone=False, por=False, symmetry=False, **options):
     from csdfbmc.cli import reductions
     from csdfbmc.explore import Explorer
     from csdfbmc.protocol import checked, start_module
-    root = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "examples", "bmc")
+    root = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "examples", "csdfirbmc")
     path, checks = (os.path.join(root, p) for p in EXAMPLES[name])
     loaded = load_checks(checks)
     options.setdefault("environment", environment.NONE)

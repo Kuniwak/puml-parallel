@@ -13,7 +13,7 @@ import (
 // the README shows.
 const (
 	shared   = "../../../csdf/impl/golang/testdata/"
-	examples = "../../../examples/impl/"
+	examples = "../../../examples/csdfimpl/"
 )
 
 func TestMainPrintsTheProgram(t *testing.T) {

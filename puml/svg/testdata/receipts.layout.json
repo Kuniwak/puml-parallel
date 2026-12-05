@@ -229,7 +229,7 @@
    "class": "entity",
    "id": "ent0003",
    "name": "running.runningReceipts.rcvNone",
-   "file": "../../examples/promote/local/RECEIPT.puml",
+   "file": "../../examples/csdfpromote/local/RECEIPT.puml",
    "line": 8,
    "box": {
     "x": 229.85,
@@ -267,7 +267,7 @@
    "class": "entity",
    "id": "ent0004",
    "name": "running.runningReceipts.rcvReceived",
-   "file": "../../examples/promote/local/RECEIPT.puml",
+   "file": "../../examples/csdfpromote/local/RECEIPT.puml",
    "line": 9,
    "box": {
     "x": 167.55,
@@ -340,7 +340,7 @@
    "class": "entity",
    "id": "ent0005",
    "name": "running.runningReceipts.rcvLogged",
-   "file": "../../examples/promote/local/RECEIPT.puml",
+   "file": "../../examples/csdfpromote/local/RECEIPT.puml",
    "line": 11,
    "box": {
     "x": 209.5,
@@ -413,7 +413,7 @@
    "class": "entity",
    "id": "ent0007",
    "name": "running.runningCycles.cycIdle",
-   "file": "../../examples/promote/local/CYCLE.puml",
+   "file": "../../examples/csdfpromote/local/CYCLE.puml",
    "line": 10,
    "box": {
     "x": 814.67,
@@ -451,7 +451,7 @@
    "class": "entity",
    "id": "ent0008",
    "name": "running.runningCycles.cycCounting",
-   "file": "../../examples/promote/local/CYCLE.puml",
+   "file": "../../examples/csdfpromote/local/CYCLE.puml",
    "line": 11,
    "box": {
     "x": 621.66,
@@ -524,7 +524,7 @@
    "class": "entity",
    "id": "ent0009",
    "name": "running.runningCycles.cycFixed",
-   "file": "../../examples/promote/local/CYCLE.puml",
+   "file": "../../examples/csdfpromote/local/CYCLE.puml",
    "line": 13,
    "box": {
     "x": 807.67,
@@ -721,7 +721,7 @@
    "id": "lnk0002",
    "from": "ent0011",
    "to": "ent0003",
-   "file": "../../examples/promote/local/RECEIPT.puml",
+   "file": "../../examples/csdfpromote/local/RECEIPT.puml",
    "line": 14,
    "box": {
     "x": 254.85,
@@ -782,7 +782,7 @@
    "id": "lnk0003",
    "from": "ent0003",
    "to": "ent0004",
-   "file": "../../examples/promote/local/RECEIPT.puml",
+   "file": "../../examples/csdfpromote/local/RECEIPT.puml",
    "line": 16,
    "box": {
     "x": 40,
@@ -887,7 +887,7 @@
    "id": "lnk0004",
    "from": "ent0004",
    "to": "ent0005",
-   "file": "../../examples/promote/local/RECEIPT.puml",
+   "file": "../../examples/csdfpromote/local/RECEIPT.puml",
    "line": 17,
    "box": {
     "x": 78.27,
@@ -984,7 +984,7 @@
    "id": "lnk0005",
    "from": "ent0005",
    "to": "ent0003",
-   "file": "../../examples/promote/local/RECEIPT.puml",
+   "file": "../../examples/csdfpromote/local/RECEIPT.puml",
    "line": 18,
    "box": {
     "x": 271.85,
@@ -1125,7 +1125,7 @@
    "id": "lnk0006",
    "from": "ent0012",
    "to": "ent0007",
-   "file": "../../examples/promote/local/CYCLE.puml",
+   "file": "../../examples/csdfpromote/local/CYCLE.puml",
    "line": 16,
    "box": {
     "x": 845.67,
@@ -1186,7 +1186,7 @@
    "id": "lnk0007",
    "from": "ent0007",
    "to": "ent0008",
-   "file": "../../examples/promote/local/CYCLE.puml",
+   "file": "../../examples/csdfpromote/local/CYCLE.puml",
    "line": 18,
    "box": {
     "x": 580.01,
@@ -1299,7 +1299,7 @@
    "id": "lnk0008",
    "from": "ent0008",
    "to": "ent0008",
-   "file": "../../examples/promote/local/CYCLE.puml",
+   "file": "../../examples/csdfpromote/local/CYCLE.puml",
    "line": 20,
    "box": {
     "x": 693.02,
@@ -1386,7 +1386,7 @@
    "id": "lnk0009",
    "from": "ent0008",
    "to": "ent0009",
-   "file": "../../examples/promote/local/CYCLE.puml",
+   "file": "../../examples/csdfpromote/local/CYCLE.puml",
    "line": 21,
    "box": {
     "x": 624.06,
@@ -1499,7 +1499,7 @@
    "id": "lnk0010",
    "from": "ent0009",
    "to": "ent0007",
-   "file": "../../examples/promote/local/CYCLE.puml",
+   "file": "../../examples/csdfpromote/local/CYCLE.puml",
    "line": 22,
    "box": {
     "x": 868.67,
@@ -1919,7 +1919,7 @@
    "class": "note",
    "id": "note0004",
    "name": "running.runningReceipts",
-   "file": "../../examples/promote/local/RECEIPT.puml",
+   "file": "../../examples/csdfpromote/local/RECEIPT.puml",
    "line": 19,
    "box": {
     "x": 348.55,
@@ -2020,7 +2020,7 @@
    "class": "note",
    "id": "note0005",
    "name": "running.runningCycles",
-   "file": "../../examples/promote/local/CYCLE.puml",
+   "file": "../../examples/csdfpromote/local/CYCLE.puml",
    "line": 23,
    "box": {
     "x": 1016.89,

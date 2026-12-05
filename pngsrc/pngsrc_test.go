@@ -266,11 +266,11 @@ func TestPNGTextChunks(t *testing.T) {
 }
 
 func TestExtractFromRealPlantUMLPNG(t *testing.T) {
-	pumlBytes, err := os.ReadFile("../examples/valid/client.puml")
+	pumlBytes, err := os.ReadFile("../examples/csdfparallel/client.puml")
 	if err != nil {
 		t.Fatalf("read .puml fixture: %v", err)
 	}
-	pngBytes, err := os.ReadFile("../examples/valid/client.png")
+	pngBytes, err := os.ReadFile("../examples/csdfparallel/client.png")
 	if err != nil {
 		t.Fatalf("read .png fixture: %v", err)
 	}

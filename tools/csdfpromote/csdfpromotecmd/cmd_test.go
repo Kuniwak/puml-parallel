@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	promoteDir  = "../../../examples/promote"
+	promoteDir  = "../../../examples/csdfpromote"
 	membersPath = promoteDir + "/MEMBERS.puml"
 )
 
@@ -149,7 +149,7 @@ func TestNewMainFunc(t *testing.T) {
 			wantStderr:      "unknown output",
 		},
 		"-template is refused with -format json": {
-			args:            []string{"-template", "../../../examples/promote/templates/ja.tmpl", "-format", "json"},
+			args:            []string{"-template", "../../../examples/csdfpromote/templates/ja.tmpl", "-format", "json"},
 			file:            membersPath,
 			wantExit:        1,
 			wantStdoutEmpty: true,
@@ -157,7 +157,7 @@ func TestNewMainFunc(t *testing.T) {
 		},
 		"-only is refused as an unknown flag": {
 			args:            []string{"-only", "receipts"},
-			file:            "../../../examples/promote/RECEIPTS.puml",
+			file:            "../../../examples/csdfpromote/RECEIPTS.puml",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "flag provided but not defined: -only",
@@ -168,7 +168,7 @@ func TestNewMainFunc(t *testing.T) {
 		},
 		// The sync names a map no block promotes.
 		"an unsound promotion is refused, with the reason and no diagram": {
-			base: "../../../examples/promote",
+			base: "../../../examples/csdfpromote",
 			stdin: `@startuml A
 state "稼働中" as running {
   state "members : (会員ID : 会員ID) ⇸ Member" as runningMembers <<promote>> {
@@ -193,7 +193,7 @@ end note
 		"the !include of a diagram on standard input is resolved against -base": {
 			args:       []string{"-format", "json"},
 			stdin:      "@startuml G\nstate \"R\" as r {\n  state \"members : (会員ID : 会員ID) ⇸ Member\" as m <<promote>> {\n    !include local/MEMBER.puml\n  }\n}\n[*] --> r\n@enduml\n",
-			base:       "../../../examples/promote",
+			base:       "../../../examples/csdfpromote",
 			wantStdout: []string{`"version":3`, `"families":[{`},
 		},
 		"the !include of a diagram on standard input is resolved against the current directory with no -base": {
@@ -203,7 +203,7 @@ end note
 			wantStderr:      "line 2: !include local/MEMBER.puml: no such file or directory",
 		},
 		"a .png with its PlantUML source embedded is read as its source": {
-			file:       "../../../examples/valid/client.png",
+			file:       "../../../examples/csdfparallel/client.png",
 			wantStdout: []string{"channel toolsCallReq : Tool\n"},
 		},
 		"an empty -base is refused, not taken for the default": {
@@ -244,7 +244,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			base:       "../../../examples/valid",
+			base:       "../../../examples/csdfparallel",
 			wantStdout: []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"prio"},{"kind":"free","name":"job"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`, `{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"level"},{"kind":"free","name":"task"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`},
 		},
 		"a diagram with an input function is printed with its marker": {
@@ -260,7 +260,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			base:       "../../../examples/valid",
+			base:       "../../../examples/csdfparallel",
 			wantStdout: []string{`idle --> idle : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))`},
 		},
 		"a CSDF-INPUTS line naming a channel no edge carries is refused": {
@@ -282,7 +282,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			base:            "../../../examples/valid",
+			base:            "../../../examples/csdfparallel",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of begin at line 7: no edge of the diagram is on begin",
@@ -306,7 +306,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			base:            "../../../examples/valid",
+			base:            "../../../examples/csdfparallel",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of start at line 7: the edge idle --> busy at line 8 has no received field at position 3",
@@ -330,7 +330,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			base:            "../../../examples/valid",
+			base:            "../../../examples/csdfparallel",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of stop at line 7: the edge busy --> idle at line 10 has no received field at position 1",
@@ -354,7 +354,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			base:            "../../../examples/valid",
+			base:            "../../../examples/csdfparallel",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of start at line 7 lists the position 1 twice",
@@ -379,7 +379,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			base:            "../../../examples/valid",
+			base:            "../../../examples/csdfparallel",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "the CSDF-INPUTS of start at line 8: the channel start has one at line 7 already",
@@ -400,7 +400,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			base:       "../../../examples/valid",
+			base:       "../../../examples/csdfparallel",
 			wantStdout: []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"job"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`},
 		},
 		"an input function in a CSDF recording no post mode is refused": {
@@ -418,7 +418,7 @@ end note
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			base:            "../../../examples/valid",
+			base:            "../../../examples/csdfparallel",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "@inputs is written by the tools",
@@ -432,7 +432,7 @@ idle : n ; Count
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			base:       "../../../examples/valid",
+			base:       "../../../examples/csdfparallel",
 			wantStdout: []string{`"language":{"name":"go","version":"1"}`},
 		},
 		"an author-written exists marker binds its name, given the glue": {
@@ -444,18 +444,18 @@ idle : n ; Count
 ' CSDF-LANGUAGE go 1
 @enduml
 `,
-			base:       "../../../examples/valid",
+			base:       "../../../examples/csdfparallel",
 			wantStdout: []string{`"language":{"name":"go","version":"1"}`, `"kind":"exists","type":"Count"`},
 		},
 		"the constructs of a promotion are markers, given the glue": {
 			args:         []string{"-evaluator-go"},
-			file:         "../../../examples/promote/OPENCLOSE.puml",
+			file:         "../../../examples/csdfpromote/OPENCLOSE.puml",
 			wantStdout:   []string{"' CSDF-LANGUAGE go 1\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
 			wantNoStdout: []string{"@at", "@update", "@frame", "@in(", "@notin", "@eq"},
 		},
 		"-template glosses the constructs the markers spell, given the glue": {
-			args:       []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-template", "../../../examples/promote/templates/ja.tmpl"},
-			file:       "../../../examples/promote/MEMBERS.puml",
+			args:       []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-template", "../../../examples/csdfpromote/templates/ja.tmpl"},
+			file:       "../../../examples/csdfpromote/MEMBERS.puml",
 			wantStdout: []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `{|$members の $会員ID 番目は<|memActive|>のいずれかの状態にある|}`},
 		},
 		"a diagram recording another language is refused with exit 2, given the glue": {
@@ -467,7 +467,7 @@ idle : n ; Count
 [*] --> idle : csdfbuiltin.eq($n', 0)
 @enduml
 `,
-			base:            "../../../examples/valid",
+			base:            "../../../examples/csdfparallel",
 			wantExit:        2,
 			wantStdoutEmpty: true,
 			wantStderr:      "records the language python 1, but the go glue reads go, marker version 1",

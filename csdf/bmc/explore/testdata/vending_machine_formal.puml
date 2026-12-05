@@ -1,6 +1,6 @@
 @startuml
 ' CSDF-LANGUAGE python 1
-' examples/valid/vending_machine.puml with every clause written in Python.
+' examples/csdfparallel/vending_machine.puml with every clause written in Python.
 ' vending_machine_formal_defs.py names the constants and the types. Give
 ' vending_machine.puml to csdfreplweb -prose to show its clauses.
 

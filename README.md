@@ -91,8 +91,8 @@ keeps every element in the order written, each with its `line` and `col`
 [SYNTAX.md](./docs/SYNTAX.md#the-syntax-tree-as-json) describes the shape.
 
 ```console
-$ csdfparse examples/valid/user.puml | jq -c '.body |= .[:2]'
-{"kind":"csdf-syntax-tree","version":4,"path":"examples/valid/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"state":"userIdle","name":"wanted","type":"ProductSet"}]}
+$ csdfparse examples/csdfparallel/user.puml | jq -c '.body |= .[:2]'
+{"kind":"csdf-syntax-tree","version":4,"path":"examples/csdfparallel/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"state":"userIdle","name":"wanted","type":"ProductSet"}]}
 ```
 
 `csdfcstinclude` resolves the `!include` lines of that tree and prints the tree
@@ -106,8 +106,8 @@ directory for a tree with no path, as `csdfparse` prints for standard input.
 of `!include` are refused with the line of the `!include`.
 
 ```console
-$ csdfparse examples/promote/RECEIPTS.puml | csdfcstinclude
-$ csdfparse < examples/promote/RECEIPTS.puml | csdfcstinclude -base examples/promote
+$ csdfparse examples/csdfpromote/RECEIPTS.puml | csdfcstinclude
+$ csdfparse < examples/csdfpromote/RECEIPTS.puml | csdfcstinclude -base examples/csdfpromote
 ```
 
 The diagram `csdfirbmc` reads is another JSON, `"version": 3`
@@ -162,8 +162,8 @@ number; an edge with clauses that writes none in that representation is
 refused:
 
 ```console
-$ csdfswitch -representation python examples/representations/counter.puml > formal.puml
-$ csdfswitch -representation ja examples/representations/counter.puml > prose.puml
+$ csdfswitch -representation python examples/csdfswitch/counter.puml > formal.puml
+$ csdfswitch -representation ja examples/csdfswitch/counter.puml > prose.puml
 $ csdfreplweb -prose ja=prose.puml formal.puml
 ```
 
@@ -171,7 +171,7 @@ A picture for readers of one representation is drawn from `csdfswitch`'s
 output, which PlantUML draws as it draws any diagram:
 
 ```console
-$ csdfswitch -representation ja examples/representations/counter.puml > prose.puml
+$ csdfswitch -representation ja examples/csdfswitch/counter.puml > prose.puml
 $ plantuml -tsvg prose.puml
 ```
 
@@ -205,8 +205,8 @@ hidden channel with fields must be declared; the declarations of the hidden
 channels are dropped. The result is printed as PlantUML.
 
 ```console
-$ csdfhide -evaluator-module 'csdfbmc.nl_glue en' -channels 'showPurchasable' examples/valid/vending_machine.puml
-$ csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/valid/user.puml examples/valid/vending_machine.puml | csdfhide -evaluator-module 'csdfbmc.nl_glue en' -channels 'showAvailable;showPurchasable' -
+$ csdfhide -evaluator-module 'csdfbmc.nl_glue en' -channels 'showPurchasable' examples/csdfparallel/vending_machine.puml
+$ csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | csdfhide -evaluator-module 'csdfbmc.nl_glue en' -channels 'showAvailable;showPurchasable' -
 ```
 
 Channels that do not occur in the diagram are ignored. A file argument, a `-`
@@ -225,8 +225,8 @@ state per map, a note per `sync` or `constrain` — so the hand-written global
 diagram still renders, and the picture shows the promotion.
 
 ```console
-$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' examples/promote/RECEIPTS.puml
-$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -lint-only -Werror examples/promote/RECEIPTS.puml
+$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' examples/csdfpromote/RECEIPTS.puml
+$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -lint-only -Werror examples/csdfpromote/RECEIPTS.puml
 ```
 
 Every predicate of the expansion is its clauses joined by the connective ` ∧ `
@@ -251,20 +251,20 @@ The PUML expansion is read by `csdflivelockfree`, `csdfrefinement`,
 `csdftracechk` and `csdftranstable`.
 
 ```console
-$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -format json examples/promote/RECEIPTS.puml
+$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -format json examples/csdfpromote/RECEIPTS.puml
 ```
 
 #### Dropping maps
 
 `csdfpromote` builds the diagram as written. To walk a few families of a
 large promotion, drop the others' maps from its JSON with jq:
-[`examples/promote/drop_maps.jq`](examples/promote/drop_maps.jq) removes the
+[`examples/csdfpromote/drop_maps.jq`](examples/csdfpromote/drop_maps.jq) removes the
 families and the variables of the maps `$drop` names, and every conjunct of
 a guard or a post whose arguments, at any depth, read one of them.
 
 ```console
-$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -format json examples/promote/RECEIPTS.puml \
-    | jq --argjson drop '["cycles"]' -f examples/promote/drop_maps.jq
+$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -format json examples/csdfpromote/RECEIPTS.puml \
+    | jq --argjson drop '["cycles"]' -f examples/csdfpromote/drop_maps.jq
 ```
 
 The result is an over-approximation: a conjunct dropped is taken as true,
@@ -292,8 +292,8 @@ on their shared channels, piped to `csdfhide -channels
 through a glue providing `rendering`.
 
 ```console
-$ csdfcompplantuml -evaluator-module 'csdfbmc.nl_glue en' examples/compose/user_vending_machine_tree.json
-$ csdfcompplantuml -evaluator-module 'csdfbmc.nl_glue en' -base examples/compose < examples/compose/user_vending_machine_tree.json
+$ csdfcompplantuml -evaluator-module 'csdfbmc.nl_glue en' examples/csdfparallel/user_vending_machine_tree.json
+$ csdfcompplantuml -evaluator-module 'csdfbmc.nl_glue en' -base examples/csdfparallel < examples/csdfparallel/user_vending_machine_tree.json
 ```
 
 ```json
@@ -303,8 +303,8 @@ $ csdfcompplantuml -evaluator-module 'csdfbmc.nl_glue en' -base examples/compose
     "op": "INTERFACE_PARALLEL",
     "sync": ["insert", "showAvailable", "showPurchasable", "choose", "drop"],
     "procs": [
-      {"op": "REFER", "path": "../valid/user.puml"},
-      {"op": "REFER", "path": "../valid/vending_machine.puml"}
+      {"op": "REFER", "path": "user.puml"},
+      {"op": "REFER", "path": "vending_machine.puml"}
     ]
   },
   "channels": ["showAvailable", "showPurchasable"]
@@ -327,8 +327,8 @@ name.
 instead they record the command that generated it:
 
 ```console
-$ csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/valid/user.puml examples/valid/vending_machine.puml | head -1
-@startuml auto-generated-by: csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/valid/user.puml examples/valid/vending_machine.puml
+$ csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | head -1
+@startuml auto-generated-by: csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
 ```
 
 Arguments are quoted the way a POSIX shell needs them, so the recorded line can
@@ -372,10 +372,10 @@ so made that names something else already is an error. Do not overwrite the
 source with it.
 
 ```console
-$ csdfsort examples/promote/RECEIPTS.puml
-$ csdfsort examples/valid/client.puml
-$ csdfsort < examples/valid/client.puml
-$ csdfsort - < examples/valid/client.puml
+$ csdfsort examples/csdfpromote/RECEIPTS.puml
+$ csdfsort examples/csdfparallel/client.puml
+$ csdfsort < examples/csdfparallel/client.puml
+$ csdfsort - < examples/csdfparallel/client.puml
 ```
 
 A file argument, a `-` argument, and stdin are all equivalent.
@@ -417,7 +417,7 @@ and those edges sit in a `CSDF-IGNORE` region (see
 [SYNTAX.md](./docs/SYNTAX.md)): PlantUML draws them, the tools do not read them.
 
 ```console
-$ csdfslice -states vmDropping -context 0 examples/valid/vending_machine.puml
+$ csdfslice -states vmDropping -context 0 examples/csdfparallel/vending_machine.puml
 @startuml
 state "vmDropping" as vmDropping
 vmDropping : availableProducts ; ProductSet
@@ -448,10 +448,10 @@ the change removed is unknown to the new diagram, so slice the old revision
 for those.
 
 ```console
-$ git diff -U0 origin/master -- examples/valid/vending_machine.puml \
+$ git diff -U0 origin/master -- examples/csdfparallel/vending_machine.puml \
     | awk '/^[-+][^-+]/ { if ($2 == "-->") print substr($1, 2) "\n" $3; else if ($1 ~ /^[-+]state$/) print $NF; else if ($2 == ":") print substr($1, 2) }' \
     | grep -v '^\[\*\]$' | sort -u | paste -sd, - \
-    | xargs -I{} csdfslice -states {} examples/valid/vending_machine.puml \
+    | xargs -I{} csdfslice -states {} examples/csdfparallel/vending_machine.puml \
     | plantuml -pipe -tpng > slice.png
 ```
 
@@ -480,13 +480,13 @@ by the states at its ends, not by its line, so the drawing still maps.
 
 ```console
 $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)\" | plantuml -pipe -tsvg'" \
-    examples/promote/OPENCLOSE.puml > OPENCLOSE.html
+    examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 ```
 
 ```console
-$ csdfdecorate -lang ja examples/bmc/vending_stock_ja.puml | plantuml -pipe -tsvg > vending_stock_ja.svg
-$ csdfreplweb -puml-exec "sh -c 'csdfdecorate examples/bmc/vending_stock_en.puml | plantuml -pipe -tsvg'" \
-    examples/bmc/vending_stock_formal.puml > vending_stock.html
+$ csdfdecorate -lang ja examples/csdfirbmc/vending_stock_ja.puml | plantuml -pipe -tsvg > vending_stock_ja.svg
+$ csdfreplweb -puml-exec "sh -c 'csdfdecorate examples/csdfirbmc/vending_stock_en.puml | plantuml -pipe -tsvg'" \
+    examples/csdfirbmc/vending_stock_formal.puml > vending_stock.html
 ```
 
 The output is for drawing only: its labels are no longer clauses.
@@ -536,10 +536,10 @@ each diagram so without running any command, and `-puml-exec` runs the two
 after another tool, such as `csdfdecorate`:
 
 ```console
-$ csdflayout examples/promote/RECEIPTS.puml | csdflayoutsvg > RECEIPTS.svg
-$ csdfreplweb -renderer csdflayoutsvg examples/promote/OPENCLOSE.puml > OPENCLOSE.html
+$ csdflayout examples/csdfpromote/RECEIPTS.puml | csdflayoutsvg > RECEIPTS.svg
+$ csdfreplweb -renderer csdflayoutsvg examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)\" | csdflayout | csdflayoutsvg'" \
-    examples/promote/OPENCLOSE.puml > OPENCLOSE.html
+    examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 ```
 
 `internal/rendersheet` checks every diagram of `examples` and of the
@@ -561,10 +561,10 @@ the other tools do, so the old `@opaque` and `@[from := to]` are reported as
 `syntax-error`.
 
 ```console
-$ csdflint examples/valid/client.puml
-$ csdflint examples/valid/*.puml
-$ csdflint < examples/valid/client.puml
-$ csdflint -evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py" examples/bmc/printer_formal.puml
+$ csdflint examples/csdfparallel/client.puml
+$ csdflint examples/csdfparallel/*.puml
+$ csdflint < examples/csdfparallel/client.puml
+$ csdflint -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" examples/csdfirbmc/printer_formal.puml
 $ csdflint -list-rules
 ```
 
@@ -708,12 +708,12 @@ The output format is chosen with `-target`:
 - `lean` — a Lean 4 proof-obligation skeleton.
 
 ```console
-$ csdflivelockfree examples/valid/vending_machine.puml
+$ csdflivelockfree examples/csdfparallel/vending_machine.puml
 {"structurally":true,"states":[...],"init":"vmIdle","init_post":{...},"edges":[...],"ends":[],"lemmas":[],"assumptions":[]}
-$ csdflivelockfree -target lean examples/valid/vending_machine.puml
-$ csdflivelockfree -target isabelle examples/valid/vending_machine.puml
+$ csdflivelockfree -target lean examples/csdfparallel/vending_machine.puml
+$ csdflivelockfree -target isabelle examples/csdfparallel/vending_machine.puml
 $ csdfparallel -evaluator-go a.puml b.puml | csdflivelockfree -
-$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' examples/promote/RECEIPTS.puml | csdflivelockfree -evaluator-module 'csdfbmc.nl_glue ja' -target lean -
+$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' examples/csdfpromote/RECEIPTS.puml | csdflivelockfree -evaluator-module 'csdfbmc.nl_glue ja' -target lean -
 ```
 
 [examples/csdflivelockfree](./examples/csdflivelockfree) holds a countdown
@@ -852,10 +852,10 @@ arguments, relative paths are relative to the working directory, and the list
 may be `-` for standard input unless the diagram is.
 
 ```console
-$ csdftracechk examples/valid/vending_machine.puml trace.tsv
-$ csdftracechk -match prefix examples/valid/vending_machine.puml trace1.tsv trace2.tsv
+$ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
+$ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
 $ csdfparallel -evaluator-go -sync 'insert' a.puml b.puml | csdftracechk - trace.tsv
-$ (echo path; find traces -name '*.tsv') | csdftracechk -traces - examples/valid/vending_machine.puml
+$ (echo path; find traces -name '*.tsv') | csdftracechk -traces - examples/csdfparallel/vending_machine.puml
 ```
 
 The reading is the one under which an environment offering the events one at a
@@ -942,7 +942,7 @@ beforehand:
 $ qhs -t -H -T -O 'select case when event like "choose?%" then event
     when instr(event, "?") > 0 then substr(event, 1, instr(event, "?") - 1)
     else event end as event from trace.tsv' > stripped.tsv
-$ csdftracechk -match prefix examples/valid/vending_machine.puml stripped.tsv
+$ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml stripped.tsv
 ```
 
 A trace event matching several edges is nondeterminism: every branch must be
@@ -957,10 +957,10 @@ event goes; the table shows, just as plainly, where it is refused, so that
 "this state should not refuse that" is easy to notice.
 
 ```console
-$ csdftranstable examples/valid/vending_machine.puml
-$ csdftranstable -expr-mode logical examples/valid/vending_machine.puml
-$ csdftranstable -conditions enabling examples/valid/vending_machine.puml
-$ csdftranstable -format json examples/valid/vending_machine.puml
+$ csdftranstable examples/csdfparallel/vending_machine.puml
+$ csdftranstable -expr-mode logical examples/csdfparallel/vending_machine.puml
+$ csdftranstable -conditions enabling examples/csdfparallel/vending_machine.puml
+$ csdftranstable -format json examples/csdfparallel/vending_machine.puml
 $ csdfcompplantuml -evaluator-go tree.json | csdftranstable -
 ```
 
@@ -1041,7 +1041,7 @@ An omitted guard or postcondition is dropped from a conjunction, and so is a
 bound variable nothing reads any more; both are equivalences of first-order
 logic, since every set of values is inhabited. An omitted postcondition still
 leaves the values after it free, which the variable says. With
-`examples/promote/local/CYCLE.puml`, where counting ends by a `tau`, the
+`examples/csdfpromote/local/CYCLE.puml`, where counting ends by a `tau`, the
 counting state both accepts and may refuse `LOG`, and its `REPORT` is
 unconditional because the `tau` and the `REPORT` edge are both omitted
 throughout:
@@ -1317,8 +1317,8 @@ avoids passing without checking anything.
 are equivalent:
 
 ```console
-$ csdflivelockfree -target lean examples/valid/vending_machine.puml
-$ csdflivelockfree examples/valid/vending_machine.puml | obligationirc -target lean
+$ csdflivelockfree -target lean examples/csdfparallel/vending_machine.puml
+$ csdflivelockfree examples/csdfparallel/vending_machine.puml | obligationirc -target lean
 ```
 
 This is handy when the IR is produced or stored separately. A file argument, a `-`
@@ -1346,8 +1346,8 @@ kept under `$CSDF_CACHE/csdfglue-go` (docs/GO_GLUE.md, The command
 csdfglue-go):
 
 ```console
-$ csdfirbmc examples/bmc/printer_retry_go/printer_retry_go.json examples/bmc/printer_retry_go/checks.json \
-    --evaluator 'csdfglue-go examples/bmc/printer_retry_go/defs/defs.go' --max-states 100000
+$ csdfirbmc examples/csdfirbmc/printer_retry_go/printer_retry_go.json examples/csdfirbmc/printer_retry_go/checks.json \
+    --evaluator 'csdfglue-go examples/csdfirbmc/printer_retry_go/defs/defs.go' --max-states 100000
 states: 2616
 ```
 
@@ -1360,9 +1360,9 @@ functions of the environment and what to check besides from a *checks
 module*.
 
 ```console
-$ csdfpromote -evaluator-module csdfbmc.python_glue -format json examples/bmc/printer_formal.puml > printer_formal.json
-$ csdfirbmc printer_formal.json examples/bmc/printer_formal_defs.py \
-    --evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py"
+$ csdfpromote -evaluator-module csdfbmc.python_glue -format json examples/csdfirbmc/printer_formal.puml > printer_formal.json
+$ csdfirbmc printer_formal.json examples/csdfirbmc/printer_formal_defs.py \
+    --evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py"
 states: 22
 deadlock ×3 at printing after 印刷; first after ['印刷(枚数=3)']
   stuck: printing --> idle : 排紙 (line 15): guard false on the state: 用紙 - 印刷枚数 >= WASTE
@@ -1689,14 +1689,14 @@ its values as `"examples"`, and values it cannot list are a bare scalar.
 Types `TYPES` does not give keep the shapes the clauses reveal.
 `csdfreplweb -shapes` shows it to testers.
 
-The first worked example, `examples/bmc/printer_formal.puml`, is a two-state
+The first worked example, `examples/csdfirbmc/printer_formal.puml`, is a two-state
 printer tray: a job is accepted when the tray holds its sheets and completes
 when the tray also holds the sheet it wastes. The explorer reports the states with no way
 out and the trace to each; change a clause and the report changes with it.
 `printer_formal_defs.py` is both its checks module and the module of the
 constants its atoms name, given to the glue as an argument.
 
-The second, `examples/bmc/printer_retry_formal.puml`, is a toy printer with refills,
+The second, `examples/csdfirbmc/printer_retry_formal.puml`, is a toy printer with refills,
 one job at a time with retries that jam sheets, and the jammed sheets
 re-fed into the tray once the jam is cleared. It checks six properties at once: no deadlock; no livelock under the
 fairness assumption (the `assume` note, which `printer_retry_formal_checks.py` turns
@@ -1707,9 +1707,9 @@ its trace; the comments in `printer_retry_formal_checks.py` say what to change t
 make every check pass.
 
 ```console
-$ csdfpromote -evaluator-module csdfbmc.python_glue -format json examples/bmc/printer_retry_formal.puml > printer_retry_formal.json
-$ csdfirbmc printer_retry_formal.json examples/bmc/printer_retry_formal_checks.py \
-    --evaluator-module "csdfbmc.python_glue examples/bmc/printer_retry_formal_checks.py" \
+$ csdfpromote -evaluator-module csdfbmc.python_glue -format json examples/csdfirbmc/printer_retry_formal.puml > printer_retry_formal.json
+$ csdfirbmc printer_retry_formal.json examples/csdfirbmc/printer_retry_formal_checks.py \
+    --evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_retry_formal_checks.py" \
     --avoid 完了 --within printing
 ```
 
@@ -1723,8 +1723,8 @@ variables of `S`, each one the post leaves open ranging over its type in
 `TYPES` (refused without one), and a post that gives a field `S` does not
 hold, or puts an entry of a map of no family at a state, is refused.
 Instance IDs range over the type of the ID field, which is the bound of the
-scenario. The third example, `examples/bmc/attempts/`, is the resubmission
-diagram of `examples/promote/ATTEMPTS.puml` with its atoms written in Python.
+scenario. The third example, `examples/csdfirbmc/attempts/`, is the resubmission
+diagram of `examples/csdfpromote/ATTEMPTS.puml` with its atoms written in Python.
 A global diagram has no end edge, so the walk stops only once every ID of
 the bound is done. The IDs are a sample with `t4` beyond it
 (`checks.py`), which lets a new attempt register, so those states are the
@@ -1732,8 +1732,8 @@ bound reached, not deadlocks, and the walk exits 0; no cycle avoids
 `DONE`:
 
 ```console
-$ csdfpromote -evaluator-module csdfbmc.python_glue -format json examples/bmc/attempts/ATTEMPTS.puml > attempts.json
-$ csdfirbmc attempts.json examples/bmc/attempts/checks.py \
+$ csdfpromote -evaluator-module csdfbmc.python_glue -format json examples/csdfirbmc/attempts/ATTEMPTS.puml > attempts.json
+$ csdfirbmc attempts.json examples/csdfirbmc/attempts/checks.py \
     --evaluator-module csdfbmc.python_glue --avoid DONE
 states: 496
 bound reached ×19 at running after DONE; first after […] (SUBMIT(試行ID=t4, 新規ジョブ={'優先度': 1}) is enabled by a value beyond a sample)
@@ -1778,7 +1778,7 @@ met (the cycle proviso, which in a breadth-first walk expands a state of
 every cycle in full). Deadlocks, the bound reached, broken invariants, empty
 posts and cycles are found as without it, of the same shapes. An invariant or a ghost update
 that takes any keyword is refused with `--por`. No example of
-`examples/bmc` is reduced: in `attempts`, `RESUBMIT` reads the instance it
+`examples/csdfirbmc` is reduced: in `attempts`, `RESUBMIT` reads the instance it
 replaces, which ties the attempts together.
 
 `--symmetry` walks fewer states and finds the same. It stores a state by
@@ -1818,10 +1818,10 @@ the walk: csdfirbmc exits 2 and reports no finding, not even those met
 before. Whether the walk meets such a state depends on how far it goes, so
 a run within a smaller `--max-states`, or one that `--first` stops early,
 may finish where a longer one is refused. The values beyond a sample are
-tried at the state as met. `examples/bmc/attempts/checks.py` declares `SYMMETRIC = ["AttemptId"]`:
+tried at the state as met. `examples/csdfirbmc/attempts/checks.py` declares `SYMMETRIC = ["AttemptId"]`:
 
 ```console
-$ csdfirbmc attempts.json examples/bmc/attempts/checks.py \
+$ csdfirbmc attempts.json examples/csdfirbmc/attempts/checks.py \
     --evaluator-module csdfbmc.python_glue --avoid DONE --symmetry
 states: 104 (496 without it)
 ```
@@ -1982,7 +1982,7 @@ and `go test ./...` runs them too when a `python3` is on the PATH.
 `csdfrepl` interactively explores one CSDF file:
 
 ```console
-$ csdfrepl examples/valid/vending_machine.puml
+$ csdfrepl examples/csdfparallel/vending_machine.puml
 ```
 
 The diagram's guards and posts are clauses ([Clauses](docs/SYNTAX.md)); a
@@ -1999,7 +1999,7 @@ are printed on the standard error. A diagram without promotion directives
 reads unchanged:
 
 ```console
-$ csdfrepl examples/promote/MEMBERS.puml
+$ csdfrepl examples/csdfpromote/MEMBERS.puml
 ```
 
 For each state, enter its variable values as a JSON array in declaration order.
@@ -2036,9 +2036,9 @@ avoiding cycles, empty posts), then the states where the bound was reached. A st
 taken, for instance because the diagram changed since the check, is an error.
 
 ```console
-$ csdfirbmc printer_formal.json examples/bmc/printer_formal_defs.py \
-    --evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py" --json > findings.json
-$ csdfrepl -replay findings.json -finding 0 examples/bmc/printer_formal.puml
+$ csdfirbmc printer_formal.json examples/csdfirbmc/printer_formal_defs.py \
+    --evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" --json > findings.json
+$ csdfrepl -replay findings.json -finding 0 examples/csdfirbmc/printer_formal.puml
 Replayed 1 step(s); the path is in the history.
 
 State: 印刷中
@@ -2066,8 +2066,8 @@ report's environment, so it refuses a replay of a report whose `--env`
 values are not exactly its own `-env`.
 
 ```console
-$ csdfrepl -checks examples/bmc/printer_formal_defs.py \
-    -evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py" examples/bmc/printer_formal.puml
+$ csdfrepl -checks examples/csdfirbmc/printer_formal_defs.py \
+    -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" examples/csdfirbmc/printer_formal.puml
 ...
 Suggested by csdfirbmc (enter #N to take one):
   [#0] [3]
@@ -2085,7 +2085,7 @@ nothing but a browser: open it from disk or put it on any static host, such as
 GitHub Pages.
 
 ```console
-$ csdfreplweb examples/valid/vending_machine.puml > vending_machine.html
+$ csdfreplweb examples/csdfparallel/vending_machine.puml > vending_machine.html
 $ csdfreplweb -puml-exec 'java -jar "/opt/plant uml/plantuml.jar" -pipe -tsvg' diagram.puml > diagram.html
 ```
 
@@ -2146,9 +2146,9 @@ command. Without the network, the page says it cannot suggest and takes typed
 values.
 
 ```console
-$ csdfreplweb -checks examples/bmc/printer_formal_defs.py \
-    -evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py" \
-    examples/bmc/printer_formal.puml > printer.html
+$ csdfreplweb -checks examples/csdfirbmc/printer_formal_defs.py \
+    -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" \
+    examples/csdfirbmc/printer_formal.puml > printer.html
 ```
 
 From the major release, `-go-defs`, `-go-module`, `-go-cache`,
@@ -2168,9 +2168,9 @@ network. A compile error of an atom names its line of the diagram file. `-checks
 checks; `-env` applies to either glue.
 
 ```console
-$ csdfreplweb -go-defs examples/bmc/printer_retry_go/defs \
-    -go-module examples/bmc/printer_retry_go/checks.json \
-    examples/bmc/printer_retry_go/printer_retry_go.puml > printer_retry.html
+$ csdfreplweb -go-defs examples/csdfirbmc/printer_retry_go/defs \
+    -go-module examples/csdfirbmc/printer_retry_go/checks.json \
+    examples/csdfirbmc/printer_retry_go/printer_retry_go.puml > printer_retry.html
 ```
 
 The page runs the engine and the checker in a Web Worker, so that the page
@@ -2189,9 +2189,9 @@ state it is at, picked, and the fields it holds there. The "{}" beside a
 value opens it as JSON text, read and written both ways.
 
 ```console
-$ csdfpromote -evaluator-module csdfbmc.python_glue -format json examples/bmc/printer_formal.puml > printer.json
+$ csdfpromote -evaluator-module csdfbmc.python_glue -format json examples/csdfirbmc/printer_formal.puml > printer.json
 $ csdfirbmc shapes printer.json > shapes.json
-$ csdfreplweb -shapes shapes.json examples/bmc/printer_formal.puml > printer.html
+$ csdfreplweb -shapes shapes.json examples/csdfirbmc/printer_formal.puml > printer.html
 ```
 
 With `-prose LANG=FILE`, another version of the diagram whose clauses are
@@ -2217,9 +2217,9 @@ clause by `∧`), and an ∃ as its head ("for some x of T,") with the
 conjuncts of its body indented under it.
 
 ```console
-$ csdfreplweb -checks examples/bmc/printer_formal_defs.py \
-    -evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py" \
-    -prose ja=printer_prose.puml examples/bmc/printer_formal.puml > printer.html
+$ csdfreplweb -checks examples/csdfirbmc/printer_formal_defs.py \
+    -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" \
+    -prose ja=printer_prose.puml examples/csdfirbmc/printer_formal.puml > printer.html
 ```
 
 The page carries the exploration engine compiled to WebAssembly. The release
@@ -2346,11 +2346,11 @@ before every line has happened, and one that terminates while the input
 is still open waits for it to end (^D on a terminal). Once
 the input has ended and nothing can happen any more, the program is
 deadlocked, STOP, and Go says so: `fatal error: all goroutines are asleep -
-deadlock!`, exit status 2. `examples/impl` holds Hoare's sieve and a
+deadlock!`, exit status 2. `examples/csdfimpl` holds Hoare's sieve and a
 sorting pipeline, whose diagrams write their atoms in Go:
 
 ```console
-$ csdfimpl -lang go -tree -main -output out -formal go=examples/impl/sort/sort.json examples/impl/sort/sort.json > sort.go
+$ csdfimpl -lang go -tree -main -output out -formal go=examples/csdfimpl/sort/sort.json examples/csdfimpl/sort/sort.json > sort.go
 $ printf 'package main\n\ntype Nat = int\n' > types.go
 $ printf 's1 5\ns1 9\ns1 3\nf1\n' | go run sort.go types.go
 s1 5
@@ -2408,7 +2408,7 @@ connection.
 
 ```console
 $ csdfrepld &                                            # listens on $XDG_RUNTIME_DIR/csdfrepld.sock
-$ SID=$(csdfreplcmd session new examples/valid/vending_machine.puml)
+$ SID=$(csdfreplcmd session new examples/csdfparallel/vending_machine.puml)
 $ csdfreplcmd read                                       # -s is optional when there is one session
 $ csdfreplcmd statevar -json '[0]'                       # enter the current state's values
 $ csdfreplcmd select 0                                   # choose a transition, then enter its values

@@ -4,8 +4,8 @@
     "op": "INTERFACE_PARALLEL",
     "sync": ["insert", "showAvailable", "showPurchasable", "choose", "drop"],
     "procs": [
-      {"op": "REFER", "path": "../valid/user.puml"},
-      {"op": "REFER", "path": "../valid/vending_machine.puml"}
+      {"op": "REFER", "path": "user.puml"},
+      {"op": "REFER", "path": "vending_machine.puml"}
     ]
   },
   "channels": ["showAvailable", "showPurchasable"]

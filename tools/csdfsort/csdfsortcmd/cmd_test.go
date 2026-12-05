@@ -192,7 +192,7 @@ func TestNewMainFuncRefuses(t *testing.T) {
 // gets a blob with no directory around it.
 func TestNewMainFuncPrintsAGlobalDiagramAsWritten(t *testing.T) {
 	// Setup
-	source, err := os.ReadFile(filepath.Join("..", "..", "..", "examples", "promote", "RECEIPTS.puml"))
+	source, err := os.ReadFile(filepath.Join("..", "..", "..", "examples", "csdfpromote", "RECEIPTS.puml"))
 	if err != nil {
 		t.Fatal(err)
 	}

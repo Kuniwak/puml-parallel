@@ -133,9 +133,9 @@ func TestTheExecutableAdmitsAtAValuePromptWhatCsdfbmcNextAdmitsOfTheExampleInPyt
 		t.Skip("python3 is not on the PATH")
 	}
 	exe := exampleExecutable(t)
-	checks := "examples/bmc/printer_retry_formal_checks.py"
+	checks := "examples/csdfirbmc/printer_retry_formal_checks.py"
 	csdfbmcNext := func(args ...string) *exec.Cmd {
-		py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc.next", "examples/bmc/printer_retry_formal.json", checks,
+		py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc.next", "examples/csdfirbmc/printer_retry_formal.json", checks,
 			"--evaluator-module", "csdfbmc.python_glue " + checks}, args...)...)
 		py.Dir = "../../.."
 		return py

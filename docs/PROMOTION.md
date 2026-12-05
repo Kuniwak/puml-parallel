@@ -143,7 +143,7 @@ completes". It is not a directive — it narrows no edge, because no guard can
 say it — so `csdfpromote` leaves it in place and the expansion carries it, where
 `csdflivelockfree` and `csdfrefinement` take it as a hypothesis. It cannot be
 anchored to a block: an assumption is about the whole system.
-`examples/promote/ATTEMPTS.puml` is the worked example: a stuck attempt at a
+`examples/csdfpromote/ATTEMPTS.puml` is the worked example: a stuck attempt at a
 job is replaced by one asking a higher priority, the `constrain` says what a
 replacement is, and the `assume` note says that the replacements stop, which
 is the hypothesis `csdflivelockfree` states its theorem under once the
@@ -368,7 +368,7 @@ each edge, by Go `text/template` templates named after the builtin words
 (`in`, `notin`, `at`, `frame`, `update`, `empty`, `eq`, `ne`), each given the
 builtin's terms as `.Args` and, for `at`, its states as `.States` (and,
 of an `@at` over one state, that state as `.State`); the
-Japanese ones are in `examples/promote/templates/ja.tmpl`. The reader before
+Japanese ones are in `examples/csdfpromote/templates/ja.tmpl`. The reader before
 it replaced the clauses themselves, with these templates:
 
 | Template   | Fields              | Default                    |
@@ -396,7 +396,7 @@ built from the glue's lifts, by the same names.
 A clause the file does not define keeps its default. Every clause is rendered
 once when the file is read, so a template that cannot render is refused rather
 than turning into an opaque predicate. A Japanese set ships as
-`examples/promote/templates/ja.tmpl`.
+`examples/csdfpromote/templates/ja.tmpl`.
 
 What joins the clauses is not wording: a predicate of the expansion is its
 clauses joined by the construct `and`, rendered by the glue, the generated

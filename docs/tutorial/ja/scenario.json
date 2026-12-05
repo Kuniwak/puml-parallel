@@ -16,14 +16,14 @@
       "prose": "diagrams/2_counter_max.puml",
       "checks": "../checks.py"
     },
-    "door": "../../../examples/promote/local/USER.puml",
+    "door": "../../../examples/csdfpromote/local/USER.puml",
     "expanded": {
-      "formal": "../../../examples/promote/OPENCLOSE.expanded.puml",
-      "checks": "../../../examples/bmc/openclose_checks.py"
+      "formal": "../../../examples/csdfpromote/OPENCLOSE.expanded.puml",
+      "checks": "../../../examples/csdfirbmc/openclose_checks.py"
     },
     "openclose": {
-      "formal": "../../../examples/promote/OPENCLOSE.puml",
-      "checks": "../../../examples/bmc/openclose_checks.py"
+      "formal": "../../../examples/csdfpromote/OPENCLOSE.puml",
+      "checks": "../../../examples/csdfirbmc/openclose_checks.py"
     },
     "request": "diagrams/4_request.puml",
     "deadlock": "diagrams/5_deadlock.puml",
@@ -34,9 +34,9 @@
       "checks": "../checks.py"
     },
     "vending_stock": {
-      "formal": "../../../examples/bmc/vending_stock_ja_formal.puml",
-      "prose": "../../../examples/bmc/vending_stock_ja.puml",
-      "checks": "../../../examples/bmc/vending_stock_ja_formal_defs.py"
+      "formal": "../../../examples/csdfirbmc/vending_stock_ja_formal.puml",
+      "prose": "../../../examples/csdfirbmc/vending_stock_ja.puml",
+      "checks": "../../../examples/csdfirbmc/vending_stock_ja_formal_defs.py"
     },
     "client7": "diagrams/7_client.puml",
     "server7": "diagrams/7_server.puml",

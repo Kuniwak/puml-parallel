@@ -161,9 +161,9 @@ func exampleProblems(t *testing.T, path string) []string {
 // with what stands in the way. TestExamplesAreLintClean wants each still to
 // have a problem, so an entry is removed once the tools read its diagram.
 var notYetLintable = map[string]string{
-	"compose/client_server.puml":        "csdfbmc.nl_glue does not answer lint, which csdflint asks of a diagram recording en",
-	"compose/user_vending_machine.puml": "csdfbmc.nl_glue does not answer lint, which csdflint asks of a diagram recording en",
-	"representations/counter.puml":      "csdflint does not read CSDF-POST-MODE next-state-func, which the python representation uses",
+	"csdfparallel/client_server.puml":        "csdfbmc.nl_glue does not answer lint, which csdflint asks of a diagram recording en",
+	"csdfparallel/user_vending_machine.puml": "csdfbmc.nl_glue does not answer lint, which csdflint asks of a diagram recording en",
+	"csdfswitch/counter.puml":                "csdflint does not read CSDF-POST-MODE next-state-func, which the python representation uses",
 }
 
 // TestExamplesAreLintClean checks that every diagram of the examples is

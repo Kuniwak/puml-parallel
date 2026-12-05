@@ -155,7 +155,7 @@ func builtExample(t *testing.T, name, source string) (exe, diagram string) {
 func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 	// Each example in the Go glue, with the diagram and the checks module
 	// of the example in Python: printer_retry_go, and the examples of input
-	// functions of csdf/bmc/explore/testdata and examples/bmc in testdata,
+	// functions of csdf/bmc/explore/testdata and examples/csdfirbmc in testdata,
 	// prios enumerating a type for a field (TypeValues), and the vending
 	// machine of examples/csdfswitch with its twin vending_stock_formal.
 	examples := map[string]struct {
@@ -164,7 +164,7 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 		bound           []string
 	}{
 		"printer_retry": {func(t *testing.T) (string, string) { return exampleExecutable(t), exampleDiagram },
-			"examples/bmc/printer_retry_formal.json", "examples/bmc/printer_retry_formal_checks.py", nil},
+			"examples/csdfirbmc/printer_retry_formal.json", "examples/csdfirbmc/printer_retry_formal_checks.py", nil},
 		"lanes": {func(t *testing.T) (string, string) { return builtExample(t, "lanes", "LANES.puml") },
 			"csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py", nil},
 		"prios": {func(t *testing.T) (string, string) { return builtExample(t, "prios", "PRIOS.puml") },
@@ -176,7 +176,7 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 		"vending_machine": {vendingMachine,
 			// Its ghosts grow without end: the bound cuts the walk where
 			// both must agree on the order too.
-			"csdf/bmc/explore/testdata/vending_stock_formal.json", "examples/bmc/vending_stock_formal_defs.py", []string{"--max-states", "3000"}},
+			"csdf/bmc/explore/testdata/vending_stock_formal.json", "examples/csdfirbmc/vending_stock_formal_defs.py", []string{"--max-states", "3000"}},
 	}
 	for example, ex := range examples {
 		for name, flags := range reductionArgs {
@@ -229,8 +229,8 @@ func TestTheExecutablePrintsWhatCsdfbmcPrintsOfTheExampleInPython(t *testing.T) 
 					t.Skip("python3 is not on the PATH")
 				}
 				exe := exampleExecutable(t)
-				checks := "examples/bmc/printer_retry_formal_checks.py"
-				py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", "examples/bmc/printer_retry_formal.json", checks,
+				checks := "examples/csdfirbmc/printer_retry_formal_checks.py"
+				py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", "examples/csdfirbmc/printer_retry_formal.json", checks,
 					"--evaluator-module", "csdfbmc.python_glue " + checks}, args...)...)
 				py.Dir = "../../.."
 				want, _ := py.Output() // a finding exits 1

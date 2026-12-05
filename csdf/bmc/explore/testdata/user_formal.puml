@@ -1,6 +1,6 @@
 @startuml
 ' CSDF-LANGUAGE python 1
-' examples/valid/user.puml with every clause written in Python, the
+' examples/csdfparallel/user.puml with every clause written in Python, the
 ' customer of vending_machine_formal.puml; vending_machine_formal_defs.py
 ' names the types.
 

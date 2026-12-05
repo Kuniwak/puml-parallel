@@ -205,11 +205,11 @@ func TestProseOfRefusesAnEdgeMovingOtherLocalEdges(t *testing.T) {
 func TestProseOfTakesTheExpansionOfAPromotion(t *testing.T) {
 	// Setup
 	read := func() *core.Diagram {
-		source, err := os.ReadFile("../../examples/promote/MEMBERS.puml")
+		source, err := os.ReadFile("../../examples/csdfpromote/MEMBERS.puml")
 		if err != nil {
 			t.Fatal(err)
 		}
-		d, _, err := animation.ReadDiagram(source, coreio.FileIncluder("../../examples/promote"), coreio.NoLift)
+		d, _, err := animation.ReadDiagram(source, coreio.FileIncluder("../../examples/csdfpromote"), coreio.NoLift)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -62,11 +62,11 @@ tutorial() {
 # clauses for people in Japanese alone, so its English page shows the
 # formal ones.
 tutorial ja
-checked ja/RECEIPTS ja examples/bmc/promote/RECEIPTS.puml examples/bmc/promote/receipts_checks.py examples/promote/RECEIPTS.puml
-twin ja/vending_stock ja examples/bmc/vending_stock_ja.puml examples/bmc/vending_stock_ja_formal.puml examples/bmc/vending_stock_ja_formal_defs.py
+checked ja/RECEIPTS ja examples/csdfirbmc/promote/RECEIPTS.puml examples/csdfirbmc/promote/receipts_checks.py examples/csdfpromote/RECEIPTS.puml
+twin ja/vending_stock ja examples/csdfirbmc/vending_stock_ja.puml examples/csdfirbmc/vending_stock_ja_formal.puml examples/csdfirbmc/vending_stock_ja_formal_defs.py
 
 tutorial en
-checked en/RECEIPTS en examples/bmc/promote/RECEIPTS.puml examples/bmc/promote/receipts_checks.py
-twin en/vending_stock en examples/bmc/vending_stock_en.puml examples/bmc/vending_stock_formal.puml examples/bmc/vending_stock_formal_defs.py
+checked en/RECEIPTS en examples/csdfirbmc/promote/RECEIPTS.puml examples/csdfirbmc/promote/receipts_checks.py
+twin en/vending_stock en examples/csdfirbmc/vending_stock_en.puml examples/csdfirbmc/vending_stock_formal.puml examples/csdfirbmc/vending_stock_formal_defs.py
 
 cp "$(dirname "$0")/index.html" "$site/index.html"

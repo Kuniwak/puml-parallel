@@ -130,8 +130,8 @@ func TestPythonUnitTestsPass(t *testing.T) {
 // The printer with retries checks six properties at once; as written it reports a
 // deadlock after the retries and nothing else.
 func TestThePrinterRetryExampleReportsADeadlockAfterTheRetries(t *testing.T) {
-	cmd := pythonCommand(t, csdfbmc.PythonArgs(".", "examples/bmc/printer_retry_formal.json", "examples/bmc/printer_retry_formal_checks.py",
-		"--evaluator-module", "csdfbmc.python_glue examples/bmc/printer_retry_formal_checks.py", "--avoid", "完了", "--within", "printing"))
+	cmd := pythonCommand(t, csdfbmc.PythonArgs(".", "examples/csdfirbmc/printer_retry_formal.json", "examples/csdfirbmc/printer_retry_formal_checks.py",
+		"--evaluator-module", "csdfbmc.python_glue examples/csdfirbmc/printer_retry_formal_checks.py", "--avoid", "完了", "--within", "printing"))
 	cmd.Dir = ".."
 	out, err := cmd.CombinedOutput()
 	if exit, ok := err.(*exec.ExitError); !ok || exit.ExitCode() != 1 {
@@ -156,11 +156,11 @@ func TestThePrinterRetryExampleReportsADeadlockAfterTheRetries(t *testing.T) {
 func TestThePrinterExampleReportsADeadlockThroughTheGlue(t *testing.T) {
 	py := python(t)
 	for _, glue := range [][]string{
-		{"--evaluator", shellWords(append([]string{py}, watched(secondsLeft(t), csdfbmc.ModuleArgs(".", "csdfbmc.python_glue", "examples/bmc/printer_formal_defs.py"))...))},
-		{"--evaluator-module", "csdfbmc.python_glue examples/bmc/printer_formal_defs.py"},
+		{"--evaluator", shellWords(append([]string{py}, watched(secondsLeft(t), csdfbmc.ModuleArgs(".", "csdfbmc.python_glue", "examples/csdfirbmc/printer_formal_defs.py"))...))},
+		{"--evaluator-module", "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py"},
 	} {
 		t.Run(glue[0], func(t *testing.T) {
-			cmd := pythonCommand(t, csdfbmc.PythonArgs(".", append([]string{"examples/bmc/printer_formal.json", "examples/bmc/printer_formal_defs.py"}, glue...)...))
+			cmd := pythonCommand(t, csdfbmc.PythonArgs(".", append([]string{"examples/csdfirbmc/printer_formal.json", "examples/csdfirbmc/printer_formal_defs.py"}, glue...)...))
 			cmd.Dir = ".."
 			out, err := cmd.CombinedOutput()
 			if exit, ok := err.(*exec.ExitError); !ok || exit.ExitCode() != 1 {
@@ -178,7 +178,7 @@ func TestThePrinterExampleReportsADeadlockThroughTheGlue(t *testing.T) {
 // of the bound is done; the IDs are a sample, so that is the bound
 // reached, not a deadlock. No cycle avoids DONE.
 func TestThePromotedExampleStopsOnlyWhenEveryIDIsDone(t *testing.T) {
-	cmd := pythonCommand(t, csdfbmc.PythonArgs(".", "examples/bmc/attempts/attempts.json", "examples/bmc/attempts/checks.py",
+	cmd := pythonCommand(t, csdfbmc.PythonArgs(".", "examples/csdfirbmc/attempts/attempts.json", "examples/csdfirbmc/attempts/checks.py",
 		"--evaluator-module", "csdfbmc.python_glue", "--avoid", "DONE"))
 	cmd.Dir = ".."
 	out, err := cmd.CombinedOutput()

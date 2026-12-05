@@ -9,7 +9,7 @@ import (
 
 func TestReadBytesReadsAPlantUMLPNG(t *testing.T) {
 	// Arrange
-	bs, err := os.ReadFile("../../examples/valid/client.png")
+	bs, err := os.ReadFile("../../examples/csdfparallel/client.png")
 	if err != nil {
 		t.Fatalf("ReadFile() error = %v", err)
 	}

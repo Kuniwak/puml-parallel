@@ -13,14 +13,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
 
-// The classic CSP programs under examples/impl, whose diagrams write their
+// The classic CSP programs under examples/csdfimpl, whose diagrams write their
 // atoms in Go and are so their own formal twins in Go.
 
-// exampleTree is the composition tree tree.json under examples/impl/dir,
+// exampleTree is the composition tree tree.json under examples/csdfimpl/dir,
 // and what reads its REFER paths.
 func exampleTree(t *testing.T, dir string) (csdf.Expr, coreio.Loader) {
 	t.Helper()
-	path := filepath.Join("..", "..", "..", "examples", "impl", dir, dir+".json")
+	path := filepath.Join("..", "..", "..", "examples", "csdfimpl", dir, dir+".json")
 	bs, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -32,7 +32,7 @@ func exampleTree(t *testing.T, dir string) (csdf.Expr, coreio.Loader) {
 	return expr, coreio.FileLoader(filepath.Dir(path), goLift)
 }
 
-// runExample generates the program of the tree of examples/impl/dir, its
+// runExample generates the program of the tree of examples/csdfimpl/dir, its
 // own twin in Go, in the package main, builds it with driver, and is what
 // it prints.
 func runExample(t *testing.T, dir, driver string) string {
@@ -48,7 +48,7 @@ func runExample(t *testing.T, dir, driver string) string {
 	return build(t, src, driver)
 }
 
-// exampleSpec is the meaning of the tree of examples/impl/dir, as csdf/core
+// exampleSpec is the meaning of the tree of examples/csdfimpl/dir, as csdf/core
 // composes and expands it with env.
 func exampleSpec(t *testing.T, dir string, env core.Env) *lts.LTS {
 	t.Helper()

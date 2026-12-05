@@ -1,4 +1,4 @@
-"""The domains of examples/bmc/vending_stock_ja_formal.puml, the vending
+"""The domains of examples/csdfirbmc/vending_stock_ja_formal.puml, the vending
 machine of vending_stock_formal.puml with its state variables named in
 Japanese, and its checks. The constants, the helpers and the types are
 those of vending_stock_formal_defs.py; the ghosts and the invariants are

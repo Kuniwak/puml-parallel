@@ -21,7 +21,7 @@ func ints(vs []*value.Value) []int64 {
 	return out
 }
 
-// printerSide answers the atoms of examples/bmc/printer_formal.puml as its
+// printerSide answers the atoms of examples/csdfirbmc/printer_formal.puml as its
 // glue does, by their text, with its TYPES.
 func printerSide() (glue.Checks, *fakeSide) {
 	guards := map[string]func(a []int64) bool{

@@ -19,11 +19,11 @@
     "door": "diagrams/local/USER.puml",
     "expanded": {
       "formal": "diagrams/3_doors_expanded.puml",
-      "checks": "../../../examples/bmc/openclose_checks.py"
+      "checks": "../../../examples/csdfirbmc/openclose_checks.py"
     },
     "openclose": {
       "formal": "diagrams/3_doors.puml",
-      "checks": "../../../examples/bmc/openclose_checks.py"
+      "checks": "../../../examples/csdfirbmc/openclose_checks.py"
     },
     "request": "diagrams/4_request.puml",
     "deadlock": "diagrams/5_deadlock.puml",
@@ -34,9 +34,9 @@
       "checks": "../checks.py"
     },
     "vending_stock": {
-      "formal": "../../../examples/bmc/vending_stock_formal.puml",
-      "prose": "../../../examples/bmc/vending_stock_en.puml",
-      "checks": "../../../examples/bmc/vending_stock_formal_defs.py"
+      "formal": "../../../examples/csdfirbmc/vending_stock_formal.puml",
+      "prose": "../../../examples/csdfirbmc/vending_stock_en.puml",
+      "checks": "../../../examples/csdfirbmc/vending_stock_formal_defs.py"
     },
     "client7": "diagrams/7_client.puml",
     "server7": "diagrams/7_server.puml",

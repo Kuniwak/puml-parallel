@@ -13,19 +13,19 @@ REDUCED = ("--symmetry", "--por", "--cone")
 # Each example: its diagram, its checks module, its checks data, its DEFS
 # (none to give the glue nothing), and the flags it is walked with besides.
 EXAMPLES = {
-    "printer_retry": (f"{TESTDATA}/printer_retry_formal.json", "examples/bmc/printer_retry_formal_checks.py",
-                      "examples/bmc/printer_retry_formal_checks.json", "examples/bmc/printer_retry_formal_defs.py",
+    "printer_retry": (f"{TESTDATA}/printer_retry_formal.json", "examples/csdfirbmc/printer_retry_formal_checks.py",
+                      "examples/csdfirbmc/printer_retry_formal_checks.json", "examples/csdfirbmc/printer_retry_formal_defs.py",
                       ("--avoid", "完了", "--within", "printing")),
-    "attempts": (f"{TESTDATA}/ATTEMPTS.json", "examples/bmc/attempts/checks.py", "examples/bmc/attempts/checks.json",
-                 "examples/bmc/attempts/defs.py", REDUCED),
+    "attempts": (f"{TESTDATA}/ATTEMPTS.json", "examples/csdfirbmc/attempts/checks.py", "examples/csdfirbmc/attempts/checks.json",
+                 "examples/csdfirbmc/attempts/defs.py", REDUCED),
     "members": (f"{TESTDATA}/MEMBERS.json", "csdf/bmc/explore/testdata/promote/members_checks.py", "csdf/bmc/explore/testdata/promote/members_checks.json",
                 None, REDUCED),
     "modes": (f"{TESTDATA}/MODES.json", "csdf/bmc/explore/testdata/promote/modes_checks.py", "csdf/bmc/explore/testdata/promote/modes_checks.json", None, ()),
-    "receipts": (f"{TESTDATA}/RECEIPTS.json", "examples/bmc/promote/receipts_checks.py", "examples/bmc/promote/receipts_checks.json",
-                 "examples/bmc/promote/receipts_defs.py", ()),
+    "receipts": (f"{TESTDATA}/RECEIPTS.json", "examples/csdfirbmc/promote/receipts_checks.py", "examples/csdfirbmc/promote/receipts_checks.json",
+                 "examples/csdfirbmc/promote/receipts_defs.py", ()),
     "inputs": (f"{TESTDATA}/INPUTS.json", "csdf/bmc/explore/testdata/inputs/checks.py", "csdf/bmc/explore/testdata/inputs/checks.json",
                "csdf/bmc/explore/testdata/inputs/defs.py", ()),
-    "openclose": (f"{TESTDATA}/OPENCLOSE.json", "examples/bmc/openclose_checks.py", "examples/bmc/openclose_checks.json", None, REDUCED),
+    "openclose": (f"{TESTDATA}/OPENCLOSE.json", "examples/csdfirbmc/openclose_checks.py", "examples/csdfirbmc/openclose_checks.json", None, REDUCED),
     "candidates": (f"{TESTDATA}/CANDIDATES.json", "csdf/bmc/explore/testdata/candidates/checks.py", "csdf/bmc/explore/testdata/candidates/checks.json",
                    "csdf/bmc/explore/testdata/candidates/defs.py", ()),
 }
@@ -66,7 +66,7 @@ class SplitExamplesTest(unittest.TestCase):
         from csdfbmc.cli import reductions
         from csdfbmc.protocol import NO_CLOSE, Client, checked
         from csdfbmc.python_glue import evaluator
-        handle = evaluator(["examples/bmc/attempts/defs.py"])
+        handle = evaluator(["examples/csdfirbmc/attempts/defs.py"])
         ops = []
 
         def counting(request):
@@ -74,7 +74,7 @@ class SplitExamplesTest(unittest.TestCase):
             return handle(request)
         client = Client(counting, NO_CLOSE)
         d = lifting.load(f"{TESTDATA}/ATTEMPTS.json", client)
-        checks = checks_data.load_checks_file("examples/bmc/attempts/checks.json", client)
+        checks = checks_data.load_checks_file("examples/csdfirbmc/attempts/checks.json", client)
 
         # Execute
         reductions(d, checks, checked(client), environment.NONE, cone=False, por=False, avoid=None, symmetry=True)

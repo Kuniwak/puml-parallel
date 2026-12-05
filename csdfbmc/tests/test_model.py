@@ -227,7 +227,7 @@ class FixtureTest(unittest.TestCase):
         # Setup
         atoms = []
         for name in ("printer_formal.json", "printer_retry_formal.json"):
-            printed = json.loads((ROOT / "examples" / "bmc" / name).read_text(encoding="utf-8"))
+            printed = json.loads((ROOT / "examples" / "csdfirbmc" / name).read_text(encoding="utf-8"))
             atoms += [c for e in printed["edges"] for c in e["guard"] + e["post"] if c["kind"] == "atom"]
         self.assertGreater(len(atoms), 10)
 

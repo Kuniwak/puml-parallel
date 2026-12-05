@@ -43,7 +43,7 @@ func TestGoCompilesTheGoGlueAndWalksWithIt(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go is not on the PATH")
 	}
-	ex := "../../../examples/bmc/printer_retry_go/"
+	ex := "../../../examples/csdfirbmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
 		"go", "-source", ex+"printer_retry_go.puml", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--max-states", "100000")
 	if status != 1 {
@@ -58,7 +58,7 @@ func TestGoWalksADiagramWrittenWithMarkersAsItsBuiltins(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go is not on the PATH")
 	}
-	ex := "../../../examples/bmc/printer_retry_go/"
+	ex := "../../../examples/csdfirbmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
 		"go", "-source", ex+"printer_retry_go.puml", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--max-states", "100000")
 	if status != 1 {
@@ -70,9 +70,9 @@ func TestGoWalksADiagramWrittenWithMarkersAsItsBuiltins(t *testing.T) {
 }
 
 func TestGoRefusesADiagramOfAnotherLanguageBeforeItBuilds(t *testing.T) {
-	ex := "../../../examples/bmc/printer_retry_go/"
+	ex := "../../../examples/csdfirbmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
-		"go", "../../../examples/bmc/printer_formal.json", ex+"defs", ex+"checks.json")
+		"go", "../../../examples/csdfirbmc/printer_formal.json", ex+"defs", ex+"checks.json")
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "records the language python 1") {
 		t.Errorf("status = %d, stderr %q; want 2 and the language", status, spy.Stderr.String())
 	}
@@ -82,7 +82,7 @@ func TestGoNextAnswersWhatTheClausesAdmitAtAValuePrompt(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go is not on the PATH")
 	}
-	ex := "../../../examples/bmc/printer_retry_go/"
+	ex := "../../../examples/csdfirbmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
 		"go", "-source", ex+"printer_retry_go.puml", "next", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--initial")
 	if status != 0 {

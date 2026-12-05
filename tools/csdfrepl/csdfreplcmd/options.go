@@ -76,11 +76,11 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfrepl examples/valid/vending_machine.puml
+  $ csdfrepl examples/csdfparallel/vending_machine.puml
   $ csdfirbmc diagram.json checks.py --evaluator-module csdfbmc.python_glue --json > findings.json
   $ csdfrepl -replay findings.json -finding 0 diagram.puml
-  $ csdfrepl -checks examples/bmc/printer_formal_defs.py \
-      -evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py" examples/bmc/printer_formal.puml
+  $ csdfrepl -checks examples/csdfirbmc/printer_formal_defs.py \
+      -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" examples/csdfirbmc/printer_formal.puml
   $ csdfrepl -checks checks.py -evaluator-module csdfbmc.python_glue -env '$_0 が 正=true' diagram.puml
 `)
 		}

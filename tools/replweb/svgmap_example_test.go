@@ -10,17 +10,17 @@ import (
 )
 
 // testdata/plantuml/ATTEMPTS.svg is what PlantUML 1.2026.10 renders
-// examples/promote/ATTEMPTS.puml as, in its directory for its !include:
+// examples/csdfpromote/ATTEMPTS.puml as, in its directory for its !include:
 // plantuml -pipe -tsvg < ATTEMPTS.puml. Its local diagram has two parallel
 // edges from attNone to attSent, SUBMIT before RESUBMIT; PlantUML writes
 // their links in that order.
 func TestMapSVGTellsParallelLocalEdgesApartAsPlantUMLDrawsThem(t *testing.T) {
 	// Setup
-	source, err := os.ReadFile("../../examples/promote/ATTEMPTS.puml")
+	source, err := os.ReadFile("../../examples/csdfpromote/ATTEMPTS.puml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, _, err := animation.ReadDiagram(source, coreio.FileIncluder("../../examples/promote"), coreio.NoLift)
+	d, _, err := animation.ReadDiagram(source, coreio.FileIncluder("../../examples/csdfpromote"), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestMapSVGTellsParallelLocalEdgesApartAsPlantUMLDrawsThem(t *testing.T) {
 func TestMapSVGMapsEveryEdgeOfThePlantUMLDrawings(t *testing.T) {
 	for _, c := range []struct{ diagram, svg string }{
 		{"testdata/choice.puml", "testdata/plantuml/choice.svg"},
-		{"../../examples/valid/vending_machine.puml", "testdata/plantuml/vending_machine.svg"},
+		{"../../examples/csdfparallel/vending_machine.puml", "testdata/plantuml/vending_machine.svg"},
 	} {
 		t.Run(c.svg, func(t *testing.T) {
 			// Setup

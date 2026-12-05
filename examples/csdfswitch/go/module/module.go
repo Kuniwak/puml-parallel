@@ -1,5 +1,5 @@
 // Package module is the checks module of the Go clauses of
-// vending_machine.puml, as examples/bmc/vending_stock_formal_defs.py is of
+// vending_machine.puml, as examples/csdfirbmc/vending_stock_formal_defs.py is of
 // the Python ones: the domains of its types, the running totals the diagram
 // does not keep, and the invariants relating them to the coins in the
 // machine.

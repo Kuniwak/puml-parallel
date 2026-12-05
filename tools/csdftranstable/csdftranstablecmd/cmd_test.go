@@ -156,7 +156,7 @@ A --> B : a
 		// A global diagram's edges are not the whole of its behaviour, so every
 		// tool but csdfpromote has to refuse one.
 		"a global diagram": {
-			Args:       []string{"../../../examples/promote/RECEIPTS.puml"},
+			Args:       []string{"../../../examples/csdfpromote/RECEIPTS.puml"},
 			WantStderr: "expand it first: csdfpromote x.puml",
 		},
 	}

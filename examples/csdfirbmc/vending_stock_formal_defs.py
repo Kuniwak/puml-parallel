@@ -1,4 +1,4 @@
-"""The domains of examples/bmc/vending_stock_formal.puml, and the constants
+"""The domains of examples/csdfirbmc/vending_stock_formal.puml, and the constants
 and helpers its Python labels name. csdfirbmc reads TYPES from it; the
 reference glue, given it as an argument, lets every label use the other
 names. It is also the checks module: GHOSTS total the events and

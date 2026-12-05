@@ -111,10 +111,10 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdftranstable examples/valid/vending_machine.puml
-  $ csdftranstable -expr-mode logical examples/valid/vending_machine.puml
-  $ csdftranstable -conditions enabling examples/valid/vending_machine.puml
-  $ csdftranstable -format json examples/valid/vending_machine.puml
+  $ csdftranstable examples/csdfparallel/vending_machine.puml
+  $ csdftranstable -expr-mode logical examples/csdfparallel/vending_machine.puml
+  $ csdftranstable -conditions enabling examples/csdfparallel/vending_machine.puml
+  $ csdftranstable -format json examples/csdfparallel/vending_machine.puml
   $ csdfcompplantuml tree.json | csdftranstable -
 `)
 		}

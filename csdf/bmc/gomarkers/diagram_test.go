@@ -21,7 +21,7 @@ import (
 func diagramsWithBuiltins(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, pattern := range []string{"../explore/testdata/*.json", "../explore/testdata/*/*.json", "../../../examples/bmc/*.json", "../../../examples/bmc/*/*.json", "../compile/testdata/*/diagram.json"} {
+	for _, pattern := range []string{"../explore/testdata/*.json", "../explore/testdata/*/*.json", "../../../examples/csdfirbmc/*.json", "../../../examples/csdfirbmc/*/*.json", "../compile/testdata/*/diagram.json"} {
 		paths, err := filepath.Glob(pattern)
 		if err != nil {
 			t.Fatal(err)
@@ -168,7 +168,7 @@ func TestADiagramHoldingNoMarkerIsGivenBackAsItIs(t *testing.T) {
 // (none for "").
 func withAtom(t *testing.T, text, language string) []byte {
 	t.Helper()
-	d := diagramOf(t, read(t, "../../../examples/bmc/printer_retry_go/printer_retry_go.json"))
+	d := diagramOf(t, read(t, "../../../examples/csdfirbmc/printer_retry_go/printer_retry_go.json"))
 	f, err := step2test.Clause(text)
 	if err != nil {
 		t.Fatal(err)

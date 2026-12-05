@@ -45,7 +45,7 @@ func CorpusDiagrams(repo string) ([]string, error) {
 
 // PromotionDirs are the directories, relative to the root of the
 // repository, of the global diagrams the promotion tests expand.
-var PromotionDirs = []string{"examples/promote", "csdf/testdata/promote"}
+var PromotionDirs = []string{"examples/csdfpromote", "csdf/testdata/promote"}
 
 // RecordedExpansion is a global diagram and the file its expansion is
 // recorded in, both relative to the root of the repository.
@@ -58,10 +58,10 @@ type RecordedExpansion struct {
 // promotion directories. OPENCLOSE's is recorded next to it, where the
 // Japanese tutorial shows it; the others are test data.
 var RecordedExpansions = []RecordedExpansion{
-	{Diagram: "examples/promote/ATTEMPTS.puml", Expansion: "csdf/testdata/promote/ATTEMPTS.expanded.puml"},
-	{Diagram: "examples/promote/MEMBERS.puml", Expansion: "csdf/testdata/promote/MEMBERS.expanded.puml"},
-	{Diagram: "examples/promote/OPENCLOSE.puml", Expansion: "examples/promote/OPENCLOSE.expanded.puml"},
-	{Diagram: "examples/promote/RECEIPTS.puml", Expansion: "csdf/testdata/promote/RECEIPTS.expanded.puml"},
+	{Diagram: "examples/csdfpromote/ATTEMPTS.puml", Expansion: "csdf/testdata/promote/ATTEMPTS.expanded.puml"},
+	{Diagram: "examples/csdfpromote/MEMBERS.puml", Expansion: "csdf/testdata/promote/MEMBERS.expanded.puml"},
+	{Diagram: "examples/csdfpromote/OPENCLOSE.puml", Expansion: "examples/csdfpromote/OPENCLOSE.expanded.puml"},
+	{Diagram: "examples/csdfpromote/RECEIPTS.puml", Expansion: "csdf/testdata/promote/RECEIPTS.expanded.puml"},
 	{Diagram: "csdf/testdata/promote/MODES.puml", Expansion: "csdf/testdata/promote/MODES.expanded.puml"},
 }
 

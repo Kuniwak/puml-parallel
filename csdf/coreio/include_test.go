@@ -100,7 +100,7 @@ func TestResolveIncludes(t *testing.T) {
 
 func TestResolveFileIncludes(t *testing.T) {
 	const global = "@startuml G\n!include local/MEMBER.puml\n@enduml\n"
-	const dir = "../../examples/promote"
+	const dir = "../../examples/csdfpromote"
 	cases := map[string]struct {
 		treePath string
 		base     string

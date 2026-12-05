@@ -1,4 +1,4 @@
-"""The definitions of examples/bmc/attempts/ATTEMPTS.puml: the function its
+"""The definitions of examples/csdfirbmc/attempts/ATTEMPTS.puml: the function its
 checks data (checks.json) names, given to the reference glue as DEFS.
 
 The map `attempts` holds, per 試行ID, an instance: its local state, which

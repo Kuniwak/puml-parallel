@@ -24,18 +24,18 @@ print()
 client.close()
 '
 for path in \
-	examples/bmc/printer_formal \
-	examples/bmc/printer_retry_formal \
+	examples/csdfirbmc/printer_formal \
+	examples/csdfirbmc/printer_retry_formal \
 	csdf/bmc/explore/testdata/client_server_formal \
 	csdf/bmc/explore/testdata/vending_machine_formal \
-	examples/bmc/vending_stock_formal \
-	examples/bmc/vending_stock_ja_formal \
+	examples/csdfirbmc/vending_stock_formal \
+	examples/csdfirbmc/vending_stock_ja_formal \
 	csdf/bmc/explore/testdata/user_formal \
 	csdf/bmc/explore/testdata/user_vending_machine_formal \
-	examples/bmc/attempts/ATTEMPTS \
+	examples/csdfirbmc/attempts/ATTEMPTS \
 	csdf/bmc/explore/testdata/promote/MEMBERS \
 	csdf/bmc/explore/testdata/promote/MODES \
-	examples/bmc/promote/RECEIPTS \
+	examples/csdfirbmc/promote/RECEIPTS \
 	csdf/bmc/explore/testdata/fields/FIELDS \
 	csdf/bmc/explore/testdata/waits/WAITS \
 	csdf/bmc/explore/testdata/tickets/TICKETS \
@@ -44,7 +44,7 @@ for path in \
 	csdf/bmc/explore/testdata/prios/PRIOS \
 	csdf/bmc/explore/testdata/inputs/INPUTS \
 	csdf/bmc/explore/testdata/candidates/CANDIDATES \
-	examples/promote/OPENCLOSE; do
+	examples/csdfpromote/OPENCLOSE; do
 	name=$(basename "$path")
 	(cd "$root/$(dirname "$path")" && PYTHONPATH="$root" "$bin/csdfpromote" -evaluator-module csdfbmc.python_glue -format json "$name.puml" 2>/dev/null) |
 		PYTHONPATH="$root" python3 -c "$lift" > "testdata/$name.json"

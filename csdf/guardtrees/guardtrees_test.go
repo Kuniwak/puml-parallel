@@ -26,7 +26,7 @@ func TestTreesTakesAConjunctThatIsNoAtomAsOneLeafAndWarnsOfIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	bs, err := os.ReadFile("../../examples/bmc/printer_formal.json")
+	bs, err := os.ReadFile("../../examples/csdfirbmc/printer_formal.json")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -146,16 +146,16 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfreplweb examples/valid/vending_machine.puml > vending_machine.html
+  $ csdfreplweb examples/csdfparallel/vending_machine.puml > vending_machine.html
   $ csdfreplweb -puml-exec 'java -jar "/opt/plant uml/plantuml.jar" -pipe -tsvg' diagram.puml > diagram.html
   $ csdfreplweb -renderer csdflayoutsvg diagram.puml > diagram.html
   $ csdfreplweb -engine csdfreplweb-engine_3.14.0.wasm.gz diagram.puml > diagram.html
-  $ csdfreplweb -checks examples/bmc/printer_formal_defs.py \
-      -evaluator-module "csdfbmc.python_glue examples/bmc/printer_formal_defs.py" \
-      examples/bmc/printer_formal.puml > printer.html
-  $ csdfreplweb -go-defs examples/bmc/printer_retry_go/defs \
-      -go-module examples/bmc/printer_retry_go/checks.json \
-      examples/bmc/printer_retry_go/printer_retry_go.puml > printer_retry.html
+  $ csdfreplweb -checks examples/csdfirbmc/printer_formal_defs.py \
+      -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" \
+      examples/csdfirbmc/printer_formal.puml > printer.html
+  $ csdfreplweb -go-defs examples/csdfirbmc/printer_retry_go/defs \
+      -go-module examples/csdfirbmc/printer_retry_go/checks.json \
+      examples/csdfirbmc/printer_retry_go/printer_retry_go.puml > printer_retry.html
   $ csdfpromote -format json diagram.puml > diagram.json && csdfirbmc shapes diagram.json > shapes.json
   $ csdfreplweb -shapes shapes.json diagram.puml > diagram.html
   $ csdfreplweb -prose en=diagram_en.puml -prose ja=diagram_ja.puml diagram_formal.puml > diagram.html
