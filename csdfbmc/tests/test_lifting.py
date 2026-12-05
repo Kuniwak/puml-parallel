@@ -73,6 +73,25 @@ class LiftedTest(unittest.TestCase):
                 self.assertEqual(want, got["init_post"])
 
 
+    def test_an_index_and_a_field_are_read_as_the_accesses_of_the_tree(self):
+        tests = {
+            "an index": ("csdfbuiltin.eq($n', csdfbuiltin.index($m, $k))", [eq("n'", fixture.idx("m", "k"))]),
+            "a field of an index": ('csdfbuiltin.eq($n\', csdfbuiltin.field(csdfbuiltin.index($m, $k), "f"))',
+                                    [eq("n'", fixture.fld(fixture.idx("m", "k"), "f"))]),
+            "an index by a field": ('csdfbuiltin.eq($n\', csdfbuiltin.index($m, csdfbuiltin.field($r, "k")))',
+                                    [eq("n'", fixture.idx("m", fixture.fld("r", "k")))]),
+        }
+        for name, (text, want) in tests.items():
+            with self.subTest(name):
+                # Setup
+                doc = dict(MARKERS, init_post=[atom(text)])
+
+                # Execute
+                got = lifted(doc, python_client())
+
+                # Assert
+                self.assertEqual(want, got["init_post"])
+
     def test_a_conjunction_of_no_marker_is_read_as_its_conjuncts_where_a_language_is_recorded(self):
         tests = {
             "a language recorded": (dict(BUILTINS, language=PYTHON), [atom("$n' >= 0"), atom("$n' < 3")]),

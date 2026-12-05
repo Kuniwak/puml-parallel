@@ -8,8 +8,8 @@ implemented: the parser refuses the `@` constructs, naming `csdflint
 writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
 among them, require a glue; and every tool that reads a construct lifts
 markers as Tools says. The 2026-12-04 revision applies from the major
-release of Migration step 5; of its Implementation order, items 1, 2 and
-3 are implemented. Step 1 is
+release of Migration step 5; of its Implementation order, items 1, 2, 3
+and 5 are implemented. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
@@ -201,6 +201,27 @@ next-state terms:
 `field` or another `index` included. `field` is a TERM, the field NAME of
 a TERM (a record, or an entry an `index` gives), so promotion's `m[r.k]`
 is `index(m, field(r, k))` and `m[k].f` is `field(index(m, k), f)`.
+`index` and `field` are TERM constructs: a glue spells them where a TERM
+stands, never as a conjunct. Their spellings are
+
+| Glue | `index` | `field` |
+|---|---|---|
+| Go | `csdfbuiltin.Index(TERM, TERM)` | `csdfbuiltin.Field(TERM, "NAME")` |
+| Python | `csdfbuiltin.index(TERM, TERM)` | `csdfbuiltin.field(TERM, "NAME")` |
+| Isabelle, Lean | `csdf_index TERM TERM` | `csdf_field TERM NAME` |
+| ja | `{0} の {1} 番目` | `{0}の<\|{1}\|>` |
+| en | `entry {1} of {0}` | `<\|{1}\|> of {0}` |
+
+where `{0}` is the map or the TERM of, and `{1}` the key or the NAME. A
+TERM argument may itself be an `index` or a `field`, read by recursion
+into the template, so `m[k].f` is `$m の $k 番目の<|f|>` and
+`<|f|> of entry $k of $m`. A proof glue writes a nested TERM in
+parentheses, as it writes any argument that is an application. A
+natural-language glue reads an access only as it renders one, spaced
+exactly as the template and the space ending a hole make it: `番目` ends an
+index and `<| |>` names a field, never the spaces around `の`; a text it
+reads in more than one way is an error, and the tool stops with exit 2.
+
 `subst` is a syntactic abbreviation and adds no meaning:
 `subst(F, [(h₁, t₁), …])` is F with every hole hᵢ replaced by tᵢ
 simultaneously. A hole there is the hole's index together with its prime
@@ -881,11 +902,15 @@ the behaviour it prepares:
    `exists` binder and, for the declared name, in its body, and every
    other `?` as text; Q1 leaving it out; csdfhide writing `?v` in the
    `exists` it wraps, fresh against every word of the body's text.
-5. `index` and `field`:
-   - 5a. Structural: the `index` and `field` nodes in the tree and in every
-     glue's render and lift, written by no tool yet;
+5. Done: `index` and `field`:
+   - 5a. Behavioural: the `index` and `field` nodes in the tree and in every
+     glue's render and lift (the TERM constructs of the construct table,
+     and `Index`, `Field`, `index`, `field` in the marker packages),
+     written by no tool yet;
    - 5b. Behavioural: promotion rendering its accesses as `index` and
-     `field`.
+     `field`: every tool writing a clause through a glue, `csdflint
+     -rewrite` included, spells an access in a construct's argument so.
+     An access read by an atom's hole stays `${term}` until item 6.
 6. `subst`:
    - 6a. Structural: the `subst` node in the tree and in every glue's render
      and lift, with its simultaneous, capture-avoiding substitution,
@@ -908,7 +933,8 @@ the behaviour it prepares:
     csdfdecorate; an unreadable post shown as such.
 11. The `any` construct in every glue and in the tree; csdfirbmc and the Go
     walk refusing it over a type they cannot enumerate.
-12. `csdflint -rewrite` writing `and`, `index`, `field` and `any`
+12. `csdflint -rewrite` writing `and` and `any` (`index` and `field` in a
+    construct's argument it writes since item 5)
     (Migration step 4).
 13. The implicit frame and the controller posts, together in the major
     release (Migration step 5), so no earlier release refuses a post valid

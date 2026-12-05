@@ -19,9 +19,11 @@
 //	| remove | csdfbuiltin.Remove(T map, T key) |
 //	| join | csdfbuiltin.Join(FORM, FORM) |
 //	| hide | csdfbuiltin.Hide(FORM, _field) |
+//	| index (a TERM) | csdfbuiltin.Index(T map, T key) |
+//	| field (a TERM) | csdfbuiltin.Field(T, "NAME") |
 //
 // A conjunction of markers and other atoms is joined by &&. A TERM T is a
-// hole, a literal (csdfbuiltin.Int(n), .Float(f), .Str("s"), .Bool(b), and
+// hole, an index or a field, a literal (csdfbuiltin.Int(n), .Float(f), .Str("s"), .Bool(b), and
 // .Tup(...) or .Dict(k, v, ...) of literals, the keys of a Dict strings) or any other
 // expression; a FORM is a marker, a conjunction, or any other expression,
 // an atom. A name is a Go string literal.
@@ -77,8 +79,10 @@ const (
 // in order, and, when it takes more, the shape of the rest (Rest, "" for
 // none) and how many of them at least. Its FORM holds the arguments as a
 // list, or, given Fields, as an object of those keys in order. Evaluable
-// says whether a glue can evaluate it; the tools evaluate every one.
+// says whether a glue can evaluate it; the tools evaluate every one. Term
+// says it is a TERM, spelled where a TERM stands, not a FORM.
 type Construct struct {
+	Term      bool
 	Name      string
 	Spelling  string
 	Shapes    []Shape
@@ -90,28 +94,20 @@ type Construct struct {
 
 // Constructs are the constructs of the table every glue's markers read
 // (csdfbmc/constructs), in its order, spelled as the Go glue spells them.
-var Constructs = mustReadConstructs(constructs.JSON)
+var Constructs = constructsOf(constructs.Rows())
 
-func mustReadConstructs(data []byte) []Construct {
-	var rows []struct {
-		Name      string            `json:"name"`
-		Shapes    []Shape           `json:"shapes"`
-		Rest      Shape             `json:"rest"`
-		Least     int               `json:"least"`
-		Fields    []string          `json:"fields"`
-		Evaluable bool              `json:"evaluable"`
-		Spellings map[string]string `json:"spellings"`
-	}
-	if err := json.Unmarshal(data, &rows); err != nil {
-		panic(fmt.Sprintf("gomarkers: the table of the constructs: %v", err))
-	}
+func constructsOf(rows []constructs.Row) []Construct {
 	out := make([]Construct, len(rows))
 	for i, r := range rows {
 		spelling, ok := r.Spellings[Language]
 		if !ok {
 			panic(fmt.Sprintf("gomarkers: the table of the constructs spells %s in no Go", r.Name))
 		}
-		out[i] = Construct{Name: r.Name, Spelling: spelling, Shapes: r.Shapes, Rest: r.Rest, Least: r.Least, Fields: r.Fields, Evaluable: r.Evaluable}
+		shapes := make([]Shape, len(r.Shapes))
+		for j, sh := range r.Shapes {
+			shapes[j] = Shape(sh)
+		}
+		out[i] = Construct{Term: r.Term, Name: r.Name, Spelling: spelling, Shapes: shapes, Rest: Shape(r.Rest), Least: r.Least, Fields: r.Fields, Evaluable: r.Evaluable}
 	}
 	return out
 }

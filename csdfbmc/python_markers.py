@@ -16,10 +16,12 @@ its arguments in the order of the construct.
 | remove | csdfbuiltin.remove(T map, T key) |
 | join | csdfbuiltin.join(FORM, FORM) |
 | hide | csdfbuiltin.hide(FORM, $field) |
+| index (a TERM) | csdfbuiltin.index(T map, T key) |
+| field (a TERM) | csdfbuiltin.field(T, "NAME") |
 
 A conjunction of markers and other atoms is joined by and; lift reads a
 top-level and as a conjunction whether or not it holds a marker. A TERM T is a
-hole, a literal (an integer, a string in double quotes, True or False, a
+hole, an index or a field, a literal (an integer, a string in double quotes, True or False, a
 tuple or a dict of literals) or any other expression; a FORM is a marker, a
 conjunction, or any other expression, an atom. A tuple of one is written
 (x,), and the parts are separated by ", ", as render writes them.
@@ -149,6 +151,10 @@ class _Lifter:
 
     def form(self, node: ast.AST) -> dict:
         if _is_marker(node):
+            c = _BY_SPELLING.get(node.func.attr)
+            if c is not None and c.term:
+                raise MarkerError(f"the atom {self.source!r} calls {ast.get_source_segment(self.source, node)}, "
+                                  f"which is no marker of the Python glue: want {signature(c)}, a TERM, where a TERM stands")
             return self.construct(node)
         if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And):
             return {"and": [self.form(v) for v in node.values]}
@@ -162,6 +168,8 @@ class _Lifter:
         hole = _hole(node)
         if hole is not None:
             return {"arg": hole}
+        if _is_marker(node) and getattr(_BY_SPELLING.get(node.func.attr), "term", False):
+            return self.construct(node)
         value = _value(node)
         if value is not _NO_VALUE:
             return {"value": value}
@@ -246,9 +254,17 @@ def render(form: dict) -> str:
     if name == "atom":
         return _text(form["atom"])
     c = CONSTRUCTS.get(name)
+    if c is not None and c.term:
+        raise ValueError(f"the construct {name} is a TERM, which does not stand as a conjunct")
     if c is None:
-        raise ValueError(f"no construct {name!r}; the constructs are {', '.join(CONSTRUCTS)}")
-    args = _list(form[name]) if c.fields is None else [form[name][f] for f in c.fields]
+        raise ValueError(f"no construct {name!r}; the constructs are {', '.join(n for n, c in CONSTRUCTS.items() if not c.term)}")
+    return _call(c, form[name], form)
+
+
+def _call(c: Construct, arguments, form: dict) -> str:
+    """The marker of c over arguments, those of form."""
+    name = c.name
+    args = _list(arguments) if c.fields is None else [arguments[f] for f in c.fields]
     shapes = _shapes(c, len(args))
     if shapes is None:
         raise ValueError(f"the construct {name} takes no {len(args)} arguments: {form!r}")
@@ -280,6 +296,8 @@ def _term(term: dict) -> str:
         return _hole_name(term["arg"])
     if kind == "value":
         return _literal(term["value"])
+    if kind in ("index", "field"):
+        return _call(CONSTRUCTS[kind], term[kind], term)
     if kind == "term":
         source = _text(term["term"])
         try:
@@ -288,7 +306,7 @@ def _term(term: dict) -> str:
         except SyntaxError:
             alone = False
         return source if alone else f"({source})"
-    raise ValueError(f"a term is an arg, a value or a term, not {term!r}")
+    raise ValueError(f"a term is an arg, a value, an index, a field or a term, not {term!r}")
 
 
 def _literal(value) -> str:

@@ -115,6 +115,16 @@ class NaturalLanguageGlueTest(unittest.TestCase):
             ("ja", "join of a conjunction",
              {"join": [{"and": [{"empty": [{"arg": 0}]}, {"empty": [{"arg": 1}]}]}, {"empty": [{"arg": 1}]}]},
              [True, True], "{|(|{|$0 は空である|} かつ {|$1 は空である|}|)と{|$1 は空である|}がともに成り立つ|}"),
+            ("ja", "at of an index", {"at": [{"index": {"map": {"arg": 0}, "key": {"arg": 1}}}, "Busy"]}, [False, False],
+             "{|$0 の $1 番目は<|Busy|>のいずれかの状態にある|}"),
+            ("en", "at of an index", {"at": [{"index": {"map": {"arg": 0}, "key": {"arg": 1}}}, "Busy"]}, [False, False],
+             "{|entry $1 of $0 is in the state <|Busy|>|}"),
+            ("ja", "eq of a field of an index",
+             {"eq": [{"arg": 0}, {"field": {"of": {"index": {"map": {"arg": 1}, "key": {"arg": 2}}}, "name": "在庫"}}]},
+             [True, True, False], "{|$0 は$1 の $2 番目の<|在庫|>に等しい|}"),
+            ("en", "eq of a field of an index",
+             {"eq": [{"arg": 0}, {"field": {"of": {"index": {"map": {"arg": 1}, "key": {"arg": 2}}}, "name": "f"}}]},
+             [True, True, False], "{|$0 equals <|f|> of entry $2 of $1|}"),
             ("en", "an atom holding balanced brackets and escaped ones",
              {"exists": {"type": "Nat", "bound": 0,
                          "body": {"atom": text_atom("$0 [|in|] {|x \\|] <|", [False])}}},
@@ -130,6 +140,54 @@ class NaturalLanguageGlueTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual({"atom": text_atom(want, primed)}, got)
+
+    def test_a_nested_access_has_exactly_one_reading_and_round_trips(self):
+        def a(i):
+            return {"arg": i}
+
+        def index(m, k):
+            return {"index": {"map": m, "key": k}}
+
+        def field(of, name):
+            return {"field": {"of": of, "name": name}}
+        terms = {
+            "an index of an index": (index(index(a(1), a(2)), a(3)),
+                                     {"ja": "$1 の $2 番目 の $3 番目", "en": "entry $3 of entry $2 of $1"}),
+            "an index by an index": (index(a(1), index(a(2), a(3))),
+                                     {"ja": "$1 の $2 の $3 番目 番目", "en": "entry entry $3 of $2 of $1"}),
+            "a field of a field": (field(field(a(1), "f"), "g"), {"ja": "$1 の<|f|>の<|g|>", "en": "<|g|> of <|f|> of $1"}),
+            "an index by a field": (index(a(1), field(a(2), "k")), {"ja": "$1 の $2 の<|k|> 番目", "en": "entry <|k|> of $2 of $1"}),
+            "a field of an index": (field(index(a(1), a(2)), "f"), {"ja": "$1 の $2 番目の<|f|>", "en": "<|f|> of entry $2 of $1"}),
+        }
+        verbs = {"ja": ("{|$0 は", "に等しい|}"), "en": ("{|$0 equals ", "|}")}
+        for name, (term, texts) in terms.items():
+            for language in LANGUAGES:
+                with self.subTest(language=language, case=name):
+                    # Setup
+                    form = {"eq": [a(0), term]}
+                    primed = [False] * 4
+                    before, after = verbs[language]
+                    h = handle(language)
+
+                    # Execute
+                    rendered = h({"op": "render", "form": form, "role": "guard", "primed": primed})
+                    got = h({"op": "lift", "atom": text_atom(before + texts[language] + after, primed), "role": "guard"})
+
+                    # Assert
+                    self.assertEqual({"atom": text_atom(before + texts[language] + after, primed)}, rendered)
+                    self.assertEqual({"lifted": form}, got)
+
+    def test_a_text_of_more_than_one_reading_is_an_error(self):
+        # Setup: a spelling whose index template reads an index of an index
+        # and an index by an index alike.
+        from csdfbmc import nl_glue
+        spelling = nl_glue.Spelling("en", nl_glue.MARKERS)
+        spelling.tokens = dict(spelling.tokens, index=nl_glue._tokens("{0} of {1}"))
+        text = nl_glue._joined(text_atom("{|$0 equals $1 of $2 of $3|}", [False] * 4))
+
+        # Execute, Assert
+        with self.assertRaisesRegex(ValueError, "more than one reading"):
+            spelling.lift(text, [False] * 4)
 
     def test_text_holding_a_marker_bracket_but_no_exact_phrase_is_an_error_naming_the_nearest_construct(self):
         cases = [

@@ -26,10 +26,12 @@ class Construct:
     order, and, when it takes more, the shape of the rest and how many of
     them at least. Its FORM holds the arguments as a list, or, given
     fields, as an object of those keys in order. evaluable says whether a
-    glue can evaluate it; the tools evaluate every one. spellings are its
+    glue can evaluate it; the tools evaluate every one. term says it is a
+    TERM, spelled where a TERM stands, not a FORM. spellings are its
     marker function by programming language, templates its phrase by
     natural language."""
     name: str
+    term: bool
     shapes: tuple[str, ...]
     rest: str | None
     least: int
@@ -43,7 +45,7 @@ def read_constructs(path: str) -> dict[str, Construct]:
     """The constructs of the table at path, by name."""
     with open(path, encoding="utf-8") as f:
         rows = json.load(f)
-    return {r["name"]: Construct(r["name"], tuple(r["shapes"]), r.get("rest"), r.get("least", 0),
+    return {r["name"]: Construct(r["name"], r.get("term", False), tuple(r["shapes"]), r.get("rest"), r.get("least", 0),
                                  tuple(r["fields"]) if "fields" in r else None, r["evaluable"], dict(r["spellings"]),
                                  dict(r["templates"])) for r in rows}
 

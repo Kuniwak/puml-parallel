@@ -18,7 +18,20 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
+
+// indexFields and fieldFields are the keys of the FORMs of index and field,
+// map and key, and of and name, as the table of the constructs gives them.
+var indexFields, fieldFields = constructFields("index"), constructFields("field")
+
+func constructFields(name string) [2]string {
+	fields, ok := constructs.Fields(name)
+	if !ok || len(fields) != 2 {
+		panic(fmt.Sprintf("rendering: the table of the constructs has no %s of two fields", name))
+	}
+	return [2]string{fields[0], fields[1]}
+}
 
 // Form is a FORM of render and lift, its literals plain JSON values.
 type Form = map[string]any
@@ -519,6 +532,34 @@ func (c *conjuncts) term(t any) (clause.Term, error) {
 			return nil, fmt.Errorf("the atom %s: %w", c.shown, err)
 		}
 		return lit, nil
+	case "index":
+		obj, ok := v.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("the atom %s lifts an index %v, not an object", c.shown, v)
+		}
+		m, err := c.term(obj[indexFields[0]])
+		if err != nil {
+			return nil, err
+		}
+		k, err := c.term(obj[indexFields[1]])
+		if err != nil {
+			return nil, err
+		}
+		return clause.Index{Map: m, Key: k}, nil
+	case "field":
+		obj, ok := v.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("the atom %s lifts a field %v, not an object", c.shown, v)
+		}
+		of, err := c.term(obj[fieldFields[0]])
+		if err != nil {
+			return nil, err
+		}
+		name, ok := obj[fieldFields[1]].(string)
+		if !ok {
+			return nil, fmt.Errorf("the atom %s lifts a field named %v, not by a name", c.shown, obj[fieldFields[1]])
+		}
+		return clause.Field{Of: of, Name: name}, nil
 	}
 	return nil, fmt.Errorf("the atom %s holds a term of the glue's language, %v: the tools do not read a term of the glue's language in a construct", c.shown, v)
 }
@@ -769,17 +810,11 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 		}
 		args := []any{}
 		for _, t := range c.Args {
-			if lit, ok := t.(clause.Lit); ok {
-				d := json.NewDecoder(bytes.NewReader([]byte(lit.Text)))
-				d.UseNumber()
-				var v any
-				if err := d.Decode(&v); err != nil {
-					return nil, err
-				}
-				args = append(args, map[string]any{"value": v})
-				continue
+			a, err := termForm(t, terms)
+			if err != nil {
+				return nil, err
 			}
-			args = append(args, map[string]any{"arg": indexOf(terms, t)})
+			args = append(args, a)
 		}
 		for _, s := range c.States {
 			args = append(args, s)
@@ -787,6 +822,39 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 		return Form{string(c.Op): args}, nil
 	}
 	return nil, fmt.Errorf("no conjunct %#v", c)
+}
+
+// termForm is the TERM of t, a literal as a value, an access as an index
+// or a field of the TERMs it is made of, and any other term as the
+// argument it is among terms.
+func termForm(t clause.Term, terms *[]clause.Term) (map[string]any, error) {
+	switch t := t.(type) {
+	case clause.Lit:
+		d := json.NewDecoder(bytes.NewReader([]byte(t.Text)))
+		d.UseNumber()
+		var v any
+		if err := d.Decode(&v); err != nil {
+			return nil, err
+		}
+		return map[string]any{"value": v}, nil
+	case clause.Index:
+		m, err := termForm(t.Map, terms)
+		if err != nil {
+			return nil, err
+		}
+		k, err := termForm(t.Key, terms)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"index": map[string]any{indexFields[0]: m, indexFields[1]: k}}, nil
+	case clause.Field:
+		of, err := termForm(t.Of, terms)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"field": map[string]any{fieldFields[0]: of, fieldFields[1]: t.Name}}, nil
+	}
+	return map[string]any{"arg": indexOf(terms, t)}, nil
 }
 
 func indexOf(terms *[]clause.Term, t clause.Term) int {

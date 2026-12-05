@@ -15,6 +15,7 @@ import json
 from collections.abc import Mapping
 from typing import Callable
 
+from csdfbmc.construct_table import CONSTRUCTS
 from csdfbmc.model import Diagram
 from csdfbmc.protocol import Client, shown_atom
 from csdfbmc.values import freeze
@@ -78,7 +79,7 @@ class _Marker:
         if op == "inputs":
             ins = [_index(named(t, names), args) for t in c["args"]]
             return {"inputs": {"function": c["function"], "in": ins[:c["inputs"]], "fields": ins[c["inputs"]:]}}
-        terms = [{"value": freeze(t["value"])} if t["kind"] == "lit" else {"arg": _index(named(t, names), args)} for t in c["args"]]
+        terms = [_term_form(t, args, names) for t in c["args"]]
         if op == "at":
             return {"at": terms + list(c.get("states") or [c["state"]])}
         return {op: terms}
@@ -90,6 +91,22 @@ class _Marker:
             n += 1
         self.taken.add(f"csdf_bound_{n}")
         return f"csdf_bound_{n}"
+
+
+def _term_form(t: dict, args: list, names: list) -> dict:
+    """The TERM of t: a literal as a value, an access as an index or a field
+    of the TERMs it is made of, any other term as its argument among args."""
+    if t["kind"] == "lit":
+        return {"value": freeze(t["value"])}
+    # The tree's keys are the evaluator's own and fixed (csdfbmc.model); the
+    # FORM's come from the table of the constructs.
+    if t["kind"] == "index":
+        m, k = CONSTRUCTS["index"].fields
+        return {"index": {m: _term_form(t["map"], args, names), k: _term_form(t["key"], args, names)}}
+    if t["kind"] == "field":
+        of, name = CONSTRUCTS["field"].fields
+        return {"field": {of: _term_form(t["of"], args, names), name: t["name"]}}
+    return {"arg": _index(named(t, names), args)}
 
 
 def named(t, names: list):
@@ -237,6 +254,15 @@ class _Conjuncts:
             return self.arg(value)
         if kind == "value":
             return {"kind": "lit", "value": literal_json(value)}
+        # The keys of the FORM's object come from the table of the
+        # constructs; those of the tree ("map", "key", "of", "name") are the
+        # evaluator's own and fixed (csdfbmc.model).
+        if kind == "index":
+            m, k = CONSTRUCTS["index"].fields
+            return {"kind": "index", "map": self.term(value[m]), "key": self.term(value[k])}
+        if kind == "field":
+            of, name = CONSTRUCTS["field"].fields
+            return {"kind": "field", "of": self.term(value[of]), "name": value[name]}
         raise ValueError(f"the atom {self.shown} holds a term of the glue's language, {shown_atom(value)}: "
                          f"csdfirbmc does not read a term of the glue's language in a construct yet")
 

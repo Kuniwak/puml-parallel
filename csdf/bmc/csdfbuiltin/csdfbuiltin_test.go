@@ -40,6 +40,8 @@ var evaluated = map[string]map[string]struct {
 		"adding an entry at a key": {func() bool { return csdfbuiltin.Frame(m(i(1), i(6)), m(), i(1)) }, true},
 		"differing elsewhere":      {func() bool { return csdfbuiltin.Frame(m(i(1), i(6), i(2), i(8)), m(i(1), i(5), i(2), i(7)), i(1)) }, false},
 	},
+	"Index": {"of a key": {func() bool { return csdfbuiltin.Eq(csdfbuiltin.Index(m(i(1), i(5)), i(1)), i(5)) }, true}},
+	"Field": {"of a name": {func() bool { return csdfbuiltin.Eq(csdfbuiltin.Field(m(spec.Str("n"), i(5)), "n"), i(5)) }, true}},
 	"Empty": {
 		"of nothing":  {func() bool { return csdfbuiltin.Empty(m()) }, true},
 		"of an entry": {func() bool { return csdfbuiltin.Empty(m(i(1), i(1))) }, false},

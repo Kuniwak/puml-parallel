@@ -38,7 +38,11 @@ func Lift(source string, primed []bool) (form Form, ok bool, err error) {
 			if _, no := r.(notAMarker); !no {
 				panic(r)
 			}
-			form, ok, err = nil, false, &MarkerError{Atom: source, Call: source, Want: "a construct of the marker package"}
+			want := r.(notAMarker).want
+			if want == "" {
+				want = "a construct of the marker package"
+			}
+			form, ok, err = nil, false, &MarkerError{Atom: source, Call: source, Want: want}
 		}
 	}()
 	return l.form(e), true, nil
@@ -176,7 +180,7 @@ func isString(e ast.Expr) bool {
 
 // notAMarker is a call of the marker package that is no marker: of no
 // construct, or with arguments not of its construct's shape.
-type notAMarker struct{}
+type notAMarker struct{ want string }
 
 func unparen(e ast.Expr) ast.Expr {
 	for {
@@ -252,6 +256,11 @@ func (l *lifter) term(e ast.Expr) map[string]any {
 	if h, ok := hole(e); ok {
 		return map[string]any{"arg": h}
 	}
+	if _, spelling, ok := packageCall(unparen(e)); ok {
+		if c, ok := ConstructBySpelling(spelling); ok && c.Term {
+			return l.arguments(c, unparen(e))
+		}
+	}
 	if v, ok := literal(e); ok {
 		return map[string]any{"value": v}
 	}
@@ -259,9 +268,21 @@ func (l *lifter) term(e ast.Expr) map[string]any {
 }
 
 func (l *lifter) construct(e ast.Expr) Form {
-	call, spelling, _ := packageCall(e)
+	_, spelling, _ := packageCall(e)
 	c, ok := ConstructBySpelling(spelling)
-	if !ok || call.Ellipsis.IsValid() {
+	if !ok {
+		panic(notAMarker{})
+	}
+	if c.Term {
+		panic(notAMarker{want: c.Signature() + ", a TERM, where a TERM stands"})
+	}
+	return l.arguments(c, e)
+}
+
+// arguments is the construct c of the call e with its arguments lifted.
+func (l *lifter) arguments(c Construct, e ast.Expr) Form {
+	call, _, _ := packageCall(e)
+	if call.Ellipsis.IsValid() {
 		panic(notAMarker{})
 	}
 	shapes, ok := c.shapes(len(call.Args))

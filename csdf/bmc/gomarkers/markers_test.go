@@ -186,6 +186,45 @@ func TestAConstructRendersAsItsMarker(t *testing.T) {
 	}
 }
 
+func TestAnIndexAndAFieldAreSpelledWhereATermStands(t *testing.T) {
+	tests := map[string]struct {
+		form gomarkers.Form
+		text string
+	}{
+		"an index (representative value)": {gomarkers.Form{"at": []any{map[string]any{"index": map[string]any{"map": arg(0), "key": arg(1)}}, "Busy"}},
+			`csdfbuiltin.At(csdfbuiltin.Index($0, $1), "Busy")`},
+		"a field of an index": {gomarkers.Form{"eq": []any{arg(0), map[string]any{"field": map[string]any{"of": map[string]any{"index": map[string]any{"map": arg(1), "key": arg(2)}}, "name": "f"}}}},
+			`csdfbuiltin.Eq($0, csdfbuiltin.Field(csdfbuiltin.Index($1, $2), "f"))`},
+		"an index by a field": {gomarkers.Form{"eq": []any{arg(0), map[string]any{"index": map[string]any{"map": arg(1), "key": map[string]any{"field": map[string]any{"of": arg(2), "name": "k"}}}}}},
+			`csdfbuiltin.Eq($0, csdfbuiltin.Index($1, csdfbuiltin.Field($2, "k")))`},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := gomarkers.Render(tt.form)
+			lifted, ok, lerr := gomarkers.Lift(spelled(tt.text), []bool{false, false, false})
+
+			// Assert
+			if err != nil || got != spelled(tt.text) {
+				t.Errorf("rendered %s, %v; want %s", got, err, spelled(tt.text))
+			}
+			if lerr != nil || !ok || !gomarkers.Equal(tt.form, lifted) {
+				t.Errorf("lifted %v, %t, %v; want %v", lifted, ok, lerr, tt.form)
+			}
+		})
+	}
+}
+
+func TestATermConstructRenderedAsAConjunctIsAnErrorSayingSo(t *testing.T) {
+	// Execute
+	_, err := gomarkers.Render(gomarkers.Form{"index": map[string]any{"map": arg(0), "key": arg(1)}})
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "the construct index is a TERM, which does not stand as a conjunct") {
+		t.Errorf("got %v", err)
+	}
+}
+
 func TestAConjunctionOfNoMarkerLiftsToItsConjuncts(t *testing.T) {
 	// Execute
 	got, ok, err := gomarkers.Lift(spelled("Gt($0, 0) && Lt($0, 3)"), []bool{false})
@@ -237,6 +276,8 @@ func TestACallOfTheMarkerPackageOfNoMarkersShapeIsAnError(t *testing.T) {
 		"names that are no call of Names":            {`csdfbuiltin.Inputs("f", Names($0), csdfbuiltin.Names())`, "want csdfbuiltin.Inputs("},
 		"names of no hole":                           {`csdfbuiltin.Inputs("f", csdfbuiltin.Names(x), csdfbuiltin.Names())`, "csdfbuiltin.Names(HOLE, ...)"},
 		"a literal of no literal":                    {"csdfbuiltin.Eq($0, csdfbuiltin.Int($0))", "csdfbuiltin.Int of a literal"},
+		"an index standing as a conjunct":            {"csdfbuiltin.Index($0, $1)", "a TERM"},
+		"a field of a name that is no string":        {"csdfbuiltin.Eq($0, csdfbuiltin.Field($1, f))", "want csdfbuiltin.Field(TERM, STRING)"},
 		"a conjunction holding a marker of no shape": {"csdfbuiltin.Eq($0) && Gt($0, 0)", "want csdfbuiltin.Eq(TERM, TERM)"},
 		"a malformed marker inside an opaque atom":   {"!csdfbuiltin.Eq($0)", "want csdfbuiltin.Eq(TERM, TERM)"},
 	}
