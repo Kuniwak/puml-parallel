@@ -33,11 +33,11 @@ outOfChange : cash ; Cash
 [*] --> idle : Eq($stock', FULL) ∧ Eq($cash', INITIAL_CASH)
 
 idle --> idle : restock ; Ne($stock, FULL) ; Eq($stock', FULL) ∧ Eq($cash', $cash)
-idle --> idle : collect ; ; Eq($cash', Plus($cash, Str("yen100"), Neg(Field($cash, "yen100")))) ∧ Eq($stock', $stock)
-idle --> outOfChange : changeOut ; Eq(Field($cash, "yen50"), Int(0)) ; Eq($stock', $stock) ∧ Eq($cash', $cash)
-outOfChange --> idle : refillChange?count ; Le(Add(Field($cash, "yen50"), $count), MAX_COINS) ; Eq($cash', Plus($cash, Str("yen50"), $count)) ∧ Eq($stock', $stock)
+idle --> idle : collect ; ; Eq($cash', Plus($cash, Str("yen100"), Neg(Index($cash, Str("yen100"))))) ∧ Eq($stock', $stock)
+idle --> outOfChange : changeOut ; Eq(Index($cash, Str("yen50")), Int(0)) ; Eq($stock', $stock) ∧ Eq($cash', $cash)
+outOfChange --> idle : refillChange?count ; Le(Add(Index($cash, Str("yen50")), $count), MAX_COINS) ; Eq($cash', Plus($cash, Str("yen50"), $count)) ∧ Eq($stock', $stock)
 
-idle --> paying : insert?coin ; Gt(Field($cash, "yen50"), Int(0)) ∧ Lt(Index($cash, Index(KEY, $coin)), MAX_COINS) ; Eq($credit', $coin) ∧ Eq($cash', Plus($cash, Index(KEY, $coin), Int(1))) ∧ Eq($stock', $stock)
+idle --> paying : insert?coin ; Gt(Index($cash, Str("yen50")), Int(0)) ∧ Lt(Index($cash, Index(KEY, $coin)), MAX_COINS) ; Eq($credit', $coin) ∧ Eq($cash', Plus($cash, Index(KEY, $coin), Int(1))) ∧ Eq($stock', $stock)
 paying --> paying : insert?coin ; Le(Add($credit, $coin), LIMIT) ∧ Lt(Index($cash, Index(KEY, $coin)), MAX_COINS) ; Eq($credit', Add($credit, $coin)) ∧ Eq($cash', Plus($cash, Index(KEY, $coin), Int(1))) ∧ Eq($stock', $stock)
 paying --> idle : cancel!credit ; CanPay($cash, $credit) ; Eq($cash', Pay($cash, $credit)) ∧ Eq($stock', $stock)
 paying --> dropping : choose?product ; Gt(Index($stock, $product), Int(0)) ∧ Ge($credit, Index(PRICE, $product)) ∧ CanPay($cash, Sub($credit, Index(PRICE, $product))) ; Eq($dispensing', $product) ∧ Eq($change', Sub($credit, Index(PRICE, $product))) ∧ Eq($stock', Plus($stock, $product, Int(-1))) ∧ Eq($cash', $cash)
