@@ -331,28 +331,42 @@ The model is the labelled transition system of the diagram, given as
 three parts:
 
 - **initial states**: the states the diagram starts in, the start edge's
-  post applied;
+  post applied and the ghosts at their initial values;
 - **the transitioner**: given a state, the pairs of an event and the
-  state after it, τ and ✓ among the events; an edge receiving a field
-  contributes a pair for each value of it the inputter gives (a flat
-  map), and an event carries the values of the fields the model chooses
-  (`!x`);
-- **the inputter**: given a channel, the values of each field it
-  receives.
+  state after it, τ and ✓ among the events; an edge receiving fields
+  contributes a pair for each tuple of their values the inputter gives,
+  the pairs of all tuples flattened into one answer, and an event
+  carries the values of the fields the model chooses (`!x`);
+- **the inputter**: given a state and a channel, the tuples of values of
+  the fields it receives, as the input functions of today answer them.
 
-A state holds the ghosts. Each part answers a list in a language for
-bounded model checking, its order the order of exploration, and a set in
-a language for proof, which may be infinite. Optional parts, each
-provided or not by a glue's `emit`:
+A state shows its control state, its variables and its ghosts, which the
+report prints. After ✓ a state has no pair and is not a deadlock; a
+deadlock is a state with no τ pair, no ✓ pair and no other pair.
+
+Each part answers a list in a language for bounded model checking, its
+order the order of exploration, and a set in a language for proof, which
+may be infinite. Further parts are provided or not by a glue's `emit`:
 
 - **the state space**: the type of the states, for a language that
   declares it;
-- **edge labels**: the edge each pair of the transitioner comes from and
-  which edges are independent, for partial-order reduction and symmetry;
-- **invariants**: predicates over a state, from the checks data and DEFS.
+- **edge labels**: the edge each pair of the transitioner comes from,
+  with each edge's variables read and written, its ghost updates and
+  whether it is a self-loop, and the symmetric types and their
+  permutation of a state, the material from which the driver decides
+  partial-order reduction, symmetry and the statistics of edges;
+- **invariants**: predicates over a state, from the checks data and DEFS;
+- **beyond the sample**: for a stuck state, whether an edge or ✓ is
+  enabled by a value of a received field outside the inputter's sample,
+  from which the driver tells a sample's bound from a deadlock.
 
-A driver uses a part when the model has it and explores without it
-otherwise; the report is the same either way.
+A driver given an option needing a part the model lacks (`-por`,
+`-symmetry`, `-stats`), checks data with invariants and no invariants
+part, or a sampled inputter and no part beyond the sample refuses with
+exit 2, never exploring without it; with every part it needs, its report
+is csdfirbmc's. An emitted model asks no `decide`, `apply`, `ghosts` or
+`invariants` request; those stay requests for a tool walking over the
+protocol.
 
 csdfiremit sends the request to the glue of the diagram's language and
 writes the files under a directory. The Go driver is csdf/bmc/explore
