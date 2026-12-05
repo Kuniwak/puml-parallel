@@ -11,7 +11,7 @@ import unittest
 import warnings
 
 from csdfbmc.protocol import (NO_BOUNDARIES, NO_CLOSE, NO_INPUTS, NO_LINT, NO_RENDERING, NO_SYMMETRIC, Client, EvaluatorError, Rendering, answer_from_wire, atom_handler, checked, from_wire,
-                              kill_commands, request_to_wire, serve, start_command, start_module, to_wire)
+                              kill_commands, leaves, request_to_wire, serve, start_command, start_module, to_wire)
 from csdfbmc.python_glue import evaluator
 from csdfbmc.values import FrozenMap, Instance, at, same_value
 
@@ -331,6 +331,24 @@ class BoundariesHandlerTest(unittest.TestCase):
 
 MARKER = {"text": ["csdfbuiltin.eq(", ", ", ")"], "holes": [0, 1], "primed": [True, False]}
 LIFTED = {"eq": [{"arg": 0}, {"arg": 1}]}
+
+
+class LeavesTest(unittest.TestCase):
+    def test_the_leaves_of_a_tree_are_its_leaf_objects_left_to_right(self):
+        a, b, c = {"points": None, "n": 0}, {"points": None, "n": 1}, {"points": None, "n": 2}
+        tests = {
+            "no tree": (None, []),
+            "a leaf": ({"leaf": a}, [a]),
+            "or, and, not": ({"or": [{"not": {"leaf": a}}, {"and": [{"leaf": b}, {"leaf": c}]}]}, [a, b, c]),
+        }
+        for name, (tree, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                found = leaves(tree)
+
+                # Assert
+                self.assertEqual(want, found)
+                self.assertTrue(all(f is w for f, w in zip(found, want, strict=True)))
 
 
 class RenderingHandlerTest(unittest.TestCase):

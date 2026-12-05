@@ -362,6 +362,19 @@ def NO_BOUNDARIES(atom: dict, role: str) -> dict | None:
     raise EvaluatorError("this glue does not answer boundaries")
 
 
+def leaves(tree: dict | None) -> list[dict]:
+    """The leaf objects of a TREE of boundaries, left to right; none of
+    null, the tree of an atom the glue does not read."""
+    if tree is None:
+        return []
+    if "leaf" in tree:
+        return [tree["leaf"]]
+    if "not" in tree:
+        return leaves(tree["not"])
+    (children,) = tree.values()
+    return [leaf for child in children for leaf in leaves(child)]
+
+
 # Request: one request a Handle answers, from the request to its answer.
 Request = Callable[[dict], dict]
 
