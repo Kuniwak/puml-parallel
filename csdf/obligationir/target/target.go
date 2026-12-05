@@ -61,6 +61,20 @@ func (noDefinitions) Definitions([]obligationir.Symbol, Name) (obligationir.Defi
 
 func (noDefinitions) Prelude() (string, error) { return "", nil }
 
+// supplied is what define supplies the skeleton reading syms, for the
+// prover name: its definitions and its prelude.
+func supplied(define Definer, syms []obligationir.Symbol, name Name) (obligationir.Supplied, error) {
+	defs, err := define.Definitions(syms, name)
+	if err != nil {
+		return obligationir.Supplied{}, err
+	}
+	prelude, err := define.Prelude()
+	if err != nil {
+		return obligationir.Supplied{}, err
+	}
+	return obligationir.Supplied{Prelude: prelude, Definitions: defs}, nil
+}
+
 // CompileRefinement writes ir to w in the format named by name, asking
 // define for the definitions of the constants of the
 // environment.
@@ -74,18 +88,14 @@ func CompileRefinement(w io.Writer, ir obligationir.Refinement, name Name, defin
 		if err != nil {
 			return fmt.Errorf("target.CompileRefinement: %w", err)
 		}
-		defs, err := define.Definitions(syms, name)
-		if err != nil {
-			return fmt.Errorf("target.CompileRefinement: %w", err)
-		}
-		prelude, err := define.Prelude()
+		s, err := supplied(define, syms, name)
 		if err != nil {
 			return fmt.Errorf("target.CompileRefinement: %w", err)
 		}
 		if name == NameIsabelle {
-			return isabelle.WriteRefinementEdited(w, ir, isabelle.Edits{Prelude: prelude, Definitions: defs})
+			return isabelle.WriteRefinementEdited(w, ir, isabelle.Edits{Supplied: s})
 		}
-		return lean.WriteRefinementEdited(w, ir, lean.Edits{Prelude: prelude, Definitions: defs})
+		return lean.WriteRefinementEdited(w, ir, lean.Edits{Supplied: s})
 	case NameIRJSON:
 		return irjson.WriteRefinement(w, ir)
 	default:
@@ -107,18 +117,14 @@ func Compile(w io.Writer, ir obligationir.LivelockFree, name Name, define Define
 				return fmt.Errorf("target.Compile: %w", err)
 			}
 		}
-		defs, err := define.Definitions(syms, name)
-		if err != nil {
-			return fmt.Errorf("target.Compile: %w", err)
-		}
-		prelude, err := define.Prelude()
+		s, err := supplied(define, syms, name)
 		if err != nil {
 			return fmt.Errorf("target.Compile: %w", err)
 		}
 		if name == NameIsabelle {
-			return isabelle.WriteLivelockFreeDefined(w, ir, prelude, defs)
+			return isabelle.WriteLivelockFreeDefined(w, ir, s)
 		}
-		return lean.WriteLivelockFreeDefined(w, ir, prelude, defs)
+		return lean.WriteLivelockFreeDefined(w, ir, s)
 	case NameIRJSON:
 		return irjson.WriteLivelockFree(w, ir)
 	default:

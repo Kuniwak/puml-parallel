@@ -20,16 +20,13 @@ func WriteRefinement(w io.Writer, r obligationir.Refinement) error {
 // place of what the generator leaves open: Types gives the body of each
 // type predicate it names, over v, in place of its declaration; Proofs
 // gives the proof of each theorem it names in place of the open one;
-// Definitions give the definition of each constant they name in place of
-// its declaration; Prelude, the text a proof glue gives, is written after
-// the value type (obligationir.Prelude); and Lemmas are written before the
-// end.
+// Supplied is what a proof glue supplies (obligationir.Supplied); and
+// Lemmas are written before the end.
 type Edits struct {
-	Prelude     string
-	Types       map[string]string
-	Proofs      map[string]string
-	Definitions obligationir.Definitions
-	Lemmas      []string
+	obligationir.Supplied
+	Types  map[string]string
+	Proofs map[string]string
+	Lemmas []string
 }
 
 // WriteRefinementEdited writes the refinement obligation of r as
@@ -83,7 +80,7 @@ namespace %s
 deriving Inhabited
 
 `, refinementImport(r.Mode), LibraryImports, nameCheckOff, Namespace, ValPrelude)
-	io.WriteString(&w, obligationir.Prelude(e.Prelude))
+	io.WriteString(&w, e.PreludeBlock())
 	writeAlphabet(&w, r.Alphabet)
 
 	ds, err := r.Declarations(PredicateTODO)

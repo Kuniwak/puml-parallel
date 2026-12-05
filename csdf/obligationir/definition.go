@@ -11,11 +11,20 @@ type Definition struct {
 	Text   string
 }
 
-// Prelude is the block the text prelude a proof glue gives is written as
-// after the value type and the builtins (docs/GLUE_COMMANDS.md, Proof
-// definitions): the text, unread, ending in a line break and followed by an
-// empty line, or nothing when it is empty.
-func Prelude(text string) string {
+// Supplied is what a proof glue supplies a skeleton (docs/GLUE_COMMANDS.md,
+// Proof definitions): Prelude, the text written after the value type and
+// the builtins, and Definitions, written in place of the declarations of
+// the constants they define.
+type Supplied struct {
+	Prelude     string
+	Definitions Definitions
+}
+
+// PreludeBlock is the block s.Prelude is written as: the text, unread,
+// ending in a line break and followed by an empty line, or nothing when it
+// is empty.
+func (s Supplied) PreludeBlock() string {
+	text := s.Prelude
 	if text == "" {
 		return ""
 	}
