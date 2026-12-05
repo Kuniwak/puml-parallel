@@ -63,8 +63,9 @@ copies_line = copies_marker representation_of name *(HTAB / SP) "=" [*(HTAB / SP
 copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-COPIES" 1*(HTAB / SP)
 copy = var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) var
 ; a line spelling CSDF-UNCHANGED or CSDF-COPIES followed by a blank is refused, naming CSDF-HINT-UNCHANGED or CSDF-HINT-COPIES
-lint_disable_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LINT-DISABLE" 1*(HTAB / SP) rule_name *(HTAB / SP) LF ; from the major release of docs/NO_BUILTIN_SYNTAX.md (Lint suppression)
+lint_disable_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LINT-DISABLE" 1*(HTAB / SP) rule_name 1*(HTAB / SP) reason LF ; docs/NO_BUILTIN_SYNTAX.md (Lint suppression)
 rule_name = 1*(%x61-7A / DIGIT / "-")
+reason = 1*(%x21-7E / %x80-10FFFF) *(1*(HTAB / SP) 1*(%x21-7E / %x80-10FFFF)) *(HTAB / SP)
 block_comment = "/'" *(LF / unicode_char_except_squote / (%x27 unicode_char_except_slash)) "'/"
 unicode_letter = <any character in Unicode general category L>
 unicode_digit = <any character in Unicode general category N>
@@ -125,10 +126,13 @@ that rendered the diagram's markers and the version of its marker spellings
 (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF): `' CSDF-LANGUAGE python 1`. A
 diagram records one at most; a global diagram and its local diagrams record one
 language, if any, and the promoted diagram records it.
-From the major release of docs/NO_BUILTIN_SYNTAX.md (Lint suppression) a
-`lint_disable_line`, matched as an `observe_line` is and one of `trivia`,
-disables the csdflint rule it names for the whole diagram file, one rule
-per line; csdflint refuses a rule name it does not have.
+A `lint_disable_line`, matched as an `observe_line` is and one of `trivia`,
+sits on the line immediately before an edge and disables the csdflint rule
+it names for that edge alone (docs/NO_BUILTIN_SYNTAX.md, Lint suppression):
+`' CSDF-LINT-DISABLE self-transition-repeatable the retry is meant to repeat`.
+Its `reason` is opaque text no tool interprets. The parser reads every line
+starting with the marker; csdflint, not the parser, refuses with exit 2 a
+rule it does not have, a missing reason and a line not followed by an edge.
 Comment delimiters inside a state name are ordinary text. A clause language's quotes are not the tools': a comment delimiter, `;` or ` ∧ ` inside one is read as anywhere else (` ∧ ` until the major release of docs/NO_BUILTIN_SYNTAX.md, where conjunction is a glue's construct `and`).
 An event is a channel followed by its fields, in the CSP style: `c?x` receives `x`
 (the environment chooses its value, from those the guard accepts) and `c!y` sends

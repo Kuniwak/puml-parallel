@@ -751,17 +751,29 @@ nothing new; `any` keeps a nondeterministic choice expressible.
 ### Lint suppression
 
 csdflint trades precision for speed, so a rule may report what is no
-fault. An author stops a rule by the directive
+fault. An author stops a rule on one edge by the directive
 
 ```
-' CSDF-LINT-DISABLE RULE
+' CSDF-LINT-DISABLE RULE REASON
 ```
 
-a PlantUML comment line as the other `CSDF-*` directives, naming one rule
-of `csdflint -list-rules` per line; it disables that rule for the whole
-diagram file. csdflint refuses with exit 2 a directive naming no rule it
-has. A CI job that must fail on a rule selects the rule from csdflint's
-TSV output.
+a PlantUML comment line as the other `CSDF-*` directives, on the line
+immediately before the edge. It names one rule of `csdflint -list-rules`
+and disables that rule for that edge alone; there is no file-wide form.
+The rest of the line after the rule is the reason, which the directive
+requires and no tool interprets: it records why the finding is no fault.
+csdflint refuses with exit 2, naming the line, a directive naming no rule
+it has, a directive with no reason, and a directive not followed by an
+edge. csdflint's rule `unused-lint-disable` warns (`WARN`) of a directive
+whose rule does not fire on its edge; that rule cannot itself be
+disabled. A CI job that must fail on a rule selects the rule from
+csdflint's TSV output.
+
+csdflint's rule `self-transition-repeatable` hints (`HINT`) at every
+self-transition on an event other than `tau`: the step can occur again
+and again while its guard holds, which the author either intends or not.
+It evaluates no atom, so it reports every such edge, and an author who
+intends the repetition disables it on that edge with its reason.
 
 ### Controller posts
 
@@ -922,9 +934,11 @@ the behaviour it prepares:
 8. Each of those tools taking the glue, one tool per increment: csdflint's
    rules, csdfdecorate, csdfrepl, csdfreplweb, csdftutor, csdftranstable,
    csdftracechk, csdfimpl, csdfslice.
-9. The directive `' CSDF-LINT-DISABLE RULE`: the parser and syntax tree
-   reading it (a structural increment, no rule consulting it yet), then
-   csdflint skipping a disabled rule, then refusing an unknown rule name.
+9. The directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
+   tree reading it, then csdflint skipping a disabled rule on the next
+   edge, then refusing an unknown rule name, a missing reason and a
+   directive before no edge, then `unused-lint-disable`, then
+   `self-transition-repeatable`.
 10. Display: one line per top-level conjunct, csdfreplweb's page reading
     the lifted conjunct list instead of splitting the printed clause on
     ` ∧ ` (tools/replweb/assets/clauses.js), so that a clause lifted to two
