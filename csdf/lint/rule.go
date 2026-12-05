@@ -37,14 +37,20 @@ type RuleSummary struct {
 	ID, Description string
 }
 
-// Catalog summarises every rule, the default rules and then
-// atom-not-in-language, which runs only with a glue.
+// UnusedLintDisableID is the rule Run reports a CSDF-LINT-DISABLE line
+// by when its rule ran and reported nothing on its edge. It is no Rule: it
+// reads the findings of the others, and no line can disable it.
+const UnusedLintDisableID = "unused-lint-disable"
+
+// Catalog summarises every rule, the default rules, then
+// atom-not-in-language, which runs only with a glue, then
+// unused-lint-disable.
 func Catalog() []RuleSummary {
 	var out []RuleSummary
 	for _, r := range append(DefaultRules(), AtomNotInLanguageRule{}) {
 		out = append(out, RuleSummary{ID: r.ID(), Description: r.Description()})
 	}
-	return out
+	return append(out, RuleSummary{ID: UnusedLintDisableID, Description: "A CSDF-LINT-DISABLE line whose rule reports nothing on its edge."})
 }
 
 // WriteCatalog writes one line "ID: Description" of Catalog per rule, each
@@ -61,14 +67,16 @@ func WriteCatalog(w io.Writer, indent string) error {
 // Run applies the rules to the input and returns their findings in source
 // order, but those its CSDF-LINT-DISABLE lines disable, ties broken by rule and message so that a run is reproducible.
 func Run(rules []Rule, in *Input) []Finding {
-	var findings []Finding
+	var findings, all []Finding
 	for _, rule := range rules {
 		for _, f := range rule.Check(in) {
+			all = append(all, f)
 			if !in.disabled(f) {
 				findings = append(findings, f)
 			}
 		}
 	}
+	findings = append(findings, in.unusedDisables(rules, all)...)
 	slices.SortStableFunc(findings, func(a, b Finding) int {
 		if c := cmp.Compare(a.StartLine, b.StartLine); c != 0 {
 			return c
@@ -107,12 +115,32 @@ func (in *Input) disabled(f Finding) bool {
 	})
 }
 
+// unusedDisables is a WARN for each CSDF-LINT-DISABLE line of the input
+// whose rule is one of rules and is none of the findings on its edge.
+func (in *Input) unusedDisables(rules []Rule, findings []Finding) []Finding {
+	var out []Finding
+	for _, d := range in.Disables {
+		ran := slices.ContainsFunc(rules, func(r Rule) bool { return r.ID() == d.Rule })
+		fired := slices.ContainsFunc(findings, func(f Finding) bool { return f.RuleID == d.Rule && f.StartLine == d.EdgeLine })
+		if !ran || fired {
+			continue
+		}
+		out = append(out, Finding{
+			File: in.File, StartLine: d.Line, EndLine: d.Line, RuleID: UnusedLintDisableID, Severity: SeverityWarn,
+			Message: fmt.Sprintf("This CSDF-LINT-DISABLE disables `%s` on the edge of line %d, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.", d.Rule, d.EdgeLine),
+		})
+	}
+	return out
+}
+
 // CheckDisables refuses the first CSDF-LINT-DISABLE line of the input that
-// names a rule csdflint does not have, gives no reason, or is not followed
+// names a rule csdflint does not have or unused-lint-disable, gives no reason, or is not followed
 // by an edge, naming the file and the line.
 func CheckDisables(in *Input) error {
 	for _, d := range in.Disables {
 		switch {
+		case d.Rule == UnusedLintDisableID:
+			return fmt.Errorf("%s:%d: CSDF-LINT-DISABLE cannot disable %s", in.File, d.Line, d.Rule)
 		case !slices.ContainsFunc(Catalog(), func(r RuleSummary) bool { return r.ID == d.Rule }):
 			return fmt.Errorf("%s:%d: CSDF-LINT-DISABLE names the rule %q, which csdflint does not have; csdflint -list-rules lists them", in.File, d.Line, d.Rule)
 		case d.Reason == "":

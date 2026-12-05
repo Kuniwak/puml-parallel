@@ -54,8 +54,14 @@ func TestRunKeepsADisabledRuleOnAnotherEdge(t *testing.T) {
 	findings := lint.Run([]lint.Rule{lint.SelfTransitionDivergenceRule{}}, in)
 
 	// Assert
-	if len(findings) != 1 || findings[0].StartLine != 5 {
-		t.Errorf("want one finding on line 5, got %+v", findings)
+	var lines []int
+	for _, f := range findings {
+		if f.RuleID == "self-transition-divergence" {
+			lines = append(lines, f.StartLine)
+		}
+	}
+	if diff := cmp.Diff([]int{5}, lines); diff != "" {
+		t.Error(diff)
 	}
 }
 
@@ -102,4 +108,57 @@ func TestCheckDisables(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRunWarnsOfADisableWhoseRuleDoesNotFireOnItsEdge(t *testing.T) {
+	// Setup: the edge is no tau cycle, so the rule has nothing to say of it.
+	in := lint.NewInput("a.puml", []byte("@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\ns0 --> s1 : tau\n@enduml\n"), coreio.NoLift)
+
+	// Execute
+	findings := lint.Run([]lint.Rule{lint.SelfTransitionDivergenceRule{}}, in)
+
+	// Assert
+	want := []lint.Finding{{
+		File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "unused-lint-disable", Severity: lint.SeverityWarn,
+		Message: "This CSDF-LINT-DISABLE disables `self-transition-divergence` on the edge of line 6, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.",
+	}}
+	if diff := cmp.Diff(want, findings); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestRunSaysNothingOfADisableWhoseRuleDidNotRun(t *testing.T) {
+	// Setup
+	in := lint.NewInput("a.puml", []byte(tauLoop), coreio.NoLift)
+
+	// Execute
+	findings := lint.Run([]lint.Rule{lint.SyntaxErrorRule{}}, in)
+
+	// Assert
+	if len(findings) != 0 {
+		t.Errorf("want no finding, got %+v", findings)
+	}
+}
+
+func TestCheckDisablesRefusesDisablingUnusedLintDisable(t *testing.T) {
+	// Setup
+	in := &lint.Input{File: "a.puml", Disables: []lint.Disable{{Line: 4, Rule: "unused-lint-disable", Reason: "why", EdgeLine: 5}}}
+
+	// Execute
+	err := lint.CheckDisables(in)
+
+	// Assert
+	want := "a.puml:4: CSDF-LINT-DISABLE cannot disable unused-lint-disable"
+	if err == nil || err.Error() != want {
+		t.Errorf("want %q, got %v", want, err)
+	}
+}
+
+func TestCatalogListsUnusedLintDisable(t *testing.T) {
+	for _, r := range lint.Catalog() {
+		if r.ID == "unused-lint-disable" {
+			return
+		}
+	}
+	t.Error("unused-lint-disable is not in the catalog")
 }
