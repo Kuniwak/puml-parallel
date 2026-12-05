@@ -48,6 +48,18 @@ function tutorialOf(file, render, args = []) {
   return pages.get(key);
 }
 
+// drawn is the drawing of testdata that testdata/generate.sh writes of the
+// diagram file (relative to the root of the work tree), as csdflayout and
+// csdflayoutsvg draw it. It fails for a diagram not listed in
+// testdata/csdfsvg/DIAGRAMS or not drawn yet: run go generate.
+function drawn(file) {
+  const listed = fs.readFileSync(path.join(TESTDATA, "csdfsvg", "DIAGRAMS"), "utf8").split("\n");
+  if (!listed.includes(file)) throw new Error(file + " is not listed in tools/replweb/testdata/csdfsvg/DIAGRAMS");
+  const svg = path.join("csdfsvg", file.replace(/\.puml$/, ".svg"));
+  if (!fs.existsSync(path.join(TESTDATA, svg))) throw new Error("no drawing of " + file + ": run go generate ./tools/replweb");
+  return svg;
+}
+
 // lineOf is the number of the one line of the file (relative to the root
 // of the work tree) that starts with prefix, after its indentation, and
 // goes on with a space, a colon or nothing, so that a test names a line of
@@ -146,4 +158,4 @@ async function waitFor(ok, what, { timeout = 10000, window } = {}) {
   }
 }
 
-module.exports = { pageOf, tutorialOf, open, closeAll, waitFor, fakeChecker, lineOf, ROOT };
+module.exports = { pageOf, tutorialOf, open, closeAll, waitFor, fakeChecker, lineOf, drawn, ROOT };

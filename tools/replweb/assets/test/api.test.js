@@ -5,11 +5,11 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { pageOf, open, closeAll, waitFor } = require("./harness.js");
+const { pageOf, open, closeAll, waitFor, drawn } = require("./harness.js");
 
 test.afterEach(closeAll);
 
-const VENDING = ["examples/valid/vending_machine.puml", "plantuml/vending_machine.svg"];
+const VENDING = ["examples/valid/vending_machine.puml", drawn("examples/valid/vending_machine.puml")];
 
 // opened is the animator of the page of the diagram, once it can be
 // driven.
@@ -70,7 +70,7 @@ test("choose refuses a transition from a state the animator is not in", async ()
   });
 });
 
-const CHOICE = ["tools/replweb/testdata/choice.puml", "plantuml/choice.svg"];
+const CHOICE = ["tools/replweb/testdata/choice.puml", drawn("tools/replweb/testdata/choice.puml")];
 
 test("choose tells transitions of the same event apart by where they go", async () => {
   const { repl } = await opened(...CHOICE);
@@ -186,13 +186,13 @@ test("emphasize refuses what the diagram does not have, keeping what it marked",
 });
 
 test("emphasize marks the local states and edges of a promotion", async () => {
-  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", "plantuml/OPENCLOSE.svg");
+  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", drawn("examples/promote/OPENCLOSE.puml"));
   repl.emphasize({ states: [{ map: "users", state: "usrOpened" }], edges: [{ map: "users", src: "usrClosed", event: "OPEN" }] });
   assert.deepEqual(emphasized(doc), { states: ["running.runningUsers.usrOpened"], links: 1 });
 });
 
 test("focus on a local state shows the block of its family", async () => {
-  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", "plantuml/OPENCLOSE.svg");
+  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", drawn("examples/promote/OPENCLOSE.puml"));
   repl.focus({ states: [{ map: "users", state: "usrOpened" }] });
   assert.equal(doc.querySelector('[data-part=view-block]').value, "users");
   repl.focus({ states: ["running"] });

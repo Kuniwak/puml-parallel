@@ -6,14 +6,14 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { pageOf, open, closeAll, waitFor, lineOf, ROOT } = require("./harness.js");
+const { pageOf, open, closeAll, waitFor, lineOf, drawn, ROOT } = require("./harness.js");
 
 const VENDING = "examples/valid/vending_machine.puml";
 const USER = "examples/promote/local/USER.puml";
 
 test.afterEach(closeAll);
 
-async function opened(file = VENDING, svg = "plantuml/vending_machine.svg") {
+async function opened(file = VENDING, svg = drawn(file)) {
   const w = open(pageOf(file, svg));
   await waitFor(() => w.csdfrepl, "the animator", { window: w });
   await w.csdfrepl.ready;
@@ -64,7 +64,7 @@ test("the source marks the lines of what is emphasized", async () => {
 });
 
 test("the source of a promotion marks the local states holding instances in the file of their family", async () => {
-  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", "plantuml/OPENCLOSE.svg");
+  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", drawn("examples/promote/OPENCLOSE.puml"));
   await repl.enter([{}]);
   repl.setView("source");
   assert.equal(doc.querySelectorAll('[data-part=source] .source-file h3')[1].textContent, "local/USER.puml");
@@ -93,7 +93,7 @@ test("clicking a view's button shows it", async () => {
 });
 
 test("a diagram with no table says why", async () => {
-  const { repl, doc } = await opened("examples/csdflivelockfree/countdown.puml", "plantuml/choice.svg");
+  const { repl, doc } = await opened("examples/csdflivelockfree/countdown.puml", drawn("examples/csdflivelockfree/countdown.puml"));
   repl.setView("table");
   assert.match(doc.querySelector('[data-part=table]').textContent, /No table of this diagram:.*tau/);
 });
