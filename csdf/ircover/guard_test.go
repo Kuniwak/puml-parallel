@@ -1,6 +1,7 @@
 package ircover_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
@@ -68,14 +69,42 @@ func TestDecideSaysWhichLeavesDetermineTheGuardUnderMaskingMCDC(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, deter := ircover.Decide(tc.Trees, tc.Values)
+			got, deter, err := ircover.Decide(tc.Trees, tc.Values)
 
 			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
 			if got != tc.Want {
 				t.Errorf("want %v, got %v", tc.Want, got)
 			}
 			if diff := cmp.Diff(tc.WantDeter, deter); diff != "" {
 				t.Errorf("determines (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestDecideRefusesValuesOrTreesThatDoNotFit(t *testing.T) {
+	testCases := map[string]struct {
+		Trees   []ircover.Tree
+		Values  [][]bool
+		WantErr string
+	}{
+		"values for fewer conjuncts":    {Trees: []ircover.Tree{leaf(), leaf()}, Values: [][]bool{{true}}, WantErr: "values for 1 conjuncts, not 2"},
+		"too few values for a conjunct": {Trees: []ircover.Tree{or(leaf(), leaf())}, Values: [][]bool{{true}}, WantErr: "conjunct 0 has 2 leaves, but 1 values"},
+		"a tree of no kind":             {Trees: []ircover.Tree{{}}, Values: [][]bool{{}}, WantErr: "a tree is one of or, and, not and leaf"},
+		"a tree of two kinds":           {Trees: []ircover.Tree{{Leaf: true, Or: []ircover.Tree{leaf()}}}, Values: [][]bool{{true}}, WantErr: "a tree is one of or, and, not and leaf"},
+		"an empty and":                  {Trees: []ircover.Tree{not(ircover.Tree{And: []ircover.Tree{}})}, Values: [][]bool{{}}, WantErr: "a tree is one of or, and, not and leaf"},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, _, err := ircover.Decide(tc.Trees, tc.Values)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
+				t.Errorf("want an error holding %q, got %v", tc.WantErr, err)
 			}
 		})
 	}

@@ -1,6 +1,7 @@
 package ircover
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -8,7 +9,9 @@ import (
 )
 
 // Tree is the truth structure of a guard conjunct: exactly one of Or, And,
-// Not and Leaf is set, a Leaf being one of its conditions.
+// Not and Leaf is set, a Leaf being one of its conditions. Each occurrence
+// of a condition is a leaf of its own, one written twice two leaves, so
+// judging a guard needs a value per occurrence.
 type Tree struct {
 	Or, And []Tree
 	Not     *Tree
@@ -48,20 +51,53 @@ func LeafPaths(t Tree) []string {
 // valued by values (values[i] those of trees[i] in the order of LeafPaths),
 // and per leaf whether it determines the value under masking MC/DC: every
 // and above it has its other operands true, and every or above it false.
-func Decide(trees []Tree, values [][]bool) (bool, [][]bool) {
-	top := Tree{And: trees}
-	var flat []bool
-	for _, vs := range values {
-		flat = append(flat, vs...)
+// An error is a tree of no kind or of more than one, or values not one per
+// leaf.
+func Decide(trees []Tree, values [][]bool) (bool, [][]bool, error) {
+	if len(values) != len(trees) {
+		return false, nil, fmt.Errorf("ircover.Decide: values for %d conjuncts, not %d", len(values), len(trees))
 	}
-	n, _ := evaluate(top, flat)
+	var flat []bool
+	for i, t := range trees {
+		if err := t.valid(); err != nil {
+			return false, nil, fmt.Errorf("ircover.Decide: conjunct %d: %w", i, err)
+		}
+		if n := len(LeafPaths(t)); n != len(values[i]) {
+			return false, nil, fmt.Errorf("ircover.Decide: conjunct %d has %d leaves, but %d values", i, n, len(values[i]))
+		}
+		flat = append(flat, values[i]...)
+	}
+	n, _ := evaluate(Tree{And: trees}, flat)
 	deter := make([]bool, 0, len(flat))
 	n.mark(true, &deter)
 	out := make([][]bool, len(values))
 	for i, vs := range values {
 		out[i], deter = deter[:len(vs)], deter[len(vs):]
 	}
-	return n.value, out
+	return n.value, out, nil
+}
+
+// valid says why t is not a tree, or nil: each node is exactly one of a
+// leaf, a not, and an or or an and of operands.
+func (t Tree) valid() error {
+	kinds := 0
+	for _, k := range []bool{len(t.Or) > 0, len(t.And) > 0, t.Not != nil, t.Leaf} {
+		if k {
+			kinds++
+		}
+	}
+	if kinds != 1 {
+		return errors.New("a tree is one of or, and, not and leaf")
+	}
+	for _, sub := range slices.Concat(t.Or, t.And) {
+		if err := sub.valid(); err != nil {
+			return err
+		}
+	}
+	if t.Not != nil {
+		return t.Not.valid()
+	}
+	return nil
 }
 
 // node is a tree evaluated: its value and its operands evaluated.
