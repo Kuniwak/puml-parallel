@@ -44,9 +44,9 @@ the target selected by -target and exits 0:
 The clauses are read as formulas (docs/SYNTAX.md) and spelled in the target,
 not left opaque: a builtin is an equality or a csdf_* predicate, an ∃ a
 quantifier relativized to its type, an entry of a map csdf_index and a field
-field_<name>. What stays uninterpreted is the environment: each atom becomes a
-predicate atom_<text> applied to its holes, each function fn_<name> and each type
-type_<name>, declared - "opaque" in Lean, "consts" in Isabelle - under a
+csdf_field_<name>. What stays uninterpreted is the environment: each atom becomes a
+predicate csdf_atom_<text> applied to its holes, each function csdf_fn_<name> and each
+type csdf_type_<name>, declared - "opaque" in Lean, "consts" in Isabelle - under a
 TODO(csdf) marker and a comment carrying the text it was named by. A state
 variable and a received field are of the type the diagram declares of them,
 and one of the type any is quantified without restriction. Nothing is ever defined as True on the

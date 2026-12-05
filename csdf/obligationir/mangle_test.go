@@ -82,11 +82,11 @@ func TestVarName(t *testing.T) {
 		in   string
 		want string
 	}{
-		{name: "an ordinary name", in: "availableProducts", want: "v_availableProducts"},
-		{name: "a name the generator declares itself", in: "step", want: "v_step"},
-		{name: "an Isabelle keyword", in: "and", want: "v_and"},
-		{name: "a Lean keyword", in: "def", want: "v_def"},
-		{name: "a leading digit", in: "1st", want: "v_1st"},
+		{name: "an ordinary name", in: "availableProducts", want: "csdf_v_availableProducts"},
+		{name: "a name the generator declares itself", in: "step", want: "csdf_v_step"},
+		{name: "an Isabelle keyword", in: "and", want: "csdf_v_and"},
+		{name: "a Lean keyword", in: "def", want: "csdf_v_def"},
+		{name: "a leading digit", in: "1st", want: "csdf_v_1st"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

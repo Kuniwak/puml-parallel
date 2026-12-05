@@ -91,7 +91,7 @@ func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	if exitStatus != 0 {
 		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
 	}
-	want := "\ndefinition atom__u24u__0_u20u_u306fu_u53e4u_u3044u :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u306fu_u53e4u_u3044u p1 \\<equiv> p1 は古い\"\n"
+	want := "\ndefinition csdf_atom__u24u__0_u20u_u306fu_u53e4u_u3044u :: \"val \\<Rightarrow> bool\"\n  where \"csdf_atom__u24u__0_u20u_u306fu_u53e4u_u3044u p1 \\<equiv> p1 は古い\"\n"
 	if !strings.Contains(spy.Stdout.String(), want) {
 		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
 	}

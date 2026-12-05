@@ -32,11 +32,11 @@ func TestARefinementMeansWhatCSPSays(t *testing.T) {
 		},
 		"an edge no value enables offers the events of an empty set": {
 			Impl: "@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : @eq(n', n')\na --> a : go ; @ne(n, n) ; @eq(n', n)\n@enduml\n",
-			Want: `(? ev:{ev. ev = Alphabet Ev_go \<and> (\<exists>(v_n_u27u::val). type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> ((\<not> (v_n = v_n)) \<and> v_n_u27u = v_n))} -> `,
+			Want: `(? ev:{ev. ev = Alphabet Ev_go \<and> (\<exists>(csdf_v_n_u27u::val). csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> ((\<not> (csdf_v_n = csdf_v_n)) \<and> csdf_v_n_u27u = csdf_v_n))} -> `,
 		},
 		"an end edge is SKIP when its guard holds, and STOP otherwise": {
 			Impl: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : go\na --> [*] : 終わってよい\n@enduml\n",
-			Want: "\n     [+]\n     (IF (atom__u7d42u_u308fu_u3063u_u3066u_u3088u_u3044u) THEN SKIP ELSE STOP)\"",
+			Want: "\n     [+]\n     (IF (csdf_atom__u7d42u_u308fu_u3063u_u3066u_u3088u_u3044u) THEN SKIP ELSE STOP)\"",
 		},
 	}
 	spec := "@startuml\nstate \"s\" as s\n[*] --> s\ns --> s : go\n@enduml\n"

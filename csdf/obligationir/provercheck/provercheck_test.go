@@ -334,7 +334,7 @@ func TestLeanCannotDischargeAnUnformalisedPredicate(t *testing.T) {
 
 // opaquePredicate matches the nullary atoms of a variable-free obligation,
 // which the soundness control rewrites into True definitions.
-var opaquePredicate = regexp.MustCompile(`(?m)^opaque (atom_\w+) : Prop$`)
+var opaquePredicate = regexp.MustCompile(`(?m)^opaque (csdf_atom_\w+) : Prop$`)
 
 // runLean elaborates src inside the lean-csp-prover checkout, which is what puts
 // the library and Mathlib on the search path.
@@ -675,7 +675,7 @@ qed`},
 		isaLemmas = append(isaLemmas, l.isa)
 		printAxioms.WriteString("#print axioms Refinement_Obligation." + l.name + "\n")
 	}
-	types := map[string]string{"type_t": "True", "type_m": "True", "type__u9375u": "True"}
+	types := map[string]string{"csdf_type_t": "True", "csdf_type_m": "True", "csdf_type__u9375u": "True"}
 	leanEdits := lean.Edits{
 		Types: types,
 		Proofs: map[string]string{"initialisable_S": strings.Join([]string{
@@ -688,7 +688,7 @@ qed`},
 	isaEdits := isabelle.Edits{
 		Types: types,
 		Proofs: map[string]string{"initialisable_S": "apply (rule exI[of _ \"ValRecord (ValInt 0) []\"], rule exI[of _ \"ValMap []\"])\n" +
-			"  apply (auto simp: type_t_def type_m_def csdf_at_def state__u2euA_def csdf_empty_def csdf_is_map_def csdf_in_def intro: csdf_wf.intros)\n  done"},
+			"  apply (auto simp: csdf_type_t_def csdf_type_m_def csdf_at_def csdf_state__u2euA_def csdf_empty_def csdf_is_map_def csdf_in_def intro: csdf_wf.intros)\n  done"},
 		Lemmas: isaLemmas,
 	}
 	var leanSrc, isaSrc strings.Builder

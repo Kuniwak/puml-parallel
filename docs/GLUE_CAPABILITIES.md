@@ -20,7 +20,7 @@ Services
 |---|---|---|
 | `evaluation` | `guard`, `post`, optionally `lift`, `term` | Python (the reference), Go |
 | `display` | `display` | English and Japanese for Python atoms |
-| `proof` | `define` | Isabelle and Lean (the reference, `csdfbmc.prover_glue`) |
+| `proof` | `define`, `prelude` | Isabelle and Lean (`csdfglue-isabelle`, `csdfglue-lean`) |
 | `rendering` | `render`, and `lift` of every marker | Python, Go; Japanese and English (natural language, no evaluation) |
 
 A glue declares the services it provides in the answer to hello:
@@ -273,9 +273,8 @@ Per entity, R and TEXT are:
 The skeleton defines a type from a body of TYPES when the tool gives it
 one, which the tool does when an evaluation glue's checks module is given
 alongside;
-every other type constant is asked through `define`, and the proof glue
-answers from its own module, as an evaluation glue's TYPES come from its
-checks module.
+every other type constant is asked through `define`, which the bundled
+proof glues answer with `null`.
 
 A next-state function is declared as a function to sets of states, so its
 TEXT is a set (docs/NEXT_STATE_FUNCTIONS.md, Proofs). `null` leaves the
@@ -285,23 +284,18 @@ the builtins it already defines; it writes no lifted form of an atom
 
 ### The reference proof glue
 
-`csdfbmc.prover_glue PROVER [DEFINITIONS]` is a proof glue for PROVER,
-`isabelle` or `lean`, which its hello names as its `language`, providing
-`proof`. It answers `define` of an atom with the atom's text, each hole
-replaced by the name in `params` of the argument it reads, so the atoms of
-the diagram are written in PROVER's language. A function or a type is
-defined by DEFINITIONS, the path of a Python module whose
-`DEFINITIONS = {NAME: TEXT, ...}` maps the function's text or the type's
-name to its TEXT, `$_i` in it standing for the argument i; it answers
-`null` for a name the module does not map, and for every function and type
-without DEFINITIONS. It does not check a text is a term of PROVER's
-language: the prover does when it reads the skeleton. The obligation tools
-run it as `-prover-module "csdfbmc.prover_glue isabelle defs.py"`. From
-the major release it is the commands csdfglue-isabelle and csdfglue-lean,
-given by `-prover`; the definitions are theory text in the prover's own
-language that the glue returns by `prelude` for the tool to put after
-the skeleton's value type and builtins, and `define` answers a function by the text of its
-call (docs/GLUE_COMMANDS.md).
+`csdfglue-isabelle [DEFS]` and `csdfglue-lean [DEFS]` are the proof glues
+of Isabelle and Lean (csdfbmc.prover_glue), each naming its prover as its
+`language` in hello and providing `proof` and `rendering`. Each answers
+`define` of an atom with the atom's text, each hole replaced by the name in
+`params` of the argument it reads, so the atoms of the diagram are written
+in the prover's language; of a function with its call, the function of
+that name applied to `params`; and of a type with `null`. It answers
+`prelude` with DEFS verbatim, the empty text without DEFS, which the tool
+puts after the skeleton's value type and builtins
+(docs/GLUE_COMMANDS.md, Proof definitions). It checks no text is a term
+of the prover's language, and parses no DEFS: the prover does when it
+reads the skeleton.
 
 ### Differential test
 
@@ -361,8 +355,14 @@ every other sample. Agreement on samples is a test, not a proof.
 Versioning
 ----------
 
-Every request here is optional and every hello field added has a default,
-`locales` being required only of a glue that provides `display`:
-a glue answering none of them answers protocol 3 unchanged, and a tool not
-sending them works with any glue. The protocol stays 3, and the release
-adding them is minor.
+Every request here but `prelude` is optional and every hello field added
+has a default, `locales` being required only of a glue that provides
+`display`: a glue answering none of them answers protocol 3 unchanged, and
+a tool not sending them works with any glue. The protocol stays 3.
+
+`prelude` is required of every glue providing `proof`, and is not listed
+in `supports`: an obligation tool given a proof glue asks it once before
+writing anything, and refuses a glue that answers it with an error, exit
+status 2. A proof glue that does not answer `prelude` therefore breaks,
+so `prelude` lands in the major release (docs/GLUE_COMMANDS.md, Proof
+definitions); the other requests here land in minor releases.

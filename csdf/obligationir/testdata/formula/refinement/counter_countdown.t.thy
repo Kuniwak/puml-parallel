@@ -24,31 +24,31 @@ datatype event = Alphabet alphabet
 
 (* TODO(csdf): not formalised; this predicate is uninterpreted. *)
 (* $_0 = 0 *)
-consts atom__u24u__0_u20u_u3du_u20u0 :: "val \<Rightarrow> bool"
+consts csdf_atom__u24u__0_u20u_u3du_u20u0 :: "val \<Rightarrow> bool"
 
 (* TODO(csdf): not formalised; this predicate is uninterpreted. *)
 (* $_0 = 10 *)
-consts atom__u24u__0_u20u_u3du_u20u10 :: "val \<Rightarrow> bool"
+consts csdf_atom__u24u__0_u20u_u3du_u20u10 :: "val \<Rightarrow> bool"
 
 (* TODO(csdf): not formalised; this predicate is uninterpreted. *)
 (* $_0 = $_1 + $_2 *)
-consts atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 :: "val \<Rightarrow> val \<Rightarrow> val \<Rightarrow> bool"
+consts csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 :: "val \<Rightarrow> val \<Rightarrow> val \<Rightarrow> bool"
 
 (* TODO(csdf): not formalised; this predicate is uninterpreted. *)
 (* $_0 = $_1 - 1 *)
-consts atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2du_u20u1 :: "val \<Rightarrow> val \<Rightarrow> bool"
+consts csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2du_u20u1 :: "val \<Rightarrow> val \<Rightarrow> bool"
 
 (* TODO(csdf): not formalised; this predicate is uninterpreted. *)
 (* $_0 > 0 *)
-consts atom__u24u__0_u20u_u3eu_u20u0 :: "val \<Rightarrow> bool"
+consts csdf_atom__u24u__0_u20u_u3eu_u20u0 :: "val \<Rightarrow> bool"
 
 (* TODO(csdf): not formalised; this predicate is uninterpreted. *)
 (* k *)
-consts type_k :: "val \<Rightarrow> bool"
+consts csdf_type_k :: "val \<Rightarrow> bool"
 
 (* TODO(csdf): not formalised; this predicate is uninterpreted. *)
 (* n *)
-consts type_n :: "val \<Rightarrow> bool"
+consts csdf_type_n :: "val \<Rightarrow> bool"
 
 (* Values are countable, so ordered by their numbers: a linear order of the
    library's, which the keys of a map are sorted in. *)
@@ -142,14 +142,14 @@ datatype PN = S_s val (* s (n) *)
 primrec
   procfun :: "(PN, event) pnfun"
 where
-  "procfun (S_s v_n) =
-     (? ev:{ev. \<exists>(v_k::val). type_k v_k \<and> csdf_wf v_k \<and> (ev = Alphabet (Ev_inc v_k) \<and> (\<exists>(v_n_u27u::val). type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> (atom__u24u__0_u20u_u3eu_u20u0 v_k \<and> atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 v_n_u27u v_n v_k)))} -> (!<(\<lambda>v_n_u27u. Internal [v_n_u27u])> v_n_u27u:{v_n_u27u. \<exists>(v_k::val). type_k v_k \<and> csdf_wf v_k \<and> (ev = Alphabet (Ev_inc v_k) \<and> (type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> (atom__u24u__0_u20u_u3eu_u20u0 v_k \<and> atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 v_n_u27u v_n v_k)))} .. $(S_s v_n_u27u)))
+  "procfun (S_s csdf_v_n) =
+     (? ev:{ev. \<exists>(csdf_v_k::val). csdf_type_k csdf_v_k \<and> csdf_wf csdf_v_k \<and> (ev = Alphabet (Ev_inc csdf_v_k) \<and> (\<exists>(csdf_v_n_u27u::val). csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> (csdf_atom__u24u__0_u20u_u3eu_u20u0 csdf_v_k \<and> csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 csdf_v_n_u27u csdf_v_n csdf_v_k)))} -> (!<(\<lambda>csdf_v_n_u27u. Internal [csdf_v_n_u27u])> csdf_v_n_u27u:{csdf_v_n_u27u. \<exists>(csdf_v_k::val). csdf_type_k csdf_v_k \<and> csdf_wf csdf_v_k \<and> (ev = Alphabet (Ev_inc csdf_v_k) \<and> (csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> (csdf_atom__u24u__0_u20u_u3eu_u20u0 csdf_v_k \<and> csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 csdf_v_n_u27u csdf_v_n csdf_v_k)))} .. $(S_s csdf_v_n_u27u)))
      [+]
-     (? ev:{ev. ev = Alphabet (Ev_show v_n) \<and> (\<exists>(v_n_u27u::val). type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> (v_n_u27u = v_n))} -> (!<(\<lambda>v_n_u27u. Internal [v_n_u27u])> v_n_u27u:{v_n_u27u. ev = Alphabet (Ev_show v_n) \<and> (type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> (v_n_u27u = v_n))} .. $(S_s v_n_u27u)))
+     (? ev:{ev. ev = Alphabet (Ev_show csdf_v_n) \<and> (\<exists>(csdf_v_n_u27u::val). csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> (csdf_v_n_u27u = csdf_v_n))} -> (!<(\<lambda>csdf_v_n_u27u. Internal [csdf_v_n_u27u])> csdf_v_n_u27u:{csdf_v_n_u27u. ev = Alphabet (Ev_show csdf_v_n) \<and> (csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> (csdf_v_n_u27u = csdf_v_n))} .. $(S_s csdf_v_n_u27u)))
      [+]
-     (? ev:{ev. ev = Alphabet HTau \<and> (\<exists>(v_n_u27u::val). type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> (\<exists>(v_m::val). type_n v_m \<and> csdf_wf v_m \<and> (v_n_u27u = v_m)))} -> (!<(\<lambda>v_n_u27u. Internal [v_n_u27u])> v_n_u27u:{v_n_u27u. ev = Alphabet HTau \<and> (type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> (\<exists>(v_m::val). type_n v_m \<and> csdf_wf v_m \<and> (v_n_u27u = v_m)))} .. $(S_s v_n_u27u)))"
-| "procfun (I_a v_n) =
-     (? ev:{ev. ev = Alphabet HTau \<and> (\<exists>(v_n_u27u::val). type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> (atom__u24u__0_u20u_u3eu_u20u0 v_n \<and> atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2du_u20u1 v_n_u27u v_n))} -> (!<(\<lambda>v_n_u27u. Internal [v_n_u27u])> v_n_u27u:{v_n_u27u. ev = Alphabet HTau \<and> (type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> (atom__u24u__0_u20u_u3eu_u20u0 v_n \<and> atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2du_u20u1 v_n_u27u v_n))} .. $(I_a v_n_u27u)))"
+     (? ev:{ev. ev = Alphabet HTau \<and> (\<exists>(csdf_v_n_u27u::val). csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> (\<exists>(csdf_v_m::val). csdf_type_n csdf_v_m \<and> csdf_wf csdf_v_m \<and> (csdf_v_n_u27u = csdf_v_m)))} -> (!<(\<lambda>csdf_v_n_u27u. Internal [csdf_v_n_u27u])> csdf_v_n_u27u:{csdf_v_n_u27u. ev = Alphabet HTau \<and> (csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> (\<exists>(csdf_v_m::val). csdf_type_n csdf_v_m \<and> csdf_wf csdf_v_m \<and> (csdf_v_n_u27u = csdf_v_m)))} .. $(S_s csdf_v_n_u27u)))"
+| "procfun (I_a csdf_v_n) =
+     (? ev:{ev. ev = Alphabet HTau \<and> (\<exists>(csdf_v_n_u27u::val). csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> (csdf_atom__u24u__0_u20u_u3eu_u20u0 csdf_v_n \<and> csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2du_u20u1 csdf_v_n_u27u csdf_v_n))} -> (!<(\<lambda>csdf_v_n_u27u. Internal [csdf_v_n_u27u])> csdf_v_n_u27u:{csdf_v_n_u27u. ev = Alphabet HTau \<and> (csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> (csdf_atom__u24u__0_u20u_u3eu_u20u0 csdf_v_n \<and> csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2du_u20u1 csdf_v_n_u27u csdf_v_n))} .. $(I_a csdf_v_n_u27u)))"
 
 overloading Set_procfun == "PNfun :: (PN, event) pnfun"
 begin
@@ -158,21 +158,21 @@ end
 declare Set_procfun_def [simp]
 
 definition SpecProc :: "(PN, event) proc"
-  where "SpecProc \<equiv> (!<(\<lambda>v_n_u27u. Internal [v_n_u27u])> v_n_u27u:{v_n_u27u. type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> (atom__u24u__0_u20u_u3du_u20u0 v_n_u27u)} .. $(S_s v_n_u27u)) -- {Alphabet HTau}"
+  where "SpecProc \<equiv> (!<(\<lambda>csdf_v_n_u27u. Internal [csdf_v_n_u27u])> csdf_v_n_u27u:{csdf_v_n_u27u. csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> (csdf_atom__u24u__0_u20u_u3du_u20u0 csdf_v_n_u27u)} .. $(S_s csdf_v_n_u27u)) -- {Alphabet HTau}"
 
 definition ImplProc :: "(PN, event) proc"
-  where "ImplProc \<equiv> (!<(\<lambda>v_n_u27u. Internal [v_n_u27u])> v_n_u27u:{v_n_u27u. type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> (atom__u24u__0_u20u_u3du_u20u10 v_n_u27u)} .. $(I_a v_n_u27u)) -- {Alphabet HTau}"
+  where "ImplProc \<equiv> (!<(\<lambda>csdf_v_n_u27u. Internal [csdf_v_n_u27u])> csdf_v_n_u27u:{csdf_v_n_u27u. csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> (csdf_atom__u24u__0_u20u_u3du_u20u10 csdf_v_n_u27u)} .. $(I_a csdf_v_n_u27u)) -- {Alphabet HTau}"
 
 (* Spec admits an initial valuation, so it does not denote DIV, which
    diverges on the empty trace and, as the Impl, would make the refinement
    vacuous. Stated under no hypothesis: it must not rest on an assumption. *)
-theorem initialisable_S: "\<exists>(v_n_u27u::val). type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> (atom__u24u__0_u20u_u3du_u20u0 v_n_u27u)"
+theorem initialisable_S: "\<exists>(csdf_v_n_u27u::val). csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> (csdf_atom__u24u__0_u20u_u3du_u20u0 csdf_v_n_u27u)"
   oops
 
 (* Impl admits an initial valuation, so it does not denote DIV, which
    diverges on the empty trace and, as the Impl, would make the refinement
    vacuous. Stated under no hypothesis: it must not rest on an assumption. *)
-theorem initialisable_I: "\<exists>(v_n_u27u::val). type_n v_n_u27u \<and> csdf_wf v_n_u27u \<and> (atom__u24u__0_u20u_u3du_u20u10 v_n_u27u)"
+theorem initialisable_I: "\<exists>(csdf_v_n_u27u::val). csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> (csdf_atom__u24u__0_u20u_u3du_u20u10 csdf_v_n_u27u)"
   oops
 
 (* Every trace of the Impl diagram is a trace of the Spec diagram: in CSP-Prover

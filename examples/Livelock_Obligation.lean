@@ -23,7 +23,7 @@ inductive Val where
   | ValDict (kvs : List (String × Val))
 
 inductive St where
-  | St_a (v_n : Val) -- type: (n : Nat)
+  | St_a (csdf_v_n : Val) -- type: (n : Nat)
 
 -- n' = n - 1
 def pred_8y6pdz (n n' : Val) : Prop :=
@@ -53,14 +53,14 @@ def guard_L5 : Val → Prop := pred_10rp854
 def post_L5 : Val → Val → Prop := pred_8y6pdz
 
 def step (s s' : St) : Prop :=
-  ∃ v_n v_n', s = .St_a v_n ∧ s' = .St_a v_n' ∧ guard_L5 v_n ∧ post_L5 v_n v_n'
+  ∃ csdf_v_n csdf_v_n', s = .St_a csdf_v_n ∧ s' = .St_a csdf_v_n' ∧ guard_L5 csdf_v_n ∧ post_L5 csdf_v_n csdf_v_n'
 
 inductive Reachable : St → Prop where
-  | base (v_n : Val) : init v_n → Reachable (.St_a v_n)
+  | base (csdf_v_n : Val) : init csdf_v_n → Reachable (.St_a csdf_v_n)
   | step (s s' : St) : Reachable s → step s s' → Reachable s'
 
 def tauStep (s s' : St) : Prop :=
-  ∃ v_n v_n', s = .St_a v_n ∧ s' = .St_a v_n' ∧ guard_L5 v_n ∧ post_L5 v_n v_n'
+  ∃ csdf_v_n csdf_v_n', s = .St_a csdf_v_n ∧ s' = .St_a csdf_v_n' ∧ guard_L5 csdf_v_n ∧ post_L5 csdf_v_n csdf_v_n'
 
 /-- The measure a tau transition strictly decreases. A state carrying anything
 other than an integer admits no transition at all, so its measure is irrelevant. -/

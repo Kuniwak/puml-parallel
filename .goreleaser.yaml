@@ -476,6 +476,36 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
+  - id: csdfglue-isabelle
+    main: ./tools/csdfglue-isabelle/main.go
+    binary: csdfglue-isabelle
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
+  - id: csdfglue-lean
+    main: ./tools/csdfglue-lean/main.go
+    binary: csdfglue-lean
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
 archives:
   - id: default
     format_overrides:
@@ -513,6 +543,8 @@ archives:
       - csdfglue-python
       - csdfglue-ja
       - csdfglue-en
+      - csdfglue-isabelle
+      - csdfglue-lean
       - csdfimpl
     files:
       - README.md

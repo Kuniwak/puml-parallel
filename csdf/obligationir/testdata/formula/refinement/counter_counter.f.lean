@@ -42,23 +42,23 @@ deriving Inhabited
 
 -- TODO(csdf): not formalised; this predicate is uninterpreted.
 -- $_0 = 0
-opaque atom__u24u__0_u20u_u3du_u20u0 : Val → Prop
+opaque csdf_atom__u24u__0_u20u_u3du_u20u0 : Val → Prop
 
 -- TODO(csdf): not formalised; this predicate is uninterpreted.
 -- $_0 = $_1 + $_2
-opaque atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 : Val → Val → Val → Prop
+opaque csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 : Val → Val → Val → Prop
 
 -- TODO(csdf): not formalised; this predicate is uninterpreted.
 -- $_0 > 0
-opaque atom__u24u__0_u20u_u3eu_u20u0 : Val → Prop
+opaque csdf_atom__u24u__0_u20u_u3eu_u20u0 : Val → Prop
 
 -- TODO(csdf): not formalised; this predicate is uninterpreted.
 -- k
-opaque type_k : Val → Prop
+opaque csdf_type_k : Val → Prop
 
 -- TODO(csdf): not formalised; this predicate is uninterpreted.
 -- n
-opaque type_n : Val → Prop
+opaque csdf_type_n : Val → Prop
 
 -- Values are well ordered, as every type is (the library's WellOrderingRel):
 -- a linear order the keys of a map are sorted in.
@@ -138,35 +138,35 @@ theorem csdf_map_ext : ∀ (n m : Val), csdf_wf n → csdf_wf m → csdf_is_map 
       (csdf_sorted_entries a na sa) (csdf_sorted_entries b nb sb)]
 
 inductive PN where
-  | S_s (v_n : Val) -- s (n)
-  | I_s (v_n : Val) -- s (n)
+  | S_s (csdf_v_n : Val) -- s (n)
+  | I_s (csdf_v_n : Val) -- s (n)
 deriving Inhabited
 
 def procfun : PN → proc PN event
-  | PN.S_s v_n =>
-    proc.Ext_pre_choice {ev | ∃ (v_k : Val), type_k v_k ∧ csdf_wf v_k ∧ (ev = event.Alphabet (alphabet.Ev_inc v_k) ∧ (∃ (v_n_u27u : Val), type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (atom__u24u__0_u20u_u3eu_u20u0 v_k ∧ atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 v_n_u27u v_n v_k)))}
-      (fun ev => Rep_int_choice_f (fun v_n_u27u => event.Internal [v_n_u27u]) {v_n_u27u | ∃ (v_k : Val), type_k v_k ∧ csdf_wf v_k ∧ (ev = event.Alphabet (alphabet.Ev_inc v_k) ∧ (type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (atom__u24u__0_u20u_u3eu_u20u0 v_k ∧ atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 v_n_u27u v_n v_k)))}
-        (fun v_n_u27u => proc.Proc_name (PN.S_s v_n_u27u)))
+  | PN.S_s csdf_v_n =>
+    proc.Ext_pre_choice {ev | ∃ (csdf_v_k : Val), csdf_type_k csdf_v_k ∧ csdf_wf csdf_v_k ∧ (ev = event.Alphabet (alphabet.Ev_inc csdf_v_k) ∧ (∃ (csdf_v_n_u27u : Val), csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_atom__u24u__0_u20u_u3eu_u20u0 csdf_v_k ∧ csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 csdf_v_n_u27u csdf_v_n csdf_v_k)))}
+      (fun ev => Rep_int_choice_f (fun csdf_v_n_u27u => event.Internal [csdf_v_n_u27u]) {csdf_v_n_u27u | ∃ (csdf_v_k : Val), csdf_type_k csdf_v_k ∧ csdf_wf csdf_v_k ∧ (ev = event.Alphabet (alphabet.Ev_inc csdf_v_k) ∧ (csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_atom__u24u__0_u20u_u3eu_u20u0 csdf_v_k ∧ csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 csdf_v_n_u27u csdf_v_n csdf_v_k)))}
+        (fun csdf_v_n_u27u => proc.Proc_name (PN.S_s csdf_v_n_u27u)))
     [+]
-    proc.Ext_pre_choice {ev | ev = event.Alphabet (alphabet.Ev_show v_n) ∧ (∃ (v_n_u27u : Val), type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (v_n_u27u = v_n))}
-      (fun ev => Rep_int_choice_f (fun v_n_u27u => event.Internal [v_n_u27u]) {v_n_u27u | ev = event.Alphabet (alphabet.Ev_show v_n) ∧ (type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (v_n_u27u = v_n))}
-        (fun v_n_u27u => proc.Proc_name (PN.S_s v_n_u27u)))
+    proc.Ext_pre_choice {ev | ev = event.Alphabet (alphabet.Ev_show csdf_v_n) ∧ (∃ (csdf_v_n_u27u : Val), csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_v_n_u27u = csdf_v_n))}
+      (fun ev => Rep_int_choice_f (fun csdf_v_n_u27u => event.Internal [csdf_v_n_u27u]) {csdf_v_n_u27u | ev = event.Alphabet (alphabet.Ev_show csdf_v_n) ∧ (csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_v_n_u27u = csdf_v_n))}
+        (fun csdf_v_n_u27u => proc.Proc_name (PN.S_s csdf_v_n_u27u)))
     [+]
-    proc.Ext_pre_choice {ev | ev = event.Alphabet alphabet.HTau ∧ (∃ (v_n_u27u : Val), type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (∃ (v_m : Val), type_n v_m ∧ csdf_wf v_m ∧ (v_n_u27u = v_m)))}
-      (fun ev => Rep_int_choice_f (fun v_n_u27u => event.Internal [v_n_u27u]) {v_n_u27u | ev = event.Alphabet alphabet.HTau ∧ (type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (∃ (v_m : Val), type_n v_m ∧ csdf_wf v_m ∧ (v_n_u27u = v_m)))}
-        (fun v_n_u27u => proc.Proc_name (PN.S_s v_n_u27u)))
-  | PN.I_s v_n =>
-    proc.Ext_pre_choice {ev | ∃ (v_k : Val), type_k v_k ∧ csdf_wf v_k ∧ (ev = event.Alphabet (alphabet.Ev_inc v_k) ∧ (∃ (v_n_u27u : Val), type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (atom__u24u__0_u20u_u3eu_u20u0 v_k ∧ atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 v_n_u27u v_n v_k)))}
-      (fun ev => Rep_int_choice_f (fun v_n_u27u => event.Internal [v_n_u27u]) {v_n_u27u | ∃ (v_k : Val), type_k v_k ∧ csdf_wf v_k ∧ (ev = event.Alphabet (alphabet.Ev_inc v_k) ∧ (type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (atom__u24u__0_u20u_u3eu_u20u0 v_k ∧ atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 v_n_u27u v_n v_k)))}
-        (fun v_n_u27u => proc.Proc_name (PN.I_s v_n_u27u)))
+    proc.Ext_pre_choice {ev | ev = event.Alphabet alphabet.HTau ∧ (∃ (csdf_v_n_u27u : Val), csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (∃ (csdf_v_m : Val), csdf_type_n csdf_v_m ∧ csdf_wf csdf_v_m ∧ (csdf_v_n_u27u = csdf_v_m)))}
+      (fun ev => Rep_int_choice_f (fun csdf_v_n_u27u => event.Internal [csdf_v_n_u27u]) {csdf_v_n_u27u | ev = event.Alphabet alphabet.HTau ∧ (csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (∃ (csdf_v_m : Val), csdf_type_n csdf_v_m ∧ csdf_wf csdf_v_m ∧ (csdf_v_n_u27u = csdf_v_m)))}
+        (fun csdf_v_n_u27u => proc.Proc_name (PN.S_s csdf_v_n_u27u)))
+  | PN.I_s csdf_v_n =>
+    proc.Ext_pre_choice {ev | ∃ (csdf_v_k : Val), csdf_type_k csdf_v_k ∧ csdf_wf csdf_v_k ∧ (ev = event.Alphabet (alphabet.Ev_inc csdf_v_k) ∧ (∃ (csdf_v_n_u27u : Val), csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_atom__u24u__0_u20u_u3eu_u20u0 csdf_v_k ∧ csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 csdf_v_n_u27u csdf_v_n csdf_v_k)))}
+      (fun ev => Rep_int_choice_f (fun csdf_v_n_u27u => event.Internal [csdf_v_n_u27u]) {csdf_v_n_u27u | ∃ (csdf_v_k : Val), csdf_type_k csdf_v_k ∧ csdf_wf csdf_v_k ∧ (ev = event.Alphabet (alphabet.Ev_inc csdf_v_k) ∧ (csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_atom__u24u__0_u20u_u3eu_u20u0 csdf_v_k ∧ csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 csdf_v_n_u27u csdf_v_n csdf_v_k)))}
+        (fun csdf_v_n_u27u => proc.Proc_name (PN.I_s csdf_v_n_u27u)))
     [+]
-    proc.Ext_pre_choice {ev | ev = event.Alphabet (alphabet.Ev_show v_n) ∧ (∃ (v_n_u27u : Val), type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (v_n_u27u = v_n))}
-      (fun ev => Rep_int_choice_f (fun v_n_u27u => event.Internal [v_n_u27u]) {v_n_u27u | ev = event.Alphabet (alphabet.Ev_show v_n) ∧ (type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (v_n_u27u = v_n))}
-        (fun v_n_u27u => proc.Proc_name (PN.I_s v_n_u27u)))
+    proc.Ext_pre_choice {ev | ev = event.Alphabet (alphabet.Ev_show csdf_v_n) ∧ (∃ (csdf_v_n_u27u : Val), csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_v_n_u27u = csdf_v_n))}
+      (fun ev => Rep_int_choice_f (fun csdf_v_n_u27u => event.Internal [csdf_v_n_u27u]) {csdf_v_n_u27u | ev = event.Alphabet (alphabet.Ev_show csdf_v_n) ∧ (csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_v_n_u27u = csdf_v_n))}
+        (fun csdf_v_n_u27u => proc.Proc_name (PN.I_s csdf_v_n_u27u)))
     [+]
-    proc.Ext_pre_choice {ev | ev = event.Alphabet alphabet.HTau ∧ (∃ (v_n_u27u : Val), type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (∃ (v_m : Val), type_n v_m ∧ csdf_wf v_m ∧ (v_n_u27u = v_m)))}
-      (fun ev => Rep_int_choice_f (fun v_n_u27u => event.Internal [v_n_u27u]) {v_n_u27u | ev = event.Alphabet alphabet.HTau ∧ (type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (∃ (v_m : Val), type_n v_m ∧ csdf_wf v_m ∧ (v_n_u27u = v_m)))}
-        (fun v_n_u27u => proc.Proc_name (PN.I_s v_n_u27u)))
+    proc.Ext_pre_choice {ev | ev = event.Alphabet alphabet.HTau ∧ (∃ (csdf_v_n_u27u : Val), csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (∃ (csdf_v_m : Val), csdf_type_n csdf_v_m ∧ csdf_wf csdf_v_m ∧ (csdf_v_n_u27u = csdf_v_m)))}
+      (fun ev => Rep_int_choice_f (fun csdf_v_n_u27u => event.Internal [csdf_v_n_u27u]) {csdf_v_n_u27u | ev = event.Alphabet alphabet.HTau ∧ (csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (∃ (csdf_v_m : Val), csdf_type_n csdf_v_m ∧ csdf_wf csdf_v_m ∧ (csdf_v_n_u27u = csdf_v_m)))}
+        (fun csdf_v_n_u27u => proc.Proc_name (PN.I_s csdf_v_n_u27u)))
 
 instance Set_procfun : HasPNfun PN event where
   PNfun := procfun
@@ -176,26 +176,26 @@ instance Set_FPmode : HasFPmode where
 
 def SpecProc : proc PN event :=
   proc.Hiding
-    (Rep_int_choice_f (fun v_n_u27u => event.Internal [v_n_u27u]) {v_n_u27u | type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (atom__u24u__0_u20u_u3du_u20u0 v_n_u27u)}
-        (fun v_n_u27u => proc.Proc_name (PN.S_s v_n_u27u)))
+    (Rep_int_choice_f (fun csdf_v_n_u27u => event.Internal [csdf_v_n_u27u]) {csdf_v_n_u27u | csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_atom__u24u__0_u20u_u3du_u20u0 csdf_v_n_u27u)}
+        (fun csdf_v_n_u27u => proc.Proc_name (PN.S_s csdf_v_n_u27u)))
     {event.Alphabet alphabet.HTau}
 
 def ImplProc : proc PN event :=
   proc.Hiding
-    (Rep_int_choice_f (fun v_n_u27u => event.Internal [v_n_u27u]) {v_n_u27u | type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (atom__u24u__0_u20u_u3du_u20u0 v_n_u27u)}
-        (fun v_n_u27u => proc.Proc_name (PN.I_s v_n_u27u)))
+    (Rep_int_choice_f (fun csdf_v_n_u27u => event.Internal [csdf_v_n_u27u]) {csdf_v_n_u27u | csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_atom__u24u__0_u20u_u3du_u20u0 csdf_v_n_u27u)}
+        (fun csdf_v_n_u27u => proc.Proc_name (PN.I_s csdf_v_n_u27u)))
     {event.Alphabet alphabet.HTau}
 
 -- Spec admits an initial valuation, so it does not denote DIV, which diverges on
 -- the empty trace and, as the Impl, would make the refinement vacuous. Stated
 -- under no hypothesis: it must not rest on an assumption.
-theorem initialisable_S : ∃ (v_n_u27u : Val), type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (atom__u24u__0_u20u_u3du_u20u0 v_n_u27u) := by
+theorem initialisable_S : ∃ (csdf_v_n_u27u : Val), csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_atom__u24u__0_u20u_u3du_u20u0 csdf_v_n_u27u) := by
   sorry
 
 -- Impl admits an initial valuation, so it does not denote DIV, which diverges on
 -- the empty trace and, as the Impl, would make the refinement vacuous. Stated
 -- under no hypothesis: it must not rest on an assumption.
-theorem initialisable_I : ∃ (v_n_u27u : Val), type_n v_n_u27u ∧ csdf_wf v_n_u27u ∧ (atom__u24u__0_u20u_u3du_u20u0 v_n_u27u) := by
+theorem initialisable_I : ∃ (csdf_v_n_u27u : Val), csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_atom__u24u__0_u20u_u3du_u20u0 csdf_v_n_u27u) := by
   sorry
 
 -- Every stable failure of the Impl diagram is one of the Spec diagram: refF

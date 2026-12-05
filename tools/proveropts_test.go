@@ -91,6 +91,11 @@ func TestWithProverRefusesAGlueItCannotUse(t *testing.T) {
 			Target:   target.NameIsabelle,
 			WantSaid: "the glue reads lean, not isabelle",
 		},
+		"a glue not answering prelude": {
+			Line:     `sh -c 'read line; echo "{\"language\": \"isabelle\", \"protocol\": 3, \"provides\": [\"proof\"]}"; while read line; do echo "{\"error\": \"no such request\"}"; done'`,
+			Target:   target.NameIsabelle,
+			WantSaid: "prelude is a request every proof glue has to answer",
+		},
 		"a glue that ends at once": {
 			Line:     "sh -c 'exit 0'",
 			Target:   target.NameLean,

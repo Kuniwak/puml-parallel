@@ -18,3 +18,9 @@ func ProofGlue(t testing.TB, language string) string {
 	_, file, _, _ := runtime.Caller(0)
 	return "python3 -E -s -B " + filepath.Join(filepath.Dir(file), "proof_glue.py") + " " + language
 }
+
+// Prelude is the text the glue ProofGlue gives answers prelude with, for
+// the prover language, as proof_glue.py's PRELUDES says.
+func Prelude(language string) string {
+	return map[string]string{"isabelle": "(* the prelude *)\n", "lean": "-- the prelude\n"}[language]
+}

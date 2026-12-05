@@ -570,3 +570,23 @@ func TestModuleSymmetricAsksTheChecksModuleWhetherItTellsTheIDsApart(t *testing.
 		})
 	}
 }
+
+func TestPreludeAsksTheGlueForTheTextBeforeTheSkeletonsDeclarations(t *testing.T) {
+	// Setup
+	c, err := glue.StartCommandLine(gluetest.ProofGlue(t, "isabelle"), io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	// Execute
+	got, err := c.Prelude()
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := gluetest.Prelude("isabelle"); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

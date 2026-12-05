@@ -50,14 +50,14 @@ definition post_L5 :: "val \<Rightarrow> val \<Rightarrow> bool"
   where "post_L5 \<equiv> pred_8y6pdz"
 
 definition step :: "st \<Rightarrow> st \<Rightarrow> bool"
-  where "step s s' \<equiv> \<exists>v_n v_n'. s = St_a v_n \<and> s' = St_a v_n' \<and> guard_L5 v_n \<and> post_L5 v_n v_n'"
+  where "step s s' \<equiv> \<exists>csdf_v_n csdf_v_n'. s = St_a csdf_v_n \<and> s' = St_a csdf_v_n' \<and> guard_L5 csdf_v_n \<and> post_L5 csdf_v_n csdf_v_n'"
 
 inductive reachable :: "st \<Rightarrow> bool"
-  where base: "init v_n \<Longrightarrow> reachable (St_a v_n)"
+  where base: "init csdf_v_n \<Longrightarrow> reachable (St_a csdf_v_n)"
   | step: "reachable s \<Longrightarrow> step s s' \<Longrightarrow> reachable s'"
 
 definition tau_step :: "st \<Rightarrow> st \<Rightarrow> bool"
-  where "tau_step s s' \<equiv> \<exists>v_n v_n'. s = St_a v_n \<and> s' = St_a v_n' \<and> guard_L5 v_n \<and> post_L5 v_n v_n'"
+  where "tau_step s s' \<equiv> \<exists>csdf_v_n csdf_v_n'. s = St_a csdf_v_n \<and> s' = St_a csdf_v_n' \<and> guard_L5 csdf_v_n \<and> post_L5 csdf_v_n csdf_v_n'"
 
 definition n_measure :: "st \<Rightarrow> nat"
   where "n_measure s \<equiv> case s of St_a v \<Rightarrow> (case v of ValInt i \<Rightarrow> nat i | _ \<Rightarrow> 0)"

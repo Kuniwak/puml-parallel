@@ -112,7 +112,7 @@ func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	if exitStatus != 0 {
 		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
 	}
-	want := "\ndefinition atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n"
+	want := "\ndefinition csdf_atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"csdf_atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n"
 	if !strings.Contains(spy.Stdout.String(), want) {
 		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
 	}
@@ -210,4 +210,21 @@ func withoutDeprecations(stderr string) string {
 		}
 	}
 	return strings.Join(kept, "")
+}
+
+// TestNewMainFuncWritesTheProofGluesPrelude holds -prover to writing the
+// prelude the glue gives (docs/GLUE_COMMANDS.md, Proof definitions).
+func TestNewMainFuncWritesTheProofGluesPrelude(t *testing.T) {
+	// Setup: the test glue answers prelude with gluetest.Prelude.
+
+	// Execute
+	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", gluetest.ProofGlue(t, "isabelle"), filepath.Join("testdata", "define.puml")})
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
+	}
+	if !strings.Contains(spy.Stdout.String(), gluetest.Prelude("isabelle")) {
+		t.Errorf("want the prelude %q in\n%s", gluetest.Prelude("isabelle"), spy.Stdout.String())
+	}
 }

@@ -27,8 +27,11 @@ const ProverUsage = `Given -prover or -prover-module with -target isabelle or le
 that proof glue for the definition of each atom, function and type of the
 environment with the define request, and writes the definition it gives in
 place of the declaration's TODO(csdf) marker and declaration; one the glue
-answers null for stays declared. The glue has to provide proof and read the
-target's language. A glue providing rendering too, such as csdfbmc.prover_glue,
+answers null for stays declared. It asks the glue for its prelude too, the
+text it writes after the skeleton's value type and builtins, before its first
+csdf_ declaration: csdfglue-isabelle and csdfglue-lean answer it with their
+DEFS. prelude is required of a proof glue: one answering it with an error, or
+not at all, exits 2 before anything is written. The glue has to provide proof and read the target's language. A glue providing rendering too, such as csdfglue-isabelle,
 lifts the markers of a diagram written in the prover's language
 (CSDF-LANGUAGE isabelle or lean), applications of the skeleton's csdf_*
 constants, into the constructs the @ builtins give, so the obligation is that
@@ -74,7 +77,8 @@ type Prover struct {
 // a diagram written in the prover's language (docs/NO_BUILTIN_SYNTAX.md,
 // Proof glues); one providing none lifts none. A glue that cannot start,
 // that does not provide proof or that reads another prover than t is
-// refused with exit status 2 before f runs; a marker it cannot lift is
+// refused with exit status 2 before f runs, and so is one not answering
+// prelude, which it is asked once before f runs; a marker it cannot lift is
 // refused with exit status 2 too; and an error stopping the glue is f's too.
 func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Prover) error) error {
 	if !o.named() {
@@ -95,6 +99,11 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 	if err != nil {
 		return &ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
 	}
+	prelude, err := c.Prelude()
+	if err != nil {
+		err = fmt.Errorf("prelude is a request every proof glue has to answer (docs/GLUE_COMMANDS.md, Proof definitions); the %s glue did not: %w", c.Language(), err)
+		return &ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
+	}
 	lift := coreio.NoLift
 	if c.Provides("rendering") {
 		r, err := c.Rendering()
@@ -103,7 +112,7 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 		}
 		lift = rendering.LiftWith(r)
 	}
-	err = f(Prover{Define: target.AskEach(c.Define), Lift: lift})
+	err = f(Prover{Define: target.Ask{Define: c.Define, AskPrelude: func() (string, error) { return prelude, nil }}, Lift: lift})
 	if rerr := (*rendering.Error)(nil); errors.As(err, &rerr) {
 		err = &ExitStatusError{Status: 2, Message: err.Error()}
 	}

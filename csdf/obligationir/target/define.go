@@ -1,6 +1,7 @@
 package target
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -9,13 +10,30 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 )
 
-// AskEach is the definer that asks define, with the define request, of
-// each atom, function and type of the environment once; one define answers
-// null for stays declared (docs/GLUE_CAPABILITIES.md, Proving with atoms).
-type AskEach func(glue.DefineRequest) (*string, error)
+// Ask is the definer that asks a proof glue: Define, with the define
+// request, of each atom, function and type of the environment once; one
+// Define answers null for stays declared (docs/GLUE_CAPABILITIES.md,
+// Proving with atoms); and AskPrelude once for the text before the
+// declarations (docs/GLUE_COMMANDS.md, Proof definitions). Both are
+// required.
+type Ask struct {
+	Define     func(glue.DefineRequest) (*string, error)
+	AskPrelude func() (string, error)
+}
 
-// Definitions are the definitions define gives the constants among syms.
-func (define AskEach) Definitions(syms []obligationir.Symbol, name Name) (obligationir.Definitions, error) {
+// NoPrelude is the AskPrelude of a definer giving no prelude.
+func NoPrelude() (string, error) { return "", nil }
+
+// Prelude is what a.AskPrelude gives; an Ask without it is an error.
+func (a Ask) Prelude() (string, error) {
+	if a.AskPrelude == nil {
+		return "", errors.New("target.Ask.Prelude: the Ask asks for no prelude; every Ask needs AskPrelude, NoPrelude for none")
+	}
+	return a.AskPrelude()
+}
+
+// Definitions are the definitions a.Define gives the constants among syms.
+func (a Ask) Definitions(syms []obligationir.Symbol, name Name) (obligationir.Definitions, error) {
 	defs := obligationir.Definitions{}
 	for _, s := range syms {
 		if !obligationir.Uninterpreted(s) {
@@ -25,9 +43,9 @@ func (define AskEach) Definitions(syms []obligationir.Symbol, name Name) (obliga
 		if err != nil {
 			return nil, err
 		}
-		text, err := define(r)
+		text, err := a.Define(r)
 		if err != nil {
-			return nil, fmt.Errorf("target.AskEach.Definitions: %w", err)
+			return nil, fmt.Errorf("target.Ask.Definitions: %w", err)
 		}
 		if text != nil {
 			defs[s.Name] = obligationir.Definition{Params: r.Params, Text: *text}

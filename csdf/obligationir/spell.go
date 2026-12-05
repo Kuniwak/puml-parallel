@@ -13,26 +13,28 @@ import (
 )
 
 // The identifiers a formula's symbols become in a prover. Each category has a
-// prefix of its own, no prefix begins another, and none meets the vocabulary
+// prefix of its own under csdf_, the prefix of every name of the skeleton, so
+// that no name a user's definitions give meets one (docs/GLUE_COMMANDS.md,
+// Proof definitions); no prefix begins another, and none meets the vocabulary
 // a back end declares itself (step, init, reachable, St_, assume_); the name
 // after it is Mangled, which is injective, so no two symbols meet.
 //
-//	atom_<text>   the predicate an atom is, named by its text with $_i marks
-//	fn_<name>     a function of the environment
-//	state_<name>  a state of a local diagram, as csdf_at names it
-//	field_<name>  the field name of a record
-//	type_<name>   that a value is of the type name
-//	v_<name>      a variable, primed or not (Mangle spells the prime)
+//	csdf_atom_<text>   the predicate an atom is, named by its text with $_i marks
+//	csdf_fn_<name>     a function of the environment
+//	csdf_state_<name>  a state of a local diagram, as csdf_at names it
+//	csdf_field_<name>  the field name of a record
+//	csdf_type_<name>   that a value is of the type name
+//	csdf_v_<name>      a variable, primed or not (Mangle spells the prime)
 //
 // IndexSymbol is the entry of a map under a key. The csdf_* predicates keep
 // their names, but csdf_frame takes the number of its keys after it, since
 // a prover's constant has one arity.
 const (
-	AtomPrefix  = "atom_"
-	FnPrefix    = "fn_"
-	StatePrefix = "state_"
-	FieldPrefix = "field_"
-	TypePrefix  = "type_"
+	AtomPrefix  = "csdf_atom_"
+	FnPrefix    = "csdf_fn_"
+	StatePrefix = "csdf_state_"
+	FieldPrefix = "csdf_field_"
+	TypePrefix  = "csdf_type_"
 	IndexSymbol = "csdf_index"
 	LemmaPrefix = "csdf_lemma_"
 )

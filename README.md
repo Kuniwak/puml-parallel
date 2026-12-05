@@ -716,21 +716,17 @@ Given a proof glue with `-prover COMMAND` or `-prover-module MODULE`, `csdflivel
 definition of each atom, function and type of the environment (the `define` request of
 docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in place of
 `consts`/`opaque` and its `TODO(csdf)` marker; a constant the glue answers `null` for stays
-declared. The glue has to provide `proof` and read the target's language, or the tool
-refuses to start with exit status 2. The reference proof glue,
-`-prover-module "csdfbmc.prover_glue isabelle defs.py"` (or `lean`), defines each atom by its
-text, written in the prover's language, and each function and type by the `DEFINITIONS`
-dict of the Python module `defs.py`, `$_i` standing for argument i. Until the major
-release:
-
-```
-$ csdflivelockfree -target isabelle -prover-module "csdfbmc.prover_glue isabelle defs.py" a.puml
-```
-
-From the major release the proof glues are the commands `csdfglue-isabelle` and
-`csdfglue-lean`, given by `-prover`, with the definitions written as theory text in the
-prover's own language, put after the skeleton's value type and builtins, and
-`-prover-module` and `-python` are removed ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)):
+declared. It asks the glue for its `prelude` too, and writes it after the header, the value
+type and its builtins, before the first `csdf_` declaration. The glue has to provide
+`proof` and read the target's language, or the tool refuses to start with exit status 2.
+The proof glues are the commands `csdfglue-isabelle` and `csdfglue-lean`
+([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md), Proof definitions). Each takes at most one
+DEFS, text of its prover written by the user with no header (no `theory … begin`, no
+`import`), and answers `prelude` with it verbatim; it answers `define` of an atom by the
+atom's text, of a function by its call, the function of that name applied to the
+parameters, and of a type by `null`. So `csdf_fn_next p1` is defined as `next p1`, the
+`next` of DEFS. Every name of the skeleton begins `csdf_`, and `val`, `Val` and the names of
+the value type and its builtins are reserved; DEFS defines none of them:
 
 ```
 $ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
@@ -742,17 +738,17 @@ name the skeleton declares:
 
 | Clause | Spelled as |
 | --- | --- |
-| an atom, `$n > 0` | `atom_<text> v_n`, an uninterpreted predicate named by its text with `$_i` marks, applied to its holes |
-| a function of the environment, `${f($x)}` | `fn_<name> v_x` |
-| an entry of a map, `m[k]`, and a field, `r.f` | `csdf_index v_m v_k`, `field_<f> v_r`; a clause reading an entry is conjoined with `csdf_in v_k v_m` |
+| an atom, `$n > 0` | `csdf_atom_<text> csdf_v_n`, an uninterpreted predicate named by its text with `$_i` marks, applied to its holes |
+| a function of the environment, `${f($x)}` | `csdf_fn_<name> csdf_v_x` |
+| an entry of a map, `m[k]`, and a field, `r.f` | `csdf_index csdf_v_m csdf_v_k`, `csdf_field_<f> csdf_v_r`; a clause reading an entry is conjoined with `csdf_in csdf_v_k csdf_v_m` |
 | `@eq`, `@ne` | `=` and its negation |
-| `@in`, `@notin`, `@empty`, `@update`, `@frame`, `@at` | `csdf_in`, its negation, `csdf_empty`, `csdf_update`, `csdf_frame<n>` (n keys), `csdf_at`; `@at(t, A, B)` is `csdf_at v_t A ∨ csdf_at v_t B` |
-| `@exists(k : T) (…)` | `∃k. type_<T> k ∧ …` |
-| a state variable `x`, a value after the step `x'` | `v_x`, `v_x_u27u` |
+| `@in`, `@notin`, `@empty`, `@update`, `@frame`, `@at` | `csdf_in`, its negation, `csdf_empty`, `csdf_update`, `csdf_frame<n>` (n keys), `csdf_at`; `@at(t, A, B)` is `csdf_at csdf_v_t A ∨ csdf_at csdf_v_t B` |
+| `@exists(k : T) (…)` | `∃k. csdf_type_<T> k ∧ …` |
+| a state variable `x`, a value after the step `x'` | `csdf_v_x`, `csdf_v_x_u27u` |
 
 A state variable and a received field are of the type the diagram declares of them
 (docs/SYNTAX.md), so the `step` relation chooses each of their values from its type,
-`type_<T> v`; a map type is one such type of its own, and a variable of the type `any`
+`csdf_type_<T> v`; a map type is one such type of its own, and a variable of the type `any`
 is chosen with no restriction on its type (only that it is a value in the model's form,
 `csdf_wf`), which is sound: the obligation over more values implies the one over fewer.
 The IR (version 3) gives each state's `vars` as `{name, type}` and each field its `type`. The atoms, functions and types are the environment: each is declared —

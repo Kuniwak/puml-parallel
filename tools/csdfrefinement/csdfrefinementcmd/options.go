@@ -81,7 +81,7 @@ Targets selected by -target:
 
 The diagrams are read as formulas (docs/SYNTAX.md) and their clauses spelled in
 the target as csdflivelockfree spells them: only the environment - each atom
-(atom_<text>), function (fn_<name>) and type (type_<name>) - is declared
+(csdf_atom_<text>), function (csdf_fn_<name>) and type (csdf_type_<name>) - is declared
 uninterpreted, under a TODO(csdf) marker, once for both diagrams. Whether the
 refinement holds depends on it, so the exit status never encodes the verdict;
 treat an artifact that still carries a marker as undischarged. Nothing is ever

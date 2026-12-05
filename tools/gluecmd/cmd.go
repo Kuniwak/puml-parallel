@@ -1,5 +1,6 @@
 // Package gluecmd is the command of a bundled glue written in Python
-// (csdfbmc.BundledGlue): csdfglue-python, csdfglue-ja and csdfglue-en.
+// (csdfbmc.BundledGlue): csdfglue-python, csdfglue-ja, csdfglue-en,
+// csdfglue-isabelle and csdfglue-lean.
 package gluecmd
 
 import (
@@ -36,7 +37,7 @@ func NewParseOptionsFunc(g csdfbmc.BundledGlue) cli.ParseOptionsFunc[*Options] {
 Runs the glue of the language %[2]s, speaking the evaluator protocol
 (docs/GLUE_CAPABILITIES.md): one JSON request per line on standard input, one
 JSON answer per line on standard output. A tool starts it as the command
-line of its -evaluator.
+line of its %[4]s.
 
 %[3]s
 
@@ -47,12 +48,12 @@ $CSDF_CACHE/csdfbmc, else under the user cache directory, shared by every
 bundled glue written in Python.
 
 Options:
-`, g.Name, g.Language, g.Definitions)
+`, g.Name, g.Language, g.Definitions, g.Option)
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfhide -evaluator '%s' -channels 'sync' a.puml
-`, g.Name)
+  $ %s
+`, g.Example)
 		}
 		var raw tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &raw)

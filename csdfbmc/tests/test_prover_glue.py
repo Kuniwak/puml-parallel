@@ -1,27 +1,34 @@
 """The reference proof glue answers define: an atom by its text, a function
-or a type by the definitions module it is given."""
+by its call; and prelude by its DEFS, theory text of its prover."""
+import io
+import json
 import os
 import tempfile
 import unittest
 
-from csdfbmc.prover_glue import evaluator
+from csdfbmc.prover_glue import command, evaluator
 
 
 def atom(text: list[str], holes: list[int], primed: list[bool]) -> dict:
     return {"text": text, "holes": holes, "primed": primed}
 
 
+DEFS = 'definition next :: "val \\<Rightarrow> val" where "next v \\<equiv> v"\n'
+
+
 class ProverGlueTest(unittest.TestCase):
     def setUp(self):
-        fd, self.defs = tempfile.mkstemp(suffix=".py")
+        fd, self.defs = tempfile.mkstemp(suffix=".thy")
         with os.fdopen(fd, "w") as f:
-            f.write('DEFINITIONS = {"next": "$_0 + 1", "Nat": "$_0 \\\\<ge> 0"}\n')
+            f.write(DEFS)
         self.handle = evaluator(["isabelle", self.defs])
 
     def tearDown(self):
         os.remove(self.defs)
 
     def test_hello_names_the_prover_and_provides_proof(self):
+        # Setup: setUp starts the glue of isabelle with DEFS.
+
         # Execute
         answer = self.handle({"op": "hello", "protocol": 3})
 
@@ -32,10 +39,11 @@ class ProverGlueTest(unittest.TestCase):
     def test_define_gives_the_text_with_the_params(self):
         tests = {
             "an atom": ({"atom": atom(["", " > ", ""], [1, 0], [False, False])}, ["p1", "p2"], "p2 > p1"),
-            "a function": ({"function": "next"}, ["p1"], "p1 + 1"),
-            "a type": ({"type": "Nat"}, ["p1"], "p1 \\<ge> 0"),
-            "a function of no definition": ({"function": "prev"}, ["p1"], None),
-            "no target": ({"type": "Nat"}, ["v"], "v \\<ge> 0"),
+            "a function, by its call": ({"function": "next"}, ["p1"], "next p1"),
+            "a function of two arguments": ({"function": "pair"}, ["p1", "p2"], "pair p1 p2"),
+            "a function of none": ({"function": "origin"}, [], "origin"),
+            "a type, left declared": ({"type": "Nat"}, ["p1"], None),
+            "no target": ({"function": "next"}, ["v"], "next v"),
         }
         self.handle({"op": "hello", "protocol": 3})
         for name, (entity, params, want) in tests.items():
@@ -62,20 +70,71 @@ class ProverGlueTest(unittest.TestCase):
         self.assertIn("error", answer)
         self.assertIn("lean", answer["error"])
 
-    def test_without_a_definitions_module_only_atoms_are_defined(self):
+    def test_prelude_is_the_defs_verbatim(self):
+        # Setup
+        self.handle({"op": "hello", "protocol": 3})
+
+        # Execute
+        answer = self.handle({"op": "prelude"})
+
+        # Assert
+        self.assertEqual({"text": DEFS}, answer)
+
+    def test_without_defs_prelude_is_the_empty_text(self):
         # Setup
         handle = evaluator(["lean"])
         handle({"op": "hello", "protocol": 3})
 
         # Execute
-        answer = handle({"op": "define", "type": "Nat", "name": "c", "params": ["p1"]})
+        answer = handle({"op": "prelude"})
 
         # Assert
-        self.assertEqual({"definition": None}, answer)
+        self.assertEqual({"text": ""}, answer)
 
     def test_a_prover_it_does_not_know_is_refused(self):
-        with self.assertRaises(SystemExit):
+        # Setup: no glue is started.
+
+        # Execute, Assert
+        with self.assertRaises(ValueError):
             evaluator(["coq"])
+
+
+class CommandTest(unittest.TestCase):
+    """Run as csdfglue-isabelle or csdfglue-lean."""
+
+    def test_an_argument_it_cannot_run_with_exits_with_its_status_before_hello(self):
+        tests = {
+            "DEFS it cannot read": (["isabelle", "/no/such/defs.thy"], 2, ["csdfglue-isabelle", "/no/such/defs.thy"]),
+            "more than one DEFS": (["lean", "a.lean", "b.lean"], 1, ["usage:"]),
+            "an unknown prover": (["coq"], 1, ["usage:"]),
+            "no prover": ([], 1, ["usage:"]),
+        }
+        for name, (argv, want_status, want_said) in tests.items():
+            with self.subTest(name):
+                # Setup
+                stdout, stderr = io.StringIO(), io.StringIO()
+
+                # Execute
+                status = command(argv, io.StringIO('{"op": "hello", "protocol": 3}\n'), stdout, stderr)
+
+                # Assert
+                self.assertEqual(want_status, status)
+                self.assertEqual("", stdout.getvalue())
+                for said in want_said:
+                    self.assertIn(said, stderr.getvalue())
+
+    def test_its_hello_says_its_prover(self):
+        for prover in ("isabelle", "lean"):
+            with self.subTest(prover):
+                # Setup
+                stdout = io.StringIO()
+
+                # Execute
+                status = command([prover], io.StringIO('{"op": "hello", "protocol": 3}\n'), stdout, io.StringIO())
+
+                # Assert
+                self.assertEqual(0, status)
+                self.assertEqual(prover, json.loads(stdout.getvalue())["language"])
 
 
 class ProverRenderingTest(unittest.TestCase):
@@ -109,6 +168,8 @@ class ProverRenderingTest(unittest.TestCase):
         }
         for (prover, name), (form, primed, want) in tests.items():
             with self.subTest(f"{prover}: {name}"):
+                # Setup: the glue is started by handler.
+
                 # Execute
                 answer = self.handler(prover)({"op": "render", "form": form, "role": "post", "primed": primed})
 
@@ -116,6 +177,8 @@ class ProverRenderingTest(unittest.TestCase):
                 self.assertEqual({"atom": want}, answer)
 
     def test_lift_reads_an_application_spaced_otherwise(self):
+        # Setup: the glue is started by handler.
+
         # Execute
         answer = self.handler("isabelle")({"op": "lift", "role": "post",
                                            "atom": atom(["csdf_at  ", "   [ ''Busy'' ,''Done'' ]"], [0], [False])})
@@ -130,6 +193,8 @@ class ProverRenderingTest(unittest.TestCase):
         }
         for name, a in tests.items():
             with self.subTest(name):
+                # Setup: the glue is started by handler.
+
                 # Execute
                 answer = self.handler("isabelle")({"op": "lift", "role": "guard", "atom": a})
 
@@ -144,6 +209,8 @@ class ProverRenderingTest(unittest.TestCase):
         }
         for name, a in tests.items():
             with self.subTest(name):
+                # Setup: the glue is started by handler.
+
                 # Execute
                 answer = self.handler("isabelle")({"op": "lift", "role": "guard", "atom": a})
 

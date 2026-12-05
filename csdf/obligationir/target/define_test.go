@@ -38,14 +38,14 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 	}
 	testCases := map[string]testCase{
 		"isabelle": {Target: target.NameIsabelle, Said: []string{
-			"\n\n(* $_0 > 0 *)\ndefinition atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n",
-			"(* TODO(csdf): not formalised; this predicate is uninterpreted. *)\n(* next *)\nconsts fn_next :: \"val \\<Rightarrow> val\"\n",
-			"consts type_Nat :: \"val \\<Rightarrow> bool\"\n",
+			"\n\n(* $_0 > 0 *)\ndefinition csdf_atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"csdf_atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n",
+			"(* TODO(csdf): not formalised; this predicate is uninterpreted. *)\n(* next *)\nconsts csdf_fn_next :: \"val \\<Rightarrow> val\"\n",
+			"consts csdf_type_Nat :: \"val \\<Rightarrow> bool\"\n",
 		}},
 		"lean": {Target: target.NameLean, Said: []string{
-			"\n\n-- $_0 > 0\ndef atom__u24u__0_u20u_u3eu_u20u0 (p1 : Val) : Prop := p1 > 0\n",
-			"-- TODO(csdf): not formalised; this predicate is uninterpreted.\n-- next\nopaque fn_next : Val → Val\n",
-			"opaque type_Nat : Val → Prop\n",
+			"\n\n-- $_0 > 0\ndef csdf_atom__u24u__0_u20u_u3eu_u20u0 (p1 : Val) : Prop := p1 > 0\n",
+			"-- TODO(csdf): not formalised; this predicate is uninterpreted.\n-- next\nopaque csdf_fn_next : Val → Val\n",
+			"opaque csdf_type_Nat : Val → Prop\n",
 		}},
 	}
 	compilers := map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
@@ -64,16 +64,16 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 				var sb strings.Builder
 
 				// Execute
-				err := compile(&sb, tc.Target, target.AskEach(s.define))
+				err := compile(&sb, tc.Target, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
 
 				// Assert
 				if err != nil {
 					t.Fatal(err)
 				}
 				want := []glue.DefineRequest{
-					{Target: string(tc.Target), Atom: &clause.AtomWire{Text: []string{"", " > 0"}, Holes: []int{0}, Primed: []bool{false}}, Name: "atom__u24u__0_u20u_u3eu_u20u0", Params: []string{"p1"}},
-					{Target: string(tc.Target), Function: "next", Name: "fn_next", Params: []string{"p1"}},
-					{Target: string(tc.Target), Type: "Nat", Name: "type_Nat", Params: []string{"p1"}},
+					{Target: string(tc.Target), Atom: &clause.AtomWire{Text: []string{"", " > 0"}, Holes: []int{0}, Primed: []bool{false}}, Name: "csdf_atom__u24u__0_u20u_u3eu_u20u0", Params: []string{"p1"}},
+					{Target: string(tc.Target), Function: "next", Name: "csdf_fn_next", Params: []string{"p1"}},
+					{Target: string(tc.Target), Type: "Nat", Name: "csdf_type_Nat", Params: []string{"p1"}},
 				}
 				if diff := cmp.Diff(want, s.requests); diff != "" {
 					t.Errorf("requests mismatch (-want +got):\n%s", diff)
@@ -94,7 +94,7 @@ func TestCompileFailsWhenTheDefinerFails(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameLean, target.AskEach(failing))
+	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameLean, target.Ask{Define: failing, AskPrelude: target.NoPrelude})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), errFailed.Error()) {
@@ -113,7 +113,7 @@ func TestCompileRefusesToDefineAnAtomReadBeforeAndAfterTheStep(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.AskEach(s.define))
+	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another") {
@@ -136,7 +136,7 @@ func TestCompileKeepsAnAtomReadBeforeAndAfterTheStepWithNoDefinitions(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(sb.String(), "consts atom__u24u__0_u20u_u3eu_u20u0 :: ") {
+	if !strings.Contains(sb.String(), "consts csdf_atom__u24u__0_u20u_u3eu_u20u0 :: ") {
 		t.Errorf("want the atom declared, got\n%s", sb.String())
 	}
 }
@@ -147,7 +147,7 @@ func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIRJSON, target.AskEach(s.define))
+	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIRJSON, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
 
 	// Assert
 	if err != nil {
@@ -159,3 +159,85 @@ func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
 }
 
 var errFailed = errors.New("the definer failed")
+
+// TestCompilePutsThePreludeAfterTheValueTypeBeforeTheFirstDeclaration holds
+// the prelude a proof glue gives to its place: after the header and the
+// value type, before the first declaration of the skeleton
+// (docs/GLUE_COMMANDS.md, Proof definitions).
+func TestCompilePutsThePreludeAfterTheValueTypeBeforeTheFirstDeclaration(t *testing.T) {
+	type testCase struct {
+		Target       target.Name
+		ValueTypeEnd string
+	}
+	testCases := map[string]testCase{
+		"isabelle": {Target: target.NameIsabelle, ValueTypeEnd: `| ValMap "(val \<times> val) list"`},
+		"lean":     {Target: target.NameLean, ValueTypeEnd: "| ValMap (kvs : List (Val × Val))"},
+	}
+	compilers := map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
+		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
+			return target.CompileDiagram(w, read(t, defineSrc), n, define)
+		},
+		"refinement": func(w *strings.Builder, n target.Name, define target.Definer) error {
+			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, read(t, defineSrc), read(t, defineSrc), n, define)
+		},
+	}
+	const prelude = "PRELUDE-TEXT\n"
+	for name, tc := range testCases {
+		for obligation, compile := range compilers {
+			t.Run(name+" "+obligation, func(t *testing.T) {
+				// Setup
+				var s spy
+				var sb strings.Builder
+				ask := target.Ask{Define: s.define, AskPrelude: func() (string, error) { return prelude, nil }}
+
+				// Execute
+				err := compile(&sb, tc.Target, ask)
+
+				// Assert
+				if err != nil {
+					t.Fatal(err)
+				}
+				out := sb.String()
+				at, valueType, first := strings.Index(out, prelude), strings.Index(out, tc.ValueTypeEnd), strings.Index(out, "csdf_")
+				if at < 0 || valueType < 0 || at < valueType || first < at {
+					t.Errorf("want the prelude after the value type and before the first csdf_ name, got\n%s", out)
+				}
+			})
+		}
+	}
+}
+
+func TestCompileFailsWhenThePreludeFails(t *testing.T) {
+	// Setup
+	var s spy
+	var sb strings.Builder
+	ask := target.Ask{Define: s.define, AskPrelude: func() (string, error) { return "", errFailed }}
+
+	// Execute
+	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIsabelle, ask)
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), errFailed.Error()) {
+		t.Errorf("want the prelude's error, got %v", err)
+	}
+	if sb.Len() != 0 {
+		t.Errorf("want nothing written, got %q", sb.String())
+	}
+}
+
+func TestCompileRefusesAnAskWithNoPrelude(t *testing.T) {
+	// Setup
+	var s spy
+	var sb strings.Builder
+
+	// Execute
+	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIsabelle, target.Ask{Define: s.define})
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "prelude") {
+		t.Errorf("want the missing prelude refused, got %v", err)
+	}
+	if sb.Len() != 0 {
+		t.Errorf("want nothing written, got %q", sb.String())
+	}
+}

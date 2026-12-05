@@ -78,14 +78,13 @@ func binders(vars []string) string {
 // by; the builtins are defined, what they mean proved as lemmas, and the
 // theorem is stated under the diagram's assumptions alone.
 func WriteLivelockFree(w io.Writer, ir obligationir.LivelockFree) error {
-	return WriteLivelockFreeDefined(w, ir, obligationir.Definitions{})
+	return WriteLivelockFreeDefined(w, ir, obligationir.Supplied{})
 }
 
 // WriteLivelockFreeDefined writes the livelock-freedom obligation of ir as
-// WriteLivelockFree does, with the definitions defs in place of the
-// declarations of the constants they define.
-func WriteLivelockFreeDefined(w io.Writer, ir obligationir.LivelockFree, defs obligationir.Definitions) error {
-	text, err := livelockFree(ir, defs)
+// WriteLivelockFree does, with what s supplies.
+func WriteLivelockFreeDefined(w io.Writer, ir obligationir.LivelockFree, s obligationir.Supplied) error {
+	text, err := livelockFree(ir, s)
 	if err != nil {
 		return fmt.Errorf("isabelle.WriteLivelockFree: %w", err)
 	}
@@ -96,7 +95,7 @@ func WriteLivelockFreeDefined(w io.Writer, ir obligationir.LivelockFree, defs ob
 // livelockFree is the theory WriteLivelockFree writes, made
 // whole before any of it is written, so that an IR refused halfway writes
 // nothing.
-func livelockFree(ir obligationir.LivelockFree, defs obligationir.Definitions) (string, error) {
+func livelockFree(ir obligationir.LivelockFree, s obligationir.Supplied) (string, error) {
 	if err := ir.Validate(); err != nil {
 		return "", err
 	}
@@ -107,13 +106,13 @@ func livelockFree(ir obligationir.LivelockFree, defs obligationir.Definitions) (
 		return w.String(), nil
 	}
 	side := obligationir.SideSingle
-	io.WriteString(&w, ValPrelude+"\n\n")
+	io.WriteString(&w, ValPrelude+"\n\n"+s.PreludeBlock())
 	ds, err := ir.Declarations(PredicateTODO)
 	if err != nil {
 		return "", err
 	}
 	writeStates(&w, side, ir.States)
-	writeSymbols(&w, ds, defs)
+	writeSymbols(&w, ds, s.Definitions)
 	builtins := obligationir.BuiltinsOf(ds)
 	if err := WriteBuiltins(&w, builtins); err != nil {
 		return "", err
