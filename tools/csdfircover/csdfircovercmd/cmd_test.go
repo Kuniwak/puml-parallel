@@ -28,6 +28,30 @@ func TestCommand(t *testing.T) {
 {"criterion":"refusal","item":"B refuses p"}
 `,
 		},
+		"universe with a glue lists each leaf of each guard conjunct true and false": {
+			args: []string{"universe", "-evaluator-module", "csdfbmc.python_glue ../../../examples/bmc/printer_formal_defs.py", "../../../examples/bmc/printer_formal.json"},
+			wantStdout: `{"criterion":"edge","item":"idle --> printing : 印刷?枚数 (L14)"}
+{"criterion":"edge","item":"printing --> idle : 排紙 (L15)"}
+{"criterion":"edge","item":"idle --> idle : 補充?補充数 (L16)"}
+{"criterion":"start-end","item":"[*] --> idle (L12)"}
+{"criterion":"refusal","item":"idle refuses 排紙"}
+{"criterion":"refusal","item":"printing refuses 印刷?枚数"}
+{"criterion":"refusal","item":"printing refuses 補充?補充数"}
+{"criterion":"guard","item":"idle --> printing : 印刷?枚数 (L14) / conjunct 0 / leaf : true"}
+{"criterion":"guard","item":"idle --> printing : 印刷?枚数 (L14) / conjunct 0 / leaf : false"}
+{"criterion":"guard","item":"idle --> printing : 印刷?枚数 (L14) / conjunct 1 / leaf : true"}
+{"criterion":"guard","item":"idle --> printing : 印刷?枚数 (L14) / conjunct 1 / leaf : false"}
+{"criterion":"guard","item":"printing --> idle : 排紙 (L15) / conjunct 0 / leaf : true"}
+{"criterion":"guard","item":"printing --> idle : 排紙 (L15) / conjunct 0 / leaf : false"}
+{"criterion":"guard","item":"idle --> idle : 補充?補充数 (L16) / conjunct 0 / leaf : true"}
+{"criterion":"guard","item":"idle --> idle : 補充?補充数 (L16) / conjunct 0 / leaf : false"}
+`,
+		},
+		"universe refuses a glue that does not answer boundaries": {
+			args:       []string{"universe", "-evaluator-module", "csdfbmc.nl_glue en", "../../../examples/bmc/printer_formal.json"},
+			wantExit:   2,
+			wantStderr: "Error: the en glue does not answer boundaries, which the guard criterion needs\n",
+		},
 		"traces lists the edges every run of each trace takes, and warns of the rest": {
 			args: []string{"traces", "testdata/forked.json", "testdata/p.tsv", "testdata/pp.tsv", "testdata/q.tsv"},
 			wantStdout: `{"candidate":"testdata/p.tsv","criterion":"start-end","item":"[*] --> A (L5)"}

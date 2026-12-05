@@ -1146,9 +1146,18 @@ cover are warned of on stderr, and so is a trace with no run; neither changes
 the exit status, 0. `traces` takes `-match` and `-traces` as `csdftracechk`
 does.
 
+Given a glue answering `boundaries` (`-evaluator` or `-evaluator-module`,
+see [Boundaries](docs/GLUE_COMMANDS.md#boundaries)), `universe` also lists
+`guard`: each leaf of the truth structure of each conjunct of each guard,
+true and false, as `edge / conjunct <i> / <path> : true|false`, `path` the
+steps `or.<i>`, `and.<i>` and `not` to the leaf (`leaf` for a conjunct of
+one condition). A leaf is covered true (false) when it is true (false) and
+determines the guard (masking MC/DC). A glue without `boundaries` is
+refused with exit status 2. `traces` does not judge these items yet.
+
 ```console
 $ csdfpromote -evaluator-go -format json d.puml > d.json
-$ csdfircover universe d.json > u.jsonl
+$ csdfircover universe -evaluator-module "csdfbmc.python_glue defs.py" d.json > u.jsonl
 $ csdfircover traces d.json t/*.tsv | csdfcoverselect -universe u.jsonl -weights w.json
 ```
 
