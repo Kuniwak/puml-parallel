@@ -652,6 +652,8 @@ class BoundariesTest(unittest.TestCase):
             "in a set": ("$0 in {'a', 'b'}", 1, {"or": [a_leaf, b_leaf]}),
             "in, with a negative literal": ("$0 in (-1, 2)", 1, {"or": [leaf(([-1], [0])), leaf(([2], [3]))]}),
             "not in": ("$0 not in ('a', 'b')", 1, {"not": {"or": [a_leaf, b_leaf]}}),
+            "a string compared with the argument rebound in a comprehension, not the argument's": (
+                "$0 == 'a' or any($0 == 'b' for $0 in XS)", 1, {"or": [leaf(), leaf()]}),
             "a name of DEFS": ("$0 <= LIMIT", 1, leaf()),
             "a call of a function": ("f($0) == 1", 1, leaf()),
             "a quantifier": ("all(v > 0 for v in $0)", 1, leaf()),

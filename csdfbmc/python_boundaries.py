@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import ast
 
+from csdfbmc.formal import free_names
+
 
 def tree(node: ast.expr, names: list[str]) -> dict:
     """The TREE of the guard's expression node, whose arguments are read as
@@ -108,7 +110,11 @@ def _is_literal(node: ast.expr) -> bool:
 
 def _strings(node: ast.expr, name: str) -> list[str]:
     """The strings node compares name with by == or !=, in the order it
-    writes them."""
+    writes them; none when node rebinds name, in a comprehension or a
+    lambda, where a string compared with name may be compared with another
+    value."""
+    if name not in free_names(node) and any(_is_name(n, name) for n in ast.walk(node)):
+        return []
     found = []
     for n in ast.walk(node):
         compared = _comparison(n, name)
