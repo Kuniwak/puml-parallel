@@ -12,6 +12,7 @@ import (
 func TestCommand(t *testing.T) {
 	cases := map[string]struct {
 		args       []string
+		stdin      string
 		wantExit   int
 		wantStdout string
 		wantStderr string
@@ -46,6 +47,23 @@ warning: testdata/q.tsv: no run of the diagram performs the trace
 {"candidate":"testdata/insert.tsv","criterion":"start-end","item":"[*] --> a (L4)"}
 `,
 		},
+		"-traces lists traces in addition to the arguments": {
+			args: []string{"traces", "-traces", "testdata/traces.tsv", "testdata/forked.json"},
+			wantStdout: `{"candidate":"testdata/pp.tsv","criterion":"edge","item":"A --> C : p (L7)"}
+{"candidate":"testdata/pp.tsv","criterion":"edge","item":"C --> A : tau (L8)"}
+{"candidate":"testdata/pp.tsv","criterion":"start-end","item":"[*] --> A (L5)"}
+`,
+			wantStderr: "warning: testdata/pp.tsv: some runs of the trace cover edge \"A --> B : p (L6)\", not every one\n",
+		},
+		"-traces from standard input": {
+			args:  []string{"traces", "-traces", "-", "testdata/forked.json"},
+			stdin: "path\ntestdata/pp.tsv\n",
+			wantStdout: `{"candidate":"testdata/pp.tsv","criterion":"edge","item":"A --> C : p (L7)"}
+{"candidate":"testdata/pp.tsv","criterion":"edge","item":"C --> A : tau (L8)"}
+{"candidate":"testdata/pp.tsv","criterion":"start-end","item":"[*] --> A (L5)"}
+`,
+			wantStderr: "warning: testdata/pp.tsv: some runs of the trace cover edge \"A --> B : p (L6)\", not every one\n",
+		},
 		"an unknown -match is refused": {
 			args:       []string{"traces", "-match", "foo", "testdata/forked.json", "testdata/p.tsv"},
 			wantExit:   1,
@@ -54,7 +72,7 @@ warning: testdata/q.tsv: no run of the diagram performs the trace
 		"traces wants a trace": {
 			args:       []string{"traces", "testdata/forked.json"},
 			wantExit:   1,
-			wantStderr: "Error: csdfircovercmd.parseTraces: want a diagram and at least one trace TSV\n",
+			wantStderr: "Error: want at least one trace TSV\n",
 		},
 		"a diagram that is not JSON is refused": {
 			args:       []string{"universe", "testdata/bad.json"},
@@ -75,6 +93,7 @@ warning: testdata/q.tsv: no run of the diagram performs the trace
 			// Setup
 			cmdFunc := tools.NewSubcommandFunc("csdfircover", Description, Subcommands())
 			spy := cli.SpyProcInout()
+			spy.Stdin = cli.StubStdin(strings.NewReader(c.stdin))
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New())

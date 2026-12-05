@@ -1098,7 +1098,9 @@ event a stable state has no edge for, as `state refuses label`; these items
 are listed but not yet judged, so `traces` prints none of them.
 Every guard is taken as true, and an item counts for a trace only when every
 run of the diagram performing it covers the item; the items only some runs
-cover are warned of on stderr.
+cover are warned of on stderr, and so is a trace with no run; neither changes
+the exit status, 0. `traces` takes `-match` and `-traces` as `csdftracechk`
+does.
 
 ```console
 $ csdfpromote -evaluator-go -format json d.puml > d.json
