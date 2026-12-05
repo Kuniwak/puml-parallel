@@ -161,6 +161,16 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(csdfbmc.GlueEn), gluecmd.NewMainFunc(csdfbmc.GlueEn)),
 		},
 		{
+			Name:    "csdfglue-isabelle",
+			Summary: "Runs the proof glue of Isabelle, answering prelude with its DEFS and define with the atoms' texts and the functions' calls (Python, carried by the binary).",
+			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(csdfbmc.GlueIsabelle), gluecmd.NewMainFunc(csdfbmc.GlueIsabelle)),
+		},
+		{
+			Name:    "csdfglue-lean",
+			Summary: "Runs the proof glue of Lean, answering prelude with its DEFS and define with the atoms' texts and the functions' calls (Python, carried by the binary).",
+			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(csdfbmc.GlueLean), gluecmd.NewMainFunc(csdfbmc.GlueLean)),
+		},
+		{
 			Name:    "csdfrepl",
 			Summary: "Interactively explores a Composable State Diagram.",
 			Run:     tools.NewCommandFunc(replcmd.NewParseOptionsFunc(), replcmd.NewMainFunc()),
