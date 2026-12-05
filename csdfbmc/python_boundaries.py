@@ -38,7 +38,7 @@ class _Membership(ast.NodeTransformer):
         self.generic_visit(node)
         op, right = node.ops[0], node.comparators[0]
         if not (len(node.ops) == 1 and isinstance(op, (ast.In, ast.NotIn)) and isinstance(right, (ast.Tuple, ast.Set))
-                and all(isinstance(e, ast.Constant) for e in right.elts)):
+                and all(_is_literal(e) for e in right.elts)):
             return node
         either = ast.BoolOp(op=ast.Or(), values=[ast.Compare(left=node.left, ops=[ast.Eq()], comparators=[e]) for e in right.elts])
         return either if isinstance(op, ast.In) else ast.UnaryOp(op=ast.Not(), operand=either)
@@ -93,11 +93,17 @@ def _comparison(node: ast.expr, name: str) -> tuple[ast.cmpop, object] | None:
     if not (isinstance(node, ast.Compare) and len(node.ops) == 1):
         return None
     op, left, right = node.ops[0], node.left, node.comparators[0]
-    if _is_name(right, name) and isinstance(left, ast.Constant):
+    if _is_name(right, name) and _is_literal(left):
         left, right, op = right, left, _FLIPPED.get(type(op), type(op))()
-    if not (_is_name(left, name) and isinstance(right, ast.Constant)):
+    if not (_is_name(left, name) and _is_literal(right)):
         return None
-    return op, right.value
+    return op, ast.literal_eval(right)
+
+
+def _is_literal(node: ast.expr) -> bool:
+    """Whether node is a literal: a constant, or the negation of an integer."""
+    return isinstance(node, ast.Constant) or (isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub)
+                                              and isinstance(node.operand, ast.Constant) and _is_int(node.operand.value))
 
 
 def _strings(node: ast.expr, name: str) -> list[str]:
