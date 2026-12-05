@@ -4,11 +4,16 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { pageOf, open, closeAll, waitFor } = require("./harness.js");
+const fs = require("node:fs");
+const path = require("node:path");
+const { pageOf, open, closeAll, waitFor, lineOf, drawn, ROOT } = require("./harness.js");
+
+const VENDING = "examples/valid/vending_machine.puml";
+const USER = "examples/promote/local/USER.puml";
 
 test.afterEach(closeAll);
 
-async function opened(file = "examples/valid/vending_machine.puml", svg = "vending_machine.svg") {
+async function opened(file = VENDING, svg = drawn(file)) {
   const w = open(pageOf(file, svg));
   await waitFor(() => w.csdfrepl, "the animator", { window: w });
   await w.csdfrepl.ready;
@@ -34,35 +39,39 @@ test("the source shows every line of the diagram, numbered", async () => {
   const { repl, doc } = await opened();
   repl.setView("source");
   assert.equal(doc.querySelector('[data-part=diagram]').hidden, true);
-  const lines = doc.querySelectorAll('[data-part=source] .source-line');
-  assert.equal(lines[2].querySelector(".line-number").textContent, "3");
-  assert.equal(lines[2].querySelector(".line-text").textContent, 'state "vmIdle" as vmIdle');
+  const lines = [...doc.querySelectorAll('[data-part=source] .source-line')];
+  const want = fs.readFileSync(path.join(ROOT, VENDING), "utf8").replace(/\n$/, "").split("\n");
+  assert.deepEqual(lines.map((l) => l.querySelector(".line-number").textContent), want.map((_, i) => String(i + 1)));
+  assert.deepEqual(lines.map((l) => l.querySelector(".line-text").textContent), want);
 });
 
 test("the source marks the lines of the current state and of what can happen next", async () => {
   const { repl, doc } = await opened();
   await repl.enter([["cola"]]);
   repl.setView("source");
-  assert.deepEqual(linesMarked(doc, "csdf-current"), [3, 4]);
-  assert.deepEqual(linesMarked(doc, "csdf-choosable"), [17, 18]);
+  assert.deepEqual(linesMarked(doc, "csdf-current"), [lineOf(VENDING, 'state "vmIdle"'), lineOf(VENDING, "vmIdle :")]);
+  assert.deepEqual(linesMarked(doc, "csdf-choosable"), [lineOf(VENDING, "vmIdle --> vmIdle"), lineOf(VENDING, "vmIdle --> vmCoinsInserted")]);
 });
 
 test("the source marks the lines of what is emphasized", async () => {
   const { repl, doc } = await opened();
   repl.setView("source");
   repl.emphasize({ states: ["vmDropping"], edges: [{ src: "vmDropping", event: "drop" }] });
-  assert.deepEqual(linesMarked(doc, "csdf-emphasis"), [11, 12, 13, 22]);
+  assert.deepEqual(linesMarked(doc, "csdf-emphasis"), [
+    lineOf(VENDING, 'state "vmDropping"'), lineOf(VENDING, "vmDropping : availableProducts"),
+    lineOf(VENDING, "vmDropping : dispensing"), lineOf(VENDING, "vmDropping --> vmIdle"),
+  ]);
 });
 
 test("the source of a promotion marks the local states holding instances in the file of their family", async () => {
-  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg");
+  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", drawn("examples/promote/OPENCLOSE.puml"));
   await repl.enter([{}]);
   repl.setView("source");
   assert.equal(doc.querySelectorAll('[data-part=source] .source-file h3')[1].textContent, "local/USER.puml");
   await repl.choose({ event: "JOIN" });
   await repl.enter([{ u1: { at: "usrClosed", fields: {} } }]);
-  assert.deepEqual(linesMarked(doc, "csdf-occupied", 1), [11]);
-  assert.deepEqual(linesMarked(doc, "csdf-choosable", 1), [16, 17]);
+  assert.deepEqual(linesMarked(doc, "csdf-occupied", 1), [lineOf(USER, 'state "閉"')]);
+  assert.deepEqual(linesMarked(doc, "csdf-choosable", 1), [lineOf(USER, "usrNone --> usrClosed"), lineOf(USER, "usrClosed --> usrOpened")]);
 });
 
 test("the table has a row a state, marking the current one and the events it refuses", async () => {
@@ -84,7 +93,7 @@ test("clicking a view's button shows it", async () => {
 });
 
 test("a diagram with no table says why", async () => {
-  const { repl, doc } = await opened("examples/csdflivelockfree/countdown.puml", "choice.svg");
+  const { repl, doc } = await opened("examples/csdflivelockfree/countdown.puml", drawn("examples/csdflivelockfree/countdown.puml"));
   repl.setView("table");
   assert.match(doc.querySelector('[data-part=table]').textContent, /No table of this diagram:.*tau/);
 });

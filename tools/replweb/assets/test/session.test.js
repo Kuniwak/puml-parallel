@@ -5,7 +5,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createSession, nextToAsk, admitsKey } = require("../session.js");
 const { engine, diagramConfig } = require("./engine.js");
-const { waitFor } = require("./harness.js");
+const { waitFor, lineOf } = require("./harness.js");
+
+const VENDING = "examples/valid/vending_machine.puml";
 
 // opened is a session of the vending machine, its hooks counting what
 // they are told.
@@ -18,7 +20,7 @@ async function opened() {
     moving: () => told.moving++,
     admitted: () => told.admitted++,
   });
-  const created = await session.open(await engine(), diagramConfig("examples/valid/vending_machine.puml"));
+  const created = await session.open(await engine(), diagramConfig(VENDING));
   assert.ok(created.ok, created.error);
   await session.refresh();
   return { session, told };
@@ -60,7 +62,7 @@ test("the path to the current entry is the file csdfrepl -replay walks", async (
   assert.deepEqual(JSON.parse(session.pathReport()), {
     paths: [{
       trace: ["insert?coin"],
-      replay: { initial: [["cola"]], steps: [{ event: "insert?coin", src: "vmIdle", dst: "vmCoinsInserted", line: 18, values: [["cola"], ["c1"]] }] },
+      replay: { initial: [["cola"]], steps: [{ event: "insert?coin", src: "vmIdle", dst: "vmCoinsInserted", line: lineOf(VENDING, "vmIdle --> vmCoinsInserted"), values: [["cola"], ["c1"]] }] },
     }],
   });
 });
@@ -91,7 +93,7 @@ test("a session of a diagram whose page suggests values names the checker it sug
   const transport = { send: async (req) => { sent.push(req); return { ok: false, error: "no engine" }; } };
   const session = createSession({ describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} });
   const checker = { checks: "c.py", evaluator_module: "csdfbmc.python_glue c.py" };
-  await session.open(transport, { ...diagramConfig("examples/valid/vending_machine.puml"), python: { checker } });
+  await session.open(transport, { ...diagramConfig(VENDING), python: { checker } });
   assert.deepEqual(sent[0].checker, checker);
 });
 
@@ -99,7 +101,7 @@ test("a session of a diagram whose page suggests nothing names no checker", asyn
   const sent = [];
   const transport = { send: async (req) => { sent.push(req); return { ok: false, error: "no engine" }; } };
   const session = createSession({ describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} });
-  await session.open(transport, diagramConfig("examples/valid/vending_machine.puml"));
+  await session.open(transport, diagramConfig(VENDING));
   assert.equal(sent[0].checker, undefined);
 });
 
@@ -115,7 +117,7 @@ test("the checker is asked first of the transitions the user is shown, then of t
     },
   };
   const session = createSession({ describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} });
-  assert.ok((await session.open(transport, diagramConfig("examples/valid/vending_machine.puml"))).ok);
+  assert.ok((await session.open(transport, diagramConfig(VENDING))).ok);
   session.state.suggesting = true;
   await session.refresh();
   await session.enterValues(['["cola"]']);

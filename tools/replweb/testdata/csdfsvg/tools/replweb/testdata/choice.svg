@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="263.98" height="346.4" viewBox="0 0 263.98 346.4" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
+<g class="entity" id="ent0001" data-qualified-name="ready" data-source-line="3">
+<rect x="93.81" y="66" width="60.46" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="103.81" y="86" font-size="14" textLength="40.46" lengthAdjust="spacing" xml:space="preserve"><tspan>Ready</tspan></text>
+</g>
+<g class="entity" id="ent0002" data-qualified-name="paid" data-source-line="4">
+<rect x="99.04" y="185.1" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="110.03" y="205.1" font-size="14" textLength="28.01" lengthAdjust="spacing" xml:space="preserve"><tspan>Paid</tspan></text>
+</g>
+<g class="entity" id="ent0003" data-qualified-name="tea" data-source-line="5">
+<rect x="62.23" y="304.2" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="75.17" y="324.2" font-size="14" textLength="24.12" lengthAdjust="spacing" xml:space="preserve"><tspan>Tea</tspan></text>
+</g>
+<g class="entity" id="ent0004" data-qualified-name="coffee" data-source-line="6">
+<rect x="130.23" y="304.2" width="61.24" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="140.23" y="324.2" font-size="14" textLength="41.24" lengthAdjust="spacing" xml:space="preserve"><tspan>Coffee</tspan></text>
+</g>
+<g class="start_entity" id="ent0005" data-qualified-name=".start.">
+<ellipse cx="124.04" cy="21" rx="9" ry="9" fill="#181818"/>
+</g>
+<g class="link" id="lnk0001" data-entity-1="ent0005" data-entity-2="ent0001" data-source-line="7">
+<path d="M124.04 30L124.04 57" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="124.04,66 120.54,57 127.54,57" fill="#181818" stroke="#181818" stroke-width="1"/>
+</g>
+<g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0002" data-source-line="8">
+<path d="M124.04 96.2L124.04 132.2L124.04 149.1L124.04 176.1" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="124.04,185.1 120.54,176.1 127.54,176.1" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="129.04" y="145.2" font-size="13" textLength="23.84" lengthAdjust="spacing" xml:space="preserve"><tspan>coin</tspan></text>
+</g>
+<g class="link" id="lnk0003" data-entity-1="ent0002" data-entity-2="ent0003" data-source-line="9">
+<path d="M115.04 215.3L115.04 251.3L115.04 268.2C115.04 286.2 104.23 286.2 104.23 295.2" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="104.23,304.2 100.73,295.2 107.73,295.2" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="91.97" y="264.3" font-size="13" textLength="18.07" lengthAdjust="spacing" xml:space="preserve"><tspan>tau</tspan></text>
+</g>
+<g class="link" id="lnk0004" data-entity-1="ent0002" data-entity-2="ent0004" data-source-line="10">
+<path d="M133.04 215.3L133.04 251.3L133.04 268.2C133.04 286.2 138.23 286.2 138.23 295.2" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="138.23,304.2 134.73,295.2 141.73,295.2" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="138.04" y="264.3" font-size="13" textLength="18.07" lengthAdjust="spacing" xml:space="preserve"><tspan>tau</tspan></text>
+</g>
+<g class="link" id="lnk0005" data-entity-1="ent0003" data-entity-2="ent0001" data-source-line="11">
+<path d="M70.23 304.2C70.23 286.2 63.97 286.2 63.97 268.2L63.97 251.3L63.97 215.3L63.97 185.1L63.97 149.1L63.97 132.2C63.97 114.2 101.81 114.2 101.81 105.2" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="101.81,96.2 105.31,105.2 98.31,105.2" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="12" y="204.75" font-size="13" textLength="46.97" lengthAdjust="spacing" xml:space="preserve"><tspan>takeTea</tspan></text>
+</g>
+<g class="link" id="lnk0006" data-entity-1="ent0004" data-entity-2="ent0001" data-source-line="12">
+<path d="M183.47 304.2C183.47 286.2 184.11 286.2 184.11 268.2L184.11 251.3L184.11 215.3L184.11 185.1L184.11 149.1L184.11 132.2C184.11 114.2 146.27 114.2 146.27 105.2" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="146.27,96.2 149.77,105.2 142.77,105.2" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="189.11" y="204.75" font-size="13" textLength="62.87" lengthAdjust="spacing" xml:space="preserve"><tspan>takeCoffee</tspan></text>
+</g>
+</svg>

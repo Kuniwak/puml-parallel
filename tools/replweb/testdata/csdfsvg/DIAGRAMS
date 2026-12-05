@@ -1,0 +1,8 @@
+csdf/bmc/explore/testdata/vending_machine_formal.puml
+examples/csdflivelockfree/countdown.puml
+examples/promote/OPENCLOSE.puml
+examples/promote/RECEIPTS.puml
+examples/valid/vending_machine.puml
+tools/replweb/testdata/choice.puml
+tools/replweb/testdata/exists.puml
+tools/replweb/testdata/many.puml

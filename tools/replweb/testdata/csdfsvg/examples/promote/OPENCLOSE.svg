@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="284.67" height="558.7" viewBox="0 0 284.67 558.7" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
+<g class="cluster" id="ent0001" data-qualified-name="running" data-source-line="6">
+<rect x="12" y="66" width="260.67" height="480.7" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
+<text x="121.34" y="86" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>稼働中</tspan></text>
+<line x1="12" y1="96.2" x2="272.67" y2="96.2" fill="none" stroke="#181818" stroke-width="0.5"/>
+<text x="22" y="114.2" font-size="12" textLength="29.34" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">users</tspan></text>
+<text x="51.34" y="114.2" font-size="12" textLength="86.95" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : UserId ⇸ User</tspan></text>
+</g>
+<g class="cluster" id="ent0002" data-qualified-name="running.runningUsers" data-source-line="9">
+<rect x="26" y="137.8" width="232.67" height="394.9" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
+<text x="116.05" y="154.8" font-size="11" textLength="52.58" lengthAdjust="spacing" xml:space="preserve"><tspan font-style="italic">«promote»</tspan></text>
+<text x="36" y="172.1" font-size="14" textLength="212.67" lengthAdjust="spacing" xml:space="preserve"><tspan>users : (利用者ID : UserId) ⇸ User</tspan></text>
+<line x1="26" y1="182.3" x2="258.67" y2="182.3" fill="none" stroke="#181818" stroke-width="0.5"/>
+</g>
+<g class="entity" id="ent0003" data-qualified-name="running.runningUsers.usrNone" data-source-line="9">
+<rect x="107.72" y="250.3" width="62" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="117.72" y="270.3" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>未参加</tspan></text>
+</g>
+<g class="entity" id="ent0004" data-qualified-name="running.runningUsers.usrClosed" data-source-line="10">
+<rect x="113.72" y="369.4" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="131.72" y="389.4" font-size="14" textLength="14" lengthAdjust="spacing" xml:space="preserve"><tspan>閉</tspan></text>
+</g>
+<g class="entity" id="ent0005" data-qualified-name="running.runningUsers.usrOpened" data-source-line="11">
+<rect x="113.72" y="488.5" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="131.72" y="508.5" font-size="14" textLength="14" lengthAdjust="spacing" xml:space="preserve"><tspan>開</tspan></text>
+</g>
+<g class="start_entity" id="ent0006" data-qualified-name=".start.">
+<ellipse cx="142.34" cy="21" rx="9" ry="9" fill="#181818"/>
+</g>
+<g class="start_entity" id="ent0007" data-qualified-name="running.runningUsers..start.runningUsers">
+<ellipse cx="138.72" cy="205.3" rx="9" ry="9" fill="#181818"/>
+</g>
+<g class="link" id="lnk0001" data-entity-1="ent0006" data-entity-2="ent0001" data-source-line="14">
+<path d="M142.34 30L142.34 57" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="142.34,66 138.84,57 145.84,57" fill="#181818" stroke="#181818" stroke-width="1"/>
+</g>
+<g class="link" id="lnk0002" data-entity-1="ent0007" data-entity-2="ent0003" data-source-line="13">
+<path d="M138.72 214.3L138.72 241.3" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="138.72,250.3 135.22,241.3 142.22,241.3" fill="#181818" stroke="#181818" stroke-width="1"/>
+</g>
+<g class="link" id="lnk0003" data-entity-1="ent0003" data-entity-2="ent0004" data-source-line="15">
+<path d="M138.72 280.5L138.72 316.5L138.72 333.4L138.72 360.4" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="138.72,369.4 135.22,360.4 142.22,360.4" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="143.72" y="329.5" font-size="13" textLength="29.61" lengthAdjust="spacing" xml:space="preserve"><tspan>JOIN</tspan></text>
+</g>
+<g class="link" id="lnk0004" data-entity-1="ent0004" data-entity-2="ent0005" data-source-line="16">
+<path d="M129.72 399.6L129.72 435.6L129.72 452.5L129.72 479.5" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="129.72,488.5 126.22,479.5 133.22,479.5" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="87.88" y="448.6" font-size="13" textLength="36.84" lengthAdjust="spacing" xml:space="preserve"><tspan>OPEN</tspan></text>
+</g>
+<g class="link" id="lnk0005" data-entity-1="ent0005" data-entity-2="ent0004" data-source-line="17">
+<path d="M147.72 488.5L147.72 452.5L147.72 435.6L147.72 408.6" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="147.72,399.6 151.22,408.6 144.22,408.6" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="152.72" y="448.6" font-size="13" textLength="44.07" lengthAdjust="spacing" xml:space="preserve"><tspan>CLOSE</tspan></text>
+</g>
+</svg>

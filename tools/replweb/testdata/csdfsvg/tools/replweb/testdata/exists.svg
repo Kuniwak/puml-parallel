@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="78.84" height="227.3" viewBox="0 0 78.84 227.3" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
+<g class="entity" id="ent0001" data-qualified-name="idle" data-source-line="2">
+<rect x="13.73" y="66" width="50" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="27.45" y="86" font-size="14" textLength="22.57" lengthAdjust="spacing" xml:space="preserve"><tspan>Idle</tspan></text>
+</g>
+<g class="entity" id="ent0002" data-qualified-name="done" data-source-line="3">
+<rect x="12" y="185.1" width="53.46" height="30.2" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
+<text x="22" y="205.1" font-size="14" textLength="33.46" lengthAdjust="spacing" xml:space="preserve"><tspan>Done</tspan></text>
+</g>
+<g class="start_entity" id="ent0003" data-qualified-name=".start.">
+<ellipse cx="38.73" cy="21" rx="9" ry="9" fill="#181818"/>
+</g>
+<g class="link" id="lnk0001" data-entity-1="ent0003" data-entity-2="ent0001" data-source-line="4">
+<path d="M38.73 30L38.73 57" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="38.73,66 35.23,57 42.23,57" fill="#181818" stroke="#181818" stroke-width="1"/>
+</g>
+<g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0002" data-source-line="5">
+<path d="M38.73 96.2L38.73 132.2L38.73 149.1L38.73 176.1" fill="none" stroke="#181818" stroke-width="1"/>
+<polygon points="38.73,185.1 35.23,176.1 42.23,176.1" fill="#181818" stroke="#181818" stroke-width="1"/>
+<text x="43.73" y="145.2" font-size="13" textLength="23.11" lengthAdjust="spacing" xml:space="preserve"><tspan>pick</tspan></text>
+</g>
+</svg>
