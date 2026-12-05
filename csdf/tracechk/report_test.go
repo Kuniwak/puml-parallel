@@ -18,9 +18,10 @@ var update = flag.Bool("update", false, "rewrite the expected reports")
 // variable v after step i, and k#i the field k step i receives.
 func TestWriteMarkdown(t *testing.T) {
 	testCases := map[string]struct {
-		Diagram string
-		Trace   []string
-		Golden  string
+		Diagram  string
+		Trace    []string
+		Refusals []tracechk.Refusal
+		Golden   string
 	}{
 		"a refusing branch says where and along which path": {
 			Diagram: `@startuml
@@ -58,6 +59,54 @@ end note
 			Trace:  []string{"x?k", "y"},
 			Golden: "received.md",
 		},
+		"a refusal no stable state makes says where and which states have an edge for it": {
+			Diagram: `@startuml
+state "A" as A
+state "B" as B
+[*] --> A
+A --> B : p
+B --> A : q
+@enduml
+`,
+			Trace:    []string{"p"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
+			Golden:   "unrefused.md",
+		},
+		"a refusal no state makes because each diverges says so": {
+			Diagram:  "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : tau\n@enduml\n",
+			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"x"}}},
+			Golden:   "diverging.md",
+		},
+		"a refusal only guarded edges block is not shown, with the edges that would have to be disabled": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+[*] --> A : $n' = 0
+A --> B : q ; $n = 0
+@enduml
+`,
+			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}},
+			Golden:   "notshown.md",
+		},
+		"an accepted refusal states that some path to a refusing state is feasible": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+B : n ; n
+state "C" as C
+C : n ; n
+[*] --> A : $n' = 0
+A --> B : p ; $n = 0 ; @eq(n', n)
+A --> C : p ; ; @eq(n', n)
+C --> A : q ; ; @eq(n', n)
+@enduml
+`,
+			Trace:    []string{"p"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
+			Golden:   "refused.md",
+		},
 	}
 
 	for name, tc := range testCases {
@@ -68,7 +117,7 @@ end note
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace}))
+			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}))
 			if err != nil {
 				t.Fatal(err)
 			}

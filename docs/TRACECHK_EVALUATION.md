@@ -83,6 +83,17 @@ Inconclusive events do not set it; their count is printed to standard
 error.
 
 
+Not yet decided
+---------------
+
+- How a refusal in the `refuse` column of a trace is judged under an
+  evaluator: whether some state with its values, after the prefix, has
+  every `tau` edge and every edge for the refused events disabled, where
+  csdftracechk today decides stability, as the rest, with every guard true;
+  and how the `fields` column sits beside `refuse`, which the reader
+  accepts as the only other column today.
+
+
 Consequences
 ------------
 

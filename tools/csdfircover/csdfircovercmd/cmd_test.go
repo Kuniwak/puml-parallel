@@ -41,6 +41,21 @@ warning: testdata/pp.tsv: some runs of the trace cover edge "A --> B : p (L6)", 
 warning: testdata/q.tsv: no run of the diagram performs the trace
 `,
 		},
+		"traces judges the refusals of a trace, and warns of one only some runs make": {
+			args: []string{"traces", "testdata/forked.json", "testdata/refused.tsv"},
+			wantStdout: `{"candidate":"testdata/refused.tsv","criterion":"start-end","item":"[*] --> A (L5)"}
+`,
+			wantStderr: `warning: testdata/refused.tsv: some runs of the trace cover edge "A --> B : p (L6)", not every one
+warning: testdata/refused.tsv: some runs of the trace cover edge "A --> C : p (L7)", not every one
+warning: testdata/refused.tsv: some runs of the trace cover refusal "B refuses p", not every one
+`,
+		},
+		"traces warns of a refusal no stable state makes, which covers nothing": {
+			args: []string{"traces", "testdata/forked.json", "testdata/unmade.tsv"},
+			wantStdout: `{"candidate":"testdata/unmade.tsv","criterion":"start-end","item":"[*] --> A (L5)"}
+`,
+			wantStderr: "warning: testdata/unmade.tsv: with every guard true, no stable state the diagram may be in after 0 events refuses `p`, so the refusal covers nothing\n",
+		},
 		"-match prefix looks up an event whose fields were stripped": {
 			args: []string{"traces", "-match", "prefix", "testdata/insert.json", "testdata/insert.tsv"},
 			wantStdout: `{"candidate":"testdata/insert.tsv","criterion":"edge","item":"a --> b : insert?coin (L5)"}

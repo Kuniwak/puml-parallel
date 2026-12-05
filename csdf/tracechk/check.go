@@ -36,9 +36,19 @@ func MatchPrefix(diagramEvent core.Event, traceEvent string) bool {
 	return e.SameShape(core.Event{Channel: diagramEvent.Channel, Fields: diagramEvent.Fields[:len(e.Fields)]})
 }
 
-// Trace is one event sequence to check, named after where it came from.
+// Trace is one event sequence to check, named after where it came from,
+// with the events the diagram refuses at points along it.
 type Trace struct {
-	Name   string
+	Name     string
+	Events   []string
+	Refusals []Refusal
+}
+
+// Refusal states that the diagram, after the first After events of a trace,
+// may refuse every one of Events, in the stable-failures sense: it may then
+// be in a stable state with no edge for any of them.
+type Refusal struct {
+	After  int
 	Events []string
 }
 
@@ -86,16 +96,54 @@ type Rejection struct {
 	Paths []PrefixPath
 }
 
-// Result is the verdict on one trace: its steps when it is accepted, or where
-// it was rejected.
+// RefusalStep is one refusal of the trace and every way the diagram can have
+// performed the prefix before it into a stable state with no edge for any of
+// its events, every guard taken as true, stability included (a tau edge is
+// one, whatever its guard). The refusal holds only if, along some of them,
+// the clauses can all hold.
+//
+// When there is no such way, the refusal is not shown with every guard
+// true, and Conditional are the tau edges and edges for its events, each with
+// a guard or a post, out of the states the diagram may be in that have no
+// such edge with neither: the refusal can hold only if every such edge out
+// of one of those states is disabled.
+type RefusalStep struct {
+	Refusal     Refusal
+	Paths       []PrefixPath
+	Conditional []core.Edge
+}
+
+// Shown says whether the diagram makes the refusal with every guard true.
+func (rs RefusalStep) Shown() bool { return len(rs.Paths) > 0 }
+
+// Unrefused says which refusal of the trace the diagram cannot make
+// whatever its guards: after its prefix every state the diagram may be in
+// with every guard true has a tau edge or edge for one of its events with
+// neither a guard nor a post, which is surely enabled. A false guard only
+// removes states, so none can refuse them.
+type Unrefused struct {
+	Refusal Refusal
+	// States are the states the diagram may be in after the prefix,
+	// tau-closed and sorted.
+	States []string
+	// Stable are the stable ones among them, sorted; each has a surely enabled
+	// edge for some event of the refusal.
+	Stable []string
+}
+
+// Result is the verdict on one trace: its steps and refusal steps when it is
+// accepted, or where it was rejected or which refusal the diagram cannot
+// make whatever its guards.
 type Result struct {
 	Trace     Trace
 	Steps     []Step
+	Refused   []RefusalStep
 	Rejection *Rejection
+	Unrefused *Unrefused
 }
 
 // Accepted reports whether the trace passed the check with every guard true.
-func (r Result) Accepted() bool { return r.Rejection == nil }
+func (r Result) Accepted() bool { return r.Rejection == nil && r.Unrefused == nil }
 
 // CheckAll checks every trace against d under m, in order.
 func CheckAll(m Match, d *core.Diagram, traces []Trace) []Result {
@@ -179,7 +227,14 @@ func Check(m Match, d *core.Diagram, t Trace) Result {
 	trace := t.Events
 
 	states := g.tauClosure(map[string]bool{d.Init: true})
-	for i, event := range trace {
+	for i := 0; ; i++ {
+		if u := g.unrefused(m, states, t.Refusals, i); u != nil {
+			return Result{Trace: t, Unrefused: u}
+		}
+		if i == len(trace) {
+			break
+		}
+		event := trace[i]
 		next := map[string]bool{}
 		refusing := map[string]bool{}
 		for s := range states {
@@ -208,25 +263,98 @@ func Check(m Match, d *core.Diagram, t Trace) Result {
 		states = g.tauClosure(next)
 	}
 
-	byIndex := prefixPaths(m, d, g, trace, len(trace))
+	byIndex := prefixPaths(m, d, g, trace, len(trace)+1)
 	steps := make([]Step, 0, len(trace))
 	for i, event := range trace {
 		steps = append(steps, Step{Index: i, Event: event, Paths: byIndex[i]})
 	}
-	return Result{Trace: t, Steps: steps}
+	var refused []RefusalStep
+	for _, r := range t.Refusals {
+		paths := slices.DeleteFunc(slices.Clone(byIndex[r.After]), func(p PrefixPath) bool {
+			return !g.refuses(m, p.Dst, r.Events)
+		})
+		rs := RefusalStep{Refusal: r, Paths: paths}
+		if len(paths) == 0 {
+			rs.Paths = nil
+			rs.Conditional = g.conditionalBlockers(m, statesAt(byIndex[r.After]), r.Events)
+		}
+		refused = append(refused, rs)
+	}
+	return Result{Trace: t, Steps: steps, Refused: refused}
+}
+
+// refuses says whether s is stable and has no edge for any of events.
+func (g graph) refuses(m Match, s string, events []string) bool {
+	if len(g.taus(s)) > 0 {
+		return false
+	}
+	return !slices.ContainsFunc(events, func(event string) bool { return len(g.next(m, s, event)) > 0 })
+}
+
+// unrefused is the first refusal of refusals after the first i events that
+// no state of states, those the diagram may be in then, can make whatever
+// its guards; nil when there is none.
+func (g graph) unrefused(m Match, states map[string]bool, refusals []Refusal, i int) *Unrefused {
+	for _, r := range refusals {
+		if r.After != i {
+			continue
+		}
+		all, stable, refusing := g.refusingStates(m, states, r.Events)
+		if len(refusing) == 0 && len(g.conditionalBlockers(m, all, r.Events)) == 0 {
+			return &Unrefused{Refusal: r, States: all, Stable: stable}
+		}
+	}
+	return nil
+}
+
+// blockers are the edges out of s that keep it from refusing events: its
+// tau edges and its edges for any of them.
+func (g graph) blockers(m Match, s string, events []string) []core.Edge {
+	var bs []core.Edge
+	for _, e := range g[s] {
+		if e.Event.Channel == core.Tau || slices.ContainsFunc(events, func(x string) bool { return m(e.Event, x) }) {
+			bs = append(bs, e)
+		}
+	}
+	return bs
+}
+
+// conditionalBlockers are the blockers of the states of states, in order, that
+// have no surely enabled blocker, one with neither a guard nor a post: each
+// of those states refuses events if all its blockers are disabled.
+func (g graph) conditionalBlockers(m Match, states []string, events []string) []core.Edge {
+	var conditional []core.Edge
+	for _, s := range states {
+		bs := g.blockers(m, s, events)
+		if slices.ContainsFunc(bs, func(e core.Edge) bool { return len(e.Guard.Conjuncts) == 0 && len(e.Post.Conjuncts) == 0 }) {
+			continue
+		}
+		conditional = append(conditional, bs...)
+	}
+	return conditional
+}
+
+// statesAt are the states paths end in, sorted, without repeats.
+func statesAt(paths []PrefixPath) []string {
+	states := map[string]bool{}
+	for _, p := range paths {
+		states[p.Dst] = true
+	}
+	return sorted(states)
 }
 
 // prefixPaths enumerates, for every i < upto, the paths performing the first i
-// events of the trace, in a deterministic depth-first order.
+// events of the trace, in a deterministic depth-first order; upto is at most
+// one more than the events of the trace, and a path performing them all has
+// no Next.
 func prefixPaths(m Match, d *core.Diagram, g graph, trace []string, upto int) [][]PrefixPath {
 	byIndex := make([][]PrefixPath, upto)
 	walk(m, d, g, trace, upto-1, func(s string, i int, path Path) {
-		byIndex[i] = append(byIndex[i], PrefixPath{
-			Path: slices.Clone(path),
-			Dst:  s,
-			Taus: g.taus(s),
-			Next: g.next(m, s, trace[i]),
-		})
+		p := PrefixPath{Path: slices.Clone(path), Dst: s, Taus: g.taus(s)}
+		if i < len(trace) {
+			p.Next = g.next(m, s, trace[i])
+		}
+		byIndex[i] = append(byIndex[i], p)
 	})
 	return byIndex
 }
@@ -280,6 +408,42 @@ func enabledEvents(states map[string]bool, g graph) []string {
 		return nil
 	}
 	return sorted(seen)
+}
+
+// RefusingStates are, every guard taken as true, the states the diagram may
+// be in after performing prefix, tau edges followed after each event and
+// after the last; the stable ones among them (no tau edge); and the stable
+// ones with no edge for any of events. All are sorted, and empty when the
+// diagram cannot perform prefix.
+func RefusingStates(m Match, d *core.Diagram, prefix, events []string) (states, stable, refusing []string) {
+	g := graphOf(d)
+	reached := g.tauClosure(map[string]bool{d.Init: true})
+	for _, event := range prefix {
+		next := map[string]bool{}
+		for s := range reached {
+			for _, e := range g.next(m, s, event) {
+				next[e.Dst] = true
+			}
+		}
+		reached = g.tauClosure(next)
+	}
+	return g.refusingStates(m, reached, events)
+}
+
+// refusingStates are states, the stable ones among them and the stable ones
+// with no edge for any of events, each sorted.
+func (g graph) refusingStates(m Match, states map[string]bool, events []string) (all, stable, refusing []string) {
+	all = sorted(states)
+	for _, s := range all {
+		if len(g.taus(s)) > 0 {
+			continue
+		}
+		stable = append(stable, s)
+		if g.refuses(m, s, events) {
+			refusing = append(refusing, s)
+		}
+	}
+	return all, stable, refusing
 }
 
 // Runs are the paths performing the whole trace, every guard taken as true:

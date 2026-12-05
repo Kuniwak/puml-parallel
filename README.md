@@ -794,9 +794,15 @@ predicate.
 ## Trace checking
 
 `csdftracechk` checks whether an event sequence is a trace of a diagram in the
-stable-failures sense. The sequence is a TSV whose header is the single column
-`event` and whose every other row is one visible event (`tau` cannot appear).
-It is read as CSV with a tab delimiter, so a field may be quoted to hold a tab
+stable-failures sense. The sequence is a TSV whose header is the column
+`event` and, optionally and in either order, the column `refuse`. Every other
+row is one visible event, then the events, separated by single spaces, the
+diagram refuses after the trace up to and including that event. A row whose
+event is empty states a refusal without a new event, so its `refuse` may not be
+empty; that is how a refusal before the first event is written. A refused
+event is written without spaces, so an event whose value holds a space cannot
+be listed in `refuse`. `tau` cannot
+appear in either column. The TSV is read as CSV with a tab delimiter, so a field may be quoted to hold a tab
 or a newline, and blank lines are skipped. Any number of such files may be given after the diagram, and the
 diagram may be `-` for standard input. When there are too many traces for the
 command line, list their paths in a TSV whose header is the single column `path`
@@ -855,6 +861,29 @@ within one run of `tau` edges, so a `tau` cycle yields finitely many paths and
 the ones going round it are not listed; a FAILS answer to the prompt therefore
 settles that the sequence is not a trace, while HOLDS settles it only for the
 listed paths. Divergence is not checked here; that is `csdflivelockfree`'s job.
+
+```tsv
+event	refuse
+	2
+1	2
+```
+
+A refusal is shown with every guard true when, after its prefix, some state
+the diagram may be in (`tau` steps after the last event included) is stable
+and has no edge for any of its events, so the trace above is accepted by
+`A --> B : 1`, `A --> C : 1`, `C --> D : 2`: `A` refuses `2`, and so does
+`B`. Stability too is decided with every guard true: a state with a `tau`
+edge is unstable whatever its guard. A shown refusal is listed in the report
+of an accepted trace with every path to a refusing state and the obligation
+that the clauses along some path can all hold; here HOLDS settles that the
+diagram makes the refusal, while FAILS settles it only for the listed paths.
+A refusal not shown is reported as `REFUSAL NOT SHOWN` with the edges with a
+guard or a post that would have to be disabled for a state to refuse its
+events, and the exit status stays 0. Only when every state the diagram may be
+in has a `tau` edge or an edge for one of its events with neither a guard nor
+a post, which is taken as enabled, is the refusal reported as rejected, and
+the tool exits 1: a false guard only removes states, so the diagram cannot
+make it whatever its clauses.
 
 A trace event is text, so it is looked up in the diagram by one of two simple
 rules chosen with `-match`. `exact` (the default) accepts it as an event of a
@@ -1096,9 +1125,14 @@ its index, for an edge that records no line); edges identical but for where
 they were written are one item, named by the first, and `universe` warns of
 them. The criterion `start-end` lists the start edge and the end edges of each state, which a
 trace covers when it ends in that state. `universe` also lists `refusal`, each
-event a stable state has no edge for, as `state refuses label`; these items
-are listed but not yet judged, so `traces` prints none of them.
-Every guard is taken as true, and an item counts for a trace only when every
+event a stable state has no edge for, as `state refuses label`. A refusal
+the trace states in its `refuse` column covers `S refuses e` when `e` is one
+of its events and `S`, a stable state the diagram may be in after its prefix
+(`tau` edges after the last event followed), has no edge for any of them;
+every run makes it there when `S` is the only stable state there. A refusal
+no stable state there makes, as when none is stable, covers nothing and is
+warned of on stderr. Every guard is taken as true, stability included (a
+state with a `tau` edge is unstable whatever its guard), and an item counts for a trace only when every
 run of the diagram performing it covers the item; the items only some runs
 cover are warned of on stderr, and so is a trace with no run; neither changes
 the exit status, 0. `traces` takes `-match` and `-traces` as `csdftracechk`

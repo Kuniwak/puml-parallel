@@ -157,19 +157,89 @@ func (it *Items) Judge(runs []tracechk.Path) (all, some []cover.Key) {
 	return all, some
 }
 
-// Rows are the rows of the items every run of trace covers (Judge), its
-// name the candidate; partial are the items only some runs cover. ok is
-// false when no run performs the trace, which then covers nothing.
+// Rows are the rows of the items trace covers, its name the candidate:
+// those every run of it covers (Judge), and those of the refusals it states
+// every run makes (judgeRefusals); partial are the items only some runs
+// cover or make. Both are in the order of Universe. ok is false when no run
+// performs the trace, which then covers nothing.
 func (it *Items) Rows(m tracechk.Match, trace tracechk.Trace) (rows []cover.Row, partial []cover.Key, ok bool) {
 	runs := tracechk.Runs(m, it.d, trace.Events)
 	if len(runs) == 0 {
 		return nil, nil, false
 	}
 	all, partial := it.Judge(runs)
+	refusedAll, refusedSome := it.judgeRefusals(m, trace)
+	all = it.inUniverseOrder(all, refusedAll)
+	partial = it.inUniverseOrder(partial, refusedSome)
 	for _, k := range all {
 		rows = append(rows, cover.Row{Candidate: trace.Name, Criterion: k.Criterion, Item: k.Item})
 	}
 	return rows, partial, true
+}
+
+// judgeRefusals splits the refusal items the refusals of trace cover. A
+// refusal covers "S refuses e" when e is one of its events and S, a stable
+// state the diagram may be in after its prefix, refuses all of them: all
+// when S is the only stable state there, so every run makes the refusal in
+// S, and some otherwise, unless another refusal covers it in all.
+func (it *Items) judgeRefusals(m tracechk.Match, trace tracechk.Trace) (all, some map[cover.Key]bool) {
+	all, some = map[cover.Key]bool{}, map[cover.Key]bool{}
+	for _, r := range trace.Refusals {
+		_, stable, refusing := tracechk.RefusingStates(m, it.d, trace.Events[:r.After], r.Events)
+		for _, s := range refusing {
+			for _, k := range it.universe {
+				if k.Criterion != CriterionRefusal || !it.refusalOf(m, k, s, r.Events) {
+					continue
+				}
+				if len(stable) == 1 {
+					all[k] = true
+				} else {
+					some[k] = true
+				}
+			}
+		}
+	}
+	for k := range all {
+		delete(some, k)
+	}
+	return all, some
+}
+
+// UnmadeRefusals are the refusals of trace no stable state the diagram may
+// be in after its prefix makes, every guard true, in the order of the trace:
+// they cover nothing. A prefix after which no state is stable, the diagram
+// diverging, makes none.
+func (it *Items) UnmadeRefusals(m tracechk.Match, trace tracechk.Trace) []tracechk.Refusal {
+	var unmade []tracechk.Refusal
+	for _, r := range trace.Refusals {
+		if _, _, refusing := tracechk.RefusingStates(m, it.d, trace.Events[:r.After], r.Events); len(refusing) == 0 {
+			unmade = append(unmade, r)
+		}
+	}
+	return unmade
+}
+
+// refusalOf says whether k is the refusal item of s for an event of the
+// diagram some of events is.
+func (it *Items) refusalOf(m tracechk.Match, k cover.Key, s string, events []string) bool {
+	for _, ev := range alphabet(it.d) {
+		if k == refusalKey(s, ev) && slices.ContainsFunc(events, func(x string) bool { return m(ev, x) }) {
+			return true
+		}
+	}
+	return false
+}
+
+// inUniverseOrder are keys and the keys of extra not among them, in the
+// order of Universe.
+func (it *Items) inUniverseOrder(keys []cover.Key, extra map[cover.Key]bool) []cover.Key {
+	var out []cover.Key
+	for _, k := range it.universe {
+		if slices.Contains(keys, k) || extra[k] {
+			out = append(out, k)
+		}
+	}
+	return out
 }
 
 // itemsOf are the items run covers: its edges, the start edge, and the end
@@ -199,12 +269,6 @@ func (it *Items) edgeKeyOf(e core.Edge) cover.Key {
 // Events of one shape (core.Event.SameShape) are one event, named by the
 // label of the first edge d lists for it.
 func refusalKeys(d *core.Diagram) []cover.Key {
-	var alphabet []core.Event
-	for _, e := range d.Edges {
-		if e.Event.Channel != core.Tau && !slices.ContainsFunc(alphabet, e.Event.SameShape) {
-			alphabet = append(alphabet, e.Event)
-		}
-	}
 	var keys []cover.Key
 	for _, s := range d.States {
 		var out []core.Edge
@@ -216,11 +280,29 @@ func refusalKeys(d *core.Diagram) []cover.Key {
 		if slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.Channel == core.Tau }) {
 			continue
 		}
-		for _, ev := range alphabet {
+		for _, ev := range alphabet(d) {
 			if !slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.SameShape(ev) }) {
-				keys = append(keys, cover.Key{Criterion: CriterionRefusal, Item: s + " refuses " + ev.Label()})
+				keys = append(keys, refusalKey(s, ev))
 			}
 		}
 	}
 	return keys
+}
+
+// alphabet are the visible events of d, one per shape
+// (core.Event.SameShape): the event of the first edge d lists for it.
+func alphabet(d *core.Diagram) []core.Event {
+	var events []core.Event
+	for _, e := range d.Edges {
+		if e.Event.Channel != core.Tau && !slices.ContainsFunc(events, e.Event.SameShape) {
+			events = append(events, e.Event)
+		}
+	}
+	return events
+}
+
+// refusalKey is the item that the state s refuses ev, named "s refuses
+// label", ev an event of alphabet.
+func refusalKey(s string, ev core.Event) cover.Key {
+	return cover.Key{Criterion: CriterionRefusal, Item: s + " refuses " + ev.Label()}
 }
