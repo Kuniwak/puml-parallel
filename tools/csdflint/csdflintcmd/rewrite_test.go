@@ -44,13 +44,13 @@ idle --> idle : tock ; ; @exists(m : Count) (@eq(n', m))
 @enduml
 `,
 			want: `@startuml
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' a comment kept
 state "Idle" as idle
 idle : n ; Count
 [*] --> idle : csdfbuiltin.eq($n', 0)
 idle --> idle : tick ; csdfbuiltin.ne($n, 3) and $n < 9 ; $n' == $n + 1 and $s @ 2
-idle --> idle : tock ; ; csdfbuiltin.exists("Count", $m, csdfbuiltin.eq($n', $m))
+idle --> idle : tock ; ; csdfbuiltin.exists("Count", ?m, csdfbuiltin.eq($n', ?m))
 @enduml
 `,
 		},
@@ -122,6 +122,43 @@ func TestRewriteWritesAnOlderMarkerVersionInTheGluesVersion(t *testing.T) {
 	}
 }
 
+// -rewrite writes the bound name of an exists of marker version 1, a hole
+// $name, as the bound hole ?name of marker version 2, through each glue
+// of a programming language.
+func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
+	requirePython(t)
+	tests := map[string]struct {
+		source string
+		args   []string
+		want   string
+	}{
+		"the Go glue (representative value)": {
+			source: "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", $k, csdfbuiltin.Eq($n', $k))\n@enduml\n",
+			args:   []string{"-evaluator-go"},
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", ?k, csdfbuiltin.Eq($n', ?k))\n@enduml\n",
+		},
+		"the Python glue": {
+			source: "@startuml\n' CSDF-LANGUAGE python 1\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.exists(\"Nat\", $k, csdfbuiltin.eq($n', $k))\n@enduml\n",
+			args:   []string{"-evaluator-module", "csdfbmc.python_glue"},
+			want:   "@startuml\n' CSDF-LANGUAGE python 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.exists(\"Nat\", ?k, csdfbuiltin.eq($n', ?k))\n@enduml\n",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, got, stderr := rewrite(tt.source, tt.args...)
+
+			// Assert
+			if exit != 0 {
+				t.Fatalf("want 0, got %d: %s", exit, stderr)
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 // -rewrite needs a glue providing rendering, and refuses a diagram
 // recording another language with exit 2.
 func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
@@ -177,7 +214,7 @@ func TestRewriteSpellsTheBuiltinsAsTheGoGluesMarkers(t *testing.T) {
 	if exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, stderr)
 	}
-	want := "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n@enduml\n"
+	want := "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n@enduml\n"
 	if d := cmp.Diff(want, out); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}
@@ -205,7 +242,7 @@ func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 	tests := map[string]struct{ source, want string }{
 		"escapes beside a construct (representative value)": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\na --> a : e ; \\@x ; $y \\@ 2\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\na --> a : e ; @x ; $y @ 2\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\na --> a : e ; @x ; $y @ 2\n@enduml\n",
 		},
 		"an escape alone, which needs no glue's marker (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@x\n@enduml\n",

@@ -9,7 +9,7 @@ running --> running : LOG?入荷ID?基準日?数量 ; {|$基準日 は$cycles �
 running --> running : RECEIVE?入荷ID?数量 ; {|$入荷ID は$receipts に含まれない|} かつ [|$数量 は箱入数の倍数である|] ; {|$cycles' は$cycles に等しい|} かつ {|$receipts' は$receipts の$入荷ID 以外を変えない|} かつ {|$receipts' の $入荷ID 番目は<|rcvReceived|>のいずれかの状態にある|} かつ {|[|$qty' は $数量|]、ただし $qty' は $receipts' の $入荷ID 番目の<|qty|>|}
 running --> running : REPORT?基準日 ; {|$cycles の $基準日 番目は<|cycFixed|>のいずれかの状態にある|} ; {|$cycles' は$cycles の$基準日 以外を変えない|} かつ {|$基準日 は$cycles' に含まれない|} かつ {|$receipts' は$receipts に等しい|}
 running --> running : SHELVE?入荷ID ; {|$receipts の $入荷ID 番目は<|rcvLogged|>のいずれかの状態にある|} ; {|$cycles' は$cycles に等しい|} かつ {|$receipts' は$receipts の$入荷ID 以外を変えない|} かつ {|$入荷ID は$receipts' に含まれない|}
-running --> running : tau ; {|<|Date|>型の$基準日 が存在して{|$cycles の $基準日 番目は<|cycCounting|>のいずれかの状態にある|}|} ; {|<|Date|>型の$基準日 が存在して(|{|$cycles の $基準日 番目は<|cycCounting|>のいずれかの状態にある|} かつ {|$cycles' は$cycles の$基準日 以外を変えない|} かつ {|$cycles' の $基準日 番目は<|cycFixed|>のいずれかの状態にある|} かつ {|[|$total' は $total|]、ただし $total' は $cycles' の $基準日 番目の<|total|>、$total は $cycles の $基準日 番目の<|total|>|} かつ {|$receipts' は$receipts に等しい|}|)|}
+running --> running : tau ; {|<|Date|>型の?基準日 が存在して{|$cycles の ?基準日 番目は<|cycCounting|>のいずれかの状態にある|}|} ; {|<|Date|>型の?基準日 が存在して(|{|$cycles の ?基準日 番目は<|cycCounting|>のいずれかの状態にある|} かつ {|$cycles' は$cycles の?基準日 以外を変えない|} かつ {|$cycles' の ?基準日 番目は<|cycFixed|>のいずれかの状態にある|} かつ {|[|$total' は $total|]、ただし $total' は $cycles' の ?基準日 番目の<|total|>、$total は $cycles の ?基準日 番目の<|total|>|} かつ {|$receipts' は$receipts に等しい|}|)|}
 note as channels
   channel LOG : ReceiptId.Date.Quantity
   channel RECEIVE : ReceiptId.Quantity

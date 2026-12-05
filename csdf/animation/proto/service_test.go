@@ -17,7 +17,7 @@ import (
 )
 
 const twoStateDiagram = `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "Initial" as s0
 s0 : count ; count
 state "Done" as s1
@@ -656,7 +656,7 @@ func TestHandleReplayRefusesAnEnvironmentTheDaemonDoesNotWalk(t *testing.T) {
 	}
 }
 
-const endingDiagram = "@startuml\n' CSDF-LANGUAGE go 1\nstate \"Idle\" as s0\ns0 : a ; a\n[*] --> s0 : $a' == 0\ns0 --> [*] : csdfbuiltin.Eq($a, $a)\n@enduml\n"
+const endingDiagram = "@startuml\n' CSDF-LANGUAGE go 2\nstate \"Idle\" as s0\ns0 : a ; a\n[*] --> s0 : $a' == 0\ns0 --> [*] : csdfbuiltin.Eq($a, $a)\n@enduml\n"
 
 func TestHandleEndEndsTheRunAtAnEndEdge(t *testing.T) {
 	// Setup

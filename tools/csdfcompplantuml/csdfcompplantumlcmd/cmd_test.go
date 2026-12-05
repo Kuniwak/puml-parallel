@@ -12,7 +12,7 @@ import (
 
 // composedBody is everything after the @startuml line, whose diagram name
 // records the command that generated the composition and so varies per case.
-const composedBody = `' CSDF-LANGUAGE go 1
+const composedBody = `' CSDF-LANGUAGE go 2
 state "(s0, s0)" as s0_s0
 state "(s1, s0)" as s1_s0
 state "(s2, s1)" as s2_s1
@@ -136,7 +136,7 @@ func TestNewMainFuncWritesTheConstructsOfTheCompositionAsMarkers(t *testing.T) {
 	if exitStatus != 0 {
 		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
 	}
-	for _, want := range []string{"' CSDF-LANGUAGE go 1\n", `csdfbuiltin.Exists("Small", $k, $k < 2 && csdfbuiltin.Eq($x', $k))`} {
+	for _, want := range []string{"' CSDF-LANGUAGE go 2\n", `csdfbuiltin.Exists("Small", ?k, ?k < 2 && csdfbuiltin.Eq($x', ?k))`} {
 		if !strings.Contains(spy.Stdout.String(), want) {
 			t.Errorf("want %q in\n%s", want, spy.Stdout.String())
 		}

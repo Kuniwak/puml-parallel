@@ -1,5 +1,5 @@
 @startuml RECEIPTS
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' examples/csdfpromote/RECEIPTS.puml with every clause written in Python.
 ' Logging a receipt and counting it into the tally of its business day is
 ' one event, so the two families take it together. That is what

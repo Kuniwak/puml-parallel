@@ -54,7 +54,7 @@ s0 --> s1 : a
 		"a diagram whose input function only a marker spells keeps its post mode": {
 			Args: []string{},
 			Stdin: `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 ' CSDF-POST-MODE predicate
 state "a" as a
 a : n ; N
@@ -66,7 +66,7 @@ end note
 @enduml
 `,
 			Want: `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 ' CSDF-POST-MODE predicate
 state "a" as a
 a : n ; N
@@ -98,7 +98,7 @@ s0 --> s1 : a
 		"a diagram whose clauses hold markers (clauses kept as written)": {
 			Args: []string{filepath.Join("testdata", "builtins.puml")},
 			Want: `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "Door" as door
 door : doors ; doors
 door : loc ; loc

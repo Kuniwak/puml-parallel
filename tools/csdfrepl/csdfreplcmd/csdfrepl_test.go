@@ -204,7 +204,7 @@ s0 --> s1 : insert?coin ; csdfbuiltin.Ne($count, csdfbuiltin.Int(9)) ∧ $count 
 note as channels
   channel insert : coin
 end note
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `)
 	spy := cli.SpyProcInout()
@@ -457,7 +457,7 @@ s0 --> s0 : put?x ; csdfbuiltin.Notin($m, $x) ∧ csdfbuiltin.Ne($x, $k) ; csdfb
 note as channels
   channel put : x
 end note
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `)
 	spy := cli.SpyProcInout()
@@ -515,7 +515,7 @@ state "Idle" as s0
 s0 : a ; a
 [*] --> s0 : $a' == 0
 s0 --> [*] : csdfbuiltin.Eq($a, $a)
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `)
 	spy := cli.SpyProcInout()

@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "b" as b
 b : m ; Job
 [*] --> b : csdfbuiltin.Eq($m', csdfbuiltin.Int(0))

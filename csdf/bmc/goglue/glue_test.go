@@ -91,7 +91,7 @@ func TestHelloSaysTheLanguageAndWhatTheGlueAnswers(t *testing.T) {
 			got := served(t, New(nil, (&spyStart{}).start, tc.emit), `{"op": "hello", "protocol": 3}`)
 
 			// Assert
-			want := `{"language":"go","markers":"1","protocol":3,"provides":` + tc.provides + `,"reads":["1"],"supports":["lift","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
+			want := `{"language":"go","markers":"2","protocol":3,"provides":` + tc.provides + `,"reads":["1","2"],"supports":["lift","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
 			if d := cmp.Diff([]string{want}, got); d != "" {
 				t.Errorf("(-want +got):\n%s", d)
 			}
@@ -112,6 +112,18 @@ func TestRenderAndLiftSpellTheConstructsAsTheMarkersOfTheGoGlue(t *testing.T) {
 		`{"lifted":{"eq":[{"arg":0},{"value":1}]}}`,
 		`{"lifted":null}`,
 	}
+	if d := cmp.Diff(want, got); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
+func TestLiftReadsTheBinderOfAnExistsAtABoundHole(t *testing.T) {
+	// Execute
+	got := served(t, New(nil, (&spyStart{}).start, nil),
+		`{"op": "lift", "atom": {"text": ["csdfbuiltin.Exists(\"Nat\", ", ", csdfbuiltin.Eq(", ", ", "))"], "holes": [1, 0, 1], "primed": [true, false], "bound": [false, true]}, "role": "post"}`)
+
+	// Assert
+	want := []string{`{"lifted":{"exists":{"body":{"eq":[{"arg":0},{"arg":1}]},"bound":1,"type":"Nat"}}}`}
 	if d := cmp.Diff(want, got); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}

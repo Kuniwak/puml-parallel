@@ -1,5 +1,5 @@
 @startuml CYCLE
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' examples/csdfpromote/local/CYCLE.puml with every clause written in Python.
 ' The tally of one business day. It is fixed by a tau: nothing outside decides
 ' when counting stops, so the event is internal.

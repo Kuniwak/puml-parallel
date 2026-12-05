@@ -1,6 +1,6 @@
 @startuml
 ' CSDF-REPRESENTATIONS en ja go lean
-' CSDF-LANGUAGE go go 1
+' CSDF-LANGUAGE go go 2
 ' A vending machine selling cola for 100 yen and tea for 150 yen, taking
 ' 50- and 100-yen coins up to 200 yen and giving change. An operator
 ' restocks it to full, collects the 100-yen coins and refills the 50-yen

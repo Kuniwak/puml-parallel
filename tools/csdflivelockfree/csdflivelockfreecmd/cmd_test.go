@@ -48,7 +48,7 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 			Want: false,
 		},
 		"a tau self-loop whose guard is false is still a candidate, and exits 0": {
-			Stdin: "@startuml\n' CSDF-LANGUAGE go 1\nstate \"a\" as a\na : n ; n\n[*] --> a : csdfbuiltin.Eq($n', $n')\na --> a : tau ; csdfbuiltin.Ne($n, $n) ; csdfbuiltin.Eq($n', $n)\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdfbuiltin.Eq($n', $n')\na --> a : tau ; csdfbuiltin.Ne($n, $n) ; csdfbuiltin.Eq($n', $n)\n@enduml\n",
 			Want:  false,
 		},
 		"standard input is a file": {
@@ -186,7 +186,7 @@ func TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift(t *testing.T) {
 		t.Skip("python3 is not on the PATH")
 	}
 	// Setup
-	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 1\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n@enduml\n"
+	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n@enduml\n"
 
 	// Execute
 	exitStatus, spy := run(stdin, []string{"-target", "isabelle", "-prover-module", "csdfbmc.prover_glue isabelle"})

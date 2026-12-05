@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
 // diagramsWithBuiltins are the diagram JSONs of the walk's tests and of the
@@ -136,7 +137,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 				t.Errorf("Mark left %v", kinds)
 			}
 			want, got := diagramOf(t, recordingGo(t, data)), diagramOf(t, lifted)
-			if got.Language == nil || *got.Language != (core.Language{Name: "go", Version: "1"}) {
+			if got.Language == nil || *got.Language != (core.Language{Name: "go", Version: "2"}) {
 				t.Errorf("the language recorded is %v", got.Language)
 			}
 			got.Language = want.Language
@@ -191,7 +192,7 @@ func TestAConjunctionOfNoMarkerIsReadAsItsConjunctsWhereALanguageIsRecorded(t *t
 		language string
 		want     int
 	}{
-		"the Go glue's language recorded (representative value)": {"go 1", 2},
+		"the Go glue's language recorded (representative value)": {"go 2", 2},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -215,7 +216,7 @@ func TestAConjunctionOfNoMarkerIsReadAsItsConjunctsWhereALanguageIsRecorded(t *t
 
 func TestAMarkerIsReadAsTheBuiltinOfItsConstruct(t *testing.T) {
 	// Setup
-	data := withAtom(t, "csdfbuiltin.Eq($用紙', csdfbuiltin.Int(4))", "go 1")
+	data := withAtom(t, "csdfbuiltin.Eq($用紙', csdfbuiltin.Int(4))", "go 2")
 
 	// Execute
 	lifted, err := gomarkers.Lifted(data)
@@ -245,7 +246,7 @@ func TestAnIndexAndAFieldAreReadAsTheAccessesOfTheTree(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			data := withAtom(t, tt.text, "go 1")
+			data := withAtom(t, tt.text, "go 2")
 
 			// Execute
 			lifted, err := gomarkers.Lifted(data)
@@ -288,7 +289,7 @@ func TestALetIsReadAsItsBodyWithEachBoundHoleHintedByItsName(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			data := withAtom(t, tt.text, "go 1")
+			data := withAtom(t, tt.text, "go 2")
 
 			// Execute
 			lifted, err := gomarkers.Lifted(data)
@@ -320,31 +321,62 @@ func TestALetIsReadAsItsBodyWithEachBoundHoleHintedByItsName(t *testing.T) {
 	}
 }
 
+func TestAnExistsMarkerBindsTheBoundHoleAtItsBinderAndInItsBody(t *testing.T) {
+	tests := map[string]struct {
+		text, want string
+	}{
+		"a bound hole (representative value)": {`csdfbuiltin.Exists("Nat", ?j, csdfbuiltin.Eq($用紙', ?j))`, "@exists(j : Nat) (@eq(用紙', j))"},
+		"a bound hole named as $name is":      {`csdfbuiltin.Exists("Nat", ?jは, csdfbuiltin.Eq($用紙', ?jは))`, "@exists(jは : Nat) (@eq(用紙', jは))"},
+		"the same name bound again inside":    {`csdfbuiltin.Exists("Nat", ?j, csdfbuiltin.Exists("Nat", ?j, csdfbuiltin.Eq($用紙', ?j)))`, "@exists(j : Nat) (@exists(j : Nat) (@eq(用紙', j)))"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			data := withAtom(t, tt.text, "go 2")
+
+			// Execute
+			lifted, err := gomarkers.Lifted(data)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := step2test.Clause(tt.want)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d := cmp.Diff(want.Conjuncts[0], diagramOf(t, lifted).Edges[0].Post.Conjuncts[0], cmpopts.IgnoreFields(clause.Exists{}, "Hint")); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
+	}
+}
+
 func TestALetUnderOrOverAnExistsCapturesNoVariable(t *testing.T) {
 	tests := map[string]struct {
 		text, want string
 	}{
 		"a let inside an ∃ whose term reads the ∃'s variable (representative value)": {
-			`csdfbuiltin.Exists("Nat", $補充回数, csdfbuiltin.Let($用紙 > 0, $用紙, csdfbuiltin.Index($未回収損紙, $補充回数)))`,
+			`csdfbuiltin.Exists("Nat", ?補充回数, csdfbuiltin.Let($用紙 > 0, $用紙, csdfbuiltin.Index($未回収損紙, ?補充回数)))`,
 			"@exists(j : Nat) (${未回収損紙[j]} > 0)",
 		},
 		"a let whose body holds an ∃": {
-			`csdfbuiltin.Let(csdfbuiltin.Exists("Nat", $補充回数, $用紙 > $補充回数), $用紙, csdfbuiltin.Index($未回収損紙, $補充数))`,
+			`csdfbuiltin.Let(csdfbuiltin.Exists("Nat", ?補充回数, $用紙 > ?補充回数), $用紙, csdfbuiltin.Index($未回収損紙, $補充数))`,
 			"@exists(j : Nat) (${未回収損紙[補充数]} > $j)",
 		},
 		"a let whose term reads a variable an ∃ of its body binds, which stays free": {
-			`csdfbuiltin.Let(csdfbuiltin.Exists("Nat", $補充回数, $用紙 > $補充回数), $用紙, csdfbuiltin.Index($未回収損紙, $補充回数))`,
+			`csdfbuiltin.Let(csdfbuiltin.Exists("Nat", ?補充回数, $用紙 > ?補充回数), $用紙, csdfbuiltin.Index($未回収損紙, $補充回数))`,
 			"@exists(j : Nat) (${未回収損紙[補充回数]} > $j)",
 		},
 		"a let inside two ∃s whose term reads the outer one's variable": {
-			`csdfbuiltin.Exists("Nat", $補充回数, csdfbuiltin.Exists("Nat", $補充数, csdfbuiltin.Let($用紙 > $補充数, $用紙, csdfbuiltin.Index($未回収損紙, $補充回数))))`,
+			`csdfbuiltin.Exists("Nat", ?補充回数, csdfbuiltin.Exists("Nat", ?補充数, csdfbuiltin.Let($用紙 > ?補充数, $用紙, csdfbuiltin.Index($未回収損紙, ?補充回数))))`,
 			"@exists(i : Nat) (@exists(j : Nat) (${未回収損紙[i]} > $j))",
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			data := withAtom(t, tt.text, "go 1")
+			data := withAtom(t, tt.text, "go 2")
 
 			// Execute
 			lifted, err := gomarkers.Lifted(data)
@@ -364,17 +396,40 @@ func TestALetUnderOrOverAnExistsCapturesNoVariable(t *testing.T) {
 	}
 }
 
+func TestAQuestionMarkBoundByNoExistsStaysText(t *testing.T) {
+	// Setup
+	data := withAtom(t, `$用紙' > 0 && Note("CLOSE?会員ID")`, "go 2")
+
+	// Execute
+	lifted, err := gomarkers.Lifted(data)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := step2test.Clause(`$用紙' > 0 ∧ Note("CLOSE?会員ID")`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := cmp.Diff(want.Conjuncts, diagramOf(t, lifted).Edges[0].Post.Conjuncts[:2]); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
 func TestADiagramTheGoGlueCannotReadIsRefused(t *testing.T) {
 	tests := map[string]struct {
 		text, language, said string
 	}{
 		"a marker but no language": {"csdfbuiltin.Eq($用紙', $用紙)", "", "records no language"},
-		"another language":         {"Eq($用紙', Int(4))", "python 1", "records the language python 1, but the Go glue reads go, marker version 1; walk it with csdfirbmc and the Python glue"},
-		"another version":          {"Eq($用紙', Int(4))", "go 2", "records the language go 2, but the Go glue reads go, marker version 1; the Go glue reads marker versions 1, not 2"},
-		"a call of the marker package of no marker's shape": {"csdfbuiltin.Eq($用紙')", "go 1", "which is no marker of the Go glue: want csdfbuiltin.Eq(TERM, TERM)"},
-		"a construct no builtin reads yet":                  {"csdfbuiltin.Remove($用紙', $用紙)", "go 1", "does not read the construct remove"},
-		"a term of the glue's language":                     {"csdfbuiltin.Eq($用紙', Add($用紙, Int(1)))", "go 1", "a term of the glue's language"},
-		"a bound name that is a value after":                {`csdfbuiltin.Exists("Nat", $用紙', Gt($用紙', Int(0)))`, "go 1", "which is no name"},
+		"another language":         {"Eq($用紙', Int(4))", "python 2", "records the language python 2, but the Go glue reads go, marker version 2; walk it with csdfirbmc and the Python glue"},
+		"another version":          {"Eq($用紙', Int(4))", "go 3", "records the language go 3, but the Go glue reads go, marker version 2; the Go glue reads marker versions 1, 2, not 3"},
+		"a call of the marker package of no marker's shape": {"csdfbuiltin.Eq($用紙')", "go 2", "which is no marker of the Go glue: want csdfbuiltin.Eq(TERM, TERM)"},
+		"a construct no builtin reads yet":                  {"csdfbuiltin.Remove($用紙', $用紙)", "go 2", "does not read the construct remove"},
+		"a term of the glue's language":                     {"csdfbuiltin.Eq($用紙', Add($用紙, Int(1)))", "go 2", "a term of the glue's language"},
+		"a bound name that is a value after":                {`csdfbuiltin.Exists("Nat", $用紙', Gt($用紙', Int(0)))`, "go 2", "which is no bound hole"},
+		"a bound name that is a free variable":              {`csdfbuiltin.Exists("Nat", $用紙, Gt($用紙, Int(0)))`, "go 2", "which is no bound hole"},
+		"a bound hole primed in its exists":                 {`csdfbuiltin.Exists("Nat", ?j, csdfbuiltin.Eq($用紙', ?j'))`, "go 2", "?j' is bound by an exists, which has no value after the step"},
+		"a bound hole outside its exists in a construct":    {`csdfbuiltin.Eq($用紙', ?j) && csdfbuiltin.Exists("Nat", ?j, csdfbuiltin.Eq($用紙', ?j))`, "go 2", "?j is bound by no exists"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -426,7 +481,7 @@ func TestLiftRecordedRefusesAMarkerInADiagramRecordingNoLanguage(t *testing.T) {
 
 func TestAConjunctionOfMarkersIsReadAsTheConjunctsTheSplitGives(t *testing.T) {
 	// Setup
-	data := withAtom(t, "csdfbuiltin.Eq($用紙', csdfbuiltin.Int(4)) && $用紙' > 0", "go 1")
+	data := withAtom(t, "csdfbuiltin.Eq($用紙', csdfbuiltin.Int(4)) && $用紙' > 0", "go 2")
 
 	// Execute
 	lifted, err := gomarkers.Lifted(data)
@@ -435,7 +490,7 @@ func TestAConjunctionOfMarkersIsReadAsTheConjunctsTheSplitGives(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rest, err := gomarkers.Lifted(withAtom(t, "$用紙' > 0", "go 1"))
+	rest, err := gomarkers.Lifted(withAtom(t, "$用紙' > 0", "go 2"))
 	if err != nil {
 		t.Fatal(err)
 	}

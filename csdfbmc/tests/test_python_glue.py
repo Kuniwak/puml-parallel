@@ -415,9 +415,9 @@ class RenderingTest(unittest.TestCase):
         self.handle = evaluator([])
         self.hello = self.handle({"op": "hello", "protocol": 3})
 
-    def test_its_hello_says_it_provides_rendering_in_marker_version_1(self):
+    def test_its_hello_says_it_provides_rendering_in_marker_version_2_and_reads_version_1(self):
         # Assert
-        self.assertEqual((["evaluation", "rendering"], "1", ["1"]), (self.hello["provides"], self.hello["markers"], self.hello["reads"]))
+        self.assertEqual((["evaluation", "rendering"], "2", ["1", "2"]), (self.hello["provides"], self.hello["markers"], self.hello["reads"]))
         self.assertIn("lift", self.hello["supports"])
 
     def test_a_marker_lifts_to_the_construct_it_spells(self):

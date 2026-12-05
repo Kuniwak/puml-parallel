@@ -44,7 +44,7 @@ func TestNewMainFuncRefusesALanguageOtherThanGoWithoutItsGlue(t *testing.T) {
 	exit := cmdFunc([]string{lifttest.Written(t, lifttest.PythonMarkers)}, spy.New())
 
 	// Assert
-	if exit != 2 || !strings.Contains(spy.Stderr.String(), "python 1") {
+	if exit != 2 || !strings.Contains(spy.Stderr.String(), "python 2") {
 		t.Errorf("want 2 naming python 1, got %d: %s", exit, spy.Stderr.String())
 	}
 }

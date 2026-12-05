@@ -27,7 +27,7 @@ func TestProseOfLiftsAProseVersionThroughItsNaturalLanguageGlue(t *testing.T) {
 state "Idle" as idle
 state "Done" as done
 [*] --> idle
-idle --> done : pick ; {|there is $x of type <|Item|> such that (|[|x is on the shelf|] and [|x is not taken|]|)|} ;
+idle --> done : pick ; {|there is ?x of type <|Item|> such that (|[|x is on the shelf|] and [|x is not taken|]|)|} ;
 @enduml
 `)
 

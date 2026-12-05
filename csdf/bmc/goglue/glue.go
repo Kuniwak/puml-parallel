@@ -141,7 +141,7 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 			return nil, fmt.Errorf("the glue speaks protocol %d, not %d", Protocol, r.Protocol)
 		}
 		return json.Marshal(map[string]any{"language": gomarkers.Language, "protocol": Protocol, "provides": g.provides(),
-			"markers": gomarkers.Markers, "reads": []string{gomarkers.Markers}, "supports": supports})
+			"markers": gomarkers.Markers, "reads": gomarkers.Reads, "supports": supports})
 	case "render":
 		atom, err := gomarkers.Glue{}.Render(r.Form, r.Role, r.Primed)
 		if err != nil {

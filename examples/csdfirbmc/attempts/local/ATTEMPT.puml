@@ -1,5 +1,5 @@
 @startuml ATTEMPT
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' One attempt at a job, its atoms written in Python. A local clause reads
 ' the event's fields and the instance's own variables, and a local post gives
 ' the instance's variables after the step.

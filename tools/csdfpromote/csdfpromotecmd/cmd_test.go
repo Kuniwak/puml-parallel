@@ -131,6 +131,13 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdoutEmpty: true,
 			wantStderr:      "start?j?job: the input function Jobs gives the field job of the channel start, which another process sends",
 		},
+		"a bound hole read after the step inside its exists is refused with exit 2": {
+			args:            []string{"-evaluator-go"},
+			stdin:           "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", ?k, csdfbuiltin.Eq($n', ?k'))\n@enduml\n",
+			wantExit:        2,
+			wantStdoutEmpty: true,
+			wantStderr:      "?k' is bound by an exists, which has no value after the step",
+		},
 		"an input function on a field another instance of a sync sends is refused with exit 2": {
 			file:            "testdata/SYNC.puml",
 			wantExit:        2,
@@ -241,7 +248,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `,
 			base:       "../../../examples/csdfparallel",
@@ -257,7 +264,7 @@ idle --> idle : start?job
 note as channels
   channel start : Job
 end note
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `,
 			base:       "../../../examples/csdfparallel",
@@ -279,7 +286,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `,
 			base:            "../../../examples/csdfparallel",
@@ -303,7 +310,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `,
 			base:            "../../../examples/csdfparallel",
@@ -327,7 +334,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `,
 			base:            "../../../examples/csdfparallel",
@@ -351,7 +358,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `,
 			base:            "../../../examples/csdfparallel",
@@ -376,7 +383,7 @@ note as channels
   channel start : Job.Prio
   channel stop : Count
 end note
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `,
 			base:            "../../../examples/csdfparallel",
@@ -397,7 +404,7 @@ idle --> busy : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), cs
 note as channels
   channel start : Job
 end note
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `,
 			base:       "../../../examples/csdfparallel",
@@ -415,7 +422,7 @@ idle --> busy : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), cs
 note as channels
   channel start : Job
 end note
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `,
 			base:            "../../../examples/csdfparallel",
@@ -429,28 +436,28 @@ end note
 state "Idle" as idle
 idle : n ; Count
 [*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 @enduml
 `,
 			base:       "../../../examples/csdfparallel",
-			wantStdout: []string{`"language":{"name":"go","version":"1"}`},
+			wantStdout: []string{`"language":{"name":"go","version":"2"}`},
 		},
 		"an author-written exists marker binds its name, given the glue": {
 			args: []string{"-evaluator-go", "-format", "json"},
 			stdin: `@startuml
 state "Idle" as idle
 idle : n ; Count
-[*] --> idle : csdfbuiltin.Exists("Count", $k, csdfbuiltin.Eq($n', $k))
-' CSDF-LANGUAGE go 1
+[*] --> idle : csdfbuiltin.Exists("Count", ?k, csdfbuiltin.Eq($n', ?k))
+' CSDF-LANGUAGE go 2
 @enduml
 `,
 			base:       "../../../examples/csdfparallel",
-			wantStdout: []string{`"language":{"name":"go","version":"1"}`, `"kind":"exists","type":"Count"`},
+			wantStdout: []string{`"language":{"name":"go","version":"2"}`, `"kind":"exists","type":"Count"`},
 		},
 		"the constructs of a promotion are markers, given the glue": {
 			args:         []string{"-evaluator-go"},
 			file:         "../../../examples/csdfpromote/OPENCLOSE.puml",
-			wantStdout:   []string{"' CSDF-LANGUAGE go 1\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
+			wantStdout:   []string{"' CSDF-LANGUAGE go 2\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
 			wantNoStdout: []string{"@at", "@update", "@frame", "@in(", "@notin", "@eq"},
 		},
 		"-template glosses the constructs the markers spell, given the glue": {
@@ -461,7 +468,7 @@ idle : n ; Count
 		"a diagram recording another language is refused with exit 2, given the glue": {
 			args: []string{"-evaluator-go"},
 			stdin: `@startuml
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 state "Idle" as idle
 idle : n ; Count
 [*] --> idle : csdfbuiltin.eq($n', 0)
@@ -470,7 +477,7 @@ idle : n ; Count
 			base:            "../../../examples/csdfparallel",
 			wantExit:        2,
 			wantStdoutEmpty: true,
-			wantStderr:      "records the language python 1, but the go glue reads go, marker version 1",
+			wantStderr:      "records the language python 2, but the go glue reads go, marker version 2",
 		},
 		"a warning is printed at its level": {
 			args:       []string{"-evaluator-module", "csdfbmc.nl_glue ja"},
