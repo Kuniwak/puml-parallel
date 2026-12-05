@@ -1,6 +1,7 @@
 package cover
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -155,5 +156,42 @@ func TestReadWeightsRefusal(t *testing.T) {
 				t.Errorf("got %v, want a refusal saying %q", err, c.want)
 			}
 		})
+	}
+}
+
+func TestWriteKeysWritesOneLinePerKey(t *testing.T) {
+	// Setup
+	keys := []Key{{"edge", "a --> b : go (L3)"}, {"edge", "b --> a : back (L4)"}}
+	var buf bytes.Buffer
+
+	// Execute
+	if err := WriteKeys(&buf, keys); err != nil {
+		t.Fatal(err)
+	}
+
+	// Assert
+	want := `{"criterion":"edge","item":"a --> b : go (L3)"}
+{"criterion":"edge","item":"b --> a : back (L4)"}
+`
+	if diff := cmp.Diff(want, buf.String()); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestWriteRowsWritesOneLinePerRow(t *testing.T) {
+	// Setup
+	rows := []Row{{Candidate: "t1.tsv", Criterion: "edge", Item: "a --> b : go (L3)"}}
+	var buf bytes.Buffer
+
+	// Execute
+	if err := WriteRows(&buf, rows); err != nil {
+		t.Fatal(err)
+	}
+
+	// Assert
+	want := `{"candidate":"t1.tsv","criterion":"edge","item":"a --> b : go (L3)"}
+`
+	if diff := cmp.Diff(want, buf.String()); diff != "" {
+		t.Error(diff)
 	}
 }
