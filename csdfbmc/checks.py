@@ -106,6 +106,15 @@ class Checks:
     environment: dict[str, "Given | None"] = field(default_factory=dict)
     # symmetric: the types whose values, IDs, --symmetry may rename.
     symmetric: tuple[str, ...] = ()
+    # after, broken and tells_apart, when the code of the checks is a
+    # glue's (csdfbmc.checks_data.checks_through): the values of every ghost
+    # after a step of an event from its binding; the invariants a binding
+    # of a state breaks; and how the code tells IDs apart, as
+    # csdfbmc.symmetry.module_tells_apart. None when the functions above
+    # are called here.
+    after: "Callable[[str, dict], tuple] | None" = None
+    broken: "Callable[[dict], list[str]] | None" = None
+    tells_apart: "Callable[[set, set, list, dict], str | None] | None" = None
 
     @property
     def samples(self) -> frozenset[str]:
@@ -174,6 +183,8 @@ def ghosts_after(checks: Checks, event: str, env: dict) -> tuple:
     """The values of the ghosts after a step of event, in order, from env:
     the ghosts, the event's parameters and the state variables before the
     step, as an update sees them."""
+    if checks.after is not None:
+        return checks.after(event, env)
     out = []
     for ghost, (_, updates) in checks.ghosts.items():
         if event in updates:
@@ -186,6 +197,8 @@ def ghosts_after(checks: Checks, event: str, env: dict) -> tuple:
 def broken_invariants(checks: Checks, env: dict) -> list[str]:
     """The names of the invariants env, the ghosts and the state variables
     of a state, binds every name of and breaks, in order."""
+    if checks.broken is not None:
+        return checks.broken(env)
     return [name for name, fn in checks.invariants.items()
             if checks.binds(fn, env) and not apply(fn, env, what=f"the invariant {name!r}")]
 

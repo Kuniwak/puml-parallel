@@ -16,11 +16,14 @@ and given by the glue's DEFS.
            | {"partial_map": {"keys": DOMAIN, "values": DOMAIN, "size": N | null}}
 
 A VALUE is written as the evaluator protocol writes it (csdfbmc.protocol).
-checks_of reads the data as Checks, each FUNCTION it names given by code,
-the glue's DEFS in the glue and the requests to the glue in the walk.
+checks_of reads the data as Checks, each FUNCTION it names given by code:
+the glue's DEFS in the glue (csdfbmc.checks_requests.checks_code_handle),
+and the requests to the glue in the walk (checks_through).
 """
 from __future__ import annotations
 
+import dataclasses
+import inspect
 import json
 from typing import Callable
 
@@ -194,3 +197,82 @@ def functions(data: dict) -> list[str]:
     named: list[str] = []
     checks_of(data, lambda f, where: named.append(f) or (lambda: None))
     return list(dict.fromkeys(named))
+
+
+def _reading(reads, what: str) -> Callable:
+    """A function that reads the names reads, any name when None, which
+    only says so: the glue computes it, never this function."""
+    def asked(**_):
+        raise RuntimeError(f"{what} is computed by the glue, not here")
+    kind = inspect.Parameter.POSITIONAL_OR_KEYWORD
+    params = [inspect.Parameter("_", inspect.Parameter.VAR_KEYWORD)] if reads is None else [inspect.Parameter(n, kind) for n in reads]
+    asked.__signature__ = inspect.Signature(params)
+    return asked
+
+
+def _reads(answer: dict, key: str, what: str) -> list | None:
+    reads = answer.get(key)
+    if reads is not None and not (isinstance(reads, list) and all(isinstance(n, str) for n in reads)):
+        raise ValueError(f"the glue answered checks with {reads!r} for what {what} reads, not a list of names or null")
+    return reads
+
+
+def checks_through(data, client) -> Checks:
+    """The checks the checks data gives, its code given by the glue client
+    answers: the data sent by the checks request, and every update, invariant
+    and function of the environment asked of the glue. Data naming no
+    function asks the glue nothing, and has no code to tell IDs apart."""
+    if not functions(data):
+        return dataclasses.replace(checks_of(data), tells_apart=lambda params, maps, groups, holding: None)
+    answer = client.checks(data)
+    ghosts = {g.get("name"): g.get("updates", {}) for g in answer["ghosts"] if isinstance(g, dict)}
+    invariants = {i.get("name"): i for i in answer["invariants"] if isinstance(i, dict)}
+
+    def code(function: str, where: Where) -> Callable:
+        kind, name = where[0], where[1]
+        if kind == "ghost":
+            what = f"the update of the ghost {name!r} on {where[2]}"
+            if where[2] not in ghosts.get(name, {}):
+                raise ValueError(f"the glue answered checks without {what}")
+            return _reading(_reads(ghosts[name], where[2], what), what)
+        if kind == "invariant":
+            what = f"the invariant {name!r}"
+            if name not in invariants:
+                raise ValueError(f"the glue answered checks without {what}")
+            return _reading(_reads(invariants[name], "reads", what), what)
+        if answer["environment"].get(name) != "function":
+            raise ValueError(f"the glue answered checks without the function of the environment {name!r}")
+        ask = client.decide if kind == "decide" else client.apply
+        return lambda *args: freeze(ask(name, [list(args)])[0])
+
+    checks = checks_of(data, code)
+
+    def after(event: str, env: dict) -> tuple:
+        updates = [fn for _, (_, by_event) in checks.ghosts.items() for e, fn in by_event.items() if e == event]
+        if not updates:
+            return tuple(env[g] for g in checks.ghosts)
+        names = set(checks.ghosts)
+        for fn in updates:
+            params = inspect.signature(fn).parameters.values()
+            if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params):
+                names = set(env)
+                break
+            names |= {p.name for p in params}
+        return tuple(freeze(v) for v in client.ghosts(event, [{n: env[n] for n in names if n in env}])[0])
+
+    def broken(env: dict) -> list[str]:
+        if not checks.invariants:
+            return []
+        names: set[str] = set()
+        for fn in checks.invariants.values():
+            params = inspect.signature(fn).parameters.values()
+            if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params):
+                names = set(env)
+                break
+            names |= {p.name for p in params}
+        return client.invariants([{n: env[n] for n in names if n in env}])[0]
+
+    def tells_apart(params: set, maps: set, groups: list, holding: dict) -> str | None:
+        return client.module_symmetric(sorted(params), sorted(maps), [sorted(g) for g in groups], holding)
+
+    return dataclasses.replace(checks, after=after, broken=broken, tells_apart=tells_apart)

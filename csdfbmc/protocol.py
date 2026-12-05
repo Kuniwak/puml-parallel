@@ -736,6 +736,55 @@ class Client:
             raise self._malformed(request, answer, "an input function gives a list of valuations, each a list of values, per list of values")
         return results
 
+    def checks(self, data: dict) -> dict:
+        """What the glue answers of the checks data, whose code its DEFS
+        give: what each update of a ghost and each invariant reads, and the
+        functions of the environment it gives."""
+        request = {"op": "checks", "data": data}
+        if "checks" not in self.supports:
+            raise EvaluatorError(f"the {self.language} glue does not answer checks, which the code of the checks data needs")
+        answer = self._request(request)
+        if not (isinstance(answer.get("ghosts"), list) and isinstance(answer.get("invariants"), list)
+                and isinstance(answer.get("environment"), dict)):
+            raise self._malformed(request, answer, "checks answers ghosts, invariants and environment")
+        return answer
+
+    def _checks_results(self, request: dict, n: int) -> list:
+        answer = self._request(request)
+        results = answer.get("results")
+        if not isinstance(results, list) or len(results) != n:
+            raise self._malformed(request, answer, f"want one result per list of values or binding, {n} in all")
+        return results
+
+    def decide(self, function: str, values: list[list]) -> list:
+        """Per list of values of its arguments, the truth value the code of
+        the checks data gives the function of the environment."""
+        return self._checks_results({"op": "decide", "function": function, "values": values}, len(values))
+
+    def apply(self, function: str, values: list[list]) -> list:
+        """Per list of values of its arguments, the value of the function of
+        the environment a term applies."""
+        return self._checks_results({"op": "apply", "function": function, "values": values}, len(values))
+
+    def ghosts(self, event: str, envs: list[dict]) -> list[list]:
+        """Per binding of a step of event, the value of every ghost after it."""
+        return self._checks_results({"op": "ghosts", "event": event, "envs": envs}, len(envs))
+
+    def invariants(self, envs: list[dict]) -> list[list[str]]:
+        """Per binding of a state, the invariants it breaks."""
+        return self._checks_results({"op": "invariants", "envs": envs}, len(envs))
+
+    def module_symmetric(self, names: list[str], maps: list[str], groups: list[list[str]], holding: dict) -> str | None:
+        """How the code of the checks data tells two IDs of a group apart,
+        or None when it does not."""
+        request = {"op": "module_symmetric", "names": names, "maps": maps, "groups": groups, **holding}
+        answer = self._request(request)
+        if answer.get("symmetric") is True:
+            return None
+        if answer.get("symmetric") is not False or not isinstance(answer.get("why"), str):
+            raise self._malformed(request, answer, "module_symmetric is true, or false with a why")
+        return answer["why"]
+
     def render(self, form: dict, role: str, primed: list[bool]) -> dict:
         """The atom the glue spells form as, a FORM over arguments primed as
         primed says, in role."""

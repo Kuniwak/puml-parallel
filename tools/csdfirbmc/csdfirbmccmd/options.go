@@ -20,7 +20,7 @@ type Options struct {
 // CommonOptions returns the parsed common options.
 func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
 
-const usage = `Usage: csdfirbmc [launcher options] <diagram.json> <checks.py> (--evaluator CMD | --evaluator-module MODULE) [checker options]
+const usage = `Usage: csdfirbmc [launcher options] <diagram.json> (<checks.json> | <checks.py>) (--evaluator CMD | --evaluator-module MODULE) [checker options]
 
 Runs csdfirbmc, the bounded model checker, on a diagram as csdfpromote -format
 json prints it, plain or expanded, its clauses as formulas: the checker evaluates the builtins and ∃, the atoms the checks
@@ -70,7 +70,17 @@ Checker options (the checker's --help lists them in full):
                        default 1), drawn by --seed S: findings deep, never
                        that there are none
 
-The checks module defines TYPES (a type the diagram declares -> its finite
+The checks data, a JSON file whose name ends in .json, gives the types, the
+symmetric types, the ghosts, the invariants and the environment, each
+function it names given by the DEFS of the glue and asked of it with the
+checks request (docs/GLUE_COMMANDS.md, Checks data and checks code):
+
+  {"csdf-checks": 1, "types": {"ID": {"sample": {"values": ["a", "b"], "beyond": {"values": ["c"]}}}},
+   "symmetric": ["ID"], "invariants": [{"name": "small", "holds": "small"}]}
+
+A data naming no function asks the glue nothing.
+
+The checks module, a Python file, defines TYPES (a type the diagram declares -> its finite
 values; TYPEOF is refused, the diagram declaring every type) and, when
 wanted, ENVIRONMENT (declares the atoms that
 are functions of the environment, each named by its atom's text with its

@@ -16,6 +16,7 @@ from csdfbmc.model import Diagram
 from csdfbmc.formula import PostError
 from csdfbmc.values import given_types
 from csdfbmc.protocol import EvaluatorError, checked, start_command, start_module
+from csdfbmc import checks_data
 from csdfbmc.checks import CheckError, PurityError, Checks, load_checks
 from csdfbmc import environment as environments
 from csdfbmc.environment import Environment
@@ -32,7 +33,9 @@ def loading_message(e: BaseException) -> str:
 
 def add_inputs(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("diagram", help="the diagram as JSON (csdfpromote -format json's output)")
-    ap.add_argument("checks", help="the Python module holding TYPES (the values of the types the diagram declares) and, when wanted, ENVIRONMENT, GHOSTS and INVARIANTS")
+    ap.add_argument("checks", help="the checks data, a JSON file whose name ends in .json, its functions given by the DEFS of the glue "
+                    "(docs/GLUE_COMMANDS.md, Checks data and checks code); or the Python module holding TYPES (the values of the "
+                    "types the diagram declares) and, when wanted, ENVIRONMENT, GHOSTS and INVARIANTS")
     ap.add_argument("--env", action="append", default=[], metavar="NAME=true|false",
                     help="give the function of the environment NAME, which the checks module's ENVIRONMENT declares, the value true or false (repeatable)")
     glue = ap.add_mutually_exclusive_group()
@@ -69,11 +72,22 @@ def opened(a: argparse.Namespace) -> Iterator[tuple[Diagram, Checks, object, Env
         client = start_module(words[0], words[1:])
     try:
         diagram = lifting.load(a.diagram, client)
-        checks = load_checks(a.checks)
+        # A glue loaded in-process gives type_values the data's types when
+        # asked the checks; the run leaves type_values as it found it.
+        with given_types(None):
+            checks = loaded_checks(a.checks, client)
         with given_types(checks.types):
             yield diagram, checks, checked(client), environment(a, checks)
     finally:
         client.close()
+
+
+def loaded_checks(path: str, client) -> Checks:
+    """The checks at path: the checks data when its name ends in .json, its
+    code asked of the glue client, else the checks module."""
+    if path.endswith(".json"):
+        return checks_data.checks_through(checks_data.load(path), client)
+    return load_checks(path)
 
 
 def reductions(diagram: Diagram, checks: Checks, client, environment: Environment, *, cone: bool,

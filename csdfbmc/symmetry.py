@@ -441,7 +441,10 @@ def module_tells_apart(checks: Checks, params: set[str], maps: set[str], groups:
     group apart, the names params holding them and the maps keyed by them,
     holding saying more of what may hold one (the protocol's
     module_symmetric request) (csdfbmc.formal.tells_apart), or None. A module given no source is
-    refused: nothing could be read of it."""
+    refused: nothing could be read of it. Code a glue gives is asked how it
+    does (Checks.tells_apart)."""
+    if checks.tells_apart is not None:
+        return checks.tells_apart(params, maps, groups, holding)
     if not checks.sources:
         raise ValueError("--symmetry reads the checks module to check SYMMETRIC, and none was given as source")
     trees = [(path, ast.parse(source, filename=path)) for path, source in checks.sources]
