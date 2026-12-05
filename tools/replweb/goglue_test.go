@@ -31,7 +31,7 @@ func TestGoGlueOfIsTheWebAssemblyTheBuilderBuildsGzippedWithItsGlue(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	in := compile.Inputs{Diagram: diagram, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: filepath.Join(example, "module")}
+	in := compile.Inputs{Diagram: diagram, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: filepath.Join(example, "checks.json")}
 	checker := bmc.Checker{GoModule: in.Module}
 
 	// Execute

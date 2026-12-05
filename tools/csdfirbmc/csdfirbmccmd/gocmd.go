@@ -18,12 +18,15 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
-const goUsage = `Usage: csdfirbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> <module-dir> [checker options]
-       csdfirbmc go [-go CMD] [-cache DIR] [-source FILE] next <diagram.json> <defs-dir> <module-dir> (--initial | --state JSON --edge N) [--env NAME=true|false]...
+const goUsage = `Usage: csdfirbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> (<checks.json> | <module-dir>) [checker options]
+       csdfirbmc go [-go CMD] [-cache DIR] [-source FILE] next <diagram.json> <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N) [--env NAME=true|false]...
 
 Experimental. Compiles the atoms of the diagram, written in Go
-(docs/GO_GLUE.md), the definitions (package defs) and the checks module
-(package module) with the walk into one executable, or finds it already
+(docs/GO_GLUE.md), the definitions (package defs) and the checks data, a
+file (docs/GLUE_COMMANDS.md, Checks data and checks code), each function it
+names an exported function of the definitions reading the names of its
+parameters, or the checks module, a directory (package module), with the
+walk into one executable, or finds it already
 built, and runs it on the diagram with the checker options it takes:
 --max-states N, --env NAME=true|false, --all, --json, --cone, --por,
 --symmetry and --stats.
@@ -70,7 +73,7 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 	}
 	if len(args) < 3 {
 		fmt.Fprint(stderr, goUsage)
-		return nil, fmt.Errorf("csdfirbmc go needs <diagram.json> <defs-dir> <module-dir>")
+		return nil, fmt.Errorf("csdfirbmc go needs <diagram.json> <defs-dir> (<checks.json> | <module-dir>)")
 	}
 	o.diagram, o.defs, o.module, o.rest = args[0], args[1], args[2], args[3:]
 	if o.source == "" {
