@@ -19,7 +19,6 @@ const lintHeader = "file\tstart_line\tend_line\trule\tseverity\tmessage\n"
 var (
 	languageLine        = regexp.MustCompile(`(?m)^' CSDF-LANGUAGE (\S+)`)
 	representationsLine = regexp.MustCompile(`(?m)^' CSDF-REPRESENTATIONS (.+)$`)
-	defsInComment       = regexp.MustCompile(`(?m)^'.*?\b(\w+_defs\.py)\b`)
 )
 
 // recordedLanguage is the language a diagram records, or "" for none.
@@ -31,19 +30,13 @@ func recordedLanguage(src string) string {
 }
 
 // defsOf is the definitions file of a diagram at path, relative to the
-// examples directory: <stem>_defs.py beside it, its stem in lower case,
-// or else the first *_defs.py a comment of the diagram names, also beside
-// it; "" for none.
-func defsOf(path, src string) string {
+// examples directory: <stem>_defs.py beside it, its stem in lower case, as
+// the README names the definitions of a diagram; "" for none.
+func defsOf(path string) string {
 	dir := filepath.Dir(path)
 	stem := strings.ToLower(strings.TrimSuffix(filepath.Base(path), ".puml"))
 	if p := filepath.Join(dir, stem+"_defs.py"); fileExists(p) {
 		return p
-	}
-	if m := defsInComment.FindStringSubmatch(src); m != nil {
-		if p := filepath.Join(dir, m[1]); fileExists(p) {
-			return p
-		}
 	}
 	return ""
 }
@@ -129,7 +122,7 @@ func exampleProblems(t *testing.T, path string) []string {
 		t.Fatal(err)
 	}
 	src := string(bs)
-	defs := defsOf(path, src)
+	defs := defsOf(path)
 	switch {
 	case strings.Contains(src, "<<promote>>"):
 		language := recordedLanguage(src)
