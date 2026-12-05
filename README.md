@@ -175,6 +175,10 @@ $ csdfswitch -representation ja examples/representations/counter.puml > prose.pu
 $ plantuml -tsvg prose.puml
 ```
 
+[examples/csdfswitch](./examples/csdfswitch) holds a vending machine written
+in English, Japanese, Go and Lean, and what `csdfswitch` prints of it in
+each.
+
 A clause not formalised yet in a representation is written there as a
 clause not formalised yet is in a diagram of one representation, an atom
 whose holes are what it reads ([SYNTAX.md](./docs/SYNTAX.md)); a clause
@@ -690,6 +694,10 @@ $ csdflivelockfree -target isabelle examples/valid/vending_machine.puml
 $ csdfparallel -evaluator-go a.puml b.puml | csdflivelockfree -
 $ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' examples/promote/RECEIPTS.puml | csdflivelockfree -evaluator-module 'csdfbmc.nl_glue ja' -target lean -
 ```
+
+[examples/csdflivelockfree](./examples/csdflivelockfree) holds a countdown
+with a cycle of `tau` and the Lean and Isabelle obligations `csdflivelockfree`
+prints for it.
 
 The JSON IR lists the states with their variables, the start state and the post of the
 start edge, and each edge with the fields its event receives and its guard and post as
