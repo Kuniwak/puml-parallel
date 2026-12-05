@@ -112,6 +112,21 @@ func (c *Client) Supports(op string) bool { return slices.Contains(c.supports, o
 // (docs/GLUE_CAPABILITIES.md, Services).
 func (c *Client) Provides(service string) bool { return slices.Contains(c.provides, service) }
 
+// Require refuses c unless it provides each of services and, when
+// language is not "", reads language; a service lacking is said before
+// another language.
+func (c *Client) Require(language string, services ...string) error {
+	for _, service := range services {
+		if !c.Provides(service) {
+			return fmt.Errorf("the %s glue does not provide %s", c.language, service)
+		}
+	}
+	if language != "" && c.language != language {
+		return fmt.Errorf("the glue reads %s, not %s", c.language, language)
+	}
+	return nil
+}
+
 // Lint returns why the glue does not read atom in role, "guard" or "post",
 // or "" when it does; an error is a glue that answered with one, or did not
 // answer.
