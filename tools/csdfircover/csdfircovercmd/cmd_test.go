@@ -1,6 +1,7 @@
 package csdfircovercmd
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -14,6 +15,8 @@ func TestCommand(t *testing.T) {
 		wantExit   int
 		wantStdout string
 		wantStderr string
+		// wantUsage, when set, asks for stderr to start with it instead.
+		wantUsage string
 	}{
 		"universe lists every edge of the diagram, then its start and end edges, then its refusals": {
 			args: []string{"universe", "testdata/forked.json"},
@@ -37,6 +40,35 @@ warning: testdata/pp.tsv: some runs of the trace cover edge "A --> B : p (L6)", 
 warning: testdata/q.tsv: no run of the diagram performs the trace
 `,
 		},
+		"-match prefix looks up an event whose fields were stripped": {
+			args: []string{"traces", "-match", "prefix", "testdata/insert.json", "testdata/insert.tsv"},
+			wantStdout: `{"candidate":"testdata/insert.tsv","criterion":"edge","item":"a --> b : insert?coin (L5)"}
+{"candidate":"testdata/insert.tsv","criterion":"start-end","item":"[*] --> a (L4)"}
+`,
+		},
+		"an unknown -match is refused": {
+			args:       []string{"traces", "-match", "foo", "testdata/forked.json", "testdata/p.tsv"},
+			wantExit:   1,
+			wantStderr: "Error: unknown match rule \"foo\" (want exact or prefix)\n",
+		},
+		"traces wants a trace": {
+			args:       []string{"traces", "testdata/forked.json"},
+			wantExit:   1,
+			wantStderr: "Error: csdfircovercmd.parseTraces: want a diagram and at least one trace TSV\n",
+		},
+		"a diagram that is not JSON is refused": {
+			args:       []string{"universe", "testdata/bad.json"},
+			wantExit:   1,
+			wantStderr: "Error: unexpected EOF\n",
+		},
+		"universe -h prints its usage": {
+			args:      []string{"universe", "-h"},
+			wantUsage: "Usage: csdfircover universe",
+		},
+		"traces -h prints its usage": {
+			args:      []string{"traces", "-h"},
+			wantUsage: "Usage: csdfircover traces",
+		},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -53,6 +85,12 @@ warning: testdata/q.tsv: no run of the diagram performs the trace
 			}
 			if diff := cmp.Diff(c.wantStdout, spy.Stdout.String()); diff != "" {
 				t.Errorf("stdout (-want +got):\n%s", diff)
+			}
+			if c.wantUsage != "" {
+				if !strings.HasPrefix(spy.Stderr.String(), c.wantUsage) {
+					t.Errorf("stderr: want a usage starting with %q, got %q", c.wantUsage, spy.Stderr.String())
+				}
+				return
 			}
 			if diff := cmp.Diff(c.wantStderr, spy.Stderr.String()); diff != "" {
 				t.Errorf("stderr (-want +got):\n%s", diff)

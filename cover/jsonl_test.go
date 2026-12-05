@@ -159,39 +159,106 @@ func TestReadWeightsRefusal(t *testing.T) {
 	}
 }
 
-func TestWriteKeysWritesOneLinePerKey(t *testing.T) {
+func TestWriteKeys(t *testing.T) {
+	cases := map[string]struct {
+		keys []Key
+		want string
+	}{
+		"one line per key, an arrow unescaped": {
+			keys: []Key{{"edge", "a --> b : go (L3)"}, {"edge", "b --> a : back (L4)"}},
+			want: `{"criterion":"edge","item":"a --> b : go (L3)"}
+{"criterion":"edge","item":"b --> a : back (L4)"}
+`,
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			var buf bytes.Buffer
+
+			// Execute
+			err := WriteKeys(&buf, c.keys)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, buf.String()); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
+func TestWriteRows(t *testing.T) {
+	weight := 2.5
+	cases := map[string]struct {
+		rows []Row
+		want string
+	}{
+		"one line per row, an arrow unescaped": {
+			rows: []Row{{Candidate: "t1.tsv", Criterion: "edge", Item: "a --> b : go (L3)"}},
+			want: `{"candidate":"t1.tsv","criterion":"edge","item":"a --> b : go (L3)"}
+`,
+		},
+		"a weight given is written": {
+			rows: []Row{{Candidate: "t1.tsv", Criterion: "edge", Item: "e1", Weight: &weight}},
+			want: `{"candidate":"t1.tsv","criterion":"edge","item":"e1","weight":2.5}
+`,
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			var buf bytes.Buffer
+
+			// Execute
+			err := WriteRows(&buf, c.rows)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, buf.String()); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
+func TestWriteKeysReadsBack(t *testing.T) {
 	// Setup
-	keys := []Key{{"edge", "a --> b : go (L3)"}, {"edge", "b --> a : back (L4)"}}
+	keys := []Key{{"edge", "a --> b : go (L3)"}, {"refusal", "a refuses \"x\""}}
 	var buf bytes.Buffer
 
 	// Execute
-	if err := WriteKeys(&buf, keys); err != nil {
-		t.Fatal(err)
-	}
+	werr := WriteKeys(&buf, keys)
+	got, rerr := ReadKeys(&buf)
 
 	// Assert
-	want := `{"criterion":"edge","item":"a --> b : go (L3)"}
-{"criterion":"edge","item":"b --> a : back (L4)"}
-`
-	if diff := cmp.Diff(want, buf.String()); diff != "" {
+	if werr != nil || rerr != nil {
+		t.Fatal(werr, rerr)
+	}
+	if diff := cmp.Diff(keys, got); diff != "" {
 		t.Error(diff)
 	}
 }
 
-func TestWriteRowsWritesOneLinePerRow(t *testing.T) {
+func TestWriteRowsReadsBack(t *testing.T) {
 	// Setup
-	rows := []Row{{Candidate: "t1.tsv", Criterion: "edge", Item: "a --> b : go (L3)"}}
+	weight := 3.0
+	rows := []Row{{Candidate: "t1.tsv", Criterion: "edge", Item: "a --> b"}, {Candidate: "t\t2", Criterion: "edge", Item: "e", Weight: &weight}}
 	var buf bytes.Buffer
 
 	// Execute
-	if err := WriteRows(&buf, rows); err != nil {
-		t.Fatal(err)
-	}
+	werr := WriteRows(&buf, rows)
+	got, rerr := ReadRows(&buf)
 
 	// Assert
-	want := `{"candidate":"t1.tsv","criterion":"edge","item":"a --> b : go (L3)"}
-`
-	if diff := cmp.Diff(want, buf.String()); diff != "" {
+	if werr != nil || rerr != nil {
+		t.Fatal(werr, rerr)
+	}
+	if diff := cmp.Diff(rows, got); diff != "" {
 		t.Error(diff)
 	}
 }
@@ -202,11 +269,12 @@ func TestWriteJSONLDoesNotEscapeAnArrow(t *testing.T) {
 	var buf bytes.Buffer
 
 	// Execute
-	if err := WriteJSONL(&buf, chosen); err != nil {
-		t.Fatal(err)
-	}
+	err := WriteJSONL(&buf, chosen)
 
 	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
 	want := `{"rank":1,"candidate":"t1.tsv","gain":1,"new":[{"criterion":"edge","item":"a --> b : go (L3)"}]}
 `
 	if diff := cmp.Diff(want, buf.String()); diff != "" {

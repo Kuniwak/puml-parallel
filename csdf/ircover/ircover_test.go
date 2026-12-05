@@ -20,151 +20,135 @@ func read(t *testing.T, src string) *core.Diagram {
 	return d
 }
 
-const forked = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nA --> C : p\nC --> A : tau\n@enduml\n"
+const (
+	forked  = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nA --> C : p\nC --> A : tau\n@enduml\n"
+	ended   = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> A : q\nB --> [*]\n@enduml\n"
+	refuser = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : in?k\nB --> C : tau\nC --> A : out\nC --> C : in?j\nnote as channels\n  channel in : Nat\nend note\n@enduml\n"
+)
 
-func TestUniverseListsEveryEdgeTheStartAndTheRefusals(t *testing.T) {
-	// Setup
-	d := read(t, forked)
-
-	// Execute
-	got := ircover.New(d).Universe()
-
-	// Assert
-	want := []cover.Key{
-		{Criterion: "edge", Item: "A --> B : p (L6)"},
-		{Criterion: "edge", Item: "A --> C : p (L7)"},
-		{Criterion: "edge", Item: "C --> A : tau (L8)"},
-		{Criterion: "start-end", Item: "[*] --> A (L5)"},
-		{Criterion: "refusal", Item: "B refuses p"},
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Error(diff)
-	}
-}
-
-func TestJudge(t *testing.T) {
+func TestUniverse(t *testing.T) {
 	testCases := map[string]struct {
-		Trace    []string
-		WantAll  []cover.Key
-		WantSome []cover.Key
+		Diagram string
+		Want    []cover.Key
 	}{
-		"an edge only some runs take is covered by some only": {
-			Trace:    []string{"p"},
-			WantAll:  []cover.Key{{Criterion: "start-end", Item: "[*] --> A (L5)"}},
-			WantSome: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}, {Criterion: "edge", Item: "A --> C : p (L7)"}},
-		},
-		"an edge every run takes is covered by all": {
-			Trace:    []string{"p", "p"},
-			WantAll:  []cover.Key{{Criterion: "edge", Item: "A --> C : p (L7)"}, {Criterion: "edge", Item: "C --> A : tau (L8)"}, {Criterion: "start-end", Item: "[*] --> A (L5)"}},
-			WantSome: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}},
-		},
-		"a trace with no run covers nothing": {
-			Trace: []string{"q"},
-		},
-	}
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			d := read(t, forked)
-			runs := tracechk.Runs(tracechk.MatchExact, d, tc.Trace)
-
-			// Execute
-			all, some := ircover.New(d).Judge(runs)
-
-			// Assert
-			if diff := cmp.Diff(tc.WantAll, all); diff != "" {
-				t.Errorf("all: %s", diff)
-			}
-			if diff := cmp.Diff(tc.WantSome, some); diff != "" {
-				t.Errorf("some: %s", diff)
-			}
-		})
-	}
-}
-
-const ended = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> A : q\nB --> [*]\n@enduml\n"
-
-func TestUniverseListsTheEdgesTheStartTheEndsAndTheRefusalsInThisOrder(t *testing.T) {
-	// Setup
-	d := read(t, ended)
-
-	// Execute
-	got := ircover.New(d).Universe()
-
-	// Assert
-	want := []cover.Key{
-		{Criterion: "edge", Item: "A --> B : p (L5)"},
-		{Criterion: "edge", Item: "B --> A : q (L6)"},
-		{Criterion: "start-end", Item: "[*] --> A (L4)"},
-		{Criterion: "start-end", Item: "B --> [*]"},
-		{Criterion: "refusal", Item: "A refuses q"},
-		{Criterion: "refusal", Item: "B refuses p"},
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Error(diff)
-	}
-}
-
-func TestJudgeStartEnd(t *testing.T) {
-	testCases := map[string]struct {
-		Trace   []string
-		WantAll []cover.Key
-	}{
-		"a run ending in a state with an end edge covers it and the start": {
-			Trace: []string{"p"},
-			WantAll: []cover.Key{
-				{Criterion: "edge", Item: "A --> B : p (L5)"},
-				{Criterion: "start-end", Item: "[*] --> A (L4)"},
-				{Criterion: "start-end", Item: "B --> [*]"},
+		"every edge, then the start, then what each stable state refuses": {
+			Diagram: forked,
+			Want: []cover.Key{
+				{Criterion: "edge", Item: "A --> B : p (L6)"},
+				{Criterion: "edge", Item: "A --> C : p (L7)"},
+				{Criterion: "edge", Item: "C --> A : tau (L8)"},
+				{Criterion: "start-end", Item: "[*] --> A (L5)"},
+				{Criterion: "refusal", Item: "B refuses p"},
 			},
 		},
-		"a run ending elsewhere covers the start only": {
-			Trace: []string{"p", "q"},
-			WantAll: []cover.Key{
+		"the end edges follow the start": {
+			Diagram: ended,
+			Want: []cover.Key{
 				{Criterion: "edge", Item: "A --> B : p (L5)"},
 				{Criterion: "edge", Item: "B --> A : q (L6)"},
 				{Criterion: "start-end", Item: "[*] --> A (L4)"},
+				{Criterion: "start-end", Item: "B --> [*]"},
+				{Criterion: "refusal", Item: "A refuses q"},
+				{Criterion: "refusal", Item: "B refuses p"},
+			},
+		},
+		"a state with a tau edge refuses nothing, and events of one shape are one": {
+			Diagram: refuser,
+			Want: []cover.Key{
+				{Criterion: "edge", Item: "A --> B : in?k (L6)"},
+				{Criterion: "edge", Item: "B --> C : tau (L7)"},
+				{Criterion: "edge", Item: "C --> A : out (L8)"},
+				{Criterion: "edge", Item: "C --> C : in?j (L9)"},
+				{Criterion: "start-end", Item: "[*] --> A (L5)"},
+				{Criterion: "refusal", Item: "A refuses out"},
 			},
 		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := read(t, ended)
-			runs := tracechk.Runs(tracechk.MatchExact, d, tc.Trace)
+			d := read(t, tc.Diagram)
 
 			// Execute
-			all, some := ircover.New(d).Judge(runs)
+			got := ircover.New(d).Universe()
 
 			// Assert
-			if diff := cmp.Diff(tc.WantAll, all); diff != "" {
-				t.Errorf("all: %s", diff)
-			}
-			if some != nil {
-				t.Errorf("some: want none, got %v", some)
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Error(diff)
 			}
 		})
 	}
 }
 
-func TestUniverseListsWhatEachStableStateRefuses(t *testing.T) {
-	// Setup
-	d := read(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : in?k\nB --> C : tau\nC --> A : out\nC --> C : in?j\nnote as channels\n  channel in : Nat\nend note\n@enduml\n")
-
-	// Execute
-	got := ircover.New(d).Universe()
-
-	// Assert
-	var refusals []cover.Key
-	for _, k := range got {
-		if k.Criterion == "refusal" {
-			refusals = append(refusals, k)
-		}
+func TestRows(t *testing.T) {
+	testCases := map[string]struct {
+		Diagram     string
+		Trace       []string
+		WantRows    []cover.Row
+		WantPartial []cover.Key
+		WantOK      bool
+	}{
+		"an edge only some runs take is partial": {
+			Diagram:     forked,
+			Trace:       []string{"p"},
+			WantRows:    []cover.Row{{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"}},
+			WantPartial: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}, {Criterion: "edge", Item: "A --> C : p (L7)"}},
+			WantOK:      true,
+		},
+		"an edge every run takes is a row": {
+			Diagram: forked,
+			Trace:   []string{"p", "p"},
+			WantRows: []cover.Row{
+				{Candidate: "t", Criterion: "edge", Item: "A --> C : p (L7)"},
+				{Candidate: "t", Criterion: "edge", Item: "C --> A : tau (L8)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"},
+			},
+			WantPartial: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}},
+			WantOK:      true,
+		},
+		"a trace with no run covers nothing": {
+			Diagram: forked,
+			Trace:   []string{"q"},
+		},
+		"a run ending in a state with an end edge covers it": {
+			Diagram: ended,
+			Trace:   []string{"p"},
+			WantRows: []cover.Row{
+				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L5)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
+				{Candidate: "t", Criterion: "start-end", Item: "B --> [*]"},
+			},
+			WantOK: true,
+		},
+		"a run ending elsewhere covers the start only": {
+			Diagram: ended,
+			Trace:   []string{"p", "q"},
+			WantRows: []cover.Row{
+				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L5)"},
+				{Candidate: "t", Criterion: "edge", Item: "B --> A : q (L6)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
+			},
+			WantOK: true,
+		},
 	}
-	want := []cover.Key{
-		{Criterion: "refusal", Item: "A refuses out"},
-	}
-	if diff := cmp.Diff(want, refusals); diff != "" {
-		t.Error(diff)
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			items := ircover.New(read(t, tc.Diagram))
+
+			// Execute
+			rows, partial, ok := items.Rows(tracechk.MatchExact, tracechk.Trace{Name: "t", Events: tc.Trace})
+
+			// Assert
+			if ok != tc.WantOK {
+				t.Errorf("ok: want %v, got %v", tc.WantOK, ok)
+			}
+			if diff := cmp.Diff(tc.WantRows, rows); diff != "" {
+				t.Errorf("rows: %s", diff)
+			}
+			if diff := cmp.Diff(tc.WantPartial, partial); diff != "" {
+				t.Errorf("partial: %s", diff)
+			}
+		})
 	}
 }
