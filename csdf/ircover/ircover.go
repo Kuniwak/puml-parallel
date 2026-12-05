@@ -157,19 +157,81 @@ func (it *Items) Judge(runs []tracechk.Path) (all, some []cover.Key) {
 	return all, some
 }
 
-// Rows are the rows of the items every run of trace covers (Judge), its
-// name the candidate; partial are the items only some runs cover. ok is
-// false when no run performs the trace, which then covers nothing.
+// Rows are the rows of the items trace covers, its name the candidate:
+// those every run of it covers (Judge), and those of the refusals it states
+// every run makes (judgeRefusals); partial are the items only some runs
+// cover or make. Both are in the order of Universe. ok is false when no run
+// performs the trace, which then covers nothing.
 func (it *Items) Rows(m tracechk.Match, trace tracechk.Trace) (rows []cover.Row, partial []cover.Key, ok bool) {
 	runs := tracechk.Runs(m, it.d, trace.Events)
 	if len(runs) == 0 {
 		return nil, nil, false
 	}
 	all, partial := it.Judge(runs)
+	refusedAll, refusedSome := it.judgeRefusals(m, trace)
+	all = it.inUniverseOrder(all, refusedAll)
+	partial = it.inUniverseOrder(partial, refusedSome)
 	for _, k := range all {
 		rows = append(rows, cover.Row{Candidate: trace.Name, Criterion: k.Criterion, Item: k.Item})
 	}
 	return rows, partial, true
+}
+
+// judgeRefusals splits the refusal items the refusals of trace cover. A
+// refusal covers "S refuses e" when e is one of its events and S, a stable
+// state the diagram may be in after its prefix, refuses all of them: all
+// when S is the only stable state there, so every run makes the refusal in
+// S, and some otherwise, unless another refusal covers it in all.
+func (it *Items) judgeRefusals(m tracechk.Match, trace tracechk.Trace) (all, some map[cover.Key]bool) {
+	all, some = map[cover.Key]bool{}, map[cover.Key]bool{}
+	for _, r := range trace.Refusals {
+		stable := tracechk.StableAfter(m, it.d, trace.Events[:r.After])
+		for _, s := range stable {
+			if !tracechk.Refuses(m, it.d, s, r.Events) {
+				continue
+			}
+			for _, k := range it.universe {
+				if k.Criterion != CriterionRefusal || !it.refusalOf(m, k, s, r.Events) {
+					continue
+				}
+				if len(stable) == 1 {
+					all[k] = true
+				} else {
+					some[k] = true
+				}
+			}
+		}
+	}
+	for k := range all {
+		delete(some, k)
+	}
+	return all, some
+}
+
+// refusalOf says whether k is "s refuses label" for the label of an event
+// of the diagram some of events is.
+func (it *Items) refusalOf(m tracechk.Match, k cover.Key, s string, events []string) bool {
+	for _, e := range it.d.Edges {
+		if e.Event.Channel == core.Tau || k.Item != s+" refuses "+e.Event.Label() {
+			continue
+		}
+		if slices.ContainsFunc(events, func(x string) bool { return m(e.Event, x) }) {
+			return true
+		}
+	}
+	return false
+}
+
+// inUniverseOrder are keys and the keys of extra not among them, in the
+// order of Universe.
+func (it *Items) inUniverseOrder(keys []cover.Key, extra map[cover.Key]bool) []cover.Key {
+	var out []cover.Key
+	for _, k := range it.universe {
+		if slices.Contains(keys, k) || extra[k] {
+			out = append(out, k)
+		}
+	}
+	return out
 }
 
 // itemsOf are the items run covers: its edges, the start edge, and the end

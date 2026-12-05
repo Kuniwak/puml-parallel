@@ -132,6 +132,7 @@ func TestRows(t *testing.T) {
 	testCases := map[string]struct {
 		Diagram     string
 		Trace       []string
+		Refusals    []tracechk.Refusal
 		WantRows    []cover.Row
 		WantPartial []cover.Key
 		WantOK      bool
@@ -178,6 +179,67 @@ func TestRows(t *testing.T) {
 			},
 			WantOK: true,
 		},
+		"a refusal at the start by the only stable state covers its item": {
+			Diagram:  ended,
+			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}},
+			WantRows: []cover.Row{
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
+				{Candidate: "t", Criterion: "refusal", Item: "A refuses q"},
+			},
+			WantOK: true,
+		},
+		"a refusal after an event covers the item of the state every run is in": {
+			Diagram:  ended,
+			Trace:    []string{"p"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}},
+			WantRows: []cover.Row{
+				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L5)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
+				{Candidate: "t", Criterion: "start-end", Item: "B --> [*]"},
+				{Candidate: "t", Criterion: "refusal", Item: "B refuses p"},
+			},
+			WantOK: true,
+		},
+		"a refusal by a state some runs end in only is partial": {
+			Diagram:     forked,
+			Trace:       []string{"p"},
+			Refusals:    []tracechk.Refusal{{After: 1, Events: []string{"p"}}},
+			WantRows:    []cover.Row{{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"}},
+			WantPartial: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}, {Criterion: "edge", Item: "A --> C : p (L7)"}, {Criterion: "refusal", Item: "B refuses p"}},
+			WantOK:      true,
+		},
+		"a refusal is reached by tau steps and named by the label of the diagram": {
+			Diagram:  refuser,
+			Trace:    []string{"in?3", "out"},
+			Refusals: []tracechk.Refusal{{After: 2, Events: []string{"out"}}},
+			WantRows: []cover.Row{
+				{Candidate: "t", Criterion: "edge", Item: "A --> B : in?k (L6)"},
+				{Candidate: "t", Criterion: "edge", Item: "B --> C : tau (L7)"},
+				{Candidate: "t", Criterion: "edge", Item: "C --> A : out (L8)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"},
+				{Candidate: "t", Criterion: "refusal", Item: "A refuses out"},
+			},
+			WantOK: true,
+		},
+		"a refusal every run makes is no longer partial for another only some make": {
+			Diagram:  "@startuml\nstate \"A\" as A\nstate \"S\" as S\nstate \"T\" as T\n[*] --> A\nA --> S : p\nA --> T : p\nT --> S : q\n@enduml\n",
+			Trace:    []string{"p", "q"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}, {After: 2, Events: []string{"p"}}},
+			WantRows: []cover.Row{
+				{Candidate: "t", Criterion: "edge", Item: "A --> T : p (L7)"},
+				{Candidate: "t", Criterion: "edge", Item: "T --> S : q (L8)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"},
+				{Candidate: "t", Criterion: "refusal", Item: "S refuses p"},
+			},
+			WantPartial: []cover.Key{{Criterion: "refusal", Item: "T refuses p"}},
+			WantOK:      true,
+		},
+		"a refusal of events together covers only states refusing every one": {
+			Diagram:  ended,
+			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"p", "q"}}},
+			WantRows: []cover.Row{{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"}},
+			WantOK:   true,
+		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
@@ -185,7 +247,7 @@ func TestRows(t *testing.T) {
 			items := ircover.New(read(t, tc.Diagram))
 
 			// Execute
-			rows, partial, ok := items.Rows(tracechk.MatchExact, tracechk.Trace{Name: "t", Events: tc.Trace})
+			rows, partial, ok := items.Rows(tracechk.MatchExact, tracechk.Trace{Name: "t", Events: tc.Trace, Refusals: tc.Refusals})
 
 			// Assert
 			if ok != tc.WantOK {

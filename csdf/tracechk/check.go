@@ -360,6 +360,36 @@ func enabledEvents(states map[string]bool, g graph) []string {
 	return sorted(seen)
 }
 
+// StableAfter are the stable states the diagram may be in after performing
+// events, every guard taken as true and tau edges followed after each event
+// and after the last, sorted; none when it cannot perform them.
+func StableAfter(m Match, d *core.Diagram, events []string) []string {
+	g := graphOf(d)
+	states := g.tauClosure(map[string]bool{d.Init: true})
+	for _, event := range events {
+		next := map[string]bool{}
+		for s := range states {
+			for _, e := range g.next(m, s, event) {
+				next[e.Dst] = true
+			}
+		}
+		states = g.tauClosure(next)
+	}
+	stable := map[string]bool{}
+	for s := range states {
+		if len(g.taus(s)) == 0 {
+			stable[s] = true
+		}
+	}
+	return sorted(stable)
+}
+
+// Refuses says whether the state s of d refuses every one of events: it is
+// stable and has no edge for any of them.
+func Refuses(m Match, d *core.Diagram, s string, events []string) bool {
+	return graphOf(d).refuses(m, s, events)
+}
+
 // Runs are the paths performing the whole trace, every guard taken as true:
 // the tau edges before each event included, none after the last, so that a
 // run ends on the edge of the last event. A trace d cannot perform has none.
