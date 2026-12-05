@@ -64,7 +64,7 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 				var sb strings.Builder
 
 				// Execute
-				err := compile(&sb, tc.Target, target.Ask{Define: s.define})
+				err := compile(&sb, tc.Target, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
 
 				// Assert
 				if err != nil {
@@ -94,7 +94,7 @@ func TestCompileFailsWhenTheDefinerFails(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameLean, target.Ask{Define: failing})
+	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameLean, target.Ask{Define: failing, AskPrelude: target.NoPrelude})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), errFailed.Error()) {
@@ -113,7 +113,7 @@ func TestCompileRefusesToDefineAnAtomReadBeforeAndAfterTheStep(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.Ask{Define: s.define})
+	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another") {
@@ -147,7 +147,7 @@ func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIRJSON, target.Ask{Define: s.define})
+	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIRJSON, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
 
 	// Assert
 	if err != nil {
@@ -219,6 +219,23 @@ func TestCompileFailsWhenThePreludeFails(t *testing.T) {
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), errFailed.Error()) {
 		t.Errorf("want the prelude's error, got %v", err)
+	}
+	if sb.Len() != 0 {
+		t.Errorf("want nothing written, got %q", sb.String())
+	}
+}
+
+func TestCompileRefusesAnAskWithNoPrelude(t *testing.T) {
+	// Setup
+	var s spy
+	var sb strings.Builder
+
+	// Execute
+	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIsabelle, target.Ask{Define: s.define})
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "prelude") {
+		t.Errorf("want the missing prelude refused, got %v", err)
 	}
 	if sb.Len() != 0 {
 		t.Errorf("want nothing written, got %q", sb.String())

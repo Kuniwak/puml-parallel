@@ -1,6 +1,7 @@
 package target
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -12,17 +13,21 @@ import (
 // Ask is the definer that asks a proof glue: Define, with the define
 // request, of each atom, function and type of the environment once; one
 // Define answers null for stays declared (docs/GLUE_CAPABILITIES.md,
-// Proving with atoms); and AskPrelude, when set, once for the text before
-// the declarations (docs/GLUE_COMMANDS.md, Proof definitions).
+// Proving with atoms); and AskPrelude once for the text before the
+// declarations (docs/GLUE_COMMANDS.md, Proof definitions). Both are
+// required.
 type Ask struct {
 	Define     func(glue.DefineRequest) (*string, error)
 	AskPrelude func() (string, error)
 }
 
-// Prelude is what a.AskPrelude gives, or the empty text when it is not set.
+// NoPrelude is the AskPrelude of a definer giving no prelude.
+func NoPrelude() (string, error) { return "", nil }
+
+// Prelude is what a.AskPrelude gives; an Ask without it is an error.
 func (a Ask) Prelude() (string, error) {
 	if a.AskPrelude == nil {
-		return "", nil
+		return "", errors.New("target.Ask.Prelude: the Ask asks for no prelude; every Ask needs AskPrelude, NoPrelude for none")
 	}
 	return a.AskPrelude()
 }
