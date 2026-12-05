@@ -47,7 +47,12 @@ func fileExists(path string) bool {
 }
 
 // moduleGlue are the -evaluator-module arguments of the glue reading the
-// language, nil for a language read without a glue module.
+// language, nil for a language read without a glue module. No rule of
+// csdflint evaluates an atom; only atom-not-in-language consults a glue,
+// asking it without values whether it reads each atom (csdf/lint). A
+// diagram recording go is linted without it, since csdflint takes
+// -evaluator-go for -rewrite only, and one recording no language, as the
+// lean representation, has no glue to ask.
 func moduleGlue(language, defs string) []string {
 	switch language {
 	case "python":
