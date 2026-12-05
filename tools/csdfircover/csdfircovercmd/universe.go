@@ -1,0 +1,90 @@
+package csdfircovercmd
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/cover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/version"
+)
+
+type universeOptions struct {
+	Common  *tools.CommonOptions
+	Diagram *core.Diagram
+}
+
+// CommonOptions returns the parsed common options.
+func (o *universeOptions) CommonOptions() *tools.CommonOptions { return o.Common }
+
+func parseUniverse() cli.ParseOptionsFunc[*universeOptions] {
+	return func(args []string, inout *cli.ProcInout) (*universeOptions, error) {
+		flags := flag.NewFlagSet("csdfircover universe", flag.ContinueOnError)
+		flags.SetOutput(inout.Stderr)
+		flags.Usage = func() {
+			w := flags.Output()
+			fmt.Fprintf(w, `Usage: csdfircover universe [options] [diagram.json]
+
+Prints the coverage items of a diagram, as csdfpromote -format json prints
+it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
+-universe. The criteria are:
+
+  edge  every edge, named "src --> dst : label (L<n>)", n the line it was
+        read at
+
+A file argument, a "-" argument, and standard input are all equivalent.
+
+Options:
+`)
+			flags.PrintDefaults()
+			fmt.Fprintf(w, `
+Examples:
+  $ csdfpromote -evaluator-go -format json d.puml | csdfircover universe > universe.jsonl
+`)
+		}
+		var commonRawOpts tools.CommonRawOptions
+		tools.DeclareCommonOptions(flags, &commonRawOpts)
+		if err := flags.Parse(args); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return &universeOptions{Common: tools.CommonOptionsHelp}, nil
+			}
+			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: parse failed: %w", err)
+		}
+		commonOpts, err := tools.ValidateCommonOptions(&commonRawOpts)
+		if err != nil {
+			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: validate common options failed: %w", err)
+		}
+		if commonOpts.Version {
+			return &universeOptions{Common: tools.CommonOptionsVersion}, nil
+		}
+		bs, err := tools.ValidateArgsAsFilePath(flags.Args(), inout)
+		if err != nil {
+			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: %w", err)
+		}
+		d, err := readDiagram(bs)
+		if err != nil {
+			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: %w", err)
+		}
+		return &universeOptions{Common: commonOpts, Diagram: d}, nil
+	}
+}
+
+func mainUniverse() cli.MainFunc[*universeOptions] {
+	return func(opts *universeOptions, inout *cli.ProcInout) error {
+		if opts.Common.Help {
+			return nil
+		}
+		if opts.Common.Version {
+			fmt.Fprintln(inout.Stdout, version.Version)
+			return nil
+		}
+		if err := cover.WriteKeys(inout.Stdout, ircover.Universe(opts.Diagram)); err != nil {
+			return fmt.Errorf("csdfircovercmd.mainUniverse: %w", err)
+		}
+		return nil
+	}
+}

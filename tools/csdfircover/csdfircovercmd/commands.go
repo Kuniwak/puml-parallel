@@ -1,0 +1,30 @@
+package csdfircovercmd
+
+import (
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+)
+
+// Description is the overview "csdfircover help" shows.
+const Description = `csdfircover prints the input of csdfcoverselect, CSDF-COVER, of a diagram
+as csdfpromote -format json prints it (CSDF-IR): "universe" its coverage
+items, "traces" the items each trace covers.`
+
+// Subcommands returns the csdfircover commands for tools.NewSubcommandFunc.
+func Subcommands() []tools.Subcommand {
+	return []tools.Subcommand{
+		{Name: "universe", Description: "print the coverage items of the diagram", CommandFunc: tools.NewCommandFunc(parseUniverse(), mainUniverse())},
+	}
+}
+
+// readDiagram reads a diagram as csdfpromote -format json prints it. Its
+// clauses are not read, the items and the runs being of its edges only.
+func readDiagram(bs []byte) (*core.Diagram, error) {
+	d, err := core.UnmarshalDiagram(bs)
+	if err != nil {
+		return nil, fmt.Errorf("read the diagram failed: %w", err)
+	}
+	return d, nil
+}
