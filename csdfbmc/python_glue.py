@@ -57,13 +57,17 @@ class Glue:
         given = {"at": at, "type_values": type_values}
         self.globals = dict(FORMAL_GLOBALS, **given)
         trees = []
+        # The sources of the definitions, path and text.
+        self.sources: list[tuple[str, str]] = []
         for path in defs:
             loaded = _load_defs(path, given)
             if markers.PACKAGE in loaded:
                 raise ValueError(f"{path} binds {markers.PACKAGE}, the marker package's name, which no definition may bind")
             self.globals.update(loaded)
             with open(path, encoding="utf-8") as f:
-                trees.append(ast.parse(f.read(), filename=path))
+                source = f.read()
+            trees.append(ast.parse(source, filename=path))
+            self.sources.append((path, source))
         self.globals[markers.PACKAGE] = csdfbuiltin
         # The definitions, which the symmetric request reads.
         self.defs = definitions(trees)
@@ -265,7 +269,11 @@ def _load_defs(path: str, given: dict) -> dict:
 def evaluator(args: list[str]) -> Callable[[dict], dict]:
     """The handler of the protocol's requests; args are the paths of the
     modules of shared definitions."""
-    glue = Glue(args)
+    return _atoms(Glue(args))
+
+
+def _atoms(glue: Glue) -> Callable[[dict], dict]:
+    """The handler of the requests about atoms, of glue."""
     return atom_handler(LANGUAGE, guard=glue.atom_guard, post=glue.atom_post, symmetric=glue.atom_symmetric, lint=glue.atom_lint,
                         inputs=glue.inputs, rendering=Rendering(render=glue.render, lift=glue.lift, markers=markers.MARKERS, reads=markers.READS),
                         boundaries=glue.atom_boundaries)
