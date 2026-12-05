@@ -15,12 +15,13 @@ func TestCommand(t *testing.T) {
 		wantStdout string
 		wantStderr string
 	}{
-		"universe lists every edge of the diagram, then its start and end edges": {
+		"universe lists every edge of the diagram, then its start and end edges, then its refusals": {
 			args: []string{"universe", "testdata/forked.json"},
 			wantStdout: `{"criterion":"edge","item":"A --> B : p (L6)"}
 {"criterion":"edge","item":"A --> C : p (L7)"}
 {"criterion":"edge","item":"C --> A : tau (L8)"}
 {"criterion":"birth-end","item":"[*] --> A (L5)"}
+{"criterion":"refusal","item":"B refuses p"}
 `,
 		},
 		"traces lists the edges every run of each trace takes, and warns of the rest": {

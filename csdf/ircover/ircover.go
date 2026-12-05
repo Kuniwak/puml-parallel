@@ -14,6 +14,10 @@ import (
 // CriterionEdge is the criterion whose items are the edges of the diagram.
 const CriterionEdge = "edge"
 
+// CriterionRefusal is the criterion whose items are the events each stable
+// state of the diagram refuses.
+const CriterionRefusal = "refusal"
+
 // CriterionBirthEnd is the criterion whose items are the start edge and the
 // end edges of the diagram.
 const CriterionBirthEnd = "birth-end"
@@ -59,7 +63,7 @@ func Universe(d *core.Diagram) []cover.Key {
 			keys = append(keys, k)
 		}
 	}
-	return keys
+	return append(keys, refusalKeys(d)...)
 }
 
 // Judge splits the items the runs of a trace cover: all are covered by every
@@ -101,4 +105,35 @@ func itemsOf(d *core.Diagram, run tracechk.Path) map[cover.Key]bool {
 		items[endKey(last)] = true
 	}
 	return items
+}
+
+// refusalKeys are, for each stable state of d (one with no tau edge), the
+// visible events of d it has no edge for, named "state refuses label".
+// Events of one shape (core.Event.SameShape) are one event, named by the
+// label of the first edge d lists for it.
+func refusalKeys(d *core.Diagram) []cover.Key {
+	var alphabet []core.Event
+	for _, e := range d.Edges {
+		if e.Event.Channel != core.Tau && !slices.ContainsFunc(alphabet, e.Event.SameShape) {
+			alphabet = append(alphabet, e.Event)
+		}
+	}
+	var keys []cover.Key
+	for _, s := range d.States {
+		var out []core.Edge
+		for _, e := range d.Edges {
+			if e.Src == s {
+				out = append(out, e)
+			}
+		}
+		if slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.Channel == core.Tau }) {
+			continue
+		}
+		for _, ev := range alphabet {
+			if !slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.SameShape(ev) }) {
+				keys = append(keys, cover.Key{Criterion: CriterionRefusal, Item: s + " refuses " + ev.Label()})
+			}
+		}
+	}
+	return keys
 }

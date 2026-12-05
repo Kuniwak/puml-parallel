@@ -37,6 +37,9 @@ it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
              it was read at
   birth-end  the start edge, "[*] --> init (L<n>)", and the end edges of
              each state with any, "src --> [*]"
+  refusal    each visible event a stable state (one with no tau edge) has
+             no edge for, "state refuses label"; csdfircover traces judges
+             none, the trace TSV having no column of refusals yet
 
 A file argument, a "-" argument, and standard input are all equivalent.
 
