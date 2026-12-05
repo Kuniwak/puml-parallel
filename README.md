@@ -91,8 +91,8 @@ keeps every element in the order written, each with its `line` and `col`
 [SYNTAX.md](./docs/SYNTAX.md#the-syntax-tree-as-json) describes the shape.
 
 ```console
-$ csdfparse examples/valid/skip.puml
-{"kind":"csdf-syntax-tree","version":2,"path":"examples/valid/skip.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"s0","label":"SKIP"},{"kind":"start_edge","line":5,"col":1,"end_line":5,"dst":"s0","segments":[]},{"kind":"end_edge","line":6,"col":1,"end_line":6,"src":"s0","segments":[]}]}
+$ csdfparse examples/valid/user.puml | jq -c '.body |= .[:2]'
+{"kind":"csdf-syntax-tree","version":3,"path":"examples/valid/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"state":"userIdle","name":"wanted","type":"ProductSet"}]}
 ```
 
 `csdfcstinclude` resolves the `!include` lines of that tree and prints the tree
@@ -201,8 +201,8 @@ hidden channel with fields must be declared; the declarations of the hidden
 channels are dropped. The result is printed as PlantUML.
 
 ```console
-$ csdfhide -evaluator-go -channels 'sync' examples/valid/in.puml
-$ csdfparallel -evaluator-go -sync 'sync' examples/valid/in.puml examples/valid/out.puml | csdfhide -evaluator-go -channels 'sync' -
+$ csdfhide -evaluator-module 'csdfbmc.nl_glue en' -channels 'showPurchasable' examples/valid/vending_machine.puml
+$ csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/valid/user.puml examples/valid/vending_machine.puml | csdfhide -evaluator-module 'csdfbmc.nl_glue en' -channels 'showAvailable;showPurchasable' -
 ```
 
 Channels that do not occur in the diagram are ignored. A file argument, a `-`
@@ -281,13 +281,14 @@ local-diagram contract, and the diagnostics.
 is the diagram that is checked for stable-failures refinement against a
 top-level specification. It reads the clause syntax, and a `HIDE` and an
 `INTERFACE_PARALLEL` are exactly `csdfhide` and `csdfparallel`, so the tree
-above writes what `csdfparallel -evaluator-go -sync sync in.puml out.puml |
-csdfhide -evaluator-go -channels sync -` writes. Like them, it composes only
+below writes what `csdfparallel` of `user.puml` and `vending_machine.puml`
+on their shared channels, piped to `csdfhide -channels
+'showAvailable;showPurchasable' -`, writes. Like them, it composes only
 through a glue providing `rendering`.
 
 ```console
-$ csdfcompplantuml -evaluator-go examples/valid/in_out_tree.json
-$ csdfcompplantuml -evaluator-go -base examples/valid < examples/valid/in_out_tree.json
+$ csdfcompplantuml -evaluator-module 'csdfbmc.nl_glue en' examples/compose/user_vending_machine_tree.json
+$ csdfcompplantuml -evaluator-module 'csdfbmc.nl_glue en' -base examples/compose < examples/compose/user_vending_machine_tree.json
 ```
 
 ```json
@@ -295,13 +296,13 @@ $ csdfcompplantuml -evaluator-go -base examples/valid < examples/valid/in_out_tr
   "op": "HIDE",
   "proc": {
     "op": "INTERFACE_PARALLEL",
-    "sync": ["sync"],
+    "sync": ["insert", "showAvailable", "showPurchasable", "choose", "drop"],
     "procs": [
-      {"op": "REFER", "path": "in.puml"},
-      {"op": "REFER", "path": "out.puml"}
+      {"op": "REFER", "path": "../valid/user.puml"},
+      {"op": "REFER", "path": "../valid/vending_machine.puml"}
     ]
   },
-  "channels": ["sync"]
+  "channels": ["showAvailable", "showPurchasable"]
 }
 ```
 
@@ -321,8 +322,8 @@ name.
 instead they record the command that generated it:
 
 ```console
-$ csdfparallel -evaluator-go -sync 'sync' examples/valid/in.puml examples/valid/out.puml | head -1
-@startuml auto-generated-by: csdfparallel -evaluator-go -sync sync examples/valid/in.puml examples/valid/out.puml
+$ csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/valid/user.puml examples/valid/vending_machine.puml | head -1
+@startuml auto-generated-by: csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/valid/user.puml examples/valid/vending_machine.puml
 ```
 
 Arguments are quoted the way a POSIX shell needs them, so the recorded line can
