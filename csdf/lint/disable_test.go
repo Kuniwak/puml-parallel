@@ -131,3 +131,25 @@ func TestCatalogListsUnusedLintDisable(t *testing.T) {
 	}
 	t.Error("unused-lint-disable is not in the catalog")
 }
+
+func TestUnusedLintDisableIsAlwaysOn(t *testing.T) {
+	// Setup: the default rules hold no unused-lint-disable, yet Run reports it.
+	in := mustInput(t, "a.puml", []byte("@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\ns0 --> s1 : tau\n@enduml\n"), coreio.NoLift)
+
+	// Execute
+	findings := lint.Run(lint.DefaultRules(), in)
+
+	// Assert
+	var rules []string
+	for _, f := range findings {
+		rules = append(rules, f.RuleID)
+	}
+	if diff := cmp.Diff([]string{"unused-lint-disable"}, rules); diff != "" {
+		t.Error(diff)
+	}
+	for _, r := range lint.Catalog() {
+		if r.ID == "unused-lint-disable" && r.Description != "A CSDF-LINT-DISABLE line whose rule ran and reports nothing on its edge; always on, whatever rules run." {
+			t.Errorf("the catalog does not say it is always on: %q", r.Description)
+		}
+	}
+}

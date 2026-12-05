@@ -40,7 +40,8 @@ type RuleSummary struct {
 
 // UnusedLintDisableID is the rule Run reports a CSDF-LINT-DISABLE line
 // by when its rule ran and reported nothing on its edge. It is no Rule: it
-// reads the findings of the others, and no line can disable it.
+// reads the findings of the others, no line can disable it, and Run
+// always applies it: no option selects it or leaves it out.
 const UnusedLintDisableID = "unused-lint-disable"
 
 // Catalog summarises every rule, the default rules, then
@@ -51,7 +52,7 @@ func Catalog() []RuleSummary {
 	for _, r := range append(DefaultRules(), AtomNotInLanguageRule{}) {
 		out = append(out, RuleSummary{ID: r.ID(), Description: r.Description()})
 	}
-	return append(out, RuleSummary{ID: UnusedLintDisableID, Description: "A CSDF-LINT-DISABLE line whose rule reports nothing on its edge."})
+	return append(out, RuleSummary{ID: UnusedLintDisableID, Description: "A CSDF-LINT-DISABLE line whose rule ran and reports nothing on its edge; always on, whatever rules run."})
 }
 
 // WriteCatalog writes one line "ID: Description" of Catalog per rule, each
