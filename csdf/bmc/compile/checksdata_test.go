@@ -2,8 +2,12 @@ package compile
 
 import (
 	"go/format"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 const checksDefs = `package defs
@@ -106,5 +110,32 @@ func TestChecksDataModuleRefusesWhatItCannotCall(t *testing.T) {
 				t.Errorf("err = %v, want one naming %q", err, c.want)
 			}
 		})
+	}
+}
+
+func TestDefsFunctionsAreTheFunctionsTheChecksDataMayNameOfTheFiles(t *testing.T) {
+	// Setup
+	path := filepath.Join(t.TempDir(), "defs.go")
+	if err := os.WriteFile(path, []byte(checksDefs), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	fs, err := DefsFunctions([]string{path})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string][]string{}
+	for name, f := range fs {
+		got[name] = f.Params
+	}
+	want := map[string][]string{"Added": {"total", "n"}, "Small": {"total"}}
+	if d := cmp.Diff(want, got); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+	if fs["Added"].Value == nil || fs["Small"].Truth == nil {
+		t.Errorf("Added gives a value and Small a truth value: %+v", fs)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"os"
 	"path"
 	"sort"
 	"strconv"
@@ -71,6 +72,30 @@ func stub(f defsFunction) checks.Function {
 		return checks.Function{Params: f.params, Truth: func(...*value.Value) bool { return false }}
 	}
 	return checks.Function{Params: f.params, Value: func(...*value.Value) *value.Value { return value.Null }}
+}
+
+// DefsFunctions are the functions of the definitions, the Go files paths,
+// that the checks data may name, by name, each of the names of its
+// parameters and of a body of its shape giving no meaning: what Data.Module
+// checks the data against and the names each reads.
+func DefsFunctions(paths []string) (checks.Functions, error) {
+	files := make([]sourceFile, len(paths))
+	for i, p := range paths {
+		bs, err := os.ReadFile(p)
+		if err != nil {
+			return nil, fmt.Errorf("compile.DefsFunctions: %w", err)
+		}
+		files[i] = sourceFile{file: p, text: bs}
+	}
+	found, err := defsFunctions(files)
+	if err != nil {
+		return nil, fmt.Errorf("compile.DefsFunctions: %w", err)
+	}
+	out := checks.Functions{}
+	for name, f := range found {
+		out[name] = stub(f)
+	}
+	return out, nil
 }
 
 // defsFunctions are the exported functions of defs the checks data may
