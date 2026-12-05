@@ -103,7 +103,7 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 		if err != nil {
 			return &ExitStatusError{Status: 2, Message: "-checks: " + err.Error()}
 		}
-		types := LiteralTypes(d)
+		types := d.LiteralTypes()
 		inner := f
 		f = func(p Prover) error {
 			p.Define = target.DefineTypes(types, p.Define)
