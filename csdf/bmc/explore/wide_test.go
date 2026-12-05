@@ -2,6 +2,7 @@ package explore_test
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"slices"
 	"strings"
 	"testing"
@@ -116,7 +117,7 @@ func TestRunSaysWhatEachKindOfPruningStepDropped(t *testing.T) {
 		}
 	}
 	t.Logf("pruned by kind: %v", kinds)
-	for _, k := range []string{explore.PrunedEdge, "at", "atom"} {
+	for _, k := range []string{report.PrunedEdge, "at", "atom"} {
 		if kinds[k] == 0 {
 			t.Errorf("nothing pruned by %s: %v", k, kinds)
 		}
@@ -170,12 +171,12 @@ func TestRunAsksNoInputFunctionOfADeadEdge(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			i := slices.IndexFunc(got.Stats, func(s explore.EdgeStats) bool { return strings.Contains(s.Edge, " : "+tc.edge+" ") })
+			i := slices.IndexFunc(got.Stats, func(s report.EdgeStats) bool { return strings.Contains(s.Edge, " : "+tc.edge+" ") })
 			if i < 0 {
 				t.Fatalf("no stats of %s", tc.edge)
 			}
-			if n := got.Stats[i].PrunedBy[explore.PrunedEdge]; n != tc.want {
-				t.Errorf("pruned by %s %d, want %d", explore.PrunedEdge, n, tc.want)
+			if n := got.Stats[i].PrunedBy[report.PrunedEdge]; n != tc.want {
+				t.Errorf("pruned by %s %d, want %d", report.PrunedEdge, n, tc.want)
 			}
 		})
 	}
@@ -198,14 +199,14 @@ func BenchmarkRunWide(b *testing.B) {
 	sideOf := kept(side)
 	for _, stats := range []bool{false, true} {
 		b.Run(fmt.Sprintf("stats %v", stats), func(b *testing.B) {
-			var r *explore.Result
+			var r *report.Result
 			for b.Loop() {
-				if r, err = explore.Run(m, checks, sideOf(), explore.Options{MaxStates: explore.DefaultMaxStates, Stats: stats}); err != nil {
+				if r, err = explore.Run(m, checks, sideOf(), explore.Options{MaxStates: report.DefaultMaxStates, Stats: stats}); err != nil {
 					b.Fatal(err)
 				}
 			}
 			b.ReportMetric(float64(r.States), "states")
-			var total explore.EdgeStats
+			var total report.EdgeStats
 			for _, s := range r.Stats {
 				total.Tried += s.Tried
 				total.Pruned += s.Pruned

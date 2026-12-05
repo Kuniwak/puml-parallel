@@ -2,6 +2,7 @@ package explore
 
 import (
 	"errors"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"reflect"
 	"slices"
 	"strings"
@@ -61,7 +62,7 @@ func TestRunFindsTheStatesAndTheDeadlocksOfTheDiagram(t *testing.T) {
 		WantTruncated bool
 		WantDeadlocks [][]string
 	}{
-		"every state": {MaxStates: DefaultMaxStates, WantStates: 22, WantDeadlocks: [][]string{
+		"every state": {MaxStates: report.DefaultMaxStates, WantStates: 22, WantDeadlocks: [][]string{
 			{"printing", "印刷(枚数=3)"},
 			{"printing", "印刷(枚数=1)", "排紙", "印刷(枚数=1)"},
 			{"printing", "印刷(枚数=1)", "排紙", "補充(補充数=1)", "印刷(枚数=2)"},
@@ -129,7 +130,7 @@ func TestRunRefusesAnEnvironmentItCannotDecide(t *testing.T) {
 			checks.Environment = tc.Declared
 
 			// Execute
-			_, err := Run(m, checks, side, Options{MaxStates: DefaultMaxStates, Env: tc.Env})
+			_, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates, Env: tc.Env})
 
 			// Assert
 			var functions []string

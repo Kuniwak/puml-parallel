@@ -13,18 +13,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
-// DefaultMaxStates is csdfirbmc's bound on the states a walk adds.
-const DefaultMaxStates = report.DefaultMaxStates
-
-// What a walk finds (csdf/bmc/report).
-type (
-	Result       = report.Result
-	EdgeStats    = report.EdgeStats
-	BoundReached = report.BoundReached
-	Finding      = report.Finding
-	Violation    = report.Violation
-)
-
 // Options are how a walk goes: MaxStates, positive, bounds the states it
 // adds; Env gives the truth value of each function the checks module's
 // ENVIRONMENT declares and gives nothing; Cone leaves out the variables
@@ -34,7 +22,7 @@ type (
 // renaming of the IDs of the types the checks module declares SYMMETRIC
 // (symmetry reduction), asking it what only the glue's language answers,
 // and still expands and reports the state as met; nil walks without it;
-// Stats counts what each edge took (EdgeStats).
+// Stats counts what each edge took (report.EdgeStats).
 type Options struct {
 	MaxStates int
 	Env       map[string]bool
@@ -85,17 +73,6 @@ type Symmetry struct {
 	EnvironmentTellsApart EnvironmentTellsApart
 }
 
-// The kinds of pruning step EdgeStats.PrunedBy counts besides the kinds
-// of conjuncts: PrunedEdge, an edge dropped as a whole, before its fields
-// range, by a test of the state no value of them passes (planner.dead);
-// PrunedDrawn, the values a level drawn from the keys or entries of a map
-// leaves out; the valuations of an input function leave out none of what
-// tried counts.
-const (
-	PrunedEdge  = "edge"
-	PrunedDrawn = "drawn"
-)
-
 // Run walks the states of m reachable from its start states, breadth first,
 // in the order csdfirbmc walks them: the edges out of a state in the
 // diagram's order, the values of the fields each receives in the order of
@@ -103,7 +80,7 @@ const (
 // about the atoms and the checks module, which gave checks. A diagram whose types hold a
 // sample, whose bound is told from a deadlock by values beyond it, is
 // refused.
-func Run(m *Model, checks glue.Checks, side Side, opts Options) (*Result, error) {
+func Run(m *Model, checks glue.Checks, side Side, opts Options) (*report.Result, error) {
 	w, err := newWalk(m, checks, side, opts)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Run: %w", err)
@@ -136,7 +113,7 @@ type walk struct {
 	planner *planner
 	visited *value.Visited
 	parents []parent
-	result  Result
+	result  report.Result
 }
 
 func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, error) {
@@ -282,7 +259,7 @@ func (w *walk) parts(s value.State) (string, []*value.Value, []*value.Value) {
 	return sid, s[1 : 1+n], s[1+n:]
 }
 
-func (w *walk) run() (*Result, error) {
+func (w *walk) run() (*report.Result, error) {
 	starts, err := w.successorValues(w.m.initPost, map[string]*value.Value{}, w.m.init, "the start edge")
 	if err != nil {
 		return nil, err
@@ -320,7 +297,7 @@ func (w *walk) run() (*Result, error) {
 				if witness == "" {
 					w.result.Deadlocks = append(w.result.Deadlocks, w.finding(id))
 				} else {
-					w.result.BoundReached = append(w.result.BoundReached, BoundReached{Witness: witness, Finding: w.finding(id)})
+					w.result.BoundReached = append(w.result.BoundReached, report.BoundReached{Witness: witness, Finding: w.finding(id)})
 				}
 			}
 		}
@@ -426,19 +403,19 @@ func (w *walk) visit(s value.State, p parent) error {
 		return fmt.Errorf("the state %s: %w", sid, err)
 	}
 	for _, name := range broken[0] {
-		w.result.Violations = append(w.result.Violations, Violation{Invariant: name, Finding: w.finding(id)})
+		w.result.Violations = append(w.result.Violations, report.Violation{Invariant: name, Finding: w.finding(id)})
 	}
 	return nil
 }
 
-func (w *walk) finding(id int) Finding {
+func (w *walk) finding(id int) report.Finding {
 	sid, vars, ghosts := w.parts(w.state(id))
 	var trace []string
 	for p := w.parents[id]; p.prev >= 0; p = w.parents[p.prev] {
 		trace = append(trace, p.label)
 	}
 	slices.Reverse(trace)
-	return Finding{State: sid, Values: vars, Ghosts: ghosts, Trace: trace}
+	return report.Finding{State: sid, Values: vars, Ghosts: ghosts, Trace: trace}
 }
 
 func (w *walk) before(sid string, vars []*value.Value, params map[string]*value.Value) map[string]*value.Value {

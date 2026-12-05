@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -64,7 +65,7 @@ func (ex example) bound() int {
 	if ex.maxStates > 0 {
 		return ex.maxStates
 	}
-	return explore.DefaultMaxStates
+	return report.DefaultMaxStates
 }
 
 func python(t testing.TB) string {
@@ -122,7 +123,7 @@ type outcome struct {
 	Violations   []found
 	EmptyPosts   int
 	LeftOut      []string
-	Stats        []explore.EdgeStats
+	Stats        []report.EdgeStats
 }
 
 // pythonOutcome is what csdfirbmc --json reports of the diagram, with the
@@ -169,7 +170,7 @@ func pythonOutcome(t *testing.T, diagram []byte, ex example, flags ...string) ou
 	}
 	o := outcome{States: doc.States, Truncated: doc.Truncated, EmptyPosts: len(doc.EmptyPosts)}
 	for _, s := range doc.Stats {
-		o.Stats = append(o.Stats, explore.EdgeStats(s))
+		o.Stats = append(o.Stats, report.EdgeStats(s))
 	}
 	if len(doc.LeftOut) > 0 {
 		o.LeftOut = doc.LeftOut
@@ -286,7 +287,7 @@ func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options, s
 		t.Fatal(err)
 	}
 	o := outcome{States: r.States, Truncated: r.Truncated, EmptyPosts: r.EmptyPosts, LeftOut: r.LeftOut, Stats: r.Stats}
-	convert := func(invariant string, f explore.Finding) found {
+	convert := func(invariant string, f report.Finding) found {
 		values := make([]any, len(f.Values))
 		for i, v := range f.Values {
 			values[i] = encoded(v)

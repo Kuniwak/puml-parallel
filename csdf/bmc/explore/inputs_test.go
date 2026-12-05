@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"strings"
 	"testing"
 
@@ -36,7 +37,7 @@ func TestRunStopsAtAValuationAnInputFunctionMayNotReturn(t *testing.T) {
 			side := &fakeSide{inputs: func(string, []*value.Value) [][]*value.Value { return tc.returned }}
 
 			// Execute
-			_, err := Run(m, checks, side, Options{MaxStates: DefaultMaxStates})
+			_, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates})
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.want) {

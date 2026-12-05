@@ -87,7 +87,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 // Main explores m by args, csdfirbmc's options of the exploration, needs
 // saying the parts the checks data needs of m, and prints the report to
 // stdout; the exit status: 0 when it found nothing, 1 when it found a
-// deadlock or a broken invariant, 2 when it could not report.
+// deadlock or a broken invariant, 2 when it could not explore.
 func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
 	o, err := parse(args, stderr)
 	if err == nil {

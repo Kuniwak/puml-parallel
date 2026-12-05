@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"slices"
 	"sync"
 	"testing"
@@ -54,7 +55,7 @@ func TestAdaptedGivesTheStatesAndTheStuckStatesTheWalkFinds(t *testing.T) {
 	// Setup
 	m := load(t, "testdata/printer_formal.json")
 	checks, side := printerSide()
-	want, err := Run(m, checks, side, Options{MaxStates: DefaultMaxStates})
+	want, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates})
 	if err != nil {
 		t.Fatal(err)
 	}

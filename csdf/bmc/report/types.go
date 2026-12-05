@@ -2,7 +2,8 @@ package report
 
 import "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 
-// DefaultMaxStates is csdfirbmc's bound on the states a walk adds.
+// DefaultMaxStates is csdfirbmc's bound on the states a walk adds, the
+// default of the --max-states of csdfirbmc go and of the Go driver.
 const DefaultMaxStates = 100_000
 
 // Result is what a walk found: the number of states it added, whether the
@@ -30,8 +31,8 @@ type Result struct {
 // walk ranges over; Pruned, those of them dropped without being offered;
 // GuardEvaluated, the conjuncts of its guard evaluated, each up to the
 // first false; PrunedBy, how many of Pruned each kind of pruning step
-// dropped, by its kind (explore.PrunedEdge, explore.PrunedDrawn, or the
-// kind of the conjunct that rejected them), only kinds that dropped some;
+// dropped, by its kind (PrunedEdge, PrunedDrawn, or the kind of the
+// conjunct that rejected them), only kinds that dropped some;
 // GuardHeld, the values the whole guard held of; Checked, the
 // valuations after the step checked against its post; Successors, the
 // successors they gave; Ranged, what nothing determined, which ranged
@@ -73,3 +74,14 @@ type Violation struct {
 	Invariant string
 	Finding
 }
+
+// The kinds of pruning step EdgeStats.PrunedBy counts besides the kinds
+// of conjuncts: PrunedEdge, an edge dropped as a whole, before its fields
+// range, by a test of the state no value of them passes (planner.dead);
+// PrunedDrawn, the values a level drawn from the keys or entries of a map
+// leaves out; the valuations of an input function leave out none of what
+// tried counts.
+const (
+	PrunedEdge  = "edge"
+	PrunedDrawn = "drawn"
+)
