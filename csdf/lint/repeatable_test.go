@@ -37,7 +37,7 @@ func TestSelfTransitionRepeatableRule(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			in := lint.NewInput("a.puml", []byte(tc.Source), coreio.NoLift)
+			in := mustInput(t, "a.puml", []byte(tc.Source), coreio.NoLift)
 			if in.ParseErr != nil {
 				t.Fatal(in.ParseErr)
 			}

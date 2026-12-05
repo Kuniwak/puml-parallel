@@ -1,6 +1,8 @@
 package lint_test
 
 import (
+	"testing"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -14,4 +16,15 @@ func step2Input(file string, content []byte) *lint.Input {
 		return &lint.Input{File: file, ParseErr: err}
 	}
 	return &lint.Input{File: file, Diagram: d}
+}
+
+// mustInput is lint.NewInput of content a test knows holds no malformed
+// CSDF-LINT-DISABLE line.
+func mustInput(t *testing.T, file string, content []byte, lift coreio.Lift) *lint.Input {
+	t.Helper()
+	in, err := lint.NewInput(file, content, lift)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return in
 }

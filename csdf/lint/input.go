@@ -30,11 +30,19 @@ type Disable = csdf.LintDisable
 // NewInput reads .puml text or .png bytes (the embedded PlantUML source is
 // extracted from PNG inputs) as one lint input, its clauses as formulas
 // (coreio.ReadBytesTree). The file name is what the findings point at; pass
-// "-" for standard input. Each clause's markers are read by lift.
-func NewInput(file string, content []byte, lift coreio.Lift) *Input {
+// "-" for standard input. Each clause's markers are read by lift. A file
+// that does not read is an input whose ParseErr says why; a file whose
+// CSDF-LINT-DISABLE line names a rule csdflint does not have or
+// unused-lint-disable, gives no reason, or is not followed by an edge is
+// refused with the error, naming the file and the line.
+func NewInput(file string, content []byte, lift coreio.Lift) (*Input, error) {
 	tree, d, err := coreio.ReadBytesTree(content, lift)
 	if err != nil {
-		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInput: %w", err)}
+		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInput: %w", err)}, nil
 	}
-	return &Input{File: file, Diagram: d, Disables: csdf.LintDisables(tree)}
+	in := &Input{File: file, Diagram: d, Disables: csdf.LintDisables(tree)}
+	if err := checkDisables(in); err != nil {
+		return nil, err
+	}
+	return in, nil
 }

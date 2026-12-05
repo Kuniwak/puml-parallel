@@ -10,8 +10,8 @@ import (
 
 func TestRunAllKeepsTheInputsInTheOrderTheyWereGiven(t *testing.T) {
 	// Arrange: two files that each trip one rule.
-	first := lint.NewInput("first.puml", []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : tau\n@enduml\n"), coreio.NoLift)
-	second := lint.NewInput("second.puml", []byte("@startuml\nbogus\n@enduml\n"), coreio.NoLift)
+	first := mustInput(t, "first.puml", []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : tau\n@enduml\n"), coreio.NoLift)
+	second := mustInput(t, "second.puml", []byte("@startuml\nbogus\n@enduml\n"), coreio.NoLift)
 
 	// Act
 	findings := lint.RunAll(lint.DefaultRules(), []*lint.Input{first, second})

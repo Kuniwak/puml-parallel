@@ -134,10 +134,10 @@ func (in *Input) unusedDisables(rules []Rule, findings []Finding) []Finding {
 	return out
 }
 
-// CheckDisables refuses the first CSDF-LINT-DISABLE line of the input that
+// checkDisables refuses the first CSDF-LINT-DISABLE line of the input that
 // names a rule csdflint does not have or unused-lint-disable, gives no reason, or is not followed
 // by an edge, naming the file and the line.
-func CheckDisables(in *Input) error {
+func checkDisables(in *Input) error {
 	for _, d := range in.Disables {
 		switch {
 		case d.Rule == UnusedLintDisableID:

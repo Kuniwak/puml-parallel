@@ -12,7 +12,7 @@ const tauLoop = "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE 
 
 func TestRunSkipsADisabledRuleOnItsEdge(t *testing.T) {
 	// Setup
-	in := lint.NewInput("a.puml", []byte(tauLoop), coreio.NoLift)
+	in := mustInput(t, "a.puml", []byte(tauLoop), coreio.NoLift)
 
 	// Execute
 	findings := lint.Run([]lint.Rule{lint.SelfTransitionDivergenceRule{}}, in)
@@ -25,7 +25,7 @@ func TestRunSkipsADisabledRuleOnItsEdge(t *testing.T) {
 
 func TestRunKeepsADisabledRuleOnAnotherEdge(t *testing.T) {
 	// Setup
-	in := lint.NewInput("a.puml", []byte(tauLoop), coreio.NoLift)
+	in := mustInput(t, "a.puml", []byte(tauLoop), coreio.NoLift)
 	in.Disables[0].EdgeLine = 3
 
 	// Execute
@@ -43,38 +43,43 @@ func TestRunKeepsADisabledRuleOnAnotherEdge(t *testing.T) {
 	}
 }
 
-func TestCheckDisables(t *testing.T) {
+func TestNewInputRefusesAMalformedDisable(t *testing.T) {
+	// disabling is the source with line 4 as the directive and line 5 an edge.
+	disabling := func(directive string) string {
+		return "@startuml\nstate \"s0\" as s0\n[*] --> s0\n" + directive + "\ns0 --> s0 : tau\n@enduml\n"
+	}
 	testCases := map[string]struct {
-		Disable lint.Disable
+		Source  string
 		WantErr string
 	}{
 		"a known rule with a reason before an edge (representative value)": {
-			Disable: lint.Disable{Line: 4, Rule: "self-transition-divergence", Reason: "fair", EdgeLine: 5},
+			Source: disabling("' CSDF-LINT-DISABLE self-transition-divergence fair"),
 		},
 		"an unknown rule (representative value)": {
-			Disable: lint.Disable{Line: 4, Rule: "no-such-rule", Reason: "fair", EdgeLine: 5},
+			Source:  disabling("' CSDF-LINT-DISABLE no-such-rule fair"),
 			WantErr: `a.puml:4: CSDF-LINT-DISABLE names the rule "no-such-rule", which csdflint does not have; csdflint -list-rules lists them`,
 		},
 		"no rule (lower boundary value)": {
-			Disable: lint.Disable{Line: 4},
+			Source:  disabling("' CSDF-LINT-DISABLE"),
 			WantErr: `a.puml:4: CSDF-LINT-DISABLE names the rule "", which csdflint does not have; csdflint -list-rules lists them`,
 		},
 		"no reason (lower boundary value)": {
-			Disable: lint.Disable{Line: 4, Rule: "self-transition-divergence", EdgeLine: 5},
+			Source:  disabling("' CSDF-LINT-DISABLE self-transition-divergence"),
 			WantErr: "a.puml:4: CSDF-LINT-DISABLE of self-transition-divergence gives no reason; write after the rule why its finding is no fault",
 		},
+		"unused-lint-disable itself (upper boundary value)": {
+			Source:  disabling("' CSDF-LINT-DISABLE unused-lint-disable why"),
+			WantErr: "a.puml:4: CSDF-LINT-DISABLE cannot disable unused-lint-disable",
+		},
 		"before no edge (lower boundary value)": {
-			Disable: lint.Disable{Line: 4, Rule: "self-transition-divergence", Reason: "fair"},
-			WantErr: "a.puml:4: CSDF-LINT-DISABLE of self-transition-divergence is not followed by an edge on the next line, the edge it disables the rule on",
+			Source:  "@startuml\nstate \"s0\" as s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\n[*] --> s0\n@enduml\n",
+			WantErr: "a.puml:3: CSDF-LINT-DISABLE of self-transition-divergence is not followed by an edge on the next line, the edge it disables the rule on",
 		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Setup
-			in := &lint.Input{File: "a.puml", Disables: []lint.Disable{tc.Disable}}
-
 			// Execute
-			err := lint.CheckDisables(in)
+			_, err := lint.NewInput("a.puml", []byte(tc.Source), coreio.NoLift)
 
 			// Assert
 			got := ""
@@ -90,7 +95,7 @@ func TestCheckDisables(t *testing.T) {
 
 func TestRunWarnsOfADisableWhoseRuleDoesNotFireOnItsEdge(t *testing.T) {
 	// Setup: the edge is no tau cycle, so the rule has nothing to say of it.
-	in := lint.NewInput("a.puml", []byte("@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\ns0 --> s1 : tau\n@enduml\n"), coreio.NoLift)
+	in := mustInput(t, "a.puml", []byte("@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\ns0 --> s1 : tau\n@enduml\n"), coreio.NoLift)
 
 	// Execute
 	findings := lint.Run([]lint.Rule{lint.SelfTransitionDivergenceRule{}}, in)
@@ -107,7 +112,7 @@ func TestRunWarnsOfADisableWhoseRuleDoesNotFireOnItsEdge(t *testing.T) {
 
 func TestRunSaysNothingOfADisableWhoseRuleDidNotRun(t *testing.T) {
 	// Setup
-	in := lint.NewInput("a.puml", []byte(tauLoop), coreio.NoLift)
+	in := mustInput(t, "a.puml", []byte(tauLoop), coreio.NoLift)
 
 	// Execute
 	findings := lint.Run([]lint.Rule{lint.SyntaxErrorRule{}}, in)
@@ -115,20 +120,6 @@ func TestRunSaysNothingOfADisableWhoseRuleDidNotRun(t *testing.T) {
 	// Assert
 	if len(findings) != 0 {
 		t.Errorf("want no finding, got %+v", findings)
-	}
-}
-
-func TestCheckDisablesRefusesDisablingUnusedLintDisable(t *testing.T) {
-	// Setup
-	in := &lint.Input{File: "a.puml", Disables: []lint.Disable{{Line: 4, Rule: "unused-lint-disable", Reason: "why", EdgeLine: 5}}}
-
-	// Execute
-	err := lint.CheckDisables(in)
-
-	// Assert
-	want := "a.puml:4: CSDF-LINT-DISABLE cannot disable unused-lint-disable"
-	if err == nil || err.Error() != want {
-		t.Errorf("want %q, got %v", want, err)
 	}
 }
 
