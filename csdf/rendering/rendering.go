@@ -148,14 +148,36 @@ func Recorded(l *core.Language, g Glue) error {
 	return nil
 }
 
-// freeNames are the names of the variables f reads, which a variable bound
-// while lifting or marking f avoids.
+// freeNames are the names of the variables f reads and every word of the
+// text of its atoms, which a variable bound while lifting or marking f
+// avoids: a bound hole ?name written so is no ?name of the text
+// (docs/NO_BUILTIN_SYNTAX.md, Binders).
 func freeNames(f clause.And) map[string]bool {
 	avoid := map[string]bool{}
 	for _, v := range clause.FreeVars(f) {
 		avoid[v.Name] = true
 	}
+	textWords(f, avoid)
 	return avoid
+}
+
+// textWords gathers into words every run of identifier characters of the
+// text of the atoms of f.
+func textWords(f clause.And, words map[string]bool) {
+	for _, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case clause.Atom:
+			for _, p := range c.Parts {
+				if t, ok := p.(clause.Text); ok {
+					for _, w := range strings.FieldsFunc(string(t), func(r rune) bool { return !ident.IsRune(r) }) {
+						words[w] = true
+					}
+				}
+			}
+		case clause.Exists:
+			textWords(c.Body, words)
+		}
+	}
 }
 
 // liftClause is f, a clause of role in a diagram recording the language

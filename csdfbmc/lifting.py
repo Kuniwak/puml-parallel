@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import unicodedata
 from collections.abc import Mapping
 from typing import Callable
@@ -46,7 +47,7 @@ def marked(doc: dict, client: Client) -> dict:
     if "rendering" not in client.provides:
         raise ValueError(f"the {client.language} glue does not provide rendering, which spelling markers needs")
     taken: set[str] = set()
-    with_clauses(doc, lambda clause, role: taken.update(_free_names(clause)) or clause)
+    with_clauses(doc, lambda clause, role: taken.update(_free_names(clause), _text_words(clause)) or clause)
     return dict(with_clauses(doc, _Marker(client, taken).clause), language={"name": client.language, "version": client.markers})
 
 
@@ -92,12 +93,35 @@ class _Marker:
         return {op: terms}
 
     def fresh(self) -> str:
-        """A name no clause of the diagram reads, for a bound variable."""
-        n = len(self.taken)
-        while f"csdf_bound_{n}" in self.taken:
-            n += 1
-        self.taken.add(f"csdf_bound_{n}")
-        return f"csdf_bound_{n}"
+        """A name no clause of the diagram reads nor writes as a word of
+        its text, for a bound variable, by the rule of csdf/clause.Fresh;
+        the tree names no ∃'s variable, so every one is after csdf_bound."""
+        name = _fresh(self.taken, "csdf_bound")
+        self.taken.add(name)
+        return name
+
+
+def _fresh(avoid: set[str], hint: str) -> str:
+    """hint, or else the first of hint2, hint3, ... (hint_2, ... after a
+    hint ending in a digit) not in avoid, as csdf/clause.Fresh names."""
+    if hint not in avoid:
+        return hint
+    sep = "_" if hint[-1:].isdecimal() else ""
+    n = 2
+    while f"{hint}{sep}{n}" in avoid:
+        n += 1
+    return f"{hint}{sep}{n}"
+
+
+def _text_words(x) -> set[str]:
+    """Every run of identifier characters of the text of the atoms of x."""
+    if isinstance(x, list):
+        return set().union(*(_text_words(e) for e in x)) if x else set()
+    if not isinstance(x, dict):
+        return set()
+    if x.get("kind") == "atom":
+        return {w for piece in x["text"] for w in re.findall(r"[^\W]+", piece)}
+    return set().union(*(_text_words(v) for v in x.values())) if x else set()
 
 
 def _term_form(t: dict, args: list, names: list) -> dict:
