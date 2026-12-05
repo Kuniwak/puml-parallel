@@ -8,6 +8,7 @@
 package model
 
 import (
+	"errors"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -113,4 +114,16 @@ type BeyondSample interface {
 type Needs struct {
 	Invariants   bool
 	BeyondSample bool
+}
+
+// Check refuses m lacking a part n says the checks data needs, naming the
+// checks data and the part.
+func (n Needs) Check(m Model) error {
+	if _, ok := m.(Invariants); n.Invariants && !ok {
+		return errors.New("the checks data gives invariants, and the model has no part of the invariants")
+	}
+	if _, ok := m.(BeyondSample); n.BeyondSample && !ok {
+		return errors.New("the checks data gives a sample, and the model has no part beyond the sample")
+	}
+	return nil
 }

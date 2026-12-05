@@ -95,28 +95,29 @@ func TestAdaptedGivesTickWhereAnEndEdgeHolds(t *testing.T) {
 	states, _ := reachable(t, mo)
 
 	// Execute
-	ticks, idle := 0, 0
-	for _, s := range states {
-		if s.Control == "idle" {
-			idle++
-		}
-		ts, err := mo.Transitions(s)
-		if err != nil {
+	pairs := make([][]model.Transition, len(states))
+	for i, s := range states {
+		if pairs[i], err = mo.Transitions(s); err != nil {
 			t.Fatal(err)
-		}
-		for _, tr := range ts {
-			if tr.Event == model.Tick {
-				ticks++
-				if tr.Next.Control != model.Tick {
-					t.Errorf("the state after ✓ is %q, want %q", tr.Next.Control, model.Tick)
-				}
-			}
 		}
 	}
 
 	// Verify
-	if ticks != idle {
-		t.Errorf("✓ pairs = %d, want one per state at idle, %d", ticks, idle)
+	for i, s := range states {
+		var ticks []model.Transition
+		for _, tr := range pairs[i] {
+			if tr.Event == model.Tick {
+				ticks = append(ticks, tr)
+			}
+		}
+		if want := map[bool]int{true: 1, false: 0}[s.Control == "idle"]; len(ticks) != want {
+			t.Errorf("%s: ✓ pairs = %d, want %d", s.Control, len(ticks), want)
+		}
+		for _, tr := range ticks {
+			if tr.Next.Control != model.Tick {
+				t.Errorf("the state after ✓ is %q, want %q", tr.Next.Control, model.Tick)
+			}
+		}
 	}
 }
 

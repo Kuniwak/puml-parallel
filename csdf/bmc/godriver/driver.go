@@ -85,17 +85,6 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 	return o, nil
 }
 
-// check refuses m lacking a part needs says the checks data needs.
-func check(m model.Model, needs model.Needs) error {
-	if _, ok := m.(model.Invariants); needs.Invariants && !ok {
-		return errors.New("the checks data gives invariants, and the model has no part of the invariants")
-	}
-	if _, ok := m.(model.BeyondSample); needs.BeyondSample && !ok {
-		return errors.New("the checks data gives a sample, and the model has no part beyond the sample")
-	}
-	return nil
-}
-
 // Main explores m by args, csdfirbmc's options of the exploration, needs
 // saying the parts the checks data needs of m, and prints the report to
 // stdout; the exit status: 0 when it found nothing, 1 when it found a
@@ -103,7 +92,7 @@ func check(m model.Model, needs model.Needs) error {
 func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
 	o, err := parse(args, stderr)
 	if err == nil {
-		err = check(m, needs)
+		err = needs.Check(m)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)

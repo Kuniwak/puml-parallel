@@ -168,14 +168,12 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 				t.Fatalf("emit: %v %s", err, answer.Error)
 			}
 			dir := t.TempDir()
+			files := map[string][]byte{}
 			for p, text := range answer.Files {
-				f := filepath.Join(dir, filepath.FromSlash(p))
-				if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(f, []byte(text), 0o644); err != nil {
-					t.Fatal(err)
-				}
+				files[p] = []byte(text)
+			}
+			if err := compile.WriteFiles(dir, files); err != nil {
+				t.Fatal(err)
 			}
 			// Built as a user builds it, but with no module proxy: the
 			// module needs nothing it does not carry.

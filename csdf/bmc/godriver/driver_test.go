@@ -79,41 +79,52 @@ func run(args []string, m model.Model, needs model.Needs) (int, string, string) 
 	return status, stdout.String(), stderr.String()
 }
 
-func TestMainReportsADeadlockAsCsdfirbmcJSONDoes(t *testing.T) {
-	// Execute
-	status, stdout, stderr := run(nil, chain(2), model.Needs{})
-
-	// Verify
-	want := `{"states": 2, "truncated": false, "bound": 100000, "deadlocks": [{"at": {"state": "s1", "values": []}, "trace": ["e0"]}], "bound_reached": [], "violations": [], "left_out": [], "reductions": []}` + "\n"
-	if status != 1 {
-		t.Errorf("status = %d, want 1; stderr %q", status, stderr)
-	}
-	if diff := cmp.Diff(want, stdout); diff != "" {
-		t.Errorf("report (-want +got):\n%s", diff)
-	}
-}
-
-func TestMainTakesAStateWithTickForNoDeadlock(t *testing.T) {
-	// Setup
-	g := chain(2)
+// ending is g with ✓ at s1.
+func ending(g *graph) *graph {
 	g.pairs["s1"] = [][2]string{{model.Tick, ""}}
-
-	// Execute
-	status, stdout, _ := run(nil, g, model.Needs{})
-
-	// Verify
-	if status != 0 || !strings.Contains(stdout, `"states": 2,`) || !strings.Contains(stdout, `"deadlocks": []`) {
-		t.Errorf("status %d, report %q; want 0, two states and no deadlock", status, stdout)
-	}
+	return g
 }
 
-func TestMainStopsAddingStatesAtTheBound(t *testing.T) {
-	// Execute
-	status, stdout, _ := run([]string{"--max-states", "3"}, chain(10), model.Needs{})
+// report is csdfirbmc's JSON report of the findings given, of no ghost.
+func report(states int, truncated bool, bound int, deadlocks, boundReached, violations string) string {
+	return fmt.Sprintf(`{"states": %d, "truncated": %t, "bound": %d, "deadlocks": [%s], "bound_reached": [%s], "violations": [%s], "left_out": [], "reductions": []}`+"\n",
+		states, truncated, bound, deadlocks, boundReached, violations)
+}
 
-	// Verify
-	if status != 0 || !strings.Contains(stdout, `{"states": 3, "truncated": true, "bound": 3,`) {
-		t.Errorf("status %d, report %q; want 0 and three states truncated", status, stdout)
+func TestMainReportsWhatItFindsAsCsdfirbmcJSONDoes(t *testing.T) {
+	tests := map[string]struct {
+		args       []string
+		model      model.Model
+		needs      model.Needs
+		wantStatus int
+		want       string
+	}{
+		"a deadlock": {model: chain(2), wantStatus: 1,
+			want: report(2, false, 100000, `{"at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "", "")},
+		"a state with ✓, no deadlock": {model: ending(chain(2)), wantStatus: 0,
+			want: report(2, false, 100000, "", "", "")},
+		"the states up to the bound": {args: []string{"--max-states", "2"}, model: ending(chain(2)), wantStatus: 0,
+			want: report(2, false, 2, "", "", "")},
+		"the states beyond the bound left out": {args: []string{"--max-states", "3"}, model: chain(10), wantStatus: 0,
+			want: report(3, true, 3, "", "", "")},
+		"an invariant broken": {model: &checked{graph: ending(chain(2)), broken: map[string][]string{"s0": {"p"}}}, needs: model.Needs{Invariants: true}, wantStatus: 1,
+			want: report(2, false, 100000, "", "", `{"invariant": "p", "at": {"state": "s0", "values": []}, "trace": []}`)},
+		"a bound told from a deadlock by a value beyond the sample": {model: &sampled{graph: chain(2), witness: map[string]string{"s1": "e(x=9)"}}, needs: model.Needs{BeyondSample: true}, wantStatus: 0,
+			want: report(2, false, 100000, "", `{"witness": "e(x=9)", "at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "")},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			status, stdout, stderr := run(tc.args, tc.model, tc.needs)
+
+			// Verify
+			if status != tc.wantStatus {
+				t.Errorf("status = %d, want %d; stderr %q", status, tc.wantStatus, stderr)
+			}
+			if diff := cmp.Diff(tc.want, stdout); diff != "" {
+				t.Errorf("report (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 
@@ -143,33 +154,6 @@ func TestMainReportsAlikeWithAnyJobs(t *testing.T) {
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("report with --jobs 4 (-jobs 1 +jobs 4):\n%s", diff)
-	}
-}
-
-func TestMainReportsTheInvariantsBroken(t *testing.T) {
-	// Setup
-	m := &checked{graph: chain(2), broken: map[string][]string{"s0": {"p"}}}
-	m.pairs["s1"] = [][2]string{{model.Tick, ""}}
-
-	// Execute
-	status, stdout, _ := run(nil, m, model.Needs{Invariants: true})
-
-	// Verify
-	if want := `"violations": [{"invariant": "p", "at": {"state": "s0", "values": []}, "trace": []}]`; status != 1 || !strings.Contains(stdout, want) {
-		t.Errorf("status %d, report %q; want 1 and %s", status, stdout, want)
-	}
-}
-
-func TestMainTellsABoundFromADeadlockByTheValuesBeyondTheSample(t *testing.T) {
-	// Setup
-	m := &sampled{graph: chain(2), witness: map[string]string{"s1": "e(x=9)"}}
-
-	// Execute
-	status, stdout, _ := run(nil, m, model.Needs{BeyondSample: true})
-
-	// Verify
-	if want := `"deadlocks": [], "bound_reached": [{"witness": "e(x=9)", "at": {"state": "s1", "values": []}, "trace": ["e0"]}]`; status != 0 || !strings.Contains(stdout, want) {
-		t.Errorf("status %d, report %q; want 0 and %s", status, stdout, want)
 	}
 }
 
