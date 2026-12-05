@@ -62,18 +62,57 @@ func line(n int) string {
 type Items struct {
 	d        *core.Diagram
 	universe []cover.Key
-	// edges are the keys of the edges of d, in its order.
+	// edges are the keys of the edges of d, in its order: the key of the
+	// first edge identical to it (sameEdge).
 	edges []cover.Key
+	// same are the names of each group of identical edges, of more than one.
+	same [][]string
 }
 
 // New names the coverage items of d.
 func New(d *core.Diagram) *Items {
 	edges := make([]cover.Key, 0, len(d.Edges))
+	var same [][]string
+	group := map[int]int{} // the index of a group's first edge -> its index in same
 	for i, e := range d.Edges {
-		edges = append(edges, edgeKey(e, i))
+		first := slices.IndexFunc(d.Edges[:i+1], func(o core.Edge) bool { return sameEdge(o, e) })
+		edges = append(edges, edgeKey(d.Edges[first], first))
+		if first == i {
+			continue
+		}
+		g, ok := group[first]
+		if !ok {
+			g = len(same)
+			group[first] = g
+			same = append(same, []string{edges[first].Item})
+		}
+		same[g] = append(same[g], edgeKey(e, i).Item)
 	}
-	return &Items{d: d, universe: universeOf(d, edges), edges: edges}
+	return &Items{d: d, universe: universeOf(d, uniqueKeys(edges)), edges: edges, same: same}
 }
+
+// sameEdge says whether e and o are one edge written twice: alike in all
+// but where they were written. External choice is idempotent, so the
+// diagram means the same with either left out.
+func sameEdge(e, o core.Edge) bool {
+	e.Line, o.Line = 0, 0
+	return reflect.DeepEqual(e, o)
+}
+
+// uniqueKeys are keys without repeats, in the order of their first.
+func uniqueKeys(keys []cover.Key) []cover.Key {
+	var out []cover.Key
+	for _, k := range keys {
+		if !slices.Contains(out, k) {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// Same are the names, as edgeKey names each, of every group of more than
+// one identical edge (sameEdge), which are one item named by the first.
+func (it *Items) Same() [][]string { return it.same }
 
 // Universe is every coverage item of the diagram, by criterion, in the
 // order the diagram lists what it names.
@@ -148,9 +187,8 @@ func (it *Items) itemsOf(run tracechk.Path) map[cover.Key]bool {
 	return items
 }
 
-// edgeKeyOf is the key of the edge of the diagram a run took as e: the
-// first one equal to it. Edges equal in everything, their lines included,
-// cannot be told apart by a run, and the later ones are never covered.
+// edgeKeyOf is the key of the edge of the diagram a run took as e, the key
+// of its group of identical edges.
 func (it *Items) edgeKeyOf(e core.Edge) cover.Key {
 	i := slices.IndexFunc(it.d.Edges, func(o core.Edge) bool { return reflect.DeepEqual(o, e) })
 	return it.edges[i]

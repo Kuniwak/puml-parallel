@@ -200,3 +200,78 @@ func TestRows(t *testing.T) {
 		})
 	}
 }
+
+func TestIdenticalEdgesAreOneItem(t *testing.T) {
+	const twice = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; g\nB --> A : q\nA --> B : p ; g\n@enduml\n"
+	testCases := map[string]struct {
+		Diagram      func(t *testing.T) *core.Diagram
+		WantEdges    []cover.Key
+		WantSame     [][]string
+		WantCoverage []cover.Row
+	}{
+		"edges alike but for their lines": {
+			Diagram: func(t *testing.T) *core.Diagram { return read(t, twice) },
+			WantEdges: []cover.Key{
+				{Criterion: "edge", Item: "A --> B : p (L5)"},
+				{Criterion: "edge", Item: "B --> A : q (L6)"},
+			},
+			WantSame:     [][]string{{"A --> B : p (L5)", "A --> B : p (L7)"}},
+			WantCoverage: []cover.Row{{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L5)"}},
+		},
+		"edges recording no line, alike but for their positions": {
+			Diagram: func(t *testing.T) *core.Diagram {
+				d := read(t, twice)
+				for i := range d.Edges {
+					d.Edges[i].Line = 0
+				}
+				return d
+			},
+			WantEdges: []cover.Key{
+				{Criterion: "edge", Item: "A --> B : p (#0)"},
+				{Criterion: "edge", Item: "B --> A : q (#1)"},
+			},
+			WantSame:     [][]string{{"A --> B : p (#0)", "A --> B : p (#2)"}},
+			WantCoverage: []cover.Row{{Candidate: "t", Criterion: "edge", Item: "A --> B : p (#0)"}},
+		},
+		"edges differing in their guards stay apart": {
+			Diagram: lineless,
+			WantEdges: []cover.Key{
+				{Criterion: "edge", Item: "A --> B : p (#0)"},
+				{Criterion: "edge", Item: "A --> B : p (#1)"},
+			},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := tc.Diagram(t)
+
+			// Execute
+			items := ircover.New(d)
+			rows, _, _ := items.Rows(tracechk.MatchExact, tracechk.Trace{Name: "t", Events: []string{"p"}})
+
+			// Assert
+			var edges []cover.Key
+			for _, k := range items.Universe() {
+				if k.Criterion == "edge" {
+					edges = append(edges, k)
+				}
+			}
+			if diff := cmp.Diff(tc.WantEdges, edges); diff != "" {
+				t.Errorf("edges: %s", diff)
+			}
+			if diff := cmp.Diff(tc.WantSame, items.Same()); diff != "" {
+				t.Errorf("same: %s", diff)
+			}
+			var edgeRows []cover.Row
+			for _, r := range rows {
+				if r.Criterion == "edge" {
+					edgeRows = append(edgeRows, r)
+				}
+			}
+			if diff := cmp.Diff(tc.WantCoverage, edgeRows); diff != "" {
+				t.Errorf("rows: %s", diff)
+			}
+		})
+	}
+}
