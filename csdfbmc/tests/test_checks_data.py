@@ -251,3 +251,48 @@ class LoadTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ThroughTest(unittest.TestCase):
+    """The code of the checks data asked of a glue: many bindings in one
+    request."""
+
+    def setUp(self):
+        from csdfbmc.protocol import NO_CLOSE, Client
+        from csdfbmc.python_glue import evaluator
+        from csdfbmc.values import give_types
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(give_types, None)
+        path = os.path.join(tmp.name, "defs.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("def step(total, n):\n    return total + n\n\ndef small(total):\n    return total < 3\n")
+        handle = evaluator([path])
+        self.ops = []
+
+        def counting(request):
+            self.ops.append(request.get("op"))
+            return handle(request)
+        self.client = Client(counting, NO_CLOSE)
+        self.checks = checks_data.checks_through(data(ghosts=[{"name": "total", "initial": 0, "updates": {"e": "step"}}],
+                                                      invariants=[{"name": "small", "holds": "small"}]), self.client)
+
+    def test_the_ghosts_after_many_steps_are_asked_in_one_request(self):
+        # Setup
+        from csdfbmc.checks import ghosts_after_each
+
+        # Execute
+        got = ghosts_after_each(self.checks, "e", [{"total": 1, "n": 1}, {"total": 1, "n": 5}])
+
+        # Assert
+        self.assertEqual(([(2,), (6,)], 1), (got, self.ops.count("ghosts")))
+
+    def test_the_invariants_of_many_states_are_asked_in_one_request(self):
+        # Setup
+        from csdfbmc.checks import broken_invariants_each
+
+        # Execute
+        got = broken_invariants_each(self.checks, [{"total": 1}, {"total": 4}])
+
+        # Assert
+        self.assertEqual(([[], ["small"]], 1), (got, self.ops.count("invariants")))

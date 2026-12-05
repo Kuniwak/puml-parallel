@@ -285,30 +285,32 @@ def checks_through(data, client) -> Checks:
 
     checks = checks_of(data, code)
 
-    def after(event: str, env: dict) -> tuple:
+    def read_by(fns) -> set[str] | None:
+        """The names fns read, None when one reads any name."""
+        names: set[str] = set()
+        for fn in fns:
+            params = inspect.signature(fn).parameters.values()
+            if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params):
+                return None
+            names |= {p.name for p in params}
+        return names
+
+    def bound(names: set[str] | None, env: dict) -> dict:
+        return dict(env) if names is None else {n: env[n] for n in names if n in env}
+
+    def after(event: str, envs: list[dict]) -> list[tuple]:
         updates = [fn for _, (_, by_event) in checks.ghosts.items() for e, fn in by_event.items() if e == event]
         if not updates:
-            return tuple(env[g] for g in checks.ghosts)
-        names = set(checks.ghosts)
-        for fn in updates:
-            params = inspect.signature(fn).parameters.values()
-            if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params):
-                names = set(env)
-                break
-            names |= {p.name for p in params}
-        return tuple(freeze(v) for v in client.ghosts(event, [{n: env[n] for n in names if n in env}])[0])
+            return [tuple(env[g] for g in checks.ghosts) for env in envs]
+        names = read_by(updates)
+        names = None if names is None else names | set(checks.ghosts)
+        return [tuple(freeze(v) for v in r) for r in client.ghosts(event, [bound(names, env) for env in envs])]
 
-    def broken(env: dict) -> list[str]:
+    def broken(envs: list[dict]) -> list[list[str]]:
         if not checks.invariants:
-            return []
-        names: set[str] = set()
-        for fn in checks.invariants.values():
-            params = inspect.signature(fn).parameters.values()
-            if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params):
-                names = set(env)
-                break
-            names |= {p.name for p in params}
-        return client.invariants([{n: env[n] for n in names if n in env}])[0]
+            return [[] for _ in envs]
+        names = read_by(checks.invariants.values())
+        return client.invariants([bound(names, env) for env in envs])
 
     def tells_apart(params: set, maps: set, groups: list, holding: dict) -> str | None:
         return client.module_symmetric(sorted(params), sorted(maps), [sorted(g) for g in groups], holding)

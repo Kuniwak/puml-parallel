@@ -108,13 +108,13 @@ class Checks:
     # symmetric: the types whose values, IDs, --symmetry may rename.
     symmetric: tuple[str, ...] = ()
     # after, broken and tells_apart, when the code of the checks is a
-    # glue's (csdfbmc.checks_data.checks_through): the values of every ghost
-    # after a step of an event from its binding; the invariants a binding
-    # of a state breaks; and how the code tells IDs apart, as
+    # glue's (csdfbmc.checks_data.checks_through): per binding of a step of
+    # an event, the values of every ghost after it; per binding of a state,
+    # the invariants it breaks; and how the code tells IDs apart, as
     # csdfbmc.symmetry.module_tells_apart. None when the functions above
     # are called here.
-    after: "Callable[[str, dict], tuple] | None" = None
-    broken: "Callable[[dict], list[str]] | None" = None
+    after: "Callable[[str, list[dict]], list[tuple]] | None" = None
+    broken: "Callable[[list[dict]], list[list[str]]] | None" = None
     tells_apart: "Callable[[set, set, list, dict], str | None] | None" = None
 
     @property
@@ -185,7 +185,7 @@ def ghosts_after(checks: Checks, event: str, env: dict) -> tuple:
     the ghosts, the event's parameters and the state variables before the
     step, as an update sees them."""
     if checks.after is not None:
-        return checks.after(event, env)
+        return checks.after(event, [env])[0]
     out = []
     for ghost, (_, updates) in checks.ghosts.items():
         if event in updates:
@@ -199,9 +199,25 @@ def broken_invariants(checks: Checks, env: dict) -> list[str]:
     """The names of the invariants env, the ghosts and the state variables
     of a state, binds every name of and breaks, in order."""
     if checks.broken is not None:
-        return checks.broken(env)
+        return checks.broken([env])[0]
     return [name for name, fn in checks.invariants.items()
             if checks.binds(fn, env) and not apply(fn, env, what=f"the invariant {name!r}")]
+
+
+def ghosts_after_each(checks: Checks, event: str, envs: list[dict]) -> list[tuple]:
+    """ghosts_after of each binding of envs: a glue giving the code is asked
+    them all in one request."""
+    if checks.after is not None:
+        return checks.after(event, envs) if envs else []
+    return [ghosts_after(checks, event, env) for env in envs]
+
+
+def broken_invariants_each(checks: Checks, envs: list[dict]) -> list[list[str]]:
+    """broken_invariants of each binding of envs: a glue giving the code is
+    asked them all in one request."""
+    if checks.broken is not None:
+        return checks.broken(envs) if envs else []
+    return [broken_invariants(checks, env) for env in envs]
 
 
 def _executed(path: str):
