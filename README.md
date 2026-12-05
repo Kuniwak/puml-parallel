@@ -787,7 +787,7 @@ livelock_free (h_assume_fair : assume_fair) : …` in Lean, `assumes "assume_fai
 Isabelle. That is where a fairness
 assumption belongs: a `constrain` would refuse the step, which is a different system.
 
-The obligations checked in as `examples/Livelock_Obligation.{lean,thy}` were filled in by
+The obligations checked in as `csdf/obligationir/provercheck/testdata/Livelock_Obligation.{lean,thy}` were filled in by
 hand from the encoding of an earlier release, in which every clause was an opaque
 predicate.
 

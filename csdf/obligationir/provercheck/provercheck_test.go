@@ -144,8 +144,8 @@ func obligations(t *testing.T) []obligation {
 	const (
 		hostileSpec = "testdata/hostile_spec.puml"
 		hostileImpl = "testdata/hostile_impl.puml"
-		groundSpec  = "../../../examples/refinement_spec.puml"
-		groundImpl  = "../../../examples/refinement_impl.puml"
+		groundSpec  = "testdata/refinement_spec.puml"
+		groundImpl  = "testdata/refinement_impl.puml"
 		countdown   = "../testdata/formula/countdown.puml"
 		counter     = "../testdata/formula/counter.puml"
 		maps        = "../testdata/formula/map.puml"
@@ -207,8 +207,8 @@ func TestIsabelleAcceptsTheGeneratedObligations(t *testing.T) {
 func TestLeanAcceptsTheShippedArtifacts(t *testing.T) {
 	leanDir := requireEnv(t, proverLean, envLean)
 	for _, path := range []string{
-		"../../../examples/Livelock_Obligation.lean",
-		"../../../examples/Refinement_Obligation.lean",
+		"testdata/Livelock_Obligation.lean",
+		"testdata/Refinement_Obligation.lean",
 	} {
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			src, err := os.ReadFile(path)
@@ -233,8 +233,8 @@ func TestIsabelleAcceptsTheShippedArtifacts(t *testing.T) {
 		theory string
 		parent string
 	}{
-		{path: "../../../examples/Livelock_Obligation.thy", theory: "Livelock_Obligation", parent: "HOL"},
-		{path: "../../../examples/Refinement_Obligation.thy", theory: "Refinement_Obligation", parent: "CSP_F"},
+		{path: "testdata/Livelock_Obligation.thy", theory: "Livelock_Obligation", parent: "HOL"},
+		{path: "testdata/Refinement_Obligation.thy", theory: "Refinement_Obligation", parent: "CSP_F"},
 	} {
 		t.Run(filepath.Base(tt.path), func(t *testing.T) {
 			src, err := os.ReadFile(tt.path)
