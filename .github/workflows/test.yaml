@@ -32,6 +32,15 @@ jobs:
     - name: Run tests
       run: go test -v -race -timeout 8m ./...
 
+    # The committed test data must match what go generate writes, with the
+    # runner's python3 (3.11 or later).
+    - name: Check the generated test data
+      run: |
+        go generate ./...
+        git status --porcelain
+        git diff --exit-code
+        test -z "$(git status --porcelain)"
+
   web:
     name: Test the web pages' JavaScript
     runs-on: ubuntu-latest
