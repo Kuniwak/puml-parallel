@@ -1,0 +1,7 @@
+{
+  "csdf-checks": 1,
+  "types": {
+    "N": {"values": [0, 1, 2, 3]},
+    "Job": {"values": [0, 1, 2, 3, 4]}
+  }
+}

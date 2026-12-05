@@ -7,8 +7,37 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers/gomarkerstest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 )
+
+func TestGoWalksADiagramBindingByAnExistsMarker(t *testing.T) {
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("go is not on the PATH")
+	}
+	// Setup: HIDDEN.json in the Go glue, written with its markers, as
+	// csdfpromote -evaluator-go -format json writes a bound of ∃.
+	data, err := os.ReadFile("../../../csdf/bmc/compile/testdata/hidden/HIDDEN.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "d.json")
+	if err := os.WriteFile(path, gomarkerstest.Marked(t, data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	td := "../../../csdf/bmc/compile/testdata/hidden/"
+
+	// Execute
+	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "go", path, td+"defs", td+"checks.json")
+
+	// Assert
+	if status != 1 {
+		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
+	}
+	if out := spy.Stdout.String(); !strings.HasPrefix(out, "states: 4\n") {
+		t.Errorf("stdout: %s", out)
+	}
+}
 
 func TestGoCompilesTheGoGlueAndWalksWithIt(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {

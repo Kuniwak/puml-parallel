@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers/gomarkerstest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/google/go-cmp/cmp"
@@ -50,6 +51,25 @@ func TestAtomsOfListsEveryAtomOfADiagramWithItsLine(t *testing.T) {
 func TestInputsOfListsEachInputFunctionOnceAtItsFirstEdge(t *testing.T) {
 	// Execute
 	got, err := InputsOf(coretest.TwoArities(t, "n"), "d.puml")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := cmp.Diff([]Input{{Function: "Jobs", Inputs: 1, File: "d.puml", Line: 7}}, got); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
+func TestInputsOfReadsADiagramBindingByAnExistsMarker(t *testing.T) {
+	// Setup
+	data, err := os.ReadFile("../explore/testdata/HIDDEN.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := InputsOf(gomarkerstest.Marked(t, data), "d.puml")
 
 	// Assert
 	if err != nil {
