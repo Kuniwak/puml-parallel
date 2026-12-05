@@ -11,6 +11,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -23,23 +24,15 @@ const (
 var update = flag.Bool("update", false, "rewrite the recorded expansions")
 
 // TestNewMainFuncExpandsTheRecordedExamples expands every worked example and
-// compares it with the expansion recorded next to it, which makes a change
-// in what csdfpromote prints visible in review. Run with -update to rewrite
-// them.
+// every promoted diagram of the test data, and compares each with its
+// recorded expansion, which makes a change in what csdfpromote prints visible
+// in review. Run with -update to rewrite them.
 func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
-	const dir = "../../../examples/promote"
-	paths, err := filepath.Glob(filepath.Join(dir, "*.puml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, path := range paths {
-		if strings.HasSuffix(path, ".expanded.puml") {
-			continue
-		}
+	for _, r := range diagramtest.RecordedExpansions {
+		path, golden := filepath.Join("../../..", r.Diagram), filepath.Join("../../..", r.Expansion)
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			// Setup: an example is expanded through the glue of the
 			// language its recorded expansion records.
-			golden := strings.TrimSuffix(path, ".puml") + ".expanded.puml"
 			glue := glueOfRecorded(t, golden)
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
@@ -481,7 +474,7 @@ idle : n ; Count
 		},
 		"a warning is printed at its level": {
 			args:       []string{"-evaluator-module", "csdfbmc.nl_glue ja"},
-			file:       "../../../examples/promote/MODES.puml",
+			file:       "../../../csdf/testdata/promote/MODES.puml",
 			wantStderr: "info: reviews: frozen in degraded",
 		},
 	}

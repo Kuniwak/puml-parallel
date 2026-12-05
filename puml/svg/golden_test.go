@@ -30,7 +30,7 @@ var goldens = []struct {
 	{name: "counter_ja_lr", path: "../../docs/tutorial/ja/diagrams/2_counter.puml", lang: "ja", direction: state.LeftToRight},
 	{name: "counter_unfolded", path: "../../docs/tutorial/ja/diagrams/2_counter_unfolded.puml"},
 	{name: "receipts", path: "../../examples/promote/RECEIPTS.puml"},
-	{name: "modes_expanded", path: "../../examples/promote/MODES.expanded.puml"},
+	{name: "modes_expanded", path: "../../csdf/testdata/promote/MODES.expanded.puml"},
 	{name: "user", path: "../../examples/promote/local/USER.puml"},
 }
 

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -136,15 +137,12 @@ state "稼働中" as running {
 }
 
 func TestWritePromotionExpandsAsTheSourceAndIsIdempotent(t *testing.T) {
-	dir := filepath.Join("..", "..", "examples", "promote")
-	paths, err := filepath.Glob(filepath.Join(dir, "*.puml"))
+	paths, err := diagramtest.GlobalDiagrams(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, path := range paths {
-		if strings.HasSuffix(path, ".expanded.puml") {
-			continue
-		}
+		dir := filepath.Dir(path)
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			raw, err := os.ReadFile(path)
 			if err != nil {

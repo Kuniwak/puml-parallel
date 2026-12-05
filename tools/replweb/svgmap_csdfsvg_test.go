@@ -20,7 +20,7 @@ func TestMapSVGReadsTheDrawingCsdfsvgWrites(t *testing.T) {
 		"../../docs/tutorial/ja/diagrams/7_composed.puml",
 		"../../examples/promote/OPENCLOSE.puml",
 		"../../examples/promote/RECEIPTS.puml",
-		"../../examples/promote/MODES.puml",
+		"../../csdf/testdata/promote/MODES.puml",
 	} {
 		t.Run(filepath.Base(file), func(t *testing.T) {
 			source, includes, d, err := ReadDiagram(file)

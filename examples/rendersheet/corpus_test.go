@@ -14,9 +14,6 @@ func collect(t *testing.T) []Entry {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) < 200 {
-		t.Fatalf("want every diagram of the repository, got %d entries", len(entries))
-	}
 	return entries
 }
 

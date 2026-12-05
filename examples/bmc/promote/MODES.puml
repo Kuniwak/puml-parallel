@@ -1,6 +1,6 @@
 @startuml MODES
 ' CSDF-LANGUAGE python 1
-' examples/promote/MODES.puml with every clause written in Python.
+' csdf/testdata/promote/MODES.puml with every clause written in Python.
 ' Two maps and two operating modes. members is driven in both, reviews only
 ' while running: the <<promote>> block is what says where a family moves, so
 ' reviews is held still in 縮退中. The mode-switching edges are hand-written; the
