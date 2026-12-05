@@ -42,7 +42,8 @@ input. The items are those csdfircover universe prints.
 A trace is a TSV as csdftracechk reads it, and its events are looked up in
 the diagram by -match as csdftracechk looks them up. A run of the trace is a
 path from the start state performing its events, the tau edges before each
-event included and none after the last. Every guard is taken as true and no
+event included and none after the last; it covers the end edges of the
+state it ends in. Every guard is taken as true and no
 clause is evaluated, so a run may be one the clauses rule out.
 
 The diagram may be nondeterministic, so a trace can have several runs. An

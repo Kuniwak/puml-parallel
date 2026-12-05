@@ -1090,7 +1090,9 @@ covers included.
 `csdfircover` makes this input from a diagram as `csdfpromote -format json`
 prints it (CSDF-IR) and traces as `csdftracechk` reads them: `universe`
 prints the coverage items, `traces` the items each trace covers. The
-criterion is `edge`, an item naming an edge as `src --> dst : label (L<n>)`.
+criteria are `edge`, an item naming an edge as `src --> dst : label (L<n>)`,
+and `birth-end`, the start edge and the end edges of each state, which a
+trace covers when it ends in that state.
 Every guard is taken as true, and an item counts for a trace only when every
 run of the diagram performing it covers the item; the items only some runs
 cover are warned of on stderr.

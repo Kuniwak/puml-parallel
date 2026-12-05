@@ -72,7 +72,7 @@ func Judge(d *core.Diagram, runs []tracechk.Path) (all, some []cover.Key) {
 	}
 	count := map[cover.Key]int{}
 	for _, run := range runs {
-		for k := range itemsOf(run) {
+		for k := range itemsOf(d, run) {
 			count[k]++
 		}
 	}
@@ -88,11 +88,17 @@ func Judge(d *core.Diagram, runs []tracechk.Path) (all, some []cover.Key) {
 	return all, some
 }
 
-// itemsOf are the items run covers.
-func itemsOf(run tracechk.Path) map[cover.Key]bool {
-	items := map[cover.Key]bool{}
+// itemsOf are the items run covers: its edges, the start edge, and the end
+// edges of the state it ends in, which may end the run there.
+func itemsOf(d *core.Diagram, run tracechk.Path) map[cover.Key]bool {
+	items := map[cover.Key]bool{startKey(d): true}
+	last := d.Init
 	for _, e := range run {
 		items[cover.Key{Criterion: CriterionEdge, Item: EdgeItem(e)}] = true
+		last = e.Dst
+	}
+	if slices.ContainsFunc(d.Ends, func(e core.End) bool { return e.Src == last }) {
+		items[endKey(last)] = true
 	}
 	return items
 }
