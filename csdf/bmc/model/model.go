@@ -1,0 +1,108 @@
+// Package model is the state-transition model of a diagram as a driver
+// reads it (docs/GLUE_COMMANDS.md, Emitted models): the labelled
+// transition system of the diagram given as three parts, its initial
+// states, its transitioner and its inputter, and the optional parts a
+// model implements or not, each an interface of its own. Go declares the
+// type of the states, State, here, so a Go model has no part of the state
+// space.
+package model
+
+import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+)
+
+// Tau is the event of an internal step and Tick that of termination.
+const (
+	Tau  = lts.Tau
+	Tick = lts.Tick
+)
+
+// State is a state of a model: its control state, the values of its
+// variables in declaration order and of its ghosts in the order of the
+// checks data.
+type State struct {
+	Control string
+	Values  []*value.Value
+	Ghosts  []*value.Value
+}
+
+// Terminated is the state after ✓, which has no pair.
+var Terminated = State{Control: Tick}
+
+// Transition is a pair of the transitioner: an event as taken, the
+// channel with the values of its fields as csdfirbmc's trace writes it,
+// and the state after it, Terminated after ✓.
+type Transition struct {
+	Event string
+	Next  State
+}
+
+// Model is the three parts every model gives, and the names of its
+// ghosts, which a report prints. Each part answers a list, its order the
+// order of exploration; a driver may ask them from several goroutines at
+// once.
+type Model interface {
+	// Ghosts are the names of the ghosts of a state, in order.
+	Ghosts() []string
+	// Initial are the states the diagram starts in.
+	Initial() ([]State, error)
+	// Transitions are the pairs out of s, τ and ✓ among them; an edge
+	// receiving fields gives a pair for each tuple of their values the
+	// inputter gives.
+	Transitions(s State) ([]Transition, error)
+	// Inputs are the tuples of values of the fields an event on channel
+	// receives at s, in the order of the fields, each once.
+	Inputs(s State, channel string) ([][]*value.Value, error)
+}
+
+// EdgeLabels is the optional part naming the edge of the diagram's IR each
+// pair comes from: material for a driver, not a part of the meaning,
+// which observes events only.
+type EdgeLabels interface {
+	// Edges are the edges of the IR, by index.
+	Edges() []Edge
+	// LabelledTransitions are Transitions(s), each with the index of its
+	// edge, -1 for ✓.
+	LabelledTransitions(s State) ([]Labelled, error)
+}
+
+// Labelled is a pair of the transitioner and the index of its edge.
+type Labelled struct {
+	Transition
+	Edge int
+}
+
+// Edge is what a driver reads of an edge of the IR: whether it is a
+// self-loop, the names its guard and post read or write but the frames,
+// the variables of its destination its step may change, and the ghosts
+// its event updates, each sorted.
+type Edge struct {
+	SelfLoop      bool
+	ReadOrWritten []string
+	Written       []string
+	Ghosts        []string
+}
+
+// Invariants is the optional part of the invariants of the checks data.
+type Invariants interface {
+	// Broken are the names of the invariants broken at s, in order.
+	Broken(s State) ([]string, error)
+}
+
+// BeyondSample is the optional part telling a sample's bound from a
+// deadlock.
+type BeyondSample interface {
+	// Witness is, for s with no pair, the first step a value of a received
+	// field outside the inputter's sample enables, as taken, or "the end
+	// edge" when such a value enables ✓; "" when none enables anything.
+	Witness(s State) (string, error)
+}
+
+// Needs are the parts the checks data needs of a model beyond the three:
+// Invariants when it gives invariants, BeyondSample when a type is or is
+// built of a sample.
+type Needs struct {
+	Invariants   bool
+	BeyondSample bool
+}

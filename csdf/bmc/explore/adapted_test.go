@@ -1,0 +1,216 @@
+package explore
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/google/go-cmp/cmp"
+)
+
+// reachable are the states of mo reachable from its initial states, breadth
+// first, and those with no pair, in the order met.
+func reachable(t *testing.T, mo model.Model) (states, stuck []model.State) {
+	t.Helper()
+	key := func(s model.State) string {
+		vs := slices.Concat(value.State{value.String(s.Control)}, s.Values, s.Ghosts)
+		return value.PythonList(vs)
+	}
+	seen := map[string]bool{}
+	add := func(s model.State) {
+		if !seen[key(s)] {
+			seen[key(s)] = true
+			states = append(states, s)
+		}
+	}
+	initial, err := mo.Initial()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range initial {
+		add(s)
+	}
+	for i := 0; i < len(states); i++ {
+		ts, err := mo.Transitions(states[i])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(ts) == 0 {
+			stuck = append(stuck, states[i])
+		}
+		for _, tr := range ts {
+			if tr.Event != model.Tick {
+				add(tr.Next)
+			}
+		}
+	}
+	return states, stuck
+}
+
+func TestAdaptedGivesTheStatesAndTheStuckStatesTheWalkFinds(t *testing.T) {
+	// Setup
+	m := load(t, "testdata/printer_formal.json")
+	checks, side := printerSide()
+	want, err := Run(m, checks, side, Options{MaxStates: DefaultMaxStates})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wantStuck []string
+	for _, d := range want.Deadlocks {
+		wantStuck = append(wantStuck, d.State+" "+value.PythonList(d.Values))
+	}
+
+	// Execute
+	mo, err := Adapt(m, checks, side, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	states, stuck := reachable(t, mo)
+
+	// Verify
+	if len(states) != want.States {
+		t.Errorf("states = %d, want %d", len(states), want.States)
+	}
+	var gotStuck []string
+	for _, s := range stuck {
+		gotStuck = append(gotStuck, s.Control+" "+value.PythonList(s.Values))
+	}
+	if diff := cmp.Diff(wantStuck, gotStuck); diff != "" {
+		t.Errorf("stuck states (-want +got):\n%s", diff)
+	}
+}
+
+func TestAdaptedGivesTickWhereAnEndEdgeHolds(t *testing.T) {
+	// Setup: the diagram ends at idle.
+	m := load(t, "testdata/printer_formal.json")
+	m.ends = []end{{src: "idle"}}
+	checks, side := printerSide()
+	mo, err := Adapt(m, checks, side, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	states, _ := reachable(t, mo)
+
+	// Execute
+	ticks, idle := 0, 0
+	for _, s := range states {
+		if s.Control == "idle" {
+			idle++
+		}
+		ts, err := mo.Transitions(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tr := range ts {
+			if tr.Event == model.Tick {
+				ticks++
+				if tr.Next.Control != model.Tick {
+					t.Errorf("the state after ✓ is %q, want %q", tr.Next.Control, model.Tick)
+				}
+			}
+		}
+	}
+
+	// Verify
+	if ticks != idle {
+		t.Errorf("✓ pairs = %d, want one per state at idle, %d", ticks, idle)
+	}
+}
+
+func TestAdaptedLabelsEachPairByItsEdge(t *testing.T) {
+	// Setup
+	m := load(t, "testdata/printer_formal.json")
+	checks, side := printerSide()
+	mo, err := Adapt(m, checks, side, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	initial, err := mo.Initial()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	ls, err := mo.LabelledTransitions(initial[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts, err := mo.Transitions(initial[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify
+	if len(ls) != len(ts) {
+		t.Fatalf("labelled %d pairs, want %d", len(ls), len(ts))
+	}
+	for i, l := range ls {
+		if l.Transition.Event != ts[i].Event {
+			t.Errorf("pair %d is %q, want %q", i, l.Event, ts[i].Event)
+		}
+		if l.Edge >= 0 && m.edges[l.Edge].src != initial[0].Control {
+			t.Errorf("pair %d is of edge %d, out of %q, not of %q", i, l.Edge, m.edges[l.Edge].src, initial[0].Control)
+		}
+	}
+	if got := len(mo.Edges()); got != len(m.edges) {
+		t.Errorf("edges = %d, want %d", got, len(m.edges))
+	}
+}
+
+func TestAdaptedInputsAreTheFieldsTheEdgesOfAChannelReceive(t *testing.T) {
+	// Setup
+	m := load(t, "testdata/printer_formal.json")
+	checks, side := printerSide()
+	mo, err := Adapt(m, checks, side, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	initial, err := mo.Initial()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := mo.Inputs(initial[0], "印刷")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify: 枚数 of the type JobSize, which the guard bounds by LIMIT.
+	var flat []int64
+	for _, tuple := range got {
+		flat = append(flat, ints(tuple)...)
+	}
+	if diff := cmp.Diff([]int64{1, 2, 3}, flat); diff != "" {
+		t.Errorf("inputs (-want +got):\n%s", diff)
+	}
+}
+
+func TestAdaptedBreaksTheInvariantsTheSideSaysBroken(t *testing.T) {
+	// Setup
+	m := load(t, "testdata/printer_formal.json")
+	checks, side := printerSide()
+	checks.Invariants = []glue.Invariant{{Name: "never"}}
+	side.invariants = func(glue.Binding) []string { return []string{"never"} }
+	mo, err := Adapt(m, checks, side, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	initial, err := mo.Initial()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := mo.Broken(initial[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify
+	if diff := cmp.Diff([]string{"never"}, got); diff != "" {
+		t.Errorf("broken (-want +got):\n%s", diff)
+	}
+}

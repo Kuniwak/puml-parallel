@@ -1,0 +1,197 @@
+package explore
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"sync"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+)
+
+// Adapted is the walk of a diagram presented as a model.Model, with every
+// optional part (docs/GLUE_COMMANDS.md, Emitted models): each part asks
+// the steps the walk takes of a state, and adds no state of its own.
+type Adapted struct {
+	m      *Model
+	checks glue.Checks
+	walks  sync.Pool // of *walk, each over a side of its own
+	edges  []model.Edge
+}
+
+var (
+	_ model.Model        = (*Adapted)(nil)
+	_ model.EdgeLabels   = (*Adapted)(nil)
+	_ model.Invariants   = (*Adapted)(nil)
+	_ model.BeyondSample = (*Adapted)(nil)
+)
+
+// Adapt is the model of m, side answering the atoms and the checks
+// module, which gave checks, and env the functions of the environment as
+// Options.Env does. side is asked from several goroutines at once, each
+// through a cache of its own (Cached); a diagram the walk refuses is
+// refused.
+func Adapt(m *Model, checks glue.Checks, side Side, env map[string]bool) (*Adapted, error) {
+	newWalk := func() (*walk, error) { return newUnbounded(m, checks, Cached(side), Options{Env: env}) }
+	first, err := newWalk()
+	if err != nil {
+		return nil, fmt.Errorf("explore.Adapt: %w", err)
+	}
+	a := &Adapted{m: m, checks: checks, edges: edgesOf(m, checks)}
+	a.walks.New = func() any {
+		w, _ := newWalk() // refused already, if ever, by the first
+		return w
+	}
+	a.walks.Put(first)
+	return a, nil
+}
+
+// Needs are the parts checks needs of a model.
+func Needs(checks glue.Checks) model.Needs {
+	return model.Needs{Invariants: len(checks.Invariants) > 0, BeyondSample: typeSet{types: checks.Types}.hasSamples()}
+}
+
+// with runs f on a walk no other goroutine uses.
+func with[T any](a *Adapted, f func(w *walk) (T, error)) (T, error) {
+	w := a.walks.Get().(*walk)
+	defer a.walks.Put(w)
+	return f(w)
+}
+
+func (a *Adapted) Ghosts() []string {
+	out := make([]string, len(a.checks.Ghosts))
+	for i, g := range a.checks.Ghosts {
+		out[i] = g.Name
+	}
+	return out
+}
+
+func (a *Adapted) Initial() ([]model.State, error) {
+	return with(a, func(w *walk) ([]model.State, error) {
+		starts, err := w.successorValues(a.m.initPost, map[string]*value.Value{}, a.m.init, "the start edge")
+		if err != nil {
+			return nil, fmt.Errorf("explore.Adapted.Initial: %w", err)
+		}
+		ghosts := make([]*value.Value, len(a.checks.Ghosts))
+		for i, g := range a.checks.Ghosts {
+			ghosts[i] = g.Initial
+		}
+		out := make([]model.State, len(starts))
+		for i, vars := range starts {
+			out[i] = model.State{Control: a.m.init, Values: vars, Ghosts: slices.Clone(ghosts)}
+		}
+		return out, nil
+	})
+}
+
+func (a *Adapted) Transitions(s model.State) ([]model.Transition, error) {
+	ls, err := a.LabelledTransitions(s)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]model.Transition, len(ls))
+	for i, l := range ls {
+		out[i] = l.Transition
+	}
+	return out, nil
+}
+
+func (a *Adapted) LabelledTransitions(s model.State) ([]model.Labelled, error) {
+	if s.Control == model.Tick {
+		return nil, nil
+	}
+	return with(a, func(w *walk) ([]model.Labelled, error) {
+		vs := w.stateOf(s.Control, s.Values, s.Ghosts)
+		ts, err := w.transitions(vs)
+		if err != nil {
+			return nil, fmt.Errorf("explore.Adapted.Transitions: %w", err)
+		}
+		out := make([]model.Labelled, 0, len(ts)+1)
+		for _, t := range ts {
+			sid, vars, ghosts := w.parts(t.state)
+			out = append(out, model.Labelled{Transition: model.Transition{Event: t.label, Next: model.State{Control: sid, Values: vars, Ghosts: ghosts}}, Edge: t.edge})
+		}
+		ends, err := w.canEnd(vs)
+		if err != nil {
+			return nil, fmt.Errorf("explore.Adapted.Transitions: %w", err)
+		}
+		if ends {
+			out = append(out, model.Labelled{Transition: model.Transition{Event: model.Tick, Next: model.Terminated}, Edge: -1})
+		}
+		return out, nil
+	})
+}
+
+func (a *Adapted) Inputs(s model.State, channel string) ([][]*value.Value, error) {
+	return with(a, func(w *walk) ([][]*value.Value, error) {
+		var out [][]*value.Value
+		seen := value.NewVisited(value.NewInterner())
+		for _, i := range a.m.out[s.Control] {
+			e := &a.m.edges[i]
+			if e.channel != channel {
+				continue
+			}
+			received := e.received()
+			err := w.steps(s.Control, s.Values, e, func(before map[string]*value.Value, _ [][]*value.Value) (bool, error) {
+				tuple := make(value.State, len(received))
+				for j, f := range received {
+					tuple[j] = before[f]
+				}
+				if _, added := seen.Add(tuple); added {
+					out = append(out, tuple)
+				}
+				return true, nil
+			})
+			if err != nil {
+				return nil, fmt.Errorf("explore.Adapted.Inputs: %w", err)
+			}
+		}
+		return out, nil
+	})
+}
+
+func (a *Adapted) Edges() []model.Edge { return a.edges }
+
+// edgesOf are the edges of m as a driver reads them, checks giving the
+// ghosts each event updates.
+func edgesOf(m *Model, checks glue.Checks) []model.Edge {
+	out := make([]model.Edge, len(m.edges))
+	for i := range m.edges {
+		e := &m.edges[i]
+		var ghosts []string
+		for _, g := range checks.Ghosts {
+			if _, ok := g.Updates[e.channel]; ok {
+				ghosts = append(ghosts, g.Name)
+			}
+		}
+		slices.Sort(ghosts)
+		out[i] = model.Edge{SelfLoop: e.src == e.dst, ReadOrWritten: slices.Sorted(maps.Keys(readOrWritten(e))),
+			Written: slices.Sorted(maps.Keys(written(e, m.vars[e.dst]))), Ghosts: ghosts}
+	}
+	return out
+}
+
+func (a *Adapted) Broken(s model.State) ([]string, error) {
+	if len(a.checks.Invariants) == 0 {
+		return nil, nil
+	}
+	return with(a, func(w *walk) ([]string, error) {
+		broken, err := w.side.Invariants([]glue.Binding{w.binding(w.before(s.Control, s.Values, nil), s.Ghosts)})
+		if err != nil {
+			return nil, fmt.Errorf("explore.Adapted.Broken: the state %s: %w", s.Control, err)
+		}
+		return broken[0], nil
+	})
+}
+
+func (a *Adapted) Witness(s model.State) (string, error) {
+	return with(a, func(w *walk) (string, error) {
+		witness, err := w.boundWitness(w.stateOf(s.Control, s.Values, s.Ghosts))
+		if err != nil {
+			return "", fmt.Errorf("explore.Adapted.Witness: %w", err)
+		}
+		return witness, nil
+	})
+}
