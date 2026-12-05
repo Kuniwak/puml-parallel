@@ -1342,8 +1342,11 @@ in the glue's definitions, and `csdfirbmc go` is removed
 Go glue as a command of the evaluator protocol: it renders and lifts the Go
 markers, answers `checks` with the checks data, and compiles the atoms and
 the input functions it is asked of with its DEFS, built with `$CSDF_GO` and
-kept under `$CSDF_CACHE/csdfglue-go` (docs/GO_GLUE.md, The command
-csdfglue-go):
+kept under `$CSDF_CACHE/csdfglue-go`. It also answers `emit` with a Go
+module of the diagram's model that `go build` builds in its directory,
+whose program explores the model with `--max-states` and `--jobs` and
+prints csdfirbmc's JSON report, refusing every other option
+(docs/GO_GLUE.md, The command csdfglue-go):
 
 ```console
 $ csdfirbmc examples/bmc/printer_retry_go/printer_retry_go.json examples/bmc/printer_retry_go/checks.json \
