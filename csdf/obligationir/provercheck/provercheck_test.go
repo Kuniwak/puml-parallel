@@ -334,7 +334,7 @@ func TestLeanCannotDischargeAnUnformalisedPredicate(t *testing.T) {
 
 // opaquePredicate matches the nullary atoms of a variable-free obligation,
 // which the soundness control rewrites into True definitions.
-var opaquePredicate = regexp.MustCompile(`(?m)^opaque (atom_\w+) : Prop$`)
+var opaquePredicate = regexp.MustCompile(`(?m)^opaque (csdf_atom_\w+) : Prop$`)
 
 // runLean elaborates src inside the lean-csp-prover checkout, which is what puts
 // the library and Mathlib on the search path.
