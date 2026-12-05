@@ -430,7 +430,7 @@ state "s" as s
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.PostModePredicate {
-		t.Error("Read: PostModePredicate is false, want true")
+	if got.PostMode != core.PostModePredicate {
+		t.Errorf("Read: PostMode is %q, want %q", got.PostMode, core.PostModePredicate)
 	}
 }

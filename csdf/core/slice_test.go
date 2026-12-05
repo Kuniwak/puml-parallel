@@ -142,7 +142,7 @@ func TestSliceKeepsTheLanguage(t *testing.T) {
 func TestSliceKeepsThePostMode(t *testing.T) {
 	// Setup
 	d := chain()
-	d.PostModePredicate = true
+	d.PostMode = PostModePredicate
 
 	// Execute
 	got, err := Slice(d, []string{"b"}, 0)
@@ -151,7 +151,7 @@ func TestSliceKeepsThePostMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Diagram.PostModePredicate {
+	if got.Diagram.PostMode != PostModePredicate {
 		t.Error("want the predicate post mode kept, got it dropped")
 	}
 }
