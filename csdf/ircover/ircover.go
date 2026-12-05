@@ -4,6 +4,7 @@ package ircover
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
@@ -22,14 +23,21 @@ const CriterionRefusal = "refusal"
 // end edges of the diagram.
 const CriterionStartEnd = "start-end"
 
-// EdgeItem names e as the tools name an edge: "src --> dst : label", and
-// " (L<n>)" when a reader read it at line n, telling apart edges alike.
-func EdgeItem(e core.Edge) string {
-	return fmt.Sprintf("%s --> %s : %s%s", e.Src, e.Dst, e.Event.Label(), line(e.Line))
+// edgeKey names the edge e, the i-th of its diagram, as the tools name an
+// edge: "src --> dst : label (L<n>)", n the line a reader read it at. An
+// edge no reader read, as a composition may make, records no line and is
+// named by its index instead, "src --> dst : label (#<i>)", so that edges
+// alike stay apart.
+func edgeKey(e core.Edge, i int) cover.Key {
+	where := line(e.Line)
+	if e.Line == 0 {
+		where = fmt.Sprintf(" (#%d)", i)
+	}
+	return cover.Key{Criterion: CriterionEdge, Item: fmt.Sprintf("%s --> %s : %s%s", e.Src, e.Dst, e.Event.Label(), where)}
 }
 
 // startKey is the item of the start edge of d, named "[*] --> init" and
-// its line as EdgeItem names an edge.
+// its line as edgeKey names an edge; a diagram has one start edge.
 func startKey(d *core.Diagram) cover.Key {
 	item := "[*] --> " + d.Init + line(d.InitLine)
 	return cover.Key{Criterion: CriterionStartEnd, Item: item}
@@ -54,23 +62,27 @@ func line(n int) string {
 type Items struct {
 	d        *core.Diagram
 	universe []cover.Key
+	// edges are the keys of the edges of d, in its order.
+	edges []cover.Key
 }
 
 // New names the coverage items of d.
 func New(d *core.Diagram) *Items {
-	return &Items{d: d, universe: universeOf(d)}
+	edges := make([]cover.Key, 0, len(d.Edges))
+	for i, e := range d.Edges {
+		edges = append(edges, edgeKey(e, i))
+	}
+	return &Items{d: d, universe: universeOf(d, edges), edges: edges}
 }
 
 // Universe is every coverage item of the diagram, by criterion, in the
 // order the diagram lists what it names.
 func (it *Items) Universe() []cover.Key { return it.universe }
 
-// universeOf is every coverage item of d (Items.Universe).
-func universeOf(d *core.Diagram) []cover.Key {
-	keys := make([]cover.Key, 0, len(d.Edges))
-	for _, e := range d.Edges {
-		keys = append(keys, cover.Key{Criterion: CriterionEdge, Item: EdgeItem(e)})
-	}
+// universeOf is every coverage item of d (Items.Universe), edges the keys
+// of its edges.
+func universeOf(d *core.Diagram, edges []cover.Key) []cover.Key {
+	keys := slices.Clone(edges)
 	keys = append(keys, startKey(d))
 	for _, e := range d.Ends {
 		if k := endKey(e.Src); !slices.Contains(keys, k) {
@@ -90,7 +102,7 @@ func (it *Items) Judge(runs []tracechk.Path) (all, some []cover.Key) {
 	}
 	count := map[cover.Key]int{}
 	for _, run := range runs {
-		for k := range itemsOf(it.d, run) {
+		for k := range it.itemsOf(run) {
 			count[k]++
 		}
 	}
@@ -123,17 +135,25 @@ func (it *Items) Rows(m tracechk.Match, trace tracechk.Trace) (rows []cover.Row,
 
 // itemsOf are the items run covers: its edges, the start edge, and the end
 // edges of the state it ends in, which may end the run there.
-func itemsOf(d *core.Diagram, run tracechk.Path) map[cover.Key]bool {
-	items := map[cover.Key]bool{startKey(d): true}
-	last := d.Init
+func (it *Items) itemsOf(run tracechk.Path) map[cover.Key]bool {
+	items := map[cover.Key]bool{startKey(it.d): true}
+	last := it.d.Init
 	for _, e := range run {
-		items[cover.Key{Criterion: CriterionEdge, Item: EdgeItem(e)}] = true
+		items[it.edgeKeyOf(e)] = true
 		last = e.Dst
 	}
-	if slices.ContainsFunc(d.Ends, func(e core.End) bool { return e.Src == last }) {
+	if slices.ContainsFunc(it.d.Ends, func(e core.End) bool { return e.Src == last }) {
 		items[endKey(last)] = true
 	}
 	return items
+}
+
+// edgeKeyOf is the key of the edge of the diagram a run took as e: the
+// first one equal to it. Edges equal in everything, their lines included,
+// cannot be told apart by a run, and the later ones are never covered.
+func (it *Items) edgeKeyOf(e core.Edge) cover.Key {
+	i := slices.IndexFunc(it.d.Edges, func(o core.Edge) bool { return reflect.DeepEqual(o, e) })
+	return it.edges[i]
 }
 
 // refusalKeys are, for each stable state of d (one with no tau edge), the

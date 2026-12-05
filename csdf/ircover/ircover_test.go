@@ -80,6 +80,54 @@ func TestUniverse(t *testing.T) {
 	}
 }
 
+// lineless is a diagram no reader read, as a composition may make one: its
+// edges record no line, and two of them are alike but for their guards.
+func lineless(t *testing.T) *core.Diagram {
+	t.Helper()
+	d := read(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; g1\nA --> B : p ; g2\n@enduml\n")
+	d.InitLine = 0
+	for i := range d.Edges {
+		d.Edges[i].Line = 0
+	}
+	return d
+}
+
+func TestUniverseNamesAnEdgeWithNoLineByItsIndex(t *testing.T) {
+	// Setup
+	d := lineless(t)
+
+	// Execute
+	got := ircover.New(d).Universe()
+
+	// Assert
+	want := []cover.Key{
+		{Criterion: "edge", Item: "A --> B : p (#0)"},
+		{Criterion: "edge", Item: "A --> B : p (#1)"},
+		{Criterion: "start-end", Item: "[*] --> A"},
+		{Criterion: "refusal", Item: "B refuses p"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestRowsTellApartEdgesWithNoLine(t *testing.T) {
+	// Setup
+	items := ircover.New(lineless(t))
+
+	// Execute
+	rows, partial, ok := items.Rows(tracechk.MatchExact, tracechk.Trace{Name: "t", Events: []string{"p"}})
+
+	// Assert
+	if !ok || rows == nil {
+		t.Fatalf("want rows, got %v, %v", rows, ok)
+	}
+	want := []cover.Key{{Criterion: "edge", Item: "A --> B : p (#0)"}, {Criterion: "edge", Item: "A --> B : p (#1)"}}
+	if diff := cmp.Diff(want, partial); diff != "" {
+		t.Error(diff)
+	}
+}
+
 func TestRows(t *testing.T) {
 	testCases := map[string]struct {
 		Diagram     string
