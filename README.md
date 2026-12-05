@@ -1090,9 +1090,10 @@ covers included.
 `csdfircover` makes this input from a diagram as `csdfpromote -format json`
 prints it (CSDF-IR) and traces as `csdftracechk` reads them: `universe`
 prints the coverage items, `traces` the items each trace covers. The
-criteria are `edge`, an item naming an edge as `src --> dst : label (L<n>)`
-(or `(#<i>)`, its index, for an edge that records no line),
-and `start-end`, the start edge and the end edges of each state, which a
+criterion `edge` names an edge as `src --> dst : label (L<n>)` (or `(#<i>)`,
+its index, for an edge that records no line); edges identical but for where
+they were written are one item, named by the first, and `universe` warns of
+them. The criterion `start-end` lists the start edge and the end edges of each state, which a
 trace covers when it ends in that state. `universe` also lists `refusal`, each
 event a stable state has no edge for, as `state refuses label`; these items
 are listed but not yet judged, so `traces` prints none of them.

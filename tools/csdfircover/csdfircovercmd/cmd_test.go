@@ -64,6 +64,20 @@ warning: testdata/q.tsv: no run of the diagram performs the trace
 `,
 			wantStderr: "warning: testdata/pp.tsv: some runs of the trace cover edge \"A --> B : p (L6)\", not every one\n",
 		},
+		"universe warns once of edges identical but for their lines, counted as one item": {
+			args: []string{"universe", "testdata/twice.json"},
+			wantStdout: `{"criterion":"edge","item":"A --> B : p (L5)"}
+{"criterion":"start-end","item":"[*] --> A (L4)"}
+{"criterion":"refusal","item":"B refuses p"}
+`,
+			wantStderr: "warning: edges \"A --> B : p (L5)\" and \"A --> B : p (L6)\" are the same edge; counted as one item\n",
+		},
+		"traces counts identical edges as one item silently": {
+			args: []string{"traces", "testdata/twice.json", "testdata/p.tsv"},
+			wantStdout: `{"candidate":"testdata/p.tsv","criterion":"edge","item":"A --> B : p (L5)"}
+{"candidate":"testdata/p.tsv","criterion":"start-end","item":"[*] --> A (L4)"}
+`,
+		},
 		"an unknown -match is refused": {
 			args:       []string{"traces", "-match", "foo", "testdata/forked.json", "testdata/p.tsv"},
 			wantExit:   1,

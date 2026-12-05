@@ -4,6 +4,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
@@ -39,6 +41,11 @@ it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
   start-end  the start edge, "[*] --> init (L<n>)", and the end edges of
              each state with any, "src --> [*]": an end edge records no
              line, so the end edges of a state are one item
+
+Edges identical but for the line or the position they were written at are
+one edge, a choice between two equal branches being one branch: they are
+one item, named by the first, and each such group is warned of on standard
+error.
   refusal    each visible event a stable state (one with no tau edge) has
              no edge for, "state refuses label"; listed but not yet
              judged, so csdfircover traces prints none
@@ -89,9 +96,23 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		if err := cover.WriteKeys(inout.Stdout, ircover.New(opts.Diagram).Universe()); err != nil {
+		items := ircover.New(opts.Diagram)
+		for _, names := range items.Same() {
+			fmt.Fprintf(inout.Stderr, "warning: edges %s are the same edge; counted as one item\n", quotedList(names))
+		}
+		if err := cover.WriteKeys(inout.Stdout, items.Universe()); err != nil {
 			return fmt.Errorf("csdfircovercmd.mainUniverse: %w", err)
 		}
 		return nil
 	}
+}
+
+// quotedList is names quoted and joined as "a", "b" and "c".
+func quotedList(names []string) string {
+	quoted := make([]string, len(names))
+	for i, n := range names {
+		quoted[i] = strconv.Quote(n)
+	}
+	last := len(quoted) - 1
+	return strings.Join(quoted[:last], ", ") + " and " + quoted[last]
 }
