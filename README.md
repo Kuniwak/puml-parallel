@@ -202,7 +202,9 @@ post `∃x. (g ∧ p)`, so that the two agree on it
 ([CLAUSE_DESIGN.md](./docs/CLAUSE_DESIGN.md)). The bound field ranges over the
 type its channel declares of it, `@exists(x : T) (…)` for `channel c : T`, so a
 hidden channel with fields must be declared; the declarations of the hidden
-channels are dropped. The result is printed as PlantUML.
+channels are dropped. The result is printed as PlantUML. Given a glue, the ∃ is
+written as an `exists` marker whose bound field is the bound hole `?x`, named
+afresh against every word of the clause's text.
 
 ```console
 $ csdfhide -evaluator-module 'csdfbmc.nl_glue en' -channels 'showPurchasable' examples/valid/vending_machine.puml

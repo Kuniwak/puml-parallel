@@ -98,7 +98,7 @@ reported as such.
 ### Markers
 
 The Go glue spells each construct of docs/NO_BUILTIN_SYNTAX.md as a call
-of the marker package, its marker version 1, `go 1` in a diagram's
+of the marker package, its marker version 2, `go 2` in a diagram's
 `' CSDF-LANGUAGE` line:
 
 | Construct | Spelling |
@@ -108,7 +108,7 @@ of the marker package, its marker version 1, `go 1` in a diagram's
 | update | `csdfbuiltin.Update(T after, T before, T key, T value)` |
 | frame | `csdfbuiltin.Frame(T after, T before, T key, ...)` |
 | empty | `csdfbuiltin.Empty(T)` |
-| exists | `csdfbuiltin.Exists("TYPE", $bound, FORM)` |
+| exists | `csdfbuiltin.Exists("TYPE", ?bound, FORM)` |
 | apply | `csdfbuiltin.Apply("FUNCTION", csdfbuiltin.Names($in, ...), csdfbuiltin.Names($out, ...), csdfbuiltin.Names($unchanged, ...), csdfbuiltin.Pairs(csdfbuiltin.Names($to, $from), ...))` |
 | inputs | `csdfbuiltin.Inputs("FUNCTION", csdfbuiltin.Names($in, ...), csdfbuiltin.Names($field, ...))` |
 | promote_inputs, promote, create | `csdfbuiltin.PromoteInputs(FORM, T map, T key)`, `.Promote`, `.Create` |

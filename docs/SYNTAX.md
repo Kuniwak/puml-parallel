@@ -123,7 +123,7 @@ A diagram that is not a local diagram of a promotion may declare observations; t
 nothing until it is promoted.
 A `language_line`, matched as an `observe_line` is, records the language of the glue
 that rendered the diagram's markers and the version of its marker spellings
-(docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF): `' CSDF-LANGUAGE python 1`. A
+(docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF): `' CSDF-LANGUAGE python 2`. A
 diagram records one at most; a global diagram and its local diagrams record one
 language, if any, and the promoted diagram records it.
 A `lint_disable_line`, matched as an `observe_line` is and one of `trivia`,

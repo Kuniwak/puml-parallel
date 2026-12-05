@@ -148,7 +148,7 @@ its marker:
 ```
 ' CSDF-REPRESENTATIONS ja python
 ' CSDF-POST-MODE python next-state-func
-' CSDF-LANGUAGE python python 1
+' CSDF-LANGUAGE python python 2
 ' CSDF-HINT-UNCHANGED python stay = stock
 ```
 

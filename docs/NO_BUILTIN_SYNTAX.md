@@ -9,18 +9,18 @@ writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
 among them, require a glue; and every tool that reads a construct lifts
 markers as Tools says. The 2026-12-04 revision applies from the major
 release of Migration step 5; of its Implementation order, items 1, 2, 3,
-5 and 6 are implemented. Step 1 is
+4, 5 and 6 are implemented. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
-the `CSDF-LANGUAGE` directive, the Python glue's markers (version 1,
+the `CSDF-LANGUAGE` directive, the Python glue's markers (version 2,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
-markers into the tree the builtins give; the Go glue's markers (version 1,
+markers into the tree the builtins give; the Go glue's markers (version 2,
 csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
 the Go walk, csdfirbmc go and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
 version 2, reading version 1, csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
-(marker version 1, csdfbmc/prover_markers.py), answered by
+(marker version 2, csdfbmc/prover_markers.py), answered by
 csdfbmc.prover_glue; the `and` of a conjunction holding a marker in the
 Python, Go and proof glues' render and lift; and csdflivelockfree and
 csdfrefinement lifting them through the glue -prover or -prover-module
@@ -59,7 +59,8 @@ glue providing no `rendering`, and a marker it cannot lift; and it writes
 every construct of its result as a marker, the operands' `@` constructs
 among them, recording the glue's language, and the post mode when it
 spells an input function. The bound hole of an `exists` it writes is named
-after the ∃'s name, made fresh against the names its clause reads, and
+after the ∃'s name, made fresh against the names its clause reads and
+every word of its text, and
 `csdf_bound` only for an ∃ that has none. In step 1 a tool started without
 a glue composes as before: it writes the `@` constructs, reads a marker as
 an opaque atom, carries the language its operands record through, and
@@ -947,10 +948,12 @@ the behaviour it prepares:
    the glue does not read back so, one holding an atom of another
    language; a natural-language atom
    holding a bracket token rendered in `[| |]`.
-4. The bound hole `?x`: the parser reading `?name` as bound only at an
+4. Done: the bound hole `?x`: the parser reading `?name` as bound only at an
    `exists` binder and, for the declared name, in its body, and every
    other `?` as text; Q1 leaving it out; csdfhide writing `?v` in the
-   `exists` it wraps, fresh against every word of the body's text.
+   `exists` it wraps, fresh against every word of the body's text. The
+   Go, Python and proof glues' markers are version 2 from it, version 1,
+   whose binder is a hole `$v`, read by `csdflint -rewrite` only.
 5. Done: `index` and `field`:
    - 5a. Behavioural: the `index` and `field` nodes in the tree and in every
      glue's render and lift (the TERM constructs of the construct table,
