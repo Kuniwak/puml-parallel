@@ -355,8 +355,14 @@ every other sample. Agreement on samples is a test, not a proof.
 Versioning
 ----------
 
-Every request here is optional and every hello field added has a default,
-`locales` being required only of a glue that provides `display`:
-a glue answering none of them answers protocol 3 unchanged, and a tool not
-sending them works with any glue. The protocol stays 3, and the release
-adding them is minor.
+Every request here but `prelude` is optional and every hello field added
+has a default, `locales` being required only of a glue that provides
+`display`: a glue answering none of them answers protocol 3 unchanged, and
+a tool not sending them works with any glue. The protocol stays 3.
+
+`prelude` is required of every glue providing `proof`, and is not listed
+in `supports`: an obligation tool given a proof glue asks it once before
+writing anything, and refuses a glue that answers it with an error, exit
+status 2. A proof glue that does not answer `prelude` therefore breaks,
+so `prelude` lands in the major release (docs/GLUE_COMMANDS.md, Proof
+definitions); the other requests here land in minor releases.
