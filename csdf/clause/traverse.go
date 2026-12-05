@@ -43,7 +43,7 @@ func MapFormula(f Formula, depth int, leaf func(v Term, depth int) Term) Formula
 		parts := make([]Part, len(f.Parts))
 		for i, p := range f.Parts {
 			if h, ok := p.(Hole); ok {
-				parts[i] = Hole{Term: MapTerm(h.Term, depth, leaf)}
+				parts[i] = Hole{Term: MapTerm(h.Term, depth, leaf), Hint: h.Hint}
 			} else {
 				parts[i] = p
 			}
