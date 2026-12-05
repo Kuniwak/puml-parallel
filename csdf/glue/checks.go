@@ -186,6 +186,38 @@ func (c *Client) Checks() (Checks, error) {
 	return answer.Checks, nil
 }
 
+// ChecksCode is the answer to the checks request carrying the checks data
+// (docs/GLUE_COMMANDS.md, Checks data and checks code): what each function
+// the data names reads, and the functions of the environment the glue's
+// DEFS give.
+type ChecksCode struct {
+	Ghosts      []Ghost          `json:"ghosts"`
+	Invariants  []Invariant      `json:"invariants"`
+	Environment map[string]Given `json:"environment"`
+}
+
+// SendChecks sends the checks data, the JSON object data, with the checks
+// request, before any request of evaluation, so that the glue's atoms read
+// its types; the glue refuses a function the data names that its DEFS do
+// not define.
+func (c *Client) SendChecks(data json.RawMessage) (ChecksCode, error) {
+	var answer struct {
+		ChecksCode
+		Error *string `json:"error"`
+	}
+	request := struct {
+		Op   string          `json:"op"`
+		Data json.RawMessage `json:"data"`
+	}{"checks", data}
+	if err := c.request(request, &answer); err != nil {
+		return ChecksCode{}, fmt.Errorf("glue.Client.SendChecks: %w", err)
+	}
+	if answer.Error != nil {
+		return ChecksCode{}, fmt.Errorf("glue.Client.SendChecks: the glue refused the checks data: %s", *answer.Error)
+	}
+	return answer.ChecksCode, nil
+}
+
 // Decide gives, per list of values of its arguments, the value ENVIRONMENT
 // gives the function, nil where it leaves it to --env.
 func (c *Client) Decide(function string, values [][]*value.Value) ([]*bool, error) {
