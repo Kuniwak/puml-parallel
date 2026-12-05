@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdecorate/csdfdecoratecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfevents/csdfeventscmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfglue-go/csdfgluegocmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmc/csdfirbmccmd"
@@ -167,6 +168,11 @@ func Registry() []toolsdoc.Entry {
 		})
 	}
 	return append(entries, []toolsdoc.Entry{
+		{
+			Name:    csdfgluegocmd.Name,
+			Summary: csdfgluegocmd.Summary,
+			Run:     tools.NewCommandFunc(csdfgluegocmd.NewParseOptionsFunc(), csdfgluegocmd.NewMainFunc()),
+		},
 		{
 			Name:    "csdfrepl",
 			Summary: "Interactively explores a Composable State Diagram.",

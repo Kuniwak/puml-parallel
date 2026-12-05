@@ -696,6 +696,43 @@ loaded fails, saying so, and a session naming none asks the page's own,
 the checker its config gives.
 
 
+The command csdfglue-go
+-----------------------
+
+`csdfglue-go [DEFS.go...]` (package csdf/bmc/goglue) is the Go glue as a
+command of the evaluator protocol (docs/GLUE_COMMANDS.md). DEFS are Go
+files of the package `defs`, as the definitions above; a directory is
+refused. It answers:
+
+- `hello` with the language `go`, the services `evaluation` and
+  `rendering`, and the optional requests `lift`, `inputs`, `checks`,
+  `decide`, `apply`, `ghosts` and `invariants`;
+- `render` and `lift` by the markers of csdf/bmc/gomarkers, in its own
+  process;
+- `checks` carrying the checks data: what each update of a ghost and each
+  invariant reads, the names of the parameters of the function of DEFS the
+  data names, sorted, and the functions of the environment given by a
+  function, refusing a function DEFS do not define as
+  `compile.DefsFunctions` reads them;
+- `guard`, `post`, `inputs`, and after `checks`, `decide`, `apply`,
+  `ghosts` and `invariants`, by an evaluator: a program compiled
+  (`compile.Builder.BuildEvaluator`, target `compile.Evaluator`) of every
+  atom and input function it has been asked of, DEFS and the checks data,
+  answering them on its standard streams (`inprocess.Serve`). An input
+  function takes as many inputs as the first list of values it is asked of
+  holds. Asked of an atom or an input function it was not compiled of, or
+  given other checks data, the glue builds the evaluator again of
+  everything asked before and that, and starts it in place of the one
+  running. A request of no values is answered with no results, building
+  nothing.
+
+It builds with `$CSDF_GO`, else the go on the PATH, and keeps what it
+builds under `$CSDF_CACHE/csdfglue-go`, else under the user cache
+directory, by the key of Compilation above. Before it answers `hello` it
+builds the evaluator of no atom, so that DEFS that do not compile are
+refused with exit 2 first.
+
+
 Python and Go
 -------------
 
