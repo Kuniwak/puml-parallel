@@ -6,7 +6,7 @@
 ' restocks it to full, collects the 100-yen coins and refills the 50-yen
 ' coins; it stops selling while it has no 50-yen coin. Each clause is
 ' written in English, Japanese, Go and Lean. The Go clauses use the
-' definitions of go/defs/defs.go and the domains of go/module/module.go
+' definitions of go/defs/defs.go and the checks module go/module/module.go
 ' (docs/GO_GLUE.md), the Lean clauses the definitions of
 ' vending_machine_defs.lean, given to csdfglue-lean as its DEFS.
 
