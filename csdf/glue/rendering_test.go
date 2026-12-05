@@ -48,7 +48,7 @@ func TestRenderingLiftsWhatItRendersWithItsLiteralsAsTheyWere(t *testing.T) {
 			if !same {
 				t.Errorf("rendered %v, lifted %v back", form, got)
 			}
-			if l := r.Language(); l != (core.Language{Name: "python", Version: "1"}) {
+			if l := r.Language(); l != (core.Language{Name: "python", Version: "2"}) {
 				t.Errorf("Language() = %v", l)
 			}
 		})

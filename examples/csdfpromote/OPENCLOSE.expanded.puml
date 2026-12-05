@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "稼働中" as running
 running : users ; UserId ⇸ User
 [*] --> running : csdfbuiltin.Empty($users')

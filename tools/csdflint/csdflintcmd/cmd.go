@@ -109,8 +109,7 @@ func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	var out string
 	var err error
 	if opts.Go {
-		g := gomarkers.Glue{}
-		out, err = rewrite.Rewrite(string(input.Bytes), g, []string{g.Language().Version})
+		out, err = rewrite.Rewrite(string(input.Bytes), gomarkers.Glue{}, gomarkers.Reads)
 	} else {
 		out, err = csdfbmc.Rewrite(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr, string(input.Bytes))
 	}

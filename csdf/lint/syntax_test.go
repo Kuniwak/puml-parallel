@@ -27,7 +27,7 @@ func TestSyntaxErrorRule(t *testing.T) {
 			WantInMessage: "csdflint -rewrite",
 		},
 		"clauses with holes, markers and ∧ get no finding (representative value)": {
-			Source: "@startuml\n' CSDF-LANGUAGE go 1\nstate \"s0\" as s0\ns0 : m ; Map\nstate \"s1\" as s1\ns1 : m ; Map\n[*] --> s0 : csdfbuiltin.Empty($m')\ns0 --> s1 : put?k ; csdfbuiltin.Notin($k, $m) ∧ $k が有効 ; csdfbuiltin.Update($m', $m, $k, $k)\ns1 --> s0 : del?k ; csdfbuiltin.In($k, $m) ; csdfbuiltin.Frame($m', $m, $k)\nnote as channels\n  channel del : k\n  channel put : k\nend note\n@enduml\n",
+			Source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"s0\" as s0\ns0 : m ; Map\nstate \"s1\" as s1\ns1 : m ; Map\n[*] --> s0 : csdfbuiltin.Empty($m')\ns0 --> s1 : put?k ; csdfbuiltin.Notin($k, $m) ∧ $k が有効 ; csdfbuiltin.Update($m', $m, $k, $k)\ns1 --> s0 : del?k ; csdfbuiltin.In($k, $m) ; csdfbuiltin.Frame($m', $m, $k)\nnote as channels\n  channel del : k\n  channel put : k\nend note\n@enduml\n",
 		},
 		"a source that parses gets no finding (lower boundary value)": {
 			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n@enduml\n",

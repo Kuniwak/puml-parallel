@@ -1,5 +1,5 @@
 @startuml PRIOS
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 ' csdf/bmc/explore/testdata/prios/PRIOS.puml in the Go glue: Jobs of
 ' defs gives the job of a start and each value of Prio (TypeValues).
 ' CSDF-INPUTS start = Jobs; 1, 2

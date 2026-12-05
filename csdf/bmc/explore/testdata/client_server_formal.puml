@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' An MCP host narrowed to the one server SERVER and composed with it, every
 ' clause written in Python, without the initialized notification;
 ' client_server_formal_defs.py names the constants and the types. The host

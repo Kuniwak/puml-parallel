@@ -44,7 +44,7 @@ end note
 		},
 		"a post naming a literal": {
 			Stdin: `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "a" as a
 state "b" as b
 b : n ; Nat

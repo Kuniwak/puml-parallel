@@ -14,7 +14,7 @@ import (
 
 // GoMarkers is a diagram whose clauses are the Go glue's markers.
 const GoMarkers = `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "Idle" as idle
 idle : n ; Small
 state "Busy" as busy
@@ -27,7 +27,7 @@ busy --> idle : stop ; ; csdfbuiltin.Eq($n', $n)
 
 // PythonMarkers is GoMarkers with its clauses the Python glue's markers.
 const PythonMarkers = `@startuml
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 state "Idle" as idle
 idle : n ; Small
 state "Busy" as busy
@@ -79,8 +79,8 @@ func Check(t *testing.T, cmd cli.CommandFunc, args func(path string) []string) {
 		got := run(cmd, args(path))
 
 		// Assert
-		if got.Exit != 2 || !strings.Contains(got.Stderr, "records the language python 1") {
-			t.Errorf("want exit 2 naming python 1, got %d: %s", got.Exit, got.Stderr)
+		if got.Exit != 2 || !strings.Contains(got.Stderr, "records the language python 2") {
+			t.Errorf("want exit 2 naming python 2, got %d: %s", got.Exit, got.Stderr)
 		}
 	})
 	t.Run("goEqualsPython", func(t *testing.T) {

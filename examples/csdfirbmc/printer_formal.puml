@@ -1,5 +1,5 @@
 @startuml PRINTER
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' A two-state printer tray with every atom written in Python, as a front end
 ' renders the formal labels in place of the prose: the reference glue reads
 ' them, and printer_formal_defs.py names the constants and the types.

@@ -58,7 +58,7 @@ s2_cut --> s0 : c
 		"the language the diagram records is carried through (representative value)": {
 			Args: []string{"-states", "s1", filepath.Join("testdata", "language.puml")},
 			Want: `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "Start" as s0
 state "Middle" as s1
 s1 : n ; N

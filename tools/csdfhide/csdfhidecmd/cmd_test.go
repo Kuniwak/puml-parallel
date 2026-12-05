@@ -20,7 +20,7 @@ func TestNewMainFuncHide(t *testing.T) {
 			name: "an event without fields becomes tau",
 			args: []string{"-evaluator-go", "-channels", "sync", "../../../csdf/coreio/testdata/in.puml"},
 			want: `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "s0" as s0
 state "s1" as s1
 state "s2" as s2
@@ -34,11 +34,11 @@ s1 --> s2 : tau
 			name: "a field the guard and post read is bound by ∃ in both",
 			args: []string{"-evaluator-go", "-channels", "put", "testdata/put.puml"},
 			want: `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "a" as a
 a : x ; x
 [*] --> a : $x' == 0
-a --> a : tau ; csdfbuiltin.Exists("k", $k, $k < 2) ; csdfbuiltin.Exists("k", $k, $k < 2 && $x' == $k)
+a --> a : tau ; csdfbuiltin.Exists("k", ?k, ?k < 2) ; csdfbuiltin.Exists("k", ?k, ?k < 2 && $x' == ?k)
 @enduml
 `,
 		},
@@ -46,12 +46,12 @@ a --> a : tau ; csdfbuiltin.Exists("k", $k, $k < 2) ; csdfbuiltin.Exists("k", $k
 			name: "a field an input function gives is bound by ∃ with its @inputs, in a CSDF recording its post mode",
 			args: []string{"-evaluator-go", "-channels", "start", "testdata/inputs.puml"},
 			want: `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 ' CSDF-POST-MODE predicate
 state "a" as a
 a : n ; N
 [*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
-a --> a : tau ; csdfbuiltin.Exists("Job", $job, csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))) ; csdfbuiltin.Exists("Job", $job, csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job)) && csdfbuiltin.Eq($n', $job))
+a --> a : tau ; csdfbuiltin.Exists("Job", ?job, csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names(?job))) ; csdfbuiltin.Exists("Job", ?job, csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names(?job)) && csdfbuiltin.Eq($n', ?job))
 @enduml
 `,
 		},
@@ -90,11 +90,11 @@ func TestNewMainFuncGivenAGlueWritesTheExistsOfHidingAsAMarker(t *testing.T) {
 		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
 	}
 	want := `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "a" as a
 a : x ; Small
 [*] --> a : csdfbuiltin.Eq($x', csdfbuiltin.Int(0))
-a --> a : tau ; csdfbuiltin.Exists("Small", $k, $k < 2) ; csdfbuiltin.Exists("Small", $k, $k < 2 && csdfbuiltin.Eq($x', $k))
+a --> a : tau ; csdfbuiltin.Exists("Small", ?k, ?k < 2) ; csdfbuiltin.Exists("Small", ?k, ?k < 2 && csdfbuiltin.Eq($x', ?k))
 @enduml
 `
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
@@ -107,7 +107,7 @@ func TestNewMainFuncRefusesADiagramOfAnotherLanguage(t *testing.T) {
 		args []string
 		said string
 	}{
-		"given another glue": {[]string{"-evaluator-go", "-channels", "put", "testdata/put_python.puml"}, "records the language python 1, but the go glue reads go, marker version 1"},
+		"given another glue": {[]string{"-evaluator-go", "-channels", "put", "testdata/put_python.puml"}, "records the language python 2, but the go glue reads go, marker version 2"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

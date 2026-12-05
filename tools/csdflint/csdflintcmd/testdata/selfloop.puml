@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "s0" as s0
 s0 : n ; Nat
 [*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(1))

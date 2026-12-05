@@ -11,7 +11,7 @@ import (
 )
 
 const diagram = `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "idle" as idle
 idle : n ; N
 [*] --> idle : $n' == 0

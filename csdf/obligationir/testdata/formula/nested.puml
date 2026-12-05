@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 ' A map of maps: each entry of m is a map of its own, updated in place by a
 ' tau, so the model's maps hold maps.
 state "s" as s
@@ -7,7 +7,7 @@ s : m ; m
 s : n ; n
 [*] --> s : csdfbuiltin.Empty($m') ∧ csdfbuiltin.Empty($n')
 s --> s : put?k ; ; csdfbuiltin.Update($m', $m, $k, $n) ∧ csdfbuiltin.Eq($n', $n)
-s --> s : tau ; csdfbuiltin.Exists("鍵", $k, csdfbuiltin.In($k, $m)) ; csdfbuiltin.Exists("鍵", $k, csdfbuiltin.Update($m', $m, $k, $n) && csdfbuiltin.Eq($n', $n))
+s --> s : tau ; csdfbuiltin.Exists("鍵", ?k, csdfbuiltin.In(?k, $m)) ; csdfbuiltin.Exists("鍵", ?k, csdfbuiltin.Update($m', $m, ?k, $n) && csdfbuiltin.Eq($n', $n))
 note as channels
   channel put : k
 end note

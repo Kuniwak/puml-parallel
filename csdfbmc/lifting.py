@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import copy
 import json
+import re
+import unicodedata
 from collections.abc import Mapping
 from typing import Callable
 
@@ -45,7 +47,7 @@ def marked(doc: dict, client: Client) -> dict:
     if "rendering" not in client.provides:
         raise ValueError(f"the {client.language} glue does not provide rendering, which spelling markers needs")
     taken: set[str] = set()
-    with_clauses(doc, lambda clause, role: taken.update(_free_names(clause)) or clause)
+    with_clauses(doc, lambda clause, role: taken.update(_free_names(clause), _text_words(clause)) or clause)
     return dict(with_clauses(doc, _Marker(client, taken).clause), language={"name": client.language, "version": client.markers})
 
 
@@ -53,6 +55,7 @@ class _Marker:
     def __init__(self, client: Client, taken: set[str]):
         self.client = client
         self.taken = taken
+        self.binders: set[str] = set()
 
     def clause(self, conjuncts: list, role: str) -> list:
         return [c if c["kind"] == "atom" else self.marker(c, role) for c in conjuncts]
@@ -62,8 +65,12 @@ class _Marker:
         form = self.form(conjunct, args, [])
         primed = [_is_primed(a) for a in args]
         a = self.client.render(_with_primed(form, primed), role, primed)
-        return {"kind": "atom", "pieces": a["text"], "holes": a["holes"], "args": args, "text": a["text"], "primed": primed,
+        # Each binder is written as its bound hole ?name.
+        args = [{"kind": "free", "name": _BOUND + t["name"]} if t.get("kind") == "free" and t["name"] in self.binders else t
+                for t in args]
+        atom = {"kind": "atom", "pieces": a["text"], "holes": a["holes"], "args": args, "text": a["text"], "primed": primed,
                 "function": atom_function(a["text"], a["holes"])}
+        return _uncut([atom], "")[0]
 
     def form(self, c: dict, args: list, names: list) -> dict:
         """The FORM of the conjunct c, its terms the arguments args gathers,
@@ -72,6 +79,7 @@ class _Marker:
             return {"atom": {"text": c["text"], "holes": [_index(named(c["args"][h], names), args) for h in c["holes"]], "primed": []}}
         if c["kind"] == "exists":
             name = self.fresh()
+            self.binders.add(name)
             body = [self.form(b, args, [name] + names) for b in c["body"]]
             return {"exists": {"type": c["type"], "bound": _index({"kind": "free", "name": name}, args),
                                "body": body[0] if len(body) == 1 else {"and": body}}}
@@ -85,12 +93,35 @@ class _Marker:
         return {op: terms}
 
     def fresh(self) -> str:
-        """A name no clause of the diagram reads, for a bound variable."""
-        n = len(self.taken)
-        while f"csdf_bound_{n}" in self.taken:
-            n += 1
-        self.taken.add(f"csdf_bound_{n}")
-        return f"csdf_bound_{n}"
+        """A name no clause of the diagram reads nor writes as a word of
+        its text, for a bound variable, by the rule of csdf/clause.Fresh;
+        the tree names no ∃'s variable, so every one is after csdf_bound."""
+        name = _fresh(self.taken, "csdf_bound")
+        self.taken.add(name)
+        return name
+
+
+def _fresh(avoid: set[str], hint: str) -> str:
+    """hint, or else the first of hint2, hint3, ... (hint_2, ... after a
+    hint ending in a digit) not in avoid, as csdf/clause.Fresh names."""
+    if hint not in avoid:
+        return hint
+    sep = "_" if hint[-1:].isdecimal() else ""
+    n = 2
+    while f"{hint}{sep}{n}" in avoid:
+        n += 1
+    return f"{hint}{sep}{n}"
+
+
+def _text_words(x) -> set[str]:
+    """Every run of identifier characters of the text of the atoms of x."""
+    if isinstance(x, list):
+        return set().union(*(_text_words(e) for e in x)) if x else set()
+    if not isinstance(x, dict):
+        return set()
+    if x.get("kind") == "atom":
+        return {w for piece in x["text"] for w in re.findall(r"[^\W]+", piece)}
+    return set().union(*(_text_words(v) for v in x.values())) if x else set()
 
 
 def _term_form(t: dict, args: list, names: list) -> dict:
@@ -188,8 +219,8 @@ class _Lifter:
             return [dict(c, body=self.clause(c["body"], role))]
         if not (isinstance(c, dict) and c.get("kind") == "atom"):
             return [c]
+        c, form = self.lift(c, role)
         wire = {"text": c["text"], "holes": c["holes"], "primed": c["primed"]}
-        form = self.client.lift(wire, role)
         if form is None:
             return [c]
         shown = shown_atom(wire)
@@ -200,12 +231,172 @@ class _Lifter:
             raise ValueError(f"the atom {shown} holds a marker, but the diagram records no language; record "
                              f"' CSDF-LANGUAGE {self.client.language} {self.client.markers}")
         back = self.client.render(form, role, c["primed"])
-        again = self.client.lift(dict(back, primed=c["primed"]), role)
+        again = self.client.lift(dict(back, primed=c["primed"], **({"bound": c["bound"]} if "bound" in c else {})), role)
         if again != form:
             raise ValueError(f"the {self.client.language} glue lifts the atom {shown} as {json.dumps(form, ensure_ascii=False, default=repr)}, "
                              f"but lifts its own rendering of that, {shown_atom(back)}, as "
                              f"{json.dumps(again, ensure_ascii=False, default=repr)}: the glue is wrong")
-        return _Conjuncts(c, shown).of(form)
+        return _uncut(_Conjuncts(c, shown).of(form), shown)
+
+    def lift(self, c: dict, role: str) -> tuple[dict, dict | None]:
+        """The atom c as lifted, its candidate bound holes cut, and the form
+        the glue lifts of it (docs/NO_BUILTIN_SYNTAX.md, Holes): those of
+        the names an exists binds, cut again alone, so that every other
+        ?name reaches the glue as the text it is."""
+        def wire(a):
+            w = {"text": a["text"], "holes": a["holes"], "primed": a["primed"]}
+            return dict(w, bound=a["bound"]) if "bound" in a else w
+        cut = _cut(c, _every_name)
+        if len(cut["args"]) == len(c["args"]):
+            return c, self.client.lift(wire(c), role)
+        form = self.client.lift(wire(cut), role)
+        if form is None:
+            return c, None
+        names = _bound_names(form, cut["args"])
+        cut = _cut(c, names.__contains__)
+        form = self.client.lift(wire(cut), role)
+        if form is None:
+            return cut, None
+        again = _bound_names(form, cut["args"])
+        if again != names:
+            raise ValueError(f"the {self.client.language} glue binds {sorted(names)} in the atom {shown_atom(wire(c))}, "
+                             f"but {sorted(again)} once only those are cut: the glue is wrong")
+        return cut, form
+
+
+# The sigil of a bound hole ?name; a candidate is the free variable of its
+# name after the sigil, a name no variable of a clause has.
+_BOUND = "?"
+
+
+def _every_name(name: str) -> bool:
+    """Says to cut every name, as _cut is asked to."""
+    return True
+
+
+def _cut(c: dict, cut: Callable[[str], bool]) -> dict:
+    """The atom c with every ?name of its text that cut says to cut cut as
+    a candidate bound hole, as csdf/clause.CutBoundHoles does: read by
+    the rule of $name, a prime after it a candidate of its own."""
+    args, primed, bound = list(c["args"]), list(c["primed"]), [False] * len(c["args"])
+    text, holes = [""], []
+    for i, piece in enumerate(c["text"]):
+        if i:
+            holes.append(c["holes"][i - 1])
+            text.append("")
+        j = 0
+        while j < len(piece):
+            if piece[j] != _BOUND or j + 1 >= len(piece) or not _starts_name(piece[j + 1]):
+                text[-1] += piece[j]
+                j += 1
+                continue
+            k = j + 1
+            while k < len(piece) and _continues_name(piece[k]):
+                k += 1
+            name, prime = piece[j + 1:k], k < len(piece) and piece[k] == "'"
+            end = k + 1 if prime else k
+            if not cut(name):
+                text[-1] += piece[j:end]
+                j = end
+                continue
+            t = {"kind": "free", "name": _BOUND + name, **({"primed": True} if prime else {})}
+            if t not in args:
+                args.append(t)
+                primed.append(prime)
+                bound.append(True)
+            holes.append(args.index(t))
+            text.append("")
+            j = end
+    return dict(c, text=text, pieces=text, holes=holes, args=args, primed=primed, bound=bound,
+                function=atom_function(text, holes))
+
+
+def _starts_name(ch: str) -> bool:
+    """Whether ch may start a name: as csdf/clause's startsHoleName, an
+    identifier character but a decimal digit (Unicode category Nd)."""
+    return _continues_name(ch) and unicodedata.category(ch) != "Nd"
+
+
+def _continues_name(ch: str) -> bool:
+    """Whether ch may continue a name: as csdf/ident.IsRune, a Unicode
+    letter (category L), a number (category N) or _."""
+    return unicodedata.category(ch)[0] in ("L", "N") or ch == "_"
+
+
+def _candidate(t) -> tuple[str, bool] | None:
+    """The name of the candidate bound hole t and whether it is primed."""
+    if isinstance(t, dict) and t.get("kind") == "free" and t["name"].startswith(_BOUND):
+        return t["name"][len(_BOUND):], t.get("primed", False)
+    return None
+
+
+def _bound_names(form, args: list) -> set:
+    """The names of the candidate bound holes among args an exists of form
+    binds."""
+    found = set()
+    if isinstance(form, dict):
+        if set(form) == {"exists"} and isinstance(form["exists"].get("bound"), int) and form["exists"]["bound"] < len(args):
+            got = _candidate(args[form["exists"]["bound"]])
+            if got is not None and not got[1]:
+                found.add(got[0])
+        for v in form.values():
+            found |= _bound_names(v, args)
+    elif isinstance(form, list):
+        for v in form:
+            found |= _bound_names(v, args)
+    return found
+
+
+def _uncut(conjuncts: list, shown: str, binding: list | None = None) -> list:
+    """conjuncts, under exists binding the names binding, with every
+    candidate bound hole of no name binding holds written back as its text
+    ?name or ?name', as csdf/clause.UncutBoundHoles does; a candidate of a
+    bound name is kept for its exists to bind. A candidate a builtin reads
+    of no bound name is an error, and so is a primed candidate of a bound
+    name: a bound variable has no value after the step."""
+    binding = binding or []
+
+    def refuse_after(got):
+        if got[1] and got[0] in binding:
+            raise ValueError(f"the atom {shown}: {_BOUND}{got[0]}' is bound by an exists, which has no value after the step")
+
+    out = []
+    for c in conjuncts:
+        if c["kind"] == "exists":
+            out.append(dict(c, body=_uncut(c["body"], shown, binding)))
+        elif c["kind"] == "builtin":
+            for a in c["args"]:
+                got = _candidate(_root(a))
+                if got is not None:
+                    refuse_after(got)
+                    if got[0] not in binding:
+                        raise ValueError(f"the atom {shown}: {_BOUND}{got[0]} is bound by no exists")
+            out.append(c)
+        elif c["kind"] == "atom" and any(_candidate(a) for a in c["args"]):
+            text, holes, used = [c["text"][0]], [], []
+            for h, t in zip(c["holes"], c["text"][1:]):
+                got = _candidate(c["args"][h])
+                if got is not None:
+                    refuse_after(got)
+                    if got[0] not in binding:
+                        text[-1] += _BOUND + got[0] + ("'" if got[1] else "") + t
+                        continue
+                if h not in used:
+                    used.append(h)
+                holes.append(used.index(h))
+                text.append(t)
+            out.append(dict(c, text=text, pieces=text, holes=holes, args=[c["args"][h] for h in used],
+                            primed=[c["primed"][h] for h in used], function=atom_function(text, holes)))
+        else:
+            out.append(c)
+    return out
+
+
+def _root(t):
+    """The term an access t is of, t itself when it is none."""
+    while isinstance(t, dict) and t.get("kind") in ("index", "field"):
+        t = t["map"] if t["kind"] == "index" else t["of"]
+    return t
 
 
 def _holds_construct(form: dict) -> bool:
@@ -221,6 +412,8 @@ class _Conjuncts:
     def __init__(self, doc: dict, shown: str):
         self.doc = doc
         self.shown = shown
+        # The names the exists around the FORM read bind, outermost first.
+        self.binding: list[str] = []
 
     def of(self, form: dict) -> list:
         (name, args), = form.items()
@@ -240,9 +433,14 @@ class _Conjuncts:
             return [{"kind": "builtin", "op": "inputs", "function": args["function"], "inputs": len(args["in"]), "args": ins}]
         if name == "exists":
             bound = self.arg(args["bound"])
-            if bound.get("kind") != "free" or bound.get("primed", False):
-                raise ValueError(f"the atom {self.shown} binds {json.dumps(bound, ensure_ascii=False)}, which is no name")
-            return [{"kind": "exists", "type": args["type"], "body": bind(self.of(args["body"]), bound["name"])}]
+            got = _candidate(bound)
+            if got is None or got[1]:
+                raise ValueError(f"the atom {self.shown} binds {json.dumps(bound, ensure_ascii=False)}, which is no bound hole ?name")
+            self.binding.append(got[0])
+            body = self.of(args["body"])
+            self.binding.pop()
+            body = _uncut(body, self.shown, self.binding + [got[0]])
+            return [{"kind": "exists", "type": args["type"], "body": bind(body, bound["name"])}]
         if name == "let":
             return self.let(args)
         raise ValueError(f"the atom {self.shown} spells the construct {name}, but csdfirbmc does not read the construct {name} yet")

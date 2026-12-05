@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 state "b" as b
 [*] --> b
 b --> b : go

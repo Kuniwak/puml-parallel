@@ -1,5 +1,5 @@
 @startuml Members
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "open" as open
 open : members ; ID ⇸ Nat
 [*] --> open : csdfbuiltin.Empty($members')

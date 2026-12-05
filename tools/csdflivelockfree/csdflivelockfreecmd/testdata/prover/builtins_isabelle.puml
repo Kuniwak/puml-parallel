@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE isabelle 1
+' CSDF-LANGUAGE isabelle 2
 ' csdf/obligationir/testdata/formula/builtins.puml with its constructs
 ' written in Isabelle, as applications of the skeleton's csdf_* constants.
 state "s" as s
@@ -7,7 +7,7 @@ s : t ; t
 s : m ; m
 [*] --> s : csdf_at $t' [''A''] ∧ csdf_empty $m'
 s --> s : tau ; csdf_at $t [''A''] ; csdf_at $t' [''B''] ∧ csdf_frame $m' $m []
-s --> s : tau ; csdf_at $t [''B''] ; csdf_at $t' [''A''] ∧ csdf_exists [CHR 0xE9, CHR 0x8D, CHR 0xB5] $k (csdf_update $m' $m $k $t)
-s --> s : tau ; csdf_at $t [''B''] ; csdf_at $t' [''B''] ∧ csdf_exists [CHR 0xE9, CHR 0x8D, CHR 0xB5] $k (csdf_frame $m' $m [$k] \<and> csdf_notin $k $m')
+s --> s : tau ; csdf_at $t [''B''] ; csdf_at $t' [''A''] ∧ csdf_exists [CHR 0xE9, CHR 0x8D, CHR 0xB5] ?k (csdf_update $m' $m ?k $t)
+s --> s : tau ; csdf_at $t [''B''] ; csdf_at $t' [''B''] ∧ csdf_exists [CHR 0xE9, CHR 0x8D, CHR 0xB5] ?k (csdf_frame $m' $m [?k] \<and> csdf_notin ?k $m')
 s --> s : tau ; csdf_at $t [''A'', ''B''] ; csdf_at $t' [''A''] ∧ csdf_frame $m' $m []
 @enduml

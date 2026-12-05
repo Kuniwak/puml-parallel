@@ -1,5 +1,5 @@
 @startuml Doors, expanded
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 ' 3_doors.puml expanded by csdfpromote: the state of every user's door is
 ' an entry of the state variable users.
 state "Running" as running

@@ -1,4 +1,4 @@
-"""The markers of the Python glue, version 1 (docs/NO_BUILTIN_SYNTAX.md): each
+"""The markers of the Python glue, version 2 (docs/NO_BUILTIN_SYNTAX.md): each
 construct is spelled as a call of the marker package, csdfbuiltin.NAME(...),
 its arguments in the order of the construct.
 
@@ -9,7 +9,7 @@ its arguments in the order of the construct.
 | update | csdfbuiltin.update(T after, T before, T key, T value) |
 | frame | csdfbuiltin.frame(T after, T before, T key, ...) |
 | empty | csdfbuiltin.empty(T) |
-| exists | csdfbuiltin.exists("TYPE", $bound, FORM) |
+| exists | csdfbuiltin.exists("TYPE", ?bound, FORM) |
 | apply | csdfbuiltin.apply("FUNCTION", ($in, ...), ($out, ...), ($unchanged, ...), (($to, $from), ...)) |
 | inputs | csdfbuiltin.inputs("FUNCTION", ($in, ...), ($field, ...)) |
 | promote_inputs, promote, create | csdfbuiltin.promote(FORM, T map, T key), ... |
@@ -19,6 +19,10 @@ its arguments in the order of the construct.
 | index (a TERM) | csdfbuiltin.index(T map, T key) |
 | field (a TERM) | csdfbuiltin.field(T, "NAME") |
 | let | csdfbuiltin.let(FORM, $hole, T, ...) |
+
+The bound name of an exists is a bound hole ?name, which the tools cut
+and the glue reads as any hole; version 1, which only csdflint -rewrite
+lifts, spells it as a hole $name, and spells the rest alike.
 
 A conjunction of markers and other atoms is joined by and; lift reads a
 top-level and as a conjunction whether or not it holds a marker. A TERM T is a
@@ -42,8 +46,8 @@ from csdfbmc.construct_table import (ARG_FORM, ARG_HOLE, ARG_HOLES, ARG_PAIRS, A
 from csdfbmc.values import FrozenMap
 
 # The version of the spellings render writes, and those lift reads.
-MARKERS = "1"
-READS = ("1",)
+MARKERS = "2"
+READS = ("1", "2")
 
 # The language whose spellings of the table these are.
 LANGUAGE = "python"

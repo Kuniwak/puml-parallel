@@ -1,5 +1,5 @@
 @startuml SAMPLED
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 ' A counter of a sampled type, of constructs alone: no language's atom. It
 ' takes a value other than its own, ends at 0, and is stuck at 2, where
 ' only a value beyond the sample, 5, moves it on.

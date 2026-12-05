@@ -1,5 +1,5 @@
 @startuml TICKETS
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' A family whose instances move one way and independently, beside a memo
 ' nothing reads: partial-order reduction takes one ticket at a time, and the
 ' cone of influence leaves out the memo.

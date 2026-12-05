@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "a" as a
 a : x ; Small
 [*] --> a : csdfbuiltin.Eq($x', csdfbuiltin.Int(0))
