@@ -4,6 +4,7 @@ package ircover
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -13,14 +14,36 @@ import (
 // CriterionEdge is the criterion whose items are the edges of the diagram.
 const CriterionEdge = "edge"
 
+// CriterionBirthEnd is the criterion whose items are the start edge and the
+// end edges of the diagram.
+const CriterionBirthEnd = "birth-end"
+
 // EdgeItem names e as the tools name an edge: "src --> dst : label", and
 // " (L<n>)" when a reader read it at line n, telling apart edges alike.
 func EdgeItem(e core.Edge) string {
-	item := fmt.Sprintf("%s --> %s : %s", e.Src, e.Dst, e.Event.Label())
-	if e.Line != 0 {
-		item += fmt.Sprintf(" (L%d)", e.Line)
+	return fmt.Sprintf("%s --> %s : %s%s", e.Src, e.Dst, e.Event.Label(), line(e.Line))
+}
+
+// startKey is the item of the start edge of d, named "[*] --> init" and
+// its line as EdgeItem names an edge.
+func startKey(d *core.Diagram) cover.Key {
+	item := "[*] --> " + d.Init + line(d.InitLine)
+	return cover.Key{Criterion: CriterionBirthEnd, Item: item}
+}
+
+// endKey is the item of the end edges from src, named "src --> [*]": an
+// end edge records no line, so the end edges of a state are one item.
+func endKey(src string) cover.Key {
+	return cover.Key{Criterion: CriterionBirthEnd, Item: src + " --> [*]"}
+}
+
+// line is " (L<n>)", where a reader read an edge, or nothing for one no
+// reader read.
+func line(n int) string {
+	if n == 0 {
+		return ""
 	}
-	return item
+	return fmt.Sprintf(" (L%d)", n)
 }
 
 // Universe is every coverage item of d, by criterion, in the order d lists
@@ -29,6 +52,12 @@ func Universe(d *core.Diagram) []cover.Key {
 	keys := make([]cover.Key, 0, len(d.Edges))
 	for _, e := range d.Edges {
 		keys = append(keys, cover.Key{Criterion: CriterionEdge, Item: EdgeItem(e)})
+	}
+	keys = append(keys, startKey(d))
+	for _, e := range d.Ends {
+		if k := endKey(e.Src); !slices.Contains(keys, k) {
+			keys = append(keys, k)
+		}
 	}
 	return keys
 }

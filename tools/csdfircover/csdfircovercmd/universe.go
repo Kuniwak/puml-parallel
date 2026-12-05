@@ -33,8 +33,10 @@ Prints the coverage items of a diagram, as csdfpromote -format json prints
 it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
 -universe. The criteria are:
 
-  edge  every edge, named "src --> dst : label (L<n>)", n the line it was
-        read at
+  edge       every edge, named "src --> dst : label (L<n>)", n the line
+             it was read at
+  birth-end  the start edge, "[*] --> init (L<n>)", and the end edges of
+             each state with any, "src --> [*]"
 
 A file argument, a "-" argument, and standard input are all equivalent.
 

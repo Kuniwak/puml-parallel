@@ -22,7 +22,7 @@ func read(t *testing.T, src string) *core.Diagram {
 
 const forked = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nA --> C : p\nC --> A : tau\n@enduml\n"
 
-func TestUniverseListsEveryEdge(t *testing.T) {
+func TestUniverseListsEveryEdgeAndTheStart(t *testing.T) {
 	// Setup
 	d := read(t, forked)
 
@@ -34,6 +34,7 @@ func TestUniverseListsEveryEdge(t *testing.T) {
 		{Criterion: "edge", Item: "A --> B : p (L6)"},
 		{Criterion: "edge", Item: "A --> C : p (L7)"},
 		{Criterion: "edge", Item: "C --> A : tau (L8)"},
+		{Criterion: "birth-end", Item: "[*] --> A (L5)"},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Error(diff)
@@ -76,5 +77,26 @@ func TestJudge(t *testing.T) {
 				t.Errorf("some: %s", diff)
 			}
 		})
+	}
+}
+
+const ended = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> A : q\nB --> [*]\n@enduml\n"
+
+func TestUniverseListsTheStartAndEveryEndAfterTheEdges(t *testing.T) {
+	// Setup
+	d := read(t, ended)
+
+	// Execute
+	got := ircover.Universe(d)
+
+	// Assert
+	want := []cover.Key{
+		{Criterion: "edge", Item: "A --> B : p (L5)"},
+		{Criterion: "edge", Item: "B --> A : q (L6)"},
+		{Criterion: "birth-end", Item: "[*] --> A (L4)"},
+		{Criterion: "birth-end", Item: "B --> [*]"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Error(diff)
 	}
 }
