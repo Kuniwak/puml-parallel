@@ -106,10 +106,10 @@ func TestNewMainFunc(t *testing.T) {
 			wantStderr:      "flag provided but not defined: -json",
 		},
 		"-format json prints the expansion as csdfparse prints a diagram": {
-			args:         []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-format", "json"},
+			args:         []string{"-format", "json"},
 			file:         membersPath,
-			wantStdout:   []string{`"version":3`, `に含まれない|}`},
-			wantNoStdout: []string{"@startuml", `"origin"`},
+			wantStdout:   []string{`"version":3`, `"op":"notin"`, `"hints":[`},
+			wantNoStdout: []string{"@startuml", `"origin"`, `csdfbuiltin.Let(`},
 		},
 		"-format json prints a diagram with no directive as it is, its end edge included": {
 			args:       []string{"-format", "json"},
@@ -193,12 +193,12 @@ end note
 			wantStderr:      "reviews",
 		},
 		"the !include of a diagram file is resolved against its directory": {
-			args:       []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-format", "json"},
+			args:       []string{"-format", "json"},
 			file:       membersPath,
-			wantStdout: []string{`"version":3`, `に含まれない|}`},
+			wantStdout: []string{`"version":3`, `"op":"notin"`},
 		},
 		"the !include of a diagram on standard input is resolved against -base": {
-			args:       []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-format", "json"},
+			args:       []string{"-format", "json"},
 			stdin:      "@startuml G\nstate \"R\" as r {\n  state \"members : (会員ID : 会員ID) ⇸ Member\" as m <<promote>> {\n    !include local/MEMBER.puml\n  }\n}\n[*] --> r\n@enduml\n",
 			base:       "../../../examples/promote",
 			wantStdout: []string{`"version":3`, `"families":[{`},
@@ -252,7 +252,7 @@ end note
 @enduml
 `,
 			base:       "../../../examples/valid",
-			wantStdout: []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"prio"},{"kind":"free","name":"job"}],"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1, $_2))"`, `{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"level"},{"kind":"free","name":"task"}],"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1, $_2))"`},
+			wantStdout: []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"prio"},{"kind":"free","name":"job"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`, `{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"level"},{"kind":"free","name":"task"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`},
 		},
 		"a diagram with an input function is printed with its marker": {
 			stdin: `@startuml
@@ -408,7 +408,7 @@ end note
 @enduml
 `,
 			base:       "../../../examples/valid",
-			wantStdout: []string{`"function":"csdfbuiltin.Inputs(\"Jobs\", csdfbuiltin.Names($_0), csdfbuiltin.Names($_1))"`},
+			wantStdout: []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"job"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`},
 		},
 		"an input function in a CSDF recording no post mode is refused": {
 			args: []string{"-format", "json"},
@@ -452,7 +452,7 @@ idle : n ; Count
 @enduml
 `,
 			base:       "../../../examples/valid",
-			wantStdout: []string{`"language":{"name":"go","version":"1"}`, `csdfbuiltin.Exists(\"Count\"`},
+			wantStdout: []string{`"language":{"name":"go","version":"1"}`, `"kind":"exists","type":"Count"`},
 		},
 		"the constructs of a promotion are markers, given the glue": {
 			args:         []string{"-evaluator-go"},

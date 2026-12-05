@@ -36,6 +36,19 @@ class DiagramTest(unittest.TestCase):
         self.assertEqual(Builtin("at", (Index(Free("m", True), Free("x")),), ("open", "shut")), e.post[1])
         self.assertEqual("s1", d.ends[0].src)
 
+    def test_reads_an_atom_of_hinted_holes_as_the_atom_without_its_hints(self):
+        # Setup
+        hinted = dict(atom("$x > $n"), hints=["y", ""])
+        doc = diagram({"s0": ["n"]}, "s0", init_post=[atom("$n' == 0")],
+                      edges=[edge("s0", "s0", "c?x", guard=[hinted])])
+
+        # Execute
+        d = Diagram.from_json(doc)
+
+        # Assert
+        self.assertEqual(Atom(text=("", " > ", ""), holes=(0, 1), primed=(False, False), function="$_0 > $_1",
+                              args=(Free("x"), Free("n"))), d.edges[0].guard[0])
+
     def test_reads_the_local_states_of_each_family(self):
         # Setup
         doc = diagram({"G": ["m"]}, "G", families=[family("m", "none", {"none": [], "open": ["cnt", "tag"]}, key="key")])
