@@ -50,10 +50,36 @@ _UTF8_BOM = b"\xef\xbb\xbf"
 
 
 def looks_like_json(raw: bytes) -> bool:
-    """Whether raw is JSON rather than a checks module: an object, after a
-    byte order mark and blanks, as csdf/coreio.LooksLikeJSON tells a
-    diagram's JSON from its text."""
-    return raw.removeprefix(_UTF8_BOM).strip().startswith(b"{")
+    """Whether raw is JSON rather than a checks module: UTF-8 text that is
+    an object after a byte order mark and Unicode whitespace, as
+    csdf/coreio.LooksLikeJSON tells a diagram's JSON from its text (str.strip
+    also strips the separators U+001C to U+001F, which no text before a
+    checks module or its data holds)."""
+    try:
+        text = raw.removeprefix(_UTF8_BOM).decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return text.strip().startswith("{")
+
+
+def _constant(name: str):
+    raise ValueError(f"{name} is no JSON number; JSON has no NaN or infinities")
+
+
+def _object(pairs: list) -> dict:
+    out: dict = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError(f"the key {k!r} twice in one object")
+        out[k] = v
+    return out
+
+
+def _json(text: str):
+    """The JSON value text is, read as Go reads it but stricter where Go
+    would keep the last of a key given twice: NaN, the infinities and a key
+    twice in one object are refused."""
+    return json.loads(text, parse_constant=_constant, object_pairs_hook=_object)
 
 
 def load(path: str) -> dict:
@@ -61,8 +87,8 @@ def load(path: str) -> dict:
     with open(path, "rb") as f:
         raw = f.read()
     try:
-        return json.loads(raw.removeprefix(_UTF8_BOM).decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        return _json(raw.removeprefix(_UTF8_BOM).decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as e:
         raise ValueError(f"{path}: the checks data is JSON: {e}") from e
 
 
@@ -78,7 +104,7 @@ def _check_keys(data) -> None:
         raise ValueError(f"the checks data has the unknown keys {', '.join(map(repr, unknown))}; it has {', '.join(map(repr, _KEYS))}")
     if "csdf-checks" not in data:
         raise ValueError("the checks data says its version by 'csdf-checks'")
-    if data["csdf-checks"] != VERSION:
+    if type(data["csdf-checks"]) is not int or data["csdf-checks"] != VERSION:
         raise ValueError(f"the checks data is of csdf-checks {data['csdf-checks']!r}, and this tool reads {VERSION}")
     if not isinstance(data.get("types"), dict):
         raise ValueError("the checks data gives 'types', an object of a type -> its DOMAIN")
@@ -173,9 +199,9 @@ def _ghosts(data: dict, code: Code) -> dict:
         raise ValueError("the checks data's ghosts are a list")
     out = {}
     for g in ghosts:
-        if not isinstance(g, dict) or not {"name", "initial"} <= g.keys() <= {"name", "initial", "updates"} or not isinstance(g["name"], str):
+        if not isinstance(g, dict) or g.keys() != {"name", "initial", "updates"} or not isinstance(g["name"], str):
             raise ValueError(f"a ghost is {{\"name\": NAME, \"initial\": VALUE, \"updates\": {{EVENT: FUNCTION, ...}}}}, not {g!r}")
-        name, updates = g["name"], g.get("updates", {})
+        name, updates = g["name"], g["updates"]
         if name in out:
             raise ValueError(f"the checks data names the ghost {name!r} twice")
         if not isinstance(updates, dict):

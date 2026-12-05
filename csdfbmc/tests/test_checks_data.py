@@ -20,6 +20,11 @@ class RefusalTest(unittest.TestCase):
 
     CASES = {
         "another version": ({"csdf-checks": 2, "types": {}}, "csdf-checks 2.*reads 1"),
+        "a version true": ({"csdf-checks": True, "types": {}}, "csdf-checks True.*reads 1"),
+        "a version 1.0": ({"csdf-checks": 1.0, "types": {}}, "csdf-checks 1.0.*reads 1"),
+        "a size true": (data(types={"M": {"partial_map": {"keys": {"values": ["k"]}, "values": {"values": [1]}, "size": True}}}),
+                        "size is a natural number"),
+        "a ghost without updates": (data(ghosts=[{"name": "g", "initial": 0}]), "a ghost is"),
         "no types": ({"csdf-checks": 1}, "'types'"),
         "an unknown key": (data(TYPES={}), "'TYPES'"),
         "a domain of another shape": (data(types={"N": [0, 1]}), "the type 'N'.*DOMAIN"),
@@ -121,9 +126,9 @@ class TablesTest(unittest.TestCase):
         # Assert
         self.assertEqual({"$_0 is open": True, "$_0 is shut": False, "$_0 is fine": None}, checks.environment)
 
-    def test_a_ghost_without_updates_keeps_its_initial_value(self):
+    def test_a_ghost_of_no_updates_keeps_its_initial_value(self):
         # Setup
-        given = data(ghosts=[{"name": "total", "initial": {"tuple": [0]}}])
+        given = data(ghosts=[{"name": "total", "initial": {"tuple": [0]}, "updates": {}}])
 
         # Execute
         checks = checks_data.checks_of(given)
@@ -135,7 +140,7 @@ class TablesTest(unittest.TestCase):
 class CodeTest(unittest.TestCase):
     def test_the_functions_data_names_are_listed_in_order(self):
         tests = {
-            "none": (data(ghosts=[{"name": "g", "initial": 0}], environment={"f": True}), []),
+            "none": (data(ghosts=[{"name": "g", "initial": 0, "updates": {}}], environment={"f": True}), []),
             "each kind": (data(ghosts=[{"name": "g", "initial": 0, "updates": {"e": "step"}}], invariants=[{"name": "i", "holds": "small"}],
                                environment={"f": {"decide": "fine"}, "h": {"apply": "half"}}), ["step", "small", "fine", "half"]),
         }
@@ -157,6 +162,8 @@ class LooksLikeJSONTest(unittest.TestCase):
             "a python module": (b'TYPES = {}', False),
             "an array": (b'[1]', False),
             "nothing": (b'', False),
+            "an object after unicode blanks": ('\u3000\u00a0{}'.encode(), True),
+            "text that is not utf-8": (b'\xff{', False),
         }
         for name, (raw, want) in tests.items():
             with self.subTest(name):
@@ -193,13 +200,21 @@ class LoadTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(data(types={"N": {"values": [1]}}), loaded)
 
-    def test_a_file_that_is_not_json_is_refused(self):
-        # Setup
-        self.write(b"TYPES = {}")
+    def test_a_file_that_is_not_json_as_go_reads_it_is_refused(self):
+        tests = {
+            "a python module": (b"TYPES = {}", "checks.json"),
+            "NaN": (b'{"csdf-checks": 1, "types": {"N": {"values": [NaN]}}}', "NaN"),
+            "Infinity": (b'{"csdf-checks": 1, "types": {"N": {"values": [-Infinity]}}}', "Infinity"),
+            "a key twice": (b'{"csdf-checks": 1, "types": {}, "types": {}}', "'types' twice"),
+        }
+        for name, (raw, message) in tests.items():
+            with self.subTest(name):
+                # Setup
+                self.write(raw)
 
-        # Execute, Assert
-        with self.assertRaisesRegex(ValueError, "checks.json"):
-            checks_data.load(self.path)
+                # Execute, Assert
+                with self.assertRaisesRegex(ValueError, message):
+                    checks_data.load(self.path)
 
 
 class ThroughTest(unittest.TestCase):
