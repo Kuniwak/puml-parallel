@@ -119,10 +119,10 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 	if err != nil {
 		return &ExitStatusError{Status: 2, Message: err.Error()}
 	}
-	if err := c.Require("", "proof"); err != nil {
+	if err := c.RequireServices("proof"); err != nil {
 		return &ExitStatusError{Status: 2, Message: errors.Join(fmt.Errorf("%w, the service of define", err), c.Close()).Error()}
 	}
-	if err := c.Require(string(t)); err != nil {
+	if err := c.RequireLanguage(string(t)); err != nil {
 		return &ExitStatusError{Status: 2, Message: errors.Join(fmt.Errorf("%w, the target", err), c.Close()).Error()}
 	}
 	prelude, err := c.Prelude()

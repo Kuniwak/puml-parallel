@@ -22,7 +22,7 @@ var _ rendering.Glue = Rendering{}
 // rendering, with the marker version it renders among those it reads, is
 // refused.
 func (c *Client) Rendering() (Rendering, error) {
-	if err := c.Require("", "rendering"); err != nil {
+	if err := c.RequireServices("rendering"); err != nil {
 		return Rendering{}, fmt.Errorf("glue.Client.Rendering: %w, which composing needs", err)
 	}
 	if c.markers == "" || !slices.Contains(c.reads, c.markers) {
