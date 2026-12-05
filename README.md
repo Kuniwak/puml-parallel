@@ -1118,8 +1118,11 @@ its index, for an edge that records no line); edges identical but for where
 they were written are one item, named by the first, and `universe` warns of
 them. The criterion `start-end` lists the start edge and the end edges of each state, which a
 trace covers when it ends in that state. `universe` also lists `refusal`, each
-event a stable state has no edge for, as `state refuses label`; these items
-are listed but not yet judged, so `traces` prints none of them.
+event a stable state has no edge for, as `state refuses label`. A refusal
+the trace states in its `refuse` column covers `S refuses e` when `e` is one
+of its events and `S`, a stable state the diagram may be in after its prefix
+(`tau` edges after the last event followed), has no edge for any of them;
+every run makes it there when `S` is the only such stable state.
 Every guard is taken as true, and an item counts for a trace only when every
 run of the diagram performing it covers the item; the items only some runs
 cover are warned of on stderr, and so is a trace with no run; neither changes

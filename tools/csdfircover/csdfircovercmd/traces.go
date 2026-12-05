@@ -44,12 +44,16 @@ A trace is a TSV as csdftracechk reads it, and its events are looked up in
 the diagram by -match as csdftracechk looks them up. A run of the trace is a
 path from the start state performing its events, the tau edges before each
 event included and none after the last; it covers the end edges of the
-state it ends in. Every guard is taken as true and no
-clause is evaluated, so a run may be one the clauses rule out.
+state it ends in. A refusal of the trace (its refuse column) covers
+"S refuses e" when e is one of its events and S, a stable state the diagram
+may be in after its prefix (tau edges after the last event followed), has no
+edge for any of them; every run makes it there when S is the only such
+stable state. Every guard is taken as true and no clause is evaluated, so a
+run may be one the clauses rule out.
 
 The diagram may be nondeterministic, so a trace can have several runs. An
 item counts for a trace only if every run of the trace covers it; an item
-only some runs cover is warned of on standard error, and so is a trace with
+only some runs cover, a refusal item included, is warned of on standard error, and so is a trace with
 no run. Neither fails the run: the exit status is 0, unlike csdftracechk's,
 for the output feeds a selector and one odd trace should not stop the
 pipeline.
