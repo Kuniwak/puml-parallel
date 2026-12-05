@@ -1,4 +1,5 @@
 @startuml LANES
+' CSDF-LANGUAGE go 1
 ' csdf/bmc/explore/testdata/lanes/LANES.puml in the Go glue: Jobs of
 ' defs gives the job and the lane of a start from the state before it.
 ' CSDF-INPUTS start = Jobs; 1, 3

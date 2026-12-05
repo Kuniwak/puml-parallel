@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE go 1
 state "none" as none
 state "idle" as idle
 idle : n ; N
