@@ -29,12 +29,20 @@ func TestEmitAnswersTheFilesOfTheModelOfTheDiagramAndTheChecksData(t *testing.T)
 	}
 }
 
-func TestEmitRefusesARequestWithoutADiagram(t *testing.T) {
-	// Execute
-	got := served(t, New(nil, (&spyStart{}).start, func(compile.EmitInputs) (map[string][]byte, error) { return nil, nil }), `{"op": "emit"}`)
+func TestEmitRefusesARequestWithoutADiagramOrChecksData(t *testing.T) {
+	tests := map[string]struct{ request, want string }{
+		"no diagram":     {`{"op": "emit", "checks": {"csdf-checks": 1, "types": {}}}`, "no diagram"},
+		"no checks data": {`{"op": "emit", "diagram": {}}`, "no checks data"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := served(t, New(nil, (&spyStart{}).start, func(compile.EmitInputs) (map[string][]byte, error) { return nil, nil }), tc.request)
 
-	// Assert
-	if len(got) != 1 || !strings.Contains(got[0], `"error"`) || !strings.Contains(got[0], "diagram") {
-		t.Errorf("got %q, want an error naming the diagram", got)
+			// Assert
+			if len(got) != 1 || !strings.Contains(got[0], `"error"`) || !strings.Contains(got[0], tc.want) {
+				t.Errorf("got %q, want an error saying %q", got, tc.want)
+			}
+		})
 	}
 }

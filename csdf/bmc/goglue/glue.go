@@ -290,6 +290,9 @@ func (g *Glue) emitted(diagram, checks json.RawMessage) ([]byte, error) {
 	if diagram == nil {
 		return nil, errors.New("emit carries no diagram")
 	}
+	if checks == nil {
+		return nil, errors.New("emit carries no checks data")
+	}
 	files, err := g.emit(compile.EmitInputs{Diagram: slices.Clone(diagram), Defs: g.defs, Checks: slices.Clone([]byte(checks))})
 	if err != nil {
 		return nil, err
