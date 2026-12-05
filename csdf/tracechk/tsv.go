@@ -29,19 +29,21 @@ func (e *ReadError) UserFacing()   {}
 // ReadTrace reads the trace TSV in r as the trace named name. A failure is a
 // *ReadError carrying the name.
 func ReadTrace(name string, r io.Reader) (Trace, error) {
-	events, err := ReadTSV(r)
+	t, err := ReadTSV(r)
 	if err != nil {
 		return Trace{}, &ReadError{Name: name, Err: err}
 	}
-	return Trace{Name: name, Events: events}, nil
+	t.Name = name
+	return t, nil
 }
 
 // ReadTSV reads a trace: a TSV whose header is the single column "event" and
 // whose every other row is one event, read as ReadSingleColumnTSV reads it.
-func ReadTSV(r io.Reader) ([]string, error) {
+// The trace it returns has no name.
+func ReadTSV(r io.Reader) (Trace, error) {
 	fields, err := ReadSingleColumnTSV(r, TSVHeader)
 	if err != nil {
-		return nil, fmt.Errorf("tracechk.ReadTSV: %w", err)
+		return Trace{}, fmt.Errorf("tracechk.ReadTSV: %w", err)
 	}
 
 	events := make([]string, 0, len(fields))
@@ -49,11 +51,11 @@ func ReadTSV(r io.Reader) ([]string, error) {
 		event := field
 		// A trace is what the environment sees, and it never sees tau.
 		if event == core.Tau {
-			return nil, fmt.Errorf("row %d: %q is internal and cannot appear in a trace", i+2, core.Tau)
+			return Trace{}, fmt.Errorf("row %d: %q is internal and cannot appear in a trace", i+2, core.Tau)
 		}
 		events = append(events, event)
 	}
-	return events, nil
+	return Trace{Events: events}, nil
 }
 
 // TraceListHeader is the only column of a trace list TSV.

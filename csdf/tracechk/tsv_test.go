@@ -54,7 +54,7 @@ func TestReadTSV(t *testing.T) {
 			if err != nil {
 				t.Fatalf("want nil, got %v", err)
 			}
-			if diff := cmp.Diff(testCase.Want, got); diff != "" {
+			if diff := cmp.Diff(tracechk.Trace{Events: testCase.Want}, got); diff != "" {
 				t.Error(diff)
 			}
 		})
