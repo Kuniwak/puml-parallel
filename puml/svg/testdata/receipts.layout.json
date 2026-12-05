@@ -1300,7 +1300,7 @@
    "from": "ent0008",
    "to": "ent0008",
    "file": "../../examples/promote/local/CYCLE.puml",
-   "line": 19,
+   "line": 20,
    "box": {
     "x": 693.02,
     "y": 426.01,
@@ -1387,7 +1387,7 @@
    "from": "ent0008",
    "to": "ent0009",
    "file": "../../examples/promote/local/CYCLE.puml",
-   "line": 20,
+   "line": 21,
    "box": {
     "x": 624.06,
     "y": 465.91,
@@ -1500,7 +1500,7 @@
    "from": "ent0009",
    "to": "ent0007",
    "file": "../../examples/promote/local/CYCLE.puml",
-   "line": 21,
+   "line": 22,
    "box": {
     "x": 868.67,
     "y": 305.1,
@@ -2021,7 +2021,7 @@
    "id": "note0005",
    "name": "running.runningCycles",
    "file": "../../examples/promote/local/CYCLE.puml",
-   "line": 22,
+   "line": 23,
    "box": {
     "x": 1016.89,
     "y": 211.9,

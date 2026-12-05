@@ -97,17 +97,17 @@
 <polygon points="685.02,408.11 681.52,399.11 688.52,399.11" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="580.01" y="357.12" font-size="13" textLength="166.49" lengthAdjust="spacing" xml:space="preserve"><tspan>LOG?数量 ; ; $total&apos; は $数量</tspan></text>
 </g>
-<g class="link" id="lnk0008" data-entity-1="ent0008" data-entity-2="ent0008" data-source-line="18">
+<g class="link" id="lnk0008" data-entity-1="ent0008" data-entity-2="ent0008" data-source-line="19">
 <path d="M693.02 433.01C717.02 426.01 717.02 448.01 701.66 443.53" fill="none" stroke="#181818" stroke-width="1"/>
 <polygon points="693.02,441.01 702.64,440.17 700.68,446.89" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="716.02" y="441.56" font-size="13" textLength="207.7" lengthAdjust="spacing" xml:space="preserve"><tspan>LOG?数量 ; ; $total&apos; = $total + $数量</tspan></text>
 </g>
-<g class="link" id="lnk0009" data-entity-1="ent0008" data-entity-2="ent0009" data-source-line="19">
+<g class="link" id="lnk0009" data-entity-1="ent0008" data-entity-2="ent0009" data-source-line="20">
 <path d="M685.02 465.91C685.02 489.45 751.5 489.45 751.5 512.99L751.5 529.89C751.5 553.9 815.67 553.9 815.67 568.92" fill="none" stroke="#181818" stroke-width="1"/>
 <polygon points="815.67,577.92 812.17,568.92 819.17,568.92" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="624.06" y="525.99" font-size="13" textLength="122.45" lengthAdjust="spacing" xml:space="preserve"><tspan>tau ; ; $total&apos; は $total</tspan></text>
 </g>
-<g class="link" id="lnk0010" data-entity-1="ent0009" data-entity-2="ent0007" data-source-line="20">
+<g class="link" id="lnk0010" data-entity-1="ent0009" data-entity-2="ent0007" data-source-line="21">
 <path d="M875.67 577.92C875.67 553.9 941.72 553.9 941.72 529.89L941.72 512.99L941.72 465.91L941.72 408.11L941.72 361.02L941.72 344.12C941.72 320.11 868.67 320.11 868.67 305.1" fill="none" stroke="#181818" stroke-width="1"/>
 <polygon points="868.67,296.1 872.17,305.1 865.17,305.1" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="946.72" y="441.56" font-size="13" textLength="54.17" lengthAdjust="spacing" xml:space="preserve"><tspan>REPORT</tspan></text>
@@ -134,7 +134,7 @@
 <text x="354.55" y="254.01" font-size="13" textLength="135.85" lengthAdjust="spacing" xml:space="preserve"><tspan>channel LOG : Quantity</tspan></text>
 <text x="354.55" y="270.91" font-size="13" textLength="165.46" lengthAdjust="spacing" xml:space="preserve"><tspan>channel RECEIVE : Quantity</tspan></text>
 </g>
-<g class="note" id="note0005" data-qualified-name="running.runningCycles" data-source-line="21">
+<g class="note" id="note0005" data-qualified-name="running.runningCycles" data-source-line="22">
 <polygon points="1016.89,211.9 1164.74,211.9 1172.74,219.9 1172.74,240.8 1016.89,240.8" fill="#FEFFDD" stroke="#181818" stroke-width="0.5"/>
 <path d="M1164.74 211.9L1164.74 219.9L1172.74 219.9" fill="none" stroke="#181818" stroke-width="0.5"/>
 <text x="1022.89" y="230.9" font-size="13" textLength="135.85" lengthAdjust="spacing" xml:space="preserve"><tspan>channel LOG : Quantity</tspan></text>

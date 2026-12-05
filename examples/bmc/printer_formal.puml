@@ -13,6 +13,8 @@ printing : 印刷枚数 ; Nat
 
 idle --> printing : 印刷?枚数 ; $枚数 <= LIMIT ∧ $用紙 >= $枚数 ; csdfbuiltin.eq($用紙', $用紙) ∧ csdfbuiltin.eq($印刷枚数', $枚数)
 printing --> idle : 排紙 ; $用紙 - $印刷枚数 >= WASTE ; $用紙' == $用紙 - $印刷枚数 - WASTE
+' CSDF-LINT-DISABLE self-transition-repeatable The tray may be refilled several times while it has room.
+' CSDF-LINT-DISABLE self-transition-post-breaks-guard Each refill adds sheets, so the capacity in the guard bounds the refills.
 idle --> idle : 補充?補充数 ; $用紙 + $補充数 <= CAP ; $用紙' == $用紙 + $補充数
 note as channels
   channel 補充 : RefillSize

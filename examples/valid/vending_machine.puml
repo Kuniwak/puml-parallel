@@ -13,6 +13,7 @@ vmDropping : availableProducts ; ProductSet
 vmDropping : dispensing ; Product
 
 [*] --> vmIdle : $availableProducts' are products initially in the vending machine
+' CSDF-LINT-DISABLE self-transition-repeatable The idle machine shows its available products as often as it is asked.
 vmIdle --> vmIdle : showAvailable!availableProducts ; ; $availableProducts' is $availableProducts
 vmIdle --> vmCoinsInserted : insert?coin ; ; $coins' is the set of $coin ∧ $availableProducts' is $availableProducts
 vmCoinsInserted --> vmWaitingChoosing : showPurchasable?purchasableProducts ; ; $availableProducts' is $availableProducts ∧ $coins' is $coins

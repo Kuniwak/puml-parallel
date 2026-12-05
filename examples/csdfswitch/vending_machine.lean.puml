@@ -32,12 +32,17 @@ outOfChange : cash ; Cash
 
 [*] --> idle : Full $stock' ∧ InitialCash $cash'
 
+' CSDF-LINT-DISABLE self-transition-repeatable The operator may restock whenever the stock is not full.
+' CSDF-LINT-DISABLE self-transition-post-breaks-guard Restocking fills the stock, so it cannot restock again until a sale.
 idle --> idle : restock ; ¬Full $stock ; Full $stock' ∧ $cash' = $cash
+' CSDF-LINT-DISABLE self-transition-repeatable The operator may collect the 100-yen coins at any time; collecting again takes none.
 idle --> idle : collect ; ; Plus $cash' $cash yen100 (-Count $cash yen100) ∧ $stock' = $stock
 idle --> outOfChange : changeOut ; Count $cash yen50 = 0 ; $stock' = $stock ∧ $cash' = $cash
 outOfChange --> idle : refillChange?count ; Count $cash yen50 + $count.num ≤ MAX_COINS ; Plus $cash' $cash yen50 $count.num ∧ $stock' = $stock
 
 idle --> paying : insert?coin ; Count $cash yen50 > 0 ∧ MAX_COINS > Count $cash (KEY $coin) ; $credit' = $coin ∧ Plus $cash' $cash (KEY $coin) 1 ∧ $stock' = $stock
+' CSDF-LINT-DISABLE self-transition-repeatable A customer inserts coins one at a time until the credit covers a price.
+' CSDF-LINT-DISABLE self-transition-post-breaks-guard Each coin raises the credit, so the limit in the guard bounds how many coins fit.
 paying --> paying : insert?coin ; $credit.num + $coin.num ≤ LIMIT ∧ MAX_COINS > Count $cash (KEY $coin) ; $credit' = .ValInt ($credit.num + $coin.num) ∧ Plus $cash' $cash (KEY $coin) 1 ∧ $stock' = $stock
 paying --> idle : cancel!credit ; CanPay $cash $credit.num ; Pay $cash' $cash $credit.num ∧ $stock' = $stock
 paying --> dropping : choose?product ; Count $stock $product > 0 ∧ $credit.num ≥ PRICE $product ∧ CanPay $cash ($credit.num - PRICE $product) ; $dispensing' = $product ∧ $change' = .ValInt ($credit.num - PRICE $product) ∧ Plus $stock' $stock $product (-1) ∧ $cash' = $cash
