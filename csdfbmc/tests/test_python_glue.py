@@ -664,6 +664,18 @@ class BoundariesTest(unittest.TestCase):
                 # Assert
                 self.assertEqual({"tree": None}, answer)
 
+    def test_a_chained_comparison_is_the_and_of_its_pairs(self):
+        # Setup
+        a = atom(["0 < ", " <= 3"], [0], [False])
+
+        # Execute
+        answer = self.boundaries(a)
+
+        # Assert
+        self.assertEqual({"tree": {"and": [{"leaf": {"points": [{"on": [0], "off": [1]}]}},
+                                           {"leaf": {"points": [{"on": [3], "off": [4]}]}}]}},
+                         answer)
+
     def test_a_leaf_leaves_the_arguments_it_does_not_read_null(self):
         # Setup
         a = atom(["", " == 3 and ", " < 'b' or ", ""], [0, 1, 1], [False, False])

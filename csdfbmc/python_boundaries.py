@@ -12,7 +12,21 @@ import ast
 def tree(node: ast.expr, names: list[str]) -> dict:
     """The TREE of the guard's expression node, whose arguments are read as
     names."""
+    node = _Pairwise().visit(node)
     return _tree(node, names, {name: _strings(node, name) for name in names})
+
+
+class _Pairwise(ast.NodeTransformer):
+    """Rewrites a chained comparison a < b < c as a < b and b < c, which it
+    equals in the pure subset."""
+
+    def visit_Compare(self, node: ast.Compare) -> ast.expr:
+        self.generic_visit(node)
+        if len(node.ops) == 1:
+            return node
+        operands = [node.left, *node.comparators]
+        return ast.BoolOp(op=ast.And(), values=[ast.Compare(left=operands[k], ops=[op], comparators=[operands[k + 1]])
+                                                for k, op in enumerate(node.ops)])
 
 
 def _tree(node: ast.expr, names: list[str], strings: dict[str, list[str]]) -> dict:
