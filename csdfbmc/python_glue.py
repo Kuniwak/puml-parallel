@@ -36,7 +36,7 @@ from typing import Callable
 
 from csdfbmc.formal import FORMAL_GLOBALS, definitions, free_names, tells_apart
 from csdfbmc import csdfbuiltin, python_markers as markers
-from csdfbmc.protocol import Rendering, atom_handler, atom_text, serve
+from csdfbmc.protocol import NO_BOUNDARIES, Rendering, atom_handler, atom_text, serve
 from csdfbmc.checks import PurityError, check_pure
 from csdfbmc.values import at, freeze, type_values
 
@@ -252,7 +252,8 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
     modules of shared definitions."""
     glue = Glue(args)
     return atom_handler(LANGUAGE, guard=glue.atom_guard, post=glue.atom_post, symmetric=glue.atom_symmetric, lint=glue.atom_lint,
-                        inputs=glue.inputs, rendering=Rendering(render=glue.render, lift=glue.lift, markers=markers.MARKERS, reads=markers.READS))
+                        inputs=glue.inputs, rendering=Rendering(render=glue.render, lift=glue.lift, markers=markers.MARKERS, reads=markers.READS),
+                        boundaries=NO_BOUNDARIES)
 
 
 def main(argv: list[str], stdin, stdout, stderr) -> int:
