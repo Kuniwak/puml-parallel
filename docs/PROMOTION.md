@@ -314,7 +314,7 @@ that the *other* state variables of `G` are unchanged. The map itself is not
 framed: `⊕`, `∪` and `⩤` already say what happens to every key but `id`.
 From the major release of docs/NO_BUILTIN_SYNTAX.md the clauses are joined
 by the construct `and`, an access is the construct `index`, `p` is wrapped
-by the construct `subst`, and `FRAME` is implicit (Posts there).
+by the construct `let`, and `FRAME` is implicit (Posts there).
 
 `sync e : m₁(p₁), m₂(p₂)` merges the edges each map contributes to `e` — the
 cartesian product, since a guard on one side can pick out any state on the other

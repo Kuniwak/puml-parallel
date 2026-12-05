@@ -561,7 +561,7 @@ A hole is written in one of two ways:
 - `${term}`: any term, closed by its brace, for indexing and fields. Tools
   print this form when substitution puts a term in a hole; authors may write
   it too. From the major release of docs/NO_BUILTIN_SYNTAX.md it is the
-  construct `index`, and a substitution the construct `subst`.
+  construct `index`, and a substitution the construct `let`.
 
 `\$` is a literal dollar sign, for languages that use one. The tools print a
 space after a `$x` hole only when the next character could continue its
