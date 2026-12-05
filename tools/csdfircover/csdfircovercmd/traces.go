@@ -19,7 +19,8 @@ type tracesOptions struct {
 	Common  *tools.CommonOptions
 	Match   tracechk.MatchName
 	Diagram *core.Diagram
-	Traces  []tracechk.Trace
+	// Traces are the trace TSVs as read; they are parsed by the main function.
+	Traces []tools.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -98,15 +99,7 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseTraces: %w", err)
 		}
-		traces := make([]tracechk.Trace, 0, len(inputs))
-		for _, input := range inputs {
-			trace, err := tracechk.ReadTrace(input.Name, bytes.NewReader(input.Bytes))
-			if err != nil {
-				return nil, fmt.Errorf("csdfircovercmd.parseTraces: %w", err)
-			}
-			traces = append(traces, trace)
-		}
-		return &tracesOptions{Common: commonOpts, Match: m, Diagram: d, Traces: traces}, nil
+		return &tracesOptions{Common: commonOpts, Match: m, Diagram: d, Traces: inputs}, nil
 	}
 }
 
@@ -119,19 +112,19 @@ func mainTraces() cli.MainFunc[*tracesOptions] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		for _, trace := range opts.Traces {
-			runs := tracechk.Runs(opts.Match.Rule(), opts.Diagram, trace.Events)
-			if len(runs) == 0 {
+		items := ircover.New(opts.Diagram)
+		for _, input := range opts.Traces {
+			trace, err := tracechk.ReadTrace(input.Name, bytes.NewReader(input.Bytes))
+			if err != nil {
+				return fmt.Errorf("csdfircovercmd.mainTraces: %w", err)
+			}
+			rows, partial, ok := items.Rows(opts.Match.Rule(), trace)
+			if !ok {
 				fmt.Fprintf(inout.Stderr, "warning: %s: no run of the diagram performs the trace\n", trace.Name)
 				continue
 			}
-			all, some := ircover.Judge(opts.Diagram, runs)
-			for _, k := range some {
+			for _, k := range partial {
 				fmt.Fprintf(inout.Stderr, "warning: %s: some runs of the trace cover %s %q, not every one\n", trace.Name, k.Criterion, k.Item)
-			}
-			rows := make([]cover.Row, 0, len(all))
-			for _, k := range all {
-				rows = append(rows, cover.Row{Candidate: trace.Name, Criterion: k.Criterion, Item: k.Item})
 			}
 			if err := cover.WriteRows(inout.Stdout, rows); err != nil {
 				return fmt.Errorf("csdfircovercmd.mainTraces: %w", err)

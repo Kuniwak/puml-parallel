@@ -27,7 +27,7 @@ func TestUniverseListsEveryEdgeTheStartAndTheRefusals(t *testing.T) {
 	d := read(t, forked)
 
 	// Execute
-	got := ircover.Universe(d)
+	got := ircover.New(d).Universe()
 
 	// Assert
 	want := []cover.Key{
@@ -69,7 +69,7 @@ func TestJudge(t *testing.T) {
 			runs := tracechk.Runs(tracechk.MatchExact, d, tc.Trace)
 
 			// Execute
-			all, some := ircover.Judge(d, runs)
+			all, some := ircover.New(d).Judge(runs)
 
 			// Assert
 			if diff := cmp.Diff(tc.WantAll, all); diff != "" {
@@ -89,7 +89,7 @@ func TestUniverseListsTheEdgesTheStartTheEndsAndTheRefusalsInThisOrder(t *testin
 	d := read(t, ended)
 
 	// Execute
-	got := ircover.Universe(d)
+	got := ircover.New(d).Universe()
 
 	// Assert
 	want := []cover.Key{
@@ -134,7 +134,7 @@ func TestJudgeStartEnd(t *testing.T) {
 			runs := tracechk.Runs(tracechk.MatchExact, d, tc.Trace)
 
 			// Execute
-			all, some := ircover.Judge(d, runs)
+			all, some := ircover.New(d).Judge(runs)
 
 			// Assert
 			if diff := cmp.Diff(tc.WantAll, all); diff != "" {
@@ -152,7 +152,7 @@ func TestUniverseListsWhatEachStableStateRefuses(t *testing.T) {
 	d := read(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : in?k\nB --> C : tau\nC --> A : out\nC --> C : in?j\nnote as channels\n  channel in : Nat\nend note\n@enduml\n")
 
 	// Execute
-	got := ircover.Universe(d)
+	got := ircover.New(d).Universe()
 
 	// Assert
 	var refusals []cover.Key

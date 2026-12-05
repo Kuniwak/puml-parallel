@@ -50,9 +50,23 @@ func line(n int) string {
 	return fmt.Sprintf(" (L%d)", n)
 }
 
-// Universe is every coverage item of d, by criterion, in the order d lists
-// what it names.
-func Universe(d *core.Diagram) []cover.Key {
+// Items are the coverage items of a diagram, named once.
+type Items struct {
+	d        *core.Diagram
+	universe []cover.Key
+}
+
+// New names the coverage items of d.
+func New(d *core.Diagram) *Items {
+	return &Items{d: d, universe: universeOf(d)}
+}
+
+// Universe is every coverage item of the diagram, by criterion, in the
+// order the diagram lists what it names.
+func (it *Items) Universe() []cover.Key { return it.universe }
+
+// universeOf is every coverage item of d (Items.Universe).
+func universeOf(d *core.Diagram) []cover.Key {
 	keys := make([]cover.Key, 0, len(d.Edges))
 	for _, e := range d.Edges {
 		keys = append(keys, cover.Key{Criterion: CriterionEdge, Item: EdgeItem(e)})
@@ -70,17 +84,17 @@ func Universe(d *core.Diagram) []cover.Key {
 // run, so whichever run the diagram takes for the trace covers them; some
 // are covered by some run but not every one. Both are in the order of
 // Universe; a trace with no run covers nothing.
-func Judge(d *core.Diagram, runs []tracechk.Path) (all, some []cover.Key) {
+func (it *Items) Judge(runs []tracechk.Path) (all, some []cover.Key) {
 	if len(runs) == 0 {
 		return nil, nil
 	}
 	count := map[cover.Key]int{}
 	for _, run := range runs {
-		for k := range itemsOf(d, run) {
+		for k := range itemsOf(it.d, run) {
 			count[k]++
 		}
 	}
-	for _, k := range Universe(d) {
+	for _, k := range it.universe {
 		switch count[k] {
 		case 0:
 		case len(runs):
@@ -90,6 +104,21 @@ func Judge(d *core.Diagram, runs []tracechk.Path) (all, some []cover.Key) {
 		}
 	}
 	return all, some
+}
+
+// Rows are the rows of the items every run of trace covers (Judge), its
+// name the candidate; partial are the items only some runs cover. ok is
+// false when no run performs the trace, which then covers nothing.
+func (it *Items) Rows(m tracechk.Match, trace tracechk.Trace) (rows []cover.Row, partial []cover.Key, ok bool) {
+	runs := tracechk.Runs(m, it.d, trace.Events)
+	if len(runs) == 0 {
+		return nil, nil, false
+	}
+	all, partial := it.Judge(runs)
+	for _, k := range all {
+		rows = append(rows, cover.Row{Candidate: trace.Name, Criterion: k.Criterion, Item: k.Item})
+	}
+	return rows, partial, true
 }
 
 // itemsOf are the items run covers: its edges, the start edge, and the end

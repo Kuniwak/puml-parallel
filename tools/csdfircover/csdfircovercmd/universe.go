@@ -87,7 +87,7 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		if err := cover.WriteKeys(inout.Stdout, ircover.Universe(opts.Diagram)); err != nil {
+		if err := cover.WriteKeys(inout.Stdout, ircover.New(opts.Diagram).Universe()); err != nil {
 			return fmt.Errorf("csdfircovercmd.mainUniverse: %w", err)
 		}
 		return nil
