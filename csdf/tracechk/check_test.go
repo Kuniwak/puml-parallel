@@ -221,7 +221,7 @@ func TestCheckRefusals(t *testing.T) {
 			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
 				return tracechk.Result{Trace: tr, Steps: []tracechk.Step{}, Refused: []tracechk.RefusalStep{
-					{Refusal: tr.Refusals[0], Guarded: []core.Edge{edge(t, d, "A --> B")}},
+					{Refusal: tr.Refusals[0], Conditional: []core.Edge{edge(t, d, "A --> B")}},
 				}}
 			},
 		},
@@ -230,7 +230,7 @@ func TestCheckRefusals(t *testing.T) {
 			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
 				return tracechk.Result{Trace: tr, Steps: []tracechk.Step{}, Refused: []tracechk.RefusalStep{
-					{Refusal: tr.Refusals[0], Guarded: []core.Edge{edge(t, d, "A --> B")}},
+					{Refusal: tr.Refusals[0], Conditional: []core.Edge{edge(t, d, "A --> B")}},
 				}}
 			},
 		},
@@ -239,7 +239,7 @@ func TestCheckRefusals(t *testing.T) {
 			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"x"}}}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
 				return tracechk.Result{Trace: tr, Steps: []tracechk.Step{}, Refused: []tracechk.RefusalStep{
-					{Refusal: tr.Refusals[0], Guarded: []core.Edge{edge(t, d, "A --> B")}},
+					{Refusal: tr.Refusals[0], Conditional: []core.Edge{edge(t, d, "A --> B")}},
 				}}
 			},
 		},

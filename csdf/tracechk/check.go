@@ -103,14 +103,14 @@ type Rejection struct {
 // the clauses can all hold.
 //
 // When there is no such way, the refusal is not shown with every guard
-// true, and Guarded are the tau edges and edges for its events, each with
+// true, and Conditional are the tau edges and edges for its events, each with
 // a guard or a post, out of the states the diagram may be in that have no
 // such edge with neither: the refusal can hold only if every such edge out
 // of one of those states is disabled.
 type RefusalStep struct {
-	Refusal Refusal
-	Paths   []PrefixPath
-	Guarded []core.Edge
+	Refusal     Refusal
+	Paths       []PrefixPath
+	Conditional []core.Edge
 }
 
 // Shown says whether the diagram makes the refusal with every guard true.
@@ -126,7 +126,7 @@ type Unrefused struct {
 	// States are the states the diagram may be in after the prefix,
 	// tau-closed and sorted.
 	States []string
-	// Stable are the stable ones among them, sorted; each has an unguarded
+	// Stable are the stable ones among them, sorted; each has a surely enabled
 	// edge for some event of the refusal.
 	Stable []string
 }
@@ -276,7 +276,7 @@ func Check(m Match, d *core.Diagram, t Trace) Result {
 		rs := RefusalStep{Refusal: r, Paths: paths}
 		if len(paths) == 0 {
 			rs.Paths = nil
-			rs.Guarded = g.guardedBlockers(m, statesAt(byIndex[r.After]), r.Events)
+			rs.Conditional = g.conditionalBlockers(m, statesAt(byIndex[r.After]), r.Events)
 		}
 		refused = append(refused, rs)
 	}
@@ -300,7 +300,7 @@ func (g graph) unrefused(m Match, states map[string]bool, refusals []Refusal, i 
 			continue
 		}
 		all, stable, refusing := g.refusingStates(m, states, r.Events)
-		if len(refusing) == 0 && len(g.guardedBlockers(m, all, r.Events)) == 0 {
+		if len(refusing) == 0 && len(g.conditionalBlockers(m, all, r.Events)) == 0 {
 			return &Unrefused{Refusal: r, States: all, Stable: stable}
 		}
 	}
@@ -319,19 +319,19 @@ func (g graph) blockers(m Match, s string, events []string) []core.Edge {
 	return bs
 }
 
-// guardedBlockers are the blockers of the states of states, in order, that
+// conditionalBlockers are the blockers of the states of states, in order, that
 // have no surely enabled blocker, one with neither a guard nor a post: each
 // of those states refuses events if all its blockers are disabled.
-func (g graph) guardedBlockers(m Match, states []string, events []string) []core.Edge {
-	var guarded []core.Edge
+func (g graph) conditionalBlockers(m Match, states []string, events []string) []core.Edge {
+	var conditional []core.Edge
 	for _, s := range states {
 		bs := g.blockers(m, s, events)
 		if slices.ContainsFunc(bs, func(e core.Edge) bool { return len(e.Guard.Conjuncts) == 0 && len(e.Post.Conjuncts) == 0 }) {
 			continue
 		}
-		guarded = append(guarded, bs...)
+		conditional = append(conditional, bs...)
 	}
-	return guarded
+	return conditional
 }
 
 // statesAt are the states paths end in, sorted, without repeats.

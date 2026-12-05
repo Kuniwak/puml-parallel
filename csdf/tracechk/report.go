@@ -189,7 +189,7 @@ post, is disabled; this tool does not decide whether one is.
 | edge with a guard or a post, which must be disabled | transition | guard | post |
 |-----------------------------------------------------|------------|-------|------|
 `)
-	for _, e := range rs.Guarded {
+	for _, e := range rs.Conditional {
 		row, err := edgeCells(e)
 		if err != nil {
 			return err
