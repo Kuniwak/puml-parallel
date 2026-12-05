@@ -1,6 +1,7 @@
 package compile
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -65,7 +66,7 @@ func BenchmarkWalkPythonSide(b *testing.B) {
 		b.Fatal(err)
 	}
 	for b.Loop() {
-		if _, err := explore.Run(m, c, explore.Cached(side), explore.Options{MaxStates: explore.DefaultMaxStates}); err != nil {
+		if _, err := explore.Run(m, c, explore.Cached(side), explore.Options{MaxStates: report.DefaultMaxStates}); err != nil {
 			b.Fatal(err)
 		}
 	}

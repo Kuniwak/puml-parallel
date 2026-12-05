@@ -1,21 +1,20 @@
-package gocheck
+package report
 
 import (
 	"bytes"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
-func aResult() *explore.Result {
-	at := func(n int64, trace ...string) explore.Finding {
-		return explore.Finding{State: "printing", Values: []*value.Value{value.Int(n), value.String("x")}, Ghosts: []*value.Value{value.Int(0), value.Int(n)}, Trace: trace}
+func aResult() *Result {
+	at := func(n int64, trace ...string) Finding {
+		return Finding{State: "printing", Values: []*value.Value{value.Int(n), value.String("x")}, Ghosts: []*value.Value{value.Int(0), value.Int(n)}, Trace: trace}
 	}
-	return &explore.Result{
+	return &Result{
 		States:     12,
-		Deadlocks:  []explore.Finding{at(1, "印刷(枚数=2)", "再試行"), at(2, "印刷(枚数=3)", "再試行")},
-		Violations: []explore.Violation{{Invariant: "small", Finding: at(3, "補充(補充数=1)")}},
+		Deadlocks:  []Finding{at(1, "印刷(枚数=2)", "再試行"), at(2, "印刷(枚数=3)", "再試行")},
+		Violations: []Violation{{Invariant: "small", Finding: at(3, "補充(補充数=1)")}},
 	}
 }
 
@@ -61,8 +60,8 @@ func TestWriteJSONPrintsWhatCsdfbmcJSONSaysOfTheFindings(t *testing.T) {
 }
 
 func TestTheReportSaysTheReductionsAndWhatTheConeLeftOutAsCsdfbmcDoes(t *testing.T) {
-	r := &explore.Result{States: 3, LeftOut: []string{"memo", "note"},
-		Deadlocks: []explore.Finding{{State: "open", Values: []*value.Value{value.Int(1), value.LeftOut, value.LeftOut}, Trace: []string{"FILE(id=t1)"}}}}
+	r := &Result{States: 3, LeftOut: []string{"memo", "note"},
+		Deadlocks: []Finding{{State: "open", Values: []*value.Value{value.Int(1), value.LeftOut, value.LeftOut}, Trace: []string{"FILE(id=t1)"}}}}
 	rep := Report{Bound: 10, Reductions: []string{"cone", "por"}}
 	tests := map[string]struct {
 		write func(*bytes.Buffer)
@@ -95,22 +94,22 @@ deadlock at open [1, {'left_out': True}, {'left_out': True}] after ['FILE(id=t1)
 
 func TestTheReportSaysWhatEachEdgeTookAsCsdfbmcStatsDoes(t *testing.T) {
 	tests := map[string]struct {
-		write func(*bytes.Buffer, *explore.Result)
+		write func(*bytes.Buffer, *Result)
 		want  string
 	}{
-		"text": {write: func(b *bytes.Buffer, r *explore.Result) { WriteText(b, r, Report{}) }, want: `states: 3
+		"text": {write: func(b *bytes.Buffer, r *Result) { WriteText(b, r, Report{}) }, want: `states: 3
 stats per edge, most valuations checked first:
   [0] a --> b : x (line 3): tried 4, pruned 1 (atom 1), guard evaluated 5, guard held 2, valuations checked 6, successors 2; ranged over their types: ?n, v'
   [1] b --> a : y (line 4): tried 1, pruned 0, guard evaluated 1, guard held 1, valuations checked 1, successors 1
 `},
-		"json": {write: func(b *bytes.Buffer, r *explore.Result) { WriteJSON(b, r, Report{Bound: 10}) }, want: `{"states": 3, "truncated": false, "bound": 10, "deadlocks": [], "bound_reached": [], "violations": [], "left_out": [], "reductions": [], ` +
+		"json": {write: func(b *bytes.Buffer, r *Result) { WriteJSON(b, r, Report{Bound: 10}) }, want: `{"states": 3, "truncated": false, "bound": 10, "deadlocks": [], "bound_reached": [], "violations": [], "left_out": [], "reductions": [], ` +
 			`"stats": [{"edge": "a --> b : x (line 3)", "index": 0, "tried": 4, "pruned": 1, "pruned_by": {"atom": 1}, "guard_evaluated": 5, "guard_held": 2, "checked": 6, "successors": 2, "ranged": ["?n", "v'"]}, ` +
 			`{"edge": "b --> a : y (line 4)", "index": 1, "tried": 1, "pruned": 0, "pruned_by": {}, "guard_evaluated": 1, "guard_held": 1, "checked": 1, "successors": 1, "ranged": []}]}` + "\n"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			r := &explore.Result{States: 3, Stats: []explore.EdgeStats{
+			r := &Result{States: 3, Stats: []EdgeStats{
 				{Edge: "a --> b : x (line 3)", Tried: 4, Pruned: 1, PrunedBy: map[string]int{"atom": 1}, GuardEvaluated: 5, GuardHeld: 2, Checked: 6, Successors: 2, Ranged: []string{"?n", "v'"}},
 				{Edge: "b --> a : y (line 4)", Index: 1, Tried: 1, GuardEvaluated: 1, GuardHeld: 1, Checked: 1, Successors: 1},
 			}}

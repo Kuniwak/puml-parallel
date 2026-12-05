@@ -2,6 +2,7 @@ package explore_test
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
@@ -119,7 +120,7 @@ func BenchmarkRunBusy(b *testing.B) {
 	sideOf := kept(side)
 	for _, stats := range []bool{false, true} {
 		b.Run(fmt.Sprintf("stats %v", stats), func(b *testing.B) {
-			var r *explore.Result
+			var r *report.Result
 			for b.Loop() {
 				if r, err = explore.Run(m, checks, sideOf(), explore.Options{MaxStates: 3000, Stats: stats}); err != nil {
 					b.Fatal(err)
@@ -127,7 +128,7 @@ func BenchmarkRunBusy(b *testing.B) {
 			}
 			b.ReportMetric(float64(r.States), "states")
 			if stats {
-				var total explore.EdgeStats
+				var total report.EdgeStats
 				for _, s := range r.Stats {
 					total.Tried += s.Tried
 					total.Pruned += s.Pruned

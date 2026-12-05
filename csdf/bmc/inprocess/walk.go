@@ -2,6 +2,7 @@ package inprocess
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
@@ -10,7 +11,7 @@ import (
 
 // Walk walks diagram, as csdfpromote -format json prints it, with the side
 // atoms and the tables of module answer by, in this process (explore.Run).
-func Walk(diagram []byte, atoms Atoms, module Module, opts explore.Options) (*explore.Result, error) {
+func Walk(diagram []byte, atoms Atoms, module Module, opts explore.Options) (*report.Result, error) {
 	m, err := load(diagram)
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Walk: %w", err)
