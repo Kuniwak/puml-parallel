@@ -104,7 +104,7 @@ type request struct {
 }
 
 // supports are the optional requests the glue answers.
-var supports = []string{"lift", "inputs", "checks", "decide", "apply", "ghosts", "invariants"}
+var supports = []string{"lift", "boundaries", "inputs", "checks", "decide", "apply", "ghosts", "invariants"}
 
 // aboutChecks are the requests about the checks, answered after checks.
 var aboutChecks = []string{"decide", "apply", "ghosts", "invariants"}
@@ -149,6 +149,8 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 			return []byte(`{"lifted":null}`), nil
 		}
 		return json.Marshal(map[string]any{"lifted": form})
+	case "boundaries":
+		return json.Marshal(map[string]any{"tree": boundaries(r.Atom, string(r.Role))})
 	case "checks":
 		return g.checksOf(r.Data)
 	case "guard", "post":

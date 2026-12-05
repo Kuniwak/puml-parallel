@@ -705,10 +705,17 @@ files of the package `defs`, as the definitions above; a directory is
 refused. It answers:
 
 - `hello` with the language `go`, the services `evaluation` and
-  `rendering`, and the optional requests `lift`, `inputs`, `checks`,
-  `decide`, `apply`, `ghosts` and `invariants`;
+  `rendering`, and the optional requests `lift`, `boundaries`, `inputs`,
+  `checks`, `decide`, `apply`, `ghosts` and `invariants`;
 - `render` and `lift` by the markers of csdf/bmc/gomarkers, in its own
   process;
+- `boundaries` of a guard, in its own process: `||`, `&&` and `!` are the
+  tree, `In(x, Tup(c, d))` of literals the `||` of `Eq(x, c)` and
+  `Eq(x, d)`, and a leaf comparing a hole with a literal by `Eq`, `Ne`,
+  `Lt`, `Le`, `Gt` or `Ge` has points: an integer and the one just off it,
+  a truth and the other, a string and each other string the atom compares
+  the hole with; any other leaf has none, and a post or an atom that is no
+  Go expression has no tree;
 - `checks` carrying the checks data: what each update of a ghost and each
   invariant reads, the names of the parameters of the function of DEFS the
   data names, sorted, and the functions of the environment given by a

@@ -72,7 +72,7 @@ func TestHelloSaysTheLanguageAndWhatTheGlueAnswers(t *testing.T) {
 	got := served(t, New(nil, (&spyStart{}).start), `{"op": "hello", "protocol": 3}`)
 
 	// Assert
-	want := `{"language":"go","markers":"1","protocol":3,"provides":["evaluation","rendering"],"reads":["1"],"supports":["lift","inputs","checks","decide","apply","ghosts","invariants"]}`
+	want := `{"language":"go","markers":"1","protocol":3,"provides":["evaluation","rendering"],"reads":["1"],"supports":["lift","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
 	if d := cmp.Diff([]string{want}, got); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}
