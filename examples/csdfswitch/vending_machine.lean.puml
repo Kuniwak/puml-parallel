@@ -1,25 +1,56 @@
 @startuml
 
 
-' A vending machine selling one product for 100 yen, giving no change: a
-' coin is inserted, the product drops when the credit is at least 100, and
-' the credit may be returned by cancel at any time. Each clause is written
-' in English, Japanese, Go and Lean.
+' A vending machine selling cola for 100 yen and tea for 150 yen, taking
+' 50- and 100-yen coins up to 200 yen and giving change. An operator
+' restocks it to full, collects the 100-yen coins and refills the 50-yen
+' coins; it stops selling while it has no 50-yen coin. Each clause is
+' written in English, Japanese, Go and Lean. The Go clauses use the
+' definitions of go/defs/defs.go and the domains of go/module/module.go
+' (docs/GO_GLUE.md), the Lean clauses the definitions of
+' vending_machine_defs.lean, given to csdfglue-lean as its DEFS.
 
 state "idle" as idle
-idle : stock ; Nat
+idle : stock ; Stock
+idle : cash ; Cash
 state "paying" as paying
-paying : stock ; Nat
-paying : credit ; Nat
+paying : stock ; Stock
+paying : cash ; Cash
+paying : credit ; Amount
+state "dropping" as dropping
+dropping : stock ; Stock
+dropping : cash ; Cash
+dropping : dispensing ; Product
+dropping : change ; Amount
+state "returningChange" as returningChange
+returningChange : stock ; Stock
+returningChange : cash ; Cash
+returningChange : change ; Amount
+state "outOfChange" as outOfChange
+outOfChange : stock ; Stock
+outOfChange : cash ; Cash
 
-[*] --> idle : $stock' = 3
-idle --> paying : insert?coin ; $stock > 0 ; $credit' = $coin ∧ $stock' = $stock
-paying --> idle : drop ; $credit ≥ 100 ; $stock' = $stock - 1
-paying --> idle : cancel!credit ; ; $stock' = $stock
-idle --> [*] : $stock = 0
+[*] --> idle : Full $stock' ∧ InitialCash $cash'
+
+idle --> idle : restock ; ¬Full $stock ; Full $stock' ∧ $cash' = $cash
+idle --> idle : collect ; ; Plus $cash' $cash yen100 (-Count $cash yen100) ∧ $stock' = $stock
+idle --> outOfChange : changeOut ; Count $cash yen50 = 0 ; $stock' = $stock ∧ $cash' = $cash
+outOfChange --> idle : refillChange?count ; Count $cash yen50 + $count.num ≤ MAX_COINS ; Plus $cash' $cash yen50 $count.num ∧ $stock' = $stock
+
+idle --> paying : insert?coin ; Count $cash yen50 > 0 ∧ Count $cash (KEY $coin) < MAX_COINS ; $credit' = $coin ∧ Plus $cash' $cash (KEY $coin) 1 ∧ $stock' = $stock
+paying --> paying : insert?coin ; $credit.num + $coin.num ≤ LIMIT ∧ Count $cash (KEY $coin) < MAX_COINS ; $credit' = .ValInt ($credit.num + $coin.num) ∧ Plus $cash' $cash (KEY $coin) 1 ∧ $stock' = $stock
+paying --> idle : cancel!credit ; CanPay $cash $credit.num ; Pay $cash' $cash $credit.num ∧ $stock' = $stock
+paying --> dropping : choose?product ; Count $stock $product > 0 ∧ $credit.num ≥ PRICE $product ∧ CanPay $cash ($credit.num - PRICE $product) ; $dispensing' = $product ∧ $change' = .ValInt ($credit.num - PRICE $product) ∧ Plus $stock' $stock $product (-1) ∧ $cash' = $cash
+
+dropping --> returningChange : drop!dispensing ; ; $change' = $change ∧ $stock' = $stock ∧ $cash' = $cash
+returningChange --> idle : returnChange!change ; ; Pay $cash' $cash $change.num ∧ $stock' = $stock
 
 note as channels
-  channel insert : Nat
-  channel cancel : Nat
+  channel refillChange : Count
+  channel insert : Coin
+  channel cancel : Amount
+  channel choose : Product
+  channel drop : Product
+  channel returnChange : Amount
 end note
 @enduml
