@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' Literals of every kind, compared with state variables on a tau cycle, so
 ' the obligation spells each as the value it is.
 state "a" as a

@@ -1,5 +1,5 @@
 @startuml ATTEMPTS
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' examples/promote/ATTEMPTS.puml with every atom written in Python, read
 ' through the reference glue. Resubmission: a stuck attempt is replaced by one
 ' of higher priority. The constrain says what a replacement is; the assume note

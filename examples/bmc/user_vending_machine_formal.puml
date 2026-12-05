@@ -1,5 +1,5 @@
 @startuml auto-generated-by: csdfparallel -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/bmc/user_formal.puml examples/bmc/vending_machine_formal.puml
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 state "(userChoosing, vmWaitingChoosing)" as userChoosing_vmWaitingChoosing
 userChoosing_vmWaitingChoosing : product ; Product
 userChoosing_vmWaitingChoosing : availableProducts ; ProductSet

@@ -31,7 +31,7 @@ func TestNewMainFuncCompose(t *testing.T) {
 			name: "two diagrams synchronised on a channel",
 			args: []string{"-evaluator-go", "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"},
 			want: `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "(s0, s0)" as s0_s0
 state "(s1, s0)" as s1_s0
 state "(s2, s1)" as s2_s1
@@ -48,12 +48,12 @@ s2_s1 --> s2_s2 : out
 			name: "what csdfhide printed",
 			args: []string{"-evaluator-go", "testdata/hidden.puml", "testdata/other.puml"},
 			want: `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "(a, b)" as a_b
 a_b : x ; x
 [*] --> a_b : $x' == 0
 a_b --> a_b : go ; ; csdfbuiltin.Eq($x', $x)
-a_b --> a_b : tau ; csdfbuiltin.Exists("y", $y, $y < 2) ; csdfbuiltin.Exists("y", $y, $y < 2 && $x' == $y)
+a_b --> a_b : tau ; csdfbuiltin.Exists("y", ?y, ?y < 2) ; csdfbuiltin.Exists("y", ?y, ?y < 2 && $x' == ?y)
 @enduml
 `,
 		},
@@ -61,7 +61,7 @@ a_b --> a_b : tau ; csdfbuiltin.Exists("y", $y, $y < 2) ; csdfbuiltin.Exists("y"
 			name: "an input function, its marker written in the guard",
 			args: []string{"-evaluator-go", "testdata/inputs.puml", "testdata/other.puml"},
 			want: `@startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 ' CSDF-POST-MODE predicate
 state "(a, b)" as a_b
 a_b : n ; N
@@ -168,12 +168,12 @@ func TestNewMainFuncGivenAGlueWritesMarkersOfIt(t *testing.T) {
 	}{
 		"∃ and a builtin": {
 			args:     []string{"-evaluator-go", "testdata/hidden_go.puml", "testdata/other.puml"},
-			want:     []string{"' CSDF-LANGUAGE go 1\n", `csdfbuiltin.Exists("Small", `, `csdfbuiltin.Eq($x', csdfbuiltin.Int(0))`},
+			want:     []string{"' CSDF-LANGUAGE go 2\n", `csdfbuiltin.Exists("Small", `, `csdfbuiltin.Eq($x', csdfbuiltin.Int(0))`},
 			wantNone: []string{"@exists", "@eq"},
 		},
 		"an input function": {
 			args:     []string{"-evaluator-go", "testdata/inputs.puml", "testdata/other.puml"},
-			want:     []string{"' CSDF-LANGUAGE go 1\n", "' CSDF-POST-MODE predicate\n", `csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))`},
+			want:     []string{"' CSDF-LANGUAGE go 2\n", "' CSDF-POST-MODE predicate\n", `csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))`},
 			wantNone: []string{"@inputs", "@eq"},
 		},
 	}
@@ -221,7 +221,7 @@ func TestNewMainFuncGivenAGlueOfTheProtocolWritesMarkersOfIt(t *testing.T) {
 				t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
 			}
 			out := spy.Stdout.String()
-			for _, w := range []string{"' CSDF-LANGUAGE python 1\n", `csdfbuiltin.exists("Small", `, `csdfbuiltin.eq($x', 0)`, `csdfbuiltin.eq($x', $x)`} {
+			for _, w := range []string{"' CSDF-LANGUAGE python 2\n", `csdfbuiltin.exists("Small", `, `csdfbuiltin.eq($x', 0)`, `csdfbuiltin.eq($x', $x)`} {
 				if !strings.Contains(out, w) {
 					t.Errorf("want %q in\n%s", w, out)
 				}
@@ -274,7 +274,7 @@ func TestNewMainFuncRefusesAnOperandOfAnotherLanguage(t *testing.T) {
 		args []string
 		said string
 	}{
-		"given another glue": {[]string{"-evaluator-go", "testdata/python.puml", "testdata/other.puml"}, "records the language python 1, but the go glue reads go, marker version 1"},
+		"given another glue": {[]string{"-evaluator-go", "testdata/python.puml", "testdata/other.puml"}, "records the language python 2, but the go glue reads go, marker version 2"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

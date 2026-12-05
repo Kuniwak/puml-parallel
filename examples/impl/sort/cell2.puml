@@ -1,5 +1,5 @@
 @startuml Cell2
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 ' A cell of a sorting pipeline: it keeps the largest number it is given and
 ' passes every other one on, so that the k-th cell keeps the k-th largest.
 ' Once flushed, it says the number it keeps, flushes the next cell, and

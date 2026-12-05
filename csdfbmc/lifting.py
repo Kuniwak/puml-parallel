@@ -54,6 +54,7 @@ class _Marker:
     def __init__(self, client: Client, taken: set[str]):
         self.client = client
         self.taken = taken
+        self.binders: set[str] = set()
 
     def clause(self, conjuncts: list, role: str) -> list:
         return [c if c["kind"] == "atom" else self.marker(c, role) for c in conjuncts]
@@ -63,8 +64,12 @@ class _Marker:
         form = self.form(conjunct, args, [])
         primed = [_is_primed(a) for a in args]
         a = self.client.render(_with_primed(form, primed), role, primed)
-        return {"kind": "atom", "pieces": a["text"], "holes": a["holes"], "args": args, "text": a["text"], "primed": primed,
+        # Each binder is written as its bound hole ?name.
+        args = [{"kind": "free", "name": _BOUND + t["name"]} if t.get("kind") == "free" and t["name"] in self.binders else t
+                for t in args]
+        atom = {"kind": "atom", "pieces": a["text"], "holes": a["holes"], "args": args, "text": a["text"], "primed": primed,
                 "function": atom_function(a["text"], a["holes"])}
+        return _uncut([atom], "")[0]
 
     def form(self, c: dict, args: list, names: list) -> dict:
         """The FORM of the conjunct c, its terms the arguments args gathers,
@@ -73,6 +78,7 @@ class _Marker:
             return {"atom": {"text": c["text"], "holes": [_index(named(c["args"][h], names), args) for h in c["holes"]], "primed": []}}
         if c["kind"] == "exists":
             name = self.fresh()
+            self.binders.add(name)
             body = [self.form(b, args, [name] + names) for b in c["body"]]
             return {"exists": {"type": c["type"], "bound": _index({"kind": "free", "name": name}, args),
                                "body": body[0] if len(body) == 1 else {"and": body}}}
@@ -189,8 +195,8 @@ class _Lifter:
             return [dict(c, body=self.clause(c["body"], role))]
         if not (isinstance(c, dict) and c.get("kind") == "atom"):
             return [c]
+        c, form = self.lift(c, role)
         wire = {"text": c["text"], "holes": c["holes"], "primed": c["primed"]}
-        form = self.client.lift(wire, role)
         if form is None:
             return [c]
         shown = shown_atom(wire)
@@ -201,12 +207,37 @@ class _Lifter:
             raise ValueError(f"the atom {shown} holds a marker, but the diagram records no language; record "
                              f"' CSDF-LANGUAGE {self.client.language} {self.client.markers}")
         back = self.client.render(form, role, c["primed"])
-        again = self.client.lift(dict(back, primed=c["primed"]), role)
+        again = self.client.lift(dict(back, primed=c["primed"], **({"bound": c["bound"]} if "bound" in c else {})), role)
         if again != form:
             raise ValueError(f"the {self.client.language} glue lifts the atom {shown} as {json.dumps(form, ensure_ascii=False, default=repr)}, "
                              f"but lifts its own rendering of that, {shown_atom(back)}, as "
                              f"{json.dumps(again, ensure_ascii=False, default=repr)}: the glue is wrong")
-        return _Conjuncts(c, shown).of(form)
+        return _uncut(_Conjuncts(c, shown).of(form), shown)
+
+    def lift(self, c: dict, role: str) -> tuple[dict, dict | None]:
+        """The atom c as lifted, its candidate bound holes cut, and the form
+        the glue lifts of it (docs/NO_BUILTIN_SYNTAX.md, Holes): those of
+        the names an exists binds, cut again alone, so that every other
+        ?name reaches the glue as the text it is."""
+        def wire(a):
+            w = {"text": a["text"], "holes": a["holes"], "primed": a["primed"]}
+            return dict(w, bound=a["bound"]) if "bound" in a else w
+        cut = _cut(c, _every_name)
+        if len(cut["args"]) == len(c["args"]):
+            return c, self.client.lift(wire(c), role)
+        form = self.client.lift(wire(cut), role)
+        if form is None:
+            return c, None
+        names = _bound_names(form, cut["args"])
+        cut = _cut(c, names.__contains__)
+        form = self.client.lift(wire(cut), role)
+        if form is None:
+            return cut, None
+        again = _bound_names(form, cut["args"])
+        if again != names:
+            raise ValueError(f"the {self.client.language} glue binds {sorted(names)} in the atom {shown_atom(wire(c))}, "
+                             f"but {sorted(again)} once only those are cut: the glue is wrong")
+        return cut, form
 
 
 # The sigil of a bound hole ?name; a candidate is the free variable of its
@@ -275,6 +306,23 @@ def _candidate(t) -> tuple[str, bool] | None:
     return None
 
 
+def _bound_names(form, args: list) -> set:
+    """The names of the candidate bound holes among args an exists of form
+    binds."""
+    found = set()
+    if isinstance(form, dict):
+        if set(form) == {"exists"} and isinstance(form["exists"].get("bound"), int) and form["exists"]["bound"] < len(args):
+            got = _candidate(args[form["exists"]["bound"]])
+            if got is not None and not got[1]:
+                found.add(got[0])
+        for v in form.values():
+            found |= _bound_names(v, args)
+    elif isinstance(form, list):
+        for v in form:
+            found |= _bound_names(v, args)
+    return found
+
+
 def _uncut(conjuncts: list, shown: str, binding: list | None = None) -> list:
     """conjuncts, under exists binding the names binding, with every
     candidate bound hole of no name binding holds written back as its text
@@ -340,6 +388,8 @@ class _Conjuncts:
     def __init__(self, doc: dict, shown: str):
         self.doc = doc
         self.shown = shown
+        # The names the exists around the FORM read bind, outermost first.
+        self.binding: list[str] = []
 
     def of(self, form: dict) -> list:
         (name, args), = form.items()
@@ -359,9 +409,14 @@ class _Conjuncts:
             return [{"kind": "builtin", "op": "inputs", "function": args["function"], "inputs": len(args["in"]), "args": ins}]
         if name == "exists":
             bound = self.arg(args["bound"])
-            if bound.get("kind") != "free" or bound.get("primed", False):
-                raise ValueError(f"the atom {self.shown} binds {json.dumps(bound, ensure_ascii=False)}, which is no name")
-            return [{"kind": "exists", "type": args["type"], "body": bind(self.of(args["body"]), bound["name"])}]
+            got = _candidate(bound)
+            if got is None or got[1]:
+                raise ValueError(f"the atom {self.shown} binds {json.dumps(bound, ensure_ascii=False)}, which is no bound hole ?name")
+            self.binding.append(got[0])
+            body = self.of(args["body"])
+            self.binding.pop()
+            body = _uncut(body, self.shown, self.binding + [got[0]])
+            return [{"kind": "exists", "type": args["type"], "body": bind(body, bound["name"])}]
         if name == "let":
             return self.let(args)
         raise ValueError(f"the atom {self.shown} spells the construct {name}, but csdfirbmc does not read the construct {name} yet")

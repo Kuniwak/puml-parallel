@@ -2,6 +2,7 @@ package rendering_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
@@ -126,5 +127,38 @@ func TestWriteClauseWritesAnAtomOfHintedHolesAsALetOfItsHints(t *testing.T) {
 				t.Errorf("want %s, got %s", tt.want, text)
 			}
 		})
+	}
+}
+
+// forgetfulGlue is the Go glue, but lifts every atom after its first as
+// an atom of its language, binding nothing: a glue that binds otherwise
+// once only the bound holes are cut.
+type forgetfulGlue struct {
+	gomarkers.Glue
+	lifts *int
+}
+
+func (g forgetfulGlue) Lift(w clause.AtomWire, role core.Role, version string) (rendering.Form, bool, error) {
+	*g.lifts++
+	if *g.lifts > 1 {
+		return rendering.Form{"atom": map[string]any{"text": []any{"x"}, "holes": []any{}, "primed": []any{}}}, true, nil
+	}
+	return g.Glue.Lift(w, role, version)
+}
+
+func TestLiftWithRefusesAGlueBindingOtherwiseOnceOnlyTheBoundHolesAreCut(t *testing.T) {
+	// Setup
+	f, err := step2test.Clause(`csdfbuiltin.Exists("Nat", ?j, csdfbuiltin.Eq($n', ?j))`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := forgetfulGlue{lifts: new(int)}
+
+	// Execute
+	_, err = rendering.LiftWith(g)(f, core.RolePost, &core.Language{Name: "go", Version: gomarkers.Markers})
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "the glue is wrong") {
+		t.Errorf("got %v, want the glue called wrong", err)
 	}
 }

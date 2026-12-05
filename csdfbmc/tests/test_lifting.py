@@ -9,7 +9,7 @@ from csdfbmc.python_glue import evaluator
 from csdfbmc.tests import fixture
 from csdfbmc.tests.fixture import atom, bound, diagram, edge, eq, exists, lit
 
-PYTHON = {"name": "python", "version": "1"}
+PYTHON = {"name": "python", "version": "2"}
 
 
 def python_client() -> Client:
@@ -54,11 +54,12 @@ def with_stop_guard(d, *guard):
 class LiftedTest(unittest.TestCase):
     def test_a_marker_binding_a_name_reads_it_as_a_bound_variable(self):
         tests = {
-            "one binder": ('csdfbuiltin.exists("N", $k, csdfbuiltin.eq($n\', $k))', [exists("N", eq("n'", bound(0)))]),
-            "a binder in a binder": ('csdfbuiltin.exists("N", $k, csdfbuiltin.exists("N", $j, csdfbuiltin.eq($k, $j)))',
+            "one binder": ('csdfbuiltin.exists("N", ?k, csdfbuiltin.eq($n\', ?k))', [exists("N", eq("n'", bound(0)))]),
+            "a binder in a binder": ('csdfbuiltin.exists("N", ?k, csdfbuiltin.exists("N", ?j, csdfbuiltin.eq(?k, ?j)))',
                                      [exists("N", exists("N", eq(bound(1), bound(0))))]),
-            "a bound name in a hole's term": ('csdfbuiltin.exists("K", $k, csdfbuiltin.eq($n\', ${}))',
-                                              [exists("K", eq("n'", fixture.idx("m", bound(0))))]),
+            "a bound name in an index": ('csdfbuiltin.exists("K", ?k, csdfbuiltin.eq($n\', csdfbuiltin.index($m, ?k)))',
+                                         [exists("K", eq("n'", fixture.idx("m", bound(0))))]),
+            "a question mark bound by no exists stays text": ("$n' == len(\"CLOSE?会員ID\")", [atom("$n' == len(\"CLOSE?会員ID\")")]),
         }
         for name, (text, want) in tests.items():
             with self.subTest(name):
@@ -116,16 +117,16 @@ class LiftedTest(unittest.TestCase):
     def test_a_let_under_or_over_an_exists_captures_no_variable(self):
         tests = {
             "a let inside an exists whose term reads its variable": (
-                'csdfbuiltin.exists("N", $k, csdfbuiltin.let($x > 0, $x, csdfbuiltin.index($m, $k)))',
+                'csdfbuiltin.exists("N", ?k, csdfbuiltin.let($x > 0, $x, csdfbuiltin.index($m, ?k)))',
                 [exists("N", atom("${} > 0", fixture.idx("m", bound(0))))]),
             "a let whose body holds an exists": (
-                'csdfbuiltin.let(csdfbuiltin.exists("N", $j, $x > $j), $x, csdfbuiltin.index($m, $k))',
+                'csdfbuiltin.let(csdfbuiltin.exists("N", ?j, $x > ?j), $x, csdfbuiltin.index($m, $k))',
                 [exists("N", atom("${} > ${}", fixture.idx("m", "k"), bound(0)))]),
             "a let whose term reads a variable an exists of its body binds, which stays free": (
-                'csdfbuiltin.let(csdfbuiltin.exists("N", $k, $x > $k), $x, csdfbuiltin.index($m, $k))',
+                'csdfbuiltin.let(csdfbuiltin.exists("N", ?k, $x > ?k), $x, csdfbuiltin.index($m, $k))',
                 [exists("N", atom("${} > ${}", fixture.idx("m", "k"), bound(0)))]),
             "a let inside two exists whose term reads the outer one's variable": (
-                'csdfbuiltin.exists("N", $i, csdfbuiltin.exists("N", $j, csdfbuiltin.let($x > $j, $x, csdfbuiltin.index($m, $i))))',
+                'csdfbuiltin.exists("N", ?i, csdfbuiltin.exists("N", ?j, csdfbuiltin.let($x > ?j, $x, csdfbuiltin.index($m, ?i))))',
                 [exists("N", exists("N", atom("${} > ${}", fixture.idx("m", bound(1)), bound(0))))]),
         }
         for name, (text, want) in tests.items():
@@ -246,12 +247,30 @@ class RoundTripTest(unittest.TestCase):
             lifted(doc, Client(wrong, NO_CLOSE))
 
 
+    def test_a_glue_binding_otherwise_once_only_the_bound_holes_are_cut_is_refused(self):
+        # Setup: a glue lifting every atom after its first as an atom of its
+        # language, binding nothing.
+        inner, lifts = evaluator([]), []
+
+        def forgetful(request):
+            if request.get("op") == "lift":
+                lifts.append(request)
+                if len(lifts) > 1:
+                    return {"lifted": {"atom": {"text": ["x"], "holes": [], "primed": []}}}
+            return inner(request)
+        doc = dict(MARKERS, init_post=[atom('csdfbuiltin.exists("N", ?k, csdfbuiltin.eq($n\', ?k))')])
+
+        # Execute, Assert
+        with self.assertRaisesRegex(ValueError, "the glue is wrong"):
+            lifted(doc, Client(forgetful, NO_CLOSE))
+
+
 class LiftingTest(unittest.TestCase):
     def test_a_diagram_spelling_its_builtins_as_markers_walks_as_with_the_builtins(self):
         tests = {
             "eq": (BUILTINS, MARKERS),
             "exists": (with_init(BUILTINS, exists("N", eq("n'", bound(0)))),
-                       with_init(MARKERS, atom('csdfbuiltin.exists("N", $k, csdfbuiltin.eq($n\', $k))'))),
+                       with_init(MARKERS, atom('csdfbuiltin.exists("N", ?k, csdfbuiltin.eq($n\', ?k))'))),
             "a conjunction of a marker and an atom": (
                 with_stop_guard(BUILTINS, eq("n", lit(0)), atom("$n >= 0")),
                 with_stop_guard(MARKERS, atom("csdfbuiltin.eq($n, 0) and $n >= 0"))),
@@ -270,11 +289,11 @@ class LiftingTest(unittest.TestCase):
         tests = {
             "a marker without a language recorded": (
                 {k: v for k, v in MARKERS.items() if k != "language"},
-                "the atom 'csdfbuiltin.eq($0, 2)' holds a marker, but the diagram records no language; record ' CSDF-LANGUAGE python 1"),
-            "another language": (dict(MARKERS, language={"name": "go", "version": "1"}),
-                                 "the diagram records the language go 1, but the glue reads python, marker version 1"),
-            "another marker version": (dict(MARKERS, language={"name": "python", "version": "2"}),
-                                       "the diagram records the language python 2, but the glue reads python, marker version 1"),
+                "the atom 'csdfbuiltin.eq($0, 2)' holds a marker, but the diagram records no language; record ' CSDF-LANGUAGE python 2"),
+            "another language": (dict(MARKERS, language={"name": "go", "version": "2"}),
+                                 "the diagram records the language go 2, but the glue reads python, marker version 2"),
+            "another marker version": (dict(MARKERS, language={"name": "python", "version": "1"}),
+                                       "the diagram records the language python 1, but the glue reads python, marker version 2"),
             "a construct csdfirbmc does not evaluate yet": (
                 with_init(MARKERS, atom("csdfbuiltin.remove($n, $n)")), "csdfirbmc does not read the construct remove yet"),
             "a term of the glue's language": (

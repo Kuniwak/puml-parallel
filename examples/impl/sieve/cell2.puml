@@ -1,5 +1,5 @@
 @startuml Cell2
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 ' A cell of Hoare's sieve of Eratosthenes: the first number it is given is
 ' a prime, which it says; it passes on every later number that is no
 ' multiple of it, and drops the others. Once told the numbers have ended,

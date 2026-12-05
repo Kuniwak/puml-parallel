@@ -33,8 +33,8 @@ class ProverGlueTest(unittest.TestCase):
         answer = self.handle({"op": "hello", "protocol": 3})
 
         # Assert
-        self.assertEqual({"language": "isabelle", "protocol": 3, "provides": ["proof", "rendering"], "markers": "1",
-                          "reads": ["1"], "supports": ["lift"]}, answer)
+        self.assertEqual({"language": "isabelle", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2",
+                          "reads": ["1", "2"], "supports": ["lift"]}, answer)
 
     def test_define_gives_the_text_with_the_params(self):
         tests = {

@@ -1,5 +1,5 @@
 @startuml REVIEW
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' examples/promote/local/REVIEW.puml with every clause written in Python.
 ' CSDF-IGNORE-BEGIN
 !ifndef PROMOTED

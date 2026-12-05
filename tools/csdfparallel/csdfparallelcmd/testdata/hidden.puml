@@ -1,7 +1,7 @@
 @startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "a" as a
 a : x ; x
 [*] --> a : $x' == 0
-a --> a : tau ; csdfbuiltin.Exists("y", $y, $y < 2) ; csdfbuiltin.Exists("y", $y, $y < 2 && $x' == $y)
+a --> a : tau ; csdfbuiltin.Exists("y", ?y, ?y < 2) ; csdfbuiltin.Exists("y", ?y, ?y < 2 && $x' == ?y)
 @enduml

@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' examples/bmc/vending_stock_ja.puml with every clause written in Python.
 ' vending_stock_ja_formal_defs.py names the checks; the constants, the
 ' helpers and the types come from vending_stock_formal_defs.py. Give

@@ -85,7 +85,7 @@ func TestEveryCompositionGivenAGlueWritesItsConstructsLiftedInItsJSON(t *testing
 				if err != nil {
 					t.Fatal(err)
 				}
-				if doc.Language == nil || *doc.Language != (core.Language{Name: "python", Version: "1"}) {
+				if doc.Language == nil || *doc.Language != (core.Language{Name: "python", Version: "2"}) {
 					t.Errorf("the language recorded is %v", doc.Language)
 				}
 				if !holdsConstructs(t, got) {

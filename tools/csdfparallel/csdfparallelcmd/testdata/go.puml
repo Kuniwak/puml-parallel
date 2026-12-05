@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "c" as c
 [*] --> c
 c --> c : stay

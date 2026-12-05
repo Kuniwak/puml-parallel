@@ -44,7 +44,7 @@ func TestGoRefusesADiagramOfAnotherLanguageBeforeItBuilds(t *testing.T) {
 	ex := "../../../examples/bmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
 		"go", "../../../examples/bmc/printer_formal.json", ex+"defs", ex+"module")
-	if status != 2 || !strings.Contains(spy.Stderr.String(), "records the language python 1") {
+	if status != 2 || !strings.Contains(spy.Stderr.String(), "records the language python 2") {
 		t.Errorf("status = %d, stderr %q; want 2 and the language", status, spy.Stderr.String())
 	}
 }

@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "s0" as s0
 s0 : m ; Map
 state "s1" as s1

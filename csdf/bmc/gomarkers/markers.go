@@ -1,4 +1,4 @@
-// Package gomarkers is the markers of the Go glue, version 1
+// Package gomarkers is the markers of the Go glue, version 2
 // (docs/NO_BUILTIN_SYNTAX.md): each construct is spelled as a call of the
 // marker package, csdfbuiltin.Name(...), its arguments in the order of the
 // construct. Render and Lift are a static table, a function of the
@@ -12,7 +12,7 @@
 //	| update | csdfbuiltin.Update(T after, T before, T key, T value) |
 //	| frame | csdfbuiltin.Frame(T after, T before, T key, ...) |
 //	| empty | csdfbuiltin.Empty(T) |
-//	| exists | csdfbuiltin.Exists("TYPE", _bound, FORM) |
+//	| exists | csdfbuiltin.Exists("TYPE", ?bound, FORM) |
 //	| apply | csdfbuiltin.Apply("FUNCTION", csdfbuiltin.Names(_in, ...), csdfbuiltin.Names(_out, ...), csdfbuiltin.Names(_unchanged, ...), csdfbuiltin.Pairs(csdfbuiltin.Names(_to, _from), ...)) |
 //	| inputs | csdfbuiltin.Inputs("FUNCTION", csdfbuiltin.Names(_in, ...), csdfbuiltin.Names(_field, ...)) |
 //	| promote_inputs, promote, create | csdfbuiltin.PromoteInputs(FORM, T map, T key), .Promote, .Create |
@@ -22,6 +22,10 @@
 //	| index (a TERM) | csdfbuiltin.Index(T map, T key) |
 //	| field (a TERM) | csdfbuiltin.Field(T, "NAME") |
 //	| let | csdfbuiltin.Let(FORM, _hole, T, ...) |
+//
+// The bound name of an exists is a bound hole ?name, which the tools cut
+// and the glue reads as any hole; version 1, which only csdflint -rewrite
+// lifts, spells it as a hole $name, and spells the rest alike.
 //
 // A conjunction of markers and other atoms is joined by &&. A TERM T is a
 // hole, an index or a field, a literal (csdfbuiltin.Int(n), .Float(f), .Str("s"), .Bool(b), and
@@ -51,11 +55,11 @@ import (
 // spellings Render writes, and Reads those Lift reads.
 const (
 	Language = "go"
-	Markers  = "1"
+	Markers  = "2"
 )
 
 // Reads are the versions of the spellings Lift reads.
-var Reads = []string{"1"}
+var Reads = []string{"1", "2"}
 
 // Package is the name of the marker package, the one name a marker calls
 // through.

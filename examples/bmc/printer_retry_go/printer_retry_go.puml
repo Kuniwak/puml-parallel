@@ -1,5 +1,5 @@
 @startuml PRINTER_RETRY_GO
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 ' examples/bmc/printer_retry_formal.puml with every atom written in Go and
 ' read through the Go glue (docs/GO_GLUE.md). defs/ names the constants and
 ' the function the labels use; module/ holds the domains, ghosts and

@@ -1,5 +1,5 @@
 @startuml BOUND
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' A conjunct written before the equality that binds the field it reads:
 ' the equality binds x to n, 0, which $x > 0 rejects, so the walk never
 ' reaches b, where it would deadlock.

@@ -1,5 +1,5 @@
 @startuml PRINTER_RETRY
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' A printer in miniature, one job at a time, with every atom written in
 ' Python and read through the reference glue. 用紙 is the sheets in the tray; a
 ' jammed sheet waits outside the tray until the jam is cleared and the sheet

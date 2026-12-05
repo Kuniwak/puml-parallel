@@ -39,7 +39,7 @@ func TestWithLiftReadsTheGoGluesMarkersInProcess(t *testing.T) {
 	}
 
 	// Execute
-	got, err := lifted(t, marker, &core.Language{Name: "go", Version: "1"})
+	got, err := lifted(t, marker, &core.Language{Name: "go", Version: "2"})
 
 	// Assert
 	if err != nil {
@@ -77,10 +77,10 @@ func TestWithLiftRefusesAnotherLanguageWithoutItsGlue(t *testing.T) {
 	}
 
 	// Execute
-	_, err = lifted(t, f, &core.Language{Name: "python", Version: "1"})
+	_, err = lifted(t, f, &core.Language{Name: "python", Version: "2"})
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "python 1") || !strings.Contains(err.Error(), "-evaluator-module") {
+	if err == nil || !strings.Contains(err.Error(), "python 2") || !strings.Contains(err.Error(), "-evaluator-module") {
 		t.Errorf("want an error naming python 1 and the options, got %v", err)
 	}
 }
@@ -93,9 +93,9 @@ func TestWithLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *testing.
 		recorded *core.Language
 		wantErr  bool
 	}{
-		"a diagram of the Go glue":     {recorded: &core.Language{Name: "go", Version: "1"}},
+		"a diagram of the Go glue":     {recorded: &core.Language{Name: "go", Version: "2"}},
 		"a diagram of no language":     {recorded: nil},
-		"a diagram of the Python glue": {recorded: &core.Language{Name: "python", Version: "1"}, wantErr: true},
+		"a diagram of the Python glue": {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

@@ -1,4 +1,4 @@
-"""The markers of the proof glues, version 1 (docs/NO_BUILTIN_SYNTAX.md,
+"""The markers of the proof glues, version 2 (docs/NO_BUILTIN_SYNTAX.md,
 Proof glues): each construct is spelled as an application of the
 skeleton's constant the construct table names for the prover
 (csdfbmc/constructs/constructs.json, "spellings"), csdf_eq, csdf_at, ...,
@@ -13,6 +13,10 @@ its arguments in the order of the construct, separated by spaces:
 | bindings | [($x, TERM), ($x', TERM)] | [($x, TERM), ($x', TERM)] |
 | FORM | (MARKER), (ATOM), (A \\<and> B) | (MARKER), (ATOM), (A ∧ B) |
 | the rest | a list, [''Busy'', ''Done''] | a list, ["Busy", "Done"] |
+
+The bound name of an exists is a bound hole ?name, which the tools cut
+and the glue reads as any hole; version 1, which only csdflint -rewrite
+lifts, spells it as a hole $name, and spells the rest alike.
 
 For example in Isabelle
 
@@ -57,8 +61,8 @@ from csdfbmc.protocol import atom_of
 from csdfbmc.values import FrozenMap
 
 # The version of the spellings render writes, and those lift reads.
-MARKERS = "1"
-READS = ("1",)
+MARKERS = "2"
+READS = ("1", "2")
 
 PROVERS = ("isabelle", "lean")
 

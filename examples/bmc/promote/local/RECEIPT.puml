@@ -1,5 +1,5 @@
 @startuml RECEIPT
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' examples/promote/local/RECEIPT.puml with every clause written in Python.
 ' CSDF-IGNORE-BEGIN
 !ifndef PROMOTED

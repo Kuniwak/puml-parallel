@@ -1,8 +1,8 @@
 package csdf
 
 // LintDisable is a CSDF-LINT-DISABLE line at Line: it disables Rule on the
-// edge at EdgeLine, the line right after the run of CSDF-LINT-DISABLE lines
-// it is in, for Reason; EdgeLine is 0 when that line is no edge (docs/NO_BUILTIN_SYNTAX.md, Lint suppression).
+// edge at EdgeLine, the next line, for Reason; EdgeLine is 0 when the next
+// line is no edge (docs/NO_BUILTIN_SYNTAX.md, Lint suppression).
 type LintDisable struct {
 	Line     int
 	Rule     string
@@ -11,8 +11,7 @@ type LintDisable struct {
 }
 
 // LintDisables is the CSDF-LINT-DISABLE lines of the body of tree, in
-// source order, each bound to the edge written right after its run of
-// consecutive CSDF-LINT-DISABLE lines, if any.
+// source order, each bound to the edge written on the next line, if any.
 func LintDisables(tree *SyntaxTree) []LintDisable {
 	var out []LintDisable
 	for i, e := range tree.Body {
@@ -21,16 +20,8 @@ func LintDisables(tree *SyntaxTree) []LintDisable {
 			continue
 		}
 		d := LintDisable{Line: l.Line, Rule: l.Rule, Reason: l.Reason}
-		j, line := i+1, l.Line
-		for j < len(tree.Body) {
-			next, ok := tree.Body[j].(*LintDisableSyntax)
-			if !ok || next.Line != line+1 {
-				break
-			}
-			j, line = j+1, next.Line
-		}
-		if j < len(tree.Body) {
-			if edge, ok := tree.Body[j].(*EdgeSyntax); ok && edge.Line == line+1 {
+		if i+1 < len(tree.Body) {
+			if edge, ok := tree.Body[i+1].(*EdgeSyntax); ok && edge.Line == l.Line+1 {
 				d.EdgeLine = edge.Line
 			}
 		}

@@ -125,7 +125,7 @@ func TestSlice(t *testing.T) {
 func TestSliceKeepsTheLanguage(t *testing.T) {
 	// Setup
 	d := chain()
-	d.Language = &Language{Name: "go", Version: "1"}
+	d.Language = &Language{Name: "go", Version: "2"}
 
 	// Execute
 	got, err := Slice(d, []string{"b"}, 0)

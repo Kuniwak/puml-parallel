@@ -1,5 +1,5 @@
 @startuml MEMBER
-' CSDF-LANGUAGE go 1
+' CSDF-LANGUAGE go 2
 state "none" as memNone
 state "active" as memActive
 memActive : checkouts ; Nat

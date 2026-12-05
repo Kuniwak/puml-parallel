@@ -1,5 +1,5 @@
 @startuml MEMBER
-' CSDF-LANGUAGE python 1
+' CSDF-LANGUAGE python 2
 ' examples/promote/local/MEMBER.puml with every clause written in Python.
 ' The start state means that no such member exists: leaving it opens a
 ' membership and entering it closes one. The state IDs carry a "mem" prefix

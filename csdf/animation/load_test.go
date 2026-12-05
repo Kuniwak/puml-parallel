@@ -23,7 +23,7 @@ func TestReadDiagram(t *testing.T) {
 		wantErr      string
 	}{
 		"a diagram of the Go glue's markers": {
-			source:     "@startuml\n' CSDF-LANGUAGE go 1\nstate \"S\" as s0\ns0 : m ; m\n[*] --> s0 : csdfbuiltin.Empty($m')\n@enduml\n",
+			source:     "@startuml\n' CSDF-LANGUAGE go 2\nstate \"S\" as s0\ns0 : m ; m\n[*] --> s0 : csdfbuiltin.Empty($m')\n@enduml\n",
 			wantStates: []string{"s0"},
 		},
 		"a promotion is read as its expansion, families included": {
