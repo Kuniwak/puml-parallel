@@ -1,0 +1,23 @@
+{
+  "doc": "How the tools cut a bound hole ?name out of an atom's text and write a candidate no exists binds back (docs/NO_BUILTIN_SYNTAX.md, Holes). Read by csdf/clause/boundhole_test.go and csdfbmc/tests/test_bound_holes.py, so that the Go and Python readings agree. In cut, pieces and holes are the text and holes the atom is cut into, names the name of each candidate, a primed one ending in '. In uncut, an atom of the text cut (or, given builtin, an equality of n and the one candidate of the text) under an exists for each name of within, outer first, is written back as want, or refused saying error.",
+  "cut": [
+    {"case": "a name (representative value)", "text": "P(?j)", "pieces": ["P(", ")"], "holes": [0], "names": ["j"]},
+    {"case": "a name running on in letters, as $xは does", "text": "?jは", "pieces": ["", ""], "holes": [0], "names": ["jは"]},
+    {"case": "a name written twice is one candidate", "text": "?j == ?j", "pieces": ["", " == ", ""], "holes": [0, 0], "names": ["j"]},
+    {"case": "a primed name is a candidate of its own", "text": "?j == ?j'", "pieces": ["", " == ", ""], "holes": [0, 1], "names": ["j", "j'"]},
+    {"case": "? before an ASCII digit or a space is text (lower boundary value)", "text": "?1 ? x", "pieces": ["?1 ? x"], "holes": [], "names": []},
+    {"case": "? before a decimal digit of another script is text", "text": "?١x", "pieces": ["?١x"], "holes": [], "names": []},
+    {"case": "? before a number that is no decimal digit starts a name", "text": "?²x", "pieces": ["", ""], "holes": [0], "names": ["²x"]},
+    {"case": "a name runs on in numbers", "text": "?x²1 ", "pieces": ["", " "], "holes": [0], "names": ["x²1"]},
+    {"case": "? at the end is text (upper boundary value)", "text": "x?", "pieces": ["x?"], "holes": [], "names": []}
+  ],
+  "uncut": [
+    {"case": "a candidate no exists binds is text (representative value)", "text": "P(?j)", "within": [], "want": "P(?j)"},
+    {"case": "a primed candidate no exists binds is text", "text": "?j'", "within": [], "want": "?j'"},
+    {"case": "a primed candidate of another name than the exists binds is text", "text": "?k'", "within": ["j"], "want": "?k'"},
+    {"case": "a primed candidate of a name an exists binds is an error", "text": "?j'", "within": ["j"], "error": "?j' is bound by an exists, which has no value after the step"},
+    {"case": "a primed candidate of a name an outer exists binds is an error", "text": "?j'", "within": ["j", "k"], "error": "?j' is bound by an exists, which has no value after the step"},
+    {"case": "a primed candidate a builtin reads of a name an exists binds is an error", "text": "?j'", "builtin": true, "within": ["j"], "error": "?j' is bound by an exists, which has no value after the step"},
+    {"case": "a candidate a builtin reads is an error", "text": "?j", "builtin": true, "within": [], "error": "?j is bound by no exists"}
+  ]
+}
