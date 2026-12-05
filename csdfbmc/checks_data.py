@@ -24,11 +24,10 @@ and the requests to the glue in the walk (checks_through).
 from __future__ import annotations
 
 import dataclasses
-import inspect
 import json
 from typing import Callable
 
-from csdfbmc.checks import ANY, Checks
+from csdfbmc.checks import ANY, NO_CODE, Checks, Reads, local
 from csdfbmc.protocol import from_wire
 from csdfbmc.values import freeze, on_demand_record, partial_map, record, sample
 
@@ -92,8 +91,12 @@ def load(path: str) -> dict:
         raise ValueError(f"{path}: the checks data is JSON: {e}") from e
 
 
-def _no_code(function: str, where: Where) -> Callable:
+def _no_functions(function: str, where: Where) -> Callable:
     raise ValueError(f"the checks data names the function {function!r}, and nothing gives its code; give it in the DEFS of a glue")
+
+
+# NO_FUNCTIONS gives no function: data read with it names none.
+NO_FUNCTIONS: Code = _no_functions
 
 
 def _check_keys(data) -> None:
@@ -242,38 +245,60 @@ def _environment(data: dict, code: Code) -> dict:
     return {n: _given(n, g, code) for n, g in environment.items()}
 
 
-def checks_of(data, code: Code = _no_code, sources: list[tuple[str, str]] = ()) -> Checks:
-    """The checks the checks data gives, each FUNCTION it names given by
-    code; sources are those of the code, which --symmetry reads."""
+@dataclasses.dataclass(frozen=True)
+class _Tables:
+    """The checks data read, each FUNCTION it names as code gave it."""
+    types: dict
+    symmetric: tuple[str, ...]
+    ghosts: dict
+    invariants: dict
+    environment: dict
+
+
+def _tables(data, code: Code) -> _Tables:
     _check_keys(data)
-    return Checks(types=_types(data["types"]), symmetric=_symmetric(data), ghosts=_ghosts(data, code),
-                  invariants=_invariants(data, code), environment=_environment(data, code), sources=list(sources))
+    return _Tables(types=_types(data["types"]), symmetric=_symmetric(data), ghosts=_ghosts(data, code),
+                   invariants=_invariants(data, code), environment=_environment(data, code))
+
+
+def checks_of(data, functions: Code, sources: list[tuple[str, str]]) -> Checks:
+    """The checks the checks data gives, each FUNCTION it names the Python
+    function functions gives, called here (csdfbmc.checks.local): a glue's
+    DEFS, or NO_FUNCTIONS for data naming none; sources are those of the
+    functions, which --symmetry reads."""
+    t = _tables(data, functions)
+    return local(t.types, invariants=t.invariants, ghosts=t.ghosts, sources=sources, environment=t.environment, symmetric=t.symmetric)
 
 
 def functions(data: dict) -> list[str]:
     """The FUNCTIONs the checks data names, in the order it names them,
     each once: none when it has no code."""
     named: list[str] = []
-    checks_of(data, lambda f, where: named.append(f) or (lambda: None))
+    _tables(data, lambda f, where: named.append(f))
     return list(dict.fromkeys(named))
 
 
-def _reading(reads, what: str) -> Callable:
-    """A function that reads the names reads, any name when None, which
-    only says so: the glue computes it, never this function."""
-    def asked(**_):
-        raise RuntimeError(f"{what} is computed by the glue, not here")
-    kind = inspect.Parameter.POSITIONAL_OR_KEYWORD
-    params = [inspect.Parameter("_", inspect.Parameter.VAR_KEYWORD)] if reads is None else [inspect.Parameter(n, kind) for n in reads]
-    asked.__signature__ = inspect.Signature(params)
-    return asked
-
-
-def _reads(answer: dict, key: str, what: str) -> list | None:
+def _reads(answer: dict, key: str, what: str) -> Reads:
     reads = answer.get(key)
     if reads is not None and not (isinstance(reads, list) and all(isinstance(n, str) for n in reads)):
         raise ValueError(f"the glue answered checks with {reads!r} for what {what} reads, not a list of names or null")
-    return reads
+    return None if reads is None else frozenset(reads)
+
+
+@dataclasses.dataclass(frozen=True)
+class GlueCode:
+    """The code of the checks data, the glue's DEFS, asked of the glue
+    client: every binding in one request."""
+    client: object
+
+    def ghosts(self, event: str, envs: list[dict]) -> list[tuple]:
+        return [tuple(r) for r in self.client.ghosts(event, envs)]
+
+    def invariants(self, envs: list[dict]) -> list[list[str]]:
+        return self.client.invariants(envs)
+
+    def tells_apart(self, params: set[str], maps: set[str], groups: list, holding: dict) -> str | None:
+        return self.client.module_symmetric(sorted(params), sorted(maps), [sorted(g) for g in groups], holding)
 
 
 def checks_through(data, client) -> Checks:
@@ -287,58 +312,30 @@ def checks_through(data, client) -> Checks:
         # checks is sent the data all the same.
         if "checks" in client.supports:
             client.checks(data)
-        return dataclasses.replace(checks_of(data), tells_apart=lambda params, maps, groups, holding: None)
+        t = _tables(data, NO_FUNCTIONS)
+        return Checks(types=t.types, symmetric=t.symmetric, ghosts=t.ghosts, invariants=t.invariants, environment=t.environment,
+                      code=NO_CODE)
     answer = client.checks(data)
     ghosts = {g.get("name"): g.get("updates", {}) for g in answer["ghosts"] if isinstance(g, dict)}
     invariants = {i.get("name"): i for i in answer["invariants"] if isinstance(i, dict)}
 
-    def code(function: str, where: Where) -> Callable:
+    def code(function: str, where: Where):
         kind, name = where[0], where[1]
         if kind == "ghost":
             what = f"the update of the ghost {name!r} on {where[2]}"
             if where[2] not in ghosts.get(name, {}):
                 raise ValueError(f"the glue answered checks without {what}")
-            return _reading(_reads(ghosts[name], where[2], what), what)
+            return _reads(ghosts[name], where[2], what)
         if kind == "invariant":
             what = f"the invariant {name!r}"
             if name not in invariants:
                 raise ValueError(f"the glue answered checks without {what}")
-            return _reading(_reads(invariants[name], "reads", what), what)
+            return _reads(invariants[name], "reads", what)
         if answer["environment"].get(name) != "function":
             raise ValueError(f"the glue answered checks without the function of the environment {name!r}")
         ask = client.decide if kind == "decide" else client.apply
         return lambda *args: freeze(ask(name, [list(args)])[0])
 
-    checks = checks_of(data, code)
-
-    def read_by(fns) -> set[str] | None:
-        """The names fns read, None when one reads any name."""
-        names: set[str] = set()
-        for fn in fns:
-            params = inspect.signature(fn).parameters.values()
-            if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params):
-                return None
-            names |= {p.name for p in params}
-        return names
-
-    def bound(names: set[str] | None, env: dict) -> dict:
-        return dict(env) if names is None else {n: env[n] for n in names if n in env}
-
-    def after(event: str, envs: list[dict]) -> list[tuple]:
-        updates = [fn for _, (_, by_event) in checks.ghosts.items() for e, fn in by_event.items() if e == event]
-        if not updates:
-            return [tuple(env[g] for g in checks.ghosts) for env in envs]
-        names = read_by(updates)
-        names = None if names is None else names | set(checks.ghosts)
-        return [tuple(freeze(v) for v in r) for r in client.ghosts(event, [bound(names, env) for env in envs])]
-
-    def broken(envs: list[dict]) -> list[list[str]]:
-        if not checks.invariants:
-            return [[] for _ in envs]
-        names = read_by(checks.invariants.values())
-        return client.invariants([bound(names, env) for env in envs])
-
-    def tells_apart(params: set, maps: set, groups: list, holding: dict) -> str | None:
-        return client.module_symmetric(sorted(params), sorted(maps), [sorted(g) for g in groups], holding)
-
-    return dataclasses.replace(checks, after=after, broken=broken, tells_apart=tells_apart)
+    t = _tables(data, code)
+    return Checks(types=t.types, symmetric=t.symmetric, ghosts=t.ghosts, invariants=t.invariants, environment=t.environment,
+                  code=GlueCode(client))

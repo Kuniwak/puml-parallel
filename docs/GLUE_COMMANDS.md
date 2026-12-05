@@ -266,7 +266,9 @@ data,
 so that the glue knows the types its DEFS enumerates (`type_values("T")`,
 `spec.TypeValues("T")`) and the functions the data names, and refuses a
 FUNCTION its DEFS does not define; `decide`, `apply`, `ghosts`,
-`invariants` and `module_symmetric` are answered as today. A tool sends
+`invariants` and `module_symmetric` are answered as today. Checks
+naming no function, of the data or of a module, tell no IDs apart: no
+code of them reads one, so `--symmetry` asks nothing of them. A tool sends
 `checks` before any request of evaluation, to every glue whose hello
 supports it, whether or not the data names a function: the atoms may read
 the types by `type_values`.

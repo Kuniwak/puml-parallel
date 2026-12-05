@@ -281,3 +281,11 @@ def example(name, cone=False, por=False, symmetry=False, **options):
     d, client = lifting.load(path, started), checked(started)
     return Explorer(d, loaded, client, **options, **reductions(d, loaded, client, options["environment"], cone=cone, por=por,
                                                                avoid=options.get("avoid"), symmetry=symmetry))
+
+
+def local_checks(types, *, invariants=None, ghosts=None, sources=(), environment=None, symmetric=()):
+    """The checks of Python functions called here (csdfbmc.checks.local),
+    each table empty unless given."""
+    from csdfbmc.checks import local
+    return local(types, invariants=invariants or {}, ghosts=ghosts or {}, sources=list(sources),
+                 environment=environment or {}, symmetric=tuple(symmetric))

@@ -68,7 +68,8 @@ class LoadChecksTest(unittest.TestCase):
         # Assert
         self.assertIsInstance(checks, Checks)
         self.assertEqual([2, 4], list(checks.types["額"]))
-        self.assertTrue(checks.invariants["額 は最小単位の倍数"](額=4))
+        self.assertEqual({"額 は最小単位の倍数": frozenset({"額"})}, checks.invariants)
+        self.assertEqual([[], ["額 は最小単位の倍数"]], checks.code.invariants([{"額": 4}, {"額": 3}]))
 
     def test_refuses_a_module_that_is_not_pure(self):
         for name, body in {

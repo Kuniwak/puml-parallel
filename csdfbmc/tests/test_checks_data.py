@@ -39,7 +39,7 @@ class RefusalTest(unittest.TestCase):
         for name, (given, message) in self.CASES.items():
             with self.subTest(name):
                 # Setup
-                read = lambda: checks_data.checks_of(given)
+                read = lambda: checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
 
                 # Execute, Assert
                 with self.assertRaisesRegex(ValueError, message):
@@ -66,7 +66,7 @@ class DomainTest(unittest.TestCase):
                 given = data(types={"T": domain})
 
                 # Execute
-                checks = checks_data.checks_of(given)
+                checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
 
                 # Assert
                 values = checks.carrier("T")
@@ -78,7 +78,7 @@ class DomainTest(unittest.TestCase):
         given = data(types={"ID": {"sample": {"values": ["a1", "a2"], "beyond": {"values": ["a3"]}}}})
 
         # Execute
-        checks = checks_data.checks_of(given)
+        checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
 
         # Assert
         self.assertIsInstance(checks.types["ID"], Sample)
@@ -89,7 +89,7 @@ class DomainTest(unittest.TestCase):
         given = data(types={"R": {"on_demand_record": [{"name": "x", "domain": {"values": [1, 2]}}]}})
 
         # Execute
-        checks = checks_data.checks_of(given)
+        checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
 
         # Assert
         self.assertIsInstance(checks.types["R"], OnDemandRecord)
@@ -99,7 +99,7 @@ class DomainTest(unittest.TestCase):
         given = data(types={"R": record_of(id={"type": "ID"}), "ID": {"sample": {"values": ["a"], "beyond": {"values": ["b"]}}}})
 
         # Execute
-        checks = checks_data.checks_of(given)
+        checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
 
         # Assert
         self.assertIs(checks.types["ID"], checks.types["R"].parts["id"])
@@ -111,7 +111,7 @@ class TablesTest(unittest.TestCase):
         given = data(types={"ID": {"values": ["a"]}}, symmetric=["ID"])
 
         # Execute
-        checks = checks_data.checks_of(given)
+        checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
 
         # Assert
         self.assertEqual(("ID",), checks.symmetric)
@@ -121,7 +121,7 @@ class TablesTest(unittest.TestCase):
         given = data(environment={"$_0 is open": True, "$_0 is shut": False, "$_0 is fine": None})
 
         # Execute
-        checks = checks_data.checks_of(given)
+        checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
 
         # Assert
         self.assertEqual({"$_0 is open": True, "$_0 is shut": False, "$_0 is fine": None}, checks.environment)
@@ -131,7 +131,7 @@ class TablesTest(unittest.TestCase):
         given = data(ghosts=[{"name": "total", "initial": {"tuple": [0]}, "updates": {}}])
 
         # Execute
-        checks = checks_data.checks_of(given)
+        checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
 
         # Assert
         self.assertEqual({"total": ((0,), {})}, checks.ghosts)

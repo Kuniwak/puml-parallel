@@ -29,7 +29,7 @@ TALLY = diagram({"a": ["在庫"]}, "a", init_post=[atom("$在庫' == 0")], edges
 
 
 def tally_checks(**extra):
-    return Checks(types={"量": [1, 2, 3]}, **extra)
+    return fixture.local_checks({"量": [1, 2, 3]}, **extra)
 
 
 def inst(state, **fields):
@@ -155,7 +155,7 @@ class WalkTest(unittest.TestCase):
     def test_a_ghost_is_frozen_and_told_apart_by_kind(self):
         # Setup
         d = diagram({"a": []}, "a", edges=[edge("a", "a", "go")])
-        checks = Checks(types={}, ghosts={"g": (0, {"go": lambda g: {1} if g == 0 else {True}})})
+        checks = fixture.local_checks(types={}, ghosts={"g": (0, {"go": lambda g: {1} if g == 0 else {True}})})
 
         # Execute
         result = fixture.explorer(d, checks).run()

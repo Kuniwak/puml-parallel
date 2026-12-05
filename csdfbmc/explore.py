@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
-from csdfbmc.checks import ANY, CheckError, Checks, broken_invariants, broken_invariants_each, ghosts_after_each
+from csdfbmc.checks import ANY, CheckError, Checks, broken_invariants_each, ghosts_after_each
 from csdfbmc.environment import Environment
 from csdfbmc.formula import Evaluator, GuardTally, Missing, PostError, Tally, solve
 from csdfbmc.meaning import Answers, AtomMeaning, apply_given
@@ -609,16 +609,11 @@ class Explorer:
         return self.check_invariants_each([state])[0]
 
     def check_invariants_each(self, states: list[State]) -> list[list[str]]:
-        """The invariants each of states breaks: of code a glue gives, asked
-        in one request; else state by state, an error said as its state's."""
-        if self.checks.broken is not None:
-            with answering_for(f"the states {', '.join(dict.fromkeys(s[0] for s in states))}"):
-                return broken_invariants_each(self.checks, [self._ghost_env(s) for s in states])
-        out = []
-        for state in states:
-            with answering_for(f"the state {state[0]}"):
-                out.append(broken_invariants(self.checks, self._ghost_env(state)))
-        return out
+        """The invariants each of states breaks, asked of the code at once;
+        what it cannot answer is said as the states'."""
+        named = ", ".join(dict.fromkeys(s[0] for s in states))
+        with answering_for(f"the state{'s' if len(states) > 1 else ''} {named}"):
+            return broken_invariants_each(self.checks, [self._ghost_env(s) for s in states])
 
     # -- transitions ------------------------------------------------------------
 

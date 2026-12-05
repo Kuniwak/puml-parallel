@@ -134,8 +134,9 @@ nothing observed.
   a group, which the names range over and the maps are keyed by, with
   "fields", "scalar_fields", "valued", "records" and "scalars" as for
   symmetric, of names, as
-  --symmetry reads its source (csdfbmc.symmetry.module_tells_apart); a
-  module given no source is an error.
+  --symmetry reads its source (csdfbmc.checks.LocalCode.tells_apart); code
+  given no source is an error, and checks naming no function tell no IDs
+  apart.
 
 What an atom reads is its holes, which the tools know themselves, so the
 protocol asks nothing about it. Which atoms are functions of the environment

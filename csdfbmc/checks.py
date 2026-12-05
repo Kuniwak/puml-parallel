@@ -31,8 +31,9 @@ import importlib.machinery
 import importlib.util
 import inspect
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Callable, Iterable
+from typing import TYPE_CHECKING, Callable, Iterable, Protocol
 
+from csdfbmc import formal
 from csdfbmc.values import UnlistableType, freeze, listable, samples_in
 
 if TYPE_CHECKING:
@@ -85,19 +86,65 @@ def check_pure(source: str, path: str = "<checks>") -> None:
 ANY = "any"
 
 
+# Reads: the names a ghost update or an invariant reads, or None when it
+# takes any keyword, and so may read anything.
+Reads = "frozenset[str] | None"
+
+
+class Code(Protocol):
+    """What computes the functions of the checks: the module's own
+    (LocalCode), a glue's (csdfbmc.checks_data.GlueCode), or none
+    (NO_CODE). Each binding holds the names the functions read
+    (bound)."""
+
+    def ghosts(self, event: str, envs: list[dict]) -> list[tuple]:
+        """Per binding of a step of event, the value of every ghost after it."""
+
+    def invariants(self, envs: list[dict]) -> list[list[str]]:
+        """Per binding of a state, the invariants it binds every name of and
+        breaks, in order."""
+
+    def tells_apart(self, params: set[str], maps: set[str], groups: list[frozenset], holding: dict) -> "str | None":
+        """Where and how the code tells two IDs of a group apart, the names
+        params holding them and the maps keyed by them, holding saying more
+        of what may hold one (the protocol's module_symmetric request), or
+        None."""
+
+
+class _NoCode:
+    """The code of checks that name no function: it is never asked a ghost
+    or an invariant, since there is none to compute, and tells no IDs
+    apart, since nothing of it reads one (docs/GLUE_COMMANDS.md, Checks
+    data and checks code)."""
+
+    def ghosts(self, event: str, envs: list[dict]) -> list[tuple]:
+        raise ValueError(f"no code gives the updates of the ghosts on {event}")
+
+    def invariants(self, envs: list[dict]) -> list[list[str]]:
+        raise ValueError("no code gives the invariants")
+
+    def tells_apart(self, params, maps, groups, holding) -> str | None:
+        return None
+
+
+# NO_CODE: the code of checks naming no function.
+NO_CODE = _NoCode()
+
+
 @dataclass
 class Checks:
     # types: a type -> the finite values it ranges over (its carrier set).
     types: dict[str, Iterable]
-    # invariants: name -> predicate over the state variables and ghosts it
-    # reads, checked at every reachable state that binds all of them.
-    invariants: dict[str, Callable[..., bool]] = field(default_factory=dict)
-    # ghosts: name -> (initial value, {event name: update}). A ghost is a value
-    # the diagram does not keep - a running total, a count - that follows the
-    # events; an update reads the ghosts, the event's parameters and the state
-    # variables before the step, and returns the new value. A ghost with no
-    # update for an event keeps its value.
-    ghosts: dict[str, tuple[object, dict[str, Callable[..., object]]]] = field(default_factory=dict)
+    # invariants: name -> what the predicate reads, over the state variables
+    # and ghosts, checked at every reachable state that binds all of them.
+    invariants: dict[str, Reads] = field(default_factory=dict)
+    # ghosts: name -> (initial value, {event name: what its update reads}).
+    # A ghost is a value the diagram does not keep - a running total, a
+    # count - that follows the events; an update reads the ghosts, the
+    # event's parameters and the state variables before the step, and
+    # returns the new value. A ghost with no update for an event keeps its
+    # value.
+    ghosts: dict[str, tuple[object, dict[str, Reads]]] = field(default_factory=dict)
     # sources: (path, source) of the module, which the symmetry check reads.
     sources: list[tuple[str, str]] = field(default_factory=list)
     # environment: the functions of the environment it declares, each by
@@ -107,15 +154,8 @@ class Checks:
     environment: dict[str, "Given | None"] = field(default_factory=dict)
     # symmetric: the types whose values, IDs, --symmetry may rename.
     symmetric: tuple[str, ...] = ()
-    # after, broken and tells_apart, when the code of the checks is a
-    # glue's (csdfbmc.checks_data.checks_through): per binding of a step of
-    # an event, the values of every ghost after it; per binding of a state,
-    # the invariants it breaks; and how the code tells IDs apart, as
-    # csdfbmc.symmetry.module_tells_apart. None when the functions above
-    # are called here.
-    after: "Callable[[str, list[dict]], list[tuple]] | None" = None
-    broken: "Callable[[list[dict]], list[list[str]]] | None" = None
-    tells_apart: "Callable[[set, set, list, dict], str | None] | None" = None
+    # code: what computes the updates and the invariants.
+    code: Code = NO_CODE
 
     @property
     def samples(self) -> frozenset[str]:
@@ -140,28 +180,54 @@ class Checks:
             return list(self.types[type_])
         raise KeyError(f"no type {type_!r} in TYPES, which it ranges over; add it to TYPES")
 
-    def binds(self, fn: Callable, env: dict) -> bool:
-        return all(p in env for p in inspect.signature(fn).parameters)
 
-
-def reads(fn: Callable) -> set[str] | None:
-    """The names an invariant or a ghost update reads: what its
+def reads(fn: Callable) -> Reads:
+    """The names a Python invariant or ghost update reads: what its
     signature asks for; None when it takes any keyword, and so may read
     anything."""
     params = inspect.signature(fn).parameters.values()
     if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params):
         return None
-    return {p.name for p in params}
+    return frozenset(p.name for p in params)
+
+
+def union(each: Iterable[Reads]) -> Reads:
+    """The names all of each read together; None when one reads any."""
+    out: set[str] = set()
+    for names in each:
+        if names is None:
+            return None
+        out |= names
+    return frozenset(out)
+
+
+def bound(names: Reads, env: dict) -> dict:
+    """The binding env gives the names, those of them it binds; all of it
+    when names is None. Both the module's code and a glue's are given so."""
+    return dict(env) if names is None else {n: env[n] for n in names if n in env}
+
+
+def binds(names: Reads, env: dict) -> bool:
+    """Whether env binds every one of names; a function reading any name
+    is bound by any env."""
+    return names is None or all(n in env for n in names)
+
+
+def ghost_reads(checks: Checks, event: str) -> Reads:
+    """The names a binding of a step of event gives the ghosts: every ghost,
+    and what each update of event reads."""
+    each = [updates[event] for _, updates in checks.ghosts.values() if event in updates]
+    names = union(each)
+    return None if names is None else names | frozenset(checks.ghosts)
 
 
 def property_reads(checks: Checks, why: str) -> set[str]:
     """The names the invariants and the ghost updates read; refused when one
     takes any keyword, since what it reads cannot be told."""
     out: set[str] = set()
-    what = [(f"the invariant {name!r}", fn) for name, fn in checks.invariants.items()]
-    what += [(f"the update of ghost {g!r} on {event}", fn) for g, (_, updates) in checks.ghosts.items() for event, fn in updates.items()]
-    for name, fn in what:
-        names = reads(fn)
+    what = [(f"the invariant {name!r}", names) for name, names in checks.invariants.items()]
+    what += [(f"the update of ghost {g!r} on {event}", names) for g, (_, updates) in checks.ghosts.items() for event, names in updates.items()]
+    for name, names in what:
         if names is None:
             raise ValueError(f"{why} needs to know what {name} reads, but it takes any keyword; name its parameters")
         out |= names
@@ -180,44 +246,87 @@ def apply(fn: Callable, env: dict, *, what: str):
         raise CheckError(f"{what}: {type(e).__name__}: {e}") from e
 
 
-def ghosts_after(checks: Checks, event: str, env: dict) -> tuple:
-    """The values of the ghosts after a step of event, in order, from env:
-    the ghosts, the event's parameters and the state variables before the
-    step, as an update sees them."""
-    if checks.after is not None:
-        return checks.after(event, [env])[0]
-    out = []
-    for ghost, (_, updates) in checks.ghosts.items():
-        if event in updates:
-            out.append(freeze(apply(updates[event], env, what=f"the update of ghost {ghost!r} on {event}")))
-        else:
-            out.append(env[ghost])
-    return tuple(out)
-
-
-def broken_invariants(checks: Checks, env: dict) -> list[str]:
-    """The names of the invariants env, the ghosts and the state variables
-    of a state, binds every name of and breaks, in order."""
-    if checks.broken is not None:
-        return checks.broken([env])[0]
-    return [name for name, fn in checks.invariants.items()
-            if checks.binds(fn, env) and not apply(fn, env, what=f"the invariant {name!r}")]
-
-
 def ghosts_after_each(checks: Checks, event: str, envs: list[dict]) -> list[tuple]:
-    """ghosts_after of each binding of envs: a glue giving the code is asked
-    them all in one request."""
-    if checks.after is not None:
-        return checks.after(event, envs) if envs else []
-    return [ghosts_after(checks, event, env) for env in envs]
+    """The values of the ghosts after each step of event, in order, from its
+    binding of envs: the ghosts, the event's parameters and the state
+    variables before the step, as an update sees them. The code is asked
+    them all at once, and only when an update of event is."""
+    if not any(event in updates for _, updates in checks.ghosts.values()) or not envs:
+        return [tuple(env[g] for g in checks.ghosts) for env in envs]
+    names = ghost_reads(checks, event)
+    return [tuple(freeze(v) for v in after) for after in checks.code.ghosts(event, [bound(names, env) for env in envs])]
 
 
 def broken_invariants_each(checks: Checks, envs: list[dict]) -> list[list[str]]:
-    """broken_invariants of each binding of envs: a glue giving the code is
-    asked them all in one request."""
-    if checks.broken is not None:
-        return checks.broken(envs) if envs else []
-    return [broken_invariants(checks, env) for env in envs]
+    """The names of the invariants each binding of envs, the ghosts and the
+    state variables of a state, binds every name of and breaks, in order.
+    The code is asked them all at once, and only when there is one."""
+    if not checks.invariants or not envs:
+        return [[] for _ in envs]
+    names = union(checks.invariants.values())
+    return checks.code.invariants([bound(names, env) for env in envs])
+
+
+def ghosts_after(checks: Checks, event: str, env: dict) -> tuple:
+    """ghosts_after_each of one binding."""
+    return ghosts_after_each(checks, event, [env])[0]
+
+
+def broken_invariants(checks: Checks, env: dict) -> list[str]:
+    """broken_invariants_each of one binding."""
+    return broken_invariants_each(checks, [env])[0]
+
+
+def _maybe_set(names):
+    return None if names is None else set(names)
+
+
+@dataclass(frozen=True)
+class LocalCode:
+    """The code of the checks module, or of a glue's DEFS, called here:
+    updates by ghost and event, invariants by name, and the sources the
+    symmetry check reads."""
+    updates: dict[str, dict[str, Callable]]
+    predicates: dict[str, Callable]
+    sources: list[tuple[str, str]]
+
+    def ghosts(self, event: str, envs: list[dict]) -> list[tuple]:
+        return [tuple(freeze(apply(updates[event], env, what=f"the update of ghost {ghost!r} on {event}")) if event in updates
+                      else env[ghost] for ghost, updates in self.updates.items()) for env in envs]
+
+    def invariants(self, envs: list[dict]) -> list[list[str]]:
+        return [[name for name, fn in self.predicates.items()
+                 if binds(reads(fn), env) and not apply(fn, env, what=f"the invariant {name!r}")] for env in envs]
+
+    def tells_apart(self, params: set[str], maps: set[str], groups: list[frozenset], holding: dict) -> str | None:
+        """Where and how the sources tell two IDs of a group apart
+        (csdfbmc.formal.tells_apart). Code given no source is refused:
+        nothing could be read of it."""
+        if not self.sources:
+            raise ValueError("--symmetry reads the checks module to check SYMMETRIC, and none was given as source")
+        trees = [(path, ast.parse(source, filename=path)) for path, source in self.sources]
+        defs = formal.definitions(tree for _, tree in trees)
+        for path, tree in trees:
+            found = formal.tells_apart(tree, params, maps, groups, defs, fields=holding.get("fields"),
+                                       valued=_maybe_set(holding.get("valued")), scalars=_maybe_set(holding.get("scalars")),
+                                       scalar_fields=holding.get("scalar_fields"), records=_maybe_set(holding.get("records")))
+            if found is not None:
+                line, how = found
+                return f"{path}:{line}: {how}, so the IDs are not interchangeable"
+        return None
+
+
+def local(types: dict[str, Iterable], *, invariants: dict[str, Callable], ghosts: dict[str, tuple[object, dict[str, Callable]]],
+          sources: list[tuple[str, str]], environment: dict[str, "Given | None"], symmetric: tuple[str, ...]) -> Checks:
+    """The checks whose functions are the Python functions given, called
+    here: what each reads is its signature's. Checks of no update and no
+    invariant have no code (NO_CODE), and so tell no IDs apart, as the
+    checks data naming no function."""
+    return Checks(types=types, invariants={n: reads(fn) for n, fn in invariants.items()},
+                  ghosts={g: (init, {e: reads(fn) for e, fn in updates.items()}) for g, (init, updates) in ghosts.items()},
+                  sources=list(sources), environment=environment, symmetric=symmetric,
+                  code=LocalCode({g: updates for g, (_, updates) in ghosts.items()}, dict(invariants), list(sources))
+                  if invariants or any(updates for _, updates in ghosts.values()) else NO_CODE)
 
 
 def _executed(path: str):
@@ -262,8 +371,5 @@ def load_checks(path: str) -> Checks:
         if value is not None and not isinstance(value, bool) and not callable(value):
             raise PurityError(f"{path}: ENVIRONMENT gives {name!r} the value {value!r}; give True, False, a function of its arguments in order, "
                               "or None to leave it to --env")
-    return Checks(
-        types=dict(module.TYPES), environment=environment,
-        invariants=dict(getattr(module, "INVARIANTS", {})), ghosts=dict(getattr(module, "GHOSTS", {})),
-        sources=[(path, source)], symmetric=tuple(sorted(symmetric)),
-    )
+    return local(dict(module.TYPES), environment=environment, invariants=dict(getattr(module, "INVARIANTS", {})),
+                 ghosts=dict(getattr(module, "GHOSTS", {})), sources=[(path, source)], symmetric=tuple(sorted(symmetric)))

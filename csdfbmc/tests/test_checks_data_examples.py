@@ -65,7 +65,7 @@ class SplitExamplesTest(unittest.TestCase):
         from csdfbmc.checks import load_checks
 
         # Execute
-        got = checks_data.checks_of(checks_data.load("examples/bmc/openclose_checks.json"))
+        got = checks_data.checks_of(checks_data.load("examples/bmc/openclose_checks.json"), checks_data.NO_FUNCTIONS, [])
 
         # Assert
         want = load_checks("examples/bmc/openclose_checks.py")
