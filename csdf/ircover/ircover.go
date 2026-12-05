@@ -185,11 +185,8 @@ func (it *Items) Rows(m tracechk.Match, trace tracechk.Trace) (rows []cover.Row,
 func (it *Items) judgeRefusals(m tracechk.Match, trace tracechk.Trace) (all, some map[cover.Key]bool) {
 	all, some = map[cover.Key]bool{}, map[cover.Key]bool{}
 	for _, r := range trace.Refusals {
-		stable := tracechk.StableAfter(m, it.d, trace.Events[:r.After])
-		for _, s := range stable {
-			if !tracechk.Refuses(m, it.d, s, r.Events) {
-				continue
-			}
+		_, stable, refusing := tracechk.RefusingStates(m, it.d, trace.Events[:r.After], r.Events)
+		for _, s := range refusing {
 			for _, k := range it.universe {
 				if k.Criterion != CriterionRefusal || !it.refusalOf(m, k, s, r.Events) {
 					continue
@@ -215,8 +212,7 @@ func (it *Items) judgeRefusals(m tracechk.Match, trace tracechk.Trace) (all, som
 func (it *Items) UnmadeRefusals(m tracechk.Match, trace tracechk.Trace) []tracechk.Refusal {
 	var unmade []tracechk.Refusal
 	for _, r := range trace.Refusals {
-		stable := tracechk.StableAfter(m, it.d, trace.Events[:r.After])
-		if !slices.ContainsFunc(stable, func(s string) bool { return tracechk.Refuses(m, it.d, s, r.Events) }) {
+		if _, _, refusing := tracechk.RefusingStates(m, it.d, trace.Events[:r.After], r.Events); len(refusing) == 0 {
 			unmade = append(unmade, r)
 		}
 	}

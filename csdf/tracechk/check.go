@@ -279,16 +279,13 @@ func (g graph) refuses(m Match, s string, events []string) bool {
 // every one is made.
 func (g graph) unrefused(m Match, states map[string]bool, refusals []Refusal, i int) *Unrefused {
 	for _, r := range refusals {
-		if r.After != i || slices.ContainsFunc(sorted(states), func(s string) bool { return g.refuses(m, s, r.Events) }) {
+		if r.After != i {
 			continue
 		}
-		stable := map[string]bool{}
-		for s := range states {
-			if len(g.taus(s)) == 0 {
-				stable[s] = true
-			}
+		all, stable, refusing := g.refusingStates(m, states, r.Events)
+		if len(refusing) == 0 {
+			return &Unrefused{Refusal: r, States: all, Stable: stable}
 		}
-		return &Unrefused{Refusal: r, States: sorted(states), Stable: sorted(stable)}
 	}
 	return nil
 }
@@ -360,34 +357,40 @@ func enabledEvents(states map[string]bool, g graph) []string {
 	return sorted(seen)
 }
 
-// StableAfter are the stable states the diagram may be in after performing
-// events, every guard taken as true and tau edges followed after each event
-// and after the last, sorted; none when it cannot perform them.
-func StableAfter(m Match, d *core.Diagram, events []string) []string {
+// RefusingStates are, every guard taken as true, the states the diagram may
+// be in after performing prefix, tau edges followed after each event and
+// after the last; the stable ones among them (no tau edge); and the stable
+// ones with no edge for any of events. All are sorted, and empty when the
+// diagram cannot perform prefix.
+func RefusingStates(m Match, d *core.Diagram, prefix, events []string) (states, stable, refusing []string) {
 	g := graphOf(d)
-	states := g.tauClosure(map[string]bool{d.Init: true})
-	for _, event := range events {
+	reached := g.tauClosure(map[string]bool{d.Init: true})
+	for _, event := range prefix {
 		next := map[string]bool{}
-		for s := range states {
+		for s := range reached {
 			for _, e := range g.next(m, s, event) {
 				next[e.Dst] = true
 			}
 		}
-		states = g.tauClosure(next)
+		reached = g.tauClosure(next)
 	}
-	stable := map[string]bool{}
-	for s := range states {
-		if len(g.taus(s)) == 0 {
-			stable[s] = true
-		}
-	}
-	return sorted(stable)
+	return g.refusingStates(m, reached, events)
 }
 
-// Refuses says whether the state s of d refuses every one of events: it is
-// stable and has no edge for any of them.
-func Refuses(m Match, d *core.Diagram, s string, events []string) bool {
-	return graphOf(d).refuses(m, s, events)
+// refusingStates are states, the stable ones among them and the stable ones
+// with no edge for any of events, each sorted.
+func (g graph) refusingStates(m Match, states map[string]bool, events []string) (all, stable, refusing []string) {
+	all = sorted(states)
+	for _, s := range all {
+		if len(g.taus(s)) > 0 {
+			continue
+		}
+		stable = append(stable, s)
+		if g.refuses(m, s, events) {
+			refusing = append(refusing, s)
+		}
+	}
+	return all, stable, refusing
 }
 
 // Runs are the paths performing the whole trace, every guard taken as true:
