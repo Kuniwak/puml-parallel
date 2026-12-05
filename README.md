@@ -644,9 +644,11 @@ naming the rule and the reason, which is required and never interpreted:
 s1 --> s1 : peek?k ; …
 ```
 
-There is no file-wide form. csdflint exits with status 2, naming the line,
-on a directive naming a rule it does not have, giving no reason, or not
-followed by an edge (`docs/NO_BUILTIN_SYNTAX.md`, Lint suppression).
+Several rules are disabled on one edge by consecutive such lines, one rule
+each, all applying to the edge after them. There is no file-wide form.
+csdflint exits with status 2, naming the line, on a directive naming a rule
+it does not have, giving no reason, repeating a rule of its run, or whose
+run is not followed by an edge (`docs/NO_BUILTIN_SYNTAX.md`, Lint suppression).
 
 `csdflint -list-rules` prints every rule with a one-line summary. Lint what a
 person wrote: the expansion of a promotion is one state with many self-loops by
@@ -758,6 +760,18 @@ the value type and its builtins are reserved; DEFS defines none of them:
 
 ```
 $ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
+```
+
+Given the checks data with `-checks checks.json` ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md),
+Checks data and checks code), the same tools define, for `-target isabelle` or `lean`, the
+predicate `csdf_type_<T>` of each type whose every value the data lists as holding of
+exactly those values, `(v = ValInt 0) ∨ (v = ValInt 1)`, and ask the proof glue of no such
+type. A type of a sample or of an `on_demand_record`, whose values the data does not all
+list, and one of values no literal writes, such as a set, stay declared or are asked of the
+proof glue. They read nothing else of the data; a checks module, not JSON, exits 2:
+
+```
+$ csdflivelockfree -target lean -checks checks.json a.puml
 ```
 
 The clauses are spelled, not left opaque. Every value is of one datatype `val`/`Val`, and
@@ -1625,7 +1639,7 @@ MODULE) (--initial | --state JSON --edge N)` answers what a REPL asks at a
 value prompt — the values the clauses admit for the start state, or after the
 N-th outgoing edge of a runtime state — which `csdfrepl -checks` and
 `csdfrepld -checks` use; `csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json>
-<defs-dir> <module-dir> (--initial | --state JSON --edge N) [--env NAME=true|false]`
+<defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N) [--env NAME=true|false]`
 answers the same of atoms written in Go (docs/GO_GLUE.md). `--json` prints the same as JSON, and under every
 finding a `replay`: the initial values and, per step, the edge taken (event,
 source, destination, line) and the values of the state it leads to, which
@@ -2129,20 +2143,20 @@ From the major release, `-go-defs`, `-go-module`, `-go-cache`,
 the page takes its glues by `-evaluator`, repeatable, as every tool does,
 and bundles the web form each glue provides, so it stays files a static
 host serves ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)).
-With `-go-defs DIR` and `-go-module DIR` instead, the page suggests values
-with the Go glue ([docs/GO_GLUE.md](docs/GO_GLUE.md)): the directories of the
-definitions and of the checks module, as `csdfirbmc go` takes `<defs-dir>
-<module-dir>`. `csdfreplweb` compiles the atoms of the diagram with them to
+With `-go-defs DIR` and `-go-module FILE|DIR` instead, the page suggests values
+with the Go glue ([docs/GO_GLUE.md](docs/GO_GLUE.md)): the directory of the
+definitions, and the checks data (a file) or the directory of the checks
+module, as `csdfirbmc go` takes `<defs-dir> (<checks.json> | <module-dir>)`. `csdfreplweb` compiles the atoms of the diagram with them to
 WebAssembly, with the go command `-go` names (else `$CSDFBMC_GO`, else the go
 on the PATH), keeps it where `-go-cache DIR` says, else where `csdfirbmc go`
 keeps its executables, and the page carries it, so it loads nothing from the
 network. A compile error of an atom names its line of the diagram file. `-checks` and
-`-evaluator-module` are refused with them, for `-go-module` is the checks
-module; `-env` applies to either glue.
+`-evaluator-module` are refused with them, for `-go-module` gives the
+checks; `-env` applies to either glue.
 
 ```console
 $ csdfreplweb -go-defs examples/bmc/printer_retry_go/defs \
-    -go-module examples/bmc/printer_retry_go/module \
+    -go-module examples/bmc/printer_retry_go/checks.json \
     examples/bmc/printer_retry_go/printer_retry_go.puml > printer_retry.html
 ```
 

@@ -97,7 +97,7 @@ func TestTheSyntaxTreeJSONOfVersion3IsRefused(t *testing.T) {
 	}
 }
 
-func TestLintDisablesBindsALineToTheEdgeOnTheNextLine(t *testing.T) {
+func TestLintDisablesBindsARunOfLinesToTheEdgeAfterIt(t *testing.T) {
 	testCases := map[string]struct {
 		Source string
 		Want   []LintDisable
@@ -109,6 +109,14 @@ func TestLintDisablesBindsALineToTheEdgeOnTheNextLine(t *testing.T) {
 		"before no edge (lower boundary value)": {
 			Source: "@startuml\nstate \"s0\" as s0\n' CSDF-LINT-DISABLE some-rule why\n[*] --> s0\n@enduml\n",
 			Want:   []LintDisable{{Line: 3, Rule: "some-rule", Reason: "why"}},
+		},
+		"a run of lines before an edge (upper boundary value)": {
+			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE some-rule fair\n' CSDF-LINT-DISABLE other-rule why\ns0 --> s0 : tau\n@enduml\n",
+			Want:   []LintDisable{{Line: 4, Rule: "some-rule", Reason: "fair", EdgeLine: 6}, {Line: 5, Rule: "other-rule", Reason: "why", EdgeLine: 6}},
+		},
+		"a run of lines before no edge (lower boundary value)": {
+			Source: "@startuml\nstate \"s0\" as s0\n' CSDF-LINT-DISABLE some-rule fair\n' CSDF-LINT-DISABLE other-rule why\n[*] --> s0\n@enduml\n",
+			Want:   []LintDisable{{Line: 3, Rule: "some-rule", Reason: "fair"}, {Line: 4, Rule: "other-rule", Reason: "why"}},
 		},
 	}
 	for name, tc := range testCases {

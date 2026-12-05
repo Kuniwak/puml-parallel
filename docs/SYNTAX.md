@@ -127,12 +127,14 @@ that rendered the diagram's markers and the version of its marker spellings
 diagram records one at most; a global diagram and its local diagrams record one
 language, if any, and the promoted diagram records it.
 A `lint_disable_line`, matched as an `observe_line` is and one of `trivia`,
-sits on the line immediately before an edge and disables the csdflint rule
-it names for that edge alone (docs/NO_BUILTIN_SYNTAX.md, Lint suppression):
+sits, alone or in a run of consecutive such lines, immediately before an
+edge and disables the csdflint rule it names for that edge alone
+(docs/NO_BUILTIN_SYNTAX.md, Lint suppression):
 `' CSDF-LINT-DISABLE self-transition-repeatable the retry is meant to repeat`.
 Its `reason` is opaque text no tool interprets. The parser reads every line
 starting with the marker; csdflint, not the parser, refuses with exit 2 a
-rule it does not have, a missing reason and a line not followed by an edge.
+rule it does not have, a missing reason, a rule repeated in one run and a
+run not followed by an edge.
 Comment delimiters inside a state name are ordinary text. A clause language's quotes are not the tools': a comment delimiter, `;` or ` ∧ ` inside one is read as anywhere else (` ∧ ` until the major release of docs/NO_BUILTIN_SYNTAX.md, where conjunction is a glue's construct `and`).
 An event is a channel followed by its fields, in the CSP style: `c?x` receives `x`
 (the environment chooses its value, from those the guard accepts) and `c!y` sends
@@ -620,7 +622,7 @@ is the list of elements. Each element has a `kind`:
 | `copies`     | `representation`, `body_col`, `text`     | A CSDF-HINT-COPIES line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
 | `post_mode`  | `representation`, `body_col`, `mode`     | A CSDF-POST-MODE line: the post mode a tool recorded (docs/NEXT_STATE_FUNCTIONS.md). |
 | `language`   | `representation`, `body_col`, `name`, `version` | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
-| `lint_disable` | `rule`, `reason`                       | A CSDF-LINT-DISABLE line: the csdflint rule it disables on the next edge and its reason, each `""` when not written (docs/NO_BUILTIN_SYNTAX.md, Lint suppression). |
+| `lint_disable` | `rule`, `reason`                       | A CSDF-LINT-DISABLE line: the csdflint rule it disables on the edge after its run of such lines and its reason, each `""` when not written (docs/NO_BUILTIN_SYNTAX.md, Lint suppression). |
 | `state`      | `id`, `label`, `stereotype`, `body`      | `state "label" as id`, with `<<stereotype>>` if written, and `body`, the elements of its `{ … }` block, if it has one. |
 | `state_var`  | `state`, `name`, `type`                  | `state : name ; type`; `type` is left out when not written.                                              |
 | `start_edge` | `end_line`, `dst`, `segments`            | `[*] --> dst : post \n post …`; `segments` is its posts, in the order written, `[]` when none is written. |

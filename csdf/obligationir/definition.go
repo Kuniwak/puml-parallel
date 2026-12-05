@@ -1,6 +1,9 @@
 package obligationir
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // Definition is the definition of a constant of the environment a back end
 // writes in place of its declaration: the constant of Params, as many as
@@ -45,6 +48,24 @@ func TypeDefinitions(types map[string]string) Definitions {
 		defs[name] = Definition{Params: []string{"v"}, Text: body}
 	}
 	return defs
+}
+
+// TypeBody is the body of a type predicate over param that holds of
+// exactly the values of literals, each the canonical text of a literal
+// (docs/CLAUSE_DESIGN.md, Literals), spelled in n: false for none.
+func (n Notation) TypeBody(param string, literals []string) (string, error) {
+	if len(literals) == 0 {
+		return n.False, nil
+	}
+	parts := make([]string, len(literals))
+	for i, text := range literals {
+		lit, err := n.Literal.spellLiteral(text)
+		if err != nil {
+			return "", fmt.Errorf("obligationir.Notation.TypeBody: %w", err)
+		}
+		parts[i] = "(" + param + " = " + lit + ")"
+	}
+	return strings.Join(parts, n.Or), nil
 }
 
 // With are the definitions of d and of o, o's where both define a constant.

@@ -136,10 +136,12 @@ func (in *Input) unusedDisables(rules []Rule, findings []Finding) []Finding {
 }
 
 // checkDisables refuses the first CSDF-LINT-DISABLE line of the input that
-// names a rule csdflint does not have or unused-lint-disable, gives no reason, or is not followed
-// by an edge, naming the file and the line.
+// names a rule csdflint does not have or unused-lint-disable, gives no reason,
+// is not followed by an edge after its run of CSDF-LINT-DISABLE lines, or
+// repeats the rule of an earlier line before the same edge, naming the file
+// and the line.
 func checkDisables(in *Input) error {
-	for _, d := range in.disables {
+	for i, d := range in.disables {
 		switch {
 		case d.Rule == UnusedLintDisableID:
 			return fmt.Errorf("%s:%d: CSDF-LINT-DISABLE cannot disable %s", in.File, d.Line, d.Rule)
@@ -148,7 +150,10 @@ func checkDisables(in *Input) error {
 		case d.Reason == "":
 			return fmt.Errorf("%s:%d: CSDF-LINT-DISABLE of %s gives no reason; write after the rule why its finding is no fault", in.File, d.Line, d.Rule)
 		case d.EdgeLine == 0:
-			return fmt.Errorf("%s:%d: CSDF-LINT-DISABLE of %s is not followed by an edge on the next line, the edge it disables the rule on", in.File, d.Line, d.Rule)
+			return fmt.Errorf("%s:%d: CSDF-LINT-DISABLE of %s is not followed by an edge after its run of CSDF-LINT-DISABLE lines, the edge it disables the rule on", in.File, d.Line, d.Rule)
+		}
+		if j := slices.IndexFunc(in.disables[:i], func(e Disable) bool { return e.Rule == d.Rule && e.EdgeLine == d.EdgeLine }); j >= 0 {
+			return fmt.Errorf("%s:%d: CSDF-LINT-DISABLE of %s repeats the line %d before the same edge", in.File, d.Line, d.Rule, in.disables[j].Line)
 		}
 	}
 	return nil
