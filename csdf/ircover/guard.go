@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/cover"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
@@ -105,4 +107,19 @@ func (n node) mark(unmasked bool, deter *[]bool) {
 		masked := slices.ContainsFunc(slices.Delete(slices.Clone(n.subs), i, i+1), func(o node) bool { return o.value == absorbing })
 		sub.mark(unmasked && !masked, deter)
 	}
+}
+
+// guardKeys are the guard items of the edge named by edge, trees the truth
+// structures of the conjuncts of its guard: "<edge> / conjunct <i> /
+// <leaf path> : true", then ": false", for each leaf of each.
+func guardKeys(edge cover.Key, trees []glue.Tree) []cover.Key {
+	var keys []cover.Key
+	for i, t := range trees {
+		for _, p := range LeafPaths(t) {
+			for _, v := range []bool{true, false} {
+				keys = append(keys, cover.Key{Criterion: CriterionGuard, Item: fmt.Sprintf("%s / conjunct %d / %s : %t", edge.Item, i, p, v)})
+			}
+		}
+	}
+	return keys
 }

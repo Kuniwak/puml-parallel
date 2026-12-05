@@ -3,6 +3,8 @@ package ircover_test
 import (
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/cover"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/google/go-cmp/cmp"
@@ -77,5 +79,32 @@ func TestDecideSaysWhichLeavesDetermineTheGuardUnderMaskingMCDC(t *testing.T) {
 				t.Errorf("determines (-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestUniverseListsEachLeafOfAGuardTrueAndFalse(t *testing.T) {
+	// Setup
+	d := read(t, forked)
+	guards := [][]glue.Tree{{leaf(), or(leaf(), not(leaf()))}, nil, nil}
+
+	// Execute
+	got := ircover.NewWithGuards(d, guards).Universe()
+
+	// Assert
+	want := []cover.Key{
+		{Criterion: "edge", Item: "A --> B : p (L6)"},
+		{Criterion: "edge", Item: "A --> C : p (L7)"},
+		{Criterion: "edge", Item: "C --> A : tau (L8)"},
+		{Criterion: "start-end", Item: "[*] --> A (L5)"},
+		{Criterion: "refusal", Item: "B refuses p"},
+		{Criterion: "guard", Item: "A --> B : p (L6) / conjunct 0 / leaf : true"},
+		{Criterion: "guard", Item: "A --> B : p (L6) / conjunct 0 / leaf : false"},
+		{Criterion: "guard", Item: "A --> B : p (L6) / conjunct 1 / or.0 : true"},
+		{Criterion: "guard", Item: "A --> B : p (L6) / conjunct 1 / or.0 : false"},
+		{Criterion: "guard", Item: "A --> B : p (L6) / conjunct 1 / or.1/not : true"},
+		{Criterion: "guard", Item: "A --> B : p (L6) / conjunct 1 / or.1/not : false"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
 	}
 }
