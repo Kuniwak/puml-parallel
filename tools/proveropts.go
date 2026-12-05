@@ -27,8 +27,10 @@ const ProverUsage = `Given -prover or -prover-module with -target isabelle or le
 that proof glue for the definition of each atom, function and type of the
 environment with the define request, and writes the definition it gives in
 place of the declaration's TODO(csdf) marker and declaration; one the glue
-answers null for stays declared. The glue has to provide proof and read the
-target's language. A glue providing rendering too, such as csdfbmc.prover_glue,
+answers null for stays declared. It asks the glue for its prelude too, the
+text it writes after the skeleton's value type and builtins, before its first
+csdf_ declaration: csdfglue-isabelle and csdfglue-lean answer it with their
+DEFS. The glue has to provide proof and read the target's language. A glue providing rendering too, such as csdfglue-isabelle,
 lifts the markers of a diagram written in the prover's language
 (CSDF-LANGUAGE isabelle or lean), applications of the skeleton's csdf_*
 constants, into the constructs the @ builtins give, so the obligation is that
@@ -103,7 +105,7 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 		}
 		lift = rendering.LiftWith(r)
 	}
-	err = f(Prover{Define: target.Ask{Define: c.Define}, Lift: lift})
+	err = f(Prover{Define: target.Ask{Define: c.Define, AskPrelude: c.Prelude}, Lift: lift})
 	if rerr := (*rendering.Error)(nil); errors.As(err, &rerr) {
 		err = &ExitStatusError{Status: 2, Message: err.Error()}
 	}

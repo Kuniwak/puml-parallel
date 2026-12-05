@@ -211,3 +211,18 @@ func withoutDeprecations(stderr string) string {
 	}
 	return strings.Join(kept, "")
 }
+
+// TestNewMainFuncWritesTheProofGluesPrelude holds -prover to writing the
+// prelude the glue gives (docs/GLUE_COMMANDS.md, Proof definitions).
+func TestNewMainFuncWritesTheProofGluesPrelude(t *testing.T) {
+	// Execute
+	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", gluetest.ProofGlue(t, "isabelle"), filepath.Join("testdata", "define.puml")})
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
+	}
+	if !strings.Contains(spy.Stdout.String(), gluetest.Prelude("isabelle")) {
+		t.Errorf("want the prelude %q in\n%s", gluetest.Prelude("isabelle"), spy.Stdout.String())
+	}
+}
