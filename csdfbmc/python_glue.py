@@ -152,7 +152,7 @@ class Glue:
         if role == "post":
             return None
         source, names = _atom_source(atom)
-        return boundaries.tree(ast.parse(source, mode="eval").body)
+        return boundaries.tree(ast.parse(source, mode="eval").body, names)
 
     def lift(self, atom: dict, role: str) -> dict | None:
         """The FORM the atom's markers spell, None when it holds none

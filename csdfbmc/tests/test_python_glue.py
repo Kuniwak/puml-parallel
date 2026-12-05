@@ -595,6 +595,23 @@ class BoundariesTest(unittest.TestCase):
                 # Assert
                 self.assertEqual({"tree": want}, answer)
 
+    def test_a_leaf_comparing_the_argument_with_a_literal_has_its_points(self):
+        tests = {
+            "==": ("$ == 3", [([3], [4])]),
+            "!=": ("$ != 3", [([3], [4])]),
+            "the literal on the left": ("3 == $", [([3], [4])]),
+        }
+        for name, (text, points) in tests.items():
+            with self.subTest(name):
+                # Setup
+                a = atom(text.split("$"), [0] * text.count("$"), [False])
+
+                # Execute
+                answer = self.boundaries(a)
+
+                # Assert
+                self.assertEqual({"tree": {"leaf": {"points": [{"on": on, "off": off} for on, off in points]}}}, answer)
+
 
 if __name__ == "__main__":
     unittest.main()
