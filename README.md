@@ -1338,7 +1338,20 @@ release a glue is a command (`csdfglue-python`, `csdfglue-go`, …) given by
 in the glue's definitions, and `csdfirbmc go` is removed
 ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)). `csdfirbmc go`
 (docs/GO_GLUE.md) builds with the `go` on the PATH, or the one named by
-`-go` or `$CSDFBMC_GO` in the same way. The Go tools own
+`-go` or `$CSDFBMC_GO` in the same way. `csdfglue-go [DEFS.go...]` is the
+Go glue as a command of the evaluator protocol: it renders and lifts the Go
+markers, answers `checks` with the checks data, and compiles the atoms and
+the input functions it is asked of with its DEFS, built with `$CSDF_GO` and
+kept under `$CSDF_CACHE/csdfglue-go` (docs/GO_GLUE.md, The command
+csdfglue-go):
+
+```console
+$ csdfirbmc examples/bmc/printer_retry_go/printer_retry_go.json examples/bmc/printer_retry_go/checks.json \
+    --evaluator 'csdfglue-go examples/bmc/printer_retry_go/defs/defs.go' --max-states 100000
+states: 2616
+```
+
+The Go tools own
 the structure: `csdfpromote -format json` prints a diagram as JSON with its
 clauses as formulas.
 The checker owns the values: it evaluates the builtins and `∃` itself, reads

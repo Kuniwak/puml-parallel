@@ -108,6 +108,12 @@ func (b Builder) Build(in Inputs) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("compile.Build: %w", err)
 	}
+	return b.built(files)
+}
+
+// built is the path of the executable of the generated files: the one in
+// the cache under their key, or one built there.
+func (b Builder) built(files []genFile) (string, error) {
 	version, err := b.goEnv()
 	if err != nil {
 		return "", fmt.Errorf("compile.Build: %w", err)
@@ -246,11 +252,17 @@ func (b Builder) generated(in Inputs) ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	atoms = slices.DeleteFunc(atoms, func(a Atom) bool { return slices.Contains(module.environment, a.Function) })
 	inputs, err := InputsOf(in.Diagram, file)
 	if err != nil {
 		return nil, err
 	}
+	return b.assembled(defs, module, atoms, inputs)
+}
+
+// assembled are the files of gen/ but go.mod: defs, module, the atoms
+// but those its environment declares, with inputs, and main.go.
+func (b Builder) assembled(defs []sourceFile, module checksModule, atoms []Atom, inputs []Input) ([]genFile, error) {
+	atoms = slices.DeleteFunc(slices.Clone(atoms), func(a Atom) bool { return slices.Contains(module.environment, a.Function) })
 	atomsSrc, err := GenerateAtoms(atoms, inputs)
 	if err != nil {
 		return nil, err
@@ -385,7 +397,7 @@ func generatedFrom(files []sourceFile) []genFile {
 }
 
 // packageFiles are the Go files of dir but its tests, each under pkg/ by
-// its name.
+// its name (goFiles).
 func packageFiles(dir, pkg string, importable func(string) bool) ([]sourceFile, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
@@ -395,26 +407,42 @@ func packageFiles(dir, pkg string, importable func(string) bool) ([]sourceFile, 
 	if err != nil {
 		return nil, err
 	}
-	var out []sourceFile
+	var paths []string
 	for _, e := range entries {
 		name := e.Name()
 		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		if name == AtomsFile || name == SourcesFile {
-			return nil, &FileError{Dir: dir, Reason: fmt.Sprintf("%s is the name of a file the compiler writes; rename it", name)}
-		}
-		bs, err := os.ReadFile(filepath.Join(abs, name))
+		paths = append(paths, filepath.Join(abs, name))
+	}
+	return goFiles(dir, paths, pkg, importable)
+}
+
+// goFiles are the Go files of paths, each under pkg/ by its name, from
+// where, which an error names; a file of a name the compiler writes, an
+// import importable refuses, and no file at all are refused.
+func goFiles(where string, paths []string, pkg string, importable func(string) bool) ([]sourceFile, error) {
+	var out []sourceFile
+	for _, p := range paths {
+		abs, err := filepath.Abs(p)
 		if err != nil {
 			return nil, err
 		}
-		if err := checkImports(filepath.Join(abs, name), bs, importable); err != nil {
+		name := filepath.Base(abs)
+		if name == AtomsFile || name == SourcesFile {
+			return nil, &FileError{Dir: where, Reason: fmt.Sprintf("%s is the name of a file the compiler writes; rename it", name)}
+		}
+		bs, err := os.ReadFile(abs)
+		if err != nil {
 			return nil, err
 		}
-		out = append(out, sourceFile{path.Join(pkg, name), filepath.Join(abs, name), bs})
+		if err := checkImports(abs, bs, importable); err != nil {
+			return nil, err
+		}
+		out = append(out, sourceFile{path.Join(pkg, name), abs, bs})
 	}
 	if len(out) == 0 {
-		return nil, &FileError{Dir: dir, Reason: fmt.Sprintf("no Go file of the package %s", pkg)}
+		return nil, &FileError{Dir: where, Reason: fmt.Sprintf("no Go file of the package %s", pkg)}
 	}
 	return out, nil
 }

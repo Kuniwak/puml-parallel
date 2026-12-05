@@ -1,0 +1,275 @@
+// Package goglue is csdfglue-go (docs/GLUE_COMMANDS.md): the Go glue
+// speaking the evaluator protocol (csdfbmc/protocol.py). It renders and
+// lifts the constructs as the markers of csdf/bmc/gomarkers in its own
+// process, and answers the requests of evaluation by an Evaluator, the
+// atoms and the input functions it was asked of compiled with its DEFS and
+// the checks data (compile.Builder.BuildEvaluator), started again of every
+// atom asked before whenever it is asked of a new one.
+package goglue
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"slices"
+	"sort"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+)
+
+// Protocol is the version of the evaluator protocol the glue speaks.
+const Protocol = 3
+
+// Evaluator answers the requests of evaluation (inprocess.Serve): Ask is
+// its answer, one line of JSON, to the request, one line of JSON.
+type Evaluator interface {
+	Ask(request []byte) ([]byte, error)
+	Close() error
+}
+
+// Start is the Evaluator of in, started.
+type Start func(in compile.EvaluatorInputs) (Evaluator, error)
+
+// Glue is csdfglue-go of the files of its DEFS.
+type Glue struct {
+	defs  []string
+	start Start
+	// atoms and inputs are what the glue was asked of, in order; checks
+	// the checks data the checks request carried, nil before.
+	atoms  []compile.Atom
+	inputs []compile.Input
+	checks []byte
+	// evaluator is the one started of atoms, inputs and checks, nil when
+	// none is.
+	evaluator Evaluator
+}
+
+// New is the glue of the files defs, starting its evaluators by start.
+func New(defs []string, start Start) *Glue {
+	return &Glue{defs: slices.Clone(defs), start: start}
+}
+
+// Serve answers each request, one JSON object per line of in, by one line
+// of out, in order, until in ends, and closes the evaluator. The error it
+// gives is of reading in or writing out.
+func (g *Glue) Serve(in io.Reader, out io.Writer) error {
+	defer g.Close()
+	scanner := bufio.NewScanner(in)
+	scanner.Buffer(make([]byte, 0, 64*1024), 1<<30)
+	w := bufio.NewWriter(out)
+	for scanner.Scan() {
+		w.Write(append(g.Answer(scanner.Bytes()), '\n'))
+		if err := w.Flush(); err != nil {
+			return fmt.Errorf("goglue.Serve: %w", err)
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("goglue.Serve: %w", err)
+	}
+	return nil
+}
+
+// Close closes the evaluator started, if any.
+func (g *Glue) Close() error {
+	if g.evaluator == nil {
+		return nil
+	}
+	err := g.evaluator.Close()
+	g.evaluator = nil
+	return err
+}
+
+// request is a request of the protocol, as far as the glue reads it
+// before answering it or passing it on.
+type request struct {
+	Op       string            `json:"op"`
+	Protocol int               `json:"protocol"`
+	Atom     clause.AtomWire   `json:"atom"`
+	Role     core.Role         `json:"role"`
+	Primed   []bool            `json:"primed"`
+	Form     rendering.Form    `json:"form"`
+	Markers  string            `json:"markers"`
+	Function string            `json:"function"`
+	Values   []json.RawMessage `json:"values"`
+	Data     json.RawMessage   `json:"data"`
+}
+
+// supports are the optional requests the glue answers.
+var supports = []string{"lift", "boundaries", "inputs", "checks", "decide", "apply", "ghosts", "invariants"}
+
+// aboutChecks are the requests about the checks, answered after checks.
+var aboutChecks = []string{"decide", "apply", "ghosts", "invariants"}
+
+// Answer is the glue's answer to the request line, {"error": MESSAGE}
+// when it cannot answer.
+func (g *Glue) Answer(line []byte) []byte {
+	out, err := g.answer(line)
+	if err != nil {
+		out, _ = json.Marshal(map[string]string{"error": err.Error()})
+	}
+	return out
+}
+
+func (g *Glue) answer(line []byte) ([]byte, error) {
+	// A literal of a form is a number as it is written, an integer or not.
+	dec := json.NewDecoder(bytes.NewReader(line))
+	dec.UseNumber()
+	var r request
+	if err := dec.Decode(&r); err != nil {
+		return nil, err
+	}
+	switch r.Op {
+	case "hello":
+		if r.Protocol != Protocol {
+			return nil, fmt.Errorf("the glue speaks protocol %d, not %d", Protocol, r.Protocol)
+		}
+		return json.Marshal(map[string]any{"language": gomarkers.Language, "protocol": Protocol, "provides": []string{"evaluation", "rendering"},
+			"markers": gomarkers.Markers, "reads": []string{gomarkers.Markers}, "supports": supports})
+	case "render":
+		atom, err := gomarkers.Glue{}.Render(r.Form, r.Role, r.Primed)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(map[string]any{"atom": atom})
+	case "lift":
+		form, ok, err := gomarkers.Glue{}.Lift(r.Atom, r.Role, r.Markers)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			return []byte(`{"lifted":null}`), nil
+		}
+		return json.Marshal(map[string]any{"lifted": form})
+	case "boundaries":
+		return json.Marshal(map[string]any{"tree": boundaries(r.Atom, string(r.Role))})
+	case "checks":
+		return g.checksOf(r.Data)
+	case "guard", "post":
+		return g.ask(line, len(r.Values), func() bool {
+			return slices.ContainsFunc(g.atoms, func(a compile.Atom) bool { return inprocess.Key(a.Wire) == inprocess.Key(r.Atom) })
+		}, func() { g.atoms = append(g.atoms, compile.Atom{Wire: r.Atom}) })
+	case "inputs":
+		inputs := 0
+		if len(r.Values) > 0 {
+			var first []json.RawMessage
+			if err := json.Unmarshal(r.Values[0], &first); err != nil {
+				return nil, err
+			}
+			inputs = len(first)
+		}
+		return g.ask(line, len(r.Values), func() bool {
+			return slices.ContainsFunc(g.inputs, func(in compile.Input) bool { return in.Function == r.Function })
+		}, func() { g.inputs = append(g.inputs, compile.Input{Function: r.Function, Inputs: inputs}) })
+	}
+	if slices.Contains(aboutChecks, r.Op) {
+		if g.checks == nil {
+			return nil, fmt.Errorf("%s asks about the checks; send checks first, carrying the checks data", r.Op)
+		}
+		return g.ask(line, -1, func() bool { return true }, nil)
+	}
+	return nil, fmt.Errorf("protocol %d has no request %q the Go glue answers", Protocol, r.Op)
+}
+
+// ask is the evaluator's answer to line, of n lists of values, n -1 when
+// unknown; when compiled says the evaluator was not compiled of what line
+// asks of, add adds it and the evaluator is started again. Of no values
+// no evaluator is asked.
+func (g *Glue) ask(line []byte, n int, compiled func() bool, add func()) ([]byte, error) {
+	if n == 0 {
+		return []byte(`{"results":[]}`), nil
+	}
+	atoms, inputs := len(g.atoms), len(g.inputs)
+	if !compiled() {
+		add()
+		g.stop()
+	}
+	if g.evaluator == nil {
+		e, err := g.start(compile.EvaluatorInputs{Atoms: slices.Clone(g.atoms), InputFunctions: slices.Clone(g.inputs), Defs: g.defs, Checks: g.checks})
+		if err != nil {
+			// What does not compile is not kept, so the rest still is.
+			g.atoms, g.inputs = g.atoms[:atoms], g.inputs[:inputs]
+			return nil, err
+		}
+		g.evaluator = e
+	}
+	answer, err := g.evaluator.Ask(line)
+	if err != nil {
+		// An evaluator that cannot answer is started again on the next request.
+		g.stop()
+		return nil, err
+	}
+	return answer, nil
+}
+
+// stop stops the evaluator running, if any, to be started again; how it
+// ended it has said on the glue's standard error.
+func (g *Glue) stop() { _ = g.Close() }
+
+// checksOf is the answer to checks carrying the checks data raw: what
+// each update of a ghost and each invariant reads, sorted, in order, and
+// the functions of the environment the DEFS give. The evaluator is
+// started again of the data.
+func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
+	if raw == nil {
+		return nil, errors.New("checks carries no checks data; the Go glue reads no checks module")
+	}
+	d, err := checks.ReadData(raw)
+	if err != nil {
+		return nil, err
+	}
+	fs := checks.Functions{}
+	if len(g.defs) > 0 {
+		if fs, err = compile.DefsFunctions(g.defs); err != nil {
+			return nil, err
+		}
+	}
+	m, err := d.Module(fs)
+	if err != nil {
+		return nil, err
+	}
+	type ghost struct {
+		Name    string              `json:"name"`
+		Updates map[string][]string `json:"updates"`
+	}
+	type invariant struct {
+		Name  string   `json:"name"`
+		Reads []string `json:"reads"`
+	}
+	ghosts, invariants, environment := []ghost{}, []invariant{}, map[string]string{}
+	for _, gh := range m.Ghosts {
+		updates := map[string][]string{}
+		for ev, u := range gh.Updates {
+			updates[ev] = sorted(u.Reads)
+		}
+		ghosts = append(ghosts, ghost{Name: gh.Name, Updates: updates})
+	}
+	for _, inv := range m.Invariants {
+		invariants = append(invariants, invariant{Name: inv.Name, Reads: sorted(inv.Reads)})
+	}
+	for name, given := range d.Environment {
+		if given.Decide != "" || given.Apply != "" {
+			environment[name] = "function"
+		}
+	}
+	g.checks = slices.Clone(raw)
+	g.stop()
+	return json.Marshal(map[string]any{"ghosts": ghosts, "invariants": invariants, "environment": environment})
+}
+
+func sorted(names []string) []string {
+	out := slices.Clone(names)
+	if out == nil {
+		out = []string{}
+	}
+	sort.Strings(out)
+	return out
+}
