@@ -644,9 +644,11 @@ naming the rule and the reason, which is required and never interpreted:
 s1 --> s1 : peek?k ; …
 ```
 
-There is no file-wide form. csdflint exits with status 2, naming the line,
-on a directive naming a rule it does not have, giving no reason, or not
-followed by an edge (`docs/NO_BUILTIN_SYNTAX.md`, Lint suppression).
+Several rules are disabled on one edge by consecutive such lines, one rule
+each, all applying to the edge after them. There is no file-wide form.
+csdflint exits with status 2, naming the line, on a directive naming a rule
+it does not have, giving no reason, repeating a rule of its run, or whose
+run is not followed by an edge (`docs/NO_BUILTIN_SYNTAX.md`, Lint suppression).
 
 `csdflint -list-rules` prints every rule with a one-line summary. Lint what a
 person wrote: the expansion of a promotion is one state with many self-loops by
