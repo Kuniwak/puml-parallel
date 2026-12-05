@@ -759,6 +759,18 @@ the value type and its builtins are reserved; DEFS defines none of them:
 $ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
 ```
 
+Given the checks data with `-checks checks.json` ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md),
+Checks data and checks code), the same tools define, for `-target isabelle` or `lean`, the
+predicate `csdf_type_<T>` of each type whose every value the data lists as holding of
+exactly those values, `(v = ValInt 0) ∨ (v = ValInt 1)`, and ask the proof glue of no such
+type. A type of a sample or of an `on_demand_record`, whose values the data does not all
+list, and one of values no literal writes, such as a set, stay declared or are asked of the
+proof glue. They read nothing else of the data; a checks module, not JSON, exits 2:
+
+```
+$ csdflivelockfree -target lean -checks checks.json a.puml
+```
+
 The clauses are spelled, not left opaque. Every value is of one datatype `val`/`Val`, and
 names are encoded behind a prefix of their kind, so that no CSDF name meets a keyword or a
 name the skeleton declares:
