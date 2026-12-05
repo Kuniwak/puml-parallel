@@ -118,6 +118,22 @@ func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	}
 }
 
+// TestNewMainFuncDefinesTheTypesOfTheChecksData holds -checks to defining
+// the predicate of a type by the values the checks data lists.
+func TestNewMainFuncDefinesTheTypesOfTheChecksData(t *testing.T) {
+	// Execute
+	exitStatus, spy := run("", []string{"-target", "lean", "-checks", filepath.Join("testdata", "define_checks.json"), filepath.Join("testdata", "define.puml")})
+
+	// Assert
+	if exitStatus != 0 {
+		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
+	}
+	want := "def csdf_type_Nat (v : Val) : Prop := (v = Val.ValInt 0) ∨ (v = Val.ValInt 1) ∨ (v = Val.ValInt 2)\n"
+	if !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+	}
+}
+
 // TestNewMainFuncReadsTheProversMarkersAsTheBuiltins holds a diagram
 // written in a prover's language, its constructs applications of the
 // skeleton's csdf_* constants, to the obligation of the same diagram

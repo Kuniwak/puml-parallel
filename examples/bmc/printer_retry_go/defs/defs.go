@@ -1,5 +1,6 @@
 // Package defs names the constants and the function the atoms of
-// printer_retry_go.puml use.
+// printer_retry_go.puml use, and the functions its checks data
+// (checks.json) names: each reads the names of its parameters.
 package defs
 
 import (
@@ -23,3 +24,40 @@ var (
 // Waste is the sheets a job wastes after retries retries: each retry jams
 // one more sheet.
 func Waste(retries *value.Value) *value.Value { return Add(BASE_WASTE, retries) }
+
+// The updates of the running totals the diagram does not keep.
+
+// AddRefill is 総補充 after a refill of 補充数 sheets.
+func AddRefill(総補充, 補充数 *value.Value) *value.Value { return Add(総補充, 補充数) }
+
+// AddPrinted is 総印刷 after a job of 印刷枚数 sheets.
+func AddPrinted(総印刷, 印刷枚数 *value.Value) *value.Value {
+	return Add(総印刷, 印刷枚数)
+}
+
+// AddWasted is 総損紙 after a job retried 再試行回数 times.
+func AddWasted(総損紙, 再試行回数 *value.Value) *value.Value {
+	return Add(総損紙, Waste(再試行回数))
+}
+
+// AddRecovered is 回収済み損紙 after 未回収損紙 sheets are cleared.
+func AddRecovered(回収済み損紙, 未回収損紙 *value.Value) *value.Value {
+	return Add(回収済み損紙, 未回収損紙)
+}
+
+// The invariants.
+
+// TrayBalance is that a job takes its sheets plus the jammed ones, and a
+// refill adds its sheets as is.
+func TrayBalance(用紙, 総補充, 総印刷, 総損紙, 回収済み損紙 *value.Value) bool {
+	return Eq(用紙, Add(Sub(Sub(Add(INITIAL, 総補充), 総印刷), 総損紙), 回収済み損紙))
+}
+
+// BalanceOnceRecovered is that once every jam is cleared and re-fed, the
+// tray is refills minus printed sheets.
+func BalanceOnceRecovered(用紙, 未回収損紙, 総補充, 総印刷 *value.Value) bool {
+	return Ne(未回収損紙, Int(0)) || Eq(用紙, Sub(Add(INITIAL, 総補充), 総印刷))
+}
+
+// WithinLimit is that the job in progress is within the limit.
+func WithinLimit(印刷枚数 *value.Value) bool { return Le(印刷枚数, LIMIT) }

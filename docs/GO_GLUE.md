@@ -644,7 +644,7 @@ reads no file and starts no process (`explore.Initial`, `explore.Next`);
 (docs/GLUE_COMMANDS.md), compiles (or finds) the executable and runs it:
 
 ```
-csdfirbmc go [-go CMD] [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir> <module-dir> [checker options]
+csdfirbmc go [-go CMD] [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir> (<checks.json> | <module-dir>) [checker options]
 ```
 
 with `next` when given, the diagram and the checker options, its standard
@@ -653,8 +653,14 @@ answers what `csdfirbmc next` answers, as `csdfirbmc next` follows `csdfirbmc`. 
 else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfirbmc-go` under
 `$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another;
 `-source` names the file the diagram is written in, which a compile error
-of an atom names. examples/bmc/printer_retry_go is
-examples/bmc/printer_retry_formal in the Go glue.
+of an atom names. In place of the directory of the checks module it takes
+the checks data, a file (docs/GLUE_COMMANDS.md, Checks data and checks
+code): the compiler writes the package module of it, each function the data
+names an exported function of the definitions of parameters typed
+`*value.Value`, which are the names it reads, giving `bool` for an invariant
+and a decision and `*value.Value` for an update and an application.
+examples/bmc/printer_retry_go is examples/bmc/printer_retry_formal in the Go
+glue, its checks given by checks.json.
 
 ### WebAssembly
 

@@ -168,6 +168,34 @@ func combinations(xs []*value.Value, size int, yield func([]*value.Value)) {
 	rec(0)
 }
 
+// Every is every value of d, as the walk enumerates them, when d lists
+// them all: it is not and is not built of a sample, whose values are only
+// some of the type's, nor of an on_demand_record, whose values are never
+// listed.
+func (d Domain) Every() ([]*value.Value, bool) {
+	if d.hasSample() || d.hasOnDemandRecord() {
+		return nil, false
+	}
+	return d.list(), true
+}
+
+// hasOnDemandRecord says whether d is or is built of an on_demand_record.
+func (d Domain) hasOnDemandRecord() bool {
+	switch d.shape {
+	case onDemandRecord:
+		return true
+	case record:
+		for _, f := range d.fields {
+			if f.Domain.hasOnDemandRecord() {
+				return true
+			}
+		}
+	case partialMap, sample:
+		return d.parts[0].hasOnDemandRecord() || d.parts[1].hasOnDemandRecord()
+	}
+	return false
+}
+
 // hasSample says whether d is or is built of a sample.
 func (d Domain) hasSample() bool {
 	switch d.shape {

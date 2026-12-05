@@ -1,6 +1,6 @@
-// Package module is the checks module of printer_retry_go.puml: the
-// domains, the running totals the diagram does not keep, and the
-// invariants over them.
+// Package module is the checks module of printer_retry_go.puml as Go,
+// what its checks data (checks.json) gives: the domains, the running
+// totals the diagram does not keep, and the invariants over them.
 package module
 
 import (
