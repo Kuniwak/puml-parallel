@@ -15,7 +15,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -29,8 +28,8 @@ const Summary = "Writes the model of a diagram as source of its glue's language,
 // Options are the command's.
 type Options struct {
 	Common *tools.CommonOptions
-	// Glue names the glue, by -evaluator or -evaluator-module.
-	Glue csdfbmc.GlueCommand
+	// Evaluator is the command line of the glue.
+	Evaluator string
 	// Out is the directory the files are written under.
 	Out string
 	// Diagram and Checks are the paths of the diagram and the checks data.
@@ -59,8 +58,7 @@ exploration it supports and printing csdfirbmc's JSON report. The files
 are built with the language's own tools, outside puml-parallel.
 
 CMD is the command line of a glue of the evaluator protocol whose
-language is the one DIAGRAM records and which provides emit, or
--evaluator-module names it as the other tools take it; another glue, a
+language is the one DIAGRAM records and which provides emit; another glue, a
 diagram recording no language, checks data csdfirbmc refuses and a DIR
 that is not a directory new or empty are refused with exit 2, before the
 glue is started when they can be.
@@ -76,9 +74,7 @@ Examples:
 		}
 		var raw tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &raw)
-		flags.StringVar(&o.Glue.Evaluator, "evaluator", "", "the command line of the glue of the diagram's language, providing emit")
-		flags.StringVar(&o.Glue.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, as csdfirbmc --evaluator-module names it")
-		tools.DeclarePythonOption(flags, &o.Glue.Python)
+		flags.StringVar(&o.Evaluator, "evaluator", "", "the command line of the glue of the diagram's language, providing emit")
 		flags.StringVar(&o.Out, "o", "", "the directory the files are written under, new or empty")
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -95,10 +91,8 @@ Examples:
 			return o, nil
 		}
 		switch {
-		case !o.Glue.Given():
-			return nil, errors.New("give the glue of the diagram's language by -evaluator CMD or -evaluator-module MODULE")
-		case o.Glue.Evaluator != "" && o.Glue.EvaluatorModule != "":
-			return nil, errors.New("give one of -evaluator and -evaluator-module")
+		case o.Evaluator == "":
+			return nil, errors.New("give the glue of the diagram's language by -evaluator CMD")
 		case o.Out == "":
 			return nil, errors.New("give the directory the files are written under by -o DIR")
 		case flags.NArg() != 2:
@@ -148,9 +142,9 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if err := newOrEmpty(opts.Out); err != nil {
 		return err
 	}
-	c, err := csdfbmc.StartGlue(opts.Glue, inout.Env, inout.Stderr)
+	c, err := glue.StartCommandLine(opts.Evaluator, inout.Stderr)
 	if err != nil {
-		return err
+		return fmt.Errorf("-evaluator: %w", err)
 	}
 	files, err := emitted(c, d.Language.Name, diagram, checksData)
 	if err != nil {

@@ -102,7 +102,7 @@ func TestMainRefusesWhatItCannotEmit(t *testing.T) {
 		want   string
 	}{
 		"no glue":                    {args: []string{"-o", out, diagram, checksData}, status: 1, want: "-evaluator"},
-		"two glues":                  {args: []string{"-evaluator", glueOf("go"), "-evaluator-module", "m", "-o", out, diagram, checksData}, status: 1, want: "one of"},
+		"a glue by a Python module":  {args: []string{"-evaluator-module", "m", "-o", out, diagram, checksData}, status: 1, want: "-evaluator-module"},
 		"no directory":               {args: []string{"-evaluator", glueOf("go"), diagram, checksData}, status: 1, want: "-o"},
 		"no checks data":             {args: []string{"-evaluator", glueOf("go"), "-o", out, diagram}, status: 1, want: "DIAGRAM CHECKS"},
 		"a directory not empty":      {args: []string{"-evaluator", glueOf("go"), "-o", full, diagram, checksData}, status: 2, want: "not empty"},
