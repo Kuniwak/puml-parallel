@@ -39,6 +39,8 @@ def _points(node: ast.expr, names: list[str], strings: list[str]) -> list[dict] 
         return [{"on": [c], "off": [c + _OFF[type(op)]]}]
     if isinstance(op, (ast.Eq, ast.NotEq)) and isinstance(c, bool):
         return [{"on": [c], "off": [not c]}]
+    if isinstance(op, (ast.Eq, ast.NotEq)) and isinstance(c, str):
+        return [{"on": [c], "off": [s]} for s in strings if s != c] or None
     return None
 
 

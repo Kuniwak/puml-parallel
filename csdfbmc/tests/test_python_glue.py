@@ -621,6 +621,19 @@ class BoundariesTest(unittest.TestCase):
                 # Assert
                 self.assertEqual({"tree": {"leaf": {"points": [{"on": on, "off": off} for on, off in points]}}}, answer)
 
+    def test_a_leaf_comparing_the_argument_with_a_string_is_off_at_the_other_strings_the_atom_writes(self):
+        # Setup
+        a = atom(["", " == 'a' or ", " != 'b' or 'c' == ", ""], [0, 0, 0], [False])
+
+        # Execute
+        answer = self.boundaries(a)
+
+        # Assert
+        self.assertEqual({"tree": {"or": [{"leaf": {"points": [{"on": ["a"], "off": ["b"]}, {"on": ["a"], "off": ["c"]}]}},
+                                          {"leaf": {"points": [{"on": ["b"], "off": ["a"]}, {"on": ["b"], "off": ["c"]}]}},
+                                          {"leaf": {"points": [{"on": ["c"], "off": ["a"]}, {"on": ["c"], "off": ["b"]}]}}]}},
+                         answer)
+
 
 if __name__ == "__main__":
     unittest.main()
