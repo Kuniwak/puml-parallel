@@ -91,7 +91,7 @@ func TestHelloSaysTheLanguageAndWhatTheGlueAnswers(t *testing.T) {
 			got := served(t, New(nil, (&spyStart{}).start, tc.emit), `{"op": "hello", "protocol": 3}`)
 
 			// Assert
-			want := `{"language":"go","markers":"2","protocol":3,"provides":` + tc.provides + `,"reads":["1","2"],"supports":["lift","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
+			want := `{"language":"go","markers":"2","protocol":3,"provides":` + tc.provides + `,"reads":["1","2"],"supports":["lift","lint","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
 			if d := cmp.Diff([]string{want}, got); d != "" {
 				t.Errorf("(-want +got):\n%s", d)
 			}
@@ -271,5 +271,48 @@ func TestAnEvaluatorThatCannotAnswerIsStartedAgainOnTheNextRequest(t *testing.T)
 	// Assert
 	if !strings.Contains(got[0], "the evaluator ended") || got[1] != `{"results":[true]}` || len(s.evaluators) != 2 {
 		t.Errorf("answered %v, started %d evaluators", got, len(s.evaluators))
+	}
+}
+
+func TestLintSaysWhyAnAtomIsNotOneOfTheGoGlue(t *testing.T) {
+	tests := map[string]struct {
+		request string
+		want    string
+	}{
+		"a guard": {
+			`{"op": "lint", "role": "guard", "atom": ` + lessThan3 + `}`,
+			`{"ok":true}`,
+		},
+		"a post": {
+			`{"op": "lint", "role": "post", "atom": {"text": ["Eq(", ", Int(1))"], "holes": [0], "primed": [true]}}`,
+			`{"ok":true}`,
+		},
+		"no Go expression": {
+			`{"op": "lint", "role": "guard", "atom": {"text": ["Lt(", ","], "holes": [0], "primed": [false]}}`,
+			`{"ok":false,"why":"is no Go expression: 1:7: expected ')', found 'EOF'"}`,
+		},
+		"a post of another shape": {
+			`{"op": "lint", "role": "post", "atom": {"text": ["Gt(", ", Int(1))"], "holes": [0], "primed": [true]}}`,
+			`{"ok":false,"why":"is no post atom of the Go glue: Eq($x', e), In($x', e), Eq(Tup($x', $y'), e) or In(Tup($x', $y'), e), the left naming every value after the step once and e none"}`,
+		},
+		"a name of a hole": {
+			`{"op": "lint", "role": "guard", "atom": {"text": ["Lt(", ", _1)"], "holes": [0], "primed": [false]}}`,
+			`{"ok":false,"why":"uses a name _N, which stands for a hole"}`,
+		},
+		"a role it does not know": {
+			`{"op": "lint", "role": "Post", "atom": ` + lessThan3 + `}`,
+			`{"error":"lint asks of an atom in the role 'guard' or 'post', not 'Post'"}`,
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := served(t, New(nil, (&spyStart{}).start, nil), tc.request)
+
+			// Assert
+			if d := cmp.Diff([]string{tc.want}, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
 	}
 }

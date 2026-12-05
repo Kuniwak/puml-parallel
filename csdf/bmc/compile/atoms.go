@@ -2,6 +2,7 @@ package compile
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/format"
@@ -70,6 +71,18 @@ type compiled struct {
 	post   bool
 	in     bool
 	places []int
+}
+
+// Lint is why the Go glue does not read the atom w, without compiling it:
+// it is no Go expression, or a post of no shape the glue reads, or it uses
+// a name of a hole; "" when it does read it.
+func Lint(w clause.AtomWire) string {
+	_, err := compileAtom(Atom{Wire: w})
+	var e *AtomError
+	if errors.As(err, &e) {
+		return e.Reason
+	}
+	return ""
 }
 
 func compileAtom(a Atom) (compiled, error) {

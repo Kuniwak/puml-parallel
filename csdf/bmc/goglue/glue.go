@@ -1,7 +1,7 @@
 // Package goglue is csdfglue-go (docs/GLUE_COMMANDS.md): the Go glue
 // speaking the evaluator protocol (csdfbmc/protocol.py). It renders and
 // lifts the constructs as the markers of csdf/bmc/gomarkers in its own
-// process, and answers the requests of evaluation by an Evaluator, the
+// process, answers lint by parsing the atom (compile.Lint), and answers the requests of evaluation by an Evaluator, the
 // atoms and the input functions it was asked of compiled with its DEFS and
 // the checks data (compile.Builder.BuildEvaluator), started again of every
 // atom asked before whenever it is asked of a new one.
@@ -112,7 +112,7 @@ type request struct {
 }
 
 // supports are the optional requests the glue answers.
-var supports = []string{"lift", "boundaries", "inputs", "checks", "decide", "apply", "ghosts", "invariants"}
+var supports = []string{"lift", "lint", "boundaries", "inputs", "checks", "decide", "apply", "ghosts", "invariants"}
 
 // aboutChecks are the requests about the checks, answered after checks.
 var aboutChecks = []string{"decide", "apply", "ghosts", "invariants"}
@@ -157,6 +157,14 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 			return []byte(`{"lifted":null}`), nil
 		}
 		return json.Marshal(map[string]any{"lifted": form})
+	case "lint":
+		if r.Role != core.RoleGuard && r.Role != core.RolePost {
+			return nil, fmt.Errorf("lint asks of an atom in the role 'guard' or 'post', not '%s'", r.Role)
+		}
+		if why := compile.Lint(r.Atom); why != "" {
+			return json.Marshal(map[string]any{"ok": false, "why": why})
+		}
+		return []byte(`{"ok":true}`), nil
 	case "boundaries":
 		return json.Marshal(map[string]any{"tree": boundaries(r.Atom, string(r.Role))})
 	case "checks":
