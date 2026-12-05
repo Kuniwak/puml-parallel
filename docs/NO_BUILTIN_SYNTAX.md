@@ -595,10 +595,12 @@ checker to read:
   returns, one entry per conjunct, so csdfirbmc prunes per conjunct at the
   same resolution; a natural-language clause holding no bracket is one
   entry;
-- every construct (`let` as its wrapped atom and its list of bindings,
-  `index`, `field`, `and`, and `any` as a kind of its own) is structured
-  data, never rendered text. Rendered text appears only in PlantUML
-  output.
+- every construct (`index`, `field`, `and`, and `any` as a kind of its
+  own) is structured data, never rendered text. Rendered text appears only
+  in PlantUML output;
+- a `let` is written lifted: its body with each bound hole replaced by its
+  term, the hole's name kept in the atom's `hints`, which carry no meaning.
+  A reader of the JSON reads it without a glue.
 
 The tools send `render` whenever they write a construct: when a composing
 tool generates one, and when csdflint converts an author's diagram
