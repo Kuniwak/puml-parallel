@@ -676,6 +676,22 @@ class BoundariesTest(unittest.TestCase):
                                            {"leaf": {"points": [{"on": [3], "off": [4]}]}}]}},
                          answer)
 
+    def test_a_membership_of_a_literal_collection_is_the_or_of_its_equalities(self):
+        a_leaf = {"leaf": {"points": [{"on": ["a"], "off": ["b"]}]}}
+        b_leaf = {"leaf": {"points": [{"on": ["b"], "off": ["a"]}]}}
+        tests = {
+            "in a tuple": ("$ in ('a', 'b')", {"or": [a_leaf, b_leaf]}),
+            "in a set": ("$ in {'a', 'b'}", {"or": [a_leaf, b_leaf]}),
+            "not in": ("$ not in ('a', 'b')", {"not": {"or": [a_leaf, b_leaf]}}),
+        }
+        for name, (text, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.boundaries(atom(text.split("$"), [0], [False]))
+
+                # Assert
+                self.assertEqual({"tree": want}, answer)
+
     def test_a_leaf_leaves_the_arguments_it_does_not_read_null(self):
         # Setup
         a = atom(["", " == 3 and ", " < 'b' or ", ""], [0, 1, 1], [False, False])

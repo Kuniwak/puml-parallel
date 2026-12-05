@@ -1,6 +1,7 @@
 """The truth structure of a guard atom of csdfglue-python, for selecting
 tests (docs/GLUE_COMMANDS.md, Boundaries): or, and and not are the tree,
-any other expression a leaf. A leaf has points when it is an argument or
+with a chained comparison the and of its pairs and a membership of
+literals the or of its equalities, any other expression a leaf. A leaf has points when it is an argument or
 compares one with a literal, the arguments it does not read null; it has
 none otherwise, as the glue cannot tell them.
 """
@@ -12,7 +13,7 @@ import ast
 def tree(node: ast.expr, names: list[str]) -> dict:
     """The TREE of the guard's expression node, whose arguments are read as
     names."""
-    node = _Pairwise().visit(node)
+    node = _Membership().visit(_Pairwise().visit(node))
     return _tree(node, names, {name: _strings(node, name) for name in names})
 
 
@@ -27,6 +28,20 @@ class _Pairwise(ast.NodeTransformer):
         operands = [node.left, *node.comparators]
         return ast.BoolOp(op=ast.And(), values=[ast.Compare(left=operands[k], ops=[op], comparators=[operands[k + 1]])
                                                 for k, op in enumerate(node.ops)])
+
+
+class _Membership(ast.NodeTransformer):
+    """Rewrites x in (c, d), a tuple or a set of literals, as x == c or
+    x == d, and x not in it as not that."""
+
+    def visit_Compare(self, node: ast.Compare) -> ast.expr:
+        self.generic_visit(node)
+        op, right = node.ops[0], node.comparators[0]
+        if not (len(node.ops) == 1 and isinstance(op, (ast.In, ast.NotIn)) and isinstance(right, (ast.Tuple, ast.Set))
+                and all(isinstance(e, ast.Constant) for e in right.elts)):
+            return node
+        either = ast.BoolOp(op=ast.Or(), values=[ast.Compare(left=node.left, ops=[ast.Eq()], comparators=[e]) for e in right.elts])
+        return either if isinstance(op, ast.In) else ast.UnaryOp(op=ast.Not(), operand=either)
 
 
 def _tree(node: ast.expr, names: list[str], strings: dict[str, list[str]]) -> dict:
