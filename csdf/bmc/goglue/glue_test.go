@@ -2,8 +2,10 @@ package goglue
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,12 +17,16 @@ import (
 // spyEvaluator answers each request with answer and keeps the requests.
 type spyEvaluator struct {
 	answer   string
+	fail     bool
 	requests []string
 	closed   bool
 }
 
 func (s *spyEvaluator) Ask(request []byte) ([]byte, error) {
 	s.requests = append(s.requests, string(request))
+	if s.fail {
+		return nil, errors.New("the evaluator ended")
+	}
 	return []byte(s.answer), nil
 }
 
@@ -38,6 +44,9 @@ type spyStart struct {
 
 func (s *spyStart) start(in compile.EvaluatorInputs) (Evaluator, error) {
 	s.inputs = append(s.inputs, in)
+	if slices.Contains(keys(in), "Broken($_0)") {
+		return nil, errors.New("Broken does not compile")
+	}
 	e := &spyEvaluator{answer: `{"results":[true]}`}
 	s.evaluators = append(s.evaluators, e)
 	return e, nil
@@ -204,5 +213,39 @@ func TestARequestAboutTheChecksBeforeChecksIsRefused(t *testing.T) {
 	// Assert
 	if !strings.Contains(got[0], "send checks first") {
 		t.Errorf("answered %s", got[0])
+	}
+}
+
+func TestAnAtomThatDoesNotCompileIsNotKeptForTheAtomsAskedAfter(t *testing.T) {
+	// Setup
+	s := &spyStart{}
+	broken := `{"text": ["Broken(", ")"], "holes": [0], "primed": [false]}`
+
+	// Execute
+	got := served(t, New(nil, s.start),
+		`{"op": "guard", "atom": `+broken+`, "values": [[1]]}`,
+		`{"op": "guard", "atom": `+lessThan3+`, "values": [[1]]}`)
+
+	// Assert
+	if !strings.Contains(got[0], "Broken does not compile") || got[1] != `{"results":[true]}` {
+		t.Errorf("answered %v", got)
+	}
+}
+
+func TestAnEvaluatorThatCannotAnswerIsStartedAgainOnTheNextRequest(t *testing.T) {
+	// Setup
+	s := &spyStart{}
+	g := New(nil, s.start)
+	g.Answer([]byte(`{"op": "guard", "atom": `+lessThan3+`, "values": [[1]]}`))
+	s.evaluators[0].fail = true
+
+	// Execute
+	got := served(t, g,
+		`{"op": "guard", "atom": `+lessThan3+`, "values": [[1]]}`,
+		`{"op": "guard", "atom": `+lessThan3+`, "values": [[1]]}`)
+
+	// Assert
+	if !strings.Contains(got[0], "the evaluator ended") || got[1] != `{"results":[true]}` || len(s.evaluators) != 2 {
+		t.Errorf("answered %v, started %d evaluators", got, len(s.evaluators))
 	}
 }

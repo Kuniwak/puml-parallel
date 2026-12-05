@@ -187,21 +187,32 @@ func (g *Glue) ask(line []byte, n int, compiled func() bool, add func()) ([]byte
 	if n == 0 {
 		return []byte(`{"results":[]}`), nil
 	}
+	atoms, inputs := len(g.atoms), len(g.inputs)
 	if !compiled() {
 		add()
-		if err := g.Close(); err != nil {
-			return nil, err
-		}
+		g.stop()
 	}
 	if g.evaluator == nil {
 		e, err := g.start(compile.EvaluatorInputs{Atoms: slices.Clone(g.atoms), InputFunctions: slices.Clone(g.inputs), Defs: g.defs, Checks: g.checks})
 		if err != nil {
+			// What does not compile is not kept, so the rest still is.
+			g.atoms, g.inputs = g.atoms[:atoms], g.inputs[:inputs]
 			return nil, err
 		}
 		g.evaluator = e
 	}
-	return g.evaluator.Ask(line)
+	answer, err := g.evaluator.Ask(line)
+	if err != nil {
+		// An evaluator that cannot answer is started again on the next request.
+		g.stop()
+		return nil, err
+	}
+	return answer, nil
 }
+
+// stop stops the evaluator running, if any, to be started again; how it
+// ended it has said on the glue's standard error.
+func (g *Glue) stop() { _ = g.Close() }
 
 // checksOf is the answer to checks carrying the checks data raw: what
 // each update of a ghost and each invariant reads, sorted, in order, and
@@ -249,10 +260,8 @@ func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
 			environment[name] = "function"
 		}
 	}
-	if err := g.Close(); err != nil {
-		return nil, err
-	}
 	g.checks = slices.Clone(raw)
+	g.stop()
 	return json.Marshal(map[string]any{"ghosts": ghosts, "invariants": invariants, "environment": environment})
 }
 
