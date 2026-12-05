@@ -26,47 +26,6 @@ inductive Val where
   | ValMap (kvs : List (Val × Val))
 deriving Inhabited
 
-inductive alphabet where
-  | Ev_PUT (a1 : Val)
-  | HTau
-deriving Inhabited
-
--- Internal only indexes the replicated internal choices below, via
--- Rep_int_choice_f; no process performs it, so it changes no trace and no
--- refusal. Its injections are of the form fun (x, y) => event.Internal [x, y].
-inductive event where
-  | Alphabet (a : alphabet)
-  | Internal (vs : List Val)
-deriving Inhabited
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- $_0 は古い
-opaque csdf_atom__u24u__0_u20u_u306fu_u53e4u_u3044u : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- $_0 = 10
-opaque csdf_atom__u24u__0_u20u_u3du_u20u10 : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- $_0 = $_1 - 1
-opaque csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2du_u20u1 : Val → Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- $_0 > 0
-opaque csdf_atom__u24u__0_u20u_u3eu_u20u0 : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- 鍵
-opaque csdf_type__u9375u : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- 鍵 ⇸ 値
-opaque csdf_type__u9375u_u20u_u21f8u_u20u_u5024u : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- n
-opaque csdf_type_n : Val → Prop
-
 -- Values are well ordered, as every type is (the library's WellOrderingRel):
 -- a linear order the keys of a map are sorted in.
 noncomputable instance : LinearOrder Val := IsWellOrder.linearOrder WellOrderingRel
@@ -149,6 +108,47 @@ def csdf_empty (csdf_v_m : Val) : Prop :=
 
 def csdf_frame1 (csdf_v_n csdf_v_m csdf_v_k1 : Val) : Prop :=
   csdf_is_map csdf_v_n ∧ csdf_is_map csdf_v_m ∧ (∀ (csdf_v_j : Val), (¬(csdf_v_j = csdf_v_k1)) → ((csdf_in csdf_v_j csdf_v_n → csdf_in csdf_v_j csdf_v_m) ∧ (csdf_in csdf_v_j csdf_v_m → (csdf_in csdf_v_j csdf_v_n ∧ csdf_index csdf_v_n csdf_v_j = csdf_index csdf_v_m csdf_v_j))))
+
+inductive alphabet where
+  | Ev_PUT (a1 : Val)
+  | HTau
+deriving Inhabited
+
+-- Internal only indexes the replicated internal choices below, via
+-- Rep_int_choice_f; no process performs it, so it changes no trace and no
+-- refusal. Its injections are of the form fun (x, y) => event.Internal [x, y].
+inductive event where
+  | Alphabet (a : alphabet)
+  | Internal (vs : List Val)
+deriving Inhabited
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- $_0 は古い
+opaque csdf_atom__u24u__0_u20u_u306fu_u53e4u_u3044u : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- $_0 = 10
+opaque csdf_atom__u24u__0_u20u_u3du_u20u10 : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- $_0 = $_1 - 1
+opaque csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2du_u20u1 : Val → Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- $_0 > 0
+opaque csdf_atom__u24u__0_u20u_u3eu_u20u0 : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- 鍵
+opaque csdf_type__u9375u : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- 鍵 ⇸ 値
+opaque csdf_type__u9375u_u20u_u21f8u_u20u_u5024u : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- n
+opaque csdf_type_n : Val → Prop
 
 theorem csdf_lemma_1 : ∀ (csdf_v_m : Val) (csdf_v_k : Val), csdf_empty csdf_v_m → (¬csdf_in csdf_v_k csdf_v_m) :=
   fun _ k h => And.right h k

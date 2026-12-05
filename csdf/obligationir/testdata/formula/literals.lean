@@ -16,17 +16,6 @@ inductive Val where
 
 instance : Inhabited Val := ⟨.ValInt 0⟩
 
-inductive St where
-  | St_a (csdf_v_n : Val) (csdf_v_r : Val) -- a (n, r)
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- n
-opaque csdf_type_n : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- r
-opaque csdf_type_r : Val → Prop
-
 -- Values are well ordered, as every type is (the library's WellOrderingRel):
 -- a linear order the keys of a map are sorted in.
 noncomputable instance : LinearOrder Val := IsWellOrder.linearOrder WellOrderingRel
@@ -103,6 +92,17 @@ theorem csdf_map_ext : ∀ (n m : Val), csdf_wf n → csdf_wf m → csdf_is_map 
        csdf_map_half b a nb (fun k => ⟨(h k).1.symm, fun i => ((h k).2 ((h k).1.mpr i)).symm⟩) p⟩
     rw [perm.eq_of_pairwise (fun _ _ _ _ h1 h2 => absurd (lt_trans h1 h2) (lt_irrefl _))
       (csdf_sorted_entries a na sa) (csdf_sorted_entries b nb sb)]
+
+inductive St where
+  | St_a (csdf_v_n : Val) (csdf_v_r : Val) -- a (n, r)
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- n
+opaque csdf_type_n : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- r
+opaque csdf_type_r : Val → Prop
 
 def init (s' : St) : Prop :=
   ∃ (csdf_v_n_u27u : Val) (csdf_v_r_u27u : Val), s' = .St_a csdf_v_n_u27u csdf_v_r_u27u ∧ csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ csdf_type_r csdf_v_r_u27u ∧ csdf_wf csdf_v_r_u27u ∧ (csdf_v_n_u27u = (Val.ValInt 0) ∧ csdf_v_r_u27u = (Val.ValDict [("xs", Val.ValArray [Val.ValFloat false 3 (-1), Val.ValBool true, Val.ValInt (-3)]), ("名前", Val.ValString "a\"b")]))

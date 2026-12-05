@@ -16,21 +16,6 @@ inductive Val where
 
 instance : Inhabited Val := ⟨.ValInt 0⟩
 
-inductive St where
-  | St_s (csdf_v_t : Val) (csdf_v_m : Val) -- s (t, m)
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- 鍵
-opaque csdf_type__u9375u : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- m
-opaque csdf_type_m : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- t
-opaque csdf_type_t : Val → Prop
-
 -- Values are well ordered, as every type is (the library's WellOrderingRel):
 -- a linear order the keys of a map are sorted in.
 noncomputable instance : LinearOrder Val := IsWellOrder.linearOrder WellOrderingRel
@@ -127,6 +112,21 @@ def csdf_at : Val → Val → Prop
 def csdf_state__u2euA : Val := .ValInt 0
 
 def csdf_state__u2euB : Val := .ValInt 1
+
+inductive St where
+  | St_s (csdf_v_t : Val) (csdf_v_m : Val) -- s (t, m)
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- 鍵
+opaque csdf_type__u9375u : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- m
+opaque csdf_type_m : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- t
+opaque csdf_type_t : Val → Prop
 
 theorem csdf_lemma_1 : ∀ (csdf_v_m : Val) (csdf_v_k : Val), csdf_empty csdf_v_m → (¬csdf_in csdf_v_k csdf_v_m) :=
   fun _ k h => And.right h k

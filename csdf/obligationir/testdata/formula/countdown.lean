@@ -16,25 +16,6 @@ inductive Val where
 
 instance : Inhabited Val := ⟨.ValInt 0⟩
 
-inductive St where
-  | St_a (csdf_v_n : Val) -- a (n)
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- $_0 = 10
-opaque csdf_atom__u24u__0_u20u_u3du_u20u10 : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- $_0 = $_1 - 1
-opaque csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2du_u20u1 : Val → Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- $_0 > 0
-opaque csdf_atom__u24u__0_u20u_u3eu_u20u0 : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- n
-opaque csdf_type_n : Val → Prop
-
 -- Values are well ordered, as every type is (the library's WellOrderingRel):
 -- a linear order the keys of a map are sorted in.
 noncomputable instance : LinearOrder Val := IsWellOrder.linearOrder WellOrderingRel
@@ -111,6 +92,25 @@ theorem csdf_map_ext : ∀ (n m : Val), csdf_wf n → csdf_wf m → csdf_is_map 
        csdf_map_half b a nb (fun k => ⟨(h k).1.symm, fun i => ((h k).2 ((h k).1.mpr i)).symm⟩) p⟩
     rw [perm.eq_of_pairwise (fun _ _ _ _ h1 h2 => absurd (lt_trans h1 h2) (lt_irrefl _))
       (csdf_sorted_entries a na sa) (csdf_sorted_entries b nb sb)]
+
+inductive St where
+  | St_a (csdf_v_n : Val) -- a (n)
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- $_0 = 10
+opaque csdf_atom__u24u__0_u20u_u3du_u20u10 : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- $_0 = $_1 - 1
+opaque csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2du_u20u1 : Val → Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- $_0 > 0
+opaque csdf_atom__u24u__0_u20u_u3eu_u20u0 : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- n
+opaque csdf_type_n : Val → Prop
 
 def init (s' : St) : Prop :=
   ∃ (csdf_v_n_u27u : Val), s' = .St_a csdf_v_n_u27u ∧ csdf_type_n csdf_v_n_u27u ∧ csdf_wf csdf_v_n_u27u ∧ (csdf_atom__u24u__0_u20u_u3du_u20u10 csdf_v_n_u27u)

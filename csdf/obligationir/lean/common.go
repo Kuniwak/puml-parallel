@@ -139,14 +139,15 @@ instance Set_FPmode : HasFPmode where
 
 // WriteDeclarations writes what an obligation declares before its
 // processes, in the order every obligation of this back end shares: the
-// value type, the prelude s gives, the declarations of the skeleton declare
-// writes, the builtins ds read and the lemmas on them.
+// value type, the builtins ds read, the prelude s gives, so that it may
+// read the value type and the builtins, the declarations of the skeleton
+// declare writes and the lemmas on the builtins.
 func WriteDeclarations(w io.Writer, valueType string, ds []obligationir.Declaration, s obligationir.Supplied, declare func(io.Writer), lemmas []logic.Tree) error {
 	io.WriteString(w, valueType+"\n\n")
-	io.WriteString(w, s.PreludeBlock())
-	declare(w)
 	if err := WriteBuiltins(w, obligationir.BuiltinsOf(ds)); err != nil {
 		return err
 	}
+	io.WriteString(w, s.PreludeBlock())
+	declare(w)
 	return WriteLemmas(w, lemmas)
 }
