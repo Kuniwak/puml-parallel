@@ -225,8 +225,11 @@ reads in more than one way is an error, and the tool stops with exit 2.
 `let` is a syntactic abbreviation and adds no meaning:
 `let(F, [(h₁, t₁), …])` is F with every hole hᵢ replaced by tᵢ
 simultaneously; every other free hole of F stays free. A hole there is the hole's index together with its prime
-flag, so `$n` and `$n'` are two holes, and promotion binds both in
-one `let`. The binding is capture-avoiding: an `exists` of F whose bound name
+flag, so `$n` and `$n'` are two holes, each bound to a TERM of its own:
+promotion binds both in one `let`, `$n` to the local variable's value
+before the step and `$n'` to its value after it. A `let` binds each hole
+once; one binding a hole twice is refused by every glue's lift, and the
+tool stops with exit 2. The binding is capture-avoiding: an `exists` of F whose bound name
 `?x` would capture a free hole of some tᵢ has its binder and every `?x`
 of its body renamed by the tools (Binders); a `?` outside that scope is
 text and is never renamed. `any` is a post conjunct saying that
@@ -981,7 +984,10 @@ the behaviour it prepares:
     warning per edge of each variable kept implicitly, the display tools
     showing them, and a primed map in a
     hand-written global edge's post or the global start post refused.
-14. The parser refusing ` ∧ ` and `${term}` (Migration step 5).
+14. The parser refusing ` ∧ ` and `${term}` (Migration step 5). An
+    argument of `inputs` that promotion substitutes, such as `${cs[k].n}`,
+    is still written as `${term}`, since `inputs` takes holes and no TERM:
+    how promotion writes it is to be decided before `${term}` is refused.
 15. A glue required (Migration step 5), one tool per increment, each a
     failing test that the tool started without a glue exits 2: each tool
     of item 8, then csdfirbmc and the provers' front ends; the split of a
