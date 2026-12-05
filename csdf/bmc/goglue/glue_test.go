@@ -77,13 +77,25 @@ const (
 )
 
 func TestHelloSaysTheLanguageAndWhatTheGlueAnswers(t *testing.T) {
-	// Execute
-	got := served(t, New(nil, (&spyStart{}).start, nil), `{"op": "hello", "protocol": 3}`)
+	emit := func(compile.EmitInputs) (map[string][]byte, error) { return nil, nil }
+	tests := map[string]struct {
+		emit     Emit
+		provides string
+	}{
+		"with an emitter": {emit: emit, provides: `["evaluation","rendering","emit"]`},
+		"with no emitter": {emit: nil, provides: `["evaluation","rendering"]`},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := served(t, New(nil, (&spyStart{}).start, tc.emit), `{"op": "hello", "protocol": 3}`)
 
-	// Assert
-	want := `{"language":"go","markers":"1","protocol":3,"provides":["evaluation","rendering","emit"],"reads":["1"],"supports":["lift","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
-	if d := cmp.Diff([]string{want}, got); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
+			// Assert
+			want := `{"language":"go","markers":"1","protocol":3,"provides":` + tc.provides + `,"reads":["1"],"supports":["lift","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
+			if d := cmp.Diff([]string{want}, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
 	}
 }
 
@@ -236,7 +248,7 @@ func TestAnEvaluatorThatCannotAnswerIsStartedAgainOnTheNextRequest(t *testing.T)
 	// Setup
 	s := &spyStart{}
 	g := New(nil, s.start, nil)
-	g.Answer([]byte(`{"op": "guard", "atom": `+lessThan3+`, "values": [[1]]}`))
+	g.Answer([]byte(`{"op": "guard", "atom": ` + lessThan3 + `, "values": [[1]]}`))
 	s.evaluators[0].fail = true
 
 	// Execute

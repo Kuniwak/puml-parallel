@@ -59,7 +59,7 @@ type Glue struct {
 }
 
 // New is the glue of the files defs, starting its evaluators by start
-// and emitting its models by emit.
+// and emitting its models by emit; with emit nil it does not provide emit.
 func New(defs []string, start Start, emit Emit) *Glue {
 	return &Glue{defs: slices.Clone(defs), start: start, emit: emit}
 }
@@ -140,7 +140,7 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		if r.Protocol != Protocol {
 			return nil, fmt.Errorf("the glue speaks protocol %d, not %d", Protocol, r.Protocol)
 		}
-		return json.Marshal(map[string]any{"language": gomarkers.Language, "protocol": Protocol, "provides": []string{"evaluation", "rendering", "emit"},
+		return json.Marshal(map[string]any{"language": gomarkers.Language, "protocol": Protocol, "provides": g.provides(),
 			"markers": gomarkers.Markers, "reads": []string{gomarkers.Markers}, "supports": supports})
 	case "render":
 		atom, err := gomarkers.Glue{}.Render(r.Form, r.Role, r.Primed)
@@ -293,9 +293,21 @@ func sorted(names []string) []string {
 	return out
 }
 
+// provides are the services the glue provides: emit only with an
+// emitter.
+func (g *Glue) provides() []string {
+	if g.emit == nil {
+		return []string{"evaluation", "rendering"}
+	}
+	return []string{"evaluation", "rendering", "emit"}
+}
+
 // emitted is the answer to emit of the diagram and the checks data: the
 // files of the model, each as text.
 func (g *Glue) emitted(diagram, checks json.RawMessage) ([]byte, error) {
+	if g.emit == nil {
+		return nil, errors.New("the glue was started with no emitter; it does not provide emit")
+	}
 	if diagram == nil {
 		return nil, errors.New("emit carries no diagram")
 	}

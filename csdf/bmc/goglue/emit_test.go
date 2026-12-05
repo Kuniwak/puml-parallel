@@ -46,3 +46,13 @@ func TestEmitRefusesARequestWithoutADiagramOrChecksData(t *testing.T) {
 		})
 	}
 }
+
+func TestEmitIsRefusedByAGlueWithNoEmitter(t *testing.T) {
+	// Execute
+	got := served(t, New(nil, (&spyStart{}).start, nil), `{"op": "emit", "diagram": {}, "checks": {"csdf-checks": 1, "types": {}}}`)
+
+	// Assert
+	if len(got) != 1 || !strings.Contains(got[0], `"error"`) || !strings.Contains(got[0], "emit") {
+		t.Errorf("got %q, want an error refusing emit", got)
+	}
+}
