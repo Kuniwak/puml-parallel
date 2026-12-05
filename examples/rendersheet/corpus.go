@@ -8,7 +8,6 @@ package rendersheet
 
 import (
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -19,6 +18,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdecorate/csdfdecoratecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
 )
 
 // Entry is a diagram to draw: the file, as written or decorated, its
@@ -35,31 +35,13 @@ type Entry struct {
 // Name tells e apart from the other entries.
 func (e Entry) Name() string { return e.Path + " (" + e.Variant + ")" }
 
-// roots are the directories of the diagrams, relative to the root of the
-// repository. puml/state/testdata/invalid holds diagrams PlantUML refuses too.
-var roots = []string{"examples", "docs/tutorial"}
-
 // Collect is every diagram under the repository at root, as written and
 // decorated, the decorated local diagrams of a promotion written under
 // tmp.
 func Collect(root, tmp string) ([]Entry, error) {
-	var paths []string
-	for _, r := range roots {
-		err := filepath.WalkDir(filepath.Join(root, r), func(path string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			if d.IsDir() && d.Name() == "invalid" {
-				return filepath.SkipDir
-			}
-			if !d.IsDir() && strings.HasSuffix(path, ".puml") {
-				paths = append(paths, path)
-			}
-			return nil
-		})
-		if err != nil {
-			return nil, err
-		}
+	paths, err := diagramtest.CorpusDiagrams(root)
+	if err != nil {
+		return nil, err
 	}
 	slices.Sort(paths)
 	var out []Entry

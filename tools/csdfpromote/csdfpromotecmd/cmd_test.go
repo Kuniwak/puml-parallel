@@ -11,6 +11,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -27,18 +28,11 @@ var update = flag.Bool("update", false, "rewrite the recorded expansions")
 // recorded expansion, which makes a change in what csdfpromote prints visible
 // in review. Run with -update to rewrite them.
 func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
-	var paths []string
-	for _, dir := range []string{promoteDir, "../../../csdf/testdata/promote"} {
-		found, err := filepath.Glob(filepath.Join(dir, "*.puml"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		paths = append(paths, found...)
+	paths, err := diagramtest.GlobalDiagrams("../../..")
+	if err != nil {
+		t.Fatal(err)
 	}
 	for _, path := range paths {
-		if strings.HasSuffix(path, ".expanded.puml") {
-			continue
-		}
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			// Setup: an example is expanded through the glue of the
 			// language its recorded expansion records.

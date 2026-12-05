@@ -2,27 +2,21 @@ package csdf
 
 import (
 	"errors"
-	"io/fs"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
 	"github.com/google/go-cmp/cmp"
 )
 
-// Every diagram of the examples, plain or global, has a syntax tree.
+// Every diagram of the corpus, plain or global, has a syntax tree.
 func TestParseReadsEveryExample(t *testing.T) {
-	err := filepath.WalkDir("../examples", func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() && d.Name() == "invalid" {
-			return filepath.SkipDir
-		}
-		if d.IsDir() || filepath.Ext(path) != ".puml" {
-			return nil
-		}
+	paths, err := diagramtest.CorpusDiagrams("..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range paths {
 		t.Run(path, func(t *testing.T) {
 			src, err := os.ReadFile(path)
 			if err != nil {
@@ -32,10 +26,6 @@ func TestParseReadsEveryExample(t *testing.T) {
 				t.Error(err)
 			}
 		})
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -109,19 +99,14 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 	}
 }
 
-// The JSON of the syntax tree of every example reads back into a tree whose
+// The JSON of the syntax tree of every diagram of the corpus reads back into a tree whose
 // JSON is the same.
 func TestUnmarshalSyntaxTreeReadsBackEveryExample(t *testing.T) {
-	err := filepath.WalkDir("../examples", func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() && d.Name() == "invalid" {
-			return filepath.SkipDir
-		}
-		if d.IsDir() || filepath.Ext(path) != ".puml" {
-			return nil
-		}
+	paths, err := diagramtest.CorpusDiagrams("..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range paths {
 		t.Run(path, func(t *testing.T) {
 			// Arrange
 			src, err := os.ReadFile(path)
@@ -152,10 +137,6 @@ func TestUnmarshalSyntaxTreeReadsBackEveryExample(t *testing.T) {
 				t.Error(diff)
 			}
 		})
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 }
 

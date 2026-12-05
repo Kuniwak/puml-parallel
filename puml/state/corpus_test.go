@@ -3,32 +3,17 @@ package state
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
 )
 
 // TestParseReadsEveryDiagramOfTheRepository reads every diagram the
 // examples and the tutorial hold, as PlantUML would draw them.
 func TestParseReadsEveryDiagramOfTheRepository(t *testing.T) {
-	var paths []string
-	for _, root := range []string{"../../examples", "../../docs/tutorial"} {
-		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-			// PlantUML refuses the diagrams of puml/state/testdata/invalid but two, and
-			// TestParseRefusesWhatPlantUMLRefuses tells which.
-			if err == nil && d.IsDir() && filepath.Base(path) == "invalid" {
-				return filepath.SkipDir
-			}
-			if err == nil && !d.IsDir() && strings.HasSuffix(path, ".puml") {
-				paths = append(paths, path)
-			}
-			return err
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	if len(paths) < 100 {
-		t.Fatalf("want the diagrams of the repository, got %d", len(paths))
+	paths, err := diagramtest.CorpusDiagrams("../..")
+	if err != nil {
+		t.Fatal(err)
 	}
 	for _, path := range paths {
 		t.Run(path, func(t *testing.T) {
