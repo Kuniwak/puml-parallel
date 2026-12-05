@@ -42,6 +42,18 @@ lists the optional requests the glue answers (csdfbmc/protocol.py). A tool
 needing a service the glue does not provide refuses to start, naming the
 service.
 
+Of the optional requests, `lint` (csdfbmc/protocol.py) says without
+values whether an atom is of the glue's language in its role; csdflint
+asks it of every atom when given a glue, and says the atoms are not
+checked when the glue does not answer it:
+
+| Glue | Answers `lint` |
+|---|---|
+| csdfglue-python | yes: the pure subset, and the names its DEFS define |
+| csdfglue-go | yes: a Go expression of the shapes its compiler reads, not compiled |
+| csdfglue-ja, csdfglue-en | yes: an atom the glue can render as an atom of a clause |
+| csdfglue-isabelle, csdfglue-lean | no |
+
 The field `role` of a request (`"guard"` or `"post"`) tells which kind of
 atom the request is about, as in protocol 3.
 
