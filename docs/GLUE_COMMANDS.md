@@ -252,6 +252,10 @@ DOMAIN = {"values": [VALUE, ...]}
   its text with each hole written `$_N`). `true` and `false` give it that
   value, `null` leaves it to `--env`, and `decide` or `apply` names the
   function of the DEFS that decides it as an atom or applies it as a term.
+  An `apply` gives the value of an atom in value position (Atoms in value
+  position) that the environment declares, in place of the glue's `term`,
+  as `decide` gives the truth of one in predicate position in place of
+  `guard`.
 - Every key is optional but `csdf-checks` and `types`; an unknown key is
   refused.
 
@@ -328,9 +332,10 @@ on the language.
 
 A term of a construct may be an atom of the glue's language: a lifted
 `{"term": ATOM}` (docs/GLUE_CAPABILITIES.md, Lifting) stands where a value
-stands, as an `{"atom": ATOM}` stands where a truth stands. Every glue of
-evaluation lifts such a term so, and every tool and glue accepts it in
-value position as it accepts an atom in predicate position:
+stands, as an `{"atom": ATOM}` stands where a truth stands. A glue of
+evaluation whose `lift` answers such a term, and every tool reading what
+it lifts, accept it in value position as they accept an atom in predicate
+position:
 
 - a tool sees an opaque term over the atom's arguments, reading neither
   its text nor what it calls, and passes it through a composition, a
@@ -344,11 +349,15 @@ value position as it accepts an atom in predicate position:
 No form tells a call of a function of DEFS apart from a call of a builtin
 or any other expression of the language: `pair(${t.a}, ${t.b})` in
 `csdfbuiltin.Eq($id, pair(${t.a}, ${t.b}))` is one term whatever `pair`
-is, and rendering never reads DEFS.
+is.
+
+A glue of rendering only, such as csdfglue-ja and csdfglue-en, neither
+lifts nor evaluates; it keeps refusing to render a term of another
+language, which a natural language has no expression for.
 
 Rationale. Consistency: no new form is added, and an atom in value
 position is handled as an atom in predicate position is, by every tool
-and every glue alike. Maintainability: DEFS stays a header that a glue
+and every glue of evaluation alike. Maintainability: DEFS stays a header that a glue
 puts before what it evaluates, never parsed, so a lift does not depend on
 DEFS and no glue keeps a list of names telling its definitions from its
 builtins.
@@ -394,43 +403,48 @@ may be infinite. Further parts are provided or not by a glue's `emit`:
 
 - **the state space**: the type of the states, for a language that
   declares it;
-- **edge labels**: the edge each pair of the transitioner comes from,
-  with each edge's variables read and written, its ghost updates and
+- **edge labels**: the edge of the diagram's IR each pair of the
+  transitioner comes from, by its index, with each edge's variables read
+  and written, its ghost updates and
   whether it is a self-loop, and the symmetric types and their
   permutation of a state, the material from which the driver decides
-  partial-order reduction, symmetry and the statistics of edges;
-- **edge provenance**: the edge of the diagram's IR each pair of the
-  transitioner comes from. The semantics observes events only, so this is
-  material for tools, as the edge labels are: a witness search, which
-  selects the transitions of an edge, is built on the driver and needs it;
+  partial-order reduction, symmetry and the statistics of edges, and
+  from which a witness search, selecting the transitions of an edge,
+  tells the edges apart. The semantics observes events only, so this part
+  is material for the driver, not a part of the meaning;
 - **invariants**: predicates over a state, from the checks data and DEFS;
 - **beyond the sample**: for a stuck state, whether an edge or ✓ is
   enabled by a value of a received field outside the inputter's sample,
   from which the driver tells a sample's bound from a deadlock.
 
-A driver given an option needing a part the model lacks (`-por`,
-`-symmetry`, `-stats`, a witness search without edge provenance), checks
-data with invariants and no invariants part, or a sampled inputter and no
-part beyond the sample refuses with exit 2, naming the option and the
-part, never exploring without it; no option is dropped silently. With
-every part it needs, its report is csdfirbmc's. An emitted model asks no `decide`, `apply`, `ghosts` or
-`invariants` request; those stay requests for a tool walking over the
-protocol.
+A driver refuses with exit 2, never exploring, in two cases; no option
+is dropped silently:
+
+- the model lacks a part an option or the checks data needs: `--por`,
+  `--symmetry`, `--stats` and a witness search need the edge labels,
+  checks data with invariants the invariants part, and a sampled inputter
+  the part beyond the sample; `--cone` needs no part, as it reads the
+  diagram. The message names the option, or the checks data, and the
+  part;
+- the driver does not support the option yet. The message names the
+  option and says the driver does not support it.
+
+With every part it needs, its report is csdfirbmc's. An emitted model
+asks no `decide`, `apply`, `ghosts` or `invariants` request; those stay
+requests for a tool walking over the protocol.
 
 csdfiremit sends the request to the glue of the diagram's language and
 writes the files under a directory.
 
-In Go the model is an interface of the three parts, each optional part an
-interface of its own that a model implements or not. An adapter presents
-the walk of csdf/bmc/explore as a model of that interface, with every
-optional part and edge provenance; a new driver reads any model of the
-interface. The first driver takes `--max-states` and `--jobs` and prints
-csdfirbmc's JSON report; `--cone` and `--por` come next, then
-`--symmetry` and `--stats`, each refused with exit 2 until the driver
-supports it. A change of the fields of the statistics is listed in the
-pull request that makes it. csdfglue-go provides `emit` with every
-optional part, its files a Go package importing the interface and the
-driver:
+In Go the model is an interface of the three parts, each optional part
+an interface of its own that a model implements or not. An adapter
+presents the walk of csdf/bmc/explore as a model of that interface, with
+every optional part; a new driver reads any model of the interface. The
+first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
+JSON report; it takes the other options of the exploration as step 7 of
+Implementation order adds them, refusing each until then. csdfglue-go
+provides `emit` with every optional part, its files a Go package
+importing the interface and the driver:
 
 ```console
 $ csdfiremit -evaluator 'csdfglue-go defs.go' -o model printer.json checks.json
@@ -451,7 +465,7 @@ parts, so the Go model is the interface of them rather than the walk's own
 representation, and a part a model lacks is refused alike in every driver.
 Maintainability: the adapter keeps the walk of today as it is, so the new
 driver grows option by option against the conformance suite instead of
-rewriting the walk at once; edge provenance stays outside the semantics,
+rewriting the walk at once; the edge labels stay outside the semantics,
 which observes events only.
 
 ### Web forms
@@ -540,7 +554,7 @@ increments each a failing test first and one commit:
    csdfirbmc's walk with `--evaluator-module` against `--evaluator`, and
    `csdfirbmc go` against csdfirbmc with a Go glue process. The numbers are
    recorded in the pull request; a slowdown the maintainer does not
-   accept stops step 8 and step 9 until a remedy is decided.
+   accept stops step 9 and step 10 until a remedy is decided.
 3. csdfglue-python, csdfglue-ja and csdfglue-en as commands, with DEFS
    executed into the namespace of the atoms and the refusal of DEFS.
 4. csdfglue-isabelle and csdfglue-lean: `prelude`, `define` of the call
@@ -550,22 +564,24 @@ increments each a failing test first and one commit:
    split into data and DEFS.
 6. csdfglue-go: rendering, evaluation and checks over the protocol, its
    compilation and cache under `CSDF_CACHE`, atoms in value position
-   accepted by every tool and glue, and `emit` with the Go driver and the conformance suite, reading
-   the diagram with its markers lifted (csdfpromote's JSON with a bound of
-   ∃ is emitted as it is).
-7. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
+   accepted by the glues of evaluation and the tools, and `emit` with the
+   Go driver and the conformance suite, reading the diagram with its
+   markers lifted (csdfpromote's JSON with a bound of ∃ is emitted as it
+   is).
+7. The Go driver extended option by option: `--cone` and `--por`, then
+   `--symmetry` and `--stats`, each against the conformance suite.
+8. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
    csdfreplweb) and of csdfglue-go, and csdfreplweb bundling them.
-8. The special cases removed from the tools: one option set declaring
+9. The special cases removed from the tools: one option set declaring
    the repeatable `-evaluator` and `-prover` shared by every tool, the
    glue chosen by language, csdflint's own declarations among them;
    `-prose-evaluator`, `-prose-evaluator-module`, `-evaluator-go`,
    `-evaluator-module`, `-prover-module`, `-python`, csdfreplweb's
    `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
    in-process lift of `go` removed; `csdfirbmc go` removed. Gate: the
-   in-process paths are not removed until the driver of step 6 supports
-   `--cone`, `--por`, `--symmetry` and `--stats`.
-9. csdfglue-http, the bridge.
-10. The examples, the tutorial and the README migrated, with the notes of
+   in-process paths are not removed until step 7 is done.
+10. csdfglue-http, the bridge.
+11. The examples, the tutorial and the README migrated, with the notes of
     Migration, and `csdflint -rewrite` run over the diagrams where their
     markers change.
 
