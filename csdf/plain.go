@@ -29,7 +29,7 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 	ended := false
 	for _, e := range tree.Body {
 		switch e := e.(type) {
-		case *CommentSyntax, *IgnoreSyntax, *UnchangedSyntax, *CopiesSyntax:
+		case *CommentSyntax, *IgnoreSyntax, *UnchangedSyntax, *CopiesSyntax, *LintDisableSyntax:
 			continue
 		case *ObserveSyntax:
 			d.Observes = append(d.Observes, observeOf(e))

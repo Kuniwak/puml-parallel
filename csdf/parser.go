@@ -22,6 +22,7 @@ const (
 	languageMarker    = "CSDF-LANGUAGE"
 	unchangedMarker   = "CSDF-HINT-UNCHANGED"
 	copiesMarker      = "CSDF-HINT-COPIES"
+	lintDisableMarker = "CSDF-LINT-DISABLE"
 	// segmentSeparator separates the segments of a label
 	// (docs/REPRESENTATIONS.md, Segments).
 	segmentSeparator = `\n`
@@ -855,6 +856,10 @@ func (p *sourceParser) skipTrivia() error {
 				}
 				continue
 			}
+			if body, ok := p.lintDisableBody(); ok {
+				p.readLintDisable(body)
+				continue
+			}
 			if body, ok := p.markerBody(inputsMarker); ok {
 				if err := p.readInputs(body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
@@ -1045,6 +1050,36 @@ func (p *sourceParser) readLanguage(body string) error {
 	*p.sink = append(*p.sink, &LanguageSyntax{Pos: at, Directive: d, Name: words[0], Version: words[1]})
 	p.skipLine()
 	return nil
+}
+
+// lintDisableBody is the rest of the line after the marker when the line
+// comment at the current position is a lint disable line, "" when the line
+// holds the marker alone.
+func (p *sourceParser) lintDisableBody() (string, bool) {
+	end := p.pos
+	for end < len(p.input) && p.input[end] != '\n' {
+		end++
+	}
+	line := p.input[p.pos:end]
+	if body, ok := markerBodyOf(line, lintDisableMarker); ok {
+		return body, true
+	}
+	rest, ok := strings.CutPrefix(strings.TrimLeft(line, " \t"), "'")
+	return "", ok && strings.Trim(rest, " \t\r") == lintDisableMarker
+}
+
+// readLintDisable reads body, the rest of a lint disable line at the
+// current position: the rule it names and its reason, the rest of the
+// line, either "" when not written. csdflint, not the parser, judges them
+// (docs/SYNTAX.md).
+func (p *sourceParser) readLintDisable(body string) {
+	body = strings.Trim(body, " \t\r")
+	rule, reason := body, ""
+	if i := strings.IndexAny(body, " \t"); i >= 0 {
+		rule, reason = body[:i], strings.TrimLeft(body[i:], " \t")
+	}
+	*p.sink = append(*p.sink, &LintDisableSyntax{Pos: p.here(), Rule: rule, Reason: reason})
+	p.skipLine()
 }
 
 // readInputs reads body, the rest of an inputs line at the current
