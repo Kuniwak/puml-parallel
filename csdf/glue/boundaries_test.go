@@ -39,6 +39,16 @@ func TestBoundariesAsksTheGlueForTheTruthStructureOfAGuardAtom(t *testing.T) {
 			Atom:    "$x > 0",
 			WantErr: "the fake glue does not answer boundaries",
 		},
+		"an empty or": {
+			Glue:    fakeBoundariesGlue(`"boundaries"`, `{"tree": {"or": []}}`),
+			Atom:    "$x > 0",
+			WantErr: "an or of no operands",
+		},
+		"an empty and under not": {
+			Glue:    fakeBoundariesGlue(`"boundaries"`, `{"tree": {"not": {"and": []}}}`),
+			Atom:    "$x > 0",
+			WantErr: "an and of no operands",
+		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {

@@ -32,8 +32,13 @@ func (t Tree) valid() error {
 			set++
 		}
 	}
-	if set != 1 {
+	switch {
+	case set != 1:
 		return errors.New("a tree is one of or, and, not and leaf")
+	case t.Or != nil && len(t.Or) == 0:
+		return errors.New("a tree is not an or of no operands")
+	case t.And != nil && len(t.And) == 0:
+		return errors.New("a tree is not an and of no operands")
 	}
 	for _, sub := range append(append([]Tree{}, t.Or...), t.And...) {
 		if err := sub.valid(); err != nil {
