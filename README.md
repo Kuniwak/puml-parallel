@@ -231,9 +231,10 @@ $ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -lint-only -Werror examples
 
 Every predicate of the expansion is its clauses joined by the connective ` ∧ `
 (see [SYNTAX.md](./docs/SYNTAX.md)): the generated ones are builtins
-(`@in`, `@at`, `@frame`, …), and the author's are copied with a local
-variable `v` of the instance `x` of the map `m` written into their holes as
-`${m[x].v}`. The maps are taken by name, whatever the order of their
+(`@in`, `@at`, `@frame`, …), and the author's are copied as written,
+each atom reading a local variable `v` of the instance `x` of the map `m`
+wrapped by the construct `let`, which binds its hole `$v` to `m[x].v`
+(docs/NO_BUILTIN_SYNTAX.md, Constructs). The maps are taken by name, whatever the order of their
 blocks, so the expansion, the order of its variables and conjuncts included,
 does not change when the blocks are reordered. `-template` glosses the builtins in a line comment above each
 edge. `-format json` writes the expansion as JSON instead, `core.DiagramDoc`,

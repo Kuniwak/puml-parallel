@@ -224,3 +224,30 @@ func InputFunctions(f Formula) []Builtin {
 	}
 	return out
 }
+
+// Hinted is f with each hole of its atoms reading a variable named says,
+// hinted by that variable's name, so that a substitution into it keeps the
+// name it replaces (Hole).
+func Hinted(f And, named func(v Free) bool) And {
+	cs := make([]Formula, len(f.Conjuncts))
+	for i, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Atom:
+			parts := make([]Part, len(c.Parts))
+			for j, p := range c.Parts {
+				if h, ok := p.(Hole); ok {
+					if v, ok := h.Term.(Free); ok && named(v) {
+						p = Hole{Term: v, Hint: v.Name}
+					}
+				}
+				parts[j] = p
+			}
+			cs[i] = Atom{Parts: parts}
+		case Exists:
+			cs[i] = Exists{Hint: c.Hint, Type: c.Type, Body: Hinted(c.Body, named)}
+		default:
+			cs[i] = c
+		}
+	}
+	return And{Conjuncts: cs}
+}

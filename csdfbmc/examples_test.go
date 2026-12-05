@@ -1,6 +1,7 @@
 package csdfbmc_test
 
 import (
+	"encoding/json"
 	"flag"
 	"os"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
 	"github.com/google/go-cmp/cmp"
@@ -21,6 +23,7 @@ var update = flag.Bool("update", false, "rewrite the JSON of the worked examples
 func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 	python := []string{"-evaluator-module", "csdfbmc.python_glue"}
 	golang := []string{"-evaluator-go"}
+	glues := map[string]csdfbmc.RenderingGlue{python[1]: {Command: csdfbmc.GlueCommand{EvaluatorModule: python[1]}}, golang[0]: {Go: true}}
 	tests := map[string]struct {
 		json, puml string
 		glue       []string
@@ -50,14 +53,8 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 			}
 
 			// Assert
-			want, err := core.UnmarshalDiagram(recorded)
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, err := core.UnmarshalDiagram([]byte(out))
-			if err != nil {
-				t.Fatal(err)
-			}
+			g := glues[tt.glue[len(tt.glue)-1]]
+			want, got := liftedThrough(t, g, recorded), liftedThrough(t, g, []byte(out))
 			// The title names the command line, which names the path.
 			want.Name, got.Name = "", ""
 			if d := cmp.Diff(want, got); d != "" {
@@ -86,14 +83,8 @@ func TestAPromotedInputFunctionIsReadBackFromThePlantUMLCsdfpromotePrints(t *tes
 	if !strings.Contains(printed, "' CSDF-POST-MODE predicate\n") {
 		t.Errorf("csdfpromote printed no CSDF-POST-MODE line:\n%s", printed)
 	}
-	want, err := core.UnmarshalDiagram(recorded)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := core.UnmarshalDiagram([]byte(again))
-	if err != nil {
-		t.Fatal(err)
-	}
+	g := csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: python[1]}}
+	want, got := liftedThrough(t, g, recorded), liftedThrough(t, g, []byte(again))
 	// PlantUML keeps no families and no lines; the guards are what an
 	// input function is in.
 	guards := func(d *core.Diagram) []clause.And {
@@ -103,7 +94,7 @@ func TestAPromotedInputFunctionIsReadBackFromThePlantUMLCsdfpromotePrints(t *tes
 		}
 		return out
 	}
-	if d := cmp.Diff(guards(want), guards(got)); d != "" {
+	if d := cmp.Diff(guards(want), guards(got), cmp.Comparer(func(a, b clause.And) bool { return clause.AlphaEqual(a, b) })); d != "" {
 		t.Errorf("read back, the guards differ (-want +got):\n%s", d)
 	}
 }
@@ -118,4 +109,34 @@ func pipe(t *testing.T, run func([]string, *cli.ProcInout) int, args []string, s
 		t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
 	}
 	return spy.Stdout.String()
+}
+
+// liftedThrough is the diagram of the JSON raw with its markers read by
+// the glue g, as a tool reads it.
+func liftedThrough(t *testing.T, g csdfbmc.RenderingGlue, raw []byte) *core.Diagram {
+	t.Helper()
+	composing, closeGlue, err := csdfbmc.Composing(g, os.Getenv, os.Stderr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = closeGlue() }()
+	doc, err := core.ReadDiagramDoc(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
+		lifted, err := composing.Lift(f, role, doc.Language)
+		return lifted, true, err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	lifted, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := core.UnmarshalDiagram(lifted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
 }

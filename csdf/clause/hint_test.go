@@ -32,3 +32,17 @@ func TestAlphaEqualReadsNoHintOfAHole(t *testing.T) {
 		t.Error("two atoms differing only in the hint of a hole are not α-equivalent")
 	}
 }
+
+func TestHintedHintsEachHoleReadingAVariableItNamesByItsName(t *testing.T) {
+	// Setup
+	f := And{Conjuncts: []Formula{Atom{Parts: []Part{Hole{Term: post("x")}, Text(" > "), Hole{Term: pre("x")}, Text(" + "), Hole{Term: pre("y")}}}}}
+
+	// Execute
+	got := Hinted(f, func(v Free) bool { return v.Name == "x" })
+
+	// Assert
+	want := And{Conjuncts: []Formula{Atom{Parts: []Part{Hole{Term: post("x"), Hint: "x"}, Text(" > "), Hole{Term: pre("x"), Hint: "x"}, Text(" + "), Hole{Term: pre("y")}}}}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %#v, want %#v", got, want)
+	}
+}

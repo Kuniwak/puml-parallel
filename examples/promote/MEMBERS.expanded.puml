@@ -3,10 +3,10 @@
 state "稼働中" as running
 running : members ; MemberId ⇸ Member
 [*] --> running : {|$members' は空である|}
-running --> running : CLOSE?会員ID ; {|$members の $会員ID 番目は<|memActive|>のいずれかの状態にある|} かつ [|${members[会員ID].checkouts} が 0|] ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$会員ID は$members' に含まれない|}
-running --> running : OPEN?会員ID ; {|$会員ID は$members に含まれない|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は<|memActive|>のいずれかの状態にある|} かつ [|${members'[会員ID].checkouts} は 0|]
-running --> running : RESUME?会員ID ; {|$members の $会員ID 番目は<|memSuspended|>のいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は<|memActive|>のいずれかの状態にある|} かつ [|${members'[会員ID].checkouts} は ${members[会員ID].checkouts}|]
-running --> running : SUSPEND?会員ID?理由 ; {|$members の $会員ID 番目は<|memActive|>のいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は<|memSuspended|>のいずれかの状態にある|} かつ [|${members'[会員ID].reason} は $理由|] かつ [|${members'[会員ID].checkouts} は ${members[会員ID].checkouts}|]
+running --> running : CLOSE?会員ID ; {|$members の $会員ID 番目は<|memActive|>のいずれかの状態にある|} かつ {|[|$checkouts が 0|]、ただし $checkouts は $members の $会員ID 番目の<|checkouts|>|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$会員ID は$members' に含まれない|}
+running --> running : OPEN?会員ID ; {|$会員ID は$members に含まれない|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は<|memActive|>のいずれかの状態にある|} かつ {|[|$checkouts' は 0|]、ただし $checkouts' は $members' の $会員ID 番目の<|checkouts|>|}
+running --> running : RESUME?会員ID ; {|$members の $会員ID 番目は<|memSuspended|>のいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は<|memActive|>のいずれかの状態にある|} かつ {|[|$checkouts' は $checkouts|]、ただし $checkouts' は $members' の $会員ID 番目の<|checkouts|>、$checkouts は $members の $会員ID 番目の<|checkouts|>|}
+running --> running : SUSPEND?会員ID?理由 ; {|$members の $会員ID 番目は<|memActive|>のいずれかの状態にある|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は<|memSuspended|>のいずれかの状態にある|} かつ {|[|$reason' は $理由|]、ただし $reason' は $members' の $会員ID 番目の<|reason|>|} かつ {|[|$checkouts' は $checkouts|]、ただし $checkouts' は $members' の $会員ID 番目の<|checkouts|>、$checkouts は $members の $会員ID 番目の<|checkouts|>|}
 note as channels
   channel CLOSE : MemberId
   channel OPEN : MemberId

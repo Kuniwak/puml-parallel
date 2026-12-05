@@ -29,7 +29,13 @@ func diagramsWithBuiltins(t *testing.T) []string {
 			if isChecksData(t, read(t, p)) {
 				continue
 			}
-			if diagramOf(t, read(t, p)).Language == nil {
+			// A diagram recording a language holds markers, which only its
+			// glue reads: read its document, not its diagram.
+			doc, err := core.ReadDiagramDoc(read(t, p))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if doc.Language == nil {
 				out = append(out, p)
 			}
 		}
