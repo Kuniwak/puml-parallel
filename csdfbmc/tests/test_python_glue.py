@@ -621,6 +621,19 @@ class BoundariesTest(unittest.TestCase):
                 # Assert
                 self.assertEqual({"tree": {"leaf": {"points": [{"on": on, "off": off} for on, off in points]}}}, answer)
 
+    def test_an_atom_the_glue_does_not_read_has_no_tree(self):
+        tests = {
+            "not Python": atom(["", " =="], [0], [False]),
+            "not of the pure subset": atom(["print(", ")"], [0], [False]),
+        }
+        for name, a in tests.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.boundaries(a)
+
+                # Assert
+                self.assertEqual({"tree": None}, answer)
+
     def test_a_leaf_comparing_the_argument_with_a_string_is_off_at_the_other_strings_the_atom_writes(self):
         # Setup
         a = atom(["", " == 'a' or ", " != 'b' or 'c' == ", ""], [0, 0, 0], [False])
