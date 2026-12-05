@@ -267,6 +267,61 @@ func TestAnIndexAndAFieldAreReadAsTheAccessesOfTheTree(t *testing.T) {
 	}
 }
 
+func TestALetIsReadAsItsBodyWithEachBoundHoleHintedByItsName(t *testing.T) {
+	tests := map[string]struct {
+		text, want string
+		hints      []string
+	}{
+		"a hole bound to an index (representative value)": {
+			`csdfbuiltin.Let($用紙 > 0, $用紙, csdfbuiltin.Index($未回収損紙, $補充数))`, "${未回収損紙[補充数]} > 0", []string{"用紙"},
+		},
+		"a hole and its value after the step, bound at once": {
+			`csdfbuiltin.Let($用紙' > $用紙, $用紙', csdfbuiltin.Index($未回収損紙', $補充数), $用紙, csdfbuiltin.Index($未回収損紙, $補充数))`,
+			"${未回収損紙[補充数]'} > ${未回収損紙[補充数]}", []string{"用紙", "用紙"},
+		},
+		"a free hole beside a bound one stays free": {
+			`csdfbuiltin.Let($用紙 > $補充回数, $用紙, $補充回数)`, "$補充回数 > $補充回数", []string{"用紙", ""},
+		},
+		"a bound hole in a construct": {
+			`csdfbuiltin.Let(csdfbuiltin.Eq($用紙', csdfbuiltin.Int(0)), $用紙', csdfbuiltin.Index($未回収損紙', $補充数))`,
+			"@eq(未回収損紙[補充数]', 0)", nil,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			data := withAtom(t, tt.text, "go 1")
+
+			// Execute
+			lifted, err := gomarkers.Lifted(data)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := step2test.Clause(tt.want)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := diagramOf(t, lifted).Edges[0].Post.Conjuncts[0]
+			if !clause.AlphaEqual(want, got) {
+				t.Errorf("want %v, got %v", want, got)
+			}
+			var hints []string
+			if a, ok := got.(clause.Atom); ok {
+				for _, p := range a.Parts {
+					if h, ok := p.(clause.Hole); ok {
+						hints = append(hints, h.Hint)
+					}
+				}
+			}
+			if d := cmp.Diff(tt.hints, hints); d != "" {
+				t.Errorf("hints (-want +got):\n%s", d)
+			}
+		})
+	}
+}
+
 func TestADiagramTheGoGlueCannotReadIsRefused(t *testing.T) {
 	tests := map[string]struct {
 		text, language, said string

@@ -92,6 +92,27 @@ class LiftedTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(want, got["init_post"])
 
+    def test_a_let_is_read_as_its_body_with_each_bound_hole_replaced_by_its_term(self):
+        tests = {
+            "a hole of an atom": ("csdfbuiltin.let($x > 0, $x, csdfbuiltin.index($m, $k))",
+                                  [atom("${} > 0", fixture.idx("m", "k"))]),
+            "a hole and its value after the step": ("csdfbuiltin.let($x' > $x, $x', csdfbuiltin.index($m', $k), $x, csdfbuiltin.index($m, $k))",
+                                                    [atom("${} > ${}", fixture.idx("m'", "k"), fixture.idx("m", "k"))]),
+            "a free hole beside a bound one": ("csdfbuiltin.let($x > $n, $x, $n)", [atom("$n > $n")]),
+            "a hole of a construct": ("csdfbuiltin.let(csdfbuiltin.eq($x', 0), $x', csdfbuiltin.index($m', $k))",
+                                      [eq(fixture.idx("m'", "k"), lit(0))]),
+        }
+        for name, (text, want) in tests.items():
+            with self.subTest(name):
+                # Setup
+                doc = dict(MARKERS, init_post=[atom(text)])
+
+                # Execute
+                got = lifted(doc, python_client())
+
+                # Assert
+                self.assertEqual(want, got["init_post"])
+
     def test_a_conjunction_of_no_marker_is_read_as_its_conjuncts_where_a_language_is_recorded(self):
         tests = {
             "a language recorded": (dict(BUILTINS, language=PYTHON), [atom("$n' >= 0"), atom("$n' < 3")]),
