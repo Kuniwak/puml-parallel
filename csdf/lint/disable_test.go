@@ -10,35 +10,54 @@ import (
 
 const tauLoop = "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence the loop is fair\ns0 --> s0 : tau\n@enduml\n"
 
-func TestRunSkipsADisabledRuleOnItsEdge(t *testing.T) {
-	// Setup
-	in := mustInput(t, "a.puml", []byte(tauLoop), coreio.NoLift)
-
-	// Execute
-	findings := lint.Run([]lint.Rule{lint.SelfTransitionDivergenceRule{}}, in)
-
-	// Assert
-	if len(findings) != 0 {
-		t.Errorf("want no finding, got %+v", findings)
+func TestRunAppliesADisableToItsEdge(t *testing.T) {
+	testCases := map[string]struct {
+		Source string
+		Rules  []lint.Rule
+		Want   []lint.Finding
+	}{
+		"a disabled rule on its edge (representative value)": {
+			Source: tauLoop,
+			Rules:  []lint.Rule{lint.SelfTransitionDivergenceRule{}},
+		},
+		"a disabled rule on another edge (representative value)": {
+			// The directive is on the edge of line 6; the tau loop is line 7.
+			Source: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\ns0 --> s1 : a\ns0 --> s0 : tau\n@enduml\n",
+			Rules:  []lint.Rule{lint.SelfTransitionDivergenceRule{}},
+			Want: []lint.Finding{
+				{
+					File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "unused-lint-disable", Severity: lint.SeverityWarn,
+					Message: "This CSDF-LINT-DISABLE disables `self-transition-divergence` on the edge of line 6, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.",
+				},
+				{
+					File: "a.puml", StartLine: 7, EndLine: 7, EdgeLine: 7, RuleID: "self-transition-divergence", Severity: lint.SeverityWarn,
+					Message: "The tau edge `s0` -> `s0` lies on the cycle of tau edges `s0` -> `s0`, which the start reaches, and its guard is not false on its face, so the diagram may diverge: the cycle may run forever while nothing observable happens. If it cannot, prove the diagram livelock-free with csdflivelockfree; if it can, write a guard that excludes it, or make one of its edges observable.",
+				},
+			},
+		},
+		"a disable whose rule does not fire on its edge (representative value)": {
+			// The edge is no tau cycle, so the rule has nothing to say of it.
+			Source: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\ns0 --> s1 : tau\n@enduml\n",
+			Rules:  []lint.Rule{lint.SelfTransitionDivergenceRule{}},
+			Want: []lint.Finding{{
+				File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "unused-lint-disable", Severity: lint.SeverityWarn,
+				Message: "This CSDF-LINT-DISABLE disables `self-transition-divergence` on the edge of line 6, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.",
+			}},
+		},
 	}
-}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			in := mustInput(t, "a.puml", []byte(tc.Source), coreio.NoLift)
 
-func TestRunKeepsADisabledRuleOnAnotherEdge(t *testing.T) {
-	// Setup: the directive is on the edge of line 5; the tau loop is line 6.
-	in := mustInput(t, "a.puml", []byte("@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\ns0 --> s1 : a\ns0 --> s0 : tau\n@enduml\n"), coreio.NoLift)
+			// Execute
+			findings := lint.Run(tc.Rules, in)
 
-	// Execute
-	findings := lint.Run([]lint.Rule{lint.SelfTransitionDivergenceRule{}}, in)
-
-	// Assert
-	var lines []int
-	for _, f := range findings {
-		if f.RuleID == "self-transition-divergence" {
-			lines = append(lines, f.StartLine)
-		}
-	}
-	if diff := cmp.Diff([]int{7}, lines); diff != "" {
-		t.Error(diff)
+			// Assert
+			if diff := cmp.Diff(tc.Want, findings); diff != "" {
+				t.Error(diff)
+			}
+		})
 	}
 }
 
@@ -104,23 +123,6 @@ func TestNewInputRefusesAMalformedDisable(t *testing.T) {
 				t.Errorf("want %q, got %q", tc.WantErr, got)
 			}
 		})
-	}
-}
-
-func TestRunWarnsOfADisableWhoseRuleDoesNotFireOnItsEdge(t *testing.T) {
-	// Setup: the edge is no tau cycle, so the rule has nothing to say of it.
-	in := mustInput(t, "a.puml", []byte("@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\ns0 --> s1 : tau\n@enduml\n"), coreio.NoLift)
-
-	// Execute
-	findings := lint.Run([]lint.Rule{lint.SelfTransitionDivergenceRule{}}, in)
-
-	// Assert
-	want := []lint.Finding{{
-		File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "unused-lint-disable", Severity: lint.SeverityWarn,
-		Message: "This CSDF-LINT-DISABLE disables `self-transition-divergence` on the edge of line 6, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.",
-	}}
-	if diff := cmp.Diff(want, findings); diff != "" {
-		t.Error(diff)
 	}
 }
 
