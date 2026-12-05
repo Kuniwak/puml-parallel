@@ -1,0 +1,91 @@
+// Package guardtrees asks a glue for the truth structures of the guards of
+// a diagram, as csdf/ircover takes them for the guard criterion.
+package guardtrees
+
+import (
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
+)
+
+// Trees are, per edge of d, the truth structures of the conjuncts of its
+// guard as c answers them, a conjunct c does not read one leaf; and
+// warnings, one per conjunct that is no atom, such as an ∃, which is one
+// leaf not asked of c, for each edge identical ones counting once. An error
+// is a glue that does not answer boundaries, or that answered with an
+// error.
+func Trees(c *glue.Client, d *core.Diagram) ([][]ircover.Tree, []string, error) {
+	if !c.Supports("boundaries") {
+		return nil, nil, fmt.Errorf("the %s glue does not answer boundaries, which the guard criterion needs", c.Language())
+	}
+	items := ircover.New(d)
+	var warnings []string
+	guards := make([][]ircover.Tree, len(d.Edges))
+	for i, e := range d.Edges {
+		for j, f := range e.Guard.Conjuncts {
+			a, ok := f.(clause.Atom)
+			if !ok {
+				if firstOf(items, i) == i {
+					warnings = append(warnings, fmt.Sprintf("conjunct %d of the guard of edge %q is not an atom: one leaf, not asked of the glue", j, items.EdgeKey(i).Item))
+				}
+				guards[i] = append(guards[i], ircover.Tree{Leaf: true})
+				continue
+			}
+			t, err := atomTree(c, a)
+			if err != nil {
+				return nil, nil, fmt.Errorf("guardtrees.Trees: %w", err)
+			}
+			guards[i] = append(guards[i], t)
+		}
+	}
+	return guards, warnings, nil
+}
+
+// firstOf is the index of the first edge whose item is that of the i-th.
+func firstOf(items *ircover.Items, i int) int {
+	for j := 0; j < i; j++ {
+		if items.EdgeKey(j) == items.EdgeKey(i) {
+			return j
+		}
+	}
+	return i
+}
+
+// atomTree is the truth structure of the guard atom a as c answers it: one
+// leaf for an atom c does not read.
+func atomTree(c *glue.Client, a clause.Atom) (ircover.Tree, error) {
+	leaf := ircover.Tree{Leaf: true}
+	w, _, err := clause.Wire(a)
+	if err != nil {
+		return ircover.Tree{}, fmt.Errorf("guardtrees.atomTree: %w", err)
+	}
+	t, err := c.Boundaries(w)
+	if err != nil {
+		return ircover.Tree{}, fmt.Errorf("guardtrees.atomTree: %w", err)
+	}
+	if t == nil {
+		return leaf, nil
+	}
+	return fromGlue(*t), nil
+}
+
+// fromGlue is the truth structure t, as a glue answers it, without the
+// points of its leaves.
+func fromGlue(t glue.Tree) ircover.Tree {
+	subs := func(ts []glue.Tree) []ircover.Tree {
+		var out []ircover.Tree
+		for _, s := range ts {
+			out = append(out, fromGlue(s))
+		}
+		return out
+	}
+	out := ircover.Tree{Or: subs(t.Or), And: subs(t.And), Leaf: t.Leaf != nil}
+	if t.Not != nil {
+		n := fromGlue(*t.Not)
+		out.Not = &n
+	}
+	return out
+}

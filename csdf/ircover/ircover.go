@@ -19,6 +19,11 @@ const CriterionEdge = "edge"
 // state of the diagram refuses.
 const CriterionRefusal = "refusal"
 
+// CriterionGuard is the criterion whose items are each leaf of the truth
+// structure of each conjunct of each guard, true and false, determining
+// the guard (masking MC/DC).
+const CriterionGuard = "guard"
+
 // CriterionStartEnd is the criterion whose items are the start edge and the
 // end edges of the diagram.
 const CriterionStartEnd = "start-end"
@@ -69,8 +74,13 @@ type Items struct {
 	same [][]string
 }
 
-// New names the coverage items of d.
-func New(d *core.Diagram) *Items {
+// New names the coverage items of d, of no guard criterion.
+func New(d *core.Diagram) *Items { return NewWithGuards(d, nil) }
+
+// NewWithGuards names the coverage items of d, guards[i] the truth
+// structures of the conjuncts of the guard of its i-th edge, in order, for
+// the guard criterion; none when guards is nil.
+func NewWithGuards(d *core.Diagram, guards [][]Tree) *Items {
 	edges := make([]cover.Key, 0, len(d.Edges))
 	var same [][]string
 	group := map[int]int{} // the index of a group's first edge -> its index in same
@@ -88,7 +98,13 @@ func New(d *core.Diagram) *Items {
 		}
 		same[g] = append(same[g], edgeKey(e, i).Item)
 	}
-	return &Items{d: d, universe: universeOf(d, uniqueKeys(edges)), edges: edges, same: same}
+	universe := universeOf(d, uniqueKeys(edges))
+	for i, trees := range guards {
+		if slices.Index(edges, edges[i]) == i {
+			universe = append(universe, guardKeys(edges[i], trees)...)
+		}
+	}
+	return &Items{d: d, universe: universe, edges: edges, same: same}
 }
 
 // sameEdge says whether e and o are one edge written twice: alike in all
@@ -109,6 +125,10 @@ func uniqueKeys(keys []cover.Key) []cover.Key {
 	}
 	return out
 }
+
+// EdgeKey is the item of the i-th edge of the diagram: that of the first
+// edge identical to it (sameEdge).
+func (it *Items) EdgeKey(i int) cover.Key { return it.edges[i] }
 
 // Same are the names, as edgeKey names each, of every group of more than
 // one identical edge (sameEdge), which are one item named by the first.

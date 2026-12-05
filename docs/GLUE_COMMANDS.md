@@ -299,7 +299,8 @@ collection `x in (c, d)` the `or` of `x == c` and `x == d`, `not in` the
 `not` of it. A glue draws no value from a type's domain and reads no DEFS.
 It answers `{"tree": null}` for an atom it does not read, which the tool
 takes as one leaf without points, and for a request whose `role` is
-`post`: a post is no decision.
+`post`: a post is no decision. A tool asks only of an atom: a conjunct of
+a guard that is not an atom, such as an ∃, is one leaf, not asked.
 
 The tree is an answer for selecting tests, not a lifted form: no tool
 checks or proves with it, and it adds no construct. Which leaves to make

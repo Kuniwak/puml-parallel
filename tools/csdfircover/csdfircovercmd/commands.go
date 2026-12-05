@@ -21,7 +21,8 @@ func Subcommands() []tools.Subcommand {
 }
 
 // readDiagram reads a diagram as csdfpromote -format json prints it. Its
-// clauses are not read, the items and the runs being of its edges only.
+// clauses are not evaluated, the items and the runs being of its edges and
+// the truth structure of its guards only.
 func readDiagram(bs []byte) (*core.Diagram, error) {
 	d, err := core.UnmarshalDiagram(bs)
 	if err != nil {

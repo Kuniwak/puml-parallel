@@ -62,6 +62,9 @@ error, and so is a trace with no run. Neither fails the run: the exit status is 
 for the output feeds a selector and one odd trace should not stop the
 pipeline.
 
+The guard items csdfircover universe lists with a glue are not judged
+yet: no trace covers one here.
+
 The diagram may be "-" for standard input; traces must be files. Too many
 traces for the command line can be listed in a TSV given by -traces, as
 csdftracechk reads it: the header "path", then a path per row; it is added
