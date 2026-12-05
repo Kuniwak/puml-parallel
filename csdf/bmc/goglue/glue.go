@@ -39,10 +39,15 @@ type Evaluator interface {
 // Start is the Evaluator of in, started.
 type Start func(in compile.EvaluatorInputs) (Evaluator, error)
 
+// Emit is the files of the model of in, by their slash-separated paths
+// (compile.Builder.Emit).
+type Emit func(in compile.EmitInputs) (map[string][]byte, error)
+
 // Glue is csdfglue-go of the files of its DEFS.
 type Glue struct {
 	defs  []string
 	start Start
+	emit  Emit
 	// atoms and inputs are what the glue was asked of, in order; checks
 	// the checks data the checks request carried, nil before.
 	atoms  []compile.Atom
@@ -53,9 +58,10 @@ type Glue struct {
 	evaluator Evaluator
 }
 
-// New is the glue of the files defs, starting its evaluators by start.
-func New(defs []string, start Start) *Glue {
-	return &Glue{defs: slices.Clone(defs), start: start}
+// New is the glue of the files defs, starting its evaluators by start
+// and emitting its models by emit.
+func New(defs []string, start Start, emit Emit) *Glue {
+	return &Glue{defs: slices.Clone(defs), start: start, emit: emit}
 }
 
 // Serve answers each request, one JSON object per line of in, by one line
@@ -101,6 +107,8 @@ type request struct {
 	Function string            `json:"function"`
 	Values   []json.RawMessage `json:"values"`
 	Data     json.RawMessage   `json:"data"`
+	Diagram  json.RawMessage   `json:"diagram"`
+	Checks   json.RawMessage   `json:"checks"`
 }
 
 // supports are the optional requests the glue answers.
@@ -132,7 +140,7 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		if r.Protocol != Protocol {
 			return nil, fmt.Errorf("the glue speaks protocol %d, not %d", Protocol, r.Protocol)
 		}
-		return json.Marshal(map[string]any{"language": gomarkers.Language, "protocol": Protocol, "provides": []string{"evaluation", "rendering"},
+		return json.Marshal(map[string]any{"language": gomarkers.Language, "protocol": Protocol, "provides": []string{"evaluation", "rendering", "emit"},
 			"markers": gomarkers.Markers, "reads": []string{gomarkers.Markers}, "supports": supports})
 	case "render":
 		atom, err := gomarkers.Glue{}.Render(r.Form, r.Role, r.Primed)
@@ -153,6 +161,8 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		return json.Marshal(map[string]any{"tree": boundaries(r.Atom, string(r.Role))})
 	case "checks":
 		return g.checksOf(r.Data)
+	case "emit":
+		return g.emitted(r.Diagram, r.Checks)
 	case "guard", "post":
 		return g.ask(line, len(r.Values), func() bool {
 			return slices.ContainsFunc(g.atoms, func(a compile.Atom) bool { return inprocess.Key(a.Wire) == inprocess.Key(r.Atom) })
@@ -272,4 +282,21 @@ func sorted(names []string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// emitted is the answer to emit of the diagram and the checks data: the
+// files of the model, each as text.
+func (g *Glue) emitted(diagram, checks json.RawMessage) ([]byte, error) {
+	if diagram == nil {
+		return nil, errors.New("emit carries no diagram")
+	}
+	files, err := g.emit(compile.EmitInputs{Diagram: slices.Clone(diagram), Defs: g.defs, Checks: slices.Clone([]byte(checks))})
+	if err != nil {
+		return nil, err
+	}
+	texts := make(map[string]string, len(files))
+	for p, bs := range files {
+		texts[p] = string(bs)
+	}
+	return json.Marshal(map[string]any{"files": texts})
 }

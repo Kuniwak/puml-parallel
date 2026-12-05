@@ -58,6 +58,13 @@ answers their evaluation by the program built, built again of every atom
 asked before when it is asked of a new one. DEFS that do not compile are
 refused with exit 2 before hello is answered.
 
+It answers emit (docs/GLUE_COMMANDS.md, Emitted models) by the files of a
+Go module: the diagram's model, compiled of its atoms, DEFS and the checks
+data, explored by the Go driver, which takes csdfirbmc's --max-states and
+--jobs and prints csdfirbmc's JSON report, and refuses with exit 2 every
+other option of csdfirbmc. The module carries the checker's sources and
+builds with go build in its directory, with nothing else.
+
 It builds with $CSDF_GO, a path or a name on the PATH, else the go on the
 PATH, and keeps what it builds under $CSDF_CACHE/%[1]s, else under the
 user cache directory.
@@ -120,7 +127,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if _, err := b.BuildEvaluator(compile.EvaluatorInputs{Defs: opts.DEFS}); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		if err := goglue.New(opts.DEFS, goglue.Process(b, inout.Stderr)).Serve(inout.Stdin, inout.Stdout); err != nil {
+		if err := goglue.New(opts.DEFS, goglue.Process(b, inout.Stderr), b.Emit).Serve(inout.Stdin, inout.Stdout); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
 		return nil

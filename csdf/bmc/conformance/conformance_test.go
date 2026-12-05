@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/godriver"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/goglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/google/go-cmp/cmp"
 )
@@ -140,6 +141,61 @@ func TestTheGoDriverReportsWhatIsExpectedOfAModelOfConstructs(t *testing.T) {
 			}
 			if diff := cmp.Diff(c.report, stdout.String()); diff != "" {
 				t.Errorf("the Go driver (-expected +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
+	goCmd := goCommand(t)
+	for _, c := range cases(t) {
+		t.Run(c.name, func(t *testing.T) {
+			// Setup
+			b := compile.Builder{Go: goCmd, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
+			defs, err := filepath.Glob(filepath.Join(c.dir, "go", "*.go"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			request, err := json.Marshal(map[string]json.RawMessage{"op": json.RawMessage(`"emit"`), "diagram": c.diagram, "checks": c.checks})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var answer struct {
+				Files map[string]string `json:"files"`
+				Error string            `json:"error"`
+			}
+			if err := json.Unmarshal(goglue.New(defs, nil, b.Emit).Answer(request), &answer); err != nil || answer.Error != "" {
+				t.Fatalf("emit: %v %s", err, answer.Error)
+			}
+			dir := t.TempDir()
+			for p, text := range answer.Files {
+				f := filepath.Join(dir, filepath.FromSlash(p))
+				if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(f, []byte(text), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			// Built as a user builds it, but with no module proxy: the
+			// module needs nothing it does not carry.
+			build := exec.Command(goCmd, "build", "-o", "check", ".")
+			build.Dir = dir
+			build.Env = append(os.Environ(), "GOFLAGS=", "GOPROXY=off")
+			if out, err := build.CombinedOutput(); err != nil {
+				t.Fatalf("go build: %v\n%s", err, out)
+			}
+
+			// Execute
+			got := ran(t, dir, filepath.Join(dir, "check"), c.args...)
+			jobs := ran(t, dir, filepath.Join(dir, "check"), append([]string{"--jobs", "4"}, c.args...)...)
+
+			// Verify
+			if diff := cmp.Diff(c.report, got); diff != "" {
+				t.Errorf("the emitted model (-expected +got):\n%s", diff)
+			}
+			if diff := cmp.Diff(c.report, jobs); diff != "" {
+				t.Errorf("the emitted model with --jobs 4 (-expected +got):\n%s", diff)
 			}
 		})
 	}

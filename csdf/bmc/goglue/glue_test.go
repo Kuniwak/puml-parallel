@@ -78,10 +78,10 @@ const (
 
 func TestHelloSaysTheLanguageAndWhatTheGlueAnswers(t *testing.T) {
 	// Execute
-	got := served(t, New(nil, (&spyStart{}).start), `{"op": "hello", "protocol": 3}`)
+	got := served(t, New(nil, (&spyStart{}).start, nil), `{"op": "hello", "protocol": 3}`)
 
 	// Assert
-	want := `{"language":"go","markers":"1","protocol":3,"provides":["evaluation","rendering"],"reads":["1"],"supports":["lift","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
+	want := `{"language":"go","markers":"1","protocol":3,"provides":["evaluation","rendering","emit"],"reads":["1"],"supports":["lift","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
 	if d := cmp.Diff([]string{want}, got); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}
@@ -89,7 +89,7 @@ func TestHelloSaysTheLanguageAndWhatTheGlueAnswers(t *testing.T) {
 
 func TestRenderAndLiftSpellTheConstructsAsTheMarkersOfTheGoGlue(t *testing.T) {
 	// Execute
-	got := served(t, New(nil, (&spyStart{}).start),
+	got := served(t, New(nil, (&spyStart{}).start, nil),
 		`{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1}]}, "role": "post", "primed": [true]}`,
 		`{"op": "lift", "atom": {"text": ["csdfbuiltin.Eq(", ", csdfbuiltin.Int(1))"], "holes": [0], "primed": [true]}, "role": "post"}`,
 		`{"op": "lift", "atom": `+lessThan3+`, "role": "guard"}`)
@@ -108,7 +108,7 @@ func TestRenderAndLiftSpellTheConstructsAsTheMarkersOfTheGoGlue(t *testing.T) {
 func TestAnAtomIsCompiledWhenFirstAskedOfWithEveryAtomAskedBefore(t *testing.T) {
 	// Setup
 	s := &spyStart{}
-	g := New([]string{"defs.go"}, s.start)
+	g := New([]string{"defs.go"}, s.start, nil)
 
 	// Execute
 	got := served(t, g,
@@ -140,7 +140,7 @@ func TestAnInputFunctionIsCompiledOfAsManyInputsAsItIsGivenValues(t *testing.T) 
 	s := &spyStart{}
 
 	// Execute
-	served(t, New(nil, s.start), `{"op": "inputs", "function": "Jobs", "values": [[1, 2]]}`)
+	served(t, New(nil, s.start, nil), `{"op": "inputs", "function": "Jobs", "values": [[1, 2]]}`)
 
 	// Assert
 	if d := cmp.Diff([]compile.Input{{Function: "Jobs", Inputs: 2}}, s.inputs[0].InputFunctions); d != "" {
@@ -153,7 +153,7 @@ func TestNoValuesAreAnsweredWithNoResultsAndNoBuild(t *testing.T) {
 	s := &spyStart{}
 
 	// Execute
-	got := served(t, New(nil, s.start), `{"op": "inputs", "function": "Jobs", "values": []}`)
+	got := served(t, New(nil, s.start, nil), `{"op": "inputs", "function": "Jobs", "values": []}`)
 
 	// Assert
 	if got[0] != `{"results":[]}` || len(s.inputs) != 0 {
@@ -181,7 +181,7 @@ func TestChecksSaysWhatTheFunctionsTheDataNamesReadAndCompilesWithTheData(t *tes
 		` "invariants": [{"name": "small", "holds": "Small"}], "environment": {"$_0 fits": {"decide": "Small"}, "$_0 rains": true}}`
 
 	// Execute
-	got := served(t, New([]string{path}, s.start), `{"op": "checks", "data": `+data+`}`, `{"op": "decide", "function": "$_0 fits", "values": [[1]]}`)
+	got := served(t, New([]string{path}, s.start, nil), `{"op": "checks", "data": `+data+`}`, `{"op": "decide", "function": "$_0 fits", "values": [[1]]}`)
 
 	// Assert
 	want := []string{
@@ -198,7 +198,7 @@ func TestChecksSaysWhatTheFunctionsTheDataNamesReadAndCompilesWithTheData(t *tes
 
 func TestChecksRefusesAFunctionTheDefinitionsDoNotDefine(t *testing.T) {
 	// Execute
-	got := served(t, New(nil, (&spyStart{}).start), `{"op": "checks", "data": {"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Missing"}]}}`)
+	got := served(t, New(nil, (&spyStart{}).start, nil), `{"op": "checks", "data": {"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Missing"}]}}`)
 
 	// Assert
 	if !strings.Contains(got[0], `"error"`) || !strings.Contains(got[0], "Missing") {
@@ -208,7 +208,7 @@ func TestChecksRefusesAFunctionTheDefinitionsDoNotDefine(t *testing.T) {
 
 func TestARequestAboutTheChecksBeforeChecksIsRefused(t *testing.T) {
 	// Execute
-	got := served(t, New(nil, (&spyStart{}).start), `{"op": "ghosts", "event": "e", "envs": []}`)
+	got := served(t, New(nil, (&spyStart{}).start, nil), `{"op": "ghosts", "event": "e", "envs": []}`)
 
 	// Assert
 	if !strings.Contains(got[0], "send checks first") {
@@ -222,7 +222,7 @@ func TestAnAtomThatDoesNotCompileIsNotKeptForTheAtomsAskedAfter(t *testing.T) {
 	broken := `{"text": ["Broken(", ")"], "holes": [0], "primed": [false]}`
 
 	// Execute
-	got := served(t, New(nil, s.start),
+	got := served(t, New(nil, s.start, nil),
 		`{"op": "guard", "atom": `+broken+`, "values": [[1]]}`,
 		`{"op": "guard", "atom": `+lessThan3+`, "values": [[1]]}`)
 
@@ -235,7 +235,7 @@ func TestAnAtomThatDoesNotCompileIsNotKeptForTheAtomsAskedAfter(t *testing.T) {
 func TestAnEvaluatorThatCannotAnswerIsStartedAgainOnTheNextRequest(t *testing.T) {
 	// Setup
 	s := &spyStart{}
-	g := New(nil, s.start)
+	g := New(nil, s.start, nil)
 	g.Answer([]byte(`{"op": "guard", "atom": `+lessThan3+`, "values": [[1]]}`))
 	s.evaluators[0].fail = true
 
