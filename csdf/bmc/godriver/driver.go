@@ -190,7 +190,7 @@ func (x *exploration) expand(id int, ts []model.Transition) error {
 		}
 	}
 	for _, t := range nexts {
-		if _, ok := x.visited.Find(key(t.Next)); ok {
+		if _, ok := x.visited.Find(t.Next.Key()); ok {
 			continue
 		}
 		if len(x.states) >= x.max {
@@ -222,15 +222,10 @@ func (x *exploration) stuck(id int) error {
 	return nil
 }
 
-// key is what a state is stored by.
-func key(s model.State) value.State {
-	return slices.Concat(value.State{value.String(s.Control)}, s.Values, s.Ghosts)
-}
-
 // visit adds s, reached by p, unless met before, and checks the
 // invariants of it.
 func (x *exploration) visit(s model.State, p parent) error {
-	id, added := x.visited.Add(key(s))
+	id, added := x.visited.Add(s.Key())
 	if !added {
 		return nil
 	}

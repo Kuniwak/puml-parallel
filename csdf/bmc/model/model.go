@@ -8,6 +8,8 @@
 package model
 
 import (
+	"slices"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
@@ -25,6 +27,12 @@ type State struct {
 	Control string
 	Values  []*value.Value
 	Ghosts  []*value.Value
+}
+
+// Key is what s is told from another state by: its control state, its
+// values and its ghosts, in order.
+func (s State) Key() value.State {
+	return slices.Concat(value.State{value.String(s.Control)}, s.Values, s.Ghosts)
 }
 
 // Terminated is the state after ✓, which has no pair.
