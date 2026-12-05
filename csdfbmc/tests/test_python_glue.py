@@ -738,6 +738,59 @@ class BoundariesTest(unittest.TestCase):
                 self.assertEqual([normalised(written(w, arity)) for w in want], [normalised(f["atom"]) for f in found])
                 self.assertEqual([a["primed"]] * len(want), [f["atom"]["primed"] for f in found])
 
+    # The definitions the atoms of LEAF_ATOMS read.
+    DEFS = "def f(x):\n    return x > 0\n\n\ndef g(x):\n    return x < 5\n\n\ndef h(x):\n    return x == 2\n\n\n" \
+           "XS = ('a', 'b')\nLIMIT = 3\nVALUES = (1, 2)\n"
+
+    # Per row of LEAF_ATOMS, the valuations a leaf without points is
+    # evaluated at.
+    CHOSEN = {
+        "a call alone": [[0], [2]],
+        "or": [[0], [2], [7]],
+        "and of three": [[0], [2], [7]],
+        "not": [[0], [2]],
+        "nested": [[0], [2], [7]],
+        "two arguments": [[None, "a"], [None, "c"]],
+        "a comprehension": [["a"]],
+        "a name of DEFS": [[3], [4]],
+        "a call of a function": [[1], [0]],
+        "a quantifier": [[[1, 2]], [[0]]],
+        "None": [[None], [1]],
+        "membership of a name of DEFS": [[1], [3]],
+        "an ordering of strings": [["a"], ["c"]],
+        "the only string the atom writes": [["a"], ["b"]],
+        "a comparison of two arguments": [[2, 1], [1, 2]],
+        "an expression of the argument": [[1], [2]],
+        "the holes in another order": [[1, 2], [1, 3]],
+    }
+
+    def test_the_guard_of_a_leaf_is_its_subexpression_flipping_between_its_points(self):
+        # Setup
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        path = os.path.join(d.name, "defs.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(self.DEFS)
+        handle = evaluator([path])
+        handle({"op": "hello", "protocol": 3})
+        rows = []
+        for name, (text, arity, want) in LEAF_ATOMS.items():
+            found = leaves(handle({"op": "boundaries", "atom": written(text, arity), "role": "guard"})["tree"])
+            for k, (f, w) in enumerate(zip(found, want, strict=True)):
+                points = [[p["on"], p["off"]] for p in f["points"] or []] or [self.CHOSEN[name]]
+                for values in points:
+                    truths = handle({"op": "guard", "atom": written(w, arity), "values": values})["results"]
+                    rows.append((f"{name}, leaf {k} at {values}", f["atom"], values, truths, f["points"] is not None))
+        for name, leaf_atom, values, truths, has_points in rows:
+            with self.subTest(name):
+                # Execute
+                answer = handle({"op": "guard", "atom": leaf_atom, "values": values})
+
+                # Assert
+                self.assertEqual({"results": truths}, answer)
+                if has_points:
+                    self.assertNotEqual(*answer["results"])
+
 
 if __name__ == "__main__":
     unittest.main()
