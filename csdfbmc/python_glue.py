@@ -159,7 +159,7 @@ class Glue:
             _check_atom(source)
         except (SyntaxError, PurityError, ValueError):
             return None
-        return boundaries.tree(ast.parse(source, mode="eval").body, names)
+        return boundaries.tree(ast.parse(source, mode="eval").body, names, lambda leaf: _source_atom(leaf, atom["primed"]))
 
     def lift(self, atom: dict, role: str) -> dict | None:
         """The FORM the atom's markers spell, None when it holds none

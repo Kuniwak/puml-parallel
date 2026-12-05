@@ -3,20 +3,22 @@ tests (docs/GLUE_COMMANDS.md, Boundaries): or, and and not are the tree,
 with a chained comparison the and of its pairs and a membership of
 literals the or of its equalities, any other expression a leaf. A leaf has points when it is an argument or
 compares one with a literal, the arguments it does not read null; it has
-none otherwise, as the glue cannot tell them.
+none otherwise, as the glue cannot tell them. Every leaf has its source
+as an atom whose holes are the guard's.
 """
 from __future__ import annotations
 
 import ast
+from typing import Callable
 
 from csdfbmc.formal import free_names
 
 
-def tree(node: ast.expr, names: list[str]) -> dict:
+def tree(node: ast.expr, names: list[str], atom_of: Callable[[str], dict]) -> dict:
     """The TREE of the guard's expression node, whose arguments are read as
-    names."""
+    names; atom_of is the atom of a leaf's source, which reads them so."""
     node = _Membership().visit(_Pairwise().visit(node))
-    return _tree(node, names, {name: _strings(node, name) for name in names})
+    return _tree(node, names, {name: _strings(node, name) for name in names}, atom_of)
 
 
 class _Pairwise(ast.NodeTransformer):
@@ -46,12 +48,12 @@ class _Membership(ast.NodeTransformer):
         return either if isinstance(op, ast.In) else ast.UnaryOp(op=ast.Not(), operand=either)
 
 
-def _tree(node: ast.expr, names: list[str], strings: dict[str, list[str]]) -> dict:
+def _tree(node: ast.expr, names: list[str], strings: dict[str, list[str]], atom_of: Callable[[str], dict]) -> dict:
     if isinstance(node, ast.BoolOp):
-        return {"or" if isinstance(node.op, ast.Or) else "and": [_tree(v, names, strings) for v in node.values]}
+        return {"or" if isinstance(node.op, ast.Or) else "and": [_tree(v, names, strings, atom_of) for v in node.values]}
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
-        return {"not": _tree(node.operand, names, strings)}
-    return {"leaf": {"points": _points(node, names, strings)}}
+        return {"not": _tree(node.operand, names, strings, atom_of)}
+    return {"leaf": {"atom": atom_of(ast.unparse(node)), "points": _points(node, names, strings)}}
 
 
 def _points(node: ast.expr, names: list[str], strings: dict[str, list[str]]) -> list[dict] | None:
