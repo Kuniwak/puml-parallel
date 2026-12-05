@@ -7,12 +7,15 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -26,8 +29,8 @@ const Summary = "Writes the model of a diagram as source of its glue's language,
 // Options are the command's.
 type Options struct {
 	Common *tools.CommonOptions
-	// Evaluator is the command line of the glue.
-	Evaluator string
+	// Glue names the glue, by -evaluator or -evaluator-module.
+	Glue csdfbmc.GlueCommand
 	// Out is the directory the files are written under.
 	Out string
 	// Diagram and Checks are the paths of the diagram and the checks data.
@@ -56,9 +59,11 @@ exploration it supports and printing csdfirbmc's JSON report. The files
 are built with the language's own tools, outside puml-parallel.
 
 CMD is the command line of a glue of the evaluator protocol whose
-language is the one DIAGRAM records and which provides emit; another
-glue, a diagram recording no language and a directory not empty are
-refused with exit 2.
+language is the one DIAGRAM records and which provides emit, or
+-evaluator-module names it as the other tools take it; another glue, a
+diagram recording no language, checks data csdfirbmc refuses and a DIR
+that is not a directory new or empty are refused with exit 2, before the
+glue is started when they can be.
 
 Options:
 `, Name)
@@ -71,7 +76,9 @@ Examples:
 		}
 		var raw tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &raw)
-		flags.StringVar(&o.Evaluator, "evaluator", "", "the command line of the glue of the diagram's language, providing emit")
+		flags.StringVar(&o.Glue.Evaluator, "evaluator", "", "the command line of the glue of the diagram's language, providing emit")
+		flags.StringVar(&o.Glue.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, as csdfirbmc --evaluator-module names it")
+		tools.DeclarePythonOption(flags, &o.Glue.Python)
 		flags.StringVar(&o.Out, "o", "", "the directory the files are written under, new or empty")
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -88,8 +95,10 @@ Examples:
 			return o, nil
 		}
 		switch {
-		case o.Evaluator == "":
-			return nil, errors.New("give the glue of the diagram's language by -evaluator CMD")
+		case !o.Glue.Given():
+			return nil, errors.New("give the glue of the diagram's language by -evaluator CMD or -evaluator-module MODULE")
+		case o.Glue.Evaluator != "" && o.Glue.EvaluatorModule != "":
+			return nil, errors.New("give one of -evaluator and -evaluator-module")
 		case o.Out == "":
 			return nil, errors.New("give the directory the files are written under by -o DIR")
 		case flags.NArg() != 2:
@@ -129,29 +138,51 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if d.Language == nil {
 		return fmt.Errorf("%s records no language; the model is emitted by the glue of the diagram's language", opts.Diagram)
 	}
-	if _, err := tools.ReadChecksData(opts.Checks); err != nil {
-		return err
-	}
-	checks, err := os.ReadFile(opts.Checks)
+	checksData, err := os.ReadFile(opts.Checks)
 	if err != nil {
 		return err
 	}
-	if entries, err := os.ReadDir(opts.Out); err == nil && len(entries) > 0 {
-		return fmt.Errorf("-o %s is not empty; give a directory new or empty", opts.Out)
+	if _, err := checks.ReadData(checksData); err != nil {
+		return fmt.Errorf("%s: %w", opts.Checks, err)
 	}
-	c, err := glue.StartCommandLine(opts.Evaluator, inout.Stderr)
+	if err := newOrEmpty(opts.Out); err != nil {
+		return err
+	}
+	c, err := csdfbmc.StartGlue(opts.Glue, inout.Env, inout.Stderr)
 	if err != nil {
-		return fmt.Errorf("-evaluator: %w", err)
+		return err
 	}
-	if c.Language() != d.Language.Name {
-		return errors.Join(fmt.Errorf("the glue reads %s, not %s, the diagram's language", c.Language(), d.Language.Name), c.Close())
-	}
-	files, err := c.Emit(diagram, checks)
+	files, err := emitted(c, d.Language.Name, diagram, checksData)
 	if err != nil {
-		return errors.Join(err, c.Close())
-	}
-	if err := c.Close(); err != nil {
 		return err
 	}
 	return compile.WriteFiles(opts.Out, files)
+}
+
+// emitted are the files the glue c emits of diagram and checksData, the
+// glue reading language; c is closed.
+func emitted(c *glue.Client, language string, diagram, checksData []byte) (map[string][]byte, error) {
+	if c.Language() != language {
+		return nil, errors.Join(fmt.Errorf("the glue reads %s, not %s, the diagram's language", c.Language(), language), c.Close())
+	}
+	files, err := c.Emit(diagram, checksData)
+	if err != nil {
+		return nil, errors.Join(err, c.Close())
+	}
+	return files, c.Close()
+}
+
+// newOrEmpty refuses dir unless it does not exist or is an empty
+// directory.
+func newOrEmpty(dir string) error {
+	entries, err := os.ReadDir(dir)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil
+	case err != nil:
+		return fmt.Errorf("-o %s: %w; give a directory new or empty", dir, err)
+	case len(entries) > 0:
+		return fmt.Errorf("-o %s is not empty; give a directory new or empty", dir)
+	}
+	return nil
 }

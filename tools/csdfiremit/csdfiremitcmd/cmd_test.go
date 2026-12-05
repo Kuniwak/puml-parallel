@@ -13,11 +13,15 @@ import (
 
 const (
 	// diagram records the language go, as csdfpromote -format json writes it.
-	diagram = "../../../csdf/bmc/conformance/testdata/sampled/diagram.json"
-	checks  = "../../../csdf/bmc/conformance/testdata/sampled/checks.json"
+	diagram    = "../../../csdf/bmc/conformance/testdata/sampled/diagram.json"
+	checksData = "../../../csdf/bmc/conformance/testdata/sampled/checks.json"
+	report     = "../../../csdf/bmc/conformance/testdata/sampled/report.json"
+	// unrecorded records no language.
+	unrecorded = "testdata/unrecorded.json"
 )
 
-// glueOf is the command line of the test glue of language.
+// glueOf is the command line of the test glue of language, providing
+// emit.
 func glueOf(language string) string { return "sh testdata/emitglue.sh " + language }
 
 func run(args ...string) (int, *cli.ProcInoutSpy) {
@@ -31,7 +35,7 @@ func TestMainWritesTheFilesTheGlueOfTheDiagramsLanguageEmits(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "model")
 
 	// Execute
-	status, spy := run("-evaluator", glueOf("go"), "-o", out, diagram, checks)
+	status, spy := run("-evaluator", glueOf("go"), "-o", out, diagram, checksData)
 
 	// Verify
 	if status != 0 {
@@ -58,56 +62,55 @@ func TestMainWritesAModelOfCsdfglueGoThatGoBuildsAndThatReportsAsExpected(t *tes
 	if out, err := exec.Command(goCmd, "build", "-o", bin, "../../csdfglue-go").CombinedOutput(); err != nil {
 		t.Fatalf("go build csdfglue-go: %v\n%s", err, out)
 	}
-	want, err := os.ReadFile("../../../csdf/bmc/conformance/testdata/sampled/report.json")
+	want, err := os.ReadFile(report)
 	if err != nil {
 		t.Fatal(err)
 	}
 	out := filepath.Join(t.TempDir(), "model")
 
 	// Execute
-	status, spy := run("-evaluator", filepath.Join(bin, "csdfglue-go"), "-o", out, diagram, checks)
+	status, spy := run("-evaluator", filepath.Join(bin, "csdfglue-go"), "-o", out, diagram, checksData)
+
+	// Verify
 	if status != 0 {
 		t.Fatalf("status = %d; stderr %q", status, spy.Stderr.String())
 	}
 	build := exec.Command(goCmd, "build", "-o", "check", ".")
 	build.Dir = out
 	if b, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build: %v\n%s", err, b)
+		t.Fatalf("go build of the files written: %v\n%s", err, b)
 	}
 	got, err := exec.Command(filepath.Join(out, "check")).Output()
-
-	// Verify
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(got) != string(want) {
-		t.Errorf("the model reported\n%s\nwant\n%s", got, want)
+	if err != nil || string(got) != string(want) {
+		t.Errorf("the model reported %v\n%s\nwant\n%s", err, got, want)
 	}
 }
 
 // A usage error exits 1, as every tool's does; what it cannot emit, 2.
 func TestMainRefusesWhatItCannotEmit(t *testing.T) {
-	full := t.TempDir()
-	if err := os.WriteFile(filepath.Join(full, "kept"), nil, 0o644); err != nil {
-		t.Fatal(err)
+	// Setup
+	full, file := t.TempDir(), filepath.Join(t.TempDir(), "file")
+	for _, p := range []string{filepath.Join(full, "kept"), file} {
+		if err := os.WriteFile(p, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
-	unrecorded := filepath.Join(t.TempDir(), "d.json")
-	if err := os.WriteFile(unrecorded, []byte(`{"version": 3, "name": "d", "states": ["a"], "labels": {}, "vars": {"a": []}, "channels": {}, "init": "a", "init_post": [], "init_line": 1, "edges": [], "ends": [], "assumes": [], "families": []}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	out := func() string { return filepath.Join(t.TempDir(), "model") }
+	out := filepath.Join(t.TempDir(), "model")
 	tests := map[string]struct {
 		args   []string
 		status int
 		want   string
 	}{
-		"no glue":                    {args: []string{"-o", out(), diagram, checks}, status: 1, want: "-evaluator"},
-		"no directory":               {args: []string{"-evaluator", glueOf("go"), diagram, checks}, status: 1, want: "-o"},
-		"no checks data":             {args: []string{"-evaluator", glueOf("go"), "-o", out(), diagram}, status: 1, want: "DIAGRAM CHECKS"},
-		"a directory not empty":      {args: []string{"-evaluator", glueOf("go"), "-o", full, diagram, checks}, status: 2, want: "not empty"},
-		"a glue of another language": {args: []string{"-evaluator", glueOf("python"), "-o", out(), diagram, checks}, status: 2, want: "the glue reads python, not go, the diagram's language"},
-		"a diagram of no language":   {args: []string{"-evaluator", glueOf("go"), "-o", out(), unrecorded, checks}, status: 2, want: "records no language"},
-		"checks data malformed":      {args: []string{"-evaluator", glueOf("go"), "-o", out(), diagram, diagram}, status: 2, want: "csdf-checks"},
+		"no glue":                    {args: []string{"-o", out, diagram, checksData}, status: 1, want: "-evaluator"},
+		"two glues":                  {args: []string{"-evaluator", glueOf("go"), "-evaluator-module", "m", "-o", out, diagram, checksData}, status: 1, want: "one of"},
+		"no directory":               {args: []string{"-evaluator", glueOf("go"), diagram, checksData}, status: 1, want: "-o"},
+		"no checks data":             {args: []string{"-evaluator", glueOf("go"), "-o", out, diagram}, status: 1, want: "DIAGRAM CHECKS"},
+		"a directory not empty":      {args: []string{"-evaluator", glueOf("go"), "-o", full, diagram, checksData}, status: 2, want: "not empty"},
+		"a file, not a directory":    {args: []string{"-evaluator", glueOf("go"), "-o", file, diagram, checksData}, status: 2, want: "give a directory new or empty"},
+		"a glue of another language": {args: []string{"-evaluator", glueOf("python"), "-o", out, diagram, checksData}, status: 2, want: "the glue reads python, not go, the diagram's language"},
+		"a glue not providing emit":  {args: []string{"-evaluator", glueOf("go") + ` '"evaluation"'`, "-o", out, diagram, checksData}, status: 2, want: "the go glue does not provide emit"},
+		"a diagram of no language":   {args: []string{"-evaluator", glueOf("go"), "-o", out, unrecorded, checksData}, status: 2, want: "records no language"},
+		"checks data malformed":      {args: []string{"-evaluator", glueOf("go"), "-o", out, diagram, diagram}, status: 2, want: "csdf-checks"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
