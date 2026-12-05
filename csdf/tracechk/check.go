@@ -281,3 +281,17 @@ func enabledEvents(states map[string]bool, g graph) []string {
 	}
 	return sorted(seen)
 }
+
+// Runs are the paths performing the whole trace, every guard taken as true:
+// the tau edges before each event included, none after the last, so that a
+// run ends on the edge of the last event. A trace d cannot perform has none.
+func Runs(m Match, d *core.Diagram, trace []string) []Path {
+	var runs []Path
+	walk(m, d, graphOf(d), trace, len(trace), func(_ string, i int, path Path) {
+		if i < len(trace) || (len(path) > 0 && path[len(path)-1].Event.Channel == core.Tau) {
+			return
+		}
+		runs = append(runs, slices.Clone(path))
+	})
+	return runs
+}
