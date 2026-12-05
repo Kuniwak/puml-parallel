@@ -521,11 +521,15 @@ class ChecksDataTest(unittest.TestCase):
     checks module, its functions given by the DEFS of the glue
     (docs/GLUE_COMMANDS.md, Checks data and checks code)."""
 
+    # The name of the file of the checks data: the content tells it from a
+    # checks module, not the name.
+    data_name = "checks.data"
+
     def walk(self, data, defs="", *args, d=COUNTER):
         from csdfbmc.__main__ import main
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        paths = [os.path.join(tmp.name, n) for n in ("d.json", "checks.json", "defs.py")]
+        paths = [os.path.join(tmp.name, n) for n in ("d.json", self.data_name, "defs.py")]
         for path, text in zip(paths, (json.dumps(d), json.dumps(data), defs)):
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text)
@@ -676,3 +680,23 @@ class ChecksDataTest(unittest.TestCase):
         # Assert
         self.assertEqual(1, code, err.getvalue())
         self.assertIn("deadlock at b [] after ['dec', 'dec', 'stop']", out.getvalue())
+
+    def test_a_checks_module_is_told_by_its_content_whatever_its_name(self):
+        # Setup
+        from csdfbmc.__main__ import main
+        from contextlib import redirect_stdout
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        paths = [os.path.join(tmp.name, n) for n in ("d.json", "checks.json")]
+        for path, text in zip(paths, (json.dumps(COUNTER), 'TYPES = {}\nINVARIANTS = {"small": lambda n: n < 2}\n')):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+        out, err = io.StringIO(), io.StringIO()
+
+        # Execute
+        with redirect_stdout(out), redirect_stderr(err):
+            code = main([paths[0], paths[1], "--evaluator-module", "csdfbmc.python_glue"])
+
+        # Assert
+        self.assertEqual(1, code, err.getvalue())
+        self.assertIn("invariant 'small' broken", out.getvalue())

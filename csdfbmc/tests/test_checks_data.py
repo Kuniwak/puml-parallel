@@ -194,7 +194,36 @@ class CodeTest(unittest.TestCase):
         self.assertEqual(["step", "small", "fine", "half"], checks_data.functions(given))
 
 
+class LooksLikeJSONTest(unittest.TestCase):
+    def test_text_is_json_when_it_begins_with_an_object_as_coreio_looks_like_json_says(self):
+        tests = {
+            "an object": (b'{"csdf-checks": 1}', True),
+            "an object after blanks": (b' \n\t{}', True),
+            "an object after a byte order mark": (b'\xef\xbb\xbf{}', True),
+            "a python module": (b'TYPES = {}', False),
+            "an array": (b'[1]', False),
+            "nothing": (b'', False),
+        }
+        for name, (raw, want) in tests.items():
+            with self.subTest(name):
+                # Execute, Assert
+                self.assertEqual(want, checks_data.looks_like_json(raw))
+
+
 class LoadTest(unittest.TestCase):
+    def test_a_file_after_a_byte_order_mark_is_read_as_json(self):
+        # Setup
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "checks")
+            with open(path, "wb") as f:
+                f.write(b"\xef\xbb\xbf" + json.dumps(data()).encode())
+
+            # Execute
+            loaded = checks_data.load(path)
+
+        # Assert
+        self.assertEqual(data(), loaded)
+
     def test_a_file_is_read_as_json(self):
         # Setup
         with tempfile.TemporaryDirectory() as d:

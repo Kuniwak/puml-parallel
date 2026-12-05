@@ -45,13 +45,24 @@ Where = tuple
 Code = Callable[[str, Where], Callable]
 
 
+# The byte order mark an editor may write before UTF-8 text.
+_UTF8_BOM = b"\xef\xbb\xbf"
+
+
+def looks_like_json(raw: bytes) -> bool:
+    """Whether raw is JSON rather than a checks module: an object, after a
+    byte order mark and blanks, as csdf/coreio.LooksLikeJSON tells a
+    diagram's JSON from its text."""
+    return raw.removeprefix(_UTF8_BOM).strip().startswith(b"{")
+
+
 def load(path: str) -> dict:
     """The checks data the JSON file at path holds, unchecked."""
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
+    with open(path, "rb") as f:
+        raw = f.read()
     try:
-        return json.loads(text)
-    except json.JSONDecodeError as e:
+        return json.loads(raw.removeprefix(_UTF8_BOM).decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
         raise ValueError(f"{path}: the checks data is JSON: {e}") from e
 
 

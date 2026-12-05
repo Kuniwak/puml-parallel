@@ -27,6 +27,7 @@ whose values --symmetry may rename (csdfbmc.symmetry).
 from __future__ import annotations
 
 import ast
+import importlib.machinery
 import importlib.util
 import inspect
 from dataclasses import dataclass, field
@@ -205,7 +206,10 @@ def broken_invariants(checks: Checks, env: dict) -> list[str]:
 
 def _executed(path: str):
     """The module of the Python file at path, executed."""
-    spec = importlib.util.spec_from_file_location("csdf_checks", path)
+    # Loaded as Python whatever its name: the content tells a checks module
+    # from the checks data (csdfbmc.checks_data.looks_like_json).
+    spec = importlib.util.spec_from_file_location("csdf_checks", path,
+                                                  loader=importlib.machinery.SourceFileLoader("csdf_checks", path))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

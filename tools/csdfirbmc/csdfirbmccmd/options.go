@@ -70,7 +70,8 @@ Checker options (the checker's --help lists them in full):
                        default 1), drawn by --seed S: findings deep, never
                        that there are none
 
-The checks data, a JSON file whose name ends in .json, gives the types, the
+The checks data, a JSON object (told from a checks module by its content,
+as a diagram's JSON is from its text, not by its name), gives the types, the
 symmetric types, the ghosts, the invariants and the environment, each
 function it names given by the DEFS of the glue and asked of it with the
 checks request (docs/GLUE_COMMANDS.md, Checks data and checks code):

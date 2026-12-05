@@ -33,7 +33,7 @@ def loading_message(e: BaseException) -> str:
 
 def add_inputs(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("diagram", help="the diagram as JSON (csdfpromote -format json's output)")
-    ap.add_argument("checks", help="the checks data, a JSON file whose name ends in .json, its functions given by the DEFS of the glue "
+    ap.add_argument("checks", help="the checks data, a JSON file told by its content, its functions given by the DEFS of the glue "
                     "(docs/GLUE_COMMANDS.md, Checks data and checks code); or the Python module holding TYPES (the values of the "
                     "types the diagram declares) and, when wanted, ENVIRONMENT, GHOSTS and INVARIANTS")
     ap.add_argument("--env", action="append", default=[], metavar="NAME=true|false",
@@ -83,9 +83,12 @@ def opened(a: argparse.Namespace) -> Iterator[tuple[Diagram, Checks, object, Env
 
 
 def loaded_checks(path: str, client) -> Checks:
-    """The checks at path: the checks data when its name ends in .json, its
-    code asked of the glue client, else the checks module."""
-    if path.endswith(".json"):
+    """The checks at path: the checks data when it looks like JSON
+    (checks_data.looks_like_json), its code asked of the glue client, else
+    the checks module."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    if checks_data.looks_like_json(raw):
         return checks_data.checks_through(checks_data.load(path), client)
     return load_checks(path)
 
