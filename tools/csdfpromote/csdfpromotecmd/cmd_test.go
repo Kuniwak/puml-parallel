@@ -28,15 +28,15 @@ var update = flag.Bool("update", false, "rewrite the recorded expansions")
 // recorded expansion, which makes a change in what csdfpromote prints visible
 // in review. Run with -update to rewrite them.
 func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
-	paths, err := diagramtest.GlobalDiagrams("../../..")
+	diagrams, err := diagramtest.GlobalDiagrams("../../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range paths {
+	for _, d := range diagrams {
+		path, golden := d.Path, d.Expansion
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			// Setup: an example is expanded through the glue of the
 			// language its recorded expansion records.
-			golden := recordedExpansion(path)
 			glue := glueOfRecorded(t, golden)
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
@@ -69,16 +69,20 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 	}
 }
 
-// recordedExpansion is where the expansion of the diagram at path is
-// recorded: next to the diagram when a reader is shown it there, as the
-// tutorial shows OPENCLOSE's, and in testdata otherwise.
-func recordedExpansion(path string) string {
-	name := strings.TrimSuffix(filepath.Base(path), ".puml") + ".expanded.puml"
-	beside := filepath.Join(filepath.Dir(path), name)
-	if _, err := os.Stat(beside); err == nil {
-		return beside
+// TestTheTutorialShowsTheRecordedExpansion keeps the expansion the Japanese
+// tutorial shows next to OPENCLOSE the one recorded with the test data.
+func TestTheTutorialShowsTheRecordedExpansion(t *testing.T) {
+	shown, err := os.ReadFile(promoteDir + "/OPENCLOSE.expanded.puml")
+	if err != nil {
+		t.Fatal(err)
 	}
-	return filepath.Join("testdata", name)
+	recorded, err := os.ReadFile("../../../csdf/testdata/promote/OPENCLOSE.expanded.puml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(string(recorded), string(shown)); diff != "" {
+		t.Errorf("copy the recorded expansion to the tutorial's (-recorded +shown):\n%s", diff)
+	}
 }
 
 // The command's other runs differ only in what they print, so they are one

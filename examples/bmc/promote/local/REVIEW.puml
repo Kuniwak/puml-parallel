@@ -1,6 +1,6 @@
 @startuml REVIEW
 ' CSDF-LANGUAGE python 1
-' examples/promote/local/REVIEW.puml with every clause written in Python.
+' csdf/testdata/promote/local/REVIEW.puml with every clause written in Python.
 ' CSDF-IGNORE-BEGIN
 !ifndef PROMOTED
 title 審査 1 件のライフサイクル

@@ -18,18 +18,20 @@ func TestCorpusDiagramsYieldsADiagramOfEveryRoot(t *testing.T) {
 }
 
 func TestGlobalDiagramsYieldsADiagramOfEveryDirectory(t *testing.T) {
-	paths, err := GlobalDiagrams("../..")
+	ds, err := GlobalDiagrams("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range paths {
-		if strings.HasSuffix(p, ".expanded.puml") {
-			t.Errorf("%s is a recorded expansion", p)
+	var paths []string
+	for _, d := range ds {
+		if strings.HasSuffix(d.Path, ".expanded.puml") {
+			t.Errorf("%s is a recorded expansion", d.Path)
 		}
+		paths = append(paths, d.Path)
 	}
 	for _, dir := range PromotionDirs {
-		if !containsUnder(paths, "../../"+dir+"/") {
-			t.Errorf("no global diagram in %s", dir)
+		if !containsUnder(paths, "../../"+dir.Diagrams+"/") {
+			t.Errorf("no global diagram in %s", dir.Diagrams)
 		}
 	}
 }

@@ -137,11 +137,12 @@ state "稼働中" as running {
 }
 
 func TestWritePromotionExpandsAsTheSourceAndIsIdempotent(t *testing.T) {
-	paths, err := diagramtest.GlobalDiagrams(filepath.Join("..", ".."))
+	diagrams, err := diagramtest.GlobalDiagrams(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range paths {
+	for _, d := range diagrams {
+		path := d.Path
 		dir := filepath.Dir(path)
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			raw, err := os.ReadFile(path)

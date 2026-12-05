@@ -16,7 +16,7 @@ state "稼働中" as running {
   running : reviews ; ReviewId ⇸ Review
 
   state "members : (会員ID : MemberId) ⇸ Member" as runningMembers <<promote>> {
-    !include ../../../examples/promote/local/MEMBER.puml
+    !include local/MEMBER.puml
   }
   state "reviews : (審査ID : ReviewId) ⇸ Review" as runningReviews <<promote>> {
     !include local/REVIEW.puml
