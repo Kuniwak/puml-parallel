@@ -220,17 +220,25 @@ func Check(m Match, d *core.Diagram, t Trace) Result {
 // events of the trace, in a deterministic depth-first order.
 func prefixPaths(m Match, d *core.Diagram, g graph, trace []string, upto int) [][]PrefixPath {
 	byIndex := make([][]PrefixPath, upto)
-	var extend func(s string, i int, path Path, tauSeen map[string]bool)
-	extend = func(s string, i int, path Path, tauSeen map[string]bool) {
-		if i >= upto {
-			return
-		}
+	walk(m, d, g, trace, upto-1, func(s string, i int, path Path) {
 		byIndex[i] = append(byIndex[i], PrefixPath{
 			Path: slices.Clone(path),
 			Dst:  s,
 			Taus: g.taus(s),
 			Next: g.next(m, s, trace[i]),
 		})
+	})
+	return byIndex
+}
+
+// walk visits, in a deterministic depth-first order, every path from the start
+// state performing the first i events of the trace for every i <= last,
+// with s the state it ends in. A path never repeats a state within one run of
+// tau edges.
+func walk(m Match, d *core.Diagram, g graph, trace []string, last int, visit func(s string, i int, path Path)) {
+	var extend func(s string, i int, path Path, tauSeen map[string]bool)
+	extend = func(s string, i int, path Path, tauSeen map[string]bool) {
+		visit(s, i, path)
 		for _, e := range g[s] {
 			switch {
 			case e.Event.Channel == core.Tau:
@@ -240,13 +248,14 @@ func prefixPaths(m Match, d *core.Diagram, g graph, trace []string, upto int) []
 				tauSeen[e.Dst] = true
 				extend(e.Dst, i, append(path, e), tauSeen)
 				delete(tauSeen, e.Dst)
-			case m(e.Event, trace[i]):
+			case i < last && m(e.Event, trace[i]):
 				extend(e.Dst, i+1, append(path, e), map[string]bool{e.Dst: true})
 			}
 		}
 	}
-	extend(d.Init, 0, nil, map[string]bool{d.Init: true})
-	return byIndex
+	if last >= 0 {
+		extend(d.Init, 0, nil, map[string]bool{d.Init: true})
+	}
 }
 
 func sorted(states map[string]bool) []string {
