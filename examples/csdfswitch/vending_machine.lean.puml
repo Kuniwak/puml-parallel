@@ -37,8 +37,8 @@ idle --> idle : collect ; ; Plus $cash' $cash yen100 (-Count $cash yen100) ∧ $
 idle --> outOfChange : changeOut ; Count $cash yen50 = 0 ; $stock' = $stock ∧ $cash' = $cash
 outOfChange --> idle : refillChange?count ; Count $cash yen50 + $count.num ≤ MAX_COINS ; Plus $cash' $cash yen50 $count.num ∧ $stock' = $stock
 
-idle --> paying : insert?coin ; Count $cash yen50 > 0 ∧ Count $cash (KEY $coin) < MAX_COINS ; $credit' = $coin ∧ Plus $cash' $cash (KEY $coin) 1 ∧ $stock' = $stock
-paying --> paying : insert?coin ; $credit.num + $coin.num ≤ LIMIT ∧ Count $cash (KEY $coin) < MAX_COINS ; $credit' = .ValInt ($credit.num + $coin.num) ∧ Plus $cash' $cash (KEY $coin) 1 ∧ $stock' = $stock
+idle --> paying : insert?coin ; Count $cash yen50 > 0 ∧ MAX_COINS > Count $cash (KEY $coin) ; $credit' = $coin ∧ Plus $cash' $cash (KEY $coin) 1 ∧ $stock' = $stock
+paying --> paying : insert?coin ; $credit.num + $coin.num ≤ LIMIT ∧ MAX_COINS > Count $cash (KEY $coin) ; $credit' = .ValInt ($credit.num + $coin.num) ∧ Plus $cash' $cash (KEY $coin) 1 ∧ $stock' = $stock
 paying --> idle : cancel!credit ; CanPay $cash $credit.num ; Pay $cash' $cash $credit.num ∧ $stock' = $stock
 paying --> dropping : choose?product ; Count $stock $product > 0 ∧ $credit.num ≥ PRICE $product ∧ CanPay $cash ($credit.num - PRICE $product) ; $dispensing' = $product ∧ $change' = .ValInt ($credit.num - PRICE $product) ∧ Plus $stock' $stock $product (-1) ∧ $cash' = $cash
 
