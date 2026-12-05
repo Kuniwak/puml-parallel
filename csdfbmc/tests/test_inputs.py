@@ -129,7 +129,7 @@ class InputFunctionTest(unittest.TestCase):
         # Setup: examples/bmc/inputs, as csdfpromote prints it: the inputs
         # of Jobs read counters[k].n, so it is asked per value of ?k.
         from csdfbmc.__main__ import main
-        d, checks_path, checks = fixture.example_files("inputs/inputs.json", "inputs/checks.py")
+        d, checks_path, checks = fixture.example_files("../../csdf/bmc/explore/testdata/inputs/inputs.json", "../../csdf/bmc/explore/testdata/inputs/checks.py")
 
         # Execute
         code, out, err = fixture.run_main(self, main, d, "--evaluator-module", f"csdfbmc.python_glue {checks_path}",
@@ -146,7 +146,7 @@ class InputFunctionTest(unittest.TestCase):
         # Setup: examples/bmc/candidates, as csdfpromote prints it: Pairs
         # gives b and i of put, one pair per empty box and item made.
         from csdfbmc.__main__ import main
-        d, checks_path, checks = fixture.example_files("candidates/candidates.json", "candidates/checks.py")
+        d, checks_path, checks = fixture.example_files("../../csdf/bmc/explore/testdata/candidates/candidates.json", "../../csdf/bmc/explore/testdata/candidates/checks.py")
 
         # Execute
         code, out, err = fixture.run_main(self, main, d, "--evaluator-module", f"csdfbmc.python_glue {checks_path}",

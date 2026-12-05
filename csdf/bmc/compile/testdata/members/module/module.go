@@ -1,5 +1,5 @@
 // Package module is the checks module of diagram.json, the diagram of
-// examples/bmc/promote/MEMBERS.puml with its atoms written in Go: the IDs
+// csdf/bmc/explore/testdata/promote/MEMBERS.puml with its atoms written in Go: the IDs
 // are a sample of the members, m1 to m3, and m4 is one more; no clause
 // tells two members apart by their IDs.
 package module

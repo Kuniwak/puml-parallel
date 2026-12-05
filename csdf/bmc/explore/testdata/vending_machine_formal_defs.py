@@ -1,4 +1,4 @@
-"""The domains of examples/bmc/vending_machine_formal.puml, the vending
+"""The domains of csdf/bmc/explore/testdata/vending_machine_formal.puml, the vending
 machine of examples/valid/vending_machine.puml, and the constants its
 Python labels name."""
 from itertools import combinations

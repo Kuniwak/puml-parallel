@@ -1,5 +1,5 @@
 """The checks module of diagram_python.json, the diagram of
-examples/bmc/promote/MEMBERS.puml with CLOSE guarded further by the least
+csdf/bmc/explore/testdata/promote/MEMBERS.puml with CLOSE guarded further by the least
 of a member's checkouts and what spare counts of it, min ordering counts,
 not IDs; and by a function of the environment over the whole map of
 members, which counts them. The IDs are a sample of the members, m1 to m3,

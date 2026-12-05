@@ -1,5 +1,5 @@
 @startuml INPUTS
-' examples/bmc/inputs/INPUTS.puml in the Go glue: promoted, Jobs of defs
+' csdf/bmc/explore/testdata/inputs/INPUTS.puml in the Go glue: promoted, Jobs of defs
 ' is asked of the count of the counter k names.
 state "running" as running {
   state "counters : (k : K) ⇸ Counter" as runningCounters <<promote>> {

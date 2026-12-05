@@ -170,9 +170,9 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 		"prios": {func(t *testing.T) (string, string) { return builtExample(t, "prios", "PRIOS.puml") },
 			"csdf/bmc/explore/testdata/PRIOS.json", "csdf/bmc/explore/testdata/prios/prios_checks.py", nil},
 		"promoted": {func(t *testing.T) (string, string) { return builtExample(t, "promoted", "INPUTS.puml") },
-			"csdf/bmc/explore/testdata/INPUTS.json", "examples/bmc/inputs/checks.py", nil},
+			"csdf/bmc/explore/testdata/INPUTS.json", "csdf/bmc/explore/testdata/inputs/checks.py", nil},
 		"candidates": {func(t *testing.T) (string, string) { return builtExample(t, "candidates", "CANDIDATES.puml") },
-			"csdf/bmc/explore/testdata/CANDIDATES.json", "examples/bmc/candidates/checks.py", nil},
+			"csdf/bmc/explore/testdata/CANDIDATES.json", "csdf/bmc/explore/testdata/candidates/checks.py", nil},
 		"vending_machine": {vendingMachine,
 			// Its ghosts grow without end: the bound cuts the walk where
 			// both must agree on the order too.
@@ -285,7 +285,7 @@ func TestTheExecutableFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
 					t.Skip("python3 is not on the PATH")
 				}
 				exe := membersExecutable(t)
-				checks := "examples/bmc/promote/members_checks.py"
+				checks := "csdf/bmc/explore/testdata/promote/members_checks.py"
 				args := slices.Concat(flags, all)
 				csdfirbmc := func(more ...string) *exec.Cmd {
 					cmd := exec.Command(python, slices.Concat([]string{"-E", "-s", "-B", "-m", "csdfbmc", "csdf/bmc/explore/testdata/MEMBERS.json", checks,

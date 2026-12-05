@@ -1,5 +1,5 @@
 // Package module is the checks module of diagram.json, the diagram of
-// examples/bmc/promote/MEMBERS.puml with its atoms written in Go and CLOSE
+// csdf/bmc/explore/testdata/promote/MEMBERS.puml with its atoms written in Go and CLOSE
 // guarded further by the least of a member's checkouts and what Spare
 // counts of it, min ordering counts, not IDs; and by a function of the
 // environment over the whole map of members, which counts them.
