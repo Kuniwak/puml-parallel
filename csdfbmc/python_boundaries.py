@@ -25,13 +25,21 @@ def _points(node: ast.expr, names: list[str]) -> list[dict] | None:
         return None
     op, left, right = node.ops[0], node.left, node.comparators[0]
     if _is_name(right, names[0]) and isinstance(left, ast.Constant):
-        left, right = right, left
+        left, right, op = right, left, _FLIPPED.get(type(op), type(op))()
     if not (_is_name(left, names[0]) and isinstance(right, ast.Constant)):
         return None
     c = right.value
-    if isinstance(op, (ast.Eq, ast.NotEq)) and _is_int(c):
-        return [{"on": [c], "off": [c + 1]}]
+    if type(op) in _OFF and _is_int(c):
+        return [{"on": [c], "off": [c + _OFF[type(op)]]}]
     return None
+
+
+# The comparison an operator is with its operands swapped.
+_FLIPPED = {ast.Lt: ast.Gt, ast.Gt: ast.Lt, ast.LtE: ast.GtE, ast.GtE: ast.LtE}
+
+# Per operator comparing an argument with an integer c, the step from c, on
+# the boundary, to the integer just off it, on the other side.
+_OFF = {ast.Eq: 1, ast.NotEq: 1, ast.Lt: -1, ast.LtE: 1, ast.Gt: 1, ast.GtE: -1}
 
 
 def _is_name(node: ast.expr, name: str) -> bool:

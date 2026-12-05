@@ -600,6 +600,12 @@ class BoundariesTest(unittest.TestCase):
             "==": ("$ == 3", [([3], [4])]),
             "!=": ("$ != 3", [([3], [4])]),
             "the literal on the left": ("3 == $", [([3], [4])]),
+            "<, off below": ("$ < 3", [([3], [2])]),
+            "<=, off above": ("$ <= 3", [([3], [4])]),
+            ">, off above": ("$ > 3", [([3], [4])]),
+            ">=, off below": ("$ >= 3", [([3], [2])]),
+            "< with the literal on the left, as >": ("3 < $", [([3], [4])]),
+            ">= with the literal on the left, as <=": ("3 >= $", [([3], [4])]),
         }
         for name, (text, points) in tests.items():
             with self.subTest(name):
