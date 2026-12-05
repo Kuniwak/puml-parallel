@@ -173,16 +173,19 @@ func tools() map[string]cli.CommandFunc {
 	return m
 }
 
-// TestUsagePointsToExample checks that the usage of each tool an example
-// directory is named after points to that directory.
+// TestUsagePointsToExample checks that every example directory is named
+// after a tool and that the usage of the tool points to it.
 func TestUsagePointsToExample(t *testing.T) {
-	manifests, err := filepath.Glob(filepath.Join("*", manifest))
+	entries, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatal(err)
 	}
 	byName := tools()
-	for _, path := range manifests {
-		tool := filepath.Dir(path)
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		tool := e.Name()
 		t.Run(tool, func(t *testing.T) {
 			run, ok := byName[tool]
 			if !ok {

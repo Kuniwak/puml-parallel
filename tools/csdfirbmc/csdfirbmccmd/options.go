@@ -135,6 +135,8 @@ Examples:
   $ csdfirbmc printer_retry.json checks.py --evaluator-module "csdfbmc.python_glue checks.py" --avoid 完了 --within printing --json
   $ csdfpromote -format json GLOBAL.puml > global.json
   $ csdfirbmc global.json checks.py --evaluator-module csdfbmc.python_glue --avoid DONE
+
+See examples/csdfirbmc/ for diagrams to run it on.
 `
 
 // NewParseOptionsFunc reads the launcher's options by hand rather than with

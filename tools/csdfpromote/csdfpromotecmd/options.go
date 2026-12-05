@@ -114,6 +114,8 @@ Examples:
   $ csdfpromote -evaluator-go path/to/GLOBAL.puml | csdflivelockfree -
   $ csdfpromote -evaluator-go -format json path/to/GLOBAL.puml
   $ csdfpromote -evaluator-go -base path/to < path/to/GLOBAL.puml
+
+See examples/csdfpromote/ for diagrams to run it on.
 `)
 		}
 
