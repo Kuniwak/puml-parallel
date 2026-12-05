@@ -289,8 +289,14 @@ on its boundary (`on`) and just off it (`off`), each a valuation of the
 holes in order: for `x == c`, `c` and one value other than `c`; for
 `x < c`, the values on either side of `c`; for a truth, the other truth;
 for an enumeration, only the literals the diagram writes; `null` when the
-glue cannot tell, such as for a call of a function of DEFS or a
-quantifier. A glue draws no value from a type's domain and reads no DEFS.
+glue cannot tell, such as for a call of a function of DEFS, a
+quantifier or a comparison of two holes. A hole the leaf does not read
+is `null` in its valuations, constrained by no leaf: the tool fills it,
+as the tool owns the domain; `x == 3` over the holes x and y gives
+`{"on": [3, null], "off": [4, null]}`. A chained comparison
+`a < x < b` is the `and` of its pairs, and a membership of a literal
+collection `x in (c, d)` the `or` of `x == c` and `x == d`, `not in` the
+`not` of it. A glue draws no value from a type's domain and reads no DEFS.
 It answers `{"tree": null}` for an atom it does not read, which the tool
 takes as one leaf without points, and for a request whose `role` is
 `post`: a post is no decision.
