@@ -40,8 +40,9 @@ _KEYS = ("csdf-checks", "types", "symmetric", "ghosts", "invariants", "environme
 # ("decide", ATOM-FUNCTION) or ("apply", ATOM-FUNCTION).
 Where = tuple
 
-# Code gives the function FUNCTION names where the data names it.
-Code = Callable[[str, Where], Callable]
+# Functions gives what FUNCTION names where the data names it: a Python
+# function of the DEFS, or what the walk knows of it.
+Functions = Callable[[str, Where], object]
 
 
 # The byte order mark an editor may write before UTF-8 text.
@@ -127,7 +128,7 @@ def _no_functions(function: str, where: Where) -> Callable:
 
 
 # NO_FUNCTIONS gives no function: data read with it names none.
-NO_FUNCTIONS: Code = _no_functions
+NO_FUNCTIONS: Functions = _no_functions
 
 
 def _check_keys(data) -> None:
@@ -227,7 +228,7 @@ def _function(name, what: str) -> str:
     return name
 
 
-def _ghosts(data: dict, code: Code) -> dict:
+def _ghosts(data: dict, code: Functions) -> dict:
     ghosts = data.get("ghosts", [])
     if not isinstance(ghosts, list):
         raise ValueError("the checks data's ghosts are a list")
@@ -245,7 +246,7 @@ def _ghosts(data: dict, code: Code) -> dict:
     return out
 
 
-def _invariants(data: dict, code: Code) -> dict:
+def _invariants(data: dict, code: Functions) -> dict:
     invariants = data.get("invariants", [])
     if not isinstance(invariants, list):
         raise ValueError("the checks data's invariants are a list")
@@ -259,7 +260,7 @@ def _invariants(data: dict, code: Code) -> dict:
     return out
 
 
-def _given(name: str, given, code: Code):
+def _given(name: str, given, code: Functions):
     if given is None or isinstance(given, bool):
         return given
     if isinstance(given, dict) and len(given) == 1 and next(iter(given)) in ("decide", "apply"):
@@ -269,7 +270,7 @@ def _given(name: str, given, code: Code):
                      "{\"decide\": FUNCTION} or {\"apply\": FUNCTION}")
 
 
-def _environment(data: dict, code: Code) -> dict:
+def _environment(data: dict, code: Functions) -> dict:
     environment = data.get("environment", {})
     if not isinstance(environment, dict):
         raise ValueError("the checks data's environment is an object of the function of an atom -> how it is given")
@@ -286,13 +287,13 @@ class _Tables:
     environment: dict
 
 
-def _tables(data, code: Code) -> _Tables:
+def _tables(data, code: Functions) -> _Tables:
     _check_keys(data)
     return _Tables(types=_types(data["types"]), symmetric=_symmetric(data), ghosts=_ghosts(data, code),
                    invariants=_invariants(data, code), environment=_environment(data, code))
 
 
-def checks_of(data: ChecksData, functions: Code, sources: list[tuple[str, str]]) -> Checks:
+def checks_of(data: ChecksData, functions: Functions, sources: list[tuple[str, str]]) -> Checks:
     """The checks the checks data gives, each FUNCTION it names the Python
     function functions gives, called here (csdfbmc.checks.local): a glue's
     DEFS, or NO_FUNCTIONS for data naming none; sources are those of the
