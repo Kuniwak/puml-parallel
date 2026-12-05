@@ -1,12 +1,14 @@
 """The reference glue answers the requests of the protocol about atoms: text
 with holes, whose values come by the index of their argument."""
+import ast
+import copy
+import io
 import os
 import re
 import tempfile
 import unittest
 
-import io
-
+from csdfbmc.protocol import atom_text, leaves
 from csdfbmc.python_glue import Glue, evaluator, main
 from csdfbmc.values import FrozenMap, Instance, given_types, on_demand_record, sample
 
@@ -559,7 +561,7 @@ def _raised(answer: dict) -> None:
 
 def written(text: str, arity: int = 1) -> dict:
     """The guard atom text spells, $i its holes reading argument i."""
-    pieces = re.split(r"\$(\d)", text)
+    pieces = re.split(r"\$(\d+)", text)
     return atom(pieces[0::2], [int(h) for h in pieces[1::2]], [False] * arity)
 
 
@@ -567,6 +569,50 @@ def leaf(*points: tuple) -> dict:
     """The leaf of the points, each a pair of valuations on and off, or of
     none when no point is given."""
     return {"leaf": {"points": [{"on": on, "off": off} for on, off in points] or None}}
+
+
+def without_atoms(tree: dict | None) -> dict | None:
+    """tree with its leaves' atoms left out."""
+    tree = copy.deepcopy(tree)
+    for found in leaves(tree):
+        found.pop("atom", None)
+    return tree
+
+
+def normalised(a: dict) -> str:
+    """The text of the atom a, $i its holes reading argument i, laid out as
+    ast.unparse lays it out."""
+    source = atom_text(a, lambda i: f"_hole{i}_")
+    return re.sub(r"_hole(\d+)_", r"$\1", ast.unparse(ast.parse(source, mode="eval")))
+
+
+# Guard atoms the glue reads, with the atom of each leaf, left to right.
+LEAF_ATOMS = {
+    "a call alone": ("f($0)", 1, ["f($0)"]),
+    "or": ("f($0) or g($0)", 1, ["f($0)", "g($0)"]),
+    "and of three": ("f($0) and g($0) and h($0)", 1, ["f($0)", "g($0)", "h($0)"]),
+    "not": ("not f($0)", 1, ["f($0)"]),
+    "nested": ("not (f($0) or g($0)) and h($0)", 1, ["f($0)", "g($0)", "h($0)"]),
+    "strings": ("$0 == 'a' or $0 != 'b' or 'c' == $0", 1, ["$0 == 'a'", "$0 != 'b'", "'c' == $0"]),
+    "two arguments": ("$0 == 3 and $1 < 'b' or $1", 2, ["$0 == 3", "$1 < 'b'", "$1"]),
+    "a chain, its pairs": ("0 < $0 <= 3", 1, ["0 < $0", "$0 <= 3"]),
+    "in a tuple, its equalities": ("$0 in ('a', 'b')", 1, ["$0 == 'a'", "$0 == 'b'"]),
+    "in a set": ("$0 in {'a', 'b'}", 1, ["$0 == 'a'", "$0 == 'b'"]),
+    "in, with a negative literal": ("$0 in (-1, 2)", 1, ["$0 == -1", "$0 == 2"]),
+    "not in": ("$0 not in ('a', 'b')", 1, ["$0 == 'a'", "$0 == 'b'"]),
+    "a comprehension": ("$0 == 'a' or any($0 == 'b' for $0 in XS)", 1, ["$0 == 'a'", "any($0 == 'b' for $0 in XS)"]),
+    "a name of DEFS": ("$0 <= LIMIT", 1, ["$0 <= LIMIT"]),
+    "a call of a function": ("f($0) == 1", 1, ["f($0) == 1"]),
+    "a quantifier": ("all(v > 0 for v in $0)", 1, ["all(v > 0 for v in $0)"]),
+    "None": ("$0 == None", 1, ["$0 == None"]),
+    "membership of a name of DEFS": ("$0 in VALUES", 1, ["$0 in VALUES"]),
+    "an ordering of strings": ("$0 < 'b'", 1, ["$0 < 'b'"]),
+    "the only string the atom writes": ("$0 == 'a'", 1, ["$0 == 'a'"]),
+    "a comparison of two arguments": ("$0 > $1", 2, ["$0 > $1"]),
+    "an expression of the argument": ("$0 + 1 == 2", 1, ["$0 + 1 == 2"]),
+    "the holes in another order": ("$1 == $0 + 1 and $0 > 0", 2, ["$1 == $0 + 1", "$0 > 0"]),
+    "a hole beyond ten": ("$10 == 1 or $0", 11, ["$10 == 1", "$0"]),
+}
 
 
 class BoundariesTest(unittest.TestCase):
@@ -631,7 +677,8 @@ class BoundariesTest(unittest.TestCase):
                 truths = self.handle({"op": "guard", "atom": a, "values": list(point)})
 
                 # Assert
-                self.assertEqual({"tree": leaf(point)}, answer)
+                self.assertEqual({"tree": leaf(point)}, {"tree": without_atoms(answer["tree"])})
+                self.assertEqual(normalised(a), normalised(answer["tree"]["leaf"]["atom"]))
                 self.assertNotEqual(*truths["results"])
 
     def test_the_tree_of_a_guard(self):
@@ -676,7 +723,73 @@ class BoundariesTest(unittest.TestCase):
                 answer = self.boundaries(written(text, arity))
 
                 # Assert
-                self.assertEqual({"tree": want}, answer)
+                self.assertEqual({"tree": want}, {"tree": without_atoms(answer["tree"])})
+
+    def test_each_leaf_has_its_subexpression_as_an_atom_with_the_original_holes(self):
+        for name, (text, arity, want) in LEAF_ATOMS.items():
+            with self.subTest(name):
+                # Setup
+                a = written(text, arity)
+
+                # Execute
+                found = leaves(self.boundaries(a)["tree"])
+
+                # Assert
+                self.assertEqual([normalised(written(w, arity)) for w in want], [normalised(f["atom"]) for f in found])
+                self.assertEqual([a["primed"]] * len(want), [f["atom"]["primed"] for f in found])
+
+    # The definitions the atoms of LEAF_ATOMS read.
+    DEFS = "def f(x):\n    return x > 0\n\n\ndef g(x):\n    return x < 5\n\n\ndef h(x):\n    return x == 2\n\n\n" \
+           "XS = ('a', 'b')\nLIMIT = 3\nVALUES = (1, 2)\n"
+
+    # Per row of LEAF_ATOMS, the valuations a leaf without points is
+    # evaluated at.
+    CHOSEN = {
+        "a call alone": [[0], [2]],
+        "or": [[0], [2], [7]],
+        "and of three": [[0], [2], [7]],
+        "not": [[0], [2]],
+        "nested": [[0], [2], [7]],
+        "two arguments": [[None, "a"], [None, "c"]],
+        "a comprehension": [["a"]],
+        "a name of DEFS": [[3], [4]],
+        "a call of a function": [[1], [0]],
+        "a quantifier": [[[1, 2]], [[0]]],
+        "None": [[None], [1]],
+        "membership of a name of DEFS": [[1], [3]],
+        "an ordering of strings": [["a"], ["c"]],
+        "the only string the atom writes": [["a"], ["b"]],
+        "a comparison of two arguments": [[2, 1], [1, 2]],
+        "an expression of the argument": [[1], [2]],
+        "the holes in another order": [[1, 2], [1, 3]],
+    }
+
+    def test_the_guard_of_a_leaf_is_its_subexpression_flipping_between_its_points(self):
+        # Setup
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        path = os.path.join(d.name, "defs.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(self.DEFS)
+        handle = evaluator([path])
+        handle({"op": "hello", "protocol": 3})
+        rows = []
+        for name, (text, arity, want) in LEAF_ATOMS.items():
+            found = leaves(handle({"op": "boundaries", "atom": written(text, arity), "role": "guard"})["tree"])
+            for k, (f, w) in enumerate(zip(found, want, strict=True)):
+                points = [[p["on"], p["off"]] for p in f["points"] or []] or [self.CHOSEN[name]]
+                for values in points:
+                    truths = handle({"op": "guard", "atom": written(w, arity), "values": values})["results"]
+                    rows.append((f"{name}, leaf {k} at {values}", f["atom"], values, truths, f["points"] is not None))
+        for name, leaf_atom, values, truths, has_points in rows:
+            with self.subTest(name):
+                # Execute
+                answer = handle({"op": "guard", "atom": leaf_atom, "values": values})
+
+                # Assert
+                self.assertEqual({"results": truths}, answer)
+                if has_points:
+                    self.assertNotEqual(*answer["results"])
 
 
 if __name__ == "__main__":

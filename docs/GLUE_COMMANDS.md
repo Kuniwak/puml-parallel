@@ -287,7 +287,7 @@ method) of a guard:
 -> {"tree": TREE} | {"tree": null}
 
 TREE = {"or": [TREE, ...]} | {"and": [TREE, ...]} | {"not": TREE}
-     | {"leaf": {"points": [{"on": [VALUE, ...], "off": [VALUE, ...]}, ...] | null}}
+     | {"leaf": {"atom": ATOM, "points": [{"on": [VALUE, ...], "off": [VALUE, ...]}, ...] | null}}
 ```
 
 The glue reads the atom's text in its language, as it does to evaluate
@@ -304,7 +304,13 @@ as the tool owns the domain; `x == 3` over the holes x and y gives
 `{"on": [3, null], "off": [4, null]}`. A chained comparison
 `a < x < b` is the `and` of its pairs, and a membership of a literal
 collection `x in (c, d)` the `or` of `x == c` and `x == d`, `not in` the
-`not` of it. A glue draws no value from a type's domain and reads no DEFS.
+`not` of it. Every leaf has `atom`, its condition as a text in the
+glue's language: the leaf's subexpression, or for a rewritten leaf the
+pair of the chain or the `x == c` of the membership. Its holes are the
+original atom's holes, spelled alike and reading the same arguments, so
+the original atom's values apply: `{"op": "guard", "atom": ATOM,
+"values": ...}` evaluates the leaf. Tools do not read the text; they only
+send it back to the glue in `guard`. A glue draws no value from a type's domain and reads no DEFS.
 It answers `{"tree": null}` for an atom it does not read, which the tool
 takes as one leaf without points, and for a request whose `role` is
 `post`: a post is no decision. A tool asks only of an atom: a conjunct of

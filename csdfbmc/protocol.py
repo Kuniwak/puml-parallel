@@ -371,6 +371,19 @@ def NO_BOUNDARIES(atom: dict, role: str) -> dict | None:
     raise EvaluatorError("this glue does not answer boundaries")
 
 
+def leaves(tree: dict | None) -> list[dict]:
+    """The leaf objects of a TREE of boundaries, left to right; none of
+    null, the tree of an atom the glue does not read."""
+    if tree is None:
+        return []
+    if "leaf" in tree:
+        return [tree["leaf"]]
+    if "not" in tree:
+        return leaves(tree["not"])
+    (children,) = tree.values()
+    return [leaf for child in children for leaf in leaves(child)]
+
+
 # Request: one request a Handle answers, from the request to its answer.
 Request = Callable[[dict], dict]
 
@@ -866,6 +879,15 @@ def _asked_of(request: dict) -> str:
     if "form" in request:
         return f"the form {json.dumps(form_values(request['form'], to_wire), ensure_ascii=False)}"
     return f"the function {request.get('function')}"
+
+
+def atom_of(text: list[str], holes: list[int], primed: list[bool]) -> dict:
+    """The ATOM of the pieces text, the holes between them reading the
+    arguments holes says, the arguments primed as primed says; refused when
+    a hole reads an argument beyond them."""
+    if any(not 0 <= h < len(primed) for h in holes):
+        raise ValueError(f"the form reads an argument beyond the {len(primed)} primed says")
+    return {"text": text, "holes": holes, "primed": list(primed)}
 
 
 def atom_text(atom: dict, hole: Callable[[int], str]) -> str:
