@@ -399,23 +399,38 @@ may be infinite. Further parts are provided or not by a glue's `emit`:
   whether it is a self-loop, and the symmetric types and their
   permutation of a state, the material from which the driver decides
   partial-order reduction, symmetry and the statistics of edges;
+- **edge provenance**: the edge of the diagram's IR each pair of the
+  transitioner comes from. The semantics observes events only, so this is
+  material for tools, as the edge labels are: a witness search, which
+  selects the transitions of an edge, is built on the driver and needs it;
 - **invariants**: predicates over a state, from the checks data and DEFS;
 - **beyond the sample**: for a stuck state, whether an edge or ✓ is
   enabled by a value of a received field outside the inputter's sample,
   from which the driver tells a sample's bound from a deadlock.
 
 A driver given an option needing a part the model lacks (`-por`,
-`-symmetry`, `-stats`), checks data with invariants and no invariants
-part, or a sampled inputter and no part beyond the sample refuses with
-exit 2, never exploring without it; with every part it needs, its report
-is csdfirbmc's. An emitted model asks no `decide`, `apply`, `ghosts` or
+`-symmetry`, `-stats`, a witness search without edge provenance), checks
+data with invariants and no invariants part, or a sampled inputter and no
+part beyond the sample refuses with exit 2, naming the option and the
+part, never exploring without it; no option is dropped silently. With
+every part it needs, its report is csdfirbmc's. An emitted model asks no `decide`, `apply`, `ghosts` or
 `invariants` request; those stay requests for a tool walking over the
 protocol.
 
 csdfiremit sends the request to the glue of the diagram's language and
-writes the files under a directory. The Go driver is csdf/bmc/explore
-made a public package; csdfglue-go provides `emit` with every optional
-part, its files a Go package importing it:
+writes the files under a directory.
+
+In Go the model is an interface of the three parts, each optional part an
+interface of its own that a model implements or not. An adapter presents
+the walk of csdf/bmc/explore as a model of that interface, with every
+optional part and edge provenance; a new driver reads any model of the
+interface. The first driver takes `--max-states` and `--jobs` and prints
+csdfirbmc's JSON report; `--cone` and `--por` come next, then
+`--symmetry` and `--stats`, each refused with exit 2 until the driver
+supports it. A change of the fields of the statistics is listed in the
+pull request that makes it. csdfglue-go provides `emit` with every
+optional part, its files a Go package importing the interface and the
+driver:
 
 ```console
 $ csdfiremit -evaluator 'csdfglue-go defs.go' -o model printer.json checks.json
@@ -430,6 +445,14 @@ each must equal the expected one.
 The measurement of step 2 found a Go walk over requests 1.9 to 2.1 times
 slower than in-process even with the requests batched and the ghosts and
 invariants cached; an emitted model keeps the in-process speed.
+
+Rationale. Consistency: every language's driver reads the same three
+parts, so the Go model is the interface of them rather than the walk's own
+representation, and a part a model lacks is refused alike in every driver.
+Maintainability: the adapter keeps the walk of today as it is, so the new
+driver grows option by option against the conformance suite instead of
+rewriting the walk at once; edge provenance stays outside the semantics,
+which observes events only.
 
 ### Web forms
 
@@ -538,7 +561,9 @@ increments each a failing test first and one commit:
    `-prose-evaluator`, `-prose-evaluator-module`, `-evaluator-go`,
    `-evaluator-module`, `-prover-module`, `-python`, csdfreplweb's
    `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
-   in-process lift of `go` removed; `csdfirbmc go` removed.
+   in-process lift of `go` removed; `csdfirbmc go` removed. Gate: the
+   in-process paths are not removed until the driver of step 6 supports
+   `--cone`, `--por`, `--symmetry` and `--stats`.
 9. csdfglue-http, the bridge.
 10. The examples, the tutorial and the README migrated, with the notes of
     Migration, and `csdflint -rewrite` run over the diagrams where their
