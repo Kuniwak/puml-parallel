@@ -38,8 +38,8 @@ func TestAtomNotInLanguageRule(t *testing.T) {
 	// Assert
 	message := "The guard atom `$n > LIMIT` is not one the glue reads: not a guard. Write it in the glue's language, or fix the glue's arguments if it reads a name they should define."
 	want := []lint.Finding{
-		{File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "atom-not-in-language", Severity: lint.SeverityError, Message: message},
-		{File: "a.puml", StartLine: 6, EndLine: 6, RuleID: "atom-not-in-language", Severity: lint.SeverityError, Message: message},
+		{File: "a.puml", StartLine: 5, EndLine: 5, EdgeLine: 5, RuleID: "atom-not-in-language", Severity: lint.SeverityError, Message: message},
+		{File: "a.puml", StartLine: 6, EndLine: 6, EdgeLine: 6, RuleID: "atom-not-in-language", Severity: lint.SeverityError, Message: message},
 	}
 	if diff := cmp.Diff(want, findings); diff != "" {
 		t.Errorf("findings mismatch (-want +got):\n%s", diff)

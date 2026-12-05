@@ -1,6 +1,9 @@
 package lint
 
 import (
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 )
@@ -11,21 +14,36 @@ import (
 //
 // Diagram is nil exactly when ParseErr is not: a rule that reads transitions
 // has nothing to say about a file that does not read, and says so by
-// returning nothing.
+// returning nothing. disables are the file's CSDF-LINT-DISABLE lines, in
+// source order, set only by NewInput once it has checked them, so an Input
+// built by hand disables nothing.
 type Input struct {
 	File     string
 	Diagram  *core.Diagram
 	ParseErr error
+	disables []Disable
 }
+
+// Disable is a CSDF-LINT-DISABLE line bound to the edge it disables a
+// rule on (csdf.LintDisable).
+type Disable = csdf.LintDisable
 
 // NewInput reads .puml text or .png bytes (the embedded PlantUML source is
 // extracted from PNG inputs) as one lint input, its clauses as formulas
-// (coreio.ReadBytes). The file name is what the findings point at; pass "-"
-// for standard input. Each clause's markers are read by lift.
-func NewInput(file string, content []byte, lift coreio.Lift) *Input {
-	d, err := coreio.ReadBytes(content, lift)
+// (coreio.ReadBytesTree). The file name is what the findings point at; pass
+// "-" for standard input. Each clause's markers are read by lift. A file
+// that does not read is an input whose ParseErr says why; a file whose
+// CSDF-LINT-DISABLE line names a rule csdflint does not have or
+// unused-lint-disable, gives no reason, or is not followed by an edge is
+// refused with the error, naming the file and the line.
+func NewInput(file string, content []byte, lift coreio.Lift) (*Input, error) {
+	tree, d, err := coreio.ReadBytesTree(content, lift)
 	if err != nil {
-		return &Input{File: file, ParseErr: err}
+		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInput: %w", err)}, nil
 	}
-	return &Input{File: file, Diagram: d}
+	in := &Input{File: file, Diagram: d, disables: csdf.LintDisables(tree)}
+	if err := checkDisables(in); err != nil {
+		return nil, err
+	}
+	return in, nil
 }

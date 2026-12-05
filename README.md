@@ -92,7 +92,7 @@ keeps every element in the order written, each with its `line` and `col`
 
 ```console
 $ csdfparse examples/valid/user.puml | jq -c '.body |= .[:2]'
-{"kind":"csdf-syntax-tree","version":3,"path":"examples/valid/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"state":"userIdle","name":"wanted","type":"ProductSet"}]}
+{"kind":"csdf-syntax-tree","version":4,"path":"examples/valid/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"state":"userIdle","name":"wanted","type":"ProductSet"}]}
 ```
 
 `csdfcstinclude` resolves the `!include` lines of that tree and prints the tree
@@ -600,6 +600,8 @@ checkout. The rules are:
 | `self-transition-post-breaks-guard` | `HINT` | a self-transition whose post does not keep a state variable its guard reads, so it may be two states written as one |
 | `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type (`docs/NO_BUILTIN_SYNTAX.md` gives the coming change of how a post is read) |
 | `atom-not-in-language` | `ERROR` | with a glue only, an atom the glue does not read: not of its language, a post of another shape, or reading a name that is neither a hole, a builtin nor a definition of the glue's arguments |
+| `self-transition-repeatable` | `HINT` | every self-transition on an event other than `tau`: it can occur again and again while its guard holds |
+| `unused-lint-disable` | `WARN` | a `CSDF-LINT-DISABLE` line whose rule ran and reports nothing on its edge; always on, and no line can disable it |
 
 `self-transition-divergence` sets aside an edge whose guard is false on its
 face: `@ne(t, t)`, `@eq(a, b)` beside `@ne(a, b)`, `@in(k, m)` beside
@@ -628,6 +630,22 @@ are those of the start state, and the finding asks for a start value. A
 self-transition may be reported by both this rule and
 `self-transition-post-breaks-guard`: one says the step forgets a value, the
 other that the guard may not hold again.
+
+`self-transition-repeatable` evaluates no atom, so it reports every
+observable self-transition whatever its guard, and stays apart from
+`self-transition-post-breaks-guard`.
+
+A rule is disabled on one edge by a comment line immediately before it,
+naming the rule and the reason, which is required and never interpreted:
+
+```
+' CSDF-LINT-DISABLE self-transition-repeatable peek only reads the map
+s1 --> s1 : peek?k ; …
+```
+
+There is no file-wide form. csdflint exits with status 2, naming the line,
+on a directive naming a rule it does not have, giving no reason, or not
+followed by an edge (`docs/NO_BUILTIN_SYNTAX.md`, Lint suppression).
 
 `csdflint -list-rules` prints every rule with a one-line summary. Lint what a
 person wrote: the expansion of a promotion is one state with many self-loops by

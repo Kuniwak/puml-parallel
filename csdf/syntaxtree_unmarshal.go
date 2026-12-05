@@ -67,6 +67,8 @@ type rawElement struct {
 	Targets    []SyncTargetSyntax `json:"targets"`
 	Tree       json.RawMessage    `json:"tree"`
 	Channel    string             `json:"channel"`
+	Rule       string             `json:"rule"`
+	Reason     string             `json:"reason"`
 	Function   string             `json:"function"`
 	Positions  []int              `json:"positions"`
 	Mode       string             `json:"mode"`
@@ -135,6 +137,8 @@ func (r *rawElement) element() (Element, error) {
 		return &IgnoreSyntax{Pos: r.Pos, Lines: lines}, nil
 	case "observe":
 		return &ObserveSyntax{Pos: r.Pos, Name: r.Name, View: r.View, States: r.States}, nil
+	case "lint_disable":
+		return &LintDisableSyntax{Pos: r.Pos, Rule: r.Rule, Reason: r.Reason}, nil
 	case "inputs":
 		return &InputsSyntax{Pos: r.Pos, Directive: r.directive(), Channel: r.Channel, Function: r.Function, Positions: r.Positions}, nil
 	case "post_mode":

@@ -16,7 +16,7 @@ import (
 // apart from core.DiagramDoc's.
 const (
 	SyntaxTreeKind    = "csdf-syntax-tree"
-	SyntaxTreeVersion = 3
+	SyntaxTreeVersion = 4
 )
 
 // Pos is a position in the source: its 1-based line, and its 1-based column
@@ -81,6 +81,16 @@ type ObserveSyntax struct {
 	Name   string
 	View   bool
 	States []string
+}
+
+// LintDisableSyntax is a CSDF-LINT-DISABLE line: the csdflint Rule it
+// disables on the edge of the next line, and the Reason, the rest of the
+// line as written; either is "" when not written
+// (docs/NO_BUILTIN_SYNTAX.md, Lint suppression).
+type LintDisableSyntax struct {
+	Pos
+	Rule   string
+	Reason string
 }
 
 // Directive is what a directive of one representation (CSDF-POST-MODE,
@@ -496,6 +506,15 @@ func (o *ObserveSyntax) MarshalJSON() ([]byte, error) {
 		View   bool     `json:"view"`
 		States []string `json:"states,omitempty"`
 	}{"observe", o.Pos, o.Name, o.View, states})
+}
+
+func (l *LintDisableSyntax) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Kind string `json:"kind"`
+		Pos
+		Rule   string `json:"rule"`
+		Reason string `json:"reason"`
+	}{"lint_disable", l.Pos, l.Rule, l.Reason})
 }
 
 func (i *InputsSyntax) MarshalJSON() ([]byte, error) {

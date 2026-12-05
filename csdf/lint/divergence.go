@@ -50,6 +50,7 @@ func (r SelfTransitionDivergenceRule) Check(in *Input) []Finding {
 			File:      in.File,
 			StartLine: e.Line,
 			EndLine:   e.Line,
+			EdgeLine:  e.Line,
 			RuleID:    r.ID(),
 			Severity:  SeverityWarn,
 			Message: fmt.Sprintf(

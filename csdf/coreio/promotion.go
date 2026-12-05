@@ -165,7 +165,7 @@ func (r *promotionReader) body(es []csdf.Element) error {
 
 func (r *promotionReader) element(e csdf.Element) error {
 	switch e := e.(type) {
-	case *csdf.CommentSyntax, *csdf.IgnoreSyntax, *csdf.ObserveSyntax, *csdf.UnchangedSyntax, *csdf.CopiesSyntax:
+	case *csdf.CommentSyntax, *csdf.IgnoreSyntax, *csdf.ObserveSyntax, *csdf.UnchangedSyntax, *csdf.CopiesSyntax, *csdf.LintDisableSyntax:
 		return nil
 	case *csdf.InputsSyntax:
 		return r.inputs(e)

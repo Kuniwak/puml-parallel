@@ -38,7 +38,7 @@ post = *textElement
 textElement = unicode_char_except_semicolon / block_comment ; never the two characters "\" "n" that start a separator
 name = id ; not starting with a digit, not true, false, null or any
 id = 1*(unicode_letter / unicode_digit / "_")
-trivia = *(LF / HTAB / SP / block_comment / observe_line / representations_line / inputs_line / post_mode_line / language_line / unchanged_line / copies_line / line_comment / ignore_region)
+trivia = *(LF / HTAB / SP / block_comment / observe_line / representations_line / inputs_line / post_mode_line / language_line / unchanged_line / copies_line / lint_disable_line / line_comment / ignore_region)
 representations_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-REPRESENTATIONS" 2*(1*(HTAB / SP) representation) *(HTAB / SP) LF
 representation = name
 representation_of = 0*1(representation 1*(HTAB / SP)) ; a representation in a diagram declaring representations, none otherwise
@@ -63,8 +63,9 @@ copies_line = copies_marker representation_of name *(HTAB / SP) "=" [*(HTAB / SP
 copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-COPIES" 1*(HTAB / SP)
 copy = var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) var
 ; a line spelling CSDF-UNCHANGED or CSDF-COPIES followed by a blank is refused, naming CSDF-HINT-UNCHANGED or CSDF-HINT-COPIES
-lint_disable_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LINT-DISABLE" 1*(HTAB / SP) rule_name *(HTAB / SP) LF ; from the major release of docs/NO_BUILTIN_SYNTAX.md (Lint suppression)
+lint_disable_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LINT-DISABLE" 1*(HTAB / SP) rule_name 1*(HTAB / SP) reason LF ; docs/NO_BUILTIN_SYNTAX.md (Lint suppression)
 rule_name = 1*(%x61-7A / DIGIT / "-")
+reason = 1*(%x21-7E / %x80-10FFFF) *(1*(HTAB / SP) 1*(%x21-7E / %x80-10FFFF)) *(HTAB / SP)
 block_comment = "/'" *(LF / unicode_char_except_squote / (%x27 unicode_char_except_slash)) "'/"
 unicode_letter = <any character in Unicode general category L>
 unicode_digit = <any character in Unicode general category N>
@@ -125,10 +126,13 @@ that rendered the diagram's markers and the version of its marker spellings
 (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF): `' CSDF-LANGUAGE python 1`. A
 diagram records one at most; a global diagram and its local diagrams record one
 language, if any, and the promoted diagram records it.
-From the major release of docs/NO_BUILTIN_SYNTAX.md (Lint suppression) a
-`lint_disable_line`, matched as an `observe_line` is and one of `trivia`,
-disables the csdflint rule it names for the whole diagram file, one rule
-per line; csdflint refuses a rule name it does not have.
+A `lint_disable_line`, matched as an `observe_line` is and one of `trivia`,
+sits on the line immediately before an edge and disables the csdflint rule
+it names for that edge alone (docs/NO_BUILTIN_SYNTAX.md, Lint suppression):
+`' CSDF-LINT-DISABLE self-transition-repeatable the retry is meant to repeat`.
+Its `reason` is opaque text no tool interprets. The parser reads every line
+starting with the marker; csdflint, not the parser, refuses with exit 2 a
+rule it does not have, a missing reason and a line not followed by an edge.
 Comment delimiters inside a state name are ordinary text. A clause language's quotes are not the tools': a comment delimiter, `;` or ` ∧ ` inside one is read as anywhere else (` ∧ ` until the major release of docs/NO_BUILTIN_SYNTAX.md, where conjunction is a glue's construct `and`).
 An event is a channel followed by its fields, in the CSP style: `c?x` receives `x`
 (the environment chooses its value, from those the guard accepts) and `c!y` sends
@@ -599,7 +603,7 @@ the source is kept in the order written; whitespace is not. Each node has a
 where it starts, and a body lists its elements in that order: a comment
 written inside a line comes after the element of that line.
 
-The object is `{"kind": "csdf-syntax-tree", "version": 3, "path", "name",
+The object is `{"kind": "csdf-syntax-tree", "version": 4, "path", "name",
 "line", "col", "body"}`. `path` is the file the source was read from, left
 out for standard input; `name` is the rest of the `@startuml` line; `body`
 is the list of elements. Each element has a `kind`:
@@ -616,6 +620,7 @@ is the list of elements. Each element has a `kind`:
 | `copies`     | `representation`, `body_col`, `text`     | A CSDF-HINT-COPIES line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
 | `post_mode`  | `representation`, `body_col`, `mode`     | A CSDF-POST-MODE line: the post mode a tool recorded (docs/NEXT_STATE_FUNCTIONS.md). |
 | `language`   | `representation`, `body_col`, `name`, `version` | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
+| `lint_disable` | `rule`, `reason`                       | A CSDF-LINT-DISABLE line: the csdflint rule it disables on the next edge and its reason, each `""` when not written (docs/NO_BUILTIN_SYNTAX.md, Lint suppression). |
 | `state`      | `id`, `label`, `stereotype`, `body`      | `state "label" as id`, with `<<stereotype>>` if written, and `body`, the elements of its `{ … }` block, if it has one. |
 | `state_var`  | `state`, `name`, `type`                  | `state : name ; type`; `type` is left out when not written.                                              |
 | `start_edge` | `end_line`, `dst`, `segments`            | `[*] --> dst : post \n post …`; `segments` is its posts, in the order written, `[]` when none is written. |

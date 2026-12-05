@@ -37,7 +37,7 @@ func TestSyntaxErrorRule(t *testing.T) {
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange & Act
-			findings := lint.Run([]lint.Rule{lint.SyntaxErrorRule{}}, lint.NewInput("a.puml", []byte(testCase.Source), coreio.NoLift))
+			findings := lint.Run([]lint.Rule{lint.SyntaxErrorRule{}}, mustInput(t, "a.puml", []byte(testCase.Source), coreio.NoLift))
 
 			// Assert
 			if testCase.WantLine == 0 {

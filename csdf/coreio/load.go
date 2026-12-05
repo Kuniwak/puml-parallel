@@ -118,19 +118,32 @@ func FileIncluder(dir string) Include {
 // rendered with its source embedded, as Read does, each clause's markers
 // read by lift (Lower).
 func ReadBytes(raw []byte, lift Lift) (*core.Diagram, error) {
+	_, d, err := readBytesTree("coreio.ReadBytes", raw, lift)
+	return d, err
+}
+
+// ReadBytesTree is ReadBytes with the syntax tree the diagram was lowered
+// from, for a reader that also needs what the tree holds and the diagram
+// does not, such as the CSDF-LINT-DISABLE lines.
+func ReadBytesTree(raw []byte, lift Lift) (*csdf.SyntaxTree, *core.Diagram, error) {
+	return readBytesTree("coreio.ReadBytesTree", raw, lift)
+}
+
+// readBytesTree is ReadBytesTree, its errors prefixed by who.
+func readBytesTree(who string, raw []byte, lift Lift) (*csdf.SyntaxTree, *core.Diagram, error) {
 	src, err := pngsrc.Extract(raw)
 	if err != nil {
-		return nil, fmt.Errorf("coreio.ReadBytes: reading PlantUML source: %w", err)
+		return nil, nil, fmt.Errorf("%s: reading PlantUML source: %w", who, err)
 	}
 	tree, err := csdf.Parse("", src)
 	if err != nil {
-		return nil, fmt.Errorf("coreio.ReadBytes: %w", err)
+		return nil, nil, fmt.Errorf("%s: %w", who, err)
 	}
 	d, err := Lower(tree, lift)
 	if err != nil {
-		return nil, fmt.Errorf("coreio.ReadBytes: %w", err)
+		return nil, nil, fmt.Errorf("%s: %w", who, err)
 	}
-	return d, nil
+	return tree, d, nil
 }
 
 // ReadExpandedBytes reads the diagram in raw, a .puml text or a .png, as
