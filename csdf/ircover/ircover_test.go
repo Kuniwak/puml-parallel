@@ -1,0 +1,80 @@
+package ircover_test
+
+import (
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/cover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
+	"github.com/google/go-cmp/cmp"
+)
+
+func read(t *testing.T, src string) *core.Diagram {
+	t.Helper()
+	d, err := step2test.Read(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+const forked = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nA --> C : p\nC --> A : tau\n@enduml\n"
+
+func TestUniverseListsEveryEdge(t *testing.T) {
+	// Setup
+	d := read(t, forked)
+
+	// Execute
+	got := ircover.Universe(d)
+
+	// Assert
+	want := []cover.Key{
+		{Criterion: "edge", Item: "A --> B : p (L6)"},
+		{Criterion: "edge", Item: "A --> C : p (L7)"},
+		{Criterion: "edge", Item: "C --> A : tau (L8)"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestJudge(t *testing.T) {
+	testCases := map[string]struct {
+		Trace    []string
+		WantAll  []cover.Key
+		WantSome []cover.Key
+	}{
+		"an edge only some runs take is covered by some only": {
+			Trace:    []string{"p"},
+			WantSome: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}, {Criterion: "edge", Item: "A --> C : p (L7)"}},
+		},
+		"an edge every run takes is covered by all": {
+			Trace:    []string{"p", "p"},
+			WantAll:  []cover.Key{{Criterion: "edge", Item: "A --> C : p (L7)"}, {Criterion: "edge", Item: "C --> A : tau (L8)"}},
+			WantSome: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}},
+		},
+		"a trace with no run covers nothing": {
+			Trace: []string{"q"},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := read(t, forked)
+			runs := tracechk.Runs(tracechk.MatchExact, d, tc.Trace)
+
+			// Execute
+			all, some := ircover.Judge(d, runs)
+
+			// Assert
+			if diff := cmp.Diff(tc.WantAll, all); diff != "" {
+				t.Errorf("all: %s", diff)
+			}
+			if diff := cmp.Diff(tc.WantSome, some); diff != "" {
+				t.Errorf("some: %s", diff)
+			}
+		})
+	}
+}

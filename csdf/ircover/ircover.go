@@ -1,0 +1,64 @@
+// Package ircover names the coverage items of a diagram and judges which of
+// them a trace covers, for csdfcoverselect to choose traces by.
+package ircover
+
+import (
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/cover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+)
+
+// CriterionEdge is the criterion whose items are the edges of the diagram.
+const CriterionEdge = "edge"
+
+// EdgeItem names e as the tools name an edge: "src --> dst : label", and
+// " (L<n>)" when a reader read it at line n, telling apart edges alike.
+func EdgeItem(e core.Edge) string {
+	item := fmt.Sprintf("%s --> %s : %s", e.Src, e.Dst, e.Event.Label())
+	if e.Line != 0 {
+		item += fmt.Sprintf(" (L%d)", e.Line)
+	}
+	return item
+}
+
+// Universe is every coverage item of d, by criterion, in the order d lists
+// what it names.
+func Universe(d *core.Diagram) []cover.Key {
+	keys := make([]cover.Key, 0, len(d.Edges))
+	for _, e := range d.Edges {
+		keys = append(keys, cover.Key{Criterion: CriterionEdge, Item: EdgeItem(e)})
+	}
+	return keys
+}
+
+// Judge splits the items the runs of a trace cover: all are covered by every
+// run, so whichever run the diagram takes for the trace covers them; some
+// are covered by some run but not every one. Both are in the order of
+// Universe; a trace with no run covers nothing.
+func Judge(d *core.Diagram, runs []tracechk.Path) (all, some []cover.Key) {
+	if len(runs) == 0 {
+		return nil, nil
+	}
+	count := map[string]int{}
+	for _, run := range runs {
+		taken := map[string]bool{}
+		for _, e := range run {
+			taken[EdgeItem(e)] = true
+		}
+		for item := range taken {
+			count[item]++
+		}
+	}
+	for _, k := range Universe(d) {
+		switch count[k.Item] {
+		case 0:
+		case len(runs):
+			all = append(all, k)
+		default:
+			some = append(some, k)
+		}
+	}
+	return all, some
+}
