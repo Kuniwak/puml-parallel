@@ -5,19 +5,18 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/google/go-cmp/cmp"
 )
 
-func leaf() glue.Tree               { return glue.Tree{Leaf: &glue.Leaf{}} }
-func or(ts ...glue.Tree) glue.Tree  { return glue.Tree{Or: ts} }
-func and(ts ...glue.Tree) glue.Tree { return glue.Tree{And: ts} }
-func not(t glue.Tree) glue.Tree     { return glue.Tree{Not: &t} }
+func leaf() ircover.Tree                  { return ircover.Tree{Leaf: true} }
+func or(ts ...ircover.Tree) ircover.Tree  { return ircover.Tree{Or: ts} }
+func and(ts ...ircover.Tree) ircover.Tree { return ircover.Tree{And: ts} }
+func not(t ircover.Tree) ircover.Tree     { return ircover.Tree{Not: &t} }
 
 func TestLeafPathsNamesEachLeafByItsPathFromTheRoot(t *testing.T) {
 	testCases := map[string]struct {
-		Tree glue.Tree
+		Tree ircover.Tree
 		Want []string
 	}{
 		"a single leaf":     {Tree: leaf(), Want: []string{"leaf"}},
@@ -43,24 +42,24 @@ func TestLeafPathsNamesEachLeafByItsPathFromTheRoot(t *testing.T) {
 
 func TestDecideSaysWhichLeavesDetermineTheGuardUnderMaskingMCDC(t *testing.T) {
 	testCases := map[string]struct {
-		Trees     []glue.Tree
+		Trees     []ircover.Tree
 		Values    [][]bool
 		Want      bool
 		WantDeter [][]bool
 	}{
-		"a single leaf":                        {Trees: []glue.Tree{leaf()}, Values: [][]bool{{true}}, Want: true, WantDeter: [][]bool{{true}}},
-		"and masks a leaf by a false sibling":  {Trees: []glue.Tree{and(leaf(), leaf())}, Values: [][]bool{{true, false}}, Want: false, WantDeter: [][]bool{{false, true}}},
-		"or masks a leaf by a true sibling":    {Trees: []glue.Tree{or(leaf(), leaf())}, Values: [][]bool{{true, false}}, Want: true, WantDeter: [][]bool{{true, false}}},
-		"or of two true leaves masks both":     {Trees: []glue.Tree{or(leaf(), leaf())}, Values: [][]bool{{true, true}}, Want: true, WantDeter: [][]bool{{false, false}}},
-		"not passes the determination through": {Trees: []glue.Tree{not(leaf())}, Values: [][]bool{{true}}, Want: false, WantDeter: [][]bool{{true}}},
+		"a single leaf":                        {Trees: []ircover.Tree{leaf()}, Values: [][]bool{{true}}, Want: true, WantDeter: [][]bool{{true}}},
+		"and masks a leaf by a false sibling":  {Trees: []ircover.Tree{and(leaf(), leaf())}, Values: [][]bool{{true, false}}, Want: false, WantDeter: [][]bool{{false, true}}},
+		"or masks a leaf by a true sibling":    {Trees: []ircover.Tree{or(leaf(), leaf())}, Values: [][]bool{{true, false}}, Want: true, WantDeter: [][]bool{{true, false}}},
+		"or of two true leaves masks both":     {Trees: []ircover.Tree{or(leaf(), leaf())}, Values: [][]bool{{true, true}}, Want: true, WantDeter: [][]bool{{false, false}}},
+		"not passes the determination through": {Trees: []ircover.Tree{not(leaf())}, Values: [][]bool{{true}}, Want: false, WantDeter: [][]bool{{true}}},
 		"a false conjunct masks the others": {
-			Trees:     []glue.Tree{leaf(), or(leaf(), not(leaf()))},
+			Trees:     []ircover.Tree{leaf(), or(leaf(), not(leaf()))},
 			Values:    [][]bool{{false}, {true, true}},
 			Want:      false,
 			WantDeter: [][]bool{{true}, {false, false}},
 		},
 		"a repeated structure": {
-			Trees:     []glue.Tree{and(or(leaf(), leaf()), or(leaf(), leaf()))},
+			Trees:     []ircover.Tree{and(or(leaf(), leaf()), or(leaf(), leaf()))},
 			Values:    [][]bool{{true, false, false, false}},
 			Want:      false,
 			WantDeter: [][]bool{{false, false, true, true}},
@@ -85,7 +84,7 @@ func TestDecideSaysWhichLeavesDetermineTheGuardUnderMaskingMCDC(t *testing.T) {
 func TestUniverseListsEachLeafOfAGuardTrueAndFalse(t *testing.T) {
 	// Setup
 	d := read(t, forked)
-	guards := [][]glue.Tree{{leaf(), or(leaf(), not(leaf()))}, nil, nil}
+	guards := [][]ircover.Tree{{leaf(), or(leaf(), not(leaf()))}, nil, nil}
 
 	// Execute
 	got := ircover.NewWithGuards(d, guards).Universe()

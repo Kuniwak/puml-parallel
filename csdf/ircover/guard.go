@@ -5,19 +5,25 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
-
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
+
+// Tree is the truth structure of a guard conjunct: exactly one of Or, And,
+// Not and Leaf is set, a Leaf being one of its conditions.
+type Tree struct {
+	Or, And []Tree
+	Not     *Tree
+	Leaf    bool
+}
 
 // LeafPaths names each leaf of t, in order, by its path from the root: the
 // steps "or.<i>", "and.<i>" and "not" joined by "/", a leaf at the root
 // being "leaf".
-func LeafPaths(t glue.Tree) []string {
-	if t.Leaf != nil {
+func LeafPaths(t Tree) []string {
+	if t.Leaf {
 		return []string{"leaf"}
 	}
 	var paths []string
-	step := func(name string, sub glue.Tree) {
+	step := func(name string, sub Tree) {
 		for _, p := range LeafPaths(sub) {
 			if p == "leaf" {
 				paths = append(paths, name)
@@ -42,8 +48,8 @@ func LeafPaths(t glue.Tree) []string {
 // valued by values (values[i] those of trees[i] in the order of LeafPaths),
 // and per leaf whether it determines the value under masking MC/DC: every
 // and above it has its other operands true, and every or above it false.
-func Decide(trees []glue.Tree, values [][]bool) (bool, [][]bool) {
-	top := glue.Tree{And: trees}
+func Decide(trees []Tree, values [][]bool) (bool, [][]bool) {
+	top := Tree{And: trees}
 	var flat []bool
 	for _, vs := range values {
 		flat = append(flat, vs...)
@@ -68,8 +74,8 @@ type node struct {
 
 // evaluate is t evaluated, its leaves taking the first values of flat in
 // order, and the values of flat its leaves leave.
-func evaluate(t glue.Tree, flat []bool) (node, []bool) {
-	if t.Leaf != nil {
+func evaluate(t Tree, flat []bool) (node, []bool) {
+	if t.Leaf {
 		return node{value: flat[0], leaf: true}, flat[1:]
 	}
 	if t.Not != nil {
@@ -112,7 +118,7 @@ func (n node) mark(unmasked bool, deter *[]bool) {
 // guardKeys are the guard items of the edge named by edge, trees the truth
 // structures of the conjuncts of its guard: "<edge> / conjunct <i> /
 // <leaf path> : true", then ": false", for each leaf of each.
-func guardKeys(edge cover.Key, trees []glue.Tree) []cover.Key {
+func guardKeys(edge cover.Key, trees []Tree) []cover.Key {
 	var keys []cover.Key
 	for i, t := range trees {
 		for _, p := range LeafPaths(t) {

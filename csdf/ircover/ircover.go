@@ -9,7 +9,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 )
 
@@ -81,7 +80,7 @@ func New(d *core.Diagram) *Items { return NewWithGuards(d, nil) }
 // NewWithGuards names the coverage items of d, guards[i] the truth
 // structures of the conjuncts of the guard of its i-th edge, in order, for
 // the guard criterion; none when guards is nil.
-func NewWithGuards(d *core.Diagram, guards [][]glue.Tree) *Items {
+func NewWithGuards(d *core.Diagram, guards [][]Tree) *Items {
 	edges := make([]cover.Key, 0, len(d.Edges))
 	var same [][]string
 	group := map[int]int{} // the index of a group's first edge -> its index in same
