@@ -554,5 +554,29 @@ def _raised(answer: dict) -> None:
         raise ValueError(answer["error"])
 
 
+class BoundariesTest(unittest.TestCase):
+    """The glue answers boundaries: the truth structure of a guard atom, its
+    leaves the conditions with values of the atom's arguments on and just
+    off their boundaries (docs/GLUE_COMMANDS.md, Boundaries)."""
+
+    def setUp(self):
+        self.handle = evaluator([])
+        self.hello = self.handle({"op": "hello", "protocol": 3})
+
+    def boundaries(self, a: dict, role: str = "guard") -> dict:
+        return self.handle({"op": "boundaries", "atom": a, "role": role})
+
+    def test_its_hello_supports_boundaries(self):
+        # Assert
+        self.assertIn("boundaries", self.hello["supports"])
+
+    def test_a_post_has_no_tree_as_it_is_no_decision(self):
+        # Execute
+        answer = self.boundaries(atom(["", " == ", " + 1"], [0, 1], [True, False]), "post")
+
+        # Assert
+        self.assertEqual({"tree": None}, answer)
+
+
 if __name__ == "__main__":
     unittest.main()
