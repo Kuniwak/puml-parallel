@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"html"
 	"io"
-	"io/fs"
 	"path"
 	"path/filepath"
 	"strings"
@@ -142,7 +141,7 @@ func (p *Python) config() (*pythonConfig, error) {
 	for name, text := range p.Files {
 		files[hostPath(name)] = string(text)
 	}
-	names, err := fs.Glob(csdfbmc.Sources, "*.py")
+	names, err := csdfbmc.Files()
 	if err != nil {
 		return nil, err
 	}

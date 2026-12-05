@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
 )
 
 // Sources is the Python package itself, embedded so that the csdfbmc binary
@@ -17,6 +16,21 @@ import (
 //go:embed __init__.py __main__.py checkpoint.py checks.py checks_data.py checks_requests.py cli.py cone.py construct_table.py counter.py csdfbuiltin.py determine.py environment.py explore.py formal.py formula.py inprocess.py lifting.py meaning.py model.py next.py nl_glue.py parallel.py por.py product.py progress.py protocol.py prover_glue.py prover_markers.py python_boundaries.py python_glue.py python_markers.py randomwalk.py serve.py shapes.py stopping.py symmetry.py values.py constructs/constructs.json constructs/languages.json
 var Sources embed.FS
 
+// Files are the names, in Sources and in lexical order, of every file of
+// the package: its Python and the tables of the constructs it reads, all
+// that Sources embeds.
+func Files() ([]string, error) {
+	var names []string
+	err := fs.WalkDir(Sources, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		names = append(names, name)
+		return nil
+	})
+	return names, err
+}
+
 // Materialize writes the Python package under root, in a directory named by
 // a hash of its contents, and returns the directory to put on PYTHONPATH.
 // Writing happens once per content hash: a second call finds the directory
@@ -24,12 +38,10 @@ var Sources embed.FS
 // The write is a rename of a finished temporary directory, so a reader never
 // sees a half-written package.
 func Materialize(root string) (string, error) {
-	names, err := fs.Glob(Sources, "*.py")
+	names, err := Files()
 	if err != nil {
 		return "", fmt.Errorf("csdfbmc.Materialize: %w", err)
 	}
-	names = append(names, "constructs/constructs.json", "constructs/languages.json")
-	sort.Strings(names)
 
 	h := sha256.New()
 	for _, name := range names {

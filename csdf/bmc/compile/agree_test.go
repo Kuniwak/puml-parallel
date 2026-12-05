@@ -117,6 +117,24 @@ func (v verdict) compacted(t *testing.T) verdict {
 	return v
 }
 
+// vendingMachine is the executable of the Go representation of
+// examples/csdfswitch/vending_machine.puml, with its definitions and checks
+// module, and its diagram as csdfswitch and csdfpromote print it.
+func vendingMachine(t *testing.T) (exe, diagram string) {
+	t.Helper()
+	dir := filepath.Join("..", "..", "..", "examples", "csdfswitch")
+	diagram = filepath.Join(dir, "vending_machine.go.json")
+	in := Inputs{File: filepath.Join(dir, "vending_machine.go.puml"), Defs: filepath.Join(dir, "go", "defs"), Module: filepath.Join(dir, "go", "module")}
+	var err error
+	if in.Diagram, err = os.ReadFile(diagram); err != nil {
+		t.Fatal(err)
+	}
+	if exe, err = builder(t, filepath.Join(cacheRoot, "vending_machine")).Build(in); err != nil {
+		t.Fatal(err)
+	}
+	return exe, diagram
+}
+
 // builtExample is the executable of the example of testdata/name, written
 // in its file source, and its diagram.
 func builtExample(t *testing.T, name, source string) (exe, diagram string) {
@@ -138,24 +156,31 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 	// Each example in the Go glue, with the diagram and the checks module
 	// of the example in Python: printer_retry_go, and the examples of input
 	// functions of csdf/bmc/explore/testdata and examples/bmc in testdata,
-	// prios enumerating a type for a field (TypeValues).
+	// prios enumerating a type for a field (TypeValues), and the vending
+	// machine of examples/csdfswitch with its twin vending_stock_formal.
 	examples := map[string]struct {
 		build           func(t *testing.T) (exe, diagram string)
 		diagram, checks string
+		bound           []string
 	}{
 		"printer_retry": {func(t *testing.T) (string, string) { return exampleExecutable(t), exampleDiagram },
-			"examples/bmc/printer_retry_formal.json", "examples/bmc/printer_retry_formal_checks.py"},
+			"examples/bmc/printer_retry_formal.json", "examples/bmc/printer_retry_formal_checks.py", nil},
 		"lanes": {func(t *testing.T) (string, string) { return builtExample(t, "lanes", "LANES.puml") },
-			"csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py"},
+			"csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py", nil},
 		"prios": {func(t *testing.T) (string, string) { return builtExample(t, "prios", "PRIOS.puml") },
-			"csdf/bmc/explore/testdata/PRIOS.json", "csdf/bmc/explore/testdata/prios/prios_checks.py"},
+			"csdf/bmc/explore/testdata/PRIOS.json", "csdf/bmc/explore/testdata/prios/prios_checks.py", nil},
 		"promoted": {func(t *testing.T) (string, string) { return builtExample(t, "promoted", "INPUTS.puml") },
-			"csdf/bmc/explore/testdata/INPUTS.json", "examples/bmc/inputs/checks.py"},
+			"csdf/bmc/explore/testdata/INPUTS.json", "examples/bmc/inputs/checks.py", nil},
 		"candidates": {func(t *testing.T) (string, string) { return builtExample(t, "candidates", "CANDIDATES.puml") },
-			"csdf/bmc/explore/testdata/CANDIDATES.json", "examples/bmc/candidates/checks.py"},
+			"csdf/bmc/explore/testdata/CANDIDATES.json", "examples/bmc/candidates/checks.py", nil},
+		"vending_machine": {vendingMachine,
+			// Its ghosts grow without end: the bound cuts the walk where
+			// both must agree on the order too.
+			"csdf/bmc/explore/testdata/vending_stock_formal.json", "examples/bmc/vending_stock_formal_defs.py", []string{"--max-states", "3000"}},
 	}
 	for example, ex := range examples {
 		for name, flags := range reductionArgs {
+			flags := append(slices.Clone(ex.bound), flags...)
 			t.Run(example+" "+name, func(t *testing.T) {
 				// Setup
 				python, err := exec.LookPath("python3")

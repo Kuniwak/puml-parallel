@@ -205,9 +205,15 @@ func TestWriteStaticPageCarriesTheCheckerAndWhatItReads(t *testing.T) {
 			t.Errorf("files[%q] = %q, want %q", path, got.Files[path], text)
 		}
 	}
-	next, _ := csdfbmc.Sources.ReadFile("next.py")
-	if got.Files["/lib/csdfbmc/next.py"] != string(next) {
-		t.Error("the page does not carry csdfirbmc's package")
+	// The package reads its tables of the constructs, which are no Python.
+	for _, name := range []string{"next.py", "constructs/constructs.json", "constructs/languages.json"} {
+		text, err := csdfbmc.Sources.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Files["/lib/csdfbmc/"+name] != string(text) {
+			t.Errorf("the page does not carry csdfbmc's %s", name)
+		}
 	}
 }
 

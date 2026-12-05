@@ -1,25 +1,56 @@
 @startuml
 ' CSDF-REPRESENTATIONS en ja go lean
 ' CSDF-LANGUAGE go go 1
-' A vending machine selling one product for 100 yen, giving no change: a
-' coin is inserted, the product drops when the credit is at least 100, and
-' the credit may be returned by cancel at any time. Each clause is written
-' in English, Japanese, Go and Lean.
+' A vending machine selling cola for 100 yen and tea for 150 yen, taking
+' 50- and 100-yen coins up to 200 yen and giving change. An operator
+' restocks it to full, collects the 100-yen coins and refills the 50-yen
+' coins; it stops selling while it has no 50-yen coin. Each clause is
+' written in English, Japanese, Go and Lean. The Go clauses use the
+' definitions of go/defs/defs.go and the checks module go/module/module.go
+' (docs/GO_GLUE.md), the Lean clauses the definitions of
+' vending_machine_defs.lean, given to csdfglue-lean as its DEFS.
 
 state "idle" as idle
-idle : stock ; Nat
+idle : stock ; Stock
+idle : cash ; Cash
 state "paying" as paying
-paying : stock ; Nat
-paying : credit ; Nat
+paying : stock ; Stock
+paying : cash ; Cash
+paying : credit ; Amount
+state "dropping" as dropping
+dropping : stock ; Stock
+dropping : cash ; Cash
+dropping : dispensing ; Product
+dropping : change ; Amount
+state "returningChange" as returningChange
+returningChange : stock ; Stock
+returningChange : cash ; Cash
+returningChange : change ; Amount
+state "outOfChange" as outOfChange
+outOfChange : stock ; Stock
+outOfChange : cash ; Cash
 
-[*] --> idle : $stock' is 3 \n $stock' は 3 \n $stock' == 3 \n $stock' = 3
-idle --> paying : insert?coin ; $stock is positive ; $credit' is $coin ∧ $stock' is $stock \n ; $stock は正 ; $credit' は $coin ∧ $stock' は $stock のまま \n ; $stock > 0 ; $credit' == $coin ∧ $stock' == $stock \n ; $stock > 0 ; $credit' = $coin ∧ $stock' = $stock
-paying --> idle : drop ; $credit is at least 100 ; $stock' is $stock minus 1 \n ; $credit は 100 以上 ; $stock' は $stock から 1 減ったもの \n ; $credit >= 100 ; $stock' == $stock - 1 \n ; $credit ≥ 100 ; $stock' = $stock - 1
-paying --> idle : cancel!credit ; ; $stock' is $stock \n ; ; $stock' は $stock のまま \n ; ; $stock' == $stock \n ; ; $stock' = $stock
-idle --> [*] : $stock is 0 \n $stock は 0 \n $stock == 0 \n $stock = 0
+[*] --> idle : $stock' is full ∧ $cash' holds the initial change and no sales \n $stock' は満杯 ∧ $cash' はお釣りの初期分だけで売上なし \n Eq($stock', FULL) ∧ Eq($cash', INITIAL_CASH) \n Full $stock' ∧ InitialCash $cash'
+
+idle --> idle : restock ; $stock is not full ; $stock' is full ∧ $cash' is $cash \n ; $stock が満杯でない ; $stock' は満杯 ∧ $cash' は $cash のまま \n ; Ne($stock, FULL) ; Eq($stock', FULL) ∧ Eq($cash', $cash) \n ; ¬Full $stock ; Full $stock' ∧ $cash' = $cash
+idle --> idle : collect ; ; $cash' is $cash without its 100-yen coins ∧ $stock' is $stock \n ; ; $cash' は $cash から 100 円玉をすべて除いたもの ∧ $stock' は $stock のまま \n ; ; Eq($cash', Plus($cash, Str("yen100"), Neg(Index($cash, Str("yen100"))))) ∧ Eq($stock', $stock) \n ; ; Plus $cash' $cash yen100 (-Count $cash yen100) ∧ $stock' = $stock
+idle --> outOfChange : changeOut ; $cash has no 50-yen coin ; $stock' is $stock ∧ $cash' is $cash \n ; $cash に 50 円玉がない ; $stock' は $stock のまま ∧ $cash' は $cash のまま \n ; Eq(Index($cash, Str("yen50")), Int(0)) ; Eq($stock', $stock) ∧ Eq($cash', $cash) \n ; Count $cash yen50 = 0 ; $stock' = $stock ∧ $cash' = $cash
+outOfChange --> idle : refillChange?count ; $cash has room for $count more 50-yen coins ; $cash' is $cash with $count more 50-yen coins ∧ $stock' is $stock \n ; $cash に 50 円玉を $count 枚入れる余裕がある ; $cash' は $cash に 50 円玉を $count 枚足したもの ∧ $stock' は $stock のまま \n ; Le(Add(Index($cash, Str("yen50")), $count), MAX_COINS) ; Eq($cash', Plus($cash, Str("yen50"), $count)) ∧ Eq($stock', $stock) \n ; Count $cash yen50 + $count.num ≤ MAX_COINS ; Plus $cash' $cash yen50 $count.num ∧ $stock' = $stock
+
+idle --> paying : insert?coin ; $cash has a 50-yen coin ∧ $cash has room for one more $coin ; $credit' is $coin ∧ $cash' is $cash with $coin added ∧ $stock' is $stock \n ; $cash に 50 円玉がある ∧ $cash に $coin をもう 1 枚入れる余裕がある ; $credit' は $coin ∧ $cash' は $cash に $coin を足したもの ∧ $stock' は $stock のまま \n ; Gt(Index($cash, Str("yen50")), Int(0)) ∧ Lt(Index($cash, Index(KEY, $coin)), MAX_COINS) ; Eq($credit', $coin) ∧ Eq($cash', Plus($cash, Index(KEY, $coin), Int(1))) ∧ Eq($stock', $stock) \n ; Count $cash yen50 > 0 ∧ MAX_COINS > Count $cash (KEY $coin) ; $credit' = $coin ∧ Plus $cash' $cash (KEY $coin) 1 ∧ $stock' = $stock
+paying --> paying : insert?coin ; $credit plus $coin is at most the limit ∧ $cash has room for one more $coin ; $credit' is $credit plus $coin ∧ $cash' is $cash with $coin added ∧ $stock' is $stock \n ; $credit と $coin の和が上限以下 ∧ $cash に $coin をもう 1 枚入れる余裕がある ; $credit' は $credit と $coin の和 ∧ $cash' は $cash に $coin を足したもの ∧ $stock' は $stock のまま \n ; Le(Add($credit, $coin), LIMIT) ∧ Lt(Index($cash, Index(KEY, $coin)), MAX_COINS) ; Eq($credit', Add($credit, $coin)) ∧ Eq($cash', Plus($cash, Index(KEY, $coin), Int(1))) ∧ Eq($stock', $stock) \n ; $credit.num + $coin.num ≤ LIMIT ∧ MAX_COINS > Count $cash (KEY $coin) ; $credit' = .ValInt ($credit.num + $coin.num) ∧ Plus $cash' $cash (KEY $coin) 1 ∧ $stock' = $stock
+paying --> idle : cancel!credit ; $cash can pay back $credit ; $cash' is $cash after paying back $credit ∧ $stock' is $stock \n ; $cash から $credit を払い戻せる ; $cash' は $cash から $credit を払い戻した残り ∧ $stock' は $stock のまま \n ; CanPay($cash, $credit) ; Eq($cash', Pay($cash, $credit)) ∧ Eq($stock', $stock) \n ; CanPay $cash $credit.num ; Pay $cash' $cash $credit.num ∧ $stock' = $stock
+paying --> dropping : choose?product ; $stock has a $product ∧ $credit covers the price of $product ∧ $cash can pay the change ; $dispensing' is $product ∧ $change' is $credit minus the price ∧ $stock' is $stock with one $product less ∧ $cash' is $cash \n ; $stock に $product がある ∧ $credit が $product の値段以上 ∧ $cash からお釣りを払える ; $dispensing' は $product ∧ $change' は $credit から値段を引いたもの ∧ $stock' は $stock から $product を 1 本減らしたもの ∧ $cash' は $cash のまま \n ; Gt(Index($stock, $product), Int(0)) ∧ Ge($credit, Index(PRICE, $product)) ∧ CanPay($cash, Sub($credit, Index(PRICE, $product))) ; Eq($dispensing', $product) ∧ Eq($change', Sub($credit, Index(PRICE, $product))) ∧ Eq($stock', Plus($stock, $product, Int(-1))) ∧ Eq($cash', $cash) \n ; Count $stock $product > 0 ∧ $credit.num ≥ PRICE $product ∧ CanPay $cash ($credit.num - PRICE $product) ; $dispensing' = $product ∧ $change' = .ValInt ($credit.num - PRICE $product) ∧ Plus $stock' $stock $product (-1) ∧ $cash' = $cash
+
+dropping --> returningChange : drop!dispensing ; ; $change' is $change ∧ $stock' is $stock ∧ $cash' is $cash \n ; ; $change' は $change のまま ∧ $stock' は $stock のまま ∧ $cash' は $cash のまま \n ; ; Eq($change', $change) ∧ Eq($stock', $stock) ∧ Eq($cash', $cash) \n ; ; $change' = $change ∧ $stock' = $stock ∧ $cash' = $cash
+returningChange --> idle : returnChange!change ; ; $cash' is $cash after paying $change ∧ $stock' is $stock \n ; ; $cash' は $cash から $change を払った残り ∧ $stock' は $stock のまま \n ; ; Eq($cash', Pay($cash, $change)) ∧ Eq($stock', $stock) \n ; ; Pay $cash' $cash $change.num ∧ $stock' = $stock
 
 note as channels
-  channel insert : Nat
-  channel cancel : Nat
+  channel refillChange : Count
+  channel insert : Coin
+  channel cancel : Amount
+  channel choose : Product
+  channel drop : Product
+  channel returnChange : Amount
 end note
 @enduml
