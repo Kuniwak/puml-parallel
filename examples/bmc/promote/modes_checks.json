@@ -1,0 +1,8 @@
+{
+  "csdf-checks": 1,
+  "types": {
+    "MemberId": {"sample": {"values": ["m1", "m2"], "beyond": {"values": ["m3"]}}},
+    "ReviewId": {"sample": {"values": ["r1", "r2"], "beyond": {"values": ["r3"]}}},
+    "SuspendReason": {"values": ["延滞", "規約違反"]}
+  }
+}

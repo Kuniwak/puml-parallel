@@ -1,0 +1,18 @@
+{
+  "csdf-checks": 1,
+  "types": {
+    "JobSize": {"values": [1, 2, 3]},
+    "RefillSize": {"values": [1, 2]}
+  },
+  "ghosts": [
+    {"name": "総補充", "initial": 0, "updates": {"補充": "補充を足す"}},
+    {"name": "総印刷", "initial": 0, "updates": {"完了": "印刷を足す"}},
+    {"name": "総損紙", "initial": 0, "updates": {"完了": "損紙を足す"}},
+    {"name": "回収済み損紙", "initial": 0, "updates": {"損紙回収": "回収を足す"}}
+  ],
+  "invariants": [
+    {"name": "用紙 = 初期用紙 + 総補充 − 総印刷 − 総損紙 + 回収済み損紙", "holds": "用紙の収支"},
+    {"name": "損紙を回収し終えたら 用紙 = 初期用紙 + 総補充 − 総印刷", "holds": "回収後の収支"},
+    {"name": "印刷中の印刷枚数 ≤ 印刷上限", "holds": "上限内"}
+  ]
+}

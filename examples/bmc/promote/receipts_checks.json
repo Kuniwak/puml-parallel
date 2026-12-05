@@ -1,0 +1,8 @@
+{
+  "csdf-checks": 1,
+  "types": {
+    "ReceiptId": {"sample": {"values": ["i1", "i2", "i3"], "beyond": {"values": ["i4"]}}},
+    "Date": {"values": ["d1", "d2"]},
+    "Quantity": {"values": [3, 6, 12]}
+  }
+}

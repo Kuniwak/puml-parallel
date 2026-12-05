@@ -1,6 +1,7 @@
 package gomarkers_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,6 +26,9 @@ func diagramsWithBuiltins(t *testing.T) []string {
 			t.Fatal(err)
 		}
 		for _, p := range paths {
+			if isChecksData(t, read(t, p)) {
+				continue
+			}
 			if diagramOf(t, read(t, p)).Language == nil {
 				out = append(out, p)
 			}
@@ -34,6 +38,18 @@ func diagramsWithBuiltins(t *testing.T) []string {
 		t.Fatalf("found only %v", out)
 	}
 	return out
+}
+
+// isChecksData reports whether data is checks data
+// (docs/GLUE_COMMANDS.md, Checks data and checks code), not a diagram.
+func isChecksData(t *testing.T, data []byte) bool {
+	t.Helper()
+	var doc map[string]json.RawMessage
+	if err := json.Unmarshal(data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	_, ok := doc["csdf-checks"]
+	return ok
 }
 
 func read(t *testing.T, path string) []byte {

@@ -1,0 +1,7 @@
+{
+  "csdf-checks": 1,
+  "types": {
+    "UserId": {"sample": {"values": ["u1", "u2", "u3"], "beyond": {"values": ["u4"]}}}
+  },
+  "symmetric": ["UserId"]
+}
