@@ -12,13 +12,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 type tracesOptions struct {
 	Common  *tools.CommonOptions
-	Match   csdftracechkcmd.MatchName
+	Match   tracechk.MatchName
 	Diagram *core.Diagram
 	Traces  []tracechk.Trace
 }
@@ -60,7 +59,7 @@ Examples:
 `)
 		}
 		var match string
-		flags.StringVar(&match, "match", string(csdftracechkcmd.MatchNameExact), "how a trace event is looked up in the diagram, as csdftracechk's -match: exact|prefix")
+		flags.StringVar(&match, "match", string(tracechk.MatchNameExact), "how a trace event is looked up in the diagram, as csdftracechk's -match: exact|prefix")
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		if err := flags.Parse(args); err != nil {
@@ -76,7 +75,7 @@ Examples:
 		if commonOpts.Version {
 			return &tracesOptions{Common: tools.CommonOptionsVersion}, nil
 		}
-		m, err := csdftracechkcmd.ParseMatchName(match)
+		m, err := tracechk.ParseMatchName(match)
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseTraces: %w", err)
 		}

@@ -16,7 +16,7 @@ type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
 	Glue    csdfbmc.GlueCommand
-	Match   MatchName
+	Match   tracechk.MatchName
 	Diagram []byte
 	// Traces are the trace TSVs as read; they are parsed by the main function.
 	Traces []tools.FileInput
@@ -99,7 +99,7 @@ Examples:
 		}
 
 		var match string
-		flags.StringVar(&match, "match", string(MatchNameExact), "how a trace event is looked up in the diagram: exact|prefix")
+		flags.StringVar(&match, "match", string(tracechk.MatchNameExact), "how a trace event is looked up in the diagram: exact|prefix")
 
 		var traceList string
 		flags.StringVar(&traceList, "traces", "", "a TSV listing trace TSV paths under the header \"path\", read in addition to the trace arguments; \"-\" for standard input")
@@ -126,7 +126,7 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		m, err := ParseMatchName(match)
+		m, err := tracechk.ParseMatchName(match)
 		if err != nil {
 			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
 		}
