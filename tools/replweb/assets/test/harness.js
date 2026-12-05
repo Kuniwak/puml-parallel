@@ -48,6 +48,18 @@ function tutorialOf(file, render, args = []) {
   return pages.get(key);
 }
 
+// lineOf is the number of the one line of the file (relative to the root
+// of the work tree) that starts with prefix, after its indentation, and
+// goes on with a space, a colon or nothing, so that a test names a line of
+// a diagram by what it says: "vmIdle --> vmIdle" is not "vmIdle --> vmIdleX".
+function lineOf(file, prefix) {
+  const lines = fs.readFileSync(path.join(ROOT, file), "utf8").split("\n");
+  const starts = (l) => l.startsWith(prefix) && /^([ :]|$)/.test(l.slice(prefix.length));
+  const found = lines.flatMap((l, i) => (starts(l.trimStart()) ? [i + 1] : []));
+  if (found.length !== 1) throw new Error(found.length + " lines of " + file + " start with " + JSON.stringify(prefix));
+  return found[0];
+}
+
 // stubLayout gives jsdom, which lays nothing out, what the page measures.
 function stubLayout(w) {
   for (const k of ["Blob", "Response", "DecompressionStream", "TextEncoder", "TextDecoder"]) w[k] = globalThis[k];
@@ -134,4 +146,4 @@ async function waitFor(ok, what, { timeout = 10000, window } = {}) {
   }
 }
 
-module.exports = { pageOf, tutorialOf, open, closeAll, waitFor, fakeChecker, ROOT };
+module.exports = { pageOf, tutorialOf, open, closeAll, waitFor, fakeChecker, lineOf, ROOT };
