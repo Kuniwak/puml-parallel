@@ -195,3 +195,21 @@ func TestWriteRowsWritesOneLinePerRow(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+func TestWriteJSONLDoesNotEscapeAnArrow(t *testing.T) {
+	// Setup
+	chosen := []Choice{{Candidate: "t1.tsv", Gain: 1, New: []Key{{"edge", "a --> b : go (L3)"}}}}
+	var buf bytes.Buffer
+
+	// Execute
+	if err := WriteJSONL(&buf, chosen); err != nil {
+		t.Fatal(err)
+	}
+
+	// Assert
+	want := `{"rank":1,"candidate":"t1.tsv","gain":1,"new":[{"criterion":"edge","item":"a --> b : go (L3)"}]}
+`
+	if diff := cmp.Diff(want, buf.String()); diff != "" {
+		t.Error(diff)
+	}
+}
