@@ -7,13 +7,18 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )
 
-// TSVHeader is the only column of a trace TSV.
+// TSVHeader is the column of a trace TSV every one has.
 const TSVHeader = "event"
+
+// RefuseHeader is the column of a trace TSV that states refusals; a trace
+// TSV may lack it.
+const RefuseHeader = "refuse"
 
 // ReadError says which trace could not be read. Its own message is the one to
 // show: unwrapping to the deepest error would drop the name.
@@ -37,25 +42,100 @@ func ReadTrace(name string, r io.Reader) (Trace, error) {
 	return t, nil
 }
 
-// ReadTSV reads a trace: a TSV whose header is the single column "event" and
-// whose every other row is one event, read as ReadSingleColumnTSV reads it.
-// The trace it returns has no name.
+// ReadTSV reads a trace: a TSV whose header is the column "event" and, in
+// either order, the column "refuse", if any. It is read as CSV with a tab
+// delimiter, as ReadSingleColumnTSV reads a TSV, blank lines skipped. Each
+// other row is one event, then the events, separated by single spaces, the
+// diagram refuses after the trace up to that event (Refusal). A row whose
+// event is empty states a refusal without a new event, so its refuse may not
+// be empty; that is how a refusal before the first event is written. The
+// trace it returns has no name.
 func ReadTSV(r io.Reader) (Trace, error) {
-	fields, err := ReadSingleColumnTSV(r, TSVHeader)
+	t, err := readTSV(r)
 	if err != nil {
 		return Trace{}, fmt.Errorf("tracechk.ReadTSV: %w", err)
 	}
+	return t, nil
+}
 
-	events := make([]string, 0, len(fields))
-	for i, field := range fields {
-		event := field
+func readTSV(r io.Reader) (Trace, error) {
+	cr := csv.NewReader(r)
+	cr.Comma = '\t'
+
+	records, err := cr.ReadAll()
+	if err != nil {
+		return Trace{}, err
+	}
+	if len(records) == 0 {
+		return Trace{}, fmt.Errorf("want a header row %q, optionally with %q", TSVHeader, RefuseHeader)
+	}
+	eventCol, refuseCol, err := traceColumns(records[0])
+	if err != nil {
+		return Trace{}, err
+	}
+
+	t := Trace{Events: []string{}}
+	for i, record := range records[1:] {
+		row := i + 2
+		event := record[eventCol]
 		// A trace is what the environment sees, and it never sees tau.
 		if event == core.Tau {
-			return Trace{}, fmt.Errorf("row %d: %q is internal and cannot appear in a trace", i+2, core.Tau)
+			return Trace{}, fmt.Errorf("row %d: %q is internal and cannot appear in a trace", row, core.Tau)
 		}
-		events = append(events, event)
+		refused := ""
+		if refuseCol >= 0 {
+			refused = record[refuseCol]
+		}
+		if event == "" && refused == "" {
+			return Trace{}, fmt.Errorf("row %d: an empty %q needs a %q", row, TSVHeader, RefuseHeader)
+		}
+		if event != "" {
+			t.Events = append(t.Events, event)
+		}
+		if refused == "" {
+			continue
+		}
+		events, err := refusedEvents(refused)
+		if err != nil {
+			return Trace{}, fmt.Errorf("row %d: %w", row, err)
+		}
+		t.Refusals = append(t.Refusals, Refusal{After: len(t.Events), Events: events})
 	}
-	return Trace{Events: events}, nil
+	return t, nil
+}
+
+// traceColumns finds the event and refuse columns of header; refuse is -1
+// when there is none.
+func traceColumns(header []string) (event, refuse int, err error) {
+	event, refuse = -1, -1
+	for i, h := range header {
+		switch {
+		case h == TSVHeader && event < 0:
+			event = i
+		case h == RefuseHeader && refuse < 0:
+			refuse = i
+		default:
+			return 0, 0, fmt.Errorf("want a header row %q, optionally with %q, got %q", TSVHeader, RefuseHeader, h)
+		}
+	}
+	if event < 0 {
+		return 0, 0, fmt.Errorf("want a header row %q, optionally with %q", TSVHeader, RefuseHeader)
+	}
+	return event, refuse, nil
+}
+
+// refusedEvents splits a refuse field at single spaces.
+func refusedEvents(field string) ([]string, error) {
+	events := strings.Split(field, " ")
+	for _, e := range events {
+		if e == "" {
+			return nil, fmt.Errorf("%q: want events separated by single spaces", field)
+		}
+		if e == core.Tau {
+			return nil, fmt.Errorf("%q is internal and cannot be refused", core.Tau)
+		}
+	}
+	return events, nil
 }
 
 // TraceListHeader is the only column of a trace list TSV.

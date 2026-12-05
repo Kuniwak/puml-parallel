@@ -36,9 +36,19 @@ func MatchPrefix(diagramEvent core.Event, traceEvent string) bool {
 	return e.SameShape(core.Event{Channel: diagramEvent.Channel, Fields: diagramEvent.Fields[:len(e.Fields)]})
 }
 
-// Trace is one event sequence to check, named after where it came from.
+// Trace is one event sequence to check, named after where it came from,
+// with the events the diagram refuses at points along it.
 type Trace struct {
-	Name   string
+	Name     string
+	Events   []string
+	Refusals []Refusal
+}
+
+// Refusal states that the diagram, after the first After events of a trace,
+// may refuse every one of Events, in the stable-failures sense: it may then
+// be in a stable state with no edge for any of them.
+type Refusal struct {
+	After  int
 	Events []string
 }
 
