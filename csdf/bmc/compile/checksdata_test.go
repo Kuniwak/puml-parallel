@@ -1,0 +1,104 @@
+package compile
+
+import (
+	"go/format"
+	"strings"
+	"testing"
+)
+
+const checksDefs = `package defs
+
+import "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+
+func Added(total, n *value.Value) *value.Value { return n }
+
+func Small(total *value.Value) bool { return true }
+
+func lower(x *value.Value) bool { return true }
+
+func Spread(xs ...*value.Value) bool { return true }
+
+func Unnamed(*value.Value) bool { return true }
+
+func Pair(x *value.Value) (bool, bool) { return true, true }
+
+func Text(x *value.Value) string { return "" }
+
+type T struct{}
+
+func (T) Method(x *value.Value) bool { return true }
+`
+
+func defsFiles() []sourceFile {
+	return []sourceFile{{path: "defs/defs.go", file: "/d/defs.go", text: []byte(checksDefs)}}
+}
+
+func TestChecksDataModuleCallsTheDefinitionsTheDataNames(t *testing.T) {
+	// Setup
+	raw := []byte(`{"csdf-checks": 1, "types": {"N": {"values": [0, 1]}},
+	  "ghosts": [{"name": "total", "initial": 0, "updates": {"add": "Added"}}],
+	  "invariants": [{"name": "small", "holds": "Small"}],
+	  "environment": {"$_0 fits": {"decide": "Small"}, "$_0 is open": null}}`)
+
+	// Execute
+	m, err := checksDataModule("example.com/m", "/c/checks.json", raw, defsFiles())
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := format.Source(m.source.content); err != nil {
+		t.Errorf("the module is no Go: %v\n%s", err, m.source.content)
+	}
+	for _, want := range []string{
+		`"Added": {Params: []string{"total", "n"}, Value: func(args ...*value.Value) *value.Value { return defs.Added(args[0], args[1]) }}`,
+		`"Small": {Params: []string{"total"}, Truth: func(args ...*value.Value) bool { return defs.Small(args[0]) }}`,
+		`"example.com/m/csdf/bmc/checks"`,
+	} {
+		if !strings.Contains(string(m.source.content), want) {
+			t.Errorf("want %s in\n%s", want, m.source.content)
+		}
+	}
+	if strings.Join(m.environment, ",") != "$_0 fits,$_0 is open" {
+		t.Errorf("environment = %v", m.environment)
+	}
+}
+
+func TestChecksDataModuleOfNoFunctionImportsNoDefinitions(t *testing.T) {
+	// Execute
+	m, err := checksDataModule("example.com/m", "/c/checks.json", []byte(`{"csdf-checks": 1, "types": {}}`), defsFiles())
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(m.source.content), "csdfgo/defs") || strings.Contains(string(m.source.content), "bmc/value") {
+		t.Errorf("a module of no function imports what it does not use:\n%s", m.source.content)
+	}
+}
+
+func TestChecksDataModuleRefusesWhatItCannotCall(t *testing.T) {
+	cases := map[string]struct{ data, want string }{
+		"malformed data":       {`{"csdf-checks": 2, "types": {}}`, "csdf-checks 2"},
+		"no such function":     {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Missing"}]}`, "Missing"},
+		"an unexported one":    {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "lower"}]}`, "lower"},
+		"a variadic one":       {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Spread"}]}`, "Spread"},
+		"unnamed parameters":   {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Unnamed"}]}`, "Unnamed"},
+		"two results":          {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Pair"}]}`, "Pair"},
+		"a result of no value": {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Text"}]}`, "Text"},
+		"a truth for a value":  {`{"csdf-checks": 1, "types": {}, "ghosts": [{"name": "g", "initial": 0, "updates": {"e": "Small"}}]}`, "Small"},
+		"a value for a truth":  {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Added"}]}`, "Added"},
+		"a method of the name": {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Method"}]}`, "Method"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := checksDataModule("example.com/m", "/c/checks.json", []byte(c.data), defsFiles())
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("err = %v, want one naming %q", err, c.want)
+			}
+		})
+	}
+}
