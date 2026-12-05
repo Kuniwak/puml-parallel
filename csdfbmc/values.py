@@ -590,6 +590,13 @@ def given_types(types: dict) -> Iterator[None]:
         _given_types = before
 
 
+def give_types(types: dict | None) -> None:
+    """From now on, type_values reads types: a glue's, once the checks
+    request has carried the checks data (csdfbmc.checks_requests)."""
+    global _given_types
+    _given_types = types
+
+
 def type_values(name: str) -> tuple:
     """type_values("T"): the values of the type T of the TYPES given, as the
     checker enumerates them (its sample, where TYPES gives one), as

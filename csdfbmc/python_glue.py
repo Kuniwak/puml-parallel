@@ -36,7 +36,8 @@ from typing import Callable
 
 from csdfbmc.formal import FORMAL_GLOBALS, definitions, free_names, tells_apart
 from csdfbmc import csdfbuiltin, python_boundaries as boundaries, python_markers as markers
-from csdfbmc.protocol import Rendering, atom_handler, atom_text, serve
+from csdfbmc.checks_requests import checks_code_handle
+from csdfbmc.protocol import Rendering, atom_handler, atom_text, combined, serve
 from csdfbmc.checks import PurityError, check_pure
 from csdfbmc.values import at, freeze, type_values
 
@@ -57,7 +58,8 @@ class Glue:
         given = {"at": at, "type_values": type_values}
         self.globals = dict(FORMAL_GLOBALS, **given)
         trees = []
-        # The sources of the definitions, path and text.
+        # The sources of the definitions, which --symmetry reads of the
+        # checks code.
         self.sources: list[tuple[str, str]] = []
         for path in defs:
             loaded = _load_defs(path, given)
@@ -268,12 +270,12 @@ def _load_defs(path: str, given: dict) -> dict:
 
 def evaluator(args: list[str]) -> Callable[[dict], dict]:
     """The handler of the protocol's requests; args are the paths of the
-    modules of shared definitions."""
-    return _atoms(Glue(args))
+    modules of shared definitions, which give the checks code too."""
+    glue = Glue(args)
+    return combined(_atoms(glue), checks_code_handle(glue.globals, glue.sources))
 
 
 def _atoms(glue: Glue) -> Callable[[dict], dict]:
-    """The handler of the requests about atoms, of glue."""
     return atom_handler(LANGUAGE, guard=glue.atom_guard, post=glue.atom_post, symmetric=glue.atom_symmetric, lint=glue.atom_lint,
                         inputs=glue.inputs, rendering=Rendering(render=glue.render, lift=glue.lift, markers=markers.MARKERS, reads=markers.READS),
                         boundaries=glue.atom_boundaries)

@@ -104,6 +104,14 @@ nothing observed.
   refuses it. "environment" says how ENVIRONMENT gives each function it
   declares: a truth value, a function of its arguments, or nothing, which
   leaves it to --env.
+- {"op": "checks", "data": CHECKS-DATA} -> {"ghosts": [{"name": NAME,
+  "updates": {EVENT: READS, ...}}, ...], "invariants": [{"name": NAME,
+  "reads": READS}, ...], "environment": {FUNCTION: "function", ...}}: the
+  checks data (csdfbmc.checks_data) to a glue whose DEFS give its code
+  (docs/GLUE_COMMANDS.md, Checks data and checks code), before any request
+  of evaluation; the glue refuses a function its DEFS do not define, and
+  then answers the five below with its DEFS, type_values reading the
+  data's types. A run whose checks data names no function sends none.
 - {"op": "decide", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
   {"results": [true | false | null, ...]}: per list of values of its
   arguments, as a glue sees them, the value ENVIRONMENT gives the function,
@@ -484,7 +492,8 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
 
 def combined(first: Handle, second: Handle) -> Handle:
     """The Handle of two that answer one session together: hello goes to
-    both, and names the language of first, listing what each supports; a
+    both, and names the language of first, listing what each supports,
+    each op once; a
     request goes to second when its hello lists the op, else to first,
     and is refused unless both hellos succeeded."""
     routed: set[str] = set()
@@ -503,7 +512,7 @@ def combined(first: Handle, second: Handle) -> Handle:
         greeted[:] = [True]
         routed.clear()
         routed.update(answers[1].get("supports", []))
-        supports = list(answers[0].get("supports", [])) + list(answers[1].get("supports", []))
+        supports = list(dict.fromkeys(list(answers[0].get("supports", [])) + list(answers[1].get("supports", []))))
         return dict(answers[0], supports=supports) if supports else answers[0]
     return handle
 

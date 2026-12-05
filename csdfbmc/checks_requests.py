@@ -4,14 +4,16 @@
 """
 from __future__ import annotations
 
-from typing import Iterable
+from typing import Callable, Iterable, Mapping
 
+from csdfbmc import checks_data
 from csdfbmc.checks import Checks, broken_invariants, ghosts_after, reads
 from csdfbmc.environment import over
 from csdfbmc.meaning import applied_value
 from csdfbmc.protocol import PROTOCOL, Handle, MalformedRequest, field, request_handler
 from csdfbmc.protocol import HOLDING
 from csdfbmc.symmetry import module_tells_apart
+from csdfbmc.values import give_types
 from csdfbmc.values import OnDemandRecord, Sample, beyond_samples, freeze, listable, record_parts, samples_in
 
 def domain(values: Iterable) -> dict:
@@ -101,3 +103,53 @@ def checks_handle(checks: Checks) -> Handle:
     }
     return request_handler(None, requests, list(requests),
                            lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r} about the checks module"}, {})
+
+
+# The requests about the checks a glue answers once checks has carried the
+# checks data.
+CHECKS_REQUESTS = ("decide", "apply", "ghosts", "invariants", "module_symmetric")
+
+
+def described_code(checks: Checks) -> dict:
+    """The answer to checks carrying the checks data: what each update of a
+    ghost and each invariant reads, in order, and the functions of the
+    environment the code gives."""
+    return {
+        "ghosts": [{"name": g, "updates": {e: _sorted_reads(fn) for e, fn in updates.items()}} for g, (_, updates) in checks.ghosts.items()],
+        "invariants": [{"name": n, "reads": _sorted_reads(fn)} for n, fn in checks.invariants.items()],
+        "environment": {n: "function" for n, g in checks.environment.items() if callable(g)},
+    }
+
+
+def checks_code_handle(namespace: Mapping[str, object], sources: list[tuple[str, str]]) -> Handle:
+    """The Handle a glue answers the checks code by (docs/GLUE_COMMANDS.md,
+    Checks data and checks code): checks carrying the checks data, each
+    FUNCTION of it a function of namespace, the glue's DEFS, whose sources
+    are sources; then the requests about the checks, as checks_handle, and
+    type_values reads the data's types. Its hello names no language."""
+    answering: list[Handle] = []
+
+    def code(function: str, where) -> Callable:
+        f = namespace.get(function)
+        if not callable(f):
+            raise ValueError(f"the checks data names the function {function!r}, which the glue's DEFS do not define")
+        return f
+
+    def checks(r: dict) -> dict:
+        loaded = checks_data.checks_of(field(r, "data"), code, sources)
+        give_types(loaded.types)
+        handle = checks_handle(loaded)
+        handle({"op": "hello", "protocol": PROTOCOL})
+        answering[:] = [handle]
+        return described_code(loaded)
+
+    def after_checks(op: str):
+        def answer(r: dict) -> dict:
+            if not answering:
+                raise MalformedRequest(f"{op} asks about the checks; send checks first, carrying the checks data")
+            return answering[0](r)
+        return answer
+
+    requests = {"checks": checks, **{op: after_checks(op) for op in CHECKS_REQUESTS}}
+    return request_handler(None, requests, list(requests),
+                           lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r} about the checks"}, {})
