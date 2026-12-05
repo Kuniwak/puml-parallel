@@ -25,6 +25,7 @@ EXAMPLES = {
                  "examples/bmc/promote/receipts_defs.py", ()),
     "inputs": (f"{TESTDATA}/INPUTS.json", "examples/bmc/inputs/checks.py", "examples/bmc/inputs/checks.json",
                "examples/bmc/inputs/defs.py", ()),
+    "openclose": (f"{TESTDATA}/OPENCLOSE.json", "examples/bmc/openclose_checks.py", "examples/bmc/openclose_checks.json", None, REDUCED),
     "candidates": (f"{TESTDATA}/CANDIDATES.json", "examples/bmc/candidates/checks.py", "examples/bmc/candidates/checks.json",
                    "examples/bmc/candidates/defs.py", ()),
 }
@@ -59,18 +60,28 @@ class SplitExamplesTest(unittest.TestCase):
                     self.assertNotEqual(2, got[0], got[2])
                     self.assertEqual(want, got)
 
-    def test_the_openclose_data_reads_as_its_checks_module(self):
+    def test_a_symmetric_example_asks_its_code_of_the_glue_whether_it_tells_ids_apart(self):
         # Setup
-        from csdfbmc import checks_data
-        from csdfbmc.checks import load_checks
+        from csdfbmc import checks_data, environment, lifting
+        from csdfbmc.cli import reductions
+        from csdfbmc.protocol import NO_CLOSE, Client, checked
+        from csdfbmc.python_glue import evaluator
+        handle = evaluator(["examples/bmc/attempts/defs.py"])
+        ops = []
+
+        def counting(request):
+            ops.append(request.get("op"))
+            return handle(request)
+        client = Client(counting, NO_CLOSE)
+        d = lifting.load(f"{TESTDATA}/ATTEMPTS.json", client)
+        checks = checks_data.load_checks_file("examples/bmc/attempts/checks.json", client)
 
         # Execute
-        got = checks_data.checks_of(checks_data.load("examples/bmc/openclose_checks.json"), checks_data.NO_FUNCTIONS, [])
+        reductions(d, checks, checked(client), environment.NONE, cone=False, por=False, avoid=None, symmetry=True)
 
         # Assert
-        want = load_checks("examples/bmc/openclose_checks.py")
-        self.assertEqual((want.symmetric, {t: (list(v), v.beyond) for t, v in want.types.items()}),
-                         (got.symmetric, {t: (list(v), v.beyond) for t, v in got.types.items()}))
+        self.assertEqual(1, ops.count("checks"))
+        self.assertEqual(1, ops.count("module_symmetric"))
 
 
 if __name__ == "__main__":

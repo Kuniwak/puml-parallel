@@ -262,3 +262,52 @@ class ThroughTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BatchedWalkTest(unittest.TestCase):
+    """A walk asks a glue giving the checks code once per edge it takes
+    steps of from a state, and once per expansion that visits new states."""
+
+    def setUp(self):
+        from csdfbmc.protocol import NO_CLOSE, Client
+        from csdfbmc.python_glue import evaluator
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = os.path.join(tmp.name, "defs.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("def add(total, 量):\n    return total + 量\n\ndef low(在庫):\n    return 在庫 < 100\n")
+        handle = evaluator([path])
+        self.ops = []
+
+        def counting(request):
+            self.ops.append(request.get("op"))
+            return handle(request)
+        given = data(types={"量": {"values": [1, 2, 3]}}, ghosts=[{"name": "total", "initial": 0, "updates": {"搬入": "add"}}],
+                     invariants=[{"name": "low", "holds": "low"}])
+        self.checks = checks_data.checks_through(checks_data.read(given), Client(counting, NO_CLOSE))
+
+    def test_the_ghosts_of_the_steps_of_an_edge_are_asked_in_one_request(self):
+        # Setup
+        from csdfbmc.tests import fixture
+        from csdfbmc.tests.test_explore import TALLY
+        x = fixture.explorer(TALLY, self.checks)
+        initial, = x.initial()
+        self.ops.clear()
+
+        # Execute
+        taken = [t for t in x.transitions(initial) if t[0] == "搬入"]
+
+        # Assert
+        self.assertEqual((3, 1), (len(taken), self.ops.count("ghosts")))
+
+    def test_the_invariants_of_the_states_an_expansion_visits_are_asked_in_one_request(self):
+        # Setup
+        from csdfbmc.tests import fixture
+        from csdfbmc.tests.test_explore import TALLY
+        x = fixture.explorer(TALLY, self.checks, max_states=4)
+
+        # Execute
+        result = x.run()
+
+        # Assert: the initial state alone, then the three its expansion visits.
+        self.assertEqual((4, 2), (len(result.states), self.ops.count("invariants")))
