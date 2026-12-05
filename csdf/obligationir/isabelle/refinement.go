@@ -65,20 +65,16 @@ func refinement(r obligationir.Refinement, e Edits) (string, error) {
 		return "", err
 	}
 	var w strings.Builder
-	fmt.Fprintf(&w, "theory Refinement_Obligation\n  imports %s %s\nbegin\n\n%s\n\n", refinementImport(r.Mode), LibraryImports, ValPrelude)
-	io.WriteString(&w, e.PreludeBlock())
-	writeAlphabet(&w, r.Alphabet)
-
+	fmt.Fprintf(&w, "theory Refinement_Obligation\n  imports %s %s\nbegin\n\n", refinementImport(r.Mode), LibraryImports)
 	ds, err := r.Declarations(PredicateTODO)
 	if err != nil {
 		return "", err
 	}
-	writeSymbols(&w, ds, obligationir.TypeDefinitions(e.Types).With(e.Definitions))
-	builtins := obligationir.BuiltinsOf(ds)
-	if err := WriteBuiltins(&w, builtins); err != nil {
-		return "", err
+	declare := func(w io.Writer) {
+		writeAlphabet(w, r.Alphabet)
+		writeSymbols(w, ds, obligationir.TypeDefinitions(e.Types).With(e.Definitions))
 	}
-	if err := WriteLemmas(&w, builtins, r.Lemmas()); err != nil {
+	if err := WriteDeclarations(&w, ValPrelude, ds, e.Supplied, declare, r.Lemmas()); err != nil {
 		return "", err
 	}
 	sides := sidesOf(r)

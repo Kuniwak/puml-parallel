@@ -11,20 +11,6 @@ datatype val = ValInt int
   | ValRecord val "(string \<times> val) list"
   | ValMap "(val \<times> val) list"
 
-datatype st = St_s val val (* s (m, memo) *)
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* $_0 は古い *)
-consts csdf_atom__u24u__0_u20u_u306fu_u53e4u_u3044u :: "val \<Rightarrow> bool"
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* 鍵 *)
-consts csdf_type__u9375u :: "val \<Rightarrow> bool"
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* 鍵 ⇸ 値 *)
-consts csdf_type__u9375u_u20u_u21f8u_u20u_u5024u :: "val \<Rightarrow> bool"
-
 (* Values are countable, so ordered by their numbers: a linear order of the
    library's, which the keys of a map are sorted in. *)
 instance val :: countable by countable_datatype
@@ -116,6 +102,20 @@ definition csdf_empty :: "val \<Rightarrow> bool"
 
 definition csdf_frame1 :: "val \<Rightarrow> val \<Rightarrow> val \<Rightarrow> bool"
   where "csdf_frame1 csdf_v_n csdf_v_m csdf_v_k1 \<equiv> csdf_is_map csdf_v_n \<and> csdf_is_map csdf_v_m \<and> (\<forall>(csdf_v_j::val). (\<not> (csdf_v_j = csdf_v_k1)) \<longrightarrow> ((csdf_in csdf_v_j csdf_v_n \<longrightarrow> csdf_in csdf_v_j csdf_v_m) \<and> (csdf_in csdf_v_j csdf_v_m \<longrightarrow> (csdf_in csdf_v_j csdf_v_n \<and> csdf_index csdf_v_n csdf_v_j = csdf_index csdf_v_m csdf_v_j))))"
+
+datatype st = St_s val val (* s (m, memo) *)
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* $_0 は古い *)
+consts csdf_atom__u24u__0_u20u_u306fu_u53e4u_u3044u :: "val \<Rightarrow> bool"
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* 鍵 *)
+consts csdf_type__u9375u :: "val \<Rightarrow> bool"
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* 鍵 ⇸ 値 *)
+consts csdf_type__u9375u_u20u_u21f8u_u20u_u5024u :: "val \<Rightarrow> bool"
 
 lemma csdf_lemma_1: "\<forall>(csdf_v_m::val) (csdf_v_k::val). csdf_empty csdf_v_m \<longrightarrow> (\<not> csdf_in csdf_v_k csdf_v_m)"
   by (auto simp: csdf_empty_def csdf_frame1_def split: val.splits)

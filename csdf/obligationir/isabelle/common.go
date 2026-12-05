@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 )
 
@@ -136,4 +137,20 @@ func WriteNewLine(w io.Writer, n int) {
 	for range n {
 		io.WriteString(w, "\n")
 	}
+}
+
+// WriteDeclarations writes what an obligation declares before its
+// processes, in the order every obligation of this back end shares: the
+// value type, the builtins ds read, the prelude s gives, so that it may
+// read the value type and the builtins, the declarations of the skeleton
+// declare writes and the lemmas on the builtins.
+func WriteDeclarations(w io.Writer, valueType string, ds []obligationir.Declaration, s obligationir.Supplied, declare func(io.Writer), lemmas []logic.Tree) error {
+	io.WriteString(w, valueType+"\n\n")
+	builtins := obligationir.BuiltinsOf(ds)
+	if err := WriteBuiltins(w, builtins); err != nil {
+		return err
+	}
+	io.WriteString(w, s.PreludeBlock())
+	declare(w)
+	return WriteLemmas(w, builtins, lemmas)
 }

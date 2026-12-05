@@ -5,6 +5,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 )
 
@@ -134,4 +135,19 @@ func WriteProcFunInstances(w io.Writer) {
 
 instance Set_FPmode : HasFPmode where
   FPmode := fpmode.CMSmode`)
+}
+
+// WriteDeclarations writes what an obligation declares before its
+// processes, in the order every obligation of this back end shares: the
+// value type, the builtins ds read, the prelude s gives, so that it may
+// read the value type and the builtins, the declarations of the skeleton
+// declare writes and the lemmas on the builtins.
+func WriteDeclarations(w io.Writer, valueType string, ds []obligationir.Declaration, s obligationir.Supplied, declare func(io.Writer), lemmas []logic.Tree) error {
+	io.WriteString(w, valueType+"\n\n")
+	if err := WriteBuiltins(w, obligationir.BuiltinsOf(ds)); err != nil {
+		return err
+	}
+	io.WriteString(w, s.PreludeBlock())
+	declare(w)
+	return WriteLemmas(w, lemmas)
 }

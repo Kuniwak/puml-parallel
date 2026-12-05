@@ -73,8 +73,21 @@ type obligation struct {
 	isaSrc  string
 }
 
-// livelockObligation builds the livelock-freedom obligation for one diagram.
-func livelockObligation(t *testing.T, name, path string) obligation {
+// supplied is what a proof glue gives each prover.
+type supplied struct {
+	lean, isabelle obligationir.Supplied
+}
+
+// preludeReadingABuiltin is a prelude reading a builtin, csdf_in, that every
+// obligation defines (docs/GLUE_COMMANDS.md, Proof definitions).
+var preludeReadingABuiltin = supplied{
+	lean:     obligationir.Supplied{Prelude: "def Holds (k m : Val) : Prop := csdf_in k m\n"},
+	isabelle: obligationir.Supplied{Prelude: "definition Holds :: \"val \\<Rightarrow> val \\<Rightarrow> bool\" where \"Holds k m \\<equiv> csdf_in k m\"\n"},
+}
+
+// livelockObligation builds the livelock-freedom obligation for one diagram,
+// with what s gives.
+func livelockObligation(t *testing.T, name, path string, s supplied) obligation {
 	t.Helper()
 	ir, err := obligationir.BuildLivelockFree(load(t, path))
 	if err != nil {
@@ -82,11 +95,11 @@ func livelockObligation(t *testing.T, name, path string) obligation {
 	}
 
 	var leanBuf, isaBuf strings.Builder
-	if err := lean.WriteLivelockFree(&leanBuf, ir); err != nil {
-		t.Fatalf("lean.WriteLivelockFree(%s) error = %v", name, err)
+	if err := lean.WriteLivelockFreeDefined(&leanBuf, ir, s.lean); err != nil {
+		t.Fatalf("lean.WriteLivelockFreeDefined(%s) error = %v", name, err)
 	}
-	if err := isabelle.WriteLivelockFree(&isaBuf, ir); err != nil {
-		t.Fatalf("isabelle.WriteLivelockFree(%s) error = %v", name, err)
+	if err := isabelle.WriteLivelockFreeDefined(&isaBuf, ir, s.isabelle); err != nil {
+		t.Fatalf("isabelle.WriteLivelockFreeDefined(%s) error = %v", name, err)
 	}
 	return obligation{
 		name:    name,
@@ -98,8 +111,8 @@ func livelockObligation(t *testing.T, name, path string) obligation {
 }
 
 // refinementObligation builds the refinement obligation for one pair of diagrams
-// in one model.
-func refinementObligation(t *testing.T, name string, mode obligationir.IRRefinementMode, specPath, implPath string) obligation {
+// in one model, with what s gives.
+func refinementObligation(t *testing.T, name string, mode obligationir.IRRefinementMode, specPath, implPath string, s supplied) obligation {
 	t.Helper()
 	ir, err := obligationir.BuildRefinement(mode, load(t, specPath), load(t, implPath))
 	if err != nil {
@@ -107,11 +120,11 @@ func refinementObligation(t *testing.T, name string, mode obligationir.IRRefinem
 	}
 
 	var leanBuf, isaBuf strings.Builder
-	if err := lean.WriteRefinement(&leanBuf, ir); err != nil {
-		t.Fatalf("lean.WriteRefinement(%s) error = %v", name, err)
+	if err := lean.WriteRefinementEdited(&leanBuf, ir, lean.Edits{Supplied: s.lean}); err != nil {
+		t.Fatalf("lean.WriteRefinementEdited(%s) error = %v", name, err)
 	}
-	if err := isabelle.WriteRefinement(&isaBuf, ir); err != nil {
-		t.Fatalf("isabelle.WriteRefinement(%s) error = %v", name, err)
+	if err := isabelle.WriteRefinementEdited(&isaBuf, ir, isabelle.Edits{Supplied: s.isabelle}); err != nil {
+		t.Fatalf("isabelle.WriteRefinementEdited(%s) error = %v", name, err)
 	}
 
 	// The T model lives in its own CSP-Prover session; F backs both f and fd.
@@ -154,22 +167,25 @@ func obligations(t *testing.T) []obligation {
 		maps        = "../testdata/formula/map.puml"
 	)
 	return []obligation{
-		livelockObligation(t, "livelock_countdown", countdown),
-		livelockObligation(t, "livelock_maps_and_lemmas", maps),
-		livelockObligation(t, "livelock_every_builtin", "../testdata/formula/builtins.puml"),
-		livelockObligation(t, "livelock_literals", "../testdata/formula/literals.puml"),
-		livelockObligation(t, "livelock_nested_maps", "../testdata/formula/nested.puml"),
-		livelockObligation(t, "livelock_hostile_names", hostileSpec),
-		refinementObligation(t, "refinement_ground_f", obligationir.IRRefinementModeStableFailure, groundSpec, groundImpl),
-		refinementObligation(t, "refinement_values_t", obligationir.IRRefinementModeTrace, counter, countdown),
-		refinementObligation(t, "refinement_values_f", obligationir.IRRefinementModeStableFailure, counter, counter),
-		refinementObligation(t, "refinement_lemmas_fd", obligationir.IRRefinementModeFailuresDivergence, maps, countdown),
-		refinementObligation(t, "refinement_hostile_t", obligationir.IRRefinementModeTrace, hostileSpec, hostileImpl),
-		refinementObligation(t, "refinement_hostile_f", obligationir.IRRefinementModeStableFailure, hostileSpec, hostileImpl),
-		refinementObligation(t, "refinement_hostile_fd", obligationir.IRRefinementModeFailuresDivergence, hostileSpec, hostileImpl),
+		livelockObligation(t, "livelock_countdown", countdown, supplied{}),
+		livelockObligation(t, "livelock_maps_and_lemmas", maps, supplied{}),
+		livelockObligation(t, "livelock_every_builtin", "../testdata/formula/builtins.puml", supplied{}),
+		livelockObligation(t, "livelock_literals", "../testdata/formula/literals.puml", supplied{}),
+		livelockObligation(t, "livelock_nested_maps", "../testdata/formula/nested.puml", supplied{}),
+		livelockObligation(t, "livelock_hostile_names", hostileSpec, supplied{}),
+		livelockObligation(t, "livelock_prelude_reading_a_builtin", countdown, preludeReadingABuiltin),
+		refinementObligation(t, "refinement_prelude_reading_a_builtin_t", obligationir.IRRefinementModeTrace, counter, countdown, preludeReadingABuiltin),
+		refinementObligation(t, "refinement_prelude_reading_a_builtin_f", obligationir.IRRefinementModeStableFailure, counter, counter, preludeReadingABuiltin),
+		refinementObligation(t, "refinement_ground_f", obligationir.IRRefinementModeStableFailure, groundSpec, groundImpl, supplied{}),
+		refinementObligation(t, "refinement_values_t", obligationir.IRRefinementModeTrace, counter, countdown, supplied{}),
+		refinementObligation(t, "refinement_values_f", obligationir.IRRefinementModeStableFailure, counter, counter, supplied{}),
+		refinementObligation(t, "refinement_lemmas_fd", obligationir.IRRefinementModeFailuresDivergence, maps, countdown, supplied{}),
+		refinementObligation(t, "refinement_hostile_t", obligationir.IRRefinementModeTrace, hostileSpec, hostileImpl, supplied{}),
+		refinementObligation(t, "refinement_hostile_f", obligationir.IRRefinementModeStableFailure, hostileSpec, hostileImpl, supplied{}),
+		refinementObligation(t, "refinement_hostile_fd", obligationir.IRRefinementModeFailuresDivergence, hostileSpec, hostileImpl, supplied{}),
 		// A diagram compared with itself refines itself, so this is the plainest
 		// completeness case there is: it must at least be checkable.
-		refinementObligation(t, "refinement_reflexive_f", obligationir.IRRefinementModeStableFailure, hostileSpec, hostileSpec),
+		refinementObligation(t, "refinement_reflexive_f", obligationir.IRRefinementModeStableFailure, hostileSpec, hostileSpec, supplied{}),
 	}
 }
 
@@ -320,7 +336,7 @@ func TestIsabelleRejectsABrokenObligation(t *testing.T) {
 func TestLeanCannotDischargeAnUnformalisedPredicate(t *testing.T) {
 	leanDir := requireEnv(t, proverLean, envLean)
 	o := refinementObligation(t, "disabled", obligationir.IRRefinementModeStableFailure,
-		"testdata/disabled_spec.puml", "testdata/disabled_impl.puml")
+		"testdata/disabled_spec.puml", "testdata/disabled_impl.puml", supplied{})
 
 	// The atom names come from the IR rather than from the fixture's text: a
 	// name that does not exist would be auto-bound as an implicit argument and
@@ -470,7 +486,7 @@ func isRequired(prover string) bool {
 // the tactic through.
 func TestTheProversDoNotDischargeAFalseRefinement(t *testing.T) {
 	o := refinementObligation(t, "false_refinement_t", obligationir.IRRefinementModeTrace,
-		"testdata/never_spec.puml", "testdata/go_impl.puml")
+		"testdata/never_spec.puml", "testdata/go_impl.puml", supplied{})
 	t.Run("lean", func(t *testing.T) {
 		leanDir := requireEnv(t, proverLean, envLean)
 		src := strings.Replace(o.leanSrc, ": refTfix SpecProc ImplProc := by\n  sorry", ": refTfix SpecProc ImplProc := by\n  trivial", 1)

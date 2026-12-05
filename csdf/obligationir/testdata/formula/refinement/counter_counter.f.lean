@@ -26,40 +26,6 @@ inductive Val where
   | ValMap (kvs : List (Val × Val))
 deriving Inhabited
 
-inductive alphabet where
-  | Ev_inc (a1 : Val)
-  | Ev_show (a1 : Val)
-  | HTau
-deriving Inhabited
-
--- Internal only indexes the replicated internal choices below, via
--- Rep_int_choice_f; no process performs it, so it changes no trace and no
--- refusal. Its injections are of the form fun (x, y) => event.Internal [x, y].
-inductive event where
-  | Alphabet (a : alphabet)
-  | Internal (vs : List Val)
-deriving Inhabited
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- $_0 = 0
-opaque csdf_atom__u24u__0_u20u_u3du_u20u0 : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- $_0 = $_1 + $_2
-opaque csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 : Val → Val → Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- $_0 > 0
-opaque csdf_atom__u24u__0_u20u_u3eu_u20u0 : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- k
-opaque csdf_type_k : Val → Prop
-
--- TODO(csdf): not formalised; this predicate is uninterpreted.
--- n
-opaque csdf_type_n : Val → Prop
-
 -- Values are well ordered, as every type is (the library's WellOrderingRel):
 -- a linear order the keys of a map are sorted in.
 noncomputable instance : LinearOrder Val := IsWellOrder.linearOrder WellOrderingRel
@@ -136,6 +102,40 @@ theorem csdf_map_ext : ∀ (n m : Val), csdf_wf n → csdf_wf m → csdf_is_map 
        csdf_map_half b a nb (fun k => ⟨(h k).1.symm, fun i => ((h k).2 ((h k).1.mpr i)).symm⟩) p⟩
     rw [perm.eq_of_pairwise (fun _ _ _ _ h1 h2 => absurd (lt_trans h1 h2) (lt_irrefl _))
       (csdf_sorted_entries a na sa) (csdf_sorted_entries b nb sb)]
+
+inductive alphabet where
+  | Ev_inc (a1 : Val)
+  | Ev_show (a1 : Val)
+  | HTau
+deriving Inhabited
+
+-- Internal only indexes the replicated internal choices below, via
+-- Rep_int_choice_f; no process performs it, so it changes no trace and no
+-- refusal. Its injections are of the form fun (x, y) => event.Internal [x, y].
+inductive event where
+  | Alphabet (a : alphabet)
+  | Internal (vs : List Val)
+deriving Inhabited
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- $_0 = 0
+opaque csdf_atom__u24u__0_u20u_u3du_u20u0 : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- $_0 = $_1 + $_2
+opaque csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 : Val → Val → Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- $_0 > 0
+opaque csdf_atom__u24u__0_u20u_u3eu_u20u0 : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- k
+opaque csdf_type_k : Val → Prop
+
+-- TODO(csdf): not formalised; this predicate is uninterpreted.
+-- n
+opaque csdf_type_n : Val → Prop
 
 inductive PN where
   | S_s (csdf_v_n : Val) -- s (n)

@@ -173,10 +173,13 @@ A proof glue answers two requests of definitions:
 
 `prelude` answers DEFS verbatim, the empty text without DEFS. The tool
 puts it, unread, after the header (`theory ... imports ... begin`, Lean's
-`import`s) and after the value type and the builtins (`val`, `Val` and
-the definitions of csdf/obligationir's ValPrelude), and before the first
-`csdf_` declaration, so DEFS may use the value type and the builtins, and
-the prover reads it where the skeleton is read and reports its errors.
+`import`s) and after the value type and the builtins (`val`, `Val`, the
+definitions of csdf/obligationir's ValPrelude and the builtins of maps
+written into every obligation, `csdf_in` and `csdf_index` among them),
+and before the first other `csdf_` declaration, so DEFS may use the value
+type and those builtins, and the prover reads it where the skeleton is
+read and reports its errors. A builtin written only when the diagram
+uses it (`csdf_update`, `csdf_at`, …) is not for DEFS.
 
 `define` is as today: for an atom, its text, and for a function of the
 environment, the text of its call (`Waste($_0)`), each hole replaced by a

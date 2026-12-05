@@ -11,20 +11,6 @@ datatype val = ValInt int
   | ValRecord val "(string \<times> val) list"
   | ValMap "(val \<times> val) list"
 
-datatype st = St_s val val (* s (t, m) *)
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* 鍵 *)
-consts csdf_type__u9375u :: "val \<Rightarrow> bool"
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* m *)
-consts csdf_type_m :: "val \<Rightarrow> bool"
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* t *)
-consts csdf_type_t :: "val \<Rightarrow> bool"
-
 (* Values are countable, so ordered by their numbers: a linear order of the
    library's, which the keys of a map are sorted in. *)
 instance val :: countable by countable_datatype
@@ -131,6 +117,20 @@ definition csdf_state__u2euA :: val
 
 definition csdf_state__u2euB :: val
   where "csdf_state__u2euB \<equiv> ValInt 1"
+
+datatype st = St_s val val (* s (t, m) *)
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* 鍵 *)
+consts csdf_type__u9375u :: "val \<Rightarrow> bool"
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* m *)
+consts csdf_type_m :: "val \<Rightarrow> bool"
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* t *)
+consts csdf_type_t :: "val \<Rightarrow> bool"
 
 lemma csdf_lemma_1: "\<forall>(csdf_v_m::val) (csdf_v_k::val). csdf_empty csdf_v_m \<longrightarrow> (\<not> csdf_in csdf_v_k csdf_v_m)"
   by (auto simp: csdf_empty_def csdf_update_def csdf_frame0_def csdf_frame1_def csdf_at_def csdf_state__u2euA_def csdf_state__u2euB_def split: val.splits)

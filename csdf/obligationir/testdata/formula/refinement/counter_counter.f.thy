@@ -11,37 +11,6 @@ datatype val = ValInt int
   | ValRecord val "(string \<times> val) list"
   | ValMap "(val \<times> val) list"
 
-datatype alphabet = Ev_inc val
-  | Ev_show val
-  | HTau
-
-(* Internal only indexes the replicated internal choices below, via
-   Rep_int_choice_f; no process performs it, so it changes no trace and no
-   refusal. The injections into it are of the form \<lambda>(x, y). Internal [x, y],
-   whose inj side condition is discharged by (simp add: inj_def). *)
-datatype event = Alphabet alphabet
-  | Internal "val list"
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* $_0 = 0 *)
-consts csdf_atom__u24u__0_u20u_u3du_u20u0 :: "val \<Rightarrow> bool"
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* $_0 = $_1 + $_2 *)
-consts csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 :: "val \<Rightarrow> val \<Rightarrow> val \<Rightarrow> bool"
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* $_0 > 0 *)
-consts csdf_atom__u24u__0_u20u_u3eu_u20u0 :: "val \<Rightarrow> bool"
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* k *)
-consts csdf_type_k :: "val \<Rightarrow> bool"
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* n *)
-consts csdf_type_n :: "val \<Rightarrow> bool"
-
 (* Values are countable, so ordered by their numbers: a linear order of the
    library's, which the keys of a map are sorted in. *)
 instance val :: countable by countable_datatype
@@ -127,6 +96,37 @@ proof -
     using csdf_entries[OF wa(1)] csdf_entries[OF wb(1)] \<open>map_of a = map_of b\<close> by metis
   then show ?thesis using ab by simp
 qed
+
+datatype alphabet = Ev_inc val
+  | Ev_show val
+  | HTau
+
+(* Internal only indexes the replicated internal choices below, via
+   Rep_int_choice_f; no process performs it, so it changes no trace and no
+   refusal. The injections into it are of the form \<lambda>(x, y). Internal [x, y],
+   whose inj side condition is discharged by (simp add: inj_def). *)
+datatype event = Alphabet alphabet
+  | Internal "val list"
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* $_0 = 0 *)
+consts csdf_atom__u24u__0_u20u_u3du_u20u0 :: "val \<Rightarrow> bool"
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* $_0 = $_1 + $_2 *)
+consts csdf_atom__u24u__0_u20u_u3du_u20u_u24u__1_u20u_u2bu_u20u_u24u__2 :: "val \<Rightarrow> val \<Rightarrow> val \<Rightarrow> bool"
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* $_0 > 0 *)
+consts csdf_atom__u24u__0_u20u_u3eu_u20u0 :: "val \<Rightarrow> bool"
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* k *)
+consts csdf_type_k :: "val \<Rightarrow> bool"
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* n *)
+consts csdf_type_n :: "val \<Rightarrow> bool"
 
 datatype PN = S_s val (* s (n) *)
   | I_s val (* s (n) *)

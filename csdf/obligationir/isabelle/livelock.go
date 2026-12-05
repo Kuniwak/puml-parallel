@@ -106,18 +106,15 @@ func livelockFree(ir obligationir.LivelockFree, s obligationir.Supplied) (string
 		return w.String(), nil
 	}
 	side := obligationir.SideSingle
-	io.WriteString(&w, ValPrelude+"\n\n"+s.PreludeBlock())
 	ds, err := ir.Declarations(PredicateTODO)
 	if err != nil {
 		return "", err
 	}
-	writeStates(&w, side, ir.States)
-	writeSymbols(&w, ds, s.Definitions)
-	builtins := obligationir.BuiltinsOf(ds)
-	if err := WriteBuiltins(&w, builtins); err != nil {
-		return "", err
+	declare := func(w io.Writer) {
+		writeStates(w, side, ir.States)
+		writeSymbols(w, ds, s.Definitions)
 	}
-	if err := WriteLemmas(&w, builtins, ir.Lemmas); err != nil {
+	if err := WriteDeclarations(&w, ValPrelude, ds, s, declare, ir.Lemmas); err != nil {
 		return "", err
 	}
 	if err := WriteAssumptions(&w, side, ir.Assumptions); err != nil {

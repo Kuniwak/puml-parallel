@@ -11,16 +11,6 @@ datatype val = ValInt int
   | ValRecord val "(string \<times> val) list"
   | ValMap "(val \<times> val) list"
 
-datatype st = St_a val val (* a (n, r) *)
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* n *)
-consts csdf_type_n :: "val \<Rightarrow> bool"
-
-(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
-(* r *)
-consts csdf_type_r :: "val \<Rightarrow> bool"
-
 (* Values are countable, so ordered by their numbers: a linear order of the
    library's, which the keys of a map are sorted in. *)
 instance val :: countable by countable_datatype
@@ -106,6 +96,16 @@ proof -
     using csdf_entries[OF wa(1)] csdf_entries[OF wb(1)] \<open>map_of a = map_of b\<close> by metis
   then show ?thesis using ab by simp
 qed
+
+datatype st = St_a val val (* a (n, r) *)
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* n *)
+consts csdf_type_n :: "val \<Rightarrow> bool"
+
+(* TODO(csdf): not formalised; this predicate is uninterpreted. *)
+(* r *)
+consts csdf_type_r :: "val \<Rightarrow> bool"
 
 definition init :: "st \<Rightarrow> bool"
   where "init s' \<equiv> \<exists>(csdf_v_n_u27u::val) (csdf_v_r_u27u::val). s' = St_a csdf_v_n_u27u csdf_v_r_u27u \<and> csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> csdf_type_r csdf_v_r_u27u \<and> csdf_wf csdf_v_r_u27u \<and> (csdf_v_n_u27u = (ValInt 0) \<and> csdf_v_r_u27u = (ValDict [([CHR 0x78, CHR 0x73], ValArray [ValFloat False 3 (-1), ValBool True, ValInt (-3)]), ([CHR 0xE5, CHR 0x90, CHR 0x8D, CHR 0xE5, CHR 0x89, CHR 0x8D], ValString [CHR 0x61, CHR 0x22, CHR 0x62])]))"

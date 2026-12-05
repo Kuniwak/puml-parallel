@@ -2,6 +2,7 @@ package target_test
 
 import (
 	"errors"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -160,18 +161,33 @@ func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
 
 var errFailed = errors.New("the definer failed")
 
-// TestCompilePutsThePreludeAfterTheValueTypeBeforeTheFirstDeclaration holds
-// the prelude a proof glue gives to its place: after the header and the
-// value type, before the first declaration of the skeleton
-// (docs/GLUE_COMMANDS.md, Proof definitions).
-func TestCompilePutsThePreludeAfterTheValueTypeBeforeTheFirstDeclaration(t *testing.T) {
+// TestCompilePutsThePreludeAfterTheBuiltinsBeforeTheFirstDeclaration holds
+// the prelude a proof glue gives to its place: after the header, the value
+// type and the builtins, before the first declaration of the skeleton that
+// is no builtin, of its states or its alphabet (docs/GLUE_COMMANDS.md,
+// Proof definitions). The prelude reads a builtin, as a prelude may.
+func TestCompilePutsThePreludeAfterTheBuiltinsBeforeTheFirstDeclaration(t *testing.T) {
 	type testCase struct {
 		Target       target.Name
+		Prelude      string
 		ValueTypeEnd string
+		In, Index    string
 	}
 	testCases := map[string]testCase{
-		"isabelle": {Target: target.NameIsabelle, ValueTypeEnd: `| ValMap "(val \<times> val) list"`},
-		"lean":     {Target: target.NameLean, ValueTypeEnd: "| ValMap (kvs : List (Val × Val))"},
+		"isabelle": {
+			Target:       target.NameIsabelle,
+			Prelude:      "definition Holds :: \"val \\<Rightarrow> val \\<Rightarrow> bool\" where \"Holds k m \\<equiv> csdf_in k m\"\n",
+			ValueTypeEnd: `| ValMap "(val \<times> val) list"`,
+			In:           "definition csdf_in ::",
+			Index:        "definition csdf_index ::",
+		},
+		"lean": {
+			Target:       target.NameLean,
+			Prelude:      "def Holds (k m : Val) : Prop := csdf_in k m\n",
+			ValueTypeEnd: "| ValMap (kvs : List (Val × Val))",
+			In:           "def csdf_in ",
+			Index:        "def csdf_index ",
+		},
 	}
 	compilers := map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
 		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
@@ -181,14 +197,13 @@ func TestCompilePutsThePreludeAfterTheValueTypeBeforeTheFirstDeclaration(t *test
 			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, read(t, defineSrc), read(t, defineSrc), n, define)
 		},
 	}
-	const prelude = "PRELUDE-TEXT\n"
 	for name, tc := range testCases {
 		for obligation, compile := range compilers {
 			t.Run(name+" "+obligation, func(t *testing.T) {
 				// Setup
 				var s spy
 				var sb strings.Builder
-				ask := target.Ask{Define: s.define, AskPrelude: func() (string, error) { return prelude, nil }}
+				ask := target.Ask{Define: s.define, AskPrelude: func() (string, error) { return tc.Prelude, nil }}
 
 				// Execute
 				err := compile(&sb, tc.Target, ask)
@@ -198,13 +213,31 @@ func TestCompilePutsThePreludeAfterTheValueTypeBeforeTheFirstDeclaration(t *test
 					t.Fatal(err)
 				}
 				out := sb.String()
-				at, valueType, first := strings.Index(out, prelude), strings.Index(out, tc.ValueTypeEnd), strings.Index(out, "csdf_")
-				if at < 0 || valueType < 0 || at < valueType || first < at {
-					t.Errorf("want the prelude after the value type and before the first csdf_ name, got\n%s", out)
+				first := -1
+				if loc := firstDeclaration.FindStringIndex(out); loc != nil {
+					first = loc[0]
+				}
+				order := []int{strings.Index(out, tc.ValueTypeEnd), strings.Index(out, tc.In), strings.Index(out, tc.Index), strings.Index(out, tc.Prelude), first}
+				if !inOrder(order) {
+					t.Errorf("want the value type, csdf_in, csdf_index, the prelude and the first declaration of the skeleton in this order, got them at %v in\n%s", order, out)
 				}
 			})
 		}
 	}
+}
+
+// firstDeclaration finds the first declaration of a skeleton that is no
+// builtin: of its states or of its alphabet.
+var firstDeclaration = regexp.MustCompile(`(?m)^(datatype|inductive) (st|St|alphabet)\b`)
+
+// inOrder is whether every index is found and each is after the one before.
+func inOrder(indexes []int) bool {
+	for i, at := range indexes {
+		if at < 0 || (i > 0 && at <= indexes[i-1]) {
+			return false
+		}
+	}
+	return true
 }
 
 func TestCompileFailsWhenThePreludeFails(t *testing.T) {
