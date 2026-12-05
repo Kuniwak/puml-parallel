@@ -20,16 +20,16 @@ func TestCommand(t *testing.T) {
 			wantStdout: `{"criterion":"edge","item":"A --> B : p (L6)"}
 {"criterion":"edge","item":"A --> C : p (L7)"}
 {"criterion":"edge","item":"C --> A : tau (L8)"}
-{"criterion":"birth-end","item":"[*] --> A (L5)"}
+{"criterion":"start-end","item":"[*] --> A (L5)"}
 {"criterion":"refusal","item":"B refuses p"}
 `,
 		},
 		"traces lists the edges every run of each trace takes, and warns of the rest": {
 			args: []string{"traces", "testdata/forked.json", "testdata/p.tsv", "testdata/pp.tsv", "testdata/q.tsv"},
-			wantStdout: `{"candidate":"testdata/p.tsv","criterion":"birth-end","item":"[*] --> A (L5)"}
+			wantStdout: `{"candidate":"testdata/p.tsv","criterion":"start-end","item":"[*] --> A (L5)"}
 {"candidate":"testdata/pp.tsv","criterion":"edge","item":"A --> C : p (L7)"}
 {"candidate":"testdata/pp.tsv","criterion":"edge","item":"C --> A : tau (L8)"}
-{"candidate":"testdata/pp.tsv","criterion":"birth-end","item":"[*] --> A (L5)"}
+{"candidate":"testdata/pp.tsv","criterion":"start-end","item":"[*] --> A (L5)"}
 `,
 			wantStderr: `warning: testdata/p.tsv: some runs of the trace cover edge "A --> B : p (L6)", not every one
 warning: testdata/p.tsv: some runs of the trace cover edge "A --> C : p (L7)", not every one

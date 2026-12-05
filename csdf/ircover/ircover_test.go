@@ -34,7 +34,7 @@ func TestUniverseListsEveryEdgeTheStartAndTheRefusals(t *testing.T) {
 		{Criterion: "edge", Item: "A --> B : p (L6)"},
 		{Criterion: "edge", Item: "A --> C : p (L7)"},
 		{Criterion: "edge", Item: "C --> A : tau (L8)"},
-		{Criterion: "birth-end", Item: "[*] --> A (L5)"},
+		{Criterion: "start-end", Item: "[*] --> A (L5)"},
 		{Criterion: "refusal", Item: "B refuses p"},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
@@ -50,12 +50,12 @@ func TestJudge(t *testing.T) {
 	}{
 		"an edge only some runs take is covered by some only": {
 			Trace:    []string{"p"},
-			WantAll:  []cover.Key{{Criterion: "birth-end", Item: "[*] --> A (L5)"}},
+			WantAll:  []cover.Key{{Criterion: "start-end", Item: "[*] --> A (L5)"}},
 			WantSome: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}, {Criterion: "edge", Item: "A --> C : p (L7)"}},
 		},
 		"an edge every run takes is covered by all": {
 			Trace:    []string{"p", "p"},
-			WantAll:  []cover.Key{{Criterion: "edge", Item: "A --> C : p (L7)"}, {Criterion: "edge", Item: "C --> A : tau (L8)"}, {Criterion: "birth-end", Item: "[*] --> A (L5)"}},
+			WantAll:  []cover.Key{{Criterion: "edge", Item: "A --> C : p (L7)"}, {Criterion: "edge", Item: "C --> A : tau (L8)"}, {Criterion: "start-end", Item: "[*] --> A (L5)"}},
 			WantSome: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}},
 		},
 		"a trace with no run covers nothing": {
@@ -95,8 +95,8 @@ func TestUniverseListsTheEdgesTheStartTheEndsAndTheRefusalsInThisOrder(t *testin
 	want := []cover.Key{
 		{Criterion: "edge", Item: "A --> B : p (L5)"},
 		{Criterion: "edge", Item: "B --> A : q (L6)"},
-		{Criterion: "birth-end", Item: "[*] --> A (L4)"},
-		{Criterion: "birth-end", Item: "B --> [*]"},
+		{Criterion: "start-end", Item: "[*] --> A (L4)"},
+		{Criterion: "start-end", Item: "B --> [*]"},
 		{Criterion: "refusal", Item: "A refuses q"},
 		{Criterion: "refusal", Item: "B refuses p"},
 	}
@@ -105,7 +105,7 @@ func TestUniverseListsTheEdgesTheStartTheEndsAndTheRefusalsInThisOrder(t *testin
 	}
 }
 
-func TestJudgeBirthEnd(t *testing.T) {
+func TestJudgeStartEnd(t *testing.T) {
 	testCases := map[string]struct {
 		Trace   []string
 		WantAll []cover.Key
@@ -114,8 +114,8 @@ func TestJudgeBirthEnd(t *testing.T) {
 			Trace: []string{"p"},
 			WantAll: []cover.Key{
 				{Criterion: "edge", Item: "A --> B : p (L5)"},
-				{Criterion: "birth-end", Item: "[*] --> A (L4)"},
-				{Criterion: "birth-end", Item: "B --> [*]"},
+				{Criterion: "start-end", Item: "[*] --> A (L4)"},
+				{Criterion: "start-end", Item: "B --> [*]"},
 			},
 		},
 		"a run ending elsewhere covers the start only": {
@@ -123,7 +123,7 @@ func TestJudgeBirthEnd(t *testing.T) {
 			WantAll: []cover.Key{
 				{Criterion: "edge", Item: "A --> B : p (L5)"},
 				{Criterion: "edge", Item: "B --> A : q (L6)"},
-				{Criterion: "birth-end", Item: "[*] --> A (L4)"},
+				{Criterion: "start-end", Item: "[*] --> A (L4)"},
 			},
 		},
 	}

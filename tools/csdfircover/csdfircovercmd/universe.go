@@ -35,7 +35,7 @@ it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
 
   edge       every edge, named "src --> dst : label (L<n>)", n the line
              it was read at
-  birth-end  the start edge, "[*] --> init (L<n>)", and the end edges of
+  start-end  the start edge, "[*] --> init (L<n>)", and the end edges of
              each state with any, "src --> [*]"
   refusal    each visible event a stable state (one with no tau edge) has
              no edge for, "state refuses label"; csdfircover traces judges

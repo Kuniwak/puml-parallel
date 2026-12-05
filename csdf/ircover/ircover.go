@@ -18,9 +18,9 @@ const CriterionEdge = "edge"
 // state of the diagram refuses.
 const CriterionRefusal = "refusal"
 
-// CriterionBirthEnd is the criterion whose items are the start edge and the
+// CriterionStartEnd is the criterion whose items are the start edge and the
 // end edges of the diagram.
-const CriterionBirthEnd = "birth-end"
+const CriterionStartEnd = "start-end"
 
 // EdgeItem names e as the tools name an edge: "src --> dst : label", and
 // " (L<n>)" when a reader read it at line n, telling apart edges alike.
@@ -32,13 +32,13 @@ func EdgeItem(e core.Edge) string {
 // its line as EdgeItem names an edge.
 func startKey(d *core.Diagram) cover.Key {
 	item := "[*] --> " + d.Init + line(d.InitLine)
-	return cover.Key{Criterion: CriterionBirthEnd, Item: item}
+	return cover.Key{Criterion: CriterionStartEnd, Item: item}
 }
 
 // endKey is the item of the end edges from src, named "src --> [*]": an
 // end edge records no line, so the end edges of a state are one item.
 func endKey(src string) cover.Key {
-	return cover.Key{Criterion: CriterionBirthEnd, Item: src + " --> [*]"}
+	return cover.Key{Criterion: CriterionStartEnd, Item: src + " --> [*]"}
 }
 
 // line is " (L<n>)", where a reader read an edge, or nothing for one no
