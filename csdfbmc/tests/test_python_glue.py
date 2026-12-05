@@ -577,6 +577,24 @@ class BoundariesTest(unittest.TestCase):
         # Assert
         self.assertEqual({"tree": None}, answer)
 
+    def test_or_and_and_not_are_the_tree_whose_leaves_are_the_other_expressions(self):
+        unclear = {"leaf": {"points": None}}
+        tests = {
+            "a call alone": (atom(["f(", ")"], [0], [False]), unclear),
+            "or": (atom(["f(", ") or g(", ")"], [0, 0], [False]), {"or": [unclear, unclear]}),
+            "and of three": (atom(["f(", ") and g(", ") and h(", ")"], [0, 0, 0], [False]), {"and": [unclear, unclear, unclear]}),
+            "not": (atom(["not f(", ")"], [0], [False]), {"not": unclear}),
+            "nested": (atom(["not (f(", ") or g(", ")) and h(", ")"], [0, 0, 0], [False]),
+                       {"and": [{"not": {"or": [unclear, unclear]}}, unclear]}),
+        }
+        for name, (a, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.boundaries(a)
+
+                # Assert
+                self.assertEqual({"tree": want}, answer)
+
 
 if __name__ == "__main__":
     unittest.main()

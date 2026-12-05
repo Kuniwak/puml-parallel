@@ -14,7 +14,7 @@ import (
 // Sources is the Python package itself, embedded so that the csdfbmc binary
 // of a release carries the checker and needs nothing from a checkout.
 //
-//go:embed __init__.py __main__.py checkpoint.py checks.py checks_requests.py cli.py cone.py construct_table.py counter.py csdfbuiltin.py determine.py environment.py explore.py formal.py formula.py inprocess.py lifting.py meaning.py model.py next.py nl_glue.py parallel.py por.py product.py progress.py protocol.py prover_glue.py prover_markers.py python_glue.py python_markers.py randomwalk.py serve.py shapes.py stopping.py symmetry.py values.py constructs/constructs.json constructs/languages.json
+//go:embed __init__.py __main__.py checkpoint.py checks.py checks_requests.py cli.py cone.py construct_table.py counter.py csdfbuiltin.py determine.py environment.py explore.py formal.py formula.py inprocess.py lifting.py meaning.py model.py next.py nl_glue.py parallel.py por.py product.py progress.py protocol.py prover_glue.py prover_markers.py python_boundaries.py python_glue.py python_markers.py randomwalk.py serve.py shapes.py stopping.py symmetry.py values.py constructs/constructs.json constructs/languages.json
 var Sources embed.FS
 
 // Materialize writes the Python package under root, in a directory named by

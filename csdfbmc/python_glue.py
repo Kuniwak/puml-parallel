@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from csdfbmc.formal import FORMAL_GLOBALS, definitions, free_names, tells_apart
-from csdfbmc import csdfbuiltin, python_markers as markers
+from csdfbmc import csdfbuiltin, python_boundaries as boundaries, python_markers as markers
 from csdfbmc.protocol import Rendering, atom_handler, atom_text, serve
 from csdfbmc.checks import PurityError, check_pure
 from csdfbmc.values import at, freeze, type_values
@@ -149,7 +149,10 @@ class Glue:
         """The TREE of the atom's conditions, a guard's, and values of its
         arguments on and just off their boundaries (docs/GLUE_COMMANDS.md,
         Boundaries); None for a post, which is no decision."""
-        return None
+        if role == "post":
+            return None
+        source, names = _atom_source(atom)
+        return boundaries.tree(ast.parse(source, mode="eval").body)
 
     def lift(self, atom: dict, role: str) -> dict | None:
         """The FORM the atom's markers spell, None when it holds none
