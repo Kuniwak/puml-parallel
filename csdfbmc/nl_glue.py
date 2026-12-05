@@ -78,7 +78,7 @@ from dataclasses import dataclass
 from typing import Callable, Iterator
 
 from csdfbmc import construct_table as table
-from csdfbmc.protocol import field, request_handler, serve
+from csdfbmc.protocol import atom_of, field, request_handler, serve
 
 # The version of the phrases render writes, and those lift reads.
 MARKERS = "2"
@@ -156,10 +156,7 @@ class Glue:
 
     def render(self, form: dict, role: str, primed: list[bool]) -> dict:
         """The atom spelling form, its arguments primed as primed says."""
-        text, holes = _split(self.spelling.text(form))
-        if any(not 0 <= h < len(primed) for h in holes):
-            raise ValueError(f"the form reads an argument beyond the {len(primed)} primed says")
-        return {"text": text, "holes": holes, "primed": primed}
+        return atom_of(*_split(self.spelling.text(form)), primed)
 
     def lift(self, atom: dict, role: str, markers: str = MARKERS) -> dict | None:
         """The FORM the atom's text is exactly the rendering of in the marker

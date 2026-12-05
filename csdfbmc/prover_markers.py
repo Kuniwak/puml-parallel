@@ -52,6 +52,7 @@ from dataclasses import dataclass
 
 from csdfbmc.construct_table import (ARG_FORM, ARG_HOLE, ARG_HOLES, ARG_PAIRS, ARG_STRING, ARG_TERM, CONSTRUCTS,
                                      Construct)
+from csdfbmc.protocol import atom_of
 from csdfbmc.values import FrozenMap
 
 # The version of the spellings render writes, and those lift reads.
@@ -112,11 +113,7 @@ class Markers:
 
     def render(self, form: dict, primed: list[bool]) -> dict:
         """The atom spelling form, its arguments primed as primed says."""
-        seq = self._top(form)
-        text, holes = _unflatten(seq)
-        if any(not 0 <= h < len(primed) for h in holes):
-            raise ValueError(f"the form reads an argument beyond the {len(primed)} primed says")
-        return {"text": text, "holes": holes, "primed": list(primed)}
+        return atom_of(*_unflatten(self._top(form)), primed)
 
     def _top(self, form: dict) -> list:
         name = _only_key(form)
