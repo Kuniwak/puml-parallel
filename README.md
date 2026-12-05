@@ -542,13 +542,13 @@ $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)
     examples/promote/OPENCLOSE.puml > OPENCLOSE.html
 ```
 
-`examples/rendersheet` checks every diagram of `examples` and of the
+`internal/rendersheet` checks every diagram of `examples` and of the
 tutorial, as written and decorated, laid out both ways, for a box drawn
 over another and a line drawn through a label or a state, and writes a
 sheet of all the drawings for a person to judge:
 
 ```console
-$ CSDF_RENDER_SHEET=/tmp/sheet.html go test ./examples/rendersheet -run TestWriteTheSheet
+$ CSDF_RENDER_SHEET=/tmp/sheet.html go test ./internal/rendersheet -run TestWriteTheSheet
 ```
 
 ## Linting
