@@ -17,7 +17,7 @@ from csdfbmc.formula import PostError
 from csdfbmc.values import given_types
 from csdfbmc.protocol import EvaluatorError, checked, start_command, start_module
 from csdfbmc import checks_data
-from csdfbmc.checks import CheckError, PurityError, Checks, load_checks
+from csdfbmc.checks import CheckError, PurityError, Checks
 from csdfbmc import environment as environments
 from csdfbmc.environment import Environment
 
@@ -75,22 +75,11 @@ def opened(a: argparse.Namespace) -> Iterator[tuple[Diagram, Checks, object, Env
         # A glue loaded in-process gives type_values the data's types when
         # asked the checks; the run leaves type_values as it found it.
         with given_types(None):
-            checks = loaded_checks(a.checks, client)
+            checks = checks_data.load_checks_file(a.checks, client)
         with given_types(checks.types):
             yield diagram, checks, checked(client), environment(a, checks)
     finally:
         client.close()
-
-
-def loaded_checks(path: str, client) -> Checks:
-    """The checks at path: the checks data when it looks like JSON
-    (checks_data.looks_like_json), its code asked of the glue client, else
-    the checks module."""
-    with open(path, "rb") as f:
-        raw = f.read()
-    if checks_data.looks_like_json(raw):
-        return checks_data.checks_through(checks_data.load(path), client)
-    return load_checks(path)
 
 
 def reductions(diagram: Diagram, checks: Checks, client, environment: Environment, *, cone: bool,

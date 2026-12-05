@@ -27,7 +27,7 @@ import dataclasses
 import json
 from typing import Callable
 
-from csdfbmc.checks import ANY, NO_CODE, Checks, Reads, local
+from csdfbmc.checks import ANY, NO_CODE, Checks, Reads, local, module_checks
 from csdfbmc.protocol import from_wire
 from csdfbmc.values import freeze, on_demand_record, partial_map, record, sample
 
@@ -81,14 +81,45 @@ def _json(text: str):
     return json.loads(text, parse_constant=_constant, object_pairs_hook=_object)
 
 
-def load(path: str) -> dict:
-    """The checks data the JSON file at path holds, unchecked."""
-    with open(path, "rb") as f:
-        raw = f.read()
+@dataclasses.dataclass(frozen=True)
+class ChecksData:
+    """The checks data read: the JSON object, as the checks request carries
+    it, and the FUNCTIONs it names, in the order it names them, each once."""
+    doc: dict
+    functions: tuple[str, ...]
+
+
+def read(doc) -> ChecksData:
+    """The checks data doc is, read through, refused when malformed."""
+    named: list[str] = []
+    _tables(doc, lambda f, where: named.append(f))
+    return ChecksData(doc, tuple(dict.fromkeys(named)))
+
+
+def parse(raw: bytes, path: str) -> ChecksData:
+    """The checks data the bytes raw of the file at path are."""
     try:
-        return _json(raw.removeprefix(_UTF8_BOM).decode("utf-8"))
+        doc = _json(raw.removeprefix(_UTF8_BOM).decode("utf-8"))
     except (UnicodeDecodeError, ValueError) as e:
         raise ValueError(f"{path}: the checks data is JSON: {e}") from e
+    return read(doc)
+
+
+def load(path: str) -> ChecksData:
+    """The checks data of the JSON file at path."""
+    with open(path, "rb") as f:
+        return parse(f.read(), path)
+
+
+def load_checks_file(path: str, client) -> Checks:
+    """The checks of the file at path, read once: the checks data when it
+    looks like JSON (looks_like_json), its code asked of the glue client
+    (checks_through), else the checks module (csdfbmc.checks.module_checks)."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    if looks_like_json(raw):
+        return checks_through(parse(raw, path), client)
+    return module_checks(path, raw.decode("utf-8"))
 
 
 def _no_functions(function: str, where: Where) -> Callable:
@@ -261,21 +292,13 @@ def _tables(data, code: Code) -> _Tables:
                    invariants=_invariants(data, code), environment=_environment(data, code))
 
 
-def checks_of(data, functions: Code, sources: list[tuple[str, str]]) -> Checks:
+def checks_of(data: ChecksData, functions: Code, sources: list[tuple[str, str]]) -> Checks:
     """The checks the checks data gives, each FUNCTION it names the Python
     function functions gives, called here (csdfbmc.checks.local): a glue's
     DEFS, or NO_FUNCTIONS for data naming none; sources are those of the
     functions, which --symmetry reads."""
-    t = _tables(data, functions)
+    t = _tables(data.doc, functions)
     return local(t.types, invariants=t.invariants, ghosts=t.ghosts, sources=sources, environment=t.environment, symmetric=t.symmetric)
-
-
-def functions(data: dict) -> list[str]:
-    """The FUNCTIONs the checks data names, in the order it names them,
-    each once: none when it has no code."""
-    named: list[str] = []
-    _tables(data, lambda f, where: named.append(f))
-    return list(dict.fromkeys(named))
 
 
 def _reads(answer: dict, key: str, what: str) -> Reads:
@@ -307,15 +330,15 @@ def checks_through(data, client) -> Checks:
     and function of the environment asked of the glue. A glue answering
     checks is sent the data even when it names no function, which then has
     no code to tell IDs apart."""
-    if not functions(data):
+    if not data.functions:
         # The atoms may read the types by type_values, so a glue answering
         # checks is sent the data all the same.
         if "checks" in client.supports:
-            client.checks(data)
-        t = _tables(data, NO_FUNCTIONS)
+            client.checks(data.doc)
+        t = _tables(data.doc, NO_FUNCTIONS)
         return Checks(types=t.types, symmetric=t.symmetric, ghosts=t.ghosts, invariants=t.invariants, environment=t.environment,
                       code=NO_CODE)
-    answer = client.checks(data)
+    answer = client.checks(data.doc)
     # Client.checks has refused an answer of another shape.
     ghosts = {g["name"]: g["updates"] for g in answer["ghosts"]}
     invariants = {i["name"]: i for i in answer["invariants"]}
@@ -337,6 +360,6 @@ def checks_through(data, client) -> Checks:
         ask = client.decide if kind == "decide" else client.apply
         return lambda *args: freeze(ask(name, [list(args)])[0])
 
-    t = _tables(data, code)
+    t = _tables(data.doc, code)
     return Checks(types=t.types, symmetric=t.symmetric, ghosts=t.ghosts, invariants=t.invariants, environment=t.environment,
                   code=GlueCode(client))

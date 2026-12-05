@@ -124,7 +124,7 @@ def checks_code_handle(namespace: Mapping[str, object], sources: list[tuple[str,
         return f
 
     def checks(r: dict) -> dict:
-        loaded = checks_data.checks_of(field(r, "data"), code, sources)
+        loaded = checks_data.checks_of(checks_data.read(field(r, "data")), code, sources)
         give_types(loaded.types)
         handle = checks_handle(loaded)
         handle({"op": "hello", "protocol": PROTOCOL})

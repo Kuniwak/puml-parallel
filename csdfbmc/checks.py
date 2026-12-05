@@ -27,9 +27,8 @@ whose values --symmetry may rename (csdfbmc.symmetry).
 from __future__ import annotations
 
 import ast
-import importlib.machinery
-import importlib.util
 import inspect
+import types
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Callable, Iterable, Protocol
 
@@ -329,22 +328,26 @@ def local(types: dict[str, Iterable], *, invariants: dict[str, Callable], ghosts
                   if invariants or any(updates for _, updates in ghosts.values()) else NO_CODE)
 
 
-def _executed(path: str):
-    """The module of the Python file at path, executed."""
-    # Loaded as Python whatever its name: the content tells a checks module
-    # from the checks data (csdfbmc.checks_data.looks_like_json).
-    spec = importlib.util.spec_from_file_location("csdf_checks", path,
-                                                  loader=importlib.machinery.SourceFileLoader("csdf_checks", path))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+def _executed(path: str, source: str):
+    """The module of source, the Python file at path, executed: read once,
+    whatever its name, the content telling a checks module from the checks
+    data (csdfbmc.checks_data.looks_like_json)."""
+    module = types.ModuleType("csdf_checks")
+    module.__file__ = path
+    exec(compile(source, path, "exec"), module.__dict__)
     return module
 
 
 def load_checks(path: str) -> Checks:
+    """The checks of the checks module at path."""
     with open(path, encoding="utf-8") as f:
-        source = f.read()
+        return module_checks(path, f.read())
+
+
+def module_checks(path: str, source: str) -> Checks:
+    """The checks of the checks module source, read from path."""
     check_pure(source, path)
-    module = _executed(path)
+    module = _executed(path, source)
     if hasattr(module, "DOMAINS"):
         raise PurityError(f"{path}: DOMAINS is no longer read; declare the values as TYPES (a type -> its values), "
                           "and the type of each variable and field in the diagram")

@@ -39,7 +39,7 @@ class RefusalTest(unittest.TestCase):
         for name, (given, message) in self.CASES.items():
             with self.subTest(name):
                 # Setup
-                read = lambda: checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
+                read = lambda: checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
 
                 # Execute, Assert
                 with self.assertRaisesRegex(ValueError, message):
@@ -66,7 +66,7 @@ class DomainTest(unittest.TestCase):
                 given = data(types={"T": domain})
 
                 # Execute
-                checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
+                checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
 
                 # Assert
                 values = checks.carrier("T")
@@ -78,7 +78,7 @@ class DomainTest(unittest.TestCase):
         given = data(types={"ID": {"sample": {"values": ["a1", "a2"], "beyond": {"values": ["a3"]}}}})
 
         # Execute
-        checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
+        checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
 
         # Assert
         self.assertIsInstance(checks.types["ID"], Sample)
@@ -89,7 +89,7 @@ class DomainTest(unittest.TestCase):
         given = data(types={"R": {"on_demand_record": [{"name": "x", "domain": {"values": [1, 2]}}]}})
 
         # Execute
-        checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
+        checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
 
         # Assert
         self.assertIsInstance(checks.types["R"], OnDemandRecord)
@@ -99,7 +99,7 @@ class DomainTest(unittest.TestCase):
         given = data(types={"R": record_of(id={"type": "ID"}), "ID": {"sample": {"values": ["a"], "beyond": {"values": ["b"]}}}})
 
         # Execute
-        checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
+        checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
 
         # Assert
         self.assertIs(checks.types["ID"], checks.types["R"].parts["id"])
@@ -111,7 +111,7 @@ class TablesTest(unittest.TestCase):
         given = data(types={"ID": {"values": ["a"]}}, symmetric=["ID"])
 
         # Execute
-        checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
+        checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
 
         # Assert
         self.assertEqual(("ID",), checks.symmetric)
@@ -121,7 +121,7 @@ class TablesTest(unittest.TestCase):
         given = data(environment={"$_0 is open": True, "$_0 is shut": False, "$_0 is fine": None})
 
         # Execute
-        checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
+        checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
 
         # Assert
         self.assertEqual({"$_0 is open": True, "$_0 is shut": False, "$_0 is fine": None}, checks.environment)
@@ -131,7 +131,7 @@ class TablesTest(unittest.TestCase):
         given = data(ghosts=[{"name": "total", "initial": {"tuple": [0]}, "updates": {}}])
 
         # Execute
-        checks = checks_data.checks_of(given, checks_data.NO_FUNCTIONS, [])
+        checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
 
         # Assert
         self.assertEqual({"total": ((0,), {})}, checks.ghosts)
@@ -147,7 +147,7 @@ class CodeTest(unittest.TestCase):
         for name, (given, want) in tests.items():
             with self.subTest(name):
                 # Execute
-                got = checks_data.functions(given)
+                got = list(checks_data.read(given).functions)
 
                 # Assert
                 self.assertEqual(want, got)
@@ -198,7 +198,7 @@ class LoadTest(unittest.TestCase):
                 loaded = checks_data.load(self.path)
 
                 # Assert
-                self.assertEqual(data(types={"N": {"values": [1]}}), loaded)
+                self.assertEqual(data(types={"N": {"values": [1]}}), loaded.doc)
 
     def test_a_file_that_is_not_json_as_go_reads_it_is_refused(self):
         tests = {
@@ -238,8 +238,8 @@ class ThroughTest(unittest.TestCase):
             self.ops.append(request.get("op"))
             return handle(request)
         self.client = Client(counting, NO_CLOSE)
-        self.checks = checks_data.checks_through(data(ghosts=[{"name": "total", "initial": 0, "updates": {"e": "step"}}],
-                                                      invariants=[{"name": "small", "holds": "small"}]), self.client)
+        self.checks = checks_data.checks_through(checks_data.read(data(ghosts=[{"name": "total", "initial": 0, "updates": {"e": "step"}}],
+                                                      invariants=[{"name": "small", "holds": "small"}])), self.client)
 
     def test_the_ghosts_after_many_steps_are_asked_in_one_request(self):
         # Setup
