@@ -7,8 +7,8 @@
   },
   "2": {
     "ja": {"marker": ["{|", "|}"], "atom": ["[|", "|]"], "group": ["(|", "|)"], "name": ["<|", "|>"], "list": ["［", "］"],
-           "conjunction": " かつ ", "separator": "、", "alternative": "か"},
+           "conjunction": " かつ ", "separator": "、", "alternative": "か", "binding": "{0} は {1}"},
     "en": {"marker": ["{|", "|}"], "atom": ["[|", "|]"], "group": ["(|", "|)"], "name": ["<|", "|>"], "list": ["[", "]"],
-           "conjunction": " and ", "separator": ", ", "alternative": " or "}
+           "conjunction": " and ", "separator": ", ", "alternative": " or ", "binding": "{0} is {1}"}
   }
 }

@@ -12,8 +12,10 @@ from dataclasses import dataclass
 
 # The shapes of a construct's arguments: a TERM; a STRING, a name written
 # as a string; a hole, an argument; holes, a tuple of them; pairs, a tuple
-# of pairs of them; a FORM.
+# of pairs of them; a FORM; bindings, the last shape of a construct, a list
+# of a hole and a TERM for each binding.
 ARG_TERM, ARG_STRING, ARG_HOLE, ARG_HOLES, ARG_PAIRS, ARG_FORM = "term", "string", "hole", "holes", "pairs", "form"
+ARG_BINDINGS = "bindings"
 
 DIRECTORY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "constructs")
 TABLE = os.path.join(DIRECTORY, "constructs.json")
@@ -59,6 +61,11 @@ def read_languages(path: str) -> dict[str, dict[str, dict]]:
 
 CONSTRUCTS = read_constructs(TABLE)
 PUNCTUATION = read_languages(LANGUAGES)
+
+
+def bindings_at(c: Construct) -> int | None:
+    """The index of the bindings of c, its last shape; None for none."""
+    return len(c.shapes) - 1 if c.shapes and c.shapes[-1] == ARG_BINDINGS else None
 
 
 def shapes(c: Construct, n: int) -> tuple[str, ...] | None:

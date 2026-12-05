@@ -10,6 +10,7 @@ its arguments in the order of the construct, separated by spaces:
 | name (STATE, TYPE, FUNCTION) | ''Busy'' | "Busy" |
 | hole | $x | $x |
 | holes, pairs | [$a, $b], [($a, $b)] | [$a, $b], [($a, $b)] |
+| bindings | [($x, TERM), ($x', TERM)] | [($x, TERM), ($x', TERM)] |
 | FORM | (MARKER), (ATOM), (A \\<and> B) | (MARKER), (ATOM), (A ∧ B) |
 | the rest | a list, [''Busy'', ''Done''] | a list, ["Busy", "Done"] |
 
@@ -50,8 +51,8 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from csdfbmc.construct_table import (ARG_FORM, ARG_HOLE, ARG_HOLES, ARG_PAIRS, ARG_STRING, ARG_TERM, CONSTRUCTS,
-                                     Construct)
+from csdfbmc.construct_table import (ARG_BINDINGS, ARG_FORM, ARG_HOLE, ARG_HOLES, ARG_PAIRS, ARG_STRING, ARG_TERM,
+                                     CONSTRUCTS, Construct)
 from csdfbmc.protocol import atom_of
 from csdfbmc.values import FrozenMap
 
@@ -171,6 +172,9 @@ class Markers:
             return self._seq_list([[_index(h)] for h in _list(a)])
         if shape == ARG_PAIRS:
             return self._seq_list([["(", _index(p[0]), ",", " ", _index(p[1]), ")"] for p in _list(a)])
+        if shape == ARG_BINDINGS:
+            return self._seq_list([["(", _index(b["hole"]), ",", " "] + self._arg(ARG_TERM, b["term"]) + [")"]
+                                   for b in _list(a)])
         if shape == ARG_FORM:
             return ["("] + self._top(a) + [")"]
         raise ValueError(f"no shape {shape!r}")
@@ -481,9 +485,10 @@ class _Lifter:
             words.append(f"[{c.rest.upper()}, ...]")
         return " ".join([c.spellings[self.m.prover]] + words)
 
-    def items(self, a: int, b: int) -> list[tuple[int, int]]:
-        """The items of the list from a to b, split at its top-level commas."""
-        if not (self.t[a].value == "[" and self.t[a].kind == "punct" and self.closing(a) == b - 1):
+    def items(self, a: int, b: int, opening: str = "[", closing: str = "]") -> list[tuple[int, int]]:
+        """The items of the list from a to b, split at its top-level commas;
+        a tuple's, given its brackets."""
+        if not (self.t[a].value == opening and self.t[a].kind == "punct" and self.closing(a) == b - 1):
             raise MarkerError("")
         out, depth, start = [], 0, a + 1
         for k in range(a + 1, b - 1):
@@ -537,6 +542,20 @@ class _Lifter:
                     raise MarkerError("")
                 pairs.append([self.hole(p, q) for p, q in inner])
             return pairs
+        if shape == ARG_BINDINGS:
+            bindings = []
+            for x, y in self.items(a, b):
+                if not self.enclosed(x, y):
+                    raise MarkerError("")
+                inner = self.items(x, y, "(", ")")
+                if len(inner) != 2:
+                    raise MarkerError("")
+                h = self.hole(*inner[0])
+                bindings.append({"hole": h, "primed": h < len(self.primed) and self.primed[h],
+                                 "term": self.arg(ARG_TERM, *inner[1])})
+            if not bindings:
+                raise MarkerError("")
+            return bindings
         if shape == ARG_FORM:
             if not self.enclosed(a, b) or b - a == 2:
                 raise MarkerError("")

@@ -18,6 +18,7 @@ its arguments in the order of the construct.
 | hide | csdfbuiltin.hide(FORM, $field) |
 | index (a TERM) | csdfbuiltin.index(T map, T key) |
 | field (a TERM) | csdfbuiltin.field(T, "NAME") |
+| let | csdfbuiltin.let(FORM, $hole, T, ...) |
 
 A conjunction of markers and other atoms is joined by and; lift reads a
 top-level and as a conjunction whether or not it holds a marker. A TERM T is a
@@ -37,7 +38,7 @@ import re
 from collections.abc import Mapping
 
 from csdfbmc.construct_table import (ARG_FORM, ARG_HOLE, ARG_HOLES, ARG_PAIRS, ARG_STRING, ARG_TERM, CONSTRUCTS,
-                                     Construct, shapes as _shapes)
+                                     Construct, bindings_at, shapes as _table_shapes)
 from csdfbmc.values import FrozenMap
 
 # The version of the spellings render writes, and those lift reads.
@@ -91,6 +92,17 @@ def signature(c: Construct) -> str:
     if c.rest is not None:
         words.append(f"{c.rest.upper()}..." + (f" (at least {c.least})" if c.least else ""))
     return f"{PACKAGE}.{spelling(c)}({', '.join(words)})"
+
+
+def _shapes(c: Construct, n: int) -> tuple[str, ...] | None:
+    """The shapes of n arguments of a call of c, its bindings a hole and a
+    TERM for each; None when c takes no n arguments."""
+    fixed = bindings_at(c)
+    if fixed is None:
+        return _table_shapes(c, n)
+    if n - fixed < 2 or (n - fixed) % 2:
+        return None
+    return c.shapes[:fixed] + (ARG_HOLE, ARG_TERM) * ((n - fixed) // 2)
 
 
 def lift(source: str, primed: list[bool]) -> dict | None:
@@ -185,6 +197,11 @@ class _Lifter:
         read = {ARG_TERM: self.term, ARG_STRING: _string, ARG_HOLE: _a_hole, ARG_HOLES: _holes, ARG_PAIRS: _pairs,
                 ARG_FORM: self.form}
         args = [read[s](a) for s, a in zip(shapes, call.args)]
+        fixed = bindings_at(c)
+        if fixed is not None:
+            pairs = zip(args[fixed::2], args[fixed + 1::2])
+            args = args[:fixed] + [[{"hole": h, "primed": h < len(self.primed) and self.primed[h], "term": t}
+                                    for h, t in pairs]]
         return {c.name: args if c.fields is None else dict(zip(c.fields, args))}
 
 
@@ -265,6 +282,9 @@ def _call(c: Construct, arguments, form: dict) -> str:
     """The marker of c over arguments, those of form."""
     name = c.name
     args = _list(arguments) if c.fields is None else [arguments[f] for f in c.fields]
+    fixed = bindings_at(c)
+    if fixed is not None and len(args) == fixed + 1:
+        args = args[:fixed] + [x for b in _list(args[fixed]) for x in (b["hole"], b["term"])]
     shapes = _shapes(c, len(args))
     if shapes is None:
         raise ValueError(f"the construct {name} takes no {len(args)} arguments: {form!r}")

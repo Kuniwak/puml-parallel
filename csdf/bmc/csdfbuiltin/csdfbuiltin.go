@@ -130,3 +130,7 @@ func Join(a, b bool) bool { return byTheTools("Join") }
 
 // Hide is evaluated by the tools: it panics.
 func Hide(body bool, field *value.Value) bool { return byTheTools("Hide") }
+
+// Let is evaluated by the tools: it panics. Its bindings are a hole and a
+// term for each.
+func Let(body bool, bindings ...*value.Value) bool { return byTheTools("Let") }

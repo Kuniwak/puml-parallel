@@ -33,6 +33,8 @@ arguments by its separator (、, ", "). An argument is written by its shape:
 - a name (STATE, TYPE, FUNCTION) in <| |>, holding no bracket;
 - a hole as itself; holes and pairs of holes as lists in the language's
   list brackets (［］, []);
+- bindings as the language's binding phrase ("{0} は {1}", "{0} is {1}")
+  of each hole and its TERM, joined by its separator;
 - a FORM as a marker, an atom in [| |], or a conjunction in (| |).
 
 A clause is its conjuncts, each [| |] or {| |}, joined by the language's
@@ -93,7 +95,8 @@ class Punctuation:
     """A language's punctuation (csdfbmc/constructs/languages.json): the
     pairs enclosing a marker, an atom in a form, a conjunction within a
     form, a name and a list, and the words joining a conjunction's items,
-    a list's items, and alternative names."""
+    a list's items, and alternative names, and the phrase of a binding of a
+    hole {0} to a TERM {1}, empty in a version that spells none."""
     marker: tuple[str, str]
     atom: tuple[str, str]
     group: tuple[str, str]
@@ -102,11 +105,13 @@ class Punctuation:
     conjunction: str
     separator: str
     alternative: str
+    binding: str
 
 
 def _punctuation(row: dict) -> Punctuation:
     return Punctuation(tuple(row["marker"]), tuple(row["atom"]), tuple(row["group"]), tuple(row["name"]),
-                       tuple(row["list"]), row["conjunction"], row["separator"], row["alternative"])
+                       tuple(row["list"]), row["conjunction"], row["separator"], row["alternative"],
+                       row.get("binding", ""))
 
 
 # A hole in the text the glue parses: a character of the private use area
@@ -358,6 +363,13 @@ class Spelling:
             return self._list(map(_hole, _list(arg)))
         if shape == table.ARG_PAIRS:
             return self._list(self._list(map(_hole, _list(p))) for p in _list(arg))
+        if shape == table.ARG_BINDINGS:
+            if not self.p.binding:
+                raise ValueError(f"marker version {self.version} of the {self.language} glue spells no binding")
+            return self.p.separator.join(
+                "".join(t if isinstance(t, str) else (_hole(b["hole"]) if t == 0 else self._arg(c, table.ARG_TERM, b["term"]))
+                        for t in _tokens(self.p.binding))
+                for b in _list(arg))
         return self._item(arg)
 
     def _list(self, items) -> str:
@@ -537,7 +549,38 @@ class _Parser:
             if got is not None:
                 yield got
             return
+        if shape == table.ARG_BINDINGS:
+            if self.p.binding:
+                yield from self._bindings(i)
+            return
         yield from self.item(i)
+
+    def _bindings(self, i: int) -> Iterator[tuple[list, int]]:
+        """The bindings at i, one or more joined by the separator."""
+        for b, j in self._binding(_tokens(self.p.binding), 0, i, {}):
+            yield [b], j
+            if self.s.startswith(self.p.separator, j):
+                for more, k in self._bindings(j + len(self.p.separator)):
+                    yield [b] + more, k
+
+    def _binding(self, tokens: tuple, t: int, i: int, got: dict) -> Iterator[tuple[dict, int]]:
+        if t == len(tokens):
+            h = got[0]
+            yield {"hole": h, "primed": h < len(self.primed) and self.primed[h], "term": got[1]}, i
+            return
+        token = tokens[t]
+        if isinstance(token, str):
+            j = self._literal(token, i)
+            if j is not None:
+                yield from self._binding(tokens, t + 1, j, got)
+            return
+        if token == 0:
+            hole = self._hole(i)
+            if hole is not None:
+                yield from self._binding(tokens, t + 1, hole[1], {**got, 0: hole[0]})
+            return
+        for term, j in self._term(i):
+            yield from self._binding(tokens, t + 1, j, {**got, 1: term})
 
     def _list(self, i: int, read: Callable[[int], "tuple | None"]) -> "tuple[list, int] | None":
         opening, closing = self.p.list

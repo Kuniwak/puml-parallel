@@ -62,6 +62,7 @@ var byTheTools = map[string]func() bool{
 	"Remove":        func() bool { return csdfbuiltin.Remove(m(), i(0)) },
 	"Join":          func() bool { return csdfbuiltin.Join(true, true) },
 	"Hide":          func() bool { return csdfbuiltin.Hide(true, i(0)) },
+	"Let":           func() bool { return csdfbuiltin.Let(true, i(0), i(1)) },
 }
 
 func TestAMarkerTheGlueEvaluatesMeansItsConstruct(t *testing.T) {

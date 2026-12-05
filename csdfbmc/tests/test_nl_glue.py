@@ -15,7 +15,7 @@ LANGUAGES = ("ja", "en")
 
 def _holds_term(form) -> bool:
     if isinstance(form, dict):
-        return "term" in form or any(_holds_term(v) for v in form.values())
+        return list(form) == ["term"] or any(_holds_term(v) for v in form.values())
     if isinstance(form, list):
         return any(_holds_term(v) for v in form)
     return False
@@ -129,6 +129,18 @@ class NaturalLanguageGlueTest(unittest.TestCase):
              {"exists": {"type": "Nat", "bound": 0,
                          "body": {"atom": text_atom("$0 [|in|] {|x \\|] <|", [False])}}},
              [False], "{|there is $0 of type <|Nat|> such that [|$0 [|in|] {|x \\|] <||]|}"),
+            ("ja", "let", {"let": {"body": {"atom": text_atom("$0 が $1 以上ある かつ $2 は満杯", [False, False, True, False, True, False])},
+                      "bindings": [
+                          {"hole": 0, "primed": False, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 5}}}, "name": "在庫"}}},
+                          {"hole": 2, "primed": True, "term": {"field": {"of": {"index": {"map": {"arg": 4}, "key": {"arg": 5}}}, "name": "在庫"}}}]}},
+             [False, False, True, False, True, False],
+             "{|[|$0 が $1 以上ある かつ $2 は満杯|]、ただし $0 は $3 の $5 番目の<|在庫|>、$2 は $4 の $5 番目の<|在庫|>|}"),
+            ("en", "let", {"let": {"body": {"atom": text_atom("$0 が $1 以上ある かつ $2 は満杯", [False, False, True, False, True, False])},
+                      "bindings": [
+                          {"hole": 0, "primed": False, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 5}}}, "name": "在庫"}}},
+                          {"hole": 2, "primed": True, "term": {"field": {"of": {"index": {"map": {"arg": 4}, "key": {"arg": 5}}}, "name": "在庫"}}}]}},
+             [False, False, True, False, True, False],
+             "{|[|$0 が $1 以上ある かつ $2 は満杯|], where $0 is <|在庫|> of entry $5 of $3, $2 is <|在庫|> of entry $5 of $4|}"),
         ]
         for language, name, form, primed, want in cases:
             with self.subTest(language=language, case=name):
