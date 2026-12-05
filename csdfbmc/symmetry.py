@@ -398,7 +398,7 @@ class Symmetry:
                    "valued": sorted(m for m in self.ids - names if self._valued(m, checks)),
                    "records": sorted(m for m in self.ids - names if self._map_kind(m, checks) == formal.RECORD_VALUED),
                    "scalars": sorted(n for n in names if self._scalar(Free(n), (), checks))}
-        why = module_tells_apart(checks, names, self.ids - names, self.groups, holding)
+        why = checks.code.tells_apart(names, self.ids - names, self.groups, holding)
         if why is not None:
             raise ValueError(f"{why}; drop its type from SYMMETRIC or change the checks module")
 
@@ -435,27 +435,6 @@ class Symmetry:
         return min((Strict((sid, rename(values, p), ghosts)) for p in self.perms), key=lambda s: _order_key(s[1]))
 
 
-def module_tells_apart(checks: Checks, params: set[str], maps: set[str], groups: list[frozenset],
-                       holding: dict) -> str | None:
-    """Where and how the source of the checks module tells two IDs of a
-    group apart, the names params holding them and the maps keyed by them,
-    holding saying more of what may hold one (the protocol's
-    module_symmetric request) (csdfbmc.formal.tells_apart), or None. A module given no source is
-    refused: nothing could be read of it."""
-    if not checks.sources:
-        raise ValueError("--symmetry reads the checks module to check SYMMETRIC, and none was given as source")
-    trees = [(path, ast.parse(source, filename=path)) for path, source in checks.sources]
-    defs = formal.definitions(tree for _, tree in trees)
-    for path, tree in trees:
-        found = formal.tells_apart(tree, params, maps, groups, defs, fields=holding.get("fields"),
-                                   valued=_set(holding.get("valued")), scalars=_set(holding.get("scalars")),
-                                   scalar_fields=holding.get("scalar_fields"), records=_set(holding.get("records")))
-        if found is not None:
-            line, how = found
-            return f"{path}:{line}: {how}, so the IDs are not interchangeable"
-    return None
-
-
 def _body(given, checks: Checks):
     """The source of the function given, a function of the checks module
     or a lambda in it, and the functions of the module, or None when it
@@ -484,10 +463,6 @@ def _body(given, checks: Checks):
 def _value_type(t: str) -> str:
     """The type of the values of a map declared t, K ⇸ V, or t."""
     return t.split("⇸", 1)[1].strip() if "⇸" in t else t
-
-
-def _set(names):
-    return None if names is None else set(names)
 
 
 def rename(v, perm: dict):

@@ -38,8 +38,8 @@ class LeftOutTest(unittest.TestCase):
         tests = {
             "read by a guard": (with_edge(MEMO, 2, edge("a", "b", "stop", guard=[atom("$n == 0"), atom("$memo >= 0")])), Checks(types=MEMO_TYPES)),
             "read by an end edge": (dict(MEMO, ends=[fixture.end("a", [atom("$memo == 3")])]), Checks(types=MEMO_TYPES)),
-            "read by an invariant": (MEMO, Checks(types=MEMO_TYPES, invariants={"small": lambda memo: memo < 3})),
-            "read by a ghost update": (MEMO, Checks(types=MEMO_TYPES, ghosts={"g": (0, {"dec": lambda memo: memo})})),
+            "read by an invariant": (MEMO, fixture.local_checks(types=MEMO_TYPES, invariants={"small": lambda memo: memo < 3})),
+            "read by a ghost update": (MEMO, fixture.local_checks(types=MEMO_TYPES, ghosts={"g": (0, {"dec": lambda memo: memo})})),
             "sent by an event": (with_edge(MEMO, 0, edge("a", "a", "dec!memo", guard=[atom("$n > 0")], post=[atom("$n' == $n - 1"), eq("memo'", "memo")])), Checks(types=MEMO_TYPES)),
             "read by a post atom": (with_edge(MEMO, 0, edge("a", "a", "dec", guard=[atom("$n > 0")], post=[atom("$n' == $n - 1 + $memo * 0"), eq("memo'", "memo")])), Checks(types=MEMO_TYPES)),
             "copied into a kept variable": (with_edge(MEMO, 1, edge("a", "a", "note?x", post=[eq("memo'", "x"), eq("n'", "memo")])), Checks(types=MEMO_TYPES)),
@@ -65,8 +65,8 @@ class LeftOutTest(unittest.TestCase):
 
     def test_what_a_property_reads_must_be_known(self):
         tests = {
-            "an invariant": Checks(types=MEMO_TYPES, invariants={"any": lambda **names: True}),
-            "a ghost update": Checks(types=MEMO_TYPES, ghosts={"g": (0, {"dec": lambda **names: 0})}),
+            "an invariant": fixture.local_checks(types=MEMO_TYPES, invariants={"any": lambda **names: True}),
+            "a ghost update": fixture.local_checks(types=MEMO_TYPES, ghosts={"g": (0, {"dec": lambda **names: 0})}),
         }
         for name, checks in tests.items():
             with self.subTest(name):
@@ -94,7 +94,7 @@ class SameFindingsTest(unittest.TestCase):
         bumping = dict(MEMO, edges=MEMO["edges"] + [edge("a", "a", "bump", guard=[atom("$n == 0")], post=[atom("$n' == $n + 1"), eq("memo'", "memo")])])
         tests = {
             "a deadlock": (MEMO, Checks(types=MEMO_TYPES), {}),
-            "a broken invariant": (MEMO, Checks(types=MEMO_TYPES, invariants={"positive": lambda n: n > 0}), {}),
+            "a broken invariant": (MEMO, fixture.local_checks(types=MEMO_TYPES, invariants={"positive": lambda n: n > 0}), {}),
             "a cycle that avoids an event": (bumping, Checks(types=MEMO_TYPES), {"avoid": "stop"}),
             "a tau cycle": (with_edge(MEMO, 1, edge("a", "a", "tau", post=[atom("$memo' == 1"), eq("n'", "n")])), Checks(types={}), {}),
             "a counter": (COUNTER, Checks(types={}), {}),

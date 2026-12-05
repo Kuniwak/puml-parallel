@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
-from csdfbmc.checks import ANY, CheckError, Checks, broken_invariants, ghosts_after
+from csdfbmc.checks import ANY, CheckError, Checks, broken_invariants_each, ghosts_after_each
 from csdfbmc.environment import Environment
 from csdfbmc.formula import Evaluator, GuardTally, Missing, PostError, Tally, solve
 from csdfbmc.meaning import Answers, AtomMeaning, apply_given
@@ -600,12 +600,20 @@ class Explorer:
         env.update((k, visible(v)) for k, v in self._before(state, params).items())
         return env
 
-    def _ghosts_after(self, state: State, name: str, params: dict) -> tuple:
-        return ghosts_after(self.checks, name, self._ghost_env(state, params))
+    def _ghosts_after_each(self, state: State, name: str, params: list[dict]) -> list[tuple]:
+        """The ghosts after each step of the event name from state, one per
+        valuation of params, asked of a glue in one request."""
+        return ghosts_after_each(self.checks, name, [self._ghost_env(state, p) for p in params])
 
     def check_invariants(self, state: State) -> list[str]:
-        with answering_for(f"the state {state[0]}"):
-            return broken_invariants(self.checks, self._ghost_env(state))
+        return self.check_invariants_each([state])[0]
+
+    def check_invariants_each(self, states: list[State]) -> list[list[str]]:
+        """The invariants each of states breaks, asked of the code at once;
+        what it cannot answer is said as the states'."""
+        named = ", ".join(dict.fromkeys(s[0] for s in states))
+        with answering_for(f"the state{'s' if len(states) > 1 else ''} {named}"):
+            return broken_invariants_each(self.checks, [self._ghost_env(s) for s in states])
 
     # -- transitions ------------------------------------------------------------
 
@@ -1130,6 +1138,8 @@ class Explorer:
         stats = self.stats.setdefault(self._edge_index[id(e)], EdgeStats()) if record and self.stats is not None else None
         tried = 0
         guards = GuardTally()
+        # The steps taken, whose ghosts are asked together once all are.
+        taken: list[tuple[dict, str, list]] = []
         plan = self._field_plan(state, e, stats.ranged if stats else None)
         given, drawn = self._input_levels(state, e, plan)
         valuations = drawn.count
@@ -1153,7 +1163,8 @@ class Explorer:
                 if record:
                     self.empty_posts.append((state, label))
                 continue
-            ghosts = self._ghosts_after(state, e.name, params)
+            taken.append((params, label, vals))
+        for (params, label, vals), ghosts in zip(taken, self._ghosts_after_each(state, e.name, [p for p, _, _ in taken])):
             out.append((params, label, [Strict((e.dst, v, ghosts)) for v in vals]))
         # Every value of the full product is offered or dropped under a prefix the guard rejects.
         full = plan.size(0) * valuations()
@@ -1421,13 +1432,21 @@ class Explorer:
             w.parents[s] = parent
             w.order.append(s)
             w.queue.append(s)
-            for name in self.check_invariants(s):
-                w.violations.append((name, s))
+            return s
+
+        def check(states: list[State]) -> None:
+            """Notes the invariants each of states, just visited, breaks, in
+            order: asked together of a glue giving the code."""
+            for s, broken in zip(states, self.check_invariants_each(states)):
+                for name in broken:
+                    w.violations.append((name, s))
 
         if resume is None:
+            visited = []
             for s in self.initial():
                 if not known(s):
-                    visit(s, 0)
+                    visited.append(visit(s, 0))
+            check(visited)
 
         # What expand sets aside while it expands a state, and puts back
         # unless a signal cuts it short.
@@ -1464,13 +1483,15 @@ class Explorer:
                     break
             elif end is not None:
                 w.bound_reached.append((s, end[1]))
+            visited = []
             for _, label, t, edge, _ in succ:
                 if known(t):
                     continue
                 if len(w.order) >= self.max_states:
                     w.truncated = True
                     continue
-                visit(t, w.depth[s] + 1, (s, label, edge))
+                visited.append(visit(t, w.depth[s] + 1, (s, label, edge)))
+            check(visited)
             w.tau_next[s] = [w.met[key(t)] for _, _, t, edge, _ in succ if edge.is_tau and known(t)]
             if self.avoid is not None and (self.within is None or s[0] in self.within):
                 w.avoid_next[s] = [w.met[key(t)] for name, _, t, _, _ in succ if name != self.avoid and known(t) and (self.within is None or t[0] in self.within)]

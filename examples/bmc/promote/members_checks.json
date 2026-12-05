@@ -1,0 +1,8 @@
+{
+  "csdf-checks": 1,
+  "types": {
+    "MemberId": {"sample": {"values": ["m1", "m2", "m3"], "beyond": {"values": ["m4"]}}},
+    "SuspendReason": {"values": ["延滞", "規約違反"]}
+  },
+  "symmetric": ["MemberId"]
+}

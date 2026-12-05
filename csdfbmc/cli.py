@@ -16,7 +16,8 @@ from csdfbmc.model import Diagram
 from csdfbmc.formula import PostError
 from csdfbmc.values import given_types
 from csdfbmc.protocol import EvaluatorError, checked, start_command, start_module
-from csdfbmc.checks import CheckError, PurityError, Checks, load_checks
+from csdfbmc import checks_data
+from csdfbmc.checks import CheckError, PurityError, Checks
 from csdfbmc import environment as environments
 from csdfbmc.environment import Environment
 
@@ -32,7 +33,9 @@ def loading_message(e: BaseException) -> str:
 
 def add_inputs(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("diagram", help="the diagram as JSON (csdfpromote -format json's output)")
-    ap.add_argument("checks", help="the Python module holding TYPES (the values of the types the diagram declares) and, when wanted, ENVIRONMENT, GHOSTS and INVARIANTS")
+    ap.add_argument("checks", help="the checks data, a JSON file told by its content, its functions given by the DEFS of the glue "
+                    "(docs/GLUE_COMMANDS.md, Checks data and checks code); or the Python module holding TYPES (the values of the "
+                    "types the diagram declares) and, when wanted, ENVIRONMENT, GHOSTS and INVARIANTS")
     ap.add_argument("--env", action="append", default=[], metavar="NAME=true|false",
                     help="give the function of the environment NAME, which the checks module's ENVIRONMENT declares, the value true or false (repeatable)")
     glue = ap.add_mutually_exclusive_group()
@@ -69,7 +72,7 @@ def opened(a: argparse.Namespace) -> Iterator[tuple[Diagram, Checks, object, Env
         client = start_module(words[0], words[1:])
     try:
         diagram = lifting.load(a.diagram, client)
-        checks = load_checks(a.checks)
+        checks = checks_data.load_checks_file(a.checks, client)
         with given_types(checks.types):
             yield diagram, checks, checked(client), environment(a, checks)
     finally:

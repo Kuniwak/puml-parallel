@@ -225,12 +225,17 @@ DOMAIN = {"values": [VALUE, ...]}
        | {"record": [{"name": FIELD, "domain": DOMAIN}, ...]}
        | {"on_demand_record": [{"name": FIELD, "domain": DOMAIN}, ...]}
        | {"partial_map": {"keys": DOMAIN, "values": DOMAIN, "size": N | null}}
+       | {"type": TYPE}
 ```
 
 - `csdf-checks` is the version of this schema, 1; a tool refuses another
   with exit 2.
 - VALUE is a value as the evaluator protocol writes it
   (csdfbmc/protocol.py).
+- `{"type": TYPE}` is the domain of the type TYPE of `types`, the same
+  values, as `record(x=XS)` shares XS with the type XS is; a TYPE that
+  `types` does not give, and types referring to themselves in a cycle, are
+  refused.
 - A record's fields are a list, in the order they are written, as
   `record(x=XS, y=YS)` keeps them. `size` null is every size.
 - `types`, `symmetric` and the refusals of `checks.Module.Check` and
@@ -261,9 +266,12 @@ data,
 so that the glue knows the types its DEFS enumerates (`type_values("T")`,
 `spec.TypeValues("T")`) and the functions the data names, and refuses a
 FUNCTION its DEFS does not define; `decide`, `apply`, `ghosts`,
-`invariants` and `module_symmetric` are answered as today. A tool sends
-`checks` before any request of evaluation. A run without code in its
-checks data asks no glue for checks.
+`invariants` and `module_symmetric` are answered as today. Checks
+naming no function, of the data or of a module, tell no IDs apart: no
+code of them reads one, so `--symmetry` asks nothing of them. A tool sends
+`checks` before any request of evaluation, to every glue whose hello
+supports it, whether or not the data names a function: the atoms may read
+the types by `type_values`.
 
 The obligation tools read `types` to define a type of the skeleton from
 its values, and nothing else of the data.

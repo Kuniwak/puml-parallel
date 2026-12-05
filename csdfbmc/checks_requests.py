@@ -4,14 +4,14 @@
 """
 from __future__ import annotations
 
-from typing import Iterable
+from typing import Callable, Iterable, Mapping
 
-from csdfbmc.checks import Checks, broken_invariants, ghosts_after, reads
+from csdfbmc import checks_data
+from csdfbmc.checks import Checks, Reads, broken_invariants_each, ghost_reads, ghosts_after_each
 from csdfbmc.environment import over
 from csdfbmc.meaning import applied_value
 from csdfbmc.protocol import PROTOCOL, Handle, MalformedRequest, field, request_handler
 from csdfbmc.protocol import HOLDING
-from csdfbmc.symmetry import module_tells_apart
 from csdfbmc.values import OnDemandRecord, Sample, beyond_samples, freeze, listable, record_parts, samples_in
 
 def domain(values: Iterable) -> dict:
@@ -36,8 +36,7 @@ def describe_types(types: dict[str, Iterable]) -> dict:
     return {t: {"domain": domain(vs), **({"wider": domain(wider[t])} if samples_in(vs) else {})} for t, vs in types.items()}
 
 
-def _sorted_reads(fn) -> list[str] | None:
-    names = reads(fn)
+def _sorted_reads(names: Reads) -> list[str] | None:
     return None if names is None else sorted(names)
 
 
@@ -49,21 +48,11 @@ def describe(checks: Checks) -> dict:
     return {
         "types": describe_types(checks.types),
         "symmetric": list(checks.symmetric),
-        "ghosts": [{"name": g, "initial": freeze(init), "updates": {e: _sorted_reads(fn) for e, fn in updates.items()}}
+        "ghosts": [{"name": g, "initial": freeze(init), "updates": {e: _sorted_reads(names) for e, names in updates.items()}}
                    for g, (init, updates) in checks.ghosts.items()],
-        "invariants": [{"name": n, "reads": _sorted_reads(fn)} for n, fn in checks.invariants.items()],
+        "invariants": [{"name": n, "reads": _sorted_reads(names)} for n, names in checks.invariants.items()],
         "environment": {n: "function" if callable(g) else g for n, g in checks.environment.items()},
     }
-
-
-def ghost_reads(checks: Checks, event: str) -> set[str]:
-    """The names a binding of a step of event gives the ghosts: every ghost,
-    and what each update of event reads, as far as its signature says."""
-    names = set(checks.ghosts)
-    for _, updates in checks.ghosts.values():
-        if event in updates:
-            names |= reads(updates[event]) or set()
-    return names
 
 
 def checks_handle(checks: Checks) -> Handle:
@@ -79,15 +68,15 @@ def checks_handle(checks: Checks) -> Handle:
         return environment.decide(name, args)
     def ghosts(r: dict) -> dict:
         event, envs = field(r, "event"), field(r, "envs")
-        needed = ghost_reads(checks, event)
+        needed = set(checks.ghosts) | (ghost_reads(checks, event) or set())
         for i, env in enumerate(envs):
             missing = sorted(needed - set(env))
             if missing:
                 raise MalformedRequest(f"binding {i} of ghosts binds no {', '.join(map(repr, missing))}")
-        return {"results": [list(ghosts_after(checks, event, env)) for env in envs]}
+        return {"results": [list(after) for after in ghosts_after_each(checks, event, envs)]}
 
     def module_symmetric(r: dict) -> dict:
-        why = module_tells_apart(checks, set(field(r, "names")), set(field(r, "maps")), [frozenset(g) for g in field(r, "groups")],
+        why = checks.code.tells_apart(set(field(r, "names")), set(field(r, "maps")), [frozenset(g) for g in field(r, "groups")],
                                  {k: r[k] for k in HOLDING if k in r})
         return {"symmetric": True} if why is None else {"symmetric": False, "why": why}
 
@@ -96,8 +85,60 @@ def checks_handle(checks: Checks) -> Handle:
         "decide": lambda r: {"results": [decide(field(r, "function"), tuple(vs)) for vs in field(r, "values")]},
         "apply": lambda r: {"results": [applied_value(checks.environment, field(r, "function"), tuple(vs)) for vs in field(r, "values")]},
         "ghosts": ghosts,
-        "invariants": lambda r: {"results": [broken_invariants(checks, env) for env in field(r, "envs")]},
+        "invariants": lambda r: {"results": broken_invariants_each(checks, field(r, "envs"))},
         "module_symmetric": module_symmetric,
     }
     return request_handler(None, requests, list(requests),
                            lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r} about the checks module"}, {})
+
+
+# The requests about the checks a glue answers once checks has carried the
+# checks data.
+CHECKS_REQUESTS = ("decide", "apply", "ghosts", "invariants", "module_symmetric")
+
+
+def described_code(checks: Checks) -> dict:
+    """The answer to checks carrying the checks data: what each update of a
+    ghost and each invariant reads, in order, and the functions of the
+    environment the code gives."""
+    return {
+        "ghosts": [{"name": g, "updates": {e: _sorted_reads(names) for e, names in updates.items()}} for g, (_, updates) in checks.ghosts.items()],
+        "invariants": [{"name": n, "reads": _sorted_reads(names)} for n, names in checks.invariants.items()],
+        "environment": {n: "function" for n, g in checks.environment.items() if callable(g)},
+    }
+
+
+def checks_code_handle(namespace: Mapping[str, object], sources: list[tuple[str, str]],
+                       give_types: Callable[[dict], None]) -> Handle:
+    """The Handle a glue answers the checks code by (docs/GLUE_COMMANDS.md,
+    Checks data and checks code): checks carrying the checks data, each
+    FUNCTION of it a function of namespace, the glue's DEFS, whose sources
+    are sources; then the requests about the checks, as checks_handle, and
+    give_types is given the data's types, which type_values reads. Its
+    hello names no language."""
+    answering: list[Handle] = []
+
+    def code(function: str, where) -> Callable:
+        f = namespace.get(function)
+        if not callable(f):
+            raise ValueError(f"the checks data names the function {function!r}, which the glue's DEFS do not define")
+        return f
+
+    def checks(r: dict) -> dict:
+        loaded = checks_data.checks_of(checks_data.read(field(r, "data")), code, sources)
+        give_types(loaded.types)
+        handle = checks_handle(loaded)
+        handle({"op": "hello", "protocol": PROTOCOL})
+        answering[:] = [handle]
+        return described_code(loaded)
+
+    def after_checks(op: str):
+        def answer(r: dict) -> dict:
+            if not answering:
+                raise MalformedRequest(f"{op} asks about the checks; send checks first, carrying the checks data")
+            return answering[0](r)
+        return answer
+
+    requests = {"checks": checks, **{op: after_checks(op) for op in CHECKS_REQUESTS}}
+    return request_handler(None, requests, list(requests),
+                           lambda r: {"error": f"protocol {PROTOCOL} has no request {r.get('op')!r} about the checks"}, {})

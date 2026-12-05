@@ -4,6 +4,8 @@ import io
 import json
 import unittest
 
+from csdfbmc.tests import fixture
+
 from csdfbmc.checks import Checks
 from csdfbmc.checks_requests import checks_handle
 from csdfbmc.protocol import combined, serve
@@ -92,11 +94,11 @@ class ChecksTest(unittest.TestCase):
             "the symmetric types are listed": (
                 Checks(types={"ID": ["a", "b"]}, symmetric=("ID",)), "symmetric", ["ID"]),
             "the ghosts give their initial values and what each update reads": (
-                Checks(types={}, ghosts={"total": ([], {"add": lambda total, n: total + [n]}), "count": (0, {})}), "ghosts",
+                fixture.local_checks(types={}, ghosts={"total": ([], {"add": lambda total, n: total + [n]}), "count": (0, {})}), "ghosts",
                 [{"name": "total", "initial": (), "updates": {"add": ["n", "total"]}},
                  {"name": "count", "initial": 0, "updates": {}}]),
             "the invariants give what they read or null for any keyword": (
-                Checks(types={}, invariants={"low": lambda x, total: x < total, "any": lambda **kw: True}), "invariants",
+                fixture.local_checks(types={}, invariants={"low": lambda x, total: x < total, "any": lambda **kw: True}), "invariants",
                 [{"name": "low", "reads": ["total", "x"]}, {"name": "any", "reads": None}]),
             "the environment gives each function as a truth value, a function or null": (
                 Checks(types={}, environment={"$_0 holds": True, "$_0 fits": lambda x: x > 0, "$_0 waits": None}), "environment",
@@ -127,11 +129,11 @@ class RequestsTest(unittest.TestCase):
                 Checks(types={}, environment={"pair": lambda x: [x, x]}),
                 {"op": "apply", "function": "pair", "values": [[1], [2]]}, [(1, 1), (2, 2)]),
             "ghosts gives the ghosts after an event per binding": (
-                Checks(types={}, ghosts={"total": (0, {"add": lambda total, n: total + n}), "count": (0, {})}),
+                fixture.local_checks(types={}, ghosts={"total": (0, {"add": lambda total, n: total + n}), "count": (0, {})}),
                 {"op": "ghosts", "event": "add", "envs": [{"total": 1, "count": 3, "n": 2}, {"total": 0, "count": 0, "n": 5}]},
                 [[3, 3], [5, 0]]),
             "invariants gives the broken invariants per binding, skipping those it does not bind": (
-                Checks(types={}, invariants={"low": lambda x: x < 2, "pos": lambda y: y > 0}),
+                fixture.local_checks(types={}, invariants={"low": lambda x: x < 2, "pos": lambda y: y > 0}),
                 {"op": "invariants", "envs": [{"x": 1}, {"x": 3, "y": 0}]}, [[], ["low", "pos"]]),
         }
         for name, (checks, request, expected) in tests.items():
@@ -156,10 +158,10 @@ class RequestsTest(unittest.TestCase):
             "a request without a field its op needs": (
                 Checks(types={}), {"op": "ghosts", "envs": [{}]}, "malformed request: a request 'ghosts' carries 'event'"),
             "ghosts of a binding without a name an update reads": (
-                Checks(types={}, ghosts={"total": (0, {"add": lambda total, n: total + n})}),
+                fixture.local_checks(types={}, ghosts={"total": (0, {"add": lambda total, n: total + n})}),
                 {"op": "ghosts", "event": "add", "envs": [{"total": 0}]}, "malformed request: binding 0 of ghosts binds no 'n'"),
             "ghosts of a binding without a ghost an event keeps": (
-                Checks(types={}, ghosts={"count": (0, {})}),
+                fixture.local_checks(types={}, ghosts={"count": (0, {})}),
                 {"op": "ghosts", "event": "add", "envs": [{}]}, "malformed request: binding 0 of ghosts binds no 'count'"),
         }
         for name, (checks, request, said) in tests.items():
@@ -184,7 +186,8 @@ def over_lines(checks: Checks, requests: list[dict]) -> list[dict]:
 class ModuleSymmetricTest(unittest.TestCase):
     def test_a_module_that_tells_no_ids_apart_is_symmetric(self):
         # Setup
-        handle = greeted(Checks(types={"ID": ["a", "b"]}, sources=[("m.py", "INVARIANTS = {'few': lambda ids: len(ids) < 2}")]))
+        handle = greeted(fixture.local_checks(types={"ID": ["a", "b"]}, sources=[("m.py", "INVARIANTS = {'few': lambda ids: len(ids) < 2}")],
+                                              invariants={"few": lambda ids: len(ids) < 2}))
 
         # Execute
         answer = handle({"op": "module_symmetric", "names": ["ids"], "maps": [], "groups": [["a", "b"]], "scalars": []})
@@ -194,7 +197,8 @@ class ModuleSymmetricTest(unittest.TestCase):
 
     def test_a_module_that_orders_an_id_says_where_and_how(self):
         # Setup
-        handle = greeted(Checks(types={"ID": ["a", "b"]}, sources=[("m.py", "\nINVARIANTS = {'low': lambda i: i < 'c'}")]))
+        handle = greeted(fixture.local_checks(types={"ID": ["a", "b"]}, sources=[("m.py", "\nINVARIANTS = {'low': lambda i: i < 'c'}")],
+                                              invariants={"low": lambda i: i < "c"}))
 
         # Execute
         answer = handle({"op": "module_symmetric", "names": ["i"], "maps": [], "groups": [["a", "b"]]})
@@ -202,9 +206,9 @@ class ModuleSymmetricTest(unittest.TestCase):
         # Assert
         self.assertEqual({"symmetric": False, "why": "m.py:2: i is ordered by i < 'c'; i may be an ID, as nothing says not, so the IDs are not interchangeable"}, answer)
 
-    def test_a_module_given_no_source_is_refused(self):
+    def test_code_given_no_source_is_refused(self):
         # Setup
-        handle = greeted(Checks(types={"ID": ["a", "b"]}))
+        handle = greeted(fixture.local_checks({"ID": ["a", "b"]}, invariants={"few": lambda ids: len(ids) < 2}))
 
         # Execute
         answer = handle({"op": "module_symmetric", "names": [], "maps": [], "groups": [["a", "b"]]})
@@ -212,11 +216,21 @@ class ModuleSymmetricTest(unittest.TestCase):
         # Assert
         self.assertIn("source", answer["error"])
 
+    def test_checks_without_code_tell_no_ids_apart(self):
+        # Setup
+        handle = greeted(Checks(types={"ID": ["a", "b"]}))
+
+        # Execute
+        answer = handle({"op": "module_symmetric", "names": ["i"], "maps": [], "groups": [["a", "b"]]})
+
+        # Assert
+        self.assertEqual({"symmetric": True}, answer)
+
 
 class WireTest(unittest.TestCase):
     def test_the_values_of_checks_cross_in_the_tagged_encoding(self):
         # Setup
-        checks = Checks(types={"P": sample([(1, 2)], beyond=[(2, 1)]), "R": record(k=[1])}, ghosts={"seen": (set(), {})})
+        checks = fixture.local_checks(types={"P": sample([(1, 2)], beyond=[(2, 1)]), "R": record(k=[1])}, ghosts={"seen": (set(), {})})
 
         # Execute
         answer, = over_lines(checks, [{"op": "checks"}])
@@ -230,7 +244,7 @@ class WireTest(unittest.TestCase):
 
     def test_the_bindings_and_the_values_of_ghosts_and_apply_cross_in_the_tagged_encoding(self):
         # Setup
-        checks = Checks(types={}, environment={"pair": lambda x: (x, x)},
+        checks = fixture.local_checks({}, environment={"pair": lambda x: (x, x)},
                         ghosts={"seen": (set(), {"add": lambda seen, n: seen | {n}})}, invariants={"few": lambda seen: len(seen) < 2})
 
         # Execute

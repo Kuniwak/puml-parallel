@@ -794,3 +794,82 @@ class BoundariesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PythonGlueChecksDataTest(unittest.TestCase):
+    """The glue answers checks carrying the checks data with what each
+    FUNCTION of its DEFS reads, and then the requests about the checks
+    (docs/GLUE_COMMANDS.md, Checks data and checks code)."""
+
+    DEFS = ("def step(total, n):\n    return total + n\n\n"
+            "def small(total):\n    return total < 3\n\n"
+            "def fine(x):\n    return x > 0\n\n"
+            "def half(x):\n    return x // 2\n\n"
+            "def first():\n    return type_values('N')[0]\n")
+
+    DATA = {"csdf-checks": 1, "types": {"N": {"values": [5, 6]}},
+            "ghosts": [{"name": "total", "initial": 0, "updates": {"e": "step"}}],
+            "invariants": [{"name": "small", "holds": "small"}],
+            "environment": {"$_0 is fine": {"decide": "fine"}, "half": {"apply": "half"}, "$_0 is open": True}}
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        path = os.path.join(self.dir.name, "defs.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(self.DEFS)
+        self.handle = evaluator([path])
+        self.hello = self.handle({"op": "hello", "protocol": 3})
+
+    def test_its_hello_supports_checks(self):
+        # Assert
+        self.assertIn("checks", self.hello["supports"])
+
+    def test_checks_answers_what_each_function_reads(self):
+        # Execute
+        answer = self.handle({"op": "checks", "data": self.DATA})
+
+        # Assert
+        self.assertEqual({"ghosts": [{"name": "total", "updates": {"e": ["n", "total"]}}],
+                          "invariants": [{"name": "small", "reads": ["total"]}],
+                          "environment": {"$_0 is fine": "function", "half": "function"}}, answer)
+
+    def test_a_function_the_defs_do_not_define_is_refused(self):
+        # Setup
+        data = dict(self.DATA, invariants=[{"name": "big", "holds": "big"}])
+
+        # Execute
+        answer = self.handle({"op": "checks", "data": data})
+
+        # Assert
+        self.assertRegex(answer["error"], "'big'.*DEFS")
+
+    def test_the_requests_about_the_checks_are_answered_with_the_defs(self):
+        # Setup
+        self.handle({"op": "checks", "data": self.DATA})
+
+        # Execute
+        answers = [self.handle({"op": "ghosts", "event": "e", "envs": [{"total": 1, "n": 2}]}),
+                   self.handle({"op": "invariants", "envs": [{"total": 1}, {"total": 4}]}),
+                   self.handle({"op": "decide", "function": "$_0 is fine", "values": [[1], [0]]}),
+                   self.handle({"op": "apply", "function": "half", "values": [[5]]})]
+
+        # Assert
+        self.assertEqual([{"results": [[3]]}, {"results": [[], ["small"]]}, {"results": [True, False]}, {"results": [2]}], answers)
+
+    def test_a_request_about_the_checks_before_checks_is_refused(self):
+        # Execute
+        answer = self.handle({"op": "invariants", "envs": [{"total": 1}]})
+
+        # Assert
+        self.assertRegex(answer["error"], "checks first")
+
+    def test_the_defs_enumerate_the_types_of_the_data(self):
+        # Setup
+        self.handle({"op": "checks", "data": self.DATA})
+
+        # Execute
+        answer = self.handle({"op": "guard", "atom": atom(["first() == 5"], [], []), "values": [[]]})
+
+        # Assert
+        self.assertEqual({"results": [True]}, answer)

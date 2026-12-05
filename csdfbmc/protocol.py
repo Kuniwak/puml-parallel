@@ -104,6 +104,14 @@ nothing observed.
   refuses it. "environment" says how ENVIRONMENT gives each function it
   declares: a truth value, a function of its arguments, or nothing, which
   leaves it to --env.
+- {"op": "checks", "data": CHECKS-DATA} -> {"ghosts": [{"name": NAME,
+  "updates": {EVENT: READS, ...}}, ...], "invariants": [{"name": NAME,
+  "reads": READS}, ...], "environment": {FUNCTION: "function", ...}}: the
+  checks data (csdfbmc.checks_data) to a glue whose DEFS give its code
+  (docs/GLUE_COMMANDS.md, Checks data and checks code), before any request
+  of evaluation; the glue refuses a function its DEFS do not define, and
+  then answers the five below with its DEFS, type_values reading the
+  data's types. A run whose checks data names no function sends none.
 - {"op": "decide", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
   {"results": [true | false | null, ...]}: per list of values of its
   arguments, as a glue sees them, the value ENVIRONMENT gives the function,
@@ -126,8 +134,9 @@ nothing observed.
   a group, which the names range over and the maps are keyed by, with
   "fields", "scalar_fields", "valued", "records" and "scalars" as for
   symmetric, of names, as
-  --symmetry reads its source (csdfbmc.symmetry.module_tells_apart); a
-  module given no source is an error.
+  --symmetry reads its source (csdfbmc.checks.LocalCode.tells_apart); code
+  given no source is an error, and checks naming no function tell no IDs
+  apart.
 
 What an atom reads is its holes, which the tools know themselves, so the
 protocol asks nothing about it. Which atoms are functions of the environment
@@ -497,7 +506,8 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
 
 def combined(first: Handle, second: Handle) -> Handle:
     """The Handle of two that answer one session together: hello goes to
-    both, and names the language of first, listing what each supports; a
+    both, and names the language of first, listing what each supports,
+    each op once; a
     request goes to second when its hello lists the op, else to first,
     and is refused unless both hellos succeeded."""
     routed: set[str] = set()
@@ -516,7 +526,7 @@ def combined(first: Handle, second: Handle) -> Handle:
         greeted[:] = [True]
         routed.clear()
         routed.update(answers[1].get("supports", []))
-        supports = list(answers[0].get("supports", [])) + list(answers[1].get("supports", []))
+        supports = list(dict.fromkeys(list(answers[0].get("supports", [])) + list(answers[1].get("supports", []))))
         return dict(answers[0], supports=supports) if supports else answers[0]
     return handle
 
@@ -740,6 +750,56 @@ class Client:
             raise self._malformed(request, answer, "an input function gives a list of valuations, each a list of values, per list of values")
         return results
 
+    def checks(self, data: dict) -> dict:
+        """What the glue answers of the checks data, whose code its DEFS
+        give: what each update of a ghost and each invariant reads, and the
+        functions of the environment it gives."""
+        request = {"op": "checks", "data": data}
+        if "checks" not in self.supports:
+            raise EvaluatorError(f"the {self.language} glue does not answer checks, which the code of the checks data needs")
+        answer = self._request(request)
+        if not _checks_answer(answer):
+            raise self._malformed(request, answer, "checks answers ghosts, each {\"name\": NAME, \"updates\": {EVENT: READS}}, invariants, "
+                                  "each {\"name\": NAME, \"reads\": READS}, and environment, {FUNCTION: \"function\"}, "
+                                  "READS a list of names or null")
+        return answer
+
+    def _checks_results(self, request: dict, n: int) -> list:
+        answer = self._request(request)
+        results = answer.get("results")
+        if not isinstance(results, list) or len(results) != n:
+            raise self._malformed(request, answer, f"want one result per list of values or binding, {n} in all")
+        return results
+
+    def decide(self, function: str, values: list[list]) -> list:
+        """Per list of values of its arguments, the truth value the code of
+        the checks data gives the function of the environment."""
+        return self._checks_results({"op": "decide", "function": function, "values": values}, len(values))
+
+    def apply(self, function: str, values: list[list]) -> list:
+        """Per list of values of its arguments, the value of the function of
+        the environment a term applies."""
+        return self._checks_results({"op": "apply", "function": function, "values": values}, len(values))
+
+    def ghosts(self, event: str, envs: list[dict]) -> list[list]:
+        """Per binding of a step of event, the value of every ghost after it."""
+        return self._checks_results({"op": "ghosts", "event": event, "envs": envs}, len(envs))
+
+    def invariants(self, envs: list[dict]) -> list[list[str]]:
+        """Per binding of a state, the invariants it breaks."""
+        return self._checks_results({"op": "invariants", "envs": envs}, len(envs))
+
+    def module_symmetric(self, names: list[str], maps: list[str], groups: list[list[str]], holding: dict) -> str | None:
+        """How the code of the checks data tells two IDs of a group apart,
+        or None when it does not."""
+        request = {"op": "module_symmetric", "names": names, "maps": maps, "groups": groups, **holding}
+        answer = self._request(request)
+        if answer.get("symmetric") is True:
+            return None
+        if answer.get("symmetric") is not False or not isinstance(answer.get("why"), str):
+            raise self._malformed(request, answer, "module_symmetric is true, or false with a why")
+        return answer["why"]
+
     def render(self, form: dict, role: str, primed: list[bool]) -> dict:
         """The atom the glue spells form as, a FORM over arguments primed as
         primed says, in role."""
@@ -776,6 +836,22 @@ class Client:
 
     def __exit__(self, *exc) -> None:
         self.close()
+
+
+def _reads(reads) -> bool:
+    return reads is None or isinstance(reads, list) and all(isinstance(n, str) for n in reads)
+
+
+def _checks_answer(answer: dict) -> bool:
+    """Whether answer is of the shape of an answer to checks carrying the
+    checks data."""
+    ghosts, invariants, environment = answer.get("ghosts"), answer.get("invariants"), answer.get("environment")
+    return (isinstance(ghosts, list) and isinstance(invariants, list) and isinstance(environment, dict)
+            and all(isinstance(g, dict) and g.keys() == {"name", "updates"} and isinstance(g["name"], str)
+                    and isinstance(g["updates"], dict) and all(_reads(r) for r in g["updates"].values()) for g in ghosts)
+            and all(isinstance(i, dict) and i.keys() == {"name", "reads"} and isinstance(i["name"], str) and _reads(i["reads"])
+                    for i in invariants)
+            and all(v == "function" for v in environment.values()))
 
 
 def _rendering(hello: dict) -> tuple[frozenset[str], str | None, tuple[str, ...]]:

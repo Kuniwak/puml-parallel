@@ -604,3 +604,33 @@ class CommandTransportTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChecksAnswerTest(unittest.TestCase):
+    """The client refuses an answer to checks of another shape."""
+
+    CASES = {
+        "a ghost that is no object": {"ghosts": [1], "invariants": [], "environment": {}},
+        "a ghost without its name": {"ghosts": [{"updates": {}}], "invariants": [], "environment": {}},
+        "a ghost without its updates": {"ghosts": [{"name": "g"}], "invariants": [], "environment": {}},
+        "an update read by other than names": {"ghosts": [{"name": "g", "updates": {"e": "x"}}], "invariants": [], "environment": {}},
+        "an invariant that is no object": {"ghosts": [], "invariants": ["i"], "environment": {}},
+        "an invariant without its name": {"ghosts": [], "invariants": [{"reads": []}], "environment": {}},
+        "an invariant without its reads": {"ghosts": [], "invariants": [{"name": "i"}], "environment": {}},
+        "an environment of other than functions": {"ghosts": [], "invariants": [], "environment": {"f": True}},
+        "no environment": {"ghosts": [], "invariants": []},
+    }
+
+    def test_a_malformed_answer_is_refused(self):
+        for name, answer in self.CASES.items():
+            with self.subTest(name):
+                # Setup
+                def handle(request, answer=answer):
+                    if request["op"] == "hello":
+                        return {"language": "x", "protocol": 3, "supports": ["checks"]}
+                    return answer
+                client = Client(handle, NO_CLOSE)
+
+                # Execute, Assert
+                with self.assertRaisesRegex(EvaluatorError, "answered checks"):
+                    client.checks({"csdf-checks": 1, "types": {}})

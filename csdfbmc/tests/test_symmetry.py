@@ -16,7 +16,7 @@ SOURCE = 'TYPES = {"k": ["a", "b", "c"]}\nSYMMETRIC = ["k"]\n'
 
 def checks(source=SOURCE, **tables):
     """The checks of the IDs a, b and c, symmetric, read from source."""
-    return Checks(types=tables.pop("types", {"k": ["a", "b", "c"]}), symmetric=("k",), sources=[("checks.py", source)], **tables)
+    return fixture.local_checks(types=tables.pop("types", {"k": ["a", "b", "c"]}), symmetric=("k",), sources=[("checks.py", source)], **tables)
 
 
 def ids_only(d, *guard):
@@ -51,7 +51,7 @@ class RepresentativeTest(unittest.TestCase):
 class RefusalTest(unittest.TestCase):
     def test_what_could_tell_the_ids_apart_is_refused(self):
         tests = {
-            "no SYMMETRIC": (ONE_WAY, Checks(types={"k": ["a"]}, sources=[("c.py", "")]), {}, "declare SYMMETRIC"),
+            "no SYMMETRIC": (ONE_WAY, fixture.local_checks(types={"k": ["a"]}, sources=[("c.py", "")]), {}, "declare SYMMETRIC"),
             "a type TYPES does not declare": (ONE_WAY, dataclasses.replace(checks(), symmetric=("j",)), {}, "'j', which TYPES"),
             "values that are not strings": (ONE_WAY, checks(types={"k": [1, 2]}), {}, "not all strings"),
             "an on-demand record type": (
@@ -88,8 +88,8 @@ class RefusalTest(unittest.TestCase):
                 "^the environment function 'next' is applied in a term, so it needs a function"),
             "a literal naming an ID": (ids_only(ONE_WAY, builtin("ne", "k", lit("a"))), checks(), {}, "the literal \"a\" names the symmetric ID 'a'"),
             "a literal naming an ID inside an array": (ids_only(ONE_WAY, atom("${} が 空き", lit(["b"]))), checks(), {}, "the literal \\[\"b\"\\] names the symmetric ID 'b'"),
-            "an invariant naming an ID": (ONE_WAY, checks(SOURCE + 'INVARIANTS = {"x": lambda m: "a" not in m}\n'), {}, "checks.py:3.*'a'"),
-            "an invariant sorting a map of IDs": (ONE_WAY, checks(SOURCE + 'INVARIANTS = {"x": lambda m: sorted(m) != []}\n'), {}, "sorted orders m"),
+            "an invariant naming an ID": (ONE_WAY, checks(SOURCE + 'INVARIANTS = {"x": lambda m: "a" not in m}\n', invariants={"x": lambda m: "a" not in m}), {}, "checks.py:3.*'a'"),
+            "an invariant sorting a map of IDs": (ONE_WAY, checks(SOURCE + 'INVARIANTS = {"x": lambda m: sorted(m) != []}\n', invariants={"x": lambda m: sorted(m) != []}), {}, "sorted orders m"),
         }
         for name, (d, c, options, said) in tests.items():
             with self.subTest(name):

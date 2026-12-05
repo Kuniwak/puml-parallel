@@ -36,9 +36,10 @@ from typing import Callable
 
 from csdfbmc.formal import FORMAL_GLOBALS, definitions, free_names, tells_apart
 from csdfbmc import csdfbuiltin, python_boundaries as boundaries, python_markers as markers
-from csdfbmc.protocol import Rendering, atom_handler, atom_of, atom_text, serve
+from csdfbmc.checks_requests import checks_code_handle
+from csdfbmc.protocol import Rendering, atom_handler, atom_of, atom_text, combined, serve
 from csdfbmc.checks import PurityError, check_pure
-from csdfbmc.values import at, freeze, type_values
+from csdfbmc.values import at, freeze, type_values, type_values_of
 
 LANGUAGE = "python"
 
@@ -54,20 +55,37 @@ class Glue:
         # They enumerate a type of TYPES by type_values, as a Go function does
         # by spec.TypeValues: the TYPES of the checks module the checker
         # walks with.
-        given = {"at": at, "type_values": type_values}
+        # The types of the checks data the checks request carried; until
+        # then, those given_types gives, a checks module's (csdfbmc.cli).
+        self.types: dict | None = None
+        given = {"at": at, "type_values": self.type_values}
         self.globals = dict(FORMAL_GLOBALS, **given)
         trees = []
+        # The sources of the definitions, which --symmetry reads of the
+        # checks code.
+        self.sources: list[tuple[str, str]] = []
         for path in defs:
             loaded = _load_defs(path, given)
             if markers.PACKAGE in loaded:
                 raise ValueError(f"{path} binds {markers.PACKAGE}, the marker package's name, which no definition may bind")
             self.globals.update(loaded)
             with open(path, encoding="utf-8") as f:
-                trees.append(ast.parse(f.read(), filename=path))
+                source = f.read()
+            trees.append(ast.parse(source, filename=path))
+            self.sources.append((path, source))
         self.globals[markers.PACKAGE] = csdfbuiltin
         # The definitions, which the symmetric request reads.
         self.defs = definitions(trees)
         self._compiled: dict[str, object] = {}
+
+    def type_values(self, name: str) -> tuple:
+        """type_values("T") as the glue's functions and atoms read it: of the
+        types of the checks data, once the checks request has carried them."""
+        return type_values(name) if self.types is None else type_values_of(self.types, name)
+
+    def give_types(self, types: dict) -> None:
+        """Gives type_values the types of the checks data."""
+        self.types = types
 
     def _eval(self, source: str, binding: dict):
         if source not in self._compiled:
@@ -267,8 +285,12 @@ def _load_defs(path: str, given: dict) -> dict:
 
 def evaluator(args: list[str]) -> Callable[[dict], dict]:
     """The handler of the protocol's requests; args are the paths of the
-    modules of shared definitions."""
+    modules of shared definitions, which give the checks code too."""
     glue = Glue(args)
+    return combined(_atoms(glue), checks_code_handle(glue.globals, glue.sources, glue.give_types))
+
+
+def _atoms(glue: Glue) -> Callable[[dict], dict]:
     return atom_handler(LANGUAGE, guard=glue.atom_guard, post=glue.atom_post, symmetric=glue.atom_symmetric, lint=glue.atom_lint,
                         inputs=glue.inputs, rendering=Rendering(render=glue.render, lift=glue.lift, markers=markers.MARKERS, reads=markers.READS),
                         boundaries=glue.atom_boundaries)

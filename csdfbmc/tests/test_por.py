@@ -41,7 +41,7 @@ class IndependenceTest(unittest.TestCase):
         # Setup
         d = dict(ONE_WAY, vars=fixture.typed_vars({"r": ["m", "n"]}), init_post=ONE_WAY["init_post"] + [atom("$n' == 0")],
                  edges=[with_post(OPEN, eq("n'", "n")), with_post(CLOSE, eq("n'", "n"))])
-        checks = Checks(types=dict(IDS, n=[0, 1, 2]), invariants={"small": lambda n: n < 1})
+        checks = fixture.local_checks(types=dict(IDS, n=[0, 1, 2]), invariants={"small": lambda n: n < 1})
 
         # Execute
         full = fixture.explorer(d, checks).run()
@@ -61,9 +61,9 @@ class IndependenceTest(unittest.TestCase):
             # ∃ k binds its own k, an index, not the field k it shadows.
             "a guard reading another instance under an ∃ that shadows the field": (
                 dict(ONE_WAY, edges=[with_guard(OPEN, exists("k", builtin("notin", bound(0), "m"))), CLOSE]), Checks(types=IDS)),
-            "an invariant reading the map": (ONE_WAY, Checks(types=IDS, invariants={"few": lambda m: len(m) < 3})),
-            "a ghost update on its event": (ONE_WAY, Checks(types=IDS, ghosts={"opened": (0, {"OPEN": lambda opened: opened + 1})})),
-            "a ghost update reading the map": (ONE_WAY, Checks(types=IDS, ghosts={"size": (0, {"CLOSE": lambda m: len(m)})})),
+            "an invariant reading the map": (ONE_WAY, fixture.local_checks(types=IDS, invariants={"few": lambda m: len(m) < 3})),
+            "a ghost update on its event": (ONE_WAY, fixture.local_checks(types=IDS, ghosts={"opened": (0, {"OPEN": lambda opened: opened + 1})})),
+            "a ghost update reading the map": (ONE_WAY, fixture.local_checks(types=IDS, ghosts={"size": (0, {"CLOSE": lambda m: len(m)})})),
             "a tau edge out of the state": (dict(ONE_WAY, edges=[OPEN, dict(CLOSE, channel="tau", label="tau?k")], channels=dict(ONE_WAY["channels"], tau=["k"])),
                                             Checks(types=IDS)),
             "an edge to another state": (dict(ONE_WAY, states=["r", "s"], vars=fixture.typed_vars({"r": ["m"], "s": []}), edges=[OPEN, CLOSE, edge("r", "s", "STOP")]),
@@ -73,7 +73,7 @@ class IndependenceTest(unittest.TestCase):
                      edges=[with_post(OPEN, eq("n'", "n")), with_post(CLOSE, atom("$n' == $n"))]), Checks(types=dict(IDS, **others))),
             "an edge whose post leaves another variable to range over its type": (
                 dict(ONE_WAY, vars=fixture.typed_vars({"r": ["m", "n"]}), init_post=ONE_WAY["init_post"] + [atom("$n' == 0")]),
-                Checks(types=dict(IDS, n=[0, 1, 2]), invariants={"small": lambda n: n < 1})),
+                fixture.local_checks(types=dict(IDS, n=[0, 1, 2]), invariants={"small": lambda n: n < 1})),
         }
         for name, (d, checks) in tests.items():
             with self.subTest(name):
@@ -114,7 +114,7 @@ class SameFindingsTest(unittest.TestCase):
                 dict(ONE_WAY, vars=fixture.typed_vars({"r": ["m", "n"]}), init_post=ONE_WAY["init_post"] + [atom("$n' == 0")],
                      edges=[with_post(OPEN, eq("n'", "n")), with_post(CLOSE, eq("n'", "n")),
                             edge("r", "r", "INC", guard=[atom("$n < 2")], post=[atom("$n' == $n + 1"), eq("m'", "m")])]),
-                Checks(types=IDS, invariants={"small": lambda n: n < 2}), {}),
+                fixture.local_checks(types=IDS, invariants={"small": lambda n: n < 2}), {}),
             "an empty post": (dict(ONE_WAY, edges=[OPEN, with_post(CLOSE, atom("${} in ()", fld(idx("m'", "k"), "cnt")))]), Checks(types=IDS), {}),
             "a guard that never holds": (dict(ONE_WAY, edges=[OPEN, stuck]), Checks(types=IDS), {}),
             "the bound reached": (ONE_WAY, Checks(types={"k": sample(["a", "b"], beyond=["c"])}), {}),
