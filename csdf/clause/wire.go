@@ -20,6 +20,9 @@ type AtomWire struct {
 	Text   []string `json:"text"`
 	Holes  []int    `json:"holes"`
 	Primed []bool   `json:"primed"`
+	// Bound says, per argument, whether it is a candidate bound hole ?name
+	// (CutBoundHoles), in a lift request only.
+	Bound []bool `json:"bound,omitempty"`
 }
 
 // Wire is a as a glue receives it, with the terms its arguments stand for,
