@@ -209,6 +209,13 @@ func TestWriteStaticPageCarriesTheCheckerAndWhatItReads(t *testing.T) {
 	if got.Files["/lib/csdfbmc/next.py"] != string(next) {
 		t.Error("the page does not carry csdfirbmc's package")
 	}
+	// The package reads its table of the constructs, which is no Python.
+	for _, name := range []string{"constructs/constructs.json", "constructs/languages.json"} {
+		table, _ := csdfbmc.Sources.ReadFile(name)
+		if got.Files["/lib/csdfbmc/"+name] != string(table) {
+			t.Errorf("the page does not carry csdfbmc's %s", name)
+		}
+	}
 }
 
 func TestWriteStaticPageCarriesTheGoGlueAndItsChecker(t *testing.T) {
