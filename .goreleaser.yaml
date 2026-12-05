@@ -416,6 +416,51 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
+  - id: csdfglue-python
+    main: ./tools/csdfglue-python/main.go
+    binary: csdfglue-python
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
+  - id: csdfglue-ja
+    main: ./tools/csdfglue-ja/main.go
+    binary: csdfglue-ja
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
+  - id: csdfglue-en
+    main: ./tools/csdfglue-en/main.go
+    binary: csdfglue-en
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
 archives:
   - id: default
     format_overrides:
@@ -449,6 +494,9 @@ archives:
       - obligationirc
       - csdfhelp
       - csdfirbmc
+      - csdfglue-python
+      - csdfglue-ja
+      - csdfglue-en
       - csdfimpl
     files:
       - README.md

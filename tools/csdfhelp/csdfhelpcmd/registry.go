@@ -1,6 +1,7 @@
 package csdfhelpcmd
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
@@ -27,6 +28,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftutor/csdftutorcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolsdoc"
 )
@@ -142,6 +144,21 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdfirbmc",
 			Summary: "Runs the bounded model checker over a diagram whose clauses a glue reads, within finite domains (Python, carried by the binary).",
 			Run:     tools.NewCommandFunc(csdfirbmccmd.NewParseOptionsFunc(), csdfirbmccmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdfglue-python",
+			Summary: "Runs the glue of atoms written in Python, its DEFS executed into their namespace, speaking the evaluator protocol (Python, carried by the binary).",
+			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(csdfbmc.GluePython), gluecmd.NewMainFunc(csdfbmc.GluePython)),
+		},
+		{
+			Name:    "csdfglue-ja",
+			Summary: "Runs the glue rendering constructs in Japanese, speaking the evaluator protocol (Python, carried by the binary).",
+			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(csdfbmc.GlueJa), gluecmd.NewMainFunc(csdfbmc.GlueJa)),
+		},
+		{
+			Name:    "csdfglue-en",
+			Summary: "Runs the glue rendering constructs in English, speaking the evaluator protocol (Python, carried by the binary).",
+			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(csdfbmc.GlueEn), gluecmd.NewMainFunc(csdfbmc.GlueEn)),
 		},
 		{
 			Name:    "csdfrepl",

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os/exec"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -43,11 +42,14 @@ func StartGlue(g GlueCommand, env func(string) string, stderr io.Writer) (*glue.
 	if err != nil {
 		return nil, fmt.Errorf("-evaluator-module: %w", err)
 	}
-	dir, err := Materialize(CacheRoot(env))
+	root, err := CacheRoot(env, "CSDFBMC_CACHE")
 	if err != nil {
 		return nil, fmt.Errorf("-evaluator-module: %w", err)
 	}
-	cmd := exec.Command(python, ModuleArgs(dir, ModuleServe, words...)...)
+	cmd, err := ModuleCommand(python, root, ModuleServe, words...)
+	if err != nil {
+		return nil, fmt.Errorf("-evaluator-module: %w", err)
+	}
 	cmd.Stderr = stderr
 	c, err := glue.Start(cmd)
 	if err != nil {

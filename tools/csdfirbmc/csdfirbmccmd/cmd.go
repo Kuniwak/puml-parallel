@@ -31,18 +31,20 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		dir, err := csdfbmc.Materialize(csdfbmc.CacheRoot(inout.Env))
-		if err != nil {
-			return fmt.Errorf("csdfirbmccmd.NewMainFunc: %w", err)
-		}
-
 		module, args := csdfbmc.ModuleCheck, opts.Args
 		if len(args) > 0 {
 			if sub, ok := subcommands[args[0]]; ok {
 				module, args = sub, args[1:]
 			}
 		}
-		cmd := exec.Command(python, csdfbmc.ModuleArgs(dir, module, args...)...)
+		root, err := csdfbmc.CacheRoot(inout.Env, "CSDFBMC_CACHE")
+		if err != nil {
+			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+		}
+		cmd, err := csdfbmc.ModuleCommand(python, root, module, args...)
+		if err != nil {
+			return fmt.Errorf("csdfirbmccmd.NewMainFunc: %w", err)
+		}
 		cmd.Stdin = inout.Stdin
 		cmd.Stdout = inout.Stdout
 		cmd.Stderr = inout.Stderr

@@ -52,25 +52,43 @@ type CommandNotFoundError struct {
 }
 
 func (e *CommandNotFoundError) Error() string {
+	if e.Option == "" {
+		return fmt.Sprintf("the command %s cannot be found (%v); install it, or name another with $%s", e.Command, e.Err, e.Variable)
+	}
 	return fmt.Sprintf("the command %s cannot be found (%v); install it, or name another with %s or $%s", e.Command, e.Err, e.Option, e.Variable)
 }
 
 func (e *CommandNotFoundError) Unwrap() error { return e.Err }
 
-// CacheRoot is where the sources are unpacked (Materialize): $CSDFBMC_CACHE,
-// else the user cache directory, else a temporary directory.
-func CacheRoot(env func(string) string) string {
-	if root := env("CSDFBMC_CACHE"); root != "" {
-		return root
+// CacheRoot is where the sources are unpacked (Materialize): $variable,
+// else the user cache directory; with neither, an error.
+func CacheRoot(env func(string) string, variable string) (string, error) {
+	if root := env(variable); root != "" {
+		return root, nil
 	}
-	if root, err := os.UserCacheDir(); err == nil {
-		return root
+	root, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("no directory to cache in (%v); name one with $%s", err, variable)
 	}
-	return os.TempDir()
+	return root, nil
 }
 
 // GoCache is where the Go glue is kept built (compile.Builder.Cache), by
 // csdfbmc go and csdfreplweb alike: csdfbmc-go under CacheRoot.
-func GoCache(env func(string) string) string {
-	return filepath.Join(CacheRoot(env), "csdfbmc-go")
+func GoCache(env func(string) string) (string, error) {
+	root, err := CacheRoot(env, "CSDFBMC_CACHE")
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(root, "csdfbmc-go"), nil
+}
+
+// ModuleCommand is the command running module of the package, unpacked
+// under root (Materialize), with python and args (ModuleArgs).
+func ModuleCommand(python, root, module string, args ...string) (*exec.Cmd, error) {
+	dir, err := Materialize(root)
+	if err != nil {
+		return nil, err
+	}
+	return exec.Command(python, ModuleArgs(dir, module, args...)...), nil
 }

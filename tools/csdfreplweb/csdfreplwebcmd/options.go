@@ -196,7 +196,7 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		glue, err := goGlueOf(goGlue, csdfbmc.GoCache(inout.Env), &checker)
+		glue, err := goGlueOf(goGlue, func() (string, error) { return csdfbmc.GoCache(inout.Env) }, &checker)
 		if err != nil {
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: %w", err)
 		}
@@ -240,12 +240,16 @@ type GoGlueOptions struct {
 // nil when none is, kept in defaultCache unless -go-cache says otherwise,
 // with checker set to ask it; it refuses a glue given in part, or with a
 // checks module or a glue of Python.
-func goGlueOf(o GoGlueOptions, defaultCache string, checker *bmc.Checker) (*GoGlueOptions, error) {
+func goGlueOf(o GoGlueOptions, defaultCache func() (string, error), checker *bmc.Checker) (*GoGlueOptions, error) {
 	if o == (GoGlueOptions{}) {
 		return nil, nil
 	}
 	if o.Cache == "" {
-		o.Cache = defaultCache
+		cache, err := defaultCache()
+		if err != nil {
+			return nil, err
+		}
+		o.Cache = cache
 	}
 	switch {
 	case o.Defs == "" || o.Module == "":

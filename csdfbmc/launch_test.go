@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
@@ -106,10 +107,41 @@ func TestGoCacheIsCsdfbmcGoUnderTheCacheRoot(t *testing.T) {
 	env := func(k string) string { return map[string]string{"CSDFBMC_CACHE": "/c"}[k] }
 
 	// Execute
-	got := csdfbmc.GoCache(env)
+	got, err := csdfbmc.GoCache(env)
 
 	// Assert
-	if got != filepath.Join("/c", "csdfbmc-go") {
+	if err != nil || got != filepath.Join("/c", "csdfbmc-go") {
 		t.Errorf("GoCache() = %q, want /c/csdfbmc-go", got)
 	}
+}
+
+func TestCacheRootWithoutTheVariableOrAUserCacheDirectoryIsAnError(t *testing.T) {
+	// Setup
+	t.Setenv("HOME", "")
+	t.Setenv("XDG_CACHE_HOME", "")
+	t.Setenv("LocalAppData", "")
+	env := func(string) string { return "" }
+
+	// Execute
+	_, err := csdfbmc.CacheRoot(env, "CSDF_CACHE")
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "$CSDF_CACHE") {
+		t.Errorf("err = %v, want an error naming $CSDF_CACHE", err)
+	}
+}
+
+func TestACommandChosenByAVariableAloneIsReportedWithoutAnOption(t *testing.T) {
+	// Setup
+	env := func(k string) string { return map[string]string{"CSDF_PYTHON": "/no/such/python3"}[k] }
+
+	// Exercise
+	_, err := csdfbmc.Command(csdfbmc.Choice{Variable: "CSDF_PYTHON", Default: "python3"}, env)
+
+	// Verify
+	if err == nil || !strings.HasSuffix(err.Error(), "install it, or name another with $CSDF_PYTHON") {
+		t.Errorf("err = %v, want it to name $CSDF_PYTHON alone", err)
+	}
+
+	// Teardown: nothing to undo.
 }
