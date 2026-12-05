@@ -40,8 +40,9 @@ type command struct {
 	Output string
 }
 
-// shellSpecial are the characters a word of a manifest may not hold, so
-// that a POSIX shell reads the line as the test does.
+// shellSpecial are the characters a word of a manifest may not hold: those
+// a POSIX shell may read specially, so that a shell reads the line as the
+// test does.
 const shellSpecial = "'\"\\`$|&;<>()*?[]{}~#!"
 
 func parseCommand(line string) (command, error) {
@@ -51,7 +52,7 @@ func parseCommand(line string) (command, error) {
 	}
 	for _, w := range append(words[:len(words)-2:len(words)-2], words[len(words)-1]) {
 		if strings.ContainsAny(w, shellSpecial) {
-			return command{}, fmt.Errorf("the word %q holds a character a shell reads specially, in %q", w, line)
+			return command{}, fmt.Errorf("the word %q holds a character the manifest refuses (one of %s), in %q", w, shellSpecial, line)
 		}
 	}
 	return command{Tool: words[0], Args: words[1 : len(words)-2], Output: words[len(words)-1]}, nil
@@ -122,6 +123,48 @@ func TestParseCommand(t *testing.T) {
 	}
 }
 
+func TestParseManifest(t *testing.T) {
+	testCases := map[string]struct {
+		Manifest string
+		Want     []command
+		WantErr  string
+	}{
+		"blank lines and # lines are skipped (representative value)": {
+			Manifest: "# a comment\n\ncsdfswitch a.puml > b.puml\n  \n",
+			Want:     []command{{Tool: "csdfswitch", Args: []string{"a.puml"}, Output: "b.puml"}},
+		},
+		"an empty manifest (lower boundary value)": {
+			Manifest: "",
+			WantErr:  "no command",
+		},
+		"a manifest of comments alone (representative value)": {
+			Manifest: "# only a comment\n",
+			WantErr:  "no command",
+		},
+		"an error names its line (representative value)": {
+			Manifest: "csdfswitch a.puml > b.puml\n\ncsdfswitch a.puml\n",
+			WantErr:  "line 3:",
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			got, err := parseManifest([]byte(tc.Manifest))
+			if tc.WantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
+					t.Fatalf("want an error containing %q, got %v (%v)", tc.WantErr, err, got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
 func tools() map[string]cli.CommandFunc {
 	m := map[string]cli.CommandFunc{}
 	for _, e := range csdfhelpcmd.Registry() {
@@ -177,6 +220,9 @@ func TestExamples(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s: %v", path, err)
 			}
+			// The commands and -update read and write paths relative to
+			// the example directory, so the subtests change into it and
+			// must not run in parallel.
 			t.Chdir(dir)
 			for _, cmd := range cmds {
 				run, ok := byName[cmd.Tool]
@@ -187,6 +233,9 @@ func TestExamples(t *testing.T) {
 				spy.Stdin = cli.StubStdin(strings.NewReader(""))
 				if exit := run(cmd.Args, spy.New()); exit != 0 {
 					t.Fatalf("%s %v: want 0, got %d: %s", cmd.Tool, cmd.Args, exit, spy.Stderr.String())
+				}
+				if stderr := spy.Stderr.String(); stderr != "" {
+					t.Errorf("%s %v: an example prints nothing on standard error, got:\n%s", cmd.Tool, cmd.Args, stderr)
 				}
 				got := []byte(spy.Stdout.String())
 				if *update {
