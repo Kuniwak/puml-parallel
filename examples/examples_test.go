@@ -130,6 +130,31 @@ func tools() map[string]cli.CommandFunc {
 	return m
 }
 
+// TestUsagePointsToExample checks that the usage of each tool an example
+// directory is named after points to that directory.
+func TestUsagePointsToExample(t *testing.T) {
+	manifests, err := filepath.Glob(filepath.Join("*", manifest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := tools()
+	for _, path := range manifests {
+		tool := filepath.Dir(path)
+		t.Run(tool, func(t *testing.T) {
+			run, ok := byName[tool]
+			if !ok {
+				t.Fatalf("no tool %s, which the directory %s is named after", tool, tool)
+			}
+			spy := cli.SpyProcInout()
+			run([]string{"-h"}, spy.New())
+			want := "examples/" + tool + "/"
+			if usage := spy.Stderr.String() + spy.Stdout.String(); !strings.Contains(usage, want) {
+				t.Errorf("the usage of %s does not point to %s:\n%s", tool, want, usage)
+			}
+		})
+	}
+}
+
 // TestExamples runs the commands of every example directory and compares
 // what they print with the outputs recorded.
 func TestExamples(t *testing.T) {
