@@ -14,7 +14,7 @@ func TestEachBundledGlueAnswersHelloWithItsLanguage(t *testing.T) {
 	if err != nil {
 		t.Skip("python3 is not on the PATH")
 	}
-	for _, g := range []csdfbmc.BundledGlue{csdfbmc.GluePython, csdfbmc.GlueJa, csdfbmc.GlueEn, csdfbmc.GlueIsabelle, csdfbmc.GlueLean} {
+	for _, g := range csdfbmc.BundledGlues {
 		t.Run(g.Name, func(t *testing.T) {
 			// Setup
 			cmd, err := g.Command(python, t.TempDir(), nil)

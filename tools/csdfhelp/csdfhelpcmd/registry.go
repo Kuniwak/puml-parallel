@@ -39,7 +39,7 @@ import (
 // without an initialization cycle, and so that no caller can mutate the
 // catalog.
 func Registry() []toolsdoc.Entry {
-	return []toolsdoc.Entry{
+	entries := []toolsdoc.Entry{
 		{
 			Name:    "csdfparse",
 			Summary: "Parses a Composable State Diagram and prints its concrete syntax tree as JSON.",
@@ -145,31 +145,15 @@ func Registry() []toolsdoc.Entry {
 			Summary: "Runs the bounded model checker over a diagram whose clauses a glue reads, within finite domains (Python, carried by the binary).",
 			Run:     tools.NewCommandFunc(csdfirbmccmd.NewParseOptionsFunc(), csdfirbmccmd.NewMainFunc()),
 		},
-		{
-			Name:    "csdfglue-python",
-			Summary: "Runs the glue of atoms written in Python, its DEFS executed into their namespace, speaking the evaluator protocol (Python, carried by the binary).",
-			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(csdfbmc.GluePython), gluecmd.NewMainFunc(csdfbmc.GluePython)),
-		},
-		{
-			Name:    "csdfglue-ja",
-			Summary: "Runs the glue rendering constructs in Japanese, speaking the evaluator protocol (Python, carried by the binary).",
-			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(csdfbmc.GlueJa), gluecmd.NewMainFunc(csdfbmc.GlueJa)),
-		},
-		{
-			Name:    "csdfglue-en",
-			Summary: "Runs the glue rendering constructs in English, speaking the evaluator protocol (Python, carried by the binary).",
-			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(csdfbmc.GlueEn), gluecmd.NewMainFunc(csdfbmc.GlueEn)),
-		},
-		{
-			Name:    "csdfglue-isabelle",
-			Summary: "Runs the proof glue of Isabelle, answering prelude with its DEFS and define with the atoms' texts and the functions' calls (Python, carried by the binary).",
-			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(csdfbmc.GlueIsabelle), gluecmd.NewMainFunc(csdfbmc.GlueIsabelle)),
-		},
-		{
-			Name:    "csdfglue-lean",
-			Summary: "Runs the proof glue of Lean, answering prelude with its DEFS and define with the atoms' texts and the functions' calls (Python, carried by the binary).",
-			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(csdfbmc.GlueLean), gluecmd.NewMainFunc(csdfbmc.GlueLean)),
-		},
+	}
+	for _, g := range csdfbmc.BundledGlues {
+		entries = append(entries, toolsdoc.Entry{
+			Name:    g.Name,
+			Summary: g.Summary,
+			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(g), gluecmd.NewMainFunc(g)),
+		})
+	}
+	return append(entries, []toolsdoc.Entry{
 		{
 			Name:    "csdfrepl",
 			Summary: "Interactively explores a Composable State Diagram.",
@@ -202,5 +186,5 @@ func Registry() []toolsdoc.Entry {
 			Hidden:  true,
 			Run:     NewCommandFunc(),
 		},
-	}
+	}...)
 }
