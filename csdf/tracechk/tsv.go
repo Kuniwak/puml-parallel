@@ -67,7 +67,7 @@ func readTSV(r io.Reader) (Trace, error) {
 		return Trace{}, err
 	}
 	if len(records) == 0 {
-		return Trace{}, fmt.Errorf("want a header row %q, optionally with %q", TSVHeader, RefuseHeader)
+		return Trace{}, headerError("nothing")
 	}
 	eventCol, refuseCol, err := traceColumns(records[0])
 	if err != nil {
@@ -109,19 +109,29 @@ func readTSV(r io.Reader) (Trace, error) {
 func traceColumns(header []string) (event, refuse int, err error) {
 	event, refuse = -1, -1
 	for i, h := range header {
-		switch {
-		case h == TSVHeader && event < 0:
-			event = i
-		case h == RefuseHeader && refuse < 0:
-			refuse = i
+		var col *int
+		switch h {
+		case TSVHeader:
+			col = &event
+		case RefuseHeader:
+			col = &refuse
 		default:
-			return 0, 0, fmt.Errorf("want a header row %q, optionally with %q, got %q", TSVHeader, RefuseHeader, h)
+			return 0, 0, headerError(fmt.Sprintf("an unknown column %q", h))
 		}
+		if *col >= 0 {
+			return 0, 0, headerError(fmt.Sprintf("%q twice", h))
+		}
+		*col = i
 	}
 	if event < 0 {
-		return 0, 0, fmt.Errorf("want a header row %q, optionally with %q", TSVHeader, RefuseHeader)
+		return 0, 0, headerError(fmt.Sprintf("no %q", TSVHeader))
 	}
 	return event, refuse, nil
+}
+
+// headerError says what a header row is wanted, and what was got instead.
+func headerError(got string) error {
+	return fmt.Errorf("want a header row %q, optionally with %q, got %s", TSVHeader, RefuseHeader, got)
 }
 
 // refusedEvents splits a refuse field at single spaces.

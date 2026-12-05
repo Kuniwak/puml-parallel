@@ -2,6 +2,7 @@ package tracechk_test
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -101,7 +102,7 @@ func TestReadTraceNamesTheTraceInItsError(t *testing.T) {
 	if !errors.As(err, &readErr) {
 		t.Fatalf("want a *ReadError, got %#v", err)
 	}
-	if want := "trace.tsv: want a header row \"event\", optionally with \"refuse\", got \"no header\""; err.Error() != want {
+	if want := "trace.tsv: want a header row \"event\", optionally with \"refuse\", got an unknown column \"no header\""; err.Error() != want {
 		t.Errorf("want %q, got %q", want, err.Error())
 	}
 }
@@ -150,6 +151,44 @@ func TestReadTraceListTSV(t *testing.T) {
 				t.Fatalf("want nil, got %v", err)
 			}
 			if diff := cmp.Diff(testCase.Want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
+func TestReadTSVNamesWhatIsWrongWithTheHeader(t *testing.T) {
+	testCases := map[string]struct {
+		Input string
+		Want  string
+	}{
+		"an unknown column": {
+			Input: "event\tfoo\n",
+			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse", got an unknown column "foo"`,
+		},
+		"a repeated column": {
+			Input: "event\trefuse\trefuse\n",
+			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse", got "refuse" twice`,
+		},
+		"no event column": {
+			Input: "refuse\n",
+			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse", got no "event"`,
+		},
+		"no header": {
+			Input: "",
+			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse", got nothing`,
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			r := strings.NewReader(tc.Input)
+
+			// Execute
+			_, err := tracechk.ReadTSV(r)
+
+			// Assert
+			if diff := cmp.Diff(tc.Want, fmt.Sprint(err)); diff != "" {
 				t.Error(diff)
 			}
 		})
