@@ -790,9 +790,18 @@ immediately before the edge. It names one rule of `csdflint -list-rules`
 and disables that rule for that edge alone; there is no file-wide form.
 The rest of the line after the rule is the reason, which the directive
 requires and no tool interprets: it records why the finding is no fault.
+Several rules are disabled on one edge by a run of consecutive directive
+lines, one rule each, all of which apply to the edge right after the run:
+
+```
+' CSDF-LINT-DISABLE RULE1 REASON1
+' CSDF-LINT-DISABLE RULE2 REASON2
+```
+
 csdflint refuses with exit 2, naming the line, a directive naming no rule
-it has, a directive with no reason, and a directive not followed by an
-edge. csdflint's rule `unused-lint-disable` warns (`WARN`) of a directive
+it has, a directive with no reason, a run of directives not followed by
+an edge, and a directive repeating the rule of an earlier one in its run.
+csdflint's rule `unused-lint-disable` warns (`WARN`) of each directive
 whose rule does not fire on its edge; that rule cannot itself be
 disabled. A CI job that must fail on a rule selects the rule from
 csdflint's TSV output.
