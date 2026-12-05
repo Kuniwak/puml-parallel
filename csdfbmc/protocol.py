@@ -67,6 +67,13 @@ without walking any state (csdflint, given a glue):
   {"ok": false, "why": MESSAGE}: whether the atom is one of the glue's
   language in that role, as far as the glue can tell without values.
 
+Another is optional, for selecting tests of a guard, which reads the atom
+without values too (docs/GLUE_COMMANDS.md, Boundaries):
+
+- {"op": "boundaries", "atom": ATOM, "role": "guard" | "post"} -> {"tree":
+  TREE} or {"tree": null}: the atom's truth structure, its leaves its
+  conditions with values of its arguments on and just off their boundaries.
+
 Six more are optional, for a walk run outside Python, which asks the
 checks module (csdfbmc.checks) with the same requests either way: over the
 glue's session, when the glue is started with the checks module
@@ -346,6 +353,15 @@ def NO_INPUTS(function: str, values: list) -> list[list]:
     raise EvaluatorError("this glue does not answer inputs")
 
 
+AtomBoundaries = Callable[[dict, str], "dict | None"]
+
+
+def NO_BOUNDARIES(atom: dict, role: str) -> dict | None:
+    """The boundaries of a glue that does not answer it: atom_handler leaves
+    it out of hello's supports and refuses the request."""
+    raise EvaluatorError("this glue does not answer boundaries")
+
+
 # Request: one request a Handle answers, from the request to its answer.
 Request = Callable[[dict], dict]
 
@@ -409,14 +425,18 @@ NO_RENDERING = None
 
 
 def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Callable[[dict, list], list[list]],
-                 symmetric: AtomSymmetric, lint: AtomLint, inputs: InputFunction, rendering: "Rendering | None") -> Handle:
+                 symmetric: AtomSymmetric, lint: AtomLint, inputs: InputFunction, rendering: "Rendering | None",
+                 boundaries: AtomBoundaries) -> Handle:
     """The Handle of a glue: guard(atom, values) and post(atom, values)
     evaluate an atom under one list of values of its arguments,
     symmetric(atom, params, maps, groups) answers what symmetry reduction
     asks, or is NO_SYMMETRIC, lint(atom, role) says why the atom is not
     of the language in the role, None when it is, or is NO_LINT, and
     inputs(function, values) gives the valuations an input function
-    returns of one list of values, or is NO_INPUTS. With rendering, the
+    returns of one list of values, or is NO_INPUTS, and boundaries(atom,
+    role) is the TREE of the atom's conditions and their boundary points
+    for selecting tests (docs/GLUE_COMMANDS.md, Boundaries), None when it
+    gives none, or is NO_BOUNDARIES. With rendering, the
     glue provides rendering too: its hello says so with the marker versions,
     and it answers render and lift. hello comes first, and a request before
     it is refused."""
@@ -435,12 +455,16 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
         why = lint(field(r, "atom"), field(r, "role"))
         return {"ok": True} if why is None else {"ok": False, "why": why}
 
+    def boundaries_request(r: dict) -> dict:
+        return {"tree": boundaries(field(r, "atom"), field(r, "role"))}
+
     requests: dict[str, Request] = {
         "guard": lambda r: {"results": [guard(field(r, "atom"), vs) for vs in field(r, "values")]},
         "post": lambda r: {"results": [post(field(r, "atom"), vs) for vs in field(r, "values")]},
     }
     supports = []
-    for op, request, given, none in (("symmetric", symmetric_request, symmetric, NO_SYMMETRIC), ("lint", lint_request, lint, NO_LINT)):
+    for op, request, given, none in (("symmetric", symmetric_request, symmetric, NO_SYMMETRIC), ("lint", lint_request, lint, NO_LINT),
+                                     ("boundaries", boundaries_request, boundaries, NO_BOUNDARIES)):
         if given is not none:
             requests[op] = request
             supports.append(op)

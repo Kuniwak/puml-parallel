@@ -33,7 +33,7 @@ func TestTheGlueReadsTheAtomsTheToolsWrite(t *testing.T) {
 		t.Errorf("Wire terms mismatch (-want +got):\n%s", diff)
 	}
 	want := []map[string]any{
-		{"language": "python", "protocol": float64(3), "provides": []any{"evaluation", "rendering"}, "markers": "1", "reads": []any{"1"}, "supports": []any{"symmetric", "lint", "inputs", "lift"}},
+		{"language": "python", "protocol": float64(3), "provides": []any{"evaluation", "rendering"}, "markers": "1", "reads": []any{"1"}, "supports": []any{"symmetric", "lint", "boundaries", "inputs", "lift"}},
 		{"results": []any{[]any{[]any{float64(1)}, []any{float64(2)}}}},
 	}
 	if diff := cmp.Diff(want, answers); diff != "" {

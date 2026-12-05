@@ -554,5 +554,127 @@ def _raised(answer: dict) -> None:
         raise ValueError(answer["error"])
 
 
+def written(text: str, arity: int = 1) -> dict:
+    """The guard atom text spells, $i its holes reading argument i."""
+    pieces = re.split(r"\$(\d)", text)
+    return atom(pieces[0::2], [int(h) for h in pieces[1::2]], [False] * arity)
+
+
+def leaf(*points: tuple) -> dict:
+    """The leaf of the points, each a pair of valuations on and off, or of
+    none when no point is given."""
+    return {"leaf": {"points": [{"on": on, "off": off} for on, off in points] or None}}
+
+
+class BoundariesTest(unittest.TestCase):
+    """The glue answers boundaries: the truth structure of a guard atom, its
+    leaves the conditions with values of the atom's arguments on and just
+    off their boundaries (docs/GLUE_COMMANDS.md, Boundaries)."""
+
+    def setUp(self):
+        self.handle = evaluator([])
+        self.hello = self.handle({"op": "hello", "protocol": 3})
+
+    def boundaries(self, a: dict, role: str = "guard") -> dict:
+        return self.handle({"op": "boundaries", "atom": a, "role": role})
+
+    def test_its_hello_supports_boundaries(self):
+        # Execute
+        hello = evaluator([])({"op": "hello", "protocol": 3})
+
+        # Assert
+        self.assertIn("boundaries", hello["supports"])
+
+    def test_a_post_has_no_tree_as_it_is_no_decision(self):
+        # Execute
+        answer = self.boundaries(atom(["", " == ", " + 1"], [0, 1], [True, False]), "post")
+
+        # Assert
+        self.assertEqual({"tree": None}, answer)
+
+    def test_a_role_it_does_not_know_is_refused(self):
+        # Execute
+        answer = self.boundaries(written("$0 > 0"), "Guard")
+
+        # Assert
+        self.assertIn("'guard' or 'post'", answer.get("error", ""))
+
+    def test_a_leaf_comparing_the_argument_with_a_literal_has_its_points_off_flipping_it(self):
+        tests = {
+            "==": ("$0 == 3", ([3], [4])),
+            "!=": ("$0 != 3", ([3], [4])),
+            "the literal on the left": ("3 == $0", ([3], [4])),
+            "<, off below": ("$0 < 3", ([3], [2])),
+            "<=, off above": ("$0 <= 3", ([3], [4])),
+            ">, off above": ("$0 > 3", ([3], [4])),
+            ">=, off below": ("$0 >= 3", ([3], [2])),
+            "< with the literal on the left, as >": ("3 < $0", ([3], [4])),
+            ">= with the literal on the left, as <=": ("3 >= $0", ([3], [4])),
+            "<= with the literal on the left, as >=": ("3 <= $0", ([3], [2])),
+            "> with the literal on the left, as <": ("3 > $0", ([3], [2])),
+            "!= with the literal on the left": ("3 != $0", ([3], [4])),
+            "a negative literal": ("$0 < -1", ([-1], [-2])),
+            "the argument alone, a truth": ("$0", ([True], [False])),
+            "== a truth": ("$0 == False", ([False], [True])),
+            "!= a truth": ("True != $0", ([True], [False])),
+        }
+        for name, (text, point) in tests.items():
+            with self.subTest(name):
+                # Setup
+                a = written(text)
+
+                # Execute
+                answer = self.boundaries(a)
+                truths = self.handle({"op": "guard", "atom": a, "values": list(point)})
+
+                # Assert
+                self.assertEqual({"tree": leaf(point)}, answer)
+                self.assertNotEqual(*truths["results"])
+
+    def test_the_tree_of_a_guard(self):
+        a_leaf = leaf((["a"], ["b"]))
+        b_leaf = leaf((["b"], ["a"]))
+        tests = {
+            "a call alone": ("f($0)", 1, leaf()),
+            "or": ("f($0) or g($0)", 1, {"or": [leaf(), leaf()]}),
+            "and of three": ("f($0) and g($0) and h($0)", 1, {"and": [leaf(), leaf(), leaf()]}),
+            "not": ("not f($0)", 1, {"not": leaf()}),
+            "nested": ("not (f($0) or g($0)) and h($0)", 1, {"and": [{"not": {"or": [leaf(), leaf()]}}, leaf()]}),
+            "a string, off at each other string the atom writes": (
+                "$0 == 'a' or $0 != 'b' or 'c' == $0", 1,
+                {"or": [leaf((["a"], ["b"]), (["a"], ["c"])), leaf((["b"], ["a"]), (["b"], ["c"])),
+                        leaf((["c"], ["a"]), (["c"], ["b"]))]}),
+            "the arguments a leaf does not read null": (
+                "$0 == 3 and $1 < 'b' or $1", 2,
+                {"or": [{"and": [leaf(([3, None], [4, None])), leaf()]}, leaf(([None, True], [None, False]))]}),
+            "a chain, the and of its pairs": ("0 < $0 <= 3", 1, {"and": [leaf(([0], [1])), leaf(([3], [4]))]}),
+            "in a tuple": ("$0 in ('a', 'b')", 1, {"or": [a_leaf, b_leaf]}),
+            "in a set": ("$0 in {'a', 'b'}", 1, {"or": [a_leaf, b_leaf]}),
+            "in, with a negative literal": ("$0 in (-1, 2)", 1, {"or": [leaf(([-1], [0])), leaf(([2], [3]))]}),
+            "not in": ("$0 not in ('a', 'b')", 1, {"not": {"or": [a_leaf, b_leaf]}}),
+            "a string compared with the argument rebound in a comprehension, not the argument's": (
+                "$0 == 'a' or any($0 == 'b' for $0 in XS)", 1, {"or": [leaf(), leaf()]}),
+            "a name of DEFS": ("$0 <= LIMIT", 1, leaf()),
+            "a call of a function": ("f($0) == 1", 1, leaf()),
+            "a quantifier": ("all(v > 0 for v in $0)", 1, leaf()),
+            "None": ("$0 == None", 1, leaf()),
+            "membership of a name of DEFS": ("$0 in VALUES", 1, leaf()),
+            "an ordering of strings": ("$0 < 'b'", 1, leaf()),
+            "the only string the atom writes": ("$0 == 'a'", 1, leaf()),
+            "a comparison of two arguments": ("$0 > $1", 2, leaf()),
+            "an expression of the argument": ("$0 + 1 == 2", 1, leaf()),
+            "an atom not Python, which the glue does not read": ("$0 ==", 1, None),
+            "an atom not of the pure subset, which the glue does not read": ("print($0)", 1, None),
+            "a hole beyond the arguments, which the glue does not read": ("$1 == 1", 1, None),
+        }
+        for name, (text, arity, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.boundaries(written(text, arity))
+
+                # Assert
+                self.assertEqual({"tree": want}, answer)
+
+
 if __name__ == "__main__":
     unittest.main()
