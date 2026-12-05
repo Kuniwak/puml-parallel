@@ -17,7 +17,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-const vendingMachine = "../../../examples/valid/vending_machine.puml"
+const vendingMachine = "../../../examples/csdfparallel/vending_machine.puml"
 
 // fakeSVG is a drawing whose start edge is the one vending_machine.puml
 // reads on its 15th line.
@@ -67,7 +67,7 @@ func TestMainDrawsTheDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
 		t.Error("PlantUML ran")
 		return nil, errors.New("no PlantUML")
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/promote/OPENCLOSE.puml", PumlExec: []string{"plantuml"}, Renderer: RendererCSDF}
+	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/csdfpromote/OPENCLOSE.puml", PumlExec: []string{"plantuml"}, Renderer: RendererCSDF}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine)(opts, spy.New())
@@ -93,7 +93,7 @@ func TestMainHighlightsTheLocalDiagramsOfAPromotion(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakePromotionSVG), nil }
-	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/promote/MEMBERS.puml", PumlExec: []string{"x"}}
+	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/csdfpromote/MEMBERS.puml", PumlExec: []string{"x"}}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine)(opts, spy.New())
@@ -208,8 +208,8 @@ func TestMainSaysWhatToDoWithoutGo(t *testing.T) {
 	}
 }
 
-const printerFormal = "../../../examples/bmc/printer_formal.puml"
-const printerDefs = "../../../examples/bmc/printer_formal_defs.py"
+const printerFormal = "../../../examples/csdfirbmc/printer_formal.puml"
+const printerDefs = "../../../examples/csdfirbmc/printer_formal_defs.py"
 
 // liftingPython names the Python glue without a checks module: it lifts the
 // markers of printerFormal, which records Python, and suggests nothing.
@@ -238,8 +238,8 @@ func TestMainCarriesTheCheckerAndTheFilesItNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := spy.Stdout.String()
-	for _, want := range []string{`"url":"https://example.com/py/"`, `"evaluator_module":"csdfbmc.python_glue ../../../examples/bmc/printer_formal_defs.py"`,
-		`"/examples/bmc/printer_formal_defs.py":"\"\"\"The domains of examples/bmc/printer_formal.puml`} {
+	for _, want := range []string{`"url":"https://example.com/py/"`, `"evaluator_module":"csdfbmc.python_glue ../../../examples/csdfirbmc/printer_formal_defs.py"`,
+		`"/examples/csdfirbmc/printer_formal_defs.py":"\"\"\"The domains of examples/csdfirbmc/printer_formal.puml`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the page does not hold %s", want)
 		}
@@ -417,7 +417,7 @@ func TestMainCarriesTheProseOfEachLanguageByTheLanguageGivenNotItsFileName(t *te
 	}
 }
 
-const printerRetryGo = "../../../examples/bmc/printer_retry_go"
+const printerRetryGo = "../../../examples/csdfirbmc/printer_retry_go"
 
 func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 	// Setup
@@ -442,7 +442,7 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 	if strings.Contains(out, `"python":`) {
 		t.Error("the page carries Python with the Go glue")
 	}
-	for _, want := range []string{`"go":{"wasm":"H4sI`, `"checker":{"checks":"","go_module":"../../../examples/bmc/printer_retry_go/checks.json"}`, `globalThis.Go`} {
+	for _, want := range []string{`"go":{"wasm":"H4sI`, `"checker":{"checks":"","go_module":"../../../examples/csdfirbmc/printer_retry_go/checks.json"}`, `globalThis.Go`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the page does not hold %s", want)
 		}

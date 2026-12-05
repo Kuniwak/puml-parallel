@@ -489,7 +489,7 @@ func TestRunExploresTheExpansionOfAPromotion(t *testing.T) {
 	spy.Stdin = cli.StubStdin(strings.NewReader(`[{}]` + "\n"))
 
 	// Execute
-	err := runREPL("../../../examples/promote/MEMBERS.puml", spy.New(), nil, runOptions{Suggesters: animation.NoSuggesters})
+	err := runREPL("../../../examples/csdfpromote/MEMBERS.puml", spy.New(), nil, runOptions{Suggesters: animation.NoSuggesters})
 
 	// Assert
 	if err != nil {

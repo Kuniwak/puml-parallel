@@ -8,8 +8,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { pageOf, open, closeAll, waitFor, lineOf, drawn, ROOT } = require("./harness.js");
 
-const VENDING = "examples/valid/vending_machine.puml";
-const USER = "examples/promote/local/USER.puml";
+const VENDING = "examples/csdfparallel/vending_machine.puml";
+const USER = "examples/csdfpromote/local/USER.puml";
 
 test.afterEach(closeAll);
 
@@ -64,7 +64,7 @@ test("the source marks the lines of what is emphasized", async () => {
 });
 
 test("the source of a promotion marks the local states holding instances in the file of their family", async () => {
-  const { repl, doc } = await opened("examples/promote/OPENCLOSE.puml", drawn("examples/promote/OPENCLOSE.puml"));
+  const { repl, doc } = await opened("examples/csdfpromote/OPENCLOSE.puml", drawn("examples/csdfpromote/OPENCLOSE.puml"));
   await repl.enter([{}]);
   repl.setView("source");
   assert.equal(doc.querySelectorAll('[data-part=source] .source-file h3')[1].textContent, "local/USER.puml");

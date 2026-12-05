@@ -88,7 +88,7 @@ are printed on stderr at their level (warning, info).
 
 With -template, the constructs of each edge are glossed in a line comment above
 it, by templates named after the builtin words (see
-examples/promote/templates/ja.tmpl).
+examples/csdfpromote/templates/ja.tmpl).
 
 A glue providing rendering is required, and its absence exits 2. The
 markers of the glue in the diagrams are read as the constructs they spell,
@@ -110,10 +110,12 @@ Options:
 Examples:
   $ csdfpromote -evaluator-go path/to/GLOBAL.puml
   $ csdfpromote -evaluator-go -lint-only -Werror path/to/GLOBAL.puml
-  $ csdfpromote -evaluator-go -template examples/promote/templates/ja.tmpl path/to/GLOBAL.puml
+  $ csdfpromote -evaluator-go -template examples/csdfpromote/templates/ja.tmpl path/to/GLOBAL.puml
   $ csdfpromote -evaluator-go path/to/GLOBAL.puml | csdflivelockfree -
   $ csdfpromote -evaluator-go -format json path/to/GLOBAL.puml
   $ csdfpromote -evaluator-go -base path/to < path/to/GLOBAL.puml
+
+See examples/csdfpromote/ for diagrams to run it on.
 `)
 		}
 

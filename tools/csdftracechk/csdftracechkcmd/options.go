@@ -109,10 +109,10 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdftracechk examples/valid/vending_machine.puml trace.tsv
-  $ csdftracechk -match prefix examples/valid/vending_machine.puml trace1.tsv trace2.tsv
+  $ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
+  $ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
   $ csdfparallel -sync 'insert?coin' a.puml b.puml | csdftracechk - trace.tsv
-  $ (echo path; find traces -name '*.tsv') | csdftracechk -traces - examples/valid/vending_machine.puml
+  $ (echo path; find traces -name '*.tsv') | csdftracechk -traces - examples/csdfparallel/vending_machine.puml
 `)
 		}
 

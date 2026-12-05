@@ -9,7 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/pipetest"
 )
 
-// composition is a worked example of examples/bmc a composing tool makes:
+// composition is a worked example of examples/csdfirbmc a composing tool makes:
 // the diagram JSON its pipeline prints, given the composing tools' glue
 // arguments glue, and the example whose checks module walks it.
 type composition struct {
@@ -43,10 +43,10 @@ func composed(hidden string) func(*testing.T, []string) string {
 var compositions = map[string]composition{
 	"user_vending_machine":        {json: composed(""), ex: examples["user_vending_machine"]},
 	"user_vending_machine hidden": {json: composed("choose"), ex: examples["user_vending_machine"]},
-	"attempts":                    {json: promoted(root + "/examples/bmc/attempts/ATTEMPTS.puml"), ex: examples["attempts"]},
+	"attempts":                    {json: promoted(root + "/examples/csdfirbmc/attempts/ATTEMPTS.puml"), ex: examples["attempts"]},
 	"members":                     {json: promoted(root + "/csdf/bmc/explore/testdata/promote/MEMBERS.puml"), ex: examples["members"]},
 	"modes":                       {json: promoted(root + "/csdf/bmc/explore/testdata/promote/MODES.puml"), ex: examples["modes"]},
-	"receipts":                    {json: promoted(root + "/examples/bmc/promote/RECEIPTS.puml"), ex: examples["receipts"]},
+	"receipts":                    {json: promoted(root + "/examples/csdfirbmc/promote/RECEIPTS.puml"), ex: examples["receipts"]},
 }
 
 // holdsConstructs says whether a clause of the diagram JSON data holds a

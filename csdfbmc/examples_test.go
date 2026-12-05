@@ -27,10 +27,10 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 		json, puml string
 		glue       []string
 	}{
-		"printer":          {json: "../examples/bmc/printer_formal.json", puml: "../examples/bmc/printer_formal.puml", glue: python},
-		"printer_retry":    {json: "../examples/bmc/printer_retry_formal.json", puml: "../examples/bmc/printer_retry_formal.puml", glue: python},
-		"attempts":         {json: "../examples/bmc/attempts/attempts.json", puml: "../examples/bmc/attempts/ATTEMPTS.puml", glue: python},
-		"printer_retry_go": {json: "../examples/bmc/printer_retry_go/printer_retry_go.json", puml: "../examples/bmc/printer_retry_go/printer_retry_go.puml", glue: golang},
+		"printer":          {json: "../examples/csdfirbmc/printer_formal.json", puml: "../examples/csdfirbmc/printer_formal.puml", glue: python},
+		"printer_retry":    {json: "../examples/csdfirbmc/printer_retry_formal.json", puml: "../examples/csdfirbmc/printer_retry_formal.puml", glue: python},
+		"attempts":         {json: "../examples/csdfirbmc/attempts/attempts.json", puml: "../examples/csdfirbmc/attempts/ATTEMPTS.puml", glue: python},
+		"printer_retry_go": {json: "../examples/csdfirbmc/printer_retry_go/printer_retry_go.json", puml: "../examples/csdfirbmc/printer_retry_go/printer_retry_go.puml", glue: golang},
 		"inputs":           {json: "../csdf/bmc/explore/testdata/inputs/inputs.json", puml: "../csdf/bmc/explore/testdata/inputs/INPUTS.puml", glue: python},
 		"candidates":       {json: "../csdf/bmc/explore/testdata/candidates/candidates.json", puml: "../csdf/bmc/explore/testdata/candidates/CANDIDATES.puml", glue: python},
 	}

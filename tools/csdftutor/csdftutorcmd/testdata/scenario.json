@@ -2,7 +2,7 @@
   "title": {"ja": "試しのチュートリアル", "en": "A tutorial to try"},
   "source_lang": "ja",
   "diagrams": {
-    "vm": "../../../../examples/valid/vending_machine.puml",
+    "vm": "../../../../examples/csdfparallel/vending_machine.puml",
     "choice": "../../../replweb/testdata/choice.puml"
   },
   "chapters": [

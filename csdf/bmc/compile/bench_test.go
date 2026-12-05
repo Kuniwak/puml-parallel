@@ -52,7 +52,7 @@ func BenchmarkWalkPythonSide(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	checks := "examples/bmc/printer_retry_formal_checks.py"
+	checks := "examples/csdfirbmc/printer_retry_formal_checks.py"
 	cmd := exec.Command(python, "-E", "-s", "-B", "-m", "csdfbmc.serve", "--checks", checks, "csdfbmc.python_glue", checks)
 	cmd.Dir = "../../.."
 	side, err := glue.Start(cmd)

@@ -11,7 +11,7 @@ import (
 // TestParseValidExamples parses the diagrams of the tests and the examples
 // for people alike.
 func TestParseValidExamples(t *testing.T) {
-	for _, examplesDir := range []string{"testdata/valid", "../examples/valid"} {
+	for _, examplesDir := range []string{"testdata/valid", "../examples/csdfparallel"} {
 		files, err := os.ReadDir(examplesDir)
 		if err != nil {
 			t.Fatalf("Failed to read examples directory: %v", err)

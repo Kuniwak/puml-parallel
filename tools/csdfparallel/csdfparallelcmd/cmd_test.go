@@ -75,16 +75,16 @@ end note
 `,
 		},
 		{
-			name: "the vending machine and its user, as examples/compose records them",
+			name: "the vending machine and its user, as examples/csdfparallel records them",
 			args: []string{"-evaluator-module", "csdfbmc.nl_glue en", "-sync", "insert;showAvailable;showPurchasable;choose;drop",
-				"../../../examples/valid/user.puml", "../../../examples/valid/vending_machine.puml"},
-			want: tools.Untitled(recorded(t, "../../../examples/compose/user_vending_machine.puml")),
+				"../../../examples/csdfparallel/user.puml", "../../../examples/csdfparallel/vending_machine.puml"},
+			want: tools.Untitled(recorded(t, "../../../examples/csdfparallel/user_vending_machine.puml")),
 		},
 		{
-			name: "the MCP client and server, as examples/compose records them",
+			name: "the MCP client and server, as examples/csdfparallel records them",
 			args: []string{"-evaluator-module", "csdfbmc.nl_glue en", "-sync", "start;initializeReq;initializeRes;initialized;toolsListReq;toolsListRes;toolsCallReq;toolsCallRes",
-				"../../../examples/valid/client.puml", "../../../examples/valid/server.puml"},
-			want: tools.Untitled(recorded(t, "../../../examples/compose/client_server.puml")),
+				"../../../examples/csdfparallel/client.puml", "../../../examples/csdfparallel/server.puml"},
+			want: tools.Untitled(recorded(t, "../../../examples/csdfparallel/client_server.puml")),
 		},
 	}
 	for _, c := range cases {

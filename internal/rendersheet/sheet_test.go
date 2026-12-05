@@ -39,7 +39,7 @@ func TestWriteSheetShowsEachDiagramWithWhatWasFound(t *testing.T) {
 // CSDF_RENDER_SHEET names, comparing render.ts with the Go renderer when
 // node is on the PATH:
 //
-//	CSDF_RENDER_SHEET=/tmp/sheet.html go test ./examples/rendersheet -run TestWriteTheSheet
+//	CSDF_RENDER_SHEET=/tmp/sheet.html go test ./internal/rendersheet -run TestWriteTheSheet
 func TestWriteTheSheet(t *testing.T) {
 	out := os.Getenv("CSDF_RENDER_SHEET")
 	if out == "" {

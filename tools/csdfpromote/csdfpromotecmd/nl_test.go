@@ -19,7 +19,7 @@ import (
 // stdin; a nonzero exit fails the test.
 // opencloseOnlyConstructsPath is an example whose clauses are the
 // promotion's constructs alone, written by every glue alike.
-const opencloseOnlyConstructsPath = "../../../examples/promote/OPENCLOSE.puml"
+const opencloseOnlyConstructsPath = "../../../examples/csdfpromote/OPENCLOSE.puml"
 
 func promoted(t *testing.T, args []string, stdin string) string {
 	t.Helper()
@@ -132,7 +132,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesAClauseInItsSpelling(t *testi
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			source := "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : " + clause + "\n@enduml\n"
-			glue := append(glue, "-base", "../../../examples/valid")
+			glue := append(glue, "-base", "../../../examples/csdfparallel")
 
 			// Execute
 			once := promoted(t, glue, source)

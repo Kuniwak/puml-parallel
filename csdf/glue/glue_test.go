@@ -388,7 +388,7 @@ func checksServe(t *testing.T, checks string) *exec.Cmd {
 
 func TestChecksGivesTheTypesGhostsInvariantsAndEnvironmentOfTheChecksModule(t *testing.T) {
 	// Setup
-	c, err := glue.Start(checksServe(t, "examples/bmc/printer_retry_formal_checks.py"))
+	c, err := glue.Start(checksServe(t, "examples/csdfirbmc/printer_retry_formal_checks.py"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -418,7 +418,7 @@ func TestChecksGivesTheTypesGhostsInvariantsAndEnvironmentOfTheChecksModule(t *t
 
 func TestGhostsAndInvariantsAskTheChecksModuleOfEachBinding(t *testing.T) {
 	// Setup
-	c, err := glue.Start(checksServe(t, "examples/bmc/printer_retry_formal_checks.py"))
+	c, err := glue.Start(checksServe(t, "examples/csdfirbmc/printer_retry_formal_checks.py"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -502,7 +502,7 @@ func TestSymmetricAsksTheGlueWhetherAnAtomTellsTheIDsApart(t *testing.T) {
 	testCases := map[string]testCase{
 		"an atom comparing IDs":  {Glue: pythonGlue, Atom: "$i == $j"},
 		"an atom ordering an ID": {Glue: pythonGlue, Atom: "$i < $j", WantWhy: "argument 0 is ordered by argument 0 < argument 1; argument 0 may be an ID, as nothing says not, so the IDs are not interchangeable"},
-		"a glue that does not answer symmetric": {Glue: func(t *testing.T) *exec.Cmd { return checksServe(t, "examples/bmc/attempts/checks.py") },
+		"a glue that does not answer symmetric": {Glue: func(t *testing.T) *exec.Cmd { return checksServe(t, "examples/csdfirbmc/attempts/checks.py") },
 			Atom: "$i == $j", WantErr: "glue.Client.Symmetric: the glue, which names no language, does not answer symmetric"},
 	}
 

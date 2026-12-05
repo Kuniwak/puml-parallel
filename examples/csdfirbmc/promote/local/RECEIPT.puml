@@ -1,6 +1,6 @@
 @startuml RECEIPT
 ' CSDF-LANGUAGE python 1
-' examples/promote/local/RECEIPT.puml with every clause written in Python.
+' examples/csdfpromote/local/RECEIPT.puml with every clause written in Python.
 ' CSDF-IGNORE-BEGIN
 !ifndef PROMOTED
 title 入荷 1 件のライフサイクル

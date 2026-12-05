@@ -108,9 +108,9 @@ end note
 
 func TestNewMainFuncParsesEveryExample(t *testing.T) {
 	for _, path := range []string{
-		"../../../examples/promote/RECEIPTS.puml",
+		"../../../examples/csdfpromote/RECEIPTS.puml",
 		"../../../csdf/testdata/promote/MODES.puml",
-		"../../../examples/promote/local/CYCLE.puml",
+		"../../../examples/csdfpromote/local/CYCLE.puml",
 		"../../../csdf/testdata/valid/skip.puml",
 	} {
 		t.Run(path, func(t *testing.T) {

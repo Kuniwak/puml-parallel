@@ -140,7 +140,7 @@ func TestNewMainFuncRefuses(t *testing.T) {
 			WantStderr: "expected @startuml at line 1, col 1",
 		},
 		"a global diagram": {
-			Args:       []string{"-states", "s0", "../../../examples/promote/RECEIPTS.puml"},
+			Args:       []string{"-states", "s0", "../../../examples/csdfpromote/RECEIPTS.puml"},
 			WantStderr: "expand it first: csdfpromote x.puml",
 		},
 	}

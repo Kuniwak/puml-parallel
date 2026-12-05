@@ -398,7 +398,7 @@ text of an atom lifted from `[| |]` holds them as written.
 
 PlantUML prints the brackets, and `?x`, verbatim in
 an edge label, a `\n`-separated label and a one-line or block note
-(pinned by a rendering test, examples/rendercheck). PlantUML's creole (`--`, `**`, `//`, `__`)
+(pinned by a rendering test, internal/rendercheck). PlantUML's creole (`--`, `**`, `//`, `__`)
 applies to a label independently of these brackets.
 
 A clause is its conjuncts joined by the language's conjunction (` かつ `,
@@ -937,7 +937,7 @@ the behaviour it prepares:
    escaped bracket tokens; and a
    PlantUML rendering test pinning that the brackets and `?x` are printed
    verbatim in an edge label, a `\n`-separated label and a one-line and a
-   block note (examples/rendercheck, in the Render job).
+   block note (internal/rendercheck, in the Render job).
 3. Done: the `and` construct lifted by every glue (Python, Go, the proof
    glues and the natural-language glues) also for a top-level conjunction
    holding no marker, read as its conjuncts in a diagram recording a

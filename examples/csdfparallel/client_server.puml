@@ -1,4 +1,4 @@
-@startuml auto-generated-by: csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'start;initializeReq;initializeRes;initialized;toolsListReq;toolsListRes;toolsCallReq;toolsCallRes' examples/valid/client.puml examples/valid/server.puml
+@startuml auto-generated-by: csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'start;initializeReq;initializeRes;initialized;toolsListReq;toolsListRes;toolsCallReq;toolsCallRes' examples/csdfparallel/client.puml examples/csdfparallel/server.puml
 ' CSDF-LANGUAGE en 2
 state "(clientNotStarted, serverNotRunning)" as c0_s0
 c0_s0 : tools ; ToolSet

@@ -105,8 +105,8 @@ func answerOf(t *testing.T, code int, stdout []byte) (answer, []candidate) {
 // example, asked args.
 func pythonNext(t *testing.T, python string, args []string) (answer, []candidate) {
 	t.Helper()
-	checks := "examples/bmc/printer_retry_formal_checks.py"
-	cmd := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc.next", "examples/bmc/printer_retry_formal.json", checks,
+	checks := "examples/csdfirbmc/printer_retry_formal_checks.py"
+	cmd := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc.next", "examples/csdfirbmc/printer_retry_formal.json", checks,
 		"--evaluator-module", "csdfbmc.python_glue " + checks}, args...)...)
 	cmd.Dir = "../../.."
 	out, err := cmd.Output()

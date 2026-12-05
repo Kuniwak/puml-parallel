@@ -12,7 +12,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-const membersPath = "../../../examples/promote/MEMBERS.puml"
+const membersPath = "../../../examples/csdfpromote/MEMBERS.puml"
 
 // syntaxTreeOf is the JSON csdfparse prints for source read from path.
 func syntaxTreeOf(t *testing.T, path, source string) string {
@@ -49,17 +49,17 @@ func TestNewMainFunc(t *testing.T) {
 	}{
 		"the tree of the file included is put in the !include, its path the file read": {
 			stdin:      fileTreeOf(t, membersPath),
-			wantStdout: `"arg":"local/MEMBER.puml","tree":{"kind":"csdf-syntax-tree","version":4,"path":"../../../examples/promote/local/MEMBER.puml"`,
+			wantStdout: `"arg":"local/MEMBER.puml","tree":{"kind":"csdf-syntax-tree","version":4,"path":"../../../examples/csdfpromote/local/MEMBER.puml"`,
 		},
 		"-base resolves the !include of a tree with no path, its path joined to base": {
-			args:       []string{"-base", "../../../examples/promote"},
+			args:       []string{"-base", "../../../examples/csdfpromote"},
 			stdin:      syntaxTreeOf(t, "", global),
-			wantStdout: `"arg":"local/MEMBER.puml","tree":{"kind":"csdf-syntax-tree","version":4,"path":"../../../examples/promote/local/MEMBER.puml"`,
+			wantStdout: `"arg":"local/MEMBER.puml","tree":{"kind":"csdf-syntax-tree","version":4,"path":"../../../examples/csdfpromote/local/MEMBER.puml"`,
 		},
 		"-base overrides the directory of the tree's path": {
-			args:       []string{"-base", "../../../examples/promote"},
+			args:       []string{"-base", "../../../examples/csdfpromote"},
 			stdin:      syntaxTreeOf(t, "elsewhere/G.puml", global),
-			wantStdout: `"path":"../../../examples/promote/local/MEMBER.puml"`,
+			wantStdout: `"path":"../../../examples/csdfpromote/local/MEMBER.puml"`,
 		},
 		"an empty -base is refused, not taken for the default": {
 			args:       []string{"-base", ""},

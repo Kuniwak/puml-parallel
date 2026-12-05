@@ -26,7 +26,7 @@ func TestGoGlueOfIsTheWebAssemblyTheBuilderBuildsGzippedWithItsGlue(t *testing.T
 	}
 	b := compile.Builder{Go: goCmd, Cache: t.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
 		Environ: os.Environ(), Target: compile.WebAssembly}
-	example := "../../examples/bmc/printer_retry_go"
+	example := "../../examples/csdfirbmc/printer_retry_go"
 	diagram, err := os.ReadFile(filepath.Join(example, "printer_retry_go.json"))
 	if err != nil {
 		t.Fatal(err)

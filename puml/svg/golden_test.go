@@ -26,12 +26,12 @@ var goldens = []struct {
 	direction        state.Direction
 }{
 	{name: "markup", path: "testdata/markup.puml"},
-	{name: "vending_machine_en", path: "../../examples/valid/vending_machine.puml", lang: "en"},
+	{name: "vending_machine_en", path: "../../examples/csdfparallel/vending_machine.puml", lang: "en"},
 	{name: "counter_ja_lr", path: "../../docs/tutorial/ja/diagrams/2_counter.puml", lang: "ja", direction: state.LeftToRight},
 	{name: "counter_unfolded", path: "../../docs/tutorial/ja/diagrams/2_counter_unfolded.puml"},
-	{name: "receipts", path: "../../examples/promote/RECEIPTS.puml"},
+	{name: "receipts", path: "../../examples/csdfpromote/RECEIPTS.puml"},
 	{name: "modes_expanded", path: "../../csdf/testdata/promote/MODES.expanded.puml"},
-	{name: "user", path: "../../examples/promote/local/USER.puml"},
+	{name: "user", path: "../../examples/csdfpromote/local/USER.puml"},
 }
 
 // decorated is the diagram at path decorated in lang by csdfdecorate.

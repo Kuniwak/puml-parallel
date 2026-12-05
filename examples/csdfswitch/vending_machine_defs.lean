@@ -3,7 +3,7 @@
 -- from a product or a coin's key to a count. Change is paid greedily,
 -- 100-yen coins first, which is exact for these two coins. Full,
 -- InitialCash, KEY, PRICE and Val.num agree with
--- examples/bmc/vending_stock_formal_defs.py on the values of the declared
+-- examples/csdfirbmc/vending_stock_formal_defs.py on the values of the declared
 -- types (Stock, Cash, Coin, Product, Amount) only: of any other value they
 -- give what Python would not, such as 0 or yen100.
 

@@ -12,8 +12,8 @@ import (
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 )
 
-// example is the Go glue's version of examples/bmc/printer_retry_formal.
-const example = "../../../examples/bmc/printer_retry_go"
+// example is the Go glue's version of examples/csdfirbmc/printer_retry_formal.
+const example = "../../../examples/csdfirbmc/printer_retry_go"
 
 // exampleDiagram is the diagram of the example.
 var exampleDiagram = filepath.Join(example, "printer_retry_go.json")

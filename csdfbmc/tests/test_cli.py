@@ -499,7 +499,7 @@ class NextCommandTest(unittest.TestCase):
         # Setup
         from contextlib import redirect_stdout
         from csdfbmc.next import main
-        d = os.path.join(ROOT, "examples", "bmc", "attempts")
+        d = os.path.join(ROOT, "examples", "csdfirbmc", "attempts")
         state = json.dumps({"state_id": "running", "values": [{"name": "m", "value": {"t1": {"at": "attSent", "fields": {"優先度": 1}}}}]})
         out = io.StringIO()
 

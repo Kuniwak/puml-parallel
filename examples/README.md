@@ -1,0 +1,33 @@
+# Examples
+
+Each directory is named after the tool whose input and output it shows.
+
+| Directory | What you learn there |
+|---|---|
+| `csdfimpl/` | Compositions of cell diagrams (`sort/`, `sieve/`) that `csdfimpl` turns into programs. |
+| `csdfirbmc/` | Diagrams with formal twins in Python or Go and the checks the bounded model checker `csdfirbmc` runs on them. |
+| `csdflivelockfree/` | The Lean and Isabelle obligations `csdflivelockfree` writes for a diagram. |
+| `csdfparallel/` | Diagrams and the parallel compositions `csdfparallel` makes of them. |
+| `csdfparse/` | The concrete syntax tree `csdfparse` prints of a diagram. |
+| `csdfpromote/` | Global diagrams with promotion directives, their local diagrams, and an expansion `csdfpromote` prints. |
+| `csdfswitch/` | Diagrams written in several representations and each representation `csdfswitch` prints. |
+
+## COMMANDS
+
+A directory holding a file `COMMANDS` records what its commands print.
+Each line is a command run in that directory:
+
+```
+TOOL ARG... > OUTPUT
+```
+
+The line can be pasted into a shell in that directory as it is.
+An example may read its input from another tool's directory, as `csdfparse/` reads `../csdfparallel/vending_machine.puml`.
+`go test ./examples` runs every line and compares what it prints with `OUTPUT`.
+After a change of a tool's output, regenerate the outputs with:
+
+```console
+$ go test ./examples -update
+```
+
+`go test ./examples` also checks that every diagram here is lint clean, apart from those `notYetLintable` in `lint_test.go` lists.

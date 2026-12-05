@@ -88,7 +88,7 @@ class Page {
   }
 }
 
-const VENDING = ["examples/valid/vending_machine.puml", drawn("examples/valid/vending_machine.puml")];
+const VENDING = ["examples/csdfparallel/vending_machine.puml", drawn("examples/csdfparallel/vending_machine.puml")];
 
 test("the page starts by asking the values to start with", async () => {
   const page = await Page.open(...VENDING);
@@ -215,7 +215,7 @@ test("the source shown, the button that shows where you are is hidden", async ()
 });
 
 test("a promoted diagram offers its blocks and groups the transitions by family", async () => {
-  const page = await Page.open("examples/promote/OPENCLOSE.puml", drawn("examples/promote/OPENCLOSE.puml"));
+  const page = await Page.open("examples/csdfpromote/OPENCLOSE.puml", drawn("examples/csdfpromote/OPENCLOSE.puml"));
   const select = page.byId("view-block");
   assert.equal(select.hidden, false);
   assert.deepEqual([...select.options].map((o) => o.value), ["", "users"]);
@@ -231,8 +231,8 @@ const SAYING_NONE = fakeChecker({ initial: [{ params: {}, values: [{}] }], next:
 
 test("a group of the list stays as the user left it while the checker refuses its transitions, counting those not refused among all it holds, faint when none is left", async () => {
   // Setup
-  const page = await Page.open("examples/promote/OPENCLOSE.puml", drawn("examples/promote/OPENCLOSE.puml"), {
-    args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"], beforeParse: SAYING_NONE,
+  const page = await Page.open("examples/csdfpromote/OPENCLOSE.puml", drawn("examples/csdfpromote/OPENCLOSE.puml"), {
+    args: ["-checks", "examples/csdfirbmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"], beforeParse: SAYING_NONE,
   });
   await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
 
@@ -260,8 +260,8 @@ for (const [name, checker, settled, count, group, button] of [
 ]) {
   test("a group of the list whose transitions are " + name, async () => {
     // Setup
-    const page = await Page.open("examples/promote/OPENCLOSE.puml", drawn("examples/promote/OPENCLOSE.puml"), {
-      args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"],
+    const page = await Page.open("examples/csdfpromote/OPENCLOSE.puml", drawn("examples/csdfpromote/OPENCLOSE.puml"), {
+      args: ["-checks", "examples/csdfirbmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"],
       beforeParse: fakeChecker({ initial: [{ params: {}, values: [{}] }], record: () => {}, ...checker }),
     });
     await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
@@ -295,7 +295,7 @@ const MANY_START = [{ params: {}, values: [{ i1: { at: "itemB", fields: {} }, i2
 // it shows, none of them open yet.
 async function openedMany(checker) {
   const page = await Page.open(...MANY, {
-    args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"],
+    args: ["-checks", "examples/csdfirbmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"],
     beforeParse: fakeChecker({ initial: MANY_START, ...checker }),
   });
   await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
@@ -351,7 +351,7 @@ test("a closed group the user opens has its transitions asked of before the othe
 });
 
 const TWIN = ["csdf/bmc/explore/testdata/vending_machine_formal.puml", drawn("csdf/bmc/explore/testdata/vending_machine_formal.puml"), {
-  args: ["-evaluator-module", "csdfbmc.python_glue", "-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
+  args: ["-evaluator-module", "csdfbmc.python_glue", "-prose", "en=examples/csdfparallel/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
 }];
 
 test("the clauses of the prose version are shown, the formal ones folded under them", async () => {
@@ -472,10 +472,10 @@ function countRenders(page) {
 
 // A promoted diagram whose two LOG transitions, of a cycle with either
 // receipt, move the receipts by the same local edge, drawn by one link.
-const RECEIPTS = ["examples/promote/RECEIPTS.puml", drawn("examples/promote/RECEIPTS.puml")];
+const RECEIPTS = ["examples/csdfpromote/RECEIPTS.puml", drawn("examples/csdfpromote/RECEIPTS.puml")];
 const RECEIPTS_START = [{ params: {}, values: [{ d1: { at: "cycCounting", fields: { total: 0 } } },
   { r1: { at: "rcvReceived", fields: { qty: 1 } }, r2: { at: "rcvReceived", fields: { qty: 2 } } }] }];
-const PYTHON = ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"];
+const PYTHON = ["-checks", "examples/csdfirbmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"];
 const admitting = (refused) => (edge) => (refused(edge) ? [] : [{ params: {}, values: [{}] }]);
 
 // The refusals the drawing is checked after: of every transition, of some

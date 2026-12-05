@@ -32,7 +32,7 @@ func needGo(t *testing.T) {
 
 const (
 	hello = `{"op": "hello", "protocol": 3}` + "\n"
-	defs  = "../../../examples/bmc/printer_retry_go/defs/defs.go"
+	defs  = "../../../examples/csdfirbmc/printer_retry_go/defs/defs.go"
 )
 
 func TestTheGoGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
@@ -53,7 +53,7 @@ func TestTheGoGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 func TestTheGoGlueAnswersTheChecksOfTheChecksDataByItsDEFS(t *testing.T) {
 	needGo(t)
 	// Setup
-	data, err := os.ReadFile("../../../examples/bmc/printer_retry_go/checks.json")
+	data, err := os.ReadFile("../../../examples/csdfirbmc/printer_retry_go/checks.json")
 	if err != nil {
 		t.Fatal(err)
 	}

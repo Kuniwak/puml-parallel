@@ -16,10 +16,10 @@ import (
 // every local state and edge of each family.
 func TestMapSVGReadsTheDrawingCsdfsvgWrites(t *testing.T) {
 	for _, file := range []string{
-		"../../examples/valid/vending_machine.puml",
+		"../../examples/csdfparallel/vending_machine.puml",
 		"../../docs/tutorial/ja/diagrams/7_composed.puml",
-		"../../examples/promote/OPENCLOSE.puml",
-		"../../examples/promote/RECEIPTS.puml",
+		"../../examples/csdfpromote/OPENCLOSE.puml",
+		"../../examples/csdfpromote/RECEIPTS.puml",
 		"../../csdf/testdata/promote/MODES.puml",
 	} {
 		t.Run(filepath.Base(file), func(t *testing.T) {

@@ -224,7 +224,7 @@ func TestNoDiagramJSONFlag(t *testing.T) {
 func TestNewOnAPromotion(t *testing.T) {
 	// Setup
 	sock := startDaemon(t)
-	if code, _, stderr := run(t, sock, "session", "new", "../../../examples/promote/MEMBERS.puml"); code != 0 {
+	if code, _, stderr := run(t, sock, "session", "new", "../../../examples/csdfpromote/MEMBERS.puml"); code != 0 {
 		t.Fatalf("Setup: session new exit = %d, stderr = %q", code, stderr)
 	}
 

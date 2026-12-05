@@ -12,7 +12,7 @@ import (
 
 func TestReadDiagram(t *testing.T) {
 	// Setup
-	promotion, err := os.ReadFile("../../examples/promote/MEMBERS.puml")
+	promotion, err := os.ReadFile("../../examples/csdfpromote/MEMBERS.puml")
 	if err != nil {
 		t.Fatalf("Setup: os.ReadFile() error = %v", err)
 	}
@@ -39,7 +39,7 @@ func TestReadDiagram(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			d, _, err := ReadDiagram([]byte(tt.source), coreio.FileIncluder("../../examples/promote"), gomarkers.LiftRecorded(coreio.NoLift))
+			d, _, err := ReadDiagram([]byte(tt.source), coreio.FileIncluder("../../examples/csdfpromote"), gomarkers.LiftRecorded(coreio.NoLift))
 
 			// Assert
 			if tt.wantErr != "" {

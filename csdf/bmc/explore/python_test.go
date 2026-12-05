@@ -22,7 +22,7 @@ import (
 // root is the repository root, where python3 -m finds csdfbmc.
 const root = "../../.."
 
-// example is a worked example of examples/bmc that needs no families: the
+// example is a worked example of examples/csdfirbmc that needs no families: the
 // name of its diagram in testdata, its checks module, and the bound on the
 // states; and whether its checks module declares SYMMETRIC.
 type example struct {
@@ -32,21 +32,21 @@ type example struct {
 }
 
 var examples = map[string]example{
-	"printer":         {diagram: "printer_formal", checks: "examples/bmc/printer_formal_defs.py"},
-	"printer_retry":   {diagram: "printer_retry_formal", checks: "examples/bmc/printer_retry_formal_checks.py"},
+	"printer":         {diagram: "printer_formal", checks: "examples/csdfirbmc/printer_formal_defs.py"},
+	"printer_retry":   {diagram: "printer_retry_formal", checks: "examples/csdfirbmc/printer_retry_formal_checks.py"},
 	"client_server":   {diagram: "client_server_formal", checks: "csdf/bmc/explore/testdata/client_server_formal_defs.py"},
 	"vending_machine": {diagram: "vending_machine_formal", checks: "csdf/bmc/explore/testdata/vending_machine_formal_defs.py"},
 	// The vending machines with stock have more states than a test walks:
 	// the bound cuts them where both walks must agree on the order too.
-	"vending_stock":        {diagram: "vending_stock_formal", checks: "examples/bmc/vending_stock_formal_defs.py", maxStates: 3000},
-	"vending_stock_ja":     {diagram: "vending_stock_ja_formal", checks: "examples/bmc/vending_stock_ja_formal_defs.py", maxStates: 3000},
+	"vending_stock":        {diagram: "vending_stock_formal", checks: "examples/csdfirbmc/vending_stock_formal_defs.py", maxStates: 3000},
+	"vending_stock_ja":     {diagram: "vending_stock_ja_formal", checks: "examples/csdfirbmc/vending_stock_ja_formal_defs.py", maxStates: 3000},
 	"user":                 {diagram: "user_formal", checks: "csdf/bmc/explore/testdata/vending_machine_formal_defs.py"},
 	"user_vending_machine": {diagram: "user_vending_machine_formal", checks: "csdf/bmc/explore/testdata/vending_machine_formal_defs.py"},
-	"attempts":             {diagram: "ATTEMPTS", checks: "examples/bmc/attempts/checks.py", symmetric: true},
+	"attempts":             {diagram: "ATTEMPTS", checks: "examples/csdfirbmc/attempts/checks.py", symmetric: true},
 	"fields":               {diagram: "FIELDS", checks: "csdf/bmc/explore/testdata/fields/fields_checks.py"},
 	"members":              {diagram: "MEMBERS", checks: "csdf/bmc/explore/testdata/promote/members_checks.py", symmetric: true},
 	"modes":                {diagram: "MODES", checks: "csdf/bmc/explore/testdata/promote/modes_checks.py"},
-	"receipts":             {diagram: "RECEIPTS", checks: "examples/bmc/promote/receipts_checks.py", maxStates: 3000},
+	"receipts":             {diagram: "RECEIPTS", checks: "examples/csdfirbmc/promote/receipts_checks.py", maxStates: 3000},
 	"waits":                {diagram: "WAITS", checks: "csdf/bmc/explore/testdata/waits/waits_checks.py"},
 	"tickets":              {diagram: "TICKETS", checks: "csdf/bmc/explore/testdata/tickets/tickets_checks.py"},
 	"tickets_watched":      {diagram: "TICKETS", checks: "csdf/bmc/explore/testdata/tickets/tickets_watched_checks.py"},

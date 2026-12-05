@@ -74,4 +74,4 @@ jobs:
           echo "${HOME}/.local/bin" >> "$GITHUB_PATH"
 
       - name: Render the global diagrams
-        run: go test -v ./examples/rendercheck/
+        run: go test -v ./internal/rendercheck/

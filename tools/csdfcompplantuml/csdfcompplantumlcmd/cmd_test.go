@@ -151,7 +151,7 @@ func TestNewMainFuncComposesTheTreeOfTheExamples(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	exitStatus := cmdFunc([]string{"-evaluator-module", "csdfbmc.nl_glue en", "../../../examples/compose/user_vending_machine_tree.json"}, spy.New())
+	exitStatus := cmdFunc([]string{"-evaluator-module", "csdfbmc.nl_glue en", "../../../examples/csdfparallel/user_vending_machine_tree.json"}, spy.New())
 
 	// Assert
 	if exitStatus != 0 {

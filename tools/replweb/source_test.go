@@ -32,12 +32,12 @@ func TestSourceOfSaysOnWhichLinesEachStateIsWritten(t *testing.T) {
 
 func TestSourceOfGivesEachLocalDiagramItsFamilyAndTheLinesOfItsEdges(t *testing.T) {
 	// Setup
-	source, err := os.ReadFile("../../examples/promote/OPENCLOSE.puml")
+	source, err := os.ReadFile("../../examples/csdfpromote/OPENCLOSE.puml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	includes := map[string]string{}
-	d, _, err := animation.ReadDiagram(source, coreio.RecordingIncluder(coreio.FileIncluder("../../examples/promote"), includes), coreio.NoLift)
+	d, _, err := animation.ReadDiagram(source, coreio.RecordingIncluder(coreio.FileIncluder("../../examples/csdfpromote"), includes), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

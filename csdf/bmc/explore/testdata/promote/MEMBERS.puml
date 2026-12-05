@@ -1,5 +1,5 @@
 @startuml MEMBERS
-' examples/promote/MEMBERS.puml with every clause written in Python.
+' examples/csdfpromote/MEMBERS.puml with every clause written in Python.
 ' One map, one operating mode: the smallest promotion there is.
 !define PROMOTED
 

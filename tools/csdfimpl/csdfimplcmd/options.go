@@ -136,6 +136,8 @@ Examples:
   $ csdfimpl -lang go -formal go=counter_go.puml -formal python=counter_formal.puml counter.puml > counter.go
   $ csdfimpl -lang go -tree -package system -formal go=system_go.json system.json > system.go
   $ csdfimpl -lang go -tree -main -output out -formal go=sort.json sort.json > sort.go
+
+See examples/csdfimpl/ for diagrams to run it on.
 `)
 		}
 

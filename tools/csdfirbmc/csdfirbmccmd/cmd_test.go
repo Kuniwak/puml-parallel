@@ -43,8 +43,8 @@ func TestEverythingAfterTheLaunchersOptionsGoesToTheChecker(t *testing.T) {
 	needPython(t)
 	cache := t.TempDir()
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": cache},
-		"../../../examples/bmc/printer_formal.json", "../../../examples/bmc/printer_formal_defs.py",
-		"--evaluator-module", "csdfbmc.python_glue ../../../examples/bmc/printer_formal_defs.py", "--json")
+		"../../../examples/csdfirbmc/printer_formal.json", "../../../examples/csdfirbmc/printer_formal_defs.py",
+		"--evaluator-module", "csdfbmc.python_glue ../../../examples/csdfirbmc/printer_formal_defs.py", "--json")
 	if status != 1 {
 		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
 	}
@@ -59,7 +59,7 @@ func TestEverythingAfterTheLaunchersOptionsGoesToTheChecker(t *testing.T) {
 func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing.T) {
 	needPython(t)
 	// Setup
-	members := "../../../examples/promote/MEMBERS.puml"
+	members := "../../../examples/csdfpromote/MEMBERS.puml"
 	expanded := pipetest.ExpandedJSON(t, members, "", "-evaluator-module", "csdfbmc.nl_glue ja")
 	diagram := filepath.Join(t.TempDir(), "members.json")
 	if err := os.WriteFile(diagram, []byte(expanded), 0o644); err != nil {
@@ -68,7 +68,7 @@ func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing
 
 	// Execute
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
-		diagram, "../../../examples/bmc/printer_formal_defs.py", "--evaluator-module", "csdfbmc.python_glue")
+		diagram, "../../../examples/csdfirbmc/printer_formal_defs.py", "--evaluator-module", "csdfbmc.python_glue")
 
 	// Assert
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "records the language ja 2, but the glue reads python") {
@@ -94,8 +94,8 @@ func TestAMissingInterpreterIsReported(t *testing.T) {
 func TestNextRunsTheValuePromptModule(t *testing.T) {
 	needPython(t)
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
-		"next", "../../../examples/bmc/printer_formal.json", "../../../examples/bmc/printer_formal_defs.py",
-		"--evaluator-module", "csdfbmc.python_glue ../../../examples/bmc/printer_formal_defs.py", "--initial")
+		"next", "../../../examples/csdfirbmc/printer_formal.json", "../../../examples/csdfirbmc/printer_formal_defs.py",
+		"--evaluator-module", "csdfbmc.python_glue ../../../examples/csdfirbmc/printer_formal_defs.py", "--initial")
 	if status != 0 {
 		t.Fatalf("status = %d, stderr %s", status, spy.Stderr.String())
 	}
@@ -107,7 +107,7 @@ func TestNextRunsTheValuePromptModule(t *testing.T) {
 func TestShapesRunsTheShapesModule(t *testing.T) {
 	needPython(t)
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
-		"shapes", "../../../examples/bmc/printer_formal.json")
+		"shapes", "../../../examples/csdfirbmc/printer_formal.json")
 	if status != 0 {
 		t.Fatalf("status = %d, stderr %s", status, spy.Stderr.String())
 	}
@@ -119,7 +119,7 @@ func TestShapesRunsTheShapesModule(t *testing.T) {
 func TestShapesTakesTheTypesOfAChecksModule(t *testing.T) {
 	needPython(t)
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
-		"shapes", "../../../examples/bmc/printer_formal.json", "../../../examples/bmc/printer_formal_defs.py")
+		"shapes", "../../../examples/csdfirbmc/printer_formal.json", "../../../examples/csdfirbmc/printer_formal_defs.py")
 	if status != 0 {
 		t.Fatalf("status = %d, stderr %s", status, spy.Stderr.String())
 	}

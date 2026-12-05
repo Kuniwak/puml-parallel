@@ -19,7 +19,7 @@ func TestNewMainFuncOK(t *testing.T) {
 
 	testCases := map[string]testCase{
 		"only the channels common to two example diagrams": {
-			Args: []string{"-only-common", "../../../examples/valid/user.puml", "../../../examples/valid/vending_machine.puml"},
+			Args: []string{"-only-common", "../../../examples/csdfparallel/user.puml", "../../../examples/csdfparallel/vending_machine.puml"},
 			Want: "choose\ndrop\ninsert\nshowAvailable\nshowPurchasable\n",
 		},
 		"all channels of a diagram whose clauses use the builtins": {

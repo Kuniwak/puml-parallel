@@ -9,7 +9,7 @@ from csdfbmc.tests import fixture
 from csdfbmc.tests.fixture import atom, diagram, edge
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ROOT = os.path.join(REPO, "examples", "bmc")
+ROOT = os.path.join(REPO, "examples", "csdfirbmc")
 
 
 def walk(name, *args):

@@ -1,4 +1,4 @@
-"""The definitions of examples/bmc/printer_retry_formal.puml: the constants its
+"""The definitions of examples/csdfirbmc/printer_retry_formal.puml: the constants its
 Python atoms name, and the functions its checks data
 (printer_retry_formal_checks.json) names, given to the reference glue as
 DEFS.

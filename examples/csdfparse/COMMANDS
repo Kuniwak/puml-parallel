@@ -1,0 +1,1 @@
+csdfparse ../csdfparallel/vending_machine.puml > vending_machine.json

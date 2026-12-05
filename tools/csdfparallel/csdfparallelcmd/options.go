@@ -49,6 +49,8 @@ Examples:
   $ csdfparallel -evaluator-go a.puml
   $ csdfparallel -evaluator-go -sync 'insert;choose;drop' a.puml b.puml
   $ csdfparallel -evaluator-module csdfbmc.python_glue -sync 'insert;choose;drop' a.puml b.puml
+
+See examples/csdfparallel/ for diagrams to run it on.
 `)
 		}
 

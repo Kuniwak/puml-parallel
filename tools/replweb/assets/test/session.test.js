@@ -7,7 +7,7 @@ const { createSession, nextToAsk, admitsKey } = require("../session.js");
 const { engine, diagramConfig } = require("./engine.js");
 const { waitFor, lineOf } = require("./harness.js");
 
-const VENDING = "examples/valid/vending_machine.puml";
+const VENDING = "examples/csdfparallel/vending_machine.puml";
 
 // opened is a session of the vending machine, its hooks counting what
 // they are told.

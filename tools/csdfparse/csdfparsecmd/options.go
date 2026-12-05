@@ -45,6 +45,8 @@ Examples:
   $ csdfparse path/to/file.puml
   $ csdfparse < path/to/file.puml
   $ csdfparse - < path/to/file.puml
+
+See examples/csdfparse/ for a diagram, the commands run on it and what they print.
 `)
 		}
 
