@@ -1,0 +1,24 @@
+@startuml
+
+
+' A vending machine selling one product for 100 yen: a coin is inserted,
+' and the product drops when the coin covers the price; otherwise the coin
+' is returned. Each clause is written in English, Japanese, Go and Lean.
+
+state "idle" as idle
+idle : stock ; Nat
+state "paying" as paying
+paying : stock ; Nat
+paying : credit ; Nat
+
+[*] --> idle : $stock' は 3
+idle --> paying : insert?coin ; $stock は正 ; $credit' は $coin ∧ $stock' は $stock のまま
+paying --> idle : drop ; $credit は 100 以上 ; $stock' は $stock から 1 減ったもの
+paying --> idle : cancel!credit ; ; $stock' は $stock のまま
+idle --> [*] : $stock は 0
+
+note as channels
+  channel insert : Nat
+  channel cancel : Nat
+end note
+@enduml

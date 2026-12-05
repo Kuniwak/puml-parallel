@@ -1,0 +1,4 @@
+csdfswitch -representation en vending_machine.puml > vending_machine.en.puml
+csdfswitch -representation ja vending_machine.puml > vending_machine.ja.puml
+csdfswitch -representation go vending_machine.puml > vending_machine.go.puml
+csdfswitch -representation lean vending_machine.puml > vending_machine.lean.puml
