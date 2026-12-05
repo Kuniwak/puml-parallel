@@ -17,10 +17,16 @@ printing : 再試行回数 ; Nat
 
 [*] --> idle : Eq($用紙', INITIAL) ∧ Eq($未回収損紙', Int(0)) ∧ Eq($補充回数', Int(0))
 
+' CSDF-LINT-DISABLE self-transition-repeatable The tray may be refilled up to REFILLS times.
+' CSDF-LINT-DISABLE self-transition-post-breaks-guard Each refill counts itself, so REFILLS in the guard bounds the refills.
 idle --> idle : 補充?補充数 ; Lt($補充回数, REFILLS) ; Eq($用紙', Add($用紙, $補充数)) ∧ csdfbuiltin.Eq($未回収損紙', $未回収損紙) ∧ Eq($補充回数', Add($補充回数, Int(1)))
 idle --> printing : 印刷?枚数 ; Le($枚数, LIMIT) ∧ Le(Add($枚数, BASE_WASTE), $用紙) ; csdfbuiltin.Eq($用紙', $用紙) ∧ csdfbuiltin.Eq($未回収損紙', $未回収損紙) ∧ csdfbuiltin.Eq($補充回数', $補充回数) ∧ csdfbuiltin.Eq($印刷枚数', $枚数) ∧ Eq($再試行回数', Int(0))
+' CSDF-LINT-DISABLE self-transition-repeatable A jammed job is retried up to RETRIES times.
+' CSDF-LINT-DISABLE self-transition-post-breaks-guard Each retry counts itself, so RETRIES in the guard bounds the retries.
 printing --> printing : 再試行 ; Lt($再試行回数, RETRIES) ; csdfbuiltin.Eq($用紙', $用紙) ∧ csdfbuiltin.Eq($未回収損紙', $未回収損紙) ∧ csdfbuiltin.Eq($補充回数', $補充回数) ∧ csdfbuiltin.Eq($印刷枚数', $印刷枚数) ∧ Eq($再試行回数', Add($再試行回数, Int(1)))
 printing --> idle : 完了 ; Ge(Sub($用紙, $印刷枚数), Waste($再試行回数)) ; Eq($用紙', Sub(Sub($用紙, $印刷枚数), Waste($再試行回数))) ∧ Eq($未回収損紙', Add($未回収損紙, Waste($再試行回数))) ∧ csdfbuiltin.Eq($補充回数', $補充回数)
+' CSDF-LINT-DISABLE self-transition-repeatable Collecting the jammed sheets is offered whenever some are outstanding.
+' CSDF-LINT-DISABLE self-transition-post-breaks-guard Collecting returns every jammed sheet, so it cannot collect again until another jam.
 idle --> idle : 損紙回収 ; Gt($未回収損紙, Int(0)) ; Eq($用紙', Add($用紙, $未回収損紙)) ∧ Eq($未回収損紙', Int(0)) ∧ csdfbuiltin.Eq($補充回数', $補充回数)
 idle --> [*] : Eq($未回収損紙, Int(0))
 

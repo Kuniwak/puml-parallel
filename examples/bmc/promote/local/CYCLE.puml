@@ -18,6 +18,7 @@ cycFixed : total ; Nat
 [*] --> cycIdle
 
 cycIdle --> cycCounting : LOG?数量 ; ; csdfbuiltin.eq($total', $数量)
+' CSDF-LINT-DISABLE self-transition-repeatable A business day logs any number of receipts until its tally is fixed.
 cycCounting --> cycCounting : LOG?数量 ; ; $total' == $total + $数量
 cycCounting --> cycFixed : tau ; ; csdfbuiltin.eq($total', $total)
 cycFixed --> cycIdle : REPORT

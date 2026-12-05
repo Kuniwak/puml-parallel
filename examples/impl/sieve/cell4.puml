@@ -17,6 +17,7 @@ state "ended" as ended
 [*] --> empty
 empty --> announcing : c4?x ; ; csdfbuiltin.Eq($p', $x)
 announcing --> sieving : prime!p ; ; csdfbuiltin.Eq($p', $p)
+' CSDF-LINT-DISABLE self-transition-repeatable A cell discards every multiple of its prime it receives.
 sieving --> sieving : c4?x ; $x % $p == 0 ; csdfbuiltin.Eq($p', $p)
 sieving --> passing : c4?x ; $x % $p != 0 ; csdfbuiltin.Eq($p', $p) ∧ csdfbuiltin.Eq($y', $x)
 passing --> sieving : c5!y ; ; csdfbuiltin.Eq($p', $p)

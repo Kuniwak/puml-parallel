@@ -16,6 +16,7 @@ cycFixed : total ; Nat
 [*] --> cycIdle
 
 cycIdle --> cycCounting : LOG?数量 ; ; $total' は $数量
+' CSDF-LINT-DISABLE self-transition-repeatable A business day logs any number of receipts until its tally is fixed.
 cycCounting --> cycCounting : LOG?数量 ; ; $total' = $total + $数量
 cycCounting --> cycFixed : tau ; ; $total' は $total
 cycFixed --> cycIdle : REPORT

@@ -32,12 +32,17 @@ outOfChange : cash ; Cash
 
 [*] --> idle : $stock' は満杯 ∧ $cash' はお釣りの初期分だけで売上なし
 
+' CSDF-LINT-DISABLE self-transition-repeatable The operator may restock whenever the stock is not full.
+' CSDF-LINT-DISABLE self-transition-post-breaks-guard Restocking fills the stock, so it cannot restock again until a sale.
 idle --> idle : restock ; $stock が満杯でない ; $stock' は満杯 ∧ $cash' は $cash のまま
+' CSDF-LINT-DISABLE self-transition-repeatable The operator may collect the 100-yen coins at any time; collecting again takes none.
 idle --> idle : collect ; ; $cash' は $cash から 100 円玉をすべて除いたもの ∧ $stock' は $stock のまま
 idle --> outOfChange : changeOut ; $cash に 50 円玉がない ; $stock' は $stock のまま ∧ $cash' は $cash のまま
 outOfChange --> idle : refillChange?count ; $cash に 50 円玉を $count 枚入れる余裕がある ; $cash' は $cash に 50 円玉を $count 枚足したもの ∧ $stock' は $stock のまま
 
 idle --> paying : insert?coin ; $cash に 50 円玉がある ∧ $cash に $coin をもう 1 枚入れる余裕がある ; $credit' は $coin ∧ $cash' は $cash に $coin を足したもの ∧ $stock' は $stock のまま
+' CSDF-LINT-DISABLE self-transition-repeatable A customer inserts coins one at a time until the credit covers a price.
+' CSDF-LINT-DISABLE self-transition-post-breaks-guard Each coin raises the credit, so the limit in the guard bounds how many coins fit.
 paying --> paying : insert?coin ; $credit と $coin の和が上限以下 ∧ $cash に $coin をもう 1 枚入れる余裕がある ; $credit' は $credit と $coin の和 ∧ $cash' は $cash に $coin を足したもの ∧ $stock' は $stock のまま
 paying --> idle : cancel!credit ; $cash から $credit を払い戻せる ; $cash' は $cash から $credit を払い戻した残り ∧ $stock' は $stock のまま
 paying --> dropping : choose?product ; $stock に $product がある ∧ $credit が $product の値段以上 ∧ $cash からお釣りを払える ; $dispensing' は $product ∧ $change' は $credit から値段を引いたもの ∧ $stock' は $stock から $product を 1 本減らしたもの ∧ $cash' は $cash のまま

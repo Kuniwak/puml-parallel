@@ -27,12 +27,17 @@ outOfChange : 金庫 ; Cash
 
 [*] --> idle : $在庫' == FULL ∧ $金庫' == INITIAL_CASH
 
+' CSDF-LINT-DISABLE self-transition-repeatable The operator may restock whenever the stock is not full.
+' CSDF-LINT-DISABLE self-transition-post-breaks-guard Restocking fills the stock, so it cannot restock again until a sale.
 idle --> idle : restock ; $在庫 != FULL ; $在庫' == FULL ∧ csdfbuiltin.eq($金庫', $金庫)
+' CSDF-LINT-DISABLE self-transition-repeatable The operator may collect the 100-yen coins at any time; collecting again takes none.
 idle --> idle : collect ; ; $金庫' == plus($金庫, 'yen100', -$金庫['yen100']) ∧ csdfbuiltin.eq($在庫', $在庫)
 idle --> outOfChange : changeOut ; $金庫['yen50'] == 0 ; csdfbuiltin.eq($在庫', $在庫) ∧ csdfbuiltin.eq($金庫', $金庫)
 outOfChange --> idle : refillChange?count ; $金庫['yen50'] + $count <= MAX_COINS ; $金庫' == plus($金庫, 'yen50', $count) ∧ csdfbuiltin.eq($在庫', $在庫)
 
 idle --> paying : insert?coin ; $金庫['yen50'] > 0 ∧ $金庫[KEY[$coin]] < MAX_COINS ; csdfbuiltin.eq($投入額', $coin) ∧ $金庫' == plus($金庫, KEY[$coin], 1) ∧ csdfbuiltin.eq($在庫', $在庫)
+' CSDF-LINT-DISABLE self-transition-repeatable A customer inserts coins one at a time until the credit covers a price.
+' CSDF-LINT-DISABLE self-transition-post-breaks-guard Each coin raises the credit, so the limit in the guard bounds how many coins fit.
 paying --> paying : insert?coin ; $投入額 + $coin <= LIMIT ∧ $金庫[KEY[$coin]] < MAX_COINS ; $投入額' == $投入額 + $coin ∧ $金庫' == plus($金庫, KEY[$coin], 1) ∧ csdfbuiltin.eq($在庫', $在庫)
 paying --> idle : cancel!投入額 ; can_pay($金庫, $投入額) ; $金庫' == pay($金庫, $投入額) ∧ csdfbuiltin.eq($在庫', $在庫)
 paying --> dropping : choose?product ; $在庫[$product] > 0 ∧ $投入額 >= PRICE[$product] ∧ can_pay($金庫, $投入額 - PRICE[$product]) ; csdfbuiltin.eq($取出口', $product) ∧ $お釣り' == $投入額 - PRICE[$product] ∧ $在庫' == plus($在庫, $product, -1) ∧ csdfbuiltin.eq($金庫', $金庫)
