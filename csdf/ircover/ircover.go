@@ -41,18 +41,14 @@ func Judge(d *core.Diagram, runs []tracechk.Path) (all, some []cover.Key) {
 	if len(runs) == 0 {
 		return nil, nil
 	}
-	count := map[string]int{}
+	count := map[cover.Key]int{}
 	for _, run := range runs {
-		taken := map[string]bool{}
-		for _, e := range run {
-			taken[EdgeItem(e)] = true
-		}
-		for item := range taken {
-			count[item]++
+		for k := range itemsOf(run) {
+			count[k]++
 		}
 	}
 	for _, k := range Universe(d) {
-		switch count[k.Item] {
+		switch count[k] {
 		case 0:
 		case len(runs):
 			all = append(all, k)
@@ -61,4 +57,13 @@ func Judge(d *core.Diagram, runs []tracechk.Path) (all, some []cover.Key) {
 		}
 	}
 	return all, some
+}
+
+// itemsOf are the items run covers.
+func itemsOf(run tracechk.Path) map[cover.Key]bool {
+	items := map[cover.Key]bool{}
+	for _, e := range run {
+		items[cover.Key{Criterion: CriterionEdge, Item: EdgeItem(e)}] = true
+	}
+	return items
 }
