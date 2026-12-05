@@ -76,22 +76,16 @@ noncomputable section
 
 namespace %s
 
-%s
-deriving Inhabited
-
-`, refinementImport(r.Mode), LibraryImports, nameCheckOff, Namespace, ValPrelude)
-	io.WriteString(&w, e.PreludeBlock())
-	writeAlphabet(&w, r.Alphabet)
-
+`, refinementImport(r.Mode), LibraryImports, nameCheckOff, Namespace)
 	ds, err := r.Declarations(PredicateTODO)
 	if err != nil {
 		return "", err
 	}
-	writeSymbols(&w, ds, obligationir.TypeDefinitions(e.Types).With(e.Definitions))
-	if err := WriteBuiltins(&w, obligationir.BuiltinsOf(ds)); err != nil {
-		return "", err
+	declare := func(w io.Writer) {
+		writeAlphabet(w, r.Alphabet)
+		writeSymbols(w, ds, obligationir.TypeDefinitions(e.Types).With(e.Definitions))
 	}
-	if err := WriteLemmas(&w, r.Lemmas()); err != nil {
+	if err := WriteDeclarations(&w, ValPrelude+"\nderiving Inhabited", ds, e.Supplied, declare, r.Lemmas()); err != nil {
 		return "", err
 	}
 	sides := sidesOf(r)

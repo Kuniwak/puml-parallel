@@ -103,17 +103,16 @@ func livelockFree(ir obligationir.LivelockFree, s obligationir.Supplied) (string
 		return "-- Livelock freedom holds structurally: no reachable tau-cycle. No proof obligation.\n", nil
 	}
 	side := obligationir.SideSingle
-	io.WriteString(&w, LibraryImports+"\n\n"+nameCheckOff+"\n\n"+ValPrelude+"\n\n"+InhabitedVal+"\n\n"+s.PreludeBlock())
+	io.WriteString(&w, LibraryImports+"\n\n"+nameCheckOff+"\n\n")
 	ds, err := ir.Declarations(PredicateTODO)
 	if err != nil {
 		return "", err
 	}
-	writeStates(&w, side, ir.States)
-	writeSymbols(&w, ds, s.Definitions)
-	if err := WriteBuiltins(&w, obligationir.BuiltinsOf(ds)); err != nil {
-		return "", err
+	declare := func(w io.Writer) {
+		writeStates(w, side, ir.States)
+		writeSymbols(w, ds, s.Definitions)
 	}
-	if err := WriteLemmas(&w, ir.Lemmas); err != nil {
+	if err := WriteDeclarations(&w, ValPrelude+"\n\n"+InhabitedVal, ds, s, declare, ir.Lemmas); err != nil {
 		return "", err
 	}
 	if err := WriteAssumptions(&w, side, ir.Assumptions); err != nil {
