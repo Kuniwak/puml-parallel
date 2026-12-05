@@ -9,7 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// testdata/ATTEMPTS.svg is what PlantUML 1.2026.10 renders
+// testdata/plantuml/ATTEMPTS.svg is what PlantUML 1.2026.10 renders
 // examples/promote/ATTEMPTS.puml as, in its directory for its !include:
 // plantuml -pipe -tsvg < ATTEMPTS.puml. Its local diagram has two parallel
 // edges from attNone to attSent, SUBMIT before RESUBMIT; PlantUML writes
@@ -24,7 +24,7 @@ func TestMapSVGTellsParallelLocalEdgesApartAsPlantUMLDrawsThem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svg, err := os.ReadFile("testdata/ATTEMPTS.svg")
+	svg, err := os.ReadFile("testdata/plantuml/ATTEMPTS.svg")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -88,7 +88,7 @@ class Page {
   }
 }
 
-const VENDING = ["examples/valid/vending_machine.puml", "vending_machine.svg"];
+const VENDING = ["examples/valid/vending_machine.puml", "plantuml/vending_machine.svg"];
 
 test("the page starts by asking the values to start with", async () => {
   const page = await Page.open(...VENDING);
@@ -215,7 +215,7 @@ test("the source shown, the button that shows where you are is hidden", async ()
 });
 
 test("a promoted diagram offers its blocks and groups the transitions by family", async () => {
-  const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg");
+  const page = await Page.open("examples/promote/OPENCLOSE.puml", "plantuml/OPENCLOSE.svg");
   const select = page.byId("view-block");
   assert.equal(select.hidden, false);
   assert.deepEqual([...select.options].map((o) => o.value), ["", "users"]);
@@ -231,7 +231,7 @@ const SAYING_NONE = fakeChecker({ initial: [{ params: {}, values: [{}] }], next:
 
 test("a group of the list stays as the user left it while the checker refuses its transitions, counting those not refused among all it holds, faint when none is left", async () => {
   // Setup
-  const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg", {
+  const page = await Page.open("examples/promote/OPENCLOSE.puml", "plantuml/OPENCLOSE.svg", {
     args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"], beforeParse: SAYING_NONE,
   });
   await waitFor(() => page.byId("suggestion-0"), "the values to start with", { window: page.window });
@@ -260,7 +260,7 @@ for (const [name, checker, settled, count, group, button] of [
 ]) {
   test("a group of the list whose transitions are " + name, async () => {
     // Setup
-    const page = await Page.open("examples/promote/OPENCLOSE.puml", "OPENCLOSE.svg", {
+    const page = await Page.open("examples/promote/OPENCLOSE.puml", "plantuml/OPENCLOSE.svg", {
       args: ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"],
       beforeParse: fakeChecker({ initial: [{ params: {}, values: [{}] }], record: () => {}, ...checker }),
     });
@@ -287,7 +287,7 @@ for (const [name, checker, settled, count, group, button] of [
 
 // A promoted diagram of 21 local edges, one item at each state its edges
 // leave but the first: too many transitions for its groups to start open.
-const MANY = ["tools/replweb/testdata/many.puml", "many.svg"];
+const MANY = ["tools/replweb/testdata/many.puml", "plantuml/many.svg"];
 const MANY_START = [{ params: {}, values: [{ i1: { at: "itemB", fields: {} }, i2: { at: "itemC", fields: {} } }] }];
 
 // openedMany is the page of MANY after its start values, asked by
@@ -350,7 +350,7 @@ test("a closed group the user opens has its transitions asked of before the othe
   assert.ok(asked.indexOf(index()) <= before + 1, "asked " + asked.join(",") + " of " + index() + ", " + before + " asked before");
 });
 
-const TWIN = ["csdf/bmc/explore/testdata/vending_machine_formal.puml", "vending_machine.svg", {
+const TWIN = ["csdf/bmc/explore/testdata/vending_machine_formal.puml", "plantuml/vending_machine.svg", {
   args: ["-evaluator-module", "csdfbmc.python_glue", "-prose", "en=examples/valid/vending_machine.puml", "-shapes", "tools/replweb/testdata/vending_machine_formal.shapes.json"],
 }];
 
@@ -382,7 +382,7 @@ test("a prose clause is shown one conjunct to a line, each after the first led b
 
 test("an ∃ of a prose clause is shown by its head, its body's conjuncts indented under it", async () => {
   // Setup
-  const page = await Page.open("tools/replweb/testdata/exists.puml", "exists.svg", { args: ["-prose-evaluator-module", "en=csdfbmc.nl_glue en", "-prose", "en=tools/replweb/testdata/exists_prose.puml"] });
+  const page = await Page.open("tools/replweb/testdata/exists.puml", "plantuml/exists.svg", { args: ["-prose-evaluator-module", "en=csdfbmc.nl_glue en", "-prose", "en=tools/replweb/testdata/exists_prose.puml"] });
 
   // Execute
   await page.click(page.doc.querySelector("[data-part=controls] button.go-on"));
@@ -415,7 +415,7 @@ test("a value of a type whose values are known is picked from a list", async () 
   assert.deepEqual([...pick.options].map((o) => o.textContent), ["—", "cola", "tea", "water", "Other…"]);
 });
 
-const CHOICE = ["tools/replweb/testdata/choice.puml", "choice.svg"];
+const CHOICE = ["tools/replweb/testdata/choice.puml", "plantuml/choice.svg"];
 
 test("in the choose tab, a state without values is gone into by a click, with no checker", async () => {
   const page = await Page.open(...CHOICE);
@@ -431,7 +431,7 @@ test("in the choose tab, a state without values is gone into by a click, with no
 
 test("a transport in the page, running the worker script the page carries, answers the engine", async () => {
   // Setup
-  const page = await Page.open("examples/valid/vending_machine.puml", "vending_machine.svg");
+  const page = await Page.open("examples/valid/vending_machine.puml", "plantuml/vending_machine.svg");
   const w = page.window;
   const text = (id) => w.document.getElementById(id).textContent;
   const config = JSON.parse(text("csdfrepl-config"));
@@ -457,7 +457,7 @@ function countRenders(page) {
 
 // A promoted diagram whose two LOG transitions, of a cycle with either
 // receipt, move the receipts by the same local edge, drawn by one link.
-const RECEIPTS = ["examples/promote/RECEIPTS.puml", "many.svg"];
+const RECEIPTS = ["examples/promote/RECEIPTS.puml", "plantuml/many.svg"];
 const RECEIPTS_START = [{ params: {}, values: [{ d1: { at: "cycCounting", fields: { total: 0 } } },
   { r1: { at: "rcvReceived", fields: { qty: 1 } }, r2: { at: "rcvReceived", fields: { qty: 2 } } }] }];
 const PYTHON = ["-checks", "examples/bmc/printer_formal_defs.py", "-evaluator-module", "csdfbmc.python_glue"];
