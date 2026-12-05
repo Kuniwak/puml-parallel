@@ -554,6 +554,15 @@ def _raised(answer: dict) -> None:
         raise ValueError(answer["error"])
 
 
+def _leaves(tree: dict) -> list[dict]:
+    """The leaves of a boundaries TREE, in order."""
+    if "leaf" in tree:
+        return [tree["leaf"]]
+    if "not" in tree:
+        return _leaves(tree["not"])
+    return [leaf for t in next(iter(tree.values())) for leaf in _leaves(t)]
+
+
 class BoundariesTest(unittest.TestCase):
     """The glue answers boundaries: the truth structure of a guard atom, its
     leaves the conditions with values of the atom's arguments on and just
@@ -620,6 +629,28 @@ class BoundariesTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual({"tree": {"leaf": {"points": [{"on": on, "off": off} for on, off in points]}}}, answer)
+
+    def test_a_leaf_the_glue_cannot_tell_the_boundary_of_has_no_points(self):
+        tests = {
+            "a name of DEFS": atom(["", " <= LIMIT"], [0], [False]),
+            "a call of a function": atom(["f(", ") == 1"], [0], [False]),
+            "a quantifier": atom(["all(v > 0 for v in ", ")"], [0], [False]),
+            "None": atom(["", " == None"], [0], [False]),
+            "membership": atom(["", " in (1, 2)"], [0], [False]),
+            "a chained comparison": atom(["0 < ", " < 3"], [0], [False]),
+            "an ordering of strings": atom(["", " < 'b'"], [0], [False]),
+            "the only string the atom writes": atom(["", " == 'a'"], [0], [False]),
+            "two arguments": atom(["", " == 1 and ", " == 2"], [0, 1], [False, False]),
+            "an expression of the argument": atom(["", " + 1 == 2"], [0], [False]),
+        }
+        for name, a in tests.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.boundaries(a)
+
+                # Assert
+                leaves = _leaves(answer["tree"])
+                self.assertEqual([None] * len(leaves), [leaf["points"] for leaf in leaves])
 
     def test_an_atom_the_glue_does_not_read_has_no_tree(self):
         tests = {
