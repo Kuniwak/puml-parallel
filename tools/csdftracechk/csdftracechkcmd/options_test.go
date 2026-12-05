@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -35,7 +36,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Args: []string{filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &Options{
 				Common:  tools.NewCommonOptionsDefault(),
-				Match:   MatchNameExact,
+				Match:   tracechk.MatchNameExact,
 				Diagram: []byte(diagram),
 				Traces:  []tools.FileInput{okTrace},
 			},
@@ -45,7 +46,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Args:  []string{"-", okTrace.Name, ngTrace.Name},
 			Expected: &Options{
 				Common:  tools.NewCommonOptionsDefault(),
-				Match:   MatchNameExact,
+				Match:   tracechk.MatchNameExact,
 				Diagram: []byte(diagram),
 				Traces:  []tools.FileInput{okTrace, ngTrace},
 			},
@@ -54,7 +55,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Args: []string{"-traces", filepath.Join("testdata", "traces.tsv"), filepath.Join("testdata", "a.puml")},
 			Expected: &Options{
 				Common:  tools.NewCommonOptionsDefault(),
-				Match:   MatchNameExact,
+				Match:   tracechk.MatchNameExact,
 				Diagram: []byte(diagram),
 				Traces:  []tools.FileInput{okTrace, ngTrace},
 			},
@@ -64,7 +65,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Args:  []string{"-traces", "-", filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &Options{
 				Common:  tools.NewCommonOptionsDefault(),
-				Match:   MatchNameExact,
+				Match:   tracechk.MatchNameExact,
 				Diagram: []byte(diagram),
 				Traces:  []tools.FileInput{okTrace, ngTrace},
 			},
@@ -73,7 +74,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Args: []string{"-match", "prefix", filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &Options{
 				Common:  tools.NewCommonOptionsDefault(),
-				Match:   MatchNamePrefix,
+				Match:   tracechk.MatchNamePrefix,
 				Diagram: []byte(diagram),
 				Traces:  []tools.FileInput{okTrace},
 			},

@@ -145,7 +145,7 @@ type wireChoice struct {
 // WriteJSONL writes each choice as a JSON line of its rank, candidate, gain
 // and the items it covered first.
 func WriteJSONL(w io.Writer, chosen []Choice) error {
-	enc := json.NewEncoder(w)
+	enc := newEncoder(w)
 	for i, c := range chosen {
 		wc := wireChoice{Rank: i + 1, Candidate: c.Candidate, Gain: c.Gain, New: []wireKey{}}
 		for _, k := range c.New {
@@ -156,4 +156,42 @@ func WriteJSONL(w io.Writer, chosen []Choice) error {
 		}
 	}
 	return nil
+}
+
+// WriteKeys writes each key as a JSON line {"criterion", "item"}, as
+// ReadKeys reads it.
+func WriteKeys(w io.Writer, keys []Key) error {
+	enc := newEncoder(w)
+	for _, k := range keys {
+		if err := enc.Encode(wireKey(k)); err != nil {
+			return fmt.Errorf("cover.WriteKeys: %w", err)
+		}
+	}
+	return nil
+}
+
+// WriteRows writes each row as a JSON line {"candidate", "criterion",
+// "item"} and its "weight" when given, as ReadRows reads it.
+func WriteRows(w io.Writer, rows []Row) error {
+	enc := newEncoder(w)
+	for _, r := range rows {
+		wr := struct {
+			Candidate string   `json:"candidate"`
+			Criterion string   `json:"criterion"`
+			Item      string   `json:"item"`
+			Weight    *float64 `json:"weight,omitempty"`
+		}{r.Candidate, r.Criterion, r.Item, r.Weight}
+		if err := enc.Encode(wr); err != nil {
+			return fmt.Errorf("cover.WriteRows: %w", err)
+		}
+	}
+	return nil
+}
+
+// newEncoder encodes JSON lines to w leaving <, > and & as they are: an item
+// names an edge as "src --> dst", which escaping would hide.
+func newEncoder(w io.Writer) *json.Encoder {
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
+	return enc
 }

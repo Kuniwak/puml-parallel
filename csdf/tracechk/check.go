@@ -220,17 +220,25 @@ func Check(m Match, d *core.Diagram, t Trace) Result {
 // events of the trace, in a deterministic depth-first order.
 func prefixPaths(m Match, d *core.Diagram, g graph, trace []string, upto int) [][]PrefixPath {
 	byIndex := make([][]PrefixPath, upto)
-	var extend func(s string, i int, path Path, tauSeen map[string]bool)
-	extend = func(s string, i int, path Path, tauSeen map[string]bool) {
-		if i >= upto {
-			return
-		}
+	walk(m, d, g, trace, upto-1, func(s string, i int, path Path) {
 		byIndex[i] = append(byIndex[i], PrefixPath{
 			Path: slices.Clone(path),
 			Dst:  s,
 			Taus: g.taus(s),
 			Next: g.next(m, s, trace[i]),
 		})
+	})
+	return byIndex
+}
+
+// walk visits, in a deterministic depth-first order, every path from the start
+// state performing the first i events of the trace for every i <= last,
+// with s the state it ends in. A path never repeats a state within one run of
+// tau edges.
+func walk(m Match, d *core.Diagram, g graph, trace []string, last int, visit func(s string, i int, path Path)) {
+	var extend func(s string, i int, path Path, tauSeen map[string]bool)
+	extend = func(s string, i int, path Path, tauSeen map[string]bool) {
+		visit(s, i, path)
 		for _, e := range g[s] {
 			switch {
 			case e.Event.Channel == core.Tau:
@@ -240,13 +248,14 @@ func prefixPaths(m Match, d *core.Diagram, g graph, trace []string, upto int) []
 				tauSeen[e.Dst] = true
 				extend(e.Dst, i, append(path, e), tauSeen)
 				delete(tauSeen, e.Dst)
-			case m(e.Event, trace[i]):
+			case i < last && m(e.Event, trace[i]):
 				extend(e.Dst, i+1, append(path, e), map[string]bool{e.Dst: true})
 			}
 		}
 	}
-	extend(d.Init, 0, nil, map[string]bool{d.Init: true})
-	return byIndex
+	if last >= 0 {
+		extend(d.Init, 0, nil, map[string]bool{d.Init: true})
+	}
 }
 
 func sorted(states map[string]bool) []string {
@@ -271,4 +280,18 @@ func enabledEvents(states map[string]bool, g graph) []string {
 		return nil
 	}
 	return sorted(seen)
+}
+
+// Runs are the paths performing the whole trace, every guard taken as true:
+// the tau edges before each event included, none after the last, so that a
+// run ends on the edge of the last event. A trace d cannot perform has none.
+func Runs(m Match, d *core.Diagram, trace []string) []Path {
+	var runs []Path
+	walk(m, d, graphOf(d), trace, len(trace), func(_ string, i int, path Path) {
+		if i < len(trace) || (len(path) > 0 && path[len(path)-1].Event.Channel == core.Tau) {
+			return
+		}
+		runs = append(runs, slices.Clone(path))
+	})
+	return runs
 }

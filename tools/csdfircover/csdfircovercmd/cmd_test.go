@@ -1,0 +1,133 @@
+package csdfircovercmd
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/google/go-cmp/cmp"
+)
+
+func TestCommand(t *testing.T) {
+	cases := map[string]struct {
+		args       []string
+		stdin      string
+		wantExit   int
+		wantStdout string
+		wantStderr string
+		// wantUsage, when set, asks for stderr to start with it instead.
+		wantUsage string
+	}{
+		"universe lists every edge of the diagram, then its start and end edges, then its refusals": {
+			args: []string{"universe", "testdata/forked.json"},
+			wantStdout: `{"criterion":"edge","item":"A --> B : p (L6)"}
+{"criterion":"edge","item":"A --> C : p (L7)"}
+{"criterion":"edge","item":"C --> A : tau (L8)"}
+{"criterion":"start-end","item":"[*] --> A (L5)"}
+{"criterion":"refusal","item":"B refuses p"}
+`,
+		},
+		"traces lists the edges every run of each trace takes, and warns of the rest": {
+			args: []string{"traces", "testdata/forked.json", "testdata/p.tsv", "testdata/pp.tsv", "testdata/q.tsv"},
+			wantStdout: `{"candidate":"testdata/p.tsv","criterion":"start-end","item":"[*] --> A (L5)"}
+{"candidate":"testdata/pp.tsv","criterion":"edge","item":"A --> C : p (L7)"}
+{"candidate":"testdata/pp.tsv","criterion":"edge","item":"C --> A : tau (L8)"}
+{"candidate":"testdata/pp.tsv","criterion":"start-end","item":"[*] --> A (L5)"}
+`,
+			wantStderr: `warning: testdata/p.tsv: some runs of the trace cover edge "A --> B : p (L6)", not every one
+warning: testdata/p.tsv: some runs of the trace cover edge "A --> C : p (L7)", not every one
+warning: testdata/pp.tsv: some runs of the trace cover edge "A --> B : p (L6)", not every one
+warning: testdata/q.tsv: no run of the diagram performs the trace
+`,
+		},
+		"-match prefix looks up an event whose fields were stripped": {
+			args: []string{"traces", "-match", "prefix", "testdata/insert.json", "testdata/insert.tsv"},
+			wantStdout: `{"candidate":"testdata/insert.tsv","criterion":"edge","item":"a --> b : insert?coin (L5)"}
+{"candidate":"testdata/insert.tsv","criterion":"start-end","item":"[*] --> a (L4)"}
+`,
+		},
+		"-traces lists traces in addition to the arguments": {
+			args: []string{"traces", "-traces", "testdata/traces.tsv", "testdata/forked.json"},
+			wantStdout: `{"candidate":"testdata/pp.tsv","criterion":"edge","item":"A --> C : p (L7)"}
+{"candidate":"testdata/pp.tsv","criterion":"edge","item":"C --> A : tau (L8)"}
+{"candidate":"testdata/pp.tsv","criterion":"start-end","item":"[*] --> A (L5)"}
+`,
+			wantStderr: "warning: testdata/pp.tsv: some runs of the trace cover edge \"A --> B : p (L6)\", not every one\n",
+		},
+		"-traces from standard input": {
+			args:  []string{"traces", "-traces", "-", "testdata/forked.json"},
+			stdin: "path\ntestdata/pp.tsv\n",
+			wantStdout: `{"candidate":"testdata/pp.tsv","criterion":"edge","item":"A --> C : p (L7)"}
+{"candidate":"testdata/pp.tsv","criterion":"edge","item":"C --> A : tau (L8)"}
+{"candidate":"testdata/pp.tsv","criterion":"start-end","item":"[*] --> A (L5)"}
+`,
+			wantStderr: "warning: testdata/pp.tsv: some runs of the trace cover edge \"A --> B : p (L6)\", not every one\n",
+		},
+		"universe warns once of edges identical but for their lines, counted as one item": {
+			args: []string{"universe", "testdata/twice.json"},
+			wantStdout: `{"criterion":"edge","item":"A --> B : p (L5)"}
+{"criterion":"start-end","item":"[*] --> A (L4)"}
+{"criterion":"refusal","item":"B refuses p"}
+`,
+			wantStderr: "warning: edges \"A --> B : p (L5)\" and \"A --> B : p (L6)\" are the same edge; counted as one item\n",
+		},
+		"traces counts identical edges as one item silently": {
+			args: []string{"traces", "testdata/twice.json", "testdata/p.tsv"},
+			wantStdout: `{"candidate":"testdata/p.tsv","criterion":"edge","item":"A --> B : p (L5)"}
+{"candidate":"testdata/p.tsv","criterion":"start-end","item":"[*] --> A (L4)"}
+`,
+		},
+		"an unknown -match is refused": {
+			args:       []string{"traces", "-match", "foo", "testdata/forked.json", "testdata/p.tsv"},
+			wantExit:   1,
+			wantStderr: "Error: unknown match rule \"foo\" (want exact or prefix)\n",
+		},
+		"traces wants a trace": {
+			args:       []string{"traces", "testdata/forked.json"},
+			wantExit:   1,
+			wantStderr: "Error: want at least one trace TSV\n",
+		},
+		"a diagram that is not JSON is refused": {
+			args:       []string{"universe", "testdata/bad.json"},
+			wantExit:   1,
+			wantStderr: "Error: unexpected EOF\n",
+		},
+		"universe -h prints its usage": {
+			args:      []string{"universe", "-h"},
+			wantUsage: "Usage: csdfircover universe",
+		},
+		"traces -h prints its usage": {
+			args:      []string{"traces", "-h"},
+			wantUsage: "Usage: csdfircover traces",
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			cmdFunc := tools.NewSubcommandFunc("csdfircover", Description, Subcommands())
+			spy := cli.SpyProcInout()
+			spy.Stdin = cli.StubStdin(strings.NewReader(c.stdin))
+
+			// Execute
+			exitStatus := cmdFunc(c.args, spy.New())
+
+			// Assert
+			if exitStatus != c.wantExit {
+				t.Fatalf("want %d, got %d: %s", c.wantExit, exitStatus, spy.Stderr.String())
+			}
+			if diff := cmp.Diff(c.wantStdout, spy.Stdout.String()); diff != "" {
+				t.Errorf("stdout (-want +got):\n%s", diff)
+			}
+			if c.wantUsage != "" {
+				if !strings.HasPrefix(spy.Stderr.String(), c.wantUsage) {
+					t.Errorf("stderr: want a usage starting with %q, got %q", c.wantUsage, spy.Stderr.String())
+				}
+				return
+			}
+			if diff := cmp.Diff(c.wantStderr, spy.Stderr.String()); diff != "" {
+				t.Errorf("stderr (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

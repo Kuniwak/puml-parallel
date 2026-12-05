@@ -1,0 +1,9 @@
+@startuml
+state "A" as A
+state "B" as B
+state "C" as C
+[*] --> A
+A --> B : p
+A --> C : p
+C --> A : tau
+@enduml
