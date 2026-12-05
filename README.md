@@ -601,7 +601,7 @@ checkout. The rules are:
 | `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type (`docs/NO_BUILTIN_SYNTAX.md` gives the coming change of how a post is read) |
 | `atom-not-in-language` | `ERROR` | with a glue only, an atom the glue does not read: not of its language, a post of another shape, or reading a name that is neither a hole, a builtin nor a definition of the glue's arguments |
 | `self-transition-repeatable` | `HINT` | every self-transition on an event other than `tau`: it can occur again and again while its guard holds |
-| `unused-lint-disable` | `WARN` | a `CSDF-LINT-DISABLE` line whose rule reports nothing on its edge; no line can disable this rule |
+| `unused-lint-disable` | `WARN` | a `CSDF-LINT-DISABLE` line whose rule ran and reports nothing on its edge; always on, and no line can disable it |
 
 `self-transition-divergence` sets aside an edge whose guard is false on its
 face: `@ne(t, t)`, `@eq(a, b)` beside `@ne(a, b)`, `@in(k, m)` beside
