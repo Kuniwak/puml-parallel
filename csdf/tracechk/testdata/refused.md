@@ -48,11 +48,11 @@ Obligation: ∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 0"(n@0) ∧ n@1 = n@0
 Decide whether every obligation above holds, reading each atom as the
 statement its text makes of its holes. Answer HOLDS, or FAILS naming the
 first obligation that does not hold and valuations that satisfy its premise
-but not its conclusion, or, for a refusal, why no valuation satisfies it. A guard is not true because it is written down: the
-trace is a trace of the diagram only if the clauses make every obligation
-hold, and each refusal is one of the diagram only if its obligation holds.
-FAILS settles that the trace is not; HOLDS settles it only for the listed
-paths, since paths going round a `tau` cycle are not listed. For a refusal
-it is the other way round: HOLDS settles that it is one, FAILS only for the
-listed paths.
+but not its conclusion, or, for a refusal, why no valuation satisfies it.
+A guard is not true because it is written down: the trace is a trace of the
+diagram only if the clauses make every obligation hold, and each refusal is
+one of the diagram only if its obligation holds. FAILS settles that the
+trace is not; HOLDS settles it only for the listed paths, since paths going
+round a `tau` cycle are not listed. For a refusal it is the other way
+round: HOLDS settles that it is one, FAILS only for the listed paths.
 

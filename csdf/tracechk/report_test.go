@@ -72,6 +72,23 @@ B --> A : q
 			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
 			Golden:   "unrefused.md",
 		},
+		"a refusal no state makes because each diverges says so": {
+			Diagram:  "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : tau\n@enduml\n",
+			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"x"}}},
+			Golden:   "diverging.md",
+		},
+		"a refusal only guarded edges block is not shown, with the edges that would have to be disabled": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+[*] --> A : $n' = 0
+A --> B : q ; $n = 0
+@enduml
+`,
+			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}},
+			Golden:   "notshown.md",
+		},
 		"an accepted refusal states that some path to a refusing state is feasible": {
 			Diagram: `@startuml
 state "A" as A

@@ -3,6 +3,7 @@ package tracechk
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -77,17 +78,19 @@ func writeUnrefused(sb *strings.Builder, r Result) {
 	fmt.Fprintf(sb, "# %s: REJECTED\n\n", r.Trace.Name)
 	fmt.Fprintf(sb, "After %s (%d of %d events) the diagram may be in %s.\n",
 		prefixText(r.Trace.Events[:u.Refusal.After]), u.Refusal.After, len(r.Trace.Events), joinStates(u.States))
-	if len(u.Stable) > 0 {
-		fmt.Fprintf(sb, "%s and has an edge for some of %s, so the diagram cannot refuse them\nthere when every guard is true: this is not a refusal of the diagram.\n\n",
-			stableText(u.Stable), joinEvents(u.Refusal.Events))
-	} else {
-		fmt.Fprintf(sb, "None of them is stable, so the diagram cannot refuse %s there when every\nguard is true: this is not a refusal of the diagram.\n\n", joinEvents(u.Refusal.Events))
+	if len(u.Stable) == 0 {
+		sb.WriteString("None of them is stable.\n")
 	}
-	sb.WriteString("A false guard disables its edge, so the diagram may still refuse them when\nsome guard is false; this tool does not decide that.\n\n")
+	fmt.Fprintf(sb, "Each has a `tau` edge or an edge for some of %s with no guard,\nso the diagram cannot refuse them there, whatever its guards.\n\n", joinEvents(u.Refusal.Events))
+	sb.WriteString("An edge with no guard is taken as enabled, and a false guard only removes\nstates the diagram may be in.\n\n")
 }
 
 func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result) error {
-	fmt.Fprintf(sb, "# %s: ACCEPTED when every guard is true\n\n", r.Trace.Name)
+	verdict := "ACCEPTED"
+	if slices.ContainsFunc(r.Refused, func(rs RefusalStep) bool { return !rs.Shown() }) {
+		verdict = "REFUSAL NOT SHOWN"
+	}
+	fmt.Fprintf(sb, "# %s: %s when every guard is true\n\n", r.Trace.Name, verdict)
 	sb.WriteString(`After every prefix of the trace, every stable state the diagram may be in can
 perform the next event when every guard is taken as true. Whether it can in
 fact depends on the clauses below, whose atoms this tool does not evaluate. A
@@ -131,13 +134,13 @@ round a ` + "`tau`" + ` cycle, and their obligations, are not listed.
 Decide whether every obligation above holds, reading each atom as the
 statement its text makes of its holes. Answer HOLDS, or FAILS naming the
 first obligation that does not hold and valuations that satisfy its premise
-but not its conclusion, or, for a refusal, why no valuation satisfies it. A guard is not true because it is written down: the
-trace is a trace of the diagram only if the clauses make every obligation
-hold, and each refusal is one of the diagram only if its obligation holds.
-FAILS settles that the trace is not; HOLDS settles it only for the listed
-paths, since paths going round a ` + "`tau`" + ` cycle are not listed. For a refusal
-it is the other way round: HOLDS settles that it is one, FAILS only for the
-listed paths.
+but not its conclusion, or, for a refusal, why no valuation satisfies it.
+A guard is not true because it is written down: the trace is a trace of the
+diagram only if the clauses make every obligation hold, and each refusal is
+one of the diagram only if its obligation holds. FAILS settles that the
+trace is not; HOLDS settles it only for the listed paths, since paths going
+round a ` + "`tau`" + ` cycle are not listed. For a refusal it is the other way
+round: HOLDS settles that it is one, FAILS only for the listed paths.
 
 `)
 	return nil
@@ -147,6 +150,9 @@ listed paths.
 // states with no edge for any of its events, and the obligation that the
 // clauses along some of them can all hold.
 func writeRefusal(sb *strings.Builder, d *core.Diagram, t Trace, n int, rs RefusalStep) error {
+	if !rs.Shown() {
+		return writeUnshownRefusal(sb, t, n, rs)
+	}
 	fmt.Fprintf(sb, "## Refusal %d: %s after %s\n\n", n, joinEvents(rs.Refusal.Events), prefixText(t.Events[:rs.Refusal.After]))
 	sb.WriteString("Each path below reaches a stable state with no edge for any of them. The\nrefusal is one of the diagram iff some path is feasible.\n\n")
 	feasible := make([]logic.Formula, 0, len(rs.Paths))
@@ -167,6 +173,30 @@ func writeRefusal(sb *strings.Builder, d *core.Diagram, t Trace, n int, rs Refus
 		feasible = append(feasible, f)
 	}
 	fmt.Fprintf(sb, "Obligation: %s\n\n", notation.Spell(logic.Or(feasible...)))
+	return nil
+}
+
+// writeUnshownRefusal lists, for the n-th refusal of t, which the diagram
+// does not make with every guard true, the guarded edges that would have to
+// be disabled for it to.
+func writeUnshownRefusal(sb *strings.Builder, t Trace, n int, rs RefusalStep) error {
+	fmt.Fprintf(sb, "## Refusal %d: %s after %s: NOT SHOWN\n\n", n, joinEvents(rs.Refusal.Events), prefixText(t.Events[:rs.Refusal.After]))
+	sb.WriteString(`With every guard true, and a ` + "`tau`" + ` edge making its state unstable whatever
+its guard, no state the diagram may be in refuses them. A state below
+refuses them only if every edge listed out of it is disabled; this tool does
+not decide whether one is.
+
+| guarded edge | transition | guard | post |
+|--------------|------------|-------|------|
+`)
+	for _, e := range rs.Guarded {
+		row, err := edgeCells(e)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(sb, "| `%s` | %s |\n", e.Event.Label(), row)
+	}
+	sb.WriteString("\n")
 	return nil
 }
 

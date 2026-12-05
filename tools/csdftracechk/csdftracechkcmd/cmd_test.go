@@ -66,9 +66,14 @@ func TestNewMainFunc(t *testing.T) {
 			WantExit: 1,
 			WantStdout: []string{
 				": REJECTED",
-				"b is stable and has an edge for some of `reset`",
+				"Each has a `tau` edge or an edge for some of `reset` with no guard",
 			},
 			WantStderr: []string{"refusal"},
+		},
+		"a refusal only guarded edges block is not shown, and exits 0": {
+			Args:       []string{filepath.Join("testdata", "guarded.puml"), filepath.Join("testdata", "notshown.tsv")},
+			WantExit:   0,
+			WantStdout: []string{": REFUSAL NOT SHOWN when every guard is true", "## Refusal 1: `go` after the empty prefix: NOT SHOWN"},
 		},
 		"-match prefix accepts a trace stripped of its parameters": {
 			Args:     []string{"-match", "prefix", diagram, stripped},

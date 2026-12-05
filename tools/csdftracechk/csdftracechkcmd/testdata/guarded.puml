@@ -1,0 +1,7 @@
+@startuml
+state "a" as a
+a : n ; n
+state "b" as b
+[*] --> a : $n' = 0
+a --> b : go ; $n = 0
+@enduml
