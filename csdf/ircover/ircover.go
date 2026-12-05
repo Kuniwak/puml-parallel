@@ -219,14 +219,11 @@ func (it *Items) UnmadeRefusals(m tracechk.Match, trace tracechk.Trace) []tracec
 	return unmade
 }
 
-// refusalOf says whether k is "s refuses label" for the label of an event
-// of the diagram some of events is.
+// refusalOf says whether k is the refusal item of s for an event of the
+// diagram some of events is.
 func (it *Items) refusalOf(m tracechk.Match, k cover.Key, s string, events []string) bool {
-	for _, e := range it.d.Edges {
-		if e.Event.Channel == core.Tau || k.Item != s+" refuses "+e.Event.Label() {
-			continue
-		}
-		if slices.ContainsFunc(events, func(x string) bool { return m(e.Event, x) }) {
+	for _, ev := range alphabet(it.d) {
+		if k == refusalKey(s, ev) && slices.ContainsFunc(events, func(x string) bool { return m(ev, x) }) {
 			return true
 		}
 	}
@@ -272,12 +269,6 @@ func (it *Items) edgeKeyOf(e core.Edge) cover.Key {
 // Events of one shape (core.Event.SameShape) are one event, named by the
 // label of the first edge d lists for it.
 func refusalKeys(d *core.Diagram) []cover.Key {
-	var alphabet []core.Event
-	for _, e := range d.Edges {
-		if e.Event.Channel != core.Tau && !slices.ContainsFunc(alphabet, e.Event.SameShape) {
-			alphabet = append(alphabet, e.Event)
-		}
-	}
 	var keys []cover.Key
 	for _, s := range d.States {
 		var out []core.Edge
@@ -289,11 +280,29 @@ func refusalKeys(d *core.Diagram) []cover.Key {
 		if slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.Channel == core.Tau }) {
 			continue
 		}
-		for _, ev := range alphabet {
+		for _, ev := range alphabet(d) {
 			if !slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.SameShape(ev) }) {
-				keys = append(keys, cover.Key{Criterion: CriterionRefusal, Item: s + " refuses " + ev.Label()})
+				keys = append(keys, refusalKey(s, ev))
 			}
 		}
 	}
 	return keys
+}
+
+// alphabet are the visible events of d, one per shape
+// (core.Event.SameShape): the event of the first edge d lists for it.
+func alphabet(d *core.Diagram) []core.Event {
+	var events []core.Event
+	for _, e := range d.Edges {
+		if e.Event.Channel != core.Tau && !slices.ContainsFunc(events, e.Event.SameShape) {
+			events = append(events, e.Event)
+		}
+	}
+	return events
+}
+
+// refusalKey is the item that the state s refuses ev, named "s refuses
+// label", ev an event of alphabet.
+func refusalKey(s string, ev core.Event) cover.Key {
+	return cover.Key{Criterion: CriterionRefusal, Item: s + " refuses " + ev.Label()}
 }
