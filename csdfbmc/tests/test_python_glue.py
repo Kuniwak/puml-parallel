@@ -606,6 +606,9 @@ class BoundariesTest(unittest.TestCase):
             ">=, off below": ("$ >= 3", [([3], [2])]),
             "< with the literal on the left, as >": ("3 < $", [([3], [4])]),
             ">= with the literal on the left, as <=": ("3 >= $", [([3], [4])]),
+            "the argument alone, a truth": ("$", [([True], [False])]),
+            "== a truth": ("$ == False", [([False], [True])]),
+            "!= a truth": ("True != $", [([True], [False])]),
         }
         for name, (text, points) in tests.items():
             with self.subTest(name):

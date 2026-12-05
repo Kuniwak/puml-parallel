@@ -21,7 +21,11 @@ def tree(node: ast.expr, names: list[str]) -> dict:
 
 def _points(node: ast.expr, names: list[str]) -> list[dict] | None:
     """The points of the leaf node, None when the glue cannot tell them."""
-    if len(names) != 1 or not (isinstance(node, ast.Compare) and len(node.ops) == 1):
+    if len(names) != 1:
+        return None
+    if _is_name(node, names[0]):
+        return [{"on": [True], "off": [False]}]
+    if not (isinstance(node, ast.Compare) and len(node.ops) == 1):
         return None
     op, left, right = node.ops[0], node.left, node.comparators[0]
     if _is_name(right, names[0]) and isinstance(left, ast.Constant):
@@ -31,6 +35,8 @@ def _points(node: ast.expr, names: list[str]) -> list[dict] | None:
     c = right.value
     if type(op) in _OFF and _is_int(c):
         return [{"on": [c], "off": [c + _OFF[type(op)]]}]
+    if isinstance(op, (ast.Eq, ast.NotEq)) and isinstance(c, bool):
+        return [{"on": [c], "off": [not c]}]
     return None
 
 
