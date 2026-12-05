@@ -4,7 +4,7 @@
     "AttemptId": {"sample": {"values": ["t1", "t2", "t3"], "beyond": {"values": ["t4"]}}},
     "NewJob": {"record": [{"name": "優先度", "domain": {"values": [1]}}]},
     "Resubmission": {"record": [
-      {"name": "置換元", "domain": {"sample": {"values": ["t1", "t2", "t3"], "beyond": {"values": ["t4"]}}}},
+      {"name": "置換元", "domain": {"type": "AttemptId"}},
       {"name": "優先度", "domain": {"values": [2, 3]}}
     ]}
   },

@@ -14,6 +14,7 @@ and given by the glue's DEFS.
            | {"record": [{"name": FIELD, "domain": DOMAIN}, ...]}
            | {"on_demand_record": [{"name": FIELD, "domain": DOMAIN}, ...]}
            | {"partial_map": {"keys": DOMAIN, "values": DOMAIN, "size": N | null}}
+           | {"type": TYPE}
 
 A VALUE is written as the evaluator protocol writes it (csdfbmc.protocol).
 checks_of reads the data as Checks, each FUNCTION it names given by code:
@@ -72,14 +73,14 @@ def _check_keys(data) -> None:
         raise ValueError("the checks data gives 'types', an object of a type -> its DOMAIN")
 
 
-def _fields(fields, what: str) -> dict:
+def _fields(fields, what: str, resolve: Callable[[str], object]) -> dict:
     if not isinstance(fields, list) or not all(isinstance(f, dict) and f.keys() == {"name", "domain"} and isinstance(f["name"], str)
                                                for f in fields):
         raise ValueError(f"{what} lists its fields as [{{\"name\": FIELD, \"domain\": DOMAIN}}, ...]")
     names = [f["name"] for f in fields]
     if len(set(names)) != len(names):
         raise ValueError(f"{what} names a field twice")
-    return {f["name"]: domain(f["domain"], f"{what}'s field {f['name']!r}") for f in fields}
+    return {f["name"]: domain(f["domain"], f"{what}'s field {f['name']!r}", resolve) for f in fields}
 
 
 def _values(values, what: str) -> list:
@@ -88,37 +89,58 @@ def _values(values, what: str) -> list:
     return [freeze(from_wire(v)) for v in values]
 
 
-def domain(d, what: str):
-    """The values of a type DOMAIN gives, as csdfbmc.values builds them;
-    what says where it is, for an error."""
+def domain(d, what: str, resolve: Callable[[str], object]):
+    """The values of a type DOMAIN gives, as csdfbmc.values builds them, a
+    reference to a type given by resolve; what says where it is, for an
+    error."""
     if not isinstance(d, dict) or len(d) != 1:
         raise ValueError(f"{what} is not a DOMAIN: {{\"values\": ...}}, {{\"sample\": ...}}, {{\"record\": ...}}, "
-                         f"{{\"on_demand_record\": ...}} or {{\"partial_map\": ...}}")
+                         f"{{\"on_demand_record\": ...}}, {{\"partial_map\": ...}} or {{\"type\": TYPE}}")
     (kind, body), = d.items()
     if kind == "values":
         return _values(body, what)
+    if kind == "type":
+        if not isinstance(body, str):
+            raise ValueError(f"{what} refers to a type by its name, not {body!r}")
+        return resolve(body)
     if kind == "sample":
         if not isinstance(body, dict) or body.keys() != {"values", "beyond"}:
             raise ValueError(f"{what} is a sample of {{\"values\": [VALUE, ...], \"beyond\": DOMAIN}}")
-        return sample(_values(body["values"], what), domain(body["beyond"], f"{what}'s beyond"))
+        return sample(_values(body["values"], what), domain(body["beyond"], f"{what}'s beyond", resolve))
     if kind == "record":
-        return record(**_fields(body, what))
+        return record(**_fields(body, what, resolve))
     if kind == "on_demand_record":
-        return on_demand_record(**_fields(body, what))
+        return on_demand_record(**_fields(body, what, resolve))
     if kind == "partial_map":
         if not isinstance(body, dict) or body.keys() != {"keys", "values", "size"}:
             raise ValueError(f"{what} is a partial_map of {{\"keys\": DOMAIN, \"values\": DOMAIN, \"size\": N | null}}")
         size = body["size"]
         if size is not None and (not isinstance(size, int) or isinstance(size, bool) or size < 0):
             raise ValueError(f"{what}'s size is a natural number or null, not {size!r}")
-        return partial_map(domain(body["keys"], f"{what}'s keys"), domain(body["values"], f"{what}'s values"), size)
-    return domain(None, what)
+        return partial_map(domain(body["keys"], f"{what}'s keys", resolve), domain(body["values"], f"{what}'s values", resolve), size)
+    return domain(None, what, resolve)
 
 
 def _types(types: dict) -> dict:
     if ANY in types:
         raise ValueError(f"the checks data's types declare {ANY!r}, the type that constrains nothing, which has no values")
-    return {t: domain(d, f"the type {t!r}") for t, d in types.items()}
+    built: dict = {}
+    building: list[str] = []
+
+    def resolve(name: str):
+        """The values of the type name, the same values wherever it is
+        referred to."""
+        if name not in types:
+            raise ValueError(f"a DOMAIN refers to the type {name!r}, but there is no type {name!r} among the types")
+        if name in building:
+            cycle = building[building.index(name):] + [name]
+            raise ValueError(f"the types refer to themselves in a cycle: {' -> '.join(map(repr, cycle))}")
+        if name not in built:
+            building.append(name)
+            built[name] = domain(types[name], f"the type {name!r}", resolve)
+            building.pop()
+        return built[name]
+    return {t: resolve(t) for t in types}
 
 
 def _symmetric(data: dict) -> tuple[str, ...]:

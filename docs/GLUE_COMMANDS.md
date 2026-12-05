@@ -225,12 +225,17 @@ DOMAIN = {"values": [VALUE, ...]}
        | {"record": [{"name": FIELD, "domain": DOMAIN}, ...]}
        | {"on_demand_record": [{"name": FIELD, "domain": DOMAIN}, ...]}
        | {"partial_map": {"keys": DOMAIN, "values": DOMAIN, "size": N | null}}
+       | {"type": TYPE}
 ```
 
 - `csdf-checks` is the version of this schema, 1; a tool refuses another
   with exit 2.
 - VALUE is a value as the evaluator protocol writes it
   (csdfbmc/protocol.py).
+- `{"type": TYPE}` is the domain of the type TYPE of `types`, the same
+  values, as `record(x=XS)` shares XS with the type XS is; a TYPE that
+  `types` does not give, and types referring to themselves in a cycle, are
+  refused.
 - A record's fields are a list, in the order they are written, as
   `record(x=XS, y=YS)` keeps them. `size` null is every size.
 - `types`, `symmetric` and the refusals of `checks.Module.Check` and

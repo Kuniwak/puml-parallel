@@ -107,6 +107,29 @@ class TypesTest(unittest.TestCase):
             checks_data.checks_of(data(types={"any": {"values": [1]}}))
 
 
+class TypeReferenceTest(unittest.TestCase):
+    def test_a_reference_to_a_type_is_the_same_domain(self):
+        # Setup
+        given = data(types={"R": {"record": [{"name": "id", "domain": {"type": "ID"}}]},
+                            "ID": {"sample": {"values": ["a"], "beyond": {"values": ["b"]}}}})
+
+        # Execute
+        checks = checks_data.checks_of(given)
+
+        # Assert
+        self.assertIs(checks.types["ID"], checks.types["R"].parts["id"])
+
+    def test_a_reference_to_no_type_is_refused(self):
+        # Execute, Assert
+        with self.assertRaisesRegex(ValueError, "'ID'.*no type"):
+            checks_data.checks_of(data(types={"R": {"type": "ID"}}))
+
+    def test_a_cycle_of_references_is_refused(self):
+        # Execute, Assert
+        with self.assertRaisesRegex(ValueError, "cycle.*'A' -> 'B' -> 'A'"):
+            checks_data.checks_of(data(types={"A": {"type": "B"}, "B": {"record": [{"name": "a", "domain": {"type": "A"}}]}}))
+
+
 class SymmetricTest(unittest.TestCase):
     def test_the_symmetric_types_are_read(self):
         # Setup
