@@ -324,14 +324,34 @@ checks or proves with it, and it adds no construct. Which leaves to make
 false (MC/DC) is the tool's choice, not the glue's: it does not depend
 on the language.
 
-### Calls of definitions in terms
+### Atoms in value position
 
-A term of a construct may be the call of a function of DEFS whose
-arguments are terms; every glue of evaluation lifts it as the term
-`{"kind": "app", "fn": NAME, "args": [TERM, ...]}` and answers its value
-by `apply`, as csdfglue-python does. csdfglue-go lifts
-`pair(${t.a}, ${t.b})` in `csdfbuiltin.Eq($id, pair(${t.a}, ${t.b}))` so,
-and refuses a term of Go only when it is not such a call.
+A term of a construct may be an atom of the glue's language: a lifted
+`{"term": ATOM}` (docs/GLUE_CAPABILITIES.md, Lifting) stands where a value
+stands, as an `{"atom": ATOM}` stands where a truth stands. Every glue of
+evaluation lifts such a term so, and every tool and glue accepts it in
+value position as it accepts an atom in predicate position:
+
+- a tool sees an opaque term over the atom's arguments, reading neither
+  its text nor what it calls, and passes it through a composition, a
+  hiding, a promotion and a lift as it passes an atom;
+- the glue evaluates it, by `term` (`{"op": "term", "atom": ATOM,
+  "values": ...}`), as it evaluates an atom by `guard`;
+- an obligation skeleton declares it, as it declares an atom in predicate
+  position, a constant of its arguments, and the proof glue gives it by
+  `define`.
+
+No form tells a call of a function of DEFS apart from a call of a builtin
+or any other expression of the language: `pair(${t.a}, ${t.b})` in
+`csdfbuiltin.Eq($id, pair(${t.a}, ${t.b}))` is one term whatever `pair`
+is, and rendering never reads DEFS.
+
+Rationale. Consistency: no new form is added, and an atom in value
+position is handled as an atom in predicate position is, by every tool
+and every glue alike. Maintainability: DEFS stays a header that a glue
+puts before what it evaluates, never parsed, so a lift does not depend on
+DEFS and no glue keeps a list of names telling its definitions from its
+builtins.
 
 ### Emitted models
 
@@ -506,8 +526,8 @@ increments each a failing test first and one commit:
    `checks` request carrying it, and the checks modules of the examples
    split into data and DEFS.
 6. csdfglue-go: rendering, evaluation and checks over the protocol, its
-   compilation and cache under `CSDF_CACHE`, calls of DEFS lifted as
-   `app`, and `emit` with the Go driver and the conformance suite, reading
+   compilation and cache under `CSDF_CACHE`, atoms in value position
+   accepted by every tool and glue, and `emit` with the Go driver and the conformance suite, reading
    the diagram with its markers lifted (csdfpromote's JSON with a bound of
    ∃ is emitted as it is).
 7. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
