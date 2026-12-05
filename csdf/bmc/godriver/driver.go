@@ -15,9 +15,8 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gocheck"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
@@ -53,7 +52,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 	o := &options{}
 	fs := flag.NewFlagSet("driver", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	fs.IntVar(&o.maxStates, "max-states", explore.DefaultMaxStates, "stop after this many states")
+	fs.IntVar(&o.maxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
 	fs.IntVar(&o.jobs, "jobs", 1, "explore the states in this many goroutines; the report is the same")
 	var json bool
 	fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
@@ -88,7 +87,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 // Main explores m by args, csdfirbmc's options of the exploration, needs
 // saying the parts the checks data needs of m, and prints the report to
 // stdout; the exit status: 0 when it found nothing, 1 when it found a
-// deadlock or a broken invariant, 2 when it could not explore.
+// deadlock or a broken invariant, 2 when it could not report.
 func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
 	o, err := parse(args, stderr)
 	if err == nil {
@@ -103,7 +102,7 @@ func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Ne
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	gocheck.WriteJSON(stdout, r, gocheck.Report{Ghosts: m.Ghosts(), Bound: o.maxStates})
+	report.WriteJSON(stdout, r, report.Report{Ghosts: m.Ghosts(), Bound: o.maxStates})
 	if len(r.Deadlocks) > 0 || len(r.Violations) > 0 {
 		return 1
 	}
@@ -124,13 +123,13 @@ type exploration struct {
 	visited *value.Visited
 	states  []model.State
 	parents []parent
-	result  explore.Result
+	result  report.Result
 }
 
 // Explore explores m breadth first, adding at most maxStates states, the
 // pairs of jobs states asked at once; the result is the same with any
 // jobs.
-func Explore(m model.Model, maxStates, jobs int) (*explore.Result, error) {
+func Explore(m model.Model, maxStates, jobs int) (*report.Result, error) {
 	x := &exploration{m: m, max: maxStates, visited: value.NewVisited(value.NewInterner())}
 	initial, err := m.Initial()
 	if err != nil {
@@ -206,7 +205,7 @@ func (x *exploration) stuck(id int) error {
 	if witness == "" {
 		x.result.Deadlocks = append(x.result.Deadlocks, x.finding(id))
 	} else {
-		x.result.BoundReached = append(x.result.BoundReached, explore.BoundReached{Witness: witness, Finding: x.finding(id)})
+		x.result.BoundReached = append(x.result.BoundReached, report.BoundReached{Witness: witness, Finding: x.finding(id)})
 	}
 	return nil
 }
@@ -229,17 +228,17 @@ func (x *exploration) visit(s model.State, p parent) error {
 		return err
 	}
 	for _, name := range broken {
-		x.result.Violations = append(x.result.Violations, explore.Violation{Invariant: name, Finding: x.finding(id)})
+		x.result.Violations = append(x.result.Violations, report.Violation{Invariant: name, Finding: x.finding(id)})
 	}
 	return nil
 }
 
-func (x *exploration) finding(id int) explore.Finding {
+func (x *exploration) finding(id int) report.Finding {
 	var trace []string
 	for p := x.parents[id]; p.prev >= 0; p = x.parents[p.prev] {
 		trace = append(trace, p.event)
 	}
 	slices.Reverse(trace)
 	s := x.states[id]
-	return explore.Finding{State: s.Control, Values: s.Values, Ghosts: s.Ghosts, Trace: trace}
+	return report.Finding{State: s.Control, Values: s.Values, Ghosts: s.Ghosts, Trace: trace}
 }

@@ -1,8 +1,8 @@
-// Package gocheck is csdfirbmc's CLI over a walk whose side is compiled in
-// (docs/GO_GLUE.md, The executable): it reads csdfirbmc's arguments, walks
-// with csdf/bmc/explore and reports what it found as csdfirbmc does, in
-// text or in JSON.
-package gocheck
+// Package report is what a walk of csdfirbmc finds and how csdfirbmc
+// reports it, in text or in JSON: what the in-process walk
+// (csdf/bmc/explore), csdfirbmc go (csdf/bmc/gocheck) and the Go driver of
+// emitted models (csdf/bmc/godriver) share.
+package report
 
 import (
 	"fmt"
@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
@@ -30,14 +29,14 @@ type Report struct {
 // the states, the reductions and the variables the cone of influence left
 // out, then the findings, one per shape with a count, or each when
 // rep.All, then what each edge took, when the walk counted it.
-func WriteText(w io.Writer, r *explore.Result, rep Report) {
+func WriteText(w io.Writer, r *Result, rep Report) {
 	writeFindings(w, r, rep)
 	writeStats(w, r.Stats)
 }
 
 // writeStats writes what each edge took as csdfirbmc --stats prints it
 // (csdfbmc/__main__.py, print_stats); nothing when stats is nil.
-func writeStats(w io.Writer, stats []explore.EdgeStats) {
+func writeStats(w io.Writer, stats []EdgeStats) {
 	if stats == nil {
 		return
 	}
@@ -66,7 +65,7 @@ func prunedByText(by map[string]int) string {
 	return " (" + strings.Join(parts, ", ") + ")"
 }
 
-func writeFindings(w io.Writer, r *explore.Result, rep Report) {
+func writeFindings(w io.Writer, r *Result, rep Report) {
 	head := fmt.Sprintf("states: %d", r.States)
 	if r.Truncated {
 		head += " (truncated at the bound)"
@@ -116,7 +115,7 @@ func writeFindings(w io.Writer, r *explore.Result, rep Report) {
 	}
 }
 
-func writeEvery(w io.Writer, r *explore.Result, rep Report) {
+func writeEvery(w io.Writer, r *Result, rep Report) {
 	for _, f := range r.Deadlocks {
 		fmt.Fprintf(w, "deadlock at %s after %s\n", describe(f, rep), traceText(f.Trace))
 	}
@@ -137,14 +136,14 @@ func beyond(witness string) string {
 type group struct {
 	kind, invariant, witness string
 	count                    int
-	example                  explore.Finding
+	example                  Finding
 }
 
 // groups are the findings of r folded by shape, as csdfirbmc's
 // Result.groups folds them: deadlocks and the states the bound was reached
 // at by control state and the event that led there, broken invariants by
 // invariant and control state; in the order the first of each was met.
-func groups(r *explore.Result) []*group {
+func groups(r *Result) []*group {
 	var out []*group
 	byKey := map[[3]string]*group{}
 	add := func(key [3]string, make func() *group) {
@@ -174,7 +173,7 @@ func groups(r *explore.Result) []*group {
 
 // lastEvent is the name of the event that led to f, its channel, or ""
 // at a start state.
-func lastEvent(f explore.Finding) string {
+func lastEvent(f Finding) string {
 	if len(f.Trace) == 0 {
 		return ""
 	}
@@ -193,7 +192,7 @@ func traceText(trace []string) string {
 
 // describe is the state of f as csdfirbmc's Result.describe writes it: its
 // control state, its values as JSON would carry them, and its ghosts.
-func describe(f explore.Finding, rep Report) string {
+func describe(f Finding, rep Report) string {
 	text := f.State + " " + value.PythonList(f.Values)
 	if len(rep.Ghosts) > 0 {
 		parts := make([]string, len(rep.Ghosts))
@@ -211,7 +210,7 @@ func describe(f explore.Finding, rep Report) string {
 // broken invariants, each with its state and trace, the variables the
 // cone of influence left out, the reductions and what each edge took,
 // when the walk counted it.
-func WriteJSON(w io.Writer, r *explore.Result, rep Report) {
+func WriteJSON(w io.Writer, r *Result, rep Report) {
 	var b strings.Builder
 	fmt.Fprintf(&b, `{"states": %d, "truncated": %t, "bound": %d, "deadlocks": [`, r.States, r.Truncated, rep.Bound)
 	for i, f := range r.Deadlocks {
@@ -275,7 +274,7 @@ func sep(b *strings.Builder, i int) {
 }
 
 // writeAt writes the "at" and "trace" of f.
-func writeAt(b *strings.Builder, f explore.Finding, rep Report) {
+func writeAt(b *strings.Builder, f Finding, rep Report) {
 	b.WriteString(`"at": {"state": ` + value.QuoteJSON(f.State) + `, "values": [`)
 	for i, v := range f.Values {
 		sep(b, i)

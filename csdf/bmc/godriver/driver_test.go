@@ -85,8 +85,8 @@ func ending(g *graph) *graph {
 	return g
 }
 
-// report is csdfirbmc's JSON report of the findings given, of no ghost.
-func report(states int, truncated bool, bound int, deadlocks, boundReached, violations string) string {
+// reportOf is csdfirbmc's JSON report of the findings given, of no ghost.
+func reportOf(states int, truncated bool, bound int, deadlocks, boundReached, violations string) string {
 	return fmt.Sprintf(`{"states": %d, "truncated": %t, "bound": %d, "deadlocks": [%s], "bound_reached": [%s], "violations": [%s], "left_out": [], "reductions": []}`+"\n",
 		states, truncated, bound, deadlocks, boundReached, violations)
 }
@@ -100,17 +100,17 @@ func TestMainReportsWhatItFindsAsCsdfirbmcJSONDoes(t *testing.T) {
 		want       string
 	}{
 		"a deadlock": {model: chain(2), wantStatus: 1,
-			want: report(2, false, 100000, `{"at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "", "")},
+			want: reportOf(2, false, 100000, `{"at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "", "")},
 		"a state with ✓, no deadlock": {model: ending(chain(2)), wantStatus: 0,
-			want: report(2, false, 100000, "", "", "")},
+			want: reportOf(2, false, 100000, "", "", "")},
 		"the states up to the bound": {args: []string{"--max-states", "2"}, model: ending(chain(2)), wantStatus: 0,
-			want: report(2, false, 2, "", "", "")},
+			want: reportOf(2, false, 2, "", "", "")},
 		"the states beyond the bound left out": {args: []string{"--max-states", "3"}, model: chain(10), wantStatus: 0,
-			want: report(3, true, 3, "", "", "")},
+			want: reportOf(3, true, 3, "", "", "")},
 		"an invariant broken": {model: &checked{graph: ending(chain(2)), broken: map[string][]string{"s0": {"p"}}}, needs: model.Needs{Invariants: true}, wantStatus: 1,
-			want: report(2, false, 100000, "", "", `{"invariant": "p", "at": {"state": "s0", "values": []}, "trace": []}`)},
+			want: reportOf(2, false, 100000, "", "", `{"invariant": "p", "at": {"state": "s0", "values": []}, "trace": []}`)},
 		"a bound told from a deadlock by a value beyond the sample": {model: &sampled{graph: chain(2), witness: map[string]string{"s1": "e(x=9)"}}, needs: model.Needs{BeyondSample: true}, wantStatus: 0,
-			want: report(2, false, 100000, "", `{"witness": "e(x=9)", "at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "")},
+			want: reportOf(2, false, 100000, "", `{"witness": "e(x=9)", "at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "")},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
