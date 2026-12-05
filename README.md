@@ -742,17 +742,17 @@ name the skeleton declares:
 
 | Clause | Spelled as |
 | --- | --- |
-| an atom, `$n > 0` | `atom_<text> v_n`, an uninterpreted predicate named by its text with `$_i` marks, applied to its holes |
-| a function of the environment, `${f($x)}` | `fn_<name> v_x` |
-| an entry of a map, `m[k]`, and a field, `r.f` | `csdf_index v_m v_k`, `field_<f> v_r`; a clause reading an entry is conjoined with `csdf_in v_k v_m` |
+| an atom, `$n > 0` | `csdf_atom_<text> csdf_v_n`, an uninterpreted predicate named by its text with `$_i` marks, applied to its holes |
+| a function of the environment, `${f($x)}` | `csdf_fn_<name> csdf_v_x` |
+| an entry of a map, `m[k]`, and a field, `r.f` | `csdf_index csdf_v_m csdf_v_k`, `csdf_field_<f> csdf_v_r`; a clause reading an entry is conjoined with `csdf_in csdf_v_k csdf_v_m` |
 | `@eq`, `@ne` | `=` and its negation |
-| `@in`, `@notin`, `@empty`, `@update`, `@frame`, `@at` | `csdf_in`, its negation, `csdf_empty`, `csdf_update`, `csdf_frame<n>` (n keys), `csdf_at`; `@at(t, A, B)` is `csdf_at v_t A ∨ csdf_at v_t B` |
-| `@exists(k : T) (…)` | `∃k. type_<T> k ∧ …` |
-| a state variable `x`, a value after the step `x'` | `v_x`, `v_x_u27u` |
+| `@in`, `@notin`, `@empty`, `@update`, `@frame`, `@at` | `csdf_in`, its negation, `csdf_empty`, `csdf_update`, `csdf_frame<n>` (n keys), `csdf_at`; `@at(t, A, B)` is `csdf_at csdf_v_t A ∨ csdf_at csdf_v_t B` |
+| `@exists(k : T) (…)` | `∃k. csdf_type_<T> k ∧ …` |
+| a state variable `x`, a value after the step `x'` | `csdf_v_x`, `csdf_v_x_u27u` |
 
 A state variable and a received field are of the type the diagram declares of them
 (docs/SYNTAX.md), so the `step` relation chooses each of their values from its type,
-`type_<T> v`; a map type is one such type of its own, and a variable of the type `any`
+`csdf_type_<T> v`; a map type is one such type of its own, and a variable of the type `any`
 is chosen with no restriction on its type (only that it is a value in the model's form,
 `csdf_wf`), which is sound: the obligation over more values implies the one over fewer.
 The IR (version 3) gives each state's `vars` as `{name, type}` and each field its `type`. The atoms, functions and types are the environment: each is declared —

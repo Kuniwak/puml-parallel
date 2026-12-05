@@ -22,14 +22,14 @@ func TestSpellFormulaParenthesisesWhatAProverWouldReadOtherwise(t *testing.T) {
 	}
 	want := map[string]map[string]string{
 		"isabelle": {
-			"¬(=)":            `\<not> (v_x = v_y)`,
-			"∃ as an operand": `(\<exists>(v_y::val). type_T v_y \<and> csdf_wf v_y \<and> (atom_p v_x)) \<and> atom_p v_x`,
-			"→ inside ∧":      `(atom_p v_x \<longrightarrow> atom_p v_x) \<and> atom_p v_x`,
+			"¬(=)":            `\<not> (csdf_v_x = csdf_v_y)`,
+			"∃ as an operand": `(\<exists>(csdf_v_y::val). csdf_type_T csdf_v_y \<and> csdf_wf csdf_v_y \<and> (csdf_atom_p csdf_v_x)) \<and> csdf_atom_p csdf_v_x`,
+			"→ inside ∧":      `(csdf_atom_p csdf_v_x \<longrightarrow> csdf_atom_p csdf_v_x) \<and> csdf_atom_p csdf_v_x`,
 		},
 		"lean": {
-			"¬(=)":            `¬(v_x = v_y)`,
-			"∃ as an operand": `(∃ (v_y : Val), type_T v_y ∧ csdf_wf v_y ∧ (atom_p v_x)) ∧ atom_p v_x`,
-			"→ inside ∧":      `(atom_p v_x → atom_p v_x) ∧ atom_p v_x`,
+			"¬(=)":            `¬(csdf_v_x = csdf_v_y)`,
+			"∃ as an operand": `(∃ (csdf_v_y : Val), csdf_type_T csdf_v_y ∧ csdf_wf csdf_v_y ∧ (csdf_atom_p csdf_v_x)) ∧ csdf_atom_p csdf_v_x`,
+			"→ inside ∧":      `(csdf_atom_p csdf_v_x → csdf_atom_p csdf_v_x) ∧ csdf_atom_p csdf_v_x`,
 		},
 	}
 	notations := map[string]obligationir.Notation{"isabelle": isabelle.Notation, "lean": lean.Notation}

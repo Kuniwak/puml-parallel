@@ -29,13 +29,13 @@ func TestRelativize(t *testing.T) {
 
 	testCases := map[string]testCase{
 		"∃ conjoins the type of each variable": {
-			Vars: []string{"v_k"}, Types: []string{"K"}, Want: "type_K v_k and (B)",
+			Vars: []string{"v_k"}, Types: []string{"K"}, Want: "csdf_type_K v_k and (B)",
 		},
 		"∀ assumes the type of each variable": {
-			Forall: true, Vars: []string{"v_j", "v_k"}, Types: []string{"J", "K"}, Want: "(type_J v_j and type_K v_k) implies (B)",
+			Forall: true, Vars: []string{"v_j", "v_k"}, Types: []string{"J", "K"}, Want: "(csdf_type_J v_j and csdf_type_K v_k) implies (B)",
 		},
 		"any restricts nothing": {
-			Forall: true, Vars: []string{"v_j", "v_k"}, Types: []string{"any", "K"}, Want: "(type_K v_k) implies (B)",
+			Forall: true, Vars: []string{"v_j", "v_k"}, Types: []string{"any", "K"}, Want: "(csdf_type_K v_k) implies (B)",
 		},
 		"a type variable of an axiom restricts nothing": {
 			Forall: true, Vars: []string{"v_m"}, Types: []string{obligation.TypeMap}, Want: "B",
@@ -252,5 +252,26 @@ func TestRelativizeKeepsAValueOfAnyWellFormed(t *testing.T) {
 	}
 	if want := "wf v_m and (B)"; got != want {
 		t.Errorf("Relativize = %q, want %q", got, want)
+	}
+}
+
+// TestTheSkeletonsNamesAreUnderTheCsdfPrefix holds every name of the
+// skeleton to the prefix csdf_, so that no name a user's definitions give
+// meets one (docs/GLUE_COMMANDS.md, Proof definitions).
+func TestTheSkeletonsNamesAreUnderTheCsdfPrefix(t *testing.T) {
+	testCases := map[string]struct{ Got, Want string }{
+		"an atom":    {obligationir.AtomName("x"), "csdf_atom_x"},
+		"a function": {obligationir.FunctionName("x"), "csdf_fn_x"},
+		"a state":    {obligationir.FunctionName(obligation.StateConstant("m", "x")), "csdf_state_m_u2eux"},
+		"a field":    {obligationir.FieldName("x"), "csdf_field_x"},
+		"a type":     {obligationir.TypeName("x"), "csdf_type_x"},
+		"a variable": {obligationir.VarName("x"), "csdf_v_x"},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			if tc.Got != tc.Want {
+				t.Errorf("got %q, want %q", tc.Got, tc.Want)
+			}
+		})
 	}
 }

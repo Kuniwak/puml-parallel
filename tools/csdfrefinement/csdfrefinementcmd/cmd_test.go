@@ -180,7 +180,7 @@ func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	if exitStatus != 0 {
 		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
 	}
-	want := "\ndef atom__u24u__0_u20u_u306fu_u53e4u_u3044u (p1 : Val) : Prop := p1 は古い\n"
+	want := "\ndef csdf_atom__u24u__0_u20u_u306fu_u53e4u_u3044u (p1 : Val) : Prop := p1 は古い\n"
 	if !strings.Contains(spy.Stdout.String(), want) {
 		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
 	}

@@ -675,7 +675,7 @@ qed`},
 		isaLemmas = append(isaLemmas, l.isa)
 		printAxioms.WriteString("#print axioms Refinement_Obligation." + l.name + "\n")
 	}
-	types := map[string]string{"type_t": "True", "type_m": "True", "type__u9375u": "True"}
+	types := map[string]string{"csdf_type_t": "True", "csdf_type_m": "True", "csdf_type__u9375u": "True"}
 	leanEdits := lean.Edits{
 		Types: types,
 		Proofs: map[string]string{"initialisable_S": strings.Join([]string{
@@ -688,7 +688,7 @@ qed`},
 	isaEdits := isabelle.Edits{
 		Types: types,
 		Proofs: map[string]string{"initialisable_S": "apply (rule exI[of _ \"ValRecord (ValInt 0) []\"], rule exI[of _ \"ValMap []\"])\n" +
-			"  apply (auto simp: type_t_def type_m_def csdf_at_def state__u2euA_def csdf_empty_def csdf_is_map_def csdf_in_def intro: csdf_wf.intros)\n  done"},
+			"  apply (auto simp: csdf_type_t_def csdf_type_m_def csdf_at_def csdf_state__u2euA_def csdf_empty_def csdf_is_map_def csdf_in_def intro: csdf_wf.intros)\n  done"},
 		Lemmas: isaLemmas,
 	}
 	var leanSrc, isaSrc strings.Builder

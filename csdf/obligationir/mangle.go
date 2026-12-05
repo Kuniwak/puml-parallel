@@ -61,7 +61,7 @@ func Mangle(s string) string {
 // VarPrefix keeps a state variable out of the generator's own vocabulary. A
 // diagram may name a variable "step", "init" or "and", and an unprefixed binder
 // of that name shadows the constant being defined or is a keyword outright.
-const VarPrefix = "v_"
+const VarPrefix = "csdf_v_"
 
 // VarName is the identifier a state variable is bound by.
 func VarName(name string) string { return VarPrefix + Mangle(name) }

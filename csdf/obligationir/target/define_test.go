@@ -38,14 +38,14 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 	}
 	testCases := map[string]testCase{
 		"isabelle": {Target: target.NameIsabelle, Said: []string{
-			"\n\n(* $_0 > 0 *)\ndefinition atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n",
-			"(* TODO(csdf): not formalised; this predicate is uninterpreted. *)\n(* next *)\nconsts fn_next :: \"val \\<Rightarrow> val\"\n",
-			"consts type_Nat :: \"val \\<Rightarrow> bool\"\n",
+			"\n\n(* $_0 > 0 *)\ndefinition csdf_atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"csdf_atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n",
+			"(* TODO(csdf): not formalised; this predicate is uninterpreted. *)\n(* next *)\nconsts csdf_fn_next :: \"val \\<Rightarrow> val\"\n",
+			"consts csdf_type_Nat :: \"val \\<Rightarrow> bool\"\n",
 		}},
 		"lean": {Target: target.NameLean, Said: []string{
-			"\n\n-- $_0 > 0\ndef atom__u24u__0_u20u_u3eu_u20u0 (p1 : Val) : Prop := p1 > 0\n",
-			"-- TODO(csdf): not formalised; this predicate is uninterpreted.\n-- next\nopaque fn_next : Val → Val\n",
-			"opaque type_Nat : Val → Prop\n",
+			"\n\n-- $_0 > 0\ndef csdf_atom__u24u__0_u20u_u3eu_u20u0 (p1 : Val) : Prop := p1 > 0\n",
+			"-- TODO(csdf): not formalised; this predicate is uninterpreted.\n-- next\nopaque csdf_fn_next : Val → Val\n",
+			"opaque csdf_type_Nat : Val → Prop\n",
 		}},
 	}
 	compilers := map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
@@ -71,9 +71,9 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 					t.Fatal(err)
 				}
 				want := []glue.DefineRequest{
-					{Target: string(tc.Target), Atom: &clause.AtomWire{Text: []string{"", " > 0"}, Holes: []int{0}, Primed: []bool{false}}, Name: "atom__u24u__0_u20u_u3eu_u20u0", Params: []string{"p1"}},
-					{Target: string(tc.Target), Function: "next", Name: "fn_next", Params: []string{"p1"}},
-					{Target: string(tc.Target), Type: "Nat", Name: "type_Nat", Params: []string{"p1"}},
+					{Target: string(tc.Target), Atom: &clause.AtomWire{Text: []string{"", " > 0"}, Holes: []int{0}, Primed: []bool{false}}, Name: "csdf_atom__u24u__0_u20u_u3eu_u20u0", Params: []string{"p1"}},
+					{Target: string(tc.Target), Function: "next", Name: "csdf_fn_next", Params: []string{"p1"}},
+					{Target: string(tc.Target), Type: "Nat", Name: "csdf_type_Nat", Params: []string{"p1"}},
 				}
 				if diff := cmp.Diff(want, s.requests); diff != "" {
 					t.Errorf("requests mismatch (-want +got):\n%s", diff)
@@ -136,7 +136,7 @@ func TestCompileKeepsAnAtomReadBeforeAndAfterTheStepWithNoDefinitions(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(sb.String(), "consts atom__u24u__0_u20u_u3eu_u20u0 :: ") {
+	if !strings.Contains(sb.String(), "consts csdf_atom__u24u__0_u20u_u3eu_u20u0 :: ") {
 		t.Errorf("want the atom declared, got\n%s", sb.String())
 	}
 }
