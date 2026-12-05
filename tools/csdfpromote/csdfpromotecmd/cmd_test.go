@@ -23,14 +23,17 @@ const (
 var update = flag.Bool("update", false, "rewrite the recorded expansions")
 
 // TestNewMainFuncExpandsTheRecordedExamples expands every worked example and
-// compares it with the expansion recorded next to it, which makes a change
-// in what csdfpromote prints visible in review. Run with -update to rewrite
-// them.
+// every promoted diagram of the test data, and compares each with its
+// recorded expansion, which makes a change in what csdfpromote prints visible
+// in review. Run with -update to rewrite them.
 func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
-	const dir = "../../../examples/promote"
-	paths, err := filepath.Glob(filepath.Join(dir, "*.puml"))
-	if err != nil {
-		t.Fatal(err)
+	var paths []string
+	for _, dir := range []string{promoteDir, "../../../csdf/testdata/promote"} {
+		found, err := filepath.Glob(filepath.Join(dir, "*.puml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		paths = append(paths, found...)
 	}
 	for _, path := range paths {
 		if strings.HasSuffix(path, ".expanded.puml") {
@@ -39,7 +42,7 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			// Setup: an example is expanded through the glue of the
 			// language its recorded expansion records.
-			golden := strings.TrimSuffix(path, ".puml") + ".expanded.puml"
+			golden := recordedExpansion(path)
 			glue := glueOfRecorded(t, golden)
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
@@ -70,6 +73,18 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			}
 		})
 	}
+}
+
+// recordedExpansion is where the expansion of the diagram at path is
+// recorded: next to the diagram when a reader is shown it there, as the
+// tutorial shows OPENCLOSE's, and in testdata otherwise.
+func recordedExpansion(path string) string {
+	name := strings.TrimSuffix(filepath.Base(path), ".puml") + ".expanded.puml"
+	beside := filepath.Join(filepath.Dir(path), name)
+	if _, err := os.Stat(beside); err == nil {
+		return beside
+	}
+	return filepath.Join("testdata", name)
 }
 
 // The command's other runs differ only in what they print, so they are one
@@ -481,7 +496,7 @@ idle : n ; Count
 		},
 		"a warning is printed at its level": {
 			args:       []string{"-evaluator-module", "csdfbmc.nl_glue ja"},
-			file:       "../../../examples/promote/MODES.puml",
+			file:       "../../../csdf/testdata/promote/MODES.puml",
 			wantStderr: "info: reviews: frozen in degraded",
 		},
 	}
