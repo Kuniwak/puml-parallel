@@ -1,0 +1,2 @@
+csdflivelockfree -target lean countdown.puml > Livelock_Obligation.lean
+csdflivelockfree -target isabelle countdown.puml > Livelock_Obligation.thy
