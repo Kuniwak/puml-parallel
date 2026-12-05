@@ -251,12 +251,12 @@ EXAMPLES = {
 }
 
 
-def example_files(diagram, checks):
-    """The diagram of examples/bmc at the path diagram, read, and the path
-    and the text of the checks module at the path checks."""
+def testdata_files(diagram, checks):
+    """The diagram of csdf/bmc/explore/testdata at the path diagram, read,
+    and the path and the text of the checks module at the path checks."""
     import json
     import os
-    root = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "examples", "bmc")
+    root = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "csdf", "bmc", "explore", "testdata")
     with open(os.path.join(root, diagram), encoding="utf-8") as f:
         d = json.load(f)
     path = os.path.join(root, checks)
