@@ -46,3 +46,47 @@ func TestMapSVGTellsParallelLocalEdgesApartAsPlantUMLDrawsThem(t *testing.T) {
 		t.Errorf("MapSVG mismatch (-want +got):\n%s", diff)
 	}
 }
+
+// The PlantUML drawings the tests of the web pages still open, as long as
+// the pages read PlantUML's SVG: what PlantUML 1.2026.9 renders each
+// diagram as (plantuml -pipe -tsvg < DIAGRAM.puml). This test fails once a
+// diagram and its drawing drift apart.
+func TestMapSVGMapsEveryEdgeOfThePlantUMLDrawings(t *testing.T) {
+	for _, c := range []struct{ diagram, svg string }{
+		{"testdata/choice.puml", "testdata/plantuml/choice.svg"},
+		{"../../examples/valid/vending_machine.puml", "testdata/plantuml/vending_machine.svg"},
+	} {
+		t.Run(c.svg, func(t *testing.T) {
+			// Setup
+			_, _, d, err := ReadDiagram(c.diagram)
+			if err != nil {
+				t.Fatal(err)
+			}
+			svg, err := os.ReadFile(c.svg)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			got, err := MapSVG(svg, d)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Start == "" {
+				t.Errorf("no start: %+v", got)
+			}
+			for _, e := range d.Edges {
+				if got.Links[e.Line] == "" {
+					t.Errorf("the edge %s --> %s of line %d is not mapped: %+v", e.Src, e.Dst, e.Line, got)
+				}
+			}
+			for _, s := range d.States {
+				if got.States[s] == "" {
+					t.Errorf("the state %s is not mapped: %+v", s, got)
+				}
+			}
+		})
+	}
+}
