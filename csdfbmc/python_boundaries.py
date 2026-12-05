@@ -1,8 +1,8 @@
 """The truth structure of a guard atom of csdfglue-python, for selecting
 tests (docs/GLUE_COMMANDS.md, Boundaries): or, and and not are the tree,
-any other expression a leaf. A leaf has points when it is the atom's only
-argument or compares it with a literal; it has none otherwise, as the glue
-cannot tell them.
+any other expression a leaf. A leaf has points when it is an argument or
+compares one with a literal, the arguments it does not read null; it has
+none otherwise, as the glue cannot tell them.
 """
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ import ast
 def tree(node: ast.expr, names: list[str]) -> dict:
     """The TREE of the guard's expression node, whose arguments are read as
     names."""
-    return _tree(node, names, _strings(node, names))
+    return _tree(node, names, {name: _strings(node, name) for name in names})
 
 
-def _tree(node: ast.expr, names: list[str], strings: list[str]) -> dict:
+def _tree(node: ast.expr, names: list[str], strings: dict[str, list[str]]) -> dict:
     if isinstance(node, ast.BoolOp):
         return {"or" if isinstance(node.op, ast.Or) else "and": [_tree(v, names, strings) for v in node.values]}
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
@@ -23,25 +23,39 @@ def _tree(node: ast.expr, names: list[str], strings: list[str]) -> dict:
     return {"leaf": {"points": _points(node, names, strings)}}
 
 
-def _points(node: ast.expr, names: list[str], strings: list[str]) -> list[dict] | None:
+def _points(node: ast.expr, names: list[str], strings: dict[str, list[str]]) -> list[dict] | None:
     """The points of the leaf node, None when the glue cannot tell them.
-    strings are the strings the atom compares its argument with, the only
-    values of an enumeration the glue knows."""
-    if len(names) != 1:
-        return None
-    if _is_name(node, names[0]):
-        return [{"on": [True], "off": [False]}]
-    compared = _comparison(node, names[0])
+    strings are, per argument, the strings the atom compares it with, the
+    only values of an enumeration the glue knows."""
+    for i, name in enumerate(names):
+        found = _values(node, name, strings[name])
+        if found is not None:
+            return [{"on": _valuation(len(names), i, on), "off": _valuation(len(names), i, off)} for on, off in found]
+    return None
+
+
+def _values(node: ast.expr, name: str, strings: list[str]) -> list[tuple] | None:
+    """The pairs of values of name on and off the boundary of node, None
+    when node is no condition of name the glue can tell."""
+    if _is_name(node, name):
+        return [(True, False)]
+    compared = _comparison(node, name)
     if compared is None:
         return None
     op, c = compared
     if type(op) in _OFF and _is_int(c):
-        return [{"on": [c], "off": [c + _OFF[type(op)]]}]
+        return [(c, c + _OFF[type(op)])]
     if isinstance(op, (ast.Eq, ast.NotEq)) and isinstance(c, bool):
-        return [{"on": [c], "off": [not c]}]
+        return [(c, not c)]
     if isinstance(op, (ast.Eq, ast.NotEq)) and isinstance(c, str):
-        return [{"on": [c], "off": [s]} for s in strings if s != c] or None
+        return [(c, s) for s in strings if s != c] or None
     return None
+
+
+def _valuation(size: int, i: int, value) -> list:
+    """The valuation of size arguments giving argument i value, the others
+    null, constrained by no leaf."""
+    return [value if j == i else None for j in range(size)]
 
 
 def _comparison(node: ast.expr, name: str) -> tuple[ast.cmpop, object] | None:
@@ -57,14 +71,12 @@ def _comparison(node: ast.expr, name: str) -> tuple[ast.cmpop, object] | None:
     return op, right.value
 
 
-def _strings(node: ast.expr, names: list[str]) -> list[str]:
-    """The strings node compares its only argument with by == or !=, in the
-    order it writes them."""
-    if len(names) != 1:
-        return []
+def _strings(node: ast.expr, name: str) -> list[str]:
+    """The strings node compares name with by == or !=, in the order it
+    writes them."""
     found = []
     for n in ast.walk(node):
-        compared = _comparison(n, names[0])
+        compared = _comparison(n, name)
         if compared is not None and isinstance(compared[0], (ast.Eq, ast.NotEq)) and isinstance(compared[1], str) \
                 and compared[1] not in found:
             found.append(compared[1])

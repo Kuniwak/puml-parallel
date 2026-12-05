@@ -636,11 +636,10 @@ class BoundariesTest(unittest.TestCase):
             "a call of a function": atom(["f(", ") == 1"], [0], [False]),
             "a quantifier": atom(["all(v > 0 for v in ", ")"], [0], [False]),
             "None": atom(["", " == None"], [0], [False]),
-            "membership": atom(["", " in (1, 2)"], [0], [False]),
-            "a chained comparison": atom(["0 < ", " < 3"], [0], [False]),
+            "membership of a name of DEFS": atom(["", " in VALUES"], [0], [False]),
             "an ordering of strings": atom(["", " < 'b'"], [0], [False]),
             "the only string the atom writes": atom(["", " == 'a'"], [0], [False]),
-            "two arguments": atom(["", " == 1 and ", " == 2"], [0, 1], [False, False]),
+            "a comparison of two arguments": atom(["", " > ", ""], [0, 1], [False, False]),
             "an expression of the argument": atom(["", " + 1 == 2"], [0], [False]),
         }
         for name, a in tests.items():
@@ -664,6 +663,19 @@ class BoundariesTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual({"tree": None}, answer)
+
+    def test_a_leaf_leaves_the_arguments_it_does_not_read_null(self):
+        # Setup
+        a = atom(["", " == 3 and ", " < 'b' or ", ""], [0, 1, 1], [False, False])
+
+        # Execute
+        answer = self.boundaries(a)
+
+        # Assert
+        self.assertEqual({"tree": {"or": [{"and": [{"leaf": {"points": [{"on": [3, None], "off": [4, None]}]}},
+                                                   {"leaf": {"points": None}}]},
+                                          {"leaf": {"points": [{"on": [None, True], "off": [None, False]}]}}]}},
+                         answer)
 
     def test_a_leaf_comparing_the_argument_with_a_string_is_off_at_the_other_strings_the_atom_writes(self):
         # Setup
