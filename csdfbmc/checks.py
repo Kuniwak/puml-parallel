@@ -190,13 +190,19 @@ def broken_invariants(checks: Checks, env: dict) -> list[str]:
             if checks.binds(fn, env) and not apply(fn, env, what=f"the invariant {name!r}")]
 
 
+def _executed(path: str):
+    """The module of the Python file at path, executed."""
+    spec = importlib.util.spec_from_file_location("csdf_checks", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def load_checks(path: str) -> Checks:
     with open(path, encoding="utf-8") as f:
         source = f.read()
     check_pure(source, path)
-    spec = importlib.util.spec_from_file_location("csdf_checks", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = _executed(path)
     if hasattr(module, "DOMAINS"):
         raise PurityError(f"{path}: DOMAINS is no longer read; declare the values as TYPES (a type -> its values), "
                           "and the type of each variable and field in the diagram")
