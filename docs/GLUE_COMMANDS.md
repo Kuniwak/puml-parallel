@@ -329,16 +329,55 @@ program running it:
 
 The glue writes source only; the user builds it with the language's own
 tools, outside puml-parallel, and runs it. The model is read by a driver,
-a native package of the language that explores a model given through a
-fixed interface (the guard, the post, `decide`, `apply`, the ghosts, the
-invariants and the inputs of a transition) and prints csdfirbmc's JSON
-report, taking csdfirbmc's options of the exploration. A state costs no
-request, and no tool knows the language.
+a native package of the language that explores the model and prints
+csdfirbmc's JSON report, taking csdfirbmc's options of the exploration. A
+state costs no request, and no tool knows the language.
+
+The model is the labelled transition system of the diagram, given as
+three parts:
+
+- **initial states**: the states the diagram starts in, the start edge's
+  post applied and the ghosts at their initial values;
+- **the transitioner**: given a state, the pairs of an event and the
+  state after it, τ and ✓ among the events; an edge receiving fields
+  contributes a pair for each tuple of their values the inputter gives,
+  the pairs of all tuples flattened into one answer, and an event
+  carries the values of the fields the model chooses (`!x`);
+- **the inputter**: given a state and a channel, the tuples of values of
+  the fields it receives, as the input functions of today answer them.
+
+A state shows its control state, its variables and its ghosts, which the
+report prints. After ✓ a state has no pair and is not a deadlock; a
+deadlock is a state with no τ pair, no ✓ pair and no other pair.
+
+Each part answers a list in a language for bounded model checking, its
+order the order of exploration, and a set in a language for proof, which
+may be infinite. Further parts are provided or not by a glue's `emit`:
+
+- **the state space**: the type of the states, for a language that
+  declares it;
+- **edge labels**: the edge each pair of the transitioner comes from,
+  with each edge's variables read and written, its ghost updates and
+  whether it is a self-loop, and the symmetric types and their
+  permutation of a state, the material from which the driver decides
+  partial-order reduction, symmetry and the statistics of edges;
+- **invariants**: predicates over a state, from the checks data and DEFS;
+- **beyond the sample**: for a stuck state, whether an edge or ✓ is
+  enabled by a value of a received field outside the inputter's sample,
+  from which the driver tells a sample's bound from a deadlock.
+
+A driver given an option needing a part the model lacks (`-por`,
+`-symmetry`, `-stats`), checks data with invariants and no invariants
+part, or a sampled inputter and no part beyond the sample refuses with
+exit 2, never exploring without it; with every part it needs, its report
+is csdfirbmc's. An emitted model asks no `decide`, `apply`, `ghosts` or
+`invariants` request; those stay requests for a tool walking over the
+protocol.
 
 csdfiremit sends the request to the glue of the diagram's language and
 writes the files under a directory. The Go driver is csdf/bmc/explore
-made a public package; csdfglue-go provides `emit`, its files a Go
-package importing it:
+made a public package; csdfglue-go provides `emit` with every optional
+part, its files a Go package importing it:
 
 ```console
 $ csdfiremit -evaluator 'csdfglue-go defs.go' -o model printer.json checks.json
