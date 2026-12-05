@@ -38,3 +38,44 @@ func TestLeafPathsNamesEachLeafByItsPathFromTheRoot(t *testing.T) {
 		})
 	}
 }
+
+func TestDecideSaysWhichLeavesDetermineTheGuardUnderMaskingMCDC(t *testing.T) {
+	testCases := map[string]struct {
+		Trees     []glue.Tree
+		Values    [][]bool
+		Want      bool
+		WantDeter [][]bool
+	}{
+		"a single leaf":                        {Trees: []glue.Tree{leaf()}, Values: [][]bool{{true}}, Want: true, WantDeter: [][]bool{{true}}},
+		"and masks a leaf by a false sibling":  {Trees: []glue.Tree{and(leaf(), leaf())}, Values: [][]bool{{true, false}}, Want: false, WantDeter: [][]bool{{false, true}}},
+		"or masks a leaf by a true sibling":    {Trees: []glue.Tree{or(leaf(), leaf())}, Values: [][]bool{{true, false}}, Want: true, WantDeter: [][]bool{{true, false}}},
+		"or of two true leaves masks both":     {Trees: []glue.Tree{or(leaf(), leaf())}, Values: [][]bool{{true, true}}, Want: true, WantDeter: [][]bool{{false, false}}},
+		"not passes the determination through": {Trees: []glue.Tree{not(leaf())}, Values: [][]bool{{true}}, Want: false, WantDeter: [][]bool{{true}}},
+		"a false conjunct masks the others": {
+			Trees:     []glue.Tree{leaf(), or(leaf(), not(leaf()))},
+			Values:    [][]bool{{false}, {true, true}},
+			Want:      false,
+			WantDeter: [][]bool{{true}, {false, false}},
+		},
+		"a repeated structure": {
+			Trees:     []glue.Tree{and(or(leaf(), leaf()), or(leaf(), leaf()))},
+			Values:    [][]bool{{true, false, false, false}},
+			Want:      false,
+			WantDeter: [][]bool{{false, false, true, true}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, deter := ircover.Decide(tc.Trees, tc.Values)
+
+			// Assert
+			if got != tc.Want {
+				t.Errorf("want %v, got %v", tc.Want, got)
+			}
+			if diff := cmp.Diff(tc.WantDeter, deter); diff != "" {
+				t.Errorf("determines (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
