@@ -1,11 +1,20 @@
 // The session of an animator, driven on the engine without a page.
-"use strict";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { engine, diagramConfig } from "./engine.mts";
+import { waitFor, lineOf } from "./harness.mts";
 
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const { createSession, nextToAsk, admitsKey } = require("../session.ts");
-const { engine, diagramConfig } = require("./engine.mts");
-const { waitFor, lineOf } = require("./harness.mts");
+// session.ts is a script of the page, which Node's CommonJS loads with
+// what it exports for the tests.
+const { createSession, nextToAsk, admitsKey } = createRequire(import.meta.url)("../session.ts") as {
+  createSession: CsdfRepl["createSession"];
+  nextToAsk(v: View, admits: Map<string, Admits>, first: string[]): Transition | undefined;
+  admitsKey(s: EngineState | undefined, index: number): string;
+};
+
+// silent are hooks that tell nothing.
+const silent: SessionHooks = { describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} };
 
 const VENDING = "examples/csdfparallel/vending_machine.puml";
 
@@ -14,32 +23,32 @@ const VENDING = "examples/csdfparallel/vending_machine.puml";
 async function opened() {
   const told = { changed: 0, refreshing: 0, moving: 0, admitted: 0 };
   const session = createSession({
-    describe: (resp) => "error: " + (resp.code || resp.error),
+    describe: (resp: EngineFailed) => "error: " + (resp.code || resp.error),
     changed: () => told.changed++,
     refreshing: () => told.refreshing++,
     moving: () => told.moving++,
     admitted: () => told.admitted++,
   });
   const created = await session.open(await engine(), diagramConfig(VENDING));
-  assert.ok(created.ok, created.error);
+  assert.ok(created.ok, created.ok ? "" : created.error);
   await session.refresh();
   return { session, told };
 }
 
-const eventsOf = (session) => session.state.view.transitions.map((tr) => tr.event);
-const transition = (session, event) => session.state.view.transitions.find((tr) => tr.event === event);
+const eventsOf = (session: Session) => session.state.view!.transitions!.map((tr) => tr.event);
+const transition = (session: Session, event: string) => session.state.view!.transitions!.find((tr) => tr.event === event)!;
 
 test("a session opened asks the values to start with", async () => {
   const { session } = await opened();
-  assert.equal(session.state.view.mode, "values");
-  assert.equal(session.state.view.pending.group.state_id, "vmIdle");
+  assert.equal(session.state.view!.mode, "values");
+  assert.equal(session.state.view!.pending!.group.state_id, "vmIdle");
   assert.equal(session.canGoBack(), false);
 });
 
 test("the start values are the first entry of the path", async () => {
   const { session } = await opened();
   await session.enterValues(['["cola"]']);
-  assert.equal(session.state.view.mode, "command");
+  assert.equal(session.state.view!.mode, "command");
   assert.deepEqual(eventsOf(session), ["showAvailable!availableProducts", "insert?coin"]);
   assert.deepEqual(session.state.entries, [{ kind: "initial", parent: null, path: { initial: '[["cola"]]', steps: [] } }]);
   assert.equal(session.state.current, 0);
@@ -50,8 +59,8 @@ test("choosing a transition tells of the move and awaits the values it leads to"
   await session.enterValues(['["cola"]']);
   await session.choose(transition(session, "insert?coin"));
   assert.equal(told.moving, 1);
-  assert.equal(session.state.view.mode, "values");
-  assert.equal(session.state.choice.src, "vmIdle");
+  assert.equal(session.state.view!.mode, "values");
+  assert.equal(session.state.choice!.src, "vmIdle");
 });
 
 test("the path to the current entry is the file csdfrepl -replay walks", async () => {
@@ -73,7 +82,7 @@ test("going back jumps to the entry before, which the path then ends at", async 
   await session.choose(transition(session, "insert?coin"));
   await session.enterValues(['["cola"]', '["c1"]']);
   await session.goBack();
-  assert.equal(session.state.view.state.state_id, "vmIdle");
+  assert.equal(session.state.view!.state!.state_id, "vmIdle");
   assert.deepEqual(session.chainOf(session.state.current), [2]);
   assert.equal(session.originOf(session.state.current), 0);
   assert.equal(session.canGoToStart(), false);
@@ -83,40 +92,40 @@ test("values the engine refuses are kept as the error, told as a change", async 
   const { session, told } = await opened();
   const before = told.changed;
   await session.enterValues(["[1"]);
-  assert.match(session.state.error, /^error: /);
+  assert.match(session.state.error!, /^error: /);
   assert.equal(told.changed, before + 1);
-  assert.equal(session.state.view.mode, "values");
+  assert.equal(session.state.view!.mode, "values");
 });
 
 test("a session of a diagram whose page suggests values names the checker it suggests with", async () => {
-  const sent = [];
-  const transport = { send: async (req) => { sent.push(req); return { ok: false, error: "no engine" }; } };
-  const session = createSession({ describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} });
+  const sent: EngineRequest[] = [];
+  const transport = { send: async (req: EngineRequest) => { sent.push(req); return { ok: false, error: "no engine" }; } } as Transport;
+  const session = createSession(silent);
   const checker = { checks: "c.py", evaluator_module: "csdfbmc.python_glue c.py" };
-  await session.open(transport, { ...diagramConfig(VENDING), python: { checker } });
+  await session.open(transport, { ...diagramConfig(VENDING), python: { checker } as PythonConfig });
   assert.deepEqual(sent[0].checker, checker);
 });
 
 test("a session of a diagram whose page suggests nothing names no checker", async () => {
-  const sent = [];
-  const transport = { send: async (req) => { sent.push(req); return { ok: false, error: "no engine" }; } };
-  const session = createSession({ describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} });
+  const sent: EngineRequest[] = [];
+  const transport = { send: async (req: EngineRequest) => { sent.push(req); return { ok: false, error: "no engine" }; } } as Transport;
+  const session = createSession(silent);
   await session.open(transport, diagramConfig(VENDING));
   assert.equal(sent[0].checker, undefined);
 });
 
 test("the checker is asked first of the transitions the user is shown, then of the rest in their order", async () => {
   // Setup
-  const asked = [];
+  const asked: (number | undefined)[] = [];
   const real = await engine();
   const transport = {
-    send: async (request) => {
+    send: async (request: EngineRequest) => {
       if (request.command !== "suggest") return real.send(request);
       asked.push(request.index);
       return { ok: true, data: { suggestions: [] } };
     },
-  };
-  const session = createSession({ describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} });
+  } as Transport;
+  const session = createSession(silent);
   assert.ok((await session.open(transport, diagramConfig(VENDING))).ok);
   session.state.suggesting = true;
   await session.refresh();
@@ -140,12 +149,12 @@ for (const [name, answered, shown, next] of [
   ["the latest shown answered for: the one shown before", [1], [1, 2], 2],
   ["every one shown answered for: the first not answered for", [1, 2], [1, 2], 0],
   ["every one answered for: none", [0, 1, 2], [2], undefined],
-]) {
+] as [string, number[], number[], number | undefined][]) {
   test("the transition asked of next, " + name, () => {
     // Setup
-    const s = { state_id: "s" };
-    const v = { state: s, transitions: [0, 1, 2].map((index) => ({ index })) };
-    const admits = new Map(answered.map((i) => [admitsKey(s, i), "none"]));
+    const s = { state_id: "s" } as EngineState;
+    const v = { state: s, transitions: [0, 1, 2].map((index) => ({ index })) } as View;
+    const admits = new Map(answered.map((i): [string, Admits] => [admitsKey(s, i), "none"]));
 
     // Execute
     const tr = nextToAsk(v, admits, shown.map((i) => admitsKey(s, i)));
