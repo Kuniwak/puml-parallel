@@ -59,7 +59,8 @@ $ csdfparallel (-evaluator-go | -evaluator CMD | -evaluator-module MODULE) [--sy
   it meets is substituted into the holes of that side's clauses
   (see [SYNTAX.md](./docs/SYNTAX.md)). Two sides sending one field
   synchronise only where the two values are equal: `c!y ‖ c!z` is `c!y` with the
-  guard `@eq(y, z)`, written as the glue's marker.
+  guard the glue's marker of `eq` of `y` and `z` (`csdfbuiltin.Eq($y, $z)` in
+  the Go glue).
 
 ### Examples
 ```console
@@ -245,14 +246,15 @@ showPurchasable?products
 (`P \ {|c|}`): every edge on a hidden channel becomes an internal `tau`
 transition, whatever its fields. A hidden field is a value the `tau` chooses
 (`c?x` hidden is `⊓ x. τ`): a field the guard and post read through a hole
-(`$x`) is bound by `@exists` in both, the guard `g` becoming `∃x. g` and the
-post `∃x. (g ∧ p)`, so that the two agree on it
-([CLAUSE_DESIGN.md](./docs/CLAUSE_DESIGN.md)). The bound field ranges over the
-type its channel declares of it, `@exists(x : T) (…)` for `channel c : T`, so a
-hidden channel with fields must be declared; the declarations of the hidden
-channels are dropped. The result is printed as PlantUML. Given a glue, the ∃ is
-written as an `exists` marker whose bound field is the bound hole `?x`, named
-afresh against every word of the clause's text.
+(`$x`) is bound by the construct `exists` in both, the guard `g` becoming
+`∃x. g` and the post `∃x. (g ∧ p)`, so that the two agree on it
+([CLAUSE_DESIGN.md](./docs/CLAUSE_DESIGN.md)). The ∃ is written as the glue's
+`exists` marker, whose bound field is the bound hole `?x`, named afresh against
+every word of the clause's text. The bound field ranges over the type its
+channel declares of it, `csdfbuiltin.Exists("T", ?x, …)` in the Go glue for
+`channel c : T`, so a hidden channel with fields must be declared; the
+declarations of the hidden channels are dropped. The result is printed as
+PlantUML.
 
 ```console
 $ csdfhide -evaluator-module 'csdfbmc.nl_glue en' -channels 'showPurchasable' examples/csdfparallel/vending_machine.puml
@@ -279,9 +281,9 @@ $ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' examples/csdfpromote/RECEIP
 $ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -lint-only -Werror examples/csdfpromote/RECEIPTS.puml
 ```
 
-Every predicate of the expansion is its clauses joined by the connective ` ∧ `
-(see [SYNTAX.md](./docs/SYNTAX.md)): the generated ones are builtins
-(`@in`, `@at`, `@frame`, …), and the author's are copied as written,
+Every predicate of the expansion is its clauses joined by the glue's `and`:
+the generated ones are constructs (`in`, `at`, `frame`, …) written as the
+glue's markers, and the author's are copied as written,
 each atom reading a local variable `v` of the instance `x` of the map `m`
 wrapped by the construct `let`, which binds its hole `$v` to `m[x].v`
 (docs/NO_BUILTIN_SYNTAX.md, Constructs). The maps are taken by name, whatever the order of their
@@ -673,24 +675,26 @@ checkout. The rules are:
 | `unused-lint-disable` | `WARN` | a `CSDF-LINT-DISABLE` line whose rule ran and reports nothing on its edge; always on, and no line can disable it |
 
 `self-transition-divergence` sets aside an edge whose guard is false on its
-face: `@ne(t, t)`, `@eq(a, b)` beside `@ne(a, b)`, `@in(k, m)` beside
-`@notin(k, m)`, or `@empty(m)` beside `@in(k, m)`, terms compared as written,
-also under an `∃`. Any other `tau` cycle is reported, since only its atoms say
+face: an `ne` of a term and itself (`csdfbuiltin.Ne($t, $t)`), an `eq` beside
+the `ne` of the same terms, an `in` beside the `notin` of the same key and map,
+or an `empty` of a map beside an `in` of it, terms compared as written, also
+under an `exists`. Any other `tau` cycle is reported, since only its atoms say
 whether it can run forever; `csdflivelockfree` settles that. A self-loop on an
 observable event is not divergence and is not reported.
 
 `self-transition-post-breaks-guard` stays silent only when it is sure the post
-keeps the guard: every state variable the guard reads is kept by `@eq(v', v)`
-or `@frame(v', v)` in the post. An atom reads only its holes, so the guard then
+keeps the guard: every state variable the guard reads is kept by an `eq`
+(`csdfbuiltin.Eq($v', $v)`) or a `frame` with no key (`csdfbuiltin.Frame($v',
+$v)`) in the post. An atom reads only its holes, so the guard then
 holds again on the same event. A field of the event or a constant the guard
 reads is not the state's and needs no keeping. An omitted post keeps nothing.
 
 `post-leaves-variable-free` counts a variable as named when `v'` occurs
-anywhere in a term the post reads: in a hole of an atom, in `@eq`, `@frame`,
-`@update` or `@at`, as a key or an argument of a function. A post that names no `v'` lets
+anywhere in a term the post reads: in a hole of an atom, in an `eq`, a `frame`,
+an `update` or an `at`, as a key or an argument of a function. A post that names no `v'` lets
 `v` take any value of its type, which is how a nondeterministic choice is
-written but is more often a forgotten `@eq(v', v)`. An intended choice is said
-by binding it, `@exists(x : T) (@eq(v', x))` with `T` the declared type of `v`,
+written but is more often a forgotten `csdfbuiltin.Eq($v', $v)`. An intended choice is said
+by binding it, `csdfbuiltin.Exists("T", ?x, csdfbuiltin.Eq($v', ?x))` with `T` the declared type of `v`,
 which names `v'` and silences the rule; the finding suggests that form with the
 variable's type and a name apart from those the edge reads. An atom naming
 `v'` silences the rule as well, but it is not suggested: csdfirbmc refuses an atom
@@ -740,11 +744,13 @@ construction, so linting the output of `csdfpromote` says only that.
 A construct the tools read, such as an equality, a membership, a frame of a
 map or an ∃, is written in a diagram as an atom a glue spells, its marker,
 and the diagram records the glue's language by `' CSDF-LANGUAGE NAME
-VERSION` (`docs/NO_BUILTIN_SYNTAX.md`). This README names the constructs by
-the notation of that record's table: `@eq(a, b)`, `@in(k, m)`, `@at(m[k],
-S)`, `@frame(m', m, k)`, `@exists(x : T) (…)` and so on. The Go glue's
-marker of `@eq(n', 0)` is `csdfbuiltin.Eq($n', csdfbuiltin.Int(0))`; the
-Python glue's is `csdfbuiltin.eq($n', 0)`.
+VERSION` (`docs/NO_BUILTIN_SYNTAX.md`). This README names a construct by
+its name in that record's table (`eq`, `in`, `at`, `frame`, `exists`, …)
+and writes its examples in the Go glue's markers: an `eq` of `n'` and `0`
+is `csdfbuiltin.Eq($n', csdfbuiltin.Int(0))`, an `at` of the entry `m[k]`
+is `csdfbuiltin.At(csdfbuiltin.Index($m, $k), "S")`, and an `exists` is
+`csdfbuiltin.Exists("T", ?x, …)`. The Python glue's marker of the same
+`eq` is `csdfbuiltin.eq($n', 0)`.
 
 `docs/NO_BUILTIN_SYNTAX.md` gives the change coming in the next major
 release, in which a clause is written in a glue's language alone, joined by
@@ -871,9 +877,9 @@ name the skeleton declares:
 | an atom, `$n > 0` | `csdf_atom_<text> csdf_v_n`, an uninterpreted predicate named by its text with `$_i` marks, applied to its holes |
 | a function of the environment, `${f($x)}` | `csdf_fn_<name> csdf_v_x` |
 | an entry of a map, `m[k]`, and a field, `r.f` | `csdf_index csdf_v_m csdf_v_k`, `csdf_field_<f> csdf_v_r`; a clause reading an entry is conjoined with `csdf_in csdf_v_k csdf_v_m` |
-| `@eq`, `@ne` | `=` and its negation |
-| `@in`, `@notin`, `@empty`, `@update`, `@frame`, `@at` | `csdf_in`, its negation, `csdf_empty`, `csdf_update`, `csdf_frame<n>` (n keys), `csdf_at`; `@at(t, A, B)` is `csdf_at csdf_v_t A ∨ csdf_at csdf_v_t B` |
-| `@exists(k : T) (…)` | `∃k. csdf_type_<T> k ∧ …` |
+| `eq`, `ne` | `=` and its negation |
+| `in`, `notin`, `empty`, `update`, `frame`, `at` | `csdf_in`, its negation, `csdf_empty`, `csdf_update`, `csdf_frame<n>` (n keys), `csdf_at`; an `at` of `t` with the states `A` and `B` is `csdf_at csdf_v_t A ∨ csdf_at csdf_v_t B` |
+| `exists` of `k` of the type `T` | `∃k. csdf_type_<T> k ∧ …` |
 | a state variable `x`, a value after the step `x'` | `csdf_v_x`, `csdf_v_x_u27u` |
 
 A state variable and a received field are of the type the diagram declares of them
@@ -900,9 +906,9 @@ and `csdf_at` is that it is the state constant, each a number of its own. What t
 builtins mean is then a lemma `csdf_lemma_<i>`, proved in the file from the definitions
 (`auto` in Isabelle, a projection of the definition in Lean), which the prover checks: no
 theorem rests on an axiom, so none holds by a contradiction among axioms. A bare
-`@frame(m', m, k)` says nothing of `k` in `m'`, so it is deliberately nondeterministic on `k`:
+`csdfbuiltin.Frame($m', $m, $k)` says nothing of `k` in `m'`, so it is deliberately nondeterministic on `k`:
 `m'` may hold `k` at any value or not at all (two different well-formed successors exist, as
-the prover checks prove); a post pins `k` down with `@notin(k, m')` or uses `@update`. The model rests on
+the prover checks prove); a post pins `k` down with `csdfbuiltin.Notin($k, $m')` or uses an `update`. The model rests on
 the libraries: an Isabelle theory imports `HOL-Library.Countable`, so a session building it
 declares `sessions "HOL-Library"` in its ROOT (the ROOT is shown by `csdflivelockfree -h`
 and `csdfrefinement -h`), and a Lean file imports
@@ -1814,7 +1820,7 @@ says, without values, whether an atom is of the glue's language in its role,
 which csdflint asks when given a glue. Values are tagged
 JSON (`{"tuple": …}`, `{"set": …}`, `{"map": [[k, v], …]}`), since JSON has
 none of them. An instance of a family reaches a glue as the map of its
-fields: its local state is a position, which only the builtin `@at` reads.
+fields: its local state is a position, which only the construct `at` reads.
 Atoms must be pure: the checker asks about an atom once per list of values.
 `csdfbmc/protocol.py` states the protocol in full. Anyone may add a language
 by writing a glue; `--evaluator CMD` starts it, and `--evaluator-module
@@ -1844,9 +1850,9 @@ glue gives a module of definitions; a module that defines either itself is
 refused.
 
 A post is solved, not searched. The values after the step come from what
-determines them: an equality builtin with a value after the step on one side
-(`@eq(用紙', 用紙)`), `@empty`, `@update`, `@frame` with `@at` and `@notin`
-for its keys, and the values a post atom allows. A variable nothing in the
+determines them: an `eq` with a value after the step on one side
+(`csdfbuiltin.Eq($用紙', $用紙)`), an `empty`, an `update`, a `frame` with an
+`at` and a `notin` for its keys, and the values a post atom allows. A variable nothing in the
 post determines ranges over its type in `TYPES`, and is refused without one;
 every valuation is then checked against the whole post, so two clauses that
 disagree admit no successor. A clause that reads an entry its map does not
@@ -1856,15 +1862,15 @@ is one that reads a field an instance does not observe at its state
 `y` there, docs/PROMOTION.md, Observations); a field no state of its
 family observes is an error. A field
 an event receives ranges over its type, except one an equality of the guard
-binds (`@eq(x, n)`) to a term over the state and the fields, wherever a
+binds (`csdfbuiltin.Eq($x, $n)`) to a term over the state and the fields, wherever a
 conjunct that reads the field is: it is computed before a conjunct reads
 it, and a value outside its type makes the guard false. So are the parts of a record field equalities of
-the guard bind (`@eq(w.count, n)` or `@eq(w["count"], n)`, a literal key),
-at any depth (`@eq(r.a.b, n)` or `@eq(r["a"]["b"], n)`, every key
-literal). The record is assembled from the parts bound and those that
+the guard bind (an `eq` of `w.count` or `w["count"]` and `n`, a literal key,
+`csdfbuiltin.Eq(csdfbuiltin.Field($w, "count"), $n)`), at any depth (`r.a.b`
+or `r["a"]["b"]`, every key literal). The record is assembled from the parts bound and those that
 range, level by level, and each level is checked against its part of the
 type. The term may read other parts of the same field
-(`@eq(r["parent"], m[r.src].parent)`), but not the part it binds, a part
+(an `eq` of `r["parent"]` and `m[r.src].parent`), but not the part it binds, a part
 that holds it, or a part it holds. A part the term of an equality before
 reads ranges, and so do the parts that hold it and the parts it holds;
 this keeps a later equality from binding any of them, so write that
@@ -1884,23 +1890,24 @@ later fields is tried with them. A conjunct that reads a received record
 only by its parts (`r.k`, or `r["k"]` with a literal key; a part of a part
 reads the part) is evaluated once those parts are bound: the parts of a
 record no equality binds then range one by one, in the order of its type
-`record(…)`, so `@in(r.k, m)` false of a value of `r.k` drops every value of
+`record(…)`, so an `in` of `r.k` and `m` false of a value of `r.k` drops every value of
 the other parts with it. An atom that reads the whole record, `r` as a hole
 (`${r}['k'] in ${m}`), is opaque and waits for every part; write the part as
-a term, `@in(r.k, m)`, for it to prune. A field or part `t` that a
-membership `@in(t, m)` reads, `m` over the state only, takes only the
+a term, `csdfbuiltin.In(csdfbuiltin.Field($r, "k"), $m)`, for it to prune. A field or part `t` that a
+membership, an `in` of `t` and `m`, reads, `m` over the state only, takes only the
 values of its type that are keys of `m`, wherever the membership is in the
 guard. Likewise "some entry of `m` matches the
-received record", written `@exists(j : K) (@in(j, m) ∧ @eq(r.k, m[j].id) ∧
-@eq(r.a, m[j].x))` with `m` a term over the state, which may apply
-environment functions (`@in(j, candidates(m1, m2))`), takes for the fields or parts
+received record", written as an `exists` of `j` of the type `K` whose body
+conjoins an `in` of `j` and `m` with an `eq` of `r.k` and `m[j].id` and an
+`eq` of `r.a` and `m[j].x`, with `m` a term over the state, which may apply
+environment functions (`candidates(m1, m2)`), takes for the fields or parts
 its equalities bind only the values the entries of `m` give, when those
 are next to each other in the event, wherever the `∃` is in the guard;
 the same condition as an atom is opaque and tries every value. Nothing is evaluated when a later
 field has no value. No order of evaluation is guaranteed: an equality
 that binds may compute its term for values a conjunct written before it
 is false of, so the term, like every clause, must be pure and raise
-nothing; `@at(m[k], s) ∧ @eq(v, m[k].y)` may read `y` of an instance not
+nothing; an `at` of `m[k]` and `s` conjoined with an `eq` of `v` and `m[k].y` may read `y` of an instance not
 at `s`, which makes the equality false when the instance does not observe `y`
 there, and which a function of the term must take without raising when
 it does. A term that reads an entry its map does not have, or a field
@@ -1939,7 +1946,7 @@ set): a state variable ranges over the type its state lines declare
 declares at its position (`channel 依頼 : 利用者ID`), an instance's field over
 the type its local diagram declares, and a map type is looked up by its
 text (`TYPES = {"利用者ID ⇸ 件数": …}`). The type `any` has no values: a
-value of it is walked where a clause gives it (`@eq(memo', 0)`), and the
+value of it is walked where a clause gives it (`csdfbuiltin.Eq($memo', csdfbuiltin.Int(0))`), and the
 walk is refused, exit 2, where it would have to enumerate one (a variable
 the post leaves free, a received field, a value the environment chooses).
 `TYPEOF`, which typed a name by another name before the diagram declared
@@ -1951,7 +1958,7 @@ keys. `csdfbmc.values.on_demand_record(field=domain, …)` gives the
 same records as `record(…)` without listing them, for a record type too
 large to list whose parts the guards determine. A received field of the
 type is made from its parts: a part an equality of the guard binds
-(`@eq(r["k"], t)` or `@eq(r["k"]["j"], t)`, literal keys) is computed, and the others range over
+(an `eq` of `r["k"]` or `r["k"]["j"]` and `t`, literal keys) is computed, and the others range over
 their values one by one, whether or not a conjunct reads them. Whether a
 value is one of its records is told from its parts. The walk is refused,
 exit 2, naming the type, where a value of it would have to range over the
@@ -2145,11 +2152,11 @@ $ csdfirbmc printer_retry_formal.json examples/csdfirbmc/printer_retry_formal_ch
 ```
 
 An expansion of a promoted diagram is walked the same way. A map variable
-holds, per instance ID, an instance: its local state, which `@at` reads
-(`@at(m[k], S1, S2)`: at one of `S1` and `S2`), and
+holds, per instance ID, an instance: its local state, which `at` reads
+(`csdfbuiltin.At(csdfbuiltin.Index($m, $k), "S1", "S2")`: at one of `S1` and `S2`), and
 its local variables, which an atom reads as `${attempts'[試行ID].優先度}`.
 Which variables an instance holds at each local state is the family the JSON
-writes (`families`): after `@at(m'[k], S)` the instance holds exactly the
+writes (`families`): after an `at` of `m'[k]` and `S` the instance holds exactly the
 variables of `S`, each one the post leaves open ranging over its type in
 `TYPES` (refused without one), and a post that gives a field `S` does not
 hold, or puts an entry of a map of no family at a state, is refused.
@@ -2176,7 +2183,7 @@ or a property reads: what a clause reads is its free names, the holes of its
 atoms and the terms of its builtins, so no glue is asked. A variable is kept
 when a guard or an end guard reads it, an invariant or a ghost update names
 it as a parameter, an event sends it, it is the map of a family, or a
-conjunct of a post reads it before the step; a copy `@eq(x', y)` that is the
+conjunct of a post reads it before the step; a copy `csdfbuiltin.Eq($x', $y)` that is the
 only conjunct of its post giving `x` a value reads `y` only if `x` is kept.
 A left-out variable is kept at one value, printed `{"left_out": true}` in
 `--json`, and the variables left out are listed (`cone of influence leaves
@@ -2215,10 +2222,10 @@ so in a line naming the reductions used (`reduced by --cone: …`, and
 reduction. An entry `m[k]` of a map is told from the map as a whole, so an
 edge moves the instance of `m` at its field `p` alone when every name it
 reads or writes is `m` or a field it receives, it writes `m` and keeps
-every other variable of its state by a frame `@eq(x', x)` (a variable its
+every other variable of its state by a frame `csdfbuiltin.Eq($x', $x)` (a variable its
 post does not name ranges over its type, and so is written), and every `m`
 it names is `m[p]`, `m'[p]`, the membership of `p` or
-`@frame(m', m, p)`. In a control state whose edges are all self-loops and
+`csdfbuiltin.Frame($m', $m, $p)`. In a control state whose edges are all self-loops and
 none `tau`, the instances of `m` move independently when every edge writing
 `m` moves one alone and updates no ghost, and no other edge, invariant or
 ghost update reads `m`. There the walk takes the transitions of one instance
@@ -2315,7 +2322,7 @@ alphabetical order and only those that dropped some; they add up to
 
 - `edge`: the edge was dropped as a whole, before its fields range, at a
   state where no value of them passes a leading conjunct that tests a
-  field against a map of the state: `@at(m[f], s)` when no entry of `m`
+  field against a map of the state: an `at` of `m[f]` and `s` when no entry of `m`
   is an instance at `s`, `f ∈ m` when `m` has none of the values of `f`
   as keys, `f ∉ m` when it has all of them. A conjunct before it that
   could fail with an error, or an input function its inputs reading the
@@ -2453,9 +2460,9 @@ $ csdfrepl examples/csdfpromote/MEMBERS.puml
 
 For each state, enter its variable values as a JSON array in declaration order.
 `csdfrepl` checks that they fit the state and, without `-checks`, that no
-builtin of the guard or the post (`@eq`, `@ne`, `@in`, `@notin`, `@empty`,
-`@update`, `@frame`, `@at`) is false of them and the previous state's values;
-a builtin reading an event's field or an environment function is left
+construct of the guard or the post (`eq`, `ne`, `in`, `notin`, `empty`,
+`update`, `frame`, `at`) is false of them and the previous state's values;
+a construct reading an event's field or an environment function is left
 alone, and atoms are not evaluated, for only a glue reads them. With
 `-checks` (below), the values must be ones `csdfirbmc next` admits for the
 pending transition. A value may be JSON `null`, as a glue's may, though no
@@ -2550,7 +2557,7 @@ then give the values of the state it leads to. The controls have two tabs:
 "Details" shows the guards and posts, a filter box, and one box per variable,
 each starting with the value it had before. The tab chosen stays chosen;
 "Choose" is first when the page suggests values, "Details" otherwise. A value
-the post fixes by builtins alone (`@empty(x')`, `@eq(x', x)`, `@eq(x', 3)`) is
+the post fixes by constructs alone (`csdfbuiltin.Empty($x')`, `csdfbuiltin.Eq($x', $x)`, `csdfbuiltin.Eq($x', csdfbuiltin.Int(3))`) is
 filled in, and a prompt whose values the post fixes all is passed without
 asking, the history saying so. The history lists every step with its
 values, the changed ones marked; click a step to go on from there. "Save this
@@ -2708,13 +2715,13 @@ the receiver sees the value. The types the diagram names are the Go types
 of those names, which another file of the package declares; `any` is `any`
 and `K ⇸ V` is `map[K]V`.
 
-A clause is translated where it is formal: `@eq`, `@ne`, `@in`, `@notin`,
-`@empty` and entries `m[k]`, and in a post an equality giving a variable or
-an entry after the step its value, `@update`, `@empty` and `@frame` of a
-map after the step, and `@notin` removing one of its entries. A conjunct
+A clause is translated where it is formal: the constructs `eq`, `ne`, `in`,
+`notin`, `empty` and `index` (an entry `m[k]`), and in a post an `eq` giving a
+variable or an entry after the step its value, an `update`, an `empty` and a
+`frame` of a map after the step, and a `notin` removing one of its entries. A conjunct
 reading an entry its map has not is false (docs/CLAUSE_DESIGN.md),
 and a map is never changed in place. One entry of a map is written in a
-step at most; a key a `@frame` leaves free and no conjunct writes keeps its
+step at most; a key a `frame` leaves free and no conjunct writes keeps its
 value, and a map no clause gives starts empty. A variable a post
 leaves free keeps its value, which refines the diagram, and a conjunct of a
 post that reads no value after the step is checked with the guard, since an
@@ -2740,7 +2747,7 @@ its hiding with no party above it, as `csdfcompplantuml` composes the diagrams.
 are numbered apart (`runClock`, `runClock2`). A formal twin of a tree is a
 tree of the same shape whose `REFER`s name the twins of the diagrams.
 
-A field received that the guard equates to a value, `c?x ; @eq(x, v)`,
+A field received that the guard equates to a value, `c?x ; csdfbuiltin.Eq($x, $v)`,
 is sent by the process, as CSP has it, so a party receiving it takes the
 event too. An `∃` of a guard ranges over the values of its type that the
 function `ValuesOf<Type>` of the package gives, which another file declares
