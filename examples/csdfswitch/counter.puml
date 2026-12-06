@@ -4,8 +4,12 @@
 state "数える" as counting
 counting : n ; int
 counting : limit ; int
-[*] --> counting : n は 0 ∧ limit は 3 \n [{'n': 0, 'limit': 3}]
-counting --> counting : inc ; n は limit 未満 ; n は 1 増える \n ; n < limit ; [{'n': n + 1, 'limit': limit}]
-counting --> counting : reset ; n は limit ; n は 0 \n ; n == limit ; [{'n': 0, 'limit': limit}]
-counting --> [*] : n は 0 \n n == 0
+[*] --> counting : $n' は 0 ∧ $limit' は 3 \n [{'n': 0, 'limit': 3}]
+' CSDF-LINT-DISABLE self-transition-repeatable The counter counts up one at a time until n reaches limit.
+' CSDF-LINT-DISABLE self-transition-post-breaks-guard Each inc raises n, so the guard bounds how many times it fires before a reset.
+counting --> counting : inc ; $n は $limit 未満 ; $n' は $n に 1 を足したもの ∧ $limit' は $limit のまま \n ; $n < $limit ; [{'n': $n + 1, 'limit': $limit}]
+' CSDF-LINT-DISABLE self-transition-repeatable The counter starts again from 0 each time n reaches limit.
+' CSDF-LINT-DISABLE self-transition-post-breaks-guard A reset makes n 0, so it fires again only after inc brings n back to limit.
+counting --> counting : reset ; $n は $limit ; $n' は 0 ∧ $limit' は $limit のまま \n ; $n == $limit ; [{'n': 0, 'limit': $limit}]
+counting --> [*] : $n は 0 \n $n == 0
 @enduml
