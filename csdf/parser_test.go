@@ -193,6 +193,72 @@ idle --> halted : halt
 	}
 }
 
+func TestPlainRefusesEndEdgeNotAlone(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{
+			name: "from a state with an event edge out",
+			input: `@startuml
+state "Idle" as idle
+state "Busy" as busy
+[*] --> idle
+idle --> busy : coin
+busy --> idle : done
+idle --> [*]
+@enduml
+`,
+			want: "state \"done\" as idle_done\nidle --> idle_done : tau\nidle_done --> [*]",
+		},
+		{
+			name: "from a state with a tau edge out",
+			input: `@startuml
+state "Idle" as idle
+state "Busy" as busy
+[*] --> idle
+idle --> busy : tau
+busy --> idle : done
+idle --> [*]
+@enduml
+`,
+			want: "state \"done\" as idle_done\nidle --> idle_done : tau\nidle_done --> [*]",
+		},
+		{
+			name: "from a state with a self-loop",
+			input: `@startuml
+state "Idle" as idle
+[*] --> idle
+idle --> idle : tick
+idle --> [*]
+@enduml
+`,
+			want: "state \"done\" as idle_done\nidle --> idle_done : tau\nidle_done --> [*]",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// Setup
+			parser := newParser(tt.input)
+
+			// Execute
+			_, err := parser.parse()
+
+			// Assert
+			if err == nil {
+				t.Fatal("parseAccepting() error = nil, want the end edge refused")
+			}
+			if !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("parseAccepting() error = %q, want it to show %q", err, tt.want)
+			}
+
+			// Teardown: no resources to release.
+		})
+	}
+}
+
 func TestParseCommentsAndTypedStateVars(t *testing.T) {
 	// Setup
 	parser := newParser(`@startuml /' diagram comment '/ "Example /' name '/"

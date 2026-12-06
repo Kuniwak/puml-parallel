@@ -26,6 +26,7 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 	}
 	// current is the state whose variables may come next, "" for none.
 	current := StateID("")
+	var ends []*EndEdgeSyntax
 	for _, e := range tree.Body {
 		switch e := e.(type) {
 		case *CommentSyntax, *IgnoreSyntax, *UnchangedSyntax, *CopiesSyntax, *LintDisableSyntax:
@@ -82,6 +83,7 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 		case *EdgeSyntax:
 			d.Edges = append(d.Edges, PlainEdge(e))
 		case *EndEdgeSyntax:
+			ends = append(ends, e)
 			d.EndEdges = append(d.EndEdges, EndEdge{Src: StateID(e.Src), Guard: e.Guard(), Line: e.Line})
 		case *NoteSyntax:
 			if err := plainNote(d, e, r); err != nil {
@@ -92,6 +94,11 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 		}
 		current = next
 	}
+	for _, e := range ends {
+		if err := endEdgeAlone(d, e, r); err != nil {
+			return nil, err
+		}
+	}
 	if err := observesWellFormed(d); err != nil {
 		return nil, fmt.Errorf("csdf.Plain: %w", err)
 	}
@@ -99,6 +106,21 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 		return nil, fmt.Errorf("csdf.Plain: %w", err)
 	}
 	return d, nil
+}
+
+// endEdgeAlone refuses the end edge e unless it leaves a state with no
+// other edge out (docs/CLAUSE_DESIGN.md, termination): a state that can
+// terminate may refuse every other event, so that step to termination is
+// written as an edge of its own. The edges of d are all read.
+func endEdgeAlone(d *Diagram, e *EndEdgeSyntax, r refuser) error {
+	src := StateID(e.Src)
+	for _, o := range d.Edges {
+		if o.Src == src {
+			done := src + "_done"
+			return r.refuse(e, e.Pos, "the end edge from %s at line %d leaves a state with another edge out, at line %d: a state that can terminate may refuse every other event, so write that step to termination as an edge of its own, the end edge's guard on it:\nstate \"done\" as %s\n%s --> %s : tau\n%s --> [*]", src, e.Line, o.Line, done, src, done, done)
+		}
+	}
+	return nil
 }
 
 // refuser refuses an element of a diagram, global when the diagram holds
