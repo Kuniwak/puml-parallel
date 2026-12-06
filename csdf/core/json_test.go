@@ -458,6 +458,10 @@ func TestUnmarshalDiagramRefuses(t *testing.T) {
 		edit func(map[string]any)
 		want string
 	}{
+		"an end edge from a state with another edge out": {
+			edit: func(v map[string]any) { v["ends"].([]any)[0].(map[string]any)["src"] = "s0" },
+			want: "the end edge from s0 leaves a state with another edge out, s0 --> s0 : c",
+		},
 		"another version": {
 			edit: func(v map[string]any) { v["version"] = 1 },
 			want: "version 1, but this reads version 3",
