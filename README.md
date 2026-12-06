@@ -991,9 +991,9 @@ of an alphabet, looks them up this way.
 
 A log in another notation is normalised to this one beforehand. A trace whose
 fields were stripped (`insert`, `choose`) gets them back from `csdfevents
--fields`, joined on the channel. Only a channel with a single event shape is
-restored; an event of a channel with several shapes is left as written, so
-`csdftracechk` rejects it.
+-fields`, joined on the channel, its rows kept in order by `rowid`. Only a
+channel with a single event shape is restored; an event of a channel with
+several shapes is left as written, so `csdftracechk` rejects it.
 
 ```console
 $ csdfevents -fields -format tsv examples/csdfparallel/vending_machine.puml > events.tsv
@@ -1002,7 +1002,8 @@ $ qhs -t -H -T -O 'select max(event) as event,
     then substr(event, 1, instr(replace(event, "!", "?"), "?") - 1) else event end as channel
     from events.tsv group by channel having count(*) = 1' > shapes.tsv
 $ qhs -t -H -T -O 'select coalesce(s.event, t.event) as event
-    from stripped.tsv t left join shapes.tsv s on s.channel = t.event' > trace.tsv
+    from stripped.tsv t left join shapes.tsv s on s.channel = t.event
+    order by t.rowid' > trace.tsv
 $ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
 ```
 
