@@ -131,7 +131,7 @@ func matchLinks(drawn, fresh []Group) (missing, extra []Group, relabelled []Rela
 	for _, f := range fresh {
 		found := false
 		for i, d := range drawn {
-			if !used[i] && labelOf(d) == labelOf(f) {
+			if !used[i] && d.Text() == f.Text() {
 				used[i], found = true, true
 				break
 			}
@@ -153,8 +153,9 @@ func matchLinks(drawn, fresh []Group) (missing, extra []Group, relabelled []Rela
 	return leftFresh[n:], leftDrawn[n:], relabelled
 }
 
-// labelOf is the text of the label of a link, a line to each of its texts.
-func labelOf(g Group) string {
+// Text is the text g writes, a line to each of its texts: the label of a
+// link.
+func (g Group) Text() string {
 	var lines []string
 	for _, s := range g.Shapes {
 		if s.Kind != "text" {
