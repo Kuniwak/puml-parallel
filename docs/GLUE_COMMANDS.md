@@ -205,10 +205,13 @@ The obligation tools (csdflivelockfree, csdfrefinement, obligationirc)
 writing `-target isabelle` or `lean` write the three under `-o DIR`, a
 directory new or empty, as csdfiremit writes an emitted model;
 `-target ir-json` stays one JSON on standard output. For Isabelle the
-directory carries a `ROOT` of a session listing the obligation; for Lean
-the files are the sources of a library, built by `lake` in a package
-requiring Mathlib (and lean-csp-prover for a refinement) with DIR as the
-library's `srcDir`. Nothing is built.
+directory carries a `ROOT` of a session listing the obligation, and for
+Lean a `lakefile.toml` of a package requiring Mathlib (and
+lean-csp-prover for a refinement) whose library is the directory, so
+each is built by the prover's own tool in DIR. A session or package DEFS
+imports beyond those is the user's to add. Without `-o` a prover's
+target is refused with exit 1, never written to standard output. Nothing
+is built.
 
 `define` is as today: for an atom, its text, and for a function of the
 environment, the text of its call (`Waste($_0)`), each hole replaced by a
@@ -562,10 +565,11 @@ they are material of a driver, and no driver reads a theory.
 Rationale. Consistency: the model of a proof is the model of Emitted
 models, written by `emit` and csdfiremit as for every language; the
 skeleton and the model share the base theory and DEFS, so a definition
-proved against one is the definition of the other. Functionality: the
-livelock obligation declares the same relations but is written only
-when the diagram has a τ cycle; the emitted model is written for every
-diagram.
+proved against one is the definition of the other. The livelock
+obligation imports the model and states its theorem over `csdf_step`
+restricted to τ, so the relations of a diagram are written once.
+Functionality: the model is written for every diagram, the obligation
+only when the diagram has a τ cycle.
 
 ### Drivers
 
