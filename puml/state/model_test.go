@@ -18,3 +18,24 @@ func TestNoteKindIsHowTheNoteIsWritten(t *testing.T) {
 		}
 	}
 }
+
+func TestWarningStringTellsWhereTheWarningIs(t *testing.T) {
+	tests := map[string]struct {
+		warning Warning
+		want    string
+	}{
+		"a line of the diagram":        {warning: Warning{Line: 2, Text: "skinparam is not drawn"}, want: "line 2: skinparam is not drawn"},
+		"a line of a file it includes": {warning: Warning{File: "lib/a.puml", Line: 3, Text: "hide is not drawn"}, want: "lib/a.puml: line 3: hide is not drawn"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tt.warning.String()
+
+			// Assert
+			if got != tt.want {
+				t.Errorf("String() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
