@@ -113,21 +113,9 @@ func decorate(path, lang, includes string) ([]byte, error) {
 	}
 	var out string
 	err = tools.WithSpelling(csdfbmc.GlueCommand{}, cli.NewProcInout(), func(lift coreio.Lift, spell core.Spell) error {
-		var locals map[string][]byte
 		var err error
-		out, locals, err = csdfdecorate.WithIncludes(src, coreio.FileIncluder(filepath.Dir(path)), coreio.FileIncluder, includes, lift, w, spell)
-		if err != nil {
-			return err
-		}
-		for target, local := range locals {
-			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-				return err
-			}
-			if err := os.WriteFile(target, local, 0o644); err != nil {
-				return err
-			}
-		}
-		return nil
+		out, err = csdfdecorate.File(src, filepath.Dir(path), includes, lift, w, spell, csdfdecorate.WriteFile)
+		return err
 	})
 	if err != nil {
 		return nil, fmt.Errorf("csdfdecorate refuses it: %w", err)

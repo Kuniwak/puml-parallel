@@ -2,8 +2,6 @@ package csdfdecoratecmd
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -30,7 +28,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		var out string
 		err = tools.WithSpelling(opts.Glue.Command, inout, func(lift coreio.Lift, spell core.Spell) error {
 			var err error
-			out, err = decorated(source, opts.Dir, opts.Includes, opts.Words, lift, spell)
+			out, err = decorate.File(source, opts.Dir, opts.Includes, lift, opts.Words, spell, decorate.WriteFile)
 			return err
 		})
 		if err != nil {
@@ -39,28 +37,4 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		fmt.Fprint(inout.Stdout, out)
 		return nil
 	}
-}
-
-// decorated is source decorated in w, its !include lines read relative to
-// dir (decorate.Source). With includes, a promoted diagram's local
-// diagrams are written there decorated too, each at the path its !include
-// writes, and the !include reads it there (decorate.WithIncludes).
-func decorated(source, dir, includes string, w decorate.Words, lift coreio.Lift, spell core.Spell) (string, error) {
-	include := coreio.FileIncluder(dir)
-	if includes == "" {
-		return decorate.Source(source, include, lift, w, spell)
-	}
-	out, locals, err := decorate.WithIncludes(source, include, coreio.FileIncluder, includes, lift, w, spell)
-	if err != nil {
-		return "", err
-	}
-	for target, local := range locals {
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return "", err
-		}
-		if err := os.WriteFile(target, local, 0o644); err != nil {
-			return "", err
-		}
-	}
-	return out, nil
 }
