@@ -63,12 +63,12 @@ func ParseEntry(text string) (Entry, error) {
 	return Entry{Text: text, event: e}, nil
 }
 
-// Alphabet is the visible events of the diagram's edges with their fields,
-// as core.Event.Label writes them, sorted and each once.
+// Alphabet is the visible events of the diagram, an event per shape named
+// after its first edge and sorted, as core.AllEvents names and sorts them.
 func (s *Sampler) Alphabet() []Entry {
-	alphabet := make([]Entry, 0, len(s.events))
-	for _, label := range slices.Sorted(maps.Keys(s.events)) {
-		alphabet = append(alphabet, Entry{Text: label, event: s.events[label]})
+	alphabet := make([]Entry, 0, len(s.shapes))
+	for _, e := range s.shapes {
+		alphabet = append(alphabet, Entry{Text: e.Label(), event: e})
 	}
 	return alphabet
 }

@@ -113,6 +113,22 @@ func TestAlphabetIsTheVisibleEventsOfTheDiagramSorted(t *testing.T) {
 	}
 }
 
+func TestAlphabetHasAnEventPerShapeNamedAfterItsFirstEdge(t *testing.T) {
+	// Setup
+	s := tracesamp.New(read(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nb --> a : in?j\nnote as channels\n  channel in : K\nend note\n@enduml\n"))
+
+	// Execute
+	got := []string{}
+	for _, e := range s.Alphabet() {
+		got = append(got, e.Text)
+	}
+
+	// Assert
+	if diff := cmp.Diff([]string{"in?k"}, got); diff != "" {
+		t.Error(diff)
+	}
+}
+
 func TestParseEntryRefusesWhatIsNoEvent(t *testing.T) {
 	for _, text := range []string{"", "in?", "tau", "a b"} {
 		t.Run(text, func(t *testing.T) {

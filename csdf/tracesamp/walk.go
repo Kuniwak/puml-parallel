@@ -18,6 +18,9 @@ type Sampler struct {
 	l *lts.LTS
 	// events are the events of the visible labels of l.
 	events map[string]core.Event
+	// shapes are the visible events of the diagram as core.AllEvents gives
+	// them.
+	shapes []core.Event
 }
 
 // New is the Sampler of d: its LTS with every guard true, an edge's label
@@ -42,7 +45,7 @@ func New(d *core.Diagram) *Sampler {
 		}
 		l.Add(id(e.Src), label, id(e.Dst))
 	}
-	return &Sampler{l: l, events: events}
+	return &Sampler{l: l, events: events, shapes: core.AllEvents([]*core.Diagram{d})}
 }
 
 // Node is a trace and the states the diagram may be in after it.
