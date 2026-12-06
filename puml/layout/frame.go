@@ -64,7 +64,6 @@ func translateSegs(d []Seg, dx, dy float64) []Seg {
 	return out
 }
 
-// translateShape is s moved by dx, dy.
 // translateShape is s moved by dx, dy: a rect keeps its size to the bit,
 // which mapShape, moving its corners, would not.
 func translateShape(s Shape, dx, dy float64) Shape {

@@ -48,7 +48,7 @@ func (e Ends) String() string { return e.From + " -> " + e.To }
 func (m Mismatch) Relabelled() []Match {
 	var out []Match
 	for _, p := range m.Matched {
-		if p.Drawn.Class == "link" && p.Drawn.Text() != p.Source.Text() {
+		if p.Drawn.Class == ClassLink && p.Drawn.Text() != p.Source.Text() {
 			out = append(out, p)
 		}
 	}
@@ -86,7 +86,7 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: the source: %w", err)
 	}
 	for _, g := range fresh.Groups {
-		if !isState(g) {
+		if !g.IsState() {
 			continue
 		}
 		if d, ok := drawnStates[g.Name]; ok {
@@ -96,7 +96,7 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 		}
 	}
 	for _, g := range doc.Groups {
-		if _, ok := freshStates[g.Name]; isState(g) && !ok {
+		if _, ok := freshStates[g.Name]; g.IsState() && !ok {
 			m.Extra = append(m.Extra, Item{Group: g})
 		}
 	}
@@ -118,22 +118,12 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 	return m, fresh, d, nil
 }
 
-// isState says whether g draws a state: a state, a composite state or a
-// pseudo-state.
-func isState(g Group) bool {
-	switch g.Class {
-	case "entity", "cluster", "start_entity", "end_entity":
-		return true
-	}
-	return false
-}
-
 // statesOf are the states doc draws by their qualified names, refused when
 // it draws one twice, which no state can be matched with.
 func statesOf(doc Doc) (map[string]Group, error) {
 	out := map[string]Group{}
 	for _, g := range doc.Groups {
-		if !isState(g) {
+		if !g.IsState() {
 			continue
 		}
 		if was, ok := out[g.Name]; ok {
@@ -159,7 +149,7 @@ func linksByEnds(doc Doc) map[Ends][]Group {
 	names := doc.Names()
 	out := map[Ends][]Group{}
 	for _, g := range doc.Groups {
-		if g.Class == "link" {
+		if g.Class == ClassLink {
 			e := Ends{names[g.From], names[g.To]}
 			out[e] = append(out[e], g)
 		}
@@ -174,7 +164,7 @@ func endsInOrder(doc Doc) []Ends {
 	var out []Ends
 	seen := map[Ends]bool{}
 	for _, g := range doc.Groups {
-		if e := (Ends{names[g.From], names[g.To]}); g.Class == "link" && !seen[e] {
+		if e := (Ends{names[g.From], names[g.To]}); g.Class == ClassLink && !seen[e] {
 			seen[e] = true
 			out = append(out, e)
 		}
@@ -239,7 +229,7 @@ func Mend(doc Doc) (Doc, Mismatch, error) {
 		}
 		if s, ok := source[g.ID]; ok {
 			g.File, g.Line = s.File, s.Line
-			if g.Class == "link" && g.Text() != s.Text() {
+			if g.Class == ClassLink && g.Text() != s.Text() {
 				g = relabelled(g, s)
 			}
 		}
@@ -290,18 +280,18 @@ func outline(d *state.Diagram) Doc {
 	b := newBuilder(d, frameOf(d.Direction))
 	doc := Doc{Kind: DocKind, Version: DocVersion}
 	for _, st := range b.states {
-		class := "entity"
+		class := ClassEntity
 		if st.Inner != nil {
-			class = "cluster"
+			class = ClassCluster
 		}
 		doc.Groups = append(doc.Groups, b.stateOf(st, class))
 	}
 	for _, s := range b.scopes {
 		if id := b.starts[s]; id != "" {
-			doc.Groups = append(doc.Groups, Group{Class: "start_entity", ID: id, Name: pseudoName(s, "start")})
+			doc.Groups = append(doc.Groups, Group{Class: ClassStart, ID: id, Name: pseudoName(s, "start")})
 		}
 		if id := b.ends[s]; id != "" {
-			doc.Groups = append(doc.Groups, Group{Class: "end_entity", ID: id, Name: pseudoName(s, "end")})
+			doc.Groups = append(doc.Groups, Group{Class: ClassEnd, ID: id, Name: pseudoName(s, "end")})
 		}
 	}
 	for _, s := range b.scopes {

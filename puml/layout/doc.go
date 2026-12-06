@@ -83,6 +83,24 @@ type Font struct {
 	Size   float64 `json:"size"`
 }
 
+// The classes of a group, as PlantUML classes the groups of its SVG.
+const (
+	// ClassEntity is a state.
+	ClassEntity = "entity"
+	// ClassCluster is a composite state.
+	ClassCluster = "cluster"
+	// ClassStart is the initial pseudo-state of a scope.
+	ClassStart = "start_entity"
+	// ClassEnd is the final pseudo-state of a scope.
+	ClassEnd = "end_entity"
+	// ClassLink is an edge.
+	ClassLink = "link"
+	// ClassNote is a note.
+	ClassNote = "note"
+	// ClassTitle is the title.
+	ClassTitle = "title"
+)
+
 // Group is a thing drawn: its class, its ID, unique in the drawing, what it
 // is of the diagram, its box and its shapes in the order drawn.
 type Group struct {
@@ -185,6 +203,8 @@ type TextSpan struct {
 func Read(raw []byte) (Doc, error) {
 	var doc Doc
 	if err := json.Unmarshal(raw, &doc); err != nil {
+		// Not wrapped: a tool shows the deepest error of a chain, and this
+		// sentence is the one to show.
 		return Doc{}, fmt.Errorf("the input is no JSON drawing: %v", err)
 	}
 	if doc.Kind != DocKind {
@@ -194,6 +214,16 @@ func Read(raw []byte) (Doc, error) {
 		return Doc{}, fmt.Errorf("the input is of version %d, and this tool reads version %d", doc.Version, DocVersion)
 	}
 	return doc, nil
+}
+
+// IsState says whether g draws a state: a state, a composite state or a
+// pseudo-state.
+func (g Group) IsState() bool {
+	switch g.Class {
+	case ClassEntity, ClassCluster, ClassStart, ClassEnd:
+		return true
+	}
+	return false
 }
 
 // Names are the qualified names of the groups of d that have one, by ID.
@@ -229,13 +259,13 @@ func (g Group) Text() string {
 // title.
 func classRank(class string) int {
 	switch class {
-	case "cluster":
+	case ClassCluster:
 		return 0
-	case "entity", "start_entity", "end_entity":
+	case ClassEntity, ClassStart, ClassEnd:
 		return 1
-	case "link":
+	case ClassLink:
 		return 2
-	case "note":
+	case ClassNote:
 		return 3
 	}
 	return 4
