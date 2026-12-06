@@ -28,3 +28,29 @@ func TestMainFileIncluderReadsTheMainFileRelativeToBaseAndAnIncludedOneRelativeT
 		})
 	}
 }
+
+func TestMapIncluderReadsAPathItHoldsByThatPath(t *testing.T) {
+	// Setup
+	include := MapIncluder(map[string]string{"lib/a.puml": "a --> b\n"})
+
+	// Execute
+	name, text, err := include("d.puml", "lib/a.puml")
+
+	// Assert
+	if err != nil || name != "lib/a.puml" || string(text) != "a --> b\n" {
+		t.Errorf("read %q, %q, %v, want %q, %q", name, text, err, "lib/a.puml", "a --> b\n")
+	}
+}
+
+func TestMapIncluderRefusesAPathItDoesNotHold(t *testing.T) {
+	// Setup
+	include := MapIncluder(map[string]string{"lib/a.puml": "a --> b\n"})
+
+	// Execute
+	_, _, err := include("d.puml", "lib/b.puml")
+
+	// Assert
+	if want := `no file "lib/b.puml" is given to !include`; err == nil || err.Error() != want {
+		t.Errorf("err = %v, want %q", err, want)
+	}
+}

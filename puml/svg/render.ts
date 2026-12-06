@@ -37,9 +37,15 @@ export interface TextSpan {
   size?: number;
 }
 
+// SHAPE_KINDS are the kinds of shape render draws.
+const SHAPE_KINDS = ["rect", "ellipse", "line", "path", "polygon", "text"] as const;
+
+// ShapeKind is a kind of shape render draws.
+export type ShapeKind = (typeof SHAPE_KINDS)[number];
+
 // Shape is a shape drawn; a field left out is zero, false or "".
 export interface Shape {
-  kind: "rect" | "ellipse" | "line" | "path" | "polygon" | "text";
+  kind: ShapeKind;
   x?: number;
   y?: number;
   w?: number;
@@ -145,7 +151,7 @@ export function render(doc: Doc): string {
     if (g.from || g.to) out += ` data-entity-1="${esc(g.from)}" data-entity-2="${esc(g.to)}"`;
     if ((g.line ?? 0) > 0) out += ` data-source-line="${(g.line as number) - 1}"`;
     out += ">\n";
-    for (const s of g.shapes ?? []) out += shape(s, paintOf(g.class, s), doc.font) + "\n";
+    for (const s of g.shapes ?? []) out += shape(drawable(s), paintOf(g.class, s), doc.font) + "\n";
     out += "</g>\n";
   }
   return out + "</svg>\n";
@@ -155,22 +161,30 @@ function shape(s: Shape, p: Paint, font: Font): string {
   switch (s.kind) {
     case "rect": {
       const r = (s.r ?? 0) > 0 ? ` rx="${num(s.r)}" ry="${num(s.r)}"` : "";
-      return `<rect x="${num(s.x)}" y="${num(s.y)}" width="${num(s.w)}" height="${num(s.h)}"${r}${paint(s, p)}/>`;
+      return `<rect x="${num(s.x)}" y="${num(s.y)}" width="${num(s.w)}" height="${num(s.h)}"${r}${paint(p)}/>`;
     }
     case "ellipse":
-      return `<ellipse cx="${num(s.cx)}" cy="${num(s.cy)}" rx="${num(s.rx)}" ry="${num(s.ry)}"${paint(s, p)}/>`;
+      return `<ellipse cx="${num(s.cx)}" cy="${num(s.cy)}" rx="${num(s.rx)}" ry="${num(s.ry)}"${paint(p)}/>`;
     case "line":
-      return `<line x1="${num(s.x1)}" y1="${num(s.y1)}" x2="${num(s.x2)}" y2="${num(s.y2)}"${paint(s, p)}/>`;
+      return `<line x1="${num(s.x1)}" y1="${num(s.y1)}" x2="${num(s.x2)}" y2="${num(s.y2)}"${paint(p)}/>`;
     case "path": {
       const d = (s.d ?? []).map((seg) => seg.op + seg.pts.map((p) => `${num(p.x)} ${num(p.y)}`).join(" ")).join("");
-      return `<path d="${d}"${paint(s, p)}/>`;
+      return `<path d="${d}"${paint(p)}/>`;
     }
     case "polygon":
-      return `<polygon points="${(s.points ?? []).map((pt) => `${num(pt.x)},${num(pt.y)}`).join(" ")}"${paint(s, p)}/>`;
+      return `<polygon points="${(s.points ?? []).map((pt) => `${num(pt.x)},${num(pt.y)}`).join(" ")}"${paint(p)}/>`;
     case "text":
       return text(s, font);
   }
-  return "";
+}
+
+// drawable is s, refused when it is of no kind render draws, which it
+// would otherwise leave out.
+function drawable(s: Shape): Shape {
+  if (!(SHAPE_KINDS as readonly string[]).includes(s.kind)) {
+    throw new Error(`a shape of the kind ${JSON.stringify(s.kind)} is no kind render draws`);
+  }
+  return s;
 }
 
 // Paint is how a shape is filled and stroked: "" fills or strokes nothing,
@@ -210,12 +224,10 @@ function paintOf(cls: string, s: Shape): Paint {
   return p;
 }
 
-// paint writes p of s: a path or a line is filled with nothing unless p
-// says otherwise.
-function paint(s: Shape, p: Paint): string {
-  let out = "";
-  if (p.fill) out += ` fill="${esc(p.fill)}"`;
-  else if (s.kind === "path" || s.kind === "line") out += ` fill="none"`;
+// paint writes p, a shape of no fill filled with nothing, whatever its
+// kind.
+function paint(p: Paint): string {
+  let out = ` fill="${p.fill ? esc(p.fill) : "none"}"`;
   if (p.stroke) out += ` stroke="${esc(p.stroke)}" stroke-width="${num(p.strokeWidth)}"`;
   if (p.dash) out += ` stroke-dasharray="${esc(p.dash)}"`;
   return out;

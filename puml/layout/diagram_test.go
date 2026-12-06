@@ -1,7 +1,6 @@
 package layout
 
 import (
-	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -12,10 +11,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func parse(t *testing.T, src string, includes map[string]string) *state.Diagram {
+func parse(t *testing.T, src string, include state.Includer) *state.Diagram {
 	t.Helper()
-	inc := func(from, path string) (string, []byte, error) { return path, []byte(includes[path]), nil }
-	d, err := state.Parse("", []byte(src), inc)
+	d, err := state.Parse("", []byte(src), include)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -54,7 +52,7 @@ busy --> [*]
 `
 
 func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
-	doc := Layout(parse(t, counter, nil), Options{})
+	doc := Layout(parse(t, counter, state.NoIncluder), Options{})
 
 	if doc.Kind != DocKind || doc.Version != DocVersion {
 		t.Errorf("kind %q version %d", doc.Kind, doc.Version)
@@ -91,7 +89,7 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 }
 
 func TestLayoutWritesAStateVariableAsOne(t *testing.T) {
-	doc := Layout(parse(t, counter, nil), Options{})
+	doc := Layout(parse(t, counter, state.NoIncluder), Options{})
 	idle := byName(doc, "idle")
 	if got := idle.Text(); got != "Idle\nn\n : Nat" {
 		t.Errorf("idle reads %q", got)
@@ -106,23 +104,33 @@ func TestLayoutWritesAStateVariableAsOne(t *testing.T) {
 	}
 }
 
-func TestLayoutGoesAsTheDiagramSaysOrAsTold(t *testing.T) {
-	src := "@startuml\nleft to right direction\n[*] --> a\na --> b\n@enduml\n"
+func TestLayoutGoesAsTheDiagramSaysOrAsToldAndRecordsTheWay(t *testing.T) {
+	const lr = "@startuml\nleft to right direction\n[*] --> a\na --> b\n@enduml\n"
 	tests := map[string]struct {
+		src  string
 		opts Options
-		lr   bool
+		want state.Direction
 	}{
-		"as the diagram says":       {lr: true},
-		"as told, top to bottom":    {opts: Options{Direction: state.TopToBottom}},
-		"as told, left to right":    {opts: Options{Direction: state.LeftToRight}, lr: true},
-		"as the diagram says again": {opts: Options{}, lr: true},
+		"top to bottom by default": {src: "@startuml\n[*] --> a\na --> b\n@enduml\n", want: state.TopToBottom},
+		"as the diagram says":      {src: lr, want: state.LeftToRight},
+		"as told, top to bottom":   {src: lr, opts: Options{Direction: state.TopToBottom}, want: state.TopToBottom},
+		"as told, left to right":   {src: lr, opts: Options{Direction: state.LeftToRight}, want: state.LeftToRight},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			doc := Layout(parse(t, src, nil), tt.opts)
+			// Setup
+			d := parse(t, tt.src, state.NoIncluder)
+
+			// Execute
+			doc := Layout(d, tt.opts)
+
+			// Assert
+			if doc.Direction != tt.want {
+				t.Errorf("Direction = %q, want %q", doc.Direction, tt.want)
+			}
 			a, b := byName(doc, "a").Box, byName(doc, "b").Box
-			if gotLR := b.X >= a.X+a.W; gotLR != tt.lr {
-				t.Errorf("a %v, b %v: want left to right %v", a, b, tt.lr)
+			if gotLR, wantLR := b.X >= a.X+a.W, tt.want == state.LeftToRight; gotLR != wantLR {
+				t.Errorf("a %v, b %v: want left to right %v", a, b, wantLR)
 			}
 			if problems := Check(doc); len(problems) > 0 {
 				t.Errorf("Check() = %v", problems)
@@ -152,7 +160,7 @@ end note
 	user := "@startuml\nstate \"None\" as none\n[*] --> none\nnone --> none : JOIN\n@enduml\n"
 	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
 		t.Run(string(dir), func(t *testing.T) {
-			doc := Layout(parse(t, src, map[string]string{"USER.puml": user}), Options{Direction: dir})
+			doc := Layout(parse(t, src, state.MapIncluder(map[string]string{"USER.puml": user})), Options{Direction: dir})
 			running, users, none := byName(doc, "running"), byName(doc, "running.runningUsers"), byName(doc, "running.runningUsers.none")
 			if running.Class != svgclass.Cluster || users.Class != svgclass.Cluster {
 				t.Fatalf("classes %q %q", running.Class, users.Class)
@@ -190,7 +198,7 @@ func TestLayoutPutsAnAnchoredNoteOnItsSide(t *testing.T) {
 		for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
 			t.Run(side+" "+string(dir), func(t *testing.T) {
 				src := "@startuml\n[*] --> a\na --> b : go\nnote " + side + " of a : note\n@enduml\n"
-				doc := Layout(parse(t, src, nil), Options{Direction: dir})
+				doc := Layout(parse(t, src, state.NoIncluder), Options{Direction: dir})
 				a, note := byName(doc, "a").Box, groupsOf(doc, svgclass.Note)[0].Box
 				if !isOnSide[side](note, a) {
 					t.Errorf("note %v is not %s of a %v", note, side, a)
@@ -208,7 +216,7 @@ func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
 		for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
 			t.Run(side+" "+string(dir), func(t *testing.T) {
 				src := "@startuml\ntitle T\n[*] --> a\na --> b : go\nnote " + side + "\n  a long line of the note\nend note\n@enduml\n"
-				doc := Layout(parse(t, src, nil), Options{Direction: dir})
+				doc := Layout(parse(t, src, state.NoIncluder), Options{Direction: dir})
 				note := groupsOf(doc, svgclass.Note)[0].Box
 				for _, g := range doc.Groups {
 					if g.Class == svgclass.Note || g.Class == svgclass.Title {
@@ -227,7 +235,7 @@ func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
 }
 
 func TestLayoutDrawsTheTitleAboveAll(t *testing.T) {
-	doc := Layout(parse(t, "@startuml\ntitle T\n[*] --> a\n@enduml\n", nil), Options{})
+	doc := Layout(parse(t, "@startuml\ntitle T\n[*] --> a\n@enduml\n", state.NoIncluder), Options{})
 	titles := groupsOf(doc, svgclass.Title)
 	if len(titles) != 1 || titles[0].Text() != "T" {
 		t.Fatalf("titles %v", titles)
@@ -246,7 +254,7 @@ func TestLayoutPutsTheStartFirst(t *testing.T) {
 	src := "@startuml\nstate \"B\" as b\nstate \"A\" as a\n[*] --> a\na --> b : x\nb --> a : y\n@enduml\n"
 	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
 		t.Run(string(dir), func(t *testing.T) {
-			doc := Layout(parse(t, src, nil), Options{Direction: dir})
+			doc := Layout(parse(t, src, state.NoIncluder), Options{Direction: dir})
 			start, a, b := byName(doc, ".start.").Box, byName(doc, "a").Box, byName(doc, "b").Box
 			before := func(x, y Rect) bool {
 				if dir == state.LeftToRight {
@@ -266,7 +274,7 @@ func TestLayoutPutsTheStartFirst(t *testing.T) {
 // the first line of its own label, the state as tall as its labels.
 func TestLayoutDrawsASelfLoopAsAnEarBesideItsLabel(t *testing.T) {
 	src := "@startuml\n[*] --> s\ns --> s : a\\nmore\\nand more\ns --> s : b\\nmore\\nand more\ns --> s : c\n@enduml\n"
-	doc := Layout(parse(t, src, nil), Options{})
+	doc := Layout(parse(t, src, state.NoIncluder), Options{})
 	s := byName(doc, "s").Box
 	right := s.X + s.W
 	n := 0
@@ -315,7 +323,7 @@ succeeded --> idle : Event: showSuccess
 failed --> idle : Event: showFailure
 @enduml
 `
-	doc := Layout(parse(t, src, nil), Options{})
+	doc := Layout(parse(t, src, state.NoIncluder), Options{})
 	for _, g := range groupsOf(doc, svgclass.Link) {
 		bends := 0
 		for _, s := range g.Shapes[0].D {
@@ -345,7 +353,7 @@ a --> d : a third long first line\lw\l
 `
 	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
 		t.Run(string(dir), func(t *testing.T) {
-			doc := Layout(parse(t, src, nil), Options{Direction: dir})
+			doc := Layout(parse(t, src, state.NoIncluder), Options{Direction: dir})
 
 			if problems := Check(doc); len(problems) > 0 {
 				t.Errorf("Check() = %v", problems)
@@ -368,7 +376,7 @@ note right of outer
 end note
 @enduml
 `
-	doc := Layout(parse(t, src, nil), Options{})
+	doc := Layout(parse(t, src, state.NoIncluder), Options{})
 	got := map[string]bool{}
 	for _, g := range doc.Groups {
 		for _, s := range g.Shapes {
@@ -389,33 +397,10 @@ end note
 	}
 }
 
-func TestLayoutRecordsTheWayItsRanksGo(t *testing.T) {
-	tests := map[string]struct {
-		src  string
-		opts Options
-		want state.Direction
-	}{
-		"top to bottom by default":  {src: "@startuml\n[*] --> a\n@enduml\n", want: state.TopToBottom},
-		"as the diagram says":       {src: "@startuml\nleft to right direction\n[*] --> a\n@enduml\n", want: state.LeftToRight},
-		"as told, over the diagram": {src: "@startuml\nleft to right direction\n[*] --> a\n@enduml\n", opts: Options{Direction: state.TopToBottom}, want: state.TopToBottom},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			d := parse(t, tt.src, nil)
-
-			doc := Layout(d, tt.opts)
-
-			if doc.Direction != tt.want {
-				t.Errorf("Direction = %q, want %q", doc.Direction, tt.want)
-			}
-		})
-	}
-}
-
 func TestLayoutWritesTheGroupsInTheOrderOfTheirClasses(t *testing.T) {
 	src := "@startuml\ntitle T\nstate \"O\" as o {\n  [*] --> x\n}\n[*] --> o\no --> [*] : done\nnote right of o : n\n@enduml\n"
 
-	doc := Layout(parse(t, src, nil), Options{})
+	doc := Layout(parse(t, src, state.NoIncluder), Options{})
 
 	if !slices.IsSortedFunc(doc.Groups, func(a, b Group) int { return classRank(a.Class) - classRank(b.Class) }) {
 		var classes []string
@@ -435,7 +420,7 @@ var includedFiles = map[string]string{
 }
 
 // sourcesIncluding are sources, by what they include, with what LayoutSource
-// records them to read by includeFile.
+// records them to read by state.MapIncluder(includedFiles).
 var sourcesIncluding = map[string]struct {
 	src  string
 	read []Included
@@ -445,32 +430,22 @@ var sourcesIncluding = map[string]struct {
 	},
 	"an !include of the diagram": {
 		src:  "@startuml\n[*] --> a\na --> b\n!include more.puml\n@enduml\n",
-		read: []Included{{From: "d.puml", Path: "more.puml", Name: "lib/more.puml", Text: includedFiles["more.puml"]}},
+		read: []Included{{From: "d.puml", Path: "more.puml", Name: "more.puml", Text: includedFiles["more.puml"]}},
 	},
 	"an !include of an included file": {
 		src: "@startuml\n[*] --> a\na --> b\n!include nested.puml\n@enduml\n",
 		read: []Included{
-			{From: "d.puml", Path: "nested.puml", Name: "lib/nested.puml", Text: includedFiles["nested.puml"]},
-			{From: "lib/nested.puml", Path: "deeper.puml", Name: "lib/deeper.puml", Text: includedFiles["deeper.puml"]},
+			{From: "d.puml", Path: "nested.puml", Name: "nested.puml", Text: includedFiles["nested.puml"]},
+			{From: "nested.puml", Path: "deeper.puml", Name: "deeper.puml", Text: includedFiles["deeper.puml"]},
 		},
 	},
-}
-
-// includeFile reads an !include of includedFiles, by the name lib/ and its
-// path.
-func includeFile(_, path string) (string, []byte, error) {
-	text, ok := includedFiles[path]
-	if !ok {
-		return "", nil, fmt.Errorf("no file %s", path)
-	}
-	return "lib/" + path, []byte(text), nil
 }
 
 func TestLayoutSourceCarriesTheSourceAndWhatItsIncludesRead(t *testing.T) {
 	for name, tt := range sourcesIncluding {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			doc, _, err := LayoutSource("d.puml", tt.src, includeFile, Options{})
+			doc, _, err := LayoutSource("d.puml", tt.src, state.MapIncluder(includedFiles), Options{})
 
 			// Assert
 			if err != nil {
@@ -488,7 +463,7 @@ func TestLayoutSourceOfTheSourceCarriedLaysOutTheSame(t *testing.T) {
 	for name, tt := range sourcesIncluding {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			doc, _, err := LayoutSource("d.puml", tt.src, includeFile, Options{})
+			doc, _, err := LayoutSource("d.puml", tt.src, state.MapIncluder(includedFiles), Options{})
 			if err != nil {
 				t.Fatalf("Setup: LayoutSource() error = %v", err)
 			}

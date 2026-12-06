@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { render, type Doc, type Part } from "./render.ts";
+import { render, type Doc, type Part, type Shape } from "./render.ts";
 
 const TESTDATA = path.join(import.meta.dirname, "testdata");
 
@@ -40,17 +40,17 @@ for (const [name, change, want] of refusedDrawings) {
   });
 }
 
-const font = { family: "f", mono: "m", size: 13 };
 const box = { x: 0, y: 0, w: 1, h: 1 };
 
 // drawn is the drawing of one shape of the kind and the part in a group of
 // the class cls, rendered.
-const drawn = (cls: string, kind: "rect" | "line", part: Part | undefined) =>
-  render({ kind: "puml-layout", version: 2, width: 1, height: 1, direction: "TB", font, groups: [{ class: cls, id: "g", box, shapes: [{ kind, part }] }] });
+const drawn = (cls: string, kind: string, part: Part | undefined) =>
+  render({ ...empty, groups: [{ class: cls, id: "g", box, shapes: [{ kind: kind as Shape["kind"], part }] }] });
 
 const paints: [string, Part, "rect" | "line", string][] = [
   ["entity", "body", "rect", ` fill="#F1F1F1" stroke="#181818" stroke-width="0.5"`],
   ["entity", "rule", "line", ` fill="none" stroke="#181818" stroke-width="0.5"`],
+  ["entity", "rule", "rect", ` fill="none" stroke="#181818" stroke-width="0.5"`],
   ["cluster", "body", "rect", ` fill="#FFFFFF" stroke="#181818" stroke-width="1"`],
   ["cluster", "rule", "line", ` fill="none" stroke="#181818" stroke-width="0.5"`],
   ["start_entity", "dot", "rect", ` fill="#181818"`],
@@ -71,14 +71,15 @@ for (const [cls, part, kind, want] of paints) {
   });
 }
 
-const unpainted: [string, string, Part | undefined][] = [
-  ["a part its class has not", "entity", "connector"],
-  ["no part", "entity", undefined],
-  ["a class of no parts", "ghost", "body"],
+const refusedShapes: [string, string, string, Part | undefined, RegExp][] = [
+  ["of a part its class has not, rather than draw it black", "entity", "rect", "connector", /has no paint/],
+  ["of no part, rather than draw it black", "entity", "rect", undefined, /has no paint/],
+  ["of a class of no parts, rather than draw it black", "ghost", "rect", "body", /has no paint/],
+  ["of no kind it draws, rather than leave it out", "start_entity", "circle", "dot", /a shape of the kind "circle" is no kind render draws/],
 ];
 
-for (const [name, cls, part] of unpainted) {
-  test(`render refuses a shape of ${name}, rather than draw it black`, () => {
-    assert.throws(() => drawn(cls, "rect", part), /has no paint/);
+for (const [name, cls, kind, part, want] of refusedShapes) {
+  test(`render refuses a shape ${name}`, () => {
+    assert.throws(() => drawn(cls, kind, part), want);
   });
 }

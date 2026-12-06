@@ -105,7 +105,7 @@ func TestCompareTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {
 
 func TestCompareRefusesADrawingWithoutItsSource(t *testing.T) {
 	// Setup
-	doc := Layout(parse(t, drawnSource, nil), Options{})
+	doc := Layout(parse(t, drawnSource, state.NoIncluder), Options{})
 
 	// Execute
 	_, err := Compare(doc)
