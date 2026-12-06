@@ -1,0 +1,12 @@
+@startuml
+state "running" as running {
+  running : users ; UserId ⇸ User
+
+  state "users : (id : UserId) ⇸ User" as runningUsers <<promote>> {
+    state "idle" as idle
+    [*] --> idle
+  }
+}
+
+[*] --> running
+@enduml

@@ -184,7 +184,6 @@ func exampleProblems(t *testing.T, path string) []string {
 // with what stands in the way. TestExamplesAreLintClean wants each still to
 // have a problem, so an entry is removed once the tools read its diagram.
 var notYetLintable = map[string]string{
-	"csdfparallel/user_vending_machine.puml": "csdfparallel does not carry into its output the CSDF-LINT-DISABLE of user.puml, which says its tau self-loop's divergence is intended",
 }
 
 // TestExamplesAreLintClean checks that every diagram of the examples is

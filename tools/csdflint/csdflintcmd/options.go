@@ -37,7 +37,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		var listRules bool
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
 		var rewrite bool
-		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its @ builtins, @exists and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
+		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its constructs of the tools' own @ syntax and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
 		var glueRaw tools.GlueRawOptions
 		tools.DeclareGlueOptions(flags, &glueRaw)
 
@@ -47,10 +47,9 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 
 Checks Composable State Diagrams and writes what it finds as a TSV table with
 the columns file, start_line, end_line, rule, severity and message.
-No file argument, and a "-" argument, both mean standard input. Clauses are
-read as formulas (docs/CLAUSE_DESIGN.md), so the old @opaque and
-@[from := to] are syntax errors. No rule evaluates an atom: a rule concludes
-only what the builtins and the shape of a formula decide. Given -evaluator or
+No file argument, and a "-" argument, both mean standard input. No rule
+evaluates an atom: a rule concludes only what the constructs and the shape
+of a clause decide (docs/NO_BUILTIN_SYNTAX.md). Given -evaluator or
 -evaluator-module, csdflint also asks that glue, without values, whether it
 reads each atom, as csdfirbmc would read it, and walks no state; of a glue
 that does not answer lint, such as a prover glue, csdflint still lifts the
@@ -67,9 +66,10 @@ wrong. The severities are:
   HINT           suspicious, but may well be intended.
   STYLE_PROBLEM  about how the source is written, not about what it means.
 
-Given -rewrite, csdflint instead prints its one input with every @ builtin,
-@exists and \@ escape spelled through the glue -evaluator-go, -evaluator or
--evaluator-module names: the builtins and ∃ as the glue's markers, every
+Given -rewrite, csdflint instead prints its one input with every construct
+of the tools' own @ syntax and every \@ escape spelled through the glue
+-evaluator-go, -evaluator or -evaluator-module names: the constructs as the
+glue's markers, every
 \@ escape as @, every conjunction written with ∧ as the glue's and, and
 every post conjoined with an any_value of each variable of its edge's
 target it does not name after the step, with the line ' CSDF-LANGUAGE of the

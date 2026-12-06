@@ -11,7 +11,6 @@ userChoosing : product ; Product
 state "userWaiting" as userWaiting
 
 [*] --> userIdle : $wanted' is empty
-' CSDF-LINT-DISABLE self-transition-divergence Nothing makes the customer buy: they may change what they want forever, and this divergence is intended.
 userIdle --> userIdle : tau ; ; $wanted' is non-empty
 userIdle --> userGonnaBuy : showAvailable?products ; $products and $wanted have overlap ; $product' is one of the overlap between $products and $wanted
 userGonnaBuy --> userPaying : insert?coin ; ; $product' is $product

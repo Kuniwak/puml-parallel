@@ -861,8 +861,8 @@ rules judges a post as a next-state function:
   start edge, remain one;
 - `atom-not-in-language`: the atom `lint` asks of predicates, so the
   guards alone are asked and each post is a HINT saying it is not checked;
-- `syntax-error`, `self-transition-divergence`,
-  `self-transition-repeatable` and `unused-lint-disable` do not read posts.
+- `syntax-error`, `self-transition-repeatable` and `unused-lint-disable`
+  do not read posts.
 
 ### Delegated to the glue
 

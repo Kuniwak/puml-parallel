@@ -666,20 +666,19 @@ checkout. The rules are:
 | Rule | Severity | Reports |
 | --- | --- | --- |
 | `syntax-error` | `ERROR` | a file the reader refuses, at the line it stopped, or at the line of the edge whose clause it refused |
-| `self-transition-divergence` | `WARN` | a `tau` edge on a cycle of `tau` edges the start reaches, so the diagram may diverge |
 | `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type (`docs/NO_BUILTIN_SYNTAX.md` gives the coming change of how a post is read) |
 | `atom-not-in-language` | `ERROR` | with a glue answering `lint` only, an atom the glue's `lint` refuses; what it checks differs by glue (docs/GLUE_CAPABILITIES.md) |
 | `atom-language-unchecked` | `HINT` | with a glue that does not answer `lint` only, once per file at its first atom: the atoms are not checked against the glue's language; of no edge, so no line disables it |
 | `self-transition-repeatable` | `HINT` | every self-transition on an event other than `tau`: it can occur again and again while its guard holds |
 | `unused-lint-disable` | `WARN` | a `CSDF-LINT-DISABLE` line whose rule ran and reports nothing on its edge; always on, and no line can disable it |
 
-`self-transition-divergence` sets aside an edge whose guard is false on its
-face: an `ne` of a term and itself (`csdfbuiltin.Ne($t, $t)`), an `eq` beside
-the `ne` of the same terms, an `in` beside the `notin` of the same key and map,
-or an `empty` of a map beside an `in` of it, terms compared as written, also
-under an `exists`. Any other `tau` cycle is reported, since only its atoms say
-whether it can run forever; `csdflivelockfree` settles that. A self-loop on an
-observable event is not divergence and is not reported.
+csdflint does not report divergence. Whether the start reaches a cycle of
+`tau` edges is what `csdflivelockfree` says by `structurally`, and whether
+such a cycle can run forever is the obligation it emits (Livelock freedom):
+
+```console
+$ csdflivelockfree diagram.puml | jq .structurally
+```
 
 `post-leaves-variable-free` counts a variable as named when `v'` occurs
 anywhere in a term the post reads: in a hole of an atom, in an `eq`, a `frame`,
@@ -725,7 +724,9 @@ run is not followed by an edge (`docs/NO_BUILTIN_SYNTAX.md`, Lint suppression).
 
 `csdflint -list-rules` prints every rule with a one-line summary. Lint what a
 person wrote: the expansion of a promotion is one state with many self-loops by
-construction, so linting the output of `csdfpromote` says only that.
+construction, so linting the output of `csdfpromote` says only that. A
+promotion source itself is not linted: csdflint reports it as a
+`syntax-error` saying so, and its local diagrams are what to lint.
 
 ### Constructs and the `@` syntax
 

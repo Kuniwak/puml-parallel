@@ -41,8 +41,8 @@ func TestEveryFindingOnAnEdgeCarriesTheEdgeLine(t *testing.T) {
 
 func TestRunMatchesADisableByTheEdgeLineNotTheStartLine(t *testing.T) {
 	// Setup: a rule reporting the edge of line 5 from line 3.
-	in := mustInput(t, "a.puml", []byte(tauLoop), coreio.NoLift)
-	rule := fixedRule{id: "self-transition-divergence", finding: lint.Finding{File: "a.puml", StartLine: 3, EndLine: 3, EdgeLine: 5, RuleID: "self-transition-divergence", Severity: lint.SeverityWarn}}
+	in := mustInput(t, "a.puml", []byte(loopOnA), coreio.NoLift)
+	rule := fixedRule{id: "self-transition-repeatable", finding: lint.Finding{File: "a.puml", StartLine: 3, EndLine: 3, EdgeLine: 5, RuleID: "self-transition-repeatable", Severity: lint.SeverityHint}}
 
 	// Execute
 	findings := lint.Run([]lint.Rule{rule}, in)
