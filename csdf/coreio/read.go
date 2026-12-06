@@ -205,7 +205,7 @@ func lowerTree(tree *csdf.SyntaxTree, of func(clause.Syntax) (clause.And, error)
 	for _, a := range src.Assumptions {
 		d.Assumes = append(d.Assumes, core.Assumption{ID: a.ID, Text: string(a.Text)})
 	}
-	if e := src.EndEdge; e != nil {
+	for _, e := range src.EndEdges {
 		guard, err := formulaAt(e.Guard, e.Line, core.RoleGuard, formula)
 		if err != nil {
 			return nil, err

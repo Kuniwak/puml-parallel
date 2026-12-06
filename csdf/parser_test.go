@@ -133,19 +133,19 @@ done --> [*]
 			if err != nil {
 				t.Fatalf("parseAccepting() error = %v", err)
 			}
-			if diagram.EndEdge == nil {
-				t.Fatal("parseAccepting() EndEdge = nil")
+			if len(diagram.EndEdges) != 1 {
+				t.Fatalf("parseAccepting() EndEdges = %v, want one", diagram.EndEdges)
 			}
-			if diagram.EndEdge.Src != tt.wantSrc {
-				t.Errorf("parseAccepting() EndEdge.Src = %q, want %q", diagram.EndEdge.Src, tt.wantSrc)
+			if diagram.EndEdges[0].Src != tt.wantSrc {
+				t.Errorf("parseAccepting() EndEdge.Src = %q, want %q", diagram.EndEdges[0].Src, tt.wantSrc)
 			}
-			if textOf(diagram.EndEdge.Guard) != Predicate(tt.wantGuard) {
-				t.Errorf("parseAccepting() EndEdge.Guard = %q, want %q", textOf(diagram.EndEdge.Guard), tt.wantGuard)
+			if textOf(diagram.EndEdges[0].Guard) != Predicate(tt.wantGuard) {
+				t.Errorf("parseAccepting() EndEdge.Guard = %q, want %q", textOf(diagram.EndEdges[0].Guard), tt.wantGuard)
 			}
 			// The line the declaration starts on, like every other edge: it names
 			// the end edge's generated predicate aliases downstream.
-			if diagram.EndEdge.Line != tt.wantLine {
-				t.Errorf("parseAccepting() EndEdge.Line = %d, want %d", diagram.EndEdge.Line, tt.wantLine)
+			if diagram.EndEdges[0].Line != tt.wantLine {
+				t.Errorf("parseAccepting() EndEdge.Line = %d, want %d", diagram.EndEdges[0].Line, tt.wantLine)
 			}
 
 			// Teardown: no resources to release.
@@ -264,12 +264,12 @@ s1 /' before arrow '/ --> /' before destination '/ [*] /' before colon '/ : /' b
 	if textOf(edge.Post) != "complete now" {
 		t.Errorf("parseAccepting() post = %q, want %q", textOf(edge.Post), "complete now")
 	}
-	if diagram.EndEdge == nil {
+	if len(diagram.EndEdges) != 1 {
 		t.Fatal("parseAccepting() end edge = nil")
 	}
 	// A clause language's quotes are not the tools': the comment is removed.
-	if textOf(diagram.EndEdge.Guard) != `"guard "` {
-		t.Errorf("parseAccepting() end guard = %q", textOf(diagram.EndEdge.Guard))
+	if textOf(diagram.EndEdges[0].Guard) != `"guard "` {
+		t.Errorf("parseAccepting() end guard = %q", textOf(diagram.EndEdges[0].Guard))
 	}
 
 	// Teardown: no resources to release.
