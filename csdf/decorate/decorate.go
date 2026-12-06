@@ -303,7 +303,7 @@ func escape(text string) string {
 // rest the conjuncts of post as written whose lifted conjunct is in the
 // rest.
 func splitWritten(post, lifted clause.And) (emptied, unchanged []string, rest clause.And) {
-	written, read := flat(post), flat(lifted)
+	written, read := clause.Flat(post), clause.Flat(lifted)
 	if len(written) != len(read) {
 		return animation.SplitFrame(post)
 	}
@@ -315,17 +315,4 @@ func splitWritten(post, lifted clause.And) (emptied, unchanged []string, rest cl
 		}
 	}
 	return emptied, unchanged, rest
-}
-
-// flat are the conjuncts of c, those of nested ∧ in their place.
-func flat(c clause.And) []clause.Formula {
-	var out []clause.Formula
-	for _, f := range c.Conjuncts {
-		if inner, ok := f.(clause.And); ok {
-			out = append(out, flat(inner)...)
-			continue
-		}
-		out = append(out, f)
-	}
-	return out
 }
