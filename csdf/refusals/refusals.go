@@ -13,10 +13,10 @@ import (
 
 // StableStates are the states with no tau edge among those d may be in after
 // trace, tau edges followed after each event and after the last, the events
-// performed by the edges m matches them with; sorted. A trace no run
+// performed by the edges Matches matches them with; sorted. A trace no run
 // performs, which a false guard cannot change, is refused.
-func StableStates(m tracechk.Match, d *core.Diagram, trace []string) ([]string, error) {
-	states, err := tracechk.StatesAfter(m, d, trace)
+func StableStates(d *core.Diagram, trace []string) ([]string, error) {
+	states, err := tracechk.StatesAfter(d, trace)
 	if err != nil {
 		return nil, err
 	}
@@ -32,37 +32,37 @@ func StableStates(m tracechk.Match, d *core.Diagram, trace []string) ([]string, 
 }
 
 // MaximalRefusals are the subset-maximal distinct refusals of states, those
-// of the elements of alphabet each state has no edge m matches with: each in
+// of the elements of alphabet each state has no edge Matches matches with: each in
 // the order of alphabet, sorted by the positions of their elements in it. A
 // state that accepts the whole alphabet has the empty refusal, maximal only
 // when every state does; with no state there is none.
-func MaximalRefusals(m tracechk.Match, d *core.Diagram, states []string, alphabet []string) [][]string {
-	return named(maximal(refusalsOf(m, d, states, alphabet)), alphabet)
+func MaximalRefusals(d *core.Diagram, states []string, alphabet []string) [][]string {
+	return named(maximal(refusalsOf(d, states, alphabet)), alphabet)
 }
 
 // MinimalNonRefusals are the minimal sets of elements of alphabet that meet
-// what each of states accepts, the elements it has an edge m matches with:
+// what each of states accepts, the elements it has an edge Matches matches with:
 // none of states refuses them, so no stable state among them does. Each is
 // in the order of alphabet, and they are sorted as MaximalRefusals sorts
 // refusals. A state accepting nothing leaves none; with no state the empty
 // set is the only one. Their number may be exponential in the states.
-func MinimalNonRefusals(m tracechk.Match, d *core.Diagram, states []string, alphabet []string) [][]string {
+func MinimalNonRefusals(d *core.Diagram, states []string, alphabet []string) [][]string {
 	var accepted []set
-	for _, r := range refusalsOf(m, d, states, alphabet) {
+	for _, r := range refusalsOf(d, states, alphabet) {
 		accepted = append(accepted, complement(r, len(alphabet)))
 	}
 	return named(transversals(accepted), alphabet)
 }
 
 // refusalsOf are the refusals of states, in order: of each, the elements of
-// alphabet it has no edge m matches with.
-func refusalsOf(m tracechk.Match, d *core.Diagram, states []string, alphabet []string) []set {
+// alphabet it has no edge Matches matches with.
+func refusalsOf(d *core.Diagram, states []string, alphabet []string) []set {
 	g := tracechk.GraphOf(d)
 	var sets []set
 	for _, s := range states {
 		r := set{}
 		for i, a := range alphabet {
-			if g.Refuses(m, s, []string{a}) {
+			if g.Refuses(s, []string{a}) {
 				r = append(r, i)
 			}
 		}

@@ -254,7 +254,7 @@ A --> B : q ; $n = 0
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, tc.Reading, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}), newMode(t, tc.Reading, tc.Expect))
+			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tc.Reading, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}), newMode(t, tc.Reading, tc.Expect))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -309,7 +309,7 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			d := read(t, tc.Diagram)
-			r := tracechk.Check(tracechk.MatchExact, tracechk.ReadingMust, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace})
+			r := tracechk.Check(tracechk.ReadingMust, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace})
 			var sb strings.Builder
 
 			// Execute

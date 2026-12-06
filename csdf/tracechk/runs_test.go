@@ -16,7 +16,6 @@ func TestRuns(t *testing.T) {
 	insert := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : insert?coin\nnote as channels\n  channel insert : coin\nend note\n@enduml\n"
 
 	testCases := map[string]struct {
-		Match   tracechk.Match
 		Diagram string
 		Trace   []string
 		Want    func(es []core.Edge) []tracechk.Path
@@ -45,13 +44,7 @@ func TestRuns(t *testing.T) {
 				return []tracechk.Path{{es[0]}}
 			},
 		},
-		"MatchPrefix looks up an event whose fields were stripped": {
-			Match: tracechk.MatchPrefix, Diagram: insert, Trace: []string{"insert"},
-			Want: func(es []core.Edge) []tracechk.Path {
-				return []tracechk.Path{{es[0]}}
-			},
-		},
-		"MatchExact does not": {
+		"a channel alone does not look up an event with fields": {
 			Diagram: insert, Trace: []string{"insert"},
 			Want: func(es []core.Edge) []tracechk.Path {
 				return nil
@@ -68,13 +61,9 @@ func TestRuns(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			d := read(t, tc.Diagram)
-			m := tc.Match
-			if m == nil {
-				m = tracechk.MatchExact
-			}
 
 			// Execute
-			got := tracechk.Runs(m, d, tc.Trace)
+			got := tracechk.Runs(d, tc.Trace)
 
 			// Assert
 			if diff := cmp.Diff(tc.Want(d.Edges), got); diff != "" {

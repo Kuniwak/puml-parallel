@@ -107,7 +107,7 @@ func TestFilesOfAClauseFreeDiagramAreSettledStructurally(t *testing.T) {
 					}
 
 					// Execute
-					violated, err := tracechk.Run(tracechk.MatchExact, mode, d, []tracechk.Trace{tr}, io.Discard)
+					violated, err := tracechk.Run(mode, d, []tracechk.Trace{tr}, io.Discard)
 
 					// Assert
 					if err != nil {

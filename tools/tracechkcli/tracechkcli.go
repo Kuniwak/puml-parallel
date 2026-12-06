@@ -127,7 +127,7 @@ func NewMainFunc(accept tracechk.Accept, advice string, violation func(tracechk.
 
 		// Every trace is reported, and the exit status is the verdict on top of
 		// the reports: a run that fails still has to say where each trace failed.
-		violated, err := tracechk.Run(tracechk.MatchExact, opts.Mode, diagram, traces, inout.Stdout)
+		violated, err := tracechk.Run(opts.Mode, diagram, traces, inout.Stdout)
 		if err != nil {
 			return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
 		}

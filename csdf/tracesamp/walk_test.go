@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
@@ -86,7 +85,7 @@ func TestExhaustiveWalks(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, tc.Diagram), tracechk.MatchExact)
+			s := tracesamp.New(read(t, tc.Diagram))
 
 			// Execute
 			got := traces(exhaustive[tc.Walk](s, tc.Depth))
@@ -103,7 +102,7 @@ func TestExhaustiveWalksStopWhenVisitSaysSo(t *testing.T) {
 	for name, walk := range exhaustive {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, branching), tracechk.MatchExact)
+			s := tracesamp.New(read(t, branching))
 			n := 0
 
 			// Execute
@@ -127,7 +126,7 @@ func TestExhaustiveWalksSkipTheTracesANodeSkippedBegins(t *testing.T) {
 	for name, walk := range exhaustive {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, branching), tracechk.MatchExact)
+			s := tracesamp.New(read(t, branching))
 			got := [][]string{}
 
 			// Execute
@@ -177,7 +176,7 @@ func TestRandomWalk(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, tc.Diagram), tracechk.MatchExact)
+			s := tracesamp.New(read(t, tc.Diagram))
 			rng := rand.New(rand.NewPCG(1, 2))
 
 			// Execute
@@ -193,7 +192,7 @@ func TestRandomWalk(t *testing.T) {
 
 func TestRandomWalksVisitTheEndOfEachOfCountWalks(t *testing.T) {
 	// Setup
-	s := tracesamp.New(read(t, forked), tracechk.MatchExact)
+	s := tracesamp.New(read(t, forked))
 	rng := rand.New(rand.NewPCG(1, 2))
 
 	// Execute

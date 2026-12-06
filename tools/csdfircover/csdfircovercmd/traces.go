@@ -132,7 +132,7 @@ func mainTraces() cli.MainFunc[*tracesOptions] {
 			if err != nil {
 				return fmt.Errorf("csdfircovercmd.mainTraces: %w", err)
 			}
-			j := items.JudgeTrace(tracechk.MatchExact, trace)
+			j := items.JudgeTrace(trace)
 			if j.NoRun {
 				fmt.Fprintf(inout.Stderr, "warning: %s: no run of the diagram performs the trace\n", trace.Name)
 				continue

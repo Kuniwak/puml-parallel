@@ -5,7 +5,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/refusals"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
@@ -37,7 +36,7 @@ func TestStableStatesAreTheStatesWithNoTauEdgeAfterTheTrace(t *testing.T) {
 			d := read(t, choice)
 
 			// Execute
-			got, err := refusals.StableStates(tracechk.MatchExact, d, tc.Trace)
+			got, err := refusals.StableStates(d, tc.Trace)
 
 			// Assert
 			if err != nil {
@@ -55,7 +54,7 @@ func TestStableStatesRefusesANonTraceNamingTheEventNoStateCanPerform(t *testing.
 	d := read(t, choice)
 
 	// Execute
-	_, err := refusals.StableStates(tracechk.MatchExact, d, []string{"a", "b"})
+	_, err := refusals.StableStates(d, []string{"a", "b"})
 
 	// Assert
 	if err == nil {
@@ -114,7 +113,7 @@ func TestMaximalRefusalsAreTheSubsetMaximalRefusalsOfTheStates(t *testing.T) {
 			d := read(t, tc.Diagram)
 
 			// Execute
-			got := refusals.MaximalRefusals(tracechk.MatchExact, d, tc.States, tc.Alphabet)
+			got := refusals.MaximalRefusals(d, tc.States, tc.Alphabet)
 
 			// Assert
 			if diff := cmp.Diff(tc.Want, got); diff != "" {
@@ -172,7 +171,7 @@ func TestMinimalNonRefusalsAreTheMinimalSetsMeetingWhatEveryStateAccepts(t *test
 			d := read(t, tc.Diagram)
 
 			// Execute
-			got := refusals.MinimalNonRefusals(tracechk.MatchExact, d, tc.States, tc.Alphabet)
+			got := refusals.MinimalNonRefusals(d, tc.States, tc.Alphabet)
 
 			// Assert
 			if diff := cmp.Diff(tc.Want, got); diff != "" {

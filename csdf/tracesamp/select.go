@@ -41,7 +41,7 @@ func (s *Sampler) Select(distinct Distinct, emit func(trace []string) bool) Visi
 
 // Entry is an element of the alphabet a complement is taken against: an
 // event written as a trace event is, a channel alone or with fields, standing
-// for the edges the Sampler's Match matches it with.
+// for the edges tracechk.Matches matches it with.
 type Entry struct {
 	// Text is the entry as written, the event a sample ends in.
 	Text string
@@ -116,10 +116,10 @@ func (s *Sampler) SelectComplement(distinct Distinct, alphabet []Entry, emit fun
 	})
 }
 
-// hasEdgeFor says whether some state of n's state set has an edge the
-// Sampler's Match matches a with.
+// hasEdgeFor says whether some state of n's state set has an edge
+// tracechk.Matches matches a with.
 func (s *Sampler) hasEdgeFor(n Node, a Entry) bool {
-	return len(s.g.After(s.m, n.States, a.Text)) > 0
+	return len(s.g.After(n.States, a.Text)) > 0
 }
 
 // selectBy is Select with sample handing the node of a sample on.

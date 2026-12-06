@@ -63,7 +63,7 @@ func TestFailuresPairTheTraceWithEachSetOrSayWhyNone(t *testing.T) {
 			d := read(t, tc.Diagram)
 
 			// Execute
-			got, reason, err := refusals.Failures(tracechk.MatchExact, d, tc.Trace, tc.Alphabet, tc.Kind, tc.Count)
+			got, reason, err := refusals.Failures(d, tc.Trace, tc.Alphabet, tc.Kind, tc.Count)
 
 			// Assert
 			if err != nil {

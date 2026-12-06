@@ -32,7 +32,7 @@ func NewMainFunc(drawSeed func() int64) cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("csdftracesampcmd.NewMainFunc: %w", err)
 		}
-		s := tracesamp.New(d, tracechk.MatchExact)
+		s := tracesamp.New(d)
 		walk, err := walkOf(opts, s, drawSeed, inout.Stderr)
 		if err != nil {
 			return fmt.Errorf("csdftracesampcmd.NewMainFunc: %w", err)

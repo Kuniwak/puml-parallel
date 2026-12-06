@@ -29,8 +29,8 @@ func TestGraphStructure(t *testing.T) {
 	g := tracechk.GraphOf(d)
 
 	// Execute
-	after := g.After(tracechk.MatchExact, map[string]bool{"a": true}, "x")
-	none := g.After(tracechk.MatchExact, map[string]bool{"a": true}, "y")
+	after := g.After(map[string]bool{"a": true}, "x")
+	none := g.After(map[string]bool{"a": true}, "y")
 
 	// Assert
 	if diff := cmp.Diff(map[string]bool{"b": true, "c": true}, after); diff != "" {
@@ -42,10 +42,10 @@ func TestGraphStructure(t *testing.T) {
 	if g.Stable("b") || !g.Stable("c") {
 		t.Error("b has a tau edge and c none")
 	}
-	if diff := cmp.Diff([]core.Edge{edge(t, d, "b --> c")}, g.Blockers(tracechk.MatchExact, "b", []string{"y"})); diff != "" {
+	if diff := cmp.Diff([]core.Edge{edge(t, d, "b --> c")}, g.Blockers("b", []string{"y"})); diff != "" {
 		t.Errorf("Blockers: %s", diff)
 	}
-	if !g.Refuses(tracechk.MatchExact, "c", []string{"x"}) || g.Refuses(tracechk.MatchExact, "c", []string{"y"}) {
+	if !g.Refuses("c", []string{"x"}) || g.Refuses("c", []string{"y"}) {
 		t.Error("c refuses x and not y")
 	}
 }

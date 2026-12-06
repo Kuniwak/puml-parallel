@@ -30,14 +30,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", err)
 		}
-		m := tracechk.MatchExact
 		alphabet := alphabetOf(opts, d)
 
 		// Every trace is read and checked before anything is written, so that
 		// a refused one leaves DIR as it was.
 		var failures []tracechk.Trace
 		for _, input := range opts.Traces {
-			fs, err := failuresOf(opts, m, d, alphabet, input, inout.Stderr)
+			fs, err := failuresOf(opts, d, alphabet, input, inout.Stderr)
 			if err != nil {
 				return err
 			}
@@ -74,7 +73,7 @@ func alphabetOf(opts *Options, d *core.Diagram) []string {
 // -complement, at most opts.Count of them. What leaves none to write is said
 // on stderr; a trace stating refusals, or no trace of d with every guard
 // true, is refused.
-func failuresOf(opts *Options, m tracechk.Match, d *core.Diagram, alphabet []string, input tools.FileInput, stderr io.Writer) ([]tracechk.Trace, error) {
+func failuresOf(opts *Options, d *core.Diagram, alphabet []string, input tools.FileInput, stderr io.Writer) ([]tracechk.Trace, error) {
 	t, err := tracechk.ReadTrace(input.Name, bytes.NewReader(input.Bytes))
 	if err != nil {
 		return nil, fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", err)
@@ -86,7 +85,7 @@ func failuresOf(opts *Options, m tracechk.Match, d *core.Diagram, alphabet []str
 	if opts.Complement {
 		kind = refusals.Complement
 	}
-	failures, reason, err := refusals.Failures(m, d, t.Events, alphabet, kind, opts.Count)
+	failures, reason, err := refusals.Failures(d, t.Events, alphabet, kind, opts.Count)
 	if err != nil {
 		return nil, fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", tracechkcli.OptionError(t.Name, err))
 	}

@@ -16,17 +16,16 @@ import (
 type Sampler struct {
 	d *core.Diagram
 	g tracechk.Graph
-	m tracechk.Match
 	// shapes are the visible events of the diagram as core.AllEvents gives
 	// them.
 	shapes []core.Event
 }
 
 // New is the Sampler of d, its structure read as tracechk reads it: every
-// guard true, tau steps silent, a trace event performed by the edges m
-// matches it with.
-func New(d *core.Diagram, m tracechk.Match) *Sampler {
-	return &Sampler{d: d, g: tracechk.GraphOf(d), m: m, shapes: core.AllEvents([]*core.Diagram{d})}
+// guard true, tau steps silent, a trace event performed by the edges
+// tracechk.Matches matches it with.
+func New(d *core.Diagram) *Sampler {
+	return &Sampler{d: d, g: tracechk.GraphOf(d), shapes: core.AllEvents([]*core.Diagram{d})}
 }
 
 // Node is a trace and the states the diagram may be in after it.
@@ -53,7 +52,7 @@ func (s *Sampler) Events(n Node) []string {
 
 // After is the node of n's trace followed by event.
 func (s *Sampler) After(n Node, event string) Node {
-	return Node{Trace: append(slices.Clone(n.Trace), event), States: s.g.After(s.m, n.States, event)}
+	return Node{Trace: append(slices.Clone(n.Trace), event), States: s.g.After(n.States, event)}
 }
 
 // Verdict is what a walk does after visiting a node.

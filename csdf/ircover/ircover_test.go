@@ -117,7 +117,7 @@ func TestRowsTellApartEdgesWithNoLine(t *testing.T) {
 	items := ircover.New(lineless(t))
 
 	// Execute
-	rows, partial, ok := items.Rows(tracechk.MatchExact, tracechk.Trace{Name: "t", Events: []string{"p"}})
+	rows, partial, ok := items.Rows(tracechk.Trace{Name: "t", Events: []string{"p"}})
 
 	// Assert
 	if !ok || rows == nil {
@@ -258,7 +258,7 @@ func TestRows(t *testing.T) {
 			items := ircover.New(read(t, tc.Diagram))
 
 			// Execute
-			rows, partial, ok := items.Rows(tracechk.MatchExact, tracechk.Trace{Name: "t", Events: tc.Trace, Refusals: tc.Refusals})
+			rows, partial, ok := items.Rows(tracechk.Trace{Name: "t", Events: tc.Trace, Refusals: tc.Refusals})
 
 			// Assert
 			if ok != tc.WantOK {
@@ -337,7 +337,7 @@ func TestIdenticalEdgesAreOneItem(t *testing.T) {
 
 			// Execute
 			items := ircover.New(d)
-			rows, _, _ := items.Rows(tracechk.MatchExact, tracechk.Trace{Name: "t", Events: []string{"p"}})
+			rows, _, _ := items.Rows(tracechk.Trace{Name: "t", Events: []string{"p"}})
 
 			// Assert
 			var edges []cover.Key
@@ -392,7 +392,7 @@ func TestUnmadeRefusals(t *testing.T) {
 			items := ircover.New(read(t, tc.Diagram))
 
 			// Execute
-			got := items.UnmadeRefusals(tracechk.MatchExact, tc.Trace)
+			got := items.UnmadeRefusals(tc.Trace)
 
 			// Assert
 			if diff := cmp.Diff(tc.WantUnmade, got); diff != "" {

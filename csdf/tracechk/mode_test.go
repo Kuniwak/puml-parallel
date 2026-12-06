@@ -109,7 +109,7 @@ func TestModeViolated(t *testing.T) {
 			// Setup
 			d := read(t, tc.Diagram)
 			m := newMode(t, tc.Reading, tc.Expect)
-			results := tracechk.CheckAll(tracechk.MatchExact, m, d, tc.Traces)
+			results := tracechk.CheckAll(m, d, tc.Traces)
 
 			// Execute
 			got, err := m.Violated(d, results)
@@ -150,7 +150,7 @@ func TestTheMustReadingIsTheTraceWithNoFailureOfTheNextEvent(t *testing.T) {
 	traces := [][]string{{"p"}, {"p", "q"}, {"q"}, {"p", "q", "p"}, {"q", "p"}}
 	run := func(t *testing.T, mode tracechk.Mode, d *core.Diagram, tr tracechk.Trace) bool {
 		t.Helper()
-		violated, err := tracechk.Run(tracechk.MatchExact, mode, d, []tracechk.Trace{tr}, io.Discard)
+		violated, err := tracechk.Run(mode, d, []tracechk.Trace{tr}, io.Discard)
 		if err != nil {
 			t.Fatal(err)
 		}

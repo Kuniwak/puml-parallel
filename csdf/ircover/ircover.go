@@ -187,13 +187,13 @@ func (it *Items) Judge(runs []tracechk.Path) (all, some []cover.Key) {
 // every run makes (judgeRefusals); partial are the items only some runs
 // cover or make. Both are in the order of Universe. ok is false when no run
 // performs the trace, which then covers nothing.
-func (it *Items) Rows(m tracechk.Match, trace tracechk.Trace) (rows []cover.Row, partial []cover.Key, ok bool) {
-	runs := tracechk.Runs(m, it.d, trace.Events)
+func (it *Items) Rows(trace tracechk.Trace) (rows []cover.Row, partial []cover.Key, ok bool) {
+	runs := tracechk.Runs(it.d, trace.Events)
 	if len(runs) == 0 {
 		return nil, nil, false
 	}
 	all, partial := it.Judge(runs)
-	refusedAll, refusedSome := it.judgeRefusals(m, trace)
+	refusedAll, refusedSome := it.judgeRefusals(trace)
 	all = it.inUniverseOrder(all, refusedAll)
 	partial = it.inUniverseOrder(partial, refusedSome)
 	for _, k := range all {
@@ -214,21 +214,21 @@ type Judged struct {
 	NoRun   bool
 }
 
-// JudgeTrace is what trace covers, its events looked up by m.
-func (it *Items) JudgeTrace(m tracechk.Match, trace tracechk.Trace) Judged {
-	rows, partial, ok := it.Rows(m, trace)
+// JudgeTrace is what trace covers, its events looked up by tracechk.Matches.
+func (it *Items) JudgeTrace(trace tracechk.Trace) Judged {
+	rows, partial, ok := it.Rows(trace)
 	if !ok {
 		return Judged{Trace: trace, NoRun: true}
 	}
-	return Judged{Trace: trace, Rows: rows, Partial: partial, Unmade: it.UnmadeRefusals(m, trace)}
+	return Judged{Trace: trace, Rows: rows, Partial: partial, Unmade: it.UnmadeRefusals(trace)}
 }
 
 // Covered are the rows of the items each of traces covers (JudgeTrace),
 // in the order of traces.
-func (it *Items) Covered(m tracechk.Match, traces []tracechk.Trace) []cover.Row {
+func (it *Items) Covered(traces []tracechk.Trace) []cover.Row {
 	var rows []cover.Row
 	for _, t := range traces {
-		rows = append(rows, it.JudgeTrace(m, t).Rows...)
+		rows = append(rows, it.JudgeTrace(t).Rows...)
 	}
 	return rows
 }
@@ -238,13 +238,13 @@ func (it *Items) Covered(m tracechk.Match, traces []tracechk.Trace) []cover.Row 
 // state the diagram may be in after its prefix, refuses all of them: all
 // when S is the only stable state there, so every run makes the refusal in
 // S, and some otherwise, unless another refusal covers it in all.
-func (it *Items) judgeRefusals(m tracechk.Match, trace tracechk.Trace) (all, some map[cover.Key]bool) {
+func (it *Items) judgeRefusals(trace tracechk.Trace) (all, some map[cover.Key]bool) {
 	all, some = map[cover.Key]bool{}, map[cover.Key]bool{}
 	for _, r := range trace.Refusals {
-		_, stable, refusing := tracechk.RefusingStates(m, it.d, trace.Events[:r.After], r.Events)
+		_, stable, refusing := tracechk.RefusingStates(it.d, trace.Events[:r.After], r.Events)
 		for _, s := range refusing {
 			for _, k := range it.universe {
-				if k.Criterion != CriterionRefusal || !it.refusalOf(m, k, s, r.Events) {
+				if k.Criterion != CriterionRefusal || !it.refusalOf(k, s, r.Events) {
 					continue
 				}
 				if len(stable) == 1 {
@@ -265,10 +265,10 @@ func (it *Items) judgeRefusals(m tracechk.Match, trace tracechk.Trace) (all, som
 // be in after its prefix makes, every guard true, in the order of the trace:
 // they cover nothing. A prefix after which no state is stable, the diagram
 // diverging, makes none.
-func (it *Items) UnmadeRefusals(m tracechk.Match, trace tracechk.Trace) []tracechk.Refusal {
+func (it *Items) UnmadeRefusals(trace tracechk.Trace) []tracechk.Refusal {
 	var unmade []tracechk.Refusal
 	for _, r := range trace.Refusals {
-		if _, _, refusing := tracechk.RefusingStates(m, it.d, trace.Events[:r.After], r.Events); len(refusing) == 0 {
+		if _, _, refusing := tracechk.RefusingStates(it.d, trace.Events[:r.After], r.Events); len(refusing) == 0 {
 			unmade = append(unmade, r)
 		}
 	}
@@ -277,9 +277,9 @@ func (it *Items) UnmadeRefusals(m tracechk.Match, trace tracechk.Trace) []tracec
 
 // refusalOf says whether k is the refusal item of s for an event of the
 // diagram some of events is.
-func (it *Items) refusalOf(m tracechk.Match, k cover.Key, s string, events []string) bool {
+func (it *Items) refusalOf(k cover.Key, s string, events []string) bool {
 	for _, ev := range alphabet(it.d) {
-		if k == refusalKey(s, ev) && slices.ContainsFunc(events, func(x string) bool { return m(ev, x) }) {
+		if k == refusalKey(s, ev) && slices.ContainsFunc(events, func(x string) bool { return tracechk.Matches(ev, x) }) {
 			return true
 		}
 	}
