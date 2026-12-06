@@ -96,8 +96,12 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 		}
 		current = next
 	}
+	srcs := make([]string, len(d.Edges))
+	for i, o := range d.Edges {
+		srcs[i] = string(o.Src)
+	}
 	for _, e := range ends {
-		if err := endEdgeAlone(d, e, r); err != nil {
+		if err := endEdgeAlone(d, srcs, e, r); err != nil {
 			return nil, err
 		}
 	}
@@ -111,17 +115,17 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 }
 
 // endEdgeAlone refuses the end edge e unless it leaves a state with no
-// other edge out (core.EndAlone), showing that step to termination written
-// as an edge of its own. The edges of d are all read.
-func endEdgeAlone(d *Diagram, e *EndEdgeSyntax, r refuser) error {
-	var out []core.OutEdge
-	for _, o := range d.Edges {
-		out = append(out, core.OutEdge{Src: string(o.Src), Name: fmt.Sprintf("%s --> %s : %s at line %d", o.Src, o.Dst, o.Event, o.Line)})
+// other edge out (core.EdgeOutOf), showing that step to termination
+// written as an edge of its own. srcs are the sources of the edges of d,
+// which are all read.
+func endEdgeAlone(d *Diagram, srcs []string, e *EndEdgeSyntax, r refuser) error {
+	i, ok := core.EdgeOutOf(e.Src, srcs)
+	if !ok {
+		return nil
 	}
-	if err := core.EndAlone(fmt.Sprintf("the end edge from %s at line %d", e.Src, e.Line), e.Src, out); err != nil {
-		return r.refuse(e, e.Pos, "%v, written so:\n%s", err, explicitEnd(d, e))
-	}
-	return nil
+	o := d.Edges[i]
+	err := &core.EndBesideError{End: fmt.Sprintf("the end edge from %s at line %d", e.Src, e.Line), Edge: fmt.Sprintf("%s --> %s : %s at line %d", o.Src, o.Dst, o.Event, o.Line)}
+	return r.refuse(e, e.Pos, "%v, written so:\n%s", err, explicitEnd(d, e))
 }
 
 // explicitEnd is the end edge e written as a tau edge, its guard on it,

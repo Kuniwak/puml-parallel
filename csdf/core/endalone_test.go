@@ -2,43 +2,40 @@ package core
 
 import "testing"
 
-func TestEndAloneRefusesAnEndEdgeFromAStateWithAnotherEdgeOut(t *testing.T) {
+func TestEdgeOutOfFindsTheFirstEdgeOutOfAState(t *testing.T) {
 	tests := map[string]struct {
-		edges []OutEdge
-		want  string
+		src    string
+		srcs   []string
+		want   int
+		wantOK bool
 	}{
-		"an event edge out": {
-			edges: []OutEdge{{Src: "b", Name: "b --> a : back"}, {Src: "a", Name: "a --> b : go"}},
-			want:  "the end edge from a leaves a state with another edge out, a --> b : go: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)",
-		},
-		"a tau edge out": {
-			edges: []OutEdge{{Src: "a", Name: "a --> b : tau"}},
-			want:  "the end edge from a leaves a state with another edge out, a --> b : tau: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)",
-		},
-		"a self-loop": {
-			edges: []OutEdge{{Src: "a", Name: "a --> a : tick"}},
-			want:  "the end edge from a leaves a state with another edge out, a --> a : tick: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)",
-		},
+		"another edge out":              {src: "a", srcs: []string{"b", "a", "a"}, want: 1, wantOK: true},
+		"no other edge out":             {src: "c", srcs: []string{"b", "a"}, want: -1, wantOK: false},
+		"no edge in the diagram at all": {src: "a", srcs: nil, want: -1, wantOK: false},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			err := EndAlone("the end edge from a", "a", tt.edges)
+			got, ok := EdgeOutOf(tt.src, tt.srcs)
 
 			// Assert
-			if err == nil || err.Error() != tt.want {
-				t.Errorf("EndAlone = %v, want %q", err, tt.want)
+			if got != tt.want || ok != tt.wantOK {
+				t.Errorf("EdgeOutOf = %d, %v, want %d, %v", got, ok, tt.want, tt.wantOK)
 			}
 		})
 	}
 }
 
-func TestEndAloneAcceptsAnEndEdgeFromAStateWithNoOtherEdgeOut(t *testing.T) {
+func TestEndBesideErrorGivesTheReason(t *testing.T) {
+	// Setup
+	err := &EndBesideError{End: "the end edge from a", Edge: "a --> b : go"}
+
 	// Execute
-	err := EndAlone("the end edge from b", "b", []OutEdge{{Src: "a", Name: "a --> b : go"}})
+	got := err.Error()
 
 	// Assert
-	if err != nil {
-		t.Errorf("EndAlone = %v, want nil", err)
+	want := "the end edge from a leaves a state with another edge out, a --> b : go: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)"
+	if got != want {
+		t.Errorf("Error() = %q, want %q", got, want)
 	}
 }

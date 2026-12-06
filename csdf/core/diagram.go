@@ -510,16 +510,17 @@ func (d *Diagram) wellFormed() error {
 			}
 		}
 	}
+	srcs := make([]string, len(d.Edges))
+	for i, o := range d.Edges {
+		srcs[i] = o.Src
+	}
 	for _, e := range d.Ends {
 		if err := clause.WellFormed(e.Guard); err != nil {
 			return fmt.Errorf("the end edge from %s: %w", e.Src, err)
 		}
-		var out []OutEdge
-		for _, o := range d.Edges {
-			out = append(out, OutEdge{Src: o.Src, Name: fmt.Sprintf("%s --> %s : %s", o.Src, o.Dst, o.Event.Label())})
-		}
-		if err := EndAlone("the end edge from "+e.Src, e.Src, out); err != nil {
-			return err
+		if i, ok := EdgeOutOf(e.Src, srcs); ok {
+			o := d.Edges[i]
+			return &EndBesideError{End: "the end edge from " + e.Src, Edge: fmt.Sprintf("%s --> %s : %s", o.Src, o.Dst, o.Event.Label())}
 		}
 	}
 	if err := d.atsWellFormed(); err != nil {
