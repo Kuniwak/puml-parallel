@@ -514,9 +514,12 @@ func (d *Diagram) wellFormed() error {
 		if err := clause.WellFormed(e.Guard); err != nil {
 			return fmt.Errorf("the end edge from %s: %w", e.Src, err)
 		}
-		if i := slices.IndexFunc(d.Edges, func(o Edge) bool { return o.Src == e.Src }); i >= 0 {
-			o := d.Edges[i]
-			return fmt.Errorf("the end edge from %s leaves a state with another edge out, %s --> %s : %s: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)", e.Src, o.Src, o.Dst, o.Event.Label())
+		var out []OutEdge
+		for _, o := range d.Edges {
+			out = append(out, OutEdge{Src: o.Src, Name: fmt.Sprintf("%s --> %s : %s", o.Src, o.Dst, o.Event.Label())})
+		}
+		if err := EndAlone("the end edge from "+e.Src, e.Src, out); err != nil {
+			return err
 		}
 	}
 	if err := d.atsWellFormed(); err != nil {
