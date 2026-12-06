@@ -2500,6 +2500,14 @@ binary) what values the clauses admit for the pending transition, shows them
 numbered, and takes `#N` in place of the values. The checker reads the diagram
 the session explores, a promotion's expansion included.
 
+`csdfrepl` takes its glue by the options the composing tools share: one of
+`-evaluator-go`, `-evaluator` and `-evaluator-module`, two refused, and
+`-python` naming the interpreter of `-evaluator-module`, for the lift and
+for `csdfirbmc next` alike. Given `-evaluator-go`, the markers of a diagram
+recording go are read by the Go glue's table, as without it; `-checks` with
+`-evaluator-go` is refused, for the Go glue's checker needs its definitions
+besides (`csdfirbmc go`), which `csdfreplweb -go-defs` and `-go-module` take.
+
 The environment is csdfirbmc's: `-env NAME=true|false` (repeatable) is passed
 to `csdfirbmc next` as `--env`, so the prompt suggests what csdfirbmc walks with
 the same given functions. It has no default: a function the checks module's
