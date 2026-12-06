@@ -139,6 +139,50 @@ traces model.
 - A process that reaches more states than `-max-states` (10000 by default),
   such as `P = a -> (P ||| P)`.
 
+Checking a refinement by samples
+--------------------------------
+The diagrams of two processes can be checked against each other by the
+tools of this repository, as FDR checks a refinement. For example, an
+internal choice is refined by an external choice in the stable failures
+model:
+
+```csp
+channel a, b
+SPEC = a -> STOP |~| b -> STOP
+IMPL = a -> STOP [] b -> STOP
+```
+
+`SPEC [F= IMPL` holds when every stable failure of `IMPL` is one of `SPEC`.
+The failures of a diagram are closed under subsets of their refusals, so it
+is enough to check the failures with the largest refusals, together with the
+traces:
+
+```console
+$ cspmcsdf choice.csp SPEC > spec.puml
+$ cspmcsdf choice.csp IMPL > impl.puml
+$ csdftracesamp -o traces -depth 5 impl.puml > traces.tsv
+$ csdftracechk -traces traces.tsv spec.puml
+$ csdfrefusals -o failures impl.puml traces/*.tsv > failures.tsv
+$ csdffailurechk spec.puml failures/*.tsv
+```
+
+- `csdftracesamp` lists the traces of `IMPL` (`<>`, `<a>`, `<b>`), and
+  `csdftracechk` finds each in `SPEC`. A trace of `IMPL` after which a
+  stable state exists has the failure with the empty refusal. That failure
+  cannot be written in a TSV, so this check covers it.
+- `csdfrefusals` writes the failures of `IMPL` with the largest refusals
+  (`(<a>, {a, b})` and `(<b>, {a, b})`), and `csdffailurechk` finds each in
+  `SPEC`.
+
+The other way round, `IMPL [F= SPEC` fails, as it should: `SPEC` may refuse
+`a` before any event, and `csdffailurechk impl.puml` refuses that failure
+with exit status 1.
+
+These checks test samples. When `-depth` covers every trace, as here, the
+check covers every failure of the diagrams. Otherwise a pass shows only that
+no counterexample was found up to that depth. `csdfrefinement -m f` writes
+the refinement as an obligation for CSP-Prover, which a proof then settles.
+
 The syntax tree as JSON
 -----------------------
 `cspmparse` prints the script as one JSON object, `"kind": "cspm-syntax-tree"`,
