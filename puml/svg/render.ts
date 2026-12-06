@@ -142,6 +142,7 @@ function esc(s: string | undefined): string {
 export function render(doc: Doc): string {
   if (doc.kind !== DOC_KIND) throw new Error(`the drawing is of the kind ${JSON.stringify(doc.kind)}, not ${JSON.stringify(DOC_KIND)}`);
   if (doc.version !== DOC_VERSION) throw new Error(`the drawing is of version ${doc.version}, and this renderer reads version ${DOC_VERSION}`);
+  checkPaths(doc.groups ?? []);
   const w = num(doc.width);
   const h = num(doc.height);
   let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${esc(doc.font.family)}" font-size="${num(doc.font.size)}">\n`;
@@ -185,6 +186,42 @@ function drawable(s: Shape): Shape {
     throw new Error(`a shape of the kind ${JSON.stringify(s.kind)} is no kind render draws`);
   }
   return s;
+}
+
+// SEG_POINTS are the number of points of a segment of each op (Seg).
+const SEG_POINTS = new Map<string, number>([["M", 1], ["L", 1], ["C", 3]]);
+
+// checkPath refuses d when it has no segment, does not start by moving to a
+// point, or has a segment not as Seg says, as layout.ReadDoc does.
+export function checkPath(d: Seg[]): void {
+  // JSON may leave out an op or the points, which layout.ReadDoc reads as
+  // "" and as none.
+  const op = (seg: Seg) => JSON.stringify(seg.op ?? "");
+  if (d.length === 0) throw new Error("d: a path of no segment");
+  if (d[0].op !== "M") throw new Error(`d[0]: a path starts with the segment ${op(d[0])}, not "M"`);
+  d.forEach((seg, k) => {
+    const n = SEG_POINTS.get(seg.op);
+    if (n === undefined) throw new Error(`d[${k}]: the segment ${op(seg)} is none of "M", "L" and "C"`);
+    const pts = seg.pts ?? [];
+    if (pts.length !== n) throw new Error(`d[${k}]: the segment ${op(seg)} has ${pts.length} point(s), not ${n}`);
+  });
+}
+
+// checkPaths refuses the first path of groups not as Seg says (checkPath),
+// naming where it is as layout.CheckPaths does: the index and ID of its group
+// and its index among the group's shapes. A group of no ID, which JSON may
+// leave out, is named by "" as Go reads it.
+export function checkPaths(groups: Group[]): void {
+  groups.forEach((g, i) =>
+    (g.shapes ?? []).forEach((s, j) => {
+      if (s.kind !== "path") return;
+      try {
+        checkPath(s.d ?? []);
+      } catch (e) {
+        throw new Error(`groups[${i}] (${g.id ?? ""}) shapes[${j}] ${(e as Error).message}`);
+      }
+    }),
+  );
 }
 
 // Paint is how a shape is filled and stroked: "" fills or strokes nothing,

@@ -290,15 +290,16 @@ func Mend(doc Doc) (Doc, Mismatch, error) {
 
 // Relabel is the link g drawn with the label of s, the same link outlined
 // (Outline): where g's label was, else beside the middle of g's line
-// (LabelBeside, MiddleOf); an error when g draws no line, or a line of no
-// points.
+// (LabelBeside, MiddleOf); an error when g draws no line, or a line not as
+// Seg says (CheckPath).
 func (g Group) Relabel(s Group) (Group, error) {
 	drawn := slices.DeleteFunc(slices.Clone(g.Shapes), func(sh Shape) bool { return sh.Kind == "text" })
-	line := slices.IndexFunc(drawn, func(sh Shape) bool {
-		return sh.Part == PartLine && sh.Kind == "path" && len(sh.D) > 0 && len(sh.D[0].Pts) > 0
-	})
+	line := slices.IndexFunc(drawn, func(sh Shape) bool { return sh.Part == PartLine && sh.Kind == "path" })
 	if line < 0 {
-		return Group{}, fmt.Errorf("the link %s draws no line of points to put its label on", g.ID)
+		return Group{}, fmt.Errorf("the link %s draws no line to put its label on", g.ID)
+	}
+	if err := CheckPath(drawn[line].D); err != nil {
+		return Group{}, fmt.Errorf("the link %s draws its line as no path: %v", g.ID, err)
 	}
 	g.Shapes = drawn
 	g.Box = bounds(drawn[line].D)

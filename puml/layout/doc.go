@@ -2,6 +2,7 @@ package layout
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -77,7 +78,9 @@ const (
 )
 
 // ReadDoc is the Doc raw holds, as pumllayout writes it; JSON of another
-// kind or another version is refused.
+// kind or another version is refused, and so is a path of no segment, or
+// one a segment of which is not as Seg says, so that what reads the Doc
+// need not check its paths again.
 func ReadDoc(raw []byte) (*Doc, error) {
 	var doc Doc
 	if err := json.Unmarshal(raw, &doc); err != nil {
@@ -91,7 +94,52 @@ func ReadDoc(raw []byte) (*Doc, error) {
 	if doc.Version != DocVersion {
 		return nil, fmt.Errorf("the input is of version %d, and this package reads version %d", doc.Version, DocVersion)
 	}
+	if err := CheckPaths(doc.Groups); err != nil {
+		return nil, err
+	}
 	return &doc, nil
+}
+
+// CheckPaths is an error naming the first path of groups not as Seg says
+// (CheckPath), and where it is: the index and ID of its group and its index
+// among the group's shapes.
+func CheckPaths(groups []Group) error {
+	for i, g := range groups {
+		for j, sh := range g.Shapes {
+			if sh.Kind != "path" {
+				continue
+			}
+			if err := CheckPath(sh.D); err != nil {
+				return fmt.Errorf("groups[%d] (%s) shapes[%d] %v", i, g.ID, j, err)
+			}
+		}
+	}
+	return nil
+}
+
+// segPoints are the number of points of a segment of each op (Seg).
+var segPoints = map[string]int{"M": 1, "L": 1, "C": 3}
+
+// CheckPath is an error naming the first segment of d that is not as Seg
+// says, or d itself when it has no segment or does not start by moving to
+// a point.
+func CheckPath(d []Seg) error {
+	if len(d) == 0 {
+		return errors.New("d: a path of no segment")
+	}
+	if d[0].Op != "M" {
+		return fmt.Errorf("d[0]: a path starts with the segment %q, not \"M\"", d[0].Op)
+	}
+	for k, s := range d {
+		n, ok := segPoints[s.Op]
+		if !ok {
+			return fmt.Errorf("d[%d]: the segment %q is none of \"M\", \"L\" and \"C\"", k, s.Op)
+		}
+		if len(s.Pts) != n {
+			return fmt.Errorf("d[%d]: the segment %q has %d point(s), not %d", k, s.Op, len(s.Pts), n)
+		}
+	}
+	return nil
 }
 
 // Font is the font the layout measured the text by: the family of the

@@ -458,7 +458,7 @@ func linkOf(doc *Doc) *Group {
 	return &doc.Groups[slices.IndexFunc(doc.Groups, func(g Group) bool { return g.Class == svgclass.Link })]
 }
 
-func TestMendRefusesToRelabelALinkThatDrawsNoLine(t *testing.T) {
+func TestMendRefusesToRelabelALinkThatDrawsNoLineAsSegSays(t *testing.T) {
 	tests := map[string]func(shapes []Shape) []Shape{
 		"no line": func(shapes []Shape) []Shape {
 			return slices.DeleteFunc(shapes, func(s Shape) bool { return s.Part == PartLine })
@@ -467,6 +467,14 @@ func TestMendRefusesToRelabelALinkThatDrawsNoLine(t *testing.T) {
 			for i := range shapes {
 				if shapes[i].Part == PartLine {
 					shapes[i].D = nil
+				}
+			}
+			return shapes
+		},
+		"a line of a curve short of points": func(shapes []Shape) []Shape {
+			for i := range shapes {
+				if shapes[i].Part == PartLine && shapes[i].Kind == "path" {
+					shapes[i].D = []Seg{{Op: "M", Pts: []Point{{}}}, {Op: "C", Pts: []Point{{X: 1, Y: 1}}}}
 				}
 			}
 			return shapes

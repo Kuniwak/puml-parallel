@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { render, type Doc, type Part, type Shape } from "./render.ts";
+import { checkPath, checkPaths, render, type Doc, type Group, type Part, type Seg, type Shape } from "./render.ts";
 
 const TESTDATA = path.join(import.meta.dirname, "testdata");
 
@@ -83,3 +83,63 @@ for (const [name, cls, kind, part, want] of refusedShapes) {
     assert.throws(() => drawn(cls, kind, part), want);
   });
 }
+
+const at = { x: 0, y: 0 };
+
+test("checkPath accepts a path as Seg says", () => {
+  assert.doesNotThrow(() => checkPath([{ op: "M", pts: [at] }, { op: "L", pts: [at] }, { op: "C", pts: [at, at, at] }]));
+});
+
+// The paths checkPath refuses, as layout.CheckPath does, rather than render
+// write a path of no points to draw through or of points it cannot have.
+const refusedPaths: [string, Seg[], string][] = [
+  ["of no segment", [], "d: a path of no segment"],
+  ["starting with no M", [{ op: "L", pts: [at] }], `d[0]: a path starts with the segment "L", not "M"`],
+  ["of a segment of an op of no path", [{ op: "M", pts: [at] }, { op: "Z" as Seg["op"], pts: [] }], `d[1]: the segment "Z" is none of "M", "L" and "C"`],
+  ["of a segment short of points", [{ op: "M", pts: [at] }, { op: "C", pts: [at] }], `d[1]: the segment "C" has 1 point(s), not 3`],
+  ["of a segment of points too many", [{ op: "M", pts: [at, at] }], `d[0]: the segment "M" has 2 point(s), not 1`],
+  // JSON may leave out what Go reads as zero: no op as "", no points as none.
+  ["starting with a segment of no op", [{ pts: [at] } as unknown as Seg], `d[0]: a path starts with the segment "", not "M"`],
+  ["of a segment of no points", [{ op: "M" } as unknown as Seg], `d[0]: the segment "M" has 0 point(s), not 1`],
+];
+
+for (const [name, d, want] of refusedPaths) {
+  test(`checkPath refuses a path ${name}`, () => {
+    assert.throws(() => checkPath(d), { message: want });
+  });
+}
+
+const line = (...d: Seg[]): Shape => ({ kind: "path", part: "line", d });
+
+test("checkPaths accepts paths as Seg says, and shapes of other kinds", () => {
+  assert.doesNotThrow(() => checkPaths([{ class: "link", id: "a", box, shapes: [{ kind: "rect" }, line({ op: "M", pts: [at] })] }]));
+});
+
+// The groups checkPaths refuses, naming the first path not as Seg says as
+// layout.CheckPaths does.
+const refusedGroups: [string, Group[], string][] = [
+  [
+    "the first path not as Seg says",
+    [
+      { class: "link", id: "a", box, shapes: [line({ op: "M", pts: [at] })] },
+      { class: "link", id: "b", box, shapes: [{ kind: "text" }, line(), line({ op: "L", pts: [] })] },
+    ],
+    "groups[1] (b) shapes[1] d: a path of no segment",
+  ],
+  // JSON may leave out the ID, which layout.ReadDoc reads as "".
+  ["a group of no ID", [{ class: "link", box, shapes: [line()] } as unknown as Group], "groups[0] () shapes[0] d: a path of no segment"],
+];
+
+for (const [name, groups, want] of refusedGroups) {
+  test(`checkPaths refuses ${name}, naming where it is`, () => {
+    assert.throws(() => checkPaths(groups), { message: want });
+  });
+}
+
+test("render refuses a path not as Seg says, naming where it is as layout.ReadDoc does", () => {
+  const d = [{ op: "M" as const, pts: [at] }, { op: "C" as const, pts: [at] }];
+  const line = { kind: "path" as const, part: "line" as const, d };
+  const doc = { ...empty, groups: [{ class: "link", id: "lnk0001", box, shapes: [{ kind: "text" as const }, line] }] };
+
+  assert.throws(() => render(doc), { message: `groups[0] (lnk0001) shapes[1] d[1]: the segment "C" has 1 point(s), not 3` });
+});

@@ -123,11 +123,15 @@ func TestNewMainFuncRefuses(t *testing.T) {
 	noSource.Source = nil
 	astray := drawn(t, source, source)
 	astray.Groups[slices.IndexFunc(astray.Groups, func(g layout.Group) bool { return g.Class == svgclass.Link })].To = "ent0099"
+	broken := drawn(t, source, edited)
+	link := &broken.Groups[slices.IndexFunc(broken.Groups, func(g layout.Group) bool { return g.Class == svgclass.Link && g.Label != nil })]
+	link.Shapes[slices.IndexFunc(link.Shapes, func(s layout.Shape) bool { return s.Kind == "path" })].D = []layout.Seg{{Op: "M", Pts: []layout.Point{{}}}, {Op: "C", Pts: []layout.Point{{X: 1, Y: 1}}}}
 	inputs := map[string]struct{ stdin, want string }{
-		"no JSON":                      {stdin: "@startuml\n@enduml\n", want: "JSON"},
-		"another version":              {stdin: `{"kind": "puml-layout", "version": 1}`, want: "reads version 2"},
-		"a drawing without its source": {stdin: asJSON(t, noSource), want: "lay it out again with pumllayout"},
-		"a link to a state not drawn":  {stdin: asJSON(t, astray), want: `"ent0099"`},
+		"no JSON":                             {stdin: "@startuml\n@enduml\n", want: "JSON"},
+		"another version":                     {stdin: `{"kind": "puml-layout", "version": 1}`, want: "reads version 2"},
+		"a drawing without its source":        {stdin: asJSON(t, noSource), want: "lay it out again with pumllayout"},
+		"a link to a state not drawn":         {stdin: asJSON(t, astray), want: `"ent0099"`},
+		"a line of a segment short of points": {stdin: asJSON(t, broken), want: `the segment "C" has 1 point(s), not 3`},
 	}
 	modes := map[string][]string{"checking": nil, "rewriting": {"-rewrite"}}
 	for mode, args := range modes {
