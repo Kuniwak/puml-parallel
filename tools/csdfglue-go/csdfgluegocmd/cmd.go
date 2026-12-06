@@ -5,7 +5,6 @@ package csdfgluegocmd
 import (
 	"flag"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -99,7 +98,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		b, err := goglue.NewBuilder(opts.DEFS, goCmd, filepath.Join(root, Name), os.Environ())
+		b, err := goglue.NewBuilder(opts.DEFS, goCmd, filepath.Join(root, Name), inout.Environ())
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
