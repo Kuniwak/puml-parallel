@@ -43,6 +43,10 @@ func TestWriteTheSheet(t *testing.T) {
 	}
 	entries := collect(t)
 	dirs := []state.Direction{state.TopToBottom, state.LeftToRight}
+	entry, err := svg.WriteScript(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	var rows []Row
 	for _, e := range entries {
 		row := Row{Name: e.Name()}
@@ -64,7 +68,7 @@ func TestWriteTheSheet(t *testing.T) {
 				t.Fatal(err)
 			}
 			var stderr strings.Builder
-			drawing, err := svg.RenderBy([]string{"node"}, raw, &stderr)
+			drawing, err := svg.RenderBy([]string{"node"}, entry, &stderr)(raw)
 			if err != nil {
 				t.Fatalf("%s: %v: %s", e.Name(), err, stderr.String())
 			}
