@@ -181,6 +181,10 @@ var anyValueCases = map[string]struct{ source, want string }{
 		source: "@startuml\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  r : c ; Nat\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r\n@enduml\n",
 		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  r : c ; Nat\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r : csdfbuiltin.AnyValue($c', \"Nat\")\n@enduml\n",
 	},
+	"a variable named as a map, of a state no mode, gets one (boundary value)": {
+		source: "@startuml\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n  state \"I\" as i\n  i : jobs ; Nat\n}\n[*] --> r\nr --> i : e\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n  state \"I\" as i\n  i : jobs ; Nat\n}\n[*] --> r\nr --> i : e ; ; csdfbuiltin.AnyValue($jobs', \"Nat\")\n@enduml\n",
+	},
 	"the post mode next-state-func, whose post leaves none free (boundary value)": {
 		source: "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"A\" as a\na : n ; Nat\n[*] --> a : start($n')\n@enduml\n",
 		want:   "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"A\" as a\na : n ; Nat\n[*] --> a : start($n')\n@enduml\n",

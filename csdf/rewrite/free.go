@@ -16,7 +16,7 @@ import (
 // variables are the variables a post may leave free, by the state that
 // holds them, each with the type written, in the order declared: every
 // variable of a plain diagram's states, and every variable of a global
-// diagram's modes but its maps, which promotion keeps
+// diagram's modes but its maps, which every mode holds and promotion keeps
 // (docs/NO_BUILTIN_SYNTAX.md, Posts and Migration step 4). In the post
 // mode next-state-func a post leaves none free, and there are none.
 type variables map[string][]*csdf.StateVarSyntax
@@ -31,9 +31,10 @@ func variablesOf(tree *csdf.SyntaxTree) (variables, error) {
 		}
 	}
 	maps := map[string]bool{}
+	modes := map[string]bool{}
 	vs := variables{}
-	var walk func(body []csdf.Element) error
-	walk = func(body []csdf.Element) error {
+	var walk func(body []csdf.Element, depth int) error
+	walk = func(body []csdf.Element, depth int) error {
 		for _, e := range body {
 			switch e := e.(type) {
 			case *csdf.StateSyntax:
@@ -45,7 +46,10 @@ func variablesOf(tree *csdf.SyntaxTree) (variables, error) {
 					maps[t.Map] = true
 					continue
 				}
-				if err := walk(e.Body); err != nil {
+				if depth == 0 {
+					modes[e.ID] = true
+				}
+				if err := walk(e.Body, depth+1); err != nil {
 					return err
 				}
 			case *csdf.StateVarSyntax:
@@ -54,10 +58,14 @@ func variablesOf(tree *csdf.SyntaxTree) (variables, error) {
 		}
 		return nil
 	}
-	if err := walk(tree.Body); err != nil {
+	if err := walk(tree.Body, 0); err != nil {
 		return nil, err
 	}
+	// Every mode, a state of the global diagram itself, holds every map.
 	for s := range vs {
+		if !modes[s] {
+			continue
+		}
 		vs[s] = slices.DeleteFunc(vs[s], func(v *csdf.StateVarSyntax) bool { return maps[v.Name] })
 	}
 	return vs, nil
