@@ -38,9 +38,6 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 			if d.PostMode != "" {
 				return nil, r.refuse(e, e.Pos, "the CSDF-POST-MODE at line %d: the diagram records its post mode at line %d already", e.Line, d.PostModeLine)
 			}
-			if e.Mode != PostModePredicate {
-				return nil, r.refuse(e, e.Pos, "the CSDF-POST-MODE %s at line %d is not supported yet", e.Mode, e.Line)
-			}
 			d.PostMode, d.PostModeLine = e.Mode, e.Line
 			continue
 		case *LanguageSyntax:

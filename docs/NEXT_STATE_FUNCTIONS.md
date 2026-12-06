@@ -14,8 +14,11 @@ by csdfirbmc; all of these by the Go walk with any glue and by the Go glue
 (docs/GO_GLUE.md, Input functions); the `CSDF-POST-MODE` line in predicate mode, which a tool writes
 only when its output holds `@inputs`; the helper enumerating a type,
 `TypeValues("T")` of the Go glue and `type_values("T")` of the Python
-glue. Not yet: next-state-func mode and
-`-post-mode`, next-state functions, and the lint.
+glue; the reading of a diagram in next-state-func mode by csdflint, whose
+rules judge each post as a next-state function, every other tool
+refusing the diagram (csdflint, the rules of today). Not yet:
+next-state-func mode in the other tools and
+`-post-mode`, next-state functions, and the lint below.
 
 The `@` spellings of the internal forms and next-state terms below are
 superseded by docs/NO_BUILTIN_SYNTAX.md: a glue renders and recognises
@@ -698,6 +701,23 @@ Language-neutral, reading the diagrams and the names only:
   `CSDF-INPUTS` naming a channel no edge carries or a position that is
   not a received field on an edge of the channel.
 
+### csdflint, the rules of today
+
+csdflint reads a diagram recording next-state-func mode, and each of its
+rules judges a post as a next-state function:
+
+- `post-leaves-variable-free`: a function returns states, each a value
+  of every variable, so it leaves none free; an edge, the start edge
+  included, whose target has state variables and whose post names no
+  function is an ERROR (Grammar);
+- `self-transition-post-breaks-guard`: a function is not evaluated, so a
+  self-transition whose guard reads a state variable is a HINT saying
+  the guard is not checked under next-state-func;
+- `atom-not-in-language`: the atom `lint` asks of predicates, so the
+  guards alone are asked and each post is a HINT saying it is not checked;
+- `syntax-error`, `self-transition-divergence`,
+  `self-transition-repeatable` and `unused-lint-disable` do not read posts.
+
 ### Delegated to the glue
 
 A separate optional request of protocol 3, `lint_function`, listed on
@@ -724,8 +744,10 @@ The glue answers as far as it can tell without values:
 
 Where the glue answers `analysis`, csdflint also checks its reads,
 unchanged and copies against the diagram's variables and the declarations.
-A glue whose hello supports neither is not asked, and these checks are
-skipped. The answer is advice: `ok` is no proof.
+A glue whose hello supports neither is not asked, and csdflint says so:
+each next-state function is a HINT of `atom-not-in-language` saying it
+is not checked, as every glue gets today (csdflint, the rules of today).
+The answer is advice: `ok` is no proof.
 
 ### At run time
 

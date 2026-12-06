@@ -37,7 +37,7 @@ type Disable = csdf.LintDisable
 // unused-lint-disable, gives no reason, or is not followed by an edge is
 // refused with the error, naming the file and the line.
 func NewInput(file string, content []byte, lift coreio.Lift) (*Input, error) {
-	tree, d, err := coreio.ReadBytesTree(content, lift)
+	tree, d, err := coreio.ReadBytesTree(content, lift, core.AllPostModes)
 	if err != nil {
 		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInput: %w", err)}, nil
 	}

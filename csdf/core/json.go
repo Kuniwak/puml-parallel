@@ -494,7 +494,7 @@ func strict(raw []byte, v any) error {
 }
 
 // MarshalDiagram is d as JSON (DiagramDoc). A diagram that is not well
-// formed is an error.
+// formed, and one in the post mode next-state-func, are errors.
 func MarshalDiagram(d *Diagram) ([]byte, error) {
 	doc, err := diagramDocOf(d)
 	if err != nil {
@@ -538,6 +538,9 @@ func DiagramDocOf(d *Diagram) (DiagramDoc, error) {
 func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 	if err := d.wellFormed(); err != nil {
 		return DiagramDoc{}, err
+	}
+	if d.PostMode == PostModeNextStateFunc {
+		return DiagramDoc{}, fmt.Errorf("the post mode next-state-func is not supported yet: a document holds every post as a predicate")
 	}
 	if err := TypesDeclared(d); err != nil {
 		return DiagramDoc{}, err

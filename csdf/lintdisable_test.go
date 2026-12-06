@@ -106,17 +106,21 @@ func TestLintDisablesBindsARunOfLinesToTheEdgeAfterIt(t *testing.T) {
 			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE some-rule fair\ns0 --> s0 : tau\n@enduml\n",
 			Want:   []LintDisable{{Line: 4, Rule: "some-rule", Reason: "fair", EdgeLine: 5}},
 		},
-		"before no edge (lower boundary value)": {
+		"before the start edge, an edge as any other (representative value)": {
 			Source: "@startuml\nstate \"s0\" as s0\n' CSDF-LINT-DISABLE some-rule why\n[*] --> s0\n@enduml\n",
-			Want:   []LintDisable{{Line: 3, Rule: "some-rule", Reason: "why"}},
+			Want:   []LintDisable{{Line: 3, Rule: "some-rule", Reason: "why", EdgeLine: 4}},
+		},
+		"before no edge (lower boundary value)": {
+			Source: "@startuml\n' CSDF-LINT-DISABLE some-rule why\nstate \"s0\" as s0\n[*] --> s0\n@enduml\n",
+			Want:   []LintDisable{{Line: 2, Rule: "some-rule", Reason: "why"}},
 		},
 		"a run of lines before an edge (upper boundary value)": {
 			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE some-rule fair\n' CSDF-LINT-DISABLE other-rule why\ns0 --> s0 : tau\n@enduml\n",
 			Want:   []LintDisable{{Line: 4, Rule: "some-rule", Reason: "fair", EdgeLine: 6}, {Line: 5, Rule: "other-rule", Reason: "why", EdgeLine: 6}},
 		},
 		"a run of lines before no edge (lower boundary value)": {
-			Source: "@startuml\nstate \"s0\" as s0\n' CSDF-LINT-DISABLE some-rule fair\n' CSDF-LINT-DISABLE other-rule why\n[*] --> s0\n@enduml\n",
-			Want:   []LintDisable{{Line: 3, Rule: "some-rule", Reason: "fair"}, {Line: 4, Rule: "other-rule", Reason: "why"}},
+			Source: "@startuml\n' CSDF-LINT-DISABLE some-rule fair\n' CSDF-LINT-DISABLE other-rule why\nstate \"s0\" as s0\n[*] --> s0\n@enduml\n",
+			Want:   []LintDisable{{Line: 2, Rule: "some-rule", Reason: "fair"}, {Line: 3, Rule: "other-rule", Reason: "why"}},
 		},
 	}
 	for name, tc := range testCases {

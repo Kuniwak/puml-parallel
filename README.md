@@ -153,7 +153,8 @@ representation, separated by `\n`, which PlantUML draws as a line break
 ```
 ' CSDF-REPRESENTATIONS ja python
 ' CSDF-POST-MODE python next-state-func
-counting --> counting : inc ; n は limit 未満 ; n は 1 増える \n ; n < limit ; [{'n': n + 1, 'limit': limit}]
+' CSDF-LANGUAGE python python 2
+counting --> counting : inc ; $n は $limit 未満 ; $n' は $n に 1 を足したもの ∧ $limit' は $limit のまま \n ; $n < $limit ; [{'n': $n + 1, 'limit': $limit}]
 ```
 
 Every tool but `csdfparse` refuses such a diagram. `csdfswitch` prints it in
@@ -187,7 +188,7 @@ to hold.
 
 In predicate mode, a representation's post is a conjunction as a guard is,
 so a post written as one conjunct per state variable, such as Python's
-`[{'n': n + 1}] ∧ [{'limit': limit}]`, corresponds conjunct by conjunct to
+`[{'n': $n + 1}] ∧ [{'limit': $limit}]`, corresponds conjunct by conjunct to
 the same post in a representation that writes predicates. A post in
 next-state-func mode is one function, and is held to no count.
 
@@ -646,6 +647,19 @@ other that the guard may not hold again.
 `self-transition-repeatable` evaluates no atom, so it reports every
 observable self-transition whatever its guard, and stays apart from
 `self-transition-post-breaks-guard`.
+
+A diagram recording `' CSDF-POST-MODE next-state-func` is read by
+csdflint alone; every other tool refuses it. There a post is a next-state
+function, which returns the states after the step
+([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)), and the rules
+judge it so: `post-leaves-variable-free` reports no free variable, since a
+function gives every variable, but an `ERROR` for an edge, the start edge
+included, whose target has variables and whose post names no function,
+since such a post keeps nothing; `self-transition-post-breaks-guard` does not evaluate the
+function, so a self-transition whose guard reads a state variable is a
+`HINT` saying the guard is not checked under next-state-func; and
+`atom-not-in-language` asks the glue of the guards alone, each post a
+`HINT` saying it is not checked. The other rules do not read posts.
 
 A rule is disabled on one edge by a comment line immediately before it,
 naming the rule and the reason, which is required and never interpreted:

@@ -287,6 +287,10 @@ func TestMarshalDiagramRefusesADiagramThatIsNotWellFormed(t *testing.T) {
 			d:    &Diagram{States: []string{"s0"}, Init: "s9"},
 			want: "no state s9",
 		},
+		"the post mode next-state-func, which a document cannot record yet": {
+			d:    &Diagram{States: []string{"s0"}, Init: "s0", PostMode: PostModeNextStateFunc},
+			want: "the post mode next-state-func is not supported yet",
+		},
 		"a clause that is not well formed": {
 			d: &Diagram{States: []string{"s0"}, Init: "s0", Edges: []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c"},
 				Guard: clause.And{Conjuncts: []clause.Formula{clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "x"}}}}}}}},

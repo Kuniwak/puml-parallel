@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/google/go-cmp/cmp"
 )
@@ -71,6 +72,43 @@ func TestAtomNotInLanguageRuleHandsAGlueFailureToFail(t *testing.T) {
 	}
 }
 
+func TestAtomNotInLanguageRuleSaysAPostIsNotCheckedUnderNextStateFunc(t *testing.T) {
+	// Setup
+	source := strings.Join([]string{
+		"@startuml",
+		"' CSDF-POST-MODE next-state-func",
+		`state "s0" as s0`,
+		"s0 : n ; Nat",
+		"[*] --> s0 : Init",
+		"s0 --> s0 : a ; $n > 0 ; Dec",
+		"@enduml",
+		"",
+	}, "\n")
+	var roles []lint.Role
+	asking := func(atom clause.AtomWire, role lint.Role) (string, error) {
+		roles = append(roles, role)
+		return "", nil
+	}
+
+	// Execute
+	findings := lint.Run([]lint.Rule{lint.AtomNotInLanguageRule{Lint: asking}}, mustInput(t, "a.puml", []byte(source), coreio.NoLift))
+
+	// Assert
+	notChecked := func(post string) string {
+		return "The post `" + post + "` is a next-state function, which the lint request of a glue does not ask of: whether the glue reads it is not checked under next-state-func. Run the diagram through the glue to see that it reads it."
+	}
+	want := []lint.Finding{
+		{File: "a.puml", StartLine: 5, EndLine: 5, EdgeLine: 5, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Init")},
+		{File: "a.puml", StartLine: 6, EndLine: 6, EdgeLine: 6, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Dec")},
+	}
+	if diff := cmp.Diff(want, findings); diff != "" {
+		t.Errorf("findings mismatch (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]lint.Role{lint.RoleGuard}, roles); diff != "" {
+		t.Errorf("want the guard alone asked (-want +got):\n%s", diff)
+	}
+}
+
 func TestAtomLanguageUncheckedRuleSaysOnceOfAFileWithAtomsThatTheyAreNotChecked(t *testing.T) {
 	tests := map[string]struct {
 		source string
@@ -96,5 +134,20 @@ func TestAtomLanguageUncheckedRuleSaysOnceOfAFileWithAtomsThatTheyAreNotChecked(
 				t.Errorf("findings mismatch (-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestAtomLanguageUncheckedRuleSaysOnceOfADiagramInThePostModeNextStateFunc(t *testing.T) {
+	// Setup: a file-wide finding, of no edge, whatever the post mode.
+	source := "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : Init\ns0 --> s0 : a ; $n > 0 ; Dec\n@enduml\n"
+
+	// Execute
+	findings := lint.Run([]lint.Rule{lint.AtomLanguageUncheckedRule{Language: "lean"}}, mustInput(t, "a.puml", []byte(source), coreio.NoLift))
+
+	// Assert
+	want := []lint.Finding{{File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint,
+		Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them."}}
+	if diff := cmp.Diff(want, findings); diff != "" {
+		t.Errorf("findings mismatch (-want +got):\n%s", diff)
 	}
 }
