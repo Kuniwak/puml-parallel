@@ -219,22 +219,26 @@ def command(test, diagram, *args, checks="TYPES = {}\n", **seams):
     return run_main(test, functools.partial(main, **seams), diagram, *args, checks=checks)
 
 
+def written(test, name: str, text: str) -> str:
+    """The path of a file name, holding text, in a directory test cleans up."""
+    import os
+    import tempfile
+    d = tempfile.TemporaryDirectory()
+    test.addCleanup(d.cleanup)
+    path = os.path.join(d.name, name)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return path
+
+
 def run_main(test, main, diagram, *args, checks="TYPES = {}\n"):
     """main (csdfirbmc's or csdfirbmc next's) run on diagram, a diagram written by
     hand, and a checks module of the text checks, both written to files that
     test cleans up: its exit code, standard output and standard error."""
     import io
     import json
-    import os
-    import tempfile
     from contextlib import redirect_stderr, redirect_stdout
-    d = tempfile.TemporaryDirectory()
-    test.addCleanup(d.cleanup)
-    path, checks_path = os.path.join(d.name, "d.json"), os.path.join(d.name, "t.py")
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(diagram, f)
-    with open(checks_path, "w", encoding="utf-8") as f:
-        f.write(checks)
+    path, checks_path = written(test, "d.json", json.dumps(diagram)), written(test, "t.py", checks)
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
         code = main([path, checks_path, *args])

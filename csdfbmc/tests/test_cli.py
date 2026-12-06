@@ -517,18 +517,6 @@ class ChecksDataTest(unittest.TestCase):
     checks module, its functions given by the DEFS of the glue
     (docs/GLUE_COMMANDS.md, Checks data and checks code)."""
 
-    def written(self, *names_texts: tuple[str, str]) -> list[str]:
-        """The paths of files of a directory removed at cleanup, each name
-        holding its text."""
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        paths = []
-        for name, text in names_texts:
-            paths.append(os.path.join(tmp.name, name))
-            with open(paths[-1], "w", encoding="utf-8") as f:
-                f.write(text)
-        return paths
-
     def main(self, *argv: str) -> tuple[int, str, str]:
         """csdfirbmc's main run on argv: its exit code, stdout and stderr."""
         from contextlib import redirect_stdout
@@ -542,8 +530,8 @@ class ChecksDataTest(unittest.TestCase):
     def walk(self, data, defs="", *args, d=COUNTER):
         """csdfirbmc run on d and data, named checks.data (the content tells
         it from a checks module, not the name), the Python glue given defs."""
-        d_path, data_path, defs_path = self.written(("d.json", json.dumps(d)), ("checks.data", json.dumps(data)),
-                                                    ("defs.py", defs))
+        d_path, data_path, defs_path = (fixture.written(self, "d.json", json.dumps(d)), fixture.written(self, "checks.data", json.dumps(data)),
+                                        fixture.written(self, "defs.py", defs))
         return self.main(d_path, data_path, "--evaluator-module", f"csdfbmc.python_glue {defs_path}", *args)
 
     def test_data_walks_as_the_module_of_the_same_tables_with_the_functions_of_the_defs(self):
@@ -630,7 +618,8 @@ class ChecksDataTest(unittest.TestCase):
         for name, (d, checks, defs, glue_args, want) in tests.items():
             with self.subTest(name):
                 # Setup
-                d_path, checks_path, defs_path = self.written(("d.json", json.dumps(d)), ("checks.json", checks), ("defs.py", defs))
+                d_path, checks_path, defs_path = (fixture.written(self, "d.json", json.dumps(d)), fixture.written(self, "checks.json", checks),
+                                                  fixture.written(self, "defs.py", defs))
 
                 # Execute
                 code, out, err = self.main(d_path, checks_path, *glue_args(defs_path))

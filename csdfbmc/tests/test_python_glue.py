@@ -3,13 +3,12 @@ with holes, whose values come by the index of their argument."""
 import ast
 import copy
 import io
-import os
 import re
-import tempfile
 import unittest
 
 from csdfbmc.protocol import atom_text, leaves
 from csdfbmc.python_glue import Glue, evaluator, main
+from csdfbmc.tests import fixture
 from csdfbmc.values import FrozenMap, Instance, given_types, on_demand_record, sample
 
 
@@ -201,11 +200,7 @@ class LintTest(unittest.TestCase):
 
     def test_lint_reads_the_names_of_the_definitions(self):
         # Setup
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("LIMIT = 1\n")
+        path = fixture.written(self, "defs.py", "LIMIT = 1\n")
         handle = evaluator([path])
         handle({"op": "hello", "protocol": 3})
 
@@ -221,11 +216,7 @@ class InputsTest(unittest.TestCase):
     the valuations of the fields it gives."""
 
     def _defs(self, source: str) -> str:
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(source)
+        path = fixture.written(self, "defs.py", source)
         return path
 
     def test_an_input_function_of_the_definitions_is_called_per_list_of_values(self):
@@ -332,11 +323,7 @@ class DefinitionsTest(unittest.TestCase):
 
     def test_an_atom_evaluates_with_the_definitions(self):
         # Setup
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("STEP = 1\ndef step(n):\n    return n + STEP\n")
+        path = fixture.written(self, "defs.py", "STEP = 1\ndef step(n):\n    return n + STEP\n")
         handle = evaluator([path])
         handle({"op": "hello", "protocol": 3})
 
@@ -352,11 +339,7 @@ class CommandTest(unittest.TestCase):
 
     def test_a_defs_with_an_error_is_refused_with_exit_2_before_hello(self):
         # Setup
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("STEP = undefined_name\n")
+        path = fixture.written(self, "defs.py", "STEP = undefined_name\n")
         stdout, stderr = io.StringIO(), io.StringIO()
 
         # Execute
@@ -585,11 +568,7 @@ class MarkerPackageTest(unittest.TestCase):
 
     def test_the_marker_package_cannot_be_bound_to_anything_else(self):
         # Setup
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("csdfbuiltin = 1\n")
+        path = fixture.written(self, "defs.py", "csdfbuiltin = 1\n")
         handle = evaluator([])
         handle({"op": "hello", "protocol": 3})
         tests = {
@@ -818,11 +797,7 @@ class BoundariesTest(unittest.TestCase):
 
     def test_the_guard_of_a_leaf_is_its_subexpression_flipping_between_its_points(self):
         # Setup
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(self.DEFS)
+        path = fixture.written(self, "defs.py", self.DEFS)
         handle = evaluator([path])
         handle({"op": "hello", "protocol": 3})
         for name, (text, arity, _) in LEAF_ATOMS.items():
@@ -853,11 +828,7 @@ class PythonGlueChecksDataTest(unittest.TestCase):
             "environment": {"$_0 is fine": {"decide": "fine"}, "half": {"apply": "half"}, "$_0 is open": True}}
 
     def setUp(self):
-        self.dir = tempfile.TemporaryDirectory()
-        self.addCleanup(self.dir.cleanup)
-        path = os.path.join(self.dir.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(self.DEFS)
+        path = fixture.written(self, "defs.py", self.DEFS)
         self.handle = evaluator([path])
         self.hello = self.handle({"op": "hello", "protocol": 3})
 
