@@ -30,7 +30,7 @@ func TestLoadScriptsNamesTheTscOfTscCmdOnlyWhenItFailed(t *testing.T) {
 		err      error
 		namesTsc bool
 	}{
-		"the tsc failed":     {err: &scriptload.TscError{Cmd: []string{"tsc"}, Err: errors.New("exit status 2")}, namesTsc: true},
+		"the tsc failed":     {err: &scriptload.TscError{Cmd: []string{"tsc"}, Err: errors.New("exit status 2"), Output: "a.ts(1,7): error TS2322"}, namesTsc: true},
 		"something else did": {err: errors.New("cannot read the cache"), namesTsc: false},
 	}
 	for name, tc := range tests {
@@ -42,8 +42,12 @@ func TestLoadScriptsNamesTheTscOfTscCmdOnlyWhenItFailed(t *testing.T) {
 			_, err := LoadScripts(failing)
 
 			// Assert
-			if got := strings.Contains(err.Error(), "-tsc-cmd"); got != tc.namesTsc {
-				t.Errorf("error = %q, naming -tsc-cmd: %t, want %t", err, got, tc.namesTsc)
+			msg := usererr.Message(err)
+			if got := strings.Contains(msg, "-tsc-cmd"); got != tc.namesTsc {
+				t.Errorf("message = %q, naming -tsc-cmd: %t, want %t", msg, got, tc.namesTsc)
+			}
+			if tc.namesTsc && !strings.Contains(msg, "TS2322") {
+				t.Errorf("message = %q, want what the tsc wrote", msg)
 			}
 		})
 	}

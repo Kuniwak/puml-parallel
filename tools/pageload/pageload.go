@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
@@ -47,7 +48,7 @@ func LoadScripts(source scriptload.Source) (fs.FS, error) {
 		return nil, noTscError{err}
 	}
 	if tscErr := (*scriptload.TscError)(nil); errors.As(err, &tscErr) {
-		return nil, fmt.Errorf("the tsc -tsc-cmd names: %w", err)
+		return nil, tscFailedError{tscErr}
 	}
 	return scripts, err
 }
@@ -63,6 +64,16 @@ func (e noTscError) Error() string {
 }
 func (e noTscError) Unwrap() error { return e.err }
 func (noTscError) UserFacing()     {}
+
+// tscFailedError names the tsc -tsc-cmd names, which ran and failed, and
+// what it wrote.
+type tscFailedError struct{ err *scriptload.TscError }
+
+func (e tscFailedError) Error() string {
+	return fmt.Sprintf("the tsc -tsc-cmd names, %q, failed: %v: %s", strings.Join(e.err.Cmd, " "), e.err.Err, e.err.Output)
+}
+func (e tscFailedError) Unwrap() error { return e.err }
+func (tscFailedError) UserFacing()     {}
 
 // noGoError says what to do when the engine cannot be built for want of Go.
 type noGoError struct {
