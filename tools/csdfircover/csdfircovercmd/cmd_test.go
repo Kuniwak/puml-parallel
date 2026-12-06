@@ -80,6 +80,12 @@ warning: testdata/refused.tsv: some runs of the trace cover refusal "B refuses p
 `,
 			wantStderr: "warning: testdata/unmade.tsv: with every guard true, no stable state the diagram may be in after 0 events refuses `p`, so the refusal covers nothing\n",
 		},
+		"traces looks up an event written with a value": {
+			args: []string{"traces", "testdata/insert.json", "testdata/insert3.tsv"},
+			wantStdout: `{"candidate":"testdata/insert3.tsv","criterion":"edge","item":"a --> b : insert?coin (L5)"}
+{"candidate":"testdata/insert3.tsv","criterion":"start-end","item":"[*] --> a (L4)"}
+`,
+		},
 		"-traces lists traces in addition to the arguments": {
 			args: []string{"traces", "-traces", "testdata/traces.tsv", "testdata/forked.json"},
 			wantStdout: `{"candidate":"testdata/pp.tsv","criterion":"edge","item":"A --> C : p (L7)"}

@@ -23,6 +23,8 @@ func TestMatches(t *testing.T) {
 		"too few fields":                          {swap, "swap?5", false},
 		"another channel":                         {insert, "inserted?3", false},
 		"an event without fields":                 {tick, "tick", true},
+		"stops at the channel's boundary":         {insert, "ins", false},
+		"a field the event does not have":         {tick, "tick?1", false},
 		"the channel alone":                       {insert, "insert", false},
 		"a marker with no value":                  {insert, "insert?", false},
 	}
