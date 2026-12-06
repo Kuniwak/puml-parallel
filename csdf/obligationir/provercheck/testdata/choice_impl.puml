@@ -1,0 +1,12 @@
+@startuml IMPL
+state "IMPL" as s0
+state "STOP" as s1
+[*] --> s0
+s0 --> s1 : a
+s0 --> s1 : b
+' CSDF-IGNORE-BEGIN
+note as definitions
+  IMPL = a -> STOP [] b -> STOP
+end note
+' CSDF-IGNORE-END
+@enduml
