@@ -22,12 +22,23 @@ for (const file of layouts) {
   });
 }
 
-test("render refuses a drawing of another kind or version", () => {
-  const doc = { kind: "puml-layout", version: 2, width: 1, height: 1, direction: "TB" as const, font: { family: "f", mono: "m", size: 13 }, groups: null };
-  assert.doesNotThrow(() => render(doc));
-  assert.throws(() => render({ ...doc, kind: "csdf-syntax-tree" }), /kind/);
-  assert.throws(() => render({ ...doc, version: 1 }), /version 1/);
+const empty = { kind: "puml-layout", version: 2, width: 1, height: 1, direction: "TB" as const, font: { family: "f", mono: "m", size: 13 }, groups: null };
+
+test("render draws an empty drawing of its kind and version", () => {
+  assert.doesNotThrow(() => render(empty));
 });
+
+const refusedDrawings: [string, Partial<Doc>, RegExp][] = [
+  ["another kind", { kind: "csdf-syntax-tree" }, /kind/],
+  ["the version before", { version: 1 }, /version 1/],
+  ["a version to come", { version: 3 }, /version 3/],
+];
+
+for (const [name, change, want] of refusedDrawings) {
+  test(`render refuses a drawing of ${name}`, () => {
+    assert.throws(() => render({ ...empty, ...change }), want);
+  });
+}
 
 const font = { family: "f", mono: "m", size: 13 };
 const box = { x: 0, y: 0, w: 1, h: 1 };

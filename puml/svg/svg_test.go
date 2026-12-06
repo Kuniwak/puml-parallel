@@ -12,27 +12,27 @@ func TestRenderByWritesEachShape(t *testing.T) {
 		Kind: layout.DocKind, Version: layout.DocVersion, Width: 120.5, Height: 80,
 		Font: layout.Font{Family: "Helvetica, 'A&B'", Mono: "Menlo", Size: 13},
 		Groups: []layout.Group{
-			{Class: "entity", ID: "ent0001", Name: "a<b", Line: 3, Box: layout.Rect{X: 1, Y: 2, W: 30, H: 20}, Shapes: []layout.Shape{
-				{Kind: "rect", X: 1, Y: 2, W: 30, H: 20, R: 10, Part: "body"},
+			{Class: layout.ClassEntity, ID: "ent0001", Name: "a<b", Line: 3, Box: layout.Rect{X: 1, Y: 2, W: 30, H: 20}, Shapes: []layout.Shape{
+				{Kind: "rect", X: 1, Y: 2, W: 30, H: 20, R: 10, Part: layout.PartBody},
 				{Kind: "text", X: 5, Y: 15, W: 20.25, Size: 14, Spans: []layout.TextSpan{
 					{Text: "x & y"},
 					{Text: "  b", Bold: true, Italic: true, Color: "#888"},
 					{Text: "m", Mono: true, Underline: true, Strike: true, Size: 9},
 				}},
 			}},
-			{Class: "start_entity", ID: "ent0002", Name: ".start.", Shapes: []layout.Shape{
-				{Kind: "ellipse", CX: 9, CY: 9, RX: 9, RY: 9, Part: "dot"},
+			{Class: layout.ClassStart, ID: "ent0002", Name: ".start.", Shapes: []layout.Shape{
+				{Kind: "ellipse", CX: 9, CY: 9, RX: 9, RY: 9, Part: layout.PartDot},
 			}},
-			{Class: "link", ID: "lnk0001", From: "ent0002", To: "ent0001", Line: 5, Shapes: []layout.Shape{
+			{Class: layout.ClassLink, ID: "lnk0001", From: "ent0002", To: "ent0001", Line: 5, Shapes: []layout.Shape{
 				{Kind: "path", D: []layout.Seg{
 					{Op: "M", Pts: []layout.Point{{X: 0, Y: -1.5}}},
 					{Op: "C", Pts: []layout.Point{{X: 1, Y: 2}, {X: 3, Y: 4}, {X: 5, Y: 6}}},
 					{Op: "L", Pts: []layout.Point{{X: 7, Y: 8}}},
-				}, Part: "line"},
-				{Kind: "polygon", Points: []layout.Point{{X: 1, Y: 2}, {X: 3, Y: 4}, {X: 5, Y: 6}}, Part: "head"},
+				}, Part: layout.PartLine},
+				{Kind: "polygon", Points: []layout.Point{{X: 1, Y: 2}, {X: 3, Y: 4}, {X: 5, Y: 6}}, Part: layout.PartHead},
 			}},
-			{Class: "note", ID: "not0001", Shapes: []layout.Shape{
-				{Kind: "line", X1: 1, Y1: 2, X2: 3, Y2: 4, Part: "connector"},
+			{Class: layout.ClassNote, ID: "not0001", Shapes: []layout.Shape{
+				{Kind: "line", X1: 1, Y1: 2, X2: 3, Y2: 4, Part: layout.PartConnector},
 			}},
 		},
 	}
