@@ -1,6 +1,10 @@
 package value
 
-import "testing"
+import (
+	"encoding/json"
+	"slices"
+	"testing"
+)
 
 func TestFromWireReadsAValueInTheTaggedEncoding(t *testing.T) {
 	cases := []struct {
@@ -191,5 +195,31 @@ func TestWireCarriesTheOrderAMapWasBuiltIn(t *testing.T) {
 	// Assert
 	if err != nil || string(got) != text {
 		t.Errorf("got %s, %v; want %s", got, err, text)
+	}
+}
+
+func TestWireListsReadBackAsUnwiredListsAreTheValues(t *testing.T) {
+	cases := map[string][][]*Value{
+		"no lists":        {},
+		"an empty list":   {{}},
+		"lists of values": {{Int(1), str("a")}, {Set(Bool(true))}},
+	}
+	for name, values := range cases {
+		t.Run(name, func(t *testing.T) {
+			text, err := json.Marshal(WireLists(values))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var wss [][]Wire
+
+			err = json.Unmarshal(text, &wss)
+
+			if err != nil {
+				t.Fatalf("json.Unmarshal(%s): %v", text, err)
+			}
+			if got := UnwiredLists(wss); !slices.EqualFunc(got, values, func(a, b []*Value) bool { return slices.EqualFunc(a, b, Equal) }) {
+				t.Errorf("UnwiredLists of %s = %v; want %v", text, got, values)
+			}
+		})
 	}
 }

@@ -332,3 +332,54 @@ func writeEntries(b *bytes.Buffer, m *Value) error {
 	b.WriteByte(']')
 	return nil
 }
+
+// Wire is a value as the evaluator protocol carries it, in the tagged
+// JSON encoding (ToWire, FromWire).
+type Wire struct{ V *Value }
+
+func (w Wire) MarshalJSON() ([]byte, error) { return ToWire(w.V) }
+
+func (w *Wire) UnmarshalJSON(b []byte) error {
+	v, err := FromWire(b)
+	if err != nil {
+		return err
+	}
+	w.V = v
+	return nil
+}
+
+// Wires are vs, each as the protocol carries it.
+func Wires(vs []*Value) []Wire {
+	out := make([]Wire, len(vs))
+	for i, v := range vs {
+		out[i] = Wire{v}
+	}
+	return out
+}
+
+// WireLists are the Wires of each list of vss.
+func WireLists(vss [][]*Value) [][]Wire {
+	out := make([][]Wire, len(vss))
+	for i, vs := range vss {
+		out[i] = Wires(vs)
+	}
+	return out
+}
+
+// Unwired are the values ws carry.
+func Unwired(ws []Wire) []*Value {
+	out := make([]*Value, len(ws))
+	for i, w := range ws {
+		out[i] = w.V
+	}
+	return out
+}
+
+// UnwiredLists are the Unwired of each list of wss.
+func UnwiredLists(wss [][]Wire) [][]*Value {
+	out := make([][]*Value, len(wss))
+	for i, ws := range wss {
+		out[i] = Unwired(ws)
+	}
+	return out
+}

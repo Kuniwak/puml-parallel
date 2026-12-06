@@ -46,8 +46,8 @@ type Domain struct {
 
 func (d *Domain) UnmarshalJSON(b []byte) error {
 	var doc struct {
-		Values         *[]wire           `json:"values"`
-		Beyond         []wire            `json:"beyond"`
+		Values         *[]value.Wire     `json:"values"`
+		Beyond         []value.Wire      `json:"beyond"`
 		Record         map[string]Domain `json:"record"`
 		OnDemandRecord map[string]Domain `json:"on_demand_record"`
 	}
@@ -55,11 +55,11 @@ func (d *Domain) UnmarshalJSON(b []byte) error {
 		return err
 	}
 	if doc.Values != nil {
-		vs := unwired(*doc.Values)
+		vs := value.Unwired(*doc.Values)
 		d.Values = &vs
 	}
 	if doc.Beyond != nil {
-		d.Beyond = unwired(doc.Beyond)
+		d.Beyond = value.Unwired(doc.Beyond)
 	}
 	d.Record, d.OnDemandRecord = doc.Record, doc.OnDemandRecord
 	if d.Record != nil || d.OnDemandRecord != nil {
@@ -115,13 +115,13 @@ type Ghost struct {
 func (g *Ghost) UnmarshalJSON(b []byte) error {
 	var doc struct {
 		Name    string               `json:"name"`
-		Initial wire                 `json:"initial"`
+		Initial value.Wire           `json:"initial"`
 		Updates map[string]*[]string `json:"updates"`
 	}
 	if err := json.Unmarshal(b, &doc); err != nil {
 		return err
 	}
-	g.Name, g.Initial, g.Updates = doc.Name, doc.Initial.v, doc.Updates
+	g.Name, g.Initial, g.Updates = doc.Name, doc.Initial.V, doc.Updates
 	return nil
 }
 
@@ -164,9 +164,9 @@ func (g *Given) UnmarshalJSON(b []byte) error {
 type Binding map[string]*value.Value
 
 func (b Binding) MarshalJSON() ([]byte, error) {
-	ws := make(map[string]wire, len(b))
+	ws := make(map[string]value.Wire, len(b))
 	for k, v := range b {
-		ws[k] = wire{v}
+		ws[k] = value.Wire{V: v}
 	}
 	return json.Marshal(ws)
 }
@@ -189,28 +189,24 @@ func (c *Client) Checks() (Checks, error) {
 // Decide gives, per list of values of its arguments, the value ENVIRONMENT
 // gives the function, nil where it leaves it to --env.
 func (c *Client) Decide(function string, values [][]*value.Value) ([]*bool, error) {
-	return results[*bool](c, "glue.Client.Decide", map[string]any{"op": "decide", "function": function, "values": wireLists(values)}, len(values))
+	return results[*bool](c, "glue.Client.Decide", map[string]any{"op": "decide", "function": function, "values": value.WireLists(values)}, len(values))
 }
 
 // Apply gives, per list of values of its arguments, the value of the
 // function a term applies.
 func (c *Client) Apply(function string, values [][]*value.Value) ([]*value.Value, error) {
-	got, err := results[wire](c, "glue.Client.Apply", map[string]any{"op": "apply", "function": function, "values": wireLists(values)}, len(values))
-	return unwired(got), err
+	got, err := results[value.Wire](c, "glue.Client.Apply", map[string]any{"op": "apply", "function": function, "values": value.WireLists(values)}, len(values))
+	return value.Unwired(got), err
 }
 
 // Ghosts gives, per binding of a step of event, the value of every ghost
 // after it, in order.
 func (c *Client) Ghosts(event string, envs []Binding) ([][]*value.Value, error) {
-	got, err := results[[]wire](c, "glue.Client.Ghosts", map[string]any{"op": "ghosts", "event": event, "envs": envs}, len(envs))
+	got, err := results[[]value.Wire](c, "glue.Client.Ghosts", map[string]any{"op": "ghosts", "event": event, "envs": envs}, len(envs))
 	if err != nil {
 		return nil, err
 	}
-	out := make([][]*value.Value, len(got))
-	for i, ws := range got {
-		out[i] = unwired(ws)
-	}
-	return out, nil
+	return value.UnwiredLists(got), nil
 }
 
 // Invariants gives, per binding of a state, the names of the invariants it
