@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
@@ -147,8 +146,8 @@ func readAlphabet(list, tsv string, inout *cli.ProcInout) ([]tracesamp.Entry, er
 		return nil, err
 	}
 	for _, e := range alphabet {
-		if strings.Contains(e.Text, " ") {
-			return nil, fmt.Errorf("%q holds a space, which a refuse cell separates its events with: give an element without one", e.Text)
+		if err := tracechk.ValidRefuseEvent(e.Text); err != nil {
+			return nil, err
 		}
 	}
 	return alphabet, nil
