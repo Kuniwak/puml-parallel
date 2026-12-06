@@ -691,8 +691,22 @@ func (b *builder) link(e *state.Edge, route lRoute) Group {
 		Class: "link", ID: b.linkIDs[e], From: b.endID(e, e.Src, b.starts), To: b.endID(e, e.Dst, b.ends),
 		File: e.Pos.File, Line: e.Pos.Line,
 	}
-	d := b.f.segs(route.d)
-	tip, from := b.f.point(route.tip), b.f.point(route.from)
+	g.Shapes = arrowed(b.f.segs(route.d), b.f.point(route.tip), b.f.point(route.from))
+	g.Box = bounds(g.Shapes[0].D)
+	if e.Label != "" {
+		lr := b.f.rect(route.label)
+		lb := measureText(e.Label, labelSize, creole.Style{})
+		g.Shapes = append(g.Shapes, lb.place(lr.X, lr.Y, lr.W)...)
+		g.Label = &lr
+		g.Box = union(g.Box, lr)
+	}
+	return g
+}
+
+// arrowed is the line d drawn to tip with a head, the head pointing the
+// way from from to tip: d's last point is moved back to the base of the
+// head.
+func arrowed(d []Seg, tip, from Point) []Shape {
 	dx, dy := tip.X-from.X, tip.Y-from.Y
 	l := math.Hypot(dx, dy)
 	if l == 0 {
@@ -702,19 +716,10 @@ func (b *builder) link(e *state.Edge, route lRoute) Group {
 	base := Point{X: tip.X - ux*arrowLen, Y: tip.Y - uy*arrowLen}
 	last := &d[len(d)-1]
 	last.Pts[len(last.Pts)-1] = base
-	g.Shapes = append(g.Shapes,
-		Shape{Kind: "path", D: d, Part: "line"},
-		Shape{Kind: "polygon", Points: []Point{tip, {base.X - uy*arrowHalf, base.Y + ux*arrowHalf}, {base.X + uy*arrowHalf, base.Y - ux*arrowHalf}}, Part: "head"},
-	)
-	g.Box = bounds(d)
-	if e.Label != "" {
-		lr := b.f.rect(route.label)
-		lb := measureText(e.Label, labelSize, creole.Style{})
-		g.Shapes = append(g.Shapes, lb.place(lr.X, lr.Y, lr.W)...)
-		g.Label = &lr
-		g.Box = union(g.Box, lr)
+	return []Shape{
+		{Kind: "path", D: d, Part: "line"},
+		{Kind: "polygon", Points: []Point{tip, {base.X - uy*arrowHalf, base.Y + ux*arrowHalf}, {base.X + uy*arrowHalf, base.Y - ux*arrowHalf}}, Part: "head"},
 	}
-	return g
 }
 
 func (b *builder) endID(e *state.Edge, end state.End, pseudo map[*state.Scope]string) string {
