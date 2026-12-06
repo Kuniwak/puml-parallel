@@ -46,10 +46,6 @@ func TestNewMainFuncOK(t *testing.T) {
 			Args: []string{"-fields", filepath.Join("testdata", "buyer.puml"), filepath.Join("testdata", "seller.puml")},
 			Want: "show!stock2\nshow?offer\ntake!item2\ntake?item\n",
 		},
-		"the channels of a diagram as TSV": {
-			Args: []string{"-format", "tsv", filepath.Join("testdata", "builtins.puml")},
-			Want: "event\nadd\nclose\nopen\n",
-		},
 		"the events of two diagrams with their fields as TSV": {
 			Args: []string{"-fields", "-format", "tsv", filepath.Join("testdata", "builtins.puml"), filepath.Join("testdata", "door.puml")},
 			Want: "event\nadd?k\nclose\nopen?k\n",
@@ -87,6 +83,10 @@ func TestNewMainFuncRefuses(t *testing.T) {
 		"a construct of the tools' own syntax": {
 			Args:       []string{filepath.Join("testdata", "builtin_syntax.puml")},
 			WantStderr: "csdflint -rewrite",
+		},
+		"tsv without the fields": {
+			Args:       []string{"-format", "tsv", filepath.Join("testdata", "door.puml")},
+			WantStderr: "-format tsv requires -fields",
 		},
 		"a file that is missing": {
 			Args:       []string{filepath.Join("testdata", "missing.puml")},

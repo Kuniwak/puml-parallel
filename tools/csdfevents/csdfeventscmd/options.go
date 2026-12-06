@@ -48,9 +48,9 @@ With -only-common, what is printed is what every file has: a channel some edge
 of every file is on, or with -fields an event of a shape some edge of every
 file has.
 
-With -format tsv the output is a TSV whose header is the column "event" and
-each of whose rows is one entry, written as CSV with a tab delimiter: the form
-of the event column of a trace TSV, which csdftracechk's tools read.
+With -fields, -format tsv writes a header "event" and one entry per row, as
+CSV with a tab delimiter: the event column of a trace TSV. -format tsv
+without -fields is an error.
 
 Options:
 `)
@@ -95,6 +95,9 @@ Examples:
 		format, err := eventlist.ParseOutput(*formatName)
 		if err != nil {
 			return nil, fmt.Errorf("csdfeventscmd.NewParseOptionsFunc: %w", err)
+		}
+		if format == eventlist.OutputTSV && !*fields {
+			return nil, fmt.Errorf("csdfeventscmd.NewParseOptionsFunc: -format tsv requires -fields")
 		}
 
 		return &Options{

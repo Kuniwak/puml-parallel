@@ -72,6 +72,9 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 		"only-common with one file (boundary value)": {
 			Args: []string{"-only-common", "a.puml"},
 		},
+		"tsv without -fields (representative value)": {
+			Args: []string{"-format", "tsv", "a.puml"},
+		},
 		"an unknown format (representative value)": {
 			Args: []string{"-format", "json", "a.puml"},
 		},
