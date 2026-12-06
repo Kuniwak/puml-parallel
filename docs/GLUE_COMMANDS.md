@@ -405,7 +405,10 @@ deadlock is a state with no τ pair, no ✓ pair and no other pair.
 
 Each part answers a list in a language for bounded model checking, its
 order the order of exploration, and a set in a language for proof, which
-may be infinite. Further parts are provided or not by a glue's `emit`:
+may be infinite. Every part, each further part included, answers alike
+when asked from several threads at once, as a driver asks it of the
+states it expands at once; the environment part alone is asked once,
+before any other. Further parts are provided or not by a glue's `emit`:
 
 - **the state space**: the type of the states, for a language that
   declares it;
@@ -438,9 +441,9 @@ is dropped silently:
   function of the environment to `--env` (`null`) the environment part,
   and a sampled inputter the part beyond the sample. The message names
   the option, or the checks data, and the part;
-- the driver does not take the option: one it does not support yet, or
-  the option of another driver (Drivers). The message names the option
-  and says which. `--cone` the driver never takes: the message names
+- the driver does not take the option: one it does not support yet, one
+  it does not plan to take, or the option of another driver (Drivers).
+  The message names the option and says which. `--cone` the driver never takes: the message names
   `csdfircone`, the pass over the diagram's JSON removing the variables
   outside the cone of influence before the model is emitted.
 
@@ -504,8 +507,11 @@ driver takes options of its own, apart from the model: `--max-states` of
 the breadth-first driver, `--witness DIR` of the witness search. A
 driver refuses with exit 2 an option it does not know, as its language's
 parser of options does, and refuses each option of csdfirbmc it does
-not take naming it, saying either that it does not support it yet (one
-step 7 adds) or that it is the option of another driver.
+not take naming it, saying that it does not support it yet (one step 7
+adds), that it does not plan to take it, or that it is the option of another driver. The Go drivers
+do not plan to take `--avoid`, `--within`, `--first`, `--all`,
+`--progress`, `--checkpoint`, `--checkpoint-every` and `--resume`; a driver writes nothing to stdout but its output, no
+progress among it.
 
 A driver is a traversal, visitors and a folder:
 
@@ -515,10 +521,14 @@ A driver is a traversal, visitors and a folder:
 - a visitor is called once per expanded state with that state and the
   list of its transitions, and answers what it found there: the bounded
   model checker's visitor the invariants the state breaks and whether it
-  is stuck, a lint's visitor the number of transitions;
-- the folder folds the visitors' answers, in the order of the traversal,
-  with the traversal's record of how each state was reached, into the
-  driver's output.
+  is stuck, a lint's visitor the number of transitions. It is called
+  from several goroutines at once, of the states expanded at once
+  (`--jobs`), so it is safe for concurrent use, as every part of a model
+  it asks is;
+- the folder folds the visitors' answers, one at a time in the order of
+  the traversal, with the traversal's record of how each state was
+  reached, into the driver's output, so the output is the same with any
+  `--jobs`.
 
 A traversal, a visitor or a folder is reused by drivers that differ in
 the others: the witness search reuses the breadth-first traversal of the
@@ -562,8 +572,9 @@ How today's Go code meets this:
 - csdf/bmc/bfs is the breadth-first traversal (`bfs.Traverse`), shared
   by the two drivers and by the witness search's look for the visible
   event after a τ step: it records how it first reached each state
-  (`Record.Path`), calls one visitor per expanded state and folds its
-  answer, and expands every state it added, also when `--max-states`
+  (`Record.Path`), calls one visitor per expanded state, of `--jobs`
+  states at once from as many goroutines, folds the answers one at a
+  time in the order met, and expands every state it added, also when `--max-states`
   stops it.
 - csdf/bmc/godriver: `Main` selects the witness search when the
   arguments give `--witness`, the bounded model checker otherwise. The
@@ -573,7 +584,8 @@ How today's Go code meets this:
   search's visitor answers the edges a state takes and its folder the
   first trace to each edge and end (csdf/bmc/witness). Each driver has
   its own list of csdfirbmc's options it refuses, the message telling
-  an option not supported yet from the option of another driver.
+  an option not supported yet from one not planned and from the option
+  of another driver.
 
 ### Web forms
 

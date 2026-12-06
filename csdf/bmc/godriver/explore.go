@@ -40,7 +40,9 @@ type found struct {
 	witness string
 }
 
-// visitor is the bounded model checker's visitor of the states of m.
+// visitor is the bounded model checker's visitor of the states of m,
+// called from several goroutines at once: it keeps nothing, and asks m's
+// parts, which are safe for concurrent use (model.Model).
 type visitor struct{ m model.Model }
 
 func (v visitor) visit(s model.State, ts []model.Transition) (found, error) {

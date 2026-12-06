@@ -92,7 +92,8 @@ type take struct {
 	next  model.State
 }
 
-// visit answers the pairs ls as the search sees them.
+// visit answers the pairs ls as the search sees them; called from several
+// goroutines at once, it only reads x's edges, which no fold changes.
 func (x *search) visit(_ model.State, ls []model.Labelled) ([]take, error) {
 	out := make([]take, len(ls))
 	for i, l := range ls {

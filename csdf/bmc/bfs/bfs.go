@@ -118,15 +118,23 @@ func (r *Record[T]) reach(s model.State, step Step[T]) {
 	}
 }
 
+// expanded is a state expanded: its transitions and the visitor's answer.
+type expanded[T, A any] struct {
+	ts     []T
+	answer A
+}
+
 // Traverse explores breadth first from the states initial, adding at most
-// maxStates states besides them, the transitions of jobs states asked at
-// once by ask. Each state met is expanded once, in the order met, one at a
-// time: visit
-// answers what it finds of the state and its transitions, fold folds that
-// answer with the record so far, and the states the transitions lead to,
-// by follow, are added; a transition follow answers false of, as ✓, leads
-// to none. Every state added is expanded, also when the bound stops the
-// traversal. The record is the same with any jobs.
+// maxStates states besides them, jobs states expanded at once, each in a
+// goroutine of its own. Each state met is expanded once: ask answers its
+// transitions and visit what it finds of the state and its transitions,
+// both called from several goroutines at once, in no order, so each must
+// be safe for concurrent use. Then, one state at a time in the order met,
+// fold folds visit's answer with the record so far, and the states the
+// transitions lead to, by follow, are added; a transition follow answers
+// false of, as ✓, leads to none. Every state added is expanded, also when
+// the bound stops the traversal. The record, and what fold is given, are
+// the same with any jobs.
 func Traverse[T, A any](
 	initial []model.State, maxStates, jobs int,
 	ask func(model.State) ([]T, error),
@@ -140,12 +148,17 @@ func Traverse[T, A any](
 			r.steps = append(r.steps, Step[T]{Prev: -1})
 		}
 	}
-	err := run(r.Frontier, jobs, ask, func(id int, ts []T) error {
-		a, err := visit(r.State(id), ts)
+	expand := func(s model.State) (expanded[T, A], error) {
+		ts, err := ask(s)
 		if err != nil {
-			return err
+			return expanded[T, A]{}, err
 		}
-		if err := fold(id, a, r); err != nil {
+		a, err := visit(s, ts)
+		return expanded[T, A]{ts: ts, answer: a}, err
+	}
+	err := run(r.Frontier, jobs, expand, func(id int, e expanded[T, A]) error {
+		ts := e.ts
+		if err := fold(id, e.answer, r); err != nil {
 			return err
 		}
 		for _, t := range ts {
