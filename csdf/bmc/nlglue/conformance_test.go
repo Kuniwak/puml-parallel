@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue/internal/pyglue"
 )
 
 // conformance is the directory of the requests both glues are asked
@@ -21,16 +22,14 @@ const conformance = "testdata/conformance"
 // skipping t when python3 is not on the PATH.
 func pythonAnswers(t *testing.T, language string) []byte {
 	t.Helper()
-	python, err := exec.LookPath("python3")
-	if err != nil {
+	if _, err := exec.LookPath("python3"); err != nil {
 		t.Skip("python3 is not on the PATH")
 	}
 	requests, err := os.ReadFile(filepath.Join(conformance, language+".jsonl"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command(python, "-E", "-s", "-B", "-m", "csdfbmc.nl_glue", language)
-	cmd.Dir = "../../.."
+	cmd := pyglue.PythonGlueCommand("../../..", language)
 	cmd.Stdin = bytes.NewReader(requests)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr

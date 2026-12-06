@@ -8,10 +8,10 @@ import (
 	"bytes"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue/internal/pyglue"
 )
 
 // usage: genanswers CONFORMANCE_DIR REPOSITORY_ROOT
@@ -33,8 +33,7 @@ func generate(conformance, root, language string) error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command("python3", "-E", "-s", "-B", "-m", "csdfbmc.nl_glue", language)
-	cmd.Dir = root
+	cmd := pyglue.PythonGlueCommand(root, language)
 	cmd.Stdin = bytes.NewReader(requests)
 	cmd.Stderr = os.Stderr
 	answers, err := cmd.Output()
