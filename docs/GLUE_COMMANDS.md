@@ -89,16 +89,23 @@ records it:
 | `csdfglue-python` | `python` | evaluation, rendering, checks, web | yes |
 | `csdfglue-go` | `go` | evaluation, rendering, checks, emit, web | yes |
 | `csdfglue-isabelle` | `isabelle` | proof, rendering | no |
-| `csdfglue-lean` | `lean` | proof, rendering | no |
+| `csdfglue-lean` | `lean` | proof, rendering | yes |
 | `csdfglue-ja` | `ja` | rendering | yes |
 | `csdfglue-en` | `en` | rendering | yes |
 
 csdflint asks `lint` of every atom (docs/GLUE_CAPABILITIES.md); of a glue
 answering no, it says the atoms are not checked (`atom-language-unchecked`).
 
-csdfbmc.python_glue is csdfglue-python, and csdfbmc.prover_glue is split
-into csdfglue-isabelle and csdfglue-lean, each running the Python sources
-the binary carries. csdfglue-ja and csdfglue-en are written in Go
+csdfbmc.python_glue is csdfglue-python, and csdfbmc.prover_glue isabelle
+is csdfglue-isabelle, each running the Python sources the binary carries.
+csdfglue-lean runs the Lean glue, a program of Lean 4 (csdf/bmc/leanglue)
+answering every request as csdfbmc.prover_glue lean answers it, byte for
+byte, but for `lint`, which it alone answers and lists in hello. A command
+of DEFS that does not parse makes `lint` answer an error naming DEFS. The binary cannot carry it, so `go install` and
+a release give only the command that runs it: build it with `lake build`
+in csdf/bmc/leanglue of a checkout, on the toolchain its `lean-toolchain`
+pins, and name `.lake/build/bin/leanglue` with `$CSDF_LEAN_GLUE`, or put it
+on the PATH as `leanglue`. csdfglue-ja and csdfglue-en are written in Go
 (csdf/bmc/nlglue) and need no Python; they answer every request as
 csdfbmc.nl_glue answers it, byte for byte, and a tool may start them in its
 own process (nlglue.Start). A glue of a third party is a command speaking the
@@ -118,6 +125,8 @@ reads, never an option of a tool:
 | Variable | Read by | Meaning |
 |---|---|---|
 | `CSDF_PYTHON` | the glues written in Python, and csdfirbmc's launcher | the interpreter, a path or a name on the PATH; default `python3` |
+| `CSDF_LEAN_GLUE` | csdfglue-lean | the Lean glue, a path or a name on the PATH; default `leanglue` |
+| `LEAN_SYSROOT` | the Lean glue | the toolchain whose Init it parses atoms under; default the one it was built with |
 | `CSDF_GO` | csdfglue-go | the go command; default the `go` on the PATH |
 | `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it; default the user cache directory |
 | `CSDF_PYODIDE` | csdfglue-python | the URL its web form loads Pyodide from; also its option `--pyodide URL` |

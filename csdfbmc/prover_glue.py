@@ -1,4 +1,5 @@
-"""The proof glues csdfglue-isabelle and csdfglue-lean
+"""The proof glue csdfglue-isabelle, and of Lean the reference the Lean
+glue csdfglue-lean runs answers as (csdf/bmc/leanglue, testdata/conformance)
 (docs/GLUE_COMMANDS.md, Proof definitions).
 
     python -m csdfbmc.prover_glue PROVER [DEFS]

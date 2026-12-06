@@ -148,3 +148,16 @@ jobs:
         env:
           CSDF_LEAN_CSP_PROVER: ${{ github.workspace }}/lean-csp-prover
         run: go test -v -timeout 40m ./csdf/obligationir/provercheck/
+
+      # The Lean glue csdfglue-lean runs, a lake package of this repository on
+      # the toolchain its lean-toolchain pins, which elan installs.
+      - name: Build the Lean glue
+        working-directory: csdf/bmc/leanglue
+        run: lake build
+
+      # CSDF_REQUIRE_PROVERS makes a glue that failed to build a failure, not
+      # a skip.
+      - name: Test the Lean glue
+        env:
+          CSDF_LEAN_GLUE: ${{ github.workspace }}/csdf/bmc/leanglue/.lake/build/bin/leanglue
+        run: go test -v -timeout 10m ./csdf/bmc/leanglue/... ./tools/leangluecmd/ ./examples/

@@ -18,7 +18,7 @@ type BundledGlue struct {
 
 // BundledGlues are the bundled glues written in Python, in the order
 // csdfhelp lists them.
-var BundledGlues = []BundledGlue{GluePython, GlueIsabelle, GlueLean}
+var BundledGlues = []BundledGlue{GluePython, GlueIsabelle}
 
 // The bundled glues written in Python.
 var (
@@ -29,7 +29,6 @@ namespace the atoms are evaluated in. An error in them is refused with
 exit 2 before hello is answered.`,
 		Option: "-evaluator", Example: "csdfhide -evaluator 'csdfglue-python' -channels 'sync' a.puml"}
 	GlueIsabelle = proofGlue("isabelle", "Isabelle", "theory text with no header", "defs.thy")
-	GlueLean     = proofGlue("lean", "Lean", "Lean text with no import", "defs.lean")
 )
 
 func proofGlue(prover, title, text, file string) BundledGlue {

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
 )
 
@@ -51,8 +52,9 @@ func fileExists(path string) bool {
 // csdflint evaluates an atom; only atom-not-in-language consults a glue,
 // asking it without values whether it reads each atom (csdf/lint). A
 // diagram recording go is linted without it, since csdflint takes
-// -evaluator-go for -rewrite only, and one recording no language, as the
-// lean representation, has no glue to ask.
+// -evaluator-go for -rewrite only, and one recording no language has no
+// glue to ask; the lean representation is linted through the Lean glue
+// (leanGlue).
 func moduleGlue(language, defs string) []string {
 	switch language {
 	case "python":
@@ -65,6 +67,23 @@ func moduleGlue(language, defs string) []string {
 		return []string{"-evaluator-module", "csdfbmc.nl_glue " + language}
 	}
 	return nil
+}
+
+// leanGlue are the csdflint arguments linting the lean representation of
+// the diagram at path through the Lean glue, given <stem>_defs.lean beside
+// it, when the glue is built (csdf/bmc/leanglue); without it, none, as of
+// a language read without a glue.
+func leanGlue(t *testing.T, path string) []string {
+	t.Helper()
+	glue, ok := leangluetest.Find(t)
+	if !ok {
+		return nil
+	}
+	stem := strings.ToLower(strings.TrimSuffix(filepath.Base(path), ".puml"))
+	if defs := filepath.Join(filepath.Dir(path), stem+"_defs.lean"); fileExists(defs) {
+		return []string{"-evaluator", glue + " " + defs}
+	}
+	return []string{"-evaluator", glue}
 }
 
 // promoteGlue are the arguments csdfpromote, which requires a glue, is
@@ -147,7 +166,11 @@ func exampleProblems(t *testing.T, path string) []string {
 				problems = append(problems, fmt.Sprintf("csdfswitch -representation %s: want 0, got %d: %s", name, exit, stderr))
 				continue
 			}
-			for _, p := range lintProblems(t, moduleGlue(recordedLanguage(out), defs), out) {
+			glue := moduleGlue(recordedLanguage(out), defs)
+			if name == "lean" {
+				glue = leanGlue(t, path)
+			}
+			for _, p := range lintProblems(t, glue, out) {
 				problems = append(problems, "representation "+name+": "+p)
 			}
 		}

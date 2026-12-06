@@ -52,7 +52,8 @@ checked when the glue does not answer it:
 | csdfglue-python | yes | the pure subset, the shape of a post, and that every name is a hole, a builtin or a definition of its DEFS | |
 | csdfglue-go | yes | a Go expression of the shapes its compiler reads, no primed hole in a guard | undefined names, since it does not compile |
 | csdfglue-ja, csdfglue-en | yes | balanced atom brackets and no character standing for a hole | anything else: the text is natural language |
-| csdfglue-isabelle, csdfglue-lean | no | | every atom (`atom-language-unchecked`) |
+| csdfglue-lean | yes | that the atom parses as a term of Lean, its holes as identifiers, under the notation its DEFS declares | names and types, since it does not elaborate the atom |
+| csdfglue-isabelle | no | | every atom (`atom-language-unchecked`) |
 
 The field `role` of a request (`"guard"` or `"post"`) tells which kind of
 atom the request is about, as in protocol 3.
@@ -281,7 +282,8 @@ the builtins it already defines; it writes no lifted form of an atom
 ### The reference proof glue
 
 `csdfglue-isabelle [DEFS]` and `csdfglue-lean [DEFS]` are the proof glues
-of Isabelle and Lean (csdfbmc.prover_glue), each naming its prover as its
+of Isabelle and Lean (csdfbmc.prover_glue, and csdf/bmc/leanglue, a
+program of Lean answering as csdfbmc.prover_glue lean does), each naming its prover as its
 `language` in hello and providing `proof` and `rendering`. Each answers
 `define` of an atom with the atom's text, each hole replaced by the name in
 `params` of the argument it reads, so the atoms of the diagram are written
@@ -289,9 +291,10 @@ in the prover's language; of a function with its call, the function of
 that name applied to `params`; and of a type with `null`. It answers
 `prelude` with DEFS verbatim, the empty text without DEFS, which the tool
 puts after the skeleton's value type and builtins
-(docs/GLUE_COMMANDS.md, Proof definitions). It checks no text is a term
-of the prover's language, and parses no DEFS: the prover does when it
-reads the skeleton.
+(docs/GLUE_COMMANDS.md, Proof definitions). csdfglue-isabelle checks no text is a term
+of Isabelle; csdfglue-lean answers `lint` by parsing an atom as a term of
+Lean under the notation of DEFS, without elaborating it. Neither checks
+DEFS: the prover does when it reads the skeleton.
 
 ### Differential test
 
