@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"strings"
@@ -9,7 +9,9 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 // written are diagrams with the text Write writes of them.
@@ -252,7 +254,7 @@ func TestWrite(t *testing.T) {
 	for _, c := range written(t) {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			got, err := Write(c.d)
+			got, err := coreio.Write(c.d)
 
 			// Assert
 			if err != nil {
@@ -274,14 +276,14 @@ func TestReadOfWriteIsTheDiagram(t *testing.T) {
 			text := c.want
 
 			// Execute
-			got, err := readStep2(text)
+			got, err := step2test.Read(text)
 
 			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
 			if diff := cmp.Diff(c.d, got, sameClauses); diff != "" {
-				t.Errorf("readStep2(Write(d)) (-d +got):\n%s", diff)
+				t.Errorf("step2test.Read(Write(d)) (-d +got):\n%s", diff)
 			}
 		})
 	}
@@ -315,7 +317,7 @@ func TestWriteRefuses(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			_, err := Write(c.d)
+			_, err := coreio.Write(c.d)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -333,7 +335,7 @@ func TestWriteWritesALabelWithTheBackslashesPlantUMLReadsEscaped(t *testing.T) {
 	d := &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `P \ {a} ✓ τ \t`}}
 
 	// Execute
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 
 	// Assert
 	if err != nil {
@@ -342,7 +344,7 @@ func TestWriteWritesALabelWithTheBackslashesPlantUMLReadsEscaped(t *testing.T) {
 	if want := `state "P \ {a} ✓ τ &#92;t" as a` + "\n"; !strings.Contains(text, want) {
 		t.Errorf("Write = %q, want it to hold %q", text, want)
 	}
-	back, err := Read(text)
+	back, err := coreio.Read(text)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
@@ -360,7 +362,7 @@ func TestReadOfWriteKeepsALabelThatHoldsMarkup(t *testing.T) {
 	d := &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": label}}
 
 	// Execute
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 
 	// Assert
 	if err != nil {
@@ -369,7 +371,7 @@ func TestReadOfWriteKeepsALabelThatHoldsMarkup(t *testing.T) {
 	if want := `state "&#42; say &#34;hi&#34; P~[[a <- b]] ~__x__ a&#92;nb &#92;~" as a` + "\n"; !strings.Contains(text, want) {
 		t.Errorf("Write = %q, want it to hold %q", text, want)
 	}
-	back, err := Read(text)
+	back, err := coreio.Read(text)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
@@ -396,7 +398,7 @@ func TestReadOfWriteKeepsAnEdgeLabelThatHoldsMarkup(t *testing.T) {
 	}
 
 	// Execute
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 
 	// Assert
 	if err != nil {
@@ -412,7 +414,7 @@ func TestReadOfWriteKeepsAnEdgeLabelThatHoldsMarkup(t *testing.T) {
 			t.Errorf("Write = %q, want it to hold %q", text, want)
 		}
 	}
-	back, err := readStep2(text)
+	back, err := step2test.Read(text)
 	if err != nil {
 		t.Fatalf("Read: %v\n%s", err, text)
 	}
@@ -436,7 +438,7 @@ func TestReadOfWriteKeepsTheBackslashesOfAClause(t *testing.T) {
 	}
 
 	// Execute
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 
 	// Assert
 	if err != nil {
@@ -445,7 +447,7 @@ func TestReadOfWriteKeepsTheBackslashesOfAClause(t *testing.T) {
 	if want := `a --> a : e ; g(a\;b, $x) ; h(c\, &#92;t, $x')` + "\n"; !strings.Contains(text, want) {
 		t.Errorf("Write = %q, want it to hold %q", text, want)
 	}
-	back, err := readStep2(text)
+	back, err := step2test.Read(text)
 	if err != nil {
 		t.Fatalf("Read: %v\n%s", err, text)
 	}
@@ -467,7 +469,7 @@ func TestReadOfWriteKeepsAStateVariableThatHoldsMarkup(t *testing.T) {
 	}
 
 	// Execute
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 
 	// Assert
 	if err != nil {
@@ -476,7 +478,7 @@ func TestReadOfWriteKeepsAStateVariableThatHoldsMarkup(t *testing.T) {
 	if want := "a : b~__c ; D__E\n"; !strings.Contains(text, want) {
 		t.Errorf("Write = %q, want it to hold %q", text, want)
 	}
-	back, err := readStep2(text)
+	back, err := step2test.Read(text)
 	if err != nil {
 		t.Fatalf("Read: %v\n%s", err, text)
 	}
@@ -500,13 +502,13 @@ func TestWriteEscapesMarkupAcrossThePartsOfALabel(t *testing.T) {
 	}
 
 	// Execute
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 
 	// Assert
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
-	if _, err := readStep2(text); err != nil {
+	if _, err := step2test.Read(text); err != nil {
 		t.Errorf("Read: %v\n%s", err, text)
 	}
 }
@@ -519,21 +521,21 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 		Channels: map[string][]types.Type{"c": {types.Named("X")}}, Types: map[string]types.Type{"n": types.Named("N")}}
 
 	// Execute
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := readStep2(text)
+	got, err := step2test.Read(text)
 
 	// Assert
 	if err != nil {
-		t.Fatalf("readStep2(%q): %v", text, err)
+		t.Fatalf("step2test.Read(%q): %v", text, err)
 	}
 	if !strings.Contains(text, "@startuml\n' CSDF-POST-MODE predicate\n") || !strings.Contains(text, "a --> a : c?x ; @inputs(Jobs | n | x)") {
 		t.Errorf("Write = %q, want the @inputs in the guard", text)
 	}
 	if diff := cmp.Diff(d.Edges[0].Guard, got.Edges[0].Guard); diff != "" {
-		t.Errorf("readStep2(Write(d)) guard mismatch (-want +got):\n%s", diff)
+		t.Errorf("step2test.Read(Write(d)) guard mismatch (-want +got):\n%s", diff)
 	}
 }
 
@@ -542,27 +544,27 @@ func TestWriteRecordsTheLanguage(t *testing.T) {
 	d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{}, Init: "a", Language: &core.Language{Name: "python", Version: "1"}}
 
 	// Execute
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := readStep2(text)
+	got, err := step2test.Read(text)
 
 	// Assert
 	if err != nil {
-		t.Fatalf("readStep2(%q): %v", text, err)
+		t.Fatalf("step2test.Read(%q): %v", text, err)
 	}
 	if !strings.Contains(text, "@startuml\n' CSDF-LANGUAGE python 1\n") {
 		t.Errorf("Write = %q, want the language recorded", text)
 	}
 	if diff := cmp.Diff(d.Language, got.Language); diff != "" {
-		t.Errorf("readStep2(Write(d)) language mismatch (-want +got):\n%s", diff)
+		t.Errorf("step2test.Read(Write(d)) language mismatch (-want +got):\n%s", diff)
 	}
 }
 
 func TestReadRefusesAnInputFunctionInACSDFRecordingNoPostMode(t *testing.T) {
 	// Execute
-	_, err := readStep2("@startuml\nstate \"A\" as a\na : n\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
+	_, err := step2test.Read("@startuml\nstate \"A\" as a\na : n\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "@inputs is written by the tools") {
@@ -582,11 +584,11 @@ func TestWriteWritesAFamilyOfNoBlockInTheStartState(t *testing.T) {
 	}
 
 	// Execute
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := readStep2(text)
+	got, err := step2test.Read(text)
 
 	// Assert
 	if err != nil {

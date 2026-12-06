@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"errors"
@@ -12,7 +12,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 func mustParse(t *testing.T, text string) clause.And {
@@ -35,7 +37,7 @@ var sameClauses = cmp.Options{
 
 func TestReadKeepsTheLineOfEachEdge(t *testing.T) {
 	// Execute
-	d, err := readStep2("@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\n\na --> a : y\n@enduml\n")
+	d, err := step2test.Read("@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\n\na --> a : y\n@enduml\n")
 
 	// Assert
 	if err != nil {
@@ -121,7 +123,7 @@ end note
 			want := c.want(t)
 
 			// Execute
-			got, err := readAuthoredStep2(c.source)
+			got, err := step2test.ReadAuthored(c.source)
 
 			// Assert
 			if err != nil {
@@ -146,7 +148,7 @@ s --> s : a ; ; @exists(y : N) (@eq(n', y))
 	want := mustParse(t, "@exists(y : N) (@eq(n', y))")
 
 	// Execute
-	got, err := readAuthoredStep2(source)
+	got, err := step2test.ReadAuthored(source)
 
 	// Assert
 	if err != nil {
@@ -302,7 +304,7 @@ s --> s : a ; @eq(n, zero)
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			_, err := readAuthoredStep2(c.source)
+			_, err := step2test.ReadAuthored(c.source)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -323,7 +325,7 @@ s --> s : a ; @exists(y : Y) ($y が大きい)
 	want := mustParse(t, "@exists(y : Y) ($y が大きい)")
 
 	// Execute
-	got, err := readStep2(source)
+	got, err := step2test.Read(source)
 
 	// Assert
 	if err != nil {
@@ -342,7 +344,7 @@ func TestReadHintsAtPromotionForAGlobalDiagram(t *testing.T) {
 	}
 
 	// Execute
-	_, err = readStep2(string(src))
+	_, err = step2test.Read(string(src))
 
 	// Assert
 	var hinted *csdf.PromotionHintError
@@ -359,7 +361,7 @@ func TestReadRefusesAFieldReceivedOverAStateVariable(t *testing.T) {
 	for name, src := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := readStep2(src)
+			_, err := step2test.Read(src)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), "k") {
@@ -372,7 +374,7 @@ func TestReadRefusesAFieldReceivedOverAStateVariable(t *testing.T) {
 func TestReadTagsARefusedClauseWithTheLineOfItsEdge(t *testing.T) {
 	// Execute: the clause on the fourth line is the old @opaque, which the
 	// formula reader refuses after the parser has read past that line.
-	_, err := readStep2("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; @opaque\n\n@enduml\n")
+	_, err := step2test.Read("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; @opaque\n\n@enduml\n")
 
 	// Assert
 	var parseErr *csdf.ParseError
@@ -403,7 +405,7 @@ func TestReadAuthoredKeepsTheObservations(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			d, err := readAuthoredStep2(c.source)
+			d, err := step2test.ReadAuthored(c.source)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -424,7 +426,7 @@ state "s" as s
 `
 
 	// Execute
-	got, err := Read(source)
+	got, err := coreio.Read(source)
 
 	// Assert
 	if err != nil {
@@ -446,7 +448,7 @@ s --> s : inc ; ; Inc
 
 func TestReadRefusesTheNextStateFuncPostMode(t *testing.T) {
 	// Execute
-	_, err := Read(nextStateFuncDiagram)
+	_, err := coreio.Read(nextStateFuncDiagram)
 
 	// Assert
 	want := "the CSDF-POST-MODE next-state-func at line 2 is not supported yet: this tool reads every post as a predicate"
@@ -457,7 +459,7 @@ func TestReadRefusesTheNextStateFuncPostMode(t *testing.T) {
 
 func TestReadBytesTreeKeepsTheNextStateFuncPostMode(t *testing.T) {
 	// Execute
-	_, got, err := ReadBytesTree([]byte(nextStateFuncDiagram), NoLift, core.AllPostModes)
+	_, got, err := coreio.ReadBytesTree([]byte(nextStateFuncDiagram), coreio.NoLift, core.AllPostModes)
 
 	// Assert
 	if err != nil {
@@ -489,7 +491,7 @@ func TestReadRefusesAFamilyItCannotTellWhatAnInstanceIs(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := readStep2(c.source)
+			_, err := step2test.Read(c.source)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {

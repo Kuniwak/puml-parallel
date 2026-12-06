@@ -1,10 +1,11 @@
-package coreio
+package coreio_test
 
 import (
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 )
 
 func TestReadTreeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
@@ -30,7 +31,7 @@ func TestReadTreeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := ReadTreeJSON([]byte(c.raw))
+			got, err := coreio.ReadTreeJSON([]byte(c.raw))
 
 			// Assert
 			if c.wantErr != "" {
@@ -61,7 +62,7 @@ func TestReadTreeJSONRefusesATreeDeclaringRepresentations(t *testing.T) {
 	}
 
 	// Execute
-	_, err = ReadTreeJSON(bs)
+	_, err = coreio.ReadTreeJSON(bs)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "csdfswitch -representation") {
@@ -82,7 +83,7 @@ func TestLooksLikeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			if got := LooksLikeJSON([]byte(c.raw)); got != c.want {
+			if got := coreio.LooksLikeJSON([]byte(c.raw)); got != c.want {
 				t.Errorf("LooksLikeJSON(%q) = %v, want %v", c.raw, got, c.want)
 			}
 		})

@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"strings"
@@ -7,7 +7,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 // gated is a diagram with an edge whose clauses are generated builtins, its
@@ -46,14 +48,14 @@ func TestWriteGlossedGlossesTheBuiltinsAndReadsBackTheSame(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			templates, err := LoadTemplates(c.templates)
+			templates, err := coreio.LoadTemplates(c.templates)
 			if err != nil {
 				t.Fatal(err)
 			}
 			d := gated(t, c.shut)
 
 			// Execute
-			got, err := WriteGlossed(d, templates)
+			got, err := coreio.WriteGlossed(d, templates)
 
 			// Assert
 			if err != nil {
@@ -65,12 +67,12 @@ func TestWriteGlossedGlossesTheBuiltinsAndReadsBackTheSame(t *testing.T) {
 			if c.want == "" && strings.Contains(got, "\n' ") {
 				t.Errorf("WriteGlossed wrote a gloss where no template applies:\n%s", got)
 			}
-			back, err := readStep2(got)
+			back, err := step2test.Read(got)
 			if err != nil {
 				t.Fatal(err)
 			}
 			if diff := cmp.Diff(d, back, sameClauses); diff != "" {
-				t.Errorf("readStep2(WriteGlossed(d)) (-want +got):\n%s", diff)
+				t.Errorf("step2test.Read(WriteGlossed(d)) (-want +got):\n%s", diff)
 			}
 		})
 	}
@@ -78,13 +80,13 @@ func TestWriteGlossedGlossesTheBuiltinsAndReadsBackTheSame(t *testing.T) {
 
 func TestWriteGlossedRefusesTheOneStateOfAnAtOverSeveral(t *testing.T) {
 	// Setup
-	templates, err := LoadTemplates(`{{define "at"}}{{index .Args 0}} は {{.State}}{{end}}`)
+	templates, err := coreio.LoadTemplates(`{{define "at"}}{{index .Args 0}} は {{.State}}{{end}}`)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	_, err = WriteGlossed(gated(t, "shut, ajar"), templates)
+	_, err = coreio.WriteGlossed(gated(t, "shut, ajar"), templates)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "@at over 2 states has no one state; read .States") {
@@ -104,7 +106,7 @@ func TestLoadTemplatesRefuses(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			_, err := LoadTemplates(c.text)
+			_, err := coreio.LoadTemplates(c.text)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
