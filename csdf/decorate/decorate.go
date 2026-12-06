@@ -60,8 +60,9 @@ const (
 // Decorate is source, the text tree is the syntax tree of and d the
 // diagram read from, with the label of each edge, the start edge and each
 // end edge decorated, and each variable a state declares coloured, every
-// line in its place; an error when a clause cannot be spelled in w, or when
-// d has an edge on a line where tree writes none. A label is written again
+// line in its place; an error when a clause cannot be spelled in w, when d
+// has an edge on a line where tree writes none, or when tree places a label
+// where source has none (csdf.Span.Rewrite). A label is written again
 // where the parser read it begin, up to the end of the line its element
 // ends on, the lines a block comment in it ran on to left blank; an element
 // that writes no label, and a line the parser does not read, in a

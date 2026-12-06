@@ -8,7 +8,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 const machine = `@startuml
@@ -27,26 +26,30 @@ end note
 @enduml
 `
 
+// parser parses a source into its syntax tree, as csdf.Parse and
+// csdf.ParseStep2 do.
+type parser func(name, source string) (*csdf.SyntaxTree, error)
+
 // read is the syntax tree of source, in the grammar of step 2, and the
 // diagram it is read as, unlifted.
 func read(t *testing.T, source string) (*csdf.SyntaxTree, *core.Diagram) {
 	t.Helper()
-	tree := treeOf(t, source)
+	return readBy(t, csdf.ParseStep2, source)
+}
+
+// readBy is the syntax tree parse makes of source and the diagram it is
+// read as, unlifted.
+func readBy(t *testing.T, parse parser, source string) (*csdf.SyntaxTree, *core.Diagram) {
+	t.Helper()
+	tree, err := parse("", source)
+	if err != nil {
+		t.Fatalf("Setup: parsing error = %v", err)
+	}
 	d, err := coreio.Lower(tree, coreio.NoLift)
 	if err != nil {
 		t.Fatalf("Setup: coreio.Lower error = %v", err)
 	}
 	return tree, d
-}
-
-// treeOf is the syntax tree of source, in the grammar of step 2.
-func treeOf(t *testing.T, source string) *csdf.SyntaxTree {
-	t.Helper()
-	tree, err := csdf.ParseStep2("", source)
-	if err != nil {
-		t.Fatalf("Setup: csdf.ParseStep2 error = %v", err)
-	}
-	return tree
 }
 
 // decorated is the lines of source, of the tree and the diagram d, decorated
@@ -73,24 +76,42 @@ func TestDecorateShouldKeepEveryLineInItsPlace(t *testing.T) {
 	}
 }
 
-func TestDecorateShouldLabelTheEventTheConditionAndTheChange(t *testing.T) {
-	// Setup
-	tree, d := read(t, machine)
+func TestDecorateShouldLabelEachEdgeByItsSectionsWithNoBlankLineBetween(t *testing.T) {
+	tests := map[string]struct {
+		words Words
+		line  int
+		want  string
+	}{
+		"the start edge, by its change": {
+			words: English, line: 7,
+			want: `[*] --> idle : <color:#888>Change:</color> <color:#0b57d0>cash</color><size:9><color:#555>after</color></size> is zero\l`,
+		},
+		"an edge, by its event, its condition and its change": {
+			words: English, line: 8,
+			want: `idle --> paying : <color:#888>Event:</color> <b>insert?<color:#0b57d0>coin</color></b>\l<color:#888>Condition:</color> <color:#0b57d0>coin</color><size:9><color:#555>event</color></size> is small\l<color:#888>Change:</color> <color:#0b57d0>credit</color><size:9><color:#555>after</color></size> is <color:#0b57d0>coin</color><size:9><color:#555>event</color></size>\l    <color:#0b57d0>cash</color><size:9><color:#555>after</color></size> is <color:#0b57d0>cash</color><size:9><color:#555>before</color></size>\l`,
+		},
+		"an edge, by the variables it keeps, in Japanese": {
+			words: Japanese, line: 9,
+			want: `paying --> idle : <color:#888>イベント:</color> <b>cancel</b>\l<color:#888>維持:</color> <color:#0b57d0>cash</color>\l`,
+		},
+		"an end edge, by its condition": {
+			words: English, line: 10,
+			want: `paying --> [*] : <color:#888>Condition:</color> <color:#0b57d0>credit</color><size:9><color:#555>before</color></size> is zero\l`,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			tree, d := read(t, machine)
 
-	// Execute
-	got := decorated(t, machine, tree, d, English)[7]
+			// Execute
+			got := decorated(t, machine, tree, d, tt.words)[tt.line-1]
 
-	// Assert
-	for _, want := range []string{
-		"idle --> paying : ",
-		"<color:#888>Event:</color> <b>insert?<color:#0b57d0>coin</color></b>",
-		`\l<color:#888>Condition:</color> <color:#0b57d0>coin</color><size:9><color:#555>event</color></size> is small`,
-		`\l<color:#888>Change:</color> <color:#0b57d0>credit</color><size:9><color:#555>after</color></size> is <color:#0b57d0>coin</color><size:9><color:#555>event</color></size>`,
-		`\l    <color:#0b57d0>cash</color><size:9><color:#555>after</color></size> is <color:#0b57d0>cash</color><size:9><color:#555>before</color></size>`,
-	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("Decorate() line = %q, want it to hold %q", got, want)
-		}
+			// Assert
+			if got != tt.want {
+				t.Errorf("line %d = %q, want %q", tt.line, got, tt.want)
+			}
+		})
 	}
 }
 
@@ -101,30 +122,28 @@ func TestDecorateShouldLabelTheEventTheConditionAndTheChange(t *testing.T) {
 func TestDecorateShouldColourTheNamesOfTheHolesAlone(t *testing.T) {
 	const head = "@startuml\nstate \"idle\" as idle\nidle : cash ; Nat\nidle : m ; Nat\n[*] --> idle : $cash' is zero ∧ $m' is zero\n"
 	const tail = "\nnote as channels\n  channel put : Nat\nend note\n@enduml\n"
-	read := func(raw []byte) (*core.Diagram, error) { return coreio.ReadBytes(raw, coreio.NoLift) }
-	readStep2 := func(raw []byte) (*core.Diagram, error) { return step2test.ReadBytes(raw, coreio.NoLift) }
 	tests := map[string]struct {
-		read       func([]byte) (*core.Diagram, error)
+		parse      parser
 		edge, want string
 	}{
 		"a name hole": {
-			read: read, edge: "idle --> idle : put?k ; $cash is m['k']",
+			parse: csdf.Parse, edge: "idle --> idle : put?k ; $cash is m['k']",
 			want: `<color:#888>Condition:</color> <color:#0b57d0>cash</color><size:9><color:#555>before</color></size> is m['k']\l`,
 		},
 		"the names of a term hole": {
-			read: read, edge: "idle --> idle : put?k ; ${m[k]} is 0",
+			parse: csdf.Parse, edge: "idle --> idle : put?k ; ${m[k]} is 0",
 			want: `<color:#0b57d0>m</color><size:9><color:#555>before</color></size>[<color:#0b57d0>k</color><size:9><color:#555>event</color></size>] is 0\l`,
 		},
 		"a string of a term hole": {
-			read: read, edge: "idle --> idle : put?k ; ${m[\"k'\"]} is 0",
+			parse: csdf.Parse, edge: "idle --> idle : put?k ; ${m[\"k'\"]} is 0",
 			want: `<color:#0b57d0>m</color><size:9><color:#555>before</color></size>["k'"] is 0\l`,
 		},
 		"a name the text writes": {
-			read: read, edge: "idle --> idle : put?k ; ; $cash' is cash",
+			parse: csdf.Parse, edge: "idle --> idle : put?k ; ; $cash' is cash",
 			want: `<color:#0b57d0>cash</color><size:9><color:#555>after</color></size> is cash\l`,
 		},
 		"a name the text of an atom in an ∃ writes": {
-			read: readStep2, edge: "idle --> idle : put?k ; @exists(x : Nat) ($cash is m['k'] ∧ @eq(x, cash))",
+			parse: csdf.ParseStep2, edge: "idle --> idle : put?k ; @exists(x : Nat) ($cash is m['k'] ∧ @eq(x, cash))",
 			want: `<color:#0b57d0>cash</color><size:9><color:#555>before</color></size> is m['k']`,
 		},
 	}
@@ -132,26 +151,15 @@ func TestDecorateShouldColourTheNamesOfTheHolesAlone(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			source := head + tt.edge + tail
-			d, err := tt.read([]byte(source))
-			if err != nil {
-				t.Fatalf("Setup: reading the diagram: %v", err)
-			}
-
-			tree := treeOf(t, source)
+			tree, d := readBy(t, tt.parse, source)
 
 			// Execute
-			out, err := Decorate(source, tree, d, English, core.AsWritten)
+			got := decorated(t, source, tree, d, English)[5]
 
 			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			got := strings.Split(out, "\n")[5]
 			if !strings.Contains(got, tt.want) {
 				t.Errorf("Decorate() line = %q, want it to hold %q", got, tt.want)
 			}
-
-			// Teardown: no resources to release.
 		})
 	}
 }
@@ -161,69 +169,16 @@ func TestDecorateShouldColourTheNamesOfTheHolesAlone(t *testing.T) {
 func TestDecorateShouldSpellTheInputsOfAnEdge(t *testing.T) {
 	// Setup
 	const source = "@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : $n' == 0\n' CSDF-INPUTS start = Jobs; 1\nidle --> idle : start?job ; $job == $n + 1 ; $n' == $job\nnote as channels\n  channel start : Job\nend note\n@enduml\n"
-	d, err := coreio.ReadBytes([]byte(source), coreio.NoLift)
-	if err != nil {
-		t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
-	}
-
-	tree := treeOf(t, source)
+	tree, d := readBy(t, csdf.Parse, source)
 
 	// Execute
-	out, err := Decorate(source, tree, d, English, core.AsWritten)
+	got := decorated(t, source, tree, d, English)[5]
 
 	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := strings.Split(out, "\n")[5]
 	if want := `\l    <color:#0b57d0>job</color><size:9><color:#555>event</color></size> is among the values of Jobs(<color:#0b57d0>n</color><size:9><color:#555>before</color></size>)\l`; !strings.Contains(got, want) {
 		t.Errorf("Decorate() line = %q, want it to hold %q", got, want)
 	}
 
-	// Teardown: no resources to release.
-}
-
-func TestDecorateShouldLeaveNoBlankLineBetweenSections(t *testing.T) {
-	// Setup
-	tree, d := read(t, machine)
-
-	// Execute
-	got := decorated(t, machine, tree, d, English)[7]
-
-	// Assert
-	if strings.Contains(got, `\l\l`) {
-		t.Errorf("Decorate() line = %q, want no blank line", got)
-	}
-}
-
-func TestDecorateShouldListTheKeptVariables(t *testing.T) {
-	// Setup
-	tree, d := read(t, machine)
-
-	// Execute
-	got := decorated(t, machine, tree, d, Japanese)[8]
-
-	// Assert
-	want := `paying --> idle : <color:#888>イベント:</color> <b>cancel</b>\l<color:#888>維持:</color> <color:#0b57d0>cash</color>\l`
-	if got != want {
-		t.Errorf("Decorate() line = %q, want %q", got, want)
-	}
-}
-
-func TestDecorateShouldLabelTheStartAndTheEnd(t *testing.T) {
-	// Setup
-	tree, d := read(t, machine)
-
-	// Execute
-	got := decorated(t, machine, tree, d, English)
-
-	// Assert
-	if want := `[*] --> idle : <color:#888>Change:</color> <color:#0b57d0>cash</color><size:9><color:#555>after</color></size> is zero\l`; got[6] != want {
-		t.Errorf("start line = %q, want %q", got[6], want)
-	}
-	if want := `paying --> [*] : <color:#888>Condition:</color> <color:#0b57d0>credit</color><size:9><color:#555>before</color></size> is zero\l`; got[9] != want {
-		t.Errorf("end line = %q, want %q", got[9], want)
-	}
 }
 
 func TestDecorateShouldEscapeCreole(t *testing.T) {
@@ -472,5 +427,23 @@ func TestDecorateShouldLabelEachEndEdgeByItsOwnGuard(t *testing.T) {
 		if !strings.HasSuffix(got[line-1], want+`\l`) {
 			t.Errorf("line %d = %q, want its guard %q", line, got[line-1], want)
 		}
+	}
+}
+
+func TestDecorateShouldRefuseADeclarationOfNoPosition(t *testing.T) {
+	// Setup
+	tree, d := read(t, machine)
+	for _, el := range tree.Body {
+		if v, ok := el.(*csdf.StateVarSyntax); ok {
+			v.NamePos = csdf.Pos{}
+		}
+	}
+
+	// Execute
+	_, err := Decorate(machine, tree, d, English, core.AsWritten)
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "the text has no position") {
+		t.Errorf("Decorate() error = %v, want one telling the declaration has no position", err)
 	}
 }
