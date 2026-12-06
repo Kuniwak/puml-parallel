@@ -100,7 +100,8 @@ csdfbmc.python_glue is csdfglue-python, and csdfbmc.prover_glue isabelle
 is csdfglue-isabelle, each running the Python sources the binary carries.
 csdfglue-lean runs the Lean glue, a program of Lean 4 (csdf/bmc/leanglue)
 answering every request as csdfbmc.prover_glue lean answers it, byte for
-byte, and `lint` besides. The binary cannot carry it, so `go install` and
+byte, but for `lint`, which it alone answers and lists in hello. A command
+of DEFS that does not parse makes `lint` answer an error naming DEFS. The binary cannot carry it, so `go install` and
 a release give only the command that runs it: build it with `lake build`
 in csdf/bmc/leanglue of a checkout, on the toolchain its `lean-toolchain`
 pins, and name `.lake/build/bin/leanglue` with `$CSDF_LEAN_GLUE`, or put it
