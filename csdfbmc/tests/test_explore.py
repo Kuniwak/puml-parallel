@@ -67,7 +67,7 @@ def parts(value):
 class WalkTest(unittest.TestCase):
     def test_reaches_every_valuation_the_clauses_admit(self):
         # Execute
-        result = fixture.explorer(COUNTER).run()
+        result = fixture.explorer(COUNTER, fixture.NO_CHECKS).run()
 
         # Assert
         self.assertEqual([("a", (2,), ()), ("a", (1,), ()), ("a", (0,), ()), ("b", (), ())], result.states)
@@ -84,7 +84,7 @@ class WalkTest(unittest.TestCase):
 
     def test_reports_a_state_with_no_way_out_as_a_deadlock(self):
         # Execute
-        result = fixture.explorer(COUNTER).run()
+        result = fixture.explorer(COUNTER, fixture.NO_CHECKS).run()
 
         # Assert
         self.assertEqual([("b", (), ())], result.deadlocks)
@@ -95,7 +95,7 @@ class WalkTest(unittest.TestCase):
         for name, (ends, want) in tests.items():
             with self.subTest(name):
                 # Execute
-                result = fixture.explorer(dict(COUNTER, ends=ends)).run()
+                result = fixture.explorer(dict(COUNTER, ends=ends), fixture.NO_CHECKS).run()
 
                 # Assert
                 self.assertEqual(want, result.deadlocks)
@@ -105,7 +105,7 @@ class WalkTest(unittest.TestCase):
         d = diagram({"a": [], "b": []}, "a", edges=[edge("a", "b", "tau"), edge("b", "a", "tau")])
 
         # Execute
-        result = fixture.explorer(d).run()
+        result = fixture.explorer(d, fixture.NO_CHECKS).run()
 
         # Assert
         self.assertEqual([[("a", (), ()), ("b", (), ())]], result.tau_cycles)
@@ -123,7 +123,7 @@ class WalkTest(unittest.TestCase):
         d = diagram({"a": ["n"]}, "a", init_post=[atom("$n' == 0")], edges=[edge("a", "a", "go", post=[atom("$n' in ()")])])
 
         # Execute
-        result = fixture.explorer(d).run()
+        result = fixture.explorer(d, fixture.NO_CHECKS).run()
 
         # Assert
         self.assertEqual([(("a", (0,), ()), "go")], result.empty_posts)
@@ -166,7 +166,7 @@ class WalkTest(unittest.TestCase):
     def test_a_second_run_reports_what_the_first_did(self):
         # Setup
         d = diagram({"a": ["n"]}, "a", init_post=[atom("$n' == 0")], edges=[edge("a", "a", "go", post=[atom("$n' in ()")])])
-        explorer = fixture.explorer(d)
+        explorer = fixture.explorer(d, fixture.NO_CHECKS)
         first = explorer.run()
 
         # Execute
@@ -194,10 +194,10 @@ class FieldTest(unittest.TestCase):
             edge("a", "a", "report?x", guard=[eq("x", "n")], post=[eq("n'", "n")])], channels={"report": ["any"]})
 
         # Execute
-        result = fixture.explorer(d).run()
+        result = fixture.explorer(d, fixture.NO_CHECKS).run()
 
         # Assert
-        self.assertEqual(["report(x=5)"], [label for _, label, _, _ in fixture.explorer(d).successors(result.states[0])])
+        self.assertEqual(["report(x=5)"], [label for _, label, _, _ in fixture.explorer(d, fixture.NO_CHECKS).successors(result.states[0])])
 
     def test_the_parts_of_a_record_field_equalities_of_the_guard_determine_are_computed(self):
         # Setup
@@ -241,7 +241,7 @@ class FieldTest(unittest.TestCase):
             edge("a", "a", "c?x", guard=[atom("$x > 0"), eq("x", "n")], post=[eq("n'", "n")])], channels={"c": ["any"]})
 
         # Execute
-        labels = [label for _, label, _, _ in fixture.explorer(d).successors(("a", (0,), ()))]
+        labels = [label for _, label, _, _ in fixture.explorer(d, fixture.NO_CHECKS).successors(("a", (0,), ()))]
 
         # Assert
         self.assertEqual([], labels)
@@ -380,7 +380,7 @@ class FieldTest(unittest.TestCase):
         d = diagram({"a": ["n"]}, "a", init_post=[atom("$n' == 3")], edges=[edge("a", "a", "show!n", post=[eq("n'", "n")])])
 
         # Execute
-        labels = [label for _, label, _, _ in fixture.explorer(d).successors(("a", (3,), ()))]
+        labels = [label for _, label, _, _ in fixture.explorer(d, fixture.NO_CHECKS).successors(("a", (3,), ()))]
 
         # Assert
         self.assertEqual(["show(n=3)"], labels)
@@ -395,7 +395,7 @@ class FieldTest(unittest.TestCase):
             with self.subTest(name):
                 # Execute, Assert
                 with self.assertRaisesRegex(KeyError, said):
-                    fixture.explorer(d)
+                    fixture.explorer(d, fixture.NO_CHECKS)
 
     def test_a_literal_no_value_of_the_type_it_is_compared_with_is_refused(self):
         tests = {
@@ -1325,7 +1325,7 @@ class EnvironmentTest(unittest.TestCase):
                 env = environment.over({"$_0 が停止されていない": given}, {})
 
                 # Execute
-                result = fixture.explorer(self.FROZEN, environment=env).run()
+                result = fixture.explorer(self.FROZEN, fixture.NO_CHECKS, environment=env).run()
 
                 # Assert
                 self.assertEqual(states, len(result.states))
@@ -1333,7 +1333,7 @@ class EnvironmentTest(unittest.TestCase):
 
     def test_an_atom_the_environment_does_not_declare_is_the_glue_s(self):
         with self.assertRaisesRegex(Exception, "が停止されていない"):
-            fixture.explorer(self.FROZEN).run()
+            fixture.explorer(self.FROZEN, fixture.NO_CHECKS).run()
 
     # FROZEN guarded further by a term applying the environment function next.
     FROZEN_NEXT = diagram({"a": ["n"]}, "a", init_post=[atom("$n' == 0")], edges=[
@@ -1362,7 +1362,7 @@ class EnvironmentTest(unittest.TestCase):
             with self.subTest(name):
                 # Execute, Assert
                 with self.assertRaisesRegex(ValueError, said):
-                    fixture.explorer(d, environment=environment.over({"$_0 が停止されていない": True, "next": lambda *a: 0}, {}))
+                    fixture.explorer(d, fixture.NO_CHECKS, environment=environment.over({"$_0 が停止されていない": True, "next": lambda *a: 0}, {}))
 
     def test_what_the_environment_cannot_decide_is_refused_before_the_walk(self):
         tests = {
@@ -1379,14 +1379,14 @@ class EnvironmentTest(unittest.TestCase):
             with self.subTest(name):
                 # Execute, Assert
                 with self.assertRaisesRegex(ValueError, said):
-                    fixture.explorer(d, environment=environment.over(module, {}))
+                    fixture.explorer(d, fixture.NO_CHECKS, environment=environment.over(module, {}))
 
     def test_an_applied_function_is_given_in_the_environment(self):
         # Setup
         env = environment.over({"$_0 が停止されていない": True, "next": lambda n: n + 1}, {})
 
         # Execute
-        result = fixture.explorer(self.FROZEN_NEXT, environment=env).run()
+        result = fixture.explorer(self.FROZEN_NEXT, fixture.NO_CHECKS, environment=env).run()
 
         # Assert
         self.assertEqual(3, len(result.states))
@@ -1429,7 +1429,7 @@ class PropertyTest(unittest.TestCase):
         for name, (d, within, cycles) in tests.items():
             with self.subTest(name):
                 # Execute
-                result = fixture.explorer(d, avoid="stop", within=within).run()
+                result = fixture.explorer(d, fixture.NO_CHECKS, avoid="stop", within=within).run()
 
                 # Assert
                 self.assertEqual(cycles, len(result.avoiding_cycles))
@@ -1439,7 +1439,7 @@ class PropertyTest(unittest.TestCase):
         d = dict(COUNTER, init_post=[atom("$n' in (0, 1)")])
 
         # Execute
-        groups = fixture.explorer(d).run().groups()
+        groups = fixture.explorer(d, fixture.NO_CHECKS).run().groups()
 
         # Assert
         self.assertEqual([("deadlock", "b", "stop", 1)], [(g["kind"], g["at"], g["after"], g["count"]) for g in groups])
@@ -1571,7 +1571,7 @@ class SampleTest(unittest.TestCase):
 class ReplayTest(unittest.TestCase):
     def test_a_deadlock_carries_its_replay(self):
         # Execute
-        result = fixture.explorer(COUNTER).run()
+        result = fixture.explorer(COUNTER, fixture.NO_CHECKS).run()
 
         # Assert
         self.assertEqual({"initial": [2], "steps": [
@@ -1592,7 +1592,7 @@ class CandidatesTest(unittest.TestCase):
     """What a REPL asks at a value prompt."""
 
     def test_initial_candidates_are_the_start_post_s_valuations(self):
-        self.assertEqual([[2]], fixture.explorer(COUNTER).initial_candidates())
+        self.assertEqual([[2]], fixture.explorer(COUNTER, fixture.NO_CHECKS).initial_candidates())
 
     def test_candidates_of_an_edge_come_per_value_of_the_fields(self):
         # Execute
@@ -1616,7 +1616,7 @@ class CandidatesTest(unittest.TestCase):
 
     def test_a_bad_edge_index_is_refused(self):
         with self.assertRaisesRegex(IndexError, "no edge 5"):
-            fixture.explorer(COUNTER).candidates("a", [1], 5)
+            fixture.explorer(COUNTER, fixture.NO_CHECKS).candidates("a", [1], 5)
 
 
 if __name__ == "__main__":

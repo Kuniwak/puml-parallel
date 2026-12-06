@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from csdfbmc.checks import NO_CODE, Checks
+
 
 def continues_name(c: str) -> bool:
     """Whether c may appear in an identifier (csdf/ident)."""
@@ -178,6 +180,10 @@ def load(doc):
 
 _GLUE = None
 
+# NO_CHECKS is the checks of a walk that checks nothing: no types, no
+# ghosts, no invariants, and no code.
+NO_CHECKS = Checks(code=NO_CODE, types={})
+
 
 def glue():
     """The reference Python glue, checked, one for the whole run (it runs
@@ -189,18 +195,16 @@ def glue():
     return _GLUE
 
 
-def explorer(d, checks=None, cone=False, por=False, symmetry=False, **options):
+def explorer(d, checks, cone=False, por=False, symmetry=False, **options):
     """An Explorer walking d, a diagram written by hand (or a Diagram), its
     atoms read by the reference Python glue, with the reductions asked for
     built as the command builds them (csdfbmc.cli.reductions)."""
     from csdfbmc import environment
-    from csdfbmc.checks import NO_CODE, Checks
     from csdfbmc.cli import reductions
     from csdfbmc.explore import Explorer
     from csdfbmc.model import Diagram
     if not isinstance(d, Diagram):
         d = load(d)
-    checks = checks if checks is not None else Checks(code=NO_CODE, types={})
     options.setdefault("environment", environment.NONE)
     return Explorer(d, checks, glue(), **options, **reductions(d, checks, glue(), options["environment"], cone=cone, por=por,
                                                                avoid=options.get("avoid"), symmetry=symmetry))
