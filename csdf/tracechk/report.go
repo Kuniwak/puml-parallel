@@ -44,6 +44,11 @@ func writeRejection(sb *strings.Builder, d *core.Diagram, r Result) error {
 	fmt.Fprintf(sb, "# %s: REJECTED\n\n", r.Trace.Name)
 	fmt.Fprintf(sb, "After %s (%d of %d events) the diagram may be in %s.\n",
 		prefixText(r.Trace.Events[:rej.Index]), rej.Index, len(r.Trace.Events), joinStates(rej.States))
+	if r.Reading == ReadingMay {
+		fmt.Fprintf(sb, "None of them has an edge for `%s`, so no run of the diagram performs the trace\neven when every guard is true: this is not a trace of the diagram. A false\nguard only removes runs, so it is none whatever the clauses.\n\n", rej.Event)
+		fmt.Fprintf(sb, "- visible events enabled at these states: %s\n\n", joinEvents(rej.Enabled))
+		return nil
+	}
 	if len(rej.Refusing) > 0 {
 		fmt.Fprintf(sb, "%s and has no edge for `%s`, so the diagram may refuse `%s` there even\nwhen every guard is true: this is not a trace of the diagram.\n\n",
 			stableText(rej.Refusing), rej.Event, rej.Event)
@@ -86,6 +91,28 @@ func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result) error {
 		verdict = "REFUSAL NOT SHOWN"
 	}
 	fmt.Fprintf(sb, "# %s: %s when every guard is true\n\n", r.Trace.Name, verdict)
+	writeBody := writeSteps
+	prompt := mustPrompt
+	if r.Reading == ReadingMay {
+		writeBody = writeRuns
+		prompt = mayPrompt
+	}
+	if err := writeBody(sb, d, r); err != nil {
+		return err
+	}
+	for i, rs := range r.Refused {
+		if err := writeRefusal(sb, d, r.Trace, i+1, rs); err != nil {
+			return err
+		}
+	}
+	sb.WriteString(prompt)
+	return nil
+}
+
+// writeSteps states, under ReadingMust, for every event of the trace and
+// every path performing the prefix before it, the obligation that the state
+// reached is unstable or can perform the event.
+func writeSteps(sb *strings.Builder, d *core.Diagram, r Result) error {
 	sb.WriteString(`After every prefix of the trace, every stable state the diagram may be in can
 perform the next event when every guard is taken as true. Whether it can in
 fact depends on the clauses below, whose atoms this tool does not evaluate. A
@@ -117,14 +144,37 @@ round a ` + "`tau`" + ` cycle, and their obligations, are not listed.
 			}
 		}
 	}
+	return nil
+}
 
-	for i, rs := range r.Refused {
-		if err := writeRefusal(sb, d, r.Trace, i+1, rs); err != nil {
+// writeRuns states, under ReadingMay, every run performing the trace and the
+// obligation that the clauses along some of them can all hold.
+func writeRuns(sb *strings.Builder, d *core.Diagram, r Result) error {
+	sb.WriteString(`Some run of the diagram performs the trace when every guard is taken as true.
+Whether one does in fact depends on the clauses below, whose atoms this tool
+does not evaluate. A path never revisits a state within one run of ` + "`tau`" + `
+edges, so runs going round a ` + "`tau`" + ` cycle are not listed.
+
+`)
+	fmt.Fprintf(sb, "- trace: %s\n\n", joinEvents(r.Trace.Events))
+	sb.WriteString("## Runs\n\nThe trace is one of the diagram iff some run below is feasible, that is, iff\nthe clauses along it can all hold.\n\n")
+	disjuncts := make([]logic.Formula, 0, len(r.Runs))
+	for i, path := range r.Runs {
+		fmt.Fprintf(sb, "### Run %d\n\n", i+1)
+		if err := writePathTable(sb, d, path); err != nil {
 			return err
 		}
+		f, err := feasible(d, path)
+		if err != nil {
+			return err
+		}
+		disjuncts = append(disjuncts, f)
 	}
+	fmt.Fprintf(sb, "Obligation: %s\n\n", notation.Spell(logic.Or(disjuncts...)))
+	return nil
+}
 
-	sb.WriteString(`## Prompt
+const mustPrompt = `## Prompt
 
 Decide whether every obligation above holds, reading each atom as the
 statement its text makes of its holes. Answer HOLDS, or FAILS naming the
@@ -137,9 +187,20 @@ trace is not; HOLDS settles it only for the listed paths, since paths going
 round a ` + "`tau`" + ` cycle are not listed. For a refusal it is the other way
 round: HOLDS settles that it is one, FAILS only for the listed paths.
 
-`)
-	return nil
-}
+`
+
+const mayPrompt = `## Prompt
+
+Decide whether every obligation above holds, reading each atom as the
+statement its text makes of its holes. Answer HOLDS, or FAILS naming the
+first obligation that does not hold and why no valuation satisfies it. A
+guard is not true because it is written down: the trace is a trace of the
+diagram only if its obligation holds, and each refusal is one of the diagram
+only if its obligation holds. HOLDS settles that the trace and each refusal
+are; FAILS settles that one is not only for the listed paths, since paths
+going round a ` + "`tau`" + ` cycle are not listed.
+
+`
 
 // writeRefusal states, for the n-th refusal of t, the paths to the stable
 // states with no edge for any of its events, and the obligation that the

@@ -19,6 +19,7 @@ var update = flag.Bool("update", false, "rewrite the expected reports")
 func TestWriteMarkdown(t *testing.T) {
 	testCases := map[string]struct {
 		Diagram  string
+		Reading  tracechk.Reading
 		Trace    []string
 		Refusals []tracechk.Refusal
 		Golden   string
@@ -107,6 +108,45 @@ C --> A : q ; ; @eq(n', n)
 			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
 			Golden:   "refused.md",
 		},
+		"under the may reading, an event no state has an edge for rejects the trace whatever the clauses": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+state "C" as C
+state "D" as D
+[*] --> A : $n' = 0
+A --> B : p ; $n = 0
+A --> C : p
+C --> D : q
+@enduml
+`,
+			Reading: tracechk.ReadingMay,
+			Trace:   []string{"p", "r"},
+			Golden:  "mayrejected.md",
+		},
+		"under the may reading, an accepted trace states that some run is feasible, and each refusal that some path to it is": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+B : n ; n
+state "C" as C
+C : n ; n
+state "D" as D
+[*] --> A : $n' = 0
+A --> B : p ; $n = 0 ; @eq(n', n)
+A --> C : p ; $n > 0 ; @eq(n', n)
+A --> D : p
+C --> A : q ; ; @eq(n', n)
+D --> A : q ; ; $n' = 1
+@enduml
+`,
+			Reading:  tracechk.ReadingMay,
+			Trace:    []string{"p", "q"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
+			Golden:   "mayaccepted.md",
+		},
 	}
 
 	for name, tc := range testCases {
@@ -117,7 +157,7 @@ C --> A : q ; ; @eq(n', n)
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, tracechk.ReadingMust, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}))
+			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, tc.Reading, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}))
 			if err != nil {
 				t.Fatal(err)
 			}
