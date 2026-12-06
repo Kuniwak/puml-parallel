@@ -32,7 +32,8 @@ const EmittedDiagram = "diagram.json"
 // checker's sources under checker/, which it requires by a replace, so
 // that the go command builds it in its directory with nothing else.
 // Nothing is built; the go command is asked only its version, which the
-// go.mod files name.
+// go.mod files name. The main program is Emitted's whatever b's Target,
+// so that one Builder both builds an evaluator and emits.
 func (b Builder) Emit(in EmitInputs) (map[string][]byte, error) {
 	files, err := b.emittedFiles(in)
 	if err != nil {
@@ -42,17 +43,7 @@ func (b Builder) Emit(in EmitInputs) (map[string][]byte, error) {
 }
 
 func (b Builder) emittedFiles(in EmitInputs) (map[string][]byte, error) {
-	var defs []sourceFile
-	if len(in.Defs) > 0 {
-		var err error
-		if defs, err = goFiles("the definitions", in.Defs, "defs", b.importable); err != nil {
-			return nil, err
-		}
-	}
-	if in.Checks == nil {
-		return nil, errNoChecks
-	}
-	module, err := checksDataModule(b.ModulePath, checksWhere, in.Checks, defs)
+	defs, module, err := b.defsAndModule(in.Defs, in.Checks)
 	if err != nil {
 		return nil, err
 	}
@@ -64,8 +55,7 @@ func (b Builder) emittedFiles(in EmitInputs) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	b.Target = Emitted
-	gen, err := b.assembled(defs, module, atoms, inputs)
+	gen, err := b.assembled(Emitted, defs, module, atoms, inputs)
 	if err != nil {
 		return nil, err
 	}
