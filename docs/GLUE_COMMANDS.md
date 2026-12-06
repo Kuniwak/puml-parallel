@@ -96,9 +96,12 @@ records it:
 csdflint asks `lint` of every atom (docs/GLUE_CAPABILITIES.md); of a glue
 answering no, it says the atoms are not checked (`atom-language-unchecked`).
 
-csdfbmc.python_glue is csdfglue-python, csdfbmc.prover_glue is split into
-csdfglue-isabelle and csdfglue-lean, and csdfbmc.nl_glue into csdfglue-ja
-and csdfglue-en. A glue of a third party is a command speaking the
+csdfbmc.python_glue is csdfglue-python, and csdfbmc.prover_glue is split
+into csdfglue-isabelle and csdfglue-lean, each running the Python sources
+the binary carries. csdfglue-ja and csdfglue-en are written in Go
+(csdf/bmc/nlglue) and need no Python; they answer every request as
+csdfbmc.nl_glue answers it, byte for byte, and a tool may start them in its
+own process (nlglue.Start). A glue of a third party is a command speaking the
 protocol, named by the same convention, and is given to the tools as
 the bundled ones are:
 

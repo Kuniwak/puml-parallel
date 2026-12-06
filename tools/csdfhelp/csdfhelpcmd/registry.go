@@ -1,6 +1,7 @@
 package csdfhelpcmd
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
@@ -37,6 +38,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftutor/csdftutorcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolsdoc"
 )
@@ -190,6 +192,13 @@ func Registry() []toolsdoc.Entry {
 			Name:    g.Name,
 			Summary: g.Summary,
 			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(g), gluecmd.NewMainFunc(g)),
+		})
+	}
+	for _, language := range nlglue.Languages() {
+		entries = append(entries, toolsdoc.Entry{
+			Name:    nlgluecmd.Name(language),
+			Summary: nlgluecmd.Summary(language),
+			Run:     tools.NewCommandFunc(nlgluecmd.NewParseOptionsFunc(language), nlgluecmd.NewMainFunc(language)),
 		})
 	}
 	return append(entries, []toolsdoc.Entry{

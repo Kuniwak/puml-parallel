@@ -18,7 +18,7 @@ type BundledGlue struct {
 
 // BundledGlues are the bundled glues written in Python, in the order
 // csdfhelp lists them.
-var BundledGlues = []BundledGlue{GluePython, GlueJa, GlueEn, GlueIsabelle, GlueLean}
+var BundledGlues = []BundledGlue{GluePython, GlueIsabelle, GlueLean}
 
 // The bundled glues written in Python.
 var (
@@ -30,8 +30,6 @@ exit 2 before hello is answered.`,
 		Option: "-evaluator", Example: "csdfhide -evaluator 'csdfglue-python' -channels 'sync' a.puml"}
 	GlueIsabelle = proofGlue("isabelle", "Isabelle", "theory text with no header", "defs.thy")
 	GlueLean     = proofGlue("lean", "Lean", "Lean text with no import", "defs.lean")
-	GlueJa       = naturalLanguageGlue("ja", "Japanese")
-	GlueEn       = naturalLanguageGlue("en", "English")
 )
 
 func proofGlue(prover, title, text, file string) BundledGlue {
@@ -47,14 +45,6 @@ its text and a function by its call, the function of DEFS of that name
 applied to the parameters; a type stays declared. DEFS that cannot be read
 is refused with exit 2 before hello is answered.`,
 		Option: "-prover", Example: "csdflivelockfree -target " + prover + " -prover 'csdfglue-" + prover + " " + file + "' a.puml"}
-}
-
-func naturalLanguageGlue(language, title string) BundledGlue {
-	return BundledGlue{Name: "csdfglue-" + language, Language: language, Module: "csdfbmc.nl_glue", Args: []string{language},
-		Summary: "Runs the glue rendering constructs in " + title + ", speaking the evaluator protocol (Python, carried by the binary).",
-		Definitions: `The glue provides rendering only, which reads no definitions, so any
-DEFS is refused with exit 2.`,
-		Option: "-evaluator", Example: "csdfhide -evaluator 'csdfglue-" + language + "' -channels 'sync' a.puml"}
 }
 
 // Command is the command running g with python and defs, the package

@@ -1,14 +1,13 @@
 package main
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
 )
 
 func main() {
 	tools.NewCommandFunc(
-		gluecmd.NewParseOptionsFunc(csdfbmc.GlueEn),
-		gluecmd.NewMainFunc(csdfbmc.GlueEn),
+		nlgluecmd.NewParseOptionsFunc("en"),
+		nlgluecmd.NewMainFunc("en"),
 	).Run()
 }
