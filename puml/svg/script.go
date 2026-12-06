@@ -55,3 +55,18 @@ func RenderBy(jsCmd []string, entry string, stderr io.Writer) Render {
 		return out.Bytes(), nil
 	}
 }
+
+// WithScript writes the script into a temporary directory, calls f with
+// the path of its entry, and removes the directory.
+func WithScript(f func(entry string) error) error {
+	dir, err := os.MkdirTemp("", "pumllayoutsvg-")
+	if err != nil {
+		return fmt.Errorf("svg.WithScript: %w", err)
+	}
+	defer os.RemoveAll(dir)
+	entry, err := WriteScript(dir)
+	if err != nil {
+		return fmt.Errorf("svg.WithScript: %w", err)
+	}
+	return f(entry)
+}

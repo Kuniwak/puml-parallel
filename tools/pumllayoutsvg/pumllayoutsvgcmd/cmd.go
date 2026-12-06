@@ -3,7 +3,6 @@ package pumllayoutsvgcmd
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
@@ -31,20 +30,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if doc.Version != layout.DocVersion {
 			return fmt.Errorf("the input is of version %d, and this pumllayoutsvg reads version %d", doc.Version, layout.DocVersion)
 		}
-		dir, err := os.MkdirTemp("", "pumllayoutsvg-")
-		if err != nil {
+		return svg.WithScript(func(entry string) error {
+			out, err := svg.RenderBy(opts.JSCmd, entry, inout.Stderr)(opts.Bytes)
+			if err != nil {
+				return err
+			}
+			_, err = inout.Stdout.Write(out)
 			return err
-		}
-		defer os.RemoveAll(dir)
-		entry, err := svg.WriteScript(dir)
-		if err != nil {
-			return err
-		}
-		out, err := svg.RenderBy(opts.JSCmd, entry, inout.Stderr)(opts.Bytes)
-		if err != nil {
-			return err
-		}
-		_, err = inout.Stdout.Write(out)
-		return err
+		})
 	}
 }
