@@ -15,6 +15,18 @@ func TestParse(t *testing.T) {
 			in:   "insert",
 			want: []Line{{Align: Center, Spans: []Span{{Text: "insert"}}}},
 		},
+		"~~ draws a wavy underline, as PlantUML does": {
+			in: "a ~~b~~ c",
+			want: []Line{{Align: Center, Spans: []Span{
+				{Text: "a "},
+				{Text: "b", Style: Style{Wave: true}},
+				{Text: " c"},
+			}}},
+		},
+		"a wiki marker closed with nothing between is text, as PlantUML draws it": {
+			in:   `****z ""`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: `****z ""`}}}},
+		},
 		"an empty text has no line": {
 			in:   "",
 			want: nil,

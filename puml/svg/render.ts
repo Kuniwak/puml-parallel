@@ -31,6 +31,7 @@ export interface TextSpan {
   italic?: boolean;
   underline?: boolean;
   strike?: boolean;
+  wave?: boolean;
   mono?: boolean;
   color?: string;
   size?: number;
@@ -169,7 +170,8 @@ function text(s: Shape, font: Font): string {
     if (sp.italic) out += ` font-style="italic"`;
     if (sp.mono) out += ` font-family="${esc(font.mono)}"`;
     const deco: string[] = [];
-    if (sp.underline) deco.push("underline");
+    if (sp.wave) deco.push("wavy underline");
+    else if (sp.underline) deco.push("underline");
     if (sp.strike) deco.push("line-through");
     if (deco.length > 0) out += ` text-decoration="${deco.join(" ")}"`;
     if (sp.color) out += ` fill="${esc(sp.color)}"`;

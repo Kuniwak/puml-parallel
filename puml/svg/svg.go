@@ -121,7 +121,10 @@ func text(s layout.Shape, font layout.Font) string {
 			sb.WriteString(` font-family="` + esc(font.Mono) + `"`)
 		}
 		var deco []string
-		if sp.Underline {
+		switch {
+		case sp.Wave:
+			deco = append(deco, "wavy underline")
+		case sp.Underline:
 			deco = append(deco, "underline")
 		}
 		if sp.Strike {

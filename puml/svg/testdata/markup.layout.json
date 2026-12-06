@@ -1,7 +1,7 @@
 {
  "kind": "puml-layout",
  "version": 1,
- "width": 275.91,
+ "width": 321.76,
  "height": 444.7,
  "font": {
   "family": "Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif",
@@ -359,13 +359,13 @@
    "box": {
     "x": 166.74,
     "y": 257.6,
-    "w": 78.72,
+    "w": 143.02,
     "h": 79.9
    },
    "label": {
     "x": 171.74,
     "y": 293.6,
-    "w": 73.72,
+    "w": 138.02,
     "h": 16.9
    },
    "shapes": [
@@ -436,11 +436,18 @@
      "kind": "text",
      "x": 171.74,
      "y": 306.6,
-     "w": 73.72,
+     "w": 138.02,
      "size": 13,
      "spans": [
       {
-       "text": "a \u003c b \u0026 c \u003e d"
+       "text": "a \u003c b \u0026 c \u003e d "
+      },
+      {
+       "text": "wave",
+       "wave": true
+      },
+      {
+       "text": " ****z"
       }
      ]
     }
@@ -510,7 +517,7 @@
    "class": "title",
    "id": "title",
    "box": {
-    "x": 44.57,
+    "x": 67.49,
     "y": 12,
     "w": 186.77,
     "h": 18.2
@@ -518,7 +525,7 @@
    "shapes": [
     {
      "kind": "text",
-     "x": 44.57,
+     "x": 67.49,
      "y": 26,
      "w": 186.77,
      "size": 14,

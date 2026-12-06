@@ -123,6 +123,7 @@ type TextSpan struct {
 	Italic    bool    `json:"italic,omitempty"`
 	Underline bool    `json:"underline,omitempty"`
 	Strike    bool    `json:"strike,omitempty"`
+	Wave      bool    `json:"wave,omitempty"`
 	Mono      bool    `json:"mono,omitempty"`
 	Color     string  `json:"color,omitempty"`
 	Size      float64 `json:"size,omitempty"`

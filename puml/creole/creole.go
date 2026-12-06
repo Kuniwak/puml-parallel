@@ -1,7 +1,7 @@
 // Package creole reads the inline markup of PlantUML's Creole that a label
 // of a state diagram may hold: line breaks (\n, \l, \r), the tags <b>, <i>,
 // <u>, <s>, <color:…>, <size:…> and <back:…>, the wiki markers **, //, "",
-// __ and --, links ([[target label]]), decimal character references (&#126;), and the escape ~ before one of the characters PlantUML escapes
+// __, -- and ~~, links ([[target label]]), decimal character references (&#126;), and the escape ~ before one of the characters PlantUML escapes
 // (escapable). What is not markup is text, so a label that holds none reads
 // as written.
 package creole
@@ -29,6 +29,7 @@ type Style struct {
 	Italic    bool    `json:"italic,omitempty"`
 	Underline bool    `json:"underline,omitempty"`
 	Strike    bool    `json:"strike,omitempty"`
+	Wave      bool    `json:"wave,omitempty"`
 	Mono      bool    `json:"mono,omitempty"`
 	Color     string  `json:"color,omitempty"`
 	Back      string  `json:"back,omitempty"`
@@ -71,6 +72,7 @@ var markers = []struct {
 	{`""`, func(s *Style) { s.Mono = !s.Mono }},
 	{"__", func(s *Style) { s.Underline = !s.Underline }},
 	{"--", func(s *Style) { s.Strike = !s.Strike }},
+	{"~~", func(s *Style) { s.Wave = !s.Wave }},
 }
 
 // linkColour is the colour PlantUML draws a link in.
@@ -166,7 +168,8 @@ func (p *parser) step(s string, i int) int {
 }
 
 // closedOnLine tells whether mark is written again in rest before the line
-// ends.
+// ends, after one character at least: PlantUML reads a pair of marks with
+// nothing between as text.
 func closedOnLine(rest, mark string) bool {
 	end := len(rest)
 	for _, br := range []string{`\n`, `\l`, `\r`} {
@@ -174,7 +177,11 @@ func closedOnLine(rest, mark string) bool {
 			end = j
 		}
 	}
-	return strings.Contains(rest[:end], mark)
+	if end == 0 {
+		return false
+	}
+	_, size := firstRune(rest)
+	return size <= end && strings.Contains(rest[size:end], mark)
 }
 
 // reference reads the decimal character reference "&#NNN;" rest starts
