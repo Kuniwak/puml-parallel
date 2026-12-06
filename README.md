@@ -1087,7 +1087,9 @@ diagram, or with `-complement` the non-traces after them.
 maximal refusals after each, or with `-complement` the minimal non-refusals.
 
 In either direction an exit status of 1 is a counterexample to refinement
-whatever the clauses. In the planned direction a sample the implementation
+whatever the clauses. In the planned direction this holds for the failures
+row as for the traces row: `csdfrefusals -complement`, like `csdftracesamp
+-complement`, draws its samples with every guard true. In the planned direction a sample the implementation
 has only if its clauses hold exits 0, and the report states, after
 `Absent iff:`, the condition under which the implementation does not have
 it.
