@@ -39,3 +39,13 @@ func TestReadDocRefuses(t *testing.T) {
 		})
 	}
 }
+
+func TestReadDocNamesNoTool(t *testing.T) {
+	// Execute
+	_, err := ReadDoc([]byte(`{"kind": "puml-layout", "version": 2}`))
+
+	// Assert
+	if want := "the input is of version 2, and this package reads version 1"; err == nil || err.Error() != want {
+		t.Errorf("err = %v, want %q", err, want)
+	}
+}

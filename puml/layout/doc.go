@@ -32,7 +32,7 @@ const (
 )
 
 // ReadDoc is the Doc raw holds, as pumllayout writes it; JSON of another
-// kind or another version is refused, as pumllayoutsvg refuses it.
+// kind or another version is refused.
 func ReadDoc(raw []byte) (*Doc, error) {
 	var doc Doc
 	if err := json.Unmarshal(raw, &doc); err != nil {
@@ -42,7 +42,7 @@ func ReadDoc(raw []byte) (*Doc, error) {
 		return nil, fmt.Errorf("the input is of the kind %q, not %q", doc.Kind, DocKind)
 	}
 	if doc.Version != DocVersion {
-		return nil, fmt.Errorf("the input is of version %d, and this pumllayoutsvg reads version %d", doc.Version, DocVersion)
+		return nil, fmt.Errorf("the input is of version %d, and this package reads version %d", doc.Version, DocVersion)
 	}
 	return &doc, nil
 }
