@@ -130,6 +130,9 @@ type FamilyView struct {
 type End struct {
 	Index int    `json:"index"`
 	Guard string `json:"guard"`
+	// GuardLines are Guard a conjunct to a line, each written back as
+	// the diagram spells it (docs/NO_BUILTIN_SYNTAX.md, Display).
+	GuardLines []string `json:"guard_lines,omitempty"`
 }
 
 // Transition is one selectable outgoing edge from the current state: its
@@ -146,8 +149,12 @@ type Transition struct {
 	Dst     string       `json:"dst"`
 	DstName string       `json:"dst_name"`
 	Guard   string       `json:"guard"`
-	Post    string       `json:"post"`
-	// PostFrame is Post split for people (animation.FrameOf).
+	// GuardLines are Guard a conjunct to a line, each written back as
+	// the diagram spells it (docs/NO_BUILTIN_SYNTAX.md, Display).
+	GuardLines []string `json:"guard_lines,omitempty"`
+	Post       string   `json:"post"`
+	// PostFrame is Post split for people (animation.FrameOf), its rest's
+	// lines written back as GuardLines are.
 	PostFrame animation.Frame `json:"post_frame"`
 	// Line is where the reader read the edge, as core.Edge.Line is: 0 when
 	// it has none, as in an expansion.
@@ -186,8 +193,12 @@ type Pending struct {
 	Previous *animation.State `json:"previous,omitempty"`
 	Group    animation.Target `json:"group"`
 	Guard    string           `json:"guard"`
-	Post     string           `json:"post"`
-	// PostFrame is Post split for people (animation.FrameOf).
+	// GuardLines are Guard a conjunct to a line, each written back as
+	// the diagram spells it (docs/NO_BUILTIN_SYNTAX.md, Display).
+	GuardLines []string `json:"guard_lines,omitempty"`
+	Post       string   `json:"post"`
+	// PostFrame is Post split for people (animation.FrameOf), its rest's
+	// lines written back as GuardLines are.
 	PostFrame animation.Frame `json:"post_frame"`
 	// Edge is the index of the edge the prompt follows among the outgoing
 	// edges of Previous, as Transition.Index numbers them; -1 for the start
