@@ -191,6 +191,43 @@ so a post written as one conjunct per state variable, such as Python's
 the same post in a representation that writes predicates. A post in
 next-state-func mode is one function, and is held to no count.
 
+## Listing channels and events
+
+`csdfevents` prints the channels the edges of one or more diagrams are on,
+sorted and one per line: what `csdfparallel -sync` synchronises on and
+`csdfhide -channels` hides. With `-only-common` it prints only the channels
+every file has.
+
+With `-fields` it prints each visible event instead: the channel and a field of
+each direction in order, `?x` for one it receives and `!x` for one it sends, the
+spelling `csdftracechk -match exact` reads and `csdftranstable` uses for its
+columns. Edges of one channel with other directions are other events, and
+`tau` is never printed. An event is named after the first edge of its shape in
+the first file that has one, each field made fresh against the state variables
+of that file and the names fields of other positions of its edges of that
+shape have. The events are sorted by channel, then by the directions of their
+fields, `!` before `?` and fewer fields first. With `-only-common` an event is
+printed when every file has an edge of its channel with the same directions.
+
+```console
+$ csdfevents -fields examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
+choose!product2
+choose?product
+drop?product2
+insert?coin
+showAvailable!availableProducts2
+showAvailable?products
+showPurchasable?products
+```
+
+`-format tsv` writes the same entries as a TSV whose header is the column
+`event`, a row each, as CSV with a tab delimiter: the event column of a trace
+TSV, the alphabet form `csdftracechk`'s tools read.
+
+```console
+$ csdfevents -fields -format tsv examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
+```
+
 ## Hiding
 
 `csdfhide` hides channels of a single CSDF diagram following CSP hiding semantics
