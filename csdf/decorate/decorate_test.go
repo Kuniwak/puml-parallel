@@ -348,44 +348,84 @@ a --> a : t ; ; $x' is $x ∧ @in(z', y) ∧ @eq(y', y)
 	}
 }
 
-func TestDecorateShouldColourTheVariablesAStateDeclaresOnTheLinesTheParserReads(t *testing.T) {
-	coloured := "<color:#0b57d0>cash</color><color:#555> : Nat</color>"
-	tests := map[string]struct{ line, want string }{
-		"a declaration":                         {line: "idle : cash ; Nat", want: "idle : " + coloured},
-		"a comment before the colon":            {line: "idle /' c '/ : cash ; Nat", want: "idle /' c '/ : " + coloured},
-		"a comment inside, which is not drawn":  {line: "idle : cash /' c '/ ; Nat", want: "idle : " + coloured},
-		"a type with a tilde, as it is drawn":   {line: "idle : cash ; Nat ~->> Bool", want: "idle : <color:#0b57d0>cash</color><color:#555> : Nat ->> Bool</color>"},
-		"a line of an ignored region, as it is": {line: "' CSDF-IGNORE-BEGIN\nidle : cash ; Nat\n' CSDF-IGNORE-END", want: "' CSDF-IGNORE-BEGIN\nidle : cash ; Nat\n' CSDF-IGNORE-END"},
+func TestDecorateShouldColourEachDeclarationAndRelabelEachEdgeWhereTheParserReadsItsLabel(t *testing.T) {
+	const coloured = "<color:#0b57d0>cash</color><color:#555> : Nat</color>"
+	tests := map[string]struct {
+		body string
+		want map[int]string
+	}{
+		"a declaration": {
+			body: "idle : cash ; Nat",
+			want: map[int]string{4: "idle : " + coloured},
+		},
+		"a declaration of a comment before its colon": {
+			body: "idle /' c '/ : cash ; Nat",
+			want: map[int]string{4: "idle /' c '/ : " + coloured},
+		},
+		"a declaration of a comment running on before its colon": {
+			body: "idle /' c\nd '/ : cash ; Nat",
+			want: map[int]string{4: "idle /' c", 5: "d '/ : " + coloured},
+		},
+		"a declaration of a comment inside, which is not drawn": {
+			body: "idle : cash /' c '/ ; Nat",
+			want: map[int]string{4: "idle : " + coloured},
+		},
+		"a declaration of a comment running on after its name": {
+			body: "idle : cash /' c\nd '/ ; Nat",
+			want: map[int]string{4: "idle : " + coloured, 5: ""},
+		},
+		"a declaration of a type with a tilde, as it is drawn": {
+			body: "idle : cash ; Nat ~->> Bool",
+			want: map[int]string{4: "idle : <color:#0b57d0>cash</color><color:#555> : Nat ->> Bool</color>"},
+		},
+		"a declaration in the block of its state": {
+			body: "state \"busy\" as busy {\n  busy : cash ; Nat\n}\nidle --> busy : go",
+			want: map[int]string{5: "  busy : " + coloured},
+		},
+		"an end edge of a comment running on in its label": {
+			body: "idle --> [*] : $n is zero /' c\nd '/",
+			want: map[int]string{4: `idle --> [*] : <color:#888>Condition:</color> <color:#0b57d0>n</color><size:9><color:#555>before</color></size> is zero\l`, 5: ""},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			source := "@startuml\nstate \"idle\" as idle\n" + tt.line + "\nidle : n ; Nat\n[*] --> idle : $n' is zero\n@enduml\n"
+			source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n" + tt.body + "\n[*] --> idle : $n' is zero\n@enduml\n"
 			tree, d := read(t, source)
 
 			// Execute
 			got := decorated(t, source, tree, d, English)
 
 			// Assert
-			if got := strings.Join(got[2:2+strings.Count(tt.line, "\n")+1], "\n"); got != tt.want {
-				t.Errorf("Decorate() = %q, want %q", got, tt.want)
+			for line, want := range tt.want {
+				if got[line-1] != want {
+					t.Errorf("line %d = %q, want %q", line, got[line-1], want)
+				}
 			}
 		})
 	}
 }
 
-func TestDecorateShouldLeaveAnEndEdgeOfAnIgnoredRegionAsItIs(t *testing.T) {
-	// Setup
-	ignored := "' CSDF-IGNORE-BEGIN\nidle --> [*] : drawn only\n' CSDF-IGNORE-END"
-	source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n[*] --> idle : $n' is zero\n" + ignored + "\n@enduml\n"
-	tree, d := read(t, source)
+func TestDecorateShouldLeaveAnIgnoredRegionAsItIs(t *testing.T) {
+	tests := map[string]string{
+		"a declaration": "idle : cash ; Nat",
+		"an end edge":   "idle --> [*] : drawn only",
+	}
+	for name, line := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			ignored := "' CSDF-IGNORE-BEGIN\n" + line + "\n' CSDF-IGNORE-END"
+			source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n[*] --> idle : $n' is zero\n" + ignored + "\n@enduml\n"
+			tree, d := read(t, source)
 
-	// Execute
-	got := decorated(t, source, tree, d, English)
+			// Execute
+			got := decorated(t, source, tree, d, English)
 
-	// Assert
-	if out := strings.Join(got, "\n"); !strings.Contains(out, ignored) {
-		t.Errorf("Decorate() = %q, want the ignored region as it is", out)
+			// Assert
+			if out := strings.Join(got, "\n"); !strings.Contains(out, ignored) {
+				t.Errorf("Decorate() = %q, want the ignored region as it is", out)
+			}
+		})
 	}
 }
 
@@ -402,5 +442,19 @@ func TestDecorateShouldKeepTheEndOfALineWrittenWithCRLF(t *testing.T) {
 		if !strings.HasSuffix(line, "\r") {
 			t.Errorf("line %d = %q lost its CR", i+1, line)
 		}
+	}
+}
+
+func TestDecorateShouldRefuseADiagramOfAnEdgeOnALineItsTreeWritesNoneOn(t *testing.T) {
+	// Setup
+	tree, d := read(t, machine)
+	d.Edges[0].Line = 2
+
+	// Execute
+	_, err := Decorate(machine, tree, d, English, core.AsWritten)
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "line 2 writes no edge") {
+		t.Errorf("Decorate() error = %v, want one telling line 2 writes no edge", err)
 	}
 }
