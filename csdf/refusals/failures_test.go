@@ -17,43 +17,43 @@ func TestFailuresPairTheTraceWithEachSetOrSayWhyNone(t *testing.T) {
 		Trace    []string
 		Alphabet []string
 		Kind     refusals.Kind
-		Count    int
+		Bound    refusals.Bound
 		Want     []tracechk.Trace
 		Reason   refusals.Reason
 	}{
 		"a maximal refusal a failure": {
-			Diagram: choice, Trace: []string{}, Alphabet: []string{"a", "b"}, Kind: refusals.Maximal,
+			Diagram: choice, Trace: []string{}, Alphabet: []string{"a", "b"}, Kind: refusals.Maximal, Bound: refusals.Bound{Unbounded: true},
 			Want:   []tracechk.Trace{{Events: []string{}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"a"}}}}, {Events: []string{}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"b"}}}}},
 			Reason: refusals.Complete,
 		},
 		"a minimal non-refusal a failure": {
-			Diagram: choice, Trace: []string{}, Alphabet: []string{"a", "b"}, Kind: refusals.Complement,
+			Diagram: choice, Trace: []string{}, Alphabet: []string{"a", "b"}, Kind: refusals.Complement, Bound: refusals.Bound{Unbounded: true},
 			Want:   []tracechk.Trace{{Events: []string{}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"a", "b"}}}}},
 			Reason: refusals.Complete,
 		},
 		"at most count, cut short": {
-			Diagram: choice, Trace: []string{}, Alphabet: []string{"a", "b"}, Kind: refusals.Maximal, Count: 1,
+			Diagram: choice, Trace: []string{}, Alphabet: []string{"a", "b"}, Kind: refusals.Maximal, Bound: refusals.Bound{Max: 1},
 			Want:   []tracechk.Trace{{Events: []string{}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"a"}}}}},
 			Reason: refusals.Truncated,
 		},
 		"no stable state": {
-			Diagram: diverge, Trace: []string{"x"}, Alphabet: []string{"x"}, Kind: refusals.Maximal,
+			Diagram: diverge, Trace: []string{"x"}, Alphabet: []string{"x"}, Kind: refusals.Maximal, Bound: refusals.Bound{Unbounded: true},
 			Want: []tracechk.Trace{}, Reason: refusals.NoStableState,
 		},
 		"only the empty refusal": {
-			Diagram: choice, Trace: []string{"a"}, Alphabet: []string{"c"}, Kind: refusals.Maximal,
+			Diagram: choice, Trace: []string{"a"}, Alphabet: []string{"c"}, Kind: refusals.Maximal, Bound: refusals.Bound{Unbounded: true},
 			Want: []tracechk.Trace{{Events: []string{"a"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"c"}}}}}, Reason: refusals.Complete,
 		},
 		"every refusal a non-failure": {
-			Diagram: diverge, Trace: []string{"x"}, Alphabet: []string{"x"}, Kind: refusals.Complement,
+			Diagram: diverge, Trace: []string{"x"}, Alphabet: []string{"x"}, Kind: refusals.Complement, Bound: refusals.Bound{Unbounded: true},
 			Want: []tracechk.Trace{}, Reason: refusals.EveryRefusalNonFailure,
 		},
 		"no non-failure": {
-			Diagram: choice, Trace: []string{}, Alphabet: []string{"b"}, Kind: refusals.Complement,
+			Diagram: choice, Trace: []string{}, Alphabet: []string{"b"}, Kind: refusals.Complement, Bound: refusals.Bound{Unbounded: true},
 			Want: []tracechk.Trace{}, Reason: refusals.NoNonFailure,
 		},
 		"accepting the whole alphabet": {
-			Diagram: diverge, Trace: []string{}, Alphabet: []string{"x"}, Kind: refusals.Maximal,
+			Diagram: diverge, Trace: []string{}, Alphabet: []string{"x"}, Kind: refusals.Maximal, Bound: refusals.Bound{Unbounded: true},
 			Want: []tracechk.Trace{}, Reason: refusals.OnlyEmptyRefusal,
 		},
 	}
@@ -63,7 +63,7 @@ func TestFailuresPairTheTraceWithEachSetOrSayWhyNone(t *testing.T) {
 			d := read(t, tc.Diagram)
 
 			// Execute
-			got, reason, err := refusals.Failures(d, tc.Trace, tc.Alphabet, tc.Kind, tc.Count)
+			got, reason, err := refusals.Failures(d, tc.Trace, tc.Alphabet, tc.Kind, tc.Bound)
 
 			// Assert
 			if err != nil {

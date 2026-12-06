@@ -40,19 +40,26 @@ const (
 	Truncated
 )
 
+// Bound is the most failures Failures gives: Max of them, or every one
+// when Unbounded.
+type Bound struct {
+	Max       int
+	Unbounded bool
+}
+
 // Failures are trace paired with each set of kind after it over alphabet,
-// one failure each, its refusal after the whole trace: at most count of
-// them (0 for no bound), in the order the sets are sorted in. Reason says
+// one failure each, its refusal after the whole trace: at most bound of
+// them, in the order the sets are sorted in. Reason says
 // why there is none. A trace d cannot perform with every guard true is
 // refused (tracechk.StatesAfter).
-func Failures(d *core.Diagram, trace []string, alphabet []string, kind Kind, count int) ([]tracechk.Trace, Reason, error) {
+func Failures(d *core.Diagram, trace []string, alphabet []string, kind Kind, bound Bound) ([]tracechk.Trace, Reason, error) {
 	states, err := StableStates(d, trace)
 	if err != nil {
 		return nil, Complete, err
 	}
 	sets, reason := setsOf(d, states, alphabet, kind)
-	if count > 0 && len(sets) > count {
-		sets, reason = sets[:count], Truncated
+	if !bound.Unbounded && len(sets) > bound.Max {
+		sets, reason = sets[:bound.Max], Truncated
 	}
 	failures := make([]tracechk.Trace, 0, len(sets))
 	for _, x := range sets {

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/refusals"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
@@ -26,7 +27,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		"the defaults": {
 			Args: []string{"-o", "out", choice, empty},
 			Check: func(t *testing.T, opts *Options) {
-				cmpOpt(t, []any{"out", false, tracesamp.FromDiagram(), 0, 1}, []any{opts.Out, opts.Complement, opts.Alphabet, opts.Count, len(opts.Traces)})
+				cmpOpt(t, []any{"out", false, tracesamp.FromDiagram(), refusals.Bound{Unbounded: true}, 1}, []any{opts.Out, opts.Complement, opts.Alphabet, opts.Count, len(opts.Traces)})
 			},
 		},
 		"the alphabet joined from -alphabet and -alphabet-tsv": {

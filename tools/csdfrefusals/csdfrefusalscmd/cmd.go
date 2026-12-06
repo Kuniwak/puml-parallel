@@ -90,7 +90,7 @@ func failuresOf(opts *Options, d *core.Diagram, alphabet []string, input tools.F
 		return nil, fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", tracechkcli.OptionError(t.Name, err))
 	}
 	if reason != refusals.Complete {
-		fmt.Fprintf(stderr, "%s: %s\n", t.Name, reasonText(reason, opts.Count))
+		fmt.Fprintf(stderr, "%s: %s\n", t.Name, reasonText(reason, opts.Count.Max))
 	}
 	return failures, nil
 }
