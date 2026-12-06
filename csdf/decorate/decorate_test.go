@@ -385,18 +385,6 @@ func TestDecorateShouldKeepTheEndOfALineWrittenWithCRLF(t *testing.T) {
 	}
 }
 
-// firstLineOf is the line of the first element of tree of the kind E.
-func firstLineOf[E csdf.Element](tree *csdf.SyntaxTree) int {
-	line := 0
-	_ = csdf.Walk(tree.Body, func(el csdf.Element) error {
-		if _, ok := el.(E); ok && line == 0 {
-			line = el.Position().Line
-		}
-		return nil
-	})
-	return line
-}
-
 func TestDecorateShouldRefuseATreeAndADiagramThatDisagree(t *testing.T) {
 	tests := map[string]struct {
 		mutate  func(*csdf.SyntaxTree, *core.Diagram)
@@ -408,17 +396,19 @@ func TestDecorateShouldRefuseATreeAndADiagramThatDisagree(t *testing.T) {
 		},
 		"an edge on the line of a declaration": {
 			mutate: func(tree *csdf.SyntaxTree, d *core.Diagram) {
-				d.Edges[0].Line = firstLineOf[*csdf.StateVarSyntax](tree)
+				d.Edges[0].Line = csdf.ElementsOf[*csdf.StateVarSyntax](tree.Body)[0].Position().Line
 			},
 			wantErr: "writes no edge",
 		},
 		"the start edge on the line of an edge": {
-			mutate:  func(tree *csdf.SyntaxTree, d *core.Diagram) { d.InitLine = firstLineOf[*csdf.EdgeSyntax](tree) },
+			mutate: func(tree *csdf.SyntaxTree, d *core.Diagram) {
+				d.InitLine = csdf.ElementsOf[*csdf.EdgeSyntax](tree.Body)[0].Position().Line
+			},
 			wantErr: "writes no start edge",
 		},
 		"an edge on the line of the start edge": {
 			mutate: func(tree *csdf.SyntaxTree, d *core.Diagram) {
-				d.Edges[0].Line = firstLineOf[*csdf.StartEdgeSyntax](tree)
+				d.Edges[0].Line = csdf.ElementsOf[*csdf.StartEdgeSyntax](tree.Body)[0].Position().Line
 			},
 			wantErr: "writes no edge",
 		},

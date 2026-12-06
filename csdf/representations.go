@@ -121,6 +121,19 @@ func Walk(body []Element, f func(Element) error) error {
 	return nil
 }
 
+// ElementsOf are the elements of body of the kind E, those in state blocks
+// and notes too, in the order Walk visits them.
+func ElementsOf[E Element](body []Element) []E {
+	var out []E
+	_ = Walk(body, func(el Element) error {
+		if e, ok := el.(E); ok {
+			out = append(out, e)
+		}
+		return nil
+	})
+	return out
+}
+
 // readRepresentations reads body, the rest of a CSDF-REPRESENTATIONS line
 // at the current position, and consumes the line.
 func (p *sourceParser) readRepresentations(body string) error {

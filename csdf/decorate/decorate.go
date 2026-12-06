@@ -107,15 +107,11 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 			return "", err
 		}
 	}
-	err = csdf.Walk(tree.Body, func(el csdf.Element) error {
-		if v, ok := el.(*csdf.StateVarSyntax); ok {
-			span, _ := csdf.SpanOf(v)
-			return rewrite(lines, span, declared(v.Name, v.Type))
+	for _, v := range csdf.ElementsOf[*csdf.StateVarSyntax](tree.Body) {
+		span, _ := csdf.SpanOf(v)
+		if err := rewrite(lines, span, declared(v.Name, v.Type)); err != nil {
+			return "", err
 		}
-		return nil
-	})
-	if err != nil {
-		return "", err
 	}
 	return strings.Join(lines, "\n"), nil
 }
@@ -137,13 +133,10 @@ func rewrite(lines []string, span *csdf.Span, label string) error {
 // state blocks too; nil for an element that writes no label (csdf.SpanOf).
 func labelsOf[E csdf.Element](tree *csdf.SyntaxTree) map[int]*csdf.Span {
 	out := map[int]*csdf.Span{}
-	_ = csdf.Walk(tree.Body, func(el csdf.Element) error {
-		if _, ok := el.(E); ok {
-			span, _ := csdf.SpanOf(el)
-			out[el.Position().Line] = span
-		}
-		return nil
-	})
+	for _, el := range csdf.ElementsOf[E](tree.Body) {
+		span, _ := csdf.SpanOf(el)
+		out[el.Position().Line] = span
+	}
 	return out
 }
 

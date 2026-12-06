@@ -522,3 +522,39 @@ func TestCheckOneRepresentationRefusesANoteDirectiveOfSegments(t *testing.T) {
 		t.Errorf("got %v, want a refusal of the segments", err)
 	}
 }
+
+func TestElementsOfAreTheElementsOfAKindInStateBlocksTooInTheOrderWalked(t *testing.T) {
+	// Setup
+	tree, err := Parse("", "@startuml\nstate \"A\" as a {\n  x : n ; N\n  [*] --> x : $n' == 0\n}\nb : m ; N\na --> b : go ; ; $m' == 1\n@enduml\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := map[string]struct {
+		lines func() []int
+		want  []int
+	}{
+		"declarations, the one in a state block first": {lines: func() []int { return linesOf(ElementsOf[*StateVarSyntax](tree.Body)) }, want: []int{3, 6}},
+		"edges":       {lines: func() []int { return linesOf(ElementsOf[*EdgeSyntax](tree.Body)) }, want: []int{7}},
+		"a kind none": {lines: func() []int { return linesOf(ElementsOf[*EndEdgeSyntax](tree.Body)) }, want: nil},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tt.lines()
+
+			// Assert
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("ElementsOf() lines mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+// linesOf are the lines of els.
+func linesOf[E Element](els []E) []int {
+	var out []int
+	for _, e := range els {
+		out = append(out, e.Position().Line)
+	}
+	return out
+}
