@@ -4,6 +4,7 @@ package gluetest
 
 import (
 	"os/exec"
+	"path/filepath"
 	"testing"
 )
 
@@ -49,4 +50,16 @@ func RequireGo(t testing.TB) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go is not on the PATH")
 	}
+}
+
+// BuiltGoGlue is the path of csdfglue-go built from its package at dir
+// into a directory of t's, t being skipped as RequireGoBuild says.
+func BuiltGoGlue(t testing.TB, dir string) string {
+	t.Helper()
+	RequireGoBuild(t)
+	bin := t.TempDir()
+	if out, err := exec.Command("go", "build", "-o", bin, dir).CombinedOutput(); err != nil {
+		t.Fatalf("go build %s: %v\n%s", dir, err, out)
+	}
+	return filepath.Join(bin, "csdfglue-go")
 }

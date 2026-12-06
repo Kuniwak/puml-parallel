@@ -9,6 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 const (
@@ -59,17 +60,7 @@ func TestMainWritesTheFilesTheGlueOfTheDiagramsLanguageEmits(t *testing.T) {
 
 func TestMainWritesAModelOfCsdfglueGoThatGoBuildsAndThatReportsAsExpected(t *testing.T) {
 	// Setup
-	if testing.Short() {
-		t.Skip("go build is slow; skipped under -short")
-	}
-	goCmd, err := exec.LookPath("go")
-	if err != nil {
-		t.Skip("go is not on the PATH")
-	}
-	bin := t.TempDir()
-	if out, err := exec.Command(goCmd, "build", "-o", bin, "../../csdfglue-go").CombinedOutput(); err != nil {
-		t.Fatalf("go build csdfglue-go: %v\n%s", err, out)
-	}
+	glue := gluetest.BuiltGoGlue(t, "../../csdfglue-go")
 	want, err := os.ReadFile(report)
 	if err != nil {
 		t.Fatal(err)
@@ -77,13 +68,13 @@ func TestMainWritesAModelOfCsdfglueGoThatGoBuildsAndThatReportsAsExpected(t *tes
 	out := filepath.Join(t.TempDir(), "model")
 
 	// Execute
-	status, spy := run("-evaluator", filepath.Join(bin, "csdfglue-go"), "-o", out, diagram, checksData)
+	status, spy := run("-evaluator", glue, "-o", out, diagram, checksData)
 
 	// Verify
 	if status != 0 {
 		t.Fatalf("status = %d; stderr %q", status, spy.Stderr.String())
 	}
-	build := exec.Command(goCmd, "build", "-o", "check", ".")
+	build := exec.Command("go", "build", "-o", "check", ".")
 	build.Dir = out
 	if b, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("go build of the files written: %v\n%s", err, b)
