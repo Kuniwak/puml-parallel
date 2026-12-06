@@ -3,27 +3,29 @@ Next-state functions
 
 Status: decided (2026-12-02; revised 2026-12-06: the form of a
 next-state-func post, what it reads and what it returns, an omitted
-post, hints bound to an edge, and input functions over holes). This is a
-design record. Implemented: a channel's input
-function, read from a `CSDF-INPUTS` line naming a function given every
-state variable in declaration order of a plain diagram, carried by
-the tools that write a CSDF, and walked by csdfirbmc with
-csdfbmc.python_glue, two of one step joined on the fields both give;
-their promotion, by substitution into their inputs; an input function
-of a global diagram, conjoined by csdfpromote onto every promoted edge of
-its channel; the refusal of one
-on a field another process sends, by csdfparallel, csdfpromote and
-csdfirbmc, and of one giving a field the inputs of an input function read,
-by csdfirbmc; all of these by the Go walk with any glue and by the Go glue
-(docs/GO_GLUE.md, Input functions); the `CSDF-POST-MODE` line in predicate mode, which a tool writes
-only when its output holds `@inputs`; the helper enumerating a type,
-`TypeValues("T")` of the Go glue and `type_values("T")` of the Python
-glue; the reading of a diagram in next-state-func mode by csdflint, whose
-rules judge each post as a next-state function, every other tool
-refusing the diagram (csdflint, the rules of today). Not yet:
-next-state-func mode in the other tools and `-post-mode`, next-state
-functions, the identity of an omitted post, hints bound to an edge, a
-`CSDF-INPUTS` line holding an atom over holes, and the lint below.
+post, hints bound to an edge, input functions over holes, the choice of
+the post mode, the result type in proofs, field-level ordering in a
+composition, and the order of implementation). This is a design record.
+
+Implemented: a channel's input function, read from a `CSDF-INPUTS` line
+naming a function given every state variable in declaration order of a
+plain diagram, carried by the tools that write a CSDF, walked by
+csdfirbmc with csdfbmc.python_glue and by the Go walk with any glue, two
+of one step joined on the fields both give; their promotion, by
+substitution into their inputs; an input function of a global diagram,
+conjoined by csdfpromote onto every promoted edge of its channel; the
+refusals of Input functions; the `CSDF-POST-MODE` line in predicate
+mode, which a tool writes only when its output holds `@inputs`; the
+helper enumerating a type, `TypeValues("T")` of the Go glue and
+`type_values("T")` of the Python glue; and the reading of a diagram in
+next-state-func mode by csdflint (csdflint, the rules of today).
+
+Not yet, in the order of Consequences (Order of implementation):
+everything else here. The resolution of a directive against its option
+(Choosing the mode) and the refusals of a diagram of several
+representations are being implemented with csdfswitch
+(docs/REPRESENTATIONS.md) as one function shared by every tool; the post
+mode uses that resolution.
 
 The `@` spellings of the internal forms and next-state terms below are
 superseded by docs/NO_BUILTIN_SYNTAX.md: a glue renders and recognises
@@ -65,21 +67,42 @@ A model is in one of two **post modes**, never both:
 
 Guards are predicates in both modes.
 
-The mode is chosen by a command-line option of every tool that reads or
-writes clauses (csdfparallel, csdfpromote, csdfhide, csdfirbmc, the Go
-walk, the obligation input functions), `-post-mode predicate|next-state-func`, and
-recorded in the CSDF a tool produces as a directive line,
-`' CSDF-POST-MODE next-state-func`. A tool reading a CSDF whose recorded mode
-differs from its option, or two operands of a composition recording
-different modes, refuses with exit 2, naming both, for example:
+### Choosing the mode
+
+Every directive that has a command-line option is resolved against it by
+one rule, the same in every tool: `CSDF-LANGUAGE` and `-language`,
+`CSDF-POST-MODE` and `-post-mode predicate|next-state-func`, and any
+other such pair.
+
+| directive | option | the value |
+|---|---|---|
+| given | not given | the directive's |
+| not given | given | the option's |
+| not given | not given | the default (`predicate`; the language `en`) |
+| given | given, equal | that value |
+| given | given, different | refused, exit 2, naming both |
 
 ```
 csdfparallel: left.csdf records post mode next-state-func, -post-mode is predicate
 ```
 
-A CSDF recording no mode is in predicate mode, so every existing diagram
-stays as it is. Recording the mode makes it part of the representation
-(P12): a composing tool and the checker cannot read one post in two ways.
+The rule is one function shared by every tool, not a rule per directive
+(Consistency). A diagram has one mode, recorded in the CSDF a tool
+writes as `' CSDF-POST-MODE MODE`, and two operands of a composition
+recording different modes are refused with exit 2, naming both.
+
+In a diagram of several representations (docs/REPRESENTATIONS.md) each
+representation records its own mode. A tool acting on every
+representation, csdflint, checks each in its own mode, without
+csdfswitch. A tool that can act on one only, csdfirbmc, csdfiremit, the
+obligation tools and the Go driver, refuses a diagram of several
+representations with exit 2, naming `csdfswitch -representation`, which
+picks one first.
+
+A CSDF recording no mode and given no option is in predicate mode, so
+every existing diagram stays as it is. Recording the mode makes it part
+of the representation (P12): a composing tool and the checker cannot read
+one post in two ways.
 
 The grammar of the posts and of the declarations is below
 (Grammar).
@@ -132,8 +155,12 @@ the edge. A start edge with no post is refused when its target holds a
 state variable.
 
 **Its internal form.** The parser elaborates the post A of an edge to
-the construct `apply` (docs/NO_BUILTIN_SYNTAX.md, Constructs), whose
-arguments are
+the construct `apply` in the JSON form of docs/NO_BUILTIN_SYNTAX.md
+(Constructs): an atom over holes, `{"apply": {"post": ATOM, "out":
+[[INDEX, KEY], ...], ...}}`, whose output keys are strings. Every glue's
+marker spells this form; the Go glue's marker, which names a function
+and its inputs and outputs by position, is changed to it. Its arguments
+are
 
 - the atom A, whose holes are the reads;
 - one pair per key, `$o′ ← "k"`, binding the value a returned record
@@ -141,8 +168,8 @@ arguments are
   the edge's target in the order it declares them, then the sent fields
   of the event that name no state variable (Fields), in the order of the
   event; k is the name as the diagram writes it;
-- the variables of the edge's `unchanged` and `copies` hints (below), when
-  it has any.
+- the variables of the edge's `unchanged`, `copies` and `reads` hints
+  (below), when it has any.
 
 A composing tool renames the holes of A and the names of the pairs and
 hints by substitution, never the keys, which are the glue's text: renamed
@@ -209,7 +236,7 @@ valuations. `@inputs` and `@apply` are the tools' constructs, not
 predicates of a glue, and are not among the builtins to be deprecated,
 as `@at` is not.
 
-The lines `inputs_line`, `unchanged_line` and `copies_line` join
+The lines `inputs_line`, `unchanged_line`, `copies_line` and `reads_line` join
 `observe_line` in the `trivia` rule of docs/SYNTAX.md, which is the
 grammar of record.
 
@@ -231,11 +258,34 @@ copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-COPIES" 1*(HTAB / SP)
 copy = var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) var
 ```
 
+A third hint declares, per key of the records the post returns, the holes
+its value depends on:
+
+```
+' CSDF-HINT-READS a: x, b: y z
+```
+
+```
+reads_line = reads_marker dep *(*(HTAB / SP) "," *(HTAB / SP) dep) *(HTAB / SP) LF
+reads_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-READS" 1*(HTAB / SP)
+dep = var *(HTAB / SP) ":" *(*(HTAB / SP) var)
+```
+
+`a: x` says that the value at the key a depends on the hole `$x` and on
+no other hole; `a:` that it depends on none. A key it does not name
+depends on every hole. A composition orders the evaluation of
+next-state functions by these declarations, field by field (Composition
+in next-state-func mode). Refused, naming the line: a key that is not a
+key of the edge's records, a key named twice, a name that is not a hole
+of the post.
+
 `CSDF-HINT-UNCHANGED x, y` says that every state the edge's post returns
 holds x and y as they were before the step; `CSDF-HINT-COPIES x ← y`
 that every state it returns holds as x the value y had before the step.
-They name state variables. They are hints for optimisation (POR and the
-cone of influence, Q1 below), checked on every call, not assumptions.
+They name state variables. They and `CSDF-HINT-READS` are hints, for
+optimisation (POR and the cone of influence, Q1 below) and for the order
+of a composition, checked on every call, not assumptions: calls breaking one
+stop the check with the violation (At run time).
 `CSDF-UNCHANGED` and `CSDF-COPIES` are refused, the error naming the hint
 directive to write. `<-` is `←`, as `->>` is `⇸`. The lines are matched
 as `observe_line` is: a marker followed by a tab or a space, outside an
@@ -334,21 +384,10 @@ directly as one. In the Python glue,
 counting --> counting : inc ; $n < $limit ; [{'n': v, 'limit': $limit} for v in range($n, $limit)]
 ```
 
-returns one state per value from n up to limit. Go has no
-comprehensions; the Go glue is to offer two helpers in that style,
-proposed and not yet existing: `Fmap(f, list)`, the functor map, one next state per element
-of a list (for example of `TypeValues("T")`), and `FlatMap(f, list)`,
-where each element gives a list of next states and the lists are
-concatenated, so an element may give none or several:
-
-```
-counting --> counting : inc ; $n < $limit ; Fmap(func(v value.Value) State { return State{"n": v, "limit": $limit} }, Range($n, $limit))
-counting --> counting : inc ; true ; FlatMap(func(v value.Value) []State { if Less(v, $limit) { return []State{{"n": v, "limit": $limit}, {"n": $limit, "limit": $limit}} }; return nil }, TypeValues("N"))
-```
-
-The second gives no successor for a v not below limit and two for each
-other. `State`, `Range` and `Less` are named when the Go glue implements
-them.
+returns one state per value from n up to limit. In Go, or any
+language without comprehensions, a post calls a function of the DEFS
+that builds the list with a loop; the glues offer no helper for it
+beyond the one enumerating a type.
 
 ### Next-state terms
 
@@ -363,9 +402,9 @@ the step and a valuation s of the sent fields the term gives.
 
 | Term | Written by | Inputs | Results |
 |---|---|---|---|
-| `@apply(A, $o₁′ ← "k₁", …, unchanged u₁, …, copies x₁ ← y₁, …)` | the parser, from an edge's post A, or the identity for an omitted post, with the edge's `CSDF-HINT-UNCHANGED` and `CSDF-HINT-COPIES`, left out when it has none | the values of A's holes before the step | per record A returns, oᵢ after the step bound to the value at the key kᵢ: the state variables, then the sent fields A gives; each result holds uᵢ′ = uᵢ and xᵢ′ = yᵢ, and a result breaking a declaration, or a record whose keys are not exactly k₁ … kₖ, is a precondition breach the checker stops at, not a result dropped |
+| `@apply(A, $o₁′ ← "k₁", …, unchanged u₁, …, copies x₁ ← y₁, …, reads k₁: h₁ …, …)` | the parser, from an edge's post A, or the identity for an omitted post, with the edge's `CSDF-HINT-UNCHANGED`, `CSDF-HINT-COPIES` and `CSDF-HINT-READS`, left out when it has none | the values of A's holes before the step | per record A returns, oᵢ after the step bound to the value at the key kᵢ: the state variables, then the sent fields A gives; each result holds uᵢ′ = uᵢ and xᵢ′ = yᵢ, and a result breaking a declaration, or a record whose keys are not exactly k₁ … kₖ, is a precondition breach the checker stops at, not a result dropped |
 | `@inputs(G, f₁, …, fₖ)` | the parser, from a `CSDF-INPUTS` line, as a guard conjunct; csdfpromote, from one of a global diagram | the values of G's holes before the step: state variables of the edge's source, or, promoted, m[k].v for each local variable v, reading the received field k, or, of a global diagram, the promoted diagram's state variables of the edge's source | true of a step when the valuation of f₁ … fₖ is among the lists G returns |
-| `@join(T₁, T₂)` | csdfparallel, csdfpromote for a sync | the inputs of both, but a received field the other term gives | the pairs of a result of T₁ and a result of T₂ that agree, by the equality below, on every sent field both give; a field one gives and the other receives is the other's input, so T₂ is applied per result of T₁ that gives it; terms each receiving a field the other gives are refused; for input functions a composing tool writes no `@join`: it writes the conjunction of the `@inputs`, and csdfirbmc joins their valuations on the fields they share |
+| `@join(T₁, T₂)` | csdfparallel, csdfpromote for a sync | the inputs of both, but a received field the other term gives | the pairs of a result of T₁ and a result of T₂ that agree, by the equality below, on every sent field both give; a field one gives and the other receives is the other's input, evaluated in the field-level order of Composition in next-state-func mode; a cycle of that order is refused; for input functions a composing tool writes no `@join`: it writes the conjunction of the `@inputs`, and csdfirbmc joins their valuations on the fields they share |
 | `@hide(T | f)` | csdfhide | T's inputs but f | f given by T: T's results with f removed; f received by T: the union of T's results over every value of f's type; f neither given nor received by T, a sent field naming a state variable: T unchanged, the field leaving only the event, as the ∃ of hiding binds nothing the clauses read in predicate mode |
 | `@promote(T | m, k)` | csdfpromote | the local state variables of instance k, read from m[k], by T's names, and T's other inputs | per result (x′, s) of T, the map m′ that is m with m′[k] := 〈target, x′〉, and s; the empty list when k ∉ dom m or m[k] is not at the edge's source |
 | `@create(T | m, k)` | csdfpromote, for a creation edge | T's inputs, none of them local state | per result, m′ = m ∪ {k ↦ 〈target, x′〉}; the empty list when k ∈ dom m |
@@ -470,6 +509,21 @@ already means. Every join below, and the dropping of duplicates, uses it.
   and the other receives is an input of the receiving side's next-state function,
   given the sender's value; the receiver is then called per value the
   sender returns.
+- **Order of evaluation.** Each next-state function stays one function.
+  The tool orders evaluation field by field: the value at a key depends
+  on the holes its `CSDF-HINT-READS` declares, or on every hole when
+  undeclared, and a received field's hole on the key giving it. In a
+  swap, P sending a and receiving b, Q sending b and receiving a, with
+  `a: x` on P's edge and `b: y` on Q's, neither a nor b depends on the
+  other, so the swap is taken: the tool evaluates each function with the
+  other's field taken from the other's result, in that order. A
+  declaration is checked on the calls the checker makes: two calls whose
+  declared holes agree but whose values at the key differ prove it wrong,
+  and the check stops with the violation, naming the edge and the hint. A cycle of fields, a key of P
+  depending on a key of Q that depends on it, is refused with exit 2,
+  naming the chain of edges, keys and fields. Predicate posts are solved
+  jointly and have no such restriction; it is inherent to evaluating
+  functions in an order, not an inconsistency between the modes.
 - **Hiding.** A hidden field that a side sends is projected out of the
   join's result; one that is received ranges over its type, as the ∃ of
   hiding does in predicate mode.
@@ -537,13 +591,14 @@ from one of three sources:
 
 1. **The guards**, which stay predicates: their free names are what they
    read (P2), as today.
-2. **A pass of the glue's compiler** over the next-state function's code, as an
+2. **A pass of the glue's compiler**, not yet given: deferred until a
+   measured model needs it, with the `analysis` request. It runs over the next-state function's code, as an
    optimising compiler's analyses: the Go glue derives which of its holes a
    next-state function reads, which variables it returns unchanged on every path, and which
    it returns as a copy of another. The result is part of the compiled
    code and joins the key of the compile cache, as a lift does
    (docs/GLUE_CAPABILITIES.md, The Go glue).
-3. **Hints of the author**, `unchanged` and `copies` bound to an edge,
+3. **Hints of the author**, `unchanged`, `copies` and `reads` bound to an edge,
    checked by
    the checker on every call it makes: an output differing from what was
    declared stops the check with the violation.
@@ -551,7 +606,7 @@ from one of three sources:
 A next-state function **writes** a variable when some returned state holds a value
 of it different from the one before the step; W is the set of variables it
 may write. W is never read off the next-state function's interface, since it
-returns every variable: it is the complement of the variables found or
+returns every variable: until the pass exists it is the complement of the variables found or
 declared unchanged. Without a pass or a declaration, W is every variable,
 which is sound and only reduces less. A global term reading a whole map
 takes the whole map as read, so its step depends on every instance; a
@@ -612,11 +667,9 @@ by a glue whose hello supports it. `post` is the post's atom, as protocol
 its `holes`. A result is, per call, the list of records the post returns,
 each a JSON object from its keys to their values after the step (Next-state
 functions). The Go glue compiles next-state functions in process and makes no
-request (docs/GO_GLUE.md, Compilation). An optional request
-`{"op": "analysis", "post": ATOM}` → `{"reads": [INDEX, ...],
-"unchanged": [KEY, ...], "copies": [[KEY, KEY], ...]}` gives the
-result of the glue's pass, INDEX a hole of the atom and KEY a record key
-naming a state variable; the Go glue answers it at compile time.
+request (docs/GO_GLUE.md, Compilation). A request for the result of a glue's pass (`analysis`) is deferred until
+a measured model needs it; until then the hints and the guards' free
+names are what the optimisations read.
 
 ### Proofs
 
@@ -628,6 +681,10 @@ declared as a function to sets of states, and the post as membership:
 | Isabelle | `consts T :: "val ⇒ … ⇒ (string ⇀ val) set"` | `[''k₁'' ↦ o₁′, …, ''kₖ'' ↦ oₖ′] ∈ T h₁ … hₘ` |
 | Lean | `opaque T : Val → … → Set (String → Option Val)` | `(record [("k₁", o₁′), …, ("kₖ", oₖ′)]) ∈ T h₁ … hₘ` |
 
+The result is a set of partial maps, `(string ⇀ val) set`: not a list,
+whose order and duplicates mean nothing, and not a ValDict, whose list
+form has no unique representation of one map.
+
 h₁ … hₘ are the values the post's holes read, in the order of its holes,
 and the record maps each key of the `@apply` to the value after the step
 it binds. T is the function the post's atom denotes, named as an
@@ -637,9 +694,11 @@ however it is written.
 
 `define` gives T's body; the set may be infinite, which provers handle,
 while the checker sees the finite list the glue returns. The differential
-test compares, per sample before the step, the list the
-glue returns with the set the definition allows, cut to the samples of
-TYPES (docs/GLUE_CAPABILITIES.md, Differential test). The other
+test (docs/GLUE_CAPABILITIES.md, Differential test) evaluates the post on
+the same samples before the step through each evaluable
+representation's glue, Isabelle by its code generator (`value`) and Lean
+by `#eval`, and compares the results; a prover with no evaluator would
+need code extraction. The other
 next-state terms are defined in the skeleton as sets built from these:
 `@join` as the pairs whose second components agree on the shared sent
 fields, `sᵢ = tⱼ`, `@hide` by projection or by a union over the type,
@@ -700,35 +759,49 @@ Consequences
 - **Existing diagrams.** Unchanged: predicate mode is the default and a
   CSDF recording no mode is in it. Predicate posts keep their meaning
   exactly.
-- **No mixing.** A model is all predicate posts or all next-state function posts;
-  a tool refuses a mismatch between its option and a recorded mode, or
-  between operands.
-- **Version.** The option, the directive and the requests are additions
+- **No mixing.** A diagram is all predicate posts or all next-state
+  function posts, its mode resolved by the rule of Choosing the mode; two
+  operands recording different modes are refused.
+- **Version.** The option, the directive and the `transform` and `inputs`
+  requests are additions
   with a default that keeps every existing result: a minor release. An
   older tool ignores the directive as a comment and would read a
-  next-state-func-mode CSDF wrongly, a break of forward compatibility, which is
-  minor too. `@eq` and `@in` are deprecated as an author's spelling
-  first, since next-state functions replace them; the builtins the tools generate
-  (`@at`, `@update`, `@frame`, `@empty`, the next-state terms) remain.
-  Deprecating is a warning, a minor release; removing is a major one.
-- **Join cycles.** `@join` refuses two terms each receiving a field the
-  other gives. Predicate mode has no such restriction, since a conjunction
-  of predicates has no direction; it is a restriction of next-state-func mode
-  only.
-- **Order of implementation.** Input functions first, since they carry
-  nearly all of the measured gain in speed; next-state functions after.
+  next-state-func-mode CSDF wrongly, a break of forward compatibility,
+  which is minor too. A `CSDF-INPUTS` line over holes, in place of a
+  function given every state variable in declaration order, changes the
+  meaning of every existing line: a major change, in the current major
+  release. `@eq` and `@in` are deprecated as an author's spelling first;
+  the builtins the tools generate remain. Deprecating is a warning, a
+  minor release; removing is a major one.
+- **Field cycles.** A composition refuses a cycle among the fields of
+  next-state functions (Composition in next-state-func mode). Predicate
+  mode has no such restriction.
+- **Order of implementation.** Each step a stacked pull request, its
+  increments each a failing test first:
+  - S0. The `apply` term in the internal form, in every glue's marker.
+  - S1. Lowering and the IR accept the mode; an omitted post is the
+    identity.
+  - S2. csdfpromote.
+  - S3. `transform` in csdfglue-go.
+  - S4. The Go walk, driver and emit evaluate `apply`.
+  - S5. Hints bound to an edge, `reads` among them.
+  - S6. csdfparallel, csdfhide and sync, with the field-level order.
+  - S7. `CSDF-INPUTS` over holes (major).
+  - S8. csdfirbmc in Python.
+  - S9. The lint without a glue.
+  - S10. Isabelle and Lean.
 - **Lift.** Lifting atoms to builtins is paused: input functions take over
   its purpose for received fields, and a next-state function needs no lift
   to be determined.
 - **Tools.** Each tool gains the mode; csdfirbmc and the Go walk call
   next-state functions and join; POR, cone and symmetry read the guards' free names
-  and the pass or the declarations. csdfpromote passes and writes back
+  and the declarations (the pass when it is given). csdfpromote passes and writes back
   entries and reads no glue code.
 - **Proof skeletons.** Next-state functions become function constants to sets; the
   rest of the skeleton is unchanged.
 - **Cost for authors.** A next-state function copies every variable it leaves
-  alone, and enumerates every variable it leaves free; the glue's helpers
-  are to make both short.
+  alone, and enumerates every variable it leaves free, by functions of the
+  DEFS and loops.
 
 
 Precondition
@@ -751,7 +824,7 @@ uses include:
 - an impure function: one reading time, randomness, I/O or global state,
   or writing anything;
 - returning a value outside its variable's or field's type;
-- an `unchanged` or `copies` declaration the function does not keep;
+- an `unchanged`, `copies` or `reads` declaration the function does not keep.
 
 The tools check only what they cheaply can (Lint) and never forbid a use
 by design: a check that finds nothing is no proof that the precondition
@@ -803,37 +876,11 @@ rules judges a post as a next-state function:
 
 ### Delegated to the glue
 
-A separate optional request of protocol 3, `lint_function`, listed on
-its own in the hello's `supports`, lints a next-state post or an input
-function; the atom `lint` is unchanged:
-
-```
-{"op": "lint_function", "kind": "next-state", "post": ATOM,
- "keys": [KEY, ...], "unchanged": [KEY, ...], "copies": [[KEY, KEY], ...]}
-{"op": "lint_function", "kind": "inputs", "atom": ATOM}
--> {"ok": true}, or {"ok": false, "why": MESSAGE}
-```
-
-ATOM is the post as `transform` gives it; `keys` are the keys every
-record must hold (Next-state functions); `unchanged` and `copies` are
-the hints of the edge, empty when it has none.
-The glue answers as far as it can tell without values:
-
-- purity: no write to a global, no randomness, no time, no I/O; for the
-  Go glue, a static analysis in the style of go vet analyzers over the
-  function and what it calls;
-- symmetry breakers: an ordering comparison of IDs, an ID literal,
-  sorting or min/max by ID, as csdfbmc.formal refuses for Python;
-- the keys of the records it returns against `keys`;
-- the declared `unchanged` and `copies` against the variables the
-  function writes.
-
-Where the glue answers `analysis`, csdflint also checks its reads,
-unchanged and copies against the diagram's variables and the declarations.
-A glue whose hello supports neither is not asked, and csdflint says so:
-each next-state function is a HINT of `atom-not-in-language` saying it
-is not checked, as every glue gets today (csdflint, the rules of today).
-The answer is advice: `ok` is no proof.
+A request linting a next-state post or an input function in the glue
+(`lint_function`) is deferred until a measured need; csdflint reports each
+next-state post as a HINT of `atom-not-in-language` saying it is not
+checked (csdflint, the rules of today), and the run-time checks below
+catch what values show.
 
 ### At run time
 
@@ -843,6 +890,6 @@ stops with the violation:
 - a value outside its type (Types);
 - a returned record lacking a key or holding another (Next-state
   functions);
-- a returned state breaking an `unchanged` or `copies` declaration;
+- a returned state breaking an `unchanged`, `copies` or `reads` declaration;
 - a function telling IDs apart, tested by renaming sample inputs when
   the check starts (Symmetry); a sample is no proof.

@@ -122,26 +122,27 @@ of edges are; a `sync` or a `constrain` with a guard missing `NAME`, and an
 `assume` missing it, are refused, naming the directive.
 
 
-### Conjuncts
+### Clauses across representations
 
-A guard's conjuncts correspond, by position, to the conjuncts of the same
-edge's, sync's or constrain's guard in another segment, and so do a post's: the guards of an
-edge's segments have as many conjuncts each, or the diagram is refused,
-naming the edge and the two representations. Posts are held to it among
-the representations whose post mode is `predicate`; a post of a
-representation whose post mode is `next-state-func` is one function, whose
-conjuncts are not the clause's. The position, not the text, keys a
-conjunct, so rewording one representation keeps the others its own. A
-segment left out, or a clause written empty, is not counted. A clause an
-author writes empty, as `e ; ;` or the start edge's `: \n post` does, is
-written: it holds in that representation, and `csdfswitch` prints it, not
-refuses it; a segment left out is missing.
+The representations of a clause are not held to correspond conjunct by
+conjunct: languages differ in what one term can say, as `if $a then $b
+else $c` and `$a && $b || $c` do, and a count of conjuncts would force
+natural language into special cases. A clause an author writes empty, as
+`e ; ;` or the start edge's `: \n post` does, is written: it holds in
+that representation, and `csdfswitch` prints it, not refuses it; a
+segment left out is missing.
+
+That the representations agree is tested by differential testing, not
+checked by the parser: each evaluable representation's glue evaluates
+the guards and posts on the same states and the results are compared
+(docs/GLUE_CAPABILITIES.md, Differential test). Natural-language
+representations are not compared.
 
 
 ### Directives of one representation
 
-`CSDF-POST-MODE`, `CSDF-LANGUAGE`, `CSDF-INPUTS`, `CSDF-HINT-UNCHANGED` and
-`CSDF-HINT-COPIES` say how one language reads the clauses, so in a diagram
+`CSDF-POST-MODE`, `CSDF-LANGUAGE`, `CSDF-INPUTS`, `CSDF-HINT-UNCHANGED`,
+`CSDF-HINT-COPIES` and `CSDF-HINT-READS` say how one language reads the clauses, so in a diagram
 declaring representations each names the representation it is of, after
 its marker:
 
@@ -214,10 +215,16 @@ starts at.
 
 ### Other tools
 
-`csdf.Parse` refuses a diagram declaring representations, its error naming
-`csdfswitch -representation`; every tool reading a diagram reads it
-through `csdf.Parse`, so every tool refuses it but `csdfparse` and
-`csdfswitch`, which read it by a function of their own. A diagram the
+A tool that acts on every representation, csdflint, checks each
+representation in its own language and post mode, without csdfswitch. A
+tool that can act on one only refuses a diagram declaring
+representations with exit 2, its error naming `csdfswitch
+-representation`: csdfirbmc, csdfiremit, the obligation tools, the Go
+driver, and every tool reading a diagram through `csdf.Parse`.
+`csdfparse`, `csdfswitch` and csdflint read it by a function of their
+own. A
+directive of one representation is resolved against its option by the
+one rule of docs/NEXT_STATE_FUNCTIONS.md (Choosing the mode). A diagram the
 tools read, compose and check has one representation; the meaning of a
 diagram, `csdf.Diagram`, is unchanged.
 
@@ -241,8 +248,10 @@ Consequences
 - Composing, hiding, promoting, sorting and laying out are done per
   representation, after `csdfswitch`; a diagram of several
   representations is not reformatted by the tools. No tool but
-  `csdfparse` and `csdfswitch` knows of representations.
+  `csdfparse`, `csdfswitch` and csdflint reads a diagram of several
+  representations; the others refuse it.
 - That the representations of a clause mean the same is the author's to
-  keep; no tool checks it.
+  keep; differential testing compares the evaluable ones on samples, which
+  is no proof.
 - A pipeline of one language gives the definitions its clauses use to its
   tools beside the diagram `csdfswitch` prints.
