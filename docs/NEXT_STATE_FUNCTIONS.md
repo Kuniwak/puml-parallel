@@ -886,7 +886,9 @@ a glue of today refuses a role it does not know, and csdflint then stops
 asking it. The role `inputs`, for the atom of a `CSDF-INPUTS` line, joins
 `post` with S7. A glue checks that the atom is an expression of its
 language reading only holes, names of its language and names of its
-DEFS, as `lint` does of a guard; whether it returns states is a check of
+DEFS, as `lint` does of a guard, and refuses an atom with a primed hole,
+since a next-state function reads the values before the step and returns
+those after it; whether it returns states is a check of
 types, left to the run-time checks below until the type a next-state
 function returns is fixed in each language (S0, S4), and for Lean until
 the glue elaborates. Every glue answering `lint` answers it.

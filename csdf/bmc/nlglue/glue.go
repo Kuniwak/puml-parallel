@@ -364,7 +364,25 @@ func (g *Glue) lintFunction(atom, role any) (*string, error) {
 	if !equal(role, "post") {
 		return nil, valueError("lint_function asks of an atom in the role 'post', not %s", repr(role))
 	}
-	return g.lint(atom, role)
+	why, err := g.lint(atom, role)
+	if why != nil || err != nil {
+		return why, err
+	}
+	primed, err := field(atom.(*object), "primed")
+	if err != nil {
+		return nil, err
+	}
+	ps, err := items(primed)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range ps {
+		if equal(p, true) {
+			reading := "is a next-state function reading a value after the step, which it returns instead"
+			return &reading, nil
+		}
+	}
+	return nil, nil
 }
 
 func (g *Glue) lint(atom, role any) (*string, error) {
