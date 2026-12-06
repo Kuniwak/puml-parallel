@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -69,7 +70,33 @@ func declarationLine(tree *SyntaxTree) int {
 // RepresentationsRefusal is the refusal of a diagram declaring
 // representations, at line, by a reader of one representation.
 func RepresentationsRefusal(line int) error {
-	return &ParseError{Line: line, err: fmt.Errorf("csdf.Parse: the diagram declares representations at line %d (' %s); print one by csdfswitch -representation NAME", line, representationsMarker)}
+	return &ParseError{Line: line, err: &representationsRefusal{line: line}}
+}
+
+type representationsRefusal struct{ line int }
+
+func (e *representationsRefusal) Error() string {
+	return fmt.Sprintf("csdf.Parse: the diagram declares representations at line %d (' %s); print one by csdfswitch -representation NAME", e.line, representationsMarker)
+}
+
+// DeclaresRepresentations says whether err is the refusal of a diagram
+// declaring representations by a reader of one (RepresentationsRefusal).
+func DeclaresRepresentations(err error) bool {
+	var r *representationsRefusal
+	return errors.As(err, &r)
+}
+
+// RecordedLanguages are the CSDF-LANGUAGE directives of tree, a diagram
+// declaring representations, by the representation each names.
+func RecordedLanguages(tree *SyntaxTree) map[string]*LanguageSyntax {
+	languages := map[string]*LanguageSyntax{}
+	_ = Walk(tree.Body, func(e Element) error {
+		if l, ok := e.(*LanguageSyntax); ok {
+			languages[l.Representation] = l
+		}
+		return nil
+	})
+	return languages
 }
 
 // CheckOneRepresentation refuses tree when it declares representations, a
