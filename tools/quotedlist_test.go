@@ -7,6 +7,14 @@ func TestQuotedList(t *testing.T) {
 		Names []string
 		Want  string
 	}{
+		"no names are nothing": {
+			Names: nil,
+			Want:  "",
+		},
+		"one name is it quoted": {
+			Names: []string{"a"},
+			Want:  `"a"`,
+		},
 		"two names are joined by and": {
 			Names: []string{"a", "b"},
 			Want:  `"a" and "b"`,
