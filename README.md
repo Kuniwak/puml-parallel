@@ -1070,29 +1070,16 @@ An implementation diagram refines a specification diagram in the
 stable-failures model when every trace of the implementation is a trace of the
 specification and every failure of the implementation is a failure of the
 specification. `csdfrefinement` states that as one proof obligation;
-`csdftracechk` and `csdffailurechk` check it one sample at a time, a sample
-drawn from one diagram being checked against the other:
+`csdftracechk` and `csdffailurechk` check it one sample at a time.
+Exploratory checking takes samples observed of the implementation, such as a
+log turned into a TSV, and checks that the specification has them. Planned
+checking takes samples outside the specification and checks that the
+implementation does not have them:
 
-|          | sample from one diagram | check against the other |
-|----------|-------------------------|-------------------------|
-| traces   | a trace TSV             | `csdftracechk`          |
-| failures | a TSV with refusals     | `csdffailurechk`        |
-
-Exploratory: a trace or failure observed of the implementation, such as a log
-turned into a TSV, must be one of the specification.
-
-```console
-$ csdftracechk spec.puml impl-log/traces/*.tsv
-$ csdffailurechk spec.puml impl-log/failures/*.tsv
-```
-
-Planned: a trace or failure outside the specification must not be one of the
-implementation.
-
-```console
-$ csdftracechk -expect absent impl.puml outside-traces/*.tsv
-$ csdffailurechk -expect absent impl.puml outside-failures/*.tsv
-```
+|          | exploratory                                    | planned                                                          |
+|----------|------------------------------------------------|------------------------------------------------------------------|
+| traces   | `csdftracechk spec.puml impl-traces/*.tsv`     | `csdftracechk -expect absent impl.puml outside-traces/*.tsv`     |
+| failures | `csdffailurechk spec.puml impl-failures/*.tsv` | `csdffailurechk -expect absent impl.puml outside-failures/*.tsv` |
 
 In either direction an exit status of 1 is a counterexample to refinement
 whatever the clauses. In the planned direction a sample the implementation
