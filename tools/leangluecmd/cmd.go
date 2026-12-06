@@ -103,17 +103,6 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v; build the Lean glue with lake build in csdf/bmc/leanglue (%s -h)", Name, err, Name)}
 		}
 		cmd := exec.Command(glue, opts.DEFS...)
-		cmd.Stdin = inout.Stdin
-		cmd.Stdout = inout.Stdout
-		cmd.Stderr = inout.Stderr
-		if err := cmd.Run(); err != nil {
-			var exit *exec.ExitError
-			if errors.As(err, &exit) {
-				// The glue has said what went wrong.
-				return &tools.ExitStatusError{Status: exit.ExitCode()}
-			}
-			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: cannot run %s: %v", Name, glue, err)}
-		}
-		return nil
+		return tools.RunPassthrough(cmd, inout, (*exec.Cmd).Run, fmt.Sprintf("%s: cannot run %s", Name, glue))
 	}
 }

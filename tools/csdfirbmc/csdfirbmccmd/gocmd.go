@@ -1,15 +1,12 @@
 package csdfirbmccmd
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
-	"os/signal"
 	"slices"
-	"syscall"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -108,16 +105,5 @@ func runGo(args []string, inout *cli.ProcInout) error {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	cmd := exec.Command(exe, slices.Concat(o.sub, []string{o.diagram}, o.rest)...)
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = inout.Stdin, inout.Stdout, inout.Stderr
-	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
-	defer signal.Stop(signals)
-	if err := csdfbmc.RunRelayingSignals(cmd, signals); err != nil {
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
-			return &tools.ExitStatusError{Status: exit.ExitCode()}
-		}
-		return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("cannot run %s: %v", exe, err)}
-	}
-	return nil
+	return tools.RunPassthrough(cmd, inout, runRelayingInterrupts, fmt.Sprintf("cannot run %s", exe))
 }

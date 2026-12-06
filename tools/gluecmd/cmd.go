@@ -93,17 +93,6 @@ func NewMainFunc(g csdfbmc.BundledGlue) cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		cmd.Stdin = inout.Stdin
-		cmd.Stdout = inout.Stdout
-		cmd.Stderr = inout.Stderr
-		if err := cmd.Run(); err != nil {
-			var exit *exec.ExitError
-			if errors.As(err, &exit) {
-				// The glue has said what went wrong.
-				return &tools.ExitStatusError{Status: exit.ExitCode()}
-			}
-			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("cannot run %s: %v", python, err)}
-		}
-		return nil
+		return tools.RunPassthrough(cmd, inout, (*exec.Cmd).Run, fmt.Sprintf("cannot run %s", python))
 	}
 }

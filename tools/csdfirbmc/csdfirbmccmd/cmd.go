@@ -1,7 +1,6 @@
 package csdfirbmccmd
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -45,23 +44,18 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("csdfirbmccmd.NewMainFunc: %w", err)
 		}
-		cmd.Stdin = inout.Stdin
-		cmd.Stdout = inout.Stdout
-		cmd.Stderr = inout.Stderr
-		signals := make(chan os.Signal, 1)
-		signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
-		defer signal.Stop(signals)
-		if err := csdfbmc.RunRelayingSignals(cmd, signals); err != nil {
-			var exit *exec.ExitError
-			if errors.As(err, &exit) {
-				// The checker has said what it found or what went wrong.
-				return &tools.ExitStatusError{Status: exit.ExitCode()}
-			}
-			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("cannot run %s: %v", python, err)}
-		}
-		return nil
+		return tools.RunPassthrough(cmd, inout, runRelayingInterrupts, fmt.Sprintf("cannot run %s", python))
 	}
 }
 
 // subcommands are the modules a first argument names in place of the checker.
 var subcommands = map[string]string{"next": csdfbmc.ModuleNext, "shapes": csdfbmc.ModuleShapes}
+
+// runRelayingInterrupts runs cmd passing on to it each SIGINT or SIGTERM
+// the launcher gets (csdfbmc.RunRelayingSignals).
+func runRelayingInterrupts(cmd *exec.Cmd) error {
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(signals)
+	return csdfbmc.RunRelayingSignals(cmd, signals)
+}
