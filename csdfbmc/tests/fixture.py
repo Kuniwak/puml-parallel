@@ -290,14 +290,14 @@ def example(name, cone=False, por=False, symmetry=False, environment=NO_ENVIRONM
                                                                avoid=options.get("avoid"), symmetry=symmetry))
 
 
-# The environment table of checks that give none: read-only, so no test
-# changes it for another.
-NO_ENVIRONMENT_TABLE = MappingProxyType({})
+# The table of checks that give none (invariants, ghosts, environment):
+# read-only, so no test changes it for another.
+EMPTY = MappingProxyType({})
 
 
-def local_checks(types, *, invariants=None, ghosts=None, sources=(), environment=NO_ENVIRONMENT_TABLE, symmetric=()):
+def local_checks(types, *, invariants=EMPTY, ghosts=EMPTY, sources=(), environment=EMPTY, symmetric=()):
     """The checks of Python functions called here (csdfbmc.checks.local),
-    each table empty unless given."""
+    each table EMPTY unless given."""
     from csdfbmc.checks import local
-    return local(types, invariants=invariants or {}, ghosts=ghosts or {}, sources=list(sources),
+    return local(types, invariants=invariants, ghosts=ghosts, sources=list(sources),
                  environment=environment, symmetric=tuple(symmetric))
