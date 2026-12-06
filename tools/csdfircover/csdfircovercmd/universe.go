@@ -122,11 +122,14 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		guards, err := guardTrees(opts.Glue, opts.Diagram, inout)
-		if err != nil {
-			return err
+		items := ircover.New(opts.Diagram)
+		if opts.Glue.Given() {
+			guards, err := guardTrees(opts.Glue, opts.Diagram, inout)
+			if err != nil {
+				return err
+			}
+			items = ircover.NewWithGuards(opts.Diagram, guards)
 		}
-		items := ircover.NewWithGuards(opts.Diagram, guards)
 		for _, names := range items.Same() {
 			fmt.Fprintf(inout.Stderr, "warning: edges %s are the same edge; counted as one item\n", quotedList(names))
 		}
@@ -148,13 +151,10 @@ func quotedList(names []string) string {
 }
 
 // guardTrees are, per edge of d, the truth structures of the conjuncts of
-// its guard as the glue g names answers them (guardtrees.Trees); nil when g
-// names no glue. The Go glue, which answers no boundaries, and a glue that
-// does not start or answer end the tool with exit 2.
+// its guard as the glue g names answers them (guardtrees.Trees). The Go glue,
+// which answers no boundaries, and a glue that does not start or answer end
+// the tool with exit 2.
 func guardTrees(g csdfbmc.RenderingGlue, d *core.Diagram, inout *cli.ProcInout) ([][]ircover.Tree, error) {
-	if !g.Given() {
-		return nil, nil
-	}
 	if g.Go {
 		return nil, &tools.ExitStatusError{Status: 2, Message: "the Go glue does not answer boundaries, which the guard criterion needs"}
 	}
