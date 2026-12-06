@@ -156,6 +156,7 @@ representation, separated by `\n`, which PlantUML draws as a line break
 ```
 ' CSDF-REPRESENTATIONS ja python
 ' CSDF-POST-MODE python next-state-func
+' CSDF-LANGUAGE ja ja 2
 ' CSDF-LANGUAGE python python 2
 counting --> counting : inc ; $n は $limit 未満 ; $n' は $n に 1 を足したもの ∧ $limit' は $limit のまま \n ; $n < $limit ; [{'n': $n + 1, 'limit': $limit}]
 ```
@@ -166,16 +167,16 @@ number; an edge with clauses that writes none in that representation is
 refused:
 
 ```console
-$ csdfswitch -representation python examples/csdfswitch/counter.puml > formal.puml
-$ csdfswitch -representation ja examples/csdfswitch/counter.puml > prose.puml
-$ csdfreplweb -prose ja=prose.puml formal.puml
+$ csdfswitch -evaluator csdfglue-ja -evaluator csdfglue-python -representation python examples/csdfswitch/counter.puml > formal.puml
+$ csdfswitch -evaluator csdfglue-ja -evaluator csdfglue-python -representation ja examples/csdfswitch/counter.puml > prose.puml
+$ csdfreplweb -prose ja=prose.puml -prose-evaluator ja=csdfglue-ja formal.puml
 ```
 
 A picture for readers of one representation is drawn from `csdfswitch`'s
 output, which PlantUML draws as it draws any diagram:
 
 ```console
-$ csdfswitch -representation ja examples/csdfswitch/counter.puml > prose.puml
+$ csdfswitch -evaluator csdfglue-ja -evaluator csdfglue-python -representation ja examples/csdfswitch/counter.puml > prose.puml
 $ plantuml -tsvg prose.puml
 ```
 
@@ -189,11 +190,17 @@ whose holes are what it reads ([SYNTAX.md](./docs/SYNTAX.md)); a clause
 written empty holds. So a clause left to formalise is told from one meant
 to hold.
 
-In predicate mode, a representation's post is a conjunction as a guard is,
-so a post written as one conjunct per state variable, such as Python's
-`[{'n': $n + 1}] ∧ [{'limit': $limit}]`, corresponds conjunct by conjunct to
-the same post in a representation that writes predicates. A post in
-next-state-func mode is one function, and is held to no count.
+The guards of a label's segments have as many conjuncts each, and so do
+its posts in predicate mode; a post in next-state-func mode is one
+function, and is held to no count. `csdfswitch` counts a clause's conjuncts
+as the glue of its representation's language reads them, the clause's text
+whole: the operands of the `and` at the top of what the glue lifts, one
+when it lifts none. Each representation records its language
+(`' CSDF-LANGUAGE NAME LANG VERSION`); the Go glue is read in-process, and
+any other is given by `-evaluator`, which may be repeated. A Go clause
+`$a > 0 && $b > 0` has two conjuncts; a Japanese or English one has two
+only as `[|…|] かつ [|…|]` or `[|…|] and [|…|]`, and an unbracketed かつ
+or and does not split it.
 
 ## Hiding
 

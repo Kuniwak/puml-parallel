@@ -137,6 +137,17 @@ author writes empty, as `e ; ;` or the start edge's `: \n post` does, is
 written: it holds in that representation, and `csdfswitch` prints it, not
 refuses it; a segment left out is missing.
 
+A clause's conjuncts are those the glue of its representation's language
+reads: the operands of the `and` at the top of the form the glue lifts of
+the clause's text, whole, and one conjunct when it lifts no `and`. No tool
+splits a clause's text. Each representation records its language by
+`CSDF-LANGUAGE` (Directives of one representation); a representation
+recording none, or whose language no glue given reads, is refused, naming
+it. So a Go clause `$a > 0 && $b > 0` has two conjuncts and a Lean clause
+`A ∧ B` two; a Japanese or English clause has two only when written
+`[|…|] かつ [|…|]` or `[|…|] and [|…|]`, and an unbracketed `かつ` or
+`and` is one conjunct.
+
 
 ### Directives of one representation
 
@@ -164,11 +175,15 @@ before the edge.
 ### csdfswitch
 
 ```
-csdfswitch -representation NAME FILE
+csdfswitch [-evaluator CMD]... -representation NAME FILE
 ```
 
 prints the diagram in the representation `NAME` alone: a CSDF of one
-representation, which declares none.
+representation, which declares none. It refuses a diagram whose segments'
+conjuncts do not correspond (Conjuncts), counting them by the glue of each
+representation's language: the Go glue's, read in-process, and the
+`-evaluator` whose hello names the language, which may be repeated; two
+glues of one language, go among them, are refused.
 
 - Each label with clauses is printed as `event ; guard ; post` from the
   first segment's event and the segment of `NAME`, a start edge's as its
@@ -210,6 +225,8 @@ edge's as a list of guards. A directive of one representation, a node
 `post_mode`, `language`, `inputs`, `unchanged` or `copies`, carries the
 representation it names, `""` when it names none, and the column its body
 starts at.
+`csdfparse` reads the diagram alone and does not count conjuncts, which
+only a glue reads.
 
 
 ### Other tools
@@ -225,9 +242,9 @@ So a pipeline of one language starts with `csdfswitch`, and twins are made
 by it:
 
 ```
-csdfswitch -representation python diagram.puml > formal.puml
-csdfswitch -representation ja diagram.puml > prose.puml
-csdfreplweb -prose ja=prose.puml formal.puml
+csdfswitch -evaluator csdfglue-ja -evaluator csdfglue-python -representation python diagram.puml > formal.puml
+csdfswitch -evaluator csdfglue-ja -evaluator csdfglue-python -representation ja diagram.puml > prose.puml
+csdfreplweb -prose ja=prose.puml -prose-evaluator ja=csdfglue-ja formal.puml
 ```
 
 
