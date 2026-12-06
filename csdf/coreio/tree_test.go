@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"fmt"
@@ -9,6 +9,8 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -25,7 +27,7 @@ func TestComposeTree(t *testing.T) {
 		if !ok {
 			return nil, fmt.Errorf("no %s", path)
 		}
-		return readStep2(src)
+		return step2test.Read(src)
 	}
 	testCases := map[string]struct {
 		Expr string
@@ -59,7 +61,7 @@ func TestComposeTree(t *testing.T) {
 			}
 
 			// Execute
-			got, err := ComposeTree(expr, load)
+			got, err := coreio.ComposeTree(expr, load)
 
 			// Assert
 			if err != nil {
@@ -80,7 +82,7 @@ func TestComposeTreeNamesTheLeafItCannotLoad(t *testing.T) {
 	}
 
 	// Execute
-	_, err = ComposeTree(expr, func(path string) (*core.Diagram, error) { return nil, fmt.Errorf("cannot read") })
+	_, err = coreio.ComposeTree(expr, func(path string) (*core.Diagram, error) { return nil, fmt.Errorf("cannot read") })
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "missing.puml") {
@@ -98,7 +100,7 @@ func TestFileLoaderResolvesARelativePathAgainstItsBase(t *testing.T) {
 	if _, err := os.Stat("out.puml"); err == nil {
 		t.Fatal("out.puml is in the directory of the test, so a loader ignoring its base would pass")
 	}
-	want, err := loadStep2(abs, NoLift)
+	want, err := step2test.Load(abs, coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +109,7 @@ func TestFileLoaderResolvesARelativePathAgainstItsBase(t *testing.T) {
 	for name, path := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := FileLoader(base, NoLift)(path)
+			got, err := coreio.FileLoader(base, coreio.NoLift)(path)
 
 			// Assert
 			if err != nil {
@@ -123,11 +125,11 @@ func TestFileLoaderResolvesARelativePathAgainstItsBase(t *testing.T) {
 // tools is d as the tools write it.
 func tools(t *testing.T, d *core.Diagram) string {
 	t.Helper()
-	canonical, err := Canonical(d)
+	canonical, err := coreio.Canonical(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	text, err := Write(canonical)
+	text, err := coreio.Write(canonical)
 	if err != nil {
 		t.Fatal(err)
 	}

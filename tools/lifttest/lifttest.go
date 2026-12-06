@@ -4,12 +4,12 @@ package lifttest
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
 // GoMarkers is a diagram whose clauses are the Go glue's markers.
@@ -118,9 +118,7 @@ func CheckDisplayed(t *testing.T, cmd cli.CommandFunc, args func(path string) []
 func readsAlike(t *testing.T, cmd cli.CommandFunc, args func(path string) []string, normalize func(string) string) (byGo, byPython Run) {
 	t.Helper()
 	// Setup
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	pythontest.Require(t)
 	goPath, pyPath := Written(t, GoMarkers), Written(t, PythonMarkers)
 
 	// Execute

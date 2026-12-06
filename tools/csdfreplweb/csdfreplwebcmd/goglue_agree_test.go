@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -179,10 +180,7 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 	if testing.Short() {
 		t.Skip("go build is slow; skipped under -short")
 	}
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	python := pythontest.Require(t)
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("node is not on the PATH")

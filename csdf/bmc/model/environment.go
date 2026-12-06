@@ -3,7 +3,8 @@ package model
 import (
 	"fmt"
 	"slices"
-	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 )
 
 // UndeclaredError is --env giving functions the checks data's environment
@@ -11,7 +12,7 @@ import (
 type UndeclaredError struct{ Functions []string }
 
 func (e *UndeclaredError) Error() string {
-	return fmt.Sprintf("the environment gives %s, which the checks module's ENVIRONMENT does not declare", quoted(e.Functions))
+	return fmt.Sprintf("the environment gives %s, which the checks module's ENVIRONMENT does not declare", quoted.List(e.Functions))
 }
 
 // UndecidedError is functions the checks data's environment declares and
@@ -19,15 +20,7 @@ func (e *UndeclaredError) Error() string {
 type UndecidedError struct{ Functions []string }
 
 func (e *UndecidedError) Error() string {
-	return fmt.Sprintf("nothing decides the environment's functions %s", quoted(e.Functions))
-}
-
-func quoted(names []string) string {
-	qs := make([]string, len(names))
-	for i, n := range names {
-		qs[i] = fmt.Sprintf("%q", n)
-	}
-	return strings.Join(qs, ", ")
+	return fmt.Sprintf("nothing decides the environment's functions %s", quoted.List(e.Functions))
 }
 
 // CheckEnvironment refuses env giving a function declared does not hold,

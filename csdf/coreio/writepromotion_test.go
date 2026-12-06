@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"os"
@@ -6,7 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -51,13 +53,13 @@ note as c
 end note
 @enduml
 `
-	p, err := ReadPromotionAsWritten(source)
+	p, err := coreio.ReadPromotionAsWritten(source)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	got, err := WritePromotion(p)
+	got, err := coreio.WritePromotion(p)
 
 	// Assert
 	if err != nil {
@@ -118,13 +120,13 @@ state "稼働中" as running {
 [*] --> running
 @enduml
 `
-	p, err := ReadPromotionAsWritten(source)
+	p, err := coreio.ReadPromotionAsWritten(source)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	got, err := WritePromotion(p)
+	got, err := coreio.WritePromotion(p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,11 +163,11 @@ func TestWritePromotionExpandsAsTheSourceAndIsIdempotent(t *testing.T) {
 
 func writePromotion(t *testing.T, source string) string {
 	t.Helper()
-	p, err := ReadPromotionAsWritten(source)
+	p, err := coreio.ReadPromotionAsWritten(source)
 	if err != nil {
 		t.Fatal(err)
 	}
-	text, err := WritePromotion(p)
+	text, err := coreio.WritePromotion(p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,15 +176,15 @@ func writePromotion(t *testing.T, source string) string {
 
 func expand(t *testing.T, source, dir string) string {
 	t.Helper()
-	p, err := readPromotionStep2(source, FileIncluder(dir))
+	p, err := step2test.ReadPromotion(source, coreio.FileIncluder(dir))
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, _, err := Expand(p)
+	d, _, err := coreio.Expand(p)
 	if err != nil {
 		t.Fatal(err)
 	}
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +193,7 @@ func expand(t *testing.T, source, dir string) string {
 
 func TestWritePromotionRefusesAGeneratedIDThatClashes(t *testing.T) {
 	// Setup
-	p, err := ReadPromotionAsWritten(`@startuml
+	p, err := coreio.ReadPromotionAsWritten(`@startuml
 state "稼働中" as constrain1 {
   state "receipts : (r : ReceiptId) ⇸ Receipt" as rR <<promote>> {
     !include local/RECEIPT.puml
@@ -208,7 +210,7 @@ end note
 	}
 
 	// Execute
-	_, err = WritePromotion(p)
+	_, err = coreio.WritePromotion(p)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "constrain1") {
@@ -218,7 +220,7 @@ end note
 
 func TestWritePromotionFloatsANoteAtASideOfTheDiagram(t *testing.T) {
 	// Setup
-	p, err := ReadPromotionAsWritten(`@startuml
+	p, err := coreio.ReadPromotionAsWritten(`@startuml
 state "稼働中" as running {
   state "receipts : (r : ReceiptId) ⇸ Receipt" as rR <<promote>> {
     !include local/RECEIPT.puml
@@ -235,7 +237,7 @@ end note
 	}
 
 	// Execute
-	got, err := WritePromotion(p)
+	got, err := coreio.WritePromotion(p)
 
 	// Assert
 	if err != nil {

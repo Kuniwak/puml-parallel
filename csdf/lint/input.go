@@ -1,11 +1,13 @@
 package lint
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
 // Input is one file, as the rules read it. The source is read once here
@@ -58,4 +60,41 @@ func NewInputFrom(file string, tree *csdf.SyntaxTree, lift coreio.Lift) (*Input,
 		return nil, err
 	}
 	return in, nil
+}
+
+// Source is a file to lint: the name the findings point at, "-" for
+// standard input, and its content.
+type Source struct {
+	File    string
+	Content []byte
+}
+
+// InputError is an input NewInput refuses: File names it, and Err says
+// why.
+type InputError struct {
+	File string
+	Err  error
+}
+
+func (e *InputError) Error() string { return e.Err.Error() }
+func (e *InputError) Unwrap() error { return e.Err }
+
+// ReadInputs are the inputs of sources, in order, each read by NewInput.
+// It refuses an input NewInput refuses with an *InputError, and a file
+// whose markers lift could not read with the *rendering.Error naming the
+// file: a run that cannot read the markers has no findings to give.
+func ReadInputs(sources []Source, lift coreio.Lift) ([]*Input, error) {
+	inputs := make([]*Input, 0, len(sources))
+	for _, src := range sources {
+		in, err := NewInput(src.File, src.Content, lift)
+		if err != nil {
+			return nil, &InputError{File: src.File, Err: err}
+		}
+		var unlifted *rendering.Error
+		if errors.As(in.ParseErr, &unlifted) {
+			return nil, &rendering.Error{Err: fmt.Errorf("%s: %w", src.File, in.ParseErr)}
+		}
+		inputs = append(inputs, in)
+	}
+	return inputs, nil
 }

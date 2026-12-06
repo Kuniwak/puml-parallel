@@ -2,7 +2,6 @@ package csdfrefinementcmd
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
@@ -84,9 +84,6 @@ func prover(name, language string) string {
 // of the pair written with the @ builtins (docs/NO_BUILTIN_SYNTAX.md, Proof
 // glues).
 func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
 	type testCase struct {
 		Prover     string
 		Spec, Impl string
@@ -102,6 +99,7 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
+			pythontest.Require(t)
 			args := []string{"-m", "fd", "-target", tc.Prover, "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
 			spec, impl := formula(plain[tc.Spec]), formula(plain[tc.Impl])
 			var unmarked []string

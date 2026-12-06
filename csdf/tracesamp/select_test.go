@@ -2,6 +2,7 @@ package tracesamp_test
 
 import (
 	"math/rand/v2"
+	"slices"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
@@ -205,4 +206,27 @@ func TestSelectPanicsOnADistinctOfNoName(t *testing.T) {
 
 	// Execute
 	s.Select(tracesamp.Distinct(99), func([]string) bool { return true })(tracesamp.Node{Trace: []string{}})
+}
+
+func TestAlphabetSourceGivenEntries(t *testing.T) {
+	entries := []tracesamp.Entry{{Text: "a"}}
+	testCases := map[string]struct {
+		Source tracesamp.AlphabetSource
+		Want   []tracesamp.Entry
+		WantOK bool
+	}{
+		"FromDiagram": {Source: tracesamp.FromDiagram()},
+		"Given":       {Source: tracesamp.Given(entries), Want: entries, WantOK: true},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, ok := tc.Source.GivenEntries()
+
+			// Assert
+			if ok != tc.WantOK || !slices.Equal(got, tc.Want) {
+				t.Errorf("GivenEntries = %v, %v; want %v, %v", got, ok, tc.Want, tc.WantOK)
+			}
+		})
+	}
 }

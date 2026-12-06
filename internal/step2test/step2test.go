@@ -51,7 +51,7 @@ func ReadExpandedBytes(raw []byte, include coreio.Include, lift coreio.Lift) (*c
 	if err != nil {
 		return nil, nil, fmt.Errorf("step2.ReadExpandedBytes: %w", err)
 	}
-	tree, err := coreio.ResolveIncludesWith(parsed, include, csdf.ParseStep2)
+	tree, err := ResolveIncludes(parsed, include)
 	if err != nil {
 		return nil, nil, fmt.Errorf("step2.ReadExpandedBytes: %w", err)
 	}
@@ -77,3 +77,37 @@ func Clause(text string) (clause.And, error) { return clause.ParseStep2(text) }
 // Diagram is the syntax tree of source written in the grammar of step 2,
 // read from path.
 func Diagram(path, source string) (*csdf.SyntaxTree, error) { return csdf.ParseStep2(path, source) }
+
+// ReadAuthored is coreio.ReadAuthored of source written in the grammar of
+// step 2.
+func ReadAuthored(source string) (*core.Diagram, error) {
+	tree, err := csdf.ParseStep2("", source)
+	if err != nil {
+		return nil, fmt.Errorf("step2.ReadAuthored: %w", err)
+	}
+	return coreio.LowerAuthored(tree)
+}
+
+// ReadPromotion is coreio.ReadPromotion of source written in the grammar of
+// step 2; the files include gives are read in it too.
+func ReadPromotion(source string, include coreio.Include) (core.Promotion, error) {
+	parsed, err := csdf.ParseStep2("", source)
+	if err != nil {
+		return core.Promotion{}, fmt.Errorf("step2.ReadPromotion: %w", err)
+	}
+	tree, err := ResolveIncludes(parsed, include)
+	if err != nil {
+		return core.Promotion{}, fmt.Errorf("step2.ReadPromotion: %w", err)
+	}
+	p, err := coreio.ReadPromotionTree(tree, coreio.NoLift)
+	if err != nil {
+		return core.Promotion{}, fmt.Errorf("step2.ReadPromotion: %w", err)
+	}
+	return p, nil
+}
+
+// ResolveIncludes is coreio.ResolveIncludes of tree, the files include gives
+// read in the grammar of step 2.
+func ResolveIncludes(tree *csdf.SyntaxTree, include coreio.Include) (*csdf.SyntaxTree, error) {
+	return coreio.ResolveIncludesWith(tree, include, csdf.ParseStep2)
+}

@@ -51,12 +51,12 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Arrange
+			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
 			spy.Stdin = strings.NewReader(testCase.Stdin)
 
-			// Act
+			// Execute
 			exitStatus := cmdFunc(testCase.Args, spy.New())
 
 			// Assert
@@ -72,30 +72,12 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 	}
 }
 
-func TestNewMainFuncReportsBrokenTrees(t *testing.T) {
-	// Arrange
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(`{"op": "SEQ"}`)
-
-	// Act
-	exitStatus := cmdFunc([]string{"-"}, spy.New())
-
-	// Assert
-	if exitStatus != 1 {
-		t.Errorf("want 1, got %d", exitStatus)
-	}
-	if !strings.Contains(spy.Stderr.String(), "SEQ") {
-		t.Errorf("want an error naming the unknown op, got %q", spy.Stderr.String())
-	}
-}
-
 func TestNewMainFuncVersion(t *testing.T) {
-	// Arrange
+	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
 
-	// Act
+	// Execute
 	exitStatus := cmdFunc([]string{"-v"}, spy.New())
 
 	// Assert
@@ -109,55 +91,77 @@ func TestNewMainFuncVersion(t *testing.T) {
 	}
 }
 
-func TestNewMainFuncRefusesToComposeWithoutAGlue(t *testing.T) {
-	// Arrange
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
+// A tree the tool cannot compose is refused, its standard error naming why.
+func TestNewMainFuncRefusesATreeItCannotCompose(t *testing.T) {
+	testCases := map[string]struct {
+		Args       []string
+		Stdin      string
+		WantExit   int
+		WantStderr string
+	}{
+		"a broken tree, naming the unknown op (representative value)": {
+			Args: []string{"-"}, Stdin: `{"op": "SEQ"}`, WantExit: 1, WantStderr: "SEQ",
+		},
+		"no glue, naming the service rendering (representative value)": {
+			Args: []string{"../../../csdf/coreio/testdata/in_out_tree.json"}, WantExit: 2, WantStderr: "rendering",
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+			spy := cli.SpyProcInout()
+			spy.Stdin = strings.NewReader(tc.Stdin)
 
-	// Act
-	exitStatus := cmdFunc([]string{"../../../csdf/coreio/testdata/in_out_tree.json"}, spy.New())
+			// Execute
+			exitStatus := cmdFunc(tc.Args, spy.New())
 
-	// Assert
-	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "rendering") {
-		t.Errorf("want 2 naming rendering, got %d: %s", exitStatus, spy.Stderr.String())
+			// Assert
+			if exitStatus != tc.WantExit || !strings.Contains(spy.Stderr.String(), tc.WantStderr) {
+				t.Errorf("want %d naming %q, got %d: %s", tc.WantExit, tc.WantStderr, exitStatus, spy.Stderr.String())
+			}
+		})
 	}
 }
 
-func TestNewMainFuncWritesTheConstructsOfTheCompositionAsMarkers(t *testing.T) {
-	// Arrange
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(`{"op": "HIDE", "channels": ["put"], "proc": {"op": "REFER", "path": "put_go.puml"}}`)
-
-	// Act
-	exitStatus := cmdFunc([]string{"-evaluator-go", "-base", "../../csdfhide/csdfhidecmd/testdata", "-"}, spy.New())
-
-	// Assert
-	if exitStatus != 0 {
-		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+// A composition is written through the glue given, each of wantIn in what
+// it prints: the constructs as the glue's markers, and the tree the README
+// shows, so that the example stays one the tool reads.
+func TestNewMainFuncWritesTheCompositionThroughTheGlue(t *testing.T) {
+	testCases := map[string]struct {
+		Args   []string
+		Stdin  string
+		WantIn []string
+	}{
+		"the constructs of the composition as the Go glue's markers (representative value)": {
+			Args:   []string{"-evaluator-go", "-base", "../../csdfhide/csdfhidecmd/testdata", "-"},
+			Stdin:  `{"op": "HIDE", "channels": ["put"], "proc": {"op": "REFER", "path": "put_go.puml"}}`,
+			WantIn: []string{"' CSDF-LANGUAGE go 2\n", `csdfbuiltin.Exists("Small", ?k, ?k < 2 && csdfbuiltin.Eq($x', ?k))`},
+		},
+		"the tree of the examples (representative value)": {
+			Args:   []string{"-evaluator-module", "csdfbmc.nl_glue en", "../../../examples/csdfparallel/user_vending_machine_tree.json"},
+			WantIn: []string{`state "(userChoosing, vmWaitingChoosing)"`},
+		},
 	}
-	for _, want := range []string{"' CSDF-LANGUAGE go 2\n", `csdfbuiltin.Exists("Small", ?k, ?k < 2 && csdfbuiltin.Eq($x', ?k))`} {
-		if !strings.Contains(spy.Stdout.String(), want) {
-			t.Errorf("want %q in\n%s", want, spy.Stdout.String())
-		}
-	}
-}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+			spy := cli.SpyProcInout()
+			spy.Stdin = strings.NewReader(tc.Stdin)
 
-// TestNewMainFuncComposesTheTreeOfTheExamples composes the composition tree
-// the README shows, so that the example stays one the tool reads.
-func TestNewMainFuncComposesTheTreeOfTheExamples(t *testing.T) {
-	// Arrange
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
+			// Execute
+			exitStatus := cmdFunc(tc.Args, spy.New())
 
-	// Act
-	exitStatus := cmdFunc([]string{"-evaluator-module", "csdfbmc.nl_glue en", "../../../examples/csdfparallel/user_vending_machine_tree.json"}, spy.New())
-
-	// Assert
-	if exitStatus != 0 {
-		t.Fatalf("exit status = %d, want 0; stderr:\n%s", exitStatus, spy.Stderr.String())
-	}
-	if want := `state "(userChoosing, vmWaitingChoosing)"`; !strings.Contains(spy.Stdout.String(), want) {
-		t.Errorf("stdout lacks %s:\n%s", want, spy.Stdout.String())
+			// Assert
+			if exitStatus != 0 {
+				t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+			}
+			for _, want := range tc.WantIn {
+				if !strings.Contains(spy.Stdout.String(), want) {
+					t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+				}
+			}
+		})
 	}
 }

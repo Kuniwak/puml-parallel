@@ -36,10 +36,10 @@ func TestPlainReadsTheTextPlantUMLDraws(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Exercise
+			// Execute
 			got, err := Plain(tt.in, tt.where)
 
-			// Verify
+			// Assert
 			if err != nil {
 				t.Fatalf("Plain(%q): %v", tt.in, err)
 			}
@@ -90,10 +90,10 @@ func TestPlainRefusesMarkup(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Exercise
+			// Execute
 			_, err := Plain(tt.in, tt.where)
 
-			// Verify
+			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("Plain(%q) error = %v, want one naming %s", tt.in, err, tt.want)
 			}
@@ -123,10 +123,10 @@ func TestEscapeWritesWhatPlainReadsAsTheText(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Exercise
+			// Execute
 			got := Escape(tt.in, tt.where)
 
-			// Verify
+			// Assert
 			if got != tt.want {
 				t.Errorf("Escape(%q) = %q, want %q", tt.in, got, tt.want)
 			}
@@ -149,10 +149,10 @@ func TestTrailingBackslashesCountsTheBackslashesDrawnAtTheEnd(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Exercise
+			// Execute
 			got := TrailingBackslashes(tt.in, tt.where)
 
-			// Verify
+			// Assert
 			if got != tt.want {
 				t.Errorf("TrailingBackslashes(%q) = %d, want %d", tt.in, got, tt.want)
 			}
@@ -162,7 +162,11 @@ func TestTrailingBackslashesCountsTheBackslashesDrawnAtTheEnd(t *testing.T) {
 
 func TestReferenceLenIsTheLengthOfADecimalReference(t *testing.T) {
 	for in, want := range map[string]int{"&#59; x": 5, "&#x3B;": 0, "&#;": 0, "&#99999999;": 0, "a&#59;": 0} {
-		if got := ReferenceLen(in); got != want {
+		// Execute
+		got := ReferenceLen(in)
+
+		// Assert
+		if got != want {
 			t.Errorf("ReferenceLen(%q) = %d, want %d", in, got, want)
 		}
 	}
