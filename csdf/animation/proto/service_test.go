@@ -941,7 +941,7 @@ func marked(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
 	return out, nil
 }
 
-func TestHandleShowsTheClausesAConjunctToALineAsTheServicesSpellWritesThemBack(t *testing.T) {
+func TestHandleShowsThePendingPostAConjunctToALineAsTheServicesSpellWritesItBack(t *testing.T) {
 	// Setup
 	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, testLift, marked)
 	created := service.Handle(Request{Command: CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
@@ -951,7 +951,6 @@ func TestHandleShowsTheClausesAConjunctToALineAsTheServicesSpellWritesThemBack(t
 
 	// Execute
 	start := service.Handle(Request{Command: CommandRead, Session: created.Session})
-	entered := service.Handle(Request{Command: CommandStatevar, Session: created.Session, Values: "[0]"})
 
 	// Assert
 	pending := decodeView(t, start).Pending
@@ -961,6 +960,20 @@ func TestHandleShowsTheClausesAConjunctToALineAsTheServicesSpellWritesThemBack(t
 	if !strings.Contains(start.Output, "Post Condition:\n  $count' = 0 !\n") {
 		t.Errorf("the value prompt does not show the post written back:\n%s", start.Output)
 	}
+}
+
+func TestHandleShowsATransitionsClausesAConjunctToALineAsTheServicesSpellWritesThemBack(t *testing.T) {
+	// Setup
+	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, testLift, marked)
+	created := service.Handle(Request{Command: CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
+	if !created.OK {
+		t.Fatalf("session_new failed: %s", created.Error)
+	}
+
+	// Execute
+	entered := service.Handle(Request{Command: CommandStatevar, Session: created.Session, Values: "[0]"})
+
+	// Assert
 	tr := decodeView(t, entered).Transitions[0]
 	if diff := cmp.Diff([]string{"@NE(COUNT, 9)", "$count >= 0 !"}, tr.GuardLines); diff != "" {
 		t.Errorf("transition guard lines mismatch (-want +got):\n%s", diff)
