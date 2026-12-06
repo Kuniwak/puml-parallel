@@ -83,16 +83,20 @@ type Builder struct {
 // Chooser is the Source of the engine a page carries by its file engine:
 // the file, gzipped or not, else the one the binary embeds, else the one
 // the go command builds in environ from the working directory getwd gives,
-// kept under csdfreplweb in the directory userCacheDir gives.
+// kept under csdfreplweb in the directory userCacheDir gives; an error of
+// either is the build's.
 func Chooser(environ []string, getwd, userCacheDir func() (string, error)) func(engine string) Source {
 	return func(engine string) Source {
 		build := func() (web.Engine, error) {
-			workDir, _ := getwd()
-			cacheDir := ""
-			if dir, err := userCacheDir(); err == nil {
-				cacheDir = filepath.Join(dir, "csdfreplweb")
+			workDir, err := getwd()
+			if err != nil {
+				return web.Engine{}, fmt.Errorf("engineload.Chooser: the working directory: %w", err)
 			}
-			b := Builder{Go: ExecGo{Environ: environ}, Module: ThisModule(), WorkDir: workDir, CacheDir: cacheDir}
+			cacheDir, err := userCacheDir()
+			if err != nil {
+				return web.Engine{}, fmt.Errorf("engineload.Chooser: the user cache directory: %w", err)
+			}
+			b := Builder{Go: ExecGo{Environ: environ}, Module: ThisModule(), WorkDir: workDir, CacheDir: filepath.Join(cacheDir, "csdfreplweb")}
 			return b.Source()()
 		}
 		return Choose(engine, Release(build))
