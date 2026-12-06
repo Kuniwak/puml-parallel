@@ -19,40 +19,66 @@ const INDEX: DiagramIndex = {
   local: { users: [{ edge: 0, src: "none", dst: "closed", channel: "JOIN" }, { edge: 1, src: "closed", dst: "opened", channel: "OPEN" }] },
 };
 
-test("nothing named is nothing", () => {
-  assert.deepEqual(resolveTargets(INDEX, {}), { states: [], edges: [], localStates: [], localEdges: [] });
-});
+// resolved are the targets named, each resolved as the page resolves it.
+const resolved: { name: string; named: TargetRefs; want: Targets }[] = [
+  {
+    name: "nothing named is nothing",
+    named: {},
+    want: { states: [], edges: [], localStates: [], localEdges: [] },
+  },
+  {
+    name: "a state is named by its ID, a local one by its map and ID",
+    named: { states: ["paid", { map: "users", state: "opened" }] },
+    want: { states: ["paid"], edges: [], localStates: [{ map: "users", state: "opened" }], localEdges: [] },
+  },
+  {
+    name: "an edge is named by where it leaves from and its event, as written or by its channel",
+    named: { edges: [{ src: "ready", event: "insert" }, { src: "ready", event: "insert?coin" }] },
+    want: { states: [], edges: [8, 8], localStates: [], localEdges: [] },
+  },
+  {
+    name: "an edge is told from the others of its event by where it goes",
+    named: { edges: [{ src: "paid", event: "tau", dst: "coffee" }] },
+    want: { states: [], edges: [10], localStates: [], localEdges: [] },
+  },
+  {
+    name: "a local edge is named by its map and ends, and answers its index",
+    named: { edges: [{ map: "users", src: "closed", event: "OPEN" }] },
+    want: { states: [], edges: [], localStates: [], localEdges: [{ map: "users", edge: 1 }] },
+  },
+];
 
-test("a state is named by its ID, a local one by its map and ID", () => {
-  assert.deepEqual(resolveTargets(INDEX, { states: ["paid", { map: "users", state: "opened" }] }), {
-    states: ["paid"], edges: [], localStates: [{ map: "users", state: "opened" }], localEdges: [],
+for (const { name, named, want } of resolved) {
+  test(name, () => {
+    // Execute
+    const got = resolveTargets(INDEX, named);
+
+    // Assert
+    assert.deepEqual(got, want);
   });
-});
+}
 
-test("an edge is named by where it leaves from and its event, as written or by its channel", () => {
-  const got = resolveTargets(INDEX, { edges: [{ src: "ready", event: "insert" }, { src: "ready", event: "insert?coin" }] });
-  assert.deepEqual(got.edges, [8, 8]);
-});
-
-test("an edge is told from the others of its event by where it goes", () => {
-  assert.deepEqual(resolveTargets(INDEX, { edges: [{ src: "paid", event: "tau", dst: "coffee" }] }).edges, [10]);
-});
-
-test("a local edge is named by its map and ends, and answers its index", () => {
-  assert.deepEqual(resolveTargets(INDEX, { edges: [{ map: "users", src: "closed", event: "OPEN" }] }).localEdges, [{ map: "users", edge: 1 }]);
-});
-
-test("a state the diagram does not have is refused, naming those it has", () => {
-  assert.throws(() => resolveTargets(INDEX, { states: ["idle"] }), { message: 'no state "idle": ready, paid, tea, coffee' });
-  assert.throws(() => resolveTargets(INDEX, { states: [{ map: "users", state: "gone" }] }), { message: 'no state "gone" of users: none, closed, opened' });
-  assert.throws(() => resolveTargets(INDEX, { states: [{ map: "rooms", state: "x" }] }), { message: 'no family "rooms": users' });
-});
-
-test("an edge that is none or more than one is refused, saying which there are", () => {
-  assert.throws(() => resolveTargets(INDEX, { edges: [{ src: "ready", event: "drop" }] }), {
+// refused are the targets the diagram does not have, each refused saying
+// what it does have.
+const refused: { name: string; named: TargetRefs; message: string }[] = [
+  { name: "a state it does not have", named: { states: ["idle"] }, message: 'no state "idle": ready, paid, tea, coffee' },
+  { name: "a local state its family does not have", named: { states: [{ map: "users", state: "gone" }] }, message: 'no state "gone" of users: none, closed, opened' },
+  { name: "a family it does not have", named: { states: [{ map: "rooms", state: "x" }] }, message: 'no family "rooms": users' },
+  {
+    name: "an edge that is none",
+    named: { edges: [{ src: "ready", event: "drop" }] },
     message: 'no edge from ready of the event "drop": ready --insert?coin--> paid',
-  });
-  assert.throws(() => resolveTargets(INDEX, { edges: [{ src: "paid", event: "tau" }] }), {
+  },
+  {
+    name: "an edge that is more than one",
+    named: { edges: [{ src: "paid", event: "tau" }] },
     message: 'more than one edge from paid of the event "tau": paid --tau--> tea, paid --tau--> coffee; give dst',
+  },
+];
+
+for (const { name, named, message } of refused) {
+  test(`${name} is refused, naming those it has`, () => {
+    // Execute, Assert
+    assert.throws(() => resolveTargets(INDEX, named), { message });
   });
-});
+}

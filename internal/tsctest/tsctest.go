@@ -1,5 +1,6 @@
 // Package tsctest gives the tests that compile TypeScript the tsc of the
-// work tree, which npm ci installs.
+// work tree, which npm ci installs: without it they fail rather than skip,
+// for the scripts of a page are not built without it either.
 package tsctest
 
 import (

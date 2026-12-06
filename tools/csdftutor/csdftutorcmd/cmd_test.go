@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload/enginetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
@@ -47,11 +47,8 @@ const oneStep = `{
 
 const vmSource = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\n[*] --> idle\nidle --> paid : coin\n@enduml\n"
 
-func fakeEngine(*Options) engineload.Source {
-	return func() (web.Engine, error) {
-		return web.Engine{WasmGz: []byte("engine"), Glue: []byte("globalThis.Go = class {};")}, nil
-	}
-}
+// fakeEngine gives an engine without building one (enginetest.Engine).
+func fakeEngine(*Options) engineload.Source { return enginetest.Engine() }
 
 func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 	// Setup
@@ -183,4 +180,4 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 
 // fakeScripts gives stubs of the scripts of a tutorial, which these tests
 // do not run.
-func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(tutorial.ScriptNames) }
+func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(tutorial.ScriptNames()) }

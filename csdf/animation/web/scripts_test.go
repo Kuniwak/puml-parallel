@@ -16,7 +16,7 @@ func TestScriptSourcesCompileToEveryScriptAPageRuns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range ScriptNames {
+	for _, name := range ScriptNames() {
 		if _, err := fs.Stat(scripts, name); err != nil {
 			t.Errorf("no %s: %v", name, err)
 		}

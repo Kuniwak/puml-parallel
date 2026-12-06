@@ -72,3 +72,17 @@ func Choose(path string, release Source) Source {
 	}
 	return release
 }
+
+// Of is the Source of the engine a page carries: the file at path, gzipped
+// or not, else the one the binary embeds (Release), else the one the go
+// command builds in the working directory getwd answers (Builder), kept by
+// cache. Only that building needs a working directory.
+func Of(path string, getwd func() (string, error), cache Cache) Source {
+	return Choose(path, Release(func() (web.Engine, error) {
+		wd, err := getwd()
+		if err != nil {
+			return web.Engine{}, fmt.Errorf("engineload.Of: no working directory to build the engine in: %w", err)
+		}
+		return Builder{Go: ExecGo{}, Module: ThisModule(), WorkDir: wd, Cache: cache}.Source()()
+	}))
+}

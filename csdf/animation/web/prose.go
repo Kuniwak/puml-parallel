@@ -108,7 +108,7 @@ func ProseOfFiles(prose map[string]string, d *core.Diagram, withLift func(lang s
 			return err
 		})
 		if err != nil {
-			return nil, fmt.Errorf("csdfreplwebcmd: %w", err)
+			return nil, fmt.Errorf("web.ProseOfFiles: %w", err)
 		}
 		phrases, ok := animation.PhrasesOf(lang)
 		if !ok {
