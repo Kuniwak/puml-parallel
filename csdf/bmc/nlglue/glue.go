@@ -221,7 +221,7 @@ func (g *Glue) handle(r *object) (*object, error) {
 			reads[k] = v
 		}
 		return obj("language", g.language, "protocol", intOf(Protocol), "provides", list{"rendering"}, "markers", Markers,
-			"reads", reads, "supports", list{"lift", "lint"}), nil
+			"reads", reads, "supports", list{"lift", "lint", "lint_function"}), nil
 	}
 	if !g.greeted {
 		return obj("error", "say hello first: the protocol is agreed on by hello"), nil
@@ -240,6 +240,23 @@ func (g *Glue) handle(r *object) (*object, error) {
 			return nil, err
 		}
 		why, err := g.lint(atom, role)
+		if err != nil {
+			return nil, err
+		}
+		if why == nil {
+			return obj("ok", true), nil
+		}
+		return obj("ok", false, "why", *why), nil
+	case "lint_function":
+		atom, err := field(r, "atom")
+		if err != nil {
+			return nil, err
+		}
+		role, err := field(r, "role")
+		if err != nil {
+			return nil, err
+		}
+		why, err := g.lintFunction(atom, role)
 		if err != nil {
 			return nil, err
 		}
@@ -341,6 +358,15 @@ func (g *Glue) lift(atom, markers any) (any, error) {
 // lint is why the atom is not an atom of the glue in role, guard or post:
 // why the glue cannot render it, as it renders an atom of a clause holding
 // a marker; nil when it can.
+// lintFunction is why atom, a next-state function, is not an atom of the
+// glue, as lint says of a post; nil when it is.
+func (g *Glue) lintFunction(atom, role any) (*string, error) {
+	if !equal(role, "post") {
+		return nil, valueError("lint_function asks of an atom in the role 'post', not %s", repr(role))
+	}
+	return g.lint(atom, role)
+}
+
 func (g *Glue) lint(atom, role any) (*string, error) {
 	if !equal(role, "guard") && !equal(role, "post") {
 		return nil, valueError("lint asks of an atom in the role 'guard' or 'post', not %s", repr(role))
