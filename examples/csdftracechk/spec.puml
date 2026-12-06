@@ -1,0 +1,20 @@
+@startuml
+
+state "idle" as idle
+state "paid" as paid
+state "tea" as tea
+state "coffee" as coffee
+
+[*] --> idle
+idle --> paid : coin
+paid --> tea : tau
+paid --> coffee : tau
+tea --> idle : serveTea
+coffee --> idle : serveCoffee
+
+note as channels
+  channel coin
+  channel serveCoffee
+  channel serveTea
+end note
+@enduml

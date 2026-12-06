@@ -47,7 +47,9 @@ Open, outside this record:
 
 - the escapes other than `\$` and the bracket escapes (`\(`, `\)`)
   are still CSDF structure;
-- csdflint's suggestions are still written with `@eq` and `@exists`.
+- csdflint's suggestions are still written with `@eq` and `@exists`; item 13
+  of the Increments removes `post-leaves-variable-free` and rewrites
+  `self-transition-repeatable`'s.
 
 The composing tools take a glue as csdflint does, by `-evaluator CMD` or
 `-evaluator-module MODULE` (with `-python`), and the Go glue's table by
@@ -1013,6 +1015,13 @@ the behaviour it prepares:
    - Done: csdfdecorate takes its glue by the set, the Go glue's table
      lifting the markers of a diagram recording `go` as without
      `-evaluator-go`;
+   - Done: csdfrepl takes its glue by the set, `-evaluator-go` lifting as
+     without it, `-checks` with `-evaluator-go` refused (the Go glue's
+     checker needs its definitions, which csdfreplweb `-go-defs` and
+     `-go-module` take), and `-python` reaching `csdfirbmc next`;
+     csdfrepld and csdfreplweb keep the checker options;
+   - Done: csdfrepld takes its glue by the set, as csdfrepl does, for
+     every session; csdfreplweb keeps the checker options;
    - the `-python` of csdfrefinement and csdflivelockfree, declared by the
      prover options for `-prover-module` only.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
@@ -1043,7 +1052,9 @@ the behaviour it prepares:
     release (Migration step 5), so no earlier release refuses a post valid
     in it: composition and promotion writing no frame conjunct, the
     provers and checkers adding `x' = x` when they translate,
-    `post-leaves-variable-free` removed, csdflint's `implicit-keep`
+    `post-leaves-variable-free` removed, `self-transition-repeatable`
+    suggesting to keep what the guard reads by not writing it primed,
+    csdflint's `implicit-keep`
     warning per edge of each variable kept implicitly, the display tools
     showing them, and a primed map in a
     hand-written global edge's post or the global start post refused.
@@ -1062,6 +1073,11 @@ the behaviour it prepares:
     comparing it with the clause as the tool read it alone, no longer
     with the clause read again through the glue; then the code reading a clause as one opaque atom for lack
     of a glue removed, as a structural increment.
+    The messages that still quote the `@` syntax are rewritten then:
+    csdf/bmc/explore (plan.go, types.go, solve.go) and csdfbmc/formula.py
+    suggesting `@eq`, `@at` and `@notin`; csdf/core (observe.go,
+    diagram.go) quoting `@at` and `@exists`; and csdfreplcmd's help naming
+    `@eq` and `@ne`.
 
 docs/CLAUSE_DESIGN.md (Sketch of the syntax, Control state), docs/SYNTAX.md
 (the builtin grammar), docs/NEXT_STATE_FUNCTIONS.md (Grammar, Next-state

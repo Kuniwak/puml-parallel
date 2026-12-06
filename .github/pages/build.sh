@@ -3,7 +3,8 @@
 # language, under a directory of the language, with the web animator pages
 # of the examples its last step links to, and the index, next to this
 # script, which goes to either, from the root of the work tree. Needs go
-# on the PATH; csdflayout and csdflayoutsvg draw every diagram, so no PlantUML.
+# and node (23.6 or later), which csdflayoutsvg draws by, on the PATH;
+# csdflayout and csdflayoutsvg draw every diagram, so no PlantUML.
 set -eu
 
 site="$1"
@@ -37,7 +38,7 @@ shapes() {
 # Japanese, over the formal ones.
 checked() {
   shapes "$4" "$3"
-  "$bin/csdfreplweb" -renderer csdflayoutsvg -lang "$2" ${5:+-prose "ja=$5" -prose-evaluator "ja=$bin/csdfglue-ja"} -shapes "$bin/shapes.json" -checks "$4" -evaluator-module "csdfbmc.python_glue $4" "$3" > "$site/$1.html"
+  "$bin/csdfreplweb" -puml-exec "sh -c 'csdflayout | csdflayoutsvg'" -lang "$2" ${5:+-prose "ja=$5" -prose-evaluator "ja=$bin/csdfglue-ja"} -shapes "$bin/shapes.json" -checks "$4" -evaluator-module "csdfbmc.python_glue $4" "$3" > "$site/$1.html"
 }
 
 # twin PAGE LANG PROSE FORMAL DEFS writes PAGE.html, in LANG, of the diagram

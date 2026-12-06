@@ -3,13 +3,19 @@
 // COMMANDS, each of whose lines is a command run in that directory:
 //
 //	TOOL ARG... > OUTPUT
+//	! TOOL ARG... > OUTPUT
 //
+// A line starting with "! " records a command expected to fail: as in a
+// POSIX shell, the line succeeds when the tool exits with a non-zero status,
+// and what the tool prints on standard error, its reason, is not checked.
 // The words are separated by spaces and hold no quote, backslash or other
 // character a POSIX shell treats specially, so that the line, pasted into a
 // shell in that directory, runs the same command. A blank line and a line
 // starting with # are skipped. The test runs each command in process, with
 // the tool csdfhelp bundles of that name, and compares what it prints with
-// the file OUTPUT byte for byte; go test ./examples -update writes the files
+// the file OUTPUT byte for byte, and a command writing into a directory with
+// -o DIR runs with DIR removed and has what it wrote there compared with DIR
+// file by file; go test ./examples -update writes the files
 // anew.
 package examples_test
 
@@ -18,6 +24,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,6 +42,7 @@ const manifest = "COMMANDS"
 
 // command is one line of a manifest.
 type command struct {
+	Fails bool
 	Tool   string
 	Args   []string
 	Output string
@@ -47,6 +55,10 @@ const shellSpecial = "'\"\\`$|&;<>()*?[]{}~#!"
 
 func parseCommand(line string) (command, error) {
 	words := strings.Fields(line)
+	fails := len(words) > 0 && words[0] == "!"
+	if fails {
+		words = words[1:]
+	}
 	if len(words) < 3 || words[len(words)-2] != ">" {
 		return command{}, fmt.Errorf("want TOOL ARG... > OUTPUT, got %q", line)
 	}
@@ -55,7 +67,7 @@ func parseCommand(line string) (command, error) {
 			return command{}, fmt.Errorf("the word %q holds a character the manifest refuses (one of %s), in %q", w, shellSpecial, line)
 		}
 	}
-	return command{Tool: words[0], Args: words[1 : len(words)-2], Output: words[len(words)-1]}, nil
+	return command{Fails: fails, Tool: words[0], Args: words[1 : len(words)-2], Output: words[len(words)-1]}, nil
 }
 
 func parseManifest(bs []byte) ([]command, error) {
@@ -90,6 +102,14 @@ func TestParseCommand(t *testing.T) {
 		"a command with no argument (lower boundary value)": {
 			Line: "csdflint > out.tsv",
 			Want: command{Tool: "csdflint", Args: []string{}, Output: "out.tsv"},
+		},
+		"a command expected to fail (representative value)": {
+			Line: "! csdftracechk -expect absent a.puml t.tsv > t.md",
+			Want: command{Fails: true, Tool: "csdftracechk", Args: []string{"-expect", "absent", "a.puml", "t.tsv"}, Output: "t.md"},
+		},
+		"a bang alone (representative value)": {
+			Line:    "! > t.md",
+			WantErr: true,
 		},
 		"no output (representative value)": {
 			Line:    "csdfswitch a.puml",
@@ -201,6 +221,70 @@ func TestUsagePointsToExample(t *testing.T) {
 	}
 }
 
+// outputDir is the directory a command writes into, the argument of its
+// option -o, or "" for none.
+func outputDir(args []string) string {
+	for i, a := range args {
+		if a == "-o" && i+1 < len(args) {
+			return args[i+1]
+		}
+	}
+	return ""
+}
+
+// readTree maps the path of every file under root, relative to root, to
+// its content.
+func readTree(t *testing.T, root string) map[string]string {
+	t.Helper()
+	files := map[string]string{}
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		bs, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(root, p)
+		if err != nil {
+			return err
+		}
+		files[filepath.ToSlash(rel)] = string(bs)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
+func TestOutputDir(t *testing.T) {
+	testCases := map[string]struct {
+		Args []string
+		Want string
+	}{
+		"an option -o (representative value)": {
+			Args: []string{"-o", "t", "-depth", "3", "a.puml"},
+			Want: "t",
+		},
+		"no option -o (representative value)": {
+			Args: []string{"-expect", "absent", "a.puml"},
+			Want: "",
+		},
+		"-o with no argument (upper boundary value)": {
+			Args: []string{"a.puml", "-o"},
+			Want: "",
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			if got := outputDir(tc.Args); got != tc.Want {
+				t.Errorf("want %q, got %q", tc.Want, got)
+			}
+		})
+	}
+}
+
 // TestExamples runs the commands of every example directory and compares
 // what they print with the outputs recorded.
 func TestExamples(t *testing.T) {
@@ -212,6 +296,17 @@ func TestExamples(t *testing.T) {
 		t.Fatal("no example directory holds " + manifest)
 	}
 	byName := tools()
+	// The commands run in a copy of the examples, so that a command writing
+	// into a directory (-o DIR) finds it removed, as it requires, and the
+	// recorded files are left as they are unless -update is given.
+	realRoot, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	copyRoot := filepath.Join(t.TempDir(), "examples")
+	if err := os.CopyFS(copyRoot, os.DirFS(realRoot)); err != nil {
+		t.Fatal(err)
+	}
 	for _, path := range manifests {
 		dir := filepath.Dir(path)
 		t.Run(dir, func(t *testing.T) {
@@ -223,37 +318,67 @@ func TestExamples(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s: %v", path, err)
 			}
-			// The commands and -update read and write paths relative to
-			// the example directory, so the subtests change into it and
-			// must not run in parallel.
-			t.Chdir(dir)
+			// The commands read and write paths relative to the example
+			// directory, so the subtests change into its copy and must not
+			// run in parallel.
+			t.Chdir(filepath.Join(copyRoot, dir))
+			realDir := filepath.Join(realRoot, dir)
 			for _, cmd := range cmds {
 				run, ok := byName[cmd.Tool]
 				if !ok {
 					t.Fatalf("%s: no tool %s", path, cmd.Tool)
 				}
+				outDir := outputDir(cmd.Args)
+				if outDir != "" {
+					if err := os.RemoveAll(outDir); err != nil {
+						t.Fatal(err)
+					}
+				}
 				spy := cli.SpyProcInout()
 				spy.Stdin = cli.StubStdin(strings.NewReader(""))
-				if exit := run(cmd.Args, spy.New()); exit != 0 {
+				exit := run(cmd.Args, spy.New())
+				if cmd.Fails {
+					if exit == 0 {
+						t.Fatalf("%s %v: want a non-zero exit status, got 0", cmd.Tool, cmd.Args)
+					}
+				} else if exit != 0 {
 					t.Fatalf("%s %v: want 0, got %d: %s", cmd.Tool, cmd.Args, exit, spy.Stderr.String())
 				}
-				if stderr := spy.Stderr.String(); stderr != "" {
+				if stderr := spy.Stderr.String(); !cmd.Fails && stderr != "" {
 					t.Errorf("%s %v: an example prints nothing on standard error, got:\n%s", cmd.Tool, cmd.Args, stderr)
 				}
 				got := []byte(spy.Stdout.String())
+				// Later commands read what this one wrote.
+				if err := os.WriteFile(cmd.Output, got, 0o644); err != nil {
+					t.Fatal(err)
+				}
 				if *update {
-					if err := os.WriteFile(cmd.Output, got, 0o644); err != nil {
+					if err := os.WriteFile(filepath.Join(realDir, cmd.Output), got, 0o644); err != nil {
 						t.Fatal(err)
+					}
+					if outDir != "" {
+						if err := os.RemoveAll(filepath.Join(realDir, outDir)); err != nil {
+							t.Fatal(err)
+						}
+						if err := os.CopyFS(filepath.Join(realDir, outDir), os.DirFS(outDir)); err != nil {
+							t.Fatal(err)
+						}
 					}
 					continue
 				}
-				want, err := os.ReadFile(cmd.Output)
+				want, err := os.ReadFile(filepath.Join(realDir, cmd.Output))
 				if err != nil {
 					t.Fatalf("%v (go test ./examples -update writes it)", err)
 				}
 				if !bytes.Equal(want, got) {
 					t.Errorf("%s/%s differs from what %s %v prints (go test ./examples -update writes it):\n%s",
 						dir, cmd.Output, cmd.Tool, cmd.Args, cmp.Diff(string(want), string(got)))
+				}
+				if outDir != "" {
+					if diff := cmp.Diff(readTree(t, filepath.Join(realDir, outDir)), readTree(t, outDir)); diff != "" {
+						t.Errorf("%s/%s differs from what %s %v writes (go test ./examples -update writes it):\n%s",
+							dir, outDir, cmd.Tool, cmd.Args, diff)
+					}
 				}
 			}
 		})

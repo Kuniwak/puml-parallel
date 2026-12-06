@@ -8,7 +8,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
 )
@@ -45,28 +44,6 @@ func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 	out := spy.Stdout.String()
 	if !strings.Contains(out, `<svg id="drawn"></svg>`) || !strings.Contains(out, `"index":{"states":["idle","paid"]`) {
 		t.Error("the tutorial does not hold the animator of the diagram")
-	}
-}
-
-func TestMainDrawsEachDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
-	// Setup
-	path := writeScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": vmSource})
-	spy := cli.SpyProcInout()
-	render := func([]string, string, []byte) ([]byte, error) {
-		t.Error("PlantUML ran")
-		return []byte("<svg></svg>"), nil
-	}
-	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Renderer: csdfreplwebcmd.RendererCSDF}
-
-	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(spy.Stdout.String(), `"states":{"idle":"`) {
-		t.Error("the tutorial does not highlight the drawing of csdflayoutsvg")
 	}
 }
 

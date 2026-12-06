@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -55,18 +54,11 @@ func TestNewParseOptionsFunc(t *testing.T) {
 	}
 }
 
-func TestNewParseOptionsFuncTakesTheRenderer(t *testing.T) {
-	opts, err := NewParseOptionsFunc()([]string{"-renderer", "csdflayoutsvg", "s.json"}, cli.SpyProcInout().New())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if opts.Renderer != csdfreplwebcmd.RendererCSDF {
-		t.Errorf("Renderer = %q", opts.Renderer)
-	}
-	if opts, _ := NewParseOptionsFunc()([]string{"s.json"}, cli.SpyProcInout().New()); opts.Renderer != csdfreplwebcmd.RendererPlantUML {
-		t.Errorf("Renderer = %q, want plantuml by default", opts.Renderer)
-	}
-	if _, err := NewParseOptionsFunc()([]string{"-renderer", "graphviz", "s.json"}, cli.SpyProcInout().New()); err == nil {
-		t.Error("want an error for an unknown renderer")
+func TestNewParseOptionsFuncRefusesTheRendererAndTheJSRuntime(t *testing.T) {
+	// -puml-exec "sh -c 'csdflayout | csdflayoutsvg'" draws as they did.
+	for _, args := range [][]string{{"-renderer", "csdflayoutsvg", "s.json"}, {"-js-cmd", "node", "s.json"}} {
+		if _, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New()); err == nil {
+			t.Errorf("%q: want an error, got nil", args)
+		}
 	}
 }

@@ -1,8 +1,8 @@
-// render.ts writes a laid-out drawing, the JSON csdflayout prints, as SVG:
-// the same SVG, to the byte, as the Go package puml/svg writes (svg.go), so
-// that a web page draws a drawing as the tools do, without laying it out
-// again. A change to one is a change to the other; render.test.ts compares
-// the two on the drawings of testdata.
+// render.ts writes a laid-out drawing, the JSON csdflayout prints, as SVG.
+// It is the one renderer: a web page runs it, and the tools run it by the
+// JavaScript runtime -js-cmd names (main.mts reads the drawing and writes
+// the SVG), so that a page draws a drawing as the tools do, without laying
+// it out again. render.test.ts checks it on the drawings of testdata.
 //
 // It uses only TypeScript that erases to JavaScript (no enum, no namespace,
 // no parameter property), so Node runs it as it is and stripping its types
@@ -93,7 +93,7 @@ export interface Doc {
 export const DOC_KIND = "csdf-layout";
 export const DOC_VERSION = 1;
 
-// num is v as svg.go writes it; the numbers of a layout are rounded to
+// num is v as a number of the SVG; the numbers of a layout are rounded to
 // hundredths, so String writes no exponent.
 function num(v: number | undefined): string {
   return String(v ?? 0);

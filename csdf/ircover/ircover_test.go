@@ -112,12 +112,34 @@ func TestUniverseNamesAnEdgeWithNoLineByItsIndex(t *testing.T) {
 	}
 }
 
+func TestUniverseNamesARefusedEventAsCoreDiagramEventsDoes(t *testing.T) {
+	// Setup
+	d := read(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nC --> C : in?j\nA --> B : in?k\nB --> A : zz\nB --> B : aa\nnote as channels\n  channel in : Nat\nend note\n@enduml\n")
+
+	// Execute
+	var got []string
+	for _, k := range ircover.New(d).Universe() {
+		if k.Criterion == ircover.CriterionRefusal {
+			got = append(got, k.Item)
+		}
+	}
+
+	// Assert
+	want := []string{"A refuses aa", "A refuses zz", "B refuses in?k", "C refuses aa", "C refuses zz"}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Error(diff)
+	}
+}
+
 func TestRowsTellApartEdgesWithNoLine(t *testing.T) {
 	// Setup
 	items := ircover.New(lineless(t))
 
 	// Execute
-	rows, partial, ok := items.Rows(tracechk.Trace{Name: "t", Events: []string{"p"}})
+	rows, partial, ok, err := items.Rows(tracechk.Trace{Name: "t", Events: []string{"p"}})
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Assert
 	if !ok || rows == nil {
@@ -258,7 +280,10 @@ func TestRows(t *testing.T) {
 			items := ircover.New(read(t, tc.Diagram))
 
 			// Execute
-			rows, partial, ok := items.Rows(tracechk.Trace{Name: "t", Events: tc.Trace, Refusals: tc.Refusals})
+			rows, partial, ok, err := items.Rows(tracechk.Trace{Name: "t", Events: tc.Trace, Refusals: tc.Refusals})
+			if err != nil {
+				t.Fatal(err)
+			}
 
 			// Assert
 			if ok != tc.WantOK {
@@ -337,7 +362,10 @@ func TestIdenticalEdgesAreOneItem(t *testing.T) {
 
 			// Execute
 			items := ircover.New(d)
-			rows, _, _ := items.Rows(tracechk.Trace{Name: "t", Events: []string{"p"}})
+			rows, _, _, err := items.Rows(tracechk.Trace{Name: "t", Events: []string{"p"}})
+			if err != nil {
+				t.Fatal(err)
+			}
 
 			// Assert
 			var edges []cover.Key
@@ -392,13 +420,30 @@ func TestUnmadeRefusals(t *testing.T) {
 			items := ircover.New(read(t, tc.Diagram))
 
 			// Execute
-			got := items.UnmadeRefusals(tc.Trace)
+			got, err := items.UnmadeRefusals(tc.Trace)
+			if err != nil {
+				t.Fatal(err)
+			}
 
 			// Assert
 			if diff := cmp.Diff(tc.WantUnmade, got); diff != "" {
 				t.Error(diff)
 			}
 		})
+	}
+}
+
+func TestUnmadeRefusalsRefuseAPrefixTheDiagramCannotPerform(t *testing.T) {
+	// Setup
+	items := ircover.New(read(t, forked))
+	trace := tracechk.Trace{Events: []string{"q"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}}}
+
+	// Execute
+	_, err := items.UnmadeRefusals(trace)
+
+	// Assert
+	if err == nil {
+		t.Fatal("want an error for a prefix the diagram cannot perform, not a refusal it does not make")
 	}
 }
 

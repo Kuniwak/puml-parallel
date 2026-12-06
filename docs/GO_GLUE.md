@@ -219,6 +219,9 @@ whose value is null is there (`Lookup` gives it and true). `Lookup`,
 An atom must be pure and deterministic, as in any glue: the checker may
 answer an atom again from what it answered before for the same values. It
 may not keep state between calls, read the clock or the outside world.
+So it is safe for concurrent use, which the Go drivers need: with
+`--jobs` they call the atoms, the input functions and the functions of
+the definitions the checks data names from several goroutines at once.
 
 
 Definitions
@@ -753,8 +756,11 @@ refused. It answers:
   trace covering each edge and each end under DIR (README, Finding
   witnesses), a model lacking the edge labels refused with exit 2. Every
   other option of csdfirbmc a driver refuses with exit 2, naming the
-  option and saying either that the driver does not support it yet or
-  that it is the option of another driver, and a model lacking a part the
+  option and saying that the driver does not support it yet, that it
+  does not plan to take it (`--avoid`,
+  `--within`, `--first`, `--all`, `--progress`, `--checkpoint`,
+  `--checkpoint-every`, `--resume`), or that it is the option of another
+  driver; a driver writes no progress to stdout, and a model lacking a part the
   checks data needs it refuses with exit 2, naming the checks data and
   the part. Its reports are tested against the conformance suite
   (csdf/bmc/conformance). `csdfiremit -evaluator 'csdfglue-go DEFS.go'

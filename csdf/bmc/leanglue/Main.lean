@@ -1,0 +1,57 @@
+import LeanGlue.Protocol
+import LeanGlue.Lint
+
+open LeanGlue
+
+/-- strerror of an error reading a file, as Python words it. -/
+def strerror : IO.Error → String
+  | .noFileOrDirectory .. => "No such file or directory"
+  | .permissionDenied .. => "Permission denied"
+  | .alreadyExists .. => "File exists"
+  | .otherError _ m => m
+  | e => toString e
+
+/-- The lint of a session reading DEFS: the environment is built at the
+first atom it is asked of, so that a session asking none starts at once. -/
+def mkLint (defs path : String) : IO Protocol.Lint := do
+  let cache ← IO.mkRef (none : Option (Except IO.Error Lean.Environment))
+  return fun pieces holes => do
+    let built ← match ← cache.get with
+      | some built => pure built
+      | none =>
+        let built ← (Lint.environment defs path).toBaseIO
+        cache.set (some built)
+        pure built
+    let env ← IO.ofExcept built
+    return Lint.check env pieces holes
+
+/-- leanglue [DEFS]: answers the requests of standard input, one JSON line
+each, on standard output (docs/GLUE_COMMANDS.md, Proof definitions). -/
+unsafe def main (args : List String) : IO UInt32 := do
+  let stderr ← IO.getStderr
+  if args.length > 1 then
+    stderr.putStrLn "usage: leanglue [DEFS]"
+    return 1
+  let path := args.head?.getD "<no DEFS>"
+  let prelude ← match args.head? with
+    | none => pure ""
+    | some p =>
+      match ← (IO.FS.readFile p).toBaseIO with
+      | .ok text => pure text
+      | .error e =>
+        stderr.putStrLn s!"csdfglue-lean: cannot read the DEFS {p}: {strerror e}"
+        return 2
+  Lean.enableInitializersExecution
+  let lint ← mkLint prelude path
+  let stdin ← IO.getStdin
+  let stdout ← IO.getStdout
+  let mut session : Protocol.Session := { prelude, lint }
+  repeat
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    if (strStrip line).isEmpty then continue
+    let (s, out) ← Protocol.answer session line
+    session := s
+    stdout.putStr (out ++ "\n")
+    stdout.flush
+  return 0

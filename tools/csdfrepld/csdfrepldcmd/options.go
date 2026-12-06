@@ -7,12 +7,15 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
 	Sock   string
+	// Glue names the glue lifting the markers of a language other than go.
+	Glue csdfbmc.RenderingGlue
 	// Checker is what csdfirbmc reads to let every session's value prompts
 	// suggest values.
 	Checker bmc.Checker
@@ -27,12 +30,12 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.SetOutput(inout.Stderr)
 		flags.Usage = func() {
 			w := flags.Output()
-			fmt.Fprintf(w, `Usage: csdfrepld [options]
+			fmt.Fprint(w, `Usage: csdfrepld [options]
 
 Runs the CSDF REPL daemon. It listens on a Unix domain socket and holds
 interactive exploration sessions in memory, which the csdfreplcmd client drives.
 
-`+tools.LiftUsage+`
+`+tools.LiftUsage+tools.GoGlueChecksUsage("csdfrepld")+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -58,8 +61,11 @@ not give here, is refused.
 
 		var sock string
 		flags.StringVar(&sock, "sock", "", "path of the Unix domain socket to listen on")
-		var checker bmc.Checker
-		tools.DeclareCheckerOptions(flags, &checker)
+		var glueRaw tools.GlueRawOptions
+		tools.DeclareGlueOptions(flags, &glueRaw)
+		var checks string
+		var env []bmc.Binding
+		tools.DeclareChecksOptions(flags, &checks, &env)
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
@@ -79,10 +85,17 @@ not give here, is refused.
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		if err := tools.ValidateCheckerOptions(checker); err != nil {
+		glue, err := tools.ValidateGlueOptions(&glueRaw)
+		if err != nil {
+			return nil, fmt.Errorf("csdfrepldcmd.NewParseOptionsFunc: %w", err)
+		}
+		checker, err := tools.CheckerOf(checks, env, glue)
+		if err != nil {
 			return nil, fmt.Errorf("csdfrepldcmd.NewParseOptionsFunc: %w", err)
 		}
 
-		return &Options{Common: commonOpts, Sock: sock, Checker: checker}, nil
+		return &Options{Common: commonOpts, Sock: sock,
+			Glue:    glue,
+			Checker: checker}, nil
 	}
 }

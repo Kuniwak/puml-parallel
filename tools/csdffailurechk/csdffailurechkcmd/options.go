@@ -94,6 +94,9 @@ Examples:
   $ csdffailurechk examples/csdfparallel/vending_machine.puml failures.tsv
   $ csdffailurechk -expect absent impl.puml outside.tsv
   $ (echo path; find failures -name '*.tsv') | csdffailurechk -traces - examples/csdfparallel/vending_machine.puml
+
+See examples/csdftracechk/ for a specification, implementations of it, the
+checks run on them and what they print.
 `)
 		}
 
