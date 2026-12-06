@@ -145,3 +145,18 @@ func TestSourcesAreTheSourcesOfTheEdgesInTheirOrder(t *testing.T) {
 		t.Errorf("Sources (-want +got):\n%s", diff)
 	}
 }
+
+// TestNameIsAnEdgeAsADiagramWritesIt names an edge by its states and its
+// event as a diagram writes them, with no clause.
+func TestNameIsAnEdgeAsADiagramWritesIt(t *testing.T) {
+	// Setup
+	e := Edge{Src: "idle", Dst: "busy", Event: Event{Channel: "coin", Fields: []Field{{Name: "n"}}}}
+
+	// Execute
+	got := e.Name()
+
+	// Assert
+	if want := "idle --> busy : coin?n"; got != want {
+		t.Errorf("Name() = %q, want %q", got, want)
+	}
+}

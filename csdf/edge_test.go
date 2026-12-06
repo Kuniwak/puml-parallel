@@ -22,3 +22,18 @@ func TestSourcesAreTheSourcesOfTheEdgesOfAPlainDiagramInTheirOrder(t *testing.T)
 		t.Errorf("core.Sources (-want +got):\n%s", diff)
 	}
 }
+
+// TestNameIsAnEdgeOfAPlainDiagramAsWritten names an edge as the diagram
+// writes it, with no clause.
+func TestNameIsAnEdgeOfAPlainDiagramAsWritten(t *testing.T) {
+	// Setup
+	e := Edge{Src: "idle", Dst: "busy", Event: "coin?n", Line: 5}
+
+	// Execute
+	got := e.Name()
+
+	// Assert
+	if want := "idle --> busy : coin?n"; got != want {
+		t.Errorf("Name() = %q, want %q", got, want)
+	}
+}

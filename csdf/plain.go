@@ -119,7 +119,7 @@ func endEdgeAlone(d *Diagram, srcs []string, e *EndEdgeSyntax, r refuser) error 
 		return nil
 	}
 	o := d.Edges[i]
-	err := &core.EndBesideError{End: fmt.Sprintf("the end edge from %s at line %d", e.Src, e.Line), Edge: fmt.Sprintf("%s --> %s : %s at line %d", o.Src, o.Dst, o.Event, o.Line)}
+	err := &core.EndBesideError{End: fmt.Sprintf("the end edge from %s at line %d", e.Src, e.Line), Edge: fmt.Sprintf("%s at line %d", o.Name(), o.Line)}
 	return r.refuse(e, e.Pos, "%v", err)
 }
 
