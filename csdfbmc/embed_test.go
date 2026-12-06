@@ -20,7 +20,7 @@ func TestMaterializeWritesThePackageOnceUnderAContentHash(t *testing.T) {
 	if !strings.HasPrefix(first, root) {
 		t.Errorf("Materialize() = %q, want a directory under %q", first, root)
 	}
-	for _, name := range []string{"__init__.py", "__main__.py", "checkpoint.py", "checks.py", "cli.py", "cone.py", "construct_table.py", "csdfbuiltin.py", "environment.py", "explore.py", "formal.py", "formula.py", "lifting.py", "meaning.py", "model.py", "next.py", "nl_glue.py", "parallel.py", "por.py", "progress.py", "protocol.py", "prover_glue.py", "prover_markers.py", "python_boundaries.py", "python_glue.py", "python_markers.py", "randomwalk.py", "shapes.py", "stopping.py", "symmetry.py", "values.py"} {
+	for _, name := range []string{"__init__.py", "__main__.py", "checkpoint.py", "checks.py", "cli.py", "cone.py", "construct_table.py", "csdfbuiltin.py", "environment.py", "explore.py", "formal.py", "formula.py", "lifting.py", "meaning.py", "model.py", "next.py", "nl_glue.py", "parallel.py", "por.py", "progress.py", "protocol.py", "python_boundaries.py", "python_glue.py", "python_markers.py", "randomwalk.py", "shapes.py", "stopping.py", "symmetry.py", "values.py"} {
 		if _, err := os.Stat(filepath.Join(first, "csdfbmc", name)); err != nil {
 			t.Errorf("missing %s: %v", name, err)
 		}

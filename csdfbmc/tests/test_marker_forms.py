@@ -1,6 +1,6 @@
 """The forms of marker_forms.json, which the Go glue's markers
-(csdf/bmc/gomarkers) round-trip too, round-trip through the Python glue's
-markers, and render to the skeleton the file gives, the constructs called
+(csdf/bmc/gomarkers) and the proof glues' (csdf/provermarkers) round-trip
+too, round-trip through the Python glue's markers, and render to the skeleton the file gives, the constructs called
 and the holes read in order, which the Go glue's rendering gives too: each
 glue renders and lifts the same FORMs (docs/NO_BUILTIN_SYNTAX.md,
 Constructs)."""
@@ -9,7 +9,7 @@ import os
 import re
 import unittest
 
-from csdfbmc import prover_markers, python_markers
+from csdfbmc import python_markers
 
 FORMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "marker_forms.json")
 
@@ -25,19 +25,6 @@ class SharedFormsTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(case["form"], got)
-
-    def test_every_shared_form_lifts_from_its_rendering_in_each_prover(self):
-        with open(FORMS, encoding="utf-8") as f:
-            cases = json.load(f)
-        for prover in prover_markers.PROVERS:
-            markers = prover_markers.Markers(prover)
-            for case in cases:
-                with self.subTest(f"{prover}: {case['name']}"):
-                    # Execute
-                    got = markers.lift(markers.render(case["form"], case["primed"]))
-
-                    # Assert
-                    self.assertEqual(case["form"], got)
 
     def test_every_shared_form_renders_to_its_skeleton(self):
         with open(FORMS, encoding="utf-8") as f:
@@ -88,8 +75,6 @@ class TermConstructTest(unittest.TestCase):
         form = {"index": {"map": {"arg": 0}, "key": {"arg": 1}}}
         renders = {
             "python": lambda: python_markers.render(form),
-            "isabelle": lambda: prover_markers.Markers("isabelle").render(form, [False, False]),
-            "lean": lambda: prover_markers.Markers("lean").render(form, [False, False]),
             "ja": lambda: nl_glue.Glue("ja").render(form, "guard", [False, False]),
             "en": lambda: nl_glue.Glue("en").render(form, "guard", [False, False]),
         }

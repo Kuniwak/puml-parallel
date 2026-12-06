@@ -53,7 +53,7 @@ not JSON, and malformed data exit 2.
 // flags, filling in o.
 func DeclareProverOptions(flags *flag.FlagSet, o *ProverOptions) {
 	flags.StringVar(&o.Line, "prover", "", "the command line of a proof glue asked for the definitions of the atoms, functions and types (define)")
-	flags.StringVar(&o.Module, "prover-module", "", "the Python module (and its arguments) of a proof glue, such as \"csdfbmc.prover_glue isabelle defs.py\"")
+	flags.StringVar(&o.Module, "prover-module", "", "the Python module (and its arguments) of a proof glue, run by -python")
 	flags.StringVar(&o.Python, "python", "", "with -prover-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
 	flags.StringVar(&o.Checks, "checks", "", "the checks data (checks.json) whose types define the type predicates of the skeleton by their values")
 }

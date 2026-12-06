@@ -11,7 +11,13 @@ import (
 // call; prelude by its DEFS; and renders and lifts the constructs as
 // applications of the skeleton's csdf_* constants.
 
-const defs = "definition next :: \"val \\<Rightarrow> val\" where \"next v \\<equiv> v\"\n"
+const hello = `{"op": "hello", "protocol": 3}`
+
+var provers = []string{"isabelle", "lean"}
+
+func lift(atom string) string { return `{"op": "lift", "role": "guard", "atom": ` + atom + `}` }
+
+const defs ="definition next :: \"val \\<Rightarrow> val\" where \"next v \\<equiv> v\"\n"
 
 func greeted(t *testing.T, prover, prelude string) *proofglue.Glue {
 	t.Helper()
