@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )
 
@@ -49,8 +50,9 @@ func ReadTrace(name string, r io.Reader) (Trace, error) {
 // other row is one event, then the events, separated by single spaces, the
 // diagram refuses after the trace up to that event (Refusal). A row whose
 // event is empty states a refusal without a new event, so its refuse may not
-// be empty; that is how a refusal before the first event is written. The
-// trace it returns has no name.
+// be empty; that is how a refusal before the first event is written. ✓
+// (lts.Tick) is termination: it may be refused, and may be an event only
+// as the last; [*] is refused for it. The trace it returns has no name.
 func ReadTSV(r io.Reader) (Trace, error) {
 	t, err := readTSV(r)
 	if err != nil {
@@ -82,6 +84,12 @@ func readTSV(r io.Reader) (Trace, error) {
 		// A trace is what the environment sees, and it never sees tau.
 		if event == core.Tau {
 			return Trace{}, fmt.Errorf("row %d: %q is internal and cannot appear in a trace", row, core.Tau)
+		}
+		if err := notEndSpelling(event); err != nil {
+			return Trace{}, fmt.Errorf("row %d: %w", row, err)
+		}
+		if event != "" && len(t.Events) > 0 && t.Events[len(t.Events)-1] == lts.Tick {
+			return Trace{}, fmt.Errorf("row %d: nothing happens after %q, which may only end a trace", row, lts.Tick)
 		}
 		refused := ""
 		if refuseCol >= 0 {
@@ -145,8 +153,23 @@ func refusedEvents(field string) ([]string, error) {
 		if e == core.Tau {
 			return nil, fmt.Errorf("%q is internal and cannot be refused", core.Tau)
 		}
+		if err := notEndSpelling(e); err != nil {
+			return nil, err
+		}
 	}
 	return events, nil
+}
+
+// drawnEnd is the target of an end edge as a diagram draws it.
+const drawnEnd = "[*]"
+
+// notEndSpelling refuses [*], the target of an end edge, as an event: the
+// event of termination is ✓ (lts.Tick).
+func notEndSpelling(event string) error {
+	if event == drawnEnd {
+		return fmt.Errorf("%q is no event: termination is %q", drawnEnd, lts.Tick)
+	}
+	return nil
 }
 
 // TraceListHeader is the only column of a trace list TSV.
