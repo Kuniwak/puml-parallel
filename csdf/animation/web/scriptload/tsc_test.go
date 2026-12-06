@@ -66,3 +66,27 @@ func TestTscRefusesSourcesThatShareAPath(t *testing.T) {
 		t.Errorf("want a refusal naming a.ts, got %v", err)
 	}
 }
+
+func TestTscKeyTellsApartTheTscsCompilingTheSameSources(t *testing.T) {
+	// Setup: two tscs saying different versions, as echo says its words.
+	sources := []fs.FS{fstest.MapFS{"a.ts": {Data: []byte("const x = 1;\n")}}}
+	tests := map[string][2][]string{
+		"another version": {{"echo", "Version 7.0.2"}, {"echo", "Version 7.0.3"}},
+		"another command": {{"echo", "Version 7.0.2"}, {"echo", "Version 7.0.2", "--pretty"}},
+	}
+	for name, cmds := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			a, errA := Tsc{Cmd: cmds[0], Sources: sources}.Key()
+			b, errB := Tsc{Cmd: cmds[1], Sources: sources}.Key()
+
+			// Assert
+			if errA != nil || errB != nil {
+				t.Fatal(errA, errB)
+			}
+			if a == b {
+				t.Errorf("the keys of %q and %q are both %s", cmds[0], cmds[1], a)
+			}
+		})
+	}
+}

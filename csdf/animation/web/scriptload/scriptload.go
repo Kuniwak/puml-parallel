@@ -51,10 +51,19 @@ type Tsc struct {
 	Sources []fs.FS
 }
 
-// Key is what tells the scripts c compiles from others: the digest of its
-// sources.
+// Key is what tells the scripts c compiles from others: the digest of the
+// words of its command line, of what the tsc says its version is, and of
+// its sources.
 func (c Tsc) Key() (string, error) {
+	version, err := c.version()
+	if err != nil {
+		return "", err
+	}
 	h := sha256.New()
+	for _, word := range c.Cmd {
+		fmt.Fprintf(h, "%s\x00", word)
+	}
+	fmt.Fprintf(h, "\x00%s\x00", version)
 	for _, sources := range c.Sources {
 		digest, err := digestOf(sources)
 		if err != nil {
@@ -91,6 +100,15 @@ func Cached(dir string, key func() (string, error), src Source) Source {
 		}
 		return scripts, nil
 	}
+}
+
+// version is what the tsc says its version is.
+func (c Tsc) version() (string, error) {
+	out, err := exec.Command(c.Cmd[0], append(c.Cmd[1:], "--version")...).CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("the tsc -tsc-cmd names, %q, failed: %v: %s", c.Cmd[0], err, strings.TrimSpace(string(out)))
+	}
+	return string(out), nil
 }
 
 // compile compiles the sources.
