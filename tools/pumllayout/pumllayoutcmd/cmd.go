@@ -45,11 +45,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: %w", err)
 		}
 		for _, w := range d.Warnings {
-			where := fmt.Sprintf("line %d", w.Line)
-			if w.File != "" {
-				where = fmt.Sprintf("%s: line %d", w.File, w.Line)
-			}
-			fmt.Fprintf(inout.Stderr, "Warning: %s: %s\n", where, w.Text)
+			fmt.Fprintf(inout.Stderr, "Warning: %s\n", w)
 		}
 		doc := layout.Layout(d, layout.Options{Direction: opts.Direction})
 		doc.Source = &layout.Source{Name: opts.Path, Text: source, Includes: included}
