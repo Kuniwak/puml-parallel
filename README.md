@@ -708,7 +708,14 @@ rest of the file is printed as written, and a rewrite of a rewrite is
 itself. A diagram recording a marker version the glue still reads (its
 hello's `reads`) is written in the version it renders. A clause it
 rewrites is written as one atom in the glue's spelling, its conjunction
-the glue's, as the composing tools write a clause. A clause the glue does
+the glue's, as the composing tools write a clause. It also writes every
+conjunction written with ` ∧ ` as the glue's `and`, and conjoins to every
+post an `any_value` of each variable of the edge's target the post does
+not name after the step, an edge written with no post given one, so the
+rewritten diagram keeps its meaning once a post keeps every variable it
+does not name; a global diagram's maps, which promotion keeps, get none,
+and in the post mode `next-state-func` a post leaves none free. A free
+variable declared with no type is refused with exit 2, naming it. A clause the glue does
 not read back so, a construct beside or around an atom of another
 language, is carried only by a glue of that language, and csdflint exits
 2 naming it; so it does for a diagram recording another language.
