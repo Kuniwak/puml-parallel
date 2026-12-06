@@ -291,7 +291,7 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 				Files map[string]string `json:"files"`
 				Error string            `json:"error"`
 			}
-			if err := json.Unmarshal(goglue.New(defs, nil, b.Emit).Answer(request), &answer); err != nil || answer.Error != "" {
+			if err := json.Unmarshal(goglue.NewEmitting(defs, nil, b.Emit).Answer(request), &answer); err != nil || answer.Error != "" {
 				t.Fatalf("emit: %v %s", err, answer.Error)
 			}
 			dir := t.TempDir()
