@@ -137,3 +137,46 @@ func TestByteOffsetRefusesAColumnTheLineDoesNotHold(t *testing.T) {
 		})
 	}
 }
+
+func TestOffsetIsTheByteOffsetOfAPositionInAText(t *testing.T) {
+	tests := map[string]struct {
+		at   Pos
+		want int
+	}{
+		"the first line":                {at: Pos{Line: 1, Col: 2}, want: 1},
+		"a later line, after a CRLF":    {at: Pos{Line: 2, Col: 2}, want: 6},
+		"just past the end of the line": {at: Pos{Line: 2, Col: 3}, want: 7},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := Offset("ab\r\néc", tt.at)
+
+			// Assert
+			if err != nil || got != tt.want {
+				t.Errorf("Offset(%v) = %d, %v, want %d", tt.at, got, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestOffsetRefusesAPositionTheTextDoesNotHold(t *testing.T) {
+	tests := map[string]struct {
+		at   Pos
+		want string
+	}{
+		"a line past the last":         {at: Pos{Line: 3, Col: 1}, want: "the text has no line 3"},
+		"a column at the CR of a CRLF": {at: Pos{Line: 1, Col: 4}, want: "line 1: the line has no column 4"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := Offset("ab\r\néc", tt.at)
+
+			// Assert
+			if err == nil || err.Error() != tt.want {
+				t.Errorf("err = %v, want %q", err, tt.want)
+			}
+		})
+	}
+}

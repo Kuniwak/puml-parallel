@@ -22,6 +22,26 @@ func ByteOffset(line string, col int) (int, error) {
 	return offset, nil
 }
 
+// Offset is the byte offset in text of at, its column counted in code
+// points on its line without the CR of a CRLF (ByteOffset); a position
+// text does not hold is refused.
+func Offset(text string, at Pos) (int, error) {
+	off := 0
+	for l := 1; l < at.Line; l++ {
+		i := strings.IndexByte(text[off:], '\n')
+		if i < 0 {
+			return 0, fmt.Errorf("the text has no line %d", at.Line)
+		}
+		off += i + 1
+	}
+	line, _, _ := strings.Cut(text[off:], "\n")
+	col, err := ByteOffset(strings.TrimSuffix(line, "\r"), at.Col)
+	if err != nil {
+		return 0, fmt.Errorf("line %d: %w", at.Line, err)
+	}
+	return off + col, nil
+}
+
 // Span is a text written from a position, as the parser read it, to the
 // end of a line, so that a tool writes the text again in place: the label
 // of an element to the line the element ends on, or a directive.
