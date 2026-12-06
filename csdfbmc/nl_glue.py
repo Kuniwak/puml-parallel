@@ -80,7 +80,7 @@ from dataclasses import dataclass
 from typing import Callable, Iterator
 
 from csdfbmc import construct_table as table
-from csdfbmc.protocol import atom_of, field, request_handler, serve
+from csdfbmc.protocol import atom_of, field, read_after_step, request_handler, serve
 
 # The version of the phrases render writes, and those lift reads.
 MARKERS = "2"
@@ -193,8 +193,9 @@ class Glue:
         can."""
         if role != "post":
             raise ValueError(f"lint_function asks of an atom in the role 'post', not {role!r}")
-        if True in atom["primed"]:
-            return "is a next-state function reading a value after the step, which it returns instead"
+        why = read_after_step(atom)
+        if why is not None:
+            return why
         return self.lint(atom, role)
 
 

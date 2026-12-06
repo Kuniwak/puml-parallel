@@ -455,6 +455,16 @@ class Rendering:
 NO_RENDERING = None
 
 
+def read_after_step(atom: dict) -> str | None:
+    """Why the atom, a next-state function, is refused for its primed
+    holes, which read a value after the step that it returns instead; None
+    when it has none. lint_function checks it before the atom
+    (docs/NEXT_STATE_FUNCTIONS.md, Delegated to the glue)."""
+    if True in atom["primed"]:
+        return "is a next-state function reading a value after the step, which it returns instead"
+    return None
+
+
 def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Callable[[dict, list], list[list]],
                  symmetric: AtomSymmetric, lint: AtomLint, lint_function: AtomLint, inputs: InputFunction, rendering: "Rendering | None",
                  boundaries: AtomBoundaries) -> Handle:
