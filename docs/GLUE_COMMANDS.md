@@ -561,7 +561,7 @@ How today's Go code meets this:
   event after a τ step: it records how it first reached each state
   (`Record.Path`), calls one visitor per expanded state and folds its
   answer, and expands every state it added, also when `--max-states`
-  stops it. A driver of several visitors composes them into one.
+  stops it.
 - csdf/bmc/godriver: `Main` selects the witness search when the
   arguments give `--witness`, the bounded model checker otherwise. The
   bounded model checker's visitor answers the invariants a state breaks

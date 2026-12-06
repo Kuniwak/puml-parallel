@@ -120,7 +120,8 @@ func (r *Record[T]) reach(s model.State, step Step[T]) {
 
 // Traverse explores breadth first from the states initial, adding at most
 // maxStates states besides them, the transitions of jobs states asked at
-// once by ask. Each state met is expanded once, in the order met: visit
+// once by ask. Each state met is expanded once, in the order met, one at a
+// time: visit
 // answers what it finds of the state and its transitions, fold folds that
 // answer with the record so far, and the states the transitions lead to,
 // by follow, are added; a transition follow answers false of, as ✓, leads
