@@ -288,6 +288,41 @@ class LintHandlerTest(unittest.TestCase):
                 self.assertEqual(want, answer)
 
 
+class LintFunctionHandlerTest(unittest.TestCase):
+    """A glue given lint_function lists it in its hello and says whether a
+    next-state function is of its language (docs/NEXT_STATE_FUNCTIONS.md,
+    Delegated to the glue)."""
+
+    def handle(self, lint_function):
+        handle = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=lambda a, role: None,
+                              lint_function=lint_function, inputs=NO_INPUTS, rendering=NO_RENDERING, boundaries=NO_BOUNDARIES)
+        return handle
+
+    def test_a_glue_with_lint_function_supports_it(self):
+        # Execute
+        hello = self.handle(lambda a, role: None)({"op": "hello", "protocol": 3})
+
+        # Assert
+        self.assertEqual(dict(HELLO, supports=["lint", "lint_function"]), hello)
+
+    def test_lint_function_says_whether_a_next_state_function_is_of_the_language(self):
+        tests = {
+            "of the language": (lambda a, role: None, {"ok": True}),
+            "not of the language": (lambda a, role: f"not a {role}", {"ok": False, "why": "not a post"}),
+        }
+        for name, (lint_function, want) in tests.items():
+            with self.subTest(name):
+                # Setup
+                handle = self.handle(lint_function)
+                handle({"op": "hello", "protocol": 3})
+
+                # Execute
+                answer = handle({"op": "lint_function", "atom": GREATER, "role": "post"})
+
+                # Assert
+                self.assertEqual(want, answer)
+
+
 class BoundariesHandlerTest(unittest.TestCase):
     """A glue given boundaries lists it in its hello and answers the truth
     structure of a guard atom for selecting tests (docs/GLUE_COMMANDS.md,

@@ -66,6 +66,9 @@ without walking any state (csdflint, given a glue):
 - {"op": "lint", "atom": ATOM, "role": "guard" | "post"} -> {"ok": true}, or
   {"ok": false, "why": MESSAGE}: whether the atom is one of the glue's
   language in that role, as far as the glue can tell without values.
+- {"op": "lint_function", "atom": ATOM, "role": "post"} -> as lint: whether
+  the atom, a next-state function, is one of the glue's language
+  (docs/NEXT_STATE_FUNCTIONS.md, Delegated to the glue).
 
 Another is optional, for selecting tests of a guard, which reads the atom
 without values too (docs/GLUE_COMMANDS.md, Boundaries):
@@ -485,6 +488,10 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
         why = lint(field(r, "atom"), field(r, "role"))
         return {"ok": True} if why is None else {"ok": False, "why": why}
 
+    def lint_function_request(r: dict) -> dict:
+        why = lint_function(field(r, "atom"), field(r, "role"))
+        return {"ok": True} if why is None else {"ok": False, "why": why}
+
     def boundaries_request(r: dict) -> dict:
         return {"tree": boundaries(field(r, "atom"), field(r, "role"))}
 
@@ -494,6 +501,7 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
     }
     supports = []
     for op, request, given, none in (("symmetric", symmetric_request, symmetric, NO_SYMMETRIC), ("lint", lint_request, lint, NO_LINT),
+                                     ("lint_function", lint_function_request, lint_function, NO_LINT_FUNCTION),
                                      ("boundaries", boundaries_request, boundaries, NO_BOUNDARIES)):
         if given is not none:
             requests[op] = request
