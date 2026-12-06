@@ -3,8 +3,13 @@
 package gluetest
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
 // Glue is a glue a composing tool is given, as a test case: Name names the
@@ -19,8 +24,8 @@ type Glue struct {
 // Require skips t when g needs what is not there.
 func (g Glue) Require(t testing.TB) {
 	t.Helper()
-	if _, err := exec.LookPath("python3"); g.NeedsPython && err != nil {
-		t.Skip("python3 is not on the PATH")
+	if g.NeedsPython {
+		pythontest.Require(t)
 	}
 }
 
@@ -49,4 +54,35 @@ func RequireGo(t testing.TB) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go is not on the PATH")
 	}
+}
+
+// EnvRecordingGo is a go command, goCmd, that records the value of the
+// environment variable name it runs in and fails; recorded is the value
+// it recorded.
+func EnvRecordingGo(t *testing.T, name string) (goCmd string, recorded func() (string, error)) {
+	t.Helper()
+	dir := t.TempDir()
+	got := filepath.Join(dir, "recorded")
+	goCmd = filepath.Join(dir, "go")
+	if err := os.WriteFile(goCmd, []byte("#!/bin/sh\nprintf '%s' \"$"+name+"\" > '"+got+"'\nexit 1\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return goCmd, func() (string, error) {
+		bs, err := os.ReadFile(got)
+		return string(bs), err
+	}
+}
+
+// BuiltGoGlue is the path of csdfglue-go built from its package
+// (tools/csdfglue-go) into a directory of t's, t being skipped as
+// RequireGoBuild says.
+func BuiltGoGlue(t testing.TB) string {
+	t.Helper()
+	RequireGoBuild(t)
+	_, here, _, _ := runtime.Caller(0)
+	bin := t.TempDir()
+	if out, err := exec.Command("go", "build", "-o", bin, filepath.Join(filepath.Dir(here), "..", "csdfglue-go")).CombinedOutput(); err != nil {
+		t.Fatalf("go build csdfglue-go: %v\n%s", err, out)
+	}
+	return filepath.Join(bin, "csdfglue-go")
 }

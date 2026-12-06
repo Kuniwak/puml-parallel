@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -179,10 +180,7 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 	if testing.Short() {
 		t.Skip("go build is slow; skipped under -short")
 	}
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	python := pythontest.Require(t)
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("node is not on the PATH")
@@ -192,8 +190,7 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 		t.Fatal(err)
 	}
 	glue := GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "checks.json"), Cache: t.TempDir()}
-	env := map[string]string{}
-	page, err := GoGlueOf(glue, bmc.Checker{GoModule: glue.Module}, d, filepath.Join(printerRetryGo, "printer_retry_go.puml"), func(k string) string { return env[k] })
+	page, err := web.BuildGoGlue(glue, bmc.Checker{GoModule: glue.Module}, d, filepath.Join(printerRetryGo, "printer_retry_go.puml"), os.Getenv, os.Environ())
 	if err != nil {
 		t.Fatal(err)
 	}

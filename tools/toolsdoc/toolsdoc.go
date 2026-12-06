@@ -113,6 +113,7 @@ func writeHelp(w io.Writer, env cli.EnvFunc, heading, name string, cmdFunc cli.C
 		Stdout:   cli.StubStdout(&help),
 		Stderr:   cli.StubStderr(&help),
 		Env:      env,
+		Environ:  cli.NewEnvironFunc(nil),
 		Warnings: cli.NewWarner(&help),
 	}
 	if exitStatus := cmdFunc([]string{"-h"}, inout); exitStatus != 0 {

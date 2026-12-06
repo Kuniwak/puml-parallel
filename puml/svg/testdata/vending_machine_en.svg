@@ -3,35 +3,28 @@
 <rect x="432.37" y="118.9" width="184.08" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
 <text x="503.79" y="138.9" font-size="14" textLength="41.23" lengthAdjust="spacing" xml:space="preserve"><tspan>vmIdle</tspan></text>
 <line x1="432.37" y1="149.1" x2="616.44" y2="149.1" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="442.37" y="167.1" font-size="12" textLength="94.7" lengthAdjust="spacing" xml:space="preserve"><tspan>availableProducts</tspan></text>
-<text x="537.07" y="167.1" font-size="12" textLength="69.37" lengthAdjust="spacing" xml:space="preserve"><tspan> : ProductSet</tspan></text>
+<text x="442.37" y="167.1" font-size="12" textLength="164.08" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555"> : ProductSet</tspan></text>
 </g>
 <g class="entity" id="ent0002" data-qualified-name="vmCoinsInserted" data-source-line="4">
 <rect x="155.66" y="368.16" width="184.08" height="73.4" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
 <text x="195.19" y="388.16" font-size="14" textLength="105.03" lengthAdjust="spacing" xml:space="preserve"><tspan>vmCoinsInserted</tspan></text>
 <line x1="155.66" y1="398.36" x2="339.74" y2="398.36" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="165.66" y="416.36" font-size="12" textLength="94.7" lengthAdjust="spacing" xml:space="preserve"><tspan>availableProducts</tspan></text>
-<text x="260.37" y="416.36" font-size="12" textLength="69.37" lengthAdjust="spacing" xml:space="preserve"><tspan> : ProductSet</tspan></text>
-<text x="165.66" y="431.96" font-size="12" textLength="28.01" lengthAdjust="spacing" xml:space="preserve"><tspan>coins</tspan></text>
-<text x="260.37" y="431.96" font-size="12" textLength="52.69" lengthAdjust="spacing" xml:space="preserve"><tspan> : CoinSet</tspan></text>
+<text x="165.66" y="416.36" font-size="12" textLength="164.08" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555"> : ProductSet</tspan></text>
+<text x="165.66" y="431.96" font-size="12" textLength="80.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">coins</tspan><tspan fill="#555"> : CoinSet</tspan></text>
 </g>
 <g class="entity" id="ent0003" data-qualified-name="vmWaitingChoosing" data-source-line="7">
 <rect x="145.44" y="692.26" width="184.08" height="73.4" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
 <text x="175.24" y="712.26" font-size="14" textLength="124.47" lengthAdjust="spacing" xml:space="preserve"><tspan>vmWaitingChoosing</tspan></text>
 <line x1="145.44" y1="722.46" x2="329.52" y2="722.46" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="155.44" y="740.46" font-size="12" textLength="94.7" lengthAdjust="spacing" xml:space="preserve"><tspan>availableProducts</tspan></text>
-<text x="250.15" y="740.46" font-size="12" textLength="69.37" lengthAdjust="spacing" xml:space="preserve"><tspan> : ProductSet</tspan></text>
-<text x="155.44" y="756.06" font-size="12" textLength="28.01" lengthAdjust="spacing" xml:space="preserve"><tspan>coins</tspan></text>
-<text x="250.15" y="756.06" font-size="12" textLength="52.69" lengthAdjust="spacing" xml:space="preserve"><tspan> : CoinSet</tspan></text>
+<text x="155.44" y="740.46" font-size="12" textLength="164.08" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555"> : ProductSet</tspan></text>
+<text x="155.44" y="756.06" font-size="12" textLength="80.7" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">coins</tspan><tspan fill="#555"> : CoinSet</tspan></text>
 </g>
 <g class="entity" id="ent0004" data-qualified-name="vmDropping" data-source-line="10">
 <rect x="417.45" y="971.26" width="184.08" height="73.4" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
 <text x="471.76" y="991.26" font-size="14" textLength="75.46" lengthAdjust="spacing" xml:space="preserve"><tspan>vmDropping</tspan></text>
 <line x1="417.45" y1="1001.46" x2="601.52" y2="1001.46" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="427.45" y="1019.46" font-size="12" textLength="94.7" lengthAdjust="spacing" xml:space="preserve"><tspan>availableProducts</tspan></text>
-<text x="522.15" y="1019.46" font-size="12" textLength="69.37" lengthAdjust="spacing" xml:space="preserve"><tspan> : ProductSet</tspan></text>
-<text x="427.45" y="1035.06" font-size="12" textLength="57.36" lengthAdjust="spacing" xml:space="preserve"><tspan>dispensing</tspan></text>
-<text x="522.15" y="1035.06" font-size="12" textLength="51.36" lengthAdjust="spacing" xml:space="preserve"><tspan> : Product</tspan></text>
+<text x="427.45" y="1019.46" font-size="12" textLength="164.08" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">availableProducts</tspan><tspan fill="#555"> : ProductSet</tspan></text>
+<text x="427.45" y="1035.06" font-size="12" textLength="108.72" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">dispensing</tspan><tspan fill="#555"> : Product</tspan></text>
 </g>
 <g class="start_entity" id="ent0005" data-qualified-name=".start.">
 <ellipse cx="524.41" cy="21" rx="9" ry="9" fill="#181818"/>

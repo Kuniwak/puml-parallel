@@ -178,20 +178,7 @@ func TestNewParseOptionsFuncRefusesTheGlueOptions(t *testing.T) {
 		Said string
 	}
 
-	const twoGlues = "give one of -evaluator-go, -evaluator and -evaluator-module"
 	testCases := map[string]testCase{
-		"-evaluator and -evaluator-module": {
-			Args: []string{"-evaluator", "glue", "-evaluator-module", "csdfbmc.python_glue", "a.puml"},
-			Said: twoGlues,
-		},
-		"-evaluator-go and -evaluator": {
-			Args: []string{"-evaluator-go", "-evaluator", "glue", "a.puml"},
-			Said: twoGlues,
-		},
-		"-python without -evaluator-module": {
-			Args: []string{"-evaluator", "glue", "-python", "python3", "a.puml"},
-			Said: "-python names the interpreter of -evaluator-module, which is not given",
-		},
 		"-checks with -evaluator-go": {
 			Args: []string{"-checks", "c.py", "-evaluator-go", "a.puml"},
 			Said: "-checks with the Go glue needs its definitions",

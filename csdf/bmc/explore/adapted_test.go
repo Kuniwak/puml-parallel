@@ -217,7 +217,7 @@ func pairs(mo *Adapted, s model.State, _ bool) ([]string, error) {
 	return out, err
 }
 
-// labelsBreaksAndWitness are what the optional parts a visitor asks answer
+// labelsBreaksAndWitness are what the further parts a visitor asks answer
 // of s: each labelled pair as its edge, event and next state, the
 // invariants broken and, of a stuck state, the witness.
 func labelsBreaksAndWitness(mo *Adapted, s model.State, stuck bool) ([]string, error) {
@@ -317,7 +317,7 @@ func TestAdaptOpenInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
 			}
 
 			// Execute
-			got, err := mo.(model.Environment).WithEnvironment(env)
+			got, err := mo.WithEnvironment(env)
 			if err != nil {
 				t.Fatal(err)
 			}

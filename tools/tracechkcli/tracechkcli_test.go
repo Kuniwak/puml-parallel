@@ -47,7 +47,7 @@ func TestParseOK(t *testing.T) {
 	diagram := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : coins ; coins\n[*] --> a\na --> b : insert?coin ; ; $coins' holds only $coin\nb --> a : reset\nnote as channels\n  channel insert : coin\nend note\n@enduml\n"
 	okTrace := tools.FileInput{Name: filepath.Join("testdata", "ok.tsv"), Bytes: []byte("event\ninsert?coin\nreset\n")}
 	ngTrace := tools.FileInput{Name: filepath.Join("testdata", "ng.tsv"), Bytes: []byte("event\nreset\n")}
-	present := newMode(t, tracechk.ReadingMay, tracechk.ExpectPresent)
+	present := tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectPresent)
 
 	testCases := map[string]testCase{
 		"-h (representative value)": {
@@ -92,7 +92,7 @@ func TestParseOK(t *testing.T) {
 			Args: []string{"-expect", "absent", filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &tracechkcli.Options{
 				Common:  tools.NewCommonOptionsDefault(),
-				Mode:    newMode(t, tracechk.ReadingMay, tracechk.ExpectAbsent),
+				Mode:    tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectAbsent),
 				Diagram: []byte(diagram), Traces: []tools.FileInput{okTrace},
 			},
 		},
@@ -276,13 +276,4 @@ func TestNewMainFunc(t *testing.T) {
 			}
 		})
 	}
-}
-
-func newMode(t *testing.T, r tracechk.Reading, e tracechk.Expect) tracechk.Mode {
-	t.Helper()
-	m, err := tracechk.NewMode(r, e)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return m
 }

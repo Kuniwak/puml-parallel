@@ -3,7 +3,8 @@
 // variables kept, one conjunct to a line, the variables and event fields
 // in the variables' colour, each followed by where it comes from (before
 // or after the step, or the event) when its notation tells, as the web
-// animator shows the clauses.
+// animator shows the clauses. It writes the variables a state declares in
+// the variables' colour too, each followed by its type.
 package decorate
 
 import (
@@ -14,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -21,17 +23,17 @@ import (
 
 // Words are the words a decorated label is written with.
 type Words struct {
-	Event, Condition, Change, Kept, Emptied string
-	Before, After, Field                    string
-	// Phrases spell the clauses, and list the variables kept or emptied
-	// with their Separator.
+	Event, Condition, Change, Kept string
+	Before, After, Field           string
+	// Phrases spell the clauses, and list the variables kept with their
+	// Separator.
 	animation.Phrases
 }
 
 // English and Japanese are the words of those languages.
 var (
-	English  = Words{Event: "Event", Condition: "Condition", Change: "Change", Kept: "Kept", Emptied: "Emptied", Before: "before", After: "after", Field: "event", Phrases: animation.English}
-	Japanese = Words{Event: "イベント", Condition: "条件", Change: "変化", Kept: "維持", Emptied: "空にする", Before: "前状態", After: "次状態", Field: "イベント", Phrases: animation.Japanese}
+	English  = Words{Event: "Event", Condition: "Condition", Change: "Change", Kept: "Kept", Before: "before", After: "after", Field: "event", Phrases: animation.English}
+	Japanese = Words{Event: "イベント", Condition: "条件", Change: "変化", Kept: "維持", Before: "前状態", After: "次状態", Field: "イベント", Phrases: animation.Japanese}
 )
 
 // WordsOf are the words of the language lang names (en, ja), and whether
@@ -50,71 +52,100 @@ const (
 	varColour    = "#0b57d0"
 	headColour   = "#888"
 	originColour = "#555"
-	indent       = "    "
+	// typeColour is the colour of the type of a variable a state declares.
+	typeColour = originColour
+	indent     = "    "
 )
 
-// Decorate is source, the text d was read from, with the label of each
-// edge, the start edge and each end edge decorated, every line in its
-// place; an error when a clause cannot be spelled in w. d is the diagram
-// read from source with its markers lifted (docs/NO_BUILTIN_SYNTAX.md): an
-// edge's variables emptied and kept are read from its post, and every
-// other conjunct of its clauses is drawn on a line of its own as spell
-// writes it back, as the diagram spells it (Display).
-func Decorate(source string, d *core.Diagram, w Words, spell core.Spell) (string, error) {
+// Decorate is source, the text tree is the syntax tree of and d the
+// diagram read from, with the label of each edge, the start edge and each
+// end edge decorated, and each variable a state declares coloured, every
+// line in its place; an error when a clause cannot be spelled in w, when d
+// has an edge, a start edge or an end edge on a line where tree writes none
+// of its kind, or when tree places a label where source has none
+// (csdf.Span.Rewrite). A label is written again
+// where the parser read it begin, up to the end of the line its element
+// ends on, the lines a block comment in it ran on to left blank; an element
+// that writes no label, and a line the parser does not read, in a
+// CSDF-IGNORE region, are left as they are, and the start edge, an edge or
+// an end edge of d on line 0, one a tool made rather than read, is written
+// nowhere. d is
+// read with its markers lifted (docs/NO_BUILTIN_SYNTAX.md): an edge's
+// variables kept are read from its post, and every other conjunct of its
+// clauses is drawn on a line of its own as spell writes it back, as the
+// diagram spells it (Display).
+func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, spell core.Spell) (string, error) {
 	lines := strings.Split(source, "\n")
-	relabel := func(line int, label string, err error) error {
+	starts, edges, ends := labelsOf[*csdf.StartEdgeSyntax](tree), labelsOf[*csdf.EdgeSyntax](tree), labelsOf[*csdf.EndEdgeSyntax](tree)
+	relabel := func(labels map[int]*csdf.Span, what string, line int, label string, err error) error {
 		if err != nil {
 			return fmt.Errorf("decorate.Decorate: line %d: %w", line, err)
 		}
-		if line < 1 || line > len(lines) {
+		if line == 0 {
+			// An edge the diagram makes rather than writes.
 			return nil
 		}
-		if at := strings.Index(lines[line-1], " : "); at >= 0 {
-			lines[line-1] = lines[line-1][:at+3] + label
+		span, ok := labels[line]
+		if !ok {
+			return fmt.Errorf("decorate.Decorate: line %d writes no %s", line, what)
 		}
-		return nil
+		return rewrite(lines, span, label)
 	}
 	back := func(c clause.And, role core.Role) (clause.And, error) { return spell(c, role, d.Language) }
 	label, err := block(w, nil, d.Init, "", d.Vars, clause.And{}, d.InitPost, back)
-	if err := relabel(d.InitLine, label, err); err != nil {
+	if err := relabel(starts, "start edge", d.InitLine, label, err); err != nil {
 		return "", err
 	}
 	for _, e := range d.Edges {
 		label, err := block(w, &e.Event, e.Src, e.Dst, d.Vars, e.Guard, e.Post, back)
-		if err := relabel(e.Line, label, err); err != nil {
+		if err := relabel(edges, "edge", e.Line, label, err); err != nil {
 			return "", err
 		}
 	}
-	for i, line := range lines {
-		if src, ok := endOf(line); ok {
-			if end := endFrom(d, src); end != nil {
-				label, err := block(w, nil, src, "", d.Vars, end.Guard, clause.And{}, back)
-				if err := relabel(i+1, label, err); err != nil {
-					return "", err
-				}
-			}
+	for _, end := range d.Ends {
+		label, err := block(w, nil, end.Src, "", d.Vars, end.Guard, clause.And{}, back)
+		if err := relabel(ends, "end edge", end.Line, label, err); err != nil {
+			return "", err
+		}
+	}
+	for _, v := range csdf.ElementsOf[*csdf.StateVarSyntax](tree.Body) {
+		span, _ := csdf.SpanOf(v)
+		if err := rewrite(lines, span, declared(v.Name, v.Type)); err != nil {
+			return "", err
 		}
 	}
 	return strings.Join(lines, "\n"), nil
 }
 
-var endLine = regexp.MustCompile(`^\s*(\S+)\s*-+>\s*\[\*\]\s*:`)
-
-func endOf(line string) (string, bool) {
-	m := endLine.FindStringSubmatch(line)
-	if m == nil {
-		return "", false
+// rewrite writes label in lines where span begins (csdf.Span.Rewrite);
+// nothing when span is nil, of an element that writes no label.
+func rewrite(lines []string, span *csdf.Span, label string) error {
+	if span == nil {
+		return nil
 	}
-	return m[1], true
-}
-
-func endFrom(d *core.Diagram, src string) *core.End {
-	for i := range d.Ends {
-		if d.Ends[i].Src == src {
-			return &d.Ends[i]
-		}
+	if err := span.Rewrite(lines, label); err != nil {
+		return fmt.Errorf("decorate.Decorate: %w", err)
 	}
 	return nil
+}
+
+// labelsOf are the spans of what the elements of tree of the kind E write,
+// for Decorate to write again, by the line each element begins on, those in
+// state blocks too; nil for an element that writes no label (csdf.SpanOf).
+func labelsOf[E csdf.Element](tree *csdf.SyntaxTree) map[int]*csdf.Span {
+	out := map[int]*csdf.Span{}
+	for _, el := range csdf.ElementsOf[E](tree.Body) {
+		span, _ := csdf.SpanOf(el)
+		out[el.Position().Line] = span
+	}
+	return out
+}
+
+// declared is the label of a line declaring the variable name of the type
+// typ, both as the parser reads them, as PlantUML draws them: the variable
+// drawn as it is in a label, its type after it in the type's colour.
+func declared(name, typ string) string {
+	return coloured(name) + fmt.Sprintf("<color:%s> : %s</color>", typeColour, escape(typ))
 }
 
 // block is the decorated label of an edge from src to dst on ev (none for
@@ -138,7 +169,7 @@ func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, g
 		}
 		sb.WriteString("</b>")
 	}
-	emptied, unchanged, rest := animation.SplitFrame(post)
+	unchanged, rest := animation.SplitFrame(post)
 	guard, err := back(guard, core.RoleGuard)
 	if err != nil {
 		return "", err
@@ -162,9 +193,13 @@ func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, g
 		return "", err
 	}
 	section(&sb, w.Condition, conditions)
-	section(&sb, w.Change, changes)
-	listed(&sb, w.Emptied, emptied, w)
-	listed(&sb, w.Kept, unchanged, w)
+	for _, row := range (animation.Frame{RestLines: changes, Unchanged: unchanged}).Rows() {
+		if row.Kind == animation.RowKept {
+			listed(&sb, w.Kept, row.Lines, w)
+			continue
+		}
+		section(&sb, w.Change, row.Lines)
+	}
 	return sb.String(), nil
 }
 

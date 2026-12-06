@@ -70,7 +70,7 @@ class _Marker:
                 for t in args]
         atom = {"kind": "atom", "pieces": a["text"], "holes": a["holes"], "args": args, "text": a["text"], "primed": primed,
                 "function": atom_function(a["text"], a["holes"])}
-        return _uncut([atom], "")[0]
+        return uncut_bound_holes([atom], "")[0]
 
     def form(self, c: dict, args: list, names: list) -> dict:
         """The FORM of the conjunct c, its terms the arguments args gathers,
@@ -236,7 +236,7 @@ class _Lifter:
             raise ValueError(f"the {self.client.language} glue lifts the atom {shown} as {json.dumps(form, ensure_ascii=False, default=repr)}, "
                              f"but lifts its own rendering of that, {shown_atom(back)}, as "
                              f"{json.dumps(again, ensure_ascii=False, default=repr)}: the glue is wrong")
-        return _uncut(_Conjuncts(c, shown).of(form), shown)
+        return uncut_bound_holes(_Conjuncts(c, shown).of(form), shown)
 
     def lift(self, c: dict, role: str) -> tuple[dict, dict | None]:
         """The atom c as lifted, its candidate bound holes cut, and the form
@@ -246,14 +246,14 @@ class _Lifter:
         def wire(a):
             w = {"text": a["text"], "holes": a["holes"], "primed": a["primed"]}
             return dict(w, bound=a["bound"]) if "bound" in a else w
-        cut = _cut(c, _every_name)
+        cut = cut_bound_holes(c, every_name)
         if len(cut["args"]) == len(c["args"]):
             return c, self.client.lift(wire(c), role)
         form = self.client.lift(wire(cut), role)
         if form is None:
             return c, None
         names = _bound_names(form, cut["args"])
-        cut = _cut(c, names.__contains__)
+        cut = cut_bound_holes(c, names.__contains__)
         form = self.client.lift(wire(cut), role)
         if form is None:
             return cut, None
@@ -269,12 +269,12 @@ class _Lifter:
 _BOUND = "?"
 
 
-def _every_name(name: str) -> bool:
-    """Says to cut every name, as _cut is asked to."""
+def every_name(name: str) -> bool:
+    """Says to cut every name, as cut_bound_holes is asked to."""
     return True
 
 
-def _cut(c: dict, cut: Callable[[str], bool]) -> dict:
+def cut_bound_holes(c: dict, cut: Callable[[str], bool]) -> dict:
     """The atom c with every ?name of its text that cut says to cut cut as
     a candidate bound hole, as csdf/clause.CutBoundHoles does: read by
     the rule of $name, a prime after it a candidate of its own."""
@@ -347,7 +347,7 @@ def _bound_names(form, args: list) -> set:
     return found
 
 
-def _uncut(conjuncts: list, shown: str, binding: list | None = None) -> list:
+def uncut_bound_holes(conjuncts: list, shown: str, binding: list | None = None) -> list:
     """conjuncts, under exists binding the names binding, with every
     candidate bound hole of no name binding holds written back as its text
     ?name or ?name', as csdf/clause.UncutBoundHoles does; a candidate of a
@@ -363,7 +363,7 @@ def _uncut(conjuncts: list, shown: str, binding: list | None = None) -> list:
     out = []
     for c in conjuncts:
         if c["kind"] == "exists":
-            out.append(dict(c, body=_uncut(c["body"], shown, binding)))
+            out.append(dict(c, body=uncut_bound_holes(c["body"], shown, binding)))
         elif c["kind"] == "builtin":
             for a in c["args"]:
                 got = _candidate(_root(a))
@@ -439,7 +439,7 @@ class _Conjuncts:
             self.binding.append(got[0])
             body = self.of(args["body"])
             self.binding.pop()
-            body = _uncut(body, self.shown, self.binding + [got[0]])
+            body = uncut_bound_holes(body, self.shown, self.binding + [got[0]])
             return [{"kind": "exists", "type": args["type"], "body": bind(body, bound["name"])}]
         if name == "let":
             return self.let(args)
@@ -464,7 +464,7 @@ class _Conjuncts:
             if key in bound:
                 raise ValueError(f"the atom {self.shown} binds the hole {v['name']} twice")
             bound[key] = self.term(b["term"])
-        return [_let_in(c, bound) for c in self.of(args[body_key])]
+        return [let_in(c, bound) for c in self.of(args[body_key])]
 
     def arg(self, i: int) -> dict:
         return copy.deepcopy(self.doc["args"][i])
@@ -498,13 +498,13 @@ class _Conjuncts:
                 "primed": [self.doc["primed"][i] for i in used], "function": function}
 
 
-def _let_in(x, bound: dict, depth: int = 0):
+def let_in(x, bound: dict, depth: int = 0):
     """x, a conjunct or a part of one under depth binders, with each free
     variable bound replaces, by its name and priming, replaced by its term
     at once, the term's bound variables shifted past those binders; an
     atom's arguments read again as one where two became the same."""
     if isinstance(x, list):
-        return [_let_in(e, bound, depth) for e in x]
+        return [let_in(e, bound, depth) for e in x]
     if not isinstance(x, dict):
         return x
     kind = x.get("kind")
@@ -512,14 +512,14 @@ def _let_in(x, bound: dict, depth: int = 0):
         t = bound.get((x["name"], x.get("primed", False)))
         return _shifted(t, depth) if t is not None else x
     if kind == "exists":
-        return dict(x, body=_let_in(x["body"], bound, depth + 1))
+        return dict(x, body=let_in(x["body"], bound, depth + 1))
     if kind == "atom":
-        replaced = [_let_in(a, bound, depth) for a in x["args"]]
+        replaced = [let_in(a, bound, depth) for a in x["args"]]
         args = [a for k, a in enumerate(replaced) if a not in replaced[:k]]
         holes = [args.index(replaced[h]) for h in x["holes"]]
         return dict(x, holes=holes, args=args, primed=[_is_primed(a) for a in args],
                     function=atom_function(x["text"], holes))
-    return {k: _let_in(v, bound, depth) for k, v in x.items()}
+    return {k: let_in(v, bound, depth) for k, v in x.items()}
 
 
 def _shifted(t, depth: int):

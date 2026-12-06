@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -735,7 +736,7 @@ func TestThePromptOfAPromotionSaysTheValuesThePostDetermines(t *testing.T) {
 	}
 }
 
-func TestThePromptOfAPromotionSplitsItsPostIntoItsFrame(t *testing.T) {
+func TestThePromptOfAPromotionShowsWhatItsPostEmptiesAmongTheLinesOfItsPost(t *testing.T) {
 	// Setup
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
 	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(promotionGlobal),
@@ -749,8 +750,8 @@ func TestThePromptOfAPromotionSplitsItsPostIntoItsFrame(t *testing.T) {
 	if view.Pending == nil {
 		t.Fatalf("read view = %+v, want a prompt", view)
 	}
-	if diff := cmp.Diff([]string{"items"}, view.Pending.PostFrame.Emptied); diff != "" {
-		t.Errorf("Pending.PostFrame.Emptied mismatch (-want +got):\n%s", diff)
+	if !slices.Contains(view.Pending.PostFrame.RestLines, "@empty(items')") {
+		t.Errorf("Pending.PostFrame.RestLines = %q, want @empty(items') among them", view.Pending.PostFrame.RestLines)
 	}
 }
 

@@ -55,23 +55,16 @@
      "kind": "text",
      "x": 442.37,
      "y": 167.1,
-     "w": 94.7,
+     "w": 164.08,
      "size": 12,
      "spans": [
       {
-       "text": "availableProducts"
-      }
-     ]
-    },
-    {
-     "kind": "text",
-     "x": 537.07,
-     "y": 167.1,
-     "w": 69.37,
-     "size": 12,
-     "spans": [
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
       {
-       "text": " : ProductSet"
+       "text": " : ProductSet",
+       "color": "#555"
       }
      ]
     }
@@ -122,23 +115,16 @@
      "kind": "text",
      "x": 165.66,
      "y": 416.36,
-     "w": 94.7,
+     "w": 164.08,
      "size": 12,
      "spans": [
       {
-       "text": "availableProducts"
-      }
-     ]
-    },
-    {
-     "kind": "text",
-     "x": 260.37,
-     "y": 416.36,
-     "w": 69.37,
-     "size": 12,
-     "spans": [
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
       {
-       "text": " : ProductSet"
+       "text": " : ProductSet",
+       "color": "#555"
       }
      ]
     },
@@ -146,23 +132,16 @@
      "kind": "text",
      "x": 165.66,
      "y": 431.96,
-     "w": 28.01,
+     "w": 80.7,
      "size": 12,
      "spans": [
       {
-       "text": "coins"
-      }
-     ]
-    },
-    {
-     "kind": "text",
-     "x": 260.37,
-     "y": 431.96,
-     "w": 52.69,
-     "size": 12,
-     "spans": [
+       "text": "coins",
+       "color": "#0b57d0"
+      },
       {
-       "text": " : CoinSet"
+       "text": " : CoinSet",
+       "color": "#555"
       }
      ]
     }
@@ -213,23 +192,16 @@
      "kind": "text",
      "x": 155.44,
      "y": 740.46,
-     "w": 94.7,
+     "w": 164.08,
      "size": 12,
      "spans": [
       {
-       "text": "availableProducts"
-      }
-     ]
-    },
-    {
-     "kind": "text",
-     "x": 250.15,
-     "y": 740.46,
-     "w": 69.37,
-     "size": 12,
-     "spans": [
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
       {
-       "text": " : ProductSet"
+       "text": " : ProductSet",
+       "color": "#555"
       }
      ]
     },
@@ -237,23 +209,16 @@
      "kind": "text",
      "x": 155.44,
      "y": 756.06,
-     "w": 28.01,
+     "w": 80.7,
      "size": 12,
      "spans": [
       {
-       "text": "coins"
-      }
-     ]
-    },
-    {
-     "kind": "text",
-     "x": 250.15,
-     "y": 756.06,
-     "w": 52.69,
-     "size": 12,
-     "spans": [
+       "text": "coins",
+       "color": "#0b57d0"
+      },
       {
-       "text": " : CoinSet"
+       "text": " : CoinSet",
+       "color": "#555"
       }
      ]
     }
@@ -304,23 +269,16 @@
      "kind": "text",
      "x": 427.45,
      "y": 1019.46,
-     "w": 94.7,
+     "w": 164.08,
      "size": 12,
      "spans": [
       {
-       "text": "availableProducts"
-      }
-     ]
-    },
-    {
-     "kind": "text",
-     "x": 522.15,
-     "y": 1019.46,
-     "w": 69.37,
-     "size": 12,
-     "spans": [
+       "text": "availableProducts",
+       "color": "#0b57d0"
+      },
       {
-       "text": " : ProductSet"
+       "text": " : ProductSet",
+       "color": "#555"
       }
      ]
     },
@@ -328,23 +286,16 @@
      "kind": "text",
      "x": 427.45,
      "y": 1035.06,
-     "w": 57.36,
+     "w": 108.72,
      "size": 12,
      "spans": [
       {
-       "text": "dispensing"
-      }
-     ]
-    },
-    {
-     "kind": "text",
-     "x": 522.15,
-     "y": 1035.06,
-     "w": 51.36,
-     "size": 12,
-     "spans": [
+       "text": "dispensing",
+       "color": "#0b57d0"
+      },
       {
-       "text": " : Product"
+       "text": " : Product",
+       "color": "#555"
       }
      ]
     }

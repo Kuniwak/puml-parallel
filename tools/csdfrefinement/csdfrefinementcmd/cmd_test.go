@@ -2,7 +2,6 @@ package csdfrefinementcmd
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
@@ -84,41 +84,30 @@ func prover(name, language string) string {
 // of the pair written with the @ builtins (docs/NO_BUILTIN_SYNTAX.md, Proof
 // glues).
 func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
 	type testCase struct {
 		Prover     string
 		Spec, Impl string
-		MarkedSpec bool
-		MarkedImpl bool
+		// Marked are the arguments naming the spec and the impl as given,
+		// some in the prover's markers, and Unmarked the plain diagrams
+		// among them, whose glue is named.
+		Marked   []string
+		Unmarked []string
 	}
 	testCases := map[string]testCase{
-		"both marked, in Isabelle": {Prover: "isabelle", Spec: "map", Impl: "builtins", MarkedSpec: true, MarkedImpl: true},
-		"both marked, in Lean":     {Prover: "lean", Spec: "literals", Impl: "builtins", MarkedSpec: true, MarkedImpl: true},
-		"only the spec marked":     {Prover: "isabelle", Spec: "literals", Impl: "builtins", MarkedSpec: true},
-		"only the impl marked":     {Prover: "lean", Spec: "builtins", Impl: "map", MarkedImpl: true},
+		"both marked, in Isabelle": {Prover: "isabelle", Spec: "map", Impl: "builtins", Marked: []string{prover("map", "isabelle"), prover("builtins", "isabelle")}},
+		"both marked, in Lean":     {Prover: "lean", Spec: "literals", Impl: "builtins", Marked: []string{prover("literals", "lean"), prover("builtins", "lean")}},
+		"only the spec marked":     {Prover: "isabelle", Spec: "literals", Impl: "builtins", Marked: []string{prover("literals", "isabelle"), formula(plain["builtins"])}, Unmarked: []string{"builtins"}},
+		"only the impl marked":     {Prover: "lean", Spec: "builtins", Impl: "map", Marked: []string{formula(plain["builtins"]), prover("map", "lean")}, Unmarked: []string{"builtins"}},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
+			pythontest.Require(t)
 			args := []string{"-m", "fd", "-target", tc.Prover, "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
-			spec, impl := formula(plain[tc.Spec]), formula(plain[tc.Impl])
-			var unmarked []string
-			if tc.MarkedSpec {
-				spec = prover(tc.Spec, tc.Prover)
-			} else {
-				unmarked = append(unmarked, tc.Spec)
-			}
-			if tc.MarkedImpl {
-				impl = prover(tc.Impl, tc.Prover)
-			} else {
-				unmarked = append(unmarked, tc.Impl)
-			}
 
 			// Execute
 			wantStatus, wantSpy := run("", slices.Concat(args, glueOf(tc.Spec, tc.Impl), []string{formula(plain[tc.Spec]), formula(plain[tc.Impl])}))
-			gotStatus, gotSpy := run("", slices.Concat(args, glueOf(unmarked...), []string{spec, impl}))
+			gotStatus, gotSpy := run("", slices.Concat(args, glueOf(tc.Unmarked...), tc.Marked))
 
 			// Assert
 			if wantStatus != 0 || gotStatus != 0 {

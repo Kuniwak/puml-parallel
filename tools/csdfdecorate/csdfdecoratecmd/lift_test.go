@@ -15,9 +15,10 @@ func TestNewMainFuncReadsTheKeptVariablesFromTheMarkersAndPrintsTheClausesAsWrit
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
+	file := lifttest.Written(t, lifttest.GoMarkers)
 
 	// Execute
-	exit := cmdFunc([]string{lifttest.Written(t, lifttest.GoMarkers)}, spy.New())
+	exit := cmdFunc([]string{file}, spy.New())
 
 	// Assert
 	if exit != 0 {
@@ -41,9 +42,10 @@ func TestNewMainFuncRefusesALanguageOtherThanGoWithoutItsGlue(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
+	file := lifttest.Written(t, lifttest.PythonMarkers)
 
 	// Execute
-	exit := cmdFunc([]string{lifttest.Written(t, lifttest.PythonMarkers)}, spy.New())
+	exit := cmdFunc([]string{file}, spy.New())
 
 	// Assert
 	if exit != 2 || !strings.Contains(spy.Stderr.String(), "python 2") {

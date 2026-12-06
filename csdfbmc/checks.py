@@ -30,7 +30,7 @@ import ast
 import inspect
 import types
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Callable, Iterable, Protocol
+from typing import TYPE_CHECKING, Callable, Iterable, Mapping, Protocol
 
 from csdfbmc import formal
 from csdfbmc.values import UnlistableType, freeze, listable, samples_in
@@ -316,8 +316,8 @@ class LocalCode:
         return None
 
 
-def local(types: dict[str, Iterable], *, invariants: dict[str, Callable], ghosts: dict[str, tuple[object, dict[str, Callable]]],
-          sources: list[tuple[str, str]], environment: dict[str, "Given | None"], symmetric: tuple[str, ...]) -> Checks:
+def local(types: dict[str, Iterable], *, invariants: Mapping[str, Callable], ghosts: Mapping[str, tuple[object, Mapping[str, Callable]]],
+          sources: list[tuple[str, str]], environment: Mapping[str, "Given | None"], symmetric: tuple[str, ...]) -> Checks:
     """The checks whose functions are the Python functions given, called
     here: what each reads is its signature's. Checks of no update and no
     invariant have no code (NO_CODE), and so tell no IDs apart, as the

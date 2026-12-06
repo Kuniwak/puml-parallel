@@ -12,6 +12,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -184,10 +185,7 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 			t.Run(example+" "+name, func(t *testing.T) {
 				t.Parallel()
 				// Setup
-				python, err := exec.LookPath("python3")
-				if err != nil {
-					t.Skip("python3 is not on the PATH")
-				}
+				python := pythontest.Require(t)
 				exe, diagram := ex.build(t)
 				py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", ex.diagram, ex.checks,
 					"--evaluator-module", "csdfbmc.python_glue " + ex.checks, "--json"}, flags...)...)
@@ -226,10 +224,7 @@ func TestTheExecutablePrintsWhatCsdfbmcPrintsOfTheExampleInPython(t *testing.T) 
 			t.Run(name+" "+reduced, func(t *testing.T) {
 				t.Parallel()
 				// Setup
-				python, err := exec.LookPath("python3")
-				if err != nil {
-					t.Skip("python3 is not on the PATH")
-				}
+				python := pythontest.Require(t)
 				exe := exampleExecutable(t)
 				checks := "examples/csdfirbmc/printer_retry_formal_checks.py"
 				py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", "examples/csdfirbmc/printer_retry_formal.json", checks,
@@ -283,10 +278,7 @@ func TestTheExecutableFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
 			t.Run(name+" "+shown, func(t *testing.T) {
 				t.Parallel()
 				// Setup
-				python, err := exec.LookPath("python3")
-				if err != nil {
-					t.Skip("python3 is not on the PATH")
-				}
+				python := pythontest.Require(t)
 				exe := membersExecutable(t)
 				checks := "csdf/bmc/explore/testdata/promote/members_checks.py"
 				args := slices.Concat(flags, all)
@@ -324,10 +316,7 @@ const spareDir = "testdata/spare"
 
 func TestSymmetryFindsWhatTheUnreducedWalkFindsOfACountADefinitionComputes(t *testing.T) {
 	// Setup
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	python := pythontest.Require(t)
 	diagram := filepath.Join(spareDir, "diagram.json")
 	data, err := os.ReadFile(diagram)
 	if err != nil {

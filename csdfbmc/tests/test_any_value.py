@@ -24,29 +24,23 @@ class AnyValueTest(unittest.TestCase):
         self.assertIn("states: 3", out)
 
     def test_an_any_over_a_type_it_cannot_enumerate_is_refused_naming_the_edge(self):
+        over_any = diagram({"a": ["n"]}, "a", init_post=[eq("n'", lit(0))], edges=[edge("a", "a", "go", post=[dict(ANY_VALUE, type="any")])],
+                           types={"n": "any"})
+        cannot = "an any_value ranges n' over the type 'N', whose values the walk cannot enumerate"
         tests = {
-            "a type TYPES has not": "TYPES = {}\n",
-            "a sample of its type": "from csdfbmc.values import sample\nTYPES = {'N': sample([0, 1], beyond=[2])}\n",
-            "a record of a sampled field": "from csdfbmc.values import record, sample\nTYPES = {'N': record(a=sample([0, 1], beyond=[2]))}\n",
-            "a type never listed": "from csdfbmc.values import on_demand_record\nTYPES = {'N': on_demand_record(a=[0, 1])}\n",
+            "a type TYPES has not": (D, "TYPES = {}\n", cannot),
+            "a sample of its type": (D, "from csdfbmc.values import sample\nTYPES = {'N': sample([0, 1], beyond=[2])}\n", cannot),
+            "a record of a sampled field": (D, "from csdfbmc.values import record, sample\nTYPES = {'N': record(a=sample([0, 1], beyond=[2]))}\n", cannot),
+            "a type never listed": (D, "from csdfbmc.values import on_demand_record\nTYPES = {'N': on_demand_record(a=[0, 1])}\n", cannot),
+            "the type any": (over_any, "TYPES = {}\n",
+                             "an any_value ranges n' over the type 'any', whose values the walk cannot enumerate: the type any has no values"),
         }
-        for name, checks in tests.items():
+        for name, (d, checks, said) in tests.items():
             with self.subTest(name):
                 # Execute
-                code, _, err = walk(self, checks)
+                code, _, err = fixture.run_main(self, main, d, "--evaluator-module", "csdfbmc.python_glue", checks=checks)
 
                 # Assert
                 self.assertEqual(2, code)
                 self.assertIn("a --> a : go", err)
-                self.assertIn("an any_value ranges n' over the type 'N', whose values the walk cannot enumerate", err)
-
-    def test_an_any_over_the_type_any_is_refused_as_an_any(self):
-        # Setup
-        d = diagram({"a": ["n"]}, "a", init_post=[eq("n'", lit(0))], edges=[edge("a", "a", "go", post=[dict(ANY_VALUE, type="any")])], types={"n": "any"})
-
-        # Execute
-        code, _, err = fixture.run_main(self, main, d, "--evaluator-module", "csdfbmc.python_glue", checks="TYPES = {}\n")
-
-        # Assert
-        self.assertEqual(2, code)
-        self.assertIn("an any_value ranges n' over the type 'any', whose values the walk cannot enumerate: the type any has no values", err)
+                self.assertIn(said, err)

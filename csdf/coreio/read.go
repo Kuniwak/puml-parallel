@@ -211,7 +211,7 @@ func lowerTree(tree *csdf.SyntaxTree, of func(clause.Syntax) (clause.And, error)
 		if err != nil {
 			return nil, err
 		}
-		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Guard: guard})
+		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Guard: guard, Line: e.Line})
 	}
 	d.Observes = observationOf(src.Observes)
 	if d.Families, err = familiesOf(src.Families, d.Types); err != nil {
