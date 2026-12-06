@@ -14,8 +14,8 @@ import (
 // emit is refused before it is asked; an error is a glue that answered with
 // one, or did not answer.
 func (c *Client) Emit(diagram, checks []byte) (map[string][]byte, error) {
-	if !c.Provides("emit") {
-		return nil, fmt.Errorf("glue.Client.Emit: the %s glue does not provide emit", c.language)
+	if err := c.RequireServices("emit"); err != nil {
+		return nil, fmt.Errorf("glue.Client.Emit: %w", err)
 	}
 	var answer struct {
 		Files *map[string]string `json:"files"`
