@@ -266,6 +266,39 @@ idle --> [*]
 	}
 }
 
+// TestPlainShowsTheExplicitFormOfARefusedEndEdge shows, after the reason,
+// the end edge written as a tau edge, its guard on it, into a state of a
+// name the diagram does not hold, which only terminates.
+func TestPlainShowsTheExplicitFormOfARefusedEndEdge(t *testing.T) {
+	tests := map[string]struct {
+		input string
+		want  string
+	}{
+		"the guard of the end edge on the tau edge": {
+			input: "@startuml\nstate \"Idle\" as idle\n[*] --> idle\nidle --> idle : tick\nidle --> [*] : ready\n@enduml\n",
+			want:  "written so:\nstate \"done\" as idle_done\nidle --> idle_done : tau ; ready\nidle_done --> [*]",
+		},
+		"a name the diagram does not hold": {
+			input: "@startuml\nstate \"Idle\" as idle\nstate \"Done\" as idle_done\n[*] --> idle\nidle --> idle_done : tick\nidle --> [*]\n@enduml\n",
+			want:  "written so:\nstate \"done\" as idle_done2\nidle --> idle_done2 : tau\nidle_done2 --> [*]",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := newParser(tt.input).parse()
+
+			// Assert
+			if err == nil {
+				t.Fatal("parse() error = nil, want the end edge refused")
+			}
+			if !strings.HasSuffix(err.Error(), tt.want) {
+				t.Errorf("parse() error = %q, want it to end with %q", err, tt.want)
+			}
+		})
+	}
+}
+
 func TestParseCommentsAndTypedStateVars(t *testing.T) {
 	// Setup
 	parser := newParser(`@startuml /' diagram comment '/ "Example /' name '/"
