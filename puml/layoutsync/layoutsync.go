@@ -53,20 +53,20 @@ func findings(m layout.Mismatch) []lintreport.Row {
 	}
 	for _, g := range m.Missing {
 		if g.Class == svgclass.Link {
-			row(g.Group, EdgeNotDrawn, fmt.Sprintf("the source has the edge %s, which the drawing does not draw: add it by -rewrite, or draw it", g.Ends))
+			row(g.Group, EdgeNotDrawn, fmt.Sprintf("the source has the edge %s, which the drawing does not draw", g.Ends))
 		} else {
-			row(g.Group, StateNotDrawn, fmt.Sprintf("the source has the state %s, which the drawing does not draw: add it by -rewrite, or draw it", g.Name))
+			row(g.Group, StateNotDrawn, fmt.Sprintf("the source has the state %s, which the drawing does not draw", g.Name))
 		}
 	}
 	for _, g := range m.Extra {
 		if g.Class == svgclass.Link {
-			row(g.Group, EdgeNotInSource, fmt.Sprintf("the drawing draws the edge %s, which the source does not have: remove it by -rewrite, or write it in the source", g.Ends))
+			row(g.Group, EdgeNotInSource, fmt.Sprintf("the drawing draws the edge %s, which the source does not have", g.Ends))
 		} else {
-			row(g.Group, StateNotInSource, fmt.Sprintf("the drawing draws the state %s, which the source does not have: remove it by -rewrite, or write it in the source", g.Name))
+			row(g.Group, StateNotInSource, fmt.Sprintf("the drawing draws the state %s, which the source does not have", g.Name))
 		}
 	}
 	for _, r := range m.Relabelled() {
-		row(r.Source, EdgeLabelOutdated, fmt.Sprintf("the drawing labels the edge %s %q, and the source %q: relabel it by -rewrite", r.Ends, label(r.Drawn), label(r.Source)))
+		row(r.Source, EdgeLabelOutdated, fmt.Sprintf("the drawing labels the edge %s %q, and the source %q", r.Ends, label(r.Drawn), label(r.Source)))
 	}
 	return rows
 }

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layoutsync"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
@@ -212,6 +213,20 @@ func TestNewMainFuncListsEveryRuleOfTheCatalog(t *testing.T) {
 				if got := "\n" + tt.output(stdout, stderr); !strings.Contains(got, want) {
 					t.Errorf("want %q, got %q", want, got)
 				}
+			}
+		})
+	}
+}
+
+func TestAdviceTellsWhatToDoAboutARowOfEveryRule(t *testing.T) {
+	for _, rule := range layoutsync.Catalog() {
+		t.Run(rule.ID, func(t *testing.T) {
+			// Execute
+			got := advised([]lintreport.Row{{RuleID: rule.ID, Message: "m"}})[0].Message
+
+			// Assert
+			if want := "m: " + advice[rule.ID]; advice[rule.ID] == "" || got != want {
+				t.Errorf("message = %q, want %q with advice", got, want)
 			}
 		})
 	}

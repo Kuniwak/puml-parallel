@@ -38,7 +38,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return refusal(err)
 		}
 		tools.WriteWarnings(inout.Stderr, warnings)
-		if err := lintreport.WriteTSV(inout.Stdout, rows); err != nil {
+		if err := lintreport.WriteTSV(inout.Stdout, advised(rows)); err != nil {
 			return fmt.Errorf("pumllayoutsynccmd.NewMainFunc: %w", err)
 		}
 		if lintreport.HasError(rows) {
@@ -46,6 +46,25 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 		return nil
 	}
+}
+
+// advice is what a user of pumllayoutsync does about a row of each rule.
+var advice = map[string]string{
+	layoutsync.StateNotDrawn:     "add it by -rewrite, or draw it",
+	layoutsync.EdgeNotDrawn:      "add it by -rewrite, or draw it",
+	layoutsync.StateNotInSource:  "remove it by -rewrite, or write it in the source",
+	layoutsync.EdgeNotInSource:   "remove it by -rewrite, or write it in the source",
+	layoutsync.EdgeLabelOutdated: "relabel it by -rewrite",
+}
+
+// advised are rows, each message told what to do about it (advice).
+func advised(rows []lintreport.Row) []lintreport.Row {
+	out := make([]lintreport.Row, len(rows))
+	for i, r := range rows {
+		r.Message += ": " + advice[r.RuleID]
+		out[i] = r
+	}
+	return out
 }
 
 // refusal is the error of a drawing that cannot be compared with its
