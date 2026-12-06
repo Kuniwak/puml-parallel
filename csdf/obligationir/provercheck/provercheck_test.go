@@ -38,6 +38,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/lean"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/proverenv"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfrefinement/csdfrefinementcmd"
@@ -47,7 +48,6 @@ const (
 	envLean     = "CSDF_LEAN_CSP_PROVER"
 	envCSP      = "CSDF_CSP_PROVER"
 	envIsabelle = "CSDF_ISABELLE"
-	envRequire  = "CSDF_REQUIRE_PROVERS"
 )
 
 // The provers, named as CSDF_REQUIRE_PROVERS names them. A job that installs one
@@ -541,23 +541,11 @@ func requireEnv(t *testing.T, prover, name string) string {
 	if v := os.Getenv(name); v != "" {
 		return v
 	}
-	if isRequired(prover) {
-		t.Fatalf("%s requires %s but %s is not set, so this check would silently do nothing", envRequire, prover, name)
+	if proverenv.Required(prover) {
+		t.Fatalf("%s requires %s but %s is not set, so this check would silently do nothing", proverenv.Variable, prover, name)
 	}
 	t.Skipf("%s is not set; set it to a checkout of the prover library to run this check", name)
 	return ""
-}
-
-// isRequired reports whether CSDF_REQUIRE_PROVERS names prover, either directly
-// or through "all".
-func isRequired(prover string) bool {
-	for _, want := range strings.Split(os.Getenv(envRequire), ",") {
-		switch strings.TrimSpace(want) {
-		case prover, "all":
-			return true
-		}
-	}
-	return false
 }
 
 // TestTheProversDoNotDischargeAFalseRefinement is a control on the encoding:
