@@ -57,11 +57,7 @@ func readsOf(t *testing.T, c testCase) glue.Checks {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := checks.ReadData(c.checks)
-	if err != nil {
-		t.Fatal(err)
-	}
-	module, err := data.Module(fs)
+	module, err := checks.ModuleOf(c.checks, fs)
 	if err != nil {
 		t.Fatal(err)
 	}

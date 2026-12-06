@@ -82,3 +82,30 @@ func TestModuleRefusesAFunctionTheFunctionsDoNotGiveAsNamed(t *testing.T) {
 		})
 	}
 }
+
+func TestModuleOfIsTheModuleOfTheDataRead(t *testing.T) {
+	cases := []struct {
+		name, data, want string
+	}{
+		{"data read", `{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "is_small"}]}`, ""},
+		{"data malformed", `{"csdf-checks": 2, "types": {}}`, "csdf-checks 2"},
+		{"a function not given", `{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "none"}]}`, "none"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Setup
+			fs := someFunctions()
+
+			// Execute
+			m, err := ModuleOf([]byte(c.data), fs)
+
+			// Assert
+			if c.want == "" && (err != nil || len(m.Invariants) != 1 || m.Invariants[0].Name != "small") {
+				t.Errorf("ModuleOf = %#v, %v, want the invariant small", m, err)
+			}
+			if c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)) {
+				t.Errorf("ModuleOf = %v, want an error naming %q", err, c.want)
+			}
+		})
+	}
+}

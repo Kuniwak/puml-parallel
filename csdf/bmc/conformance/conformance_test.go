@@ -62,11 +62,7 @@ func cases(t *testing.T) []testCase {
 // process, and the parts its checks data needs.
 func modelOfConstructs(t *testing.T, c testCase) (model.Model, model.Needs) {
 	t.Helper()
-	d, err := checks.ReadData(c.checks)
-	if err != nil {
-		t.Fatal(err)
-	}
-	module, err := d.Module(checks.Functions{})
+	module, err := checks.ModuleOf(c.checks, checks.Functions{})
 	if err != nil {
 		t.Fatal(err)
 	}
