@@ -20,35 +20,44 @@ const INDEX: DiagramIndex = {
 };
 
 test("nothing named is nothing", () => {
+  // Execute, Assert
   assert.deepEqual(resolveTargets(INDEX, {}), { states: [], edges: [], localStates: [], localEdges: [] });
 });
 
 test("a state is named by its ID, a local one by its map and ID", () => {
+  // Execute, Assert
   assert.deepEqual(resolveTargets(INDEX, { states: ["paid", { map: "users", state: "opened" }] }), {
     states: ["paid"], edges: [], localStates: [{ map: "users", state: "opened" }], localEdges: [],
   });
 });
 
 test("an edge is named by where it leaves from and its event, as written or by its channel", () => {
+  // Execute
   const got = resolveTargets(INDEX, { edges: [{ src: "ready", event: "insert" }, { src: "ready", event: "insert?coin" }] });
+
+  // Assert
   assert.deepEqual(got.edges, [8, 8]);
 });
 
 test("an edge is told from the others of its event by where it goes", () => {
+  // Execute, Assert
   assert.deepEqual(resolveTargets(INDEX, { edges: [{ src: "paid", event: "tau", dst: "coffee" }] }).edges, [10]);
 });
 
 test("a local edge is named by its map and ends, and answers its index", () => {
+  // Execute, Assert
   assert.deepEqual(resolveTargets(INDEX, { edges: [{ map: "users", src: "closed", event: "OPEN" }] }).localEdges, [{ map: "users", edge: 1 }]);
 });
 
 test("a state the diagram does not have is refused, naming those it has", () => {
+  // Execute, Assert
   assert.throws(() => resolveTargets(INDEX, { states: ["idle"] }), { message: 'no state "idle": ready, paid, tea, coffee' });
   assert.throws(() => resolveTargets(INDEX, { states: [{ map: "users", state: "gone" }] }), { message: 'no state "gone" of users: none, closed, opened' });
   assert.throws(() => resolveTargets(INDEX, { states: [{ map: "rooms", state: "x" }] }), { message: 'no family "rooms": users' });
 });
 
 test("an edge that is none or more than one is refused, saying which there are", () => {
+  // Execute, Assert
   assert.throws(() => resolveTargets(INDEX, { edges: [{ src: "ready", event: "drop" }] }), {
     message: 'no edge from ready of the event "drop": ready --insert?coin--> paid',
   });
