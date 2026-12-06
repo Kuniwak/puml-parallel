@@ -62,7 +62,10 @@ read as formulas (docs/CLAUSE_DESIGN.md), so the old @opaque and
 @[from := to] are syntax errors. No rule evaluates an atom: a rule concludes
 only what the builtins and the shape of a formula decide. Given -evaluator or
 -evaluator-module, csdflint also asks that glue, without values, whether it
-reads each atom, as csdfirbmc would read it, and walks no state.
+reads each atom, as csdfirbmc would read it, and walks no state; of a glue
+that does not answer lint, such as a prover glue, csdflint still lifts the
+markers and runs the other rules, and atom-language-unchecked says the atoms
+are not checked.
 
 A message is written to be read by a person and by an AI reviewing a diagram it
 wrote itself, so it says what would settle the question, not only what looks

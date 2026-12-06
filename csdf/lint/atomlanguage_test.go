@@ -70,3 +70,31 @@ func TestAtomNotInLanguageRuleHandsAGlueFailureToFail(t *testing.T) {
 		t.Errorf("want the failure handed to Fail once, got %v", failed)
 	}
 }
+
+func TestAtomLanguageUncheckedRuleSaysOnceOfAFileWithAtomsThatTheyAreNotChecked(t *testing.T) {
+	tests := map[string]struct {
+		source string
+		want   []lint.Finding
+	}{
+		"atoms": {
+			source: "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\ns0 --> s0 : a ; $n > 0 ; $n' == $n\n@enduml\n",
+			want: []lint.Finding{{File: "a.puml", StartLine: 4, EndLine: 4, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint,
+				Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them."}},
+		},
+		"no atom": {
+			source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n",
+			want:   nil,
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			findings := lint.Run([]lint.Rule{lint.AtomLanguageUncheckedRule{Language: "lean"}}, step2Input("a.puml", []byte(tc.source)))
+
+			// Assert
+			if diff := cmp.Diff(tc.want, findings); diff != "" {
+				t.Errorf("findings mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

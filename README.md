@@ -587,9 +587,17 @@ the glue's `lint` whether it reads each atom of every guard and post, as
 csdfirbmc would read it, and walks no state, so it answers before csdfirbmc
 would build its start state. Which atoms are environment functions is not
 written in the diagram, so every atom is asked: lint with a glue a diagram
-written in its language alone. A glue that cannot be started, does not
-answer `lint`, or fails on the way exits csdflint with status 2, since the
-atoms are then not all checked. An end edge keeps no line, so a finding on
+written in its language alone. Every glue the tools bundle but the proof
+glues answers `lint`: the python glue reads the pure subset and the names its
+definitions give, the go glue parses the atom as its compiler would, without
+compiling it, so not its names, and the en and ja glues check only the
+brackets and the characters standing for holes (docs/GLUE_CAPABILITIES.md).
+Of a glue that does not answer `lint`, such as csdfglue-lean or
+csdfglue-isabelle, csdflint still lifts the markers through it and runs every
+other rule, and the rule `atom-language-unchecked` says, once per file holding
+atoms, that they are not checked. A glue that cannot be started or fails on
+the way exits csdflint with status 2, since the atoms are then not all
+checked. An end edge keeps no line, so a finding on
 its guard has the line 0. A glue module runs from the sources csdflint
 carries, as the `csdfirbmc` binary runs them (`python3 -m csdfbmc.serve
 MODULE ARGS...`, with `-python` or `$CSDFBMC_PYTHON` naming the interpreter
@@ -602,7 +610,8 @@ checkout. The rules are:
 | `self-transition-divergence` | `WARN` | a `tau` edge on a cycle of `tau` edges the start reaches, so the diagram may diverge |
 | `self-transition-post-breaks-guard` | `HINT` | a self-transition whose post does not keep a state variable its guard reads, so it may be two states written as one |
 | `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type (`docs/NO_BUILTIN_SYNTAX.md` gives the coming change of how a post is read) |
-| `atom-not-in-language` | `ERROR` | with a glue only, an atom the glue does not read: not of its language, a post of another shape, or reading a name that is neither a hole, a builtin nor a definition of the glue's arguments |
+| `atom-not-in-language` | `ERROR` | with a glue answering `lint` only, an atom the glue's `lint` refuses; what it checks differs by glue (docs/GLUE_CAPABILITIES.md) |
+| `atom-language-unchecked` | `HINT` | with a glue that does not answer `lint` only, once per file at its first atom: the atoms are not checked against the glue's language; of no edge, so no line disables it |
 | `self-transition-repeatable` | `HINT` | every self-transition on an event other than `tau`: it can occur again and again while its guard holds |
 | `unused-lint-disable` | `WARN` | a `CSDF-LINT-DISABLE` line whose rule ran and reports nothing on its edge; always on, and no line can disable it |
 
