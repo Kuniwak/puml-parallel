@@ -1,0 +1,9 @@
+{
+  "extends": "../../../assets/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": ["*.mts", "../*.ts", "../../../assets/*.ts"]
+}
