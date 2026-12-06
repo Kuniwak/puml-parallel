@@ -249,6 +249,26 @@ func unmoved(t *testing.T, was, now Doc, names ...string) {
 	}
 }
 
+// laidOutInside checks that the composite state second was added with p
+// and q inside it, q after p as after says the drawing goes.
+func laidOutInside(after func(p, q Rect) bool) func(t *testing.T, was, out Doc) {
+	return func(t *testing.T, _, out Doc) {
+		second := stateNamed(t, out, "second")
+		if second.Class != svgclass.Cluster {
+			t.Fatalf("second is a %q", second.Class)
+		}
+		p, q := stateNamed(t, out, "second.p").Box, stateNamed(t, out, "second.q").Box
+		for _, r := range []Rect{p, q} {
+			if !inside(r, second.Box) {
+				t.Errorf("%v is not inside second %v", r, second.Box)
+			}
+		}
+		if !after(p, q) {
+			t.Errorf("q %v is not after p %v", q, p)
+		}
+	}
+}
+
 func TestMendPlacesWhatItAddsAndRemoves(t *testing.T) {
 	tests := map[string]struct {
 		edit string
@@ -305,6 +325,41 @@ func TestMendPlacesWhatItAddsAndRemoves(t *testing.T) {
 				}
 			},
 		},
+		"a link relabelled where it is, its line kept": {
+			edit: "a label rewritten, a line added above",
+			check: func(t *testing.T, was, out Doc) {
+				links := was.GroupsOf(svgclass.Link)
+				i := slices.IndexFunc(links, func(g Group) bool { return g.Text() == "x" })
+				if i < 0 {
+					t.Fatal("no link reads x")
+				}
+				before := links[i]
+				now, ok := out.GroupByID(before.ID)
+				if !ok {
+					t.Fatalf("the link %s is not drawn after mending", before.ID)
+				}
+				if now.Text() != "x2" {
+					t.Fatalf("the link reads %q, want x2", now.Text())
+				}
+				if diff := cmp.Diff(before.Shapes[:2], now.Shapes[:2]); diff != "" {
+					t.Errorf("the line or its head moved (-was +now):\n%s", diff)
+				}
+				if now.Label.X != before.Label.X || now.Label.Y != before.Label.Y {
+					t.Errorf("the label moved from %v to %v", *before.Label, *now.Label)
+				}
+				if now.Line != before.Line+1 {
+					t.Errorf("the link is at line %d, want %d, where the source now writes it", now.Line, before.Line+1)
+				}
+			},
+		},
+		"a composite state added, laid out top to bottom": {
+			edit:  "a composite state added",
+			check: laidOutInside(func(p, q Rect) bool { return q.Y >= p.Y+p.H }),
+		},
+		"a composite state added, laid out left to right": {
+			edit:  "a composite state added, left to right",
+			check: laidOutInside(func(p, q Rect) bool { return q.X >= p.X+p.W }),
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -317,38 +372,6 @@ func TestMendPlacesWhatItAddsAndRemoves(t *testing.T) {
 			// Assert
 			tt.check(t, doc, out)
 		})
-	}
-}
-
-func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
-	// Setup
-	doc := editedBy(t, "a label rewritten, a line added above")
-	links := doc.GroupsOf(svgclass.Link)
-	i := slices.IndexFunc(links, func(g Group) bool { return g.Text() == "x" })
-	if i < 0 {
-		t.Fatal("Setup: no link reads x")
-	}
-	was := links[i]
-
-	// Execute
-	out := mend(t, doc)
-
-	// Assert
-	now, ok := out.GroupByID(was.ID)
-	if !ok {
-		t.Fatalf("the link %s is not drawn after mending", was.ID)
-	}
-	if now.Text() != "x2" {
-		t.Fatalf("the link reads %q, want x2", now.Text())
-	}
-	if diff := cmp.Diff(was.Shapes[:2], now.Shapes[:2]); diff != "" {
-		t.Errorf("the line or its head moved (-was +now):\n%s", diff)
-	}
-	if now.Label.X != was.Label.X || now.Label.Y != was.Label.Y {
-		t.Errorf("the label moved from %v to %v", *was.Label, *now.Label)
-	}
-	if now.Line != was.Line+1 {
-		t.Errorf("the link is at line %d, want %d, where the source now writes it", now.Line, was.Line+1)
 	}
 }
 
@@ -369,41 +392,6 @@ func TestCompareReadsTheSourceWithoutLayingItOut(t *testing.T) {
 				t.Errorf("%s %s has a %s: the source was laid out", g.Class, g.Name, s.Kind)
 			}
 		}
-	}
-}
-
-func TestMendLaysACompositeStateAddedOutInsideTheWayTheDrawingGoes(t *testing.T) {
-	tests := map[string]struct {
-		edit string
-		// after says whether q is after p the way the drawing goes.
-		after func(p, q Rect) bool
-	}{
-		"top to bottom": {edit: "a composite state added", after: func(p, q Rect) bool { return q.Y >= p.Y+p.H }},
-		"left to right": {edit: "a composite state added, left to right", after: func(p, q Rect) bool { return q.X >= p.X+p.W }},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			e := edits[tt.edit]
-
-			// Execute
-			out := mend(t, edited(t, e.drawn, e.src))
-
-			// Assert
-			second := stateNamed(t, out, "second")
-			if second.Class != svgclass.Cluster {
-				t.Fatalf("second is a %q", second.Class)
-			}
-			p, q := stateNamed(t, out, "second.p").Box, stateNamed(t, out, "second.q").Box
-			for _, r := range []Rect{p, q} {
-				if !inside(r, second.Box) {
-					t.Errorf("%v is not inside second %v", r, second.Box)
-				}
-			}
-			if !tt.after(p, q) {
-				t.Errorf("q %v is not after p %v", q, p)
-			}
-		})
 	}
 }
 

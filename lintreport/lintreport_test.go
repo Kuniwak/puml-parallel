@@ -55,7 +55,11 @@ func TestHasErrorTellsWhetherARowIsAnError(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			if got := HasError(tt.rows); got != tt.want {
+			// Execute
+			got := HasError(tt.rows)
+
+			// Assert
+			if got != tt.want {
 				t.Errorf("HasError() = %v, want %v", got, tt.want)
 			}
 		})
