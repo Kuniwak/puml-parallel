@@ -5,12 +5,9 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/rewrite"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -36,18 +33,17 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 		rules := lint.DefaultRules()
 		var glueErr error
-		if opts.Evaluator != "" || opts.EvaluatorModule != "" {
-			c, err := startGlue(opts, inout)
+		if opts.Glue.Given() {
+			g, closeGlue, err := csdfbmc.LintGlue(opts.Glue, inout.Env, inout.Stderr)
 			if err != nil {
 				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 			}
-			defer c.Close()
-			rules = append(rules, lint.GlueRule(c, func(err error) { glueErr = errors.Join(glueErr, err) }))
+			defer closeGlue()
+			rules = append(rules, lint.GlueRule(g, func(err error) { glueErr = errors.Join(glueErr, err) }))
 		}
 
 		var findings []lint.Finding
-		g := csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}
-		err := tools.WithLift(g, inout, func(lift coreio.Lift) error {
+		err := tools.WithLift(opts.Glue.Command, inout, func(lift coreio.Lift) error {
 			inputs := make([]*lint.Input, 0, len(opts.Inputs))
 			for _, input := range opts.Inputs {
 				in, err := lint.NewInput(input.Name, input.Bytes, lift)
@@ -84,23 +80,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 	}
 }
 
-// startGlue starts the glue -evaluator or -evaluator-module names, its
-// errors on the tool's standard error.
-func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
-	return csdfbmc.StartGlue(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr)
-}
-
 // rewriteInput prints the one input rewritten through the glue opts names
 // (csdfbmc.Rewrite); a *rendering.Error ends it with exit 2.
 func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	input := opts.Inputs[0]
-	var out string
-	var err error
-	if opts.Go {
-		out, err = rewrite.Rewrite(string(input.Bytes), gomarkers.Glue{}, gomarkers.Reads)
-	} else {
-		out, err = csdfbmc.Rewrite(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr, string(input.Bytes))
-	}
+	out, err := csdfbmc.Rewrite(opts.Glue, inout.Env, inout.Stderr, string(input.Bytes))
 	if err != nil {
 		var r *rendering.Error
 		if errors.As(err, &r) {

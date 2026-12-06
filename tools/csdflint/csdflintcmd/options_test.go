@@ -81,8 +81,11 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 func TestNewParseOptionsFuncNG(t *testing.T) {
 	type testCase struct {
 		Args []string
+		// Said, when given, is what the error is to say.
+		Said string
 	}
 
+	const twoGlues = "give one of -evaluator-go, -evaluator and -evaluator-module"
 	testCases := map[string]testCase{
 		"an unknown flag (representative value)": {
 			Args: []string{"-nope"},
@@ -93,11 +96,21 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 		`two "-" arguments (representative value)`: {
 			Args: []string{"-", "-"},
 		},
-		"both forms of a glue": {
+		"-evaluator and -evaluator-module": {
 			Args: []string{"-evaluator", "glue", "-evaluator-module", "csdfbmc.python_glue", "-"},
+			Said: twoGlues,
+		},
+		"-evaluator-go and -evaluator": {
+			Args: []string{"-evaluator-go", "-evaluator", "glue", "-"},
+			Said: twoGlues,
+		},
+		"-evaluator-go and -evaluator-module": {
+			Args: []string{"-evaluator-go", "-evaluator-module", "csdfbmc.python_glue", "-"},
+			Said: twoGlues,
 		},
 		"-python without -evaluator-module": {
 			Args: []string{"-evaluator", "glue", "-python", "python3", "-"},
+			Said: "-python names the interpreter of -evaluator-module, which is not given",
 		},
 	}
 
@@ -113,7 +126,10 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 
 			// Assert
 			if err == nil {
-				t.Errorf("want an error, got %#v", opts)
+				t.Fatalf("want an error, got %#v", opts)
+			}
+			if !strings.Contains(err.Error(), testCase.Said) {
+				t.Errorf("want %q said, got %q", testCase.Said, err.Error())
 			}
 		})
 	}

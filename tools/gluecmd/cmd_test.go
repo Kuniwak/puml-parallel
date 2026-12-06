@@ -62,8 +62,6 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 		defs string
 	}{
 		"DEFS with an error to csdfglue-python": {csdfbmc.GluePython, broken},
-		"any DEFS to csdfglue-ja":               {csdfbmc.GlueJa, "defs.txt"},
-		"any DEFS to csdfglue-en":               {csdfbmc.GlueEn, "defs.txt"},
 		"DEFS unread to csdfglue-isabelle":      {csdfbmc.GlueIsabelle, "/no/such/defs.thy"},
 	}
 	for name, c := range cases {
@@ -119,10 +117,10 @@ func TestHelpSaysTheGluesDEFS(t *testing.T) {
 	env := map[string]string{}
 
 	// Execute
-	status, spy := run(t, csdfbmc.GlueJa, env, "", "-h")
+	status, spy := run(t, csdfbmc.GlueIsabelle, env, "", "-h")
 
 	// Assert
-	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfglue-ja") || !strings.Contains(spy.Stderr.String(), csdfbmc.GlueJa.Definitions) {
+	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfglue-isabelle") || !strings.Contains(spy.Stderr.String(), csdfbmc.GlueIsabelle.Definitions) {
 		t.Errorf("status = %d, stderr %q", status, spy.Stderr.String())
 	}
 

@@ -2,6 +2,7 @@ package csdflintcmd_test
 
 import (
 	"encoding/csv"
+	"fmt"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -223,21 +224,34 @@ func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
 	}
 }
 
+// Of a glue that does not answer lint, a prover glue or the Go glue's
+// table, the rules run and the atoms are said not to be checked.
 func TestNewMainFuncSaysTheAtomsAreNotCheckedOfAGlueThatDoesNotAnswerLint(t *testing.T) {
-	// Setup
-	glue := `sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3}"; cat > /dev/null'`
-
-	// Execute
-	exitStatus, spy := run("-evaluator", glue, filepath.Join("testdata", "atoms.puml"))
-
-	// Assert
-	if exitStatus != 0 {
-		t.Log(spy.Stderr.String())
-		t.Errorf("want 0, got %d", exitStatus)
+	testCases := map[string]struct {
+		Args     []string
+		Language string
+	}{
+		"a glue command that does not answer lint": {
+			Args:     []string{"-evaluator", `sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3}"; cat > /dev/null'`},
+			Language: "fake",
+		},
+		"the Go glue": {Args: []string{"-evaluator-go"}, Language: "go"},
 	}
-	want := "testdata/atoms.puml\t4\t4\tatom-language-unchecked\tHINT\tThe atoms are not checked against the fake language: the fake glue does not answer lint, so atom-not-in-language does not run on them.\n"
-	if !strings.Contains(spy.Stdout.String(), want) {
-		t.Errorf("want %q written, got %q", want, spy.Stdout.String())
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exitStatus, spy := run(append(tc.Args, filepath.Join("testdata", "atoms.puml"))...)
+
+			// Assert
+			if exitStatus != 0 {
+				t.Log(spy.Stderr.String())
+				t.Errorf("want 0, got %d", exitStatus)
+			}
+			want := fmt.Sprintf("testdata/atoms.puml\t4\t4\tatom-language-unchecked\tHINT\tThe atoms are not checked against the %s language: the %s glue does not answer lint, so atom-not-in-language does not run on them.\n", tc.Language, tc.Language)
+			if !strings.Contains(spy.Stdout.String(), want) {
+				t.Errorf("want %q written, got %q", want, spy.Stdout.String())
+			}
+		})
 	}
 }
 

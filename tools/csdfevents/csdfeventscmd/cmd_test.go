@@ -34,6 +34,22 @@ func TestNewMainFuncOK(t *testing.T) {
 			Args: []string{"-only-common", filepath.Join("testdata", "builtins.puml"), filepath.Join("testdata", "door.puml")},
 			Want: "close\nopen\n",
 		},
+		"all events of two diagrams with their fields": {
+			Args: []string{"-fields", filepath.Join("testdata", "builtins.puml"), filepath.Join("testdata", "door.puml")},
+			Want: "add?k\nclose\nopen?k\n",
+		},
+		"only the events common to two diagrams with their fields": {
+			Args: []string{"-fields", "-only-common", filepath.Join("testdata", "builtins.puml"), filepath.Join("testdata", "door.puml")},
+			Want: "close\nopen?k\n",
+		},
+		"events of one channel with other directions are other events": {
+			Args: []string{"-fields", filepath.Join("testdata", "buyer.puml"), filepath.Join("testdata", "seller.puml")},
+			Want: "show!stock2\nshow?offer\ntake!item2\ntake?item\n",
+		},
+		"the events of two diagrams with their fields as TSV": {
+			Args: []string{"-fields", "-format", "tsv", filepath.Join("testdata", "builtins.puml"), filepath.Join("testdata", "door.puml")},
+			Want: "event\nadd?k\nclose\nopen?k\n",
+		},
 	}
 
 	for name, testCase := range testCases {
@@ -67,6 +83,10 @@ func TestNewMainFuncRefuses(t *testing.T) {
 		"a construct of the tools' own syntax": {
 			Args:       []string{filepath.Join("testdata", "builtin_syntax.puml")},
 			WantStderr: "csdflint -rewrite",
+		},
+		"tsv without the fields": {
+			Args:       []string{"-format", "tsv", filepath.Join("testdata", "door.puml")},
+			WantStderr: "-format tsv requires -fields",
 		},
 		"a file that is missing": {
 			Args:       []string{filepath.Join("testdata", "missing.puml")},

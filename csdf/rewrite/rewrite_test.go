@@ -62,7 +62,7 @@ func TestRewriteRefusesWhatTheGlueCannotRewrite(t *testing.T) {
 		},
 		"another language (representative value)": {
 			source: "@startuml\n' CSDF-LANGUAGE python 1\nstate \"A\" as a\n[*] --> a : @eq(n', 0)\n@enduml\n",
-			want:   "records the language python",
+			want:   "records the language python, but the glue given reads go",
 		},
 		"a marker version the glue no longer reads (boundary value)": {
 			source: "@startuml\n' CSDF-LANGUAGE go 0\nstate \"A\" as a\n[*] --> a : @eq(n', 0)\n@enduml\n",

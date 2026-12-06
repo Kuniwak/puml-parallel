@@ -477,7 +477,7 @@ idle : n ; Count
 			base:            "../../../examples/csdfparallel",
 			wantExit:        2,
 			wantStdoutEmpty: true,
-			wantStderr:      "records the language python 2, but the go glue reads go, marker version 2",
+			wantStderr:      "records the language python, but the glue given reads go",
 		},
 		"a warning is printed at its level": {
 			args:       []string{"-evaluator-module", "csdfbmc.nl_glue ja"},

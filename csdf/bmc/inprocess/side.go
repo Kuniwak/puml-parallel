@@ -78,7 +78,11 @@ func (e *MissingInputError) Error() string {
 	return fmt.Sprintf("the input function %s is none of the input functions compiled", e.Function)
 }
 
-// Side answers the walk by atoms and module.
+// Side answers the walk by atoms and module. It keeps nothing of its own
+// and is asked from several goroutines at once, so the atoms, the input
+// functions and the functions of the definitions module calls must be
+// safe for concurrent use, as functions of their arguments alone are
+// (docs/GO_GLUE.md).
 type Side struct {
 	atoms  Atoms
 	module checks.Module

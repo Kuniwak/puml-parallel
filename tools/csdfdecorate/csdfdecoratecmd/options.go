@@ -14,8 +14,9 @@ import (
 
 type Options struct {
 	Common *tools.CommonOptions
-	// Glue names the glue lifting the markers of a language other than go.
-	Glue  csdfbmc.GlueCommand
+	// Glue names the glue; its command lifts the markers of a language
+	// other than go, and the Go glue's table those of go as without it.
+	Glue  csdfbmc.RenderingGlue
 	Bytes []byte
 	Words decorate.Words
 	// Dir is the directory the !include lines are read relative to: the
@@ -56,7 +57,8 @@ is written decorated into that directory at the path its !include writes,
 and the !include reads it there: the drawing of the output then shows the
 local diagrams decorated too, while the directory is there.
 
-`+tools.LiftUsage+`
+`+tools.LiftUsage+`Given -evaluator-go, csdfdecorate reads them as without it.
+
 Options:
 `)
 			flags.PrintDefaults()
@@ -73,9 +75,8 @@ Examples:
 		lang := flags.String("lang", "en", "the language of the headings and origins: en or ja")
 		includes := flags.String("includes", "", "directory to write the local diagrams a promoted diagram includes into, decorated")
 
-		var glue csdfbmc.GlueCommand
-		tools.DeclareLiftOptions(flags, &glue)
-		tools.DeclarePythonOption(flags, &glue.Python)
+		var glueRaw tools.GlueRawOptions
+		tools.DeclareGlueOptions(flags, &glueRaw)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -90,6 +91,10 @@ Examples:
 		}
 		if commonOpts.Version {
 			return &Options{Common: tools.CommonOptionsVersion}, nil
+		}
+		glue, err := tools.ValidateGlueOptions(&glueRaw)
+		if err != nil {
+			return nil, fmt.Errorf("csdfdecoratecmd.NewParseOptionsFunc: %w", err)
 		}
 		words, ok := decorate.WordsOf(*lang)
 		if !ok {

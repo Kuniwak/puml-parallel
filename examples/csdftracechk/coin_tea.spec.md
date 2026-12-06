@@ -1,0 +1,41 @@
+# coin_tea.tsv: ACCEPTED when every guard is true
+
+Some run of the diagram performs the trace when every guard is taken as true.
+Whether one does in fact depends on the clauses below, whose atoms this tool
+does not evaluate. A path never revisits a state within one run of `tau`
+edges, so runs going round a `tau` cycle are not listed.
+
+- trace: `coin`, `serveTea`
+
+## Runs
+
+The trace is one of the diagram iff some run below is feasible, that is, iff
+the clauses along it can all hold.
+
+### Run 1
+
+| step | event | transition | guard | post |
+|-----:|-------|------------|-------|------|
+| 0 | (start) | `[*] --> idle` (L8) |  | true |
+| 1 | `coin` | `idle --> paid` (L9) | true | true |
+| 2 | `tau` | `paid --> tea` (L10) | true | true |
+| 3 | `serveTea` | `tea --> idle` (L12) | true | true |
+
+- after step 0: idle (no variables)
+- after step 1: paid (no variables)
+- after step 2: tea (no variables)
+- after step 3: idle (no variables)
+
+Obligation: true
+
+## Prompt
+
+Decide whether every obligation above holds, reading each atom as the
+statement its text makes of its holes. Answer HOLDS, or FAILS naming the
+first obligation that does not hold and why no valuation satisfies it. A
+guard is not true because it is written down: the trace is a trace of the
+diagram only if its obligation holds, and each refusal is one of the diagram
+only if its obligation holds. HOLDS settles that the trace and each refusal
+are; FAILS settles that one is not only for the listed paths, since paths
+going round a `tau` cycle are not listed.
+

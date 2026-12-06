@@ -31,21 +31,29 @@ func run(args ...string) (int, *cli.ProcInoutSpy) {
 }
 
 func TestMainWritesTheFilesTheGlueOfTheDiagramsLanguageEmits(t *testing.T) {
-	// Setup
-	out := filepath.Join(t.TempDir(), "model")
-
-	// Execute
-	status, spy := run("-evaluator", glueOf("go"), "-o", out, diagram, checksData)
-
-	// Verify
-	if status != 0 {
-		t.Fatalf("status = %d; stderr %q", status, spy.Stderr.String())
+	tests := map[string]struct{ diagram string }{
+		"a diagram recording the glue's language": {diagram: diagram},
+		"a diagram recording no language":         {diagram: unrecorded},
 	}
-	for p, want := range map[string]string{"go.mod": "module csdfgo\n", "defs/defs.go": "package defs\n"} {
-		got, err := os.ReadFile(filepath.Join(out, filepath.FromSlash(p)))
-		if err != nil || string(got) != want {
-			t.Errorf("%s = %q, %v; want %q", p, got, err, want)
-		}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			out := filepath.Join(t.TempDir(), "model")
+
+			// Execute
+			status, spy := run("-evaluator", glueOf("go"), "-o", out, tc.diagram, checksData)
+
+			// Verify
+			if status != 0 {
+				t.Fatalf("status = %d; stderr %q", status, spy.Stderr.String())
+			}
+			for p, want := range map[string]string{"go.mod": "module csdfgo\n", "defs/defs.go": "package defs\n"} {
+				got, err := os.ReadFile(filepath.Join(out, filepath.FromSlash(p)))
+				if err != nil || string(got) != want {
+					t.Errorf("%s = %q, %v; want %q", p, got, err, want)
+				}
+			}
+		})
 	}
 }
 
@@ -107,9 +115,8 @@ func TestMainRefusesWhatItCannotEmit(t *testing.T) {
 		"no checks data":             {args: []string{"-evaluator", glueOf("go"), "-o", out, diagram}, status: 1, want: "DIAGRAM CHECKS"},
 		"a directory not empty":      {args: []string{"-evaluator", glueOf("go"), "-o", full, diagram, checksData}, status: 2, want: "not empty"},
 		"a file, not a directory":    {args: []string{"-evaluator", glueOf("go"), "-o", file, diagram, checksData}, status: 2, want: "give a directory new or empty"},
-		"a glue of another language": {args: []string{"-evaluator", glueOf("python"), "-o", out, diagram, checksData}, status: 2, want: "Error: the glue reads python, not go, the diagram's language\n"},
+		"a glue of another language": {args: []string{"-evaluator", glueOf("python"), "-o", out, diagram, checksData}, status: 2, want: "Error: the diagram records the language go, but the glue given reads python\n"},
 		"a glue not providing emit":  {args: []string{"-evaluator", glueOf("go") + ` '"evaluation"'`, "-o", out, diagram, checksData}, status: 2, want: "Error: glue.Client.Emit: the go glue does not provide emit\n"},
-		"a diagram of no language":   {args: []string{"-evaluator", glueOf("go"), "-o", out, unrecorded, checksData}, status: 2, want: "records no language"},
 		"checks data malformed":      {args: []string{"-evaluator", glueOf("go"), "-o", out, diagram, diagram}, status: 2, want: "csdf-checks"},
 	}
 	for name, tc := range tests {

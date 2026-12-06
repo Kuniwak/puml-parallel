@@ -139,11 +139,16 @@ func Lifted(diagram []byte, g Glue) ([]byte, error) {
 	return out, nil
 }
 
-// Recorded refuses a language l recorded by a diagram that is not g's;
-// nil, recording none, is read with any glue.
+// Recorded refuses a language l recorded by a diagram that is not g's,
+// its name by core.ResolveLanguage, or whose marker version is not the one
+// g renders; nil, recording none, is read with any glue.
 func Recorded(l *core.Language, g Glue) error {
-	if want := g.Language(); l != nil && *l != want {
-		return fmt.Errorf("the diagram records the language %s %s, but the %s glue reads %s, marker version %s", l.Name, l.Version, want.Name, want.Name, want.Version)
+	want := g.Language()
+	if _, err := core.ResolveLanguage(l, want.Name); err != nil {
+		return err
+	}
+	if l != nil && l.Version != want.Version {
+		return fmt.Errorf("the diagram records the %s marker version %s, but the glue given renders %s", l.Name, l.Version, want.Version)
 	}
 	return nil
 }
@@ -198,8 +203,8 @@ func liftClause(g Glue, f clause.And, role core.Role, recorded *core.Language) (
 // diagram recording a language other than g's is an error, whatever
 // version it records.
 func liftRewritten(g Glue, version string, f clause.And, role core.Role, recorded *core.Language) (clause.And, bool, error) {
-	if want := g.Language(); recorded != nil && recorded.Name != want.Name {
-		return clause.And{}, false, fmt.Errorf("the diagram records the language %s %s, but the %s glue reads %s", recorded.Name, recorded.Version, want.Name, want.Name)
+	if _, err := core.ResolveLanguage(recorded, g.Language().Name); err != nil {
+		return clause.And{}, false, err
 	}
 	return newLifter(g, version, f, recorded).clause(f, role)
 }

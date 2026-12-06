@@ -1,0 +1,12 @@
+@startuml
+' CSDF-LANGUAGE go 2
+state "Idle" as idle
+idle : stock ; stock
+[*] --> idle : csdfbuiltin.Empty($stock')
+idle --> idle : show!stock ; ; csdfbuiltin.Eq($stock', $stock)
+idle --> idle : take?item ; ; csdfbuiltin.Eq($stock', $stock)
+note as channels
+  channel show : stock
+  channel take : item
+end note
+@enduml

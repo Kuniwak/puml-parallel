@@ -1,0 +1,608 @@
+package nlglue
+
+import (
+	"regexp"
+	"strconv"
+	"strings"
+	"unicode"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
+)
+
+// The shapes of a construct's arguments (csdfbmc.construct_table).
+const (
+	argTerm     = "term"
+	argString   = "string"
+	argHole     = "hole"
+	argHoles    = "holes"
+	argPairs    = "pairs"
+	argBindings = "bindings"
+)
+
+// escape is the character escaping a bracket token from marker version 2.
+const escape = `\`
+
+// A hole in the text the glue parses: a character of the private use area
+// on each side of the index of the argument it reads.
+const (
+	holeOpen  = ''
+	holeClose = ''
+)
+
+var holePattern = regexp.MustCompile("([0-9]+)")
+
+// token is a piece of a template: a text, an argument (arg >= 0), or the
+// rest of the arguments (arg -1).
+type token struct {
+	text string
+	arg  int
+}
+
+func (t token) isText() bool { return t.arg == textToken }
+
+const (
+	textToken = -2
+	restToken = -1
+)
+
+var placeholder = regexp.MustCompile(`\{([0-9]+|\.\.\.)\}`)
+
+// tokensOf is template as tokens.
+func tokensOf(template string) []token {
+	var out []token
+	at := 0
+	for _, m := range placeholder.FindAllStringSubmatchIndex(template, -1) {
+		if m[0] > at {
+			out = append(out, token{template[at:m[0]], textToken})
+		}
+		if p := template[m[2]:m[3]]; p == "..." {
+			out = append(out, token{arg: restToken})
+		} else {
+			n, _ := strconv.Atoi(p)
+			out = append(out, token{arg: n})
+		}
+		at = m[1]
+	}
+	if at < len(template) {
+		out = append(out, token{template[at:], textToken})
+	}
+	return out
+}
+
+// letter says whether r could continue a name (csdf/ident.IsRune), as
+// Python's \w reads it.
+func letter(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) || r == '_' }
+
+// holeSpaces is text with one space after each hole before a letter.
+func holeSpaces(text string) string {
+	rs := []rune(text)
+	var b strings.Builder
+	for k, r := range rs {
+		b.WriteRune(r)
+		if r == holeClose && k+1 < len(rs) && letter(rs[k+1]) {
+			b.WriteByte(' ')
+		}
+	}
+	return b.String()
+}
+
+// construct is a construct of the table (csdfbmc.construct_table.Construct).
+type construct struct {
+	constructs.Row
+	tokens []token
+}
+
+func (c construct) hasRest() bool { return c.Rest != "" }
+
+// shapesOf is the shapes of n arguments of c, ok false when c takes no n
+// arguments.
+func (c construct) shapesOf(n int) ([]string, bool) {
+	if !c.hasRest() && n == len(c.Shapes) || c.hasRest() && n >= len(c.Shapes)+c.Least {
+		out := append([]string{}, c.Shapes...)
+		for len(out) < n {
+			out = append(out, c.Rest)
+		}
+		return out, true
+	}
+	return nil, false
+}
+
+// spelling is how the glue of language spells the forms in a marker
+// version (csdfbmc.nl_glue.Spelling).
+type spelling struct {
+	language, version string
+	p                 constructs.Punctuation
+	constructs        []construct
+	nests             bool
+	brackets          []string
+}
+
+func newSpelling(language, version string) *spelling {
+	p := constructs.Languages()[version][language]
+	s := &spelling{language: language, version: version, p: p, nests: version != "1",
+		brackets: []string{p.Atom[0], p.Atom[1], p.Marker[0], p.Marker[1], p.Group[0], p.Group[1], p.Name[0], p.Name[1]}}
+	for _, r := range constructs.Rows() {
+		s.constructs = append(s.constructs, construct{r, tokensOf(r.Templates[language])})
+	}
+	return s
+}
+
+func (s *spelling) construct(name string) (construct, bool) {
+	for _, c := range s.constructs {
+		if c.Name == name {
+			return c, true
+		}
+	}
+	return construct{}, false
+}
+
+// bracketed says whether text holds a bracket s reserves, unescaped.
+func (s *spelling) bracketed(text string) bool {
+	if !s.nests {
+		return strings.Contains(text, s.p.Marker[0]) || strings.Contains(text, s.p.Marker[1])
+	}
+	for _, t := range s.scan([]rune(text)) {
+		if t != "" && !strings.HasPrefix(t, escape) {
+			return true
+		}
+	}
+	return false
+}
+
+// scan is the bracket tokens of rs from left to right, an escaped one with
+// its escape, and every other character as "".
+func (s *spelling) scan(rs []rune) []string {
+	var out []string
+	for i := 0; i < len(rs); {
+		if t := s.bracketAt(rs, i, escape); t != "" {
+			out = append(out, escape+t)
+			i += len([]rune(t)) + 1
+			continue
+		}
+		t := s.bracketAt(rs, i, "")
+		out = append(out, t)
+		if t == "" {
+			i++
+		} else {
+			i += len([]rune(t))
+		}
+	}
+	return out
+}
+
+func (s *spelling) bracketAt(rs []rune, i int, prefix string) string {
+	for _, t := range s.brackets {
+		if hasAt(rs, i, prefix+t) {
+			return t
+		}
+	}
+	return ""
+}
+
+// -- render -------------------------------------------------------------
+
+// text is the text spelling form, each hole as the glue parses it.
+func (s *spelling) text(form any) (string, error) {
+	key, err := onlyKey(form)
+	if err != nil {
+		return "", err
+	}
+	switch key {
+	case "atom":
+		a, _ := item(form, "atom")
+		t, err := joined(a)
+		if err != nil {
+			return "", err
+		}
+		if s.nests && s.bracketed(t) {
+			return s.atom(t)
+		}
+		return t, nil
+	case "and":
+		t, err := s.conjuncts(form)
+		return holeSpaces(t), err
+	}
+	t, err := s.item(form)
+	return holeSpaces(t), err
+}
+
+func (s *spelling) conjuncts(form any) (string, error) {
+	and, _ := item(form, "and")
+	fs, err := asList(and)
+	if err != nil {
+		return "", err
+	}
+	if s.nests {
+		for _, f := range fs {
+			k, err := onlyKey(f)
+			if err != nil {
+				return "", err
+			}
+			if k == "and" {
+				return "", valueError("the %s glue writes a conjunction of markers and atoms, not one holding a conjunction as a conjunct: %s", s.language, repr(form))
+			}
+		}
+	}
+	parts := make([]string, len(fs))
+	for k, f := range fs {
+		if parts[k], err = s.item(f); err != nil {
+			return "", err
+		}
+	}
+	return strings.Join(parts, s.p.Conjunction), nil
+}
+
+func (s *spelling) item(form any) (string, error) {
+	name, err := onlyKey(form)
+	if err != nil {
+		return "", err
+	}
+	switch name {
+	case "and":
+		t, err := s.conjuncts(form)
+		return s.p.Group[0] + t + s.p.Group[1], err
+	case "atom":
+		a, _ := item(form, "atom")
+		t, err := joined(a)
+		if err != nil {
+			return "", err
+		}
+		if s.nests {
+			return s.atom(t)
+		}
+		if strings.Contains(t, s.p.Marker[0]) || strings.Contains(t, s.p.Marker[1]) {
+			return "", valueError("the atom %s holds %s%s, which the %s glue reserves for its markers", strRepr(t), s.p.Marker[0], s.p.Marker[1], s.language)
+		}
+		return s.enclosed(s.p.Atom, t)
+	}
+	return s.marker(form)
+}
+
+// atom is text in the atom brackets, which it may hold balanced or
+// escaped.
+func (s *spelling) atom(text string) (string, error) {
+	opening, closing := s.p.Atom[0], s.p.Atom[1]
+	depth := 0
+	for _, t := range s.scan([]rune(text)) {
+		switch t {
+		case opening:
+			depth++
+		case closing:
+			depth--
+			if depth < 0 {
+				return "", valueError("the atom %s holds %s unopened, which closes what the %s glue encloses in %s %s: escape it as %s%s", strRepr(text), closing, s.language, opening, closing, escape, closing)
+			}
+		}
+	}
+	if depth > 0 {
+		return "", valueError("the atom %s holds %s unclosed: escape it as %s%s", strRepr(text), opening, escape, opening)
+	}
+	if strings.HasSuffix(text, escape) {
+		return "", valueError("the atom %s ends in a backslash, which would escape the %s closing it", strRepr(text), closing)
+	}
+	return opening + text + closing, nil
+}
+
+func (s *spelling) name(name string) (string, error) {
+	for _, t := range s.brackets {
+		if strings.Contains(name, t) {
+			return "", valueError("the name %s holds %s: a name of the %s glue holds no bracket", strRepr(name), t, s.language)
+		}
+	}
+	return s.p.Name[0] + name + s.p.Name[1], nil
+}
+
+func (s *spelling) enclosed(pair [2]string, text string) (string, error) {
+	if strings.Contains(text, pair[1]) {
+		return "", valueError("%s holds %s, which closes what the %s glue encloses in %s%s", strRepr(text), pair[1], s.language, pair[0], pair[1])
+	}
+	return pair[0] + text + pair[1], nil
+}
+
+func (s *spelling) marker(form any) (string, error) {
+	name, _ := onlyKey(form)
+	c, ok := s.construct(name)
+	if ok && c.Term {
+		return "", valueError("the construct %s is a TERM, which does not stand as a conjunct", name)
+	}
+	if !ok {
+		var names []string
+		for _, c := range s.constructs {
+			if !c.Term {
+				names = append(names, c.Name)
+			}
+		}
+		return "", valueError("no construct %s; the constructs are %s", strRepr(name), strings.Join(names, ", "))
+	}
+	arguments, _ := item(form, name)
+	t, err := s.phrase(c, arguments, form)
+	return s.p.Marker[0] + t + s.p.Marker[1], err
+}
+
+// phrase is the phrase of the template of c over arguments, those of form.
+func (s *spelling) phrase(c construct, arguments, form any) (string, error) {
+	var args []any
+	if c.Fields == nil {
+		l, err := asList(arguments)
+		if err != nil {
+			return "", err
+		}
+		args = l
+	} else {
+		for _, f := range c.Fields {
+			a, err := item(arguments, f)
+			if err != nil {
+				return "", err
+			}
+			args = append(args, a)
+		}
+	}
+	shapes, ok := c.shapesOf(len(args))
+	if !ok {
+		return "", valueError("the construct %s takes no %d arguments: %s", c.Name, len(args), repr(form))
+	}
+	written := make([]string, len(args))
+	for k, a := range args {
+		w, err := s.arg(c, shapes[k], a)
+		if err != nil {
+			return "", err
+		}
+		written[k] = w
+	}
+	joiner := s.p.Separator
+	if c.Rest == argString {
+		joiner = s.p.Alternative
+	}
+	var b strings.Builder
+	for _, t := range c.tokens {
+		switch {
+		case t.isText():
+			b.WriteString(t.text)
+		case t.arg == restToken:
+			b.WriteString(strings.Join(written[len(c.Shapes):], joiner))
+		default:
+			b.WriteString(written[t.arg])
+		}
+	}
+	return b.String(), nil
+}
+
+// scalar says whether v is a literal marker version 2 spells.
+func scalar(v any) bool {
+	switch v.(type) {
+	case nil, bool, pyInt, float64, string:
+		return true
+	}
+	return false
+}
+
+func (s *spelling) arg(c construct, shape string, arg any) (string, error) {
+	switch shape {
+	case argTerm:
+		kind, err := onlyKey(arg)
+		if err != nil {
+			return "", err
+		}
+		v, _ := item(arg, kind)
+		switch kind {
+		case "arg":
+			return hole(v)
+		case "value":
+			if !scalar(v) {
+				return "", valueError("the %s glue writes a literal of the construct %s as a number, a string, a truth value or null, not %s: marker version %s spells no tuple, set or map", s.language, c.Name, repr(v), s.version)
+			}
+			return dumps(v), nil
+		case "index", "field":
+			ic, _ := s.construct(kind)
+			return s.phrase(ic, v, arg)
+		case "term":
+			t, err := joined(v)
+			if err != nil {
+				return "", err
+			}
+			return "", valueError("the %s glue writes an argument of the construct %s as a hole or a literal, not the term %s: a natural language has no expressions", s.language, c.Name, strRepr(t))
+		}
+		return "", valueError("a term is an arg, a value, an index, a field or a term, not %s", repr(arg))
+	case argString:
+		name, ok := arg.(string)
+		if !ok {
+			return "", valueError("%s is not a name", repr(arg))
+		}
+		if s.nests {
+			return s.name(name)
+		}
+		return s.enclosed(s.p.Name, name)
+	case argHole:
+		return hole(arg)
+	case argHoles:
+		return s.holes(arg)
+	case argPairs:
+		pairs, err := asList(arg)
+		if err != nil {
+			return "", err
+		}
+		parts := make([]string, len(pairs))
+		for k, p := range pairs {
+			if parts[k], err = s.holes(p); err != nil {
+				return "", err
+			}
+		}
+		return s.list(parts), nil
+	case argBindings:
+		if s.p.Binding == "" {
+			return "", valueError("marker version %s of the %s glue spells no binding", s.version, s.language)
+		}
+		bindings, err := asList(arg)
+		if err != nil {
+			return "", err
+		}
+		parts := make([]string, len(bindings))
+		for k, b := range bindings {
+			var w strings.Builder
+			for _, t := range tokensOf(s.p.Binding) {
+				switch {
+				case t.isText():
+					w.WriteString(t.text)
+				case t.arg == 0:
+					h, err := item(b, "hole")
+					if err != nil {
+						return "", err
+					}
+					x, err := hole(h)
+					if err != nil {
+						return "", err
+					}
+					w.WriteString(x)
+				default:
+					term, err := item(b, "term")
+					if err != nil {
+						return "", err
+					}
+					x, err := s.arg(c, argTerm, term)
+					if err != nil {
+						return "", err
+					}
+					w.WriteString(x)
+				}
+			}
+			parts[k] = w.String()
+		}
+		return strings.Join(parts, s.p.Separator), nil
+	}
+	return s.item(arg)
+}
+
+func (s *spelling) holes(arg any) (string, error) {
+	hs, err := asList(arg)
+	if err != nil {
+		return "", err
+	}
+	parts := make([]string, len(hs))
+	for k, h := range hs {
+		if parts[k], err = hole(h); err != nil {
+			return "", err
+		}
+	}
+	return s.list(parts), nil
+}
+
+func (s *spelling) list(items []string) string {
+	return s.p.List[0] + strings.Join(items, s.p.Separator) + s.p.List[1]
+}
+
+// hole is the hole reading the argument i.
+func hole(i any) (string, error) {
+	n, ok := i.(pyInt)
+	if !ok || n.n.Sign() < 0 {
+		return "", valueError("%s is not the index of an argument", repr(i))
+	}
+	return string(holeOpen) + n.n.String() + string(holeClose), nil
+}
+
+// joined is the text of atom, each hole written as the glue parses it.
+func joined(atom any) (string, error) {
+	text, err := item(atom, "text")
+	if err != nil {
+		return "", err
+	}
+	holes, err := item(atom, "holes")
+	if err != nil {
+		return "", err
+	}
+	nt, err := length(text)
+	if err != nil {
+		return "", err
+	}
+	nh, err := length(holes)
+	if err != nil {
+		return "", err
+	}
+	if nt != nh+1 {
+		return "", valueError("an atom has one piece of text more than it has holes, not %d pieces for %d holes", nt, nh)
+	}
+	pieces, _ := items(text)
+	for _, t := range pieces {
+		in, err := contains(t, string(holeOpen))
+		if err != nil {
+			return "", err
+		}
+		if !in {
+			if in, err = contains(t, string(holeClose)); err != nil {
+				return "", err
+			}
+		}
+		if in {
+			return "", valueError("an atom of a natural-language glue may not hold the characters U+E000 and U+E001, which stand for its holes")
+		}
+	}
+	first, ok := pieces[0].(string)
+	if !ok {
+		return "", typeError("unsupported operand type(s) for +: '%s' and 'str'", typeName(pieces[0]))
+	}
+	hs, err := items(holes)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	b.WriteString(first)
+	for k, h := range hs {
+		x, err := hole(h)
+		if err != nil {
+			return "", err
+		}
+		t, ok := pieces[k+1].(string)
+		if !ok {
+			return "", typeError(`can only concatenate str (not "%s") to str`, typeName(pieces[k+1]))
+		}
+		b.WriteString(x + t)
+	}
+	return b.String(), nil
+}
+
+// contains is sub in v, as Python's in reads it.
+func contains(v any, sub string) (bool, error) {
+	switch v := v.(type) {
+	case string:
+		return strings.Contains(v, sub), nil
+	case list:
+		for _, x := range v {
+			if equal(x, sub) {
+				return true, nil
+			}
+		}
+		return false, nil
+	case *object:
+		_, ok := v.get(sub)
+		return ok, nil
+	}
+	return false, typeError("argument of type '%s' is not a container or iterable", typeName(v))
+}
+
+// split is source as its pieces of text and the holes between them.
+func split(source string) (list, list) {
+	text, holes := list{}, list{}
+	at := 0
+	for _, m := range holePattern.FindAllStringSubmatchIndex(source, -1) {
+		text = append(text, source[at:m[0]])
+		n, _ := strconv.Atoi(source[m[2]:m[3]])
+		holes = append(holes, intOf(n))
+		at = m[1]
+	}
+	return append(text, source[at:]), holes
+}
+
+func onlyKey(form any) (string, error) {
+	o, ok := form.(*object)
+	if !ok || len(o.keys) != 1 {
+		return "", valueError("a form or a term is an object of one key, not %s", repr(form))
+	}
+	return o.keys[0], nil
+}
+
+func asList(args any) (list, error) {
+	l, ok := args.(list)
+	if !ok {
+		return nil, valueError("the arguments of a construct are a list, not %s", repr(args))
+	}
+	return l, nil
+}
