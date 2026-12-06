@@ -13,7 +13,7 @@ func TestReasonExplain(t *testing.T) {
 		Reason refusals.Reason
 		Want   string
 	}{
-		"Truncated":              {refusals.Truncated, "-count 3 cut short the sets after the trace"},
+		"Truncated":              {refusals.Truncated, "the bound of 3 cut short the sets after the trace"},
 		"NoStableState":          {refusals.NoStableState, "no state after the trace is stable, so it has no failure"},
 		"OnlyEmptyRefusal":       {refusals.OnlyEmptyRefusal, "every stable state after the trace accepts the whole alphabet, and the empty refusal cannot be written"},
 		"EveryRefusalNonFailure": {refusals.EveryRefusalNonFailure, "no state after the trace is stable, so every refusal is a non-failure, and the least, the empty one, cannot be written"},

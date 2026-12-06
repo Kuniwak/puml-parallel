@@ -70,7 +70,7 @@ func Failures(d *core.Diagram, trace []string, alphabet []string, kind Kind, cou
 func (r Reason) Explain(count int) string {
 	switch r {
 	case Truncated:
-		return fmt.Sprintf("-count %d cut short the sets after the trace", count)
+		return fmt.Sprintf("the bound of %d cut short the sets after the trace", count)
 	case NoStableState:
 		return "no state after the trace is stable, so it has no failure"
 	case OnlyEmptyRefusal:
