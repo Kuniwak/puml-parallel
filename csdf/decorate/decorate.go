@@ -107,12 +107,16 @@ func Decorate(source string, body []csdf.Element, d *core.Diagram, w Words, spel
 }
 
 // relabelled is line, a state's or an edge's, with what follows the colon
-// that begins its label, outside a comment, written as label: line as it
-// is when it has no label.
+// that begins its label, outside a comment, written as label, the end of
+// the line, a CR of a CRLF, kept: line as it is when it has no label.
 func relabelled(line, label string) string {
 	at := labelColon(line)
 	if at < 0 {
 		return line
+	}
+	_, cr := strings.CutSuffix(line, "\r")
+	if cr {
+		label += "\r"
 	}
 	return line[:at+1] + " " + label
 }

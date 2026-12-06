@@ -371,3 +371,18 @@ func TestDecorateShouldLeaveAnEndEdgeOfAnIgnoredRegionAsItIs(t *testing.T) {
 		t.Errorf("Decorate() = %q, want the ignored region as it is", out)
 	}
 }
+
+func TestDecorateShouldKeepTheEndOfALineWrittenWithCRLF(t *testing.T) {
+	// Setup
+	source := "@startuml\r\nstate \"idle\" as idle\r\nidle : n ; Nat\r\n[*] --> idle : $n' is zero\r\n@enduml\r\n"
+
+	// Execute
+	out := decoratedSource(t, source, English)
+
+	// Assert
+	for i, line := range strings.Split(strings.TrimSuffix(out, "\n"), "\n") {
+		if !strings.HasSuffix(line, "\r") {
+			t.Errorf("line %d = %q lost its CR", i+1, line)
+		}
+	}
+}
