@@ -13,13 +13,16 @@ const DefaultLanguage = "en"
 // DefaultLanguage; both are the language when they agree, and an error
 // naming both when they do not.
 func ResolveLanguage(recorded *Language, given string) (string, error) {
-	switch {
-	case recorded == nil && given == "":
-		return DefaultLanguage, nil
-	case given == "":
-		return recorded.Name, nil
-	case recorded == nil || recorded.Name == given:
-		return given, nil
+	var fromDiagram, fromCLI *string
+	if recorded != nil {
+		fromDiagram = &recorded.Name
 	}
-	return "", fmt.Errorf("the diagram records the language %s, but the glue given reads %s", recorded.Name, given)
+	if given != "" {
+		fromCLI = &given
+	}
+	name, err := ResolveDirective("CSDF-LANGUAGE", "the glue given", fromDiagram, fromCLI, DefaultLanguage)
+	if err != nil {
+		return "", fmt.Errorf("the diagram records the language %s, but the glue given reads %s", recorded.Name, given)
+	}
+	return name, nil
 }
