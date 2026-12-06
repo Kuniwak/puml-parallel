@@ -9,7 +9,6 @@
 package goglue
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -24,6 +23,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
@@ -70,16 +70,7 @@ func New(defs []string, start Start, emit Emit) *Glue {
 // gives is of reading in or writing out.
 func (g *Glue) Serve(in io.Reader, out io.Writer) error {
 	defer g.Close()
-	scanner := bufio.NewScanner(in)
-	scanner.Buffer(make([]byte, 0, 64*1024), 1<<30)
-	w := bufio.NewWriter(out)
-	for scanner.Scan() {
-		w.Write(append(g.Answer(scanner.Bytes()), '\n'))
-		if err := w.Flush(); err != nil {
-			return fmt.Errorf("goglue.Serve: %w", err)
-		}
-	}
-	if err := scanner.Err(); err != nil {
+	if err := glue.Serve(in, out, g.Answer); err != nil {
 		return fmt.Errorf("goglue.Serve: %w", err)
 	}
 	return nil
