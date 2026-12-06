@@ -20,23 +20,15 @@ func parse(t *testing.T, src string, include state.Includer) *state.Diagram {
 	return d
 }
 
-func groupsOf(doc Doc, class string) []Group {
-	var out []Group
-	for _, g := range doc.Groups {
-		if g.Class == class {
-			out = append(out, g)
-		}
+// stateNamed is the state of doc of the qualified name name, the test
+// failed when doc draws none.
+func stateNamed(t *testing.T, doc Doc, name string) Group {
+	t.Helper()
+	g, ok := doc.StateByName(name)
+	if !ok {
+		t.Fatalf("no state %q is drawn", name)
 	}
-	return out
-}
-
-func byName(doc Doc, name string) Group {
-	for _, g := range doc.Groups {
-		if g.Name == name {
-			return g
-		}
-	}
-	return Group{}
+	return g
 }
 
 const counter = `@startuml
@@ -70,7 +62,7 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 	}
 	ids := doc.Names()
 	var links []string
-	for _, g := range groupsOf(doc, svgclass.Link) {
+	for _, g := range doc.GroupsOf(svgclass.Link) {
 		links = append(links, ids[g.From]+" -> "+ids[g.To]+" "+g.Text())
 		if g.Line == 0 {
 			t.Errorf("link %s has no line", g.ID)
@@ -90,7 +82,7 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 
 func TestLayoutWritesAStateVariableAsOne(t *testing.T) {
 	doc := Layout(parse(t, counter, state.NoIncluder), Options{})
-	idle := byName(doc, "idle")
+	idle := stateNamed(t, doc, "idle")
 	if got := idle.Text(); got != "Idle\nn\n : Nat" {
 		t.Errorf("idle reads %q", got)
 	}
@@ -128,7 +120,7 @@ func TestLayoutGoesAsTheDiagramSaysOrAsToldAndRecordsTheWay(t *testing.T) {
 			if doc.Direction != tt.want {
 				t.Errorf("Direction = %q, want %q", doc.Direction, tt.want)
 			}
-			a, b := byName(doc, "a").Box, byName(doc, "b").Box
+			a, b := stateNamed(t, doc, "a").Box, stateNamed(t, doc, "b").Box
 			if gotLR, wantLR := b.X >= a.X+a.W, tt.want == state.LeftToRight; gotLR != wantLR {
 				t.Errorf("a %v, b %v: want left to right %v", a, b, wantLR)
 			}
@@ -161,7 +153,7 @@ end note
 	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
 		t.Run(string(dir), func(t *testing.T) {
 			doc := Layout(parse(t, src, state.MapIncluder(map[string]string{"USER.puml": user})), Options{Direction: dir})
-			running, users, none := byName(doc, "running"), byName(doc, "running.runningUsers"), byName(doc, "running.runningUsers.none")
+			running, users, none := stateNamed(t, doc, "running"), stateNamed(t, doc, "running.runningUsers"), stateNamed(t, doc, "running.runningUsers.none")
 			if running.Class != svgclass.Cluster || users.Class != svgclass.Cluster {
 				t.Fatalf("classes %q %q", running.Class, users.Class)
 			}
@@ -171,11 +163,11 @@ end note
 			if !strings.Contains(users.Text(), "«promote»") {
 				t.Errorf("users reads %q", users.Text())
 			}
-			start := byName(doc, "running.runningUsers..start.runningUsers")
+			start := stateNamed(t, doc, "running.runningUsers..start.runningUsers")
 			if start.Class != svgclass.Start || !inside(start.Box, users.Box) {
 				t.Errorf("the start of users is %v", start)
 			}
-			if n := len(groupsOf(doc, svgclass.Note)); n != 2 {
+			if n := len(doc.GroupsOf(svgclass.Note)); n != 2 {
 				t.Errorf("want 2 notes, got %d", n)
 			}
 			if problems := Check(doc); len(problems) > 0 {
@@ -199,7 +191,7 @@ func TestLayoutPutsAnAnchoredNoteOnItsSide(t *testing.T) {
 			t.Run(side+" "+string(dir), func(t *testing.T) {
 				src := "@startuml\n[*] --> a\na --> b : go\nnote " + side + " of a : note\n@enduml\n"
 				doc := Layout(parse(t, src, state.NoIncluder), Options{Direction: dir})
-				a, note := byName(doc, "a").Box, groupsOf(doc, svgclass.Note)[0].Box
+				a, note := stateNamed(t, doc, "a").Box, doc.GroupsOf(svgclass.Note)[0].Box
 				if !isOnSide[side](note, a) {
 					t.Errorf("note %v is not %s of a %v", note, side, a)
 				}
@@ -217,7 +209,7 @@ func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
 			t.Run(side+" "+string(dir), func(t *testing.T) {
 				src := "@startuml\ntitle T\n[*] --> a\na --> b : go\nnote " + side + "\n  a long line of the note\nend note\n@enduml\n"
 				doc := Layout(parse(t, src, state.NoIncluder), Options{Direction: dir})
-				note := groupsOf(doc, svgclass.Note)[0].Box
+				note := doc.GroupsOf(svgclass.Note)[0].Box
 				for _, g := range doc.Groups {
 					if g.Class == svgclass.Note || g.Class == svgclass.Title {
 						continue
@@ -236,7 +228,7 @@ func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
 
 func TestLayoutDrawsTheTitleAboveAll(t *testing.T) {
 	doc := Layout(parse(t, "@startuml\ntitle T\n[*] --> a\n@enduml\n", state.NoIncluder), Options{})
-	titles := groupsOf(doc, svgclass.Title)
+	titles := doc.GroupsOf(svgclass.Title)
 	if len(titles) != 1 || titles[0].Text() != "T" {
 		t.Fatalf("titles %v", titles)
 	}
@@ -255,7 +247,7 @@ func TestLayoutPutsTheStartFirst(t *testing.T) {
 	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
 		t.Run(string(dir), func(t *testing.T) {
 			doc := Layout(parse(t, src, state.NoIncluder), Options{Direction: dir})
-			start, a, b := byName(doc, ".start.").Box, byName(doc, "a").Box, byName(doc, "b").Box
+			start, a, b := stateNamed(t, doc, ".start.").Box, stateNamed(t, doc, "a").Box, stateNamed(t, doc, "b").Box
 			before := func(x, y Rect) bool {
 				if dir == state.LeftToRight {
 					return x.X+x.W <= y.X
@@ -275,10 +267,10 @@ func TestLayoutPutsTheStartFirst(t *testing.T) {
 func TestLayoutDrawsASelfLoopAsAnEarBesideItsLabel(t *testing.T) {
 	src := "@startuml\n[*] --> s\ns --> s : a\\nmore\\nand more\ns --> s : b\\nmore\\nand more\ns --> s : c\n@enduml\n"
 	doc := Layout(parse(t, src, state.NoIncluder), Options{})
-	s := byName(doc, "s").Box
+	s := stateNamed(t, doc, "s").Box
 	right := s.X + s.W
 	n := 0
-	for _, g := range groupsOf(doc, svgclass.Link) {
+	for _, g := range doc.GroupsOf(svgclass.Link) {
 		if g.From != g.To {
 			continue
 		}
@@ -324,7 +316,7 @@ failed --> idle : Event: showFailure
 @enduml
 `
 	doc := Layout(parse(t, src, state.NoIncluder), Options{})
-	for _, g := range groupsOf(doc, svgclass.Link) {
+	for _, g := range doc.GroupsOf(svgclass.Link) {
 		bends := 0
 		for _, s := range g.Shapes[0].D {
 			if s.Op == "C" {

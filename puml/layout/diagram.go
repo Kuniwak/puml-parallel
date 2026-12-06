@@ -106,7 +106,7 @@ func Layout(d *state.Diagram, opts Options) Doc {
 		// composite states around a state before it.
 		slices.SortStableFunc(list, func(a, b Group) int { return strings.Compare(a.ID, b.ID) })
 		for _, g := range list {
-			doc.Groups = append(doc.Groups, translateGroup(g, margin, top))
+			doc.Groups = append(doc.Groups, g.Translate(margin, top))
 		}
 	}
 	if title != nil {
@@ -260,7 +260,7 @@ func (p *placed) add(q placed, dx, dy float64) {
 		from []Group
 	}{{&p.clusters, q.clusters}, {&p.entities, q.entities}, {&p.links, q.links}, {&p.notes, q.notes}} {
 		for _, g := range pair.from {
-			*pair.into = append(*pair.into, translateGroup(g, dx, dy))
+			*pair.into = append(*pair.into, g.Translate(dx, dy))
 		}
 	}
 }

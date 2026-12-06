@@ -80,7 +80,7 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 	if err := matchable(doc); err != nil {
 		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: %w", err)
 	}
-	fresh := outline(d)
+	fresh := Outline(d)
 	m := Mismatch{Warnings: d.Warnings}
 	drawnStates, err := statesOf(doc)
 	if err != nil {
@@ -307,11 +307,11 @@ func relabelled(g, s Group) (Group, error) {
 	return g, nil
 }
 
-// outline is what d draws, with the IDs and names Layout gives it, but not
+// Outline is what d draws, with the IDs and names Layout gives it, but not
 // laid out: each state, composite state and pseudo-state with no box and
 // no shape, and each link with its label measured at the origin, Label its
 // box there, and no line.
-func outline(d *state.Diagram) Doc {
+func Outline(d *state.Diagram) Doc {
 	b := newBuilder(d, frameOf(d.Direction))
 	doc := Doc{Kind: DocKind, Version: DocVersion}
 	for _, st := range b.states {

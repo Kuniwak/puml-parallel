@@ -244,7 +244,7 @@ func TestMendLeavesTheDrawingItIsGivenAsItWas(t *testing.T) {
 func unmoved(t *testing.T, was, now Doc, names ...string) {
 	t.Helper()
 	for _, name := range names {
-		if diff := cmp.Diff(byName(was, name).Box, byName(now, name).Box); diff != "" {
+		if diff := cmp.Diff(stateNamed(t, was, name).Box, stateNamed(t, now, name).Box); diff != "" {
 			t.Errorf("%s moved (-was +now):\n%s", name, diff)
 		}
 	}
@@ -256,7 +256,7 @@ func TestMendRemovesWhatTheSourceLacksAndMovesNothingElse(t *testing.T) {
 	out := mend(t, doc)
 
 	unmoved(t, doc, out, "a", ".start.")
-	if n := len(groupsOf(out, svgclass.Link)); n != 1 {
+	if n := len(out.GroupsOf(svgclass.Link)); n != 1 {
 		t.Errorf("want the one link left, got %d", n)
 	}
 }
@@ -264,7 +264,7 @@ func TestMendRemovesWhatTheSourceLacksAndMovesNothingElse(t *testing.T) {
 func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
 	doc := editedBy(t, "a label rewritten, a line added above")
 	var was Group
-	for _, g := range groupsOf(doc, svgclass.Link) {
+	for _, g := range doc.GroupsOf(svgclass.Link) {
 		if g.Text() == "x" {
 			was = g
 		}
@@ -272,7 +272,7 @@ func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
 
 	out := mend(t, doc)
 
-	now := groupByIDIn(out, was.ID)
+	now, _ := out.GroupByID(was.ID)
 	if now.Text() != "x2" {
 		t.Fatalf("the link reads %q, want x2", now.Text())
 	}
@@ -285,15 +285,6 @@ func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
 	if now.Line != was.Line+1 {
 		t.Errorf("the link is at line %d, want %d, where the source now writes it", now.Line, was.Line+1)
 	}
-}
-
-func groupByIDIn(doc Doc, id string) Group {
-	for _, g := range doc.Groups {
-		if g.ID == id {
-			return g
-		}
-	}
-	return Group{}
 }
 
 func TestCompareReadsTheSourceWithoutLayingItOut(t *testing.T) {
@@ -319,7 +310,7 @@ func TestMendAddsAStateBelowWhatTheDrawingDrawsMovingNothing(t *testing.T) {
 	out := mend(t, doc)
 
 	unmoved(t, doc, out, "a", "b", ".start.")
-	if c, b := byName(out, "c").Box, byName(doc, "b").Box; c.Y < b.Y+b.H {
+	if c, b := stateNamed(t, out, "c").Box, stateNamed(t, doc, "b").Box; c.Y < b.Y+b.H {
 		t.Errorf("c is at %v, want it below b, %v", c, b)
 	}
 }
@@ -329,15 +320,15 @@ func TestMendAddsAStateInsideItsCompositeStateMovingWhatIsBelowDown(t *testing.T
 
 	out := mend(t, doc)
 
-	outer, z := byName(out, "outer"), byName(out, "outer.z")
+	outer, z := stateNamed(t, out, "outer"), stateNamed(t, out, "outer.z")
 	if !inside(z.Box, outer.Box) {
 		t.Errorf("z %v is not inside outer %v", z.Box, outer.Box)
 	}
-	grown := outer.Box.H - byName(doc, "outer").Box.H
+	grown := outer.Box.H - stateNamed(t, doc, "outer").Box.H
 	if grown <= 0 {
 		t.Fatalf("outer did not grow: %v", outer.Box)
 	}
-	if was, now := byName(doc, "after").Box, byName(out, "after").Box; math.Abs(now.Y-(was.Y+grown)) > 0.011 || now.X != was.X {
+	if was, now := stateNamed(t, doc, "after").Box, stateNamed(t, out, "after").Box; math.Abs(now.Y-(was.Y+grown)) > 0.011 || now.X != was.X {
 		t.Errorf("after is at %v, want %v moved down by %v", now, was, grown)
 	}
 	unmoved(t, doc, out, "outer.x", "outer.y")
@@ -358,11 +349,11 @@ func TestMendLaysACompositeStateAddedOutInsideTheWayTheDrawingGoes(t *testing.T)
 
 			out := mend(t, edited(t, e.drawn, e.src))
 
-			second := byName(out, "second")
+			second := stateNamed(t, out, "second")
 			if second.Class != svgclass.Cluster {
 				t.Fatalf("second is a %q", second.Class)
 			}
-			p, q := byName(out, "second.p").Box, byName(out, "second.q").Box
+			p, q := stateNamed(t, out, "second.p").Box, stateNamed(t, out, "second.q").Box
 			for _, r := range []Rect{p, q} {
 				if !inside(r, second.Box) {
 					t.Errorf("%v is not inside second %v", r, second.Box)
@@ -380,9 +371,9 @@ func TestMendAddsASelfLoopAroundTheLoopsOfItsState(t *testing.T) {
 
 	out := mend(t, doc)
 
-	after := byName(out, "after").ID
+	after := stateNamed(t, out, "after").ID
 	var rights []float64
-	for _, g := range groupsOf(out, svgclass.Link) {
+	for _, g := range out.GroupsOf(svgclass.Link) {
 		if g.From == after && g.To == after {
 			rights = append(rights, g.Box.X+g.Box.W)
 		}
@@ -399,7 +390,7 @@ func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 	}{
 		"a state drawn twice": {
 			edit: func(doc *Doc) {
-				twice := byName(*doc, "a")
+				twice := stateNamed(t, *doc, "a")
 				twice.ID = "ent0099"
 				doc.Groups = append(doc.Groups, twice)
 			},

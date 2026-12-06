@@ -209,6 +209,38 @@ func (g Group) IsState() bool {
 	return false
 }
 
+// GroupByID is the group of d of the ID id; false when d has none.
+func (d Doc) GroupByID(id string) (Group, bool) {
+	for _, g := range d.Groups {
+		if g.ID == id {
+			return g, true
+		}
+	}
+	return Group{}, false
+}
+
+// StateByName is the state, composite state or pseudo-state of d of the
+// qualified name name; false when d draws none.
+func (d Doc) StateByName(name string) (Group, bool) {
+	for _, g := range d.Groups {
+		if g.IsState() && g.Name == name {
+			return g, true
+		}
+	}
+	return Group{}, false
+}
+
+// GroupsOf are the groups of d of the class class, in the order drawn.
+func (d Doc) GroupsOf(class string) []Group {
+	var out []Group
+	for _, g := range d.Groups {
+		if g.Class == class {
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
 // Names are the qualified names of the groups of d that have one, by ID.
 func (d Doc) Names() map[string]string {
 	out := map[string]string{}

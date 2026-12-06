@@ -102,15 +102,15 @@ func mapRect(r Rect, f func(Point) Point) Rect {
 	return Rect{X: a.X, Y: a.Y, W: b.X - a.X, H: b.Y - a.Y}
 }
 
-// mapGroup is g with each of its points moved by f, as mapShape moves
-// them.
-func mapGroup(g Group, f func(Point) Point) Group {
+// Map is g with each of its points moved by f: a rect by its top left and
+// bottom right corners, so that it grows when f moves one and not the
+// other.
+func (g Group) Map(f func(Point) Point) Group {
 	return remadeGroup(g, func(r Rect) Rect { return mapRect(r, f) }, func(s Shape) Shape { return mapShape(s, f) })
 }
 
-// translateGroup is g moved by dx, dy, its rects keeping their sizes to the
-// bit.
-func translateGroup(g Group, dx, dy float64) Group {
+// Translate is g moved by dx, dy, its rects keeping their sizes to the bit.
+func (g Group) Translate(dx, dy float64) Group {
 	return remadeGroup(g, func(r Rect) Rect { return translateRect(r, dx, dy) }, func(s Shape) Shape { return translateShape(s, dx, dy) })
 }
 

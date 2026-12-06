@@ -64,13 +64,13 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) error {
 		if g.Class != svgclass.Link || added[g.ID] {
 			continue
 		}
-		from, err := groupByID(*doc, drawnOf[g.From])
-		if err != nil {
-			return fmt.Errorf("the edge %s: %w", g.Ends, err)
+		from, ok := doc.GroupByID(drawnOf[g.From])
+		if !ok {
+			return fmt.Errorf("the edge %s: no group of the ID %q is drawn to draw it from or to", g.Ends, drawnOf[g.From])
 		}
-		to, err := groupByID(*doc, drawnOf[g.To])
-		if err != nil {
-			return fmt.Errorf("the edge %s: %w", g.Ends, err)
+		to, ok := doc.GroupByID(drawnOf[g.To])
+		if !ok {
+			return fmt.Errorf("the edge %s: no group of the ID %q is drawn to draw it from or to", g.Ends, drawnOf[g.To])
 		}
 		l := straightLink(g.Group, from.Box, to.Box, loopsRight(*doc, from))
 		l.ID, l.From, l.To = ids.next(g.ID), from.ID, to.ID
@@ -143,16 +143,16 @@ func placeRow(doc *Doc, parent string, nodes []*node) ([]Group, error) {
 		doc.Height = max(doc.Height, y+rowH+margin)
 		doc.Width = max(doc.Width, x+rowW+margin)
 	} else {
-		c, err := byQName(*doc, parent)
-		if err != nil {
-			return nil, err
+		c, ok := doc.StateByName(parent)
+		if !ok {
+			return nil, fmt.Errorf("no state %q is drawn to draw into", parent)
 		}
 		x, y = c.Box.X+clusterPad, contentsBottom(*doc, &c)+nodeSep
 		if dy := y + rowH + clusterPad - (c.Box.Y + c.Box.H); dy > 0 {
-			stretch(doc, false, c.Box.Y+c.Box.H, dy)
+			*doc = doc.Stretch(false, c.Box.Y+c.Box.H, dy)
 		}
 		if dx := x + rowW + clusterPad - (c.Box.X + c.Box.W); dx > 0 {
-			stretch(doc, true, c.Box.X+c.Box.W, dx)
+			*doc = doc.Stretch(true, c.Box.X+c.Box.W, dx)
 		}
 	}
 	var out []Group
@@ -190,28 +190,30 @@ func contentsBottom(doc Doc, c *Group) float64 {
 	return bottom
 }
 
-// stretch makes room of d at cut across doc, along x when alongX: whatever
-// is wholly at or past cut moves by d, and a box crossing cut grows by d.
-func stretch(doc *Doc, alongX bool, cut, d float64) {
+// Stretch is d with room of by at cut across it, along x when alongX:
+// whatever is wholly at or past cut moved by by, and a box crossing cut
+// grown by it.
+func (d Doc) Stretch(alongX bool, cut, by float64) Doc {
 	move := func(p Point) Point {
 		switch {
 		case alongX && p.X >= cut:
-			p.X += d
+			p.X += by
 		case !alongX && p.Y >= cut:
-			p.Y += d
+			p.Y += by
 		}
 		return p
 	}
-	groups := make([]Group, len(doc.Groups))
-	for i, g := range doc.Groups {
-		groups[i] = mapGroup(g, move)
+	groups := make([]Group, len(d.Groups))
+	for i, g := range d.Groups {
+		groups[i] = g.Map(move)
 	}
-	doc.Groups = groups
+	d.Groups = groups
 	if alongX {
-		doc.Width += d
+		d.Width += by
 	} else {
-		doc.Height += d
+		d.Height += by
 	}
+	return d
 }
 
 // loopsRight is how far right the self-loops of the state st reach in doc,
@@ -265,28 +267,6 @@ func straightLink(g Group, from, to Rect, beyond float64) Group {
 func grow(doc *Doc, r Rect) {
 	doc.Width = max(doc.Width, r.X+r.W+margin)
 	doc.Height = max(doc.Height, r.Y+r.H+margin)
-}
-
-// groupByID is the group of doc of the ID id, which add looks up only
-// once it has drawn it.
-func groupByID(doc Doc, id string) (Group, error) {
-	for _, g := range doc.Groups {
-		if g.ID == id {
-			return g, nil
-		}
-	}
-	return Group{}, fmt.Errorf("no group of the ID %q is drawn to draw it from or to", id)
-}
-
-// byQName is the state of doc of the qualified name, which add looks up
-// only when Compare matched it.
-func byQName(doc Doc, name string) (Group, error) {
-	for _, g := range doc.Groups {
-		if g.IsState() && g.Name == name {
-			return g, nil
-		}
-	}
-	return Group{}, fmt.Errorf("no state %q is drawn to draw into", name)
 }
 
 // ids gives the groups added IDs doc does not use, each of the prefix of
