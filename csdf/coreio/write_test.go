@@ -269,11 +269,6 @@ func TestWriteRefuses(t *testing.T) {
 			want: "the post mode next-state-func is not supported yet",
 		},
 		{
-			name: "a label holding a double quote, which PlantUML cannot read in a state name",
-			d:    &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `say "hi"`}},
-			want: `the label "say \"hi\"" of the state a holds a ", which a state name cannot`,
-		},
-		{
 			name: "a label holding a line break, which a state name cannot write",
 			d:    &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": "x\ny"}},
 			want: `the label "x\ny" of the state a holds a control character, which a state name cannot`,
@@ -312,6 +307,33 @@ func TestWriteWritesALabelWithItsBackslashesEscaped(t *testing.T) {
 	}
 	if got := back.Labels["a"]; got != `P \ {a} ✓ τ` {
 		t.Errorf("the label read back = %q", got)
+	}
+}
+
+// TestReadOfWriteKeepsALabelThatHoldsMarkup writes a label that would be
+// markup of Creole escaped, so that PlantUML draws it, and Read reads it, as
+// written.
+func TestReadOfWriteKeepsALabelThatHoldsMarkup(t *testing.T) {
+	// Setup
+	label := `* say "hi" P[[a <- b]] __x__ a\nb \~`
+	d := &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": label}}
+
+	// Execute
+	text, err := Write(d)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if want := `state "&#42; say &#34;hi&#34; P~[[a <- b]] ~__x__ a\\nb &#92;~" as a` + "\n"; !strings.Contains(text, want) {
+		t.Errorf("Write = %q, want it to hold %q", text, want)
+	}
+	back, err := Read(text)
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+	if got := back.Labels["a"]; got != label {
+		t.Errorf("the label read back = %q, want %q", got, label)
 	}
 }
 

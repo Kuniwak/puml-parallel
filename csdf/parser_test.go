@@ -734,6 +734,24 @@ s0 --> s1 : go ; s == "a;b" ∧ t == "a\;b"
 // type or an assumption, but as the separator between an edge's event,
 // guard and post, and between a sync's or a constrain's head and guard; and
 // no separator of segments where nothing is written per representation.
+// TestParseReadsAStateNameAsPlantUMLDrawsIt reads the escapes of Creole
+// in a state name, as PlantUML draws them.
+func TestParseReadsAStateNameAsPlantUMLDrawsIt(t *testing.T) {
+	// Setup
+	input := "@startuml\nstate \"STOP~[[a <- c]] &#126; a\\\\nb &#34;\" as s\n[*] --> s\n@enduml\n"
+
+	// Execute
+	diagram, err := newParser(input).parse()
+
+	// Assert
+	if err != nil {
+		t.Fatalf("parse() error = %v", err)
+	}
+	if got, want := diagram.States["s"].Name, `STOP[[a <- c]] ~ a\nb "`; got != want {
+		t.Errorf("the state name = %q, want %q", got, want)
+	}
+}
+
 func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 	const s = "@startuml\nstate \"S\" as s\n"
 	const two = "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n"
@@ -791,6 +809,12 @@ func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 		"in a state variable's type": {
 			source:  s + "s : x ; T ; U\n[*] --> s\n@enduml\n",
 			wantErr: "unexpected ';' in variable type at line 3",
+		},
+		// CSDF reads a state name as PlantUML draws it, so markup in it is
+		// refused: PlantUML would draw it otherwise than as written.
+		"markup in a state name": {
+			source:  "@startuml\nstate \"a **b** c\" as s\n[*] --> s\n@enduml\n",
+			wantErr: `the state name at line 2, col 7: "**" is a wiki marker of a style`,
 		},
 		// PlantUML refuses a state name holding \", so CSDF does too.
 		"an escaped double quote in a state name": {

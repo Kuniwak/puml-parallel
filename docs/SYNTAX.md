@@ -22,7 +22,7 @@ channelDecl = "channel" inlineSeparator channel 0*1(inlineTrivia ":" inlineTrivi
 fieldType = typeAtom
 noteID = name
 assumption = 1*textElement
-stateName = DQUOTE 1*(unicode_char_except_dquote_and_backslash / escape_backslash) DQUOTE ; no \", which PlantUML refuses
+stateName = DQUOTE 1*(unicode_char_except_dquote_and_backslash / escape_backslash) DQUOTE ; no \", which PlantUML refuses; read as PlantUML draws it (Text as PlantUML draws it)
 escape_backslash = "\\"
 stateID = name
 var = name
@@ -240,6 +240,31 @@ The following symbols are ABNF core rules:
 * `DQUOTE`: Double quote
 * `SP`: Space
 * `LF`: Line feed
+
+
+Text as PlantUML draws it
+-------------------------
+A diagram is drawn by PlantUML, which reads the text of a label as Creole,
+its markup language. CSDF reads the text as PlantUML draws it, so that what
+a reader sees is what the tools read:
+
+- `~` before one of `" # * - . / < [ ] _` is that character, and a decimal
+  character reference, `&#N;`, is the character N. `~` before any other
+  character is a `~`.
+- Markup is refused, since PlantUML would not draw it as written: the wiki
+  markers `**`, `//`, `""`, `__`, `--` and `~~` when the same marker follows
+  on the line, a link `[[ ]]`, a tag PlantUML reads (`<b>`, `<color:red>`,
+  `<U+0041>`, `<&icon>`, `<<x>>` and others), a line break `\n`, `\l` or
+  `\r`, a `\~`, and at the start of a line a bullet `*`, a numbered item
+  `#`, a heading `=`, a table `|…|` or a separator (`----`, `-- x --`).
+- In a state name, `\\` is a backslash and no `"` is written; write it
+  `&#34;`.
+
+So `x ** 2 + y ** 3` is refused, as PlantUML draws ` 2 + y ` in bold, and is
+written `x ~** 2 + y ** 3`; a renaming of CSPm, `P [[a <- b]]`, is written
+`P ~[[a <- b]]`. The tools write a text so escaped, only where it is needed.
+
+This holds for a state name.
 
 
 Types

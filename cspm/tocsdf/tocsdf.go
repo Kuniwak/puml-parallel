@@ -4,7 +4,6 @@ package tocsdf
 
 import (
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -12,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 	"github.com/Kuniwak/puml-parallel/v14/cspm/opsem"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 // Write writes the process name env defines as a CSDF titled name: a state
@@ -36,7 +36,7 @@ func Write(env *opsem.Env, name string, maxStates int) (string, error) {
 	b.WriteString(strings.TrimSuffix(text, "@enduml\n"))
 	b.WriteString("' CSDF-IGNORE-BEGIN\nnote as definitions\n")
 	for _, def := range env.Definitions(name) {
-		b.WriteString("  " + drawn(def) + "\n")
+		b.WriteString("  " + creole.Escape(def, creole.NoteLine) + "\n")
 	}
 	b.WriteString("end note\n' CSDF-IGNORE-END\n@enduml\n")
 	return b.String(), nil
@@ -60,7 +60,7 @@ func diagram(name string, l *opsem.LTS) (*core.Diagram, error) {
 		id := "s" + strconv.Itoa(len(d.States))
 		ids[i] = id
 		d.States = append(d.States, id)
-		d.Labels[id] = drawn(label)
+		d.Labels[id] = label
 	}
 	d.Init = ids[l.Init]
 	for _, t := range l.Trans {
@@ -77,19 +77,6 @@ func diagram(name string, l *opsem.LTS) (*core.Diagram, error) {
 		}
 	}
 	return d, nil
-}
-
-// underscores is a run of underscores that PlantUML's Creole may read as
-// the mark __, which underlines.
-var underscores = regexp.MustCompile(`__+`)
-
-// drawn is the term t written so that PlantUML draws it as written: the
-// marks of Creole a term may hold escaped by ~, which are the [[ of a
-// renaming, which opens a link, and each _ of a run in a name. No other
-// mark can be written in a term.
-func drawn(t string) string {
-	t = strings.ReplaceAll(t, "[[", "~[[")
-	return underscores.ReplaceAllStringFunc(t, func(run string) string { return strings.ReplaceAll(run, "_", "~_") })
 }
 
 // checkChannel refuses a channel CSDF cannot name.

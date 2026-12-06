@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 // Write writes d in the syntax Read reads, so that Read(Write(d)) is d up to
@@ -129,18 +130,15 @@ func writeState(b *strings.Builder, d *core.Diagram, s string) error {
 	return nil
 }
 
-// stateName is label as a state name: quoted, each backslash escaped. A
-// state name holds no double quote, which PlantUML refuses there even
-// escaped, and no control character, which no escape writes
-// (docs/SYNTAX.md).
+// stateName is label as a state name, quoted and written so that PlantUML
+// draws it, and Read reads it, as label: a " and the marks of Creole
+// escaped (creole.Escape). A state name holds no control character, which
+// no escape writes (docs/SYNTAX.md).
 func stateName(label string) (string, error) {
-	if strings.Contains(label, `"`) {
-		return "", fmt.Errorf(`holds a ", which a state name cannot`)
-	}
 	if strings.ContainsFunc(label, unicode.IsControl) {
 		return "", fmt.Errorf("holds a control character, which a state name cannot")
 	}
-	return `"` + strings.ReplaceAll(label, `\`, `\\`) + `"`, nil
+	return `"` + creole.Escape(label, creole.StateName) + `"`, nil
 }
 
 // writeVars writes the variables of the state s of d with their types, each

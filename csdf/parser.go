@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 const (
@@ -314,11 +315,12 @@ func (p *sourceParser) parseStateVar() (*StateVarSyntax, error) {
 }
 
 func (p *sourceParser) parseStateName() (string, error) {
+	at := p.here()
 	if !p.expectChar('"') {
 		return "", fmt.Errorf("csdf.Parser.parseStateName: expected '\"' at line %d, col %d", p.line, p.col)
 	}
 
-	var result strings.Builder
+	start := p.pos
 	for !p.isAtEnd() && p.peek() != '"' {
 		if p.peek() == '\\' {
 			line, col := p.line, p.col
@@ -326,26 +328,23 @@ func (p *sourceParser) parseStateName() (string, error) {
 			if p.isAtEnd() {
 				return "", fmt.Errorf("csdf.Parser.parseStateName: unexpected end of input in string at line %d, col %d", p.line, p.col)
 			}
-			switch p.peek() {
-			case '\\':
-				result.WriteByte('\\')
-			case '"':
+			if p.peek() == '"' {
 				return "", fmt.Errorf("csdf.Parser.parseStateName: a state name holds no \\\", which PlantUML refuses, at line %d, col %d", line, col)
-			default:
-				result.WriteByte('\\')
-				result.WriteByte(p.peek())
 			}
-		} else {
-			result.WriteByte(p.peek())
 		}
 		p.advance()
 	}
+	written := p.input[start:p.pos]
 
 	if !p.expectChar('"') {
 		return "", fmt.Errorf("csdf.Parser.parseStateName: expected closing '\"' at line %d, col %d", p.line, p.col)
 	}
-
-	return result.String(), nil
+	// The name is what PlantUML draws of it (docs/SYNTAX.md).
+	name, err := creole.Plain(written, creole.StateName)
+	if err != nil {
+		return "", fmt.Errorf("csdf.Parser.parseStateName: the state name at line %d, col %d: %w", at.Line, at.Col, err)
+	}
+	return name, nil
 }
 
 func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
