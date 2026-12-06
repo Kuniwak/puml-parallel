@@ -624,7 +624,7 @@ $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)
     examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 ```
 
-A drawing is meant to be edited as it is, and `pumllayoutlint` (beta)
+A drawing is meant to be edited as it is, and `pumllayoutsync` (beta)
 checks one, edited or not, against the PlantUML it carries: it writes, as
 `csdflint` does, a TSV table of each state and edge the source has and the
 drawing does not draw, each the drawing draws and the source does not have,
@@ -635,7 +635,7 @@ the order written, so that edges swapped keep their routes and an edge
 relabelled keeps its own:
 
 ```console
-$ pumllayout diagram.puml > layout.json && pumllayoutlint layout.json
+$ pumllayout diagram.puml > layout.json && pumllayoutsync layout.json
 file	start_line	end_line	rule	severity	message
 ```
 
@@ -648,7 +648,7 @@ drawn straight. The source is read, never laid out again, and rewriting a
 drawing rewritten changes nothing:
 
 ```console
-$ pumllayoutlint -rewrite layout.json > mended.json && pumllayoutlint mended.json
+$ pumllayoutsync -rewrite layout.json > mended.json && pumllayoutsync mended.json
 file	start_line	end_line	rule	severity	message
 ```
 

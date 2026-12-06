@@ -42,8 +42,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayout/pumllayoutcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayoutlint/pumllayoutlintcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayoutsvg/pumllayoutsvgcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayoutsync/pumllayoutsynccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolsdoc"
 )
 
@@ -130,9 +130,9 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(pumllayoutsvgcmd.NewParseOptionsFunc(), pumllayoutsvgcmd.NewMainFunc()),
 		},
 		{
-			Name:    "pumllayoutlint",
+			Name:    "pumllayoutsync",
 			Summary: "(beta) Checks a drawing pumllayout laid out, edited or not, against the PlantUML it carries.",
-			Run:     tools.NewCommandFunc(pumllayoutlintcmd.NewParseOptionsFunc(), pumllayoutlintcmd.NewMainFunc()),
+			Run:     tools.NewCommandFunc(pumllayoutsynccmd.NewParseOptionsFunc(), pumllayoutsynccmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfslice",

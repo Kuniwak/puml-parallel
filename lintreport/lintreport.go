@@ -1,6 +1,6 @@
 // Package lintreport is what the linters share of how they report: the
 // severities of a finding and the table of findings they write, so that
-// csdflint and pumllayoutlint read alike.
+// csdflint and pumllayoutsync read alike.
 package lintreport
 
 import (

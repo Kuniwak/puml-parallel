@@ -247,9 +247,9 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
-  - id: pumllayoutlint
-    main: ./tools/pumllayoutlint/main.go
-    binary: pumllayoutlint
+  - id: pumllayoutsync
+    main: ./tools/pumllayoutsync/main.go
+    binary: pumllayoutsync
     goos:
       - linux
       - darwin
@@ -678,7 +678,7 @@ archives:
       - csdfdecorate
       - pumllayout
       - pumllayoutsvg
-      - pumllayoutlint
+      - pumllayoutsync
       - csdfslice
       - csdflint
       - csdflivelockfree

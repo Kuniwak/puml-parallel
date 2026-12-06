@@ -1,4 +1,4 @@
-package pumllayoutlintcmd
+package pumllayoutsynccmd
 
 import (
 	"encoding/json"
@@ -22,7 +22,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		doc, err := layout.Read(opts.Bytes, "pumllayoutlint")
+		doc, err := layout.Read(opts.Bytes, "pumllayoutsync")
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
@@ -35,10 +35,10 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 		rows := findings(doc, fresh, m)
 		if err := lintreport.WriteTSV(inout.Stdout, rows); err != nil {
-			return fmt.Errorf("pumllayoutlintcmd.NewMainFunc: %w", err)
+			return fmt.Errorf("pumllayoutsynccmd.NewMainFunc: %w", err)
 		}
 		if len(rows) > 0 {
-			return errors.New("pumllayoutlintcmd.NewMainFunc: the drawing differs from its source")
+			return errors.New("pumllayoutsynccmd.NewMainFunc: the drawing differs from its source")
 		}
 		return nil
 	}
@@ -52,7 +52,7 @@ func rewrite(doc layout.Doc, inout *cli.ProcInout) error {
 	}
 	raw, err := json.Marshal(mended)
 	if err != nil {
-		return fmt.Errorf("pumllayoutlintcmd.rewrite: %w", err)
+		return fmt.Errorf("pumllayoutsynccmd.rewrite: %w", err)
 	}
 	fmt.Fprintln(inout.Stdout, string(raw))
 	return nil

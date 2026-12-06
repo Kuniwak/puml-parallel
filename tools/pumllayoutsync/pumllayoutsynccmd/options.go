@@ -1,4 +1,4 @@
-package pumllayoutlintcmd
+package pumllayoutsynccmd
 
 import (
 	"errors"
@@ -20,11 +20,11 @@ func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
 
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
-		flags := flag.NewFlagSet("pumllayoutlint", flag.ContinueOnError)
+		flags := flag.NewFlagSet("pumllayoutsync", flag.ContinueOnError)
 		flags.SetOutput(inout.Stderr)
 		flags.Usage = func() {
 			w := flags.Output()
-			fmt.Fprintf(w, `Usage: pumllayoutlint [options] [layout.json]
+			fmt.Fprintf(w, `Usage: pumllayoutsync [options] [layout.json]
 
 (beta) Checks a drawing pumllayout laid out, edited or not, against the
 PlantUML it carries, and writes what differs as a TSV table with the columns
@@ -58,8 +58,8 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ pumllayout diagram.puml > layout.json && pumllayoutlint layout.json
-  $ pumllayoutlint -rewrite layout.json > mended.json
+  $ pumllayout diagram.puml > layout.json && pumllayoutsync layout.json
+  $ pumllayoutsync -rewrite layout.json > mended.json
 `)
 		}
 
@@ -71,18 +71,18 @@ Examples:
 			if errors.Is(err, flag.ErrHelp) {
 				return &Options{Common: tools.CommonOptionsHelp}, nil
 			}
-			return nil, fmt.Errorf("pumllayoutlintcmd.NewParseOptionsFunc: parse failed: %w", err)
+			return nil, fmt.Errorf("pumllayoutsynccmd.NewParseOptionsFunc: parse failed: %w", err)
 		}
 		commonOpts, err := tools.ValidateCommonOptions(&commonRawOpts)
 		if err != nil {
-			return nil, fmt.Errorf("pumllayoutlintcmd.NewParseOptionsFunc: validate common options failed: %w", err)
+			return nil, fmt.Errorf("pumllayoutsynccmd.NewParseOptionsFunc: validate common options failed: %w", err)
 		}
 		if commonOpts.Version {
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 		_, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {
-			return nil, fmt.Errorf("pumllayoutlintcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
+			return nil, fmt.Errorf("pumllayoutsynccmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 		return &Options{Common: commonOpts, Bytes: bs, Rewrite: *rewrite}, nil
 	}

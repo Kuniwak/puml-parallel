@@ -1,4 +1,4 @@
-package pumllayoutlintcmd
+package pumllayoutsynccmd
 
 import (
 	"encoding/json"
