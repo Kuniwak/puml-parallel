@@ -193,7 +193,10 @@ class Glue:
         can."""
         if role != "post":
             raise ValueError(f"lint_function asks of an atom in the role 'post', not {role!r}")
-        return self.lint(atom, role)
+        why = self.lint(atom, role)
+        if why is None and True in atom["primed"]:
+            return "is a next-state function reading a value after the step, which it returns instead"
+        return why
 
 
 class Spelling:
