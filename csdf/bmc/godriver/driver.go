@@ -34,7 +34,7 @@ func givesWitness(args []string) bool {
 		if !strings.HasPrefix(a, "-") {
 			continue
 		}
-		name, _, _ := strings.Cut(strings.TrimLeft(a, "-"), "=")
+		name, _, _ := strings.Cut(strings.TrimPrefix(a[1:], "-"), "=")
 		if name == "witness" {
 			return true
 		}

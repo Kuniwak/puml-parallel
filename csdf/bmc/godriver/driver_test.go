@@ -206,6 +206,7 @@ func TestMainSelectsTheWitnessSearchByWitnessInAnyFormBeforeTheEndOfTheOptions(t
 		"no --witness":            {args: []string{"--max-states", "9"}, want: false},
 		"--witness after the end": {args: []string{"--", "--witness", "w"}, want: false},
 		"an option named alike":   {args: []string{"--witnesses"}, want: false},
+		"three dashes":            {args: []string{"---witness", "w"}, want: false},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
