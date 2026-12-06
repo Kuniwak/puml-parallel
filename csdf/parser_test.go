@@ -194,51 +194,48 @@ idle --> halted : halt
 	}
 }
 
+// TestPlainRefusesEndEdgeNotAlone refuses, at its position, an end edge
+// from a state with another edge out, giving the reason and then the end
+// edge written as a tau edge, its guard on it, into a state of a name the
+// diagram does not hold, which only terminates.
 func TestPlainRefusesEndEdgeNotAlone(t *testing.T) {
 	tests := map[string]struct {
-		input string
-		line  int
-		out   string
+		input    string
+		line     int
+		out      string
+		explicit string
 	}{
 		"from a state with an event edge out": {
-			input: `@startuml
-state "Idle" as idle
-state "Busy" as busy
-[*] --> idle
-idle --> busy : coin
-busy --> idle : done
-idle --> [*]
-@enduml
-`,
-			line: 7,
-			out:  "idle --> busy : coin at line 5",
+			input:    "@startuml\nstate \"Idle\" as idle\nstate \"Busy\" as busy\n[*] --> idle\nidle --> busy : coin\nbusy --> idle : done\nidle --> [*]\n@enduml\n",
+			line:     7,
+			out:      "idle --> busy : coin at line 5",
+			explicit: "state \"done\" as idle_done\nidle --> idle_done : tau\nidle_done --> [*]",
 		},
 		"from a state with a tau edge out": {
-			input: `@startuml
-state "Idle" as idle
-state "Busy" as busy
-[*] --> idle
-idle --> busy : tau
-busy --> idle : done
-idle --> [*]
-@enduml
-`,
-			line: 7,
-			out:  "idle --> busy : tau at line 5",
+			input:    "@startuml\nstate \"Idle\" as idle\nstate \"Busy\" as busy\n[*] --> idle\nidle --> busy : tau\nbusy --> idle : done\nidle --> [*]\n@enduml\n",
+			line:     7,
+			out:      "idle --> busy : tau at line 5",
+			explicit: "state \"done\" as idle_done\nidle --> idle_done : tau\nidle_done --> [*]",
 		},
 		"from a state with a self-loop": {
-			input: `@startuml
-state "Idle" as idle
-[*] --> idle
-idle --> idle : tick
-idle --> [*]
-@enduml
-`,
-			line: 5,
-			out:  "idle --> idle : tick at line 4",
+			input:    "@startuml\nstate \"Idle\" as idle\n[*] --> idle\nidle --> idle : tick\nidle --> [*]\n@enduml\n",
+			line:     5,
+			out:      "idle --> idle : tick at line 4",
+			explicit: "state \"done\" as idle_done\nidle --> idle_done : tau\nidle_done --> [*]",
+		},
+		"the guard of the end edge on the tau edge": {
+			input:    "@startuml\nstate \"Idle\" as idle\n[*] --> idle\nidle --> idle : tick\nidle --> [*] : ready\n@enduml\n",
+			line:     5,
+			out:      "idle --> idle : tick at line 4",
+			explicit: "state \"done\" as idle_done\nidle --> idle_done : tau ; ready\nidle_done --> [*]",
+		},
+		"a name the diagram does not hold": {
+			input:    "@startuml\nstate \"Idle\" as idle\nstate \"Done\" as idle_done\n[*] --> idle\nidle --> idle_done : tick\nidle --> [*]\n@enduml\n",
+			line:     6,
+			out:      "idle --> idle_done : tick at line 5",
+			explicit: "state \"done\" as idle_done2\nidle --> idle_done2 : tau\nidle_done2 --> [*]",
 		},
 	}
-
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
@@ -255,45 +252,9 @@ idle --> [*]
 			if pe.Line != tt.line || pe.Col != 1 {
 				t.Errorf("refused at line %d, col %d, want the end edge's line %d, col 1", pe.Line, pe.Col, tt.line)
 			}
-			reason := fmt.Sprintf("the end edge from idle at line %d leaves a state with another edge out, %s: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)", tt.line, tt.out)
-			if !strings.Contains(err.Error(), reason) {
-				t.Errorf("parse() error = %q, want it to give the reason %q", err, reason)
-			}
-			if fix := "state \"done\" as idle_done\nidle --> idle_done : tau\nidle_done --> [*]"; !strings.Contains(err.Error(), fix) {
-				t.Errorf("parse() error = %q, want it to show %q", err, fix)
-			}
-		})
-	}
-}
-
-// TestPlainShowsTheExplicitFormOfARefusedEndEdge shows, after the reason,
-// the end edge written as a tau edge, its guard on it, into a state of a
-// name the diagram does not hold, which only terminates.
-func TestPlainShowsTheExplicitFormOfARefusedEndEdge(t *testing.T) {
-	tests := map[string]struct {
-		input string
-		want  string
-	}{
-		"the guard of the end edge on the tau edge": {
-			input: "@startuml\nstate \"Idle\" as idle\n[*] --> idle\nidle --> idle : tick\nidle --> [*] : ready\n@enduml\n",
-			want:  "written so:\nstate \"done\" as idle_done\nidle --> idle_done : tau ; ready\nidle_done --> [*]",
-		},
-		"a name the diagram does not hold": {
-			input: "@startuml\nstate \"Idle\" as idle\nstate \"Done\" as idle_done\n[*] --> idle\nidle --> idle_done : tick\nidle --> [*]\n@enduml\n",
-			want:  "written so:\nstate \"done\" as idle_done2\nidle --> idle_done2 : tau\nidle_done2 --> [*]",
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			_, err := newParser(tt.input).parse()
-
-			// Assert
-			if err == nil {
-				t.Fatal("parse() error = nil, want the end edge refused")
-			}
-			if !strings.HasSuffix(err.Error(), tt.want) {
-				t.Errorf("parse() error = %q, want it to end with %q", err, tt.want)
+			want := fmt.Sprintf("csdf.Plain: the end edge from idle at line %d leaves a state with another edge out, %s: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md), written so:\n%s", tt.line, tt.out, tt.explicit)
+			if err.Error() != want {
+				t.Errorf("parse() error = %q, want %q", err, want)
 			}
 		})
 	}
