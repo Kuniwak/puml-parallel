@@ -35,7 +35,10 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 Runs the CSDF REPL daemon. It listens on a Unix domain socket and holds
 interactive exploration sessions in memory, which the csdfreplcmd client drives.
 
-`+tools.LiftUsage+`
+`+tools.LiftUsage+`Given -evaluator-go, csdfrepld reads them as without it; -checks with
+-evaluator-go is refused, for the Go glue's checker needs its definitions
+besides (csdfirbmc go): csdfreplweb -go-defs and -go-module take them.
+
 Options:
 `)
 			flags.PrintDefaults()
@@ -61,8 +64,11 @@ not give here, is refused.
 
 		var sock string
 		flags.StringVar(&sock, "sock", "", "path of the Unix domain socket to listen on")
-		var checker bmc.Checker
-		tools.DeclareCheckerOptions(flags, &checker)
+		var glueRaw tools.GlueRawOptions
+		tools.DeclareGlueOptions(flags, &glueRaw)
+		var checks string
+		var env []bmc.Binding
+		tools.DeclareChecksOptions(flags, &checks, &env)
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
@@ -82,12 +88,17 @@ not give here, is refused.
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		if err := tools.ValidateCheckerOptions(checker); err != nil {
+		glue, err := tools.ValidateGlueOptions(&glueRaw)
+		if err != nil {
+			return nil, fmt.Errorf("csdfrepldcmd.NewParseOptionsFunc: %w", err)
+		}
+		checker, err := tools.CheckerOf(checks, env, glue)
+		if err != nil {
 			return nil, fmt.Errorf("csdfrepldcmd.NewParseOptionsFunc: %w", err)
 		}
 
 		return &Options{Common: commonOpts, Sock: sock,
-			Glue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{Evaluator: checker.Evaluator, EvaluatorModule: checker.EvaluatorModule}},
+			Glue:    glue,
 			Checker: checker}, nil
 	}
 }
