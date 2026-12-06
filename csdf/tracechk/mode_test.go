@@ -12,11 +12,11 @@ func TestNewMode(t *testing.T) {
 		Expect  tracechk.Expect
 		WantErr bool
 	}{
-		"must, member":           {Reading: tracechk.ReadingMust, Expect: tracechk.ExpectMember},
-		"may, member":            {Reading: tracechk.ReadingMay, Expect: tracechk.ExpectMember},
+		"must, member":           {Reading: tracechk.ReadingMust, Expect: tracechk.ExpectPresent},
+		"may, member":            {Reading: tracechk.ReadingMay, Expect: tracechk.ExpectPresent},
 		"may, absent":            {Reading: tracechk.ReadingMay, Expect: tracechk.ExpectAbsent},
 		"must, absent":           {Reading: tracechk.ReadingMust, Expect: tracechk.ExpectAbsent, WantErr: true},
-		"an unknown reading":     {Reading: tracechk.Reading(99), Expect: tracechk.ExpectMember, WantErr: true},
+		"an unknown reading":     {Reading: tracechk.Reading(99), Expect: tracechk.ExpectPresent, WantErr: true},
 		"an unknown expectation": {Reading: tracechk.ReadingMay, Expect: tracechk.Expect(99), WantErr: true},
 	}
 	for name, tc := range testCases {
@@ -55,19 +55,19 @@ func TestModeViolated(t *testing.T) {
 		Want    bool
 	}{
 		"must, member: an accepted trace is no violation": {
-			Reading: tracechk.ReadingMust, Expect: tracechk.ExpectMember, Diagram: forked,
+			Reading: tracechk.ReadingMust, Expect: tracechk.ExpectPresent, Diagram: forked,
 			Traces: []tracechk.Trace{trace([]string{"p"})},
 		},
 		"must, member: a rejected trace is one": {
-			Reading: tracechk.ReadingMust, Expect: tracechk.ExpectMember, Diagram: forked,
+			Reading: tracechk.ReadingMust, Expect: tracechk.ExpectPresent, Diagram: forked,
 			Traces: []tracechk.Trace{trace([]string{"p"}), trace([]string{"p", "q"})}, Want: true,
 		},
 		"may, member: a trace no run performs is one": {
-			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectMember, Diagram: forked,
+			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectPresent, Diagram: forked,
 			Traces: []tracechk.Trace{trace([]string{"q"})}, Want: true,
 		},
 		"may, member: a refusal the diagram cannot make is one": {
-			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectMember, Diagram: forked,
+			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectPresent, Diagram: forked,
 			Traces: []tracechk.Trace{trace(nil, tracechk.Refusal{After: 0, Events: []string{"p"}})}, Want: true,
 		},
 		"may, absent: a trace present whatever the clauses is one": {

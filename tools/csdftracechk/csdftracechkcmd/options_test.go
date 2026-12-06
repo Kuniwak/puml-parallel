@@ -84,7 +84,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common:  tools.NewCommonOptionsDefault(),
 				Match:   tracechk.MatchNameExact,
-				Mode:    newMode(t, tracechk.ReadingMay, tracechk.ExpectMember),
+				Mode:    newMode(t, tracechk.ReadingMay, tracechk.ExpectPresent),
 				Diagram: []byte(diagram),
 				Traces:  []tools.FileInput{okTrace},
 			},

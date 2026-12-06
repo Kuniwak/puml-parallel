@@ -55,7 +55,7 @@ type verdicts struct{ rejected, accepted string }
 
 func verdictsOf(expect Expect) verdicts {
 	switch expect {
-	case ExpectMember:
+	case ExpectPresent:
 		return verdicts{rejected: "REJECTED", accepted: "ACCEPTED"}
 	case ExpectAbsent:
 		return verdicts{rejected: "ABSENT", accepted: "PRESENT"}
@@ -150,7 +150,7 @@ func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result, expect Expe
 		}
 	}
 	switch expect {
-	case ExpectMember:
+	case ExpectPresent:
 	case ExpectAbsent:
 		if certain {
 			sb.WriteString("## Absence\n\nThe trace with its refusals is expected to be absent from the diagram, and\nevery obligation above holds whatever the clauses: it is present.\n\n")

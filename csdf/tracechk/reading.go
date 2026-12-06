@@ -40,9 +40,9 @@ func ParseReading(s string) (Reading, error) {
 type Expect int
 
 const (
-	// ExpectMember expects the trace, with each of its refusals, to be one
+	// ExpectPresent expects the trace, with each of its refusals, to be one
 	// of the diagram.
-	ExpectMember Expect = iota
+	ExpectPresent Expect = iota
 	// ExpectAbsent expects the trace with its refusals not to be one of the
 	// diagram: the trace is no trace of it, or some refusal no failure of its
 	// prefix. It reads results of ReadingMay, under which both are
@@ -50,7 +50,7 @@ const (
 	ExpectAbsent
 )
 
-var expectNames = map[string]Expect{"member": ExpectMember, "absent": ExpectAbsent}
+var expectNames = map[string]Expect{"member": ExpectPresent, "absent": ExpectAbsent}
 
 // ParseExpect reads an -expect spelling: member or absent.
 func ParseExpect(s string) (Expect, error) {
@@ -63,7 +63,7 @@ func ParseExpect(s string) (Expect, error) {
 
 // Mode is a reading together with what is expected of each trace under it.
 // It is built by NewMode, which refuses absence under ReadingMust; the zero
-// Mode is ReadingMust with ExpectMember.
+// Mode is ReadingMust with ExpectPresent.
 type Mode struct {
 	reading Reading
 	expect  Expect
@@ -78,7 +78,7 @@ func NewMode(reading Reading, expect Expect) (Mode, error) {
 		return Mode{}, fmt.Errorf("tracechk.NewMode: unknown reading %d", reading)
 	}
 	switch expect {
-	case ExpectMember:
+	case ExpectPresent:
 	case ExpectAbsent:
 		if reading != ReadingMay {
 			return Mode{}, errors.New("tracechk.NewMode: -expect absent needs -reading may: the must reading is no membership whose absence could be stated")
@@ -99,14 +99,14 @@ func (m Mode) Expect() Expect { return m.expect }
 func (m Mode) Equal(o Mode) bool { return m == o }
 
 // Violated reports whether some result of d, checked under m, goes against
-// what m expects for certain: under ExpectMember, some trace is rejected or
+// what m expects for certain: under ExpectPresent, some trace is rejected or
 // states a refusal the diagram cannot make, whatever the clauses; under
 // ExpectAbsent, some trace is present with its refusals whatever the
 // clauses, its condition of absence simplifying to false. A result that
 // depends on the clauses is no violation; its report states the obligation.
 func (m Mode) Violated(d *core.Diagram, results []Result) (bool, error) {
 	switch m.expect {
-	case ExpectMember:
+	case ExpectPresent:
 		return slices.ContainsFunc(results, func(r Result) bool { return !r.Accepted() }), nil
 	case ExpectAbsent:
 		for _, r := range results {

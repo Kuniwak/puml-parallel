@@ -58,7 +58,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // violation is the message of a run whose results go against expect.
 func violation(expect tracechk.Expect) string {
 	switch expect {
-	case tracechk.ExpectMember:
+	case tracechk.ExpectPresent:
 		return "csdftracechkcmd.NewMainFunc: some trace is not a trace of the diagram even with every guard true, or states a refusal the diagram cannot make whatever its guards"
 	case tracechk.ExpectAbsent:
 		return "csdftracechkcmd.NewMainFunc: some trace, with its refusals, is present in the diagram whatever its clauses"
