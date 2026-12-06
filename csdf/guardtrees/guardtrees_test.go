@@ -1,6 +1,8 @@
 package guardtrees_test
 
 import (
+	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"testing"
@@ -10,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtrees"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -51,5 +54,66 @@ func TestTreesTakesAConjunctThatIsNoAtomAsOneLeafAndWarnsOfIt(t *testing.T) {
 	wantWarnings := []string{`conjunct 2 of the guard of edge "idle --> printing : 印刷?枚数 (L14)" is not an atom: one leaf, not asked of the glue`}
 	if diff := cmp.Diff(wantWarnings, warnings); diff != "" {
 		t.Errorf("warnings (-want +got):\n%s", diff)
+	}
+}
+
+func TestCheckGlue(t *testing.T) {
+	testCases := map[string]struct {
+		Glue csdfbmc.RenderingGlue
+		Want error
+	}{
+		"the Go glue answers no boundaries": {
+			Glue: csdfbmc.RenderingGlue{Go: true},
+			Want: &guardtrees.NoBoundariesError{Language: "Go"},
+		},
+		"a glue command is left to Trees to ask": {
+			Glue: csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{Evaluator: "glue"}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup: none
+
+			// Execute
+			got := guardtrees.CheckGlue(tc.Glue)
+
+			// Assert
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
+func TestTreesFromGlueRefusesAGlueItCannotAsk(t *testing.T) {
+	testCases := map[string]struct {
+		Glue             csdfbmc.RenderingGlue
+		WantNoBoundaries bool
+	}{
+		"the Go glue, which answers no boundaries": {
+			Glue:             csdfbmc.RenderingGlue{Go: true},
+			WantNoBoundaries: true,
+		},
+		"a glue command that does not start": {
+			Glue: csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{Evaluator: "/nonexistent/glue"}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := &core.Diagram{}
+
+			// Execute
+			_, _, err := guardtrees.TreesFromGlue(tc.Glue, func(string) string { return "" }, io.Discard, d)
+
+			// Assert
+			if err == nil {
+				t.Fatal("want an error, got none")
+			}
+			var nb *guardtrees.NoBoundariesError
+			if got := errors.As(err, &nb); got != tc.WantNoBoundaries {
+				t.Errorf("*NoBoundariesError: want %v, got %v: %v", tc.WantNoBoundaries, got, err)
+			}
+		})
 	}
 }

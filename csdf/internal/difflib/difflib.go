@@ -1,8 +1,10 @@
-package nlglue
+// Package difflib ports the part of Python's difflib that the glues
+// answer with, so that a Go glue scores text as a Python glue does.
+package difflib
 
-// ratio is difflib.SequenceMatcher(None, a, b).ratio(): twice the
+// Ratio is difflib.SequenceMatcher(None, a, b).ratio(): twice the
 // characters of the matching blocks over the characters of both.
-func ratio(a, b []rune) float64 {
+func Ratio(a, b []rune) float64 {
 	m := newMatcher(a, b)
 	matches := 0
 	for _, blk := range m.matchingBlocks() {

@@ -3,6 +3,7 @@ package tocsdf
 import (
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/cspm"
 	"github.com/Kuniwak/puml-parallel/v14/cspm/opsem"
@@ -120,11 +121,11 @@ func TestWriteRefusesWhatACSDFCannotSay(t *testing.T) {
 	}{
 		"a channel named tau": {
 			source: "channel tau\nP = tau -> STOP",
-			want:   "tocsdf.Write: the channel tau is the internal event of CSDF, so rename it",
+			want:   "tocsdf.Write: tocsdf.Diagram: the channel tau is the internal event of CSDF, so rename it",
 		},
 		"a channel with a prime": {
 			source: "channel a'\nP = a' -> STOP",
-			want:   `tocsdf.Write: the channel a' is no name of CSDF: "a'" is not an identifier, which is letters, digits and _`,
+			want:   `tocsdf.Write: tocsdf.Diagram: the channel a' is no name of CSDF: "a'" is not an identifier, which is letters, digits and _`,
 		},
 		"a state limit reached": {
 			source: "channel a\nP = a -> (P ||| P)",
@@ -223,5 +224,101 @@ func TestWriteLabelsAStateWithItsTerm(t *testing.T) {
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("labels mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestDiagramMakesTheLTSADiagram(t *testing.T) {
+	tests := map[string]struct {
+		lts  opsem.LTS
+		want *core.Diagram
+	}{
+		"a visible event and a τ as edges, each state labelled by its term": {
+			lts: opsem.LTS{
+				States: []string{"P", "a -> P"},
+				Init:   0,
+				Trans: []opsem.Transition{
+					{Src: 0, Dst: 1, Label: opsem.Label{Kind: opsem.Tau}},
+					{Src: 1, Dst: 0, Label: opsem.Label{Kind: opsem.Visible, Event: "a"}},
+				},
+			},
+			want: &core.Diagram{
+				Name:   "P",
+				States: []string{"s0", "s1"},
+				Labels: map[string]string{"s0": "P", "s1": "a -> P"},
+				Init:   "s0",
+				Edges: []core.Edge{
+					{Src: "s0", Dst: "s1", Event: core.Event{Channel: core.Tau}},
+					{Src: "s1", Dst: "s0", Event: core.Event{Channel: "a"}},
+				},
+			},
+		},
+		"a ✓ as an end edge, the state Ω it leads to left out": {
+			lts: opsem.LTS{
+				States: []string{"P", "✓", "SKIP"},
+				Init:   0,
+				Trans: []opsem.Transition{
+					{Src: 0, Dst: 2, Label: opsem.Label{Kind: opsem.Visible, Event: "a"}},
+					{Src: 2, Dst: 1, Label: opsem.Label{Kind: opsem.Tick}},
+				},
+			},
+			want: &core.Diagram{
+				Name:   "P",
+				States: []string{"s0", "s1"},
+				Labels: map[string]string{"s0": "P", "s1": "SKIP"},
+				Init:   "s0",
+				Edges:  []core.Edge{{Src: "s0", Dst: "s1", Event: core.Event{Channel: "a"}}},
+				Ends:   []core.End{{Src: "s1"}},
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Exercise
+			got, err := Diagram("P", &tt.lts)
+
+			// Verify
+			if err != nil {
+				t.Fatalf("Diagram: %v", err)
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("Diagram mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestDiagramRefusesAChannelACSDFCannotName(t *testing.T) {
+	tests := map[string]struct {
+		channel string
+		want    string
+	}{
+		"a channel named tau": {
+			channel: "tau",
+			want:    "tocsdf.Diagram: the channel tau is the internal event of CSDF, so rename it",
+		},
+		"a channel with a prime": {
+			channel: "a'",
+			want:    `tocsdf.Diagram: the channel a' is no name of CSDF: "a'" is not an identifier, which is letters, digits and _`,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			l := &opsem.LTS{
+				States: []string{"P", "STOP"},
+				Trans:  []opsem.Transition{{Src: 0, Dst: 1, Label: opsem.Label{Kind: opsem.Visible, Event: tt.channel}}},
+			}
+
+			// Exercise
+			_, err := Diagram("P", l)
+
+			// Verify
+			if err == nil {
+				t.Fatal("want an error")
+			}
+			if err.Error() != tt.want {
+				t.Errorf("error = %q, want %q", err, tt.want)
+			}
+		})
 	}
 }

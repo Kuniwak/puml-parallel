@@ -32,3 +32,21 @@ func PythonGlues(root string) []Glue {
 		{Name: "-evaluator-module", Args: []string{"-evaluator-module", "csdfbmc.python_glue"}, NeedsPython: true},
 	}
 }
+
+// RequireGoBuild skips t as RequireGo does, and under -short, a go build
+// being slow.
+func RequireGoBuild(t testing.TB) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("go build is slow; skipped under -short")
+	}
+	RequireGo(t)
+}
+
+// RequireGo skips t when go is not on the PATH.
+func RequireGo(t testing.TB) {
+	t.Helper()
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("go is not on the PATH")
+	}
+}

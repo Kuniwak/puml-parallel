@@ -76,23 +76,17 @@ func AnyEnvironment(*animation.Environment) error { return nil }
 // another environment; AnyEnvironment refuses none. suggesters builds the
 // suggester of every session, whose value prompts then suggest values and
 // accept statevar picks; animation.NoSuggesters when the daemon has no
-// checker.
-func NewService(version string, debug bool, environmentCheck EnvironmentCheck, suggesters animation.SuggesterFactory) *Service {
+// checker. lift reads the markers of a new session's diagram
+// (docs/NO_BUILTIN_SYNTAX.md); coreio.NoLift when the daemon has no glue.
+func NewService(version string, debug bool, environmentCheck EnvironmentCheck, suggesters animation.SuggesterFactory, lift coreio.Lift) *Service {
 	return &Service{
 		sessions:         map[string]*entry{},
 		version:          version,
 		debug:            debug,
 		environmentCheck: environmentCheck,
 		suggesters:       suggesters,
-		lift:             coreio.NoLift,
+		lift:             lift,
 	}
-}
-
-// WithLift makes s read the markers of a new session's diagram by lift
-// (docs/NO_BUILTIN_SYNTAX.md). It answers s.
-func (s *Service) WithLift(lift coreio.Lift) *Service {
-	s.lift = lift
-	return s
 }
 
 // Handle dispatches one request and returns its response.

@@ -203,3 +203,93 @@ func TestRandomWalksVisitTheEndOfEachOfCountWalks(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+func TestWalkOfIsTheWalkTheStrategyNames(t *testing.T) {
+	testCases := map[string]struct {
+		Strategy tracesamp.Strategy
+		Want     func(s *tracesamp.Sampler) tracesamp.Walk
+	}{
+		"bfs": {Strategy: tracesamp.StrategyBFS, Want: func(s *tracesamp.Sampler) tracesamp.Walk { return s.BFS(2) }},
+		"dfs": {Strategy: tracesamp.StrategyDFS, Want: func(s *tracesamp.Sampler) tracesamp.Walk { return s.DFS(2) }},
+		"random, drawing from the seed": {Strategy: tracesamp.StrategyRandom, Want: func(s *tracesamp.Sampler) tracesamp.Walk {
+			return s.RandomWalks(2, 3, rand.New(rand.NewPCG(7, 0)), func(string) float64 { return 1 })
+		}},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			s := tracesamp.New(read(t, branching))
+
+			// Execute
+			walk, err := s.WalkOf(tc.Strategy, 2, tracesamp.RandomParams{Count: 3, Seed: 7, Weights: map[string]float64{}})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(traces(tc.Want(s)), traces(walk)); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
+func TestWalkOfRefusesAWeightOfAChannelNoEdgeIsOn(t *testing.T) {
+	// Setup
+	s := tracesamp.New(read(t, branching))
+
+	// Execute
+	_, err := s.WalkOf(tracesamp.StrategyRandom, 2, tracesamp.RandomParams{Count: 3, Seed: 7, Weights: map[string]float64{"nowhere": 1}})
+
+	// Assert
+	if err == nil {
+		t.Error("want an error")
+	}
+}
+
+func TestBounded(t *testing.T) {
+	testCases := map[string]struct {
+		Count    int
+		EmitSays bool
+		Want     []bool
+	}{
+		"stops after count samples": {Count: 2, EmitSays: true, Want: []bool{true, false}},
+		"never stops with no bound": {Count: 0, EmitSays: true, Want: []bool{true, true, true}},
+		"stops when emit does":      {Count: 0, EmitSays: false, Want: []bool{false}},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			emitted := 0
+			bounded := tracesamp.Bounded(tc.Count, func([]string) bool { emitted++; return tc.EmitSays })
+
+			// Execute
+			got := []bool{}
+			for range tc.Want {
+				got = append(got, bounded([]string{"x"}))
+			}
+
+			// Assert
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Error(diff)
+			}
+			if emitted != len(tc.Want) {
+				t.Errorf("emitted %d samples, want %d", emitted, len(tc.Want))
+			}
+		})
+	}
+}
+
+func TestWalkOfPanicsOnAStrategyOfNoName(t *testing.T) {
+	// Setup
+	s := tracesamp.New(read(t, branching))
+	defer func() {
+		// Assert
+		if recover() == nil {
+			t.Error("want a panic")
+		}
+	}()
+
+	// Execute
+	_, _ = s.WalkOf("bogus", 2, tracesamp.RandomParams{})
+}

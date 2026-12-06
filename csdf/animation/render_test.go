@@ -2,7 +2,11 @@ package animation
 
 import (
 	"bytes"
+	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 
 	"github.com/google/go-cmp/cmp"
 )
@@ -32,7 +36,7 @@ func TestRenderStateValuePrompt(t *testing.T) {
 				"Enter 1 value as a JSON array in declaration order: [<count>].\n" +
 				"\n",
 		},
-		"a transition of builtins, printed canonically": {
+		"a transition of builtins, printed canonically, a conjunct to a line": {
 			source: builtinsDiagram,
 			pending: func(t *testing.T, s *Session) Pending {
 				if _, err := s.EnterValues(`[{}, 0]`); err != nil {
@@ -49,7 +53,8 @@ func TestRenderStateValuePrompt(t *testing.T) {
 				"  k = 0\n" +
 				"\n" +
 				"Guard:\n" +
-				"  @notin(m, x) ∧ @ne(x, k)\n" +
+				"  @notin(m, x)\n" +
+				"  @ne(x, k)\n" +
 				"\n" +
 				"Post State Group:\n" +
 				"  Open\n" +
@@ -57,7 +62,8 @@ func TestRenderStateValuePrompt(t *testing.T) {
 				"    k'\n" +
 				"\n" +
 				"Post Condition:\n" +
-				"  @update(m', m, x, 1) ∧ @eq(k', x)\n" +
+				"  @update(m', m, x, 1)\n" +
+				"  @eq(k', x)\n" +
 				"\n" +
 				"Enter 2 values as a JSON array in declaration order: [<m>, <k>].\n" +
 				"\n",
@@ -135,6 +141,24 @@ func TestRenderState(t *testing.T) {
 				"  [0] insert?coin -> Done\n" +
 				"      Guard: $count >= 0\n" +
 				"      Post: $result' is done\n" +
+				"\n",
+		},
+		"a transition of conjunctions, a conjunct to a line": {
+			source: builtinsDiagram,
+			values: "[{}, 0]",
+			want: "" +
+				"State: Open\n" +
+				"\n" +
+				"Values:\n" +
+				"  m = {}\n" +
+				"  k = 0\n" +
+				"\n" +
+				"Transitions:\n" +
+				"  [0] put?x -> Open\n" +
+				"      Guard: @notin(m, x)\n" +
+				"             @ne(x, k)\n" +
+				"      Post: @update(m', m, x, 1)\n" +
+				"            @eq(k', x)\n" +
 				"\n",
 		},
 		"a state whose only exit is an end edge, which is no deadlock": {
@@ -257,5 +281,59 @@ func TestRenderHelp(t *testing.T) {
 		"\n"
 	if diff := cmp.Diff(want, buf.String()); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestRenderStateValuePromptShouldShowTheClausesOfItsEdgeInTheDiagramGiven(t *testing.T) {
+	upper := func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
+		var out clause.And
+		for _, c := range clause.Flat(f) {
+			text := strings.ToUpper(ClauseText(clause.And{Conjuncts: []clause.Formula{c}}))
+			out.Conjuncts = append(out.Conjuncts, clause.Atom{Parts: []clause.Part{clause.Text(text)}})
+		}
+		return out, nil
+	}
+	tests := map[string]struct {
+		pending func(t *testing.T, s *Session) Pending
+		want    []string
+	}{
+		"the start edge": {
+			pending: func(t *testing.T, s *Session) Pending { return s.Pending() },
+			want:    []string{"Guard:\n  (none)\n", "Post Condition:\n  @EMPTY(M')\n  @EQ(K', 0)\n"},
+		},
+		"an edge": {
+			pending: func(t *testing.T, s *Session) Pending {
+				if _, err := s.EnterValues(`[{}, 0]`); err != nil {
+					t.Fatal(err)
+				}
+				if err := s.Select(0); err != nil {
+					t.Fatal(err)
+				}
+				return s.Pending()
+			},
+			want: []string{"Guard:\n  @NOTIN(M, X)\n  @NE(X, K)\n", "Post Condition:\n  @UPDATE(M', M, X, 1)\n  @EQ(K', X)\n"},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			session := newSession(t, builtinsDiagram)
+			shown, err := core.SpellDiagram(session.Diagram(), upper)
+			if err != nil {
+				t.Fatal(err)
+			}
+			pending := tt.pending(t, session)
+			var buf bytes.Buffer
+
+			// Execute
+			RenderStateValuePrompt(&buf, shown, pending)
+
+			// Assert
+			for _, want := range tt.want {
+				if !strings.Contains(buf.String(), want) {
+					t.Errorf("RenderStateValuePrompt() does not contain %q:\n%s", want, buf.String())
+				}
+			}
+		})
 	}
 }

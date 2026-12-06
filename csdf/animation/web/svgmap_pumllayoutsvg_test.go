@@ -44,8 +44,12 @@ func TestMapSVGReadsTheDrawingPumllayoutsvgWrites(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			entry, err := svg.WriteScript(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
 			var stderr strings.Builder
-			drawing, err := svg.RenderBy([]string{"node"}, raw, &stderr)
+			drawing, err := svg.RenderBy([]string{"node"}, entry, &stderr)(raw)
 			if err != nil {
 				t.Fatalf("%v: %s", err, stderr.String())
 			}

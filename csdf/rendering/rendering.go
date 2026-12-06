@@ -609,59 +609,37 @@ func (c *conjuncts) let(args any) ([]clause.Formula, error) {
 }
 
 // letIn is f with each free variable bound replaces replaced by its term
-// at once, a hole of an atom that is one hinted by its name. Under each
-// binder of f a term's indices are shifted past it, so the binder captures
-// none of them.
+// at once (clause.SubstituteAll), a hole of an atom that is one hinted by
+// its name.
 func letIn(f clause.Formula, bound map[clause.Free]clause.Term) clause.Formula {
-	leaf := func(v clause.Term, depth int) clause.Term {
-		if free, ok := v.(clause.Free); ok {
-			if t, ok := bound[free]; ok {
-				return shifted(t, depth)
-			}
-		}
-		return v
-	}
-	return letUnder(f, 0, leaf, bound)
+	return clause.SubstituteAll(hinted(f, bound), bound)
 }
 
-func letUnder(f clause.Formula, depth int, leaf func(clause.Term, int) clause.Term, bound map[clause.Free]clause.Term) clause.Formula {
+// hinted is f with each hole of an atom that is a variable of bound hinted
+// by the variable's name.
+func hinted(f clause.Formula, bound map[clause.Free]clause.Term) clause.Formula {
 	switch f := f.(type) {
 	case clause.Atom:
 		parts := make([]clause.Part, len(f.Parts))
 		for i, p := range f.Parts {
-			h, ok := p.(clause.Hole)
-			if !ok {
-				parts[i] = p
-				continue
-			}
-			t := clause.MapTerm(h.Term, depth, leaf)
-			hint := h.Hint
-			if v, ok := h.Term.(clause.Free); ok {
-				if _, isBound := bound[v]; isBound {
-					hint = v.Name
+			parts[i] = p
+			if h, ok := p.(clause.Hole); ok {
+				if v, ok := h.Term.(clause.Free); ok {
+					if _, isBound := bound[v]; isBound {
+						parts[i] = clause.Hole{Term: h.Term, Hint: v.Name}
+					}
 				}
 			}
-			parts[i] = clause.Hole{Term: t, Hint: hint}
 		}
 		return clause.Atom{Parts: parts}
 	case clause.Exists:
 		body := make([]clause.Formula, len(f.Body.Conjuncts))
 		for i, b := range f.Body.Conjuncts {
-			body[i] = letUnder(b, depth+1, leaf, bound)
+			body[i] = hinted(b, bound)
 		}
 		return clause.Exists{Hint: f.Hint, Type: f.Type, Body: clause.And{Conjuncts: body}}
 	}
-	return clause.MapFormula(f, depth, leaf)
-}
-
-// shifted is t with each of its indices shifted past depth binders.
-func shifted(t clause.Term, depth int) clause.Term {
-	return clause.MapTerm(t, 0, func(v clause.Term, _ int) clause.Term {
-		if b, ok := v.(clause.Bound); ok {
-			return clause.Bound{Index: b.Index + depth}
-		}
-		return v
-	})
+	return f
 }
 
 // index is the argument i of the lifted atom, refused beyond its

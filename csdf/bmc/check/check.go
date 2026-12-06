@@ -1,4 +1,8 @@
-package godriver
+// Package check is the bounded model checker over any model.Model, which
+// the Go driver of emitted models (csdf/bmc/godriver) runs: a
+// breadth-first traversal (csdf/bmc/bfs) whose findings it folds into
+// csdfirbmc's result (csdf/bmc/report).
+package check
 
 import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
@@ -16,7 +20,7 @@ func Explore(m model.Model, maxStates, jobs int) (*report.Result, error) {
 		return nil, err
 	}
 	f := &folder{}
-	r, err := bfs.Traverse(initial, maxStates, jobs, m.Transitions, follow, visitor{m}.visit, f.fold)
+	r, err := bfs.Traverse(initial, maxStates, jobs, m.Transitions, model.Transition.Follow, visitor{m}.visit, f.fold)
 	if err != nil {
 		return nil, err
 	}
@@ -27,9 +31,6 @@ func Explore(m model.Model, maxStates, jobs int) (*report.Result, error) {
 	}
 	return &f.result, nil
 }
-
-// follow is the state t leads to, none after ✓.
-func follow(t model.Transition) (model.State, bool) { return t.Next, t.Event != model.Tick }
 
 // found is what the bounded model checker finds at a state: the
 // invariants it breaks and, when it has no pair, that it is stuck, a

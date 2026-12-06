@@ -1,6 +1,11 @@
 package value
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+)
 
 func TestFromWireReadsAValueInTheTaggedEncoding(t *testing.T) {
 	cases := []struct {
@@ -191,5 +196,35 @@ func TestWireCarriesTheOrderAMapWasBuiltIn(t *testing.T) {
 	// Assert
 	if err != nil || string(got) != text {
 		t.Errorf("got %s, %v; want %s", got, err, text)
+	}
+}
+
+func TestWireListsOfListsReadBackAsUnwiredListsOfListsAreTheValues(t *testing.T) {
+	cases := map[string][][][]*Value{
+		"no lists of lists":   {},
+		"an empty list":       {{}},
+		"a list of no values": {{{}}},
+		"lists of lists":      {{{Int(1), str("a")}, {Set(Bool(true))}}, {{Tuple(Int(2))}}},
+	}
+	for name, values := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			text, err := json.Marshal(WireListsOfLists(values))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var wsss [][][]Wire
+
+			// Execute
+			err = json.Unmarshal(text, &wsss)
+
+			// Assert
+			if err != nil {
+				t.Fatalf("json.Unmarshal(%s): %v", text, err)
+			}
+			if got := UnwiredListsOfLists(wsss); !cmp.Equal(got, values, cmp.Comparer(Equal)) {
+				t.Errorf("UnwiredListsOfLists of %s = %v; want %v", text, got, values)
+			}
+		})
 	}
 }

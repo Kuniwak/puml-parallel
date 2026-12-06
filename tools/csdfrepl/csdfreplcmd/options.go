@@ -37,11 +37,13 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 
 Interactively explores a Composable State Diagram whose guards and posts
 are clauses (docs/SYNTAX.md, "Clauses"); a clause of the old syntax is
-refused. Each value prompt shows the guard and the post as the clause
-printer writes them; enter the values of the state's variables as a JSON
-array in declaration order. A map of a family's instances is a JSON object
-from IDs to {"at": <state>, "fields": {...}}, at a state of the family other
-than its start state and with exactly that state's variables as fields.
+refused. Each value prompt, and each transition offered, shows the guard
+and the post a conjunct to a line, each written as the diagram writes it
+(docs/NO_BUILTIN_SYNTAX.md, Display); enter the values of the state's
+variables as a JSON array in declaration order. A map of a family's
+instances is a JSON object from IDs to {"at": <state>, "fields": {...}},
+at a state of the family other than its start state and with exactly that
+state's variables as fields.
 
 A global diagram holding promotion directives (docs/PROMOTION.md) is
 explored as its expansion, as csdfpromote expands it, families included,

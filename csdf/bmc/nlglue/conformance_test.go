@@ -4,11 +4,10 @@ import (
 	"bytes"
 	"flag"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
 )
 
@@ -22,29 +21,17 @@ const conformance = "testdata/conformance"
 // skipping t when python3 is not on the PATH.
 func pythonAnswers(t *testing.T, language string) []byte {
 	t.Helper()
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
-	requests, err := os.ReadFile(filepath.Join(conformance, language+".jsonl"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	cmd := exec.Command(python, "-E", "-s", "-B", "-m", "csdfbmc.nl_glue", language)
-	cmd.Dir = "../../.."
-	cmd.Stdin = bytes.NewReader(requests)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("csdfbmc.nl_glue %s: %v\n%s", language, err, stderr.String())
-	}
-	return out
+	return gluetest.Answers(t, gluetest.Python(t, "csdfbmc.nl_glue", language), requestsPath(language))
+}
+
+// requestsPath is the file of the requests of language.
+func requestsPath(language string) string {
+	return filepath.Join(conformance, language+".jsonl")
 }
 
 func goAnswers(t *testing.T, language string) []byte {
 	t.Helper()
-	requests, err := os.Open(filepath.Join(conformance, language+".jsonl"))
+	requests, err := os.Open(requestsPath(language))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,60 +47,34 @@ func goAnswers(t *testing.T, language string) []byte {
 	return out.Bytes()
 }
 
-func wantAnswers(t *testing.T, language string) []byte {
-	t.Helper()
-	path := filepath.Join(conformance, language+".answers")
-	if *update {
-		if err := os.WriteFile(path, pythonAnswers(t, language), 0o644); err != nil {
-			t.Fatal(err)
+// answersPath is the file of the answers both glues give to the requests of
+// language.
+func answersPath(language string) string {
+	return filepath.Join(conformance, language+".answers")
+}
+
+// glues are the glues the conformance answers hold, in order: with -update
+// the Python glue writes the answers, which the Go glue, tested after, is held
+// to.
+var glues = []struct {
+	name    string
+	answers func(t *testing.T, language string) []byte
+	want    func(t *testing.T, path string, got []byte) []byte
+}{
+	{name: "python", answers: pythonAnswers, want: func(t *testing.T, path string, got []byte) []byte { return gluetest.Golden(t, path, *update, got) }},
+	{name: "go", answers: goAnswers, want: func(t *testing.T, path string, _ []byte) []byte { return gluetest.Read(t, path) }},
+}
+
+func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
+	for _, glue := range glues {
+		for _, language := range nlglue.Languages() {
+			t.Run(glue.name+"/"+language, func(t *testing.T) {
+				// Execute
+				got := glue.answers(t, language)
+
+				// Assert
+				gluetest.AssertSameLines(t, requestsPath(language), got, glue.want(t, answersPath(language), got))
+			})
 		}
-	}
-	want, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return want
-}
-
-// assertSameLines fails t on each line got answers otherwise than want.
-func assertSameLines(t *testing.T, language string, got, want []byte) {
-	t.Helper()
-	requests, err := os.ReadFile(filepath.Join(conformance, language+".jsonl"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	asked := strings.Split(string(requests), "\n")
-	g, w := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
-	if len(g) != len(w) {
-		t.Errorf("%d answers; want %d", len(g)-1, len(w)-1)
-	}
-	for k := 0; k < len(g) && k < len(w); k++ {
-		if g[k] != w[k] {
-			t.Errorf("request %d %s\n got  %s\n want %s", k+1, asked[k], g[k], w[k])
-		}
-	}
-}
-
-func TestTheGoGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
-	for _, language := range nlglue.Languages() {
-		t.Run(language, func(t *testing.T) {
-			// Execute
-			got := goAnswers(t, language)
-
-			// Assert
-			assertSameLines(t, language, got, wantAnswers(t, language))
-		})
-	}
-}
-
-func TestThePythonGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
-	for _, language := range nlglue.Languages() {
-		t.Run(language, func(t *testing.T) {
-			// Execute
-			got := pythonAnswers(t, language)
-
-			// Assert
-			assertSameLines(t, language, got, wantAnswers(t, language))
-		})
 	}
 }

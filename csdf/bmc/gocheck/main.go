@@ -28,22 +28,6 @@ type options struct {
 	stats     bool
 }
 
-// reductions are the reductions o asks for, by csdfirbmc's names in its
-// order.
-func (o *options) reductions() []string {
-	var out []string
-	if o.cone {
-		out = append(out, "cone")
-	}
-	if o.por {
-		out = append(out, "por")
-	}
-	if o.symmetry {
-		out = append(out, "symmetry")
-	}
-	return out
-}
-
 func parse(args []string, stderr io.Writer) (*options, error) {
 	o := &options{env: map[string]bool{}}
 	fs := flag.NewFlagSet("csdfirbmc", flag.ContinueOnError)
@@ -59,7 +43,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 	fs.BoolVar(&o.por, "por", false, "take the transitions of an instance that moves independently alone: fewer states, the same findings")
 	fs.BoolVar(&o.symmetry, "symmetry", false, "store a state by one renaming of the IDs of the types the checks module's SYMMETRIC lists: fewer states, the same findings")
 	fs.BoolVar(&o.stats, "stats", false, "print what each edge took: the values tried, pruned and checked")
-	positional, err := parseInterspersed(fs, args)
+	positional, err := cliflag.ParseInterspersed(fs, args)
 	if err != nil {
 		return nil, err
 	}
@@ -72,22 +56,6 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 		return nil, fmt.Errorf("one diagram is walked, not also %s", strings.Join(positional[1:], " "))
 	}
 	return o, nil
-}
-
-// parseInterspersed parses args by fs, the flags before, between and
-// after the positional arguments, which it gives in order.
-func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
-	var positional []string
-	for {
-		if err := fs.Parse(args); err != nil {
-			return nil, err
-		}
-		if fs.NArg() == 0 {
-			return positional, nil
-		}
-		positional = append(positional, fs.Arg(0))
-		args = fs.Args()[1:]
-	}
 }
 
 // Main is csdfirbmc on args with the side atoms and module answer by, its
@@ -116,20 +84,20 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 			fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
 			return 2
 		}
-		opts.Symmetry = &explore.Symmetry{TellsApart: p.AtomTellsApart, ModuleTellsApart: p.TellsApart, EnvironmentTellsApart: p.EnvironmentTellsApart}
+		opts.Symmetry = p.Symmetry()
 	}
 	r, err := inprocess.Walk(data, atoms, module, opts)
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
 		return 2
 	}
-	rep := report.Report{Ghosts: module.Checks.GhostNames(), Bound: o.maxStates, All: o.all, Reductions: o.reductions()}
+	rep := report.Report{Ghosts: module.Checks.GhostNames(), Bound: o.maxStates, All: o.all, Reductions: opts.Reductions()}
 	if o.json {
 		report.WriteJSON(stdout, r, rep)
 	} else {
 		report.WriteText(stdout, r, rep)
 	}
-	if len(r.Deadlocks) > 0 || len(r.Violations) > 0 {
+	if r.Found() {
 		return 1
 	}
 	return 0
