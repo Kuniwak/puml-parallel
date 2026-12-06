@@ -2,7 +2,6 @@ package scriptload
 
 import (
 	"io/fs"
-	"os"
 	"testing"
 	"testing/fstest"
 )
@@ -15,8 +14,6 @@ func counted(name string, n *int) Source {
 		return fstest.MapFS{name: {Data: []byte(name)}}, nil
 	}
 }
-
-func dirFS(dir string) fs.FS { return os.DirFS(dir) }
 
 func keyOf(k string) func() (string, error) { return func() (string, error) { return k, nil } }
 

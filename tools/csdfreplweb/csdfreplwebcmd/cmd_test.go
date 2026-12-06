@@ -27,7 +27,7 @@ const vendingMachine = "../../../examples/csdfparallel/vending_machine.puml"
 // reads on its 15th line.
 const fakeSVG = `<svg xmlns="http://www.w3.org/2000/svg"><g class="link" data-entity-1="ent0009" data-entity-2="ent0001" data-source-line="14" id="lnk10"><path/></g></svg>`
 
-// fakeEngine gives an engine without building one (webtest.Engine).
+// fakeEngine gives an engine without building one (enginetest.Engine).
 func fakeEngine(*Options) engineload.Source { return enginetest.Engine() }
 
 func TestMainWritesThePageOfTheDiagram(t *testing.T) {

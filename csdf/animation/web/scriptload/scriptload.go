@@ -87,7 +87,9 @@ func (c Tsc) Source() Source {
 
 // Cached is the Cache keeping scripts under dir/<key> (dircache.Dir).
 func Cached(dir string) Cache {
-	return dircache.Dir(dir, func(kept string) (fs.FS, error) { return readAll(os.DirFS(kept)) }, Write)
+	return dircache.Dir(dir,
+		func(kept string) (fs.FS, error) { return readAll(os.DirFS(kept)) },
+		func(scripts fs.FS, staged string) error { return os.CopyFS(staged, scripts) })
 }
 
 // version is what the tsc says its version is.

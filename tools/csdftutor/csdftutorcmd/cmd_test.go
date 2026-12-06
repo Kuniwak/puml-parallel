@@ -47,7 +47,7 @@ const oneStep = `{
 
 const vmSource = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\n[*] --> idle\nidle --> paid : coin\n@enduml\n"
 
-// fakeEngine gives an engine without building one (webtest.Engine).
+// fakeEngine gives an engine without building one (enginetest.Engine).
 func fakeEngine(*Options) engineload.Source { return enginetest.Engine() }
 
 func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
