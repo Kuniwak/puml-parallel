@@ -50,8 +50,8 @@ A tool names a glue in exactly two ways:
 - `-evaluator CMD`: a glue a tool renders and lifts the constructs
   through, evaluates atoms through, and asks the checks of; csdfirbmc spells
   it `--evaluator CMD`;
-- `-prover CMD`: a proof glue an obligation tool asks for its prelude and
-  definitions (`prelude`, `define`).
+- `-prover CMD`: a proof glue an obligation tool asks for its DEFS and
+  definitions (`defs`, `define`).
 
 CMD is a command line, split into words as a shell splits them but
 without a shell. Each option may be given more than once. A tool starts
@@ -88,8 +88,8 @@ records it:
 |---|---|---|---|
 | `csdfglue-python` | `python` | evaluation, rendering, checks, web | yes |
 | `csdfglue-go` | `go` | evaluation, rendering, checks, emit, web | yes |
-| `csdfglue-isabelle` | `isabelle` | proof, rendering | no |
-| `csdfglue-lean` | `lean` | proof, rendering | no |
+| `csdfglue-isabelle` | `isabelle` | proof, rendering, emit | no |
+| `csdfglue-lean` | `lean` | proof, rendering, emit | no |
 | `csdfglue-ja` | `ja` | rendering | yes |
 | `csdfglue-en` | `en` | rendering | yes |
 
@@ -105,7 +105,7 @@ the bundled ones are:
 ```console
 $ csdfparallel -evaluator 'csdfglue-python defs.py' a.puml b.puml
 $ csdfirbmc printer.json checks.json --evaluator 'csdfglue-go defs.go'
-$ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle Defs.thy' a.puml
+$ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle Defs.thy' -o obligation a.puml
 $ csdfpromote -evaluator csdfglue-ja local.puml global.puml
 ```
 
@@ -148,8 +148,8 @@ no tool reads or generates it:
 |---|---|---|
 | csdfglue-python | one or more `.py` files, such as `defs.py` | executed, in order, into the namespace the atoms are evaluated in |
 | csdfglue-go | one or more `.go` files of package `defs` (files, not a directory) | compiled with the functions generated of the atoms |
-| csdfglue-isabelle | theory text with no header, such as `defs.thy` | returned by `prelude`, which the tool puts after the skeleton's value type and builtins |
-| csdfglue-lean | Lean text with no `import`, such as `defs.lean` | the same |
+| csdfglue-isabelle | one theory file, header included, such as `Defs.thy` | returned by `defs`; the skeleton imports it (Proof definitions) |
+| csdfglue-lean | one Lean module, `import`s included, such as `Defs.lean` | the same |
 | csdfglue-ja, csdfglue-en | none; a DEFS is refused | |
 
 The workflow is: the user writes DEFS; passes `csdfglue-NAME DEFS` as
@@ -170,19 +170,45 @@ definitions refuses any DEFS.
 A proof glue answers two requests of definitions:
 
 ```
-{"op": "prelude"} -> {"text": TEXT}
+{"op": "defs"} -> {"files": {PATH: TEXT, ...}}
 {"op": "define", ...} -> {"definition": TEXT}
 ```
 
-`prelude` answers DEFS verbatim, the empty text without DEFS. The tool
-puts it, unread, after the header (`theory ... imports ... begin`, Lean's
-`import`s) and after the value type and the builtins (`val`, `Val`, the
-definitions of csdf/obligationir's ValPrelude and the builtins of maps
-written into every obligation, `csdf_in` and `csdf_index` among them),
-and before the first other `csdf_` declaration, so DEFS may use the value
-type and those builtins, and the prover reads it where the skeleton is
-read and reports its errors. A builtin written only when the diagram
-uses it (`csdf_update`, `csdf_at`, …) is not for DEFS.
+DEFS of a proof glue is a theory of its own, header included: an
+Isabelle theory file (`Defs.thy`, `theory Defs imports Csdf_Value
+"HOL-Library.FSet" begin … end`) or a Lean module (`Defs.lean`,
+`import CsdfValue` among its `import`s). `defs` answers each DEFS file
+verbatim under its base name, `{}` without DEFS; the glue reads no DEFS,
+and refuses at start, with exit 2, a DEFS whose base name is not a name
+of a theory (Isabelle) or a module (Lean), or is the base theory's.
+
+A skeleton is three theories, or modules, written as files under one
+directory:
+
+- **the base theory**, `Csdf_Value.thy` (Lean `CsdfValue.lean`): the
+  value type (`val`, `Val`), the definitions of csdf/obligationir's
+  ValPrelude and the builtins of maps written into every obligation,
+  `csdf_in` and `csdf_index` among them, with their lemmas. Its text
+  depends on the target alone;
+- **DEFS**, the files `defs` answers, unread, each importing the base
+  theory when it uses the value type or those builtins;
+- **the obligation**, importing the base theory and every DEFS theory,
+  then declaring the rest: a builtin written only when the diagram uses
+  it (`csdf_update`, `csdf_at`, …), the constants `define` defines and
+  the theorem.
+
+The prover reads DEFS as a theory of its own and reports its errors
+there; the glue resolves no dependency between DEFS theories, which
+import one another as the prover's imports say.
+
+The obligation tools (csdflivelockfree, csdfrefinement, obligationirc)
+writing `-target isabelle` or `lean` write the three under `-o DIR`, a
+directory new or empty, as csdfiremit writes an emitted model;
+`-target ir-json` stays one JSON on standard output. For Isabelle the
+directory carries a `ROOT` of a session listing the obligation; for Lean
+the files are the sources of a library, built by `lake` in a package
+requiring Mathlib (and lean-csp-prover for a refinement) with DIR as the
+library's `srcDir`. Nothing is built.
 
 `define` is as today: for an atom, its text, and for a function of the
 environment, the text of its call (`Waste($_0)`), each hole replaced by a
@@ -194,12 +220,21 @@ the user's; a name of the skeleton is the tool's, under the prefix
 (csdf/obligationir, spell.go), and DEFS defines no name beginning
 `csdf_`. The value type and the builtins keep their names (`val`, `Val`,
 and the others ValPrelude defines): they are reserved, DEFS uses them
-and defines none of them. So the two never meet. A function or type `define` leaves
-undefined stays declared under its `TODO(csdf)` marker.
+and defines none of them; `Csdf_Value` and `CsdfValue` are reserved as
+names of theories. So the two never meet. A function or type `define`
+leaves undefined stays declared under its `TODO(csdf)` marker.
 
-The skeleton imports no theory of the user's, and the glue resolves no
-dependency between definitions: an order DEFS needs is the order it is
-written in.
+Rationale. Consistency: DEFS of every glue is a file of its language as
+the user would write it alone, imports included. A Python or Go DEFS
+imports what it needs; an Isabelle theory can import only in its header,
+so DEFS written after the skeleton's header could
+import nothing (`HOL-Library.FSet`, say). As a theory of its own it
+imports as any theory does, and the base theory gives it the value type
+and the builtins it read before. The answer of `defs` has the shape of
+the answer of `emit`, files by path, and the directory the shape of
+csdfiremit's output. Maintainability: no glue and no tool parses DEFS to
+move its imports; the base theory is fixed text per target, so the split
+moves no spelling out of csdf/obligationir.
 
 ### Checks data and checks code
 
@@ -490,6 +525,48 @@ which observes events only. The environment is a part rather than values
 fixed by `emit`, so the same checks data means the same with every tool
 and `--env` stays an option of the driver.
 
+### Emitted theories
+
+csdfglue-isabelle and csdfglue-lean provide `emit` too: of the diagram,
+recording CSDF-LANGUAGE isabelle or lean, and the checks data, they
+answer the files of a theory, or a Lean module, of the model on which a
+user states and proves invariants:
+
+```console
+$ csdfiremit -evaluator 'csdfglue-isabelle Defs.thy' -o model printer.json checks.json
+```
+
+The files are those of a skeleton (Proof definitions): the base theory,
+DEFS, and in place of an obligation the model, `Csdf_Model.thy` (Lean
+`CsdfModel.lean`), importing both. The model gives the three parts of
+Emitted models as sets, each named under `csdf_`:
+
+- **the state space**: the type of the states, a datatype with a
+  constructor per control state over its variables, as the livelock
+  obligation declares it;
+- **initial states**: `csdf_init`, a predicate of a state;
+- **the transitioner**: `csdf_step`, a relation of a state, an event and
+  the state after it, over an event type with τ, ✓ and a constructor per
+  channel over its fields' values; a received field ranges over its type
+  predicate, which is the inputter as a set;
+- `csdf_reachable`, the inductive closure of `csdf_init` under
+  `csdf_step`, on which an invariant is stated: `∀s. csdf_reachable s ⟶ P s`.
+
+Atoms, functions and types are defined as in a skeleton, by `define` of
+the glue itself, and the types of the checks data by their values, as
+`-checks` defines them. The theory states no theorem; the invariants the
+user proves are theirs, in a theory importing the model. The edge
+labels, the environment and the part beyond the sample are not given:
+they are material of a driver, and no driver reads a theory.
+
+Rationale. Consistency: the model of a proof is the model of Emitted
+models, written by `emit` and csdfiremit as for every language; the
+skeleton and the model share the base theory and DEFS, so a definition
+proved against one is the definition of the other. Functionality: the
+livelock obligation declares the same relations but is written only
+when the diagram has a τ cycle; the emitted model is written for every
+diagram.
+
 ### Drivers
 
 A driver is one way of exploring an emitted model, and a model is
@@ -637,7 +714,7 @@ the tutorial and the examples give each removed spelling its replacement:
 | `-evaluator-module "csdfbmc.python_glue defs.py"` with `-python P` | `-evaluator 'csdfglue-python defs.py'` with `CSDF_PYTHON=P` |
 | `-evaluator-module "csdfbmc.nl_glue ja"` | `-evaluator csdfglue-ja` |
 | `-prose-evaluator LANG=CMD`, `-prose-evaluator-module LANG=MODULE` | another `-evaluator CMD`, its glue's language LANG |
-| `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'csdfglue-isabelle defs.thy'`, the definitions moved into the theory text |
+| `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'csdfglue-isabelle Defs.thy' -o DIR`, the definitions moved into a theory importing `Csdf_Value` |
 | `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
 | a checks module `checks.py` | `checks.json` and the functions it names in the DEFS |
 | `CSDFBMC_PYTHON`, `CSDFBMC_GO`, `CSDFBMC_CACHE` | `CSDF_PYTHON`, `CSDF_GO`, `CSDF_CACHE` |
@@ -694,7 +771,13 @@ increments each a failing test first and one commit:
    in-process lift of `go` removed; `csdfirbmc go` removed. Gate: the
    in-process paths are not removed until step 7 is done.
 10. csdfglue-http, the bridge.
-11. The examples, the tutorial and the README migrated, with the notes of
+11. The skeleton split into the base theory, DEFS and the obligation
+    (Proof definitions): `defs` in place of `prelude`, `-o DIR` of the
+    obligation tools for a prover's target, and the examples' DEFS made
+    theories. Then `emit` of csdfglue-isabelle and csdfglue-lean
+    (Emitted theories), checked by the provers on an example with an
+    invariant proved on it.
+12. The examples, the tutorial and the README migrated, with the notes of
     Migration, and `csdflint -rewrite` run over the diagrams where their
     markers change.
 
