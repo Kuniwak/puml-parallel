@@ -72,29 +72,44 @@ func Alphabet(d *core.Diagram) []Entry {
 }
 
 // AlphabetSource says where an alphabet comes from: the diagram's events
-// (FromDiagram) or the entries given (Given).
+// (FromDiagram) or the entries given (Given). The zero AlphabetSource is
+// neither, and Of panics on it.
 type AlphabetSource struct {
+	kind  alphabetKind
 	given []Entry
-	fixed bool
 }
 
+// alphabetKind is the kind of an AlphabetSource; its zero is unset.
+type alphabetKind int
+
+const (
+	alphabetUnset alphabetKind = iota
+	alphabetFromDiagram
+	alphabetGiven
+)
+
 // FromDiagram is the source of the diagram's events, as Alphabet gives them.
-func FromDiagram() AlphabetSource { return AlphabetSource{} }
+func FromDiagram() AlphabetSource { return AlphabetSource{kind: alphabetFromDiagram} }
 
 // Given is the source of entries, an alphabet given.
-func Given(entries []Entry) AlphabetSource { return AlphabetSource{given: entries, fixed: true} }
+func Given(entries []Entry) AlphabetSource {
+	return AlphabetSource{kind: alphabetGiven, given: entries}
+}
 
 // Equal says whether a and o are the same source.
 func (a AlphabetSource) Equal(o AlphabetSource) bool {
-	return a.fixed == o.fixed && slices.Equal(a.given, o.given)
+	return a.kind == o.kind && slices.Equal(a.given, o.given)
 }
 
 // Of is the alphabet the source gives for d.
 func (a AlphabetSource) Of(d *core.Diagram) []Entry {
-	if a.fixed {
+	switch a.kind {
+	case alphabetFromDiagram:
+		return Alphabet(d)
+	case alphabetGiven:
 		return a.given
 	}
-	return Alphabet(d)
+	panic("tracesamp: an AlphabetSource built by neither FromDiagram nor Given")
 }
 
 // SelectComplement is a visit for a walk of s that hands emit, for each

@@ -87,3 +87,28 @@ func (w *Writer) Flush() error {
 	}
 	return nil
 }
+
+// SeqEmitter writes each trace emitted through a Writer, named by SeqName in
+// order, until an error, which Err keeps.
+type SeqEmitter struct {
+	w   *Writer
+	n   int
+	err error
+}
+
+// NewSeqEmitter is a SeqEmitter writing through w.
+func NewSeqEmitter(w *Writer) *SeqEmitter { return &SeqEmitter{w: w} }
+
+// Emit writes trace as the next file, and says whether to go on: false once
+// a write fails.
+func (e *SeqEmitter) Emit(trace []string) bool {
+	e.n++
+	if err := e.w.Write(SeqName(e.n), tracechk.Trace{Events: trace}); err != nil {
+		e.err = err
+		return false
+	}
+	return true
+}
+
+// Err is the error of the write that failed, else nil.
+func (e *SeqEmitter) Err() error { return e.err }

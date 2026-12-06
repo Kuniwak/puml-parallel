@@ -5,7 +5,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -154,10 +153,8 @@ checks run on them and what they print.
 		flags.StringVar(&distinct, "distinct", "trace", "which visited traces are samples: trace|stateset")
 		var complement bool
 		flags.BoolVar(&complement, "complement", false, "write the structurally minimal non-traces after the samples against the alphabet instead")
-		var alphabet string
-		flags.StringVar(&alphabet, "alphabet", "", "semicolon-separated elements of the alphabet of -complement, each a channel or an event with fields")
-		var alphabetTSV string
-		flags.StringVar(&alphabetTSV, "alphabet-tsv", "", "a TSV of the elements of the alphabet of -complement under the header \"event\"; \"-\" for standard input")
+		var alphabet tools.AlphabetRaw
+		tools.DeclareAlphabetOptions(flags, &alphabet, " of -complement")
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
@@ -181,7 +178,7 @@ checks run on them and what they print.
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		opts := &Options{Alphabet: tracesamp.FromDiagram(), Glue: glue, Common: commonOpts, Out: out, Depth: depth, Count: count, Complement: complement}
+		opts := &Options{Glue: glue, Common: commonOpts, Out: out, Depth: depth, Count: count, Complement: complement}
 		if err := validate(opts, flags, strategy, distinct); err != nil {
 			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
 		}
@@ -199,15 +196,11 @@ checks run on them and what they print.
 			return nil, errors.New("csdftracesampcmd.NewParseOptionsFunc: want at most one diagram")
 		}
 		diagramFromStdin := len(rest) == 0 || rest[0] == "-"
-		if alphabetTSV == "-" && diagramFromStdin {
+		if alphabet.TSVFromStdin() && diagramFromStdin {
 			return nil, errors.New("csdftracesampcmd.NewParseOptionsFunc: the diagram and -alphabet-tsv cannot both be read from standard input")
 		}
-		if tools.FlagGiven(flags, "alphabet") || tools.FlagGiven(flags, "alphabet-tsv") {
-			entries, err := readAlphabet(alphabet, alphabetTSV, inout)
-			if err != nil {
-				return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
-			}
-			opts.Alphabet = tracesamp.Given(entries)
+		if opts.Alphabet, err = tools.ReadAlphabet(flags, &alphabet, inout); err != nil {
+			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
 		}
 		if opts.Diagram, err = tools.ValidateArgsAsFilePath(rest, inout); err != nil {
 			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
@@ -272,18 +265,4 @@ func readWeights(path string) (map[string]float64, error) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	return weights, nil
-}
-
-// readAlphabet is the alphabet tracesamp.ParseAlphabet reads of list and of
-// the TSV the path tsv names ("" for none, "-" for standard input).
-func readAlphabet(list, tsv string, inout *cli.ProcInout) ([]tracesamp.Entry, error) {
-	var r io.Reader
-	if tsv != "" {
-		bs, err := tools.ReadFileOrStdin(tsv, inout)
-		if err != nil {
-			return nil, fmt.Errorf("read -alphabet-tsv failed: %w", err)
-		}
-		r = bytes.NewReader(bs)
-	}
-	return tracesamp.ParseAlphabet(list, r)
 }
