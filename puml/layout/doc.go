@@ -21,7 +21,7 @@ type Doc struct {
 
 const (
 	// DocKind is the Kind of a Doc.
-	DocKind = "csdf-layout"
+	DocKind = "puml-layout"
 	// DocVersion is the Version of the Doc this package writes.
 	DocVersion = 1
 )

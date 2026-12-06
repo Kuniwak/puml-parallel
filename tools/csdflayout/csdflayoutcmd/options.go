@@ -36,7 +36,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 
 (beta) Lays out a state diagram written in the subset of PlantUML the diagrams of
 this repository are drawn in, and prints the drawing laid out as JSON
-("kind": "csdf-layout", version 1): each state, edge, note and the title as
+("kind": "puml-layout", version 1): each state, edge, note and the title as
 a group of the shapes that draw it, at its place. csdflayoutsvg writes it as SVG,
 and a web page can draw it the same way without laying it out again.
 

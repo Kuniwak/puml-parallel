@@ -90,7 +90,7 @@ export interface Doc {
   groups: Group[] | null;
 }
 
-export const DOC_KIND = "csdf-layout";
+export const DOC_KIND = "puml-layout";
 export const DOC_VERSION = 1;
 
 // num is v as svg.go writes it; the numbers of a layout are rounded to

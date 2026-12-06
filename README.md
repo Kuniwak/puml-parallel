@@ -525,7 +525,7 @@ between them may change, and the tools still draw with PlantUML unless
 told otherwise (`-puml-exec`).
 
 `csdflayout` lays a diagram out and prints the drawing as JSON
-(`"kind": "csdf-layout"`, version 1): each state, edge, note and the title
+(`"kind": "puml-layout"`, version 1): each state, edge, note and the title
 a group of the shapes that draw it, at its place (`layout.Doc` in
 `puml/layout`). `csdflayoutsvg` writes that as SVG, and `puml/svg/render.ts`
 writes the same SVG, to the byte, in a web page, so a page draws a diagram

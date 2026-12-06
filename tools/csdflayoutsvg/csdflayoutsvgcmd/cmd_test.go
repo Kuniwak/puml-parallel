@@ -43,8 +43,8 @@ func TestNewMainFuncRefuses(t *testing.T) {
 		want  string
 	}{
 		"no JSON":           {stdin: "@startuml\n@enduml\n", want: "JSON"},
-		"another kind":      {stdin: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `"csdf-layout"`},
-		"a version to come": {stdin: `{"kind": "csdf-layout", "version": 2}`, want: "version 2"},
+		"another kind":      {stdin: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `"puml-layout"`},
+		"a version to come": {stdin: `{"kind": "puml-layout", "version": 2}`, want: "version 2"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
