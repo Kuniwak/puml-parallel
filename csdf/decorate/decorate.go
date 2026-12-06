@@ -61,8 +61,9 @@ const (
 // diagram read from, with the label of each edge, the start edge and each
 // end edge decorated, and each variable a state declares coloured, every
 // line in its place; an error when a clause cannot be spelled in w, when d
-// has an edge on a line where tree writes none, or when tree places a label
-// where source has none (csdf.Span.Rewrite). A label is written again
+// has an edge, a start edge or an end edge on a line where tree writes none
+// of its kind, or when tree places a label where source has none
+// (csdf.Span.Rewrite). A label is written again
 // where the parser read it begin, up to the end of the line its element
 // ends on, the lines a block comment in it ran on to left blank; an element
 // that writes no label, and a line the parser does not read, in a
@@ -74,8 +75,8 @@ const (
 // diagram spells it (Display).
 func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, spell core.Spell) (string, error) {
 	lines := strings.Split(source, "\n")
-	labels := labelsOf(tree.Body)
-	relabel := func(line int, label string, err error) error {
+	starts, edges, ends := labelsOf[*csdf.StartEdgeSyntax](tree), labelsOf[*csdf.EdgeSyntax](tree), labelsOf[*csdf.EndEdgeSyntax](tree)
+	relabel := func(labels map[int]*csdf.Span, what string, line int, label string, err error) error {
 		if err != nil {
 			return fmt.Errorf("decorate.Decorate: line %d: %w", line, err)
 		}
@@ -85,36 +86,31 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 		}
 		span, ok := labels[line]
 		if !ok {
-			return fmt.Errorf("decorate.Decorate: line %d writes no edge", line)
+			return fmt.Errorf("decorate.Decorate: line %d writes no %s", line, what)
 		}
-		if span == nil {
-			return nil
-		}
-		if err := span.Rewrite(lines, label); err != nil {
-			return fmt.Errorf("decorate.Decorate: %w", err)
-		}
-		return nil
+		return rewrite(lines, span, label)
 	}
 	back := func(c clause.And, role core.Role) (clause.And, error) { return spell(c, role, d.Language) }
 	label, err := block(w, nil, d.Init, "", d.Vars, clause.And{}, d.InitPost, back)
-	if err := relabel(d.InitLine, label, err); err != nil {
+	if err := relabel(starts, "start edge", d.InitLine, label, err); err != nil {
 		return "", err
 	}
 	for _, e := range d.Edges {
 		label, err := block(w, &e.Event, e.Src, e.Dst, d.Vars, e.Guard, e.Post, back)
-		if err := relabel(e.Line, label, err); err != nil {
+		if err := relabel(edges, "edge", e.Line, label, err); err != nil {
 			return "", err
 		}
 	}
 	for _, end := range d.Ends {
 		label, err := block(w, nil, end.Src, "", d.Vars, end.Guard, clause.And{}, back)
-		if err := relabel(end.Line, label, err); err != nil {
+		if err := relabel(ends, "end edge", end.Line, label, err); err != nil {
 			return "", err
 		}
 	}
 	err = csdf.Walk(tree.Body, func(el csdf.Element) error {
 		if v, ok := el.(*csdf.StateVarSyntax); ok {
-			return relabel(v.Line, declared(v.Name, v.Type), nil)
+			span, _ := csdf.SpanOf(v)
+			return rewrite(lines, span, declared(v.Name, v.Type))
 		}
 		return nil
 	})
@@ -124,13 +120,26 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 	return strings.Join(lines, "\n"), nil
 }
 
-// labelsOf are the spans of what the elements of body write for Decorate
-// to write again, by the line each element begins on, those in state blocks
-// too; nil for an element that writes no label (csdf.SpanOf).
-func labelsOf(body []csdf.Element) map[int]*csdf.Span {
+// rewrite writes label in lines where span begins (csdf.Span.Rewrite);
+// nothing when span is nil, of an element that writes no label.
+func rewrite(lines []string, span *csdf.Span, label string) error {
+	if span == nil {
+		return nil
+	}
+	if err := span.Rewrite(lines, label); err != nil {
+		return fmt.Errorf("decorate.Decorate: %w", err)
+	}
+	return nil
+}
+
+// labelsOf are the spans of what the elements of tree of the kind E write,
+// for Decorate to write again, by the line each element begins on, those in
+// state blocks too; nil for an element that writes no label (csdf.SpanOf).
+func labelsOf[E csdf.Element](tree *csdf.SyntaxTree) map[int]*csdf.Span {
 	out := map[int]*csdf.Span{}
-	_ = csdf.Walk(body, func(el csdf.Element) error {
-		if span, ok := csdf.SpanOf(el); ok {
+	_ = csdf.Walk(tree.Body, func(el csdf.Element) error {
+		if _, ok := el.(E); ok {
+			span, _ := csdf.SpanOf(el)
 			out[el.Position().Line] = span
 		}
 		return nil
