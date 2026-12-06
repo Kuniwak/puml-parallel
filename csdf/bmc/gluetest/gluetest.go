@@ -1,0 +1,66 @@
+// Package gluetest runs a glue on a file of requests and compares its
+// answers line by line, for the conformance tests of the glues
+// (csdf/bmc/leanglue, csdf/bmc/nlglue) against csdfbmc's.
+package gluetest
+
+import (
+	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+// Python is the command running python3 -m module with args at the root of
+// the repository, where csdfbmc is importable, skipping t when python3 is not
+// on the PATH.
+func Python(t testing.TB, module string, args ...string) *exec.Cmd {
+	t.Helper()
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	_, here, _, _ := runtime.Caller(0)
+	cmd := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", module}, args...)...)
+	cmd.Dir = filepath.Join(filepath.Dir(here), "..", "..", "..")
+	return cmd
+}
+
+// Answers is what cmd answers the requests of the file at requestsPath.
+func Answers(t testing.TB, cmd *exec.Cmd, requestsPath string) []byte {
+	t.Helper()
+	requests, err := os.ReadFile(requestsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd.Stdin = bytes.NewReader(requests)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("%s: %v\n%s", cmd, err, stderr.String())
+	}
+	return out
+}
+
+// AssertSameLines fails t on each line got answers the requests of the file
+// at requestsPath otherwise than want.
+func AssertSameLines(t testing.TB, requestsPath string, got, want []byte) {
+	t.Helper()
+	requests, err := os.ReadFile(requestsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := strings.Split(string(requests), "\n")
+	g, w := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
+	if len(g) != len(w) {
+		t.Errorf("%d answers; want %d", len(g)-1, len(w)-1)
+	}
+	for k := 0; k < len(g) && k < len(w); k++ {
+		if g[k] != w[k] {
+			t.Errorf("request %d %s\n got  %s\n want %s", k+1, asked[k], g[k], w[k])
+		}
+	}
+}
