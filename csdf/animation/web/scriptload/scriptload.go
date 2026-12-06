@@ -25,26 +25,18 @@ var ErrNoTsc = errors.New("no tsc to compile the scripts with")
 
 // Of is the Source of the scripts of a page whose TypeScript is sources
 // (Tsc): those the binary embeds (Release), else those the tsc tscCmd
-// names compiles of sources, kept under the user's cache directory
-// (UserCacheDir), or not kept when the user has none.
-func Of(tscCmd []string, sources ...fs.FS) Source {
+// names compiles of sources, kept by cache.
+func Of(tscCmd []string, cache Cache, sources ...fs.FS) Source {
 	tsc := Tsc{Cmd: tscCmd, Sources: sources}
-	dir, err := UserCacheDir()
-	if err != nil {
-		return Release(tsc.Source())
-	}
-	return Release(Cached(dir, tsc.Key, tsc.Source()))
+	return Release(cache(tsc.Key, tsc.Source()))
 }
 
-// UserCacheDir is where the scripts tsc compiled are kept: under the
-// user's cache directory (os.UserCacheDir).
-func UserCacheDir() (string, error) {
-	dir, err := os.UserCacheDir()
-	if err != nil {
-		return "", fmt.Errorf("scriptload.UserCacheDir: %w", err)
-	}
-	return filepath.Join(dir, "csdfreplweb", "scripts"), nil
-}
+// Cache is the Source of what src gives, kept under the key key() answers,
+// so that src is asked only for a key not kept before.
+type Cache func(key func() (string, error), src Source) Source
+
+// NoCache keeps nothing: it is src itself.
+func NoCache(_ func() (string, error), src Source) Source { return src }
 
 // Tsc compiles Sources, the trees of files of one TypeScript project laid
 // over each other, the first holding its tsconfig.json at its root, by the
@@ -83,9 +75,14 @@ func (c Tsc) Source() Source {
 	return c.compile
 }
 
-// Cached is the Source of what src gives, kept under dir/<key()>: src is
-// asked only for a key it has not given scripts for before.
-func Cached(dir string, key func() (string, error), src Source) Source {
+// Cached is the Cache keeping scripts under dir/<key>.
+func Cached(dir string) Cache {
+	return func(key func() (string, error), src Source) Source {
+		return cached(dir, key, src)
+	}
+}
+
+func cached(dir string, key func() (string, error), src Source) Source {
 	return func() (fs.FS, error) {
 		k, err := key()
 		if err != nil {

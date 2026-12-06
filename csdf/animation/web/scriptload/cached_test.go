@@ -25,12 +25,12 @@ func TestCachedAsksTheSourceOnceForAKeyAndKeepsWhatItGave(t *testing.T) {
 	// Setup
 	dir := t.TempDir()
 	asked := 0
-	if _, err := Cached(dir, keyOf("k"), counted("a.js", &asked))(); err != nil {
+	if _, err := Cached(dir)(keyOf("k"), counted("a.js", &asked))(); err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	scripts, err := Cached(dir, keyOf("k"), counted("b.js", &asked))()
+	scripts, err := Cached(dir)(keyOf("k"), counted("b.js", &asked))()
 
 	// Assert
 	if err != nil {
@@ -48,12 +48,12 @@ func TestCachedAsksTheSourceForAKeyItHasNotKept(t *testing.T) {
 	// Setup
 	dir := t.TempDir()
 	asked := 0
-	if _, err := Cached(dir, keyOf("k"), counted("a.js", &asked))(); err != nil {
+	if _, err := Cached(dir)(keyOf("k"), counted("a.js", &asked))(); err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	scripts, err := Cached(dir, keyOf("other"), counted("b.js", &asked))()
+	scripts, err := Cached(dir)(keyOf("other"), counted("b.js", &asked))()
 
 	// Assert
 	if err != nil {
@@ -70,7 +70,7 @@ func TestCachedKeepsNothingTheSourceFailedToGive(t *testing.T) {
 	failing := func() (fs.FS, error) { return nil, errors.New("no scripts") }
 
 	// Execute
-	_, err := Cached(dir, keyOf("k"), failing)()
+	_, err := Cached(dir)(keyOf("k"), failing)()
 
 	// Assert
 	if err == nil {
@@ -78,5 +78,23 @@ func TestCachedKeepsNothingTheSourceFailedToGive(t *testing.T) {
 	}
 	if entries, _ := fs.ReadDir(dirFS(dir), "."); len(entries) != 0 {
 		t.Errorf("kept %v, want nothing", entries)
+	}
+}
+
+func TestNoCacheAsksTheSourceEachTime(t *testing.T) {
+	// Setup
+	asked := 0
+	src := NoCache(keyOf("k"), counted("a.js", &asked))
+
+	// Execute
+	for range 2 {
+		if _, err := src(); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Assert
+	if asked != 2 {
+		t.Errorf("asked the source %d times, want 2", asked)
 	}
 }

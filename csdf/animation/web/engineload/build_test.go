@@ -60,7 +60,7 @@ func newGoroot(t *testing.T) string {
 func TestBuilderBuildsAReleasedVersionFromTheModuleCache(t *testing.T) {
 	// Setup
 	g := &fakeGo{downloadDir: "/modcache/m@v3.1.0", goroot: newGoroot(t)}
-	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "v3.1.0"}, WorkDir: "/work"}
+	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "v3.1.0"}, WorkDir: "/work", Cache: NoCache}
 
 	// Execute
 	engine, err := b.Source()()
@@ -85,7 +85,7 @@ func TestBuilderBuildsADevelVersionFromTheWorkTree(t *testing.T) {
 		t.Run(version, func(t *testing.T) {
 			// Setup
 			g := &fakeGo{listOut: modulePath + " /work/root", goroot: newGoroot(t)}
-			b := Builder{Go: g, Module: Module{Path: modulePath, Version: version}, WorkDir: "/work/root/sub"}
+			b := Builder{Go: g, Module: Module{Path: modulePath, Version: version}, WorkDir: "/work/root/sub", Cache: NoCache}
 
 			// Execute
 			_, err := b.Source()()
@@ -104,7 +104,7 @@ func TestBuilderBuildsADevelVersionFromTheWorkTree(t *testing.T) {
 func TestBuilderBuildsAVersionTheProxyDoesNotHoldFromTheWorkTree(t *testing.T) {
 	// Setup
 	g := &fakeGo{listOut: modulePath + " /work/root", goroot: newGoroot(t)}
-	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "v3.1.1-0.20261118000000-abcdefabcdef"}, WorkDir: "/work/root"}
+	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "v3.1.1-0.20261118000000-abcdefabcdef"}, WorkDir: "/work/root", Cache: NoCache}
 
 	// Execute
 	_, err := b.Source()()
@@ -121,7 +121,7 @@ func TestBuilderBuildsAVersionTheProxyDoesNotHoldFromTheWorkTree(t *testing.T) {
 func TestBuilderRefusesADevelVersionOutsideItsWorkTree(t *testing.T) {
 	// Setup
 	g := &fakeGo{listOut: "example.com/other /elsewhere", goroot: newGoroot(t)}
-	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "(devel)"}, WorkDir: "/elsewhere"}
+	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "(devel)"}, WorkDir: "/elsewhere", Cache: NoCache}
 
 	// Execute
 	_, err := b.Source()()
@@ -135,7 +135,7 @@ func TestBuilderRefusesADevelVersionOutsideItsWorkTree(t *testing.T) {
 func TestBuilderBuildsAReleasedVersionOnce(t *testing.T) {
 	// Setup
 	g := &fakeGo{downloadDir: "/modcache/m@v3.1.0", goroot: newGoroot(t)}
-	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "v3.1.0"}, CacheDir: t.TempDir()}
+	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "v3.1.0"}, Cache: Cached(t.TempDir())}
 
 	// Execute
 	first, err1 := b.Source()()
@@ -156,7 +156,7 @@ func TestBuilderBuildsAReleasedVersionOnce(t *testing.T) {
 func TestBuilderDoesNotCacheADevelVersion(t *testing.T) {
 	// Setup
 	g := &fakeGo{listOut: modulePath + " /work/root", goroot: newGoroot(t)}
-	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "(devel)"}, CacheDir: t.TempDir()}
+	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "(devel)"}, Cache: Cached(t.TempDir())}
 
 	// Execute
 	_, err1 := b.Source()()
@@ -179,7 +179,7 @@ func TestBuilderSaysWhenThereIsNoGo(t *testing.T) {
 	for _, version := range []string{"v3.1.0", "(devel)"} {
 		t.Run(version, func(t *testing.T) {
 			// Setup
-			b := Builder{Go: noGo{}, Module: Module{Path: modulePath, Version: version}}
+			b := Builder{Go: noGo{}, Module: Module{Path: modulePath, Version: version}, Cache: NoCache}
 
 			// Execute
 			_, err := b.Source()()
@@ -201,7 +201,7 @@ func TestBuilderBuildsTheEngineOfThisWorkTree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := Builder{Go: ExecGo{}, Module: Module{Path: "github.com/Kuniwak/puml-parallel/v14", Version: "(devel)"}, WorkDir: wd}
+	b := Builder{Go: ExecGo{}, Module: Module{Path: "github.com/Kuniwak/puml-parallel/v14", Version: "(devel)"}, WorkDir: wd, Cache: NoCache}
 
 	// Execute
 	engine, err := b.Source()()

@@ -1,0 +1,76 @@
+// Package pageload loads what the pages csdfreplweb and csdftutor write
+// carry, the engine and the scripts, telling their user what to do when
+// they cannot be built.
+package pageload
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
+)
+
+// Caches are where csdfreplweb and csdftutor keep the engine and the
+// scripts they build for a page: under the user's cache directory
+// (csdfreplweb), or nowhere when the user has none, which only makes them
+// build again each time.
+func Caches() (engineload.Cache, scriptload.Cache) {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return engineload.NoCache, scriptload.NoCache
+	}
+	root := filepath.Join(dir, "csdfreplweb")
+	return engineload.Cached(root), scriptload.Cached(filepath.Join(root, "scripts"))
+}
+
+// LoadEngine is the engine source answers, saying what to do when it
+// cannot be built for want of Go.
+func LoadEngine(source engineload.Source) (web.Engine, error) {
+	engine, err := source()
+	if errors.Is(err, engineload.ErrNoGo) {
+		return web.Engine{}, noGoError{err}
+	}
+	return engine, err
+}
+
+// LoadScripts is the scripts source answers, saying what to do when they
+// cannot be compiled for want of tsc, and naming the tsc -tsc-cmd names
+// when it fails.
+func LoadScripts(source scriptload.Source) (fs.FS, error) {
+	scripts, err := source()
+	if errors.Is(err, scriptload.ErrNoTsc) {
+		return nil, noTscError{err}
+	}
+	if err != nil {
+		return nil, fmt.Errorf("the tsc -tsc-cmd names: %w", err)
+	}
+	return scripts, nil
+}
+
+// noTscError says what to do when the scripts cannot be compiled for want
+// of tsc.
+type noTscError struct{ err error }
+
+func (e noTscError) Error() string {
+	return "the scripts of the page are compiled by tsc, and there is none to run: " +
+		"install TypeScript (npm install -g typescript), name its tsc with -tsc-cmd, " +
+		"or use a release binary, which embeds the scripts"
+}
+func (e noTscError) Unwrap() error { return e.err }
+func (noTscError) UserFacing()     {}
+
+// noGoError says what to do when the engine cannot be built for want of Go.
+type noGoError struct{ err error }
+
+func (e noGoError) Error() string {
+	return "the engine of the page is built with the go command, and there is none on the PATH: " +
+		"install Go, use a release binary of csdfreplweb, which embeds the engine, " +
+		"or give -engine path/to/engine.wasm.gz (attached to every release)"
+}
+func (e noGoError) Unwrap() error { return e.err }
+func (noGoError) UserFacing()     {}

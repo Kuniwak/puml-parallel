@@ -3,9 +3,7 @@ package csdfreplwebcmd
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,6 +18,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -47,67 +46,12 @@ type ChooseEngine func(opts *Options) engineload.Source
 type ChooseScripts func(opts *Options) scriptload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source { return scriptload.Of(opts.TscCmd, web.ScriptSources()) })
+	engineCache, scriptCache := pageload.Caches()
+	wd, _ := os.Getwd()
+	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return engineload.Of(opts.Engine, wd, engineCache) }, func(opts *Options) scriptload.Source {
+		return scriptload.Of(opts.TscCmd, scriptCache, web.ScriptSources())
+	})
 }
-
-// EngineOf is the Source of the engine a page carries: the file engine,
-// gzipped or not, else the one the binary embeds, else the one the go
-// command builds, kept under the user cache directory (csdfreplweb).
-func EngineOf(engine string) engineload.Source {
-	builder := engineload.Builder{Go: engineload.ExecGo{}, Module: engineload.ThisModule()}
-	builder.WorkDir, _ = os.Getwd()
-	if dir, err := os.UserCacheDir(); err == nil {
-		builder.CacheDir = filepath.Join(dir, "csdfreplweb")
-	}
-	return engineload.Choose(engine, engineload.Release(builder.Source()))
-}
-
-// LoadEngine is the engine source answers, saying what to do when it
-// cannot be built for want of Go.
-func LoadEngine(source engineload.Source) (web.Engine, error) {
-	engine, err := source()
-	if errors.Is(err, engineload.ErrNoGo) {
-		return web.Engine{}, noGoError{err}
-	}
-	return engine, err
-}
-
-// LoadScripts is the scripts source answers, saying what to do when they
-// cannot be compiled for want of tsc, and naming the tsc -tsc-cmd names
-// when it fails.
-func LoadScripts(source scriptload.Source) (fs.FS, error) {
-	scripts, err := source()
-	if errors.Is(err, scriptload.ErrNoTsc) {
-		return nil, noTscError{err}
-	}
-	if err != nil {
-		return nil, fmt.Errorf("the tsc -tsc-cmd names: %w", err)
-	}
-	return scripts, nil
-}
-
-// noTscError says what to do when the scripts cannot be compiled for want
-// of tsc.
-type noTscError struct{ err error }
-
-func (e noTscError) Error() string {
-	return "the scripts of the page are compiled by tsc, and there is none to run: " +
-		"install TypeScript (npm install -g typescript), name its tsc with -tsc-cmd, " +
-		"or use a release binary, which embeds the scripts"
-}
-func (e noTscError) Unwrap() error { return e.err }
-func (noTscError) UserFacing()     {}
-
-// noGoError says what to do when the engine cannot be built for want of Go.
-type noGoError struct{ err error }
-
-func (e noGoError) Error() string {
-	return "the engine of the page is built with the go command, and there is none on the PATH: " +
-		"install Go, use a release binary of csdfreplweb, which embeds the engine, " +
-		"or give -engine path/to/engine.wasm.gz (attached to every release)"
-}
-func (e noGoError) Unwrap() error { return e.err }
-func (noGoError) UserFacing()     {}
 
 func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
@@ -138,11 +82,11 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts Choo
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
-		engine, err := LoadEngine(chooseEngine(opts))
+		engine, err := pageload.LoadEngine(chooseEngine(opts))
 		if err != nil {
 			return err
 		}
-		scripts, err := LoadScripts(chooseScripts(opts))
+		scripts, err := pageload.LoadScripts(chooseScripts(opts))
 		if err != nil {
 			return err
 		}

@@ -72,3 +72,11 @@ func Choose(path string, release Source) Source {
 	}
 	return release
 }
+
+// Of is the Source of the engine a page carries: the file at path, gzipped
+// or not, else the one the binary embeds (Release), else the one the go
+// command builds in workDir (Builder), kept by cache.
+func Of(path, workDir string, cache Cache) Source {
+	builder := Builder{Go: ExecGo{}, Module: ThisModule(), WorkDir: workDir, Cache: cache}
+	return Choose(path, Release(builder.Source()))
+}
