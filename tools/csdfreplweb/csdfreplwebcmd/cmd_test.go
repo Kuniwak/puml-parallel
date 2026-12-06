@@ -209,7 +209,9 @@ func TestMainNamesTheTscItWasGivenWhenItFails(t *testing.T) {
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
 	failing := func(*Options) scriptload.Source {
-		return func() (fs.FS, error) { return nil, errors.New("a.ts(1,7): error TS2322") }
+		return func() (fs.FS, error) {
+			return nil, &scriptload.TscError{Cmd: []string{"tsc"}, Err: errors.New("exit status 2"), Output: "a.ts(1,7): error TS2322"}
+		}
 	}
 	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
 
