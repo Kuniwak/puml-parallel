@@ -70,3 +70,39 @@ func TestAtomNotInLanguageRuleHandsAGlueFailureToFail(t *testing.T) {
 		t.Errorf("want the failure handed to Fail once, got %v", failed)
 	}
 }
+
+func TestAtomNotInLanguageRuleSaysAPostIsNotCheckedUnderNextStateFunc(t *testing.T) {
+	// Setup
+	source := strings.Join([]string{
+		"@startuml",
+		`state "s0" as s0`,
+		"s0 : n ; Nat",
+		"[*] --> s0 : Init",
+		"s0 --> s0 : a ; $n > 0 ; Dec",
+		"@enduml",
+		"",
+	}, "\n")
+	var roles []lint.Role
+	asking := func(atom clause.AtomWire, role lint.Role) (string, error) {
+		roles = append(roles, role)
+		return "", nil
+	}
+
+	// Execute
+	findings := lint.Run([]lint.Rule{lint.AtomNotInLanguageRule{Lint: asking}}, nextStateFuncInput(t, "a.puml", []byte(source)))
+
+	// Assert
+	notChecked := func(post string) string {
+		return "The post `" + post + "` is a next-state function, which the lint request of a glue does not ask of: whether the glue reads it is not checked under next-state-func. Run the diagram through the glue to see that it reads it."
+	}
+	want := []lint.Finding{
+		{File: "a.puml", StartLine: 4, EndLine: 4, EdgeLine: 0, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Init")},
+		{File: "a.puml", StartLine: 5, EndLine: 5, EdgeLine: 5, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Dec")},
+	}
+	if diff := cmp.Diff(want, findings); diff != "" {
+		t.Errorf("findings mismatch (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]lint.Role{lint.RoleGuard}, roles); diff != "" {
+		t.Errorf("want the guard alone asked (-want +got):\n%s", diff)
+	}
+}
