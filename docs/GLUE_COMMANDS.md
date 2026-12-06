@@ -406,6 +406,8 @@ may be infinite. Further parts are provided or not by a glue's `emit`:
 
 - **the state space**: the type of the states, for a language that
   declares it;
+- **the alphabet**: the events the model may engage in, by channel and
+  fields, the channels it names those the inputter is asked of;
 - **edge labels**: the edge of the diagram's IR each pair of the
   transitioner comes from, by its index, with each edge's variables read
   and written, its ghost updates and
@@ -433,11 +435,11 @@ is dropped silently:
   function of the environment to `--env` (`null`) the environment part,
   and a sampled inputter the part beyond the sample. The message names
   the option, or the checks data, and the part;
-- the driver does not support the option yet. The message names the
-  option and says the driver does not support it. `--cone` the driver
-  never takes: the message names `csdfircone`, the pass over the
-  diagram's JSON removing the variables outside the cone of influence
-  before the model is emitted.
+- the driver does not take the option: one it does not support yet, or
+  the option of another driver (Drivers). The message names the option
+  and says which. `--cone` the driver never takes: the message names
+  `csdfircone`, the pass over the diagram's JSON removing the variables
+  outside the cone of influence before the model is emitted.
 
 `--env` naming a function the checks data does not leave to it, and a
 function left to it that `--env` does not give, are refused as csdfirbmc
@@ -457,9 +459,9 @@ every optional part; a new driver reads any model of the interface. The
 environment part's model is a model of the same interface. The
 first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
 JSON report; it takes the other options of the exploration as step 7 of
-Implementation order adds them, refusing each until then. The driver
-also takes `--witness DIR`, a witness search writing traces in place of
-the report; csdfirbmc does not take `--witness`. csdfglue-go
+Implementation order adds them, refusing each until then. The witness
+search, a second driver (Drivers), takes `--witness DIR` and writes
+traces in place of the report; csdfirbmc does not take `--witness`. csdfglue-go
 provides `emit` with every optional part, its files a Go package
 importing the interface and the driver:
 
@@ -469,7 +471,8 @@ $ (cd model && go build -o check .) && ./model/check
 ```
 
 A driver of another language is a package of that language and an `emit`
-of its glue. Every driver passes the conformance suite: models and the
+of its glue. Every driver printing csdfirbmc's report passes the
+conformance suite: models and the
 reports expected of them, kept in the repository; a driver's report of
 each must equal the expected one.
 
@@ -486,6 +489,92 @@ rewriting the walk at once; the edge labels stay outside the semantics,
 which observes events only. The environment is a part rather than values
 fixed by `emit`, so the same checks data means the same with every tool
 and `--env` stays an option of the driver.
+
+### Drivers
+
+A driver is one way of exploring an emitted model, and a model is
+explored by any driver of its language: the drivers are many, and a user
+may write one. Every driver reads the model of Emitted models, its three
+parts and those of its further parts it chooses; a driver given a model
+lacking a further part it reads refuses with exit 2, naming the part. A
+driver takes options of its own, apart from the model: `--max-states` of
+the breadth-first driver, `--witness DIR` of the witness search. A
+driver refuses with exit 2 an option it does not know, as its language's
+parser of options does, and refuses each option of csdfirbmc it does
+not take naming it, saying either that it does not support it yet (one
+step 7 adds) or that it is the option of another driver.
+
+A driver is a traversal, visitors and a folder:
+
+- the traversal decides which state is expanded next, asks the model for
+  its transitions, and records how it first reached each state (the
+  state before and the event), from which a finding's trace is read;
+- a visitor is called once per expanded state with that state and the
+  list of its transitions, and answers what it found there: the bounded
+  model checker's visitor the invariants the state breaks and whether it
+  is stuck, a lint's visitor the number of transitions;
+- the folder folds the visitors' answers, in the order of the traversal,
+  with the traversal's record of how each state was reached, into the
+  driver's output.
+
+A traversal, a visitor or a folder is reused by drivers that differ in
+the others: the witness search reuses the breadth-first traversal of the
+bounded model checker with its own folder.
+
+Drivers are per language. A language's native package provides the
+model's interface and some drivers, not necessarily every driver of
+another language; a driver it lacks is absent, not approximated. A glue
+written outside this repository (say, one of F#) whose `emit` writes a
+package of its language without a driver has its drivers written by its
+author against that package, following the reference implementation,
+the Go package of this repository; they are best published to the
+language's package registry. The conformance suite holds of every
+driver printing csdfirbmc's report.
+
+Two Go drivers are provided: the breadth-first bounded model checker
+(csdf/bmc/godriver) and the witness search. A random walk, taking
+`--random-walk`, `--walks`, `--max-depth`, `--seed` and `--weight-tsv`,
+is a driver of its own, added only on a shown need; csdfirbmc keeps it,
+`csdfirbmc go` has none, and the breadth-first driver refuses those
+options with exit 2, naming each as the option of another driver.
+
+Rationale. Consistency: every driver reads one model, its parts the
+same in every language, and refuses alike what it does not take, so a
+model emitted once is explored by any driver, and an option means one
+thing in every driver taking it. Maintainability: a driver is the
+composition of a traversal, visitors and a folder, each small and
+independent, so a new driver is mostly reuse, and no driver grows the
+options of another; a driver is added on a shown need, not ahead of it.
+Functionality: a user explores the same model in ways this repository
+does not ship, without changing it, and a language added by a third
+party joins by its own package rather than by changes to the tools.
+
+How today's Go code meets this:
+
+- csdf/bmc/model: `Model` has the three parts. The alphabet, a further
+  part, is not yet one: the channels and fields are read only from the
+  edge labels (`EdgeLabels.Edges`); it becomes a part of its own, the
+  channels it names those the inputter is asked of. The state space is
+  the fixed `State` (control state, values, ghosts).
+- csdf/bmc/bfs is the breadth-first traversal already, shared by the
+  driver and csdf/bmc/witness; it takes one visit function, and
+  composing several visitors is new. It visits every state it added,
+  also when `--max-states` stops it.
+- csdf/bmc/godriver: `Explore` mixes the traversal's record, the
+  visitor and the folder in `exploration`: `parents` records how each
+  state was reached, `added` checks the invariants of a state as it is
+  added, `expand` and `stuck` record deadlocks and states a value beyond
+  a sample frees. They become the traversal's record, the bounded model
+  checker's visitor (invariants and stuckness per state and its
+  transitions) and its folder (findings with their shortest traces into
+  `report.Result`), the findings in the order of today, so the reports
+  of the conformance suite stay as they are.
+- The witness search is a branch of godriver's `Main` on `--witness`;
+  it becomes a driver of its own.
+- The refused options, one list in godriver, become each driver's own,
+  the message telling an option not supported yet from the option of
+  another driver.
+- csdf/bmc/report is the bounded model checker's output and stays.
 
 ### Web forms
 
