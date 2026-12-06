@@ -145,7 +145,7 @@ func TestNewParseOptionsFuncTakesTheGlue(t *testing.T) {
 		"-evaluator-module with -python": {
 			Args:        []string{"-evaluator-module", "csdfbmc.python_glue", "-python", "python3", "a.puml"},
 			WantGlue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.python_glue", Python: "python3"}},
-			WantChecker: bmc.Checker{EvaluatorModule: "csdfbmc.python_glue"},
+			WantChecker: bmc.Checker{EvaluatorModule: "csdfbmc.python_glue", Python: "python3"},
 		},
 	}
 

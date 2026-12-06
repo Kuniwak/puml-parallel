@@ -24,6 +24,10 @@ func TestCheckerArgsOfNext(t *testing.T) {
 			Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue defs.py"},
 			Want:    []string{"next", "d.json", "c.py", "--evaluator-module", "csdfbmc.python_glue defs.py"},
 		},
+		"a glue module run by an interpreter, named before next": {
+			Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue", Python: "python3.12"},
+			Want:    []string{"-python", "python3.12", "next", "d.json", "c.py", "--evaluator-module", "csdfbmc.python_glue"},
+		},
 		"the Go glue, whose executable holds its checks module and glue": {
 			Checker: bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}},
 			Want:    []string{"next", "d.json", "--env", "f=true"},

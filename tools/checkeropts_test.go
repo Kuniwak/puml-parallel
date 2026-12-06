@@ -125,6 +125,10 @@ func TestCheckerOf(t *testing.T) {
 
 	module := csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.python_glue"}}
 	testCases := map[string]testCase{
+		"checks and a glue module run by an interpreter": {
+			Checks: "c.py", Glue: csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.python_glue", Python: "python3.12"}},
+			Want: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue", Python: "python3.12"},
+		},
 		"nothing":           {Want: bmc.Checker{}},
 		"a glue alone":      {Glue: module, Want: bmc.Checker{EvaluatorModule: "csdfbmc.python_glue"}},
 		"the Go glue alone": {Glue: csdfbmc.RenderingGlue{Go: true}, Want: bmc.Checker{}},

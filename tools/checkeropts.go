@@ -85,5 +85,5 @@ func CheckerOf(checks string, env []bmc.Binding, g csdfbmc.RenderingGlue) (bmc.C
 	case len(env) > 0 && checks == "":
 		return bmc.Checker{}, ErrEnvNeedsChecks
 	}
-	return bmc.Checker{Checks: checks, Evaluator: g.Command.Evaluator, EvaluatorModule: g.Command.EvaluatorModule, Env: env}, nil
+	return bmc.Checker{Checks: checks, Evaluator: g.Command.Evaluator, EvaluatorModule: g.Command.EvaluatorModule, Python: g.Command.Python, Env: env}, nil
 }
