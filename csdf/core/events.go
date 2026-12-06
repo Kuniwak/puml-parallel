@@ -7,8 +7,7 @@ import (
 
 // AllEvents are the visible events some edge of some diagram in ds is on, an
 // event per shape (SameShape), sorted by eventOrder. Each is named by
-// EventOfShape of the first diagram in ds with an edge of its shape, after
-// the first such edge.
+// EventOfShape of the first diagram in ds with an edge of its shape.
 func AllEvents(ds []*Diagram) []Event {
 	var events []Event
 	for _, d := range ds {

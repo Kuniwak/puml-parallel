@@ -36,13 +36,16 @@ read as csdfparallel reads them; a clause in the old syntax (@opaque,
 
 With -fields it prints each visible event instead: the channel and a field of
 each direction in order, ?x for one it receives and !x for one it sends, as
-csdftracechk -match exact reads an event and csdftranstable names its columns.
-Edges of one channel with other directions are other events; tau is never
-printed. An event is named after the first edge of its shape in the first file
-that has one, each field made fresh, as csdftranstable makes it, against the
-state variables of that file and the names fields of other positions of its
-edges of that shape have. The events are sorted by channel, then by the
-directions of their fields, "!" before "?" and fewer fields first.
+csdftracechk -match exact reads an event. Edges of one channel with other
+directions are other events; tau is never printed. An event is named in the
+first file that has an edge of its shape, as csdftranstable names that file's
+column of it: after the first such edge of a reachable state, the states in
+the order the file declares them and their edges in order, each field made
+fresh against the state variables and the names fields of other positions of
+the edges of the shape have. Unlike csdftranstable, csdfevents also prints the events only
+unreachable edges have, named after the first such edge. The events are
+sorted by channel, then by the directions of their fields, "!" before "?" and
+fewer fields first.
 
 With -only-common, what is printed is what every file has: a channel some edge
 of every file is on, or with -fields an event of a shape some edge of every

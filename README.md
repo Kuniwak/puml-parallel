@@ -200,14 +200,18 @@ every file has.
 
 With `-fields` it prints each visible event instead: the channel and a field of
 each direction in order, `?x` for one it receives and `!x` for one it sends, the
-spelling `csdftracechk -match exact` reads and `csdftranstable` uses for its
-columns. Edges of one channel with other directions are other events, and
-`tau` is never printed. An event is named after the first edge of its shape in
-the first file that has one, each field made fresh against the state variables
-of that file and the names fields of other positions of its edges of that
-shape have. The events are sorted by channel, then by the directions of their
-fields, `!` before `?` and fewer fields first. With `-only-common` an event is
-printed when every file has an edge of its channel with the same directions.
+spelling `csdftracechk -match exact` reads. Edges of one channel with other
+directions are other events, and `tau` is never printed. An event is named in
+the first file that has an edge of its shape, as `csdftranstable` names that
+file's column of it: after the first such edge of a reachable state, the
+states in the order the file declares them and their edges in order, each
+field made fresh against the state variables and the names fields of other
+positions of the edges of the shape have. `csdfevents` also prints the events
+only unreachable edges have, named after the first such edge, while
+`csdftranstable` has no column for them. The events are sorted by channel,
+then by the directions of their fields, `!` before `?` and fewer fields first.
+With `-only-common` an event is printed when every file has an edge of its
+channel with the same directions.
 
 ```console
 $ csdfevents -fields examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
@@ -220,12 +224,15 @@ showAvailable?products
 showPurchasable?products
 ```
 
-`-format tsv` writes the same entries as a TSV whose header is the column
-`event`, a row each, as CSV with a tab delimiter: the event column of a trace
-TSV, the alphabet form `csdftracechk`'s tools read.
+With `-fields`, `-format tsv` writes a header `event` and one entry per row,
+the event column of a trace TSV. `-format tsv` without `-fields` is an error.
 
 ```console
-$ csdfevents -fields -format tsv examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
+$ csdfevents -fields -format tsv -only-common examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
+event
+drop?product2
+insert?coin
+showPurchasable?products
 ```
 
 ## Hiding
