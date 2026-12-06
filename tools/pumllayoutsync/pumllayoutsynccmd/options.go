@@ -33,7 +33,9 @@ lines are those of the source. A state is matched by its qualified name; an
 edge by the names of its ends, first with an edge of the same label, then,
 of those left, in the order written, so that edges swapped keep their routes
 and an edge relabelled keeps its route. A note and the title are not checked.
-A file argument, a "-" argument, and standard input are all equivalent.
+A line of the source read but not drawn, such as skinparam, is warned of
+on standard error, as pumllayout does. A file argument, a "-" argument, and
+standard input are all equivalent.
 
 The rules, each an ERROR:
 

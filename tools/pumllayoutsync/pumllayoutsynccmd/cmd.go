@@ -33,6 +33,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return refusal(err)
 		}
+		warn(m, inout)
 		rows := findings(doc, fresh, m)
 		if err := lintreport.WriteTSV(inout.Stdout, rows); err != nil {
 			return fmt.Errorf("pumllayoutsynccmd.NewMainFunc: %w", err)
@@ -54,12 +55,20 @@ func refusal(err error) error {
 	return &tools.ExitStatusError{Status: 2, Message: msg}
 }
 
+// warn writes the warnings of the source as pumllayout does.
+func warn(m layout.Mismatch, inout *cli.ProcInout) {
+	for _, w := range m.Warnings {
+		fmt.Fprintf(inout.Stderr, "Warning: %s\n", w)
+	}
+}
+
 // rewrite writes doc mended, as JSON.
 func rewrite(doc layout.Doc, inout *cli.ProcInout) error {
-	mended, err := layout.Mend(doc)
+	mended, m, err := layout.Mend(doc)
 	if err != nil {
 		return refusal(err)
 	}
+	warn(m, inout)
 	raw, err := json.Marshal(mended)
 	if err != nil {
 		return fmt.Errorf("pumllayoutsynccmd.rewrite: %w", err)

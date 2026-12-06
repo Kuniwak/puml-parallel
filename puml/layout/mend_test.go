@@ -152,7 +152,7 @@ func agrees(t *testing.T, doc Doc) {
 func TestMendRemovesWhatTheSourceLacksAndMovesNothingElse(t *testing.T) {
 	doc := drawnFrom(t, drawnSource)
 	doc.Source.Text = "@startuml\n[*] --> a\n@enduml\n"
-	mended, err := Mend(doc)
+	mended, _, err := Mend(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestMendRemovesWhatTheSourceLacksAndMovesNothingElse(t *testing.T) {
 func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
 	doc := drawnFrom(t, drawnSource)
 	doc.Source.Text = strings.Replace(strings.Replace(drawnSource, "a --> b : x\n", "a --> b : x2\n", 1), "@startuml\n", "@startuml\n' a line more\n", 1)
-	mended, err := Mend(doc)
+	mended, _, err := Mend(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +226,7 @@ func overlapsIn(doc Doc) []Problem {
 func TestMendAddsAStateBelowWhatTheDrawingDrawsMovingNothing(t *testing.T) {
 	doc := drawnFrom(t, drawnSource)
 	doc.Source.Text = strings.Replace(drawnSource, "@enduml", "b --> c : on\n@enduml", 1)
-	mended, err := Mend(doc)
+	mended, _, err := Mend(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ func TestMendAddsAStateBelowWhatTheDrawingDrawsMovingNothing(t *testing.T) {
 	if p := overlapsIn(mended); len(p) > 0 {
 		t.Errorf("Check() = %v", p)
 	}
-	again, err := Mend(mended)
+	again, _, err := Mend(mended)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -269,7 +269,7 @@ func mended(t *testing.T, drawn, src string) (Doc, Doc) {
 	t.Helper()
 	doc := drawnFrom(t, drawn)
 	doc.Source.Text = src
-	out, err := Mend(doc)
+	out, _, err := Mend(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func mended(t *testing.T, drawn, src string) (Doc, Doc) {
 	if p := overlapsIn(out); len(p) > 0 {
 		t.Errorf("Check() = %v", p)
 	}
-	again, err := Mend(out)
+	again, _, err := Mend(out)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -332,7 +332,7 @@ func TestMendLeavesTheDrawingItIsGivenAsItWas(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := Mend(doc); err != nil {
+	if _, _, err := Mend(doc); err != nil {
 		t.Fatal(err)
 	}
 

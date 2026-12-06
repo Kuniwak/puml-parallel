@@ -16,10 +16,12 @@ var ErrNoSource = errors.New("the drawing carries no source")
 // the states and links the source has and the drawing lacks (Missing, as
 // outlined), those the drawing has and the source lacks (Extra), and
 // those of both, matched (Matched). A note or the title is not compared.
+// Warnings are the lines of the source read but not drawn.
 type Mismatch struct {
-	Missing []Group
-	Extra   []Group
-	Matched []Match
+	Missing  []Group
+	Extra    []Group
+	Matched  []Match
+	Warnings []state.Warning
 }
 
 // Match is a group of the drawing, Drawn, matched with the group of the
@@ -60,7 +62,7 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: the source of the drawing: %w", err)
 	}
 	fresh := outline(d)
-	var m Mismatch
+	m := Mismatch{Warnings: d.Warnings}
 	drawnStates, freshStates := statesOf(doc), statesOf(fresh)
 	for _, g := range fresh.Groups {
 		if !isState(g) {
@@ -202,11 +204,11 @@ func (g Group) Text() string {
 // the source lacks removed, moving nothing else; each link matched drawn
 // with the label of the source where its label was; each group matched
 // told where the source now writes it; and what the source has and doc
-// lacks added (add).
-func Mend(doc Doc) (Doc, error) {
+// lacks added (add). The Mismatch is what was mended.
+func Mend(doc Doc) (Doc, Mismatch, error) {
 	m, fresh, d, err := compared(doc)
 	if err != nil {
-		return Doc{}, err
+		return Doc{}, Mismatch{}, err
 	}
 	extra := map[string]bool{}
 	for _, g := range m.Extra {
@@ -231,7 +233,7 @@ func Mend(doc Doc) (Doc, error) {
 		out.Groups = append(out.Groups, g)
 	}
 	add(&out, m, fresh, d)
-	return roundDoc(out), nil
+	return roundDoc(out), m, nil
 }
 
 // relabelled is the link g drawn with the label of s, the same link
