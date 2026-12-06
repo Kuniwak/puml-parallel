@@ -96,3 +96,10 @@ func RewriteClauses(doc *DiagramDoc, rewrite func(clause.And, Role) (clause.And,
 // recorded (nil for none), with the constructs its markers spell read as the
 // builtins of the same constructs (docs/NO_BUILTIN_SYNTAX.md).
 type Lift func(f clause.And, role Role, recorded *Language) (clause.And, error)
+
+// Spell writes f, a clause of role lifted from a diagram recording the
+// language recorded (nil for none), as that diagram spells it, one
+// conjunct for each conjunct of f, those of a nested and in their place
+// (clause.Flat): an atom as it is, a construct rendered back by the glue of
+// recorded (docs/NO_BUILTIN_SYNTAX.md, Display).
+type Spell func(f clause.And, role Role, recorded *Language) (clause.And, error)
