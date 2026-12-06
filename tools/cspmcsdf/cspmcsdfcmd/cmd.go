@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/cspm"
 	"github.com/Kuniwak/puml-parallel/v14/cspm/opsem"
 	"github.com/Kuniwak/puml-parallel/v14/cspm/tocsdf"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -20,11 +19,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		script, err := cspm.Parse(opts.Path, string(opts.Bytes))
-		if err != nil {
-			return fmt.Errorf("cspmcsdfcmd.NewMainFunc: %w", err)
-		}
-		env, err := opsem.Load(script)
+		env, err := opsem.LoadSource(opts.Path, string(opts.Bytes))
 		if err != nil {
 			return fmt.Errorf("cspmcsdfcmd.NewMainFunc: %w", err)
 		}
