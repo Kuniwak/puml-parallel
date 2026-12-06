@@ -17,8 +17,9 @@ import (
 
 // Rewrite is source, a diagram as written, with every clause holding the
 // tools' own syntax (step2Uses) spelled through g
-// (rendering.RewriteClause): its builtins and ∃ as g's markers, its atoms
-// as they read, every escape \@ written as @. A diagram
+// (rendering.RewriteClause): its builtins and ∃ as g's markers, a
+// conjunction written with ` ∧ ` as g's and, its atoms as they read, every
+// escape \@ written as @. A diagram
 // recording g's language in a marker version among reads, which g lifts,
 // has the clauses holding markers rendered again in the version g renders,
 // lifted in the recorded version (rendering.Reader).
@@ -48,18 +49,29 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		lifted = &core.Language{Name: recorded.Name, Version: recorded.Version}
 	}
 	migrating := recorded != nil && recorded.Version != want.Version
-	var edits []edit
-	marks := false
+	vars, err := variablesOf(tree)
+	if err != nil {
+		return "", &rendering.Error{Err: err}
+	}
+	edits, err := unwrittenPosts(source, g, tree.Body, vars)
+	if err != nil {
+		return "", &rendering.Error{Err: err}
+	}
+	marks := len(edits) > 0
 	for _, w := range clauses(tree.Body) {
+		if !written(w.Clause) {
+			continue // a post left empty is written by unwrittenPosts
+		}
 		for _, u := range clauseStep2Uses(w.Clause) {
 			marks = marks || u.Construct != escapedToolPrefix
 		}
-		e, ok, err := clauseEdit(source, g, w, lifted, migrating)
+		e, ok, err := clauseEdit(source, g, w, vars, lifted, migrating)
 		if err != nil {
 			return "", &rendering.Error{Err: fmt.Errorf("line %d: %w", w.Clause.Line, err)}
 		}
 		if ok {
 			edits = append(edits, e)
+			marks = marks || e.marks
 		}
 	}
 	switch {
@@ -87,16 +99,19 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 	return out, nil
 }
 
-// edit replaces source[start:end] with text.
+// edit replaces source[start:end] with text; marks says whether text
+// holds what only the glue's language reads: a construct, or a
+// conjunction.
 type edit struct {
 	start, end int
 	text       string
+	marks      bool
 }
 
 // clauseEdit is the edit spelling the clause w through g, its markers
 // lifted in the version recorded records, ok false when RewriteClause
 // leaves it as it is.
-func clauseEdit(source string, g rendering.Glue, w writtenClause, recorded *core.Language, migrating bool) (edit, bool, error) {
+func clauseEdit(source string, g rendering.Glue, w writtenClause, vars variables, recorded *core.Language, migrating bool) (edit, bool, error) {
 	role := core.RoleGuard
 	if w.Post {
 		role = core.RolePost
@@ -105,7 +120,17 @@ func clauseEdit(source string, g rendering.Glue, w writtenClause, recorded *core
 	if err != nil {
 		return edit{}, false, err
 	}
-	text, ok, err := rendering.RewriteClause(g, versionOf(g, recorded), f, role, recorded, len(clauseStep2Uses(w.Clause)) > 0, migrating)
+	marks := conjoined(w.Clause)
+	if w.Post {
+		free, err := vars.anyValues(w.Dst, f)
+		if err != nil {
+			return edit{}, false, err
+		}
+		f.Conjuncts = append(f.Conjuncts, free...)
+		marks = marks || len(free) > 0
+	}
+	deprecated := len(clauseStep2Uses(w.Clause)) > 0 || marks
+	text, ok, err := rendering.RewriteClause(g, versionOf(g, recorded), f, role, recorded, deprecated, migrating)
 	if err != nil || !ok {
 		return edit{}, false, err
 	}
@@ -118,7 +143,13 @@ func clauseEdit(source string, g rendering.Glue, w writtenClause, recorded *core
 		return edit{}, false, fmt.Errorf("the clause %q is not written as it reads, such as with a comment in it: rewrite it by hand", w.Clause.Text)
 	}
 	start := from + at
-	return edit{start: start, end: start + len(w.Clause.Text), text: text}, true, nil
+	return edit{start: start, end: start + len(w.Clause.Text), text: text, marks: marks}, true, nil
+}
+
+// conjoined says whether the clause c is a conjunction written with ` ∧ `,
+// which the glue writes as its and.
+func conjoined(c *csdf.ClauseSyntax) bool {
+	return len(c.Syntax.Conjuncts) > 1
 }
 
 // versionOf is the marker version the clauses of a diagram recording

@@ -63,7 +63,39 @@ class NaturalLanguageGlueTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual({"language": language, "protocol": 3, "provides": ["rendering"], "markers": "2",
-                                  "reads": ["1", "2"], "supports": ["lift"]}, got)
+                                  "reads": ["1", "2"], "supports": ["lift", "lint"]}, got)
+
+    def test_lint_says_why_an_atom_is_not_one_of_the_language(self):
+        tests = {
+            "a phrase": ("$0 is positive", "guard", None),
+            "a post phrase": ("$0 is one more than $1", "post", None),
+            "a phrase holding balanced brackets": ("$0 is [| odd |]", "guard", None),
+            "a phrase holding an unclosed atom bracket": ("$0 is [| odd", "guard", "unclosed"),
+            "a phrase holding an unopened atom bracket": ("$0 is odd |]", "guard", "unopened"),
+            "a phrase holding a character of a hole": ("$0 is \ue000", "guard", "U+E000"),
+        }
+        for language in LANGUAGES:
+            h = handle(language)
+            for name, (text, role, said) in tests.items():
+                with self.subTest(language=language, case=name):
+                    # Execute
+                    answer = h({"op": "lint", "atom": text_atom(text, [role == "post", False]), "role": role})
+
+                    # Assert
+                    self.assertEqual(said is None, answer.get("ok"), answer)
+                    self.assertIn(said or "", answer.get("why", ""))
+
+    def test_lint_refuses_a_role_it_does_not_know(self):
+        for language in LANGUAGES:
+            with self.subTest(language):
+                # Setup
+                h = handle(language)
+
+                # Execute
+                answer = h({"op": "lint", "atom": text_atom("$0 is positive", [False]), "role": "Post"})
+
+                # Assert
+                self.assertIn("'guard' or 'post'", answer.get("error", ""))
 
     def test_an_unknown_language_is_refused(self):
         # Execute, Assert
@@ -108,6 +140,8 @@ class NaturalLanguageGlueTest(unittest.TestCase):
             ("ja", "exists of an atom",
              {"exists": {"type": "Nat", "bound": 1, "body": {"atom": text_atom("$1 は$0 より大きい", [False, False])}}},
              [False, False], "{|<|Nat|>型の$1 が存在して[|$1 は$0 より大きい|]|}"),
+            ("ja", "any_value", {"any_value": {"var": 0, "type": "Nat"}}, [True], "{|$0 は<|Nat|>型の任意の値|}"),
+            ("en", "any_value", {"any_value": {"var": 0, "type": "Nat"}}, [True], "{|$0 is any value of type <|Nat|>|}"),
             ("ja", "a conjunction", {"and": [{"empty": [{"arg": 0}]}, {"atom": text_atom("$1 は準備できている", [True, False])}]},
              [True, False], "{|$0 は空である|} かつ [|$1 は準備できている|]"),
             ("en", "a conjunction", {"and": [{"empty": [{"arg": 0}]}, {"atom": text_atom("$1 is ready", [True, False])}]},

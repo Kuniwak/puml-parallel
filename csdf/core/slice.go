@@ -45,7 +45,7 @@ func Slice(d *Diagram, states []string, context int) (*Sliced, error) {
 		}
 	}
 	in := neighbourhood(d, states, context)
-	out := &Diagram{Name: d.Name, Types: d.Types, Assumes: d.Assumes, Language: d.Language, PostModePredicate: d.PostModePredicate}
+	out := &Diagram{Name: d.Name, Types: d.Types, Assumes: d.Assumes, Language: d.Language, PostMode: d.PostMode}
 	for _, s := range d.States {
 		if !in[s] {
 			continue

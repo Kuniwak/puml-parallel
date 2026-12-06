@@ -186,7 +186,20 @@ class Exists:
     body: tuple
 
 
-Formula = Atom | Builtin | Exists
+@dataclass(frozen=True)
+class AnyValue(Exists):
+    """The variable after the step var, a primed Free, takes any value of
+    type (docs/NO_BUILTIN_SYNTAX.md, Posts): the ∃ over type whose body says
+    var is its variable (any_value_of)."""
+    var: Free
+
+
+def any_value_of(var: Free, type: str) -> AnyValue:
+    """The any_value of var over type."""
+    return AnyValue(type, (Builtin("eq", (var, Bound(0))),), var)
+
+
+Formula = Atom | Builtin | Exists | AnyValue
 
 BUILTIN_ARITY = {"eq": 2, "ne": 2, "in": 2, "notin": 2, "empty": 1, "update": 4, "at": 1}
 
@@ -322,7 +335,8 @@ def _fields(doc: dict, what: str, required: tuple[str, ...], optional: tuple[str
 _TERMS = {"free": (("name",), ("primed",)), "bound": (("index",), ()), "index": (("map", "key"), ()),
           "field": (("of", "name"), ()), "app": (("fn", "args"), ()), "lit": (("value",), ())}
 _CONJUNCTS = {"atom": (("pieces", "holes", "args", "text", "primed", "function"), ("hints",)),
-              "builtin": (("op", "args"), ("state", "states", "function", "inputs")), "exists": (("type", "body"), ())}
+              "builtin": (("op", "args"), ("state", "states", "function", "inputs")), "exists": (("type", "body"), ()),
+              "any_value": (("var", "type"), ())}
 
 
 def _kind(doc: dict, kinds: dict, what: str) -> str:
@@ -369,6 +383,11 @@ def _conjunct(doc: dict) -> Formula:
         if not isinstance(function, str) or not function or type(inputs) is not int or not 0 <= inputs < len(args):
             raise ValueError(f"@inputs of {function} gives no field, or is not an input function of its inputs and its fields: {doc!r}")
         return Builtin("inputs", args, function=function, inputs=inputs)
+    if kind == "any_value":
+        v = term_of(doc["var"])
+        if not isinstance(v, Free) or not v.primed:
+            raise ValueError(f"an any_value of {doc['var']!r}, not a variable after the step")
+        return any_value_of(v, doc["type"])
     return Exists(doc["type"], formula_of(doc["body"]))
 
 
@@ -628,7 +647,7 @@ class Diagram:
         channels = {c: tuple(ts) for c, ts in d["channels"].items()}
         edges = []
         for e in d["edges"]:
-            _fields(e, "an edge", ("src", "dst", "channel", "fields", "label", "guard", "post", "line"))
+            _fields(e, "an edge", ("src", "dst", "channel", "fields", "label", "guard", "post", "line"), ("origins",))
             fields = tuple((f["dir"], f["name"]) for f in (_fields(f, "a field", ("dir", "name")) for f in e["fields"]))
             edges.append(Edge(src=e["src"], dst=e["dst"], name=e["channel"], fields=fields, event=e["label"],
                               guard=formula_of(e["guard"]), post=formula_of(e["post"]), line=e["line"]))

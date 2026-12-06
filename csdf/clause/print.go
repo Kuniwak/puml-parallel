@@ -1,12 +1,17 @@
 package clause
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 )
+
+// ErrGlueSpelled is the failure of Print on a construct that has no
+// spelling of its own, such as an any_value, which only a glue writes.
+var ErrGlueSpelled = errors.New("an any_value has no spelling of its own; a glue writes it")
 
 // Print writes f in the surface syntax (docs/SYNTAX.md, "Clauses"), its
 // builtins and ∃ in the spelling of the grammar of step 2 of
@@ -77,6 +82,8 @@ func (pr *printer) conjunct(f Formula, after rune) (string, error) {
 		return pr.builtin(f)
 	case Atom:
 		return pr.atom(f, after)
+	case AnyValue:
+		return "", fmt.Errorf("clause.Print: %w", ErrGlueSpelled)
 	}
 	return "", fmt.Errorf("clause.Print: unknown conjunct %#v", f)
 }

@@ -118,19 +118,23 @@ func FileIncluder(dir string) Include {
 // rendered with its source embedded, as Read does, each clause's markers
 // read by lift (Lower).
 func ReadBytes(raw []byte, lift Lift) (*core.Diagram, error) {
-	_, d, err := readBytesTree("coreio.ReadBytes", raw, lift)
+	_, d, err := readBytesTree("coreio.ReadBytes", raw, Lower, lift)
 	return d, err
 }
 
 // ReadBytesTree is ReadBytes with the syntax tree the diagram was lowered
 // from, for a reader that also needs what the tree holds and the diagram
-// does not, such as the CSDF-LINT-DISABLE lines.
-func ReadBytesTree(raw []byte, lift Lift) (*csdf.SyntaxTree, *core.Diagram, error) {
-	return readBytesTree("coreio.ReadBytesTree", raw, lift)
+// does not, such as the CSDF-LINT-DISABLE lines, and that declares the
+// post modes it accepts (LowerAccepting).
+func ReadBytesTree(raw []byte, lift Lift, accept core.PostModes) (*csdf.SyntaxTree, *core.Diagram, error) {
+	return readBytesTree("coreio.ReadBytesTree", raw, func(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, error) {
+		return LowerAccepting(tree, lift, accept)
+	}, lift)
 }
 
-// readBytesTree is ReadBytesTree, its errors prefixed by who.
-func readBytesTree(who string, raw []byte, lift Lift) (*csdf.SyntaxTree, *core.Diagram, error) {
+// readBytesTree is ReadBytesTree, its errors prefixed by who, the tree
+// lowered by lower.
+func readBytesTree(who string, raw []byte, lower func(*csdf.SyntaxTree, Lift) (*core.Diagram, error), lift Lift) (*csdf.SyntaxTree, *core.Diagram, error) {
 	src, err := pngsrc.Extract(raw)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: reading PlantUML source: %w", who, err)
@@ -139,7 +143,7 @@ func readBytesTree(who string, raw []byte, lift Lift) (*csdf.SyntaxTree, *core.D
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", who, err)
 	}
-	d, err := Lower(tree, lift)
+	d, err := lower(tree, lift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", who, err)
 	}

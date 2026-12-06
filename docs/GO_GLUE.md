@@ -109,13 +109,14 @@ of the marker package, its marker version 2, `go 2` in a diagram's
 | frame | `csdfbuiltin.Frame(T after, T before, T key, ...)` |
 | empty | `csdfbuiltin.Empty(T)` |
 | exists | `csdfbuiltin.Exists("TYPE", ?bound, FORM)` |
-| apply | `csdfbuiltin.Apply("FUNCTION", csdfbuiltin.Names($in, ...), csdfbuiltin.Names($out, ...), csdfbuiltin.Names($unchanged, ...), csdfbuiltin.Pairs(csdfbuiltin.Names($to, $from), ...))` |
-| inputs | `csdfbuiltin.Inputs("FUNCTION", csdfbuiltin.Names($in, ...), csdfbuiltin.Names($field, ...))` |
+| apply | `csdfbuiltin.Apply(ATOM, csdfbuiltin.Pairs(csdfbuiltin.Out($out', "KEY"), ...), csdfbuiltin.Names($unchanged, ...), csdfbuiltin.Pairs(csdfbuiltin.Names($to, $from), ...))` |
+| inputs | `csdfbuiltin.Inputs(ATOM, csdfbuiltin.Names($field, ...))` |
 | promote_inputs, promote, create | `csdfbuiltin.PromoteInputs(FORM, T map, T key)`, `.Promote`, `.Create` |
 | remove | `csdfbuiltin.Remove(T map, T key)` |
 | join | `csdfbuiltin.Join(FORM, FORM)` |
 | hide | `csdfbuiltin.Hide(FORM, $field)` |
 | let | `csdfbuiltin.Let(FORM, $x, T, $x', T, ...)` |
+| any_value | `csdfbuiltin.AnyValue($x', "TYPE")` |
 
 A TERM T is a hole, a literal spelled through the marker package
 (`csdfbuiltin.Int(n)`, `.Float(f)`, `.Str("s")`, `.Bool(b)`, and `.Tup(...)`
@@ -745,8 +746,11 @@ refused. It answers:
   `--max-states`, `--jobs` and `--env`, its report the same with any
   jobs; `--env` it refuses as csdfirbmc does, and gives the model's part
   of the environment the values of the functions the checks data leaves
-  to it, exploring the model that part answers. It
-  prints csdfirbmc's JSON report, `--json` being its only form; every
+  to it, exploring the model that part answers. It prints csdfirbmc's
+  JSON report, `--json` being its only form, or with `--witness DIR`
+  writes a shortest trace covering each edge and each end under DIR in
+  place of the report (README, Finding witnesses), a model lacking the
+  edge labels refused with exit 2; every
   other option of csdfirbmc it refuses with exit 2, naming the option and
   saying it does not support it yet, and a model lacking a part the
   checks data needs it refuses with exit 2, naming the checks data and

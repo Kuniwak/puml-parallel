@@ -109,10 +109,11 @@ func NewWithGuards(d *core.Diagram, guards [][]Tree) *Items {
 }
 
 // sameEdge says whether e and o are one edge written twice: alike in all
-// but where they were written. External choice is idempotent, so the
+// but where they were written, their origins included. External choice is idempotent, so the
 // diagram means the same with either left out.
 func sameEdge(e, o core.Edge) bool {
 	e.Line, o.Line = 0, 0
+	e.Origins, o.Origins = nil, nil
 	if !clause.AlphaEqual(e.Guard, o.Guard) || !clause.AlphaEqual(e.Post, o.Post) {
 		return false
 	}
@@ -200,6 +201,37 @@ func (it *Items) Rows(m tracechk.Match, trace tracechk.Trace) (rows []cover.Row,
 		rows = append(rows, cover.Row{Candidate: trace.Name, Criterion: k.Criterion, Item: k.Item})
 	}
 	return rows, partial, true
+}
+
+// Judged is what a trace covers, as csdfircover traces judges it: the
+// rows of the items it covers (Rows), the items only some of its runs
+// cover, and its refusals no stable state makes (UnmadeRefusals); NoRun
+// says no run of the diagram performs it, and then it covers nothing.
+type Judged struct {
+	Trace   tracechk.Trace
+	Rows    []cover.Row
+	Partial []cover.Key
+	Unmade  []tracechk.Refusal
+	NoRun   bool
+}
+
+// JudgeTrace is what trace covers, its events looked up by m.
+func (it *Items) JudgeTrace(m tracechk.Match, trace tracechk.Trace) Judged {
+	rows, partial, ok := it.Rows(m, trace)
+	if !ok {
+		return Judged{Trace: trace, NoRun: true}
+	}
+	return Judged{Trace: trace, Rows: rows, Partial: partial, Unmade: it.UnmadeRefusals(m, trace)}
+}
+
+// Covered are the rows of the items each of traces covers (JudgeTrace),
+// in the order of traces.
+func (it *Items) Covered(m tracechk.Match, traces []tracechk.Trace) []cover.Row {
+	var rows []cover.Row
+	for _, t := range traces {
+		rows = append(rows, it.JudgeTrace(m, t).Rows...)
+	}
+	return rows
 }
 
 // judgeRefusals splits the refusal items the refusals of trace cover. A

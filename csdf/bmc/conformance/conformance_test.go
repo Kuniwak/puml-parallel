@@ -19,6 +19,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/godriver"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/goglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -55,6 +56,37 @@ func cases(t *testing.T) []testCase {
 		out = append(out, c)
 	}
 	return out
+}
+
+// modelOfConstructs is the model of the case c, of constructs alone, in
+// process, and the parts its checks data needs.
+func modelOfConstructs(t *testing.T, c testCase) (model.Model, model.Needs) {
+	t.Helper()
+	d, err := checks.ReadData(c.checks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	module, err := d.Module(checks.Functions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, needs, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m, needs
+}
+
+// caseOf is the case of the directory testdata/name.
+func caseOf(t *testing.T, name string) testCase {
+	t.Helper()
+	for _, c := range cases(t) {
+		if c.name == name {
+			return c
+		}
+	}
+	t.Fatalf("no case %s", name)
+	return testCase{}
 }
 
 // goCommand is the go on the PATH; a test under -short, which builds

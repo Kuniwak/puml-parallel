@@ -228,7 +228,7 @@ atom whose holes are what it reads (README, bounded model checking).
 **A post keeps what it does not name, from the major release of
 docs/NO_BUILTIN_SYNTAX.md (Posts).** There a post leaves unchanged every
 variable whose `$x'` it does not hold, an omitted post keeps every
-variable, and a variable is left free only by the construct `any`. In the
+variable, and a variable is left free only by the construct `any_value`. In the
 same release ` ∧ ` and `${term}` are no CSDF syntax: conjunction is the
 construct `and` and an entry of a map the construct `index`, both
 rendered by a glue, and `?x` is a bound variable in the scope of an
@@ -405,6 +405,10 @@ holeName = (unicode_letter / "_") *(unicode_letter / unicode_digit / "_")
   no value after the step. Authors write it for a choice the system makes
   nondeterministically, letting a variable take any value of the type; tools
   write it when hiding binds a field or promotion chains two moves.
+- The `any_value` marker of a glue (`csdfbuiltin.AnyValue($x', "T")` in Go,
+  `{|$x' は<|T|>型の任意の値|}` in ja) says the variable `x` takes any value
+  of the type `T` after the step; csdfirbmc refuses it over a type whose
+  values it cannot list, or of which TYPES gives a sample.
 - The name an author binds is a name (not a reserved word, not starting
   with a digit), apart from every name the clause could otherwise read: a
   state variable of the source or the target, a field of the event, an ID of

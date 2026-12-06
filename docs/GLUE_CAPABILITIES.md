@@ -42,6 +42,18 @@ lists the optional requests the glue answers (csdfbmc/protocol.py). A tool
 needing a service the glue does not provide refuses to start, naming the
 service.
 
+Of the optional requests, `lint` (csdfbmc/protocol.py) says without
+values whether an atom is of the glue's language in its role; csdflint
+asks it of every atom when given a glue, and says the atoms are not
+checked when the glue does not answer it:
+
+| Glue | Answers `lint` | Checks | Not checked |
+|---|---|---|---|
+| csdfglue-python | yes | the pure subset, the shape of a post, and that every name is a hole, a builtin or a definition of its DEFS | |
+| csdfglue-go | yes | a Go expression of the shapes its compiler reads, no primed hole in a guard | undefined names, since it does not compile |
+| csdfglue-ja, csdfglue-en | yes | balanced atom brackets and no character standing for a hole | anything else: the text is natural language |
+| csdfglue-isabelle, csdfglue-lean | no | | every atom (`atom-language-unchecked`) |
+
 The field `role` of a request (`"guard"` or `"post"`) tells which kind of
 atom the request is about, as in protocol 3.
 
@@ -94,6 +106,13 @@ ATOM, of a `{"atom": ...}` or of a `{"term": ...}`, ranges over the same
 arguments: its `holes` are argument indices of the lifted atom, and its
 `primed` equals the lifted atom's. The arguments an inner ATOM reads are
 those its `holes` list; the tools never infer them from its text.
+
+An inner ATOM that is a conjunct of an `{"and": ...}` means what it would
+standing alone. Whether its text keeps the parentheses it is written in
+differs per glue, its meaning the same: the Go and Python glues keep
+those of a conjunct binding more loosely than their conjunction, as
+`(a || b)`; the prover glues leave them out and put every atom of a
+conjunction in parentheses when they render it.
 
 The value of a `{"term": ATOM}` is asked with:
 
@@ -285,8 +304,8 @@ with atoms in the proof glue's, and pairs:
 - functions by name, each declared in both diagrams with the same arity,
   their texts free to differ;
 - types by name;
-- next-state functions by name, each compared once however many edges
-  name it.
+- next-state posts by position, as atoms are, each compared once per
+  distinct atom however many edges hold it.
 
 Equality is checked on the parsed diagram the checker reads (the JSON
 model), ignoring the texts of atoms only. Two diagrams are equal but for

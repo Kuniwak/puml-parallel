@@ -60,6 +60,14 @@ func wellFormed(f Formula) error {
 		return nil
 	case Builtin:
 		return wellFormedBuiltin(f)
+	case AnyValue:
+		if v, ok := f.Var.(Free); !ok || !v.Primed {
+			return fmt.Errorf("an any_value of %#v, not a variable after the step", f.Var)
+		}
+		if _, err := types.Parse(f.Type); err != nil {
+			return fmt.Errorf("the type of an any_value: %w", err)
+		}
+		return nil
 	}
 	return fmt.Errorf("an unknown formula %#v", f)
 }
@@ -199,6 +207,8 @@ func shaped(f Formula) error {
 			}
 		}
 		return nil
+	case AnyValue:
+		return shapedTerm(f.Var)
 	}
 	return fmt.Errorf("an unknown formula %#v", f)
 }

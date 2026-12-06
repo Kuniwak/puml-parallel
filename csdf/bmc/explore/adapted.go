@@ -163,7 +163,7 @@ func (a *Adapted) LabelledTransitions(s model.State) ([]model.Labelled, error) {
 		out := make([]model.Labelled, 0, len(ts)+1)
 		for _, t := range ts {
 			sid, vars, ghosts := w.parts(t.state)
-			out = append(out, model.Labelled{Transition: model.Transition{Event: t.label, Next: model.State{Control: sid, Values: vars, Ghosts: ghosts}}, Edge: t.edge})
+			out = append(out, model.Labelled{Transition: model.Transition{Event: t.label, Next: model.State{Control: sid, Values: vars, Ghosts: ghosts}}, Edge: t.edge, Values: a.valuesOf(t)})
 		}
 		ends, err := w.canEnd(vs)
 		if err != nil {
@@ -174,6 +174,16 @@ func (a *Adapted) LabelledTransitions(s model.State) ([]model.Labelled, error) {
 		}
 		return out, nil
 	})
+}
+
+// valuesOf are the values of the fields of t's event, in its edge's order.
+func (a *Adapted) valuesOf(t transition) []*value.Value {
+	fields := a.m.edges[t.edge].fields
+	out := make([]*value.Value, len(fields))
+	for i, f := range fields {
+		out[i] = t.before[f.Name]
+	}
+	return out
 }
 
 func (a *Adapted) Inputs(s model.State, channel string) ([][]*value.Value, error) {
@@ -219,7 +229,11 @@ func edgesOf(m *Model, checks glue.Checks) []model.Edge {
 			}
 		}
 		slices.Sort(ghosts)
-		out[i] = model.Edge{SelfLoop: e.src == e.dst, ReadOrWritten: slices.Sorted(maps.Keys(readOrWritten(e))),
+		fields := make([]model.Field, len(e.fields))
+		for j, f := range e.fields {
+			fields[j] = model.Field{Name: f.Name, Send: f.Send}
+		}
+		out[i] = model.Edge{Channel: e.channel, Fields: fields, SelfLoop: e.src == e.dst, ReadOrWritten: slices.Sorted(maps.Keys(readOrWritten(e))),
 			Written: slices.Sorted(maps.Keys(written(e, m.vars[e.dst]))), Ghosts: ghosts}
 	}
 	return out

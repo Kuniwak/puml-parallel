@@ -76,21 +76,34 @@ type EdgeLabels interface {
 	LabelledTransitions(s State) ([]Labelled, error)
 }
 
-// Labelled is a pair of the transitioner and the index of its edge.
+// Labelled is a pair of the transitioner, the index of its edge and the
+// values of the fields of its event, in the order of the edge's Fields;
+// none for ✓.
 type Labelled struct {
 	Transition
-	Edge int
+	Edge   int
+	Values []*value.Value
 }
 
-// Edge is what a driver reads of an edge of the IR: whether it is a
-// self-loop, the names its guard and post read or write but the frames,
-// the variables of its destination its step may change, and the ghosts
-// its event updates, each sorted.
+// Edge is what a driver reads of an edge of the IR: its channel and the
+// fields of its event, in order, whether it is a self-loop, the names its
+// guard and post read or write but the frames, the variables of its
+// destination its step may change, and the ghosts its event updates, each
+// sorted.
 type Edge struct {
+	Channel       string
+	Fields        []Field
 	SelfLoop      bool
 	ReadOrWritten []string
 	Written       []string
 	Ghosts        []string
+}
+
+// Field is a field of the event of an edge: its name, and whether the
+// process sends it rather than receives it.
+type Field struct {
+	Name string
+	Send bool
 }
 
 // Invariants is the optional part of the invariants of the checks data.

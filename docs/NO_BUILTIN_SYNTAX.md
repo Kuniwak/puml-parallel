@@ -9,7 +9,7 @@ writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
 among them, require a glue; and every tool that reads a construct lifts
 markers as Tools says. The 2026-12-04 revision applies from the major
 release of Migration step 5; of its Implementation order, items 1, 2, 3,
-4, 5 and 6 are implemented. Step 1 is
+4, 5, 6, 9, 11 and 12 are implemented. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 2,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
@@ -45,7 +45,6 @@ Directives that stay the tools' syntax:
 
 Open, outside this record:
 
-- the bare name of a next-state-func post is still the tools' syntax;
 - the escapes other than `\$` and the bracket escapes (`\(`, `\)`)
   are still CSDF structure;
 - csdflint's suggestions are still written with `@eq` and `@exists`.
@@ -185,8 +184,8 @@ next-state terms:
 | `frame` | TERM after, TERM before, TERM key, … | `@frame` |
 | `empty` | TERM | `@empty` |
 | `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion |
-| `apply` | FUNCTION, NAMES in, NAMES out, NAMES unchanged, PAIRS copies | `@apply` |
-| `inputs` | FUNCTION, NAMES in, NAMES fields | `@inputs` |
+| `apply` | ATOM (the post, its holes the reads), PAIRS out (primed hole, key), NAMES unchanged, PAIRS copies | `@apply` |
+| `inputs` | ATOM (the input function, its holes the reads), NAMES fields | `@inputs` |
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
 | `join` | FORM, FORM | `@join` |
 | `hide` | FORM, NAME | `@hide` |
@@ -196,7 +195,7 @@ next-state terms:
 | `index` | TERM map, TERM key | `${m[k]}`, `${m[r.k]}` |
 | `field` | TERM of, NAME | `${m[k].f}`, `${r.k}` |
 | `let` | FORM, PAIRS (hole, TERM) | promotion's substitution into an atom |
-| `any` | hole (primed), TYPE | a post leaving a variable free |
+| `any_value` | hole (primed), TYPE | a post leaving a variable free |
 
 `index` is a TERM, the entry at a key of a map; its key is any TERM, a
 `field` or another `index` included. `field` is a TERM, the field NAME of
@@ -233,7 +232,7 @@ once; one binding a hole twice is refused by every glue's lift, and the
 tool stops with exit 2. The binding is capture-avoiding: an `exists` of F whose bound name
 `?x` would capture a free hole of some tᵢ has its binder and every `?x`
 of its body renamed by the tools (Binders); a `?` outside that scope is
-text and is never renamed. `any` is a post conjunct saying that
+text and is never renamed. `any_value` is a post conjunct saying that
 the variable takes any value of its type (Posts, below).
 
 Its spellings are
@@ -376,7 +375,7 @@ The brackets are ASCII and shared by every natural-language glue:
 | `(\| … \|)` | a group, a conjunction nested in a marker |
 | `<\| … \|>` | a name: a state name or a type name |
 
-A list of holes (the arguments of `apply` and `inputs`) is enclosed in the
+A list of holes (the fields of `inputs`, the names of `apply`) is enclosed in the
 language's own list brackets, full-width `［ … ］` in Japanese, which
 rarely occur in Japanese prose, and `[ … ]` in English.
 
@@ -556,15 +555,15 @@ the FORM of lifting with one object per construct, keyed by its name:
 {"update": [TERM, TERM, TERM, TERM]}  {"frame": [TERM, TERM, TERM, ...]}
 {"empty": [TERM]}
 {"exists": {"type": TYPE, "bound": INDEX, "body": FORM}}
-{"apply": {"function": FUNCTION, "in": [INDEX, ...], "out": [INDEX, ...],
+{"apply": {"post": ATOM, "out": [[INDEX, KEY], ...],
            "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}}
-{"inputs": {"function": FUNCTION, "in": [INDEX, ...], "fields": [INDEX, ...]}}
+{"inputs": {"atom": ATOM, "fields": [INDEX, ...]}}
 {"promote_inputs" | "promote" | "create": {"body": FORM, "map": TERM, "key": TERM}}
 {"remove": {"map": TERM, "key": TERM}}
 {"join": [FORM, FORM]}
 {"hide": {"body": FORM, "field": INDEX}}
 {"let": {"body": FORM, "bindings": [{"hole": INDEX, "primed": BOOL, "term": TERM}, ...]}}
-{"any": {"var": INDEX, "type": TYPE}}
+{"any_value": {"var": INDEX, "type": TYPE}}
 {"atom": ATOM}
 ```
 
@@ -588,7 +587,7 @@ checker to read:
   returns, one entry per conjunct, so csdfirbmc prunes per conjunct at the
   same resolution; a natural-language clause holding no bracket is one
   entry;
-- every construct (`index`, `field`, `and`, and `any` as a kind of its
+- every construct (`index`, `field`, `and`, and `any_value` as a kind of its
   own) is structured data, never rendered text. Rendered text appears only
   in PlantUML output;
 - a `let` is written lifted: its body with each bound hole replaced by its
@@ -739,7 +738,7 @@ A post leaves unchanged every variable whose `$x'` it does not hold: the
 frame is implicit, as in Event-B. Exactly: a variable with no `$x'` hole
 anywhere in the post is unchanged; a bound `?x` and a name (STATE, TYPE,
 FUNCTION, NAME) do not count. A post makes a variable unconstrained
-only by the construct `any` (`{|$x' は<|T|>型の任意の値|}`, `{|$x' is
+only by the construct `any_value` (`{|$x' は<|T|>型の任意の値|}`, `{|$x' is
 any value of type <|T|>|}`). A post is thus not read as a plain formula
 of its holes, and the tools say so wherever a post is read or shown:
 
@@ -753,9 +752,23 @@ of its holes, and the tools say so wherever a post is read or shown:
 - docs/SYNTAX.md, the README and the release notes state the rule where a
   post is defined.
 
-An `any` over a type csdfirbmc or the Go walk cannot enumerate (`int`, an
+Its spellings are
+
+| Glue | `any_value` |
+|---|---|
+| Go | `csdfbuiltin.AnyValue($x', "T")` |
+| Python | `csdfbuiltin.any_value($x', "T")` |
+| Isabelle, Lean | `csdf_any_value $x' ''T''`, `csdf_any_value $x' "T"` |
+| ja | `{\|$x' は<\|T\|>型の任意の値\|}` |
+| en | `{\|$x' is any value of type <\|T\|>\|}` |
+
+The tree holds it as a node of its own, a variable after the step and its
+type; an `any_value` of a hole before the step is refused by the tools with exit
+2. csdfirbmc and the Go walk read it as the ∃ over T whose body says `$x'`
+is its variable. An `any_value` over a type csdfirbmc or the Go walk cannot enumerate (`int`, an
 `on_demand_record`, …) is refused by them with exit 2, naming the edge;
-they never approximate it by a sample.
+they never approximate it by a sample: a type TYPES gives a sample of is
+refused too.
 
 So no tool writes a conjunct keeping a variable: composition and
 promotion conjoin posts as they are, and a variable none of them names is
@@ -767,7 +780,7 @@ is constrained only by what the post says of it.
 
 Decision: a post states what a step changes, so the tools add no conjunct
 to a clause (maintainability) and an author writes no clause that says
-nothing new; `any` keeps a nondeterministic choice expressible.
+nothing new; `any_value` keeps a nondeterministic choice expressible.
 
 ### Lint suppression
 
@@ -780,7 +793,8 @@ fault. An author stops a rule on one edge by the directive
 
 a PlantUML comment line as the other `CSDF-*` directives, on the line
 immediately before the edge. It names one rule of `csdflint -list-rules`
-and disables that rule for that edge alone; there is no file-wide form.
+and disables that rule for that edge alone, the start edge as any other;
+there is no file-wide form.
 The rest of the line after the rule is the reason, which the directive
 requires and no tool interprets: it records why the finding is no fault.
 Several rules are disabled on one edge by a run of consecutive directive
@@ -888,9 +902,11 @@ The 2026-12-04 revision is reached in two further steps; "the major
 release" in these documents is step 5:
 
 4. **Minor.** `csdflint -rewrite` also writes ` ∧ ` as `and`, a `${term}`
-   hole as `index` and `field`, and an `any` for every variable a post leaves free, so
+   hole as `index` and `field`, and an `any_value` for every variable a post leaves free, so
    the rewritten diagram means under step 5 what the original means now.
-   Results do not change.
+   Results do not change. A `${term}` hole inside an atom is written as it
+   is until how its hole is named is decided with item 14 of the
+   Implementation order (item 12).
 5. **Major.** The parser refuses ` ∧ ` and `${term}`, naming the csdflint
    mode; every tool that reads clause structure (Tools) requires a glue
    and refuses with exit 2 without one; a post keeps every variable it
@@ -977,11 +993,19 @@ the behaviour it prepares:
     conjuncts, an `exists` whose body is an `and` and an atom, shows as two
     rows, written in a glue's own spelling; the brackets' glyphs in
     csdfdecorate; an unreadable post shown as such.
-11. The `any` construct in every glue and in the tree; csdfirbmc and the Go
+11. Done: the `any_value` construct in every glue and in the tree; csdfirbmc and the Go
     walk refusing it over a type they cannot enumerate.
-12. `csdflint -rewrite` writing `and` and `any` (`index` and `field` in a
-    construct's argument it writes since item 5)
-    (Migration step 4).
+12. Done: `csdflint -rewrite` writing `and` and `any_value` (`index` and
+    `field` in a construct's argument it writes since item 5)
+    (Migration step 4): every clause conjoined with ` ∧ ` written as the
+    glue's `and`; every post conjoined with the `any_value` of each
+    variable of its edge's target it does not name after the step, in the
+    order declared, an edge written with no post given one; a global
+    diagram's maps, which promotion keeps, and every variable in the post
+    mode next-state-func given none; a free variable of no type refused
+    with exit 2, naming it. A `${term}` hole of an atom is still written
+    as it is: writing it as a `let` of `index` and `field` needs the name
+    of the hole, which is to be decided with item 14.
 13. The implicit frame and the controller posts, together in the major
     release (Migration step 5), so no earlier release refuses a post valid
     in it: composition and promotion writing no frame conjunct, the

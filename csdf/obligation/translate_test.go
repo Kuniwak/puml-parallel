@@ -150,3 +150,16 @@ func TestFormulaRefusesAClauseThatIsNotWellFormed(t *testing.T) {
 		t.Fatal("want an error, got nil")
 	}
 }
+
+func TestFormulaRefusesAnAnyValueNamingTheConstruct(t *testing.T) {
+	// Setup
+	c := clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: "N"}}}
+
+	// Execute
+	_, err := obligation.Formula(c)
+
+	// Assert
+	if err == nil || err.Error() != "obligation: does not translate the construct any_value yet" {
+		t.Errorf("want an error naming the construct any_value, got %v", err)
+	}
+}

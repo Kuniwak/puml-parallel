@@ -334,7 +334,7 @@ func (r *promotionReader) includeLine(p *csdf.PragmaSyntax) error {
 	if err != nil {
 		return err
 	}
-	r.family.Local = local
+	r.family.Local, r.family.File = local, path
 	if local != nil && local.Language != nil {
 		return r.language(local.Language, path)
 	}
@@ -550,49 +550,49 @@ func (r *promotionReader) newMode(alias, label string) error {
 // the family of its map moves there, and the block with a body includes the
 // local diagram.
 func (r *promotionReader) block(title, alias string, body bool) error {
-	t := pumlline.PromoteTitle.FindStringSubmatch(title)
-	if u := pumlline.PromoteTitleUntyped.FindStringSubmatch(title); t == nil && u != nil {
+	t, ok := pumlline.ParsePromoteTitle(title)
+	if u := pumlline.PromoteTitleUntyped.FindStringSubmatch(title); !ok && u != nil {
 		return fmt.Errorf("the <<promote>> block %s: its title %q gives the IDs no type; write it as \"%s : (%s : <type of the IDs>) ⇸ %s\"", alias, title, u[1], u[2], u[3])
 	}
-	if t == nil {
+	if !ok {
 		return fmt.Errorf("expected a <<promote>> title of the form \"<map> : (<ID> : <Key>) ⇸ <Type>\", got %q", title)
 	}
-	if err := ident.CheckAll(alias, t[1], t[2]); err != nil {
+	if err := ident.CheckAll(alias, t.Map, t.ID); err != nil {
 		return fmt.Errorf("the <<promote>> block %s: %w", alias, err)
 	}
-	key, err := types.Parse(t[3])
+	key, err := types.Parse(t.Key)
 	if err != nil {
 		return fmt.Errorf("the <<promote>> block %s: the type of the IDs: %w", alias, err)
 	}
-	val, err := types.Parse(t[4])
+	val, err := types.Parse(t.Val)
 	if err != nil {
 		return fmt.Errorf("the <<promote>> block %s: the type of an instance: %w", alias, err)
 	}
 	mode := r.mode()
-	if r.moves[mode][t[1]] {
-		return fmt.Errorf("a second <<promote>> block of %s in %s; a map has one block per mode", t[1], mode)
+	if r.moves[mode][t.Map] {
+		return fmt.Errorf("a second <<promote>> block of %s in %s; a map has one block per mode", t.Map, mode)
 	}
-	f, err := r.familyOf(t[1])
+	f, err := r.familyOf(t.Map)
 	if err != nil {
-		r.p.Families = append(r.p.Families, core.Family{Map: t[1], ID: t[2], Key: key, Val: val})
+		r.p.Families = append(r.p.Families, core.Family{Map: t.Map, ID: t.ID, Key: key, Val: val})
 		f = &r.p.Families[len(r.p.Families)-1]
-	} else if f.ID != t[2] {
-		return fmt.Errorf("%s: the blocks of %s write its ID as %s and as %s", alias, t[1], f.ID, t[2])
+	} else if f.ID != t.ID {
+		return fmt.Errorf("%s: the blocks of %s write its ID as %s and as %s", alias, t.Map, f.ID, t.ID)
 	} else if m, n := types.MapOf(f.Key, f.Val), types.MapOf(key, val); !m.Equal(n) {
-		return fmt.Errorf("%s: the blocks of %s give it the type %s and the type %s", alias, t[1], m, n)
+		return fmt.Errorf("%s: the blocks of %s give it the type %s and the type %s", alias, t.Map, m, n)
 	}
-	r.holds[mode][t[1]], r.moves[mode][t[1]] = true, true
+	r.holds[mode][t.Map], r.moves[mode][t.Map] = true, true
 	if r.aliases[mode] == nil {
 		r.aliases[mode] = map[string]string{}
 	}
-	r.aliases[mode][t[1]] = alias
+	r.aliases[mode][t.Map] = alias
 	if f.Blocks == nil {
 		f.Blocks = map[string]string{}
 	}
 	f.Blocks[mode] = alias
 	if body {
 		if r.includes[f.Map] != "" {
-			return fmt.Errorf("a second <<promote>> block of %s with a body; one block includes its local diagram", t[1])
+			return fmt.Errorf("a second <<promote>> block of %s with a body; one block includes its local diagram", t.Map)
 		}
 		r.family = f
 		r.depth++

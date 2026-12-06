@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/google/go-cmp/cmp"
 )
@@ -193,5 +194,57 @@ func TestPostLeavesVariableFreeRuleSuggestsAPostTheReaderAcceptsAndTheRuleKeepsS
 	}
 	if got := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, in); len(got) != 0 {
 		t.Errorf("the suggestion %q still gets %+v", suggested, got)
+	}
+}
+
+func TestPostLeavesVariableFreeRuleUnderNextStateFunc(t *testing.T) {
+	type testCase struct {
+		Source  string
+		WantTSV string
+	}
+
+	header := "file\tstart_line\tend_line\trule\tseverity\tmessage\n"
+	diagram := func(start string, lines ...string) string {
+		return strings.Join(append(append([]string{
+			"@startuml", "' CSDF-POST-MODE next-state-func", `state "s0" as s0`, "s0 : n ; Nat", `state "s1" as s1`, "[*] --> s0" + start,
+		}, lines...), "@enduml", ""), "\n")
+	}
+
+	testCases := map[string]testCase{
+		"a next-state function gives every variable after the step, naming none of them primed (representative value)": {
+			Source:  diagram(" : Init", "s0 --> s0 : a ; ; Inc"),
+			WantTSV: header,
+		},
+		"an edge naming no next-state function gives its target no state (representative value)": {
+			Source:  diagram(" : Init", "s0 --> s0 : a"),
+			WantTSV: header + "a.puml\t7\t7\tpost-leaves-variable-free\tERROR\tThe edge `s0` -> `s0` on `a` names no next-state function, so it gives no value to `n` after the step: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the states after the step in the post.\n",
+		},
+		"a start edge naming no next-state function gives the start state no state (representative value)": {
+			Source:  diagram(""),
+			WantTSV: header + "a.puml\t6\t6\tpost-leaves-variable-free\tERROR\tThe start edge to state `s0` names no next-state function, so it gives no value to `n` at the start: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the start states in the post.\n",
+		},
+		"an edge to a state without variables needs no next-state function (lower boundary value)": {
+			Source:  diagram(" : Init", "s0 --> s1 : a"),
+			WantTSV: header,
+		},
+	}
+
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			in := mustInput(t, "a.puml", []byte(testCase.Source), coreio.NoLift)
+
+			// Execute
+			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, in)
+
+			// Assert
+			var sb strings.Builder
+			if err := lint.WriteTSV(&sb, findings); err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(testCase.WantTSV, sb.String()); diff != "" {
+				t.Error(diff)
+			}
+		})
 	}
 }

@@ -1,6 +1,7 @@
 package rendering
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -53,11 +54,20 @@ func carried(g Glue, f, marked clause.And, role core.Role) error {
 	if read, _, err := liftClause(g, f, role, &l); err == nil && clause.AlphaEqual(back, read) {
 		return nil
 	}
-	want, err := clause.Print(f)
+	got, err := clause.Print(back)
 	if err != nil {
 		return err
 	}
-	got, err := clause.Print(back)
+	want, err := clause.Print(f)
+	if errors.Is(err, clause.ErrGlueSpelled) {
+		// f holds a construct only a glue spells, such as an any_value,
+		// which back, being no alpha-equal reading, does not hold as f
+		// does: named as the glue renders it.
+		if want, err = clause.Print(marked); err != nil {
+			return err
+		}
+		return fmt.Errorf("the %s glue reads its markers of %q back as %q: a construct holding an atom of another language is carried only by a glue of that language: give the glue of the language of its atoms", l.Name, want, got)
+	}
 	if err != nil {
 		return err
 	}

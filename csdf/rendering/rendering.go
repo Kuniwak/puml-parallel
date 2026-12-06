@@ -25,7 +25,7 @@ import (
 // indexFields, fieldFields and letFields are the keys of the FORMs of
 // index, field and let, map and key, of and name, and body and bindings, as
 // the table of the constructs gives them.
-var indexFields, fieldFields, letFields = constructFields("index"), constructFields("field"), constructFields("let")
+var indexFields, fieldFields, letFields, anyValueFields = constructFields("index"), constructFields("field"), constructFields("let"), constructFields("any_value")
 
 func constructFields(name string) [2]string {
 	fields, ok := constructs.Fields(name)
@@ -530,8 +530,31 @@ func (c *conjuncts) of(form any) ([]clause.Formula, error) {
 		return []clause.Formula{e}, nil
 	case name == "let":
 		return c.let(args)
+	case name == "any_value":
+		return c.anyValue(args)
 	}
 	return nil, fmt.Errorf("the atom %s spells the construct %s, but the tools' tree does not read the construct %s yet", c.shown, name, name)
+}
+
+// anyValue is the any_value args: the variable after the step its hole names ranging
+// over its type.
+func (c *conjuncts) anyValue(args any) ([]clause.Formula, error) {
+	obj, ok := args.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("the atom %s spells any_value with %v, not an object", c.shown, args)
+	}
+	i, err := c.index(obj[anyValueFields[0]])
+	if err != nil {
+		return nil, err
+	}
+	if v, ok := c.terms[i].(clause.Free); !ok || !v.Primed {
+		return nil, fmt.Errorf("the atom %s spells any_value of %v, not a variable after the step", c.shown, c.terms[i])
+	}
+	typ, ok := obj[anyValueFields[1]].(string)
+	if !ok {
+		return nil, fmt.Errorf("the atom %s spells any_value over the type %v, not a name", c.shown, obj[anyValueFields[1]])
+	}
+	return []clause.Formula{clause.AnyValue{Var: c.terms[i], Type: typ}}, nil
 }
 
 // let is the body of the let args with each of its bound holes replaced by
@@ -1051,6 +1074,8 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 			f = forms[0]
 		}
 		return Form{"exists": map[string]any{"type": c.Type, "bound": indexOf(terms, v), "body": f}}, nil
+	case clause.AnyValue:
+		return Form{"any_value": map[string]any{anyValueFields[0]: indexOf(terms, c.Var), anyValueFields[1]: c.Type}}, nil
 	case clause.Builtin:
 		if c.Op == clause.OpInputs {
 			idx := make([]any, len(c.Args))
