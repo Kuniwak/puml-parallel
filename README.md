@@ -652,6 +652,18 @@ $ pumllayoutsync -rewrite layout.json > mended.json && pumllayoutsync mended.jso
 file	start_line	end_line	rule	severity	message
 ```
 
+The source compared is the one the drawing carries, which an editor of the
+drawing edits; `pumllayoutsync` reads no `.puml` file. To bring a drawing in
+step with a `.puml` file edited since, put the file in it with `jq`, and to
+run the other tools on the source a drawing carries, take it out the same
+way (the files its `!include` lines read are in `.source.includes`, and must
+be on disk for the tools to read them):
+
+```console
+$ jq --rawfile s diagram.puml '.source.text = $s' layout.json | pumllayoutsync -rewrite > mended.json
+$ jq -r .source.text layout.json | csdflint
+```
+
 `internal/rendersheet` checks every diagram of `examples` and of the
 tutorial, as written and decorated, laid out both ways, for a box drawn
 over another and a line drawn through a label or a state, and writes a
