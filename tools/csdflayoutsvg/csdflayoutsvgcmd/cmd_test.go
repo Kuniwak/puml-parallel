@@ -7,7 +7,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
-	"github.com/Kuniwak/puml-parallel/v14/puml/svg"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -28,6 +27,12 @@ func TestNewMainFuncWritesTheLayoutAsSVG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	want := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" font-family="f" font-size="13">
+<g class="entity" id="ent0001" data-qualified-name="a">
+<rect x="0" y="0" width="5" height="5" fill="#fff"/>
+</g>
+</svg>
+`
 	tests := map[string][]string{
 		"by the default runtime":                           nil,
 		"by the runtime -js-cmd names, with its arguments": {"-js-cmd", "node --no-warnings"},
@@ -38,7 +43,7 @@ func TestNewMainFuncWritesTheLayoutAsSVG(t *testing.T) {
 			if status != 0 {
 				t.Fatalf("want 0, got %d: %s", status, stderr)
 			}
-			if diff := cmp.Diff(svg.Render(doc), out); diff != "" {
+			if diff := cmp.Diff(want, out); diff != "" {
 				t.Error(diff)
 			}
 		})
