@@ -290,8 +290,8 @@ func Mend(doc Doc) (Doc, Mismatch, error) {
 }
 
 // Relabel is the link g drawn with the label of s, the same link outlined
-// (Outline): where g's label was, else at the middle of g's line; an error
-// when g draws no line.
+// (Outline): where g's label was, else beside the middle of g's line
+// (LabelBeside, MiddleOf); an error when g draws no line.
 func (g Group) Relabel(s Group) (Group, error) {
 	drawn := slices.DeleteFunc(slices.Clone(g.Shapes), func(sh Shape) bool { return sh.Kind == "text" })
 	line := slices.IndexFunc(drawn, func(sh Shape) bool { return sh.Part == PartLine && sh.Kind == "path" })
@@ -304,9 +304,9 @@ func (g Group) Relabel(s Group) (Group, error) {
 		g.Label = nil
 		return g, nil
 	}
-	at := Point{X: g.Box.X + g.Box.W/2, Y: g.Box.Y + g.Box.H/2}
+	at := LabelBeside(MiddleOf(drawn[line].D), *s.Label)
 	if g.Label != nil {
-		at = Point{X: g.Label.X, Y: g.Label.Y}
+		at = *g.Label
 	}
 	dx, dy := at.X-s.Label.X, at.Y-s.Label.Y
 	for _, sh := range s.Shapes {

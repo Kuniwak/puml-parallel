@@ -1,10 +1,12 @@
 package layout
 
 import (
+	"math"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 	"github.com/google/go-cmp/cmp"
 )
@@ -101,5 +103,45 @@ func TestRelabelDrawsTheLabelWhereTheOldOneWas(t *testing.T) {
 	}
 	if got.Text() != "y" || got.Label.X != drawn.Label.X || got.Label.Y != drawn.Label.Y {
 		t.Errorf("Relabel() reads %q at %v, want %q at %v", got.Text(), got.Label, "y", drawn.Label)
+	}
+}
+
+func TestMiddleOfIsThePointHalfwayAlongAPath(t *testing.T) {
+	tests := map[string]struct {
+		d    []Seg
+		want Point
+	}{
+		"a line":            {d: []Seg{{Op: "M", Pts: []Point{{X: 0, Y: 0}}}, {Op: "L", Pts: []Point{{X: 0, Y: 10}}}}, want: Point{X: 0, Y: 5}},
+		"a line that bends": {d: []Seg{{Op: "M", Pts: []Point{{X: 0, Y: 0}}}, {Op: "L", Pts: []Point{{X: 0, Y: 10}}}, {Op: "L", Pts: []Point{{X: 30, Y: 10}}}}, want: Point{X: 10, Y: 10}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := MiddleOf(tt.d)
+
+			// Assert
+			if math.Abs(got.X-tt.want.X) > 0.5 || math.Abs(got.Y-tt.want.Y) > 0.5 {
+				t.Errorf("MiddleOf() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRelabelDrawsALabelALinkHadNoneOfBesideTheMiddleOfItsLine(t *testing.T) {
+	// Setup
+	doc := drawnFrom(t, drawnSource)
+	drawn := doc.LinksByEnds()[Ends{From: ".start.", To: "a"}][0]
+	outlined := Outline(parse(t, "@startuml\n[*] --> a : init\n@enduml\n", state.NoIncluder)).LinksByEnds()[Ends{From: ".start.", To: "a"}][0]
+
+	// Execute
+	got, err := drawn.Relabel(outlined)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := LabelBeside(MiddleOf(drawn.Shapes[0].D), *outlined.Label)
+	if diff := cmp.Diff(&want, got.Label); diff != "" {
+		t.Errorf("label mismatch (-want +got):\n%s", diff)
 	}
 }

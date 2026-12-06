@@ -2,6 +2,7 @@ package layout
 
 import (
 	"fmt"
+	"math"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
@@ -250,15 +251,41 @@ func StraightLink(g Group, from, to Rect, beyond float64) Group {
 	out := Group{Class: svgclass.Link, File: g.File, Line: g.Line, Shapes: arrowed(d, tip, toward)}
 	out.Box = bounds(out.Shapes[0].D)
 	if g.Label != nil {
-		dx, dy := mid.X+labelGap, mid.Y-g.Label.H/2
+		l := LabelBeside(mid, *g.Label)
+		dx, dy := l.X-g.Label.X, l.Y-g.Label.Y
 		for _, s := range g.Shapes {
 			out.Shapes = append(out.Shapes, translateShape(s, dx, dy))
 		}
-		l := translateRect(*g.Label, dx, dy)
 		out.Label = &l
 		out.Box = union(out.Box, l)
 	}
 	return out
+}
+
+// LabelBeside is the box label moved to the right of the point mid of a
+// line, a gap from it, centred on it top to bottom.
+func LabelBeside(mid Point, label Rect) Rect {
+	return Rect{X: mid.X + labelGap, Y: mid.Y - label.H/2, W: label.W, H: label.H}
+}
+
+// MiddleOf is the point halfway along the path d, as far along it from its
+// start as from its end, a curve measured by sampling.
+func MiddleOf(d []Seg) Point {
+	pts := append([]Point{d[0].Pts[0]}, sample(d)...)
+	total := 0.0
+	for i := 1; i < len(pts); i++ {
+		total += math.Hypot(pts[i].X-pts[i-1].X, pts[i].Y-pts[i-1].Y)
+	}
+	left := total / 2
+	for i := 1; i < len(pts); i++ {
+		step := math.Hypot(pts[i].X-pts[i-1].X, pts[i].Y-pts[i-1].Y)
+		if step >= left && step > 0 {
+			t := left / step
+			return Point{X: pts[i-1].X + (pts[i].X-pts[i-1].X)*t, Y: pts[i-1].Y + (pts[i].Y-pts[i-1].Y)*t}
+		}
+		left -= step
+	}
+	return pts[len(pts)-1]
 }
 
 // Fit is d made large enough for r and the margin around it.
