@@ -10,16 +10,14 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gosymmetry"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
 // pythonJudges is whether csdfbmc.formal tells the IDs apart in each case
 // of the table, expressions and functions, by name.
 func pythonJudges(t *testing.T) (expressions, functions map[string]bool) {
 	t.Helper()
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	python := pythontest.Require(t)
 	cmd := exec.Command(python, "-E", "-s", "-B", "-c", `
 import ast, json, sys
 from csdfbmc.formal import definitions, function_tells_apart, tells_apart

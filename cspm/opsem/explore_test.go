@@ -19,13 +19,9 @@ func transitions(l *LTS) []string {
 
 func explore(t *testing.T, source, name string) *LTS {
 	t.Helper()
-	script, err := cspm.Parse("", source)
+	env, err := LoadSource("", source)
 	if err != nil {
-		t.Fatalf("Parse: %v", err)
-	}
-	env, err := Load(script)
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+		t.Fatalf("LoadSource: %v", err)
 	}
 	l, err := env.Explore(name, 1000)
 	if err != nil {

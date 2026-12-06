@@ -29,7 +29,7 @@ func pythonAnswers(t *testing.T) []byte {
 }
 
 // withLint is the answers of the Python glue as the Lean glue gives them:
-// the one difference, the only line not byte for byte the same, is hello,
+// the one difference, the only line not byte for byte the same, is gluetest.Hello,
 // whose supports lists lint and lint_function too, which only the Lean glue answers.
 func withLint(answers []byte) []byte {
 	return bytes.ReplaceAll(answers, []byte(`"reads": ["1", "2"], "supports": ["lift"]}`), []byte(`"reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}`))
@@ -84,7 +84,7 @@ func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T
 func TestTheLeanGlueRefusesDEFSItCannotReadWithExit2BeforeHello(t *testing.T) {
 	// Setup
 	cmd := exec.Command(leangluetest.Glue(t), "/no/such/defs.lean")
-	cmd.Stdin = strings.NewReader(`{"op": "hello", "protocol": 3}` + "\n")
+	cmd.Stdin = strings.NewReader(gluetest.Hello)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 

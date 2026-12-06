@@ -51,6 +51,7 @@ type rawElement struct {
 	Stereotype string             `json:"stereotype"`
 	Body       *[]json.RawMessage `json:"body"`
 	State      string             `json:"state"`
+	NamePos    Pos                `json:"name_pos"`
 	Type       string             `json:"type"`
 	Src        string             `json:"src"`
 	Dst        string             `json:"dst"`
@@ -162,7 +163,7 @@ func (r *rawElement) element() (Element, error) {
 		}
 		return s, nil
 	case "state_var":
-		return &StateVarSyntax{Pos: r.Pos, State: r.State, Name: r.Name, Type: r.Type}, nil
+		return &StateVarSyntax{Pos: r.Pos, State: r.State, Name: r.Name, NamePos: r.NamePos, Type: r.Type, EndLine: r.EndLine}, nil
 	case "start_edge":
 		segments, err := clauseSegmentsOf(r.Segments, func(s *SegmentSyntax, c *ClauseSyntax) { s.Post = c })
 		if err != nil {

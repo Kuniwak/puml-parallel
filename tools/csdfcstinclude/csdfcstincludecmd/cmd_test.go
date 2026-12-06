@@ -49,12 +49,12 @@ func TestNewMainFunc(t *testing.T) {
 	}{
 		"the tree of the file included is put in the !include, its path the file read": {
 			stdin:      fileTreeOf(t, membersPath),
-			wantStdout: `"arg":"local/MEMBER.puml","tree":{"kind":"csdf-syntax-tree","version":4,"path":"../../../examples/csdfpromote/local/MEMBER.puml"`,
+			wantStdout: `"arg":"local/MEMBER.puml","tree":{"kind":"csdf-syntax-tree","version":5,"path":"../../../examples/csdfpromote/local/MEMBER.puml"`,
 		},
 		"-base resolves the !include of a tree with no path, its path joined to base": {
 			args:       []string{"-base", "../../../examples/csdfpromote"},
 			stdin:      syntaxTreeOf(t, "", global),
-			wantStdout: `"arg":"local/MEMBER.puml","tree":{"kind":"csdf-syntax-tree","version":4,"path":"../../../examples/csdfpromote/local/MEMBER.puml"`,
+			wantStdout: `"arg":"local/MEMBER.puml","tree":{"kind":"csdf-syntax-tree","version":5,"path":"../../../examples/csdfpromote/local/MEMBER.puml"`,
 		},
 		"-base overrides the directory of the tree's path": {
 			args:       []string{"-base", "../../../examples/csdfpromote"},
@@ -73,7 +73,7 @@ func TestNewMainFunc(t *testing.T) {
 		},
 		"a tree with no path has its !include resolved against the current directory": {
 			stdin:      syntaxTreeOf(t, "", "@startuml G\n!include testdata/LEAF.puml\n@enduml\n"),
-			wantStdout: `"arg":"testdata/LEAF.puml","tree":{"kind":"csdf-syntax-tree","version":4,"path":"testdata/LEAF.puml"`,
+			wantStdout: `"arg":"testdata/LEAF.puml","tree":{"kind":"csdf-syntax-tree","version":5,"path":"testdata/LEAF.puml"`,
 		},
 		"a missing file is refused": {
 			stdin:      fileTreeOf(t, "testdata/MISSING.puml"),

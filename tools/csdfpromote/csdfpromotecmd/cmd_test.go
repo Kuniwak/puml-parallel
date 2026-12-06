@@ -4,13 +4,13 @@ import (
 	"encoding/json"
 	"flag"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -150,13 +150,13 @@ func TestNewMainFunc(t *testing.T) {
 		"-format json prints the expansion as csdfparse prints a diagram": {
 			args:         []string{"-format", "json"},
 			file:         membersPath,
-			wantStdout:   []string{`"version":3`, `"op":"notin"`, `"hints":[`},
+			wantStdout:   []string{`"version":4`, `"op":"notin"`, `"hints":[`},
 			wantNoStdout: []string{"@startuml", `"origin"`, `csdfbuiltin.Let(`},
 		},
 		"-format json prints a diagram with no directive as it is, its end edge included": {
 			args:       []string{"-format", "json"},
 			file:       "../../../csdf/testdata/valid/skip.puml",
-			wantStdout: []string{`"version":3`, `"ends":[{"src":"s0","guard":[]}]`},
+			wantStdout: []string{`"version":4`, `"ends":[{"src":"s0","guard":[],"line":6}]`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in a CSDF recording its post mode": {
 			args: []string{"-evaluator-module", "csdfbmc.python_glue"},
@@ -244,13 +244,13 @@ end note
 		"the !include of a diagram file is resolved against its directory": {
 			args:       []string{"-format", "json"},
 			file:       membersPath,
-			wantStdout: []string{`"version":3`, `"op":"notin"`},
+			wantStdout: []string{`"version":4`, `"op":"notin"`},
 		},
 		"the !include of a diagram on standard input is resolved against -base": {
 			args:       []string{"-format", "json"},
 			stdin:      "@startuml G\nstate \"R\" as r {\n  state \"members : (会員ID : 会員ID) ⇸ Member\" as m <<promote>> {\n    !include local/MEMBER.puml\n  }\n}\n[*] --> r\n@enduml\n",
 			base:       "../../../examples/csdfpromote",
-			wantStdout: []string{`"version":3`, `"families":[{`},
+			wantStdout: []string{`"version":4`, `"families":[{`},
 		},
 		"the !include of a diagram on standard input is resolved against the current directory with no -base": {
 			stdin:           "@startuml G\n!include local/MEMBER.puml\n@enduml\n",
@@ -270,7 +270,7 @@ end note
 			wantStderr:      "no base directory",
 		},
 		"a syntax tree (JSON) is refused, wanting the diagram": {
-			stdin:           `{"kind":"csdf-syntax-tree","version":4,"body":[]}`,
+			stdin:           `{"kind":"csdf-syntax-tree","version":5,"body":[]}`,
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "want the diagram (PlantUML or PNG), not JSON",
@@ -598,9 +598,7 @@ func glueOfRecorded(t *testing.T, path string) []string {
 	if !ok {
 		t.Fatalf("%s records the language %s, which no reference glue reads", path, language)
 	}
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	pythontest.Require(t)
 	return []string{"-evaluator-module", module}
 }
 

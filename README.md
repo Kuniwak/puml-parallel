@@ -93,7 +93,7 @@ keeps every element in the order written, each with its `line` and `col`
 
 ```console
 $ csdfparse examples/csdfparallel/user.puml | jq -c '.body |= .[:2]'
-{"kind":"csdf-syntax-tree","version":4,"path":"examples/csdfparallel/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"state":"userIdle","name":"wanted","type":"ProductSet"}]}
+{"kind":"csdf-syntax-tree","version":5,"path":"examples/csdfparallel/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"end_line":4,"state":"userIdle","name":"wanted","name_pos":{"line":4,"col":12},"type":"ProductSet"}]}
 ```
 
 `csdfcstinclude` resolves the `!include` lines of that tree and prints the tree
@@ -111,7 +111,7 @@ $ csdfparse examples/csdfpromote/RECEIPTS.puml | csdfcstinclude
 $ csdfparse < examples/csdfpromote/RECEIPTS.puml | csdfcstinclude -base examples/csdfpromote
 ```
 
-The diagram `csdfirbmc` reads is another JSON, `"version": 3`
+The diagram `csdfirbmc` reads is another JSON, `"version": 4`
 of the shape `core.DiagramDoc` (`csdf/core/json.go`), which
 `csdfpromote -format json` writes of a diagram, plain or global, its
 `!include` lines resolved (`csdfpromote -evaluator-go -format json x.puml`):
@@ -124,15 +124,17 @@ with its `channel`, its `fields` (each a `dir`, `?` or `!`, and a `name`), its
 `guard`, its `post` and its `line`, and, for an edge of a global diagram
 made of local edges, their `origins`, each the `file` the `!include` of its
 family names, as written, and its `line` there, in the order of the local
-diagrams' moves (left out for any other edge); the end edges `ends`; the assume notes
+diagrams' moves (left out for any other edge); the end edges `ends`,
+each with its `src`, its `guard` and its `line`; the assume notes
 `assumes`; and `families`, the family of each map: the `map`, its `key` (the
 ID parameter of the promote directive) and `key_type` (the type of the IDs,
 which keys the map), the local `states` in order, the local
 start state `init` among them, which is absence, and the `vars` of each local
 state with their types, the fields an instance there holds (empty for a
 diagram no promotion made). A type is written as
-docs/SYNTAX.md writes it (`K ⇸ V` for a map type). Version 2 added `families`
-and version 3 the `key` of each and the declared types; a reader refuses any
+docs/SYNTAX.md writes it (`K ⇸ V` for a map type). Version 2 added `families`,
+version 3 the `key` of each and the declared types, and version 4 the
+`line` of each end edge; a reader refuses any
 other version, so a JSON written by an older release is written again. A clause is a list of its conjuncts, each a tagged union with a
 `kind`: an `atom`, its text as it holds it (`pieces`), the argument each hole
 reads (`holes`) and the terms they stand for (`args`); a `builtin`, its `op`
@@ -527,12 +529,12 @@ $ git diff -U0 origin/master -- examples/csdfparallel/vending_machine.puml \
 `csdfdecorate` prints a diagram with the label of each edge, the start edge
 and each end edge written for people in PlantUML's Creole: a line each for
 the event, the condition, the change and the variables kept (a marker of
-`eq`, such as the Go glue's `csdfbuiltin.Eq($x', $x)`) or emptied (a marker
-of `empty`, such as `csdfbuiltin.Empty($x')`), one conjunct to a line.
+`eq`, such as the Go glue's `csdfbuiltin.Eq($x', $x)`), one conjunct to a
+line.
 These lines are read from the conjuncts the glue lifts: a clause written as
 one atom of the glue's conjunction (`… && …`), as `csdflint -rewrite` and
 the composing tools write it, is split at it as one written with ` ∧ ` is,
-and each conjunct other than a kept or emptied variable is printed as the
+and each conjunct other than a kept variable is printed as the
 diagram writes it, a construct as its marker
 (docs/NO_BUILTIN_SYNTAX.md, Display). A hole is drawn as its term,
 without `$` or braces. Each variable and field
@@ -540,8 +542,10 @@ a hole's term names is in colour, followed, small and grey, by where it
 comes from: after the step when primed, the event for a field of the event,
 before the step otherwise. A name written without `$` is the atom's text
 and is drawn as written, so write a variable as a hole for it to show, as
-`$y' is $y`. The kept and the emptied lines name their variables without an
-origin. `-lang` picks the words, `en` (the default) or `ja`. Every line
+`$y' is $y`. The kept line names its variables without an origin. A line
+declaring a variable of a state, `s : x ; T`, is written with `x` in the
+same colour, followed by its type, `x : T`; a line in a `CSDF-IGNORE`
+region stays as it is. `-lang` picks the words, `en` (the default) or `ja`. Every line
 stays where it was, so a drawing of the output maps to the diagram as a
 drawing of the diagram does, and `csdfreplweb` can draw with it.
 It takes a glue by `-evaluator-go`, `-evaluator` or `-evaluator-module`
@@ -1695,7 +1699,7 @@ which `csdfircover traces` reads by `-traces -`. An event is written as
 value an event cannot hold, holding `?` or `!`, is refused with exit
 status 2. An edge no explored state takes, a `tau` edge no visible event
 follows and an end reached by `tau` steps only are warned of on stderr,
-the exit status still 0; a model without the edge labels is refused with exit status 2.
+the exit status still 0.
 
 ```console
 $ ./model/check --witness w --max-states 100000 | csdfircover traces d.json -traces - \

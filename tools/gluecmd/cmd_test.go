@@ -3,13 +3,14 @@ package gluecmd
 import (
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -22,18 +23,9 @@ func run(t *testing.T, g csdfbmc.BundledGlue, env map[string]string, stdin strin
 	return status, spy
 }
 
-func needPython(t *testing.T) {
-	t.Helper()
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
-}
-
-const hello = `{"op": "hello", "protocol": 3}` + "\n"
-
 func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
-	needPython(t)
 	// Setup
+	pythontest.Require(t)
 	defs := filepath.Join(t.TempDir(), "defs.py")
 	if err := os.WriteFile(defs, []byte("def step(n):\n    return n + 1\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -41,7 +33,7 @@ func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 	guard := `{"op": "guard", "atom": {"text": ["step(", ") == 2"], "holes": [0], "primed": [false]}, "values": [[1]]}` + "\n"
 
 	// Execute
-	status, spy := run(t, csdfbmc.GluePython, map[string]string{"CSDF_CACHE": t.TempDir()}, hello+guard, defs)
+	status, spy := run(t, csdfbmc.GluePython, map[string]string{"CSDF_CACHE": t.TempDir()}, gluetest.Hello+guard, defs)
 
 	// Assert
 	if status != 0 || !strings.HasSuffix(spy.Stdout.String(), `{"results": [true]}`+"\n") {
@@ -52,7 +44,7 @@ func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 }
 
 func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
-	needPython(t)
+	// Setup
 	broken := filepath.Join(t.TempDir(), "defs.py")
 	if err := os.WriteFile(broken, []byte("STEP = undefined_name\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -67,10 +59,11 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
+			pythontest.Require(t)
 			env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 			// Execute
-			status, spy := run(t, c.glue, env, hello, c.defs)
+			status, spy := run(t, c.glue, env, gluetest.Hello, c.defs)
 
 			// Assert
 			if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), c.defs) {
@@ -87,7 +80,7 @@ func TestAnUnknownOptionIsAUsageErrorWithExit1(t *testing.T) {
 	env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 	// Execute
-	status, spy := run(t, csdfbmc.GluePython, env, hello, "-bogus")
+	status, spy := run(t, csdfbmc.GluePython, env, gluetest.Hello, "-bogus")
 
 	// Assert
 	if status != 1 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), "-bogus") {
@@ -102,7 +95,7 @@ func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
 	env := map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_PYTHON": "/no/such/python3"}
 
 	// Execute
-	status, spy := run(t, csdfbmc.GluePython, env, hello)
+	status, spy := run(t, csdfbmc.GluePython, env, gluetest.Hello)
 
 	// Assert
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/python3") {
@@ -128,8 +121,8 @@ func TestHelpSaysTheGluesDEFS(t *testing.T) {
 }
 
 func TestAProofGlueAnswersPreludeWithItsDEFSVerbatim(t *testing.T) {
-	needPython(t)
 	// Setup
+	pythontest.Require(t)
 	text := "definition Waste :: \"val \\<Rightarrow> bool\" where \"Waste v \\<equiv> True\"\n"
 	defs := filepath.Join(t.TempDir(), "defs.thy")
 	if err := os.WriteFile(defs, []byte(text), 0o644); err != nil {
@@ -137,7 +130,7 @@ func TestAProofGlueAnswersPreludeWithItsDEFSVerbatim(t *testing.T) {
 	}
 
 	// Execute
-	status, spy := run(t, csdfbmc.GlueIsabelle, map[string]string{"CSDF_CACHE": t.TempDir()}, hello+`{"op": "prelude"}`+"\n", defs)
+	status, spy := run(t, csdfbmc.GlueIsabelle, map[string]string{"CSDF_CACHE": t.TempDir()}, gluetest.Hello+`{"op": "prelude"}`+"\n", defs)
 
 	// Assert
 	lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")

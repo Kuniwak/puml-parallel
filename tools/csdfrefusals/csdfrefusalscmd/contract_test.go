@@ -85,36 +85,29 @@ func TestFilesOfAClauseFreeDiagramAreSettledStructurally(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				mode, err := tracechk.NewMode(tracechk.ReadingMay, e.Expect)
+				mode := tracechk.MustNewMode(tracechk.ReadingMay, e.Expect)
+				traces, err := tracechk.ReadTraceFiles(strings.NewReader(refusalFiles(t, diagram, e.Refusals)))
 				if err != nil {
 					t.Fatal(err)
 				}
-				paths, err := tracechk.ReadTraceListTSV(strings.NewReader(refusalFiles(t, diagram, e.Refusals)))
-				if err != nil {
-					t.Fatal(err)
-				}
-				if len(paths) == 0 {
+				if len(traces) == 0 {
 					t.Fatal("want some file")
 				}
-				for _, path := range paths {
-					bs, err := os.ReadFile(path)
-					if err != nil {
-						t.Fatal(err)
-					}
-					tr, err := tracechk.ReadTrace(path, strings.NewReader(string(bs)))
-					if err != nil {
-						t.Fatal(err)
-					}
 
-					// Execute
+				// Execute
+				settled := map[string]bool{}
+				for _, tr := range traces {
 					violated, err := tracechk.Run(mode, d, []tracechk.Trace{tr}, io.Discard)
-
-					// Assert
 					if err != nil {
 						t.Fatal(err)
 					}
+					settled[tr.Name] = violated
+				}
+
+				// Assert
+				for name, violated := range settled {
 					if !violated {
-						t.Errorf("%s: want it settled against -expect %v, got not\n%s", path, e.Expect, bs)
+						t.Errorf("%s: want it settled against -expect %v, got not", name, e.Expect)
 					}
 				}
 			})

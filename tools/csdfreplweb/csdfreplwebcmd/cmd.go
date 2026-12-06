@@ -47,19 +47,11 @@ type ChooseEngine func(opts *Options) engineload.Source
 type ChooseScripts func(opts *Options) scriptload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source { return scriptload.Of(opts.TscCmd, web.ScriptSources()) })
-}
-
-// EngineOf is the Source of the engine a page carries: the file engine,
-// gzipped or not, else the one the binary embeds, else the one the go
-// command builds, kept under the user cache directory (csdfreplweb).
-func EngineOf(engine string) engineload.Source {
-	builder := engineload.Builder{Go: engineload.ExecGo{}, Module: engineload.ThisModule()}
-	builder.WorkDir, _ = os.Getwd()
-	if dir, err := os.UserCacheDir(); err == nil {
-		builder.CacheDir = filepath.Join(dir, "csdfreplweb")
+	return func(opts *Options, inout *cli.ProcInout) error {
+		choose := engineload.Chooser(inout.Environ(), os.Getwd, os.UserCacheDir)
+		engineOf := func(opts *Options) engineload.Source { return choose(opts.Engine) }
+		return newMainFunc(RunPlantUML, engineOf, func(opts *Options) scriptload.Source { return scriptload.Of(opts.TscCmd, web.ScriptSources()) })(opts, inout)
 	}
-	return engineload.Choose(engine, engineload.Release(builder.Source()))
 }
 
 // LoadEngine is the engine source answers, saying what to do when it
@@ -148,8 +140,8 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts Choo
 		}
 		var python *web.Python
 		if opts.GoGlue != nil {
-			if page.Go, err = GoGlueOf(*opts.GoGlue, opts.Checker, d, opts.File, inout.Env); err != nil {
-				return err
+			if page.Go, err = web.BuildGoGlue(*opts.GoGlue, opts.Checker, d, opts.File, inout.Env, inout.Environ()); err != nil {
+				return fmt.Errorf("csdfreplwebcmd: %w", err)
 			}
 		} else if python, err = PythonOf(opts.Checker, opts.Pyodide); err != nil {
 			return err

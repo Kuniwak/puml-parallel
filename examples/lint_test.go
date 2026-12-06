@@ -71,14 +71,11 @@ func moduleGlue(language, defs string) []string {
 
 // leanGlue are the csdflint arguments linting the lean representation of
 // the diagram at path through the Lean glue, given <stem>_defs.lean beside
-// it, when the glue is built (csdf/bmc/leanglue); without it, none, as of
-// a language read without a glue.
+// it. Without the glue built t is skipped, or fails as leangluetest.Glue
+// says (csdf/bmc/leanglue).
 func leanGlue(t *testing.T, path string) []string {
 	t.Helper()
-	glue, ok := leangluetest.Find(t)
-	if !ok {
-		return nil
-	}
+	glue := leangluetest.Glue(t)
 	stem := strings.ToLower(strings.TrimSuffix(filepath.Base(path), ".puml"))
 	if defs := filepath.Join(filepath.Dir(path), stem+"_defs.lean"); fileExists(defs) {
 		return []string{"-evaluator", glue + " " + defs}
@@ -161,18 +158,20 @@ func exampleProblems(t *testing.T, path string) []string {
 	case representationsLine.MatchString(src):
 		var problems []string
 		for _, name := range strings.Fields(representationsLine.FindStringSubmatch(src)[1]) {
-			exit, out, stderr := run(t, "csdfswitch", []string{"-representation", name, path}, "")
-			if exit != 0 {
-				problems = append(problems, fmt.Sprintf("csdfswitch -representation %s: want 0, got %d: %s", name, exit, stderr))
-				continue
-			}
-			glue := moduleGlue(recordedLanguage(out), defs)
-			if name == "lean" {
-				glue = leanGlue(t, path)
-			}
-			for _, p := range lintProblems(t, glue, out) {
-				problems = append(problems, "representation "+name+": "+p)
-			}
+			t.Run(name, func(t *testing.T) {
+				exit, out, stderr := run(t, "csdfswitch", []string{"-representation", name, path}, "")
+				if exit != 0 {
+					problems = append(problems, fmt.Sprintf("csdfswitch -representation %s: want 0, got %d: %s", name, exit, stderr))
+					return
+				}
+				glue := moduleGlue(recordedLanguage(out), defs)
+				if name == "lean" {
+					glue = leanGlue(t, path)
+				}
+				for _, p := range lintProblems(t, glue, out) {
+					problems = append(problems, "representation "+name+": "+p)
+				}
+			})
 		}
 		return problems
 	default:

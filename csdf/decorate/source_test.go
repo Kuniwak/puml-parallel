@@ -57,28 +57,32 @@ func TestSource(t *testing.T) {
 }
 
 func TestWithIncludesShouldWriteTheLocalDiagramsDecoratedAtThePathsUnderDir(t *testing.T) {
-	// Setup
-	sources := map[string]string{"local/M.puml": local}
-	includer := func(string) coreio.Include { return coreio.SourcesIncluder(sources) }
-	dir := t.TempDir()
-	written := map[string]string{}
-	write := func(path string, data []byte) error {
-		written[path] = string(data)
-		return nil
-	}
+	for name, eol := range map[string]string{"LF": "\n", "CRLF": "\r\n"} {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			sources := map[string]string{"local/M.puml": strings.ReplaceAll(local, "\n", eol)}
+			includer := func(string) coreio.Include { return coreio.SourcesIncluder(sources) }
+			dir := t.TempDir()
+			written := map[string]string{}
+			write := func(path string, data []byte) error {
+				written[path] = string(data)
+				return nil
+			}
 
-	// Execute
-	out, err := WithIncludes(global, coreio.SourcesIncluder(sources), includer, dir, coreio.NoLift, English, core.AsWritten, write)
+			// Execute
+			out, err := WithIncludes(strings.ReplaceAll(global, "\n", eol), coreio.SourcesIncluder(sources), includer, dir, coreio.NoLift, English, core.AsWritten, write)
 
-	// Assert
-	if err != nil {
-		t.Fatalf("WithIncludes() error = %v", err)
-	}
-	target := filepath.Join(dir, "local", "M.puml")
-	if want := "\n    !include " + target + "\n"; !strings.Contains(out, want) {
-		t.Errorf("WithIncludes() = %q, want it to hold %q", out, want)
-	}
-	if want := "memNone --> memActive : <color:#888>Event:</color> <b>OPEN</b>"; !strings.Contains(written[target], want) {
-		t.Errorf("written[%s] = %q, want it to hold %q", target, written[target], want)
+			// Assert
+			if err != nil {
+				t.Fatalf("WithIncludes() error = %v", err)
+			}
+			target := filepath.Join(dir, "local", "M.puml")
+			if want := eol + "    !include " + target + eol; !strings.Contains(out, want) {
+				t.Errorf("WithIncludes() = %q, want it to hold %q", out, want)
+			}
+			if want := "memNone --> memActive : <color:#888>Event:</color> <b>OPEN</b>"; !strings.Contains(written[target], want) {
+				t.Errorf("written[%s] = %q, want it to hold %q", target, written[target], want)
+			}
+		})
 	}
 }

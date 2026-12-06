@@ -5,20 +5,15 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/cspm"
 	"github.com/Kuniwak/puml-parallel/v14/cspm/opsem"
 	"github.com/google/go-cmp/cmp"
 )
 
 func write(t *testing.T, source, name string) (string, error) {
 	t.Helper()
-	script, err := cspm.Parse("", source)
+	env, err := opsem.LoadSource("", source)
 	if err != nil {
-		t.Fatalf("Parse: %v", err)
-	}
-	env, err := opsem.Load(script)
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+		t.Fatalf("LoadSource: %v", err)
 	}
 	return Write(env, name, 1000)
 }
@@ -100,10 +95,10 @@ end note
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Exercise
+			// Execute
 			got, err := write(t, tt.source, "P")
 
-			// Verify
+			// Assert
 			if err != nil {
 				t.Fatalf("Write: %v", err)
 			}
@@ -134,10 +129,10 @@ func TestWriteRefusesWhatACSDFCannotSay(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Exercise
+			// Execute
 			_, err := write(t, tt.source, "P")
 
-			// Verify
+			// Assert
 			if err == nil {
 				t.Fatal("want an error")
 			}
@@ -151,15 +146,15 @@ func TestWriteRefusesWhatACSDFCannotSay(t *testing.T) {
 func TestWriteWritesWhatTheCSDFReaderReadsBack(t *testing.T) {
 	// Setup
 	source := "channel a, b, c\nA = {| a |}\nP = ((a -> b -> SKIP) [[ b <- c ]] [| {c} |] c -> SKIP) \\ A\n"
+
+	// Execute
 	text, err := write(t, source, "P")
+
+	// Assert
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
-
-	// Exercise
 	d, err := coreio.Read(text)
-
-	// Verify
 	if err != nil {
 		t.Fatalf("coreio.Read: %v\n%s", err, text)
 	}
@@ -188,19 +183,25 @@ func TestWriteWritesWhatTheCSDFReaderReadsBack(t *testing.T) {
 func TestWriteLabelsAStateWithItsTerm(t *testing.T) {
 	// Setup
 	source := "channel a, b__c___d\nP = ((a -> STOP) [[ a <- b__c___d ]] |~| SKIP) \\ {a}\n"
-	script, err := cspm.Parse("", source)
+	env, err := opsem.LoadSource("", source)
 	if err != nil {
-		t.Fatalf("Parse: %v", err)
-	}
-	env, err := opsem.Load(script)
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+		t.Fatalf("LoadSource: %v", err)
 	}
 	l, err := env.Explore("P", 1000)
 	if err != nil {
 		t.Fatalf("Explore: %v", err)
 	}
+	var want []string
+	for _, label := range l.States {
+		if label != "✓" {
+			want = append(want, label)
+		}
+	}
+
+	// Execute
 	text, err := Write(env, "P", 1000)
+
+	// Assert
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -208,19 +209,9 @@ func TestWriteLabelsAStateWithItsTerm(t *testing.T) {
 	if err != nil {
 		t.Fatalf("coreio.Read: %v", err)
 	}
-
-	// Exercise
 	var got []string
 	for _, s := range d.States {
 		got = append(got, d.Labels[s])
-	}
-
-	// Verify
-	var want []string
-	for _, label := range l.States {
-		if label != "✓" {
-			want = append(want, label)
-		}
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("labels mismatch (-want +got):\n%s", diff)
@@ -273,10 +264,10 @@ func TestDiagramMakesTheLTSADiagram(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Exercise
+			// Execute
 			got, err := Diagram("P", &tt.lts)
 
-			// Verify
+			// Assert
 			if err != nil {
 				t.Fatalf("Diagram: %v", err)
 			}
@@ -309,10 +300,10 @@ func TestDiagramRefusesAChannelACSDFCannotName(t *testing.T) {
 				Trans:  []opsem.Transition{{Src: 0, Dst: 1, Label: opsem.Label{Kind: opsem.Visible, Event: tt.channel}}},
 			}
 
-			// Exercise
+			// Execute
 			_, err := Diagram("P", l)
 
-			// Verify
+			// Assert
 			if err == nil {
 				t.Fatal("want an error")
 			}
