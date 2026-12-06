@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
@@ -28,17 +29,18 @@ type Go interface {
 	Run(dir string, env []string, args ...string) ([]byte, error)
 }
 
-// ExecGo is the Go that runs the go command on the PATH.
-type ExecGo struct{}
+// ExecGo is the Go that runs the go command on the PATH in Environ, the
+// environment it is given, as os.Environ gives one.
+type ExecGo struct{ Environ []string }
 
-func (ExecGo) Run(dir string, env []string, args ...string) ([]byte, error) {
+func (g ExecGo) Run(dir string, env []string, args ...string) ([]byte, error) {
 	bin, err := exec.LookPath("go")
 	if err != nil {
 		return nil, ErrNoGo
 	}
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), env...)
+	cmd.Env = append(slices.Clone(g.Environ), env...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {

@@ -47,14 +47,18 @@ type ChooseEngine func(opts *Options) engineload.Source
 type ChooseScripts func(opts *Options) scriptload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source { return scriptload.Of(opts.TscCmd, web.ScriptSources()) })
+	return func(opts *Options, inout *cli.ProcInout) error {
+		engineOf := func(opts *Options) engineload.Source { return EngineOf(opts.Engine, inout.Environ()) }
+		return newMainFunc(RunPlantUML, engineOf, func(opts *Options) scriptload.Source { return scriptload.Of(opts.TscCmd, web.ScriptSources()) })(opts, inout)
+	}
 }
 
 // EngineOf is the Source of the engine a page carries: the file engine,
 // gzipped or not, else the one the binary embeds, else the one the go
-// command builds, kept under the user cache directory (csdfreplweb).
-func EngineOf(engine string) engineload.Source {
-	builder := engineload.Builder{Go: engineload.ExecGo{}, Module: engineload.ThisModule()}
+// command builds in environ, kept under the user cache directory
+// (csdfreplweb).
+func EngineOf(engine string, environ []string) engineload.Source {
+	builder := engineload.Builder{Go: engineload.ExecGo{Environ: environ}, Module: engineload.ThisModule()}
 	builder.WorkDir, _ = os.Getwd()
 	if dir, err := os.UserCacheDir(); err == nil {
 		builder.CacheDir = filepath.Join(dir, "csdfreplweb")
