@@ -48,22 +48,23 @@ type ChooseScripts func(opts *Options) scriptload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
-		engineOf := func(opts *Options) engineload.Source { return EngineOf(opts.Engine, inout.Environ()) }
+		workDir, cacheDir := EngineDirs()
+		engineOf := func(opts *Options) engineload.Source {
+			return engineload.EngineOf(opts.Engine, inout.Environ(), workDir, cacheDir)
+		}
 		return newMainFunc(RunPlantUML, engineOf, func(opts *Options) scriptload.Source { return scriptload.Of(opts.TscCmd, web.ScriptSources()) })(opts, inout)
 	}
 }
 
-// EngineOf is the Source of the engine a page carries: the file engine,
-// gzipped or not, else the one the binary embeds, else the one the go
-// command builds in environ, kept under the user cache directory
-// (csdfreplweb).
-func EngineOf(engine string, environ []string) engineload.Source {
-	builder := engineload.Builder{Go: engineload.ExecGo{Environ: environ}, Module: engineload.ThisModule()}
-	builder.WorkDir, _ = os.Getwd()
+// EngineDirs are where the engine is built: the working directory, "" when
+// it cannot be had, and csdfreplweb under the user cache directory, ""
+// when there is none (engineload.EngineOf).
+func EngineDirs() (workDir, cacheDir string) {
+	workDir, _ = os.Getwd()
 	if dir, err := os.UserCacheDir(); err == nil {
-		builder.CacheDir = filepath.Join(dir, "csdfreplweb")
+		cacheDir = filepath.Join(dir, "csdfreplweb")
 	}
-	return engineload.Choose(engine, engineload.Release(builder.Source()))
+	return workDir, cacheDir
 }
 
 // LoadEngine is the engine source answers, saying what to do when it
@@ -152,8 +153,8 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts Choo
 		}
 		var python *web.Python
 		if opts.GoGlue != nil {
-			if page.Go, err = GoGlueOf(*opts.GoGlue, opts.Checker, d, opts.File, inout); err != nil {
-				return err
+			if page.Go, err = web.BuildGoGlue(*opts.GoGlue, opts.Checker, d, opts.File, inout.Env, inout.Environ()); err != nil {
+				return fmt.Errorf("csdfreplwebcmd: %w", err)
 			}
 		} else if python, err = PythonOf(opts.Checker, opts.Pyodide); err != nil {
 			return err

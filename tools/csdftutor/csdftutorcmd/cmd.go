@@ -23,7 +23,10 @@ import (
 
 func NewMainFunc() cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
-		engineOf := func(opts *Options) engineload.Source { return csdfreplwebcmd.EngineOf(opts.Engine, inout.Environ()) }
+		workDir, cacheDir := csdfreplwebcmd.EngineDirs()
+		engineOf := func(opts *Options) engineload.Source {
+			return engineload.EngineOf(opts.Engine, inout.Environ(), workDir, cacheDir)
+		}
 		return newMainFunc(csdfreplwebcmd.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
 			return scriptload.Of(opts.TscCmd, tutorial.ScriptSources()...)
 		})(opts, inout)
