@@ -26,7 +26,6 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 	}
 	// current is the state whose variables may come next, "" for none.
 	current := StateID("")
-	ended := false
 	for _, e := range tree.Body {
 		switch e := e.(type) {
 		case *CommentSyntax, *IgnoreSyntax, *UnchangedSyntax, *CopiesSyntax, *LintDisableSyntax:
@@ -56,9 +55,6 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 			d.Inputs[e.Channel] = Inputs{Channel: e.Channel, Function: e.Function, Positions: e.Positions, Line: e.Line}
 			continue
 		}
-		if _, ok := e.(*NoteSyntax); ended && !ok {
-			return nil, r.refuse(e, e.Position(), "expected @enduml after end edge at line %d, col %d", e.Position().Line, e.Position().Col)
-		}
 		next := StateID("")
 		switch e := e.(type) {
 		case *StateSyntax:
@@ -86,8 +82,7 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 		case *EdgeSyntax:
 			d.Edges = append(d.Edges, PlainEdge(e))
 		case *EndEdgeSyntax:
-			d.EndEdge = &EndEdge{Src: StateID(e.Src), Guard: e.Guard(), Line: e.Line}
-			ended = true
+			d.EndEdges = append(d.EndEdges, EndEdge{Src: StateID(e.Src), Guard: e.Guard(), Line: e.Line})
 		case *NoteSyntax:
 			if err := plainNote(d, e, r); err != nil {
 				return nil, err
@@ -331,7 +326,7 @@ func plainHolder(d *Diagram, s *StateSyntax, r refuser) error {
 				if err != nil {
 					return fmt.Errorf("the <<family>> block %s: %w", e.ID, err)
 				}
-				if len(local.Edges) > 0 || local.EndEdge != nil || len(local.Channels) > 0 || len(local.Assumptions) > 0 {
+				if len(local.Edges) > 0 || len(local.EndEdges) > 0 || len(local.Channels) > 0 || len(local.Assumptions) > 0 {
 					return r.refuse(e, e.Pos, "the <<family>> block %s at line %d holds its local states, their variables, its start edge and its observation only", e.ID, e.Line)
 				}
 				f.Local = local

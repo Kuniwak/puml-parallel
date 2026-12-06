@@ -41,3 +41,10 @@
 {"op": "lint", "atom": {"text": ["a", "b"], "holes": [], "primed": []}, "role": "guard"}
 {"op": "lint", "atom": {"text": ["a"], "primed": []}, "role": "guard"}
 {"op": "lint", "atom": [], "role": "guard"}
+{"op": "lint_function", "atom": {"text": ["Next ", ""], "holes": [0], "primed": [false, false, false, false, false, false, false, false, false, false, false, false]}, "role": "post"}
+{"op": "lint_function", "atom": {"text": ["{s | s.n = ", " + 1}"], "holes": [0], "primed": [false, false, false, false, false, false, false, false, false, false, false, false]}, "role": "post"}
+{"op": "lint_function", "atom": {"text": ["[{n := ", " + 1}]"], "holes": [0], "primed": [false, false, false, false, false, false, false, false, false, false, false, false]}, "role": "post"}
+{"op": "lint_function", "atom": {"text": ["", " ⊕"], "holes": [0], "primed": [false, false, false, false, false, false, false, false, false, false, false, false]}, "role": "post"}
+{"op": "lint_function", "atom": {"text": ["Next ", ""], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "lint_function", "atom": {"text": ["Next ", ""], "holes": [0], "primed": [false]}}
+{"op": "lint_function", "atom": [], "role": "post"}

@@ -15,6 +15,22 @@ func TestParse(t *testing.T) {
 			in:   "insert",
 			want: []Line{{Align: Center, Spans: []Span{{Text: "insert"}}}},
 		},
+		"~~ draws a wavy underline, as PlantUML does": {
+			in: "a ~~b~~ c",
+			want: []Line{{Align: Center, Spans: []Span{
+				{Text: "a "},
+				{Text: "b", Style: Style{Wave: true}},
+				{Text: " c"},
+			}}},
+		},
+		"a wiki marker closed with nothing between is text, as PlantUML draws it": {
+			in:   `****z ""`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: `****z ""`}}}},
+		},
+		`\~ is a ~, and ~" a "`: {
+			in:   `a\~b ~"`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: `a~b "`}}}},
+		},
 		"an empty text has no line": {
 			in:   "",
 			want: nil,
@@ -77,9 +93,52 @@ func TestParse(t *testing.T) {
 			in:   `a -- b`,
 			want: []Line{{Align: Center, Spans: []Span{{Text: "a -- b"}}}},
 		},
-		"a tilde makes the next character text": {
-			in:   `~<b>~**x~~`,
-			want: []Line{{Align: Center, Spans: []Span{{Text: "<b>**x~"}}}},
+		"a tilde makes the next character text, of those PlantUML escapes": {
+			in:   `~<b>~**x~[~]~_~#~-~.~/`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: "<b>**x[]_#-./"}}}},
+		},
+		"a tilde before any other character is text, as PlantUML draws it": {
+			in:   `P |~| Q ~~ ~a ~`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: "P |~| Q ~~ ~a ~"}}}},
+		},
+		"a decimal character reference is its character, as csdfdecorate writes a ~": {
+			in:   `a&#126;b`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: "a~b"}}}},
+		},
+		"any other reference is text, as PlantUML draws it": {
+			in:   `&#x7E; &lt; &#; &#12a; &#9999999999;`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: "&#x7E; &lt; &#; &#12a; &#9999999999;"}}}},
+		},
+		"a link is drawn as its label, or as its target with none, in blue and underlined, as PlantUML draws it": {
+			in: `A [[a <- c]] z [[a]] [[a{tip}]] [[ a <- b ]] [[a **b** c]]`,
+			want: []Line{{Align: Center, Spans: []Span{
+				{Text: "A "},
+				{Text: "<- c", Style: Style{Color: "#00F", Underline: true}},
+				{Text: " z "},
+				{Text: "a", Style: Style{Color: "#00F", Underline: true}},
+				{Text: " "},
+				{Text: "a", Style: Style{Color: "#00F", Underline: true}},
+				{Text: " "},
+				{Text: "<- b", Style: Style{Color: "#00F", Underline: true}},
+				{Text: " "},
+				{Text: "**b** c", Style: Style{Color: "#00F", Underline: true}},
+			}}},
+		},
+		"a link is read from the last [ of a run, and ends at the first ]]": {
+			in: `[[[a b]]]]`,
+			want: []Line{{Align: Center, Spans: []Span{
+				{Text: "["},
+				{Text: "b", Style: Style{Color: "#00F", Underline: true}},
+				{Text: "]]"},
+			}}},
+		},
+		"what PlantUML reads as no link is text": {
+			in:   `[[]] [[a  b  ]] [[a b`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: "[[]] [[a  b  ]] [[a b"}}}},
+		},
+		"an escaped bracket opens no link": {
+			in:   `~[[a <- c]]`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: "[[a <- c]]"}}}},
 		},
 		"a less-than that opens no known tag is text": {
 			in:   `$n < $r <foo> <color:>`,

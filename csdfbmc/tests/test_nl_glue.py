@@ -63,7 +63,7 @@ class NaturalLanguageGlueTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual({"language": language, "protocol": 3, "provides": ["rendering"], "markers": "2",
-                                  "reads": ["1", "2"], "supports": ["lift", "lint"]}, got)
+                                  "reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}, got)
 
     def test_lint_says_why_an_atom_is_not_one_of_the_language(self):
         tests = {
@@ -96,6 +96,35 @@ class NaturalLanguageGlueTest(unittest.TestCase):
 
                 # Assert
                 self.assertIn("'guard' or 'post'", answer.get("error", ""))
+
+    def test_lint_function_says_why_a_next_state_function_is_not_of_the_glue(self):
+        tests = {
+            "a phrase": ("the states one more than $0", None),
+            "a phrase holding balanced brackets": ("[| the next of $0 |]", None),
+            "a phrase holding an unclosed atom bracket": ("[| the next of $0", "unclosed"),
+        }
+        for language in LANGUAGES:
+            h = handle(language)
+            for name, (text, said) in tests.items():
+                with self.subTest(language=language, case=name):
+                    # Execute
+                    answer = h({"op": "lint_function", "atom": text_atom(text, [False]), "role": "post"})
+
+                    # Assert
+                    self.assertEqual(said is None, answer.get("ok"), answer)
+                    self.assertIn(said or "", answer.get("why", ""))
+
+    def test_lint_function_refuses_a_role_other_than_post(self):
+        for language in LANGUAGES:
+            with self.subTest(language):
+                # Setup
+                h = handle(language)
+
+                # Execute
+                answer = h({"op": "lint_function", "atom": text_atom("the next of $0", [False]), "role": "guard"})
+
+                # Assert
+                self.assertIn("'post'", answer.get("error", ""))
 
     def test_an_unknown_language_is_refused(self):
         # Execute, Assert

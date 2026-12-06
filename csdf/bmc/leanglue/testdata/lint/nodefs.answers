@@ -1,5 +1,5 @@
 {"error": "say hello first: the protocol is agreed on by hello"}
-{"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint"]}
+{"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}
 {"ok": true}
 {"ok": true}
 {"ok": true}
@@ -40,4 +40,11 @@
 {"error": "malformed request: a request 'lint' carries 'atom'"}
 {"error": "ValueError: an atom has one piece of text more than it has holes, not 2 pieces for 0 holes"}
 {"error": "KeyError: 'holes'"}
+{"error": "TypeError: list indices must be integers or slices, not str"}
+{"ok": true}
+{"ok": false, "why": "the atom '{s | s.n = $0 + 1}' does not parse as a term of Lean: at column 18: expected '=>'"}
+{"ok": true}
+{"ok": false, "why": "the atom '$0 ⊕' does not parse as a term of Lean: at column 5: unexpected end of input"}
+{"error": "ValueError: lint_function asks of an atom in the role 'post', not 'guard'"}
+{"error": "malformed request: a request 'lint_function' carries 'role'"}
 {"error": "TypeError: list indices must be integers or slices, not str"}

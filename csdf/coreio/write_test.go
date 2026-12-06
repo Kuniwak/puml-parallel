@@ -24,6 +24,25 @@ func written(t *testing.T) []struct {
 		want string
 	}{
 		{
+			name: "end edges from several states, as PlantUML writes them",
+			d: &core.Diagram{
+				States: []string{"a", "b"},
+				Vars:   map[string][]string{},
+				Init:   "a",
+				Edges:  []core.Edge{{Src: "a", Dst: "b", Event: core.Event{Channel: "e"}}},
+				Ends:   []core.End{{Src: "a"}, {Src: "b"}},
+			},
+			want: `@startuml
+state "a" as a
+state "b" as b
+[*] --> a
+a --> b : e
+a --> [*]
+b --> [*]
+@enduml
+`,
+		},
+		{
 			name: "observations",
 			d: &core.Diagram{
 				States:   []string{"n", "a", "b"},
@@ -275,15 +294,14 @@ func TestWriteRefuses(t *testing.T) {
 		want string
 	}{
 		{
-			name: "two end edges, which the syntax cannot write yet",
-			d: &core.Diagram{States: []string{"a"}, Init: "a",
-				Ends: []core.End{{Src: "a"}, {Src: "a"}}},
-			want: "one end edge",
-		},
-		{
 			name: "the post mode next-state-func, which the writer does not write yet",
 			d:    &core.Diagram{States: []string{"a"}, Init: "a", PostMode: core.PostModeNextStateFunc},
 			want: "the post mode next-state-func is not supported yet",
+		},
+		{
+			name: "a label holding a line break, which a state name cannot write",
+			d:    &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": "x\ny"}},
+			want: `the label "x\ny" of the state a holds a control character, which a state name cannot`,
 		},
 	}
 	for _, c := range cases {
@@ -296,6 +314,192 @@ func TestWriteRefuses(t *testing.T) {
 				t.Errorf("Write: got %v, want an error containing %q", err, c.want)
 			}
 		})
+	}
+}
+
+// TestWriteWritesALabelWithTheBackslashesPlantUMLReadsEscaped writes a
+// backslash as itself, and as a character reference before what PlantUML
+// would read with it.
+func TestWriteWritesALabelWithTheBackslashesPlantUMLReadsEscaped(t *testing.T) {
+	// Setup
+	d := &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `P \ {a} ✓ τ \t`}}
+
+	// Execute
+	text, err := Write(d)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if want := `state "P \ {a} ✓ τ &#92;t" as a` + "\n"; !strings.Contains(text, want) {
+		t.Errorf("Write = %q, want it to hold %q", text, want)
+	}
+	back, err := Read(text)
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+	if got := back.Labels["a"]; got != `P \ {a} ✓ τ \t` {
+		t.Errorf("the label read back = %q", got)
+	}
+}
+
+// TestReadOfWriteKeepsALabelThatHoldsMarkup writes a label that would be
+// markup of Creole escaped, so that PlantUML draws it, and Read reads it, as
+// written.
+func TestReadOfWriteKeepsALabelThatHoldsMarkup(t *testing.T) {
+	// Setup
+	label := `* say "hi" P[[a <- b]] __x__ a\nb \~`
+	d := &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": label}}
+
+	// Execute
+	text, err := Write(d)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if want := `state "&#42; say &#34;hi&#34; P~[[a <- b]] ~__x__ a&#92;nb &#92;~" as a` + "\n"; !strings.Contains(text, want) {
+		t.Errorf("Write = %q, want it to hold %q", text, want)
+	}
+	back, err := Read(text)
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+	if got := back.Labels["a"]; got != label {
+		t.Errorf("the label read back = %q, want %q", got, label)
+	}
+}
+
+// TestReadOfWriteKeepsAnEdgeLabelThatHoldsMarkup writes the clauses and
+// events that would be markup of Creole escaped, so that PlantUML draws
+// them, and Read reads them, as written.
+func TestReadOfWriteKeepsAnEdgeLabelThatHoldsMarkup(t *testing.T) {
+	// Setup
+	d := &core.Diagram{
+		States:   []string{"a"},
+		Vars:     map[string][]string{"a": {"x"}},
+		Types:    map[string]types.Type{"x": types.Named("N")},
+		Init:     "a",
+		InitPost: mustParse(t, "-$x' = 1"),
+		Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "b__c__d"},
+			Guard: mustParse(t, "f($x ** 2 ** 3)"), Post: mustParse(t, "g($x' // 2 // 3)")}},
+		Ends:    []core.End{{Src: "a", Guard: mustParse(t, "*$x")}},
+		Assumes: []core.Assumption{{ID: "fair", Text: "x ** 2 ** 3"}},
+	}
+
+	// Execute
+	text, err := Write(d)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	for _, want := range []string{
+		"[*] --> a : &#45;$x' = 1\n",
+		"a --> a : b~__c__d ; f($x ~** 2 ** 3) ; g($x' ~// 2 // 3)\n",
+		"a --> [*] : &#42;$x\n",
+		"  assume x ~** 2 ** 3\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("Write = %q, want it to hold %q", text, want)
+		}
+	}
+	back, err := readStep2(text)
+	if err != nil {
+		t.Fatalf("Read: %v\n%s", err, text)
+	}
+	if diff := cmp.Diff(d, back, sameClauses, cmpopts.IgnoreFields(core.Edge{}, "Line"), cmpopts.IgnoreFields(core.Diagram{}, "InitLine"), cmpopts.EquateEmpty()); diff != "" {
+		t.Errorf("Read of Write (-want +got):\n%s", diff)
+	}
+}
+
+// TestReadOfWriteKeepsTheBackslashesOfAClause writes the backslashes of a
+// clause, its escaped ; and backslash among them, so that PlantUML draws
+// them, and Read reads them, as the clause holds them.
+func TestReadOfWriteKeepsTheBackslashesOfAClause(t *testing.T) {
+	// Setup
+	d := &core.Diagram{
+		States: []string{"a"},
+		Vars:   map[string][]string{"a": {"x"}},
+		Types:  map[string]types.Type{"x": types.Named("N")},
+		Init:   "a",
+		Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "e"},
+			Guard: mustParse(t, `g(a\;b, $x)`), Post: mustParse(t, `h(c\\, \t, $x')`)}},
+	}
+
+	// Execute
+	text, err := Write(d)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if want := `a --> a : e ; g(a\;b, $x) ; h(c\, &#92;t, $x')` + "\n"; !strings.Contains(text, want) {
+		t.Errorf("Write = %q, want it to hold %q", text, want)
+	}
+	back, err := readStep2(text)
+	if err != nil {
+		t.Fatalf("Read: %v\n%s", err, text)
+	}
+	if diff := cmp.Diff(d, back, sameClauses, cmpopts.IgnoreFields(core.Edge{}, "Line"), cmpopts.IgnoreFields(core.Diagram{}, "InitLine"), cmpopts.EquateEmpty()); diff != "" {
+		t.Errorf("Read of Write (-want +got):\n%s", diff)
+	}
+}
+
+// TestReadOfWriteKeepsAStateVariableThatHoldsMarkup writes a state
+// variable and its type escaped whole, so that PlantUML draws them, and
+// Read reads them, as written.
+func TestReadOfWriteKeepsAStateVariableThatHoldsMarkup(t *testing.T) {
+	// Setup
+	d := &core.Diagram{
+		States: []string{"a"},
+		Vars:   map[string][]string{"a": {"b__c"}},
+		Types:  map[string]types.Type{"b__c": types.Named("D__E")},
+		Init:   "a",
+	}
+
+	// Execute
+	text, err := Write(d)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if want := "a : b~__c ; D__E\n"; !strings.Contains(text, want) {
+		t.Errorf("Write = %q, want it to hold %q", text, want)
+	}
+	back, err := readStep2(text)
+	if err != nil {
+		t.Fatalf("Read: %v\n%s", err, text)
+	}
+	if diff := cmp.Diff(d, back, cmpopts.IgnoreFields(core.Diagram{}, "InitLine"), cmpopts.EquateEmpty()); diff != "" {
+		t.Errorf("Read of Write (-want +got):\n%s", diff)
+	}
+}
+
+// TestWriteEscapesMarkupAcrossThePartsOfALabel writes a marker that would
+// close in another part of the label escaped, as PlantUML draws the line
+// whole.
+func TestWriteEscapesMarkupAcrossThePartsOfALabel(t *testing.T) {
+	// Setup
+	d := &core.Diagram{
+		States: []string{"a"},
+		Vars:   map[string][]string{"a": {"x"}},
+		Types:  map[string]types.Type{"x": types.Named("N")},
+		Init:   "a",
+		Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "b__c"},
+			Guard: mustParse(t, "f(d__e)")}},
+	}
+
+	// Execute
+	text, err := Write(d)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if _, err := readStep2(text); err != nil {
+		t.Errorf("Read: %v\n%s", err, text)
 	}
 }
 

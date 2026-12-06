@@ -21,7 +21,7 @@ type Doc struct {
 
 const (
 	// DocKind is the Kind of a Doc.
-	DocKind = "csdf-layout"
+	DocKind = "puml-layout"
 	// DocVersion is the Version of the Doc this package writes.
 	DocVersion = 1
 )
@@ -123,6 +123,7 @@ type TextSpan struct {
 	Italic    bool    `json:"italic,omitempty"`
 	Underline bool    `json:"underline,omitempty"`
 	Strike    bool    `json:"strike,omitempty"`
+	Wave      bool    `json:"wave,omitempty"`
 	Mono      bool    `json:"mono,omitempty"`
 	Color     string  `json:"color,omitempty"`
 	Size      float64 `json:"size,omitempty"`

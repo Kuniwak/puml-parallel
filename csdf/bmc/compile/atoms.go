@@ -89,6 +89,16 @@ func Lint(w clause.AtomWire, guard bool) string {
 	return ""
 }
 
+// LintFunction is why the Go glue does not read w as a next-state
+// function: one reading a value after the step, which it returns instead,
+// or no Go expression it compiles; "" when it reads it.
+func LintFunction(w clause.AtomWire) string {
+	if slices.Contains(w.Primed, true) {
+		return "is a next-state function reading a value after the step, which it returns instead"
+	}
+	return Lint(w, true)
+}
+
 func compileAtom(a Atom) (compiled, error) {
 	fail := func(reason string) (compiled, error) {
 		return compiled{}, &AtomError{File: a.File, Line: a.Line, Atom: strconv.Quote(inprocess.Key(a.Wire)), Reason: reason}

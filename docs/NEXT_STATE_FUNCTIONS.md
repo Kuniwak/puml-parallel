@@ -859,18 +859,37 @@ rules judges a post as a next-state function:
   ERROR; with the identity of an omitted post (Grammar), only such an
   edge whose target holds a variable its source does not, and such a
   start edge, remain one;
-- `atom-not-in-language`: the atom `lint` asks of predicates, so the
-  guards alone are asked and each post is a HINT saying it is not checked;
+- `atom-not-in-language`: the guards are asked by `lint`, and each
+  post by `lint_function` (Delegated to the glue) of a glue answering it;
+- `function-language-unchecked`: given a glue answering `lint` but not
+  `lint_function`, a HINT once per file at its first next-state post,
+  of no edge, saying the posts are not checked, as
+  `atom-language-unchecked` says of every atom of a glue answering no
+  `lint`;
 - `syntax-error`, `self-transition-repeatable` and `unused-lint-disable`
   do not read posts.
 
 ### Delegated to the glue
 
-A request linting a next-state post or an input function in the glue
-(`lint_function`) is deferred until a measured need; csdflint reports each
-next-state post as a HINT of `atom-not-in-language` saying it is not
-checked (csdflint, the rules of today), and the run-time checks below
-catch what values show.
+A glue says whether it reads a next-state post by the optional request
+`lint_function`, listed in hello's `supports`
+(docs/GLUE_CAPABILITIES.md):
+
+```
+{"op": "lint_function", "atom": ATOM, "role": "post"}
+-> {"ok": true} or {"ok": false, "why": MESSAGE}
+```
+
+It is `lint` for a function: the same fields, a role naming what the atom
+is, and the same answer. A role of its own is not added to `lint`, since
+a glue of today refuses a role it does not know, and csdflint then stops
+asking it. The role `inputs`, for the atom of a `CSDF-INPUTS` line, joins
+`post` with S7. A glue checks that the atom is an expression of its
+language reading only holes, names of its language and names of its
+DEFS, as `lint` does of a guard; whether it returns states is a check of
+types, left to the run-time checks below until the type a next-state
+function returns is fixed in each language (S0, S4), and for Lean until
+the glue elaborates. Every glue answering `lint` answers it.
 
 ### At run time
 

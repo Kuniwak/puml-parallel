@@ -2,6 +2,7 @@ package lint_test
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -72,7 +73,7 @@ func TestAtomNotInLanguageRuleHandsAGlueFailureToFail(t *testing.T) {
 	}
 }
 
-func TestAtomNotInLanguageRuleSaysAPostIsNotCheckedUnderNextStateFunc(t *testing.T) {
+func TestAtomNotInLanguageRuleAsksANextStatePostByLintFunction(t *testing.T) {
 	// Setup
 	source := strings.Join([]string{
 		"@startuml",
@@ -84,28 +85,36 @@ func TestAtomNotInLanguageRuleSaysAPostIsNotCheckedUnderNextStateFunc(t *testing
 		"@enduml",
 		"",
 	}, "\n")
-	var roles []lint.Role
-	asking := func(atom clause.AtomWire, role lint.Role) (string, error) {
-		roles = append(roles, role)
+	var guards []string
+	lintGuard := func(atom clause.AtomWire, role lint.Role) (string, error) {
+		guards = append(guards, string(role)+" "+strings.Join(atom.Text, ""))
+		return "", nil
+	}
+	var posts []string
+	lintFunction := func(atom clause.AtomWire, role lint.Role) (string, error) {
+		posts = append(posts, string(role)+" "+strings.Join(atom.Text, ""))
+		if strings.Join(atom.Text, "") == "Dec" {
+			return "Dec is not defined", nil
+		}
 		return "", nil
 	}
 
 	// Execute
-	findings := lint.Run([]lint.Rule{lint.AtomNotInLanguageRule{Lint: asking}}, mustInput(t, "a.puml", []byte(source), coreio.NoLift))
+	findings := lint.Run([]lint.Rule{lint.AtomNotInLanguageRule{Lint: lintGuard, LintFunction: lintFunction}}, mustInput(t, "a.puml", []byte(source), coreio.NoLift))
 
 	// Assert
-	notChecked := func(post string) string {
-		return "The post `" + post + "` is a next-state function, which the lint request of a glue does not ask of: whether the glue reads it is not checked under next-state-func. Run the diagram through the glue to see that it reads it."
-	}
 	want := []lint.Finding{
-		{File: "a.puml", StartLine: 5, EndLine: 5, EdgeLine: 5, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Init")},
-		{File: "a.puml", StartLine: 6, EndLine: 6, EdgeLine: 6, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Dec")},
+		{File: "a.puml", StartLine: 6, EndLine: 6, EdgeLine: 6, RuleID: "atom-not-in-language", Severity: lint.SeverityError,
+			Message: "The next-state function `Dec` is not one the glue reads: Dec is not defined. Write it in the glue's language, or fix the glue's arguments if it reads a name they should define."},
 	}
 	if diff := cmp.Diff(want, findings); diff != "" {
 		t.Errorf("findings mismatch (-want +got):\n%s", diff)
 	}
-	if diff := cmp.Diff([]lint.Role{lint.RoleGuard}, roles); diff != "" {
-		t.Errorf("want the guard alone asked (-want +got):\n%s", diff)
+	if diff := cmp.Diff([]string{"guard  > 0"}, guards); diff != "" {
+		t.Errorf("want the guard alone asked by lint (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]string{"post Init", "post Dec"}, posts); diff != "" {
+		t.Errorf("want each post asked by lint_function (-want +got):\n%s", diff)
 	}
 }
 
@@ -149,5 +158,96 @@ func TestAtomLanguageUncheckedRuleSaysOnceOfADiagramInThePostModeNextStateFunc(t
 		Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them."}}
 	if diff := cmp.Diff(want, findings); diff != "" {
 		t.Errorf("findings mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestFunctionLanguageUncheckedRuleSaysOnceOfAFileWithNextStatePostsThatTheyAreNotChecked(t *testing.T) {
+	tests := map[string]struct {
+		source string
+		want   []lint.Finding
+	}{
+		"next-state posts (representative value)": {
+			source: "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : Init\ns0 --> s0 : a ; $n > 0 ; Dec\n@enduml\n",
+			want: []lint.Finding{{File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "function-language-unchecked", Severity: lint.SeverityHint,
+				Message: "The next-state functions are not checked against the python language: the python glue does not answer lint_function, so atom-not-in-language does not run on the posts."}},
+		},
+		"posts of the predicate mode (lower boundary value)": {
+			source: "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n@enduml\n",
+		},
+		"no post (lower boundary value)": {
+			source: "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n",
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			findings := lint.Run([]lint.Rule{lint.FunctionLanguageUncheckedRule{Language: "python"}}, mustInput(t, "a.puml", []byte(tc.source), coreio.NoLift))
+
+			// Assert
+			if diff := cmp.Diff(tc.want, findings); diff != "" {
+				t.Errorf("findings mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+// stubGlue answers lint and lint_function as the ops it supports say,
+// recording each request.
+type stubGlue struct {
+	supports []string
+	asked    []string
+}
+
+func (g *stubGlue) Supports(op string) bool { return slices.Contains(g.supports, op) }
+func (g *stubGlue) Language() string        { return "python" }
+func (g *stubGlue) Lint(atom clause.AtomWire, role string) (string, error) {
+	g.asked = append(g.asked, "lint "+role)
+	return "", nil
+}
+func (g *stubGlue) LintFunction(atom clause.AtomWire, role string) (string, error) {
+	g.asked = append(g.asked, "lint_function "+role)
+	return "", nil
+}
+
+func TestGlueRulesAskTheNextStatePostsOfAGlueAnsweringLintFunction(t *testing.T) {
+	source := "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : Init\ns0 --> s0 : a ; $n > 0 ; Dec\n@enduml\n"
+	tests := map[string]struct {
+		supports  []string
+		wantAsked []string
+		wantRules []string
+	}{
+		"lint and lint_function (representative value)": {
+			supports:  []string{"lint", "lint_function"},
+			wantAsked: []string{"lint_function post", "lint guard", "lint_function post"},
+		},
+		"lint alone (representative value)": {
+			supports:  []string{"lint"},
+			wantAsked: []string{"lint guard"},
+			wantRules: []string{"function-language-unchecked"},
+		},
+		"neither (lower boundary value)": {
+			wantRules: []string{"atom-language-unchecked"},
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			g := &stubGlue{supports: tc.supports}
+
+			// Execute
+			findings := lint.Run(lint.GlueRules(g, func(err error) { t.Fatal(err) }), mustInput(t, "a.puml", []byte(source), coreio.NoLift))
+
+			// Assert
+			if diff := cmp.Diff(tc.wantAsked, g.asked); diff != "" {
+				t.Errorf("requests mismatch (-want +got):\n%s", diff)
+			}
+			var rules []string
+			for _, f := range findings {
+				rules = append(rules, f.RuleID)
+			}
+			if diff := cmp.Diff(tc.wantRules, rules); diff != "" {
+				t.Errorf("rules of the findings mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }

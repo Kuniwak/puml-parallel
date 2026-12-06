@@ -33,7 +33,8 @@ type Diagram struct {
 	States    map[StateID]State `json:"states"`
 	StartEdge StartEdge         `json:"start_edge"`
 	Edges     []Edge            `json:"edges"`
-	EndEdge   *EndEdge          `json:"end_edge"`
+	// EndEdges are its end edges, in the order written.
+	EndEdges []EndEdge `json:"end_edges"`
 	// Assumptions are what the diagram assumes of its runs as a whole, such as
 	// a fairness assumption, written as assume notes. They are never null in
 	// JSON, only empty.

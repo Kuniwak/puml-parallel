@@ -1,4 +1,4 @@
-package csdflayoutsvgcmd
+package pumllayoutsvgcmd
 
 import (
 	"encoding/json"
@@ -51,15 +51,15 @@ func TestNewMainFuncWritesTheLayoutAsSVG(t *testing.T) {
 }
 
 func TestNewMainFuncRefuses(t *testing.T) {
-	drawing := `{"kind": "csdf-layout", "version": 1, "groups": []}`
+	drawing := `{"kind": "puml-layout", "version": 1, "groups": []}`
 	tests := map[string]struct {
 		args  []string
 		stdin string
 		want  string
 	}{
 		"no JSON":                    {stdin: "@startuml\n@enduml\n", want: "JSON"},
-		"another kind":               {stdin: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `"csdf-layout"`},
-		"a version to come":          {stdin: `{"kind": "csdf-layout", "version": 2}`, want: "version 2"},
+		"another kind":               {stdin: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `"puml-layout"`},
+		"a version to come":          {stdin: `{"kind": "puml-layout", "version": 2}`, want: "version 2"},
 		"a runtime that fails":       {args: []string{"-js-cmd", "false"}, stdin: drawing, want: "-js-cmd"},
 		"a command line of no words": {args: []string{"-js-cmd", "node '"}, stdin: drawing, want: "-js-cmd"},
 	}

@@ -39,7 +39,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 			}
 			defer closeGlue()
-			rules = append(rules, lint.GlueRule(g, func(err error) { glueErr = errors.Join(glueErr, err) }))
+			rules = append(rules, lint.GlueRules(g, func(err error) { glueErr = errors.Join(glueErr, err) })...)
 		}
 
 		var findings []lint.Finding
