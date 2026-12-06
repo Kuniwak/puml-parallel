@@ -191,6 +191,16 @@ func TestRows(t *testing.T) {
 			},
 			WantOK: true,
 		},
+		"a run ending in ✓ covers the end edge it takes": {
+			Diagram: ended,
+			Trace:   []string{"p", "✓"},
+			WantRows: []cover.Row{
+				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L5)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
+				{Candidate: "t", Criterion: "start-end", Item: "B --> [*]"},
+			},
+			WantOK: true,
+		},
 		"a run ending elsewhere covers the start only": {
 			Diagram: ended,
 			Trace:   []string{"p", "q"},

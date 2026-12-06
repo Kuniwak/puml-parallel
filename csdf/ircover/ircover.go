@@ -321,12 +321,19 @@ func (it *Items) inUniverseOrder(keys []cover.Key, extra map[cover.Key]bool) []c
 	return out
 }
 
-// itemsOf are the items run covers: its edges, the start edge, and the end
-// edges of the state it ends in, which may end the run there.
+// itemsOf are the items run covers: its edges, the start edge, the end
+// edges it takes to terminate with ✓ (tracechk.Graph), and the end edges of
+// the state it ends in, which may end the run there.
 func (it *Items) itemsOf(run tracechk.Path) map[cover.Key]bool {
 	items := map[cover.Key]bool{startKey(it.d): true}
 	last := it.d.Init
 	for _, e := range run {
+		// An edge not of the diagram is the tau step of an end edge, after
+		// which only ✓ follows.
+		if !slices.ContainsFunc(it.d.Edges, func(o core.Edge) bool { return reflect.DeepEqual(o, e) }) {
+			items[endKey(e.Src)] = true
+			return items
+		}
 		items[it.edgeKeyOf(e)] = true
 		last = e.Dst
 	}
