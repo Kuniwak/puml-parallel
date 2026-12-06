@@ -290,3 +290,81 @@ func TestSortedPutsTheGroupsInTheOrderOfTheirClassesKeepingTheirOrderInEach(t *t
 		})
 	}
 }
+
+func TestStretchMakesRoomAtACutMovingWhatIsPastItAndGrowingWhatCrossesIt(t *testing.T) {
+	before, crossing, past := Rect{X: 0, Y: 0, W: 10, H: 10}, Rect{X: 0, Y: 0, W: 50, H: 50}, Rect{X: 30, Y: 30, W: 10, H: 10}
+	tests := map[string]struct {
+		alongX                bool
+		want                  []Rect
+		wantWidth, wantHeight float64
+	}{
+		"down": {
+			want:      []Rect{before, {X: 0, Y: 0, W: 50, H: 55}, {X: 30, Y: 35, W: 10, H: 10}},
+			wantWidth: 100, wantHeight: 105,
+		},
+		"right": {
+			alongX:    true,
+			want:      []Rect{before, {X: 0, Y: 0, W: 55, H: 50}, {X: 35, Y: 30, W: 10, H: 10}},
+			wantWidth: 105, wantHeight: 100,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			doc := Doc{Width: 100, Height: 100, Groups: []Group{{Box: before}, {Box: crossing}, {Box: past}}}
+
+			// Execute
+			got := doc.Stretch(tt.alongX, 20, 5)
+
+			// Assert
+			var boxes []Rect
+			for _, g := range got.Groups {
+				boxes = append(boxes, g.Box)
+			}
+			if diff := cmp.Diff(tt.want, boxes); diff != "" {
+				t.Errorf("Stretch() boxes mismatch (-want +got):\n%s", diff)
+			}
+			if got.Width != tt.wantWidth || got.Height != tt.wantHeight {
+				t.Errorf("Stretch() = %v x %v, want %v x %v", got.Width, got.Height, tt.wantWidth, tt.wantHeight)
+			}
+			if doc.Groups[2].Box != past {
+				t.Errorf("Stretch() changed the drawing it was given: %v", doc.Groups[2].Box)
+			}
+		})
+	}
+}
+
+func TestMapAndTranslateMoveEveryPointOfAGroup(t *testing.T) {
+	label := Rect{X: 1, Y: 1, W: 2, H: 2}
+	g := Group{Box: Rect{X: 0, Y: 0, W: 10, H: 10}, Label: &label, Shapes: []Shape{{Kind: "path", D: []Seg{{Op: "M", Pts: []Point{{X: 0, Y: 0}}}, {Op: "L", Pts: []Point{{X: 10, Y: 10}}}}}}}
+	tests := map[string]struct {
+		move               func(Group) Group
+		wantBox, wantLabel Rect
+		wantEnd            Point
+	}{
+		"Translate, the sizes kept": {
+			move:    func(g Group) Group { return g.Translate(5, 7) },
+			wantBox: Rect{X: 5, Y: 7, W: 10, H: 10}, wantLabel: Rect{X: 6, Y: 8, W: 2, H: 2}, wantEnd: Point{X: 15, Y: 17},
+		},
+		"Map, a rect by its corners": {
+			move: func(g Group) Group {
+				return g.Map(func(p Point) Point { return Point{X: p.X * 2, Y: p.Y} })
+			},
+			wantBox: Rect{X: 0, Y: 0, W: 20, H: 10}, wantLabel: Rect{X: 2, Y: 1, W: 4, H: 2}, wantEnd: Point{X: 20, Y: 10},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tt.move(g)
+
+			// Assert
+			if got.Box != tt.wantBox || *got.Label != tt.wantLabel || got.Shapes[0].D[1].Pts[0] != tt.wantEnd {
+				t.Errorf("moved to box %v, label %v, end %v, want %v, %v, %v", got.Box, *got.Label, got.Shapes[0].D[1].Pts[0], tt.wantBox, tt.wantLabel, tt.wantEnd)
+			}
+			if *g.Label != label || g.Shapes[0].D[1].Pts[0] != (Point{X: 10, Y: 10}) {
+				t.Errorf("moving changed the group it was given")
+			}
+		})
+	}
+}

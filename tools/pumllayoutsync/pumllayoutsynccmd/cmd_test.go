@@ -115,6 +115,7 @@ func TestNewMainFuncTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {
 }
 
 func TestNewMainFuncRefuses(t *testing.T) {
+	// Setup
 	noSource := drawn(t, source, source)
 	noSource.Source = nil
 	astray := drawn(t, source, source)
