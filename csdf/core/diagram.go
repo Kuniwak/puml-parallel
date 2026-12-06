@@ -99,10 +99,12 @@ type Origin struct {
 	Line int
 }
 
-// End is an end edge: Src --> [*] : Guard.
+// End is an end edge: Src --> [*] : Guard, written on Line, 0 for one a
+// tool made rather than read.
 type End struct {
 	Src   string
 	Guard clause.And
+	Line  int
 }
 
 // Diagram is a diagram whose clauses are formulas. States are its states;

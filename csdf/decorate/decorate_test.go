@@ -458,3 +458,19 @@ func TestDecorateShouldRefuseADiagramOfAnEdgeOnALineItsTreeWritesNoneOn(t *testi
 		t.Errorf("Decorate() error = %v, want one telling line 2 writes no edge", err)
 	}
 }
+
+func TestDecorateShouldLabelEachEndEdgeByItsOwnGuard(t *testing.T) {
+	// Setup
+	source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n[*] --> idle : $n' is zero\nidle --> [*] : $n is zero\nidle --> [*] : $n is one\n@enduml\n"
+	tree, d := read(t, source)
+
+	// Execute
+	got := decorated(t, source, tree, d, English)
+
+	// Assert
+	for line, want := range map[int]string{5: "is zero", 6: "is one"} {
+		if !strings.HasSuffix(got[line-1], want+`\l`) {
+			t.Errorf("line %d = %q, want its guard %q", line, got[line-1], want)
+		}
+	}
+}

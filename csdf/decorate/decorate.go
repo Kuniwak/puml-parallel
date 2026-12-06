@@ -104,15 +104,15 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 			return "", err
 		}
 	}
+	for _, end := range d.Ends {
+		label, err := block(w, nil, end.Src, "", d.Vars, end.Guard, clause.And{}, back)
+		if err := relabel(end.Line, label, err); err != nil {
+			return "", err
+		}
+	}
 	err = csdf.Walk(tree.Body, func(el csdf.Element) error {
-		switch el := el.(type) {
-		case *csdf.StateVarSyntax:
-			return relabel(el.Line, declared(el.Name, el.Type), nil)
-		case *csdf.EndEdgeSyntax:
-			if end := endFrom(d, el.Src); end != nil {
-				label, err := block(w, nil, el.Src, "", d.Vars, end.Guard, clause.And{}, back)
-				return relabel(el.Line, label, err)
-			}
+		if v, ok := el.(*csdf.StateVarSyntax); ok {
+			return relabel(v.Line, declared(v.Name, v.Type), nil)
 		}
 		return nil
 	})
@@ -146,15 +146,6 @@ func labelsOf(body []csdf.Element) map[int]*csdf.Span {
 // drawn as it is in a label, its type after it in the type's colour.
 func declared(name, typ string) string {
 	return coloured(name) + fmt.Sprintf("<color:%s> : %s</color>", typeColour, escape(typ))
-}
-
-func endFrom(d *core.Diagram, src string) *core.End {
-	for i := range d.Ends {
-		if d.Ends[i].Src == src {
-			return &d.Ends[i]
-		}
-	}
-	return nil
 }
 
 // block is the decorated label of an edge from src to dst on ev (none for
