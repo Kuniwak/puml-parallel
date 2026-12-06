@@ -202,7 +202,7 @@ declare var csdfreplChecker: {
         if (!kinds[kind]) throw new Error("the worker knows no message " + kind);
         scope.postMessage({ id, ok: true, value: await kinds[kind](body) });
       } catch (e) {
-        scope.postMessage({ id, ok: false, error: e instanceof Error ? e.message : String(e) });
+        scope.postMessage({ id, ok: false, error: String((e as { message?: unknown } | null)?.message || e) });
       }
     };
   }

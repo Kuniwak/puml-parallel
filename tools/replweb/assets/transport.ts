@@ -93,7 +93,7 @@
         await transport.loadChecker(config);
         tell.suggesting(performance.now() - started);
       } catch (e) {
-        tell.notice("suggest.unavailable", { message: e instanceof Error ? e.message : String(e) });
+        tell.notice("suggest.unavailable", { message: String((e as { message?: unknown } | null)?.message || e) });
       }
     }
     return transport;
