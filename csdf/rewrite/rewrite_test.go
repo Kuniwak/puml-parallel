@@ -76,6 +76,18 @@ func TestRewriteRefusesWhatTheGlueCannotRewrite(t *testing.T) {
 			source: "@startuml\nstate \"A\" as a\na : n\n[*] --> a\n@enduml\n",
 			want:   "the variable n of a has no type",
 		},
+		"a free variable of a type that does not parse": {
+			source: "@startuml\nstate \"A\" as a\na : n ; (\n[*] --> a\n@enduml\n",
+			want:   "the variable n of a:",
+		},
+		"a <<promote>> block whose title names no map": {
+			source: "@startuml\nstate \"R\" as r {\n  r : c ; Nat\n  state \"jobs\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r\n@enduml\n",
+			want:   "names no map",
+		},
+		"an edge with no post whose label goes on past its line": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e /' a\n comment '/\n@enduml\n",
+			want:   "goes on past its line",
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
