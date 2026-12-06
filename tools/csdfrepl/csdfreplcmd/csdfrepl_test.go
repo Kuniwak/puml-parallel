@@ -222,7 +222,7 @@ end note
 		"State: Initial",
 		"    count'\n",
 		"[0] insert?coin -> Done",
-		"Guard: @ne(count, 9)\n             $count >= 0\n",
+		"Guard: csdfbuiltin.Ne($count, csdfbuiltin.Int(9))\n             $count >= 0\n",
 		`"insert?coin"`,
 		"State: Done",
 		`result = "ok"`,
@@ -446,14 +446,14 @@ func TestRunREPLRejectsBadFiles(t *testing.T) {
 	}
 }
 
-func TestRunStepsADiagramOfTheNewBuiltins(t *testing.T) {
+func TestRunPrintsEachConjunctAGlueLiftsOnALineOfItsOwnWrittenBackAsTheDiagramSpellsIt(t *testing.T) {
 	// Setup
 	path := writeDiagram(t, `@startuml
 state "Open" as s0
 s0 : m ; m
 s0 : k ; k
 [*] --> s0 : csdfbuiltin.Empty($m') ∧ csdfbuiltin.Eq($k', csdfbuiltin.Int(0))
-s0 --> s0 : put?x ; csdfbuiltin.Notin($m, $x) ∧ csdfbuiltin.Ne($x, $k) ; csdfbuiltin.Update($m', $m, $x, csdfbuiltin.Int(1)) ∧ csdfbuiltin.Eq($k', $x)
+s0 --> s0 : put?x ; csdfbuiltin.Notin($m, $x) && csdfbuiltin.Ne($x, $k) ; csdfbuiltin.Update($m', $m, $x, csdfbuiltin.Int(1)) ∧ csdfbuiltin.Eq($k', $x)
 note as channels
   channel put : x
 end note
@@ -472,8 +472,9 @@ end note
 	}
 	out := spy.Stdout.String()
 	for _, want := range []string{
-		"Post Condition:\n  @empty(m')\n  @eq(k', 0)\n",
-		"[0] put?x -> Open\n      Guard: @notin(m, x)\n             @ne(x, k)\n      Post: @update(m', m, x, 1)\n            @eq(k', x)\n",
+		"Post Condition:\n  csdfbuiltin.Empty($m')\n  csdfbuiltin.Eq($k', csdfbuiltin.Int(0))\n",
+		"[0] put?x -> Open\n      Guard: csdfbuiltin.Notin($m, $x)\n             csdfbuiltin.Ne($x, $k)\n      Post: csdfbuiltin.Update($m', $m, $x, csdfbuiltin.Int(1))\n            csdfbuiltin.Eq($k', $x)\n",
+		"Guard:\n  csdfbuiltin.Notin($m, $x)\n  csdfbuiltin.Ne($x, $k)\n",
 		"  m = {\"1\":1}\n  k = 1\n",
 		`"put?x"`,
 	} {
@@ -534,7 +535,7 @@ s0 --> [*] : csdfbuiltin.Eq($a, $a)
 	}
 	ended := "Ended: the run terminates at Idle. Jump to a history entry (j INDEX) to go on.\n"
 	for _, want := range []string{
-		"Ends:\n  [0] end the run\n      Guard: @eq(a, a)\n",
+		"Ends:\n  [0] end the run\n      Guard: csdfbuiltin.Eq($a, $a)\n",
 		"Error: Index out of range\n",
 		ended,
 		"Error: the run has ended; jump to a history entry (j INDEX) to go on\n",
@@ -546,7 +547,7 @@ s0 --> [*] : csdfbuiltin.Eq($a, $a)
 	if n := strings.Count(out, ended); n != 2 {
 		t.Errorf("stdout shows the end %d times, want 2 (after e, after l):\n%s", n, out)
 	}
-	if !strings.HasSuffix(out, "Ends:\n  [0] end the run\n      Guard: @eq(a, a)\n\ncommand> ") {
+	if !strings.HasSuffix(out, "Ends:\n  [0] end the run\n      Guard: csdfbuiltin.Eq($a, $a)\n\ncommand> ") {
 		t.Errorf("stdout does not end at the state jumped to:\n%s", out)
 	}
 }

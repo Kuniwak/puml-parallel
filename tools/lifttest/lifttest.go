@@ -102,6 +102,56 @@ func Check(t *testing.T, cmd cli.CommandFunc, args func(path string) []string) {
 	})
 }
 
+// CheckDisplayed checks, as subtests of t, that cmd, a tool displaying the
+// clauses it reads, given args of the path of a diagram, refuses
+// PythonMarkers without a glue with exit 2, naming its language
+// (refusesWithoutGlue), and shows GoMarkers as it shows PythonMarkers lifted
+// by the Python glue, but for the clauses it shows, each written as its
+// diagram writes it (docs/NO_BUILTIN_SYNTAX.md, Display) (spelledAsWritten).
+func CheckDisplayed(t *testing.T, cmd cli.CommandFunc, args func(path string) []string) {
+	t.Helper()
+	t.Run("refusesWithoutGlue", func(t *testing.T) { refusesWithoutGlue(t, cmd, args) })
+	t.Run("spelledAsWritten", func(t *testing.T) {
+		// Setup
+		if _, err := exec.LookPath("python3"); err != nil {
+			t.Skip("python3 is not on the PATH")
+		}
+		goPath, pyPath := Written(t, GoMarkers), Written(t, PythonMarkers)
+
+		// Execute
+		byGo := run(cmd, args(goPath))
+		byPython := run(cmd, append(append([]string{}, PythonGlue...), args(pyPath)...))
+
+		// Assert
+		shown := false
+		for i, c := range goClauses {
+			shown = shown || strings.Contains(byGo.Stdout, c) && strings.Contains(byPython.Stdout, pythonClauses[i])
+		}
+		if !shown {
+			t.Errorf("want a clause shown as each diagram writes it:\n%+v\n%+v", byGo, byPython)
+		}
+		if byGo.Exit != byPython.Exit || asPython(unpathed(byGo.Stdout, goPath)) != unpathed(byPython.Stdout, pyPath) {
+			t.Errorf("the Go glue's markers and the Python glue's read apart:\n%+v\n%+v", byGo, byPython)
+		}
+	})
+}
+
+// goClauses are the clauses GoMarkers writes, each written in PythonMarkers
+// as the same index of pythonClauses.
+var (
+	goClauses     = []string{"csdfbuiltin.Eq($n', csdfbuiltin.Int(0))", "csdfbuiltin.Ne($n, csdfbuiltin.Int(2))", "csdfbuiltin.Eq($n', $n)"}
+	pythonClauses = []string{"csdfbuiltin.eq($n', 0)", "csdfbuiltin.ne($n, 2)", "csdfbuiltin.eq($n', $n)"}
+)
+
+// asPython is out with each clause of GoMarkers written as PythonMarkers
+// writes it.
+func asPython(out string) string {
+	for i, c := range goClauses {
+		out = strings.ReplaceAll(out, c, pythonClauses[i])
+	}
+	return out
+}
+
 // refusesWithoutGlue checks that cmd refuses PythonMarkers without a glue
 // with exit 2, naming its language.
 func refusesWithoutGlue(t *testing.T, cmd cli.CommandFunc, args func(path string) []string) {

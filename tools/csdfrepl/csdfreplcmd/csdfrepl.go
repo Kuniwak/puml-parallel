@@ -33,13 +33,15 @@ type runOptions struct {
 // With a replay, the session first walks the recorded path and the prompt
 // opens at the state it reaches.
 func runREPL(file string, inout *cli.ProcInout, interrupts <-chan os.Signal, run runOptions) error {
-	return tools.WithLift(run.Glue, inout, func(lift coreio.Lift) error {
-		return runREPLLifted(file, lift, inout, interrupts, run)
+	return tools.WithSpelling(run.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
+		return runREPLLifted(file, lift, spell, inout, interrupts, run)
 	})
 }
 
-// runREPLLifted is runREPL with the diagram's markers read by lift.
-func runREPLLifted(file string, lift coreio.Lift, inout *cli.ProcInout, interrupts <-chan os.Signal, run runOptions) error {
+// runREPLLifted is runREPL with the diagram's markers read by lift, and its
+// clauses shown as spell writes them back (docs/NO_BUILTIN_SYNTAX.md,
+// Display).
+func runREPLLifted(file string, lift coreio.Lift, spell core.Spell, inout *cli.ProcInout, interrupts <-chan os.Signal, run runOptions) error {
 	bs, err := os.ReadFile(file)
 	if err != nil {
 		return fmt.Errorf("csdfreplcmd.runREPL: cannot read the file: %w: %q", err, file)
@@ -50,6 +52,10 @@ func runREPLLifted(file string, lift coreio.Lift, inout *cli.ProcInout, interrup
 	}
 	for _, w := range warnings {
 		_, _ = fmt.Fprintln(inout.Stderr, w)
+	}
+	shown, err := core.SpellDiagram(diagram, spell)
+	if err != nil {
+		return fmt.Errorf("csdfreplcmd.runREPL: %w", err)
 	}
 
 	suggester, cleanup, err := run.Suggesters(diagram)
@@ -70,7 +76,7 @@ func runREPLLifted(file string, lift coreio.Lift, inout *cli.ProcInout, interrup
 		lines = newLineReader(inout.Stdin)
 	}
 	repl := repl{
-		diagram:    diagram,
+		diagram:    shown,
 		session:    session,
 		stdout:     inout.Stdout,
 		interrupts: interrupts,
@@ -176,7 +182,8 @@ func newLineReader(reader io.Reader) <-chan lineResult {
 }
 
 // repl is the terminal front-end: it reads lines and renders, delegating all
-// exploration state to the animation engine.
+// exploration state to the animation engine. diagram is the session's
+// spelled for display (core.SpellDiagram).
 type repl struct {
 	diagram    *core.Diagram
 	session    *animation.Session
@@ -306,7 +313,7 @@ func (r *repl) askStateValues() (inputOutcome, error) {
 		r.displayError(suggestErr.Error())
 	}
 	for {
-		r.displayStateValuePrompt(r.session.Pending())
+		r.displayStateValuePrompt(r.session.Pending().ShownIn(r.diagram))
 		if suggestErr == nil {
 			animation.RenderSuggestions(r.stdout, suggestions)
 		}
