@@ -521,6 +521,10 @@ and is drawn as written, so write a variable as a hole for it to show, as
 origin. `-lang` picks the words, `en` (the default) or `ja`. Every line
 stays where it was, so a drawing of the output maps to the diagram as a
 drawing of the diagram does, and `csdfreplweb` can draw with it.
+It takes a glue by `-evaluator-go`, `-evaluator` or `-evaluator-module`
+(one of them, as the composing tools take it); the markers of a diagram
+recording `go` are read by the Go glue's table, those of another language
+by the glue `-evaluator` or `-evaluator-module` names.
 
 A diagram holding promotion directives has the edges it writes itself
 decorated and its `!include` lines left. `-includes DIR` writes each local

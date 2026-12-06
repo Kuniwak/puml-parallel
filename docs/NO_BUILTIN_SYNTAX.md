@@ -998,6 +998,9 @@ the behaviour it prepares:
      Done: csdflint takes its glue by the set, `-evaluator-go` in every
      mode; the Go glue's table answers no `lint`, so
      `atom-language-unchecked` is reported, as of a prover glue;
+   - Done: csdfdecorate takes its glue by the set, the Go glue's table
+     lifting the markers of a diagram recording `go` as without
+     `-evaluator-go`;
    - the `-python` of csdfrefinement and csdflivelockfree, declared by the
      prover options for `-prover-module` only.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
