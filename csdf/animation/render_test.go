@@ -286,12 +286,10 @@ func TestRenderHelp(t *testing.T) {
 
 func TestRenderStateValuePromptShouldShowTheClausesOfItsEdgeInTheDiagramGiven(t *testing.T) {
 	upper := func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
-		var out clause.And
-		for _, c := range clause.Flat(f) {
+		return clause.MapConjuncts(f, func(c clause.Formula) (clause.Formula, error) {
 			text := strings.ToUpper(ClauseText(clause.And{Conjuncts: []clause.Formula{c}}))
-			out.Conjuncts = append(out.Conjuncts, clause.Atom{Parts: []clause.Part{clause.Text(text)}})
-		}
-		return out, nil
+			return clause.Atom{Parts: []clause.Part{clause.Text(text)}}, nil
+		})
 	}
 	tests := map[string]struct {
 		pending func(t *testing.T, s *Session) Pending
