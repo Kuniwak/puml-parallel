@@ -105,6 +105,23 @@ func LiftRecorded(other core.Lift) core.Lift {
 	}
 }
 
+// SpellRecorded writes a clause f of role, lifted from a diagram recording
+// the language recorded, back as LiftRecorded read it (core.Spell): the Go
+// glue's by its table, in-process, any other language's by other, and a
+// diagram recording no language's as it is, a conjunct at a time.
+func SpellRecorded(other core.Spell) core.Spell {
+	goSpell := rendering.SpellWith(Glue{})
+	return func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+		switch {
+		case recorded == nil:
+			return clause.And{Conjuncts: clause.Flat(f)}, nil
+		case isGo(recorded):
+			return goSpell(f, role, recorded)
+		}
+		return other(f, role, recorded)
+	}
+}
+
 // isGo says whether a diagram recording recorded, a language, is of the Go
 // glue.
 func isGo(recorded *core.Language) bool {
