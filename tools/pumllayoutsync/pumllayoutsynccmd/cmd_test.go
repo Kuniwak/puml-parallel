@@ -3,6 +3,7 @@ package pumllayoutsynccmd
 import (
 	"encoding/csv"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -113,35 +114,26 @@ func TestNewMainFuncRefuses(t *testing.T) {
 	noSource := drawn(t, source, source)
 	noSource.Source = nil
 	astray := drawn(t, source, source)
-	for i := range astray.Groups {
-		if astray.Groups[i].Class == svgclass.Link {
-			astray.Groups[i].To = "ent0099"
-			break
-		}
-	}
-	tests := map[string]struct{ stdin, want string }{
+	astray.Groups[slices.IndexFunc(astray.Groups, func(g layout.Group) bool { return g.Class == svgclass.Link })].To = "ent0099"
+	inputs := map[string]struct{ stdin, want string }{
 		"no JSON":                      {stdin: "@startuml\n@enduml\n", want: "JSON"},
 		"another version":              {stdin: `{"kind": "puml-layout", "version": 1}`, want: "reads version 2"},
 		"a drawing without its source": {stdin: asJSON(t, noSource), want: "lay it out again with pumllayout"},
 		"a link to a state not drawn":  {stdin: asJSON(t, astray), want: `"ent0099"`},
 	}
-	for name, tt := range tests {
-		t.Run(name+", rewriting", func(t *testing.T) {
-			status, _, stderr := run(t, []string{"-rewrite"}, tt.stdin)
+	modes := map[string][]string{"checking": nil, "rewriting": {"-rewrite"}}
+	for mode, args := range modes {
+		for name, tt := range inputs {
+			t.Run(name+", "+mode, func(t *testing.T) {
+				// Execute
+				status, _, stderr := run(t, args, tt.stdin)
 
-			if status != 2 || !strings.Contains(stderr, tt.want) {
-				t.Errorf("want 2 telling %q, got %d %q", tt.want, status, stderr)
-			}
-		})
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			status, _, stderr := run(t, nil, tt.stdin)
-
-			if status != 2 || !strings.Contains(stderr, tt.want) {
-				t.Errorf("want 2 telling %q, got %d %q", tt.want, status, stderr)
-			}
-		})
+				// Assert
+				if status != 2 || !strings.Contains(stderr, tt.want) {
+					t.Errorf("want 2 telling %q, got %d %q", tt.want, status, stderr)
+				}
+			})
+		}
 	}
 }
 

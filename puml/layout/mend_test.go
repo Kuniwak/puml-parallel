@@ -428,23 +428,13 @@ func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 
 // linkOf is the first link doc draws.
 func linkOf(doc *Doc) *Group {
-	for i := range doc.Groups {
-		if doc.Groups[i].Class == svgclass.Link {
-			return &doc.Groups[i]
-		}
-	}
-	panic("the drawing draws no link")
+	return &doc.Groups[slices.IndexFunc(doc.Groups, func(g Group) bool { return g.Class == svgclass.Link })]
 }
 
 func TestMendRefusesToRelabelALinkThatDrawsNoLine(t *testing.T) {
 	// Setup
 	doc := edited(t, drawnSource, strings.Replace(drawnSource, "a --> b : x\n", "a --> b : x2\n", 1))
-	var link *Group
-	for i := range doc.Groups {
-		if doc.Groups[i].Text() == "x" {
-			link = &doc.Groups[i]
-		}
-	}
+	link := &doc.Groups[slices.IndexFunc(doc.Groups, func(g Group) bool { return g.Text() == "x" })]
 	link.Shapes = slices.DeleteFunc(link.Shapes, func(s Shape) bool { return s.Part == PartLine })
 
 	// Execute
