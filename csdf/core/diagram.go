@@ -348,7 +348,7 @@ func (f FamilyStates) clone() FamilyStates {
 	for s, vs := range f.Vars {
 		vars[s] = slices.Clone(vs)
 	}
-	return FamilyStates{Map: f.Map, Key: f.Key, Init: f.Init, States: slices.Clone(f.States), Vars: vars, KeyType: f.KeyType, Types: maps.Clone(f.Types), Blocks: maps.Clone(f.Blocks), Observes: f.Observes}
+	return FamilyStates{Map: f.Map, Key: f.Key, Init: f.Init, States: slices.Clone(f.States), Vars: vars, KeyType: f.KeyType, Types: maps.Clone(f.Types), Blocks: maps.Clone(f.Blocks), Labels: maps.Clone(f.Labels), Observes: f.Observes}
 }
 
 // observesAt says whether an instance of f at the state s observes the
@@ -857,31 +857,4 @@ func UnnamedAfter(post clause.And, vars []string) []string {
 		}
 	}
 	return free
-}
-
-// NotKept are the state variables vars that e's guard reads and e's post
-// does not keep, in the order the guard reads them. Any other name the
-// guard reads is not the state's: a field of the event takes whatever value
-// the next event carries, so the same event is enabled again when the
-// state is kept, and a constant cannot change.
-func (e Edge) NotKept(vars []string) []string {
-	mutable := map[string]bool{}
-	for _, v := range vars {
-		mutable[v] = true
-	}
-	kept := map[string]bool{}
-	for _, c := range clause.Normalize(e.Post).Conjuncts {
-		if b, ok := c.(clause.Builtin); ok {
-			if v, ok := clause.Keeps(b); ok {
-				kept[v] = true
-			}
-		}
-	}
-	var loose []string
-	for _, v := range clause.FreeVars(e.Guard) {
-		if mutable[v.Name] && !kept[v.Name] && !slices.Contains(loose, v.Name) {
-			loose = append(loose, v.Name)
-		}
-	}
-	return loose
 }

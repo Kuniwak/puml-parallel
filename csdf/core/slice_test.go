@@ -168,3 +168,38 @@ func TestSliceRefusesAnUnknownState(t *testing.T) {
 		t.Errorf("want the unknown state named, got %v", err)
 	}
 }
+
+func TestSliceKeepsTheFamiliesWithTheBlocksOfTheStatesItKeeps(t *testing.T) {
+	// Setup
+	d := chain()
+	d.Families = []FamilyStates{{Map: "xs", Init: "n", States: []string{"n"}, Blocks: map[string]string{"a": "aXs", "d": "dXs"}}}
+
+	// Execute
+	got, err := Slice(d, []string{"a"}, 1)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []FamilyStates{{Map: "xs", Init: "n", States: []string{"n"}, Vars: map[string][]string{}, Blocks: map[string]string{"a": "aXs"}}}
+	if diff := cmp.Diff(want, got.Diagram.Families); diff != "" {
+		t.Errorf("the families (-want +got):\n%s", diff)
+	}
+}
+
+func TestSliceKeepsTheLabelsOfTheLocalStates(t *testing.T) {
+	// Setup
+	d := chain()
+	d.Families = []FamilyStates{{Map: "xs", Init: "n", States: []string{"n"}, Labels: map[string]string{"n": "なし"}, Blocks: map[string]string{"a": "aXs"}}}
+
+	// Execute
+	got, err := Slice(d, []string{"a"}, 1)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := got.Diagram.Families[0].Labels["n"]; l != "なし" {
+		t.Errorf("the label of n is %q, want なし", l)
+	}
+}

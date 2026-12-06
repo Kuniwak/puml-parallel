@@ -28,7 +28,6 @@ outOfChange : cash ; Cash
 [*] --> idle : $stock' == FULL ∧ $cash' == INITIAL_CASH
 
 ' CSDF-LINT-DISABLE self-transition-repeatable The operator may restock whenever the stock is not full.
-' CSDF-LINT-DISABLE self-transition-post-breaks-guard Restocking fills the stock, so it cannot restock again until a sale.
 idle --> idle : restock ; $stock != FULL ; $stock' == FULL ∧ csdfbuiltin.eq($cash', $cash)
 ' CSDF-LINT-DISABLE self-transition-repeatable The operator may collect the 100-yen coins at any time; collecting again takes none.
 idle --> idle : collect ; ; $cash' == plus($cash, 'yen100', -$cash['yen100']) ∧ csdfbuiltin.eq($stock', $stock)
@@ -37,7 +36,6 @@ outOfChange --> idle : refillChange?count ; $cash['yen50'] + $count <= MAX_COINS
 
 idle --> paying : insert?coin ; $cash['yen50'] > 0 ∧ $cash[KEY[$coin]] < MAX_COINS ; csdfbuiltin.eq($credit', $coin) ∧ $cash' == plus($cash, KEY[$coin], 1) ∧ csdfbuiltin.eq($stock', $stock)
 ' CSDF-LINT-DISABLE self-transition-repeatable A customer inserts coins one at a time until the credit covers a price.
-' CSDF-LINT-DISABLE self-transition-post-breaks-guard Each coin raises the credit, so the limit in the guard bounds how many coins fit.
 paying --> paying : insert?coin ; $credit + $coin <= LIMIT ∧ $cash[KEY[$coin]] < MAX_COINS ; $credit' == $credit + $coin ∧ $cash' == plus($cash, KEY[$coin], 1) ∧ csdfbuiltin.eq($stock', $stock)
 paying --> idle : cancel!credit ; can_pay($cash, $credit) ; $cash' == pay($cash, $credit) ∧ csdfbuiltin.eq($stock', $stock)
 paying --> dropping : choose?product ; $stock[$product] > 0 ∧ $credit >= PRICE[$product] ∧ can_pay($cash, $credit - PRICE[$product]) ; csdfbuiltin.eq($dispensing', $product) ∧ $change' == $credit - PRICE[$product] ∧ $stock' == plus($stock, $product, -1) ∧ csdfbuiltin.eq($cash', $cash)

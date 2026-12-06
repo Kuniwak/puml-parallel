@@ -859,13 +859,10 @@ rules judges a post as a next-state function:
   ERROR; with the identity of an omitted post (Grammar), only such an
   edge whose target holds a variable its source does not, and such a
   start edge, remain one;
-- `self-transition-post-breaks-guard`: a function is not evaluated, so a
-  self-transition whose guard reads a state variable is a HINT saying
-  the guard is not checked under next-state-func;
 - `atom-not-in-language`: the atom `lint` asks of predicates, so the
   guards alone are asked and each post is a HINT saying it is not checked;
-- `syntax-error`, `self-transition-divergence`,
-  `self-transition-repeatable` and `unused-lint-disable` do not read posts.
+- `syntax-error`, `self-transition-repeatable` and `unused-lint-disable`
+  do not read posts.
 
 ### Delegated to the glue
 

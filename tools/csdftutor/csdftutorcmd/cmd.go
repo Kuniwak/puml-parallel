@@ -104,6 +104,12 @@ func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG, 
 		drawn, source = files.Prose, raw
 	}
 	if files.Checks != "" {
+		// The checker reads the diagram through the Python glue, in the
+		// page as csdfirbmc does: a diagram it cannot read is refused here
+		// rather than when the reader enters a value.
+		if _, err := core.ResolveLanguage(d.Language, "python"); err != nil {
+			return replweb.Page{}, checksError{file: files.Checks, err: err}
+		}
 		checker := bmc.Checker{Checks: files.Checks, EvaluatorModule: "csdfbmc.python_glue " + strconv.Quote(files.Checks)}
 		if page.Python, err = csdfreplwebcmd.PythonOf(checker, opts.Pyodide); err != nil {
 			return replweb.Page{}, err
@@ -115,3 +121,13 @@ func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG, 
 	}
 	return page.Drawn(svg, d)
 }
+
+// checksError says which checks module cannot check its diagram.
+type checksError struct {
+	file string
+	err  error
+}
+
+func (e checksError) Error() string { return fmt.Sprintf("the checks %s: %v", e.file, e.err) }
+func (e checksError) Unwrap() error { return e.err }
+func (checksError) UserFacing()     {}

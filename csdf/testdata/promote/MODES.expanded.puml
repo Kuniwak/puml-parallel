@@ -1,11 +1,31 @@
 @startuml
 ' CSDF-LANGUAGE ja 2
-state "縮退中" as degraded
-degraded : members ; MemberId ⇸ Member
-degraded : reviews ; ReviewId ⇸ Review
-state "稼働中" as running
-running : members ; MemberId ⇸ Member
-running : reviews ; ReviewId ⇸ Review
+state "縮退中" as degraded {
+  degraded : members ; MemberId ⇸ Member
+  degraded : reviews ; ReviewId ⇸ Review
+  state "members : (会員ID : MemberId) ⇸ Member" as degradedMembers <<family>> {
+    state "未入会" as memNone
+    state "在籍中" as memActive
+    memActive : checkouts ; Nat
+    state "停止中" as memSuspended
+    memSuspended : checkouts ; Nat
+    memSuspended : reason ; SuspendReason
+    [*] --> memNone
+  }
+}
+state "稼働中" as running {
+  running : members ; MemberId ⇸ Member
+  running : reviews ; ReviewId ⇸ Review
+  state "members : (会員ID : MemberId) ⇸ Member" as runningMembers <<family>>
+  state "reviews : (審査ID : ReviewId) ⇸ Review" as runningReviews <<family>> {
+    state "未着手" as revIdle
+    state "調査中" as revOpen
+    revOpen : target ; MemberId
+    state "報告済み" as revDone
+    revDone : target ; MemberId
+    [*] --> revIdle
+  }
+}
 [*] --> running : {|$members' は空である|} かつ {|$reviews' は空である|}
 degraded --> degraded : CLOSE?会員ID ; {|$members の $会員ID 番目は<|memActive|>のいずれかの状態にある|} かつ {|[|$checkouts が 0|]、ただし $checkouts は $members の $会員ID 番目の<|checkouts|>|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$会員ID は$members' に含まれない|} かつ {|$reviews' は$reviews に等しい|}
 degraded --> degraded : OPEN?会員ID ; {|$会員ID は$members に含まれない|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は<|memActive|>のいずれかの状態にある|} かつ {|[|$checkouts' は 0|]、ただし $checkouts' は $members' の $会員ID 番目の<|checkouts|>|} かつ {|$reviews' は$reviews に等しい|}

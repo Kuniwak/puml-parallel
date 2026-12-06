@@ -31,15 +31,21 @@ func (r SyntaxErrorRule) Check(in *Input) []Finding {
 		line = parseErr.Line
 	}
 
+	message := fmt.Sprintf(
+		"The parser stopped here: %s. Fix the syntax before reading any other finding: every other rule is skipped while the file does not parse. The grammar is in docs/SYNTAX.md.",
+		usererr.Message(in.ParseErr),
+	)
+	var promotion *csdf.PromotionHintError
+	if errors.As(in.ParseErr, &promotion) {
+		message = "This file holds promotion directives, and csdflint does not lint a promotion source: its edges are not the whole of its behaviour. Lint the local diagrams it includes instead."
+	}
+
 	return []Finding{{
 		File:      in.File,
 		StartLine: line,
 		EndLine:   line,
 		RuleID:    r.ID(),
 		Severity:  SeverityError,
-		Message: fmt.Sprintf(
-			"The parser stopped here: %s. Fix the syntax before reading any other finding: every other rule is skipped while the file does not parse. The grammar is in docs/SYNTAX.md.",
-			usererr.Message(in.ParseErr),
-		),
+		Message:   message,
 	}}
 }

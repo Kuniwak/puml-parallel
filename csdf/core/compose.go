@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 
@@ -58,6 +60,8 @@ func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
 			}
 		}
 	}
+	movedBlocks(out.Families[:len(l.Families)], l.States, func(ls, rs string) string { return pair(ls, rs) }, r.States)
+	movedBlocks(out.Families[len(l.Families):], r.States, func(rs, ls string) string { return pair(ls, rs) }, l.States)
 	synced := func(c string) bool { return c != Tau && slices.Contains(sync, c) }
 	for _, e := range l.Edges {
 		if synced(e.Event.Channel) {
@@ -392,4 +396,33 @@ func renamed(e Edge, d *Diagram, rename map[string]string) (clause.And, clause.A
 		}))
 	}
 	return sub(e.Guard), sub(e.Post), nil
+}
+
+// movedBlocks moves the blocks of each family of fs, in states of its
+// side, to the pairs of those states with each of others, which pairOf
+// names, each under an alias of its own (BlockAlias).
+func movedBlocks(fs []FamilyStates, states []string, pairOf func(own, other string) string, others []string) {
+	for i, f := range fs {
+		var moved map[string]string
+		for _, s := range states {
+			if _, ok := f.Blocks[s]; !ok {
+				continue
+			}
+			for _, o := range others {
+				if moved == nil {
+					moved = map[string]string{}
+				}
+				p := pairOf(s, o)
+				moved[p] = BlockAlias(p, f.Map)
+			}
+		}
+		fs[i].Blocks = moved
+	}
+}
+
+// BlockAlias is the alias a tool gives the block of the map m in the
+// state s: the name of s, then m with its first letter in upper case.
+func BlockAlias(s, m string) string {
+	r, n := utf8.DecodeRuneInString(m)
+	return s + string(unicode.ToUpper(r)) + m[n:]
 }

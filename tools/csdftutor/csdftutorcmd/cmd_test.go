@@ -130,6 +130,25 @@ func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
 	}
 }
 
+func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t *testing.T) {
+	// Setup: the checker of the page reads the diagram through the Python
+	// glue, which reads no markers of the Go glue.
+	scenario := strings.Replace(twinScenario, `"prose": "vm_ja.puml"}`, `"prose": "vm_ja.puml", "checks": "checks.py"}`, 1)
+	formal := strings.Replace(vmFormal, "@startuml\n", "@startuml\n' CSDF-LANGUAGE go 2\n", 1)
+	path := writeScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": formal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
+	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja"}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New())
+
+	// Assert
+	shown := tools.UserFacingError(err, false)
+	if err == nil || !strings.Contains(shown, "checks.py") || !strings.Contains(shown, "the language go") {
+		t.Errorf("shown %q, want a message naming the checks and the language go the diagram records", shown)
+	}
+}
+
 // fakeScripts gives the scripts of a tutorial, compiled by the tsc of the
 // work tree and kept under its node_modules/.cache, so that a run compiles
 // them once.

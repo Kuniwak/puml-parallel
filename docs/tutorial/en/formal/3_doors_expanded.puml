@@ -1,0 +1,21 @@
+@startuml
+' CSDF-LANGUAGE python 2
+state "Running" as running {
+  running : users ; UserId ⇸ User
+  state "users : (userId : UserId) ⇸ User" as runningUsers <<family>> {
+    state "Not arrived" as usrNone
+    state "Closed" as usrClosed
+    state "Open" as usrOpened
+    [*] --> usrNone
+  }
+}
+[*] --> running : csdfbuiltin.empty($users')
+running --> running : CLOSE?userId ; csdfbuiltin.at(csdfbuiltin.index($users, $userId), "usrOpened") ; csdfbuiltin.frame($users', $users, $userId) and csdfbuiltin.at(csdfbuiltin.index($users', $userId), "usrClosed")
+running --> running : JOIN?userId ; csdfbuiltin.notin($userId, $users) ; csdfbuiltin.frame($users', $users, $userId) and csdfbuiltin.at(csdfbuiltin.index($users', $userId), "usrClosed")
+running --> running : OPEN?userId ; csdfbuiltin.at(csdfbuiltin.index($users, $userId), "usrClosed") ; csdfbuiltin.frame($users', $users, $userId) and csdfbuiltin.at(csdfbuiltin.index($users', $userId), "usrOpened")
+note as channels
+  channel CLOSE : UserId
+  channel JOIN : UserId
+  channel OPEN : UserId
+end note
+@enduml

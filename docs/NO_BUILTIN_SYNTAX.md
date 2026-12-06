@@ -2,7 +2,8 @@ No builtin syntax
 =================
 
 Status: decided (2026-12-02, revised 2026-12-04: Clause structure, Holes,
-Posts, Controller posts, Display). This is a design record. Step 3 is
+Posts, Controller posts, Display; revised 2026-12-06: default glues, from
+docs/GLUE_COMMANDS.md). This is a design record. Step 3 is
 implemented: the parser refuses the `@` constructs, naming `csdflint
 -rewrite`, which alone reads the grammar of step 2 (csdf.ParseStep2) and
 writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
@@ -128,10 +129,15 @@ tools' syntax to the glue's language. P7 is revised accordingly
 facts they state, and write them through a glue's rendering.
 
 Every composition needs a glue. csdfparallel, csdfhide and csdfpromote
-take one always, given explicitly; there is no implicit default. A
-pipeline of the tools is thus predictable from its command line alone:
-every composing step names its glue, and whether a step needs one does
-not depend on the diagram.
+take one always. Until the major release (Migration steps 1 to 4) it is
+given explicitly, and there is no implicit default. From the major
+release it is the glue given, or else the default glue of the language
+the operands record, `csdfglue-LANG` on the PATH (docs/GLUE_COMMANDS.md,
+Default glues). Whether a step needs a glue does not depend on the
+diagram; which glue serves it depends on the command line, the language
+the diagram records, the commands on the PATH and the files of
+definitions in the current directory that the user allowed
+(docs/GLUE_COMMANDS.md, Definitions).
 
 ### What stays CSDF structure
 
@@ -464,8 +470,11 @@ cannot read is shown as unreadable, never as a guess.
 
 ### One language per CSDF
 
-The user passes a glue to every tool that needs one, on each invocation,
-by an explicit option; no tool chooses a glue. A CSDF records the language
+Until the major release, the user passes a glue to every tool that needs
+one, on each invocation, by an explicit option, and no tool chooses a
+glue. From the major release, a tool uses the glue given for a language,
+else that language's default glue, `csdfglue-LANG` on the PATH
+(docs/GLUE_COMMANDS.md, Default glues). A CSDF records the language
 of the glue that rendered its markers (The language of a CSDF, below), and
 a later tool given a glue of another language refuses it with exit 2.
 
@@ -476,7 +485,9 @@ agree; a CSDF recording a language other than the given glue's is refused,
 naming both: `the diagram records the language go, but the glue given
 reads python`. A tool reading the Go glue's markers in-process reads a
 CSDF recording `go` so whatever glue it is given, and refuses only a
-CSDF recording a language neither reads.
+CSDF recording a language neither reads. From the major release, a CSDF
+recording no language is refused by a tool that needs a glue (The
+language of a CSDF), and no language is read in-process.
 
 The atoms of a diagram that the given glue cannot interpret are opaque,
 uninterpreted atoms (P15), whichever glue it is: natural-language atoms
@@ -704,7 +715,8 @@ holes as its reads, nothing determined.
   lift. A prose version given by `-prose LANG=FILE` is
   lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
   names for LANG, such as `csdfglue-LANG`, so that its constructs
-  are shown as such. No tool chooses a glue of its own. A diagram recording no language holds no
+  are shown as such. Until the major release, no tool chooses a glue of
+  its own, and a diagram recording no language holds no
   marker: a tool given a glue reads it through that glue, which may split
   its conjunctions, and reads nothing in it as a marker; a tool given none
   reads it as written. csdflivelockfree and csdfrefinement lift
@@ -714,8 +726,10 @@ holes as its reads, nothing determined.
   csdfreplweb, csdftutor, csdftranstable, csdftracechk, csdfimpl,
   csdfcompplantuml, csdfslice), the provers' front ends (csdflivelockfree,
   csdfrefinement, obligationirc) and csdfirbmc require a glue by the same
-  options as the composing tools, and refuse to start without one with
-  exit 2. A marker is lifted only when it is exactly a template's
+  options as the composing tools, given or the default glue of the
+  language (docs/GLUE_COMMANDS.md, Default glues), and refuse with exit 2
+  a diagram whose language has neither, and a diagram recording no
+  language. A marker is lifted only when it is exactly a template's
   rendering. csdfparse, csdfcstinclude, csdfsort, csdflayoutsvg, csdflayout,
   csdfswitch, csdfevents and csdfhelp read and print atoms as text, or no
   clause at all, never a construct, and take no glue: csdfparse writes the
@@ -730,7 +744,9 @@ holes as its reads, nothing determined.
 - **From the major release**, the glue of every tool above is named by
   `-evaluator CMD` and a proof glue by `-prover CMD`, each repeatable and
   chosen by the language of the glue's hello (a prose version's glue
-  among them), and nothing else: `-prose-evaluator`,
+  among them), the default glue `csdfglue-LANG` serving a language no
+  glue given serves (docs/GLUE_COMMANDS.md, Default glues), and nothing
+  else: `-prose-evaluator`,
   `-prose-evaluator-module`, `-evaluator-go`, `-evaluator-module`,
   `-prover-module`, `-python` and the in-process lift
   of a diagram recording `go` are removed, a diagram recording `go` being
@@ -851,7 +867,9 @@ line:
 ' CSDF-LANGUAGE NAME VERSION
 ```
 
-with NAME the `language` of the glue's hello and VERSION the version of
+with NAME the `language` of the glue's hello, a word matching
+`[a-z0-9][a-z0-9-]*` from the major release (docs/GLUE_COMMANDS.md,
+Default glues), and VERSION the version of
 its marker spellings. The glue's hello gives `"markers": VERSION`, the
 version it renders, and `"reads": [VERSION, ...]`, the versions it can
 still lift, `markers` among them. The
@@ -872,7 +890,13 @@ in a CSDF recording the current one is an opaque atom.
 
 A CSDF holding no marker records no language and is read with any glue:
 the glue a tool is given reads it, which may split its conjunctions, and
-nothing in it is read as a marker.
+nothing in it is read as a marker. From the major release, the
+directive is required in every CSDF a glue reads, holding a marker or
+not: a tool that needs a glue refuses with exit 2 a CSDF recording no
+language, which has no default glue (docs/GLUE_COMMANDS.md, Default
+glues), saying to record it by `csdflint -rewrite` with the glue given
+by `-evaluator`, which writes the directive whether or not it writes a
+marker.
 An atom shaped as a marker, its text holding `csdfbuiltin.`, in a CSDF
 recording no language is refused by a tool that lifts, naming the
 directive: its language is not recorded.
@@ -922,8 +946,10 @@ release" in these documents is step 5:
    is until how its hole is named is decided with item 14 of the
    Implementation order (item 12).
 5. **Major.** The parser refuses ` ∧ ` and `${term}`, naming the csdflint
-   mode; every tool that reads clause structure (Tools) requires a glue
-   and refuses with exit 2 without one; a post keeps every variable it
+   mode; every tool that reads clause structure (Tools) requires a glue,
+   given or the default glue of the language (docs/GLUE_COMMANDS.md),
+   and refuses with exit 2 without one, and a diagram recording no
+   language; a post keeps every variable it
    does not hold (Posts), and csdflint's `implicit-keep` warns of each one
    so kept, unless the line before the edge disables the rule by
    `' CSDF-LINT-DISABLE implicit-keep REASON`.
