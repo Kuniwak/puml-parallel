@@ -88,11 +88,14 @@ func TestCompareTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			doc := drawnFrom(t, drawnSource)
 			doc.Source.Text = tt.src
 
+			// Execute
 			m, err := Compare(doc)
 
+			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -173,10 +176,13 @@ func overlapsIn(doc Doc) []Problem {
 func TestMendMakesADrawingAgreeWithItsSourceDrawingNoBoxOverAnother(t *testing.T) {
 	for name, e := range edits {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			doc := edited(t, e.drawn, e.src)
 
+			// Execute
 			out := mend(t, doc)
 
+			// Assert
 			m, err := Compare(out)
 			if err != nil {
 				t.Fatal(err)
@@ -194,10 +200,13 @@ func TestMendMakesADrawingAgreeWithItsSourceDrawingNoBoxOverAnother(t *testing.T
 func TestMendChangesNothingOfADrawingMended(t *testing.T) {
 	for name, e := range edits {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			once := mend(t, edited(t, e.drawn, e.src))
 
+			// Execute
 			twice := mend(t, once)
 
+			// Assert
 			if diff := cmp.Diff(once, twice); diff != "" {
 				t.Errorf("mending again changed the drawing (-once +twice):\n%s", diff)
 			}
@@ -208,14 +217,17 @@ func TestMendChangesNothingOfADrawingMended(t *testing.T) {
 func TestMendLeavesTheDrawingItIsGivenAsItWas(t *testing.T) {
 	for name, e := range edits {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			doc := edited(t, e.drawn, e.src)
 			was, err := json.Marshal(doc)
 			if err != nil {
 				t.Fatal(err)
 			}
 
+			// Execute
 			mend(t, doc)
 
+			// Assert
 			now, err := json.Marshal(doc)
 			if err != nil {
 				t.Fatal(err)
@@ -238,10 +250,13 @@ func unmoved(t *testing.T, was, now Doc, names ...string) {
 }
 
 func TestMendRemovesWhatTheSourceLacksAndMovesNothingElse(t *testing.T) {
+	// Setup
 	doc := editedBy(t, "what the source lacks removed")
 
+	// Execute
 	out := mend(t, doc)
 
+	// Assert
 	unmoved(t, doc, out, "a", ".start.")
 	if n := len(out.GroupsOf(svgclass.Link)); n != 1 {
 		t.Errorf("want the one link left, got %d", n)
@@ -262,7 +277,6 @@ func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
 	out := mend(t, doc)
 
 	// Assert
-
 	now, ok := out.GroupByID(was.ID)
 	if !ok {
 		t.Fatalf("the link %s is not drawn after mending", was.ID)
@@ -282,10 +296,13 @@ func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
 }
 
 func TestCompareReadsTheSourceWithoutLayingItOut(t *testing.T) {
+	// Setup
 	doc := editedBy(t, "a state added at the top")
 
+	// Execute
 	m, err := Compare(doc)
 
+	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -299,10 +316,13 @@ func TestCompareReadsTheSourceWithoutLayingItOut(t *testing.T) {
 }
 
 func TestMendAddsAStateBelowWhatTheDrawingDrawsMovingNothing(t *testing.T) {
+	// Setup
 	doc := editedBy(t, "a state added at the top")
 
+	// Execute
 	out := mend(t, doc)
 
+	// Assert
 	unmoved(t, doc, out, "a", "b", ".start.")
 	if c, b := stateNamed(t, out, "c").Box, stateNamed(t, doc, "b").Box; c.Y < b.Y+b.H {
 		t.Errorf("c is at %v, want it below b, %v", c, b)
@@ -310,10 +330,13 @@ func TestMendAddsAStateBelowWhatTheDrawingDrawsMovingNothing(t *testing.T) {
 }
 
 func TestMendAddsAStateInsideItsCompositeStateMovingWhatIsBelowDown(t *testing.T) {
+	// Setup
 	doc := editedBy(t, "a state added inside a composite state")
 
+	// Execute
 	out := mend(t, doc)
 
+	// Assert
 	outer, z := stateNamed(t, out, "outer"), stateNamed(t, out, "outer.z")
 	if !inside(z.Box, outer.Box) {
 		t.Errorf("z %v is not inside outer %v", z.Box, outer.Box)
@@ -339,10 +362,13 @@ func TestMendLaysACompositeStateAddedOutInsideTheWayTheDrawingGoes(t *testing.T)
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			e := edits[tt.edit]
 
+			// Execute
 			out := mend(t, edited(t, e.drawn, e.src))
 
+			// Assert
 			second := stateNamed(t, out, "second")
 			if second.Class != svgclass.Cluster {
 				t.Fatalf("second is a %q", second.Class)
@@ -361,10 +387,13 @@ func TestMendLaysACompositeStateAddedOutInsideTheWayTheDrawingGoes(t *testing.T)
 }
 
 func TestMendAddsASelfLoopAroundTheLoopsOfItsState(t *testing.T) {
+	// Setup
 	doc := editedBy(t, "a self-loop added beside one")
 
+	// Execute
 	out := mend(t, doc)
 
+	// Assert
 	after := stateNamed(t, out, "after").ID
 	var rights []float64
 	for _, g := range out.GroupsOf(svgclass.Link) {

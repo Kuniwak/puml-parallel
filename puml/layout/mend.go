@@ -72,32 +72,31 @@ func (m Mismatch) Relabelled() []Match {
 // first with a link of the same label, then, of those left, in the order
 // written.
 func Compare(doc Doc) (Mismatch, error) {
-	m, _, _, err := compared(doc)
+	m, _, err := compared(doc)
 	return m, err
 }
 
-// compared is Compare's, with the outline of the source and the diagram the
-// source reads as.
-func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
+// compared is Compare's, with the diagram the source reads as.
+func compared(doc Doc) (Mismatch, *state.Diagram, error) {
 	if doc.Source == nil {
-		return Mismatch{}, Doc{}, nil, ErrNoSource
+		return Mismatch{}, nil, ErrNoSource
 	}
 	d, err := state.Parse(doc.Source.Name, []byte(doc.Source.Text), doc.Source.Includer())
 	if err != nil {
-		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: the source of the drawing: %w", err)
+		return Mismatch{}, nil, fmt.Errorf("layout.Compare: the source of the drawing: %w", err)
 	}
 	if err := matchable(doc); err != nil {
-		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: %w", err)
+		return Mismatch{}, nil, fmt.Errorf("layout.Compare: %w", err)
 	}
 	fresh := Outline(d)
 	m := Mismatch{Warnings: d.Warnings}
 	drawnStates, err := doc.StatesByName()
 	if err != nil {
-		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: %w", err)
+		return Mismatch{}, nil, fmt.Errorf("layout.Compare: %w", err)
 	}
 	freshStates, err := fresh.StatesByName()
 	if err != nil {
-		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: the source: %w", err)
+		return Mismatch{}, nil, fmt.Errorf("layout.Compare: the source: %w", err)
 	}
 	for _, g := range fresh.Groups {
 		if !g.IsState() {
@@ -129,7 +128,7 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 			m.Extra = append(m.Extra, items(drawnLinks[e], e)...)
 		}
 	}
-	return m, fresh, d, nil
+	return m, d, nil
 }
 
 // matchable refuses doc unless its ranks go a way a drawing's go, each of
@@ -254,7 +253,7 @@ func matchLinks(drawn, fresh []Group) (missing, extra []Group, matched []Match) 
 // told where the source now writes it; and what the source has and doc
 // lacks added (add). The Mismatch is what was mended.
 func Mend(doc Doc) (Doc, Mismatch, error) {
-	m, fresh, d, err := compared(doc)
+	m, d, err := compared(doc)
 	if err != nil {
 		return Doc{}, Mismatch{}, err
 	}
@@ -283,7 +282,7 @@ func Mend(doc Doc) (Doc, Mismatch, error) {
 		}
 		out.Groups = append(out.Groups, g)
 	}
-	if err := add(&out, m, fresh, d); err != nil {
+	if err := add(&out, m, d); err != nil {
 		return Doc{}, Mismatch{}, fmt.Errorf("layout.Mend: %w", err)
 	}
 	return roundDoc(out), m, nil

@@ -102,7 +102,7 @@ func RunAll(rules []Rule, inputs []*Input) []Finding {
 
 // HasError reports whether any finding is definitely wrong, which is what makes
 // a run fail.
-func HasError(findings []Finding) bool { return lintreport.HasError(rowsOf(findings)) }
+func HasError(findings []Finding) bool { return lintreport.HasError(Rows(findings)) }
 
 // disabled reports whether a CSDF-LINT-DISABLE line of the input disables
 // the rule of f on the edge f is about.

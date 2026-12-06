@@ -38,3 +38,17 @@ func TestWriteTSVWritesAHeaderAndOneRecordPerFinding(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+func TestRowsAreTheRowsOfTheFindingsWithoutTheirEdgeLines(t *testing.T) {
+	// Arrange
+	row := lintreport.Row{File: "a.puml", StartLine: 3, EndLine: 4, RuleID: "syntax-error", Severity: lint.SeverityError, Message: "m"}
+	findings := []lint.Finding{{Row: row, EdgeLine: 9}}
+
+	// Act
+	got := lint.Rows(findings)
+
+	// Assert
+	if diff := cmp.Diff([]lintreport.Row{row}, got); diff != "" {
+		t.Errorf("Rows() mismatch (-want +got):\n%s", diff)
+	}
+}

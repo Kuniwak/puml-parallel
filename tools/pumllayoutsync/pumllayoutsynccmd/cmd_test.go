@@ -97,10 +97,13 @@ func TestNewMainFuncTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			stdin := drawing(t, source, tt.src)
 
+			// Execute
 			status, out, stderr := run(t, nil, stdin)
 
+			// Assert
 			if status != tt.status {
 				t.Errorf("want %d, got %d: %s", tt.status, status, stderr)
 			}
@@ -210,8 +213,10 @@ func TestNewMainFuncListsEveryRuleOfTheCatalog(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Execute
 			status, stdout, stderr := run(t, tt.args, "")
 
+			// Assert
 			if status != 0 {
 				t.Errorf("want 0, got %d: %s", status, stderr)
 			}

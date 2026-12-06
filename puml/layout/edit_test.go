@@ -252,3 +252,37 @@ func TestRelabelPlacesTheLabelOfTheOutlinedLink(t *testing.T) {
 		})
 	}
 }
+
+func TestSortedPutsTheGroupsInTheOrderOfTheirClassesKeepingTheirOrderInEach(t *testing.T) {
+	tests := map[string]struct {
+		groups []Group
+		want   []string
+	}{
+		"a state appended after the links, before them": {
+			groups: []Group{{ID: "ent1", Class: svgclass.Entity}, {ID: "lnk1", Class: svgclass.Link}, {ID: "ent2", Class: svgclass.Entity}},
+			want:   []string{"ent1", "ent2", "lnk1"},
+		},
+		"every class, each in the order it was": {
+			groups: []Group{{ID: "title", Class: svgclass.Title}, {ID: "note", Class: svgclass.Note}, {ID: "lnk", Class: svgclass.Link}, {ID: "end", Class: svgclass.End}, {ID: "ent", Class: svgclass.Entity}, {ID: "clu", Class: svgclass.Cluster}},
+			want:   []string{"clu", "end", "ent", "lnk", "note", "title"},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			doc := Doc{Groups: tt.groups}
+
+			// Execute
+			got := doc.Sorted()
+
+			// Assert
+			var ids []string
+			for _, g := range got.Groups {
+				ids = append(ids, g.ID)
+			}
+			if diff := cmp.Diff(tt.want, ids); diff != "" {
+				t.Errorf("Sorted() mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

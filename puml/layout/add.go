@@ -3,14 +3,13 @@ package layout
 import (
 	"fmt"
 	"math"
-	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 )
 
-// add draws into doc what m says the source has and doc lacks, fresh being
-// the outline of the source and d the diagram it reads as. A state goes
+// add draws into doc what m says the source has and doc lacks, d being the
+// diagram the source reads as. A state goes
 // below what its composite state draws, or below the drawing, in a row
 // with the others added there; its composite state grows, and so does
 // whatever else crosses its bottom, and what is below it moves down, and
@@ -19,7 +18,7 @@ import (
 // drawing's ranks go. A link added
 // goes straight from one state to the other, a self-loop out of its
 // state's right side; a line drawn through something is Check's to tell.
-func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) error {
+func add(doc *Doc, m Mismatch, d *state.Diagram) error {
 	if len(m.Missing) == 0 {
 		return nil
 	}
@@ -76,7 +75,7 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) error {
 		doc.Groups = append(doc.Groups, l)
 		*doc = doc.Fit(l.Box)
 	}
-	slices.SortStableFunc(doc.Groups, func(a, b Group) int { return classRank(a.Class) - classRank(b.Class) })
+	*doc = doc.Sorted()
 	return nil
 }
 
@@ -139,8 +138,7 @@ func placeRow(doc *Doc, parent string, nodes []*node) ([]Group, error) {
 	var x, y float64
 	if parent == "" {
 		x, y = margin, doc.Bottom()+rankSep
-		doc.Height = max(doc.Height, y+rowH+margin)
-		doc.Width = max(doc.Width, x+rowW+margin)
+		*doc = doc.Fit(Rect{X: x, Y: y, W: rowW, H: rowH})
 	} else {
 		c, ok := doc.StateByName(parent)
 		if !ok {

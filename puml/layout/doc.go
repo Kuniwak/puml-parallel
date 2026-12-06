@@ -3,6 +3,7 @@ package layout
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
@@ -269,9 +270,17 @@ func (g Group) Text() string {
 	return strings.Join(lines, "\n")
 }
 
-// classRank orders the groups of a drawing, as Layout writes them: the
-// composite states first, then the states, the links, the notes and the
-// title.
+// Sorted is d with its groups in the order Layout writes them, each class
+// in the order the groups were: the composite states first, then the
+// states, the links, the notes and the title.
+func (d Doc) Sorted() Doc {
+	groups := slices.Clone(d.Groups)
+	slices.SortStableFunc(groups, func(a, b Group) int { return classRank(a.Class) - classRank(b.Class) })
+	d.Groups = groups
+	return d
+}
+
+// classRank is the place of the groups of class in a drawing (Sorted).
 func classRank(class string) int {
 	switch class {
 	case svgclass.Cluster:

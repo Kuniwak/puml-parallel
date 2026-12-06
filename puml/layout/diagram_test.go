@@ -394,12 +394,8 @@ func TestLayoutWritesTheGroupsInTheOrderOfTheirClasses(t *testing.T) {
 
 	doc := Layout(parse(t, src, state.NoIncluder), Options{})
 
-	if !slices.IsSortedFunc(doc.Groups, func(a, b Group) int { return classRank(a.Class) - classRank(b.Class) }) {
-		var classes []string
-		for _, g := range doc.Groups {
-			classes = append(classes, g.Class)
-		}
-		t.Errorf("the groups are not in the order of classRank: %v", classes)
+	if diff := cmp.Diff(doc.Sorted().Groups, doc.Groups); diff != "" {
+		t.Errorf("the groups are not sorted (-want +got):\n%s", diff)
 	}
 }
 
