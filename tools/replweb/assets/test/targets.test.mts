@@ -1,14 +1,14 @@
 // Telling the states and edges of a diagram by what they are, as the page
 // around an animator names them.
-"use strict";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import "../targets.ts";
 
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const { resolveTargets } = require("../targets.ts");
+const { resolveTargets } = globalThis.CSDFREPL;
 
 // INDEX is the index (replweb.IndexOf) of a diagram of three states, two
 // tau edges from paid, and a family users.
-const INDEX = {
+const INDEX: DiagramIndex = {
   states: ["ready", "paid", "tea", "coffee"],
   edges: [
     { src: "ready", dst: "paid", event: "insert?coin", channel: "insert", line: 8 },
