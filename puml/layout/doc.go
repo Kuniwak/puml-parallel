@@ -1,5 +1,10 @@
 package layout
 
+import (
+	"encoding/json"
+	"fmt"
+)
+
 // Doc is a drawing laid out: what it draws, each thing in a group with the
 // shapes that draw it, at the place the layout gives it. A renderer writes
 // the shapes as they are, so that laying out, which is slow, is done once
@@ -25,6 +30,22 @@ const (
 	// DocVersion is the Version of the Doc this package writes.
 	DocVersion = 1
 )
+
+// ReadDoc is the Doc raw holds, as pumllayout writes it; JSON of another
+// kind or another version is refused, as pumllayoutsvg refuses it.
+func ReadDoc(raw []byte) (*Doc, error) {
+	var doc Doc
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, fmt.Errorf("the input is no JSON pumllayout writes: %v", err)
+	}
+	if doc.Kind != DocKind {
+		return nil, fmt.Errorf("the input is of the kind %q, not %q", doc.Kind, DocKind)
+	}
+	if doc.Version != DocVersion {
+		return nil, fmt.Errorf("the input is of version %d, and this pumllayoutsvg reads version %d", doc.Version, DocVersion)
+	}
+	return &doc, nil
+}
 
 // Font is the font the layout measured the text by: the family of the
 // text, the family of its monospaced spans, and the size of a span of no
