@@ -506,9 +506,11 @@ told otherwise (`-puml-exec`).
 `csdflayout` lays a diagram out and prints the drawing as JSON
 (`"kind": "csdf-layout"`, version 1): each state, edge, note and the title
 a group of the shapes that draw it, at its place (`layout.Doc` in
-`puml/layout`). `csdflayoutsvg` writes that as SVG, and `puml/svg/render.ts`
-writes the same SVG, to the byte, in a web page, so a page draws a diagram
-without laying it out again, which is the slow part.
+`puml/layout`). `csdflayoutsvg` writes that as SVG by `puml/svg/render.ts`,
+which it carries and runs by a JavaScript runtime that runs TypeScript
+(`-js-cmd`: `node`, 23.6 or later, by default; `"deno run"` and `"bun run"`
+also do), and a web page runs the same `render.ts`, so a page draws a
+diagram without laying it out again, which is the slow part.
 
 It reads the subset of PlantUML the diagrams of this repository are drawn
 in, so what `csdfdecorate` prints reads as a diagram written by hand: a
@@ -543,6 +545,7 @@ after another tool, such as `csdfdecorate`:
 
 ```console
 $ csdflayout examples/csdfpromote/RECEIPTS.puml | csdflayoutsvg > RECEIPTS.svg
+$ csdflayout examples/csdfpromote/RECEIPTS.puml | csdflayoutsvg -js-cmd "deno run" > RECEIPTS.svg
 $ csdfreplweb -renderer csdflayoutsvg examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)\" | csdflayout | csdflayoutsvg'" \
     examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
