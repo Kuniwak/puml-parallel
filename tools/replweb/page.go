@@ -20,7 +20,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
-//go:embed assets/*.html.tmpl assets/style.css assets/*.js assets/icons/*.svg assets/*.ts assets/tsconfig.json
+//go:embed assets/*.html.tmpl assets/style.css assets/wasm_exec.js assets/icons/*.svg assets/*.ts assets/tsconfig.json
 var assets embed.FS
 
 // appScripts are the scripts of an animator, in the order a page runs

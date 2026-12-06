@@ -5,11 +5,8 @@
     "lib": ["es2024", "dom", "dom.iterable"],
     "module": "preserve",
     "moduleDetection": "legacy",
-    "allowJs": true,
-    "checkJs": false,
     "noEmitOnError": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["*.ts", "*.js"],
-  "exclude": ["wasm_exec.js"]
+  "include": ["*.ts"]
 }
