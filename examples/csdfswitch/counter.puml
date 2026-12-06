@@ -1,6 +1,7 @@
 @startuml
 ' CSDF-REPRESENTATIONS ja python
 ' CSDF-POST-MODE python next-state-func
+' CSDF-LANGUAGE ja ja 2
 ' CSDF-LANGUAGE python python 2
 state "数える" as counting
 counting : n ; int

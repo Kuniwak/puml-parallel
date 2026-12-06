@@ -2,6 +2,7 @@ package gomarkers
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -17,6 +18,9 @@ var _ rendering.Glue = Glue{}
 
 // Language is the Go glue's language and the marker version it renders.
 func (Glue) Language() core.Language { return core.Language{Name: Language, Version: Markers} }
+
+// Reads are the marker versions the Go glue lifts.
+func (Glue) Reads() []string { return slices.Clone(Reads) }
 
 // Render is the atom of the source Render spells form as.
 func (Glue) Render(form rendering.Form, _ core.Role, primed []bool) (clause.AtomWire, error) {

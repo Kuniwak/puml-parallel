@@ -1,0 +1,10 @@
+@startuml
+' CSDF-REPRESENTATIONS a b
+' CSDF-LANGUAGE a go 2
+' CSDF-LANGUAGE b go 2
+state "S" as s
+s : n ; N
+[*] --> s : $n' == 0 \n $n' == 0
+' CSDF-LINT-DISABLE self-transition-divergence the loop is fair
+s --> s : tau ; $n > 0 ; $n' == $n \n ; $n > 0 ; $n' == $n
+@enduml

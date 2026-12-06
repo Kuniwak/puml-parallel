@@ -51,8 +51,8 @@ func fileExists(path string) bool {
 // csdflint evaluates an atom; only atom-not-in-language consults a glue,
 // asking it without values whether it reads each atom (csdf/lint). A
 // diagram recording go is linted without it, since csdflint takes
-// -evaluator-go for -rewrite only, and one recording no language, as the
-// lean representation, has no glue to ask.
+// -evaluator-go for -rewrite only, and one recording no language has no
+// glue to ask.
 func moduleGlue(language, defs string) []string {
 	switch language {
 	case "python":
@@ -63,6 +63,8 @@ func moduleGlue(language, defs string) []string {
 		return []string{"-evaluator-module", module}
 	case "en", "ja":
 		return []string{"-evaluator-module", "csdfbmc.nl_glue " + language}
+	case "lean":
+		return []string{"-evaluator-module", "csdfbmc.prover_glue lean"}
 	}
 	return nil
 }
@@ -140,18 +142,8 @@ func exampleProblems(t *testing.T, path string) []string {
 		}
 		return nil
 	case representationsLine.MatchString(src):
-		var problems []string
-		for _, name := range strings.Fields(representationsLine.FindStringSubmatch(src)[1]) {
-			exit, out, stderr := run(t, "csdfswitch", []string{"-representation", name, path}, "")
-			if exit != 0 {
-				problems = append(problems, fmt.Sprintf("csdfswitch -representation %s: want 0, got %d: %s", name, exit, stderr))
-				continue
-			}
-			for _, p := range lintProblems(t, moduleGlue(recordedLanguage(out), defs), out) {
-				problems = append(problems, "representation "+name+": "+p)
-			}
-		}
-		return problems
+		requireGlues(t)
+		return lintProblems(t, switchGlues(src), src)
 	default:
 		return lintProblems(t, moduleGlue(recordedLanguage(src), defs), src)
 	}
@@ -161,6 +153,8 @@ func exampleProblems(t *testing.T, path string) []string {
 // with what stands in the way. TestExamplesAreLintClean wants each still to
 // have a problem, so an entry is removed once the tools read its diagram.
 var notYetLintable = map[string]string{
+	"csdfswitch/vending_machine.puml":        "the lean glue answers no lint, and atom-language-unchecked is a finding of the file, of no edge a CSDF-LINT-DISABLE names",
+	"csdfswitch/vending_machine.lean.puml":   "the lean glue answers no lint, and atom-language-unchecked is a finding of the file, of no edge a CSDF-LINT-DISABLE names",
 	"csdfparallel/user_vending_machine.puml": "csdfparallel does not carry into its output the CSDF-LINT-DISABLE of user.puml, which says its tau self-loop's divergence is intended",
 }
 
@@ -169,8 +163,8 @@ var notYetLintable = map[string]string{
 // why a finding is intended by CSDF-LINT-DISABLE. A diagram is linted
 // through the glue of the language it records, given the definitions file
 // beside it. A diagram declaring representations is linted in each, as
-// csdfswitch prints it. A global diagram with promotion directives is
-// expanded by csdfpromote and its local diagrams are linted as files of
+// csdflint reads it, through the bundled glue of each language. A global
+// diagram with promotion directives is expanded by csdfpromote and its local diagrams are linted as files of
 // their own; an expansion is not linted, since its self-loops are there by
 // construction, and a recorded expansion (*.expanded.puml) is skipped.
 func TestExamplesAreLintClean(t *testing.T) {

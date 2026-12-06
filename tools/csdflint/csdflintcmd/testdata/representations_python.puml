@@ -1,0 +1,7 @@
+@startuml
+' CSDF-REPRESENTATIONS a b
+' CSDF-LANGUAGE a go 2
+' CSDF-LANGUAGE b python 2
+state "S" as s
+[*] --> s
+@enduml

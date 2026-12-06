@@ -1,5 +1,8 @@
 @startuml
 
+' CSDF-LANGUAGE en 2
+
+
 
 ' A vending machine selling cola for 100 yen and tea for 150 yen, taking
 ' 50- and 100-yen coins up to 200 yen and giving change. An operator
@@ -30,25 +33,25 @@ state "outOfChange" as outOfChange
 outOfChange : stock ; Stock
 outOfChange : cash ; Cash
 
-[*] --> idle : $stock' is full ∧ $cash' holds the initial change and no sales
+[*] --> idle : [|$stock' is full|] and [|$cash' holds the initial change and no sales|]
 
 ' CSDF-LINT-DISABLE self-transition-repeatable The operator may restock whenever the stock is not full.
 ' CSDF-LINT-DISABLE self-transition-post-breaks-guard Restocking fills the stock, so it cannot restock again until a sale.
-idle --> idle : restock ; $stock is not full ; $stock' is full ∧ $cash' is $cash
+idle --> idle : restock ; $stock is not full ; [|$stock' is full|] and [|$cash' is $cash|]
 ' CSDF-LINT-DISABLE self-transition-repeatable The operator may collect the 100-yen coins at any time; collecting again takes none.
-idle --> idle : collect ; ; $cash' is $cash without its 100-yen coins ∧ $stock' is $stock
-idle --> outOfChange : changeOut ; $cash has no 50-yen coin ; $stock' is $stock ∧ $cash' is $cash
-outOfChange --> idle : refillChange?count ; $cash has room for $count more 50-yen coins ; $cash' is $cash with $count more 50-yen coins ∧ $stock' is $stock
+idle --> idle : collect ; ; [|$cash' is $cash without its 100-yen coins|] and [|$stock' is $stock|]
+idle --> outOfChange : changeOut ; $cash has no 50-yen coin ; [|$stock' is $stock|] and [|$cash' is $cash|]
+outOfChange --> idle : refillChange?count ; $cash has room for $count more 50-yen coins ; [|$cash' is $cash with $count more 50-yen coins|] and [|$stock' is $stock|]
 
-idle --> paying : insert?coin ; $cash has a 50-yen coin ∧ $cash has room for one more $coin ; $credit' is $coin ∧ $cash' is $cash with $coin added ∧ $stock' is $stock
+idle --> paying : insert?coin ; [|$cash has a 50-yen coin|] and [|$cash has room for one more $coin|] ; [|$credit' is $coin|] and [|$cash' is $cash with $coin added|] and [|$stock' is $stock|]
 ' CSDF-LINT-DISABLE self-transition-repeatable A customer inserts coins one at a time until the credit covers a price.
 ' CSDF-LINT-DISABLE self-transition-post-breaks-guard Each coin raises the credit, so the limit in the guard bounds how many coins fit.
-paying --> paying : insert?coin ; $credit plus $coin is at most the limit ∧ $cash has room for one more $coin ; $credit' is $credit plus $coin ∧ $cash' is $cash with $coin added ∧ $stock' is $stock
-paying --> idle : cancel!credit ; $cash can pay back $credit ; $cash' is $cash after paying back $credit ∧ $stock' is $stock
-paying --> dropping : choose?product ; $stock has a $product ∧ $credit covers the price of $product ∧ $cash can pay the change ; $dispensing' is $product ∧ $change' is $credit minus the price ∧ $stock' is $stock with one $product less ∧ $cash' is $cash
+paying --> paying : insert?coin ; [|$credit plus $coin is at most the limit|] and [|$cash has room for one more $coin|] ; [|$credit' is $credit plus $coin|] and [|$cash' is $cash with $coin added|] and [|$stock' is $stock|]
+paying --> idle : cancel!credit ; $cash can pay back $credit ; [|$cash' is $cash after paying back $credit|] and [|$stock' is $stock|]
+paying --> dropping : choose?product ; [|$stock has a $product|] and [|$credit covers the price of $product|] and [|$cash can pay the change|] ; [|$dispensing' is $product|] and [|$change' is $credit minus the price|] and [|$stock' is $stock with one $product less|] and [|$cash' is $cash|]
 
-dropping --> returningChange : drop!dispensing ; ; $change' is $change ∧ $stock' is $stock ∧ $cash' is $cash
-returningChange --> idle : returnChange!change ; ; $cash' is $cash after paying $change ∧ $stock' is $stock
+dropping --> returningChange : drop!dispensing ; ; [|$change' is $change|] and [|$stock' is $stock|] and [|$cash' is $cash|]
+returningChange --> idle : returnChange!change ; ; [|$cash' is $cash after paying $change|] and [|$stock' is $stock|]
 
 note as channels
   channel refillChange : Count

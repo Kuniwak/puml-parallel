@@ -357,3 +357,56 @@ func TestRewriteRefusesAFreeVariableOfNoType(t *testing.T) {
 		t.Errorf("want 2 naming n, got %d: %s", exit, stderr)
 	}
 }
+
+// -rewrite of a diagram declaring representations rewrites each through
+// the glue of its language and leaves the others' segments as written.
+func TestRewriteRewritesEachRepresentationThroughItsGlue(t *testing.T) {
+	tests := map[string]struct{ source, want string }{
+		"two representations of go (representative value)": {
+			source: "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a go 2\n' CSDF-LANGUAGE b go 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n) \\n ; ; @eq(n', n)\n@enduml\n",
+			want:   "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a go 2\n' CSDF-LANGUAGE b go 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; csdfbuiltin.Eq($n', $n) \\n ; ; csdfbuiltin.Eq($n', $n)\n@enduml\n",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, got, stderr := rewrite(tt.source, "-")
+
+			// Verify
+			if exit != 0 {
+				t.Fatalf("want 0, got %d: %s", exit, stderr)
+			}
+			if d := cmp.Diff(tt.want, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
+	}
+}
+
+func TestRewriteRefusesARepresentationItCannotRewrite(t *testing.T) {
+	tests := map[string]struct{ source, wantErr string }{
+		"a representation of no language holding the tools' syntax": {
+			source:  "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE b go 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n) \\n ; ; @eq(n', n)\n@enduml\n",
+			wantErr: "the representation a records no language",
+		},
+		"a language no glue given reads": {
+			source:  "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a go 2\n' CSDF-LANGUAGE b python 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n) \\n ; ; @eq(n', n)\n@enduml\n",
+			wantErr: "no glue given reads the language python of the representation b",
+		},
+		"a diagram declaring representations that does not read": {
+			source:  "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE go 2\nstate \"S\" as s\n@enduml\n",
+			wantErr: "names go, which is no representation the diagram declares",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, _, stderr := rewrite(tt.source, "-")
+
+			// Verify
+			if exit != 2 || !strings.Contains(stderr, tt.wantErr) {
+				t.Errorf("want 2 and %q, got %d: %s", tt.wantErr, exit, stderr)
+			}
+		})
+	}
+}

@@ -18,12 +18,14 @@ type Options struct {
 	// constructs spelled as the glue's markers (rendering.Rewrite), instead
 	// of a run of the rules.
 	Rewrite bool
-	// Evaluator is the command line of a glue every atom is asked about
-	// (rule atom-not-in-language), and EvaluatorModule a Python module of a
-	// glue and its arguments, run from the embedded sources as csdfirbmc
-	// runs them, with Python as its interpreter when named; with neither,
-	// nothing is asked of the atoms.
-	Evaluator       string
+	// Evaluators are the command lines of the glues every atom is asked
+	// about (rule atom-not-in-language), and EvaluatorModule a Python module
+	// of a glue and its arguments, run from the embedded sources as
+	// csdfirbmc runs them, with Python as its interpreter when named; with
+	// none, nothing is asked of the atoms. A diagram of one representation
+	// is read through one of them at most; one declaring representations
+	// through each, by the language each reads.
+	Evaluators      []string
 	EvaluatorModule string
 	// Go is whether -rewrite spells the Go glue's markers, its table
 	// in-process.
@@ -46,8 +48,12 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its @ builtins, @exists and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
 		var evaluatorGo bool
 		flags.BoolVar(&evaluatorGo, "evaluator-go", false, "with -rewrite, spell the Go glue's markers (docs/GO_GLUE.md), its table in-process")
-		var evaluator, evaluatorModule, python string
-		flags.StringVar(&evaluator, "evaluator", "", "the command line of a glue of the evaluator protocol, asked whether it reads each atom (rule atom-not-in-language)")
+		var evaluatorModule, python string
+		var evaluators []string
+		flags.Func("evaluator", "the command line of a glue of the evaluator protocol, asked whether it reads each atom (rule atom-not-in-language); repeatable, a diagram declaring representations reading each representation through the glue of its language", func(line string) error {
+			evaluators = append(evaluators, line)
+			return nil
+		})
 		flags.StringVar(&evaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of a glue asked whether it reads each atom, as csdfirbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
 		flags.StringVar(&python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
 
@@ -67,6 +73,15 @@ that does not answer lint, such as a prover glue, csdflint still lifts the
 markers and runs the other rules, and atom-language-unchecked says the atoms
 are not checked.
 
+A diagram declaring representations (' CSDF-REPRESENTATIONS;
+docs/REPRESENTATIONS.md) is linted in each, as csdfswitch prints it, read
+through the glue of the language it records: the Go glue's table,
+in-process, or the -evaluator or -evaluator-module whose hello names it.
+-evaluator may be repeated for it; a diagram of one representation is read
+through one glue at most. A finding names the file as FILE#REPRESENTATION;
+a CSDF-LINT-DISABLE is unused only when its rule reports nothing on its
+edge in every representation it runs in.
+
 A message is written to be read by a person and by an AI reviewing a diagram it
 wrote itself, so it says what would settle the question, not only what looks
 wrong. The severities are:
@@ -85,6 +100,11 @@ target it does not name after the step, with the line ' CSDF-LANGUAGE of the
 glue added after @startuml. A diagram recording a marker version the glue
 still reads has its markers written in the version the glue renders. The
 rest of the file is printed as written, so a rewrite of a rewrite is itself.
+A diagram declaring representations has each representation recording a
+language rewritten so, through the glue of that language, the Go glue's
+table in-process or the -evaluator or -evaluator-module whose hello names
+it; a representation recording none is left as written, and refused when it
+holds an @ builtin, @exists or \@ escape.
 It exits 2 when the glue does not provide rendering, the diagram records
 another language or a version the glue no longer reads, or a post leaves
 free a variable declared with no type
@@ -106,6 +126,7 @@ Examples:
   $ csdflint path/to/*.puml
   $ csdflint < path/to/file.puml
   $ csdflint -evaluator-module "csdfbmc.python_glue defs.py" path/to/file.puml
+  $ csdflint -evaluator csdfglue-ja -evaluator csdfglue-python examples/csdfswitch/counter.puml
   $ csdflint -list-rules
   $ csdflint -rewrite -evaluator-module csdfbmc.python_glue path/to/file.puml
   $ csdflint -rewrite -evaluator-go path/to/file.puml
@@ -137,12 +158,10 @@ Examples:
 		}
 
 		switch {
-		case evaluatorGo && (evaluator != "" || evaluatorModule != ""):
+		case evaluatorGo && (len(evaluators) > 0 || evaluatorModule != ""):
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: give one of -evaluator-go, -evaluator and -evaluator-module")
 		case evaluatorGo && !rewrite:
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -evaluator-go spells markers for -rewrite only")
-		case evaluator != "" && evaluatorModule != "":
-			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: give -evaluator or -evaluator-module, not both")
 		case python != "" && evaluatorModule == "":
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -python names the interpreter of -evaluator-module, which is not given")
 		}
@@ -154,6 +173,6 @@ Examples:
 		if rewrite && len(inputs) != 1 {
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -rewrite takes one input")
 		}
-		return &Options{Common: commonOpts, Rewrite: rewrite, Go: evaluatorGo, Evaluator: evaluator, EvaluatorModule: evaluatorModule, Python: python, Inputs: inputs}, nil
+		return &Options{Common: commonOpts, Rewrite: rewrite, Go: evaluatorGo, Evaluators: evaluators, EvaluatorModule: evaluatorModule, Python: python, Inputs: inputs}, nil
 	}
 }
