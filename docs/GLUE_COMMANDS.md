@@ -163,8 +163,10 @@ that a file written for another purpose is not loaded by chance.
 Nothing else of the current directory runs: a glue looks up the commands
 it runs (the interpreter, `go`, the Lean glue) by the same rule of the
 PATH, skipping an entry that is not absolute; csdfglue-python runs its
-interpreter isolated from the current directory (Python's `-I`), so
-neither a module there nor the user's site directory is imported, and a
+interpreter isolated from the current directory (Python's `-I`, which
+adds `-P`, leaving the current directory off `sys.path`, to the `-E -s`
+the launcher gives today, csdfbmc/embed.go), so neither a module there
+nor the user's site directory is imported, and a
 DEFS imports no file of the directory (a definition of another file is
 another DEFS, given as an argument); csdfglue-go builds in its cache
 directory, outside any module or workspace of the current directory
