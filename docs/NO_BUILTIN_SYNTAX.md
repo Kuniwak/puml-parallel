@@ -950,7 +950,7 @@ the behaviour it prepares:
    analyses, csdfirbmc's per-conjunct pruning, the Go walk and the compiled
    checker, the proof skeletons (csdf/obligationir), csdflint's rules,
    csdfdecorate and csdfrepl read that list. Remaining: csdfreplweb's page
-   splits the printed clause on ` ∧ ` (tools/replweb/assets/clauses.js),
+   splits the printed clause on ` ∧ ` (tools/replweb/assets/clauses.ts),
    and moves to the lifted conjunct list with item 10.
 2. Done: the natural-language glues: the ASCII brackets `[| |]`, `{| |}`,
    `(| |)`, `<| |>` as marker version 2, reading version 1 for
@@ -1031,7 +1031,7 @@ the behaviour it prepares:
    `self-transition-repeatable`.
 10. Display: one line per top-level conjunct, csdfreplweb's page reading
     the lifted conjunct list instead of splitting the printed clause on
-    ` ∧ ` (tools/replweb/assets/clauses.js), so that a clause lifted to two
+    ` ∧ ` (tools/replweb/assets/clauses.ts), so that a clause lifted to two
     conjuncts, an `exists` whose body is an `and` and an atom, shows as two
     rows, written in a glue's own spelling; the brackets' glyphs in
     csdfdecorate; an unreadable post shown as such.
