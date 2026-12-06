@@ -31,31 +31,38 @@ func someData(t *testing.T) *Data {
 }
 
 func TestModuleCallsTheFunctionsTheDataNamesWithTheNamesTheyRead(t *testing.T) {
-	m, err := someData(t).Module(someFunctions())
-	if err != nil {
-		t.Fatalf("Module: %v", err)
+	yes := true
+	cases := []struct {
+		name   string
+		answer func(m Module) (any, error)
+		want   any
+	}{
+		{"an update", func(m Module) (any, error) {
+			return m.GhostsAfter("add", glue.Binding{"total": value.Int(1), "n": value.Int(2), "other": value.Int(3)})
+		}, []*value.Value{value.Tuple(value.Int(1), value.Int(2))}},
+		{"an invariant", func(m Module) (any, error) { return m.Broken(glue.Binding{"total": value.Int(1)}) }, []string{"small"}},
+		{"a decision", func(m Module) (any, error) { return m.Decide("$_0 fits", []*value.Value{value.Int(1)}) }, &yes},
+		{"an application", func(m Module) (any, error) { return m.Apply("f($_0)", []*value.Value{value.Int(1)}) }, value.Int(1)},
+		{"a decision of null", func(m Module) (any, error) { return m.Decide("$_0 is fine", nil) }, (*bool)(nil)},
+		{"the symmetric types", func(m Module) (any, error) { return m.Symmetric, nil }, []string{"ID"}},
+		{"an initial value", func(m Module) (any, error) { return m.Ghosts[0].Initial, nil }, value.Int(0)},
 	}
-	after, err := m.GhostsAfter("add", glue.Binding{"total": value.Int(1), "n": value.Int(2), "other": value.Int(3)})
-	if err != nil || !value.Equal(after[0], value.Tuple(value.Int(1), value.Int(2))) {
-		t.Errorf("GhostsAfter = %v, %v", after, err)
-	}
-	broken, err := m.Broken(glue.Binding{"total": value.Int(1)})
-	if err != nil || !reflect.DeepEqual(broken, []string{"small"}) {
-		t.Errorf("Broken = %v, %v", broken, err)
-	}
-	decided, err := m.Decide("$_0 fits", []*value.Value{value.Int(1)})
-	if err != nil || decided == nil || !*decided {
-		t.Errorf("Decide = %v, %v", decided, err)
-	}
-	applied, err := m.Apply("f($_0)", []*value.Value{value.Int(1)})
-	if err != nil || !value.Equal(applied, value.Int(1)) {
-		t.Errorf("Apply = %v, %v", applied, err)
-	}
-	if leave, err := m.Decide("$_0 is fine", nil); err != nil || leave != nil {
-		t.Errorf("Decide of null = %v, %v", leave, err)
-	}
-	if !reflect.DeepEqual(m.Symmetric, []string{"ID"}) || !value.Equal(m.Ghosts[0].Initial, value.Int(0)) {
-		t.Errorf("Module = %#v", m)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Setup
+			m, err := someData(t).Module(someFunctions())
+			if err != nil {
+				t.Fatalf("Module: %v", err)
+			}
+
+			// Execute
+			got, err := c.answer(m)
+
+			// Assert
+			if err != nil || !reflect.DeepEqual(got, c.want) {
+				t.Errorf("got %#v, %v, want %#v", got, err, c.want)
+			}
+		})
 	}
 }
 
@@ -73,11 +80,61 @@ func TestModuleRefusesAFunctionTheFunctionsDoNotGiveAsNamed(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			// Setup
 			fs := someFunctions()
 			c.change(fs)
-			_, err := someData(t).Module(fs)
+			d := someData(t)
+
+			// Execute
+			_, err := d.Module(fs)
+
+			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Errorf("Module = %v, want an error naming %q", err, c.want)
+			}
+		})
+	}
+}
+
+func TestModuleOfGivesTheModuleOfTheDataRead(t *testing.T) {
+	// Setup
+	raw := []byte(`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "is_small"}]}`)
+	fs := someFunctions()
+
+	// Execute
+	m, err := ModuleOf(raw, fs)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("ModuleOf: %v", err)
+	}
+	var names []string
+	for _, inv := range m.Invariants {
+		names = append(names, inv.Name)
+	}
+	if !reflect.DeepEqual(names, []string{"small"}) {
+		t.Errorf("the invariants = %v, want small alone", names)
+	}
+}
+
+func TestModuleOfRefusesWhatReadDataOrModuleRefuses(t *testing.T) {
+	cases := []struct {
+		name, data, want string
+	}{
+		{"data malformed", `{"csdf-checks": 2, "types": {}}`, "csdf-checks 2"},
+		{"a function not given", `{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "none"}]}`, "none"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Setup
+			fs := someFunctions()
+
+			// Execute
+			_, err := ModuleOf([]byte(c.data), fs)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("ModuleOf = %v, want an error naming %q", err, c.want)
 			}
 		})
 	}

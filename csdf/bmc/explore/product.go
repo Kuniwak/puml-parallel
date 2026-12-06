@@ -61,9 +61,9 @@ type stepFn func(prefix []*value.Value, given map[string]*value.Value) (binds ma
 // (csdfbmc/product.py, pruned_product). steps[d], when not nil, is asked of
 // the prefixes of length d, once, at the first complete tuple below it,
 // the shallowest first, and never of a prefix no complete tuple extends;
-// nothing below a prefix it rejects is enumerated further, and rejected,
-// when not nil, is told it and the kind the step gave, once
-// (csdfbmc/product.py, on_prune); kept, when not nil, is told the values
+// nothing below a prefix it rejects is enumerated further, and rejected is
+// told it and the kind the step gave, once
+// (csdfbmc/product.py, on_prune); kept is told the values
 // a level gave after a prefix once every tuple below it was enumerated,
 // when no step rejected it or a shorter one (csdfbmc/product.py, on_level).
 // The prefix yield, rejected and kept are given is reused after they
@@ -109,7 +109,7 @@ func prunedProduct(levels []levelFn, steps []stepFn, rejected func(prefix []*val
 					got = nil
 				}
 				verdicts[d] = verdict{asked: true, rejected: refused, bound: got}
-				if refused && rejected != nil {
+				if refused {
 					rejected(prefix[:d], kind)
 				}
 			}
@@ -150,7 +150,7 @@ func prunedProduct(levels []levelFn, steps []stepFn, rejected func(prefix []*val
 				return true, nil
 			}
 		}
-		if kept != nil && !rejectedUpTo(d) {
+		if !rejectedUpTo(d) {
 			kept(prefix, vs)
 		}
 		return true, nil

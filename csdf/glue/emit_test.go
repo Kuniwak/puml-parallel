@@ -1,20 +1,13 @@
 package glue_test
 
 import (
-	"os/exec"
 	"strings"
 	"testing"
 
+	bmcgluetest "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 )
-
-// fakeEmitGlue is a glue whose hello lists provides and that answers every
-// request after it with answer.
-func fakeEmitGlue(provides, answer string) *exec.Cmd {
-	hello := `{"language": "fake", "protocol": 3, "provides": [` + provides + `]}`
-	return exec.Command("sh", "-c", `read line; echo '`+hello+`'; while read line; do printf '%s\n' '`+answer+`'; done`)
-}
 
 func TestEmitAsksTheGlueForTheFilesOfTheModel(t *testing.T) {
 	tests := map[string]struct {
@@ -33,7 +26,7 @@ func TestEmitAsksTheGlueForTheFilesOfTheModel(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(fakeEmitGlue(tc.provides, tc.answer))
+			c, err := glue.Start(bmcgluetest.Fake(`{"language": "fake", "protocol": 3, "provides": [`+tc.provides+`]}`, tc.answer))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -61,8 +54,7 @@ func TestEmitAsksTheGlueForTheFilesOfTheModel(t *testing.T) {
 
 func TestEmitSaysAGlueEndedWithoutAnswering(t *testing.T) {
 	// Setup
-	hello := `{"language": "fake", "protocol": 3, "provides": ["emit"]}`
-	c, err := glue.Start(exec.Command("sh", "-c", `read line; echo '`+hello+`'; read line`))
+	c, err := glue.Start(bmcgluetest.FakeThen(`{"language": "fake", "protocol": 3, "provides": ["emit"]}`, "read line"))
 	if err != nil {
 		t.Fatal(err)
 	}

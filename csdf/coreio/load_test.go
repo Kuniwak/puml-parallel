@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"fmt"
@@ -7,6 +7,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 func TestLoad(t *testing.T) {
@@ -36,7 +39,7 @@ a --> a : tau ; @exists(y : Y) ($y < 1)
 			name: "a diagram an author wrote",
 			path: "local/SHIPMENT.puml",
 			load: func(path string) (string, error) {
-				d, err := LoadAuthored(path)
+				d, err := coreio.LoadAuthored(path)
 				if err != nil {
 					return "", err
 				}
@@ -48,7 +51,7 @@ a --> a : tau ; @exists(y : Y) ($y < 1)
 			name: "a diagram a tool wrote, which may hold ∃",
 			path: "TOOL.puml",
 			load: func(path string) (string, error) {
-				d, err := loadStep2(path, NoLift)
+				d, err := step2test.Load(path, coreio.NoLift)
 				if err != nil {
 					return "", err
 				}
@@ -60,7 +63,7 @@ a --> a : tau ; @exists(y : Y) ($y < 1)
 			name: "a global diagram, its include read relative to it",
 			path: "G.puml",
 			load: func(path string) (string, error) {
-				p, err := LoadPromotion(path)
+				p, err := coreio.LoadPromotion(path)
 				if err != nil {
 					return "", err
 				}
@@ -139,7 +142,7 @@ func TestLoadAll(t *testing.T) {
 			}
 
 			// Execute
-			got, err := LoadAll(paths, NoLift)
+			got, err := coreio.LoadAll(paths, coreio.NoLift)
 
 			// Assert
 			if c.wantErr != "" {
@@ -208,7 +211,7 @@ itNone --> itMade : MAKE ; ; $n' は 0
 	for name, tt := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			d, warnings, err := ReadExpandedBytes([]byte(tt.raw), SourcesIncluder(tt.sources), NoLift)
+			d, warnings, err := coreio.ReadExpandedBytes([]byte(tt.raw), coreio.SourcesIncluder(tt.sources), coreio.NoLift)
 
 			// Assert
 			if tt.wantErr != "" {

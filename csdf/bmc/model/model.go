@@ -12,6 +12,8 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
@@ -106,7 +108,7 @@ func WithoutEnvironment(m Model, env map[string]bool) (Model, error) {
 	if len(env) == 0 {
 		return m, nil
 	}
-	return nil, fmt.Errorf("the model has no function of the environment %s", quoted(slices.Sorted(maps.Keys(env))))
+	return nil, fmt.Errorf("the model has no function of the environment %s", quoted.List(slices.Sorted(maps.Keys(env))))
 }
 
 // Labelled is a pair of the transitioner, the index of its edge and the

@@ -99,7 +99,7 @@ func coned(raw []byte, checks glue.Checks) ([]byte, error) {
 }
 
 // removeVars removes the variables of gone from the vars of each state of
-// the diagram tree.
+// the diagram tree, refusing a variable that is not an object with a name.
 func removeVars(tree map[string]any, gone map[string]bool) error {
 	vars, ok := tree["vars"].(map[string]any)
 	if !ok {
@@ -110,11 +110,18 @@ func removeVars(tree map[string]any, gone map[string]bool) error {
 		if !ok {
 			return fmt.Errorf("the vars of %s are not a list", s)
 		}
-		vars[s] = slices.DeleteFunc(list, func(v any) bool {
-			doc, _ := v.(map[string]any)
-			name, _ := doc["name"].(string)
-			return gone[name]
-		})
+		kept := []any{}
+		for _, v := range list {
+			doc, ok := v.(map[string]any)
+			name, named := doc["name"].(string)
+			if !ok || !named {
+				return fmt.Errorf("a variable of %s is not an object with a name", s)
+			}
+			if !gone[name] {
+				kept = append(kept, v)
+			}
+		}
+		vars[s] = kept
 	}
 	return nil
 }
@@ -147,7 +154,10 @@ func dropped(post clause.And, gone map[string]bool, where string) ([]int, error)
 		one := clause.And{Conjuncts: []clause.Formula{c}}
 		for _, n := range clause.PrimedNames(one) {
 			if gone[n] {
-				text, _ := clause.Print(one)
+				text, err := clause.Print(one)
+				if err != nil {
+					return nil, fmt.Errorf("%s: %w", where, err)
+				}
 				return nil, fmt.Errorf("%s: %s gives %s', outside the cone of influence, by something other than an equality, a frame or an update, which may allow no step; removing it would allow one", where, text, n)
 			}
 		}

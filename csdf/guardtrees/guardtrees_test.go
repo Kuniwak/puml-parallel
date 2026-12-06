@@ -4,9 +4,9 @@ import (
 	"errors"
 	"io"
 	"os"
-	"os/exec"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -18,13 +18,7 @@ import (
 
 func TestTreesTakesAConjunctThatIsNoAtomAsOneLeafAndWarnsOfIt(t *testing.T) {
 	// Setup
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
-	cmd := exec.Command(python, "-E", "-s", "-B", "-m", "csdfbmc.python_glue")
-	cmd.Dir = "../.."
-	c, err := glue.Start(cmd)
+	c, err := glue.Start(gluetest.PythonGlue(t))
 	if err != nil {
 		t.Fatal(err)
 	}

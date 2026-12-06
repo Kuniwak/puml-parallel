@@ -46,38 +46,34 @@ func TestRunRangesTheVariableOfAnAnyValueOverItsType(t *testing.T) {
 
 func TestRunRefusesBeforeTheWalkAnAnyValueOverATypeItCannotEnumerate(t *testing.T) {
 	small := &[]*value.Value{value.Int(0), value.Int(1)}
-	tests := map[string]glue.Checks{
-		"a type TYPES has not": {},
-		"a type never listed":  {Types: map[string]glue.Type{"Small": {Domain: glue.Domain{OnDemandRecord: map[string]glue.Domain{}}}}},
-		"a record of a sampled field": {Types: map[string]glue.Type{"Small": {Domain: glue.Domain{
+	tests := map[string]struct {
+		typ    string
+		checks glue.Checks
+	}{
+		"a type TYPES has not": {typ: "Small"},
+		"a type never listed":  {typ: "Small", checks: glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{OnDemandRecord: map[string]glue.Domain{}}}}}},
+		"a record of a sampled field": {typ: "Small", checks: glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{
 			Values: &[]*value.Value{value.Map(entry("a", value.Int(0))), value.Map(entry("a", value.Int(1)))},
-			Record: map[string]glue.Domain{"a": {Values: small, Beyond: []*value.Value{value.Int(2)}}}, Parts: []string{"a"}}}}},
-		"a sample of its type": {Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}, Wider: &glue.Domain{Values: small}}}},
+			Record: map[string]glue.Domain{"a": {Values: small, Beyond: []*value.Value{value.Int(2)}}}, Parts: []string{"a"}}}}}},
+		"a sample of its type":                                {typ: "Small", checks: glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}, Wider: &glue.Domain{Values: small}}}}},
+		"the type any, as an any_value rather than an exists": {typ: "any"},
 	}
-	for name, checks := range tests {
+	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			m := anyValueEdge(t, tc.typ)
+
 			// Execute
-			_, err := Run(anyValueEdge(t, "Small"), checks, &fakeSide{}, Options{MaxStates: report.DefaultMaxStates})
+			_, err := Run(m, tc.checks, &fakeSide{}, Options{MaxStates: report.DefaultMaxStates})
 
 			// Assert
 			var anyValueErr *AnyValueError
 			if !errors.As(err, &anyValueErr) {
 				t.Fatalf("got %v, want an AnyValueError", err)
 			}
-			if anyValueErr.Where != "s --> s : c (line 0)" || anyValueErr.Type != "Small" {
+			if anyValueErr.Where != "s --> s : c (line 0)" || anyValueErr.Type != tc.typ {
 				t.Errorf("got %v, want it to name the edge and the type", err)
 			}
 		})
-	}
-}
-
-func TestRunRefusesAnAnyValueOverTheTypeAnyAsAnAnyValueNotAsAnExists(t *testing.T) {
-	// Execute
-	_, err := Run(anyValueEdge(t, "any"), glue.Checks{}, &fakeSide{}, Options{MaxStates: report.DefaultMaxStates})
-
-	// Assert
-	var anyValueErr *AnyValueError
-	if !errors.As(err, &anyValueErr) {
-		t.Fatalf("got %v, want an AnyValueError", err)
 	}
 }

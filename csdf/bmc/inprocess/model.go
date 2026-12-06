@@ -21,7 +21,7 @@ func Model(diagram []byte, atoms Atoms, module checks.Module) (model.Model, mode
 	if err != nil {
 		return nil, model.Needs{}, fmt.Errorf("inprocess.Model: %w", err)
 	}
-	a, err := explore.AdaptOpen(m, c, side)
+	a, err := explore.AdaptOpen(m, c, explore.CachedSides(side))
 	if err != nil {
 		return nil, model.Needs{}, fmt.Errorf("inprocess.Model: %w", err)
 	}
