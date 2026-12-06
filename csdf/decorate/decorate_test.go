@@ -338,6 +338,13 @@ func TestDecorateShouldColourEachDeclarationAndRelabelEachEdgeWhereTheParserRead
 			body: "state \"busy\" as busy {\n  busy : cash ; Nat\n}\nidle --> busy : go",
 			want: map[int]string{5: "  busy : " + coloured},
 		},
+		"each end edge, by its own guard": {
+			body: "idle --> [*] : $n is zero\nidle --> [*] : $n is one",
+			want: map[int]string{
+				4: `idle --> [*] : <color:#888>Condition:</color> <color:#0b57d0>n</color><size:9><color:#555>before</color></size> is zero\l`,
+				5: `idle --> [*] : <color:#888>Condition:</color> <color:#0b57d0>n</color><size:9><color:#555>before</color></size> is one\l`,
+			},
+		},
 		"an end edge of a comment running on in its label": {
 			body: "idle --> [*] : $n is zero /' c\nd '/",
 			want: map[int]string{4: `idle --> [*] : <color:#888>Condition:</color> <color:#0b57d0>n</color><size:9><color:#555>before</color></size> is zero\l`, 5: ""},
@@ -397,22 +404,6 @@ func TestDecorateShouldKeepTheEndOfALineWrittenWithCRLF(t *testing.T) {
 	for i, line := range got[:len(got)-1] {
 		if !strings.HasSuffix(line, "\r") {
 			t.Errorf("line %d = %q lost its CR", i+1, line)
-		}
-	}
-}
-
-func TestDecorateShouldLabelEachEndEdgeByItsOwnGuard(t *testing.T) {
-	// Setup
-	source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n[*] --> idle : $n' is zero\nidle --> [*] : $n is zero\nidle --> [*] : $n is one\n@enduml\n"
-	tree, d := read(t, source)
-
-	// Execute
-	got := decorated(t, source, tree, d, English)
-
-	// Assert
-	for line, want := range map[int]string{5: "is zero", 6: "is one"} {
-		if !strings.HasSuffix(got[line-1], want+`\l`) {
-			t.Errorf("line %d = %q, want its guard %q", line, got[line-1], want)
 		}
 	}
 }
