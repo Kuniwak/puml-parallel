@@ -14,8 +14,9 @@ import (
 
 type Options struct {
 	Common *tools.CommonOptions
-	// Glue names the glue lifting the markers of a language other than go.
-	Glue  csdfbmc.GlueCommand
+	// Glue names the glue; its command lifts the markers of a language
+	// other than go.
+	Glue  csdfbmc.RenderingGlue
 	Bytes []byte
 	Words decorate.Words
 	// Dir is the directory the !include lines are read relative to: the
@@ -104,6 +105,6 @@ Examples:
 		if args := flags.Args(); len(args) > 0 && args[0] != "-" {
 			dir = filepath.Dir(args[0])
 		}
-		return &Options{Glue: glue, Common: commonOpts, Bytes: bs, Words: words, Dir: dir, Includes: *includes}, nil
+		return &Options{Glue: csdfbmc.RenderingGlue{Command: glue}, Common: commonOpts, Bytes: bs, Words: words, Dir: dir, Includes: *includes}, nil
 	}
 }

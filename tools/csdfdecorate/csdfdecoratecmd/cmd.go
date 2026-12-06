@@ -31,7 +31,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("csdfdecoratecmd.NewMainFunc: reading PlantUML source: %w", err)
 		}
 		var out string
-		err = tools.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
+		err = tools.WithLift(opts.Glue.Command, inout, func(lift coreio.Lift) error {
 			var err error
 			out, err = decorated(source, opts.Dir, opts.Includes, opts.Words, lift)
 			return err
