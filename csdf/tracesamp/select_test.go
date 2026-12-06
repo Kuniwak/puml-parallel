@@ -102,42 +102,47 @@ func TestSelectComplement(t *testing.T) {
 	}
 }
 
-func TestAlphabetIsTheVisibleEventsOfTheDiagramSorted(t *testing.T) {
-	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n")
-
-	// Execute
-	got := []string{}
-	for _, e := range tracesamp.Alphabet(d) {
-		got = append(got, e.Text)
+func TestAlphabet(t *testing.T) {
+	testCases := map[string]struct {
+		Source string
+		Want   []string
+	}{
+		"the visible events of the diagram, sorted": {
+			Source: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n",
+			Want:   []string{"in?k", "z"},
+		},
+		"an event per shape, named after its first edge": {
+			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nb --> a : in?j\nnote as channels\n  channel in : K\nend note\n@enduml\n",
+			Want:   []string{"in?k"},
+		},
 	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := step2test.MustRead(t, tc.Source)
 
-	// Assert
-	if diff := cmp.Diff([]string{"in?k", "z"}, got); diff != "" {
-		t.Error(diff)
-	}
-}
+			// Execute
+			got := []string{}
+			for _, e := range tracesamp.Alphabet(d) {
+				got = append(got, e.Text)
+			}
 
-func TestAlphabetHasAnEventPerShapeNamedAfterItsFirstEdge(t *testing.T) {
-	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nb --> a : in?j\nnote as channels\n  channel in : K\nend note\n@enduml\n")
-
-	// Execute
-	got := []string{}
-	for _, e := range tracesamp.Alphabet(d) {
-		got = append(got, e.Text)
-	}
-
-	// Assert
-	if diff := cmp.Diff([]string{"in?k"}, got); diff != "" {
-		t.Error(diff)
+			// Assert
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
 	}
 }
 
 func TestParseEntryRefusesWhatIsNoEvent(t *testing.T) {
 	for _, text := range []string{"", "in?", "tau", "a b"} {
 		t.Run(text, func(t *testing.T) {
-			if _, err := tracesamp.ParseEntry(text); err == nil {
+			// Execute
+			_, err := tracesamp.ParseEntry(text)
+
+			// Assert
+			if err == nil {
 				t.Errorf("want an error for %q", text)
 			}
 		})
