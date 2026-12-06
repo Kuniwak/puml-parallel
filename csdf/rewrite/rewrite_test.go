@@ -137,6 +137,34 @@ var anyValueCases = map[string]struct{ source, want string }{
 		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a\na --> a : e\na --> a : f ; $n > 0\na --> a : g ; $n > 1 ;\n@enduml\n",
 		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.AnyValue($n', \"Nat\")\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\na --> a : f ; $n > 0 ; csdfbuiltin.AnyValue($n', \"Nat\")\na --> a : g ; $n > 1 ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
 	},
+	"no post written: an event alone (boundary value)": {
+		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+	},
+	"no post written: one separator (boundary value)": {
+		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ;\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+	},
+	"no post written: two separators (boundary value)": {
+		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ;\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+	},
+	"no post written: a guard (boundary value)": {
+		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n > 0\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n > 0 ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+	},
+	"no post written: a guard and a separator (boundary value)": {
+		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n > 0 ;\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n > 0 ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+	},
+	"no post written: one separator and trailing spaces (boundary value)": {
+		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ;   \n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+	},
+	"no post written: two separators and trailing spaces (boundary value)": {
+		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ;  \n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+	},
 	"a map of a global diagram, which promotion keeps, gets none (representative value)": {
 		source: "@startuml\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  r : c ; Nat\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r\n@enduml\n",
 		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  r : c ; Nat\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r : csdfbuiltin.AnyValue($c', \"Nat\")\n@enduml\n",

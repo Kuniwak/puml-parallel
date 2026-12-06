@@ -94,7 +94,7 @@ func (vs variables) anyValues(dst string, f clause.And) ([]clause.Formula, error
 // a block comment, is an error, to be rewritten by hand.
 func unwrittenPosts(source string, g rendering.Glue, body []csdf.Element, vars variables) ([]edit, error) {
 	var edits []edit
-	add := func(line, endLine int, dst string, prefix func(written string) string) error {
+	add := func(line, endLine int, dst string, prefix string) error {
 		free, err := vars.anyValues(dst, clause.And{})
 		if err != nil || len(free) == 0 {
 			return err
@@ -112,8 +112,10 @@ func unwrittenPosts(source string, g rendering.Glue, body []csdf.Element, vars v
 		}
 		start := offsetOf(source, line, 1)
 		end := lineEnd(source, start)
-		at := start + len(strings.TrimRight(source[start:end], " \t\r"))
-		edits = append(edits, edit{start: at, end: at, text: prefix(source[start:at]) + text, marks: true})
+		// The spaces ending the line are replaced, a CR kept.
+		rest := strings.TrimSuffix(source[start:end], "\r")
+		at := start + len(strings.TrimRight(rest, " \t"))
+		edits = append(edits, edit{start: at, end: start + len(rest), text: prefix + text, marks: true})
 		return nil
 	}
 	var walk func(body []csdf.Element) error
@@ -123,24 +125,22 @@ func unwrittenPosts(source string, g rendering.Glue, body []csdf.Element, vars v
 			switch e := e.(type) {
 			case *csdf.StartEdgeSyntax:
 				if !written(e.Post()) {
-					err = add(e.Line, e.EndLine, e.Dst, func(written string) string {
-						if strings.HasSuffix(written, ":") {
-							return " "
-						}
-						return " : "
-					})
+					prefix := " : "
+					if e.WritesPostSeparator() {
+						prefix = " "
+					}
+					err = add(e.Line, e.EndLine, e.Dst, prefix)
 				}
 			case *csdf.EdgeSyntax:
 				if !written(e.Post()) {
-					err = add(e.Line, e.EndLine, e.Dst, func(written string) string {
-						switch {
-						case e.Guard() == nil && len(e.Segments) == 0:
-							return " ; ; "
-						case strings.HasSuffix(written, ";"):
-							return " "
-						}
-						return " ; "
-					})
+					prefix := " ; ; "
+					switch {
+					case e.WritesPostSeparator():
+						prefix = " "
+					case e.WritesGuardSeparator():
+						prefix = " ; "
+					}
+					err = add(e.Line, e.EndLine, e.Dst, prefix)
 				}
 			case *csdf.StateSyntax:
 				err = walk(e.Body)
