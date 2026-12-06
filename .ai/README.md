@@ -74,7 +74,7 @@ Always write one test at a time, make it run, then improve structure. Always run
 
 # DESIGN REVIEW
 
-- Every pull request passes the design-review agent (.ai/agents/design-review.md) before it is opened as ready for review and again before it is merged.
+- Every pull request passes the design-review agent (.ai/agents/design-review.md) on the diff of its current head commit, before it is opened as ready for review and before it is merged.
 - Run it on the pull request's whole diff, fix every NG it reports, and run it again until it reports none.
 - Record the result in the pull request body as a line `design-review: PASS (<commit>)`, naming the last commit reviewed. A pull request without that line, or whose line names an older commit than its head, is not ready.
 - When existing code and a design rule disagree, follow the rule (CONTRIBUTING.md, Consistency); do not copy the existing code's weakness to stay alike.
