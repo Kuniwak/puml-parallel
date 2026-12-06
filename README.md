@@ -640,13 +640,13 @@ the glue's `lint` whether it reads each atom of every guard and post, as
 csdfirbmc would read it, and walks no state, so it answers before csdfirbmc
 would build its start state. Which atoms are environment functions is not
 written in the diagram, so every atom is asked: lint with a glue a diagram
-written in its language alone. Every glue the tools bundle but the proof
-glues answers `lint`: the python glue reads the pure subset and the names its
+written in its language alone. Every glue the tools bundle but csdfglue-isabelle answers `lint`: the python glue reads the pure subset and the names its
 definitions give, the go glue parses the atom as its compiler would, without
 compiling it, so not its names, and the en and ja glues check only the
-brackets and the characters standing for holes (docs/GLUE_CAPABILITIES.md).
-Of a glue that does not answer `lint`, such as csdfglue-lean or
-csdfglue-isabelle, csdflint still lifts the markers through it and runs every
+brackets and the characters standing for holes, and the lean glue parses
+the atom as a term of Lean under the notation of its DEFS, without
+elaborating it (docs/GLUE_CAPABILITIES.md). Of a glue that does not answer
+`lint`, such as csdfglue-isabelle, csdflint still lifts the markers through it and runs every
 other rule, and the rule `atom-language-unchecked` says, once per file holding
 atoms, that they are not checked; so it does given `-evaluator-go`, the Go
 glue's table in-process, which answers no `lint` (the go glue answering
@@ -848,6 +848,16 @@ the value type and its builtins are reserved; DEFS defines none of them:
 
 ```
 $ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
+```
+
+csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
+Build it in a checkout with [elan](https://github.com/leanprover/elan) installed, and name
+it with `CSDF_LEAN_GLUE` (or put it on the PATH as `leanglue`):
+
+```
+$ (cd csdf/bmc/leanglue && lake build)
+$ export CSDF_LEAN_GLUE=$PWD/csdf/bmc/leanglue/.lake/build/bin/leanglue
+$ csdflivelockfree -target lean -prover 'csdfglue-lean defs.lean' a.puml
 ```
 
 Given the checks data with `-checks checks.json` ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md),
