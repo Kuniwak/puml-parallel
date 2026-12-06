@@ -4,7 +4,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -12,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtrees"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -139,12 +139,9 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 
 // quotedList is names quoted and joined as "a", "b" and "c".
 func quotedList(names []string) string {
-	quoted := make([]string, len(names))
-	for i, n := range names {
-		quoted[i] = strconv.Quote(n)
-	}
-	last := len(quoted) - 1
-	return strings.Join(quoted[:last], ", ") + " and " + quoted[last]
+	qs := quoted.Each(names)
+	last := len(qs) - 1
+	return strings.Join(qs[:last], ", ") + " and " + qs[last]
 }
 
 // guardTrees are, per edge of d, the truth structures of the conjuncts of
