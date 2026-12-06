@@ -84,6 +84,8 @@ export interface Doc {
   version: number;
   width: number;
   height: number;
+  // direction is the way the ranks go; render does not read it.
+  direction?: "TB" | "LR";
   font: Font;
   groups: Group[] | null;
   // source is the PlantUML the drawing is laid out from; render does not

@@ -58,9 +58,12 @@ func Layout(d *state.Diagram, opts Options) Doc {
 	if opts.Direction != "" {
 		dir = opts.Direction
 	}
+	if dir == "" {
+		dir = state.TopToBottom
+	}
 	b := newBuilder(d, frameOf(dir))
 	body := b.scope(d.Root)
-	doc := Doc{Kind: DocKind, Version: DocVersion, Font: Font{Family: FontFamily, Mono: MonoFamily, Size: labelSize}}
+	doc := Doc{Kind: DocKind, Version: DocVersion, Direction: dir, Font: Font{Family: FontFamily, Mono: MonoFamily, Size: labelSize}}
 	top := margin
 	var title *Group
 	width := body.w

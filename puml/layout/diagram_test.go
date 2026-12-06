@@ -403,3 +403,26 @@ end note
 		t.Errorf("parts mismatch (-want +got):\n%s", diff)
 	}
 }
+
+func TestLayoutRecordsTheWayItsRanksGo(t *testing.T) {
+	tests := map[string]struct {
+		src  string
+		opts Options
+		want state.Direction
+	}{
+		"top to bottom by default":  {src: "@startuml\n[*] --> a\n@enduml\n", want: state.TopToBottom},
+		"as the diagram says":       {src: "@startuml\nleft to right direction\n[*] --> a\n@enduml\n", want: state.LeftToRight},
+		"as told, over the diagram": {src: "@startuml\nleft to right direction\n[*] --> a\n@enduml\n", opts: Options{Direction: state.TopToBottom}, want: state.TopToBottom},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			d := parse(t, tt.src, nil)
+
+			doc := Layout(d, tt.opts)
+
+			if doc.Direction != tt.want {
+				t.Errorf("Direction = %q, want %q", doc.Direction, tt.want)
+			}
+		})
+	}
+}

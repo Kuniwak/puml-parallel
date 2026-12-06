@@ -3,6 +3,7 @@
  "version": 2,
  "width": 214,
  "height": 465.5,
+ "direction": "TB",
  "font": {
   "family": "Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif",
   "mono": "Menlo, Consolas, 'Courier New', monospace",
