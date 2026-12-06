@@ -355,11 +355,9 @@ func (g *Glue) lift(atom, markers any) (any, error) {
 	return form, nil
 }
 
-// lint is why the atom is not an atom of the glue in role, guard or post:
-// why the glue cannot render it, as it renders an atom of a clause holding
-// a marker; nil when it can.
 // lintFunction is why atom, a next-state function, is not an atom of the
-// glue, as lint says of a post; nil when it is.
+// glue: one reading a value after the step, checked first, or as lint says
+// of a post; nil when it is.
 func (g *Glue) lintFunction(atom, role any) (*string, error) {
 	if !equal(role, "post") {
 		return nil, valueError("lint_function asks of an atom in the role 'post', not %s", repr(role))
@@ -381,6 +379,9 @@ func (g *Glue) lintFunction(atom, role any) (*string, error) {
 	return g.lint(atom, role)
 }
 
+// lint is why the atom is not an atom of the glue in role, guard or post:
+// why the glue cannot render it, as it renders an atom of a clause holding
+// a marker; nil when it can.
 func (g *Glue) lint(atom, role any) (*string, error) {
 	if !equal(role, "guard") && !equal(role, "post") {
 		return nil, valueError("lint asks of an atom in the role 'guard' or 'post', not %s", repr(role))
