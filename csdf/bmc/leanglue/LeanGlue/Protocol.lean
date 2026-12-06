@@ -1,4 +1,5 @@
 import LeanGlue.Markers
+import LeanGlue.Messages
 import LeanGlue.Wire
 
 /-! The requests of the evaluator protocol the Lean proof glue answers, as
@@ -111,7 +112,7 @@ def lintFunctionRequest (s : Session) (r : PyVal) : IO (Py PyVal) :=
     if !equal role (.str "post") then
       throw (valueError s!"lint_function asks of an atom in the role 'post', not {role.repr}")
     if (← (← atom.item "primed").items).any fun p => equal p (.bool true) then
-      return some "is a next-state function reading a value after the step, which it returns instead"
+      return some Messages.whyReadsAfterStep
     return none
 
 /-- request_handler: the answer to a request read from the wire. -/
