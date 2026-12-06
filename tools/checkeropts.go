@@ -12,15 +12,21 @@ import (
 // and -env on flags, filling in checker. -env is csdfirbmc's --env: a REPL
 // given it walks the environment csdfirbmc walks with it. It has no default.
 func DeclareCheckerOptions(flags *flag.FlagSet, checker *bmc.Checker) {
-	flags.StringVar(&checker.Checks, "checks", "", "the checks csdfirbmc reads: checks data (checks.json, docs/GLUE_COMMANDS.md), told from a checks module (TYPES, GHOSTS, INVARIANTS) by its content; with a glue, the value prompt suggests the values the clauses admit")
 	flags.StringVar(&checker.Evaluator, "evaluator", "", "the command line of the glue lifting the markers of a diagram recording its language, and with -checks the one csdfirbmc reads the clauses through")
 	flags.StringVar(&checker.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, such as csdfbmc.python_glue")
+	DeclareChecksOptions(flags, &checker.Checks, &checker.Env)
+}
+
+// DeclareChecksOptions declares -checks and -env on flags, the checks and
+// the environment csdfirbmc reads besides a glue.
+func DeclareChecksOptions(flags *flag.FlagSet, checks *string, env *[]bmc.Binding) {
+	flags.StringVar(checks, "checks", "", "the checks csdfirbmc reads: checks data (checks.json, docs/GLUE_COMMANDS.md), told from a checks module (TYPES, GHOSTS, INVARIANTS) by its content; with a glue, the value prompt suggests the values the clauses admit")
 	flags.Func("env", "with -checks, "+cliflag.EnvUsage+", as csdfirbmc --env NAME=true|false does", func(word string) error {
 		b, err := parseBinding(word)
 		if err != nil {
 			return err
 		}
-		checker.Env = append(checker.Env, b)
+		*env = append(*env, b)
 		return nil
 	})
 }
