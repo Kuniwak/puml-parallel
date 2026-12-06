@@ -170,15 +170,18 @@ func TestSplitCommandReadsWordsAsAShellDoes(t *testing.T) {
 		Want []string
 	}
 	testCases := map[string]testCase{
-		"words":                {Line: "python3 -m csdfbmc.python_glue", Want: []string{"python3", "-m", "csdfbmc.python_glue"}},
-		"single quotes":        {Line: "glue 'a b.py'", Want: []string{"glue", "a b.py"}},
-		"double quotes":        {Line: `glue "a \"b\".py"`, Want: []string{"glue", `a "b".py`}},
-		"a backslash":          {Line: `glue a\ b.py`, Want: []string{"glue", "a b.py"}},
-		"a carriage return":    {Line: "glue\r\na.py\r", Want: []string{"glue", "a.py"}},
-		"an empty word":        {Line: `glue ''`, Want: []string{"glue", ""}},
-		"runs of blanks":       {Line: "  plantuml \t -pipe  ", Want: []string{"plantuml", "-pipe"}},
-		"quotes inside a word": {Line: `-D"x y"z`, Want: []string{"-Dx yz"}},
-		"escapes":              {Line: `a\ b "c\"d" e\\f`, Want: []string{"a b", `c"d`, `e\f`}},
+		"words":                       {Line: "python3 -m csdfbmc.python_glue", Want: []string{"python3", "-m", "csdfbmc.python_glue"}},
+		"single quotes":               {Line: "glue 'a b.py'", Want: []string{"glue", "a b.py"}},
+		"double quotes":               {Line: `glue "a \"b\".py"`, Want: []string{"glue", `a "b".py`}},
+		"a backslash":                 {Line: `glue a\ b.py`, Want: []string{"glue", "a b.py"}},
+		"a carriage return":           {Line: "glue\r\na.py\r", Want: []string{"glue", "a.py"}},
+		"an empty word":               {Line: `glue ''`, Want: []string{"glue", ""}},
+		"runs of blanks":              {Line: "  plantuml \t -pipe  ", Want: []string{"plantuml", "-pipe"}},
+		"quotes inside a word":        {Line: `-D"x y"z`, Want: []string{"-Dx yz"}},
+		"escapes":                     {Line: `a\ b "c\"d" e\\f`, Want: []string{"a b", `c"d`, `e\f`}},
+		"a double-quoted path":        {Line: `java -jar "my dir/plantuml.jar"`, Want: []string{"java", "-jar", "my dir/plantuml.jar"}},
+		"a single-quoted path":        {Line: `java -jar 'a "b" c.jar'`, Want: []string{"java", "-jar", `a "b" c.jar`}},
+		"an empty double-quoted word": {Line: `a ""`, Want: []string{"a", ""}},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
