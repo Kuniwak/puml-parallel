@@ -130,6 +130,15 @@ type Environment interface {
 	WithEnvironment(env map[string]bool) (Model, error)
 }
 
+// Removed is the optional part saying what passes over the model's
+// diagram removed from it, which a report says: not in the model, rather
+// than absent.
+type Removed interface {
+	// Removed are the variables each pass removed, by the pass's name;
+	// nil when no pass says so.
+	Removed() map[string][]string
+}
+
 // Needs are the parts the checks data needs of a model beyond the three:
 // Invariants when it gives invariants, BeyondSample when a type is or is
 // built of a sample, and Environment when it leaves a function of the

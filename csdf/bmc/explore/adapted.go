@@ -29,6 +29,7 @@ var (
 	_ model.Invariants   = (*Adapted)(nil)
 	_ model.BeyondSample = (*Adapted)(nil)
 	_ model.Environment  = (*Adapted)(nil)
+	_ model.Removed      = (*Adapted)(nil)
 )
 
 // Adapt is the model of m, side answering the atoms and the checks
@@ -215,6 +216,8 @@ func (a *Adapted) Inputs(s model.State, channel string) ([][]*value.Value, error
 }
 
 func (a *Adapted) Edges() []model.Edge { return a.edges }
+
+func (a *Adapted) Removed() map[string][]string { return a.m.removed }
 
 // edgesOf are the edges of m as a driver reads them, checks giving the
 // ghosts each event updates.

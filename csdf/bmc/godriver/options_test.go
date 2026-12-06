@@ -37,10 +37,7 @@ func TestEveryOptionOfCsdfirbmcIsTakenOrRefusedByName(t *testing.T) {
 
 	// Verify
 	for _, o := range options {
-		refused := slices.ContainsFunc(unsupported, func(u struct {
-			name   string
-			isBool bool
-		}) bool {
+		refused := slices.ContainsFunc(unsupported, func(u unsupportedOption) bool {
 			return u.name == o
 		})
 		if !refused && !slices.Contains(taken, o) && !slices.Contains(glue, o) {
