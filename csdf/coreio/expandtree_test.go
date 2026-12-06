@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"slices"
@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 func TestExpandTree(t *testing.T) {
@@ -38,14 +40,14 @@ func TestExpandTree(t *testing.T) {
 			}
 			tree := parsed
 			if !c.unresolved {
-				tree, err = resolveIncludesStep2(parsed, files(map[string]string{"S.puml": shipment}))
+				tree, err = step2test.ResolveIncludes(parsed, files(map[string]string{"S.puml": shipment}))
 				if err != nil {
 					t.Fatal(err)
 				}
 			}
 
 			// Execute
-			d, _, err := ExpandTree(tree, NoLift)
+			d, _, err := coreio.ExpandTree(tree, coreio.NoLift)
 
 			// Assert
 			if c.wantErr != "" {

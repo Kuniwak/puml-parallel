@@ -20,6 +20,16 @@ type Function struct {
 // Functions are the functions of the DEFS by name.
 type Functions map[string]Function
 
+// ModuleOf is the checks module of the checks data raw (ReadData), each
+// FUNCTION it names the function of fs (Data.Module).
+func ModuleOf(raw []byte, fs Functions) (Module, error) {
+	d, err := ReadData(raw)
+	if err != nil {
+		return Module{}, err
+	}
+	return d.Module(fs)
+}
+
 // Module is the checks module d gives, each FUNCTION it names the function
 // of fs: an update and an application of a value, an invariant and a
 // decision of a truth value; each reads the names of its parameters.

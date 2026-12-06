@@ -1,6 +1,7 @@
 // Package gluetest runs a glue on a file of requests and compares its
 // answers line by line, for the conformance tests of the glues
-// (csdf/bmc/leanglue, csdf/bmc/nlglue) against csdfbmc's.
+// (csdf/bmc/leanglue, csdf/bmc/nlglue) against csdfbmc's, and gives tests
+// glues to run: the reference glue and fakes saying what a test gives.
 package gluetest
 
 import (
@@ -26,6 +27,25 @@ func Python(t testing.TB, module string, args ...string) *exec.Cmd {
 	cmd := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", module}, args...)...)
 	cmd.Dir = filepath.Join(filepath.Dir(here), "..", "..", "..")
 	return cmd
+}
+
+// PythonGlue is the command running the reference glue, csdfbmc.python_glue,
+// skipping t as Python does.
+func PythonGlue(t testing.TB) *exec.Cmd {
+	t.Helper()
+	return Python(t, "csdfbmc.python_glue")
+}
+
+// Fake is the command of a glue that says hello and answers every request
+// after it with answer, each a line of JSON.
+func Fake(hello, answer string) *exec.Cmd {
+	return FakeThen(hello, `while read line; do printf '%s\n' "$2"; done`, answer)
+}
+
+// FakeThen is the command of a glue that says hello, a line of JSON, and then
+// runs the shell script script, args its parameters from $2 on.
+func FakeThen(hello, script string, args ...string) *exec.Cmd {
+	return exec.Command("sh", append([]string{"-c", `read line; printf '%s\n' "$1"; ` + script, "sh", hello}, args...)...)
 }
 
 // Answers is what cmd answers the requests of the file at requestsPath.

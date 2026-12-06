@@ -104,7 +104,7 @@ Examples:
 
 		opts := &Options{Common: commonOpts, Rows: rows, Weights: cover.Weights{}, Limit: limit, JSON: *asJSON}
 		if *universe != "" {
-			bs, err := readFlagFile(*universe)
+			bs, err := tools.ReadFlagFile(*universe)
 			if err != nil {
 				return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -universe %s: %w", *universe, err)
 			}
@@ -113,7 +113,7 @@ Examples:
 			}
 		}
 		if *weights != "" {
-			bs, err := readFlagFile(*weights)
+			bs, err := tools.ReadFlagFile(*weights)
 			if err != nil {
 				return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -weights %s: %w", *weights, err)
 			}
@@ -123,13 +123,4 @@ Examples:
 		}
 		return opts, nil
 	}
-}
-
-// readFlagFile reads the file a flag names; standard input is the rows'.
-func readFlagFile(path string) ([]byte, error) {
-	inputs, err := tools.ReadFileInputs([]string{path})
-	if err != nil {
-		return nil, err
-	}
-	return inputs[0].Bytes, nil
 }

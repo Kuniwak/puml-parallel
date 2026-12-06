@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"testing"
@@ -6,6 +6,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 func TestWriteSliceDrawsTheCutEdgesToPlaceholdersOnlyForThePicture(t *testing.T) {
@@ -69,7 +71,7 @@ a_cut --> a_cut_cut : w
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := readStep2(chain)
+			d, err := step2test.Read(chain)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -79,7 +81,7 @@ a_cut --> a_cut_cut : w
 			}
 
 			// Execute
-			got, err := WriteSlice(sliced)
+			got, err := coreio.WriteSlice(sliced)
 
 			// Assert
 			if err != nil {
