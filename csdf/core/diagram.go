@@ -149,6 +149,10 @@ const (
 	// PostModePredicate is a diagram recording that its posts are
 	// predicates over the state before and after the step.
 	PostModePredicate PostMode = "predicate"
+	// PostModeNextStateFunc is a diagram recording that each of its posts
+	// is a next-state function, of the state before the step to the states
+	// after it, written in the glue's language.
+	PostModeNextStateFunc PostMode = "next-state-func"
 )
 
 // Language is the language Name of a glue and the Version of its marker

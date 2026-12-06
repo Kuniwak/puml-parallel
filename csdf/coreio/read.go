@@ -47,6 +47,9 @@ func Read(source string) (*core.Diagram, error) {
 // names it reads are checked, so that a marker binding a name binds it. A
 // tree holding promotion directives is refused (csdf.PromotionHintError): a
 // core.Diagram has no place for them.
+//
+// A diagram recording the post mode next-state-func is refused: a tool
+// reading through Lower reads every post as a predicate.
 func Lower(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, error) {
 	d, err := lowerTree(tree, clause.FormulaOf, lift)
 	if err != nil {
@@ -100,11 +103,15 @@ func lifted(formula func(clause.Syntax) (clause.And, error), lift Lift, recorded
 }
 
 // lowerTree is the diagram tree says, each clause turned into a formula by
-// of, its markers read by lift.
+// of, its markers read by lift; a diagram recording the post mode
+// next-state-func is refused.
 func lowerTree(tree *csdf.SyntaxTree, of func(clause.Syntax) (clause.And, error), lift Lift) (*core.Diagram, error) {
 	src, err := csdf.Plain(tree)
 	if err != nil {
 		return nil, err
+	}
+	if src.PostMode == csdf.PostModeNextStateFunc {
+		return nil, csdf.NewParseError(src.PostModeLine, 1, fmt.Errorf("the CSDF-POST-MODE next-state-func at line %d is not supported yet: this tool reads every post as a predicate", src.PostModeLine))
 	}
 	var language *core.Language
 	if src.Language != nil {
