@@ -435,12 +435,39 @@ Output
 ------
 
 Plain Composable State Diagram syntax: the directives, the `!include`s, the
-notes but the `assume` ones, and the preprocessor lines are gone, and the
-composite states are flattened into ordinary ones. Hand-written states and edges are kept as they
-were, and every edge is printed in the canonical order.
+notes but the `assume` ones, and the preprocessor lines are gone. Hand-written
+states and edges are kept as they were, and every edge is printed in the
+canonical order.
 
-The expanded form is **not** drawn. It is one state with a bundle of self-loops,
-which is unreadable and slow to lay out. A repository whose CI expects a sibling
+What the families are stays written, as the diagram JSON writes it
+(`families`): a mode that has a `<<promote>>` block keeps its block, under
+the same title and alias, as a `<<family>>` block. The first mode holding a
+block of a map writes in it the local diagram without its edges, which are
+the expansion's now: the local states with their labels, the variables of
+each with their types, the start edge into the state that is absence, and
+the `CSDF-OBSERVE` lines; the block of another mode has no body. So a tool
+that reads the expansion back, such as csdfirbmc through `csdfpromote
+-format json`, knows what an instance at a local state holds, as it knows
+reading the global diagram:
+
+```
+state "稼働中" as running {
+  running : users ; UserId ⇸ User
+  state "users : (利用者ID : UserId) ⇸ User" as runningUsers <<family>> {
+    state "未参加" as usrNone
+    state "閉" as usrClosed
+    state "開" as usrOpened
+    [*] --> usrNone
+  }
+}
+```
+
+A `<<family>>` block is no directive: reading it expands nothing. Its map is
+a variable of a state, of the type its title gives, and one block of each
+map has a body.
+
+The expanded form is **not** drawn. It is a state or a few with a bundle of
+self-loops, which is unreadable and slow to lay out. A repository whose CI expects a sibling
 PNG for every `*.puml` should narrow that to the hand-written ones.
 
 

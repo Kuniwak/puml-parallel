@@ -72,8 +72,10 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 Expands the promotion directives of a global Composable State Diagram: every
 local diagram named by a <<promote>> block becomes self-loops on the state the
 block was written in, carrying the map the family of instances lives in. The
-result is plain PlantUML, which every other tool reads. A diagram with no
-directive is printed as it is, its end edges included.
+result is plain PlantUML, which every other tool reads; each <<promote>>
+block is kept as a <<family>> block, which says what an instance of its map
+is and expands nothing. A diagram with no directive is printed as it is, its
+end edges included.
 A file argument, a "-" argument, and standard input are all equivalent.
 
 Relative paths of !include lines are resolved against the directory of the
