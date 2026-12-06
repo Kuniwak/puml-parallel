@@ -13,8 +13,8 @@ import (
 
 // StableStates are the states with no tau edge among those d may be in after
 // trace, tau edges followed after each event and after the last, the events
-// performed by the edges Matches matches them with; sorted. A trace no run
-// performs, which a false guard cannot change, is refused.
+// performed by the edges whose events they are (tracechk.Matches); sorted.
+// A trace no run performs, which a false guard cannot change, is refused.
 func StableStates(d *core.Diagram, trace []string) ([]string, error) {
 	states, err := tracechk.StatesAfter(d, trace)
 	if err != nil {
@@ -32,7 +32,7 @@ func StableStates(d *core.Diagram, trace []string) ([]string, error) {
 }
 
 // MaximalRefusals are the subset-maximal distinct refusals of states, those
-// of the elements of alphabet each state has no edge Matches matches with: each in
+// of the elements of alphabet each state has no edge for (tracechk.Matches): each in
 // the order of alphabet, sorted by the positions of their elements in it. A
 // state that accepts the whole alphabet has the empty refusal, maximal only
 // when every state does; with no state there is none.
@@ -41,7 +41,8 @@ func MaximalRefusals(d *core.Diagram, states []string, alphabet []string) [][]st
 }
 
 // MinimalNonRefusals are the minimal sets of elements of alphabet that meet
-// what each of states accepts, the elements it has an edge Matches matches with:
+// what each of states accepts, the elements it has an edge for
+// (tracechk.Matches):
 // none of states refuses them, so no stable state among them does. Each is
 // in the order of alphabet, and they are sorted as MaximalRefusals sorts
 // refusals. A state accepting nothing leaves none; with no state the empty
@@ -55,7 +56,7 @@ func MinimalNonRefusals(d *core.Diagram, states []string, alphabet []string) [][
 }
 
 // refusalsOf are the refusals of states, in order: of each, the elements of
-// alphabet it has no edge Matches matches with.
+// alphabet it has no edge for (tracechk.Matches).
 func refusalsOf(d *core.Diagram, states []string, alphabet []string) []set {
 	g := tracechk.GraphOf(d)
 	var sets []set
