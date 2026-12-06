@@ -47,6 +47,8 @@ def main():
     lines += [{"op": "lint_function", "atom": atom(t, primed), "role": "post"} for t in FUNCTIONS + ["$0 ⊕"]]
     lines += [
         {"op": "lint_function", "atom": atom("Next $0", [True]), "role": "post"},
+        {"op": "lint_function", "atom": atom("$0 ⊕", [True]), "role": "post"},
+        {"op": "lint_function", "atom": {"text": ["Next"], "holes": []}, "role": "post"},
         {"op": "lint_function", "atom": atom("Next $0", [False]), "role": "guard"},
         {"op": "lint_function", "atom": atom("Next $0", [False])},
         {"op": "lint_function", "atom": [], "role": "post"},
