@@ -7,6 +7,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 )
 
@@ -61,4 +62,26 @@ func WriteTSV(w io.Writer, rows []Row) error {
 		return fmt.Errorf("lintreport.WriteTSV: cannot write: %w", err)
 	}
 	return nil
+}
+
+// RuleSummary is what the catalog of a linter's rules says of one.
+type RuleSummary struct {
+	ID, Description string
+}
+
+// WriteCatalog writes one line "ID: Description" per rule, each after
+// indent.
+func WriteCatalog(w io.Writer, indent string, rules []RuleSummary) error {
+	for _, rule := range rules {
+		if _, err := fmt.Fprintf(w, "%s%s: %s\n", indent, rule.ID, rule.Description); err != nil {
+			return fmt.Errorf("lintreport.WriteCatalog: %w", err)
+		}
+	}
+	return nil
+}
+
+// HasError reports whether any row is definitely wrong, which is what makes
+// a run fail.
+func HasError(rows []Row) bool {
+	return slices.ContainsFunc(rows, func(r Row) bool { return r.Severity == SeverityError })
 }

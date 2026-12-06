@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"slices"
+
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 )
 
 // Rule is one check. Adding a check is writing a Rule and putting it in
@@ -32,9 +34,7 @@ func DefaultRules() []Rule {
 }
 
 // RuleSummary is what the catalog of rules says of one.
-type RuleSummary struct {
-	ID, Description string
-}
+type RuleSummary = lintreport.RuleSummary
 
 // UnusedLintDisableID is the rule Run reports a CSDF-LINT-DISABLE line
 // by when its rule ran and reported nothing on its edge. It is no Rule: it
@@ -57,12 +57,7 @@ func Catalog() []RuleSummary {
 // WriteCatalog writes one line "ID: Description" of Catalog per rule, each
 // after indent.
 func WriteCatalog(w io.Writer, indent string) error {
-	for _, rule := range Catalog() {
-		if _, err := fmt.Fprintf(w, "%s%s: %s\n", indent, rule.ID, rule.Description); err != nil {
-			return fmt.Errorf("lint.WriteCatalog: %w", err)
-		}
-	}
-	return nil
+	return lintreport.WriteCatalog(w, indent, Catalog())
 }
 
 // Run applies the rules to the input and returns their findings in source
