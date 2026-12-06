@@ -33,7 +33,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			suggesters = opts.Checker.Suggesters(bmc.RunCsdfbmc)
 		}
 		return tools.WithLift(opts.Glue.Command, inout, func(lift coreio.Lift) error {
-			service := proto.NewService(version.Version, opts.Common.Debug(), check, suggesters).WithLift(lift)
+			service := proto.NewService(version.Version, opts.Common.Debug(), check, suggesters, lift)
 
 			interrupts := make(chan os.Signal, 1)
 			signal.Notify(interrupts, os.Interrupt, syscall.SIGTERM)
