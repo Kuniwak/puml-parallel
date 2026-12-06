@@ -52,14 +52,24 @@ func builder(t testing.TB, cache string) Builder {
 // not "".
 func inputs(t testing.TB, diagram, module string) Inputs {
 	t.Helper()
-	data, err := os.ReadFile(diagram)
+	in, err := readInputs(diagram, module)
 	if err != nil {
 		t.Fatal(err)
+	}
+	return in
+}
+
+// readInputs is inputs giving back the error, for a sync.Once to keep: a
+// t.Fatal inside one would mark it done with no executable and no error.
+func readInputs(diagram, module string) (Inputs, error) {
+	data, err := os.ReadFile(diagram)
+	if err != nil {
+		return Inputs{}, err
 	}
 	if module == "" {
 		module = filepath.Join(example, "checks.json")
 	}
-	return Inputs{Diagram: data, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: module}
+	return Inputs{Diagram: data, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: module}, nil
 }
 
 // shared is the executable of the example, built once for every test
@@ -73,7 +83,7 @@ var shared struct {
 func exampleExecutable(t testing.TB) string {
 	t.Helper()
 	b := builder(t, filepath.Join(cacheRoot, "shared"))
-	shared.once.Do(func() { shared.exe, shared.err = b.Build(inputs(t, exampleDiagram, "")) })
+	shared.once.Do(func() { shared.exe, shared.err = buildOnce(b, exampleDiagram, "") })
 	if shared.err != nil {
 		t.Fatal(shared.err)
 	}
@@ -190,4 +200,14 @@ func TestWasmExecIsTheGlueOfTheGoCommandUnderLibWasm(t *testing.T) {
 	if err != nil || string(got) != string(want) {
 		t.Errorf("WasmExec() = %d bytes, %v; want the %d of lib/wasm/wasm_exec.js", len(got), err, len(want))
 	}
+}
+
+// buildOnce is the executable b builds of the diagram and module, as
+// readInputs reads them, or the error of either.
+func buildOnce(b Builder, diagram, module string) (string, error) {
+	in, err := readInputs(diagram, module)
+	if err != nil {
+		return "", err
+	}
+	return b.Build(in)
 }
