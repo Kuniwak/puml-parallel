@@ -81,7 +81,7 @@ const linkColour = "#00F"
 // escapable are the characters a ~ makes text of. PlantUML draws a ~
 // before any other character as written, so ~~ is two tildes and the
 // internal choice |~| is drawn as itself.
-const escapable = "#*-./<[]_"
+const escapable = "\"#*-./<[]_"
 
 // frame is an open tag: its name and the style before it.
 type frame struct {
@@ -125,6 +125,9 @@ func (p *parser) step(s string, i int) int {
 		return i + 2
 	case strings.HasPrefix(rest, `\r`):
 		p.breakLine(Right)
+		return i + 2
+	case strings.HasPrefix(rest, `\~`):
+		p.text.WriteByte('~')
 		return i + 2
 	case len(rest) > 1 && rest[0] == '~' && strings.IndexByte(escapable, rest[1]) >= 0:
 		p.text.WriteByte(rest[1])

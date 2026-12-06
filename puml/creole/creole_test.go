@@ -27,6 +27,10 @@ func TestParse(t *testing.T) {
 			in:   `****z ""`,
 			want: []Line{{Align: Center, Spans: []Span{{Text: `****z ""`}}}},
 		},
+		`\~ is a ~, and ~" a "`: {
+			in:   `a\~b ~"`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: `a~b "`}}}},
+		},
 		"an empty text has no line": {
 			in:   "",
 			want: nil,
