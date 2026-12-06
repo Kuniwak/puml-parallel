@@ -37,8 +37,8 @@ func RenderEmptyLine(w io.Writer) {
 // RenderStateValuePrompt renders the prompt shown before the user enters the
 // values of the pending target state of diagram: the previous state, the
 // guard and the post of the edge pending follows as display shows them
-// (postRows), and the variables to enter, with what an instance of a
-// family's map holds.
+// (Frame.Rows), and the variables to enter, with what an instance of a
+// family's map holds. display is diagram's own (DisplayOf).
 func RenderStateValuePrompt(w io.Writer, diagram *core.Diagram, display *Display, pending Pending) {
 	guard, post := display.Pending(pending)
 	if pending.Prev == nil {
@@ -75,9 +75,10 @@ func RenderStateValuePrompt(w io.Writer, diagram *core.Diagram, display *Display
 	}
 	_, _ = fmt.Fprintln(w)
 
-	for _, row := range postRows(post, "Post Condition") {
-		_, _ = fmt.Fprintf(w, "%s:\n", row.label)
-		renderLines(w, "  ", row.lines)
+	for _, row := range post.Rows() {
+		label, lines := textRow(row, "Post Condition")
+		_, _ = fmt.Fprintf(w, "%s:\n", label)
+		renderLines(w, "  ", lines)
 		_, _ = fmt.Fprintln(w)
 	}
 	_, _ = fmt.Fprintln(w, valuePromptInstruction(pending.Target.Vars))
@@ -103,8 +104,9 @@ func valuePromptInstruction(vars []string) string {
 
 // RenderState renders the current state, its values, its outgoing
 // transitions and its end edges (each numbered for selection), their
-// clauses as display shows them (postRows), or a deadlock notice if it has
-// neither, as csdfirbmc counts a deadlock.
+// clauses as display shows them (Frame.Rows), or a deadlock notice if it has
+// neither, as csdfirbmc counts a deadlock. display is diagram's own
+// (DisplayOf).
 func RenderState(w io.Writer, diagram *core.Diagram, display *Display, state State) {
 	edges := Outgoing(diagram, state.ID)
 	ends := EndsFrom(diagram, state.ID)
@@ -131,8 +133,9 @@ func RenderState(w io.Writer, diagram *core.Diagram, display *Display, state Sta
 		_, _ = fmt.Fprintf(w, "  [%d] %s -> %s\n", i, edge.Event.Label(), StateName(diagram, edge.Dst))
 		lines := display.Edge(state.ID, i)
 		renderLines(w, "      Guard: ", lines.GuardLines)
-		for _, row := range postRows(lines.PostFrame, "Post") {
-			renderLines(w, "      "+row.label+": ", row.lines)
+		for _, row := range lines.PostFrame.Rows() {
+			label, rowLines := textRow(row, "Post")
+			renderLines(w, "      "+label+": ", rowLines)
 		}
 		_, _ = fmt.Fprintln(w)
 	}
@@ -163,24 +166,13 @@ func encodeJSON(value any) string {
 	return string(encoded)
 }
 
-// labelledLines are lines shown under a label.
-type labelledLines struct {
-	label string
-	lines []string
-}
-
-// postRows are the rows a post's frame is shown in, as the page shows them:
-// the rest under label, then the variables kept on a row when there are
-// any; the rest is left out when it is empty and that row follows.
-func postRows(f Frame, label string) []labelledLines {
-	var rows []labelledLines
-	if len(f.Unchanged) > 0 {
-		rows = append(rows, labelledLines{"Kept", []string{strings.Join(f.Unchanged, ", ")}})
+// textRow is the label and the lines of row in the text, the rest labelled
+// rest, the kept variables listed on one line.
+func textRow(row FrameRow, rest string) (label string, lines []string) {
+	if row.Kind == RowKept {
+		return "Kept", []string{strings.Join(row.Lines, ", ")}
 	}
-	if len(rows) == 0 || len(f.RestLines) > 0 {
-		rows = append([]labelledLines{{label, f.RestLines}}, rows...)
-	}
-	return rows
+	return rest, row.Lines
 }
 
 // renderLines renders lines after label, each after the first under the

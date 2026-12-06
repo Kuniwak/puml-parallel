@@ -39,3 +39,35 @@ func keeps(a, b clause.Term) bool {
 	y, ok2 := b.(clause.Free)
 	return ok1 && ok2 && x.Name == y.Name && x.Primed != y.Primed
 }
+
+// FrameRowKind is what a row of a post's frame shows.
+type FrameRowKind int
+
+const (
+	// RowRest shows the rest of the post, a conjunct to a line.
+	RowRest FrameRowKind = iota
+	// RowKept shows the variables the post keeps, one to a line.
+	RowKept
+)
+
+// FrameRow is a row a post's frame is shown in, without the words a front
+// end labels it with.
+type FrameRow struct {
+	Kind  FrameRowKind
+	Lines []string
+}
+
+// Rows are the rows every display tool shows f in
+// (docs/NO_BUILTIN_SYNTAX.md, Display): the rest, then the variables kept
+// when there are any; the rest is left out when it is empty and the kept
+// row follows.
+func (f Frame) Rows() []FrameRow {
+	if len(f.Unchanged) == 0 {
+		return []FrameRow{{Kind: RowRest, Lines: f.RestLines}}
+	}
+	kept := FrameRow{Kind: RowKept, Lines: f.Unchanged}
+	if len(f.RestLines) == 0 {
+		return []FrameRow{kept}
+	}
+	return []FrameRow{{Kind: RowRest, Lines: f.RestLines}, kept}
+}

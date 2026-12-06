@@ -162,8 +162,13 @@ func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, g
 		return "", err
 	}
 	section(&sb, w.Condition, conditions)
-	section(&sb, w.Change, changes)
-	listed(&sb, w.Kept, unchanged, w)
+	for _, row := range (animation.Frame{RestLines: changes, Unchanged: unchanged}).Rows() {
+		if row.Kind == animation.RowKept {
+			listed(&sb, w.Kept, row.Lines, w)
+			continue
+		}
+		section(&sb, w.Change, row.Lines)
+	}
 	return sb.String(), nil
 }
 
