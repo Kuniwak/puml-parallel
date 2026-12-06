@@ -54,7 +54,9 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 Writes samples of the traces of the Composable State Diagram, for checking
 refinement by hand. The diagram is read as csdftracechk reads it: every
 guard is taken as true, tau steps are silent, and a trace event is performed
-by the edges csdftracechk matches it with. The samples are therefore traces of the diagram's structure; whether the diagram
+by the edges csdftracechk matches it with, an end edge a tau step to a
+terminated state whose only event is ✓, termination, after which nothing
+happens, so a sample may end in ✓. The samples are therefore traces of the diagram's structure; whether the diagram
 has them in fact is csdftracechk's business. A trace's state set is the set
 of states the diagram may be in after it, so traces are distinct sequences
 however nondeterministic the diagram is.
@@ -105,13 +107,15 @@ removes edges, so s·a is a non-trace of the diagram whatever its clauses; it
 is minimal only structurally, as the clauses may already rule out s or a
 prefix of it. An element is written as a trace event is, and a sample ends
 in it as written: a channel alone is the event of a channel with no field.
+s·✓ is one where no state of s's state set can terminate, and a sample
+ending in ✓ has none, since nothing follows ✓.
 -alphabet gives elements separated by semicolons, and -alphabet-tsv
 a single-column TSV of the column "event", an element per row, read as CSV
 with a tab delimiter ("-" for standard input unless the diagram is read from
 it); both may be given and are joined, and an alphabet given with no element
 is refused. Without either the alphabet is the diagram's events, an event
-per shape named as csdfevents -fields names them, so only events the diagram
-has elsewhere are found; csdfevents -fields -format tsv over the diagrams to
+per shape named as csdfevents -fields names them, then ✓, so only events the
+diagram has elsewhere are found; csdfevents -fields -format tsv over the diagrams to
 compare gives a fuller one.
 
 For refinement of spec by impl, the samples of impl are to be traces of

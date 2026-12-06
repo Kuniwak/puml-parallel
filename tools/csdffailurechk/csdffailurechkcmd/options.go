@@ -39,6 +39,12 @@ is read as CSV with a tab delimiter, so a field may be quoted to hold a tab
 or a newline, and blank lines are skipped. The internal event "tau" cannot
 appear in either column.
 
+An end edge is read as a tau step, its guard kept, to a terminated state
+[*], whose only event is termination, written ✓ in a trace: a state with an
+end edge is unstable, [*] refuses every visible event and accepts ✓, and
+every other stable state refuses ✓. ✓ may only be the last event of a
+trace, and [*] is no event. A refusal may hold ✓.
+
 The check takes every guard as true, following tau edges silently and
 keeping every state a nondeterministic diagram may be in. The trace is
 checked as csdftracechk checks it: it is rejected, with exit status 1, when

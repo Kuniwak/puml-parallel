@@ -1060,6 +1060,20 @@ $ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
 A trace event matching several edges is nondeterminism: one branch going on
 is enough, and under `-require no-internal-refusal` every branch must.
 
+### Termination
+
+An end edge `q --> [*]` is read as composition reads it: a `tau` step, its
+guard kept, from `q` to a terminated state `[*]`, whose only event is
+termination, written `✓` in a trace, after which nothing happens. So a state
+with an end edge is unstable, as one with a `tau` edge is, and its end edge
+is a blocker of a refusal and enters `unstable(v@i)` as a `tau` edge does;
+`[*]` is stable, refuses every visible event and accepts `✓`; every other
+stable state refuses `✓`. `✓` may only be the last event of a trace, and
+`[*]` is no event: a TSV with either elsewhere is refused. A trace ending in
+`✓` is one of the diagram when some run reaches `[*]`, and under `-require
+no-internal-refusal` a stable state other than `[*]` refuses `✓` as the next
+event. Every tool reading trace events reads `✓` this way.
+
 ## Failure checking
 
 See [examples/csdftracechk/](./examples/csdftracechk/) for the checks below run and their outputs.
@@ -1072,7 +1086,7 @@ event. A row whose event is empty states a refusal without a new event, so
 its `refuse` may not be empty; that is how a refusal before the first event is
 written. A refused event is written without spaces, so an event whose value
 holds a space cannot be listed in `refuse`, and `tau` cannot appear in either
-column. A TSV is a set of failures sharing the prefixes of its trace: each row
+column. A refusal may hold `✓` ([termination](#termination)). A TSV is a set of failures sharing the prefixes of its trace: each row
 with a refusal states one failure `(s_i, X_i)`, `s_i` the events up to it and
 `X_i` its refusal, and each is checked on its own. The diagram may make each
 along a run of its own; this is not the refusal-testing reading in which one
@@ -1164,7 +1178,8 @@ The samples of [examples/csdftracechk/](./examples/csdftracechk/) were written b
 `csdftracesamp` writes samples of the traces of a diagram, for checking
 refinement by hand. The diagram is read as `csdftracechk` reads it: every
 guard is taken as true, `tau` steps are silent, and a trace event is performed
-by the edges whose event it is ([looked up](#looking-up-events)). The samples are therefore traces of the
+by the edges whose event it is ([looked up](#looking-up-events)), and a sample
+may end in `✓` ([termination](#termination)). The samples are therefore traces of the
 diagram's structure; whether the diagram has them in fact is `csdftracechk`'s
 business. A trace's state set is the set of
 states the diagram may be in after it, so traces are distinct sequences
@@ -1229,7 +1244,9 @@ choose?product
   its clauses. It is minimal only structurally: `s` is a trace with every
   guard true, and the clauses may already rule out `s` or a prefix of it. An
   element is written as a trace event is, and a sample ends in it as
-  written: a channel alone is the event of a channel with no field.
+  written: a channel alone is the event of a channel with no field. `s·✓`
+  is one where no state of `s`'s state set can terminate, and a sample
+  ending in `✓` has none, since nothing follows `✓`.
 - `-alphabet 'a;b;c'`: elements of the alphabet, separated by semicolons.
 - `-alphabet-tsv FILE`: a single-column TSV of the column `event`, an
   element per row, read as CSV with a tab delimiter, blank lines skipped;
@@ -1237,7 +1254,7 @@ choose?product
   `-alphabet-tsv` may be given together and are joined; an alphabet given
   with no element is refused. Without either the alphabet is the diagram's
   events, an event per shape with its fields named as `csdfevents -fields`
-  names them, so only events the diagram has elsewhere are found;
+  names them, then `✓`, so only events the diagram has elsewhere are found;
   `csdfevents -fields -format tsv` over the diagrams compared gives a fuller
   one.
 
@@ -1298,11 +1315,10 @@ state of `Q` refuses the whole alphabet). With no file at all the list is
 empty, and `csdffailurechk -traces` checks nothing.
 
 The alphabet is the diagram's events, an event per shape named as `csdfevents
--fields` names them, unless `-alphabet 'a;b'` or `-alphabet-tsv FILE` gives it,
-as `csdftracesamp` takes them. An element holding a space cannot be listed in
-a `refuse` cell and is refused. Refusals range over visible events only: an
-end edge (`[*]`) is no edge to `csdffailurechk`, so a state with nothing but
-one refuses every element.
+-fields` names them, then `✓`, which only the terminated state accepts
+([termination](#termination)), unless `-alphabet 'a;b'` or `-alphabet-tsv
+FILE` gives it, as `csdftracesamp` takes them. An element holding a space
+cannot be listed in a `refuse` cell and is refused.
 
 Files go into `DIR`, created if missing and required to be empty, as
 `t000001.tsv`, `t000002.tsv`, … across the traces; standard output is a TSV
@@ -1314,7 +1330,7 @@ path
 f/t000001.tsv
 $ cat f/t000001.tsv
 event	refuse
-insert?coin	choose?product drop?product insert?coin showAvailable!availableProducts2
+insert?coin	choose?product drop?product insert?coin showAvailable!availableProducts2 ✓
 ```
 
 The files feed the failures row of

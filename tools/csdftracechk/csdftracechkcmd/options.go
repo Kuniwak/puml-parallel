@@ -31,6 +31,13 @@ appear. A TSV may have a column "refuse" too, as csdffailurechk reads it,
 but a TSV that states a refusal in it is refused: refusals make failures,
 which are csdffailurechk's to check.
 
+An end edge is read as a tau step, its guard kept, to a terminated state
+[*], whose only event is termination, written ✓ in a trace: a state with an
+end edge is unstable, [*] refuses every visible event and accepts ✓, and
+every other stable state refuses ✓. ✓ may only be the last event of a
+trace, and [*] is no event. A trace ending in ✓ is one of the diagram when some
+run reaches [*].
+
 The check takes every guard as true, following tau edges silently and
 keeping every state a nondeterministic diagram may be in. A trace is
 rejected, with exit status 1, when no state the diagram may be in after a
@@ -76,7 +83,8 @@ obligation
 
   ∀ v@0 k#1 v@1 ... . start(v@0) ∧ step_1(v@0, k#1, v@1) ∧ ... → unstable(v@i) ∨ enabled(v@i)
 
-that the state reached is unstable (some tau edge is enabled) or can
+that the state reached is unstable (some tau edge, an end edge's
+included, is enabled) or can
 perform the event (some edge for it has its guard true and its post
 satisfiable); FAILS settles that the requirement fails, HOLDS settles it
 only for the listed paths. A path to a stable state with no edge for the

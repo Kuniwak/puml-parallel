@@ -155,14 +155,14 @@ is empty, or under -complement some state of Q refuses the whole
 alphabet).
 
 The alphabet is the diagram's events by default, an event per shape named
-as csdfevents -fields names them. -alphabet gives elements separated by
+as csdfevents -fields names them, then ✓, termination, which only the
+terminated state an end edge leads to accepts, as csdffailurechk reads it.
+-alphabet gives elements separated by
 semicolons, and -alphabet-tsv a single-column TSV of the column "event", an
 element per row ("-" for standard input unless the diagram or -traces is
 read from it), as csdftracesamp -alphabet and -alphabet-tsv take them; both
 may be given and are joined. An element holding a space cannot be listed in
-a refuse cell and is refused. Refusals range over visible events only: an
-end edge ([*]) is no edge to csdffailurechk, so a state with nothing but
-one refuses every element.
+a refuse cell and is refused.
 
 Each file is written into DIR, created if missing and required to be empty,
 as t000001.tsv, t000002.tsv, ... across the traces, and standard output is a
