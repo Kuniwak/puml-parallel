@@ -170,6 +170,9 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		if r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint_function asks of an atom in the role 'post', not '%s'", r.Role)
 		}
+		if r.Atom.Primed == nil {
+			return nil, errors.New("lint_function asks of an atom carrying primed")
+		}
 		if why := compile.LintFunction(r.Atom); why != "" {
 			return json.Marshal(map[string]any{"ok": false, "why": why})
 		}

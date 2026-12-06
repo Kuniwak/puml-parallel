@@ -299,6 +299,10 @@ func TestLintFunctionSaysWhyANextStateFunctionIsNotOneOfTheGoGlue(t *testing.T) 
 			`{"op": "lint_function", "role": "post", "atom": {"text": ["Dec(", ","], "holes": [0], "primed": [true]}}`,
 			`{"ok":false,"why":"is a next-state function reading a value after the step, which it returns instead"}`,
 		},
+		"an atom without primed": {
+			`{"op": "lint_function", "role": "post", "atom": {"text": ["Dec(", ")"], "holes": [0]}}`,
+			`{"error":"lint_function asks of an atom carrying primed"}`,
+		},
 		"a role other than post": {
 			`{"op": "lint_function", "role": "guard", "atom": ` + lessThan3 + `}`,
 			`{"error":"lint_function asks of an atom in the role 'post', not 'guard'"}`,
