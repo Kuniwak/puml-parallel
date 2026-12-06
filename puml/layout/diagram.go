@@ -53,29 +53,38 @@ const (
 var variable = regexp.MustCompile(`^([\p{L}\p{N}_]+)\s*;\s*(.+)$`)
 
 // LayoutSource lays out the PlantUML text read by the name name ("" for
-// standard input), its !include lines read by inc (none when inc is nil),
-// and has the drawing
-// carry the source it is laid out from: text and what inc read. The
-// warnings are the lines read but not drawn.
+// standard input), its !include lines read by inc (state.NoIncluder when
+// inc is nil), and has the drawing carry the source it is laid out from:
+// text and what inc read. The warnings are the lines read but not drawn.
 func LayoutSource(name, text string, inc state.Includer, opts Options) (Doc, []state.Warning, error) {
-	var included []Included
-	var recording state.Includer
-	if inc != nil {
-		recording = func(from, path string) (string, []byte, error) {
-			n, t, err := inc(from, path)
-			if err == nil {
-				included = append(included, Included{From: from, Path: path, Name: n, Text: string(t)})
-			}
-			return n, t, err
-		}
+	if inc == nil {
+		inc = state.NoIncluder
 	}
-	d, err := state.Parse(name, []byte(text), recording)
+	rec := &RecordingIncluder{Inner: inc}
+	d, err := state.Parse(name, []byte(text), rec.Include)
 	if err != nil {
 		return Doc{}, nil, fmt.Errorf("layout.LayoutSource: %w", err)
 	}
 	doc := Layout(d, opts)
-	doc.Source = &Source{Name: name, Text: text, Includes: included}
+	doc.Source = &Source{Name: name, Text: text, Includes: rec.Included}
 	return doc, d.Warnings, nil
+}
+
+// RecordingIncluder reads each !include by Inner and records what it read
+// in Included, as a Source holds it, so that a drawing can carry what its
+// source read.
+type RecordingIncluder struct {
+	Inner    state.Includer
+	Included []Included
+}
+
+// Include is a state.Includer: Inner's, recorded when it reads the file.
+func (r *RecordingIncluder) Include(from, path string) (string, []byte, error) {
+	name, text, err := r.Inner(from, path)
+	if err == nil {
+		r.Included = append(r.Included, Included{From: from, Path: path, Name: name, Text: string(text)})
+	}
+	return name, text, err
 }
 
 // Layout lays d out.
