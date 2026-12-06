@@ -43,8 +43,8 @@ func TestNewMainFuncOK(t *testing.T) {
 			Want: "close\nopen?k\n",
 		},
 		"events of one channel with other directions are other events": {
-			Args: []string{"-fields", "../../../examples/csdfparallel/user.puml", "../../../examples/csdfparallel/vending_machine.puml"},
-			Want: "choose!product2\nchoose?product\ndrop?product2\ninsert?coin\nshowAvailable!availableProducts2\nshowAvailable?products\nshowPurchasable?products\n",
+			Args: []string{"-fields", filepath.Join("testdata", "buyer.puml"), filepath.Join("testdata", "seller.puml")},
+			Want: "show!stock2\nshow?offer\ntake!item2\ntake?item\n",
 		},
 		"the channels of a diagram as TSV": {
 			Args: []string{"-format", "tsv", filepath.Join("testdata", "builtins.puml")},
