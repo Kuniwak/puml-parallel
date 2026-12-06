@@ -18,3 +18,14 @@ func TestRewriteWithNoGlueNamesEveryGlueOption(t *testing.T) {
 		t.Errorf("want every glue option named, got %v", err)
 	}
 }
+
+// Rendering with no glue names rendering, not a tool that renders through it.
+func TestRenderingWithNoGlueNamesRendering(t *testing.T) {
+	// Execute
+	_, _, err := csdfbmc.Rendering(csdfbmc.RenderingGlue{}, func(string) string { return "" }, io.Discard)
+
+	// Assert
+	if err == nil || !strings.HasPrefix(err.Error(), "rendering needs a glue") {
+		t.Errorf("want rendering named, got %v", err)
+	}
+}
