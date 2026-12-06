@@ -802,6 +802,11 @@ func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 			source:  s + "s : x ; T ; U\n[*] --> s\n@enduml\n",
 			wantErr: "unexpected ';' in variable type at line 3",
 		},
+		// PlantUML refuses a state name holding \", so CSDF does too.
+		"an escaped double quote in a state name": {
+			source:  "@startuml\nstate \"a\\\"b\" as s\n[*] --> s\n@enduml\n",
+			wantErr: `a state name holds no \", which PlantUML refuses, at line 2, col 9`,
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

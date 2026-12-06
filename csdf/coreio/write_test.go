@@ -255,6 +255,16 @@ func TestWriteRefuses(t *testing.T) {
 			d:    &core.Diagram{States: []string{"a"}, Init: "a", PostMode: core.PostModeNextStateFunc},
 			want: "the post mode next-state-func is not supported yet",
 		},
+		{
+			name: "a label holding a double quote, which PlantUML cannot read in a state name",
+			d:    &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `say "hi"`}},
+			want: `the label "say \"hi\"" of the state a holds a ", which a state name cannot`,
+		},
+		{
+			name: "a label holding a line break, which a state name cannot write",
+			d:    &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": "x\ny"}},
+			want: `the label "x\ny" of the state a holds a control character, which a state name cannot`,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -266,6 +276,29 @@ func TestWriteRefuses(t *testing.T) {
 				t.Errorf("Write: got %v, want an error containing %q", err, c.want)
 			}
 		})
+	}
+}
+
+func TestWriteWritesALabelWithItsBackslashesEscaped(t *testing.T) {
+	// Setup
+	d := &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `P \ {a} ✓ τ`}}
+
+	// Execute
+	text, err := Write(d)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if want := `state "P \\ {a} ✓ τ" as a` + "\n"; !strings.Contains(text, want) {
+		t.Errorf("Write = %q, want it to hold %q", text, want)
+	}
+	back, err := Read(text)
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+	if got := back.Labels["a"]; got != `P \ {a} ✓ τ` {
+		t.Errorf("the label read back = %q", got)
 	}
 }
 

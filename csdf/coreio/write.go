@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -50,7 +51,9 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edg
 	}
 	writeObserves(b, d.Observes)
 	for _, s := range d.States {
-		writeState(b, d, s)
+		if err := writeState(b, d, s); err != nil {
+			return fmt.Errorf("coreio.Write: %w", err)
+		}
 	}
 	if start {
 		if err := writeStart(b, d.Init, d.InitPost); err != nil {
@@ -116,13 +119,32 @@ func writeObserves(b *strings.Builder, o *core.Observation) {
 
 // writeState writes the state s of d: its declaration, labelled with its
 // label or its ID, and its variables with their types.
-func writeState(b *strings.Builder, d *core.Diagram, s string) {
+func writeState(b *strings.Builder, d *core.Diagram, s string) error {
 	label, ok := d.Labels[s]
 	if !ok {
 		label = s
 	}
-	fmt.Fprintf(b, "state %q as %s\n", label, s)
+	name, err := stateName(label)
+	if err != nil {
+		return fmt.Errorf("the label %q of the state %s %w", label, s, err)
+	}
+	fmt.Fprintf(b, "state %s as %s\n", name, s)
 	writeVars(b, "", d, s)
+	return nil
+}
+
+// stateName is label as a state name: quoted, each backslash escaped. A
+// state name holds no double quote, which PlantUML refuses there even
+// escaped, and no control character, which no escape writes
+// (docs/SYNTAX.md).
+func stateName(label string) (string, error) {
+	if strings.Contains(label, `"`) {
+		return "", fmt.Errorf(`holds a ", which a state name cannot`)
+	}
+	if strings.ContainsFunc(label, unicode.IsControl) {
+		return "", fmt.Errorf("holds a control character, which a state name cannot")
+	}
+	return `"` + strings.ReplaceAll(label, `\`, `\\`) + `"`, nil
 }
 
 // writeVars writes the variables of the state s of d with their types, each

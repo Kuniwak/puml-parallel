@@ -22,9 +22,8 @@ channelDecl = "channel" inlineSeparator channel 0*1(inlineTrivia ":" inlineTrivi
 fieldType = typeAtom
 noteID = name
 assumption = 1*textElement
-stateName = DQUOTE 1*(unicode_char_except_dquote_and_backslash / escape_backslash / escape_dquote) DQUOTE
+stateName = DQUOTE 1*(unicode_char_except_dquote_and_backslash / escape_backslash) DQUOTE ; no \", which PlantUML refuses
 escape_backslash = "\\"
-escape_dquote = "\" DQUOTE
 stateID = name
 var = name
 varType = type
@@ -318,7 +317,6 @@ Semantics
 | `assumeDecl`                               | `Assumption`       | Represents an assumption about the runs of the diagram as a whole, written as a floating note holding one `assume` line. `noteID` names it; `assumption` is its natural-language text. |
 | `stateName`                                | `string`           | State name. Represents a string with leading and trailing double quotes removed and escapes resolved.                                                                    |
 | `escape_backslash`                         | `rune`             | Represents `\`.                                                                                                                                                          |
-| `escape_dquote`                            | `rune`             | Represents `"`.                                                                                                                                                          |
 | `stateID`                                  | `StateID`          | Represents an ID string.                                                                                                                                                 |
 | `var`                                      | `Var`              | Represents a variable name.                                                                                                                                              |
 | `varType`                                  | `string`           | Represents the state variable's type (`type`). Leading and trailing whitespace is removed.                                                                                |

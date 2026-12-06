@@ -321,6 +321,7 @@ func (p *sourceParser) parseStateName() (string, error) {
 	var result strings.Builder
 	for !p.isAtEnd() && p.peek() != '"' {
 		if p.peek() == '\\' {
+			line, col := p.line, p.col
 			p.advance()
 			if p.isAtEnd() {
 				return "", fmt.Errorf("csdf.Parser.parseStateName: unexpected end of input in string at line %d, col %d", p.line, p.col)
@@ -329,7 +330,7 @@ func (p *sourceParser) parseStateName() (string, error) {
 			case '\\':
 				result.WriteByte('\\')
 			case '"':
-				result.WriteByte('"')
+				return "", fmt.Errorf("csdf.Parser.parseStateName: a state name holds no \\\", which PlantUML refuses, at line %d, col %d", line, col)
 			default:
 				result.WriteByte('\\')
 				result.WriteByte(p.peek())
