@@ -13,3 +13,11 @@ func TestDefaultRulesHoldNoSelfTransitionPostBreaksGuard(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultRulesHoldNoSelfTransitionDivergence(t *testing.T) {
+	for _, r := range lint.DefaultRules() {
+		if r.ID() == "self-transition-divergence" {
+			t.Error("self-transition-divergence is a default rule; csdflivelockfree says whether a tau cycle is reachable")
+		}
+	}
+}
