@@ -53,11 +53,7 @@ func runREPLLifted(file string, lift coreio.Lift, spell core.Spell, inout *cli.P
 	for _, w := range warnings {
 		_, _ = fmt.Fprintln(inout.Stderr, w)
 	}
-	shown, err := core.SpellDiagram(diagram, spell)
-	if err != nil {
-		return fmt.Errorf("csdfreplcmd.runREPL: %w", err)
-	}
-	display, err := animation.DisplayOf(diagram, shown, spell)
+	display, err := animation.DisplayOf(diagram, spell)
 	if err != nil {
 		return fmt.Errorf("csdfreplcmd.runREPL: %w", err)
 	}

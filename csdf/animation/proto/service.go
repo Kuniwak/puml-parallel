@@ -149,11 +149,7 @@ func (s *Service) handleSessionNew(req Request) Response {
 			return s.errorFromErr(err)
 		}
 	}
-	shown, err := core.SpellDiagram(diagram, s.spell)
-	if err != nil {
-		return s.errorFromErr(err)
-	}
-	display, err := animation.DisplayOf(diagram, shown, s.spell)
+	display, err := animation.DisplayOf(diagram, s.spell)
 	if err != nil {
 		return s.errorFromErr(err)
 	}
