@@ -269,7 +269,7 @@ func membersExecutable(t testing.TB) string {
 	t.Helper()
 	b := builder(t, filepath.Join(cacheRoot, "members"))
 	members.once.Do(func() {
-		members.exe, members.err = b.Build(inputs(t, "testdata/members/diagram.json", "testdata/members/module"))
+		members.exe, members.err = buildOnce(b, "testdata/members/diagram.json", "testdata/members/module")
 	})
 	if members.err != nil {
 		t.Fatal(members.err)
