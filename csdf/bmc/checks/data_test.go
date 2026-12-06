@@ -44,7 +44,13 @@ func TestReadDataRefusesMalformedData(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := ReadData([]byte(c.data))
+			// Setup
+			raw := []byte(c.data)
+
+			// Execute
+			_, err := ReadData(raw)
+
+			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Errorf("ReadData(%s) = %v, want an error naming %q", c.data, err, c.want)
 			}
@@ -69,7 +75,13 @@ func TestReadDataReadsEachDomain(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			d, err := ReadData([]byte(`{"csdf-checks": 1, "types": {"T": ` + c.domain + `, "ID": {"values": ["a", "b"]}}}`))
+			// Setup
+			raw := []byte(`{"csdf-checks": 1, "types": {"T": ` + c.domain + `, "ID": {"values": ["a", "b"]}}}`)
+
+			// Execute
+			d, err := ReadData(raw)
+
+			// Assert
 			if err != nil {
 				t.Fatalf("ReadData: %v", err)
 			}
@@ -80,14 +92,15 @@ func TestReadDataReadsEachDomain(t *testing.T) {
 	}
 }
 
-func TestReadDataReadsTheTablesNamingTheirFunctions(t *testing.T) {
-	d, err := ReadData([]byte(`{"csdf-checks": 1, "types": {"ID": {"values": ["a"]}}, "symmetric": ["ID"],
+// tablesData is checks data of every table, naming functions.
+const tablesData = `{"csdf-checks": 1, "types": {"ID": {"values": ["a"]}}, "symmetric": ["ID"],
 	  "ghosts": [{"name": "total", "initial": {"tuple": [0]}, "updates": {"add": "added", "drop": "dropped"}}],
 	  "invariants": [{"name": "small", "holds": "is_small"}],
-	  "environment": {"$_0 is open": true, "$_0 is shut": false, "$_0 is fine": null, "$_0 fits": {"decide": "fits"}, "f($_0)": {"apply": "f"}}}`))
-	if err != nil {
-		t.Fatalf("ReadData: %v", err)
-	}
+	  "environment": {"$_0 is open": true, "$_0 is shut": false, "$_0 is fine": null, "$_0 fits": {"decide": "fits"}, "f($_0)": {"apply": "f"}}}`
+
+func TestReadDataReadsTheTablesNamingTheirFunctions(t *testing.T) {
+	// Setup
+	raw := []byte(tablesData)
 	yes, no := true, false
 	want := &Data{
 		Types:      map[string]Domain{"ID": Listed(value.String("a"))},
@@ -97,19 +110,45 @@ func TestReadDataReadsTheTablesNamingTheirFunctions(t *testing.T) {
 		Environment: map[string]DataGiven{"$_0 is open": {Truth: &yes}, "$_0 is shut": {Truth: &no}, "$_0 is fine": {},
 			"$_0 fits": {Decide: "fits"}, "f($_0)": {Apply: "f"}},
 	}
+
+	// Execute
+	d, err := ReadData(raw)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("ReadData: %v", err)
+	}
 	got := *d
 	got.Raw = nil
 	if !reflect.DeepEqual(&got, want) {
 		t.Errorf("ReadData = %#v, want %#v", &got, want)
 	}
-	if fs := d.Functions(); !reflect.DeepEqual(fs, []string{"added", "dropped", "is_small", "fits", "f"}) {
+}
+
+func TestFunctionsAreTheFunctionsTheDataNamesEachOnce(t *testing.T) {
+	// Setup
+	d, err := ReadData([]byte(tablesData))
+	if err != nil {
+		t.Fatalf("ReadData: %v", err)
+	}
+
+	// Execute
+	fs := d.Functions()
+
+	// Assert
+	if !reflect.DeepEqual(fs, []string{"added", "dropped", "is_small", "fits", "f"}) {
 		t.Errorf("Functions() = %v", fs)
 	}
 }
 
 func TestReadDataKeepsTheDataAsTheChecksRequestCarriesIt(t *testing.T) {
+	// Setup
 	raw := "\xef\xbb\xbf" + `{"csdf-checks": 1, "types": {}}`
+
+	// Execute
 	d, err := ReadData([]byte(raw))
+
+	// Assert
 	if err != nil {
 		t.Fatalf("ReadData: %v", err)
 	}
