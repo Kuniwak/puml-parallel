@@ -1013,6 +1013,11 @@ the behaviour it prepares:
    - Done: csdfdecorate takes its glue by the set, the Go glue's table
      lifting the markers of a diagram recording `go` as without
      `-evaluator-go`;
+   - Done: csdfrepl takes its glue by the set, `-evaluator-go` lifting as
+     without it, `-checks` with `-evaluator-go` refused (the Go glue's
+     checker needs its definitions, which csdfreplweb `-go-defs` and
+     `-go-module` take), and `-python` reaching `csdfirbmc next`;
+     csdfrepld and csdfreplweb keep the checker options;
    - the `-python` of csdfrefinement and csdflivelockfree, declared by the
      prover options for `-prover-module` only.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax

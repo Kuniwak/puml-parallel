@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -33,11 +34,13 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		"a checks module and the glue csdfirbmc reads the clauses through": {
 			Args: []string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue", "a.puml"},
 			Expected: &Options{Common: tools.NewCommonOptionsDefault(), File: "a.puml",
+				Glue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.python_glue"}},
 				Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue"}},
 		},
 		"the environment csdfirbmc walks": {
 			Args: []string{"-checks", "c.py", "-evaluator-module", "g", "-env", "f=false", "a.puml"},
 			Expected: &Options{Common: tools.NewCommonOptionsDefault(), File: "a.puml",
+				Glue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "g"}},
 				Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "g", Env: []bmc.Binding{{Name: "f", Value: false}}}},
 		},
 	}
@@ -121,5 +124,96 @@ func TestNewParseOptionsFuncRefusesTheCheckerBeforeTheFiles(t *testing.T) {
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "-checks needs") {
 		t.Errorf("want the checker's error, as csdfrepld reports it, got %v", err)
+	}
+}
+
+func TestNewParseOptionsFuncTakesTheGlue(t *testing.T) {
+	type testCase struct {
+		Args        []string
+		WantGlue    csdfbmc.RenderingGlue
+		WantChecker bmc.Checker
+	}
+
+	testCases := map[string]testCase{
+		"no glue": {
+			Args: []string{"a.puml"},
+		},
+		"-evaluator-go": {
+			Args:     []string{"-evaluator-go", "a.puml"},
+			WantGlue: csdfbmc.RenderingGlue{Go: true},
+		},
+		"-evaluator-module with -python": {
+			Args:        []string{"-evaluator-module", "csdfbmc.python_glue", "-python", "python3", "a.puml"},
+			WantGlue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.python_glue", Python: "python3"}},
+			WantChecker: bmc.Checker{EvaluatorModule: "csdfbmc.python_glue", Python: "python3"},
+		},
+	}
+
+	for desc, testCase := range testCases {
+		t.Run(desc, func(t *testing.T) {
+			// Setup
+			parseOptions := NewParseOptionsFunc()
+			spy := cli.SpyProcInout()
+
+			// Execute
+			opts, err := parseOptions(testCase.Args, spy.New())
+
+			// Assert
+			if err != nil {
+				t.Fatalf("want no error, got %v", err)
+			}
+			if diff := cmp.Diff(testCase.WantGlue, opts.Glue); diff != "" {
+				t.Errorf("Glue mismatch (-want +got):\n%s", diff)
+			}
+			if diff := cmp.Diff(testCase.WantChecker, opts.Checker); diff != "" {
+				t.Errorf("Checker mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestNewParseOptionsFuncRefusesTheGlueOptions(t *testing.T) {
+	type testCase struct {
+		Args []string
+		Said string
+	}
+
+	const twoGlues = "give one of -evaluator-go, -evaluator and -evaluator-module"
+	testCases := map[string]testCase{
+		"-evaluator and -evaluator-module": {
+			Args: []string{"-evaluator", "glue", "-evaluator-module", "csdfbmc.python_glue", "a.puml"},
+			Said: twoGlues,
+		},
+		"-evaluator-go and -evaluator": {
+			Args: []string{"-evaluator-go", "-evaluator", "glue", "a.puml"},
+			Said: twoGlues,
+		},
+		"-python without -evaluator-module": {
+			Args: []string{"-evaluator", "glue", "-python", "python3", "a.puml"},
+			Said: "-python names the interpreter of -evaluator-module, which is not given",
+		},
+		"-checks with -evaluator-go": {
+			Args: []string{"-checks", "c.py", "-evaluator-go", "a.puml"},
+			Said: "-checks with the Go glue needs its definitions",
+		},
+	}
+
+	for desc, testCase := range testCases {
+		t.Run(desc, func(t *testing.T) {
+			// Setup
+			parseOptions := NewParseOptionsFunc()
+			spy := cli.SpyProcInout()
+
+			// Execute
+			opts, err := parseOptions(testCase.Args, spy.New())
+
+			// Assert
+			if err == nil {
+				t.Fatalf("want an error, got %#v", opts)
+			}
+			if !strings.Contains(err.Error(), testCase.Said) {
+				t.Errorf("want %q said, got %q", testCase.Said, err.Error())
+			}
+		})
 	}
 }
