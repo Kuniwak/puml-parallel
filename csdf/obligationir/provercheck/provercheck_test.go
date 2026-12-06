@@ -300,6 +300,40 @@ func TestIsabelleAcceptsTheShippedArtifacts(t *testing.T) {
 	}
 }
 
+// TestIsabelleProvesTheRefinementOfAnInternalChoiceByAnExternalOne holds a
+// proof to what csdfrefinement writes: the shipped theory is the generated
+// obligation with refines_f proved in place of its oops, and Isabelle
+// accepts it. The diagrams are what cspmcsdf writes of
+// SPEC = a -> STOP |~| b -> STOP and IMPL = a -> STOP [] b -> STOP, which
+// docs/CSPM.md checks by samples.
+func TestIsabelleProvesTheRefinementOfAnInternalChoiceByAnExternalOne(t *testing.T) {
+	cspDir := requireEnv(t, proverIsabelle, envCSP)
+	const (
+		proofPath = "testdata/Choice_Refinement_Proved.thy"
+		theorem   = "theorem refines_f: \"SpecProc <=F ImplProc\""
+	)
+	o := refinementObligation(t, "refinement_choice_f", obligationir.IRRefinementModeStableFailure, "testdata/choice_spec.puml", "testdata/choice_impl.puml", supplied{})
+	shipped, err := os.ReadFile(proofPath)
+	if err != nil {
+		t.Fatalf("ReadFile(%q) error = %v", proofPath, err)
+	}
+	before, after, ok := strings.Cut(o.isaSrc, theorem+"\n  oops")
+	if !ok {
+		t.Fatalf("the generated obligation states no %q", theorem)
+	}
+	src := string(shipped)
+	if !strings.HasPrefix(src, before) || !strings.HasSuffix(src, after) || len(src) < len(before)+len(after) {
+		t.Fatalf("%s is not the generated obligation with refines_f proved: write it again by csdfrefinement -m f -target isabelle and prove refines_f", proofPath)
+	}
+	proof := src[len(before) : len(src)-len(after)]
+	if !strings.Contains(proof, theorem) || strings.Contains(proof, "oops") || strings.Contains(proof, "sorry") {
+		t.Fatalf("%s does not prove refines_f:\n%s", proofPath, proof)
+	}
+	if out, err := runIsabelle(t, cspDir, o, src); err != nil {
+		t.Fatalf("isabelle rejected %s: %v\n%s", proofPath, err, out)
+	}
+}
+
 // TestLeanRejectsABrokenObligation is the negative control for the Lean checks:
 // without it a misconfigured runner that never really invokes Lean would report a
 // clean pass.

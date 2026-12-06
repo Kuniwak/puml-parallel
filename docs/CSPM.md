@@ -182,6 +182,10 @@ These checks test samples. When `-depth` covers every trace, as here, the
 check covers every failure of the diagrams. Otherwise a pass shows only that
 no counterexample was found up to that depth. `csdfrefinement -m f` writes
 the refinement as an obligation for CSP-Prover, which a proof then settles.
+The obligation of this example is proved in
+`csdf/obligationir/provercheck/testdata/Choice_Refinement_Proved.thy`: the
+names unfold, the hidden τ resolves `SPEC` to `a -> STOP |~| b -> STOP`, and
+an external choice of the same events refines that internal choice.
 
 The syntax tree as JSON
 -----------------------
