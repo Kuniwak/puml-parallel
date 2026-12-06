@@ -1,6 +1,8 @@
 package tools_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -119,5 +121,43 @@ func TestWithLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *testing.
 				t.Errorf("want rendering named, got %v", err)
 			}
 		})
+	}
+}
+
+func TestWithLiftStartsAGlueProvidingNoRenderingOnce(t *testing.T) {
+	// Setup
+	starts := filepath.Join(t.TempDir(), "starts")
+	counted := `sh -c 'echo started >> ` + starts + `; read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`
+	f, err := clause.Parse("$n' == 0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	python := &core.Language{Name: "python", Version: "2"}
+
+	// Execute
+	var errs []error
+	err = tools.WithLift(csdfbmc.GlueCommand{Evaluator: counted}, cli.SpyProcInout().New(), func(lift coreio.Lift) error {
+		for range 2 {
+			_, err := lift(f, core.RolePost, python)
+			errs = append(errs, err)
+		}
+		return nil
+	})
+
+	// Assert
+	if err != nil {
+		t.Fatalf("WithLift() error = %v", err)
+	}
+	for i, err := range errs {
+		if err == nil || !strings.Contains(err.Error(), "rendering") {
+			t.Errorf("lift %d: want an error naming rendering, got %v", i, err)
+		}
+	}
+	got, err := os.ReadFile(starts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(got), "started"); n != 1 {
+		t.Errorf("the glue started %d times, want once", n)
 	}
 }

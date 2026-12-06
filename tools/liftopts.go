@@ -46,11 +46,11 @@ func DeclarePythonOption(flags *flag.FlagSet, python *string) {
 // after f. A glue that does not start or provides no rendering, and a
 // marker no glue lifts, end the tool with exit 2.
 func WithLift(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift) error) error {
-	glues := &recordedGlues{command: g, inout: inout}
+	recorded := &recordedGlue{command: g, inout: inout}
 	var foreign coreio.Lift
 	other := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
 		if foreign == nil {
-			r, err := glues.other(l)
+			r, err := recorded.rendering(l)
 			if err != nil {
 				return clause.And{}, err
 			}
@@ -59,26 +59,34 @@ func WithLift(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift) e
 		return foreign(c, role, l)
 	}
 	err := f(gomarkers.LiftRecorded(other))
-	return renderingExit(errors.Join(err, glues.close()))
+	return renderingExit(errors.Join(err, recorded.close()))
 }
 
-// recordedGlues are the glues a tool reading constructs reads the markers
-// of a language other than go by: the glue command names, started, and
-// asked for rendering, when first needed.
-type recordedGlues struct {
+// recordedGlue is the glue a tool reading constructs reads the markers of
+// a language other than go by: the glue command names, started, and asked
+// for rendering, when first needed.
+type recordedGlue struct {
 	command  csdfbmc.GlueCommand
 	inout    *cli.ProcInout
 	started  *glue.Client
 	rendered rendering.Glue
+	// failed is why the glue gives no rendering, once it was asked.
+	failed error
 }
 
-// other is the glue of the language l, other than go, which a diagram
-// records; a glue not given, one that does not start and one providing no
-// rendering are a *rendering.Error.
-func (r *recordedGlues) other(l *core.Language) (rendering.Glue, error) {
-	if r.rendered != nil {
-		return r.rendered, nil
+// rendering is the glue of the language l, other than go, which a
+// diagram records; a glue not given, one that does not start and one
+// providing no rendering are a *rendering.Error, the same on every call.
+func (r *recordedGlue) rendering(l *core.Language) (rendering.Glue, error) {
+	if r.rendered == nil && r.failed == nil {
+		r.rendered, r.failed = r.start(l)
 	}
+	return r.rendered, r.failed
+}
+
+// start starts the glue command names and asks it for rendering, ending a
+// glue that provides none.
+func (r *recordedGlue) start(l *core.Language) (rendering.Glue, error) {
 	if !r.command.Given() {
 		return nil, &rendering.Error{Err: fmt.Errorf("the diagram records the language %s %s, whose markers only its glue reads: give -evaluator or -evaluator-module", l.Name, l.Version)}
 	}
@@ -86,17 +94,16 @@ func (r *recordedGlues) other(l *core.Language) (rendering.Glue, error) {
 	if err != nil {
 		return nil, &rendering.Error{Err: err}
 	}
-	r.started = client
 	rendered, err := client.Rendering()
 	if err != nil {
-		return nil, &rendering.Error{Err: err}
+		return nil, &rendering.Error{Err: errors.Join(err, client.Close())}
 	}
-	r.rendered = rendered
+	r.started = client
 	return rendered, nil
 }
 
-// close ends the glue other started, if any.
-func (r *recordedGlues) close() error {
+// close ends the glue rendering started, if any.
+func (r *recordedGlue) close() error {
 	if r.started == nil {
 		return nil
 	}
