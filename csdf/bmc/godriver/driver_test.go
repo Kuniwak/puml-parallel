@@ -196,17 +196,46 @@ func TestMainReportsAlikeWithAnyJobs(t *testing.T) {
 	}
 }
 
+func TestMainSelectsTheWitnessSearchByWitnessInAnyFormBeforeTheEndOfTheOptions(t *testing.T) {
+	tests := map[string]struct {
+		args []string
+		want bool
+	}{
+		"--witness DIR":           {args: []string{"--jobs", "2", "--witness", "w"}, want: true},
+		"-witness=DIR":            {args: []string{"-witness=w"}, want: true},
+		"no --witness":            {args: []string{"--max-states", "9"}, want: false},
+		"--witness after the end": {args: []string{"--", "--witness", "w"}, want: false},
+		"an option named alike":   {args: []string{"--witnesses"}, want: false},
+		"three dashes":            {args: []string{"---witness", "w"}, want: false},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := givesWitness(tc.args)
+
+			// Verify
+			if got != tc.want {
+				t.Errorf("givesWitness(%q) = %t, want %t", tc.args, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestMainRefusesWhatItCannotDo(t *testing.T) {
 	tests := map[string]struct {
 		args  []string
 		needs model.Needs
 		want  string
 	}{
-		"--cone":               {args: []string{"--cone"}, want: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"},
-		"--por":                {args: []string{"--por"}, want: "--por: the driver does not support it yet"},
-		"--symmetry":           {args: []string{"--symmetry"}, want: "--symmetry: the driver does not support it yet"},
-		"--stats":              {args: []string{"--stats"}, want: "--stats: the driver does not support it yet"},
-		"--all":                {args: []string{"--all"}, want: "--all: the driver does not support it yet"},
+		"--cone":     {args: []string{"--cone"}, want: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"},
+		"--por":      {args: []string{"--por"}, want: "--por: the driver does not support it yet"},
+		"--symmetry": {args: []string{"--symmetry"}, want: "--symmetry: the driver does not support it yet"},
+		"--stats":    {args: []string{"--stats"}, want: "--stats: the driver does not support it yet"},
+		"--all":      {args: []string{"--all"}, want: "--all: the driver does not support it yet"},
+		"--random-walk": {args: []string{"--random-walk"},
+			want: "--random-walk: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it"},
+		"--seed": {args: []string{"--seed", "1"},
+			want: "--seed: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it"},
 		"a bound not positive": {args: []string{"--max-states", "0"}, want: "--max-states"},
 		"no jobs":              {args: []string{"--jobs", "0"}, want: "--jobs"},
 		"a diagram":            {args: []string{"d.json"}, want: "d.json"},

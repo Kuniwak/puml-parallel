@@ -1,0 +1,87 @@
+package bfs
+
+import (
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/google/go-cmp/cmp"
+)
+
+func state(c string) model.State {
+	return model.State{Control: c, Values: []*value.Value{}, Ghosts: []*value.Value{}}
+}
+
+// diamond is a → b, a → c, b → d, c → d, d with ✓.
+var diamond = map[string][]model.Transition{
+	"a": {{Event: "x", Next: state("b")}, {Event: "y", Next: state("c")}},
+	"b": {{Event: "z", Next: state("d")}},
+	"c": {{Event: "w", Next: state("d")}},
+	"d": {{Event: model.Tick, Next: model.Terminated}},
+}
+
+func ask(s model.State) ([]model.Transition, error) { return diamond[s.Control], nil }
+
+func follow(t model.Transition) (model.State, bool) { return t.Next, t.Event != model.Tick }
+
+// visited is what a fold saw of a state: its control state, the visitor's
+// answer and the events reaching it.
+type visited struct {
+	Control string
+	Answer  int
+	Path    []string
+}
+
+func traverse(t *testing.T, maxStates, jobs int) ([]visited, *Record[model.Transition]) {
+	t.Helper()
+	var got []visited
+	visit := func(_ model.State, ts []model.Transition) (int, error) { return len(ts), nil }
+	fold := func(id int, n int, r *Record[model.Transition]) error {
+		path := []string{}
+		for _, t := range r.Path(id) {
+			path = append(path, t.Event)
+		}
+		got = append(got, visited{Control: r.State(id).Control, Answer: n, Path: path})
+		return nil
+	}
+	r, err := Traverse([]model.State{state("a")}, maxStates, jobs, ask, follow, visit, fold)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got, r
+}
+
+func TestTraverseFoldsTheVisitorsAnswersInBreadthFirstOrderWithTheFirstPathToEachState(t *testing.T) {
+	for _, jobs := range []int{1, 3} {
+		// Execute
+		got, r := traverse(t, 100, jobs)
+
+		// Verify
+		want := []visited{
+			{"a", 2, []string{}},
+			{"b", 1, []string{"x"}},
+			{"c", 1, []string{"y"}},
+			{"d", 1, []string{"x", "z"}},
+		}
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Errorf("jobs %d (-want +got):\n%s", jobs, diff)
+		}
+		if r.Truncated || r.Len() != 4 {
+			t.Errorf("jobs %d: truncated %t, %d states; want false, 4", jobs, r.Truncated, r.Len())
+		}
+	}
+}
+
+func TestTraverseVisitsEveryStateItAddedWhenTheBoundStopsIt(t *testing.T) {
+	// Execute
+	got, r := traverse(t, 2, 1)
+
+	// Verify
+	want := []visited{{"a", 2, []string{}}, {"b", 1, []string{"x"}}}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+	if !r.Truncated {
+		t.Error("not truncated, want truncated")
+	}
+}
