@@ -281,6 +281,10 @@ type StartEdgeSyntax struct {
 // Post is the post of the first segment, nil when none is written.
 func (e *StartEdgeSyntax) Post() *ClauseSyntax { return firstPost(e.Segments) }
 
+// WritesPostSeparator says whether the edge writes the ":" opening its
+// post, the post itself written or left empty.
+func (e *StartEdgeSyntax) WritesPostSeparator() bool { return e.Post() != nil }
+
 // EdgeSyntax is "Src --> Dst : Event ; Guard ; Post", a segment per
 // representation; Segments is empty when neither a guard nor a post is
 // written.
@@ -300,6 +304,14 @@ func (e *EdgeSyntax) Guard() *ClauseSyntax { return firstGuard(e.Segments) }
 
 // Post is the post of the first segment, nil when none is written.
 func (e *EdgeSyntax) Post() *ClauseSyntax { return firstPost(e.Segments) }
+
+// WritesGuardSeparator says whether the edge writes the ";" opening its
+// guard, the guard itself written or left empty.
+func (e *EdgeSyntax) WritesGuardSeparator() bool { return e.Guard() != nil }
+
+// WritesPostSeparator says whether the edge writes the second ";", opening
+// its post, the post itself written or left empty.
+func (e *EdgeSyntax) WritesPostSeparator() bool { return e.Post() != nil }
 
 // EndEdgeSyntax is "Src --> [*]", and ": Guard" if written, a segment per
 // representation; Segments is empty when no guard is written.

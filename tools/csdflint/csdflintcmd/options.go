@@ -43,7 +43,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		var listRules bool
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
 		var rewrite bool
-		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its @ builtins, @exists and \\@ escapes spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
+		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its @ builtins, @exists and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
 		var evaluatorGo bool
 		flags.BoolVar(&evaluatorGo, "evaluator-go", false, "with -rewrite, spell the Go glue's markers (docs/GO_GLUE.md), its table in-process")
 		var evaluator, evaluatorModule, python string
@@ -79,12 +79,15 @@ wrong. The severities are:
 Given -rewrite, csdflint instead prints its one input with every @ builtin,
 @exists and \@ escape spelled through the glue -evaluator-go, -evaluator or
 -evaluator-module names: the builtins and ∃ as the glue's markers, every
-\@ escape as @, with the line ' CSDF-LANGUAGE of the
+\@ escape as @, every conjunction written with ∧ as the glue's and, and
+every post conjoined with an any_value of each variable of its edge's
+target it does not name after the step, with the line ' CSDF-LANGUAGE of the
 glue added after @startuml. A diagram recording a marker version the glue
 still reads has its markers written in the version the glue renders. The
 rest of the file is printed as written, so a rewrite of a rewrite is itself.
-It exits 2 when the glue does not provide rendering, or the diagram records
-another language or a version the glue no longer reads
+It exits 2 when the glue does not provide rendering, the diagram records
+another language or a version the glue no longer reads, or a post leaves
+free a variable declared with no type
 (docs/NO_BUILTIN_SYNTAX.md, Migration and versioning).
 
 Exits 1 when anything is an ERROR, and 0 otherwise, so a WARN or a HINT never

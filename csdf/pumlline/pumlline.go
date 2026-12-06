@@ -18,6 +18,23 @@ var (
 	PromoteTitleUntyped = regexp.MustCompile(`^(\S+)\s*:\s*([^()\s]+?)\s*(?:⇸|->>)\s*(\S+)$`)
 )
 
+// Promote is what the title of a <<promote>> block says (PromoteTitle):
+// the map, the parameter an instance ID is written as, and the types of
+// the IDs and of one instance, as written.
+type Promote struct {
+	Map, ID, Key, Val string
+}
+
+// ParsePromoteTitle is what title, the title of a <<promote>> block, says;
+// ok is false when it is not of the form PromoteTitle.
+func ParsePromoteTitle(title string) (p Promote, ok bool) {
+	t := PromoteTitle.FindStringSubmatch(title)
+	if t == nil {
+		return Promote{}, false
+	}
+	return Promote{Map: t[1], ID: t[2], Key: t[3], Val: t[4]}, true
+}
+
 // Unquote is s without the double quotes around it, if it has them.
 func Unquote(s string) string {
 	if len(s) >= 2 && strings.HasPrefix(s, `"`) && strings.HasSuffix(s, `"`) {

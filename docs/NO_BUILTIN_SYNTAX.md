@@ -9,7 +9,7 @@ writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
 among them, require a glue; and every tool that reads a construct lifts
 markers as Tools says. The 2026-12-04 revision applies from the major
 release of Migration step 5; of its Implementation order, items 1, 2, 3,
-4, 5 and 6 are implemented. Step 1 is
+4, 5, 6, 9, 11 and 12 are implemented. Step 1 is
 partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 2,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
@@ -904,7 +904,9 @@ release" in these documents is step 5:
 4. **Minor.** `csdflint -rewrite` also writes ` ∧ ` as `and`, a `${term}`
    hole as `index` and `field`, and an `any_value` for every variable a post leaves free, so
    the rewritten diagram means under step 5 what the original means now.
-   Results do not change.
+   Results do not change. A `${term}` hole inside an atom is written as it
+   is until how its hole is named is decided with item 14 of the
+   Implementation order (item 12).
 5. **Major.** The parser refuses ` ∧ ` and `${term}`, naming the csdflint
    mode; every tool that reads clause structure (Tools) requires a glue
    and refuses with exit 2 without one; a post keeps every variable it
@@ -993,9 +995,17 @@ the behaviour it prepares:
     csdfdecorate; an unreadable post shown as such.
 11. Done: the `any_value` construct in every glue and in the tree; csdfirbmc and the Go
     walk refusing it over a type they cannot enumerate.
-12. `csdflint -rewrite` writing `and` and `any_value` (`index` and `field` in a
-    construct's argument it writes since item 5)
-    (Migration step 4).
+12. Done: `csdflint -rewrite` writing `and` and `any_value` (`index` and
+    `field` in a construct's argument it writes since item 5)
+    (Migration step 4): every clause conjoined with ` ∧ ` written as the
+    glue's `and`; every post conjoined with the `any_value` of each
+    variable of its edge's target it does not name after the step, in the
+    order declared, an edge written with no post given one; a global
+    diagram's maps, which promotion keeps, and every variable in the post
+    mode next-state-func given none; a free variable of no type refused
+    with exit 2, naming it. A `${term}` hole of an atom is still written
+    as it is: writing it as a `let` of `index` and `field` needs the name
+    of the hole, which is to be decided with item 14.
 13. The implicit frame and the controller posts, together in the major
     release (Migration step 5), so no earlier release refuses a post valid
     in it: composition and promotion writing no frame conjunct, the
