@@ -226,11 +226,15 @@ func TestMainRefusesWhatItCannotDo(t *testing.T) {
 		needs model.Needs
 		want  string
 	}{
-		"--cone":               {args: []string{"--cone"}, want: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"},
-		"--por":                {args: []string{"--por"}, want: "--por: the driver does not support it yet"},
-		"--symmetry":           {args: []string{"--symmetry"}, want: "--symmetry: the driver does not support it yet"},
-		"--stats":              {args: []string{"--stats"}, want: "--stats: the driver does not support it yet"},
-		"--all":                {args: []string{"--all"}, want: "--all: the driver does not support it yet"},
+		"--cone":     {args: []string{"--cone"}, want: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"},
+		"--por":      {args: []string{"--por"}, want: "--por: the driver does not support it yet"},
+		"--symmetry": {args: []string{"--symmetry"}, want: "--symmetry: the driver does not support it yet"},
+		"--stats":    {args: []string{"--stats"}, want: "--stats: the driver does not support it yet"},
+		"--all":      {args: []string{"--all"}, want: "--all: the driver does not support it yet"},
+		"--random-walk": {args: []string{"--random-walk"},
+			want: "--random-walk: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it"},
+		"--seed": {args: []string{"--seed", "1"},
+			want: "--seed: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it"},
 		"a bound not positive": {args: []string{"--max-states", "0"}, want: "--max-states"},
 		"no jobs":              {args: []string{"--jobs", "0"}, want: "--jobs"},
 		"a diagram":            {args: []string{"d.json"}, want: "d.json"},

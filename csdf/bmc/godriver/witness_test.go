@@ -35,6 +35,12 @@ func TestWitnessWritesTheWitnessesOrRefusesWithExit2(t *testing.T) {
 		"no directory":          {model: &unlabelled{chain(1)}, dir: "", wantStatus: 2, want: "--witness: no directory given"},
 		"the report's --json": {model: &unlabelled{chain(1)}, dir: filepath.Join(t.TempDir(), "w"), args: []string{"--json"}, wantStatus: 2,
 			want: "--json: it is the option of another driver, csdfirbmc's bounded model checker; this driver does not take it"},
+		"the checker's --por": {model: &unlabelled{chain(1)}, dir: filepath.Join(t.TempDir(), "w"), args: []string{"--por"}, wantStatus: 2,
+			want: "--por: it is the option of another driver, csdfirbmc's bounded model checker; this driver does not take it"},
+		"the random walk's --walks": {model: &unlabelled{chain(1)}, dir: filepath.Join(t.TempDir(), "w"), args: []string{"--walks", "3"}, wantStatus: 2,
+			want: "--walks: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it"},
+		"--cone": {model: &unlabelled{chain(1)}, dir: filepath.Join(t.TempDir(), "w"), args: []string{"--cone"}, wantStatus: 2,
+			want: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

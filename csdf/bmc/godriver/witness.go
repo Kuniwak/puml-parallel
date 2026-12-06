@@ -14,13 +14,9 @@ import (
 
 // witnessRefusals are csdfirbmc's options the witness search does not
 // take.
-var witnessRefusals = slices.Concat([]refusal{
-	{name: "json", isBool: true, why: ofDriver(checker)},
-	{name: "avoid", why: notYet}, {name: "within", why: notYet}, {name: "first", isBool: true, why: notYet}, {name: "all", isBool: true, why: notYet},
-	cone,
-	{name: "por", isBool: true, why: notYet}, {name: "symmetry", isBool: true, why: notYet},
-	{name: "stats", isBool: true, why: notYet}, {name: "progress", why: notYet}, {name: "checkpoint", why: notYet}, {name: "checkpoint-every", why: notYet}, {name: "resume", why: notYet},
-}, randomWalk)
+var witnessRefusals = slices.Concat(
+	ofAnother(checker, append([]refusal{{name: "json", isBool: true}}, checkerOptions...)),
+	[]refusal{cone}, randomWalk)
 
 // witnessOptions are the witness search's.
 type witnessOptions struct {

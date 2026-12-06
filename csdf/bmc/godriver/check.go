@@ -13,12 +13,7 @@ import (
 
 // checkRefusals are csdfirbmc's options the bounded model checker does
 // not take.
-var checkRefusals = slices.Concat([]refusal{
-	{name: "avoid", why: notYet}, {name: "within", why: notYet}, {name: "first", isBool: true, why: notYet}, {name: "all", isBool: true, why: notYet},
-	cone,
-	{name: "por", isBool: true, why: notYet}, {name: "symmetry", isBool: true, why: notYet},
-	{name: "stats", isBool: true, why: notYet}, {name: "progress", why: notYet}, {name: "checkpoint", why: notYet}, {name: "checkpoint-every", why: notYet}, {name: "resume", why: notYet},
-}, randomWalk)
+var checkRefusals = slices.Concat(notYetOf(checkerOptions), []refusal{cone}, randomWalk)
 
 // parseCheck reads the bounded model checker's options.
 func parseCheck(args []string, stderr io.Writer) (*common, error) {

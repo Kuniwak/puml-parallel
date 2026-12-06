@@ -556,25 +556,21 @@ How today's Go code meets this:
   edge labels (`EdgeLabels.Edges`); it becomes a part of its own, the
   channels it names those the inputter is asked of. The state space is
   the fixed `State` (control state, values, ghosts).
-- csdf/bmc/bfs is the breadth-first traversal already, shared by the
-  driver and csdf/bmc/witness; it takes one visit function, and
-  composing several visitors is new. It visits every state it added,
-  also when `--max-states` stops it.
-- csdf/bmc/godriver: `Explore` mixes the traversal's record, the
-  visitor and the folder in `exploration`: `parents` records how each
-  state was reached, `added` checks the invariants of a state as it is
-  added, `expand` and `stuck` record deadlocks and states a value beyond
-  a sample frees. They become the traversal's record, the bounded model
-  checker's visitor (invariants and stuckness per state and its
-  transitions) and its folder (findings with their shortest traces into
-  `report.Result`), the findings in the order of today, so the reports
-  of the conformance suite stay as they are.
-- The witness search is a branch of godriver's `Main` on `--witness`;
-  it becomes a driver of its own.
-- The refused options, one list in godriver, become each driver's own,
-  the message telling an option not supported yet from the option of
-  another driver.
-- csdf/bmc/report is the bounded model checker's output and stays.
+- csdf/bmc/bfs is the breadth-first traversal (`bfs.Traverse`), shared
+  by the two drivers and by the witness search's look for the visible
+  event after a τ step: it records how it first reached each state
+  (`Record.Path`), calls one visitor per expanded state and folds its
+  answer, and expands every state it added, also when `--max-states`
+  stops it. A driver of several visitors composes them into one.
+- csdf/bmc/godriver: `Main` selects the witness search when the
+  arguments give `--witness`, the bounded model checker otherwise. The
+  bounded model checker's visitor answers the invariants a state breaks
+  and whether it is stuck, and its folder turns those, with their
+  shortest traces, into `report.Result` (csdf/bmc/report). The witness
+  search's visitor answers the edges a state takes and its folder the
+  first trace to each edge and end (csdf/bmc/witness). Each driver has
+  its own list of csdfirbmc's options it refuses, the message telling
+  an option not supported yet from the option of another driver.
 
 ### Web forms
 

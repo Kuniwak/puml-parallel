@@ -46,7 +46,20 @@ func givesWitness(args []string) bool {
 // diagram removing what the cone of influence leaves out.
 var cone = refusal{name: "cone", isBool: true, why: "the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"}
 
-// randomWalk are the refusals of the options of csdfirbmc's random walk.
-var randomWalk = []refusal{
-	{name: "random-walk", isBool: true, why: notYet}, {name: "walks", why: notYet}, {name: "max-depth", why: notYet}, {name: "seed", why: notYet}, {name: "weight-tsv", why: notYet},
+// checkerOptions are the options of csdfirbmc's bounded model checker the
+// Go bounded model checker does not support yet: for the witness search,
+// the options of another driver.
+var checkerOptions = []refusal{
+	{name: "avoid"}, {name: "within"}, {name: "first", isBool: true}, {name: "all", isBool: true},
+	{name: "por", isBool: true}, {name: "symmetry", isBool: true}, {name: "stats", isBool: true},
+	{name: "progress"}, {name: "checkpoint"}, {name: "checkpoint-every"}, {name: "resume"},
 }
+
+// checker is csdfirbmc's bounded model checker as a refusal names it.
+const checker = "csdfirbmc's bounded model checker"
+
+// randomWalk are the refusals of the options of csdfirbmc's random walk,
+// a driver of its own no Go driver provides.
+var randomWalk = ofAnother("csdfirbmc's random walk, which no Go driver provides", []refusal{
+	{name: "random-walk", isBool: true}, {name: "walks"}, {name: "max-depth"}, {name: "seed"}, {name: "weight-tsv"},
+})

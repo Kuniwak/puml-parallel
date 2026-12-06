@@ -21,12 +21,22 @@ type refusal struct {
 // notYet is the reason of an option a driver does not support yet.
 const notYet = "the driver does not support it yet"
 
-// checker is csdfirbmc's bounded model checker as a refusal names it.
-const checker = "csdfirbmc's bounded model checker"
+// notYetOf are the refusals rs, each an option the driver does not
+// support yet.
+func notYetOf(rs []refusal) []refusal { return withReason(notYet, rs) }
 
-// ofDriver is the reason of an option of another driver, named d.
-func ofDriver(d string) string {
-	return "it is the option of another driver, " + d + "; this driver does not take it"
+// ofAnother are the refusals rs, each the option of another driver, named
+// d.
+func ofAnother(d string, rs []refusal) []refusal {
+	return withReason("it is the option of another driver, "+d+"; this driver does not take it", rs)
+}
+
+func withReason(why string, rs []refusal) []refusal {
+	out := make([]refusal, len(rs))
+	for i, r := range rs {
+		out[i] = refusal{name: r.name, isBool: r.isBool, why: why}
+	}
+	return out
 }
 
 // refused is an option a driver refuses: given says it was.
@@ -76,7 +86,7 @@ func parse(name string, args []string, stderr io.Writer, declare func(*flag.Flag
 	given := make([]refused, len(refusals))
 	for i, r := range refusals {
 		given[i] = refused{isBool: r.isBool, given: new(bool)}
-		fs.Var(given[i], r.name, "not supported yet; refused")
+		fs.Var(given[i], r.name, "refused: "+r.why)
 	}
 	if err := fs.Parse(args); err != nil {
 		return err
