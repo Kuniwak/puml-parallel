@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -194,13 +195,12 @@ idle --> halted : halt
 }
 
 func TestPlainRefusesEndEdgeNotAlone(t *testing.T) {
-	tests := []struct {
-		name  string
+	tests := map[string]struct {
 		input string
-		want  string
+		line  int
+		out   string
 	}{
-		{
-			name: "from a state with an event edge out",
+		"from a state with an event edge out": {
 			input: `@startuml
 state "Idle" as idle
 state "Busy" as busy
@@ -210,10 +210,10 @@ busy --> idle : done
 idle --> [*]
 @enduml
 `,
-			want: "state \"done\" as idle_done\nidle --> idle_done : tau\nidle_done --> [*]",
+			line: 7,
+			out:  "idle --> busy : coin at line 5",
 		},
-		{
-			name: "from a state with a tau edge out",
+		"from a state with a tau edge out": {
 			input: `@startuml
 state "Idle" as idle
 state "Busy" as busy
@@ -223,10 +223,10 @@ busy --> idle : done
 idle --> [*]
 @enduml
 `,
-			want: "state \"done\" as idle_done\nidle --> idle_done : tau\nidle_done --> [*]",
+			line: 7,
+			out:  "idle --> busy : tau at line 5",
 		},
-		{
-			name: "from a state with a self-loop",
+		"from a state with a self-loop": {
 			input: `@startuml
 state "Idle" as idle
 [*] --> idle
@@ -234,12 +234,13 @@ idle --> idle : tick
 idle --> [*]
 @enduml
 `,
-			want: "state \"done\" as idle_done\nidle --> idle_done : tau\nidle_done --> [*]",
+			line: 5,
+			out:  "idle --> idle : tick at line 4",
 		},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
 			// Setup
 			parser := newParser(tt.input)
 
@@ -247,14 +248,20 @@ idle --> [*]
 			_, err := parser.parse()
 
 			// Assert
-			if err == nil {
-				t.Fatal("parseAccepting() error = nil, want the end edge refused")
+			var pe *ParseError
+			if !errors.As(err, &pe) {
+				t.Fatalf("parse() error = %v, want a ParseError refusing the end edge", err)
 			}
-			if !strings.Contains(err.Error(), tt.want) {
-				t.Errorf("parseAccepting() error = %q, want it to show %q", err, tt.want)
+			if pe.Line != tt.line || pe.Col != 1 {
+				t.Errorf("refused at line %d, col %d, want the end edge's line %d, col 1", pe.Line, pe.Col, tt.line)
 			}
-
-			// Teardown: no resources to release.
+			reason := fmt.Sprintf("the end edge from idle at line %d leaves a state with another edge out, %s: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)", tt.line, tt.out)
+			if !strings.Contains(err.Error(), reason) {
+				t.Errorf("parse() error = %q, want it to give the reason %q", err, reason)
+			}
+			if fix := "state \"done\" as idle_done\nidle --> idle_done : tau\nidle_done --> [*]"; !strings.Contains(err.Error(), fix) {
+				t.Errorf("parse() error = %q, want it to show %q", err, fix)
+			}
 		})
 	}
 }

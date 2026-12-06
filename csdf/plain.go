@@ -109,16 +109,16 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 }
 
 // endEdgeAlone refuses the end edge e unless it leaves a state with no
-// other edge out (docs/CLAUSE_DESIGN.md, termination): a state that can
-// terminate may refuse every other event, so that step to termination is
-// written as an edge of its own. The edges of d are all read.
+// other edge out (core.EndAlone), showing that step to termination written
+// as an edge of its own. The edges of d are all read.
 func endEdgeAlone(d *Diagram, e *EndEdgeSyntax, r refuser) error {
-	src := StateID(e.Src)
+	var out []core.OutEdge
 	for _, o := range d.Edges {
-		if o.Src == src {
-			done := src + "_done"
-			return r.refuse(e, e.Pos, "the end edge from %s at line %d leaves a state with another edge out, at line %d: a state that can terminate may refuse every other event, so write that step to termination as an edge of its own, the end edge's guard on it:\nstate \"done\" as %s\n%s --> %s : tau\n%s --> [*]", src, e.Line, o.Line, done, src, done, done)
-		}
+		out = append(out, core.OutEdge{Src: string(o.Src), Name: fmt.Sprintf("%s --> %s : %s at line %d", o.Src, o.Dst, o.Event, o.Line)})
+	}
+	if err := core.EndAlone(fmt.Sprintf("the end edge from %s at line %d", e.Src, e.Line), e.Src, out); err != nil {
+		done := e.Src + "_done"
+		return r.refuse(e, e.Pos, "%v, written so:\nstate \"done\" as %s\n%s --> %s : tau\n%s --> [*]", err, done, e.Src, done, done)
 	}
 	return nil
 }
