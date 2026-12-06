@@ -102,13 +102,14 @@ class NaturalLanguageGlueTest(unittest.TestCase):
             "a phrase": ("the states one more than $0", None),
             "a phrase holding balanced brackets": ("[| the next of $0 |]", None),
             "a phrase holding an unclosed atom bracket": ("[| the next of $0", "unclosed"),
+            "a phrase of a primed hole": ("the states one more than $0", "reading a value after the step", [True]),
         }
         for language in LANGUAGES:
             h = handle(language)
-            for name, (text, said) in tests.items():
+            for name, (text, said, *primed) in tests.items():
                 with self.subTest(language=language, case=name):
                     # Execute
-                    answer = h({"op": "lint_function", "atom": text_atom(text, [False]), "role": "post"})
+                    answer = h({"op": "lint_function", "atom": text_atom(text, primed[0] if primed else [False]), "role": "post"})
 
                     # Assert
                     self.assertEqual(said is None, answer.get("ok"), answer)

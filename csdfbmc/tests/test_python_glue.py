@@ -168,6 +168,7 @@ class LintTest(unittest.TestCase):
             "not Python": (atom(["[{'n': ", " +}]"], [0], [False]), "SyntaxError"),
             "a float": (atom(["[{'n': ", " + 1.5}]"], [0], [False]), "float"),
             "an undefined name": (atom(["Dec(", ")"], [0], [False]), "Dec"),
+            "a primed hole": (atom(["[{'n': ", " + 1}]"], [0], [True]), "reading a value after the step"),
         }
         handle = evaluator([])
         handle({"op": "hello", "protocol": 3})

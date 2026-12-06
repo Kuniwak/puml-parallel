@@ -474,6 +474,7 @@
 {"ok": false, "why": "the atom '[| the next of \\ue0000\\ue001' holds [| unclosed: escape it as \\[|"}
 {"error": "ValueError: lint_function asks of an atom in the role 'post', not 'guard'"}
 {"error": "ValueError: lint_function asks of an atom in the role 'post', not None"}
+{"ok": false, "why": "is a next-state function reading a value after the step, which it returns instead"}
 {"error": "TypeError: list indices must be integers or slices, not str"}
 {"ok": false, "why": "an atom of a natural-language glue may not hold the characters U+E000 and U+E001, which stand for its holes"}
 {"ok": false, "why": "an atom has one piece of text more than it has holes, not 2 pieces for 0 holes"}
