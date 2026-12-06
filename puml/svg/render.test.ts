@@ -98,6 +98,9 @@ const refusedPaths: [string, Seg[], string][] = [
   ["of a segment of an op of no path", [{ op: "M", pts: [at] }, { op: "Z" as Seg["op"], pts: [] }], `d[1]: the segment "Z" is none of "M", "L" and "C"`],
   ["of a segment short of points", [{ op: "M", pts: [at] }, { op: "C", pts: [at] }], `d[1]: the segment "C" has 1 point(s), not 3`],
   ["of a segment of points too many", [{ op: "M", pts: [at, at] }], `d[0]: the segment "M" has 2 point(s), not 1`],
+  // JSON may leave out what Go reads as zero: no op as "", no points as none.
+  ["starting with a segment of no op", [{ pts: [at] } as unknown as Seg], `d[0]: a path starts with the segment "", not "M"`],
+  ["of a segment of no points", [{ op: "M" } as unknown as Seg], `d[0]: the segment "M" has 0 point(s), not 1`],
 ];
 
 for (const [name, d, want] of refusedPaths) {
@@ -106,9 +109,10 @@ for (const [name, d, want] of refusedPaths) {
   });
 }
 
-test("render refuses a path not as Seg says", () => {
+test("render refuses a path not as Seg says, naming where it is as layout.ReadDoc does", () => {
   const d = [{ op: "M" as const, pts: [at] }, { op: "C" as const, pts: [at] }];
-  const doc = { ...empty, groups: [{ class: "link", id: "g", box, shapes: [{ kind: "path" as const, part: "line" as const, d }] }] };
+  const line = { kind: "path" as const, part: "line" as const, d };
+  const doc = { ...empty, groups: [{ class: "link", id: "lnk0001", box, shapes: [{ kind: "text" as const }, line] }] };
 
-  assert.throws(() => render(doc), { message: `d[1]: the segment "C" has 1 point(s), not 3` });
+  assert.throws(() => render(doc), { message: `groups[0] (lnk0001) shapes[1] d[1]: the segment "C" has 1 point(s), not 3` });
 });
