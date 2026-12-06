@@ -7,19 +7,17 @@
 // The rules are a slice, so adding one is adding a Rule to DefaultRules.
 package lint
 
-// Severity says how sure a finding is, and so what a reader owes it.
-type Severity string
+import "github.com/Kuniwak/puml-parallel/v14/lintreport"
 
+// Severity says how sure a finding is, as every linter says it.
+type Severity = lintreport.Severity
+
+// The severities, as lintreport defines them.
 const (
-	// SeverityError is a finding that is definitely wrong.
-	SeverityError Severity = "ERROR"
-	// SeverityWarn is a finding that is probably not what the author meant.
-	SeverityWarn Severity = "WARN"
-	// SeverityHint is a finding that is suspicious but may well be intended.
-	SeverityHint Severity = "HINT"
-	// SeverityStyleProblem is a finding about how the source is written rather
-	// than about what it means.
-	SeverityStyleProblem Severity = "STYLE_PROBLEM"
+	SeverityError        = lintreport.SeverityError
+	SeverityWarn         = lintreport.SeverityWarn
+	SeverityHint         = lintreport.SeverityHint
+	SeverityStyleProblem = lintreport.SeverityStyleProblem
 )
 
 // Finding is one thing a rule has to say about one span of one file.
