@@ -71,18 +71,7 @@ func Written(t *testing.T, source string) string {
 // GoMarkers as text (noMarkerText).
 func Check(t *testing.T, cmd cli.CommandFunc, args func(path string) []string) {
 	t.Helper()
-	t.Run("refusesWithoutGlue", func(t *testing.T) {
-		// Setup
-		path := Written(t, PythonMarkers)
-
-		// Execute
-		got := run(cmd, args(path))
-
-		// Assert
-		if got.Exit != 2 || !strings.Contains(got.Stderr, "records the language python 2") {
-			t.Errorf("want exit 2 naming python 2, got %d: %s", got.Exit, got.Stderr)
-		}
-	})
+	t.Run("refusesWithoutGlue", func(t *testing.T) { refusesWithoutGlue(t, cmd, args) })
 	t.Run("goEqualsPython", func(t *testing.T) {
 		// Setup
 		if _, err := exec.LookPath("python3"); err != nil {
@@ -111,6 +100,21 @@ func Check(t *testing.T, cmd cli.CommandFunc, args func(path string) []string) {
 			t.Errorf("a marker is printed as text, not lifted:\n%s", got.Stdout)
 		}
 	})
+}
+
+// refusesWithoutGlue checks that cmd refuses PythonMarkers without a glue
+// with exit 2, naming its language.
+func refusesWithoutGlue(t *testing.T, cmd cli.CommandFunc, args func(path string) []string) {
+	// Setup
+	path := Written(t, PythonMarkers)
+
+	// Execute
+	got := run(cmd, args(path))
+
+	// Assert
+	if got.Exit != 2 || !strings.Contains(got.Stderr, "records the language python 2") {
+		t.Errorf("want exit 2 naming python 2, got %d: %s", got.Exit, got.Stderr)
+	}
 }
 
 // unpathed is out with path replaced by a placeholder.
