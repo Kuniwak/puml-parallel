@@ -84,7 +84,7 @@ func TestNewMainFuncPrintsEachConjunctAGlueLiftsOnALineOfItsOwnWrittenBackAsTheD
 		"a guard and a post of an edge": {
 			edge:   `idle --> idle : tick ; $n < 2 && $m < 2 ; $n' == $n + 1 && csdfbuiltin.Eq($m', $m)`,
 			prefix: "idle --> idle",
-			want: `idle --> idle : <color:#888>Event:</color> <b>tick</b>\l<color:#888>Condition:</color> ` + drawn("n", "before") + ` ~< 2\l    ` + drawn("m", "before") + ` ~< 2\l` +
+			want: `idle --> idle : <color:#888>Event:</color> <b>tick</b>\l<color:#888>Condition:</color> ` + drawn("n", "before") + ` &#60; 2\l    ` + drawn("m", "before") + ` &#60; 2\l` +
 				`<color:#888>Change:</color> ` + drawn("n", "after") + ` == ` + drawn("n", "before") + ` + 1\l` + kept,
 		},
 		"the post of the start edge, a construct as its marker": {
@@ -100,7 +100,7 @@ func TestNewMainFuncPrintsEachConjunctAGlueLiftsOnALineOfItsOwnWrittenBackAsTheD
 		"an exists whose body is an and, on one line": {
 			edge:   `idle --> idle : pick ; ; csdfbuiltin.Exists("Small", ?v, $n' == ?v && ?v < 2) && csdfbuiltin.Eq($m', $m)`,
 			prefix: "idle --> idle",
-			want:   `idle --> idle : <color:#888>Event:</color> <b>pick</b>\l<color:#888>Change:</color> csdfbuiltin.Exists("Small", ?v, ` + drawn("n", "after") + ` == ?v && ?v ~< 2)\l` + kept,
+			want:   `idle --> idle : <color:#888>Event:</color> <b>pick</b>\l<color:#888>Change:</color> csdfbuiltin.Exists("Small", ?v, ` + drawn("n", "after") + ` == ?v && ?v &#60; 2)\l` + kept,
 		},
 	}
 	for name, tt := range tests {
