@@ -162,7 +162,7 @@ func ReadTraceFiles(r io.Reader) ([]Trace, error) {
 	}
 	traces := make([]Trace, 0, len(paths))
 	for _, path := range paths {
-		t, err := readTraceFile(path)
+		t, err := ReadTraceFile(path)
 		if err != nil {
 			return nil, fmt.Errorf("tracechk.ReadTraceFiles: %w", err)
 		}
@@ -171,7 +171,9 @@ func ReadTraceFiles(r io.Reader) ([]Trace, error) {
 	return traces, nil
 }
 
-func readTraceFile(path string) (Trace, error) {
+// ReadTraceFile reads, as ReadTrace reads it, the trace TSV at path, named
+// by its path.
+func ReadTraceFile(path string) (Trace, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return Trace{}, err
