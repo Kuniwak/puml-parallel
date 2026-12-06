@@ -33,14 +33,15 @@ A glue declares the services it provides in the answer to hello:
 ```
 
 `language` is the clause language whose atoms the glue reads, spelled in
-lowercase: `"python"`, `"go"`, `"isabelle"`, `"lean"`. `provides`
-absent means `["evaluation"]`. `markers` is the version of the marker
-spellings a glue providing `rendering` renders, and `reads` the versions
-it lifts, `markers` among them; both are required with `rendering` and
-absent otherwise. `supports`
-lists the optional requests the glue answers (csdfbmc/protocol.py). A tool
-needing a service the glue does not provide refuses to start, naming the
-service.
+lowercase: `"python"`, `"go"`, `"isabelle"`, `"lean"`; from the major
+release a word matching `[a-z0-9][a-z0-9-]*`, which names the glue's
+default command `csdfglue-LANG` (docs/GLUE_COMMANDS.md, Default glues).
+`provides` absent means `["evaluation"]`. `markers` is the version of
+the marker spellings a glue providing `rendering` renders, and `reads`
+the versions it lifts, `markers` among them; both are required with
+`rendering` and absent otherwise. `supports` lists the optional requests
+the glue answers (csdfbmc/protocol.py). A tool needing a service the
+glue does not provide refuses to start, naming the service.
 
 Of the optional requests, `lint` (csdfbmc/protocol.py) says without
 values whether an atom is of the glue's language in its role; csdflint
@@ -289,7 +290,9 @@ program of Lean answering as csdfbmc.prover_glue lean does), each naming its pro
 `params` of the argument it reads, so the atoms of the diagram are written
 in the prover's language; of a function with its call, the function of
 that name applied to `params`; and of a type with `null`. It answers
-`prelude` with DEFS verbatim, the empty text without DEFS, which the tool
+`prelude` with DEFS verbatim, the empty text when it has none (neither
+given nor the file of its convention, docs/GLUE_COMMANDS.md,
+Definitions), which the tool
 puts after the skeleton's value type and builtins
 (docs/GLUE_COMMANDS.md, Proof definitions). csdfglue-isabelle checks no text is a term
 of Isabelle; csdfglue-lean answers `lint` by parsing an atom as a term of
