@@ -898,7 +898,7 @@ may be `-` for standard input unless the diagram is.
 $ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
 $ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
 $ csdftracechk -expect absent examples/csdfparallel/vending_machine.puml outside.tsv
-$ csdftracechk -assume no-internal-refusal examples/csdfparallel/vending_machine.puml trace.tsv
+$ csdftracechk -require no-internal-refusal examples/csdfparallel/vending_machine.puml trace.tsv
 $ csdfparallel -evaluator-go -sync 'insert' a.puml b.puml | csdftracechk - trace.tsv
 $ (echo path; find traces -name '*.tsv') | csdftracechk -traces - examples/csdfparallel/vending_machine.puml
 ```
@@ -946,9 +946,8 @@ its runs fails; its prompt asks for `ABSENT` or `PRESENT`, and the exit status
 stays 0. Under either expectation the tool exits 1 only for a verdict no
 clause can change.
 
-`-assume no-internal-refusal` checks the sequence `a_1 … a_n` under an
-assumption on the diagram instead: it never refuses the next event by
-internal choice,
+`-require no-internal-refusal` requires that the diagram never refuse the
+next event of the sequence `a_1 … a_n` by internal choice:
 
 ```
 ∀ i < n. (s_i, {a_(i+1)}) ∉ failures(diagram),   s_i = a_1 … a_i
@@ -974,9 +973,9 @@ enabled — its guard holds and its post admits values after it — and
 `enabled(v@i)` says some edge for the event is, for some values of the fields
 it receives. The fields occur only in the premise, so binding them
 universally makes the obligation hold for every value the environment
-offered. Here FAILS settles that the assumption fails, while HOLDS settles it
+offered. Here FAILS settles that the requirement fails, while HOLDS settles it
 only for the listed paths. For a diagram that does not diverge, the
-assumption is what `csdffailurechk -expect absent` checks of each failure
+requirement is what `csdffailurechk -expect absent` checks of each failure
 `(s_i, {a_(i+1)})` given in a TSV of its own. The option cannot be combined
 with `-expect absent`.
 
@@ -1000,7 +999,7 @@ $ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml stripped
 ```
 
 A trace event matching several edges is nondeterminism: one branch going on
-is enough, and under `-assume no-internal-refusal` every branch must.
+is enough, and under `-require no-internal-refusal` every branch must.
 
 ## Failure checking
 

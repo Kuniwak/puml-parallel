@@ -73,8 +73,8 @@ func TestNewMainFunc(t *testing.T) {
 			WantExit:   0,
 			WantStdout: []string{": ACCEPTED when every guard is true", "### Run 1"},
 		},
-		"-assume no-internal-refusal rejects a trace one nondeterministic branch refuses": {
-			Args:     []string{"-assume", "no-internal-refusal", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "pq.tsv")},
+		"-require no-internal-refusal rejects a trace one nondeterministic branch refuses": {
+			Args:     []string{"-require", "no-internal-refusal", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "pq.tsv")},
 			WantExit: 1,
 		},
 		"a trace no run performs is rejected": {
@@ -98,10 +98,10 @@ func TestNewMainFunc(t *testing.T) {
 			WantExit:   0,
 			WantStdout: []string{": PRESENT when every guard is true", "Absent iff: "},
 		},
-		"-expect absent with -assume no-internal-refusal is refused": {
-			Args:       []string{"-assume", "no-internal-refusal", "-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
+		"-expect absent with -require no-internal-refusal is refused": {
+			Args:       []string{"-require", "no-internal-refusal", "-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
 			WantExit:   1,
-			WantStderr: []string{"-assume no-internal-refusal"},
+			WantStderr: []string{"-require no-internal-refusal"},
 		},
 		"a malformed trace is an error naming the file": {
 			Args:       []string{diagram, diagram},

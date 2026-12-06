@@ -61,6 +61,27 @@ type Mode struct {
 	expect  Expect
 }
 
+// ErrAbsentUnderMust is NewMode's refusal of ExpectAbsent under ReadingMust.
+var ErrAbsentUnderMust = errors.New("absence cannot be expected under the must reading, which is a requirement on the diagram rather than a membership")
+
+// noInternalRefusal is the spelling of the requirement the must reading
+// checks: the diagram never refuses the next event of a trace by internal
+// choice.
+const noInternalRefusal = "no-internal-refusal"
+
+// ParseRequirement reads the requirement a trace is checked under: none,
+// written "", for ReadingMay, or "no-internal-refusal" for ReadingMust.
+func ParseRequirement(s string) (Reading, error) {
+	switch s {
+	case "":
+		return ReadingMay, nil
+	case noInternalRefusal:
+		return ReadingMust, nil
+	default:
+		return readingUnset, fmt.Errorf("unknown requirement %q (want %s)", s, noInternalRefusal)
+	}
+}
+
 // NewMode is the mode of reading and expect. ExpectAbsent needs ReadingMay:
 // the must reading is no membership whose absence could be stated.
 func NewMode(reading Reading, expect Expect) (Mode, error) {
@@ -73,7 +94,7 @@ func NewMode(reading Reading, expect Expect) (Mode, error) {
 	case ExpectPresent:
 	case ExpectAbsent:
 		if reading != ReadingMay {
-			return Mode{}, errors.New("tracechk.NewMode: -expect absent needs -reading may: the must reading is no membership whose absence could be stated")
+			return Mode{}, fmt.Errorf("tracechk.NewMode: %w", ErrAbsentUnderMust)
 		}
 	default:
 		return Mode{}, fmt.Errorf("tracechk.NewMode: unknown expectation %d", expect)

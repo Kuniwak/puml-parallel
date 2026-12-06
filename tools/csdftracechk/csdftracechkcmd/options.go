@@ -1,6 +1,7 @@
 package csdftracechkcmd
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 
@@ -62,9 +63,9 @@ the condition under which it is absent after all, "Absent iff", and a prompt
 asking for ABSENT or PRESENT; the exit status stays 0. Under either
 expectation the exit status is 1 only for a verdict no clause can change.
 
--assume no-internal-refusal checks the trace under an assumption on the
-diagram instead: for every prefix s_i of the trace a_1 ... a_n, the diagram
-never refuses the next event by internal choice,
+-require no-internal-refusal requires that the diagram never refuse the
+next event of the trace a_1 ... a_n by internal choice, after every prefix
+s_i:
 
   ∀ i < n. (s_i, {a_(i+1)}) ∉ failures(diagram)
 
@@ -83,9 +84,9 @@ prefix before it, the obligation
 
 that the state reached is unstable (some tau edge is enabled) or can
 perform the event (some edge for it has its guard true and its post
-satisfiable); FAILS settles that the assumption fails, HOLDS settles it
+satisfiable); FAILS settles that the requirement fails, HOLDS settles it
 only for the listed paths. For a diagram that does not diverge, the
-assumption is what csdffailurechk -expect absent checks of each failure
+requirement is what csdffailurechk -expect absent checks of each failure
 (s_i, {a_(i+1)}) given in a file of its own. It cannot be combined with
 -expect absent. Divergence is csdflivelockfree's business.
 
@@ -98,42 +99,31 @@ Examples:
   $ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
   $ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
   $ csdftracechk -expect absent examples/csdfparallel/vending_machine.puml outside.tsv
-  $ csdftracechk -assume no-internal-refusal examples/csdfparallel/vending_machine.puml trace.tsv
+  $ csdftracechk -require no-internal-refusal examples/csdfparallel/vending_machine.puml trace.tsv
   $ csdfparallel -sync 'insert?coin' a.puml b.puml | csdftracechk - trace.tsv
   $ (echo path; find traces -name '*.tsv') | csdftracechk -traces - examples/csdfparallel/vending_machine.puml
 `)
 		}
 
-		var assume string
-		flags.StringVar(&assume, "assume", "", "an assumption the check makes of the diagram: no-internal-refusal (default: none)")
+		var require string
+		flags.StringVar(&require, "require", "", "a requirement checked of the diagram along each trace: no-internal-refusal (default: none)")
 
 		raw := tracechkcli.Declare(flags)
 		return tracechkcli.Parse(flags, raw, args, inout, func(e tracechk.Expect) (tracechk.Mode, error) {
-			return modeOf(assume, e)
+			return modeOf(require, e)
 		})
 	}
 }
 
-// noInternalRefusal is the -assume spelling of the must reading: the diagram
-// never refuses the next event of a trace by internal choice.
-const noInternalRefusal = "no-internal-refusal"
-
-// modeOf is the mode of an -assume spelling and the expectation e.
-func modeOf(assume string, e tracechk.Expect) (tracechk.Mode, error) {
-	var r tracechk.Reading
-	switch assume {
-	case "":
-		r = tracechk.ReadingMay
-	case noInternalRefusal:
-		r = tracechk.ReadingMust
-	default:
-		return tracechk.Mode{}, fmt.Errorf("unknown assumption %q (want %s)", assume, noInternalRefusal)
+// modeOf is the mode of a -require spelling and the expectation e.
+func modeOf(require string, e tracechk.Expect) (tracechk.Mode, error) {
+	r, err := tracechk.ParseRequirement(require)
+	if err != nil {
+		return tracechk.Mode{}, err
 	}
 	m, err := tracechk.NewMode(r, e)
-	if err != nil {
-		// NewMode refuses only absence under the must reading; the message
-		// names the options rather than the reading.
-		return tracechk.Mode{}, fmt.Errorf("-expect absent cannot be combined with -assume %s, which reads a trace as accepted at every step and is no membership whose absence could be stated", noInternalRefusal)
+	if errors.Is(err, tracechk.ErrAbsentUnderMust) {
+		return tracechk.Mode{}, tracechkcli.OptionError("-expect absent cannot be combined with -require "+require, err)
 	}
-	return m, nil
+	return m, err
 }

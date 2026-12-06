@@ -114,10 +114,10 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 	puml := filepath.Join("testdata", "a.puml")
 	refused := filepath.Join("testdata", "refused.tsv")
 	testCases := map[string][]string{
-		"no arguments":                     {},
-		"diagram without trace":            {puml},
-		"unknown expectation":              {"-expect", "bogus", puml, refused},
-		"-assume, which is csdftracechk's": {"-assume", "no-internal-refusal", puml, refused},
+		"no arguments":                      {},
+		"diagram without trace":             {puml},
+		"unknown expectation":               {"-expect", "bogus", puml, refused},
+		"-require, which is csdftracechk's": {"-require", "no-internal-refusal", puml, refused},
 	}
 	for name, args := range testCases {
 		t.Run(name, func(t *testing.T) {

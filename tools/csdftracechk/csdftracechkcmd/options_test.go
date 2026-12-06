@@ -84,8 +84,8 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Traces:  []tools.FileInput{okTrace},
 			},
 		},
-		"-assume no-internal-refusal": {
-			Args: []string{"-assume", "no-internal-refusal", "-expect", "present", filepath.Join("testdata", "a.puml"), okTrace.Name},
+		"-require no-internal-refusal": {
+			Args: []string{"-require", "no-internal-refusal", "-expect", "present", filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &Options{
 				Common:  tools.NewCommonOptionsDefault(),
 				Match:   tracechk.MatchNameExact,
@@ -136,16 +136,16 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 
 	puml := filepath.Join("testdata", "a.puml")
 	testCases := map[string]testCase{
-		"no arguments":                                    {Args: []string{}},
-		"diagram without trace":                           {Args: []string{puml}},
-		"unknown match rule":                              {Args: []string{"-match", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
-		"-reading, which is no option":                    {Args: []string{"-reading", "may", puml, filepath.Join("testdata", "ok.tsv")}},
-		"unknown assumption":                              {Args: []string{"-assume", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
-		"-expect member, which is no expectation":         {Args: []string{"-expect", "member", puml, filepath.Join("testdata", "ok.tsv")}},
-		"unknown expectation":                             {Args: []string{"-expect", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
-		"-expect absent with -assume no-internal-refusal": {Args: []string{"-assume", "no-internal-refusal", "-expect", "absent", puml, filepath.Join("testdata", "ok.tsv")}},
-		"missing trace file":                              {Args: []string{puml, filepath.Join("testdata", "missing.tsv")}},
-		"trace from stdin":                                {Args: []string{puml, "-"}},
+		"no arguments":                                     {Args: []string{}},
+		"diagram without trace":                            {Args: []string{puml}},
+		"unknown match rule":                               {Args: []string{"-match", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
+		"-reading, which is no option":                     {Args: []string{"-reading", "may", puml, filepath.Join("testdata", "ok.tsv")}},
+		"unknown requirement":                              {Args: []string{"-require", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
+		"-expect member, which is no expectation":          {Args: []string{"-expect", "member", puml, filepath.Join("testdata", "ok.tsv")}},
+		"unknown expectation":                              {Args: []string{"-expect", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
+		"-expect absent with -require no-internal-refusal": {Args: []string{"-require", "no-internal-refusal", "-expect", "absent", puml, filepath.Join("testdata", "ok.tsv")}},
+		"missing trace file":                               {Args: []string{puml, filepath.Join("testdata", "missing.tsv")}},
+		"trace from stdin":                                 {Args: []string{puml, "-"}},
 		"diagram and -traces both from stdin": {
 			Stdin: "path\n" + filepath.Join("testdata", "ok.tsv") + "\n",
 			Args:  []string{"-traces", "-", "-"},

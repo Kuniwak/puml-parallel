@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/usererr"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -178,3 +179,18 @@ the single column "path" and whose every other row is the path of a trace TSV
 the trace arguments, and may be "-" for standard input unless the diagram is.
 
 `
+
+// OptionError is err, said of the options a reader gave: its message is
+// what to show, and err stays reachable by errors.Is.
+func OptionError(what string, err error) error { return &optionError{what: what, err: err} }
+
+type optionError struct {
+	what string
+	err  error
+}
+
+func (e *optionError) Error() string { return e.what + ": " + usererr.Message(e.err) }
+func (e *optionError) Unwrap() error { return e.err }
+
+// UserFacing marks the message as the one to show (usererr.UserFacing).
+func (e *optionError) UserFacing() {}
