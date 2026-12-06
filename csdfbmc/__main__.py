@@ -279,6 +279,8 @@ def report(a: argparse.Namespace, result, head: str, walks: RandomWalkReport | N
                   "the counts and --all list the states of the reduced one")
         if result.left_out:
             print(f"cone of influence leaves out: {', '.join(result.left_out)}")
+        for name, removed in result.removed.items():
+            print(f"removed by {name}, not in the model: {', '.join(removed) or 'nothing'}")
         if a.all:
             print_every(result)
         else:

@@ -26,6 +26,7 @@ type Model struct {
 	families map[string]*family      // map -> its family
 	familyAt map[string]*family      // local state -> its family
 	seen     map[string]seen         // local state -> what a clause sees of an instance there
+	removed  map[string][]string     // pass -> the variables it removed (core.Diagram.Removed)
 }
 
 // formula is a conjunct of a clause: *atom, builtin or exists.
@@ -221,13 +222,16 @@ func modelOf(d *core.Diagram) (*Model, error) {
 		}
 	}
 	m.seen = seenByState(m.families)
+	var err error
+	if m.removed, err = d.Removed(); err != nil {
+		return nil, err
+	}
 	for s, vs := range d.Vars {
 		m.vars[s] = vs
 	}
 	for v, t := range d.Types {
 		m.types[v] = t.String()
 	}
-	var err error
 	if m.initPost, err = m.clause(d.InitPost); err != nil {
 		return nil, fmt.Errorf("the start edge: %w", err)
 	}

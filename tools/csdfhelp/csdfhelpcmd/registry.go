@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmc/csdfirbmccmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircone/csdfirconecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircover/csdfircovercmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayout/csdflayoutcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayoutsvg/csdflayoutsvgcmd"
@@ -133,6 +134,11 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdftranstable",
 			Summary: "Writes the state transition table of a Composable State Diagram as TSV, showing where each event is refused.",
 			Run:     tools.NewCommandFunc(csdftranstablecmd.NewParseOptionsFunc(), csdftranstablecmd.NewMainFunc()),
+		},
+		{
+			Name:    csdfirconecmd.Name,
+			Summary: csdfirconecmd.Summary,
+			Run:     tools.NewCommandFunc(csdfirconecmd.NewParseOptionsFunc(), csdfirconecmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfircover",

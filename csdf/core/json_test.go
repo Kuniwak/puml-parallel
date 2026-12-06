@@ -251,6 +251,13 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 			want: `{"version": 3, "name": "", "states": ["s0", "s1"], "labels": {"s1": "完了"}, "vars": {"s0": [], "s1": []}, "channels": {},
 "init": "s0", "init_post": [], "init_line": 0, "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
+		"an annotation of a pass": {
+			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
+				Annotations: map[string]json.RawMessage{"csdfircone": json.RawMessage(`{"removed":["x"]}`)}},
+			want: `{"version": 3, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
+"init": "s0", "init_post": [], "init_line": 0, "edges": [], "ends": [], "assumes": [], "families": [],
+"annotations": {"csdfircone": {"removed": ["x"]}}}`,
+		},
 	}
 }
 
