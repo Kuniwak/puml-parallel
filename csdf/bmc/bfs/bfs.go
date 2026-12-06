@@ -5,6 +5,7 @@ package bfs
 
 import (
 	"errors"
+	"slices"
 	"sync"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
@@ -78,4 +79,79 @@ func Run[T any](f *Frontier, jobs int, ask func(model.State) (T, error), visit f
 		id = end
 	}
 	return nil
+}
+
+// Step is how a traversal first reached a state: the state before, -1 for
+// an initial state, and the transition out of it taken.
+type Step[T any] struct {
+	Prev int
+	By   T
+}
+
+// Record is the states a traversal met, by number, and how it first
+// reached each, from which a shortest path to a state is read.
+type Record[T any] struct {
+	*Frontier
+	steps []Step[T]
+}
+
+// Step is how the state id was first reached.
+func (r *Record[T]) Step(id int) Step[T] { return r.steps[id] }
+
+// Path is the transitions taken from an initial state to the state id, in
+// order: a shortest path, ties broken by the order of the traversal.
+func (r *Record[T]) Path(id int) []T {
+	var out []T
+	for s := r.steps[id]; s.Prev >= 0; s = r.steps[s.Prev] {
+		out = append(out, s.By)
+	}
+	slices.Reverse(out)
+	return out
+}
+
+// add adds the state next reaches unless met before or the bound is
+// reached, recording how it was reached.
+func (r *Record[T]) add(s model.State, step Step[T]) {
+	if _, added := r.Frontier.Add(s); added {
+		r.steps = append(r.steps, step)
+	}
+}
+
+// Traverse explores breadth first from the states initial, adding at most
+// maxStates states besides them, the transitions of jobs states asked at
+// once by ask. Each state met is expanded once, in the order met: visit
+// answers what it finds of the state and its transitions, fold folds that
+// answer with the record so far, and the states the transitions lead to,
+// by follow, are added; a transition follow answers false of, as ✓, leads
+// to none. Every state added is expanded, also when the bound stops the
+// traversal. The record is the same with any jobs.
+func Traverse[T, A any](
+	initial []model.State, maxStates, jobs int,
+	ask func(model.State) ([]T, error),
+	follow func(T) (model.State, bool),
+	visit func(model.State, []T) (A, error),
+	fold func(id int, answer A, r *Record[T]) error,
+) (*Record[T], error) {
+	r := &Record[T]{Frontier: New(maxStates)}
+	for _, s := range initial {
+		if _, added := r.Seed(s); added {
+			r.steps = append(r.steps, Step[T]{Prev: -1})
+		}
+	}
+	err := Run(r.Frontier, jobs, ask, func(id int, ts []T) error {
+		a, err := visit(r.State(id), ts)
+		if err != nil {
+			return err
+		}
+		if err := fold(id, a, r); err != nil {
+			return err
+		}
+		for _, t := range ts {
+			if next, ok := follow(t); ok {
+				r.add(next, Step[T]{Prev: id, By: t})
+			}
+		}
+		return nil
+	})
+	return r, err
 }
