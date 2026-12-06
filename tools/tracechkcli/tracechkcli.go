@@ -129,7 +129,7 @@ func NewMainFunc(accept func(tracechk.Trace) error) cli.MainFunc[*Options] {
 				return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
 			}
 			if err := accept(trace); err != nil {
-				return fmt.Errorf("tracechkcli.NewMainFunc: %s: %w", input.Name, err)
+				return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
 			}
 			traces = append(traces, trace)
 		}

@@ -24,7 +24,6 @@ func TestNewMainFunc(t *testing.T) {
 	ng := filepath.Join("testdata", "ng.tsv")
 	stripped := filepath.Join("testdata", "stripped.tsv")
 	refused := filepath.Join("testdata", "refused.tsv")
-	unrefused := filepath.Join("testdata", "unrefused.tsv")
 
 	testCases := map[string]testCase{
 		"an accepted trace exits 0 with the obligations": {
@@ -52,28 +51,14 @@ func TestNewMainFunc(t *testing.T) {
 			WantExit:   1,
 			WantStdout: []string{": ACCEPTED", ": REJECTED"},
 		},
-		"a trace whose refusals the diagram makes exits 0 with an obligation for each": {
-			Args:     []string{diagram, refused},
+		"a trace stating refusals is refused, pointing to csdffailurechk": {
+			Args:       []string{diagram, ok, refused},
+			WantExit:   1,
+			WantStderr: []string{refused, "csdffailurechk"},
+		},
+		"a refuse column with no refusal in it is taken": {
+			Args:     []string{diagram, filepath.Join("testdata", "emptyrefuse.tsv")},
 			WantExit: 0,
-			WantStdout: []string{
-				": ACCEPTED",
-				"## Refusal 1: `reset` after the empty prefix",
-				"## Refusal 2: `insert?coin` after `insert?coin`",
-			},
-		},
-		"a refusal the diagram cannot make with every guard true exits 1 and says where": {
-			Args:     []string{diagram, unrefused},
-			WantExit: 1,
-			WantStdout: []string{
-				": REJECTED",
-				"Each has a `tau` edge or an edge for some of `reset` with no guard",
-			},
-			WantStderr: []string{"refusal"},
-		},
-		"a refusal only guarded edges block is not shown, and exits 0": {
-			Args:       []string{filepath.Join("testdata", "guarded.puml"), filepath.Join("testdata", "notshown.tsv")},
-			WantExit:   0,
-			WantStdout: []string{": REFUSAL NOT SHOWN when every guard is true", "## Refusal 1: `go` after the empty prefix: NOT SHOWN"},
 		},
 		"-match prefix accepts a trace stripped of its parameters": {
 			Args:     []string{"-match", "prefix", diagram, stripped},
@@ -112,11 +97,6 @@ func TestNewMainFunc(t *testing.T) {
 			Args:       []string{"-reading", "may", "-expect", "absent", filepath.Join("testdata", "guarded.puml"), filepath.Join("testdata", "go.tsv")},
 			WantExit:   0,
 			WantStdout: []string{": PRESENT when every guard is true", "Absent iff: "},
-		},
-		"-expect absent exits 0 when a refusal is not shown": {
-			Args:       []string{"-reading", "may", "-expect", "absent", filepath.Join("testdata", "guarded.puml"), filepath.Join("testdata", "notshown.tsv")},
-			WantExit:   0,
-			WantStdout: []string{": REFUSAL NOT SHOWN when every guard is true", "## Absence"},
 		},
 		"-expect absent under the must reading is refused": {
 			Args:       []string{"-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
