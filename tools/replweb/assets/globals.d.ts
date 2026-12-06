@@ -75,14 +75,29 @@ interface CsdfRepl {
   serveWorker(scope: WorkerScope): void;
   workerScope(self: WorkerSelf): WorkerScope;
 
-  // app.js
+  // app.ts
   createRepl(options: { root: HTMLElement; config: PageConfig; language: string }): Repl;
 }
 
-// Repl is an animator (app.js): start takes what answers the transport it
-// talks to the engine through.
+// Repl is an animator (app.ts), and what the page around it does with it:
+// start takes what answers the transport it talks to the engine through.
 interface Repl {
-  start(connect: (tell: Tell) => Promise<Transport>): unknown;
+  app: AppState;
+  session: Session;
+  render(): void;
+  start(connect: (tell: Tell) => Promise<Transport>): Promise<void>;
+  ready: Promise<void>;
+  on(event: string, listener: (value: unknown) => void): void;
+  view(): View | null;
+  enter(values: unknown[]): Promise<void>;
+  choose(which: { event: string; src?: string; dst?: string }): Promise<void>;
+  back(): Promise<void>;
+  toStart(): Promise<void>;
+  reset(): Promise<void>;
+  setUI(ui?: { hide?: string[]; disable?: string[] }): void;
+  emphasize(refs: TargetRefs): void;
+  focus(refs: TargetRefs): void;
+  setView(name: string): void;
 }
 
 declare var CSDFREPL: CsdfRepl;
@@ -92,11 +107,7 @@ declare var CSDFREPL_MESSAGES: Messages;
 // csdfrepl is the animator of the page csdfreplweb writes (page.ts).
 declare var csdfrepl: Repl | undefined;
 
-// Loose is a part of the animator still written in JavaScript, whose types
-// are not told yet.
-type Loose = (...args: any[]) => any;
-
-// AppState is what the animator shows apart from the session (app.js).
+// AppState is what the animator shows apart from the session (app.ts).
 interface AppState {
   scale: number;
   filterText: string;
@@ -109,7 +120,7 @@ interface AppState {
   ui: { hide: Set<string>; disable: Set<string> };
   diagramView: string;
   emphasis: Targets;
-  valueForm: { key: string; form: HTMLElement; focus: () => void } | null;
+  valueForm?: { key: string; form: HTMLElement; focus: () => void } | null;
   pythonLoadMs?: number;
   svgIds?: Map<string, SVGGraphicsElement>;
   drawing?: { svg: SVGSVGElement; viewBox: string; width: number; height: number };
@@ -139,9 +150,9 @@ type Props = Record<string, string | number | boolean | null | undefined | ((eve
 type Child = Node | null | undefined | false | "";
 
 // Ctx is what the parts of an animator reach one another through
-// (app.js): what app.js gives them, and what each part adds.
+// (app.ts): what app.ts gives them, and what each part adds.
 interface Ctx {
-  // app.js
+  // app.ts
   config: PageConfig;
   app: AppState;
   sess: SessionState;
@@ -151,8 +162,8 @@ interface Ctx {
   language(): string;
   errorText(resp: EngineFailed): string;
   render(): void;
-  save: Loose;
-  savedName: Loose;
+  save(): void;
+  savedName(): string;
   highlights: Highlights;
   families: Record<string, FamilyHighlights>;
   localLinks: Record<string, { map: string; edge: number }>;

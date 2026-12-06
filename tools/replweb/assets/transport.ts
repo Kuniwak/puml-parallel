@@ -1,6 +1,6 @@
 // How a page reaches the engine the page carries, compiled to WebAssembly,
 // and the checker that suggests values, when the page has one: both run in
-// a worker (worker.js), which the page talks to by messages.
+// a worker (worker.ts), which the page talks to by messages.
 (function (ns: CsdfRepl) {
   "use strict";
 
