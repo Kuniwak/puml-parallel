@@ -66,6 +66,23 @@ end note
 @enduml
 `,
 		},
+		"termination from two states as two end edges": {
+			source: "channel a\nP = a -> SKIP [] SKIP\n",
+			want: `@startuml P
+state "P" as s0
+state "SKIP" as s1
+[*] --> s0
+s0 --> s1 : a
+s0 --> [*]
+s1 --> [*]
+' CSDF-IGNORE-BEGIN
+note as definitions
+  P = a -> SKIP [] SKIP
+end note
+' CSDF-IGNORE-END
+@enduml
+`,
+		},
 		"the marks of Creole in a term escaped by ~, so that PlantUML draws it as written": {
 			source: "channel a, b__c___d\nP = (a -> STOP) [[ a <- b__c___d ]]\n",
 			want: `@startuml P
@@ -103,10 +120,6 @@ func TestWriteRefusesWhatACSDFCannotSay(t *testing.T) {
 		source string
 		want   string
 	}{
-		"termination from two states": {
-			source: "channel a\nP = a -> SKIP [] SKIP",
-			want:   `tocsdf.Write: P terminates from 2 states, "P", "SKIP", and a CSDF from one state at most (docs/CSPM.md)`,
-		},
 		"a channel named tau": {
 			source: "channel tau\nP = tau -> STOP",
 			want:   "tocsdf.Write: the channel tau is the internal event of CSDF, so rename it",

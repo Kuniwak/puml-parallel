@@ -101,8 +101,9 @@ The process becomes a diagram titled with its name:
   which would underline (`b~_~_c`). PlantUML and `csdflayout` draw the label
   as the term. A quotation does not help: PlantUML refuses a `"` in a state
   name, and `""` sets text in monospace with its links still read.
-- A visible event is an edge on its channel. A τ is an edge on `tau`. ✓ is the
-  end edge.
+- A visible event is an edge on its channel. A τ is an edge on `tau`. Each ✓
+  is an end edge, so a process that terminates from several states, such as
+  `a -> SKIP [] SKIP`, has an end edge from each.
 - The transitions of a state are ordered by kind (visible events, then τ, then
   ✓), then by event, then by the term they lead to.
 - The definitions the process refers to are written, in the order of the
@@ -135,8 +136,6 @@ traces model.
 
 `cspmcsdf` refuses the following:
 
-- A process that terminates from more than one state, such as `a -> SKIP []
-  SKIP`. The syntax of a CSDF holds one end edge.
 - A channel that CSDF cannot name: `tau`, or a name with a prime.
 - A process that reaches more states than `-max-states` (10000 by default),
   such as `P = a -> (P ||| P)`.

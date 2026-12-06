@@ -76,13 +76,6 @@ func diagram(name string, l *opsem.LTS) (*core.Diagram, error) {
 			d.Edges = append(d.Edges, core.Edge{Src: ids[t.Src], Dst: ids[t.Dst], Event: core.Event{Channel: t.Label.Event}})
 		}
 	}
-	if len(d.Ends) > 1 {
-		var srcs []string
-		for _, e := range d.Ends {
-			srcs = append(srcs, strconv.Quote(d.Labels[e.Src]))
-		}
-		return nil, fmt.Errorf("%s terminates from %d states, %s, and a CSDF from one state at most (docs/CSPM.md)", name, len(d.Ends), strings.Join(srcs, ", "))
-	}
 	return d, nil
 }
 
