@@ -576,7 +576,9 @@ told otherwise (`-puml-exec`).
 (`"kind": "puml-layout"`, version 2): each state, edge, note and the title
 a group of the shapes that draw it, at its place (`layout.Doc` in
 `puml/layout`), each shape but text naming its part, such as a state's body
-or an edge's head, and none painted. `pumllayoutsvg` writes that as SVG by
+or an edge's head, and none painted; and the PlantUML it is laid out
+from, with the text each `!include` read, so that the drawing, edited, can
+be checked against it. `pumllayoutsvg` writes that as SVG by
 `puml/svg/render.ts`, which paints each part as PlantUML does; it carries
 `render.ts` and runs it by a JavaScript runtime that runs TypeScript
 (`-js-cmd`: `node`, 23.6 or later, by default; `"deno run"` and `"bun run"`

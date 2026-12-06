@@ -26,13 +26,18 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: reading PlantUML source: %w", err)
 		}
 		files := state.FileIncluder(opts.Base)
+		var included []layout.Included
 		// The diagram's own !include lines are read relative to -base, those
 		// of an included file relative to that file.
 		include := func(from, path string) (string, []byte, error) {
 			if from == opts.Path {
 				from = ""
 			}
-			return files(from, path)
+			name, text, err := files(from, path)
+			if err == nil {
+				included = append(included, layout.Included{From: from, Path: path, Text: string(text)})
+			}
+			return name, text, err
 		}
 		d, err := state.Parse(opts.Path, []byte(source), include)
 		if err != nil {
@@ -45,7 +50,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			}
 			fmt.Fprintf(inout.Stderr, "Warning: %s: %s\n", where, w.Text)
 		}
-		raw, err := json.Marshal(layout.Layout(d, layout.Options{Direction: opts.Direction}))
+		doc := layout.Layout(d, layout.Options{Direction: opts.Direction})
+		doc.Source = &layout.Source{Text: source, Includes: included}
+		raw, err := json.Marshal(doc)
 		if err != nil {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: %w", err)
 		}

@@ -86,6 +86,14 @@ export interface Doc {
   height: number;
   font: Font;
   groups: Group[] | null;
+  // source is the PlantUML the drawing is laid out from; render does not
+  // read it.
+  source?: Source;
+}
+
+export interface Source {
+  text: string;
+  includes?: { from: string; path: string; text: string }[];
 }
 
 export const DOC_KIND = "puml-layout";

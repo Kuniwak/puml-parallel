@@ -2,12 +2,14 @@ package pumllayoutcmd
 
 import (
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/google/go-cmp/cmp"
 )
 
 func run(t *testing.T, args []string, stdin string) (int, string, string) {
@@ -107,5 +109,25 @@ func TestNewMainFuncRefuses(t *testing.T) {
 				t.Errorf("want a refusal telling %q, got %d %q", tt.want, status, stderr)
 			}
 		})
+	}
+}
+
+func TestNewMainFuncEmbedsThePlantUMLItLaidOutWithWhatItIncluded(t *testing.T) {
+	src := "@startuml\nstate \"u\" as u {\n  !include local/USER.puml\n}\n@enduml\n"
+	user, err := os.ReadFile("testdata/local/USER.puml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	status, out, stderr := run(t, []string{"-base", "testdata"}, src)
+	if status != 0 {
+		t.Fatalf("want 0, got %d: %s", status, stderr)
+	}
+	var doc layout.Doc
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatal(err)
+	}
+	want := &layout.Source{Text: src, Includes: []layout.Included{{From: "", Path: "local/USER.puml", Text: string(user)}}}
+	if diff := cmp.Diff(want, doc.Source); diff != "" {
+		t.Errorf("source mismatch (-want +got):\n%s", diff)
 	}
 }

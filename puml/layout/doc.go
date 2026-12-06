@@ -18,6 +18,24 @@ type Doc struct {
 	Height  float64 `json:"height"`
 	Font    Font    `json:"font"`
 	Groups  []Group `json:"groups"`
+	// Source is the PlantUML the drawing is laid out from, so that the
+	// drawing, edited, can be checked against it; nil when it is not told.
+	Source *Source `json:"source,omitempty"`
+}
+
+// Source is a PlantUML text and what its !include lines read.
+type Source struct {
+	Text     string     `json:"text"`
+	Includes []Included `json:"includes,omitempty"`
+}
+
+// Included is the text an !include read: the Path it writes, in the
+// file From, "" for the diagram itself and else the name the file was
+// read by, in the order read.
+type Included struct {
+	From string `json:"from"`
+	Path string `json:"path"`
+	Text string `json:"text"`
 }
 
 const (
