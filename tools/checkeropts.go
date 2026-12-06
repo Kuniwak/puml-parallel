@@ -41,6 +41,14 @@ func parseBinding(word string) (bmc.Binding, error) {
 	return bmc.Binding{Name: name, Value: value}, nil
 }
 
+// ErrChecksNeedGlue refuses checks given without a glue command, which
+// csdfirbmc reads every clause through.
+var ErrChecksNeedGlue = errors.New("-checks needs a glue: csdfirbmc reads every clause through one; pass -evaluator or -evaluator-module (csdfbmc.python_glue reads Python)")
+
+// ErrEnvNeedsChecks refuses -env given without checks, whose environment
+// declares the functions it decides.
+var ErrEnvNeedsChecks = errors.New("-env needs -checks, whose environment declares the functions they decide")
+
 // ValidateCheckerOptions refuses the checker options csdfirbmc could not run
 // with: a checks module needs a glue, the glue has one form, and -env
 // decides the functions a checks module declares. A glue without a checks
@@ -51,9 +59,9 @@ func ValidateCheckerOptions(c bmc.Checker) error {
 	case c.Evaluator != "" && c.EvaluatorModule != "":
 		return errors.New("give -evaluator or -evaluator-module, not both")
 	case c.Checks != "" && !glue:
-		return errors.New("-checks needs a glue: csdfirbmc reads every clause through one; pass -evaluator or -evaluator-module (csdfbmc.python_glue reads Python)")
+		return ErrChecksNeedGlue
 	case len(c.Env) > 0 && c.Checks == "":
-		return errors.New("-env needs -checks, whose environment declares the functions they decide")
+		return ErrEnvNeedsChecks
 	}
 	return nil
 }
