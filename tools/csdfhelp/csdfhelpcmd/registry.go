@@ -32,6 +32,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftutor/csdftutorcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/cspmcsdf/cspmcsdfcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/cspmparse/cspmparsecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
@@ -59,6 +60,11 @@ func Registry() []toolsdoc.Entry {
 			Name:    "cspmparse",
 			Summary: "Parses a CSPm script without data and prints its syntax tree as JSON.",
 			Run:     tools.NewCommandFunc(cspmparsecmd.NewParseOptionsFunc(), cspmparsecmd.NewMainFunc()),
+		},
+		{
+			Name:    "cspmcsdf",
+			Summary: "Writes a process of a CSPm script without data as a Composable State Diagram, explored by the operational semantics of CSP.",
+			Run:     tools.NewCommandFunc(cspmcsdfcmd.NewParseOptionsFunc(), cspmcsdfcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfevents",

@@ -127,6 +127,21 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
+  - id: cspmcsdf
+    main: ./tools/cspmcsdf/main.go
+    binary: cspmcsdf
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
   - id: csdfevents
     main: ./tools/csdfevents/main.go
     binary: csdfevents
@@ -580,6 +595,7 @@ archives:
       - csdfparse
       - csdfcstinclude
       - cspmparse
+      - cspmcsdf
       - csdfevents
       - csdfrepl
       - csdfsort
