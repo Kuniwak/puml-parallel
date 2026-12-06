@@ -254,16 +254,20 @@ func TestLeanAcceptsTheShippedArtifacts(t *testing.T) {
 // obligation Lean accepts: the trace refinement of the machine by itself,
 // every atom of which is defined by its text over those definitions.
 func TestLeanAcceptsTheDefinitionsOfTheVendingMachine(t *testing.T) {
+	// Setup: the proof glue runs under python3, which the check, required
+	// by its environment, does not skip without.
 	leanDir := requireEnv(t, proverLean, envLean)
-	// The proof glue runs under python3, which the check, required by its
-	// environment, does not skip without.
 	pythontest.Must(t)
 	dir := filepath.Join("..", "..", "..", "examples", "csdfswitch")
 	diagram := filepath.Join(dir, "vending_machine.lean.puml")
 	spy := cli.SpyProcInout()
+
+	// Execute
 	status := tools.NewCommandFunc(csdfrefinementcmd.NewParseOptionsFunc(), csdfrefinementcmd.NewMainFunc())(
 		[]string{"-m", "t", "-target", "lean", "-prover-module", "csdfbmc.prover_glue lean " + filepath.Join(dir, "vending_machine_defs.lean"), diagram, diagram},
 		spy.New())
+
+	// Assert
 	if status != 0 {
 		t.Fatalf("csdfrefinement exited %d: %s", status, spy.Stderr.String())
 	}

@@ -40,6 +40,7 @@ func TestMaterializeWritesThePackageOnceUnderAContentHash(t *testing.T) {
 }
 
 func TestMaterializedPackageRunsUnderPython(t *testing.T) {
+	// Setup
 	py := pythontest.Require(t)
 	dir, err := csdfbmc.Materialize(t.TempDir())
 	if err != nil {
@@ -47,7 +48,11 @@ func TestMaterializedPackageRunsUnderPython(t *testing.T) {
 	}
 	cmd := exec.Command(py, watched(secondsLeft(t), csdfbmc.PythonArgs(dir, "--help"))...)
 	cmd.Dir = t.TempDir() // not the repository: the materialized copy must stand alone
+
+	// Execute
 	out, err := cmd.CombinedOutput()
+
+	// Assert
 	if err != nil || !strings.Contains(string(out), "usage: csdfirbmc") {
 		t.Fatalf("python -m csdfbmc --help: %v\n%s", err, out)
 	}

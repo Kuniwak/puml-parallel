@@ -63,10 +63,10 @@ idle : n ; Count
 // glue is written in that glue's phrases, and its text reads back through
 // it as the text promoted through the Go glue reads.
 func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(t *testing.T) {
-	pythontest.Require(t)
 	for _, language := range []string{"ja", "en"} {
 		t.Run(language, func(t *testing.T) {
 			// Setup
+			pythontest.Require(t)
 			module := "csdfbmc.nl_glue " + language
 			builtins, err := rendering.Lifted([]byte(promoted(t, []string{"-evaluator-go", "-format", "json", "-base", promoteDir}, promoted(t, []string{"-evaluator-go", opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
 			if err != nil {
@@ -115,7 +115,6 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 // that language's spelling, its conjunction and its atoms holding a
 // bracket included, and reads back as written through the next tool.
 func TestNewMainFuncGivenANaturalLanguageGlueWritesAClauseInItsSpelling(t *testing.T) {
-	pythontest.Require(t)
 	tests := map[string]string{
 		"a conjunction of atoms":                 "[|$n' は古い|] かつ [|$n' は新しい|]",
 		"an atom holding a marker bracket":       "[|{|x|}|]",
@@ -125,6 +124,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesAClauseInItsSpelling(t *testi
 	for name, clause := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
+			pythontest.Require(t)
 			source := "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : " + clause + "\n@enduml\n"
 			glue := append(glue, "-base", "../../../examples/csdfparallel")
 

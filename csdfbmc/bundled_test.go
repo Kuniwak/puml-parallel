@@ -10,10 +10,10 @@ import (
 )
 
 func TestEachBundledGlueAnswersHelloWithItsLanguage(t *testing.T) {
-	python := pythontest.Require(t)
 	for _, g := range csdfbmc.BundledGlues {
 		t.Run(g.Name, func(t *testing.T) {
 			// Setup
+			python := pythontest.Require(t)
 			cmd, err := g.Command(python, t.TempDir(), nil)
 			if err != nil {
 				t.Fatal(err)

@@ -25,7 +25,6 @@ func rewrite(stdin string, args ...string) (int, string, string) {
 // glue's language, and leaves the rest of the file as it is written; the
 // rewrite of its rewrite is the same.
 func TestRewriteSpellsTheBuiltinsAsTheGluesMarkers(t *testing.T) {
-	pythontest.Require(t)
 	tests := map[string]struct{ source, want string }{
 		"builtins, a ∃ and an escape (representative value)": {
 			source: `@startuml
@@ -55,6 +54,9 @@ idle --> idle : tock ; ; csdfbuiltin.exists("Count", ?m, csdfbuiltin.eq($n', ?m)
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			pythontest.Require(t)
+
 			// Execute
 			exit, got, stderr := rewrite(tt.source, "-evaluator-module", "csdfbmc.python_glue")
 			again, twice, stderr2 := rewrite(got, "-evaluator-module", "csdfbmc.python_glue")
@@ -120,7 +122,6 @@ func TestRewriteWritesAnOlderMarkerVersionInTheGluesVersion(t *testing.T) {
 // $name, as the bound hole ?name of marker version 2, through each glue
 // of a programming language.
 func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
-	pythontest.Require(t)
 	tests := map[string]struct {
 		source string
 		args   []string
@@ -139,6 +140,9 @@ func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			pythontest.Require(t)
+
 			// Execute
 			exit, got, stderr := rewrite(tt.source, tt.args...)
 
@@ -156,7 +160,6 @@ func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
 // -rewrite needs a glue providing rendering, and refuses a diagram
 // recording another language with exit 2.
 func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
-	pythontest.Require(t)
 	tests := map[string]struct {
 		source string
 		args   []string
@@ -184,6 +187,9 @@ func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			pythontest.Require(t)
+
 			// Execute
 			exit, _, stderr := rewrite(tt.source, tt.args...)
 
@@ -293,7 +299,6 @@ func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 // any_value of every variable a post leaves free, each in the glue's
 // spelling.
 func TestRewriteWritesTheAndAndTheAnyValueInTheGluesSpelling(t *testing.T) {
-	pythontest.Require(t)
 	tests := map[string]struct {
 		source string
 		args   []string
@@ -312,6 +317,9 @@ func TestRewriteWritesTheAndAndTheAnyValueInTheGluesSpelling(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			pythontest.Require(t)
+
 			// Execute
 			exit, got, stderr := rewrite(tt.source, tt.args...)
 

@@ -14,9 +14,8 @@ import (
 )
 
 func TestASignalTheLauncherGetsGoesToTheChecker(t *testing.T) {
-	pythontest.Require(t)
-
 	// Setup: a checker that would wait half a minute, and a SIGTERM.
+	pythontest.Require(t)
 	cmd := exec.Command("python3", "-c", "import time; time.sleep(30)")
 	t.Cleanup(func() {
 		if cmd.Process != nil {

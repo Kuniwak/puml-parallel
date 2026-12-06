@@ -140,7 +140,6 @@ func TestNewMainFuncDefinesTheTypesOfTheChecksData(t *testing.T) {
 // written with the @ builtins: the proof glue lifts its markers into the
 // same clauses (docs/NO_BUILTIN_SYNTAX.md, Proof glues).
 func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
-	pythontest.Require(t)
 	type testCase struct {
 		Prover string
 		Plain  string   // the diagram written with another glue's markers
@@ -160,6 +159,7 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
+			pythontest.Require(t)
 			args := []string{"-target", tc.Prover, "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
 
 			// Execute
