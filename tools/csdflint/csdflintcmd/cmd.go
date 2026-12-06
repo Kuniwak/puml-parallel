@@ -5,12 +5,10 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/rewrite"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -93,13 +91,7 @@ func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
 // (csdfbmc.Rewrite); a *rendering.Error ends it with exit 2.
 func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	input := opts.Inputs[0]
-	var out string
-	var err error
-	if opts.Glue.Go {
-		out, err = rewrite.Rewrite(string(input.Bytes), gomarkers.Glue{}, gomarkers.Reads)
-	} else {
-		out, err = csdfbmc.Rewrite(opts.Glue.Command, inout.Env, inout.Stderr, string(input.Bytes))
-	}
+	out, err := csdfbmc.Rewrite(opts.Glue, inout.Env, inout.Stderr, string(input.Bytes))
 	if err != nil {
 		var r *rendering.Error
 		if errors.As(err, &r) {

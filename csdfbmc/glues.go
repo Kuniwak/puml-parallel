@@ -70,15 +70,19 @@ type RenderingGlue struct {
 // Given says whether r names a glue.
 func (r RenderingGlue) Given() bool { return r.Go || r.Command.Given() }
 
-// Rewrite is source rewritten through the rendering of the glue command
-// names (rewrite.Rewrite), started as StartGlue starts it. No glue, one
-// that does not start or provides no rendering, and a diagram it cannot
-// rewrite are a *rendering.Error.
-func Rewrite(command GlueCommand, env func(string) string, stderr io.Writer, source string) (string, error) {
-	if !command.Given() {
+// Rewrite is source rewritten through the rendering of the glue r names
+// (rewrite.Rewrite): the Go glue's table in-process, or a glue command
+// started as StartGlue starts it. No glue, one that does not start or
+// provides no rendering, and a diagram it cannot rewrite are a
+// *rendering.Error.
+func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, source string) (string, error) {
+	if r.Go {
+		return rewrite.Rewrite(source, gomarkers.Glue{}, gomarkers.Reads)
+	}
+	if !r.Command.Given() {
 		return "", &rendering.Error{Err: errors.New("-rewrite needs a glue providing rendering: give -evaluator or -evaluator-module")}
 	}
-	client, err := StartGlue(command, env, stderr)
+	client, err := StartGlue(r.Command, env, stderr)
 	if err != nil {
 		return "", &rendering.Error{Err: err}
 	}
