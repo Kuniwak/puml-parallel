@@ -23,6 +23,7 @@ package provercheck
 
 import (
 	"context"
+	"github.com/Kuniwak/puml-parallel/v14/tools/proofgluecmd/proofgluetest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -252,14 +253,11 @@ func TestLeanAcceptsTheShippedArtifacts(t *testing.T) {
 // every atom of which is defined by its text over those definitions.
 func TestLeanAcceptsTheDefinitionsOfTheVendingMachine(t *testing.T) {
 	leanDir := requireEnv(t, proverLean, envLean)
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Fatal("python3, which runs the proof glue, is not on the PATH")
-	}
 	dir := filepath.Join("..", "..", "..", "examples", "csdfswitch")
 	diagram := filepath.Join(dir, "vending_machine.lean.puml")
 	spy := cli.SpyProcInout()
 	status := tools.NewCommandFunc(csdfrefinementcmd.NewParseOptionsFunc(), csdfrefinementcmd.NewMainFunc())(
-		[]string{"-m", "t", "-target", "lean", "-prover-module", "csdfbmc.prover_glue lean " + filepath.Join(dir, "vending_machine_defs.lean"), diagram, diagram},
+		[]string{"-m", "t", "-target", "lean", "-prover", proofgluetest.Line(t, "lean", filepath.Join(dir, "vending_machine_defs.lean")), diagram, diagram},
 		spy.New())
 	if status != 0 {
 		t.Fatalf("csdfrefinement exited %d: %s", status, spy.Stderr.String())

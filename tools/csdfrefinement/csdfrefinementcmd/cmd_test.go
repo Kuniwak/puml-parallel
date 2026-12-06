@@ -1,6 +1,7 @@
 package csdfrefinementcmd
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/tools/proofgluecmd/proofgluetest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -85,8 +86,9 @@ func prover(name, language string) string {
 // glues).
 func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
+		t.Skip("python3, which runs the glues of the plain diagrams, is not on the PATH")
 	}
+	glues := map[string]string{"isabelle": proofgluetest.Line(t, "isabelle"), "lean": proofgluetest.Line(t, "lean")}
 	type testCase struct {
 		Prover     string
 		Spec, Impl string
@@ -102,7 +104,7 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			args := []string{"-m", "fd", "-target", tc.Prover, "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
+			args := []string{"-m", "fd", "-target", tc.Prover, "-prover", glues[tc.Prover]}
 			spec, impl := formula(plain[tc.Spec]), formula(plain[tc.Impl])
 			var unmarked []string
 			if tc.MarkedSpec {

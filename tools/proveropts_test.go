@@ -2,7 +2,7 @@ package tools_test
 
 import (
 	"errors"
-	"os/exec"
+	"github.com/Kuniwak/puml-parallel/v14/tools/proofgluecmd/proofgluetest"
 	"strings"
 	"testing"
 
@@ -14,14 +14,10 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestWithProverRunsTheReferenceProofGlueAsAModule(t *testing.T) {
-	// Setup: the embedded sources unpacked into a cache of the test's own.
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+func TestWithProverRunsTheReferenceProofGlue(t *testing.T) {
+	// Setup
 	spy := cli.SpyProcInout()
-	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir()}
-	o := tools.ProverOptions{GlueOptions: tools.GlueOptions{Module: "csdfbmc.prover_glue lean"}}
+	o := tools.ProverOptions{GlueOptions: tools.GlueOptions{Line: proofgluetest.Line(t, "lean")}}
 	atom := obligationir.Symbol{Name: "atom_gt", Text: "$_0 > 0", Arity: 1, Pred: true, Kind: obligationir.KindAtom, Primed: []bool{false}}
 
 	// Execute

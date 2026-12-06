@@ -2,6 +2,7 @@ package csdflivelockfreecmd
 
 import (
 	"encoding/json"
+	"github.com/Kuniwak/puml-parallel/v14/tools/proofgluecmd/proofgluetest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -141,8 +142,9 @@ func TestNewMainFuncDefinesTheTypesOfTheChecksData(t *testing.T) {
 // same clauses (docs/NO_BUILTIN_SYNTAX.md, Proof glues).
 func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
+		t.Skip("python3, which runs the glues of the plain diagrams, is not on the PATH")
 	}
+	glues := map[string]string{"isabelle": proofgluetest.Line(t, "isabelle"), "lean": proofgluetest.Line(t, "lean")}
 	type testCase struct {
 		Prover string
 		Plain  string   // the diagram written with another glue's markers
@@ -162,7 +164,7 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			args := []string{"-target", tc.Prover, "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
+			args := []string{"-target", tc.Prover, "-prover", glues[tc.Prover]}
 
 			// Execute
 			wantStatus, wantSpy := run("", slices.Concat(args, tc.Glue, []string{tc.Plain}))
@@ -182,14 +184,11 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 // TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift holds a reserved
 // csdf_ constant of no construct to exit 2.
 func TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
 	// Setup
 	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n@enduml\n"
 
 	// Execute
-	exitStatus, spy := run(stdin, []string{"-target", "isabelle", "-prover-module", "csdfbmc.prover_glue isabelle"})
+	exitStatus, spy := run(stdin, []string{"-target", "isabelle", "-prover", proofgluetest.Line(t, "isabelle")})
 
 	// Assert
 	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "csdf_nothing") {
