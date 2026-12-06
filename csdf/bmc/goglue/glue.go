@@ -113,7 +113,7 @@ type request struct {
 }
 
 // supports are the optional requests the glue answers.
-var supports = []string{"lift", "lint", "boundaries", "inputs", "checks", "decide", "apply", "ghosts", "invariants"}
+var supports = []string{"lift", "lint", "lint_function", "boundaries", "inputs", "checks", "decide", "apply", "ghosts", "invariants"}
 
 // aboutChecks are the requests about the checks, answered after checks.
 var aboutChecks = []string{"decide", "apply", "ghosts", "invariants"}
@@ -163,6 +163,14 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 			return nil, fmt.Errorf("lint asks of an atom in the role 'guard' or 'post', not '%s'", r.Role)
 		}
 		if why := compile.Lint(r.Atom, r.Role == core.RoleGuard); why != "" {
+			return json.Marshal(map[string]any{"ok": false, "why": why})
+		}
+		return []byte(`{"ok":true}`), nil
+	case "lint_function":
+		if r.Role != core.RolePost {
+			return nil, fmt.Errorf("lint_function asks of an atom in the role 'post', not '%s'", r.Role)
+		}
+		if why := compile.LintFunction(r.Atom); why != "" {
 			return json.Marshal(map[string]any{"ok": false, "why": why})
 		}
 		return []byte(`{"ok":true}`), nil
