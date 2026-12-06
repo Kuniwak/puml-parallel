@@ -33,7 +33,8 @@ type Options struct {
 	// Weights are the weights of channels for random; nil when none is given.
 	Weights  map[string]float64
 	Distinct tracesamp.Distinct
-	// Complement writes the minimal non-traces after the samples instead.
+	// Complement writes the structurally minimal non-traces after the samples
+	// instead.
 	Complement bool
 	// Alphabet is the alphabet of the complement; nil for the diagram's
 	// events.
@@ -81,8 +82,8 @@ In bfs and dfs the events after a trace are taken in sorted order. A
 random walk ends early where no event of a positive weight is enabled.
 -seed gives the seed; without it, one is drawn and written to standard
 error as "seed: N". -weight-tsv gives the weights in csdfirbmc's
---weight-tsv format: a line per channel, its name and a weight of 0 or
-more, separated by a tab, no header (1 for the others; a channel no edge
+--weight-tsv format: a line per channel, its name and a finite weight of 0
+or more, separated by a tab, no header (1 for the others; a channel no edge
 is on is refused).
 
 -distinct says which visited traces are samples:
@@ -96,20 +97,24 @@ is on is refused).
 -count bounds the samples written (0, the default for bfs and dfs, for no
 bound); random needs a positive one and takes 100 by default.
 
--complement writes instead the minimal non-traces after the samples: s·a for
-each sample s and each element a of the alphabet that no state of s's state
-set has an edge for. A guard only removes edges, so each is a non-trace of
-the diagram whatever its clauses. An element is a channel alone, standing
-for every edge on it, or an event with fields, standing for the edges of
-its channel with a field of each direction in order, names and values not
-read; a sample ends in the element as written. -alphabet gives elements
-separated by semicolons, and -alphabet-tsv a TSV with the header "event",
-an element per row ("-" for standard input unless the diagram is read from
-it); both may be given and are joined. Without either the alphabet is the
-diagram's events with their fields, so only events the diagram has
-elsewhere are found; csdfevents -fields -format tsv over the diagrams to
-compare gives a fuller one. A sample ending in a channel alone matches an
-edge with fields only under csdftracechk -match prefix.
+-complement writes instead the structurally minimal non-traces after the
+samples: s·a for each sample s and each element a of the alphabet that no
+state of s's state set has an edge for. A guard only removes edges, so s·a
+is a non-trace of the diagram whatever its clauses; it is minimal only
+structurally, as the clauses may already rule out s or a prefix of it. An
+element is a channel alone, standing for every edge on it, or an event with
+fields, standing for the edges of its channel with a field of each direction
+in order, names and values not read; a sample ends in the element as
+written. -alphabet gives elements separated by semicolons, and -alphabet-tsv
+a single-column TSV of the column "event", an element per row, read as CSV
+with a tab delimiter ("-" for standard input unless the diagram is read from
+it); both may be given and are joined, and an alphabet given with no element
+is refused. Without either the alphabet is the diagram's events, an event
+per shape with its fields named as csdfevents -fields names them, so only
+events the diagram has elsewhere are found; csdfevents -fields -format tsv
+over the diagrams to compare gives a fuller one. A sample ending in a
+channel alone matches an edge with fields only under csdftracechk -match
+prefix.
 
 For refinement of spec by impl, the samples of impl are to be traces of
 spec, and the complement samples of spec are not to be traces of impl:
@@ -143,11 +148,11 @@ Examples:
 		var seed int64
 		flags.Int64Var(&seed, "seed", 0, "the seed of the random walks (default: drawn and written to standard error)")
 		var weightTSV string
-		flags.StringVar(&weightTSV, "weight-tsv", "", "the weights of channels for the random walks: a line per channel, its name and a weight of 0 or more, separated by a tab")
+		flags.StringVar(&weightTSV, "weight-tsv", "", "the weights of channels for the random walks: a line per channel, its name and a finite weight of 0 or more, separated by a tab")
 		var distinct string
 		flags.StringVar(&distinct, "distinct", "trace", "which visited traces are samples: trace|stateset")
 		var complement bool
-		flags.BoolVar(&complement, "complement", false, "write the minimal non-traces after the samples against the alphabet instead")
+		flags.BoolVar(&complement, "complement", false, "write the structurally minimal non-traces after the samples against the alphabet instead")
 		var alphabet string
 		flags.StringVar(&alphabet, "alphabet", "", "semicolon-separated elements of the alphabet of -complement, each a channel or an event with fields")
 		var alphabetTSV string

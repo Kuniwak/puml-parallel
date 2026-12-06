@@ -1138,31 +1138,36 @@ choose?product
 - `-seed N`: the seed of the random walks; without it, one is drawn and
   written to standard error as `seed: N`.
 - `-weight-tsv FILE`: the weights of the random walks in `csdfirbmc`'s
-  `--weight-tsv` format: a line per channel, its name and a weight of 0 or
-  more, separated by a tab, with no header (1 for the others; a channel no
-  edge is on is refused).
+  `--weight-tsv` format: a line per channel, its name and a finite weight of
+  0 or more, separated by a tab, with no header (1 for the others; a channel
+  no edge is on is refused).
 - `-distinct trace|stateset`: which visited traces are samples. `trace` (the
   default) takes every distinct trace. `stateset` takes the first trace
   visited of every distinct state set, and does not visit the traces
   beginning with a later trace of a state set already visited, so the samples
   cover every state set reachable within `-depth` and the walk ends however
   large `-depth` is.
-- `-complement`: writes instead the minimal non-traces after the samples:
-  `s·a` for each sample `s` and each element `a` of the alphabet that no
-  state of `s`'s state set has an edge for. A guard only removes edges, so
-  each is a non-trace of the diagram whatever its clauses. An element is a
+- `-complement`: writes instead the structurally minimal non-traces after
+  the samples: `s·a` for each sample `s` and each element `a` of the alphabet
+  that no state of `s`'s state set has an edge for. A guard only removes
+  edges, so `s·a` is a non-trace of the diagram whatever its clauses. It is
+  minimal only structurally: `s` is a trace with every guard true, and the
+  clauses may already rule out `s` or a prefix of it. An element is a
   channel alone, standing for every edge on it, or an event with fields,
   standing for the edges of its channel with a field of each direction in
   order, names and values not read; a sample ends in the element as written,
   and one ending in a channel alone matches an edge with fields only under
   `csdftracechk -match prefix`.
 - `-alphabet 'a;b;c'`: elements of the alphabet, separated by semicolons.
-- `-alphabet-tsv FILE`: a TSV with the header `event` and an element per row,
-  read as a trace TSV is; `-` for standard input unless the diagram is read
-  from it. `-alphabet` and `-alphabet-tsv` may be given together and are
-  joined. Without either the alphabet is the diagram's events with their
-  fields, so only events the diagram has elsewhere are found; `csdfevents
-  -fields -format tsv` over the diagrams compared gives a fuller one.
+- `-alphabet-tsv FILE`: a single-column TSV of the column `event`, an
+  element per row, read as CSV with a tab delimiter, blank lines skipped;
+  `-` for standard input unless the diagram is read from it. `-alphabet` and
+  `-alphabet-tsv` may be given together and are joined; an alphabet given
+  with no element is refused. Without either the alphabet is the diagram's
+  events, an event per shape with its fields named as `csdfevents -fields`
+  names them, so only events the diagram has elsewhere are found;
+  `csdfevents -fields -format tsv` over the diagrams compared gives a fuller
+  one.
 
 For refinement of `spec.puml` by `impl.puml`, the samples of `impl.puml` are
 to be traces of `spec.puml`, and the complement samples of `spec.puml` are not
