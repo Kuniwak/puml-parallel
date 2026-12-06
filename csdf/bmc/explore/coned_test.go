@@ -214,3 +214,38 @@ func TestConedRefuses(t *testing.T) {
 		})
 	}
 }
+
+func TestRemoveVarsRefusesAVariableThatIsNotAnObjectWithAName(t *testing.T) {
+	tests := map[string]any{
+		"not an object":  "k",
+		"with no name":   map[string]any{"type": "Count"},
+		"a name no text": map[string]any{"name": 1},
+	}
+	for name, v := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			tree := map[string]any{"vars": map[string]any{"counting": []any{v}}}
+
+			// Execute
+			err := removeVars(tree, map[string]bool{"k": true})
+
+			// Verify
+			if err == nil || !strings.Contains(err.Error(), "a variable of counting") {
+				t.Errorf("removeVars() = %v, want an error naming a variable of counting", err)
+			}
+		})
+	}
+}
+
+func TestDroppedRefusesAConjunctItCannotPrintWithWhyItCannot(t *testing.T) {
+	// Setup
+	post := clause.And{Conjuncts: []clause.Formula{clause.Builtin{Op: clause.OpIn, Args: []clause.Term{clause.Free{Name: "k", Primed: true}}}}}
+
+	// Execute
+	_, err := dropped(post, map[string]bool{"k": true}, "the start edge")
+
+	// Verify
+	if err == nil || !strings.Contains(err.Error(), "clause.Print") {
+		t.Errorf("dropped() = %v, want the error of clause.Print", err)
+	}
+}
