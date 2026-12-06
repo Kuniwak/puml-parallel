@@ -754,6 +754,53 @@ func TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt(t *testing.T) {
 	}
 }
 
+// TestParseReadsANoteAsPlantUMLDrawsIt reads the escapes of Creole in each
+// piece of the directives of a note, as PlantUML draws them; a line of
+// prose, which no tool reads, is kept as written.
+func TestParseReadsANoteAsPlantUMLDrawsIt(t *testing.T) {
+	// Setup
+	input := "@startuml\nstate \"S\" as s\n[*] --> s\nnote as n\n  channel b~__c__d : T\n  assume x ~** 2 ** 3 &#59; y\n  constrain b~__c__d ; $x ~// 2 // 3\n  sync b~__c__d : m(i) ; $y ~// 2 // 3\nend note\nnote as p\n  **prose**\nend note\n@enduml\n"
+
+	// Execute
+	tree, err := Parse("", input)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Parse() error = %v", err)
+	}
+	var got []string
+	for _, e := range tree.Body {
+		n, ok := e.(*NoteSyntax)
+		if !ok {
+			continue
+		}
+		for _, l := range n.Lines {
+			switch l := l.(type) {
+			case *ChannelSyntax:
+				got = append(got, "channel "+l.Name+" : "+strings.Join(l.Fields, "."))
+			case *AssumeSyntax:
+				got = append(got, "assume "+l.Text())
+			case *ConstrainSyntax:
+				got = append(got, "constrain "+l.Event.Text+" ; "+string(textOf(l.Segments[0].Guard)))
+			case *SyncSyntax:
+				got = append(got, "sync "+l.Event+" ; "+string(textOf(l.Segments[0].Guard)))
+			case *ProseSyntax:
+				got = append(got, "prose "+l.Text)
+			}
+		}
+	}
+	want := []string{
+		"channel b__c__d : T",
+		"assume x ** 2 ** 3 ; y",
+		"constrain b__c__d ; $x // 2 // 3",
+		"sync b__c__d ; $y // 2 // 3",
+		"prose **prose**",
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("note lines mismatch (-want +got):\n%s", diff)
+	}
+}
+
 // TestParseReadsAStateNameAsPlantUMLDrawsIt reads the escapes of Creole
 // in a state name, as PlantUML draws them.
 func TestParseReadsAStateNameAsPlantUMLDrawsIt(t *testing.T) {
@@ -845,6 +892,28 @@ func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 		"a line break in an edge's post": {
 			source:  s + "[*] --> s\ns --> s : e ; ; \\lst\n@enduml\n",
 			wantErr: `line 4, the post: "\\l" is a line break`,
+		},
+		// PlantUML draws a line of a label whole, so a marker may close in
+		// another part of the line than its own.
+		"markup across an event and a guard": {
+			source:  s + "[*] --> s\ns --> s : a__b ; c__d\n@enduml\n",
+			wantErr: `line 4: "__" is a wiki marker of a style`,
+		},
+		"markup across a constrain's event and guard": {
+			source:  s + "note as n\n  constrain a__b ; c__d\nend note\n@enduml\n",
+			wantErr: `line 4: "__" is a wiki marker of a style`,
+		},
+		"markup in an assume": {
+			source:  s + "note as n\n  assume x ** 2 ** 3\nend note\n@enduml\n",
+			wantErr: `line 4: "**" is a wiki marker of a style`,
+		},
+		"markup in a constrain's guard": {
+			source:  s + "note as n\n  constrain e ; x // 2 // 3\nend note\n@enduml\n",
+			wantErr: `line 4, the guard: "//" is a wiki marker of a style`,
+		},
+		"markup in a channel": {
+			source:  s + "note as n\n  channel b__c__d\nend note\n@enduml\n",
+			wantErr: `line 4: "__" is a wiki marker of a style`,
 		},
 		// CSDF reads a state name as PlantUML draws it, so markup in it is
 		// refused: PlantUML would draw it otherwise than as written.

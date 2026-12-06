@@ -350,7 +350,8 @@ func TestReadOfWriteKeepsAnEdgeLabelThatHoldsMarkup(t *testing.T) {
 		InitPost: mustParse(t, "-$x' = 1"),
 		Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "b__c__d"},
 			Guard: mustParse(t, "f($x ** 2 ** 3)"), Post: mustParse(t, "g($x' // 2 // 3)")}},
-		Ends: []core.End{{Src: "a", Guard: mustParse(t, "*$x")}},
+		Ends:    []core.End{{Src: "a", Guard: mustParse(t, "*$x")}},
+		Assumes: []core.Assumption{{ID: "fair", Text: "x ** 2 ** 3"}},
 	}
 
 	// Execute
@@ -364,6 +365,7 @@ func TestReadOfWriteKeepsAnEdgeLabelThatHoldsMarkup(t *testing.T) {
 		"[*] --> a : &#45;$x' = 1\n",
 		"a --> a : b~__c__d ; f($x ~** 2 ** 3) ; g($x' ~// 2 // 3)\n",
 		"a --> [*] : &#42;$x\n",
+		"  assume x ~** 2 ** 3\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("Write = %q, want it to hold %q", text, want)
@@ -375,6 +377,32 @@ func TestReadOfWriteKeepsAnEdgeLabelThatHoldsMarkup(t *testing.T) {
 	}
 	if diff := cmp.Diff(d, back, sameClauses, cmpopts.IgnoreFields(core.Edge{}, "Line"), cmpopts.IgnoreFields(core.Diagram{}, "InitLine"), cmpopts.EquateEmpty()); diff != "" {
 		t.Errorf("Read of Write (-want +got):\n%s", diff)
+	}
+}
+
+// TestWriteEscapesMarkupAcrossThePartsOfALabel writes a marker that would
+// close in another part of the label escaped, as PlantUML draws the line
+// whole.
+func TestWriteEscapesMarkupAcrossThePartsOfALabel(t *testing.T) {
+	// Setup
+	d := &core.Diagram{
+		States: []string{"a"},
+		Vars:   map[string][]string{"a": {"x"}},
+		Types:  map[string]types.Type{"x": types.Named("N")},
+		Init:   "a",
+		Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "b__c"},
+			Guard: mustParse(t, "f(d__e)")}},
+	}
+
+	// Execute
+	text, err := Write(d)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if _, err := readStep2(text); err != nil {
+		t.Errorf("Read: %v\n%s", err, text)
 	}
 }
 

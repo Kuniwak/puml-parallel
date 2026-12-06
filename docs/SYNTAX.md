@@ -272,6 +272,16 @@ nothing. A label starts a line, where PlantUML also reads a first `~`, `#`,
 edge or a guard of an end edge starting with one is written as a character
 reference, such as `&#45;$x < 0`.
 
+It holds too for each part of a directive of a note: the text of an
+assume, the name and types of a channel, and the event and guards of a
+constrain or a sync. A line of prose, which no tool reads, is kept as
+written.
+
+PlantUML draws a line whole, so a marker in one part of a line may close
+in another: `s --> s : a__b ; c__d` underlines `b ; c`. Such a line is an
+error, though each part alone holds no markup. A label is drawn a line
+between separators each, so a marker never closes past a separator.
+
 
 Types
 -----

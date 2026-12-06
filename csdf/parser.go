@@ -377,6 +377,7 @@ func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
 		if err := p.skipInlineTrivia(); err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 		}
+
 		for {
 			segAt := p.here()
 			if len(edge.Segments) > 0 {
@@ -441,6 +442,7 @@ func (p *sourceParser) parseEdge() (*EdgeSyntax, error) {
 		return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
 	}
 
+	labelAt := p.pos
 	event, err := p.parseEvent()
 	if err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
@@ -475,6 +477,9 @@ func (p *sourceParser) parseEdge() (*EdgeSyntax, error) {
 		if err := p.checkSegments("label", at.Line, len(edge.Segments)); err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
 		}
+	}
+	if err := refuseMarkupAcross(at.Line, p.input[labelAt:p.pos], creole.InLabel); err != nil {
+		return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
 	}
 
 	edge.EndLine = p.line
@@ -541,6 +546,20 @@ func (p *sourceParser) parseClause(line int, which string, read func() (string, 
 		return nil, err
 	}
 	return clauseAt(at, line, which, text, p.step2, where)
+}
+
+// refuseMarkupAcross refuses markup in the label of an edge written on
+// line as raw, which PlantUML draws a line between separators each, whole:
+// a marker may close in another part of the line than its own, as the
+// parts are read alone. Each line is read past its start, which the
+// first part reads alone.
+func refuseMarkupAcross(line int, raw string, where creole.Where) error {
+	for _, piece := range splitSegments(Pos{}, raw) {
+		if _, err := creole.Plain(strings.TrimSpace(piece.Text()), where); err != nil {
+			return &ParseError{Line: line, err: fmt.Errorf("line %d: %w", line, err)}
+		}
+	}
+	return nil
 }
 
 // labelStart is where in its label the segment numbered n of the label of
@@ -1369,6 +1388,23 @@ var (
 // directive are cut from raw, so that each is placed where it is written;
 // the line ends on endLine, past where a block comment continues it.
 func noteLine(pos Pos, endLine int, text, raw string, directed, step2 bool) (Element, error) {
+	e, err := directive(pos, endLine, text, raw, directed, step2)
+	if err != nil {
+		return nil, err
+	}
+	if _, prose := e.(*ProseSyntax); prose {
+		return e, nil
+	}
+	// PlantUML draws the line whole, so a marker may close in another part
+	// of it than its own, as the parts are read alone.
+	if _, err := creole.Plain(strings.TrimSpace(stripBlockComments(raw)), creole.NoteLine); err != nil {
+		return nil, fmt.Errorf("line %d: %w", pos.Line, err)
+	}
+	return e, nil
+}
+
+// directive is the line of a note noteLine reads, its parts each read alone.
+func directive(pos Pos, endLine int, text, raw string, directed, step2 bool) (Element, error) {
 	if !directed || !opensDirective(text) {
 		return &ProseSyntax{Pos: pos, Text: text}, nil
 	}
@@ -1385,11 +1421,25 @@ func noteLine(pos Pos, endLine int, text, raw string, directed, step2 bool) (Ele
 		if err := pieces[0].refuseSemicolonAfter(-1, "channel type"); err != nil {
 			return nil, err
 		}
+		rest, err := drawnInNote(pos, rest)
+		if err != nil {
+			return nil, err
+		}
 		return channelSyntax(pos, rest), nil
 	case "sync":
 		return syncSyntax(pos, endLine, pieces, step2)
 	}
 	return constrainSyntax(pos, endLine, pieces, step2)
+}
+
+// drawnInNote is text, a piece of a directive of a note written at pos,
+// as PlantUML draws it (docs/SYNTAX.md, Text as PlantUML draws it).
+func drawnInNote(pos Pos, text string) (string, error) {
+	drawn, err := creole.Plain(text, creole.InNoteLine)
+	if err != nil {
+		return "", fmt.Errorf("line %d: %w", pos.Line, err)
+	}
+	return drawn, nil
 }
 
 // assumeSyntax reads an assume, "assume <text>", a later segment "<text>"
@@ -1406,7 +1456,11 @@ func assumeSyntax(pos Pos, endLine int, pieces []segmentPiece) (*AssumeSyntax, e
 			rest := strings.TrimLeft(strings.TrimPrefix(piece.Raw, "assume"), " \t")
 			at, text = piece.posOf(len(piece.Raw)-len(rest)), stripBlockComments(rest)
 		}
-		a.Segments = append(a.Segments, TextSegmentSyntax{Pos: at, Text: strings.TrimSpace(text)})
+		text, err := drawnInNote(at, strings.TrimSpace(text))
+		if err != nil {
+			return nil, err
+		}
+		a.Segments = append(a.Segments, TextSegmentSyntax{Pos: at, Text: text})
 	}
 	return a, nil
 }
@@ -1428,7 +1482,10 @@ func channelSyntax(pos Pos, text string) *ChannelSyntax {
 // … [; guard]", a later segment "; guard" each, written at pos as pieces.
 func syncSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*SyncSyntax, error) {
 	head, _, _ := pieces[0].cutSemicolon()
-	text := strings.TrimSpace(head)
+	text, err := drawnInNote(pos, strings.TrimSpace(head))
+	if err != nil {
+		return nil, err
+	}
 	m := syncRe.FindStringSubmatch(text)
 	if m == nil {
 		return nil, fmt.Errorf("line %d: %q: expected \"sync <event> : <map>(<id>), … ; <guard>\"", pos.Line, text)
@@ -1454,7 +1511,10 @@ func syncSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*SyncS
 func constrainSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*ConstrainSyntax, error) {
 	head, _, _ := pieces[0].cutSemicolon()
 	_, event, _ := strings.Cut(strings.TrimSpace(head), " ")
-	event = strings.TrimSpace(event)
+	event, err := drawnInNote(pos, strings.TrimSpace(event))
+	if err != nil {
+		return nil, err
+	}
 	e, err := eventSyntax(pos, event)
 	if err != nil {
 		return nil, fmt.Errorf("line %d: constrain %s: %w", pos.Line, event, err)
@@ -1481,7 +1541,7 @@ func guardSegments(kind string, pos Pos, pieces []segmentPiece, step2 bool) ([]S
 			return nil, err
 		}
 		first.Pos = pieces[0].posOf(at)
-		g, err := clauseAt(pieces[0].clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2, nil)
+		g, err := clauseAt(pieces[0].clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2, &creole.InNoteLine)
 		if err != nil {
 			return nil, err
 		}
@@ -1496,7 +1556,7 @@ func guardSegments(kind string, pos Pos, pieces []segmentPiece, step2 bool) ([]S
 		if err := piece.refuseSemicolonAfter(at, kind+" guard"); err != nil {
 			return nil, err
 		}
-		g, err := clauseAt(piece.clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2, nil)
+		g, err := clauseAt(piece.clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2, &creole.InNoteLine)
 		if err != nil {
 			return nil, err
 		}
@@ -1596,13 +1656,18 @@ func splitSegments(pos Pos, raw string) []segmentPiece {
 
 // scanRaw is the offset of the first byte of raw, from from, where stop
 // holds, outside a block comment and not escaped by a backslash; -1 when
-// none. "\\" is a backslash escaping nothing after it, and "\;" a ";"
-// that ends nothing (docs/SYNTAX.md).
+// none. "\\" is a backslash escaping nothing after it, "\;" a ";"
+// that ends nothing, and so is the ";" of a decimal character reference
+// (docs/SYNTAX.md).
 func scanRaw(raw string, from int, stop func(int) bool) int {
 	for i := from; i < len(raw); {
 		switch {
 		case strings.HasPrefix(raw[i:], `\\`), strings.HasPrefix(raw[i:], `\;`):
 			i += 2
+		case creole.ReferenceLen(raw[i:]) > 0:
+			// A decimal character reference is one character PlantUML
+			// draws, so its ";" ends nothing.
+			i += creole.ReferenceLen(raw[i:])
 		case strings.HasPrefix(raw[i:], "/'"):
 			end := strings.Index(raw[i+2:], "'/")
 			if end < 0 {

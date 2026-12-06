@@ -111,10 +111,10 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 		}
 	}
 	for _, n := range append(syncs, constrains...) {
-		fmt.Fprintf(&b, "note as %s\n  %s\nend note\n", n.id, n.line)
+		fmt.Fprintf(&b, "note as %s\n  %s\nend note\n", n.id, noteLine(n.line))
 	}
 	for _, a := range d.Assumes {
-		fmt.Fprintf(&b, "note as %s\n  assume %s\nend note\n", a.ID, a.Text)
+		fmt.Fprintf(&b, "note as %s\n  %s\nend note\n", a.ID, noteLine("assume "+a.Text))
 	}
 	writeChannels(&b, d.Channels)
 	b.WriteString("@enduml\n")

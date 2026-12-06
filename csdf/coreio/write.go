@@ -77,7 +77,7 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edg
 		b.WriteString(e.Src + " --> [*]" + labelled(guard) + "\n")
 	}
 	for _, a := range d.Assumes {
-		fmt.Fprintf(b, "note as %s\n  assume %s\nend note\n", a.ID, a.Text)
+		fmt.Fprintf(b, "note as %s\n  %s\nend note\n", a.ID, noteLine("assume "+a.Text))
 	}
 	writeChannels(b, d.Channels)
 	return nil
@@ -185,7 +185,7 @@ func writeChannels(b *strings.Builder, channels map[string][]types.Type) {
 	}
 	b.WriteString("note as channels\n")
 	for _, c := range slices.Sorted(maps.Keys(channels)) {
-		b.WriteString("  channel " + core.ChannelDecl(c, channels[c]) + "\n")
+		b.WriteString("  " + noteLine("channel "+core.ChannelDecl(c, channels[c])) + "\n")
 	}
 	b.WriteString("end note\n")
 }
@@ -220,13 +220,20 @@ func event(e core.Event) string {
 	return s
 }
 
+// noteLine is the line of a note text, escaped so that PlantUML draws it
+// as written (creole.Escape).
+func noteLine(text string) string { return creole.Escape(text, creole.NoteLine) }
+
 // edgeLabel is event ; guard ; post, leaving out what is empty at the end,
 // and writing an empty guard before a post as nothing between the two ;,
-// each escaped so that PlantUML draws it as written (creole.Escape).
+// escaped whole, as PlantUML draws it, so that PlantUML draws it as
+// written (creole.Escape).
 func edgeLabel(event, guard, post string) string {
-	event = creole.Escape(event, creole.EdgeLabel)
-	guard = creole.Escape(guard, creole.InLabel)
-	post = creole.Escape(post, creole.InLabel)
+	return creole.Escape(unescapedLabel(event, guard, post), creole.EdgeLabel)
+}
+
+// unescapedLabel is the label edgeLabel writes, before it is escaped.
+func unescapedLabel(event, guard, post string) string {
 	switch {
 	case post != "" && guard == "":
 		return event + " ; ; " + post
