@@ -20,6 +20,35 @@ import (
 // and writing SVG.
 const DefaultPumlExec = "plantuml -pipe -tsvg"
 
+// RenderOptions are what a page tool draws its diagrams and builds its
+// page by: the PlantUML command (-puml-exec), the tsc (-tsc-cmd) and the
+// engine the page carries (-engine; "" for the embedded or built one).
+type RenderOptions struct {
+	PumlExec []string
+	TscCmd   []string
+	Engine   string
+}
+
+// DeclareRenderOptions declares -engine, -puml-exec and -tsc-cmd on flags;
+// the function it returns gives, once the flags are parsed, the options
+// they name.
+func DeclareRenderOptions(flags *flag.FlagSet) func() (RenderOptions, error) {
+	engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
+	pumlExec := flags.String("puml-exec", DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
+	tsc := tools.DeclareTscOption(flags)
+	return func() (RenderOptions, error) {
+		tscArgv, err := tsc()
+		if err != nil {
+			return RenderOptions{}, err
+		}
+		argv, err := SplitCommandLine(*pumlExec)
+		if err != nil {
+			return RenderOptions{}, fmt.Errorf("-puml-exec: %w", err)
+		}
+		return RenderOptions{PumlExec: argv, TscCmd: tscArgv, Engine: *engine}, nil
+	}
+}
+
 // DefaultPyodide is where a page suggesting values loads Pyodide from
 // unless -pyodide says otherwise: a pinned release on its CDN.
 const DefaultPyodide = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"

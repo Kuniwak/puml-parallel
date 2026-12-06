@@ -1,6 +1,8 @@
 package csdfreplwebcmd
 
 import (
+	"flag"
+	"io"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -333,5 +335,44 @@ func TestNewParseOptionsFuncTakesTheTsc(t *testing.T) {
 	}
 	if _, err := NewParseOptionsFunc()([]string{"-tsc-cmd", "npx '", "d.puml"}, cli.SpyProcInout().New()); err == nil {
 		t.Error("want an error for a command line of no words")
+	}
+}
+
+// The options a page tool draws and runs its page by, which csdfreplweb and
+// csdftutor share.
+func TestDeclareRenderOptions(t *testing.T) {
+	plantuml := []string{"plantuml", "-pipe", "-tsvg"}
+	tests := map[string]struct {
+		args    []string
+		want    RenderOptions
+		wantErr bool
+	}{
+		"none":                              {want: RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}}},
+		"a PlantUML command quoting a path": {args: []string{"-puml-exec", `java -jar "my dir/plantuml.jar" -pipe -tsvg`}, want: RenderOptions{PumlExec: []string{"java", "-jar", "my dir/plantuml.jar", "-pipe", "-tsvg"}, TscCmd: []string{"tsc"}}},
+		"an engine":                         {args: []string{"-engine", "e.wasm.gz"}, want: RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}, Engine: "e.wasm.gz"}},
+		"a TypeScript compiler":             {args: []string{"-tsc-cmd", "npx tsc"}, want: RenderOptions{PumlExec: plantuml, TscCmd: []string{"npx", "tsc"}}},
+		"a PlantUML command whose quote is not closed": {args: []string{"-puml-exec", `java "x`}, wantErr: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			flags := flag.NewFlagSet("test", flag.ContinueOnError)
+			flags.SetOutput(io.Discard)
+			render := DeclareRenderOptions(flags)
+			if err := flags.Parse(tt.args); err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			got, err := render()
+
+			// Assert
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("want an error %v, got %v", tt.wantErr, err)
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
+			}
+		})
 	}
 }
