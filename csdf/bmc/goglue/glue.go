@@ -161,7 +161,7 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		if r.Role != core.RoleGuard && r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint asks of an atom in the role 'guard' or 'post', not '%s'", r.Role)
 		}
-		if why := compile.Lint(r.Atom); why != "" {
+		if why := compile.Lint(r.Atom, r.Role == core.RoleGuard); why != "" {
 			return json.Marshal(map[string]any{"ok": false, "why": why})
 		}
 		return []byte(`{"ok":true}`), nil

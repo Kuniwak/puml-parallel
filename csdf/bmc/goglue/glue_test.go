@@ -299,6 +299,10 @@ func TestLintSaysWhyAnAtomIsNotOneOfTheGoGlue(t *testing.T) {
 			`{"op": "lint", "role": "guard", "atom": {"text": ["Lt(", ", _1)"], "holes": [0], "primed": [false]}}`,
 			`{"ok":false,"why":"uses a name _N, which stands for a hole"}`,
 		},
+		"a guard with a primed hole": {
+			`{"op": "lint", "role": "guard", "atom": {"text": ["Eq(", ", Int(1))"], "holes": [0], "primed": [true]}}`,
+			`{"ok":false,"why":"is a guard reading a value after the step, which only a post reads"}`,
+		},
 		"a role it does not know": {
 			`{"op": "lint", "role": "Post", "atom": ` + lessThan3 + `}`,
 			`{"error":"lint asks of an atom in the role 'guard' or 'post', not 'Post'"}`,

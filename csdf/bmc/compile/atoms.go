@@ -73,10 +73,14 @@ type compiled struct {
 	places []int
 }
 
-// Lint is why the Go glue does not read the atom w, without compiling it:
-// it is no Go expression, or a post of no shape the glue reads, or it uses
-// a name of a hole; "" when it does read it.
-func Lint(w clause.AtomWire) string {
+// Lint is why the Go glue does not read the atom w in a guard, guard
+// true, or in a post, without compiling it: it is no Go expression, a
+// guard reading a primed argument, a post of no shape the glue reads, or
+// it uses a name of a hole; "" when it does read it.
+func Lint(w clause.AtomWire, guard bool) string {
+	if guard && slices.Contains(w.Primed, true) {
+		return "is a guard reading a value after the step, which only a post reads"
+	}
 	_, err := compileAtom(Atom{Wire: w})
 	var e *AtomError
 	if errors.As(err, &e) {
