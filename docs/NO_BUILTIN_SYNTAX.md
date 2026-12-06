@@ -465,6 +465,15 @@ by an explicit option; no tool chooses a glue. A CSDF records the language
 of the glue that rendered its markers (The language of a CSDF, below), and
 a later tool given a glue of another language refuses it with exit 2.
 
+Every tool resolves the language of a CSDF's clauses by one rule, by
+name: the language the CSDF records when no glue is given, the given
+glue's when the CSDF records none, and the language both name when they
+agree; a CSDF recording a language other than the given glue's is refused,
+naming both: `the diagram records the language go, but the glue given
+reads python`. A tool reading the Go glue's markers in-process reads a
+CSDF recording `go` so whatever glue it is given, and refuses only a
+CSDF recording a language neither reads.
+
 The atoms of a diagram that the given glue cannot interpret are opaque,
 uninterpreted atoms (P15), whichever glue it is: natural-language atoms
 under a programming language's glue, and every `[| |]` atom and every
