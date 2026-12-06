@@ -31,8 +31,23 @@ interface Checker {
   go_module?: string;
 }
 
-// PyProxy is an object of Python in Pyodide, shaped as Python's is.
-type PyProxy = any;
+// PyObject is an object of Python in Pyodide, which the worker only
+// hands back to Python.
+type PyObject = { readonly pyObject: never };
+
+// PyResult is what csdfbmc.inprocess.run answers: the exit code, stdout
+// and stderr of a run, as a tuple of Python's.
+interface PyResult {
+  toJs(): [number, string, string];
+  destroy(): void;
+}
+
+// PyInprocess is the module csdfbmc.inprocess, which runs the glue's
+// commands in Pyodide.
+interface PyInprocess {
+  Sessions(explorerOf: PyObject): PyObject;
+  run(args: PyObject, sessions: PyObject): PyResult;
+}
 
 interface Pyodide {
   FS: {
@@ -41,8 +56,10 @@ interface Pyodide {
     unlink(path: string): void;
     chdir(path: string): void;
   };
-  pyimport(name: string): PyProxy;
-  toPy(value: unknown): PyProxy;
+  pyimport(name: "sys"): { path: { insert(index: number, path: string): void } };
+  pyimport(name: "csdfbmc.inprocess"): PyInprocess;
+  pyimport(name: "csdfbmc.next"): { explorer_of: PyObject };
+  toPy(value: unknown): PyObject;
 }
 
 declare var Go: GoClass;
@@ -160,7 +177,7 @@ declare var csdfreplChecker: {
       sys.path.insert(0, python.work);
       const inprocess = py.pyimport("csdfbmc.inprocess");
       const sessions = inprocess.Sessions(py.pyimport("csdfbmc.next").explorer_of);
-      const run = (args: PyProxy) => inprocess.run(args, sessions);
+      const run = (args: PyObject) => inprocess.run(args, sessions);
       keep(python.checker as Checker, {
         writeFile,
         remove: (path) => py.FS.unlink(path),
