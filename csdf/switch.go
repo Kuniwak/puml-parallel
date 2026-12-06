@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode/utf8"
 )
 
 // Switch is source, a diagram declaring representations, in the
@@ -88,7 +87,7 @@ func switchDirective(line string, d directiveElement, name string) string {
 	if d.directiveOf().Representation != name {
 		return ""
 	}
-	return line[:byteAt(line, d.Position().Col)] + "' " + d.marker() + " " + line[byteAt(line, d.directiveOf().BodyCol):]
+	return line[:ByteAt(line, d.Position().Col)] + "' " + d.marker() + " " + line[ByteAt(line, d.directiveOf().BodyCol):]
 }
 
 // switchLabel is the rewrite of the label l, written on written, with its
@@ -105,7 +104,7 @@ func switchLabel(written []string, l label, index int, name string) (rewrite, er
 		for _, w := range written[:p.Line-l.Line] {
 			o += len(w) + 1
 		}
-		return o + byteAt(written[p.Line-l.Line], p.Col)
+		return o + ByteAt(written[p.Line-l.Line], p.Col)
 	}
 	start := offset(l.Segments[index].Pos)
 	if index > 0 {
@@ -128,15 +127,4 @@ func switchLabel(written []string, l label, index int, name string) (rewrite, er
 		out += "\r"
 	}
 	return rewrite{Line: l.Line, EndLine: l.EndLine, Text: out}, nil
-}
-
-// byteAt is the byte offset in line of the column col, counted in code
-// points from 1.
-func byteAt(line string, col int) int {
-	offset := 0
-	for i := 1; i < col && offset < len(line); i++ {
-		_, size := utf8.DecodeRuneInString(line[offset:])
-		offset += size
-	}
-	return offset
 }
