@@ -94,9 +94,7 @@ func (d *ObservableDoc) UnmarshalJSON(b []byte) error {
 		States []string `json:"states"`
 		Var    *string  `json:"var"`
 	}
-	dec := json.NewDecoder(bytes.NewReader(b))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&v); err != nil {
+	if err := jsonstrict.Decode(b, &v); err != nil {
 		return fmt.Errorf("an observable: %w", err)
 	}
 	switch {
