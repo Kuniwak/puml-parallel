@@ -41,16 +41,13 @@ func GlueRules(g Glue, fail func(error)) []Rule {
 	if !g.Supports("lint") {
 		return []Rule{AtomLanguageUncheckedRule{Language: g.Language()}}
 	}
-	rule := AtomNotInLanguageRule{
-		Lint:         func(atom clause.AtomWire, role Role) (string, error) { return g.Lint(atom, string(role)) },
-		LintFunction: NoLintFunction,
-		Fail:         fail,
-	}
+	lint := func(atom clause.AtomWire, role Role) (string, error) { return g.Lint(atom, string(role)) }
 	if !g.Supports("lint_function") {
-		return []Rule{rule, FunctionLanguageUncheckedRule{Language: g.Language()}}
+		return []Rule{AtomNotInLanguageRule{Lint: lint, LintFunction: NoLintFunction, Fail: fail},
+			FunctionLanguageUncheckedRule{Language: g.Language()}}
 	}
-	rule.LintFunction = func(atom clause.AtomWire, role Role) (string, error) { return g.LintFunction(atom, string(role)) }
-	return []Rule{rule}
+	lintFunction := func(atom clause.AtomWire, role Role) (string, error) { return g.LintFunction(atom, string(role)) }
+	return []Rule{AtomNotInLanguageRule{Lint: lint, LintFunction: lintFunction, Fail: fail}}
 }
 
 // NoLintFunction is the LintFunction of a glue not answering lint_function:

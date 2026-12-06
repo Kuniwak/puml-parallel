@@ -332,8 +332,7 @@ class BoundariesHandlerTest(unittest.TestCase):
     Boundaries)."""
 
     def handle(self, boundaries):
-        handle = fake_handler(boundaries=boundaries)
-        return handle
+        return fake_handler(boundaries=boundaries)
 
     def test_a_glue_with_boundaries_supports_it(self):
         # Execute
@@ -394,8 +393,7 @@ class RenderingHandlerTest(unittest.TestCase):
     render and lift (docs/NO_BUILTIN_SYNTAX.md, Requests)."""
 
     def handle(self, render=lambda form, role, primed: dict(MARKER, primed=primed), lift=lambda atom, role: LIFTED):
-        handle = fake_handler(rendering=Rendering(render=render, lift=lift, markers="2", reads=("1", "2")))
-        return handle
+        return fake_handler(rendering=Rendering(render=render, lift=lift, markers="2", reads=("1", "2")))
 
     def test_its_hello_says_it_provides_rendering_and_its_marker_versions(self):
         # Execute
