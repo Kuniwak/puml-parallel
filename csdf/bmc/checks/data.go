@@ -81,7 +81,7 @@ func ReadData(raw []byte) (*Data, error) {
 	}
 	for _, k := range sortedKeys(doc) {
 		if !slices.Contains(dataKeys, k) {
-			return nil, fmt.Errorf("the checks data has the unknown key %q; it has %s", k, strings.Join(quoted.Each(dataKeys), ", "))
+			return nil, fmt.Errorf("the checks data has the unknown key %q; it has %s", k, quoted.List(dataKeys))
 		}
 	}
 	version, ok := doc["csdf-checks"]

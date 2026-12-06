@@ -267,7 +267,7 @@ func (pr *program) main(b *strings.Builder, pkg, name string, m *Main, visible [
 		}
 		fmt.Fprintf(b, "\t\t%q: {%s},\n", c, strings.Join(decoders, ", "))
 	}
-	fmt.Fprintf(b, "\t}, []string{%s}))\n}\n\n", strings.Join(quoted.Each(m.Outputs), ", "))
+	fmt.Fprintf(b, "\t}, []string{%s}))\n}\n\n", quoted.List(m.Outputs))
 	return nil
 }
 
@@ -292,7 +292,7 @@ func (pr *program) alphabet() string {
 			}
 		}
 	}
-	return strings.Join(quoted.Each(chs), ", ")
+	return quoted.List(chs)
 }
 
 func (g *process) start(b *strings.Builder) {
@@ -305,7 +305,7 @@ func Start%[1]s() *Party {
 	return env
 }
 
-`, g.name, g.title(), strings.Join(quoted.Each(g.channels()), ", "))
+`, g.name, g.title(), quoted.List(g.channels()))
 }
 
 // vars are the state variables of d, each once, in the order its states

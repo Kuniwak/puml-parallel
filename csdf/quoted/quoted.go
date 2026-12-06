@@ -2,7 +2,10 @@
 // generated Go source names them.
 package quoted
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // Each is ss, each as a Go string literal, in order.
 func Each(ss []string) []string {
@@ -11,4 +14,9 @@ func Each(ss []string) []string {
 		out[i] = fmt.Sprintf("%q", s)
 	}
 	return out
+}
+
+// List is ss, each as a Go string literal, joined by ", ".
+func List(ss []string) string {
+	return strings.Join(Each(ss), ", ")
 }

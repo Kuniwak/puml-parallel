@@ -341,7 +341,7 @@ func (sc *scope) bareCondition(f clause.Formula) (string, error) {
 	case clause.OpEmpty:
 		return fmt.Sprintf("len(%s) == 0", args[0]), nil
 	case clause.OpAt:
-		return fmt.Sprintf("At(%s, %s)", args[0], strings.Join(quoted.Each(b.States), ", ")), nil
+		return fmt.Sprintf("At(%s, %s)", args[0], quoted.List(b.States)), nil
 	}
 	return "", fmt.Errorf("the builtin %s is not translated yet", printed(f))
 }
