@@ -40,9 +40,11 @@ type Source struct {
 	Includes []Included `json:"includes,omitempty"`
 }
 
-// Included is the text an !include read: the Path it writes, in the
-// file From, the Name of the Source or of the Included holding it, and
-// the Name the text was read by, in the order read.
+// Included is the text an !include read: the Path the !include writes,
+// From the Name of the Source or the Included that holds the !include, and
+// Name the name the text was read by, in the order read. The includes are
+// a list by From and Path, not a map by path as a web page's are, since
+// the same path written in two files names two files when it is relative.
 type Included struct {
 	From string `json:"from"`
 	Path string `json:"path"`

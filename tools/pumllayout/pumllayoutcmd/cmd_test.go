@@ -142,6 +142,9 @@ func TestNewMainFuncEmbedsASourceThatLaysOutAgainAsItDid(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &doc); err != nil {
 		t.Fatal(err)
 	}
+	if doc.Source == nil {
+		t.Fatal("the drawing carries no source")
+	}
 	d, err := state.Parse(doc.Source.Name, []byte(doc.Source.Text), doc.Source.Includer())
 	if err != nil {
 		t.Fatalf("the embedded source does not read again: %v", err)
