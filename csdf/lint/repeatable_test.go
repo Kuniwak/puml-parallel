@@ -1,6 +1,7 @@
 package lint_test
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -54,7 +55,7 @@ func TestSelfTransitionRepeatableRule(t *testing.T) {
 }
 
 func TestDefaultRulesHoldSelfTransitionRepeatable(t *testing.T) {
-	for _, r := range lint.DefaultRules() {
+	for _, r := range lint.DefaultRules(core.AsWritten) {
 		if r.ID() == "self-transition-repeatable" {
 			return
 		}

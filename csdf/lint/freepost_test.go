@@ -27,7 +27,7 @@ func TestDefaultRulesReportAPostThatLeavesAVariableFree(t *testing.T) {
 	}, "\n")
 
 	// Execute
-	findings := lint.Run(lint.DefaultRules(), step2Input("a.puml", []byte(source)))
+	findings := lint.Run(lint.DefaultRules(core.AsWritten), step2Input("a.puml", []byte(source)))
 
 	// Assert
 	if !slices.ContainsFunc(findings, func(f lint.Finding) bool {
@@ -126,7 +126,7 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 			}
 
 			// Execute
-			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, in)
+			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}}, in)
 
 			// Assert
 			var sb strings.Builder
@@ -154,7 +154,7 @@ func TestPostLeavesVariableFreeRuleReportsAPostItCannotPrintAsAnError(t *testing
 	}}
 
 	// Execute
-	findings := lint.PostLeavesVariableFreeRule{}.Check(in)
+	findings := lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}.Check(in)
 
 	// Assert
 	if len(findings) != 1 || findings[0].Severity != lint.SeverityError || findings[0].StartLine != 3 {
@@ -175,7 +175,7 @@ func TestPostLeavesVariableFreeRuleSuggestsAPostTheReaderAcceptsAndTheRuleKeepsS
 			"note as channels", "  channel c : Nat", "end note", "@enduml", "",
 		}, "\n")
 	}
-	findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, step2Input("a.puml", []byte(source(""))))
+	findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}}, step2Input("a.puml", []byte(source(""))))
 	if len(findings) != 1 {
 		t.Fatalf("want one finding, got %+v", findings)
 	}
@@ -192,7 +192,7 @@ func TestPostLeavesVariableFreeRuleSuggestsAPostTheReaderAcceptsAndTheRuleKeepsS
 	if in.ParseErr != nil {
 		t.Fatalf("the suggestion %q is refused: %v", suggested, in.ParseErr)
 	}
-	if got := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, in); len(got) != 0 {
+	if got := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}}, in); len(got) != 0 {
 		t.Errorf("the suggestion %q still gets %+v", suggested, got)
 	}
 }
@@ -235,7 +235,7 @@ func TestPostLeavesVariableFreeRuleUnderNextStateFunc(t *testing.T) {
 			in := mustInput(t, "a.puml", []byte(testCase.Source), coreio.NoLift)
 
 			// Execute
-			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, in)
+			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}}, in)
 
 			// Assert
 			var sb strings.Builder

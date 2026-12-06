@@ -1,6 +1,7 @@
 package lint_test
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"strings"
 	"testing"
 
@@ -24,7 +25,7 @@ func TestNewInputReadsADiagramInThePostModeNextStateFunc(t *testing.T) {
 	}, "\n")
 
 	// Execute
-	findings := lint.Run(lint.DefaultRules(), mustInput(t, "a.puml", []byte(source), coreio.NoLift))
+	findings := lint.Run(lint.DefaultRules(core.AsWritten), mustInput(t, "a.puml", []byte(source), coreio.NoLift))
 
 	// Assert
 	if len(findings) != 0 {

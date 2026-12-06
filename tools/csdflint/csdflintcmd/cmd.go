@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
@@ -31,7 +32,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return rewriteInput(opts, inout)
 		}
 
-		rules := lint.DefaultRules()
+		rules := lint.DefaultRules(core.AsWritten)
 		var glueErr error
 		if opts.Glue.Given() {
 			g, closeGlue, err := csdfbmc.LintGlue(opts.Glue, inout.Env, inout.Stderr)

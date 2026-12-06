@@ -1,6 +1,7 @@
 package lint_test
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"strings"
 	"testing"
 
@@ -30,7 +31,7 @@ func TestMessagesNeedNoQuoting(t *testing.T) {
 	for name, source := range sources {
 		t.Run(name, func(t *testing.T) {
 			// Act
-			findings := lint.Run(lint.DefaultRules(), step2Input("a.puml", []byte(source)))
+			findings := lint.Run(lint.DefaultRules(core.AsWritten), step2Input("a.puml", []byte(source)))
 
 			// Assert
 			if len(findings) == 0 {
