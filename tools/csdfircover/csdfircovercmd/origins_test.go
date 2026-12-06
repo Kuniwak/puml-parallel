@@ -7,16 +7,20 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
+	"github.com/google/go-cmp/cmp"
 )
 
 // The jq program of the README joins each edge item of a promoted diagram
 // with the origins of its edge in the diagram's JSON, by its index.
 // testdata/receipts.json is what
-// csdfpromote -evaluator-go -format json examples/csdfpromote/RECEIPTS.puml
-// prints.
+// csdfpromote -evaluator-go -format json ../../../examples/csdfpromote/RECEIPTS.puml
+// prints in this directory (TestReceiptsIsWhatCsdfpromotePrints).
 func TestTheJqProgramOfTheReadmeJoinsTheOriginsOfEachEdgeItem(t *testing.T) {
 	if _, err := exec.LookPath("jq"); err != nil {
 		t.Skip("jq is not on the PATH")
@@ -68,5 +72,26 @@ func TestTheJqProgramOfTheReadmeJoinsTheOriginsOfEachEdgeItem(t *testing.T) {
 	}
 	if len(receive) != 1 || receive[0] != (origin{File: "local/RECEIPT.puml", Line: 16}) {
 		t.Errorf("want RECEIVE from local/RECEIPT.puml:16, got %v", receive)
+	}
+}
+
+// testdata/receipts.json is still what csdfpromote prints for its source.
+func TestReceiptsIsWhatCsdfpromotePrints(t *testing.T) {
+	// Setup
+	want, err := os.ReadFile("testdata/receipts.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	promote := cli.SpyProcInout()
+
+	// Execute
+	exit := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())([]string{"-evaluator-go", "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, promote.New())
+
+	// Assert
+	if exit != 0 {
+		t.Fatalf("csdfpromote: want 0, got %d: %s", exit, promote.Stderr.String())
+	}
+	if diff := cmp.Diff(string(want), promote.Stdout.String()); diff != "" {
+		t.Errorf("record it again (-want +got):\n%s", diff)
 	}
 }
