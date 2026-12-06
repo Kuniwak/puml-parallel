@@ -138,7 +138,7 @@ func TestSourcesAreTheSourcesOfTheEdgesInTheirOrder(t *testing.T) {
 	edges := []Edge{{Src: "b", Dst: "a"}, {Src: "a", Dst: "a"}, {Src: "b", Dst: "c"}}
 
 	// Execute
-	got := Sources(edges)
+	got := Sources(edges, Edge.Source)
 
 	// Assert
 	if diff := cmp.Diff([]string{"b", "a", "b"}, got); diff != "" {

@@ -94,10 +94,7 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 		}
 		current = next
 	}
-	srcs := make([]string, len(d.Edges))
-	for i, o := range d.Edges {
-		srcs[i] = string(o.Src)
-	}
+	srcs := core.Sources(d.Edges, Edge.Source)
 	for _, e := range ends {
 		if err := endEdgeAlone(d, srcs, e, r); err != nil {
 			return nil, err

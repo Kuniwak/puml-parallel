@@ -182,6 +182,9 @@ type Edge struct {
 	Line  int           `json:"line"` // 1-based source line of the transition.
 }
 
+// Source is the state e leaves (core.SourceOf).
+func (e Edge) Source() string { return string(e.Src) }
+
 type EndEdge struct {
 	Src   StateID       `json:"src"`
 	Guard *ClauseSyntax `json:"guard"`

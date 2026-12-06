@@ -6,12 +6,19 @@ import (
 	"slices"
 )
 
-// Sources are the sources of edges, in their order: the srcs EdgeOutOf
-// reads.
-func Sources(edges []Edge) []string {
+// SourceOf is the state an edge of type E leaves: Edge.Source, or that of
+// an edge of a reader of diagrams as written.
+type SourceOf[E any] func(E) string
+
+// Source is the state e leaves.
+func (e Edge) Source() string { return e.Src }
+
+// Sources are the sources of edges, each told by source, in their order:
+// the srcs EdgeOutOf reads.
+func Sources[E any](edges []E, source SourceOf[E]) []string {
 	srcs := make([]string, len(edges))
 	for i, e := range edges {
-		srcs[i] = e.Src
+		srcs[i] = source(e)
 	}
 	return srcs
 }
@@ -44,7 +51,7 @@ func (e *EndBesideError) Error() string {
 // otherwise; when d does not, done is written, labelled label, with an end
 // edge of its own. d itself when no end edge is beside other edges.
 func EndsAlone(d *Diagram, done, label string) (*Diagram, error) {
-	srcs := Sources(d.Edges)
+	srcs := Sources(d.Edges, Edge.Source)
 	var ends, beside []End
 	for _, e := range d.Ends {
 		if _, ok := EdgeOutOf(e.Src, srcs); ok {
