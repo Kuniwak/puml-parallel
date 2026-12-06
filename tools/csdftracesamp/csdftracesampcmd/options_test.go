@@ -97,7 +97,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Stdin: "event\nreset\ninsert?x\n",
 			Args:  []string{"-o", "out", "-complement", "-alphabet", "insert;stop", "-alphabet-tsv", "-", puml},
 			Expected: func(d Options) *Options {
-				d.Complement, d.Alphabet = true, entries(t, "insert", "stop", "reset", "insert?x")
+				d.Complement, d.Alphabet = true, tracesamp.Given(entries(t, "insert", "stop", "reset", "insert?x"))
 				return &d
 			},
 		},

@@ -1,0 +1,80 @@
+package refusals_test
+
+import (
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/refusals"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/google/go-cmp/cmp"
+)
+
+// diverge goes from A by x to B, which only diverges.
+const diverge = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : x\nB --> B : tau\n@enduml\n"
+
+func TestFailuresPairTheTraceWithEachSetOrSayWhyNone(t *testing.T) {
+	testCases := map[string]struct {
+		Diagram  string
+		Trace    []string
+		Alphabet []string
+		Kind     refusals.Kind
+		Count    int
+		Want     []tracechk.Trace
+		Reason   refusals.Reason
+	}{
+		"a maximal refusal a failure": {
+			Diagram: choice, Trace: []string{}, Alphabet: []string{"a", "b"}, Kind: refusals.Maximal,
+			Want:   []tracechk.Trace{{Events: []string{}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"a"}}}}, {Events: []string{}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"b"}}}}},
+			Reason: refusals.Complete,
+		},
+		"a minimal non-refusal a failure": {
+			Diagram: choice, Trace: []string{}, Alphabet: []string{"a", "b"}, Kind: refusals.Complement,
+			Want:   []tracechk.Trace{{Events: []string{}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"a", "b"}}}}},
+			Reason: refusals.Complete,
+		},
+		"at most count, cut short": {
+			Diagram: choice, Trace: []string{}, Alphabet: []string{"a", "b"}, Kind: refusals.Maximal, Count: 1,
+			Want:   []tracechk.Trace{{Events: []string{}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"a"}}}}},
+			Reason: refusals.Truncated,
+		},
+		"no stable state": {
+			Diagram: diverge, Trace: []string{"x"}, Alphabet: []string{"x"}, Kind: refusals.Maximal,
+			Want: []tracechk.Trace{}, Reason: refusals.NoStableState,
+		},
+		"only the empty refusal": {
+			Diagram: choice, Trace: []string{"a"}, Alphabet: []string{"c"}, Kind: refusals.Maximal,
+			Want: []tracechk.Trace{{Events: []string{"a"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"c"}}}}}, Reason: refusals.Complete,
+		},
+		"every refusal a non-failure": {
+			Diagram: diverge, Trace: []string{"x"}, Alphabet: []string{"x"}, Kind: refusals.Complement,
+			Want: []tracechk.Trace{}, Reason: refusals.EveryRefusalNonFailure,
+		},
+		"no non-failure": {
+			Diagram: choice, Trace: []string{}, Alphabet: []string{"b"}, Kind: refusals.Complement,
+			Want: []tracechk.Trace{}, Reason: refusals.NoNonFailure,
+		},
+		"accepting the whole alphabet": {
+			Diagram: diverge, Trace: []string{}, Alphabet: []string{"x"}, Kind: refusals.Maximal,
+			Want: []tracechk.Trace{}, Reason: refusals.OnlyEmptyRefusal,
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := read(t, tc.Diagram)
+
+			// Execute
+			got, reason, err := refusals.Failures(tracechk.MatchExact, d, tc.Trace, tc.Alphabet, tc.Kind, tc.Count)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Error(diff)
+			}
+			if reason != tc.Reason {
+				t.Errorf("want reason %d, got %d", tc.Reason, reason)
+			}
+		})
+	}
+}

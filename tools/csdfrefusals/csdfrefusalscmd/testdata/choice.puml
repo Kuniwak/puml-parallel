@@ -1,0 +1,12 @@
+@startuml
+state "A" as A
+state "B" as B
+state "C" as C
+state "D" as D
+state "E" as E
+[*] --> A
+A --> B : tau
+A --> C : tau
+B --> D : a
+C --> E : b
+@enduml
