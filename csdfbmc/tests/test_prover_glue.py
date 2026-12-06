@@ -165,6 +165,8 @@ class ProverRenderingTest(unittest.TestCase):
                 {"hide": {"body": {"and": [{"empty": [{"arg": 0}]}, {"atom": atom(["", " > 0"], [1], [True, False])}]},
                           "field": 1}}, [True, False],
                 atom(["csdf_hide (csdf_empty ", " ∧ (", " > 0)) ", ""], [0, 1, 1], [True, False])),
+            ("isabelle", "any_value"): ({"any_value": {"var": 0, "type": "Nat"}}, [True], atom(["csdf_any_value ", " ''Nat''"], [0], [True])),
+            ("lean", "any_value"): ({"any_value": {"var": 0, "type": "Nat"}}, [True], atom(["csdf_any_value ", ' "Nat"'], [0], [True])),
             ("isabelle", "let"): (
                 {"let": {"body": {"atom": atom(["", " > 0"], [0], [False, False, False])},
                          "bindings": [{"hole": 0, "primed": False, "term": {"index": {"map": {"arg": 1}, "key": {"arg": 2}}}}]}},
