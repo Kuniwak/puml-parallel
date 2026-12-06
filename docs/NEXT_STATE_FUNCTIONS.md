@@ -707,8 +707,9 @@ csdflint reads a diagram recording next-state-func mode, and each of its
 rules judges a post as a next-state function:
 
 - `post-leaves-variable-free`: a function returns states, each a value
-  of every variable, so it leaves none free; an edge whose target has
-  state variables and whose post names no function is an ERROR (Grammar);
+  of every variable, so it leaves none free; an edge, the start edge
+  included, whose target has state variables and whose post names no
+  function is an ERROR (Grammar);
 - `self-transition-post-breaks-guard`: a function is not evaluated, so a
   self-transition whose guard reads a state variable is a HINT saying
   the guard is not checked under next-state-func;
@@ -743,8 +744,10 @@ The glue answers as far as it can tell without values:
 
 Where the glue answers `analysis`, csdflint also checks its reads,
 unchanged and copies against the diagram's variables and the declarations.
-A glue whose hello supports neither is not asked, and these checks are
-skipped. The answer is advice: `ok` is no proof.
+A glue whose hello supports neither is not asked, and csdflint says so:
+each next-state function is a HINT of `atom-not-in-language` saying it
+is not checked, as every glue gets today (csdflint, the rules of today).
+The answer is advice: `ok` is no proof.
 
 ### At run time
 

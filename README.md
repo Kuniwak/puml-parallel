@@ -153,6 +153,7 @@ representation, separated by `\n`, which PlantUML draws as a line break
 ```
 ' CSDF-REPRESENTATIONS ja python
 ' CSDF-POST-MODE python next-state-func
+' CSDF-LANGUAGE python python 2
 counting --> counting : inc ; $n は $limit 未満 ; $n' は $n に 1 を足したもの ∧ $limit' は $limit のまま \n ; $n < $limit ; [{'n': $n + 1, 'limit': $limit}]
 ```
 
@@ -643,9 +644,9 @@ csdflint alone; every other tool refuses it. There a post is a next-state
 function, which returns the states after the step
 ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)), and the rules
 judge it so: `post-leaves-variable-free` reports no free variable, since a
-function gives every variable, but an `ERROR` for an edge whose target has
-variables and whose post names no function, since such a post keeps
-nothing; `self-transition-post-breaks-guard` does not evaluate the
+function gives every variable, but an `ERROR` for an edge, the start edge
+included, whose target has variables and whose post names no function,
+since such a post keeps nothing; `self-transition-post-breaks-guard` does not evaluate the
 function, so a self-transition whose guard reads a state variable is a
 `HINT` saying the guard is not checked under next-state-func; and
 `atom-not-in-language` asks the glue of the guards alone, each post a
