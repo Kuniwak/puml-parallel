@@ -23,15 +23,8 @@ import (
 
 func NewMainFunc() cli.MainFunc[*Options] {
 	return newMainFunc(csdfreplwebcmd.RunPlantUML, func(opts *Options) engineload.Source { return csdfreplwebcmd.EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source {
-		return ScriptsOf(opts.TscCmd, csdfreplwebcmd.ScriptsCacheDir())
+		return scriptload.Of(tutorial.ScriptSources(), opts.TscCmd)
 	})
-}
-
-// ScriptsOf is the Source of the scripts a tutorial carries: the ones the
-// binary embeds, else those the tsc tscCmd names compiles from
-// tutorial.ScriptSources, kept under cacheDir.
-func ScriptsOf(tscCmd []string, cacheDir string) scriptload.Source {
-	return scriptload.Choose(scriptload.Embedded(), scriptload.Tsc{Cmd: tscCmd, Sources: tutorial.ScriptSources(), CacheDir: cacheDir}.Source())
 }
 
 func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {

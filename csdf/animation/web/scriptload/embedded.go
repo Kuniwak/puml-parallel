@@ -13,7 +13,8 @@ import (
 //go:embed embedded/*.js
 var embedded embed.FS
 
-// Embedded is the Source of the scripts embedded in the binary.
-func Embedded() Source {
+// Release is the Source a page takes its scripts from: those embedded in
+// the binary, which a release built with the embedscripts tag carries.
+func Release(Source) Source {
 	return func() (fs.FS, error) { return fs.Sub(embedded, "embedded") }
 }

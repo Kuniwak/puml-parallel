@@ -19,37 +19,72 @@ import (
 // Source gives the scripts of a page, by name (app.js, worker.js, ...).
 type Source func() (fs.FS, error)
 
+// Of is the Source of the scripts of a page whose TypeScript is sources:
+// those the binary embeds (Release), else those the tsc tscCmd names
+// compiles of sources, kept under the user's cache directory
+// (UserCacheDir), or not kept when the user has none.
+func Of(sources fs.FS, tscCmd []string) Source {
+	tsc := Tsc{Cmd: tscCmd, Sources: sources}
+	dir, err := UserCacheDir()
+	if err != nil {
+		return Release(tsc.Source())
+	}
+	return Release(Cached(dir, tsc.Key, tsc.Source()))
+}
+
+// UserCacheDir is where the scripts tsc compiled are kept: under the
+// user's cache directory (os.UserCacheDir).
+func UserCacheDir() (string, error) {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("scriptload.UserCacheDir: %w", err)
+	}
+	return filepath.Join(dir, "csdfreplweb", "scripts"), nil
+}
+
 // Tsc compiles Sources, a TypeScript project whose tsconfig.json is at its
-// root, by the tsc whose command line, split into words, is Cmd. It keeps
-// what it compiled under CacheDir/<digest of the sources>, unless CacheDir
-// is "", and compiles no sources it has compiled before.
+// root, by the tsc whose command line, split into words, is Cmd.
 type Tsc struct {
-	Cmd      []string
-	Sources  fs.FS
-	CacheDir string
+	Cmd     []string
+	Sources fs.FS
+}
+
+// Key is what tells the scripts c compiles from others: the digest of its
+// sources.
+func (c Tsc) Key() (string, error) {
+	return digestOf(c.Sources)
 }
 
 // Source is the Source of the scripts tsc compiles of the sources.
 func (c Tsc) Source() Source {
+	return c.compile
+}
+
+// Cached is the Source of what src gives, kept under dir/<key()>: src is
+// asked only for a key it has not given scripts for before.
+func Cached(dir string, key func() (string, error), src Source) Source {
 	return func() (fs.FS, error) {
-		if c.CacheDir == "" {
-			return c.compile("")
-		}
-		digest, err := digestOf(c.Sources)
+		k, err := key()
 		if err != nil {
 			return nil, err
 		}
-		kept := filepath.Join(c.CacheDir, digest)
+		kept := filepath.Join(dir, k)
 		if _, err := os.Stat(kept); err == nil {
 			return readAll(os.DirFS(kept))
 		}
-		return c.compile(kept)
+		scripts, err := src()
+		if err != nil {
+			return nil, err
+		}
+		if err := keep(scripts, kept); err != nil {
+			return nil, err
+		}
+		return scripts, nil
 	}
 }
 
-// compile compiles the sources, and keeps the scripts at kept unless kept
-// is "".
-func (c Tsc) compile(kept string) (fs.FS, error) {
+// compile compiles the sources.
+func (c Tsc) compile() (fs.FS, error) {
 	dir, err := os.MkdirTemp("", "csdfreplweb-scripts-")
 	if err != nil {
 		return nil, fmt.Errorf("scriptload.Tsc: %w", err)
@@ -65,17 +100,12 @@ func (c Tsc) compile(kept string) (fs.FS, error) {
 	if err := cmd.Run(); err != nil {
 		return nil, fmt.Errorf("the tsc -tsc-cmd names, %q, failed: %v: %s", c.Cmd[0], err, strings.TrimSpace(output.String()))
 	}
-	if kept != "" {
-		if err := keep(out, kept); err != nil {
-			return nil, err
-		}
-	}
 	return readAll(os.DirFS(out))
 }
 
-// keep moves the scripts at out to kept, through a directory of its own
-// beside kept, so that a run reading kept never sees it half written.
-func keep(out, kept string) error {
+// keep writes scripts to kept, through a directory of its own beside kept,
+// so that a run reading kept never sees it half written.
+func keep(scripts fs.FS, kept string) error {
 	if err := os.MkdirAll(filepath.Dir(kept), 0o755); err != nil {
 		return fmt.Errorf("scriptload.keep: %w", err)
 	}
@@ -84,7 +114,7 @@ func keep(out, kept string) error {
 		return fmt.Errorf("scriptload.keep: %w", err)
 	}
 	defer os.RemoveAll(staged)
-	if err := os.CopyFS(filepath.Join(staged, "s"), os.DirFS(out)); err != nil {
+	if err := os.CopyFS(filepath.Join(staged, "s"), scripts); err != nil {
 		return fmt.Errorf("scriptload.keep: %w", err)
 	}
 	if err := os.Rename(filepath.Join(staged, "s"), kept); err != nil && !os.IsExist(err) {
@@ -135,13 +165,4 @@ func readAll(fsys fs.FS) (fs.FS, error) {
 		return nil, fmt.Errorf("scriptload.readAll: %w", err)
 	}
 	return files, nil
-}
-
-// Choose is the Source a page takes its scripts from: the scripts embedded
-// in the binary if there are some (embedded is not nil), else compile.
-func Choose(embedded, compile Source) Source {
-	if embedded != nil {
-		return embedded
-	}
-	return compile
 }

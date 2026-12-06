@@ -27,7 +27,8 @@ func compiledScripts(t *testing.T) fs.FS {
 	if err != nil {
 		t.Fatal(err)
 	}
-	scripts, err := scriptload.Tsc{Cmd: repoTsc(t), Sources: ScriptSources(), CacheDir: cache}.Source()()
+	tsc := scriptload.Tsc{Cmd: repoTsc(t), Sources: ScriptSources()}
+	scripts, err := scriptload.Cached(cache, tsc.Key, tsc.Source())()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -183,5 +184,6 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 // work tree and kept under its node_modules/.cache, so that a run compiles
 // them once.
 func fakeScripts(*Options) scriptload.Source {
-	return ScriptsOf([]string{"../../../node_modules/.bin/tsc"}, "../../../node_modules/.cache/csdf-go-test-scripts")
+	tsc := scriptload.Tsc{Cmd: []string{"../../../node_modules/.bin/tsc"}, Sources: tutorial.ScriptSources()}
+	return scriptload.Cached("../../../node_modules/.cache/csdf-go-test-scripts", tsc.Key, tsc.Source())
 }

@@ -46,7 +46,7 @@ type ChooseEngine func(opts *Options) engineload.Source
 type ChooseScripts func(opts *Options) scriptload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source { return ScriptsOf(opts.TscCmd, ScriptsCacheDir()) })
+	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source { return scriptload.Of(web.ScriptSources(), opts.TscCmd) })
 }
 
 // EngineOf is the Source of the engine a page carries: the file engine,
@@ -81,23 +81,6 @@ func (e noGoError) Error() string {
 }
 func (e noGoError) Unwrap() error { return e.err }
 func (noGoError) UserFacing()     {}
-
-// ScriptsOf is the Source of the scripts a page carries: the ones the
-// binary embeds, else the ones tscCmd compiles of replweb's sources, kept
-// under cacheDir.
-func ScriptsOf(tscCmd []string, cacheDir string) scriptload.Source {
-	return scriptload.Choose(scriptload.Embedded(), scriptload.Tsc{Cmd: tscCmd, Sources: web.ScriptSources(), CacheDir: cacheDir}.Source())
-}
-
-// ScriptsCacheDir is where csdfreplweb and csdftutor keep the scripts tsc compiled, ""
-// for nowhere.
-func ScriptsCacheDir() string {
-	dir, err := os.UserCacheDir()
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(dir, "csdfreplweb", "scripts")
-}
 
 func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {

@@ -2,7 +2,6 @@ package csdfreplwebcmd
 
 import (
 	"errors"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -430,21 +429,6 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 // tree and kept under its node_modules/.cache, so that a run compiles them
 // once.
 func fakeScripts(*Options) scriptload.Source {
-	return ScriptsOf([]string{"../../../node_modules/.bin/tsc"}, "../../../node_modules/.cache/csdf-go-test-scripts")
-}
-
-func TestScriptsOfCompilesTheScriptsReplwebCarries(t *testing.T) {
-	tsc, err := filepath.Abs("../../../node_modules/.bin/tsc")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	scripts, err := ScriptsOf([]string{tsc}, t.TempDir())()
-
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := fs.Stat(scripts, "app.js"); err != nil {
-		t.Errorf("no app.js: %v", err)
-	}
+	tsc := scriptload.Tsc{Cmd: []string{"../../../node_modules/.bin/tsc"}, Sources: web.ScriptSources()}
+	return scriptload.Cached("../../../node_modules/.cache/csdf-go-test-scripts", tsc.Key, tsc.Source())
 }
