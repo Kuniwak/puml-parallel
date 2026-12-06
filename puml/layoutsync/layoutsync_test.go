@@ -6,6 +6,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -92,5 +93,57 @@ func TestCatalogListsEveryRuleCheckTellsOnce(t *testing.T) {
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("Catalog() IDs (-want +got):\n%s", diff)
+	}
+}
+
+// labelled is a link of the file f at the line n, reading text.
+func labelled(f string, n int, text string) layout.Group {
+	return layout.Group{Class: svgclass.Link, File: f, Line: n, Shapes: []layout.Shape{{Kind: "text", Spans: []layout.TextSpan{{Text: text}}}}}
+}
+
+func TestRowsTellEachDifferenceOfAMismatchByItsRuleAtTheLineOfItsGroup(t *testing.T) {
+	ab := layout.Ends{From: "a", To: "b"}
+	row := func(f string, n int, rule, message string) lintreport.Row {
+		return lintreport.Row{File: f, StartLine: n, EndLine: n, RuleID: rule, Severity: lintreport.SeverityError, Message: message}
+	}
+	tests := map[string]struct {
+		m    layout.Mismatch
+		want []lintreport.Row
+	}{
+		"a state missing": {
+			m:    layout.Mismatch{Missing: []layout.Item{{Group: layout.Group{Class: svgclass.Entity, Name: "c", File: "f", Line: 3}}}},
+			want: []lintreport.Row{row("f", 3, StateNotDrawn, "the source has the state c, which the drawing does not draw")},
+		},
+		"a link missing": {
+			m:    layout.Mismatch{Missing: []layout.Item{{Group: labelled("f", 4, "x"), Ends: ab}}},
+			want: []lintreport.Row{row("f", 4, EdgeNotDrawn, "the source has the edge a -> b, which the drawing does not draw")},
+		},
+		"a state extra": {
+			m:    layout.Mismatch{Extra: []layout.Item{{Group: layout.Group{Class: svgclass.Entity, Name: "c", File: "g", Line: 5}}}},
+			want: []lintreport.Row{row("g", 5, StateNotInSource, "the drawing draws the state c, which the source does not have")},
+		},
+		"a link extra": {
+			m:    layout.Mismatch{Extra: []layout.Item{{Group: labelled("g", 6, "x"), Ends: ab}}},
+			want: []lintreport.Row{row("g", 6, EdgeNotInSource, "the drawing draws the edge a -> b, which the source does not have")},
+		},
+		"a link relabelled, at the line of the source": {
+			m:    layout.Mismatch{Matched: []layout.Match{{Drawn: labelled("f", 2, "x"), Source: labelled("f", 7, "y\nz"), Ends: ab}}},
+			want: []lintreport.Row{row("f", 7, EdgeLabelOutdated, `the drawing labels the edge a -> b "x", and the source "y z"`)},
+		},
+		"a link matched with its label": {
+			m:    layout.Mismatch{Matched: []layout.Match{{Drawn: labelled("f", 2, "x"), Source: labelled("f", 2, "x"), Ends: ab}}},
+			want: nil,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := Rows(tt.m)
+
+			// Assert
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("Rows() mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }

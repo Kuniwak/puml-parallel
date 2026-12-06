@@ -41,12 +41,13 @@ func Check(doc layout.Doc) ([]lintreport.Row, []state.Warning, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	return findings(m), m.Warnings, nil
+	return Rows(m), m.Warnings, nil
 }
 
-// findings are the rows telling m, how a drawing differs from its source,
-// each at the file and the line its group says.
-func findings(m layout.Mismatch) []lintreport.Row {
+// Rows are the rows telling m, how a drawing differs from its source, by
+// the rules of Catalog, each at the file and the line its group says: of a
+// link relabelled, its group of the source.
+func Rows(m layout.Mismatch) []lintreport.Row {
 	var rows []lintreport.Row
 	row := func(g layout.Group, rule, message string) {
 		rows = append(rows, lintreport.Row{File: g.File, StartLine: g.Line, EndLine: g.Line, RuleID: rule, Severity: lintreport.SeverityError, Message: message})
