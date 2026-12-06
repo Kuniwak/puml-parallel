@@ -20,8 +20,8 @@ same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
 version 2, reading version 1, csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
-(marker version 2, csdfbmc/prover_markers.py), answered by
-csdfbmc.prover_glue; the `and` of a conjunction holding a marker in the
+(marker version 2, csdf/provermarkers), answered by
+csdfglue-isabelle and csdfglue-lean; the `and` of a conjunction holding a marker in the
 Python, Go and proof glues' render and lift; and csdflivelockfree and
 csdfrefinement lifting them through the glue -prover or -prover-module
 names. Not yet:

@@ -1,14 +1,10 @@
 package main
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/proofgluecmd"
 )
 
 func main() {
-	tools.NewCommandFunc(
-		gluecmd.NewParseOptionsFunc(csdfbmc.GlueLean),
-		gluecmd.NewMainFunc(csdfbmc.GlueLean),
-	).Run()
+	tools.NewCommandFunc(proofgluecmd.NewParseOptionsFunc(proofgluecmd.Lean), proofgluecmd.NewMainFunc(proofgluecmd.Lean)).Run()
 }

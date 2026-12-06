@@ -281,7 +281,7 @@ the builtins it already defines; it writes no lifted form of an atom
 ### The reference proof glue
 
 `csdfglue-isabelle [DEFS]` and `csdfglue-lean [DEFS]` are the proof glues
-of Isabelle and Lean (csdfbmc.prover_glue), each naming its prover as its
+of Isabelle and Lean, Go commands (csdf/proofglue), each naming its prover as its
 `language` in hello and providing `proof` and `rendering`. Each answers
 `define` of an atom with the atom's text, each hole replaced by the name in
 `params` of the argument it reads, so the atoms of the diagram are written

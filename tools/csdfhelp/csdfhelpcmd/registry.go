@@ -10,12 +10,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfevents/csdfeventscmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdffailurechk/csdffailurechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfglue-go/csdfgluegocmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmc/csdfirbmccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircone/csdfirconecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircover/csdfircovercmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayout/csdflayoutcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayoutsvg/csdflayoutsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
@@ -36,6 +36,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftutor/csdftutorcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/proofgluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolsdoc"
 )
 
@@ -178,6 +179,13 @@ func Registry() []toolsdoc.Entry {
 			Name:    g.Name,
 			Summary: g.Summary,
 			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(g), gluecmd.NewMainFunc(g)),
+		})
+	}
+	for _, p := range proofgluecmd.Provers {
+		entries = append(entries, toolsdoc.Entry{
+			Name:    proofgluecmd.Command(p),
+			Summary: proofgluecmd.Summary(p),
+			Run:     tools.NewCommandFunc(proofgluecmd.NewParseOptionsFunc(p), proofgluecmd.NewMainFunc(p)),
 		})
 	}
 	return append(entries, []toolsdoc.Entry{

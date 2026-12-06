@@ -1,6 +1,5 @@
 // Package gluecmd is the command of a bundled glue written in Python
-// (csdfbmc.BundledGlue): csdfglue-python, csdfglue-ja, csdfglue-en,
-// csdfglue-isabelle and csdfglue-lean.
+// (csdfbmc.BundledGlue): csdfglue-python, csdfglue-ja and csdfglue-en.
 package gluecmd
 
 import (

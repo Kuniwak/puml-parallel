@@ -1,7 +1,6 @@
 package gluecmd
 
 import (
-	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -64,7 +63,6 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 		"DEFS with an error to csdfglue-python": {csdfbmc.GluePython, broken},
 		"any DEFS to csdfglue-ja":               {csdfbmc.GlueJa, "defs.txt"},
 		"any DEFS to csdfglue-en":               {csdfbmc.GlueEn, "defs.txt"},
-		"DEFS unread to csdfglue-isabelle":      {csdfbmc.GlueIsabelle, "/no/such/defs.thy"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -127,26 +125,4 @@ func TestHelpSaysTheGluesDEFS(t *testing.T) {
 	}
 
 	// Teardown: nothing to undo.
-}
-
-func TestAProofGlueAnswersPreludeWithItsDEFSVerbatim(t *testing.T) {
-	needPython(t)
-	// Setup
-	text := "definition Waste :: \"val \\<Rightarrow> bool\" where \"Waste v \\<equiv> True\"\n"
-	defs := filepath.Join(t.TempDir(), "defs.thy")
-	if err := os.WriteFile(defs, []byte(text), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	// Execute
-	status, spy := run(t, csdfbmc.GlueIsabelle, map[string]string{"CSDF_CACHE": t.TempDir()}, hello+`{"op": "prelude"}`+"\n", defs)
-
-	// Assert
-	lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
-	var answer struct{ Text string }
-	if status != 0 || len(lines) != 2 || json.Unmarshal([]byte(lines[1]), &answer) != nil || answer.Text != text {
-		t.Errorf("status = %d, stdout %q, stderr %q", status, spy.Stdout.String(), spy.Stderr.String())
-	}
-
-	// Teardown: t.TempDir removes the DEFS and the unpacked sources.
 }
