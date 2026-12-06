@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 )
 
 // The rules a row is of, each an ERROR.
@@ -30,10 +31,20 @@ func Catalog() []lintreport.RuleSummary {
 	}
 }
 
-// Findings are the rows telling m, how doc differs from its source: a
-// group the source has at its line in the source, one the source lacks at
-// the line the drawing says it is at.
-func Findings(doc layout.Doc, m layout.Mismatch) []lintreport.Row {
+// Check is how doc differs from its source, as rows by the rules of
+// Catalog: a group the source has at its line in the source, one the
+// source lacks at the line the drawing says it is at; and the lines of the
+// source read but not drawn. An error is a drawing layout.Compare refuses.
+func Check(doc layout.Doc) ([]lintreport.Row, []state.Warning, error) {
+	m, err := layout.Compare(doc)
+	if err != nil {
+		return nil, nil, err
+	}
+	return findings(doc, m), m.Warnings, nil
+}
+
+// findings are the rows telling m, how doc differs from its source.
+func findings(doc layout.Doc, m layout.Mismatch) []lintreport.Row {
 	var rows []lintreport.Row
 	row := func(g layout.Group, rule, message string) {
 		file := g.File
