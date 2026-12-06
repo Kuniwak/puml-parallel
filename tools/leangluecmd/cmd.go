@@ -3,7 +3,6 @@
 package leangluecmd
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"os/exec"
@@ -21,15 +20,9 @@ const Name = "csdfglue-lean"
 // Summary is the line csdfhelp says the command in.
 const Summary = "Runs the proof glue of Lean, answering prelude and define with its DEFS, rendering and lifting markers, and linting an atom's syntax (Lean, built by lake build)."
 
-// Options are the command's.
-type Options struct {
-	Common *tools.CommonOptions
-	// DEFS are the paths given.
-	DEFS []string
-}
-
-// CommonOptions returns the parsed common options.
-func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
+// Options are the command's: the common options and DEFS, the paths
+// given.
+type Options = tools.DefsOptions
 
 // NewParseOptionsFunc parses the command's options.
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
@@ -70,19 +63,11 @@ Examples:
   $ csdflivelockfree -target lean -prover '%s defs.lean' a.puml
 `, Name)
 		}
-		var raw tools.CommonRawOptions
-		tools.DeclareCommonOptions(flags, &raw)
-		if err := flags.Parse(args); err != nil {
-			if errors.Is(err, flag.ErrHelp) {
-				return &Options{Common: tools.CommonOptionsHelp}, nil
-			}
-			return nil, fmt.Errorf("leangluecmd.NewParseOptionsFunc: parse failed: %w", err)
-		}
-		common, err := tools.ValidateCommonOptions(&raw)
+		opts, err := tools.ParseDefsOptions(flags, args)
 		if err != nil {
-			return nil, fmt.Errorf("leangluecmd.NewParseOptionsFunc: validate common options failed: %w", err)
+			return nil, fmt.Errorf("leangluecmd.NewParseOptionsFunc: %w", err)
 		}
-		return &Options{Common: common, DEFS: flags.Args()}, nil
+		return opts, nil
 	}
 }
 

@@ -3,7 +3,6 @@
 package gluecmd
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"os/exec"
@@ -14,15 +13,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
-// Options are the command's.
-type Options struct {
-	Common *tools.CommonOptions
-	// DEFS are the paths given.
-	DEFS []string
-}
-
-// CommonOptions returns the parsed common options.
-func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
+// Options are the command's: the common options and DEFS, the paths
+// given.
+type Options = tools.DefsOptions
 
 // NewParseOptionsFunc parses the options of the command of g.
 func NewParseOptionsFunc(g csdfbmc.BundledGlue) cli.ParseOptionsFunc[*Options] {
@@ -54,19 +47,11 @@ Examples:
   $ %s
 `, g.Example)
 		}
-		var raw tools.CommonRawOptions
-		tools.DeclareCommonOptions(flags, &raw)
-		if err := flags.Parse(args); err != nil {
-			if errors.Is(err, flag.ErrHelp) {
-				return &Options{Common: tools.CommonOptionsHelp}, nil
-			}
-			return nil, fmt.Errorf("gluecmd.NewParseOptionsFunc: parse failed: %w", err)
-		}
-		common, err := tools.ValidateCommonOptions(&raw)
+		opts, err := tools.ParseDefsOptions(flags, args)
 		if err != nil {
-			return nil, fmt.Errorf("gluecmd.NewParseOptionsFunc: validate common options failed: %w", err)
+			return nil, fmt.Errorf("gluecmd.NewParseOptionsFunc: %w", err)
 		}
-		return &Options{Common: common, DEFS: flags.Args()}, nil
+		return opts, nil
 	}
 }
 
