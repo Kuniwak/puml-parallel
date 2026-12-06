@@ -439,17 +439,35 @@ func TestDecorateShouldRefuseATreeAndADiagramThatDisagree(t *testing.T) {
 }
 
 func TestDecorateShouldLeaveTheSourceOfAnEdgeTheDiagramMakesAsItIs(t *testing.T) {
-	// Setup
-	tree, d := read(t, machine)
-	want := decorated(t, machine, tree, d, English)
-	d.Edges = append(d.Edges, core.Edge{Src: "idle", Dst: "idle", Event: core.Event{Channel: "made"}})
-	d.Ends = append(d.Ends, core.End{Src: "idle"})
+	const startLine = 7
+	tests := map[string]struct {
+		mutate func(*core.Diagram)
+		// undecorated is the line of machine left as written, 0 for none.
+		undecorated int
+	}{
+		"a start edge made": {mutate: func(d *core.Diagram) { d.InitLine = 0 }, undecorated: startLine},
+		"an edge made": {mutate: func(d *core.Diagram) {
+			d.Edges = append(d.Edges, core.Edge{Src: "idle", Dst: "idle", Event: core.Event{Channel: "made"}})
+		}},
+		"an end edge made": {mutate: func(d *core.Diagram) { d.Ends = append(d.Ends, core.End{Src: "idle"}) }},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			tree, d := read(t, machine)
+			want := decorated(t, machine, tree, d, English)
+			if tt.undecorated > 0 {
+				want[tt.undecorated-1] = strings.Split(machine, "\n")[tt.undecorated-1]
+			}
+			tt.mutate(d)
 
-	// Execute
-	got := decorated(t, machine, tree, d, English)
+			// Execute
+			got := decorated(t, machine, tree, d, English)
 
-	// Assert
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("Decorate() mismatch (-want +got):\n%s", diff)
+			// Assert
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("Decorate() mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }

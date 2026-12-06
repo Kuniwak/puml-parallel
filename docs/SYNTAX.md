@@ -699,8 +699,8 @@ is the list of elements. Each element has a `kind`:
 
 An `event` is `{"line", "col", "text", "channel", "fields"}`, each field
 `{"dir": "?" | "!", "name"}`. The `end_line` of an edge or a `state_var` is
-the line it ends on: its own, unless a block comment in its label continues
-onto later lines. The `representation` of an `inputs`,
+the line it ends on: its own, unless a block comment in it continues onto
+later lines. The `representation` of an `inputs`,
 `post_mode`, `language`, `unchanged` or `copies` is the representation the
 line names, `""` when it names none, and its `body_col` the column its body
 starts at, after the representation. A `guard` or `post` is `null` when it is not
