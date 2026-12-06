@@ -131,7 +131,7 @@ func Registry() []toolsdoc.Entry {
 		},
 		{
 			Name:    "pumllayoutsync",
-			Summary: "(beta) Checks a drawing pumllayout laid out, edited or not, against the PlantUML it carries.",
+			Summary: "(beta) Checks a drawing pumllayout laid out, edited or not, against the PlantUML it carries; -rewrite mends it to agree.",
 			Run:     tools.NewCommandFunc(pumllayoutsynccmd.NewParseOptionsFunc(), pumllayoutsynccmd.NewMainFunc()),
 		},
 		{
