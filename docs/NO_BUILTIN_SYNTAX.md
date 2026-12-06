@@ -679,7 +679,7 @@ holes as its reads, nothing determined.
 - **Every other tool that reads a construct** lifts the markers of the
   diagrams it reads before it reads them: csdfcompplantuml, csdfimpl, csdflint,
   csdflivelockfree, csdfrefinement, csdfrepl, csdfreplcmd and csdfrepld,
-  csdfreplweb, csdftracechk and csdftranstable. A diagram recording the language `go`
+  csdfreplweb, csdftracechk, csdftracesamp and csdftranstable. A diagram recording the language `go`
   is lifted by the Go glue's table in-process (csdf/bmc/gomarkers); one
   recording another language by the glue `-evaluator` or
   `-evaluator-module` names, started only when such a diagram is met and
