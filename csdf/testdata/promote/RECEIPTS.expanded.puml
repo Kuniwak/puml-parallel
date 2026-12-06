@@ -1,8 +1,25 @@
 @startuml
 ' CSDF-LANGUAGE ja 2
-state "稼働中" as running
-running : cycles ; Date ⇸ Cycle
-running : receipts ; ReceiptId ⇸ Receipt
+state "稼働中" as running {
+  running : cycles ; Date ⇸ Cycle
+  running : receipts ; ReceiptId ⇸ Receipt
+  state "cycles : (基準日 : Date) ⇸ Cycle" as runningCycles <<family>> {
+    state "未開始" as cycIdle
+    state "集計中" as cycCounting
+    cycCounting : total ; Nat
+    state "確定済み" as cycFixed
+    cycFixed : total ; Nat
+    [*] --> cycIdle
+  }
+  state "receipts : (入荷ID : ReceiptId) ⇸ Receipt" as runningReceipts <<family>> {
+    state "なし" as rcvNone
+    state "入荷済み" as rcvReceived
+    rcvReceived : qty ; Quantity
+    state "記録済み" as rcvLogged
+    rcvLogged : qty ; Quantity
+    [*] --> rcvNone
+  }
+}
 [*] --> running : {|$cycles' は空である|} かつ {|$receipts' は空である|}
 running --> running : LOG?入荷ID?基準日?数量 ; {|$cycles の $基準日 番目は<|cycCounting|>のいずれかの状態にある|} かつ {|$receipts の $入荷ID 番目は<|rcvReceived|>のいずれかの状態にある|} かつ [|$基準日 は $入荷ID の入荷日である|] ; {|$cycles' は$cycles の$基準日 以外を変えない|} かつ {|$cycles' の $基準日 番目は<|cycCounting|>のいずれかの状態にある|} かつ {|[|$total' = $total + $数量|]、ただし $total' は $cycles' の $基準日 番目の<|total|>、$total は $cycles の $基準日 番目の<|total|>|} かつ {|$receipts' は$receipts の$入荷ID 以外を変えない|} かつ {|$receipts' の $入荷ID 番目は<|rcvLogged|>のいずれかの状態にある|} かつ {|[|$qty' は $qty|]、ただし $qty' は $receipts' の $入荷ID 番目の<|qty|>、$qty は $receipts の $入荷ID 番目の<|qty|>|}
 running --> running : LOG?入荷ID?基準日?数量 ; {|$基準日 は$cycles に含まれない|} かつ {|$receipts の $入荷ID 番目は<|rcvReceived|>のいずれかの状態にある|} かつ [|$基準日 は $入荷ID の入荷日である|] ; {|$cycles' は$cycles の$基準日 以外を変えない|} かつ {|$cycles' の $基準日 番目は<|cycCounting|>のいずれかの状態にある|} かつ {|[|$total' は $数量|]、ただし $total' は $cycles' の $基準日 番目の<|total|>|} かつ {|$receipts' は$receipts の$入荷ID 以外を変えない|} かつ {|$receipts' の $入荷ID 番目は<|rcvLogged|>のいずれかの状態にある|} かつ {|[|$qty' は $qty|]、ただし $qty' は $receipts' の $入荷ID 番目の<|qty|>、$qty は $receipts の $入荷ID 番目の<|qty|>|}

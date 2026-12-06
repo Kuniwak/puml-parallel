@@ -1,13 +1,18 @@
 @startuml Doors, expanded
-' CSDF-LANGUAGE go 2
-' 3_doors.puml expanded by csdfpromote: the state of every user's door is
-' an entry of the state variable users.
-state "Running" as running
-running : users ; UserId ⇸ User
-[*] --> running : csdfbuiltin.Empty($users')
-running --> running : CLOSE?userId ; csdfbuiltin.At(${users[userId]}, "usrOpened") ; csdfbuiltin.Frame($users', $users, $userId) ∧ csdfbuiltin.At(${users'[userId]}, "usrClosed")
-running --> running : JOIN?userId ; csdfbuiltin.Notin($userId, $users) ; csdfbuiltin.Frame($users', $users, $userId) ∧ csdfbuiltin.At(${users'[userId]}, "usrClosed")
-running --> running : OPEN?userId ; csdfbuiltin.At(${users[userId]}, "usrClosed") ; csdfbuiltin.Frame($users', $users, $userId) ∧ csdfbuiltin.At(${users'[userId]}, "usrOpened")
+' 3_doors.puml expanded by csdfpromote; formal/3_doors_expanded.puml is it with its clauses in Python.
+state "Running" as running {
+  running : users ; UserId ⇸ User
+  state "users : (userId : UserId) ⇸ User" as runningUsers <<family>> {
+    state "Not arrived" as usrNone
+    state "Closed" as usrClosed
+    state "Open" as usrOpened
+    [*] --> usrNone
+  }
+}
+[*] --> running : $users' is empty
+running --> running : CLOSE?userId ; the door of $userId in $users is open ; $users' is $users but for $userId ∧ the door of $userId in $users' is closed
+running --> running : JOIN?userId ; $userId is not in $users ; $users' is $users but for $userId ∧ the door of $userId in $users' is closed
+running --> running : OPEN?userId ; the door of $userId in $users is closed ; $users' is $users but for $userId ∧ the door of $userId in $users' is open
 note as channels
   channel CLOSE : UserId
   channel JOIN : UserId

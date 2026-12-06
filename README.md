@@ -554,9 +554,11 @@ told otherwise (`-puml-exec`).
 `csdflayout` lays a diagram out and prints the drawing as JSON
 (`"kind": "csdf-layout"`, version 1): each state, edge, note and the title
 a group of the shapes that draw it, at its place (`layout.Doc` in
-`puml/layout`). `csdflayoutsvg` writes that as SVG, and `puml/svg/render.ts`
-writes the same SVG, to the byte, in a web page, so a page draws a diagram
-without laying it out again, which is the slow part.
+`puml/layout`). `csdflayoutsvg` writes that as SVG by `puml/svg/render.ts`,
+which it carries and runs by a JavaScript runtime that runs TypeScript
+(`-js-cmd`: `node`, 23.6 or later, by default; `"deno run"` and `"bun run"`
+also do), and a web page runs the same `render.ts`, so a page draws a
+diagram without laying it out again, which is the slow part.
 
 It reads the subset of PlantUML the diagrams of this repository are drawn
 in, so what `csdfdecorate` prints reads as a diagram written by hand: a
@@ -585,13 +587,14 @@ warned of; a line PlantUML would refuse is refused.
   left to right, whatever the diagram says.
 
 The SVG marks a state and an edge as PlantUML does, so `csdfreplweb` and
-`csdftutor` draw with it in place of PlantUML: `-renderer csdflayoutsvg` draws
-each diagram so without running any command, and `-puml-exec` runs the two
-after another tool, such as `csdfdecorate`:
+`csdftutor` draw with it in place of PlantUML: `-puml-exec` runs the two, or
+the two after another tool, such as `csdfdecorate`:
 
 ```console
 $ csdflayout examples/csdfpromote/RECEIPTS.puml | csdflayoutsvg > RECEIPTS.svg
-$ csdfreplweb -renderer csdflayoutsvg examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
+$ csdflayout examples/csdfpromote/RECEIPTS.puml | csdflayoutsvg -js-cmd "deno run" > RECEIPTS.svg
+$ csdfreplweb -puml-exec "sh -c 'csdflayout | csdflayoutsvg'" examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
+$ csdfreplweb -puml-exec "sh -c 'csdflayout | csdflayoutsvg -js-cmd \"deno run\"'" examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)\" | csdflayout | csdflayoutsvg'" \
     examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 ```
@@ -639,13 +642,13 @@ the glue's `lint` whether it reads each atom of every guard and post, as
 csdfirbmc would read it, and walks no state, so it answers before csdfirbmc
 would build its start state. Which atoms are environment functions is not
 written in the diagram, so every atom is asked: lint with a glue a diagram
-written in its language alone. Every glue the tools bundle but the proof
-glues answers `lint`: the python glue reads the pure subset and the names its
+written in its language alone. Every glue the tools bundle but csdfglue-isabelle answers `lint`: the python glue reads the pure subset and the names its
 definitions give, the go glue parses the atom as its compiler would, without
 compiling it, so not its names, and the en and ja glues check only the
-brackets and the characters standing for holes (docs/GLUE_CAPABILITIES.md).
-Of a glue that does not answer `lint`, such as csdfglue-lean or
-csdfglue-isabelle, csdflint still lifts the markers through it and runs every
+brackets and the characters standing for holes, and the lean glue parses
+the atom as a term of Lean under the notation of its DEFS, without
+elaborating it (docs/GLUE_CAPABILITIES.md). Of a glue that does not answer
+`lint`, such as csdfglue-isabelle, csdflint still lifts the markers through it and runs every
 other rule, and the rule `atom-language-unchecked` says, once per file holding
 atoms, that they are not checked; so it does given `-evaluator-go`, the Go
 glue's table in-process, which answers no `lint` (the go glue answering
@@ -851,6 +854,16 @@ the value type and its builtins are reserved; DEFS defines none of them:
 
 ```
 $ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
+```
+
+csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
+Build it in a checkout with [elan](https://github.com/leanprover/elan) installed, and name
+it with `CSDF_LEAN_GLUE` (or put it on the PATH as `leanglue`):
+
+```
+$ (cd csdf/bmc/leanglue && lake build)
+$ export CSDF_LEAN_GLUE=$PWD/csdf/bmc/leanglue/.lake/build/bin/leanglue
+$ csdflivelockfree -target lean -prover 'csdfglue-lean defs.lean' a.puml
 ```
 
 Given the checks data with `-checks checks.json` ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md),
@@ -2591,8 +2604,7 @@ published on [GitHub Pages](https://kuniwak.github.io/puml-parallel/).
 The drawing is the SVG PlantUML renders: `csdfreplweb` runs the command
 `-puml-exec` gives (`plantuml -pipe -tsvg` by default) in the diagram's
 directory, split into words as a shell splits them but without a shell;
-`-renderer csdflayoutsvg` (beta) draws it as `csdflayout | csdflayoutsvg` does instead,
-with no PlantUML. A
+`-puml-exec "sh -c 'csdflayout | csdflayoutsvg'"` (beta) draws it with no PlantUML. A
 promotion is explored as its expansion, and the page marks the local
 diagrams its `<<promote>>` blocks draw: on each local state, a piece for
 every instance there, labelled by its ID in a colour of its own that the
@@ -2921,6 +2933,9 @@ fixed when it starts, so `replay` refuses a report whose `environment` it
 does not walk: one whose `--env` gave a function another value or a value
 the daemon's `-env` does not give, or that did not give a function the
 daemon's `-env` gives. Run `csdfreplcmd help` for the full command list.
+`csdfrepld` takes its glue as `csdfrepl` does, for every session: one of
+`-evaluator-go`, `-evaluator` and `-evaluator-module`, and `-python` for
+`-evaluator-module`; `-checks` with `-evaluator-go` is refused.
 
 ## Documentation
 

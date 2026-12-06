@@ -99,7 +99,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 				t.Errorf("want %q in\n%s", want, text)
 			}
 			for _, line := range strings.Split(text, "\n") {
-				if strings.Contains(line, " --> ") && strings.Contains(line, "  ") {
+				if strings.Contains(line, " --> ") && strings.Contains(strings.TrimLeft(line, " "), "  ") {
 					t.Errorf("want no double space in %q", line)
 				}
 			}

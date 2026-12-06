@@ -87,3 +87,12 @@ func CheckerOf(checks string, env []bmc.Binding, g csdfbmc.RenderingGlue) (bmc.C
 	}
 	return bmc.Checker{Checks: checks, Evaluator: g.Command.Evaluator, EvaluatorModule: g.Command.EvaluatorModule, Python: g.Command.Python, Env: env}, nil
 }
+
+// GoGlueChecksUsage is the help paragraph of a REPL tool taking its glue
+// by ValidateGlueOptions and its checker by CheckerOf.
+func GoGlueChecksUsage(tool string) string {
+	return "Given -evaluator-go, " + tool + ` reads them as without it; -checks with
+-evaluator-go is refused, for the Go glue's checker needs its definitions
+besides (csdfirbmc go): csdfreplweb -go-defs and -go-module take them.
+`
+}

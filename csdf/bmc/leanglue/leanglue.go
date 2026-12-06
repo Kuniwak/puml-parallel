@@ -1,0 +1,19 @@
+// Package leanglue is the Lean glue, the program csdfglue-lean runs
+// (docs/GLUE_COMMANDS.md, Proof definitions): a proof glue written in Lean
+// 4, in this directory, that `lake build` writes to .lake/build/bin/leanglue.
+// It answers prelude, define, render and lift as the Python glue
+// csdfbmc.prover_glue lean answers them, byte for byte
+// (testdata/conformance), hello too but for lint in its supports, and lint, which parses an atom as a term of
+// Lean under the notation of its DEFS without elaborating it
+// (testdata/lint).
+package leanglue
+
+import "github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+
+// Choice is how csdfglue-lean finds the Lean glue: $CSDF_LEAN_GLUE, a path
+// or a name on the PATH, else leanglue on the PATH.
+var Choice = csdfbmc.Choice{Variable: "CSDF_LEAN_GLUE", Default: "leanglue"}
+
+// Built is where `lake build` in this directory writes the Lean glue,
+// relative to it.
+const Built = ".lake/build/bin/leanglue"
