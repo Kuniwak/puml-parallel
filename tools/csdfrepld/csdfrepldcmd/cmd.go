@@ -49,5 +49,5 @@ func serviceOf(opts *Options, lift coreio.Lift, spell core.Spell) *proto.Service
 		check = opts.Checker.Agrees
 		suggesters = opts.Checker.Suggesters(bmc.RunCsdfbmc)
 	}
-	return proto.NewService(version.Version, opts.Common.Debug(), check, suggesters, lift).WithSpell(spell)
+	return proto.NewService(version.Version, opts.Common.Debug(), check, suggesters, lift, spell)
 }

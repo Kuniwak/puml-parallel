@@ -878,7 +878,7 @@ func TestSessionNewReadsTheMarkersOfTheDiagramByTheServicesLift(t *testing.T) {
 	lifted := errors.New("lifted")
 	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, lifted
-	})
+	}, core.AsWritten)
 
 	// Execute
 	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram)})
@@ -903,7 +903,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	}
 	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, errors.New("lifted again")
-	})
+	}, core.AsWritten)
 
 	// Execute
 	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(source), Lifted: lifted})
@@ -914,12 +914,15 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	}
 }
 
+// testLift reads the Go glue's markers of the diagrams of these tests.
+var testLift = gomarkers.LiftRecorded(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	return clause.And{}, errors.New("a test diagram records a language other than go")
+})
+
 // newService is NewService reading the Go glue's markers of the diagrams
-// of these tests.
+// of these tests, their clauses shown as written.
 func newService(version string, debug bool, check EnvironmentCheck, suggesters animation.SuggesterFactory) *Service {
-	return NewService(version, debug, check, suggesters, gomarkers.LiftRecorded(func(clause.And, core.Role, *core.Language) (clause.And, error) {
-		return clause.And{}, errors.New("a test diagram records a language other than go")
-	}))
+	return NewService(version, debug, check, suggesters, testLift, core.AsWritten)
 }
 
 // marked writes each conjunct of a clause back marked: an atom followed by
@@ -939,7 +942,7 @@ func marked(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
 
 func TestHandleShowsTheClausesAConjunctToALineAsTheServicesSpellWritesThemBack(t *testing.T) {
 	// Setup
-	service := newService("test-version", false, AnyEnvironment, animation.NoSuggesters).WithSpell(marked)
+	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, testLift, marked)
 	created := service.Handle(Request{Command: CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
 	if !created.OK {
 		t.Fatalf("session_new failed: %s", created.Error)

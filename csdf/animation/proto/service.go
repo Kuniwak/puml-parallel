@@ -48,8 +48,7 @@ type Service struct {
 	// lift reads the markers of a new session's diagram; coreio.NoLift
 	// unless WithLift gives one.
 	lift coreio.Lift
-	// spell writes a session's clauses back for display; core.AsWritten
-	// unless WithSpell gives one.
+	// spell writes a session's clauses back for display.
 	spell core.Spell
 	// environmentCheck refuses a replay whose report was made in an
 	// environment the suggesters do not walk.
@@ -86,7 +85,9 @@ func AnyEnvironment(*animation.Environment) error { return nil }
 // accept statevar picks; animation.NoSuggesters when the daemon has no
 // checker. lift reads the markers of a new session's diagram
 // (docs/NO_BUILTIN_SYNTAX.md); coreio.NoLift when the daemon has no glue.
-func NewService(version string, debug bool, environmentCheck EnvironmentCheck, suggesters animation.SuggesterFactory, lift coreio.Lift) *Service {
+// spell writes its clauses back for display (Display); core.AsWritten shows
+// them as written.
+func NewService(version string, debug bool, environmentCheck EnvironmentCheck, suggesters animation.SuggesterFactory, lift coreio.Lift, spell core.Spell) *Service {
 	return &Service{
 		sessions:         map[string]*entry{},
 		version:          version,
@@ -94,15 +95,8 @@ func NewService(version string, debug bool, environmentCheck EnvironmentCheck, s
 		environmentCheck: environmentCheck,
 		suggesters:       suggesters,
 		lift:             lift,
-		spell:            core.AsWritten,
+		spell:            spell,
 	}
-}
-
-// WithSpell makes s show the clauses of a new session's diagram as spell
-// writes them back (docs/NO_BUILTIN_SYNTAX.md, Display). It answers s.
-func (s *Service) WithSpell(spell core.Spell) *Service {
-	s.spell = spell
-	return s
 }
 
 // Handle dispatches one request and returns its response.
