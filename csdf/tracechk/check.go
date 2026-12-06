@@ -111,25 +111,33 @@ type Unperformed struct {
 	Enabled []string
 }
 
-// RefusalStep is one refusal of the trace and every way the diagram can have
-// performed the prefix before it into a stable state with no edge for any of
-// its events, every guard taken as true, stability included (a tau edge is
-// one, whatever its guard). The refusal holds only if, along some of them,
-// the clauses can all hold.
-//
-// When there is no such way, the refusal is not shown with every guard
-// true, and Conditional are the tau edges and edges for its events, each with
-// a guard or a post, out of the states the diagram may be in that have no
-// such edge with neither: the refusal can hold only if every such edge out
-// of one of those states is disabled.
-type RefusalStep struct {
-	Refusal     Refusal
-	Paths       []PrefixPath
-	Conditional []core.Edge
+// RefusalPath is one way the diagram performs the prefix of a refusal, every
+// guard taken as true, into a state Dst that may refuse its events: Blockers
+// are the edges out of Dst that keep it from refusing them (Graph.Blockers),
+// none of which has neither a guard nor a post. Dst refuses the events iff
+// every one of Blockers is disabled, so it refuses them with every guard
+// true iff there is none.
+type RefusalPath struct {
+	Path     Path
+	Dst      string
+	Blockers []core.Edge
 }
 
-// Shown says whether the diagram makes the refusal with every guard true.
-func (rs RefusalStep) Shown() bool { return len(rs.Paths) > 0 }
+// RefusalStep is one refusal of the trace and every way the diagram can have
+// performed the prefix before it into a state that may refuse its events.
+// The refusal is one of the diagram iff, along some of them, the clauses can
+// all hold and every blocker is disabled (RefusalFormula).
+type RefusalStep struct {
+	Refusal Refusal
+	Paths   []RefusalPath
+}
+
+// Shown says whether the diagram makes the refusal with every guard true:
+// some path reaches a state with no blocker. A tau edge is a blocker, so a
+// state is stable with every guard true only if it has none.
+func (rs RefusalStep) Shown() bool {
+	return slices.ContainsFunc(rs.Paths, func(p RefusalPath) bool { return len(p.Blockers) == 0 })
+}
 
 // Unrefused says which refusal of the trace the diagram cannot make
 // whatever its guards: after its prefix every state the diagram may be in
@@ -192,8 +200,9 @@ func (r Result) Present() bool {
 // an environment offering the events one at a time is guaranteed to have each
 // accepted. Under ReadingMay, some run performs the whole trace, so a
 // nondeterministic branch that gets stuck does not count against it. Under
-// either, each refusal of t must be one some stable state the diagram may be
-// in after its prefix can make, which makes (prefix, events) a failure of d.
+// either, each refusal of t is one of d iff some state the diagram may be in
+// after its prefix refuses its events, which makes (prefix, events) a
+// failure of d; a state with no blocker does so with every guard true.
 //
 // A path never repeats a state within one run of tau edges, so a tau cycle
 // yields finitely many paths, and paths that would go round one are left out.
@@ -260,15 +269,15 @@ func Check(m Match, reading Reading, d *core.Diagram, t Trace) Result {
 	}
 	var refused []RefusalStep
 	for _, r := range t.Refusals {
-		paths := slices.DeleteFunc(slices.Clone(byIndex[r.After]), func(p PrefixPath) bool {
-			return !g.Refuses(m, p.Dst, r.Events)
-		})
-		rs := RefusalStep{Refusal: r, Paths: paths}
-		if len(paths) == 0 {
-			rs.Paths = nil
-			rs.Conditional = g.conditionalBlockers(m, statesAt(byIndex[r.After]), r.Events)
+		var paths []RefusalPath
+		for _, p := range byIndex[r.After] {
+			bs := g.Blockers(m, p.Dst, r.Events)
+			if slices.ContainsFunc(bs, surelyEnabled) {
+				continue
+			}
+			paths = append(paths, RefusalPath{Path: p.Path, Dst: p.Dst, Blockers: bs})
 		}
-		refused = append(refused, rs)
+		refused = append(refused, RefusalStep{Refusal: r, Paths: paths})
 	}
 	return Result{Trace: t, Reading: reading, Steps: steps, Runs: runs, Refused: refused}
 }
@@ -296,7 +305,7 @@ func (g Graph) conditionalBlockers(m Match, states []string, events []string) []
 	var conditional []core.Edge
 	for _, s := range states {
 		bs := g.Blockers(m, s, events)
-		if slices.ContainsFunc(bs, func(e core.Edge) bool { return len(e.Guard.Conjuncts) == 0 && len(e.Post.Conjuncts) == 0 }) {
+		if slices.ContainsFunc(bs, surelyEnabled) {
 			continue
 		}
 		conditional = append(conditional, bs...)
@@ -304,13 +313,10 @@ func (g Graph) conditionalBlockers(m Match, states []string, events []string) []
 	return conditional
 }
 
-// statesAt are the states paths end in, sorted, without repeats.
-func statesAt(paths []PrefixPath) []string {
-	states := map[string]bool{}
-	for _, p := range paths {
-		states[p.Dst] = true
-	}
-	return sorted(states)
+// surelyEnabled says whether e has neither a guard nor a post, and so is
+// enabled whatever the clauses.
+func surelyEnabled(e core.Edge) bool {
+	return len(e.Guard.Conjuncts) == 0 && len(e.Post.Conjuncts) == 0
 }
 
 // prefixPaths enumerates, for every i < upto, the paths performing the first i

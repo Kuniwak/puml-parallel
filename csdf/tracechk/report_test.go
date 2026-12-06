@@ -197,6 +197,27 @@ D --> A : q ; ; $n' = 1
 			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
 			Golden:   "absentpresent.md",
 		},
+		"expecting absence, a refusal a guarded edge blocks counts toward presence": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+B : n ; n
+state "E" as E
+E : n ; n
+state "F" as F
+[*] --> A : $n' = 0
+A --> B : p ; $n = 1 ; @eq(n', n)
+A --> E : p ; ; @eq(n', n)
+E --> F : q ; $n > 5
+@enduml
+`,
+			Reading:  tracechk.ReadingMay,
+			Expect:   tracechk.ExpectAbsent,
+			Trace:    []string{"p"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
+			Golden:   "absentguarded.md",
+		},
 		"expecting absence, a refusal not shown states what makes it absent": {
 			Diagram: `@startuml
 state "A" as A

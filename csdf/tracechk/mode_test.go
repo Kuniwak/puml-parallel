@@ -42,7 +42,7 @@ func TestNewMode(t *testing.T) {
 }
 
 func TestModeViolated(t *testing.T) {
-	shown := tracechk.RefusalStep{Paths: []tracechk.PrefixPath{{Dst: "a"}}}
+	shown := tracechk.RefusalStep{Paths: []tracechk.RefusalPath{{Dst: "a"}}}
 	testCases := map[string]struct {
 		Expect  tracechk.Expect
 		Results []tracechk.Result

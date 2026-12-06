@@ -88,23 +88,28 @@ with a disjunct per run, that the clauses along some run can all hold.
 HOLDS settles that the trace is one of the diagram; FAILS settles it only
 for the listed runs.
 
-A refusal is shown with every guard true when, after its prefix, some state
-the diagram may be in (tau steps after the last event included) is stable
-and has no edge for any of its events; stability too is decided with every
-guard true, so a state with a tau edge is unstable whatever its guard. A
-shown refusal is listed in the report of an accepted trace with every path
-to a refusing state and the obligation that the clauses along some path can
-all hold. A refusal not shown is reported as REFUSAL NOT SHOWN with the
-edges with a guard or a post that would have to be disabled for a state to
-refuse its events, and the exit status stays 0. Only when every state the
-diagram may be in has a tau edge or an edge for one of its events with
-neither a guard nor a post, which is taken as enabled, is the refusal
-reported as rejected, with exit status 1: a false guard only removes
-states, so the diagram cannot make it whatever its clauses. Under either
-reading, a refusal is so checked at the states the diagram may be in after
-its prefix, so a shown refusal whose obligation holds makes the prefix and
-the refused events a stable failure of the diagram; several refusals are
-several such failures, each of its own prefix.
+A refusal is checked at the states the diagram may be in after its prefix
+(tau steps after the last event included). A state refuses its events iff
+every blocker out of it is disabled: every tau edge, which would make it
+unstable, and every edge for one of its events. A refusal of an accepted
+trace is listed with every path to a state with no blocker that has neither
+a guard nor a post, the blockers out of the state reached, and the
+obligation
+
+  (∃ v@0 ... . clauses along the path ∧ ¬enabled(b_1) ∧ ¬enabled(b_2) ∧ ...) ∨ ...
+
+with a disjunct per path, that along some path the clauses can all hold
+with every blocker disabled. HOLDS settles that the diagram makes the
+refusal; FAILS settles it only for the listed paths. The refusal is shown
+with every guard true when some listed state has no blocker at all;
+otherwise it is reported as REFUSAL NOT SHOWN, with the same obligation, and
+the exit status stays 0. Only when every state the diagram may be in has a
+blocker with neither a guard nor a post, which is taken as enabled, is the
+refusal reported as rejected, with exit status 1: a false guard only removes
+states, so the diagram cannot make it whatever its clauses. A refusal whose
+obligation holds makes the prefix and the refused events a stable failure of
+the diagram; several refusals are several such failures, each of its own
+prefix.
 
 What each trace with its refusals is expected to be is chosen by -expect:
 
@@ -115,12 +120,11 @@ What each trace with its refusals is expected to be is chosen by -expect:
 
 Under absent, a trace rejected, or stating a refusal the diagram cannot
 make whatever its guards, is reported as ABSENT. A trace accepted with every
-refusal shown is reported as PRESENT, with the condition under which it is
-absent after all: the obligation of its runs or of some refusal fails. A
-trace with a refusal not shown is reported as REFUSAL NOT SHOWN, with the
-condition that it is absent if, out of every state listed under that
-refusal, some listed edge is enabled. The prompt asks for ABSENT or PRESENT,
-and the exit status is 1 when some trace is PRESENT and 0 otherwise.
+refusal shown is reported as PRESENT, and one with a refusal not shown as
+REFUSAL NOT SHOWN, each with the condition under which it is absent after
+all, "Absent iff": the obligation of its runs or of some refusal fails. The
+prompt asks for ABSENT or PRESENT, and the exit status is 1 when some trace
+is PRESENT and 0 otherwise.
 
 Events are free-form text and their notation is not fixed, so the way a trace
 event is looked up in the diagram is one of two simple rules chosen by -match:

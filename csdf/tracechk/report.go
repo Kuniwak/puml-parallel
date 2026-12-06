@@ -154,23 +154,12 @@ func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result, expect Expe
 
 // writeAbsence states, for a trace accepted under ReadingMay, when it is
 // absent from the diagram with its refusals after all: when the obligation
-// of its runs or of a shown refusal fails, or a refusal not shown is not
-// made.
+// of its runs or of some refusal fails.
 func writeAbsence(sb *strings.Builder, d *core.Diagram, r Result) error {
-	sb.WriteString("## Absence\n\n")
-	if !r.Present() {
-		sb.WriteString(`The trace with its refusals is expected to be absent from the diagram. A
-refusal not shown is made only if, out of some state listed under it, every
-edge listed is disabled, so the trace with its refusals is absent if, for
-some refusal not shown, every state listed under it has an enabled edge
-listed out of it, or if some obligation above fails.
+	sb.WriteString(`## Absence
 
-`)
-		return nil
-	}
-	sb.WriteString(`The trace with its refusals is expected to be absent from the diagram, and
-the diagram performs the trace and makes each refusal when every guard is
-true. It is absent iff some obligation above fails:
+The trace with its refusals is expected to be absent from the diagram. It is
+absent iff some obligation above fails:
 
 `)
 	ob, err := someFeasible(d, r.Runs)
@@ -179,7 +168,7 @@ true. It is absent iff some obligation above fails:
 	}
 	disjuncts := []logic.Formula{logic.Not(ob)}
 	for _, rs := range r.Refused {
-		ob, err := someFeasible(d, rs.paths())
+		ob, err := refusalObligation(d, rs)
 		if err != nil {
 			return err
 		}
@@ -194,13 +183,11 @@ const absentPrompt = `## Prompt
 Decide whether the trace with its refusals is absent from the diagram,
 reading each atom as the statement its text makes of its holes. Answer
 ABSENT, naming an obligation above that fails and why no valuation
-satisfies it, or a refusal not shown and why every state listed under it
-has an enabled edge listed out of it; or PRESENT, giving valuations that
-satisfy every obligation above and, for each refusal not shown, a state
-listed under it whose listed edges are all disabled. A guard is not true
-because it is written down. PRESENT settles that the trace with its
-refusals is one of the diagram; ABSENT settles that it is not only for the
-listed paths, since paths going round a ` + "`tau`" + ` cycle are not listed.
+satisfies it, or PRESENT, giving valuations that satisfy every obligation
+above. A guard is not true because it is written down. PRESENT settles
+that the trace with its refusals is one of the diagram; ABSENT settles
+that it is not only for the listed paths, since paths going round a
+` + "`tau`" + ` cycle are not listed.
 
 `
 
@@ -295,22 +282,43 @@ going round a ` + "`tau`" + ` cycle are not listed.
 
 `
 
-// writeRefusal states, for the n-th refusal of t, the paths to the stable
-// states with no edge for any of its events, and the obligation that the
-// clauses along some of them can all hold.
+// writeRefusal states, for the n-th refusal of t, the paths to the states
+// that may refuse its events, the edges out of each that must be disabled
+// for it to, and the obligation that along some path the clauses can all
+// hold with those edges disabled.
 func writeRefusal(sb *strings.Builder, d *core.Diagram, t Trace, n int, rs RefusalStep) error {
-	if !rs.Shown() {
-		return writeUnshownRefusal(sb, t, n, rs)
+	fmt.Fprintf(sb, "## Refusal %d: %s after %s", n, joinEvents(rs.Refusal.Events), prefixText(t.Events[:rs.Refusal.After]))
+	if rs.Shown() {
+		sb.WriteString("\n\n")
+	} else {
+		sb.WriteString(": NOT SHOWN\n\nWith every guard true, and a `tau` edge making its state unstable whatever\nits guard, no state the diagram may be in refuses them.\n\n")
 	}
-	fmt.Fprintf(sb, "## Refusal %d: %s after %s\n\n", n, joinEvents(rs.Refusal.Events), prefixText(t.Events[:rs.Refusal.After]))
-	sb.WriteString("Each path below reaches a stable state with no edge for any of them. The\nrefusal is one of the diagram iff some path is feasible.\n\n")
+	sb.WriteString(`Each path below reaches a state the diagram may be in after the prefix. The
+state refuses them iff every edge listed out of it, each with a guard or a
+post, is disabled; this tool does not decide whether one is. The refusal is
+one of the diagram iff along some path the clauses can all hold with those
+edges disabled.
+
+`)
 	for j, p := range rs.Paths {
 		fmt.Fprintf(sb, "### Path R%d.%d: reaches %s\n\n", n, j+1, p.Dst)
 		if err := writePathTable(sb, d, p.Path); err != nil {
 			return err
 		}
+		if len(p.Blockers) > 0 {
+			sb.WriteString("| edge out of the reached state, which must be disabled | transition | guard | post |\n")
+			sb.WriteString("|-------------------------------------------------------|------------|-------|------|\n")
+			for _, e := range p.Blockers {
+				row, err := edgeCells(e)
+				if err != nil {
+					return err
+				}
+				fmt.Fprintf(sb, "| `%s` | %s |\n", e.Event.Label(), row)
+			}
+			sb.WriteString("\n")
+		}
 	}
-	ob, err := someFeasible(d, rs.paths())
+	ob, err := refusalObligation(d, rs)
 	if err != nil {
 		return err
 	}
@@ -318,28 +326,52 @@ func writeRefusal(sb *strings.Builder, d *core.Diagram, t Trace, n int, rs Refus
 	return nil
 }
 
-// writeUnshownRefusal lists, for the n-th refusal of t, which the diagram
-// does not make with every guard true, the edges with a guard or a post
-// that would have to be disabled for it to.
-func writeUnshownRefusal(sb *strings.Builder, t Trace, n int, rs RefusalStep) error {
-	fmt.Fprintf(sb, "## Refusal %d: %s after %s: NOT SHOWN\n\n", n, joinEvents(rs.Refusal.Events), prefixText(t.Events[:rs.Refusal.After]))
-	sb.WriteString(`With every guard true, and a ` + "`tau`" + ` edge making its state unstable whatever
-its guard, no state the diagram may be in refuses them. A state below
-refuses them only if every edge listed out of it, each with a guard or a
-post, is disabled; this tool does not decide whether one is.
-
-| edge with a guard or a post, which must be disabled | transition | guard | post |
-|-----------------------------------------------------|------------|-------|------|
-`)
-	for _, e := range rs.Conditional {
-		row, err := edgeCells(e)
-		if err != nil {
-			return err
-		}
-		fmt.Fprintf(sb, "| `%s` | %s |\n", e.Event.Label(), row)
+// RefusalFormula is the formula that the diagram, along p, reaches a state
+// that refuses the events of its refusal:
+//
+//	∃ v@0 k#1 v@1 … . clauses along p ∧ ¬enabled(b_1) ∧ ¬enabled(b_2) ∧ …
+//
+// over the blockers b_j of p, each enabled(b_j) (obligation.Enabled) read
+// at the values after the last step of p. A tau edge is a blocker, so the
+// state is stable exactly when every tau edge out of it is disabled. With no
+// blocker it is the feasibility of p.
+func RefusalFormula(d *core.Diagram, p RefusalPath) (logic.Formula, error) {
+	r := run{}
+	along, err := r.pathClauses(d, p.Path)
+	if err != nil {
+		return nil, fmt.Errorf("tracechk.RefusalFormula: %w", err)
 	}
-	sb.WriteString("\n")
-	return nil
+	conjuncts := []logic.Formula{along}
+	for _, b := range p.Blockers {
+		enabled, err := obligation.Enabled(*d, b)
+		if err != nil {
+			return nil, fmt.Errorf("tracechk.RefusalFormula: %w", err)
+		}
+		before, err := r.before(d, b, len(p.Path))
+		if err != nil {
+			return nil, fmt.Errorf("tracechk.RefusalFormula: %w", err)
+		}
+		conjuncts = append(conjuncts, logic.Not(logic.Rename(enabled, before)))
+	}
+	f, err := r.some(logic.Simplify(logic.And(conjuncts...)))
+	if err != nil {
+		return nil, fmt.Errorf("tracechk.RefusalFormula: %w", err)
+	}
+	return f, nil
+}
+
+// refusalObligation is that the diagram makes the refusal of rs along some
+// of its paths.
+func refusalObligation(d *core.Diagram, rs RefusalStep) (logic.Formula, error) {
+	disjuncts := make([]logic.Formula, 0, len(rs.Paths))
+	for _, p := range rs.Paths {
+		f, err := RefusalFormula(d, p)
+		if err != nil {
+			return nil, err
+		}
+		disjuncts = append(disjuncts, f)
+	}
+	return logic.Or(disjuncts...), nil
 }
 
 // feasible is the formula that the clauses along path can all hold: their
@@ -364,15 +396,6 @@ func someFeasible(d *core.Diagram, paths []Path) (logic.Formula, error) {
 		disjuncts = append(disjuncts, f)
 	}
 	return logic.Or(disjuncts...), nil
-}
-
-// paths are the paths of rs to its refusing states.
-func (rs RefusalStep) paths() []Path {
-	ps := make([]Path, len(rs.Paths))
-	for i, p := range rs.Paths {
-		ps[i] = p.Path
-	}
-	return ps
 }
 
 // writePathTable tabulates the start edge as step 0 and each edge of the

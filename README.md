@@ -973,27 +973,33 @@ event	refuse
 1	2
 ```
 
-A refusal is shown with every guard true when, after its prefix, some state
-the diagram may be in (`tau` steps after the last event included) is stable
-and has no edge for any of its events, so the trace above is accepted by
-`A --> B : 1`, `A --> C : 1`, `C --> D : 2`: `A` refuses `2`, and so does
-`B`. Stability too is decided with every guard true: a state with a `tau`
-edge is unstable whatever its guard. A shown refusal is listed in the report
-of an accepted trace with every path to a refusing state and the obligation
-that the clauses along some path can all hold; here HOLDS settles that the
-diagram makes the refusal, while FAILS settles it only for the listed paths.
-A refusal not shown is reported as `REFUSAL NOT SHOWN` with the edges with a
-guard or a post that would have to be disabled for a state to refuse its
-events, and the exit status stays 0. Only when every state the diagram may be
-in has a `tau` edge or an edge for one of its events with neither a guard nor
-a post, which is taken as enabled, is the refusal reported as rejected, and
-the tool exits 1: a false guard only removes states, so the diagram cannot
-make it whatever its clauses. Under either reading a refusal is checked at
-the states the diagram may be in after its prefix, so a shown refusal whose
-obligation holds makes the prefix and the refused events a stable failure of
-the diagram, and several refusals in one TSV are several such failures, each
-of its own prefix. With `-reading may` and a refusal after the last event,
-the TSV is therefore checked as one failure `(s, X)` of the diagram.
+A refusal is checked at the states the diagram may be in after its prefix
+(`tau` steps after the last event included). A state refuses its events iff
+every blocker out of it is disabled: every `tau` edge, which would make it
+unstable, and every edge for one of its events. The trace above is accepted
+by `A --> B : 1`, `A --> C : 1`, `C --> D : 2`: `A` refuses `2`, and so does
+`B`. A refusal of an accepted trace is listed with every path to a state with
+no blocker that has neither a guard nor a post, the blockers out of the state
+reached, and the obligation that along some path the clauses can all hold
+with every blocker disabled:
+
+```
+(∃ v@0 … . clauses along the path ∧ ¬enabled(b_1) ∧ ¬enabled(b_2) ∧ …) ∨ …
+```
+
+with a disjunct per path. Here HOLDS settles that the diagram makes the
+refusal, while FAILS settles it only for the listed paths. The refusal is
+shown with every guard true when some listed state has no blocker at all;
+otherwise it is reported as `REFUSAL NOT SHOWN`, with the same obligation,
+and the exit status stays 0. Only when every state the diagram may be in has
+a blocker with neither a guard nor a post, which is taken as enabled, is the
+refusal reported as rejected, and the tool exits 1: a false guard only
+removes states, so the diagram cannot make it whatever its clauses. A
+refusal whose obligation holds makes the prefix and the refused events a
+stable failure of the diagram, under either reading, and several refusals in
+one TSV are several such failures, each of its own prefix. With
+`-reading may` and a refusal after the last event, the TSV is therefore
+checked as one failure `(s, X)` of the diagram.
 
 What each TSV is expected to be is chosen with `-expect`. `member` (the
 default) expects the sequence with its refusals to be one of the diagram, as
@@ -1002,13 +1008,11 @@ the diagram, or some refusal is no failure of its prefix. It needs
 `-reading may`, under which both are memberships; with `must` the tool refuses
 the option. A rejected sequence, and a refusal the diagram cannot make
 whatever its clauses, are reported as `ABSENT`. A sequence accepted with
-every refusal shown is reported as `PRESENT`, with the condition under which
-it is absent after all, `Absent iff:` the obligation of its runs or of some
-refusal fails. A refusal not shown is reported as before, with the condition
-that the sequence is absent if, out of every state listed under it, some
-listed edge is enabled. The prompt asks for `ABSENT` or `PRESENT`, and the
-tool exits 1 when some TSV is `PRESENT` with every guard true and 0
-otherwise.
+every refusal shown is reported as `PRESENT`, and one with a refusal not
+shown as `REFUSAL NOT SHOWN`, each with the condition under which it is
+absent after all, `Absent iff:` the obligation of its runs or of some
+refusal fails. The prompt asks for `ABSENT` or `PRESENT`, and the tool exits
+1 when some TSV is `PRESENT` with every guard true and 0 otherwise.
 
 A trace event is text, so it is looked up in the diagram by one of two simple
 rules chosen with `-match`. `exact` (the default) accepts it as an event of a

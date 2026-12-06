@@ -28,8 +28,11 @@ Obligation: ∀ n@0. "$_0 = 0"(n@0) → (∃ n'. "$_0 = 0"(n@0) ∧ n' = n@0) �
 
 ## Refusal 1: `q` after `p`
 
-Each path below reaches a stable state with no edge for any of them. The
-refusal is one of the diagram iff some path is feasible.
+Each path below reaches a state the diagram may be in after the prefix. The
+state refuses them iff every edge listed out of it, each with a guard or a
+post, is disabled; this tool does not decide whether one is. The refusal is
+one of the diagram iff along some path the clauses can all hold with those
+edges disabled.
 
 ### Path R1.1: reaches B
 
@@ -41,7 +44,21 @@ refusal is one of the diagram iff some path is feasible.
 - after step 0: A (n@0)
 - after step 1: B (n@1)
 
-Obligation: ∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 0"(n@0) ∧ n@1 = n@0
+### Path R1.2: reaches C
+
+| step | event | transition | guard | post |
+|-----:|-------|------------|-------|------|
+| 0 | (start) | `[*] --> A` (L8) |  | $n' = 0 |
+| 1 | `p` | `A --> C` (L10) | true | @eq(n', n) |
+
+- after step 0: A (n@0)
+- after step 1: C (n@1)
+
+| edge out of the reached state, which must be disabled | transition | guard | post |
+|-------------------------------------------------------|------------|-------|------|
+| `q` | `C --> A` (L11) | true | @eq(n', n) |
+
+Obligation: (∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 0"(n@0) ∧ n@1 = n@0) ∨ ∃ n@0 n@1. "$_0 = 0"(n@0) ∧ n@1 = n@0 ∧ ¬∃ n'. n' = n@1
 
 ## Prompt
 

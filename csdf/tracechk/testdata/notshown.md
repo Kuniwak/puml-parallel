@@ -12,13 +12,27 @@ round a `tau` cycle, and their obligations, are not listed.
 ## Refusal 1: `q` after the empty prefix: NOT SHOWN
 
 With every guard true, and a `tau` edge making its state unstable whatever
-its guard, no state the diagram may be in refuses them. A state below
-refuses them only if every edge listed out of it, each with a guard or a
-post, is disabled; this tool does not decide whether one is.
+its guard, no state the diagram may be in refuses them.
 
-| edge with a guard or a post, which must be disabled | transition | guard | post |
-|-----------------------------------------------------|------------|-------|------|
+Each path below reaches a state the diagram may be in after the prefix. The
+state refuses them iff every edge listed out of it, each with a guard or a
+post, is disabled; this tool does not decide whether one is. The refusal is
+one of the diagram iff along some path the clauses can all hold with those
+edges disabled.
+
+### Path R1.1: reaches A
+
+| step | event | transition | guard | post |
+|-----:|-------|------------|-------|------|
+| 0 | (start) | `[*] --> A` (L5) |  | $n' = 0 |
+
+- after step 0: A (n@0)
+
+| edge out of the reached state, which must be disabled | transition | guard | post |
+|-------------------------------------------------------|------------|-------|------|
 | `q` | `A --> B` (L6) | $n = 0 | true |
+
+Obligation: ∃ n@0. "$_0 = 0"(n@0) ∧ ¬"$_0 = 0"(n@0)
 
 ## Prompt
 
