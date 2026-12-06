@@ -3,7 +3,9 @@
 package gluetest
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 )
 
@@ -48,5 +50,22 @@ func RequireGo(t testing.TB) {
 	t.Helper()
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go is not on the PATH")
+	}
+}
+
+// EnvRecordingGo is a go command, goCmd, that records the value of the
+// environment variable name it runs in and fails; recorded is the value
+// it recorded.
+func EnvRecordingGo(t *testing.T, name string) (goCmd string, recorded func() (string, error)) {
+	t.Helper()
+	dir := t.TempDir()
+	got := filepath.Join(dir, "recorded")
+	goCmd = filepath.Join(dir, "go")
+	if err := os.WriteFile(goCmd, []byte("#!/bin/sh\nprintf '%s' \"$"+name+"\" > '"+got+"'\nexit 1\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return goCmd, func() (string, error) {
+		bs, err := os.ReadFile(got)
+		return string(bs), err
 	}
 }

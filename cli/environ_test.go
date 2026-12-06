@@ -32,3 +32,13 @@ func TestSpyProcInoutEnvironIsTheSpysEnv(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+func TestEnvMapOfIsTheVariablesByName(t *testing.T) {
+	// Execute
+	got := EnvMapOf([]string{"A=1=1", "B="})
+
+	// Assert
+	if diff := cmp.Diff(map[string]string{"A": "1=1", "B": ""}, got); diff != "" {
+		t.Error(diff)
+	}
+}

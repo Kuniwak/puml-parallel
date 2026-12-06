@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers/gomarkerstest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
@@ -144,18 +145,13 @@ func TestGoRefusesAnInputFunctionOfTwoNumbersOfInputsBeforeBuilding(t *testing.T
 }
 
 func TestGoBuildsInTheEnvironmentOfTheTool(t *testing.T) {
-	// Setup: a go command that writes $MARK to a file and fails.
-	dir := t.TempDir()
-	got := filepath.Join(dir, "mark")
-	goCmd := filepath.Join(dir, "go")
-	if err := os.WriteFile(goCmd, []byte("#!/bin/sh\nprintf '%s' \"$MARK\" > '"+got+"'\nexit 1\n"), 0o700); err != nil {
-		t.Fatal(err)
-	}
+	// Setup: a go command that records $MARK and fails.
+	goCmd, recorded := gluetest.EnvRecordingGo(t, "MARK")
 	data, err := os.ReadFile("../../../csdf/bmc/compile/testdata/hidden/HIDDEN.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(dir, "d.json")
+	path := filepath.Join(t.TempDir(), "d.json")
 	if err := os.WriteFile(path, gomarkerstest.Marked(t, data), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -166,21 +162,16 @@ func TestGoBuildsInTheEnvironmentOfTheTool(t *testing.T) {
 	status, spy := run(t, env, "go", "-go", goCmd, path, td+"defs", td+"checks.json")
 
 	// Assert
-	mark, err := os.ReadFile(got)
-	if status != 2 || err != nil || string(mark) != "of the tool" {
+	mark, err := recorded()
+	if status != 2 || err != nil || mark != "of the tool" {
 		t.Errorf("status = %d, $MARK %q (%v); want 2 and %q\nstderr: %s", status, mark, err, "of the tool", spy.Stderr.String())
 	}
 }
 
-// buildEnv is the environment a build of the go command needs, the test's
-// own, the cache of the executables a directory of the test's.
+// buildEnv is the environment of the test, which a build of the go
+// command needs, the cache of the executables a directory of the test's.
 func buildEnv(t *testing.T) map[string]string {
-	t.Helper()
-	env := map[string]string{}
-	for _, kv := range os.Environ() {
-		name, value, _ := strings.Cut(kv, "=")
-		env[name] = value
-	}
+	env := cli.EnvMapOf(os.Environ())
 	env["CSDFBMC_CACHE"] = t.TempDir()
 	return env
 }

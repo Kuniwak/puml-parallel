@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 )
 
@@ -61,6 +62,17 @@ func NewEnvironFunc(env map[string]string) EnvironFunc {
 		}
 		return environ
 	}
+}
+
+// EnvMapOf is the variables of environ, each NAME=value, by name: the map
+// NewEnvFunc and NewEnvironFunc take.
+func EnvMapOf(environ []string) map[string]string {
+	env := make(map[string]string, len(environ))
+	for _, kv := range environ {
+		name, value, _ := strings.Cut(kv, "=")
+		env[name] = value
+	}
+	return env
 }
 
 // ProcInout is what a run of a tool reads and writes: its streams, its

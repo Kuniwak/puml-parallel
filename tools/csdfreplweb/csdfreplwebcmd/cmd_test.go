@@ -440,11 +440,7 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 	}
 	spy := cli.SpyProcInout()
 	// The build of the go command needs the environment of the test.
-	spy.Env = map[string]string{}
-	for _, kv := range os.Environ() {
-		name, value, _ := strings.Cut(kv, "=")
-		spy.Env[name] = value
-	}
+	spy.Env = cli.EnvMapOf(os.Environ())
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	glue := &GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "checks.json"), Cache: t.TempDir()}
 	checker := bmc.Checker{GoModule: glue.Module}
