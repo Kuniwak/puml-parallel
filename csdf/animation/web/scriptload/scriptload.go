@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing/fstest"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/dircache"
 )
 
 // Source gives the scripts of a page, by name (app.js, worker.js, ...).
@@ -31,12 +33,8 @@ func Of(tscCmd []string, cache Cache, sources ...fs.FS) Source {
 	return Release(sources, cache(tsc.Key, tsc.Source()))
 }
 
-// Cache is the Source of what src gives, kept under the key key() answers,
-// so that src is asked only for a key not kept before.
-type Cache func(key func() (string, error), src Source) Source
-
-// NoCache keeps nothing: it is src itself.
-func NoCache(_ func() (string, error), src Source) Source { return src }
+// Cache keeps the scripts tsc compiled (dircache).
+type Cache = dircache.Cache[fs.FS]
 
 // Tsc compiles Sources, the trees of files of one TypeScript project laid
 // over each other, the first holding its tsconfig.json at its root, by the
@@ -87,32 +85,9 @@ func (c Tsc) Source() Source {
 	return c.compile
 }
 
-// Cached is the Cache keeping scripts under dir/<key>. Scripts kept there
-// that cannot be read are compiled again, and those that cannot be kept are
-// only compiled again the next time.
+// Cached is the Cache keeping scripts under dir/<key> (dircache.Dir).
 func Cached(dir string) Cache {
-	return func(key func() (string, error), src Source) Source {
-		return cached(dir, key, src)
-	}
-}
-
-func cached(dir string, key func() (string, error), src Source) Source {
-	return func() (fs.FS, error) {
-		k, err := key()
-		if err != nil {
-			return nil, err
-		}
-		kept := filepath.Join(dir, k)
-		if scripts, err := readAll(os.DirFS(kept)); err == nil {
-			return scripts, nil
-		}
-		scripts, err := src()
-		if err != nil {
-			return nil, err
-		}
-		_ = Write(scripts, kept)
-		return scripts, nil
-	}
+	return dircache.Dir(dir, func(kept string) (fs.FS, error) { return readAll(os.DirFS(kept)) }, Write)
 }
 
 // version is what the tsc says its version is.
@@ -195,26 +170,10 @@ func disjoint(sources []fs.FS) error {
 }
 
 // Write writes scripts into the directory dir, through a directory of its
-// own beside dir, so that a run reading dir never sees it half written. It
-// leaves a dir already there as it is.
+// own beside dir (dircache.Stage), so that a run reading dir never sees it
+// half written. It leaves a dir already there as it is.
 func Write(scripts fs.FS, dir string) error {
-	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
-		return fmt.Errorf("scriptload.Write: %w", err)
-	}
-	staged, err := os.MkdirTemp(filepath.Dir(dir), ".staged-")
-	if err != nil {
-		return fmt.Errorf("scriptload.Write: %w", err)
-	}
-	defer os.RemoveAll(staged)
-	if err := os.CopyFS(filepath.Join(staged, "s"), scripts); err != nil {
-		return fmt.Errorf("scriptload.Write: %w", err)
-	}
-	if err := os.Rename(filepath.Join(staged, "s"), dir); err != nil && !os.IsExist(err) {
-		if _, statErr := os.Stat(dir); statErr != nil {
-			return fmt.Errorf("scriptload.Write: %w", err)
-		}
-	}
-	return nil
+	return dircache.Stage(dir, func(staged string) error { return os.CopyFS(staged, scripts) })
 }
 
 // digestOf is the SHA-256 of the paths and the contents of the files of

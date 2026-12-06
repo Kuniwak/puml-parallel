@@ -27,7 +27,7 @@ func TestReleaseOfABinaryEmbeddingNoScriptsCompilesThem(t *testing.T) {
 func TestOfABinaryEmbeddingNoScriptsIsWhatTheCacheGivesOfTheTsc(t *testing.T) {
 	// Setup: a cache that gives its own scripts, recording it was asked.
 	asked := false
-	cache := func(key func() (string, error), src Source) Source {
+	cache := func(key func() (string, error), src func() (fs.FS, error)) func() (fs.FS, error) {
 		asked = key != nil && src != nil
 		return func() (fs.FS, error) { return fstest.MapFS{"cached.js": {}}, nil }
 	}

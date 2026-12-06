@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/dircache"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 )
@@ -23,7 +24,7 @@ import (
 func Caches() (engineload.Cache, scriptload.Cache) {
 	dir, err := os.UserCacheDir()
 	if err != nil {
-		return engineload.NoCache, scriptload.NoCache
+		return engineload.NoCache, dircache.None[fs.FS]
 	}
 	root := filepath.Join(dir, "csdfreplweb")
 	return engineload.Cached(root), scriptload.Cached(filepath.Join(root, "scripts"))
