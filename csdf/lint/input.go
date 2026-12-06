@@ -57,20 +57,30 @@ type Source struct {
 	Content []byte
 }
 
+// InputError is an input NewInput refuses: File names it, and Err says
+// why.
+type InputError struct {
+	File string
+	Err  error
+}
+
+func (e *InputError) Error() string { return e.Err.Error() }
+func (e *InputError) Unwrap() error { return e.Err }
+
 // ReadInputs are the inputs of sources, in order, each read by NewInput.
-// What NewInput refuses is refused, and so is a file whose markers lift
-// could not read, by the *rendering.Error naming the file: a run that
-// cannot read the markers has no findings to give.
+// It refuses an input NewInput refuses with an *InputError, and a file
+// whose markers lift could not read with the *rendering.Error naming the
+// file: a run that cannot read the markers has no findings to give.
 func ReadInputs(sources []Source, lift coreio.Lift) ([]*Input, error) {
 	inputs := make([]*Input, 0, len(sources))
 	for _, src := range sources {
 		in, err := NewInput(src.File, src.Content, lift)
 		if err != nil {
-			return nil, err
+			return nil, &InputError{File: src.File, Err: err}
 		}
 		var unlifted *rendering.Error
 		if errors.As(in.ParseErr, &unlifted) {
-			return nil, fmt.Errorf("%s: %w", src.File, in.ParseErr)
+			return nil, &rendering.Error{Err: fmt.Errorf("%s: %w", src.File, in.ParseErr)}
 		}
 		inputs = append(inputs, in)
 	}

@@ -21,6 +21,7 @@ func TestReadInputs(t *testing.T) {
 		Lift          coreio.Lift
 		WantFiles     []string // nil when an error is wanted.
 		WantRendering bool
+		WantInput     bool
 	}{
 		"two files, one that does not read": {
 			Sources:   []lint.Source{{File: "a.puml", Content: []byte(loopOnA)}, {File: "b.puml", Content: []byte("no diagram")}},
@@ -28,8 +29,9 @@ func TestReadInputs(t *testing.T) {
 			WantFiles: []string{"a.puml", "b.puml"},
 		},
 		"a CSDF-LINT-DISABLE line naming no rule": {
-			Sources: []lint.Source{{File: "a.puml", Content: []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE no-such-rule why\ns0 --> s0 : a\n@enduml\n")}},
-			Lift:    coreio.NoLift,
+			Sources:   []lint.Source{{File: "a.puml", Content: []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE no-such-rule why\ns0 --> s0 : a\n@enduml\n")}},
+			Lift:      coreio.NoLift,
+			WantInput: true,
 		},
 		"markers the lift cannot read": {
 			Sources:       []lint.Source{{File: "a.puml", Content: []byte(guarded)}},
@@ -44,8 +46,9 @@ func TestReadInputs(t *testing.T) {
 
 			// Assert
 			var r *rendering.Error
-			if errors.As(err, &r) != tc.WantRendering {
-				t.Errorf("err = %v, want a *rendering.Error: %v", err, tc.WantRendering)
+			var in *lint.InputError
+			if errors.As(err, &r) != tc.WantRendering || errors.As(err, &in) != tc.WantInput {
+				t.Errorf("err = %v, want a *rendering.Error: %v, a *lint.InputError: %v", err, tc.WantRendering, tc.WantInput)
 			}
 			if (tc.WantFiles == nil) != (err != nil) {
 				t.Fatalf("err = %v, want files %v", err, tc.WantFiles)

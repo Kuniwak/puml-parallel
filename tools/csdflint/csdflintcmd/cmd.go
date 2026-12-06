@@ -49,12 +49,15 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				sources = append(sources, lint.Source{File: input.Name, Content: input.Bytes})
 			}
 			inputs, err := lint.ReadInputs(sources, lift)
-			if err != nil {
-				var unlifted *rendering.Error
-				if errors.As(err, &unlifted) {
-					return err
-				}
+			var unreadable *lint.InputError
+			var unlifted *rendering.Error
+			switch {
+			case errors.As(err, &unreadable):
 				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+			case errors.As(err, &unlifted):
+				return err
+			case err != nil:
+				return fmt.Errorf("csdflintcmd.NewMainFunc: %w", err)
 			}
 			findings = lint.RunAll(rules, inputs)
 			return nil
