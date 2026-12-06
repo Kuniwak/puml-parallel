@@ -159,13 +159,13 @@ class LiftedTest(unittest.TestCase):
                 self.assertEqual(want, got["init_post"])
 
     def test_a_lets_term_is_shifted_past_each_binder_it_goes_under(self):
-        from csdfbmc.lifting import _let_in
+        from csdfbmc.lifting import let_in
 
         # Setup
         body = exists("N", atom("$x > ${}", bound(0)))
 
         # Execute
-        got = _let_in(body, {("x", False): fixture.idx("m", bound(0))})
+        got = let_in(body, {("x", False): fixture.idx("m", bound(0))})
 
         # Assert
         self.assertEqual(exists("N", atom("${} > ${}", fixture.idx("m", bound(1)), bound(0))), got)

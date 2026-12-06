@@ -270,8 +270,8 @@ class NaturalLanguageGlueTest(unittest.TestCase):
         # and an index by an index alike.
         from csdfbmc import nl_glue
         spelling = nl_glue.Spelling("en", nl_glue.MARKERS)
-        spelling.tokens = dict(spelling.tokens, index=nl_glue._tokens("{0} of {1}"))
-        text = nl_glue._joined(text_atom("{|$0 equals $1 of $2 of $3|}", [False] * 4))
+        spelling.tokens = dict(spelling.tokens, index=nl_glue.template_tokens("{0} of {1}"))
+        text = nl_glue.joined_text(text_atom("{|$0 equals $1 of $2 of $3|}", [False] * 4))
 
         # Execute, Assert
         with self.assertRaisesRegex(ValueError, "more than one reading"):

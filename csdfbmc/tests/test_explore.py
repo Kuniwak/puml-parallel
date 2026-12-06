@@ -978,7 +978,7 @@ class PruningTest(unittest.TestCase):
                 e = x.d.edges[0]
 
                 # Execute
-                got = x._dead(state, e, x._field_plan(state, e))
+                got = x.dead(state, e, x.field_plan(state, e))
 
                 # Assert
                 self.assertEqual(want, got)
