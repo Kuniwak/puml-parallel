@@ -1,0 +1,42 @@
+package core
+
+import (
+	"errors"
+	"testing"
+)
+
+func TestResolveDirective(t *testing.T) {
+	t.Parallel()
+	value := func(s string) *string { return &s }
+	tests := map[string]struct {
+		fromDiagram, fromCLI *string
+		want, wantErr        string
+	}{
+		"directive alone":  {fromDiagram: value("predicate"), want: "predicate"},
+		"option alone":     {fromCLI: value("next-state-func"), want: "next-state-func"},
+		"neither":          {want: "predicate"},
+		"both agreeing":    {fromDiagram: value("predicate"), fromCLI: value("predicate"), want: "predicate"},
+		"both disagreeing": {fromDiagram: value("predicate"), fromCLI: value("next-state-func"), wantErr: "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func"},
+		"both empty":       {fromDiagram: value(""), fromCLI: value(""), want: ""},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			// Execute
+			got, err := ResolveDirective("CSDF-POST-MODE", "-post-mode", tt.fromDiagram, tt.fromCLI, "predicate")
+
+			// Verify
+			if tt.wantErr != "" {
+				var conflict *DirectiveConflict
+				if !errors.As(err, &conflict) || err.Error() != tt.wantErr {
+					t.Fatalf("want a *DirectiveConflict %q, got %v", tt.wantErr, err)
+				}
+				return
+			}
+			if err != nil || got != tt.want {
+				t.Fatalf("want %q, got %q, %v", tt.want, got, err)
+			}
+		})
+	}
+}
