@@ -334,7 +334,7 @@ func (r *promotionReader) includeLine(p *csdf.PragmaSyntax) error {
 	if err != nil {
 		return err
 	}
-	r.family.Local = local
+	r.family.Local, r.family.File = local, path
 	if local != nil && local.Language != nil {
 		return r.language(local.Language, path)
 	}

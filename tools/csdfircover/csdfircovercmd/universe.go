@@ -63,10 +63,11 @@ it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
 Without a glue there are no guard items; a glue that does not answer
 boundaries is refused with exit status 2.
 
-Edges identical but for the line or the position they were written at are
-one edge, a choice between two equal branches being one branch: they are
-one item, named by the first, and each such group is warned of on standard
-error.
+Edges identical but for where they were written (the line, the position,
+the origins of a promoted edge) are one edge, a choice between two equal
+branches being one branch: they are one item, named by the first, which
+covers them all, and each such group is warned of on standard error, the
+name of every edge in it given.
 
 A file argument, a "-" argument, and standard input are all equivalent.
 

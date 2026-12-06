@@ -120,7 +120,10 @@ their `labels` (only those labelled apart from their ID) and `vars`, each a
 notes declare, each with the types of its fields in order; the
 start state `init`, its post `init_post` and `init_line`; the `edges`, each
 with its `channel`, its `fields` (each a `dir`, `?` or `!`, and a `name`), its
-`guard`, its `post` and its `line`; the end edges `ends`; the assume notes
+`guard`, its `post` and its `line`, and, for an edge of a global diagram
+made of local edges, their `origins`, each the `file` the `!include` of its
+family names, as written, and its `line` there, in the order of the local
+diagrams' moves (left out for any other edge); the end edges `ends`; the assume notes
 `assumes`; and `families`, the family of each map: the `map`, its `key` (the
 ID parameter of the promote directive) and `key_type` (the type of the IDs,
 which keys the map), the local `states` in order, the local
@@ -1187,9 +1190,9 @@ covers included.
 prints it (CSDF-IR) and traces as `csdftracechk` reads them: `universe`
 prints the coverage items, `traces` the items each trace covers. The
 criterion `edge` names an edge as `src --> dst : label (L<n>)` (or `(#<i>)`,
-its index, for an edge that records no line); edges identical but for where
-they were written are one item, named by the first, and `universe` warns of
-them. The criterion `start-end` lists the start edge and the end edges of each state, which a
+its index, for an edge that records no line); edges that differ only in
+where they were written, their origins included, are one item, named by the
+first, and `universe` warns of them, naming every edge of the group. The criterion `start-end` lists the start edge and the end edges of each state, which a
 trace covers when it ends in that state. `universe` also lists `refusal`, each
 event a stable state has no edge for, as `state refuses label`. A refusal
 the trace states in its `refuse` column covers `S refuses e` when `e` is one
@@ -1220,6 +1223,25 @@ $ csdfpromote -evaluator-go -format json d.puml > d.json
 $ csdfircover universe -evaluator-module "csdfbmc.python_glue defs.py" d.json > u.jsonl
 $ csdfircover traces d.json t/*.tsv | csdfcoverselect -universe u.jsonl -weights w.json
 ```
+
+### Coverage by local diagram
+
+An edge of a promoted diagram records no line, so its item ends in `(#<i>)`,
+and the edge `edges[i]` of the CSDF-IR names the local edges it was promoted
+from in its `origins`. [`examples/csdfpromote/origins.jq`](examples/csdfpromote/origins.jq)
+joins the two on that index, adding `origins` to each edge row of `universe`
+or `traces`, which jq then groups by local diagram:
+
+```console
+$ csdfpromote -evaluator-go -format json examples/csdfpromote/RECEIPTS.puml > d.json
+$ csdfircover universe d.json | jq -c --slurpfile ir d.json -f examples/csdfpromote/origins.jq
+{"criterion":"edge","item":"running --> running : LOG?入荷ID?基準日?数量 (#0)","origins":[{"file":"local/RECEIPT.puml","line":17},{"file":"local/CYCLE.puml","line":20}]}
+...
+```
+
+A merged item, of edges that differ only in where they were written, is named
+by the index of its first edge alone, and covers every edge of the group: the
+`universe` warning names them all, and their indices give the other origins.
 
 ## Finding witnesses
 

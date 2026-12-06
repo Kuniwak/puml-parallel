@@ -182,6 +182,16 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 "ends": [], "assumes": [{"id": "fair", "text": "いつか完了する"}], "families": []
 }`,
 		},
+		"an edge promoted from local edges, with their origins": {
+			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
+				Edges: []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c"}, Guard: clause.And{}, Post: clause.And{},
+					Origins: []Origin{{File: "local/a.puml", Line: 5}, {File: "b.puml", Line: 7}}}}},
+			want: `{"version": 3, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
+"init": "s0", "init_post": [], "init_line": 0,
+"edges": [{"src": "s0", "dst": "s0", "channel": "c", "fields": [], "label": "c", "guard": [], "post": [], "line": 0,
+  "origins": [{"file": "local/a.puml", "line": 5}, {"file": "b.puml", "line": 7}]}],
+"ends": [], "assumes": [], "families": []}`,
+		},
 		"a start edge with a post": {
 			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Types: map[string]types.Type{"m": types.AnyType}, Init: "s0", InitPost: mustParse(t, "@empty(m')")},
 			want: `{"version": 3, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "m", "type": "any"}]}, "channels": {},

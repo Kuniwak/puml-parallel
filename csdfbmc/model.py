@@ -647,7 +647,7 @@ class Diagram:
         channels = {c: tuple(ts) for c, ts in d["channels"].items()}
         edges = []
         for e in d["edges"]:
-            _fields(e, "an edge", ("src", "dst", "channel", "fields", "label", "guard", "post", "line"))
+            _fields(e, "an edge", ("src", "dst", "channel", "fields", "label", "guard", "post", "line"), ("origins",))
             fields = tuple((f["dir"], f["name"]) for f in (_fields(f, "a field", ("dir", "name")) for f in e["fields"]))
             edges.append(Edge(src=e["src"], dst=e["dst"], name=e["channel"], fields=fields, event=e["label"],
                               guard=formula_of(e["guard"]), post=formula_of(e["post"]), line=e["line"]))
