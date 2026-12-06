@@ -250,6 +250,11 @@ func TestWriteRefuses(t *testing.T) {
 				Ends: []core.End{{Src: "a"}, {Src: "a"}}},
 			want: "one end edge",
 		},
+		{
+			name: "the post mode next-state-func, which the writer does not write yet",
+			d:    &core.Diagram{States: []string{"a"}, Init: "a", PostMode: core.PostModeNextStateFunc},
+			want: "the post mode next-state-func is not supported yet",
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
