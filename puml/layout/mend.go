@@ -3,6 +3,7 @@ package layout
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
@@ -260,7 +261,10 @@ func Mend(doc Doc) (Doc, Mismatch, error) {
 		if s, ok := source[g.ID]; ok {
 			g.File, g.Line = s.File, s.Line
 			if g.Class == ClassLink && g.Text() != s.Text() {
-				g = relabelled(g, s)
+				var err error
+				if g, err = relabelled(g, s); err != nil {
+					return Doc{}, Mismatch{}, fmt.Errorf("layout.Mend: %w", err)
+				}
 			}
 		}
 		out.Groups = append(out.Groups, g)
@@ -272,19 +276,19 @@ func Mend(doc Doc) (Doc, Mismatch, error) {
 }
 
 // relabelled is the link g drawn with the label of s, the same link
-// outlined: where g's label was, else at the middle of g's line.
-func relabelled(g, s Group) Group {
-	var line []Shape
-	for _, sh := range g.Shapes {
-		if sh.Kind != "text" {
-			line = append(line, sh)
-		}
+// outlined: where g's label was, else at the middle of g's line; an error
+// when g draws no line.
+func relabelled(g, s Group) (Group, error) {
+	drawn := slices.DeleteFunc(slices.Clone(g.Shapes), func(sh Shape) bool { return sh.Kind == "text" })
+	line := slices.IndexFunc(drawn, func(sh Shape) bool { return sh.Part == PartLine && sh.Kind == "path" })
+	if line < 0 {
+		return Group{}, fmt.Errorf("the link %s draws no line to put its label on", g.ID)
 	}
-	g.Shapes = line
-	g.Box = bounds(line[0].D)
+	g.Shapes = drawn
+	g.Box = bounds(drawn[line].D)
 	if s.Label == nil {
 		g.Label = nil
-		return g
+		return g, nil
 	}
 	at := Point{X: g.Box.X + g.Box.W/2, Y: g.Box.Y + g.Box.H/2}
 	if g.Label != nil {
@@ -299,7 +303,7 @@ func relabelled(g, s Group) Group {
 	label := translateRect(*s.Label, dx, dy)
 	g.Label = &label
 	g.Box = union(g.Box, label)
-	return g
+	return g, nil
 }
 
 // outline is what d draws, with the IDs and names Layout gives it, but not
