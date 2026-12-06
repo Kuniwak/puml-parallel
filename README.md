@@ -509,10 +509,11 @@ $ git diff -U0 origin/master -- examples/csdfparallel/vending_machine.puml \
 
 `csdfdecorate` prints a diagram with the label of each edge, the start edge
 and each end edge written for people in PlantUML's Creole: a line each for
-the event, the condition, the change and the variables kept (`@eq(x', x)`)
-or emptied (`@empty(x')`), one conjunct to a line. Every other builtin
-and `@exists` is spelled in words (`@at(m[k], A)` as `m[k] is at A`), and
-a hole is drawn as its term, without `$` or braces. Each variable and field
+the event, the condition, the change and the variables kept (a marker of
+`eq`, such as the Go glue's `csdfbuiltin.Eq($x', $x)`) or emptied (a marker
+of `empty`, such as `csdfbuiltin.Empty($x')`), one conjunct to a line.
+Every other clause is printed as written, and a hole is drawn as its term,
+without `$` or braces. Each variable and field
 a hole's term names is in colour, followed, small and grey, by where it
 comes from: after the step when primed, the event for a field of the event,
 before the step otherwise. A name written without `$` is the atom's text
