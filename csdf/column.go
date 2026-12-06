@@ -93,13 +93,18 @@ func (s Span) Rewrite(lines []string, text string) error {
 	}
 	lines[s.At.Line-1] = body[:at] + text + crIf(cr)
 	for i := s.At.Line; i < s.EndLine; i++ {
-		_, cr := strings.CutSuffix(lines[i], "\r")
-		lines[i] = crIf(cr)
+		lines[i] = blanked(lines[i])
 	}
 	return nil
 }
 
 // crIf is a CR when cr, else "".
+// blanked is line with nothing written on it, keeping the CR of a CRLF.
+func blanked(line string) string {
+	_, cr := strings.CutSuffix(line, "\r")
+	return crIf(cr)
+}
+
 func crIf(cr bool) string {
 	if cr {
 		return "\r"

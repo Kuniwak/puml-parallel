@@ -78,8 +78,7 @@ func printRewrites(lines []string, rewrites []rewrite) string {
 		text := strings.Split(r.Text, "\n")
 		for i := range r.EndLine - r.Line + 1 {
 			at := r.Line - 1 + i
-			_, cr := strings.CutSuffix(lines[at], "\r")
-			out[at] = crIf(cr)
+			out[at] = blanked(lines[at])
 			if i < len(text) && text[i] != "" {
 				out[at] = text[i]
 			}
