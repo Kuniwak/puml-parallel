@@ -19,15 +19,22 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
 
-// unsupported are csdfirbmc's options the driver does not support yet, by
-// name, each true when it takes no value.
-var unsupported = []struct {
-	name   string
-	isBool bool
-}{
-	{"env", false}, {"avoid", false}, {"within", false}, {"first", true}, {"all", true}, {"cone", true}, {"por", true}, {"symmetry", true},
-	{"stats", true}, {"progress", false}, {"checkpoint", false}, {"checkpoint-every", false}, {"resume", false},
-	{"random-walk", true}, {"walks", false}, {"max-depth", false}, {"seed", false}, {"weight-tsv", false},
+// unsupportedOption is an option of csdfirbmc the driver does not take:
+// its name, true when it takes no value, and, for one a pass over the
+// diagram gives instead, what to run.
+type unsupportedOption struct {
+	name    string
+	isBool  bool
+	instead string
+}
+
+// unsupported are csdfirbmc's options the driver does not take.
+var unsupported = []unsupportedOption{
+	{name: "env"}, {name: "avoid"}, {name: "within"}, {name: "first", isBool: true}, {name: "all", isBool: true},
+	{name: "cone", isBool: true, instead: "the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"},
+	{name: "por", isBool: true}, {name: "symmetry", isBool: true},
+	{name: "stats", isBool: true}, {name: "progress"}, {name: "checkpoint"}, {name: "checkpoint-every"}, {name: "resume"},
+	{name: "random-walk", isBool: true}, {name: "walks"}, {name: "max-depth"}, {name: "seed"}, {name: "weight-tsv"},
 }
 
 // refused is an option the driver does not support: given says it was.
@@ -66,9 +73,13 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 		return nil, err
 	}
 	for i, u := range unsupported {
-		if given[i].isSet() {
-			return nil, fmt.Errorf("--%s: the driver does not support it yet", u.name)
+		if !given[i].isSet() {
+			continue
 		}
+		if u.instead != "" {
+			return nil, fmt.Errorf("--%s: %s", u.name, u.instead)
+		}
+		return nil, fmt.Errorf("--%s: the driver does not support it yet", u.name)
 	}
 	if fs.NArg() > 0 {
 		return nil, fmt.Errorf("the model carries its diagram; %s is not taken", strconv.Quote(fs.Arg(0)))

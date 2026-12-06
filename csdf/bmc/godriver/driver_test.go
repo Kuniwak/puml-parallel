@@ -173,7 +173,7 @@ func TestMainRefusesWhatItCannotDo(t *testing.T) {
 		needs model.Needs
 		want  string
 	}{
-		"--cone":               {args: []string{"--cone"}, want: "--cone: the driver does not support it yet"},
+		"--cone":               {args: []string{"--cone"}, want: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"},
 		"--por":                {args: []string{"--por"}, want: "--por: the driver does not support it yet"},
 		"--symmetry":           {args: []string{"--symmetry"}, want: "--symmetry: the driver does not support it yet"},
 		"--stats":              {args: []string{"--stats"}, want: "--stats: the driver does not support it yet"},
