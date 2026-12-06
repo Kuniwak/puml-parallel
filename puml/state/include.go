@@ -1,6 +1,7 @@
 package state
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 )
@@ -34,5 +35,17 @@ func MainFileIncluder(main, base string) Includer {
 			from = ""
 		}
 		return files(from, path)
+	}
+}
+
+// MapIncluder reads an !include from files, by the path it writes, the
+// path the name it is read by; a path files does not hold is refused.
+func MapIncluder(files map[string]string) Includer {
+	return func(_, path string) (string, []byte, error) {
+		text, ok := files[path]
+		if !ok {
+			return "", nil, fmt.Errorf("no file %q is given to !include", path)
+		}
+		return path, []byte(text), nil
 	}
 }
