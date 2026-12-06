@@ -345,3 +345,16 @@ func TestMendLaysACompositeStateAddedOutTheWayTheDrawingGoes(t *testing.T) {
 		t.Errorf("q %v is not right of p %v", q, p)
 	}
 }
+
+func TestCompareRefusesADrawingThatDrawsAStateTwice(t *testing.T) {
+	doc := drawnFrom(t, drawnSource)
+	twice := byName(doc, "a")
+	twice.ID = "ent0099"
+	doc.Groups = append(doc.Groups, twice)
+
+	_, err := Compare(doc)
+
+	if err == nil || !strings.Contains(err.Error(), `"a"`) {
+		t.Errorf("want an error naming the state a, got %v", err)
+	}
+}

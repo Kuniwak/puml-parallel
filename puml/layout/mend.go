@@ -78,7 +78,14 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 	}
 	fresh := outline(d)
 	m := Mismatch{Warnings: d.Warnings}
-	drawnStates, freshStates := statesOf(doc), statesOf(fresh)
+	drawnStates, err := statesOf(doc)
+	if err != nil {
+		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: %w", err)
+	}
+	freshStates, err := statesOf(fresh)
+	if err != nil {
+		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: the source: %w", err)
+	}
 	for _, g := range fresh.Groups {
 		if !isState(g) {
 			continue
@@ -122,14 +129,20 @@ func isState(g Group) bool {
 	return false
 }
 
-func statesOf(doc Doc) map[string]Group {
+// statesOf are the states doc draws by their qualified names, refused when
+// it draws one twice, which no state can be matched with.
+func statesOf(doc Doc) (map[string]Group, error) {
 	out := map[string]Group{}
 	for _, g := range doc.Groups {
-		if isState(g) {
-			out[g.Name] = g
+		if !isState(g) {
+			continue
 		}
+		if was, ok := out[g.Name]; ok {
+			return nil, fmt.Errorf("the drawing draws the state %q twice, as %s and %s", g.Name, was.ID, g.ID)
+		}
+		out[g.Name] = g
 	}
-	return out
+	return out, nil
 }
 
 // items are the links gs, of the ends e.

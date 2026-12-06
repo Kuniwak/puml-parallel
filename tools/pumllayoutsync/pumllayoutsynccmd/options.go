@@ -53,7 +53,8 @@ drawing, the composite state growing and what is below it moving down, an
 edge added drawn straight. Rewriting a drawing rewritten changes nothing.
 
 Exits 1 when it finds anything, unless -rewrite, and 2 when the input is no
-drawing of the version pumllayout writes or carries no source.
+drawing of the version pumllayout writes, carries no source, or draws a state
+twice.
 
 Options:
 `)
