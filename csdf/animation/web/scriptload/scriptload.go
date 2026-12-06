@@ -75,7 +75,9 @@ func (c Tsc) Source() Source {
 	return c.compile
 }
 
-// Cached is the Cache keeping scripts under dir/<key>.
+// Cached is the Cache keeping scripts under dir/<key>. Scripts kept there
+// that cannot be read are compiled again, and those that cannot be kept are
+// only compiled again the next time.
 func Cached(dir string) Cache {
 	return func(key func() (string, error), src Source) Source {
 		return cached(dir, key, src)
@@ -89,16 +91,14 @@ func cached(dir string, key func() (string, error), src Source) Source {
 			return nil, err
 		}
 		kept := filepath.Join(dir, k)
-		if _, err := os.Stat(kept); err == nil {
-			return readAll(os.DirFS(kept))
+		if scripts, err := readAll(os.DirFS(kept)); err == nil {
+			return scripts, nil
 		}
 		scripts, err := src()
 		if err != nil {
 			return nil, err
 		}
-		if err := keep(scripts, kept); err != nil {
-			return nil, err
-		}
+		_ = keep(scripts, kept)
 		return scripts, nil
 	}
 }

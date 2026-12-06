@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"testing"
 	"testing/fstest"
 )
@@ -96,5 +97,25 @@ func TestNoCacheAsksTheSourceEachTime(t *testing.T) {
 	// Assert
 	if asked != 2 {
 		t.Errorf("asked the source %d times, want 2", asked)
+	}
+}
+
+func TestCachedThatCannotKeepGivesWhatTheSourceGave(t *testing.T) {
+	// Setup: dir is a file, under which nothing can be kept.
+	dir := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(dir, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	asked := 0
+
+	// Execute
+	scripts, err := Cached(dir)(keyOf("k"), counted("a.js", &asked))()
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fs.Stat(scripts, "a.js"); err != nil {
+		t.Errorf("no a.js: %v", err)
 	}
 }
