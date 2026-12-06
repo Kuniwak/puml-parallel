@@ -38,11 +38,7 @@ func Lift(source string, primed []bool) (form Form, ok bool, err error) {
 			if _, no := r.(notAMarker); !no {
 				panic(r)
 			}
-			want := r.(notAMarker).want
-			if want == "" {
-				want = "a construct of the marker package"
-			}
-			form, ok, err = nil, false, &MarkerError{Atom: source, Call: source, Want: want}
+			form, ok, err = nil, false, &MarkerError{Atom: source, Call: source, Want: r.(notAMarker).want}
 		}
 	}()
 	return l.form(e), true, nil
@@ -192,6 +188,10 @@ func isString(e ast.Expr) bool {
 // construct, or with arguments not of its construct's shape.
 type notAMarker struct{ want string }
 
+// aConstruct is what a notAMarker of no construct, or of arguments not of its
+// construct's shape, wants.
+const aConstruct = "a construct of the marker package"
+
 func unparen(e ast.Expr) ast.Expr {
 	for {
 		p, ok := e.(*ast.ParenExpr)
@@ -291,7 +291,7 @@ func (l *lifter) construct(e ast.Expr) Form {
 	_, spelling, _ := packageCall(e)
 	c, ok := ConstructBySpelling(spelling)
 	if !ok {
-		panic(notAMarker{})
+		panic(notAMarker{want: aConstruct})
 	}
 	if c.Term {
 		panic(notAMarker{want: c.Signature() + ", a TERM, where a TERM stands"})
@@ -303,11 +303,11 @@ func (l *lifter) construct(e ast.Expr) Form {
 func (l *lifter) arguments(c Construct, e ast.Expr) Form {
 	call, _, _ := packageCall(e)
 	if call.Ellipsis.IsValid() {
-		panic(notAMarker{})
+		panic(notAMarker{want: aConstruct})
 	}
 	shapes, ok := c.shapes(len(call.Args))
 	if !ok {
-		panic(notAMarker{})
+		panic(notAMarker{want: aConstruct})
 	}
 	args := make([]any, len(call.Args))
 	for i, a := range call.Args {
@@ -367,7 +367,7 @@ func hole(e ast.Expr) (int, bool) {
 func aHole(e ast.Expr) int {
 	h, ok := hole(e)
 	if !ok {
-		panic(notAMarker{})
+		panic(notAMarker{want: aConstruct})
 	}
 	return h
 }
@@ -377,7 +377,7 @@ func aHole(e ast.Expr) int {
 func spelledBy(e ast.Expr, spelling string) []ast.Expr {
 	call, s, ok := packageCall(e)
 	if !ok || s != spelling || call.Ellipsis.IsValid() {
-		panic(notAMarker{})
+		panic(notAMarker{want: aConstruct})
 	}
 	return call.Args
 }
@@ -395,7 +395,7 @@ func pairsOf(e ast.Expr) [][]int {
 	for _, a := range spelledBy(e, pairsSpelling) {
 		p := holesOf(a)
 		if len(p) != 2 {
-			panic(notAMarker{})
+			panic(notAMarker{want: aConstruct})
 		}
 		out = append(out, p)
 	}
@@ -405,11 +405,11 @@ func pairsOf(e ast.Expr) [][]int {
 func stringOf(e ast.Expr) string {
 	lit, ok := e.(*ast.BasicLit)
 	if !ok || lit.Kind != token.STRING {
-		panic(notAMarker{})
+		panic(notAMarker{want: aConstruct})
 	}
 	s, err := strconv.Unquote(lit.Value)
 	if err != nil {
-		panic(notAMarker{})
+		panic(notAMarker{want: aConstruct})
 	}
 	return s
 }
