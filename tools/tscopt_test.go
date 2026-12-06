@@ -42,6 +42,7 @@ func TestDeclareTscOption(t *testing.T) {
 func TestDeclareTscOptionRefuses(t *testing.T) {
 	for name, line := range map[string]string{
 		"a line it cannot split": "npx '",
+		"no words":               " ",
 	} {
 		t.Run(name, func(t *testing.T) {
 			// Setup
