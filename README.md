@@ -1219,7 +1219,8 @@ alphabet it has no edge for. For each trace, in order:
   edge or a `tau` edge and make it one; `csdffailurechk -expect absent`
   states that obligation. The sets are the minimal hitting sets of the
   acceptances, whose number may be exponential in `Q`; `-count N` bounds the
-  files written per trace (0, the default, for no bound).
+  files written per trace (0, the default, for no bound), and standard error
+  says when it cut a trace short.
 
 A file states the trace and, on its last event's row (a row of no event for
 the empty trace), the set in the column `refuse`, its elements separated by

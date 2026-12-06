@@ -36,6 +36,8 @@ const (
 	// NoNonFailure is a Complement result with no failure: a stable state
 	// after the trace refuses the whole alphabet.
 	NoNonFailure
+	// Truncated is a result cut short by its bound on the failures.
+	Truncated
 )
 
 // Failures are trace paired with each set of kind after it over alphabet,
@@ -50,7 +52,7 @@ func Failures(m tracechk.Match, d *core.Diagram, trace []string, alphabet []stri
 	}
 	sets, reason := setsOf(m, d, states, alphabet, kind)
 	if count > 0 && len(sets) > count {
-		sets = sets[:count]
+		sets, reason = sets[:count], Truncated
 	}
 	failures := make([]tracechk.Trace, 0, len(sets))
 	for _, x := range sets {

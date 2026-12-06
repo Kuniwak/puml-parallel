@@ -91,14 +91,17 @@ func failuresOf(opts *Options, m tracechk.Match, d *core.Diagram, alphabet []str
 		return nil, fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", tracechkcli.OptionError(t.Name, err))
 	}
 	if reason != refusals.Complete {
-		fmt.Fprintf(stderr, "%s: %s\n", t.Name, reasonText(reason))
+		fmt.Fprintf(stderr, "%s: %s\n", t.Name, reasonText(reason, opts.Count))
 	}
 	return failures, nil
 }
 
-// reasonText says what reason means to a reader.
-func reasonText(reason refusals.Reason) string {
+// reasonText says what reason means to a reader, count the bound -count
+// gave.
+func reasonText(reason refusals.Reason, count int) string {
 	switch reason {
+	case refusals.Truncated:
+		return fmt.Sprintf("-count %d cut short the sets after the trace", count)
 	case refusals.NoStableState:
 		return "no state after the trace is stable, so it has no failure"
 	case refusals.OnlyEmptyRefusal:
@@ -142,7 +145,8 @@ edge for. For each trace, in order, the files written are:
 The sets of a trace are written in the order of the positions of their
 elements in the alphabet, the elements of each in that order. Their number
 under -complement may be exponential in the states of Q; -count bounds the
-files written per trace (0, the default, for no bound). A file states the
+files written per trace (0, the default, for no bound), and standard error
+says when it cut a trace short. A file states the
 trace and, on its last event's row (on a row of no event for the empty
 trace), the set in the column "refuse", its elements separated by single
 spaces. Standard error says why a trace has no file: the empty set, which

@@ -31,6 +31,11 @@ func TestFailuresPairTheTraceWithEachSetOrSayWhyNone(t *testing.T) {
 			Want:   []tracechk.Trace{{Events: []string{}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"a", "b"}}}}},
 			Reason: refusals.Complete,
 		},
+		"at most count, cut short": {
+			Diagram: choice, Trace: []string{}, Alphabet: []string{"a", "b"}, Kind: refusals.Maximal, Count: 1,
+			Want:   []tracechk.Trace{{Events: []string{}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"a"}}}}},
+			Reason: refusals.Truncated,
+		},
 		"no stable state": {
 			Diagram: diverge, Trace: []string{"x"}, Alphabet: []string{"x"}, Kind: refusals.Maximal,
 			Want: []tracechk.Trace{}, Reason: refusals.NoStableState,

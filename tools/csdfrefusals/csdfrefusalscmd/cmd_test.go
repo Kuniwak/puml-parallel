@@ -173,6 +173,10 @@ func TestNewMainFuncWritesAtMostCountFilesATrace(t *testing.T) {
 	if diff := cmp.Diff(want, written(t, spy.Stdout.String())); diff != "" {
 		t.Error(diff)
 	}
+	says := empty + ": -count 1 cut short the sets after the trace\n"
+	if diff := cmp.Diff(says+says, spy.Stderr.String()); diff != "" {
+		t.Error(diff)
+	}
 }
 
 func TestNewMainFuncRefusesATraceItCannotTake(t *testing.T) {
