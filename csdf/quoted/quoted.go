@@ -20,3 +20,14 @@ func Each(ss []string) []string {
 func List(ss []string) string {
 	return strings.Join(Each(ss), ", ")
 }
+
+// Sentence is ss, each as a Go string literal, joined as a sentence lists
+// them: "a", "b" and "c"; "" for none.
+func Sentence(ss []string) string {
+	qs := Each(ss)
+	if len(qs) < 2 {
+		return strings.Join(qs, "")
+	}
+	last := len(qs) - 1
+	return strings.Join(qs[:last], ", ") + " and " + qs[last]
+}
