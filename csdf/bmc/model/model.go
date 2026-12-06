@@ -111,9 +111,9 @@ type BeyondSample interface {
 // Environment is the optional part of the functions of the environment
 // the checks data leaves to --env.
 type Environment interface {
-	// WithEnvironment is the model, with the same parts, in which each
-	// function of env has its value; a driver asks it once, before any
-	// other part.
+	// WithEnvironment is the model, with the parts the checks data needs,
+	// in which each function of env has its value; a driver asks it once,
+	// before any other part, the model with this part answering no other.
 	WithEnvironment(env map[string]bool) (Model, error)
 }
 
@@ -138,8 +138,31 @@ func (n Needs) Check(m Model) error {
 	if _, ok := m.(BeyondSample); n.BeyondSample && !ok {
 		return errors.New("the checks data gives a sample, and the model has no part beyond the sample")
 	}
-	if _, ok := m.(Environment); len(n.LeftToEnv) > 0 && !ok {
-		return errors.New("the checks data leaves a function of the environment to --env, and the model has no part of the environment")
-	}
 	return nil
+}
+
+// Prepare is the model a driver explores of m, env giving the functions
+// of the environment: m, or, when the checks data leaves a function of
+// the environment to env, the model m's part of the environment gives
+// for env. It refuses env as CheckEnvironment does, m lacking the part of
+// the environment the checks data needs, and the model lacking another
+// part n says the checks data needs, naming the checks data and the part.
+func (n Needs) Prepare(m Model, env map[string]bool) (Model, error) {
+	if err := CheckEnvironment(n.Declared, n.LeftToEnv, env); err != nil {
+		return nil, err
+	}
+	if len(n.LeftToEnv) > 0 {
+		e, ok := m.(Environment)
+		if !ok {
+			return nil, errors.New("the checks data leaves a function of the environment to --env, and the model has no part of the environment")
+		}
+		var err error
+		if m, err = e.WithEnvironment(env); err != nil {
+			return nil, err
+		}
+	}
+	if err := n.Check(m); err != nil {
+		return nil, err
+	}
+	return m, nil
 }

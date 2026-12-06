@@ -2,6 +2,7 @@ package explore
 
 import (
 	"errors"
+	"fmt"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"slices"
 	"sync"
@@ -270,44 +271,51 @@ func guardFunction(t *testing.T, m *Model) string {
 	return ""
 }
 
-func TestAdaptedInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
-	for _, open := range []bool{false, true} {
-		// Setup: the environment decides the first atom of a guard.
-		m := load(t, "testdata/printer_formal.json")
-		checks, side := printerSide()
-		fn := guardFunction(t, m)
-		checks.Environment = map[string]glue.Given{fn: {}}
-		env := map[string]bool{fn: open}
-		want, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates, Env: env})
-		if err != nil {
-			t.Fatal(err)
-		}
-		mo, err := Adapt(m, checks, side, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		// Execute
-		got, err := mo.WithEnvironment(env)
-		if err != nil {
-			t.Fatal(err)
-		}
-		states, stuck := reachable(t, got)
-
-		// Verify
-		if len(states) != want.States || len(stuck) != len(want.Deadlocks) {
-			t.Errorf("%s=%t: %d states, %d stuck; want %d, %d", fn, open, len(states), len(stuck), want.States, len(want.Deadlocks))
-		}
-	}
-}
-
-func TestAdaptedLeavingAFunctionToEnvRefusesToExploreUntilItIsGiven(t *testing.T) {
-	// Setup
+// printerLeavingAGuard is the printer whose first atom of a guard the
+// environment leaves to Options.Env, and the function of that atom.
+func printerLeavingAGuard(t *testing.T) (*Model, glue.Checks, *fakeSide, string) {
+	t.Helper()
 	m := load(t, "testdata/printer_formal.json")
 	checks, side := printerSide()
 	fn := guardFunction(t, m)
 	checks.Environment = map[string]glue.Given{fn: {}}
-	mo, err := Adapt(m, checks, side, nil)
+	return m, checks, side, fn
+}
+
+func TestAdaptOpenInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
+	for _, open := range []bool{false, true} {
+		t.Run(fmt.Sprint(open), func(t *testing.T) {
+			// Setup
+			m, checks, side, fn := printerLeavingAGuard(t)
+			env := map[string]bool{fn: open}
+			want, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates, Env: env})
+			if err != nil {
+				t.Fatal(err)
+			}
+			mo, err := AdaptOpen(m, checks, side)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			got, err := mo.(model.Environment).WithEnvironment(env)
+			if err != nil {
+				t.Fatal(err)
+			}
+			states, stuck := reachable(t, got)
+
+			// Verify
+			if len(states) != want.States || len(stuck) != len(want.Deadlocks) {
+				t.Errorf("%d states, %d stuck; want %d, %d", len(states), len(stuck), want.States, len(want.Deadlocks))
+			}
+		})
+	}
+}
+
+func TestAdaptOpenRefusesToExploreUntilTheEnvironmentIsGiven(t *testing.T) {
+	// Setup
+	m, checks, side, fn := printerLeavingAGuard(t)
+	mo, err := AdaptOpen(m, checks, side)
 	if err != nil {
 		t.Fatal(err)
 	}

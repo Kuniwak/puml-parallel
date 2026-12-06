@@ -93,7 +93,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
 	o, err := parse(args, stderr)
 	if err == nil {
-		m, err = prepare(m, needs, o)
+		m, err = needs.Prepare(m, o.env)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -109,23 +109,6 @@ func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Ne
 		return 1
 	}
 	return 0
-}
-
-// prepare refuses --env as csdfirbmc refuses it and m lacking a part
-// needs says the checks data needs, and is the model to explore: m, or,
-// when the checks data leaves a function of the environment to --env, the
-// model of its part of the environment in which --env gives the values.
-func prepare(m model.Model, needs model.Needs, o *options) (model.Model, error) {
-	if err := model.CheckEnvironment(needs.Declared, needs.LeftToEnv, o.env); err != nil {
-		return nil, err
-	}
-	if err := needs.Check(m); err != nil {
-		return nil, err
-	}
-	if len(needs.LeftToEnv) == 0 {
-		return m, nil
-	}
-	return m.(model.Environment).WithEnvironment(o.env)
 }
 
 // parent is how the exploration first reached a state: the state before,

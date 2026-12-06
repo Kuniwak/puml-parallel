@@ -738,7 +738,7 @@ refused. It answers:
   input functions of the diagram compiled with DEFS and the checks data,
   the diagram embedded as `diagram.json`, and a main program giving its
   model (`inprocess.Model`, the walk presented as the interface of
-  csdf/bmc/model with every optional part by `explore.Adapt`) to the Go
+  csdf/bmc/model with every optional part by `explore.AdaptOpen`) to the Go
   driver (csdf/bmc/godriver). The module requires the checker by a
   `replace` of its sources, which it carries under `checker/`, so `go
   build` in its directory reads no module proxy. The driver takes
