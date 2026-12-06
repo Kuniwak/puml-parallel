@@ -6,6 +6,7 @@ package tracesamp
 
 import (
 	"maps"
+	"math/rand/v2"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -79,6 +80,47 @@ func (s *Sampler) DFS(depth int, visit func(Node) bool) {
 		return true
 	}
 	dfs(s.root())
+}
+
+// Walk is the node a random walk from the start ends in: each step takes
+// one of the events the current state set can perform, drawn from rng as
+// likely as its weight, until depth steps or no event of a positive weight
+// is enabled.
+func (s *Sampler) Walk(depth int, rng *rand.Rand, weight func(event string) float64) Node {
+	n := s.root()
+	for len(n.Trace) < depth {
+		events := s.Events(n)
+		weights := make([]float64, len(events))
+		total := 0.0
+		for i, e := range events {
+			weights[i] = weight(e)
+			total += weights[i]
+		}
+		if total <= 0 {
+			break
+		}
+		n = s.After(n, events[draw(rng, weights, total)])
+	}
+	return n
+}
+
+// draw is an index of weights drawn from rng as likely as its weight; total,
+// their sum, is positive. Rounding past the end falls to the last positive
+// weight.
+func draw(rng *rand.Rand, weights []float64, total float64) int {
+	r := rng.Float64() * total
+	chosen := -1
+	for i, w := range weights {
+		if w <= 0 {
+			continue
+		}
+		chosen = i
+		if r < w {
+			break
+		}
+		r -= w
+	}
+	return chosen
 }
 
 // BFS visits every trace of at most depth events breadth first, the events

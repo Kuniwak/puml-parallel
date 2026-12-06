@@ -1,6 +1,7 @@
 package tracesamp_test
 
 import (
+	"math/rand/v2"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -60,6 +61,50 @@ func TestWalksStopWhenVisitSaysSo(t *testing.T) {
 			// Assert
 			if n != 3 {
 				t.Errorf("want 3 visits, got %d", n)
+			}
+		})
+	}
+}
+
+func TestWalk(t *testing.T) {
+	testCases := map[string]struct {
+		Diagram string
+		Weight  func(string) float64
+		Want    []string
+	}{
+		"an event of weight 0 is never taken": {
+			Diagram: branching,
+			Weight: func(e string) float64 {
+				if e == "y" {
+					return 0
+				}
+				return 1
+			},
+			Want: []string{"x", "x", "x"},
+		},
+		"a walk ends where no event is enabled": {
+			Diagram: forked,
+			Weight:  func(string) float64 { return 1 },
+			Want:    []string{"p", "q"},
+		},
+		"a walk ends where every enabled event weighs 0": {
+			Diagram: branching,
+			Weight:  func(string) float64 { return 0 },
+			Want:    []string{},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			s := tracesamp.New(read(t, tc.Diagram))
+			rng := rand.New(rand.NewPCG(1, 2))
+
+			// Execute
+			got := s.Walk(3, rng, tc.Weight)
+
+			// Assert
+			if diff := cmp.Diff(tc.Want, got.Trace); diff != "" {
+				t.Error(diff)
 			}
 		})
 	}
