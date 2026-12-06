@@ -1,8 +1,9 @@
-// Package gluecommon holds what the glues written in Go answer alike: the
-// Go glue (csdf/bmc/goglue, by csdf/bmc/compile) and the natural-language
-// glue (csdf/bmc/nlglue). It depends on nothing of either, so neither glue
-// depends on the other.
-package gluecommon
+// Package protocol holds what the evaluator protocol (csdfbmc/protocol.py)
+// fixes for every glue, to be answered alike by the glues written in Go:
+// the Go glue (csdf/bmc/goglue, by csdf/bmc/compile) and the
+// natural-language glue (csdf/bmc/nlglue). It depends on nothing, so no glue
+// depends on another, nor on the client csdf/glue.
+package protocol
 
 // WhyReadsAfterStep is why lint_function refuses a next-state function
 // with a primed hole: it reads the values before the step and returns those
