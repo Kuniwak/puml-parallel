@@ -53,28 +53,28 @@ func answersPath(language string) string {
 	return filepath.Join(conformance, language+".answers")
 }
 
-// With -update this writes the answers, which the Go glue, tested after, is
-// held to.
-func TestThePythonGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
-	for _, language := range nlglue.Languages() {
-		t.Run(language, func(t *testing.T) {
-			// Execute
-			got := pythonAnswers(t, language)
-
-			// Assert
-			gluetest.AssertSameLines(t, requestsPath(language), got, gluetest.Golden(t, answersPath(language), *update, got))
-		})
-	}
+// glues are the glues the conformance answers hold, in order: with -update
+// the Python glue writes the answers, which the Go glue, tested after, is held
+// to.
+var glues = []struct {
+	name    string
+	answers func(t *testing.T, language string) []byte
+	want    func(t *testing.T, path string, got []byte) []byte
+}{
+	{name: "python", answers: pythonAnswers, want: func(t *testing.T, path string, got []byte) []byte { return gluetest.Golden(t, path, *update, got) }},
+	{name: "go", answers: goAnswers, want: func(t *testing.T, path string, _ []byte) []byte { return gluetest.Read(t, path) }},
 }
 
-func TestTheGoGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
-	for _, language := range nlglue.Languages() {
-		t.Run(language, func(t *testing.T) {
-			// Execute
-			got := goAnswers(t, language)
+func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
+	for _, glue := range glues {
+		for _, language := range nlglue.Languages() {
+			t.Run(glue.name+"/"+language, func(t *testing.T) {
+				// Execute
+				got := glue.answers(t, language)
 
-			// Assert
-			gluetest.AssertSameLines(t, requestsPath(language), got, gluetest.Read(t, answersPath(language)))
-		})
+				// Assert
+				gluetest.AssertSameLines(t, requestsPath(language), got, glue.want(t, answersPath(language), got))
+			})
+		}
 	}
 }
