@@ -55,7 +55,7 @@ func mainCheck(args []string, stdout, stderr io.Writer, m model.Model, needs mod
 		return 2
 	}
 	report.WriteJSON(stdout, r, report.Report{Ghosts: m.Ghosts(), Bound: o.maxStates})
-	if len(r.Deadlocks) > 0 || len(r.Violations) > 0 {
+	if r.Found() {
 		return 1
 	}
 	return 0

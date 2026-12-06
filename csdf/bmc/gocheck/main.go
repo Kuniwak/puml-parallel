@@ -113,7 +113,7 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 	} else {
 		report.WriteText(stdout, r, rep)
 	}
-	if len(r.Deadlocks) > 0 || len(r.Violations) > 0 {
+	if r.Found() {
 		return 1
 	}
 	return 0

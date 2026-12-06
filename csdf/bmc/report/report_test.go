@@ -154,3 +154,26 @@ stats per edge, most valuations checked first:
 		})
 	}
 }
+
+func TestFoundSaysTheWalkFoundADeadlockOrABrokenInvariant(t *testing.T) {
+	tests := map[string]struct {
+		result *Result
+		want   bool
+	}{
+		"nothing":               {result: &Result{States: 3}, want: false},
+		"a bound reached alone": {result: &Result{BoundReached: []BoundReached{{Witness: "e"}}}, want: false},
+		"a deadlock":            {result: &Result{Deadlocks: []Finding{{State: "s"}}}, want: true},
+		"an invariant broken":   {result: &Result{Violations: []Violation{{Invariant: "p"}}}, want: true},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tc.result.Found()
+
+			// Verify
+			if got != tc.want {
+				t.Errorf("Found() = %t, want %t", got, tc.want)
+			}
+		})
+	}
+}
