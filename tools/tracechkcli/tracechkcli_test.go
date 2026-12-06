@@ -139,10 +139,6 @@ func TestParseNG(t *testing.T) {
 			Stdin: "path\n" + ok + "\n",
 			Args:  []string{"-traces", "-", "-"},
 		},
-		"-traces listing nothing": {
-			Stdin: "path\n",
-			Args:  []string{"-traces", "-", puml},
-		},
 		"-traces listing a missing file": {
 			Stdin: "path\n" + filepath.Join("testdata", "missing.tsv") + "\n",
 			Args:  []string{"-traces", "-", puml},
@@ -187,6 +183,16 @@ func TestNewMainFunc(t *testing.T) {
 			Args:       []string{"-v"},
 			WantExit:   0,
 			WantStdout: []string{version.Version + "\n"},
+		},
+		"an empty -traces list checks nothing and exits 0 with a note": {
+			Args:       []string{"-traces", filepath.Join("testdata", "empty-list.tsv"), diagram},
+			WantExit:   0,
+			WantStderr: []string{"no trace was given, so nothing was checked"},
+		},
+		"no trace and no -traces is refused": {
+			Args:       []string{diagram},
+			WantExit:   1,
+			WantStderr: []string{"want at least one trace TSV"},
 		},
 		"an accepted trace exits 0 with the obligations": {
 			Args:     []string{diagram, ok},
