@@ -61,8 +61,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "availableProducts",
-       "color": "#0b57d0"
+       "text": "availableProducts"
       }
      ]
     },
@@ -74,8 +73,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : ProductSet",
-       "color": "#555555"
+       "text": " : ProductSet"
       }
      ]
     }
@@ -133,8 +131,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "availableProducts",
-       "color": "#0b57d0"
+       "text": "availableProducts"
       }
      ]
     },
@@ -146,8 +143,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : ProductSet",
-       "color": "#555555"
+       "text": " : ProductSet"
       }
      ]
     },
@@ -159,8 +155,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "coins",
-       "color": "#0b57d0"
+       "text": "coins"
       }
      ]
     },
@@ -172,8 +167,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : CoinSet",
-       "color": "#555555"
+       "text": " : CoinSet"
       }
      ]
     }
@@ -231,8 +225,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "availableProducts",
-       "color": "#0b57d0"
+       "text": "availableProducts"
       }
      ]
     },
@@ -244,8 +237,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : ProductSet",
-       "color": "#555555"
+       "text": " : ProductSet"
       }
      ]
     },
@@ -257,8 +249,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "coins",
-       "color": "#0b57d0"
+       "text": "coins"
       }
      ]
     },
@@ -270,8 +261,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : CoinSet",
-       "color": "#555555"
+       "text": " : CoinSet"
       }
      ]
     }
@@ -329,8 +319,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "availableProducts",
-       "color": "#0b57d0"
+       "text": "availableProducts"
       }
      ]
     },
@@ -342,8 +331,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : ProductSet",
-       "color": "#555555"
+       "text": " : ProductSet"
       }
      ]
     },
@@ -355,8 +343,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "dispensing",
-       "color": "#0b57d0"
+       "text": "dispensing"
       }
      ]
     },
@@ -368,8 +355,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : Product",
-       "color": "#555555"
+       "text": " : Product"
       }
      ]
     }

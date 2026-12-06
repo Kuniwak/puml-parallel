@@ -111,9 +111,12 @@ func TestLayoutWritesAStateVariableAsOne(t *testing.T) {
 	if got := textOf(idle); got != "Idle|n| : Nat|" {
 		t.Errorf("idle reads %q", got)
 	}
+	// Colouring is csdfdecorate's: the layout writes a variable as written.
 	for _, s := range idle.Shapes {
-		if s.Kind == "text" && s.Spans[0].Text == "n" && s.Spans[0].Color != VarColour {
-			t.Errorf("the variable is in %q, want %q", s.Spans[0].Color, VarColour)
+		for _, sp := range s.Spans {
+			if sp.Color != "" {
+				t.Errorf("%q is in %q, want the colour of the text", sp.Text, sp.Color)
+			}
 		}
 	}
 }

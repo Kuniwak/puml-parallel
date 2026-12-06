@@ -4,8 +4,8 @@
 <text x="110.56" y="186" font-size="14" textLength="112.35" lengthAdjust="spacing" xml:space="preserve"><tspan>Say \hi |~| [[x]] </tspan><tspan text-decoration="underline" fill="#00F">b</tspan><tspan> ~</tspan></text>
 <text x="131.33" y="204.2" font-size="14" textLength="70.81" lengthAdjust="spacing" xml:space="preserve"><tspan>second line</tspan></text>
 <line x1="69.56" y1="214.4" x2="263.91" y2="214.4" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="79.56" y="232.4" font-size="12" textLength="6" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">x</tspan></text>
-<text x="85.56" y="232.4" font-size="12" textLength="28.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Nat</tspan></text>
+<text x="79.56" y="232.4" font-size="12" textLength="6" lengthAdjust="spacing" xml:space="preserve"><tspan>x</tspan></text>
+<text x="85.56" y="232.4" font-size="12" textLength="28.68" lengthAdjust="spacing" xml:space="preserve"><tspan> : Nat</tspan></text>
 <text x="79.56" y="248" font-size="12" textLength="174.35" lengthAdjust="spacing" xml:space="preserve"><tspan>a free description, </tspan><tspan font-weight="bold">bold</tspan><tspan> and </tspan><tspan font-style="italic">italic</tspan></text>
 </g>
 <g class="entity" id="ent0002" data-qualified-name="b" data-source-line="5">

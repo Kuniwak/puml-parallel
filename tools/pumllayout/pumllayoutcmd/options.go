@@ -44,8 +44,8 @@ It reads what PlantUML draws of a diagram, so a diagram csdfdecorate writes
 reads as one written by hand: a label's Creole is drawn as PlantUML draws
 it, notes, composite states and a title are drawn, an !include is read,
 and a line in a CSDF-IGNORE region is read as any other. A state variable
-(a description "x ; T") is written "x : T", x in the colour csdfdecorate
-gives a variable. A label keeps clear of every state and every other
+(a description "x ; T") is written "x : T", in the colour of the text:
+colouring is csdfdecorate's. A label keeps clear of every state and every other
 label; a state's self-loops each go out to a label of their own.
 A line it reads but does not draw, such as skinparam, is warned of.
 A file argument, a "-" argument, and standard input are all equivalent.

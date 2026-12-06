@@ -61,8 +61,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "receipts",
-       "color": "#0b57d0"
+       "text": "receipts"
       }
      ]
     },
@@ -74,8 +73,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : ReceiptId ⇸ Receipt",
-       "color": "#555555"
+       "text": " : ReceiptId ⇸ Receipt"
       }
      ]
     },
@@ -87,8 +85,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "cycles",
-       "color": "#0b57d0"
+       "text": "cycles"
       }
      ]
     },
@@ -100,8 +97,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : Date ⇸ Cycle",
-       "color": "#555555"
+       "text": " : Date ⇸ Cycle"
       }
      ]
     }
@@ -316,8 +312,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "qty",
-       "color": "#0b57d0"
+       "text": "qty"
       }
      ]
     },
@@ -329,8 +324,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : Quantity",
-       "color": "#555555"
+       "text": " : Quantity"
       }
      ]
     }
@@ -389,8 +383,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "qty",
-       "color": "#0b57d0"
+       "text": "qty"
       }
      ]
     },
@@ -402,8 +395,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : Quantity",
-       "color": "#555555"
+       "text": " : Quantity"
       }
      ]
     }
@@ -500,8 +492,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "total",
-       "color": "#0b57d0"
+       "text": "total"
       }
      ]
     },
@@ -513,8 +504,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : Nat",
-       "color": "#555555"
+       "text": " : Nat"
       }
      ]
     }
@@ -573,8 +563,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "total",
-       "color": "#0b57d0"
+       "text": "total"
       }
      ]
     },
@@ -586,8 +575,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : Nat",
-       "color": "#555555"
+       "text": " : Nat"
       }
      ]
     }

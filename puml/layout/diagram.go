@@ -19,15 +19,10 @@ type Options struct {
 }
 
 const (
-	// VarColour is the colour of a state variable, as csdfdecorate
-	// colours one in a label, so that a reader tells a variable by its
-	// colour in a state and in a label alike.
-	VarColour  = "#0b57d0"
-	typeColour = "#555555"
-	ink        = "#181818"
-	stateFill  = "#F1F1F1"
-	blockFill  = "#FFFFFF"
-	noteFill   = "#FEFFDD"
+	ink       = "#181818"
+	stateFill = "#F1F1F1"
+	blockFill = "#FFFFFF"
+	noteFill  = "#FEFFDD"
 
 	labelSize  = 13.0
 	nameSize   = 14.0
@@ -861,8 +856,8 @@ func (h header) draw(box Rect) ([]Shape, float64) {
 			nw := textWidth(it.name, descSize, false, false)
 			tw := textWidth(" : "+it.typ, descSize, false, false)
 			out = append(out,
-				Shape{Kind: "text", X: x, Y: base, W: nw, Size: descSize, Spans: []TextSpan{{Text: it.name, Color: VarColour}}},
-				Shape{Kind: "text", X: x + nameCol, Y: base, W: tw, Size: descSize, Spans: []TextSpan{{Text: " : " + it.typ, Color: typeColour}}},
+				Shape{Kind: "text", X: x, Y: base, W: nw, Size: descSize, Spans: []TextSpan{{Text: it.name}}},
+				Shape{Kind: "text", X: x + nameCol, Y: base, W: tw, Size: descSize, Spans: []TextSpan{{Text: " : " + it.typ}}},
 			)
 		} else {
 			out = append(out, it.text.place(x, y, it.text.w)...)

@@ -61,8 +61,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "members",
-       "color": "#0b57d0"
+       "text": "members"
       }
      ]
     },
@@ -74,8 +73,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : MemberId ⇸ Member",
-       "color": "#555555"
+       "text": " : MemberId ⇸ Member"
       }
      ]
     },
@@ -87,8 +85,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "reviews",
-       "color": "#0b57d0"
+       "text": "reviews"
       }
      ]
     },
@@ -100,8 +97,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : ReviewId ⇸ Review",
-       "color": "#555555"
+       "text": " : ReviewId ⇸ Review"
       }
      ]
     }
@@ -218,8 +214,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "members",
-       "color": "#0b57d0"
+       "text": "members"
       }
      ]
     },
@@ -231,8 +226,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : MemberId ⇸ Member",
-       "color": "#555555"
+       "text": " : MemberId ⇸ Member"
       }
      ]
     },
@@ -244,8 +238,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "reviews",
-       "color": "#0b57d0"
+       "text": "reviews"
       }
      ]
     },
@@ -257,8 +250,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : ReviewId ⇸ Review",
-       "color": "#555555"
+       "text": " : ReviewId ⇸ Review"
       }
      ]
     }
@@ -412,8 +404,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "checkouts",
-       "color": "#0b57d0"
+       "text": "checkouts"
       }
      ]
     },
@@ -425,8 +416,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : Nat",
-       "color": "#555555"
+       "text": " : Nat"
       }
      ]
     }
@@ -484,8 +474,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "checkouts",
-       "color": "#0b57d0"
+       "text": "checkouts"
       }
      ]
     },
@@ -497,8 +486,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : Nat",
-       "color": "#555555"
+       "text": " : Nat"
       }
      ]
     },
@@ -510,8 +498,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "reason",
-       "color": "#0b57d0"
+       "text": "reason"
       }
      ]
     },
@@ -523,8 +510,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : SuspendReason",
-       "color": "#555555"
+       "text": " : SuspendReason"
       }
      ]
     }
@@ -669,8 +655,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "target",
-       "color": "#0b57d0"
+       "text": "target"
       }
      ]
     },
@@ -682,8 +667,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : MemberId",
-       "color": "#555555"
+       "text": " : MemberId"
       }
      ]
     }
@@ -741,8 +725,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "target",
-       "color": "#0b57d0"
+       "text": "target"
       }
      ]
     },
@@ -754,8 +737,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : MemberId",
-       "color": "#555555"
+       "text": " : MemberId"
       }
      ]
     }

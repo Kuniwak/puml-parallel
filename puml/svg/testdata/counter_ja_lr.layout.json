@@ -61,8 +61,7 @@
      "size": 12,
      "spans": [
       {
-       "text": "カウント数",
-       "color": "#0b57d0"
+       "text": "カウント数"
       }
      ]
     },
@@ -74,8 +73,7 @@
      "size": 12,
      "spans": [
       {
-       "text": " : Nat",
-       "color": "#555555"
+       "text": " : Nat"
       }
      ]
     }
