@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -74,7 +75,7 @@ func TestParseStrategyAndDistinctRefuseAnUnknownName(t *testing.T) {
 
 func TestTheZeroAlphabetSourcePanics(t *testing.T) {
 	// Setup
-	d := read(t, branching)
+	d := step2test.MustRead(t, branching)
 	defer func() {
 		// Assert
 		if recover() == nil {

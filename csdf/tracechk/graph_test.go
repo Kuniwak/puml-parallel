@@ -5,12 +5,13 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestGraphEnabledShapes(t *testing.T) {
 	// Setup
-	d := read(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : n ; n\nstate \"c\" as c\n[*] --> a\na --> b : in?k ; ; $n' = $k\na --> c : in?j\na --> c : tau\nb --> a : out!n\nnote as channels\n  channel in : k\n  channel out : n\nend note\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : n ; n\nstate \"c\" as c\n[*] --> a\na --> b : in?k ; ; $n' = $k\na --> c : in?j\na --> c : tau\nb --> a : out!n\nnote as channels\n  channel in : k\n  channel out : n\nend note\n@enduml\n")
 	g := tracechk.GraphOf(d)
 
 	// Execute
@@ -25,7 +26,7 @@ func TestGraphEnabledShapes(t *testing.T) {
 
 func TestGraphStructure(t *testing.T) {
 	// Setup
-	d := read(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\nb --> c : tau\nc --> a : y\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\nb --> c : tau\nc --> a : y\n@enduml\n")
 	g := tracechk.GraphOf(d)
 
 	// Execute

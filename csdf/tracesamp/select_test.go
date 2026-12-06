@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -20,7 +21,7 @@ func samples(walk tracesamp.Walk, selector func(emit func([]string) bool) traces
 
 func TestSelectEmitsATraceVisitedAgainOnce(t *testing.T) {
 	// Setup
-	s := tracesamp.New(read(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, branching))
 	rng := rand.New(rand.NewPCG(1, 2))
 	never := func(e string) float64 {
 		if e == "y" {
@@ -42,7 +43,7 @@ func TestSelectEmitsATraceVisitedAgainOnce(t *testing.T) {
 
 func TestSelectStopsWhenEmitSaysSo(t *testing.T) {
 	// Setup
-	s := tracesamp.New(read(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, branching))
 	n := 0
 
 	// Execute
@@ -78,7 +79,7 @@ func TestSelectComplement(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, tc.Diagram))
+			s := tracesamp.New(step2test.MustRead(t, tc.Diagram))
 			alphabet := make([]tracesamp.Entry, 0, len(tc.Alphabet))
 			for _, text := range tc.Alphabet {
 				e, err := tracesamp.ParseEntry(text)
@@ -103,7 +104,7 @@ func TestSelectComplement(t *testing.T) {
 
 func TestAlphabetIsTheVisibleEventsOfTheDiagramSorted(t *testing.T) {
 	// Setup
-	d := read(t, "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n")
 
 	// Execute
 	got := []string{}
@@ -119,7 +120,7 @@ func TestAlphabetIsTheVisibleEventsOfTheDiagramSorted(t *testing.T) {
 
 func TestAlphabetHasAnEventPerShapeNamedAfterItsFirstEdge(t *testing.T) {
 	// Setup
-	d := read(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nb --> a : in?j\nnote as channels\n  channel in : K\nend note\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nb --> a : in?j\nnote as channels\n  channel in : K\nend note\n@enduml\n")
 
 	// Execute
 	got := []string{}
@@ -172,7 +173,7 @@ func TestSelect(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, tc.Diagram))
+			s := tracesamp.New(step2test.MustRead(t, tc.Diagram))
 
 			// Execute
 			got := samples(exhaustive[tc.Strategy](s, tc.Depth), func(emit func([]string) bool) tracesamp.Visit {
@@ -189,7 +190,7 @@ func TestSelect(t *testing.T) {
 
 func TestSelectPanicsOnADistinctOfNoName(t *testing.T) {
 	// Setup
-	s := tracesamp.New(read(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, branching))
 	defer func() {
 		// Assert
 		if recover() == nil {

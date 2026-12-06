@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -51,10 +52,10 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 	}
 	compilers := map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
 		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagram(w, read(t, defineSrc), n, define)
+			return target.CompileDiagram(w, step2test.MustRead(t, defineSrc), n, define)
 		},
 		"refinement": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, read(t, defineSrc), read(t, defineSrc), n, define)
+			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, step2test.MustRead(t, defineSrc), step2test.MustRead(t, defineSrc), n, define)
 		},
 	}
 	for name, tc := range testCases {
@@ -95,7 +96,7 @@ func TestCompileFailsWhenTheDefinerFails(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameLean, target.Ask{Define: failing, AskPrelude: target.NoPrelude})
+	err := target.CompileDiagram(&sb, step2test.MustRead(t, defineSrc), target.NameLean, target.Ask{Define: failing, AskPrelude: target.NoPrelude})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), errFailed.Error()) {
@@ -114,7 +115,7 @@ func TestCompileRefusesToDefineAnAtomReadBeforeAndAfterTheStep(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
+	err := target.CompileDiagram(&sb, step2test.MustRead(t, src), target.NameIsabelle, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another") {
@@ -131,7 +132,7 @@ func TestCompileKeepsAnAtomReadBeforeAndAfterTheStepWithNoDefinitions(t *testing
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.NoDefinitions)
+	err := target.CompileDiagram(&sb, step2test.MustRead(t, src), target.NameIsabelle, target.NoDefinitions)
 
 	// Assert
 	if err != nil {
@@ -148,7 +149,7 @@ func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIRJSON, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
+	err := target.CompileDiagram(&sb, step2test.MustRead(t, defineSrc), target.NameIRJSON, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
 
 	// Assert
 	if err != nil {
@@ -191,10 +192,10 @@ func TestCompilePutsThePreludeAfterTheBuiltinsBeforeTheFirstDeclaration(t *testi
 	}
 	compilers := map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
 		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagram(w, read(t, defineSrc), n, define)
+			return target.CompileDiagram(w, step2test.MustRead(t, defineSrc), n, define)
 		},
 		"refinement": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, read(t, defineSrc), read(t, defineSrc), n, define)
+			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, step2test.MustRead(t, defineSrc), step2test.MustRead(t, defineSrc), n, define)
 		},
 	}
 	for name, tc := range testCases {
@@ -247,7 +248,7 @@ func TestCompileFailsWhenThePreludeFails(t *testing.T) {
 	ask := target.Ask{Define: s.define, AskPrelude: func() (string, error) { return "", errFailed }}
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIsabelle, ask)
+	err := target.CompileDiagram(&sb, step2test.MustRead(t, defineSrc), target.NameIsabelle, ask)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), errFailed.Error()) {
@@ -264,7 +265,7 @@ func TestCompileRefusesAnAskWithNoPrelude(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIsabelle, target.Ask{Define: s.define})
+	err := target.CompileDiagram(&sb, step2test.MustRead(t, defineSrc), target.NameIsabelle, target.Ask{Define: s.define})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "prelude") {

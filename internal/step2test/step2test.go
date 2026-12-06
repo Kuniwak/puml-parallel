@@ -6,6 +6,7 @@ package step2test
 
 import (
 	"fmt"
+	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -21,6 +22,16 @@ func Read(source string) (*core.Diagram, error) {
 		return nil, fmt.Errorf("step2.Read: %w", err)
 	}
 	return coreio.Lower(tree, coreio.NoLift)
+}
+
+// MustRead is Read of source, failing t when it cannot be read.
+func MustRead(t *testing.T, source string) *core.Diagram {
+	t.Helper()
+	d, err := Read(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
 }
 
 // ReadBytes is coreio.ReadBytes of raw written in the grammar of step 2,
