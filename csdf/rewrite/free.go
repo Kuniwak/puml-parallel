@@ -19,6 +19,12 @@ import (
 // diagram's modes but its maps, which every mode holds and promotion keeps
 // (docs/NO_BUILTIN_SYNTAX.md, Posts and Migration step 4). In the post
 // mode next-state-func a post leaves none free, and there are none.
+//
+// They are not core.Diagram.Vars, which post-leaves-variable-free reads:
+// a rewrite edits the posts as written, before promotion, where a mode's
+// post says nothing of the maps; Diagram.Vars is of the promoted diagram,
+// whose modes hold the maps too. Both read a post's free variables by
+// core.UnnamedAfter.
 type variables map[string][]*csdf.StateVarSyntax
 
 // variablesOf are the variables of tree; a <<promote>> block whose title
