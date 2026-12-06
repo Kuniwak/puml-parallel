@@ -45,7 +45,6 @@ func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 }
 
 func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
-	pythontest.Require(t)
 	broken := filepath.Join(t.TempDir(), "defs.py")
 	if err := os.WriteFile(broken, []byte("STEP = undefined_name\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -60,6 +59,7 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
+			pythontest.Require(t)
 			env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 			// Execute

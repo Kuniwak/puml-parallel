@@ -33,11 +33,16 @@ func TestVersionAndHelpAreTheLaunchersOwn(t *testing.T) {
 }
 
 func TestEverythingAfterTheLaunchersOptionsGoesToTheChecker(t *testing.T) {
+	// Setup
 	pythontest.Require(t)
-	cache := t.TempDir()
-	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": cache},
+	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+
+	// Execute
+	status, spy := run(t, env,
 		"../../../examples/csdfirbmc/printer_formal.json", "../../../examples/csdfirbmc/printer_formal_defs.py",
 		"--evaluator-module", "csdfbmc.python_glue ../../../examples/csdfirbmc/printer_formal_defs.py", "--json")
+
+	// Assert
 	if status != 1 {
 		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
 	}
@@ -70,8 +75,14 @@ func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing
 }
 
 func TestTheCheckersUsageErrorIsItsExitStatus(t *testing.T) {
+	// Setup
 	pythontest.Require(t)
-	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "no-such-diagram.json", "no-such-checks.py")
+	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+
+	// Execute
+	status, spy := run(t, env, "no-such-diagram.json", "no-such-checks.py")
+
+	// Assert
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "csdfirbmc:") {
 		t.Errorf("status = %d, stderr %q; want 2 and the checker's own message", status, spy.Stderr.String())
 	}
@@ -85,10 +96,16 @@ func TestAMissingInterpreterIsReported(t *testing.T) {
 }
 
 func TestNextRunsTheValuePromptModule(t *testing.T) {
+	// Setup
 	pythontest.Require(t)
-	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
+	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+
+	// Execute
+	status, spy := run(t, env,
 		"next", "../../../examples/csdfirbmc/printer_formal.json", "../../../examples/csdfirbmc/printer_formal_defs.py",
 		"--evaluator-module", "csdfbmc.python_glue ../../../examples/csdfirbmc/printer_formal_defs.py", "--initial")
+
+	// Assert
 	if status != 0 {
 		t.Fatalf("status = %d, stderr %s", status, spy.Stderr.String())
 	}
@@ -98,9 +115,15 @@ func TestNextRunsTheValuePromptModule(t *testing.T) {
 }
 
 func TestShapesRunsTheShapesModule(t *testing.T) {
+	// Setup
 	pythontest.Require(t)
-	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
+	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+
+	// Execute
+	status, spy := run(t, env,
 		"shapes", "../../../examples/csdfirbmc/printer_formal.json")
+
+	// Assert
 	if status != 0 {
 		t.Fatalf("status = %d, stderr %s", status, spy.Stderr.String())
 	}
@@ -110,9 +133,15 @@ func TestShapesRunsTheShapesModule(t *testing.T) {
 }
 
 func TestShapesTakesTheTypesOfAChecksModule(t *testing.T) {
+	// Setup
 	pythontest.Require(t)
-	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
+	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+
+	// Execute
+	status, spy := run(t, env,
 		"shapes", "../../../examples/csdfirbmc/printer_formal.json", "../../../examples/csdfirbmc/printer_formal_defs.py")
+
+	// Assert
 	if status != 0 {
 		t.Fatalf("status = %d, stderr %s", status, spy.Stderr.String())
 	}

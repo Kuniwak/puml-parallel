@@ -45,7 +45,10 @@ func TestParseCommand(t *testing.T) {
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
+			// Execute
 			got, err := examplemanifest.ParseCommand(tc.Line)
+
+			// Assert
 			if tc.WantErr {
 				if err == nil {
 					t.Fatalf("want an error, got %v", got)
@@ -62,7 +65,7 @@ func TestParseCommand(t *testing.T) {
 	}
 }
 
-func TestParseManifest(t *testing.T) {
+func TestParse(t *testing.T) {
 	testCases := map[string]struct {
 		Manifest string
 		Want     []examplemanifest.Command
@@ -87,7 +90,10 @@ func TestParseManifest(t *testing.T) {
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
+			// Execute
 			got, err := examplemanifest.Parse([]byte(tc.Manifest))
+
+			// Assert
 			if tc.WantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
 					t.Fatalf("want an error containing %q, got %v (%v)", tc.WantErr, err, got)
@@ -124,7 +130,11 @@ func TestOutputDir(t *testing.T) {
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
-			if got := examplemanifest.OutputDir(tc.Args); got != tc.Want {
+			// Execute
+			got := examplemanifest.OutputDir(tc.Args)
+
+			// Assert
+			if got != tc.Want {
 				t.Errorf("want %q, got %q", tc.Want, got)
 			}
 		})
