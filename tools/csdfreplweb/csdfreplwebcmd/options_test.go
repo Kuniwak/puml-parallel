@@ -77,51 +77,12 @@ func TestNewParseOptionsFunc(t *testing.T) {
 	}
 }
 
-func TestNewParseOptionsFuncTakesTheRenderer(t *testing.T) {
-	for args, want := range map[string]string{"": RendererPlantUML, "plantuml": RendererPlantUML, "csdflayoutsvg": RendererCSDF} {
-		t.Run(args, func(t *testing.T) {
-			argv := []string{"d.puml"}
-			if args != "" {
-				argv = []string{"-renderer", args, "d.puml"}
-			}
-			opts, err := NewParseOptionsFunc()(argv, cli.SpyProcInout().New())
-			if err != nil {
-				t.Fatal(err)
-			}
-			if opts.Renderer != want {
-				t.Errorf("Renderer = %q, want %q", opts.Renderer, want)
-			}
-		})
-	}
-}
-
-func TestNewParseOptionsFuncTakesTheJSRuntime(t *testing.T) {
-	tests := map[string]struct {
-		args []string
-		want []string
-	}{
-		"node by default": {args: []string{"d.puml"}, want: []string{"node"}},
-		"split in words":  {args: []string{"-js-cmd", "deno run", "d.puml"}, want: []string{"deno", "run"}},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New())
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := cmp.Diff(tt.want, opts.JSCmd); diff != "" {
-				t.Errorf("JSCmd mismatch (-want +got):\n%s", diff)
-			}
-		})
-	}
-	if _, err := NewParseOptionsFunc()([]string{"-js-cmd", "node '", "d.puml"}, cli.SpyProcInout().New()); err == nil {
-		t.Error("want an error for a command line of no words")
-	}
-}
-
-func TestNewParseOptionsFuncRefusesARendererItDoesNotKnow(t *testing.T) {
-	if _, err := NewParseOptionsFunc()([]string{"-renderer", "graphviz", "d.puml"}, cli.SpyProcInout().New()); err == nil {
-		t.Error("want an error, got nil")
+func TestNewParseOptionsFuncRefusesTheRendererAndTheJSRuntime(t *testing.T) {
+	// -puml-exec "sh -c 'csdflayout | csdflayoutsvg'" draws as they did.
+	for _, args := range [][]string{{"-renderer", "csdflayoutsvg", "d.puml"}, {"-js-cmd", "node", "d.puml"}} {
+		if _, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New()); err == nil {
+			t.Errorf("%q: want an error, got nil", args)
+		}
 	}
 }
 

@@ -30,11 +30,6 @@ type Options struct {
 	// PumlExec is the command, split into words, that reads PlantUML source
 	// on its standard input and writes the SVG of it on its standard output.
 	PumlExec []string
-	// Renderer is what draws the diagram, one of Renderers.
-	Renderer string
-	// JSCmd is the JavaScript runtime, split into words, that runs the
-	// renderer of csdflayoutsvg, as csdflayoutsvg -js-cmd takes it.
-	JSCmd []string
 	// Engine is the WebAssembly file of the engine the page carries, or ""
 	// for the one the binary embeds or builds.
 	Engine string
@@ -90,10 +85,9 @@ the command -puml-exec gives, in the diagram's directory, with the source
 on its standard input, and reads the SVG on its standard output. The
 command is split into words as a shell splits them, quotes included, but
 no shell runs it; give the options that make PlantUML read the standard
-input and write SVG yourself (-pipe -tsvg). With -renderer csdflayoutsvg (beta),
-csdfreplweb draws the diagram itself, as csdflayout and csdflayoutsvg do, by
-the JavaScript runtime -js-cmd names, and runs no PlantUML; the page
-highlights that drawing as it does PlantUML's.
+input and write SVG yourself (-pipe -tsvg). -puml-exec "sh -c 'csdflayout |
+csdflayoutsvg'" (beta) draws the diagram without PlantUML, as csdflayout and
+csdflayoutsvg do; the page highlights that drawing as it does PlantUML's.
 
 A global diagram holding promotion directives (docs/PROMOTION.md) is
 explored as its expansion, as csdfrepl explores it, each !include read
@@ -152,7 +146,7 @@ Options:
 Examples:
   $ csdfreplweb examples/csdfparallel/vending_machine.puml > vending_machine.html
   $ csdfreplweb -puml-exec 'java -jar "/opt/plant uml/plantuml.jar" -pipe -tsvg' diagram.puml > diagram.html
-  $ csdfreplweb -renderer csdflayoutsvg diagram.puml > diagram.html
+  $ csdfreplweb -puml-exec "sh -c 'csdflayout | csdflayoutsvg'" diagram.puml > diagram.html
   $ csdfreplweb -engine csdfreplweb-engine_3.14.0.wasm.gz diagram.puml > diagram.html
   $ csdfreplweb -checks examples/csdfirbmc/printer_formal_defs.py \
       -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" \
@@ -170,8 +164,6 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
 		pumlExec := flags.String("puml-exec", DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
-		renderer := flags.String("renderer", RendererPlantUML, RendererUsage)
-		jsCmd := flags.String("js-cmd", tools.DefaultJSCmd, tools.JSCmdUsage)
 		var checker bmc.Checker
 		tools.DeclareCheckerOptions(flags, &checker)
 		shapes := flags.String("shapes", "", "JSON file csdfirbmc shapes prints of the diagram, whose shapes of the types the page shows by the inputs")
@@ -219,13 +211,6 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: -puml-exec: %w", err)
 		}
-		jsArgv, err := tools.SplitJSCmd(*jsCmd)
-		if err != nil {
-			return nil, err
-		}
-		if err := ValidateRenderer(*renderer); err != nil {
-			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: %w", err)
-		}
 		if flags.NArg() != 1 {
 			return nil, errors.New("csdfreplwebcmd.NewParseOptionsFunc: exactly one CSDF file is required")
 		}
@@ -233,7 +218,7 @@ Examples:
 		if _, ok := animation.PhrasesOf(*lang); !ok {
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
 		}
-		return &Options{Common: commonOpts, File: flags.Arg(0), PumlExec: argv, Renderer: *renderer, JSCmd: jsArgv, Engine: *engine, Checker: checker, GoGlue: glue, Pyodide: *pyodide, Shapes: *shapes, Prose: prose, ProseGlues: proseGlues, Language: *lang}, nil
+		return &Options{Common: commonOpts, File: flags.Arg(0), PumlExec: argv, Engine: *engine, Checker: checker, GoGlue: glue, Pyodide: *pyodide, Shapes: *shapes, Prose: prose, ProseGlues: proseGlues, Language: *lang}, nil
 	}
 }
 

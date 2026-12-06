@@ -99,7 +99,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
-		svg, err := Choose(opts.Renderer, render, opts.JSCmd)(opts.PumlExec, filepath.Dir(opts.File), page.Diagram)
+		svg, err := render(opts.PumlExec, filepath.Dir(opts.File), page.Diagram)
 		if err != nil {
 			return err
 		}

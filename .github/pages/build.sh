@@ -38,7 +38,7 @@ shapes() {
 # Japanese, over the formal ones.
 checked() {
   shapes "$4" "$3"
-  "$bin/csdfreplweb" -renderer csdflayoutsvg -lang "$2" ${5:+-prose "ja=$5" -prose-evaluator "ja=$bin/csdfglue-ja"} -shapes "$bin/shapes.json" -checks "$4" -evaluator-module "csdfbmc.python_glue $4" "$3" > "$site/$1.html"
+  "$bin/csdfreplweb" -puml-exec "sh -c 'csdflayout | csdflayoutsvg'" -lang "$2" ${5:+-prose "ja=$5" -prose-evaluator "ja=$bin/csdfglue-ja"} -shapes "$bin/shapes.json" -checks "$4" -evaluator-module "csdfbmc.python_glue $4" "$3" > "$site/$1.html"
 }
 
 # twin PAGE LANG PROSE FORMAL DEFS writes PAGE.html, in LANG, of the diagram
