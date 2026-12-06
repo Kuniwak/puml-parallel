@@ -13,10 +13,14 @@ import (
 // is written without the name, and the CSDF-REPRESENTATIONS line and a
 // directive of another representation are left blank; every other line is
 // as written, so that a line keeps its number. A label with clauses that
-// writes none in name is refused.
-func Switch(path, source, name string) (string, error) {
+// writes none in name is refused, and so is a label whose segments have
+// unlike numbers of conjuncts by counter (CheckConjuncts).
+func Switch(path, source, name string, counter ConjunctCounter) (string, error) {
 	tree, err := ParseRepresentations(path, source)
 	if err != nil {
+		return "", err
+	}
+	if err := CheckConjuncts(tree, counter); err != nil {
 		return "", err
 	}
 	lines := strings.Split(source, "\n")

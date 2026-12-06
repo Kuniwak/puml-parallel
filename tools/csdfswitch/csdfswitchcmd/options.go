@@ -16,6 +16,9 @@ type Options struct {
 	Path string
 	// Representation is the representation to print the diagram in.
 	Representation string
+	// Evaluators are the command lines of the glues the representations
+	// are read through, besides the Go glue's table.
+	Evaluators []string
 }
 
 // CommonOptions returns the parsed common options.
@@ -38,6 +41,14 @@ of another representation are left blank; every other line is printed as
 written, so that a line keeps its number. An edge with clauses that writes
 none in NAME is refused, and so are a NAME the diagram does not declare and
 a diagram declaring no representations.
+The segments of a label have as many conjuncts each, as the glue of each
+representation's language reads them: the operands of the and at the top
+of what it lifts of the clause (docs/REPRESENTATIONS.md, Conjuncts). The
+glue of go is the Go glue's table, in-process; the glue of another
+language is the -evaluator whose hello names it; two glues of one
+language, go among them, are refused. A representation
+recording no language (' CSDF-LANGUAGE NAME LANG VERSION), and one whose
+language no glue given reads, are refused.
 A file argument, a "-" argument, and standard input are all equivalent.
 
 Options:
@@ -46,7 +57,7 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ csdfswitch -representation python path/to/file.puml > formal.puml
-  $ csdfswitch -representation ja < path/to/file.puml > prose.puml
+  $ csdfswitch -representation ja -evaluator csdfglue-ja < path/to/file.puml > prose.puml
 
 See examples/csdfswitch/ for a diagram, the commands run on it and what they print.
 `)
@@ -55,6 +66,11 @@ See examples/csdfswitch/ for a diagram, the commands run on it and what they pri
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		representation := flags.String("representation", "", "the representation to print the diagram in (required)")
+		var evaluators []string
+		flags.Func("evaluator", "the command line of a glue providing rendering, which reads the representations recording its language (repeatable)", func(line string) error {
+			evaluators = append(evaluators, line)
+			return nil
+		})
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -78,6 +94,6 @@ See examples/csdfswitch/ for a diagram, the commands run on it and what they pri
 		if err != nil {
 			return nil, fmt.Errorf("csdfswitchcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Bytes: bs, Path: path, Representation: *representation}, nil
+		return &Options{Common: commonOpts, Bytes: bs, Path: path, Representation: *representation, Evaluators: evaluators}, nil
 	}
 }

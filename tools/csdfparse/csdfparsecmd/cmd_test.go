@@ -183,3 +183,18 @@ func TestNewMainFuncPrintsTheRepresentationsOfADiagram(t *testing.T) {
 		t.Errorf("want the representations, got %s", spy.Stdout.String())
 	}
 }
+
+func TestNewMainFuncDoesNotCountConjuncts(t *testing.T) {
+	// Setup
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+	spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s0\n[*] --> s0 : a ∧ b \\n c\n@enduml\n"))
+
+	// Execute
+	exitStatus := cmdFunc(nil, spy.New())
+
+	// Assert
+	if exitStatus != 0 {
+		t.Errorf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+	}
+}

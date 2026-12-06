@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -54,7 +55,7 @@ s --> [*] : n == 0
 	for name, want := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := Switch("", switchSource, name)
+			got, err := Switch("", switchSource, name, ones{})
 
 			// Assert
 			if err != nil {
@@ -91,7 +92,7 @@ func TestSwitchRefuses(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := Switch("", tt.source, tt.name)
+			_, err := Switch("", tt.source, tt.name, ones{})
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -112,7 +113,7 @@ func TestSwitchPrintsEachRepresentationOfTheExampleAsADiagram(t *testing.T) {
 	for _, name := range []string{"ja", "python"} {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := Switch("", string(src), name)
+			got, err := Switch("", string(src), name, ones{})
 
 			// Assert
 			if err != nil {
@@ -154,7 +155,7 @@ func TestSwitchBlanksTheLinesALabelContinuesOnto(t *testing.T) {
 				// Setup: the source is the whole input.
 
 				// Execute
-				got, err := Switch("", tt.source, representation)
+				got, err := Switch("", tt.source, representation, ones{})
 
 				// Assert
 				if err != nil {
@@ -179,7 +180,7 @@ func TestSwitchPrintsAClauseWrittenEmpty(t *testing.T) {
 	want := "@startuml\n\nstate \"S\" as s\n[*] --> s\ns --> s : e ; ;\ns --> s : f\n@enduml\n"
 
 	// Execute
-	got, err := Switch("", source, "ja")
+	got, err := Switch("", source, "ja", ones{})
 
 	// Assert
 	if err != nil {
@@ -200,7 +201,7 @@ func TestSwitchPrintsTheDirectivesOfANoteInOneRepresentation(t *testing.T) {
 	for name, want := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := Switch("", source, name)
+			got, err := Switch("", source, name, ones{})
 
 			// Assert
 			if err != nil {
@@ -215,7 +216,7 @@ func TestSwitchPrintsTheDirectivesOfANoteInOneRepresentation(t *testing.T) {
 
 func TestSwitchRefusesANoteDirectiveMissingTheRepresentation(t *testing.T) {
 	// Execute
-	_, err := Switch("", "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put ; 真\nend note\n@enduml\n", "python")
+	_, err := Switch("", "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put ; 真\nend note\n@enduml\n", "python", ones{})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "csdf.Switch: the constrain put at line 4 writes no clause in the representation python") {
@@ -225,7 +226,7 @@ func TestSwitchRefusesANoteDirectiveMissingTheRepresentation(t *testing.T) {
 
 func TestSwitchCutsANoteDirectiveWhereItsSegmentsAreWritten(t *testing.T) {
 	// Execute
-	got, err := Switch("", "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put /' a;b '/ ; g \\n ; h\nend note\n@enduml\n", "python")
+	got, err := Switch("", "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put /' a;b '/ ; g \\n ; h\nend note\n@enduml\n", "python", ones{})
 
 	// Assert
 	if err != nil {
@@ -234,4 +235,13 @@ func TestSwitchCutsANoteDirectiveWhereItsSegmentsAreWritten(t *testing.T) {
 	if want := "@startuml\n\nnote as c\n  constrain put /' a;b '/ ; h\nend note\n@enduml\n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
+}
+
+// ones reads every representation and counts one conjunct in every
+// clause.
+type ones struct{}
+
+func (ones) Reads(string, *LanguageSyntax) error { return nil }
+func (ones) Count(string, *LanguageSyntax, *ClauseSyntax, core.Role) (int, error) {
+	return 1, nil
 }

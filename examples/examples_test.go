@@ -226,6 +226,9 @@ func TestExamples(t *testing.T) {
 			// The commands and -update read and write paths relative to
 			// the example directory, so the subtests change into it and
 			// must not run in parallel.
+			if strings.Contains(string(bs), "csdfglue-") {
+				requireGlues(t)
+			}
 			t.Chdir(dir)
 			for _, cmd := range cmds {
 				run, ok := byName[cmd.Tool]

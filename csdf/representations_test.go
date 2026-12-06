@@ -1,9 +1,11 @@
 package csdf
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -153,14 +155,6 @@ func TestParseRepresentationsRefuses(t *testing.T) {
 		"a representation recording its post mode twice": {
 			source:  twoRepresentations + "' CSDF-POST-MODE ja predicate\n' CSDF-POST-MODE ja predicate\n@enduml\n",
 			wantErr: "the representation ja records its post mode at line 4 already",
-		},
-		"guards of unlike conjuncts": {
-			source:  twoRepresentations + "s --> s : e ; a ∧ b \\n ; c\n@enduml\n",
-			wantErr: "the edge s --> s at line 4: the guard has 2 conjuncts in ja and 1 in python",
-		},
-		"posts of unlike conjuncts": {
-			source:  twoRepresentations + "[*] --> s : a ∧ b \\n c\n@enduml\n",
-			wantErr: "the edge [*] --> s at line 4: the post has 2 conjuncts in ja and 1 in python",
 		},
 	}
 	for name, tt := range tests {
@@ -390,10 +384,6 @@ func TestParseRefusesTheSegmentsOfANoteDirective(t *testing.T) {
 			source:  twoRepresentations + "note as n\n  constrain put ; a \\n b\nend note\n@enduml\n",
 			wantErr: "expected ';' after the separator",
 		},
-		"guards of unlike numbers of conjuncts": {
-			source:  twoRepresentations + "note as n\n  sync put : m(k) ; a ∧ b \\n ; c\nend note\n@enduml\n",
-			wantErr: "the guard has 2 conjuncts in ja and 1 in python",
-		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -511,5 +501,101 @@ func TestCheckOneRepresentationRefusesANoteDirectiveOfSegments(t *testing.T) {
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the assume at line 3 holds 2 segments") {
 		t.Errorf("got %v, want a refusal of the segments", err)
+	}
+}
+
+// plusses counts the conjuncts of a clause as its text's + and one,
+// records the representations it is asked to count of, and reads none
+// named in refused.
+type plusses struct {
+	asked   []string
+	refused string
+}
+
+func (p *plusses) Reads(representation string, _ *LanguageSyntax) error {
+	if representation == p.refused {
+		return errors.New("refused " + representation)
+	}
+	return nil
+}
+
+func (p *plusses) Count(representation string, language *LanguageSyntax, c *ClauseSyntax, _ core.Role) (int, error) {
+	lang := ""
+	if language != nil {
+		lang = language.Name
+	}
+	p.asked = append(p.asked, representation+":"+lang)
+	return strings.Count(c.Text, "+") + 1, nil
+}
+
+func TestCheckConjunctsRefusesUnlikeCounts(t *testing.T) {
+	tests := map[string]struct{ source, wantErr string }{
+		"guards of an edge": {
+			source:  twoRepresentations + "s --> s : e ; a + b \\n ; c\n@enduml\n",
+			wantErr: "the edge s --> s at line 4: the guard has 2 conjuncts in ja and 1 in python",
+		},
+		"posts of a start edge": {
+			source:  twoRepresentations + "[*] --> s : a + b \\n c\n@enduml\n",
+			wantErr: "the edge [*] --> s at line 4: the post has 2 conjuncts in ja and 1 in python",
+		},
+		"guards of a sync": {
+			source:  twoRepresentations + "note as n\n  sync put : m(k) ; a + b \\n ; c\nend note\n@enduml\n",
+			wantErr: "the guard has 2 conjuncts in ja and 1 in python",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			tree, err := ParseRepresentations("", tt.source)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			err = CheckConjuncts(tree, &plusses{})
+
+			// Verify
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("got %v, want an error containing %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestCheckConjunctsAsksOnlyOfClausesToCompare(t *testing.T) {
+	// Setup
+	source := twoRepresentations + "' CSDF-POST-MODE python next-state-func\n' CSDF-LANGUAGE python python 2\n" +
+		"s --> s : e ; a ; b + c \\n ; d ; [{}]\ns --> s : f ; g\n@enduml\n"
+	tree, err := ParseRepresentations("", source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := &plusses{}
+
+	// Execute
+	err = CheckConjuncts(tree, p)
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := cmp.Diff([]string{"ja:", "python:python"}, p.asked); d != "" {
+		t.Errorf("asked (-want +got):\n%s", d)
+	}
+}
+
+func TestCheckConjunctsRefusesARepresentationTheCounterDoesNotRead(t *testing.T) {
+	// Setup
+	tree, err := ParseRepresentations("", twoRepresentations+"[*] --> s : a\n@enduml\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	err = CheckConjuncts(tree, &plusses{refused: "python"})
+
+	// Verify
+	if err == nil || !strings.Contains(err.Error(), "refused python") {
+		t.Errorf("got %v, want the refusal of python", err)
 	}
 }

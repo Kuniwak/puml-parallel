@@ -1,5 +1,5 @@
-csdfswitch -representation en vending_machine.puml > vending_machine.en.puml
-csdfswitch -representation ja vending_machine.puml > vending_machine.ja.puml
-csdfswitch -representation go vending_machine.puml > vending_machine.go.puml
-csdfswitch -representation lean vending_machine.puml > vending_machine.lean.puml
+csdfswitch -evaluator csdfglue-en -evaluator csdfglue-ja -evaluator csdfglue-lean -representation en vending_machine.puml > vending_machine.en.puml
+csdfswitch -evaluator csdfglue-en -evaluator csdfglue-ja -evaluator csdfglue-lean -representation ja vending_machine.puml > vending_machine.ja.puml
+csdfswitch -evaluator csdfglue-en -evaluator csdfglue-ja -evaluator csdfglue-lean -representation go vending_machine.puml > vending_machine.go.puml
+csdfswitch -evaluator csdfglue-en -evaluator csdfglue-ja -evaluator csdfglue-lean -representation lean vending_machine.puml > vending_machine.lean.puml
 csdfpromote -evaluator-go -format json vending_machine.go.puml > vending_machine.go.json

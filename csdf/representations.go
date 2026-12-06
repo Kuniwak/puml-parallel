@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 )
 
@@ -185,25 +186,21 @@ func (p *sourceParser) colOf(rest string) int {
 }
 
 // checkRepresentations refuses tree, of a diagram declaring
-// representations, when a representation declares a directive twice or the
-// conjuncts of an edge's segments do not correspond
-// (docs/REPRESENTATIONS.md, Conjuncts).
+// representations, when a representation declares a directive twice.
 func checkRepresentations(tree *SyntaxTree) error {
-	names := Representations(tree)
-	if names == nil {
+	if Representations(tree) == nil {
 		return nil
 	}
-	modes := map[string]string{}
-	languages := map[string]int{}
 	modeLines := map[string]int{}
+	languages := map[string]int{}
 	inputs := map[[2]string]int{}
-	err := Walk(tree.Body, func(e Element) error {
+	return Walk(tree.Body, func(e Element) error {
 		switch e := e.(type) {
 		case *PostModeSyntax:
 			if at, ok := modeLines[e.Representation]; ok {
 				return &ParseError{Line: e.Line, err: fmt.Errorf("csdf.ParseRepresentations: the CSDF-POST-MODE at line %d: the representation %s records its post mode at line %d already", e.Line, e.Representation, at)}
 			}
-			modes[e.Representation], modeLines[e.Representation] = e.Mode, e.Line
+			modeLines[e.Representation] = e.Line
 		case *LanguageSyntax:
 			if at, ok := languages[e.Representation]; ok {
 				return &ParseError{Line: e.Line, err: fmt.Errorf("csdf.ParseRepresentations: the CSDF-LANGUAGE at line %d: the representation %s records its language at line %d already", e.Line, e.Representation, at)}
@@ -218,54 +215,97 @@ func checkRepresentations(tree *SyntaxTree) error {
 		}
 		return nil
 	})
-	if err != nil {
-		return err
+}
+
+// ConjunctCounter counts the conjuncts of the clauses of a diagram's
+// representations as their glues read them (docs/REPRESENTATIONS.md,
+// Conjuncts).
+type ConjunctCounter interface {
+	// Reads refuses the representation named, recording language, nil
+	// for none, when the counter cannot count its clauses.
+	Reads(representation string, language *LanguageSyntax) error
+	// Count is how many conjuncts c, a clause of role written in the
+	// representation named, which records language, has.
+	Count(representation string, language *LanguageSyntax, c *ClauseSyntax, role core.Role) (int, error)
+}
+
+// CheckConjuncts refuses tree, of a diagram declaring representations,
+// when counter cannot count the clauses of one of them, or when the guards
+// of a label's segments have unlike numbers of conjuncts by counter, or
+// its posts do among the representations whose post mode is predicate; a
+// clause not written, or written empty, is not counted, and counter is
+// asked only of a clause written in two segments at least.
+func CheckConjuncts(tree *SyntaxTree, counter ConjunctCounter) error {
+	names := Representations(tree)
+	if names == nil {
+		return nil
 	}
-	return Walk(tree.Body, func(e Element) error {
-		if l, ok := labelOf(e); ok {
-			return checkConjuncts(l.Name, l.Line, names, modes, l.Segments)
+	modes := map[string]string{}
+	languages := map[string]*LanguageSyntax{}
+	_ = Walk(tree.Body, func(e Element) error {
+		switch e := e.(type) {
+		case *PostModeSyntax:
+			modes[e.Representation] = e.Mode
+		case *LanguageSyntax:
+			languages[e.Representation] = e
 		}
 		return nil
 	})
+	for _, name := range names {
+		if err := counter.Reads(name, languages[name]); err != nil {
+			return fmt.Errorf("csdf.CheckConjuncts: %w", err)
+		}
+	}
+	return Walk(tree.Body, func(e Element) error {
+		l, ok := labelOf(e)
+		if !ok {
+			return nil
+		}
+		guards := make([]*ClauseSyntax, len(l.Segments))
+		posts := make([]*ClauseSyntax, len(l.Segments))
+		for i, seg := range l.Segments {
+			guards[i] = seg.Guard
+			if modes[names[i]] != PostModeNextStateFunc {
+				posts[i] = seg.Post
+			}
+		}
+		at := func(i int) (string, *LanguageSyntax) { return names[i], languages[names[i]] }
+		if err := likeConjuncts(l, core.RoleGuard, guards, at, counter); err != nil {
+			return err
+		}
+		return likeConjuncts(l, core.RolePost, posts, at, counter)
+	})
 }
 
-// checkConjuncts refuses the segments of what name names at line when
-// their guards have unlike numbers of conjuncts, or their posts do among
-// the representations whose post mode is predicate; a clause not written,
-// or written empty, is not counted.
-func checkConjuncts(name string, line int, names []string, modes map[string]string, segments []SegmentSyntax) error {
-	guards, posts := -1, -1
-	for i, seg := range segments {
-		if n, ok := conjunctCount(seg.Guard); ok {
-			if guards < 0 {
-				guards = i
-			} else if want, _ := conjunctCount(segments[guards].Guard); n != want {
-				return unlikeConjuncts(name, line, "guard", names[guards], want, names[i], n)
-			}
+// likeConjuncts refuses the clauses of role written by the segments of l
+// unless counter reads them as having as many conjuncts each.
+func likeConjuncts(l label, role core.Role, clauses []*ClauseSyntax, at func(int) (string, *LanguageSyntax), counter ConjunctCounter) error {
+	var written []int
+	for i, c := range clauses {
+		if c != nil && c.Text != "" {
+			written = append(written, i)
 		}
-		if modes[names[i]] == PostModeNextStateFunc {
-			continue
+	}
+	if len(written) < 2 {
+		return nil
+	}
+	first, want := -1, 0
+	for _, i := range written {
+		name, language := at(i)
+		n, err := counter.Count(name, language, clauses[i], role)
+		if err != nil {
+			return &ParseError{Line: l.Line, err: fmt.Errorf("csdf.CheckConjuncts: the %s at line %d: the %s in %s: %w", l.Name, l.Line, role, name, err)}
 		}
-		if n, ok := conjunctCount(seg.Post); ok {
-			if posts < 0 {
-				posts = i
-			} else if want, _ := conjunctCount(segments[posts].Post); n != want {
-				return unlikeConjuncts(name, line, "post", names[posts], want, names[i], n)
-			}
+		if first < 0 {
+			first, want = i, n
+		} else if n != want {
+			a, _ := at(first)
+			return unlikeConjuncts(l.Name, l.Line, string(role), a, want, name, n)
 		}
 	}
 	return nil
 }
 
 func unlikeConjuncts(name string, line int, which, a string, n int, b string, m int) error {
-	return &ParseError{Line: line, err: fmt.Errorf("csdf.ParseRepresentations: the %s at line %d: the %s has %d conjuncts in %s and %d in %s", name, line, which, n, a, m, b)}
-}
-
-// conjunctCount is how many conjuncts c has; ok is false when c is not
-// written or written empty.
-func conjunctCount(c *ClauseSyntax) (n int, ok bool) {
-	if c == nil || c.Text == "" {
-		return 0, false
-	}
-	return len(c.Syntax.Conjuncts), true
+	return &ParseError{Line: line, err: fmt.Errorf("csdf.CheckConjuncts: the %s at line %d: the %s has %d conjuncts in %s and %d in %s", name, line, which, n, a, m, b)}
 }

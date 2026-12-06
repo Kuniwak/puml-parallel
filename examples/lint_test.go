@@ -51,8 +51,8 @@ func fileExists(path string) bool {
 // csdflint evaluates an atom; only atom-not-in-language consults a glue,
 // asking it without values whether it reads each atom (csdf/lint). A
 // diagram recording go is linted without it, since csdflint takes
-// -evaluator-go for -rewrite only, and one recording no language, as the
-// lean representation, has no glue to ask.
+// -evaluator-go for -rewrite only, and one recording no language has no
+// glue to ask.
 func moduleGlue(language, defs string) []string {
 	switch language {
 	case "python":
@@ -63,6 +63,8 @@ func moduleGlue(language, defs string) []string {
 		return []string{"-evaluator-module", module}
 	case "en", "ja":
 		return []string{"-evaluator-module", "csdfbmc.nl_glue " + language}
+	case "lean":
+		return []string{"-evaluator-module", "csdfbmc.prover_glue lean"}
 	}
 	return nil
 }
@@ -142,7 +144,8 @@ func exampleProblems(t *testing.T, path string) []string {
 	case representationsLine.MatchString(src):
 		var problems []string
 		for _, name := range strings.Fields(representationsLine.FindStringSubmatch(src)[1]) {
-			exit, out, stderr := run(t, "csdfswitch", []string{"-representation", name, path}, "")
+			requireGlues(t)
+			exit, out, stderr := run(t, "csdfswitch", append(switchGlues(src), "-representation", name, path), "")
 			if exit != 0 {
 				problems = append(problems, fmt.Sprintf("csdfswitch -representation %s: want 0, got %d: %s", name, exit, stderr))
 				continue
@@ -161,6 +164,9 @@ func exampleProblems(t *testing.T, path string) []string {
 // with what stands in the way. TestExamplesAreLintClean wants each still to
 // have a problem, so an entry is removed once the tools read its diagram.
 var notYetLintable = map[string]string{
+	"csdfswitch/counter.puml":                "a CSDF-LINT-DISABLE names no representation, so the disables of atom-not-in-language the python representation needs are unused in ja",
+	"csdfswitch/vending_machine.puml":        "the lean glue does not answer lint (atom-language-unchecked), and a CSDF-LINT-DISABLE of it would be unused in the other representations",
+	"csdfswitch/vending_machine.lean.puml":   "the lean glue does not answer lint (atom-language-unchecked); the diagram is printed by csdfswitch from vending_machine.puml",
 	"csdfparallel/user_vending_machine.puml": "csdfparallel does not carry into its output the CSDF-LINT-DISABLE of user.puml, which says its tau self-loop's divergence is intended",
 }
 
