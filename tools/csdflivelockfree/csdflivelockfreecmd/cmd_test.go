@@ -232,9 +232,10 @@ func withoutDeprecations(stderr string) string {
 // prelude the glue gives (docs/GLUE_COMMANDS.md, Proof definitions).
 func TestNewMainFuncWritesTheProofGluesPrelude(t *testing.T) {
 	// Setup: the test glue answers prelude with gluetest.Prelude.
+	glue := gluetest.ProofGlue(t, "isabelle")
 
 	// Execute
-	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", gluetest.ProofGlue(t, "isabelle"), filepath.Join("testdata", "define.puml")})
+	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", glue, filepath.Join("testdata", "define.puml")})
 
 	// Assert
 	if exitStatus != 0 {

@@ -19,13 +19,19 @@ func TestBaseOption(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			flags := flag.NewFlagSet("t", flag.ContinueOnError)
 			flags.SetOutput(io.Discard)
 			base := flags.String("base", "", "")
 			if err := flags.Parse(c.args); err != nil {
 				t.Fatal(err)
 			}
-			if got := BaseOption(flags, *base); got != c.want {
+
+			// Execute
+			got := BaseOption(flags, *base)
+
+			// Assert
+			if got != c.want {
 				t.Errorf("BaseOption() = %+v, want %+v", got, c.want)
 			}
 		})

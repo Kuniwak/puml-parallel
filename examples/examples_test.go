@@ -137,6 +137,7 @@ func TestExamples(t *testing.T) {
 			t.Chdir(filepath.Join(copyRoot, dir))
 			realDir := filepath.Join(realRoot, dir)
 			for _, cmd := range cmds {
+				// Setup
 				run, ok := byName[cmd.Tool]
 				if !ok {
 					t.Fatalf("%s: no tool %s", path, cmd.Tool)
@@ -149,7 +150,11 @@ func TestExamples(t *testing.T) {
 				}
 				spy := cli.SpyProcInout()
 				spy.Stdin = cli.StubStdin(strings.NewReader(""))
+
+				// Execute
 				exit := run(cmd.Args, spy.New())
+
+				// Assert
 				if cmd.Fails {
 					if exit == 0 {
 						t.Fatalf("%s %v: want a non-zero exit status, got 0", cmd.Tool, cmd.Args)
