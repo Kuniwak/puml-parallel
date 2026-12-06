@@ -186,33 +186,27 @@ class LiftedTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(want, got["init_post"])
 
-    def test_a_conjunction_of_markers_is_read_as_the_conjuncts_the_split_gives(self):
-        # Setup
-        doc = dict(MARKERS, init_post=[atom("csdfbuiltin.eq($n', 2) and $n' >= 0"), atom("$n' < 3")])
-
-        # Execute
-        got = lifted(doc, python_client())
-
-        # Assert
-        self.assertEqual([eq("n'", lit(2)), atom("$n' >= 0"), atom("$n' < 3")], got["init_post"])
-
-class LiftedAtTest(unittest.TestCase):
-    def test_an_at_marker_reads_as_the_at_of_its_states(self):
+    def test_a_post_of_markers_is_read_as_the_conjuncts_of_the_tree_they_mark(self):
         tests = {
-            "one state": ('csdfbuiltin.at(${}, "busy")', {"kind": "builtin", "op": "at", "args": [fixture.idx("m", "k")], "state": "busy"}),
-            "two states": ('csdfbuiltin.at(${}, "busy", "done")',
-                           {"kind": "builtin", "op": "at", "args": [fixture.idx("m", "k")], "states": ["busy", "done"]}),
+            "a conjunction of markers, as the conjuncts the split gives": (
+                [atom("csdfbuiltin.eq($n', 2) and $n' >= 0"), atom("$n' < 3")], [eq("n'", lit(2)), atom("$n' >= 0"), atom("$n' < 3")]),
+            "an at marker of one state": (
+                [atom('csdfbuiltin.at(${}, "busy")', fixture.idx("m", "k"))],
+                [{"kind": "builtin", "op": "at", "args": [fixture.idx("m", "k")], "state": "busy"}]),
+            "an at marker of two states": (
+                [atom('csdfbuiltin.at(${}, "busy", "done")', fixture.idx("m", "k"))],
+                [{"kind": "builtin", "op": "at", "args": [fixture.idx("m", "k")], "states": ["busy", "done"]}]),
         }
-        for name, (text, want) in tests.items():
+        for name, (init_post, want) in tests.items():
             with self.subTest(name):
                 # Setup
-                doc = dict(MARKERS, init_post=[atom(text, fixture.idx("m", "k"))])
+                doc = dict(MARKERS, init_post=init_post)
 
                 # Execute
                 got = lifted(doc, python_client())
 
                 # Assert
-                self.assertEqual([want], got["init_post"])
+                self.assertEqual(want, got["init_post"])
 
 
 class MarkedTest(unittest.TestCase):
@@ -249,11 +243,10 @@ class MarkedTest(unittest.TestCase):
                 got = marked(with_init(BUILTINS, conjunct), self.client)
 
                 # Assert
-                self.assertEqual(want,
-                                 _spelled(got["init_post"][0]))
+                self.assertEqual(want, spelled(got["init_post"][0]))
 
 
-def _spelled(a: dict) -> str:
+def spelled(a: dict) -> str:
     """The atom a as written, each hole $name or ?name of its argument."""
     out = a["text"][0]
     for h, t in zip(a["holes"], a["text"][1:]):
@@ -289,7 +282,6 @@ class RoundTripTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "the python glue lifts the atom 'csdfbuiltin.eq\\(\\$0, 2\\)' as .*, but lifts "
                                                 "its own rendering of that, 'csdfbuiltin.ne\\(\\$0, 2\\)', as"):
             lifted(doc, Client(wrong, NO_CLOSE))
-
 
     def test_a_glue_binding_otherwise_once_only_the_bound_holes_are_cut_is_refused(self):
         # Setup: a glue lifting every atom after its first as an atom of its
