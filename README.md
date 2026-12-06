@@ -1764,8 +1764,9 @@ $ csdfirbmc examples/csdfirbmc/printer_retry_go/printer_retry_go.json examples/c
 states: 2616
 ```
 
-`csdfiremit -evaluator CMD -o DIR DIAGRAM CHECKS` asks the glue of the
-diagram's language for that model and writes its files under DIR, new or
+`csdfiremit -evaluator CMD -o DIR DIAGRAM CHECKS` asks the glue CMD,
+whose language is the diagram's (a diagram recording none is read in it),
+for that model and writes its files under DIR, new or
 empty; the files are built with the language's own tools (docs/GLUE_COMMANDS.md,
 Emitted models):
 
