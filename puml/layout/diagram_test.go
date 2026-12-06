@@ -426,3 +426,17 @@ func TestLayoutRecordsTheWayItsRanksGo(t *testing.T) {
 		})
 	}
 }
+
+func TestLayoutWritesTheGroupsInTheOrderOfTheirClasses(t *testing.T) {
+	src := "@startuml\ntitle T\nstate \"O\" as o {\n  [*] --> x\n}\n[*] --> o\no --> [*] : done\nnote right of o : n\n@enduml\n"
+
+	doc := Layout(parse(t, src, nil), Options{})
+
+	if !slices.IsSortedFunc(doc.Groups, func(a, b Group) int { return classRank(a.Class) - classRank(b.Class) }) {
+		var classes []string
+		for _, g := range doc.Groups {
+			classes = append(classes, g.Class)
+		}
+		t.Errorf("the groups are not in the order of classRank: %v", classes)
+	}
+}

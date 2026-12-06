@@ -3,6 +3,7 @@ package layout
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 )
@@ -202,4 +203,38 @@ func (d Doc) Names() map[string]string {
 		}
 	}
 	return out
+}
+
+// Text is the text g writes, a line to each of its texts: the label of a
+// link.
+func (g Group) Text() string {
+	var lines []string
+	for _, s := range g.Shapes {
+		if s.Kind != "text" {
+			continue
+		}
+		var sb strings.Builder
+		for _, sp := range s.Spans {
+			sb.WriteString(sp.Text)
+		}
+		lines = append(lines, sb.String())
+	}
+	return strings.Join(lines, "\n")
+}
+
+// classRank orders the groups of a drawing, as Layout writes them: the
+// composite states first, then the states, the links, the notes and the
+// title.
+func classRank(class string) int {
+	switch class {
+	case "cluster":
+		return 0
+	case "entity", "start_entity", "end_entity":
+		return 1
+	case "link":
+		return 2
+	case "note":
+		return 3
+	}
+	return 4
 }

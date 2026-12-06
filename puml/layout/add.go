@@ -288,21 +288,6 @@ func byQName(doc Doc, name string) (Group, error) {
 	return Group{}, fmt.Errorf("no state %q is drawn to draw into", name)
 }
 
-// classRank orders the groups as Layout does: the composite states first,
-// then the states, the links, the notes and the title.
-func classRank(class string) int {
-	switch class {
-	case "cluster":
-		return 0
-	case "entity", "start_entity", "end_entity":
-		return 1
-	case "link":
-		return 2
-	case "note":
-		return 3
-	}
-	return 4
-}
 
 // ids gives the groups added IDs doc does not use, each of the prefix of
 // the outline ID it is given for.

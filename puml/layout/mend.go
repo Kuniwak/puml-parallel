@@ -3,7 +3,6 @@ package layout
 import (
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
@@ -214,22 +213,6 @@ func matchLinks(drawn, fresh []Group) (missing, extra []Group, matched []Match) 
 	return leftFresh[n:], leftDrawn[n:], matched
 }
 
-// Text is the text g writes, a line to each of its texts: the label of a
-// link.
-func (g Group) Text() string {
-	var lines []string
-	for _, s := range g.Shapes {
-		if s.Kind != "text" {
-			continue
-		}
-		var sb strings.Builder
-		for _, sp := range s.Spans {
-			sb.WriteString(sp.Text)
-		}
-		lines = append(lines, sb.String())
-	}
-	return strings.Join(lines, "\n")
-}
 
 // Mend is doc made to agree with its source, as Compare matches them: what
 // the source lacks removed, moving nothing else; each link matched drawn
