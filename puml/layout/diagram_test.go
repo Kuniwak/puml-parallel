@@ -120,23 +120,33 @@ func TestLayoutWritesAStateVariableAsOne(t *testing.T) {
 	}
 }
 
-func TestLayoutGoesAsTheDiagramSaysOrAsTold(t *testing.T) {
-	src := "@startuml\nleft to right direction\n[*] --> a\na --> b\n@enduml\n"
+func TestLayoutGoesAsTheDiagramSaysOrAsToldAndRecordsTheWay(t *testing.T) {
+	const lr = "@startuml\nleft to right direction\n[*] --> a\na --> b\n@enduml\n"
 	tests := map[string]struct {
+		src  string
 		opts Options
-		lr   bool
+		want state.Direction
 	}{
-		"as the diagram says":       {lr: true},
-		"as told, top to bottom":    {opts: Options{Direction: state.TopToBottom}},
-		"as told, left to right":    {opts: Options{Direction: state.LeftToRight}, lr: true},
-		"as the diagram says again": {opts: Options{}, lr: true},
+		"top to bottom by default": {src: "@startuml\n[*] --> a\na --> b\n@enduml\n", want: state.TopToBottom},
+		"as the diagram says":      {src: lr, want: state.LeftToRight},
+		"as told, top to bottom":   {src: lr, opts: Options{Direction: state.TopToBottom}, want: state.TopToBottom},
+		"as told, left to right":   {src: lr, opts: Options{Direction: state.LeftToRight}, want: state.LeftToRight},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			doc := Layout(parse(t, src, state.NoIncluder), tt.opts)
+			// Setup
+			d := parse(t, tt.src, state.NoIncluder)
+
+			// Execute
+			doc := Layout(d, tt.opts)
+
+			// Assert
+			if doc.Direction != tt.want {
+				t.Errorf("Direction = %q, want %q", doc.Direction, tt.want)
+			}
 			a, b := byName(doc, "a").Box, byName(doc, "b").Box
-			if gotLR := b.X >= a.X+a.W; gotLR != tt.lr {
-				t.Errorf("a %v, b %v: want left to right %v", a, b, tt.lr)
+			if gotLR, wantLR := b.X >= a.X+a.W, tt.want == state.LeftToRight; gotLR != wantLR {
+				t.Errorf("a %v, b %v: want left to right %v", a, b, wantLR)
 			}
 			if problems := Check(doc); len(problems) > 0 {
 				t.Errorf("Check() = %v", problems)
@@ -400,29 +410,6 @@ end note
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("parts mismatch (-want +got):\n%s", diff)
-	}
-}
-
-func TestLayoutRecordsTheWayItsRanksGo(t *testing.T) {
-	tests := map[string]struct {
-		src  string
-		opts Options
-		want state.Direction
-	}{
-		"top to bottom by default":  {src: "@startuml\n[*] --> a\n@enduml\n", want: state.TopToBottom},
-		"as the diagram says":       {src: "@startuml\nleft to right direction\n[*] --> a\n@enduml\n", want: state.LeftToRight},
-		"as told, over the diagram": {src: "@startuml\nleft to right direction\n[*] --> a\n@enduml\n", opts: Options{Direction: state.TopToBottom}, want: state.TopToBottom},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			d := parse(t, tt.src, state.NoIncluder)
-
-			doc := Layout(d, tt.opts)
-
-			if doc.Direction != tt.want {
-				t.Errorf("Direction = %q, want %q", doc.Direction, tt.want)
-			}
-		})
 	}
 }
 
