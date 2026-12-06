@@ -32,13 +32,9 @@ func ofAnother(d string, rs []refusal) []refusal {
 }
 
 // notPlannedOf are the refusals rs, each an option no Go driver plans to
-// take, alt naming another way to the same end, "" when there is none.
+// take, alt naming another way to the same end.
 func notPlannedOf(alt string, rs []refusal) []refusal {
-	why := "the driver does not plan to take it"
-	if alt != "" {
-		why += "; " + alt
-	}
-	return withReason(why, rs)
+	return withReason("the driver does not plan to take it; "+alt, rs)
 }
 
 func withReason(why string, rs []refusal) []refusal {

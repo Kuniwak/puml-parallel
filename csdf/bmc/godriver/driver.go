@@ -54,9 +54,8 @@ var checkerOptions = []refusal{
 }
 
 // notPlanned are the refusals of the options of csdfirbmc's bounded model
-// checker no Go driver plans to take, csdfirbmc taking each: the Go
-// drivers write nothing but their output to stdout, no progress among it.
-var notPlanned = notPlannedOf("csdfirbmc takes it", []refusal{
+// checker no Go driver plans to take, that checker taking each.
+var notPlanned = notPlannedOf(checker+" takes it", []refusal{
 	{name: "avoid"}, {name: "within"}, {name: "first", isBool: true}, {name: "all", isBool: true},
 	{name: "progress"}, {name: "checkpoint"}, {name: "checkpoint-every"}, {name: "resume"},
 })
