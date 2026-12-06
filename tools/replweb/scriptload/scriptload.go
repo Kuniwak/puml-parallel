@@ -136,3 +136,12 @@ func readAll(fsys fs.FS) (fs.FS, error) {
 	}
 	return files, nil
 }
+
+// Choose is the Source a page takes its scripts from: the scripts embedded
+// in the binary if there are some (embedded is not nil), else compile.
+func Choose(embedded, compile Source) Source {
+	if embedded != nil {
+		return embedded
+	}
+	return compile
+}
