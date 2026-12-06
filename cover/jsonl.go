@@ -6,9 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
 	"io"
 	"sort"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
 )
 
 type wireRow struct {
