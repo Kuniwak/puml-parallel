@@ -112,19 +112,27 @@ func AsWritten(f clause.And, _ Role, _ *Language) (clause.And, error) {
 
 // SpellDiagram is d with every clause, the start edge's post, each edge's
 // guard and post and each end edge's guard, as spell writes it back in the
-// language d records; d is left as it is.
+// language d records; d is left as it is. An error names the line of the
+// clause spell cannot write.
 func SpellDiagram(d *Diagram, spell Spell) (*Diagram, error) {
 	out := *d
+	at := func(f clause.And, role Role, line int) (clause.And, error) {
+		spelled, err := spell(f, role, d.Language)
+		if err != nil {
+			return clause.And{}, fmt.Errorf("line %d: %w", line, err)
+		}
+		return spelled, nil
+	}
 	var err error
-	if out.InitPost, err = spell(d.InitPost, RolePost, d.Language); err != nil {
+	if out.InitPost, err = at(d.InitPost, RolePost, d.InitLine); err != nil {
 		return nil, err
 	}
 	out.Edges = make([]Edge, len(d.Edges))
 	for i, e := range d.Edges {
-		if e.Guard, err = spell(e.Guard, RoleGuard, d.Language); err != nil {
+		if e.Guard, err = at(e.Guard, RoleGuard, e.Line); err != nil {
 			return nil, err
 		}
-		if e.Post, err = spell(e.Post, RolePost, d.Language); err != nil {
+		if e.Post, err = at(e.Post, RolePost, e.Line); err != nil {
 			return nil, err
 		}
 		out.Edges[i] = e
