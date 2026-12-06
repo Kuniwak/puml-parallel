@@ -5,7 +5,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-require("../transport.js");
+require("../transport.ts");
 require("../worker.js");
 const { workerTransport, serveWorker } = globalThis.CSDFREPL;
 
