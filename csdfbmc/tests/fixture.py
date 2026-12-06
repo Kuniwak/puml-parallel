@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from types import MappingProxyType
 
 from csdfbmc.checks import NO_CODE, Checks
 from csdfbmc.environment import NONE as NO_ENVIRONMENT
@@ -289,9 +290,14 @@ def example(name, cone=False, por=False, symmetry=False, environment=NO_ENVIRONM
                                                                avoid=options.get("avoid"), symmetry=symmetry))
 
 
-def local_checks(types, *, invariants=None, ghosts=None, sources=(), environment=None, symmetric=()):
+# The environment table of checks that give none: read-only, so no test
+# changes it for another.
+NO_ENVIRONMENT_TABLE = MappingProxyType({})
+
+
+def local_checks(types, *, invariants=None, ghosts=None, sources=(), environment=NO_ENVIRONMENT_TABLE, symmetric=()):
     """The checks of Python functions called here (csdfbmc.checks.local),
     each table empty unless given."""
     from csdfbmc.checks import local
     return local(types, invariants=invariants or {}, ghosts=ghosts or {}, sources=list(sources),
-                 environment=environment or {}, symmetric=tuple(symmetric))
+                 environment=environment, symmetric=tuple(symmetric))
