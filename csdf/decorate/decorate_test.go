@@ -195,6 +195,8 @@ func TestDecorateShouldEscapeCreole(t *testing.T) {
 		// writes after the text.
 		"a tilde":               {text: "a ~ b~", want: "a &#126; b&#126;"},
 		"a tilde before a mark": {text: "a~**b", want: "a&#126;~**b"},
+		// [[ opens a link, which PlantUML draws as its label alone.
+		"a link": {text: "m[[k]] [[a b]]", want: "m~[[k]] ~[[a b]]"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

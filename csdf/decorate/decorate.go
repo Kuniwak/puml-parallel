@@ -268,10 +268,11 @@ func origin(nm string, primed bool, w Words, n names) string {
 	return w.Before
 }
 
-// creole are the marks Creole reads in a label, each escaped by a ~. ==
+// creole are the marks Creole reads in a label, each escaped by a ~, the
+// opening of a link ([[) among them. ==
 // and ^^ are not among them: PlantUML draws them in a label as written,
 // and a ~ before them as a ~ too.
-var creole = []string{"<", "**", "//", `""`, "--", "__", "##"}
+var creole = []string{"<", "**", "//", `""`, "--", "__", "##", "[["}
 
 // tilde is ~ as an entity: a ~ written as itself would escape what
 // follows it, a mark or the markup of a coloured name.
