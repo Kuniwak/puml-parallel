@@ -541,7 +541,9 @@ comes from: after the step when primed, the event for a field of the event,
 before the step otherwise. A name written without `$` is the atom's text
 and is drawn as written, so write a variable as a hole for it to show, as
 `$y' is $y`. The kept and the emptied lines name their variables without an
-origin. `-lang` picks the words, `en` (the default) or `ja`. Every line
+origin. A line declaring a variable of a state, `s : x ; T`, is written with
+`x` in the same colour, followed by its type, `x : T`; a line in a
+`CSDF-IGNORE` region stays as it is. `-lang` picks the words, `en` (the default) or `ja`. Every line
 stays where it was, so a drawing of the output maps to the diagram as a
 drawing of the diagram does, and `csdfreplweb` can draw with it.
 It takes a glue by `-evaluator-go`, `-evaluator` or `-evaluator-module`

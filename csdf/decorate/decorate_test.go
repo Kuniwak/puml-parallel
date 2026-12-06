@@ -1,6 +1,7 @@
 package decorate
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"strings"
 	"testing"
 
@@ -28,15 +29,31 @@ end note
 
 func decorated(t *testing.T, words Words) []string {
 	t.Helper()
-	d, err := step2test.ReadBytes([]byte(machine), coreio.NoLift)
+	return strings.Split(decoratedSource(t, machine, words), "\n")
+}
+
+// bodyOf is the body of the syntax tree of source.
+func bodyOf(t *testing.T, source string) []csdf.Element {
+	t.Helper()
+	tree, err := csdf.ParseStep2("", source)
+	if err != nil {
+		t.Fatalf("Setup: csdf.ParseStep2 error = %v", err)
+	}
+	return tree.Body
+}
+
+// decoratedSource is source, read unlifted, decorated in words.
+func decoratedSource(t *testing.T, source string, words Words) string {
+	t.Helper()
+	d, err := step2test.ReadBytes([]byte(source), coreio.NoLift)
 	if err != nil {
 		t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
 	}
-	out, err := Decorate(machine, d, words, core.AsWritten)
+	out, err := Decorate(source, bodyOf(t, source), d, words, core.AsWritten)
 	if err != nil {
 		t.Fatalf("Decorate() error = %v", err)
 	}
-	return strings.Split(out, "\n")
+	return out
 }
 
 func TestDecorateShouldKeepEveryLineInItsPlace(t *testing.T) {
@@ -111,7 +128,7 @@ func TestDecorateShouldColourTheNamesOfTheHolesAlone(t *testing.T) {
 			}
 
 			// Execute
-			out, err := Decorate(source, d, English, core.AsWritten)
+			out, err := Decorate(source, bodyOf(t, source), d, English, core.AsWritten)
 
 			// Assert
 			if err != nil {
@@ -138,7 +155,7 @@ func TestDecorateShouldSpellTheInputsOfAnEdge(t *testing.T) {
 	}
 
 	// Execute
-	out, err := Decorate(source, d, English, core.AsWritten)
+	out, err := Decorate(source, bodyOf(t, source), d, English, core.AsWritten)
 
 	// Assert
 	if err != nil {
@@ -256,7 +273,7 @@ func TestDecorateShouldSpellTheBuiltinsOrRefuseThoseWithoutAPhrase(t *testing.T)
 			}
 
 			// Execute
-			out, err := Decorate(builtins, d, tt.words, core.AsWritten)
+			out, err := Decorate(builtins, bodyOf(t, builtins), d, tt.words, core.AsWritten)
 
 			// Assert
 			if tt.wantErr != "" {
@@ -302,7 +319,7 @@ a --> a : t ; ; $x' is $x ∧ @in(z', y) ∧ @eq(y', y)
 	}
 
 	// Execute
-	out, err := Decorate(source, lifted, English, spell)
+	out, err := Decorate(source, bodyOf(t, source), lifted, English, spell)
 
 	// Assert
 	if err != nil {
@@ -316,16 +333,41 @@ a --> a : t ; ; $x' is $x ∧ @in(z', y) ∧ @eq(y', y)
 	}
 }
 
-func TestDecorateShouldColourTheVariablesAStateDeclares(t *testing.T) {
-	lines := decorated(t, English)
-	want := map[int]string{
-		2: "idle : <color:#0b57d0>cash</color><color:#555> : Nat</color>",
-		4: "paying : <color:#0b57d0>cash</color><color:#555> : Nat</color>",
-		5: "paying : <color:#0b57d0>credit</color><color:#555> : Nat</color>",
+func TestDecorateShouldColourTheVariablesAStateDeclaresOnTheLinesTheParserReads(t *testing.T) {
+	coloured := "<color:#0b57d0>cash</color><color:#555> : Nat</color>"
+	tests := map[string]struct{ line, want string }{
+		"a declaration":                         {line: "idle : cash ; Nat", want: "idle : " + coloured},
+		"a comment before the colon":            {line: "idle /' c '/ : cash ; Nat", want: "idle /' c '/ : " + coloured},
+		"a comment inside, which is not drawn":  {line: "idle : cash /' c '/ ; Nat", want: "idle : " + coloured},
+		"a type with a tilde, as it is drawn":   {line: "idle : cash ; Nat ~->> Bool", want: "idle : <color:#0b57d0>cash</color><color:#555> : Nat ->> Bool</color>"},
+		"a line of an ignored region, as it is": {line: "' CSDF-IGNORE-BEGIN\nidle : cash ; Nat\n' CSDF-IGNORE-END", want: "' CSDF-IGNORE-BEGIN\nidle : cash ; Nat\n' CSDF-IGNORE-END"},
 	}
-	for i, w := range want {
-		if lines[i] != w {
-			t.Errorf("line %d = %q, want %q", i+1, lines[i], w)
-		}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			source := "@startuml\nstate \"idle\" as idle\n" + tt.line + "\nidle : n ; Nat\n[*] --> idle : $n' is zero\n@enduml\n"
+
+			// Execute
+			out := decoratedSource(t, source, English)
+
+			// Assert
+			if got := strings.Join(strings.Split(out, "\n")[2:2+strings.Count(tt.line, "\n")+1], "\n"); got != tt.want {
+				t.Errorf("Decorate() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDecorateShouldLeaveAnEndEdgeOfAnIgnoredRegionAsItIs(t *testing.T) {
+	// Setup
+	ignored := "' CSDF-IGNORE-BEGIN\nidle --> [*] : drawn only\n' CSDF-IGNORE-END"
+	source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n[*] --> idle : $n' is zero\n" + ignored + "\n@enduml\n"
+
+	// Execute
+	out := decoratedSource(t, source, English)
+
+	// Assert
+	if !strings.Contains(out, ignored) {
+		t.Errorf("Decorate() = %q, want the ignored region as it is", out)
 	}
 }

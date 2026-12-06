@@ -3,7 +3,8 @@
 // variables kept, one conjunct to a line, the variables and event fields
 // in the variables' colour, each followed by where it comes from (before
 // or after the step, or the event) when its notation tells, as the web
-// animator shows the clauses.
+// animator shows the clauses. It writes the variables a state declares in
+// the variables' colour too, each followed by its type.
 package decorate
 
 import (
@@ -14,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -50,17 +52,22 @@ const (
 	varColour    = "#0b57d0"
 	headColour   = "#888"
 	originColour = "#555"
-	indent       = "    "
+	// typeColour is the colour of the type of a variable a state declares.
+	typeColour = originColour
+	indent     = "    "
 )
 
-// Decorate is source, the text d was read from, with the label of each
-// edge, the start edge and each end edge decorated, every line in its
-// place; an error when a clause cannot be spelled in w. d is the diagram
-// read from source with its markers lifted (docs/NO_BUILTIN_SYNTAX.md): an
-// edge's variables emptied and kept are read from its post, and every
-// other conjunct of its clauses is drawn on a line of its own as spell
-// writes it back, as the diagram spells it (Display).
-func Decorate(source string, d *core.Diagram, w Words, spell core.Spell) (string, error) {
+// Decorate is source, the text d was read from and body the body of its
+// syntax tree, with the label of each edge, the start edge and each end
+// edge decorated, and each variable a state declares coloured, every line
+// in its place; an error when a clause cannot be spelled in w. The lines
+// are those the parser read them on, so that a line it does not read, in a
+// CSDF-IGNORE region, is left as it is. d is the diagram read from source
+// with its markers lifted (docs/NO_BUILTIN_SYNTAX.md): an edge's variables
+// emptied and kept are read from its post, and every other conjunct of its
+// clauses is drawn on a line of its own as spell writes it back, as the
+// diagram spells it (Display).
+func Decorate(source string, body []csdf.Element, d *core.Diagram, w Words, spell core.Spell) (string, error) {
 	lines := strings.Split(source, "\n")
 	relabel := func(line int, label string, err error) error {
 		if err != nil {
@@ -69,9 +76,7 @@ func Decorate(source string, d *core.Diagram, w Words, spell core.Spell) (string
 		if line < 1 || line > len(lines) {
 			return nil
 		}
-		if at := strings.Index(lines[line-1], " : "); at >= 0 {
-			lines[line-1] = lines[line-1][:at+3] + label
-		}
+		lines[line-1] = relabelled(lines[line-1], label)
 		return nil
 	}
 	back := func(c clause.And, role core.Role) (clause.And, error) { return spell(c, role, d.Language) }
@@ -85,15 +90,14 @@ func Decorate(source string, d *core.Diagram, w Words, spell core.Spell) (string
 			return "", err
 		}
 	}
-	for i, line := range lines {
-		if st, name, typ, ok := stateVarOf(line); ok && slices.Contains(d.Vars[st], name) {
-			lines[i] = declared(line, name, typ)
-			continue
-		}
-		if src, ok := endOf(line); ok {
-			if end := endFrom(d, src); end != nil {
-				label, err := block(w, nil, src, "", d.Vars, end.Guard, clause.And{}, back)
-				if err := relabel(i+1, label, err); err != nil {
+	for _, el := range body {
+		switch el := el.(type) {
+		case *csdf.StateVarSyntax:
+			_ = relabel(el.Line, declared(el.Name, el.Type), nil)
+		case *csdf.EndEdgeSyntax:
+			if end := endFrom(d, el.Src); end != nil {
+				label, err := block(w, nil, el.Src, "", d.Vars, end.Guard, clause.And{}, back)
+				if err := relabel(el.Line, label, err); err != nil {
 					return "", err
 				}
 			}
@@ -102,37 +106,40 @@ func Decorate(source string, d *core.Diagram, w Words, spell core.Spell) (string
 	return strings.Join(lines, "\n"), nil
 }
 
-// stateVarLine is a line declaring a variable of a state: "<state> :
-// <name>", with "; <type>" or without.
-var stateVarLine = regexp.MustCompile(`^\s*(\S+)\s*:\s*([\p{L}\p{N}_]+)\s*(?:;\s*(.*?))?\s*$`)
-
-func stateVarOf(line string) (st, name, typ string, ok bool) {
-	m := stateVarLine.FindStringSubmatch(line)
-	if m == nil {
-		return "", "", "", false
+// relabelled is line, a state's or an edge's, with what follows the colon
+// that begins its label, outside a comment, written as label: line as it
+// is when it has no label.
+func relabelled(line, label string) string {
+	at := labelColon(line)
+	if at < 0 {
+		return line
 	}
-	return m[1], m[2], m[3], true
+	return line[:at+1] + " " + label
 }
 
-// declared is the line declaring name, of the type typ ("" for none),
-// drawn as a variable is in a label, its type after it in the colour of an
-// origin: "name : type".
-func declared(line, name, typ string) string {
-	out := line[:strings.Index(line, ":")+1] + " " + coloured(name)
-	if typ != "" {
-		out += fmt.Sprintf("<color:%s> : %s</color>", originColour, escape(typ))
+// labelColon is where the colon that begins the label of line is, the
+// first outside a block comment /' '/, or -1.
+func labelColon(line string) int {
+	for i := 0; i < len(line); i++ {
+		switch {
+		case strings.HasPrefix(line[i:], "/'"):
+			end := strings.Index(line[i+2:], "'/")
+			if end < 0 {
+				return -1
+			}
+			i += 2 + end + 1
+		case line[i] == ':':
+			return i
+		}
 	}
-	return out
+	return -1
 }
 
-var endLine = regexp.MustCompile(`^\s*(\S+)\s*-+>\s*\[\*\]\s*:`)
-
-func endOf(line string) (string, bool) {
-	m := endLine.FindStringSubmatch(line)
-	if m == nil {
-		return "", false
-	}
-	return m[1], true
+// declared is the label of a line declaring the variable name of the type
+// typ, both as the parser reads them, as PlantUML draws them: the variable
+// drawn as it is in a label, its type after it in the type's colour.
+func declared(name, typ string) string {
+	return coloured(name) + fmt.Sprintf("<color:%s> : %s</color>", typeColour, escape(typ))
 }
 
 func endFrom(d *core.Diagram, src string) *core.End {
