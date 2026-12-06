@@ -151,8 +151,8 @@ func TestRenderState(t *testing.T) {
 				"      Guard: @eq(a, a)\n" +
 				"\n",
 		},
-		"a state with a transition and an end edge": {
-			source: "@startuml\nstate \"Idle\" as s0\n[*] --> s0\ns0 --> s0 : tick\ns0 --> [*]\n@enduml\n",
+		"a state with a transition and a tau step to a state that ends": {
+			source: "@startuml\nstate \"Idle\" as s0\n[*] --> s0\ns0 --> s0 : tick\nstate \"done\" as s0_done\ns0 --> s0_done : tau\ns0_done --> [*]\n@enduml\n",
 			values: "[]",
 			want: "" +
 				"State: Idle\n" +
@@ -165,9 +165,9 @@ func TestRenderState(t *testing.T) {
 				"      Guard: (none)\n" +
 				"      Post: (none)\n" +
 				"\n" +
-				"Ends:\n" +
-				"  [0] end the run\n" +
+				"  [1] tau -> done\n" +
 				"      Guard: (none)\n" +
+				"      Post: (none)\n" +
 				"\n",
 		},
 		"a deadlock": {

@@ -29,7 +29,9 @@ printing --> idle : 完了 ; $用紙 - $印刷枚数 >= waste($再試行回数) 
 ' CSDF-LINT-DISABLE self-transition-repeatable Collecting the jammed sheets is offered whenever some are outstanding.
 idle --> idle : 損紙回収 ; $未回収損紙 > 0 ; $用紙' == $用紙 + $未回収損紙 ∧ $未回収損紙' == 0 ∧ csdfbuiltin.eq($補充回数', $補充回数)
 ' Resting with nothing in flight is a fine place to end the scenario.
-idle --> [*] : $未回収損紙 == 0
+state "終了" as idle_done
+idle --> idle_done : tau ; $未回収損紙 == 0
+idle_done --> [*]
 
 note as fair
   assume 再試行を続ければ、いつか印刷が完了する

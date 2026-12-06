@@ -411,10 +411,10 @@ func TestMarshalDiagramRefusesADiagramThatIsNotWellFormed(t *testing.T) {
 func validDoc(t *testing.T) DiagramDoc {
 	t.Helper()
 	doc, err := DiagramDocOf(&Diagram{
-		States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0", InitPost: mustParse(t, "@eq(n', 0)"),
+		States: []string{"s0", "s1"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0", InitPost: mustParse(t, "@eq(n', 0)"),
 		Types: map[string]types.Type{"n": types.Named("N")}, Channels: map[string][]types.Type{"c": {types.Named("N")}},
 		Edges: []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c", Fields: []Field{{Name: "x"}}}, Guard: mustParse(t, "$n > 0")}},
-		Ends:  []End{{Src: "s0"}},
+		Ends:  []End{{Src: "s1"}},
 	})
 	if err != nil {
 		t.Fatal(err)

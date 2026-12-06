@@ -25,7 +25,9 @@ printing --> printing : 再試行 ; Lt($再試行回数, RETRIES) ; csdfbuiltin.
 printing --> idle : 完了 ; Ge(Sub($用紙, $印刷枚数), Waste($再試行回数)) ; Eq($用紙', Sub(Sub($用紙, $印刷枚数), Waste($再試行回数))) ∧ Eq($未回収損紙', Add($未回収損紙, Waste($再試行回数))) ∧ csdfbuiltin.Eq($補充回数', $補充回数)
 ' CSDF-LINT-DISABLE self-transition-repeatable Collecting the jammed sheets is offered whenever some are outstanding.
 idle --> idle : 損紙回収 ; Gt($未回収損紙, Int(0)) ; Eq($用紙', Add($用紙, $未回収損紙)) ∧ Eq($未回収損紙', Int(0)) ∧ csdfbuiltin.Eq($補充回数', $補充回数)
-idle --> [*] : Eq($未回収損紙, Int(0))
+state "終了" as idle_done
+idle --> idle_done : tau ; Eq($未回収損紙, Int(0))
+idle_done --> [*]
 
 note as fair
   assume 再試行を続ければ、いつか印刷が完了する

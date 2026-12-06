@@ -163,11 +163,13 @@ func TestParseReadsSeveralEndEdgesAmongTheEdges(t *testing.T) {
 	input := `@startuml
 state "Done" as done
 state "Idle" as idle
+state "Halted" as halted
 [*] --> idle
-idle --> [*]
+halted --> [*]
 idle --> done : finish
 done --> [*] : ready
 done --> [*]
+idle --> halted : halt
 @enduml
 `
 
@@ -182,12 +184,12 @@ done --> [*]
 	for _, e := range diagram.EndEdges {
 		got = append(got, fmt.Sprintf("%s:%s:%d", e.Src, textOf(e.Guard), e.Line))
 	}
-	want := []string{"idle::5", "done:ready:7", "done::8"}
+	want := []string{"halted::6", "done:ready:8", "done::9"}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("EndEdges mismatch (-want +got):\n%s", diff)
 	}
-	if len(diagram.Edges) != 1 {
-		t.Errorf("Edges = %v, want the one edge", diagram.Edges)
+	if len(diagram.Edges) != 2 {
+		t.Errorf("Edges = %v, want the two edges", diagram.Edges)
 	}
 }
 
@@ -756,7 +758,7 @@ s0 --> s1 : go ; s == "a;b" ∧ t == "a\;b"
 // in the label of each edge, as PlantUML draws them.
 func TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt(t *testing.T) {
 	// Setup
-	input := "@startuml\nstate \"S\" as s\n[*] --> s : $x' = 1 ~** 2 ** 3\ns --> s : e ; $x &#62; 0 ; $x' = $x ~// 2 // 3\ns --> [*] : &#45;$x < 0\n@enduml\n"
+	input := "@startuml\nstate \"S\" as s\nstate \"T\" as t\n[*] --> s : $x' = 1 ~** 2 ** 3\ns --> t : e ; $x &#62; 0 ; $x' = $x ~// 2 // 3\nt --> [*] : &#45;$x < 0\n@enduml\n"
 
 	// Execute
 	diagram, err := newParser(input).parse()

@@ -43,8 +43,8 @@ func TestAtomsOfListsEveryAtomOfADiagramWithItsLine(t *testing.T) {
 	if d := cmp.Diff(want, got[:4]); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}
-	if last := got[len(got)-1]; last != (placed{"$_0 == 0", 0}) {
-		t.Errorf("the atom of the end edge: %v", last)
+	if last := got[len(got)-1]; last != (placed{"$_0 == 0", 36}) {
+		t.Errorf("the atom of the tau edge into the end state: %v", last)
 	}
 }
 

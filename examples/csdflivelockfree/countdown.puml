@@ -6,5 +6,7 @@ state "counting" as counting
 counting : n ; Nat
 [*] --> counting : $n' = 10
 counting --> counting : tau ; $n > 0 ; $n' = $n - 1
-counting --> [*] : $n = 0
+state "done" as counting_done
+counting --> counting_done : tau ; $n = 0
+counting_done --> [*]
 @enduml
