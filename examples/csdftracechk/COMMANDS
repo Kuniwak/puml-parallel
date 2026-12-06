@@ -12,6 +12,17 @@ csdftracechk -expect absent spec.puml coin_coin.tsv > coin_coin.spec.absent.md
 csdffailurechk spec.puml coin_refuse_tea.tsv > coin_refuse_tea.spec.md
 csdffailurechk -expect absent impl.puml coin_refuse_tea.tsv > coin_refuse_tea.impl.absent.md
 
+# Samples
+csdftracesamp -o impl_traces -depth 3 impl.puml > impl_traces.tsv
+csdftracesamp -o broken_traces -depth 3 broken.puml > broken_traces.tsv
+csdftracesamp -o stuck_traces -depth 3 stuck.puml > stuck_traces.tsv
+csdftracesamp -o spec_traces -depth 2 spec.puml > spec_traces.tsv
+csdftracesamp -o spec_statesets -distinct stateset spec.puml > spec_statesets.tsv
+csdftracesamp -o spec_nontraces -depth 2 -complement -alphabet-tsv events.tsv spec.puml > spec_nontraces.tsv
+csdfrefusals -o impl_failures -alphabet-tsv events.tsv -traces impl_traces.tsv impl.puml > impl_failures.tsv
+csdfrefusals -o stuck_failures -alphabet-tsv events.tsv -traces stuck_traces.tsv stuck.puml > stuck_failures.tsv
+csdfrefusals -o spec_nonfailures -complement -alphabet-tsv events.tsv -traces spec_traces.tsv spec.puml > spec_nonfailures.tsv
+
 # Refinement by hand, traces row
 csdftracechk -traces impl_traces.tsv spec.puml > exploratory_traces.impl.md
 ! csdftracechk -traces broken_traces.tsv spec.puml > exploratory_traces.broken.md

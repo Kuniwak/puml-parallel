@@ -10,7 +10,7 @@ No diagram here has a clause, so every verdict is decided whatever the clauses a
 | `broken.puml` | After `coin` it also accepts a second `coin`. | No: `coin, coin` is no trace of the specification. |
 | `stuck.puml` | After `coin` it does nothing. | No in failures: it refuses both drinks after `coin`; yes in traces. |
 
-[`COMMANDS`](./COMMANDS) lists every check below, and `go test ./examples` keeps its outputs current.
+[`COMMANDS`](./COMMANDS) lists every command below, and `go test ./examples` keeps its outputs current.
 A line starting with `! ` is a check that exits 1.
 
 ## Events
@@ -39,18 +39,18 @@ A line starting with `! ` is a check that exits 1.
 ## Samples
 
 The samples are written by `csdftracesamp` and `csdfrefusals`, each into a directory of its own and with the list of the files on standard output.
-They are committed as they were written; to write them anew, remove the directories and run in this directory:
 
-```console
-$ csdftracesamp -o impl_traces -depth 3 impl.puml > impl_traces.tsv
-$ csdftracesamp -o broken_traces -depth 3 broken.puml > broken_traces.tsv
-$ csdftracesamp -o stuck_traces -depth 3 stuck.puml > stuck_traces.tsv
-$ csdftracesamp -o spec_traces -depth 2 spec.puml > spec_traces.tsv
-$ csdftracesamp -o spec_nontraces -depth 2 -complement -alphabet-tsv events.tsv spec.puml > spec_nontraces.tsv
-$ csdfrefusals -o impl_failures -alphabet-tsv events.tsv -traces impl_traces.tsv impl.puml > impl_failures.tsv
-$ csdfrefusals -o stuck_failures -alphabet-tsv events.tsv -traces stuck_traces.tsv stuck.puml > stuck_failures.tsv
-$ csdfrefusals -o spec_nonfailures -complement -alphabet-tsv events.tsv -traces spec_traces.tsv spec.puml > spec_nonfailures.tsv
-```
+| Command | Output |
+|---|---|
+| `csdftracesamp -o impl_traces -depth 3 impl.puml` | [`impl_traces.tsv`](./impl_traces.tsv), [`impl_traces/`](./impl_traces) |
+| `csdftracesamp -o broken_traces -depth 3 broken.puml` | [`broken_traces.tsv`](./broken_traces.tsv), [`broken_traces/`](./broken_traces) |
+| `csdftracesamp -o stuck_traces -depth 3 stuck.puml` | [`stuck_traces.tsv`](./stuck_traces.tsv), [`stuck_traces/`](./stuck_traces) |
+| `csdftracesamp -o spec_traces -depth 2 spec.puml` | [`spec_traces.tsv`](./spec_traces.tsv), [`spec_traces/`](./spec_traces) |
+| `csdftracesamp -o spec_statesets -distinct stateset spec.puml` | [`spec_statesets.tsv`](./spec_statesets.tsv), [`spec_statesets/`](./spec_statesets) |
+| `csdftracesamp -o spec_nontraces -depth 2 -complement -alphabet-tsv events.tsv spec.puml` | [`spec_nontraces.tsv`](./spec_nontraces.tsv), [`spec_nontraces/`](./spec_nontraces) |
+| `csdfrefusals -o impl_failures -alphabet-tsv events.tsv -traces impl_traces.tsv impl.puml` | [`impl_failures.tsv`](./impl_failures.tsv), [`impl_failures/`](./impl_failures) |
+| `csdfrefusals -o stuck_failures -alphabet-tsv events.tsv -traces stuck_traces.tsv stuck.puml` | [`stuck_failures.tsv`](./stuck_failures.tsv), [`stuck_failures/`](./stuck_failures) |
+| `csdfrefusals -o spec_nonfailures -complement -alphabet-tsv events.tsv -traces spec_traces.tsv spec.puml` | [`spec_nonfailures.tsv`](./spec_nonfailures.tsv), [`spec_nonfailures/`](./spec_nonfailures) |
 
 | Samples | What they are |
 |---|---|
@@ -59,12 +59,11 @@ $ csdfrefusals -o spec_nonfailures -complement -alphabet-tsv events.tsv -traces 
 | [`spec_nontraces/`](./spec_nontraces) | `-complement`: each trace of the specification of at most 2 events followed by an element of `events.tsv` it cannot perform, such as `coin, coin`. |
 | [`impl_failures/`](./impl_failures), [`stuck_failures/`](./stuck_failures) | The maximal refusals after each trace, such as `coin` refusing `coin serveCoffee serveTea` in `stuck_failures/t000002.tsv`. |
 | [`spec_nonfailures/`](./spec_nonfailures) | `-complement`: the minimal sets the specification cannot refuse after each trace, such as `serveCoffee serveTea` after `coin`. |
-
-With `-distinct stateset` a sampler keeps one trace per set of states the diagram may be in: `csdftracesamp -o s -distinct stateset spec.puml` writes only the empty trace and `coin`, after which every later trace returns to a state set already visited.
+| [`spec_statesets/`](./spec_statesets) | `-distinct stateset`: one trace per set of states the specification may be in, only the empty trace and `coin`; every later trace returns to a state set already visited. |
 
 ## Refinement by hand
 
-The four pipelines of [checking stable-failures refinement by hand](../../README.md#checking-stable-failures-refinement-by-hand), each with its samplers run beforehand as above and the list of samples given by `-traces`.
+The four pipelines of [checking stable-failures refinement by hand](../../README.md#checking-stable-failures-refinement-by-hand), each over the samples above, the list of samples given by `-traces`.
 
 | Row and direction | Command | Output | Verdict |
 |---|---|---|---|
