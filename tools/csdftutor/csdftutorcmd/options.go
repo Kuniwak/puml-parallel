@@ -102,7 +102,9 @@ tutorial, and shows its source and its clauses, as csdfreplweb -prose
 shows the clauses; and with a
 checks module the animator suggests the values the clauses admit, as
 csdfreplweb's page does given -checks FILE and -evaluator-module
-"csdfbmc.python_glue FILE". The page loads Python from -pyodide for them.
+"csdfbmc.python_glue FILE", so its formal file records the language
+python or none, and another is refused. The page loads Python from
+-pyodide for them.
 
 `+tools.LiftUsage+`
 Options:
