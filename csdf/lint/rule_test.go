@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 )
@@ -14,7 +15,7 @@ func TestRunAllKeepsTheInputsInTheOrderTheyWereGiven(t *testing.T) {
 	second := mustInput(t, "second.puml", []byte("@startuml\nbogus\n@enduml\n"), coreio.NoLift)
 
 	// Act
-	findings := lint.RunAll(lint.DefaultRules(), []*lint.Input{first, second})
+	findings := lint.RunAll(lint.DefaultRules(core.AsWritten), []*lint.Input{first, second})
 
 	// Assert
 	var files []string
