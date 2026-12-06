@@ -17,7 +17,7 @@ func TestEmitAnswersTheFilesOfTheModelOfTheDiagramAndTheChecksData(t *testing.T)
 	}
 
 	// Execute
-	got := served(t, New([]string{"defs.go"}, (&spyStart{}).start, emit), `{"op": "emit", "diagram": {"states": []}, "checks": {"csdf-checks": 1, "types": {}}}`)
+	got := served(t, NewEmitting([]string{"defs.go"}, (&spyStart{}).start, emit), `{"op": "emit", "diagram": {"states": []}, "checks": {"csdf-checks": 1, "types": {}}}`)
 
 	// Assert
 	if d := cmp.Diff([]string{`{"files":{"main.go":"package main\n"}}`}, got); d != "" {
@@ -37,7 +37,7 @@ func TestEmitRefusesARequestWithoutADiagramOrChecksData(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := served(t, New(nil, (&spyStart{}).start, func(compile.EmitInputs) (map[string][]byte, error) { return nil, nil }), tc.request)
+			got := served(t, NewEmitting(nil, (&spyStart{}).start, func(compile.EmitInputs) (map[string][]byte, error) { return nil, nil }), tc.request)
 
 			// Assert
 			if len(got) != 1 || !strings.Contains(got[0], `"error"`) || !strings.Contains(got[0], tc.want) {
@@ -49,7 +49,7 @@ func TestEmitRefusesARequestWithoutADiagramOrChecksData(t *testing.T) {
 
 func TestEmitIsRefusedByAGlueWithNoEmitter(t *testing.T) {
 	// Execute
-	got := served(t, New(nil, (&spyStart{}).start, nil), `{"op": "emit", "diagram": {}, "checks": {"csdf-checks": 1, "types": {}}}`)
+	got := served(t, New(nil, (&spyStart{}).start), `{"op": "emit", "diagram": {}, "checks": {"csdf-checks": 1, "types": {}}}`)
 
 	// Assert
 	if len(got) != 1 || !strings.Contains(got[0], `"error"`) || !strings.Contains(got[0], "emit") {

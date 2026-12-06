@@ -48,7 +48,10 @@ type Emit func(in compile.EmitInputs) (map[string][]byte, error)
 type Glue struct {
 	defs  []string
 	start Start
-	emit  Emit
+	// provides are the services the glue provides, and emitted its answer
+	// to emit of the diagram and the checks data.
+	provides []string
+	emitted  func(diagram, checks json.RawMessage) ([]byte, error)
 	// atoms and inputs are what the glue was asked of, in order; checks
 	// the checks data the checks request carried, nil before.
 	atoms  []compile.Atom
@@ -59,10 +62,19 @@ type Glue struct {
 	evaluator Evaluator
 }
 
-// New is the glue of the files defs, starting its evaluators by start
-// and emitting its models by emit; with emit nil it does not provide emit.
-func New(defs []string, start Start, emit Emit) *Glue {
-	return &Glue{defs: slices.Clone(defs), start: start, emit: emit}
+// New is the glue of the files defs, starting its evaluators by start; it
+// does not provide emit, and refuses it.
+func New(defs []string, start Start) *Glue {
+	return &Glue{defs: slices.Clone(defs), start: start, provides: []string{"evaluation", "rendering"}, emitted: refuseEmit}
+}
+
+// NewEmitting is the glue of New that also provides emit, emitting its
+// models by emit.
+func NewEmitting(defs []string, start Start, emit Emit) *Glue {
+	g := New(defs, start)
+	g.provides = []string{"evaluation", "rendering", "emit"}
+	g.emitted = func(diagram, checks json.RawMessage) ([]byte, error) { return emitted(emit, g.defs, diagram, checks) }
+	return g
 }
 
 // Serve answers each request, one JSON object per line of in, by one line
@@ -141,7 +153,7 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		if r.Protocol != Protocol {
 			return nil, fmt.Errorf("the glue speaks protocol %d, not %d", Protocol, r.Protocol)
 		}
-		return json.Marshal(map[string]any{"language": gomarkers.Language, "protocol": Protocol, "provides": g.provides(),
+		return json.Marshal(map[string]any{"language": gomarkers.Language, "protocol": Protocol, "provides": g.provides,
 			"markers": gomarkers.Markers, "reads": gomarkers.Reads, "supports": supports})
 	case "render":
 		atom, err := gomarkers.Glue{}.Render(r.Form, r.Role, r.Primed)
@@ -310,28 +322,21 @@ func sorted(names []string) []string {
 	return out
 }
 
-// provides are the services the glue provides: emit only with an
-// emitter.
-func (g *Glue) provides() []string {
-	if g.emit == nil {
-		return []string{"evaluation", "rendering"}
-	}
-	return []string{"evaluation", "rendering", "emit"}
+// refuseEmit is the answer to emit of a glue that does not provide it.
+func refuseEmit(json.RawMessage, json.RawMessage) ([]byte, error) {
+	return nil, errors.New("the glue was started with no emitter; it does not provide emit")
 }
 
-// emitted is the answer to emit of the diagram and the checks data: the
-// files of the model, each as text.
-func (g *Glue) emitted(diagram, checks json.RawMessage) ([]byte, error) {
-	if g.emit == nil {
-		return nil, errors.New("the glue was started with no emitter; it does not provide emit")
-	}
+// emitted is the answer to emit of the diagram and the checks data by
+// emit of defs: the files of the model, each as text.
+func emitted(emit Emit, defs []string, diagram, checks json.RawMessage) ([]byte, error) {
 	if diagram == nil {
 		return nil, errors.New("emit carries no diagram")
 	}
 	if checks == nil {
 		return nil, errors.New("emit carries no checks data")
 	}
-	files, err := g.emit(compile.EmitInputs{Diagram: slices.Clone(diagram), Defs: g.defs, Checks: slices.Clone([]byte(checks))})
+	files, err := emit(compile.EmitInputs{Diagram: slices.Clone(diagram), Defs: defs, Checks: slices.Clone([]byte(checks))})
 	if err != nil {
 		return nil, err
 	}
