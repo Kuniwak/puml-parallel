@@ -11,88 +11,46 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"strconv"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
 
-// unsupportedOption is an option of csdfirbmc the driver does not take:
-// its name, true when it takes no value, and, for one a pass over the
-// diagram gives instead, what to run.
-type unsupportedOption struct {
-	name    string
-	isBool  bool
-	instead string
-}
+// cone is the refusal of --cone: no driver takes it, a pass over the
+// diagram removing what the cone of influence leaves out.
+var cone = refusal{name: "cone", isBool: true, why: "the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"}
 
 // unsupported are csdfirbmc's options the driver does not take.
-var unsupported = []unsupportedOption{
-	{name: "avoid"}, {name: "within"}, {name: "first", isBool: true}, {name: "all", isBool: true},
-	{name: "cone", isBool: true, instead: "the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"},
-	{name: "por", isBool: true}, {name: "symmetry", isBool: true},
-	{name: "stats", isBool: true}, {name: "progress"}, {name: "checkpoint"}, {name: "checkpoint-every"}, {name: "resume"},
-	{name: "random-walk", isBool: true}, {name: "walks"}, {name: "max-depth"}, {name: "seed"}, {name: "weight-tsv"},
+var unsupported = []refusal{
+	{name: "avoid", why: notYet}, {name: "within", why: notYet}, {name: "first", isBool: true, why: notYet}, {name: "all", isBool: true, why: notYet},
+	cone,
+	{name: "por", isBool: true, why: notYet}, {name: "symmetry", isBool: true, why: notYet},
+	{name: "stats", isBool: true, why: notYet}, {name: "progress", why: notYet}, {name: "checkpoint", why: notYet}, {name: "checkpoint-every", why: notYet}, {name: "resume", why: notYet},
+	{name: "random-walk", isBool: true, why: notYet}, {name: "walks", why: notYet}, {name: "max-depth", why: notYet}, {name: "seed", why: notYet}, {name: "weight-tsv", why: notYet},
 }
-
-// refused is an option the driver does not support: given says it was.
-type refused struct {
-	isBool bool
-	given  *bool
-}
-
-func (r refused) String() string   { return "" }
-func (r refused) IsBoolFlag() bool { return r.isBool }
-func (r refused) Set(string) error { *r.given = true; return nil }
-func (r refused) isSet() bool      { return *r.given }
 
 // options are the driver's.
 type options struct {
-	maxStates int
-	jobs      int
-	env       map[string]bool
-	witness   string
+	common
+	witness string
 }
 
-func parse(args []string, stderr io.Writer) (*options, error) {
-	o := &options{env: map[string]bool{}}
-	fs := flag.NewFlagSet("driver", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	fs.IntVar(&o.maxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
-	fs.IntVar(&o.jobs, "jobs", 1, "explore the states in this many goroutines; the report is the same")
-	fs.Var(cliflag.Env(o.env), "env", cliflag.EnvUsage)
-	fs.StringVar(&o.witness, "witness", "", "write under this directory, new or empty, a shortest trace covering each edge and each end, as csdftracechk reads a trace, in place of the report; needs the edge labels")
-	var json bool
-	fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
-	given := make([]refused, len(unsupported))
-	for i, u := range unsupported {
-		given[i] = refused{isBool: u.isBool, given: new(bool)}
-		fs.Var(given[i], u.name, "not supported yet; refused")
-	}
-	if err := fs.Parse(args); err != nil {
+func parseOptions(args []string, stderr io.Writer) (*options, error) {
+	o := &options{}
+	json := true
+	err := parse("driver", args, stderr, func(fs *flag.FlagSet) {
+		o.common.declare(fs)
+		fs.StringVar(&o.witness, "witness", "", "write under this directory, new or empty, a shortest trace covering each edge and each end, as csdftracechk reads a trace, in place of the report; needs the edge labels")
+		fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
+	}, unsupported)
+	if err != nil {
 		return nil, err
-	}
-	for i, u := range unsupported {
-		if !given[i].isSet() {
-			continue
-		}
-		if u.instead != "" {
-			return nil, fmt.Errorf("--%s: %s", u.name, u.instead)
-		}
-		return nil, fmt.Errorf("--%s: the driver does not support it yet", u.name)
-	}
-	if fs.NArg() > 0 {
-		return nil, fmt.Errorf("the model carries its diagram; %s is not taken", strconv.Quote(fs.Arg(0)))
 	}
 	if !json {
 		return nil, errors.New("--json=false: the driver prints the JSON report only")
 	}
-	if o.maxStates <= 0 {
-		return nil, fmt.Errorf("--max-states %d is not positive", o.maxStates)
-	}
-	if o.jobs <= 0 {
-		return nil, fmt.Errorf("--jobs %d is not positive", o.jobs)
+	if err := o.common.check(); err != nil {
+		return nil, err
 	}
 	return o, nil
 }
@@ -104,7 +62,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 // --witness it writes the witnesses of m in place of the report
 // (writeWitnesses), with the exit status 0 unless it could not.
 func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
-	o, err := parse(args, stderr)
+	o, err := parseOptions(args, stderr)
 	if err == nil {
 		m, err = needs.Prepare(m, o.env)
 	}
