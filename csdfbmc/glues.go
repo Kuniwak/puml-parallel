@@ -80,7 +80,7 @@ func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, source 
 		return rewrite.Rewrite(source, gomarkers.Glue{}, gomarkers.Reads)
 	}
 	if !r.Command.Given() {
-		return "", &rendering.Error{Err: errors.New("-rewrite needs a glue providing rendering: give -evaluator or -evaluator-module")}
+		return "", &rendering.Error{Err: errors.New("-rewrite needs a glue providing rendering: give -evaluator-go, -evaluator or -evaluator-module")}
 	}
 	client, err := StartGlue(r.Command, env, stderr)
 	if err != nil {
