@@ -195,6 +195,50 @@ so a post written as one conjunct per state variable, such as Python's
 the same post in a representation that writes predicates. A post in
 next-state-func mode is one function, and is held to no count.
 
+## Listing channels and events
+
+`csdfevents` prints the channels the edges of one or more diagrams are on,
+sorted and one per line: what `csdfparallel -sync` synchronises on and
+`csdfhide -channels` hides. With `-only-common` it prints only the channels
+every file has.
+
+With `-fields` it prints each visible event instead: the channel and a field of
+each direction in order, `?x` for one it receives and `!x` for one it sends, the
+spelling `csdftracechk -match exact` reads. Edges of one channel with other
+directions are other events, and `tau` is never printed. An event is named in
+the first file that has an edge of its shape, as `csdftranstable` names that
+file's column of it: after the first such edge of a reachable state, the
+states in the order the file declares them and their edges in order, each
+field made fresh against the state variables and the names fields of other
+positions of the edges of the shape have. `csdfevents` also prints the events
+only unreachable edges have, named after the first such edge, while
+`csdftranstable` has no column for them. The events are sorted by channel,
+then by the directions of their fields, `!` before `?` and fewer fields first.
+With `-only-common` an event is printed when every file has an edge of its
+channel with the same directions.
+
+```console
+$ csdfevents -fields examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
+choose!product2
+choose?product
+drop?product2
+insert?coin
+showAvailable!availableProducts2
+showAvailable?products
+showPurchasable?products
+```
+
+With `-fields`, `-format tsv` writes a header `event` and one entry per row,
+the event column of a trace TSV. `-format tsv` without `-fields` is an error.
+
+```console
+$ csdfevents -fields -format tsv -only-common examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
+event
+drop?product2
+insert?coin
+showPurchasable?products
+```
+
 ## Hiding
 
 `csdfhide` hides channels of a single CSDF diagram following CSP hiding semantics

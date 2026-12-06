@@ -57,7 +57,7 @@ func Registry() []toolsdoc.Entry {
 		},
 		{
 			Name:    "csdfevents",
-			Summary: "Prints the channels used across one or more Composable State Diagrams.",
+			Summary: "Prints the channels, or the events with their fields, used across one or more Composable State Diagrams.",
 			Run:     tools.NewCommandFunc(csdfeventscmd.NewParseOptionsFunc(), csdfeventscmd.NewMainFunc()),
 		},
 		{
