@@ -107,6 +107,13 @@ arguments: its `holes` are argument indices of the lifted atom, and its
 `primed` equals the lifted atom's. The arguments an inner ATOM reads are
 those its `holes` list; the tools never infer them from its text.
 
+An inner ATOM that is a conjunct of an `{"and": ...}` means what it would
+standing alone. Whether its text keeps the parentheses it is written in
+differs per glue, its meaning the same: the Go and Python glues keep
+those of a conjunct binding more loosely than their conjunction, as
+`(a || b)`; the prover glues leave them out and put every atom of a
+conjunction in parentheses when they render it.
+
 The value of a `{"term": ATOM}` is asked with:
 
 ```
