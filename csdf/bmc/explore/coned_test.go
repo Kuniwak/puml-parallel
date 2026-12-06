@@ -93,6 +93,32 @@ func TestConedWritesWhatItDoesNotReadAsItIsRead(t *testing.T) {
 	}
 }
 
+func TestConedKeepsTheOriginsOfTheEdges(t *testing.T) {
+	// Setup
+	d := diagramOf(t, coneJSON(t))
+	origins := []core.Origin{{File: "local/A.puml", Line: 17}, {File: "B.puml", Line: 3}}
+	d.Edges[0].Origins = origins
+	raw, err := core.MarshalDiagram(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	out, err := Coned(raw, glue.Checks{})
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := diagramOf(t, out)
+	if diff := cmp.Diff(origins, got.Edges[0].Origins); diff != "" {
+		t.Errorf("origins (-want +got):\n%s", diff)
+	}
+	if got.Edges[1].Origins != nil {
+		t.Errorf("origins of the second edge: %v", got.Edges[1].Origins)
+	}
+}
+
 func TestConedKeepsWhatAPropertyReads(t *testing.T) {
 	// Setup
 	reads := []string{"k"}
