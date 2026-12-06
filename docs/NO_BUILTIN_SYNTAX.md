@@ -480,8 +480,8 @@ from the rest. A post's rows are its changes, then its kept variables;
 the changes are left out when there are none and kept variables follow.
 Every display tool, csdfdecorate, csdfrepl, csdfrepld and csdfreplweb's
 page, reads the kept variables from one split of the post
-(animation.SplitFrame) and lays the rows out by one rule
-(animation.Frame.Rows); the page still lays them out itself until it
+(animation.SplitFrame), and every one but the page lays the rows out by
+one rule (animation.Frame.Rows); the page lays them out itself until it
 reads the lines csdfrepld gives.
 
 ### One language per CSDF
