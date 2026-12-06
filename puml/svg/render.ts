@@ -60,11 +60,16 @@ export interface Shape {
   part?: Part;
 }
 
+// Class is the class of a group, as layout.Class* in Go names it.
+export type Class = "entity" | "cluster" | "start_entity" | "end_entity" | "link" | "note" | "title";
+
 // Part is the part of a shape a renderer paints by, with the class of its
 // group, as layout.Part* in Go names it.
 export type Part = "body" | "rule" | "dot" | "ring" | "line" | "head" | "fold" | "connector";
 
 export interface Group {
+  // class is a Class; it is read as a string, and a class render has no
+  // paint for is refused.
   class: string;
   id: string;
   name?: string;
@@ -173,7 +178,7 @@ const WHITE = "#FFFFFF";
 
 // PAINTS are the paints of the parts of the shapes, by the class of their
 // group and their part, as PlantUML paints a state diagram.
-const PAINTS: Record<string, Partial<Record<Part, Paint>>> = {
+const PAINTS: Partial<Record<Class, Partial<Record<Part, Paint>>>> = {
   entity: { body: { fill: "#F1F1F1", stroke: INK, strokeWidth: 0.5 }, rule: { stroke: INK, strokeWidth: 0.5 } },
   cluster: { body: { fill: WHITE, stroke: INK, strokeWidth: 1 }, rule: { stroke: INK, strokeWidth: 0.5 } },
   start_entity: { dot: { fill: INK } },
@@ -191,7 +196,7 @@ const PAINTS: Record<string, Partial<Record<Part, Paint>>> = {
 // PAINTS knows, which SVG would otherwise fill black.
 function paintOf(cls: string, s: Shape): Paint {
   if (s.kind === "text") return {};
-  const p = s.part === undefined ? undefined : PAINTS[cls]?.[s.part];
+  const p = s.part === undefined ? undefined : PAINTS[cls as Class]?.[s.part];
   if (!p) throw new Error(`a ${s.kind} of the part ${JSON.stringify(s.part ?? "")} of a group of the class ${JSON.stringify(cls)} has no paint`);
   return p;
 }

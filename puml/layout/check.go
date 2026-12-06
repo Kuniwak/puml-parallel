@@ -60,11 +60,11 @@ func Check(doc Doc) []Problem {
 	var items []item
 	for _, g := range doc.Groups {
 		switch g.Class {
-		case "entity", "start_entity", "end_entity", "cluster":
-			items = append(items, item{id: g.ID, box: g.Box, scope: parentOf(g.Name), cluster: g.Class == "cluster", name: g.Name})
-		case "note", "title":
+		case ClassEntity, ClassStart, ClassEnd, ClassCluster:
+			items = append(items, item{id: g.ID, box: g.Box, scope: parentOf(g.Name), cluster: g.Class == ClassCluster, name: g.Name})
+		case ClassNote, ClassTitle:
 			items = append(items, item{id: g.ID, box: g.Box, scope: g.Name})
-		case "link":
+		case ClassLink:
 			if g.Label != nil {
 				items = append(items, item{id: g.ID, box: *g.Label, scope: commonScope(names[g.From], names[g.To])})
 			}
@@ -86,7 +86,7 @@ func Check(doc Doc) []Problem {
 		}
 	}
 	for _, g := range doc.Groups {
-		if g.Class != "link" {
+		if g.Class != ClassLink {
 			continue
 		}
 		for _, it := range items {
@@ -108,7 +108,7 @@ func Check(doc Doc) []Problem {
 func labelsAway(doc Doc) []Problem {
 	var links []Group
 	for _, g := range doc.Groups {
-		if g.Class == "link" {
+		if g.Class == ClassLink {
 			links = append(links, g)
 		}
 	}
