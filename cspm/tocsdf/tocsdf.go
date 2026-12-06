@@ -71,7 +71,7 @@ func Diagram(name string, l *opsem.LTS) (*core.Diagram, error) {
 			d.Edges = append(d.Edges, core.Edge{Src: ids[t.Src], Dst: ids[t.Dst], Event: core.Event{Channel: core.Tau}})
 		default:
 			if err := checkChannel(t.Label.Event); err != nil {
-				return nil, err
+				return nil, fmt.Errorf("tocsdf.Diagram: %w", err)
 			}
 			d.Edges = append(d.Edges, core.Edge{Src: ids[t.Src], Dst: ids[t.Dst], Event: core.Event{Channel: t.Label.Event}})
 		}
