@@ -42,7 +42,7 @@ const endingDiagram = `@startuml
 state "Idle" as s0
 s0 : a ; a
 [*] --> s0 : $a' == 0
-s0 --> [*] : @eq(a, a)
+s0 --> [*]
 @enduml
 `
 
@@ -422,27 +422,6 @@ func TestEndTakesAnEndEdgeAndTheRunEnds(t *testing.T) {
 	}
 	if current, ok := session.Current(); ok || current.ID != "s0" {
 		t.Errorf("Current() = (%v, %v), want s0, not in command mode", current, ok)
-	}
-}
-
-func TestEndRefusesAnEndEdgeABuiltinOfWhoseGuardIsFalse(t *testing.T) {
-	// Setup
-	session := newSession(t, "@startuml\nstate \"S\" as s0\ns0 : a ; a\ns0 : b ; b\n[*] --> s0 : @eq(a', b')\ns0 --> [*] : @ne(a, b)\n@enduml\n")
-	if _, err := session.EnterValues("[1, 1]"); err != nil {
-		t.Fatalf("Setup: EnterValues() error = %v", err)
-	}
-
-	// Execute
-	err := session.End(0)
-
-	// Assert
-	var refused *RefusedValuesError
-	want := "the guard does not hold of these values: @ne(a, b)"
-	if !errors.As(err, &refused) || refused.Error() != want {
-		t.Fatalf("End() error = %v, want a refusal saying %q", err, want)
-	}
-	if session.Mode() != ModeCommand {
-		t.Errorf("Mode() = %v, want ModeCommand still", session.Mode())
 	}
 }
 

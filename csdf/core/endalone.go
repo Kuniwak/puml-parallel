@@ -60,6 +60,20 @@ func (e *EndBesideError) Error() string {
 	return fmt.Sprintf("%s leaves a state with another edge out, %s: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)", e.End, e.Edge)
 }
 
+// EndGuardError refuses the end edge End, from the state State, for its
+// guard: State has no edge out (EndBesideError), so its values cannot
+// change there, and a guard on its end edge could only choose between
+// terminating and deadlocking, which the guards of the edges into State
+// say already.
+type EndGuardError struct {
+	End   string
+	State string
+}
+
+func (e *EndGuardError) Error() string {
+	return fmt.Sprintf("%s has a guard, which an end edge does not have: guard the edges into %s instead (docs/CLAUSE_DESIGN.md)", e.End, e.State)
+}
+
 // EndsAlone is d with each end edge from a state with another edge out
 // written as a tau edge, the end edge's guard on it, after the last edge
 // out of its state, into the state done, whose end edge it is (docs/CLAUSE_DESIGN.md, termination). When d holds

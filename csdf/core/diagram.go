@@ -512,8 +512,8 @@ func (d *Diagram) wellFormed() error {
 	}
 	srcs := Sources(d.Edges, Edge.Source)
 	for _, e := range d.Ends {
-		if err := clause.WellFormed(e.Guard); err != nil {
-			return fmt.Errorf("the end edge from %s: %w", e.Src, err)
+		if len(e.Guard.Conjuncts) > 0 {
+			return &EndGuardError{End: e.Name(), State: e.Src}
 		}
 		if i, ok := EdgeOutOf(e.Src, srcs); ok {
 			o := d.Edges[i]

@@ -63,17 +63,17 @@ shares, and starts with `;`:
 s --> t : put?x ; x は上限未満 ; 在庫 は 1 増える \n ; x < limit ; [{'stock': stock + 1}] \n ; x < limit ; stock' = stock + 1
 ```
 
-The start edge's label is its post alone and an end edge's its guard
-alone, so their segments have nothing to tell apart and start with
-nothing:
+The start edge's label is its post alone, so its segments have nothing to
+tell apart and start with nothing:
 
 ```
 [*] --> s : 在庫 は 0 \n [{'stock': 0}] \n stock = 0
-s --> [*] : 在庫 は 0 \n stock == 0 \n stock = 0
 [*] --> s : \n [{'stock': 0}]
 ```
 
-The last is a start edge with no post in its first representation.
+The last is a start edge with no post in its first representation. An end
+edge's label, its guard alone, is read the same way and then refused: an
+end edge has no guard (docs/CLAUSE_DESIGN.md).
 
 In ABNF, with `separator = inlineTrivia "\n" inlineTrivia`:
 

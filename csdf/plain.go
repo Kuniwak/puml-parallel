@@ -96,6 +96,10 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 	}
 	srcs := core.Sources(d.Edges, Edge.Source)
 	for _, e := range ends {
+		if len(e.Segments) > 0 {
+			err := &core.EndGuardError{End: atLine(core.EndName(e.Src), e.Line), State: e.Src}
+			return nil, r.refuse(e, e.Pos, "%w", err)
+		}
 		if err := endEdgeAlone(d, srcs, e, r); err != nil {
 			return nil, err
 		}

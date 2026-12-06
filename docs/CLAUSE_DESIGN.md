@@ -68,8 +68,8 @@ create divergence that their operands did not have, so the obligation is
 proven for each diagram whose meaning is relied on, after hiding, not only
 for its parts.
 
-An end edge whose guard holds is termination, ✓, after which nothing
-happens, as `guard & SKIP` is in CSP. The model is Roscoe's stable failures
+An end edge is termination, ✓, after which nothing happens, as `SKIP` is
+in CSP. The model is Roscoe's stable failures
 with ✓: ✓ happens without the environment, so a state that can terminate
 can also refuse every other event (axiom F4). An end edge therefore leaves
 only a state with no other edge out: beside other edges it would hide a
@@ -83,6 +83,12 @@ idle --> idle : tick
 idle --> idle_done : tau
 idle_done --> [*]
 ```
+
+An end edge has no guard. Its state has no edge out, so the state's values
+cannot change there, and a guard on the end edge could only choose between
+terminating and deadlocking, which the guards of the edges into the state
+say already: `idle --> idle_done : tau ; g` with `idle_done --> [*]`, not
+`idle_done --> [*] : g`, which deadlocks in `idle_done` when `g` is false.
 
 A parallel terminates, as CSP's does, once all its operands have: an
 operand terminating alone is an internal step, after which it takes no

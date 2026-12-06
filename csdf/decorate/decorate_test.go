@@ -340,17 +340,6 @@ func TestDecorateShouldColourEachDeclarationAndRelabelEachEdgeWhereTheParserRead
 			body: "' CSDF-IGNORE-BEGIN\nidle --> [*] : drawn only\n' CSDF-IGNORE-END",
 			want: map[int]string{5: "idle --> [*] : drawn only"},
 		},
-		"each end edge, by its own guard": {
-			body: "idle --> [*] : $n is zero\nidle --> [*] : $n is one",
-			want: map[int]string{
-				4: `idle --> [*] : <color:#888>Condition:</color> <color:#0b57d0>n</color><size:9><color:#555>before</color></size> is zero\l`,
-				5: `idle --> [*] : <color:#888>Condition:</color> <color:#0b57d0>n</color><size:9><color:#555>before</color></size> is one\l`,
-			},
-		},
-		"an end edge of a comment running on in its label": {
-			body: "idle --> [*] : $n is zero /' c\nd '/",
-			want: map[int]string{4: `idle --> [*] : <color:#888>Condition:</color> <color:#0b57d0>n</color><size:9><color:#555>before</color></size> is zero\l`, 5: ""},
-		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

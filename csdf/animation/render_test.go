@@ -223,7 +223,7 @@ func TestRenderState(t *testing.T) {
 				"\n" +
 				"Ends:\n" +
 				"  [0] end the run\n" +
-				"      Guard: @eq(a, a)\n" +
+				"      Guard: (none)\n" +
 				"\n",
 		},
 		"a state with a transition and a tau step to a state that ends": {

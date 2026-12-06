@@ -529,7 +529,7 @@ func TestRunTakesAnEndEdgeAndGoesOnByAJump(t *testing.T) {
 state "Idle" as s0
 s0 : a ; a
 [*] --> s0 : $a' == 0
-s0 --> [*] : csdfbuiltin.Eq($a, $a)
+s0 --> [*]
 ' CSDF-LANGUAGE go 2
 @enduml
 `)
@@ -549,7 +549,7 @@ s0 --> [*] : csdfbuiltin.Eq($a, $a)
 	}
 	ended := "Ended: the run terminates at Idle. Jump to a history entry (j INDEX) to go on.\n"
 	for _, want := range []string{
-		"Ends:\n  [0] end the run\n      Guard: csdfbuiltin.Eq($a, $a)\n",
+		"Ends:\n  [0] end the run\n      Guard: (none)\n",
 		"Error: Index out of range\n",
 		ended,
 		"Error: the run has ended; jump to a history entry (j INDEX) to go on\n",
@@ -561,7 +561,7 @@ s0 --> [*] : csdfbuiltin.Eq($a, $a)
 	if n := strings.Count(out, ended); n != 2 {
 		t.Errorf("stdout shows the end %d times, want 2 (after e, after l):\n%s", n, out)
 	}
-	if !strings.HasSuffix(out, "Ends:\n  [0] end the run\n      Guard: csdfbuiltin.Eq($a, $a)\n\ncommand> ") {
+	if !strings.HasSuffix(out, "Ends:\n  [0] end the run\n      Guard: (none)\n\ncommand> ") {
 		t.Errorf("stdout does not end at the state jumped to:\n%s", out)
 	}
 }

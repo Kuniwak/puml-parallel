@@ -94,11 +94,6 @@ func TestNewMainFuncPrintsEachConjunctAGlueLiftsOnALineOfItsOwnWrittenBackAsTheD
 			prefix: "[*] --> idle",
 			want:   `[*] --> idle : <color:#888>Change:</color> csdfbuiltin.Eq(` + drawn("n", "after") + `, csdfbuiltin.Int(0))\l    csdfbuiltin.Eq(` + drawn("m", "after") + `, csdfbuiltin.Int(0))\l`,
 		},
-		"the guard of an end edge": {
-			edge:   `idle --> [*] : $n == 2 && $m == 2`,
-			prefix: "idle --> [*]",
-			want:   `idle --> [*] : <color:#888>Condition:</color> ` + drawn("n", "before") + ` == 2\l    ` + drawn("m", "before") + ` == 2\l`,
-		},
 		"an exists whose body is an and, on one line": {
 			edge:   `idle --> idle : pick ; ; csdfbuiltin.Exists("Small", ?v, $n' == ?v && ?v < 2) && csdfbuiltin.Eq($m', $m)`,
 			prefix: "idle --> idle",

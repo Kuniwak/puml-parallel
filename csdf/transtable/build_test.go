@@ -159,17 +159,17 @@ func TestBuild(t *testing.T) {
 			},
 		},
 		"termination after a tau step": {
-			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\n[*] --> s0\ns0 --> s1 : tau ; g\ns1 --> [*] : done\n@enduml\n",
+			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\n[*] --> s0\ns0 --> s1 : tau ; g\ns1 --> [*]\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want: map[string][]string{
-				"s0 [*]": {`[¬"g"] ×`, `["g" ∧ "done"] → [*]`, `["g" ∧ ¬"done"] ×`},
-				"s1 [*]": {`["done"] → [*]`, `[¬"done"] ×`},
+				"s0 [*]": {`[¬"g"] ×`, `["g"] → [*]`},
+				"s1 [*]": {"→ [*]"},
 			},
 		},
 		"an end edge is a column of termination": {
-			Diagram:    "@startuml\nstate \"S0\" as s0\n[*] --> s0\ns0 --> [*] : done\n@enduml\n",
+			Diagram:    "@startuml\nstate \"S0\" as s0\n[*] --> s0\ns0 --> [*]\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
-			Want:       map[string][]string{"s0 [*]": {`["done"] → [*]`, `[¬"done"] ×`}},
+			Want:       map[string][]string{"s0 [*]": {"→ [*]"}},
 		},
 	}
 

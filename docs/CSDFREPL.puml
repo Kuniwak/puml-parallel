@@ -182,6 +182,6 @@ willDisplayEmptyLine --> waitingCommand : EventDisplayEmptyLine ; True ; common'
 
 willDisplayError2 --> waitingCommand : EventDisplayCommandError e ; error = e ; common' = common ∧ state' = state ∧ input' = "" ∧ curPos' = 0
 
-willExit --> [*] : True
+willExit --> [*]
 
 @enduml
