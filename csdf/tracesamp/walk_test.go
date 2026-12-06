@@ -221,7 +221,7 @@ func TestWalkOfIsTheWalkTheStrategyNames(t *testing.T) {
 			s := tracesamp.New(read(t, branching))
 
 			// Execute
-			walk, err := s.WalkOf(tc.Strategy, 2, 3, 7, map[string]float64{})
+			walk, err := s.WalkOf(tc.Strategy, 2, tracesamp.RandomParams{Count: 3, Seed: 7, Weights: map[string]float64{}})
 
 			// Assert
 			if err != nil {
@@ -239,7 +239,7 @@ func TestWalkOfRefusesAWeightOfAChannelNoEdgeIsOn(t *testing.T) {
 	s := tracesamp.New(read(t, branching))
 
 	// Execute
-	_, err := s.WalkOf(tracesamp.StrategyRandom, 2, 3, 7, map[string]float64{"nowhere": 1})
+	_, err := s.WalkOf(tracesamp.StrategyRandom, 2, tracesamp.RandomParams{Count: 3, Seed: 7, Weights: map[string]float64{"nowhere": 1}})
 
 	// Assert
 	if err == nil {
@@ -291,5 +291,5 @@ func TestWalkOfPanicsOnAStrategyOfNoName(t *testing.T) {
 	}()
 
 	// Execute
-	_, _ = s.WalkOf("bogus", 2, 3, 7, map[string]float64{})
+	_, _ = s.WalkOf("bogus", 2, tracesamp.RandomParams{})
 }

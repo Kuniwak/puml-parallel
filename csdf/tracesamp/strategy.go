@@ -26,22 +26,28 @@ func ParseStrategy(s string) (Strategy, error) {
 	return "", fmt.Errorf("tracesamp.ParseStrategy: unknown strategy %q (want bfs, dfs or random)", s)
 }
 
+// RandomParams are the inputs of StrategyRandom alone: Count walks, drawn
+// from Seed, events weighed by Weights as WeightByChannel does.
+type RandomParams struct {
+	Count   int
+	Seed    int64
+	Weights map[string]float64
+}
+
 // WalkOf is the walk of s strategy names, of traces of at most depth events.
-// For StrategyRandom it takes count walks, drawing from seed and weighing
-// events by weights as WeightByChannel does; the other strategies leave
-// count, seed and weights alone.
-func (s *Sampler) WalkOf(strategy Strategy, depth, count int, seed int64, weights map[string]float64) (Walk, error) {
+// StrategyRandom takes random; the other strategies leave it alone.
+func (s *Sampler) WalkOf(strategy Strategy, depth int, random RandomParams) (Walk, error) {
 	switch strategy {
 	case StrategyBFS:
 		return s.BFS(depth), nil
 	case StrategyDFS:
 		return s.DFS(depth), nil
 	case StrategyRandom:
-		weight, err := s.WeightByChannel(weights)
+		weight, err := s.WeightByChannel(random.Weights)
 		if err != nil {
 			return nil, fmt.Errorf("tracesamp.WalkOf: %w", err)
 		}
-		return s.RandomWalks(depth, count, rand.New(rand.NewPCG(uint64(seed), 0)), weight), nil
+		return s.RandomWalks(depth, random.Count, rand.New(rand.NewPCG(uint64(random.Seed), 0)), weight), nil
 	}
 	panic(fmt.Sprintf("tracesamp: unknown strategy %q", strategy))
 }

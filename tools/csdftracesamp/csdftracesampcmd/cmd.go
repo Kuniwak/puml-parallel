@@ -6,7 +6,6 @@ import (
 	"math/rand/v2"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -33,7 +32,11 @@ func NewMainFunc(drawSeed func() int64) cli.MainFunc[*Options] {
 			return fmt.Errorf("csdftracesampcmd.NewMainFunc: %w", err)
 		}
 		s := tracesamp.New(d)
-		walk, err := s.WalkOf(opts.Strategy, opts.Depth, opts.Count, seedOf(opts, drawSeed, inout.Stderr), opts.Weights)
+		var random tracesamp.RandomParams
+		if opts.Strategy == tracesamp.StrategyRandom {
+			random = tracesamp.RandomParams{Count: opts.Count, Seed: seedOf(opts, drawSeed, inout.Stderr), Weights: opts.Weights}
+		}
+		walk, err := s.WalkOf(opts.Strategy, opts.Depth, random)
 		if err != nil {
 			return fmt.Errorf("csdftracesampcmd.NewMainFunc: %w", err)
 		}
@@ -41,51 +44,32 @@ func NewMainFunc(drawSeed func() int64) cli.MainFunc[*Options] {
 			return fmt.Errorf("csdftracesampcmd.NewMainFunc: -o %w", err)
 		}
 
-		w := &sampleWriter{w: tracedir.NewWriter(opts.Out, inout.Stdout)}
-		emit := tracesamp.Bounded(opts.Count, w.write)
+		w := tracedir.NewWriter(opts.Out, inout.Stdout)
+		sw := tracedir.NewSeqEmitter(w)
+		emit := tracesamp.Bounded(opts.Count, sw.Emit)
 		if opts.Complement {
 			walk(s.SelectComplement(opts.Distinct, opts.Alphabet.Of(d), emit))
 		} else {
 			walk(s.Select(opts.Distinct, emit))
 		}
-		if w.err == nil {
-			w.err = w.w.Flush()
+		err = sw.Err()
+		if err == nil {
+			err = w.Flush()
 		}
-		if w.err != nil {
-			return tools.QuietOnClosedPipe(fmt.Errorf("csdftracesampcmd.NewMainFunc: %w", w.err))
+		if err != nil {
+			return tools.QuietOnClosedPipe(fmt.Errorf("csdftracesampcmd.NewMainFunc: %w", err))
 		}
 		return nil
 	}
 }
 
-// seedOf is the seed of the random walks opts asks for: -seed, else, for
-// -strategy random, one drawn by drawSeed and said on stderr, else 0, which
-// no walk draws from.
+// seedOf is the seed of the random walks opts asks for: -seed, else one
+// drawn by drawSeed and said on stderr.
 func seedOf(opts *Options, drawSeed func() int64, stderr io.Writer) int64 {
 	if opts.Seed != nil {
 		return *opts.Seed
 	}
-	if opts.Strategy != tracesamp.StrategyRandom {
-		return 0
-	}
 	seed := drawSeed()
 	fmt.Fprintf(stderr, "seed: %d\n", seed)
 	return seed
-}
-
-// sampleWriter writes each sample through w, numbered in order, until an
-// error, kept in err.
-type sampleWriter struct {
-	w   *tracedir.Writer
-	n   int
-	err error
-}
-
-func (w *sampleWriter) write(trace []string) bool {
-	w.n++
-	if err := w.w.Write(tracedir.SeqName(w.n), tracechk.Trace{Events: trace}); err != nil {
-		w.err = err
-		return false
-	}
-	return true
 }
