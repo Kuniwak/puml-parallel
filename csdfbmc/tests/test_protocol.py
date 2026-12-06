@@ -20,6 +20,14 @@ NEXT = {"text": ["", " == ", " + 1"], "holes": [0, 1], "primed": [True, False]}
 HELLO = {"language": "fake", "protocol": 3}
 
 
+def fake_handler(**given):
+    """atom_handler of a fake language, each capability not given its Null
+    Object and guard and post answering true and no valuation."""
+    return atom_handler("fake", **{"guard": lambda a, vs: True, "post": lambda a, vs: [], "symmetric": NO_SYMMETRIC, "lint": NO_LINT,
+                                   "lint_function": NO_LINT_FUNCTION, "inputs": NO_INPUTS, "rendering": NO_RENDERING,
+                                   "boundaries": NO_BOUNDARIES, **given})
+
+
 class WireEncodingTest(unittest.TestCase):
     def test_a_set_or_map_from_the_wire_keeps_values_of_other_kinds_apart(self):
         tests = {
@@ -165,9 +173,7 @@ class InputsHandlerTest(unittest.TestCase):
 
     def test_a_glue_with_inputs_supports_it_and_answers_it(self):
         # Setup
-        handle = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=NO_LINT, lint_function=NO_LINT_FUNCTION,
-                              inputs=lambda function, vs: [[vs[0] + 1], [vs[0] + 2]], rendering=NO_RENDERING,
-                              boundaries=NO_BOUNDARIES)
+        handle = fake_handler(inputs=lambda function, vs: [[vs[0] + 1], [vs[0] + 2]])
 
         # Execute
         hello = handle({"op": "hello", "protocol": 3})
@@ -217,7 +223,7 @@ class HandlerTest(unittest.TestCase):
     """A glue speaks protocol 3 after its hello agreed on it, and only that."""
 
     def handle(self):
-        return atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=NO_LINT, lint_function=NO_LINT_FUNCTION, inputs=NO_INPUTS, rendering=NO_RENDERING, boundaries=NO_BOUNDARIES)
+        return fake_handler()
 
     def test_a_request_it_does_not_speak_is_refused(self):
         tests = {
@@ -262,14 +268,13 @@ class LintHandlerTest(unittest.TestCase):
     of its language, without values."""
 
     def handle(self, lint):
-        handle = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=lint, lint_function=NO_LINT_FUNCTION, inputs=NO_INPUTS, rendering=NO_RENDERING, boundaries=NO_BOUNDARIES)
+        handle = fake_handler(lint=lint)
         handle({"op": "hello", "protocol": 3})
         return handle
 
     def test_a_glue_with_lint_supports_it(self):
         # Execute
-        hello = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC,
-                             lint=lambda a, role: None, lint_function=NO_LINT_FUNCTION, inputs=NO_INPUTS, rendering=NO_RENDERING, boundaries=NO_BOUNDARIES)({"op": "hello", "protocol": 3})
+        hello = fake_handler(lint=lambda a, role: None)({"op": "hello", "protocol": 3})
 
         # Assert
         self.assertEqual(dict(HELLO, supports=["lint"]), hello)
@@ -294,9 +299,7 @@ class LintFunctionHandlerTest(unittest.TestCase):
     Delegated to the glue)."""
 
     def handle(self, lint_function):
-        handle = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=lambda a, role: None,
-                              lint_function=lint_function, inputs=NO_INPUTS, rendering=NO_RENDERING, boundaries=NO_BOUNDARIES)
-        return handle
+        return fake_handler(lint=lambda a, role: None, lint_function=lint_function)
 
     def test_a_glue_with_lint_function_supports_it(self):
         # Execute
@@ -329,8 +332,7 @@ class BoundariesHandlerTest(unittest.TestCase):
     Boundaries)."""
 
     def handle(self, boundaries):
-        handle = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=NO_LINT, lint_function=NO_LINT_FUNCTION,
-                              inputs=NO_INPUTS, rendering=NO_RENDERING, boundaries=boundaries)
+        handle = fake_handler(boundaries=boundaries)
         return handle
 
     def test_a_glue_with_boundaries_supports_it(self):
@@ -392,9 +394,7 @@ class RenderingHandlerTest(unittest.TestCase):
     render and lift (docs/NO_BUILTIN_SYNTAX.md, Requests)."""
 
     def handle(self, render=lambda form, role, primed: dict(MARKER, primed=primed), lift=lambda atom, role: LIFTED):
-        handle = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=NO_LINT, lint_function=NO_LINT_FUNCTION,
-                              inputs=NO_INPUTS, rendering=Rendering(render=render, lift=lift, markers="2", reads=("1", "2")),
-                              boundaries=NO_BOUNDARIES)
+        handle = fake_handler(rendering=Rendering(render=render, lift=lift, markers="2", reads=("1", "2")))
         return handle
 
     def test_its_hello_says_it_provides_rendering_and_its_marker_versions(self):
@@ -424,7 +424,7 @@ class RenderingHandlerTest(unittest.TestCase):
 
     def test_a_glue_without_rendering_answers_neither(self):
         # Setup
-        handle = atom_handler("fake", guard=lambda a, vs: True, post=lambda a, vs: [], symmetric=NO_SYMMETRIC, lint=NO_LINT, lint_function=NO_LINT_FUNCTION, inputs=NO_INPUTS, rendering=NO_RENDERING, boundaries=NO_BOUNDARIES)
+        handle = fake_handler()
         handle({"op": "hello", "protocol": 3})
 
         # Execute
