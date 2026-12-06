@@ -2,11 +2,11 @@ package core
 
 import "fmt"
 
-// ResolveDirective is the value of a setting a diagram may give by the
-// directive ' directive and a command line by the option option:
-// fromDiagram and fromCLI are their values, nil for none. One of them
-// alone is the value; neither is def; both are the value when they
-// agree, and a *DirectiveConflict when they do not.
+// ResolveDirective is the value of a setting that a diagram may give by
+// the directive named directive, and a command line by the option named
+// option: fromDiagram and fromCLI are the values they give, nil for none.
+// One of them alone is the value; neither is def; both are the value when
+// they agree, and a *DirectiveConflict when they do not.
 func ResolveDirective(directive, option string, fromDiagram, fromCLI *string, def string) (string, error) {
 	switch {
 	case fromDiagram == nil && fromCLI == nil:

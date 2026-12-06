@@ -12,9 +12,9 @@ func TestResolveDirective(t *testing.T) {
 		fromDiagram, fromCLI *string
 		want, wantErr        string
 	}{
-		"directive alone":  {fromDiagram: value("predicate"), want: "predicate"},
+		"directive alone":  {fromDiagram: value("next-state-func"), want: "next-state-func"},
 		"option alone":     {fromCLI: value("next-state-func"), want: "next-state-func"},
-		"neither":          {want: "predicate"},
+		"neither":          {want: "default"},
 		"both agreeing":    {fromDiagram: value("predicate"), fromCLI: value("predicate"), want: "predicate"},
 		"both disagreeing": {fromDiagram: value("predicate"), fromCLI: value("next-state-func"), wantErr: "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func"},
 		"both empty":       {fromDiagram: value(""), fromCLI: value(""), want: ""},
@@ -24,7 +24,7 @@ func TestResolveDirective(t *testing.T) {
 			t.Parallel()
 
 			// Execute
-			got, err := ResolveDirective("CSDF-POST-MODE", "-post-mode", tt.fromDiagram, tt.fromCLI, "predicate")
+			got, err := ResolveDirective("CSDF-POST-MODE", "-post-mode", tt.fromDiagram, tt.fromCLI, "default")
 
 			// Verify
 			if tt.wantErr != "" {
