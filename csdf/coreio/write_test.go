@@ -303,6 +303,14 @@ func TestWriteRefuses(t *testing.T) {
 			d:    &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": "x\ny"}},
 			want: `the label "x\ny" of the state a holds a control character, which a state name cannot`,
 		},
+		{
+			name: "a family no state has a block of, in a diagram whose start state is none of its states",
+			d: &core.Diagram{
+				States: []string{"a"}, Init: "z",
+				Families: []core.FamilyStates{{Map: "xs", Key: "k", KeyType: types.Named("K"), Init: "n", States: []string{"n"}, Vars: map[string][]string{}}},
+			},
+			want: `no state has a block of the family xs, and the start state "z" is none of the states to write one in`,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
