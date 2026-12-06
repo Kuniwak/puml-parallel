@@ -61,9 +61,9 @@ func ParseEntry(text string) (Entry, error) {
 }
 
 // Alphabet is the visible events of d, an event per shape named after its
-// first edge and sorted, as core.AllEvents names and sorts them.
+// first edge and sorted, as core.Diagram.Events names and sorts them.
 func Alphabet(d *core.Diagram) []Entry {
-	shapes := core.AllEvents([]*core.Diagram{d})
+	shapes := d.Events()
 	alphabet := make([]Entry, 0, len(shapes))
 	for _, e := range shapes {
 		alphabet = append(alphabet, Entry{Text: e.Label()})

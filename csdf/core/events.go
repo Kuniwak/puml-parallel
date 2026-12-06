@@ -22,6 +22,12 @@ func AllEvents(ds []*Diagram) []Event {
 	return append([]Event{}, events...)
 }
 
+// Events are the visible events of d, an event per shape, named and sorted
+// as AllEvents names and sorts them.
+func (d *Diagram) Events() []Event {
+	return AllEvents([]*Diagram{d})
+}
+
 // CommonEvents are the visible events some edge of every diagram in ds is
 // on, named and sorted as AllEvents names and sorts them.
 func CommonEvents(ds []*Diagram) []Event {

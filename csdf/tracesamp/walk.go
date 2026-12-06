@@ -25,7 +25,7 @@ type Sampler struct {
 // guard true, tau steps silent, a trace event performed by the edges
 // tracechk.Matches matches it with.
 func New(d *core.Diagram) *Sampler {
-	return &Sampler{d: d, g: tracechk.GraphOf(d), shapes: core.AllEvents([]*core.Diagram{d})}
+	return &Sampler{d: d, g: tracechk.GraphOf(d), shapes: d.Events()}
 }
 
 // Node is a trace and the states the diagram may be in after it.
