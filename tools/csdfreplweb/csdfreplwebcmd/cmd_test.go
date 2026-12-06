@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload/enginetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -27,7 +28,7 @@ const vendingMachine = "../../../examples/csdfparallel/vending_machine.puml"
 const fakeSVG = `<svg xmlns="http://www.w3.org/2000/svg"><g class="link" data-entity-1="ent0009" data-entity-2="ent0001" data-source-line="14" id="lnk10"><path/></g></svg>`
 
 // fakeEngine gives an engine without building one (webtest.Engine).
-func fakeEngine(*Options) engineload.Source { return webtest.Engine() }
+func fakeEngine(*Options) engineload.Source { return enginetest.Engine() }
 
 func TestMainWritesThePageOfTheDiagram(t *testing.T) {
 	// Setup
