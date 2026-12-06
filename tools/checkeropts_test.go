@@ -26,10 +26,10 @@ func TestDeclareCheckerOptions(t *testing.T) {
 		},
 		"a function whose name holds =": {args: []string{"-env", "a=b=true"}, want: bmc.Checker{Env: []bmc.Binding{{Name: "a=b", Value: true}}}},
 		"a seed, which is no option":    {args: []string{"-seed", "0"}, wantErr: "flag provided but not defined: -seed"},
-		"a function without a value":    {args: []string{"-env", "f"}, wantErr: "-env expects NAME=true or NAME=false"},
-		"a function without a name":     {args: []string{"-env", "=true"}, wantErr: "-env expects NAME=true or NAME=false"},
-		"a function of no truth value":  {args: []string{"-env", "f=maybe"}, wantErr: "-env expects NAME=true or NAME=false"},
-		"a capitalised truth value":     {args: []string{"-env", "f=True"}, wantErr: "-env expects NAME=true or NAME=false"},
+		"a function without a value":    {args: []string{"-env", "f"}, wantErr: "NAME=true or NAME=false expected"},
+		"a function without a name":     {args: []string{"-env", "=true"}, wantErr: "NAME=true or NAME=false expected"},
+		"a function of no truth value":  {args: []string{"-env", "f=maybe"}, wantErr: "NAME=true or NAME=false expected"},
+		"a capitalised truth value":     {args: []string{"-env", "f=True"}, wantErr: "NAME=true or NAME=false expected"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

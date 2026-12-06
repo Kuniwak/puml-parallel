@@ -208,7 +208,7 @@ func TestMainRefusesWhatItCannotDo(t *testing.T) {
 			want: `the environment gives "g", which the checks module's ENVIRONMENT does not declare`},
 		"a function left to --env it does not give": {needs: model.Needs{Declared: []string{"f"}, LeftToEnv: []string{"f"}},
 			want: `nothing decides the environment's functions "f"`},
-		"--env not NAME=true|false": {args: []string{"--env", "f"}, want: `"f" is not NAME=true|false`},
+		"--env not NAME=true|false": {args: []string{"--env", "f"}, want: `NAME=true or NAME=false expected, not "f"`},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
