@@ -1,15 +1,13 @@
 // What an animator lets the page around it do: the API createRepl answers,
 // which a tutorial drives the animator through. The page csdfreplweb
 // writes keeps its animator in window.csdfrepl.
-"use strict";
-
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const { pageOf, open, closeAll, waitFor, drawn } = require("./harness.mts");
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { pageOf, open, closeAll, waitFor, drawn, one, all } from "./harness.mts";
 
 test.afterEach(closeAll);
 
-const VENDING = ["examples/csdfparallel/vending_machine.puml", drawn("examples/csdfparallel/vending_machine.puml")];
+const VENDING: [string, string] = ["examples/csdfparallel/vending_machine.puml", drawn("examples/csdfparallel/vending_machine.puml")];
 
 // opened is the animator of the page of the diagram, once it can be
 // driven.
@@ -22,17 +20,17 @@ async function opened(file = VENDING[0], svg = VENDING[1]) {
 
 test("ready resolves once the session has started", async () => {
   const { repl } = await opened();
-  assert.equal(repl.view().mode, "values");
-  assert.equal(repl.view().pending.group.state_id, "vmIdle");
+  assert.equal(repl.view()!.mode, "values");
+  assert.equal(repl.view()!.pending!.group.state_id, "vmIdle");
 });
 
 test("a listener of changed is told the view after every change", async () => {
   const { repl, doc } = await opened();
-  const told = [];
-  repl.on("changed", (change) => told.push(change.view.mode));
-  doc.getElementById("tab-details").click();
-  doc.getElementById("value-0").value = '["cola"]';
-  doc.querySelector("[data-part=controls] form button[type=submit]").click();
+  const told: string[] = [];
+  repl.on("changed", (change) => told.push((change as { view: View }).view.mode));
+  doc.getElementById("tab-details")!.click();
+  (doc.getElementById("value-0") as HTMLInputElement).value = '["cola"]';
+  one(doc, "[data-part=controls] form button[type=submit]").click();
   await waitFor(() => told.length > 0, "a change");
   assert.deepEqual(told, ["command"]);
 });
@@ -40,18 +38,18 @@ test("a listener of changed is told the view after every change", async () => {
 test("enter takes the values to start with", async () => {
   const { repl, doc } = await opened();
   await repl.enter([["cola"]]);
-  assert.equal(repl.view().mode, "command");
-  assert.equal(doc.querySelector("[data-part=diagram] g.entity.csdf-current").getAttribute("data-qualified-name"), "vmIdle");
+  assert.equal(repl.view()!.mode, "command");
+  assert.equal(one(doc, "[data-part=diagram] g.entity.csdf-current").getAttribute("data-qualified-name"), "vmIdle");
 });
 
 test("choose takes the transition of the event named, by its channel or as written", async () => {
   const { repl } = await opened();
   await repl.enter([["cola"]]);
   await repl.choose({ event: "insert" });
-  assert.equal(repl.view().pending.group.state_id, "vmCoinsInserted");
+  assert.equal(repl.view()!.pending!.group.state_id, "vmCoinsInserted");
   await repl.enter([["cola"], ["c1"]]);
   await repl.choose({ event: "showPurchasable?purchasableProducts" });
-  assert.equal(repl.view().pending.group.state_id, "vmWaitingChoosing");
+  assert.equal(repl.view()!.pending!.group.state_id, "vmWaitingChoosing");
 });
 
 test("choose refuses an event no transition out of the current state takes, naming those that do", async () => {
@@ -70,7 +68,7 @@ test("choose refuses a transition from a state the animator is not in", async ()
   });
 });
 
-const CHOICE = ["tools/replweb/testdata/choice.puml", drawn("tools/replweb/testdata/choice.puml")];
+const CHOICE: [string, string] = ["tools/replweb/testdata/choice.puml", drawn("tools/replweb/testdata/choice.puml")];
 
 test("choose tells transitions of the same event apart by where they go", async () => {
   const { repl } = await opened(...CHOICE);
@@ -79,7 +77,7 @@ test("choose tells transitions of the same event apart by where they go", async 
   await repl.enter([]);
   await repl.choose({ event: "tau", dst: "coffee" });
   await repl.enter([]);
-  assert.equal(repl.view().state.state_id, "coffee");
+  assert.equal(repl.view()!.state!.state_id, "coffee");
 });
 
 test("choose refuses an event of more than one transition unless told where it goes", async () => {
@@ -105,9 +103,9 @@ test("back and toStart go back along the path as their buttons do", async () => 
   await repl.choose({ event: "showPurchasable" });
   await repl.enter([["cola"], ["c1"]]);
   await repl.back();
-  assert.equal(repl.view().state.state_id, "vmCoinsInserted");
+  assert.equal(repl.view()!.state!.state_id, "vmCoinsInserted");
   await repl.toStart();
-  assert.equal(repl.view().state.state_id, "vmIdle");
+  assert.equal(repl.view()!.state!.state_id, "vmIdle");
 });
 
 test("reset starts the session again, with no path", async () => {
@@ -116,8 +114,8 @@ test("reset starts the session again, with no path", async () => {
   await repl.choose({ event: "insert" });
   await repl.enter([["cola"], ["c1"]]);
   await repl.reset();
-  assert.equal(repl.view().mode, "values");
-  assert.equal(repl.view().pending.group.state_id, "vmIdle");
+  assert.equal(repl.view()!.mode, "values");
+  assert.equal(repl.view()!.pending!.group.state_id, "vmIdle");
   assert.equal(doc.querySelectorAll("[data-part=diagram] .csdf-visited, [data-part=diagram] .csdf-visited-state").length, 0);
   assert.equal(doc.querySelectorAll("[data-part=history] > li:not(.pending)").length, 0);
 });
@@ -126,14 +124,14 @@ test("setUI hides the parts named, and shows them again when no longer named", a
   const { repl, doc } = await opened();
   repl.setUI({ hide: ["history", "save", "zoom", "tabs", "views"] });
   await repl.enter([["cola"]]);
-  assert.equal(doc.querySelector('[data-part=history-pane]').hidden, true);
-  assert.equal(doc.querySelector('[data-part=save]').hidden, true);
-  assert.equal(doc.querySelector('[data-part=zoom-in]').hidden, true);
+  assert.equal(one(doc, '[data-part=history-pane]').hidden, true);
+  assert.equal(one(doc, '[data-part=save]').hidden, true);
+  assert.equal(one(doc, '[data-part=zoom-in]').hidden, true);
   assert.equal(doc.querySelector("[data-part=controls] .tabs"), null);
-  assert.equal(doc.querySelector('[data-part=views]').hidden, true);
-  assert.equal(doc.querySelector('[data-part=back]').hidden, false);
+  assert.equal(one(doc, '[data-part=views]').hidden, true);
+  assert.equal(one(doc, '[data-part=back]').hidden, false);
   repl.setUI({});
-  assert.equal(doc.querySelector('[data-part=history-pane]').hidden, false);
+  assert.equal(one(doc, '[data-part=history-pane]').hidden, false);
   assert.ok(doc.querySelector("[data-part=controls] .tabs"));
 });
 
@@ -143,14 +141,14 @@ test("setUI disables the parts named, whatever the session allows", async () => 
   await repl.choose({ event: "insert" });
   await repl.enter([["cola"], ["c1"]]);
   repl.setUI({ disable: ["back", "controls", "diagram"] });
-  assert.equal(doc.querySelector('[data-part=back]').disabled, true);
-  assert.equal(doc.querySelector('[data-part=controls]').hasAttribute("inert"), true);
-  doc.querySelector("[data-part=diagram] g.link.csdf-choosable").dispatchEvent(new doc.defaultView.MouseEvent("click", { bubbles: true }));
+  assert.equal(one<HTMLInputElement>(doc, '[data-part=back]').disabled, true);
+  assert.equal(one(doc, '[data-part=controls]').hasAttribute("inert"), true);
+  one(doc, "[data-part=diagram] g.link.csdf-choosable").dispatchEvent(new doc.defaultView!.MouseEvent("click", { bubbles: true }));
   await new Promise((resolve) => setTimeout(resolve, 30));
-  assert.equal(repl.view().mode, "command");
+  assert.equal(repl.view()!.mode, "command");
   repl.setUI({});
-  assert.equal(doc.querySelector('[data-part=back]').disabled, false);
-  assert.equal(doc.querySelector('[data-part=controls]').hasAttribute("inert"), false);
+  assert.equal(one<HTMLInputElement>(doc, '[data-part=back]').disabled, false);
+  assert.equal(one(doc, '[data-part=controls]').hasAttribute("inert"), false);
 });
 
 test("setUI refuses a part it does not know, naming those it does", () => {
@@ -161,9 +159,9 @@ test("setUI refuses a part it does not know, naming those it does", () => {
 
 // emphasized are the qualified names of the entities, and the number of
 // the links, the drawing emphasizes.
-function emphasized(doc) {
+function emphasized(doc: Document) {
   return {
-    states: [...doc.querySelectorAll("[data-part=diagram] g.entity.csdf-emphasis")].map((n) => n.getAttribute("data-qualified-name")),
+    states: all(doc, "[data-part=diagram] g.entity.csdf-emphasis").map((n) => n.getAttribute("data-qualified-name")),
     links: doc.querySelectorAll("[data-part=diagram] g.link.csdf-emphasis").length,
   };
 }
@@ -194,7 +192,7 @@ test("emphasize marks the local states and edges of a promotion", async () => {
 test("focus on a local state shows the block of its family", async () => {
   const { repl, doc } = await opened("examples/csdfpromote/OPENCLOSE.puml", drawn("examples/csdfpromote/OPENCLOSE.puml"));
   repl.focus({ states: [{ map: "users", state: "usrOpened" }] });
-  assert.equal(doc.querySelector('[data-part=view-block]').value, "users");
+  assert.equal(one<HTMLInputElement>(doc, '[data-part=view-block]').value, "users");
   repl.focus({ states: ["running"] });
-  assert.equal(doc.querySelector('[data-part=view-block]').value, "");
+  assert.equal(one<HTMLInputElement>(doc, '[data-part=view-block]').value, "");
 });

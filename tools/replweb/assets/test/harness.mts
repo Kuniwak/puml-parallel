@@ -167,8 +167,8 @@ export function fakeChecker({ initial, next, delayMs = 0, nextCode = 0, record }
 
 // one is the element under root that selector matches first, failing
 // when there is none.
-export function one(root: ParentNode, selector: string): HTMLElement {
-  const found = root.querySelector<HTMLElement>(selector);
+export function one<E extends Element = HTMLElement>(root: ParentNode, selector: string): E {
+  const found = root.querySelector<E>(selector);
   if (!found) throw new Error("nothing matches " + selector);
   return found;
 }
