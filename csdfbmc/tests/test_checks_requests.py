@@ -6,7 +6,7 @@ import unittest
 
 from csdfbmc.tests import fixture
 
-from csdfbmc.checks import Checks
+from csdfbmc.checks import NO_CODE, Checks
 from csdfbmc.checks_requests import checks_handle
 from csdfbmc.protocol import combined, serve
 from csdfbmc.python_glue import evaluator
@@ -24,7 +24,7 @@ def greeted(checks: Checks):
 class HelloTest(unittest.TestCase):
     def test_hello_of_the_checks_alone_lists_their_requests_and_names_no_language(self):
         # Setup
-        handle = checks_handle(Checks(types={}))
+        handle = checks_handle(Checks(code=NO_CODE, types={}))
 
         # Execute
         answer = handle(HELLO)
@@ -34,7 +34,7 @@ class HelloTest(unittest.TestCase):
 
     def test_hello_of_a_glue_combined_with_the_checks_names_the_glue_and_lists_both(self):
         # Setup
-        handle = combined(evaluator([]), checks_handle(Checks(types={})))
+        handle = combined(evaluator([]), checks_handle(Checks(code=NO_CODE, types={})))
 
         # Execute
         answer = handle(HELLO)
@@ -45,7 +45,7 @@ class HelloTest(unittest.TestCase):
 
     def test_a_combined_handle_routes_each_request_to_the_handle_that_answers_it(self):
         # Setup
-        handle = combined(evaluator([]), checks_handle(Checks(types={"T": [1]})))
+        handle = combined(evaluator([]), checks_handle(Checks(code=NO_CODE, types={"T": [1]})))
         handle(HELLO)
 
         # Execute
@@ -70,7 +70,7 @@ class HelloTest(unittest.TestCase):
 
     def test_a_request_before_hello_is_refused(self):
         # Setup
-        handle = checks_handle(Checks(types={}))
+        handle = checks_handle(Checks(code=NO_CODE, types={}))
 
         # Execute
         answer = handle({"op": "checks"})
@@ -83,16 +83,16 @@ class ChecksTest(unittest.TestCase):
     def test_checks_describes_the_module(self):
         tests = {
             "a listed type gives its values and a sample the values beyond it": (
-                Checks(types={"T": [1, 2], "S": sample(["a"], beyond=["b"])}), "types",
+                Checks(code=NO_CODE, types={"T": [1, 2], "S": sample(["a"], beyond=["b"])}), "types",
                 {"T": {"domain": {"values": [1, 2]}},
                  "S": {"domain": {"values": ["a"], "beyond": ["b"]}, "wider": {"values": ["a", "b"]}}}),
             "a record gives its parts and an on_demand_record no values": (
-                Checks(types={"R": record(k=[1]), "O": on_demand_record(k=sample([1], beyond=[2]))}), "types",
+                Checks(code=NO_CODE, types={"R": record(k=[1]), "O": on_demand_record(k=sample([1], beyond=[2]))}), "types",
                 {"R": {"domain": {"values": [{"k": 1}], "record": {"k": {"values": [1]}}}},
                  "O": {"domain": {"on_demand_record": {"k": {"values": [1], "beyond": [2]}}},
                        "wider": {"on_demand_record": {"k": {"values": [1, 2]}}}}}),
             "the symmetric types are listed": (
-                Checks(types={"ID": ["a", "b"]}, symmetric=("ID",)), "symmetric", ["ID"]),
+                Checks(code=NO_CODE, types={"ID": ["a", "b"]}, symmetric=("ID",)), "symmetric", ["ID"]),
             "the ghosts give their initial values and what each update reads": (
                 fixture.local_checks(types={}, ghosts={"total": ([], {"add": lambda total, n: total + [n]}), "count": (0, {})}), "ghosts",
                 [{"name": "total", "initial": (), "updates": {"add": ["n", "total"]}},
@@ -101,7 +101,7 @@ class ChecksTest(unittest.TestCase):
                 fixture.local_checks(types={}, invariants={"low": lambda x, total: x < total, "any": lambda **kw: True}), "invariants",
                 [{"name": "low", "reads": ["total", "x"]}, {"name": "any", "reads": None}]),
             "the environment gives each function as a truth value, a function or null": (
-                Checks(types={}, environment={"$_0 holds": True, "$_0 fits": lambda x: x > 0, "$_0 waits": None}), "environment",
+                Checks(code=NO_CODE, types={}, environment={"$_0 holds": True, "$_0 fits": lambda x: x > 0, "$_0 waits": None}), "environment",
                 {"$_0 holds": True, "$_0 fits": "function", "$_0 waits": None}),
         }
         for name, (checks, key, expected) in tests.items():
@@ -120,13 +120,13 @@ class RequestsTest(unittest.TestCase):
     def test_a_request_is_answered_as_the_walk_computes_it(self):
         tests = {
             "decide gives the value of a function per list of values": (
-                Checks(types={}, environment={"$_0 fits": lambda x: x > 0}),
+                Checks(code=NO_CODE, types={}, environment={"$_0 fits": lambda x: x > 0}),
                 {"op": "decide", "function": "$_0 fits", "values": [[1], [0]]}, [True, False]),
             "decide gives null for a function left to --env": (
-                Checks(types={}, environment={"$_0 waits": None}),
+                Checks(code=NO_CODE, types={}, environment={"$_0 waits": None}),
                 {"op": "decide", "function": "$_0 waits", "values": [[1]]}, [None]),
             "apply gives the value of a function a term applies, frozen": (
-                Checks(types={}, environment={"pair": lambda x: [x, x]}),
+                Checks(code=NO_CODE, types={}, environment={"pair": lambda x: [x, x]}),
                 {"op": "apply", "function": "pair", "values": [[1], [2]]}, [(1, 1), (2, 2)]),
             "ghosts gives the ghosts after an event per binding": (
                 fixture.local_checks(types={}, ghosts={"total": (0, {"add": lambda total, n: total + n}), "count": (0, {})}),
@@ -150,13 +150,13 @@ class RequestsTest(unittest.TestCase):
     def test_a_request_the_checks_module_cannot_answer_is_refused(self):
         tests = {
             "decide of a function that gives no truth value": (
-                Checks(types={}, environment={"$_0 fits": lambda x: x}),
+                Checks(code=NO_CODE, types={}, environment={"$_0 fits": lambda x: x}),
                 {"op": "decide", "function": "$_0 fits", "values": [[1]]}, "gives True or False"),
             "decide of a function ENVIRONMENT does not declare": (
-                Checks(types={}, environment={}),
+                Checks(code=NO_CODE, types={}, environment={}),
                 {"op": "decide", "function": "$_0 fits", "values": [[1]]}, "does not declare"),
             "a request without a field its op needs": (
-                Checks(types={}), {"op": "ghosts", "envs": [{}]}, "malformed request: a request 'ghosts' carries 'event'"),
+                Checks(code=NO_CODE, types={}), {"op": "ghosts", "envs": [{}]}, "malformed request: a request 'ghosts' carries 'event'"),
             "ghosts of a binding without a name an update reads": (
                 fixture.local_checks(types={}, ghosts={"total": (0, {"add": lambda total, n: total + n})}),
                 {"op": "ghosts", "event": "add", "envs": [{"total": 0}]}, "malformed request: binding 0 of ghosts binds no 'n'"),
@@ -218,7 +218,7 @@ class ModuleSymmetricTest(unittest.TestCase):
 
     def test_checks_without_code_tell_no_ids_apart(self):
         # Setup
-        handle = greeted(Checks(types={"ID": ["a", "b"]}))
+        handle = greeted(Checks(code=NO_CODE, types={"ID": ["a", "b"]}))
 
         # Execute
         answer = handle({"op": "module_symmetric", "names": ["i"], "maps": [], "groups": [["a", "b"]]})

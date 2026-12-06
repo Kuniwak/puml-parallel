@@ -3,7 +3,7 @@ guard false on the state, or the one no value of the fields tried makes true."""
 import json
 import unittest
 
-from csdfbmc.checks import Checks
+from csdfbmc.checks import NO_CODE, Checks
 from csdfbmc.tests import fixture
 from csdfbmc.tests.fixture import builtin, diagram, edge, eq, lit
 from csdfbmc.values import sample
@@ -23,7 +23,7 @@ def walk(test, *args, checks='TYPES = {"N": [0, 1], "X": [0]}\n'):
 class WhyStuckTest(unittest.TestCase):
     def test_each_edge_says_the_conjunct_false_on_the_state_or_for_every_value_tried(self):
         # Setup
-        e = fixture.explorer(STUCK, Checks(types={"N": [0, 1], "X": [0]}))
+        e = fixture.explorer(STUCK, Checks(code=NO_CODE, types={"N": [0, 1], "X": [0]}))
 
         # Execute
         stuck = e.why_stuck(("a", (0,), ()))
@@ -37,7 +37,7 @@ class WhyStuckTest(unittest.TestCase):
 
     def test_no_hint_for_a_type_given_as_a_sample(self):
         # Setup
-        e = fixture.explorer(STUCK, Checks(types={"N": [0, 1], "X": sample([0], beyond=[0.5])}))
+        e = fixture.explorer(STUCK, Checks(code=NO_CODE, types={"N": [0, 1], "X": sample([0], beyond=[0.5])}))
 
         # Execute
         stuck = e.why_stuck(("a", (0,), ()))

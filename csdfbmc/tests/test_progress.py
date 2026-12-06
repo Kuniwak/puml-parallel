@@ -146,12 +146,12 @@ class ProgressOptionTest(unittest.TestCase):
 
     def test_the_walk_tells_it_each_state_it_expands(self):
         # Setup
-        from csdfbmc.checks import Checks
+        from csdfbmc.checks import NO_CODE, Checks
         from csdfbmc.tests.fixture import explorer, load
         seen = []
 
         # Execute
-        explorer(load(FORGETFUL), Checks(types={"N": [0, 1, 2], "Q": [0, 1]})).run(progress=lambda **counts: seen.append(counts))
+        explorer(load(FORGETFUL), Checks(code=NO_CODE, types={"N": [0, 1, 2], "Q": [0, 1]})).run(progress=lambda **counts: seen.append(counts))
 
         # Assert
         self.assertEqual(5, len(seen))
