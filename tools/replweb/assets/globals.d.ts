@@ -19,6 +19,16 @@ interface WorkerRequest {
 }
 type WorkerAnswer = { id: number; ok: true; value: unknown } | { id: number; ok: false; error: string };
 
+// WorkerBodies are the bodies of the kinds of messages the worker serves,
+// by kind: the engine's WebAssembly gzipped in base64, a request to the
+// engine in JSON, and the checker of a page, its python or its go.
+interface WorkerBodies {
+  engine: string;
+  send: string;
+  python: PythonConfig;
+  go: GoConfig;
+}
+
 // Port is the page's end of the worker: a Web Worker, or what stands in
 // for one.
 interface Port {

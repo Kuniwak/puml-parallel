@@ -197,7 +197,7 @@ declare var csdfreplChecker: {
       return runGo<CheckerHost>(global.Go as GoClass, await gunzipBase64(go.wasm), global, "csdfbmcGo");
     }
 
-    const kinds: Record<string, (body: any) => unknown> = {
+    const kinds: { [K in keyof WorkerBodies]: (body: WorkerBodies[K]) => unknown } = {
       engine: async (wasm: string) => {
         engine = await runGo<Engine>(EngineGo, await gunzipBase64(wasm), globalThis as unknown as Record<string, unknown>, "csdfreplEngine");
       },
@@ -216,8 +216,10 @@ declare var csdfreplChecker: {
     scope.onmessage = async ({ data }) => {
       const { id, kind, body } = data;
       try {
-        if (!kinds[kind]) throw new Error("the worker knows no message " + kind);
-        scope.postMessage({ id, ok: true, value: await kinds[kind](body) });
+        // The body is the page's, sent with its kind (WorkerBodies).
+        const serve = (kinds as Record<string, ((body: unknown) => unknown) | undefined>)[kind];
+        if (!serve) throw new Error("the worker knows no message " + kind);
+        scope.postMessage({ id, ok: true, value: await serve(body) });
       } catch (e) {
         scope.postMessage({ id, ok: false, error: String((e as { message?: unknown } | null)?.message || e) });
       }

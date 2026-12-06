@@ -55,7 +55,7 @@
       waiting.delete(data.id);
       if (data.ok) resolve(data.value); else reject(new Error(data.error));
     };
-    const call = (kind: string, body: unknown) => new Promise<unknown>((resolve, reject) => {
+    const call = <K extends keyof WorkerBodies>(kind: K, body: WorkerBodies[K]) => new Promise<unknown>((resolve, reject) => {
       const id = next++;
       waiting.set(id, { resolve, reject });
       worker.postMessage({ id, kind, body });
@@ -63,7 +63,8 @@
     await call("engine", kit.engine);
     return {
       send: async (request) => JSON.parse(String(await call("send", JSON.stringify(request)))),
-      loadChecker: (config) => (config.go ? call("go", config.go) : call("python", config.python)),
+      // connect loads the checker of a page only when it has one.
+      loadChecker: (config) => (config.go ? call("go", config.go) : call("python", config.python!)),
     };
   }
 
