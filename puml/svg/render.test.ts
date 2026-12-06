@@ -40,13 +40,12 @@ for (const [name, change, want] of refusedDrawings) {
   });
 }
 
-const font = { family: "f", mono: "m", size: 13 };
 const box = { x: 0, y: 0, w: 1, h: 1 };
 
 // drawn is the drawing of one shape of the kind and the part in a group of
 // the class cls, rendered.
 const drawn = (cls: string, kind: string, part: Part | undefined) =>
-  render({ kind: "puml-layout", version: 2, width: 1, height: 1, direction: "TB", font, groups: [{ class: cls, id: "g", box, shapes: [{ kind: kind as Shape["kind"], part }] }] });
+  render({ ...empty, groups: [{ class: cls, id: "g", box, shapes: [{ kind: kind as Shape["kind"], part }] }] });
 
 const paints: [string, Part, "rect" | "line", string][] = [
   ["entity", "body", "rect", ` fill="#F1F1F1" stroke="#181818" stroke-width="0.5"`],
