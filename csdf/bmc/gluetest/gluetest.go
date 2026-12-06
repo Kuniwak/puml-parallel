@@ -46,7 +46,8 @@ func Answers(t testing.TB, cmd *exec.Cmd, requestsPath string) []byte {
 }
 
 // AssertSameLines fails t on each line got answers the requests of the file
-// at requestsPath otherwise than want.
+// at requestsPath otherwise than want; a line past the requests is named
+// as no request.
 func AssertSameLines(t testing.TB, requestsPath string, got, want []byte) {
 	t.Helper()
 	requests, err := os.ReadFile(requestsPath)
@@ -60,7 +61,11 @@ func AssertSameLines(t testing.TB, requestsPath string, got, want []byte) {
 	}
 	for k := 0; k < len(g) && k < len(w); k++ {
 		if g[k] != w[k] {
-			t.Errorf("request %d %s\n got  %s\n want %s", k+1, asked[k], g[k], w[k])
+			request := "(none)"
+			if k < len(asked) {
+				request = asked[k]
+			}
+			t.Errorf("request %d %s\n got  %s\n want %s", k+1, request, g[k], w[k])
 		}
 	}
 }
