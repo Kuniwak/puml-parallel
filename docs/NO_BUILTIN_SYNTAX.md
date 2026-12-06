@@ -184,7 +184,7 @@ next-state terms:
 | `frame` | TERM after, TERM before, TERM key, … | `@frame` |
 | `empty` | TERM | `@empty` |
 | `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion |
-| `apply` | ATOM (the post, its holes the reads), PAIRS out (primed hole, key), NAMES unchanged, PAIRS copies | `@apply` |
+| `apply` | ATOM (the post, its holes the reads), PAIRS out (primed hole, key), NAMES unchanged, PAIRS copies, reads (key, holes) | `@apply` |
 | `inputs` | ATOM (the input function, its holes the reads), NAMES fields | `@inputs` |
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
 | `join` | FORM, FORM | `@join` |
@@ -565,7 +565,8 @@ the FORM of lifting with one object per construct, keyed by its name:
 {"empty": [TERM]}
 {"exists": {"type": TYPE, "bound": INDEX, "body": FORM}}
 {"apply": {"post": ATOM, "out": [[INDEX, KEY], ...],
-           "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}}
+           "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...],
+           "reads": [[KEY, [INDEX, ...]], ...]}}
 {"inputs": {"atom": ATOM, "fields": [INDEX, ...]}}
 {"promote_inputs" | "promote" | "create": {"body": FORM, "map": TERM, "key": TERM}}
 {"remove": {"map": TERM, "key": TERM}}
