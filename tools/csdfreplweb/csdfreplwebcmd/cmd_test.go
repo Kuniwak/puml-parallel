@@ -2,6 +2,7 @@ package csdfreplwebcmd
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -182,6 +183,42 @@ func TestMainSaysWhatToDoWithoutGo(t *testing.T) {
 	// Assert
 	if msg := usererr.Message(err); !strings.Contains(msg, "-engine") || !strings.Contains(msg, "release") {
 		t.Errorf("message = %q, want one naming -engine and the release binary", msg)
+	}
+}
+
+func TestMainSaysWhatToDoWithoutTsc(t *testing.T) {
+	// Setup
+	spy := cli.SpyProcInout()
+	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
+	noTsc := func(*Options) scriptload.Source {
+		return func() (fs.FS, error) { return nil, scriptload.ErrNoTsc }
+	}
+	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine, noTsc)(opts, spy.New())
+
+	// Assert
+	if msg := usererr.Message(err); !strings.Contains(msg, "-tsc-cmd") || !strings.Contains(msg, "TypeScript") || !strings.Contains(msg, "release") {
+		t.Errorf("message = %q, want one naming -tsc-cmd, TypeScript and the release binary", msg)
+	}
+}
+
+func TestMainNamesTheTscItWasGivenWhenItFails(t *testing.T) {
+	// Setup
+	spy := cli.SpyProcInout()
+	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
+	failing := func(*Options) scriptload.Source {
+		return func() (fs.FS, error) { return nil, errors.New("a.ts(1,7): error TS2322") }
+	}
+	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine, failing)(opts, spy.New())
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "-tsc-cmd") || !strings.Contains(err.Error(), "TS2322") {
+		t.Errorf("err = %v, want one naming -tsc-cmd and what tsc said", err)
 	}
 }
 

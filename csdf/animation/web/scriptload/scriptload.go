@@ -4,9 +4,9 @@
 package scriptload
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -18,6 +18,10 @@ import (
 
 // Source gives the scripts of a page, by name (app.js, worker.js, ...).
 type Source func() (fs.FS, error)
+
+// ErrNoTsc is the error of a Tsc whose command cannot run: there is no such
+// command, or none is given.
+var ErrNoTsc = errors.New("no tsc to compile the scripts with")
 
 // Of is the Source of the scripts of a page whose TypeScript is sources
 // (Tsc): those the binary embeds (Release), else those the tsc tscCmd
@@ -104,11 +108,24 @@ func Cached(dir string, key func() (string, error), src Source) Source {
 
 // version is what the tsc says its version is.
 func (c Tsc) version() (string, error) {
-	out, err := exec.Command(c.Cmd[0], append(c.Cmd[1:], "--version")...).CombinedOutput()
-	if err != nil {
-		return "", fmt.Errorf("the tsc -tsc-cmd names, %q, failed: %v: %s", c.Cmd[0], err, strings.TrimSpace(string(out)))
+	out, err := c.run("--version")
+	return string(out), err
+}
+
+// run runs the tsc with args after the words of its command line, and
+// answers what it writes, its standard output and error together.
+func (c Tsc) run(args ...string) ([]byte, error) {
+	if len(c.Cmd) == 0 {
+		return nil, ErrNoTsc
 	}
-	return string(out), nil
+	out, err := exec.Command(c.Cmd[0], append(c.Cmd[1:], args...)...).CombinedOutput()
+	if errors.Is(err, exec.ErrNotFound) || errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("scriptload.Tsc: %q: %w", c.Cmd[0], ErrNoTsc)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("scriptload.Tsc: %q failed: %v: %s", c.Cmd[0], err, strings.TrimSpace(string(out)))
+	}
+	return out, nil
 }
 
 // compile compiles the sources.
@@ -124,11 +141,8 @@ func (c Tsc) compile() (fs.FS, error) {
 			return nil, fmt.Errorf("scriptload.Tsc: %w", err)
 		}
 	}
-	cmd := exec.Command(c.Cmd[0], append(c.Cmd[1:], "-p", src, "--outDir", out)...)
-	var output bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &output, &output
-	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("the tsc -tsc-cmd names, %q, failed: %v: %s", c.Cmd[0], err, strings.TrimSpace(output.String()))
+	if _, err := c.run("-p", src, "--outDir", out); err != nil {
+		return nil, err
 	}
 	return readAll(os.DirFS(out))
 }

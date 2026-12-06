@@ -52,7 +52,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		if err != nil {
 			return err
 		}
-		scripts, err := chooseScripts(opts)()
+		scripts, err := csdfreplwebcmd.LoadScripts(chooseScripts(opts))
 		if err != nil {
 			return err
 		}

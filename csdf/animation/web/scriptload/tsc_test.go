@@ -1,6 +1,7 @@
 package scriptload
 
 import (
+	"errors"
 	"io/fs"
 	"path/filepath"
 	"strings"
@@ -48,8 +49,8 @@ func TestTscRefusesSourcesThatDoNotTypeCheck(t *testing.T) {
 
 	_, err := Tsc{Cmd: repoTsc(t), Sources: []fs.FS{sources}}.Source()()
 
-	if err == nil || !strings.Contains(err.Error(), "-tsc-cmd") || !strings.Contains(err.Error(), "a.ts") {
-		t.Errorf("want the failure of tsc, naming -tsc-cmd and a.ts, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "a.ts") {
+		t.Errorf("want the failure of tsc, naming a.ts, got %v", err)
 	}
 }
 
@@ -88,5 +89,21 @@ func TestTscKeyTellsApartTheTscsCompilingTheSameSources(t *testing.T) {
 				t.Errorf("the keys of %q and %q are both %s", cmds[0], cmds[1], a)
 			}
 		})
+	}
+}
+
+func TestTscWithNoSuchCommandIsErrNoTsc(t *testing.T) {
+	// Setup
+	tsc := Tsc{Cmd: []string{filepath.Join(t.TempDir(), "tsc")}, Sources: []fs.FS{fstest.MapFS{}}}
+
+	// Execute
+	_, keyErr := tsc.Key()
+	_, compileErr := tsc.Source()()
+
+	// Assert
+	for name, err := range map[string]error{"Key": keyErr, "Source": compileErr} {
+		if !errors.Is(err, ErrNoTsc) {
+			t.Errorf("%s: want ErrNoTsc, got %v", name, err)
+		}
 	}
 }
