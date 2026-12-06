@@ -48,7 +48,7 @@ func summary(m Mismatch) map[string][]string {
 }
 
 func told(it Item) string {
-	if it.Class != "link" {
+	if it.Class != ClassLink {
 		return it.Name
 	}
 	return it.Ends.From + "->" + it.Ends.To + " " + it.Text()
@@ -138,6 +138,17 @@ var edits = map[string]struct{ drawn, src string }{
 	"a composite state added":                {nestedSource, strings.Replace(nestedSource, "@enduml", secondComposite, 1)},
 	"a composite state added, left to right": {leftToRight, strings.Replace(leftToRight, "@enduml", secondComposite, 1)},
 	"a self-loop added beside one":           {nestedSource, strings.Replace(nestedSource, "@enduml", "after --> after : tock\n@enduml", 1)},
+}
+
+// editedBy is the drawing of the edit of edits named name, failing t when
+// edits has none of that name.
+func editedBy(t *testing.T, name string) Doc {
+	t.Helper()
+	e, ok := edits[name]
+	if !ok {
+		t.Fatalf("Setup: edits has no edit %q", name)
+	}
+	return edited(t, e.drawn, e.src)
 }
 
 // edited is the drawing of drawn carrying src as its source.
@@ -238,22 +249,20 @@ func unmoved(t *testing.T, was, now Doc, names ...string) {
 }
 
 func TestMendRemovesWhatTheSourceLacksAndMovesNothingElse(t *testing.T) {
-	e := edits["what the source lacks removed"]
-	doc := edited(t, e.drawn, e.src)
+	doc := editedBy(t, "what the source lacks removed")
 
 	out := mend(t, doc)
 
 	unmoved(t, doc, out, "a", ".start.")
-	if n := len(groupsOf(out, "link")); n != 1 {
+	if n := len(groupsOf(out, ClassLink)); n != 1 {
 		t.Errorf("want the one link left, got %d", n)
 	}
 }
 
 func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
-	e := edits["a label rewritten, a line added above"]
-	doc := edited(t, e.drawn, e.src)
+	doc := editedBy(t, "a label rewritten, a line added above")
 	var was Group
-	for _, g := range groupsOf(doc, "link") {
+	for _, g := range groupsOf(doc, ClassLink) {
 		if g.Text() == "x" {
 			was = g
 		}
@@ -286,8 +295,7 @@ func groupByIDIn(doc Doc, id string) Group {
 }
 
 func TestCompareReadsTheSourceWithoutLayingItOut(t *testing.T) {
-	e := edits["a state added at the top"]
-	doc := edited(t, e.drawn, e.src)
+	doc := editedBy(t, "a state added at the top")
 
 	m, err := Compare(doc)
 
@@ -304,8 +312,7 @@ func TestCompareReadsTheSourceWithoutLayingItOut(t *testing.T) {
 }
 
 func TestMendAddsAStateBelowWhatTheDrawingDrawsMovingNothing(t *testing.T) {
-	e := edits["a state added at the top"]
-	doc := edited(t, e.drawn, e.src)
+	doc := editedBy(t, "a state added at the top")
 
 	out := mend(t, doc)
 
@@ -316,8 +323,7 @@ func TestMendAddsAStateBelowWhatTheDrawingDrawsMovingNothing(t *testing.T) {
 }
 
 func TestMendAddsAStateInsideItsCompositeStateMovingWhatIsBelowDown(t *testing.T) {
-	e := edits["a state added inside a composite state"]
-	doc := edited(t, e.drawn, e.src)
+	doc := editedBy(t, "a state added inside a composite state")
 
 	out := mend(t, doc)
 
@@ -351,7 +357,7 @@ func TestMendLaysACompositeStateAddedOutInsideTheWayTheDrawingGoes(t *testing.T)
 			out := mend(t, edited(t, e.drawn, e.src))
 
 			second := byName(out, "second")
-			if second.Class != "cluster" {
+			if second.Class != ClassCluster {
 				t.Fatalf("second is a %q", second.Class)
 			}
 			p, q := byName(out, "second.p").Box, byName(out, "second.q").Box
@@ -368,14 +374,13 @@ func TestMendLaysACompositeStateAddedOutInsideTheWayTheDrawingGoes(t *testing.T)
 }
 
 func TestMendAddsASelfLoopAroundTheLoopsOfItsState(t *testing.T) {
-	e := edits["a self-loop added beside one"]
-	doc := edited(t, e.drawn, e.src)
+	doc := editedBy(t, "a self-loop added beside one")
 
 	out := mend(t, doc)
 
 	after := byName(out, "after").ID
 	var rights []float64
-	for _, g := range groupsOf(out, "link") {
+	for _, g := range groupsOf(out, ClassLink) {
 		if g.From == after && g.To == after {
 			rights = append(rights, g.Box.X+g.Box.W)
 		}

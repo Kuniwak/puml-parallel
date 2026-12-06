@@ -59,7 +59,7 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 	}
 	var entities []string
 	for _, g := range doc.Groups {
-		if g.Class != "link" {
+		if g.Class != ClassLink {
 			entities = append(entities, g.Class+" "+g.Name)
 		}
 	}
@@ -70,7 +70,7 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 	}
 	ids := doc.Names()
 	var links []string
-	for _, g := range groupsOf(doc, "link") {
+	for _, g := range groupsOf(doc, ClassLink) {
 		links = append(links, ids[g.From]+" -> "+ids[g.To]+" "+g.Text())
 		if g.Line == 0 {
 			t.Errorf("link %s has no line", g.ID)
@@ -152,7 +152,7 @@ end note
 		t.Run(string(dir), func(t *testing.T) {
 			doc := Layout(parse(t, src, map[string]string{"USER.puml": user}), Options{Direction: dir})
 			running, users, none := byName(doc, "running"), byName(doc, "running.runningUsers"), byName(doc, "running.runningUsers.none")
-			if running.Class != "cluster" || users.Class != "cluster" {
+			if running.Class != ClassCluster || users.Class != ClassCluster {
 				t.Fatalf("classes %q %q", running.Class, users.Class)
 			}
 			if !inside(users.Box, running.Box) || !inside(none.Box, users.Box) {
@@ -162,10 +162,10 @@ end note
 				t.Errorf("users reads %q", users.Text())
 			}
 			start := byName(doc, "running.runningUsers..start.runningUsers")
-			if start.Class != "start_entity" || !inside(start.Box, users.Box) {
+			if start.Class != ClassStart || !inside(start.Box, users.Box) {
 				t.Errorf("the start of users is %v", start)
 			}
-			if n := len(groupsOf(doc, "note")); n != 2 {
+			if n := len(groupsOf(doc, ClassNote)); n != 2 {
 				t.Errorf("want 2 notes, got %d", n)
 			}
 			if problems := Check(doc); len(problems) > 0 {
@@ -189,7 +189,7 @@ func TestLayoutPutsAnAnchoredNoteOnItsSide(t *testing.T) {
 			t.Run(side+" "+string(dir), func(t *testing.T) {
 				src := "@startuml\n[*] --> a\na --> b : go\nnote " + side + " of a : note\n@enduml\n"
 				doc := Layout(parse(t, src, nil), Options{Direction: dir})
-				a, note := byName(doc, "a").Box, groupsOf(doc, "note")[0].Box
+				a, note := byName(doc, "a").Box, groupsOf(doc, ClassNote)[0].Box
 				if !isOnSide[side](note, a) {
 					t.Errorf("note %v is not %s of a %v", note, side, a)
 				}
@@ -207,9 +207,9 @@ func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
 			t.Run(side+" "+string(dir), func(t *testing.T) {
 				src := "@startuml\ntitle T\n[*] --> a\na --> b : go\nnote " + side + "\n  a long line of the note\nend note\n@enduml\n"
 				doc := Layout(parse(t, src, nil), Options{Direction: dir})
-				note := groupsOf(doc, "note")[0].Box
+				note := groupsOf(doc, ClassNote)[0].Box
 				for _, g := range doc.Groups {
-					if g.Class == "note" || g.Class == "title" {
+					if g.Class == ClassNote || g.Class == ClassTitle {
 						continue
 					}
 					if !isOnSide[side](note, g.Box) {
@@ -226,12 +226,12 @@ func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
 
 func TestLayoutDrawsTheTitleAboveAll(t *testing.T) {
 	doc := Layout(parse(t, "@startuml\ntitle T\n[*] --> a\n@enduml\n", nil), Options{})
-	titles := groupsOf(doc, "title")
+	titles := groupsOf(doc, ClassTitle)
 	if len(titles) != 1 || titles[0].Text() != "T" {
 		t.Fatalf("titles %v", titles)
 	}
 	for _, g := range doc.Groups {
-		if g.Class != "title" && g.Box.Y < titles[0].Box.Y+titles[0].Box.H {
+		if g.Class != ClassTitle && g.Box.Y < titles[0].Box.Y+titles[0].Box.H {
 			t.Errorf("%s at %v is not below the title %v", g.ID, g.Box, titles[0].Box)
 		}
 	}
@@ -268,7 +268,7 @@ func TestLayoutDrawsASelfLoopAsAnEarBesideItsLabel(t *testing.T) {
 	s := byName(doc, "s").Box
 	right := s.X + s.W
 	n := 0
-	for _, g := range groupsOf(doc, "link") {
+	for _, g := range groupsOf(doc, ClassLink) {
 		if g.From != g.To {
 			continue
 		}
@@ -314,7 +314,7 @@ failed --> idle : Event: showFailure
 @enduml
 `
 	doc := Layout(parse(t, src, nil), Options{})
-	for _, g := range groupsOf(doc, "link") {
+	for _, g := range groupsOf(doc, ClassLink) {
 		bends := 0
 		for _, s := range g.Shapes[0].D {
 			if s.Op == "C" {

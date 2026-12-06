@@ -177,12 +177,23 @@ func TestNewMainFuncRewritesADrawingRewrittenIntoItself(t *testing.T) {
 
 func TestNewMainFuncWarnsOfTheLinesOfTheSourceNotDrawnAsPumllayoutDoes(t *testing.T) {
 	withSkin := strings.Replace(source, "@startuml\n", "@startuml\nskinparam backgroundColor red\n", 1)
-	for _, args := range [][]string{nil, {"-rewrite"}} {
-		_, _, stderr := run(t, args, drawing(t, withSkin, withSkin))
+	tests := map[string][]string{
+		"checking":  nil,
+		"rewriting": {"-rewrite"},
+	}
+	for name, args := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			stdin := drawing(t, withSkin, withSkin)
 
-		if !strings.Contains(stderr, "Warning: line 2: not drawn: skinparam backgroundColor red") {
-			t.Errorf("%v: want the warning pumllayout writes, got %q", args, stderr)
-		}
+			// Execute
+			_, _, stderr := run(t, args, stdin)
+
+			// Assert
+			if want := "Warning: line 2: not drawn: skinparam backgroundColor red\n"; stderr != want {
+				t.Errorf("want the warning pumllayout writes, %q, got %q", want, stderr)
+			}
+		})
 	}
 }
 
