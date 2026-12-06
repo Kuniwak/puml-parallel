@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/impl/golang"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -21,13 +22,19 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		src := golang.Source{Path: opts.Path, Base: opts.Base, Bytes: opts.Bytes, Formal: opts.Formal}
+		sourceOpts := golang.SourceOptions{Package: opts.Package, Main: mainOf(opts)}
 		var out []byte
 		err := tools.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
-			var err error
 			if opts.Tree {
-				out, err = golang.GenerateTreeSource(src, golang.TreeOptions{Package: opts.Package, Main: mainOf(opts)}, lift)
-			} else {
-				out, err = golang.GenerateSource(src, golang.Options{Package: opts.Package, Main: mainOf(opts)}, lift, inout.Stderr)
+				var err error
+				out, err = golang.GenerateTreeSource(src, sourceOpts, lift)
+				return err
+			}
+			var warnings []core.Warning
+			var err error
+			out, warnings, err = golang.GenerateSource(src, sourceOpts, lift)
+			for _, w := range warnings {
+				fmt.Fprintln(inout.Stderr, w)
 			}
 			return err
 		})

@@ -1,7 +1,6 @@
 package golang
 
 import (
-	"io"
 	"os"
 	"strings"
 	"testing"
@@ -11,9 +10,10 @@ import (
 
 func TestGenerateSource(t *testing.T) {
 	cases := map[string]struct {
-		file   string
-		formal map[string]string
-		want   []string
+		file          string
+		formal        map[string]string
+		want          []string
+		wantErrPrefix string
 	}{
 		"of the diagram, taking the atoms of the formal twin": {
 			file: "testdata/counter.puml", formal: map[string]string{"go": "testdata/counter_go.puml"},
@@ -23,6 +23,10 @@ func TestGenerateSource(t *testing.T) {
 			file: "testdata/library.puml",
 			want: []string{"func StartLibrary() *Party {", "type Member = map[string]any"},
 		},
+		"refusing a formal twin it cannot read, named by its language and its file": {
+			file: "testdata/counter.puml", formal: map[string]string{"go": "testdata/no_such.puml"},
+			wantErrPrefix: "the formal twin in go, testdata/no_such.puml: ",
+		},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -30,9 +34,15 @@ func TestGenerateSource(t *testing.T) {
 			src := Source{Path: c.file, Base: "testdata", Bytes: readFile(t, c.file), Formal: c.formal}
 
 			// Execute
-			out, err := GenerateSource(src, Options{Package: "main"}, coreio.NoLift, io.Discard)
+			out, _, err := GenerateSource(src, SourceOptions{Package: "main"}, coreio.NoLift)
 
 			// Assert
+			if c.wantErrPrefix != "" {
+				if err == nil || !strings.HasPrefix(err.Error(), c.wantErrPrefix) {
+					t.Errorf("err = %v, want one beginning %q", err, c.wantErrPrefix)
+				}
+				return
+			}
 			assertContainsAll(t, out, err, c.want)
 		})
 	}
@@ -43,7 +53,7 @@ func TestGenerateTreeSourceNamesTheProgramAfterItsFile(t *testing.T) {
 	src := Source{Path: "testdata/clocks.json", Base: "testdata", Bytes: readFile(t, "testdata/clocks.json"), Formal: map[string]string{"go": "testdata/clocks_go.json"}}
 
 	// Execute
-	out, err := GenerateTreeSource(src, TreeOptions{Package: "main"}, coreio.NoLift)
+	out, err := GenerateTreeSource(src, SourceOptions{Package: "main"}, coreio.NoLift)
 
 	// Assert
 	assertContainsAll(t, out, err, []string{"func StartClocks() *Party {", "go runClock(p0)", "return count < 2"})
@@ -86,18 +96,5 @@ func assertContainsAll(t *testing.T, out []byte, err error, want []string) {
 		if !strings.Contains(string(out), w) {
 			t.Errorf("want %q in\n%s", w, out)
 		}
-	}
-}
-
-func TestGenerateSourceNamesAFormalTwinItCannotReadByItsLanguageAndFile(t *testing.T) {
-	// Setup
-	src := Source{Path: "testdata/counter.puml", Base: "testdata", Bytes: readFile(t, "testdata/counter.puml"), Formal: map[string]string{"go": "testdata/no_such.puml"}}
-
-	// Execute
-	_, err := GenerateSource(src, Options{Package: "main"}, coreio.NoLift, io.Discard)
-
-	// Assert
-	if want := "the formal twin in go, testdata/no_such.puml: "; err == nil || !strings.HasPrefix(err.Error(), want) {
-		t.Errorf("err = %v, want one beginning %q", err, want)
 	}
 }

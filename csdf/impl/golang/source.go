@@ -2,7 +2,6 @@ package golang
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,59 +22,66 @@ type Source struct {
 	Formal map[string]string
 }
 
+// SourceOptions are what the caller of GenerateSource or
+// GenerateTreeSource chooses of the program: the name of its package, and
+// Main, when not nil, a function main (Options.Main).
+type SourceOptions struct {
+	Package string
+	Main    *Main
+}
+
 // GenerateSource is the program of the diagram src holds (Generate), the
 // expansion of a promoted one, named after it, else after its file
-// (NameOfFile), with the formal twins of its files; opts gives the rest.
-// The warnings of the promotions are written on warn, and each clause's
-// markers are read by lift.
-func GenerateSource(src Source, opts Options, lift coreio.Lift, warn io.Writer) ([]byte, error) {
-	read := func(raw []byte, base string) (*core.Diagram, error) { return ReadDiagram(raw, base, lift, warn) }
+// (NameOfFile), with the formal twins of its files, and the warnings of
+// the promotions of the diagram and of its twins, those read before an
+// error too. Each clause's markers
+// are read by lift.
+func GenerateSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, []core.Warning, error) {
+	var warnings []core.Warning
+	read := func(raw []byte, base string) (*core.Diagram, error) {
+		d, ws, err := ReadDiagram(raw, base, lift)
+		warnings = append(warnings, ws...)
+		return d, err
+	}
 	diagram, err := read(src.Bytes, src.Base)
 	if err != nil {
-		return nil, err
+		return nil, warnings, err
 	}
-	if opts.Formal, err = readFormal(src.Formal, read); err != nil {
-		return nil, err
+	formal, err := readFormal(src.Formal, read)
+	if err != nil {
+		return nil, warnings, err
 	}
-	opts.Name = diagram.Name
-	if opts.Name == "" {
-		opts.Name = NameOfFile(src.Path)
+	name := diagram.Name
+	if name == "" {
+		name = NameOfFile(src.Path)
 	}
-	return Generate(diagram, opts)
+	out, err := Generate(diagram, Options{Package: opts.Package, Name: name, Formal: formal, Main: opts.Main})
+	return out, warnings, err
 }
 
 // GenerateTreeSource is the program of the composition tree src holds
 // (GenerateTree), named after its file (NameOfFile), with the formal twin
-// trees of its files; opts gives the rest. Each clause's markers are read
-// by lift.
-func GenerateTreeSource(src Source, opts TreeOptions, lift coreio.Lift) ([]byte, error) {
+// trees of its files. Each clause's markers are read by lift.
+func GenerateTreeSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, error) {
 	expr, err := csdf.ParseExpr(src.Bytes)
 	if err != nil {
 		return nil, err
 	}
-	opts.Formal, err = readFormal(src.Formal, func(raw []byte, base string) (FormalTree, error) {
+	formal, err := readFormal(src.Formal, func(raw []byte, base string) (FormalTree, error) {
 		tw, err := csdf.ParseExpr(raw)
 		return FormalTree{Expr: tw, Load: coreio.FileLoader(base, lift)}, err
 	})
 	if err != nil {
 		return nil, err
 	}
-	opts.Name = NameOfFile(src.Path)
-	return GenerateTree(expr, coreio.FileLoader(src.Base, lift), opts)
+	return GenerateTree(expr, coreio.FileLoader(src.Base, lift), TreeOptions{Package: opts.Package, Name: NameOfFile(src.Path), Formal: formal, Main: opts.Main})
 }
 
 // ReadDiagram reads the diagram raw holds, the expansion of a promoted
-// one, whose !include lines name files under base, writing the warnings of
-// the promotion on warn, each clause's markers read by lift.
-func ReadDiagram(raw []byte, base string, lift coreio.Lift, warn io.Writer) (*core.Diagram, error) {
-	d, warnings, err := coreio.ReadExpandedBytes(raw, coreio.FileIncluder(base), lift)
-	if err != nil {
-		return nil, err
-	}
-	for _, w := range warnings {
-		fmt.Fprintln(warn, w)
-	}
-	return d, nil
+// one, whose !include lines name files under base, and the warnings of the
+// promotion, each clause's markers read by lift.
+func ReadDiagram(raw []byte, base string, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
+	return coreio.ReadExpandedBytes(raw, coreio.FileIncluder(base), lift)
 }
 
 // NameOfFile is the name of an input read from path that has none: its
