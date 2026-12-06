@@ -73,9 +73,20 @@ interface CsdfRepl {
 
   // worker.js
   serveWorker(scope: WorkerScope): void;
+
+  // app.js
+  createRepl(options: { root: HTMLElement; config: PageConfig; language: string }): Repl;
+}
+
+// Repl is an animator (app.js): start takes what answers the transport it
+// talks to the engine through.
+interface Repl {
+  start(connect: (tell: Tell) => Promise<Transport>): unknown;
 }
 
 declare var CSDFREPL: CsdfRepl;
 // module is CommonJS's, where Node's tests load a script; a page has none.
 declare var module: { exports: unknown } | undefined;
 declare var CSDFREPL_MESSAGES: Messages;
+// csdfrepl is the animator of the page csdfreplweb writes (page.ts).
+declare var csdfrepl: Repl | undefined;

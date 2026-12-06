@@ -30,7 +30,33 @@ interface PageConfig {
   go?: GoConfig;
   shapes?: unknown;
   prose?: unknown;
-  index: unknown;
+  index: DiagramIndex;
   table?: unknown;
   source: unknown;
+}
+
+// DiagramIndex is the index of the diagram (replweb.Index): its states,
+// its edges read from a line, the local states of its families and their
+// local edges, by map.
+interface DiagramIndex {
+  states: string[];
+  edges: IndexedEdge[];
+  local_states?: Record<string, string[]>;
+  local?: Record<string, IndexedLocalEdge[]>;
+}
+
+interface IndexedEdge {
+  src: string;
+  dst: string;
+  event: string;
+  channel: string;
+  line: number;
+}
+
+interface IndexedLocalEdge {
+  edge: number;
+  src: string;
+  dst: string;
+  channel: string;
+  parallel?: number;
 }

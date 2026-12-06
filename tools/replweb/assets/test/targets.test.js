@@ -4,7 +4,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { resolveTargets } = require("../targets.js");
+const { resolveTargets } = require("../targets.ts");
 
 // INDEX is the index (replweb.IndexOf) of a diagram of three states, two
 // tau edges from paid, and a family users.
