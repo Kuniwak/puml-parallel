@@ -402,7 +402,10 @@ deadlock is a state with no τ pair, no ✓ pair and no other pair.
 
 Each part answers a list in a language for bounded model checking, its
 order the order of exploration, and a set in a language for proof, which
-may be infinite. Further parts are provided or not by a glue's `emit`:
+may be infinite. Every part, each further part included, answers alike
+when asked from several threads at once, as a driver asks it of the
+states it expands at once; the environment part alone is asked once,
+before any other. Further parts are provided or not by a glue's `emit`:
 
 - **the state space**: the type of the states, for a language that
   declares it;
@@ -512,10 +515,14 @@ A driver is a traversal, visitors and a folder:
 - a visitor is called once per expanded state with that state and the
   list of its transitions, and answers what it found there: the bounded
   model checker's visitor the invariants the state breaks and whether it
-  is stuck, a lint's visitor the number of transitions;
-- the folder folds the visitors' answers, in the order of the traversal,
-  with the traversal's record of how each state was reached, into the
-  driver's output.
+  is stuck, a lint's visitor the number of transitions. It is called
+  from several goroutines at once, of the states expanded at once
+  (`--jobs`), so it is safe for concurrent use, as every part of a model
+  it asks is;
+- the folder folds the visitors' answers, one at a time in the order of
+  the traversal, with the traversal's record of how each state was
+  reached, into the driver's output, so the output is the same with any
+  `--jobs`.
 
 A traversal, a visitor or a folder is reused by drivers that differ in
 the others: the witness search reuses the breadth-first traversal of the
@@ -559,8 +566,9 @@ How today's Go code meets this:
 - csdf/bmc/bfs is the breadth-first traversal (`bfs.Traverse`), shared
   by the two drivers and by the witness search's look for the visible
   event after a τ step: it records how it first reached each state
-  (`Record.Path`), calls one visitor per expanded state and folds its
-  answer, and expands every state it added, also when `--max-states`
+  (`Record.Path`), calls one visitor per expanded state, of `--jobs`
+  states at once from as many goroutines, folds the answers one at a
+  time in the order met, and expands every state it added, also when `--max-states`
   stops it.
 - csdf/bmc/godriver: `Main` selects the witness search when the
   arguments give `--witness`, the bounded model checker otherwise. The

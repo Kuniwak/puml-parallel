@@ -219,6 +219,9 @@ whose value is null is there (`Lookup` gives it and true). `Lookup`,
 An atom must be pure and deterministic, as in any glue: the checker may
 answer an atom again from what it answered before for the same values. It
 may not keep state between calls, read the clock or the outside world.
+So it is safe for concurrent use, which the Go drivers need: with
+`--jobs` they call the atoms, the input functions and the functions of
+the definitions the checks data names from several goroutines at once.
 
 
 Definitions
