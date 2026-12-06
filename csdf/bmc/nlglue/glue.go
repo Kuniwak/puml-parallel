@@ -20,6 +20,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluecommon"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
@@ -372,7 +373,7 @@ func (g *Glue) lintFunction(atom, role any) (*string, error) {
 	}
 	for _, p := range ps {
 		if equal(p, true) {
-			reading := "is a next-state function reading a value after the step, which it returns instead"
+			reading := gluecommon.WhyReadsAfterStep
 			return &reading, nil
 		}
 	}
