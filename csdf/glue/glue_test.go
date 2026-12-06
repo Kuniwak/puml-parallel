@@ -16,6 +16,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
@@ -23,10 +24,7 @@ import (
 // pythonGlue is the reference glue run as a command from the repository root.
 func pythonGlue(t *testing.T) *exec.Cmd {
 	t.Helper()
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	python := pythontest.Require(t)
 	cmd := exec.Command(python, "-E", "-s", "-B", "-m", "csdfbmc.python_glue")
 	cmd.Dir = "../.."
 	return cmd

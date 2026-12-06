@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
 // Glue is a glue a composing tool is given, as a test case: Name names the
@@ -21,15 +23,7 @@ type Glue struct {
 func (g Glue) Require(t testing.TB) {
 	t.Helper()
 	if g.NeedsPython {
-		RequirePython(t)
-	}
-}
-
-// RequirePython skips t when python3 is not on the PATH.
-func RequirePython(t testing.TB) {
-	t.Helper()
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
+		pythontest.Require(t)
 	}
 }
 

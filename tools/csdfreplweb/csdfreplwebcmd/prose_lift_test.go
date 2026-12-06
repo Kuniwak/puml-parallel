@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 )
@@ -14,7 +14,7 @@ import (
 // A prose version written in a natural-language glue's phrases is lifted
 // through the glue named for its language, so its ∃ is spelled as one.
 func TestProseOfLiftsAProseVersionThroughItsNaturalLanguageGlue(t *testing.T) {
-	gluetest.RequirePython(t)
+	pythontest.Require(t)
 	// Setup
 	_, _, d, err := replweb.ReadDiagram("../../replweb/testdata/exists.puml")
 	if err != nil {

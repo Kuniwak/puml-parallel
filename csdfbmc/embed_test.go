@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
 func TestMaterializeWritesThePackageOnceUnderAContentHash(t *testing.T) {
@@ -39,10 +40,7 @@ func TestMaterializeWritesThePackageOnceUnderAContentHash(t *testing.T) {
 }
 
 func TestMaterializedPackageRunsUnderPython(t *testing.T) {
-	py, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	py := pythontest.Require(t)
 	dir, err := csdfbmc.Materialize(t.TempDir())
 	if err != nil {
 		t.Fatalf("Materialize() error = %v", err)

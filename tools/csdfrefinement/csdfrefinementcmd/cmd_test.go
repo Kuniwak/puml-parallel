@@ -9,8 +9,8 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	toolsgluetest "github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -84,7 +84,7 @@ func prover(name, language string) string {
 // of the pair written with the @ builtins (docs/NO_BUILTIN_SYNTAX.md, Proof
 // glues).
 func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
-	toolsgluetest.RequirePython(t)
+	pythontest.Require(t)
 	type testCase struct {
 		Prover     string
 		Spec, Impl string

@@ -9,8 +9,8 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 func run(t *testing.T, g csdfbmc.BundledGlue, env map[string]string, stdin string, args ...string) (int, *cli.ProcInoutSpy) {
@@ -25,7 +25,7 @@ func run(t *testing.T, g csdfbmc.BundledGlue, env map[string]string, stdin strin
 const hello = `{"op": "hello", "protocol": 3}` + "\n"
 
 func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
-	gluetest.RequirePython(t)
+	pythontest.Require(t)
 	// Setup
 	defs := filepath.Join(t.TempDir(), "defs.py")
 	if err := os.WriteFile(defs, []byte("def step(n):\n    return n + 1\n"), 0o644); err != nil {
@@ -45,7 +45,7 @@ func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 }
 
 func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
-	gluetest.RequirePython(t)
+	pythontest.Require(t)
 	broken := filepath.Join(t.TempDir(), "defs.py")
 	if err := os.WriteFile(broken, []byte("STEP = undefined_name\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -121,7 +121,7 @@ func TestHelpSaysTheGluesDEFS(t *testing.T) {
 }
 
 func TestAProofGlueAnswersPreludeWithItsDEFSVerbatim(t *testing.T) {
-	gluetest.RequirePython(t)
+	pythontest.Require(t)
 	// Setup
 	text := "definition Waste :: \"val \\<Rightarrow> bool\" where \"Waste v \\<equiv> True\"\n"
 	defs := filepath.Join(t.TempDir(), "defs.thy")

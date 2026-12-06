@@ -2,18 +2,15 @@ package csdfbmc_test
 
 import (
 	"encoding/json"
-	"os/exec"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
 func TestEachBundledGlueAnswersHelloWithItsLanguage(t *testing.T) {
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	python := pythontest.Require(t)
 	for _, g := range csdfbmc.BundledGlues {
 		t.Run(g.Name, func(t *testing.T) {
 			// Setup

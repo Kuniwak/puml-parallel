@@ -9,14 +9,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	toolsgluetest "github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestWithProverRunsTheReferenceProofGlueAsAModule(t *testing.T) {
 	// Setup: the embedded sources unpacked into a cache of the test's own.
-	toolsgluetest.RequirePython(t)
+	pythontest.Require(t)
 	spy := cli.SpyProcInout()
 	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir()}
 	o := tools.ProverOptions{GlueOptions: tools.GlueOptions{Module: "csdfbmc.prover_glue lean"}}

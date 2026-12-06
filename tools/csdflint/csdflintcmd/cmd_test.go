@@ -9,9 +9,9 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -177,7 +177,7 @@ func TestNewMainFuncListsEveryRuleOfTheCatalog(t *testing.T) {
 // directory.
 func pythonGlue(t *testing.T) string {
 	t.Helper()
-	gluetest.RequirePython(t)
+	pythontest.Require(t)
 	return "sh -c 'cd ../../.. && exec python3 -E -s -B -m csdfbmc.python_glue'"
 }
 
@@ -282,7 +282,7 @@ func TestNewMainFuncFailsWithTwoOnAGlueItCannotUse(t *testing.T) {
 
 func TestNewMainFuncReadsTheAtomsThroughAGlueModule(t *testing.T) {
 	// Setup: the embedded sources unpacked into a cache of the test's own.
-	gluetest.RequirePython(t)
+	pythontest.Require(t)
 	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
 	spy := cli.SpyProcInout()
 	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir()}

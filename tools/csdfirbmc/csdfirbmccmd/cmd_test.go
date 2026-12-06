@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pipetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -33,7 +33,7 @@ func TestVersionAndHelpAreTheLaunchersOwn(t *testing.T) {
 }
 
 func TestEverythingAfterTheLaunchersOptionsGoesToTheChecker(t *testing.T) {
-	gluetest.RequirePython(t)
+	pythontest.Require(t)
 	cache := t.TempDir()
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": cache},
 		"../../../examples/csdfirbmc/printer_formal.json", "../../../examples/csdfirbmc/printer_formal_defs.py",
@@ -50,7 +50,7 @@ func TestEverythingAfterTheLaunchersOptionsGoesToTheChecker(t *testing.T) {
 }
 
 func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing.T) {
-	gluetest.RequirePython(t)
+	pythontest.Require(t)
 	// Setup
 	members := "../../../examples/csdfpromote/MEMBERS.puml"
 	expanded := pipetest.ExpandedJSON(t, members, "", "-evaluator-module", "csdfbmc.nl_glue ja")
@@ -70,7 +70,7 @@ func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing
 }
 
 func TestTheCheckersUsageErrorIsItsExitStatus(t *testing.T) {
-	gluetest.RequirePython(t)
+	pythontest.Require(t)
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "no-such-diagram.json", "no-such-checks.py")
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "csdfirbmc:") {
 		t.Errorf("status = %d, stderr %q; want 2 and the checker's own message", status, spy.Stderr.String())
@@ -85,7 +85,7 @@ func TestAMissingInterpreterIsReported(t *testing.T) {
 }
 
 func TestNextRunsTheValuePromptModule(t *testing.T) {
-	gluetest.RequirePython(t)
+	pythontest.Require(t)
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
 		"next", "../../../examples/csdfirbmc/printer_formal.json", "../../../examples/csdfirbmc/printer_formal_defs.py",
 		"--evaluator-module", "csdfbmc.python_glue ../../../examples/csdfirbmc/printer_formal_defs.py", "--initial")
@@ -98,7 +98,7 @@ func TestNextRunsTheValuePromptModule(t *testing.T) {
 }
 
 func TestShapesRunsTheShapesModule(t *testing.T) {
-	gluetest.RequirePython(t)
+	pythontest.Require(t)
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
 		"shapes", "../../../examples/csdfirbmc/printer_formal.json")
 	if status != 0 {
@@ -110,7 +110,7 @@ func TestShapesRunsTheShapesModule(t *testing.T) {
 }
 
 func TestShapesTakesTheTypesOfAChecksModule(t *testing.T) {
-	gluetest.RequirePython(t)
+	pythontest.Require(t)
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
 		"shapes", "../../../examples/csdfirbmc/printer_formal.json", "../../../examples/csdfirbmc/printer_formal_defs.py")
 	if status != 0 {
