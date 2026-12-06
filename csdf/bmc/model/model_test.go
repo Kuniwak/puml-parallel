@@ -1,8 +1,13 @@
 package model
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+)
 
 func TestFollowIsTheStateATransitionLeadsToNoneAfterTick(t *testing.T) {
+	// Setup
 	next := State{Control: "b"}
 	tests := map[string]struct {
 		transition Transition
@@ -18,8 +23,11 @@ func TestFollowIsTheStateATransitionLeadsToNoneAfterTick(t *testing.T) {
 			got, ok := tc.transition.Follow()
 
 			// Verify
-			if got.Control != tc.wantState.Control || ok != tc.wantOK {
-				t.Errorf("Follow() = %v, %t; want %v, %t", got, ok, tc.wantState, tc.wantOK)
+			if diff := cmp.Diff(tc.wantState, got); diff != "" {
+				t.Errorf("Follow() state (-want +got):\n%s", diff)
+			}
+			if ok != tc.wantOK {
+				t.Errorf("Follow() ok = %t, want %t", ok, tc.wantOK)
 			}
 		})
 	}
