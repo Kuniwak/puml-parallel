@@ -201,4 +201,23 @@ theorem refines_f: "SpecProc <=F ImplProc"
   apply (auto simp add: in_traces in_failures)
   done
 
+
+(* The other way round the refinement fails: Spec may refuse a before any
+   event, which Impl may not. So the semantics tells the two apart, and
+   refines_f is not true of every pair. *)
+theorem not_refines_f_reverse: "~ (ImplProc <=F SpecProc)"
+proof
+  assume h: "ImplProc <=F SpecProc"
+  have "? x:{Alphabet Ev_b, Alphabet Ev_a} -> (STOP :: (PN, event) proc)
+        <=F (? x:{Alphabet Ev_a} -> STOP) |~| (? x:{Alphabet Ev_b} -> (STOP :: (PN, event) proc))"
+    using h impl_eq spec_eq by (simp add: refF_def eqF_def)
+  then have "(<>, Ev ` {Alphabet Ev_a}) :f failures
+        ((? x:{Alphabet Ev_a} -> STOP) |~| (? x:{Alphabet Ev_b} -> (STOP :: (PN, event) proc))) MF
+      --> (<>, Ev ` {Alphabet Ev_a}) :f failures
+        (? x:{Alphabet Ev_b, Alphabet Ev_a} -> (STOP :: (PN, event) proc)) MF"
+    by (auto simp add: cspF_cspT_semantics)
+  then show False
+    by (simp add: in_failures)
+qed
+
 end

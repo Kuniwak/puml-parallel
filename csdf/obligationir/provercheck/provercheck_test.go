@@ -302,8 +302,8 @@ func TestIsabelleAcceptsTheShippedArtifacts(t *testing.T) {
 
 // TestIsabelleProvesTheRefinementOfAnInternalChoiceByAnExternalOne holds a
 // proof to what csdfrefinement writes: the shipped theory is the generated
-// obligation with refines_f proved in place of its oops, and Isabelle
-// accepts it. The diagrams are what cspmcsdf writes of
+// obligation with refines_f proved in place of its oops, and the reverse
+// refinement proved false, and Isabelle accepts it. The diagrams are what cspmcsdf writes of
 // SPEC = a -> STOP |~| b -> STOP and IMPL = a -> STOP [] b -> STOP, which
 // docs/CSPM.md checks by samples.
 func TestIsabelleProvesTheRefinementOfAnInternalChoiceByAnExternalOne(t *testing.T) {
@@ -328,6 +328,11 @@ func TestIsabelleProvesTheRefinementOfAnInternalChoiceByAnExternalOne(t *testing
 	proof := src[len(before) : len(src)-len(after)]
 	if !strings.Contains(proof, theorem) || strings.Contains(proof, "oops") || strings.Contains(proof, "sorry") {
 		t.Fatalf("%s does not prove refines_f:\n%s", proofPath, proof)
+	}
+	// refines_f alone would hold as well of an encoding that made every
+	// pair refine; the reverse, which fails, has to be proved false.
+	if !strings.Contains(proof, "theorem not_refines_f_reverse: \"~ (ImplProc <=F SpecProc)\"") {
+		t.Fatalf("%s does not prove that the reverse refinement fails", proofPath)
 	}
 	if out, err := runIsabelle(t, cspDir, o, src); err != nil {
 		t.Fatalf("isabelle rejected %s: %v\n%s", proofPath, err, out)
