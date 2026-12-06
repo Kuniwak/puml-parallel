@@ -38,20 +38,29 @@ func Print(f Formula) (string, error) {
 
 // NeedsStep2 says whether f holds a builtin or an ∃, which only the
 // grammar of step 2 of docs/NO_BUILTIN_SYNTAX.md writes: Parse reads Print(f)
-// back when it does not.
-func NeedsStep2(f Formula) bool {
+// back when it does not. An any_value is written by no grammar, but by a
+// glue, so neither answer is true of a formula holding one: that is an error
+// wrapping ErrGlueSpelled.
+func NeedsStep2(f Formula) (bool, error) {
 	switch f := f.(type) {
 	case And:
+		needs := false
 		for _, c := range f.Conjuncts {
-			if NeedsStep2(c) {
-				return true
+			n, err := NeedsStep2(c)
+			if err != nil {
+				return false, err
 			}
+			needs = needs || n
 		}
-		return false
+		return needs, nil
+	case Atom:
+		return false, nil
 	case Builtin, Exists:
-		return true
+		return true, nil
+	case AnyValue:
+		return false, fmt.Errorf("clause.NeedsStep2: %w", ErrGlueSpelled)
 	}
-	return false
+	return false, fmt.Errorf("clause.NeedsStep2: %T is no formula it knows", f)
 }
 
 // PrintTerm writes the term t as a hole's content writes it, ${t}: t

@@ -1,6 +1,9 @@
 package clause
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestPrintWritesTheSurfaceSyntax(t *testing.T) {
 	tests := map[string]struct {
@@ -99,7 +102,11 @@ func TestParseOfPrintIsTheFormula(t *testing.T) {
 			}
 
 			// Execute
-			got, err := parseIn(text, NeedsStep2(f))
+			step2, err := NeedsStep2(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := parseIn(text, step2)
 
 			// Assert
 			if err != nil {
@@ -242,22 +249,27 @@ func TestPrintTermWithShouldWriteEachFreeVariableAsGiven(t *testing.T) {
 
 func TestNeedsStep2SaysWhetherOnlyTheGrammarOfStep2WritesTheFormula(t *testing.T) {
 	tests := map[string]struct {
-		f    Formula
-		want bool
+		f       Formula
+		want    bool
+		wantErr error
 	}{
-		"true":                    {f: And{}, want: false},
-		"an atom":                 {f: and(atom(Text("a"), hole(pre("x")))), want: false},
-		"a builtin":               {f: and(eq(pre("x"), pre("y"))), want: true},
-		"an ∃":                    {f: and(Exists{Type: "T", Body: and(atom(Text("a")))}), want: true},
-		"an atom beside an ∃":     {f: and(atom(Text("a")), Exists{Type: "T", Body: and(atom(Text("b")))}), want: true},
-		"a builtin in a nested ∧": {f: and(and(eq(pre("x"), pre("y")))), want: true},
+		"true":                                  {f: And{}, want: false},
+		"an atom":                               {f: and(atom(Text("a"), hole(pre("x")))), want: false},
+		"a builtin":                             {f: and(eq(pre("x"), pre("y"))), want: true},
+		"an ∃":                                  {f: and(Exists{Type: "T", Body: and(atom(Text("a")))}), want: true},
+		"an atom beside an ∃":                   {f: and(atom(Text("a")), Exists{Type: "T", Body: and(atom(Text("b")))}), want: true},
+		"a builtin in a nested ∧":               {f: and(and(eq(pre("x"), pre("y")))), want: true},
+		"an any value, which no grammar writes": {f: and(AnyValue{Var: post("x"), Type: "N"}), wantErr: ErrGlueSpelled},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := NeedsStep2(tt.f)
+			got, err := NeedsStep2(tt.f)
 
 			// Assert
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("NeedsStep2(%#v) error = %v, want %v", tt.f, err, tt.wantErr)
+			}
 			if got != tt.want {
 				t.Errorf("NeedsStep2(%#v) = %v, want %v", tt.f, got, tt.want)
 			}

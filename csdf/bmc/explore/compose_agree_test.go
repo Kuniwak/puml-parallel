@@ -62,7 +62,11 @@ func holdsConstructs(t *testing.T, data []byte) bool {
 		t.Fatal(err)
 	}
 	for _, f := range clauses {
-		if clause.NeedsStep2(f) {
+		needs, err := clause.NeedsStep2(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if needs {
 			return true
 		}
 	}
