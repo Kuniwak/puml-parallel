@@ -1,6 +1,7 @@
 package csdfhelpcmd
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
@@ -9,12 +10,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdecorate/csdfdecoratecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfevents/csdfeventscmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfglue-go/csdfgluegocmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmc/csdfirbmccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircone/csdfirconecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircover/csdfircovercmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayout/csdflayoutcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayoutsvg/csdflayoutsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
@@ -34,6 +35,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftutor/csdftutorcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolsdoc"
 )
@@ -172,6 +174,13 @@ func Registry() []toolsdoc.Entry {
 			Name:    g.Name,
 			Summary: g.Summary,
 			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(g), gluecmd.NewMainFunc(g)),
+		})
+	}
+	for _, language := range nlglue.Languages() {
+		entries = append(entries, toolsdoc.Entry{
+			Name:    nlgluecmd.Name(language),
+			Summary: nlgluecmd.Summary(language),
+			Run:     tools.NewCommandFunc(nlgluecmd.NewParseOptionsFunc(language), nlgluecmd.NewMainFunc(language)),
 		})
 	}
 	return append(entries, []toolsdoc.Entry{
