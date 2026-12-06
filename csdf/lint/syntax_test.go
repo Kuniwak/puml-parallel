@@ -28,7 +28,7 @@ func TestSyntaxErrorRule(t *testing.T) {
 		},
 		"a promotion source is said not to be linted (representative value)": {
 			Source:        "@startuml\nstate \"r\" as r {\n  r : m ; K ⇸ V\n  state \"m : (k : K) ⇸ V\" as rm <<promote>> {\n    state \"s\" as s\n    [*] --> s\n  }\n}\n[*] --> r\n@enduml\n",
-			WantLine:      2,
+			WantLine:      4,
 			WantInMessage: "csdflint does not lint a promotion source",
 		},
 		"clauses with holes, markers and ∧ get no finding (representative value)": {
