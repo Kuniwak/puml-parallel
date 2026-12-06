@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
 
 // Distinct says which visited traces give a sample.
@@ -48,8 +49,11 @@ type Entry struct {
 }
 
 // ParseEntry reads an alphabet entry written as a trace event is: a channel,
-// then ?x or !x for each field.
+// then ?x or !x for each field, or ✓ (lts.Tick), termination.
 func ParseEntry(text string) (Entry, error) {
+	if text == lts.Tick {
+		return Entry{Text: text}, nil
+	}
 	e, err := core.ParseEvent(text)
 	if err != nil {
 		return Entry{}, fmt.Errorf("tracesamp.ParseEntry: %w", err)
@@ -61,14 +65,15 @@ func ParseEntry(text string) (Entry, error) {
 }
 
 // Alphabet is the visible events of d, an event per shape named after its
-// first edge and sorted, as core.Diagram.Events names and sorts them.
+// first edge and sorted as core.Diagram.Events gives them, then ✓
+// (lts.Tick), which a state may refuse too (tracechk.Graph).
 func Alphabet(d *core.Diagram) []Entry {
 	shapes := d.Events()
-	alphabet := make([]Entry, 0, len(shapes))
+	alphabet := make([]Entry, 0, len(shapes)+1)
 	for _, e := range shapes {
 		alphabet = append(alphabet, Entry{Text: e.Label()})
 	}
-	return alphabet
+	return append(alphabet, Entry{Text: lts.Tick})
 }
 
 // AlphabetSource says where an alphabet comes from: the diagram's events
@@ -101,9 +106,13 @@ func (a AlphabetSource) Of(d *core.Diagram) []Entry {
 // sample of a visited node as Select takes it, the trace followed by each
 // entry of alphabet, in order, that no state of the node's state set has an
 // edge for: a trace the diagram does not have whatever its guards, since a
-// guard only removes edges.
+// guard only removes edges. A sample ending in ✓ has none, since nothing
+// follows ✓ in a trace.
 func (s *Sampler) SelectComplement(distinct Distinct, alphabet []Entry, emit func(trace []string) bool) Visit {
 	return s.selectBy(distinct, func(n Node) bool {
+		if len(n.Trace) > 0 && n.Trace[len(n.Trace)-1] == lts.Tick {
+			return true
+		}
 		for _, a := range alphabet {
 			if s.hasEdgeFor(n, a) {
 				continue

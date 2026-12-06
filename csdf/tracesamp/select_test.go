@@ -70,6 +70,10 @@ func TestSelectComplement(t *testing.T) {
 			Diagram: fields, Alphabet: []string{"in", "in?x", "in!x", "in?x?y"},
 			Want: [][]string{{"in"}, {"in!x"}, {"in?x?y"}, {"in?k", "in"}, {"in?k", "in?x"}, {"in?k", "in!x"}, {"in?k", "in?x?y"}},
 		},
+		"✓ is a complement where no state can terminate, and nothing follows ✓": {
+			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : p\na --> [*]\n@enduml\n", Alphabet: []string{"p", "✓"},
+			Want: [][]string{{"p", "p"}, {"p", "✓"}},
+		},
 		"an event performed after a trace by an edge of its shape is no complement, whichever edge the trace was named after": {
 			Diagram: shapes, Alphabet: []string{"c?z", "q"},
 			Want: [][]string{{"q"}, {"c?x", "c?z"}},
@@ -101,7 +105,7 @@ func TestSelectComplement(t *testing.T) {
 	}
 }
 
-func TestAlphabetIsTheVisibleEventsOfTheDiagramSorted(t *testing.T) {
+func TestAlphabetIsTheVisibleEventsOfTheDiagramSortedThenTick(t *testing.T) {
 	// Setup
 	d := read(t, "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n")
 
@@ -112,7 +116,7 @@ func TestAlphabetIsTheVisibleEventsOfTheDiagramSorted(t *testing.T) {
 	}
 
 	// Assert
-	if diff := cmp.Diff([]string{"in?k", "z"}, got); diff != "" {
+	if diff := cmp.Diff([]string{"in?k", "z", "✓"}, got); diff != "" {
 		t.Error(diff)
 	}
 }
@@ -128,13 +132,13 @@ func TestAlphabetHasAnEventPerShapeNamedAfterItsFirstEdge(t *testing.T) {
 	}
 
 	// Assert
-	if diff := cmp.Diff([]string{"in?k"}, got); diff != "" {
+	if diff := cmp.Diff([]string{"in?k", "✓"}, got); diff != "" {
 		t.Error(diff)
 	}
 }
 
 func TestParseEntryRefusesWhatIsNoEvent(t *testing.T) {
-	for _, text := range []string{"", "in?", "tau", "a b"} {
+	for _, text := range []string{"", "in?", "tau", "a b", "[*]", "✓?x"} {
 		t.Run(text, func(t *testing.T) {
 			if _, err := tracesamp.ParseEntry(text); err == nil {
 				t.Errorf("want an error for %q", text)
