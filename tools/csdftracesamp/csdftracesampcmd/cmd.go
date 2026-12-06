@@ -1,11 +1,9 @@
 package csdftracesampcmd
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"math/rand/v2"
-	"syscall"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
@@ -57,7 +55,7 @@ func NewMainFunc(drawSeed func() int64) cli.MainFunc[*Options] {
 			w.err = w.w.Flush()
 		}
 		if w.err != nil {
-			return quietOnClosedPipe(fmt.Errorf("csdftracesampcmd.NewMainFunc: %w", w.err))
+			return tools.QuietOnClosedPipe(fmt.Errorf("csdftracesampcmd.NewMainFunc: %w", w.err))
 		}
 		return nil
 	}
@@ -110,13 +108,4 @@ func (w *sampleWriter) write(trace []string) bool {
 		return false
 	}
 	return w.count == 0 || w.n < w.count
-}
-
-// quietOnClosedPipe is nil when err is a write to a closed pipe, as when the
-// reader of the output, such as head, has read all it wants; else err.
-func quietOnClosedPipe(err error) error {
-	if errors.Is(err, syscall.EPIPE) {
-		return nil
-	}
-	return err
 }
