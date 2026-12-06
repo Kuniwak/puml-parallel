@@ -3,8 +3,6 @@ package layout
 import (
 	"fmt"
 	"slices"
-	"strconv"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
@@ -25,7 +23,7 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) error {
 		return nil
 	}
 	b := newBuilder(d, frameOf(doc.Direction))
-	ids := newIDs(*doc)
+	ids := doc.IDs()
 	// drawnOf is the ID in doc of each state of the outline.
 	drawnOf := map[string]string{}
 	for _, p := range m.Matched {
@@ -49,14 +47,14 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) error {
 		}
 		for _, g := range groups {
 			if g.Class != svgclass.Link {
-				drawnOf[g.ID] = ids.next(g.ID)
+				drawnOf[g.ID] = ids.Next(g.ID)
 			}
 		}
 		for _, g := range groups {
 			if g.Class == svgclass.Link {
 				g.From, g.To = drawnOf[g.From], drawnOf[g.To]
 			}
-			g.ID = ids.renamed(g.ID, drawnOf)
+			g.ID = renamed(ids, g.ID, drawnOf)
 			doc.Groups = append(doc.Groups, g)
 		}
 	}
@@ -73,7 +71,7 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) error {
 			return fmt.Errorf("the edge %s: no group of the ID %q is drawn to draw it from or to", g.Ends, drawnOf[g.To])
 		}
 		l := straightLink(g.Group, from.Box, to.Box, loopsRight(*doc, from))
-		l.ID, l.From, l.To = ids.next(g.ID), from.ID, to.ID
+		l.ID, l.From, l.To = ids.Next(g.ID), from.ID, to.ID
 		doc.Groups = append(doc.Groups, l)
 		grow(doc, l.Box)
 	}
@@ -269,46 +267,11 @@ func grow(doc *Doc, r Rect) {
 	doc.Height = max(doc.Height, r.Y+r.H+margin)
 }
 
-// ids gives the groups added IDs doc does not use, each of the prefix of
-// the outline ID it is given for.
-type ids struct{ last map[string]int }
-
-func newIDs(doc Doc) *ids {
-	out := &ids{last: map[string]int{}}
-	for _, g := range doc.Groups {
-		p, n := splitID(g.ID)
-		out.last[p] = max(out.last[p], n)
-	}
-	return out
-}
-
-// splitID is the prefix and the number of an ID as Layout gives it, such
-// as "ent" and 12 of "ent0012". An ID a person wrote otherwise, such as
-// "ent12a", is of no number, 0: no ID ids.next gives can be it.
-func splitID(id string) (string, int) {
-	i := strings.IndexFunc(id, func(r rune) bool { return r >= '0' && r <= '9' })
-	if i < 0 {
-		return id, 0
-	}
-	n, err := strconv.Atoi(id[i:])
-	if err != nil {
-		return id[:i], 0
-	}
-	return id[:i], n
-}
-
-// next is a new ID of the prefix of id.
-func (s *ids) next(id string) string {
-	p, _ := splitID(id)
-	s.last[p]++
-	return fmt.Sprintf("%s%04d", p, s.last[p])
-}
-
 // renamed is the new ID of id: the one given to it in drawnOf, else a new
-// one.
-func (s *ids) renamed(id string, drawnOf map[string]string) string {
+// one of ids.
+func renamed(ids *IDs, id string, drawnOf map[string]string) string {
 	if n, ok := drawnOf[id]; ok {
 		return n
 	}
-	return s.next(id)
+	return ids.Next(id)
 }
