@@ -16,7 +16,6 @@ import (
 	"fmt"
 	"io"
 	"slices"
-	"sort"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
@@ -262,10 +261,9 @@ func (g *Glue) checksData() []byte {
 // ended it has said on the glue's standard error.
 func (g *Glue) stop() { _ = g.Close() }
 
-// checksOf is the answer to checks carrying the checks data raw: what
-// each update of a ghost and each invariant reads, sorted, in order, and
-// the functions of the environment the DEFS give. The evaluator is
-// started again of the data.
+// checksOf is the answer to checks carrying the checks data raw: the
+// summary (checks.Module.Summary) of the module the DEFS give it. The
+// evaluator is started again of the data.
 func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
 	if raw == nil {
 		return nil, errors.New("checks carries no checks data; the Go glue reads no checks module")
@@ -284,42 +282,9 @@ func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	type ghost struct {
-		Name    string              `json:"name"`
-		Updates map[string][]string `json:"updates"`
-	}
-	type invariant struct {
-		Name  string   `json:"name"`
-		Reads []string `json:"reads"`
-	}
-	ghosts, invariants, environment := []ghost{}, []invariant{}, map[string]string{}
-	for _, gh := range m.Ghosts {
-		updates := map[string][]string{}
-		for ev, u := range gh.Updates {
-			updates[ev] = sorted(u.Reads)
-		}
-		ghosts = append(ghosts, ghost{Name: gh.Name, Updates: updates})
-	}
-	for _, inv := range m.Invariants {
-		invariants = append(invariants, invariant{Name: inv.Name, Reads: sorted(inv.Reads)})
-	}
-	for name, given := range d.Environment {
-		if given.Decide != "" || given.Apply != "" {
-			environment[name] = "function"
-		}
-	}
 	g.checks = slices.Clone(raw)
 	g.stop()
-	return json.Marshal(map[string]any{"ghosts": ghosts, "invariants": invariants, "environment": environment})
-}
-
-func sorted(names []string) []string {
-	out := slices.Clone(names)
-	if out == nil {
-		out = []string{}
-	}
-	sort.Strings(out)
-	return out
+	return json.Marshal(m.Summary())
 }
 
 // refuseEmit is the answer to emit of a glue that does not provide it.
