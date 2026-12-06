@@ -123,19 +123,14 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 	return strings.Join(lines, "\n"), nil
 }
 
-// labelsOf are the spans of the labels of the edges and the declarations
-// of body, by the line each element begins on, those in state blocks too;
-// nil for an element that writes no label.
+// labelsOf are the spans of what the elements of body write for Decorate
+// to write again, by the line each element begins on, those in state blocks
+// too; nil for an element that writes no label (csdf.SpanOf).
 func labelsOf(body []csdf.Element) map[int]*csdf.Span {
 	out := map[int]*csdf.Span{}
 	_ = csdf.Walk(body, func(el csdf.Element) error {
-		switch el.(type) {
-		case *csdf.StartEdgeSyntax, *csdf.EdgeSyntax, *csdf.EndEdgeSyntax, *csdf.StateVarSyntax:
-			if span, ok := csdf.LabelSpanOf(el); ok {
-				out[el.Position().Line] = &span
-			} else {
-				out[el.Position().Line] = nil
-			}
+		if span, ok := csdf.SpanOf(el); ok {
+			out[el.Position().Line] = span
 		}
 		return nil
 	})

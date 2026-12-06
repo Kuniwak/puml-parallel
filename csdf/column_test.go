@@ -7,19 +7,20 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestLabelSpanOfIsWhereTheParserReadTheLabelBeginToTheLineTheElementEndsOn(t *testing.T) {
+func TestSpanOfIsWhereTheParserReadTheLabelOrTheDeclarationBeginToTheLineItEndsOn(t *testing.T) {
 	tests := map[string]struct {
 		line   string
-		want   Span
+		want   *Span
 		wantOK bool
 	}{
-		"a start edge":             {line: "[*] --> s : $n' is zero", want: Span{At: Pos{Line: 4, Col: 13}, EndLine: 4}, wantOK: true},
-		"a start edge of no label": {line: "[*] --> s", wantOK: false},
-		"an edge":                  {line: "s --> s : go ; ; $n' is $n", want: Span{At: Pos{Line: 4, Col: 11}, EndLine: 4}, wantOK: true},
-		"an end edge":              {line: "s --> [*] : $n is zero", want: Span{At: Pos{Line: 4, Col: 13}, EndLine: 4}, wantOK: true},
-		"a declaration":            {line: "s : m ; Nat", want: Span{At: Pos{Line: 4, Col: 5}, EndLine: 4}, wantOK: true},
-		"a declaration running on": {line: "s : m /' a\nb '/ ; Nat", want: Span{At: Pos{Line: 4, Col: 5}, EndLine: 5}, wantOK: true},
-		"an element of no label":   {line: "note as n\n  x\nend note", wantOK: false},
+		"a start edge":                 {line: "[*] --> s : $n' is zero", want: &Span{At: Pos{Line: 4, Col: 13}, EndLine: 4}, wantOK: true},
+		"a start edge of no label":     {line: "[*] --> s", want: nil, wantOK: true},
+		"an edge, from its event":      {line: "s --> s : go ; ; $n' is $n", want: &Span{At: Pos{Line: 4, Col: 11}, EndLine: 4}, wantOK: true},
+		"an end edge":                  {line: "s --> [*] : $n is zero", want: &Span{At: Pos{Line: 4, Col: 13}, EndLine: 4}, wantOK: true},
+		"an end edge of no label":      {line: "s --> [*]", want: nil, wantOK: true},
+		"a declaration, from its name": {line: "s : m ; Nat", want: &Span{At: Pos{Line: 4, Col: 5}, EndLine: 4}, wantOK: true},
+		"a declaration running on":     {line: "s : m /' a\nb '/ ; Nat", want: &Span{At: Pos{Line: 4, Col: 5}, EndLine: 5}, wantOK: true},
+		"an element of no label":       {line: "note as n\n  x\nend note", want: nil, wantOK: false},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -30,7 +31,7 @@ func TestLabelSpanOfIsWhereTheParserReadTheLabelBeginToTheLineTheElementEndsOn(t
 			}
 
 			// Execute
-			got, ok := LabelSpanOf(tree.Body[2])
+			got, ok := SpanOf(tree.Body[2])
 
 			// Assert
 			if ok != tt.wantOK {

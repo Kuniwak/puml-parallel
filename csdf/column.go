@@ -27,31 +27,28 @@ type Span struct {
 	EndLine int
 }
 
-// LabelSpanOf is the span of the label of e: a start edge's and an end
-// edge's from its first segment, an edge's from its event, and a state
-// variable's declaration's from its name; false when e is no such element
-// or writes no label.
-func LabelSpanOf(e Element) (Span, bool) {
+// SpanOf is the span of what e writes for a tool to write again: a state
+// variable's declaration from its name, and the label of an element that
+// holds one (LabelOf) from its event, when its event has a position, else
+// from its first segment; nil when e writes no label, and false when e is
+// neither.
+func SpanOf(e Element) (*Span, bool) {
 	switch e := e.(type) {
-	case *StartEdgeSyntax:
-		return segmentsSpan(e.Segments, e.EndLine)
-	case *EdgeSyntax:
-		return Span{At: e.Event.Pos, EndLine: e.EndLine}, true
-	case *EndEdgeSyntax:
-		return segmentsSpan(e.Segments, e.EndLine)
 	case *StateVarSyntax:
-		return Span{At: e.NamePos, EndLine: e.EndLine}, true
+		return &Span{At: e.NamePos, EndLine: e.EndLine}, true
+	case *EdgeSyntax:
+		return &Span{At: e.Event.Pos, EndLine: e.EndLine}, true
+	case *ConstrainSyntax:
+		return &Span{At: e.Event.Pos, EndLine: e.EndLine}, true
 	}
-	return Span{}, false
-}
-
-// segmentsSpan is the span of a label of segments, from the first, to
-// endLine; false when none is written.
-func segmentsSpan(segments []SegmentSyntax, endLine int) (Span, bool) {
-	if len(segments) == 0 {
-		return Span{}, false
+	l, ok := LabelOf(e)
+	if !ok {
+		return nil, false
 	}
-	return Span{At: segments[0].Pos, EndLine: endLine}, true
+	if len(l.Segments) == 0 {
+		return nil, true
+	}
+	return &Span{At: l.Segments[0].Pos, EndLine: l.EndLine}, true
 }
 
 // Rewrite writes text in lines where s begins, in place of the rest of its
