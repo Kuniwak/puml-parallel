@@ -742,7 +742,7 @@ refused. It answers:
   input functions of the diagram compiled with DEFS and the checks data,
   the diagram embedded as `diagram.json`, and a main program giving its
   model (`inprocess.Model`, the walk presented as the interface of
-  csdf/bmc/model with every optional part by `explore.AdaptOpen`) to the Go
+  csdf/bmc/model by `explore.AdaptOpen`) to the Go
   drivers (csdf/bmc/godriver), each the breadth-first traversal
   (csdf/bmc/bfs) with a visitor and a folder of its own. The module
   requires the checker by a `replace` of its sources, which it carries
@@ -754,15 +754,13 @@ refused. It answers:
   model checker prints csdfirbmc's JSON report, `--json` being its only
   form; the witness search, selected by `--witness DIR`, writes a shortest
   trace covering each edge and each end under DIR (README, Finding
-  witnesses), a model lacking the edge labels refused with exit 2. Every
+  witnesses). Every
   other option of csdfirbmc a driver refuses with exit 2, naming the
   option and saying that the driver does not support it yet, that it
   does not plan to take it (`--avoid`,
   `--within`, `--first`, `--all`, `--progress`, `--checkpoint`,
   `--checkpoint-every`, `--resume`), or that it is the option of another
-  driver; a driver writes no progress to stdout, and a model lacking a part the
-  checks data needs it refuses with exit 2, naming the checks data and
-  the part. Its reports are tested against the conformance suite
+  driver; a driver writes no progress to stdout. Its reports are tested against the conformance suite
   (csdf/bmc/conformance). `csdfiremit -evaluator 'csdfglue-go DEFS.go'
   -o DIR DIAGRAM CHECKS` sends it and writes the files under DIR.
 
