@@ -95,3 +95,19 @@ func (g Graph) Blockers(m Match, s string, events []string) []core.Edge {
 	}
 	return bs
 }
+
+// EnabledShapes are the visible events of the edges out of states, one of
+// each shape (core.Event.SameShape), the first met in the order of the
+// sorted states and of their edges.
+func (g Graph) EnabledShapes(states map[string]bool) []core.Event {
+	var shapes []core.Event
+	for _, s := range sorted(states) {
+		for _, e := range g[s] {
+			if e.Event.Channel == core.Tau || slices.ContainsFunc(shapes, e.Event.SameShape) {
+				continue
+			}
+			shapes = append(shapes, e.Event)
+		}
+	}
+	return shapes
+}
