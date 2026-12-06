@@ -18,6 +18,25 @@ async function opened(file = VENDING[0], svg = VENDING[1]) {
   return { w, repl: w.csdfrepl, doc: w.document };
 }
 
+// coinsInserted is the animator of the vending machine opened, once cola
+// is the stock and a coin c1 is inserted: in vmCoinsInserted.
+async function coinsInserted() {
+  const page = await opened();
+  await page.repl.enter([["cola"]]);
+  await page.repl.choose({ event: "insert" });
+  await page.repl.enter([["cola"], ["c1"]]);
+  return page;
+}
+
+// waitingChoosing is coinsInserted gone on to show what can be bought:
+// in vmWaitingChoosing.
+async function waitingChoosing() {
+  const page = await coinsInserted();
+  await page.repl.choose({ event: "showPurchasable" });
+  await page.repl.enter([["cola"], ["c1"]]);
+  return page;
+}
+
 test("ready resolves once the session has started", async () => {
   // Execute
   const { repl } = await opened();
@@ -69,10 +88,7 @@ test("choose takes the transition of the event named by its channel", async () =
 
 test("choose takes the transition of the event named as written", async () => {
   // Setup
-  const { repl } = await opened();
-  await repl.enter([["cola"]]);
-  await repl.choose({ event: "insert" });
-  await repl.enter([["cola"], ["c1"]]);
+  const { repl } = await coinsInserted();
 
   // Execute
   await repl.choose({ event: "showPurchasable?purchasableProducts" });
@@ -143,12 +159,7 @@ test("choose refuses while the animator awaits values", async () => {
 
 test("back goes back one step along the path as its button does", async () => {
   // Setup
-  const { repl } = await opened();
-  await repl.enter([["cola"]]);
-  await repl.choose({ event: "insert" });
-  await repl.enter([["cola"], ["c1"]]);
-  await repl.choose({ event: "showPurchasable" });
-  await repl.enter([["cola"], ["c1"]]);
+  const { repl } = await waitingChoosing();
 
   // Execute
   await repl.back();
@@ -159,12 +170,7 @@ test("back goes back one step along the path as its button does", async () => {
 
 test("toStart goes back to the start of the path as its button does", async () => {
   // Setup
-  const { repl } = await opened();
-  await repl.enter([["cola"]]);
-  await repl.choose({ event: "insert" });
-  await repl.enter([["cola"], ["c1"]]);
-  await repl.choose({ event: "showPurchasable" });
-  await repl.enter([["cola"], ["c1"]]);
+  const { repl } = await waitingChoosing();
   await repl.back();
 
   // Execute
@@ -176,10 +182,7 @@ test("toStart goes back to the start of the path as its button does", async () =
 
 test("reset starts the session again, with no path", async () => {
   // Setup
-  const { repl, doc } = await opened();
-  await repl.enter([["cola"]]);
-  await repl.choose({ event: "insert" });
-  await repl.enter([["cola"], ["c1"]]);
+  const { repl, doc } = await coinsInserted();
 
   // Execute
   await repl.reset();
@@ -224,10 +227,7 @@ test("setUI shows the parts hidden again when they are no longer named", async (
 
 test("setUI disables the parts named, whatever the session allows", async () => {
   // Setup
-  const { repl, doc } = await opened();
-  await repl.enter([["cola"]]);
-  await repl.choose({ event: "insert" });
-  await repl.enter([["cola"], ["c1"]]);
+  const { repl, doc } = await coinsInserted();
 
   // Execute
   repl.setUI({ disable: ["back", "controls", "diagram"] });
@@ -239,10 +239,7 @@ test("setUI disables the parts named, whatever the session allows", async () => 
 
 test("a diagram setUI disables takes no transition clicked", async () => {
   // Setup
-  const { repl, doc } = await opened();
-  await repl.enter([["cola"]]);
-  await repl.choose({ event: "insert" });
-  await repl.enter([["cola"], ["c1"]]);
+  const { repl, doc } = await coinsInserted();
   repl.setUI({ disable: ["back", "controls", "diagram"] });
 
   // Execute
@@ -255,10 +252,7 @@ test("a diagram setUI disables takes no transition clicked", async () => {
 
 test("setUI enables the parts disabled again when they are no longer named", async () => {
   // Setup
-  const { repl, doc } = await opened();
-  await repl.enter([["cola"]]);
-  await repl.choose({ event: "insert" });
-  await repl.enter([["cola"], ["c1"]]);
+  const { repl, doc } = await coinsInserted();
   repl.setUI({ disable: ["back", "controls", "diagram"] });
 
   // Execute
@@ -336,9 +330,15 @@ test("emphasize keeps what it marked when it refuses a state the diagram does no
   repl.emphasize({ states: ["vmIdle"] });
 
   // Execute
-  assert.throws(() => repl.emphasize({ states: ["vmBroken"] }));
+  let refused: unknown;
+  try {
+    repl.emphasize({ states: ["vmBroken"] });
+  } catch (err) {
+    refused = err;
+  }
 
   // Assert
+  assert.notEqual(refused, undefined, "emphasize did not refuse vmBroken");
   assert.deepEqual(emphasized(doc).states, ["vmIdle"]);
 });
 
