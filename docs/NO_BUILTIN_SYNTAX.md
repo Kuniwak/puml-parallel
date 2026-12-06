@@ -45,7 +45,6 @@ Directives that stay the tools' syntax:
 
 Open, outside this record:
 
-- the bare name of a next-state-func post is still the tools' syntax;
 - the escapes other than `\$` and the bracket escapes (`\(`, `\)`)
   are still CSDF structure;
 - csdflint's suggestions are still written with `@eq` and `@exists`.
@@ -185,8 +184,8 @@ next-state terms:
 | `frame` | TERM after, TERM before, TERM key, … | `@frame` |
 | `empty` | TERM | `@empty` |
 | `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion |
-| `apply` | FUNCTION, NAMES in, NAMES out, NAMES unchanged, PAIRS copies | `@apply` |
-| `inputs` | FUNCTION, NAMES in, NAMES fields | `@inputs` |
+| `apply` | ATOM (the post, its holes the reads), PAIRS out (primed hole, key), NAMES unchanged, PAIRS copies | `@apply` |
+| `inputs` | ATOM (the input function, its holes the reads), NAMES fields | `@inputs` |
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
 | `join` | FORM, FORM | `@join` |
 | `hide` | FORM, NAME | `@hide` |
@@ -376,7 +375,7 @@ The brackets are ASCII and shared by every natural-language glue:
 | `(\| … \|)` | a group, a conjunction nested in a marker |
 | `<\| … \|>` | a name: a state name or a type name |
 
-A list of holes (the arguments of `apply` and `inputs`) is enclosed in the
+A list of holes (the fields of `inputs`, the names of `apply`) is enclosed in the
 language's own list brackets, full-width `［ … ］` in Japanese, which
 rarely occur in Japanese prose, and `[ … ]` in English.
 
@@ -556,9 +555,9 @@ the FORM of lifting with one object per construct, keyed by its name:
 {"update": [TERM, TERM, TERM, TERM]}  {"frame": [TERM, TERM, TERM, ...]}
 {"empty": [TERM]}
 {"exists": {"type": TYPE, "bound": INDEX, "body": FORM}}
-{"apply": {"function": FUNCTION, "in": [INDEX, ...], "out": [INDEX, ...],
+{"apply": {"post": ATOM, "out": [[INDEX, KEY], ...],
            "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}}
-{"inputs": {"function": FUNCTION, "in": [INDEX, ...], "fields": [INDEX, ...]}}
+{"inputs": {"atom": ATOM, "fields": [INDEX, ...]}}
 {"promote_inputs" | "promote" | "create": {"body": FORM, "map": TERM, "key": TERM}}
 {"remove": {"map": TERM, "key": TERM}}
 {"join": [FORM, FORM]}
