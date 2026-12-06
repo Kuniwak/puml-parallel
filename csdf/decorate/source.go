@@ -90,7 +90,9 @@ func WithIncludes(source string, include coreio.Include, includer func(dir strin
 		if err := write(target, []byte(local)); err != nil {
 			return "", err
 		}
-		lines[p.Line-1] = lines[p.Line-1][:p.Col-1] + "!include " + target
+		if err := (csdf.Span{At: p.Pos, EndLine: p.Line}).Rewrite(lines, "!include "+target); err != nil {
+			return "", fmt.Errorf("line %d: %w", p.Line, err)
+		}
 	}
 	return strings.Join(lines, "\n"), nil
 }
