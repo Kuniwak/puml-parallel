@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -494,7 +495,7 @@ func unmarshalTagged(raw []byte, what string, variants []variant) (string, error
 		if err != nil {
 			return "", err
 		}
-		if err := strict(rest, v.v); err != nil {
+		if err := jsonstrict.Decode(rest, v.v); err != nil {
 			return "", fmt.Errorf("a %s of kind %s: %w", what, kind, err)
 		}
 		return kind, nil
@@ -527,13 +528,6 @@ func compacted(annotations map[string]json.RawMessage) map[string]json.RawMessag
 	return out
 }
 
-// strict decodes raw into v, refusing a key v has no field for.
-func strict(raw []byte, v any) error {
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	return dec.Decode(v)
-}
-
 // MarshalDiagram is d as JSON (DiagramDoc). A diagram that is not well
 // formed, and one in the post mode next-state-func, are errors.
 func MarshalDiagram(d *Diagram) ([]byte, error) {
@@ -556,7 +550,7 @@ func MarshalDiagram(d *Diagram) ([]byte, error) {
 // is not well formed are errors.
 func UnmarshalDiagram(raw []byte) (*Diagram, error) {
 	var doc DiagramDoc
-	if err := strict(raw, &doc); err != nil {
+	if err := jsonstrict.Decode(raw, &doc); err != nil {
 		return nil, fmt.Errorf("core.UnmarshalDiagram: %w", err)
 	}
 	d, err := doc.diagram()

@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
 )
 
 // ReadDiagramDoc is the document raw, the JSON MarshalDiagram writes,
@@ -13,7 +14,7 @@ import (
 // (docs/NO_BUILTIN_SYNTAX.md, Binders) before they are lifted.
 func ReadDiagramDoc(raw []byte) (DiagramDoc, error) {
 	var doc DiagramDoc
-	if err := strict(raw, &doc); err != nil {
+	if err := jsonstrict.Decode(raw, &doc); err != nil {
 		return DiagramDoc{}, fmt.Errorf("core.ReadDiagramDoc: %w", err)
 	}
 	if doc.Version != DiagramJSONVersion {
