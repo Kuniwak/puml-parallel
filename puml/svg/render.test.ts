@@ -51,6 +51,7 @@ const drawn = (cls: string, kind: string, part: Part | undefined) =>
 const paints: [string, Part, "rect" | "line", string][] = [
   ["entity", "body", "rect", ` fill="#F1F1F1" stroke="#181818" stroke-width="0.5"`],
   ["entity", "rule", "line", ` fill="none" stroke="#181818" stroke-width="0.5"`],
+  ["entity", "rule", "rect", ` fill="none" stroke="#181818" stroke-width="0.5"`],
   ["cluster", "body", "rect", ` fill="#FFFFFF" stroke="#181818" stroke-width="1"`],
   ["cluster", "rule", "line", ` fill="none" stroke="#181818" stroke-width="0.5"`],
   ["start_entity", "dot", "rect", ` fill="#181818"`],
