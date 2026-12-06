@@ -17,8 +17,9 @@ import (
 
 // Rewrite is source, a diagram as written, with every clause holding the
 // tools' own syntax (step2Uses) spelled through g
-// (rendering.RewriteClause): its builtins and ∃ as g's markers, its atoms
-// as they read, every escape \@ written as @. A diagram
+// (rendering.RewriteClause): its builtins and ∃ as g's markers, a
+// conjunction written with ` ∧ ` as g's and, its atoms as they read, every
+// escape \@ written as @. A diagram
 // recording g's language in a marker version among reads, which g lifts,
 // has the clauses holding markers rendered again in the version g renders,
 // lifted in the recorded version (rendering.Reader).
@@ -54,6 +55,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		for _, u := range clauseStep2Uses(w.Clause) {
 			marks = marks || u.Construct != escapedToolPrefix
 		}
+		marks = marks || conjoined(w.Clause)
 		e, ok, err := clauseEdit(source, g, w, lifted, migrating)
 		if err != nil {
 			return "", &rendering.Error{Err: fmt.Errorf("line %d: %w", w.Clause.Line, err)}
@@ -105,7 +107,8 @@ func clauseEdit(source string, g rendering.Glue, w writtenClause, recorded *core
 	if err != nil {
 		return edit{}, false, err
 	}
-	text, ok, err := rendering.RewriteClause(g, versionOf(g, recorded), f, role, recorded, len(clauseStep2Uses(w.Clause)) > 0, migrating)
+	deprecated := len(clauseStep2Uses(w.Clause)) > 0 || conjoined(w.Clause)
+	text, ok, err := rendering.RewriteClause(g, versionOf(g, recorded), f, role, recorded, deprecated, migrating)
 	if err != nil || !ok {
 		return edit{}, false, err
 	}
@@ -119,6 +122,12 @@ func clauseEdit(source string, g rendering.Glue, w writtenClause, recorded *core
 	}
 	start := from + at
 	return edit{start: start, end: start + len(w.Clause.Text), text: text}, true, nil
+}
+
+// conjoined says whether the clause c is a conjunction written with ` ∧ `,
+// which the glue writes as its and.
+func conjoined(c *csdf.ClauseSyntax) bool {
+	return len(c.Syntax.Conjuncts) > 1
 }
 
 // versionOf is the marker version the clauses of a diagram recording

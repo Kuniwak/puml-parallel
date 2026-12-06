@@ -82,3 +82,34 @@ func TestRewriteRefusesWhatTheGlueCannotRewrite(t *testing.T) {
 		})
 	}
 }
+
+func TestRewriteWritesAConjunctionAsTheGluesAnd(t *testing.T) {
+	tests := map[string]struct{ source, want string }{
+		"a conjunction of atoms in a diagram recording no language (representative value)": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n < 3 ∧ $n > 0 ; $n' == $n + 1\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n < 3 && $n > 0 ; $n' == $n + 1\n@enduml\n",
+		},
+		"a conjunction beside a marker in a diagram recording the language (representative value)": {
+			source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n) ∧ $n > 0\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n) && $n > 0\n@enduml\n",
+		},
+		"one atom is left as it is (boundary value)": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0 && $n' < 1\n@enduml\n",
+			want:   "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0 && $n' < 1\n@enduml\n",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"2"})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d := cmp.Diff(tt.want, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
+	}
+}
