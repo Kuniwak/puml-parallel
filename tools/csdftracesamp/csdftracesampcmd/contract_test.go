@@ -25,13 +25,9 @@ func TestSamplesAreWhatCsdftracechkFindsThem(t *testing.T) {
 	}{
 		"samples are members":           {Samp: nil, Chk: nil},
 		"complement samples are absent": {Samp: []string{"-complement"}, Chk: []string{"-expect", "absent"}},
-		"under -match prefix, complement samples of channels are absent": {
-			Samp: []string{"-complement", "-match", "prefix", "-alphabet", "c;q;choose;drop;insert;showAvailable;showPurchasable"},
-			Chk:  []string{"-expect", "absent", "-match", "prefix"},
-		},
-		"under -match prefix, samples are members": {
-			Samp: []string{"-match", "prefix"},
-			Chk:  []string{"-match", "prefix"},
+		"complement samples of bare channels are absent": {
+			Samp: []string{"-complement", "-alphabet", "c;q;choose;drop;insert;showAvailable;showPurchasable"},
+			Chk:  []string{"-expect", "absent"},
 		},
 	}
 	for dname, diagram := range diagrams {

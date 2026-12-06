@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
@@ -27,7 +26,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		"the defaults": {
 			Args: []string{"-o", "out", choice, empty},
 			Check: func(t *testing.T, opts *Options) {
-				cmpOpt(t, []any{"out", tracechk.MatchNameExact, false, tracesamp.FromDiagram(), 0, 1}, []any{opts.Out, opts.Match, opts.Complement, opts.Alphabet, opts.Count, len(opts.Traces)})
+				cmpOpt(t, []any{"out", false, tracesamp.FromDiagram(), 0, 1}, []any{opts.Out, opts.Complement, opts.Alphabet, opts.Count, len(opts.Traces)})
 			},
 		},
 		"the alphabet joined from -alphabet and -alphabet-tsv": {
@@ -79,7 +78,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 		"a negative -count": {Args: []string{"-o", "out", "-count", "-1", choice, empty}, Says: "want 0 or more"},
 		"no diagram":        {Args: []string{"-o", "out"}, Says: "want a diagram"},
 		"no trace":          {Args: []string{"-o", "out", choice}, Says: "want at least one trace TSV"},
-		"an unknown -match": {Args: []string{"-o", "out", "-match", "bogus", choice, empty}, Says: "bogus"},
+		"-match":            {Args: []string{"-o", "out", "-match", "exact", choice, empty}, Says: "not defined: -match"},
 		"an element with a space": {
 			Args: []string{"-o", "out", "-alphabet", "c?big coin", choice, empty},
 			Says: "holds a space",

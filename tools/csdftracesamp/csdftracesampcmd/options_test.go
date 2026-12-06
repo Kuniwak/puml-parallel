@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
@@ -58,13 +57,6 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Args:     []string{"-o", "out"},
 			Expected: func(d Options) *Options { return &d },
 		},
-		"-match prefix": {
-			Args: []string{"-o", "out", "-match", "prefix", puml},
-			Expected: func(d Options) *Options {
-				d.Match = tracechk.MatchNamePrefix
-				return &d
-			},
-		},
 		"dfs, a depth, a count and state sets": {
 			Args: []string{"-o", "out", "-strategy", "dfs", "-depth", "3", "-count", "5", "-distinct", "stateset", puml},
 			Expected: func(d Options) *Options {
@@ -111,7 +103,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 			defaults := Options{
 				Common: tools.NewCommonOptionsDefault(), Diagram: diagram, Out: "out",
-				Strategy: tracesamp.StrategyBFS, Depth: 10, Distinct: tracesamp.ByTrace, Match: tracechk.MatchNameExact,
+				Strategy: tracesamp.StrategyBFS, Depth: 10, Distinct: tracesamp.ByTrace,
 			}
 
 			// Execute
@@ -141,7 +133,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 		"no -o":                         {Args: []string{puml}},
 		"two diagrams":                  {Args: []string{"-o", "out", puml, puml}},
 		"an unknown strategy":           {Args: []string{"-o", "out", "-strategy", "bogus", puml}},
-		"an unknown match rule":         {Args: []string{"-o", "out", "-match", "bogus", puml}},
+		"-match, which is no option":    {Args: []string{"-o", "out", "-match", "exact", puml}},
 		"an unknown distinct":           {Args: []string{"-o", "out", "-distinct", "bogus", puml}},
 		"a negative depth":              {Args: []string{"-o", "out", "-depth", "-1", puml}},
 		"a negative count":              {Args: []string{"-o", "out", "-count", "-1", puml}},

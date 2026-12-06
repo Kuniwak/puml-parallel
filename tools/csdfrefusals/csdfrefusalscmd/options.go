@@ -23,9 +23,6 @@ type Options struct {
 	// Traces are the trace TSVs as read; they are parsed by the main function.
 	Traces []tools.FileInput
 	Out    string
-	// Match is how a trace event and an element of the alphabet are performed
-	// by the edges of the diagram, as csdffailurechk -match takes it.
-	Match tracechk.MatchName
 	// Complement writes the minimal non-refusals instead of the maximal
 	// refusals.
 	Complement bool
@@ -59,8 +56,6 @@ Examples:
 
 		var out string
 		flags.StringVar(&out, "o", "", "the directory the failure TSVs are written into, created if missing and required to be empty (required)")
-		var match string
-		flags.StringVar(&match, "match", string(tracechk.MatchNameExact), "how a trace event and an element of the alphabet are looked up in the diagram, as csdffailurechk -match: exact|prefix")
 		var complement bool
 		flags.BoolVar(&complement, "complement", false, "write the minimal non-refusals after each trace instead of its maximal refusals")
 		var alphabet string
@@ -100,9 +95,6 @@ Examples:
 		}
 		if opts.Count < 0 {
 			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: -count %d: want 0 or more", opts.Count)
-		}
-		if opts.Match, err = tracechk.ParseMatchName(match); err != nil {
-			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: %w", err)
 		}
 
 		rest := flags.Args()

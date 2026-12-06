@@ -23,14 +23,6 @@ var contractModes = map[string]struct {
 }{
 	"maximal refusals are failures":         {Refusals: nil, Chk: nil},
 	"minimal non-refusals are non-failures": {Refusals: []string{"-complement"}, Chk: []string{"-expect", "absent"}},
-	"under -match prefix, maximal refusals of channels are failures": {
-		Refusals: []string{"-match", "prefix", "-alphabet", "a;b;c;q;choose;drop;insert;showAvailable;showPurchasable"},
-		Chk:      []string{"-match", "prefix"},
-	},
-	"under -match prefix, minimal non-refusals of channels are non-failures": {
-		Refusals: []string{"-complement", "-match", "prefix", "-alphabet", "a;b;c;q;choose;drop;insert;showAvailable;showPurchasable"},
-		Chk:      []string{"-expect", "absent", "-match", "prefix"},
-	},
 }
 
 // TestFilesAreWhatCsdffailurechkFindsThem pins the contract between the two
@@ -115,7 +107,7 @@ func TestFilesOfAClauseFreeDiagramAreSettledStructurally(t *testing.T) {
 					}
 
 					// Execute
-					violated, err := tracechk.Run(tracechk.MatchExact, mode, d, []tracechk.Trace{tr}, io.Discard)
+					violated, err := tracechk.Run(mode, d, []tracechk.Trace{tr}, io.Discard)
 
 					// Assert
 					if err != nil {

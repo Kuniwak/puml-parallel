@@ -45,12 +45,12 @@ const (
 // them (0 for no bound), in the order the sets are sorted in. Reason says
 // why there is none. A trace d cannot perform with every guard true is
 // refused (tracechk.StatesAfter).
-func Failures(m tracechk.Match, d *core.Diagram, trace []string, alphabet []string, kind Kind, count int) ([]tracechk.Trace, Reason, error) {
-	states, err := StableStates(m, d, trace)
+func Failures(d *core.Diagram, trace []string, alphabet []string, kind Kind, count int) ([]tracechk.Trace, Reason, error) {
+	states, err := StableStates(d, trace)
 	if err != nil {
 		return nil, Complete, err
 	}
-	sets, reason := setsOf(m, d, states, alphabet, kind)
+	sets, reason := setsOf(d, states, alphabet, kind)
 	if count > 0 && len(sets) > count {
 		sets, reason = sets[:count], Truncated
 	}
@@ -63,9 +63,9 @@ func Failures(m tracechk.Match, d *core.Diagram, trace []string, alphabet []stri
 
 // setsOf are the sets of kind of states that can be written, and why there
 // is none.
-func setsOf(m tracechk.Match, d *core.Diagram, states []string, alphabet []string, kind Kind) ([][]string, Reason) {
+func setsOf(d *core.Diagram, states []string, alphabet []string, kind Kind) ([][]string, Reason) {
 	if kind == Complement {
-		sets := MinimalNonRefusals(m, d, states, alphabet)
+		sets := MinimalNonRefusals(d, states, alphabet)
 		switch {
 		case sets == nil:
 			return nil, NoNonFailure
@@ -74,7 +74,7 @@ func setsOf(m tracechk.Match, d *core.Diagram, states []string, alphabet []strin
 		}
 		return sets, Complete
 	}
-	sets := MaximalRefusals(m, d, states, alphabet)
+	sets := MaximalRefusals(d, states, alphabet)
 	switch {
 	case sets == nil:
 		return nil, NoStableState

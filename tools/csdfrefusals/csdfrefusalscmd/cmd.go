@@ -30,14 +30,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", err)
 		}
-		m := opts.Match.Rule()
 		alphabet := alphabetOf(opts, d)
 
 		// Every trace is read and checked before anything is written, so that
 		// a refused one leaves DIR as it was.
 		var failures []tracechk.Trace
 		for _, input := range opts.Traces {
-			fs, err := failuresOf(opts, m, d, alphabet, input, inout.Stderr)
+			fs, err := failuresOf(opts, d, alphabet, input, inout.Stderr)
 			if err != nil {
 				return err
 			}
@@ -74,7 +73,7 @@ func alphabetOf(opts *Options, d *core.Diagram) []string {
 // -complement, at most opts.Count of them. What leaves none to write is said
 // on stderr; a trace stating refusals, or no trace of d with every guard
 // true, is refused.
-func failuresOf(opts *Options, m tracechk.Match, d *core.Diagram, alphabet []string, input tools.FileInput, stderr io.Writer) ([]tracechk.Trace, error) {
+func failuresOf(opts *Options, d *core.Diagram, alphabet []string, input tools.FileInput, stderr io.Writer) ([]tracechk.Trace, error) {
 	t, err := tracechk.ReadTrace(input.Name, bytes.NewReader(input.Bytes))
 	if err != nil {
 		return nil, fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", err)
@@ -86,7 +85,7 @@ func failuresOf(opts *Options, m tracechk.Match, d *core.Diagram, alphabet []str
 	if opts.Complement {
 		kind = refusals.Complement
 	}
-	failures, reason, err := refusals.Failures(m, d, t.Events, alphabet, kind, opts.Count)
+	failures, reason, err := refusals.Failures(d, t.Events, alphabet, kind, opts.Count)
 	if err != nil {
 		return nil, fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", tracechkcli.OptionError(t.Name, err))
 	}
@@ -122,7 +121,7 @@ failure TSVs for csdffailurechk, for checking stable-failures refinement by
 hand. The diagram is read as csdffailurechk reads it, with every guard
 true: tau steps are silent, a state is stable when it has no tau edge, and
 a trace event, or an element of the alphabet, is performed by the edges
--match matches it with (exact by default, or prefix). The refusals are
+csdffailurechk matches it with. The refusals are
 therefore those of the diagram's structure; whether the diagram makes them
 in fact is csdffailurechk's business. No obligation is stated here.
 
@@ -167,8 +166,8 @@ one refuses every element.
 
 Each file is written into DIR, created if missing and required to be empty,
 as t000001.tsv, t000002.tsv, ... across the traces, and standard output is a
-TSV with the header "path" listing them, which csdffailurechk -traces reads
-with the same -match. Writing stops quietly, exit status 0, when standard
+TSV with the header "path" listing them, which csdffailurechk -traces reads.
+Writing stops quietly, exit status 0, when standard
 output is closed, as by head.
 
 The diagram may be "-" for standard input; traces must be files. -traces

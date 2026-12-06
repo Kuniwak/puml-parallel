@@ -29,10 +29,10 @@ func (g Graph) taus(s string) []core.Edge {
 	return ts
 }
 
-func (g Graph) next(m Match, s, event string) []core.Edge {
+func (g Graph) next(s, event string) []core.Edge {
 	var ns []core.Edge
 	for _, e := range g[s] {
-		if e.Event.Channel != core.Tau && m(e.Event, event) {
+		if e.Event.Channel != core.Tau && Matches(e.Event, event) {
 			ns = append(ns, e)
 		}
 	}
@@ -61,13 +61,13 @@ func (g Graph) TauClosure(states map[string]bool) map[string]bool {
 	return out
 }
 
-// After are the states the diagram may be in after performing event, under
-// m, from one of states, tau edges after it followed: tau-closed, and empty
+// After are the states the diagram may be in after performing event,
+// from one of states, tau edges after it followed: tau-closed, and empty
 // when no state of states has an edge for event.
-func (g Graph) After(m Match, states map[string]bool, event string) map[string]bool {
+func (g Graph) After(states map[string]bool, event string) map[string]bool {
 	next := map[string]bool{}
 	for s := range states {
-		for _, e := range g.next(m, s, event) {
+		for _, e := range g.next(s, event) {
 			next[e.Dst] = true
 		}
 	}
@@ -79,17 +79,17 @@ func (g Graph) Stable(s string) bool { return len(g.taus(s)) == 0 }
 
 // Refuses says whether s is stable and has no edge for any of events: it
 // has no blocker.
-func (g Graph) Refuses(m Match, s string, events []string) bool {
-	return len(g.Blockers(m, s, events)) == 0
+func (g Graph) Refuses(s string, events []string) bool {
+	return len(g.Blockers(s, events)) == 0
 }
 
 // Blockers are the edges out of s that keep it from refusing events, in
 // order: its tau edges and its edges for any of them. s refuses events iff
 // every one of them is disabled.
-func (g Graph) Blockers(m Match, s string, events []string) []core.Edge {
+func (g Graph) Blockers(s string, events []string) []core.Edge {
 	var bs []core.Edge
 	for _, e := range g[s] {
-		if e.Event.Channel == core.Tau || slices.ContainsFunc(events, func(x string) bool { return m(e.Event, x) }) {
+		if e.Event.Channel == core.Tau || slices.ContainsFunc(events, func(x string) bool { return Matches(e.Event, x) }) {
 			bs = append(bs, e)
 		}
 	}

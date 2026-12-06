@@ -204,7 +204,7 @@ every file has.
 
 With `-fields` it prints each visible event instead: the channel and a field of
 each direction in order, `?x` for one it receives and `!x` for one it sends, the
-spelling `csdftracechk -match exact` reads. Edges of one channel with other
+spelling [trace events are looked up](#looking-up-events) by. Edges of one channel with other
 directions are other events, and `tau` is never printed. An event is named in
 the first file that has an edge of its shape, as `csdftranstable` names that
 file's column of it: after the first such edge of a reachable state, the
@@ -933,7 +933,7 @@ may be `-` for standard input unless the diagram is.
 
 ```console
 $ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
-$ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
+$ csdftracechk examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
 $ csdftracechk -expect absent examples/csdfparallel/vending_machine.puml outside.tsv
 $ csdftracechk -require no-internal-refusal examples/csdfparallel/vending_machine.puml trace.tsv
 $ csdfparallel -evaluator-go -sync 'insert' a.puml b.puml | csdftracechk - trace.tsv
@@ -1016,23 +1016,32 @@ verdict, is `csdftracechk` on `π` together with `csdffailurechk -expect
 absent` on each failure `(s_i, {a_(i+1)})` given in a TSV of its own. The
 option cannot be combined with `-expect absent`.
 
-A trace event is text, so it is looked up in the diagram by one of two simple
-rules chosen with `-match`. `exact` (the default) accepts it as an event of a
-diagram's edge when it is of the edge's channel and has a field of each
+### Looking up events
+
+A trace event is text, looked up in the diagram by one rule: it is an event of
+a diagram's edge when it is of the edge's channel and has a field of each
 direction in order, each written `?x` or `!x`, where `x` is the field's name or
 the value it carries, which the check does not read: `insert?coin` and
-`insert?3` are both the event of `insert?coin`. `prefix` accepts it when it is
-that of the channel and of the first fields, stopping at the boundaries of each,
-so a trace whose fields were stripped (`insert`) matches `insert?coin`, and
-`ins` matches nothing. Anything richer, such as
-stripping the parameters of some events but not others, is best done to the TSV
-beforehand:
+`insert?3` are both the event of `insert?coin`, and `insert` is the event of a
+channel `insert` with no field. Every tool reading trace events, or elements
+of an alphabet, looks them up this way.
+
+A log in another notation is normalised to this one beforehand. A trace whose
+fields were stripped (`insert`, `choose`) gets them back from `csdfevents
+-fields`, joined on the channel, its rows kept in order by `rowid`. Only a
+channel with a single event shape is restored; an event of a channel with
+several shapes is left as written, so `csdftracechk` rejects it.
 
 ```console
-$ qhs -t -H -T -O 'select case when event like "choose?%" then event
-    when instr(event, "?") > 0 then substr(event, 1, instr(event, "?") - 1)
-    else event end as event from trace.tsv' > stripped.tsv
-$ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml stripped.tsv
+$ csdfevents -fields -format tsv examples/csdfparallel/vending_machine.puml > events.tsv
+$ qhs -t -H -T -O 'select max(event) as event,
+    case when instr(replace(event, "!", "?"), "?") > 0
+    then substr(event, 1, instr(replace(event, "!", "?"), "?") - 1) else event end as channel
+    from events.tsv group by channel having count(*) = 1' > shapes.tsv
+$ qhs -t -H -T -O 'select coalesce(s.event, t.event) as event
+    from stripped.tsv t left join shapes.tsv s on s.channel = t.event
+    order by t.rowid' > trace.tsv
+$ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
 ```
 
 A trace event matching several edges is nondeterminism: one branch going on
@@ -1053,8 +1062,8 @@ with a refusal states one failure `(s_i, X_i)`, `s_i` the events up to it and
 `X_i` its refusal, and each is checked on its own. The diagram may make each
 along a run of its own; this is not the refusal-testing reading in which one
 run makes them all. A TSV with no refusal is refused, since a failure needs
-one; a trace alone is `csdftracechk`'s. `-match`, `-traces` and `-expect` are
-those of `csdftracechk`.
+one; a trace alone is `csdftracechk`'s. Events are [looked up](#looking-up-events), and `-traces` and `-expect` are those of
+`csdftracechk`.
 
 ```console
 $ csdffailurechk examples/csdfparallel/vending_machine.puml failures.tsv
@@ -1136,8 +1145,7 @@ it.
 `csdftracesamp` writes samples of the traces of a diagram, for checking
 refinement by hand. The diagram is read as `csdftracechk` reads it: every
 guard is taken as true, `tau` steps are silent, and a trace event is performed
-by the edges `-match` matches it with (`exact` by default, or `prefix`, as
-`csdftracechk -match` takes them). The samples are therefore traces of the
+by the edges whose event it is ([looked up](#looking-up-events)). The samples are therefore traces of the
 diagram's structure; whether the diagram has them in fact is `csdftracechk`'s
 business. A trace's state set is the set of
 states the diagram may be in after it, so traces are distinct sequences
@@ -1197,15 +1205,12 @@ choose?product
   large `-depth` is.
 - `-complement`: writes instead the structurally minimal non-traces after
   the samples: `s·a` for each sample `s` and each element `a` of the alphabet
-  that no state of `s`'s state set has an edge `-match` matches `a` with. A
+  that no state of `s`'s state set has an edge whose event `a` is ([looked up](#looking-up-events)). A
   guard only removes edges, so `s·a` is a non-trace of the diagram whatever
   its clauses. It is minimal only structurally: `s` is a trace with every
   guard true, and the clauses may already rule out `s` or a prefix of it. An
   element is written as a trace event is, and a sample ends in it as
-  written: under `-match exact` a channel alone stands for the edges of its
-  channel with no field, under `-match prefix` for every edge of its channel.
-- `-match exact|prefix`: how a trace event is looked up in the diagram, as
-  `csdftracechk -match` takes it.
+  written: a channel alone is the event of a channel with no field.
 - `-alphabet 'a;b;c'`: elements of the alphabet, separated by semicolons.
 - `-alphabet-tsv FILE`: a single-column TSV of the column `event`, an
   element per row, read as CSV with a tab delimiter, blank lines skipped;
@@ -1218,8 +1223,8 @@ choose?product
   one.
 
 The samples feed the two directions of
-[checking stable-failures refinement by hand](#checking-stable-failures-refinement-by-hand),
-with the same `-match` on both tools: the samples of `impl.puml` are to be
+[checking stable-failures refinement by hand](#checking-stable-failures-refinement-by-hand):
+the samples of `impl.puml` are to be
 traces of `spec.puml`, and the complement samples of `spec.puml` are not to be
 traces of `impl.puml`. In either, an exit status of 1 is a counterexample to
 refinement whatever the clauses.
@@ -1236,7 +1241,7 @@ $ csdftracesamp -o r -strategy random -count 20 -seed 1 examples/csdfparallel/ve
 TSVs for `csdffailurechk`. The diagram is read as `csdffailurechk` reads it,
 with every guard true: `tau` steps are silent, a state is stable when it has
 no `tau` edge, and a trace event or an element of the alphabet is performed by
-the edges `-match` matches it with. No obligation is stated here; whether the
+the edges whose event it is ([looked up](#looking-up-events)). No obligation is stated here; whether the
 diagram makes a refusal in fact is `csdffailurechk`'s business.
 
 ```console
@@ -1280,8 +1285,7 @@ one refuses every element.
 
 Files go into `DIR`, created if missing and required to be empty, as
 `t000001.tsv`, `t000002.tsv`, … across the traces; standard output is a TSV
-with the header `path` listing them, which `csdffailurechk -traces` reads with
-the same `-match`.
+with the header `path` listing them, which `csdffailurechk -traces` reads.
 
 ```console
 $ csdfrefusals -o f examples/csdfparallel/vending_machine.puml t/t000002.tsv
@@ -1529,8 +1533,8 @@ warned of on stderr. Every guard is taken as true, stability included (a
 state with a `tau` edge is unstable whatever its guard), and an item counts for a trace only when every
 run of the diagram performing it covers the item; the items only some runs
 cover are warned of on stderr, and so is a trace with no run; neither changes
-the exit status, 0. `traces` takes `-match` and `-traces` as `csdffailurechk`
-does.
+the exit status, 0. Events are [looked up](#looking-up-events); `traces` takes `-traces` as
+`csdffailurechk` does.
 
 Given a glue answering `boundaries` (`-evaluator` or `-evaluator-module`,
 see [Boundaries](docs/GLUE_COMMANDS.md#boundaries)), `universe` also lists

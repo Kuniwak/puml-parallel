@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/google/go-cmp/cmp"
 )
@@ -66,7 +65,7 @@ func TestWeightByChannel(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, diagram), tracechk.MatchExact)
+			s := tracesamp.New(read(t, diagram))
 
 			// Execute
 			weight, err := s.WeightByChannel(tc.Weights)

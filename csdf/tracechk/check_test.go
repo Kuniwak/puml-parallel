@@ -39,7 +39,6 @@ func TestLabel(t *testing.T) {
 
 func TestCheck(t *testing.T) {
 	type testCase struct {
-		Match   tracechk.Match
 		Diagram string
 		Trace   []string
 		// WantSteps is the accepted result, of the edges of the diagram in
@@ -56,7 +55,7 @@ func TestCheck(t *testing.T) {
 
 	testCases := map[string]testCase{
 		"a linear trace is accepted with one path per prefix": {
-			Match: tracechk.MatchExact, Diagram: linear, Trace: []string{"x", "y"},
+			Diagram: linear, Trace: []string{"x", "y"},
 			WantSteps: func(es []core.Edge) []tracechk.Step {
 				return []tracechk.Step{
 					{Index: 0, Event: "x", Paths: []tracechk.PrefixPath{{Dst: "a", Next: []core.Edge{es[0]}}}},
@@ -65,17 +64,17 @@ func TestCheck(t *testing.T) {
 			},
 		},
 		"the empty trace is accepted with no steps": {
-			Match: tracechk.MatchExact, Diagram: linear,
+			Diagram:   linear,
 			WantSteps: func([]core.Edge) []tracechk.Step { return []tracechk.Step{} },
 		},
 		"an event no edge carries is rejected there": {
-			Match: tracechk.MatchExact, Diagram: linear, Trace: []string{"x", "w", "y"},
+			Diagram: linear, Trace: []string{"x", "w", "y"},
 			WantUnperformed: &tracechk.Unperformed{Index: 1, Event: "w", States: []string{"b"}, Enabled: []string{"y"}},
 		},
 		"a nondeterministic branch that refuses the next event is a path with no edge out": {
 			// After p the diagram may be in B, which is stable and cannot do q:
 			// (<p>, {q}) is a failure, even though C can do q.
-			Match: tracechk.MatchExact, Diagram: forked, Trace: []string{"p", "q"},
+			Diagram: forked, Trace: []string{"p", "q"},
 			WantSteps: func(es []core.Edge) []tracechk.Step {
 				return []tracechk.Step{
 					{Index: 0, Event: "p", Paths: []tracechk.PrefixPath{{Dst: "A", Next: []core.Edge{es[0], es[1]}}}},
@@ -87,7 +86,7 @@ func TestCheck(t *testing.T) {
 			},
 		},
 		"an unstable state does not refuse: the tau edge is part of the path": {
-			Match: tracechk.MatchExact, Diagram: tauThenX, Trace: []string{"x"},
+			Diagram: tauThenX, Trace: []string{"x"},
 			WantSteps: func(es []core.Edge) []tracechk.Step {
 				return []tracechk.Step{{Index: 0, Event: "x", Paths: []tracechk.PrefixPath{
 					{Dst: "a", Taus: []core.Edge{es[0]}},
@@ -96,7 +95,7 @@ func TestCheck(t *testing.T) {
 			},
 		},
 		"a tau cycle yields finitely many paths": {
-			Match: tracechk.MatchExact, Diagram: tauCycle, Trace: []string{"x"},
+			Diagram: tauCycle, Trace: []string{"x"},
 			WantSteps: func(es []core.Edge) []tracechk.Step {
 				return []tracechk.Step{{Index: 0, Event: "x", Paths: []tracechk.PrefixPath{
 					{Dst: "a", Taus: []core.Edge{es[0]}, Next: []core.Edge{es[2]}},
@@ -104,14 +103,8 @@ func TestCheck(t *testing.T) {
 				}}}
 			},
 		},
-		"prefix match accepts a trace stripped of its fields": {
-			Match: tracechk.MatchPrefix, Diagram: insert, Trace: []string{"insert"},
-			WantSteps: func(es []core.Edge) []tracechk.Step {
-				return []tracechk.Step{{Index: 0, Event: "insert", Paths: []tracechk.PrefixPath{{Dst: "a", Next: []core.Edge{es[0]}}}}}
-			},
-		},
-		"exact match rejects a prefix": {
-			Match: tracechk.MatchExact, Diagram: insert, Trace: []string{"insert"},
+		"a channel alone is not an event with fields": {
+			Diagram: insert, Trace: []string{"insert"},
 			WantUnperformed: &tracechk.Unperformed{Index: 0, Event: "insert", States: []string{"a"}, Enabled: []string{"insert?coin"}},
 		},
 	}
@@ -122,7 +115,7 @@ func TestCheck(t *testing.T) {
 			d := read(t, tc.Diagram)
 
 			// Execute
-			result := tracechk.Check(tc.Match, tracechk.ReadingMust, d, tracechk.Trace{Events: tc.Trace})
+			result := tracechk.Check(tracechk.ReadingMust, d, tracechk.Trace{Events: tc.Trace})
 
 			// Assert
 			if tc.WantSteps != nil {
@@ -329,7 +322,7 @@ func TestCheckRefusals(t *testing.T) {
 			d := read(t, tc.Diagram)
 
 			// Execute
-			got := tracechk.Check(tracechk.MatchExact, tc.Reading, d, tc.Trace)
+			got := tracechk.Check(tc.Reading, d, tc.Trace)
 
 			// Assert
 			if diff := cmp.Diff(tc.WantResult(t, d, tc.Trace), got); diff != "" {

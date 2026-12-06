@@ -36,7 +36,7 @@ read as csdfparallel reads them; a clause in the old syntax (@opaque,
 
 With -fields it prints each visible event instead: the channel and a field of
 each direction in order, ?x for one it receives and !x for one it sends, as
-csdftracechk -match exact reads an event. Edges of one channel with other
+csdftracechk reads an event. Edges of one channel with other
 directions are other events; tau is never printed. An event is named in the
 first file that has an edge of its shape, as csdftranstable names that file's
 column of it: after the first such edge of a reachable state, the states in

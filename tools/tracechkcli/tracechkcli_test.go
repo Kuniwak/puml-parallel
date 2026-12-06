@@ -61,7 +61,7 @@ func TestParseOK(t *testing.T) {
 		"diagram file and one trace": {
 			Args: []string{filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &tracechkcli.Options{
-				Common: tools.NewCommonOptionsDefault(), Match: tracechk.MatchNameExact, Mode: present,
+				Common: tools.NewCommonOptionsDefault(), Mode: present,
 				Diagram: []byte(diagram), Traces: []tools.FileInput{okTrace},
 			},
 		},
@@ -69,14 +69,14 @@ func TestParseOK(t *testing.T) {
 			Stdin: diagram,
 			Args:  []string{"-", okTrace.Name, ngTrace.Name},
 			Expected: &tracechkcli.Options{
-				Common: tools.NewCommonOptionsDefault(), Match: tracechk.MatchNameExact, Mode: present,
+				Common: tools.NewCommonOptionsDefault(), Mode: present,
 				Diagram: []byte(diagram), Traces: []tools.FileInput{okTrace, ngTrace},
 			},
 		},
 		"-traces file": {
 			Args: []string{"-traces", filepath.Join("testdata", "traces.tsv"), filepath.Join("testdata", "a.puml")},
 			Expected: &tracechkcli.Options{
-				Common: tools.NewCommonOptionsDefault(), Match: tracechk.MatchNameExact, Mode: present,
+				Common: tools.NewCommonOptionsDefault(), Mode: present,
 				Diagram: []byte(diagram), Traces: []tools.FileInput{okTrace, ngTrace},
 			},
 		},
@@ -84,21 +84,14 @@ func TestParseOK(t *testing.T) {
 			Stdin: "path\n" + filepath.Join("testdata", "ng.tsv") + "\n",
 			Args:  []string{"-traces", "-", filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &tracechkcli.Options{
-				Common: tools.NewCommonOptionsDefault(), Match: tracechk.MatchNameExact, Mode: present,
+				Common: tools.NewCommonOptionsDefault(), Mode: present,
 				Diagram: []byte(diagram), Traces: []tools.FileInput{okTrace, ngTrace},
-			},
-		},
-		"-match prefix": {
-			Args: []string{"-match", "prefix", filepath.Join("testdata", "a.puml"), okTrace.Name},
-			Expected: &tracechkcli.Options{
-				Common: tools.NewCommonOptionsDefault(), Match: tracechk.MatchNamePrefix, Mode: present,
-				Diagram: []byte(diagram), Traces: []tools.FileInput{okTrace},
 			},
 		},
 		"-expect absent": {
 			Args: []string{"-expect", "absent", filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &tracechkcli.Options{
-				Common: tools.NewCommonOptionsDefault(), Match: tracechk.MatchNameExact,
+				Common:  tools.NewCommonOptionsDefault(),
 				Mode:    newMode(t, tracechk.ReadingMay, tracechk.ExpectAbsent),
 				Diagram: []byte(diagram), Traces: []tools.FileInput{okTrace},
 			},
@@ -137,7 +130,7 @@ func TestParseNG(t *testing.T) {
 	testCases := map[string]testCase{
 		"no arguments":                            {Args: []string{}},
 		"diagram without trace":                   {Args: []string{puml}},
-		"unknown match rule":                      {Args: []string{"-match", "bogus", puml, ok}},
+		"-match, which is no option":              {Args: []string{"-match", "exact", puml, ok}},
 		"-expect member, which is no expectation": {Args: []string{"-expect", "member", puml, ok}},
 		"unknown expectation":                     {Args: []string{"-expect", "bogus", puml, ok}},
 		"missing trace file":                      {Args: []string{puml, filepath.Join("testdata", "missing.tsv")}},
@@ -226,11 +219,7 @@ func TestNewMainFunc(t *testing.T) {
 			WantExit:   1,
 			WantStderr: []string{refused, "refuse column", "the advice"},
 		},
-		"-match prefix accepts a trace stripped of its parameters": {
-			Args:     []string{"-match", "prefix", diagram, stripped},
-			WantExit: 0,
-		},
-		"-match exact rejects a trace stripped of its parameters": {
+		"a trace stripped of its parameters is rejected": {
 			Args:     []string{diagram, stripped},
 			WantExit: 1,
 		},
