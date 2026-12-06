@@ -40,6 +40,15 @@ type Hole struct {
 func (Text) isPart() {}
 func (Hole) isPart() {}
 
-func (And) isFormula()    {}
-func (Exists) isFormula() {}
-func (Atom) isFormula()   {}
+// AnyValue says the variable after the step Var, a primed Free, takes any
+// value of the type Type (docs/NO_BUILTIN_SYNTAX.md, Posts). Only a glue
+// spells it.
+type AnyValue struct {
+	Var  Term
+	Type string
+}
+
+func (AnyValue) isFormula() {}
+func (And) isFormula()      {}
+func (Exists) isFormula()   {}
+func (Atom) isFormula()     {}

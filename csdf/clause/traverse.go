@@ -49,6 +49,8 @@ func MapFormula(f Formula, depth int, leaf func(v Term, depth int) Term) Formula
 			}
 		}
 		return Atom{Parts: parts}
+	case AnyValue:
+		return AnyValue{Var: MapTerm(f.Var, depth, leaf), Type: f.Type}
 	case Builtin:
 		return Builtin{Op: f.Op, Args: mapTermList(f.Args, depth, leaf), States: f.States, Function: f.Function, Inputs: f.Inputs}
 	}
@@ -129,6 +131,8 @@ func EachTerm(f Formula, visit func(Term)) {
 		for _, a := range f.Args {
 			visit(a)
 		}
+	case AnyValue:
+		visit(f.Var)
 	}
 }
 
