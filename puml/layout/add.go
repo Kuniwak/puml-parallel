@@ -71,7 +71,7 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) error {
 		if !ok {
 			return fmt.Errorf("the edge %s: no group of the ID %q is drawn to draw it from or to", g.Ends, drawnOf[g.To])
 		}
-		l := StraightLink(g.Group, from.Box, to.Box, loopsRight(*doc, from))
+		l := StraightLink(g.Group, from.Box, to.Box, doc.LoopsRight(from))
 		l.ID, l.From, l.To = ids.Next(g.ID), from.ID, to.ID
 		doc.Groups = append(doc.Groups, l)
 		*doc = doc.Fit(l.Box)
@@ -138,7 +138,7 @@ func placeRow(doc *Doc, parent string, nodes []*node) ([]Group, error) {
 	}
 	var x, y float64
 	if parent == "" {
-		x, y = margin, contentsBottom(*doc, nil)+rankSep
+		x, y = margin, doc.Bottom()+rankSep
 		doc.Height = max(doc.Height, y+rowH+margin)
 		doc.Width = max(doc.Width, x+rowW+margin)
 	} else {
@@ -146,7 +146,7 @@ func placeRow(doc *Doc, parent string, nodes []*node) ([]Group, error) {
 		if !ok {
 			return nil, fmt.Errorf("no state %q is drawn to draw into", parent)
 		}
-		x, y = c.Box.X+clusterPad, contentsBottom(*doc, &c)+nodeSep
+		x, y = c.Box.X+clusterPad, doc.ContentsBottom(c)+nodeSep
 		if dy := y + rowH + clusterPad - (c.Box.Y + c.Box.H); dy > 0 {
 			*doc = doc.Stretch(false, c.Box.Y+c.Box.H, dy)
 		}
@@ -165,26 +165,31 @@ func placeRow(doc *Doc, parent string, nodes []*node) ([]Group, error) {
 	return out, nil
 }
 
-// contentsBottom is the bottom of what doc draws inside c, or of the whole
-// drawing when c is nil; of c's own header when it draws nothing inside.
-func contentsBottom(doc Doc, c *Group) float64 {
+// Bottom is the bottom of what d draws, 0 when it draws nothing.
+func (d Doc) Bottom() float64 {
 	bottom := 0.0
-	if c != nil {
-		bottom = c.Box.Y
-		for _, s := range c.Shapes {
-			switch s.Kind {
-			case "line":
-				bottom = max(bottom, s.Y1)
-			case "text":
-				bottom = max(bottom, s.Y+s.Size*(1-ascent))
-			}
+	for _, g := range d.Groups {
+		bottom = max(bottom, g.Box.Y+g.Box.H)
+	}
+	return bottom
+}
+
+// ContentsBottom is the bottom of what d draws inside the composite state
+// c; of c's own header when it draws nothing inside.
+func (d Doc) ContentsBottom(c Group) float64 {
+	bottom := c.Box.Y
+	for _, s := range c.Shapes {
+		switch s.Kind {
+		case "line":
+			bottom = max(bottom, s.Y1)
+		case "text":
+			bottom = max(bottom, s.Y+s.Size*(1-ascent))
 		}
 	}
-	for _, g := range doc.Groups {
-		if c != nil && (g.ID == c.ID || !inside(g.Box, c.Box)) {
-			continue
+	for _, g := range d.Groups {
+		if g.ID != c.ID && inside(g.Box, c.Box) {
+			bottom = max(bottom, g.Box.Y+g.Box.H)
 		}
-		bottom = max(bottom, g.Box.Y+g.Box.H)
 	}
 	return bottom
 }
@@ -215,11 +220,12 @@ func (d Doc) Stretch(alongX bool, cut, by float64) Doc {
 	return d
 }
 
-// loopsRight is how far right the self-loops of the state st reach in doc,
-// its own right side when it has none.
-func loopsRight(doc Doc, st Group) float64 {
+// LoopsRight is how far right the self-loops of the state st reach in d,
+// its own right side when it has none: the beyond of a self-loop added to
+// st (StraightLink).
+func (d Doc) LoopsRight(st Group) float64 {
 	out := st.Box.X + st.Box.W
-	for _, g := range doc.Groups {
+	for _, g := range d.Groups {
 		if g.Class == svgclass.Link && g.From == st.ID && g.To == st.ID {
 			out = max(out, g.Box.X+g.Box.W)
 		}
@@ -228,9 +234,10 @@ func loopsRight(doc Doc, st Group) float64 {
 }
 
 // StraightLink is the link g of an outline (Outline) drawn straight from
-// the box from to the box to, its label beside the middle of its line; when from
-// is to, out of the right side of the box and back, around whatever
-// reaches right to beyond, and its label right of that.
+// the box from to the box to, its label beside the middle of its line
+// (LabelBeside); when from is to, out of the right side of the box and
+// back, around whatever reaches right to beyond, and its label right of
+// that.
 func StraightLink(g Group, from, to Rect, beyond float64) Group {
 	var d []Seg
 	var tip, toward, mid Point

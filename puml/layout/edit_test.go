@@ -36,26 +36,6 @@ func TestFitMakesTheDrawingLargeEnoughForABoxAndItsMargin(t *testing.T) {
 	}
 }
 
-func TestStraightLinkGoesFromTheBorderOfOneBoxToTheOther(t *testing.T) {
-	// Setup
-	from, to := Rect{X: 0, Y: 0, W: 10, H: 10}, Rect{X: 0, Y: 50, W: 10, H: 10}
-
-	// Execute
-	got := StraightLink(Group{Class: svgclass.Link, Line: 3}, from, to, 0)
-
-	// Assert
-	if first := got.Shapes[0].D[0].Pts[0]; !onBorder(first, from) {
-		t.Errorf("the line starts at %v, want on the border of %v", first, from)
-	}
-	head := got.Shapes[slices.IndexFunc(got.Shapes, func(s Shape) bool { return s.Part == PartHead })]
-	if !slices.ContainsFunc(head.Points, func(p Point) bool { return onBorder(p, to) }) {
-		t.Errorf("the head %v does not reach the border of %v", head.Points, to)
-	}
-	if got.Line != 3 {
-		t.Errorf("Line = %d, want the outline's 3", got.Line)
-	}
-}
-
 func TestStatesByNameRefusesADrawingOfAStateDrawnTwice(t *testing.T) {
 	// Setup
 	doc := Doc{Groups: []Group{{Class: svgclass.Entity, ID: "ent0001", Name: "a"}, {Class: svgclass.Entity, ID: "ent0002", Name: "a"}}}
@@ -88,24 +68,6 @@ func TestLinksByEndsAreTheLinksByTheNamesOfTheirEndsInTheOrderWritten(t *testing
 	}
 }
 
-func TestRelabelDrawsTheLabelWhereTheOldOneWas(t *testing.T) {
-	// Setup
-	doc := drawnFrom(t, drawnSource)
-	links := doc.LinksByEnds()[Ends{From: "a", To: "b"}]
-	drawn, outlined := links[0], links[1]
-
-	// Execute
-	got, err := drawn.Relabel(outlined)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Text() != "y" || got.Label.X != drawn.Label.X || got.Label.Y != drawn.Label.Y {
-		t.Errorf("Relabel() reads %q at %v, want %q at %v", got.Text(), got.Label, "y", drawn.Label)
-	}
-}
-
 func TestMiddleOfIsThePointHalfwayAlongAPath(t *testing.T) {
 	tests := map[string]struct {
 		d    []Seg
@@ -127,21 +89,166 @@ func TestMiddleOfIsThePointHalfwayAlongAPath(t *testing.T) {
 	}
 }
 
-func TestRelabelDrawsALabelALinkHadNoneOfBesideTheMiddleOfItsLine(t *testing.T) {
+func TestStraightLinkDrawsALinkFromTheBorderOfOneBoxToTheOther(t *testing.T) {
+	box := Rect{X: 0, Y: 0, W: 40, H: 40}
+	tests := map[string]struct {
+		to     Rect
+		beyond float64
+		// reaches tells whether the link drawn reaches where it should.
+		reaches func(got Group) bool
+	}{
+		"to another box, its head on that box's border": {
+			to: Rect{X: 0, Y: 80, W: 40, H: 40},
+			reaches: func(got Group) bool {
+				head := got.Shapes[slices.IndexFunc(got.Shapes, func(s Shape) bool { return s.Part == PartHead })]
+				return slices.ContainsFunc(head.Points, func(p Point) bool { return onBorder(p, Rect{X: 0, Y: 80, W: 40, H: 40}) })
+			},
+		},
+		"to its own box, a loop around what reaches right to beyond": {
+			to: box, beyond: 70,
+			reaches: func(got Group) bool { return got.Box.X+got.Box.W > 70 },
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := StraightLink(Group{Class: svgclass.Link, Line: 3}, box, tt.to, tt.beyond)
+
+			// Assert
+			if first := got.Shapes[0].D[0].Pts[0]; !onBorder(first, box) {
+				t.Errorf("the line starts at %v, want on the border of %v", first, box)
+			}
+			if !tt.reaches(got) {
+				t.Errorf("the link %v does not reach where it should", got.Shapes)
+			}
+			if got.Line != 3 {
+				t.Errorf("Line = %d, want the outline's 3", got.Line)
+			}
+		})
+	}
+}
+
+func TestLoopsRightIsHowFarRightTheSelfLoopsOfAStateReach(t *testing.T) {
+	tests := map[string]struct {
+		src string
+		// want is how far right they reach in doc, of the state a.
+		want func(doc Doc, a Group) float64
+	}{
+		"a state with no self-loop, its own right side": {
+			src:  drawnSource,
+			want: func(_ Doc, a Group) float64 { return a.Box.X + a.Box.W },
+		},
+		"a state with a self-loop, the loop's right side": {
+			src: "@startuml\na --> a : again\n@enduml\n",
+			want: func(doc Doc, _ Group) float64 {
+				loop := doc.GroupsOf(svgclass.Link)[0]
+				return loop.Box.X + loop.Box.W
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			doc := drawnFrom(t, tt.src)
+			a := stateNamed(t, doc, "a")
+
+			// Execute
+			got := doc.LoopsRight(a)
+
+			// Assert
+			if want := tt.want(doc, a); got != want {
+				t.Errorf("LoopsRight() = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestBottomIsTheBottomOfWhatADrawingDraws(t *testing.T) {
+	tests := map[string]struct {
+		doc  Doc
+		want float64
+	}{
+		"nothing drawn":       {doc: Doc{}, want: 0},
+		"the lowest of boxes": {doc: Doc{Groups: []Group{{Box: Rect{Y: 5, H: 10}}, {Box: Rect{Y: 20, H: 3}}, {Box: Rect{Y: 0, H: 8}}}}, want: 23},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tt.doc.Bottom()
+
+			// Assert
+			if got != tt.want {
+				t.Errorf("Bottom() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestContentsBottomIsTheBottomOfWhatACompositeStateDrawsInside(t *testing.T) {
 	// Setup
-	doc := drawnFrom(t, drawnSource)
-	drawn := doc.LinksByEnds()[Ends{From: ".start.", To: "a"}][0]
-	outlined := Outline(parse(t, "@startuml\n[*] --> a : init\n@enduml\n", state.NoIncluder)).LinksByEnds()[Ends{From: ".start.", To: "a"}][0]
+	doc := drawnFrom(t, "@startuml\nstate c {\n  x --> y\n}\nc --> z\n@enduml\n")
+	c := doc.GroupsOf(svgclass.Cluster)[0]
 
 	// Execute
-	got, err := drawn.Relabel(outlined)
+	got := doc.ContentsBottom(c)
 
 	// Assert
-	if err != nil {
-		t.Fatal(err)
+	want := 0.0
+	for _, n := range []string{"c.x", "c.y"} {
+		g := stateNamed(t, doc, n)
+		want = max(want, g.Box.Y+g.Box.H)
 	}
-	want := LabelBeside(MiddleOf(drawn.Shapes[0].D), *outlined.Label)
-	if diff := cmp.Diff(&want, got.Label); diff != "" {
-		t.Errorf("label mismatch (-want +got):\n%s", diff)
+	if got != want {
+		t.Errorf("ContentsBottom() = %v, want %v, the bottom of c.x and c.y", got, want)
+	}
+}
+
+func TestRelabelPlacesTheLabelOfTheOutlinedLink(t *testing.T) {
+	tests := map[string]struct {
+		// links are the link drawn and the link outlined, reading want.
+		links     func(t *testing.T) (drawn, outlined Group)
+		want      string
+		wantLabel func(drawn, outlined Group) Rect
+	}{
+		"where the old label was": {
+			links: func(t *testing.T) (Group, Group) {
+				ab := drawnFrom(t, drawnSource).LinksByEnds()[Ends{From: "a", To: "b"}]
+				return ab[0], ab[1]
+			},
+			want: "y",
+			wantLabel: func(drawn, outlined Group) Rect {
+				return Rect{X: drawn.Label.X, Y: drawn.Label.Y, W: outlined.Label.W, H: outlined.Label.H}
+			},
+		},
+		"of a link that had none, beside the middle of its line": {
+			links: func(t *testing.T) (Group, Group) {
+				e := Ends{From: ".start.", To: "a"}
+				return drawnFrom(t, drawnSource).LinksByEnds()[e][0], Outline(parse(t, "@startuml\n[*] --> a : init\n@enduml\n", state.NoIncluder)).LinksByEnds()[e][0]
+			},
+			want: "init",
+			wantLabel: func(drawn, outlined Group) Rect {
+				return LabelBeside(MiddleOf(drawn.Shapes[0].D), *outlined.Label)
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			drawn, outlined := tt.links(t)
+
+			// Execute
+			got, err := drawn.Relabel(outlined)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Text() != tt.want {
+				t.Errorf("Text() = %q, want %q", got.Text(), tt.want)
+			}
+			if diff := cmp.Diff(tt.wantLabel(drawn, outlined), *got.Label); diff != "" {
+				t.Errorf("label mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
