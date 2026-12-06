@@ -282,9 +282,9 @@ func TestParseRefuses(t *testing.T) {
 			src:  "@startuml\nnote as n\n  x\n@enduml\n",
 			want: "line 2",
 		},
-		"an include that cannot be read": {
-			src:  "@startuml\n!include nowhere.puml\n@enduml\n",
-			want: "line 2",
+		"an include that cannot be read, named by its path": {
+			src:  "@startuml\n!include \"lib.puml\"\n@enduml\n",
+			want: "line 2: cannot !include lib.puml: no file is read here",
 		},
 		"no @startuml": {
 			src:  "[*] --> a\n@enduml\n",
@@ -305,7 +305,10 @@ func TestParseRefuses(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Execute
 			_, err := Parse("", []byte(tt.src), NoIncluder)
+
+			// Assert
 			if err == nil {
 				t.Fatal("want an error")
 			}
@@ -317,8 +320,13 @@ func TestParseRefuses(t *testing.T) {
 }
 
 func TestParseWarnsOfWhatItDoesNotDraw(t *testing.T) {
+	// Setup
 	src := "@startuml\nskinparam backgroundColor #EEEBDC\nskinparam state {\n  BackgroundColor red\n}\nhide empty description\n[*] --> a\n@enduml\n"
+
+	// Execute
 	d, err := Parse("", []byte(src), NoIncluder)
+
+	// Assert
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -328,19 +336,5 @@ func TestParseWarnsOfWhatItDoesNotDraw(t *testing.T) {
 	}
 	if diff := cmp.Diff([]int{2, 3, 6}, got); diff != "" {
 		t.Errorf("warning lines mismatch (-want +got):\n%s", diff)
-	}
-}
-
-func TestParseByNoIncluderRefusesAnIncludeNamingItsPathAsAnIncluderDoes(t *testing.T) {
-	// Setup
-	src := "@startuml\n!include \"lib.puml\"\n@enduml\n"
-
-	// Execute
-	_, err := Parse("", []byte(src), NoIncluder)
-
-	// Assert
-	want := "line 2: cannot !include lib.puml: no file is read here"
-	if err == nil || err.Error() != want {
-		t.Errorf("Parse() error = %v, want %q", err, want)
 	}
 }
