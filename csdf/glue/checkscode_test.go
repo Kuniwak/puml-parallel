@@ -12,11 +12,11 @@ func TestChecksCodeSaysWhatTheFunctionsOfTheChecksDataRead(t *testing.T) {
 	reads := func(names ...string) *[]string { return &names }
 	tests := map[string]struct {
 		answer  string
-		want    glue.Code
+		want    glue.Checks
 		wantErr string
 	}{
 		"the reads": {answer: `{"ghosts": [{"name": "g", "updates": {"e": ["a", "b"]}}], "invariants": [{"name": "i", "reads": null}], "environment": {}}`,
-			want: glue.Code{Ghosts: []glue.GhostCode{{Name: "g", Updates: map[string]*[]string{"e": reads("a", "b")}}}, Invariants: []glue.Invariant{{Name: "i"}}}},
+			want: glue.Checks{Ghosts: []glue.Ghost{{Name: "g", Updates: map[string]*[]string{"e": reads("a", "b")}}}, Invariants: []glue.Invariant{{Name: "i"}}}},
 		"an error": {answer: `{"error": "no Missing"}`, wantErr: "no Missing"},
 	}
 	for name, tc := range tests {

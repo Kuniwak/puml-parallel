@@ -499,8 +499,7 @@ func compacted(annotations map[string]json.RawMessage) map[string]json.RawMessag
 	for k, raw := range annotations {
 		var b bytes.Buffer
 		if err := json.Compact(&b, raw); err != nil {
-			out[k] = raw // decoded as JSON already; never reached
-			continue
+			panic(fmt.Sprintf("core: the annotation %s, decoded as JSON, does not compact: %v", k, err))
 		}
 		out[k] = b.Bytes()
 	}

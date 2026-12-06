@@ -52,30 +52,47 @@ func diagram(t *testing.T) []byte {
 	return out
 }
 
-func TestCsdfirconeWritesTheConedDiagramKeepingWhatItDoesNotRead(t *testing.T) {
-	// Execute
-	status, stdout, stderr := run(t, diagram(t), checksFile(t, `{"csdf-checks": 1, "types": {}}`))
-
-	// Verify
-	if status != 0 {
-		t.Fatalf("status %d: %s", status, stderr)
+func TestCsdfircone(t *testing.T) {
+	tests := map[string]struct {
+		checks     string
+		wantStatus int
+		want       []string
+		notWant    []string
+	}{
+		"the coned diagram, keeping what it does not read": {
+			checks:  `{"csdf-checks": 1, "types": {}}`,
+			want:    []string{`"csdfircone":{"removed":["k"]}`, `"origins":[{"file":"local/A.puml","line":17}]`},
+			notWant: []string{`"name":"k"`},
+		},
+		"properties without their glue": {
+			checks:     `{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "Small"}]}`,
+			wantStatus: 2,
+			want:       []string{"give it by -evaluator CMD"},
+		},
 	}
-	for _, want := range []string{`"csdfircone":{"removed":["k"]}`, `"origins":[{"file":"local/A.puml","line":17}]`} {
-		if !strings.Contains(stdout, want) {
-			t.Errorf("stdout lacks %s:\n%s", want, stdout)
-		}
-	}
-	if strings.Contains(stdout, `"name":"k"`) {
-		t.Errorf("k is left:\n%s", stdout)
-	}
-}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			stdin, checks := diagram(t), checksFile(t, tc.checks)
 
-func TestCsdfirconeRefusesPropertiesWithoutTheirGlue(t *testing.T) {
-	// Execute
-	status, _, stderr := run(t, diagram(t), checksFile(t, `{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "Small"}]}`))
+			// Execute
+			status, stdout, stderr := run(t, stdin, checks)
 
-	// Verify
-	if status != 2 || !strings.Contains(stderr, "give it by -evaluator CMD") {
-		t.Errorf("status %d, stderr %q", status, stderr)
+			// Verify
+			if status != tc.wantStatus {
+				t.Fatalf("status %d, want %d: %s", status, tc.wantStatus, stderr)
+			}
+			out := stdout + stderr
+			for _, w := range tc.want {
+				if !strings.Contains(out, w) {
+					t.Errorf("the output lacks %s:\n%s", w, out)
+				}
+			}
+			for _, w := range tc.notWant {
+				if strings.Contains(out, w) {
+					t.Errorf("the output has %s:\n%s", w, out)
+				}
+			}
+		})
 	}
 }

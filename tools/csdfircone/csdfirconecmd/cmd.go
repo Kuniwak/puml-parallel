@@ -177,9 +177,5 @@ func propertyReads(evaluator string, d *core.Diagram, parsed *checks.Data, data 
 	if err != nil {
 		return glue.Checks{}, errors.Join(fmt.Errorf("-evaluator: %w", err), c.Close())
 	}
-	out := glue.Checks{Invariants: code.Invariants}
-	for _, g := range code.Ghosts {
-		out.Ghosts = append(out.Ghosts, glue.Ghost{Name: g.Name, Updates: g.Updates})
-	}
-	return out, c.Close()
+	return code, c.Close()
 }

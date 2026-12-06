@@ -87,9 +87,11 @@ func coned(raw []byte, checks glue.Checks) ([]byte, error) {
 			return nil, err
 		}
 	}
-	annotations, _ := tree["annotations"].(map[string]any)
-	if annotations == nil {
-		annotations = map[string]any{}
+	annotations := map[string]any{}
+	if a, ok := tree["annotations"]; ok {
+		if annotations, ok = a.(map[string]any); !ok {
+			return nil, errors.New("the annotations are not an object")
+		}
 	}
 	annotations[ConeAnnotation] = map[string]any{"removed": append([]string{}, removed...)}
 	tree["annotations"] = annotations

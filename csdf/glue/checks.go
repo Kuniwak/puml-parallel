@@ -219,33 +219,22 @@ func (c *Client) Invariants(envs []Binding) ([][]string, error) {
 	return results[[]string](c, "glue.Client.Invariants", map[string]any{"op": "invariants", "envs": envs}, len(envs))
 }
 
-// Code is what the glue answers checks carrying the checks data with
-// (docs/GLUE_COMMANDS.md, Checks data and checks code): what each update of
-// a ghost and each invariant the data names reads, in order.
-type Code struct {
-	Ghosts     []GhostCode `json:"ghosts"`
-	Invariants []Invariant `json:"invariants"`
-}
-
-// GhostCode is a ghost and, per event that updates it, the names its
-// update reads, nil for any.
-type GhostCode struct {
-	Name    string               `json:"name"`
-	Updates map[string]*[]string `json:"updates"`
-}
-
 // ChecksCode sends the checks data data to the glue, which loads the
-// functions it names from its DEFS, and is what they read.
-func (c *Client) ChecksCode(data []byte) (Code, error) {
+// functions it names from its DEFS, and is what they read
+// (docs/GLUE_COMMANDS.md, Checks data and checks code): the ghosts with
+// what each update reads, and the invariants with what each reads, in
+// order; no other part.
+func (c *Client) ChecksCode(data []byte) (Checks, error) {
 	var answer struct {
-		Code
-		Error *string `json:"error"`
+		Ghosts     []Ghost     `json:"ghosts"`
+		Invariants []Invariant `json:"invariants"`
+		Error      *string     `json:"error"`
 	}
 	if err := c.request(map[string]any{"op": "checks", "data": json.RawMessage(data)}, &answer); err != nil {
-		return Code{}, fmt.Errorf("glue.Client.ChecksCode: %w", err)
+		return Checks{}, fmt.Errorf("glue.Client.ChecksCode: %w", err)
 	}
 	if answer.Error != nil {
-		return Code{}, fmt.Errorf("glue.Client.ChecksCode: an error: %s", *answer.Error)
+		return Checks{}, fmt.Errorf("glue.Client.ChecksCode: an error: %s", *answer.Error)
 	}
-	return answer.Code, nil
+	return Checks{Ghosts: answer.Ghosts, Invariants: answer.Invariants}, nil
 }
