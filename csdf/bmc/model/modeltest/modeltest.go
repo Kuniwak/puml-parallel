@@ -121,7 +121,11 @@ type Checked struct {
 	ByControl map[string][]string
 }
 
-func (c Checked) Broken(s model.State) ([]string, error) { return c.ByControl[s.Control], nil }
+func (c *Checked) WithEnvironment(env map[string]bool) (model.Model, error) {
+	return model.WithoutEnvironment(c, env)
+}
+
+func (c *Checked) Broken(s model.State) ([]string, error) { return c.ByControl[s.Control], nil }
 
 // Sampled is a graph with a sample: Witness says the
 // step a value beyond it enables at a control state.
@@ -130,7 +134,11 @@ type Sampled struct {
 	ByControl map[string]string
 }
 
-func (s Sampled) Witness(st model.State) (string, error) { return s.ByControl[st.Control], nil }
+func (s *Sampled) WithEnvironment(env map[string]bool) (model.Model, error) {
+	return model.WithoutEnvironment(s, env)
+}
+
+func (s *Sampled) Witness(st model.State) (string, error) { return s.ByControl[st.Control], nil }
 
 // Gated is a graph with a function of the environment: the model in which
 // the function "open" has a value is Open's graph by that value.
@@ -139,7 +147,7 @@ type Gated struct {
 	Open map[bool]*Graph
 }
 
-func (g Gated) WithEnvironment(env map[string]bool) (model.Model, error) {
+func (g *Gated) WithEnvironment(env map[string]bool) (model.Model, error) {
 	return g.Open[env["open"]], nil
 }
 
@@ -149,7 +157,11 @@ type Reduced struct {
 	ByPass map[string][]string
 }
 
-func (r Reduced) Removed() map[string][]string { return r.ByPass }
+func (r *Reduced) WithEnvironment(env map[string]bool) (model.Model, error) {
+	return model.WithoutEnvironment(r, env)
+}
+
+func (r *Reduced) Removed() map[string][]string { return r.ByPass }
 
 // EndingAt is g with ✓ the only pair out of the control state c.
 func (g *Graph) EndingAt(c string) *Graph {
