@@ -336,3 +336,19 @@ func TestNewMainFuncSaysAPromotionSourceIsNotLinted(t *testing.T) {
 		t.Errorf("want no request to fix the syntax of a promotion source, got %q", out)
 	}
 }
+
+func TestUsageSpeaksOfConstructsNotBuiltins(t *testing.T) {
+	// Act
+	exitStatus, spy := run("-h")
+
+	// Assert: the tools' own syntax is gone but for what -rewrite reads.
+	if exitStatus != 0 {
+		t.Errorf("want 0, got %d", exitStatus)
+	}
+	usage := spy.Stderr.String()
+	for _, stale := range []string{"builtin", "@opaque", "@[from := to]"} {
+		if strings.Contains(usage, stale) {
+			t.Errorf("want no %q in the usage, got %q", stale, usage)
+		}
+	}
+}
