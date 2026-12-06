@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "es2024",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleDetection": "legacy",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmitOnError": true
+  },
+  "include": ["*.ts", "*.js"],
+  "exclude": ["wasm_exec.js"]
+}

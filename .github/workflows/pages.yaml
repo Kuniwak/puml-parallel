@@ -39,6 +39,11 @@ jobs:
         with:
           node-version: '26'
 
+      # The pages' scripts are compiled by the tsc it installs. .npmrc
+      # turns off the install scripts of the packages.
+      - name: Install packages
+        run: npm ci
+
       # The pages and their index; the script writes the same site locally.
       - name: Write the pages
         run: .github/pages/build.sh site

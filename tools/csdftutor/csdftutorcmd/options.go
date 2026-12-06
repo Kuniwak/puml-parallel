@@ -21,6 +21,9 @@ type Options struct {
 	// on its standard input and writes the SVG of it, as csdfreplweb
 	// -puml-exec takes it.
 	PumlExec []string
+	// TscCmd is the tsc, split into words, that compiles the scripts of the
+	// page when the binary embeds none.
+	TscCmd []string
 	// Engine is the WebAssembly file of the engine the page carries, or ""
 	// for the one the binary embeds or builds, as csdfreplweb -engine.
 	Engine string
@@ -116,6 +119,7 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
 		pumlExec := flags.String("puml-exec", csdfreplwebcmd.DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
+		tscCmd := flags.String("tsc-cmd", csdfreplwebcmd.DefaultTscCmd, csdfreplwebcmd.TscCmdUsage)
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
 		pyodide := flags.String("pyodide", csdfreplwebcmd.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
 
@@ -138,6 +142,10 @@ Examples:
 		if commonOpts.Version {
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
+		tscArgv, err := csdfreplwebcmd.SplitCommandLine(*tscCmd)
+		if err != nil {
+			return nil, fmt.Errorf("-tsc-cmd %q: %v", *tscCmd, err)
+		}
 		argv, err := csdfreplwebcmd.SplitCommandLine(*pumlExec)
 		if err != nil {
 			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -puml-exec: %w", err)
@@ -148,6 +156,6 @@ Examples:
 		if _, ok := animation.PhrasesOf(*lang); !ok {
 			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
 		}
-		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, Engine: *engine, Language: *lang, Pyodide: *pyodide, Glue: glue, ProseGlues: proseGlues}, nil
+		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, TscCmd: tscArgv, Engine: *engine, Language: *lang, Pyodide: *pyodide, Glue: glue, ProseGlues: proseGlues}, nil
 	}
 }

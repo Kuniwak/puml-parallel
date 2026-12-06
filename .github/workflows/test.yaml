@@ -30,6 +30,11 @@ jobs:
       with:
         node-version: '26'
 
+    # The tests compile the pages' scripts by the tsc it installs.
+    # .npmrc turns off the install scripts of the packages.
+    - name: Install packages
+      run: npm ci
+
     - name: Verify dependencies
       run: go mod verify
       

@@ -20,7 +20,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
-//go:embed assets/*.html.tmpl assets/style.css assets/*.js assets/icons/*.svg
+//go:embed assets/*.html.tmpl assets/style.css assets/*.js assets/icons/*.svg assets/tsconfig.json
 var assets embed.FS
 
 // appScripts are the scripts of an animator, in the order a page runs
@@ -32,6 +32,11 @@ var appScripts = []string{
 	"controls.js", "history.js", "drawing.js", "views.js",
 	"app.js",
 }
+
+// ScriptSources are the sources of the scripts of a page, a TypeScript
+// project whose tsconfig.json is at its root, which tsc compiles to the
+// scripts KitOf and WriteStaticPage read (scriptload.Tsc).
+func ScriptSources() fs.FS { return BundledScripts() }
 
 // BundledScripts are the scripts of a page csdfreplweb carries, by name
 // (app.js, worker.js, ...), as KitOf and WriteStaticPage read them.
