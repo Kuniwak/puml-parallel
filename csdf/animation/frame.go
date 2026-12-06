@@ -4,8 +4,9 @@ import "github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 
 // Frame is a post split for people: the variables its conjuncts @empty(x')
 // empty, those its conjuncts @eq(x', x), either way round, keep, and the
-// rest of its conjuncts as ClauseText writes them, and a conjunct to a line
-// (docs/NO_BUILTIN_SYNTAX.md, Display).
+// rest of its conjuncts as ClauseText writes them (Rest) and a conjunct to
+// a line (RestLines), those written back as the diagram spells them when a
+// Display gives them (docs/NO_BUILTIN_SYNTAX.md, Display).
 type Frame struct {
 	Rest      string   `json:"rest"`
 	RestLines []string `json:"rest_lines,omitempty"`

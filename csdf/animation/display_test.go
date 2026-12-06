@@ -46,10 +46,10 @@ func TestDisplayOfShouldWriteEachClauseBackAConjunctToALineItsFrameReadFromTheLi
 		t.Fatalf("DisplayOf() error = %v", err)
 	}
 	want := &Display{
-		InitPost: Frame{Rest: "@EQ(X', 0) ∧ @EQ(Y', 0)", RestLines: []string{"@EQ(X', 0)", "@EQ(Y', 0)"}},
+		InitPost: Frame{Rest: "@eq(x', 0) ∧ @eq(y', 0)", RestLines: []string{"@EQ(X', 0)", "@EQ(Y', 0)"}},
 		Edges: map[string][]EdgeLines{
 			"a": {
-				{GuardLines: []string{"@NE(X, 1)"}, PostFrame: Frame{Rest: "@EQ(X', 1)", RestLines: []string{"@EQ(X', 1)"}, Unchanged: []string{"y"}}},
+				{GuardLines: []string{"@NE(X, 1)"}, PostFrame: Frame{Rest: "@eq(x', 1)", RestLines: []string{"@EQ(X', 1)"}, Unchanged: []string{"y"}}},
 				{PostFrame: Frame{Rest: "(none)", Unchanged: []string{"x"}}},
 			},
 		},
