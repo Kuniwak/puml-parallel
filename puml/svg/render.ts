@@ -37,9 +37,15 @@ export interface TextSpan {
   size?: number;
 }
 
+// SHAPE_KINDS are the kinds of shape render draws.
+const SHAPE_KINDS = ["rect", "ellipse", "line", "path", "polygon", "text"] as const;
+
+// ShapeKind is a kind of shape render draws.
+export type ShapeKind = (typeof SHAPE_KINDS)[number];
+
 // Shape is a shape drawn; a field left out is zero, false or "".
 export interface Shape {
-  kind: "rect" | "ellipse" | "line" | "path" | "polygon" | "text";
+  kind: ShapeKind;
   x?: number;
   y?: number;
   w?: number;
@@ -145,7 +151,7 @@ export function render(doc: Doc): string {
     if (g.from || g.to) out += ` data-entity-1="${esc(g.from)}" data-entity-2="${esc(g.to)}"`;
     if ((g.line ?? 0) > 0) out += ` data-source-line="${(g.line as number) - 1}"`;
     out += ">\n";
-    for (const s of g.shapes ?? []) out += shape(s, paintOf(g.class, s), doc.font) + "\n";
+    for (const s of g.shapes ?? []) out += shape(drawable(s), paintOf(g.class, s), doc.font) + "\n";
     out += "</g>\n";
   }
   return out + "</svg>\n";
@@ -170,7 +176,15 @@ function shape(s: Shape, p: Paint, font: Font): string {
     case "text":
       return text(s, font);
   }
-  return "";
+}
+
+// drawable is s, refused when it is of no kind render draws, which it
+// would otherwise leave out.
+function drawable(s: Shape): Shape {
+  if (!(SHAPE_KINDS as readonly string[]).includes(s.kind)) {
+    throw new Error(`a shape of the kind ${JSON.stringify(s.kind)} is no kind render draws`);
+  }
+  return s;
 }
 
 // Paint is how a shape is filled and stroked: "" fills or strokes nothing,

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { render, type Doc, type Part } from "./render.ts";
+import { render, type Doc, type Part, type Shape } from "./render.ts";
 
 const TESTDATA = path.join(import.meta.dirname, "testdata");
 
@@ -45,8 +45,8 @@ const box = { x: 0, y: 0, w: 1, h: 1 };
 
 // drawn is the drawing of one shape of the kind and the part in a group of
 // the class cls, rendered.
-const drawn = (cls: string, kind: "rect" | "line", part: Part | undefined) =>
-  render({ kind: "puml-layout", version: 2, width: 1, height: 1, direction: "TB", font, groups: [{ class: cls, id: "g", box, shapes: [{ kind, part }] }] });
+const drawn = (cls: string, kind: string, part: Part | undefined) =>
+  render({ kind: "puml-layout", version: 2, width: 1, height: 1, direction: "TB", font, groups: [{ class: cls, id: "g", box, shapes: [{ kind: kind as Shape["kind"], part }] }] });
 
 const paints: [string, Part, "rect" | "line", string][] = [
   ["entity", "body", "rect", ` fill="#F1F1F1" stroke="#181818" stroke-width="0.5"`],
@@ -82,3 +82,7 @@ for (const [name, cls, part] of unpainted) {
     assert.throws(() => drawn(cls, "rect", part), /has no paint/);
   });
 }
+
+test("render refuses a shape of no kind it draws, rather than leave it out", () => {
+  assert.throws(() => drawn("start_entity", "circle", "dot"), /a shape of the kind "circle" is no kind render draws/);
+});
