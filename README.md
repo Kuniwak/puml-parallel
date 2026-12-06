@@ -1090,9 +1090,12 @@ it.
 ## Trace sampling
 
 `csdftracesamp` writes samples of the traces of a diagram, for checking
-refinement by hand. Every guard is taken as true and `tau` steps are silent,
-so the samples are traces of the diagram's structure; whether the diagram has
-them in fact is `csdftracechk`'s business. A trace's state set is the set of
+refinement by hand. The diagram is read as `csdftracechk` reads it: every
+guard is taken as true, `tau` steps are silent, and a trace event is performed
+by the edges `-match` matches it with (`exact` by default, or `prefix`, as
+`csdftracechk -match` takes them). The samples are therefore traces of the
+diagram's structure; whether the diagram has them in fact is `csdftracechk`'s
+business. A trace's state set is the set of
 states the diagram may be in after it, so traces are distinct sequences
 however nondeterministic the diagram is.
 
@@ -1102,9 +1105,10 @@ $ csdftracesamp -o DIR [options] [diagram.puml|diagram.png|-]
 
 Each sample is written into `DIR`, created if missing and required to be
 empty, as a trace TSV `t000001.tsv`, `t000002.tsv`, … in the order it is
-found: the header `event`, then one event per row, written as `csdftracechk
--match exact` reads it, the edge's channel and its fields by name
-(`insert?coin`). The empty trace is a sample too, a TSV of the header alone.
+found: the header `event`, then one event per row. An event stands for the
+edges of its shape, its channel with a field of each direction in order, and
+is spelled after the first such edge, its fields named as `csdfevents
+-fields` names them (`insert?coin`). The empty trace is a sample too, a TSV of the header alone.
 Standard output is a TSV with the header `path` listing the files, which
 `csdftracechk -traces` reads. Writing stops quietly, with exit status 0, when
 standard output is closed, as by `head`. The diagram may be `-` or absent for
@@ -1149,15 +1153,15 @@ choose?product
   large `-depth` is.
 - `-complement`: writes instead the structurally minimal non-traces after
   the samples: `s·a` for each sample `s` and each element `a` of the alphabet
-  that no state of `s`'s state set has an edge for. A guard only removes
-  edges, so `s·a` is a non-trace of the diagram whatever its clauses. It is
-  minimal only structurally: `s` is a trace with every guard true, and the
-  clauses may already rule out `s` or a prefix of it. An element is a
-  channel alone, standing for every edge on it, or an event with fields,
-  standing for the edges of its channel with a field of each direction in
-  order, names and values not read; a sample ends in the element as written,
-  and one ending in a channel alone matches an edge with fields only under
-  `csdftracechk -match prefix`.
+  that no state of `s`'s state set has an edge `-match` matches `a` with. A
+  guard only removes edges, so `s·a` is a non-trace of the diagram whatever
+  its clauses. It is minimal only structurally: `s` is a trace with every
+  guard true, and the clauses may already rule out `s` or a prefix of it. An
+  element is written as a trace event is, and a sample ends in it as
+  written: under `-match exact` a channel alone stands for the edges of its
+  channel with no field, under `-match prefix` for every edge of its channel.
+- `-match exact|prefix`: how a trace event is looked up in the diagram, as
+  `csdftracechk -match` takes it.
 - `-alphabet 'a;b;c'`: elements of the alphabet, separated by semicolons.
 - `-alphabet-tsv FILE`: a single-column TSV of the column `event`, an
   element per row, read as CSV with a tab delimiter, blank lines skipped;
@@ -1169,14 +1173,16 @@ choose?product
   `csdfevents -fields -format tsv` over the diagrams compared gives a fuller
   one.
 
-For refinement of `spec.puml` by `impl.puml`, the samples of `impl.puml` are
-to be traces of `spec.puml`, and the complement samples of `spec.puml` are not
-to be traces of `impl.puml`. `csdftracechk -reading may` decides both: in the
-first every sample is to be `ACCEPTED`, in the second every one `REJECTED`.
+The samples feed the two directions of
+[checking stable-failures refinement by hand](#checking-stable-failures-refinement-by-hand),
+with the same `-match` on both tools: the samples of `impl.puml` are to be
+traces of `spec.puml`, and the complement samples of `spec.puml` are not to be
+traces of `impl.puml`. In either, an exit status of 1 is a counterexample to
+refinement whatever the clauses.
 
 ```console
-$ csdftracesamp -o t impl.puml | csdftracechk -reading may -traces - spec.puml
-$ csdfevents -fields -format tsv spec.puml impl.puml | csdftracesamp -complement -alphabet-tsv - -o n spec.puml | csdftracechk -reading may -traces - impl.puml
+$ csdftracesamp -o t impl.puml | csdftracechk -traces - spec.puml
+$ csdfevents -fields -format tsv spec.puml impl.puml | csdftracesamp -complement -alphabet-tsv - -o n spec.puml | csdftracechk -expect absent -traces - impl.puml
 $ csdftracesamp -o r -strategy random -count 20 -seed 1 examples/csdfparallel/vending_machine.puml
 ```
 
