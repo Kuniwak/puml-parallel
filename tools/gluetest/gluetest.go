@@ -20,7 +20,15 @@ type Glue struct {
 // Require skips t when g needs what is not there.
 func (g Glue) Require(t testing.TB) {
 	t.Helper()
-	if _, err := exec.LookPath("python3"); g.NeedsPython && err != nil {
+	if g.NeedsPython {
+		RequirePython(t)
+	}
+}
+
+// RequirePython skips t when python3 is not on the PATH.
+func RequirePython(t testing.TB) {
+	t.Helper()
+	if _, err := exec.LookPath("python3"); err != nil {
 		t.Skip("python3 is not on the PATH")
 	}
 }

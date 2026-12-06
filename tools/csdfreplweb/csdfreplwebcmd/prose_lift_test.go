@@ -1,12 +1,12 @@
 package csdfreplwebcmd
 
 import (
-	"os/exec"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 )
@@ -14,9 +14,7 @@ import (
 // A prose version written in a natural-language glue's phrases is lifted
 // through the glue named for its language, so its ∃ is spelled as one.
 func TestProseOfLiftsAProseVersionThroughItsNaturalLanguageGlue(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	gluetest.RequirePython(t)
 	// Setup
 	_, _, d, err := replweb.ReadDiagram("../../replweb/testdata/exists.puml")
 	if err != nil {

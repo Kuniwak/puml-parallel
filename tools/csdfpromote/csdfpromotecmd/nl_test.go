@@ -2,7 +2,6 @@ package csdfpromotecmd
 
 import (
 	"io"
-	"os/exec"
 	"strings"
 	"testing"
 
@@ -12,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -35,9 +35,7 @@ func promoted(t *testing.T, args []string, stdin string) string {
 // holding them that is no exact phrase is refused, naming the nearest
 // construct.
 func TestNewMainFuncGivenANaturalLanguageGlueRefusesANearMissOfAPhrase(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	gluetest.RequirePython(t)
 	// Setup
 	source := `@startuml
 ' CSDF-LANGUAGE ja 2
@@ -65,9 +63,7 @@ idle : n ; Count
 // glue is written in that glue's phrases, and its text reads back through
 // it as the text promoted through the Go glue reads.
 func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	gluetest.RequirePython(t)
 	for _, language := range []string{"ja", "en"} {
 		t.Run(language, func(t *testing.T) {
 			// Setup
@@ -119,9 +115,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 // that language's spelling, its conjunction and its atoms holding a
 // bracket included, and reads back as written through the next tool.
 func TestNewMainFuncGivenANaturalLanguageGlueWritesAClauseInItsSpelling(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	gluetest.RequirePython(t)
 	tests := map[string]string{
 		"a conjunction of atoms":                 "[|$n' は古い|] かつ [|$n' は新しい|]",
 		"an atom holding a marker bracket":       "[|{|x|}|]",

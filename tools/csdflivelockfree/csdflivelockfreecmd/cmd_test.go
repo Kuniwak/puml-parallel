@@ -3,7 +3,6 @@ package csdflivelockfreecmd
 import (
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	toolsgluetest "github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -140,9 +140,7 @@ func TestNewMainFuncDefinesTheTypesOfTheChecksData(t *testing.T) {
 // written with the @ builtins: the proof glue lifts its markers into the
 // same clauses (docs/NO_BUILTIN_SYNTAX.md, Proof glues).
 func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	toolsgluetest.RequirePython(t)
 	type testCase struct {
 		Prover string
 		Plain  string   // the diagram written with another glue's markers
@@ -182,9 +180,7 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 // TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift holds a reserved
 // csdf_ constant of no construct to exit 2.
 func TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	toolsgluetest.RequirePython(t)
 	// Setup
 	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n@enduml\n"
 

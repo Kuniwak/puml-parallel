@@ -9,10 +9,12 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 func TestASignalTheLauncherGetsGoesToTheChecker(t *testing.T) {
-	needPython(t)
+	gluetest.RequirePython(t)
 
 	// Setup: a checker that would wait half a minute, and a SIGTERM.
 	cmd := exec.Command("python3", "-c", "import time; time.sleep(30)")

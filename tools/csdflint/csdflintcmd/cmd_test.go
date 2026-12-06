@@ -3,7 +3,6 @@ package csdflintcmd_test
 import (
 	"encoding/csv"
 	"fmt"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -177,9 +177,7 @@ func TestNewMainFuncListsEveryRuleOfTheCatalog(t *testing.T) {
 // directory.
 func pythonGlue(t *testing.T) string {
 	t.Helper()
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	gluetest.RequirePython(t)
 	return "sh -c 'cd ../../.. && exec python3 -E -s -B -m csdfbmc.python_glue'"
 }
 
@@ -284,9 +282,7 @@ func TestNewMainFuncFailsWithTwoOnAGlueItCannotUse(t *testing.T) {
 
 func TestNewMainFuncReadsTheAtomsThroughAGlueModule(t *testing.T) {
 	// Setup: the embedded sources unpacked into a cache of the test's own.
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	gluetest.RequirePython(t)
 	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
 	spy := cli.SpyProcInout()
 	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir()}

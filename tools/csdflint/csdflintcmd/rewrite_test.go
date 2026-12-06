@@ -1,13 +1,13 @@
 package csdflintcmd_test
 
 import (
-	"os/exec"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -20,18 +20,11 @@ func rewrite(stdin string, args ...string) (int, string, string) {
 	return exit, spy.Stdout.String(), spy.Stderr.String()
 }
 
-func requirePython(t *testing.T) {
-	t.Helper()
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
-}
-
 // -rewrite spells every @ construct as the glue's marker, recording the
 // glue's language, and leaves the rest of the file as it is written; the
 // rewrite of its rewrite is the same.
 func TestRewriteSpellsTheBuiltinsAsTheGluesMarkers(t *testing.T) {
-	requirePython(t)
+	gluetest.RequirePython(t)
 	tests := map[string]struct{ source, want string }{
 		"builtins, a ∃ and an escape (representative value)": {
 			source: `@startuml
@@ -82,7 +75,7 @@ idle --> idle : tock ; ; csdfbuiltin.exists("Count", ?m, csdfbuiltin.eq($n', ?m)
 // Reading what -rewrite prints warns of nothing, an escape of @ starting a
 // conjunct, which this release requires, included.
 func TestReadingARewriteWarnsOfNothing(t *testing.T) {
-	requirePython(t)
+	gluetest.RequirePython(t)
 	// Setup
 	source := "@startuml\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : @eq(n', 0)\nidle --> idle : tock ; \\@x\nidle --> idle : tick ; $s \\@ 2 ; @exists(m : Count) (@eq(n', m))\n@enduml\n"
 	exit, text, stderr := rewrite(source, "-evaluator-module", "csdfbmc.python_glue")
@@ -105,7 +98,7 @@ func TestReadingARewriteWarnsOfNothing(t *testing.T) {
 // reads in the version the glue renders, reading the older version only
 // there.
 func TestRewriteWritesAnOlderMarkerVersionInTheGluesVersion(t *testing.T) {
-	requirePython(t)
+	gluetest.RequirePython(t)
 	// Setup
 	source := "@startuml\n' CSDF-LANGUAGE ja 1\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : 〔$n' は0に等しい〕 ∧ $n は古い\n@enduml\n"
 
@@ -126,7 +119,7 @@ func TestRewriteWritesAnOlderMarkerVersionInTheGluesVersion(t *testing.T) {
 // $name, as the bound hole ?name of marker version 2, through each glue
 // of a programming language.
 func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
-	requirePython(t)
+	gluetest.RequirePython(t)
 	tests := map[string]struct {
 		source string
 		args   []string
@@ -162,7 +155,7 @@ func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
 // -rewrite needs a glue providing rendering, and refuses a diagram
 // recording another language with exit 2.
 func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
-	requirePython(t)
+	gluetest.RequirePython(t)
 	tests := map[string]struct {
 		source string
 		args   []string
@@ -223,7 +216,7 @@ func TestRewriteSpellsTheBuiltinsAsTheGoGluesMarkers(t *testing.T) {
 // -rewrite keeps the parentheses of a disjunction standing as a conjunct
 // beside a marker: without them the conjunction would read otherwise.
 func TestRewriteKeepsTheParenthesesOfADisjunctBesideAMarker(t *testing.T) {
-	requirePython(t)
+	gluetest.RequirePython(t)
 	tests := map[string]struct {
 		source string
 		args   []string
@@ -297,7 +290,7 @@ func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 // any_value of every variable a post leaves free, each in the glue's
 // spelling.
 func TestRewriteWritesTheAndAndTheAnyValueInTheGluesSpelling(t *testing.T) {
-	requirePython(t)
+	gluetest.RequirePython(t)
 	tests := map[string]struct {
 		source string
 		args   []string
