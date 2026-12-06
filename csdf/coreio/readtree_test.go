@@ -83,7 +83,11 @@ func TestLooksLikeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			if got := coreio.LooksLikeJSON([]byte(c.raw)); got != c.want {
+			// Execute
+			got := coreio.LooksLikeJSON([]byte(c.raw))
+
+			// Assert
+			if got != c.want {
 				t.Errorf("LooksLikeJSON(%q) = %v, want %v", c.raw, got, c.want)
 			}
 		})

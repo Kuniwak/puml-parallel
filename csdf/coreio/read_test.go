@@ -405,7 +405,10 @@ func TestReadAuthoredKeepsTheObservations(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			// Execute
 			d, err := step2test.ReadAuthored(c.source)
+
+			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -416,28 +419,11 @@ func TestReadAuthoredKeepsTheObservations(t *testing.T) {
 	}
 }
 
-func TestReadKeepsThePostMode(t *testing.T) {
-	// Setup
-	source := `@startuml
-' CSDF-POST-MODE predicate
-state "s" as s
-[*] --> s
-@enduml
-`
-
-	// Execute
-	got, err := coreio.Read(source)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.PostMode != core.PostModePredicate {
-		t.Errorf("Read: PostMode is %q, want %q", got.PostMode, core.PostModePredicate)
-	}
-}
-
-const nextStateFuncDiagram = `@startuml
+// TestReadThePostMode reads the post mode a diagram records: Read keeps
+// predicate and refuses next-state-func, which ReadBytesTree, accepting
+// every post mode, keeps.
+func TestReadThePostMode(t *testing.T) {
+	const nextStateFunc = `@startuml
 ' CSDF-POST-MODE next-state-func
 state "s" as s
 s : n ; int
@@ -445,28 +431,51 @@ s : n ; int
 s --> s : inc ; ; Inc
 @enduml
 `
-
-func TestReadRefusesTheNextStateFuncPostMode(t *testing.T) {
-	// Execute
-	_, err := coreio.Read(nextStateFuncDiagram)
-
-	// Assert
-	want := "the CSDF-POST-MODE next-state-func at line 2 is not supported yet: this tool reads every post as a predicate"
-	if err == nil || !strings.Contains(err.Error(), want) {
-		t.Errorf("Read: error = %v, want it to contain %q", err, want)
+	readBytesTree := func(source string) (*core.Diagram, error) {
+		_, d, err := coreio.ReadBytesTree([]byte(source), coreio.NoLift, core.AllPostModes)
+		return d, err
 	}
-}
-
-func TestReadBytesTreeKeepsTheNextStateFuncPostMode(t *testing.T) {
-	// Execute
-	_, got, err := coreio.ReadBytesTree([]byte(nextStateFuncDiagram), coreio.NoLift, core.AllPostModes)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
+	cases := map[string]struct {
+		read    func(string) (*core.Diagram, error)
+		source  string
+		want    core.PostMode
+		wantErr string
+	}{
+		"Read keeps predicate": {
+			read:   coreio.Read,
+			source: "@startuml\n' CSDF-POST-MODE predicate\nstate \"s\" as s\n[*] --> s\n@enduml\n",
+			want:   core.PostModePredicate,
+		},
+		"Read refuses next-state-func": {
+			read:    coreio.Read,
+			source:  nextStateFunc,
+			wantErr: "the CSDF-POST-MODE next-state-func at line 2 is not supported yet: this tool reads every post as a predicate",
+		},
+		"ReadBytesTree keeps next-state-func": {
+			read:   readBytesTree,
+			source: nextStateFunc,
+			want:   core.PostModeNextStateFunc,
+		},
 	}
-	if got.PostMode != core.PostModeNextStateFunc {
-		t.Errorf("ReadBytesTree: PostMode is %q, want %q", got.PostMode, core.PostModeNextStateFunc)
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := c.read(c.source)
+
+			// Assert
+			if c.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), c.wantErr) {
+					t.Errorf("error = %v, want it to contain %q", err, c.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.PostMode != c.want {
+				t.Errorf("PostMode is %q, want %q", got.PostMode, c.want)
+			}
+		})
 	}
 }
 
