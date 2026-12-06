@@ -91,7 +91,7 @@ func TestHelloSaysTheLanguageAndWhatTheGlueAnswers(t *testing.T) {
 			got := served(t, New(nil, (&spyStart{}).start, tc.emit), `{"op": "hello", "protocol": 3}`)
 
 			// Assert
-			want := `{"language":"go","markers":"2","protocol":3,"provides":` + tc.provides + `,"reads":["1","2"],"supports":["lift","lint","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
+			want := `{"language":"go","markers":"2","protocol":3,"provides":` + tc.provides + `,"reads":["1","2"],"supports":["lift","lint","lint_function","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
 			if d := cmp.Diff([]string{want}, got); d != "" {
 				t.Errorf("(-want +got):\n%s", d)
 			}
@@ -271,6 +271,45 @@ func TestAnEvaluatorThatCannotAnswerIsStartedAgainOnTheNextRequest(t *testing.T)
 	// Assert
 	if !strings.Contains(got[0], "the evaluator ended") || got[1] != `{"results":[true]}` || len(s.evaluators) != 2 {
 		t.Errorf("answered %v, started %d evaluators", got, len(s.evaluators))
+	}
+}
+
+func TestLintFunctionSaysWhyANextStateFunctionIsNotOneOfTheGoGlue(t *testing.T) {
+	tests := map[string]struct {
+		request string
+		want    string
+	}{
+		"a call (representative value)": {
+			`{"op": "lint_function", "role": "post", "atom": {"text": ["Dec(", ")"], "holes": [0], "primed": [false]}}`,
+			`{"ok":true}`,
+		},
+		"no Go expression": {
+			`{"op": "lint_function", "role": "post", "atom": {"text": ["Dec(", ","], "holes": [0], "primed": [false]}}`,
+			`{"ok":false,"why":"is no Go expression: 1:8: expected ')', found 'EOF'"}`,
+		},
+		"a name of a hole": {
+			`{"op": "lint_function", "role": "post", "atom": {"text": ["Dec(", ", _1)"], "holes": [0], "primed": [false]}}`,
+			`{"ok":false,"why":"uses a name _N, which stands for a hole"}`,
+		},
+		"a primed hole": {
+			`{"op": "lint_function", "role": "post", "atom": {"text": ["Dec(", ")"], "holes": [0], "primed": [true]}}`,
+			`{"ok":false,"why":"is a next-state function reading a value after the step, which it returns instead"}`,
+		},
+		"a role other than post": {
+			`{"op": "lint_function", "role": "guard", "atom": ` + lessThan3 + `}`,
+			`{"error":"lint_function asks of an atom in the role 'post', not 'guard'"}`,
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := served(t, New(nil, (&spyStart{}).start, nil), tc.request)
+
+			// Assert
+			if d := cmp.Diff([]string{tc.want}, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
 	}
 }
 

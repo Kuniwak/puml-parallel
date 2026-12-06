@@ -148,23 +148,43 @@ func (c *Client) RequireLanguage(language string) error {
 // or "" when it does; an error is a glue that answered with one, or did not
 // answer.
 func (c *Client) Lint(atom clause.AtomWire, role string) (string, error) {
+	why, err := c.lint("lint", atom, role)
+	if err != nil {
+		return "", fmt.Errorf("glue.Client.Lint: %w", err)
+	}
+	return why, nil
+}
+
+// LintFunction returns why the glue does not read atom, a next-state
+// function, in role, "post", or "" when it does: the lint_function request,
+// answered as lint is.
+func (c *Client) LintFunction(atom clause.AtomWire, role string) (string, error) {
+	why, err := c.lint("lint_function", atom, role)
+	if err != nil {
+		return "", fmt.Errorf("glue.Client.LintFunction: %w", err)
+	}
+	return why, nil
+}
+
+// lint asks the glue op, lint or lint_function, of atom in role.
+func (c *Client) lint(op string, atom clause.AtomWire, role string) (string, error) {
 	var answer struct {
 		OK    *bool   `json:"ok"`
 		Why   string  `json:"why"`
 		Error *string `json:"error"`
 	}
-	if err := c.request(map[string]any{"op": "lint", "atom": atom, "role": role}, &answer); err != nil {
-		return "", fmt.Errorf("glue.Client.Lint: %w", err)
+	if err := c.request(map[string]any{"op": op, "atom": atom, "role": role}, &answer); err != nil {
+		return "", err
 	}
 	switch {
 	case answer.Error != nil:
-		return "", fmt.Errorf("glue.Client.Lint: an error: %s", *answer.Error)
+		return "", fmt.Errorf("an error: %s", *answer.Error)
 	case answer.OK == nil:
-		return "", errors.New("glue.Client.Lint: the answer to lint says neither ok nor an error")
+		return "", fmt.Errorf("the answer to %s says neither ok nor an error", op)
 	case *answer.OK:
 		return "", nil
 	case answer.Why == "":
-		return "", errors.New("glue.Client.Lint: the answer to lint is not ok but says no why")
+		return "", fmt.Errorf("the answer to %s is not ok but says no why", op)
 	}
 	return answer.Why, nil
 }

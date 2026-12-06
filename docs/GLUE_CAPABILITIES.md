@@ -59,6 +59,13 @@ checked when the glue does not answer it:
 The field `role` of a request (`"guard"` or `"post"`) tells which kind of
 atom the request is about, as in protocol 3.
 
+`lint_function`, optional too, is `lint` of a next-state function
+(docs/NEXT_STATE_FUNCTIONS.md, Delegated to the glue): csdflint asks it of
+every post of a diagram in the post mode next-state-func, with the role
+`"post"`, and every glue answering `lint` answers it, checking what it
+checks of a guard. Given a glue answering `lint` but not `lint_function`,
+csdflint says the posts are not checked (`function-language-unchecked`).
+
 
 Lifting atoms
 -------------

@@ -690,6 +690,7 @@ checkout. The rules are:
 | `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type (`docs/NO_BUILTIN_SYNTAX.md` gives the coming change of how a post is read) |
 | `atom-not-in-language` | `ERROR` | with a glue answering `lint` only, an atom the glue's `lint` refuses; what it checks differs by glue (docs/GLUE_CAPABILITIES.md) |
 | `atom-language-unchecked` | `HINT` | with a glue that does not answer `lint` only, once per file at its first atom: the atoms are not checked against the glue's language; of no edge, so no line disables it |
+| `function-language-unchecked` | `HINT` | with a glue answering `lint` but not `lint_function` only, once per file in the post mode next-state-func at its first post: the next-state functions are not checked against the glue's language; of no edge, so no line disables it |
 | `self-transition-repeatable` | `HINT` | every self-transition on an event other than `tau`: it can occur again and again while its guard holds |
 | `unused-lint-disable` | `WARN` | a `CSDF-LINT-DISABLE` line whose rule ran and reports nothing on its edge; always on, and no line can disable it |
 
@@ -726,8 +727,10 @@ judge it so: `post-leaves-variable-free` reports no free variable, since a
 function gives every variable, but an `ERROR` for an edge, the start edge
 included, whose target has variables and whose post names no function,
 since such a post keeps nothing; and
-`atom-not-in-language` asks the glue of the guards alone, each post a
-`HINT` saying it is not checked. The other rules do not read posts.
+`atom-not-in-language` asks the glue's `lint` of the guards and its
+`lint_function` of the posts, a glue answering no `lint_function` leaving
+the posts to `function-language-unchecked`. The other rules do not read
+posts.
 
 A rule is disabled on one edge by a comment line immediately before it,
 naming the rule and the reason, which is required and never interpreted:

@@ -254,6 +254,51 @@ func TestLintRefusesAnAnswerItCannotTrust(t *testing.T) {
 	}
 }
 
+func TestLintFunctionAsksTheGlueByTheLintFunctionRequest(t *testing.T) {
+	testCases := map[string]struct {
+		script  string
+		wantWhy string
+		wantErr bool
+	}{
+		"a post the glue reads (representative value)": {
+			script: `read line; case "$line" in *'"op":"lint_function","role":"post"'*) echo '{"ok": true}';; *) echo '{"error": "another request"}';; esac; cat > /dev/null`,
+		},
+		"a post the glue does not read (representative value)": {
+			script:  `read line; case "$line" in *'"op":"lint_function","role":"post"'*) echo '{"ok": false, "why": "Dec is not defined"}';; *) echo '{"error": "another request"}';; esac; cat > /dev/null`,
+			wantWhy: "Dec is not defined",
+		},
+		"ok false without why (lower boundary value)": {
+			script:  `read line; echo '{"ok": false}'; cat > /dev/null`,
+			wantErr: true,
+		},
+		"an error (lower boundary value)": {
+			script:  `read line; echo '{"error": "boom"}'; cat > /dev/null`,
+			wantErr: true,
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			c, err := glue.Start(fakeGlue(tc.script))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+
+			// Execute
+			why, err := c.LintFunction(clause.AtomWire{Text: []string{"Dec"}, Holes: []int{}, Primed: []bool{}}, "post")
+
+			// Assert
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("want an error %v, got %v", tc.wantErr, err)
+			}
+			if why != tc.wantWhy {
+				t.Errorf("want why %q, got %q", tc.wantWhy, why)
+			}
+		})
+	}
+}
+
 func TestLintSaysTheGlueEndedWithoutAnsweringWhenItStopsReadingFirst(t *testing.T) {
 	// Setup: the glue closes its input before it answers the hello, so the
 	// lint request after the hello cannot be written.

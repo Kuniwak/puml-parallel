@@ -1,0 +1,9 @@
+@startuml
+' CSDF-POST-MODE next-state-func
+state "s0" as s0
+s0 : n ; Nat
+state "s1" as s1
+s1 : n ; Nat
+[*] --> s0 : [{"n": 0}]
+s0 --> s1 : a ; $n > 0 ; Dec($n)
+@enduml
