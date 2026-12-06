@@ -440,8 +440,7 @@ is dropped silently:
   the option, or the checks data, and the part;
 - the driver does not take the option: one it does not support yet, one
   it does not plan to take, or the option of another driver (Drivers).
-  The message names the option and says which, and for one not planned
-  the alternative when there is one. `--cone` the driver never takes: the message names
+  The message names the option and says which. `--cone` the driver never takes: the message names
   `csdfircone`, the pass over the diagram's JSON removing the variables
   outside the cone of influence before the model is emitted.
 
@@ -506,11 +505,9 @@ the breadth-first driver, `--witness DIR` of the witness search. A
 driver refuses with exit 2 an option it does not know, as its language's
 parser of options does, and refuses each option of csdfirbmc it does
 not take naming it, saying that it does not support it yet (one step 7
-adds), that it does not plan to take it, naming an alternative when
-there is one, or that it is the option of another driver. The Go drivers
+adds), that it does not plan to take it, or that it is the option of another driver. The Go drivers
 do not plan to take `--avoid`, `--within`, `--first`, `--all`,
-`--progress`, `--checkpoint`, `--checkpoint-every` and `--resume`, which
-csdfirbmc's bounded model checker takes; a driver writes nothing to stdout but its output, no
+`--progress`, `--checkpoint`, `--checkpoint-every` and `--resume`; a driver writes nothing to stdout but its output, no
 progress among it.
 
 A driver is a traversal, visitors and a folder:

@@ -757,7 +757,7 @@ refused. It answers:
   witnesses), a model lacking the edge labels refused with exit 2. Every
   other option of csdfirbmc a driver refuses with exit 2, naming the
   option and saying that the driver does not support it yet, that it
-  does not plan to take it, naming csdfirbmc's bounded model checker, which takes it (`--avoid`,
+  does not plan to take it (`--avoid`,
   `--within`, `--first`, `--all`, `--progress`, `--checkpoint`,
   `--checkpoint-every`, `--resume`), or that it is the option of another
   driver; a driver writes no progress to stdout, and a model lacking a part the
