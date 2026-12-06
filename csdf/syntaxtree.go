@@ -13,10 +13,11 @@ import (
 // says. Whitespace is not kept.
 
 // SyntaxTreeKind and SyntaxTreeVersion name the JSON of a SyntaxTree,
-// apart from core.DiagramDoc's.
+// apart from core.DiagramDoc's. Version 5 added the name_pos and end_line
+// of a state_var.
 const (
 	SyntaxTreeKind    = "csdf-syntax-tree"
-	SyntaxTreeVersion = 4
+	SyntaxTreeVersion = 5
 )
 
 // Pos is a position in the source: its 1-based line, and its 1-based column

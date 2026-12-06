@@ -147,7 +147,7 @@ func TestUnmarshalSyntaxTreeNamesTheElementItRefuses(t *testing.T) {
 			want: `the edge at line 7: the clause "@ne(x)": `,
 		},
 		"a tree in a pragma other than !include": {
-			body: `{"kind":"pragma","line":2,"col":1,"name":"define","arg":"X","tree":{"kind":"csdf-syntax-tree","version":4,"name":"","line":1,"col":1,"body":[]}}`,
+			body: `{"kind":"pragma","line":2,"col":1,"name":"define","arg":"X","tree":{"kind":"csdf-syntax-tree","version":5,"name":"","line":1,"col":1,"body":[]}}`,
 			want: "the pragma at line 2: !define holds a tree; only an !include does",
 		},
 		"an element of unknown kind": {
@@ -158,7 +158,7 @@ func TestUnmarshalSyntaxTreeNamesTheElementItRefuses(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
-			raw := `{"kind":"csdf-syntax-tree","version":4,"name":"","line":1,"col":1,"body":[` + c.body + `]}`
+			raw := `{"kind":"csdf-syntax-tree","version":5,"name":"","line":1,"col":1,"body":[` + c.body + `]}`
 
 			// Act
 			_, err := UnmarshalSyntaxTree([]byte(raw))
@@ -196,7 +196,7 @@ func TestUnmarshalSyntaxTreeReadsBackAnIncludedTree(t *testing.T) {
 	if diff := cmp.Diff(tree, back); diff != "" {
 		t.Error(diff)
 	}
-	if !strings.Contains(string(want), `"arg":"local/A.puml","tree":{"kind":"csdf-syntax-tree","version":4,"path":"local/A.puml"`) {
+	if !strings.Contains(string(want), `"arg":"local/A.puml","tree":{"kind":"csdf-syntax-tree","version":5,"path":"local/A.puml"`) {
 		t.Errorf("want the included tree after the path written, got %s", want)
 	}
 }

@@ -28,7 +28,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 			fmt.Fprintf(w, `Usage: csdfparse [options] [file.puml|file.png]
 
 Parses a Composable State Diagram, plain or global, and prints its concrete
-syntax tree as JSON ("kind": "csdf-syntax-tree", version 4; docs/SYNTAX.md):
+syntax tree as JSON ("kind": "csdf-syntax-tree", version 5; docs/SYNTAX.md):
 every element in the order written, comments, pragmas, CSDF-IGNORE regions,
 notes and <<promote>> blocks included, each with its line and column, and
 each clause as its own syntax tree. Nothing is expanded or resolved: a

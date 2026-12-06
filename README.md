@@ -93,7 +93,7 @@ keeps every element in the order written, each with its `line` and `col`
 
 ```console
 $ csdfparse examples/csdfparallel/user.puml | jq -c '.body |= .[:2]'
-{"kind":"csdf-syntax-tree","version":4,"path":"examples/csdfparallel/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"state":"userIdle","name":"wanted","type":"ProductSet"}]}
+{"kind":"csdf-syntax-tree","version":5,"path":"examples/csdfparallel/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"end_line":4,"state":"userIdle","name":"wanted","name_pos":{"line":4,"col":12},"type":"ProductSet"}]}
 ```
 
 `csdfcstinclude` resolves the `!include` lines of that tree and prints the tree

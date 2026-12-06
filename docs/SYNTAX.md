@@ -672,7 +672,7 @@ the source is kept in the order written; whitespace is not. Each node has a
 where it starts, and a body lists its elements in that order: a comment
 written inside a line comes after the element of that line.
 
-The object is `{"kind": "csdf-syntax-tree", "version": 4, "path", "name",
+The object is `{"kind": "csdf-syntax-tree", "version": 5, "path", "name",
 "line", "col", "body"}`. `path` is the file the source was read from, left
 out for standard input; `name` is the rest of the `@startuml` line; `body`
 is the list of elements. Each element has a `kind`:
