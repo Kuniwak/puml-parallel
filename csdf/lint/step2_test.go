@@ -1,6 +1,10 @@
 package lint_test
 
 import (
+	"errors"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -28,3 +32,10 @@ func mustInput(t *testing.T, file string, content []byte, lift coreio.Lift) *lin
 	}
 	return in
 }
+
+// goSpell writes a clause back as a diagram of the Go glue spells it, a
+// diagram recording no language's as it is (gomarkers.SpellRecorded); a
+// diagram recording another language is an error.
+var goSpell = gomarkers.SpellRecorded(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	return clause.And{}, errors.New("no glue of another language")
+})

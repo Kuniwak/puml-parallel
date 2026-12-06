@@ -32,7 +32,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return rewriteInput(opts, inout)
 		}
 
-		rules := lint.DefaultRules(core.AsWritten)
+		var glueRules []lint.Rule
 		var glueErr error
 		if opts.Glue.Given() {
 			g, closeGlue, err := csdfbmc.LintGlue(opts.Glue, inout.Env, inout.Stderr)
@@ -40,11 +40,12 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 			}
 			defer closeGlue()
-			rules = append(rules, lint.GlueRules(g, func(err error) { glueErr = errors.Join(glueErr, err) })...)
+			glueRules = lint.GlueRules(g, func(err error) { glueErr = errors.Join(glueErr, err) })
 		}
 
 		var findings []lint.Finding
-		err := tools.WithLift(opts.Glue.Command, inout, func(lift coreio.Lift) error {
+		err := tools.WithSpelling(opts.Glue.Command, inout, func(lift coreio.Lift, spell core.Spell) error {
+			rules := append(lint.DefaultRules(spell), glueRules...)
 			inputs := make([]*lint.Input, 0, len(opts.Inputs))
 			for _, input := range opts.Inputs {
 				in, err := lint.NewInput(input.Name, input.Bytes, lift)

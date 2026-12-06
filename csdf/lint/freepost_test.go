@@ -248,3 +248,22 @@ func TestPostLeavesVariableFreeRuleUnderNextStateFunc(t *testing.T) {
 		})
 	}
 }
+
+func TestPostLeavesVariableFreeRuleQuotesAPostAsItsSpellWritesIt(t *testing.T) {
+	// Setup: a post of the Go glue saying m takes any value, which the
+	// tools' own syntax cannot print, leaving n free.
+	in := mustInput(t, "a.puml", []byte(strings.Join([]string{
+		"@startuml", "' CSDF-LANGUAGE go 2", `state "s0" as s0`, "s0 : n ; Nat", "s0 : m ; Nat",
+		"[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($m', csdfbuiltin.Int(0))",
+		`s0 --> s0 : a ; ; csdfbuiltin.AnyValue($m', "Nat")`, "@enduml", "",
+	}, "\n")), coreio.NoLift)
+
+	// Execute
+	findings := lint.PostLeavesVariableFreeRule{Spell: goSpell}.Check(in)
+
+	// Assert
+	want := "has the post `csdfbuiltin.AnyValue($m', \"Nat\")`, which does not name `n'`"
+	if len(findings) != 1 || findings[0].Severity != lint.SeverityHint || !strings.Contains(findings[0].Message, want) {
+		t.Errorf("want one HINT holding %q, got %+v", want, findings)
+	}
+}

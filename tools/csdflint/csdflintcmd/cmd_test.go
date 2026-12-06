@@ -352,3 +352,35 @@ func TestUsageSpeaksOfConstructsNotBuiltins(t *testing.T) {
 		}
 	}
 }
+
+func TestNewMainFuncQuotesAPostAsTheDiagramSpellsIt(t *testing.T) {
+	// Arrange: a diagram of the Go glue whose post says m takes any value
+	// and leaves n free.
+	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
+	spy := cli.SpyProcInout()
+	spy.Stdin = strings.NewReader(strings.Join([]string{
+		"@startuml",
+		"' CSDF-LANGUAGE go 2",
+		`state "s0" as s0`,
+		"s0 : n ; Nat",
+		"s0 : m ; Nat",
+		"[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($m', csdfbuiltin.Int(0))",
+		`s0 --> s0 : a ; ; csdfbuiltin.AnyValue($m', "Nat")`,
+		"@enduml",
+		"",
+	}, "\n"))
+
+	// Act
+	exitStatus := cmdFunc(nil, spy.New())
+
+	// Assert
+	if exitStatus != 0 {
+		t.Log(spy.Stderr.String())
+		t.Errorf("want 0, got %d", exitStatus)
+	}
+	// TSV quotes the message, which holds a double quote.
+	want := "-\t7\t7\tpost-leaves-variable-free\tHINT\t\"The edge `s0` -> `s0` on `a` has the post `csdfbuiltin.AnyValue($m', \"\"Nat\"\")`, which does not name `n'`"
+	if !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+	}
+}
