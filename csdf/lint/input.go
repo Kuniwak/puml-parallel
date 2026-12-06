@@ -39,9 +39,21 @@ type Disable = csdf.LintDisable
 // unused-lint-disable, gives no reason, or is not followed by an edge is
 // refused with the error, naming the file and the line.
 func NewInput(file string, content []byte, lift coreio.Lift) (*Input, error) {
-	tree, d, err := coreio.ReadBytesTree(content, lift, core.AllPostModes)
+	tree, err := coreio.ParseBytes("", content)
 	if err != nil {
 		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInput: %w", err)}, nil
+	}
+	return NewInputFrom(file, tree, lift)
+}
+
+// NewInputFrom is NewInput of a file already parsed into tree, its clauses
+// lowered as formulas (coreio.LowerAccepting) by lift: a tree that does not
+// lower is an input whose ParseErr says why, and a malformed
+// CSDF-LINT-DISABLE line is refused as NewInput refuses it.
+func NewInputFrom(file string, tree *csdf.SyntaxTree, lift coreio.Lift) (*Input, error) {
+	d, err := coreio.LowerAccepting(tree, lift, core.AllPostModes)
+	if err != nil {
+		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInputFrom: %w", err)}, nil
 	}
 	in := &Input{File: file, Diagram: d, disables: csdf.LintDisables(tree)}
 	if err := checkDisables(in); err != nil {

@@ -35,15 +35,6 @@ func refuse(cond logic.Formula) transtable.Outcome {
 	return transtable.Outcome{Cond: cond, Result: transtable.Refuse{}}
 }
 
-func read(t *testing.T, src string) *core.Diagram {
-	t.Helper()
-	d, err := step2test.Read(src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
-
 // cells spells every cell of a table, row by row, as lines in the logical
 // notation: what Build is tested for, read as a reader of the table reads it.
 func cells(table *transtable.Table) map[string][]string {
@@ -185,7 +176,7 @@ func TestBuild(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := read(t, tc.Diagram)
+			d := step2test.MustRead(t, tc.Diagram)
 
 			// Execute
 			table, err := transtable.Build(d, tc.Conditions)
@@ -215,7 +206,7 @@ func TestBuildRefusesADiagramItCannotTabulate(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := transtable.Build(read(t, tc.Diagram), transtable.ConditionsFull)
+			_, err := transtable.Build(step2test.MustRead(t, tc.Diagram), transtable.ConditionsFull)
 
 			// Assert
 			var livelock *transtable.LivelockError
@@ -242,7 +233,7 @@ func TestBuildRefusesAnUndeclaredState(t *testing.T) {
 
 func TestBuildRefusesConditionsItDoesNotKnow(t *testing.T) {
 	// Execute
-	_, err := transtable.Build(read(t, "@startuml\nstate \"A\" as A\n[*] --> A\n@enduml\n"), 0)
+	_, err := transtable.Build(step2test.MustRead(t, "@startuml\nstate \"A\" as A\n[*] --> A\n@enduml\n"), 0)
 
 	// Assert
 	if err == nil {
@@ -252,7 +243,7 @@ func TestBuildRefusesConditionsItDoesNotKnow(t *testing.T) {
 
 func TestBuildListsTheUnreachableStates(t *testing.T) {
 	// Execute
-	table, err := transtable.Build(read(t, "@startuml\nstate \"S0\" as s0\nstate \"Z\" as z\n[*] --> s0\n@enduml\n"), transtable.ConditionsFull)
+	table, err := transtable.Build(step2test.MustRead(t, "@startuml\nstate \"S0\" as s0\nstate \"Z\" as z\n[*] --> s0\n@enduml\n"), transtable.ConditionsFull)
 
 	// Assert
 	if err != nil {
@@ -265,7 +256,7 @@ func TestBuildListsTheUnreachableStates(t *testing.T) {
 
 func TestBuildTypesTheValuesItBinds(t *testing.T) {
 	// Setup
-	d := read(t, "@startuml\nstate \"S0\" as s0\ns0 : n ; n\nstate \"S1\" as s1\ns1 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s1 : tau ; ; @eq(n', n)\ns1 --> s1 : a ; $n > 1\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"S0\" as s0\ns0 : n ; n\nstate \"S1\" as s1\ns1 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s1 : tau ; ; @eq(n', n)\ns1 --> s1 : a ; $n > 1\n@enduml\n")
 
 	// Execute
 	table, err := transtable.Build(d, transtable.ConditionsFull)

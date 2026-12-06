@@ -12,14 +12,19 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
-// step2Input is lint.NewInput of content written in the grammar of step 2,
-// whose @ builtins these tests write the constructs in.
-func step2Input(file string, content []byte) *lint.Input {
-	d, err := step2test.ReadBytes(content, coreio.NoLift)
+// step2Input is lint.NewInputFrom of content written in the grammar of
+// step 2, whose @ builtins these tests write the constructs in.
+func step2Input(t *testing.T, file string, content []byte) *lint.Input {
+	t.Helper()
+	tree, err := step2test.Diagram("", string(content))
 	if err != nil {
 		return &lint.Input{File: file, ParseErr: err}
 	}
-	return &lint.Input{File: file, Diagram: d}
+	in, err := lint.NewInputFrom(file, tree, coreio.NoLift)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return in
 }
 
 // mustInput is lint.NewInput of content a test knows holds no malformed

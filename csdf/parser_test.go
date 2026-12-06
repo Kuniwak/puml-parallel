@@ -748,10 +748,6 @@ s0 --> s1 : go ; s == "a;b" ∧ t == "a\;b"
 	}
 }
 
-// The grammar (docs/SYNTAX.md) holds no ";" in a clause, an event's text, a
-// type or an assumption, but as the separator between an edge's event,
-// guard and post, and between a sync's or a constrain's head and guard; and
-// no separator of segments where nothing is written per representation.
 // TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt reads the escapes of Creole
 // in the label of each edge, as PlantUML draws them.
 func TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt(t *testing.T) {
@@ -1032,18 +1028,26 @@ func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 	}
 }
 
-func TestParseRefusesARetiredHintSpelling(t *testing.T) {
+func TestParseRefuses(t *testing.T) {
 	tests := map[string]struct {
 		source  string
 		wantErr string
 	}{
-		"CSDF-UNCHANGED": {
+		"a retired hint spelling, CSDF-UNCHANGED": {
 			source:  "@startuml\n' CSDF-UNCHANGED F = x\n@enduml\n",
 			wantErr: "the CSDF-UNCHANGED line at line 2: write CSDF-HINT-UNCHANGED",
 		},
-		"CSDF-COPIES": {
+		"a retired hint spelling, CSDF-COPIES": {
 			source:  "@startuml\n' CSDF-COPIES F = x ← y\n@enduml\n",
 			wantErr: "the CSDF-COPIES line at line 2: write CSDF-HINT-COPIES",
+		},
+		"a diagram declaring representations": {
+			source:  twoRepresentations + "@enduml\n",
+			wantErr: "the diagram declares representations at line 2 (' CSDF-REPRESENTATIONS); print one by csdfswitch -representation NAME",
+		},
+		"a separator in a diagram declaring no representations": {
+			source:  "@startuml\nstate \"S\" as s\n[*] --> s : a \\n b\n@enduml\n",
+			wantErr: "the label at line 3 holds 2 segments, separated by \\n, and the diagram declares no representations",
 		},
 	}
 	for name, tt := range tests {

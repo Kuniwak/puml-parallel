@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/google/go-cmp/cmp"
@@ -112,7 +113,7 @@ func TestDecideRefusesValuesOrTreesThatDoNotFit(t *testing.T) {
 
 func TestUniverseListsEachLeafOfAGuardTrueAndFalse(t *testing.T) {
 	// Setup
-	d := read(t, forked)
+	d := step2test.MustRead(t, forked)
 	guards := [][]ircover.Tree{{leaf(), or(leaf(), not(leaf()))}, nil, nil}
 
 	// Execute
