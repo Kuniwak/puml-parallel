@@ -181,27 +181,23 @@ class LintTest(unittest.TestCase):
                 self.assertEqual(said is None, answer.get("ok"), answer)
                 self.assertIn(said or "", answer.get("why", ""))
 
-    def test_lint_function_refuses_a_role_other_than_post(self):
-        # Setup
-        handle = evaluator([])
-        handle({"op": "hello", "protocol": 3})
+    def test_lint_lint_function_and_boundaries_refuse_a_role_they_do_not_read(self):
+        tests = {
+            "boundaries, a role it does not know": ("boundaries", atom(["", " > 0"], [0], [False]), "Guard", "'guard' or 'post'"),
+            "lint, a role it does not know": ("lint", atom(["", " > 0"], [0], [False]), "Post", "'guard' or 'post'"),
+            "lint_function, a role other than post": ("lint_function", atom(["[{'n': ", "}]"], [0], [False]), "guard", "'post'"),
+        }
+        for name, (op, a, role, said) in tests.items():
+            with self.subTest(name):
+                # Setup
+                handle = evaluator([])
+                handle({"op": "hello", "protocol": 3})
 
-        # Execute
-        answer = handle({"op": "lint_function", "atom": atom(["[{'n': ", "}]"], [0], [False]), "role": "guard"})
+                # Execute
+                answer = handle({"op": op, "atom": a, "role": role})
 
-        # Assert
-        self.assertIn("'post'", answer.get("error", ""))
-
-    def test_lint_refuses_a_role_it_does_not_know(self):
-        # Setup
-        handle = evaluator([])
-        handle({"op": "hello", "protocol": 3})
-
-        # Execute
-        answer = handle({"op": "lint", "atom": atom(["", " > 0"], [0], [False]), "role": "Post"})
-
-        # Assert
-        self.assertIn("'guard' or 'post'", answer.get("error", ""))
+                # Assert
+                self.assertIn(said, answer.get("error", ""))
 
     def test_lint_reads_the_names_of_the_definitions(self):
         # Setup
@@ -695,13 +691,6 @@ class BoundariesTest(unittest.TestCase):
 
         # Assert
         self.assertEqual({"tree": None}, answer)
-
-    def test_a_role_it_does_not_know_is_refused(self):
-        # Execute
-        answer = self.boundaries(written("$0 > 0"), "Guard")
-
-        # Assert
-        self.assertIn("'guard' or 'post'", answer.get("error", ""))
 
     def test_a_leaf_comparing_the_argument_with_a_literal_has_its_points_off_flipping_it(self):
         tests = {
