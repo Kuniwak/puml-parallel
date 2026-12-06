@@ -194,13 +194,13 @@ def explorer(d, checks=None, cone=False, por=False, symmetry=False, **options):
     atoms read by the reference Python glue, with the reductions asked for
     built as the command builds them (csdfbmc.cli.reductions)."""
     from csdfbmc import environment
-    from csdfbmc.checks import Checks
+    from csdfbmc.checks import NO_CODE, Checks
     from csdfbmc.cli import reductions
     from csdfbmc.explore import Explorer
     from csdfbmc.model import Diagram
     if not isinstance(d, Diagram):
         d = load(d)
-    checks = checks if checks is not None else Checks(types={})
+    checks = checks if checks is not None else Checks(code=NO_CODE, types={})
     options.setdefault("environment", environment.NONE)
     return Explorer(d, checks, glue(), **options, **reductions(d, checks, glue(), options["environment"], cone=cone, por=por,
                                                                avoid=options.get("avoid"), symmetry=symmetry))

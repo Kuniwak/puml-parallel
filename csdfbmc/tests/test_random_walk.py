@@ -113,7 +113,7 @@ class RandomWalkTest(unittest.TestCase):
         self.assertEqual(3, len(got.steps))
 
     def test_the_progress_counts_no_bound_reached_as_a_finding(self):
-        from csdfbmc.checks import Checks
+        from csdfbmc.checks import NO_CODE, Checks
         from csdfbmc.tests.fixture import atom, bound, builtin, end, exists
         from csdfbmc.values import sample
         from csdfbmc.tests.test_explore import OPENING
@@ -122,7 +122,7 @@ class RandomWalkTest(unittest.TestCase):
         updates = []
 
         # Execute
-        got = walks(d, Checks(types={"k": sample(["a"], beyond=["b"])}), max_depth=30).run(1, progress=lambda **counts: updates.append(counts))
+        got = walks(d, Checks(code=NO_CODE, types={"k": sample(["a"], beyond=["b"])}), max_depth=30).run(1, progress=lambda **counts: updates.append(counts))
 
         # Assert
         self.assertNotEqual([], got.result.bound_reached)

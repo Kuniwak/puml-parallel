@@ -4,7 +4,7 @@ import itertools
 import unittest
 
 from csdfbmc import environment
-from csdfbmc.checks import Checks
+from csdfbmc.checks import NO_CODE, Checks
 from csdfbmc.explore import _any_shape
 from csdfbmc.formula import PostError
 from csdfbmc.tests import fixture
@@ -143,7 +143,7 @@ class WalkTest(unittest.TestCase):
                 d = diagram({"a": ["n"]}, "a", init_post=[eq("n'", lit(0))], edges=[
                     edge("a", "a", "set?x", post=[eq("n'", "x")]),
                 ])
-                checks = Checks(types={"x": [first, then]})
+                checks = Checks(code=NO_CODE, types={"x": [first, then]})
 
                 # Execute
                 result = fixture.explorer(d, checks).run()
@@ -183,7 +183,7 @@ class FieldTest(unittest.TestCase):
         d = diagram({"a": ["n"]}, "a", init_post=[atom("$n' == 0")], edges=[edge("a", "a", "set?x", post=[eq("n'", "x")])])
 
         # Execute
-        result = fixture.explorer(d, Checks(types={"x": [1, 2]})).run()
+        result = fixture.explorer(d, Checks(code=NO_CODE, types={"x": [1, 2]})).run()
 
         # Assert
         self.assertEqual({0, 1, 2}, {s[1][0] for s in result.states})
@@ -213,7 +213,7 @@ class FieldTest(unittest.TestCase):
                 d = diagram({"a": ["t", "n"]}, "a", init_post=[eq("t'", lit("p")), eq("n'", lit(3))], edges=[
                     edge("a", "a", "warn?w", guard=guard, post=[eq("t'", "t"), eq("n'", "n")])],
                     types={"t": "T", "n": "N"}, channels={"warn": ["W"]})
-                checks = Checks(types={"T": ["p", "q"], "N": list(range(9)), "W": w})
+                checks = Checks(code=NO_CODE, types={"T": ["p", "q"], "N": list(range(9)), "W": w})
 
                 # Execute
                 labels = [label for _, label, _, _ in fixture.explorer(d, checks).successors(("a", ("p", 3), ()))]
@@ -226,7 +226,7 @@ class FieldTest(unittest.TestCase):
         d = diagram({"a": ["n"]}, "a", init_post=[eq("n'", lit(5))], edges=[
             edge("a", "a", "c?v?w", guard=[atom("$w > 0"), eq("v", "n")], post=[eq("n'", "n")])],
             channels={"c": ["V", "W"]})
-        x = fixture.explorer(d, Checks(types={"V": [4, 5], "W": [0, 1, 2]}), stats=True)
+        x = fixture.explorer(d, Checks(code=NO_CODE, types={"V": [4, 5], "W": [0, 1, 2]}), stats=True)
 
         # Execute
         labels = [label for _, label, _, _ in x.successors(("a", (5,), ()))]
@@ -262,7 +262,7 @@ class FieldTest(unittest.TestCase):
                 d = diagram({"a": ["n", "s"]}, "a", init_post=[eq("n'", lit(8)), eq("s'", lit([]))], edges=[
                     edge("a", "a", "c?w", guard=guard, post=[eq("n'", "n"), eq("s'", "s")])],
                     types={"n": "N", "s": "S"}, channels={"c": ["W"]})
-                checks = Checks(types={"N": list(range(9)), "S": [()], "W": w})
+                checks = Checks(code=NO_CODE, types={"N": list(range(9)), "S": [()], "W": w})
 
                 # Execute
                 labels = [label for _, label, _, _ in fixture.explorer(d, checks).successors(("a", (8, ()), ()))]
@@ -275,7 +275,7 @@ class FieldTest(unittest.TestCase):
         d = diagram({"a": ["n"]}, "a", init_post=[eq("n'", lit(5))], edges=[
             edge("a", "a", "report?x", guard=[eq("x", "n")], post=[eq("n'", "n")])],
             types={"n": "N"}, channels={"report": ["X"]})
-        x = fixture.explorer(d, Checks(types={"N": [5]}))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types={"N": [5]}))
 
         # Execute / Assert
         with self.assertRaisesRegex(PostError, "report.*the field x.*no type 'X' in TYPES"):
@@ -286,7 +286,7 @@ class FieldTest(unittest.TestCase):
         d = diagram({"a": ["n"]}, "a", init_post=[eq("n'", lit(1))], edges=[
             edge("a", "a", "warn?w", guard=[eq(idx("w", lit("count")), "n")], post=[eq("n'", "n")])],
             types={"n": "N"}, channels={"warn": ["W"]})
-        checks = Checks(types={"N": list(range(9)), "W": record(to=["p", "q"], count=[0, 1])})
+        checks = Checks(code=NO_CODE, types={"N": list(range(9)), "W": record(to=["p", "q"], count=[0, 1])})
 
         # Execute
         labels = [label for _, label, _, _ in fixture.explorer(d, checks).successors(("a", (1,), ()))]
@@ -313,7 +313,7 @@ class FieldTest(unittest.TestCase):
                 d = diagram({"q": ["n", "s"]}, "q", init_post=[eq("n'", lit(1)), eq("s'", lit({}))], edges=[
                     edge("q", "q", "c?r", guard=guard, post=[eq("n'", "n"), eq("s'", "s")])],
                     types={"n": "N", "s": "S"}, channels={"c": ["R"]})
-                x = fixture.explorer(d, Checks(types={"N": [0, 1, 2, 3], "S": [FrozenMap()], "R": r}), stats=True)
+                x = fixture.explorer(d, Checks(code=NO_CODE, types={"N": [0, 1, 2, 3], "S": [FrozenMap()], "R": r}), stats=True)
 
                 # Execute
                 got = [t[4]["r"] for t in x.transitions(("q", (1, FrozenMap()), ()))]
@@ -327,7 +327,7 @@ class FieldTest(unittest.TestCase):
         d = diagram({"q": ["n"]}, "q", init_post=[eq("n'", lit(3))], edges=[
             edge("q", "q", "c?r", guard=[eq(idx(idx("r", lit("a")), lit("b")), "n")], post=[eq("n'", "n")])],
             types={"n": "N"}, channels={"c": ["R"]})
-        x = fixture.explorer(d, Checks(types={"N": [0, 1, 2, 3], "R": record(a=record(b=[0, 1, 2], c=[0, 1]), d=["p"])}))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types={"N": [0, 1, 2, 3], "R": record(a=record(b=[0, 1, 2], c=[0, 1]), d=["p"])}))
 
         # Execute / Assert
         self.assertEqual([], x.transitions(("q", (3,), ())))
@@ -345,7 +345,7 @@ class FieldTest(unittest.TestCase):
             edge("q", "q", "c?r", guard=[eq(idx(idx("r", lit("a")), lit("b")), "n")], post=[eq("n'", "n")])],
             types={"n": "N"}, channels={"c": ["R"]})
         r = on_demand_record(a=on_demand_record(b=[0, 1], c=on_demand_record(x=[0])), d=["p"])
-        x = fixture.explorer(d, Checks(types={"N": [1], "R": r}))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types={"N": [1], "R": r}))
 
         # Execute / Assert
         with self.assertRaisesRegex(PostError, r'nothing determines the part c of the field r\["a"\]'):
@@ -357,7 +357,7 @@ class FieldTest(unittest.TestCase):
             edge("q", "q", "c?r", guard=[eq(idx(idx("r", lit("a")), lit("b")), "n"), eq(idx(idx("r", lit("a")), lit("c")), "n"),
                                          eq(idx("r", lit("d")), lit("p"))], post=[eq("n'", "n")])],
             types={"n": "N"}, channels={"c": ["any"]})
-        x = fixture.explorer(d, Checks(types={"N": [1]}))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types={"N": [1]}))
 
         # Execute / Assert
         self.assertEqual([FrozenMap(a=FrozenMap(b=1, c=1), d="p")], [t[4]["r"] for t in x.transitions(("q", (1,), ()))])
@@ -367,7 +367,7 @@ class FieldTest(unittest.TestCase):
         d = diagram({"a": ["n"]}, "a", init_post=[eq("n'", lit(8))], edges=[
             edge("a", "a", "warn?w", guard=[eq(idx("w", lit("count")), "n")], post=[eq("n'", "n")])],
             types={"n": "N"}, channels={"warn": ["W"]})
-        checks = Checks(types={"N": list(range(9)), "W": [FrozenMap({"to": "p", "count": c}) for c in range(4)]})
+        checks = Checks(code=NO_CODE, types={"N": list(range(9)), "W": [FrozenMap({"to": "p", "count": c}) for c in range(4)]})
 
         # Execute
         labels = [label for _, label, _, _ in fixture.explorer(d, checks).successors(("a", (8,), ()))]
@@ -411,7 +411,7 @@ class FieldTest(unittest.TestCase):
 
                 # Execute, Assert
                 with self.assertRaisesRegex(ValueError, said + ", which no value of its type"):
-                    fixture.explorer(d, Checks(types=types))
+                    fixture.explorer(d, Checks(code=NO_CODE, types=types))
 
     def test_a_literal_a_value_of_its_type_is_or_may_be_is_kept(self):
         tests = {
@@ -425,7 +425,7 @@ class FieldTest(unittest.TestCase):
                 d = diagram({"a": ["n"]}, "a", init_post=[eq("n'", lit(0))], edges=[edge("a", "a", "c", post=[eq("n'", value)])])
 
                 # Execute
-                got = fixture.explorer(d, Checks(types=types))
+                got = fixture.explorer(d, Checks(code=NO_CODE, types=types))
 
                 # Assert
                 self.assertIs(d["edges"][0]["post"][0]["args"][1], value)
@@ -438,7 +438,7 @@ class FieldTest(unittest.TestCase):
                  post=[exists("x", atom("${} > $n", fixture.bound(0)), eq("n'", fixture.bound(0)))])])
 
         # Execute
-        result = fixture.explorer(d, Checks(types={"x": [1, 2]})).run()
+        result = fixture.explorer(d, Checks(code=NO_CODE, types={"x": [1, 2]})).run()
 
         # Assert
         self.assertEqual({0, 1, 2}, {s[1][0] for s in result.states})
@@ -449,7 +449,7 @@ class FamilyTest(unittest.TestCase):
 
     def test_instances_are_created_moved_and_deleted(self):
         # Execute
-        result = fixture.explorer(MEMBERS, Checks(types={"k": ["a"]})).run()
+        result = fixture.explorer(MEMBERS, Checks(code=NO_CODE, types={"k": ["a"]})).run()
 
         # Assert
         self.assertEqual([("r", (FrozenMap(),), ()), ("r", (FrozenMap({"a": inst("open", cnt=0)}),), ()),
@@ -462,7 +462,7 @@ class FamilyTest(unittest.TestCase):
                  + MEMBERS["edges"][1:])
 
         # Execute
-        result = fixture.explorer(d, Checks(types={"k": ["a", "b"]})).run()
+        result = fixture.explorer(d, Checks(code=NO_CODE, types={"k": ["a", "b"]})).run()
 
         # Assert
         self.assertIn(("r", (FrozenMap({"a": inst("open", cnt=0), "b": inst("open", cnt=0)}),), ()), result.states)
@@ -497,7 +497,7 @@ class PruningTest(unittest.TestCase):
         for name, (d, types, state, steps, tried) in tests.items():
             with self.subTest(name):
                 # Setup
-                x = fixture.explorer(d, Checks(types=types))
+                x = fixture.explorer(d, Checks(code=NO_CODE, types=types))
 
                 # Execute
                 transitions = x.transitions(state)
@@ -507,7 +507,7 @@ class PruningTest(unittest.TestCase):
 
     def test_the_stats_say_how_many_values_of_those_tried_were_dropped_unenumerated(self):
         # Setup: id 1 is at s, so only the 12 values with id 2 are dropped.
-        x = fixture.explorer(self.FAMILY, Checks(types=self.FAMILY_TYPES), stats=True)
+        x = fixture.explorer(self.FAMILY, Checks(code=NO_CODE, types=self.FAMILY_TYPES), stats=True)
 
         # Execute
         x.transitions(("q", (FrozenMap({1: inst("s", v=2)}),), ()))
@@ -517,7 +517,7 @@ class PruningTest(unittest.TestCase):
 
     def test_the_walk_counts_the_values_pruned_for_its_progress(self):
         # Setup: id 1 is at s, so only the 12 values with id 2 are dropped.
-        x = fixture.explorer(self.FAMILY, Checks(types=self.FAMILY_TYPES))
+        x = fixture.explorer(self.FAMILY, Checks(code=NO_CODE, types=self.FAMILY_TYPES))
 
         # Execute
         x.transitions(("q", (FrozenMap({1: inst("s", v=2)}),), ()))
@@ -527,7 +527,7 @@ class PruningTest(unittest.TestCase):
 
     def test_an_expansion_carries_the_values_pruned_to_the_walk(self):
         # Setup: workers send the walk what they pruned in an expansion.
-        x = fixture.explorer(self.FAMILY, Checks(types=self.FAMILY_TYPES))
+        x = fixture.explorer(self.FAMILY, Checks(code=NO_CODE, types=self.FAMILY_TYPES))
 
         # Execute
         got = x.expand(("q", (FrozenMap({1: inst("s", v=2)}),), ()))
@@ -543,7 +543,7 @@ class PruningTest(unittest.TestCase):
 
     def test_a_conjunct_reading_one_part_of_a_record_drops_the_values_of_its_other_parts(self):
         # Setup: m is empty, so @in(r.k, m) is false once r.k is bound.
-        x = fixture.explorer(self.PART, Checks(types=self.PART_TYPES), stats=True)
+        x = fixture.explorer(self.PART, Checks(code=NO_CODE, types=self.PART_TYPES), stats=True)
 
         # Execute
         x.transitions(("q", (FrozenMap(),), ()))
@@ -561,7 +561,7 @@ class PruningTest(unittest.TestCase):
     def test_a_part_an_environment_function_of_the_other_parts_determines_is_computed_not_ranged(self):
         # Setup: r.key is "p", and band(m, "p") is 3, so r.lo is 3 alone.
         given = environment.over({"band": lambda m, k: m[k]}, {})
-        x = fixture.explorer(self.BAND, Checks(types={"R": record(key=["p", "q"], lo=list(range(10)))}),
+        x = fixture.explorer(self.BAND, Checks(code=NO_CODE, types={"R": record(key=["p", "q"], lo=list(range(10)))}),
                              environment=given, stats=True)
 
         # Execute
@@ -581,7 +581,7 @@ class PruningTest(unittest.TestCase):
         lo = eq(idx("r", lit("lo")), {"kind": "app", "fn": "band", "args": [fixture.term("m"), idx("r", lit("key"))]})
         reads = atom("${} < 5", idx("r", lit("lo")))
         given = environment.over({"band": lambda m, k: m[k]}, {})
-        types = Checks(types={"R": record(key=["p", "q"], lo=list(range(10)))})
+        types = Checks(code=NO_CODE, types={"R": record(key=["p", "q"], lo=list(range(10)))})
         state = ("q", (FrozenMap({"p": 3, "q": 7}),), ())
         first = fixture.explorer(band([key, lo, reads]), types, environment=given)
         x = fixture.explorer(band([key, reads, lo]), types, environment=given, stats=True)
@@ -596,7 +596,7 @@ class PruningTest(unittest.TestCase):
     def test_the_conjuncts_evaluated_on_values_a_prefix_prunes_are_counted(self):
         # Setup: m is empty; @notin(id, m) holds of both ids, and @in(r.k, m)
         # is asked of one value of r.k after each, which it rejects.
-        x = fixture.explorer(self.PART, Checks(types=self.PART_TYPES), stats=True)
+        x = fixture.explorer(self.PART, Checks(code=NO_CODE, types=self.PART_TYPES), stats=True)
 
         # Execute
         x.transitions(("q", (FrozenMap(),), ()))
@@ -607,7 +607,7 @@ class PruningTest(unittest.TestCase):
     def test_a_part_a_membership_decides_is_drawn_from_the_keys_of_the_map(self):
         # Setup: m has key 1 only, so @in(r.k, m) is asked of r.k = 1 only,
         # for the id 2 @notin lets through.
-        x = fixture.explorer(self.PART, Checks(types=self.PART_TYPES), stats=True)
+        x = fixture.explorer(self.PART, Checks(code=NO_CODE, types=self.PART_TYPES), stats=True)
         asked = []
         holds = x.ev.holds
         x.ev.holds = lambda clause, before, *rest, **kw: asked.extend(c.op for c in clause) or holds(clause, before, *rest, **kw)
@@ -636,7 +636,7 @@ class PruningTest(unittest.TestCase):
         for name, (r, steps) in tests.items():
             with self.subTest(name):
                 # Setup
-                x = fixture.explorer(self.ENTRY, Checks(types=dict(self.ENTRY_TYPES, R=r)))
+                x = fixture.explorer(self.ENTRY, Checks(code=NO_CODE, types=dict(self.ENTRY_TYPES, R=r)))
                 asked = []
                 holds = x.ev.holds
                 x.ev.holds = lambda clause, before, *rest, **kw: asked.extend(c for c in clause if hasattr(c, "body")) or holds(clause, before, *rest, **kw)
@@ -661,7 +661,7 @@ class PruningTest(unittest.TestCase):
         # Setup: cands(m) is m, so (r.k, r.a) is drawn from its two entries
         # and the other 98 values of the product are pruned.
         given = environment.over({"cands": lambda m: m}, {})
-        x = fixture.explorer(self.ENTRY_FN, Checks(types=dict(self.ENTRY_TYPES, R=record(k=list(range(20)), a=list(range(5))))),
+        x = fixture.explorer(self.ENTRY_FN, Checks(code=NO_CODE, types=dict(self.ENTRY_TYPES, R=record(k=list(range(20)), a=list(range(5))))),
                              environment=given, stats=True)
         m = FrozenMap({1: FrozenMap({"id": 4, "x": 3}), 2: FrozenMap({"id": 7, "x": 1})})
 
@@ -678,7 +678,7 @@ class PruningTest(unittest.TestCase):
         # from the two entries of m all the same.
         some = self.ENTRY["edges"][0]["guard"][0]
         m = FrozenMap({1: FrozenMap({"id": 4, "x": 3}), 2: FrozenMap({"id": 7, "x": 1})})
-        types = Checks(types=dict(self.ENTRY_TYPES, R=record(k=list(range(20)), a=list(range(5)))))
+        types = Checks(code=NO_CODE, types=dict(self.ENTRY_TYPES, R=record(k=list(range(20)), a=list(range(5)))))
 
         def run(guard):
             d = copy.deepcopy(self.ENTRY)
@@ -698,7 +698,7 @@ class PruningTest(unittest.TestCase):
         # Setup: R says its parts but lists none of its records, so the
         # records received are made from the parts alone.
         parts = record(k=list(range(20)), a=list(range(5)), b=[0, 1]).parts
-        x = fixture.explorer(self.ENTRY, Checks(types=dict(self.ENTRY_TYPES, R=Built([], record, parts))))
+        x = fixture.explorer(self.ENTRY, Checks(code=NO_CODE, types=dict(self.ENTRY_TYPES, R=Built([], record, parts))))
         m = FrozenMap({1: FrozenMap({"id": 4, "x": 3}), 2: FrozenMap({"id": 7, "x": 1})})
 
         # Execute
@@ -712,7 +712,7 @@ class PruningTest(unittest.TestCase):
         # Setup: R is never listed; the ∃ draws k and a from m, and
         # b ranges over its two values.
         r = on_demand_record(k=list(range(20)), a=list(range(5)), b=[0, 1], **{f"pad{i}": [0] for i in range(3)})
-        x = fixture.explorer(self.ENTRY, Checks(types=dict(self.ENTRY_TYPES, R=r)))
+        x = fixture.explorer(self.ENTRY, Checks(code=NO_CODE, types=dict(self.ENTRY_TYPES, R=r)))
         m = FrozenMap({1: FrozenMap({"id": 4, "x": 3}), 2: FrozenMap({"id": 7, "x": 1})})
 
         # Execute
@@ -739,7 +739,7 @@ class PruningTest(unittest.TestCase):
         for name, (m, asks, want) in tests.items():
             with self.subTest(name):
                 # Setup
-                x = fixture.explorer(self.KEYED, Checks(types={"R": r}))
+                x = fixture.explorer(self.KEYED, Checks(code=NO_CODE, types={"R": r}))
                 asked = []
                 holds = x.ev.holds
                 x.ev.holds = lambda clause, before, *rest, **kw: asked.extend(clause) or holds(clause, before, *rest, **kw)
@@ -758,7 +758,7 @@ class PruningTest(unittest.TestCase):
                                          eq(fld(fld("r", "a"), "b"), "n")],
                  post=[eq("n'", "n"), eq("m'", "m")])],
             channels={"c": ["R"]})
-        x = fixture.explorer(d, Checks(types={"K": [1, 2], "R": record(a=record(b=[0, 1], c=list(range(10))), d=[0, 1])}))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types={"K": [1, 2], "R": record(a=record(b=[0, 1], c=list(range(10))), d=[0, 1])}))
         asked = []
         holds = x.ev.holds
         x.ev.holds = lambda clause, before, *rest, **kw: asked.extend(c for c in clause if hasattr(c, "body")) or holds(clause, before, *rest, **kw)
@@ -776,7 +776,7 @@ class PruningTest(unittest.TestCase):
             edge("q", "q", "c?r", guard=[eq(fld(fld("r", "a"), "b"), "n"), builtin("in", "r", "m")],
                  post=[eq("n'", "n"), eq("m'", "m")])],
             channels={"c": ["R"]})
-        x = fixture.explorer(d, Checks(types={"R": record(a=record(b=[0, 1], c=[0, 1]), d=[0, 1])}))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types={"R": record(a=record(b=[0, 1], c=[0, 1]), d=[0, 1])}))
         kept, other = FrozenMap(a=FrozenMap(b=1, c=0), d=1), FrozenMap(a=FrozenMap(b=0, c=0), d=1)
         m = FrozenMap({kept: 1, other: 1})
 
@@ -789,7 +789,7 @@ class PruningTest(unittest.TestCase):
     def test_a_received_on_demand_record_no_conjunct_reads_ranges_over_its_parts(self):
         # Setup: the guard reads no part of r, so every record of R is received.
         d = dict(self.PART, edges=[dict(self.PART["edges"][0], guard=[builtin("notin", "id", "m")])])
-        x = fixture.explorer(d, Checks(types=dict(self.PART_TYPES, ID=[1], R=on_demand_record(k=[0, 1], a=[0, 1]))))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types=dict(self.PART_TYPES, ID=[1], R=on_demand_record(k=[0, 1], a=[0, 1]))))
 
         # Execute
         transitions = x.transitions(("q", (FrozenMap(),), ()))
@@ -803,7 +803,7 @@ class PruningTest(unittest.TestCase):
         # equality of the guard determines.
         d = dict(self.PART, edges=[dict(self.PART["edges"][0], guard=[builtin("notin", "id", "m")])])
         r = on_demand_record(k=[0, 1], o=on_demand_record(x=[0, 1]))
-        x = fixture.explorer(d, Checks(types=dict(self.PART_TYPES, R=r)))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types=dict(self.PART_TYPES, R=r)))
 
         # Execute, Assert
         with self.assertRaisesRegex(PostError, r"nothing determines the part o of the field r, of the type R, whose values are an on_demand_record; "
@@ -818,7 +818,7 @@ class PruningTest(unittest.TestCase):
             edge("q", "q", "c?r", guard=[builtin("in", fld("r", "src"), "m"),
                                          eq(idx("r", lit("parent")), fld(idx("m", fld("r", "src")), "parent"))], post=[eq("m'", "m")])],
             channels={"c": ["R"]})
-        x = fixture.explorer(d, Checks(types={"R": on_demand_record(src=[1, 2, 3], parent=p)}))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types={"R": on_demand_record(src=[1, 2, 3], parent=p)}))
         m = FrozenMap({1: FrozenMap(parent=FrozenMap(x=0)), 2: FrozenMap(parent=FrozenMap(x=1))})
 
         # Execute
@@ -834,7 +834,7 @@ class PruningTest(unittest.TestCase):
         # its values.
         d = dict(self.PART, edges=[dict(self.PART["edges"][0], guard=[eq(idx("r", lit("k")), idx(idx("r", lit("a")), lit("x"))),
                                                                      eq(idx("r", lit("a")), lit({"x": 0}))])])
-        x = fixture.explorer(d, Checks(types=dict(self.PART_TYPES, R=on_demand_record(k=[0, 1], a=on_demand_record(x=[0, 1])))))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types=dict(self.PART_TYPES, R=on_demand_record(k=[0, 1], a=on_demand_record(x=[0, 1])))))
 
         # Execute, Assert
         with self.assertRaisesRegex(PostError, r"nothing determines the part a of the field r, .*; "
@@ -850,7 +850,7 @@ class PruningTest(unittest.TestCase):
                                                                      eq(idx(idx("r", lit("a")), lit("y")), lit(0)),
                                                                      eq(b, lit({"x": 0}))])])
         r = on_demand_record(k=[0, 1], a=on_demand_record(b=on_demand_record(x=[0, 1]), y=[0]))
-        x = fixture.explorer(d, Checks(types=dict(self.PART_TYPES, R=r)))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types=dict(self.PART_TYPES, R=r)))
 
         # Execute, Assert
         with self.assertRaisesRegex(PostError, r'nothing determines the part b of the field r\["a"\], .*; '
@@ -861,7 +861,7 @@ class PruningTest(unittest.TestCase):
     def test_a_part_no_equality_would_bind_is_refused_without_naming_one(self):
         # Setup: the guard has no equality of r.a, an on_demand_record.
         d = dict(self.PART, edges=[dict(self.PART["edges"][0], guard=[builtin("notin", "r", "m")])])
-        x = fixture.explorer(d, Checks(types=dict(self.PART_TYPES, R=on_demand_record(k=[0, 1], a=on_demand_record(x=[0, 1])))))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types=dict(self.PART_TYPES, R=on_demand_record(k=[0, 1], a=on_demand_record(x=[0, 1])))))
 
         # Execute, Assert
         with self.assertRaisesRegex(PostError, r"nothing determines the part a of the field r, .*such as record\(…\)$"):
@@ -870,7 +870,7 @@ class PruningTest(unittest.TestCase):
     def test_an_equality_binding_a_key_an_on_demand_record_type_lacks_is_refused(self):
         # Setup: the guard binds r["z"], which R has no part for.
         d = dict(self.PART, edges=[dict(self.PART["edges"][0], guard=[eq(idx("r", lit("z")), lit(0))])])
-        x = fixture.explorer(d, Checks(types=dict(self.PART_TYPES, R=on_demand_record(k=[0, 1], a=[0, 1]))))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types=dict(self.PART_TYPES, R=on_demand_record(k=[0, 1], a=[0, 1]))))
 
         # Execute, Assert
         with self.assertRaisesRegex(PostError, r"c\?id\?r .*: the guard determines the part z of the field r, "
@@ -890,7 +890,7 @@ class PruningTest(unittest.TestCase):
         for name, (d, error, said) in tests.items():
             with self.subTest(name):
                 # Setup
-                x = fixture.explorer(d, Checks(types=dict(self.PART_TYPES, R=r)))
+                x = fixture.explorer(d, Checks(code=NO_CODE, types=dict(self.PART_TYPES, R=r)))
 
                 # Execute, Assert
                 with self.assertRaisesRegex(error, said):
@@ -899,7 +899,7 @@ class PruningTest(unittest.TestCase):
     def literal_of_r(self, value) -> tuple[dict, Checks]:
         """PART whose guard compares r, of an on_demand_record type, with the literal value."""
         d = dict(self.PART, edges=[dict(self.PART["edges"][0], guard=[eq("r", lit(value))])])
-        return d, Checks(types=dict(self.PART_TYPES, R=on_demand_record(k=[0, 1, 2], a=[0, 1], b=[0, 1])))
+        return d, Checks(code=NO_CODE, types=dict(self.PART_TYPES, R=on_demand_record(k=[0, 1, 2], a=[0, 1], b=[0, 1])))
 
     def test_a_literal_of_an_on_demand_record_type_is_accepted(self):
         # Setup
@@ -928,7 +928,7 @@ class PruningTest(unittest.TestCase):
             with self.subTest(name):
                 # Setup
                 d = dict(self.PART, edges=[dict(self.PART["edges"][0], guard=[builtin("notin", "id", "m"), conjunct])])
-                x = fixture.explorer(d, Checks(types=self.PART_TYPES), stats=True)
+                x = fixture.explorer(d, Checks(code=NO_CODE, types=self.PART_TYPES), stats=True)
 
                 # Execute
                 x.transitions(("q", (FrozenMap(),), ()))
@@ -938,7 +938,7 @@ class PruningTest(unittest.TestCase):
 
     def test_the_leading_conjuncts_are_evaluated_once_for_the_fields_they_read(self):
         # Setup: @at is asked once per id; the atom of the one at s, per op and r.
-        x = fixture.explorer(self.FAMILY, Checks(types=self.FAMILY_TYPES))
+        x = fixture.explorer(self.FAMILY, Checks(code=NO_CODE, types=self.FAMILY_TYPES))
         calls = []
         holds = x.ev.holds
         x.ev.holds = lambda clause, before, *rest, **kw: calls.append(len(clause)) or holds(clause, before, *rest, **kw)
@@ -973,7 +973,7 @@ class PruningTest(unittest.TestCase):
         for name, (d, m, want) in tests.items():
             with self.subTest(name):
                 # Setup
-                x = fixture.explorer(d, Checks(types=self.FAMILY_TYPES))
+                x = fixture.explorer(d, Checks(code=NO_CODE, types=self.FAMILY_TYPES))
                 state = ("q", (m,), ())
                 e = x.d.edges[0]
 
@@ -985,7 +985,7 @@ class PruningTest(unittest.TestCase):
 
     def test_an_edge_dropped_takes_no_step_and_evaluates_nothing(self):
         # Setup
-        x = fixture.explorer(self.FAMILY, Checks(types=self.FAMILY_TYPES))
+        x = fixture.explorer(self.FAMILY, Checks(code=NO_CODE, types=self.FAMILY_TYPES))
         calls = []
         holds = x.ev.holds
         x.ev.holds = lambda clause, before, *rest, **kw: calls.append(len(clause)) or holds(clause, before, *rest, **kw)
@@ -998,7 +998,7 @@ class PruningTest(unittest.TestCase):
 
     def test_an_edge_is_not_dropped_when_an_entry_tested_is_no_instance(self):
         # Setup: @at of m[1], no instance, fails with an error, as it did.
-        x = fixture.explorer(self.FAMILY, Checks(types=self.FAMILY_TYPES))
+        x = fixture.explorer(self.FAMILY, Checks(code=NO_CODE, types=self.FAMILY_TYPES))
 
         # Execute, Assert
         with self.assertRaises(ValueError):
@@ -1012,7 +1012,7 @@ class PruningTest(unittest.TestCase):
             edge("q", "q", "c?id?op?r", guard=[builtin("at", idx("m", "id"), state="s"), eq("r", fld(idx("t", "op"), "x"))],
                  post=[builtin("frame", "m'", "m"), eq("t'", "t")])],
             families=[family("m", "none", {"none": [], "s": ["v"]}, key="id")], channels={"c": ["id", "OP", "R"]})
-        x = fixture.explorer(d, Checks(types={"id": [1, 2], "OP": ["x", "y"], "v": [0]}))
+        x = fixture.explorer(d, Checks(code=NO_CODE, types={"id": [1, 2], "OP": ["x", "y"], "v": [0]}))
 
         # Execute
         transitions = x.transitions(("q", (FrozenMap(), FrozenMap({"x": FrozenMap({"x": 0}), "y": 5})), ()))
@@ -1031,7 +1031,7 @@ class PruningTest(unittest.TestCase):
                 d = diagram({"q": ["n"]}, "q", init_post=[eq("n'", lit(0))], edges=[
                     edge("q", "q", "c?k?v?r", guard=guard, post=[eq("n'", "n")])],
                     channels={"c": ["K", "V", "R"]})
-                x = fixture.explorer(d, Checks(types={"K": [1, 2], "V": [1, 2], "R": []}),
+                x = fixture.explorer(d, Checks(code=NO_CODE, types={"K": [1, 2], "V": [1, 2], "R": []}),
                                      environment=environment.over({"$_0 は f": True}, {}))
 
                 # Execute
@@ -1055,7 +1055,7 @@ class PruningTest(unittest.TestCase):
         for name, (instance, labels) in tests.items():
             with self.subTest(name):
                 # Setup
-                x = fixture.explorer(self.DETERMINED, Checks(types=self.DETERMINED_TYPES))
+                x = fixture.explorer(self.DETERMINED, Checks(code=NO_CODE, types=self.DETERMINED_TYPES))
 
                 # Execute
                 got = [label for _, label, _, _ in x.successors(("q", (FrozenMap({1: instance}),), ()))]
@@ -1075,7 +1075,7 @@ class PruningTest(unittest.TestCase):
         for name, (instance, labels) in tests.items():
             with self.subTest(name):
                 # Setup
-                x = fixture.explorer(d, Checks(types=self.DETERMINED_TYPES))
+                x = fixture.explorer(d, Checks(code=NO_CODE, types=self.DETERMINED_TYPES))
 
                 # Execute
                 got = [label for _, label, _, _ in x.successors(("q", (FrozenMap({1: instance}),), ()))]
@@ -1108,7 +1108,7 @@ class PruningTest(unittest.TestCase):
                 with self.subTest(name, instance=which):
                     # Setup
                     d = diagram(states, "q", init_post=init_post, edges=[e], families=[fam], channels=channels)
-                    x = fixture.explorer(d, Checks(types={"id": [1, 2], "V": [0, 1], "n": [0, 1], "x": [0], "y": [1, FrozenMap({1: 0})]}))
+                    x = fixture.explorer(d, Checks(code=NO_CODE, types={"id": [1, 2], "V": [0, 1], "n": [0, 1], "x": [0], "y": [1, FrozenMap({1: 0})]}))
 
                     # Execute
                     got = [label for _, label, _, _ in x.successors(("q", values, ()))]
@@ -1128,7 +1128,7 @@ class PruningTest(unittest.TestCase):
                 d = diagram({"q": ["m"]}, "q", init_post=[builtin("empty", "m'")], edges=[
                     edge("q", "q", "c?id?v", guard=[eq("v", fld(idx("m", "id"), field_name))], post=[builtin("frame", "m'", "m")])],
                     families=[families], channels={"c": ["id", "V"]})
-                x = fixture.explorer(d, Checks(types=self.DETERMINED_TYPES))
+                x = fixture.explorer(d, Checks(code=NO_CODE, types=self.DETERMINED_TYPES))
 
                 # Execute / Assert
                 with self.assertRaisesRegex(ValueError, f"has no field {field_name}"):
@@ -1136,7 +1136,7 @@ class PruningTest(unittest.TestCase):
 
     def test_a_term_that_fails_where_the_guard_reaches_it_is_an_error(self):
         # Setup: the instance is at b without y.
-        x = fixture.explorer(self.DETERMINED, Checks(types=self.DETERMINED_TYPES))
+        x = fixture.explorer(self.DETERMINED, Checks(code=NO_CODE, types=self.DETERMINED_TYPES))
 
         # Execute / Assert
         with self.assertRaisesRegex(ValueError, "has no field y"):
@@ -1144,7 +1144,7 @@ class PruningTest(unittest.TestCase):
 
     def test_why_stuck_names_the_conjunct_before_the_equality_that_is_false(self):
         # Setup
-        x = fixture.explorer(self.DETERMINED, Checks(types=self.DETERMINED_TYPES))
+        x = fixture.explorer(self.DETERMINED, Checks(code=NO_CODE, types=self.DETERMINED_TYPES))
 
         # Execute
         why = x.why_stuck(("q", (FrozenMap({1: inst("a", x=0)}),), ()))
@@ -1154,7 +1154,7 @@ class PruningTest(unittest.TestCase):
 
     def test_why_stuck_counts_every_value_of_the_full_product(self):
         # Setup
-        x = fixture.explorer(self.FAMILY, Checks(types=self.FAMILY_TYPES))
+        x = fixture.explorer(self.FAMILY, Checks(code=NO_CODE, types=self.FAMILY_TYPES))
 
         # Execute
         why = x.why_stuck(("q", (FrozenMap(),), ()))
@@ -1297,7 +1297,7 @@ class OracleTest(unittest.TestCase):
                     edge("q", "q", event, guard=guard, post=[eq("m'", "m")])], families=families, channels={"c": channel})
 
                 def explorer():
-                    return fixture.explorer(d, Checks(types=types), environment=environment.over({k: f for k, f in fns.items() if k[-1] in used}, {}))
+                    return fixture.explorer(d, Checks(code=NO_CODE, types=types), environment=environment.over({k: f for k, f in fns.items() if k[-1] in used}, {}))
                 state = ("q", values, ())
                 full, x = explorer(), explorer()
                 want = naive(full, state, full.d.edges[0])
@@ -1483,7 +1483,7 @@ class SampleTest(unittest.TestCase):
                 # Setup
                 e = OPENING["edges"][0]
                 edges = [dict(e, guard=e["guard"] + guard)] + [e for e in OPENING["edges"][1:] if e["dst"] in states]
-                checks = Checks(types={"k": keys})
+                checks = Checks(code=NO_CODE, types={"k": keys})
 
                 # Execute
                 result = fixture.explorer(dict(OPENING, edges=edges), checks).run()
@@ -1497,7 +1497,7 @@ class SampleTest(unittest.TestCase):
         d = diagram({"a": ["n"]}, "a", init_post=[eq("n'", lit("b"))], edges=[
             edge("a", "a", "c?k", guard=[eq("k", "n")], post=[eq("n'", "n")])],
             types={"n": "N"}, channels={"c": ["K"]})
-        checks = Checks(types={"N": ["b"], "K": sample(["a"], beyond=["b"])})
+        checks = Checks(code=NO_CODE, types={"N": ["b"], "K": sample(["a"], beyond=["b"])})
 
         # Execute
         result = fixture.explorer(d, checks).run()
@@ -1510,7 +1510,7 @@ class SampleTest(unittest.TestCase):
         # The end edge is open only for a key b not in m, which no value of
         # the sample is.
         d = dict(OPENING, edges=OPENING["edges"][:2], ends=[end("r", guard=[exists("k", builtin("notin", bound(0), "m"), atom("${} == 'b'", bound(0)))])])
-        checks = Checks(types={"k": sample(["a"], beyond=["b"])})
+        checks = Checks(code=NO_CODE, types={"k": sample(["a"], beyond=["b"])})
 
         # Execute
         result = fixture.explorer(d, checks).run()
@@ -1534,7 +1534,7 @@ class SampleTest(unittest.TestCase):
             with self.subTest(name):
                 # Setup
                 types = {"k": ids, "r": record(id=keys), "cnt": [0]}
-                checks = Checks(types=types)
+                checks = Checks(code=NO_CODE, types=types)
 
                 # Execute
                 result = fixture.explorer(fixture.redeclared(dict(OPENING, edges=[opens])), checks).run()
@@ -1552,14 +1552,14 @@ class SampleTest(unittest.TestCase):
                 d = dict(OPENING, edges=OPENING["edges"][:2])
 
                 # Execute
-                result = fixture.explorer(d, Checks(types={"k": keys})).run()
+                result = fixture.explorer(d, Checks(code=NO_CODE, types={"k": keys})).run()
 
                 # Assert
                 self.assertEqual((9, deadlocks, reached), (len(result.states), result.deadlocks, result.bound_reached))
 
     def test_the_walk_over_other_values_keeps_the_answers_of_the_glue(self):
         # Setup
-        x = fixture.explorer(dict(OPENING, edges=OPENING["edges"][:2]), Checks(types={"k": ["a", "b"]}))
+        x = fixture.explorer(dict(OPENING, edges=OPENING["edges"][:2]), Checks(code=NO_CODE, types={"k": ["a", "b"]}))
 
         # Execute
         wider = x.with_types({"k": ["a", "b", "c"]})
@@ -1582,7 +1582,7 @@ class ReplayTest(unittest.TestCase):
 
     def test_an_instance_is_encoded_with_its_state(self):
         # Execute
-        result = fixture.explorer(MEMBERS, Checks(types={"k": ["a"]})).run()
+        result = fixture.explorer(MEMBERS, Checks(code=NO_CODE, types={"k": ["a"]})).run()
 
         # Assert
         self.assertEqual([{"a": {"at": "open", "fields": {"cnt": 0}}}], result.replay_to(result.states[1])["steps"][0]["values"])
@@ -1606,7 +1606,7 @@ class CandidatesTest(unittest.TestCase):
         d = diagram({"a": ["coins"]}, "a", init_post=[atom("$coins' == frozenset()")],
                     edges=[edge("a", "a", "put?coin", post=[atom("$coins' == $coins | frozenset({$coin})")])],
                     types={"coins": "CoinSet"}, channels={"put": ["Coin"]})
-        checks = Checks(types={"Coin": [50], "CoinSet": [frozenset(), frozenset({50})]})
+        checks = Checks(code=NO_CODE, types={"Coin": [50], "CoinSet": [frozenset(), frozenset({50})]})
 
         # Execute
         got = fixture.explorer(d, checks).candidates("a", [[]], 0)
@@ -1630,7 +1630,7 @@ class DeclaredTypesTest(unittest.TestCase):
                     types={"n": "Bit"}, channels={"set": ["Bit"]})
 
         # Execute
-        result = fixture.explorer(d, Checks(types={"Bit": [0, 1]})).run()
+        result = fixture.explorer(d, Checks(code=NO_CODE, types={"Bit": [0, 1]})).run()
 
         # Assert
         self.assertEqual({("a", (0,), ()), ("a", (1,), ())}, set(result.states))
@@ -1641,7 +1641,7 @@ class DeclaredTypesTest(unittest.TestCase):
                     types={"memo": "any"})
 
         # Execute
-        result = fixture.explorer(d, Checks(types={})).run()
+        result = fixture.explorer(d, Checks(code=NO_CODE, types={})).run()
 
         # Assert
         self.assertEqual([("a", ("x",), ())], list(result.states))
@@ -1656,7 +1656,7 @@ class DeclaredTypesTest(unittest.TestCase):
         for name, (d, said) in tests.items():
             with self.subTest(name):
                 # Setup
-                checks = Checks(types={})
+                checks = Checks(code=NO_CODE, types={})
 
                 # Execute, Assert
                 with self.assertRaisesRegex(PostError, said):
@@ -1667,7 +1667,7 @@ class DeclaredTypesTest(unittest.TestCase):
         d = diagram({"a": ["memo"]}, "a", init_post=[eq("memo'", lit(1.5))], types={"memo": "any"})
 
         # Execute
-        result = fixture.explorer(d, Checks(types={})).run()
+        result = fixture.explorer(d, Checks(code=NO_CODE, types={})).run()
 
         # Assert
         self.assertEqual([("a", (1.5,), ())], list(result.states))
