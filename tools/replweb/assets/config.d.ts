@@ -31,8 +31,8 @@ interface PageConfig {
   shapes?: unknown;
   prose?: Record<string, Prose>;
   index: DiagramIndex;
-  table?: unknown;
-  source: unknown;
+  table?: Table;
+  source: Source;
 }
 
 // DiagramIndex is the index of the diagram (replweb.Index): its states,
@@ -86,4 +86,40 @@ interface Conjunct {
   text: string;
   exists?: string;
   body?: Conjunct[];
+}
+
+// Source is the source of the diagram (replweb.Source): its own file, then
+// those of its local diagrams.
+interface Source {
+  files: SourceFile[];
+}
+
+// SourceFile is a file of the source: the lines that write each state, and
+// those of the local edges, by their index, of the local diagram of map.
+interface SourceFile {
+  path: string;
+  text: string;
+  map?: string;
+  states: Record<string, number[]>;
+  edges?: number[];
+}
+
+// Table is the transition table of the diagram (replweb.Table), or why
+// there is none.
+interface Table {
+  columns: string[];
+  rows: TableRow[];
+  error?: string;
+}
+
+interface TableRow {
+  state: string;
+  name: string;
+  cells: TableOutcome[][];
+}
+
+interface TableOutcome {
+  text: string;
+  refuse?: boolean;
+  goto?: string;
 }

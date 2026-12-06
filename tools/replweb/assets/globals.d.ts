@@ -208,12 +208,16 @@ interface Ctx {
   formalClauses(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null): HTMLElement | null;
   stateVars(state: { values?: { name: string }[] }): string[];
 
+  // views.ts
+  setView(name: string): void;
+  renderViews(): void;
+  focusLines(targets: Targets): void;
+
   // still JavaScript
   centreOnStep: Loose;
   changesOf: Loose;
   changesTable: Loose;
   edited: Loose;
-  focusLines: Loose;
   focusOn: Loose;
   instancesEditor: Loose;
   isInstance: Loose;
@@ -227,9 +231,7 @@ interface Ctx {
   renderControls: Loose;
   renderDiagram: Loose;
   renderLegend: Loose;
-  renderViews: Loose;
   setupDiagram: Loose;
-  setView: Loose;
   showBlocks: Loose;
   showCurrent: Loose;
   valuesList: Loose;
@@ -241,6 +243,7 @@ interface Ctx {
 // DomParts are the parts dom.ts adds to Ctx; HistoryParts history.ts's.
 type DomParts = Pick<Ctx, "el" | "show" | "tNodes" | "helpButton" | "stateChip" | "eventChip" | "fieldPart" | "fieldChip" | "clausesList" | "isMap">;
 type HistoryParts = Pick<Ctx, "shownBeside" | "renderHistory" | "pendingEntry">;
+type ViewsParts = Pick<Ctx, "setView" | "renderViews" | "focusLines">;
 type ClausesParts = Pick<Ctx, "clause" | "shownProse" | "proseOfEdge" | "proseOfEnd" | "proseOfPending" | "clauseRows" | "namesOf" | "origin" | "marked" | "markedLines" | "markedName" | "markedNames" | "formalClauses" | "stateVars">;
 
 // ClauseKey names a clause of an edge.
@@ -265,6 +268,8 @@ interface CsdfRepl {
   createDom(ctx: Ctx): DomParts;
   createHistory(ctx: Ctx): HistoryParts;
   createClauses(ctx: Ctx): ClausesParts;
+  createViews(ctx: Ctx): ViewsParts;
+  VIEWS: string[];
 }
 
 // WorkerSelf is the global of a Web Worker, as workerScope uses it.
