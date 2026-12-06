@@ -20,21 +20,13 @@ func TestSuggesterOfChecksDataSuggestsWhatTheChecksModuleDoes(t *testing.T) {
 		t.Fatal(err)
 	}
 	env := []bmc.Binding{{Name: "$_0 が 正", Value: true}}
-	suggester := func(checks string) *bmc.Suggester {
-		s, cleanup, err := forSource(t, []byte(guarded), bmc.Checker{Checks: checks, EvaluatorModule: "csdfbmc.python_glue", Env: env}, c.run(t))
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(cleanup)
-		return s
-	}
-	want, err := suggester(c.checks).Next(zero, 0)
+	want, err := c.suggester(t, c.checks, env).Next(zero, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	got, err := suggester(data).Next(zero, 0)
+	got, err := c.suggester(t, data, env).Next(zero, 0)
 
 	// Assert
 	if err != nil {
