@@ -53,7 +53,11 @@ jobs:
         case "$SHARD" in
         explore) packages=$explore ;;
         compile) packages=$compile ;;
-        rest) packages=$(go list ./... | grep -vxF -f <(go list $explore $compile)) ;;
+        rest)
+          # A failing go list in a process substitution would go unseen and
+          # leave nothing out, so the packages left out are listed first.
+          excluded=$(go list $explore $compile) || exit 1
+          packages=$(go list ./... | grep -vxF "$excluded") ;;
         *) echo "unknown shard $SHARD" >&2; exit 1 ;;
         esac
         go test -v -race -timeout 8m $packages

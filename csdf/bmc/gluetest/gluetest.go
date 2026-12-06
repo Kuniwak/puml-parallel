@@ -1,0 +1,96 @@
+// Package gluetest runs a glue on a file of requests and compares its
+// answers line by line, for the conformance tests of the glues
+// (csdf/bmc/leanglue, csdf/bmc/nlglue) against csdfbmc's.
+package gluetest
+
+import (
+	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+// Python is the command running python3 -m module with args at the root of
+// the repository, where csdfbmc is importable, skipping t when python3 is not
+// on the PATH.
+func Python(t testing.TB, module string, args ...string) *exec.Cmd {
+	t.Helper()
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	_, here, _, _ := runtime.Caller(0)
+	cmd := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", module}, args...)...)
+	cmd.Dir = filepath.Join(filepath.Dir(here), "..", "..", "..")
+	return cmd
+}
+
+// Answers is what cmd answers the requests of the file at requestsPath.
+func Answers(t testing.TB, cmd *exec.Cmd, requestsPath string) []byte {
+	t.Helper()
+	requests, err := os.ReadFile(requestsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd.Stdin = bytes.NewReader(requests)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("%s: %v\n%s", cmd, err, stderr.String())
+	}
+	return out
+}
+
+// AssertSameLines fails t on each line got answers the requests of the file
+// at requestsPath otherwise than want; a line past the requests is named
+// as no request.
+func AssertSameLines(t testing.TB, requestsPath string, got, want []byte) {
+	t.Helper()
+	requests, err := os.ReadFile(requestsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := strings.Split(string(requests), "\n")
+	g, w := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
+	if len(g) != len(w) {
+		t.Errorf("%d answers; want %d", len(g)-1, len(w)-1)
+	}
+	for k := 0; k < len(g) && k < len(w); k++ {
+		if g[k] != w[k] {
+			request := "(none)"
+			if k < len(asked) {
+				request = asked[k]
+			}
+			t.Errorf("request %d %s\n got  %s\n want %s", k+1, request, g[k], w[k])
+		}
+	}
+}
+
+// Read is the content of the file at path, the answers a glue is expected
+// to give.
+func Read(t testing.TB, path string) []byte {
+	t.Helper()
+	bs, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return bs
+}
+
+// Golden is the content of the file at path, as Read. With update it writes
+// got there instead and skips t: an expectation written from got would assert
+// nothing.
+func Golden(t testing.TB, path string, update bool, got []byte) []byte {
+	t.Helper()
+	if update {
+		if err := os.WriteFile(path, got, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		t.Skipf("-update wrote %s", path)
+	}
+	return Read(t, path)
+}

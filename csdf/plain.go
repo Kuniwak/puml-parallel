@@ -339,3 +339,29 @@ func plainHolder(d *Diagram, s *StateSyntax, r refuser) error {
 	d.States[StateID(s.ID)] = state
 	return nil
 }
+
+// Includes are the !include lines of body, in the states it holds too.
+func Includes(body []Element) []*PragmaSyntax {
+	var found []*PragmaSyntax
+	for _, e := range body {
+		switch e := e.(type) {
+		case *PragmaSyntax:
+			if e.Name == "include" {
+				found = append(found, e)
+			}
+		case *StateSyntax:
+			found = append(found, Includes(e.Body)...)
+		}
+	}
+	return found
+}
+
+// StartLine is the line of the start edge among body, or 0.
+func StartLine(body []Element) int {
+	for _, e := range body {
+		if s, ok := e.(*StartEdgeSyntax); ok {
+			return s.Line
+		}
+	}
+	return 0
+}

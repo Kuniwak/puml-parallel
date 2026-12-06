@@ -130,75 +130,94 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 		"edge-5.tsv": "event\na\nc\nput?1!b\n",
 	}
 	allOrder := []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "edge-3.tsv", "edge-5.tsv"}
-	diamondStderr := "warning: edge #4 (tau) has no witness: no visible event follows it among the states explored\n" +
-		"warning: edge #6 (never) has no witness among the states explored\n" +
-		"warning: the end at s4 has no witness: every trace found reaching it takes a tau step last, after which csdfircover traces counts no end\n"
+	diamondWarnings := []string{
+		"warning: edge #4 (tau) has no witness: no visible event follows it among the states explored",
+		"warning: edge #6 (never) has no witness among the states explored",
+		"warning: the end at s4 has no witness: every trace found reaching it takes a tau step last, after which csdfircover traces counts no end",
+	}
 	tests := map[string]struct {
 		model     *labelled
 		maxStates int
 		jobs      int
-		// want are the files and the order of their paths on stdout;
-		// nil when wantErr is.
-		want       map[string]string
-		wantOrder  []string
-		wantStderr string
-		wantErr    string
+		// want are the files and wantOrder the order of their paths on
+		// stdout.
+		want         map[string]string
+		wantOrder    []string
+		wantWarnings []string
 	}{
 		"ties broken by the order of exploration, τ left out": {model: diamond(ok...), maxStates: 100, jobs: 1,
-			want: all, wantOrder: allOrder,
-			wantStderr: diamondStderr},
+			want: all, wantOrder: allOrder, wantWarnings: diamondWarnings},
 		"alike with any jobs": {model: diamond(ok...), maxStates: 100, jobs: 4,
-			want: all, wantOrder: allOrder,
-			wantStderr: diamondStderr},
+			want: all, wantOrder: allOrder, wantWarnings: diamondWarnings},
 		"the edges out of the states beyond the bound left out": {model: diamond(ok...), maxStates: 2, jobs: 1,
 			want:      map[string]string{"start.tsv": "event\n", "edge-0.tsv": "event\na\n", "edge-1.tsv": "event\nb\n", "edge-2.tsv": "event\na\nc\n"},
 			wantOrder: []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv"},
-			wantStderr: "warning: edge #3 (d) has no witness among the states explored, --max-states 2 leaving states out\n" +
-				"warning: edge #4 (tau) has no witness among the states explored, --max-states 2 leaving states out\n" +
-				"warning: edge #5 (put?x!y) has no witness among the states explored, --max-states 2 leaving states out\n" +
-				"warning: edge #6 (never) has no witness among the states explored, --max-states 2 leaving states out\n"},
+			wantWarnings: []string{
+				"warning: edge #3 (d) has no witness among the states explored, --max-states 2 leaving states out",
+				"warning: edge #4 (tau) has no witness among the states explored, --max-states 2 leaving states out",
+				"warning: edge #5 (put?x!y) has no witness among the states explored, --max-states 2 leaving states out",
+				"warning: edge #6 (never) has no witness among the states explored, --max-states 2 leaving states out",
+			}},
 		"a witness of τ going on to the visible event after it, an end reached by it": {model: tauFirst(), maxStates: 100, jobs: 1,
-			want:      map[string]string{"start.tsv": "event\n", "edge-0.tsv": "event\na\n", "edge-1.tsv": "event\na\n", "edge-2.tsv": "event\na\n", "end-s3.tsv": "event\na\n"},
-			wantOrder: []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "end-s3.tsv"}},
-		"a value an event cannot hold": {model: diamond(value.Int(1), value.String("a?b")), maxStates: 100, jobs: 1,
-			wantErr: "cannot be written in an event"},
-		"fewer values than fields": {model: diamond(value.Int(1)), maxStates: 100, jobs: 1,
-			wantErr: "gives 1 values for 2 fields"},
+			want:         map[string]string{"start.tsv": "event\n", "edge-0.tsv": "event\na\n", "edge-1.tsv": "event\na\n", "edge-2.tsv": "event\na\n", "end-s3.tsv": "event\na\n"},
+			wantOrder:    []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "end-s3.tsv"},
+			wantWarnings: []string{}},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			dir := t.TempDir()
-			var stdout, stderr bytes.Buffer
-
-			// Execute
-			w, err := Search(tc.model, tc.model, tc.maxStates, tc.jobs)
-			if err == nil {
-				err = Write(dir, w, tc.model.Edges(), tc.maxStates, &stdout, &stderr)
-			}
-
-			// Verify
-			if tc.wantErr != "" {
-				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
-					t.Fatalf("err = %v, want %q", err, tc.wantErr)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := cmp.Diff(tc.want, readFiles(t, dir)); diff != "" {
-				t.Errorf("files (-want +got):\n%s", diff)
-			}
+			var stdout bytes.Buffer
 			list := "path\n"
 			for _, n := range tc.wantOrder {
 				list += filepath.Join(dir, n) + "\n"
 			}
+
+			// Execute
+			w, err := Search(tc.model, tc.model, tc.maxStates, tc.jobs)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := Write(dir, w, &stdout); err != nil {
+				t.Fatal(err)
+			}
+			warnings := w.Warnings(tc.model.Edges(), tc.maxStates)
+
+			// Verify
+			if diff := cmp.Diff(tc.want, readFiles(t, dir)); diff != "" {
+				t.Errorf("files (-want +got):\n%s", diff)
+			}
 			if diff := cmp.Diff(list, stdout.String()); diff != "" {
 				t.Errorf("stdout (-want +got):\n%s", diff)
 			}
-			if diff := cmp.Diff(tc.wantStderr, stderr.String()); diff != "" {
-				t.Errorf("stderr (-want +got):\n%s", diff)
+			if diff := cmp.Diff(tc.wantWarnings, warnings); diff != "" {
+				t.Errorf("warnings (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestSearchFailsOnAValueItCannotWrite(t *testing.T) {
+	tests := map[string]struct {
+		model   *labelled
+		wantErr string
+	}{
+		"a value an event cannot hold": {model: diamond(value.Int(1), value.String("a?b")),
+			wantErr: "cannot be written in an event"},
+		"fewer values than fields": {model: diamond(value.Int(1)),
+			wantErr: "gives 1 values for 2 fields"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			maxStates, jobs := 100, 1
+
+			// Execute
+			_, err := Search(tc.model, tc.model, maxStates, jobs)
+
+			// Verify
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("err = %v, want %q", err, tc.wantErr)
 			}
 		})
 	}

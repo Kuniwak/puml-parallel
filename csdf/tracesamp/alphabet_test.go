@@ -71,3 +71,17 @@ func TestParseStrategyAndDistinctRefuseAnUnknownName(t *testing.T) {
 		t.Errorf("want errors, got %v and %v", errStrategy, errDistinct)
 	}
 }
+
+func TestTheZeroAlphabetSourcePanics(t *testing.T) {
+	// Setup
+	d := read(t, branching)
+	defer func() {
+		// Assert
+		if recover() == nil {
+			t.Error("want a panic")
+		}
+	}()
+
+	// Execute
+	tracesamp.AlphabetSource{}.Of(d)
+}

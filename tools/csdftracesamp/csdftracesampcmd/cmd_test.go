@@ -167,19 +167,6 @@ func TestNewMainFuncWritesWhatCsdftracechkReads(t *testing.T) {
 	}
 }
 
-func TestWalkOfPanicsOnAStrategyOfNoName(t *testing.T) {
-	// Setup
-	defer func() {
-		// Assert
-		if recover() == nil {
-			t.Error("want a panic")
-		}
-	}()
-
-	// Execute
-	_, _ = walkOf(&Options{Strategy: "bogus"}, nil, fixedSeed, nil)
-}
-
 func TestNewMainFuncVersion(t *testing.T) {
 	// Execute
 	exit, spy := run("-v")

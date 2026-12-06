@@ -15,9 +15,13 @@ import (
 	"unicode"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	csdfdecorate "github.com/Kuniwak/puml-parallel/v14/csdf/decorate"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdecorate/csdfdecoratecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
 )
 
@@ -57,7 +61,7 @@ func Collect(root, tmp string) ([]Entry, error) {
 		}
 		dir := filepath.Dir(path)
 		out = append(out, Entry{Path: rel, Variant: "as written", Source: src, Include: relativeTo(rel, dir)})
-		lang := languageOf(rel, src)
+		lang := LanguageOf(rel, src)
 		dec := Entry{Path: rel, Variant: "decorated, " + lang}
 		includes := filepath.Join(tmp, fmt.Sprintf("%03d", i))
 		dec.Source, dec.Refused = decorate(path, lang, includes)
@@ -79,9 +83,9 @@ func relativeTo(name, dir string) state.Includer {
 	}
 }
 
-// languageOf is the language a diagram is decorated in: that of the
+// LanguageOf is the language a diagram is decorated in: that of the
 // tutorial it is of, else Japanese for one that writes Japanese.
-func languageOf(path string, src []byte) string {
+func LanguageOf(path string, src []byte) string {
 	switch {
 	case strings.HasPrefix(path, "docs/tutorial/ja/"):
 		return "ja"
@@ -96,13 +100,25 @@ func languageOf(path string, src []byte) string {
 	return "en"
 }
 
-// decorate is the diagram at path decorated by csdfdecorate in lang, its
-// local diagrams decorated under includes, as render.sh decorates one.
+// decorate is the diagram at path decorated in lang, its local diagrams
+// decorated under includes, as render.sh decorates one by csdfdecorate.
 func decorate(path, lang, includes string) ([]byte, error) {
-	spy := cli.SpyProcInout()
-	cmd := tools.NewCommandFunc(csdfdecoratecmd.NewParseOptionsFunc(), csdfdecoratecmd.NewMainFunc())
-	if status := cmd([]string{"-lang", lang, "-includes", includes, path}, spy.New()); status != 0 {
-		return nil, fmt.Errorf("csdfdecorate refuses it: %s", strings.TrimSpace(spy.Stderr.String()))
+	src, err := pngsrc.ReadFile(path)
+	if err != nil {
+		return nil, err
 	}
-	return []byte(spy.Stdout.String()), nil
+	w, ok := csdfdecorate.WordsOf(lang)
+	if !ok {
+		return nil, fmt.Errorf("no words for language %q", lang)
+	}
+	var out string
+	err = tools.WithSpelling(csdfbmc.GlueCommand{}, cli.NewProcInout(), func(lift coreio.Lift, spell core.Spell) error {
+		var err error
+		out, err = csdfdecorate.File(src, filepath.Dir(path), includes, lift, w, spell, csdfdecorate.WriteFile)
+		return err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("csdfdecorate refuses it: %w", err)
+	}
+	return []byte(out), nil
 }
