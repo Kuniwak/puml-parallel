@@ -65,24 +65,14 @@ func translateSegs(d []Seg, dx, dy float64) []Seg {
 }
 
 // translateShape is s moved by dx, dy.
+// translateShape is s moved by dx, dy: a rect keeps its size to the bit,
+// which mapShape, moving its corners, would not.
 func translateShape(s Shape, dx, dy float64) Shape {
-	switch s.Kind {
-	case "rect", "text":
+	if s.Kind == "rect" {
 		s.X, s.Y = s.X+dx, s.Y+dy
-	case "ellipse":
-		s.CX, s.CY = s.CX+dx, s.CY+dy
-	case "line":
-		s.X1, s.Y1, s.X2, s.Y2 = s.X1+dx, s.Y1+dy, s.X2+dx, s.Y2+dy
-	case "path":
-		s.D = translateSegs(s.D, dx, dy)
-	case "polygon":
-		pts := make([]Point, len(s.Points))
-		for i, p := range s.Points {
-			pts[i] = translatePoint(p, dx, dy)
-		}
-		s.Points = pts
+		return s
 	}
-	return s
+	return mapShape(s, shift(dx, dy))
 }
 
 // mapShape is s with each of its points p moved to f(p): a rect by its
@@ -157,6 +147,11 @@ func translateGroup(g Group, dx, dy float64) Group {
 	}
 	g.Shapes = shapes
 	return g
+}
+
+// shift moves a point by dx, dy.
+func shift(dx, dy float64) func(Point) Point {
+	return func(p Point) Point { return translatePoint(p, dx, dy) }
 }
 
 // sideOfLabel is the side of its line the label b asks to stand on in the
