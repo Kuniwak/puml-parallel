@@ -42,49 +42,69 @@ func TestNewMode(t *testing.T) {
 }
 
 func TestModeViolated(t *testing.T) {
-	shown := tracechk.RefusalStep{Paths: []tracechk.RefusalPath{{Dst: "a"}}}
+	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
+	guarded := "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\n[*] --> a : $n' = 0\na --> b : go ; $n = 0\n@enduml\n"
+	trace := func(events []string, refusals ...tracechk.Refusal) tracechk.Trace {
+		return tracechk.Trace{Events: events, Refusals: refusals}
+	}
 	testCases := map[string]struct {
+		Reading tracechk.Reading
 		Expect  tracechk.Expect
-		Results []tracechk.Result
+		Diagram string
+		Traces  []tracechk.Trace
 		Want    bool
 	}{
-		"member: an accepted trace is no violation": {
-			Expect: tracechk.ExpectMember, Results: []tracechk.Result{{}},
+		"must, member: an accepted trace is no violation": {
+			Reading: tracechk.ReadingMust, Expect: tracechk.ExpectMember, Diagram: forked,
+			Traces: []tracechk.Trace{trace([]string{"p"})},
 		},
-		"member: a rejected trace is one": {
-			Expect: tracechk.ExpectMember, Results: []tracechk.Result{{}, {Rejection: &tracechk.Rejection{}}}, Want: true,
+		"must, member: a rejected trace is one": {
+			Reading: tracechk.ReadingMust, Expect: tracechk.ExpectMember, Diagram: forked,
+			Traces: []tracechk.Trace{trace([]string{"p"}), trace([]string{"p", "q"})}, Want: true,
 		},
-		"member: a trace no run performs is one": {
-			Expect: tracechk.ExpectMember, Results: []tracechk.Result{{Unperformed: &tracechk.Unperformed{}}}, Want: true,
+		"may, member: a trace no run performs is one": {
+			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectMember, Diagram: forked,
+			Traces: []tracechk.Trace{trace([]string{"q"})}, Want: true,
 		},
-		"member: a refusal the diagram cannot make is one": {
-			Expect: tracechk.ExpectMember, Results: []tracechk.Result{{Unrefused: &tracechk.Unrefused{}}}, Want: true,
+		"may, member: a refusal the diagram cannot make is one": {
+			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectMember, Diagram: forked,
+			Traces: []tracechk.Trace{trace(nil, tracechk.Refusal{After: 0, Events: []string{"p"}})}, Want: true,
 		},
-		"absent: an accepted trace whose refusals are all shown is one": {
-			Expect: tracechk.ExpectAbsent, Results: []tracechk.Result{{Refused: []tracechk.RefusalStep{shown}}}, Want: true,
+		"may, absent: a trace present whatever the clauses is one": {
+			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectAbsent, Diagram: forked,
+			Traces: []tracechk.Trace{trace([]string{"q"}), trace([]string{"p", "q"}, tracechk.Refusal{After: 2, Events: []string{"p"}})}, Want: true,
 		},
-		"absent: a trace no run performs is no violation": {
-			Expect: tracechk.ExpectAbsent, Results: []tracechk.Result{{Unperformed: &tracechk.Unperformed{}}},
+		"may, absent: a trace present only if its clauses hold is no violation": {
+			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectAbsent, Diagram: guarded,
+			Traces: []tracechk.Trace{trace([]string{"go"})},
 		},
-		"absent: a refusal the diagram cannot make is no violation": {
-			Expect: tracechk.ExpectAbsent, Results: []tracechk.Result{{Unrefused: &tracechk.Unrefused{}}},
+		"may, absent: a trace no run performs is no violation": {
+			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectAbsent, Diagram: forked,
+			Traces: []tracechk.Trace{trace([]string{"q"})},
 		},
-		"absent: a refusal not shown is no violation": {
-			Expect: tracechk.ExpectAbsent, Results: []tracechk.Result{{Refused: []tracechk.RefusalStep{shown, {}}}},
+		"may, absent: a refusal the diagram cannot make is no violation": {
+			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectAbsent, Diagram: forked,
+			Traces: []tracechk.Trace{trace(nil, tracechk.Refusal{After: 0, Events: []string{"p"}})},
+		},
+		"may, absent: a refusal not shown is no violation": {
+			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectAbsent, Diagram: guarded,
+			Traces: []tracechk.Trace{trace(nil, tracechk.Refusal{After: 0, Events: []string{"go"}})},
 		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m, err := tracechk.NewMode(tracechk.ReadingMay, tc.Expect)
+			d := read(t, tc.Diagram)
+			m := newMode(t, tc.Reading, tc.Expect)
+			results := tracechk.CheckAll(tracechk.MatchExact, m, d, tc.Traces)
+
+			// Execute
+			got, err := m.Violated(d, results)
+
+			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
-
-			// Execute
-			got := m.Violated(tc.Results)
-
-			// Assert
 			if got != tc.Want {
 				t.Errorf("Violated = %v, want %v", got, tc.Want)
 			}

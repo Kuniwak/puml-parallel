@@ -119,12 +119,16 @@ What each trace with its refusals is expected to be is chosen by -expect:
           under which both are memberships
 
 Under absent, a trace rejected, or stating a refusal the diagram cannot
-make whatever its guards, is reported as ABSENT. A trace accepted with every
-refusal shown is reported as PRESENT, and one with a refusal not shown as
-REFUSAL NOT SHOWN, each with the condition under which it is absent after
-all, "Absent iff": the obligation of its runs or of some refusal fails. The
-prompt asks for ABSENT or PRESENT, and the exit status is 1 when some trace
-is PRESENT and 0 otherwise.
+make whatever its guards, is reported as ABSENT. A trace whose obligations
+simplify to true, as when no clause lies along some run and some path to
+each refusal, holds whatever the clauses; it is reported as PRESENT, and
+the exit status is 1.
+Any other accepted trace is reported as PRESENT when every guard is true,
+or as REFUSAL NOT SHOWN, with the condition under which it is absent after
+all, "Absent iff": the obligation of its runs or of some refusal fails;
+its prompt asks for ABSENT or PRESENT, and the exit status stays 0. So, as
+with member under may, the exit status is 1 only for a verdict no clause
+can change.
 
 Events are free-form text and their notation is not fixed, so the way a trace
 event is looked up in the diagram is one of two simple rules chosen by -match:

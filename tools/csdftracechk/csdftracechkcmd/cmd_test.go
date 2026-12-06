@@ -102,11 +102,16 @@ func TestNewMainFunc(t *testing.T) {
 			WantExit:   0,
 			WantStdout: []string{": ABSENT"},
 		},
-		"-expect absent exits 1 when some trace is present with every guard true": {
+		"-expect absent exits 1 when some trace is present whatever the clauses": {
 			Args:       []string{"-reading", "may", "-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv"), filepath.Join("testdata", "pq.tsv")},
 			WantExit:   1,
-			WantStdout: []string{": ABSENT", ": PRESENT when every guard is true", "Absent iff: "},
+			WantStdout: []string{": ABSENT", ": PRESENT\n", "every obligation above holds whatever the clauses"},
 			WantStderr: []string{"present"},
+		},
+		"-expect absent exits 0 when a trace is present only if its clauses hold": {
+			Args:       []string{"-reading", "may", "-expect", "absent", filepath.Join("testdata", "guarded.puml"), filepath.Join("testdata", "go.tsv")},
+			WantExit:   0,
+			WantStdout: []string{": PRESENT when every guard is true", "Absent iff: "},
 		},
 		"-expect absent exits 0 when a refusal is not shown": {
 			Args:       []string{"-reading", "may", "-expect", "absent", filepath.Join("testdata", "guarded.puml"), filepath.Join("testdata", "notshown.tsv")},

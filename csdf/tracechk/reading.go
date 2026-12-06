@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // Reading is what Check asks of the runs of a diagram for a trace to be one
@@ -96,16 +98,27 @@ func (m Mode) Expect() Expect { return m.expect }
 // Equal says whether m and o are one mode.
 func (m Mode) Equal(o Mode) bool { return m == o }
 
-// Violated reports whether some result, checked under m, goes against what m
-// expects with every guard true: under ExpectMember, some trace is rejected
-// or states a refusal the diagram cannot make; under ExpectAbsent, some trace
-// is present.
-func (m Mode) Violated(results []Result) bool {
+// Violated reports whether some result of d, checked under m, goes against
+// what m expects for certain: under ExpectMember, some trace is rejected or
+// states a refusal the diagram cannot make, whatever the clauses; under
+// ExpectAbsent, some trace is present with its refusals whatever the
+// clauses, its condition of absence simplifying to false. A result that
+// depends on the clauses is no violation; its report states the obligation.
+func (m Mode) Violated(d *core.Diagram, results []Result) (bool, error) {
 	switch m.expect {
 	case ExpectMember:
-		return slices.ContainsFunc(results, func(r Result) bool { return !r.Accepted() })
+		return slices.ContainsFunc(results, func(r Result) bool { return !r.Accepted() }), nil
 	case ExpectAbsent:
-		return slices.ContainsFunc(results, Result.Present)
+		for _, r := range results {
+			certain, err := presentWhateverClauses(d, r)
+			if err != nil {
+				return false, fmt.Errorf("tracechk.Mode.Violated: %w", err)
+			}
+			if certain {
+				return true, nil
+			}
+		}
+		return false, nil
 	default:
 		panic(fmt.Sprintf("tracechk.Mode.Violated: unknown expectation %d", m.expect))
 	}

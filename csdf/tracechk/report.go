@@ -21,9 +21,9 @@ import (
 // trace and the obligation that some of them is feasible.
 //
 // Under ExpectAbsent, which a Mode holds with ReadingMay only, a rejection is
-// reported as ABSENT and an acceptance whose refusals are all shown as
-// PRESENT, with the condition under which the trace with its refusals is
-// absent after all, and the prompt asks a reader to decide that.
+// reported as ABSENT. An acceptance present whatever the clauses is reported
+// as PRESENT; any other states the condition under which the trace with its
+// refusals is absent after all, and its prompt asks a reader to decide it.
 func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, mode Mode) error {
 	expect := mode.Expect()
 	verdicts := verdictsOf(expect)
@@ -115,11 +115,22 @@ func writeUnrefused(sb *strings.Builder, r Result, verdict string) {
 }
 
 func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result, expect Expect) error {
-	verdict := verdictsOf(expect).accepted
-	if !r.Present() {
-		verdict = "REFUSAL NOT SHOWN"
+	heading := verdictsOf(expect).accepted + " when every guard is true"
+	if !allShown(r) {
+		heading = "REFUSAL NOT SHOWN when every guard is true"
 	}
-	fmt.Fprintf(sb, "# %s: %s when every guard is true\n\n", r.Trace.Name, verdict)
+	certain := false
+	if expect == ExpectAbsent {
+		var err error
+		certain, err = presentWhateverClauses(d, r)
+		if err != nil {
+			return err
+		}
+		if certain {
+			heading = verdictsOf(expect).accepted
+		}
+	}
+	fmt.Fprintf(sb, "# %s: %s\n\n", r.Trace.Name, heading)
 	var writeBody func(*strings.Builder, *core.Diagram, Result) error
 	var prompt string
 	switch r.Reading {
@@ -141,6 +152,10 @@ func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result, expect Expe
 	switch expect {
 	case ExpectMember:
 	case ExpectAbsent:
+		if certain {
+			sb.WriteString("## Absence\n\nThe trace with its refusals is expected to be absent from the diagram, and\nevery obligation above holds whatever the clauses: it is present.\n\n")
+			return nil
+		}
 		if err := writeAbsence(sb, d, r); err != nil {
 			return err
 		}
@@ -358,6 +373,39 @@ func RefusalFormula(d *core.Diagram, p RefusalPath) (logic.Formula, error) {
 		return nil, fmt.Errorf("tracechk.RefusalFormula: %w", err)
 	}
 	return f, nil
+}
+
+// presence is that the diagram performs the trace of r, accepted under
+// ReadingMay, and makes each of its refusals: the conjunction of the
+// obligation of its runs and of each refusal.
+func presence(d *core.Diagram, r Result) (logic.Formula, error) {
+	ob, err := someFeasible(d, r.Runs)
+	if err != nil {
+		return nil, err
+	}
+	conjuncts := []logic.Formula{ob}
+	for _, rs := range r.Refused {
+		ob, err := refusalObligation(d, rs)
+		if err != nil {
+			return nil, err
+		}
+		conjuncts = append(conjuncts, ob)
+	}
+	return logic.Simplify(logic.And(conjuncts...)), nil
+}
+
+// presentWhateverClauses says whether r is a trace accepted under
+// ReadingMay whose presence simplifies to true, so that the diagram performs
+// it and makes each of its refusals whatever the clauses.
+func presentWhateverClauses(d *core.Diagram, r Result) (bool, error) {
+	if r.Reading != ReadingMay || !r.Accepted() {
+		return false, nil
+	}
+	f, err := presence(d, r)
+	if err != nil {
+		return false, err
+	}
+	return logic.IsTrue(f), nil
 }
 
 // refusalObligation is that the diagram makes the refusal of rs along some

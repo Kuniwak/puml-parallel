@@ -1007,12 +1007,15 @@ described above. `absent` expects it not to be: the sequence is no trace of
 the diagram, or some refusal is no failure of its prefix. It needs
 `-reading may`, under which both are memberships; with `must` the tool refuses
 the option. A rejected sequence, and a refusal the diagram cannot make
-whatever its clauses, are reported as `ABSENT`. A sequence accepted with
-every refusal shown is reported as `PRESENT`, and one with a refusal not
-shown as `REFUSAL NOT SHOWN`, each with the condition under which it is
-absent after all, `Absent iff:` the obligation of its runs or of some
-refusal fails. The prompt asks for `ABSENT` or `PRESENT`, and the tool exits
-1 when some TSV is `PRESENT` with every guard true and 0 otherwise.
+whatever its clauses, are reported as `ABSENT`. A sequence whose
+obligations simplify to true, as when no clause lies along some run and some
+path to each refusal, is present whatever the clauses; it is reported as
+`PRESENT`, and the tool exits 1. Any other accepted sequence is reported as `PRESENT when every
+guard is true`, or as `REFUSAL NOT SHOWN`, with the condition under which it
+is absent after all, `Absent iff:` the obligation of its runs or of some
+refusal fails; its prompt asks for `ABSENT` or `PRESENT`, and the exit
+status stays 0. So, as with `member` under `may`, the tool exits 1 only for a
+verdict no clause can change.
 
 A trace event is text, so it is looked up in the diagram by one of two simple
 rules chosen with `-match`. `exact` (the default) accepts it as an event of a
@@ -1059,11 +1062,11 @@ implementation.
 $ csdftracechk -reading may -expect absent impl.puml outside.tsv
 ```
 
-In the exploratory direction, an exit status of 1 is a counterexample to
-refinement whatever the clauses of the specification. In the planned
-direction it is one when every guard of the implementation is true, and the
-report states, after `Absent iff:`, the condition under which the
-implementation does not have the sample after all.
+In either direction an exit status of 1 is a counterexample to refinement
+whatever the clauses. In the planned direction a sample the implementation
+has only if its clauses hold exits 0, and the report states, after
+`Absent iff:`, the condition under which the implementation does not have
+it.
 
 ## State transition table
 

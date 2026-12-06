@@ -187,10 +187,9 @@ func CheckAll(m Match, mode Mode, d *core.Diagram, traces []Trace) []Result {
 	return results
 }
 
-// Present reports whether the diagram performs the trace and makes each of
-// its refusals with every guard true: it is accepted and every refusal is
-// shown.
-func (r Result) Present() bool {
+// allShown says whether the trace is accepted and the diagram makes each of
+// its refusals with every guard true.
+func allShown(r Result) bool {
 	return r.Accepted() && !slices.ContainsFunc(r.Refused, func(rs RefusalStep) bool { return !rs.Shown() })
 }
 

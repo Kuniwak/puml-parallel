@@ -44,7 +44,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				return fmt.Errorf("csdftracechkcmd.NewMainFunc: %w", err)
 			}
 		}
-		if opts.Mode.Violated(results) {
+		violated, err := opts.Mode.Violated(diagram, results)
+		if err != nil {
+			return fmt.Errorf("csdftracechkcmd.NewMainFunc: %w", err)
+		}
+		if violated {
 			return errors.New(violation(opts.Mode.Expect()))
 		}
 		return nil
@@ -57,7 +61,7 @@ func violation(expect tracechk.Expect) string {
 	case tracechk.ExpectMember:
 		return "csdftracechkcmd.NewMainFunc: some trace is not a trace of the diagram even with every guard true, or states a refusal the diagram cannot make whatever its guards"
 	case tracechk.ExpectAbsent:
-		return "csdftracechkcmd.NewMainFunc: some trace, with its refusals, is present in the diagram with every guard true"
+		return "csdftracechkcmd.NewMainFunc: some trace, with its refusals, is present in the diagram whatever its clauses"
 	default:
 		panic(fmt.Sprintf("csdftracechkcmd: unknown expectation %d", expect))
 	}
