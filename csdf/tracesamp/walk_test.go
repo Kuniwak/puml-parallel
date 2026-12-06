@@ -1,0 +1,70 @@
+package tracesamp_test
+
+import (
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
+	"github.com/google/go-cmp/cmp"
+)
+
+func read(t *testing.T, src string) *core.Diagram {
+	t.Helper()
+	d, err := step2test.Read(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// traces are the traces of the nodes visit is given, in order.
+func traces(walk func(visit func(tracesamp.Node) bool)) [][]string {
+	got := [][]string{}
+	walk(func(n tracesamp.Node) bool {
+		got = append(got, n.Trace)
+		return true
+	})
+	return got
+}
+
+// forked goes by tau to A, then p to B or to C, and only C goes on with q.
+const forked = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> I\nI --> A : tau\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
+
+func TestBFS(t *testing.T) {
+	testCases := map[string]struct {
+		Diagram string
+		Depth   int
+		Want    [][]string
+	}{
+		"a linear diagram up to the depth": {
+			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> a : y\n@enduml\n",
+			Depth:   3,
+			Want:    [][]string{{}, {"x"}, {"x", "y"}, {"x", "y", "x"}},
+		},
+		"two edges for one event from one state set make one trace, tau silent": {
+			Diagram: forked,
+			Depth:   5,
+			Want:    [][]string{{}, {"p"}, {"p", "q"}},
+		},
+		"the events of a state set in sorted order, with their fields": {
+			Diagram: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n",
+			Depth:   1,
+			Want:    [][]string{{}, {"in?k"}, {"z"}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			s := tracesamp.New(read(t, tc.Diagram))
+
+			// Execute
+			got := traces(func(visit func(tracesamp.Node) bool) { s.BFS(tc.Depth, visit) })
+
+			// Assert
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}

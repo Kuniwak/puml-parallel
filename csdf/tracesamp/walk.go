@@ -1,0 +1,79 @@
+// Package tracesamp samples the traces of a Composable State Diagram with
+// every guard taken as true, tau steps silent. A trace's node is the set of
+// states the diagram may be in after it (subset construction), so traces
+// are distinct sequences however nondeterministic the diagram is.
+package tracesamp
+
+import (
+	"maps"
+	"slices"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+)
+
+// Sampler walks the traces of one diagram.
+type Sampler struct {
+	l *lts.LTS
+}
+
+// New is the Sampler of d: its LTS with every guard true, an edge's label
+// its event as core.Event.Label writes it.
+func New(d *core.Diagram) *Sampler {
+	ids := map[string]lts.State{}
+	id := func(s string) lts.State {
+		if i, ok := ids[s]; ok {
+			return i
+		}
+		ids[s] = len(ids)
+		return ids[s]
+	}
+	l := lts.New(id(d.Init))
+	for _, e := range d.Edges {
+		label := e.Event.Label()
+		if e.Event.Channel == core.Tau {
+			label = lts.Tau
+		}
+		l.Add(id(e.Src), label, id(e.Dst))
+	}
+	return &Sampler{l: l}
+}
+
+// Node is a trace and the states the diagram may be in after it.
+type Node struct {
+	Trace  []string
+	States lts.Set
+}
+
+func (s *Sampler) root() Node {
+	return Node{Trace: []string{}, States: s.l.TauClosure(lts.Set{s.l.Init: true})}
+}
+
+// Events are the visible events some state of n can perform, sorted.
+func (s *Sampler) Events(n Node) []string {
+	return slices.Sorted(maps.Keys(s.l.Initials(n.States)))
+}
+
+// After is the node of n's trace followed by event.
+func (s *Sampler) After(n Node, event string) Node {
+	return Node{Trace: append(slices.Clone(n.Trace), event), States: s.l.After(n.States, event)}
+}
+
+// BFS visits every trace of at most depth events breadth first, the events
+// after a trace in sorted order, until visit returns false.
+func (s *Sampler) BFS(depth int, visit func(Node) bool) {
+	queue := []Node{s.root()}
+	for len(queue) > 0 {
+		n := queue[0]
+		queue = queue[1:]
+		if !visit(n) {
+			return
+		}
+		if len(n.Trace) == depth {
+			continue
+		}
+		for _, e := range s.Events(n) {
+			queue = append(queue, s.After(n, e))
+		}
+	}
+}
