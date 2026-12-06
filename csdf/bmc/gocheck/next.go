@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 )
 
 // nextOptions are the arguments of csdfirbmc next the executable takes.
@@ -33,7 +33,7 @@ func parseNext(args []string, stderr io.Writer) (*nextOptions, error) {
 	fs.BoolVar(&o.query.Initial, "initial", false, "the values of the start state")
 	fs.StringVar(&state, "state", "", "the current state, as a runtime state")
 	fs.IntVar(&edge, "edge", -1, "the outgoing edge taken, numbered from 0 in the diagram's order")
-	fs.Var(model.EnvFlag(o.query.Env), "env", "give the declared function NAME the value true or false (repeatable)")
+	fs.Var(cliflag.Env(o.query.Env), "env", "give the declared function NAME the value true or false (repeatable)")
 	positional, err := parseInterspersed(fs, args)
 	if err != nil {
 		return nil, err

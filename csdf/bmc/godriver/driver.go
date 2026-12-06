@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -55,7 +56,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 	fs.SetOutput(stderr)
 	fs.IntVar(&o.maxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
 	fs.IntVar(&o.jobs, "jobs", 1, "explore the states in this many goroutines; the report is the same")
-	fs.Var(model.EnvFlag(o.env), "env", "give the function NAME of the environment the value true or false (repeatable)")
+	fs.Var(cliflag.Env(o.env), "env", "give the function NAME of the environment the value true or false (repeatable)")
 	var json bool
 	fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
 	given := make([]refused, len(unsupported))

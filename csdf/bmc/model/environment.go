@@ -6,22 +6,6 @@ import (
 	"strings"
 )
 
-// EnvFlag is csdfirbmc's --env NAME=true|false, repeatable, as a
-// flag.Value filling the map: the truth value of each function of the
-// environment it names.
-type EnvFlag map[string]bool
-
-func (e EnvFlag) String() string { return "" }
-
-func (e EnvFlag) Set(s string) error {
-	name, b, ok := strings.Cut(s, "=")
-	if !ok || name == "" || (b != "true" && b != "false") {
-		return fmt.Errorf("%q is not NAME=true|false", s)
-	}
-	e[name] = b == "true"
-	return nil
-}
-
 // UndeclaredError is --env giving functions the checks data's environment
 // does not declare.
 type UndeclaredError struct{ Functions []string }
