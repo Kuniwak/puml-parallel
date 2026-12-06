@@ -10,4 +10,9 @@ const (
 	// an environment offering the events one at a time is guaranteed to have
 	// each accepted.
 	ReadingMust Reading = iota
+	// ReadingMay takes a trace as one of the diagram when some run performs
+	// it, tau edges followed silently: membership in its traces. A trace no
+	// run performs with every guard true is none whatever the guards, since
+	// a false guard only removes runs.
+	ReadingMay
 )

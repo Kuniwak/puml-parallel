@@ -78,7 +78,8 @@ type Step struct {
 
 // Rejection says where the trace stops being one, even with every guard true:
 // after Index events, the diagram may be in a stable state that has no edge for
-// Event, so it may refuse Event there.
+// Event, so it may refuse Event there; under ReadingMay, no state it may be in
+// has an edge for Event, so no run performs the trace.
 type Rejection struct {
 	Index int
 	Event string
@@ -89,10 +90,13 @@ type Rejection struct {
 	// It is empty only when nothing can perform Event and no state is stable,
 	// i.e. the diagram diverges instead.
 	Refusing []string
-	// Enabled are the visible events the refusing states can perform, sorted.
+	// Enabled are the visible events the refusing states can perform, sorted;
+	// under ReadingMay, those any of States can.
 	Enabled []string
 	// Paths are the ways the diagram reaches a refusing state. The refusal is
 	// real unless the clauses along every one of them are unsatisfiable.
+	// Under ReadingMay there are none: no state of States can perform Event,
+	// so the rejection holds whatever the clauses.
 	Paths []PrefixPath
 }
 
@@ -131,13 +135,18 @@ type Unrefused struct {
 	Stable []string
 }
 
-// Result is the verdict on one trace: its steps and refusal steps when it is
-// accepted, or where it was rejected or which refusal the diagram cannot
-// make whatever its guards.
+// Result is the verdict on one trace: when it is accepted, its steps under
+// ReadingMust or its runs under ReadingMay, and its refusal steps; or where
+// it was rejected or which refusal the diagram cannot make whatever its
+// guards.
 type Result struct {
-	Trace     Trace
-	Reading   Reading
-	Steps     []Step
+	Trace   Trace
+	Reading Reading
+	Steps   []Step
+	// Runs are, under ReadingMay, the paths performing the whole trace (Runs).
+	// The trace is a trace of the diagram iff, along some of them, the
+	// clauses can all hold.
+	Runs      []Path
 	Refused   []RefusalStep
 	Rejection *Rejection
 	Unrefused *Unrefused
@@ -212,12 +221,14 @@ func (g graph) tauClosure(states map[string]bool) map[string]bool {
 	return out
 }
 
-// Check reports whether t is a trace of d in the stable-failures sense, taking
-// every guard as true: for every prefix, no stable state the diagram may reach
-// by performing it refuses the next event. This is the reading under which an
-// environment offering the events one at a time is guaranteed to have each
-// accepted; under the plain traces reading a nondeterministic branch that gets
-// stuck would not count.
+// Check reports whether t is a trace of d under reading, taking every guard
+// as true. Under ReadingMust, for every prefix, no stable state the diagram
+// may reach by performing it refuses the next event: the reading under which
+// an environment offering the events one at a time is guaranteed to have each
+// accepted. Under ReadingMay, some run performs the whole trace, so a
+// nondeterministic branch that gets stuck does not count against it. Under
+// either, each refusal of t must be one some stable state the diagram may be
+// in after its prefix can make, which makes (prefix, events) a failure of d.
 //
 // A path never repeats a state within one run of tau edges, so a tau cycle
 // yields finitely many paths, and paths that would go round one are left out.
@@ -247,7 +258,16 @@ func Check(m Match, reading Reading, d *core.Diagram, t Trace) Result {
 				refusing[s] = true
 			}
 		}
-		if len(refusing) > 0 || len(next) == 0 {
+		if reading == ReadingMay && len(next) == 0 {
+			return Result{Trace: t, Reading: reading, Rejection: &Rejection{
+				Index:    i,
+				Event:    event,
+				States:   sorted(states),
+				Refusing: sorted(refusing),
+				Enabled:  enabledEvents(states, g),
+			}}
+		}
+		if reading == ReadingMust && (len(refusing) > 0 || len(next) == 0) {
 			paths := prefixPaths(m, d, g, trace, i+1)[i]
 			if len(refusing) > 0 {
 				paths = slices.DeleteFunc(paths, func(p PrefixPath) bool { return !refusing[p.Dst] })
@@ -265,9 +285,16 @@ func Check(m Match, reading Reading, d *core.Diagram, t Trace) Result {
 	}
 
 	byIndex := prefixPaths(m, d, g, trace, len(trace)+1)
-	steps := make([]Step, 0, len(trace))
-	for i, event := range trace {
-		steps = append(steps, Step{Index: i, Event: event, Paths: byIndex[i]})
+	var steps []Step
+	var runs []Path
+	switch reading {
+	case ReadingMay:
+		runs = Runs(m, d, trace)
+	default:
+		steps = make([]Step, 0, len(trace))
+		for i, event := range trace {
+			steps = append(steps, Step{Index: i, Event: event, Paths: byIndex[i]})
+		}
 	}
 	var refused []RefusalStep
 	for _, r := range t.Refusals {
@@ -281,7 +308,7 @@ func Check(m Match, reading Reading, d *core.Diagram, t Trace) Result {
 		}
 		refused = append(refused, rs)
 	}
-	return Result{Trace: t, Reading: reading, Steps: steps, Refused: refused}
+	return Result{Trace: t, Reading: reading, Steps: steps, Runs: runs, Refused: refused}
 }
 
 // refuses says whether s is stable and has no edge for any of events.

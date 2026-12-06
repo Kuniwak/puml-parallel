@@ -269,3 +269,67 @@ func TestCheckRefusals(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckMay(t *testing.T) {
+	type testCase struct {
+		Diagram    string
+		Trace      tracechk.Trace
+		WantResult func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result
+	}
+
+	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
+
+	testCases := map[string]testCase{
+		"a trace one nondeterministic branch performs is accepted with the runs performing it": {
+			Diagram: forked,
+			Trace:   tracechk.Trace{Events: []string{"p", "q"}},
+			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
+				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMay, Runs: []tracechk.Path{
+					{edge(t, d, "A --> C"), edge(t, d, "C --> D")},
+				}}
+			},
+		},
+		"an event no state the diagram may be in has an edge for rejects the trace, with no path to make it conditional": {
+			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau\na --> c : y\nb --> c : x\n@enduml\n",
+			Trace:   tracechk.Trace{Events: []string{"z"}},
+			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
+				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMay, Rejection: &tracechk.Rejection{
+					Index: 0, Event: "z", States: []string{"a", "b"}, Refusing: []string{"b"}, Enabled: []string{"x", "y"},
+				}}
+			},
+		},
+		"each refusal is a failure of its own prefix, though the must reading would reject the trace": {
+			Diagram: forked,
+			Trace: tracechk.Trace{Events: []string{"p", "q"}, Refusals: []tracechk.Refusal{
+				{After: 1, Events: []string{"q"}},
+				{After: 2, Events: []string{"p", "q"}},
+			}},
+			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
+				ab, ac, cd := edge(t, d, "A --> B"), edge(t, d, "A --> C"), edge(t, d, "C --> D")
+				return tracechk.Result{
+					Trace: tr, Reading: tracechk.ReadingMay,
+					Runs: []tracechk.Path{{ac, cd}},
+					Refused: []tracechk.RefusalStep{
+						{Refusal: tr.Refusals[0], Paths: []tracechk.PrefixPath{{Path: tracechk.Path{ab}, Dst: "B"}}},
+						{Refusal: tr.Refusals[1], Paths: []tracechk.PrefixPath{{Path: tracechk.Path{ac, cd}, Dst: "D"}}},
+					},
+				}
+			},
+		},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := read(t, tc.Diagram)
+
+			// Execute
+			got := tracechk.Check(tracechk.MatchExact, tracechk.ReadingMay, d, tc.Trace)
+
+			// Assert
+			if diff := cmp.Diff(tc.WantResult(t, d, tc.Trace), got); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
