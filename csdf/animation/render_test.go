@@ -348,7 +348,7 @@ func TestRenderStateValuePromptShouldShowTheClausesOfItsEdgeAsTheDisplayGivenWri
 	}{
 		"the start edge": {
 			pending: func(t *testing.T, s *Session) Pending { return s.Pending() },
-			want:    []string{"Guard:\n  (none)\n", "Post Condition:\n  @EQ(K', 0)\n"},
+			want:    []string{"Guard:\n  (none)\n", "Post Condition:\n  @EMPTY(M')\n  @EQ(K', 0)\n"},
 		},
 		"an edge": {
 			pending: func(t *testing.T, s *Session) Pending {

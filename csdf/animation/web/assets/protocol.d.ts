@@ -43,7 +43,6 @@ interface EngineState {
 // Frame says what a post leaves of the variables.
 interface Frame {
   rest: string;
-  emptied?: string[];
   unchanged?: string[];
 }
 

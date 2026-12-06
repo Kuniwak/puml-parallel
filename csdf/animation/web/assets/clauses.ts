@@ -57,8 +57,8 @@
     // clauseRows are the rows of the clauses keys names (guard, post) of an
     // edge: the prose version's when it writes them, else formal's, the
     // engine's.
-    // The engine's post is shown as its frame: what it empties and keeps
-    // apart, one row each, then the rest. Given names (namesOf), a clause is
+    // The engine's post is shown as its frame: the rest, then what it keeps
+    // on a row of its own. Given names (namesOf), a clause is
     // shown marked: the engine's by its text (marked), the prose version's
     // by its lines (markedLines); without, as written.
     function clauseRows(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null, names: Names | null): [string, string | Node][] {
@@ -75,7 +75,6 @@
         const frame = k === "post" && !written ? formal.post_frame : null;
         if (!frame) return [[t(CLAUSE_LABELS[k]), written ? shownSpelled(written[k]!, NONE_IDS[k]) : shown(formal[k]!, NONE_IDS[k])]];
         const rows: [string, string | Node][] = [];
-        if (frame.emptied) rows.push([t("clause.emptied"), listed(frame.emptied)]);
         if (frame.unchanged) rows.push([t("clause.unchanged"), listed(frame.unchanged)]);
         if (rows.length === 0 || frame.rest !== "(none)") rows.unshift([t(CLAUSE_LABELS[k]), shown(frame.rest, NONE_IDS[k])]);
         return rows;

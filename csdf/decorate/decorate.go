@@ -21,17 +21,17 @@ import (
 
 // Words are the words a decorated label is written with.
 type Words struct {
-	Event, Condition, Change, Kept, Emptied string
-	Before, After, Field                    string
-	// Phrases spell the clauses, and list the variables kept or emptied
-	// with their Separator.
+	Event, Condition, Change, Kept string
+	Before, After, Field           string
+	// Phrases spell the clauses, and list the variables kept with their
+	// Separator.
 	animation.Phrases
 }
 
 // English and Japanese are the words of those languages.
 var (
-	English  = Words{Event: "Event", Condition: "Condition", Change: "Change", Kept: "Kept", Emptied: "Emptied", Before: "before", After: "after", Field: "event", Phrases: animation.English}
-	Japanese = Words{Event: "イベント", Condition: "条件", Change: "変化", Kept: "維持", Emptied: "空にする", Before: "前状態", After: "次状態", Field: "イベント", Phrases: animation.Japanese}
+	English  = Words{Event: "Event", Condition: "Condition", Change: "Change", Kept: "Kept", Before: "before", After: "after", Field: "event", Phrases: animation.English}
+	Japanese = Words{Event: "イベント", Condition: "条件", Change: "変化", Kept: "維持", Before: "前状態", After: "次状態", Field: "イベント", Phrases: animation.Japanese}
 )
 
 // WordsOf are the words of the language lang names (en, ja), and whether
@@ -57,7 +57,7 @@ const (
 // edge, the start edge and each end edge decorated, every line in its
 // place; an error when a clause cannot be spelled in w. d is the diagram
 // read from source with its markers lifted (docs/NO_BUILTIN_SYNTAX.md): an
-// edge's variables emptied and kept are read from its post, and every
+// edge's variables kept are read from its post, and every
 // other conjunct of its clauses is drawn on a line of its own as spell
 // writes it back, as the diagram spells it (Display).
 func Decorate(source string, d *core.Diagram, w Words, spell core.Spell) (string, error) {
@@ -138,7 +138,7 @@ func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, g
 		}
 		sb.WriteString("</b>")
 	}
-	emptied, unchanged, rest := animation.SplitFrame(post)
+	unchanged, rest := animation.SplitFrame(post)
 	guard, err := back(guard, core.RoleGuard)
 	if err != nil {
 		return "", err
@@ -163,7 +163,6 @@ func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, g
 	}
 	section(&sb, w.Condition, conditions)
 	section(&sb, w.Change, changes)
-	listed(&sb, w.Emptied, emptied, w)
 	listed(&sb, w.Kept, unchanged, w)
 	return sb.String(), nil
 }

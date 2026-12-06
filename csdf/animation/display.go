@@ -43,12 +43,12 @@ func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
 		return ClauseLines(written), nil
 	}
 	frame := func(post clause.And, line int) (Frame, error) {
-		emptied, unchanged, rest := SplitFrame(post)
+		unchanged, rest := SplitFrame(post)
 		restLines, err := lines(rest, core.RolePost, line)
 		if err != nil {
 			return Frame{}, err
 		}
-		return Frame{Rest: ClauseText(rest), RestLines: restLines, Emptied: emptied, Unchanged: unchanged}, nil
+		return Frame{Rest: ClauseText(rest), RestLines: restLines, Unchanged: unchanged}, nil
 	}
 	init, err := frame(d.InitPost, d.InitLine)
 	if err != nil {

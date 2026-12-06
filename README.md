@@ -527,12 +527,12 @@ $ git diff -U0 origin/master -- examples/csdfparallel/vending_machine.puml \
 `csdfdecorate` prints a diagram with the label of each edge, the start edge
 and each end edge written for people in PlantUML's Creole: a line each for
 the event, the condition, the change and the variables kept (a marker of
-`eq`, such as the Go glue's `csdfbuiltin.Eq($x', $x)`) or emptied (a marker
-of `empty`, such as `csdfbuiltin.Empty($x')`), one conjunct to a line.
+`eq`, such as the Go glue's `csdfbuiltin.Eq($x', $x)`), one conjunct to a
+line.
 These lines are read from the conjuncts the glue lifts: a clause written as
 one atom of the glue's conjunction (`… && …`), as `csdflint -rewrite` and
 the composing tools write it, is split at it as one written with ` ∧ ` is,
-and each conjunct other than a kept or emptied variable is printed as the
+and each conjunct other than a kept variable is printed as the
 diagram writes it, a construct as its marker
 (docs/NO_BUILTIN_SYNTAX.md, Display). A hole is drawn as its term,
 without `$` or braces. Each variable and field
@@ -540,8 +540,7 @@ a hole's term names is in colour, followed, small and grey, by where it
 comes from: after the step when primed, the event for a field of the event,
 before the step otherwise. A name written without `$` is the atom's text
 and is drawn as written, so write a variable as a hole for it to show, as
-`$y' is $y`. The kept and the emptied lines name their variables without an
-origin. `-lang` picks the words, `en` (the default) or `ja`. Every line
+`$y' is $y`. The kept line names its variables without an origin. `-lang` picks the words, `en` (the default) or `ja`. Every line
 stays where it was, so a drawing of the output maps to the diagram as a
 drawing of the diagram does, and `csdfreplweb` can draw with it.
 It takes a glue by `-evaluator-go`, `-evaluator` or `-evaluator-module`

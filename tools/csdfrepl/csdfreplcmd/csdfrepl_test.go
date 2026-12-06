@@ -486,7 +486,7 @@ end note
 	}
 	out := spy.Stdout.String()
 	for _, want := range []string{
-		"Post Condition:\n  csdfbuiltin.Eq($k', csdfbuiltin.Int(0))\n\nEmptied:\n  m\n",
+		"Post Condition:\n  csdfbuiltin.Empty($m')\n  csdfbuiltin.Eq($k', csdfbuiltin.Int(0))\n",
 		"[0] put?x -> Open\n      Guard: csdfbuiltin.Notin($m, $x)\n             csdfbuiltin.Ne($x, $k)\n      Post: csdfbuiltin.Update($m', $m, $x, csdfbuiltin.Int(1))\n            csdfbuiltin.Eq($k', $x)\n",
 		"Guard:\n  csdfbuiltin.Notin($m, $x)\n  csdfbuiltin.Ne($x, $k)\n",
 		"  m = {\"1\":1}\n  k = 1\n",

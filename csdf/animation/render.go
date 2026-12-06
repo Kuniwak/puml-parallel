@@ -170,16 +170,12 @@ type labelledLines struct {
 }
 
 // postRows are the rows a post's frame is shown in, as the page shows them:
-// the rest under label, then the variables kept and those emptied, a row
-// each when there are any; the rest is left out when it is empty and a row
-// of variables follows.
+// the rest under label, then the variables kept on a row when there are
+// any; the rest is left out when it is empty and that row follows.
 func postRows(f Frame, label string) []labelledLines {
 	var rows []labelledLines
 	if len(f.Unchanged) > 0 {
 		rows = append(rows, labelledLines{"Kept", []string{strings.Join(f.Unchanged, ", ")}})
-	}
-	if len(f.Emptied) > 0 {
-		rows = append(rows, labelledLines{"Emptied", []string{strings.Join(f.Emptied, ", ")}})
 	}
 	if len(rows) == 0 || len(f.RestLines) > 0 {
 		rows = append([]labelledLines{{label, f.RestLines}}, rows...)
