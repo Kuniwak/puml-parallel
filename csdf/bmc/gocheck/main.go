@@ -28,22 +28,6 @@ type options struct {
 	stats     bool
 }
 
-// reductions are the reductions o asks for, by csdfirbmc's names in its
-// order.
-func (o *options) reductions() []string {
-	var out []string
-	if o.cone {
-		out = append(out, "cone")
-	}
-	if o.por {
-		out = append(out, "por")
-	}
-	if o.symmetry {
-		out = append(out, "symmetry")
-	}
-	return out
-}
-
 func parse(args []string, stderr io.Writer) (*options, error) {
 	o := &options{env: map[string]bool{}}
 	fs := flag.NewFlagSet("csdfirbmc", flag.ContinueOnError)
@@ -100,14 +84,14 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 			fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
 			return 2
 		}
-		opts.Symmetry = &explore.Symmetry{TellsApart: p.AtomTellsApart, ModuleTellsApart: p.TellsApart, EnvironmentTellsApart: p.EnvironmentTellsApart}
+		opts.Symmetry = p.Symmetry()
 	}
 	r, err := inprocess.Walk(data, atoms, module, opts)
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
 		return 2
 	}
-	rep := report.Report{Ghosts: module.Checks.GhostNames(), Bound: o.maxStates, All: o.all, Reductions: o.reductions()}
+	rep := report.Report{Ghosts: module.Checks.GhostNames(), Bound: o.maxStates, All: o.all, Reductions: opts.Reductions()}
 	if o.json {
 		report.WriteJSON(stdout, r, rep)
 	} else {

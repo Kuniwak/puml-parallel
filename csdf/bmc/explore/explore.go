@@ -34,6 +34,23 @@ type Options struct {
 	Stats     bool
 }
 
+// Reductions are the reductions o takes, by csdfirbmc's names ("cone",
+// "por", "symmetry") in its order, as a report says them
+// (report.Report.Reductions).
+func (o Options) Reductions() []string {
+	var out []string
+	if o.Cone {
+		out = append(out, "cone")
+	}
+	if o.POR {
+		out = append(out, "por")
+	}
+	if o.Symmetry != nil {
+		out = append(out, "symmetry")
+	}
+	return out
+}
+
 // TellsApart is how atom tells apart two IDs of a group of groups, which
 // its arguments params range over and its arguments maps are keyed by, h
 // saying more of what may hold one, or "" when it does not: the evaluator
