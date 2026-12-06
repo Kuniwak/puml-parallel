@@ -470,8 +470,11 @@ cannot read is shown as unreadable, never as a guess.
 
 ### One language per CSDF
 
-The user passes a glue to every tool that needs one, on each invocation,
-by an explicit option; no tool chooses a glue. A CSDF records the language
+Until the major release, the user passes a glue to every tool that needs
+one, on each invocation, by an explicit option, and no tool chooses a
+glue. From the major release, a tool uses the glue given for a language,
+else that language's default glue, `csdfglue-LANG` on the PATH
+(docs/GLUE_COMMANDS.md, Default glues). A CSDF records the language
 of the glue that rendered its markers (The language of a CSDF, below), and
 a later tool given a glue of another language refuses it with exit 2.
 
@@ -482,7 +485,9 @@ agree; a CSDF recording a language other than the given glue's is refused,
 naming both: `the diagram records the language go, but the glue given
 reads python`. A tool reading the Go glue's markers in-process reads a
 CSDF recording `go` so whatever glue it is given, and refuses only a
-CSDF recording a language neither reads.
+CSDF recording a language neither reads. From the major release, a CSDF
+recording no language is refused by a tool that needs a glue (The
+language of a CSDF), and no language is read in-process.
 
 The atoms of a diagram that the given glue cannot interpret are opaque,
 uninterpreted atoms (P15), whichever glue it is: natural-language atoms
