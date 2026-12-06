@@ -8,98 +8,44 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model/modeltest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/google/go-cmp/cmp"
 )
 
-// pair is a pair of a labelled graph: the index of its edge, -1 for ✓,
-// the values of its fields and the control state after it.
-type pair struct {
-	edge   int
-	values []*value.Value
-	next   string
-}
-
-// labelled is a model of control states alone with the part of the edge
-// labels: its edges by index and the pairs out of each control state.
-type labelled struct {
-	initial []string
-	edges   []model.Edge
-	pairs   map[string][]pair
-}
-
-func state(c string) model.State {
-	return model.State{Control: c, Values: []*value.Value{}, Ghosts: []*value.Value{}}
-}
-
-func (g *labelled) Ghosts() []string { return nil }
-
-func (g *labelled) Initial() ([]model.State, error) {
-	var out []model.State
-	for _, c := range g.initial {
-		out = append(out, state(c))
-	}
-	return out, nil
-}
-
-func (g *labelled) Transitions(s model.State) ([]model.Transition, error) {
-	ls, _ := g.LabelledTransitions(s)
-	var out []model.Transition
-	for _, l := range ls {
-		out = append(out, l.Transition)
-	}
-	return out, nil
-}
-
-func (g *labelled) Inputs(model.State, string) ([][]*value.Value, error) { return nil, nil }
-
-func (g *labelled) Edges() []model.Edge { return g.edges }
-
-func (g *labelled) LabelledTransitions(s model.State) ([]model.Labelled, error) {
-	var out []model.Labelled
-	for _, p := range g.pairs[s.Control] {
-		if p.edge < 0 {
-			out = append(out, model.Labelled{Transition: model.Transition{Event: model.Tick, Next: model.Terminated}, Edge: -1})
-			continue
-		}
-		out = append(out, model.Labelled{Transition: model.Transition{Event: g.edges[p.edge].Channel, Next: state(p.next)}, Edge: p.edge, Values: p.values})
-	}
-	return out, nil
-}
-
 // diamond is s0 -a-> s1 -c-> s3, s0 -b-> s2 -d-> s3, s3 -τ-> s4 and
 // s3 -put?x!y-> s3 with the values put gives, ending at s4, and an edge
 // from a state never reached.
-func diamond(put ...*value.Value) *labelled {
-	return &labelled{
-		initial: []string{"s0"},
-		edges: []model.Edge{
+func diamond(put ...*value.Value) modeltest.Labelled {
+	return modeltest.Labelled{Graph: &modeltest.Graph{
+		Starts: []string{"s0"},
+		Labels: []model.Edge{
 			{Channel: "a"}, {Channel: "b"}, {Channel: "c"}, {Channel: "d"}, {Channel: "tau"},
 			{Channel: "put", Fields: []model.Field{{Name: "x"}, {Name: "y", Send: true}}},
 			{Channel: "never"},
 		},
-		pairs: map[string][]pair{
-			"s0": {{edge: 0, next: "s1"}, {edge: 1, next: "s2"}},
-			"s1": {{edge: 2, next: "s3"}},
-			"s2": {{edge: 3, next: "s3"}},
-			"s3": {{edge: 4, next: "s4"}, {edge: 5, values: put, next: "s3"}},
-			"s4": {{edge: -1}},
+		Pairs: map[string][]modeltest.Pair{
+			"s0": {{Edge: 0, Next: "s1"}, {Edge: 1, Next: "s2"}},
+			"s1": {{Edge: 2, Next: "s3"}},
+			"s2": {{Edge: 3, Next: "s3"}},
+			"s3": {{Edge: 4, Next: "s4"}, {Edge: 5, Values: put, Next: "s3"}},
+			"s4": {modeltest.End},
 		},
-	}
+	}}
 }
 
 // tauFirst is s0 -τ-> s1 -τ-> s2 -a-> s3, ending at s3.
-func tauFirst() *labelled {
-	return &labelled{
-		initial: []string{"s0"},
-		edges:   []model.Edge{{Channel: "tau"}, {Channel: "tau"}, {Channel: "a"}},
-		pairs: map[string][]pair{
-			"s0": {{edge: 0, next: "s1"}},
-			"s1": {{edge: 1, next: "s2"}},
-			"s2": {{edge: 2, next: "s3"}},
-			"s3": {{edge: -1}},
+func tauFirst() modeltest.Labelled {
+	return modeltest.Labelled{Graph: &modeltest.Graph{
+		Starts: []string{"s0"},
+		Labels: []model.Edge{{Channel: "tau"}, {Channel: "tau"}, {Channel: "a"}},
+		Pairs: map[string][]modeltest.Pair{
+			"s0": {{Edge: 0, Next: "s1"}},
+			"s1": {{Edge: 1, Next: "s2"}},
+			"s2": {{Edge: 2, Next: "s3"}},
+			"s3": {modeltest.End},
 		},
-	}
+	}}
 }
 
 func readFiles(t *testing.T, dir string) map[string]string {
@@ -136,7 +82,7 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 		"warning: the end at s4 has no witness: every trace found reaching it takes a tau step last, after which csdfircover traces counts no end",
 	}
 	tests := map[string]struct {
-		model     *labelled
+		model     modeltest.Labelled
 		maxStates int
 		jobs      int
 		// want are the files and wantOrder the order of their paths on
@@ -199,7 +145,7 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 
 func TestSearchFailsOnAValueItCannotWrite(t *testing.T) {
 	tests := map[string]struct {
-		model   *labelled
+		model   modeltest.Labelled
 		wantErr string
 	}{
 		"a value an event cannot hold": {model: diamond(value.Int(1), value.String("a?b")),

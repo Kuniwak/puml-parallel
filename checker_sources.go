@@ -9,7 +9,7 @@ import "embed"
 // this module they import, by their paths in the module.
 //
 //go:embed csdf/ident/*.go csdf/types/*.go csdf/clause/*.go csdf/lts/*.go csdf/core/*.go csdf/glue/*.go csdf/rendering/*.go csdf/logic/*.go csdf/obligation/*.go csdf/tracechk/*.go csdf/tracedir/*.go usererr/*.go
-//go:embed csdf/bmc/value/*.go csdf/bmc/spec/*.go csdf/bmc/checks/*.go csdf/bmc/explore/*.go csdf/bmc/model/*.go csdf/bmc/report/*.go csdf/bmc/gosymmetry/*.go csdf/bmc/inprocess/*.go csdf/bmc/gocheck/*.go csdf/bmc/godriver/*.go csdf/bmc/cliflag/*.go csdf/bmc/bfs/*.go csdf/bmc/witness/*.go csdf/bmc/gomarkers/*.go csdf/bmc/csdfbuiltin/*.go csdfbmc/constructs/*.go csdfbmc/constructs/constructs.json csdfbmc/constructs/languages.json
+//go:embed csdf/bmc/value/*.go csdf/bmc/spec/*.go csdf/bmc/checks/*.go csdf/bmc/explore/*.go csdf/bmc/model/*.go csdf/bmc/report/*.go csdf/bmc/gosymmetry/*.go csdf/bmc/inprocess/*.go csdf/bmc/gocheck/*.go csdf/bmc/godriver/*.go csdf/bmc/check/*.go csdf/bmc/cliflag/*.go csdf/bmc/bfs/*.go csdf/bmc/witness/*.go csdf/bmc/gomarkers/*.go csdf/bmc/csdfbuiltin/*.go csdfbmc/constructs/*.go csdfbmc/constructs/constructs.json csdfbmc/constructs/languages.json
 var CheckerSources embed.FS
 
 // ModulePath is the path of this module, which the sources import each

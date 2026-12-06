@@ -29,6 +29,10 @@ type Result struct {
 	Stats   []EdgeStats
 }
 
+// Found says the walk found a deadlock or a broken invariant, what
+// csdfirbmc fails by (exit 1).
+func (r *Result) Found() bool { return len(r.Deadlocks) > 0 || len(r.Violations) > 0 }
+
 // EdgeStats is what the walk took at an edge (csdfbmc/explore.py,
 // EdgeStats): Edge names it and Index is its place among the diagram's
 // edges, from 0, which tells apart edges named alike; Tried, the values of its fields in the full product the
