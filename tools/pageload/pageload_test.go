@@ -55,25 +55,39 @@ func TestLoadScriptsNamesTheTscOfTscCmdOnlyWhenItFailed(t *testing.T) {
 }
 
 func TestCachesOfAUserWithNoCacheDirectoryKeepNothing(t *testing.T) {
-	// Setup: os.UserCacheDir has neither of these to go by.
-	t.Setenv("HOME", "")
-	t.Setenv("XDG_CACHE_HOME", "")
-	t.Setenv("LocalAppData", "")
-	asked := 0
-	counted := func() (fs.FS, error) { asked++; return fstest.MapFS{}, nil }
 	key := func() (string, error) { return "k", nil }
-
-	// Execute
-	_, scripts := Caches()
-	for range 2 {
-		if _, err := scripts(key, counted)(); err != nil {
-			t.Fatal(err)
-		}
+	tests := map[string]func(asked *int) error{
+		"the engine": func(asked *int) error {
+			engines, _ := Caches()
+			_, err := engines(key, func() (web.Engine, error) { *asked++; return web.Engine{}, nil })()
+			return err
+		},
+		"the scripts": func(asked *int) error {
+			_, scripts := Caches()
+			_, err := scripts(key, func() (fs.FS, error) { *asked++; return fstest.MapFS{}, nil })()
+			return err
+		},
 	}
+	for name, load := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup: os.UserCacheDir has neither of these to go by.
+			t.Setenv("HOME", "")
+			t.Setenv("XDG_CACHE_HOME", "")
+			t.Setenv("LocalAppData", "")
+			asked := 0
 
-	// Assert
-	if asked != 2 {
-		t.Errorf("asked the source %d times, want 2", asked)
+			// Execute
+			for range 2 {
+				if err := load(&asked); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			// Assert
+			if asked != 2 {
+				t.Errorf("asked the source %d times, want 2", asked)
+			}
+		})
 	}
 }
 

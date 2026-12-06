@@ -108,14 +108,18 @@ func TestTscWithNoSuchCommandIsErrNoTsc(t *testing.T) {
 
 func TestTscThatFailsIsATscErrorNamingItsCommand(t *testing.T) {
 	// Setup
-	tsc := Tsc{Cmd: []string{"false"}, Sources: []fs.FS{fstest.MapFS{}}}
+	cmd := tsctest.Cmd(t)
+	sources := fstest.MapFS{
+		"tsconfig.json": {Data: []byte(tsconfig)},
+		"a.ts":          {Data: []byte("const x: number = \"one\";\n")},
+	}
 
 	// Execute
-	_, err := tsc.Source()()
+	_, err := Tsc{Cmd: cmd, Sources: []fs.FS{sources}}.Source()()
 
 	// Assert
 	var tscErr *TscError
-	if !errors.As(err, &tscErr) || tscErr.Cmd[0] != "false" {
-		t.Errorf("want a TscError of false, got %v", err)
+	if !errors.As(err, &tscErr) || tscErr.Cmd[0] != cmd[0] {
+		t.Errorf("want a TscError of %s, got %v", cmd[0], err)
 	}
 }
