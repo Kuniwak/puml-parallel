@@ -23,10 +23,8 @@ import (
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	engineCache, scriptCache := pageload.Caches()
-	wd, _ := os.Getwd()
-	return newMainFunc(csdfreplwebcmd.RunPlantUML, func(opts *Options) engineload.Source { return engineload.Of(opts.Engine, wd, engineCache) }, func(opts *Options) scriptload.Source {
-		return scriptload.Of(opts.TscCmd, scriptCache, tutorial.ScriptSources()...)
+	return newMainFunc(csdfreplwebcmd.RunPlantUML, func(opts *Options) engineload.Source { return pageload.Engine(opts.Engine) }, func(opts *Options) scriptload.Source {
+		return pageload.Scripts(opts.TscCmd, pageload.TutorialSources())
 	})
 }
 

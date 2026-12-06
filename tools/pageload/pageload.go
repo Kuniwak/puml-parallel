@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/dircache"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 )
 
 // Caches are where csdfreplweb and csdftutor keep the engine and the
@@ -28,6 +29,34 @@ func Caches() (engineload.Cache, scriptload.Cache) {
 	}
 	root := filepath.Join(dir, "csdfreplweb")
 	return engineload.Cached(root), scriptload.Cached(filepath.Join(root, "scripts"))
+}
+
+// PageSources are the TypeScript of the scripts of a page of csdfreplweb.
+func PageSources() []fs.FS { return []fs.FS{web.ScriptSources()} }
+
+// TutorialSources are the TypeScript of the scripts of a tutorial of
+// csdftutor.
+func TutorialSources() []fs.FS { return tutorial.ScriptSources() }
+
+// EmbeddedSources are the sources of the scripts of each page a release
+// embeds compiled (scriptload.Release).
+func EmbeddedSources() [][]fs.FS { return [][]fs.FS{PageSources(), TutorialSources()} }
+
+// Engine is the Source of the engine of a page (engineload.Of): the file
+// at path if one is given, else the one the binary embeds, else the one Go
+// builds in the working directory, kept by Caches.
+func Engine(path string) engineload.Source {
+	cache, _ := Caches()
+	wd, _ := os.Getwd()
+	return engineload.Of(path, wd, cache)
+}
+
+// Scripts is the Source of the scripts of a page whose TypeScript is
+// sources (scriptload.Of): those the binary embeds, else those the tsc
+// tscCmd names compiles, kept by Caches.
+func Scripts(tscCmd []string, sources []fs.FS) scriptload.Source {
+	_, cache := Caches()
+	return scriptload.Of(tscCmd, cache, sources...)
 }
 
 // LoadEngine is the engine source answers, saying what to do when it

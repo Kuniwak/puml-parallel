@@ -46,10 +46,8 @@ type ChooseEngine func(opts *Options) engineload.Source
 type ChooseScripts func(opts *Options) scriptload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	engineCache, scriptCache := pageload.Caches()
-	wd, _ := os.Getwd()
-	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return engineload.Of(opts.Engine, wd, engineCache) }, func(opts *Options) scriptload.Source {
-		return scriptload.Of(opts.TscCmd, scriptCache, web.ScriptSources())
+	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return pageload.Engine(opts.Engine) }, func(opts *Options) scriptload.Source {
+		return pageload.Scripts(opts.TscCmd, pageload.PageSources())
 	})
 }
 

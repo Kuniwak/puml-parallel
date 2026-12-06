@@ -1,8 +1,7 @@
 // Command buildscripts compiles the scripts of the web pages from their
 // TypeScript by the tsc -tsc-cmd names, and writes into the directory -o
-// names, emptied first but for its .gitignore, those of each page, a page
-// of csdfreplweb (web.ScriptSources) and a tutorial
-// (tutorial.ScriptSources), under the digest of their sources
+// names, emptied first but for its .gitignore, those of each page a
+// release embeds (pageload.EmbeddedSources), under the digest of their sources
 // (scriptload.SourcesDigest). A release runs it before building csdfreplweb
 // and csdftutor with the embedscripts tag, which embeds what it writes into
 // csdf/animation/web/scriptload/embedded.
@@ -11,14 +10,12 @@ package main
 import (
 	"flag"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
 )
 
 func main() {
@@ -49,7 +46,7 @@ func run(out string, tscCmd []string) error {
 	if err := empty(out); err != nil {
 		return err
 	}
-	for _, sources := range [][]fs.FS{{web.ScriptSources()}, tutorial.ScriptSources()} {
+	for _, sources := range pageload.EmbeddedSources() {
 		scripts, err := scriptload.Tsc{Cmd: tscCmd, Sources: sources}.Source()()
 		if err != nil {
 			return err

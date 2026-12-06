@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 	"github.com/Kuniwak/puml-parallel/v14/internal/tsctest"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
 )
 
 func TestRunWritesTheScriptsOfEachPageUnderTheDigestOfItsSources(t *testing.T) {
@@ -32,8 +33,8 @@ func TestRunWritesTheScriptsOfEachPageUnderTheDigestOfItsSources(t *testing.T) {
 		sources []fs.FS
 		scripts []string
 	}{
-		"a page":     {sources: []fs.FS{web.ScriptSources()}, scripts: web.ScriptNames()},
-		"a tutorial": {sources: tutorial.ScriptSources(), scripts: tutorial.ScriptNames()},
+		"a page":     {sources: pageload.PageSources(), scripts: web.ScriptNames()},
+		"a tutorial": {sources: pageload.TutorialSources(), scripts: tutorial.ScriptNames()},
 	} {
 		digest, err := scriptload.SourcesDigest(page.sources...)
 		if err != nil {
