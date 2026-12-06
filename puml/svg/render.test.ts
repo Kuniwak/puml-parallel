@@ -38,3 +38,13 @@ test("render paints a shape by the class of its group and its part, which the dr
   assert.match(drawn("cluster", "rect", "body"), / fill="#FFFFFF" stroke="#181818" stroke-width="1"\/>/);
   assert.match(drawn("note", "line", "connector"), / fill="none" stroke="#181818" stroke-width="0.5" stroke-dasharray="4 3"\/>/);
 });
+
+test("render refuses a shape it has no paint for, rather than draw it black", () => {
+  const font = { family: "f", mono: "m", size: 13 };
+  const box = { x: 0, y: 0, w: 1, h: 1 };
+  const drawn = (cls: string, part?: string) => () =>
+    render({ kind: "puml-layout", version: 2, width: 1, height: 1, font, groups: [{ class: cls, id: "g", box, shapes: [{ kind: "rect", part }] }] });
+  assert.throws(drawn("entity", "nose"), /"nose".*"entity"/);
+  assert.throws(drawn("entity"), /entity/);
+  assert.throws(drawn("ghost", "body"), /ghost/);
+});
