@@ -38,6 +38,13 @@ busy --> idle : stop ; ; csdfbuiltin.eq($n', $n)
 @enduml
 `
 
+// goClauses are the clauses GoMarkers writes, the start edge's post first,
+// each written in PythonMarkers as the same index of pythonClauses.
+var (
+	goClauses     = []string{"csdfbuiltin.Eq($n', csdfbuiltin.Int(0))", "csdfbuiltin.Ne($n, csdfbuiltin.Int(2))", "csdfbuiltin.Eq($n', $n)"}
+	pythonClauses = []string{"csdfbuiltin.eq($n', 0)", "csdfbuiltin.ne($n, 2)", "csdfbuiltin.eq($n', $n)"}
+)
+
 // PythonGlue are the arguments naming the Python glue.
 var PythonGlue = []string{"-evaluator-module", "csdfbmc.python_glue"}
 
@@ -72,22 +79,7 @@ func Written(t *testing.T, source string) string {
 func Check(t *testing.T, cmd cli.CommandFunc, args func(path string) []string) {
 	t.Helper()
 	t.Run("refusesWithoutGlue", func(t *testing.T) { refusesWithoutGlue(t, cmd, args) })
-	t.Run("goEqualsPython", func(t *testing.T) {
-		// Setup
-		if _, err := exec.LookPath("python3"); err != nil {
-			t.Skip("python3 is not on the PATH")
-		}
-		goPath, pyPath := Written(t, GoMarkers), Written(t, PythonMarkers)
-
-		// Execute
-		byGo := run(cmd, args(goPath))
-		byPython := run(cmd, append(append([]string{}, PythonGlue...), args(pyPath)...))
-
-		// Assert
-		if byGo.Exit != byPython.Exit || unpathed(byGo.Stdout, goPath) != unpathed(byPython.Stdout, pyPath) {
-			t.Errorf("the Go glue's markers and the Python glue's read apart:\n%+v\n%+v", byGo, byPython)
-		}
-	})
+	t.Run("goEqualsPython", func(t *testing.T) { readsAlike(t, cmd, args, func(out string) string { return out }) })
 	t.Run("noMarkerText", func(t *testing.T) {
 		// Setup
 		path := Written(t, GoMarkers)
@@ -106,42 +98,41 @@ func Check(t *testing.T, cmd cli.CommandFunc, args func(path string) []string) {
 // clauses it reads, given args of the path of a diagram, refuses
 // PythonMarkers without a glue with exit 2, naming its language
 // (refusesWithoutGlue), and shows GoMarkers as it shows PythonMarkers lifted
-// by the Python glue, but for the clauses it shows, each written as its
-// diagram writes it (docs/NO_BUILTIN_SYNTAX.md, Display) (spelledAsWritten).
+// by the Python glue but for the clauses, each written as its diagram
+// writes it, the start edge's post among them (docs/NO_BUILTIN_SYNTAX.md,
+// Display) (spelledAsWritten).
 func CheckDisplayed(t *testing.T, cmd cli.CommandFunc, args func(path string) []string) {
 	t.Helper()
 	t.Run("refusesWithoutGlue", func(t *testing.T) { refusesWithoutGlue(t, cmd, args) })
 	t.Run("spelledAsWritten", func(t *testing.T) {
-		// Setup
-		if _, err := exec.LookPath("python3"); err != nil {
-			t.Skip("python3 is not on the PATH")
-		}
-		goPath, pyPath := Written(t, GoMarkers), Written(t, PythonMarkers)
-
-		// Execute
-		byGo := run(cmd, args(goPath))
-		byPython := run(cmd, append(append([]string{}, PythonGlue...), args(pyPath)...))
-
-		// Assert
-		shown := false
-		for i, c := range goClauses {
-			shown = shown || strings.Contains(byGo.Stdout, c) && strings.Contains(byPython.Stdout, pythonClauses[i])
-		}
-		if !shown {
-			t.Errorf("want a clause shown as each diagram writes it:\n%+v\n%+v", byGo, byPython)
-		}
-		if byGo.Exit != byPython.Exit || asPython(unpathed(byGo.Stdout, goPath)) != unpathed(byPython.Stdout, pyPath) {
-			t.Errorf("the Go glue's markers and the Python glue's read apart:\n%+v\n%+v", byGo, byPython)
+		byGo, byPython := readsAlike(t, cmd, args, asPython)
+		if !strings.Contains(byGo.Stdout, goClauses[0]) || !strings.Contains(byPython.Stdout, pythonClauses[0]) {
+			t.Errorf("want the start edge's post shown as each diagram writes it:\n%+v\n%+v", byGo, byPython)
 		}
 	})
 }
 
-// goClauses are the clauses GoMarkers writes, each written in PythonMarkers
-// as the same index of pythonClauses.
-var (
-	goClauses     = []string{"csdfbuiltin.Eq($n', csdfbuiltin.Int(0))", "csdfbuiltin.Ne($n, csdfbuiltin.Int(2))", "csdfbuiltin.Eq($n', $n)"}
-	pythonClauses = []string{"csdfbuiltin.eq($n', 0)", "csdfbuiltin.ne($n, 2)", "csdfbuiltin.eq($n', $n)"}
-)
+// readsAlike checks that cmd shows GoMarkers, its output written by
+// normalize, as it shows PythonMarkers lifted by the Python glue, and is
+// what cmd shows of each; it skips t when python3 is not on the PATH.
+func readsAlike(t *testing.T, cmd cli.CommandFunc, args func(path string) []string, normalize func(string) string) (byGo, byPython Run) {
+	t.Helper()
+	// Setup
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not on the PATH")
+	}
+	goPath, pyPath := Written(t, GoMarkers), Written(t, PythonMarkers)
+
+	// Execute
+	byGo = run(cmd, args(goPath))
+	byPython = run(cmd, append(append([]string{}, PythonGlue...), args(pyPath)...))
+
+	// Assert
+	if byGo.Exit != byPython.Exit || normalize(unpathed(byGo.Stdout, goPath)) != unpathed(byPython.Stdout, pyPath) {
+		t.Errorf("the Go glue's markers and the Python glue's read apart:\n%+v\n%+v", byGo, byPython)
+	}
+	return byGo, byPython
+}
 
 // asPython is out with each clause of GoMarkers written as PythonMarkers
 // writes it.
