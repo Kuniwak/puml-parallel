@@ -3,7 +3,11 @@
 // COMMANDS, each of whose lines is a command run in that directory:
 //
 //	TOOL ARG... > OUTPUT
+//	! TOOL ARG... > OUTPUT
 //
+// A line starting with "! " records a command expected to fail: as in a
+// POSIX shell, the line succeeds when the tool exits with a non-zero status,
+// and what the tool prints on standard error, its reason, is not checked.
 // The words are separated by spaces and hold no quote, backslash or other
 // character a POSIX shell treats specially, so that the line, pasted into a
 // shell in that directory, runs the same command. A blank line and a line
@@ -35,6 +39,7 @@ const manifest = "COMMANDS"
 
 // command is one line of a manifest.
 type command struct {
+	Fails bool
 	Tool   string
 	Args   []string
 	Output string
@@ -47,6 +52,10 @@ const shellSpecial = "'\"\\`$|&;<>()*?[]{}~#!"
 
 func parseCommand(line string) (command, error) {
 	words := strings.Fields(line)
+	fails := len(words) > 0 && words[0] == "!"
+	if fails {
+		words = words[1:]
+	}
 	if len(words) < 3 || words[len(words)-2] != ">" {
 		return command{}, fmt.Errorf("want TOOL ARG... > OUTPUT, got %q", line)
 	}
@@ -55,7 +64,7 @@ func parseCommand(line string) (command, error) {
 			return command{}, fmt.Errorf("the word %q holds a character the manifest refuses (one of %s), in %q", w, shellSpecial, line)
 		}
 	}
-	return command{Tool: words[0], Args: words[1 : len(words)-2], Output: words[len(words)-1]}, nil
+	return command{Fails: fails, Tool: words[0], Args: words[1 : len(words)-2], Output: words[len(words)-1]}, nil
 }
 
 func parseManifest(bs []byte) ([]command, error) {
@@ -90,6 +99,14 @@ func TestParseCommand(t *testing.T) {
 		"a command with no argument (lower boundary value)": {
 			Line: "csdflint > out.tsv",
 			Want: command{Tool: "csdflint", Args: []string{}, Output: "out.tsv"},
+		},
+		"a command expected to fail (representative value)": {
+			Line: "! csdftracechk -expect absent a.puml t.tsv > t.md",
+			Want: command{Fails: true, Tool: "csdftracechk", Args: []string{"-expect", "absent", "a.puml", "t.tsv"}, Output: "t.md"},
+		},
+		"a bang alone (representative value)": {
+			Line:    "! > t.md",
+			WantErr: true,
 		},
 		"no output (representative value)": {
 			Line:    "csdfswitch a.puml",
@@ -234,10 +251,15 @@ func TestExamples(t *testing.T) {
 				}
 				spy := cli.SpyProcInout()
 				spy.Stdin = cli.StubStdin(strings.NewReader(""))
-				if exit := run(cmd.Args, spy.New()); exit != 0 {
+				exit := run(cmd.Args, spy.New())
+				if cmd.Fails {
+					if exit == 0 {
+						t.Fatalf("%s %v: want a non-zero exit status, got 0", cmd.Tool, cmd.Args)
+					}
+				} else if exit != 0 {
 					t.Fatalf("%s %v: want 0, got %d: %s", cmd.Tool, cmd.Args, exit, spy.Stderr.String())
 				}
-				if stderr := spy.Stderr.String(); stderr != "" {
+				if stderr := spy.Stderr.String(); !cmd.Fails && stderr != "" {
 					t.Errorf("%s %v: an example prints nothing on standard error, got:\n%s", cmd.Tool, cmd.Args, stderr)
 				}
 				got := []byte(spy.Stdout.String())

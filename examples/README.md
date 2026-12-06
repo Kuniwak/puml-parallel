@@ -21,6 +21,13 @@ Each line is a command run in that directory:
 TOOL ARG... > OUTPUT
 ```
 
+A line starting with `! ` records a command expected to fail, such as a checker finding a counterexample:
+
+```
+! TOOL ARG... > OUTPUT
+```
+
+As in a POSIX shell, it succeeds when the tool exits with a non-zero status; the reason the tool prints on standard error is not recorded.
 The line can be pasted into a shell in that directory as it is.
 An example may read its input from another tool's directory, as `csdfparse/` reads `../csdfparallel/vending_machine.puml`.
 `go test ./examples` runs every line and compares what it prints with `OUTPUT`.
