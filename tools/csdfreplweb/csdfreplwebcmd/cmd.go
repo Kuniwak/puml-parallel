@@ -107,7 +107,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts Choo
 			return err
 		}
 		page.Python, page.Shapes, page.Prose, page.Language = python, shapes, prose, opts.Language
-		return web.WriteStaticPage(inout.Stdout, page, engine, scripts)
+		return web.WriteStaticPage(inout.Stdout, page, "csdfreplweb "+version.Version, engine, scripts)
 	}
 }
 

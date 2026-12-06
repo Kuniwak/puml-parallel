@@ -26,7 +26,7 @@ func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered
 	}
 
 	// Execute
-	err = WriteTutorial(&buf, s, "ja", pages, web.Engine{WasmGz: []byte("ENGINE"), Glue: []byte("GLUE")}, scripts)
+	err = WriteTutorial(&buf, s, "ja", pages, "csdftutor", web.Engine{WasmGz: []byte("ENGINE"), Glue: []byte("GLUE")}, scripts)
 
 	// Assert
 	if err != nil {

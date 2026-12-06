@@ -155,7 +155,7 @@ func (b Builder) build(dir, version string) (web.Engine, error) {
 // Build builds the engine with g in dir, the root of the module modulePath,
 // stamping it with version unless version is "".
 func Build(g Go, dir, modulePath, version string) (web.Engine, error) {
-	tmp, err := os.MkdirTemp("", "csdfreplweb-engine")
+	tmp, err := os.MkdirTemp("", "engineload-")
 	if err != nil {
 		return web.Engine{}, err
 	}

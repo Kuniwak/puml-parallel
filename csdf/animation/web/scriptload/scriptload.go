@@ -153,7 +153,7 @@ func (e *TscError) Unwrap() error { return e.Err }
 
 // compile compiles the sources.
 func (c Tsc) compile() (fs.FS, error) {
-	dir, err := os.MkdirTemp("", "csdfreplweb-scripts-")
+	dir, err := os.MkdirTemp("", "scriptload-")
 	if err != nil {
 		return nil, fmt.Errorf("scriptload.Tsc: %w", err)
 	}

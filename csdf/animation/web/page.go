@@ -16,8 +16,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
-
-	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 //go:embed assets/*.html.tmpl assets/style.css assets/wasm_exec.js assets/icons/*.svg assets/*.ts assets/tsconfig.json
@@ -335,15 +333,16 @@ func WriteAnimator(w io.Writer, page Page) error {
 
 // WriteStaticPage writes the page as one HTML file that needs nothing but a
 // browser: it carries the engine, compiled to WebAssembly, which holds the
-// session in the browser, and its scripts, read from scripts.
-func WriteStaticPage(w io.Writer, page Page, engine Engine, scripts fs.FS) error {
-	if err := writePage(w, page, engine, scripts); err != nil {
+// session in the browser, and its scripts, read from scripts. Its generator
+// meta element names generator, the program that wrote it.
+func WriteStaticPage(w io.Writer, page Page, generator string, engine Engine, scripts fs.FS) error {
+	if err := writePage(w, page, generator, engine, scripts); err != nil {
 		return fmt.Errorf("web.WriteStaticPage: %w", err)
 	}
 	return nil
 }
 
-func writePage(w io.Writer, page Page, engine Engine, scripts fs.FS) error {
+func writePage(w io.Writer, page Page, generator string, engine Engine, scripts fs.FS) error {
 	encoded, err := ConfigOf(page)
 	if err != nil {
 		return err
@@ -358,7 +357,7 @@ func writePage(w io.Writer, page Page, engine Engine, scripts fs.FS) error {
 	}
 	data := pageData{
 		Kit:       kit,
-		Generator: html.EscapeString("csdfreplweb " + version.Version),
+		Generator: html.EscapeString(generator),
 		Lang:      html.EscapeString(page.Language),
 		Title:     html.EscapeString(page.Title),
 		SVG:       string(page.SVG),

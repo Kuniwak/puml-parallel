@@ -59,7 +59,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		if err != nil {
 			return err
 		}
-		return tutorial.WriteTutorial(inout.Stdout, s, opts.Language, pages, engine, scripts)
+		return tutorial.WriteTutorial(inout.Stdout, s, opts.Language, pages, "csdftutor "+version.Version, engine, scripts)
 	}
 }
 
