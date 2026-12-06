@@ -36,10 +36,12 @@ func RenderEmptyLine(w io.Writer) {
 
 // RenderStateValuePrompt renders the prompt shown before the user enters the
 // values of the pending target state of diagram: the previous state, the
-// guard and the post, a conjunct to a line as the canonical clause printer
-// writes it, and the
-// variables to enter, with what an instance of a family's map holds.
+// guard and the post of the edge pending follows as diagram writes them (its
+// clauses spelled for display, core.SpellDiagram, or the session's own), a
+// conjunct to a line, and the variables to enter, with what an instance of
+// a family's map holds.
 func RenderStateValuePrompt(w io.Writer, diagram *core.Diagram, pending Pending) {
+	guard, post := clausesOf(diagram, pending)
 	if pending.Prev == nil {
 		_, _ = fmt.Fprintln(w, "State: (none)")
 	} else {
@@ -49,7 +51,7 @@ func RenderStateValuePrompt(w io.Writer, diagram *core.Diagram, pending Pending)
 	_, _ = fmt.Fprintln(w)
 
 	_, _ = fmt.Fprintln(w, "Guard:")
-	renderLabelled(w, "  ", pending.Guard)
+	renderLabelled(w, "  ", guard)
 	_, _ = fmt.Fprintln(w)
 
 	_, _ = fmt.Fprintln(w, "Post State Group:")
@@ -75,10 +77,21 @@ func RenderStateValuePrompt(w io.Writer, diagram *core.Diagram, pending Pending)
 	_, _ = fmt.Fprintln(w)
 
 	_, _ = fmt.Fprintln(w, "Post Condition:")
-	renderLabelled(w, "  ", pending.Post)
+	renderLabelled(w, "  ", post)
 	_, _ = fmt.Fprintln(w)
 	_, _ = fmt.Fprintln(w, valuePromptInstruction(pending.Target.Vars))
 	_, _ = fmt.Fprintln(w)
+}
+
+// clausesOf are the guard and the post of the edge pending follows in
+// diagram, a diagram of the session's edges in their order: no guard and the
+// start edge's post when it follows none.
+func clausesOf(diagram *core.Diagram, pending Pending) (guard, post clause.And) {
+	if pending.Prev == nil {
+		return clause.And{}, diagram.InitPost
+	}
+	edge := Outgoing(diagram, pending.Prev.ID)[pending.Edge]
+	return edge.Guard, edge.Post
 }
 
 // valuePromptInstruction tells the user exactly how many values to enter and in

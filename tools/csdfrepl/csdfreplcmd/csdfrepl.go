@@ -313,7 +313,7 @@ func (r *repl) askStateValues() (inputOutcome, error) {
 		r.displayError(suggestErr.Error())
 	}
 	for {
-		r.displayStateValuePrompt(r.session.Pending().ShownIn(r.diagram))
+		r.displayStateValuePrompt(r.session.Pending())
 		if suggestErr == nil {
 			animation.RenderSuggestions(r.stdout, suggestions)
 		}

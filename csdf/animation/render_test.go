@@ -284,9 +284,7 @@ func TestRenderHelp(t *testing.T) {
 	}
 }
 
-func TestPendingShownInShouldTakeTheClausesOfItsEdgeInTheShownDiagram(t *testing.T) {
-	// Setup
-	session := newSession(t, builtinsDiagram)
+func TestRenderStateValuePromptShouldShowTheClausesOfItsEdgeInTheDiagramGiven(t *testing.T) {
 	upper := func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
 		var out clause.And
 		for _, c := range clause.Flat(f) {
@@ -295,28 +293,47 @@ func TestPendingShownInShouldTakeTheClausesOfItsEdgeInTheShownDiagram(t *testing
 		}
 		return out, nil
 	}
-	shown, err := core.SpellDiagram(session.Diagram(), upper)
-	if err != nil {
-		t.Fatal(err)
+	tests := map[string]struct {
+		pending func(t *testing.T, s *Session) Pending
+		want    []string
+	}{
+		"the start edge": {
+			pending: func(t *testing.T, s *Session) Pending { return s.Pending() },
+			want:    []string{"Guard:\n  (none)\n", "Post Condition:\n  @EMPTY(M')\n  @EQ(K', 0)\n"},
+		},
+		"an edge": {
+			pending: func(t *testing.T, s *Session) Pending {
+				if _, err := s.EnterValues(`[{}, 0]`); err != nil {
+					t.Fatal(err)
+				}
+				if err := s.Select(0); err != nil {
+					t.Fatal(err)
+				}
+				return s.Pending()
+			},
+			want: []string{"Guard:\n  @NOTIN(M, X)\n  @NE(X, K)\n", "Post Condition:\n  @UPDATE(M', M, X, 1)\n  @EQ(K', X)\n"},
+		},
 	}
-	start := session.Pending()
-	if _, err := session.EnterValues(`[{}, 0]`); err != nil {
-		t.Fatal(err)
-	}
-	if err := session.Select(0); err != nil {
-		t.Fatal(err)
-	}
-	edge := session.Pending()
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			session := newSession(t, builtinsDiagram)
+			shown, err := core.SpellDiagram(session.Diagram(), upper)
+			if err != nil {
+				t.Fatal(err)
+			}
+			pending := tt.pending(t, session)
+			var buf bytes.Buffer
 
-	// Execute
-	gotStart, gotEdge := start.ShownIn(shown), edge.ShownIn(shown)
+			// Execute
+			RenderStateValuePrompt(&buf, shown, pending)
 
-	// Assert
-	texts := func(p Pending) [2]string { return [2]string{ClauseText(p.Guard), ClauseText(p.Post)} }
-	if got, want := texts(gotStart), [2]string{"(none)", "@EMPTY(M') ∧ @EQ(K', 0)"}; got != want {
-		t.Errorf("start.ShownIn() = %q, want %q", got, want)
-	}
-	if got, want := texts(gotEdge), [2]string{"@NOTIN(M, X) ∧ @NE(X, K)", "@UPDATE(M', M, X, 1) ∧ @EQ(K', X)"}; got != want {
-		t.Errorf("edge.ShownIn() = %q, want %q", got, want)
+			// Assert
+			for _, want := range tt.want {
+				if !strings.Contains(buf.String(), want) {
+					t.Errorf("RenderStateValuePrompt() does not contain %q:\n%s", want, buf.String())
+				}
+			}
+		})
 	}
 }
