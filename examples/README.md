@@ -32,6 +32,7 @@ As in a POSIX shell, it succeeds when the tool exits with a non-zero status; the
 The line can be pasted into a shell in that directory as it is.
 An example may read its input from another tool's directory, as `csdfparse/` reads `../csdfparallel/vending_machine.puml`.
 `go test ./examples` runs every line and compares what it prints with `OUTPUT`.
+A command writing into a directory with `-o DIR`, as `csdftracesamp` does, runs in a copy of the examples with `DIR` removed, and what it writes there is compared with `DIR` file by file.
 After a change of a tool's output, regenerate the outputs with:
 
 ```console

@@ -13,7 +13,9 @@
 // shell in that directory, runs the same command. A blank line and a line
 // starting with # are skipped. The test runs each command in process, with
 // the tool csdfhelp bundles of that name, and compares what it prints with
-// the file OUTPUT byte for byte; go test ./examples -update writes the files
+// the file OUTPUT byte for byte, and a command writing into a directory with
+// -o DIR runs with DIR removed and has what it wrote there compared with DIR
+// file by file; go test ./examples -update writes the files
 // anew.
 package examples_test
 
@@ -22,6 +24,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -218,6 +221,70 @@ func TestUsagePointsToExample(t *testing.T) {
 	}
 }
 
+// outputDir is the directory a command writes into, the argument of its
+// option -o, or "" for none.
+func outputDir(args []string) string {
+	for i, a := range args {
+		if a == "-o" && i+1 < len(args) {
+			return args[i+1]
+		}
+	}
+	return ""
+}
+
+// readTree maps the path of every file under root, relative to root, to
+// its content.
+func readTree(t *testing.T, root string) map[string]string {
+	t.Helper()
+	files := map[string]string{}
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		bs, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(root, p)
+		if err != nil {
+			return err
+		}
+		files[filepath.ToSlash(rel)] = string(bs)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
+func TestOutputDir(t *testing.T) {
+	testCases := map[string]struct {
+		Args []string
+		Want string
+	}{
+		"an option -o (representative value)": {
+			Args: []string{"-o", "t", "-depth", "3", "a.puml"},
+			Want: "t",
+		},
+		"no option -o (representative value)": {
+			Args: []string{"-expect", "absent", "a.puml"},
+			Want: "",
+		},
+		"-o with no argument (upper boundary value)": {
+			Args: []string{"a.puml", "-o"},
+			Want: "",
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			if got := outputDir(tc.Args); got != tc.Want {
+				t.Errorf("want %q, got %q", tc.Want, got)
+			}
+		})
+	}
+}
+
 // TestExamples runs the commands of every example directory and compares
 // what they print with the outputs recorded.
 func TestExamples(t *testing.T) {
@@ -229,6 +296,17 @@ func TestExamples(t *testing.T) {
 		t.Fatal("no example directory holds " + manifest)
 	}
 	byName := tools()
+	// The commands run in a copy of the examples, so that a command writing
+	// into a directory (-o DIR) finds it removed, as it requires, and the
+	// recorded files are left as they are unless -update is given.
+	realRoot, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	copyRoot := filepath.Join(t.TempDir(), "examples")
+	if err := os.CopyFS(copyRoot, os.DirFS(realRoot)); err != nil {
+		t.Fatal(err)
+	}
 	for _, path := range manifests {
 		dir := filepath.Dir(path)
 		t.Run(dir, func(t *testing.T) {
@@ -240,14 +318,21 @@ func TestExamples(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s: %v", path, err)
 			}
-			// The commands and -update read and write paths relative to
-			// the example directory, so the subtests change into it and
-			// must not run in parallel.
-			t.Chdir(dir)
+			// The commands read and write paths relative to the example
+			// directory, so the subtests change into its copy and must not
+			// run in parallel.
+			t.Chdir(filepath.Join(copyRoot, dir))
+			realDir := filepath.Join(realRoot, dir)
 			for _, cmd := range cmds {
 				run, ok := byName[cmd.Tool]
 				if !ok {
 					t.Fatalf("%s: no tool %s", path, cmd.Tool)
+				}
+				outDir := outputDir(cmd.Args)
+				if outDir != "" {
+					if err := os.RemoveAll(outDir); err != nil {
+						t.Fatal(err)
+					}
 				}
 				spy := cli.SpyProcInout()
 				spy.Stdin = cli.StubStdin(strings.NewReader(""))
@@ -263,19 +348,37 @@ func TestExamples(t *testing.T) {
 					t.Errorf("%s %v: an example prints nothing on standard error, got:\n%s", cmd.Tool, cmd.Args, stderr)
 				}
 				got := []byte(spy.Stdout.String())
+				// Later commands read what this one wrote.
+				if err := os.WriteFile(cmd.Output, got, 0o644); err != nil {
+					t.Fatal(err)
+				}
 				if *update {
-					if err := os.WriteFile(cmd.Output, got, 0o644); err != nil {
+					if err := os.WriteFile(filepath.Join(realDir, cmd.Output), got, 0o644); err != nil {
 						t.Fatal(err)
+					}
+					if outDir != "" {
+						if err := os.RemoveAll(filepath.Join(realDir, outDir)); err != nil {
+							t.Fatal(err)
+						}
+						if err := os.CopyFS(filepath.Join(realDir, outDir), os.DirFS(outDir)); err != nil {
+							t.Fatal(err)
+						}
 					}
 					continue
 				}
-				want, err := os.ReadFile(cmd.Output)
+				want, err := os.ReadFile(filepath.Join(realDir, cmd.Output))
 				if err != nil {
 					t.Fatalf("%v (go test ./examples -update writes it)", err)
 				}
 				if !bytes.Equal(want, got) {
 					t.Errorf("%s/%s differs from what %s %v prints (go test ./examples -update writes it):\n%s",
 						dir, cmd.Output, cmd.Tool, cmd.Args, cmp.Diff(string(want), string(got)))
+				}
+				if outDir != "" {
+					if diff := cmp.Diff(readTree(t, filepath.Join(realDir, outDir)), readTree(t, outDir)); diff != "" {
+						t.Errorf("%s/%s differs from what %s %v writes (go test ./examples -update writes it):\n%s",
+							dir, outDir, cmd.Tool, cmd.Args, diff)
+					}
 				}
 			}
 		})
