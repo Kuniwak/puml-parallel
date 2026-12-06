@@ -2,12 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { createRequire } from "node:module";
 import { tutorialOf, open, closeAll, waitFor, one, all, ROOT, type PageWindow } from "../../../assets/test/harness.mts";
 
-// tutorial.ts is a script of the page, which Node's CommonJS loads with
-// what it exports for the tests.
-const { runStart } = createRequire(import.meta.url)("../tutorial.ts") as Pick<CsdfRepl, "runStart">;
+import "../tutorial.ts";
+const { runStart } = globalThis.CSDFREPL;
 
 // TutorialWindow is the window of a tutorial open in jsdom.
 type TutorialWindow = PageWindow & { csdftutor: NonNullable<typeof csdftutor> };

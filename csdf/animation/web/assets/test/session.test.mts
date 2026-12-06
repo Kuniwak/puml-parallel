@@ -1,17 +1,11 @@
 // The session of an animator, driven on the engine without a page.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { engine, diagramConfig } from "./engine.mts";
 import { waitFor, lineOf } from "./harness.mts";
 
-// session.ts is a script of the page, which Node's CommonJS loads with
-// what it exports for the tests.
-const { createSession, nextToAsk, admitsKey } = createRequire(import.meta.url)("../session.ts") as {
-  createSession: CsdfRepl["createSession"];
-  nextToAsk(v: View, admits: Map<string, Admits>, first: string[]): Transition | undefined;
-  admitsKey(s: EngineState | undefined, index: number): string;
-};
+import "../session.ts";
+const { createSession, nextToAsk, admitsKey } = globalThis.CSDFREPL;
 
 // silent are hooks that tell nothing.
 const silent: SessionHooks = { describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} };

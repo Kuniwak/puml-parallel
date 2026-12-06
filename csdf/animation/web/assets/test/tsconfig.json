@@ -10,6 +10,5 @@
     "noEmit": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["*.ts", "*.mts", "../*.ts"],
-  "exclude": ["../commonjs.d.ts"]
+  "include": ["*.ts", "*.mts", "../*.ts"]
 }

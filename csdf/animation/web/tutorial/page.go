@@ -21,12 +21,13 @@ var assets embed.FS
 
 // ScriptNames are the names of the scripts a tutorial reads of the
 // scripts it is given (WriteTutorial): those of its animators and its own.
-var ScriptNames = append(append([]string{}, web.ScriptNames...), "tutorial.js", "tutorial_messages.js")
+var ScriptNames = append(append([]string{}, web.ScriptNames...), "tutorial.js", "tutorial_page.js", "tutorial_messages.js")
 
 // ScriptSources are the TypeScript of the scripts of a tutorial, which
 // one tsc compiles (scriptload.Tsc): package web's, which its animators
-// run, holding the tsconfig.json, and its own (tutorial.ts and
-// tutorial_messages.ts), which use package web's types.
+// run, holding the tsconfig.json, and its own (tutorial.ts,
+// tutorial_page.ts and tutorial_messages.ts), which use package web's
+// types.
 func ScriptSources() []fs.FS {
 	own, err := fs.Sub(assets, "assets")
 	if err != nil {
@@ -69,8 +70,8 @@ type animatorData struct {
 // each is HTML already or text a <script> or <style> holds.
 type pageData struct {
 	web.Kit
-	Lang, Generator, Title, Scenario, TutorialCSS, TutorialMessages, TutorialScript string
-	Animators                                                                       []animatorData
+	Lang, Generator, Title, Scenario, TutorialCSS, TutorialMessages, TutorialScript, TutorialPage string
+	Animators                                                                                     []animatorData
 }
 
 // WriteTutorial writes the tutorial s in the language lang as one HTML
@@ -122,6 +123,7 @@ func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]web.P
 	for path, field := range map[string]*string{
 		"tutorial_messages.js": &data.TutorialMessages,
 		"tutorial.js":          &data.TutorialScript,
+		"tutorial_page.js":     &data.TutorialPage,
 	} {
 		bs, err := fs.ReadFile(scripts, path)
 		if err != nil {

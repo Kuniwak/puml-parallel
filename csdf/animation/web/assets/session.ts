@@ -90,6 +90,8 @@ interface Session {
 
 interface CsdfRepl {
   createSession(hooks: SessionHooks): Session;
+  nextToAsk(v: View, admits: Map<string, Admits>, first: string[]): Transition | undefined;
+  admitsKey(s: EngineState | undefined, index: number): string;
 }
 
 (function (ns: CsdfRepl) {
@@ -385,5 +387,6 @@ interface CsdfRepl {
   }
 
   ns.createSession = createSession;
-  if (typeof module === "object" && module.exports) module.exports = { createSession, nextToAsk, admitsKey };
+  ns.nextToAsk = nextToAsk;
+  ns.admitsKey = admitsKey;
 })(globalThis.CSDFREPL = globalThis.CSDFREPL || ({} as CsdfRepl));
