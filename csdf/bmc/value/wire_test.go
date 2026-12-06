@@ -206,14 +206,17 @@ func TestWireListsReadBackAsUnwiredListsAreTheValues(t *testing.T) {
 	}
 	for name, values := range cases {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			text, err := json.Marshal(WireLists(values))
 			if err != nil {
 				t.Fatal(err)
 			}
 			var wss [][]Wire
 
+			// Execute
 			err = json.Unmarshal(text, &wss)
 
+			// Assert
 			if err != nil {
 				t.Fatalf("json.Unmarshal(%s): %v", text, err)
 			}
