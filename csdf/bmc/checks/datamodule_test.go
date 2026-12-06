@@ -96,11 +96,31 @@ func TestModuleRefusesAFunctionTheFunctionsDoNotGiveAsNamed(t *testing.T) {
 	}
 }
 
-func TestModuleOfIsTheModuleOfTheDataRead(t *testing.T) {
+func TestModuleOfGivesTheModuleOfTheDataRead(t *testing.T) {
+	// Setup
+	raw := []byte(`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "is_small"}]}`)
+	fs := someFunctions()
+
+	// Execute
+	m, err := ModuleOf(raw, fs)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("ModuleOf: %v", err)
+	}
+	var names []string
+	for _, inv := range m.Invariants {
+		names = append(names, inv.Name)
+	}
+	if !reflect.DeepEqual(names, []string{"small"}) {
+		t.Errorf("the invariants = %v, want small alone", names)
+	}
+}
+
+func TestModuleOfRefusesWhatReadDataOrModuleRefuses(t *testing.T) {
 	cases := []struct {
 		name, data, want string
 	}{
-		{"data read", `{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "is_small"}]}`, ""},
 		{"data malformed", `{"csdf-checks": 2, "types": {}}`, "csdf-checks 2"},
 		{"a function not given", `{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "none"}]}`, "none"},
 	}
@@ -110,13 +130,10 @@ func TestModuleOfIsTheModuleOfTheDataRead(t *testing.T) {
 			fs := someFunctions()
 
 			// Execute
-			m, err := ModuleOf([]byte(c.data), fs)
+			_, err := ModuleOf([]byte(c.data), fs)
 
 			// Assert
-			if c.want == "" && (err != nil || len(m.Invariants) != 1 || m.Invariants[0].Name != "small") {
-				t.Errorf("ModuleOf = %#v, %v, want the invariant small", m, err)
-			}
-			if c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)) {
+			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Errorf("ModuleOf = %v, want an error naming %q", err, c.want)
 			}
 		})
