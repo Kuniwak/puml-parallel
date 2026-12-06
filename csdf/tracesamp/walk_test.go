@@ -2,6 +2,7 @@ package tracesamp_test
 
 import (
 	"math/rand/v2"
+	"slices"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -67,6 +68,29 @@ func TestWalksStopWhenVisitSaysSo(t *testing.T) {
 			// Assert
 			if n != 3 {
 				t.Errorf("want 3 visits, got %d", n)
+			}
+		})
+	}
+}
+
+func TestWalksSkipTheTracesANodeSkippedBegins(t *testing.T) {
+	s := tracesamp.New(read(t, branching))
+	walks := map[string]func(int, func(tracesamp.Node) tracesamp.Verdict){"bfs": s.BFS, "dfs": s.DFS}
+	for name, walk := range walks {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := [][]string{}
+			walk(2, func(n tracesamp.Node) tracesamp.Verdict {
+				got = append(got, n.Trace)
+				if len(n.Trace) == 1 && n.Trace[0] == "x" {
+					return tracesamp.Skip
+				}
+				return tracesamp.Go
+			})
+
+			// Assert
+			if len(got) != 5 || slices.ContainsFunc(got, func(tr []string) bool { return len(tr) == 2 && tr[0] == "x" }) {
+				t.Errorf("want the traces beginning with x skipped, got %v", got)
 			}
 		})
 	}

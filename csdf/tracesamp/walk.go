@@ -66,6 +66,8 @@ type Verdict int
 const (
 	// Go goes on.
 	Go Verdict = iota
+	// Skip goes on but leaves out the traces the node's trace begins.
+	Skip
 	// Stop ends the walk.
 	Stop
 )
@@ -76,10 +78,11 @@ const (
 func (s *Sampler) DFS(depth int, visit func(Node) Verdict) {
 	var dfs func(n Node) bool
 	dfs = func(n Node) bool {
-		if visit(n) == Stop {
+		v := visit(n)
+		if v == Stop {
 			return false
 		}
-		if len(n.Trace) == depth {
+		if v == Skip || len(n.Trace) == depth {
 			return true
 		}
 		for _, e := range s.Events(n) {
@@ -140,10 +143,11 @@ func (s *Sampler) BFS(depth int, visit func(Node) Verdict) {
 	for len(queue) > 0 {
 		n := queue[0]
 		queue = queue[1:]
-		if visit(n) == Stop {
+		v := visit(n)
+		if v == Stop {
 			return
 		}
-		if len(n.Trace) == depth {
+		if v == Skip || len(n.Trace) == depth {
 			continue
 		}
 		for _, e := range s.Events(n) {
