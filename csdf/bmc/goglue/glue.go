@@ -1,10 +1,11 @@
 // Package goglue is csdfglue-go (docs/GLUE_COMMANDS.md): the Go glue
 // speaking the evaluator protocol (csdfbmc/protocol.py). It renders and
 // lifts the constructs as the markers of csdf/bmc/gomarkers in its own
-// process, answers lint by parsing the atom (compile.Lint), and answers the requests of evaluation by an Evaluator, the
-// atoms and the input functions it was asked of compiled with its DEFS and
-// the checks data (compile.Builder.BuildEvaluator), started again of every
-// atom asked before whenever it is asked of a new one.
+// process, answers lint by parsing the atom (compile.Lint), and answers
+// the requests of evaluation by an Evaluator, the atoms and the input
+// functions it was asked of compiled with its DEFS and the checks data
+// (compile.Builder.BuildEvaluator), started again of every atom asked
+// before whenever it is asked of a new one.
 package goglue
 
 import (
