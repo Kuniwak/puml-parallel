@@ -176,7 +176,7 @@ interface Ctx {
   chooseByHand(tr: Transition): Promise<void>;
 
   // dom.ts
-  el(tag: string, props?: Props | null, children?: Child[]): HTMLElement;
+  el<K extends keyof HTMLElementTagNameMap>(tag: K, props?: Props | null, children?: Child[]): HTMLElementTagNameMap[K];
   show(value: unknown): string;
   tNodes(id: string, args: Record<string, Node | string | number>): HTMLElement;
   helpButton(text: string): HTMLElement;
@@ -228,11 +228,32 @@ interface Ctx {
   instanceChanges(map: string, before: unknown, after: unknown): Change[];
   changesTable(rows: Change[]): HTMLElement;
 
+  // editors.ts
+  typeShape(type: string): { node: ShapeNode; key: string | null } | null;
+  editorOf(node: ShapeNode): Editor;
+  edited(node: HTMLElement): void;
+  leafEditor(node: ShapeNode): Editor;
+  numberEditor(): Editor;
+  jsonEditor(examples: unknown[]): Editor;
+  rowTable(spec: RowTableSpec): Editor;
+  fixedKey(key: string): KeyEditor;
+  writtenKey(keyNode: ShapeNode | null, key: unknown): KeyEditor;
+  placeKey(): KeyEditor;
+  recordEditor(node: ShapeNode, valueOf?: (key: unknown) => Editor): Editor;
+  mapEditor(keyNode: ShapeNode | null, valueOf: (key: unknown) => Editor): Editor;
+  listEditor(items: ShapeNode): Editor;
+  instancesEditor(shape: InstanceShape): Editor;
+  keyNodeOf(type: string | undefined): ShapeNode | null;
+  typeEditor(type: string | undefined): Editor;
+  instanceEditor(shape: InstanceShape): Editor;
+  textKeyEditor(): Editor;
+  varEditor(type: string | undefined): Editor | null;
+  markDeep(node: ShapeNode, declared: boolean): ShapeNode;
+  withJSON(editor: Editor): Editor;
+
   // still JavaScript
   centreOnStep: Loose;
-  edited: Loose;
   focusOn: Loose;
-  instancesEditor: Loose;
   markHovered: Loose;
   pieceColour: Loose;
   possible: Loose;
@@ -244,8 +265,6 @@ interface Ctx {
   setupDiagram: Loose;
   showBlocks: Loose;
   showCurrent: Loose;
-  varEditor: Loose;
-  withJSON: Loose;
 }
 
 // DomParts are the parts dom.ts adds to Ctx; HistoryParts history.ts's.
@@ -275,6 +294,44 @@ interface Change {
   after: HTMLElement | null;
 }
 
+type EditorsParts = Pick<Ctx, "typeShape" | "editorOf" | "edited" | "leafEditor" | "numberEditor" | "jsonEditor" | "rowTable" | "fixedKey" | "writtenKey" | "placeKey" | "recordEditor" | "mapEditor" | "listEditor" | "instancesEditor" | "keyNodeOf" | "typeEditor" | "instanceEditor" | "textKeyEditor" | "varEditor" | "markDeep" | "withJSON">;
+
+// Got is what an editor holds: a value when every box holds one, else a
+// problem.
+type Got = { value: unknown } | { problem: true };
+
+// Editor is an editor of a value: get() is what it holds, set(value) shows
+// value in its boxes; it fires "input" on node when edited.
+interface Editor {
+  node: HTMLElement;
+  get(): Got;
+  set(value: unknown): void;
+  focus(): void;
+  // filled is the value of the rows filled in, of a rowTable.
+  filled?(): unknown;
+  // toggle is the button that shows the value as JSON, of withJSON.
+  toggle?: HTMLElement;
+}
+
+// KeyEditor is the key of a row of a rowTable.
+interface KeyEditor {
+  node: HTMLElement;
+  get(): Got;
+  focus?(): void;
+  place?(i: number): void;
+}
+
+// RowTableSpec tells rowTable the rows of a value: keyOf(key, fixed) is the
+// key of a row, valueOf(key) the editor of its value, spread(value) the
+// rows of a value and gather(pairs) the value of the rows' keys and values.
+interface RowTableSpec {
+  keyOf(key: unknown, fixed: boolean): KeyEditor;
+  valueOf(key: unknown): Editor;
+  spread(value: unknown): { key: unknown; fixed: boolean; value: unknown }[];
+  gather(pairs: [unknown, unknown][]): unknown;
+  growing: boolean;
+}
+
 type ViewsParts = Pick<Ctx, "setView" | "renderViews" | "focusLines">;
 type ClausesParts = Pick<Ctx, "clause" | "shownProse" | "proseOfEdge" | "proseOfEnd" | "proseOfPending" | "clauseRows" | "namesOf" | "origin" | "marked" | "markedLines" | "markedName" | "markedNames" | "formalClauses" | "stateVars">;
 
@@ -302,6 +359,7 @@ interface CsdfRepl {
   createClauses(ctx: Ctx): ClausesParts;
   createViews(ctx: Ctx): ViewsParts;
   createValues(ctx: Ctx): ValuesParts;
+  createEditors(ctx: Ctx): EditorsParts;
   VIEWS: string[];
 }
 

@@ -14,7 +14,7 @@
 
     // ---- Rendering ----
 
-    function el(tag: string, props?: Props | null, children?: Child[]): HTMLElement {
+    function el<K extends keyof HTMLElementTagNameMap>(tag: K, props?: Props | null, children?: Child[]): HTMLElementTagNameMap[K] {
       const node = document.createElement(tag);
       if (props) {
         for (const [k, v] of Object.entries(props)) {

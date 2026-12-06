@@ -28,7 +28,7 @@ interface PageConfig {
   transport: string;
   python?: PythonConfig;
   go?: GoConfig;
-  shapes?: unknown;
+  shapes?: Shapes;
   prose?: Record<string, Prose>;
   index: DiagramIndex;
   table?: Table;
@@ -122,4 +122,25 @@ interface TableOutcome {
   text: string;
   refuse?: boolean;
   goto?: string;
+}
+
+// Shapes are what csdfirbmc shapes (-shapes, csdfbmc/shapes.py) says the
+// values of each type look like, and the types the checks declare.
+interface Shapes {
+  types?: Record<string, ShapeNode>;
+  vars?: Record<string, string>;
+  declared?: string[];
+}
+
+// ShapeNode is the shape of a value: a record of fields, a collection of
+// items, or a scalar, with its values when they are finitely many, the
+// constants it is compared with (examples), and whether it is a number.
+interface ShapeNode {
+  kind?: string;
+  fields?: Record<string, ShapeNode>;
+  items?: ShapeNode;
+  values?: unknown[];
+  examples?: unknown[];
+  numeric?: boolean;
+  declared?: boolean;
 }
