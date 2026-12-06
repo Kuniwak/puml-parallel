@@ -270,3 +270,24 @@ func TestMainRefusesWhatItCannotDo(t *testing.T) {
 		})
 	}
 }
+
+func TestEachDriverRefusesAnOptionNotPlannedSayingThatAlone(t *testing.T) {
+	tests := map[string]struct {
+		args []string
+		want string
+	}{
+		"the bounded model checker": {args: []string{"--progress", "1"}, want: "--progress: the driver does not plan to take it\n"},
+		"the witness search":        {args: []string{"--witness", t.TempDir(), "--first"}, want: "--first: the driver does not plan to take it\n"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			status, stdout, stderr := run(tc.args, &unlabelled{chain(1)}, model.Needs{})
+
+			// Verify
+			if status != 2 || stdout != "" || stderr != tc.want {
+				t.Errorf("status %d, stdout %q, stderr %q; want 2, nothing and %q", status, stdout, stderr, tc.want)
+			}
+		})
+	}
+}
