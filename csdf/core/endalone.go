@@ -13,9 +13,14 @@ type SourceOf[E any] func(E) string
 // Source is the state e leaves.
 func (e Edge) Source() string { return e.Src }
 
-// Name is e as a diagram writes it with no clause: its states and its
-// event (EndBesideError).
-func (e Edge) Name() string { return fmt.Sprintf("%s --> %s : %s", e.Src, e.Dst, e.Event.Label()) }
+// Name is e as a diagram writes it with no clause (EdgeName).
+func (e Edge) Name() string { return EdgeName(e.Src, e.Dst, e.Event.Label()) }
+
+// EdgeName is the edge from src to dst on the event label as a diagram
+// writes it with no clause: the name EndBesideError gives an edge.
+func EdgeName(src, dst, label string) string {
+	return fmt.Sprintf("%s --> %s : %s", src, dst, label)
+}
 
 // Sources are the sources of edges, each told by source, in their order:
 // the srcs EdgeOutOf reads.

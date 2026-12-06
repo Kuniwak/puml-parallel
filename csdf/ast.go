@@ -2,9 +2,9 @@ package csdf
 
 import (
 	"cmp"
-	"fmt"
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -186,9 +186,8 @@ type Edge struct {
 // Source is the state e leaves (core.SourceOf).
 func (e Edge) Source() string { return string(e.Src) }
 
-// Name is e as the diagram writes it with no clause: its states and its
-// event (core.EndBesideError).
-func (e Edge) Name() string { return fmt.Sprintf("%s --> %s : %s", e.Src, e.Dst, e.Event) }
+// Name is e as the diagram writes it with no clause (core.EdgeName).
+func (e Edge) Name() string { return core.EdgeName(string(e.Src), string(e.Dst), string(e.Event)) }
 
 type EndEdge struct {
 	Src   StateID       `json:"src"`
