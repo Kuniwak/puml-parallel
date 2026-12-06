@@ -343,3 +343,13 @@ func TestMendLeavesTheDrawingItIsGivenAsItWas(t *testing.T) {
 		t.Errorf("Mend changed the drawing it was given (-was +now):\n%s", diff)
 	}
 }
+
+func TestMendLaysACompositeStateAddedOutTheWayTheDrawingGoes(t *testing.T) {
+	lr := strings.Replace(nestedSource, "@startuml\n", "@startuml\nleft to right direction\n", 1)
+	_, out := mended(t, lr, strings.Replace(lr, "@enduml", "state \"Second\" as second {\n  [*] --> p\n  p --> q\n}\nafter --> second\n@enduml", 1))
+
+	p, q := byName(out, "second.p").Box, byName(out, "second.q").Box
+	if q.X < p.X+p.W {
+		t.Errorf("q %v is not right of p %v", q, p)
+	}
+}

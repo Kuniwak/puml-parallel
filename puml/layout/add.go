@@ -15,14 +15,15 @@ import (
 // with the others added there; its composite state grows, and so does
 // whatever else crosses its bottom, and what is below it moves down, and
 // likewise right when the row is wider than the composite state. A
-// composite state added is laid out inside, and only there. A link added
+// composite state added is laid out inside, and only there, the way the
+// drawing's ranks go. A link added
 // goes straight from one state to the other, a self-loop out of its
 // state's right side; a line drawn through something is Check's to tell.
 func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) {
 	if len(m.Missing) == 0 {
 		return
 	}
-	b := newBuilder(d, frameOf(state.TopToBottom))
+	b := newBuilder(d, frameOf(doc.Direction))
 	ids := newIDs(*doc)
 	// drawnOf is the ID in doc of each state of the outline.
 	drawnOf := map[string]string{}
