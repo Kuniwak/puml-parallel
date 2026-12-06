@@ -75,8 +75,8 @@ idle --> idle : tock ; ; csdfbuiltin.exists("Count", ?m, csdfbuiltin.eq($n', ?m)
 // Reading what -rewrite prints warns of nothing, an escape of @ starting a
 // conjunct, which this release requires, included.
 func TestReadingARewriteWarnsOfNothing(t *testing.T) {
-	gluetest.RequirePython(t)
 	// Setup
+	gluetest.RequirePython(t)
 	source := "@startuml\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : @eq(n', 0)\nidle --> idle : tock ; \\@x\nidle --> idle : tick ; $s \\@ 2 ; @exists(m : Count) (@eq(n', m))\n@enduml\n"
 	exit, text, stderr := rewrite(source, "-evaluator-module", "csdfbmc.python_glue")
 	if exit != 0 {
@@ -98,8 +98,8 @@ func TestReadingARewriteWarnsOfNothing(t *testing.T) {
 // reads in the version the glue renders, reading the older version only
 // there.
 func TestRewriteWritesAnOlderMarkerVersionInTheGluesVersion(t *testing.T) {
-	gluetest.RequirePython(t)
 	// Setup
+	gluetest.RequirePython(t)
 	source := "@startuml\n' CSDF-LANGUAGE ja 1\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : 〔$n' は0に等しい〕 ∧ $n は古い\n@enduml\n"
 
 	// Execute
@@ -216,28 +216,30 @@ func TestRewriteSpellsTheBuiltinsAsTheGoGluesMarkers(t *testing.T) {
 // -rewrite keeps the parentheses of a disjunction standing as a conjunct
 // beside a marker: without them the conjunction would read otherwise.
 func TestRewriteKeepsTheParenthesesOfADisjunctBesideAMarker(t *testing.T) {
-	gluetest.RequirePython(t)
 	tests := map[string]struct {
 		source string
-		args   []string
+		glue   gluetest.Glue
 		want   string
 	}{
 		"the Go glue (representative value)": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0) ∧ ($n < 1 || $n > 2)\n@enduml\n",
-			args:   []string{"-evaluator-go"},
+			glue:   gluetest.Glue{Args: []string{"-evaluator-go"}},
 			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) && ($n < 1 || $n > 2)\n@enduml\n",
 		},
 		"the Python glue": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0) ∧ ($n < 1 or $n > 2)\n@enduml\n",
-			args:   []string{"-evaluator-module", "csdfbmc.python_glue"},
+			glue:   gluetest.Glue{Args: []string{"-evaluator-module", "csdfbmc.python_glue"}, NeedsPython: true},
 			want:   "@startuml\n' CSDF-LANGUAGE python 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.eq($n', 0) and ($n < 1 or $n > 2)\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			tt.glue.Require(t)
+
 			// Execute
-			exit, got, stderr := rewrite(tt.source, tt.args...)
-			again, twice, stderr2 := rewrite(got, tt.args...)
+			exit, got, stderr := rewrite(tt.source, tt.glue.Args...)
+			again, twice, stderr2 := rewrite(got, tt.glue.Args...)
 
 			// Assert
 			if exit != 0 || again != 0 {
