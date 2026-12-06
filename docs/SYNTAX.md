@@ -6,7 +6,7 @@ A string representation of composable state transition models. It is a subset of
 Grammar Rules
 -------------
 ```abnf
-diagram = "@startuml" inlineTrivia 0*1(diagramName) LF trivia *((stateDecl / noteDecl) trivia) startEdgeDecl trivia *((edgeDecl / noteDecl) trivia) 0*1(endEdgeDecl trivia) *(noteDecl trivia) "@enduml" LF
+diagram = "@startuml" inlineTrivia 0*1(diagramName) LF trivia *((stateDecl / noteDecl) trivia) startEdgeDecl trivia *((edgeDecl / endEdgeDecl / noteDecl) trivia) "@enduml" LF
 diagramName = 1*(HTAB / unicode_char)
 stateDecl = "state" inlineSeparator stateName inlineSeparator "as" inlineSeparator stateID inlineTrivia LF trivia *(stateVarDecl trivia)
 stateVarDecl = stateID inlineTrivia ":" inlineTrivia var inlineTrivia ";" inlineTrivia varType inlineTrivia LF
@@ -263,7 +263,7 @@ type Diagram struct {
 	States    map[StateID]State
 	StartEdge StartEdge
 	Edges     []Edge
-	EndEdge   *EndEdge
+	EndEdges  []EndEdge
 	Channels  []ChannelDecl
 }
 
@@ -441,7 +441,7 @@ Diagrams of formulas (draft)
 
 A diagram whose clauses are in the syntax above has the structure of the
 grammar at the top of this document: states, their variables, a start edge,
-edges and one end edge. Each guard and post is a clause. A clause written by
+edges and end edges. Each guard and post is a clause. A clause written by
 an author may hold an ∃, binding names apart from the diagram's
 (`coreio.ReadAuthored`); one written by a tool is read without that check
 (`coreio.Read`). The types of the variables and the channel notes are
@@ -546,8 +546,7 @@ Refer to PROMOTION.md for what they mean.
 globalDiagram   = "@startuml" inlineTrivia 0*1(diagramName) LF trivia
                   *((stateDecl / compositeState / preprocessorLine / noteBlock) trivia)
                   startEdgeDecl trivia
-                  *((edgeDecl / noteBlock / preprocessorLine) trivia)
-                  0*1(endEdgeDecl trivia)
+                  *((edgeDecl / endEdgeDecl / noteBlock / preprocessorLine) trivia)
                   "@enduml" LF
 
 compositeState  = "state" inlineSeparator stateName inlineSeparator "as" inlineSeparator stateID

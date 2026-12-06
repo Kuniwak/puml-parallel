@@ -26,7 +26,6 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 	}
 	// current is the state whose variables may come next, "" for none.
 	current := StateID("")
-	ended := false
 	for _, e := range tree.Body {
 		switch e := e.(type) {
 		case *CommentSyntax, *IgnoreSyntax, *UnchangedSyntax, *CopiesSyntax, *LintDisableSyntax:
@@ -56,9 +55,6 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 			d.Inputs[e.Channel] = Inputs{Channel: e.Channel, Function: e.Function, Positions: e.Positions, Line: e.Line}
 			continue
 		}
-		if _, ok := e.(*NoteSyntax); ended && !ok {
-			return nil, r.refuse(e, e.Position(), "expected @enduml after end edge at line %d, col %d", e.Position().Line, e.Position().Col)
-		}
 		next := StateID("")
 		switch e := e.(type) {
 		case *StateSyntax:
@@ -81,7 +77,6 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 			d.Edges = append(d.Edges, PlainEdge(e))
 		case *EndEdgeSyntax:
 			d.EndEdges = append(d.EndEdges, EndEdge{Src: StateID(e.Src), Guard: e.Guard(), Line: e.Line})
-			ended = true
 		case *NoteSyntax:
 			if err := plainNote(d, e, r); err != nil {
 				return nil, err

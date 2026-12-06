@@ -1,11 +1,14 @@
 package csdf
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 // TestParseValidExamples parses the diagrams of the tests and the examples
@@ -153,51 +156,38 @@ done --> [*]
 	}
 }
 
-func TestParseRejectsContentAfterEndEdge(t *testing.T) {
-	tests := []struct {
-		name  string
-		input string
-	}{
-		{
-			name: "duplicate end edge",
-			input: `@startuml
+// TestParseReadsSeveralEndEdgesAmongTheEdges reads end edges as PlantUML
+// does: as many as written, wherever an edge may be.
+func TestParseReadsSeveralEndEdgesAmongTheEdges(t *testing.T) {
+	// Setup
+	input := `@startuml
 state "Done" as done
-[*] --> done
-done --> [*]
+state "Idle" as idle
+[*] --> idle
+idle --> [*]
+idle --> done : finish
+done --> [*] : ready
 done --> [*]
 @enduml
-`,
-		},
-		{
-			name: "regular edge after end edge",
-			input: `@startuml
-state "Done" as done
-[*] --> done
-done --> [*]
-done --> done : retry
-@enduml
-`,
-		},
+`
+
+	// Execute
+	diagram, err := newParser(input).parse()
+
+	// Assert
+	if err != nil {
+		t.Fatalf("parse() error = %v", err)
 	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// Setup
-			parser := newParser(tt.input)
-
-			// Execute
-			diagram, err := parser.parse()
-
-			// Assert
-			if err == nil {
-				t.Fatal("parseAccepting() error = nil, want content-after-end-edge rejection")
-			}
-			if diagram != nil {
-				t.Errorf("parseAccepting() diagram = %#v, want nil", diagram)
-			}
-
-			// Teardown: no resources to release.
-		})
+	var got []string
+	for _, e := range diagram.EndEdges {
+		got = append(got, fmt.Sprintf("%s:%s:%d", e.Src, textOf(e.Guard), e.Line))
+	}
+	want := []string{"idle::5", "done:ready:7", "done::8"}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("EndEdges mismatch (-want +got):\n%s", diff)
+	}
+	if len(diagram.Edges) != 1 {
+		t.Errorf("Edges = %v, want the one edge", diagram.Edges)
 	}
 }
 

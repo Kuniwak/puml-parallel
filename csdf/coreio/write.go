@@ -15,9 +15,8 @@ import (
 
 // Write writes d in the syntax Read reads, so that Read(Write(d)) is d up to
 // α-equivalence of its clauses: Read keeps the states in the order Write
-// writes them, which is d's. A state is named by its ID. The syntax holds
-// one end edge, so a diagram with more is an error, and so is one in the
-// post mode next-state-func.
+// writes them, which is d's. A state is named by its ID. A diagram in the
+// post mode next-state-func is an error.
 func Write(d *core.Diagram) (string, error) {
 	return write(d, noGloss)
 }
@@ -38,9 +37,6 @@ func write(d *core.Diagram, gloss func(i int, e core.Edge) (string, error)) (str
 func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edge) (string, error), start bool) error {
 	if d.PostMode == core.PostModeNextStateFunc {
 		return fmt.Errorf("coreio.Write: the post mode next-state-func is not supported yet: the writer writes every post as a predicate")
-	}
-	if len(d.Ends) > 1 {
-		return fmt.Errorf("coreio.Write: %d end edges; the syntax holds one end edge", len(d.Ends))
 	}
 	b.WriteString("@startuml" + titled(d.Name) + "\n")
 	if d.Language != nil {

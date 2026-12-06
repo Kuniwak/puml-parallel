@@ -24,6 +24,25 @@ func written(t *testing.T) []struct {
 		want string
 	}{
 		{
+			name: "end edges from several states, as PlantUML writes them",
+			d: &core.Diagram{
+				States: []string{"a", "b"},
+				Vars:   map[string][]string{},
+				Init:   "a",
+				Edges:  []core.Edge{{Src: "a", Dst: "b", Event: core.Event{Channel: "e"}}},
+				Ends:   []core.End{{Src: "a"}, {Src: "b"}},
+			},
+			want: `@startuml
+state "a" as a
+state "b" as b
+[*] --> a
+a --> b : e
+a --> [*]
+b --> [*]
+@enduml
+`,
+		},
+		{
 			name: "observations",
 			d: &core.Diagram{
 				States:   []string{"n", "a", "b"},
@@ -244,12 +263,6 @@ func TestWriteRefuses(t *testing.T) {
 		d    *core.Diagram
 		want string
 	}{
-		{
-			name: "two end edges, which the syntax cannot write yet",
-			d: &core.Diagram{States: []string{"a"}, Init: "a",
-				Ends: []core.End{{Src: "a"}, {Src: "a"}}},
-			want: "one end edge",
-		},
 		{
 			name: "the post mode next-state-func, which the writer does not write yet",
 			d:    &core.Diagram{States: []string{"a"}, Init: "a", PostMode: core.PostModeNextStateFunc},

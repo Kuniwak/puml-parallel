@@ -65,12 +65,6 @@ b --> a : x
 @enduml
 `,
 		},
-		{
-			name: "two end edges, which Write refuses",
-			d: &core.Diagram{States: []string{"a"}, Init: "a",
-				Ends: []core.End{{Src: "a"}, {Src: "a"}}},
-			wantErr: "one end edge",
-		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
