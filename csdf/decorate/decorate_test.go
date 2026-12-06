@@ -338,6 +338,14 @@ func TestDecorateShouldColourEachDeclarationAndRelabelEachEdgeWhereTheParserRead
 			body: "state \"busy\" as busy {\n  busy : cash ; Nat\n}\nidle --> busy : go",
 			want: map[int]string{5: "  busy : " + coloured},
 		},
+		"a declaration of an ignored region, as it is": {
+			body: "' CSDF-IGNORE-BEGIN\nidle : cash ; Nat\n' CSDF-IGNORE-END",
+			want: map[int]string{5: "idle : cash ; Nat"},
+		},
+		"an end edge of an ignored region, as it is": {
+			body: "' CSDF-IGNORE-BEGIN\nidle --> [*] : drawn only\n' CSDF-IGNORE-END",
+			want: map[int]string{5: "idle --> [*] : drawn only"},
+		},
 		"each end edge, by its own guard": {
 			body: "idle --> [*] : $n is zero\nidle --> [*] : $n is one",
 			want: map[int]string{
@@ -364,29 +372,6 @@ func TestDecorateShouldColourEachDeclarationAndRelabelEachEdgeWhereTheParserRead
 				if got[line-1] != want {
 					t.Errorf("line %d = %q, want %q", line, got[line-1], want)
 				}
-			}
-		})
-	}
-}
-
-func TestDecorateShouldLeaveAnIgnoredRegionAsItIs(t *testing.T) {
-	tests := map[string]string{
-		"a declaration": "idle : cash ; Nat",
-		"an end edge":   "idle --> [*] : drawn only",
-	}
-	for name, line := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			ignored := "' CSDF-IGNORE-BEGIN\n" + line + "\n' CSDF-IGNORE-END"
-			source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n[*] --> idle : $n' is zero\n" + ignored + "\n@enduml\n"
-			tree, d := read(t, source)
-
-			// Execute
-			got := decorated(t, source, tree, d, English)
-
-			// Assert
-			if out := strings.Join(got, "\n"); !strings.Contains(out, ignored) {
-				t.Errorf("Decorate() = %q, want the ignored region as it is", out)
 			}
 		})
 	}
