@@ -94,8 +94,12 @@ func renderByNode(t *testing.T, doc layout.Doc) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	entry, err := WriteScript(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	var stderr strings.Builder
-	out, err := RenderBy([]string{"node"}, raw, &stderr)
+	out, err := RenderBy([]string{"node"}, entry, &stderr)(raw)
 	if err != nil {
 		t.Fatalf("%v: %s", err, stderr.String())
 	}

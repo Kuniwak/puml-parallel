@@ -4,8 +4,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"strconv"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
@@ -122,13 +120,16 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		guards, err := guardTrees(opts.Glue, opts.Diagram, inout)
-		if err != nil {
-			return err
+		items := ircover.New(opts.Diagram)
+		if opts.Glue.Given() {
+			guards, err := guardTrees(opts.Glue, opts.Diagram, inout)
+			if err != nil {
+				return err
+			}
+			items = ircover.NewWithGuards(opts.Diagram, guards)
 		}
-		items := ircover.NewWithGuards(opts.Diagram, guards)
 		for _, names := range items.Same() {
-			fmt.Fprintf(inout.Stderr, "warning: edges %s are the same edge; counted as one item\n", quotedList(names))
+			fmt.Fprintf(inout.Stderr, "warning: edges %s are the same edge; counted as one item\n", tools.QuotedList(names))
 		}
 		if err := cover.WriteKeys(inout.Stdout, items.Universe()); err != nil {
 			return fmt.Errorf("csdfircovercmd.mainUniverse: %w", err)
@@ -137,33 +138,11 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 	}
 }
 
-// quotedList is names quoted and joined as "a", "b" and "c".
-func quotedList(names []string) string {
-	quoted := make([]string, len(names))
-	for i, n := range names {
-		quoted[i] = strconv.Quote(n)
-	}
-	last := len(quoted) - 1
-	return strings.Join(quoted[:last], ", ") + " and " + quoted[last]
-}
-
-// guardTrees are, per edge of d, the truth structures of the conjuncts of
-// its guard as the glue g names answers them (guardtrees.Trees); nil when g
-// names no glue. The Go glue, which answers no boundaries, and a glue that
-// does not start or answer end the tool with exit 2.
+// guardTrees are the truth structures of the guards of d as the glue g
+// names answers them (guardtrees.TreesFromGlue), its warnings printed; an
+// error ends the tool with exit 2.
 func guardTrees(g csdfbmc.RenderingGlue, d *core.Diagram, inout *cli.ProcInout) ([][]ircover.Tree, error) {
-	if !g.Given() {
-		return nil, nil
-	}
-	if g.Go {
-		return nil, &tools.ExitStatusError{Status: 2, Message: "the Go glue does not answer boundaries, which the guard criterion needs"}
-	}
-	c, err := csdfbmc.StartGlue(g.Command, inout.Env, inout.Stderr)
-	if err != nil {
-		return nil, &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}
-	}
-	defer c.Close()
-	guards, warnings, err := guardtrees.Trees(c, d)
+	guards, warnings, err := guardtrees.TreesFromGlue(g, inout.Env, inout.Stderr, d)
 	if err != nil {
 		return nil, &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}
 	}

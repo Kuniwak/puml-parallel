@@ -3,7 +3,8 @@ State: Review order
   metadata = {"priority":true,"tags":["new","gift"]}
 
 Guard:
-  $count > 0 ∧ @ne(count, 9)
+  $count > 0
+  @ne(count, 9)
 
 Post State Group:
   Approved

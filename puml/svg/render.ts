@@ -57,8 +57,12 @@ export interface Shape {
   points?: Point[];
   size?: number;
   spans?: TextSpan[];
-  part?: string;
+  part?: Part;
 }
+
+// Part is the part of a shape a renderer paints by, with the class of its
+// group, as layout.Part* in Go names it.
+export type Part = "body" | "rule" | "dot" | "ring" | "line" | "head" | "fold" | "connector";
 
 export interface Group {
   class: string;
@@ -85,7 +89,7 @@ export interface Doc {
   width: number;
   height: number;
   // direction is the way the ranks go; render does not read it.
-  direction?: "TB" | "LR";
+  direction: "TB" | "LR";
   font: Font;
   groups: Group[] | null;
   // source is the PlantUML the drawing is laid out from; render does not
@@ -127,7 +131,7 @@ export function render(doc: Doc): string {
     if (g.from || g.to) out += ` data-entity-1="${esc(g.from)}" data-entity-2="${esc(g.to)}"`;
     if ((g.line ?? 0) > 0) out += ` data-source-line="${(g.line as number) - 1}"`;
     out += ">\n";
-    for (const s of g.shapes ?? []) out += shape(s, PAINTS[g.class]?.[s.part ?? ""] ?? {}, doc.font) + "\n";
+    for (const s of g.shapes ?? []) out += shape(s, paintOf(g.class, s), doc.font) + "\n";
     out += "</g>\n";
   }
   return out + "</svg>\n";
@@ -169,7 +173,7 @@ const WHITE = "#FFFFFF";
 
 // PAINTS are the paints of the parts of the shapes, by the class of their
 // group and their part, as PlantUML paints a state diagram.
-const PAINTS: Record<string, Record<string, Paint>> = {
+const PAINTS: Record<string, Partial<Record<Part, Paint>>> = {
   entity: { body: { fill: "#F1F1F1", stroke: INK, strokeWidth: 0.5 }, rule: { stroke: INK, strokeWidth: 0.5 } },
   cluster: { body: { fill: WHITE, stroke: INK, strokeWidth: 1 }, rule: { stroke: INK, strokeWidth: 0.5 } },
   start_entity: { dot: { fill: INK } },
@@ -181,6 +185,16 @@ const PAINTS: Record<string, Record<string, Paint>> = {
     connector: { stroke: INK, strokeWidth: 0.5, dash: "4 3" },
   },
 };
+
+// paintOf is the paint of s, a shape of a group of the class cls: none for
+// a text, whose spans say their colours; a refusal for a shape of no part
+// PAINTS knows, which SVG would otherwise fill black.
+function paintOf(cls: string, s: Shape): Paint {
+  if (s.kind === "text") return {};
+  const p = s.part === undefined ? undefined : PAINTS[cls]?.[s.part];
+  if (!p) throw new Error(`a ${s.kind} of the part ${JSON.stringify(s.part ?? "")} of a group of the class ${JSON.stringify(cls)} has no paint`);
+  return p;
+}
 
 // paint writes p of s: a path or a line is filled with nothing unless p
 // says otherwise.

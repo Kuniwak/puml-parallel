@@ -9,9 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/goglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -105,12 +103,8 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		for _, p := range opts.DEFS {
-			if info, err := os.Stat(p); err != nil {
-				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-			} else if info.IsDir() {
-				return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s is a directory; DEFS are Go files of the package defs", p)}
-			}
+		if err := goglue.CheckDEFS(opts.DEFS); err != nil {
+			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
 		goCmd, err := csdfbmc.Command(csdfbmc.Choice{Variable: "CSDF_GO", Default: "go"}, inout.Env)
 		if err != nil {
@@ -120,14 +114,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		b := compile.Builder{Go: goCmd, Cache: filepath.Join(root, Name), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
-			Environ: os.Environ(), Target: compile.Evaluator}
-		// DEFS are compiled before hello, of no atom, so that an error in
-		// them is said first.
-		if _, err := b.BuildEvaluator(compile.EvaluatorInputs{Defs: opts.DEFS, Checks: compile.NoChecks}); err != nil {
+		b, err := goglue.NewBuilder(opts.DEFS, goCmd, filepath.Join(root, Name), os.Environ())
+		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		if err := goglue.New(opts.DEFS, goglue.Process(b, inout.Stderr), b.Emit).Serve(inout.Stdin, inout.Stdout); err != nil {
+		if err := goglue.NewEmitting(opts.DEFS, goglue.Process(b, inout.Stderr), b.Emit).Serve(inout.Stdin, inout.Stdout); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
 		return nil

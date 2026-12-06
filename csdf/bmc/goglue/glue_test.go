@@ -3,9 +3,9 @@ package goglue
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -36,16 +36,19 @@ func (s *spyEvaluator) Close() error {
 }
 
 // spyStart starts a spyEvaluator per call, keeping the inputs and the
-// evaluators.
+// evaluators; it refuses to start of an atom whose key broken has.
 type spyStart struct {
+	broken     map[string]bool
 	inputs     []compile.EvaluatorInputs
 	evaluators []*spyEvaluator
 }
 
 func (s *spyStart) start(in compile.EvaluatorInputs) (Evaluator, error) {
 	s.inputs = append(s.inputs, in)
-	if slices.Contains(keys(in), "Broken($_0)") {
-		return nil, errors.New("Broken does not compile")
+	for _, k := range keys(in) {
+		if s.broken[k] {
+			return nil, fmt.Errorf("%s does not compile", k)
+		}
 	}
 	e := &spyEvaluator{answer: `{"results":[true]}`}
 	s.evaluators = append(s.evaluators, e)
@@ -79,19 +82,19 @@ const (
 func TestHelloSaysTheLanguageAndWhatTheGlueAnswers(t *testing.T) {
 	emit := func(compile.EmitInputs) (map[string][]byte, error) { return nil, nil }
 	tests := map[string]struct {
-		emit     Emit
+		glue     *Glue
 		provides string
 	}{
-		"with an emitter": {emit: emit, provides: `["evaluation","rendering","emit"]`},
-		"with no emitter": {emit: nil, provides: `["evaluation","rendering"]`},
+		"with an emitter": {glue: NewEmitting(nil, (&spyStart{}).start, emit), provides: `["evaluation","rendering","emit"]`},
+		"with no emitter": {glue: New(nil, (&spyStart{}).start), provides: `["evaluation","rendering"]`},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := served(t, New(nil, (&spyStart{}).start, tc.emit), `{"op": "hello", "protocol": 3}`)
+			got := served(t, tc.glue, `{"op": "hello", "protocol": 3}`)
 
 			// Assert
-			want := `{"language":"go","markers":"2","protocol":3,"provides":` + tc.provides + `,"reads":["1","2"],"supports":["lift","lint","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
+			want := `{"language":"go","markers":"2","protocol":3,"provides":` + tc.provides + `,"reads":["1","2"],"supports":["lift","lint","lint_function","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
 			if d := cmp.Diff([]string{want}, got); d != "" {
 				t.Errorf("(-want +got):\n%s", d)
 			}
@@ -101,7 +104,7 @@ func TestHelloSaysTheLanguageAndWhatTheGlueAnswers(t *testing.T) {
 
 func TestRenderAndLiftSpellTheConstructsAsTheMarkersOfTheGoGlue(t *testing.T) {
 	// Execute
-	got := served(t, New(nil, (&spyStart{}).start, nil),
+	got := served(t, New(nil, (&spyStart{}).start),
 		`{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1}]}, "role": "post", "primed": [true]}`,
 		`{"op": "lift", "atom": {"text": ["csdfbuiltin.Eq(", ", csdfbuiltin.Int(1))"], "holes": [0], "primed": [true]}, "role": "post"}`,
 		`{"op": "lift", "atom": `+lessThan3+`, "role": "guard"}`)
@@ -119,7 +122,7 @@ func TestRenderAndLiftSpellTheConstructsAsTheMarkersOfTheGoGlue(t *testing.T) {
 
 func TestLiftReadsTheBinderOfAnExistsAtABoundHole(t *testing.T) {
 	// Execute
-	got := served(t, New(nil, (&spyStart{}).start, nil),
+	got := served(t, New(nil, (&spyStart{}).start),
 		`{"op": "lift", "atom": {"text": ["csdfbuiltin.Exists(\"Nat\", ", ", csdfbuiltin.Eq(", ", ", "))"], "holes": [1, 0, 1], "primed": [true, false], "bound": [false, true]}, "role": "post"}`)
 
 	// Assert
@@ -132,7 +135,7 @@ func TestLiftReadsTheBinderOfAnExistsAtABoundHole(t *testing.T) {
 func TestAnAtomIsCompiledWhenFirstAskedOfWithEveryAtomAskedBefore(t *testing.T) {
 	// Setup
 	s := &spyStart{}
-	g := New([]string{"defs.go"}, s.start, nil)
+	g := New([]string{"defs.go"}, s.start)
 
 	// Execute
 	got := served(t, g,
@@ -164,7 +167,7 @@ func TestAnInputFunctionIsCompiledOfAsManyInputsAsItIsGivenValues(t *testing.T) 
 	s := &spyStart{}
 
 	// Execute
-	served(t, New(nil, s.start, nil), `{"op": "inputs", "function": "Jobs", "values": [[1, 2]]}`)
+	served(t, New(nil, s.start), `{"op": "inputs", "function": "Jobs", "values": [[1, 2]]}`)
 
 	// Assert
 	if d := cmp.Diff([]compile.Input{{Function: "Jobs", Inputs: 2}}, s.inputs[0].InputFunctions); d != "" {
@@ -177,7 +180,7 @@ func TestNoValuesAreAnsweredWithNoResultsAndNoBuild(t *testing.T) {
 	s := &spyStart{}
 
 	// Execute
-	got := served(t, New(nil, s.start, nil), `{"op": "inputs", "function": "Jobs", "values": []}`)
+	got := served(t, New(nil, s.start), `{"op": "inputs", "function": "Jobs", "values": []}`)
 
 	// Assert
 	if got[0] != `{"results":[]}` || len(s.inputs) != 0 {
@@ -205,7 +208,7 @@ func TestChecksSaysWhatTheFunctionsTheDataNamesReadAndCompilesWithTheData(t *tes
 		` "invariants": [{"name": "small", "holds": "Small"}], "environment": {"$_0 fits": {"decide": "Small"}, "$_0 rains": true}}`
 
 	// Execute
-	got := served(t, New([]string{path}, s.start, nil), `{"op": "checks", "data": `+data+`}`, `{"op": "decide", "function": "$_0 fits", "values": [[1]]}`)
+	got := served(t, New([]string{path}, s.start), `{"op": "checks", "data": `+data+`}`, `{"op": "decide", "function": "$_0 fits", "values": [[1]]}`)
 
 	// Assert
 	want := []string{
@@ -220,38 +223,42 @@ func TestChecksSaysWhatTheFunctionsTheDataNamesReadAndCompilesWithTheData(t *tes
 	}
 }
 
-func TestChecksRefusesAFunctionTheDefinitionsDoNotDefine(t *testing.T) {
-	// Execute
-	got := served(t, New(nil, (&spyStart{}).start, nil), `{"op": "checks", "data": {"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Missing"}]}}`)
-
-	// Assert
-	if !strings.Contains(got[0], `"error"`) || !strings.Contains(got[0], "Missing") {
-		t.Errorf("answered %s, want an error naming Missing", got[0])
+func TestTheGlueRefusesARequestItCannotAnswer(t *testing.T) {
+	tests := map[string]struct{ request, want string }{
+		"checks naming a function the definitions do not define": {
+			`{"op": "checks", "data": {"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Missing"}]}}`,
+			"Missing",
+		},
+		"a request about the checks before checks": {
+			`{"op": "ghosts", "event": "e", "envs": []}`,
+			"send checks first",
+		},
 	}
-}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := served(t, New(nil, (&spyStart{}).start), tc.request)
 
-func TestARequestAboutTheChecksBeforeChecksIsRefused(t *testing.T) {
-	// Execute
-	got := served(t, New(nil, (&spyStart{}).start, nil), `{"op": "ghosts", "event": "e", "envs": []}`)
-
-	// Assert
-	if !strings.Contains(got[0], "send checks first") {
-		t.Errorf("answered %s", got[0])
+			// Assert
+			if len(got) != 1 || !strings.Contains(got[0], `"error"`) || !strings.Contains(got[0], tc.want) {
+				t.Errorf("got %q, want an error saying %q", got, tc.want)
+			}
+		})
 	}
 }
 
 func TestAnAtomThatDoesNotCompileIsNotKeptForTheAtomsAskedAfter(t *testing.T) {
 	// Setup
-	s := &spyStart{}
+	s := &spyStart{broken: map[string]bool{"Broken($_0)": true}}
 	broken := `{"text": ["Broken(", ")"], "holes": [0], "primed": [false]}`
 
 	// Execute
-	got := served(t, New(nil, s.start, nil),
+	got := served(t, New(nil, s.start),
 		`{"op": "guard", "atom": `+broken+`, "values": [[1]]}`,
 		`{"op": "guard", "atom": `+lessThan3+`, "values": [[1]]}`)
 
 	// Assert
-	if !strings.Contains(got[0], "Broken does not compile") || got[1] != `{"results":[true]}` {
+	if !strings.Contains(got[0], "Broken($_0) does not compile") || got[1] != `{"results":[true]}` {
 		t.Errorf("answered %v", got)
 	}
 }
@@ -259,7 +266,7 @@ func TestAnAtomThatDoesNotCompileIsNotKeptForTheAtomsAskedAfter(t *testing.T) {
 func TestAnEvaluatorThatCannotAnswerIsStartedAgainOnTheNextRequest(t *testing.T) {
 	// Setup
 	s := &spyStart{}
-	g := New(nil, s.start, nil)
+	g := New(nil, s.start)
 	g.Answer([]byte(`{"op": "guard", "atom": ` + lessThan3 + `, "values": [[1]]}`))
 	s.evaluators[0].fail = true
 
@@ -274,44 +281,64 @@ func TestAnEvaluatorThatCannotAnswerIsStartedAgainOnTheNextRequest(t *testing.T)
 	}
 }
 
-func TestLintSaysWhyAnAtomIsNotOneOfTheGoGlue(t *testing.T) {
+func TestLintAndLintFunctionSayWhyAnAtomIsNotOneOfTheGoGlue(t *testing.T) {
 	tests := map[string]struct {
 		request string
 		want    string
 	}{
-		"a guard": {
+		"lint: a guard": {
 			`{"op": "lint", "role": "guard", "atom": ` + lessThan3 + `}`,
 			`{"ok":true}`,
 		},
-		"a post": {
+		"lint: a post": {
 			`{"op": "lint", "role": "post", "atom": {"text": ["Eq(", ", Int(1))"], "holes": [0], "primed": [true]}}`,
 			`{"ok":true}`,
 		},
-		"no Go expression": {
+		"lint: no Go expression": {
 			`{"op": "lint", "role": "guard", "atom": {"text": ["Lt(", ","], "holes": [0], "primed": [false]}}`,
 			`{"ok":false,"why":"is no Go expression: 1:7: expected ')', found 'EOF'"}`,
 		},
-		"a post of another shape": {
+		"lint: a post of another shape": {
 			`{"op": "lint", "role": "post", "atom": {"text": ["Gt(", ", Int(1))"], "holes": [0], "primed": [true]}}`,
 			`{"ok":false,"why":"is no post atom of the Go glue: Eq($x', e), In($x', e), Eq(Tup($x', $y'), e) or In(Tup($x', $y'), e), the left naming every value after the step once and e none"}`,
 		},
-		"a name of a hole": {
+		"lint: a name of a hole": {
 			`{"op": "lint", "role": "guard", "atom": {"text": ["Lt(", ", _1)"], "holes": [0], "primed": [false]}}`,
 			`{"ok":false,"why":"uses a name _N, which stands for a hole"}`,
 		},
-		"a guard with a primed hole": {
+		"lint: a guard with a primed hole": {
 			`{"op": "lint", "role": "guard", "atom": {"text": ["Eq(", ", Int(1))"], "holes": [0], "primed": [true]}}`,
 			`{"ok":false,"why":"is a guard reading a value after the step, which only a post reads"}`,
 		},
-		"a role it does not know": {
+		"lint: a role it does not know": {
 			`{"op": "lint", "role": "Post", "atom": ` + lessThan3 + `}`,
 			`{"error":"lint asks of an atom in the role 'guard' or 'post', not 'Post'"}`,
+		},
+		"lint_function: a call (representative value)": {
+			`{"op": "lint_function", "role": "post", "atom": {"text": ["Dec(", ")"], "holes": [0], "primed": [false]}}`,
+			`{"ok":true}`,
+		},
+		"lint_function: no Go expression": {
+			`{"op": "lint_function", "role": "post", "atom": {"text": ["Dec(", ","], "holes": [0], "primed": [false]}}`,
+			`{"ok":false,"why":"is no Go expression: 1:8: expected ')', found 'EOF'"}`,
+		},
+		"lint_function: a name of a hole": {
+			`{"op": "lint_function", "role": "post", "atom": {"text": ["Dec(", ", _1)"], "holes": [0], "primed": [false]}}`,
+			`{"ok":false,"why":"uses a name _N, which stands for a hole"}`,
+		},
+		"lint_function: a primed hole": {
+			`{"op": "lint_function", "role": "post", "atom": {"text": ["Dec(", ")"], "holes": [0], "primed": [true]}}`,
+			`{"ok":false,"why":"is a next-state function reading a value after the step, which it returns instead"}`,
+		},
+		"lint_function: a role other than post": {
+			`{"op": "lint_function", "role": "guard", "atom": ` + lessThan3 + `}`,
+			`{"error":"lint_function asks of an atom in the role 'post', not 'guard'"}`,
 		},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := served(t, New(nil, (&spyStart{}).start, nil), tc.request)
+			got := served(t, New(nil, (&spyStart{}).start), tc.request)
 
 			// Assert
 			if d := cmp.Diff([]string{tc.want}, got); d != "" {

@@ -1,22 +1,55 @@
 package csdftutorcmd
 
 import (
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
 )
+
+// writeScenario writes files, by their paths, into a new directory and
+// answers the path of scenario.json there.
+func writeScenario(t *testing.T, files map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, text := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return filepath.Join(dir, "scenario.json")
+}
+
+// oneStep is a scenario of one step, of the diagram vm.puml.
+const oneStep = `{
+  "title": {"ja": "はじめて"},
+  "source_lang": "ja",
+  "diagrams": {"vm": "vm.puml"},
+  "chapters": [{"title": {"ja": "状態"}, "steps": [
+    {"text": {"ja": "1.md"}, "diagram": "vm", "view": "source",
+     "actions": [{"op": "enter", "values": []}, {"op": "choose", "event": "coin"}],
+     "emphasis": {"states": ["idle"]}, "ui": {"hide": ["save"]}}
+  ]}]
+}`
 
 const vmSource = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\n[*] --> idle\nidle --> paid : coin\n@enduml\n"
 
 func fakeEngine(*Options) engineload.Source {
-	return func() (replweb.Engine, error) {
-		return replweb.Engine{WasmGz: []byte("engine"), Glue: []byte("globalThis.Go = class {};")}, nil
+	return func() (web.Engine, error) {
+		return web.Engine{WasmGz: []byte("engine"), Glue: []byte("globalThis.Go = class {};")}, nil
 	}
 }
 
@@ -32,7 +65,7 @@ func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -54,7 +87,7 @@ func TestMainSaysWhichDiagramItCannotRead(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, cli.SpyProcInout().New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New())
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "diagram vm") {
@@ -86,7 +119,7 @@ func TestMainDrawsTheProseOfATwinAndExploresItsFormalVersionShowingTheProseClaus
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja"}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -116,7 +149,7 @@ func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja", Pyodide: "https://pyodide/"}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -139,7 +172,7 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja"}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, cli.SpyProcInout().New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New())
 
 	// Assert
 	shown := tools.UserFacingError(err, false)
@@ -147,3 +180,7 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 		t.Errorf("shown %q, want a message naming the checks and the language go the diagram records", shown)
 	}
 }
+
+// fakeScripts gives stubs of the scripts of a tutorial, which these tests
+// do not run.
+func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(tutorial.ScriptNames) }

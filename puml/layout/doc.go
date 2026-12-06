@@ -42,9 +42,11 @@ type Source struct {
 	Includes []Included `json:"includes,omitempty"`
 }
 
-// Included is the text an !include read: the Path it writes, in the
-// file From, the Name of the Source or of the Included holding it, and
-// the Name the text was read by, in the order read.
+// Included is the text an !include read: the Path the !include writes,
+// From the Name of the Source or the Included that holds the !include, and
+// Name the name the text was read by, in the order read. The includes are
+// a list by From and Path, not a map by path as a web page's are, since
+// the same path written in two files names two files when it is relative.
 type Included struct {
 	From string `json:"from"`
 	Path string `json:"path"`
@@ -238,3 +240,24 @@ func classRank(class string) int {
 	}
 	return 4
 }
+
+// The parts of a shape a renderer paints by, with the class of its group
+// (render.ts PAINTS and its type Part name the same).
+const (
+	// PartBody is the box of a state, a composite state or a note.
+	PartBody = "body"
+	// PartRule is the line under the name of a state.
+	PartRule = "rule"
+	// PartDot is the dot of a pseudo-state.
+	PartDot = "dot"
+	// PartRing is the ring around the dot of an end.
+	PartRing = "ring"
+	// PartLine is the line of a link.
+	PartLine = "line"
+	// PartHead is the arrowhead of a link.
+	PartHead = "head"
+	// PartFold is the folded corner of a note.
+	PartFold = "fold"
+	// PartConnector is the dashed line from a note to what it is on.
+	PartConnector = "connector"
+)

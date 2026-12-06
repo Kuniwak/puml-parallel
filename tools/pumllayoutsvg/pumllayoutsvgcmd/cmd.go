@@ -22,11 +22,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if _, err := layout.Read(opts.Bytes); err != nil {
 			return err
 		}
-		out, err := svg.RenderBy(opts.JSCmd, opts.Bytes, inout.Stderr)
-		if err != nil {
+		return svg.WithScript(func(entry string) error {
+			out, err := svg.RenderBy(opts.JSCmd, entry, inout.Stderr)(opts.Bytes)
+			if err != nil {
+				return err
+			}
+			_, err = inout.Stdout.Write(out)
 			return err
-		}
-		_, err = inout.Stdout.Write(out)
-		return err
+		})
 	}
 }

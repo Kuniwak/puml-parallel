@@ -51,8 +51,10 @@ No file argument, and a "-" argument, both mean standard input. No rule
 evaluates an atom: a rule concludes only what the constructs and the shape
 of a clause decide (docs/NO_BUILTIN_SYNTAX.md). Given -evaluator or
 -evaluator-module, csdflint also asks that glue, without values, whether it
-reads each atom, as csdfirbmc would read it, and walks no state; of a glue
-that does not answer lint, such as a prover glue, csdflint still lifts the
+reads each atom, as csdfirbmc would read it, and walks no state: lint of a
+guard and of a post read as a predicate, lint_function of a next-state
+function, which function-language-unchecked says is not checked of a glue
+answering lint alone; of a glue that does not answer lint, such as a prover glue, csdflint still lifts the
 markers and runs the other rules, and atom-language-unchecked says the atoms
 are not checked. Given -evaluator-go, whose table answers no lint, csdflint
 likewise runs the other rules and atom-language-unchecked says so.

@@ -4,12 +4,48 @@ package guardtrees
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 )
+
+// NoBoundariesError is a glue that does not answer boundaries, which the
+// guard criterion needs: Language names it.
+type NoBoundariesError struct{ Language string }
+
+func (e *NoBoundariesError) Error() string {
+	return fmt.Sprintf("the %s glue does not answer boundaries, which the guard criterion needs", e.Language)
+}
+
+// CheckGlue says whether the glue g names can answer the guard criterion
+// before it is started: the Go glue, which answers no boundaries, is a
+// *NoBoundariesError; a glue command is asked by Trees.
+func CheckGlue(g csdfbmc.RenderingGlue) error {
+	if g.Go {
+		return &NoBoundariesError{Language: "Go"}
+	}
+	return nil
+}
+
+// TreesFromGlue are Trees as the glue g names answers them: the glue
+// command started as csdfbmc.StartGlue starts it, given env and stderr,
+// and closed after. A glue CheckGlue refuses, and one that does not start,
+// are an error.
+func TreesFromGlue(g csdfbmc.RenderingGlue, env func(string) string, stderr io.Writer, d *core.Diagram) ([][]ircover.Tree, []string, error) {
+	if err := CheckGlue(g); err != nil {
+		return nil, nil, err
+	}
+	c, err := csdfbmc.StartGlue(g.Command, env, stderr)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer c.Close()
+	return Trees(c, d)
+}
 
 // Trees are, per edge of d, the truth structures of the conjuncts of its
 // guard as c answers them, a conjunct c does not read one leaf; and
@@ -19,7 +55,7 @@ import (
 // error.
 func Trees(c *glue.Client, d *core.Diagram) ([][]ircover.Tree, []string, error) {
 	if !c.Supports("boundaries") {
-		return nil, nil, fmt.Errorf("the %s glue does not answer boundaries, which the guard criterion needs", c.Language())
+		return nil, nil, &NoBoundariesError{Language: c.Language()}
 	}
 	items := ircover.New(d)
 	var warnings []string

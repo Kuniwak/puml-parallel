@@ -187,6 +187,17 @@ class Glue:
             return str(e)
         return None
 
+    def lint_function(self, atom: dict, role: str) -> str | None:
+        """Why the atom, a next-state function, is not an atom of the glue:
+        why the glue cannot render it, as lint says of a post; None when it
+        can."""
+        if role != "post":
+            raise ValueError(f"lint_function asks of an atom in the role 'post', not {role!r}")
+        why = self.lint(atom, role)
+        if why is None and True in atom["primed"]:
+            return "is a next-state function reading a value after the step, which it returns instead"
+        return why
+
 
 class Spelling:
     """How the glue of language spells the forms in a marker version: text
@@ -694,12 +705,17 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
         why = glue.lint(field(r, "atom"), field(r, "role"))
         return {"ok": True} if why is None else {"ok": False, "why": why}
 
+    def lint_function(r: dict) -> dict:
+        why = glue.lint_function(field(r, "atom"), field(r, "role"))
+        return {"ok": True} if why is None else {"ok": False, "why": why}
+
     requests = {
         "lint": lint,
+        "lint_function": lint_function,
         "render": lambda r: {"atom": glue.render(field(r, "form"), field(r, "role"), field(r, "primed"))},
         "lift": lambda r: {"lifted": glue.lift(field(r, "atom"), field(r, "role"), r.get("markers", MARKERS))},
     }
-    return request_handler(glue.language, requests, ["lift", "lint"],
+    return request_handler(glue.language, requests, ["lift", "lint", "lint_function"],
                            lambda r: {"error": f"the {glue.language} glue provides rendering only, not {r.get('op')!r}"},
                            {"provides": ["rendering"], "markers": MARKERS, "reads": list(READS)})
 

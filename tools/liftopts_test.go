@@ -1,6 +1,8 @@
 package tools_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -117,6 +119,99 @@ func TestWithLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *testing.
 			}
 			if tt.wantErr && !strings.Contains(err.Error(), "rendering") {
 				t.Errorf("want rendering named, got %v", err)
+			}
+		})
+	}
+}
+
+func TestWithLiftStartsAGlueProvidingNoRenderingOnce(t *testing.T) {
+	// Setup
+	starts := filepath.Join(t.TempDir(), "starts")
+	counted := `sh -c 'echo started >> ` + starts + `; read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`
+	f, err := clause.Parse("$n' == 0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	python := &core.Language{Name: "python", Version: "2"}
+
+	// Execute
+	var errs []error
+	err = tools.WithLift(csdfbmc.GlueCommand{Evaluator: counted}, cli.SpyProcInout().New(), func(lift coreio.Lift) error {
+		for range 2 {
+			_, err := lift(f, core.RolePost, python)
+			errs = append(errs, err)
+		}
+		return nil
+	})
+
+	// Assert
+	if err != nil {
+		t.Fatalf("WithLift() error = %v", err)
+	}
+	for i, err := range errs {
+		if err == nil || !strings.Contains(err.Error(), "rendering") {
+			t.Errorf("lift %d: want an error naming rendering, got %v", i, err)
+		}
+	}
+	got, err := os.ReadFile(starts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(got), "started"); n != 1 {
+		t.Errorf("the glue started %d times, want once", n)
+	}
+}
+
+// spelled is f, a post, as the spell WithSpelling gives with no glue named
+// writes it back in a diagram recording recorded.
+func spelled(t *testing.T, f clause.And, recorded *core.Language) (clause.And, error) {
+	t.Helper()
+	var got clause.And
+	err := tools.WithSpelling(csdfbmc.GlueCommand{}, cli.SpyProcInout().New(), func(_ coreio.Lift, spell core.Spell) error {
+		var err error
+		got, err = spell(f, core.RolePost, recorded)
+		return err
+	})
+	return got, err
+}
+
+func TestWithSpellingWritesAConstructBackByTheLanguageRecorded(t *testing.T) {
+	tests := map[string]struct {
+		recorded *core.Language
+		want     string
+		wantErr  string
+	}{
+		"go, by the Go glue's table":           {recorded: &core.Language{Name: "go", Version: "2"}, want: "csdfbuiltin.Eq($n', $n)"},
+		"no language, as it is":                {recorded: nil, want: "@eq(n', n)"},
+		"another language, refused without it": {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "-evaluator-module"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			f, err := step2test.Clause("@eq(n', n)")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			got, err := spelled(t, f, tt.recorded)
+
+			// Assert
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("want an error naming %s, got %v", tt.wantErr, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			text, err := clause.Print(got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if text != tt.want {
+				t.Errorf("got %q, want %q", text, tt.want)
 			}
 		})
 	}

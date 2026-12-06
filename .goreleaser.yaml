@@ -1,10 +1,13 @@
 version: 2
 
 # csdfreplweb embeds the engine of its page, built for WebAssembly here and
-# attached to the release on its own for csdfreplweb -engine.
+# attached to the release on its own for csdfreplweb -engine, and the
+# scripts of its page, compiled here from their TypeScript by the tsc npm ci
+# installs.
 before:
   hooks:
-    - go run ./tools/replweb/internal/buildengine -version {{ .Version }}
+    - go run ./internal/buildengine -version {{ .Version }}
+    - go run ./internal/buildscripts
 
 builds:
   - id: csdfparallel
@@ -446,7 +449,7 @@ builds:
     main: ./tools/csdfreplweb/main.go
     binary: csdfreplweb
     flags:
-      - -tags=embedengine
+      - -tags=embedengine,embedscripts
     goos:
       - linux
       - darwin
@@ -463,7 +466,7 @@ builds:
     main: ./tools/csdftutor/main.go
     binary: csdftutor
     flags:
-      - -tags=embedengine
+      - -tags=embedengine,embedscripts
     goos:
       - linux
       - darwin
@@ -716,11 +719,11 @@ checksum:
   name_template: "checksums.txt"
 
   extra_files:
-    - glob: tools/replweb/engineload/embedded/engine.wasm.gz
+    - glob: csdf/animation/web/engineload/embedded/engine.wasm.gz
       name_template: "csdfreplweb-engine_{{ .Version }}.wasm.gz"
 
 release:
   prerelease: auto
   extra_files:
-    - glob: tools/replweb/engineload/embedded/engine.wasm.gz
+    - glob: csdf/animation/web/engineload/embedded/engine.wasm.gz
       name_template: "csdfreplweb-engine_{{ .Version }}.wasm.gz"

@@ -2,19 +2,17 @@ package csdfirbmccmd
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers/gomarkerstest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 func TestGoWalksADiagramBindingByAnExistsMarker(t *testing.T) {
-	if _, err := exec.LookPath("go"); err != nil {
-		t.Skip("go is not on the PATH")
-	}
+	gluetest.RequireGo(t)
 	// Setup: HIDDEN.json in the Go glue, written with its markers, as
 	// csdfpromote -evaluator-go -format json writes a bound of ∃.
 	data, err := os.ReadFile("../../../csdf/bmc/compile/testdata/hidden/HIDDEN.json")
@@ -40,9 +38,7 @@ func TestGoWalksADiagramBindingByAnExistsMarker(t *testing.T) {
 }
 
 func TestGoCompilesTheGoGlueAndWalksWithIt(t *testing.T) {
-	if _, err := exec.LookPath("go"); err != nil {
-		t.Skip("go is not on the PATH")
-	}
+	gluetest.RequireGo(t)
 	ex := "../../../examples/csdfirbmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
 		"go", "-source", ex+"printer_retry_go.puml", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--max-states", "100000")
@@ -55,9 +51,7 @@ func TestGoCompilesTheGoGlueAndWalksWithIt(t *testing.T) {
 }
 
 func TestGoWalksADiagramWrittenWithMarkersAsItsBuiltins(t *testing.T) {
-	if _, err := exec.LookPath("go"); err != nil {
-		t.Skip("go is not on the PATH")
-	}
+	gluetest.RequireGo(t)
 	ex := "../../../examples/csdfirbmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
 		"go", "-source", ex+"printer_retry_go.puml", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--max-states", "100000")
@@ -79,9 +73,7 @@ func TestGoRefusesADiagramOfAnotherLanguageBeforeItBuilds(t *testing.T) {
 }
 
 func TestGoNextAnswersWhatTheClausesAdmitAtAValuePrompt(t *testing.T) {
-	if _, err := exec.LookPath("go"); err != nil {
-		t.Skip("go is not on the PATH")
-	}
+	gluetest.RequireGo(t)
 	ex := "../../../examples/csdfirbmc/printer_retry_go/"
 	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
 		"go", "-source", ex+"printer_retry_go.puml", "next", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--initial")
@@ -133,9 +125,7 @@ func TestGoBuildsWithTheGoCommandNamedByTheOptionOrCSDFBMC_GO(t *testing.T) {
 }
 
 func TestGoRefusesAnInputFunctionOfTwoNumbersOfInputsBeforeBuilding(t *testing.T) {
-	if _, err := exec.LookPath("go"); err != nil {
-		t.Skip("go is not on the PATH")
-	}
+	gluetest.RequireGo(t)
 	// Setup: Jobs is given n from a, and n and m from b.
 	path := filepath.Join(t.TempDir(), "d.json")
 	diagram := coretest.TwoArities(t, "n", "m")

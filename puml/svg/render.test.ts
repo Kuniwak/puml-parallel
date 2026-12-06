@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { render, type Doc } from "./render.ts";
+import { render, type Doc, type Part } from "./render.ts";
 
 const TESTDATA = path.join(import.meta.dirname, "testdata");
 
@@ -23,18 +23,51 @@ for (const file of layouts) {
 }
 
 test("render refuses a drawing of another kind or version", () => {
-  const doc = { kind: "puml-layout", version: 2, width: 1, height: 1, font: { family: "f", mono: "m", size: 13 }, groups: null };
+  const doc = { kind: "puml-layout", version: 2, width: 1, height: 1, direction: "TB" as const, font: { family: "f", mono: "m", size: 13 }, groups: null };
   assert.doesNotThrow(() => render(doc));
   assert.throws(() => render({ ...doc, kind: "csdf-syntax-tree" }), /kind/);
   assert.throws(() => render({ ...doc, version: 1 }), /version 1/);
 });
 
-test("render paints a shape by the class of its group and its part, which the drawing does not paint", () => {
-  const font = { family: "f", mono: "m", size: 13 };
-  const box = { x: 0, y: 0, w: 1, h: 1 };
-  const drawn = (cls: string, kind: "rect" | "line", part: string) =>
-    render({ kind: "puml-layout", version: 2, width: 1, height: 1, font, groups: [{ class: cls, id: "g", box, shapes: [{ kind, part }] }] });
-  assert.match(drawn("entity", "rect", "body"), / fill="#F1F1F1" stroke="#181818" stroke-width="0.5"\/>/);
-  assert.match(drawn("cluster", "rect", "body"), / fill="#FFFFFF" stroke="#181818" stroke-width="1"\/>/);
-  assert.match(drawn("note", "line", "connector"), / fill="none" stroke="#181818" stroke-width="0.5" stroke-dasharray="4 3"\/>/);
-});
+const font = { family: "f", mono: "m", size: 13 };
+const box = { x: 0, y: 0, w: 1, h: 1 };
+
+// drawn is the drawing of one shape of the kind and the part in a group of
+// the class cls, rendered.
+const drawn = (cls: string, kind: "rect" | "line", part: Part | undefined) =>
+  render({ kind: "puml-layout", version: 2, width: 1, height: 1, direction: "TB", font, groups: [{ class: cls, id: "g", box, shapes: [{ kind, part }] }] });
+
+const paints: [string, Part, "rect" | "line", string][] = [
+  ["entity", "body", "rect", ` fill="#F1F1F1" stroke="#181818" stroke-width="0.5"`],
+  ["entity", "rule", "line", ` fill="none" stroke="#181818" stroke-width="0.5"`],
+  ["cluster", "body", "rect", ` fill="#FFFFFF" stroke="#181818" stroke-width="1"`],
+  ["cluster", "rule", "line", ` fill="none" stroke="#181818" stroke-width="0.5"`],
+  ["start_entity", "dot", "rect", ` fill="#181818"`],
+  ["end_entity", "ring", "rect", ` fill="#FFFFFF" stroke="#181818" stroke-width="1"`],
+  ["end_entity", "dot", "rect", ` fill="#181818"`],
+  ["link", "line", "line", ` fill="none" stroke="#181818" stroke-width="1"`],
+  ["link", "head", "rect", ` fill="#181818" stroke="#181818" stroke-width="1"`],
+  ["note", "body", "rect", ` fill="#FEFFDD" stroke="#181818" stroke-width="0.5"`],
+  ["note", "fold", "line", ` fill="none" stroke="#181818" stroke-width="0.5"`],
+  ["note", "connector", "line", ` fill="none" stroke="#181818" stroke-width="0.5" stroke-dasharray="4 3"`],
+];
+
+for (const [cls, part, kind, want] of paints) {
+  test(`render paints the ${part} of a ${cls} as PlantUML does, which the drawing does not paint`, () => {
+    const svg = drawn(cls, kind, part);
+
+    assert.ok(svg.includes(want + "/>"), `want ${want} in ${svg}`);
+  });
+}
+
+const unpainted: [string, string, Part | undefined][] = [
+  ["a part its class has not", "entity", "connector"],
+  ["no part", "entity", undefined],
+  ["a class of no parts", "ghost", "body"],
+];
+
+for (const [name, cls, part] of unpainted) {
+  test(`render refuses a shape of ${name}, rather than draw it black`, () => {
+    assert.throws(() => drawn(cls, "rect", part), /has no paint/);
+  });
+}

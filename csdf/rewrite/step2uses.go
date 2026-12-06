@@ -3,7 +3,6 @@ package rewrite
 import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 // escapedToolPrefix is the escape of @ in an atom in the grammar of step 2
@@ -23,7 +22,7 @@ type step2Use struct {
 // a tree csdf.ParseStep2 read, in the order they are written.
 func step2Uses(tree *csdf.SyntaxTree) []step2Use {
 	var uses []step2Use
-	for _, c := range clauses(tree.Body) {
+	for _, c := range csdf.WrittenClauses(tree.Body) {
 		uses = append(uses, clauseStep2Uses(c.Clause)...)
 	}
 	return uses
@@ -68,46 +67,4 @@ func holdsEscapedToolPrefix(text string) bool {
 		}
 	}
 	return false
-}
-
-// writtenClause is a clause as written and whether it is a post, not a
-// guard, and of a post the state its edge leads to.
-type writtenClause struct {
-	Clause *csdf.ClauseSyntax
-	Post   bool
-	Dst    string
-	// Where is where the clause is written, which tells how PlantUML
-	// draws it (creole.Where).
-	Where creole.Where
-}
-
-// clauses are the clauses written in body, its states' and notes' bodies
-// included, in the order they are written.
-func clauses(body []csdf.Element) []writtenClause {
-	var out []writtenClause
-	add := func(post bool, c *csdf.ClauseSyntax, dst string, where creole.Where) {
-		if c != nil {
-			out = append(out, writtenClause{Clause: c, Post: post, Dst: dst, Where: where})
-		}
-	}
-	for _, e := range body {
-		switch e := e.(type) {
-		case *csdf.StartEdgeSyntax:
-			add(true, e.Post(), e.Dst, creole.EdgeLabel)
-		case *csdf.EdgeSyntax:
-			add(false, e.Guard(), "", creole.InLabel)
-			add(true, e.Post(), e.Dst, creole.InLabel)
-		case *csdf.EndEdgeSyntax:
-			add(false, e.Guard(), "", creole.EdgeLabel)
-		case *csdf.SyncSyntax:
-			add(false, e.Guard(), "", creole.InNoteLine)
-		case *csdf.ConstrainSyntax:
-			add(false, e.Guard(), "", creole.InNoteLine)
-		case *csdf.StateSyntax:
-			out = append(out, clauses(e.Body)...)
-		case *csdf.NoteSyntax:
-			out = append(out, clauses(e.Lines)...)
-		}
-	}
-	return out
 }

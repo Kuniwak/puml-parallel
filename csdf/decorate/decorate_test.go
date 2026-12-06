@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -31,7 +32,7 @@ func decorated(t *testing.T, words Words) []string {
 	if err != nil {
 		t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
 	}
-	out, err := Decorate(machine, d, d, words)
+	out, err := Decorate(machine, d, words, core.AsWritten)
 	if err != nil {
 		t.Fatalf("Decorate() error = %v", err)
 	}
@@ -110,7 +111,7 @@ func TestDecorateShouldColourTheNamesOfTheHolesAlone(t *testing.T) {
 			}
 
 			// Execute
-			out, err := Decorate(source, d, d, English)
+			out, err := Decorate(source, d, English, core.AsWritten)
 
 			// Assert
 			if err != nil {
@@ -137,7 +138,7 @@ func TestDecorateShouldSpellTheInputsOfAnEdge(t *testing.T) {
 	}
 
 	// Execute
-	out, err := Decorate(source, d, d, English)
+	out, err := Decorate(source, d, English, core.AsWritten)
 
 	// Assert
 	if err != nil {
@@ -255,7 +256,7 @@ func TestDecorateShouldSpellTheBuiltinsOrRefuseThoseWithoutAPhrase(t *testing.T)
 			}
 
 			// Execute
-			out, err := Decorate(builtins, d, d, tt.words)
+			out, err := Decorate(builtins, d, tt.words, core.AsWritten)
 
 			// Assert
 			if tt.wantErr != "" {
@@ -271,5 +272,46 @@ func TestDecorateShouldSpellTheBuiltinsOrRefuseThoseWithoutAPhrase(t *testing.T)
 				t.Errorf("Decorate() line = %q, want it to hold %q", got, tt.wantLine)
 			}
 		})
+	}
+}
+
+func TestDecorateShouldWriteEachLiftedConjunctOnALineSpelledBackAsItsDiagramDoes(t *testing.T) {
+	// Setup
+	source := `@startuml
+state "a" as a
+a : x ; Nat
+a : y ; Nat
+a : z ; Nat
+[*] --> a : $x' is zero
+a --> a : t ; ; $x' is $x ∧ @in(z', y) ∧ @eq(y', y)
+@enduml
+`
+	lifted, err := step2test.ReadBytes([]byte(source), coreio.NoLift)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spell := func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
+		var out clause.And
+		for _, c := range clause.Flat(f) {
+			if _, ok := c.(clause.Builtin); ok {
+				c = clause.Atom{Parts: []clause.Part{clause.Text("IN z y")}}
+			}
+			out.Conjuncts = append(out.Conjuncts, c)
+		}
+		return out, nil
+	}
+
+	// Execute
+	out, err := Decorate(source, lifted, English, spell)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Decorate() error = %v", err)
+	}
+	want := `a --> a : <color:#888>Event:</color> <b>t</b>\l<color:#888>Change:</color> ` +
+		`<color:#0b57d0>x</color><size:9><color:#555>after</color></size> is <color:#0b57d0>x</color><size:9><color:#555>before</color></size>\l` +
+		`    IN z y\l<color:#888>Kept:</color> <color:#0b57d0>y</color>\l`
+	if got := strings.Split(out, "\n")[6]; got != want {
+		t.Errorf("Decorate() line = %q, want %q", got, want)
 	}
 }

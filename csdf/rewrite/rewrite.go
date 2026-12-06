@@ -59,7 +59,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		return "", &rendering.Error{Err: err}
 	}
 	marks := len(edits) > 0
-	for _, w := range clauses(tree.Body) {
+	for _, w := range csdf.WrittenClauses(tree.Body) {
 		if !written(w.Clause) {
 			continue // a post left empty is written by unwrittenPosts
 		}
@@ -112,7 +112,7 @@ type edit struct {
 // clauseEdit is the edit spelling the clause w through g, its markers
 // lifted in the version recorded records, ok false when RewriteClause
 // leaves it as it is.
-func clauseEdit(source string, g rendering.Glue, w writtenClause, vars variables, recorded *core.Language, migrating bool) (edit, bool, error) {
+func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, vars variables, recorded *core.Language, migrating bool) (edit, bool, error) {
 	role := core.RoleGuard
 	if w.Post {
 		role = core.RolePost

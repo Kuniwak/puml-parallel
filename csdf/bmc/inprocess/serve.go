@@ -15,12 +15,12 @@ import (
 // request is a request of evaluation of the evaluator protocol
 // (csdfbmc/protocol.py), its values in the tagged encoding of the wire.
 type request struct {
-	Op       string                       `json:"op"`
-	Atom     clause.AtomWire              `json:"atom"`
-	Function string                       `json:"function"`
-	Event    string                       `json:"event"`
-	Values   [][]json.RawMessage          `json:"values"`
-	Envs     []map[string]json.RawMessage `json:"envs"`
+	Op       string          `json:"op"`
+	Atom     clause.AtomWire `json:"atom"`
+	Function string          `json:"function"`
+	Event    string          `json:"event"`
+	Values   [][]value.Wire  `json:"values"`
+	Envs     []glue.Binding  `json:"envs"`
 }
 
 // Serve answers the requests of evaluation of the evaluator protocol by
@@ -63,23 +63,15 @@ func answerOf(line []byte, side explore.Side) (any, error) {
 	var err error
 	switch r.Op {
 	case "guard", "post", "inputs", "decide", "apply":
-		var values [][]*value.Value
-		if values, err = valuesOf(r.Values); err != nil {
-			return nil, err
-		}
-		results, err = askValues(side, r, values)
+		results, err = askValues(side, r, value.UnwiredLists(r.Values))
 	case "ghosts", "invariants":
-		var envs []glue.Binding
-		if envs, err = bindingsOf(r.Envs); err != nil {
-			return nil, err
-		}
 		if r.Op == "ghosts" {
 			var got [][]*value.Value
-			got, err = side.Ghosts(r.Event, envs)
-			results = wiredLists(got)
+			got, err = side.Ghosts(r.Event, r.Envs)
+			results = value.WireLists(got)
 		} else {
 			var got [][]string
-			got, err = side.Invariants(envs)
+			got, err = side.Invariants(r.Envs)
 			for i := range got {
 				if got[i] == nil {
 					got[i] = []string{}
@@ -103,75 +95,14 @@ func askValues(side explore.Side, r request, values [][]*value.Value) (any, erro
 		return side.Guard(r.Atom, values)
 	case "post":
 		got, err := side.Post(r.Atom, values)
-		return wiredListsOfLists(got), err
+		return value.WireListsOfLists(got), err
 	case "inputs":
 		got, err := side.Inputs(r.Function, values)
-		return wiredListsOfLists(got), err
+		return value.WireListsOfLists(got), err
 	case "decide":
 		return side.Decide(r.Function, values)
 	default:
 		got, err := side.Apply(r.Function, values)
-		return wired(got), err
+		return value.Wires(got), err
 	}
-}
-
-// wire is a value written in the tagged encoding of the wire.
-type wire struct{ v *value.Value }
-
-func (w wire) MarshalJSON() ([]byte, error) { return value.ToWire(w.v) }
-
-func wired(vs []*value.Value) []wire {
-	out := make([]wire, len(vs))
-	for i, v := range vs {
-		out[i] = wire{v}
-	}
-	return out
-}
-
-func wiredLists(vss [][]*value.Value) [][]wire {
-	out := make([][]wire, len(vss))
-	for i, vs := range vss {
-		out[i] = wired(vs)
-	}
-	return out
-}
-
-func wiredListsOfLists(vsss [][][]*value.Value) [][][]wire {
-	out := make([][][]wire, len(vsss))
-	for i, vss := range vsss {
-		out[i] = wiredLists(vss)
-	}
-	return out
-}
-
-// valuesOf are the values of each list of raw.
-func valuesOf(raw [][]json.RawMessage) ([][]*value.Value, error) {
-	out := make([][]*value.Value, len(raw))
-	for i, list := range raw {
-		out[i] = make([]*value.Value, len(list))
-		for j, r := range list {
-			v, err := value.FromWire(r)
-			if err != nil {
-				return nil, err
-			}
-			out[i][j] = v
-		}
-	}
-	return out, nil
-}
-
-// bindingsOf are the bindings of raw.
-func bindingsOf(raw []map[string]json.RawMessage) ([]glue.Binding, error) {
-	out := make([]glue.Binding, len(raw))
-	for i, env := range raw {
-		out[i] = glue.Binding{}
-		for name, r := range env {
-			v, err := value.FromWire(r)
-			if err != nil {
-				return nil, err
-			}
-			out[i][name] = v
-		}
-	}
-	return out, nil
 }
