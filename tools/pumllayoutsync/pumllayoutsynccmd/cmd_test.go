@@ -150,23 +150,30 @@ func rewritten(t *testing.T) string {
 	return out
 }
 
-func TestNewMainFuncRewritesTheDrawingToAgreeWithItsSource(t *testing.T) {
-	out := rewritten(t)
-
-	status, lint, _ := run(t, nil, out)
-
-	if status != 0 || lint != header {
-		t.Errorf("the drawing rewritten does not agree with its source: %d %q", status, lint)
+func TestNewMainFuncOfADrawingRewrittenFindsNothingToDo(t *testing.T) {
+	tests := map[string]struct {
+		args []string
+		want func(rewritten string) string
+	}{
+		"checking it finds it agrees with its source": {args: nil, want: func(string) string { return header }},
+		"rewriting it again changes nothing":          {args: []string{"-rewrite"}, want: func(rewritten string) string { return rewritten }},
 	}
-}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			out := rewritten(t)
 
-func TestNewMainFuncRewritesADrawingRewrittenIntoItself(t *testing.T) {
-	out := rewritten(t)
+			// Execute
+			status, got, stderr := run(t, tt.args, out)
 
-	status, again, _ := run(t, []string{"-rewrite"}, out)
-
-	if status != 0 || again != out {
-		t.Errorf("rewriting again changed the drawing: %d\n%s\n%s", status, out, again)
+			// Assert
+			if status != 0 {
+				t.Errorf("want 0, got %d: %s", status, stderr)
+			}
+			if diff := cmp.Diff(tt.want(out), got); diff != "" {
+				t.Errorf("stdout mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 

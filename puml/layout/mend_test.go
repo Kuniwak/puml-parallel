@@ -249,17 +249,24 @@ func TestMendRemovesWhatTheSourceLacksAndMovesNothingElse(t *testing.T) {
 }
 
 func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
+	// Setup
 	doc := editedBy(t, "a label rewritten, a line added above")
-	var was Group
-	for _, g := range doc.GroupsOf(svgclass.Link) {
-		if g.Text() == "x" {
-			was = g
-		}
+	links := doc.GroupsOf(svgclass.Link)
+	i := slices.IndexFunc(links, func(g Group) bool { return g.Text() == "x" })
+	if i < 0 {
+		t.Fatal("Setup: no link reads x")
 	}
+	was := links[i]
 
+	// Execute
 	out := mend(t, doc)
 
-	now, _ := out.GroupByID(was.ID)
+	// Assert
+
+	now, ok := out.GroupByID(was.ID)
+	if !ok {
+		t.Fatalf("the link %s is not drawn after mending", was.ID)
+	}
 	if now.Text() != "x2" {
 		t.Fatalf("the link reads %q, want x2", now.Text())
 	}
