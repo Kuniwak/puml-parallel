@@ -92,6 +92,10 @@ func WriteLivelockFreeDefined(w io.Writer, ir obligationir.LivelockFree, s oblig
 	return err
 }
 
+// LivelockModule is the name of the module of the livelock-freedom
+// obligation.
+const LivelockModule = "Livelock_Obligation"
+
 // livelockFree is the file WriteLivelockFree writes, made whole
 // before any of it is written, so that an IR refused halfway writes nothing.
 func livelockFree(ir obligationir.LivelockFree, s obligationir.Supplied) (string, error) {
@@ -99,11 +103,13 @@ func livelockFree(ir obligationir.LivelockFree, s obligationir.Supplied) (string
 		return "", err
 	}
 	var w strings.Builder
+	io.WriteString(&w, Imports(nil, s.Imports)+"\n")
 	if ir.Structurally {
-		return "-- Livelock freedom holds structurally: no reachable tau-cycle. No proof obligation.\n", nil
+		io.WriteString(&w, "-- Livelock freedom holds structurally: no reachable tau-cycle. No proof obligation.\n")
+		return w.String(), nil
 	}
 	side := obligationir.SideSingle
-	io.WriteString(&w, LibraryImports+"\n\n"+nameCheckOff+"\n\n")
+	io.WriteString(&w, nameCheckOff+"\n\n")
 	ds, err := ir.Declarations(PredicateTODO)
 	if err != nil {
 		return "", err
@@ -112,7 +118,7 @@ func livelockFree(ir obligationir.LivelockFree, s obligationir.Supplied) (string
 		writeStates(w, side, ir.States)
 		writeSymbols(w, ds, s.Definitions)
 	}
-	if err := WriteDeclarations(&w, ValPrelude+"\n\n"+InhabitedVal, ds, s, declare, ir.Lemmas); err != nil {
+	if err := WriteDeclarations(&w, ds, declare, ir.Lemmas); err != nil {
 		return "", err
 	}
 	if err := WriteAssumptions(&w, side, ir.Assumptions); err != nil {

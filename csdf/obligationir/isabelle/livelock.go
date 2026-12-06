@@ -92,6 +92,10 @@ func WriteLivelockFreeDefined(w io.Writer, ir obligationir.LivelockFree, s oblig
 	return err
 }
 
+// LivelockTheory is the name of the theory of the livelock-freedom
+// obligation.
+const LivelockTheory = "Livelock_Obligation"
+
 // livelockFree is the theory WriteLivelockFree writes, made
 // whole before any of it is written, so that an IR refused halfway writes
 // nothing.
@@ -100,7 +104,7 @@ func livelockFree(ir obligationir.LivelockFree, s obligationir.Supplied) (string
 		return "", err
 	}
 	var w strings.Builder
-	io.WriteString(&w, "theory Livelock_Obligation\n  imports Main "+LibraryImports+"\nbegin\n\n")
+	io.WriteString(&w, Header(LivelockTheory, nil, s.Imports))
 	if ir.Structurally {
 		io.WriteString(&w, "(* Livelock freedom holds structurally: no reachable tau-cycle. No proof obligation. *)\n\nend\n")
 		return w.String(), nil
@@ -114,7 +118,7 @@ func livelockFree(ir obligationir.LivelockFree, s obligationir.Supplied) (string
 		writeStates(w, side, ir.States)
 		writeSymbols(w, ds, s.Definitions)
 	}
-	if err := WriteDeclarations(&w, ValPrelude, ds, s, declare, ir.Lemmas); err != nil {
+	if err := WriteDeclarations(&w, ds, declare, ir.Lemmas); err != nil {
 		return "", err
 	}
 	if err := WriteAssumptions(&w, side, ir.Assumptions); err != nil {

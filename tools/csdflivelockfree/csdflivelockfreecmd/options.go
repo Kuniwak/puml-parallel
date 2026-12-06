@@ -70,11 +70,11 @@ assume_<id>, declared like an atom under a TODO(csdf) marker, and the
 theorem is stated under those hypotheses. A file argument, a "-" argument,
 and standard input are all equivalent.
 
-The isabelle theory imports the libraries the builtins rest on, so the ROOT of
-the session building it, saved as Livelock_Obligation.thy, declares their
-sessions:
+For isabelle and lean the obligation is Livelock_Obligation.thy or
+Livelock_Obligation.lean under -o DIR, beside the base theory it imports and
+the file building them; the session of the ROOT extends HOL:
 
-`+isabelle.Root("Csdf_Obligation", "HOL", "Livelock_Obligation")+`
+`+isabelle.Root("Csdf_Obligation", "HOL", isabelle.LivelockTheory)+`
 `+tools.ProverUsage+`
 `+tools.LiftUsage+`
 Options:
@@ -85,6 +85,7 @@ Examples:
   $ csdflivelockfree path/to/file.puml
   $ csdflivelockfree < path/to/file.puml
   $ csdfparallel a.puml b.puml | csdflivelockfree -
+  $ csdflivelockfree -target isabelle -o obligation path/to/file.puml
 
 See examples/csdflivelockfree/ for a diagram, the commands run on it and what they print.
 `)

@@ -44,23 +44,24 @@ func TestValidate(t *testing.T) {
 func TestCompileRoutesToBackend(t *testing.T) {
 	ir := mustBuildIR(t)
 
-	testCases := map[Name]string{
-		NameIsabelle: "theorem livelock_free: \"wf_on {s. reachable s} {(s', s). tau_step s s'}\"",
-		NameLean:     "WellFounded (fun s' s => Reachable s ∧ tauStep s s') := by",
+	testCases := map[Name]struct{ path, marker string }{
+		NameIsabelle: {"Livelock_Obligation.thy", "theorem livelock_free: \"wf_on {s. reachable s} {(s', s). tau_step s s'}\""},
+		NameLean:     {"Livelock_Obligation.lean", "WellFounded (fun s' s => Reachable s ∧ tauStep s s') := by"},
 	}
-	for name, marker := range testCases {
-		var buf bytes.Buffer
-		if err := Compile(&buf, ir, name, NoDefinitions); err != nil {
+	for name, tc := range testCases {
+		var files Files
+		out := Out{Stdout: io.Discard, Write: func(f Files) error { files = f; return nil }}
+		if err := Compile(out, ir, name, NoDefinitions); err != nil {
 			t.Fatalf("Compile(%q) error = %v", name, err)
 		}
-		if !strings.Contains(buf.String(), marker) {
-			t.Errorf("Compile(%q) output missing %q\n%s", name, marker, buf.String())
+		if !strings.Contains(string(files[tc.path]), tc.marker) {
+			t.Errorf("Compile(%q) %s missing %q\n%s", name, tc.path, tc.marker, files[tc.path])
 		}
 	}
 
 	// ir-json emits decodable obligation IR JSON.
 	var buf bytes.Buffer
-	if err := Compile(&buf, ir, NameIRJSON, NoDefinitions); err != nil {
+	if err := Compile(Out{Stdout: &buf}, ir, NameIRJSON, NoDefinitions); err != nil {
 		t.Fatalf("Compile(%q) error = %v", NameIRJSON, err)
 	}
 	var got obligationir.LivelockFree
@@ -70,7 +71,7 @@ func TestCompileRoutesToBackend(t *testing.T) {
 
 	// An unknown target is an error rather than a silent fallback to ir-json:
 	// a caller that misspells a target must not get output it did not ask for.
-	if err := Compile(io.Discard, ir, "anything-else", NoDefinitions); err == nil {
+	if err := Compile(Out{Stdout: io.Discard}, ir, "anything-else", NoDefinitions); err == nil {
 		t.Error("Compile(\"anything-else\") error = nil, want an error")
 	}
 }

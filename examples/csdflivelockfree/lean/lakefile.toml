@@ -1,0 +1,10 @@
+name = "csdf_obligation"
+defaultTargets = ["CsdfObligation"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+
+[[lean_lib]]
+name = "CsdfObligation"
+roots = ["CsdfValue", "Livelock_Obligation"]

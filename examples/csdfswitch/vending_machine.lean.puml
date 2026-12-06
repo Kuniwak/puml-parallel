@@ -8,7 +8,7 @@
 ' written in English, Japanese, Go and Lean. The Go clauses use the
 ' definitions of go/defs/defs.go and the checks module go/module/module.go
 ' (docs/GO_GLUE.md), the Lean clauses the definitions of
-' vending_machine_defs.lean, given to csdfglue-lean as its DEFS.
+' VendingMachineDefs.lean, given to csdfglue-lean as its DEFS.
 
 state "idle" as idle
 idle : stock ; Stock

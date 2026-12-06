@@ -15,26 +15,13 @@ type Definition struct {
 }
 
 // Supplied is what a proof glue supplies a skeleton (docs/GLUE_COMMANDS.md,
-// Proof definitions): Prelude, the text written after the value type and
-// the builtins, and Definitions, written in place of the declarations of
-// the constants they define.
+// Proof definitions): Imports, the names of the theories, or modules, of
+// its DEFS, which the obligation imports after the base theory, in order;
+// and Definitions, written in place of the declarations of the constants
+// they define.
 type Supplied struct {
-	Prelude     string
+	Imports     []string
 	Definitions Definitions
-}
-
-// PreludeBlock is the block s.Prelude is written as: the text, unread,
-// ending in a line break and followed by an empty line, or nothing when it
-// is empty.
-func (s Supplied) PreludeBlock() string {
-	text := s.Prelude
-	if text == "" {
-		return ""
-	}
-	if !strings.HasSuffix(text, "\n") {
-		text += "\n"
-	}
-	return text + "\n"
 }
 
 // Definitions are definitions by the name of the constant they define.

@@ -74,7 +74,8 @@ func WriteLivelockTheorem(w io.Writer, side obligationir.Side, name string, hypo
 }
 
 // Namespace keeps the generated declarations out of the library's, which already
-// has an event type of its own. It matches the isabelle backend's theory name.
+// has an event type of its own. It matches the isabelle backend's theory name,
+// and is the name of the refinement obligation's module.
 const Namespace = `Refinement_Obligation`
 
 // refinementImport names the model the obligation is stated in. lean-csp-prover
@@ -138,16 +139,14 @@ instance Set_FPmode : HasFPmode where
 }
 
 // WriteDeclarations writes what an obligation declares before its
-// processes, in the order every obligation of this back end shares: the
-// value type, the builtins ds read, the prelude s gives, so that it may
-// read the value type and the builtins, the declarations of the skeleton
-// declare writes and the lemmas on the builtins.
-func WriteDeclarations(w io.Writer, valueType string, ds []obligationir.Declaration, s obligationir.Supplied, declare func(io.Writer), lemmas []logic.Tree) error {
-	io.WriteString(w, valueType+"\n\n")
+// processes, in the order every obligation of this back end shares, after
+// its imports of the base module and DEFS: the builtins ds read beyond the
+// base module's, the declarations of the skeleton declare writes and the
+// lemmas on the builtins.
+func WriteDeclarations(w io.Writer, ds []obligationir.Declaration, declare func(io.Writer), lemmas []logic.Tree) error {
 	if err := WriteBuiltins(w, obligationir.BuiltinsOf(ds)); err != nil {
 		return err
 	}
-	io.WriteString(w, s.PreludeBlock())
 	declare(w)
 	return WriteLemmas(w, lemmas)
 }

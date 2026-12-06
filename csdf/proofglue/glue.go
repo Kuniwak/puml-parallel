@@ -2,11 +2,11 @@
 // (docs/GLUE_COMMANDS.md, Proof definitions), speaking the evaluator
 // protocol (docs/GLUE_CAPABILITIES.md).
 //
-// A glue's language is its prover's, that of the atoms and of its DEFS,
-// text of the prover's language written by the user with no theory header.
-// It answers prelude with DEFS verbatim, the empty text without DEFS, for
-// the tool to put after the skeleton's value type and builtins. It does
-// not parse DEFS; the prover reads it where it reads the skeleton.
+// A glue's language is its prover's, that of the atoms and of its DEFS, a
+// theory, or a module, of the prover's language written by the user,
+// header included. It answers defs with DEFS verbatim under its file
+// name, {} without DEFS, which the obligation imports. It does not parse
+// DEFS; the prover reads it as a theory of its own.
 //
 // It answers define: of an atom, the atom's text with each hole replaced
 // by the name in params of the argument it reads; of a function, its call,
@@ -42,19 +42,22 @@ const Protocol = 3
 // Glue is the proof glue of a prover.
 type Glue struct {
 	language string
-	prelude  string
+	defs     map[string]string
 	markers  *provermarkers.Glue
 	greeted  bool
 }
 
-// New is the proof glue of prover, answering prelude with prelude; a
-// prover of no proof glue is an error.
-func New(prover, prelude string) (*Glue, error) {
+// New is the proof glue of prover, answering defs with defs, the texts of
+// DEFS by their file names; a prover of no proof glue is an error.
+func New(prover string, defs map[string]string) (*Glue, error) {
 	m, err := provermarkers.New(prover)
 	if err != nil {
 		return nil, fmt.Errorf("proofglue.New: %w", err)
 	}
-	return &Glue{language: prover, prelude: prelude, markers: m}, nil
+	if defs == nil {
+		defs = map[string]string{}
+	}
+	return &Glue{language: prover, defs: defs, markers: m}, nil
 }
 
 // Serve answers each request, one JSON object per line of in, by one line
@@ -119,8 +122,8 @@ func (g *Glue) answer(line []byte) (map[string]any, error) {
 	switch r.Op {
 	case "define":
 		return g.define(r)
-	case "prelude":
-		return map[string]any{"text": g.prelude}, nil
+	case "defs":
+		return map[string]any{"files": g.defs}, nil
 	case "render":
 		if r.Form == nil || r.Primed == nil {
 			return nil, malformed(r.Op, "form and primed")

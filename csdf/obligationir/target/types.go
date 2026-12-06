@@ -10,7 +10,7 @@ import (
 
 // DefineTypes is the definer defining the predicate of each type of types
 // as holding of exactly its values, each the canonical text of a literal,
-// and asking other of every other constant and of the prelude: the types of
+// and asking other of every other constant and of DEFS: the types of
 // the checks data (docs/GLUE_COMMANDS.md, Checks data and checks code).
 func DefineTypes(types map[string][]string, other Definer) Definer {
 	return typesDefiner{types: types, other: other}
@@ -21,7 +21,7 @@ type typesDefiner struct {
 	other Definer
 }
 
-func (d typesDefiner) Prelude() (string, error) { return d.other.Prelude() }
+func (d typesDefiner) Defs() (map[string]string, error) { return d.other.Defs() }
 
 func (d typesDefiner) Definitions(syms []obligationir.Symbol, name Name) (obligationir.Definitions, error) {
 	n, err := notation(name)

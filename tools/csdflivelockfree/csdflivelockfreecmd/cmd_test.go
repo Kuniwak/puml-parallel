@@ -32,6 +32,26 @@ func run(stdin string, args []string) (int, *cli.ProcInoutSpy) {
 	return exitStatus, spy
 }
 
+// runTo runs the command on args writing a prover's skeleton under -o, a
+// new directory, and gives what it writes to standard output and the
+// obligation it writes there, of the extension ext.
+func runTo(t *testing.T, stdin string, args []string, ext string) (int, *cli.ProcInoutSpy, string) {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "obligation")
+	exitStatus, spy := run(stdin, append([]string{"-o", dir}, args...))
+	if exitStatus != 0 {
+		return exitStatus, spy, ""
+	}
+	text, err := os.ReadFile(filepath.Join(dir, "Livelock_Obligation"+ext))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return exitStatus, spy, string(text)
+}
+
+// exts are the extensions of the theories of the provers.
+var exts = map[string]string{"isabelle": ".thy", "lean": ".lean"}
+
 func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 	type testCase struct {
 		Args  []string
@@ -90,13 +110,21 @@ func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
 			}
 
 			// Execute
-			exitStatus, spy := run("", []string{"-target", name, formula("countdown.puml")})
+			var exitStatus int
+			var spy *cli.ProcInoutSpy
+			var got string
+			if name == "ir-json" {
+				exitStatus, spy = run("", []string{"-target", name, formula("countdown.puml")})
+				got = spy.Stdout.String()
+			} else {
+				exitStatus, spy, got = runTo(t, "", []string{"-target", name, formula("countdown.puml")}, ext)
+			}
 
 			// Assert
 			if exitStatus != 0 {
 				t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
 			}
-			if diff := cmp.Diff(string(want), spy.Stdout.String()); diff != "" {
+			if diff := cmp.Diff(string(want), got); diff != "" {
 				t.Error(diff)
 			}
 		})
@@ -107,15 +135,15 @@ func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
 // the definition the glue gives in place of the declaration.
 func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	// Execute
-	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", gluetest.ProofGlue(t, "isabelle"), filepath.Join("testdata", "define.puml")})
+	exitStatus, spy, got := runTo(t, "", []string{"-target", "isabelle", "-prover", gluetest.ProofGlue(t, "isabelle"), filepath.Join("testdata", "define.puml")}, ".thy")
 
 	// Assert
 	if exitStatus != 0 {
 		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
 	}
 	want := "\ndefinition csdf_atom__u24u__0_u20u_u3eu_u20u0 :: \"val \\<Rightarrow> bool\"\n  where \"csdf_atom__u24u__0_u20u_u3eu_u20u0 p1 \\<equiv> p1 > 0\"\n"
-	if !strings.Contains(spy.Stdout.String(), want) {
-		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+	if !strings.Contains(got, want) {
+		t.Errorf("want %q in\n%s", want, got)
 	}
 }
 
@@ -123,15 +151,15 @@ func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 // the predicate of a type by the values the checks data lists.
 func TestNewMainFuncDefinesTheTypesOfTheChecksData(t *testing.T) {
 	// Execute
-	exitStatus, spy := run("", []string{"-target", "lean", "-checks", filepath.Join("testdata", "define_checks.json"), filepath.Join("testdata", "define.puml")})
+	exitStatus, spy, got := runTo(t, "", []string{"-target", "lean", "-checks", filepath.Join("testdata", "define_checks.json"), filepath.Join("testdata", "define.puml")}, ".lean")
 
 	// Assert
 	if exitStatus != 0 {
 		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
 	}
 	want := "def csdf_type_Nat (v : Val) : Prop := (v = Val.ValInt 0) ∨ (v = Val.ValInt 1) ∨ (v = Val.ValInt 2)\n"
-	if !strings.Contains(spy.Stdout.String(), want) {
-		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+	if !strings.Contains(got, want) {
+		t.Errorf("want %q in\n%s", want, got)
 	}
 }
 
@@ -167,14 +195,14 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 			args := []string{"-target", tc.Prover, "-prover", glues[tc.Prover]}
 
 			// Execute
-			wantStatus, wantSpy := run("", slices.Concat(args, tc.Glue, []string{tc.Plain}))
-			gotStatus, gotSpy := run("", slices.Concat(args, []string{tc.Marked}))
+			wantStatus, wantSpy, want := runTo(t, "", slices.Concat(args, tc.Glue, []string{tc.Plain}), exts[tc.Prover])
+			gotStatus, gotSpy, got := runTo(t, "", slices.Concat(args, []string{tc.Marked}), exts[tc.Prover])
 
 			// Assert
 			if wantStatus != 0 || gotStatus != 0 {
 				t.Fatalf("want exit 0 of both, got %d (stderr: %s) and %d (stderr: %s)", wantStatus, wantSpy.Stderr.String(), gotStatus, gotSpy.Stderr.String())
 			}
-			if diff := cmp.Diff(wantSpy.Stdout.String(), gotSpy.Stdout.String()); diff != "" {
+			if diff := cmp.Diff(want, got); diff != "" {
 				t.Error(diff)
 			}
 		})
@@ -188,7 +216,7 @@ func TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift(t *testing.T) {
 	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n@enduml\n"
 
 	// Execute
-	exitStatus, spy := run(stdin, []string{"-target", "isabelle", "-prover", proofgluetest.Line(t, "isabelle")})
+	exitStatus, spy := run(stdin, []string{"-target", "isabelle", "-o", t.TempDir(), "-prover", proofgluetest.Line(t, "isabelle")})
 
 	// Assert
 	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "csdf_nothing") {
@@ -227,19 +255,64 @@ func withoutDeprecations(stderr string) string {
 	return strings.Join(kept, "")
 }
 
-// TestNewMainFuncWritesTheProofGluesPrelude holds -prover to writing the
-// prelude the glue gives (docs/GLUE_COMMANDS.md, Proof definitions).
-func TestNewMainFuncWritesTheProofGluesPrelude(t *testing.T) {
-	// Setup: the test glue answers prelude with gluetest.Prelude.
+// TestNewMainFuncWritesTheSkeletonUnderTheOutDirectory holds a prover's
+// target to writing the base theory, the proof glue's DEFS, the obligation
+// importing them and the file building them under -o (docs/GLUE_COMMANDS.md,
+// Proof definitions), and nothing to standard output.
+func TestNewMainFuncWritesTheSkeletonUnderTheOutDirectory(t *testing.T) {
+	for prover, files := range map[string][]string{
+		"isabelle": {"Csdf_Value.thy", "Livelock_Obligation.thy", "ROOT", "Test_Defs.thy"},
+		"lean":     {"CsdfValue.lean", "Livelock_Obligation.lean", "TestDefs.lean", "lakefile.toml"},
+	} {
+		t.Run(prover, func(t *testing.T) {
+			// Setup: the test glue answers defs with gluetest.Defs.
+			dir := filepath.Join(t.TempDir(), "obligation")
 
-	// Execute
-	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", gluetest.ProofGlue(t, "isabelle"), filepath.Join("testdata", "define.puml")})
+			// Execute
+			exitStatus, spy := run("", []string{"-target", prover, "-o", dir, "-prover", gluetest.ProofGlue(t, prover), filepath.Join("testdata", "define.puml")})
 
-	// Assert
-	if exitStatus != 0 {
-		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
+			// Assert
+			if exitStatus != 0 || spy.Stdout.String() != "" {
+				t.Fatalf("want exit 0 and nothing written to stdout, got %d (stdout: %s, stderr: %s)", exitStatus, spy.Stdout.String(), spy.Stderr.String())
+			}
+			entries, err := os.ReadDir(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, e := range entries {
+				got = append(got, e.Name())
+			}
+			if diff := cmp.Diff(files, got); diff != "" {
+				t.Errorf("files (-want +got):\n%s", diff)
+			}
+			for file, text := range gluetest.Defs(prover) {
+				if b, err := os.ReadFile(filepath.Join(dir, file)); err != nil || string(b) != text {
+					t.Errorf("want the DEFS %s verbatim, got %q (%v)", file, b, err)
+				}
+			}
+		})
 	}
-	if !strings.Contains(spy.Stdout.String(), gluetest.Prelude("isabelle")) {
-		t.Errorf("want the prelude %q in\n%s", gluetest.Prelude("isabelle"), spy.Stdout.String())
+}
+
+func TestNewMainFuncRefusesAProversTargetWithoutAnOutDirectoryOrWithOneNotEmpty(t *testing.T) {
+	notEmpty := t.TempDir()
+	if err := os.WriteFile(filepath.Join(notEmpty, "kept"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for name, args := range map[string][]string{
+		"no -o":           {"-target", "lean"},
+		"-o not empty":    {"-target", "isabelle", "-o", notEmpty},
+		"-o with ir-json": {"-target", "ir-json", "-o", t.TempDir()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exitStatus, spy := run("", append(args, filepath.Join("testdata", "define.puml")))
+
+			// Assert
+			if exitStatus != 1 || spy.Stdout.String() != "" {
+				t.Errorf("want exit 1 and nothing written, got %d (stdout: %s, stderr: %s)", exitStatus, spy.Stdout.String(), spy.Stderr.String())
+			}
+		})
 	}
 }

@@ -3,6 +3,8 @@ package tools_test
 import (
 	"errors"
 	"github.com/Kuniwak/puml-parallel/v14/tools/proofgluecmd/proofgluetest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -45,8 +47,11 @@ func TestValidateProverOptionsRefusesWhatNoToolRunsWith(t *testing.T) {
 	}
 	testCases := map[string]testCase{
 		"no glue":                 {Target: target.NameIRJSON},
-		"a glue for isabelle":     {Options: tools.ProverOptions{Line: "g"}, Target: target.NameIsabelle},
-		"a module for lean":       {Options: tools.ProverOptions{Module: "m", Python: "p"}, Target: target.NameLean},
+		"a glue for isabelle":     {Options: tools.ProverOptions{GlueOptions: tools.GlueOptions{Line: "g"}, Out: "d"}, Target: target.NameIsabelle},
+		"a module for lean":       {Options: tools.ProverOptions{GlueOptions: tools.GlueOptions{Module: "m", Python: "p"}, Out: "d"}, Target: target.NameLean},
+		"isabelle without -o":     {Target: target.NameIsabelle, WantSaid: "give -o DIR"},
+		"lean without -o":         {Options: tools.ProverOptions{GlueOptions: tools.GlueOptions{Line: "g"}}, Target: target.NameLean, WantSaid: "give -o DIR"},
+		"-o for ir-json":          {Options: tools.ProverOptions{Out: "d"}, Target: target.NameIRJSON, WantSaid: "-o needs -target isabelle or lean"},
 		"both forms":              {Options: tools.ProverOptions{Line: "g", Module: "m"}, Target: target.NameLean, WantSaid: "not both"},
 		"python without a module": {Options: tools.ProverOptions{Line: "g", Python: "p"}, Target: target.NameLean, WantSaid: "-python names the interpreter"},
 		"a glue for ir-json":      {Options: tools.ProverOptions{Module: "m"}, Target: target.NameIRJSON, WantSaid: "need -target isabelle or lean"},
@@ -92,10 +97,10 @@ func TestWithProverRefusesAGlueItCannotUse(t *testing.T) {
 			Target:   target.NameIsabelle,
 			WantSaid: "the glue reads lean, not isabelle, the target",
 		},
-		"a glue not answering prelude": {
+		"a glue not answering defs": {
 			Line:     `sh -c 'read line; echo "{\"language\": \"isabelle\", \"protocol\": 3, \"provides\": [\"proof\"]}"; while read line; do echo "{\"error\": \"no such request\"}"; done'`,
 			Target:   target.NameIsabelle,
-			WantSaid: "prelude is a request every proof glue has to answer",
+			WantSaid: "defs is a request every proof glue has to answer",
 		},
 		"a glue that ends at once": {
 			Line:     "sh -c 'exit 0'",
@@ -155,5 +160,43 @@ func TestWithProverAsksTheGlueOrNothing(t *testing.T) {
 				t.Errorf("want %v, got %v", tc.Want, got)
 			}
 		})
+	}
+}
+
+func TestWithProverRefusesAnOutDirectoryNotEmpty(t *testing.T) {
+	// Setup
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "kept"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ran := false
+
+	// Execute
+	err := tools.WithProver(tools.ProverOptions{Out: dir}, target.NameLean, cli.SpyProcInout().New(), func(tools.Prover) error { ran = true; return nil })
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "is not empty") {
+		t.Errorf("want the directory refused, got %v", err)
+	}
+	if ran {
+		t.Error("want nothing run")
+	}
+}
+
+func TestWithProverWritesTheSkeletonUnderTheOutDirectory(t *testing.T) {
+	// Setup
+	dir := filepath.Join(t.TempDir(), "new")
+
+	// Execute
+	err := tools.WithProver(tools.ProverOptions{Out: dir}, target.NameLean, cli.SpyProcInout().New(), func(p tools.Prover) error {
+		return p.Out.Write(target.Files{"A.lean": []byte("text")})
+	})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(filepath.Join(dir, "A.lean")); err != nil || string(got) != "text" {
+		t.Errorf("got %q, %v", got, err)
 	}
 }

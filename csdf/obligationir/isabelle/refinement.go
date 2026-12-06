@@ -60,12 +60,25 @@ func sidesOf(r obligationir.Refinement) []side {
 	}
 }
 
+// RefinementTheory is the name of the theory of the refinement obligation.
+const RefinementTheory = "Refinement_Obligation"
+
+// RefinementSession is the CSP-Prover session the refinement obligation in
+// mode is stated in, the parent of a session building it: CSP_T for
+// traces, CSP_F for the others.
+func RefinementSession(mode obligationir.IRRefinementMode) string {
+	if mode == obligationir.IRRefinementModeTrace {
+		return "CSP_T"
+	}
+	return "CSP_F"
+}
+
 func refinement(r obligationir.Refinement, e Edits) (string, error) {
 	if err := r.Validate(); err != nil {
 		return "", err
 	}
 	var w strings.Builder
-	fmt.Fprintf(&w, "theory Refinement_Obligation\n  imports %s %s\nbegin\n\n", refinementImport(r.Mode), LibraryImports)
+	io.WriteString(&w, Header(RefinementTheory, []string{refinementImport(r.Mode)}, e.Imports))
 	ds, err := r.Declarations(PredicateTODO)
 	if err != nil {
 		return "", err
@@ -74,7 +87,7 @@ func refinement(r obligationir.Refinement, e Edits) (string, error) {
 		writeAlphabet(w, r.Alphabet)
 		writeSymbols(w, ds, obligationir.TypeDefinitions(e.Types).With(e.Definitions))
 	}
-	if err := WriteDeclarations(&w, ValPrelude, ds, e.Supplied, declare, r.Lemmas()); err != nil {
+	if err := WriteDeclarations(&w, ds, declare, r.Lemmas()); err != nil {
 		return "", err
 	}
 	sides := sidesOf(r)

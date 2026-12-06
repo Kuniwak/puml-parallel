@@ -27,9 +27,14 @@ func TestAnArgumentItCannotRunWithExitsWithItsStatusBeforeHello(t *testing.T) {
 		status int
 		said   string
 	}{
-		"DEFS it cannot read": {Isabelle, []string{"/no/such/defs.thy"}, 2, "csdfglue-isabelle: cannot read the DEFS /no/such/defs.thy"},
-		"more than one DEFS":  {Lean, []string{"a.lean", "b.lean"}, 1, "at most one DEFS"},
-		"an unknown option":   {Lean, []string{"-bogus"}, 1, "-bogus"},
+		"DEFS it cannot read":                {Isabelle, []string{"/no/such/Defs.thy"}, 2, "csdfglue-isabelle: cannot read the DEFS /no/such/Defs.thy"},
+		"DEFS named after no theory":         {Isabelle, []string{"/no/such/my-defs.thy"}, 2, "is no Isabelle file"},
+		"DEFS of another prover's extension": {Lean, []string{"/no/such/Defs.thy"}, 2, "is no Lean file"},
+		"DEFS named after the base theory":   {Isabelle, []string{"/no/such/Csdf_Value.thy"}, 2, "named after the theory Csdf_Value"},
+		"DEFS named after the base module":   {Lean, []string{"/no/such/CsdfValue.lean"}, 2, "named after the module CsdfValue"},
+		"DEFS named after the obligation":    {Lean, []string{"/no/such/Refinement_Obligation.lean"}, 2, "named after the module Refinement_Obligation"},
+		"more than one DEFS":                 {Lean, []string{"a.lean", "b.lean"}, 1, "at most one DEFS"},
+		"an unknown option":                  {Lean, []string{"-bogus"}, 1, "-bogus"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -59,21 +64,21 @@ func TestItsHelloSaysItsProver(t *testing.T) {
 	}
 }
 
-func TestAProofGlueAnswersPreludeWithItsDEFSVerbatim(t *testing.T) {
+func TestAProofGlueAnswersDefsWithItsDEFSVerbatimByItsBaseName(t *testing.T) {
 	// Setup
-	text := "definition Waste :: \"val \\<Rightarrow> bool\" where \"Waste v \\<equiv> True\"\n"
-	defs := filepath.Join(t.TempDir(), "defs.thy")
+	text := "theory Defs imports Csdf_Value begin\ndefinition Waste :: \"val \\<Rightarrow> bool\" where \"Waste v \\<equiv> True\"\nend\n"
+	defs := filepath.Join(t.TempDir(), "Defs.thy")
 	if err := os.WriteFile(defs, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	status, spy := run(Isabelle, hello+`{"op": "prelude"}`+"\n", defs)
+	status, spy := run(Isabelle, hello+`{"op": "defs"}`+"\n", defs)
 
 	// Assert
 	lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
-	var answer struct{ Text string }
-	if status != 0 || len(lines) != 2 || json.Unmarshal([]byte(lines[1]), &answer) != nil || answer.Text != text {
+	var answer struct{ Files map[string]string }
+	if status != 0 || len(lines) != 2 || json.Unmarshal([]byte(lines[1]), &answer) != nil || len(answer.Files) != 1 || answer.Files["Defs.thy"] != text {
 		t.Errorf("status = %d, stdout %q, stderr %q", status, spy.Stdout.String(), spy.Stderr.String())
 	}
 

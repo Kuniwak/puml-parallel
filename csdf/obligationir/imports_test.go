@@ -11,10 +11,13 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
-func TestTheBackEndsShouldWriteThePreludeAfterTheBuiltins(t *testing.T) {
+// TestTheBackEndsShouldImportTheBaseTheoryThenTheSuppliedOnes holds an
+// obligation to importing the base theory, then the theories of DEFS in
+// the order supplied (docs/GLUE_COMMANDS.md, Proof definitions).
+func TestTheBackEndsShouldImportTheBaseTheoryThenTheSuppliedOnes(t *testing.T) {
 	type testCase struct {
-		Write      func(w *strings.Builder, d *core.Diagram, s obligationir.Supplied) error
-		BuiltinDef string
+		Write   func(w *strings.Builder, d *core.Diagram, s obligationir.Supplied) error
+		Imports string
 	}
 	livelockOf := func(write func(w *strings.Builder, ir obligationir.LivelockFree, s obligationir.Supplied) error) func(*strings.Builder, *core.Diagram, obligationir.Supplied) error {
 		return func(w *strings.Builder, d *core.Diagram, s obligationir.Supplied) error {
@@ -39,25 +42,25 @@ func TestTheBackEndsShouldWriteThePreludeAfterTheBuiltins(t *testing.T) {
 			Write: livelockOf(func(w *strings.Builder, ir obligationir.LivelockFree, s obligationir.Supplied) error {
 				return isabelle.WriteLivelockFreeDefined(w, ir, s)
 			}),
-			BuiltinDef: "definition csdf_in ::",
+			Imports: "theory Livelock_Obligation\n  imports Csdf_Value Defs More_Defs\nbegin\n",
 		},
 		"isabelle refinement": {
 			Write: refinementOf(func(w *strings.Builder, r obligationir.Refinement, s obligationir.Supplied) error {
 				return isabelle.WriteRefinementEdited(w, r, isabelle.Edits{Supplied: s})
 			}),
-			BuiltinDef: "definition csdf_in ::",
+			Imports: "theory Refinement_Obligation\n  imports CSP_T.CSP_T Csdf_Value Defs More_Defs\nbegin\n",
 		},
 		"lean livelock freedom": {
 			Write: livelockOf(func(w *strings.Builder, ir obligationir.LivelockFree, s obligationir.Supplied) error {
 				return lean.WriteLivelockFreeDefined(w, ir, s)
 			}),
-			BuiltinDef: "def csdf_in ",
+			Imports: "import CsdfValue\nimport Defs\nimport More_Defs\n\n",
 		},
 		"lean refinement": {
 			Write: refinementOf(func(w *strings.Builder, r obligationir.Refinement, s obligationir.Supplied) error {
 				return lean.WriteRefinementEdited(w, r, lean.Edits{Supplied: s})
 			}),
-			BuiltinDef: "def csdf_in ",
+			Imports: "import LeanCspProver.CSP_T.CSP_T_Main\nimport CsdfValue\nimport Defs\nimport More_Defs\n\n",
 		},
 	}
 	for name, tc := range testCases {
@@ -70,16 +73,14 @@ func TestTheBackEndsShouldWriteThePreludeAfterTheBuiltins(t *testing.T) {
 			var sb strings.Builder
 
 			// Execute
-			err = tc.Write(&sb, d, obligationir.Supplied{Prelude: "PRELUDE-TEXT"})
+			err = tc.Write(&sb, d, obligationir.Supplied{Imports: []string{"Defs", "More_Defs"}})
 
 			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
-			out := sb.String()
-			at, builtin := strings.Index(out, "PRELUDE-TEXT"), strings.Index(out, tc.BuiltinDef)
-			if at < 0 || builtin < 0 || at < builtin {
-				t.Errorf("want the prelude after the definition of csdf_in, got\n%s", out)
+			if out := sb.String(); !strings.HasPrefix(out, tc.Imports) {
+				t.Errorf("want the obligation to begin %q, got\n%s", tc.Imports, out)
 			}
 		})
 	}

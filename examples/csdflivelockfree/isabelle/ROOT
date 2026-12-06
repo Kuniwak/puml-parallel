@@ -1,0 +1,5 @@
+session Csdf_Obligation = HOL +
+  sessions
+    "HOL-Library"
+  theories
+    Livelock_Obligation

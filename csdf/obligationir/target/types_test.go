@@ -24,10 +24,10 @@ func TestDefineTypesDefinesATypeByItsValuesAndAsksTheRestOfTheDefiner(t *testing
 			// Setup
 			var s spy
 			var sb strings.Builder
-			define := target.DefineTypes(map[string][]string{"Nat": {"0", "1"}, "Unread": {"2"}}, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
+			define := target.DefineTypes(map[string][]string{"Nat": {"0", "1"}, "Unread": {"2"}}, target.Ask{Define: s.define, AskDefs: target.NoDefs})
 
 			// Execute
-			err := target.CompileDiagram(&sb, read(t, defineSrc), tc.Target, define)
+			err := target.CompileDiagram(to(&sb), read(t, defineSrc), tc.Target, define)
 
 			// Assert
 			if err != nil {
@@ -52,7 +52,7 @@ func TestDefineTypesDefinesATypeOfNoValuesFalse(t *testing.T) {
 	define := target.DefineTypes(map[string][]string{"Nat": {}}, target.NoDefinitions)
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameLean, define)
+	err := target.CompileDiagram(to(&sb), read(t, defineSrc), target.NameLean, define)
 
 	// Assert
 	if err != nil {

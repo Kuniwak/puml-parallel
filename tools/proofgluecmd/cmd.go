@@ -30,7 +30,7 @@ func Command(p Prover) string { return "csdfglue-" + p.Name }
 
 // Summary is the line csdfhelp says the command of p in.
 func Summary(p Prover) string {
-	return "Runs the proof glue of " + p.Title + ", answering prelude with its DEFS and define with the atoms' texts and the functions' calls."
+	return "Runs the proof glue of " + p.Title + ", answering defs with its DEFS and define with the atoms' texts and the functions' calls."
 }
 
 // Options are the command's.
@@ -70,7 +70,7 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdflivelockfree -target %[1]s -prover '%[2]s %[3]s' a.puml
+  $ csdflivelockfree -target %[1]s -prover '%[2]s %[3]s' -o obligation a.puml
 `, p.Name, name, p.File)
 		}
 		var raw tools.CommonRawOptions
@@ -93,7 +93,8 @@ Examples:
 }
 
 // NewMainFunc runs p's proof glue on the standard streams; DEFS that
-// cannot be read are exit 2 before hello is answered.
+// cannot be read, or whose base name is no name of a theory of p's or a
+// reserved one, are exit 2 before hello is answered.
 func NewMainFunc(p Prover) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
@@ -103,15 +104,19 @@ func NewMainFunc(p Prover) cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		prelude := ""
+		defs := map[string]string{}
 		if opts.DEFS != "" {
+			file, err := p.DEFSFile(opts.DEFS)
+			if err != nil {
+				return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v", Command(p), err)}
+			}
 			text, err := proofglue.ReadDEFS(opts.DEFS)
 			if err != nil {
 				return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: cannot read the DEFS %s: %v", Command(p), opts.DEFS, err)}
 			}
-			prelude = text
+			defs[file] = text
 		}
-		g, err := proofglue.New(p.Name, prelude)
+		g, err := proofglue.New(p.Name, defs)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

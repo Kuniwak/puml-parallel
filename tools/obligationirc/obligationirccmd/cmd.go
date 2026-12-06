@@ -32,7 +32,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		return tools.WithProver(opts.Prover, opts.Target, inout, func(p tools.Prover) error {
-			if err := target.Compile(inout.Stdout, ir, opts.Target, p.Define); err != nil {
+			if err := target.Compile(p.Out, ir, opts.Target, p.Define); err != nil {
 				return fmt.Errorf("obligationirccmd.NewMainFunc: %w", err)
 			}
 			return nil
