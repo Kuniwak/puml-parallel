@@ -9,9 +9,3 @@ func float(f float64) *value.Value {
 	}
 	return v
 }
-
-// cachedSides gives each goroutine of a model side through a cache of its
-// own, as a driver composes them.
-func cachedSides(side Side) func() Side {
-	return func() Side { return Cached(side) }
-}

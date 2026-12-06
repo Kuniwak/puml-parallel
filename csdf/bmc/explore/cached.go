@@ -21,6 +21,12 @@ func Cached(side Side) Side {
 	return &cached{side: side, fnNames: map[string]*value.Value{}}
 }
 
+// CachedSides gives each call a side answering as side does through a
+// cache of its own (Cached): the sides Adapt asks, one for each goroutine.
+func CachedSides(side Side) func() Side {
+	return func() Side { return Cached(side) }
+}
+
 type cached struct {
 	side    Side
 	fnNames map[string]*value.Value
