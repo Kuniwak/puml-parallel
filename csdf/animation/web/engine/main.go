@@ -16,12 +16,13 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/checkerhost"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 func main() {
 	checker := checkerhost.Global("csdfreplChecker")
-	service := proto.NewService(version.Version, false, proto.AnyEnvironment, checkerhost.Suggesters(checker), web.Lift).WithCheckers(checkerhost.CheckerSuggesters(checkerhost.GlobalFor("csdfreplChecker")))
+	service := proto.NewService(version.Version, false, proto.AnyEnvironment, checkerhost.Suggesters(checker), web.Lift, core.AsWritten).WithCheckers(checkerhost.CheckerSuggesters(checkerhost.GlobalFor("csdfreplChecker")))
 	handle := js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) != 1 {
 			return `{"ok":false,"error":"handle takes one request"}`
