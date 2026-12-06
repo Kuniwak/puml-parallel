@@ -63,7 +63,7 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 	ids := doc.Names()
 	var links []string
 	for _, g := range doc.GroupsOf(svgclass.Link) {
-		links = append(links, ids[g.From]+" -> "+ids[g.To]+" "+g.Text())
+		links = append(links, EndsOf(ids, g).String()+" "+g.Text())
 		if g.Line == 0 {
 			t.Errorf("link %s has no line", g.ID)
 		}

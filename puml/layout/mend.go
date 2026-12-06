@@ -43,6 +43,12 @@ type Match struct {
 // Ends are the qualified names of the ends of a link.
 type Ends struct{ From, To string }
 
+// EndsOf are the ends of link, by names, the qualified names of the groups
+// of its drawing by ID (Doc.Names).
+func EndsOf(names map[string]string, link Group) Ends {
+	return Ends{From: names[link.From], To: names[link.To]}
+}
+
 // String is e told as "from -> to".
 func (e Ends) String() string { return e.From + " -> " + e.To }
 
@@ -186,7 +192,7 @@ func linksByEnds(doc Doc) map[Ends][]Group {
 	out := map[Ends][]Group{}
 	for _, g := range doc.Groups {
 		if g.Class == svgclass.Link {
-			e := Ends{names[g.From], names[g.To]}
+			e := EndsOf(names, g)
 			out[e] = append(out[e], g)
 		}
 	}
@@ -200,7 +206,7 @@ func endsInOrder(doc Doc) []Ends {
 	var out []Ends
 	seen := map[Ends]bool{}
 	for _, g := range doc.Groups {
-		if e := (Ends{names[g.From], names[g.To]}); g.Class == svgclass.Link && !seen[e] {
+		if e := EndsOf(names, g); g.Class == svgclass.Link && !seen[e] {
 			seen[e] = true
 			out = append(out, e)
 		}
