@@ -15,3 +15,14 @@ func Require(t testing.TB) string {
 	}
 	return python
 }
+
+// Must is the path of python3 on the PATH, t failing without it: for a
+// check its environment requires, which must not skip silently.
+func Must(t testing.TB) string {
+	t.Helper()
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Fatal("python3 is not on the PATH")
+	}
+	return python
+}
