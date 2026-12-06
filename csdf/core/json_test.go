@@ -171,7 +171,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 				Assumes: []Assumption{{ID: "fair", Text: "いつか完了する"}},
 			},
 			want: `{
-"version": 3, "name": "D", "states": ["s0", "s1"], "labels": {}, "vars": {"s0": [], "s1": [{"name": "n", "type": "N"}, {"name": "m", "type": "K ⇸ V"}]},
+"version": 4, "name": "D", "states": ["s0", "s1"], "labels": {}, "vars": {"s0": [], "s1": [{"name": "n", "type": "N"}, {"name": "m", "type": "K ⇸ V"}]},
 "channels": {"c": ["N", "N"]},
 "init": "s0", "init_post": [], "init_line": 3,
 "edges": [{"src": "s0", "dst": "s1", "channel": "c",
@@ -186,7 +186,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
 				Edges: []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c"}, Guard: clause.And{}, Post: clause.And{},
 					Origins: []Origin{{File: "local/a.puml", Line: 5}, {File: "b.puml", Line: 7}}}}},
-			want: `{"version": 3, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
+			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
 "init": "s0", "init_post": [], "init_line": 0,
 "edges": [{"src": "s0", "dst": "s0", "channel": "c", "fields": [], "label": "c", "guard": [], "post": [], "line": 0,
   "origins": [{"file": "local/a.puml", "line": 5}, {"file": "b.puml", "line": 7}]}],
@@ -194,20 +194,20 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 		},
 		"a start edge with a post": {
 			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Types: map[string]types.Type{"m": types.AnyType}, Init: "s0", InitPost: mustParse(t, "@empty(m')")},
-			want: `{"version": 3, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "m", "type": "any"}]}, "channels": {},
+			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "m", "type": "any"}]}, "channels": {},
 "init": "s0", "init_post": [{"kind": "builtin", "op": "empty", "args": [{"kind": "free", "name": "m", "primed": true}]}], "init_line": 0,
 "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
 		"a start edge with an ∃": {
 			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0", InitPost: mustParse(t, "@exists(v : N) (@eq(n', v))")},
-			want: `{"version": 3, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
+			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
 "init": "s0", "init_post": [{"kind": "exists", "type": "N", "body": [{"kind": "builtin", "op": "eq", "args": [{"kind": "free", "name": "n", "primed": true}, {"kind": "bound", "index": 0}]}]}], "init_line": 0,
 "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
 		"an end edge with a guard that reads nothing": {
 			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
 				Ends: []End{{Src: "s0", Guard: mustParse(t, "True")}}},
-			want: `{"version": 3, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
+			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
 "init": "s0", "init_post": [], "init_line": 0, "edges": [],
 "ends": [{"src": "s0", "guard": [{"kind": "atom", "pieces": ["True"], "holes": [], "args": [], "text": ["True"], "primed": [], "function": "True"}], "line": 0}],
 "assumes": [], "families": []}`,
@@ -215,7 +215,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 		"an end edge with a guard": {
 			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0", InitPost: clause.And{},
 				Ends: []End{{Src: "s0", Guard: mustParse(t, "$n == 0"), Line: 7}}},
-			want: `{"version": 3, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
+			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
 "init": "s0", "init_post": [], "init_line": 0, "edges": [],
 "ends": [{"src": "s0", "guard": [{"kind": "atom", "pieces": ["", " == 0"], "holes": [0], "args": [{"kind": "free", "name": "n"}], "text": ["", " == 0"], "primed": [false], "function": "$_0 == 0"}], "line": 7}],
 "assumes": [], "families": []}`,
@@ -223,7 +223,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 		"a promoted diagram with the local states of its family": {
 			d: &Diagram{States: []string{"G"}, Vars: map[string][]string{"G": {"m"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member"))}, Init: "G", InitPost: clause.And{},
 				Families: []FamilyStates{{Map: "m", Key: "k", KeyType: types.Named("K"), Init: "none", States: []string{"none", "open"}, Vars: map[string][]string{"open": {"cnt"}}, Types: map[string]types.Type{"cnt": types.Named("N")}}}},
-			want: `{"version": 3, "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
+			want: `{"version": 4, "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
 "init": "G", "init_post": [], "init_line": 0, "edges": [], "ends": [], "assumes": [],
 "families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open"], "vars": {"none": [], "open": [{"name": "cnt", "type": "N"}]}}]}`,
 		},
@@ -231,7 +231,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 			d: &Diagram{States: []string{"G"}, Vars: map[string][]string{"G": {"m"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member"))}, Init: "G", InitPost: clause.And{},
 				Families: []FamilyStates{{Map: "m", Key: "k", KeyType: types.Named("K"), Init: "none", States: []string{"none", "open"}, Vars: map[string][]string{"open": {"cnt"}}, Types: map[string]types.Type{"cnt": types.Named("N")},
 					Observes: &Observation{Observables: []Observable{{Name: "live", States: []string{"open"}}, {Name: "cnt"}, {Name: "gone", States: []string{}}}}}}},
-			want: `{"version": 3, "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
+			want: `{"version": 4, "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
 "init": "G", "init_post": [], "init_line": 0, "edges": [], "ends": [], "assumes": [],
 "families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open"], "vars": {"none": [], "open": [{"name": "cnt", "type": "N"}]},
   "observes": [{"view": "live", "states": ["open"]}, {"var": "cnt"}, {"view": "gone", "states": []}]}]}`,
@@ -240,7 +240,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 			d: &Diagram{States: []string{"G"}, Vars: map[string][]string{"G": {"m", "x"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member")), "x": types.Named("K")}, Init: "G", InitPost: clause.And{},
 				Ends:     []End{{Src: "G", Guard: mustParse(t, "@at(m[x], open, shut)")}},
 				Families: []FamilyStates{{Map: "m", Key: "k", KeyType: types.Named("K"), Init: "none", States: []string{"none", "open", "shut"}, Vars: map[string][]string{}, Types: map[string]types.Type{}}}},
-			want: `{"version": 3, "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}, {"name": "x", "type": "K"}]}, "channels": {},
+			want: `{"version": 4, "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}, {"name": "x", "type": "K"}]}, "channels": {},
 "init": "G", "init_post": [], "init_line": 0, "edges": [],
 "ends": [{"src": "G", "guard": [{"kind": "builtin", "op": "at", "args": [{"kind": "index", "map": {"kind": "free", "name": "m"}, "key": {"kind": "free", "name": "x"}}], "states": ["open", "shut"]}], "line": 0}],
 "assumes": [],
@@ -248,13 +248,13 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 		},
 		"labels only of the states labelled apart from their IDs": {
 			d: &Diagram{States: []string{"s0", "s1"}, Labels: map[string]string{"s1": "完了"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{}},
-			want: `{"version": 3, "name": "", "states": ["s0", "s1"], "labels": {"s1": "完了"}, "vars": {"s0": [], "s1": []}, "channels": {},
+			want: `{"version": 4, "name": "", "states": ["s0", "s1"], "labels": {"s1": "完了"}, "vars": {"s0": [], "s1": []}, "channels": {},
 "init": "s0", "init_post": [], "init_line": 0, "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
 		"an annotation of a pass": {
 			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
 				Annotations: map[string]json.RawMessage{"csdfircone": json.RawMessage(`{"removed":["x"]}`)}},
-			want: `{"version": 3, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
+			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
 "init": "s0", "init_post": [], "init_line": 0, "edges": [], "ends": [], "assumes": [], "families": [],
 "annotations": {"csdfircone": {"removed": ["x"]}}}`,
 		},
@@ -460,7 +460,7 @@ func TestUnmarshalDiagramRefuses(t *testing.T) {
 	}{
 		"another version": {
 			edit: func(v map[string]any) { v["version"] = 1 },
-			want: "version 1, but this reads version 3",
+			want: "version 1, but this reads version 4",
 		},
 		"an unknown key of a family": {
 			edit: func(v map[string]any) {

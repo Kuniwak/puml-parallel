@@ -16,7 +16,7 @@ import (
 
 // DiagramJSONVersion is the version of the shape DiagramDoc writes; a
 // reader refuses another.
-const DiagramJSONVersion = 3
+const DiagramJSONVersion = 4
 
 // DiagramDoc is a diagram in JSON, for a program such as csdfirbmc: its
 // states in order, the labels of those labelled apart from their IDs, and
@@ -27,7 +27,7 @@ const DiagramJSONVersion = 3
 // each map (FamilyDoc), none for another. Every clause is a list of its
 // conjuncts (FormulaDoc), and a type is written as types.Parse reads it.
 // Version 2 added the families; version 3, the key of each and the
-// declared types.
+// declared types; version 4, the line of each end edge.
 type DiagramDoc struct {
 	Version  int                 `json:"version"`
 	Name     string              `json:"name"`

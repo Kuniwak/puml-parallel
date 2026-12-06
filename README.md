@@ -111,7 +111,7 @@ $ csdfparse examples/csdfpromote/RECEIPTS.puml | csdfcstinclude
 $ csdfparse < examples/csdfpromote/RECEIPTS.puml | csdfcstinclude -base examples/csdfpromote
 ```
 
-The diagram `csdfirbmc` reads is another JSON, `"version": 3`
+The diagram `csdfirbmc` reads is another JSON, `"version": 4`
 of the shape `core.DiagramDoc` (`csdf/core/json.go`), which
 `csdfpromote -format json` writes of a diagram, plain or global, its
 `!include` lines resolved (`csdfpromote -evaluator-go -format json x.puml`):
@@ -133,7 +133,8 @@ start state `init` among them, which is absence, and the `vars` of each local
 state with their types, the fields an instance there holds (empty for a
 diagram no promotion made). A type is written as
 docs/SYNTAX.md writes it (`K ⇸ V` for a map type). Version 2 added `families`
-and version 3 the `key` of each and the declared types; a reader refuses any
+version 3 the `key` of each and the declared types, and version 4 the
+`line` of each end edge; a reader refuses any
 other version, so a JSON written by an older release is written again. A clause is a list of its conjuncts, each a tagged union with a
 `kind`: an `atom`, its text as it holds it (`pieces`), the argument each hole
 reads (`holes`) and the terms they stand for (`args`); a `builtin`, its `op`
@@ -919,7 +920,7 @@ A state variable and a received field are of the type the diagram declares of th
 `csdf_type_<T> v`; a map type is one such type of its own, and a variable of the type `any`
 is chosen with no restriction on its type (only that it is a value in the model's form,
 `csdf_wf`), which is sound: the obligation over more values implies the one over fewer.
-The IR (version 3) gives each state's `vars` as `{name, type}` and each field its `type`. The atoms, functions and types are the environment: each is declared —
+The IR (version 4) gives each state's `vars` as `{name, type}` and each field its `type`. The atoms, functions and types are the environment: each is declared —
 `opaque` in Lean, `consts` in Isabelle — under a `TODO(csdf)` marker and a comment carrying
 the text it was named by, for a human or LLM to define and then discharge the proof.
 Nothing is defined as True on the diagram's behalf, because that is not a placeholder but a
