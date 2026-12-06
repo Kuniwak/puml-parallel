@@ -97,10 +97,11 @@ func failuresOf(opts *Options, d *core.Diagram, alphabet []string, input tools.F
 
 // reasonText says what reason means to a reader, count the bound -count
 // gave.
-func reasonText(reason refusals.Reason, count int) string {
+func reasonText(reason refusals.Reason, count refusals.Bound) string {
 	switch reason {
 	case refusals.Truncated:
-		return fmt.Sprintf("-count %d cut short the sets after the trace", count)
+		n, _ := count.Max()
+		return fmt.Sprintf("-count %d cut short the sets after the trace", n)
 	case refusals.NoStableState:
 		return "no state after the trace is stable, so it has no failure"
 	case refusals.OnlyEmptyRefusal:
