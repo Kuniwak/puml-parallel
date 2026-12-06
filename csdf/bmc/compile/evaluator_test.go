@@ -37,19 +37,31 @@ func TestBuildEvaluatorCompilesTheAtomsAskedOfThatAnswerOverAPipe(t *testing.T) 
 	}
 }
 
-func TestBuildEvaluatorAndEmitRefuseNoChecksData(t *testing.T) {
-	// Setup
-	b := Builder{ModulePath: "example.org/m", Sources: os.DirFS(t.TempDir())}
+func TestBuildEvaluatorAndEmitRefuseChecksDataTheyCannotUse(t *testing.T) {
+	cases := map[string]struct {
+		call func(b Builder) error
+		want string
+	}{
+		"BuildEvaluator of no checks data": {func(b Builder) error { _, err := b.BuildEvaluator(EvaluatorInputs{}); return err }, "no checks data"},
+		"Emit of no checks data":           {func(b Builder) error { _, err := b.Emit(EmitInputs{Diagram: []byte(`{}`)}); return err }, "no checks data"},
+		"Emit of the checks data naming a function the definitions do not define": {func(b Builder) error {
+			_, err := b.Emit(EmitInputs{Diagram: []byte(`{}`), Checks: []byte(`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "p", "holds": "Nowhere"}]}`)})
+			return err
+		}, "Nowhere"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			b := Builder{ModulePath: "example.org/m", Sources: os.DirFS(t.TempDir())}
 
-	// Execute
-	_, buildErr := b.BuildEvaluator(EvaluatorInputs{})
-	_, emitErr := b.Emit(EmitInputs{Diagram: []byte(`{}`)})
+			// Execute
+			err := c.call(b)
 
-	// Verify
-	for name, err := range map[string]error{"BuildEvaluator": buildErr, "Emit": emitErr} {
-		if err == nil || !strings.Contains(err.Error(), "no checks data") {
-			t.Errorf("%s: err = %v, want one saying there is no checks data", name, err)
-		}
+			// Verify
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("err = %v, want one saying %q", err, c.want)
+			}
+		})
 	}
 }
 
