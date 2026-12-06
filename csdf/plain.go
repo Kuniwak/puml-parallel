@@ -138,6 +138,9 @@ func explicitEnd(d *Diagram, e *EndEdgeSyntax) string {
 	for _, o := range d.Edges {
 		taken[string(o.Src)], taken[string(o.Dst)] = true, true
 	}
+	for _, o := range d.EndEdges {
+		taken[string(o.Src)] = true
+	}
 	done := clause.Fresh(taken, e.Src+"_done")
 	label := "tau"
 	if g := e.Guard(); g != nil {

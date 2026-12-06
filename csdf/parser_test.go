@@ -235,6 +235,12 @@ func TestPlainRefusesEndEdgeNotAlone(t *testing.T) {
 			out:      "idle --> idle_done : tick at line 5",
 			explicit: "state \"done\" as idle_done2\nidle --> idle_done2 : tau\nidle_done2 --> [*]",
 		},
+		"a name no other end edge leaves from": {
+			input:    "@startuml\nstate \"Idle\" as idle\n[*] --> idle\nidle --> idle : tick\nidle --> [*]\nidle_done --> [*]\n@enduml\n",
+			line:     5,
+			out:      "idle --> idle : tick at line 4",
+			explicit: "state \"done\" as idle_done2\nidle --> idle_done2 : tau\nidle_done2 --> [*]",
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
