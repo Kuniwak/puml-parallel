@@ -26,14 +26,8 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		sock := tools.ResolveSocketPath(opts.Sock, inout.Env)
-		check := proto.EnvironmentCheck(proto.AnyEnvironment)
-		suggesters := animation.SuggesterFactory(animation.NoSuggesters)
-		if opts.Checker.Asks() {
-			check = opts.Checker.Agrees
-			suggesters = opts.Checker.Suggesters(bmc.RunCsdfbmc)
-		}
 		return tools.WithLift(opts.Glue.Command, inout, func(lift coreio.Lift) error {
-			service := proto.NewService(version.Version, opts.Common.Debug(), check, suggesters, lift)
+			service := serviceOf(opts, lift)
 
 			interrupts := make(chan os.Signal, 1)
 			signal.Notify(interrupts, os.Interrupt, syscall.SIGTERM)
@@ -42,4 +36,16 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return serve(sock, service, inout, interrupts)
 		})
 	}
+}
+
+// serviceOf is the service csdfrepld serves given opts, reading the markers
+// of a session's diagram by lift.
+func serviceOf(opts *Options, lift coreio.Lift) *proto.Service {
+	check := proto.EnvironmentCheck(proto.AnyEnvironment)
+	suggesters := animation.SuggesterFactory(animation.NoSuggesters)
+	if opts.Checker.Asks() {
+		check = opts.Checker.Agrees
+		suggesters = opts.Checker.Suggesters(bmc.RunCsdfbmc)
+	}
+	return proto.NewService(version.Version, opts.Common.Debug(), check, suggesters, lift)
 }
