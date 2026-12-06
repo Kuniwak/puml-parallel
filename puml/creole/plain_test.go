@@ -80,6 +80,10 @@ func TestPlainRefusesMarkup(t *testing.T) {
 		"a table at the start":                              {in: "|x|y|", where: StateName, want: `"|x|y|"`},
 		"a separator at the start":                          {in: "----", where: NoteLine, want: `"----"`},
 		"an item of a tree at the start":                    {in: "|_$x", where: EdgeLabel, want: `"|_"`},
+		"a heading after spaces at the start":               {in: " =x", where: NoteLine, want: `"="`},
+		// PlantUML draws \~ in a line of a state as ~, which then escapes
+		// nothing, unlike in a label.
+		`\~ in a line of a state`: {in: `a\~_`, where: InStateLine, want: `"\\~"`},
 		"a titled separator":                                {in: ".. x ..", where: NoteLine, want: `".. x .."`},
 		"a coloured table at the start":                     {in: "<#red>|x|", where: StateName, want: `"<#"`},
 		`" in the name of a state`:                          {in: `say \"hi`, where: StateName, want: `"\""`},
@@ -114,6 +118,8 @@ func TestEscapeWritesWhatPlainReadsAsTheText(t *testing.T) {
 		"a bullet at the start of a line":                    {in: "* x", where: NoteLine, want: "&#42; x"},
 		`the name of a state, its " written as a reference`:  {in: `say "hi" \ \n \~ x\`, where: StateName, want: `say &#34;hi&#34; \ &#92;n &#92;~ x&#92;`},
 		"a heading and a table":                              {in: "= x", where: StateName, want: "&#61; x"},
+		"a heading after spaces":                             {in: " = x", where: NoteLine, want: " &#61; x"},
+		"a backslash before ~ in a line of a state":          {in: `\~_`, where: StateLine, want: `\&#126;_`},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -167,7 +173,7 @@ func TestReferenceLenIsTheLengthOfADecimalReference(t *testing.T) {
 func TestPlainOfEscapeIsTheText(t *testing.T) {
 	alphabet := []string{"~", `\`, "t", "*", "/", `"`, "_", "-", "~", "<", ">", "[", "]", "&", "#", ";", "1", "a", "b", " ", `\`, "n", "l", "=", "|", ".", "$", "U", "+", ":", "{"}
 	r := rand.New(rand.NewSource(1))
-	for _, where := range []Where{StateName, EdgeLabel, InLabel, NoteLine, InNoteLine} {
+	for _, where := range []Where{StateName, EdgeLabel, InLabel, NoteLine, InNoteLine, StateLine, InStateLine} {
 		for range 50000 {
 			var b strings.Builder
 			for range r.Intn(14) {

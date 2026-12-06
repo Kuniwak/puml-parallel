@@ -146,9 +146,9 @@ func stateName(label string) (string, error) {
 func writeVars(b *strings.Builder, indent string, d *core.Diagram, s string) {
 	for _, v := range d.Vars[s] {
 		if t, ok := d.Types[v]; ok {
-			fmt.Fprintf(b, "%s%s : %s ; %s\n", indent, s, v, t)
+			fmt.Fprintf(b, "%s%s : %s\n", indent, s, creole.Escape(fmt.Sprintf("%s ; %s", v, t), creole.StateLine))
 		} else {
-			fmt.Fprintf(b, "%s%s : %s\n", indent, s, v)
+			fmt.Fprintf(b, "%s%s : %s\n", indent, s, creole.Escape(v, creole.StateLine))
 		}
 	}
 }

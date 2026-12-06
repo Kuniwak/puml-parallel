@@ -290,7 +290,8 @@ func (p *sourceParser) parseStateVar() (*StateVarSyntax, error) {
 	if err := p.skipInlineTrivia(); err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseStateVar: %w", err)
 	}
-	name, err := p.parseName()
+	lineAt := p.pos
+	name, err := p.parseDrawnName()
 	if err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseStateVar: %w", err)
 	}
@@ -310,6 +311,14 @@ func (p *sourceParser) parseStateVar() (*StateVarSyntax, error) {
 		if p.peek() == ';' {
 			return nil, fmt.Errorf("csdf.Parser.parseStateVar: unexpected ';' in variable type at line %d, col %d", p.line, p.col)
 		}
+		if typ, err = creole.Plain(typ, creole.InStateLine); err != nil {
+			return nil, &ParseError{Line: at.Line, err: fmt.Errorf("csdf.Parser.parseStateVar: line %d, the type: %w", at.Line, err)}
+		}
+	}
+	// PlantUML draws the line whole, so a marker may close in another part
+	// of it than its own (docs/SYNTAX.md, Text as PlantUML draws it).
+	if _, err := creole.Plain(strings.TrimSpace(stripBlockComments(p.input[lineAt:p.pos])), creole.StateLine); err != nil {
+		return nil, &ParseError{Line: at.Line, err: fmt.Errorf("csdf.Parser.parseStateVar: line %d: %w", at.Line, err)}
 	}
 	if !p.expectNewlines() {
 		return nil, fmt.Errorf("csdf.Parser.parseStateVar: expected newline after variable declaration at line %d, col %d", p.line, p.col)
@@ -677,6 +686,26 @@ func (p *sourceParser) parseName() (string, error) {
 	}
 	if err := ident.CheckName(name); err != nil {
 		return "", fmt.Errorf("csdf.Parser.parseName: line %d, col %d: %w", line, col, err)
+	}
+	return name, nil
+}
+
+// parseDrawnName reads a name written in a line of a state, as PlantUML
+// draws it: up to a space or a ";", the ";" of a character reference but
+// part of it (docs/SYNTAX.md, Text as PlantUML draws it).
+func (p *sourceParser) parseDrawnName() (string, error) {
+	line, col, start := p.line, p.col, p.pos
+	for !p.isAtEnd() && !strings.ContainsRune(" \t;\r\n", rune(p.peek())) {
+		for range max(creole.ReferenceLen(p.input[p.pos:]), 1) {
+			p.advance()
+		}
+	}
+	name, err := creole.Plain(p.input[start:p.pos], creole.InStateLine)
+	if err != nil {
+		return "", fmt.Errorf("csdf.Parser.parseDrawnName: line %d, col %d: %w", line, col, err)
+	}
+	if err := ident.CheckName(name); err != nil {
+		return "", fmt.Errorf("csdf.Parser.parseDrawnName: line %d, col %d: %w", line, col, err)
 	}
 	return name, nil
 }

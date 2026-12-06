@@ -416,6 +416,37 @@ func TestReadOfWriteKeepsTheBackslashesOfAClause(t *testing.T) {
 	}
 }
 
+// TestReadOfWriteKeepsAStateVariableThatHoldsMarkup writes a state
+// variable and its type escaped whole, so that PlantUML draws them, and
+// Read reads them, as written.
+func TestReadOfWriteKeepsAStateVariableThatHoldsMarkup(t *testing.T) {
+	// Setup
+	d := &core.Diagram{
+		States: []string{"a"},
+		Vars:   map[string][]string{"a": {"b__c"}},
+		Types:  map[string]types.Type{"b__c": types.Named("D__E")},
+		Init:   "a",
+	}
+
+	// Execute
+	text, err := Write(d)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if want := "a : b~__c ; D__E\n"; !strings.Contains(text, want) {
+		t.Errorf("Write = %q, want it to hold %q", text, want)
+	}
+	back, err := readStep2(text)
+	if err != nil {
+		t.Fatalf("Read: %v\n%s", err, text)
+	}
+	if diff := cmp.Diff(d, back, cmpopts.IgnoreFields(core.Diagram{}, "InitLine"), cmpopts.EquateEmpty()); diff != "" {
+		t.Errorf("Read of Write (-want +got):\n%s", diff)
+	}
+}
+
 // TestWriteEscapesMarkupAcrossThePartsOfALabel writes a marker that would
 // close in another part of the label escaped, as PlantUML draws the line
 // whole.

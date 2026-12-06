@@ -687,6 +687,24 @@ state "受付済み" as 受付済み
 	}
 }
 
+// TestParseReadsAStateVariableAsPlantUMLDrawsIt reads the type of a state
+// variable as PlantUML draws it in the state.
+func TestParseReadsAStateVariableAsPlantUMLDrawsIt(t *testing.T) {
+	// Setup
+	input := "@startuml\nstate \"S\" as s\ns : x ; A ~** B ** C &#38; D\n[*] --> s\n@enduml\n"
+
+	// Execute
+	diagram, err := newParser(input).parse()
+
+	// Assert
+	if err != nil {
+		t.Fatalf("parse() error = %v", err)
+	}
+	if got, want := diagram.States["s"].Vars[0].Type, "A ** B ** C & D"; got != want {
+		t.Errorf("the type = %q, want %q", got, want)
+	}
+}
+
 func TestParseClausesWithTheToolsVocabulary(t *testing.T) {
 	parser := newParser(`@startuml
 state "Initial" as s0
@@ -960,6 +978,18 @@ func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 		"a line of a note ending in a backslash": {
 			source:  s + "note as n\n  x \\\nend note\n@enduml\n",
 			wantErr: `line 4: a line ending in a backslash, which PlantUML continues on the next`,
+		},
+		"markup in a state variable": {
+			source:  s + "s : b__c__d ; N\n[*] --> s\n@enduml\n",
+			wantErr: `line 3, col 5: "__" is a wiki marker of a style`,
+		},
+		"markup across a state variable and its type": {
+			source:  s + "s : b__c ; D__E\n[*] --> s\n@enduml\n",
+			wantErr: `line 3: "__" is a wiki marker of a style`,
+		},
+		"markup in the type of a state variable": {
+			source:  s + "s : x ; <b>N</b>\n[*] --> s\n@enduml\n",
+			wantErr: `line 3, the type: "<b>" is a tag`,
 		},
 		"markup in an assume": {
 			source:  s + "note as n\n  assume x ** 2 ** 3\nend note\n@enduml\n",

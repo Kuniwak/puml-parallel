@@ -22,6 +22,10 @@ type Where struct {
 	// first ~, #, +, - or * PlantUML draws as the visibility of a member
 	// of a class.
 	Visibility bool
+	// InState is whether the text is written in a line of a state, such as
+	// a state variable, where PlantUML draws \~ as a ~ that escapes
+	// nothing after it, unlike in a label: there \~ is refused.
+	InState bool
 }
 
 var (
@@ -33,6 +37,11 @@ var (
 	LabelLine = Where{Breaks: true, LineStart: true}
 	// InLabel is a text inside a label past its start, such as a clause.
 	InLabel = Where{Breaks: true}
+	// StateLine is a line of a state, such as a state variable, from its
+	// start.
+	StateLine = Where{Breaks: true, LineStart: true, InState: true}
+	// InStateLine is a text inside a line of a state past its start.
+	InStateLine = Where{Breaks: true, InState: true}
 	// NoteLine is a line of a note, from its start.
 	NoteLine = Where{LineStart: true}
 	// InNoteLine is a text inside a line of a note past its start.
@@ -120,6 +129,8 @@ func backslashError(s string, where Where) *MarkupError {
 			continue
 		case where.Breaks && isBreak(rest):
 			return &MarkupError{Offset: i, Markup: rest[:2], What: "a line break"}
+		case where.InState && strings.HasPrefix(rest, `\~`):
+			return &MarkupError{Offset: i, Markup: `\~`, What: "a ~ escaping nothing in a line of a state, unlike in a label"}
 		}
 		i++
 	}
@@ -181,7 +192,7 @@ func Escape(s string, where Where) string {
 			pieces[i] = t
 		case isEscape(rest):
 			pieces[i] = "&#126;"
-		case i == 0 && (lineMarkupOf(rest, where) != nil || where.LineStart && markupAt(rest) != nil):
+		case startsLine(tokens[:i]) && (lineMarkupOf(rest, where) != nil || where.LineStart && markupAt(rest) != nil):
 			// A ~ at the start of a line may itself be markup.
 			pieces[i] = referenceOf(t[0])
 		case markupAt(rest) != nil:
@@ -196,6 +207,12 @@ func Escape(s string, where Where) string {
 		after = pieces[i] + after
 	}
 	return after
+}
+
+// startsLine tells whether a mark written after before starts the line:
+// whether before is spaces alone, which PlantUML reads a line past.
+func startsLine(before []string) bool {
+	return strings.TrimLeft(strings.Join(before, ""), " \t") == ""
 }
 
 // readsBackslash tells whether PlantUML reads a backslash written before
@@ -214,6 +231,8 @@ func readsBackslash(after string, where Where) bool {
 // lineMarkupOf is the markup the text s, written at where, starts with as
 // a line, or nil.
 func lineMarkupOf(s string, where Where) *MarkupError {
+	// PlantUML reads a line from its first character that is no space.
+	s = strings.TrimLeft(s, " \t")
 	if where.Visibility {
 		if m := visibility.FindString(s); m != "" {
 			return &MarkupError{Markup: m, What: "the visibility of a member"}
