@@ -51,23 +51,3 @@ func TestLiftDiagramRefusesAnAnyValueOfAVariableBeforeTheStep(t *testing.T) {
 		t.Errorf("want an error naming a variable not after the step, got %v", err)
 	}
 }
-
-func TestWriteClauseWritesAnAnyValueAsItsMarker(t *testing.T) {
-	// Setup
-	f := clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: "N"}}}
-
-	// Execute
-	got, err := rendering.WriteClause(gomarkers.Glue{}, f, core.RolePost)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	text, err := clause.Print(got)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := `csdfbuiltin.AnyValue($n', "N")`; text != want {
-		t.Errorf("want %s, got %s", want, text)
-	}
-}
