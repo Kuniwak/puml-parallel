@@ -272,7 +272,8 @@ func (g Group) Text() string {
 
 // Sorted is d with its groups in the order Layout writes them, each class
 // in the order the groups were: the composite states first, then the
-// states, the links, the notes and the title.
+// states, the links, the notes, the title, and last a group of a class no
+// drawing has.
 func (d Doc) Sorted() Doc {
 	groups := slices.Clone(d.Groups)
 	slices.SortStableFunc(groups, func(a, b Group) int { return classRank(a.Class) - classRank(b.Class) })
@@ -291,8 +292,10 @@ func classRank(class string) int {
 		return 2
 	case svgclass.Note:
 		return 3
+	case svgclass.Title:
+		return 4
 	}
-	return 4
+	return 5
 }
 
 // The parts of a shape a renderer paints by, with the class of its group

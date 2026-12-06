@@ -266,6 +266,10 @@ func TestSortedPutsTheGroupsInTheOrderOfTheirClassesKeepingTheirOrderInEach(t *t
 			groups: []Group{{ID: "title", Class: svgclass.Title}, {ID: "note", Class: svgclass.Note}, {ID: "lnk", Class: svgclass.Link}, {ID: "end", Class: svgclass.End}, {ID: "ent", Class: svgclass.Entity}, {ID: "clu", Class: svgclass.Cluster}},
 			want:   []string{"clu", "end", "ent", "lnk", "note", "title"},
 		},
+		"a group of a class no drawing has, after the title": {
+			groups: []Group{{ID: "odd", Class: "odd"}, {ID: "title", Class: svgclass.Title}, {ID: "ent", Class: svgclass.Entity}},
+			want:   []string{"ent", "title", "odd"},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
