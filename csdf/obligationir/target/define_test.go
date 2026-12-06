@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
@@ -16,6 +17,19 @@ import (
 
 // defineSrc reads an atom, a function and a type.
 const defineSrc = "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; @eq(n', next(n))\n@enduml\n"
+
+// compilersOf are the obligations of d, each by its name: the livelock
+// freedom of d, and the trace refinement of d by itself.
+func compilersOf(d *core.Diagram) map[string]func(w *strings.Builder, n target.Name, define target.Definer) error {
+	return map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
+		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
+			return target.CompileDiagram(w, d, n, define)
+		},
+		"refinement": func(w *strings.Builder, n target.Name, define target.Definer) error {
+			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, d, d, n, define)
+		},
+	}
+}
 
 // spy is a definer that records the requests and answers the atom with
 // its text, the holes replaced by params, and anything else with null.
@@ -50,14 +64,7 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 			"opaque csdf_type_Nat : Val → Prop\n",
 		}},
 	}
-	compilers := map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
-		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagram(w, step2test.MustRead(t, defineSrc), n, define)
-		},
-		"refinement": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, step2test.MustRead(t, defineSrc), step2test.MustRead(t, defineSrc), n, define)
-		},
-	}
+	compilers := compilersOf(step2test.MustRead(t, defineSrc))
 	for name, tc := range testCases {
 		for obligation, compile := range compilers {
 			t.Run(name+" "+obligation, func(t *testing.T) {
@@ -190,14 +197,7 @@ func TestCompilePutsThePreludeAfterTheBuiltinsBeforeTheFirstDeclaration(t *testi
 			Index:        "def csdf_index ",
 		},
 	}
-	compilers := map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
-		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagram(w, step2test.MustRead(t, defineSrc), n, define)
-		},
-		"refinement": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, step2test.MustRead(t, defineSrc), step2test.MustRead(t, defineSrc), n, define)
-		},
-	}
+	compilers := compilersOf(step2test.MustRead(t, defineSrc))
 	for name, tc := range testCases {
 		for obligation, compile := range compilers {
 			t.Run(name+" "+obligation, func(t *testing.T) {

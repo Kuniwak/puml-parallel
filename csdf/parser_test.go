@@ -748,10 +748,6 @@ s0 --> s1 : go ; s == "a;b" ∧ t == "a\;b"
 	}
 }
 
-// The grammar (docs/SYNTAX.md) holds no ";" in a clause, an event's text, a
-// type or an assumption, but as the separator between an edge's event,
-// guard and post, and between a sync's or a constrain's head and guard; and
-// no separator of segments where nothing is written per representation.
 // TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt reads the escapes of Creole
 // in the label of each edge, as PlantUML draws them.
 func TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt(t *testing.T) {
