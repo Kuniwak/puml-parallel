@@ -61,20 +61,24 @@ func TestDirAsksTheSourceOnlyForAKeyItHasNotKept(t *testing.T) {
 	}
 }
 
-func TestDirBuildsAgainAnEntryItCannotRead(t *testing.T) {
-	// Setup: an entry under k without the file its reader reads.
+func TestDirReplacesAnEntryItCannotRead(t *testing.T) {
+	// Setup: an entry under k without the file its reader reads, built
+	// again once.
 	dir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(dir, "k"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	asked := 0
+	if _, err := inFile(dir)(keyOf("k"), counted("b", &asked))(); err != nil {
+		t.Fatal(err)
+	}
 
 	// Execute
-	got, err := inFile(dir)(keyOf("k"), counted("b", &asked))()
+	got, err := inFile(dir)(keyOf("k"), counted("c", &asked))()
 
 	// Assert
 	if err != nil || got != "b" || asked != 1 {
-		t.Errorf("got %q, %v after asking %d times, want b after once", got, err, asked)
+		t.Errorf("got %q, %v after asking %d times, want b, kept after asking once", got, err, asked)
 	}
 }
 

@@ -1,7 +1,7 @@
 // Package dircache keeps what a source builds under a directory, by a key,
 // for the engine and the scripts of a page alike: a cache only makes the
-// building faster, so an entry it cannot read is built again, and one it
-// cannot write is only built again the next time.
+// building faster, so an entry it cannot read is built again and replaced,
+// and one it cannot write is only built again the next time.
 package dircache
 
 import (
@@ -20,7 +20,8 @@ func None[T any](_ func() (string, error), src func() (T, error)) func() (T, err
 }
 
 // Dir is the Cache keeping each entry in the directory dir/<key>, read by
-// read and written by write into a directory of its own (Stage).
+// read and written by write into a directory of its own (Stage). An entry
+// read cannot read is replaced by the one built again.
 func Dir[T any](dir string, read func(dir string) (T, error), write func(v T, dir string) error) Cache[T] {
 	return func(key func() (string, error), src func() (T, error)) func() (T, error) {
 		return func() (T, error) {
@@ -37,6 +38,7 @@ func Dir[T any](dir string, read func(dir string) (T, error), write func(v T, di
 			if err != nil {
 				return zero, err
 			}
+			_ = os.RemoveAll(kept)
 			_ = Stage(kept, func(staged string) error { return write(v, staged) })
 			return v, nil
 		}
