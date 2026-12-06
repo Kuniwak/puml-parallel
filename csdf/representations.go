@@ -185,25 +185,21 @@ func (p *sourceParser) colOf(rest string) int {
 }
 
 // checkRepresentations refuses tree, of a diagram declaring
-// representations, when a representation declares a directive twice or the
-// conjuncts of an edge's segments do not correspond
-// (docs/REPRESENTATIONS.md, Conjuncts).
+// representations, when a representation declares a directive twice.
 func checkRepresentations(tree *SyntaxTree) error {
-	names := Representations(tree)
-	if names == nil {
+	if Representations(tree) == nil {
 		return nil
 	}
-	modes := map[string]string{}
 	languages := map[string]int{}
 	modeLines := map[string]int{}
 	inputs := map[[2]string]int{}
-	err := Walk(tree.Body, func(e Element) error {
+	return Walk(tree.Body, func(e Element) error {
 		switch e := e.(type) {
 		case *PostModeSyntax:
 			if at, ok := modeLines[e.Representation]; ok {
 				return &ParseError{Line: e.Line, err: fmt.Errorf("csdf.ParseRepresentations: the CSDF-POST-MODE at line %d: the representation %s records its post mode at line %d already", e.Line, e.Representation, at)}
 			}
-			modes[e.Representation], modeLines[e.Representation] = e.Mode, e.Line
+			modeLines[e.Representation] = e.Line
 		case *LanguageSyntax:
 			if at, ok := languages[e.Representation]; ok {
 				return &ParseError{Line: e.Line, err: fmt.Errorf("csdf.ParseRepresentations: the CSDF-LANGUAGE at line %d: the representation %s records its language at line %d already", e.Line, e.Representation, at)}
@@ -218,54 +214,4 @@ func checkRepresentations(tree *SyntaxTree) error {
 		}
 		return nil
 	})
-	if err != nil {
-		return err
-	}
-	return Walk(tree.Body, func(e Element) error {
-		if l, ok := labelOf(e); ok {
-			return checkConjuncts(l.Name, l.Line, names, modes, l.Segments)
-		}
-		return nil
-	})
-}
-
-// checkConjuncts refuses the segments of what name names at line when
-// their guards have unlike numbers of conjuncts, or their posts do among
-// the representations whose post mode is predicate; a clause not written,
-// or written empty, is not counted.
-func checkConjuncts(name string, line int, names []string, modes map[string]string, segments []SegmentSyntax) error {
-	guards, posts := -1, -1
-	for i, seg := range segments {
-		if n, ok := conjunctCount(seg.Guard); ok {
-			if guards < 0 {
-				guards = i
-			} else if want, _ := conjunctCount(segments[guards].Guard); n != want {
-				return unlikeConjuncts(name, line, "guard", names[guards], want, names[i], n)
-			}
-		}
-		if modes[names[i]] == PostModeNextStateFunc {
-			continue
-		}
-		if n, ok := conjunctCount(seg.Post); ok {
-			if posts < 0 {
-				posts = i
-			} else if want, _ := conjunctCount(segments[posts].Post); n != want {
-				return unlikeConjuncts(name, line, "post", names[posts], want, names[i], n)
-			}
-		}
-	}
-	return nil
-}
-
-func unlikeConjuncts(name string, line int, which, a string, n int, b string, m int) error {
-	return &ParseError{Line: line, err: fmt.Errorf("csdf.ParseRepresentations: the %s at line %d: the %s has %d conjuncts in %s and %d in %s", name, line, which, n, a, m, b)}
-}
-
-// conjunctCount is how many conjuncts c has; ok is false when c is not
-// written or written empty.
-func conjunctCount(c *ClauseSyntax) (n int, ok bool) {
-	if c == nil || c.Text == "" {
-		return 0, false
-	}
-	return len(c.Syntax.Conjuncts), true
 }
