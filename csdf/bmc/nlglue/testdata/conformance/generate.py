@@ -114,7 +114,12 @@ def main():
             pieces = text.split("$")
             source = pieces[0] + "".join(f"\ue000{p[0]}\ue001{p[1:]}" for p in pieces[1:])
             lines.append({"op": "lint", "atom": atom_of(source, [False]), "role": role})
+        for text, role in (("the states one more than $0", "post"), ("[| the next of $0", "post"), ("x", "guard"), ("x", None)):
+            pieces = text.split("$")
+            source = pieces[0] + "".join(f"\ue000{p[0]}\ue001{p[1:]}" for p in pieces[1:])
+            lines.append({"op": "lint_function", "atom": atom_of(source, [False]), "role": role})
         lines += [
+            {"op": "lint_function", "atom": [], "role": "post"},
             {"op": "lint", "atom": {"text": ["a\ue000"], "holes": [], "primed": []}, "role": "guard"},
             {"op": "lint", "atom": {"text": ["a", "b"], "holes": [], "primed": []}, "role": "guard"},
             {"op": "lint", "atom": {"text": ["a", "b"], "holes": [True], "primed": [False]}, "role": "guard"},

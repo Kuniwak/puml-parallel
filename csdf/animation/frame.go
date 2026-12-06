@@ -20,7 +20,7 @@ func FrameOf(post clause.And) Frame {
 // SplitFrame is post split as FrameOf splits it: the variables emptied, the
 // variables kept, and the rest of its conjuncts as a clause.
 func SplitFrame(post clause.And) (emptied, unchanged []string, rest clause.And) {
-	for _, c := range conjuncts(post) {
+	for _, c := range clause.Flat(post) {
 		b, ok := c.(clause.Builtin)
 		switch {
 		case ok && b.Op == clause.OpEmpty && isPrimed(b.Args[0]):
@@ -32,19 +32,6 @@ func SplitFrame(post clause.And) (emptied, unchanged []string, rest clause.And) 
 		}
 	}
 	return emptied, unchanged, rest
-}
-
-// conjuncts are the conjuncts of c, those of nested ∧ in their place.
-func conjuncts(c clause.And) []clause.Formula {
-	var out []clause.Formula
-	for _, f := range c.Conjuncts {
-		if inner, ok := f.(clause.And); ok {
-			out = append(out, conjuncts(inner)...)
-			continue
-		}
-		out = append(out, f)
-	}
-	return out
 }
 
 func isPrimed(t clause.Term) bool {

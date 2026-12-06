@@ -463,9 +463,11 @@ name, not a sentence to leave uninterpreted.
 
 A display tool splits a clause only at the top-level `and` that `lift`
 returns, one conjunct per line; a clause that lifts to no `and` is one
-line. csdfdecorate may show the
-natural-language brackets as the glyphs `⟦ ⟧` (atom), `⦃ ⦄` (marker),
-`⦅ ⦆` (group) and `⟪ ⟫` (name); the CSDF keeps the ASCII. A post a tool
+line. Each conjunct is written in the spelling of the glue that lifted
+it: an atom as it is, a construct, and a `let`, rendered back by that
+glue. The natural-language brackets are not shown as glyphs: only some
+languages' glues write them, so a tool drawing them would know languages
+by name; if they are ever shown, the glue gives them. A post a tool
 cannot read is shown as unreadable, never as a guess.
 
 ### One language per CSDF
@@ -1055,12 +1057,16 @@ the behaviour it prepares:
    edge, then refusing an unknown rule name, a missing reason and a
    directive before no edge, then `unused-lint-disable`, then
    `self-transition-repeatable`.
-10. Display: one line per top-level conjunct, csdfreplweb's page reading
-    the lifted conjunct list instead of splitting the printed clause on
-    ` ∧ ` (tools/replweb/assets/clauses.ts), so that a clause lifted to two
-    conjuncts, an `exists` whose body is an `and` and an atom, shows as two
-    rows, written in a glue's own spelling; the brackets' glyphs in
-    csdfdecorate; an unreadable post shown as such.
+10. Display: one line per top-level conjunct, each written in the
+    spelling of the glue that lifted it (the conjunct rendered back by
+    that glue, a `let` among them, an atom as it is), one tool per increment: csdfdecorate,
+    which printed a clause lifted from a glue's `and` on one line;
+    csdfrepl, which printed it in the tools' syntax (` ∧ `, `@eq`); and
+    csdfreplweb, whose page reads the lifted conjunct list instead of
+    splitting the printed clause on ` ∧ ` (tools/replweb/assets/clauses.ts),
+    so that a clause lifted to two conjuncts, an `exists` whose body is an
+    `and` and an atom, shows as two rows. A diagram recording no language
+    is shown as written. Then an unreadable post shown as such.
 11. Done: the `any_value` construct in every glue and in the tree; csdfirbmc and the Go
     walk refusing it over a type they cannot enumerate.
 12. Done: `csdflint -rewrite` writing `and` and `any_value` (`index` and

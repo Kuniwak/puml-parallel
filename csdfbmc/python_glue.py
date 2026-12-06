@@ -124,12 +124,31 @@ class Glue:
         definition; None when it is not so."""
         if role not in ("guard", "post"):
             raise ValueError(f"lint asks of an atom in the role 'guard' or 'post', not {role!r}")
-        try:
-            source, names = _atom_source(atom)
-            _check_atom(source)
+
+        def shape(source: str, names: list[str]) -> None:
             if role == "post":
                 primed = [n for n, p in zip(names, atom["primed"]) if p]
                 _post_shape(source, primed, [n for n in names if n not in primed])
+        return self._why_not_read(atom, shape)
+
+    def atom_lint_function(self, atom: dict, role: str) -> str | None:
+        """Why the atom, a next-state function, is not Python of the pure
+        subset, or reads a name that is neither a hole, a builtin nor a
+        definition; None when it is not so. Whether it returns records is
+        left to the run (docs/NEXT_STATE_FUNCTIONS.md, Delegated to the
+        glue)."""
+        if role != "post":
+            raise ValueError(f"lint_function asks of an atom in the role 'post', not {role!r}")
+        return self._why_not_read(atom, lambda source, names: None)
+
+    def _why_not_read(self, atom: dict, shape: Callable[[str, list[str]], None]) -> str | None:
+        """Why the atom is not Python of the pure subset, of the shape shape
+        checks, or reads a name that is neither a hole, a builtin nor a
+        definition; None when it is not so."""
+        try:
+            source, names = _atom_source(atom)
+            _check_atom(source)
+            shape(source, names)
         except SyntaxError as e:
             return f"SyntaxError: {e.msg}"
         except (PurityError, ValueError) as e:
@@ -291,7 +310,7 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
 
 
 def _atoms(glue: Glue) -> Callable[[dict], dict]:
-    return atom_handler(LANGUAGE, guard=glue.atom_guard, post=glue.atom_post, symmetric=glue.atom_symmetric, lint=glue.atom_lint,
+    return atom_handler(LANGUAGE, guard=glue.atom_guard, post=glue.atom_post, symmetric=glue.atom_symmetric, lint=glue.atom_lint, lint_function=glue.atom_lint_function,
                         inputs=glue.inputs, rendering=Rendering(render=glue.render, lift=glue.lift, markers=markers.MARKERS, reads=markers.READS),
                         boundaries=glue.atom_boundaries)
 

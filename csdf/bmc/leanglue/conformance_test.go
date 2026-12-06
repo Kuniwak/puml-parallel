@@ -69,9 +69,9 @@ func want(t *testing.T, path string, write func() []byte) []byte {
 
 // withLint is the answers of the Python glue as the Lean glue gives them:
 // the one difference, the only line not byte for byte the same, is hello,
-// whose supports lists lint too, which only the Lean glue answers.
+// whose supports lists lint and lint_function too, which only the Lean glue answers.
 func withLint(answers []byte) []byte {
-	return bytes.ReplaceAll(answers, []byte(`"reads": ["1", "2"], "supports": ["lift"]}`), []byte(`"reads": ["1", "2"], "supports": ["lift", "lint"]}`))
+	return bytes.ReplaceAll(answers, []byte(`"reads": ["1", "2"], "supports": ["lift"]}`), []byte(`"reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}`))
 }
 
 // assertSameLines fails t on each line got answers otherwise than want.
