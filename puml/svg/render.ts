@@ -209,7 +209,8 @@ export function checkPath(d: Seg[]): void {
 
 // checkPaths refuses the first path of groups not as Seg says (checkPath),
 // naming where it is as layout.CheckPaths does: the index and ID of its group
-// and its index among the group's shapes.
+// and its index among the group's shapes. A group of no ID, which JSON may
+// leave out, is named by "" as Go reads it.
 export function checkPaths(groups: Group[]): void {
   groups.forEach((g, i) =>
     (g.shapes ?? []).forEach((s, j) => {
@@ -217,7 +218,7 @@ export function checkPaths(groups: Group[]): void {
       try {
         checkPath(s.d ?? []);
       } catch (e) {
-        throw new Error(`groups[${i}] (${g.id}) shapes[${j}] ${(e as Error).message}`);
+        throw new Error(`groups[${i}] (${g.id ?? ""}) shapes[${j}] ${(e as Error).message}`);
       }
     }),
   );

@@ -126,6 +126,8 @@ const refusedGroups: [string, Group[], string][] = [
     ],
     "groups[1] (b) shapes[1] d: a path of no segment",
   ],
+  // JSON may leave out the ID, which layout.ReadDoc reads as "".
+  ["a group of no ID", [{ class: "link", box, shapes: [line()] } as unknown as Group], "groups[0] () shapes[0] d: a path of no segment"],
 ];
 
 for (const [name, groups, want] of refusedGroups) {
