@@ -465,4 +465,4 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 
 // fakeScripts gives stubs of the scripts of a page, which these tests do
 // not run.
-func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(web.ScriptNames) }
+func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(web.ScriptNames()) }

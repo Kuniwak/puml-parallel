@@ -21,7 +21,7 @@ import (
 // not run.
 func stubScripts(t *testing.T) fs.FS {
 	t.Helper()
-	scripts, err := webtest.Scripts(ScriptNames)()
+	scripts, err := webtest.Scripts(ScriptNames())()
 	if err != nil {
 		t.Fatal(err)
 	}

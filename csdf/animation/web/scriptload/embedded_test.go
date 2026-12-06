@@ -20,7 +20,7 @@ func TestReleaseOfABinaryEmbeddingScriptsIsThoseOfTheSourcesAskedFor(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range web.ScriptNames {
+	for _, name := range web.ScriptNames() {
 		if _, err := fs.Stat(scripts, name); err != nil {
 			t.Errorf("no %s: %v", name, err)
 		}

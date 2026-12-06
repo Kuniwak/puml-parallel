@@ -183,4 +183,4 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 
 // fakeScripts gives stubs of the scripts of a tutorial, which these tests
 // do not run.
-func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(tutorial.ScriptNames) }
+func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(tutorial.ScriptNames()) }

@@ -19,9 +19,19 @@ import (
 //go:embed assets/tutorial.html.tmpl assets/tutorial.css assets/*.ts
 var assets embed.FS
 
-// ScriptNames are the names of the scripts a tutorial reads of the
-// scripts it is given (WriteTutorial): those of its animators and its own.
-var ScriptNames = append(append([]string{}, web.ScriptNames...), "tutorial.js", "tutorial_page.js", "tutorial_messages.js")
+// The scripts of a tutorial besides the kit of its animators.
+const (
+	messagesScript = "tutorial_messages.js"
+	tutorialScript = "tutorial.js"
+	pageScript     = "tutorial_page.js"
+)
+
+// ScriptNames are the names of the scripts WriteTutorial reads of the
+// scripts it is given: those of the kit of its animators
+// (web.KitScriptNames) and its own.
+func ScriptNames() []string {
+	return append(web.KitScriptNames(), messagesScript, tutorialScript, pageScript)
+}
 
 // ScriptSources are the TypeScript of the scripts of a tutorial, which
 // one tsc compiles (scriptload.Tsc): package web's, which its animators
@@ -121,9 +131,9 @@ func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]web.P
 	}
 	data.TutorialCSS = string(css)
 	for path, field := range map[string]*string{
-		"tutorial_messages.js": &data.TutorialMessages,
-		"tutorial.js":          &data.TutorialScript,
-		"tutorial_page.js":     &data.TutorialPage,
+		messagesScript: &data.TutorialMessages,
+		tutorialScript: &data.TutorialScript,
+		pageScript:     &data.TutorialPage,
 	} {
 		bs, err := fs.ReadFile(scripts, path)
 		if err != nil {

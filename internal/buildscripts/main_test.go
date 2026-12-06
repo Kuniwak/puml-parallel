@@ -32,8 +32,8 @@ func TestRunWritesTheScriptsOfEachPageUnderTheDigestOfItsSources(t *testing.T) {
 		sources []fs.FS
 		scripts []string
 	}{
-		"a page":     {sources: []fs.FS{web.ScriptSources()}, scripts: web.ScriptNames},
-		"a tutorial": {sources: tutorial.ScriptSources(), scripts: tutorial.ScriptNames},
+		"a page":     {sources: []fs.FS{web.ScriptSources()}, scripts: web.ScriptNames()},
+		"a tutorial": {sources: tutorial.ScriptSources(), scripts: tutorial.ScriptNames()},
 	} {
 		digest, err := scriptload.SourcesDigest(page.sources...)
 		if err != nil {

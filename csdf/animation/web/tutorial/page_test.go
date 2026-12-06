@@ -20,7 +20,7 @@ func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered
 	}
 	pages := map[string]web.Page{"vm": {Title: "vm", SVG: []byte(`<svg id="drawing"></svg>`)}}
 	var buf bytes.Buffer
-	scripts, err := webtest.Scripts(ScriptNames)()
+	scripts, err := webtest.Scripts(ScriptNames())()
 	if err != nil {
 		t.Fatal(err)
 	}
