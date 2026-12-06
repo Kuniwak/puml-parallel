@@ -42,6 +42,12 @@ C --> D : q
 			Trace:  []string{"p", "q"},
 			Golden: "refusing.md",
 		},
+		"an end edge is a tau step to the terminated state, which alone accepts ✓": {
+			Reading: tracechk.ReadingMust,
+			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : n ; n\nstate \"c\" as c\n[*] --> a\na --> b : x ; ; $n' = 1\na --> c : x\nb --> [*] : $n = 1\n@enduml\n",
+			Trace:   []string{"x", "✓"},
+			Golden:  "terminating.md",
+		},
 		"a refusing branch along a path with no clause fails the requirement whatever the clauses": {
 			Reading: tracechk.ReadingMust,
 			Diagram: "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n",

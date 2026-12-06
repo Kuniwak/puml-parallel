@@ -31,6 +31,34 @@ func TestRefusingStatesRefusesAPrefixTheDiagramCannotPerform(t *testing.T) {
 	}
 }
 
+func TestCheckReadsTermination(t *testing.T) {
+	// Setup
+	d := read(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\na --> c : x\nb --> [*]\n@enduml\n")
+	trace := tracechk.Trace{Name: "t", Events: []string{"x", "✓"}}
+
+	// Execute
+	may := tracechk.Check(tracechk.ReadingMay, d, trace)
+	must := tracechk.Check(tracechk.ReadingMust, d, trace)
+	unended := tracechk.Check(tracechk.ReadingMay, d, tracechk.Trace{Name: "u", Events: []string{"✓"}})
+
+	// Assert
+	if !may.Accepted() || len(may.Runs) != 1 {
+		t.Errorf("a run reaches the terminated state: want accepted with one run, got %+v", may)
+	}
+	var refusing []string
+	for _, p := range must.Steps[1].Paths {
+		if p.Refuses() {
+			refusing = append(refusing, p.Dst)
+		}
+	}
+	if diff := cmp.Diff([]string{"c"}, refusing); diff != "" {
+		t.Errorf("stable states refusing ✓: %s", diff)
+	}
+	if unended.Accepted() {
+		t.Error("✓ before any end edge is no trace")
+	}
+}
+
 func TestLabel(t *testing.T) {
 	testCases := map[string]struct {
 		Event core.Event

@@ -27,6 +27,7 @@ import (
 // as PRESENT; any other states the condition under which the trace with its
 // refusals is absent after all, and its prompt asks a reader to decide it.
 func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, mode Mode) error {
+	d = Terminating(d)
 	expect := mode.Expect()
 	verdicts := verdictsOf(expect)
 	var sb strings.Builder
@@ -330,6 +331,7 @@ edges disabled.
 // state is stable exactly when every tau edge out of it is disabled. With no
 // blocker it is the feasibility of p.
 func RefusalFormula(d *core.Diagram, p RefusalPath) (logic.Formula, error) {
+	d = Terminating(d)
 	r := run{}
 	along, err := r.pathClauses(d, p.Path)
 	if err != nil {

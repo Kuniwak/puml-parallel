@@ -127,6 +127,7 @@ func (m Mode) Equal(o Mode) bool { return m == o }
 // clauses, its condition of absence simplifying to false. A result that
 // depends on the clauses is no violation; its report states the obligation.
 func (m Mode) Violated(d *core.Diagram, results []Result) (bool, error) {
+	d = Terminating(d)
 	switch m.Expect() {
 	case ExpectPresent:
 		for _, r := range results {

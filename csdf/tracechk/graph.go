@@ -31,11 +31,20 @@ const TickedState = "[✓]"
 // GraphOf is the graph of d.
 func GraphOf(d *core.Diagram) Graph {
 	g := Graph{}
-	for _, e := range d.Edges {
+	for _, e := range Terminating(d).Edges {
 		g[e.Src] = append(g[e.Src], e)
 	}
+	return g
+}
+
+// Terminating is d with its end edges read as Graph reads them: each a tau
+// edge, its guard kept, to the terminated state, whose only edge is ✓ to
+// the state after it, both states added and holding no variable. d itself
+// when it has no end edge, so that Terminating(Terminating(d)) is
+// Terminating(d).
+func Terminating(d *core.Diagram) *core.Diagram {
 	if len(d.Ends) == 0 {
-		return g
+		return d
 	}
 	taken := map[string]bool{}
 	for _, s := range d.States {
@@ -44,11 +53,15 @@ func GraphOf(d *core.Diagram) Graph {
 	done := clause.Fresh(taken, TerminatedState)
 	taken[done] = true
 	ticked := clause.Fresh(taken, TickedState)
+	out := *d
+	out.States = append(slices.Clone(d.States), done, ticked)
+	out.Edges = slices.Clone(d.Edges)
 	for _, e := range d.Ends {
-		g[e.Src] = append(g[e.Src], core.Edge{Src: e.Src, Dst: done, Event: core.Event{Channel: core.Tau}, Guard: e.Guard})
+		out.Edges = append(out.Edges, core.Edge{Src: e.Src, Dst: done, Event: core.Event{Channel: core.Tau}, Guard: e.Guard})
 	}
-	g[done] = []core.Edge{{Src: done, Dst: ticked, Event: core.Event{Channel: lts.Tick}}}
-	return g
+	out.Edges = append(out.Edges, core.Edge{Src: done, Dst: ticked, Event: core.Event{Channel: lts.Tick}})
+	out.Ends = nil
+	return &out
 }
 
 func (g Graph) taus(s string) []core.Edge {
