@@ -103,19 +103,6 @@ func TestCompareTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {
 	}
 }
 
-func TestCompareRefusesADrawingWithoutItsSource(t *testing.T) {
-	// Setup
-	doc := Layout(parse(t, drawnSource, state.NoIncluder), Options{})
-
-	// Execute
-	_, err := Compare(doc)
-
-	// Assert
-	if !errors.Is(err, ErrNoSource) {
-		t.Errorf("want ErrNoSource, got %v", err)
-	}
-}
-
 const nestedSource = `@startuml
 state "Outer" as outer {
   [*] --> x
@@ -385,9 +372,14 @@ func TestMendAddsASelfLoopAroundTheLoopsOfItsState(t *testing.T) {
 
 func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 	tests := map[string]struct {
-		edit func(doc *Doc)
-		want string
+		edit   func(doc *Doc)
+		want   string
+		wantIs error
 	}{
+		"a drawing without its source": {
+			edit:   func(doc *Doc) { doc.Source = nil },
+			wantIs: ErrNoSource,
+		},
 		"a state drawn twice": {
 			edit: func(doc *Doc) {
 				twice := stateNamed(t, *doc, "a")
@@ -419,6 +411,12 @@ func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 			_, err := Compare(doc)
 
 			// Assert
+			if tt.wantIs != nil {
+				if !errors.Is(err, tt.wantIs) {
+					t.Errorf("want %v, got %v", tt.wantIs, err)
+				}
+				return
+			}
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("want an error telling %s, got %v", tt.want, err)
 			}
