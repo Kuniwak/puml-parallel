@@ -743,7 +743,10 @@ refused. It answers:
   `replace` of its sources, which it carries under `checker/`, so `go
   build` in its directory reads no module proxy. The driver takes
   `--max-states` and `--jobs`, its report the same with any jobs, and
-  prints csdfirbmc's JSON report, `--json` being its only form; every
+  prints csdfirbmc's JSON report, `--json` being its only form, or with
+  `--witness DIR` writes a shortest trace covering each edge and each
+  end under DIR in place of the report (README, Finding witnesses), a
+  model lacking the edge labels refused with exit 2; every
   other option of csdfirbmc it refuses with exit 2, naming the option and
   saying it does not support it yet, and a model lacking a part the
   checks data needs it refuses with exit 2, naming the checks data and

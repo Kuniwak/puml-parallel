@@ -754,6 +754,28 @@ func ParseEvent(text string) (Event, error) {
 	return e, nil
 }
 
+// FormatEvent writes e as taken, as ParseEvent reads it back: its
+// channel, then ? or ! and values[i] for its i-th field, in order. A
+// count of values other than of the fields, and a value ParseEvent would
+// not read back as it is, empty, holding ? or !, or begun or ended by a
+// space, are refused.
+func FormatEvent(e Event, values []string) (string, error) {
+	if len(values) != len(e.Fields) {
+		return "", fmt.Errorf("core.FormatEvent: %s: %d values for %d fields", e.Label(), len(values), len(e.Fields))
+	}
+	var sb strings.Builder
+	sb.WriteString(e.Channel)
+	for i, f := range e.Fields {
+		v := values[i]
+		if v == "" || strings.ContainsAny(v, "?!") || strings.TrimSpace(v) != v {
+			return "", fmt.Errorf("core.FormatEvent: %s: the value %q of the field %s cannot be written in an event", e.Label(), v, f.Name)
+		}
+		sb.WriteString(f.Dir())
+		sb.WriteString(v)
+	}
+	return sb.String(), nil
+}
+
 // fieldsDistinct is FieldsDistinct of e's fields.
 func (e Event) fieldsDistinct() error {
 	parts := make([]EventField, len(e.Fields))

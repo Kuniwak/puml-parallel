@@ -452,7 +452,9 @@ every optional part; a new driver reads any model of the interface. The
 environment part's model is a model of the same interface. The
 first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
 JSON report; it takes the other options of the exploration as step 7 of
-Implementation order adds them, refusing each until then. csdfglue-go
+Implementation order adds them, refusing each until then. The driver
+also takes `--witness DIR`, a witness search writing traces in place of
+the report; csdfirbmc does not take `--witness`. csdfglue-go
 provides `emit` with every optional part, its files a Go package
 importing the interface and the driver:
 
