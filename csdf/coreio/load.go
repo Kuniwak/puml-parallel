@@ -132,14 +132,28 @@ func ReadBytesTree(raw []byte, lift Lift, accept core.PostModes) (*csdf.SyntaxTr
 	}, lift)
 }
 
+// ParseBytes is the syntax tree of the diagram raw, a .puml text or a .png
+// with its source embedded, read from path ("" for standard input) by
+// csdf.Parse. Its errors carry no prefix of their own, so that each caller
+// names itself: a source that cannot be extracted is "reading PlantUML
+// source: ...", and one that does not parse is csdf.Parse's error.
+func ParseBytes(path string, raw []byte) (*csdf.SyntaxTree, error) {
+	return ParseBytesWith(path, raw, csdf.Parse)
+}
+
+// ParseBytesWith is ParseBytes, the source parsed by parse.
+func ParseBytesWith(path string, raw []byte, parse func(path, source string) (*csdf.SyntaxTree, error)) (*csdf.SyntaxTree, error) {
+	src, err := pngsrc.Extract(raw)
+	if err != nil {
+		return nil, fmt.Errorf("reading PlantUML source: %w", err)
+	}
+	return parse(path, src)
+}
+
 // readBytesTree is ReadBytesTree, its errors prefixed by who, the tree
 // lowered by lower.
 func readBytesTree(who string, raw []byte, lower func(*csdf.SyntaxTree, Lift) (*core.Diagram, error), lift Lift) (*csdf.SyntaxTree, *core.Diagram, error) {
-	src, err := pngsrc.Extract(raw)
-	if err != nil {
-		return nil, nil, fmt.Errorf("%s: reading PlantUML source: %w", who, err)
-	}
-	tree, err := csdf.Parse("", src)
+	tree, err := ParseBytes("", raw)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", who, err)
 	}

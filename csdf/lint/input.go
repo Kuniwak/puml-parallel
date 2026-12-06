@@ -6,7 +6,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 )
 
 // Input is one file, as the rules read it. The source is read once here
@@ -38,11 +37,7 @@ type Disable = csdf.LintDisable
 // unused-lint-disable, gives no reason, or is not followed by an edge is
 // refused with the error, naming the file and the line.
 func NewInput(file string, content []byte, lift coreio.Lift) (*Input, error) {
-	src, err := pngsrc.Extract(content)
-	if err != nil {
-		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInput: reading PlantUML source: %w", err)}, nil
-	}
-	tree, err := csdf.Parse("", src)
+	tree, err := coreio.ParseBytes("", content)
 	if err != nil {
 		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInput: %w", err)}, nil
 	}
