@@ -82,40 +82,33 @@ func failuresOf(opts *Options, m tracechk.Match, d *core.Diagram, alphabet []str
 	if err := tracechk.TraceOnly(t); err != nil {
 		return nil, fmt.Errorf("%s; give a trace alone, whose refusals csdfrefusals finds", err.Error())
 	}
-	states, err := refusals.StableStates(m, d, t.Events)
+	kind := refusals.Maximal
+	if opts.Complement {
+		kind = refusals.Complement
+	}
+	failures, reason, err := refusals.Failures(m, d, t.Events, alphabet, kind, opts.Count)
 	if err != nil {
 		return nil, fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", tracechkcli.OptionError(t.Name, err))
 	}
-
-	var sets [][]string
-	if opts.Complement {
-		sets = refusals.MinimalNonRefusals(m, d, states, alphabet)
-		switch {
-		case sets == nil:
-			fmt.Fprintf(stderr, "%s: a stable state after the trace refuses the whole alphabet, so no refusal is a non-failure\n", t.Name)
-		case len(sets[0]) == 0:
-			fmt.Fprintf(stderr, "%s: no state after the trace is stable, so every refusal is a non-failure, and the least, the empty one, cannot be written\n", t.Name)
-			sets = nil
-		}
-	} else {
-		sets = refusals.MaximalRefusals(m, d, states, alphabet)
-		switch {
-		case sets == nil:
-			fmt.Fprintf(stderr, "%s: no state after the trace is stable, so it has no failure\n", t.Name)
-		case len(sets[0]) == 0:
-			fmt.Fprintf(stderr, "%s: every stable state after the trace accepts the whole alphabet, and the empty refusal cannot be written\n", t.Name)
-			sets = nil
-		}
-	}
-	if opts.Count > 0 && len(sets) > opts.Count {
-		sets = sets[:opts.Count]
-	}
-
-	failures := make([]tracechk.Trace, 0, len(sets))
-	for _, x := range sets {
-		failures = append(failures, tracechk.Trace{Events: t.Events, Refusals: []tracechk.Refusal{{After: len(t.Events), Events: x}}})
+	if reason != refusals.Complete {
+		fmt.Fprintf(stderr, "%s: %s\n", t.Name, reasonText(reason))
 	}
 	return failures, nil
+}
+
+// reasonText says what reason means to a reader.
+func reasonText(reason refusals.Reason) string {
+	switch reason {
+	case refusals.NoStableState:
+		return "no state after the trace is stable, so it has no failure"
+	case refusals.OnlyEmptyRefusal:
+		return "every stable state after the trace accepts the whole alphabet, and the empty refusal cannot be written"
+	case refusals.EveryRefusalNonFailure:
+		return "no state after the trace is stable, so every refusal is a non-failure, and the least, the empty one, cannot be written"
+	case refusals.NoNonFailure:
+		return "a stable state after the trace refuses the whole alphabet, so no refusal is a non-failure"
+	}
+	panic(fmt.Sprintf("csdfrefusalscmd: unknown reason %d", reason))
 }
 
 // usage is the description -h prints before the lift's.
