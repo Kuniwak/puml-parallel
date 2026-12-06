@@ -32,6 +32,13 @@ jobs:
         with:
           go-version-file: go.mod
 
+      # csdflayoutsvg draws by render.ts, run by node (-js-cmd), which runs
+      # TypeScript from 23.6 on.
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+
       # The pages and their index; the script writes the same site locally.
       - name: Write the pages
         run: .github/pages/build.sh site

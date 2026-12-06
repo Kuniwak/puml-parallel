@@ -3,7 +3,8 @@
 # language, under a directory of the language, with the web animator pages
 # of the examples its last step links to, and the index, next to this
 # script, which goes to either, from the root of the work tree. Needs go
-# on the PATH; csdflayout and csdflayoutsvg draw every diagram, so no PlantUML.
+# and node (23.6 or later), which csdflayoutsvg draws by, on the PATH;
+# csdflayout and csdflayoutsvg draw every diagram, so no PlantUML.
 set -eu
 
 site="$1"

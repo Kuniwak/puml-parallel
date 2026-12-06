@@ -24,6 +24,13 @@ jobs:
       uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
       with:
         go-version-file: go.mod
+
+    # The tools draw by render.ts, run by node (-js-cmd), which runs
+    # TypeScript from 23.6 on; the tests draw so too.
+    - name: Set up Node
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: '26'
         
     - name: Run tests
       run: go test -v ./...
