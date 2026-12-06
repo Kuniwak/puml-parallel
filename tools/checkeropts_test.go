@@ -1,7 +1,9 @@
 package tools_test
 
 import (
+	"errors"
 	"flag"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"io"
 	"strings"
 	"testing"
@@ -108,6 +110,82 @@ func TestValidateCheckerOptionsRefusesAnEnvironmentWithoutChecks(t *testing.T) {
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), "needs -checks") {
 				t.Errorf("ValidateCheckerOptions() = %v, want -env to need -checks", err)
+			}
+		})
+	}
+}
+
+func TestCheckerOf(t *testing.T) {
+	type testCase struct {
+		Checks string
+		Env    []bmc.Binding
+		Glue   csdfbmc.RenderingGlue
+		Want   bmc.Checker
+	}
+
+	module := csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.python_glue"}}
+	testCases := map[string]testCase{
+		"nothing":           {Want: bmc.Checker{}},
+		"a glue alone":      {Glue: module, Want: bmc.Checker{EvaluatorModule: "csdfbmc.python_glue"}},
+		"the Go glue alone": {Glue: csdfbmc.RenderingGlue{Go: true}, Want: bmc.Checker{}},
+		"checks and a glue command": {
+			Checks: "c.py", Glue: csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{Evaluator: "glue"}},
+			Want: bmc.Checker{Checks: "c.py", Evaluator: "glue"},
+		},
+		"checks, a glue module and the environment": {
+			Checks: "c.py", Env: []bmc.Binding{{Name: "f", Value: true}}, Glue: module,
+			Want: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue", Env: []bmc.Binding{{Name: "f", Value: true}}},
+		},
+	}
+
+	for desc, testCase := range testCases {
+		t.Run(desc, func(t *testing.T) {
+			// Setup
+			checks, env, glue := testCase.Checks, testCase.Env, testCase.Glue
+
+			// Execute
+			got, err := tools.CheckerOf(checks, env, glue)
+
+			// Assert
+			if err != nil {
+				t.Fatalf("want no error, got %v", err)
+			}
+			if diff := cmp.Diff(testCase.Want, got); diff != "" {
+				t.Errorf("CheckerOf() mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestCheckerOfRefuses(t *testing.T) {
+	type testCase struct {
+		Checks string
+		Env    []bmc.Binding
+		Glue   csdfbmc.RenderingGlue
+		Want   error
+	}
+
+	testCases := map[string]testCase{
+		"checks without a glue": {Checks: "c.py", Want: tools.ErrChecksNeedGlue},
+		"checks with the Go glue": {
+			Checks: "c.py", Glue: csdfbmc.RenderingGlue{Go: true}, Want: tools.ErrChecksNeedGlueCommand,
+		},
+		"the environment without checks": {
+			Env: []bmc.Binding{{Name: "f", Value: true}}, Glue: csdfbmc.RenderingGlue{Go: true}, Want: tools.ErrEnvNeedsChecks,
+		},
+	}
+
+	for desc, testCase := range testCases {
+		t.Run(desc, func(t *testing.T) {
+			// Setup
+			checks, env, glue := testCase.Checks, testCase.Env, testCase.Glue
+
+			// Execute
+			got, err := tools.CheckerOf(checks, env, glue)
+
+			// Assert
+			if !errors.Is(err, testCase.Want) {
+				t.Errorf("want %v, got %v (%#v)", testCase.Want, err, got)
 			}
 		})
 	}

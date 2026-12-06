@@ -73,7 +73,10 @@ nothing; an -env value other than the report's, an -env of a function the
 report's --env did not give, or a report that records no environment or
 no env (one that a csdfirbmc before 3.0.0 wrote), is refused; make it again.
 
-`+tools.LiftUsage+`
+`+tools.LiftUsage+`Given -evaluator-go, csdfrepl reads them as without it; -checks with
+-evaluator-go is refused, for the Go glue's checker needs its definitions
+besides (csdfirbmc go): csdfreplweb -go-defs and -go-module take them.
+
 Options:
 `)
 			flags.PrintDefaults()
@@ -92,8 +95,11 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		replay := flags.String("replay", "", "csdfirbmc --json output whose finding to walk before the first prompt")
 		finding := flags.Int("finding", 0, "with -replay, which finding to walk, numbered from 0")
-		var checker bmc.Checker
-		tools.DeclareCheckerOptions(flags, &checker)
+		var glueRaw tools.GlueRawOptions
+		tools.DeclareGlueOptions(flags, &glueRaw)
+		var checks string
+		var env []bmc.Binding
+		tools.DeclareChecksOptions(flags, &checks, &env)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -110,7 +116,12 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		if err := tools.ValidateCheckerOptions(checker); err != nil {
+		glue, err := tools.ValidateGlueOptions(&glueRaw)
+		if err != nil {
+			return nil, fmt.Errorf("csdfreplcmd.NewParseOptionsFunc: %w", err)
+		}
+		checker, err := tools.CheckerOf(checks, env, glue)
+		if err != nil {
 			return nil, fmt.Errorf("csdfreplcmd.NewParseOptionsFunc: %w", err)
 		}
 		if flags.NArg() != 1 {
@@ -118,7 +129,7 @@ Examples:
 		}
 
 		return &Options{Common: commonOpts, File: flags.Arg(0), Replay: *replay, Finding: *finding,
-			Glue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{Evaluator: checker.Evaluator, EvaluatorModule: checker.EvaluatorModule}},
+			Glue:    glue,
 			Checker: checker}, nil
 	}
 }

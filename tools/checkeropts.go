@@ -6,6 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 )
 
 // DeclareCheckerOptions declares -checks, -evaluator, -evaluator-module
@@ -64,4 +65,25 @@ func ValidateCheckerOptions(c bmc.Checker) error {
 		return ErrEnvNeedsChecks
 	}
 	return nil
+}
+
+// ErrChecksNeedGlueCommand refuses checks given with the Go glue, whose
+// checker needs its definitions besides (csdfirbmc go).
+var ErrChecksNeedGlueCommand = errors.New("-checks with the Go glue needs its definitions (csdfirbmc go): give -evaluator or -evaluator-module, or explore with csdfreplweb -go-defs and -go-module")
+
+// CheckerOf is the checker of a REPL taking its glue by the option set the
+// composing tools share (ValidateGlueOptions): checks read, in the
+// environment env, through the glue command g names. Checks need a glue
+// command, which csdfirbmc next reads every clause through; env needs
+// checks. A glue without checks asks nothing (bmc.Checker.Asks).
+func CheckerOf(checks string, env []bmc.Binding, g csdfbmc.RenderingGlue) (bmc.Checker, error) {
+	switch {
+	case checks != "" && g.Go:
+		return bmc.Checker{}, ErrChecksNeedGlueCommand
+	case checks != "" && !g.Command.Given():
+		return bmc.Checker{}, ErrChecksNeedGlue
+	case len(env) > 0 && checks == "":
+		return bmc.Checker{}, ErrEnvNeedsChecks
+	}
+	return bmc.Checker{Checks: checks, Evaluator: g.Command.Evaluator, EvaluatorModule: g.Command.EvaluatorModule, Env: env}, nil
 }
