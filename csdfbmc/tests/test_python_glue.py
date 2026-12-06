@@ -797,26 +797,34 @@ class BoundariesTest(unittest.TestCase):
     DEFS = "def f(x):\n    return x > 0\n\n\ndef g(x):\n    return x < 5\n\n\ndef h(x):\n    return x == 2\n\n\n" \
            "XS = ('a', 'b')\nLIMIT = 3\nVALUES = (1, 2)\n"
 
-    # Per row of LEAF_ATOMS, the valuations a leaf without points is
-    # evaluated at.
-    CHOSEN = {
-        "a call alone": [[0], [2]],
-        "or": [[0], [2], [7]],
-        "and of three": [[0], [2], [7]],
-        "not": [[0], [2]],
-        "nested": [[0], [2], [7]],
-        "two arguments": [[None, "a"], [None, "c"]],
-        "a comprehension": [["a"]],
-        "a name of DEFS": [[3], [4]],
-        "a call of a function": [[1], [0]],
-        "a quantifier": [[[1, 2]], [[0]]],
-        "None": [[None], [1]],
-        "membership of a name of DEFS": [[1], [3]],
-        "an ordering of strings": [["a"], ["c"]],
-        "the only string the atom writes": [["a"], ["b"]],
-        "a comparison of two arguments": [[2, 1], [1, 2]],
-        "an expression of the argument": [[1], [2]],
-        "the holes in another order": [[1, 2], [1, 3]],
+    # Per row of LEAF_ATOMS, the truths of the subexpression of each leaf k
+    # at valuations: at its points on and off where it has them, a
+    # valuation chosen by hand where it has none, each read against DEFS.
+    GUARDS = {
+        "a call alone": [(0, [[0], [2]], [False, True])],
+        "or": [(0, [[0], [2], [7]], [False, True, True]), (1, [[0], [2], [7]], [True, True, False])],
+        "and of three": [(0, [[0], [2], [7]], [False, True, True]), (1, [[0], [2], [7]], [True, True, False]), (2, [[0], [2], [7]], [False, True, False])],
+        "not": [(0, [[0], [2]], [False, True])],
+        "nested": [(0, [[0], [2], [7]], [False, True, True]), (1, [[0], [2], [7]], [True, True, False]), (2, [[0], [2], [7]], [False, True, False])],
+        "strings": [(0, [["a"], ["b"]], [True, False]), (0, [["a"], ["c"]], [True, False]), (1, [["b"], ["a"]], [False, True]), (1, [["b"], ["c"]], [False, True]), (2, [["c"], ["a"]], [True, False]), (2, [["c"], ["b"]], [True, False])],
+        "two arguments": [(0, [[3, None], [4, None]], [True, False]), (1, [[None, "a"], [None, "c"]], [True, False]), (2, [[None, True], [None, False]], [True, False])],
+        "a chain, its pairs": [(0, [[0], [1]], [False, True]), (1, [[3], [4]], [True, False])],
+        "in a tuple, its equalities": [(0, [["a"], ["b"]], [True, False]), (1, [["b"], ["a"]], [True, False])],
+        "in a set": [(0, [["a"], ["b"]], [True, False]), (1, [["b"], ["a"]], [True, False])],
+        "in, with a negative literal": [(0, [[-1], [0]], [True, False]), (1, [[2], [3]], [True, False])],
+        "not in": [(0, [["a"], ["b"]], [True, False]), (1, [["b"], ["a"]], [True, False])],
+        "a comprehension": [(0, [["a"]], [True]), (1, [["a"]], [True])],
+        "a name of DEFS": [(0, [[3], [4]], [True, False])],
+        "a call of a function": [(0, [[1], [0]], [True, False])],
+        "a quantifier": [(0, [[[1, 2]], [[0]]], [True, False])],
+        "None": [(0, [[None], [1]], [True, False])],
+        "membership of a name of DEFS": [(0, [[1], [3]], [True, False])],
+        "an ordering of strings": [(0, [["a"], ["c"]], [True, False])],
+        "the only string the atom writes": [(0, [["a"], ["b"]], [True, False])],
+        "a comparison of two arguments": [(0, [[2, 1], [1, 2]], [True, False])],
+        "an expression of the argument": [(0, [[1], [2]], [True, False])],
+        "the holes in another order": [(0, [[1, 2], [1, 3]], [True, False]), (1, [[0, None], [1, None]], [False, True])],
+        "a hole beyond ten": [(0, [[None, None, None, None, None, None, None, None, None, None, 1], [None, None, None, None, None, None, None, None, None, None, 2]], [True, False]), (1, [[True, None, None, None, None, None, None, None, None, None, None], [False, None, None, None, None, None, None, None, None, None, None]], [True, False])],
     }
 
     def test_the_guard_of_a_leaf_is_its_subexpression_flipping_between_its_points(self):
@@ -828,23 +836,15 @@ class BoundariesTest(unittest.TestCase):
             f.write(self.DEFS)
         handle = evaluator([path])
         handle({"op": "hello", "protocol": 3})
-        rows = []
-        for name, (text, arity, want) in LEAF_ATOMS.items():
+        for name, (text, arity, _) in LEAF_ATOMS.items():
             found = leaves(handle({"op": "boundaries", "atom": written(text, arity), "role": "guard"})["tree"])
-            for k, (f, w) in enumerate(zip(found, want, strict=True)):
-                points = [[p["on"], p["off"]] for p in f["points"] or []] or [self.CHOSEN[name]]
-                for values in points:
-                    truths = handle({"op": "guard", "atom": written(w, arity), "values": values})["results"]
-                    rows.append((f"{name}, leaf {k} at {values}", f["atom"], values, truths, f["points"] is not None))
-        for name, leaf_atom, values, truths, has_points in rows:
-            with self.subTest(name):
-                # Execute
-                answer = handle({"op": "guard", "atom": leaf_atom, "values": values})
+            for k, values, truths in self.GUARDS[name]:
+                with self.subTest(f"{name}, leaf {k} at {values}"):
+                    # Execute
+                    answer = handle({"op": "guard", "atom": found[k]["atom"], "values": values})
 
-                # Assert
-                self.assertEqual({"results": truths}, answer)
-                if has_points:
-                    self.assertNotEqual(*answer["results"])
+                    # Assert
+                    self.assertEqual({"results": truths}, answer)
 
 
 class PythonGlueChecksDataTest(unittest.TestCase):
