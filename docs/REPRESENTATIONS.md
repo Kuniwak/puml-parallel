@@ -216,7 +216,7 @@ starts at.
 ### Other tools
 
 A tool that acts on every representation, csdflint, checks each
-representation in its own language and post mode, without csdfswitch. A
+representation in its own language, in the diagram's one post mode, without csdfswitch. A
 tool that can act on one only refuses a diagram declaring
 representations with exit 2, its error naming `csdfswitch
 -representation`: csdfirbmc, csdfiremit, the obligation tools, the Go

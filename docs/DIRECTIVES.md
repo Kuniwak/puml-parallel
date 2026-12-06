@@ -42,12 +42,26 @@ The defaults:
 
 Two operands of a composition recording different values are refused
 with exit 2, naming both. A tool writing a CSDF records the resolved
-value as the directive.
+value as the directive, so its output carries the line.
+
+A glue's language is not a third source: the language of the glue's
+hello must equal the resolved language, or the tool refuses with exit 2,
+naming both.
+
+One diagram has one post mode. `-post-mode` applies to every
+representation, and a representation's `CSDF-POST-MODE` differing from
+another's is refused with exit 2, naming both.
+
+A diagram with no `CSDF-POST-MODE` line is read in next-state-func
+mode, never with a silent change of meaning: a predicate post read so is
+refused (docs/NEXT_STATE_FUNCTIONS.md, Consequences), naming
+`csdflint -rewrite`.
 
 ### Diagrams of several representations
 
 Each representation (docs/REPRESENTATIONS.md) records its own
-directives, each resolved by the rule above. A tool acting on every
+directives, each resolved by the rule above; the post mode is one for
+all (above). A tool acting on every
 representation, csdflint, checks each with its own values, without
 csdfswitch. A tool that can act on one only, csdfirbmc, csdfiremit, the
 obligation tools and the Go driver, refuses a diagram of several

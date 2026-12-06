@@ -71,9 +71,8 @@ Guards are predicates in both modes.
 
 `CSDF-POST-MODE` and `-post-mode predicate|next-state-func` are
 resolved by the one rule of docs/DIRECTIVES.md, shared by every tool;
-the default is `next-state-func`. A diagram has one mode; in a diagram of
-several representations each representation has its own
-(docs/DIRECTIVES.md, Diagrams of several representations). A diagram
+the default is `next-state-func`. A diagram has one mode, shared by all its
+representations (docs/DIRECTIVES.md). A diagram
 written in predicate posts says `' CSDF-POST-MODE predicate`. Recording
 the mode makes it part of the representation (P12): a composing tool and
 the checker cannot read one post in two ways.
@@ -109,7 +108,7 @@ Natural-language glues).
 What a next-state function reads is exactly its holes: `$x` for a state
 variable x of the edge's source before the step and `$f` for a received
 field f of the event, as a guard reads them. No argument is passed by
-position or declaration order. A primed hole `$x'`, and a bound `?x`,
+position or declaration order. A post's holes are never primed: a primed hole `$x'`, and a bound `?x`,
 are refused in a next-state-func post, naming the edge: what it writes is
 said by the records it returns (Next-state functions), not by holes.
 `post` stays `*textElement`; the mode, not the text, says it is a
@@ -252,8 +251,12 @@ depends on the hole `$x` and on no other hole; `a:` that it depends on
 none. A key it does not name
 depends on every hole. A composition orders the evaluation of
 next-state functions by these declarations, field by field (Composition
-in next-state-func mode). Refused, naming the line: a key that is not a
-key of the edge's records, a key named twice, a name that is not a hole
+in next-state-func mode). In a directive a hole is spelled `$x`, as in a clause of CSDF, whatever
+the glue's own spelling. `CSDF-HINT-READS` names holes because it says
+what a key depends on, which is a hole of the post, a state variable or
+a received field; `CSDF-HINT-UNCHANGED` and `CSDF-HINT-COPIES` name state
+variables because they say what the state after the step holds. Refused,
+naming the line: a key that is not a key of the edge's records, a key named twice, a name that is not a hole
 of the post.
 
 `CSDF-HINT-UNCHANGED x, y` says that every state the edge's post returns
@@ -735,17 +738,25 @@ Consequences
 
 - **Existing diagrams.** Next-state-func mode is the default, so a
   diagram in predicate posts says `' CSDF-POST-MODE predicate`: a change
-  of the meaning of every existing diagram, in the current major release.
-  `csdflint -rewrite` writes the directive into a diagram that has none,
-  and the examples and testdata are migrated in step S1. Predicate posts
-  keep their meaning exactly.
+  of the default for every existing diagram, in the current major
+  release. `csdflint -rewrite` writes the directive into a diagram that
+  has none, and the examples and testdata are migrated in step S1.
+  Predicate posts keep their meaning exactly. A diagram with no `CSDF-POST-MODE` line is read in next-state-func mode,
+  but never with a silent change of meaning: a predicate post read so is
+  refused, since a next-state-func post holds no primed hole and is one
+  atom, not several conjuncts, and the refusal names `csdflint -rewrite`,
+  which writes `' CSDF-POST-MODE predicate`. From S0 until S1, the tools
+  writing a CSDF already record the resolved mode, so their outputs carry
+  the line.
+- **Older tools.** An older tool skips the directive as a comment, so it
+  reads a migrated predicate diagram as before, and reads a
+  next-state-func diagram wrongly: a break of forward compatibility.
 - **No mixing.** A diagram is all predicate posts or all next-state
   function posts, its mode resolved by the rule of docs/DIRECTIVES.md; two
   operands recording different modes are refused.
-- **Version.** The default mode is a major change (Existing diagrams). An
-  older tool ignores the directive as a comment and would read a
-  next-state-func-mode CSDF wrongly, a break of forward compatibility,
-  which is minor too. A `CSDF-INPUTS` line over holes, in place of a
+- **Version.** The default mode is a major change (Existing diagrams);
+  the break of forward compatibility (Older tools) lands in the same
+  major release. A `CSDF-INPUTS` line over holes, in place of a
   function given every state variable in declaration order, changes the
   meaning of every existing line: a major change, in the current major
   release. `@eq` and `@in` are deprecated as an author's spelling first;
@@ -759,7 +770,10 @@ Consequences
   - S0. The `apply` term in the internal form, in every glue's marker.
   - S1. Lowering and the IR accept the mode, its default `next-state-func`;
     an omitted post is the identity; `csdflint -rewrite` writes
-    `CSDF-POST-MODE predicate`, and the examples and testdata migrated.
+    `CSDF-POST-MODE predicate`, and the examples and testdata migrated;
+    README.md (the premise that only csdflint reads a next-state-func
+    diagram) and docs/SYNTAX.md (the `post_mode` node, written by a tool
+    only) updated.
   - S2. csdfpromote.
   - S3. `transform` in csdfglue-go.
   - S4. The Go walk, driver and emit evaluate `apply`.
