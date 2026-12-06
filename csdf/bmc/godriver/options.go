@@ -21,6 +21,14 @@ type refusal struct {
 // notYet is the reason of an option a driver does not support yet.
 const notYet = "the driver does not support it yet"
 
+// checker is csdfirbmc's bounded model checker as a refusal names it.
+const checker = "csdfirbmc's bounded model checker"
+
+// ofDriver is the reason of an option of another driver, named d.
+func ofDriver(d string) string {
+	return "it is the option of another driver, " + d + "; this driver does not take it"
+}
+
 // refused is an option a driver refuses: given says it was.
 type refused struct {
 	isBool bool
@@ -43,7 +51,7 @@ type common struct {
 func (c *common) declare(fs *flag.FlagSet) {
 	c.env = map[string]bool{}
 	fs.IntVar(&c.maxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
-	fs.IntVar(&c.jobs, "jobs", 1, "explore the states in this many goroutines; the report is the same")
+	fs.IntVar(&c.jobs, "jobs", 1, "explore the states in this many goroutines; the result is the same")
 	fs.Var(cliflag.Env(c.env), "env", cliflag.EnvUsage)
 }
 

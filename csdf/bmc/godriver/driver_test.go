@@ -196,6 +196,30 @@ func TestMainReportsAlikeWithAnyJobs(t *testing.T) {
 	}
 }
 
+func TestMainSelectsTheWitnessSearchByWitnessInAnyFormBeforeTheEndOfTheOptions(t *testing.T) {
+	tests := map[string]struct {
+		args []string
+		want bool
+	}{
+		"--witness DIR":           {args: []string{"--jobs", "2", "--witness", "w"}, want: true},
+		"-witness=DIR":            {args: []string{"-witness=w"}, want: true},
+		"no --witness":            {args: []string{"--max-states", "9"}, want: false},
+		"--witness after the end": {args: []string{"--", "--witness", "w"}, want: false},
+		"an option named alike":   {args: []string{"--witnesses"}, want: false},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := givesWitness(tc.args)
+
+			// Verify
+			if got != tc.want {
+				t.Errorf("givesWitness(%q) = %t, want %t", tc.args, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestMainRefusesWhatItCannotDo(t *testing.T) {
 	tests := map[string]struct {
 		args  []string

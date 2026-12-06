@@ -25,17 +25,21 @@ func TestWitnessWritesTheWitnessesOrRefusesWithExit2(t *testing.T) {
 	tests := map[string]struct {
 		model      model.Model
 		dir        string
+		args       []string
 		wantStatus int
 		want       string // on stdout when 0, on stderr when 2
 	}{
 		"a new directory":       {model: &unlabelled{chain(1)}, dir: filepath.Join(t.TempDir(), "w"), wantStatus: 0, want: "start.tsv"},
 		"no edge labels":        {model: chain(2), dir: t.TempDir(), wantStatus: 2, want: "--witness: the model has no part of the edge labels"},
 		"a directory not empty": {model: &unlabelled{chain(1)}, dir: full, wantStatus: 2, want: "is not empty"},
+		"no directory":          {model: &unlabelled{chain(1)}, dir: "", wantStatus: 2, want: "--witness: no directory given"},
+		"the report's --json": {model: &unlabelled{chain(1)}, dir: filepath.Join(t.TempDir(), "w"), args: []string{"--json"}, wantStatus: 2,
+			want: "--json: it is the option of another driver, csdfirbmc's bounded model checker; this driver does not take it"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup: the options of a witness search into tc.dir.
-			args := []string{"--witness", tc.dir}
+			args := append([]string{"--witness", tc.dir}, tc.args...)
 
 			// Execute
 			status, stdout, stderr := run(args, tc.model, model.Needs{})
