@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -206,4 +207,117 @@ func TestCompareReadsTheSourceWithoutLayingItOut(t *testing.T) {
 			}
 		}
 	}
+}
+
+// overlapsIn are the problems Check finds of a box over another or out of
+// the drawing.
+func overlapsIn(doc Doc) []Problem {
+	var out []Problem
+	for _, p := range Check(doc) {
+		if p.Kind == Overlap || p.Kind == OutOfBounds {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func TestMendAddsAStateBelowWhatTheDrawingDrawsMovingNothing(t *testing.T) {
+	doc := drawnFrom(t, drawnSource)
+	doc.Source.Text = strings.Replace(drawnSource, "@enduml", "b --> c : on\n@enduml", 1)
+	mended, err := Mend(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	agrees(t, mended)
+	for _, name := range []string{"a", "b", ".start."} {
+		if diff := cmp.Diff(byName(doc, name).Box, byName(mended, name).Box); diff != "" {
+			t.Errorf("%s moved (-was +now):\n%s", name, diff)
+		}
+	}
+	c := byName(mended, "c")
+	if c.Box.Y < byName(doc, "b").Box.Y+byName(doc, "b").Box.H {
+		t.Errorf("c is at %v, want it below b, %v", c.Box, byName(doc, "b").Box)
+	}
+	if p := overlapsIn(mended); len(p) > 0 {
+		t.Errorf("Check() = %v", p)
+	}
+	again, err := Mend(mended)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(mended, again); diff != "" {
+		t.Errorf("mending again changed the drawing (-once +twice):\n%s", diff)
+	}
+}
+
+const nestedSource = `@startuml
+state "Outer" as outer {
+  [*] --> x
+  x --> y : go
+}
+[*] --> outer
+outer --> after : done
+after --> after : tick
+@enduml
+`
+
+// mended is the drawing of drawn mended toward src, failing t unless it
+// agrees with src, has no box over another and mends again into itself.
+func mended(t *testing.T, drawn, src string) (Doc, Doc) {
+	t.Helper()
+	doc := drawnFrom(t, drawn)
+	doc.Source.Text = src
+	out, err := Mend(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	agrees(t, out)
+	if p := overlapsIn(out); len(p) > 0 {
+		t.Errorf("Check() = %v", p)
+	}
+	again, err := Mend(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(out, again); diff != "" {
+		t.Errorf("mending again changed the drawing (-once +twice):\n%s", diff)
+	}
+	return doc, out
+}
+
+func TestMendAddsAStateInsideItsCompositeStateMovingWhatIsBelowDown(t *testing.T) {
+	doc, out := mended(t, nestedSource, strings.Replace(nestedSource, "  x --> y : go\n", "  x --> y : go\n  y --> z : on\n", 1))
+	outer, z := byName(out, "outer"), byName(out, "outer.z")
+	if !inside(z.Box, outer.Box) {
+		t.Errorf("z %v is not inside outer %v", z.Box, outer.Box)
+	}
+	grown := outer.Box.H - byName(doc, "outer").Box.H
+	if grown <= 0 {
+		t.Fatalf("outer did not grow: %v", outer.Box)
+	}
+	if was, now := byName(doc, "after").Box, byName(out, "after").Box; math.Abs(now.Y-(was.Y+grown)) > 0.011 || now.X != was.X {
+		t.Errorf("after is at %v, want %v moved down by %v", now, was, grown)
+	}
+	for _, name := range []string{"outer.x", "outer.y"} {
+		if diff := cmp.Diff(byName(doc, name).Box, byName(out, name).Box); diff != "" {
+			t.Errorf("%s moved (-was +now):\n%s", name, diff)
+		}
+	}
+}
+
+func TestMendAddsACompositeStateLaidOutInside(t *testing.T) {
+	_, out := mended(t, nestedSource, strings.Replace(nestedSource, "@enduml", "state \"Second\" as second {\n  [*] --> p\n  p --> q\n}\nafter --> second\n@enduml", 1))
+	second := byName(out, "second")
+	if second.Class != "cluster" {
+		t.Fatalf("second is a %q", second.Class)
+	}
+	for _, name := range []string{"second.p", "second.q"} {
+		if !inside(byName(out, name).Box, second.Box) {
+			t.Errorf("%s %v is not inside second %v", name, byName(out, name).Box, second.Box)
+		}
+	}
+}
+
+func TestMendAddsASelfLoop(t *testing.T) {
+	mended(t, nestedSource, strings.Replace(nestedSource, "@enduml", "after --> after : tock\n@enduml", 1))
 }

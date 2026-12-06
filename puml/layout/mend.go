@@ -43,12 +43,18 @@ func (m Mismatch) Relabelled() []Match {
 // names of its ends, first with a link of the same label, then, of those
 // left, in the order written.
 func Compare(doc Doc) (Mismatch, Doc, error) {
+	m, fresh, _, err := compared(doc)
+	return m, fresh, err
+}
+
+// compared is Compare's, with the diagram the source reads as.
+func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 	if doc.Source == nil {
-		return Mismatch{}, Doc{}, errors.New("the drawing carries no source: lay it out again with pumllayout")
+		return Mismatch{}, Doc{}, nil, errors.New("the drawing carries no source: lay it out again with pumllayout")
 	}
 	d, err := state.Parse(doc.Source.Name, []byte(doc.Source.Text), doc.Source.Includer())
 	if err != nil {
-		return Mismatch{}, Doc{}, fmt.Errorf("layout.Compare: the source of the drawing: %w", err)
+		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: the source of the drawing: %w", err)
 	}
 	fresh := outline(d)
 	var m Mismatch
@@ -80,7 +86,7 @@ func Compare(doc Doc) (Mismatch, Doc, error) {
 			m.Extra = append(m.Extra, drawnLinks[e]...)
 		}
 	}
-	return m, fresh, nil
+	return m, fresh, d, nil
 }
 
 // isState says whether g draws a state: a state, a composite state or a
@@ -191,10 +197,11 @@ func (g Group) Text() string {
 
 // Mend is doc made to agree with its source, as Compare matches them: what
 // the source lacks removed, moving nothing else; each link matched drawn
-// with the label of the source where its label was; and each group matched
-// told where the source now writes it.
+// with the label of the source where its label was; each group matched
+// told where the source now writes it; and what the source has and doc
+// lacks added (add).
 func Mend(doc Doc) (Doc, error) {
-	m, _, err := Compare(doc)
+	m, fresh, d, err := compared(doc)
 	if err != nil {
 		return Doc{}, err
 	}
@@ -220,6 +227,7 @@ func Mend(doc Doc) (Doc, error) {
 		}
 		out.Groups = append(out.Groups, g)
 	}
+	add(&out, m, fresh, d)
 	return roundDoc(out), nil
 }
 
