@@ -69,7 +69,7 @@ export interface Included {
   text: string;
 }
 
-// Class is the class of a group, as layout.Class* in Go names it.
+// Class is the class of a group, as package svgclass in Go names it.
 export type Class = "entity" | "cluster" | "start_entity" | "end_entity" | "link" | "note" | "title";
 
 // Part is the part of a shape a renderer paints by, with the class of its

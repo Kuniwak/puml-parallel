@@ -98,24 +98,6 @@ type Font struct {
 	Size   float64 `json:"size"`
 }
 
-// The classes of a group, as PlantUML classes the groups of its SVG.
-const (
-	// ClassEntity is a state.
-	ClassEntity = "entity"
-	// ClassCluster is a composite state.
-	ClassCluster = "cluster"
-	// ClassStart is the initial pseudo-state of a scope.
-	ClassStart = "start_entity"
-	// ClassEnd is the final pseudo-state of a scope.
-	ClassEnd = "end_entity"
-	// ClassLink is an edge.
-	ClassLink = "link"
-	// ClassNote is a note.
-	ClassNote = "note"
-	// ClassTitle is the title.
-	ClassTitle = "title"
-)
-
 // Group is a thing drawn: its class, its ID, unique in the drawing, what it
 // is of the diagram, its box and its shapes in the order drawn.
 type Group struct {

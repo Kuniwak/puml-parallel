@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -22,7 +23,7 @@ func run(t *testing.T, args []string, stdin string) (int, string, string) {
 
 func TestNewMainFuncWritesTheLayoutAsSVG(t *testing.T) {
 	doc := layout.Doc{Kind: layout.DocKind, Version: layout.DocVersion, Width: 10, Height: 10, Font: layout.Font{Family: "f", Size: 13},
-		Groups: []layout.Group{{Class: layout.ClassEntity, ID: "ent0001", Name: "a", Shapes: []layout.Shape{{Kind: "rect", W: 5, H: 5, Part: layout.PartBody}}}}}
+		Groups: []layout.Group{{Class: svgclass.Entity, ID: "ent0001", Name: "a", Shapes: []layout.Shape{{Kind: "rect", W: 5, H: 5, Part: layout.PartBody}}}}}
 	raw, err := json.Marshal(doc)
 	if err != nil {
 		t.Fatal(err)

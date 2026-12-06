@@ -9,6 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 )
 
 // Options are how to lay a diagram out.
@@ -94,7 +95,7 @@ func Layout(d *state.Diagram, opts Options) Doc {
 	width := body.w
 	if d.Title != "" {
 		tb := measureText(d.Title, nameSize, creole.Style{Bold: true})
-		title = &Group{Class: ClassTitle, ID: "title", Box: Rect{X: margin, Y: margin, W: tb.w, H: tb.h}}
+		title = &Group{Class: svgclass.Title, ID: "title", Box: Rect{X: margin, Y: margin, W: tb.w, H: tb.h}}
 		width = max(width, tb.w)
 		title.Box.X = margin + (width-tb.w)/2
 		title.Shapes = tb.place(title.Box.X, title.Box.Y, tb.w)
@@ -674,7 +675,7 @@ func (b *builder) noteNode(n *state.Note) lNode {
 func (b *builder) note(n *state.Note, box Rect, of *Rect) Group {
 	tb := noteText(n)
 	x, y, w, h := box.X, box.Y, box.W, box.H
-	g := Group{Class: ClassNote, ID: b.noteIDs[n], Name: scopeName(n.Scope), File: n.Pos.File, Line: n.Pos.Line, Box: box}
+	g := Group{Class: svgclass.Note, ID: b.noteIDs[n], Name: scopeName(n.Scope), File: n.Pos.File, Line: n.Pos.Line, Box: box}
 	if n.Of != nil {
 		g.Name = scopeName(n.Of.Scope)
 	}
@@ -716,7 +717,7 @@ func clip(r Rect, c, p Point) Point {
 // link draws the edge e along route.
 func (b *builder) link(e *state.Edge, route lRoute) Group {
 	g := Group{
-		Class: ClassLink, ID: b.linkIDs[e], From: b.endID(e, e.Src, b.starts), To: b.endID(e, e.Dst, b.ends),
+		Class: svgclass.Link, ID: b.linkIDs[e], From: b.endID(e, e.Src, b.starts), To: b.endID(e, e.Dst, b.ends),
 		File: e.Pos.File, Line: e.Pos.Line,
 	}
 	d := b.f.segs(route.d)
@@ -770,9 +771,9 @@ func union(a, b Rect) Rect {
 // pseudoNode is the pseudo-state [*] of s, its start or its end.
 func (b *builder) pseudoNode(s *state.Scope, kind, id string) *node {
 	d := startD
-	class := ClassStart
+	class := svgclass.Start
 	if kind == "end" {
-		d, class = endD, ClassEnd
+		d, class = endD, svgclass.End
 	}
 	return &node{w: d, h: d, draw: func(box Rect) placed {
 		c := centre(box)
@@ -898,7 +899,7 @@ func (b *builder) stateNode(st *state.State) *node {
 	if st.Inner == nil {
 		w, ht := max(minStateW, h.width()), max(minStateH, h.height())
 		return &node{w: w, h: ht, draw: func(box Rect) placed {
-			g := Group{Class: ClassEntity, ID: id, Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line, Box: box}
+			g := Group{Class: svgclass.Entity, ID: id, Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line, Box: box}
 			g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Part: PartBody})
 			texts, _ := h.draw(box)
 			g.Shapes = append(g.Shapes, texts...)
@@ -910,7 +911,7 @@ func (b *builder) stateNode(st *state.State) *node {
 	w := max(minStateW, h.width(), inner.w+2*clusterPad)
 	ht := headH + inner.h + 2*clusterPad
 	return &node{w: w, h: ht, draw: func(box Rect) placed {
-		g := Group{Class: ClassCluster, ID: id, Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line, Box: box}
+		g := Group{Class: svgclass.Cluster, ID: id, Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line, Box: box}
 		g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Part: PartBody})
 		texts, y := h.draw(box)
 		g.Shapes = append(g.Shapes, texts...)
