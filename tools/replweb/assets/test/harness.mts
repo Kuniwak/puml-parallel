@@ -165,6 +165,19 @@ export function fakeChecker({ initial, next, delayMs = 0, nextCode = 0, record }
   };
 }
 
+// one is the element under root that selector matches first, failing
+// when there is none.
+export function one(root: ParentNode, selector: string): HTMLElement {
+  const found = root.querySelector<HTMLElement>(selector);
+  if (!found) throw new Error("nothing matches " + selector);
+  return found;
+}
+
+// all are the elements under root that selector matches, in order.
+export function all(root: ParentNode, selector: string): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(selector)];
+}
+
 // waitFor resolves once ok() holds, checking after every turn of the event
 // loop, and fails after timeout ms saying what it waited for.
 // Given window, it fails as soon as a script of the window throws.
