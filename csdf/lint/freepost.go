@@ -29,7 +29,9 @@ import (
 //
 // In the post mode next-state-func a post is a function returning the
 // states after the step, each a value of every variable
-// (docs/NEXT_STATE_FUNCTIONS.md), so it leaves none free.
+// (docs/NEXT_STATE_FUNCTIONS.md), so it leaves none free; but a post
+// naming no function keeps nothing by default, so an edge whose target has
+// variables and whose post is empty is an ERROR.
 type PostLeavesVariableFreeRule struct{}
 
 func (PostLeavesVariableFreeRule) ID() string { return "post-leaves-variable-free" }
@@ -40,8 +42,11 @@ func (PostLeavesVariableFreeRule) Description() string {
 
 func (r PostLeavesVariableFreeRule) Check(in *Input) []Finding {
 	d := in.Diagram
-	if d == nil || d.PostMode == core.PostModeNextStateFunc {
+	if d == nil {
 		return nil
+	}
+	if d.PostMode == core.PostModeNextStateFunc {
+		return r.checkNextStateFuncs(in.File, d)
 	}
 
 	var findings []Finding
@@ -65,6 +70,30 @@ func (r PostLeavesVariableFreeRule) Check(in *Input) []Finding {
 				choice(d, free[0], d.FreshBinder(edge, "x")),
 			)
 		}))
+	}
+	return findings
+}
+
+// checkNextStateFuncs is Check of d in the post mode next-state-func: an
+// ERROR for each edge, the start edge included, whose target has variables
+// and whose post names no next-state function.
+func (r PostLeavesVariableFreeRule) checkNextStateFuncs(file string, d *core.Diagram) []Finding {
+	var findings []Finding
+	missing := func(line, edgeLine int, post clause.And, vars []string, message string) {
+		if len(post.Conjuncts) > 0 || len(vars) == 0 {
+			return
+		}
+		findings = append(findings, Finding{File: file, StartLine: line, EndLine: line, EdgeLine: edgeLine, RuleID: r.ID(), Severity: SeverityError, Message: message})
+	}
+	missing(d.InitLine, 0, d.InitPost, d.Vars[d.Init], fmt.Sprintf(
+		"The start edge to state `%s` names no next-state function, so it gives no value to %s at the start: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the start states in the post.",
+		d.Init, quoted(d.Vars[d.Init], ", "),
+	))
+	for _, edge := range d.Edges {
+		missing(edge.Line, edge.Line, edge.Post, d.Vars[edge.Dst], fmt.Sprintf(
+			"The edge `%s` -> `%s` on `%s` names no next-state function, so it gives no value to %s after the step: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the states after the step in the post.",
+			edge.Src, edge.Dst, edge.Event.Label(), quoted(d.Vars[edge.Dst], ", "),
+		))
 	}
 	return findings
 }

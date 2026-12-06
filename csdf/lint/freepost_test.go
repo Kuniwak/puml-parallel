@@ -214,6 +214,18 @@ func TestPostLeavesVariableFreeRuleUnderNextStateFunc(t *testing.T) {
 			Source:  diagram(" : Init", "s0 --> s0 : a ; ; Inc"),
 			WantTSV: header,
 		},
+		"an edge naming no next-state function gives its target no state (representative value)": {
+			Source:  diagram(" : Init", "s0 --> s0 : a"),
+			WantTSV: header + "a.puml\t6\t6\tpost-leaves-variable-free\tERROR\tThe edge `s0` -> `s0` on `a` names no next-state function, so it gives no value to `n` after the step: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the states after the step in the post.\n",
+		},
+		"a start edge naming no next-state function gives the start state no state (representative value)": {
+			Source:  diagram(""),
+			WantTSV: header + "a.puml\t5\t5\tpost-leaves-variable-free\tERROR\tThe start edge to state `s0` names no next-state function, so it gives no value to `n` at the start: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the start states in the post.\n",
+		},
+		"an edge to a state without variables needs no next-state function (lower boundary value)": {
+			Source:  diagram(" : Init", "s0 --> s1 : a"),
+			WantTSV: header,
+		},
 	}
 
 	for name, testCase := range testCases {
