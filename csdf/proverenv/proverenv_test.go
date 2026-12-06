@@ -6,7 +6,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proverenv"
 )
 
-func TestRequiredIsWhetherTheVariableNamesTheProverOrAll(t *testing.T) {
+func TestRequiresIsWhetherTheVariableNamesTheProverOrAll(t *testing.T) {
 	tests := map[string]struct {
 		value  string
 		prover string
@@ -21,15 +21,12 @@ func TestRequiredIsWhetherTheVariableNamesTheProverOrAll(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Setup
-			t.Setenv(proverenv.Variable, tt.value)
-
 			// Execute
-			got := proverenv.Required(tt.prover)
+			got := proverenv.Requires(tt.value, tt.prover)
 
 			// Assert
 			if got != tt.want {
-				t.Errorf("Required(%q) under %s=%q = %v; want %v", tt.prover, proverenv.Variable, tt.value, got, tt.want)
+				t.Errorf("Requires(%q, %q) = %v; want %v", tt.value, tt.prover, got, tt.want)
 			}
 		})
 	}

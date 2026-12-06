@@ -13,10 +13,15 @@ import (
 // instead of reporting a pass having checked nothing.
 const Variable = "CSDF_REQUIRE_PROVERS"
 
-// Required reports whether Variable names prover, either directly or through
-// "all".
+// Required reports whether Variable names prover, as Requires.
 func Required(prover string) bool {
-	for _, want := range strings.Split(os.Getenv(Variable), ",") {
+	return Requires(os.Getenv(Variable), prover)
+}
+
+// Requires reports whether list, a value of Variable, names prover, either
+// directly or through "all".
+func Requires(list, prover string) bool {
+	for _, want := range strings.Split(list, ",") {
 		switch strings.TrimSpace(want) {
 		case prover, "all":
 			return true
