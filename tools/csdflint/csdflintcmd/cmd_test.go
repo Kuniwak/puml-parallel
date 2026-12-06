@@ -108,7 +108,7 @@ func TestNewMainFuncRefusesAConstructOfTheToolsOwnSyntaxAsASyntaxError(t *testin
 func TestNewMainFuncLintsEveryFileGiven(t *testing.T) {
 	// Arrange
 	clean := filepath.Join("testdata", "clean.puml")
-	selfLoop := filepath.Join("testdata", "selfloop.puml")
+	selfLoop := filepath.Join("testdata", "observableloop.puml")
 
 	// Act
 	exitStatus, spy := run(clean, selfLoop)
@@ -127,7 +127,7 @@ func TestNewMainFuncNamesStandardInputAsDash(t *testing.T) {
 	// Arrange
 	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : tau\n@enduml\n")
+	spy.Stdin = strings.NewReader("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n")
 
 	// Act
 	exitStatus := cmdFunc(nil, spy.New())
@@ -137,7 +137,7 @@ func TestNewMainFuncNamesStandardInputAsDash(t *testing.T) {
 		t.Log(spy.Stderr.String())
 		t.Errorf("want 0, got %d", exitStatus)
 	}
-	if !strings.Contains(spy.Stdout.String(), "-\t4\t4\tself-transition-divergence\tWARN\t") {
+	if !strings.Contains(spy.Stdout.String(), "-\t4\t4\tself-transition-repeatable\tHINT\t") {
 		t.Errorf("want a finding about standard input, got %q", spy.Stdout.String())
 	}
 }
