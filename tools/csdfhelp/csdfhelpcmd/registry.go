@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdecorate/csdfdecoratecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfevents/csdfeventscmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdffailurechk/csdffailurechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfglue-go/csdfgluegocmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
@@ -128,6 +129,11 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdftracechk",
 			Summary: "Checks whether event-sequence TSVs are traces of a Composable State Diagram and states the obligation on its predicates.",
 			Run:     tools.NewCommandFunc(csdftracechkcmd.NewParseOptionsFunc(), csdftracechkcmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdffailurechk",
+			Summary: "Checks whether the stable failures TSVs state are failures of a Composable State Diagram and states the obligation on its predicates.",
+			Run:     tools.NewCommandFunc(csdffailurechkcmd.NewParseOptionsFunc(), csdffailurechkcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdftranstable",
