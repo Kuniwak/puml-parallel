@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/google/go-cmp/cmp"
 )
@@ -47,5 +48,37 @@ func TestGraphStructure(t *testing.T) {
 	}
 	if !g.Refuses("c", []string{"x"}) || g.Refuses("c", []string{"y"}) {
 		t.Error("c refuses x and not y")
+	}
+}
+
+func TestGraphReadsAnEndEdgeAsATauStepToATerminatedState(t *testing.T) {
+	// Setup
+	d := read(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\na --> [*]\n@enduml\n")
+	g := tracechk.GraphOf(d)
+
+	// Execute
+	closure := g.TauClosure(map[string]bool{"a": true})
+	ticked := g.After(closure, lts.Tick)
+
+	// Assert
+	if diff := cmp.Diff(map[string]bool{"a": true, "[*]": true}, closure); diff != "" {
+		t.Errorf("TauClosure: %s", diff)
+	}
+	if g.Stable("a") || !g.Stable("[*]") {
+		t.Error("a has an end edge, so is unstable; the terminated state is stable")
+	}
+	if len(ticked) != 1 || ticked["[*]"] {
+		t.Errorf("After ✓: want one state past termination, got %v", ticked)
+	}
+	if !g.Refuses("[*]", []string{"x"}) || g.Refuses("[*]", []string{lts.Tick}) {
+		t.Error("the terminated state refuses every visible event and accepts ✓")
+	}
+	if !g.Refuses("b", []string{lts.Tick}) {
+		t.Error("a stable state other than the terminated one refuses ✓")
+	}
+	for s := range ticked {
+		if !g.Refuses(s, []string{"x", lts.Tick}) {
+			t.Error("nothing happens after ✓")
+		}
 	}
 }

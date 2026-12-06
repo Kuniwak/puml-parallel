@@ -42,7 +42,7 @@ func TestUniverse(t *testing.T) {
 				{Criterion: "refusal", Item: "B refuses p"},
 			},
 		},
-		"the end edges follow the start": {
+		"the end edges follow the start, and a state with one refuses nothing": {
 			Diagram: ended,
 			Want: []cover.Key{
 				{Criterion: "edge", Item: "A --> B : p (L5)"},
@@ -50,7 +50,6 @@ func TestUniverse(t *testing.T) {
 				{Criterion: "start-end", Item: "[*] --> A (L4)"},
 				{Criterion: "start-end", Item: "B --> [*]"},
 				{Criterion: "refusal", Item: "A refuses q"},
-				{Criterion: "refusal", Item: "B refuses p"},
 			},
 		},
 		"a state with a tau edge refuses nothing, and events of one shape are one": {
@@ -213,13 +212,13 @@ func TestRows(t *testing.T) {
 		},
 		"a refusal after an event covers the item of the state every run is in": {
 			Diagram:  ended,
-			Trace:    []string{"p"},
-			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}},
+			Trace:    []string{"p", "q"},
+			Refusals: []tracechk.Refusal{{After: 2, Events: []string{"q"}}},
 			WantRows: []cover.Row{
 				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L5)"},
+				{Candidate: "t", Criterion: "edge", Item: "B --> A : q (L6)"},
 				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
-				{Candidate: "t", Criterion: "start-end", Item: "B --> [*]"},
-				{Candidate: "t", Criterion: "refusal", Item: "B refuses p"},
+				{Candidate: "t", Criterion: "refusal", Item: "A refuses q"},
 			},
 			WantOK: true,
 		},

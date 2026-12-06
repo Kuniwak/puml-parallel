@@ -3,12 +3,30 @@ package tracechk
 import (
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
 
 // Graph is the edges of a diagram by source, in the order the diagram lists
 // them: its structure, read with every guard taken as true.
+//
+// An end edge from q is a tau edge, its guard kept, from q to the terminated
+// state, TerminatedState unless the diagram has a state of that ID, as
+// composition reads it (core.Compose). The terminated state's only edge is ✓
+// (lts.Tick) to a state with no edge out, after which nothing happens. So a
+// state with an end edge is unstable, the terminated state is stable and
+// refuses every visible event, and every other stable state refuses ✓.
 type Graph map[string][]core.Edge
+
+// TerminatedState is the ID of the terminated state of a Graph, the state an
+// end edge leads to, when the diagram has no state of that ID; it is spelled
+// as an end edge's target is.
+const TerminatedState = "[*]"
+
+// TickedState is the ID of the state of a Graph after ✓, when the diagram has
+// no state of that ID.
+const TickedState = "[✓]"
 
 // GraphOf is the graph of d.
 func GraphOf(d *core.Diagram) Graph {
@@ -16,6 +34,20 @@ func GraphOf(d *core.Diagram) Graph {
 	for _, e := range d.Edges {
 		g[e.Src] = append(g[e.Src], e)
 	}
+	if len(d.Ends) == 0 {
+		return g
+	}
+	taken := map[string]bool{}
+	for _, s := range d.States {
+		taken[s] = true
+	}
+	done := clause.Fresh(taken, TerminatedState)
+	taken[done] = true
+	ticked := clause.Fresh(taken, TickedState)
+	for _, e := range d.Ends {
+		g[e.Src] = append(g[e.Src], core.Edge{Src: e.Src, Dst: done, Event: core.Event{Channel: core.Tau}, Guard: e.Guard})
+	}
+	g[done] = []core.Edge{{Src: done, Dst: ticked, Event: core.Event{Channel: lts.Tick}}}
 	return g
 }
 

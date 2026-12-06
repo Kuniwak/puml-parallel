@@ -343,7 +343,8 @@ func (it *Items) edgeKeyOf(e core.Edge) cover.Key {
 	return it.edges[i]
 }
 
-// refusalKeys are, for each stable state of d (one with no tau edge), the
+// refusalKeys are, for each stable state of d (one with no tau edge and no
+// end edge, which is a tau step to termination; tracechk.Graph), the
 // visible events of d it has no edge for, named "state refuses event":
 // an event per shape, named and sorted as core.Diagram.Events names and
 // sorts them, as csdftranstable and csdfevents name them.
@@ -356,7 +357,8 @@ func refusalKeys(d *core.Diagram) []cover.Key {
 				out = append(out, e)
 			}
 		}
-		if slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.Channel == core.Tau }) {
+		if slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.Channel == core.Tau }) ||
+			slices.ContainsFunc(d.Ends, func(e core.End) bool { return e.Src == s }) {
 			continue
 		}
 		for _, ev := range d.Events() {

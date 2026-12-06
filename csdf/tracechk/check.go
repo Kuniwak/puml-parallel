@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
 
 // Matches says whether an event of the trace is a given event of the
@@ -13,8 +14,12 @@ import (
 // field's name or the value it carries, which the check does not read
 // (core.ParseEvent). So insert?coin and insert?3 are both the event of
 // insert?coin, and insert is the event of a channel insert with no field. A
-// trace event that is no event, such as insert?, matches nothing.
+// trace event that is no event, such as insert?, matches nothing. ✓
+// (lts.Tick) is the event of termination (Graph).
 func Matches(diagramEvent core.Event, traceEvent string) bool {
+	if traceEvent == lts.Tick || diagramEvent.Channel == lts.Tick {
+		return traceEvent == diagramEvent.Channel
+	}
 	e, err := core.ParseEvent(traceEvent)
 	return err == nil && e.SameShape(diagramEvent)
 }
