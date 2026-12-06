@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -21,10 +20,8 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		// A field this release does not know is refused rather than dropped: it
-		// would be an IR of another version, whose meaning it does not read.
-		var ir obligationir.LivelockFree
-		if err := jsonstrict.Decode(opts.Bytes, &ir); err != nil {
+		ir, err := obligationir.ReadLivelockFree(opts.Bytes)
+		if err != nil {
 			return fmt.Errorf("obligationirccmd.NewMainFunc: invalid obligation IR JSON: %w", err)
 		}
 
