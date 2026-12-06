@@ -23,12 +23,11 @@ import (
 // declared type of v, the form csdflint -rewrite writes, which names v' and
 // so silences the rule; the suggestion spells it as the diagram spells its
 // posts (Spell). A diagram recording no language has no spelling of
-// any_value, so the suggestion says it in words, as it does for a
-// variable of no declared type. An atom naming v' silences the rule too,
-// but an atom is an environment function csdfirbmc refuses to leave
-// undecided, so it is never suggested. The start edge is checked as every
-// other edge, against the variables of the start state. Findings are
-// HINTs.
+// any_value, so the suggestion says it in words. An atom naming v'
+// silences the rule too, but an atom is an environment function csdfirbmc
+// refuses to leave undecided, so it is never suggested. The start edge is
+// checked as every other edge, against the variables of the start state.
+// Findings are HINTs.
 //
 // In the post mode next-state-func a post is a function returning the
 // states after the step, each a value of every variable
@@ -109,7 +108,7 @@ func (r PostLeavesVariableFreeRule) checkNextStateFuncs(file string, d *core.Dia
 // finding is the HINT on line, of the edge at edgeLine, for a post of d
 // that leaves free free, its message made by message from the post as d
 // spells it and the choice of the first of free, or the ERROR saying
-// either does not print.
+// either cannot be written.
 func (r PostLeavesVariableFreeRule) finding(file string, d *core.Diagram, line, edgeLine int, post clause.And, free []string, message func(post, choice string) string) Finding {
 	f := Finding{File: file, StartLine: line, EndLine: line, EdgeLine: edgeLine, RuleID: r.ID(), Severity: SeverityHint}
 	printed, err := r.write(d, post)
@@ -120,7 +119,7 @@ func (r PostLeavesVariableFreeRule) finding(file string, d *core.Diagram, line, 
 	if err != nil {
 		f.Severity = SeverityError
 		f.Message = fmt.Sprintf(
-			"The post on this line leaves %s free but cannot be printed: %s. A diagram the reader read always prints, so this is a bug of csdflint; please report it.",
+			"The post on this line leaves %s free but the finding cannot be written: %s. A diagram the reader read always can, so this is a bug of csdflint; please report it.",
 			quoted(free, ", "), err,
 		)
 		return f
@@ -130,19 +129,19 @@ func (r PostLeavesVariableFreeRule) finding(file string, d *core.Diagram, line, 
 }
 
 // choice says how to write that v takes any value of its declared type:
-// with the any_value of v' as d spells it (write), or in words when v has
-// no declared type or d, recording no language, no spelling of any_value
-// (clause.ErrGlueSpelled).
+// with the any_value of v' as d spells it (write), or in words when d,
+// recording no language, has no spelling of any_value
+// (clause.ErrGlueSpelled). A variable of no type, which coreio.Lower
+// refuses, is an error.
 func (r PostLeavesVariableFreeRule) choice(d *core.Diagram, v string) (string, error) {
-	words := fmt.Sprintf("with your glue's any_value of `%s'`", v)
 	t, err := d.VarType(v)
 	if err != nil {
-		return words, nil
+		return "", err
 	}
 	spelled, err := r.write(d, clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: v, Primed: true}, Type: t.String()}}})
 	switch {
 	case errors.Is(err, clause.ErrGlueSpelled):
-		return words, nil
+		return fmt.Sprintf("with your glue's any_value of `%s'`", v), nil
 	case err != nil:
 		return "", err
 	}

@@ -157,10 +157,9 @@ func TestPostLeavesVariableFreeRuleReportsAPostItCannotPrintAsAnError(t *testing
 	}
 }
 
-func TestPostLeavesVariableFreeRuleSaysTheChoiceInWordsOfAVariableOfNoType(t *testing.T) {
+func TestPostLeavesVariableFreeRuleReportsAVariableOfNoTypeAsAnError(t *testing.T) {
 	// Setup: a diagram of the Go glue whose variable n has no type, which
-	// no reader produces (it refuses an untyped variable), but a diagram
-	// built by hand may.
+	// no reader produces (coreio.Lower refuses an untyped variable).
 	in := &lint.Input{File: "a.puml", Diagram: &core.Diagram{
 		States:   []string{"s0"},
 		Vars:     map[string][]string{"s0": {"n"}},
@@ -173,9 +172,8 @@ func TestPostLeavesVariableFreeRuleSaysTheChoiceInWordsOfAVariableOfNoType(t *te
 	findings := lint.PostLeavesVariableFreeRule{Spell: goSpell}.Check(in)
 
 	// Assert
-	want := "if any start value is intended, say so with your glue's any_value of `n'`."
-	if len(findings) != 1 || findings[0].Severity != lint.SeverityHint || !strings.HasSuffix(findings[0].Message, want) {
-		t.Errorf("want one HINT ending %q, got %+v", want, findings)
+	if len(findings) != 1 || findings[0].Severity != lint.SeverityError || !strings.Contains(findings[0].Message, "the variable n has no type") {
+		t.Errorf("want one ERROR saying n has no type, got %+v", findings)
 	}
 }
 
