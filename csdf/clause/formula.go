@@ -52,3 +52,16 @@ func (AnyValue) isFormula() {}
 func (And) isFormula()      {}
 func (Exists) isFormula()   {}
 func (Atom) isFormula()     {}
+
+// Flat are the conjuncts of c, those of a nested And in their place.
+func Flat(c And) []Formula {
+	var out []Formula
+	for _, f := range c.Conjuncts {
+		if inner, ok := f.(And); ok {
+			out = append(out, Flat(inner)...)
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
+}

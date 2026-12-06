@@ -8,5 +8,5 @@ import (
 )
 
 func TestNewMainFuncLiftsTheMarkersOfTheDiagram(t *testing.T) {
-	lifttest.Check(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), func(path string) []string { return []string{path} })
+	lifttest.CheckDisplayed(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), func(path string) []string { return []string{path} })
 }

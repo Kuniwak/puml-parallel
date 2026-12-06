@@ -70,6 +70,7 @@ func TestRunWalksTheBusyDiagram(t *testing.T) {
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			// Setup
 			python(t)
 			m, err := explore.Load(busyDiagram(t, tc.Locals))

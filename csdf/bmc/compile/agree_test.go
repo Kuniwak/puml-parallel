@@ -182,6 +182,7 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 		for name, flags := range reductionArgs {
 			flags := append(slices.Clone(ex.bound), flags...)
 			t.Run(example+" "+name, func(t *testing.T) {
+				t.Parallel()
 				// Setup
 				python, err := exec.LookPath("python3")
 				if err != nil {
@@ -223,6 +224,7 @@ func TestTheExecutablePrintsWhatCsdfbmcPrintsOfTheExampleInPython(t *testing.T) 
 		for reduced, flags := range reductionArgs {
 			args := append(slices.Clone(shown), flags...)
 			t.Run(name+" "+reduced, func(t *testing.T) {
+				t.Parallel()
 				// Setup
 				python, err := exec.LookPath("python3")
 				if err != nil {
@@ -279,6 +281,7 @@ func TestTheExecutableFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
 	for name, flags := range symmetryArgs {
 		for shown, all := range map[string][]string{"by shape": nil, "every finding": {"--all"}} {
 			t.Run(name+" "+shown, func(t *testing.T) {
+				t.Parallel()
 				// Setup
 				python, err := exec.LookPath("python3")
 				if err != nil {

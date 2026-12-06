@@ -119,11 +119,25 @@ func runGlue(t *testing.T, requests ...map[string]any) []map[string]any {
 	return answers
 }
 
+// TestPythonUnitTestsPass runs each module of tests, as unittest discover
+// finds them, in an interpreter of its own, side by side.
 func TestPythonUnitTestsPass(t *testing.T) {
-	cmd := pythonCommand(t, csdfbmc.ModuleArgs("..", "unittest", "discover", "-s", "tests", "-t", ".."))
-	cmd.Dir = "."
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("python unit tests failed: %v\n%s", err, out)
+	modules, err := filepath.Glob(filepath.Join("tests", "test*.py"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(modules) == 0 {
+		t.Fatal("no test modules in tests")
+	}
+	for _, module := range modules {
+		t.Run(filepath.Base(module), func(t *testing.T) {
+			t.Parallel()
+			cmd := pythonCommand(t, csdfbmc.ModuleArgs("..", "unittest", "discover", "-s", "tests", "-t", "..", "-p", filepath.Base(module)))
+			cmd.Dir = "."
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("python unit tests failed: %v\n%s", err, out)
+			}
+		})
 	}
 }
 

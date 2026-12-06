@@ -41,6 +41,8 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 Prints a Composable State Diagram with the label of each edge written for
 people in PlantUML's Creole, for drawing: a line each for the event, the
 condition, the change and the variables kept, one conjunct to a line, and
+each conjunct written as the diagram writes it, a clause of the glue's
+conjunction split at it (docs/NO_BUILTIN_SYNTAX.md, Display), and
 each variable and field a hole's term names in colour, followed by where
 it comes from (before or after the step, or the event). A name written
 without $ is the atom's text and is drawn as written, so write a variable

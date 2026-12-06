@@ -173,18 +173,31 @@ func TestReferenceLenIsTheLengthOfADecimalReference(t *testing.T) {
 func TestPlainOfEscapeIsTheText(t *testing.T) {
 	alphabet := []string{"~", `\`, "t", "*", "/", `"`, "_", "-", "~", "<", ">", "[", "]", "&", "#", ";", "1", "a", "b", " ", `\`, "n", "l", "=", "|", ".", "$", "U", "+", ":", "{"}
 	r := rand.New(rand.NewSource(1))
-	for _, where := range []Where{StateName, EdgeLabel, InLabel, NoteLine, InNoteLine, StateLine, InStateLine} {
-		for range 50000 {
+	places := []struct {
+		name  string
+		where Where
+	}{{"StateName", StateName}, {"EdgeLabel", EdgeLabel}, {"InLabel", InLabel}, {"NoteLine", NoteLine}, {"InNoteLine", InNoteLine}, {"StateLine", StateLine}, {"InStateLine", InStateLine}}
+	for _, place := range places {
+		where := place.where
+		// The texts are drawn here, in order, so that each place gets the
+		// same texts however its subtest is scheduled.
+		texts := make([]string, 50000)
+		for i := range texts {
 			var b strings.Builder
 			for range r.Intn(14) {
 				b.WriteString(alphabet[r.Intn(len(alphabet))])
 			}
-			s := b.String()
-			escaped := Escape(s, where)
-			got, err := Plain(escaped, where)
-			if err != nil || got != s {
-				t.Fatalf("Plain(Escape(%q, %+v) = %q) = %q, %v", s, where, escaped, got, err)
-			}
+			texts[i] = b.String()
 		}
+		t.Run(place.name, func(t *testing.T) {
+			t.Parallel()
+			for _, s := range texts {
+				escaped := Escape(s, where)
+				got, err := Plain(escaped, where)
+				if err != nil || got != s {
+					t.Fatalf("Plain(Escape(%q, %+v) = %q) = %q, %v", s, where, escaped, got, err)
+				}
+			}
+		})
 	}
 }
