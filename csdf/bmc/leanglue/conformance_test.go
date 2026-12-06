@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 )
 
 var update = flag.Bool("update", false, "write testdata/conformance/lean.answers from csdfbmc.prover_glue lean, and testdata/lint/*.answers from the Lean glue")
@@ -18,26 +18,6 @@ const (
 	conformance = "testdata/conformance"
 	lintData    = "testdata/lint"
 )
-
-// leanGlue is the Lean glue to test: $CSDF_LEAN_GLUE, else the one lake
-// build writes here. Without it t is skipped, unless
-// CSDF_REQUIRE_PROVERS names lean, as the CI job building it does.
-func leanGlue(t *testing.T) string {
-	t.Helper()
-	path := os.Getenv(leanglue.Choice.Variable)
-	if path == "" {
-		path = leanglue.Built
-	}
-	if _, err := exec.LookPath(path); err != nil {
-		for _, p := range strings.Split(os.Getenv("CSDF_REQUIRE_PROVERS"), ",") {
-			if p := strings.TrimSpace(p); p == "lean" || p == "all" {
-				t.Fatalf("CSDF_REQUIRE_PROVERS requires lean but the Lean glue %s is not built: %v", path, err)
-			}
-		}
-		t.Skipf("the Lean glue %s is not built (run lake build in csdf/bmc/leanglue): %v", path, err)
-	}
-	return path
-}
 
 // answers is what cmd answers the requests of the file at path.
 func answers(t *testing.T, cmd *exec.Cmd, path string) []byte {
@@ -115,7 +95,7 @@ func assertSameLines(t *testing.T, requestsPath string, got, want []byte) {
 
 func TestTheLeanGlueAnswersEveryRequestAsThePythonGlueDoes(t *testing.T) {
 	// Setup
-	glue := leanGlue(t)
+	glue := leangluetest.Glue(t)
 	wanted := want(t, filepath.Join(conformance, "lean.answers"), func() []byte { return pythonAnswers(t) })
 
 	// Execute
@@ -134,7 +114,7 @@ func TestThePythonGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T
 }
 
 func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T) {
-	glue := leanGlue(t)
+	glue := leangluetest.Glue(t)
 	tests := map[string][]string{
 		"defs.answers":   {filepath.Join(lintData, "defs.lean")},
 		"nodefs.answers": nil,
@@ -152,7 +132,7 @@ func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T
 
 func TestTheLeanGlueRefusesDEFSItCannotReadWithExit2BeforeHello(t *testing.T) {
 	// Setup
-	cmd := exec.Command(leanGlue(t), "/no/such/defs.lean")
+	cmd := exec.Command(leangluetest.Glue(t), "/no/such/defs.lean")
 	cmd.Stdin = strings.NewReader(`{"op": "hello", "protocol": 3}` + "\n")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
