@@ -26,7 +26,7 @@ const (
 )
 
 func TestTheGoGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
-	gluetest.RequireGo(t)
+	gluetest.RequireGoBuild(t)
 	// Setup
 	guard := `{"op": "guard", "atom": {"text": ["Lt(", ", Int(3))"], "holes": [0], "primed": [false]}, "values": [[1], [4]]}` + "\n"
 
@@ -41,7 +41,7 @@ func TestTheGoGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 }
 
 func TestTheGoGlueAnswersTheChecksOfTheChecksDataByItsDEFS(t *testing.T) {
-	gluetest.RequireGo(t)
+	gluetest.RequireGoBuild(t)
 	// Setup
 	data, err := os.ReadFile("../../../examples/csdfirbmc/printer_retry_go/checks.json")
 	if err != nil {
@@ -72,14 +72,14 @@ func TestTheGoGlueThatCannotStartIsExit2BeforeHello(t *testing.T) {
 		want    string
 	}{
 		"DEFS that do not compile": {env: map[string]string{}, args: []string{broken}, needsGo: true, want: "undefinedName"},
-		"a directory as DEFS":      {env: map[string]string{}, args: []string{t.TempDir()}, needsGo: true, want: "a directory"},
+		"a directory as DEFS":      {env: map[string]string{}, args: []string{t.TempDir()}, want: "a directory"},
 		"a CSDF_GO not found":      {env: map[string]string{"CSDF_GO": "/no/such/go"}, want: "/no/such/go"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			if tc.needsGo {
-				gluetest.RequireGo(t)
+				gluetest.RequireGoBuild(t)
 			}
 			tc.env["CSDF_CACHE"] = t.TempDir()
 

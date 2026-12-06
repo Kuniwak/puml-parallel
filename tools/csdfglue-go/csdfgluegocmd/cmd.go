@@ -103,6 +103,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
+		if err := goglue.CheckDEFS(opts.DEFS); err != nil {
+			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+		}
 		goCmd, err := csdfbmc.Command(csdfbmc.Choice{Variable: "CSDF_GO", Default: "go"}, inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}

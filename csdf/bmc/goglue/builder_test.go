@@ -5,12 +5,12 @@ import (
 	"testing"
 )
 
-func TestNewBuilderRefusesADirectoryAsDEFS(t *testing.T) {
+func TestCheckDEFSRefusesADirectory(t *testing.T) {
 	// Setup
 	dir := t.TempDir()
 
 	// Execute
-	_, err := NewBuilder([]string{dir}, "go", t.TempDir(), nil)
+	err := CheckDEFS([]string{dir})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "is a directory") {
