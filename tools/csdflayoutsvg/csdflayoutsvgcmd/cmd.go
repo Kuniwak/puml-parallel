@@ -30,7 +30,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if doc.Version != layout.DocVersion {
 			return fmt.Errorf("the input is of version %d, and this csdflayoutsvg reads version %d", doc.Version, layout.DocVersion)
 		}
-		fmt.Fprint(inout.Stdout, svg.Render(doc))
-		return nil
+		out, err := svg.RenderBy(opts.JSCmd, opts.Bytes, inout.Stderr)
+		if err != nil {
+			return err
+		}
+		_, err = inout.Stdout.Write(out)
+		return err
 	}
 }

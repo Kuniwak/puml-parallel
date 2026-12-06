@@ -1,7 +1,17 @@
 @startuml
 ' CSDF-LANGUAGE ja 2
-state "稼働中" as running
-running : members ; MemberId ⇸ Member
+state "稼働中" as running {
+  running : members ; MemberId ⇸ Member
+  state "members : (会員ID : MemberId) ⇸ Member" as runningMembers <<family>> {
+    state "未入会" as memNone
+    state "在籍中" as memActive
+    memActive : checkouts ; Nat
+    state "停止中" as memSuspended
+    memSuspended : checkouts ; Nat
+    memSuspended : reason ; SuspendReason
+    [*] --> memNone
+  }
+}
 [*] --> running : {|$members' は空である|}
 running --> running : CLOSE?会員ID ; {|$members の $会員ID 番目は<|memActive|>のいずれかの状態にある|} かつ {|[|$checkouts が 0|]、ただし $checkouts は $members の $会員ID 番目の<|checkouts|>|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$会員ID は$members' に含まれない|}
 running --> running : OPEN?会員ID ; {|$会員ID は$members に含まれない|} ; {|$members' は$members の$会員ID 以外を変えない|} かつ {|$members' の $会員ID 番目は<|memActive|>のいずれかの状態にある|} かつ {|[|$checkouts' は 0|]、ただし $checkouts' は $members' の $会員ID 番目の<|checkouts|>|}

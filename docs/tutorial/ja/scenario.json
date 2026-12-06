@@ -19,6 +19,7 @@
     "door": "../../../examples/csdfpromote/local/USER.puml",
     "expanded": {
       "formal": "../../../examples/csdfpromote/OPENCLOSE.expanded.puml",
+      "prose": "diagrams/3_openclose_expanded.puml",
       "checks": "../../../examples/csdfirbmc/openclose_checks.py"
     },
     "openclose": {

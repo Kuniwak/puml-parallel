@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -213,6 +214,9 @@ func lowerTree(tree *csdf.SyntaxTree, of func(clause.Syntax) (clause.And, error)
 		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Guard: guard})
 	}
 	d.Observes = observationOf(src.Observes)
+	if d.Families, err = familiesOf(src.Families, d.Types); err != nil {
+		return nil, err
+	}
 	if err := d.NamesBound(); err != nil {
 		return nil, err
 	}
@@ -322,4 +326,92 @@ func observationOf(os []csdf.Observe) *core.Observation {
 		out.Observables = append(out.Observables, d)
 	}
 	return out
+}
+
+// familiesOf are the families the <<family>> blocks fs write, in the order
+// their maps first come, each map declared of the type its titles give
+// by declared: a family has its blocks, by state, and the local diagram
+// one of them writes.
+func familiesOf(fs []csdf.Family, declared map[string]types.Type) ([]core.FamilyStates, error) {
+	var out []core.FamilyStates
+	for _, f := range fs {
+		t, ok := pumlline.ParsePromoteTitle(f.Title)
+		if !ok {
+			return nil, fmt.Errorf("line %d: expected a <<family>> title of the form \"<map> : (<ID> : <Key>) ⇸ <Type>\", got %q", f.Line, f.Title)
+		}
+		key, err := types.Parse(t.Key)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: the <<family>> block %s: the type of the IDs: %w", f.Line, f.Alias, err)
+		}
+		val, err := types.Parse(t.Val)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: the <<family>> block %s: the type of an instance: %w", f.Line, f.Alias, err)
+		}
+		if m := types.MapOf(key, val); !declared[t.Map].Equal(m) {
+			return nil, fmt.Errorf("line %d: the <<family>> block %s is of the map %s of the type %s, which no state declares", f.Line, f.Alias, t.Map, m)
+		}
+		i := slices.IndexFunc(out, func(x core.FamilyStates) bool { return x.Map == t.Map })
+		if i < 0 {
+			out = append(out, core.FamilyStates{Map: t.Map, Key: t.ID, KeyType: key, Blocks: map[string]string{}})
+			i = len(out) - 1
+		} else if out[i].Key != t.ID {
+			return nil, fmt.Errorf("line %d: the blocks of %s write its ID as %s and as %s", f.Line, t.Map, out[i].Key, t.ID)
+		}
+		if _, ok := out[i].Blocks[string(f.State)]; ok {
+			return nil, fmt.Errorf("line %d: a second <<family>> block of %s in %s", f.Line, t.Map, f.State)
+		}
+		out[i].Blocks[string(f.State)] = f.Alias
+		if f.Local == nil {
+			continue
+		}
+		if out[i].States != nil {
+			return nil, fmt.Errorf("line %d: a second <<family>> block of %s with a body; one block writes its local diagram", f.Line, t.Map)
+		}
+		if err := readLocal(&out[i], f.Local); err != nil {
+			return nil, fmt.Errorf("line %d: the <<family>> block %s: %w", f.Line, f.Alias, err)
+		}
+	}
+	for _, f := range out {
+		if f.States == nil {
+			return nil, fmt.Errorf("no <<family>> block of %s writes its local diagram", f.Map)
+		}
+	}
+	return out, nil
+}
+
+// readLocal reads into f the local diagram a <<family>> block writes: its
+// states in order, their labels, variables and types, the state its start
+// edge enters, which is absence, and its observation.
+func readLocal(f *core.FamilyStates, local *csdf.Diagram) error {
+	if local.StartEdge.Dst == "" {
+		return fmt.Errorf("no start edge enters the state that is absence")
+	}
+	f.Init, f.Vars, f.Observes = string(local.StartEdge.Dst), map[string][]string{}, observationOf(local.Observes)
+	for _, s := range csdf.SortedStates(local.States) {
+		id := string(s.ID)
+		f.States = append(f.States, id)
+		if s.State.Name != id {
+			if f.Labels == nil {
+				f.Labels = map[string]string{}
+			}
+			f.Labels[id] = s.State.Name
+		}
+		for _, v := range s.State.Vars {
+			f.Vars[id] = append(f.Vars[id], string(v.Name))
+			t, err := types.Parse(v.Type)
+			if err != nil {
+				return fmt.Errorf("the variable %s of %s: %w", v.Name, id, err)
+			}
+			if f.Types == nil {
+				f.Types = map[string]types.Type{}
+			}
+			if err := core.DeclareType(f.Types, string(v.Name), t); err != nil {
+				return err
+			}
+		}
+	}
+	if !slices.Contains(f.States, f.Init) {
+		return fmt.Errorf("the start edge enters %s, no local state", f.Init)
+	}
+	return nil
 }

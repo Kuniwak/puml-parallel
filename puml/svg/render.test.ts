@@ -1,5 +1,5 @@
-// The tests of render.ts: it writes, to the byte, the SVG the Go package
-// writes of each drawing of testdata (golden_test.go writes them).
+// The tests of render.ts: it writes, to the byte, the golden SVG of each
+// drawing of testdata (go test ./puml/svg -update writes them by render.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -15,7 +15,7 @@ test("there are drawings to compare", () => {
 });
 
 for (const file of layouts) {
-  test(`render writes what the Go renderer writes of ${file}`, () => {
+  test(`render writes the golden SVG of ${file}`, () => {
     const doc: Doc = JSON.parse(fs.readFileSync(path.join(TESTDATA, file), "utf8"));
     const want = fs.readFileSync(path.join(TESTDATA, file.replace(/\.layout\.json$/, ".svg")), "utf8");
     assert.equal(render(doc), want);
