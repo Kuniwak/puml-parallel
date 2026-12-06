@@ -45,6 +45,7 @@ func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 }
 
 func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
+	// Setup
 	broken := filepath.Join(t.TempDir(), "defs.py")
 	if err := os.WriteFile(broken, []byte("STEP = undefined_name\n"), 0o644); err != nil {
 		t.Fatal(err)

@@ -301,24 +301,24 @@ func TestNewMainFuncReadsTheAtomsThroughAGlueModule(t *testing.T) {
 }
 
 func TestNewMainFuncSaysWhatItRefusesOrDoesNotLint(t *testing.T) {
+	unknownDisable := filepath.Join("testdata", "unknowndisable.puml")
+	promotion := filepath.Join("testdata", "promotion.puml")
 	tests := map[string]struct {
-		path      string
-		wantExit  int
-		stderr    bool
-		wantIn    string
-		wantNotIn string
+		path       string
+		wantExit   int
+		wantStdout string
+		wantStderr string
 	}{
 		"a malformed disable is refused with status 2, naming its line (representative value)": {
-			path:     filepath.Join("testdata", "unknowndisable.puml"),
-			wantExit: 2,
-			stderr:   true,
-			wantIn:   `unknowndisable.puml:3: CSDF-LINT-DISABLE names the rule "no-such-rule"`,
+			path:       unknownDisable,
+			wantExit:   2,
+			wantStderr: "Error: " + unknownDisable + `:3: CSDF-LINT-DISABLE names the rule "no-such-rule", which csdflint does not have; csdflint -list-rules lists them` + "\n",
 		},
 		"a promotion source is said not to be linted, with no request to fix its syntax (representative value)": {
-			path:      filepath.Join("testdata", "promotion.puml"),
-			wantExit:  1,
-			wantIn:    "csdflint does not lint a promotion source",
-			wantNotIn: "Fix the syntax",
+			path:       promotion,
+			wantExit:   1,
+			wantStdout: "file\tstart_line\tend_line\trule\tseverity\tmessage\n" + promotion + "\t5\t5\tsyntax-error\tERROR\tThis file holds promotion directives, and csdflint does not lint a promotion source: its edges are not the whole of its behaviour. Lint the local diagrams it includes instead.\n",
+			wantStderr: "Error: csdflintcmd.NewMainFunc: the input has errors\n",
 		},
 	}
 	for name, tt := range tests {
@@ -330,15 +330,11 @@ func TestNewMainFuncSaysWhatItRefusesOrDoesNotLint(t *testing.T) {
 			if exitStatus != tt.wantExit {
 				t.Errorf("want %d, got %d", tt.wantExit, exitStatus)
 			}
-			out := spy.Stdout.String()
-			if tt.stderr {
-				out = spy.Stderr.String()
+			if diff := cmp.Diff(tt.wantStdout, spy.Stdout.String()); diff != "" {
+				t.Errorf("stdout (-want +got):\n%s", diff)
 			}
-			if !strings.Contains(out, tt.wantIn) {
-				t.Errorf("want %q, got %q", tt.wantIn, out)
-			}
-			if tt.wantNotIn != "" && strings.Contains(out, tt.wantNotIn) {
-				t.Errorf("want no %q, got %q", tt.wantNotIn, out)
+			if diff := cmp.Diff(tt.wantStderr, spy.Stderr.String()); diff != "" {
+				t.Errorf("stderr (-want +got):\n%s", diff)
 			}
 		})
 	}
