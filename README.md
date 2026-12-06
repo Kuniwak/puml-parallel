@@ -922,6 +922,8 @@ predicate.
 
 ## Trace checking
 
+[examples/csdftracechk/](./examples/csdftracechk/) shows each check below run on a small specification and its implementations, with what it prints.
+
 `csdftracechk` checks whether an event sequence is a trace of a diagram. The
 sequence is a TSV whose header is the column `event`; every other row is one
 visible event, and `tau` cannot appear. The TSV is read as CSV with a tab
@@ -1054,6 +1056,8 @@ is enough, and under `-require no-internal-refusal` every branch must.
 
 ## Failure checking
 
+See [examples/csdftracechk/](./examples/csdftracechk/) for the checks below run and their outputs.
+
 `csdffailurechk` checks whether stable failures are failures of a diagram. It
 reads the TSV `csdftracechk` reads with the column `refuse` beside `event`, in
 either order. Every row is one visible event, then the events, separated by
@@ -1117,6 +1121,8 @@ in a TSV of its own.
 
 ### Checking stable-failures refinement by hand
 
+[examples/csdftracechk/](./examples/csdftracechk/) runs the four pipelines below on an implementation that refines its specification and on two that do not, with the counterexamples found.
+
 An implementation diagram refines a specification diagram in the
 stable-failures model when every trace of the implementation is a trace of the
 specification and every failure of the implementation is a failure of the
@@ -1146,6 +1152,8 @@ has only if its clauses hold exits 0, and the report states, after
 it.
 
 ## Trace sampling
+
+The samples of [examples/csdftracechk/](./examples/csdftracechk/) were written by the commands below.
 
 `csdftracesamp` writes samples of the traces of a diagram, for checking
 refinement by hand. The diagram is read as `csdftracechk` reads it: every
@@ -1241,6 +1249,8 @@ $ csdftracesamp -o r -strategy random -count 20 -seed 1 examples/csdfparallel/ve
 ```
 
 ## Refusals
+
+The failure samples of [examples/csdftracechk/](./examples/csdftracechk/) were written by the commands below.
 
 `csdfrefusals` writes the refusals of a diagram after each trace, as failure
 TSVs for `csdffailurechk`. The diagram is read as `csdffailurechk` reads it,
