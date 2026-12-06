@@ -194,3 +194,48 @@ func TestReadTSVNamesWhatIsWrongWithTheHeader(t *testing.T) {
 		})
 	}
 }
+
+func TestReadTracesReadsTheTraceAtEachPathNamedByItsPath(t *testing.T) {
+	testCases := map[string]struct {
+		Paths   []string
+		Want    []tracechk.Trace
+		WantErr string
+	}{
+		"each path in order": {
+			Paths: []string{"b.tsv", "a.tsv"},
+			Want:  []tracechk.Trace{{Name: "b.tsv", Events: []string{"q"}}, {Name: "a.tsv", Events: []string{"p"}}},
+		},
+		"a path that cannot be read": {Paths: []string{"a.tsv", "gone.tsv"}, WantErr: "gone.tsv"},
+		"a file that is no trace":    {Paths: []string{"bad.tsv"}, WantErr: "bad.tsv"},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			files := map[string]string{"a.tsv": "event\np\n", "b.tsv": "event\nq\n", "bad.tsv": "nothing\n"}
+			readFile := func(path string) ([]byte, error) {
+				s, ok := files[path]
+				if !ok {
+					return nil, fmt.Errorf("no file %s", path)
+				}
+				return []byte(s), nil
+			}
+
+			// Execute
+			got, err := tracechk.ReadTraces(tc.Paths, readFile)
+
+			// Verify
+			if tc.WantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
+					t.Errorf("ReadTraces() = %v, want an error naming %s", err, tc.WantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Errorf("traces (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
