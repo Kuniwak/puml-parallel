@@ -433,12 +433,13 @@ is dropped silently:
   `--symmetry`, `--stats` and a witness search need the edge labels,
   checks data with invariants the invariants part, checks data leaving a
   function of the environment to `--env` (`null`) the environment part,
-  and a sampled inputter the part beyond the sample; `--cone` needs no
-  part, as it reads the diagram. The message names the option, or the checks data, and the
-  part;
+  and a sampled inputter the part beyond the sample. The message names
+  the option, or the checks data, and the part;
 - the driver does not take the option: one it does not support yet, or
   the option of another driver (Drivers). The message names the option
-  and says which.
+  and says which. `--cone` the driver never takes: the message names
+  `csdfircone`, the pass over the diagram's JSON removing the variables
+  outside the cone of influence before the model is emitted.
 
 `--env` naming a function the checks data does not leave to it, and a
 function left to it that `--env` does not give, are refused as csdfirbmc
@@ -675,8 +676,8 @@ increments each a failing test first and one commit:
    Go driver and the conformance suite, reading the diagram with its
    markers lifted (csdfpromote's JSON with a bound of ∃ is emitted as it
    is).
-7. The Go driver extended option by option: `--env`, then `--cone` and
-   `--por`, then `--symmetry` and `--stats`, each against the conformance
+7. The Go driver extended option by option: `--env`, then `--por`
+   (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance
    suite. `--env` comes first: until then the driver refuses `--env` as an
    option it does not support yet, and checks data leaving a function of
    the environment to `--env` with csdfirbmc's refusal of a function

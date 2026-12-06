@@ -64,6 +64,14 @@ type sampled struct {
 
 func (s *sampled) Witness(st model.State) (string, error) { return s.witness[st.Control], nil }
 
+// reduced is a graph whose diagram a pass removed variables from.
+type reduced struct {
+	*graph
+	removed map[string][]string
+}
+
+func (r *reduced) Removed() map[string][]string { return r.removed }
+
 // chain is a → b → … of n states, the last stuck.
 func chain(n int) *graph {
 	g := &graph{initial: []string{"s0"}, pairs: map[string][][2]string{}}
@@ -111,6 +119,8 @@ func TestMainReportsWhatItFindsAsCsdfirbmcJSONDoes(t *testing.T) {
 			want: reportOf(2, false, 100000, "", "", `{"invariant": "p", "at": {"state": "s0", "values": []}, "trace": []}`)},
 		"a bound told from a deadlock by a value beyond the sample": {model: &sampled{graph: chain(2), witness: map[string]string{"s1": "e(x=9)"}}, needs: model.Needs{BeyondSample: true}, wantStatus: 0,
 			want: reportOf(2, false, 100000, "", `{"witness": "e(x=9)", "at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "")},
+		"what a pass removed": {model: &reduced{graph: ending(chain(2)), removed: map[string][]string{"csdfircone": {"k"}}}, wantStatus: 0,
+			want: strings.Replace(reportOf(2, false, 100000, "", "", ""), `"left_out": []`, `"left_out": [], "removed": {"csdfircone": ["k"]}`, 1)},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -163,7 +173,7 @@ func TestMainRefusesWhatItCannotDo(t *testing.T) {
 		needs model.Needs
 		want  string
 	}{
-		"--cone":               {args: []string{"--cone"}, want: "--cone: the driver does not support it yet"},
+		"--cone":               {args: []string{"--cone"}, want: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"},
 		"--por":                {args: []string{"--por"}, want: "--por: the driver does not support it yet"},
 		"--symmetry":           {args: []string{"--symmetry"}, want: "--symmetry: the driver does not support it yet"},
 		"--stats":              {args: []string{"--stats"}, want: "--stats: the driver does not support it yet"},

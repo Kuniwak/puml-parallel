@@ -218,3 +218,23 @@ func (c *Client) Ghosts(event string, envs []Binding) ([][]*value.Value, error) 
 func (c *Client) Invariants(envs []Binding) ([][]string, error) {
 	return results[[]string](c, "glue.Client.Invariants", map[string]any{"op": "invariants", "envs": envs}, len(envs))
 }
+
+// ChecksCode sends the checks data data to the glue, which loads the
+// functions it names from its DEFS, and is what they read
+// (docs/GLUE_COMMANDS.md, Checks data and checks code): the ghosts with
+// what each update reads, and the invariants with what each reads, in
+// order; no other part.
+func (c *Client) ChecksCode(data []byte) (Checks, error) {
+	var answer struct {
+		Ghosts     []Ghost     `json:"ghosts"`
+		Invariants []Invariant `json:"invariants"`
+		Error      *string     `json:"error"`
+	}
+	if err := c.request(map[string]any{"op": "checks", "data": json.RawMessage(data)}, &answer); err != nil {
+		return Checks{}, fmt.Errorf("glue.Client.ChecksCode: %w", err)
+	}
+	if answer.Error != nil {
+		return Checks{}, fmt.Errorf("glue.Client.ChecksCode: an error: %s", *answer.Error)
+	}
+	return Checks{Ghosts: answer.Ghosts, Invariants: answer.Invariants}, nil
+}

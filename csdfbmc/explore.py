@@ -92,6 +92,9 @@ class Result:
     # left_out: the variables the cone of influence left out, each kept
     # at csdfbmc.values.LEFT_OUT.
     left_out: tuple[str, ...] = ()
+    # removed: the variables each pass removed from the diagram, by its
+    # name (Diagram.removed): not in the model, rather than absent.
+    removed: dict[str, list[str]] = field(default_factory=dict)
     # stats: per edge, what the walk took (EdgeStats.to_json), the most
     # valuations checked first; None unless asked for.
     stats: list[dict] | None = None
@@ -146,6 +149,7 @@ class Result:
             "stopped_early": self.stopped_early,
             "stopped_by": self.stopped_by,
             "left_out": list(self.left_out),
+            **({"removed": self.removed} if self.removed else {}),
             **({"stats": self.stats} if self.stats is not None else {}),
         }
 
@@ -1547,7 +1551,7 @@ class Explorer:
             avoiding_cycles=_cycles(w.order, w.avoid_next) if self.avoid is not None and not stopped else [],
             avoid=self.avoid, ghost_names=self.ghost_names,
             empty_posts=self.empty_posts, stopped_early=stopped, stopped_by=stopped_by, bound_reached=w.bound_reached,
-            left_out=self.left_out,
+            left_out=self.left_out, removed=self.d.removed(),
             stats=None if self.stats is None else [
                 self.stats[i].to_json(self.d.edges[i], i) for i in sorted(self.stats, key=lambda i: (-self.stats[i].checked, i))],
         )

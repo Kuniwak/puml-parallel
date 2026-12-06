@@ -92,6 +92,35 @@ deadlock at open [1, {'left_out': True}, {'left_out': True}] after ['FILE(id=t1)
 	}
 }
 
+func TestTheReportSaysWhatEachPassRemovedAsCsdfbmcDoes(t *testing.T) {
+	r := &Result{States: 2, Removed: map[string][]string{"csdfircone": {"k", "m"}, "other": {}}}
+	tests := map[string]struct {
+		write func(*bytes.Buffer)
+		want  string
+	}{
+		"text": {write: func(b *bytes.Buffer) { WriteText(b, r, Report{}) }, want: `states: 2
+removed by csdfircone, not in the model: k, m
+removed by other, not in the model: nothing
+`},
+		"JSON": {write: func(b *bytes.Buffer) { WriteJSON(b, r, Report{Bound: 10}) }, want: `{"states": 2, "truncated": false, "bound": 10, ` +
+			`"deadlocks": [], "bound_reached": [], "violations": [], "left_out": [], "removed": {"csdfircone": ["k", "m"], "other": []}, "reductions": []}` + "\n"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			var out bytes.Buffer
+
+			// Execute
+			tc.write(&out)
+
+			// Assert
+			if out.String() != tc.want {
+				t.Errorf("got\n%s\nwant\n%s", out.String(), tc.want)
+			}
+		})
+	}
+}
+
 func TestTheReportSaysWhatEachEdgeTookAsCsdfbmcStatsDoes(t *testing.T) {
 	tests := map[string]struct {
 		write func(*bytes.Buffer, *Result)

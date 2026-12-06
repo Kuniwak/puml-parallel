@@ -13,6 +13,16 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class DiagramTest(unittest.TestCase):
+    def test_reads_the_variables_a_pass_removed_from_its_annotation(self):
+        # Setup
+        doc = {**diagram({"s0": ["n"]}, "s0"), "annotations": {"csdfircone": {"removed": ["k"]}, "other": {"x": 1}}}
+
+        # Execute
+        d = Diagram.from_json(doc)
+
+        # Assert
+        self.assertEqual({"csdfircone": ["k"]}, d.removed())
+
     def test_reads_states_edges_and_their_clauses(self):
         # Setup
         doc = diagram({"s0": ["n"], "s1": []}, "s0", init_post=[atom("$n' == 0")],
