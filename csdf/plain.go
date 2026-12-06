@@ -6,7 +6,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 // Plain is the plain diagram tree says (docs/SYNTAX.md): its states, their
@@ -117,10 +119,27 @@ func endEdgeAlone(d *Diagram, e *EndEdgeSyntax, r refuser) error {
 		out = append(out, core.OutEdge{Src: string(o.Src), Name: fmt.Sprintf("%s --> %s : %s at line %d", o.Src, o.Dst, o.Event, o.Line)})
 	}
 	if err := core.EndAlone(fmt.Sprintf("the end edge from %s at line %d", e.Src, e.Line), e.Src, out); err != nil {
-		done := e.Src + "_done"
-		return r.refuse(e, e.Pos, "%v, written so:\nstate \"done\" as %s\n%s --> %s : tau\n%s --> [*]", err, done, e.Src, done, done)
+		return r.refuse(e, e.Pos, "%v, written so:\n%s", err, explicitEnd(d, e))
 	}
 	return nil
+}
+
+// explicitEnd is the end edge e written as a tau edge, its guard on it,
+// into a state of a name d does not hold, which only terminates.
+func explicitEnd(d *Diagram, e *EndEdgeSyntax) string {
+	taken := map[string]bool{string(d.StartEdge.Dst): true}
+	for id := range d.States {
+		taken[string(id)] = true
+	}
+	for _, o := range d.Edges {
+		taken[string(o.Src)], taken[string(o.Dst)] = true, true
+	}
+	done := clause.Fresh(taken, e.Src+"_done")
+	label := "tau"
+	if g := e.Guard(); g != nil {
+		label += " ; " + g.Text
+	}
+	return fmt.Sprintf("state \"done\" as %s\n%s --> %s : %s\n%s --> [*]", done, e.Src, done, creole.Escape(label, creole.EdgeLabel), done)
 }
 
 // refuser refuses an element of a diagram, global when the diagram holds
