@@ -624,6 +624,21 @@ $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)
     examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 ```
 
+A drawing is meant to be edited as it is, and `pumllayoutlint` (beta)
+checks one, edited or not, against the PlantUML it carries: it writes, as
+`csdflint` does, a TSV table of each state and edge the source has and the
+drawing does not draw, each the drawing draws and the source does not have,
+and each edge drawn with another label than the source's, and exits 1 when
+there is any. A state is matched by its qualified name; an edge by the names
+of its ends, first with an edge of the same label, then, of those left, in
+the order written, so that edges swapped keep their routes and an edge
+relabelled keeps its own:
+
+```console
+$ pumllayout diagram.puml > layout.json && pumllayoutlint layout.json
+file	start_line	end_line	rule	severity	message
+```
+
 `internal/rendersheet` checks every diagram of `examples` and of the
 tutorial, as written and decorated, laid out both ways, for a box drawn
 over another and a line drawn through a label or a state, and writes a

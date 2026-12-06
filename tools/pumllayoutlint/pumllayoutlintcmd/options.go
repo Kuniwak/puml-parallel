@@ -1,0 +1,79 @@
+package pumllayoutlintcmd
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+)
+
+type Options struct {
+	Common *tools.CommonOptions
+	Bytes  []byte
+}
+
+// CommonOptions returns the parsed common options.
+func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
+
+func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
+	return func(args []string, inout *cli.ProcInout) (*Options, error) {
+		flags := flag.NewFlagSet("pumllayoutlint", flag.ContinueOnError)
+		flags.SetOutput(inout.Stderr)
+		flags.Usage = func() {
+			w := flags.Output()
+			fmt.Fprintf(w, `Usage: pumllayoutlint [options] [layout.json]
+
+(beta) Checks a drawing pumllayout laid out, edited or not, against the
+PlantUML it carries, and writes what differs as a TSV table with the columns
+file, start_line, end_line, rule, severity and message, as csdflint does; the
+lines are those of the source. A state is matched by its qualified name; an
+edge by the names of its ends, first with an edge of the same label, then,
+of those left, in the order written, so that edges swapped keep their routes
+and an edge relabelled keeps its route. A note and the title are not checked.
+A file argument, a "-" argument, and standard input are all equivalent.
+
+The rules, each an ERROR:
+
+  state-not-drawn      the source has a state the drawing does not draw
+  state-not-in-source  the drawing draws a state the source does not have
+  edge-not-drawn       the source has an edge the drawing does not draw
+  edge-not-in-source   the drawing draws an edge the source does not have
+  edge-label-outdated  the drawing draws an edge of the source with another label
+
+Exits 1 when it finds anything, and 2 when the input is no drawing of the
+version pumllayout writes or carries no source.
+
+Options:
+`)
+			flags.PrintDefaults()
+			fmt.Fprintf(w, `
+Examples:
+  $ pumllayout diagram.puml > layout.json && pumllayoutlint layout.json
+`)
+		}
+
+		var commonRawOpts tools.CommonRawOptions
+		tools.DeclareCommonOptions(flags, &commonRawOpts)
+
+		if err := flags.Parse(args); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return &Options{Common: tools.CommonOptionsHelp}, nil
+			}
+			return nil, fmt.Errorf("pumllayoutlintcmd.NewParseOptionsFunc: parse failed: %w", err)
+		}
+		commonOpts, err := tools.ValidateCommonOptions(&commonRawOpts)
+		if err != nil {
+			return nil, fmt.Errorf("pumllayoutlintcmd.NewParseOptionsFunc: validate common options failed: %w", err)
+		}
+		if commonOpts.Version {
+			return &Options{Common: tools.CommonOptionsVersion}, nil
+		}
+		_, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
+		if err != nil {
+			return nil, fmt.Errorf("pumllayoutlintcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
+		}
+		return &Options{Common: commonOpts, Bytes: bs}, nil
+	}
+}
