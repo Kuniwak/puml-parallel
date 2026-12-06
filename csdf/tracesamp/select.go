@@ -23,6 +23,17 @@ const (
 	ByStateSet
 )
 
+// ParseDistinct reads the name of a Distinct: trace or stateset.
+func ParseDistinct(s string) (Distinct, error) {
+	switch s {
+	case "trace":
+		return ByTrace, nil
+	case "stateset":
+		return ByStateSet, nil
+	}
+	return 0, fmt.Errorf("tracesamp.ParseDistinct: unknown distinct %q (want trace or stateset)", s)
+}
+
 // Select is a visit for a walk of s that hands emit the samples of the nodes
 // it visits, as distinct says, and stops the walk when emit returns false.
 func (s *Sampler) Select(distinct Distinct, emit func(trace []string) bool) Visit {

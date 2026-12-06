@@ -5,11 +5,10 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -43,8 +42,6 @@ type Options struct {
 
 // CommonOptions returns the parsed common options.
 func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
-
-var distincts = map[string]tracesamp.Distinct{"trace": tracesamp.ByTrace, "stateset": tracesamp.ByStateSet}
 
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
@@ -220,9 +217,9 @@ func validate(opts *Options, flags *flag.FlagSet, strategy, distinct string) err
 		return err
 	}
 	opts.Strategy = st
-	d, ok := distincts[distinct]
-	if !ok {
-		return fmt.Errorf("unknown -distinct %q (want trace or stateset)", distinct)
+	d, err := tracesamp.ParseDistinct(distinct)
+	if err != nil {
+		return err
 	}
 	opts.Distinct = d
 	if opts.Depth < 0 {
@@ -267,39 +264,16 @@ func readWeights(path string) (map[string]float64, error) {
 	return weights, nil
 }
 
-// readAlphabet is the elements of list, semicolon-separated, then those of
-// the TSV tsv names ("" for none), each once in the order first given; nil
-// when neither gives any.
+// readAlphabet is the alphabet tracesamp.ParseAlphabet reads of list and of
+// the TSV the path tsv names ("" for none, "-" for standard input).
 func readAlphabet(list, tsv string, inout *cli.ProcInout) ([]tracesamp.Entry, error) {
-	var texts []string
-	for _, part := range strings.Split(list, ";") {
-		if part = strings.TrimSpace(part); part != "" {
-			texts = append(texts, part)
-		}
-	}
+	var r io.Reader
 	if tsv != "" {
 		bs, err := tools.ReadFileOrStdin(tsv, inout)
 		if err != nil {
 			return nil, fmt.Errorf("read -alphabet-tsv failed: %w", err)
 		}
-		listed, err := tracechk.ReadSingleColumnTSV(bytes.NewReader(bs), tracechk.TSVHeader)
-		if err != nil {
-			return nil, fmt.Errorf("read -alphabet-tsv failed: %w", err)
-		}
-		texts = append(texts, listed...)
+		r = bytes.NewReader(bs)
 	}
-	var alphabet []tracesamp.Entry
-	seen := map[string]bool{}
-	for _, text := range texts {
-		if seen[text] {
-			continue
-		}
-		seen[text] = true
-		e, err := tracesamp.ParseEntry(text)
-		if err != nil {
-			return nil, fmt.Errorf("an element of the alphabet: %w", err)
-		}
-		alphabet = append(alphabet, e)
-	}
-	return alphabet, nil
+	return tracesamp.ParseAlphabet(list, r)
 }
