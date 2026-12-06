@@ -1,8 +1,11 @@
 package refusals
 
 import (
+	"fmt"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 )
 
 // Kind is which sets Failures pairs a trace with.
@@ -59,6 +62,36 @@ func Failures(d *core.Diagram, trace []string, alphabet []string, kind Kind, cou
 		failures = append(failures, tracechk.Trace{Events: trace, Refusals: []tracechk.Refusal{{After: len(trace), Events: x}}})
 	}
 	return failures, reason, nil
+}
+
+// Explain says what r means to a reader, count the bound of the sets a
+// Truncated result was cut short at. Complete has nothing to say, and
+// panics.
+func (r Reason) Explain(count int) string {
+	switch r {
+	case Truncated:
+		return fmt.Sprintf("-count %d cut short the sets after the trace", count)
+	case NoStableState:
+		return "no state after the trace is stable, so it has no failure"
+	case OnlyEmptyRefusal:
+		return "every stable state after the trace accepts the whole alphabet, and the empty refusal cannot be written"
+	case EveryRefusalNonFailure:
+		return "no state after the trace is stable, so every refusal is a non-failure, and the least, the empty one, cannot be written"
+	case NoNonFailure:
+		return "a stable state after the trace refuses the whole alphabet, so no refusal is a non-failure"
+	}
+	panic(fmt.Sprintf("refusals: no explanation of the reason %d", r))
+}
+
+// ValidAlphabet says why an element of alphabet cannot be listed in a
+// refuse cell (tracechk.ValidRefuseEvent); nil when each can.
+func ValidAlphabet(alphabet []tracesamp.Entry) error {
+	for _, e := range alphabet {
+		if err := tracechk.ValidRefuseEvent(e.Text); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // setsOf are the sets of kind of states that can be written, and why there

@@ -1,14 +1,12 @@
 package csdfrefusalscmd
 
 import (
-	"bytes"
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/refusals"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -23,9 +21,9 @@ type Options struct {
 	// Traces are the trace TSVs as read; they are parsed by the main function.
 	Traces []tools.FileInput
 	Out    string
-	// Complement writes the minimal non-refusals instead of the maximal
-	// refusals.
-	Complement bool
+	// Kind is which sets are written: the maximal refusals, or under
+	// -complement the minimal non-refusals.
+	Kind refusals.Kind
 	// Alphabet is where the alphabet comes from.
 	Alphabet tracesamp.AlphabetSource
 	// Count is the most files written per trace, 0 for no bound.
@@ -61,10 +59,8 @@ checks run on them and what they print.
 		flags.StringVar(&out, "o", "", "the directory the failure TSVs are written into, created if missing and required to be empty (required)")
 		var complement bool
 		flags.BoolVar(&complement, "complement", false, "write the minimal non-refusals after each trace instead of its maximal refusals")
-		var alphabet string
-		flags.StringVar(&alphabet, "alphabet", "", "semicolon-separated elements of the alphabet refusals range over, each a channel or an event with fields")
-		var alphabetTSV string
-		flags.StringVar(&alphabetTSV, "alphabet-tsv", "", "a TSV of the elements of the alphabet under the header \"event\"; \"-\" for standard input")
+		var alphabet tools.AlphabetRaw
+		tools.DeclareAlphabetOptions(flags, &alphabet, " refusals range over")
 		var count int
 		flags.IntVar(&count, "count", 0, "the most failure TSVs written per trace, 0 for no bound")
 		var traceList string
@@ -92,7 +88,10 @@ checks run on them and what they print.
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		opts := &Options{Alphabet: tracesamp.FromDiagram(), Glue: glue, Common: commonOpts, Out: out, Complement: complement, Count: count}
+		opts := &Options{Glue: glue, Common: commonOpts, Out: out, Kind: refusals.Maximal, Count: count}
+		if complement {
+			opts.Kind = refusals.Complement
+		}
 		if opts.Out == "" {
 			return nil, errors.New("csdfrefusalscmd.NewParseOptionsFunc: want -o DIR")
 		}
@@ -104,15 +103,16 @@ checks run on them and what they print.
 		if len(rest) < 1 {
 			return nil, errors.New("csdfrefusalscmd.NewParseOptionsFunc: want a diagram")
 		}
-		if alphabetTSV == "-" && (rest[0] == "-" || traceList == "-") {
+		if alphabet.TSVFromStdin() && (rest[0] == "-" || traceList == "-") {
 			return nil, errors.New("csdfrefusalscmd.NewParseOptionsFunc: -alphabet-tsv cannot be read from standard input when the diagram or -traces is")
 		}
-		if tools.FlagGiven(flags, "alphabet") || tools.FlagGiven(flags, "alphabet-tsv") {
-			entries, err := readAlphabet(alphabet, alphabetTSV, inout)
-			if err != nil {
+		if opts.Alphabet, err = tools.ReadAlphabet(flags, &alphabet, inout); err != nil {
+			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: %w", err)
+		}
+		if given, ok := opts.Alphabet.GivenEntries(); ok {
+			if err := refusals.ValidAlphabet(given); err != nil {
 				return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: %w", err)
 			}
-			opts.Alphabet = tracesamp.Given(entries)
 		}
 		if opts.Diagram, err = tools.ValidateArgsAsFilePath(rest[:1], inout); err != nil {
 			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: validate arguments failed: %w", err)
@@ -122,28 +122,4 @@ checks run on them and what they print.
 		}
 		return opts, nil
 	}
-}
-
-// readAlphabet is the alphabet tracesamp.ParseAlphabet reads of list and of
-// the TSV the path tsv names ("" for none, "-" for standard input), each
-// element one a refuse cell can list.
-func readAlphabet(list, tsv string, inout *cli.ProcInout) ([]tracesamp.Entry, error) {
-	var r io.Reader
-	if tsv != "" {
-		bs, err := tools.ReadFileOrStdin(tsv, inout)
-		if err != nil {
-			return nil, fmt.Errorf("read -alphabet-tsv failed: %w", err)
-		}
-		r = bytes.NewReader(bs)
-	}
-	alphabet, err := tracesamp.ParseAlphabet(list, r)
-	if err != nil {
-		return nil, err
-	}
-	for _, e := range alphabet {
-		if err := tracechk.ValidRefuseEvent(e.Text); err != nil {
-			return nil, err
-		}
-	}
-	return alphabet, nil
 }
