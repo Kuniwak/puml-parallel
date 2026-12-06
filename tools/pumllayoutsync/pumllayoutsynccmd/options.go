@@ -32,10 +32,11 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 (beta) Checks a drawing pumllayout laid out, edited or not, against the
 PlantUML it carries, and writes what differs as a TSV table with the columns
 file, start_line, end_line, rule, severity and message, as csdflint does; the
-lines are those of the source. A state is matched by its qualified name; an
-edge by the names of its ends, first with an edge of the same label, then,
-of those left, in the order written, so that edges swapped keep their routes
-and an edge relabelled keeps its route. A note and the title are not checked.
+lines are those of the source, the file the name it was read by ("" for
+standard input) or that of the file an !include line read. A state is
+matched by its qualified name; an edge by the names of its ends, first with
+an edge of the same label, then, of those left, in the order written, so
+that edges swapped keep their routes and an edge relabelled keeps its route. A note and the title are not checked.
 A line of the source read but not drawn, such as skinparam, is warned of
 on standard error, as pumllayout does. A file argument, a "-" argument, and
 standard input are all equivalent.
@@ -47,7 +48,8 @@ The rules, each an ERROR (also printed by pumllayoutsync -list-rules):
 			fmt.Fprintf(w, `
 With -rewrite, it writes instead the drawing made to agree with its source,
 as JSON, moving as little as it can: what the source lacks is removed,
-moving nothing else; a label outdated is replaced where it was; and what the
+moving nothing else; a label outdated is replaced where it was, or beside the middle
+of its line when it had none; and what the
 drawing lacks is added below what its composite state draws, or below the
 drawing, the composite state growing and what is below it moving down, an
 edge added drawn straight. Rewriting a drawing rewritten changes nothing.
