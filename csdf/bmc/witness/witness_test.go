@@ -88,6 +88,20 @@ func diamond(put ...*value.Value) *labelled {
 	}
 }
 
+// tauFirst is s0 -τ-> s1 -τ-> s2 -a-> s3, ending at s3.
+func tauFirst() *labelled {
+	return &labelled{
+		initial: []string{"s0"},
+		edges:   []model.Edge{{Channel: "tau"}, {Channel: "tau"}, {Channel: "a"}},
+		pairs: map[string][]pair{
+			"s0": {{edge: 0, next: "s1"}},
+			"s1": {{edge: 1, next: "s2"}},
+			"s2": {{edge: 2, next: "s3"}},
+			"s3": {{edge: -1}},
+		},
+	}
+}
+
 func readFiles(t *testing.T, dir string) map[string]string {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
@@ -113,11 +127,12 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 		"edge-1.tsv": "event\nb\n",
 		"edge-2.tsv": "event\na\nc\n",
 		"edge-3.tsv": "event\nb\nd\n",
-		"edge-4.tsv": "event\na\nc\n",
 		"edge-5.tsv": "event\na\nc\nput?1!b\n",
-		"end-s4.tsv": "event\na\nc\n",
 	}
-	allOrder := []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "edge-3.tsv", "edge-4.tsv", "edge-5.tsv", "end-s4.tsv"}
+	allOrder := []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "edge-3.tsv", "edge-5.tsv"}
+	diamondStderr := "warning: edge #4 (tau) has no witness: no visible event follows it among the states explored\n" +
+		"warning: edge #6 (never) has no witness among the states explored\n" +
+		"warning: the end at s4 has no witness: every trace found reaching it takes a tau step last, after which csdfircover traces counts no end\n"
 	tests := map[string]struct {
 		model     *labelled
 		maxStates int
@@ -131,17 +146,20 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 	}{
 		"ties broken by the order of exploration, τ left out": {model: diamond(ok...), maxStates: 100, jobs: 1,
 			want: all, wantOrder: allOrder,
-			wantStderr: "warning: edge #6 (never) has no witness among the states explored\n"},
+			wantStderr: diamondStderr},
 		"alike with any jobs": {model: diamond(ok...), maxStates: 100, jobs: 4,
 			want: all, wantOrder: allOrder,
-			wantStderr: "warning: edge #6 (never) has no witness among the states explored\n"},
+			wantStderr: diamondStderr},
 		"the edges out of the states beyond the bound left out": {model: diamond(ok...), maxStates: 2, jobs: 1,
-			want:       map[string]string{"start.tsv": "event\n", "edge-0.tsv": "event\na\n", "edge-1.tsv": "event\nb\n", "edge-2.tsv": "event\na\nc\n"},
-			wantOrder:  []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv"},
+			want:      map[string]string{"start.tsv": "event\n", "edge-0.tsv": "event\na\n", "edge-1.tsv": "event\nb\n", "edge-2.tsv": "event\na\nc\n"},
+			wantOrder: []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv"},
 			wantStderr: "warning: edge #3 (d) has no witness among the states explored, --max-states 2 leaving states out\n" +
 				"warning: edge #4 (tau) has no witness among the states explored, --max-states 2 leaving states out\n" +
 				"warning: edge #5 (put?x!y) has no witness among the states explored, --max-states 2 leaving states out\n" +
 				"warning: edge #6 (never) has no witness among the states explored, --max-states 2 leaving states out\n"},
+		"a witness of τ going on to the visible event after it, an end reached by it": {model: tauFirst(), maxStates: 100, jobs: 1,
+			want:      map[string]string{"start.tsv": "event\n", "edge-0.tsv": "event\na\n", "edge-1.tsv": "event\na\n", "edge-2.tsv": "event\na\n", "end-s3.tsv": "event\na\n"},
+			wantOrder: []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "end-s3.tsv"}},
 		"a value an event cannot hold": {model: diamond(value.Int(1), value.String("a?b")), maxStates: 100, jobs: 1,
 			wantErr: "cannot be written in an event"},
 		"fewer values than fields": {model: diamond(value.Int(1)), maxStates: 100, jobs: 1,
