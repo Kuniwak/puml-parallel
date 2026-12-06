@@ -64,6 +64,17 @@ type sampled struct {
 
 func (s *sampled) Witness(st model.State) (string, error) { return s.witness[st.Control], nil }
 
+// gated is a graph with the part of the environment: the model in which
+// the function "open" has a value is open's graph by that value.
+type gated struct {
+	*graph
+	open map[bool]*graph
+}
+
+func (g *gated) WithEnvironment(env map[string]bool) (model.Model, error) {
+	return g.open[env["open"]], nil
+}
+
 // reduced is a graph whose diagram a pass removed variables from.
 type reduced struct {
 	*graph
@@ -138,6 +149,24 @@ func TestMainReportsWhatItFindsAsCsdfirbmcJSONDoes(t *testing.T) {
 	}
 }
 
+func TestMainExploresTheModelInWhichTheEnvironmentHasTheValuesEnvGives(t *testing.T) {
+	// Setup: closed, the chain ends at s1; open, s1 is stuck.
+	m := &gated{graph: chain(1), open: map[bool]*graph{false: ending(chain(2)), true: chain(2)}}
+	needs := model.Needs{Declared: []string{"open"}, LeftToEnv: []string{"open"}}
+
+	// Execute
+	status, stdout, stderr := run([]string{"--env", "open=true"}, m, needs)
+
+	// Verify
+	if status != 1 {
+		t.Errorf("status = %d, want 1; stderr %q", status, stderr)
+	}
+	want := reportOf(2, false, 100000, `{"at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "", "")
+	if diff := cmp.Diff(want, stdout); diff != "" {
+		t.Errorf("report (-want +got):\n%s", diff)
+	}
+}
+
 func TestMainReportsAlikeWithAnyJobs(t *testing.T) {
 	// Setup: a tree of branching 3, each leaf stuck.
 	g := &graph{initial: []string{"r"}, pairs: map[string][][2]string{}}
@@ -177,13 +206,19 @@ func TestMainRefusesWhatItCannotDo(t *testing.T) {
 		"--por":                {args: []string{"--por"}, want: "--por: the driver does not support it yet"},
 		"--symmetry":           {args: []string{"--symmetry"}, want: "--symmetry: the driver does not support it yet"},
 		"--stats":              {args: []string{"--stats"}, want: "--stats: the driver does not support it yet"},
-		"--env":                {args: []string{"--env", "f=true"}, want: "--env: the driver does not support it yet"},
 		"--all":                {args: []string{"--all"}, want: "--all: the driver does not support it yet"},
 		"a bound not positive": {args: []string{"--max-states", "0"}, want: "--max-states"},
 		"no jobs":              {args: []string{"--jobs", "0"}, want: "--jobs"},
 		"a diagram":            {args: []string{"d.json"}, want: "d.json"},
 		"invariants":           {needs: model.Needs{Invariants: true}, want: "the checks data gives invariants, and the model has no part of the invariants"},
 		"a sample":             {needs: model.Needs{BeyondSample: true}, want: "the checks data gives a sample, and the model has no part beyond the sample"},
+		"a function left to --env": {args: []string{"--env", "f=true"}, needs: model.Needs{Declared: []string{"f"}, LeftToEnv: []string{"f"}},
+			want: "the checks data leaves a function of the environment to --env, and the model has no part of the environment"},
+		"--env giving an undeclared function": {args: []string{"--env", "g=true"}, needs: model.Needs{Declared: []string{"f"}},
+			want: `the environment gives "g", which the checks module's ENVIRONMENT does not declare`},
+		"a function left to --env it does not give": {needs: model.Needs{Declared: []string{"f"}, LeftToEnv: []string{"f"}},
+			want: `nothing decides the environment's functions "f"`},
+		"--env not NAME=true|false": {args: []string{"--env", "f"}, want: `--env expects NAME=true or NAME=false, not 'f'`},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

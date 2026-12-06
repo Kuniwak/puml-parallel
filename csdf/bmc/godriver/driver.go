@@ -15,6 +15,7 @@ import (
 	"strconv"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
@@ -30,7 +31,7 @@ type unsupportedOption struct {
 
 // unsupported are csdfirbmc's options the driver does not take.
 var unsupported = []unsupportedOption{
-	{name: "env"}, {name: "avoid"}, {name: "within"}, {name: "first", isBool: true}, {name: "all", isBool: true},
+	{name: "avoid"}, {name: "within"}, {name: "first", isBool: true}, {name: "all", isBool: true},
 	{name: "cone", isBool: true, instead: "the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"},
 	{name: "por", isBool: true}, {name: "symmetry", isBool: true},
 	{name: "stats", isBool: true}, {name: "progress"}, {name: "checkpoint"}, {name: "checkpoint-every"}, {name: "resume"},
@@ -52,15 +53,17 @@ func (r refused) isSet() bool      { return *r.given }
 type options struct {
 	maxStates int
 	jobs      int
+	env       map[string]bool
 	witness   string
 }
 
 func parse(args []string, stderr io.Writer) (*options, error) {
-	o := &options{}
+	o := &options{env: map[string]bool{}}
 	fs := flag.NewFlagSet("driver", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.IntVar(&o.maxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
 	fs.IntVar(&o.jobs, "jobs", 1, "explore the states in this many goroutines; the report is the same")
+	fs.Var(cliflag.Env(o.env), "env", cliflag.EnvUsage)
 	fs.StringVar(&o.witness, "witness", "", "write under this directory, new or empty, a shortest trace covering each edge and each end, as csdftracechk reads a trace, in place of the report; needs the edge labels")
 	var json bool
 	fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
@@ -105,7 +108,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
 	o, err := parse(args, stderr)
 	if err == nil {
-		err = needs.Check(m)
+		m, err = needs.Prepare(m, o.env)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)

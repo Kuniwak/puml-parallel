@@ -3,10 +3,9 @@ package tools
 import (
 	"errors"
 	"flag"
-	"fmt"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
 )
 
 // DeclareCheckerOptions declares -checks, -evaluator, -evaluator-module
@@ -16,7 +15,7 @@ func DeclareCheckerOptions(flags *flag.FlagSet, checker *bmc.Checker) {
 	flags.StringVar(&checker.Checks, "checks", "", "the checks csdfirbmc reads: checks data (checks.json, docs/GLUE_COMMANDS.md), told from a checks module (TYPES, GHOSTS, INVARIANTS) by its content; with a glue, the value prompt suggests the values the clauses admit")
 	flags.StringVar(&checker.Evaluator, "evaluator", "", "the command line of the glue lifting the markers of a diagram recording its language, and with -checks the one csdfirbmc reads the clauses through")
 	flags.StringVar(&checker.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, such as csdfbmc.python_glue")
-	flags.Func("env", "with -checks, give the function of the environment NAME the value true or false, as csdfirbmc --env NAME=true|false does (repeatable)", func(word string) error {
+	flags.Func("env", "with -checks, "+cliflag.EnvUsage+", as csdfirbmc --env NAME=true|false does", func(word string) error {
 		b, err := parseBinding(word)
 		if err != nil {
 			return err
@@ -26,14 +25,14 @@ func DeclareCheckerOptions(flags *flag.FlagSet, checker *bmc.Checker) {
 	})
 }
 
-// parseBinding reads NAME=true or NAME=false as csdfirbmc reads --env: the
-// name is everything before the last "=", and must not be empty.
+// parseBinding reads NAME=true or NAME=false as csdfirbmc reads --env
+// (cliflag.ParseBinding).
 func parseBinding(word string) (bmc.Binding, error) {
-	i := strings.LastIndex(word, "=")
-	if i <= 0 || (word[i+1:] != "true" && word[i+1:] != "false") {
-		return bmc.Binding{}, fmt.Errorf("-env expects NAME=true or NAME=false, not %q", word)
+	name, value, err := cliflag.ParseBinding("-env", word)
+	if err != nil {
+		return bmc.Binding{}, err
 	}
-	return bmc.Binding{Name: word[:i], Value: word[i+1:] == "true"}, nil
+	return bmc.Binding{Name: name, Value: value}, nil
 }
 
 // ValidateCheckerOptions refuses the checker options csdfirbmc could not run

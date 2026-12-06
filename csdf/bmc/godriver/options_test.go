@@ -29,7 +29,7 @@ func csdfirbmcOptions(t *testing.T) []string {
 func TestEveryOptionOfCsdfirbmcIsTakenOrRefusedByName(t *testing.T) {
 	// Setup: the driver takes these; the glue options name no exploration,
 	// an emitted model having its glue compiled in.
-	taken := []string{"max-states", "jobs", "json"}
+	taken := []string{"max-states", "jobs", "json", "env"}
 	glue := []string{"evaluator", "evaluator-module"}
 
 	// Execute

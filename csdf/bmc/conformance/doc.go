@@ -8,6 +8,7 @@
 // driver, a JSON array of strings; report.json, csdfirbmc's JSON report
 // expected; and, for each language, a directory named after it holding the
 // DEFS of that language (go/ the files of the package defs). A case whose
-// diagram is of constructs alone needs no DEFS but an empty one, and is
-// the same model in every language.
+// diagram is of constructs, and of atoms the environment of its checks
+// data declares, needs no DEFS but an empty one, and is the same model in
+// every language.
 package conformance
