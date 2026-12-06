@@ -46,31 +46,61 @@ func DeclarePythonOption(flags *flag.FlagSet, python *string) {
 // after f. A glue that does not start or provides no rendering, and a
 // marker no glue lifts, end the tool with exit 2.
 func WithLift(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift) error) error {
-	var started *glue.Client
+	glues := &recordedGlues{command: g, inout: inout}
 	var foreign coreio.Lift
 	other := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
-		if !g.Given() {
-			return clause.And{}, &rendering.Error{Err: fmt.Errorf("the diagram records the language %s %s, whose markers only its glue reads: give -evaluator or -evaluator-module", l.Name, l.Version)}
-		}
 		if foreign == nil {
-			client, err := csdfbmc.StartGlue(g, inout.Env, inout.Stderr)
+			r, err := glues.other(l)
 			if err != nil {
-				return clause.And{}, &rendering.Error{Err: err}
-			}
-			started = client
-			r, err := client.Rendering()
-			if err != nil {
-				return clause.And{}, &rendering.Error{Err: err}
+				return clause.And{}, err
 			}
 			foreign = rendering.LiftWith(r)
 		}
 		return foreign(c, role, l)
 	}
 	err := f(gomarkers.LiftRecorded(other))
-	if started != nil {
-		err = errors.Join(err, started.Close())
+	return renderingExit(errors.Join(err, glues.close()))
+}
+
+// recordedGlues are the glues a tool reading constructs reads the markers
+// of a language other than go by: the glue command names, started, and
+// asked for rendering, when first needed.
+type recordedGlues struct {
+	command  csdfbmc.GlueCommand
+	inout    *cli.ProcInout
+	started  *glue.Client
+	rendered rendering.Glue
+}
+
+// other is the glue of the language l, other than go, which a diagram
+// records; a glue not given, one that does not start and one providing no
+// rendering are a *rendering.Error.
+func (r *recordedGlues) other(l *core.Language) (rendering.Glue, error) {
+	if r.rendered != nil {
+		return r.rendered, nil
 	}
-	return renderingExit(err)
+	if !r.command.Given() {
+		return nil, &rendering.Error{Err: fmt.Errorf("the diagram records the language %s %s, whose markers only its glue reads: give -evaluator or -evaluator-module", l.Name, l.Version)}
+	}
+	client, err := csdfbmc.StartGlue(r.command, r.inout.Env, r.inout.Stderr)
+	if err != nil {
+		return nil, &rendering.Error{Err: err}
+	}
+	r.started = client
+	rendered, err := client.Rendering()
+	if err != nil {
+		return nil, &rendering.Error{Err: err}
+	}
+	r.rendered = rendered
+	return rendered, nil
+}
+
+// close ends the glue other started, if any.
+func (r *recordedGlues) close() error {
+	if r.started == nil {
+		return nil
+	}
+	return r.started.Close()
 }
 
 // ReadBytesLifted is the diagram in raw as coreio.ReadBytes reads it, its
