@@ -226,19 +226,31 @@ func TestATermConstructRenderedAsAConjunctIsAnErrorSayingSo(t *testing.T) {
 }
 
 func TestAConjunctionOfNoMarkerLiftsToItsConjuncts(t *testing.T) {
-	// Execute
-	got, ok, err := gomarkers.Lift(spelled("Gt($0, 0) && Lt($0, 3)"), []bool{false})
-
-	// Assert
-	if err != nil || !ok {
-		t.Fatalf("lifted to %v, %t, %v", got, ok, err)
+	atom := func(text []string, holes []int) gomarkers.Form {
+		return gomarkers.Form{"atom": map[string]any{"text": text, "holes": holes, "primed": []bool{false}}}
 	}
-	want := gomarkers.Form{"and": []any{
-		gomarkers.Form{"atom": map[string]any{"text": []string{"Gt(", ", 0)"}, "holes": []int{0}, "primed": []bool{false}}},
-		gomarkers.Form{"atom": map[string]any{"text": []string{"Lt(", ", 3)"}, "holes": []int{0}, "primed": []bool{false}}},
-	}}
-	if !gomarkers.Equal(want, got) {
-		t.Errorf("want %v, got %v", want, got)
+	tests := map[string]struct {
+		text string
+		want gomarkers.Form
+	}{
+		"two atoms (representative value)": {"Gt($0, 0) && Lt($0, 3)", gomarkers.Form{"and": []any{
+			atom([]string{"Gt(", ", 0)"}, []int{0}),
+			atom([]string{"Lt(", ", 3)"}, []int{0}),
+		}}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, ok, err := gomarkers.Lift(spelled(tt.text), []bool{false})
+
+			// Assert
+			if err != nil || !ok {
+				t.Fatalf("lifted to %v, %t, %v", got, ok, err)
+			}
+			if !gomarkers.Equal(tt.want, got) {
+				t.Errorf("want %v, got %v", tt.want, got)
+			}
+		})
 	}
 }
 
