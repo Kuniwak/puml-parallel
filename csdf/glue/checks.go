@@ -171,6 +171,18 @@ func (b Binding) MarshalJSON() ([]byte, error) {
 	return json.Marshal(ws)
 }
 
+func (b *Binding) UnmarshalJSON(data []byte) error {
+	var ws map[string]value.Wire
+	if err := json.Unmarshal(data, &ws); err != nil {
+		return err
+	}
+	*b = make(Binding, len(ws))
+	for k, w := range ws {
+		(*b)[k] = w.V
+	}
+	return nil
+}
+
 // Checks asks what the checks module gives a walk.
 func (c *Client) Checks() (Checks, error) {
 	var answer struct {
