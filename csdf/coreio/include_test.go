@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"errors"
@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )
 
@@ -32,7 +34,7 @@ func includeAt(t *testing.T, es []csdf.Element, at ...int) *csdf.PragmaSyntax {
 }
 
 // under is include, saying it read each file from under dir.
-func under(dir string, include Include) Include {
+func under(dir string, include coreio.Include) coreio.Include {
 	return func(p string) (string, string, error) {
 		src, read, err := include(p)
 		return src, filepath.Join(dir, read), err
@@ -81,7 +83,7 @@ func TestResolveIncludes(t *testing.T) {
 			}
 
 			// Execute
-			got, err := resolveIncludesStep2(tree, under(c.base, SourcesIncluder(sources)))
+			got, err := step2test.ResolveIncludes(tree, under(c.base, coreio.SourcesIncluder(sources)))
 
 			// Assert
 			if err != nil {
@@ -130,7 +132,7 @@ func TestResolveFileIncludes(t *testing.T) {
 			}
 
 			// Execute
-			got, err := ResolveFileIncludes(tree, c.base)
+			got, err := coreio.ResolveFileIncludes(tree, c.base)
 
 			// Assert
 			if c.wantErr != "" {
@@ -157,7 +159,7 @@ func TestResolveIncludesLeavesTheTreeGivenAsItIs(t *testing.T) {
 	}
 
 	// Execute
-	if _, err := resolveIncludesStep2(tree, SourcesIncluder(map[string]string{"A.puml": "@startuml A\n@enduml\n"})); err != nil {
+	if _, err := step2test.ResolveIncludes(tree, coreio.SourcesIncluder(map[string]string{"A.puml": "@startuml A\n@enduml\n"})); err != nil {
 		t.Fatal(err)
 	}
 
@@ -221,10 +223,10 @@ func TestResolveIncludesRefuses(t *testing.T) {
 			}
 
 			// Execute
-			_, err = resolveIncludesStep2(tree, SourcesIncluder(c.sources))
+			_, err = step2test.ResolveIncludes(tree, coreio.SourcesIncluder(c.sources))
 
 			// Assert
-			var ie *IncludeError
+			var ie *coreio.IncludeError
 			if !errors.As(err, &ie) {
 				t.Fatalf("got %v, want an IncludeError", err)
 			}

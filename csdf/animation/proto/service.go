@@ -20,6 +20,11 @@ type entry struct {
 	id      string
 	path    string
 	session *animation.Session
+	// shown is the session's diagram with its clauses written back as it
+	// spells them (core.SpellDiagram), which the text renders, and display
+	// how the view shows them (animation.DisplayOf).
+	shown   *core.Diagram
+	display *animation.Display
 	// cleanup runs when the session is removed, after its suggester.
 	cleanup func()
 }
@@ -40,9 +45,10 @@ type Service struct {
 	// checkers builds the suggesters of a session that names its own
 	// checker; nil when the service takes none.
 	checkers CheckerSuggesters
-	// lift reads the markers of a new session's diagram; coreio.NoLift
-	// unless WithLift gives one.
+	// lift reads the markers of a new session's diagram.
 	lift coreio.Lift
+	// spell writes a session's clauses back for display.
+	spell core.Spell
 	// environmentCheck refuses a replay whose report was made in an
 	// environment the suggesters do not walk.
 	environmentCheck EnvironmentCheck
@@ -76,23 +82,20 @@ func AnyEnvironment(*animation.Environment) error { return nil }
 // another environment; AnyEnvironment refuses none. suggesters builds the
 // suggester of every session, whose value prompts then suggest values and
 // accept statevar picks; animation.NoSuggesters when the daemon has no
-// checker.
-func NewService(version string, debug bool, environmentCheck EnvironmentCheck, suggesters animation.SuggesterFactory) *Service {
+// checker. lift reads the markers of a new session's diagram
+// (docs/NO_BUILTIN_SYNTAX.md); coreio.NoLift when the daemon has no glue.
+// spell writes its clauses back for display (Display); core.AsWritten shows
+// them as written.
+func NewService(version string, debug bool, environmentCheck EnvironmentCheck, suggesters animation.SuggesterFactory, lift coreio.Lift, spell core.Spell) *Service {
 	return &Service{
 		sessions:         map[string]*entry{},
 		version:          version,
 		debug:            debug,
 		environmentCheck: environmentCheck,
 		suggesters:       suggesters,
-		lift:             coreio.NoLift,
+		lift:             lift,
+		spell:            spell,
 	}
-}
-
-// WithLift makes s read the markers of a new session's diagram by lift
-// (docs/NO_BUILTIN_SYNTAX.md). It answers s.
-func (s *Service) WithLift(lift coreio.Lift) *Service {
-	s.lift = lift
-	return s
 }
 
 // Handle dispatches one request and returns its response.
@@ -148,6 +151,14 @@ func (s *Service) handleSessionNew(req Request) Response {
 			return s.errorFromErr(err)
 		}
 	}
+	shown, err := core.SpellDiagram(diagram, s.spell)
+	if err != nil {
+		return s.errorFromErr(err)
+	}
+	display, err := animation.DisplayOf(diagram, shown, s.spell)
+	if err != nil {
+		return s.errorFromErr(err)
+	}
 	sg, cleanup, err := suggesters(diagram)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -157,7 +168,7 @@ func (s *Service) handleSessionNew(req Request) Response {
 		cleanup()
 		return s.errorFromErr(err)
 	}
-	e := &entry{path: req.Path, session: session, cleanup: cleanup}
+	e := &entry{path: req.Path, session: session, shown: shown, display: display, cleanup: cleanup}
 	s.nextID++
 	e.id = strconv.Itoa(s.nextID)
 	s.sessions[e.id] = e
@@ -389,9 +400,10 @@ func viewResponse(e *entry) Response {
 	view := View{}
 	if sess.Mode() == animation.ModeValues {
 		pending := sess.Pending()
-		animation.RenderStateValuePrompt(&buf, sess.Diagram(), pending)
+		animation.RenderStateValuePrompt(&buf, e.shown, pending)
 		view.Mode = "values"
-		view.Pending = &Pending{Previous: pending.Prev, Group: pending.Target, Guard: animation.ClauseText(pending.Guard), Post: animation.ClauseText(pending.Post), PostFrame: animation.FrameOf(pending.Post), Edge: pending.Edge, Determined: animation.Determined(pending)}
+		guardLines, postFrame := e.display.Pending(pending)
+		view.Pending = &Pending{Previous: pending.Prev, Group: pending.Target, Guard: animation.ClauseText(pending.Guard), GuardLines: guardLines, Post: animation.ClauseText(pending.Post), PostFrame: postFrame, Edge: pending.Edge, Determined: animation.Determined(pending)}
 		for _, name := range pending.Target.Vars {
 			if f, ok := animation.Family(sess.Diagram(), name); ok {
 				view.Pending.Families = append(view.Pending.Families, name)
@@ -416,12 +428,12 @@ func viewResponse(e *entry) Response {
 		view.Families = familiesOf(sess.Diagram(), current)
 	} else {
 		current, _ := sess.Current()
-		animation.RenderState(&buf, sess.Diagram(), current)
+		animation.RenderState(&buf, e.shown, current)
 		view.Mode = "command"
 		view.State = &current
 		view.Families = familiesOf(sess.Diagram(), current)
-		view.Transitions = transitionsOf(sess)
-		view.Ends = endsOf(sess)
+		view.Transitions = transitionsOf(sess, e.display)
+		view.Ends = endsOf(sess, e.display)
 	}
 	return Response{OK: true, Session: e.id, Output: buf.String(), Data: mustData(view)}
 }
@@ -434,22 +446,27 @@ func eventFields(e core.Event) []EventField {
 	return out
 }
 
-func transitionsOf(sess *animation.Session) []Transition {
+// transitionsOf are the transitions sess offers, the lines of their clauses
+// as display shows them.
+func transitionsOf(sess *animation.Session, display *animation.Display) []Transition {
+	current, _ := sess.Current()
 	edges := sess.Transitions()
 	out := make([]Transition, len(edges))
 	for i, edge := range edges {
+		shown := display.Edge(current.ID, i)
 		out[i] = Transition{
-			Index:     i,
-			Event:     edge.Event.Label(),
-			Channel:   edge.Event.Channel,
-			Fields:    eventFields(edge.Event),
-			Dst:       edge.Dst,
-			DstName:   animation.StateName(sess.Diagram(), edge.Dst),
-			Guard:     animation.ClauseText(edge.Guard),
-			Post:      animation.ClauseText(edge.Post),
-			PostFrame: animation.FrameOf(edge.Post),
-			Line:      edge.Line,
-			Moves:     movesOf(sess.Diagram(), edge),
+			Index:      i,
+			Event:      edge.Event.Label(),
+			Channel:    edge.Event.Channel,
+			Fields:     eventFields(edge.Event),
+			Dst:        edge.Dst,
+			DstName:    animation.StateName(sess.Diagram(), edge.Dst),
+			Guard:      animation.ClauseText(edge.Guard),
+			GuardLines: shown.GuardLines,
+			Post:       animation.ClauseText(edge.Post),
+			PostFrame:  shown.PostFrame,
+			Line:       edge.Line,
+			Moves:      movesOf(sess.Diagram(), edge),
 		}
 	}
 	return out
@@ -508,11 +525,14 @@ func familiesOf(d *core.Diagram, state animation.State) []FamilyView {
 // kindNames are the names Move.Kind gives the kinds of a move.
 var kindNames = map[core.MoveKind]string{core.Stay: "stay", core.Creation: "creation", core.Deletion: "deletion"}
 
-func endsOf(sess *animation.Session) []End {
+// endsOf are the end edges sess offers, the lines of their guards as
+// display shows them.
+func endsOf(sess *animation.Session, display *animation.Display) []End {
+	current, _ := sess.Current()
 	ends := sess.Ends()
 	out := make([]End, len(ends))
 	for i, end := range ends {
-		out[i] = End{Index: i, Guard: animation.ClauseText(end.Guard)}
+		out[i] = End{Index: i, Guard: animation.ClauseText(end.Guard), GuardLines: display.End(current.ID, i)}
 	}
 	return out
 }

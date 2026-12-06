@@ -153,8 +153,9 @@ class Checks:
     environment: dict[str, "Given | None"] = field(default_factory=dict)
     # symmetric: the types whose values, IDs, --symmetry may rename.
     symmetric: tuple[str, ...] = ()
-    # code: what computes the updates and the invariants.
-    code: Code = NO_CODE
+    # code: what computes the updates and the invariants; NO_CODE when the
+    # checks have none.
+    code: Code = field(kw_only=True)
 
     @property
     def samples(self) -> frozenset[str]:

@@ -3,12 +3,12 @@ package leanglue_test
 import (
 	"bytes"
 	"flag"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 )
 
@@ -19,52 +19,13 @@ const (
 	lintData    = "testdata/lint"
 )
 
-// answers is what cmd answers the requests of the file at path.
-func answers(t *testing.T, cmd *exec.Cmd, path string) []byte {
-	t.Helper()
-	requests, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cmd.Stdin = bytes.NewReader(requests)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("%s: %v\n%s", cmd, err, stderr.String())
-	}
-	return out
-}
-
 func pythonAnswers(t *testing.T) []byte {
 	t.Helper()
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
 	defs, err := filepath.Abs(filepath.Join(conformance, "defs.lean"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command(python, "-E", "-s", "-B", "-m", "csdfbmc.prover_glue", "lean", defs)
-	cmd.Dir = "../../.."
-	return answers(t, cmd, filepath.Join(conformance, "lean.jsonl"))
-}
-
-// want is the answers of the file at path, written by write first with
-// -update.
-func want(t *testing.T, path string, write func() []byte) []byte {
-	t.Helper()
-	if *update {
-		if err := os.WriteFile(path, write(), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	bs, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return bs
+	return gluetest.Answers(t, gluetest.Python(t, "csdfbmc.prover_glue", "lean", defs), filepath.Join(conformance, "lean.jsonl"))
 }
 
 // withLint is the answers of the Python glue as the Lean glue gives them:
@@ -74,43 +35,32 @@ func withLint(answers []byte) []byte {
 	return bytes.ReplaceAll(answers, []byte(`"reads": ["1", "2"], "supports": ["lift"]}`), []byte(`"reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}`))
 }
 
-// assertSameLines fails t on each line got answers otherwise than want.
-func assertSameLines(t *testing.T, requestsPath string, got, want []byte) {
+func leanAnswers(t *testing.T) []byte {
 	t.Helper()
-	requests, err := os.ReadFile(requestsPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	asked := strings.Split(string(requests), "\n")
-	g, w := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
-	if len(g) != len(w) {
-		t.Errorf("%d answers; want %d", len(g)-1, len(w)-1)
-	}
-	for k := 0; k < len(g) && k < len(w); k++ {
-		if g[k] != w[k] {
-			t.Errorf("request %d %s\n got  %s\n want %s", k+1, asked[k], g[k], w[k])
-		}
-	}
+	return gluetest.Answers(t, exec.Command(leangluetest.Glue(t), filepath.Join(conformance, "defs.lean")), filepath.Join(conformance, "lean.jsonl"))
 }
 
-func TestTheLeanGlueAnswersEveryRequestAsThePythonGlueDoes(t *testing.T) {
-	// Setup
-	glue := leangluetest.Glue(t)
-	wanted := want(t, filepath.Join(conformance, "lean.answers"), func() []byte { return pythonAnswers(t) })
+func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
+	// In order: with -update the Python glue writes lean.answers, which the
+	// Lean glue, tested after, is held to.
+	tests := []struct {
+		name    string
+		answers func(t *testing.T) []byte
+		want    func(t *testing.T, path string, got []byte) []byte
+		as      func(answers []byte) []byte
+	}{
+		{name: "python", answers: pythonAnswers, want: func(t *testing.T, path string, got []byte) []byte { return gluetest.Golden(t, path, *update, got) }, as: func(answers []byte) []byte { return answers }},
+		{name: "lean", answers: leanAnswers, want: func(t *testing.T, path string, _ []byte) []byte { return gluetest.Read(t, path) }, as: withLint},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// Execute
+			got := tt.answers(t)
 
-	// Execute
-	got := answers(t, exec.Command(glue, filepath.Join(conformance, "defs.lean")), filepath.Join(conformance, "lean.jsonl"))
-
-	// Assert
-	assertSameLines(t, filepath.Join(conformance, "lean.jsonl"), got, withLint(wanted))
-}
-
-func TestThePythonGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
-	// Execute
-	got := pythonAnswers(t)
-
-	// Assert
-	assertSameLines(t, filepath.Join(conformance, "lean.jsonl"), got, want(t, filepath.Join(conformance, "lean.answers"), func() []byte { return got }))
+			// Assert
+			gluetest.AssertSameLines(t, filepath.Join(conformance, "lean.jsonl"), got, tt.as(tt.want(t, filepath.Join(conformance, "lean.answers"), got)))
+		})
+	}
 }
 
 func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T) {
@@ -123,10 +73,10 @@ func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T
 	for name, args := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := answers(t, exec.Command(glue, args...), filepath.Join(lintData, "lint.jsonl"))
+			got := gluetest.Answers(t, exec.Command(glue, args...), filepath.Join(lintData, "lint.jsonl"))
 
 			// Assert
-			assertSameLines(t, filepath.Join(lintData, "lint.jsonl"), got, want(t, filepath.Join(lintData, name), func() []byte { return got }))
+			gluetest.AssertSameLines(t, filepath.Join(lintData, "lint.jsonl"), got, gluetest.Golden(t, filepath.Join(lintData, name), *update, got))
 		})
 	}
 }

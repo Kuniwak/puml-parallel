@@ -11,28 +11,34 @@ import (
 )
 
 func TestReadDiagramResolvesIncludesAgainstTheBaseItIsGiven(t *testing.T) {
-	// Arrange
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "S.puml"), []byte("@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n"), 0o644); err != nil {
-		t.Fatal(err)
+	cases := map[string]struct {
+		base    func(t *testing.T, dir string) coreio.Base
+		wantErr bool
+	}{
+		"the directory of S.puml":    {base: func(_ *testing.T, dir string) coreio.Base { return coreio.BaseDir(dir) }},
+		"a directory without S.puml": {base: func(t *testing.T, _ string) coreio.Base { return coreio.BaseDir(t.TempDir()) }, wantErr: true},
 	}
-	raw := []byte("@startuml\n!include S.puml\n@enduml\n")
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "S.puml"), []byte("@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
 
-	// Act
-	_, errInDir := coreio.ReadDiagram("", raw, coreio.BaseDir(dir))
-	_, errElsewhere := coreio.ReadDiagram("", raw, coreio.BaseDir(t.TempDir()))
+			// Execute
+			_, err := coreio.ReadDiagram("", []byte("@startuml\n!include S.puml\n@enduml\n"), c.base(t, dir))
 
-	// Assert
-	if errInDir != nil {
-		t.Errorf("coreio.ReadDiagram() against the directory of S.puml: error = %v", errInDir)
-	}
-	if errElsewhere == nil {
-		t.Error("coreio.ReadDiagram() against a directory without S.puml: no error")
+			// Assert
+			if (err != nil) != c.wantErr {
+				t.Errorf("coreio.ReadDiagram() error = %v, want an error: %v", err, c.wantErr)
+			}
+		})
 	}
 }
 
 func TestReadDiagramRefusesJSON(t *testing.T) {
-	// Act
+	// Execute
 	_, err := coreio.ReadDiagram("", []byte(`{"kind":"csdf-syntax-tree","version":3,"body":[]}`), coreio.BaseDir("."))
 
 	// Assert
@@ -42,19 +48,23 @@ func TestReadDiagramRefusesJSON(t *testing.T) {
 }
 
 func TestBaseOf(t *testing.T) {
+	// Setup
 	tree := &csdf.SyntaxTree{Path: "dir/G.puml"}
 	cases := map[string]struct {
 		base coreio.Base
 		want string
 	}{
-		"of the tree":  {base: coreio.BaseOfTree(), want: "dir"},
-		"a given one":  {base: coreio.BaseDir("elsewhere"), want: "elsewhere"},
-		"the zero one": {base: coreio.Base{}, want: ""},
+		"of the tree": {base: coreio.BaseOfTree(), want: "dir"},
+		"a given one": {base: coreio.BaseDir("elsewhere"), want: "elsewhere"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			if got := c.base.Of(tree); got != c.want {
-				t.Errorf("Of() = %q, want %q", got, c.want)
+			// Execute
+			got := c.base(tree)
+
+			// Assert
+			if got != c.want {
+				t.Errorf("base() = %q, want %q", got, c.want)
 			}
 		})
 	}

@@ -352,3 +352,52 @@ func TestUsageSpeaksOfConstructsNotBuiltins(t *testing.T) {
 		}
 	}
 }
+
+func TestNewMainFuncWritesThePostAndItsAnyValueAsTheDiagramSpellsThem(t *testing.T) {
+	type testCase struct {
+		Edge string
+		Want string // in the TSV, which quotes a message holding a double quote.
+	}
+
+	testCases := map[string]testCase{
+		"a post holding the Go glue's any_value is quoted as written (representative value)": {
+			Edge: `s0 --> s0 : a ; ; csdfbuiltin.AnyValue($m', "Nat")`,
+			Want: "-\t7\t7\tpost-leaves-variable-free\tHINT\t\"The edge `s0` -> `s0` on `a` has the post `csdfbuiltin.AnyValue($m', \"\"Nat\"\")`, which does not name `n'`",
+		},
+		"the choice is suggested as the Go glue's any_value (representative value)": {
+			Edge: "s0 --> s0 : a ; ; csdfbuiltin.Eq($m', $m)",
+			Want: "if the choice is intended, say so with any_value, such as `csdfbuiltin.AnyValue($n', \"\"Nat\"\")`.",
+		},
+	}
+
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup: a diagram of the Go glue whose edge leaves n free.
+			cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
+			spy := cli.SpyProcInout()
+			spy.Stdin = strings.NewReader(strings.Join([]string{
+				"@startuml",
+				"' CSDF-LANGUAGE go 2",
+				`state "s0" as s0`,
+				"s0 : n ; Nat",
+				"s0 : m ; Nat",
+				"[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($m', csdfbuiltin.Int(0))",
+				testCase.Edge,
+				"@enduml",
+				"",
+			}, "\n"))
+
+			// Execute
+			exitStatus := cmdFunc(nil, spy.New())
+
+			// Assert
+			if exitStatus != 0 {
+				t.Log(spy.Stderr.String())
+				t.Errorf("want 0, got %d", exitStatus)
+			}
+			if !strings.Contains(spy.Stdout.String(), testCase.Want) {
+				t.Errorf("want %q in\n%s", testCase.Want, spy.Stdout.String())
+			}
+		})
+	}
+}

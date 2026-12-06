@@ -4,14 +4,14 @@ import tempfile
 import textwrap
 import unittest
 
-from csdfbmc.checks import Checks, load_checks, PurityError
+from csdfbmc.checks import NO_CODE, Checks, load_checks, PurityError
 from csdfbmc.values import sample
 
 
 class TypesTest(unittest.TestCase):
     def test_a_type_ranges_over_the_values_types_gives_it(self):
         # Setup
-        checks = Checks(types={"会員ID": ["a1", "a2"]})
+        checks = Checks(code=NO_CODE, types={"会員ID": ["a1", "a2"]})
 
         # Execute
         values = checks.carrier("会員ID")
@@ -21,7 +21,7 @@ class TypesTest(unittest.TestCase):
 
     def test_the_samples_follow_the_types_they_are_replaced_by(self):
         # Setup
-        checks = Checks(types={"ID": sample(["a1"], beyond=["a2"])})
+        checks = Checks(code=NO_CODE, types={"ID": sample(["a1"], beyond=["a2"])})
 
         # Execute
         replaced = dataclasses.replace(checks, types={"ID": ["a1", "a2"]})
@@ -31,7 +31,7 @@ class TypesTest(unittest.TestCase):
 
     def test_any_has_no_values_to_enumerate(self):
         # Setup
-        checks = Checks(types={"額": [1, 2]})
+        checks = Checks(code=NO_CODE, types={"額": [1, 2]})
 
         # Execute, Assert
         with self.assertRaisesRegex(KeyError, "the type any constrains nothing and has no values to range over"):
@@ -39,7 +39,7 @@ class TypesTest(unittest.TestCase):
 
     def test_a_type_types_does_not_give_is_refused(self):
         # Setup
-        checks = Checks(types={"額": [1, 2]})
+        checks = Checks(code=NO_CODE, types={"額": [1, 2]})
 
         # Execute, Assert
         with self.assertRaisesRegex(KeyError, "no type '会員ID' in TYPES"):

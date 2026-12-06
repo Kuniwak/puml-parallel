@@ -119,18 +119,25 @@ func ran(t *testing.T, dir, exe string, args ...string) string {
 	return string(out)
 }
 
+// nativeBuilt is the executable csdfirbmc go builds of diagram, written
+// at file, with c's DEFS and checks data.
+func nativeBuilt(t *testing.T, goCmd string, c testCase, diagram []byte, file string) string {
+	t.Helper()
+	b := compile.Builder{Go: goCmd, Cache: t.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
+		Environ: os.Environ(), Target: compile.Native}
+	exe, err := b.Build(compile.Inputs{Diagram: diagram, File: file, Defs: filepath.Join(c.dir, "go"), Module: filepath.Join(c.dir, "checks.json")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return exe
+}
+
 func TestTheReportsExpectedAreCsdfirbmcGos(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			b := compile.Builder{Go: goCmd, Cache: t.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
-				Environ: os.Environ(), Target: compile.Native}
-			exe, err := b.Build(compile.Inputs{Diagram: c.diagram, File: filepath.Join(c.dir, "diagram.json"),
-				Defs: filepath.Join(c.dir, "go"), Module: filepath.Join(c.dir, "checks.json")})
-			if err != nil {
-				t.Fatal(err)
-			}
+			exe := nativeBuilt(t, goCmd, c, c.diagram, filepath.Join(c.dir, "diagram.json"))
 
 			// Execute
 			got := ran(t, ".", exe, append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)...)
@@ -219,6 +226,17 @@ func alone(t *testing.T) bool {
 	return false
 }
 
+// runs are the runs of a model each case is checked by: plain, and with
+// jobs, the parts the visitor calls then asked from several goroutines at
+// once, which go test -race checks.
+var runs = []struct {
+	name  string
+	extra []string
+}{
+	{"plain", nil},
+	{"with --jobs 4", []string{"--jobs", "4"}},
+}
+
 func TestTheGoDriverReportsWhatIsExpectedOfAModelOfConstructs(t *testing.T) {
 	for name, c := range ofConstructs(t) {
 		t.Run(name, func(t *testing.T) {
@@ -226,20 +244,17 @@ func TestTheGoDriverReportsWhatIsExpectedOfAModelOfConstructs(t *testing.T) {
 				return
 			}
 
-			// Execute: with jobs, the parts the visitor calls are asked
-			// from several goroutines at once, which go test -race checks.
-			status, got, stderr := driven(t, c.testCase, c.module)
-			jobsStatus, jobs, jobsErr := driven(t, c.testCase, c.module, "--jobs", "4")
+			for _, run := range runs {
+				// Execute
+				status, got, stderr := driven(t, c.testCase, c.module, run.extra...)
 
-			// Verify
-			if status == 2 || jobsStatus == 2 {
-				t.Fatalf("status 2: %s%s", stderr, jobsErr)
-			}
-			if diff := cmp.Diff(c.report, got); diff != "" {
-				t.Errorf("the Go driver (-expected +got):\n%s", diff)
-			}
-			if diff := cmp.Diff(c.report, jobs); diff != "" {
-				t.Errorf("the Go driver with --jobs 4 (-expected +got):\n%s", diff)
+				// Verify
+				if status == 2 {
+					t.Fatalf("%s: status 2: %s", run.name, stderr)
+				}
+				if diff := cmp.Diff(c.report, got); diff != "" {
+					t.Errorf("the Go driver %s (-expected +got):\n%s", run.name, diff)
+				}
 			}
 		})
 	}
@@ -291,36 +306,29 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 				Files map[string]string `json:"files"`
 				Error string            `json:"error"`
 			}
-			if err := json.Unmarshal(goglue.New(defs, nil, b.Emit).Answer(request), &answer); err != nil || answer.Error != "" {
+			if err := json.Unmarshal(goglue.NewEmitting(defs, nil, b.Emit).Answer(request), &answer); err != nil || answer.Error != "" {
 				t.Fatalf("emit: %v %s", err, answer.Error)
 			}
-			dir := t.TempDir()
 			files := map[string][]byte{}
 			for p, text := range answer.Files {
 				files[p] = []byte(text)
 			}
-			if err := compile.WriteFiles(dir, files); err != nil {
+			dir := t.TempDir()
+			exe, err := b.BuildEmitted(dir, files)
+			if err != nil {
 				t.Fatal(err)
 			}
-			// Built as a user builds it, but with no module proxy: the
-			// module needs nothing it does not carry.
-			build := exec.Command(goCmd, "build", "-o", "check", ".")
-			build.Dir = dir
-			build.Env = append(os.Environ(), "GOFLAGS=", "GOPROXY=off")
-			if out, err := build.CombinedOutput(); err != nil {
-				t.Fatalf("go build: %v\n%s", err, out)
-			}
 
-			// Execute
-			got := ran(t, dir, filepath.Join(dir, "check"), c.args...)
-			jobs := ran(t, dir, filepath.Join(dir, "check"), append([]string{"--jobs", "4"}, c.args...)...)
+			for _, run := range runs {
+				t.Run(run.name, func(t *testing.T) {
+					// Execute
+					got := ran(t, dir, exe, append(slices.Clone(run.extra), c.args...)...)
 
-			// Verify
-			if diff := cmp.Diff(c.report, got); diff != "" {
-				t.Errorf("the emitted model (-expected +got):\n%s", diff)
-			}
-			if diff := cmp.Diff(c.report, jobs); diff != "" {
-				t.Errorf("the emitted model with --jobs 4 (-expected +got):\n%s", diff)
+					// Verify
+					if diff := cmp.Diff(c.report, got); diff != "" {
+						t.Errorf("the emitted model (-expected +got):\n%s", diff)
+					}
+				})
 			}
 		})
 	}

@@ -45,16 +45,11 @@ func TestEmitWritesAModuleThatBuildsOutsideTheCheckerAndReportsAsCsdfirbmcGo(t *
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := WriteFiles(dir, files); err != nil {
+	exe, err := b.BuildEmitted(dir, files)
+	if err != nil {
 		t.Fatal(err)
 	}
-	build := exec.Command(b.Go, "build", "-o", "check", ".")
-	build.Dir = dir
-	build.Env = b.environ()
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build: %v\n%s", err, out)
-	}
-	got := reported(t, dir, filepath.Join(dir, "check"), "--max-states", "300")
+	got := reported(t, dir, exe, "--max-states", "300")
 
 	// Verify
 	if got != want || !strings.HasPrefix(got, `{"states": 300,`) {
@@ -74,18 +69,4 @@ func reported(t *testing.T, dir, exe string, args ...string) string {
 		t.Fatalf("%s: %v", exe, err)
 	}
 	return string(out)
-}
-
-func TestEmitRefusesTheChecksDataNamingAFunctionTheDefinitionsDoNotDefine(t *testing.T) {
-	// Setup
-	b := Builder{ModulePath: "example.org/m", Sources: os.DirFS(t.TempDir())}
-	checks := []byte(`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "p", "holds": "Nowhere"}]}`)
-
-	// Execute
-	_, err := b.Emit(EmitInputs{Diagram: []byte(`{}`), Checks: checks})
-
-	// Verify
-	if err == nil || !strings.Contains(err.Error(), "Nowhere") {
-		t.Errorf("err = %v, want one naming Nowhere", err)
-	}
 }

@@ -2,7 +2,7 @@
 property reads is left out, and the walk finds what it found with it."""
 import unittest
 
-from csdfbmc.checks import Checks
+from csdfbmc.checks import NO_CODE, Checks
 from csdfbmc.tests import fixture
 from csdfbmc.tests.fixture import atom, diagram, edge, eq
 from csdfbmc.tests.test_explore import MEMBERS, COUNTER
@@ -26,8 +26,8 @@ def with_edge(d, i, e):
 class LeftOutTest(unittest.TestCase):
     def test_a_variable_nothing_reads_is_left_out(self):
         # Execute
-        full = fixture.explorer(MEMO, Checks(types=MEMO_TYPES)).run()
-        reduced = fixture.explorer(MEMO, Checks(types=MEMO_TYPES), cone=True).run()
+        full = fixture.explorer(MEMO, Checks(code=NO_CODE, types=MEMO_TYPES)).run()
+        reduced = fixture.explorer(MEMO, Checks(code=NO_CODE, types=MEMO_TYPES), cone=True).run()
 
         # Assert
         self.assertEqual(("memo",), reduced.left_out)
@@ -36,14 +36,14 @@ class LeftOutTest(unittest.TestCase):
 
     def test_a_variable_that_decides_something_is_kept(self):
         tests = {
-            "read by a guard": (with_edge(MEMO, 2, edge("a", "b", "stop", guard=[atom("$n == 0"), atom("$memo >= 0")])), Checks(types=MEMO_TYPES)),
-            "read by an end edge": (dict(MEMO, ends=[fixture.end("a", [atom("$memo == 3")])]), Checks(types=MEMO_TYPES)),
+            "read by a guard": (with_edge(MEMO, 2, edge("a", "b", "stop", guard=[atom("$n == 0"), atom("$memo >= 0")])), Checks(code=NO_CODE, types=MEMO_TYPES)),
+            "read by an end edge": (dict(MEMO, ends=[fixture.end("a", [atom("$memo == 3")])]), Checks(code=NO_CODE, types=MEMO_TYPES)),
             "read by an invariant": (MEMO, fixture.local_checks(types=MEMO_TYPES, invariants={"small": lambda memo: memo < 3})),
             "read by a ghost update": (MEMO, fixture.local_checks(types=MEMO_TYPES, ghosts={"g": (0, {"dec": lambda memo: memo})})),
-            "sent by an event": (with_edge(MEMO, 0, edge("a", "a", "dec!memo", guard=[atom("$n > 0")], post=[atom("$n' == $n - 1"), eq("memo'", "memo")])), Checks(types=MEMO_TYPES)),
-            "read by a post atom": (with_edge(MEMO, 0, edge("a", "a", "dec", guard=[atom("$n > 0")], post=[atom("$n' == $n - 1 + $memo * 0"), eq("memo'", "memo")])), Checks(types=MEMO_TYPES)),
-            "copied into a kept variable": (with_edge(MEMO, 1, edge("a", "a", "note?x", post=[eq("memo'", "x"), eq("n'", "memo")])), Checks(types=MEMO_TYPES)),
-            "written by two clauses that must agree": (with_edge(MEMO, 0, edge("a", "a", "dec", guard=[atom("$n > 0")], post=[atom("$n' == $n - 1"), eq("memo'", "memo"), atom("$memo' in (0, 1, 3)")])), Checks(types=MEMO_TYPES)),
+            "sent by an event": (with_edge(MEMO, 0, edge("a", "a", "dec!memo", guard=[atom("$n > 0")], post=[atom("$n' == $n - 1"), eq("memo'", "memo")])), Checks(code=NO_CODE, types=MEMO_TYPES)),
+            "read by a post atom": (with_edge(MEMO, 0, edge("a", "a", "dec", guard=[atom("$n > 0")], post=[atom("$n' == $n - 1 + $memo * 0"), eq("memo'", "memo")])), Checks(code=NO_CODE, types=MEMO_TYPES)),
+            "copied into a kept variable": (with_edge(MEMO, 1, edge("a", "a", "note?x", post=[eq("memo'", "x"), eq("n'", "memo")])), Checks(code=NO_CODE, types=MEMO_TYPES)),
+            "written by two clauses that must agree": (with_edge(MEMO, 0, edge("a", "a", "dec", guard=[atom("$n > 0")], post=[atom("$n' == $n - 1"), eq("memo'", "memo"), atom("$memo' in (0, 1, 3)")])), Checks(code=NO_CODE, types=MEMO_TYPES)),
         }
         for name, (d, checks) in tests.items():
             with self.subTest(name):
@@ -58,7 +58,7 @@ class LeftOutTest(unittest.TestCase):
 
     def test_a_map_of_a_family_is_kept(self):
         # Execute
-        reduced = fixture.explorer(MEMBERS, Checks(types={"k": ["a"]}), cone=True).run()
+        reduced = fixture.explorer(MEMBERS, Checks(code=NO_CODE, types={"k": ["a"]}), cone=True).run()
 
         # Assert
         self.assertEqual((), reduced.left_out)
@@ -93,11 +93,11 @@ class SameFindingsTest(unittest.TestCase):
     def test_small_diagrams_find_the_same_with_the_cone(self):
         bumping = dict(MEMO, edges=MEMO["edges"] + [edge("a", "a", "bump", guard=[atom("$n == 0")], post=[atom("$n' == $n + 1"), eq("memo'", "memo")])])
         tests = {
-            "a deadlock": (MEMO, Checks(types=MEMO_TYPES), {}),
+            "a deadlock": (MEMO, Checks(code=NO_CODE, types=MEMO_TYPES), {}),
             "a broken invariant": (MEMO, fixture.local_checks(types=MEMO_TYPES, invariants={"positive": lambda n: n > 0}), {}),
-            "a cycle that avoids an event": (bumping, Checks(types=MEMO_TYPES), {"avoid": "stop"}),
-            "a tau cycle": (with_edge(MEMO, 1, edge("a", "a", "tau", post=[atom("$memo' == 1"), eq("n'", "n")])), Checks(types={}), {}),
-            "a counter": (COUNTER, Checks(types={}), {}),
+            "a cycle that avoids an event": (bumping, Checks(code=NO_CODE, types=MEMO_TYPES), {"avoid": "stop"}),
+            "a tau cycle": (with_edge(MEMO, 1, edge("a", "a", "tau", post=[atom("$memo' == 1"), eq("n'", "n")])), Checks(code=NO_CODE, types={}), {}),
+            "a counter": (COUNTER, Checks(code=NO_CODE, types={}), {}),
         }
         for name, (d, checks, options) in tests.items():
             with self.subTest(name):

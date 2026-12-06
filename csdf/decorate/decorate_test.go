@@ -308,14 +308,12 @@ a --> a : t ; ; $x' is $x ∧ @in(z', y) ∧ @eq(y', y)
 		t.Fatal(err)
 	}
 	spell := func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
-		var out clause.And
-		for _, c := range clause.Flat(f) {
+		return clause.MapConjuncts(f, func(c clause.Formula) (clause.Formula, error) {
 			if _, ok := c.(clause.Builtin); ok {
-				c = clause.Atom{Parts: []clause.Part{clause.Text("IN z y")}}
+				return clause.Atom{Parts: []clause.Part{clause.Text("IN z y")}}, nil
 			}
-			out.Conjuncts = append(out.Conjuncts, c)
-		}
-		return out, nil
+			return c, nil
+		})
 	}
 
 	// Execute

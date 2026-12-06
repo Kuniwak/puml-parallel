@@ -27,7 +27,7 @@ func TestDefaultRulesReportAPostThatLeavesAVariableFree(t *testing.T) {
 	}, "\n")
 
 	// Execute
-	findings := lint.Run(lint.DefaultRules(), step2Input("a.puml", []byte(source)))
+	findings := lint.Run(lint.DefaultRules(core.AsWritten), step2Input("a.puml", []byte(source)))
 
 	// Assert
 	if !slices.ContainsFunc(findings, func(f lint.Finding) bool {
@@ -44,11 +44,11 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 	}
 
 	header := "file\tstart_line\tend_line\trule\tseverity\tmessage\n"
-	edgeFree := func(line, post, primed, plain, first, choice string) string {
-		return "a.puml\t" + line + "\t" + line + "\tpost-leaves-variable-free\tHINT\tThe edge `s0` -> `s1` on `a` has the post `" + post + "`, which does not name " + primed + ", so after the step " + plain + " may be any value of its type. If it should not change, keep it in the post, such as `@eq(" + first + ", " + strings.TrimSuffix(first, "'") + ")`; if the choice is intended, say so by binding it, such as `" + choice + "`.\n"
+	edgeFree := func(line, post, primed, plain, first string) string {
+		return "a.puml\t" + line + "\t" + line + "\tpost-leaves-variable-free\tHINT\tThe edge `s0` -> `s1` on `a` has the post `" + post + "`, which does not name " + primed + ", so after the step " + plain + " may be any value of its type. If it should not change, keep it in the post, such as `@eq(" + first + ", " + strings.TrimSuffix(first, "'") + ")`; if the choice is intended, say so with your glue's any_value of `" + first + "`.\n"
 	}
 	startFree := func(line, post string) string {
-		return "a.puml\t" + line + "\t" + line + "\tpost-leaves-variable-free\tHINT\tThe start edge to state `s0` has the post `" + post + "`, which does not name `n'`, so `n` may start as any value of its type. Give it a start value in the post, such as `@eq(n', …)`; if any start value is intended, say so by binding it, such as `@exists(x : Nat) (@eq(n', x))`.\n"
+		return "a.puml\t" + line + "\t" + line + "\tpost-leaves-variable-free\tHINT\tThe start edge to state `s0` has the post `" + post + "`, which does not name `n'`, so `n` may start as any value of its type. Give it a start value in the post, such as `@eq(n', …)`; if any start value is intended, say so with your glue's any_value of `n'`.\n"
 	}
 	diagram := func(start string, lines ...string) string {
 		return strings.Join(append(append([]string{
@@ -65,15 +65,15 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 	testCases := map[string]testCase{
 		"an omitted post leaves the target's variable free (representative value)": {
 			Source:  diagram(started, "s0 --> s1 : a"),
-			WantTSV: header + edgeFree("8", "", "`n'`", "`n`", "n'", "@exists(x : Nat) (@eq(n', x))"),
+			WantTSV: header + edgeFree("8", "", "`n'`", "`n`", "n'"),
 		},
 		"a post naming only the source's other variable leaves the target's free (representative value)": {
 			Source:  diagram(started, "s0 --> s1 : a ; ; $m > 0"),
-			WantTSV: header + edgeFree("8", "$m > 0", "`n'`", "`n`", "n'", "@exists(x : Nat) (@eq(n', x))"),
+			WantTSV: header + edgeFree("8", "$m > 0", "`n'`", "`n`", "n'"),
 		},
 		"a post that names none of several variables names them all (upper boundary value)": {
 			Source:  diagram(started, "s0 --> s0 : a"),
-			WantTSV: header + "a.puml\t8\t8\tpost-leaves-variable-free\tHINT\tThe edge `s0` -> `s0` on `a` has the post ``, which does not name `n'`, `m'`, so after the step `n`, `m` may be any value of its type. If it should not change, keep it in the post, such as `@eq(n', n)`; if the choice is intended, say so by binding it, such as `@exists(x : Nat) (@eq(n', x))`.\n",
+			WantTSV: header + "a.puml\t8\t8\tpost-leaves-variable-free\tHINT\tThe edge `s0` -> `s0` on `a` has the post ``, which does not name `n'`, `m'`, so after the step `n`, `m` may be any value of its type. If it should not change, keep it in the post, such as `@eq(n', n)`; if the choice is intended, say so with your glue's any_value of `n'`.\n",
 		},
 		"a start edge without a post leaves the start state's variable free (representative value)": {
 			Source:  diagram(" : @eq(m', 0)"),
@@ -91,10 +91,6 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 			Source:  diagram(started, "s0 --> s1 : a ; ; @exists(x : Nat) (@eq(n', x))"),
 			WantTSV: header,
 		},
-		"the suggested ∃ binds a name apart from the edge's fields (upper boundary value)": {
-			Source:  mapDiagram("s0 --> s1 : put?x?v ; ; @update(o', o, x, v)"),
-			WantTSV: header + "a.puml\t9\t9\tpost-leaves-variable-free\tHINT\tThe edge `s0` -> `s1` on `put?x?v` has the post `@update(o', o, x, v)`, which does not name `m'`, so after the step `m` may be any value of its type. If it should not change, keep it in the post, such as `@eq(m', m)`; if the choice is intended, say so by binding it, such as `@exists(x2 : K ⇸ V) (@eq(m', x2))`.\n",
-		},
 		"a primed key or function argument names the variable (lower boundary value)": {
 			Source:  diagram(started, "s0 --> s1 : a ; ; @eq(f(n'), 1)"),
 			WantTSV: header,
@@ -105,11 +101,15 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 		},
 		"a frame of another map leaves the map free (upper boundary value)": {
 			Source:  mapDiagram("s0 --> s1 : put?k?v ; ; @frame(o', m, k)"),
-			WantTSV: header + "a.puml\t9\t9\tpost-leaves-variable-free\tHINT\tThe edge `s0` -> `s1` on `put?k?v` has the post `@frame(o', m, k)`, which does not name `m'`, so after the step `m` may be any value of its type. If it should not change, keep it in the post, such as `@eq(m', m)`; if the choice is intended, say so by binding it, such as `@exists(x : K ⇸ V) (@eq(m', x))`.\n",
+			WantTSV: header + "a.puml\t9\t9\tpost-leaves-variable-free\tHINT\tThe edge `s0` -> `s1` on `put?k?v` has the post `@frame(o', m, k)`, which does not name `m'`, so after the step `m` may be any value of its type. If it should not change, keep it in the post, such as `@eq(m', m)`; if the choice is intended, say so with your glue's any_value of `m'`.\n",
 		},
-		"the suggested ∃ binds a name apart from the environment functions (upper boundary value)": {
-			Source:  diagram(started, "s0 --> s1 : a ; @eq(m, x(m))"),
-			WantTSV: header + edgeFree("8", "", "`n'`", "`n`", "n'", "@exists(x2 : Nat) (@eq(n', x2))"),
+		"a post of the Go glue is quoted as the diagram spells it, its any_value included (representative value)": {
+			Source: strings.Join([]string{
+				"@startuml", "' CSDF-LANGUAGE go 2", `state "s0" as s0`, "s0 : n ; Nat", "s0 : m ; Nat",
+				"[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($m', csdfbuiltin.Int(0))",
+				`s0 --> s0 : a ; ; csdfbuiltin.AnyValue($m', "Nat")`, "@enduml", "",
+			}, "\n"),
+			WantTSV: header + "a.puml\t7\t7\tpost-leaves-variable-free\tHINT\t\"The edge `s0` -> `s0` on `a` has the post `csdfbuiltin.AnyValue($m', \"\"Nat\"\")`, which does not name `n'`, so after the step `n` may be any value of its type. If it should not change, keep it in the post, such as `@eq(n', n)`; if the choice is intended, say so with any_value, such as `csdfbuiltin.AnyValue($n', \"\"Nat\"\")`.\"\n",
 		},
 		"a target without variables has nothing to leave free (lower boundary value)": {
 			Source:  strings.Join([]string{"@startuml", `state "s0" as s0`, "[*] --> s0", "s0 --> s0 : a", "@enduml", ""}, "\n"),
@@ -126,7 +126,7 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 			}
 
 			// Execute
-			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, in)
+			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{Spell: goSpell}}, in)
 
 			// Assert
 			var sb strings.Builder
@@ -140,60 +140,84 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 	}
 }
 
-func TestPostLeavesVariableFreeRuleReportsAPostItCannotPrintAsAnError(t *testing.T) {
-	// Setup: a post with a variable bound by no ∃, which no reader produces
-	// and Print refuses.
-	in := &lint.Input{File: "a.puml", Diagram: &core.Diagram{
-		States: []string{"s0"},
-		Vars:   map[string][]string{"s0": {"n"}},
-		Init:   "s0",
-		InitPost: clause.And{Conjuncts: []clause.Formula{
-			clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "m", Primed: true}, clause.Bound{Index: 0}}},
-		}},
-		InitLine: 3,
-	}}
-
-	// Execute
-	findings := lint.PostLeavesVariableFreeRule{}.Check(in)
-
-	// Assert
-	if len(findings) != 1 || findings[0].Severity != lint.SeverityError || findings[0].StartLine != 3 {
-		t.Fatalf("want one ERROR on line 3, got %+v", findings)
+func TestPostLeavesVariableFreeRuleReportsAFindingItCannotWriteAsAnError(t *testing.T) {
+	type testCase struct {
+		Diagram    *core.Diagram
+		Spell      core.Spell
+		WantReason string
 	}
-	if !strings.Contains(findings[0].Message, "the index 0 is under 0 binders") {
-		t.Errorf("want the reason Print gave, got %q", findings[0].Message)
+
+	testCases := map[string]testCase{
+		"a post Print refuses, with a variable bound by no ∃, which no reader produces (representative value)": {
+			Diagram: &core.Diagram{
+				States: []string{"s0"},
+				Vars:   map[string][]string{"s0": {"n"}},
+				Init:   "s0",
+				InitPost: clause.And{Conjuncts: []clause.Formula{
+					clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "m", Primed: true}, clause.Bound{Index: 0}}},
+				}},
+				InitLine: 3,
+			},
+			Spell:      core.AsWritten,
+			WantReason: "the index 0 is under 0 binders",
+		},
+		"a variable of no type, which coreio.Lower refuses, in a diagram of the Go glue (representative value)": {
+			Diagram: &core.Diagram{
+				States:   []string{"s0"},
+				Vars:     map[string][]string{"s0": {"n"}},
+				Init:     "s0",
+				InitLine: 3,
+				Language: &core.Language{Name: "go", Version: "2"},
+			},
+			Spell:      goSpell,
+			WantReason: "the variable n has no type",
+		},
+	}
+
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			in := &lint.Input{File: "a.puml", Diagram: testCase.Diagram}
+
+			// Execute
+			findings := lint.PostLeavesVariableFreeRule{Spell: testCase.Spell}.Check(in)
+
+			// Assert
+			if len(findings) != 1 || findings[0].Severity != lint.SeverityError || findings[0].StartLine != 3 {
+				t.Fatalf("want one ERROR on line 3, got %+v", findings)
+			}
+			if !strings.Contains(findings[0].Message, testCase.WantReason) {
+				t.Errorf("want the reason %q, got %q", testCase.WantReason, findings[0].Message)
+			}
+		})
 	}
 }
 
 func TestPostLeavesVariableFreeRuleSuggestsAPostTheReaderAcceptsAndTheRuleKeepsSilentOn(t *testing.T) {
-	// Setup: an edge leaving n free, whose event receives x and whose guard
-	// applies x2, so the suggestion must bind neither.
+	// Setup: an edge of the Go glue's diagram leaving n free, and the same
+	// edge with the suggestion, the Go glue's any_value, as its post.
+	const suggested = `csdfbuiltin.AnyValue($n', "Nat")`
 	source := func(post string) string {
 		return strings.Join([]string{
-			"@startuml", `state "s0" as s0`, "s0 : n ; Nat", "[*] --> s0 : @eq(n', 0)",
-			"s0 --> s0 : c?x ; @eq(x, x2(n)) ; " + post,
-			"note as channels", "  channel c : Nat", "end note", "@enduml", "",
+			"@startuml", "' CSDF-LANGUAGE go 2", `state "s0" as s0`, "s0 : n ; Nat", "[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))",
+			"s0 --> s1 : a ; ; " + post, `state "s1" as s1`, "s1 : n ; Nat", "@enduml", "",
 		}, "\n")
 	}
-	findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, step2Input("a.puml", []byte(source(""))))
-	if len(findings) != 1 {
-		t.Fatalf("want one finding, got %+v", findings)
-	}
-	_, suggested, ok := strings.Cut(findings[0].Message, "say so by binding it, such as `")
-	if !ok {
-		t.Fatalf("no suggestion in %q", findings[0].Message)
-	}
-	suggested = strings.TrimSuffix(suggested, "`.")
+	free := mustInput(t, "a.puml", []byte(source("")), coreio.NoLift)
+	chosen := mustInput(t, "a.puml", []byte(source(suggested)), coreio.NoLift)
+	rule := lint.PostLeavesVariableFreeRule{Spell: goSpell}
 
 	// Execute
-	in := step2Input("a.puml", []byte(source(suggested)))
+	freeFindings := lint.Run([]lint.Rule{rule}, free)
+	chosenFindings := lint.Run([]lint.Rule{rule}, chosen)
 
 	// Assert
-	if in.ParseErr != nil {
-		t.Fatalf("the suggestion %q is refused: %v", suggested, in.ParseErr)
+	want := "say so with any_value, such as `" + suggested + "`."
+	if len(freeFindings) != 1 || !strings.HasSuffix(freeFindings[0].Message, want) {
+		t.Errorf("want one finding ending %q, got %+v", want, freeFindings)
 	}
-	if got := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, in); len(got) != 0 {
-		t.Errorf("the suggestion %q still gets %+v", suggested, got)
+	if len(chosenFindings) != 0 {
+		t.Errorf("the suggestion %q still gets %+v", suggested, chosenFindings)
 	}
 }
 
@@ -235,7 +259,7 @@ func TestPostLeavesVariableFreeRuleUnderNextStateFunc(t *testing.T) {
 			in := mustInput(t, "a.puml", []byte(testCase.Source), coreio.NoLift)
 
 			// Execute
-			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, in)
+			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}}, in)
 
 			// Assert
 			var sb strings.Builder

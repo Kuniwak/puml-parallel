@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"strings"
@@ -9,7 +9,9 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 // written are diagrams with the text Write writes of them.
@@ -252,7 +254,7 @@ func TestWrite(t *testing.T) {
 	for _, c := range written(t) {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			got, err := Write(c.d)
+			got, err := coreio.Write(c.d)
 
 			// Assert
 			if err != nil {
@@ -274,14 +276,14 @@ func TestReadOfWriteIsTheDiagram(t *testing.T) {
 			text := c.want
 
 			// Execute
-			got, err := readStep2(text)
+			got, err := step2test.Read(text)
 
 			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
 			if diff := cmp.Diff(c.d, got, sameClauses); diff != "" {
-				t.Errorf("readStep2(Write(d)) (-d +got):\n%s", diff)
+				t.Errorf("step2test.Read(Write(d)) (-d +got):\n%s", diff)
 			}
 		})
 	}
@@ -303,11 +305,19 @@ func TestWriteRefuses(t *testing.T) {
 			d:    &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": "x\ny"}},
 			want: `the label "x\ny" of the state a holds a control character, which a state name cannot`,
 		},
+		{
+			name: "a family no state has a block of, in a diagram whose start state is none of its states",
+			d: &core.Diagram{
+				States: []string{"a"}, Init: "z",
+				Families: []core.FamilyStates{{Map: "xs", Key: "k", KeyType: types.Named("K"), Init: "n", States: []string{"n"}, Vars: map[string][]string{}}},
+			},
+			want: `no state has a block of the family xs, and the start state "z" is none of the states to write one in`,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			_, err := Write(c.d)
+			_, err := coreio.Write(c.d)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -317,189 +327,102 @@ func TestWriteRefuses(t *testing.T) {
 	}
 }
 
-// TestWriteWritesALabelWithTheBackslashesPlantUMLReadsEscaped writes a
-// backslash as itself, and as a character reference before what PlantUML
-// would read with it.
-func TestWriteWritesALabelWithTheBackslashesPlantUMLReadsEscaped(t *testing.T) {
-	// Setup
-	d := &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `P \ {a} ✓ τ \t`}}
+// TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup writes a backslash, and
+// what would be markup of Creole, escaped, so that PlantUML draws it, and
+// Read reads it, as the diagram holds it; a marker that would close in
+// another part of a label is escaped too, as PlantUML draws the line whole.
+func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
+	cases := []struct {
+		name  string
+		d     *core.Diagram
+		holds []string
+	}{
+		{
+			name:  "a label with the backslashes PlantUML reads escaped",
+			d:     &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `P \ {a} ✓ τ \t`}},
+			holds: []string{`state "P \ {a} ✓ τ &#92;t" as a` + "\n"},
+		},
+		{
+			name:  "a label that holds markup",
+			d:     &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `* say "hi" P[[a <- b]] __x__ a\nb \~`}},
+			holds: []string{`state "&#42; say &#34;hi&#34; P~[[a <- b]] ~__x__ a&#92;nb &#92;~" as a` + "\n"},
+		},
+		{
+			name: "an edge label that holds markup",
+			d: &core.Diagram{
+				States:   []string{"a"},
+				Vars:     map[string][]string{"a": {"x"}},
+				Types:    map[string]types.Type{"x": types.Named("N")},
+				Init:     "a",
+				InitPost: mustParse(t, "-$x' = 1"),
+				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "b__c__d"},
+					Guard: mustParse(t, "f($x ** 2 ** 3)"), Post: mustParse(t, "g($x' // 2 // 3)")}},
+				Ends:    []core.End{{Src: "a", Guard: mustParse(t, "*$x")}},
+				Assumes: []core.Assumption{{ID: "fair", Text: "x ** 2 ** 3"}},
+			},
+			holds: []string{
+				"[*] --> a : &#45;$x' = 1\n",
+				"a --> a : b~__c__d ; f($x ~** 2 ** 3) ; g($x' ~// 2 // 3)\n",
+				"a --> [*] : &#42;$x\n",
+				"  assume x ~** 2 ** 3\n",
+			},
+		},
+		{
+			name: "the backslashes of a clause, its escaped ; and backslash among them",
+			d: &core.Diagram{
+				States: []string{"a"},
+				Vars:   map[string][]string{"a": {"x"}},
+				Types:  map[string]types.Type{"x": types.Named("N")},
+				Init:   "a",
+				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "e"},
+					Guard: mustParse(t, `g(a\;b, $x)`), Post: mustParse(t, `h(c\\, \t, $x')`)}},
+			},
+			holds: []string{`a --> a : e ; g(a\;b, $x) ; h(c\, &#92;t, $x')` + "\n"},
+		},
+		{
+			name: "a state variable and its type that hold markup",
+			d: &core.Diagram{
+				States: []string{"a"},
+				Vars:   map[string][]string{"a": {"b__c"}},
+				Types:  map[string]types.Type{"b__c": types.Named("D__E")},
+				Init:   "a",
+			},
+			holds: []string{"a : b~__c ; D__E\n"},
+		},
+		{
+			name: "a marker that would close in another part of the label",
+			d: &core.Diagram{
+				States: []string{"a"},
+				Vars:   map[string][]string{"a": {"x"}},
+				Types:  map[string]types.Type{"x": types.Named("N")},
+				Init:   "a",
+				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "b__c"},
+					Guard: mustParse(t, "f(d__e)")}},
+			},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Execute
+			text, err := coreio.Write(c.d)
+			if err != nil {
+				t.Fatalf("Write: %v", err)
+			}
+			back, err := step2test.Read(text)
 
-	// Execute
-	text, err := Write(d)
-
-	// Assert
-	if err != nil {
-		t.Fatalf("Write: %v", err)
-	}
-	if want := `state "P \ {a} ✓ τ &#92;t" as a` + "\n"; !strings.Contains(text, want) {
-		t.Errorf("Write = %q, want it to hold %q", text, want)
-	}
-	back, err := Read(text)
-	if err != nil {
-		t.Fatalf("Read: %v", err)
-	}
-	if got := back.Labels["a"]; got != `P \ {a} ✓ τ \t` {
-		t.Errorf("the label read back = %q", got)
-	}
-}
-
-// TestReadOfWriteKeepsALabelThatHoldsMarkup writes a label that would be
-// markup of Creole escaped, so that PlantUML draws it, and Read reads it, as
-// written.
-func TestReadOfWriteKeepsALabelThatHoldsMarkup(t *testing.T) {
-	// Setup
-	label := `* say "hi" P[[a <- b]] __x__ a\nb \~`
-	d := &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": label}}
-
-	// Execute
-	text, err := Write(d)
-
-	// Assert
-	if err != nil {
-		t.Fatalf("Write: %v", err)
-	}
-	if want := `state "&#42; say &#34;hi&#34; P~[[a <- b]] ~__x__ a&#92;nb &#92;~" as a` + "\n"; !strings.Contains(text, want) {
-		t.Errorf("Write = %q, want it to hold %q", text, want)
-	}
-	back, err := Read(text)
-	if err != nil {
-		t.Fatalf("Read: %v", err)
-	}
-	if got := back.Labels["a"]; got != label {
-		t.Errorf("the label read back = %q, want %q", got, label)
-	}
-}
-
-// TestReadOfWriteKeepsAnEdgeLabelThatHoldsMarkup writes the clauses and
-// events that would be markup of Creole escaped, so that PlantUML draws
-// them, and Read reads them, as written.
-func TestReadOfWriteKeepsAnEdgeLabelThatHoldsMarkup(t *testing.T) {
-	// Setup
-	d := &core.Diagram{
-		States:   []string{"a"},
-		Vars:     map[string][]string{"a": {"x"}},
-		Types:    map[string]types.Type{"x": types.Named("N")},
-		Init:     "a",
-		InitPost: mustParse(t, "-$x' = 1"),
-		Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "b__c__d"},
-			Guard: mustParse(t, "f($x ** 2 ** 3)"), Post: mustParse(t, "g($x' // 2 // 3)")}},
-		Ends:    []core.End{{Src: "a", Guard: mustParse(t, "*$x")}},
-		Assumes: []core.Assumption{{ID: "fair", Text: "x ** 2 ** 3"}},
-	}
-
-	// Execute
-	text, err := Write(d)
-
-	// Assert
-	if err != nil {
-		t.Fatalf("Write: %v", err)
-	}
-	for _, want := range []string{
-		"[*] --> a : &#45;$x' = 1\n",
-		"a --> a : b~__c__d ; f($x ~** 2 ** 3) ; g($x' ~// 2 // 3)\n",
-		"a --> [*] : &#42;$x\n",
-		"  assume x ~** 2 ** 3\n",
-	} {
-		if !strings.Contains(text, want) {
-			t.Errorf("Write = %q, want it to hold %q", text, want)
-		}
-	}
-	back, err := readStep2(text)
-	if err != nil {
-		t.Fatalf("Read: %v\n%s", err, text)
-	}
-	if diff := cmp.Diff(d, back, sameClauses, cmpopts.IgnoreFields(core.Edge{}, "Line"), cmpopts.IgnoreFields(core.Diagram{}, "InitLine"), cmpopts.EquateEmpty()); diff != "" {
-		t.Errorf("Read of Write (-want +got):\n%s", diff)
-	}
-}
-
-// TestReadOfWriteKeepsTheBackslashesOfAClause writes the backslashes of a
-// clause, its escaped ; and backslash among them, so that PlantUML draws
-// them, and Read reads them, as the clause holds them.
-func TestReadOfWriteKeepsTheBackslashesOfAClause(t *testing.T) {
-	// Setup
-	d := &core.Diagram{
-		States: []string{"a"},
-		Vars:   map[string][]string{"a": {"x"}},
-		Types:  map[string]types.Type{"x": types.Named("N")},
-		Init:   "a",
-		Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "e"},
-			Guard: mustParse(t, `g(a\;b, $x)`), Post: mustParse(t, `h(c\\, \t, $x')`)}},
-	}
-
-	// Execute
-	text, err := Write(d)
-
-	// Assert
-	if err != nil {
-		t.Fatalf("Write: %v", err)
-	}
-	if want := `a --> a : e ; g(a\;b, $x) ; h(c\, &#92;t, $x')` + "\n"; !strings.Contains(text, want) {
-		t.Errorf("Write = %q, want it to hold %q", text, want)
-	}
-	back, err := readStep2(text)
-	if err != nil {
-		t.Fatalf("Read: %v\n%s", err, text)
-	}
-	if diff := cmp.Diff(d, back, sameClauses, cmpopts.IgnoreFields(core.Edge{}, "Line"), cmpopts.IgnoreFields(core.Diagram{}, "InitLine"), cmpopts.EquateEmpty()); diff != "" {
-		t.Errorf("Read of Write (-want +got):\n%s", diff)
-	}
-}
-
-// TestReadOfWriteKeepsAStateVariableThatHoldsMarkup writes a state
-// variable and its type escaped whole, so that PlantUML draws them, and
-// Read reads them, as written.
-func TestReadOfWriteKeepsAStateVariableThatHoldsMarkup(t *testing.T) {
-	// Setup
-	d := &core.Diagram{
-		States: []string{"a"},
-		Vars:   map[string][]string{"a": {"b__c"}},
-		Types:  map[string]types.Type{"b__c": types.Named("D__E")},
-		Init:   "a",
-	}
-
-	// Execute
-	text, err := Write(d)
-
-	// Assert
-	if err != nil {
-		t.Fatalf("Write: %v", err)
-	}
-	if want := "a : b~__c ; D__E\n"; !strings.Contains(text, want) {
-		t.Errorf("Write = %q, want it to hold %q", text, want)
-	}
-	back, err := readStep2(text)
-	if err != nil {
-		t.Fatalf("Read: %v\n%s", err, text)
-	}
-	if diff := cmp.Diff(d, back, cmpopts.IgnoreFields(core.Diagram{}, "InitLine"), cmpopts.EquateEmpty()); diff != "" {
-		t.Errorf("Read of Write (-want +got):\n%s", diff)
-	}
-}
-
-// TestWriteEscapesMarkupAcrossThePartsOfALabel writes a marker that would
-// close in another part of the label escaped, as PlantUML draws the line
-// whole.
-func TestWriteEscapesMarkupAcrossThePartsOfALabel(t *testing.T) {
-	// Setup
-	d := &core.Diagram{
-		States: []string{"a"},
-		Vars:   map[string][]string{"a": {"x"}},
-		Types:  map[string]types.Type{"x": types.Named("N")},
-		Init:   "a",
-		Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "b__c"},
-			Guard: mustParse(t, "f(d__e)")}},
-	}
-
-	// Execute
-	text, err := Write(d)
-
-	// Assert
-	if err != nil {
-		t.Fatalf("Write: %v", err)
-	}
-	if _, err := readStep2(text); err != nil {
-		t.Errorf("Read: %v\n%s", err, text)
+			// Assert
+			if err != nil {
+				t.Fatalf("Read: %v\n%s", err, text)
+			}
+			for _, want := range c.holds {
+				if !strings.Contains(text, want) {
+					t.Errorf("Write = %q, want it to hold %q", text, want)
+				}
+			}
+			if diff := cmp.Diff(c.d, back, sameClauses, cmpopts.IgnoreFields(core.Edge{}, "Line"), cmpopts.IgnoreFields(core.Diagram{}, "InitLine"), cmpopts.EquateEmpty()); diff != "" {
+				t.Errorf("Read of Write (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 
@@ -511,21 +434,21 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 		Channels: map[string][]types.Type{"c": {types.Named("X")}}, Types: map[string]types.Type{"n": types.Named("N")}}
 
 	// Execute
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := readStep2(text)
+	got, err := step2test.Read(text)
 
 	// Assert
 	if err != nil {
-		t.Fatalf("readStep2(%q): %v", text, err)
+		t.Fatalf("step2test.Read(%q): %v", text, err)
 	}
 	if !strings.Contains(text, "@startuml\n' CSDF-POST-MODE predicate\n") || !strings.Contains(text, "a --> a : c?x ; @inputs(Jobs | n | x)") {
 		t.Errorf("Write = %q, want the @inputs in the guard", text)
 	}
 	if diff := cmp.Diff(d.Edges[0].Guard, got.Edges[0].Guard); diff != "" {
-		t.Errorf("readStep2(Write(d)) guard mismatch (-want +got):\n%s", diff)
+		t.Errorf("step2test.Read(Write(d)) guard mismatch (-want +got):\n%s", diff)
 	}
 }
 
@@ -534,27 +457,27 @@ func TestWriteRecordsTheLanguage(t *testing.T) {
 	d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{}, Init: "a", Language: &core.Language{Name: "python", Version: "1"}}
 
 	// Execute
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := readStep2(text)
+	got, err := step2test.Read(text)
 
 	// Assert
 	if err != nil {
-		t.Fatalf("readStep2(%q): %v", text, err)
+		t.Fatalf("step2test.Read(%q): %v", text, err)
 	}
 	if !strings.Contains(text, "@startuml\n' CSDF-LANGUAGE python 1\n") {
 		t.Errorf("Write = %q, want the language recorded", text)
 	}
 	if diff := cmp.Diff(d.Language, got.Language); diff != "" {
-		t.Errorf("readStep2(Write(d)) language mismatch (-want +got):\n%s", diff)
+		t.Errorf("step2test.Read(Write(d)) language mismatch (-want +got):\n%s", diff)
 	}
 }
 
 func TestReadRefusesAnInputFunctionInACSDFRecordingNoPostMode(t *testing.T) {
 	// Execute
-	_, err := readStep2("@startuml\nstate \"A\" as a\na : n\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
+	_, err := step2test.Read("@startuml\nstate \"A\" as a\na : n\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "@inputs is written by the tools") {
@@ -574,11 +497,11 @@ func TestWriteWritesAFamilyOfNoBlockInTheStartState(t *testing.T) {
 	}
 
 	// Execute
-	text, err := Write(d)
+	text, err := coreio.Write(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := readStep2(text)
+	got, err := step2test.Read(text)
 
 	// Assert
 	if err != nil {

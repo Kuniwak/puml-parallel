@@ -4,10 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
+	"math"
 	"slices"
 	"sync"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -18,39 +20,41 @@ import (
 // first, and those with no pair, in the order met.
 func reachable(t *testing.T, mo model.Model) (states, stuck []model.State) {
 	t.Helper()
-	key := func(s model.State) string {
-		vs := slices.Concat(value.State{value.String(s.Control)}, s.Values, s.Ghosts)
-		return value.PythonList(vs)
-	}
-	seen := map[string]bool{}
-	add := func(s model.State) {
-		if !seen[key(s)] {
-			seen[key(s)] = true
-			states = append(states, s)
-		}
-	}
 	initial, err := mo.Initial()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, s := range initial {
-		add(s)
+	isStuck := func(_ model.State, ts []model.Transition) (bool, error) { return len(ts) == 0, nil }
+	r, err := bfs.Traverse(initial, math.MaxInt, 1, mo.Transitions, model.Transition.Follow, isStuck, func(id int, stuckAt bool, r *bfs.Record[model.Transition]) error {
+		if stuckAt {
+			stuck = append(stuck, r.State(id))
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
-	for i := 0; i < len(states); i++ {
-		ts, err := mo.Transitions(states[i])
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(ts) == 0 {
-			stuck = append(stuck, states[i])
-		}
-		for _, tr := range ts {
-			if tr.Event != model.Tick {
-				add(tr.Next)
-			}
-		}
+	for id := range r.Len() {
+		states = append(states, r.State(id))
 	}
 	return states, stuck
+}
+
+// adaptedPrinter is the model of testdata/printer_formal.json, the
+// diagram m, whose side breaks the invariants broken at every state.
+func adaptedPrinter(t *testing.T, broken ...string) (*Model, *Adapted) {
+	t.Helper()
+	m := load(t, "testdata/printer_formal.json")
+	checks, side := printerSide()
+	for _, n := range broken {
+		checks.Invariants = append(checks.Invariants, glue.Invariant{Name: n})
+	}
+	side.invariants = func(glue.Binding) []string { return broken }
+	mo, err := Adapt(m, checks, CachedSides(side), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m, mo
 }
 
 func TestAdaptedGivesTheStatesAndTheStuckStatesTheWalkFinds(t *testing.T) {
@@ -67,7 +71,7 @@ func TestAdaptedGivesTheStatesAndTheStuckStatesTheWalkFinds(t *testing.T) {
 	}
 
 	// Execute
-	mo, err := Adapt(m, checks, side, nil)
+	mo, err := Adapt(m, checks, CachedSides(side), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +95,7 @@ func TestAdaptedGivesTickWhereAnEndEdgeHolds(t *testing.T) {
 	m := load(t, "testdata/printer_formal.json")
 	m.ends = []end{{src: "idle"}}
 	checks, side := printerSide()
-	mo, err := Adapt(m, checks, side, nil)
+	mo, err := Adapt(m, checks, CachedSides(side), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,12 +130,7 @@ func TestAdaptedGivesTickWhereAnEndEdgeHolds(t *testing.T) {
 
 func TestAdaptedLabelsEachPairByItsEdge(t *testing.T) {
 	// Setup
-	m := load(t, "testdata/printer_formal.json")
-	checks, side := printerSide()
-	mo, err := Adapt(m, checks, side, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	m, mo := adaptedPrinter(t)
 	initial, err := mo.Initial()
 	if err != nil {
 		t.Fatal(err)
@@ -166,12 +165,7 @@ func TestAdaptedLabelsEachPairByItsEdge(t *testing.T) {
 
 func TestAdaptedInputsAreTheFieldsTheEdgesOfAChannelReceive(t *testing.T) {
 	// Setup
-	m := load(t, "testdata/printer_formal.json")
-	checks, side := printerSide()
-	mo, err := Adapt(m, checks, side, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	_, mo := adaptedPrinter(t)
 	initial, err := mo.Initial()
 	if err != nil {
 		t.Fatal(err)
@@ -195,14 +189,7 @@ func TestAdaptedInputsAreTheFieldsTheEdgesOfAChannelReceive(t *testing.T) {
 
 func TestAdaptedBreaksTheInvariantsTheSideSaysBroken(t *testing.T) {
 	// Setup
-	m := load(t, "testdata/printer_formal.json")
-	checks, side := printerSide()
-	checks.Invariants = []glue.Invariant{{Name: "never"}}
-	side.invariants = func(glue.Binding) []string { return []string{"never"} }
-	mo, err := Adapt(m, checks, side, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	_, mo := adaptedPrinter(t, "never")
 	initial, err := mo.Initial()
 	if err != nil {
 		t.Fatal(err)
@@ -220,100 +207,72 @@ func TestAdaptedBreaksTheInvariantsTheSideSaysBroken(t *testing.T) {
 	}
 }
 
-func TestAdaptedAnswersFromManyGoroutinesAsFromOne(t *testing.T) {
-	// Setup
-	m := load(t, "testdata/printer_formal.json")
-	checks, side := printerSide()
-	mo, err := Adapt(m, checks, side, nil)
-	if err != nil {
-		t.Fatal(err)
+// pairs are the pairs out of s, each as its event and next state.
+func pairs(mo *Adapted, s model.State, _ bool) ([]string, error) {
+	ts, err := mo.Transitions(s)
+	var out []string
+	for _, tr := range ts {
+		out = append(out, tr.Event+" "+value.PythonList(tr.Next.Key()))
 	}
-	states, _ := reachable(t, mo)
-	want := make([][]model.Transition, len(states))
-	for i, s := range states {
-		if want[i], err = mo.Transitions(s); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	// Execute
-	got := make([][]model.Transition, len(states))
-	var wg sync.WaitGroup
-	for i, s := range states {
-		wg.Go(func() { got[i], _ = mo.Transitions(s) })
-	}
-	wg.Wait()
-
-	// Verify
-	for i := range states {
-		if len(got[i]) != len(want[i]) {
-			t.Fatalf("state %d: %d pairs at once, %d alone", i, len(got[i]), len(want[i]))
-		}
-		for j := range got[i] {
-			if got[i][j].Event != want[i][j].Event || !got[i][j].Next.Key().Equal(want[i][j].Next.Key()) {
-				t.Errorf("state %d pair %d: %v at once, %v alone", i, j, got[i][j], want[i][j])
-			}
-		}
-	}
+	return out, err
 }
 
-func TestAdaptedLabelsBreaksAndWitnessesFromManyGoroutinesAsFromOne(t *testing.T) {
-	// Setup
-	m := load(t, "testdata/printer_formal.json")
-	checks, side := printerSide()
-	checks.Invariants = []glue.Invariant{{Name: "never"}}
-	side.invariants = func(glue.Binding) []string { return []string{"never"} }
-	mo, err := Adapt(m, checks, side, nil)
+// labelsBreaksAndWitness are what the optional parts a visitor asks answer
+// of s: each labelled pair as its edge, event and next state, the
+// invariants broken and, of a stuck state, the witness.
+func labelsBreaksAndWitness(mo *Adapted, s model.State, stuck bool) ([]string, error) {
+	ls, err := mo.LabelledTransitions(s)
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
-	states, stuck := reachable(t, mo)
-	// answer is what the optional parts a visitor asks answer of a state:
-	// each labelled pair as its edge, event and next state, the invariants
-	// broken and, of a stuck state, the witness.
-	type answer struct {
-		Labelled []string
-		Broken   []string
-		Witness  string
+	var out []string
+	for _, l := range ls {
+		out = append(out, fmt.Sprintf("%d %s %s", l.Edge, l.Event, value.PythonList(l.Next.Key())))
 	}
-	ask := func(s model.State, witness bool) (answer, error) {
-		var a answer
-		ls, err := mo.LabelledTransitions(s)
-		if err != nil {
-			return a, err
-		}
-		for _, l := range ls {
-			a.Labelled = append(a.Labelled, fmt.Sprintf("%d %s %s", l.Edge, l.Event, value.PythonList(slices.Concat(value.State{value.String(l.Next.Control)}, l.Next.Values, l.Next.Ghosts))))
-		}
-		if a.Broken, err = mo.Broken(s); err != nil || !witness {
-			return a, err
-		}
-		a.Witness, err = mo.Witness(s)
-		return a, err
+	broken, err := mo.Broken(s)
+	if err != nil || !stuck {
+		return append(out, broken...), err
 	}
-	all := slices.Concat(states, stuck)
-	want := make([]answer, len(all))
-	for i, s := range all {
-		if want[i], err = ask(s, i >= len(states)); err != nil {
-			t.Fatal(err)
-		}
-	}
+	witness, err := mo.Witness(s)
+	return append(append(out, broken...), witness), err
+}
 
-	// Execute
-	got := make([]answer, len(all))
-	errs := make([]error, len(all))
-	var wg sync.WaitGroup
-	for i, s := range all {
-		wg.Go(func() { got[i], errs[i] = ask(s, i >= len(states)) })
+func TestAdaptedAnswersFromManyGoroutinesAsFromOne(t *testing.T) {
+	tests := map[string]func(mo *Adapted, s model.State, stuck bool) ([]string, error){
+		"the pairs":                            pairs,
+		"the labels, the breaks and witnesses": labelsBreaksAndWitness,
 	}
-	wg.Wait()
+	for name, ask := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			_, mo := adaptedPrinter(t, "never")
+			states, stuck := reachable(t, mo)
+			all := slices.Concat(states, stuck)
+			want := make([][]string, len(all))
+			for i, s := range all {
+				var err error
+				if want[i], err = ask(mo, s, i >= len(states)); err != nil {
+					t.Fatal(err)
+				}
+			}
 
-	// Verify
-	if err := errors.Join(errs...); err != nil {
-		t.Fatal(err)
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("at once (-alone +at once):\n%s", diff)
+			// Execute
+			got := make([][]string, len(all))
+			errs := make([]error, len(all))
+			var wg sync.WaitGroup
+			for i, s := range all {
+				wg.Go(func() { got[i], errs[i] = ask(mo, s, i >= len(states)) })
+			}
+			wg.Wait()
+
+			// Verify
+			if err := errors.Join(errs...); err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("at once (-alone +at once):\n%s", diff)
+			}
+		})
 	}
 }
 
@@ -352,7 +311,7 @@ func TestAdaptOpenInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			mo, err := AdaptOpen(m, checks, side)
+			mo, err := AdaptOpen(m, checks, CachedSides(side))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -375,7 +334,7 @@ func TestAdaptOpenInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
 func TestAdaptOpenRefusesToExploreUntilTheEnvironmentIsGiven(t *testing.T) {
 	// Setup
 	m, checks, side, fn := printerLeavingAGuard(t)
-	mo, err := AdaptOpen(m, checks, side)
+	mo, err := AdaptOpen(m, checks, CachedSides(side))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -407,12 +366,7 @@ func TestNeedsSayWhatTheEnvironmentDeclaresAndLeavesToEnv(t *testing.T) {
 
 func TestAdaptedGivesTheChannelAndFieldsOfEachEdgeAndTheirValuesOfEachPair(t *testing.T) {
 	// Setup
-	m := load(t, "testdata/printer_formal.json")
-	checks, side := printerSide()
-	mo, err := Adapt(m, checks, side, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	m, mo := adaptedPrinter(t)
 	initial, err := mo.Initial()
 	if err != nil {
 		t.Fatal(err)

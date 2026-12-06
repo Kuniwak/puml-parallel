@@ -246,9 +246,9 @@ csdfreplweb の `-prose` と同じく、誤りは場所を挙げて拒否する�
   - 表示の制御：`setUI`、`emphasize`、`focus`、`setView`
   - postMessage は使わない（埋め込みをやめたため）。
 - **`choose` の指定**：イベントは、書かれたとおり（`insert?coin`）でもチャネル名（`insert`）でもよい。同じイベントの遷移が複数あるときは `dst` で区別する。`src` を与えたときは、アニメータがその状態にいなければ拒否する。
-- **辺の指定**：`emphasize` と `focus` では、辺を `{src, event, dst}` で指定する。局所辺は、これに `map` を加えて指定する。解決には config の `index`（`replweb.IndexOf`）を使う。
-- **遷移表**：`csdftranstable -conditions enabling` と同じ表を、自然言語表記で config に入れる（`replweb.TableOf`）。到達可能な tau 循環がある図では表を作らず、その理由を表示する。
-- **ソース**：`replweb.SourceOf` で、状態の宣言行と変数行を求める。promotion の局所図では、ファイルごとに family と局所辺の行も求める。
+- **辺の指定**：`emphasize` と `focus` では、辺を `{src, event, dst}` で指定する。局所辺は、これに `map` を加えて指定する。解決には config の `index`（`web.IndexOf`）を使う。
+- **遷移表**：`csdftranstable -conditions enabling` と同じ表を、自然言語表記で config に入れる（`web.TableOf`）。到達可能な tau 循環がある図では表を作らず、その理由を表示する。
+- **ソース**：`web.SourceOf` で、状態の宣言行と変数行を求める。promotion の局所図では、ファイルごとに family と局所辺の行も求める。
 - **step の「行」**：同じ章の中で、同じ図が続く範囲を一つの行とする。章をまたいだら、同じ図でも新しい行として扱う。
 - **検査の分担**：シナリオの構造（未知のフィールド・図・view・op・言語、読めない本文、原文言語の欠け）は、生成時に Go で検査する。actions・emphasis・focus・ui の中身はアニメータが検査し、失敗した step の本文にその理由を出す。リポジトリのチュートリアルについては、`npm test` が全 step を表示して検査する。こうして、解決規則を JS と Go に二重に書かずに済ませた。
 - **言語**：本文は、表示言語、en、`source_lang` の順に探す。

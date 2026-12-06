@@ -256,12 +256,12 @@ func (b Builder) generated(in Inputs) ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	return b.assembled(defs, module, atoms, inputs)
+	return b.assembled(b.Target, defs, module, atoms, inputs)
 }
 
 // assembled are the files of gen/ but go.mod: defs, module, the atoms
-// but those its environment declares, with inputs, and main.go.
-func (b Builder) assembled(defs []sourceFile, module checksModule, atoms []Atom, inputs []Input) ([]genFile, error) {
+// but those its environment declares, with inputs, and main.go of target.
+func (b Builder) assembled(target Target, defs []sourceFile, module checksModule, atoms []Atom, inputs []Input) ([]genFile, error) {
 	atoms = slices.DeleteFunc(slices.Clone(atoms), func(a Atom) bool { return slices.Contains(module.environment, a.Function) })
 	atomsSrc, err := GenerateAtoms(atoms, inputs)
 	if err != nil {
@@ -269,7 +269,7 @@ func (b Builder) assembled(defs []sourceFile, module checksModule, atoms []Atom,
 	}
 	out := slices.Concat(generatedFrom(defs), []genFile{{path.Join("defs", AtomsFile), atomsSrc}}, module.files,
 		[]genFile{{path.Join("module", SourcesFile), []byte(sourcesSource(b.ModulePath, module.sources, defs))}})
-	return append(out, genFile{"main.go", []byte(fmt.Sprintf(b.Target.Main, b.ModulePath))}), nil
+	return append(out, genFile{"main.go", []byte(fmt.Sprintf(target.Main, b.ModulePath))}), nil
 }
 
 // checksModule is the package module of gen/: its files, the keys of its
