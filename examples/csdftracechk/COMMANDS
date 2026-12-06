@@ -1,0 +1,25 @@
+# Events
+csdfevents -fields spec.puml > events.txt
+csdfevents -fields -format tsv spec.puml impl.puml broken.puml stuck.puml > events.tsv
+
+# Trace checking
+csdftracechk spec.puml coin_tea.tsv > coin_tea.spec.md
+! csdftracechk -require no-internal-refusal spec.puml coin_tea.tsv > coin_tea.spec.no-internal-refusal.md
+csdftracechk -require no-internal-refusal impl.puml coin_tea.tsv > coin_tea.impl.no-internal-refusal.md
+csdftracechk -expect absent spec.puml coin_coin.tsv > coin_coin.spec.absent.md
+
+# Failure checking
+csdffailurechk spec.puml coin_refuse_tea.tsv > coin_refuse_tea.spec.md
+csdffailurechk -expect absent impl.puml coin_refuse_tea.tsv > coin_refuse_tea.impl.absent.md
+
+# Refinement by hand, traces row
+csdftracechk -traces impl_traces.tsv spec.puml > exploratory_traces.impl.md
+! csdftracechk -traces broken_traces.tsv spec.puml > exploratory_traces.broken.md
+csdftracechk -expect absent -traces spec_nontraces.tsv impl.puml > planned_traces.impl.md
+! csdftracechk -expect absent -traces spec_nontraces.tsv broken.puml > planned_traces.broken.md
+
+# Refinement by hand, failures row
+csdffailurechk -traces impl_failures.tsv spec.puml > exploratory_failures.impl.md
+! csdffailurechk -traces stuck_failures.tsv spec.puml > exploratory_failures.stuck.md
+csdffailurechk -expect absent -traces spec_nonfailures.tsv impl.puml > planned_failures.impl.md
+! csdffailurechk -expect absent -traces spec_nonfailures.tsv stuck.puml > planned_failures.stuck.md

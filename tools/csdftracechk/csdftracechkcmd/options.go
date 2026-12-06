@@ -104,6 +104,9 @@ Examples:
   $ csdftracechk -require no-internal-refusal examples/csdfparallel/vending_machine.puml trace.tsv
   $ csdfparallel -sync 'insert?coin' a.puml b.puml | csdftracechk - trace.tsv
   $ (echo path; find traces -name '*.tsv') | csdftracechk -traces - examples/csdfparallel/vending_machine.puml
+
+See examples/csdftracechk/ for a specification, implementations of it, the
+checks run on them and what they print.
 `)
 		}
 

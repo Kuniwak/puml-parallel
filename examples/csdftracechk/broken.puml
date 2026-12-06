@@ -1,0 +1,18 @@
+@startuml
+
+state "idle" as idle
+state "paid" as paid
+state "paidTwice" as paidTwice
+
+[*] --> idle
+idle --> paid : coin
+paid --> paidTwice : coin
+paid --> idle : serveTea
+paidTwice --> idle : serveTea
+
+note as channels
+  channel coin
+  channel serveCoffee
+  channel serveTea
+end note
+@enduml
