@@ -30,17 +30,17 @@ type Glue interface {
 	Lint(atom clause.AtomWire, role string) (string, error)
 }
 
-// GlueRule is the rule of the language of the glue g: AtomNotInLanguageRule
-// asking g, its failures to fail, when g answers lint, and
-// AtomLanguageUncheckedRule when it does not.
-func GlueRule(g Glue, fail func(error)) Rule {
+// GlueRules are the rules of the language of the glue g:
+// AtomNotInLanguageRule asking g, its failures to fail, when g answers
+// lint, and AtomLanguageUncheckedRule when it does not.
+func GlueRules(g Glue, fail func(error)) []Rule {
 	if !g.Supports("lint") {
-		return AtomLanguageUncheckedRule{Language: g.Language()}
+		return []Rule{AtomLanguageUncheckedRule{Language: g.Language()}}
 	}
-	return AtomNotInLanguageRule{
+	return []Rule{AtomNotInLanguageRule{
 		Lint: func(atom clause.AtomWire, role Role) (string, error) { return g.Lint(atom, string(role)) },
 		Fail: fail,
-	}
+	}}
 }
 
 // AtomNotInLanguageRule reports an atom the glue does not read. It is the
