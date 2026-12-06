@@ -65,15 +65,10 @@ func Gzip(bs []byte) ([]byte, error) {
 }
 
 // Choose is the Source a page takes its engine from: the file at path if
-// one is given, else the engine embedded in the binary if there is one
-// (embedded is not nil), else build.
-func Choose(path string, embedded, build Source) Source {
-	switch {
-	case path != "":
+// one is given, else release (Release).
+func Choose(path string, release Source) Source {
+	if path != "" {
 		return File(path)
-	case embedded != nil:
-		return embedded
-	default:
-		return build
 	}
+	return release
 }

@@ -58,7 +58,7 @@ func EngineOf(engine string) engineload.Source {
 	if dir, err := os.UserCacheDir(); err == nil {
 		builder.CacheDir = filepath.Join(dir, "csdfreplweb")
 	}
-	return engineload.Choose(engine, engineload.Embedded(), builder.Source())
+	return engineload.Choose(engine, engineload.Release(builder.Source()))
 }
 
 // LoadEngine is the engine source answers, saying what to do when it

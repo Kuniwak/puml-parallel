@@ -14,18 +14,16 @@ func sourceOf(name string) Source {
 func TestChoose(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "missing.wasm")
 	tests := map[string]struct {
-		path     string
-		embedded Source
-		want     string
+		path string
+		want string
 	}{
-		"the embedded engine":            {embedded: sourceOf("embedded"), want: "embedded"},
-		"a build without one embedded":   {want: "build"},
-		"the file over the embedded one": {path: missing, embedded: sourceOf("embedded"), want: "file"},
+		"the engine of the release":     {want: "release"},
+		"the file over the release one": {path: missing, want: "file"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			engine, err := Choose(tt.path, tt.embedded, sourceOf("build"))()
+			engine, err := Choose(tt.path, sourceOf("release"))()
 
 			// Assert
 			got := string(engine.Glue)

@@ -17,8 +17,9 @@ var (
 	embeddedGlue []byte
 )
 
-// Embedded is the Source of the engine embedded in the binary.
-func Embedded() Source {
+// Release is the Source of the engine embedded in the binary, which a
+// release built with the embedengine tag carries.
+func Release(Source) Source {
 	return func() (web.Engine, error) {
 		return web.Engine{WasmGz: embeddedWasmGz, Glue: embeddedGlue}, nil
 	}

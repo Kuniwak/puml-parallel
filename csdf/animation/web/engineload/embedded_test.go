@@ -9,7 +9,7 @@ import (
 
 func TestEmbeddedIsTheEngineWithItsGlue(t *testing.T) {
 	// Execute
-	engine, err := Embedded()()
+	engine, err := Release(nil)()
 
 	// Assert
 	if err != nil {
