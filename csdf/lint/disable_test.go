@@ -3,6 +3,7 @@ package lint_test
 import (
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
@@ -23,7 +24,7 @@ func TestRunAppliesADisableToItsEdge(t *testing.T) {
 		},
 		"a disabled rule on the start edge, an edge as any other (representative value)": {
 			Source: "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n' CSDF-LINT-DISABLE post-leaves-variable-free any start value is meant\n[*] --> s0\n@enduml\n",
-			Rules:  []lint.Rule{lint.PostLeavesVariableFreeRule{}},
+			Rules:  []lint.Rule{lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}},
 		},
 		"a disabled rule on another edge (representative value)": {
 			// The directive is on the edge of line 6; the loop is line 7.
@@ -60,7 +61,7 @@ func TestRunAppliesADisableToItsEdge(t *testing.T) {
 			// Line 4 disables the repetition of the loop of line 6; line 5
 			// disables a rule that reports nothing there.
 			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable fair\n' CSDF-LINT-DISABLE post-leaves-variable-free why\ns0 --> s0 : a\n@enduml\n",
-			Rules:  []lint.Rule{lint.SelfTransitionRepeatableRule{}, lint.PostLeavesVariableFreeRule{}},
+			Rules:  []lint.Rule{lint.SelfTransitionRepeatableRule{}, lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}},
 			Want: []lint.Finding{{
 				Row: lintreport.Row{
 					File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "unused-lint-disable", Severity: lint.SeverityWarn,
@@ -186,7 +187,7 @@ func TestCatalogListsUnusedLintDisable(t *testing.T) {
 func TestCatalogListsTheRulesOfAGlueAfterTheDefaultRules(t *testing.T) {
 	// Execute
 	var ids []string
-	for _, r := range lint.Catalog()[len(lint.DefaultRules()):] {
+	for _, r := range lint.Catalog()[len(lint.DefaultRules(core.AsWritten)):] {
 		ids = append(ids, r.ID)
 	}
 
@@ -201,7 +202,7 @@ func TestUnusedLintDisableIsAlwaysOn(t *testing.T) {
 	in := mustInput(t, "a.puml", []byte("@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable fair\ns0 --> s1 : a\n@enduml\n"), coreio.NoLift)
 
 	// Execute
-	findings := lint.Run(lint.DefaultRules(), in)
+	findings := lint.Run(lint.DefaultRules(core.AsWritten), in)
 
 	// Assert
 	var rules []string

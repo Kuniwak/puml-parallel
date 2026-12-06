@@ -2,6 +2,7 @@ package proto
 
 import (
 	"encoding/json"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"strings"
 	"testing"
@@ -75,7 +76,7 @@ func TestHandleErrorsCarryACode(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift)
+			service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
 			diagram := strings.Replace(twoStateDiagram, "note as", "s1 --> [*]\nnote as", 1)
 			id := service.Handle(Request{Command: CommandSessionNew, Content: []byte(diagram)}).Session
 			for _, req := range tt.prepare {
@@ -105,7 +106,7 @@ func TestHandleErrorsCarryACode(t *testing.T) {
 
 func TestHandleJSONAnswersARequestAsJSON(t *testing.T) {
 	// Setup
-	service := NewService("v9", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift)
+	service := NewService("v9", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
 
 	// Execute
 	got := HandleJSON(service, []byte(`{"command":"server_version"}`))
@@ -119,7 +120,7 @@ func TestHandleJSONAnswersARequestAsJSON(t *testing.T) {
 
 func TestHandleJSONRefusesARequestThatIsNoJSON(t *testing.T) {
 	// Setup
-	service := NewService("v9", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift)
+	service := NewService("v9", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
 
 	// Execute
 	got := HandleJSON(service, []byte(`{`))
@@ -149,7 +150,7 @@ func TestHandleBackRefusesWithNoHistory(t *testing.T) {
 
 func TestErrorFromARefusalOfAKindCarriesItsCodeAndReason(t *testing.T) {
 	// Setup
-	service := NewService("test", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift)
+	service := NewService("test", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
 	err := &animation.RefusedValuesError{Reason: "members: not a map", Code: "not_instances", Args: map[string]string{"map": "members"}}
 
 	// Execute

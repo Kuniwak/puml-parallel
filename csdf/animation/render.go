@@ -173,7 +173,11 @@ func encodeJSON(value any) string {
 // the first under the first (docs/NO_BUILTIN_SYNTAX.md, Display).
 func renderLabelled(w io.Writer, label string, c clause.And) {
 	under := strings.Repeat(" ", utf8.RuneCountInString(label))
-	for i, line := range clauseLines(c) {
+	lines := ClauseLines(c)
+	if len(lines) == 0 {
+		lines = []string{ClauseText(c)}
+	}
+	for i, line := range lines {
 		if i == 0 {
 			_, _ = fmt.Fprintf(w, "%s%s\n", label, line)
 			continue
@@ -182,13 +186,13 @@ func renderLabelled(w io.Writer, label string, c clause.And) {
 	}
 }
 
-// clauseLines are the conjuncts of c, those of a nested and in their place
-// (clause.Flat), each as ClauseText writes it; "(none)" alone for a clause
-// of no conjunct.
-func clauseLines(c clause.And) []string {
+// ClauseLines are the conjuncts of c, those of a nested and in their place
+// (clause.Flat), each as ClauseText writes it; none for a clause of no
+// conjunct.
+func ClauseLines(c clause.And) []string {
 	conjuncts := clause.Flat(c)
 	if len(conjuncts) == 0 {
-		return []string{ClauseText(c)}
+		return nil
 	}
 	lines := make([]string, len(conjuncts))
 	for i, f := range conjuncts {

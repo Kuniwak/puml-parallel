@@ -13,11 +13,7 @@ func diagramOnEvents(t *testing.T, vars []string, labels ...string) *Diagram {
 		d.Vars = map[string][]string{"s": vars}
 	}
 	for _, l := range labels {
-		e, err := ParseEvent(l)
-		if err != nil {
-			t.Fatal(err)
-		}
-		d.Edges = append(d.Edges, Edge{Src: "s", Dst: "s", Event: e})
+		d.Edges = append(d.Edges, edgeOn(t, "s", "s", l))
 	}
 	return d
 }

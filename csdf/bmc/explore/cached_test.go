@@ -78,3 +78,25 @@ func TestCachedAsksTheSideOnlyTheListsOfValuesItWasNotAskedBefore(t *testing.T) 
 		})
 	}
 }
+
+func TestCachedSidesGivesEachCallACacheOfItsOwn(t *testing.T) {
+	// Setup
+	var asked []int
+	side := &fakeSide{guard: func(clause.AtomWire, []*value.Value) bool { return true }}
+	side.onAsk = func(n int) { asked = append(asked, n) }
+	atom := clause.AtomWire{Text: []string{"", " > 0"}, Holes: []int{0}, Primed: []bool{false}}
+	sides := CachedSides(side)
+	first, second := sides(), sides()
+
+	// Execute
+	for _, s := range []Side{first, first, second} {
+		if _, err := s.Guard(atom, [][]*value.Value{{value.Int(1)}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Assert: the first side asks once, the second once of its own.
+	if d := cmp.Diff([]int{1, 1}, asked); d != "" {
+		t.Errorf("requests (-want +got):\n%s", d)
+	}
+}

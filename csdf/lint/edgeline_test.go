@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
@@ -18,7 +19,7 @@ func TestEveryFindingOnAnEdgeCarriesTheEdgeLine(t *testing.T) {
 		Lint: func(clause.AtomWire, lint.Role) (string, error) { return "no", nil },
 		Fail: func(err error) { t.Fatal(err) },
 	}
-	rules := append(lint.DefaultRules(), refuseAll)
+	rules := append(lint.DefaultRules(core.AsWritten), refuseAll)
 	for _, rule := range rules {
 		t.Run(rule.ID(), func(t *testing.T) {
 			in := mustInput(t, "a.puml", []byte(source), coreio.NoLift)

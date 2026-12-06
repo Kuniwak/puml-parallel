@@ -5,47 +5,45 @@ import (
 	"strings"
 	"testing"
 
+	bmcgluetest "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 )
 
-// fakeBoundariesGlue is a glue whose hello lists supports and that answers every
-// request after it with answer.
-func fakeBoundariesGlue(supports, answer string) func(*testing.T) *exec.Cmd {
-	return func(*testing.T) *exec.Cmd {
-		hello := `{"language": "fake", "protocol": 3, "supports": [` + supports + `]}`
-		return exec.Command("sh", "-c", `read line; echo '`+hello+`'; while read line; do echo '`+answer+`'; done`)
-	}
-}
-
 func TestBoundariesAsksTheGlueForTheTruthStructureOfAGuardAtom(t *testing.T) {
 	leaf := func() glue.Tree { return glue.Tree{Leaf: &glue.Leaf{}} }
 	type testCase struct {
-		Glue    func(*testing.T) *exec.Cmd
+		Glue    func(testing.TB) *exec.Cmd
 		Atom    string
 		Want    *glue.Tree
 		WantErr string
 	}
 	testCases := map[string]testCase{
 		"nested or, and and not": {
-			Glue: pythonGlue,
+			Glue: bmcgluetest.PythonGlue,
 			Atom: "($x > 0 or not $y) and $z",
 			Want: &glue.Tree{And: []glue.Tree{{Or: []glue.Tree{leaf(), {Not: &glue.Tree{Leaf: &glue.Leaf{}}}}}, leaf()}},
 		},
-		"a single condition":          {Glue: pythonGlue, Atom: "$x > 0", Want: &glue.Tree{Leaf: &glue.Leaf{}}},
-		"an atom not of the language": {Glue: pythonGlue, Atom: "$x >>> 0", Want: nil},
+		"a single condition":          {Glue: bmcgluetest.PythonGlue, Atom: "$x > 0", Want: &glue.Tree{Leaf: &glue.Leaf{}}},
+		"an atom not of the language": {Glue: bmcgluetest.PythonGlue, Atom: "$x >>> 0", Want: nil},
 		"a glue whose hello does not list it": {
-			Glue:    fakeBoundariesGlue(`"lint"`, `{"tree": null}`),
+			Glue: func(testing.TB) *exec.Cmd {
+				return bmcgluetest.Fake(`{"language": "fake", "protocol": 3, "supports": ["lint"]}`, `{"tree": null}`)
+			},
 			Atom:    "$x > 0",
 			WantErr: "the fake glue does not answer boundaries",
 		},
 		"an empty or": {
-			Glue:    fakeBoundariesGlue(`"boundaries"`, `{"tree": {"or": []}}`),
+			Glue: func(testing.TB) *exec.Cmd {
+				return bmcgluetest.Fake(`{"language": "fake", "protocol": 3, "supports": ["boundaries"]}`, `{"tree": {"or": []}}`)
+			},
 			Atom:    "$x > 0",
 			WantErr: "an or of no operands",
 		},
 		"an empty and under not": {
-			Glue:    fakeBoundariesGlue(`"boundaries"`, `{"tree": {"not": {"and": []}}}`),
+			Glue: func(testing.TB) *exec.Cmd {
+				return bmcgluetest.Fake(`{"language": "fake", "protocol": 3, "supports": ["boundaries"]}`, `{"tree": {"not": {"and": []}}}`)
+			},
 			Atom:    "$x > 0",
 			WantErr: "an and of no operands",
 		},

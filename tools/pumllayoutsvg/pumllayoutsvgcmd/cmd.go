@@ -19,7 +19,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		if _, err := layout.Read(opts.Bytes); err != nil {
+		if _, err := layout.ReadDoc(opts.Bytes); err != nil {
 			return err
 		}
 		return svg.WithScript(func(entry string) error {
