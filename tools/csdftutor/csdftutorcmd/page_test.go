@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 )
@@ -21,7 +22,8 @@ func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered
 	var buf bytes.Buffer
 
 	// Execute
-	err = WriteTutorial(&buf, s, "ja", pages, replweb.Kit{Engine: "ENGINE"})
+	scripts := fstest.MapFS{"tutorial.js": {Data: []byte("TUTORIAL")}, "tutorial_messages.js": {Data: []byte("MESSAGES")}}
+	err = WriteTutorial(&buf, s, "ja", pages, replweb.Kit{Engine: "ENGINE"}, scripts)
 
 	// Assert
 	if err != nil {

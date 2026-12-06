@@ -1,6 +1,6 @@
 // The words of the tutorial around the animators, added to those of the
 // animators (CSDFREPL_MESSAGES) by message ID and language.
-(function (messages) {
+(function (messages: Messages) {
   "use strict";
 
   Object.assign(messages.en, {

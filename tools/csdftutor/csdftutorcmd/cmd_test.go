@@ -8,7 +8,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/scriptload"
@@ -131,9 +130,9 @@ func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
 	}
 }
 
-// fakeScripts gives the scripts of a page, compiled by the tsc of the work
-// tree and kept under its node_modules/.cache, so that a run compiles them
-// once.
+// fakeScripts gives the scripts of a tutorial, compiled by the tsc of the
+// work tree and kept under its node_modules/.cache, so that a run compiles
+// them once.
 func fakeScripts(*Options) scriptload.Source {
-	return csdfreplwebcmd.ScriptsOf([]string{"../../../node_modules/.bin/tsc"}, "../../../node_modules/.cache/csdf-go-test-scripts")
+	return ScriptsOf([]string{"../../../node_modules/.bin/tsc"}, "../../../node_modules/.cache/csdf-go-test-scripts")
 }

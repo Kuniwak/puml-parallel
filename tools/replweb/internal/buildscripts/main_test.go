@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestRunWritesTheScriptsOfAPageCompiled(t *testing.T) {
+func TestRunWritesTheScriptsOfAPageAndOfATutorialCompiled(t *testing.T) {
 	tsc, err := filepath.Abs("../../../../node_modules/.bin/tsc")
 	if err != nil {
 		t.Fatal(err)
@@ -17,7 +17,7 @@ func TestRunWritesTheScriptsOfAPageCompiled(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, name := range []string{"app.js", "worker.js", "messages.js", "page.js"} {
+	for _, name := range []string{"app.js", "worker.js", "messages.js", "page.js", "tutorial.js", "tutorial_messages.js"} {
 		if _, err := os.Stat(filepath.Join(out, name)); err != nil {
 			t.Errorf("no %s: %v", name, err)
 		}
