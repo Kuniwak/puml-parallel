@@ -14,8 +14,8 @@ import (
 // A prose version written in a natural-language glue's phrases is lifted
 // through the glue named for its language, so its ∃ is spelled as one.
 func TestProseOfLiftsAProseVersionThroughItsNaturalLanguageGlue(t *testing.T) {
-	pythontest.Require(t)
 	// Setup
+	pythontest.Require(t)
 	_, _, d, err := replweb.ReadDiagram("../../replweb/testdata/exists.puml")
 	if err != nil {
 		t.Fatal(err)

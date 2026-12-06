@@ -55,8 +55,8 @@ func TestEverythingAfterTheLaunchersOptionsGoesToTheChecker(t *testing.T) {
 }
 
 func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing.T) {
-	pythontest.Require(t)
 	// Setup
+	pythontest.Require(t)
 	members := "../../../examples/csdfpromote/MEMBERS.puml"
 	expanded := pipetest.ExpandedJSON(t, members, "", "-evaluator-module", "csdfbmc.nl_glue ja")
 	diagram := filepath.Join(t.TempDir(), "members.json")

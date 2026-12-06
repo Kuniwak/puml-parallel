@@ -180,8 +180,8 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 // TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift holds a reserved
 // csdf_ constant of no construct to exit 2.
 func TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift(t *testing.T) {
-	pythontest.Require(t)
 	// Setup
+	pythontest.Require(t)
 	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n@enduml\n"
 
 	// Execute

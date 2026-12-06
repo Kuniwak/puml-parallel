@@ -25,8 +25,8 @@ func run(t *testing.T, g csdfbmc.BundledGlue, env map[string]string, stdin strin
 const hello = `{"op": "hello", "protocol": 3}` + "\n"
 
 func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
-	pythontest.Require(t)
 	// Setup
+	pythontest.Require(t)
 	defs := filepath.Join(t.TempDir(), "defs.py")
 	if err := os.WriteFile(defs, []byte("def step(n):\n    return n + 1\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -121,8 +121,8 @@ func TestHelpSaysTheGluesDEFS(t *testing.T) {
 }
 
 func TestAProofGlueAnswersPreludeWithItsDEFSVerbatim(t *testing.T) {
-	pythontest.Require(t)
 	// Setup
+	pythontest.Require(t)
 	text := "definition Waste :: \"val \\<Rightarrow> bool\" where \"Waste v \\<equiv> True\"\n"
 	defs := filepath.Join(t.TempDir(), "defs.thy")
 	if err := os.WriteFile(defs, []byte(text), 0o644); err != nil {

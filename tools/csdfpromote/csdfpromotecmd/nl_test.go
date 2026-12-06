@@ -35,8 +35,8 @@ func promoted(t *testing.T, args []string, stdin string) string {
 // holding them that is no exact phrase is refused, naming the nearest
 // construct.
 func TestNewMainFuncGivenANaturalLanguageGlueRefusesANearMissOfAPhrase(t *testing.T) {
-	pythontest.Require(t)
 	// Setup
+	pythontest.Require(t)
 	source := `@startuml
 ' CSDF-LANGUAGE ja 2
 state "Idle" as idle

@@ -5,6 +5,7 @@ package gluetest
 import (
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
@@ -54,14 +55,16 @@ func RequireGo(t testing.TB) {
 	}
 }
 
-// BuiltGoGlue is the path of csdfglue-go built from its package at dir
-// into a directory of t's, t being skipped as RequireGoBuild says.
-func BuiltGoGlue(t testing.TB, dir string) string {
+// BuiltGoGlue is the path of csdfglue-go built from its package
+// (tools/csdfglue-go) into a directory of t's, t being skipped as
+// RequireGoBuild says.
+func BuiltGoGlue(t testing.TB) string {
 	t.Helper()
 	RequireGoBuild(t)
+	_, here, _, _ := runtime.Caller(0)
 	bin := t.TempDir()
-	if out, err := exec.Command("go", "build", "-o", bin, dir).CombinedOutput(); err != nil {
-		t.Fatalf("go build %s: %v\n%s", dir, err, out)
+	if out, err := exec.Command("go", "build", "-o", bin, filepath.Join(filepath.Dir(here), "..", "csdfglue-go")).CombinedOutput(); err != nil {
+		t.Fatalf("go build csdfglue-go: %v\n%s", err, out)
 	}
 	return filepath.Join(bin, "csdfglue-go")
 }
