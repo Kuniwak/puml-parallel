@@ -438,9 +438,10 @@ is dropped silently:
   function of the environment to `--env` (`null`) the environment part,
   and a sampled inputter the part beyond the sample. The message names
   the option, or the checks data, and the part;
-- the driver does not take the option: one it does not support yet, or
-  the option of another driver (Drivers). The message names the option
-  and says which. `--cone` the driver never takes: the message names
+- the driver does not take the option: one it does not support yet, one
+  no driver plans to take, or the option of another driver (Drivers).
+  The message names the option and says which, and for one not planned
+  the alternative when there is one. `--cone` the driver never takes: the message names
   `csdfircone`, the pass over the diagram's JSON removing the variables
   outside the cone of influence before the model is emitted.
 
@@ -504,8 +505,13 @@ driver takes options of its own, apart from the model: `--max-states` of
 the breadth-first driver, `--witness DIR` of the witness search. A
 driver refuses with exit 2 an option it does not know, as its language's
 parser of options does, and refuses each option of csdfirbmc it does
-not take naming it, saying either that it does not support it yet (one
-step 7 adds) or that it is the option of another driver.
+not take naming it, saying that it does not support it yet (one step 7
+adds), that it does not plan to take it, naming an alternative when
+there is one, or that it is the option of another driver. The Go drivers
+do not plan to take `--avoid`, `--within`, `--first`, `--all`,
+`--progress`, `--checkpoint`, `--checkpoint-every` and `--resume`, which
+csdfirbmc takes; a driver writes nothing to stdout but its output, no
+progress among it.
 
 A driver is a traversal, visitors and a folder:
 
@@ -578,7 +584,8 @@ How today's Go code meets this:
   search's visitor answers the edges a state takes and its folder the
   first trace to each edge and end (csdf/bmc/witness). Each driver has
   its own list of csdfirbmc's options it refuses, the message telling
-  an option not supported yet from the option of another driver.
+  an option not supported yet from one not planned and from the option
+  of another driver.
 
 ### Web forms
 

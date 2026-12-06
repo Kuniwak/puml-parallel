@@ -756,8 +756,11 @@ refused. It answers:
   trace covering each edge and each end under DIR (README, Finding
   witnesses), a model lacking the edge labels refused with exit 2. Every
   other option of csdfirbmc a driver refuses with exit 2, naming the
-  option and saying either that the driver does not support it yet or
-  that it is the option of another driver, and a model lacking a part the
+  option and saying that the driver does not support it yet, that it
+  does not plan to take it, naming csdfirbmc, which takes it (`--avoid`,
+  `--within`, `--first`, `--all`, `--progress`, `--checkpoint`,
+  `--checkpoint-every`, `--resume`), or that it is the option of another
+  driver; a driver writes no progress to stdout, and a model lacking a part the
   checks data needs it refuses with exit 2, naming the checks data and
   the part. Its reports are tested against the conformance suite
   (csdf/bmc/conformance). `csdfiremit -evaluator 'csdfglue-go DEFS.go'
