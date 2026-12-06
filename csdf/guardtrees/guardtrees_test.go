@@ -1,6 +1,8 @@
 package guardtrees_test
 
 import (
+	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"testing"
@@ -78,6 +80,39 @@ func TestCheckGlue(t *testing.T) {
 			// Assert
 			if diff := cmp.Diff(tc.Want, got); diff != "" {
 				t.Error(diff)
+			}
+		})
+	}
+}
+
+func TestTreesFromGlueRefusesAGlueItCannotAsk(t *testing.T) {
+	testCases := map[string]struct {
+		Glue             csdfbmc.RenderingGlue
+		WantNoBoundaries bool
+	}{
+		"the Go glue, which answers no boundaries": {
+			Glue:             csdfbmc.RenderingGlue{Go: true},
+			WantNoBoundaries: true,
+		},
+		"a glue command that does not start": {
+			Glue: csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{Evaluator: "/nonexistent/glue"}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := &core.Diagram{}
+
+			// Execute
+			_, _, err := guardtrees.TreesFromGlue(tc.Glue, func(string) string { return "" }, io.Discard, d)
+
+			// Assert
+			if err == nil {
+				t.Fatal("want an error, got none")
+			}
+			var nb *guardtrees.NoBoundariesError
+			if got := errors.As(err, &nb); got != tc.WantNoBoundaries {
+				t.Errorf("*NoBoundariesError: want %v, got %v: %v", tc.WantNoBoundaries, got, err)
 			}
 		})
 	}

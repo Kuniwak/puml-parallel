@@ -138,20 +138,11 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 	}
 }
 
-// guardTrees are, per edge of d, the truth structures of the conjuncts of
-// its guard as the glue g names answers them (guardtrees.Trees). A glue
-// guardtrees.CheckGlue refuses, and one that does not start or answer, end
-// the tool with exit 2.
+// guardTrees are the truth structures of the guards of d as the glue g
+// names answers them (guardtrees.TreesFromGlue), its warnings printed; an
+// error ends the tool with exit 2.
 func guardTrees(g csdfbmc.RenderingGlue, d *core.Diagram, inout *cli.ProcInout) ([][]ircover.Tree, error) {
-	if err := guardtrees.CheckGlue(g); err != nil {
-		return nil, &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}
-	}
-	c, err := csdfbmc.StartGlue(g.Command, inout.Env, inout.Stderr)
-	if err != nil {
-		return nil, &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}
-	}
-	defer c.Close()
-	guards, warnings, err := guardtrees.Trees(c, d)
+	guards, warnings, err := guardtrees.TreesFromGlue(g, inout.Env, inout.Stderr, d)
 	if err != nil {
 		return nil, &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}
 	}

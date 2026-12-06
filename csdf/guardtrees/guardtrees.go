@@ -4,6 +4,7 @@ package guardtrees
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -28,6 +29,22 @@ func CheckGlue(g csdfbmc.RenderingGlue) error {
 		return &NoBoundariesError{Language: "Go"}
 	}
 	return nil
+}
+
+// TreesFromGlue are Trees as the glue g names answers them: the glue
+// command started as csdfbmc.StartGlue starts it, given env and stderr,
+// and closed after. A glue CheckGlue refuses, and one that does not start,
+// are an error.
+func TreesFromGlue(g csdfbmc.RenderingGlue, env func(string) string, stderr io.Writer, d *core.Diagram) ([][]ircover.Tree, []string, error) {
+	if err := CheckGlue(g); err != nil {
+		return nil, nil, err
+	}
+	c, err := csdfbmc.StartGlue(g.Command, env, stderr)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer c.Close()
+	return Trees(c, d)
 }
 
 // Trees are, per edge of d, the truth structures of the conjuncts of its
