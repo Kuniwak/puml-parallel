@@ -13,7 +13,7 @@ func TestReleaseOfABinaryEmbeddingNoScriptsCompilesThem(t *testing.T) {
 	compile := func() (fs.FS, error) { return fstest.MapFS{"compiled.js": {}}, nil }
 
 	// Execute
-	scripts, err := Release(compile)()
+	scripts, err := Release([]fs.FS{fstest.MapFS{}}, compile)()
 
 	// Assert
 	if err != nil {

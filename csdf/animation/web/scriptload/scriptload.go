@@ -28,7 +28,7 @@ var ErrNoTsc = errors.New("no tsc to compile the scripts with")
 // names compiles of sources, kept by cache.
 func Of(tscCmd []string, cache Cache, sources ...fs.FS) Source {
 	tsc := Tsc{Cmd: tscCmd, Sources: sources}
-	return Release(cache(tsc.Key, tsc.Source()))
+	return Release(sources, cache(tsc.Key, tsc.Source()))
 }
 
 // Cache is the Source of what src gives, kept under the key key() answers,
