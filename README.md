@@ -900,23 +900,27 @@ may be `-` for standard input unless the diagram is.
 ```console
 $ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
 $ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
+$ csdftracechk -reading may examples/csdfparallel/vending_machine.puml trace.tsv
+$ csdftracechk -reading may -expect absent examples/csdfparallel/vending_machine.puml outside.tsv
 $ csdfparallel -evaluator-go -sync 'insert' a.puml b.puml | csdftracechk - trace.tsv
 $ (echo path; find traces -name '*.tsv') | csdftracechk -traces - examples/csdfparallel/vending_machine.puml
 ```
 
-The reading is the one under which an environment offering the events one at a
-time is guaranteed to have each accepted: after every prefix of the trace, no
-stable state the diagram may have reached by performing it refuses the next
-event. So with `A --> B : 1`, `A --> C : 1` and `C --> D : 2`, the sequence
-`1, 2` is rejected: after `1` the diagram may be in `B`, which is stable and has
-no edge for `2`. Under the plain traces reading the branch through `C` would
-have carried it, but a tester driving the diagram cannot choose that branch.
+What being a trace of the diagram means is chosen with `-reading`. `must`
+(the default) is the reading under which an environment offering the events
+one at a time is guaranteed to have each accepted: after every prefix of the
+trace, no stable state the diagram may have reached by performing it refuses
+the next event. So with `A --> B : 1`, `A --> C : 1` and `C --> D : 2`, the
+sequence `1, 2` is rejected: after `1` the diagram may be in `B`, which is
+stable and has no edge for `2`, and a tester driving the diagram cannot choose
+the branch through `C`. `may` is membership in the traces of the diagram: some
+run performs the whole sequence, so the branch through `C` carries `1, 2`.
 
 The check first takes every guard as true, following `tau` edges silently and
-keeping every state a nondeterministic diagram may be in. If some stable state
-reachable after a prefix has no edge for the next event, the Markdown report
-says which prefix, which states, and along which paths the refusing state is
-reached, and the tool exits 1. Since a path may be blocked by a guard the tool
+keeping every state a nondeterministic diagram may be in. Under `must`, if
+some stable state reachable after a prefix has no edge for the next event, the
+Markdown report says which prefix, which states, and along which paths the
+refusing state is reached, and the tool exits 1. Since a path may be blocked by a guard the tool
 cannot read, it also states the condition under which the refusal is not real:
 every such path is infeasible, i.e. the clauses along it cannot all hold.
 
@@ -949,6 +953,20 @@ the ones going round it are not listed; a FAILS answer to the prompt therefore
 settles that the sequence is not a trace, while HOLDS settles it only for the
 listed paths. Divergence is not checked here; that is `csdflivelockfree`'s job.
 
+Under `may`, a sequence is rejected, and the tool exits 1, only when no state
+the diagram may be in after a prefix has an edge for the next event. No run
+performs it then, and a false guard only removes runs, so it is no trace of
+the diagram whatever its clauses. Otherwise the report lists every run
+performing the sequence (`tau` steps before each event included) and the
+obligation that the clauses along some run can all hold:
+
+```
+(∃ v@0 k#1 v@1 … . start(v@0) ∧ step_1(v@0, k#1, v@1) ∧ …) ∨ …
+```
+
+with a disjunct per run. Here HOLDS settles that the sequence is a trace of
+the diagram, while FAILS settles it only for the listed runs.
+
 ```tsv
 event	refuse
 	2
@@ -970,7 +988,27 @@ events, and the exit status stays 0. Only when every state the diagram may be
 in has a `tau` edge or an edge for one of its events with neither a guard nor
 a post, which is taken as enabled, is the refusal reported as rejected, and
 the tool exits 1: a false guard only removes states, so the diagram cannot
-make it whatever its clauses.
+make it whatever its clauses. Under either reading a refusal is checked at
+the states the diagram may be in after its prefix, so a shown refusal whose
+obligation holds makes the prefix and the refused events a stable failure of
+the diagram, and several refusals in one TSV are several such failures, each
+of its own prefix. With `-reading may` and a refusal after the last event,
+the TSV is therefore checked as one failure `(s, X)` of the diagram.
+
+What each TSV is expected to be is chosen with `-expect`. `member` (the
+default) expects the sequence with its refusals to be one of the diagram, as
+described above. `absent` expects it not to be: the sequence is no trace of
+the diagram, or some refusal is no failure of its prefix. It needs
+`-reading may`, under which both are memberships; with `must` the tool refuses
+the option. A rejected sequence, and a refusal the diagram cannot make
+whatever its clauses, are reported as `ABSENT`. A sequence accepted with
+every refusal shown is reported as `PRESENT`, with the condition under which
+it is absent after all, `Absent iff:` the obligation of its runs or of some
+refusal fails. A refusal not shown is reported as before, with the condition
+that the sequence is absent if, out of every state listed under it, some
+listed edge is enabled. The prompt asks for `ABSENT` or `PRESENT`, and the
+tool exits 1 when some TSV is `PRESENT` with every guard true and 0
+otherwise.
 
 A trace event is text, so it is looked up in the diagram by one of two simple
 rules chosen with `-match`. `exact` (the default) accepts it as an event of a
@@ -991,8 +1029,37 @@ $ qhs -t -H -T -O 'select case when event like "choose?%" then event
 $ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml stripped.tsv
 ```
 
-A trace event matching several edges is nondeterminism: every branch must be
-able to go on.
+A trace event matching several edges is nondeterminism: under `must` every
+branch must be able to go on, and under `may` one is enough.
+
+### Checking stable-failures refinement by hand
+
+An implementation diagram refines a specification diagram in the
+stable-failures model when every trace of the implementation is a trace of the
+specification and every failure of the implementation is a failure of the
+specification. `csdfrefinement` states that as one proof obligation;
+`csdftracechk` checks it one sample at a time, in two directions.
+
+Exploratory: a trace observed of the implementation, such as a log turned into
+a TSV with the refusals seen along it, must be a trace of the specification
+with those failures.
+
+```console
+$ csdftracechk -reading may spec.puml impl-log/*.tsv
+```
+
+Planned: a trace or failure outside the specification must not be one of the
+implementation.
+
+```console
+$ csdftracechk -reading may -expect absent impl.puml outside.tsv
+```
+
+In the exploratory direction, an exit status of 1 is a counterexample to
+refinement whatever the clauses of the specification. In the planned
+direction it is one when every guard of the implementation is true, and the
+report states, after `Absent iff:`, the condition under which the
+implementation does not have the sample after all.
 
 ## State transition table
 
