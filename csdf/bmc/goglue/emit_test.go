@@ -29,30 +29,25 @@ func TestEmitAnswersTheFilesOfTheModelOfTheDiagramAndTheChecksData(t *testing.T)
 	}
 }
 
-func TestEmitRefusesARequestWithoutADiagramOrChecksData(t *testing.T) {
-	tests := map[string]struct{ request, want string }{
-		"no diagram":     {`{"op": "emit", "checks": {"csdf-checks": 1, "types": {}}}`, "no diagram"},
-		"no checks data": {`{"op": "emit", "diagram": {}}`, "no checks data"},
+func TestEmitRefusesARequestItCannotAnswer(t *testing.T) {
+	emit := func(compile.EmitInputs) (map[string][]byte, error) { return nil, nil }
+	tests := map[string]struct {
+		glue          *Glue
+		request, want string
+	}{
+		"no diagram":                {NewEmitting(nil, (&spyStart{}).start, emit), `{"op": "emit", "checks": {"csdf-checks": 1, "types": {}}}`, "no diagram"},
+		"no checks data":            {NewEmitting(nil, (&spyStart{}).start, emit), `{"op": "emit", "diagram": {}}`, "no checks data"},
+		"a glue that does not emit": {New(nil, (&spyStart{}).start), `{"op": "emit", "diagram": {}, "checks": {"csdf-checks": 1, "types": {}}}`, "does not provide emit"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := served(t, NewEmitting(nil, (&spyStart{}).start, func(compile.EmitInputs) (map[string][]byte, error) { return nil, nil }), tc.request)
+			got := served(t, tc.glue, tc.request)
 
 			// Assert
 			if len(got) != 1 || !strings.Contains(got[0], `"error"`) || !strings.Contains(got[0], tc.want) {
 				t.Errorf("got %q, want an error saying %q", got, tc.want)
 			}
 		})
-	}
-}
-
-func TestEmitIsRefusedByAGlueWithNoEmitter(t *testing.T) {
-	// Execute
-	got := served(t, New(nil, (&spyStart{}).start), `{"op": "emit", "diagram": {}, "checks": {"csdf-checks": 1, "types": {}}}`)
-
-	// Assert
-	if len(got) != 1 || !strings.Contains(got[0], `"error"`) || !strings.Contains(got[0], "emit") {
-		t.Errorf("got %q, want an error refusing emit", got)
 	}
 }
